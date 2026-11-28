@@ -1076,9 +1076,10 @@ const raisedInks = (theme, side) => {
     .join(' ');
 };
 
-const skinCss = (skin, theme) => {
+// `darkTheme`: a light half's dark frame — its family's dark half, none the board's own; the maker's draft, which is in
+// no family, hands its own.
+const skinCss = (skin, theme, darkTheme = !theme.dark && SKINS[halfOf(famOf(skin), true)]) => {
   const at = `:root:root[data-skin="${skin}"]`;
-  const darkTheme = !theme.dark && SKINS[halfOf(famOf(skin), true)];
 
   return `${at} { ${skinTokens(theme)} }${
     theme.dark
@@ -1098,7 +1099,56 @@ document.head.append(
       .map(([skin, theme]) => skinCss(skin, theme))
       .join('\n'),
   }),
+  Object.assign(document.createElement('style'), { id: 'madeSkins' }),
+  Object.assign(document.createElement('style'), { id: 'draftSkin' }),
 );
+
+// Your own themes (2026-11-28): the setup's `themes`, made in the board (theme-maker.js) — each a family `my-<id>`, its
+// halves `my-<id>-dark` and `my-<id>-light` (a half not made, the board's own), after the board's in SKINS and
+// FAMILIES, their tokens in a sheet of their own. Kept in prefs as heard (themesMade), so a reload wears yours from its
+// first frame, before the snapshot says what the setup holds; one gone from the setup is let go, the board's own worn.
+const MADE = 'my-';
+let madeHeard = null;
+
+function madeSync(themes, heard = true) {
+  const json = JSON.stringify(themes || {});
+
+  if (json === madeHeard) return false;
+  madeHeard = json;
+
+  for (const key of Object.keys(SKINS)) if (key.startsWith(MADE)) delete SKINS[key];
+  for (const key of Object.keys(FAMILIES)) if (key.startsWith(MADE)) delete FAMILIES[key];
+
+  for (const [id, made] of Object.entries(themes || {})) {
+    const family = MADE + id;
+
+    for (const half of ['dark', 'light']) {
+      if (made[half]) {
+        SKINS[`${family}-${half}`] = { ...made[half], name: `${made.name} ${half}`, dark: half === 'dark' };
+      }
+    }
+
+    FAMILIES[family] = {
+      name: made.name,
+      dark: made.dark ? `${family}-dark` : 'own-dark',
+      light: made.light ? `${family}-light` : 'own-light',
+      made: id,
+    };
+  }
+
+  $('#madeSkins').textContent = Object.entries(SKINS)
+    .filter(([skin]) => skin.startsWith(MADE))
+    .map(([skin, theme]) => skinCss(skin, theme))
+    .join('\n');
+
+  if (!heard) return true;
+  prefs.themesMade = themes || {};
+  if (!FAMILIES[prefs.theme]) prefs.theme = 'own';
+  savePrefs();
+  return true;
+}
+
+madeSync(prefs.themesMade, false);
 
 const sysDark = () => matchMedia('(prefers-color-scheme: dark)').matches; // macOS's, which the board follows only when asked
 
@@ -1162,8 +1212,9 @@ if (!prefs.skinFollow && prefs.look !== 'dark' && prefs.look !== 'light') prefs.
 /** The appearance worn: macOS's while following it, else the one picked (prefs.look). */
 const darkNow = () => (prefs.skinFollow ? sysDark() : prefs.look === 'dark');
 let skinPreview; // the half the picker shows while it is up ('own-dark', 'own-light' or a theme), undefined when it is down
-/** What is worn now: the picker's preview, else the theme's half in the appearance worn. */
-const wornKey = () => skinPreview ?? halfOf(prefs.theme, darkNow());
+let draftWorn = null; // the maker's half while it is up (2026-11-28; theme-maker.js): its draft, or the board's own
+/** What is worn now: the maker's draft, the picker's preview, else the theme's half in the appearance worn. */
+const wornKey = () => draftWorn ?? skinPreview ?? halfOf(prefs.theme, darkNow());
 /** The theme worn now, null for the board's own. */
 const skinOn = () => (SKINS[wornKey()] ? wornKey() : null);
 /** The appearance picked: auto (following macOS), dark or light. */
@@ -1380,12 +1431,15 @@ const miniSkin = (family, fam, index) => {
       .trim()
       .replace(/^(Dark|Light)$/, word => word.toLowerCase()) || (dark ? 'dark' : 'light'); // Day, Latte, light… — the board's own, its appearance
 
-  return `<button class="tt${index === themePick.sel ? ' sel' : ''}" data-i="${index}" style="--tbg:${swatch.bg};--tpn:${swatch.panel};--tcr:${swatch.crust};--tink:${swatch.ink};--tmu:${swatch.muted};--tnd:${swatch.needs};--thd:${palette[0]}">
+  return `<button class="tt${index === themePick.sel ? ' sel' : ''}${fam.made ? ' mine' : ''}" data-i="${index}" style="--tbg:${swatch.bg};--tpn:${swatch.panel};--tcr:${swatch.crust};--tink:${swatch.ink};--tmu:${swatch.muted};--tnd:${swatch.needs};--thd:${palette[0]}">
       <span class="tshot"><span class="ml">${card(swatch.needs, 70, 45, 1)}${card(palette[1], 80, 55)}${card(palette[0], 60, 70)}${card(palette[2], 75, 40)}</span>
         <span class="mr"><span class="mh"><b></b></span><span class="mt"><u style="width:82%"></u><u style="width:64%"></u><u class="code" style="width:90%"></u><u style="width:48%"></u><s></s></span></span>
         <span class="sw">${[swatch.needs, swatch.working, swatch.idle, swatch.watch, swatch.accent, ...palette.slice(0, 3)].map(color => `<i style="background:${color}"></i>`).join('')}</span></span>
-      <span class="nm">${esc(fam.name)}${family === prefs.theme ? '<em>worn</em>' : ''}<small>${esc(half)}</small></span></button>`;
+      <span class="nm"><span class="nmt">${esc(fam.name)}</span>${fam.made ? '<i class="yours">yours</i>' : ''}${family === prefs.theme ? '<em>worn</em>' : ''}<small>${esc(half)}</small></span></button>`;
 };
+
+// the grid's last tile (2026-11-28): a theme of your own, the maker opened
+const NEW_TILE = `<button class="tt new" type="button" id="themeNewTile"><span class="tshot"><b>+</b></span><span class="nm"><span class="nmt">New theme</span><small>from colours, a theme or a file</small></span></button>`;
 
 function themesRender() {
   const query = $('#themeq').value.trim().toLowerCase();
@@ -1397,11 +1451,23 @@ function themesRender() {
   themePick.sel = Math.max(0, Math.min(themePick.sel, themePick.list.length - 1));
 
   $('#themegrid').innerHTML =
-    themePick.list.map(([family, fam], index) => miniSkin(family, fam, index)).join('') ||
-    '<div class="none">no theme matches</div>';
+    (themePick.list.map(([family, fam], index) => miniSkin(family, fam, index)).join('') ||
+      '<div class="none">no theme matches</div>') + NEW_TILE;
 
   const [family, fam] = themePick.list[themePick.sel] || [];
 
+  // the selected one made yours: edited or deleted; one of the board's, the maker's start
+  $('#themeEdit').textContent = fam?.made ? 'Edit' : 'Make one from it';
+
+  $('#themeEdit').title = fam
+    ? fam.made
+      ? `Change ${fam.name}`
+      : `A theme of your own, ${fam.name} to begin with`
+    : '';
+
+  $('#themeEdit').disabled = !fam;
+  $('#themeDel').hidden = !fam?.made;
+  $('#themeDel').textContent = 'Delete';
   if (!fam) return;
   skinPreview = halfOf(family, darkNow());
   $('#themenote').textContent = `${fam.name} — ⏎ wears it`;
@@ -1452,10 +1518,47 @@ $('#themes').addEventListener('close', () => {
 
 $('#themes').addEventListener('click', event => {
   if (event.target === event.currentTarget) return event.currentTarget.close();
-  const button = event.target.closest('.tt');
+  const [family, fam] = themePick.list[themePick.sel] || [];
+
+  if (event.target.closest('#themeNewTile, #themeNew')) {
+    $('#themes').close();
+    return makerOpen();
+  }
+
+  if (event.target.closest('#themeEdit') && fam) {
+    $('#themes').close();
+    return makerOpen(fam.made ? { edit: fam.made } : { from: family });
+  }
+
+  const del = event.target.closest('#themeDel');
+
+  if (del && fam?.made) return themeDelete(fam.made, del);
+  const button = event.target.closest('.tt[data-i]');
 
   if (button) themeKeep(+button.dataset.i, centreOf(button));
 });
+
+// A theme of yours deleted from the picker (2026-11-28): pressed twice, the first press asking; the board's own worn
+// if it was this one.
+async function themeDelete(id, button) {
+  if (!button.classList.contains('sure')) {
+    button.classList.add('sure');
+    button.textContent = 'Delete — sure?';
+    return setTimeout(() => {
+      button.classList.remove('sure');
+      button.textContent = 'Delete';
+    }, 3000);
+  }
+
+  const themes = { ...(state.config.themes?.custom || {}) };
+
+  delete themes[id];
+  if (!(await putConfig({ themes: { ...state.config.themes, custom: themes } }, button))) return;
+  if (prefs.theme === MADE + id) prefs.theme = 'own';
+  savePrefs();
+  themePick.sel = Math.min(themePick.sel, themePick.list.length - 2);
+  themesRender();
+}
 
 $('#themeq').addEventListener('input', () => {
   themePick.sel = 0;
@@ -1512,6 +1615,9 @@ document.addEventListener(
     else if (dlg?.id === 'zeGame' && zeCallEnd(false)) {
       took = true;
     } // Zé's game: a chat's call let go, the game goes on
+    else if (dlg?.id === 'tpaint' && paintEscape()) {
+      took = true;
+    } // painting: the colour open put away first (2026-11-28)
     else if (dlg?.id === 'pick' && agentEscape()) {
       took = true;
     } // ⌥⌘N's agent list shut, the chats back (2026-11-06)

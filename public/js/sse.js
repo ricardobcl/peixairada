@@ -330,6 +330,7 @@ async function connect() {
     for (const id of Object.keys(prefs.agentCards)) if (!state.sessions.has(id)) delete prefs.agentCards[id]; // a chat gone from the board takes its page state with it
     state.about = snapshot.about || {};
     if (snapshot.config) state.config = snapshot.config;
+    if (snapshot.config?.themes && madeSync(snapshot.config.themes.custom)) reskin(); // your themes (2026-11-28)
     renderSetup();
     state.notifications = snapshot.notifications !== false;
     showNotify();

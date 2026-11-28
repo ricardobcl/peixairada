@@ -44,7 +44,8 @@ dialog p.help,
 #room .rmwho,
 #room .rmopt b,
 #stitle > .cn,
-#stitle .ask {
+#stitle .ask,
+:is(#tmaker, #tpaint) :is(.tmchip, .tmchecks b, .tmsl output, .tmcount) {
   font-variant-numeric: tabular-nums;
 }
 ::selection {
@@ -68,7 +69,9 @@ dialog p.help,
 .gterm .tbody,
 .gblank,
 .pop,
-#room :is(.rmlog, .rmpeople, .rmemog) {
+#room :is(.rmlog, .rmpeople, .rmemog),
+#tmaker .tmbody,
+#tpaint .tppop {
   overscroll-behavior: contain;
 }
 .card .top .tprs,

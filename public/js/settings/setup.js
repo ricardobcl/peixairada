@@ -186,6 +186,7 @@ function jiraSetup(jira, info) {
 
 /** The setup changed — here or anywhere: everything it paints follows. */
 function configChanged() {
+  if (state.config.themes && madeSync(state.config.themes.custom)) reskin(); // your themes (2026-11-28)
   renderSetup();
   renderBoard();
   loadFolders();

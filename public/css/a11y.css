@@ -51,7 +51,9 @@
     #room .rmrc,
     #room .rmeb,
     #room .rmrb,
-    #stitle > .out
+    #stitle > .out,
+    #tmaker :is(.tmtab, .tmseg button, .tmr, .tmp, .slink),
+    #tpaint .tptabs button
   ) {
     border: 1px solid color-mix(in srgb, var(--ink) 50%, transparent) !important;
   }
@@ -104,7 +106,8 @@
     .card .trow .drift,
     :is(.card, .shead) .tmx .mxs,
     :is(#rpop, #mxtip) .rsq,
-    #mxtip :is(.mts, .mtck)
+    #mxtip :is(.mts, .mtck),
+    :is(#tmaker, #tpaint) :is(.tmsw, .tmc, .tmp i, .tmm i, .tmchecks i, .tmsl input, input[type='color'])
   ) {
     forced-color-adjust: none;
   }

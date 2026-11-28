@@ -146,6 +146,7 @@ const prefs = {
   cardParts: ['prs', 'rounds', 'tickets', 'faces'],
   prsHeight: null,
   theme: 'own',
+  themesMade: {}, // the setup's themes as last heard (2026-11-28): a reload's first paint wears yours before the snapshot
   skinFollow: true,
   look: null,
   darkFrame: false,

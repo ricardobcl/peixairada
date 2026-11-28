@@ -465,6 +465,51 @@ that has them, or one the board ships — and then *"can we perhaps have a font 
 **Open:** the Mac app — WebKit may keep a page to the system's fonts, so a font you installed may not be found there;
 the transcript's code keeps the board's font.
 
+## Decisions of 2026-11-28, after the ticks — themes of your own, made in the board
+
+Asked: *"Design an easier way to make a new theme using a built in tool. design some options and show me."* — four
+options drawn on a design canvas (from colours, from a theme, import, paint on the board) — and then: *"Implement all."*
+
+* **One maker, four ways in** (`public/js/theme-maker.js`, `#tmaker`): a panel at the window's right, three tabs and a
+  mode. *From colours*: a ground and two accents make both halves (`seedHalves` → `groundsOf`, `seedHalf`; the
+  grounds' steps `TM_STEPS` soft · balanced · crisp, the signals the board's hues, `TM_SIGNALS`), the ground's own
+  appearance as given, the other mirrored; five presets; how many it moved to hold 4.5:1 said. *From a theme*: any family copied (`fullOf`; the board's own
+  from `OWN_FULL`, the CSS's tokens), every colour by its OKLCH lightness, chroma and hue (the sliders' tracks the
+  colour along each axis), *Back to* where it started, the count of changes, *Revert all*; syntax, the terminal's
+  sixteen and the project hues as strips. *Import*: a terminal's theme pasted or opened (`readTheme`: Ghostty, kitty,
+  iTerm2, Alacritty TOML or YAML, WezTerm, Windows Terminal, VS Code, Xresources, base16 — each colour by whatever its
+  key says, `slotOf`, the surest kept), its half made (`importHalf`, a row each saying taken, made or fitted), the
+  other mirrored (`mirrorHalf`), a second file's, or the board's own. *Paint on the board* (`#tpaint`): the maker put
+  away, the board's own pointer swallowed in the capture phase (a wheel still scrolls), the edge of what is pointed
+  at, a click naming its ground — the first opaque one up from the point — and its words' colour (`paintFind`, the
+  nearest token, *the nearest* when the surface mixes two), the other places of that colour dashed (`.tpsame`), its
+  editor, steps from the chat's ground and touches of the accent beside it; Esc puts the colour away, then the painting.
+* **The board is the preview**: while it is up the draft's halves are themes of their own (`draft-dark`,
+  `draft-light`, `#draftSkin`) and `wornKey` wears the half shown (`draftWorn`, before the picker's `skinPreview`); no
+  veil. The half shown is the half changed; either can be the board's own (`#tmOwn`, kept aside to take again).
+  `skinCss` takes a light half's dark frame as an argument, the draft being in no family.
+* **Saved into the setup** (`themes.custom`: `cleanTheme` — an id, a name, each half every colour a theme has or
+  null, the seed it was made from; 40 at most), so the app and every browser have it. `madeSync` makes each a family `my-<id>`
+  (halves `my-<id>-dark` / `-light`, `#madeSkins`), from the snapshot and every `config` event; `prefs.themesMade` is
+  its copy, so a reload's first frame wears yours; one gone from the setup puts the board's own on. `saveConfig` writes
+  the key — the first cut kept it in memory only, which `themes-setup.test.mjs`'s restart caught.
+* **The small inks stay the board's to fit** (`themeInks`): the maker says where one moves — `2.3:1 → 4.6:1` on its row
+  (`tmInkOf`, on the grounds the fit uses) — and refuses nothing. **A half holds no `dark` of its own**: `tmInks` gives
+  it the half's — the first cut fitted every dark half as a light one, towards black (`→ 1.1:1`).
+* **Undo is a step per colour and gesture**: a drag, or a run of typing, until its `change` (`tmStepEnd`) — by time it
+  split one drag in two. **A theme closed unsaved is kept** till the next New theme (`maker.kept`, *Start over*).
+* **Where it starts**: ⌥⌘Y's last tile and `+ New theme`; the picker's *Edit* on one of yours, *Make one from it* on
+  the board's, *Delete* pressed twice; Settings › Appearance's *New theme…*; the launcher's *Make a theme…*. *Copy as
+  code* writes its `SKINS` and `FAMILIES` entries, to ship one with the board.
+* Checked: `scripts/scenarios/theme-maker.mjs` — the nine formats read, each tab, a slider and its Undo, paint naming
+  the chat's ground and changing it, the server refusing a half not whole, Save, the reload, Edit, Delete, a theme of
+  the board's as the start —; `themes-setup.test.mjs` (fails without `saveConfig`'s line); `config.test`, `themes.mjs`
+  (its counts are the family tiles now, `.tt[data-i]`), `inks.test`, `page-load.test`, `npm run check`. `npm test`:
+  316 pass, 24 fail — the drawer tests that wait 15 s for a zsh prompt this machine never shows, and `team`, `vsweb`
+  and `update`'s one each, which fail on the commit before too. **Open**: not seen in WebKit (no app on this machine) — the colour input and the sliders' styling in the app's web
+  view unchecked; a theme of yours is not in `INK_CHECK` (its inks are fitted as it is worn); ⌥⌘Y's arrows do not
+  reach the + tile.
+
 ## Decisions of 2026-11-27, last — a window's lights on the board's top row
 
 Ricardo: *"can we integrate the 3 window buttons in window mode and fullscreen mode, like apps like chrome do?"* — the

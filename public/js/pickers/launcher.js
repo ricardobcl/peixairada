@@ -88,6 +88,7 @@ const actionRows = () => {
       : []),
     { name: prefs.listHidden ? 'Show the chat list' : 'Hide the chat list', hint: '⌥⌘B', fn: toggleList },
     { name: 'Choose a theme', hint: '⌥⌘Y', fn: themesOpen },
+    { name: 'Make a theme…', sub: ' — from colours, from a theme, from a terminal’s file', fn: () => makerOpen() },
     { name: 'Settings', hint: '⌘,', fn: () => settingsOpen(true) },
     { name: 'Every key', hint: '?', fn: keysOpen },
     { name: 'Take the tour', sub: ' — the board’s main parts, one at a time', fn: tourStart },

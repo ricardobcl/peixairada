@@ -1,0 +1,707 @@
+/* The theme maker (2026-11-28): a panel at the window's right, no veil — the board beside it wears the draft, in the
+     half shown. Its tabs and rows are the settings' kind: fills, never grey edges; a colour's editor its swatch, its hex
+     and three OKLCH sliders, each track the colour along its own axis. */
+#tmaker {
+  position: fixed;
+  inset: 12px 12px 12px auto;
+  margin: 0;
+  width: min(456px, calc(100vw - 24px));
+  height: calc(100vh - 24px);
+  max-height: none;
+  padding: 0;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.4);
+}
+#tmaker[open] {
+  display: grid;
+  grid-template-rows: auto auto auto minmax(0, 1fr) auto auto;
+}
+#tmaker::backdrop,
+#tmaker[open]::backdrop {
+  background-color: transparent;
+}
+#tmaker .tmhead {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 12px 8px 12px;
+}
+#tmName {
+  flex: 1;
+  min-width: 0;
+  font: inherit;
+  font-size: var(--fs-lg);
+  font-weight: 600;
+  padding: 4px 6px;
+  border: 1px solid transparent;
+  border-radius: var(--r-3);
+  background: transparent;
+  color: var(--ink);
+  outline: none;
+}
+#tmName:hover {
+  border-color: var(--line);
+}
+#tmName:focus {
+  border-color: var(--accent);
+}
+#tmaker .tmx {
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  font-size: var(--fs-lg);
+  line-height: 1;
+}
+#tmaker .tmtabs,
+#tmaker .tmseg,
+#tpaint .tptabs {
+  display: flex;
+  gap: 2px;
+  padding: 2px;
+  border-radius: var(--r-3);
+  background: var(--ctl);
+}
+#tmaker .tmtabs {
+  margin: 0 12px;
+}
+#tmaker .tmseg,
+#tpaint .tptabs {
+  display: inline-flex;
+}
+:is(#tmaker .tmtab, #tmaker .tmseg button, #tpaint .tptabs button) {
+  flex: 1;
+  border: 0;
+  margin: 0;
+  background: none;
+  font: inherit;
+  font-size: var(--fs-sm);
+  padding: 5px 9px;
+  border-radius: var(--r-2);
+  color: var(--muted);
+  cursor: pointer;
+  white-space: nowrap;
+}
+:is(#tmaker .tmseg button, #tpaint .tptabs button) {
+  font-size: var(--fs-xs);
+  padding: 4px 9px;
+}
+:is(#tmaker .tmtab, #tmaker .tmseg button, #tpaint .tptabs button):hover {
+  color: var(--ink);
+}
+:is(
+  #tmaker .tmtab[aria-selected='true'],
+  #tmaker .tmseg [aria-checked='true'],
+  #tpaint .tptabs [aria-selected='true']
+) {
+  background: var(--bg);
+  color: var(--ink);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.18);
+}
+#tmaker .tmhalf {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px 0;
+}
+#tmaker .tmown {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+  font-size: var(--fs-xs);
+  color: var(--muted);
+  cursor: pointer;
+}
+#tmaker .tmbody {
+  min-height: 0;
+  overflow-y: auto;
+  padding: 6px 12px 14px;
+}
+#tmaker .tmsay {
+  margin: 0;
+  padding: 8px 16px 0;
+  font-size: var(--fs-xs);
+  color: var(--muted);
+}
+#tmaker .slink {
+  padding: 0 5px;
+  border: 0;
+  border-radius: var(--r-2);
+  background: var(--ctl);
+  font: inherit;
+  font-weight: 600;
+  color: var(--ink);
+  cursor: pointer;
+}
+#tmaker .slink:hover {
+  background: var(--ctl-hi);
+}
+#tmaker .tmsay:empty {
+  display: none;
+}
+#tmaker .tmfoot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 12px;
+  margin-top: 8px;
+  border-top: 1px solid var(--line);
+}
+#tmaker .tmfoot .spacer {
+  flex: 1;
+}
+:is(#tmaker .tmsave, #tpaint .tpdone) {
+  background: var(--accent);
+  color: var(--bg);
+  font-weight: 600;
+}
+:is(#tmaker .tmsave, #tpaint .tpdone):hover {
+  background: color-mix(in srgb, var(--accent) 86%, var(--ink));
+}
+#tmaker .btn:disabled,
+#tpaint .btn:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+:is(#tmaker, #tpaint) .tmgh {
+  margin: 16px 2px 6px;
+  font-size: var(--fs-2xs);
+  font-weight: 700;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+:is(#tmaker, #tpaint) .tmgh small {
+  font-size: var(--fs-2xs);
+  font-weight: 400;
+  letter-spacing: 0;
+  text-transform: none;
+}
+#tmaker .tmrows {
+  display: grid;
+  gap: 1px;
+}
+#tmaker .tmr {
+  display: grid;
+  grid-template-columns: 22px minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 5px 8px;
+  border: 0;
+  border-radius: var(--r-3);
+  background: none;
+  font: inherit;
+  color: var(--ink);
+  text-align: left;
+  cursor: pointer;
+}
+#tmaker .tmr:hover,
+#tmaker .tmr.open {
+  background: var(--ctl);
+}
+#tmaker .tmsw {
+  width: 22px;
+  height: 22px;
+  border-radius: var(--r-2);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 18%, transparent);
+}
+#tmaker .tmr.chg .tmsw,
+:is(#tmaker, #tpaint) .tmc.chg {
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--ink) 18%, transparent),
+    0 0 0 2px var(--panel),
+    0 0 0 3px var(--accent);
+}
+#tmaker .tml {
+  display: grid;
+  min-width: 0;
+  font-size: var(--fs-sm);
+}
+#tmaker .tml small,
+#tmaker .tmhx,
+#tpaint .tphead code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: var(--fs-2xs);
+  color: var(--muted);
+}
+#tmaker .tmhx {
+  font-size: var(--fs-xs);
+}
+:is(#tmaker, #tpaint) .tmchip {
+  font-size: var(--fs-2xs);
+  padding: 1px 6px;
+  border-radius: var(--r-2);
+  background: var(--ctl);
+  color: var(--muted);
+  white-space: nowrap;
+}
+:is(#tmaker, #tpaint) .tmchip.moved {
+  color: var(--working-ink);
+  background: color-mix(in srgb, var(--working) 14%, transparent);
+}
+:is(#tmaker, #tpaint) .tmchip.low {
+  color: var(--needs);
+  background: color-mix(in srgb, var(--needs) 10%, transparent);
+}
+:is(#tmaker, #tpaint) .tmed {
+  display: grid;
+  gap: 8px;
+  margin: 4px 0 8px;
+  padding: 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-3);
+  background: var(--bg);
+}
+:is(#tmaker, #tpaint) .tmedtop {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+:is(#tmaker, #tpaint) input[type='color'] {
+  flex: none;
+  width: 34px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+:is(#tmaker, #tpaint) input[type='color']::-webkit-color-swatch-wrapper {
+  padding: 0;
+}
+:is(#tmaker, #tpaint) input[type='color']::-webkit-color-swatch {
+  border: 0;
+  border-radius: var(--r-2);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 20%, transparent);
+}
+:is(#tmaker, #tpaint) .tmhex {
+  width: 84px;
+  box-sizing: border-box;
+  font:
+    var(--fs-sm) ui-monospace,
+    SFMono-Regular,
+    Menlo,
+    monospace;
+  padding: 4px 6px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-2);
+  background: var(--panel);
+  color: var(--ink);
+  outline: none;
+}
+:is(#tmaker, #tpaint) .tmhex:focus {
+  border-color: var(--accent);
+}
+:is(#tmaker, #tpaint) .tmback {
+  margin-left: auto;
+  font-size: var(--fs-xs);
+}
+:is(#tmaker, #tpaint) .tmsl {
+  display: grid;
+  grid-template-columns: 68px minmax(0, 1fr) 46px;
+  align-items: center;
+  gap: 8px;
+  font-size: var(--fs-xs);
+  color: var(--muted);
+}
+:is(#tmaker, #tpaint) .tmsl output {
+  text-align: right;
+}
+:is(#tmaker, #tpaint) .tmsl input {
+  appearance: none;
+  height: 10px;
+  margin: 0;
+  border-radius: 5px;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 14%, transparent);
+  cursor: pointer;
+}
+:is(#tmaker, #tpaint) .tmsl input[data-axis='0'] {
+  background: linear-gradient(
+    to right,
+    oklch(0 var(--c) var(--h)),
+    oklch(0.5 var(--c) var(--h)),
+    oklch(1 var(--c) var(--h))
+  );
+}
+:is(#tmaker, #tpaint) .tmsl input[data-axis='1'] {
+  background: linear-gradient(to right, oklch(var(--l) 0 var(--h)), oklch(var(--l) 0.37 var(--h)));
+}
+:is(#tmaker, #tpaint) .tmsl input[data-axis='2'] {
+  background: linear-gradient(
+    to right,
+    oklch(var(--l) var(--c) 0),
+    oklch(var(--l) var(--c) 60),
+    oklch(var(--l) var(--c) 120),
+    oklch(var(--l) var(--c) 180),
+    oklch(var(--l) var(--c) 240),
+    oklch(var(--l) var(--c) 300),
+    oklch(var(--l) var(--c) 360)
+  );
+}
+:is(#tmaker, #tpaint) .tmsl input::-webkit-slider-thumb {
+  appearance: none;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: #ffffff;
+  box-shadow:
+    0 0 0 1px rgba(0, 0, 0, 0.5),
+    0 1px 3px rgba(0, 0, 0, 0.35);
+}
+#tmaker .tmstrip,
+#tpaint .tpsw {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+}
+#tmaker .tmstrip.sixteen {
+  display: grid;
+  grid-template-columns: repeat(8, 24px);
+}
+:is(#tmaker, #tpaint) .tmc {
+  width: 24px;
+  height: 24px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--r-2);
+  background: var(--ctl);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 18%, transparent);
+  cursor: pointer;
+}
+#tpaint .tpsw .tmc {
+  width: 28px;
+  height: 28px;
+}
+:is(#tmaker, #tpaint) .tmc.open {
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--ink) 18%, transparent),
+    0 0 0 2px var(--panel),
+    0 0 0 3.5px var(--ink);
+}
+#tmaker .tmadd {
+  color: var(--muted);
+  font-size: var(--fs-sm);
+}
+#tmaker .tmadd:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+#tmaker .tmdrop {
+  margin-left: 6px;
+  font-size: var(--fs-xs);
+}
+#tmaker .tmpre {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+#tmaker .tmp {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 4px 10px 4px 5px;
+  border: 0;
+  border-radius: var(--r-3);
+  background: var(--ctl);
+  font: inherit;
+  font-size: var(--fs-xs);
+  color: var(--ink);
+  cursor: pointer;
+}
+#tmaker .tmp:hover {
+  background: var(--ctl-hi);
+}
+#tmaker .tmp i {
+  width: 28px;
+  height: 16px;
+  border-radius: var(--r-1);
+  background: linear-gradient(90deg, var(--g) 50%, var(--a) 50% 75%, var(--b) 75%);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 18%, transparent);
+}
+#tmaker .tmseeds {
+  display: grid;
+  gap: 4px;
+  margin-top: 12px;
+}
+#tmaker .tmseed {
+  display: grid;
+  grid-template-columns: 34px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 8px;
+  border-radius: var(--r-3);
+  background: var(--ctl);
+}
+#tmaker .tmseed span {
+  display: grid;
+  min-width: 0;
+  font-size: var(--fs-sm);
+}
+#tmaker .tmseed small {
+  font-size: var(--fs-xs);
+  color: var(--muted);
+}
+#tmaker .tmline {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 10px;
+  margin-top: 12px;
+  font-size: var(--fs-sm);
+}
+#tmaker .tmbase {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+#tmaker .tmbase select {
+  font: inherit;
+  font-size: var(--fs-sm);
+  padding: 4px 6px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-2);
+  background: var(--bg);
+  color: var(--ink);
+}
+#tmaker .tmcount {
+  font-size: var(--fs-xs);
+  color: var(--muted);
+}
+#tmaker .tmnote,
+#tmaker .tmhint {
+  margin: 10px 2px 0;
+  font-size: var(--fs-xs);
+  line-height: 1.45;
+  color: var(--muted);
+}
+#tmaker .tmhint {
+  margin: 8px 0;
+}
+:is(#tmaker, #tpaint) .tmchecks {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+:is(#tmaker, #tpaint) .tmchecks li {
+  display: grid;
+  grid-template-columns: 16px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  font-size: var(--fs-sm);
+}
+:is(#tmaker, #tpaint) .tmchecks i {
+  width: 10px;
+  height: 10px;
+  margin-left: 3px;
+  border-radius: 50%;
+}
+:is(#tmaker, #tpaint) .tmchecks b {
+  font-weight: 500;
+  white-space: nowrap;
+}
+:is(#tmaker, #tpaint) .tmchecks b.low {
+  color: var(--needs);
+}
+#tmaker textarea {
+  width: 100%;
+  box-sizing: border-box;
+  font:
+    var(--fs-xs) / 1.5 ui-monospace,
+    SFMono-Regular,
+    Menlo,
+    monospace;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-3);
+  background: var(--bg);
+  color: var(--ink);
+  resize: vertical;
+  outline: none;
+}
+#tmaker textarea:focus {
+  border-color: var(--accent);
+}
+#tmaker #tmPaste2 {
+  margin-top: 8px;
+}
+#tmaker .tmread {
+  margin: 10px 2px 6px;
+  font-size: var(--fs-sm);
+}
+#tmaker .tmread.serr {
+  color: var(--needs);
+}
+#tmaker .tmmap {
+  display: grid;
+  gap: 1px;
+}
+#tmaker .tmm {
+  display: grid;
+  grid-template-columns: 14px 128px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  padding: 3px 4px;
+  font-size: var(--fs-xs);
+}
+#tmaker .tmm i {
+  width: 12px;
+  height: 12px;
+  border-radius: var(--r-1);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 18%, transparent);
+}
+#tmaker .tmm small {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--muted);
+}
+#tmaker .tmm em {
+  font-style: normal;
+  font-size: var(--fs-2xs);
+  padding: 1px 6px;
+  border-radius: var(--r-2);
+  white-space: nowrap;
+}
+#tmaker .tmm em.taken {
+  color: var(--idle);
+  background: color-mix(in srgb, var(--idle) 12%, transparent);
+}
+#tmaker .tmm em.made {
+  color: var(--muted);
+  background: var(--ctl);
+}
+#tmaker .tmm em.fitted {
+  color: var(--working-ink);
+  background: color-mix(in srgb, var(--working) 14%, transparent);
+}
+/* the picker's own (⌥⌘Y): a theme of yours says so, and the last tile makes one */
+#themes .thin {
+  display: flex;
+  gap: 6px;
+}
+#themes .thin input {
+  flex: 1;
+  min-width: 0;
+}
+#themes .thin .btn.sure {
+  background: color-mix(in srgb, var(--needs) 18%, transparent);
+}
+#themegrid .nm .yours {
+  font-style: normal;
+  font-weight: 500;
+  font-size: var(--fs-xs);
+  color: var(--muted);
+}
+#themegrid .tt.new .tshot {
+  display: grid;
+  place-items: center;
+  background: none;
+  outline: 1px dashed color-mix(in srgb, var(--ink) 30%, transparent);
+}
+#themegrid .tt.new .tshot b {
+  font-size: 28px;
+  font-weight: 400;
+  color: var(--muted);
+}
+#themegrid .tt.new:hover .tshot {
+  outline-color: var(--accent);
+}
+/* Painting (2026-11-28): the board under the pointer, a bar on top, the edge of what is pointed at, the colour clicked
+     in a card beside it; the other places it paints dashed. The layer lets the board's own pointer through. */
+#tpaint {
+  position: fixed;
+  inset: 0;
+  width: auto;
+  height: auto;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  pointer-events: none;
+  z-index: 1000;
+  transform: none;
+}
+#tpaint .tpbar {
+  position: absolute;
+  top: 12px;
+  left: 50%;
+  translate: -50% 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 6px 6px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-4);
+  background: var(--panel);
+  box-shadow: 0 12px 34px rgba(0, 0, 0, 0.4);
+  font-size: var(--fs-sm);
+  white-space: nowrap;
+  pointer-events: auto;
+}
+#tpaint .tpbrush {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.9;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+#tpaint .tphover {
+  position: fixed;
+  border-radius: var(--r-1);
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+  pointer-events: none;
+}
+#tpaint .tppop {
+  position: fixed;
+  display: grid;
+  gap: 10px;
+  width: 300px;
+  max-height: calc(100vh - 80px);
+  overflow-y: auto;
+  box-sizing: border-box;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-4);
+  background: var(--panel);
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+  pointer-events: auto;
+}
+#tpaint .tppop[hidden] {
+  display: none;
+}
+#tpaint .tphead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 8px;
+  font-size: var(--fs-md);
+}
+#tpaint .tphead small {
+  width: 100%;
+  font-size: var(--fs-xs);
+  color: var(--muted);
+}
+#tpaint .tpsub {
+  font-size: var(--fs-xs);
+  color: var(--muted);
+}
+.tpsame {
+  outline: 1.5px dashed var(--accent) !important;
+  outline-offset: -1.5px !important;
+}
+:root[data-painting] body *:not(#tpaint, #tpaint *) {
+  cursor: crosshair !important;
+}

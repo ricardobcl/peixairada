@@ -56,6 +56,7 @@
 <!--#include file="css/overview.css" -->
 <!--#include file="css/space.css" -->
 <!--#include file="css/dialogs.css" -->
+<!--#include file="css/theme-maker.css" -->
 <!--#include file="css/tour.css" -->
 <!--#include file="css/pickers.css" -->
 <!--#include file="css/room.css" -->
@@ -160,7 +161,7 @@
           <div class="srow set" data-kw="appearance theme dark light mode follow macos system auto"><span class="sl" id="slLook"><b>Appearance</b><small id="lookSay"></small></span><span class="sseg" role="radiogroup" aria-labelledby="slLook" id="lookPick"><button type="button" role="radio" data-look="auto">Auto</button><button type="button" role="radio" data-look="dark">Dark</button><button type="button" role="radio" data-look="light">Light</button></span></div>
           <div class="srow set wide" id="themeRow" data-kw="theme colours colors skin palette family pair dark light half"><span class="sl" id="slTheme"><b>Theme</b><small id="themeSay"></small></span><span class="sfams" role="radiogroup" aria-labelledby="slTheme" id="themePick"></span></div>
           <div class="srow set" id="frameRow" data-kw="dark frame ink graphite inset sheet window ground sidebar list status bar contrast"><label class="sl" for="darkFrame"><b>Dark frame</b><small data-d="A graphite frame round the light chat: the list and the status bar in the theme’s dark half" data-off="Only in light: in dark the frame is dark already"></small></label><input type="checkbox" class="sw" role="switch" id="darkFrame"></div>
-        </div><p class="sgf">Every theme, the board wearing each as you move through them: <button type="button" class="slink" id="themeBtn">⌥⌘Y</button></p></section>
+        </div><p class="sgf">Every theme, the board wearing each as you move through them: <button type="button" class="slink" id="themeBtn">⌥⌘Y</button> · one of your own: <button type="button" class="slink" id="themeMake">New theme…</button></p></section>
         <section class="sgrp"><div class="slist" role="group" aria-label="Text size">
           <div class="srow set" data-kw="text size zoom scale font bigger smaller"><label class="sl" for="zoomPick"><b>Text size</b><small class="zhint">Your browser’s View › Zoom</small></label><span class="ssel"><select id="zoomPick"><option value="0.9">90 %</option><option value="1">100 %</option><option value="1.1">110 %</option><option value="1.25">125 %</option><option value="1.4">140 %</option></select></span></div>
         </div></section>
@@ -319,9 +320,23 @@
   <span class="vh" role="status" id="newsSay"></span>
 </dialog>
 <dialog id="themes" aria-label="Theme">
-  <div class="thin"><input type="text" id="themeq" placeholder="Theme — type to filter · ←↑↓→ the board follows · ⏎ keeps it · esc" autocomplete="off" spellcheck="false"></div>
+  <div class="thin"><input type="text" id="themeq" placeholder="Theme — type to filter · ←↑↓→ the board follows · ⏎ keeps it · esc" autocomplete="off" spellcheck="false"><button type="button" class="btn" id="themeEdit"></button><button type="button" class="btn danger" id="themeDel" hidden>Delete</button><button type="button" class="btn" id="themeNew" title="A theme of your own: from colours, from a theme, from a terminal's file">+ New theme</button></div>
   <div id="themegrid"></div>
   <div class="thfoot"><span id="themenote"></span><span class="spacer"></span><span id="themehow"></span></div>
+</dialog>
+<dialog id="tmaker" aria-labelledby="tmTitle">
+  <div class="tmhead"><h3 class="vh" id="tmTitle">New theme</h3><input type="text" id="tmName" maxlength="40" spellcheck="false" autocomplete="off" aria-label="The theme’s name" placeholder="Its name"><button type="button" class="btn tmx" id="tmClose" title="Close · esc — a new one unsaved is kept for the next New theme" aria-label="Close">×</button></div>
+  <div class="tmtabs" role="tablist" aria-label="Ways to make it"><button type="button" class="tmtab" role="tab" data-tab="colours" aria-controls="tmBody">From colours</button><button type="button" class="tmtab" role="tab" data-tab="theme" aria-controls="tmBody">From a theme</button><button type="button" class="tmtab" role="tab" data-tab="import" aria-controls="tmBody">Import</button></div>
+  <div class="tmhalf"><span class="tmseg" role="radiogroup" aria-label="The half shown on the board, and changed" id="tmHalf"><button type="button" role="radio" data-half="dark">Dark half</button><button type="button" role="radio" data-half="light">Light half</button></span><label class="tmown" title="This half not made: the board’s own is worn in its appearance"><input type="checkbox" id="tmOwn"> The board’s own</label></div>
+  <div class="tmbody" id="tmBody" role="tabpanel"></div>
+  <p class="tmsay" id="tmSay" role="status"></p>
+  <div class="tmfoot"><button type="button" class="btn" id="tmPaint" title="Click a surface on the board to change its colour there">Paint on the board</button><button type="button" class="btn" id="tmCode" title="Its SKINS and FAMILIES entries, to ship it with the board">Copy as code</button><button type="button" class="btn" id="tmUndo" disabled title="The change before · ⌘Z">Undo</button><span class="spacer"></span><button type="button" class="btn" id="tmCancel">Cancel</button><button type="button" class="btn tmsave" id="tmSave" title="Into your setup, for the app and every browser — and worn">Save</button></div>
+  <input type="file" id="tmFileIn" hidden accept=".conf,.toml,.yaml,.yml,.json,.itermcolors,.xml,.Xresources,.txt,text/*,application/json">
+</dialog>
+<dialog id="tpaint" aria-label="Painting the board">
+  <div class="tpbar" role="toolbar" aria-label="Painting"><svg class="tpbrush" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4.5 19.5 10 11 18.5 5.5 13z"/><path d="M5.5 13C3.5 13.5 3 15 3 18c3 0 4.5-.5 5-2.5"/></svg><span id="tpSay"></span><button type="button" class="btn" id="tpUndo">Undo</button><button type="button" class="btn tpdone" id="tpDone" title="Back to the maker · esc" autofocus>Done</button></div>
+  <div class="tphover" id="tpHover" hidden aria-hidden="true"></div>
+  <section class="tppop" id="tpPop" hidden aria-label="The colour clicked"></section>
 </dialog>
 <dialog id="ov" aria-label="Overview — every live chat" tabindex="-1">
   <div class="ovtop"><h1>Overview</h1><div class="chips" id="ovchips"></div><div class="keys"><span><kbd>1–9</kbd>open</span><span><kbd>←↑↓→</kbd><kbd>⏎</kbd></span><span><kbd>esc</kbd>back</span><button class="ovclose" title="Close · esc">×</button></div></div>
@@ -390,6 +405,7 @@
 <!--#include file="js/settings/key.js" -->
 <!--#include file="js/settings/card-lab.js" -->
 <!--#include file="js/themes.js" -->
+<!--#include file="js/theme-maker.js" -->
 <!--#include file="js/list/list.js" -->
 <!--#include file="js/helpers.js" -->
 <!--#include file="js/small-motions.js" -->

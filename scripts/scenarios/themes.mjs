@@ -128,7 +128,7 @@ export default async function (ctx) {
   await ctx.key('KeyY');
 
   await ctx.waitFor(
-    `document.querySelector('#themes').open && document.querySelectorAll('#themegrid .tt').length === 13`,
+    `document.querySelector('#themes').open && document.querySelectorAll('#themegrid .tt[data-i]').length === 13`,
     { what: 'the grid of families' },
   );
 
@@ -162,7 +162,7 @@ export default async function (ctx) {
   await ctx.waitFor(`document.documentElement.dataset.skin === 'black'`, { what: 'Black previewed' });
 
   ctx.assert.equal(
-    await ctx.evaluate(`document.querySelectorAll('#themegrid .tt').length`),
+    await ctx.evaluate(`document.querySelectorAll('#themegrid .tt[data-i]').length`),
     2,
     'Black and Matte Black',
   );

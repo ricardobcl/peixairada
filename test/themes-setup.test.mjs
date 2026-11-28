@@ -1,0 +1,124 @@
+// Your own themes (2026-11-28): the setup's `themes.custom`, made in the board's maker — each a name and two halves of
+// every colour a theme of the board's has, either half null (the board's own), and the seed it was made from. Checked
+// here: cleanSetup keeps a whole theme and says what is wrong with one that is not (a PUT), drops it (the file's), and a
+// theme saved is the setup's — in the file, after a restart.
+import './env.mjs'; // first: server.mjs reads where its state lives as it is imported
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { startTestServer } from '../lib/testserver.mjs';
+
+const { cleanSetup } = await import('../server.mjs');
+
+const half = (ground = '#101820') => ({
+  bg: ground,
+  panel: '#1B2530',
+  raise: '#26313b',
+  crust: '#0b1117',
+  ink: '#c9d1d9',
+  muted: '#8a99a9',
+  line: '#2e3840',
+  accent: '#f2a65a',
+  working: '#e8c06a',
+  idle: '#7cc47f',
+  needs: '#e5676b',
+  watch: '#5fc8c4',
+  spend: '#e79362',
+  code: '#0c1218',
+  hl: ['#8a99a9', '#c391e6', '#7cc47f', '#e8c06a', '#6aa6e8', '#f2d38a', '#e5676b', '#5fc8c4'],
+  proj: ['#f2a65a', '#6aa6e8'],
+  ansi: Array.from({ length: 16 }, (_, index) => `#${index.toString(16).repeat(6)}`),
+  tok: { '--bg': 'red' }, // nothing but the colours is kept
+});
+
+test('cleanSetup: a theme of yours whole, or refused saying why (2026-11-28)', () => {
+  const kept = cleanSetup(
+    {
+      themes: {
+        custom: {
+          harbour: {
+            name: '  Harbour ',
+            dark: half(),
+            light: null,
+            seed: { ground: '#101820', accent: '#F2A65A', contrast: 'loud' },
+          },
+        },
+      },
+    },
+    true,
+  );
+
+  assert.equal(kept.error, undefined);
+  const theme = kept.setup.themes.custom.harbour;
+
+  assert.equal(theme.name, 'Harbour', 'the name trimmed');
+  assert.equal(theme.dark.panel, '#1b2530', 'a colour lowercased');
+  assert.equal(theme.dark.tok, undefined, 'nothing but the colours');
+  assert.equal(theme.light, null, 'a half not made: the board’s own');
+
+  assert.deepEqual(
+    theme.seed,
+    { ground: '#101820', accent: '#f2a65a', accent2: '#f2a65a', contrast: 'balanced' },
+    'the seed shaped: a second accent the first, a contrast it knows',
+  );
+
+  const refused = (themes, why, message) =>
+    assert.match(cleanSetup({ themes: { custom: themes } }, true).error || '', why, message);
+
+  refused({ 'Not An Id': { name: 'x', dark: half() } }, /not a theme's id/, 'an id is a-z, 0-9 and -');
+  refused({ nameless: { name: ' ', dark: half() } }, /needs a name/, 'a name');
+  refused({ red: { name: 'Red', dark: { ...half(), bg: 'red' } } }, /red\.dark\.bg: a colour is #rrggbb/, 'a colour');
+
+  refused(
+    { few: { name: 'Few', dark: { ...half(), hl: ['#000000'] } } },
+    /few\.dark\.hl: 8 colours/,
+    'eight for syntax',
+  );
+
+  refused({ ansi: { name: 'A', light: { ...half('#f0f0f0'), ansi: [] } } }, /ansi\.light\.ansi: 16 colours/, 'sixteen');
+  refused({ none: { name: 'None', dark: null, light: null } }, /a dark half, a light one or both/, 'one half at least');
+  refused([], /expected \{id/, 'an object of themes');
+
+  assert.match(
+    cleanSetup({ themes: { harbour: { name: 'Harbour', dark: half() } } }, true).error || '',
+    /themes\.harbour: not one of themes' keys/,
+    'a theme straight under themes, not custom',
+  );
+
+  assert.deepEqual(cleanSetup({ themes: null }, true).setup.themes, { custom: {} }, 'null is none');
+
+  assert.deepEqual(
+    Object.keys(
+      cleanSetup({ themes: { custom: { good: { name: 'Good', dark: half() }, bad: { name: 'Bad' } } } }).setup.themes
+        .custom,
+    ),
+    ['good'],
+    'the file’s: a theme not whole left out, the rest kept',
+  );
+});
+
+test('a theme saved is the setup’s: in the file, after a restart', { timeout: 60_000 }, async () => {
+  const srv = await startTestServer();
+
+  try {
+    assert.deepEqual((await srv.api('api/config')).body.themes.custom, {}, 'none to begin with');
+
+    const put = await srv.api('api/config', {
+      method: 'PUT',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({
+        themes: { custom: { harbour: { name: 'Harbour', dark: half(), light: half('#eeeeee') } } },
+      }),
+    });
+
+    assert.equal(put.status, 200);
+    assert.equal(put.body.config.themes.custom.harbour.light.bg, '#eeeeee');
+    const file = JSON.parse(readFileSync(put.body.config.file, 'utf8'));
+
+    assert.equal(file.themes.custom.harbour.dark.bg, '#101820', 'in the setup file');
+    await srv.restart();
+    assert.equal((await srv.api('api/config')).body.themes.custom.harbour.name, 'Harbour', 'and it lasts');
+  } finally {
+    await srv.stop();
+  }
+});

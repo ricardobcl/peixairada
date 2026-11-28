@@ -1,4 +1,4 @@
-// The setup, the user's CONFIG_FILE (2026-09-28): roots, quick, projects, jira, chat, lunch — read, shaped
+// The setup, the user's CONFIG_FILE (2026-09-28): roots, quick, projects, jira, chat, lunch, themes — read, shaped
 // (cleanSetup), written, read again on a hand edit; Peacock's colours moved into it once (2026-10-15).
 import {
   chmodSync,
@@ -170,7 +170,117 @@ export function cleanSetup(config, strict = false, toMake = new Set()) {
     }
   }
 
+  if ('themes' in config) {
+    // your own themes (2026-11-28), made in the board: `custom`, {id: {name, dark, light, seed?}} — null or missing,
+    // none, and `themes` null, none
+    const themes = config.themes;
+    const isMap = value => !!value && typeof value === 'object' && !Array.isArray(value);
+
+    if (themes === null) out.themes = { custom: {} };
+    else if (!isMap(themes)) {
+      if (strict) return fail('themes: expected {custom}');
+    } else {
+      const { custom } = themes;
+      const stray = Object.keys(themes).find(key => !['custom'].includes(key));
+
+      if (strict && stray !== undefined) return fail(`themes.${stray}: not one of themes' keys`);
+      out.themes = { custom: {} };
+
+      if (custom != null && !isMap(custom)) {
+        if (strict) return fail('themes.custom: expected {id: {name, dark, light}}');
+      } else {
+        for (const [id, theme] of Object.entries(custom ?? {}).slice(0, THEMES_MAX)) {
+          const cleaned = cleanTheme(id, theme);
+
+          if (cleaned.error) {
+            if (strict) return fail(`themes.custom: ${cleaned.error}`);
+            continue;
+          }
+
+          out.themes.custom[id] = cleaned.theme;
+        }
+      }
+    }
+  }
+
   return { setup: out };
+}
+
+// A theme of your own (2026-11-28): a name, a dark half and a light half — either null, the board's own there —, each
+// every colour a half of the board's themes has (public/js/themes.js's SKINS), and what it was made from (`seed`, the
+// maker's From colours) to open on again. Nothing else is kept: a half's colours are the whole of it.
+export const THEMES_MAX = 40;
+const THEME_ID = /^[a-z0-9][a-z0-9-]{0,39}$/;
+const HEX = /^#[0-9a-f]{6}$/;
+
+export const THEME_KEYS = [
+  'bg',
+  'panel',
+  'raise',
+  'crust',
+  'ink',
+  'muted',
+  'line',
+  'accent',
+  'working',
+  'idle',
+  'needs',
+  'watch',
+  'spend',
+  'code',
+];
+const THEME_LISTS = { hl: [8, 8], proj: [1, 12], ansi: [16, 16] };
+const CONTRASTS = ['soft', 'balanced', 'crisp'];
+
+const hexIn = value =>
+  typeof value === 'string' && HEX.test(value.trim().toLowerCase()) ? value.trim().toLowerCase() : null;
+
+function cleanHalf(half, where) {
+  if (half === null || half === undefined) return { half: null };
+  if (typeof half !== 'object' || Array.isArray(half)) return { error: `${where}: expected its colours` };
+  const out = {};
+
+  for (const key of THEME_KEYS) {
+    out[key] = hexIn(half[key]);
+    if (!out[key]) return { error: `${where}.${key}: a colour is #rrggbb` };
+  }
+
+  for (const [key, [least, most]] of Object.entries(THEME_LISTS)) {
+    const list = Array.isArray(half[key]) ? half[key].map(hexIn) : [];
+
+    if (list.length < least || list.length > most || list.includes(null)) {
+      return { error: `${where}.${key}: ${least === most ? least : `${least} to ${most}`} colours, each #rrggbb` };
+    }
+
+    out[key] = list;
+  }
+
+  return { half: out };
+}
+
+function cleanTheme(id, theme) {
+  if (!THEME_ID.test(id)) return { error: `"${id}" is not a theme's id — a-z, 0-9 and -` };
+  const name = typeof theme?.name === 'string' ? theme.name.trim() : '';
+
+  if (!name || name.length > 40) return { error: `${id}: a theme needs a name, 40 letters at most` };
+  const dark = cleanHalf(theme.dark, `${id}.dark`);
+  const light = cleanHalf(theme.light, `${id}.light`);
+  const error = dark.error || light.error || (!dark.half && !light.half && `${id}: a dark half, a light one or both`);
+
+  if (error) return { error };
+  const seed = theme.seed;
+  const out = { name, dark: dark.half, light: light.half };
+
+  if (seed && typeof seed === 'object' && hexIn(seed.ground) && hexIn(seed.accent)) {
+    out.seed = {
+      ground: hexIn(seed.ground),
+      accent: hexIn(seed.accent),
+      accent2: hexIn(seed.accent2) || hexIn(seed.accent),
+      contrast: CONTRASTS.includes(seed.contrast) ? seed.contrast : 'balanced',
+    };
+  }
+
+  return { theme: out };
 }
 
 /** A Jira site as its origin — https://acme.atlassian.net — or null; http only on this Mac (a test's fake). */
@@ -209,6 +319,7 @@ export const boardConfig = () => ({
   jira: setup.jira ?? null,
   chat: setup.chat ?? null,
   lunch: setup.lunch ?? null,
+  themes: setup.themes ?? { custom: {} },
   file: CONFIG_FILE,
   error: configError,
   ask: !configError && setup.roots === undefined && !envRoots().length,
@@ -254,6 +365,7 @@ export function saveConfig() {
   if ('jira' in setup) out.jira = setup.jira;
   if ('chat' in setup) out.chat = setup.chat;
   if ('lunch' in setup) out.lunch = setup.lunch;
+  if ('themes' in setup) out.themes = setup.themes;
   const read = readConfigFile();
 
   // a file that broke since it was read (a hand edit) is never written over (2026-11-27): its keys would go with it

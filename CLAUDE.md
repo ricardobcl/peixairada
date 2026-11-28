@@ -19,19 +19,19 @@ GitHub's noreply address (this repo's `user.email`). **A commit's message is a s
 ## Run, build, check
 
 ```sh
-make install | update               # npm ci, the login agent, the app; the board's update now, asked (scripts/update.mjs)
+make install | update        # npm ci, the login agent, the app; the board's update now, asked (scripts/update.mjs)
 scripts/launchd.sh restart [--after N]   # after a server change; the drawers stay (holders); N s first, so a recap lands
 scripts/worktree.sh new <name> | list | done <name>... | prune   # parallel work beside other sessions
-mac/build.sh install                # the native app into /Applications — Swift changes
-npm start                           # node server.mjs → http://127.0.0.1:7331, by hand
-npm test                            # node:test over test/, the drawers end to end too (≈95 s)
-npm run check                       # static: lint, format, the page compiles, the tests' rules, swiftc, this file's size (≈15 s)
-npm run verify -- "<js>"            # one expression on the live board in headless Chrome
-npm run webkit -- "<body>"          # the same in WebKit, the app's engine; --shot is the compositor's own frame
-npm run shell                       # the real shell on a throwaway server, by the window's pixels; never in front (≈20 s)
-npm run perf                        # the board's cost in WebKit, and the animation rules (≈40 s)
+mac/build.sh install         # the native app into /Applications — Swift changes
+npm start                    # node server.mjs → http://127.0.0.1:7331, by hand
+npm test                     # node:test over test/, the drawers end to end too (≈95 s)
+npm run check                # static: lint, format, the page compiles, the tests' rules, swiftc, this file's size (≈15 s)
+npm run verify -- "<js>"     # one expression on the live board in headless Chrome
+npm run webkit -- "<body>"   # the same in WebKit, the app's engine; --shot is the compositor's own frame
+npm run shell                # the real shell on a throwaway server, by the window's pixels; never in front (≈20 s)
+npm run perf                 # the board's cost in WebKit, and the animation rules (≈40 s)
 npm run scenario -- scripts/scenarios/<name>.mjs   # a multi-step browser check on its own server
-npm run scenarios                   # all of them, one at a time, with a verdict (several minutes); `-- drawer` narrows it
+npm run scenarios            # all of them, one at a time, with a verdict (several minutes); `-- drawer` narrows it
 ```
 
 * **The server is a launchd agent run from the repo; the app adopts whatever answers on 7331.** Quitting or
@@ -70,8 +70,6 @@ npm run scenarios                   # all of them, one at a time, with a verdict
 | `public/vendor/` | `marked`, `DOMPurify`, `highlight.js`, `xterm` (+ fit, web-links): UMD builds, `node_modules`' bytes, no CDN |
 | `mac/Sources/` | The native shell, a file per concern (2026-11-25; mac/CLAUDE.md maps them) |
 | `mac/icon/MakeIcon.swift`, `mac/build.sh` | The icon, drawn in CoreGraphics; compile + bundle + sign + install |
-| `scripts/launchd.sh` | The server as a login agent; `restart [--after N]` |
-| `scripts/worktree.sh` | A worktree per piece of parallel work |
 | `scripts/verify.mjs`, `scenario.mjs`, `scenarios.mjs`, `scenarios/` | The browser harness |
 | `scripts/perf.mjs`, `lib/animcheck.mjs` | The board's cost in WebKit |
 | `scripts/shell.mjs`, `shell-probe.swift`, `shell-checks/` | `mac/Sources/` itself, driven |
@@ -343,10 +341,11 @@ CLAUDE_DIR or above). A chat's folder in it is refused where the board would wri
   and the setup's squares read `ownColor`, the board `repoColor` (a theme's hue). **A new colour on the board reads a
   token or `repoColor`, never a hex or `ownColor` of its own, or a theme does not reach it.** → `project-colors.mjs`.
 * **A theme is every surface at once** (2026-10-10; ⌥⌘Y, `SKINS`, `skinCss`, `applySkin`): tokens under
-  `:root:root[data-skin=…]`, beside its own appearance; **a family of two halves** (2026-11-01; `FAMILIES`,
-  `#themePick`, `setTheme`), one with a single half the board's own for the other. **The appearance is the board's,
+  `:root:root[data-skin=…]` beside its appearance; **a family of two halves** (2026-11-01; `FAMILIES`, `#themePick`,
+  `setTheme`), a half not given the board's own. **Yours** (2026-11-28): `themes.custom` (`cleanTheme`), families
+  `my-<id>` (`madeSync`). **The appearance is the board's,
   whatever macOS shows** (2026-10-12): `<html data-theme="dark|light">`, set before the first paint, read by every dark
-  rule — **never `prefers-color-scheme`**. Worn (`wornKey()`, `skinOn()`): the family's half of `darkNow()` — Auto
+  rule — **never `prefers-color-scheme`**. Worn (`wornKey()`, `skinOn()`): the maker's draft (`draftWorn`), else the family's half of `darkNow()` — Auto
   (`prefs.skinFollow`, the default; `setLook`) the system's, else `prefs.look`; the app's window and the pane's pages
   wear it (`appearance`); a theme's `titlebar` is the window's ground (`titlebar-posts.mjs`). The blacks read
   `--crust`, `--bar`, `--hd-*`; a project's colour moves to the theme's nearest hue (`skinColor` in `repoColor`; not
@@ -354,7 +353,8 @@ CLAUDE_DIR or above). A chat's folder in it is refused where the board would wri
   in a frame** (2026-11-01): `--frame` (a theme's `crust`) the window's ground, the sidebar (`--side`), the status bar.
   **`data-frame` is the frame's appearance** — dark round a light chat under *Dark frame* (`prefs.darkFrame`; skinCss's
   `[data-frame="dark"]`) —, read by `#sessions` and `#sbar`, never `data-theme`. **Every small ink holds 4.5:1** (a
-  theme's by `themeInks`; amber text is `--working-ink`). → `themes.mjs`, `frame-themes.mjs`, `inks.test.mjs`.
+  theme's by `themeInks`; amber text is `--working-ink`). → `themes.mjs`, `frame-themes.mjs`, `inks.test.mjs`,
+  `theme-maker.mjs`.
 * **The header floats** (2026-10-09; `<html data-head="float">` in the markup, never toggled): `#shead` and
   `#prlist` inset and rounded, **over the chat** — `#groups` spans the header's rows (`grid-row: 1 / 5`, every row of
   `#chat` placed in column 1). A half with a strip pads down by `--float-h` (`floatH`); one without
@@ -541,11 +541,11 @@ CLAUDE_DIR or above). A chat's folder in it is refused where the board would wri
 * **The setup is the user's file; nothing about one Mac is in the code** (2026-09-28): `CONFIG_FILE` —
   `$XDG_CONFIG_HOME/peixairada/config.json`, **beside `STATE_FILE` when that is set**; the state file's old `config`
   moved there **at boot, never on an import** (`loadConfig()` from `main()`). Written into the file as it stands (an
-  unknown key stays), renamed over at its real path, a root under the home as `~/…`; **re-read on a hand edit**
+  unknown key stays; a new one joins `saveConfig`'s list), renamed over at its real path, a root under the home as `~/…`; **re-read on a hand edit**
   (`reloadConfig`, `CONFIG_POLL_MS`); one that does not parse is the config's `error`: the board keeps what it had, a
   PUT is a 409, and nothing writes over it (`saveConfig` reads it again). Keys: `roots` (`[{dir, org}]`), `quick`,
-  `projects` (`{name: {abbr, color}}`), `jira` (`{site, email}`; `jiraSite`, http only on loopback), `chat` (`{repo}`).
-  `cleanSetup` shapes it (strict for a PUT); a key never set is the default at read time (`boardConfig()`: roots from
+  `projects` (`{name: {abbr, color}}`), `jira` (`{site, email}`; `jiraSite`, http only on loopback), `chat` (`{repo}`),
+  `themes`. `cleanSetup` shapes it (strict for a PUT); a key never set is the default at read time (`boardConfig()`: roots from
   `ORG_DIR` / `ORG`). `GET/PUT /api/config` (a PUT replaces the keys it gives), a `config` event, `configChanged()`.
   **`ask` is the first run** (no roots set or in the environment): `#welcome` (`welcomeSync`) from `GET
   /api/config/suggest` (`suggestRoots`); Skip is `roots: []`, Esc puts it off; `create: true` (the welcome's only)

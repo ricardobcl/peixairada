@@ -1,0 +1,464 @@
+// The theme maker (2026-11-28): a theme of your own made in the board — ⌥⌘Y's ＋ New theme, a panel at the right with
+// the board beside it wearing the draft. What this checks: From colours makes both halves from a ground and two
+// accents (the board wears the dark half, a light ground the light one), the small inks fitted; From a theme copies one
+// of the board's and changes a colour by its OKLCH sliders, counted, Undo taking it back; Import reads a terminal's
+// theme (Ghostty here; kitty, iTerm2, Alacritty, WezTerm, Windows Terminal, VS Code, Xresources and base16 by the
+// reader alone), its light half mirrored; Paint on the board names the ground clicked and changes it there. Save puts
+// it in the setup (the server refuses a half that is not whole), wears it, and a reload's first paint is it; the picker
+// marks it yours, edits it and deletes it — the board's own worn again.
+import { mkdirSync } from 'node:fs';
+import { join } from 'node:path';
+import { makeFixture } from '../fixture.mjs';
+import { tmpDir } from '../../lib/testserver.mjs';
+
+const dir = tmpDir('peix-tmaker-');
+const cwd = join(dir, 'blue-repo');
+
+mkdirSync(cwd, { recursive: true });
+
+export const meta = { server: true, fixture: 'auto', prefs: { skinFollow: false, look: 'dark' } };
+
+const HARBOUR = `# Harbour
+background = 101820
+foreground = c9d1d9
+cursor-color = f2a65a
+selection-background = 25364a
+${['#1b2733', '#e5676b', '#7cc47f', '#e8c06a', '#6aa6e8', '#c391e6', '#5fc8c4', '#c9d1d9', '#5d6b7a', '#f08488', '#98d89b', '#f2d38a', '#8cbcf2', '#d3aaf0', '#80dcd8', '#eef2f6'].map((hex, index) => `palette = ${index}=${hex}`).join('\n')}`;
+
+// the same sixteen in the other files the reader knows
+const SIXTEEN = [
+  '1b2733',
+  'e5676b',
+  '7cc47f',
+  'e8c06a',
+  '6aa6e8',
+  'c391e6',
+  '5fc8c4',
+  'c9d1d9',
+  '5d6b7a',
+  'f08488',
+  '98d89b',
+  'f2d38a',
+  '8cbcf2',
+  'd3aaf0',
+  '80dcd8',
+  'eef2f6',
+];
+
+const NAMES = ['black', 'red', 'green', 'yellow', 'blue', 'magenta', 'cyan', 'white'];
+const comp = hex => [0, 2, 4].map(at => parseInt(hex.slice(at, at + 2), 16) / 255);
+
+const plistColor = (key, hex) =>
+  `<key>${key}</key><dict>${['Red', 'Green', 'Blue'].map((channel, index) => `<key>${channel} Component</key><real>${comp(hex)[index]}</real>`).join('')}<key>Alpha Component</key><real>1</real></dict>`;
+
+const FILES = {
+  kitty: `background #101820\nforeground #c9d1d9\ncursor #f2a65a\ncursor_text_color #101820\nselection_background #25364a\n${SIXTEEN.map((hex, index) => `color${index} #${hex}`).join('\n')}`,
+  iTerm2: `<?xml version="1.0" encoding="UTF-8"?><plist version="1.0"><dict>${SIXTEEN.map((hex, index) => plistColor(`Ansi ${index} Color`, hex)).join('')}${plistColor('Background Color', '101820')}${plistColor('Foreground Color', 'c9d1d9')}${plistColor('Cursor Color', 'f2a65a')}${plistColor('Cursor Text Color', '101820')}${plistColor('Cursor Guide Color', 'ffffff')}${plistColor('Selection Color', '25364a')}</dict></plist>`,
+  Alacritty: `[colors.primary]\nbackground = '#101820'\nforeground = '#c9d1d9'\n[colors.cursor]\ntext = '#101820'\ncursor = '#f2a65a'\n[colors.normal]\n${NAMES.map((name, index) => `${name} = '#${SIXTEEN[index]}'`).join('\n')}\n[colors.bright]\n${NAMES.map((name, index) => `${name} = '#${SIXTEEN[index + 8]}'`).join('\n')}`,
+  WezTerm: `[colors]\nforeground = "#c9d1d9"\nbackground = "#101820"\ncursor_bg = "#f2a65a"\ncursor_fg = "#101820"\nselection_bg = "#25364a"\nansi = [\n${SIXTEEN.slice(
+    0,
+    8,
+  )
+    .map(hex => `  "#${hex}",`)
+    .join('\n')}\n]\nbrights = [${SIXTEEN.slice(8)
+    .map(hex => `"#${hex}"`)
+    .join(', ')}]\n[metadata]\nname = "Harbour"`,
+  'Windows Terminal': JSON.stringify({
+    name: 'Harbour',
+    background: '#101820',
+    foreground: '#C9D1D9',
+    cursorColor: '#F2A65A',
+    selectionBackground: '#25364A',
+    ...Object.fromEntries(NAMES.map((name, index) => [name === 'magenta' ? 'purple' : name, `#${SIXTEEN[index]}`])),
+    ...Object.fromEntries(
+      NAMES.map((name, index) => [
+        `bright${name === 'magenta' ? 'Purple' : name[0].toUpperCase() + name.slice(1)}`,
+        `#${SIXTEEN[index + 8]}`,
+      ]),
+    ),
+  }),
+  'VS Code': `// a theme\n${JSON.stringify({
+    name: 'Harbour',
+    colors: {
+      'editor.background': '#101820',
+      'editor.foreground': '#c9d1d9',
+      'editorCursor.foreground': '#f2a65a',
+      'charts.red': '#ff0000',
+      ...Object.fromEntries(
+        NAMES.map((name, index) => [`terminal.ansi${name[0].toUpperCase()}${name.slice(1)}`, `#${SIXTEEN[index]}`]),
+      ),
+      ...Object.fromEntries(
+        NAMES.map((name, index) => [
+          `terminal.ansiBright${name[0].toUpperCase()}${name.slice(1)}`,
+          `#${SIXTEEN[index + 8]}`,
+        ]),
+      ),
+    },
+    tokenColors: [{ scope: 'comment', settings: { foreground: '#5d6b7a' } }],
+  })}`,
+  Xresources: `! Harbour\n*.background: #101820\nURxvt*foreground: #c9d1d9\n*.cursorColor: #f2a65a\n${SIXTEEN.map((hex, index) => `*.color${index}: #${hex}`).join('\n')}`,
+  base16: `scheme: "Harbour"\nauthor: "nobody"\nbase00: "101820"\nbase01: "1b2733"\nbase02: "25364a"\nbase03: "5d6b7a"\nbase04: "8b98a5"\nbase05: "c9d1d9"\nbase06: "e1e6ea"\nbase07: "eef2f6"\nbase08: "e5676b"\nbase09: "f2a65a"\nbase0A: "e8c06a"\nbase0B: "7cc47f"\nbase0C: "5fc8c4"\nbase0D: "6aa6e8"\nbase0E: "c391e6"\nbase0F: "a06a50"`,
+};
+
+export default async function (ctx) {
+  const out = {};
+
+  await ctx.server.api('api/config', {
+    method: 'PUT',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ projects: { 'blue-repo': { color: '#3b7ddd' } } }),
+  });
+
+  const { chats } = makeFixture(ctx.fixture.dir, [
+    {
+      cwd,
+      title: 'A blue chat',
+      prompt: 'paint it',
+      reply: 'Painted, with `inline code`.\n\n```js\nconst blue = 1; // a comment\n```',
+      at: new Date(Date.now() - 60_000),
+    },
+  ]);
+
+  await ctx.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: 'dark' }] });
+  await ctx.waitFor(`!!document.querySelector('#slist > .card[data-id="${chats[0].id}"]')`, { what: 'the chat' });
+  await ctx.openChat(chats[0].id);
+
+  const root = property =>
+    ctx.evaluate(`getComputedStyle(document.documentElement).getPropertyValue(${JSON.stringify(property)}).trim()`);
+
+  const skin = () => ctx.evaluate(`document.documentElement.dataset.skin || null`);
+  const click = selector => ctx.evaluate(`document.querySelector(${JSON.stringify(selector)}).click()`);
+  const text = selector => ctx.evaluate(`document.querySelector(${JSON.stringify(selector)})?.textContent ?? null`);
+  const frame = () => ctx.evaluate(`new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)))`);
+
+  const slide = (axis, value) =>
+    ctx.evaluate(
+      `(s => { s.value = ${value}; s.dispatchEvent(new Event('input', { bubbles: true })); })(document.querySelector('#tmaker .tmed input[data-axis="${axis}"]'))`,
+    );
+
+  // the formats, read: the same sixteen whatever the file
+  for (const [format, file] of Object.entries(FILES)) {
+    const read = await ctx.peix(`themeRead(${JSON.stringify(file)})`);
+
+    ctx.assert.equal(read.format, format, `${format}: known`);
+    ctx.assert.equal(read.bg, '#101820', `${format}: the background`);
+    ctx.assert.equal(read.fg, '#c9d1d9', `${format}: the foreground`);
+
+    if (format !== 'base16') {
+      ctx.assert.equal(read.cursor, '#f2a65a', `${format}: the cursor, not its text nor its guide`);
+    }
+
+    ctx.assert.deepEqual(
+      read.ansi.slice(format === 'base16' ? 1 : 0, format === 'base16' ? 7 : 16),
+      SIXTEEN.slice(format === 'base16' ? 1 : 0, format === 'base16' ? 7 : 16).map(hex => `#${hex}`),
+      `${format}: the sixteen (base16's black its ground, as base16-shell lays them out)`,
+    );
+
+    if (!['kitty', 'iTerm2', 'Alacritty'].includes(format)) {
+      ctx.assert.equal(read.name, 'Harbour', `${format}: its name`);
+    }
+  }
+
+  ctx.assert.match(
+    (await ctx.peix(`themeRead('no colours here')`)).error,
+    /No colours/,
+    'a file of no colours says so',
+  );
+
+  // ⌥⌘Y › ＋ New theme: the maker, From colours on Deep sea's; the board wears its dark half, the dialog no veil
+  await ctx.key('KeyY');
+  await ctx.waitFor(`document.querySelector('#themes').open`, { what: 'the picker' });
+
+  ctx.assert.ok(
+    await ctx.evaluate(
+      `!!document.querySelector('#themegrid .tt.new') && !document.querySelector('#themegrid .tt.new[data-i]')`,
+    ),
+    'the grid ends with ＋ New theme, no family',
+  );
+
+  await click('#themeNew');
+
+  await ctx.waitFor(`document.querySelector('#tmaker').open && !document.querySelector('#themes').open`, {
+    what: 'the maker',
+  });
+
+  await ctx.waitFor(`document.documentElement.dataset.skin === 'draft-dark'`, { what: 'the draft worn' });
+  ctx.assert.equal(await root('--bg'), '#0f1a24', 'Deep sea’s ground on the board');
+  ctx.assert.equal(await text('#tmaker .tmtab[aria-selected="true"]'), 'From colours', 'From colours to begin with');
+
+  ctx.assert.equal(
+    await ctx.evaluate(`getComputedStyle(document.querySelector('#tmaker'), '::backdrop').backgroundColor`),
+    'rgba(0, 0, 0, 0)',
+    'no veil: the board beside it is the preview',
+  );
+
+  ctx.assert.equal(
+    await ctx.evaluate(`document.querySelectorAll('#tmChecks li').length`),
+    4,
+    'four checks of the half shown',
+  );
+
+  await ctx.settle();
+  await ctx.shot('colours');
+
+  // a light ground: the light half worn, the dark one mirrored from it
+  await click('#tmaker [data-preset="4"]');
+  await ctx.waitFor(`document.documentElement.dataset.skin === 'draft-light'`, { what: 'Paper’s light half' });
+  ctx.assert.equal(await root('--bg'), '#f3efe6', 'Paper’s ground');
+  ctx.assert.equal(await ctx.evaluate(`document.querySelector('#tmName').value`), 'Paper', 'the preset names it');
+  await click('#tmHalf [data-half="dark"]');
+  await ctx.waitFor(`document.documentElement.dataset.skin === 'draft-dark'`, { what: 'the dark half shown' });
+  out.paperDark = await root('--bg');
+
+  // the ground typed: both halves made again
+  await ctx.fill('#tmaker .tmhex[data-seed="ground"]', '#1a1f17');
+
+  await ctx.waitFor(`getComputedStyle(document.documentElement).getPropertyValue('--bg').trim() === '#1a1f17'`, {
+    what: 'the ground typed',
+  });
+
+  // From a theme: Catppuccin, its accent a step lighter, counted; Undo takes it back
+  await click('#tmaker .tmtab[data-tab="theme"]');
+
+  await ctx.evaluate(
+    `(s => { s.value = 'catppuccin'; s.dispatchEvent(new Event('change', { bubbles: true })); })(document.querySelector('#tmBase'))`,
+  );
+
+  await ctx.waitFor(`document.documentElement.dataset.skin === 'draft-dark'`, { what: 'a draft' });
+  await frame();
+  ctx.assert.equal(await root('--bg'), '#1e1e2e', 'Catppuccin’s ground');
+  ctx.assert.equal(await ctx.evaluate(`document.querySelector('#tmName').value`), 'My Catppuccin', 'named for it');
+  ctx.assert.match(await text('#tmCount'), /Nothing changed/, 'nothing changed yet');
+  await click('#tmaker .tmr[data-k="accent"]');
+  await ctx.waitFor(`!!document.querySelector('#tmaker .tmed[data-ed="accent"]')`, { what: 'the accent’s editor' });
+  ctx.assert.equal(await ctx.evaluate(`document.querySelector('#tmaker .tmed .tmhex').value`), '#cba6f7', 'its hex');
+  await slide(2, 30);
+  await frame();
+  const accent = await ctx.evaluate(`document.querySelector('#tmaker .tmed .tmhex').value`);
+
+  ctx.assert.notEqual(accent, '#cba6f7', 'the hue moved');
+  ctx.assert.equal(await root('--accent'), accent, 'the board’s accent follows');
+  ctx.assert.match(await text('#tmCount'), /^1 colour changed/, 'one colour changed');
+  await slide(0, 0.5);
+  await frame();
+  ctx.assert.match(await text('#tmCount'), /^1 colour changed/, 'still the one colour');
+
+  ctx.assert.match(
+    await text('#tmaker .tmr[data-k="accent"] .tmchip'),
+    /→/,
+    'a dark accent on a dark ground: its chip says where the board moves it',
+  );
+
+  await ctx.settle();
+  await ctx.shot('tweak');
+  await click('#tmUndo');
+  await frame();
+  ctx.assert.equal(await root('--accent'), '#cba6f7', 'Undo: the accent as it was — the drag one step');
+  ctx.assert.match(await text('#tmCount'), /Nothing changed/, 'and nothing counted');
+
+  // a syntax colour by its chip
+  await click('#tmaker .tmc[data-k="hl:1"]');
+  await ctx.waitFor(`!!document.querySelector('#tmaker .tmed[data-ed="hl:1"]')`, { what: 'the keywords’ editor' });
+  await ctx.fill('#tmaker .tmed .tmhex', '#ff8800');
+  await frame();
+  ctx.assert.equal(await root('--hl-key'), '#ff8800', 'the keywords’ colour on the board');
+
+  // Import: Harbour, as Ghostty writes it; the light half mirrored
+  await click('#tmaker .tmtab[data-tab="import"]');
+  await ctx.fill('#tmPaste', HARBOUR);
+
+  await ctx.waitFor(`/Read as Ghostty/.test(document.querySelector('#tmaker .tmread')?.textContent || '')`, {
+    what: 'the file read',
+  });
+
+  await frame();
+  ctx.assert.equal(await root('--bg'), '#101820', 'its background, the chat’s ground');
+
+  ctx.assert.equal(
+    await ctx.evaluate(`document.querySelector('#tmName').value`),
+    'Harbour',
+    'its name from its first line',
+  );
+
+  ctx.assert.ok(
+    await ctx.evaluate(`document.querySelectorAll('#tmaker .tmm').length >= 12`),
+    'where each colour came from',
+  );
+
+  ctx.assert.equal(await root('--accent'), '#f2a65a', 'the accent its cursor');
+  await ctx.settle();
+  await ctx.shot('import');
+  await click('#tmHalf [data-half="light"]');
+  await ctx.waitFor(`document.documentElement.dataset.skin === 'draft-light'`, { what: 'the mirrored light half' });
+  out.mirroredLight = await root('--bg');
+  await ctx.settle();
+  await ctx.shot('import-light');
+  await click('#tmHalf [data-half="dark"]');
+  await ctx.waitFor(`document.documentElement.dataset.skin === 'draft-dark'`, { what: 'the dark half again' });
+
+  // Paint on the board: the maker away, the chat's ground clicked, a step lighter from the popover
+  await click('#tmPaint');
+
+  await ctx.waitFor(`document.querySelector('#tpaint').open && !document.querySelector('#tmaker').open`, {
+    what: 'painting',
+  });
+
+  ctx.assert.equal(
+    await ctx.evaluate(`'painting' in document.documentElement.dataset`),
+    true,
+    'the board marked as painted on',
+  );
+
+  const spot = await ctx.evaluate(
+    `(r => ({ x: Math.round(r.left + 12), y: Math.round(r.bottom - 60) }))(document.querySelector('#log').getBoundingClientRect())`,
+  );
+
+  const before = await ctx.evaluate(`location.hash`);
+
+  await ctx.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: spot.x, y: spot.y });
+
+  await ctx.send('Input.dispatchMouseEvent', {
+    type: 'mousePressed',
+    x: spot.x,
+    y: spot.y,
+    button: 'left',
+    buttons: 1,
+    clickCount: 1,
+  });
+
+  await ctx.send('Input.dispatchMouseEvent', {
+    type: 'mouseReleased',
+    x: spot.x,
+    y: spot.y,
+    button: 'left',
+    buttons: 0,
+    clickCount: 1,
+  });
+
+  await ctx.waitFor(`!document.querySelector('#tpPop').hidden`, { what: 'the colour clicked' });
+  out.painted = await text('#tpPop .tphead code');
+  ctx.assert.equal(out.painted, 'bg', 'the transcript’s ground is the chat’s');
+  ctx.assert.equal(await ctx.evaluate(`location.hash`), before, 'nothing on the board answered the click');
+
+  ctx.assert.ok(
+    await ctx.evaluate(`document.querySelectorAll('.tpsame').length > 0`),
+    'the other places it paints, dashed',
+  );
+
+  await ctx.settle();
+  await ctx.shot('paint');
+  const step = await ctx.evaluate(`document.querySelectorAll('#tpPop .tpsw .tmc')[2].dataset.hex`);
+
+  await click(`#tpPop .tpsw .tmc[data-hex="${step}"]`);
+  await frame();
+  ctx.assert.equal(await root('--bg'), step, 'a step from the ground, on the board');
+
+  await ctx.evaluate(
+    `document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', code: 'Escape', bubbles: true, cancelable: true }))`,
+  );
+
+  await ctx.waitFor(`document.querySelector('#tpPop').hidden && document.querySelector('#tpaint').open`, {
+    what: 'Esc: the colour away',
+  });
+
+  await ctx.evaluate(
+    `document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', code: 'Escape', bubbles: true, cancelable: true }))`,
+  );
+
+  await ctx.waitFor(`!document.querySelector('#tpaint').open && document.querySelector('#tmaker').open`, {
+    what: 'Esc again: the maker back',
+  });
+
+  ctx.assert.equal(await ctx.evaluate(`'painting' in document.documentElement.dataset`), false, 'the board let go');
+  ctx.assert.equal(await root('--bg'), step, 'the painted ground kept');
+
+  // the server keeps a theme only whole
+  const bad = await ctx.server.api('api/config', {
+    method: 'PUT',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ themes: { custom: { bad: { name: 'Bad', dark: { bg: 'red' } } } } }),
+  });
+
+  ctx.assert.equal(bad.status, 400, 'a half with a colour not #rrggbb is refused');
+  ctx.assert.match(bad.body.error, /bad\.dark\.bg/, 'and says which');
+
+  // Save: into the setup, worn
+  await click('#tmSave');
+  await ctx.waitFor(`!document.querySelector('#tmaker').open`, { what: 'saved' });
+  await ctx.waitFor(`document.documentElement.dataset.skin === 'my-harbour-dark'`, { what: 'Harbour worn' });
+  const saved = (await ctx.server.api('api/config')).body.themes.custom;
+
+  ctx.assert.deepEqual(Object.keys(saved), ['harbour'], 'in the setup, under its name');
+  ctx.assert.equal(saved.harbour.dark.bg, step, 'the painted ground');
+  ctx.assert.ok(saved.harbour.light?.bg, 'and a light half');
+  ctx.assert.equal(saved.harbour.dark.ansi.length, 16, 'the terminal’s sixteen');
+  ctx.assert.equal((await ctx.peix('prefs()')).theme, 'my-harbour', 'the family worn');
+  ctx.assert.equal(await root('--bg'), step, 'worn as made');
+
+  // a reload: the first paint is it, before the snapshot
+  await ctx.reload();
+  ctx.assert.equal(await skin(), 'my-harbour-dark', 'Harbour after a reload');
+
+  // the picker: yours, edited, deleted
+  await ctx.key('KeyY');
+  await ctx.waitFor(`document.querySelector('#themes').open`, { what: 'the picker again' });
+  ctx.assert.match(await text('#themegrid .tt.sel .nm'), /^Harbour.*yours.*worn/, 'Harbour, yours, worn');
+  await ctx.settle();
+  await ctx.shot('picker');
+  ctx.assert.equal(await text('#themeEdit'), 'Edit', 'Edit, for one of yours');
+  await click('#themeEdit');
+  await ctx.waitFor(`document.querySelector('#tmaker').open`, { what: 'the maker on Harbour' });
+  ctx.assert.equal(await ctx.evaluate(`document.querySelector('#tmName').value`), 'Harbour', 'its name');
+  ctx.assert.equal(await text('#tmaker .tmtab[aria-selected="true"]'), 'From a theme', 'its colours to change');
+  ctx.assert.equal(await skin(), 'draft-dark', 'the draft worn');
+  await click('#tmCancel');
+
+  await ctx.waitFor(
+    `!document.querySelector('#tmaker').open && document.documentElement.dataset.skin === 'my-harbour-dark'`,
+    { what: 'cancelled' },
+  );
+
+  await ctx.key('KeyY');
+
+  await ctx.waitFor(`document.querySelector('#themes').open && !document.querySelector('#themeDel').hidden`, {
+    what: 'Delete offered',
+  });
+
+  await click('#themeDel');
+  ctx.assert.match(await text('#themeDel'), /sure/, 'asks once');
+  await click('#themeDel');
+  await ctx.waitFor(`!document.querySelector('#themegrid .tt.mine')`, { what: 'Harbour gone' });
+  ctx.assert.deepEqual((await ctx.server.api('api/config')).body.themes.custom, {}, 'gone from the setup');
+  ctx.assert.equal((await ctx.peix('prefs()')).theme, 'own', 'the board’s own worn');
+  await click('#themes');
+
+  await ctx.waitFor(`!document.querySelector('#themes').open && !document.documentElement.dataset.skin`, {
+    what: 'the board’s own',
+  });
+
+  // a theme of the board's, as the start of one of yours
+  await ctx.key('KeyY');
+  await ctx.waitFor(`document.querySelector('#themes').open`, { what: 'the picker' });
+  await ctx.fill('#themeq', 'gruv');
+
+  await ctx.waitFor(`document.querySelector('#themeEdit').textContent === 'Make one from it'`, {
+    what: 'Make one from it',
+  });
+
+  await click('#themeEdit');
+
+  await ctx.waitFor(
+    `document.querySelector('#tmaker').open && document.querySelector('#tmName').value === 'My Gruvbox'`,
+    { what: 'My Gruvbox' },
+  );
+
+  await frame();
+  ctx.assert.equal(await root('--bg'), '#282828', 'Gruvbox’s ground');
+  await click('#tmClose');
+
+  await ctx.waitFor(`!document.querySelector('#tmaker').open && !document.documentElement.dataset.skin`, {
+    what: 'closed',
+  });
+
+  return out;
+}
