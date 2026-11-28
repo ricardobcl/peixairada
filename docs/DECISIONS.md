@@ -55,6 +55,21 @@ Pedro: *"Double clicking a card should apply the only this project, and undo it 
   2) — narrowed with the chat open and its card in view, then every project again — and fails with the handler off;
   `npm run check`. Run on Linux under Chromium (`CHROME=/usr/bin/chromium`). **Open**: not run in WebKit (no Mac here).
 
+## Decisions of 2026-11-28 — the tab's icon
+
+Asked: *"why cant the browser render the ico"*; then, of an inline icon or a route open without the key, *"inline"*.
+
+* **A browser's tab had no icon**: the page named none, so the browser asked `/favicon.ico` — a path no route serves
+  and not in `KEY_OPEN`, so the server answered 401 (a favicon's fetch carries no `x-peix-key`). The app's icon was
+  only `mac/icon/MakeIcon.swift`'s drawing, made into an `.icns` by `build.sh`; nothing in `public/`.
+* **The icon is inline**: a `<link rel="icon">` in the page's head whose `href` is a `data:` SVG — the drawing's small
+  size (under 48 px: no node graph, no sparkles, a round eye, the fish 1.14×), in its own 1024 canvas, flipped (Core
+  Graphics counts y up) and cropped to the tile. `pageCsp`'s `img-src` already has `data:`. No route, no file, no
+  restart, and `KEY_OPEN` as it was. An icon is no secret — `/` is open and says more —, but a route opened for one is
+  a path to keep exact; inline needs none.
+* Checked: the page as the board serves it carries the icon, the SVG decoded from it the one made, drawn at 256, 32
+  and 16 px (rsvg-convert) against the app's; `npm run check`. Not in Chrome: none on the machine it was made on.
+
 ## Decisions of 2026-11-27, last — a window's lights on the board's top row
 
 Ricardo: *"can we integrate the 3 window buttons in window mode and fullscreen mode, like apps like chrome do?"* — the
