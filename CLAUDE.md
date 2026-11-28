@@ -342,10 +342,10 @@ CLAUDE_DIR or above). A chat's folder in it is refused where the board would wri
   token or `repoColor`, never a hex or `ownColor` of its own, or a theme does not reach it.** → `project-colors.mjs`.
 * **A theme is every surface at once** (2026-10-10; ⌥⌘Y, `SKINS`, `skinCss`, `applySkin`): tokens under
   `:root:root[data-skin=…]` beside its appearance; **a family of two halves** (2026-11-01; `FAMILIES`), a half not given
-  the board's own; Settings' `#themeBtn` the one worn (2026-11-28). **Yours** (2026-11-28): `themes.custom` (`cleanTheme`), families
+  the board's own; Settings' `#themeBtn` (2026-11-28). **Yours** (2026-11-28): `themes.custom` (`cleanTheme`), families
   `my-<id>` (`madeSync`), ⌥⌘Y's first section (`themeSections`). **The board's edited**: `themes.edits`, the changes alone,
-  worn as `ed-<family>-<half>` (`editSync`, `FAMILY_HALVES`); a tile's menu `#thmenu` (`themeMenu`, not
-  `#ctxm`). → `theme-edit.mjs`. **The appearance is the board's,
+  as `ed-<family>-<half>` (`editSync`, `FAMILY_HALVES`); a tile's menu `#thmenu` (`themeMenu`, not `#ctxm`;
+  no select, its clicks its own). → `theme-edit.mjs`. **The appearance is the board's,
   whatever macOS shows** (2026-10-12): `<html data-theme="dark|light">`, set before the first paint, read by every dark
   rule — **never `prefers-color-scheme`**. Worn (`wornKey()`, `skinOn()`): the maker's draft (`draftWorn`), else the family's half of `darkNow()` — Auto
   (`prefs.skinFollow`, the default; `setLook`) the system's, else `prefs.look`; the app's window and the pane's pages

@@ -6,7 +6,7 @@
 // reader alone), its light half mirrored; Paint on the board names the ground clicked and changes it there. Save puts
 // it in the setup (the server refuses a half that is not whole), wears it, and a reload's first paint is it; the picker
 // shows it in Yours, and its menu (2026-11-28) edits it and deletes it — the board's own worn again — and makes one of
-// yours from one of the board's (Duplicate as yours).
+// yours from one of the board's (Duplicate as yours), the selection where it was.
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { makeFixture } from '../fixture.mjs';
@@ -401,9 +401,12 @@ export default async function (ctx) {
   ctx.assert.equal(await skin(), 'my-harbour-dark', 'Harbour after a reload');
 
   // the picker: Harbour in Yours, first; its menu edits it and deletes it
+  // the menu's rows as shown — none while it is put away
   const menuRows = () =>
     ctx
-      .evaluate(`JSON.stringify([...document.querySelectorAll('#thmenu button')].map(b => b.textContent))`)
+      .evaluate(
+        `JSON.stringify(document.querySelector('#thmenu').hidden ? [] : [...document.querySelectorAll('#thmenu button')].map(b => b.textContent))`,
+      )
       .then(JSON.parse);
 
   const row = name =>
@@ -448,7 +451,7 @@ export default async function (ctx) {
     what: 'the board’s own',
   });
 
-  // a theme of the board's made one of yours: Duplicate as yours, in Yours at once, selected
+  // a theme of the board's made one of yours: Duplicate as yours, in Yours at once, Gruvbox still the one selected
   await ctx.key('KeyY');
   await ctx.waitFor(`document.querySelector('#themes').open`, { what: 'the picker' });
   await ctx.fill('#themeq', 'gruv');
@@ -462,15 +465,17 @@ export default async function (ctx) {
   ctx.assert.deepEqual(await menuRows(), ['Edit…⌘E', 'Duplicate as yours'], 'one of the board’s, unchanged: no Reset');
   await row('Duplicate as yours');
 
-  await ctx.waitFor(`document.querySelector('#themegrid .tt.sel .nmt')?.textContent === 'Gruvbox copy'`, {
-    what: 'Gruvbox copy, selected',
+  await ctx.waitFor(`document.querySelector('#themegrid .tt.mine .nmt')?.textContent === 'Gruvbox copy'`, {
+    what: 'Gruvbox copy, in Yours',
   });
+
+  ctx.assert.equal(await text('#themegrid .tt.sel .nmt'), 'Gruvbox', 'Gruvbox still selected');
 
   const copy = (await ctx.server.api('api/config')).body.themes.custom['gruvbox-copy'];
 
   ctx.assert.equal(copy?.dark?.bg, '#282828', 'Gruvbox’s dark ground');
   ctx.assert.equal(copy?.light?.bg, '#fbf1c7', 'and its light');
-  ctx.assert.equal(await skin(), 'my-gruvbox-copy-dark', 'shown on the board');
+  ctx.assert.equal(await skin(), 'gruvbox', 'the board behind still Gruvbox');
 
   await ctx.evaluate(
     `document.querySelector('#themeq').dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', code: 'Escape', bubbles: true, cancelable: true }))`,

@@ -1441,10 +1441,29 @@ function showLook() {
   button.style.cssText = `--db:${darkSwatch.bg};--da:${darkSwatch.accent};--lb:${lightSwatch.bg};--la:${lightSwatch.accent}`;
   button.querySelector('span').textContent = fam.name;
 
+  // the line under Theme (2026-11-28): which half shows when — never the name the button already says. A half named
+  // for its family alone, or for its appearance (Gruvbox Light), is *its light half*; one with a name of its own its
+  // own word (Dawn, Day, Latte); the board's own, in a family with no such half, its whole name.
+  const halfSay = dark => {
+    const look = dark ? 'dark' : 'light';
+    const label = skinLabel(halfOf(FAMILIES[wornFamily] ? wornFamily : 'own', dark));
+    const rest = label.startsWith(fam.name) ? label.slice(fam.name.length).trim() : label;
+
+    return !rest || rest.toLowerCase() === look ? `its ${look} half` : rest;
+  };
+
+  const first = text => (text.startsWith('its ') ? `I${text.slice(1)}` : text);
+  const now = halfSay(darkNow());
+  const look = darkNow() ? 'dark' : 'light';
+
   $('#themeSay').textContent =
     mode === 'auto'
-      ? `${skinLabel(halfOf(wornFamily, true))} while macOS is dark, ${skinLabel(halfOf(wornFamily, false))} while it is light`
-      : skinLabel(halfOf(wornFamily, mode === 'dark'));
+      ? `${first(now)} now; ${halfSay(!darkNow())} when macOS turns ${look === 'dark' ? 'light' : 'dark'}`
+      : now.startsWith('its ')
+        ? first(now)
+        : now.startsWith('peixAIrada')
+          ? `${now}: ${fam.name} has no ${look} half`
+          : `${now}, its ${look} half`;
 
   // the dark frame: in light — off, with why, in dark
   const row = $('#frameRow');
@@ -1573,11 +1592,11 @@ function themesRender() {
     })
     .join('');
 
-  $('#themegrid').innerHTML = html || `<div class="none">no theme matches</div>${NEW_TILE}`;
+  $('#themegrid').innerHTML = html; // nothing typed for matches: an empty grid (2026-11-28), and nothing to wear
 
   const [family, fam] = themePick.list[themePick.sel] || [];
 
-  if (!fam) return;
+  if (!fam) return void ($('#themenote').textContent = '');
   skinPreview = halfOf(family, darkNow());
   $('#themenote').textContent = `${fam.name} — ⏎ wears it`;
 
@@ -1709,16 +1728,18 @@ function themeMenuRows(family, ask) {
   ];
 }
 
-/** The menu of the tile at `index`, selected first (as a click) — at the pointer, else below its ⋯. */
+/** The menu of the tile at `index` — at the pointer, else below its ⋯. Opening it selects nothing (2026-11-28): the
+ *  board behind stays on the theme selected, the menu acts on its own tile's. */
 function themeMenu(index, at = null) {
   const [family] = themePick.list[index] || [];
 
   if (!family) return;
-  themePick.sel = index;
-  themesRender();
-  const more = $('#themegrid .tw.sel .tmore')?.getBoundingClientRect();
+  themeMenuClose();
+  const more = $(`#themegrid .tmore[data-i="${index}"]`);
+  const rect = more?.getBoundingClientRect();
 
-  themeMenuShow(family, null, at || (more && { x: more.left - 4, y: more.bottom + 6 }));
+  themeMenuShow(family, null, at || (rect && { x: rect.left - 4, y: rect.bottom + 6 }));
+  more?.setAttribute('aria-expanded', 'true'); // its ⋯ shown while the menu is up
 }
 
 function themeMenuShow(family, ask = null, at = thMenu.at) {
@@ -1738,7 +1759,6 @@ function themeMenuShow(family, ask = null, at = thMenu.at) {
 
   menu.style.left = `${Math.max(8, Math.min((at?.x ?? box.left + 40) - box.left, box.width - width - 8))}px`;
   menu.style.top = `${Math.max(8, Math.min((at?.y ?? box.top + 60) - box.top, box.height - height - 8))}px`;
-  $('#themegrid .tw.sel .tmore')?.setAttribute('aria-expanded', 'true');
   menu.querySelector('button:not(:disabled)')?.focus({ preventScroll: true });
 }
 
@@ -1754,11 +1774,20 @@ function themeMenuClose() {
   return true;
 }
 
+// a click in the menu is the menu's alone: a row that asks draws the menu again, and the grid's handler, seeing a button
+// no longer in it, took it for a click away and put the question away with it (2026-11-28)
 $('#thmenu').addEventListener('click', event => {
   const button = event.target.closest('button[data-i]');
 
+  event.stopPropagation();
   if (button) thMenu.rows[+button.dataset.i]?.fn?.();
 });
+
+/** After the menu's change, the grid on the tile selected before it — the theme worn if that one went. */
+function themeStay(family) {
+  themePick.want = FAMILIES[family] ? family : prefs.theme;
+  themesRender();
+}
 
 $('#thmenu').addEventListener('keydown', event => {
   const rows = [...$('#thmenu').querySelectorAll('button:not(:disabled)')];
@@ -1782,10 +1811,11 @@ function themeEdit(family) {
 }
 
 /** A copy among yours, as it is worn now — a half that is the board's own stays so, unless the theme has none of its
- *  own (peixAIrada) — named for it, selected. */
+ *  own (peixAIrada) — named for it. */
 async function themeDuplicate(family) {
   const fam = FAMILIES[family];
   const themes = { ...(state.config.themes?.custom || {}) };
+  const was = themePick.list[themePick.sel]?.[0];
 
   themeMenuClose();
 
@@ -1804,29 +1834,29 @@ async function themeDuplicate(family) {
   const copyOf = skin => (own || SKINS[skin] ? fullOf(skin) : null);
 
   themes[id] = { name, dark: copyOf(fam.dark), light: copyOf(fam.light) };
-  if (!(await putConfig({ themes: { ...state.config.themes, custom: themes } }, $('#themeq')))) return;
-  themePick.want = MADE + id;
-  themesRender();
+  if (await putConfig({ themes: { ...state.config.themes, custom: themes } }, $('#themeq'))) themeStay(was);
 }
 
 /** One of yours gone from the setup — the board's own worn if it was this one (madeSync). */
 async function themeDrop(family) {
   const id = FAMILIES[family]?.made;
   const themes = { ...(state.config.themes?.custom || {}) };
+  const was = themePick.list[themePick.sel]?.[0];
 
   themeMenuClose();
   if (!id) return;
   delete themes[id];
-  if (await putConfig({ themes: { ...state.config.themes, custom: themes } }, $('#themeq'))) themesRender();
+  if (await putConfig({ themes: { ...state.config.themes, custom: themes } }, $('#themeq'))) themeStay(was);
 }
 
 /** One of the board's as it ships: its edit gone from the setup. */
 async function themeReset(family) {
   const edits = { ...(state.config.themes?.edits || {}) };
+  const was = themePick.list[themePick.sel]?.[0];
 
   themeMenuClose();
   delete edits[family];
-  if (await putConfig({ themes: { ...state.config.themes, edits } }, $('#themeq'))) themesRender();
+  if (await putConfig({ themes: { ...state.config.themes, edits } }, $('#themeq'))) themeStay(was);
 }
 
 $('#themeq').addEventListener('input', () => {

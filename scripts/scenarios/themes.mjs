@@ -245,7 +245,7 @@ export default async function (ctx) {
 
   ctx.assert.deepEqual(
     await pane(),
-    { mode: 'dark', theme: 'gruvbox', name: 'Gruvbox', say: 'Gruvbox' },
+    { mode: 'dark', theme: 'gruvbox', name: 'Gruvbox', say: 'Its dark half' },
     'Settings: Dark, Gruvbox',
   );
 
@@ -280,7 +280,7 @@ export default async function (ctx) {
 
   ctx.assert.deepEqual(
     await pane(),
-    { mode: 'light', theme: 'gruvbox', name: 'Gruvbox', say: 'Gruvbox Light' },
+    { mode: 'light', theme: 'gruvbox', name: 'Gruvbox', say: 'Its light half' },
     'Settings: Light, the same family',
   );
 
@@ -318,7 +318,7 @@ export default async function (ctx) {
     mode: 'auto',
     theme: 'gruvbox',
     name: 'Gruvbox',
-    say: 'Gruvbox while macOS is dark, Gruvbox Light while it is light',
+    say: 'Its dark half now; its light half when macOS turns light',
   });
 
   await media(false);
@@ -391,6 +391,13 @@ export default async function (ctx) {
   await ctx.waitFor(`document.documentElement.dataset.skin === 'rose-pine'`, { what: 'Rosé Pine on the board' });
   ctx.assert.equal((await prefs('theme')).theme, 'rose-pine', 'kept');
   ctx.assert.equal((await pane()).name, 'Rosé Pine', 'the row names it');
+
+  ctx.assert.equal(
+    (await pane()).say,
+    'Its dark half now; Dawn when macOS turns light',
+    'the line under it says which half when, not the name again (2026-11-28)',
+  );
+
   ctx.assert.equal(await ctx.evaluate(`document.activeElement?.id`), 'sq', 'the keys in Settings’ search, as opened');
   await ctx.settle();
   await ctx.shot('settings-theme');
@@ -428,7 +435,7 @@ export default async function (ctx) {
     mode: 'auto',
     theme: 'black',
     name: 'Black',
-    say: 'Black while macOS is dark, peixAIrada light while it is light',
+    say: 'peixAIrada light now; its dark half when macOS turns dark',
   });
 
   await escape();

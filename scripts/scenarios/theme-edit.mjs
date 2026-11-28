@@ -3,8 +3,9 @@
 // back. A tile's ⋯ — pressed by the mouse — opens its menu (one of the board's: Edit…, Duplicate as yours), Esc puts the
 // menu away and leaves the grid up. Ctrl+E on one of the board's opens the maker on it, named and not renamable, its
 // tabs gone; one colour changed and saved is all the setup's edit holds, the theme worn as changed, *edited* on its
-// tile, and so after a reload. A right-click on it is its menu with Reset…, which asks — Keep backs out — and then
-// drops the edit: the theme as shipped.
+// tile, and so after a reload. A menu, by its ⋯ or a right-click, selects nothing — the board behind stays; Delete and
+// Reset ask in it, the question staying up under the mouse (2026-11-28: it vanished), Keep backing out; one of yours
+// deleted, the board's edit dropped, the selection where it was. Nothing typed for matches: an empty grid.
 export const meta = { server: true, fixture: 'auto', prefs: { skinFollow: false, look: 'dark' } };
 
 const half = ground => ({
@@ -36,15 +37,13 @@ export default async function (ctx) {
   const sel = () => ctx.evaluate(`document.querySelector('#themegrid .tt.sel .nmt').textContent`);
   const skin = () => ctx.evaluate(`document.documentElement.dataset.skin || null`);
 
+  // the menu's rows as shown — none while it is put away
   const menuRows = () =>
     ctx
-      .evaluate(`JSON.stringify([...document.querySelectorAll('#thmenu button')].map(b => b.textContent))`)
+      .evaluate(
+        `JSON.stringify(document.querySelector('#thmenu').hidden ? [] : [...document.querySelectorAll('#thmenu button')].map(b => b.textContent))`,
+      )
       .then(JSON.parse);
-
-  const row = name =>
-    ctx.evaluate(
-      `[...document.querySelectorAll('#thmenu button')].find(b => b.textContent.startsWith(${JSON.stringify(name)})).click()`,
-    );
 
   const tile = name =>
     `[...document.querySelectorAll('#themegrid .tw')].find(w => w.querySelector('.nmt').textContent === ${JSON.stringify(name)})`;
@@ -69,6 +68,12 @@ export default async function (ctx) {
 
     await ctx.settle();
   };
+
+  // a row of the menu, pressed by the mouse
+  const row = name =>
+    press(
+      `[...document.querySelectorAll('#thmenu button')].find(b => b.textContent.startsWith(${JSON.stringify(name)}))`,
+    );
 
   const hit = async (key, code, vk, modifiers = 0) => {
     for (const type of ['rawKeyDown', 'keyUp']) {
@@ -123,11 +128,14 @@ export default async function (ctx) {
   await hit('ArrowDown', 'ArrowDown', 40);
   ctx.assert.equal(await sel(), 'peixAIrada', '↓ back');
 
-  // Tokyo Night's ⋯: its menu; Esc puts the menu away, the grid stays
-  await press(`${tile('Tokyo Night')}.querySelector('.tt')`);
+  // Tokyo Night's ⋯: its menu, the selection and the board behind as they were; Esc puts the menu away, the grid stays
+  const shown = await skin();
+
   await press(`${tile('Tokyo Night')}.querySelector('.tmore')`);
   await ctx.waitFor(`!document.querySelector('#thmenu').hidden`, { what: 'Tokyo Night’s menu' });
   ctx.assert.deepEqual(await menuRows(), ['Edit…⌘E', 'Duplicate as yours'], 'one of the board’s, unchanged');
+  ctx.assert.equal(await sel(), 'peixAIrada', 'the menu selects nothing');
+  ctx.assert.equal(await skin(), shown, '…and the board behind stays');
   ctx.assert.equal(await ctx.evaluate(`document.activeElement?.textContent`), 'Edit…⌘E', 'the keys in the menu');
   await ctx.shot('menu');
   await hit('Escape', 'Escape', 27);
@@ -135,7 +143,9 @@ export default async function (ctx) {
   ctx.assert.equal(await ctx.evaluate(`document.querySelector('#themes').open`), true, '…the grid still up');
   ctx.assert.equal(await ctx.evaluate(`document.activeElement?.id`), 'themeq', 'the keys back in the box');
 
-  // Ctrl+E (⌘E's stand-in where there is no ⌘): the maker on Tokyo Night, as the board has it
+  // Ctrl+E (⌘E's stand-in where there is no ⌘) on the one selected: the maker on Tokyo Night, as the board has it
+  await press(`${tile('Tokyo Night')}.querySelector('.tt')`);
+  ctx.assert.equal(await sel(), 'Tokyo Night', 'Tokyo Night selected by a click');
   await hit('e', 'KeyE', 69, 2);
 
   await ctx.waitFor(`document.querySelector('#tmaker').open && !document.querySelector('#themes').open`, {
@@ -186,10 +196,32 @@ export default async function (ctx) {
   await ctx.settle();
   await ctx.shot('edited');
 
+  // Harbour deleted from a right-click's menu — it asks, the question staying up — Tokyo Night selected throughout
+  ctx.assert.equal(await sel(), 'Tokyo Night', 'on the theme worn');
+  await press(`${tile('Harbour')}.querySelector('.tshot')`, 'right');
+  await ctx.waitFor(`!document.querySelector('#thmenu').hidden`, { what: 'Harbour’s menu, by a right-click' });
+  ctx.assert.deepEqual(await menuRows(), ['Edit…⌘E', 'Duplicate', 'Delete…'], 'one of yours');
+  ctx.assert.equal(await sel(), 'Tokyo Night', 'a right-click selects nothing');
+  await row('Delete…');
+  ctx.assert.deepEqual(await menuRows(), ['Delete HarbourFrom your setup: the app and every browser', 'Keep'], 'asks');
+  await row('Delete Harbour');
+  await ctx.waitFor(`!document.querySelector('#themegrid .tt.mine')`, { what: 'Harbour gone' });
+  ctx.assert.deepEqual((await ctx.server.api('api/config')).body.themes.custom, {}, 'gone from the setup');
+  ctx.assert.equal(await sel(), 'Tokyo Night', 'still on Tokyo Night');
+  ctx.assert.deepEqual(await heads(), ['Built in', 'Yours'], 'none of yours left: the board’s first');
+
+  // nothing typed for matches: an empty grid — no ＋, no line — and nothing to wear
+  await ctx.fill('#themeq', 'zzzz');
+  await ctx.waitFor(`document.querySelector('#themegrid').childElementCount === 0`, { what: 'an empty grid' });
+  ctx.assert.equal(await ctx.evaluate(`document.querySelector('#themenote').textContent`), '', 'the foot says nothing');
+  await ctx.fill('#themeq', '');
+  await ctx.waitFor(`document.querySelectorAll('#themegrid .tt[data-i]').length === 13`, { what: 'every theme back' });
+
   // a right-click: its menu, at the pointer, with Reset…; it asks, Keep backs out, then the theme as shipped
+  await press(`${tile('Tokyo Night')}.querySelector('.tt')`);
+  ctx.assert.equal(await sel(), 'Tokyo Night', 'Tokyo Night selected again (typing went to the first)');
   await press(`${tile('Tokyo Night')}.querySelector('.tshot')`, 'right');
   await ctx.waitFor(`!document.querySelector('#thmenu').hidden`, { what: 'the menu by a right-click' });
-  ctx.assert.equal(await sel(), 'Tokyo Night', 'the tile selected');
   ctx.assert.deepEqual(await menuRows(), ['Edit…⌘E', 'Duplicate as yours', 'Reset to the original…'], 'Reset, changed');
   await row('Reset to the original');
   ctx.assert.match((await menuRows())[0], /^Reset Tokyo Night/, 'asks once');
