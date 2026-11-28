@@ -52,6 +52,7 @@
     #room .rmeb,
     #room .rmrb,
     #stitle > .out,
+    .pop .sfam,
     #tmaker :is(.tmtab, .tmseg button, .tmr, .tmp, .slink),
     #tpaint .tptabs button
   ) {

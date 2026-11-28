@@ -6,10 +6,11 @@
 // (every theme framed, round XVII's C1) — and Esc puts the board's own back. ⏎ wears a family in the appearance picked
 // (2026-10-12): Dark stays dark when the system turns light, Light is light in a dark system, a reload keeps it, and
 // the first paint is it (the head's script). Following macOS (Auto, the default) wears each appearance's half; a
-// family typed for by its light half's name is found. Settings' swatches pick a family too, each split dark | light; a
-// family with one half wears the board's own for the other. A tile clicked is an arrow's move, previewed with the grid
-// still up, and only ⏎ wears it (2026-11-28); a swatch clicked spreads from where it was. A board saved with the two slots, a frame or a theme gone
-// comes over to a family.
+// family typed for by its light half's name is found; a family with one half wears the board's own for the other.
+// Settings names the theme worn, a click on it the grid in its place, and Settings back once the grid closes
+// (2026-11-28). A tile clicked is an arrow's move, previewed with the grid still up, and only ⏎ wears it (2026-11-28);
+// a look picked in Settings spreads from where it was. A board saved with the two slots, a frame or a theme gone comes
+// over to a family.
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { makeFixture } from '../fixture.mjs';
@@ -104,9 +105,33 @@ export default async function (ctx) {
     ctx
       .evaluate(
         `JSON.stringify({ mode: document.querySelector('#lookPick [aria-checked="true"]')?.dataset.look,
-    theme: document.querySelector('#themePick [aria-checked="true"]')?.dataset.fam, say: document.querySelector('#themeSay').textContent })`,
+    theme: document.querySelector('#themeBtn').dataset.fam, name: document.querySelector('#themeBtn span').textContent, say: document.querySelector('#themeSay').textContent })`,
       )
       .then(JSON.parse);
+
+  // a real press, the mouse's and the keyboard's, so the focus is the page's
+  const press = async el => {
+    const at = await ctx.evaluate(
+      `(b => (r => ({ x: Math.round(r.left + r.width / 2), y: Math.round(r.top + r.height / 2) }))(b.getBoundingClientRect()))(${el})`,
+    );
+
+    for (const type of ['mouseMoved', 'mousePressed', 'mouseReleased']) {
+      await ctx.send('Input.dispatchMouseEvent', {
+        type,
+        x: at.x,
+        y: at.y,
+        button: 'left',
+        buttons: type === 'mousePressed' ? 1 : 0,
+        clickCount: 1,
+      });
+    }
+  };
+
+  const hit = async (key, code, vk) => {
+    for (const type of ['rawKeyDown', 'keyUp']) {
+      await ctx.send('Input.dispatchKeyEvent', { type, key, code, windowsVirtualKeyCode: vk });
+    }
+  };
 
   const grounds = () =>
     ctx.evaluate(
@@ -218,7 +243,11 @@ export default async function (ctx) {
     'the list and the status bar on the frame, Gruvbox’s crust',
   );
 
-  ctx.assert.deepEqual(await pane(), { mode: 'dark', theme: 'gruvbox', say: 'Gruvbox' }, 'Settings: Dark, Gruvbox');
+  ctx.assert.deepEqual(
+    await pane(),
+    { mode: 'dark', theme: 'gruvbox', name: 'Gruvbox', say: 'Gruvbox' },
+    'Settings: Dark, Gruvbox',
+  );
 
   await ctx.waitFor(
     `document.querySelector('#slist > .card[data-id="${chat.id}"]')?.style.getPropertyValue('--repo') === '#83a598'`,
@@ -251,7 +280,7 @@ export default async function (ctx) {
 
   ctx.assert.deepEqual(
     await pane(),
-    { mode: 'light', theme: 'gruvbox', say: 'Gruvbox Light' },
+    { mode: 'light', theme: 'gruvbox', name: 'Gruvbox', say: 'Gruvbox Light' },
     'Settings: Light, the same family',
   );
 
@@ -288,6 +317,7 @@ export default async function (ctx) {
   ctx.assert.deepEqual(await pane(), {
     mode: 'auto',
     theme: 'gruvbox',
+    name: 'Gruvbox',
     say: 'Gruvbox while macOS is dark, Gruvbox Light while it is light',
   });
 
@@ -321,38 +351,74 @@ export default async function (ctx) {
     what: 'Catppuccin’s dark half in the dark',
   });
 
-  // a swatch in Settings: the family, its half of the appearance at once
-  ctx.assert.deepEqual(
-    await ctx.evaluate(`[...document.querySelectorAll('#themePick [data-fam]')].map(b => b.textContent)`),
-    [
-      'peixAIrada',
-      'Tokyo Night',
-      'Catppuccin',
-      'Gruvbox',
-      'Rosé Pine',
-      'Everforest',
-      'Kanagawa',
-      'Flexoki',
-      'Nord',
-      'Black',
-      'Matte Black',
-      'Softened',
-      'Flashbang',
-    ],
-    'a swatch a family, named',
+  // Settings' theme (2026-11-28; a swatch a family before): the one worn, a click opens the grid on it in Settings'
+  // place, and the grid closed — ⏎ or Esc — brings Settings back, the row naming what is worn
+  const settingsUp = async () => {
+    await ctx.cmd('Comma');
+    await ctx.waitFor(`document.querySelector('#settings').open`, { what: 'Settings' });
+    await ctx.evaluate(`document.querySelector('.stabs [data-tab="look"]').click()`);
+    await ctx.waitFor(`!document.querySelector('#spLook').hidden`, { what: 'Appearance' });
+    await ctx.settle();
+  };
+
+  const toGrid = async on => {
+    await press(`document.querySelector('#themeBtn')`);
+
+    await ctx.waitFor(
+      `document.querySelector('#themes').open && !document.querySelector('#settings').open && document.querySelector('#themegrid .tt.sel .nmt')?.textContent === ${JSON.stringify(on)}`,
+      { what: `the grid in Settings' place, on ${on}` },
+    );
+  };
+
+  const backIn = async what =>
+    ctx.waitFor(`!document.querySelector('#themes').open && document.querySelector('#settings').open`, {
+      what: `Settings back: ${what}`,
+    });
+
+  ctx.assert.equal(
+    await ctx.evaluate(`document.querySelectorAll('#spLook [data-fam]').length`),
+    1,
+    'one theme in Settings, not a swatch a family',
   );
 
-  await ctx.evaluate(`document.querySelector('#themePick [data-fam="rose-pine"]').click()`);
-  await ctx.waitFor(`document.documentElement.dataset.skin === 'rose-pine'`, { what: 'Rosé Pine from its swatch' });
+  await settingsUp();
+  ctx.assert.equal((await pane()).name, 'Catppuccin', 'the row names the theme worn');
+  await toGrid('Catppuccin');
+  await ctx.fill('#themeq', 'rose');
+  await ctx.waitFor(`document.documentElement.dataset.skin === 'rose-pine'`, { what: 'Rosé Pine shown' });
+  await hit('Enter', 'Enter', 13);
+  await backIn('Rosé Pine worn');
+  await ctx.waitFor(`document.documentElement.dataset.skin === 'rose-pine'`, { what: 'Rosé Pine on the board' });
   ctx.assert.equal((await prefs('theme')).theme, 'rose-pine', 'kept');
+  ctx.assert.equal((await pane()).name, 'Rosé Pine', 'the row names it');
+  ctx.assert.equal(await ctx.evaluate(`document.activeElement?.id`), 'sq', 'the keys in Settings’ search, as opened');
+  await ctx.settle();
+  await ctx.shot('settings-theme');
   await media(false);
 
   await ctx.waitFor(`document.documentElement.dataset.skin === 'rose-pine-dawn'`, {
     what: 'Rosé Pine Dawn in the light',
   });
 
+  // Esc in the grid: what was worn, and Settings back
+  await toGrid('Rosé Pine');
+  await hit('ArrowRight', 'ArrowRight', 39);
+  await ctx.waitFor(`document.documentElement.dataset.skin !== 'rose-pine-dawn'`, { what: 'the next shown' });
+  await hit('Escape', 'Escape', 27);
+  await backIn('Esc');
+  await ctx.waitFor(`document.documentElement.dataset.skin === 'rose-pine-dawn'`, { what: 'Rosé Pine Dawn put back' });
+  ctx.assert.equal((await prefs('theme')).theme, 'rose-pine', 'nothing kept');
+
   // a family of one half: Black's light is the board's own
-  await ctx.evaluate(`document.querySelector('#themePick [data-fam="black"]').click()`);
+  await toGrid('Rosé Pine');
+  await ctx.fill('#themeq', 'black');
+
+  await ctx.waitFor(`document.querySelector('#themegrid .tt.sel .nmt').textContent === 'Black'`, {
+    what: 'Black first',
+  });
+
+  await hit('Enter', 'Enter', 13);
+  await backIn('Black worn');
 
   await ctx.waitFor(`window.peix.prefs().theme === 'black' && !document.documentElement.dataset.skin`, {
     what: 'Black, in the light the board’s own',
@@ -361,8 +427,12 @@ export default async function (ctx) {
   ctx.assert.deepEqual(await pane(), {
     mode: 'auto',
     theme: 'black',
+    name: 'Black',
     say: 'Black while macOS is dark, peixAIrada light while it is light',
   });
+
+  await escape();
+  await ctx.waitFor(`!document.querySelector('#settings').open`, { what: 'Settings closed' });
 
   await media(true);
   await ctx.waitFor(`document.documentElement.dataset.skin === 'black'`, { what: 'Black in the dark' });
@@ -375,29 +445,6 @@ export default async function (ctx) {
   await ctx.key('KeyY');
   await ctx.waitFor(`document.querySelector('#themes').open`, { what: 'the grid, to click in' });
   await ctx.settle();
-
-  const press = async el => {
-    const at = await ctx.evaluate(
-      `(b => (r => ({ x: Math.round(r.left + r.width / 2), y: Math.round(r.top + r.height / 2) }))(b.getBoundingClientRect()))(${el})`,
-    );
-
-    for (const type of ['mouseMoved', 'mousePressed', 'mouseReleased']) {
-      await ctx.send('Input.dispatchMouseEvent', {
-        type,
-        x: at.x,
-        y: at.y,
-        button: 'left',
-        buttons: type === 'mousePressed' ? 1 : 0,
-        clickCount: 1,
-      });
-    }
-  };
-
-  const hit = async (key, code, vk) => {
-    for (const type of ['rawKeyDown', 'keyUp']) {
-      await ctx.send('Input.dispatchKeyEvent', { type, key, code, windowsVirtualKeyCode: vk });
-    }
-  };
 
   const tile = name =>
     `[...document.querySelectorAll('#themegrid .tt[data-i]')].find(b => /^${name}/.test(b.textContent.trim()))`;
@@ -445,25 +492,19 @@ export default async function (ctx) {
   ctx.assert.equal((await prefs('theme')).theme, 'tokyo-night', 'kept');
   ctx.assert.equal(await looks(), looked, 'nothing spread in a circle: the board already showed it');
 
-  // a swatch clicked in Settings spreads its theme in a circle from where it was (2026-10-11): a view transition
-  await ctx.cmd('Comma');
-  await ctx.waitFor(`document.querySelector('#settings').open`, { what: 'Settings' });
-  await ctx.evaluate(`document.querySelector('.stabs [data-tab="look"]')?.click()`);
-
-  await ctx.waitFor(`document.querySelector('#themePick [data-fam="black"]').getBoundingClientRect().width > 0`, {
-    what: 'the swatches in sight',
-  });
-
-  await ctx.settle();
-  await press(`document.querySelector('#themePick [data-fam="black"]')`);
-
-  await ctx.waitFor(`document.documentElement.dataset.skin === 'black'`, { what: 'Black from its swatch' });
+  // a look picked in Settings spreads in a circle from where it was (2026-10-11): a view transition
+  await settingsUp();
+  await press(`document.querySelector('#lookPick [data-look="light"]')`);
+  await ctx.waitFor(`document.documentElement.dataset.theme === 'light'`, { what: 'Light from its button' });
 
   await ctx.waitFor(`window.peix.motion().filter(m => m.kind === 'look').length > ${looked}`, {
-    what: 'spread from the swatch (the transition is ready a frame after its change)',
+    what: 'spread from the button (the transition is ready a frame after its change)',
     timeout: 3000,
   });
 
+  await ctx.settle(); // the circle's transition takes the pointer till it ends
+  await press(`document.querySelector('#lookPick [data-look="auto"]')`);
+  await ctx.waitFor(`window.peix.prefs().skinFollow === true`, { what: 'Auto again' });
   await escape();
   await ctx.waitFor(`!document.querySelector('#settings').open`, { what: 'Settings closed' });
 

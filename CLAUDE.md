@@ -341,8 +341,8 @@ CLAUDE_DIR or above). A chat's folder in it is refused where the board would wri
   and the setup's squares read `ownColor`, the board `repoColor` (a theme's hue). **A new colour on the board reads a
   token or `repoColor`, never a hex or `ownColor` of its own, or a theme does not reach it.** → `project-colors.mjs`.
 * **A theme is every surface at once** (2026-10-10; ⌥⌘Y, `SKINS`, `skinCss`, `applySkin`): tokens under
-  `:root:root[data-skin=…]` beside its appearance; **a family of two halves** (2026-11-01; `FAMILIES`, `#themePick`,
-  `setTheme`), a half not given the board's own. **Yours** (2026-11-28): `themes.custom` (`cleanTheme`), families
+  `:root:root[data-skin=…]` beside its appearance; **a family of two halves** (2026-11-01; `FAMILIES`), a half not given
+  the board's own; Settings' `#themeBtn` the one worn (2026-11-28). **Yours** (2026-11-28): `themes.custom` (`cleanTheme`), families
   `my-<id>` (`madeSync`). **The appearance is the board's,
   whatever macOS shows** (2026-10-12): `<html data-theme="dark|light">`, set before the first paint, read by every dark
   rule — **never `prefers-color-scheme`**. Worn (`wornKey()`, `skinOn()`): the maker's draft (`draftWorn`), else the family's half of `darkNow()` — Auto

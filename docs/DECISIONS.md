@@ -465,6 +465,32 @@ that has them, or one the board ships — and then *"can we perhaps have a font 
 **Open:** the Mac app — WebKit may keep a page to the system's fonts, so a font you installed may not be found there;
 the transcript's code keeps the board's font.
 
+## Decisions of 2026-11-28, after the click in ⌥⌘Y — Settings names the theme, the grid picks it
+
+Pedro: *"Due to the amount of themes have now the settings theme choosing section is getting overwhelming. Simplify it
+and make it so it links to the theme picker screen."*
+
+* **Settings › Appearance › Theme is one row** (`#themeRow`, `showLook`): the family worn — its two halves on one
+  swatch, dark | light, its name — on a button, `#themeBtn`, with the line under *Theme* saying which half shows when.
+  The fourteen swatches (`#themePick`, a grid of `.sfams`) are gone, and `setTheme` with them: every theme is picked in
+  ⌥⌘Y's grid, which shows each on the board, where a swatch the size of a thumbnail could not.
+* **The button is the link: the grid opens in Settings' place, and closing it — ⏎ or Esc — brings Settings back**
+  (`themesOpen({ back })`, `themePick.back`, the grid's `close`), on Appearance, the row naming what is now worn. Going
+  on to the maker (*New theme*, *Edit*, *Make one from it*) leaves Settings closed — the maker in its place. The two
+  are never up at once: a modal over a modal, the page's Esc would close the one first in the document, not the top.
+* **The footer says ⌥⌘Y** as the way in from anywhere and keeps *New theme…*; the old ⌥⌘Y link was the button now.
+* A family of yours worn before the setup is read draws as the board's own till `madeSync` redraws it.
+* The circle a pick spreads from (`revealFrom`) is Appearance's Auto · Dark · Light and the dark frame's now; the
+  scenario reads it off the first.
+* Checked: `themes.mjs` — one theme in Settings, named; a real press opens the grid on it, Settings gone; ⏎ wears
+  Rosé Pine and Settings is back with the keys in its search, the row renamed; Esc after an arrow puts it back and
+  brings Settings; Black typed for, ⏎ — and the look's circle by a real press —, passes; `frame-themes.mjs` and
+  `titlebar-posts.mjs` wear their themes through the grid now (titlebar's count unchanged: the preview is the post, ⏎
+  adds none); `settings-panes.mjs`, `theme-maker.mjs`, `page-load.test.mjs`, `npm run check`. `CLAUDE.md`'s theme
+  bullet names `#themeBtn`; the usage and trackpad bullets pared for it.
+* **Open**: not tried in the app's WebKit (no Mac here). The grid's split into the board's themes and yours is being
+  designed (next).
+
 ## Decisions of 2026-11-28, after the middle click — a click in ⌥⌘Y shows a theme, ⏎ wears it
 
 Pedro: *"clicking on the theme selector theme shouldnt auto change and close the window, but rather do the same as

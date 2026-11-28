@@ -362,8 +362,8 @@ the window, for a report, and shown as it is copied. No chat, path or address go
 or *key* to find a setting wherever it is):
 
 - **General** — notifications and sounds, which editor a file path opens in, and (in the app) which full screen ⌃⌘F is.
-- **Appearance** — Auto, Dark or Light (Auto follows macOS), the theme — a swatch each, its dark and light halves
-  (⌥⌘Y shows them all on the board) —, a dark frame round the light chat, the text size, and what else the status
+- **Appearance** — Auto, Dark or Light (Auto follows macOS), the theme worn — a click on it opens
+  ⌥⌘Y's grid of every theme, and Settings comes back once you are done —, a dark frame round the light chat, the text size, and what else the status
   bar shows (a right-click on the bar picks that too).
 - **Chat list** — a card you click to choose its parts; the card size (*One line* keeps every card one height, with a line for the question, your move, what it is doing or the last word; or larger only where a chat needs you); *Its words on one line*, for the last word at Medium, and the prompt and reply at Large.
 - **Terminal** — ⌥ as Meta, and a screen reader in the drawer (on by itself while VoiceOver runs).

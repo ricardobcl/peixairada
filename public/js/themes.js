@@ -1307,9 +1307,9 @@ function applySkin() {
 }
 
 /** Settings › Appearance (2026-10-16; a switch, *follow macOS*, off by default before): Auto — the half of macOS's
- *  appearance — Dark or Light, whatever macOS shows; under it the themes, a swatch a family, each its two halves
- *  (2026-11-01, round XVII; a row of tiles an appearance before), and the dark frame, off in dark. ⌥⌘Y is the grid,
- *  the board wearing each as you move. */
+ *  appearance — Dark or Light, whatever macOS shows; under it the theme worn, its two halves on one swatch, a click
+ *  to ⌥⌘Y's grid (2026-11-28: every family a swatch there before, too many once the themes passed a dozen), and the
+ *  dark frame, off in dark. */
 function showLook() {
   const mode = lookMode();
   const wornFamily = prefs.theme;
@@ -1324,18 +1324,14 @@ function showLook() {
     light: 'Light, whatever macOS shows',
   }[mode];
 
-  const box = $('#themePick');
+  // the family worn, else (one of yours before the setup is read) the board's own, till it is
+  const fam = FAMILIES[wornFamily] || FAMILIES.own;
+  const [darkSwatch, lightSwatch] = [swatchOf(fam.dark), swatchOf(fam.light)];
+  const button = $('#themeBtn');
 
-  const html = Object.entries(FAMILIES)
-    .map(([family, fam]) => {
-      const darkSwatch = swatchOf(fam.dark);
-      const lightSwatch = swatchOf(fam.light);
-
-      return `<button type="button" role="radio" data-fam="${family}" aria-checked="${family === wornFamily}" title="${skinLabel(fam.dark)} · ${skinLabel(fam.light)}" style="--db:${darkSwatch.bg};--da:${darkSwatch.accent};--lb:${lightSwatch.bg};--la:${lightSwatch.accent}"><i></i><span>${fam.name}</span></button>`;
-    })
-    .join(''); // the table's own names: nothing to escape
-
-  if (box._drawn !== html) box.innerHTML = box._drawn = html; // setHtml's way — it is declared further down, and this runs at load
+  button.dataset.fam = FAMILIES[wornFamily] ? wornFamily : 'own';
+  button.style.cssText = `--db:${darkSwatch.bg};--da:${darkSwatch.accent};--lb:${lightSwatch.bg};--la:${lightSwatch.accent}`;
+  button.querySelector('span').textContent = fam.name;
 
   $('#themeSay').textContent =
     mode === 'auto'
@@ -1375,27 +1371,10 @@ function setLook(mode, from = null) {
   });
 }
 
-/** A family worn, spreading from where it was picked (a swatch of Settings › Appearance; none from a key). */
-function setTheme(family, from = null) {
-  if (!FAMILIES[family] || family === prefs.theme) return;
-
-  revealFrom(from, () => {
-    prefs.theme = family;
-    savePrefs();
-    reskin();
-  });
-}
-
 $('#lookPick').addEventListener('click', event => {
   const button = event.target.closest('[data-look]');
 
   if (button) setLook(button.dataset.look, centreOf(button));
-});
-
-$('#themePick').addEventListener('click', event => {
-  const button = event.target.closest('[data-fam]');
-
-  if (button) setTheme(button.dataset.fam, centreOf(button));
 });
 
 $('#darkFrame').addEventListener('change', event => {
@@ -1408,15 +1387,16 @@ $('#darkFrame').addEventListener('change', event => {
   });
 });
 
+// Settings' theme opens the grid in its place, and the grid closed — worn or not — brings Settings back (2026-11-28)
 $('#themeBtn').addEventListener('click', () => {
   settingsOpen(false);
-  themesOpen();
+  themesOpen({ back: true });
 });
 
 // ⌥⌘Y: the grid, a tile a family. The arrows or a click move and the board behind follows, in its half of the
 // appearance worn; ⏎ alone wears it (2026-11-28: a click wore it and closed the grid); Esc, or a click on the backdrop,
 // puts back what was worn.
-const themePick = { list: [], sel: 0, kept: false };
+const themePick = { list: [], sel: 0, kept: false, back: false };
 
 const miniSkin = (family, fam, index) => {
   const dark = darkNow();
@@ -1481,12 +1461,13 @@ function themesRender() {
   reskin();
 }
 
-function themesOpen() {
+function themesOpen({ back = false } = {}) {
   const dlg = $('#themes');
 
   if (dlg.open) return;
   if (inApp) post({ type: 'focus' });
   themePick.kept = false;
+  themePick.back = back;
   $('#themeq').value = '';
   themePick.sel = Math.max(0, Object.keys(FAMILIES).indexOf(prefs.theme));
   dlg.showModal();
@@ -1511,6 +1492,11 @@ function themeKeep() {
 $('#themes').addEventListener('close', () => {
   skinPreview = undefined;
   reskin();
+
+  if (themePick.back) {
+    themePick.back = false;
+    settingsOpen();
+  }
 });
 
 $('#themes').addEventListener('click', event => {
@@ -1518,11 +1504,13 @@ $('#themes').addEventListener('click', event => {
   const [family, fam] = themePick.list[themePick.sel] || [];
 
   if (event.target.closest('#themeNewTile, #themeNew')) {
+    themePick.back = false; // the maker in its place, not Settings
     $('#themes').close();
     return makerOpen();
   }
 
   if (event.target.closest('#themeEdit') && fam) {
+    themePick.back = false;
     $('#themes').close();
     return makerOpen(fam.made ? { edit: fam.made } : { from: family });
   }

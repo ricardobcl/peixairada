@@ -28,7 +28,19 @@ export default async function (ctx) {
 
   ctx.assert.deepEqual(await bars(), [null], 'the board’s own: macOS’s bar, said once at load');
 
-  await click('#themePick [data-fam="flashbang"]');
+  // Flashbang from ⌥⌘Y's grid: its preview is the change, ⏎ keeps it with no second post
+  await ctx.key('KeyY');
+  await ctx.waitFor(`document.querySelector('#themes').open`, { what: 'the grid, for Flashbang' });
+  await ctx.fill('#themeq', 'flashbang');
+
+  await ctx.evaluate(
+    `document.querySelector('#themeq').dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }))`,
+  );
+
+  await ctx.waitFor(`!document.querySelector('#themes').open && window.peix.prefs().theme === 'flashbang'`, {
+    what: 'Flashbang kept',
+  });
+
   ctx.assert.equal(await said(2, 'Flashbang'), WHITE, 'Flashbang: its white');
 
   await click('#darkFrame');

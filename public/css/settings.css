@@ -459,78 +459,68 @@
 .pop .csub.off .sl b {
   color: var(--muted);
 }
-/* a theme: its family's two halves on one swatch, dark | light, each with its accent, the family's name under it
-     (2026-11-01, round XVII) */
-.pop .sfams {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(78px, 1fr));
-  gap: 10px 8px;
-  padding: 4px 2px;
-}
-.pop .sfams button {
-  display: grid;
-  gap: 5px;
-  justify-items: center;
+/* the theme worn (2026-11-28; a swatch a family before): its two halves on one swatch, dark | light, each with its
+     accent, its name, and a click to ⌥⌘Y's grid */
+.pop .sfam {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  justify-self: end;
   min-width: 0;
-  padding: 0;
-  border: 0;
-  background: none;
+  max-width: 240px; /* a long name of yours ends in … ; a percentage here is of the column the button itself sizes */
+  padding: 3px 6px 3px 3px;
+  border: 1px solid transparent;
+  border-radius: var(--r-3);
+  background: var(--ctl);
   font: inherit;
-  font-size: var(--fs-xs);
-  color: var(--muted);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  color: var(--ink);
   cursor: pointer;
 }
-.pop .sfams i {
+.pop .sfam:hover {
+  background: var(--ctl-hi);
+}
+.pop .sfam i {
   position: relative;
+  flex: none;
   display: block;
-  width: 100%;
+  width: 38px;
   aspect-ratio: 16 / 10;
-  border-radius: var(--r-3);
+  border-radius: var(--r-2);
   overflow: hidden;
   background: linear-gradient(135deg, var(--db) calc(50% - 0.5px), var(--lb) calc(50% + 0.5px));
   box-shadow: 0 0 0 1px color-mix(in srgb, var(--ink) 16%, transparent);
 }
-.pop .sfams i::before,
-.pop .sfams i::after {
+.pop .sfam i::before,
+.pop .sfam i::after {
   content: '';
   position: absolute;
-  width: 8px;
-  height: 8px;
+  width: 5px;
+  height: 5px;
   border-radius: 50%;
 }
-.pop .sfams i::before {
-  left: 14%;
-  top: 20%;
+.pop .sfam i::before {
+  left: 16%;
+  top: 22%;
   background: var(--da);
 }
-.pop .sfams i::after {
-  right: 14%;
-  bottom: 20%;
+.pop .sfam i::after {
+  right: 16%;
+  bottom: 22%;
   background: var(--la);
 }
-.pop .sfams span {
-  max-width: 100%;
+.pop .sfam span {
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.pop .sfams button:hover i {
-  box-shadow: 0 0 0 1px var(--ink);
-}
-.pop .sfams button[aria-checked='true'] {
-  color: var(--ink);
-}
-.pop .sfams button[aria-checked='true'] i {
-  box-shadow:
-    0 0 0 2px var(--panel),
-    0 0 0 4px var(--accent);
-}
-.pop .sfams button:focus-visible {
-  outline: none;
-}
-.pop .sfams button:focus-visible i {
-  outline: 2px solid var(--accent);
-  outline-offset: 4px;
+.pop .sfam .ic {
+  flex: none;
+  width: 12px;
+  height: 12px;
+  color: var(--muted);
 }
 .pop .slink {
   padding: 0 5px;

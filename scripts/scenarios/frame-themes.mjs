@@ -82,8 +82,23 @@ export default async function (ctx) {
     await ctx.settle();
   };
 
+  // a family worn from ⌥⌘Y's grid (Settings names only the one worn, 2026-11-28): typed for, ⏎
   const theme = async (family, skin) => {
-    await click(`#themePick [data-fam="${family}"]`);
+    const name = { gruvbox: 'Gruvbox', 'tokyo-night': 'Tokyo Night', softened: 'Softened' }[family];
+
+    await ctx.key('KeyY');
+    await ctx.waitFor(`document.querySelector('#themes').open`, { what: `the grid, for ${name}` });
+    await ctx.fill('#themeq', name);
+
+    await ctx.waitFor(`document.querySelector('#themegrid .tt.sel .nmt')?.textContent === ${JSON.stringify(name)}`, {
+      what: `${name} first`,
+    });
+
+    await ctx.evaluate(
+      `document.querySelector('#themeq').dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }))`,
+    );
+
+    await ctx.waitFor(`!document.querySelector('#themes').open`, { what: `${name} kept, the grid closed` });
 
     await ctx.waitFor(`(document.documentElement.dataset.skin || null) === ${JSON.stringify(skin)}`, {
       what: `${family} worn`,
