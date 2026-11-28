@@ -73,7 +73,7 @@ function mountMini(reg, host, term, crop = true) {
     const xt = new Terminal({
       cols: term.cols || 120,
       rows: term.rows || 30,
-      fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace',
+      fontFamily: termFontFamily(),
       fontSize: 12,
       lineHeight: 1.1,
       scrollback: 0,

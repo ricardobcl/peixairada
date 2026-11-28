@@ -95,6 +95,11 @@ function settingsTab(tab) {
   $('#sbody').scrollTop = 0;
   if (sset.tab === 'chat') loadChatSet();
   if (sset.tab === 'lunch') loadLunchSet();
+
+  if (sset.tab === 'term') {
+    termFontFill();
+    termFontSay();
+  } // what this computer has, looked for once; the prompt in the theme worn now
 }
 
 $('#settings .stabs').addEventListener('click', event => {

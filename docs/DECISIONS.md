@@ -87,6 +87,37 @@ Asked: *"why cant the browser render the ico"*; then, of an inline icon or a rou
 * Checked: the page as the board serves it carries the icon, the SVG decoded from it the one made, drawn at 256, 32
   and 16 px (rsvg-convert) against the app's; `npm run check`. Not in Chrome: none on the machine it was made on.
 
+## Decisions of 2026-11-28, after Monokai — the drawers' font
+
+Pedro, with a zsh prompt whose segments were boxes: *"how can I support these powerline glyphs?"* — answered: a font
+that has them, or one the board ships — and then *"can we perhaps have a font selector?"*
+
+* **Why boxes**: Powerline draws a prompt's arrows and branch with private-use characters (U+E0A0–E0D7). The drawer's
+  stack is the Mac's (`ui-monospace, SFMono-Regular, Menlo, monospace`), so a browser on Windows lands on its
+  monospace, Consolas, which has none. xterm draws those glyphs itself only in its WebGL renderer; the drawer's is the
+  DOM one, which the harness reads rows from.
+* **Settings › Terminal › Font** (`#termFont`, `prefs.termFont`; term-font.js): the family picked goes first and the
+  board's stack (`TERM_STACK`) stays behind it, for what it lacks; Default is the stack alone. Every drawer and tile
+  (`ov.minis`, `sp.minis`) takes a pick at once, its cells another size: `applyTermFont` sets xterm's `fontFamily` once
+  the browser has the font and refits (`fitTerm`, `cropSoon`), as ⌘+ does the size.
+* **The list is what this computer has**: a page cannot list fonts, so the monospace ones people use (`TERM_FONTS`, the
+  Nerd and Powerline-patched first) are each looked for (`fontHere`: text in it measures unlike the same text in two
+  generic families). Where the browser lets a page ask (Chrome's `queryLocalFonts`, a prompt the first time), *More fonts
+  on this computer…* lists every family; else *Other…* takes a name. One not here is listed so and said so, the stack
+  drawing all the same.
+* **The row shows, under its name, a prompt as a Powerline theme draws one** — segments, arrows, the branch — in the
+  font and the theme's terminal colours (xterm's own where a theme leaves them), and its line says whether the glyphs
+  show (`glyphsShow`: the arrow drawn against a private-use character no font has, U+E0FE — the same pixels are the
+  same missing-glyph box). The glyphs are named by number (`PL_ARROW`…): as characters they are invisible in the source,
+  and Prettier writes an escape back as one.
+* **Checked**: `term-font.mjs` — on this Linux Adwaita Mono (with the glyphs) and Liberation Mono found, Default first
+  and Other… last; a pick reaching a drawer already open, refitted, and its grid back on Default; a name not here said
+  and still first in the stack; the pick outliving a reload. `settings-panes`; the page loads (`page-load.test.mjs`).
+  `overview` and `drawer-fit` fail here at the same step on `workbranch` without this (a drawer's prompt).
+
+**Open:** the Mac app — WebKit may keep a page to the system's fonts, so a font you installed may not be found there;
+the transcript's code keeps the board's font.
+
 ## Decisions of 2026-11-27, last — a window's lights on the board's top row
 
 Ricardo: *"can we integrate the 3 window buttons in window mode and fullscreen mode, like apps like chrome do?"* — the

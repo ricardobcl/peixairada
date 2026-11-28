@@ -124,6 +124,7 @@ const prefs = {
   cardsByLane: false,
   cardsMoved: false,
   optMeta: true,
+  termFont: null, // the drawers' font (2026-11-28): a family by its name, the board's stack behind it; none, the board's
   termReader: false,
   pageZoom: 1,
   fullSpace: false,

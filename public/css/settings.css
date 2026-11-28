@@ -1050,3 +1050,36 @@
   color: inherit;
   max-width: 180px;
 }
+/* the drawers' font (2026-11-28): a prompt as a Powerline theme draws one, in the font picked, under its name — whether
+     its arrows and branch show is seen, not read; and the name box for one not listed, as the sites' */
+.pop .tfprev {
+  justify-self: start;
+  max-width: 100%;
+  margin-top: 6px;
+  padding: 4px 6px;
+  border-radius: var(--r-2);
+  font-size: 12px;
+  line-height: 1.1;
+  white-space: pre;
+  overflow: hidden;
+}
+#termFontOther {
+  font: inherit;
+  font-size: var(--fs-md);
+  width: 240px;
+  height: 28px;
+  padding: 0 8px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-3);
+  background: transparent;
+  color: var(--ink);
+}
+#termFontOther:focus {
+  outline: none;
+  background: var(--panel);
+  border-color: var(--accent);
+}
+#termFontOther::placeholder {
+  color: var(--muted);
+  opacity: 0.85;
+}

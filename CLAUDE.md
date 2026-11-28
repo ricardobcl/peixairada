@@ -518,9 +518,8 @@ CLAUDE_DIR or above). A chat's folder in it is refused where the board would wri
 * **The lane's news and switches** (2026-11-01): `laneNews`, a line a click puts away: *while you were out* (`wentOut`; `peixFront`, `peixAway`)
   and *gone fishing*'s catch (`fishing`; `onAlert` holds reply and pr). Off by default: a fish per chat (`prefs.laneSchool`) and the seabed (`prefs.laneBed`).
   → `while-out.mjs`, `gone-fishing.mjs`, `lane-school.mjs`, `lane-seabed.mjs`.
-* **The plan usage is asked** by `loadUsage()` on load, every `USAGE_EVERY_MS` while visible, after a reset, on coming
-  back; backing off on failure, keeping the last numbers (`.stale`).
-  → `usage-bar.mjs`.
+* **The plan usage is asked** (`loadUsage()`): on load, each `USAGE_EVERY_MS` shown, after a reset, back; failing, it
+  backs off, the last numbers `.stale`. → `usage-bar.mjs`.
 * **The chat's panel is `#room`** (2026-10-17; `chatOpen`, non-modal, from `#sbChat`): messages by `chatMd` alone (no
   raw HTML; links https/mailto, to the browser; `chatPicsFill`), polls, reactions, the admin's people
   (`chatPeopleDraw`); Settings › Chat (`chatSetHtml`). **Yours is in the log at ⏎** (`chatUi.out`): faded till GitHub
@@ -693,8 +692,8 @@ CLAUDE_DIR or above). A chat's folder in it is refused where the board would wri
   **a page's, clicked, is a box** (2026-10-27, `addrEditAt`: ⏎ nav `go` in that view, esc `keys`) —, `.pcopy` copies it
   (`copyPaneUrl`, said in the address, `addrSay`: a `note()` is under the page), each navigation told
   as `peixPaneUrl(key, url)` (`paneUrls`).
-* **The trackpad bumps** (`haptic(kind)`): a splitter snapping (`SNAP_PX`), a tab dropped across, the timeline's thumb
-  crossing a run; in a browser, `haptic:<kind>` in `motion()`.
+* **The trackpad bumps** (`haptic(kind)`): a splitter's snap (`SNAP_PX`), a tab dropped across, the timeline's thumb
+  past a run; a browser's, `motion()`.
 * **A notification can be answered where it shows** (2026-10-12): the app's carry a category — a reply or a chat back
   *Reply… · Done · In an hour* (Reply… with a drawer here), a question *In 15 minutes* (the banner again), the rest *In
   an hour*, the chat snoozed by the page (`peixSnooze`). Reply… and Done go to the page (`window.peixReply`: the chat's
@@ -883,6 +882,7 @@ CLAUDE_DIR or above). A chat's folder in it is refused where the board would wri
   overflow: hidden` on `.tbody`, and `.tbody { box-sizing: content-box }`. Refits on the body's `ResizeObserver`, a display-scale change (`watchDpr`), focus and
   visibility. → Findings: *run off the right edge*, *round two*. **A glyph's width is read to the fraction**
   (`exactGlyphs`, 2026-10-20), **and the fit by the device cell** (`exactFit`, 2026-10-29). → `drawer-fit.mjs`.
+  **Its font, Settings › Terminal's** (2026-11-28; `prefs.termFont`, `applyTermFont`). → `term-font.mjs`.
 * **⌘K clears the terminal**: the page asks the holder (`clearTerm()` → `{t:'clear'}`), which clears the screen *it*
   serializes and echoes it to every page on that drawer. A nudge follows. ⌃L is the shell's own.
 * **What the board types is text, never keys** (2026-11-06; `typable`, `forClaude`, `forShell`): all it composes goes
@@ -1017,10 +1017,9 @@ to the page, load it**: `check-page` only compiles, and a `const` read before it
   **A rectangle is read after `ctx.settle()`**: cards slide after they arrive or move, dialogs rise; `settle` waits
   for every finite animation and a pending draw. `ctx` is listed at the head of `scripts/scenario.mjs`; `watchFrames`
   a drawer's every frame.
-* **`npm run scenarios` runs a failure once more**: passing then is `FLAKY`, and the
-  suite still exits 0; `--no-retry` is the honest gate.
-* **The harness makes no sound** (2026-11-01): Chrome has no audio (`--disable-audio-output`), the WKWebView is muted (`_setPageMuted:`, `muted()`). → `ze-sound-off.mjs`, `ze-webkit.mjs`.
-* **A scenario's clock reads noon** (2026-10-14): the runner, its server and Chrome take the `Etc/GMT±N` zone where it
+* **`npm run scenarios` runs a failure once more**: passing then is `FLAKY`, exit 0; `--no-retry` is the gate.
+* **The harness makes no sound** (2026-11-01): Chrome's audio off (`--disable-audio-output`), the WKWebView muted (`_setPageMuted:`). → `ze-sound-off.mjs`, `ze-webkit.mjs`.
+* **A scenario's clock reads noon** (2026-10-14): the runner, server and Chrome take the `Etc/GMT±N` zone where it
   is noon now (`meta.tz` another or `false`; `ctx.tz`).
 * **The auto fixture's folders are temp ones, real paths**: chat A's `repo-a` (no git, no colour), chat B's the temp
   dir itself (`realpathSync(tmpdir())`) — a fake claude there registers `/private/var/…`; a running pid gets its `procStart`.

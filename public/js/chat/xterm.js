@@ -5,7 +5,7 @@ function ensureXterm(tm) {
   if (tm.xt) return;
 
   tm.xt = new Terminal({
-    fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace',
+    fontFamily: termFontFamily(),
     fontSize: termFontSize(),
     lineHeight: 1.1,
     cursorBlink: true,
