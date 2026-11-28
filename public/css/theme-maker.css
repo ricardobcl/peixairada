@@ -582,7 +582,8 @@
   color: var(--working-ink);
   background: color-mix(in srgb, var(--working) 14%, transparent);
 }
-/* the picker's own (⌥⌘Y): a theme of yours says so, and the last tile makes one */
+/* the picker's own (⌥⌘Y): its two sections, the board's and yours (2026-11-28), each a head across the grid, and
+     Yours' last tile makes one */
 #themes .thin {
   display: flex;
   gap: 6px;
@@ -591,13 +592,78 @@
   flex: 1;
   min-width: 0;
 }
-#themes .thin .btn.sure {
-  background: color-mix(in srgb, var(--needs) 18%, transparent);
+#themegrid .tsec {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 2px 2px -4px;
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  color: var(--muted);
 }
-#themegrid .nm .yours {
+#themegrid .tsec:not(:first-child) {
+  margin-top: 14px;
+}
+#themegrid .tt {
+  scroll-margin-top: 30px; /* a section's first row scrolled to brings its head */
+}
+/* a tile and its ⋯ (2026-11-28): the menu's button over the picture's corner, on the tile selected or under the pointer */
+#themegrid .tw {
+  position: relative;
+  display: grid;
+  min-width: 0;
+}
+#themegrid .tmore {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: var(--r-2);
+  background: color-mix(in srgb, var(--panel) 84%, transparent);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--ink) 14%, transparent);
+  color: var(--ink);
+  cursor: pointer;
+  opacity: 0;
+}
+#themegrid :is(.tw:hover, .tw.sel) .tmore,
+#themegrid .tmore:is([aria-expanded='true'], :focus-visible) {
+  opacity: 1;
+}
+#themegrid .tmore:hover {
+  background: var(--panel);
+}
+#themegrid .tmore .ic {
+  width: 15px;
+  height: 15px;
+}
+#themegrid .nm .edited {
   font-style: normal;
   font-weight: 500;
   font-size: var(--fs-xs);
+  color: var(--working-ink);
+}
+#themegrid .tsec .n {
+  font-weight: 500;
+  opacity: 0.75;
+}
+#themegrid .tsec::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--line);
+}
+#themegrid .tempty {
+  grid-column: span 2;
+  align-self: center;
+  padding: 0 6px;
+  font-size: var(--fs-sm);
+  line-height: 1.5;
   color: var(--muted);
 }
 #themegrid .tt.new .tshot {

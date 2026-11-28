@@ -60,47 +60,6 @@ const TM_FITS = {
 
 const HL_FITS = ['hl-com', 'hl-key', 'hl-str', 'hl-num', 'hl-fn', 'hl-cls', 'hl-var', 'hl-meta'];
 
-// the board's own halves, every colour (OWN_SKINS has what a tile draws): the CSS's tokens; its terminal Black's sixteen
-// in dark, Flashbang's (iTerm2's Light set) in light
-const OWN_FULL = {
-  'own-dark': {
-    bg: '#1c1c1a',
-    panel: '#22221f',
-    raise: '#2a2a27',
-    crust: '#282825',
-    ink: '#e6e4dc',
-    muted: '#9d9c92',
-    line: '#2e2e2b',
-    accent: '#e08a68',
-    working: '#d9a82a',
-    idle: '#2f9e5b',
-    needs: '#f36464',
-    watch: '#45c8c8',
-    spend: '#f28a3c',
-    code: '#131312',
-    hl: ['#808078', '#c678dd', '#98c379', '#d19a66', '#61afef', '#e5c07b', '#e06c75', '#8fa6c4'],
-    proj: ['#3b7ddd', '#8a5cf6', '#2e9e6a', '#e5892a'],
-  },
-  'own-light': {
-    bg: '#f1f0ec',
-    panel: '#f5f4f0',
-    raise: '#e5e3db',
-    crust: '#dedcd6',
-    ink: '#21211e',
-    muted: '#5c5b54',
-    line: '#d6d5cd',
-    accent: '#ad5030',
-    working: '#d9a82a',
-    idle: '#116e3d',
-    needs: '#a61e22',
-    watch: '#066b6b',
-    spend: '#e8782a',
-    code: '#e7e5de',
-    hl: ['#5f5e57', '#9c27a0', '#36722c', '#82560f', '#2560be', '#855e06', '#b5392c', '#536684'],
-    proj: ['#3b7ddd', '#8a5cf6', '#2e9e6a', '#e5892a'],
-  },
-};
-
 const TM_KEYS = TM_ROWS.flatMap(([, rows]) => rows.map(([key]) => key));
 
 /** A half as the maker holds it: every colour of it, copied — the board's own's from OWN_FULL, a terminal's sixteen
@@ -612,6 +571,7 @@ function mirrorHalf(half, dark) {
 // ---- the maker's state ----
 const maker = {
   id: null, // the theme of yours being changed, null for a new one
+  built: null, // a theme of the board's being changed (2026-11-28): saved as your edit of it, only what differs
   name: '',
   tab: 'colours',
   half: 'dark', // the half shown, and changed
@@ -727,9 +687,10 @@ const slugOf = name =>
     .replace(/^-+|-+$/g, '')
     .slice(0, 32) || 'mine';
 
-/** The maker up: a theme of yours to change (`edit`), one of the board's to start from (`from`), else a new one — the
- *  one closed unsaved, if there is one, else Deep sea's colours. */
-function makerOpen({ edit = null, from = null } = {}) {
+/** The maker up: a theme of yours to change (`edit`), one of the board's to change (`built`: as you changed it, against
+ *  what it ships with) or to start from (`from`), else a new one — the one closed unsaved, if there is one, else Deep
+ *  sea's colours. */
+function makerOpen({ edit = null, built = null, from = null } = {}) {
   const dlg = $('#tmaker');
 
   if (dlg.open || maker.painting) return;
@@ -738,6 +699,7 @@ function makerOpen({ edit = null, from = null } = {}) {
 
   Object.assign(maker, {
     id: null,
+    built: null,
     sel: null,
     lch: null,
     undo: [],
@@ -762,6 +724,21 @@ function makerOpen({ edit = null, from = null } = {}) {
     });
 
     tmFrom(MADE + edit, 'as it was saved');
+  } else if (built && FAMILY_HALVES[built]) {
+    const fam = FAMILIES[built];
+    const shipped = FAMILY_HALVES[built];
+
+    Object.assign(maker, {
+      built,
+      name: fam.name,
+      named: true,
+      tab: 'theme',
+      base: built,
+      seeded: false,
+      halves: { dark: fullOf(fam.dark), light: fullOf(fam.light) },
+      from: { dark: fullOf(shipped.dark), light: fullOf(shipped.light) },
+      fromName: `${fam.name} as the board has it`,
+    });
   } else if (from && FAMILIES[from]) {
     Object.assign(maker, { name: `My ${FAMILIES[from].name}`, tab: 'theme', seeded: false });
     tmBase(from, false);
@@ -784,7 +761,7 @@ function makerOpen({ edit = null, from = null } = {}) {
   repostPane();
   makerDraw();
   makerWear();
-  $(mine || from ? '#tmName' : '.tmtab[aria-selected="true"]')?.focus();
+  $(maker.built ? '#tmBody button' : mine || from ? '#tmName' : '.tmtab[aria-selected="true"]')?.focus();
 }
 
 /** From a theme: its halves copied, each colour's start its own. */
@@ -975,6 +952,10 @@ function tmColoursHtml() {
 }
 
 function tmThemeHtml(half, inks) {
+  if (maker.built) {
+    return `<div class="tmline"><span class="tmbase">Over ${esc(FAMILIES[maker.built].name)} as the board has it</span><span class="tmcount" id="tmCount"></span></div>${tmRowsHtml(half, inks)}${tmStripsHtml(half)}`;
+  } // one of the board's: its colours, changed one by one, and Revert all its start
+
   const options = Object.entries(FAMILIES)
     .map(
       ([family, fam]) =>
@@ -1049,7 +1030,10 @@ function makerDraw() {
 
   if ($('#tmName') !== document.activeElement) $('#tmName').value = maker.name;
   $('#tmName').placeholder = maker.tab === 'import' && maker.imp.read?.name ? maker.imp.read.name : 'Its name';
-  $('#tmTitle').textContent = maker.id ? `Change ${maker.name}` : 'New theme';
+  $('#tmTitle').textContent = maker.id || maker.built ? `Change ${maker.name}` : 'New theme';
+  $('#tmName').readOnly = !!maker.built; // one of the board's keeps its name
+  $('#tmaker .tmtabs').hidden = !!maker.built; // …and is changed colour by colour, not made again
+  $('#tmaker .tmown').hidden = !!maker.built;
   $('#tmOwn').checked = !half;
   $('#tmOwn').disabled = !half && !maker.parked[maker.half] && !maker.halves[maker.half === 'dark' ? 'light' : 'dark'];
 
@@ -1150,7 +1134,7 @@ function tmLive() {
 // ---- the dialog's events ----
 $('#tmaker').addEventListener('close', () => {
   if (maker.painting) return; // closed to paint: paintEnd opens it again
-  if (!maker.saved && !maker.id && maker.touched) maker.kept = tmSnapshotAll();
+  if (!maker.saved && !maker.id && !maker.built && maker.touched) maker.kept = tmSnapshotAll();
 
   maker.restored = false;
   makerLetGo();
@@ -1302,7 +1286,7 @@ $('#tmaker').addEventListener('input', event => {
   if (target.id === 'tmName') {
     maker.name = target.value.slice(0, 40);
     maker.named = !!maker.name.trim(); // typed: no start renames it after
-    $('#tmTitle').textContent = maker.id ? `Change ${maker.name}` : 'New theme';
+    $('#tmTitle').textContent = maker.id || maker.built ? `Change ${maker.name}` : 'New theme';
     return;
   }
 
@@ -1489,8 +1473,43 @@ function tmImport() {
   makerWear();
 }
 
+/** One of the board's saved as your edit of it (2026-11-28): only the colours that differ from what it ships with — a
+ *  list whole —, nothing changed the edit dropped; worn. */
+async function makerSaveBuilt() {
+  const button = $('#tmSave');
+  const edit = {};
+
+  for (const half of ['dark', 'light']) {
+    const [now, was] = [maker.halves[half], maker.from[half]];
+
+    if (!now || !was) continue;
+    const changed = Object.fromEntries(TM_KEYS.filter(key => now[key] !== was[key]).map(key => [key, now[key]]));
+
+    for (const list of ['hl', 'proj', 'ansi']) {
+      if (now[list].join() !== was[list].join()) changed[list] = [...now[list]];
+    }
+
+    if (Object.keys(changed).length) edit[half] = changed;
+  }
+
+  const edits = { ...(state.config.themes?.edits || {}) };
+
+  if (Object.keys(edit).length) edits[maker.built] = edit;
+  else delete edits[maker.built];
+  button.disabled = true;
+  const ok = await putConfig({ themes: { ...state.config.themes, edits } }, button);
+
+  button.disabled = false;
+  if (!ok) return;
+  maker.saved = true;
+  prefs.theme = maker.built;
+  savePrefs();
+  $('#tmaker').close();
+}
+
 /** Saved into the setup's themes and worn: a new one under an id of its name's, one of yours under its own. */
 async function makerSave() {
+  if (maker.built) return makerSaveBuilt();
   const button = $('#tmSave');
   const name = maker.name.trim() || $('#tmName').placeholder.replace(/^Its name$/, '') || 'My theme';
 

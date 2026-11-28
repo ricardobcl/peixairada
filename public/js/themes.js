@@ -834,6 +834,12 @@ const FAMILIES = {
   flashbang: { name: 'Flashbang', dark: 'own-dark', light: 'flashbang' },
 };
 
+/** Each family's halves as the board ships them: an edit of yours points a half elsewhere (editSync), this keeps where
+ *  it pointed, for Reset and the maker's *Back to*. */
+const FAMILY_HALVES = Object.fromEntries(
+  Object.entries(FAMILIES).map(([family, fam]) => [family, { dark: fam.dark, light: fam.light }]),
+);
+
 /** A half's family — the first that has it, so the board's own is the board's own family's. */
 const famOf = skin =>
   skin
@@ -1100,8 +1106,50 @@ document.head.append(
       .join('\n'),
   }),
   Object.assign(document.createElement('style'), { id: 'madeSkins' }),
+  Object.assign(document.createElement('style'), { id: 'editSkins' }),
   Object.assign(document.createElement('style'), { id: 'draftSkin' }),
 );
+
+// the board's own halves, every colour (OWN_SKINS has what a tile draws): the CSS's tokens; its terminal Black's sixteen
+// in dark, Flashbang's (iTerm2's Light set) in light
+const OWN_FULL = {
+  'own-dark': {
+    bg: '#1c1c1a',
+    panel: '#22221f',
+    raise: '#2a2a27',
+    crust: '#282825',
+    ink: '#e6e4dc',
+    muted: '#9d9c92',
+    line: '#2e2e2b',
+    accent: '#e08a68',
+    working: '#d9a82a',
+    idle: '#2f9e5b',
+    needs: '#f36464',
+    watch: '#45c8c8',
+    spend: '#f28a3c',
+    code: '#131312',
+    hl: ['#808078', '#c678dd', '#98c379', '#d19a66', '#61afef', '#e5c07b', '#e06c75', '#8fa6c4'],
+    proj: ['#3b7ddd', '#8a5cf6', '#2e9e6a', '#e5892a'],
+  },
+  'own-light': {
+    bg: '#f1f0ec',
+    panel: '#f5f4f0',
+    raise: '#e5e3db',
+    crust: '#dedcd6',
+    ink: '#21211e',
+    muted: '#5c5b54',
+    line: '#d6d5cd',
+    accent: '#ad5030',
+    working: '#d9a82a',
+    idle: '#116e3d',
+    needs: '#a61e22',
+    watch: '#066b6b',
+    spend: '#e8782a',
+    code: '#e7e5de',
+    hl: ['#5f5e57', '#9c27a0', '#36722c', '#82560f', '#2560be', '#855e06', '#b5392c', '#536684'],
+    proj: ['#3b7ddd', '#8a5cf6', '#2e9e6a', '#e5892a'],
+  },
+};
 
 // Your own themes (2026-11-28): the setup's `themes`, made in the board (theme-maker.js) — each a family `my-<id>`, its
 // halves `my-<id>-dark` and `my-<id>-light` (a half not made, the board's own), after the board's in SKINS and
@@ -1149,6 +1197,66 @@ function madeSync(themes, heard = true) {
 }
 
 madeSync(prefs.themesMade, false);
+
+// The board's themes as you changed them (2026-11-28): the setup's `edits`, {family: {dark?, light?}}, each half only
+// the colours changed (a list whole). An edited half is worn as a theme of its own, `ed-<family>-<half>` — the half as
+// shipped, every colour (the board's own's from OWN_FULL, its projects' colours kept as set), the changes over it — and
+// the family points at it; FAMILY_HALVES keeps what it shipped with, so Reset is the edit dropped. A family whose dark
+// half changed frames its light one with it (skinCss again). Kept in prefs as heard, as yours are.
+const EDITED = 'ed-';
+let editsHeard = null;
+
+/** A half as the board ships it, every colour: a theme's own, else the board's own's. */
+const shippedHalf = skin =>
+  SKINS[skin] ||
+  (OWN_FULL[skin] && {
+    ...OWN_FULL[skin],
+    name: `peixAIrada ${skin === 'own-dark' ? 'dark' : 'light'}`,
+    asSet: true,
+  });
+
+function editSync(edits, heard = true) {
+  const json = JSON.stringify(edits || {});
+
+  if (json === editsHeard) return false;
+  editsHeard = json;
+
+  for (const key of Object.keys(SKINS)) if (key.startsWith(EDITED)) delete SKINS[key];
+
+  for (const [family, halves] of Object.entries(FAMILY_HALVES)) {
+    Object.assign(FAMILIES[family], halves);
+    delete FAMILIES[family].edited;
+  }
+
+  for (const [family, edit] of Object.entries(edits || {})) {
+    if (!FAMILY_HALVES[family]) continue;
+
+    for (const half of ['dark', 'light']) {
+      const shipped = shippedHalf(FAMILY_HALVES[family][half]);
+
+      if (!shipped || !edit?.[half] || !Object.keys(edit[half]).length) continue;
+      const key = `${EDITED}${family}-${half}`;
+
+      SKINS[key] = { ...shipped, ...edit[half], dark: half === 'dark' };
+      FAMILIES[family][half] = key;
+      FAMILIES[family].edited = true;
+    }
+  }
+
+  $('#editSkins').textContent = Object.keys(FAMILIES)
+    .filter(family => FAMILIES[family].edited)
+    .flatMap(family => [FAMILIES[family].dark, FAMILIES[family].light])
+    .filter(skin => SKINS[skin])
+    .map(skin => skinCss(skin, SKINS[skin]))
+    .join('\n');
+
+  if (!heard) return true;
+  prefs.themeEdits = edits || {};
+  savePrefs();
+  return true;
+}
+
+editSync(prefs.themeEdits, false);
 
 const sysDark = () => matchMedia('(prefers-color-scheme: dark)').matches; // macOS's, which the board follows only when asked
 
@@ -1395,8 +1503,8 @@ $('#themeBtn').addEventListener('click', () => {
 
 // ⌥⌘Y: the grid, a tile a family. The arrows or a click move and the board behind follows, in its half of the
 // appearance worn; ⏎ alone wears it (2026-11-28: a click wore it and closed the grid); Esc, or a click on the backdrop,
-// puts back what was worn.
-const themePick = { list: [], sel: 0, kept: false, back: false };
+// puts back what was worn. A tile's ⋯ or a right-click is its menu (themeMenu). `want`: a family to select once drawn.
+const themePick = { list: [], sel: 0, kept: false, back: false, want: null };
 
 const miniSkin = (family, fam, index) => {
   const dark = darkNow();
@@ -1412,43 +1520,63 @@ const miniSkin = (family, fam, index) => {
       .trim()
       .replace(/^(Dark|Light)$/, word => word.toLowerCase()) || (dark ? 'dark' : 'light'); // Day, Latte, light… — the board's own, its appearance
 
-  return `<button class="tt${index === themePick.sel ? ' sel' : ''}${fam.made ? ' mine' : ''}" data-i="${index}" style="--tbg:${swatch.bg};--tpn:${swatch.panel};--tcr:${swatch.crust};--tink:${swatch.ink};--tmu:${swatch.muted};--tnd:${swatch.needs};--thd:${palette[0]}">
+  return `<div class="tw${index === themePick.sel ? ' sel' : ''}"><button class="tt${index === themePick.sel ? ' sel' : ''}${fam.made ? ' mine' : ''}" data-i="${index}" style="--tbg:${swatch.bg};--tpn:${swatch.panel};--tcr:${swatch.crust};--tink:${swatch.ink};--tmu:${swatch.muted};--tnd:${swatch.needs};--thd:${palette[0]}">
       <span class="tshot"><span class="ml">${card(swatch.needs, 70, 45, 1)}${card(palette[1], 80, 55)}${card(palette[0], 60, 70)}${card(palette[2], 75, 40)}</span>
         <span class="mr"><span class="mh"><b></b></span><span class="mt"><u style="width:82%"></u><u style="width:64%"></u><u class="code" style="width:90%"></u><u style="width:48%"></u><s></s></span></span>
         <span class="sw">${[swatch.needs, swatch.working, swatch.idle, swatch.watch, swatch.accent, ...palette.slice(0, 3)].map(color => `<i style="background:${color}"></i>`).join('')}</span></span>
-      <span class="nm"><span class="nmt">${esc(fam.name)}</span>${fam.made ? '<i class="yours">yours</i>' : ''}${family === prefs.theme ? '<em>worn</em>' : ''}<small>${esc(half)}</small></span></button>`;
+      <span class="nm"><span class="nmt">${esc(fam.name)}</span>${fam.edited ? '<i class="edited">edited</i>' : ''}${family === prefs.theme ? '<em>worn</em>' : ''}<small>${esc(half)}</small></span></button><button type="button" class="tmore" data-i="${index}" aria-haspopup="menu" aria-expanded="false" aria-label="${esc(fam.name)}: edit, duplicate, ${fam.made ? 'delete' : 'reset'}" title="Edit, duplicate, ${fam.made ? 'delete' : 'reset'} · a right-click too">${ICON.more}</button></div>`;
 };
 
-// the grid's last tile (2026-11-28): a theme of your own, the maker opened
+// Yours' last tile (2026-11-28): a theme of your own, the maker opened
 const NEW_TILE = `<button class="tt new" type="button" id="themeNewTile"><span class="tshot"><b>+</b></span><span class="nm"><span class="nmt">New theme</span><small>from colours, a theme or a file</small></span></button>`;
 
-function themesRender() {
-  const query = $('#themeq').value.trim().toLowerCase();
-
-  themePick.list = Object.entries(FAMILIES).filter(
+/** The grid in two sections (2026-11-28): yours with ＋ at their end, then the board's — the board's first while you
+ *  have none, by all you have, so typing never turns them round. Typed for, each keeps its matches and goes with none,
+ *  and ＋ goes. `list` is the order shown, the arrows' and `sel`'s. */
+function themeSections(query = '') {
+  const hits = Object.entries(FAMILIES).filter(
     ([, fam]) => !query || fuzzy([fam.name, skinLabel(fam.dark), skinLabel(fam.light)], query),
   );
 
-  themePick.sel = Math.max(0, Math.min(themePick.sel, themePick.list.length - 1));
+  const own = { kind: 'own', name: 'Built in', list: hits.filter(([, fam]) => !fam.made) };
+  const mine = { kind: 'mine', name: 'Yours', list: hits.filter(([, fam]) => fam.made) };
+  const sections = Object.values(FAMILIES).some(fam => fam.made) ? [mine, own] : [own, mine];
 
-  $('#themegrid').innerHTML =
-    (themePick.list.map(([family, fam], index) => miniSkin(family, fam, index)).join('') ||
-      '<div class="none">no theme matches</div>') + NEW_TILE;
+  return { sections, list: sections.flatMap(section => section.list) };
+}
+
+function themesRender() {
+  const query = $('#themeq').value.trim().toLowerCase();
+  const { sections, list } = themeSections(query);
+  let index = 0;
+
+  themePick.list = list;
+  const want = themePick.want ? list.findIndex(([family]) => family === themePick.want) : -1;
+
+  if (want >= 0) themePick.sel = want;
+  themePick.want = null;
+  themePick.sel = Math.max(0, Math.min(themePick.sel, list.length - 1));
+  themeMenuClose();
+
+  const html = sections
+    .map(({ kind, name, list: tiles }) => {
+      const plus = kind === 'mine' && !query;
+
+      if (!tiles.length && !plus) return '';
+
+      const empty =
+        plus && !tiles.length
+          ? '<div class="tempty">Themes you make, or import from a terminal or VS Code, show here.</div>'
+          : '';
+
+      return `<div class="tsec">${name}<span class="n">${tiles.length}</span></div>${tiles.map(([family, fam]) => miniSkin(family, fam, index++)).join('')}${plus ? NEW_TILE : ''}${empty}`;
+    })
+    .join('');
+
+  $('#themegrid').innerHTML = html || `<div class="none">no theme matches</div>${NEW_TILE}`;
 
   const [family, fam] = themePick.list[themePick.sel] || [];
 
-  // the selected one made yours: edited or deleted; one of the board's, the maker's start
-  $('#themeEdit').textContent = fam?.made ? 'Edit' : 'Make one from it';
-
-  $('#themeEdit').title = fam
-    ? fam.made
-      ? `Change ${fam.name}`
-      : `A theme of your own, ${fam.name} to begin with`
-    : '';
-
-  $('#themeEdit').disabled = !fam;
-  $('#themeDel').hidden = !fam?.made;
-  $('#themeDel').textContent = 'Delete';
   if (!fam) return;
   skinPreview = halfOf(family, darkNow());
   $('#themenote').textContent = `${fam.name} — ⏎ wears it`;
@@ -1469,7 +1597,12 @@ function themesOpen({ back = false } = {}) {
   themePick.kept = false;
   themePick.back = back;
   $('#themeq').value = '';
-  themePick.sel = Math.max(0, Object.keys(FAMILIES).indexOf(prefs.theme));
+
+  themePick.sel = Math.max(
+    0,
+    themeSections().list.findIndex(([family]) => family === prefs.theme),
+  );
+
   dlg.showModal();
   repostPane();
   themesRender();
@@ -1490,6 +1623,7 @@ function themeKeep() {
 }
 
 $('#themes').addEventListener('close', () => {
+  themeMenuClose();
   skinPreview = undefined;
   reskin();
 
@@ -1500,24 +1634,21 @@ $('#themes').addEventListener('close', () => {
 });
 
 $('#themes').addEventListener('click', event => {
+  if (event.target.closest('#thmenu')) return;
   if (event.target === event.currentTarget) return event.currentTarget.close();
-  const [family, fam] = themePick.list[themePick.sel] || [];
 
-  if (event.target.closest('#themeNewTile, #themeNew')) {
+  const more = event.target.closest('.tmore');
+  const was = thMenu.family;
+
+  if (themeMenuClose() && !more) return; // a click away puts the menu away, and only that
+  if (more) return was === themePick.list[+more.dataset.i]?.[0] || themeMenu(+more.dataset.i);
+
+  if (event.target.closest('#themeNewTile')) {
     themePick.back = false; // the maker in its place, not Settings
     $('#themes').close();
     return makerOpen();
   }
 
-  if (event.target.closest('#themeEdit') && fam) {
-    themePick.back = false;
-    $('#themes').close();
-    return makerOpen(fam.made ? { edit: fam.made } : { from: family });
-  }
-
-  const del = event.target.closest('#themeDel');
-
-  if (del && fam?.made) return themeDelete(fam.made, del);
   const button = event.target.closest('.tt[data-i]');
 
   if (!button) return;
@@ -1530,29 +1661,172 @@ $('#themes').addEventListener('click', event => {
 
 // a tile pressed keeps the keys in the box: no focus ring on it, no flicker out of the box (WebKit gives a button none)
 $('#themegrid').addEventListener('mousedown', event => {
-  if (event.button === 0 && event.target.closest('.tt[data-i]')) event.preventDefault();
+  if (event.button === 0 && event.target.closest('.tt[data-i], .tmore')) event.preventDefault();
 });
 
-// A theme of yours deleted from the picker (2026-11-28): pressed twice, the first press asking; the board's own worn
-// if it was this one.
-async function themeDelete(id, button) {
-  if (!button.classList.contains('sure')) {
-    button.classList.add('sure');
-    button.textContent = 'Delete — sure?';
-    return setTimeout(() => {
-      button.classList.remove('sure');
-      button.textContent = 'Delete';
-    }, 3000);
+// a right-click on a tile is its menu, at the pointer; nowhere else in the grid is a menu
+$('#themegrid').addEventListener('contextmenu', event => {
+  const tile = event.target.closest('.tw')?.querySelector('.tt[data-i]');
+
+  event.stopPropagation();
+  if (!tile) return;
+  event.preventDefault();
+  themeMenu(+tile.dataset.i, { x: event.clientX, y: event.clientY });
+});
+
+$('#themegrid').addEventListener('scroll', () => themeMenuClose(), { passive: true });
+
+// A theme's menu (2026-11-28; the buttons above the grid before): its ⋯, a right-click on it, ⇧F10 or the menu key. Yours:
+// Edit…, Duplicate, Delete…; the board's: Edit…, Duplicate as yours, and Reset to the original once changed. Delete and
+// Reset ask in the menu first. In the grid, not #ctxm: the grid is modal, and #ctxm under it.
+const thMenu = { family: null, rows: [], at: null };
+
+function themeMenuRows(family, ask) {
+  const fam = FAMILIES[family];
+
+  if (ask) {
+    const [verb, sub, act] =
+      ask === 'delete'
+        ? ['Delete', 'From your setup: the app and every browser', themeDrop]
+        : ['Reset', `Your changes go: ${fam.name} as the board has it`, themeReset];
+
+    return [
+      { t: `${verb} ${fam.name}`, warn: true, sub, fn: () => act(family) },
+      { t: 'Keep', fn: () => themeMenuShow(family) },
+    ];
   }
 
+  const last = fam.made
+    ? [{ hr: true }, { t: 'Delete…', warn: true, fn: () => themeMenuShow(family, 'delete') }]
+    : fam.edited
+      ? [{ hr: true }, { t: 'Reset to the original…', fn: () => themeMenuShow(family, 'reset') }]
+      : [];
+
+  return [
+    { t: 'Edit…', n: '⌘E', fn: () => themeEdit(family) },
+    { t: fam.made ? 'Duplicate' : 'Duplicate as yours', fn: () => themeDuplicate(family) },
+    ...last,
+  ];
+}
+
+/** The menu of the tile at `index`, selected first (as a click) — at the pointer, else below its ⋯. */
+function themeMenu(index, at = null) {
+  const [family] = themePick.list[index] || [];
+
+  if (!family) return;
+  themePick.sel = index;
+  themesRender();
+  const more = $('#themegrid .tw.sel .tmore')?.getBoundingClientRect();
+
+  themeMenuShow(family, null, at || (more && { x: more.left - 4, y: more.bottom + 6 }));
+}
+
+function themeMenuShow(family, ask = null, at = thMenu.at) {
+  const menu = $('#thmenu');
+  const box = $('#themes').getBoundingClientRect();
+
+  Object.assign(thMenu, { family, rows: themeMenuRows(family, ask), at });
+  menu.innerHTML = thMenu.rows.map(ctxRow).join('');
+
+  menu.classList.toggle(
+    'wide',
+    thMenu.rows.some(row => row.sub),
+  );
+
+  menu.hidden = false;
+  const [width, height] = [menu.offsetWidth, menu.offsetHeight];
+
+  menu.style.left = `${Math.max(8, Math.min((at?.x ?? box.left + 40) - box.left, box.width - width - 8))}px`;
+  menu.style.top = `${Math.max(8, Math.min((at?.y ?? box.top + 60) - box.top, box.height - height - 8))}px`;
+  $('#themegrid .tw.sel .tmore')?.setAttribute('aria-expanded', 'true');
+  menu.querySelector('button:not(:disabled)')?.focus({ preventScroll: true });
+}
+
+/** The menu put away, the keys back in the box; false when it was not up. */
+function themeMenuClose() {
+  const menu = $('#thmenu');
+
+  if (menu.hidden) return false;
+  menu.hidden = true;
+  thMenu.family = null;
+  $('#themegrid .tmore[aria-expanded="true"]')?.setAttribute('aria-expanded', 'false');
+  if ($('#themes').open) $('#themeq').focus({ preventScroll: true });
+  return true;
+}
+
+$('#thmenu').addEventListener('click', event => {
+  const button = event.target.closest('button[data-i]');
+
+  if (button) thMenu.rows[+button.dataset.i]?.fn?.();
+});
+
+$('#thmenu').addEventListener('keydown', event => {
+  const rows = [...$('#thmenu').querySelectorAll('button:not(:disabled)')];
+  const at = rows.indexOf(document.activeElement);
+  const step = { ArrowDown: 1, ArrowUp: -1, Home: -at, End: rows.length - 1 - at }[event.key];
+
+  if (step === undefined) return;
+  event.preventDefault();
+  rows[(at + step + rows.length) % rows.length]?.focus();
+});
+
+/** In the maker: one of yours to change, or one of the board's — its changes over the shipped (makerOpen's `built`). */
+function themeEdit(family) {
+  const fam = FAMILIES[family];
+
+  if (!fam) return;
+  themeMenuClose();
+  themePick.back = false; // the maker in its place, not Settings
+  $('#themes').close();
+  makerOpen(fam.made ? { edit: fam.made } : { built: family });
+}
+
+/** A copy among yours, as it is worn now — a half that is the board's own stays so, unless the theme has none of its
+ *  own (peixAIrada) — named for it, selected. */
+async function themeDuplicate(family) {
+  const fam = FAMILIES[family];
   const themes = { ...(state.config.themes?.custom || {}) };
 
-  delete themes[id];
-  if (!(await putConfig({ themes: { ...state.config.themes, custom: themes } }, button))) return;
-  if (prefs.theme === MADE + id) prefs.theme = 'own';
-  savePrefs();
-  themePick.sel = Math.min(themePick.sel, themePick.list.length - 2);
+  themeMenuClose();
+
+  if (Object.keys(themes).length >= 40) {
+    return ($('#themenote').textContent = 'Forty themes is the most — delete one first');
+  }
+
+  const names = new Set(Object.values(themes).map(theme => theme.name));
+  let name = `${fam.name} copy`.slice(0, 40);
+
+  for (let count = 2; names.has(name); count++) name = `${fam.name} copy ${count}`.slice(0, 40);
+  let id = slugOf(name);
+
+  for (let count = 2; themes[id]; count++) id = `${slugOf(name)}-${count}`;
+  const own = !SKINS[fam.dark] && !SKINS[fam.light];
+  const copyOf = skin => (own || SKINS[skin] ? fullOf(skin) : null);
+
+  themes[id] = { name, dark: copyOf(fam.dark), light: copyOf(fam.light) };
+  if (!(await putConfig({ themes: { ...state.config.themes, custom: themes } }, $('#themeq')))) return;
+  themePick.want = MADE + id;
   themesRender();
+}
+
+/** One of yours gone from the setup — the board's own worn if it was this one (madeSync). */
+async function themeDrop(family) {
+  const id = FAMILIES[family]?.made;
+  const themes = { ...(state.config.themes?.custom || {}) };
+
+  themeMenuClose();
+  if (!id) return;
+  delete themes[id];
+  if (await putConfig({ themes: { ...state.config.themes, custom: themes } }, $('#themeq'))) themesRender();
+}
+
+/** One of the board's as it ships: its edit gone from the setup. */
+async function themeReset(family) {
+  const edits = { ...(state.config.themes?.edits || {}) };
+
+  themeMenuClose();
+  delete edits[family];
+  if (await putConfig({ themes: { ...state.config.themes, edits } }, $('#themeq'))) themesRender();
 }
 
 $('#themeq').addEventListener('input', () => {
@@ -1560,17 +1834,48 @@ $('#themeq').addEventListener('input', () => {
   themesRender();
 });
 
-$('#themeq').addEventListener('keydown', event => {
-  const cols = Math.max(1, Math.round($('#themegrid').clientWidth / ($('#themegrid .tt')?.offsetWidth || 1)));
-  const step = { ArrowRight: 1, ArrowLeft: -1, ArrowDown: cols, ArrowUp: -cols }[event.key];
+/** ↑↓ to the tile above or below as drawn — the nearest across, the next row past a section's head — ←→ along the
+ *  order shown, from one section into the next. */
+function themeStep(key) {
+  const along = { ArrowRight: 1, ArrowLeft: -1 }[key];
 
-  if (step) {
+  if (along) return Math.max(0, Math.min(themePick.list.length - 1, themePick.sel + along));
+
+  const tiles = [...$('#themegrid').querySelectorAll('.tt[data-i]')].map(tile => ({
+    index: +tile.dataset.i,
+    rect: tile.getBoundingClientRect(),
+  }));
+
+  const here = tiles.find(tile => tile.index === themePick.sel)?.rect;
+
+  if (!here) return themePick.sel;
+  const down = key === 'ArrowDown';
+  const past = tiles.filter(({ rect }) => (down ? rect.top > here.bottom - 1 : rect.bottom < here.top + 1));
+
+  if (!past.length) return themePick.sel;
+  const top = (down ? Math.min : Math.max)(...past.map(({ rect }) => rect.top));
+  const mid = rect => rect.left + rect.width / 2;
+
+  return past
+    .filter(({ rect }) => Math.abs(rect.top - top) < 2)
+    .reduce((best, tile) => (Math.abs(mid(tile.rect) - mid(here)) < Math.abs(mid(best.rect) - mid(here)) ? tile : best))
+    .index;
+}
+
+$('#themeq').addEventListener('keydown', event => {
+  if (/^Arrow(Up|Down|Left|Right)$/.test(event.key)) {
     event.preventDefault();
-    themePick.sel = Math.max(0, Math.min(themePick.list.length - 1, themePick.sel + step));
+    themePick.sel = themeStep(event.key);
     themesRender();
   } else if (event.key === 'Enter') {
     event.preventDefault();
     themeKeep();
+  } else if ((event.metaKey || event.ctrlKey) && !event.altKey && event.code === 'KeyE') {
+    event.preventDefault(); // ⌘E, Ctrl+E where there is no ⌘
+    themeEdit(themePick.list[themePick.sel]?.[0]);
+  } else if (event.key === 'ContextMenu' || (event.shiftKey && event.key === 'F10')) {
+    event.preventDefault();
+    themeMenu(themePick.sel);
   }
 });
 
@@ -1616,6 +1921,9 @@ document.addEventListener(
     else if (dlg?.id === 'pick' && agentEscape()) {
       took = true;
     } // ⌥⌘N's agent list shut, the chats back (2026-11-06)
+    else if (dlg?.id === 'themes' && themeMenuClose()) {
+      took = true;
+    } // a theme's menu put away first (2026-11-28)
     else if (dlg) {
       dlg.close();
       took = true;

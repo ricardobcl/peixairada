@@ -1,0 +1,219 @@
+// ⌥⌘Y's sections and a theme's menu (2026-11-28). What this checks: with none of yours the board's themes come first
+// and Yours after, its ＋ and a line; one of yours puts Yours first; ↑ from the board's first row goes up into Yours, ↓
+// back. A tile's ⋯ — pressed by the mouse — opens its menu (one of the board's: Edit…, Duplicate as yours), Esc puts the
+// menu away and leaves the grid up. Ctrl+E on one of the board's opens the maker on it, named and not renamable, its
+// tabs gone; one colour changed and saved is all the setup's edit holds, the theme worn as changed, *edited* on its
+// tile, and so after a reload. A right-click on it is its menu with Reset…, which asks — Keep backs out — and then
+// drops the edit: the theme as shipped.
+export const meta = { server: true, fixture: 'auto', prefs: { skinFollow: false, look: 'dark' } };
+
+const half = ground => ({
+  bg: ground,
+  panel: '#16212b',
+  raise: '#1f2c38',
+  crust: '#0b1218',
+  ink: '#c9d1d9',
+  muted: '#8b98a5',
+  line: '#1f2c38',
+  accent: '#f2a65a',
+  working: '#e8a33d',
+  idle: '#6cc070',
+  needs: '#e5534b',
+  watch: '#4fb7c9',
+  spend: '#b08be0',
+  code: '#1f2c38',
+  hl: ['#8b98a5', '#f2a65a', '#e8c06a', '#c391e6', '#7cc47f', '#6aa6e8', '#c9d1d9', '#8b98a5'],
+  proj: ['#6aa6e8', '#f2a65a', '#7cc47f'],
+  ansi: Array.from({ length: 16 }, (_, index) => `#${index.toString(16).repeat(6)}`),
+});
+
+export default async function (ctx) {
+  const heads = () =>
+    ctx
+      .evaluate(`JSON.stringify([...document.querySelectorAll('#themegrid .tsec')].map(h => h.firstChild.textContent))`)
+      .then(JSON.parse);
+
+  const sel = () => ctx.evaluate(`document.querySelector('#themegrid .tt.sel .nmt').textContent`);
+  const skin = () => ctx.evaluate(`document.documentElement.dataset.skin || null`);
+
+  const menuRows = () =>
+    ctx
+      .evaluate(`JSON.stringify([...document.querySelectorAll('#thmenu button')].map(b => b.textContent))`)
+      .then(JSON.parse);
+
+  const row = name =>
+    ctx.evaluate(
+      `[...document.querySelectorAll('#thmenu button')].find(b => b.textContent.startsWith(${JSON.stringify(name)})).click()`,
+    );
+
+  const tile = name =>
+    `[...document.querySelectorAll('#themegrid .tw')].find(w => w.querySelector('.nmt').textContent === ${JSON.stringify(name)})`;
+
+  // the mouse's own press, so focus and the grid's mousedown are the page's
+  const press = async (el, button = 'left') => {
+    const at = JSON.parse(
+      await ctx.evaluate(
+        `(r => JSON.stringify({ x: Math.round(r.left + r.width / 2), y: Math.round(r.top + r.height / 2) }))((${el}).getBoundingClientRect())`,
+      ),
+    );
+
+    for (const type of ['mouseMoved', 'mousePressed', 'mouseReleased']) {
+      await ctx.send('Input.dispatchMouseEvent', {
+        type,
+        ...at,
+        button,
+        buttons: type === 'mousePressed' ? (button === 'right' ? 2 : 1) : 0,
+        clickCount: 1,
+      });
+    }
+
+    await ctx.settle();
+  };
+
+  const hit = async (key, code, vk, modifiers = 0) => {
+    for (const type of ['rawKeyDown', 'keyUp']) {
+      await ctx.send('Input.dispatchKeyEvent', { type, key, code, windowsVirtualKeyCode: vk, modifiers });
+    }
+
+    await ctx.settle();
+  };
+
+  const open = async mine => {
+    for (let tries = 0; ; tries++) {
+      await ctx.key('KeyY');
+      await ctx.waitFor(`document.querySelector('#themes').open`, { what: 'the grid' });
+      if ((await ctx.evaluate(`document.querySelectorAll('#themegrid .tt.mine').length`)) === mine) break;
+      if (tries > 20) throw new Error(`the grid never showed ${mine} of yours`);
+      await ctx.evaluate(`document.querySelector('#themes').close()`);
+      await ctx.sleep(250);
+    }
+
+    await ctx.settle();
+  };
+
+  const close = async () => {
+    await hit('Escape', 'Escape', 27);
+    await ctx.waitFor(`!document.querySelector('#themes').open`, { what: 'the grid closed' });
+  };
+
+  // none of yours: the board's first, Yours after with ＋ and its line
+  await open(0);
+  ctx.assert.deepEqual(await heads(), ['Built in', 'Yours'], 'the board’s first while you have none');
+
+  ctx.assert.ok(
+    await ctx.evaluate(`!!document.querySelector('#themegrid .tempty') && !!document.querySelector('#themeNewTile')`),
+    'Yours: ＋ and a line',
+  );
+
+  await close();
+
+  // one of yours: Yours first
+  const put = await ctx.server.api('api/config', {
+    method: 'PUT',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ themes: { custom: { harbour: { name: 'Harbour', dark: half('#101820'), light: null } } } }),
+  });
+
+  ctx.assert.equal(put.status, 200);
+  await open(1);
+  ctx.assert.deepEqual(await heads(), ['Yours', 'Built in'], 'one of yours: Yours first');
+  ctx.assert.equal(await sel(), 'peixAIrada', 'on the theme worn');
+  await hit('ArrowUp', 'ArrowUp', 38);
+  ctx.assert.equal(await sel(), 'Harbour', '↑ from the board’s first row: up into Yours');
+  await hit('ArrowDown', 'ArrowDown', 40);
+  ctx.assert.equal(await sel(), 'peixAIrada', '↓ back');
+
+  // Tokyo Night's ⋯: its menu; Esc puts the menu away, the grid stays
+  await press(`${tile('Tokyo Night')}.querySelector('.tt')`);
+  await press(`${tile('Tokyo Night')}.querySelector('.tmore')`);
+  await ctx.waitFor(`!document.querySelector('#thmenu').hidden`, { what: 'Tokyo Night’s menu' });
+  ctx.assert.deepEqual(await menuRows(), ['Edit…⌘E', 'Duplicate as yours'], 'one of the board’s, unchanged');
+  ctx.assert.equal(await ctx.evaluate(`document.activeElement?.textContent`), 'Edit…⌘E', 'the keys in the menu');
+  await ctx.shot('menu');
+  await hit('Escape', 'Escape', 27);
+  ctx.assert.equal(await ctx.evaluate(`document.querySelector('#thmenu').hidden`), true, 'Esc: the menu away');
+  ctx.assert.equal(await ctx.evaluate(`document.querySelector('#themes').open`), true, '…the grid still up');
+  ctx.assert.equal(await ctx.evaluate(`document.activeElement?.id`), 'themeq', 'the keys back in the box');
+
+  // Ctrl+E (⌘E's stand-in where there is no ⌘): the maker on Tokyo Night, as the board has it
+  await hit('e', 'KeyE', 69, 2);
+
+  await ctx.waitFor(`document.querySelector('#tmaker').open && !document.querySelector('#themes').open`, {
+    what: 'the maker on Tokyo Night',
+  });
+
+  ctx.assert.deepEqual(
+    JSON.parse(
+      await ctx.evaluate(
+        `JSON.stringify({ title: document.querySelector('#tmTitle').textContent, name: document.querySelector('#tmName').value, fixed: document.querySelector('#tmName').readOnly, tabs: document.querySelector('#tmaker .tmtabs').hidden, own: document.querySelector('#tmaker .tmown').hidden })`,
+      ),
+    ),
+    { title: 'Change Tokyo Night', name: 'Tokyo Night', fixed: true, tabs: true, own: true },
+    'named, its name kept, its colours changed one by one',
+  );
+
+  await ctx.evaluate(`document.querySelector('#tmaker .tmr[data-k="accent"]').click()`);
+  await ctx.waitFor(`!!document.querySelector('#tmaker .tmed[data-ed="accent"]')`, { what: 'the accent’s editor' });
+  await ctx.fill('#tmaker .tmed .tmhex', '#ff8800');
+
+  await ctx.waitFor(`/^1 colour changed/.test(document.querySelector('#tmCount').textContent)`, {
+    what: 'one counted',
+  });
+
+  await ctx.evaluate(`document.querySelector('#tmSave').click()`);
+  await ctx.waitFor(`!document.querySelector('#tmaker').open`, { what: 'saved' });
+
+  ctx.assert.deepEqual(
+    (await ctx.server.api('api/config')).body.themes.edits,
+    { 'tokyo-night': { dark: { accent: '#ff8800' } } },
+    'the setup holds the one colour changed',
+  );
+
+  ctx.assert.equal((await ctx.peix('prefs()')).theme, 'tokyo-night', 'Tokyo Night worn');
+  await ctx.waitFor(`document.documentElement.dataset.skin === 'ed-tokyo-night-dark'`, { what: 'worn as changed' });
+
+  ctx.assert.equal(
+    await ctx.evaluate(`getComputedStyle(document.documentElement).getPropertyValue('--unread').trim()`),
+    '#ff8800',
+    'its accent on the board',
+  );
+
+  // a reload: still changed, and said so on its tile
+  await ctx.reload();
+  ctx.assert.equal(await skin(), 'ed-tokyo-night-dark', 'changed after a reload');
+  await open(1);
+  ctx.assert.match(await ctx.evaluate(`${tile('Tokyo Night')}.querySelector('.nm').textContent`), /edited/, 'edited');
+  await ctx.settle();
+  await ctx.shot('edited');
+
+  // a right-click: its menu, at the pointer, with Reset…; it asks, Keep backs out, then the theme as shipped
+  await press(`${tile('Tokyo Night')}.querySelector('.tshot')`, 'right');
+  await ctx.waitFor(`!document.querySelector('#thmenu').hidden`, { what: 'the menu by a right-click' });
+  ctx.assert.equal(await sel(), 'Tokyo Night', 'the tile selected');
+  ctx.assert.deepEqual(await menuRows(), ['Edit…⌘E', 'Duplicate as yours', 'Reset to the original…'], 'Reset, changed');
+  await row('Reset to the original');
+  ctx.assert.match((await menuRows())[0], /^Reset Tokyo Night/, 'asks once');
+  await row('Keep');
+  ctx.assert.equal((await menuRows()).at(-1), 'Reset to the original…', 'Keep: the menu as it was');
+  ctx.assert.ok((await ctx.server.api('api/config')).body.themes.edits['tokyo-night'], 'nothing dropped');
+  await row('Reset to the original');
+  await row('Reset Tokyo Night');
+  await ctx.waitFor(`document.querySelector('#thmenu').hidden`, { what: 'the menu away' });
+  ctx.assert.deepEqual((await ctx.server.api('api/config')).body.themes.edits, {}, 'the edit gone from the setup');
+
+  await ctx.waitFor(`!/edited/.test(${tile('Tokyo Night')}.querySelector('.nm').textContent)`, {
+    what: 'not marked edited',
+  });
+
+  ctx.assert.equal(await skin(), 'tokyo-night', 'shown as shipped');
+  await hit('Enter', 'Enter', 13);
+  await ctx.waitFor(`!document.querySelector('#themes').open`, { what: 'worn' });
+
+  ctx.assert.notEqual(
+    await ctx.evaluate(`getComputedStyle(document.documentElement).getPropertyValue('--unread').trim()`),
+    '#ff8800',
+    'its own accent again',
+  );
+
+  return { heads: await heads() };
+}

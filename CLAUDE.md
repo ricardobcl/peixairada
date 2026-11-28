@@ -325,9 +325,9 @@ CLAUDE_DIR or above). A chat's folder in it is refused where the board would wri
   the ring, an arc beside the project (`.wkarc`) or a still edge; a monitor keeps its light. → `card-signals.mjs`.
 * **A card opens to its agents while they work** (2026-11-02; `fillAgents`, `agPlan`, `.agl`): asked, doing (`agNow`), age (`agLabel`), `AG_SHOW` rows then `+N`; one ended ticks, then a done row of results; a failure first, the chip red, until the chat is opened (`seenAt`), a summary once the last ended; nothing leaves under the pointer (`agHover`). **Chip, rows and `--lights` are out of the markup**: a new node filled before `drawCards` measures (`agFresh`). The chip folds them (`prefs.agentCards`), the live line naming who stepped last (`.agwho`). At same height too, in `.moveslot`'s place; folded, one height unless a move wants the line. `data-hide~="agents"`: none. Its card `#mxtip`'s (`agCardHtml`), its menu `agMenu`; rows too under the transcript (`renderPresence`) and on ⌥⌘A's tile. → `agent-rows.mjs`, `agent-even.mjs`, `agent-menu.mjs`.
 * **Hidden (⌥⌘B, `#sbList`), the list is out of the layout** (2026-10-25; `prefs.listHidden` →
-  `main.lhide`, `applyList`): `#sessions` and `#splitter` `display: none` — no card runs a thing —, the chat the whole
+  `main.lhide`, `applyList`): `#sessions` and `#splitter` `display: none`, the chat the whole
   width. **What only narrows the list shows it** (`showList`: the magnifier, a filter, a face, a project); shown, its
-  scroll is back and `phaseAnims()` phases the new rings. → `list-hide.mjs`.
+  scroll back, `phaseAnims()` phasing its rings. → `list-hide.mjs`.
 * **A project is a folder** (the registry's `cwd`, never the transcript's) **or a named set of folders** (state
   file); worktrees under a repo count as the repo — a named project's by its prefix (`inFolder`), and **a folder
   project keyed by the repo for a chat in `<repo>/.claude/worktrees/<name>`** (2026-10-13; `projDir`, the server's
@@ -343,7 +343,9 @@ CLAUDE_DIR or above). A chat's folder in it is refused where the board would wri
 * **A theme is every surface at once** (2026-10-10; ⌥⌘Y, `SKINS`, `skinCss`, `applySkin`): tokens under
   `:root:root[data-skin=…]` beside its appearance; **a family of two halves** (2026-11-01; `FAMILIES`), a half not given
   the board's own; Settings' `#themeBtn` the one worn (2026-11-28). **Yours** (2026-11-28): `themes.custom` (`cleanTheme`), families
-  `my-<id>` (`madeSync`). **The appearance is the board's,
+  `my-<id>` (`madeSync`), ⌥⌘Y's first section (`themeSections`). **The board's edited**: `themes.edits`, the changes alone,
+  worn as `ed-<family>-<half>` (`editSync`, `FAMILY_HALVES`); a tile's menu `#thmenu` (`themeMenu`, not
+  `#ctxm`). → `theme-edit.mjs`. **The appearance is the board's,
   whatever macOS shows** (2026-10-12): `<html data-theme="dark|light">`, set before the first paint, read by every dark
   rule — **never `prefers-color-scheme`**. Worn (`wornKey()`, `skinOn()`): the maker's draft (`draftWorn`), else the family's half of `darkNow()` — Auto
   (`prefs.skinFollow`, the default; `setLook`) the system's, else `prefs.look`; the app's window and the pane's pages
@@ -429,7 +431,7 @@ CLAUDE_DIR or above). A chat's folder in it is refused where the board would wri
   square lifted (`.hot`); `#rpop` lists every PR. → `card-pr-matrix.mjs`.
 * **The people row** (`#people`, `renderPeople`, `peopleOf`): everyone in the PRs of the chats in view, folded by
   default (`prefs.peopleCompact`). A face clicked narrows the list to that person's chats (`prefs.person`,
-  `hasPerson`); the same face, or the person leaving the view, lets go. Drawn only when its markup changed
+  `hasPerson`); clicked again, or out of view, lets go. Drawn only when its markup changed
   (`peopleDrawn`). → `people-row.mjs`.
 * **A card comes in four sizes** (`#cardsSize`, `prefs.cards`; compact the default): *large* your last prompt and Claude's reply, *medium* the last word, *compact* neither, *one line* (2026-11-03; `'line'` → `data-line` beside `data-cards="compact"` and `data-even`): same height's third row is the first of the question, the move (`.rowmove`), the agents (`.agrows`, which still grow it), the live line, the last word. `cardHtml` always writes both `.snip`s (the older `.older`) and CSS hides by `#sessions[data-cards]`, so the size re-renders nothing. *By lane* (`prefs.cardsByLane` → `data-bylane`): a card that wants you (`roomy(s)`) is large. **Compact's *same height*** (`prefs.cardsEven` → `#sessions[data-even]`): rows of a fixed height: one title line, the question left to the red edge, the move line or `.moveslot`, never `.prmove`, which the harness reads. **Its words on one line** (2026-11-03; `prefs.cardsSnipOne` → `data-snipone`): each `.snip` clamped to one. → `card-sizes.mjs`, `card-one-line.mjs`, `card-words-line.mjs`.
 * **Every part of a card can go** (2026-11-03; `CARD_PART`, `prefs.cardParts` → `#sessions[data-hide]`, CSS alone; the age and the ✓ are *at rest*, off by default): a click on the real card in Settings › Chat list (`#cardPanel`, `cardLabMake`). **The list's rules reach it by a copy while the pane shows** (`clabCss`: `#slist`, `#sessions` for `.clab`, `.clabs` at the same weight). → `card-parts.mjs`.
@@ -462,7 +464,7 @@ CLAUDE_DIR or above). A chat's folder in it is refused where the board would wri
   chat never shown). Done chats never. On, the list is narrowed before anything counts it, every match shows (the
   heads `.still`, unfoldable), the caught-up head is not drawn, and an empty list says so. No *Your move* (2026-11-25).
   → `seen.test.mjs`, `lanes.mjs`.
-* **Pinned** (2026-11-24, round XXX; named 2026-11-25, `prio` in the code; `prefs.prio`, on; the server's `priority`, `PUT
+* **Pinned** (2026-11-24; `prio` in the code; `prefs.prio`, on; the server's `priority`, `PUT
   /api/priority`, a `priority` event): a section over every lane, the project in view's chats in that order and in no lane
   (`secIds`, `secCards`), numbered (`cardHtml`'s `slot`, `.inprio`), a tick dimming one in place (`.pdone`, Clear done),
   its head a tally; none pinned, none but in focus or a card held (`renderSessionList.zone`, a line to drop on). In and
@@ -471,7 +473,7 @@ CLAUDE_DIR or above). A chat's folder in it is refused where the board would wri
   move one among those shown (`secList`, `prioMove`), said in `#prioSay`. **Focus** is `FILTERS.prio` (⌥⌘U,
   `prioFocus`): the section alone, `cueDraw`'s tab; the rest held but questions (`quietNow`, `onAlert`), its catch on the
   way out (`focusCatch`). A /clear carries a slot (`loadRegistry`). → `pinned.mjs`, `priority.test.mjs`.
-* **Snooze** (2026-11-24, round XXX; the server's `snoozed`, `woke` → `snooze`, `wokeAt`; `POST …/snooze {until | on, pr |
+* **Snooze** (2026-11-24; the server's `snoozed`, `woke` → `snooze`, `wokeAt`; `POST …/snooze {until | on, pr |
   undo}`): rank `snoozed`, a lane after Done, folded (`prefs.zzLane`), soonest first; counted nowhere (`asleep`: the
   filters, `wanting`, `postState`, the overview; `hushOf` quiet). Its menu (`snoozeMenu`, digits by
   `ctxRow`'s `key`): times by `prefs.mornings`, `#zzPick`, a PR come round, its checks, the reply, its monitor; ⌥⌘S,
@@ -479,11 +481,11 @@ CLAUDE_DIR or above). A chat's folder in it is refused where the board would wri
   `schedulePush`, the poll, a timer): a question or your word quietly; its time or event as `wokeAt`, a word in
   `wordAt` (both copies), `back` till opened (`replied`), a flare, a `back` alert — a reply's is its own. →
   `snooze.mjs`, `snooze.test.mjs`.
-* **A chat opened from elsewhere is located** (`locate`, `locateCard`): scrolled to, and a band of light sweeps
-  across it (`.card > .loc`, a box of its own). Not a click on the card, ⌥⌘↑↓ or a tick's move.
+* **A chat opened from elsewhere is located** (`locate`, `locateCard`): scrolled to, a band of light
+  across it (`.card > .loc`). Not a click on the card, ⌥⌘↑↓ or a tick's move.
 * **⌥-click on any card's button deletes it from the board** (2026-11-04; `removeChat`, `.act.del` on a chat at work, `…/remove`, `removedMarks` → `removed`; `data-alt` from `altHeld`): a tick for good, hidden (`visible`), whatever it is doing. Its claudes and drawers end, awaited, what that interrupts asking once more (`removeGate`), vim's unsaved work keeping it; the transcript stays. Back by a word, a claude started on it, a resume or `{undo}`. → `chat-remove.test.mjs`, `chat-delete.mjs`.
 * **Your word takes the list to the open chat's card** (2026-11-02; `followCard`): at once; the top if it is on the first
-  screen; no slide past a screen (`far`). No reply or other chat's word. → `list-follows-word.mjs`.
+  screen; no slide past a screen (`far`); not a reply or another chat's. → `list-follows-word.mjs`.
 * **Ticking the open chat moves on** (`tickDone` — the card's ✓ and ↩, the chats step's ✓): to the card below as
   shown, else above, over done cards; a chat ticked while another is open moves nothing. **The move is made at the
   click**, after `TICK_MS` for the ✓'s own draw (`.act.tk`; a second click does nothing; at once under reduced
@@ -553,11 +555,10 @@ CLAUDE_DIR or above). A chat's folder in it is refused where the board would wri
   `NSOpenPanel` (`peixFolder`). Settings' Projects and Jira panes (`renderSetup` → `#setup`, `#jiraSet`; not redrawn
   under a box with the keys): keep `.srow.root(.add)`, `.sdir`, `.sorg`, `#quickSel`, `.srow.proj` (`.stile` opens
   `.ssw`), `.sadd`. → `config.test.mjs`, `cog-setup.mjs`, `welcome.mjs`.
-* **The tour** (2026-10-14; `#tour`, `TOUR`, `tourStart`): a modal dialog, a hole in a veil round each step's part;
+* **The tour** (2026-10-14; `#tour`, `TOUR`, `tourStart`): a modal veil, a hole round each step's part;
   once after the welcome (`prefs.toured`; the harness's `true`). A step's part is found as the board stands (`at`);
-  none, `need` drops the step. A new main part gets a step. → `tour.mjs`.
-* **What's new** (2026-11-24; `#news`, `NEWS`, `newsOpen`): pages of examples, the last one's button the thing
-  itself; once per `NEWS.id` (`prefs.newsSeen`), only when quiet (`news.hold`, the window in front, no box or terminal
+  none, `need` drops it. A new main part gets a step. → `tour.mjs`.
+* **What's new** (2026-11-24; `#news`, `NEWS`, `newsOpen`): once per `NEWS.id` (`prefs.newsSeen`), only when quiet (`news.hold`, the window in front, no box or terminal
   with the keys; Later, the next day), and then it takes no key's place (`newsOpen(…, self)`); the harness starts it
   seen (`lib/cdp.mjs`, `shell.mjs`, `webkit.swift`). → `whats-new.mjs`.
 * **The page asks the server through `api(method, url, body)`**: JSON in, JSON out, a throw with the server's own
@@ -717,7 +718,7 @@ CLAUDE_DIR or above). A chat's folder in it is refused where the board would wri
   never toggled, **its every rule `:root[data-layout="sidebar"] …`** over the tiles' rules, which stay the panels'
   base (`main.tiles` in the markup: `--tile-edge` from `tileEdge` in `tintChat` for a split's halves, `tileNotch`'s cut
   round the housing). The shell: no gaps or edges (no `.ncut`); the list and the status bar flat on `--side`; the
-  header a flush toolbar of glass, the theme's inks (`--hd-*`); cards 6 px apart, no light of their own, the open one
+  header a flush toolbar of glass, the theme's inks (`--hd-*`); the open card
   solid in its project's colour (`--selc`), white on it; the project a corner tab on every row (`.top .repo`;
   `.card.gone` dims all but it) and in the toolbar (`--htop`; 2026-11-03), inks in `INK_CHECK`; chips `--r-3`; lanes
   on the rows' edges (→ `project-tab.mjs`); PR and ticket chips a tint. **`.card > .rg` (every card) is the row's

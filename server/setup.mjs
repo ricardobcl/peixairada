@@ -171,20 +171,21 @@ export function cleanSetup(config, strict = false, toMake = new Set()) {
   }
 
   if ('themes' in config) {
-    // your own themes (2026-11-28), made in the board: `custom`, {id: {name, dark, light, seed?}} — null or missing,
-    // none, and `themes` null, none
+    // your themes (2026-11-28), under one key (2026-11-29): `custom`, those made in the board, {id: {name, dark, light,
+    // seed?}}; `edits`, the board's as you changed them, {family: {dark?, light?}}, only the colours changed — either
+    // null or missing, none, and `themes` null, none
     const themes = config.themes;
     const isMap = value => !!value && typeof value === 'object' && !Array.isArray(value);
 
-    if (themes === null) out.themes = { custom: {} };
+    if (themes === null) out.themes = { custom: {}, edits: {} };
     else if (!isMap(themes)) {
-      if (strict) return fail('themes: expected {custom}');
+      if (strict) return fail('themes: expected {custom, edits}');
     } else {
-      const { custom } = themes;
-      const stray = Object.keys(themes).find(key => !['custom'].includes(key));
+      const { custom, edits } = themes;
+      const stray = Object.keys(themes).find(key => !['custom', 'edits'].includes(key));
 
       if (strict && stray !== undefined) return fail(`themes.${stray}: not one of themes' keys`);
-      out.themes = { custom: {} };
+      out.themes = { custom: {}, edits: {} };
 
       if (custom != null && !isMap(custom)) {
         if (strict) return fail('themes.custom: expected {id: {name, dark, light}}');
@@ -198,6 +199,21 @@ export function cleanSetup(config, strict = false, toMake = new Set()) {
           }
 
           out.themes.custom[id] = cleaned.theme;
+        }
+      }
+
+      if (edits != null && !isMap(edits)) {
+        if (strict) return fail('themes.edits: expected {theme: {dark, light}}');
+      } else {
+        for (const [family, edit] of Object.entries(edits ?? {}).slice(0, EDITS_MAX)) {
+          const cleaned = cleanEdit(family, edit);
+
+          if (cleaned.error) {
+            if (strict) return fail(`themes.edits: ${cleaned.error}`);
+            continue;
+          }
+
+          if (cleaned.edit) out.themes.edits[family] = cleaned.edit;
         }
       }
     }
@@ -256,6 +272,46 @@ function cleanHalf(half, where) {
   }
 
   return { half: out };
+}
+
+/** A theme of the board's as you changed it (2026-11-28): each half only the colours changed — a key of THEME_KEYS, a
+ *  list whole — over the board's copy, which the page holds (public/js/themes.js); no half changed, no edit. */
+export const EDITS_MAX = 64;
+
+function cleanEdit(family, edit) {
+  if (!THEME_ID.test(family) || family.startsWith('my-')) return { error: `"${family}" is not a theme of the board's` };
+  if (!edit || typeof edit !== 'object' || Array.isArray(edit)) return { error: `${family}: expected {dark, light}` };
+  const out = {};
+
+  for (const half of ['dark', 'light']) {
+    const part = edit[half];
+
+    if (part === null || part === undefined) continue;
+    if (typeof part !== 'object' || Array.isArray(part)) return { error: `${family}.${half}: expected its colours` };
+    const kept = {};
+
+    for (const [key, value] of Object.entries(part)) {
+      if (THEME_KEYS.includes(key)) {
+        kept[key] = hexIn(value);
+        if (!kept[key]) return { error: `${family}.${half}.${key}: a colour is #rrggbb` };
+      } else if (key in THEME_LISTS) {
+        const [least, most] = THEME_LISTS[key];
+        const list = Array.isArray(value) ? value.map(hexIn) : [];
+
+        if (list.length < least || list.length > most || list.includes(null)) {
+          return {
+            error: `${family}.${half}.${key}: ${least === most ? least : `${least} to ${most}`} colours, each #rrggbb`,
+          };
+        }
+
+        kept[key] = list;
+      } else return { error: `${family}.${half}.${key}: not one of a theme's colours` };
+    }
+
+    if (Object.keys(kept).length) out[half] = kept;
+  }
+
+  return { edit: Object.keys(out).length ? out : null };
 }
 
 function cleanTheme(id, theme) {
@@ -319,7 +375,7 @@ export const boardConfig = () => ({
   jira: setup.jira ?? null,
   chat: setup.chat ?? null,
   lunch: setup.lunch ?? null,
-  themes: setup.themes ?? { custom: {} },
+  themes: setup.themes ?? { custom: {}, edits: {} },
   file: CONFIG_FILE,
   error: configError,
   ask: !configError && setup.roots === undefined && !envRoots().length,

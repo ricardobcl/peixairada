@@ -320,8 +320,9 @@
   <span class="vh" role="status" id="newsSay"></span>
 </dialog>
 <dialog id="themes" aria-label="Theme">
-  <div class="thin"><input type="text" id="themeq" placeholder="Theme — type to filter · ←↑↓→ the board follows · ⏎ keeps it · esc" autocomplete="off" spellcheck="false"><button type="button" class="btn" id="themeEdit"></button><button type="button" class="btn danger" id="themeDel" hidden>Delete</button><button type="button" class="btn" id="themeNew" title="A theme of your own: from colours, from a theme, from a terminal's file">+ New theme</button></div>
+  <div class="thin"><input type="text" id="themeq" placeholder="Theme — type to filter · ←↑↓→ or a click, the board follows · ⏎ keeps it · esc" autocomplete="off" spellcheck="false"></div>
   <div id="themegrid"></div>
+  <div id="thmenu" role="menu" aria-label="The theme’s actions" hidden></div>
   <div class="thfoot"><span id="themenote"></span><span class="spacer"></span><span id="themehow"></span></div>
 </dialog>
 <dialog id="tmaker" aria-labelledby="tmTitle">

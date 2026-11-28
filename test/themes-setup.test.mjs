@@ -1,7 +1,8 @@
 // Your own themes (2026-11-28): the setup's `themes.custom`, made in the board's maker — each a name and two halves of
 // every colour a theme of the board's has, either half null (the board's own), and the seed it was made from. Checked
 // here: cleanSetup keeps a whole theme and says what is wrong with one that is not (a PUT), drops it (the file's), and a
-// theme saved is the setup's — in the file, after a restart.
+// theme saved is the setup's — in the file, after a restart. The board's changed (2026-11-28, `themes.edits`): only the
+// colours changed, a list whole, kept; a half with none, or an edit with none, gone; one of yours, or a stray key, refused.
 import './env.mjs'; // first: server.mjs reads where its state lives as it is imported
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -85,7 +86,7 @@ test('cleanSetup: a theme of yours whole, or refused saying why (2026-11-28)', (
     'a theme straight under themes, not custom',
   );
 
-  assert.deepEqual(cleanSetup({ themes: null }, true).setup.themes, { custom: {} }, 'null is none');
+  assert.deepEqual(cleanSetup({ themes: null }, true).setup.themes, { custom: {}, edits: {} }, 'null is none');
 
   assert.deepEqual(
     Object.keys(
@@ -97,17 +98,52 @@ test('cleanSetup: a theme of yours whole, or refused saying why (2026-11-28)', (
   );
 });
 
+test('cleanSetup: a theme of the board’s as changed, only what changed (2026-11-28)', () => {
+  const kept = cleanSetup(
+    {
+      themes: {
+        edits: {
+          'tokyo-night': { dark: { accent: '#FF8800', proj: ['#112233'] }, light: {} },
+          own: { light: { bg: '#fafafa' } },
+          flexoki: { dark: {}, light: null },
+        },
+      },
+    },
+    true,
+  );
+
+  assert.deepEqual(
+    kept.setup.themes.edits,
+    { 'tokyo-night': { dark: { accent: '#ff8800', proj: ['#112233'] } }, own: { light: { bg: '#fafafa' } } },
+    'the colours changed, lower case; a half with none and an edit with none gone',
+  );
+
+  const refused = (edits, why, message) =>
+    assert.match(cleanSetup({ themes: { edits } }, true).error || '', why, message);
+
+  refused({ 'my-harbour': { dark: { bg: '#000000' } } }, /not a theme of the board's/, 'yours are edited as yours');
+  refused({ nord: { dark: { bg: 'blue' } } }, /nord\.dark\.bg: a colour is #rrggbb/, 'a colour');
+  refused({ nord: { dark: { hl: ['#000000'] } } }, /nord\.dark\.hl: 8 colours/, 'a list whole');
+  refused({ nord: { dark: { tok: {} } } }, /nord\.dark\.tok: not one of a theme's colours/, 'colours alone');
+  refused({ nord: [] }, /nord: expected \{dark, light\}/, 'its halves');
+  assert.deepEqual(cleanSetup({ themes: { edits: null } }, true).setup.themes.edits, {}, 'null is none');
+});
+
 test('a theme saved is the setup’s: in the file, after a restart', { timeout: 60_000 }, async () => {
   const srv = await startTestServer();
 
   try {
     assert.deepEqual((await srv.api('api/config')).body.themes.custom, {}, 'none to begin with');
+    assert.deepEqual((await srv.api('api/config')).body.themes.edits, {}, 'no edit either');
 
     const put = await srv.api('api/config', {
       method: 'PUT',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({
-        themes: { custom: { harbour: { name: 'Harbour', dark: half(), light: half('#eeeeee') } } },
+        themes: {
+          custom: { harbour: { name: 'Harbour', dark: half(), light: half('#eeeeee') } },
+          edits: { nord: { dark: { accent: '#ff8800' } } },
+        },
       }),
     });
 
@@ -118,6 +154,12 @@ test('a theme saved is the setup’s: in the file, after a restart', { timeout: 
     assert.equal(file.themes.custom.harbour.dark.bg, '#101820', 'in the setup file');
     await srv.restart();
     assert.equal((await srv.api('api/config')).body.themes.custom.harbour.name, 'Harbour', 'and it lasts');
+
+    assert.deepEqual(
+      (await srv.api('api/config')).body.themes.edits,
+      { nord: { dark: { accent: '#ff8800' } } },
+      'an edit too',
+    );
   } finally {
     await srv.stop();
   }

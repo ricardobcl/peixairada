@@ -465,6 +465,61 @@ that has them, or one the board ships — and then *"can we perhaps have a font 
 **Open:** the Mac app — WebKit may keep a page to the system's fonts, so a font you installed may not be found there;
 the transcript's code keeps the board's font.
 
+## Decisions of 2026-11-28, after Settings' theme — ⌥⌘Y in two sections, a theme's menu, the board's themes edited
+
+Pedro: *"On the theme picker split into two sections. the built in themes & user custom ones. show me designs."* Then,
+of four designs rendered on a test board: *"Do A & switch sections if the user has > 1 custom theme. remove the buttons
+on the top. Show me how we can design the editing/deleting custom themes."* — *"built in themes should also be able to
+be edited but should have a reset button."* — and of four ways to edit: *"Implement 2, and do the switching logic when
+number of yours > 0"*.
+
+* **Two sections, each a head with its count** (`themeSections`, `.tsec`): Yours with ＋ at its end, then Built in —
+  **the board's first while you have none**, by how many you have in all, so typing never turns them round. None of
+  yours: Yours holds ＋ and a line on where yours come from (`.tempty`). Typed for, a section with no match goes, and ＋
+  with it; nothing at all, *no theme matches* and ＋. The *yours* tag went: the section says it.
+* **The arrows go by place** (`themeStep`): ↑↓ to the nearest tile in the row above or below as drawn — a head breaks
+  the rows, so the old fixed column count no longer lined up —, ←→ along the order shown, from one section into the
+  next. A tile scrolled to brings its section's head (`scroll-margin-top`).
+* **The buttons above the grid are gone** (Edit / Make one from it, Delete, ＋ New theme): ＋ is Yours' last tile, the
+  rest a theme's menu.
+* **A theme's menu** (design 2 of four: buttons on the tile, a ⋯ menu, the foot, a Manage mode): its ⋯ on the tile
+  selected or under the pointer (`.tmore` — the tile is now `.tw`, the `.tt` and its ⋯ side by side: a button holds no
+  button), a right-click on the tile, ⇧F10 or the menu key; ⌘E — Ctrl+E where there is no ⌘ — edits the selected one
+  without it. Yours: *Edit…*, *Duplicate*, *Delete…*; the board's: *Edit…*, *Duplicate as yours*, and *Reset to the
+  original…* once changed. Delete and Reset ask in the menu (*Delete Harbour*, *Keep*); Esc puts the menu away before
+  the grid. **In the grid, `#thmenu`, not `#ctxm`**: the grid is modal and `#ctxm` a non-modal dialog under it,
+  inert; the rows are `ctxRow`'s and the styles `:is(#ctxm, #thmenu)`.
+* **Duplicate copies a theme as it is worn now into yours, at once** (*Harbour copy*, selected), not the maker's *My …*
+  draft the old *Make one from it* opened; a half that is the board's own stays so, unless the theme has none of its
+  own (peixAIrada: both copied).
+* **The board's themes are edited as changes over what they ship with** (`themes.edits`, `{family: {dark?,
+  light?}}`, `cleanEdit`): only the colours changed, a list (`hl`, `proj`, `ansi`) whole — so the rest still follows
+  the board's own later changes to that theme. The page wears an edited half as a theme of its own, `ed-<family>-<half>`
+  (`editSync`): the half as shipped — `SKINS`', or the board's own's every colour (`OWN_FULL`, moved into themes.js
+  for it, the projects' colours kept as set) — with the changes over it, the family pointed at it; `FAMILY_HALVES`
+  keeps what it shipped with, so **Reset is the edit dropped**. A family whose dark half changed frames its light half
+  with it (its `skinCss` again). `prefs.themeEdits` holds them for the first paint, as `themesMade` does yours.
+* **Both are the setup's `themes`** (2026-11-29): `custom` yours, `edits` the board's as changed — `edits` was a key
+  of its own at first. Pedro, of it: *"what about nesting it inside the themes? just amend existing work, no
+  backwards support. Make sure versions on main dont break tho."* So nothing reads the old shape, and a strict PUT
+  refuses a key in `themes` but those two (`themes.harbour: not one of themes' keys`), so a theme sent the old way is
+  said, not dropped. A board on main has no themes: it keeps `themes` as it keeps any key it does not know, which a
+  server of main's, run against a setup with both, showed (a PUT of its own projects left `themes` whole).
+* **The maker on one of the board's** (`makerOpen({ built })`): its halves as changed, `from` as shipped — so *Back
+  to*, *Revert all* and the count measure against the original —, its name fixed, the tabs and *The board's own* gone
+  (it is changed colour by colour, not made again); Save keeps only what differs (`makerSaveBuilt`), nothing differing
+  drops the edit.
+* Checked: `theme-edit.mjs` (new) — the sections' order with none and with one of yours, ↑ into Yours and ↓ back, the
+  ⋯'s menu by the mouse, Esc then the grid still up, Ctrl+E into the maker (named, fixed, no tabs), one colour changed
+  and saved as the setup's whole edit, worn, *edited* after a reload, a right-click's Reset… asking, Keep backing out,
+  then the theme as shipped; `theme-maker.mjs` through the menu now (Edit…, Delete… asking, Duplicate as yours);
+  `themes-setup.test.mjs` (`cleanEdit`; an edit saved and lasting a restart), `config.test.mjs`, `themes.mjs`,
+  `frame-themes.mjs`, `titlebar-posts.mjs`, `settings-panes.mjs`, `context-menu.mjs`, `page-load.test.mjs`, `npm run
+  check`. `CLAUDE.md`'s theme bullet names it; four bullets pared for room.
+* **Open**: not tried in the app's WebKit (no Mac here), and its Edit menu may keep ⌘E (*Use Selection for Find*)
+  from the page — the menu's Edit… and Ctrl+E are there. An edit of a theme the board later drops is kept in the setup
+  and ignored. The grid is not redrawn for a setup changed elsewhere while it is up.
+
 ## Decisions of 2026-11-28, after the click in ⌥⌘Y — Settings names the theme, the grid picks it
 
 Pedro: *"Due to the amount of themes have now the settings theme choosing section is getting overwhelming. Simplify it

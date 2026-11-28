@@ -205,7 +205,24 @@
   border-radius: var(--r-4);
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.22);
 }
-#ctxm button {
+/* the theme grid's own menu (2026-11-28, ⌥⌘Y's ⋯ and right-click): #ctxm's rows inside the modal grid, which #ctxm is
+     under */
+#thmenu {
+  position: absolute;
+  z-index: 5;
+  min-width: 220px;
+  max-width: 320px;
+  padding: 5px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-4);
+  background: var(--panel);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+}
+#thmenu button:not(.two) {
+  display: flex;
+  align-items: center;
+}
+:is(#ctxm, #thmenu) button {
   display: block;
   width: 100%;
   text-align: left;
@@ -221,27 +238,27 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
-#ctxm button:hover,
-#ctxm button:focus-visible {
+:is(#ctxm, #thmenu) button:hover,
+:is(#ctxm, #thmenu) button:focus-visible {
   background: color-mix(in srgb, var(--accent) 12%, transparent);
   outline: none;
 }
-#ctxm button.warn {
+:is(#ctxm, #thmenu) button.warn {
   color: var(--needs);
 }
-#ctxm hr {
+:is(#ctxm, #thmenu) hr {
   border: 0;
   border-top: 1px solid var(--line);
   margin: 4px 2px;
 }
 /* a menu of choices (the list's filter, 2026-10-12): a tick before the one chosen, a mark and a count per row */
-#ctxm.checks button {
+:is(#ctxm, #thmenu).checks button {
   display: flex;
   align-items: center;
   position: relative;
   padding-left: 26px;
 }
-#ctxm.checks button[aria-checked='true']::before {
+:is(#ctxm, #thmenu).checks button[aria-checked='true']::before {
   content: '';
   position: absolute;
   left: 10px;
@@ -253,27 +270,27 @@
   rotate: -45deg;
   translate: 0 -75%;
 }
-#ctxm .cmk {
+:is(#ctxm, #thmenu) .cmk {
   flex: none;
   width: 8px;
   height: 8px;
   margin-right: 8px;
   border-radius: 50%;
 }
-#ctxm .cmk.move {
+:is(#ctxm, #thmenu) .cmk.move {
   background: var(--accent);
   border-radius: var(--r-1);
   rotate: 45deg;
   scale: 0.85;
 }
-#ctxm .cmk.replied {
+:is(#ctxm, #thmenu) .cmk.replied {
   background: var(--idle);
 }
-#ctxm button:not(.two):has(> .ck) {
+:is(#ctxm, #thmenu) button:not(.two):has(> .ck) {
   display: flex;
   align-items: center;
 } /* its time at the row's end, as a count's */
-#ctxm .ck {
+:is(#ctxm, #thmenu) .ck {
   display: inline-block;
   min-width: 16px;
   margin-right: 8px;
@@ -288,46 +305,46 @@
   color: var(--muted);
   text-align: center;
 } /* a row's digit (2026-11-24) */
-#ctxm .cn {
+:is(#ctxm, #thmenu) .cn {
   margin-left: auto;
   padding-left: 18px;
   color: var(--muted);
   font-variant-numeric: tabular-nums;
 }
 /* a row with a second line (2026-10-13): what it is, then where or why — the PR pickers */
-#ctxm button.two,
-#ctxm.checks button.two {
+:is(#ctxm, #thmenu) button.two,
+:is(#ctxm, #thmenu).checks button.two {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   column-gap: 12px;
   align-items: baseline;
   white-space: normal;
 }
-#ctxm button.two > .ct {
+:is(#ctxm, #thmenu) button.two > .ct {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-#ctxm button.two .cn {
+:is(#ctxm, #thmenu) button.two .cn {
   padding-left: 0;
   font-size: var(--fs-xs);
 }
-#ctxm .csub {
+:is(#ctxm, #thmenu) .csub {
   grid-column: 1 / -1;
   font-size: var(--fs-xs);
   color: var(--muted);
 }
-#ctxm button:disabled {
+:is(#ctxm, #thmenu) button:disabled {
   cursor: default;
   color: var(--muted);
 }
-#ctxm button:disabled:hover {
+:is(#ctxm, #thmenu) button:disabled:hover {
   background: none;
 }
-#ctxm button:disabled .csub {
+:is(#ctxm, #thmenu) button:disabled .csub {
   color: var(--needs);
 }
-#ctxm.wide {
+:is(#ctxm, #thmenu).wide {
   max-width: 380px;
 }
 #hmenu .hmi .ic {

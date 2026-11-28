@@ -147,6 +147,7 @@ const prefs = {
   prsHeight: null,
   theme: 'own',
   themesMade: {}, // the setup's themes as last heard (2026-11-28): a reload's first paint wears yours before the snapshot
+  themeEdits: {}, // the setup's edits of the board's themes as last heard (2026-11-28), for the same first paint
   skinFollow: true,
   look: null,
   darkFrame: false,
