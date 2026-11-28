@@ -23,7 +23,7 @@ export default async function (ctx) {
   ctx.assert.equal(win.active, false, 'never in front');
   ctx.assert.equal(win.seen, true, 'seen, one pixel of it: WebKit runs its frames');
   ctx.assert.equal(await ctx.js(`return document.visibilityState`), 'visible');
-  ctx.assert.match(ctx.appLog(), /pane: the page starts/, "its log is the fake home's");
+  ctx.assert.match(ctx.appLog(), /board: web process/, "its log is the fake home's");
   await ctx.full();
   await ctx.until(`peix.state().fill === true`, 'the page told of the fill');
   const filled = await ctx.win();

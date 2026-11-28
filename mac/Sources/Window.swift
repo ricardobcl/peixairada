@@ -1,4 +1,4 @@
-// The board's window: built, the page's top under its title bar, a theme's bar, About's details.
+// The board's window: built, its title bar clear over the board's own top row, a theme's ground, About's details.
 import Cocoa
 import WebKit
 
@@ -41,11 +41,16 @@ extension AppDelegate {
       }
     }
     if web.responds(to: Selector(("setInspectable:"))) { web.setValue(true, forKey: "inspectable") }
+    // The board runs up under the clear title bar (2026-11-27) and places its own top row, the lights in it: WebKit insets
+    // a page under a bar it reads as opaque on its own — macOS's full screen, on the way in — which would move the page's
+    // y = 0 off the window's, where the pane's views are placed.
+    if web.responds(to: Selector(("_setAutomaticallyAdjustsContentInsets:"))) { web.setValue(false, forKey: "automaticallyAdjustsContentInsets") }
 
     window = BoardWindow(contentRect: NSRect(x: 0, y: 0, width: 1440, height: 900),
                       styleMask: [.titled, .closable, .resizable, .miniaturizable, .fullSizeContentView],
                       backing: .buffered, defer: false)
-    window.title = "peixAIrada"
+    window.title = "peixAIrada"   // ⌘-Tab's, Mission Control's and the Window menu's: the bar shows none (wearBar)
+    window.titlebarSeparatorStyle = .none
     // A window built in code releases itself on close, on top of the strong ref above: ⌘W, then a
     // Dock click, and showWindow messages a freed window (SIGSEGV in applicationShouldHandleReopen).
     window.isReleasedWhenClosed = false
@@ -59,8 +64,9 @@ extension AppDelegate {
     barColor = light ? hexColor(UserDefaults.standard.string(forKey: kBarKey)) : nil
     wearBar()
     lookObs = window.observe(\.effectiveAppearance) { [weak self] _, _ in self?.wearBar() }
-    // The board and the pane start under the title bar (paneTop; the window's top in the fill and macOS's full screen);
-    // the pane is a transparent overlay over the whole board, and each page's web view is placed inside it where the
+    // The board and the pane start at the window's top, under the clear title bar, whose lights sit on the board's own top
+    // row (2026-11-27; placeRowLights): the page's y = 0 is the window's, in a window, the fill and macOS's full screen alike.
+    // The pane is a transparent overlay over the whole board, and each page's web view is placed inside it where the
     // page says — one half of the chat column, or both, below their tab strips. An
     // overlay, not a split: the board's columns never reflow under it, and it lets clicks that miss a page through.
     buildPaneOverlay()
@@ -68,23 +74,17 @@ extension AppDelegate {
     web.translatesAutoresizingMaskIntoConstraints = false
     paneOverlay.translatesAutoresizingMaskIntoConstraints = false
     content.addSubview(web); content.addSubview(paneOverlay)
-    paneTopC = paneOverlay.topAnchor.constraint(equalTo: content.topAnchor)
-    webTopC = web.topAnchor.constraint(equalTo: content.topAnchor)
     NSLayoutConstraint.activate([
       web.leadingAnchor.constraint(equalTo: content.leadingAnchor), web.trailingAnchor.constraint(equalTo: content.trailingAnchor),
-      webTopC, web.bottomAnchor.constraint(equalTo: content.bottomAnchor),
-      paneOverlay.leadingAnchor.constraint(equalTo: content.leadingAnchor), paneTopC,
+      web.topAnchor.constraint(equalTo: content.topAnchor), web.bottomAnchor.constraint(equalTo: content.bottomAnchor),
+      paneOverlay.leadingAnchor.constraint(equalTo: content.leadingAnchor), paneOverlay.topAnchor.constraint(equalTo: content.topAnchor),
       paneOverlay.trailingAnchor.constraint(equalTo: content.trailingAnchor), paneOverlay.bottomAnchor.constraint(equalTo: content.bottomAnchor)
     ])
     buildFindBar()
     buildLights()
     paneOverlay.isHidden = true
     window.contentView = content
-    // In a window WebKit insets the page by the title bar on its own, from contentLayoutRect, so the page's y = 0 is below
-    // the bar while the overlay's was above it (2026-11-04): every page sat that much too high, over its half's strip,
-    // and short of the half's foot. The fill and macOS's full screen have no inset, so the overlay goes by the same word
-    // — and the board too, under the bar itself since 2026-11-16 (paneTop), so WebKit insets nothing.
-    paneTopObs = window.observe(\.contentLayoutRect, options: [.initial]) { [weak self] w, _ in self?.paneTop(w) }
+    placeRowLights()
     installEscapeMonitor()
     installHotkeyForwarder()
     installPaneClickMonitor()
@@ -125,30 +125,21 @@ extension AppDelegate {
       "macos": ProcessInfo.processInfo.operatingSystemVersionString,
       "app": Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "",
       "mode": fillSaved != nil ? "fill" : window.styleMask.contains(.fullScreen) ? "full" : "window",
-      "w": window.frame.width, "h": h, "inset": paneTopC.constant, "zoom": zoom, "screens": NSScreen.screens.count,
+      "w": window.frame.width, "h": h, "inset": content.bounds.height - paneOverlay.frame.maxY, "zoom": zoom, "screens": NSScreen.screens.count,
       "views": paneKeys.compactMap { paneViews[$0] }.map { v -> [CGFloat] in let r = v.convert(v.bounds, to: nil); return [r.minX, h - r.maxY, r.width, r.height] },
     ]
     if let s = window.screen { d["screen"] = [s.frame.width, s.frame.height, s.backingScaleFactor]; d["housing"] = s.safeAreaInsets.top > 0 }
     guard let data = try? JSONSerialization.data(withJSONObject: d), let json = String(data: data, encoding: .utf8) else { return }
     toBoard("window.peixDetails?.(\(json))", completionHandler: nil)
   }
-  /// The overlay's top where WebKit puts the page's: under what the title bar takes of the window (2026-11-04). By the
-  /// rect's height, never its origin: AppKit says an origin a window's height off while it lays the bar out, and an
-  /// inset past the window's height makes the constraints grow the window.
-  private func paneTop(_ w: NSWindow) {
-    let inset = max(0, w.frame.height - w.contentLayoutRect.height)
-    // The board itself starts under the bar (2026-11-16), so WebKit insets nothing: a clear bar (a theme's) is no inset to
-    // it, and the board ran under the lights and took the window's drags — and a theme turning the bar moves nothing.
-    webTopC.constant = inset
-    guard paneTopC.constant != inset else { return }
-    paneTopC.constant = inset
-    logLine("pane: the page starts \(inset) pt down the window")
-  }
-  /// A theme's title bar (2026-11-16, Flashbang): clear over its colour, the window's ground; none, macOS's own bar over
-  /// `ground`. Opaque in macOS's full screen (2026-11-24): there the bar slides down over the head row, and a clear one
-  /// left the lights and the title over its controls with nothing behind them. `full` while AppKit is between the two.
+  /// The title bar clear and its title hidden (2026-11-27): the board's top row is the bar, the lights on it (placeRowLights).
+  /// Opaque, its title shown, in macOS's full screen (2026-11-24): there the bar slides down over the head row, and a clear
+  /// one left the lights and the title over its controls with nothing behind them. `full` while AppKit is between the two.
+  /// The window's ground is a theme's bar colour (2026-11-16, Flashbang), else `ground`: what shows before the page paints.
   func wearBar(full: Bool? = nil) {
-    window.titlebarAppearsTransparent = barColor != nil && !(full ?? window.styleMask.contains(.fullScreen))
+    let full = full ?? window.styleMask.contains(.fullScreen)
+    window.titlebarAppearsTransparent = !full
+    window.titleVisibility = full ? .visible : .hidden
     window.backgroundColor = barColor ?? ground
     // WebKit's own ground, the strip under the bar included: it takes a colour as it resolves when set, under macOS's
     // appearance, so `ground` is resolved under the window's here, and again on every change of it (lookObs; 2026-11-24).

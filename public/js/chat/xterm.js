@@ -607,6 +607,7 @@ window.peix = {
     paneLeft: state.paneLeft,
     fill: state.fill,
     notch: state.notch,
+    lights: state.lights && { ...state.lights, at: layoutLights.at }, // the window's, where the page keeps room (2026-11-27)
     hidden: [...state.hidden],
     paneGh: Object.fromEntries([...state.paneGh].map(([id, keys]) => [id, keys.map(pageUrl)])),
     paneTabs: Object.fromEntries([...state.paneGh].map(([id, keys]) => [id, [...keys]])),

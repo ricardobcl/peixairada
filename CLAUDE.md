@@ -348,7 +348,7 @@ CLAUDE_DIR or above). A chat's folder in it is refused where the board would wri
   whatever macOS shows** (2026-10-12): `<html data-theme="dark|light">`, set before the first paint, read by every dark
   rule — **never `prefers-color-scheme`**. Worn (`wornKey()`, `skinOn()`): the family's half of `darkNow()` — Auto
   (`prefs.skinFollow`, the default; `setLook`) the system's, else `prefs.look`; the app's window and the pane's pages
-  wear it (`appearance`); a theme's `titlebar` paints its bar (2026-11-16, `titlebar-posts.mjs`). The blacks read
+  wear it (`appearance`); a theme's `titlebar` is the window's ground (`titlebar-posts.mjs`). The blacks read
   `--crust`, `--bar`, `--hd-*`; a project's colour moves to the theme's nearest hue (`skinColor` in `repoColor`; not
   under the board's own, `asSet`); the drawer's sixteen are the theme's (`xtTheme`, `ANSI`). **Every theme lays the chat
   in a frame** (2026-11-01): `--frame` (a theme's `crust`) the window's ground, the sidebar (`--side`), the status bar.
@@ -568,8 +568,8 @@ CLAUDE_DIR or above). A chat's folder in it is refused where the board would wri
 
 ## Hotkeys and the pane
 
-* **The shell's own workings are [mac/CLAUDE.md](mac/CLAUDE.md)'s** (2026-10-28): the fill, the menus, the pane's
-  views, the server it adopts, Swift's traps.
+* **The shell's own workings are [mac/CLAUDE.md](mac/CLAUDE.md)'s** (2026-10-28): the fill, the lights, the menus,
+  the pane's views, the server, Swift's traps.
 * **`HOTKEYS` is the whole ⌥⌘ family, and every key is a row of `KEYS`** (2026-10-12): what you press,
   its group, one line, its codes in a map of `KEYMAPS` — the ? sheet is drawn from it (`keyNotes`),
   and `npm run check` (`check-page.mjs`) fails a code with no row, a row no map answers, a ⌥⌘ key `boardKeys` in
@@ -589,13 +589,14 @@ CLAUDE_DIR or above). A chat's folder in it is refused where the board would wri
   (`chatZoomKey`, which sees ⌘0 only when nothing is split).
 * **⌃⌘F is the full screen Settings › General picks** (2026-10-14; `toggleFull`; `prefs.fullSpace` → `fullscreen` →
   `spaceMode`): its own Space, where the page hears no fill, or **up to the notch, the fill**.
-  → `full-screen-pick.mjs`. **The fill gone on while the page heard it off says so once** (`fillHint`): never on a load
-  that finds it on (`state.fillHeard`), `FILL_HINTS` times in all. → `fill-hint.mjs`. The page hears `peixFill(on,
-  notch)` — the strip's height and the housing's x range in CSS px, null without one; only when new (`fillSaid`,
-  2026-10-15) — and **`layoutNotch()` lays the top row round it**: the title left of the housing, its chips right
-  (`.shead.hole`), unless the whole title does not fit (a `Range` measures it, never `scrollWidth`): `.tright`, the title
-  jumps the housing — or, floating, runs under it (`.tunder`); what lacks the room pads down by the strip (`.npad`).
-  → `notch.mjs`.
+  → `full-screen-pick.mjs`. **The fill's word coming in** (`fillHint`): not on a load (`state.fillHeard`), `FILL_HINTS`
+  times. → `fill-hint.mjs`. The page hears `peixFill(on, notch)` — the strip's height and the housing's x range in CSS
+  px, null without one; only new (`fillSaid`) — and **`layoutNotch()` lays the top row round it**: the title left of the
+  housing, its chips right (`.shead.hole`), unless the whole title does not fit (a `Range` measures it, never
+  `scrollWidth`): `.tright`, the title jumps the housing — or, floating, runs under it (`.tunder`); what lacks the room
+  pads down by the strip (`.npad`). → `notch.mjs`.
+* **A window's lights are on the board's top row** (2026-11-27; `peixLights`, `layoutLights`; unfilled): room
+  (`.lpad`), where said (`lights`), a press on bare ground the bar's (`bar`). → `window-lights.mjs`.
 * **The pickers match fuzzily, and with something typed the best match leads**: `fuzzy(fields, q)` — each word
   hunted *within one field* (`chatFields(s)`; a chat's PRs and tickets are one, `chatIds` — 2026-10-14 —, and ⌥⌘K's
   row names those a word is in, `idsHit`), letters in order, runs and word starts worth more — **a web address found
@@ -673,7 +674,7 @@ CLAUDE_DIR or above). A chat's folder in it is refused where the board would wri
   `renderBoard` when what wants you changes (`postState`, `wanting()`: the chats asking and the new replies — **the
   Dock's badge and the page's title are their number**, the fish's and its menu the questions alone (2026-11-25)), each alert with
   `serverNotify` and `quiet`, the pane's places, and `{type: 'chat', project, title, cwd}` from `renderHead` and
-  `leaveChat` (`postChat`: the window's title and `representedURL`).
+  `leaveChat` (`postChat`, the window's title).
 * **The page owns the tabs**: each half's strip lists `chat` (`claude` while it runs here), `shell:<id>` per live zsh
   or vim (`shellsOf`; zsh, zsh 2…), `gh:<url>` per web page the chat opened and `ide:<url>` for its folder's editor —
   `tabKeys()` from `state.paneGh` (per chat) and `state.paneIde` (per folder). `syncTerm()` keeps both bodies right and
@@ -1046,7 +1047,6 @@ to the page, load it**: `check-page` only compiles, and a `const` read before it
 
 ## Deliberately not done
 
-* **The title bar as one surface with the head row** — a design for in front of the app. → Decisions 2026-09-27.
 * **Making VS Code's tab follow a chat continued elsewhere** — the extension watches only `~/.claude/sessions/`.
 * **Attaching to a *live* session from the board** — its socket cannot answer a permission prompt (2026-10-31).
 * **The app is signed for this machine only**, not for distribution.

@@ -1,6 +1,6 @@
-// A theme's title bar (2026-11-16, Flashbang): the bar clear over the theme's frame, the board starting under it — never
-// running under the traffic lights and taking the window's drags — and a page in the pane where it always was. The
-// board starts under macOS's bar too, so turning the bar moves nothing: no jolt, the page's height the same.
+// A theme's title bar (2026-11-16, Flashbang): its colour the window's ground and WebKit's, and a page in the pane where
+// the page put it. The bar is clear over every theme since 2026-11-27, the board from the window's top under it, the
+// lights on its own top row (window-lights.mjs): turning the theme moves nothing, the page's height the same.
 import { paintStrips, placer } from '../../lib/paneplace.mjs';
 
 export const meta = {};
@@ -25,10 +25,7 @@ export default async function (ctx) {
     "the window's ground and WebKit's the theme's white",
   );
 
-  ctx.assert.ok(
-    win.inset > 0 && win.webTop === win.inset,
-    `the board under the bar: ${win.webTop} pt down, the bar ${win.inset}`,
-  );
+  ctx.assert.ok(win.inset === 0 && win.webTop === 0, `the board from the window's top: ${win.webTop} pt down`);
 
   await ctx.openChat(plain.id);
   await ctx.link(page);
@@ -38,16 +35,16 @@ export default async function (ctx) {
   await ctx.full();
   ctx.assert.equal((await ctx.win()).webTop, 0, 'the fill: no bar to start under');
   await ctx.full();
-  // Back to the board's own: macOS's bar, the board from the window's top again.
+  // Back to the board's own: the bar clear still, the board where it was.
   await ctx.board({ theme: 'own', skinFollow: false, look: 'light' });
   const own = await ctx.win();
 
   ctx.assert.ok(
-    !own.barClear && own.webTop === win.webTop,
-    `the board's own: macOS's bar, the board where it was (${own.webTop} pt down)`,
+    own.barClear && own.webTop === win.webTop,
+    `the board's own: the board where it was (${own.webTop} pt down)`,
   );
 
   ctx.assert.deepEqual([own.ground, own.under], ['dedcd6', 'dedcd6'], "both grounds the board's light --frame again");
-  ctx.assert.equal(await ctx.js(`return innerHeight`), tall, 'the page the same height under either bar');
+  ctx.assert.equal(await ctx.js(`return innerHeight`), tall, 'the page the same height under either theme');
   return { flashbang: { inset: win.inset, webTop: win.webTop }, own: { webTop: own.webTop } };
 }

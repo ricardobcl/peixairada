@@ -79,6 +79,19 @@ extension AppDelegate {
     }
     return out
   }
+  /// The lights as the window has them (2026-11-27), each [x, y, w, h] from its top left in points: the row's drawn ones
+  /// while they show (a window), the fill's strip while it is down, the bar's own while they show (macOS's full screen),
+  /// and whether the bar shows a title.
+  private func probeLights() -> [String: Any] {
+    let h = window.frame.height
+    let rect = { (v: NSView) -> [CGFloat] in let r = v.convert(v.bounds, to: nil); return [r.minX, h - r.maxY, r.width, r.height] }
+    var out: [String: Any] = ["at": [rowAt.x, rowAt.y], "band": web.barBand, "title": window.titleVisibility == .visible,
+                              "drawn": rowLights.isHidden ? NSNull() : rect(rowLights), "strip": lights.isHidden ? NSNull() : rect(lights)]
+    for (name, kind) in [("close", NSWindow.ButtonType.closeButton), ("minimize", .miniaturizeButton), ("zoom", .zoomButton)] {
+      if let b = window.standardWindowButton(kind), b.window != nil, !b.isHidden { out[name] = rect(b) }
+    }
+    return out
+  }
   /// Why nobody could be looking, which is why WebKit would run no frames: the check cannot be run now.
   private func probeUnseen() -> String? {
     let s = CGSessionCopyCurrentDictionary() as? [String: Any]
@@ -138,10 +151,13 @@ extension AppDelegate {
         panes[k] = ["x": r.minX, "y": h - r.maxY, "w": r.width, "h": r.height, "up": !v.isHidden && !paneOverlay.isHidden]
       }
       reply(["w": window.frame.width, "h": h, "titled": window.styleMask.contains(.titled), "fill": fillSaved != nil, "full": window.styleMask.contains(.fullScreen),
-             "inset": paneTopC.constant, "zoom": zoom, "active": NSApp.isActive, "seen": window.occlusionState.contains(.visible), "unseen": probeUnseen() as Any,
+             "inset": content.bounds.height - paneOverlay.frame.maxY, "zoom": zoom, "active": NSApp.isActive, "seen": window.occlusionState.contains(.visible), "unseen": probeUnseen() as Any,
              "webTop": content.bounds.height - web.frame.maxY, "barClear": window.titlebarAppearsTransparent,
              "ground": probeHex(window.backgroundColor), "under": probeHex(web.underPageBackgroundColor), "panes": panes,
-             "sheet": window.attachedSheet.map { String(describing: type(of: $0)) } as Any], nil)
+             "sheet": window.attachedSheet.map { String(describing: type(of: $0)) } as Any, "lights": probeLights()], nil)
+    case "hit":   // the view a press at a point would go to, from the window's top left in points (2026-11-27): the theme frame's own hit test
+      let at = NSPoint(x: o["x"] as? Double ?? 0, y: window.frame.height - (o["y"] as? Double ?? 0))
+      reply((window.contentView?.superview?.hitTest(at)).map { String(describing: type(of: $0)) }, nil)
     case "shot":   // optionIncludingWindow (1 << 3), boundsIgnoreFraming (1 << 0)
       guard let img = capture(.null, 1 << 3, UInt32(window.windowNumber), 1)?.takeRetainedValue(), let s = Shot(img, points: window.frame.width) else { return reply(nil, "no image of the window") }
       shot = s

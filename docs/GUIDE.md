@@ -25,6 +25,10 @@ setup file, and how the pictures are made.
   you and those with a new reply. The fish in the menu bar is dim when nothing wants you and full when something does, and
   its number is the questions alone; it floats belly-up if the server dies. Its menu lists the chats asking you, then
   *Show Board* and *Quit*.
+- 🚥 **No title bar** (the app, in a window) — the window's three lights sit on the board's own top row, at the list's
+  top left level with the chat's toolbar (in the toolbar with the list hidden), as Chrome keeps them in its tab strip.
+  Drag the window by any empty part of that row; a double-click on it does what your Mac's title bars do. Full screen,
+  they come down with the menu bar as before.
 - 🔕 **A chat muted** — its card's right-click, ··· in its header, the launcher, or *Mute this chat* on its notification: no
   banner, sound or count from it, its questions included, until you unmute it. Its card says *muted* beside the project and
   keeps showing what the chat does; a click on the word unmutes it.

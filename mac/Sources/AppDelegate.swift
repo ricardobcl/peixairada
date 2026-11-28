@@ -19,9 +19,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, WKScri
   var ground: NSColor!                          // the window's own ground, the board's --frame per appearance (buildWindow)
   var barColor: NSColor?                        // a theme's title bar (the page's `titlebar`), nil for macOS's own (wearBar)
   var lookObs: NSKeyValueObservation?           // the window's appearance, for WebKit's ground (wearBar)
-  var webTopC: NSLayoutConstraint!             // the board's top: under the title bar, where the overlay's is (paneTop)
-  var paneTopC: NSLayoutConstraint!            // the overlay's top: where the page's own y = 0 is, under a title bar (paneTop)
-  var paneTopObs: NSKeyValueObservation?
   // A web view per page (`key`: gh:<a PR's url>, ide:<a folder's editor url>), kept loaded; the page's strip has the tabs.
   var paneViews: [String: WKWebView] = [:]
   var paneOrder: [String] = []                 // least recently shown first — what goes when there are too many
@@ -100,6 +97,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, WKScri
   var lightsBand: CGFloat = 0             // how far below the top edge the pointer may go with the strip staying
   var fillMenuH: CGFloat = 24             // the menu bar's height on the fill's screen (placeFill)
   static let lightsH: CGFloat = 28        // a title bar's
+  // A window's lights on the board's own top row (2026-11-27), as Chrome keeps them in its tab strip: drawn where the
+  // page keeps room for them; the bar's own hidden, shown in macOS's full screen (placeRowLights)
+  var rowAt = NSPoint(x: 13, y: 29)       // where the page wants them, in its px: the first one's left, the three's middle
+  var rowLights: LightsGroup!
+  var rowLeftC: NSLayoutConstraint!
+  var rowMidC: NSLayoutConstraint!
+  var zoomByBar = false                   // a double-click on the page's top row zooms, whatever the event (windowShouldZoom)
 
   func applicationDidFinishLaunching(_ note: Notification) {
     NSApp.setActivationPolicy(kProbeAside ? .prohibited : .regular)

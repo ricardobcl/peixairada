@@ -78,6 +78,25 @@ main {
   grid-row: 2;
   grid-column: 1 / -1;
 }
+/* The window's lights on the top row (2026-11-27, layoutLights): the list's top a row of the toolbar's height, the
+     project's tab moved along it; the list hidden, the toolbar's own left; Space in the list's place, its bar's. */
+#sessions.lpad {
+  grid-template-rows: minmax(var(--lights-row, 0px), auto) minmax(0, 1fr);
+}
+#sessions.lpad #stitle {
+  margin-left: var(--lights-room);
+}
+#space.lpad .sphd {
+  padding-left: var(--lights-room);
+}
+/* the toolbar's words and its project's corner tab reach 12 px back into its padding (sidebar.css): past the lights,
+     the tab no longer in the sheet's corner, rounded at both its feet */
+:root[data-lights] #chat.lpad > #shead {
+  padding-left: calc(var(--lights-room) + 12px);
+}
+:root[data-lights] #chat.lpad > #shead h2 .repo {
+  border-bottom-left-radius: 8px;
+}
 /* the cards start under the camera's strip when the list is under the housing (the head used to pad down instead) */
 main.notch #sessions.npad #slist {
   padding-top: var(--notch-top, 0px);

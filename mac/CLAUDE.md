@@ -12,7 +12,7 @@ server/update.mjs, build.sh's `SOURCE`).
 
 * **A file per concern** (2026-11-25): `main.swift` the globals (`kPort`, the keys, the log, `handOn`) and the start;
   `AppDelegate.swift` every stored property, the launch, front and back, nobody looking, the watchdog;
-  `ServerController.swift`; `Window.swift` (`buildWindow`, `paneTop`, `wearBar`, `BoardWindow`); `FullScreen.swift` (⌃⌘F,
+  `ServerController.swift`; `Window.swift` (`buildWindow`, `wearBar`, `BoardWindow`); `FullScreen.swift` (⌃⌘F,
   the fill, `dockTick`); `Lights.swift`; `Pane.swift` (the pane's views, `PaneDelegate`); `FindBar.swift`; `Keys.swift`
   (the key monitors, `boardKeys`, `hotkeyCode`, `KeyboardMap`); `Bridge.swift` (`toBoard`, the hub's messages);
   `BoardView.swift` (the board's view: its load, key and navigation, `BoardWebView`); `StatusItem.swift` (the fish, its menu, the badge);
@@ -74,16 +74,23 @@ server/update.mjs, build.sh's `SOURCE`).
   lights (`LightButton`), the title —, the menu bar held out over it (`lightsOut`) until the pointer is below. Both
   cover the head row, so only a hold brings them — the menu bar's own, or the Dock's (with the Dock out AppKit
   wants the menu bar auto-hidden) (2026-11-01).
+* **A window's lights are on the board's top row** (2026-11-27; `placeRowLights`; not filled): the bar clear, its title
+  hidden (`wearBar`); the page says where (`lights` → `rowAt`, its px × the zoom) and is told their size (`rowLightsBox`,
+  in `tellFill`; null filled or in macOS's full screen). **Drawn** (`rowLights`: the bar's size and step, `barLights`;
+  grey unless key; red closes, green `toggleFull`, ⌥ zooms): AppKit 27 lays its own out again at every turn, a moved one
+  put back (measured, docs/DECISIONS.md); its own hidden, shown in macOS's full screen (`placeRowLights(full:)`). **A
+  press on the row's bare ground** is the page's `bar`: one, `performDrag` with the press (`BoardWebView.lastDown`; its
+  release given back to WebKit, `upAfterDrag`); two, `AppleActionOnDoubleClick` (`zoomByBar`); a first click there goes
+  through (`barBand`). → `shell-checks/window-lights.mjs` (the probe's `hit`).
 * **The pane's views**: a web view per page (`paneViews`, up to `paneViewsMax`, the chat's own spared), placed by the
-  page's `{type:'pane'}`; **the overlay covers the page, not the window**: its top is where WebKit puts the page's y = 0,
-under the title bar (2026-11-04; `paneTop`, a KVO on `contentLayoutRect`, by its height), a click on no page let through
-(`PaneOverlay.hitTest`). A rect from the page is in the overlay's terms: anything placed by one hangs from it. A
+  page's `{type:'pane'}`; **the overlay covers the page, not the window**: its top is the page's y = 0 — the window's,
+  WebKit's own insets off (2026-11-27; under the bar, by `contentLayoutRect`, from 2026-11-04) —, a click on no page let
+  through (`PaneOverlay.hitTest`). A rect from the page is in the overlay's terms: anything placed by one hangs from it. A
   page's new window is a tab beside it (`PaneDelegate.open` → `peixPaneOpen`), a link to another host the page's to
   judge (`PaneDelegate.linkOut` → `peixLinkOut`). → `shell-checks/pane-place.mjs`.
-* **The board starts under every title bar** (2026-11-16; `webTopC` from `paneTop`, as the overlay does): WebKit insets
-  no clear bar, and a theme turning the bar moves nothing.
-  **A theme's bar** (Flashbang; the page's `{type: 'titlebar', color}`, `wearBar`): clear over that colour, the window's
-  ground and WebKit's; null puts back macOS's bar and `ground`. Kept as `peixairada.titlebar` beside `peixairada.dark`, worn
+* **The board starts at the window's top** (2026-11-27; under the bar 2026-11-16 till then), a window's bar clear over
+  it. **A theme's bar** (Flashbang; the page's `{type: 'titlebar', color}`, `wearBar`): that colour the
+  window's ground and WebKit's; null puts back `ground`. Kept as `peixairada.titlebar` beside `peixairada.dark`, worn
   in `buildWindow` before the window shows, a light launch only (2026-11-24); opaque in macOS's full screen, where the bar
   slides down over the head row (`wearBar(full:)` from the full-screen delegate calls). → `shell-checks/titlebar-theme.mjs`,
   `titlebar-full-screen.mjs` (`--space`), `scenarios/titlebar-posts.mjs`.

@@ -92,12 +92,17 @@ extension AppDelegate {
       AppDelegate.tileArrows = body["arrows"] as? Bool ?? false
     case "zoom":   // the settings' text size (2026-10-12)
       let z = CGFloat(min(2, max(0.5, body["value"] as? Double ?? 1)))
-      if z != zoom { zoom = z; web.pageZoom = z; logLine("zoom: \(z)"); tellFill(); tellPane() }
+      if z != zoom { zoom = z; web.pageZoom = z; logLine("zoom: \(z)"); tellFill(); tellPane(); placeRowLights() }
     case "chat":   // the open chat (2026-09-27, night): the window is named after it, and its folder is the represented file
       let title = body["title"] as? String ?? "", project = body["project"] as? String ?? "", cwd = body["cwd"] as? String ?? ""
       window.title = title.isEmpty ? "peixAIrada" : (project.isEmpty ? title : "\(project) · \(title)")
       if lightsOut { lightsTitle.stringValue = window.title }
       window.representedURL = cwd.isEmpty ? nil : URL(fileURLWithPath: cwd, isDirectory: true)   // the proxy icon, and ⌘-click on the title for the path
+    case "lights":   // where the page keeps room for the window's lights, in its px (2026-11-27): the first one's left, their middle
+      let at = NSPoint(x: body["x"] as? Double ?? rowAt.x, y: body["y"] as? Double ?? rowAt.y)
+      if at != rowAt { rowAt = at; placeRowLights() }
+    case "bar":   // a press on the page's top row where nothing of its own takes it (2026-11-27): the title bar's
+      barPress(clicks: body["clicks"] as? Int ?? 1)
     case "focus":
       window.makeFirstResponder(web)
     case "appearance":   // the board's dark or light, whatever macOS shows (2026-10-12); null while its theme follows macOS

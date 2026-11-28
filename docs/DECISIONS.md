@@ -35,6 +35,55 @@ Ricardo: *"why are notification from this app not having the right icon and when
 * **Open**: the board does not say that macOS has its notifications refused — Settings › Notifications could, with the
   way to System Settings. No shell check holds this: the answer is the system's, and the probe cannot give it.
 
+## Decisions of 2026-11-27, last — a window's lights on the board's top row
+
+Ricardo: *"can we integrate the 3 window buttons in window mode and fullscreen mode, like apps like chrome do?"* — the
+title bar as one surface with the head row, left since 2026-09-27 for a design in front of the app. Built for both, then:
+*"just do it in window mode. also, try to integrate it better with the rest, so we don't want too much vertica spacse"*.
+
+* **In a window the bar is clear and shows no title** (`wearBar`; `titleVisibility = .hidden`, no separator), the board
+  runs from the window's top under it, and WebKit's own content insets are off (`_setAutomaticallyAdjustsContentInsets:`),
+  so the page's y = 0 is the window's in a window, the fill and macOS's full screen alike: `paneTop`, its KVO on
+  `contentLayoutRect` and the board's and the overlay's moving tops are gone, both pinned at 0. ⌘-Tab, Mission Control
+  and the Window menu still name the chat (`window.title`).
+* **The page keeps room, no more than it must, and says where** (`public/js/chat/lights.js`): the shell tells it the
+  lights' size with the fill's word (`peixLights({w, h})` from `tellFill`; null filled and in macOS's full screen);
+  `layoutLights` puts them at the list's top left, their middle on the chat toolbar's row (its box less border and
+  padding), and the list starts 4 px under them (`#sessions.lpad`, `--lights-row`) — not under a row of the toolbar's
+  height, as first built (57 px of an empty band on ALL; now 40, against the 32 pt bar the whole window paid before). A
+  project's tab, when shown, stands in that row beside them (`--lights-room`). With the list hidden they are in the
+  toolbar's own left (`#chat.lpad`, the corner tab past them, rounded at both feet); with Space in the list's place, in
+  its bar (`#space.lpad`). `{type: 'lights', x, y}` on a change, watched by a ResizeObserver on the toolbar.
+* **Drawn.** Measured first, in scratch windows on macOS 27.2: AppKit lays its three out again at every turn — a frame set
+  on one is put back at once; the bar's container moved (Electron's `trafficLightPosition` way) brings them along, and
+  then after a resize the minimize and zoom buttons are back where AppKit had them and the close is not; watching each
+  button's frame does no better. Its own placements are fixed per toolbar style (none: x 9, middle 16;
+  `.unifiedCompact` 12, 20; `.unified` 19, 26; `.preference` 20, 44) — none on the toolbar's row, nor at another zoom.
+  So they are drawn (`rowLights`, the fill strip's `LightButton`): the bar's own size and step (14 pt, 23 apart:
+  `barLights` — the fill's strip takes them too), grey while the window is not key, the marks on hover, green's corners
+  out and ⌥'s plus; red closes the window, yellow minimizes, green is ⌃⌘F (`toggleFull`), ⌥-click zooms; accessibility
+  subroles the bar's. The bar's own are hidden, and shown in macOS's full screen, where they come down with its bar
+  (`placeRowLights(full:)`). Lost against the real ones: the tiling menu on green's hover. Also seen: the bar's own lights
+  are SwiftUI views AppKit draws out of the window's image — neither `cacheDisplay` nor the probe's capture shows them.
+* **The fill is as it was**: its lights come down in their strip under the menu bar after a hold at the top edge
+  (`lightsDown`, 2026-10-13); the page keeps no room for them. Built first on its row too, put back on the second word.
+* **The row's bare ground is the title bar.** A press on it (the frame's ground, the list's or Space's empty top, the
+  toolbar's own ground, the project tab's: `BAR_BARE`, within the row) posts `{type: 'bar', clicks}`: one click is a
+  drag — `performDrag(with:)` on the press the web view kept (`BoardWebView.lastDown`), only while the button is still
+  down, Tauri's way —, and the release the window server kept from WebKit is given back once the button is up
+  (`upAfterDrag`); two do what `AppleActionOnDoubleClick` says (zoom by default, through `windowShouldZoom` by
+  `zoomByBar`). A first click there on a window behind others goes through, as a title bar's does (`barBand`,
+  `acceptsFirstMouse`), and a light works on the first click too.
+* **Checked**: `scenarios/window-lights.mjs` (the page: the room, the place, the list just under them, a press on ground
+  and on a control, the list hidden, Space, none); `shell-checks/window-lights.mjs` in the real shell (the bar clear, no
+  title, the board from the top, the bar's own hidden, the drawn three where the page says after a resize, at 125 %, the
+  list hidden, three discs in the window's pixels, the probe's new `hit`: the row is the board's, a light its own;
+  filled, none on the row and no room, the strip up); `titlebar-theme` and `shell-up` brought along; every shell check,
+  `npm test`, the fill's scenarios.
+* **Not checked here, to try in the app**: a real drag by the row and its release (the probe takes no pointer), the
+  double-click, the lights' colours with the window key and their hover marks (the probe is never in front), and
+  `npm run shell -- --space` (macOS's full screen takes the screen): its bar's own lights there, the page told null.
+
 ## Decisions of 2026-11-27, latest — the house rules: names in words, a blank line round a block
 
 Ricardo: *"pull latest main and work on linting errors, best code pratices, etc. e.g, seach for linting/rules that

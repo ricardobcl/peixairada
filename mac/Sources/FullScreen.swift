@@ -35,16 +35,17 @@ extension AppDelegate {
   // measured, AppKit keeps a full-screen window's frame there whatever setFrame or willUseFullScreenContentSize ask, and
   // the strip beside the housing is the menu bar's. So the page hears no fill and no housing (tellFill). The frame's
   // autosave is off meanwhile, as in the fill; a close leaves the Space first (AppKit's own), a quit does not.
-  func windowWillEnterFullScreen(_ note: Notification) { window.setFrameAutosaveName(""); wearBar(full: true) }
+  func windowWillEnterFullScreen(_ note: Notification) { window.setFrameAutosaveName(""); wearBar(full: true); placeRowLights(full: true) }
   func windowDidEnterFullScreen(_ note: Notification) {
     UserDefaults.standard.set(true, forKey: kFillKey)
     logLine("full screen: on, its own Space \(NSStringFromRect(window.frame))")
     tellFill()
   }
-  func windowDidFailToEnterFullScreen(_ window: NSWindow) { window.setFrameAutosaveName(kFrameName); wearBar(full: false) }
+  func windowDidFailToEnterFullScreen(_ window: NSWindow) { window.setFrameAutosaveName(kFrameName); wearBar(full: false); placeRowLights(full: false) }
   func windowDidExitFullScreen(_ note: Notification) {
     window.setFrameAutosaveName(kFrameName)
     wearBar(full: false)
+    placeRowLights(full: false)   // on the page's row again, the bar's own hidden
     UserDefaults.standard.set(false, forKey: kFillKey)
     logLine("full screen: off \(NSStringFromRect(window.frame))")
     if !spaceMode { window.collectionBehavior = [.fullScreenNone] }
@@ -81,6 +82,7 @@ extension AppDelegate {
       placeFill(on: screen)
       if NSApp.isActive { startDockTick() }   // ⌃⌘F from a shell (SIGUSR1) comes with the app behind: it starts when the app comes forward
     }
+    placeRowLights()   // off the row filled (the strip's, lightsDown); back, a new mask's bar has its own lights anew
     window.makeKeyAndOrderFront(nil)
     window.makeFirstResponder(paneFocus.flatMap { paneViews[$0] } ?? web)   // a new style mask can drop the first responder
     UserDefaults.standard.set(fillSaved != nil, forKey: kFillKey)
@@ -217,11 +219,11 @@ extension AppDelegate {
     if NSApp.isActive { startDockTick() }
   }
   /// The green button, and a title bar double-click, come here as a zoom (fullScreenNone above): a plain click on the
-  /// button is the fill; ⌥-click, and the double-click, zoom as they always did. The button's click is the current
-  /// event — one click, ⌥ up; a zoom asked for any other way is left alone. With the system's full screen picked the
-  /// button is its own, and a zoom is a zoom.
+  /// button is the fill; ⌥-click, and the double-click — the page's top row's too (zoomByBar, barPress) —, zoom as they
+  /// always did. The button's click is the current event — one click, ⌥ up; a zoom asked for any other way is left
+  /// alone. With the system's full screen picked the button is its own, and a zoom is a zoom.
   func windowShouldZoom(_ window: NSWindow, toFrame newFrame: NSRect) -> Bool {
-    guard !spaceMode, let e = NSApp.currentEvent, e.type == .leftMouseUp || e.type == .leftMouseDown, e.clickCount <= 1,
+    guard !zoomByBar, !spaceMode, let e = NSApp.currentEvent, e.type == .leftMouseUp || e.type == .leftMouseDown, e.clickCount <= 1,
           !e.modifierFlags.contains(.option) else { return true }
     toggleFill(nil)
     return false
@@ -239,7 +241,8 @@ extension AppDelegate {
       let left = kProbeAside ? screen.frame.minX : window.frame.minX   // where the fill's frame starts, the probe's window being elsewhere
       notch = "{top: \(screen.safeAreaInsets.top / zoom), left: \((l.maxX - left) / zoom), right: \((r.minX - left) / zoom)}"
     }
-    let js = "window.peixFill && window.peixFill(\(fillSaved != nil), \(notch))"
+    // …and of the window's lights on its top row (2026-11-27): their size in a window, null filled or in macOS's full screen
+    let js = "window.peixFill && window.peixFill(\(fillSaved != nil), \(notch)); window.peixLights?.(\(rowLightsBox()))"
     if js == fillSaid { return }
     fillSaid = js
     toBoard(js, completionHandler: nil)

@@ -1,6 +1,7 @@
 // A theme's title bar in macOS's own full screen (2026-11-24): there the bar slides down over the head row when the
 // pointer reaches the top, so it is opaque — a clear one leaves the lights and the title over the toolbar's controls —,
-// and clear again once the window is back. Only with `npm run shell -- --space`: it takes a Space of its own for some
+// its title shown, and the page keeps no room for the lights (2026-11-27); clear again once the window is back, the
+// title hidden, the lights on the page's top row. Only with `npm run shell -- --space`: it takes a Space of its own for some
 // seconds, as macos-full-screen.mjs does.
 export const meta = { space: true };
 
@@ -24,11 +25,13 @@ export default async function (ctx) {
   await ctx.full();
   const full = await settled(true, "macOS's full screen");
 
-  ctx.assert.ok(!full.barClear, 'full screen: the bar opaque');
+  ctx.assert.ok(!full.barClear && full.lights.title, 'full screen: the bar opaque, its title shown');
+  await ctx.until(`peix.state().lights === null`, 'the page keeping no room for the lights');
   ctx.assert.equal(full.ground, 'ffffff', "the ground still the theme's white");
   await ctx.full();
   const back = await settled(false, 'a window again');
 
-  ctx.assert.ok(back.barClear, 'a window again: the bar clear');
+  ctx.assert.ok(back.barClear && !back.lights.title, 'a window again: the bar clear, no title');
+  await ctx.until(`!!peix.state().lights?.at`, 'the lights on the page again');
   return { full: full.barClear, back: back.barClear };
 }

@@ -120,6 +120,34 @@ extension AppDelegate: WKUIDelegate {
 final class BoardWebView: WKWebView {
   var onFiles: (([String]) -> Void)?
   var onDragging: ((Bool) -> Void)?
+  /// The page's top row, from the window's top, in points (2026-11-27; placeRowLights): the title bar's place, so a first
+  /// click there on the window behind others goes through, as a title bar's would, and a drag moves it at once (barPress).
+  var barBand: CGFloat = 0
+  /// The last press, and whether its release came: a drag of the window from the top row is the window server's, which
+  /// keeps the release from WebKit, and the page would go on as if the button were held (upAfterDrag).
+  private(set) var lastDown: NSEvent?
+  private var downOpen = false
+  override func acceptsFirstMouse(for event: NSEvent?) -> Bool {
+    if let event, let window, window.frame.height - event.locationInWindow.y < barBand { return true }
+    return super.acceptsFirstMouse(for: event)
+  }
+  override func mouseDown(with event: NSEvent) { lastDown = event; downOpen = true; super.mouseDown(with: event) }
+  override func mouseUp(with event: NSEvent) { downOpen = false; super.mouseUp(with: event) }
+  /// Once the button is up after a window drag, the release WebKit never had, where the pointer is now — in the window's
+  /// terms the place it was pressed, the window having moved with it.
+  func upAfterDrag() {
+    let began = ProcessInfo.processInfo.systemUptime
+    Timer.scheduledTimer(withTimeInterval: 0.05, repeats: true) { [weak self] timer in
+      guard let self, ProcessInfo.processInfo.systemUptime - began < 60 else { timer.invalidate(); return }
+      guard NSEvent.pressedMouseButtons & 1 == 0 else { return }
+      timer.invalidate()
+      guard downOpen, let down = lastDown, let window,
+            let up = NSEvent.mouseEvent(with: .leftMouseUp, location: window.mouseLocationOutsideOfEventStream, modifierFlags: [],
+                                        timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: window.windowNumber, context: nil,
+                                        eventNumber: down.eventNumber, clickCount: down.clickCount, pressure: 0) else { return }
+      mouseUp(with: up)
+    }
+  }
   private var mine = false
   private func filePaths(_ info: NSDraggingInfo) -> [String] {
     let pb = info.draggingPasteboard
