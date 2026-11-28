@@ -1375,7 +1375,7 @@ function setLook(mode, from = null) {
   });
 }
 
-/** A family worn, spreading from where it was picked (a swatch, a tile; none from a key). */
+/** A family worn, spreading from where it was picked (a swatch of Settings › Appearance; none from a key). */
 function setTheme(family, from = null) {
   if (!FAMILIES[family] || family === prefs.theme) return;
 
@@ -1413,8 +1413,9 @@ $('#themeBtn').addEventListener('click', () => {
   themesOpen();
 });
 
-// ⌥⌘Y: the grid, a tile a family. The arrows move and the board behind follows, in its half of the appearance worn;
-// ⏎ or a click wears it; Esc, or a click on the backdrop, puts back what was worn.
+// ⌥⌘Y: the grid, a tile a family. The arrows or a click move and the board behind follows, in its half of the
+// appearance worn; ⏎ alone wears it (2026-11-28: a click wore it and closed the grid); Esc, or a click on the backdrop,
+// puts back what was worn.
 const themePick = { list: [], sel: 0, kept: false };
 
 const miniSkin = (family, fam, index) => {
@@ -1494,21 +1495,17 @@ function themesOpen() {
   $('#themeq').focus();
 }
 
-// `from`: where the pick was made — a tile clicked — for the theme to spread from there in a circle (revealFrom); ⏎
-// keeps what the arrows were already showing, so nothing is revealed.
-function themeKeep(index = themePick.sel, from = null) {
-  const [family] = themePick.list[index] || [];
+// ⏎ keeps what the grid is already showing, so nothing is revealed.
+function themeKeep() {
+  const [family] = themePick.list[themePick.sel] || [];
 
   if (!family) return;
   prefs.theme = family;
   savePrefs();
   themePick.kept = true;
-
-  revealFrom(index === themePick.sel ? null : from, () => {
-    skinPreview = undefined;
-    $('#themes').close();
-    reskin();
-  }); // the close event comes a task later
+  skinPreview = undefined;
+  $('#themes').close();
+  reskin(); // the close event comes a task later
 }
 
 $('#themes').addEventListener('close', () => {
@@ -1535,7 +1532,17 @@ $('#themes').addEventListener('click', event => {
   if (del && fam?.made) return themeDelete(fam.made, del);
   const button = event.target.closest('.tt[data-i]');
 
-  if (button) themeKeep(+button.dataset.i, centreOf(button));
+  if (!button) return;
+
+  // a click is the arrows' move: selected and shown behind, the keys back in the box for ⏎ (2026-11-28)
+  themePick.sel = +button.dataset.i;
+  themesRender();
+  $('#themeq').focus({ preventScroll: true });
+});
+
+// a tile pressed keeps the keys in the box: no focus ring on it, no flicker out of the box (WebKit gives a button none)
+$('#themegrid').addEventListener('mousedown', event => {
+  if (event.button === 0 && event.target.closest('.tt[data-i]')) event.preventDefault();
 });
 
 // A theme of yours deleted from the picker (2026-11-28): pressed twice, the first press asking; the board's own worn

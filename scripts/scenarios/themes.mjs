@@ -7,7 +7,8 @@
 // (2026-10-12): Dark stays dark when the system turns light, Light is light in a dark system, a reload keeps it, and
 // the first paint is it (the head's script). Following macOS (Auto, the default) wears each appearance's half; a
 // family typed for by its light half's name is found. Settings' swatches pick a family too, each split dark | light; a
-// family with one half wears the board's own for the other. A board saved with the two slots, a frame or a theme gone
+// family with one half wears the board's own for the other. A tile clicked is an arrow's move, previewed with the grid
+// still up, and only ⏎ wears it (2026-11-28); a swatch clicked spreads from where it was. A board saved with the two slots, a frame or a theme gone
 // comes over to a family.
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
@@ -366,35 +367,105 @@ export default async function (ctx) {
   await media(true);
   await ctx.waitFor(`document.documentElement.dataset.skin === 'black'`, { what: 'Black in the dark' });
 
-  // a tile clicked spreads its theme in a circle from where it was (2026-10-11): a view transition, the new page clipped
+  // a tile clicked is the arrows' move (2026-11-28): selected and shown behind, the grid still up, the keys back in the
+  // box — an arrow walks on from it, ⏎ wears it. A real press, the mouse's and the keyboard's, so the focus is the page's.
+  const looks = () => ctx.evaluate(`window.peix.motion().filter(m => m.kind === 'look').length`);
+  const looked = await looks();
+
   await ctx.key('KeyY');
   await ctx.waitFor(`document.querySelector('#themes').open`, { what: 'the grid, to click in' });
   await ctx.settle();
 
-  const tp = await ctx.evaluate(
-    `(b => (r => ({ x: Math.round(r.left + r.width / 2), y: Math.round(r.top + r.height / 2) }))(b.getBoundingClientRect()))([...document.querySelectorAll('#themegrid .tt')].find(b => /Tokyo Night/.test(b.textContent)))`,
+  const press = async el => {
+    const at = await ctx.evaluate(
+      `(b => (r => ({ x: Math.round(r.left + r.width / 2), y: Math.round(r.top + r.height / 2) }))(b.getBoundingClientRect()))(${el})`,
+    );
+
+    for (const type of ['mouseMoved', 'mousePressed', 'mouseReleased']) {
+      await ctx.send('Input.dispatchMouseEvent', {
+        type,
+        x: at.x,
+        y: at.y,
+        button: 'left',
+        buttons: type === 'mousePressed' ? 1 : 0,
+        clickCount: 1,
+      });
+    }
+  };
+
+  const hit = async (key, code, vk) => {
+    for (const type of ['rawKeyDown', 'keyUp']) {
+      await ctx.send('Input.dispatchKeyEvent', { type, key, code, windowsVirtualKeyCode: vk });
+    }
+  };
+
+  const tile = name =>
+    `[...document.querySelectorAll('#themegrid .tt[data-i]')].find(b => /^${name}/.test(b.textContent.trim()))`;
+
+  const selName = () => ctx.evaluate(`document.querySelector('#themegrid .tt.sel .nmt').textContent`);
+
+  await press(tile('Tokyo Night'));
+
+  await ctx.waitFor(`document.documentElement.dataset.skin === 'tokyo-night'`, {
+    what: 'Tokyo Night shown behind the grid',
+  });
+
+  ctx.assert.equal(await ctx.evaluate(`document.querySelector('#themes').open`), true, 'the grid still up');
+  ctx.assert.equal(await selName(), 'Tokyo Night', 'the tile clicked selected');
+  ctx.assert.equal((await prefs('theme')).theme, 'black', 'not worn yet');
+  ctx.assert.equal(await ctx.evaluate(`document.activeElement?.id`), 'themeq', 'the keys still in the box');
+  await ctx.settle();
+  await ctx.shot('clicked');
+
+  // another click, another preview: still nothing kept
+  await press(tile('Gruvbox'));
+  await ctx.waitFor(`document.documentElement.dataset.skin === 'gruvbox'`, { what: 'Gruvbox shown instead' });
+  ctx.assert.equal((await prefs('theme')).theme, 'black', 'still not worn');
+
+  // the arrows walk on from the tile clicked
+  const after = await ctx.evaluate(
+    `(i => document.querySelector('#themegrid .tt[data-i="' + (i - 1) + '"] .nmt').textContent)(+document.querySelector('#themegrid .tt.sel').dataset.i)`,
   );
 
-  for (const type of ['mouseMoved', 'mousePressed', 'mouseReleased']) {
-    await ctx.send('Input.dispatchMouseEvent', {
-      type,
-      x: tp.x,
-      y: tp.y,
-      button: 'left',
-      buttons: type === 'mousePressed' ? 1 : 0,
-      clickCount: 1,
-    });
-  }
+  await hit('ArrowLeft', 'ArrowLeft', 37);
+
+  await ctx.waitFor(`document.querySelector('#themegrid .tt.sel .nmt').textContent === ${JSON.stringify(after)}`, {
+    what: `← from Gruvbox to ${after}`,
+  });
+
+  await press(tile('Tokyo Night'));
+  await ctx.waitFor(`document.documentElement.dataset.skin === 'tokyo-night'`, { what: 'Tokyo Night again' });
+  await hit('Enter', 'Enter', 13);
 
   await ctx.waitFor(
     `!document.querySelector('#themes').open && document.documentElement.dataset.skin === 'tokyo-night'`,
-    { what: 'Tokyo Night kept by a click' },
+    { what: 'Tokyo Night worn by ⏎' },
   );
 
-  await ctx.waitFor(`window.peix.motion().some(m => m.kind === 'look')`, {
-    what: 'spread from the tile (the transition is ready a frame after its change)',
+  ctx.assert.equal((await prefs('theme')).theme, 'tokyo-night', 'kept');
+  ctx.assert.equal(await looks(), looked, 'nothing spread in a circle: the board already showed it');
+
+  // a swatch clicked in Settings spreads its theme in a circle from where it was (2026-10-11): a view transition
+  await ctx.cmd('Comma');
+  await ctx.waitFor(`document.querySelector('#settings').open`, { what: 'Settings' });
+  await ctx.evaluate(`document.querySelector('.stabs [data-tab="look"]')?.click()`);
+
+  await ctx.waitFor(`document.querySelector('#themePick [data-fam="black"]').getBoundingClientRect().width > 0`, {
+    what: 'the swatches in sight',
+  });
+
+  await ctx.settle();
+  await press(`document.querySelector('#themePick [data-fam="black"]')`);
+
+  await ctx.waitFor(`document.documentElement.dataset.skin === 'black'`, { what: 'Black from its swatch' });
+
+  await ctx.waitFor(`window.peix.motion().filter(m => m.kind === 'look').length > ${looked}`, {
+    what: 'spread from the swatch (the transition is ready a frame after its change)',
     timeout: 3000,
   });
+
+  await escape();
+  await ctx.waitFor(`!document.querySelector('#settings').open`, { what: 'Settings closed' });
 
   // a board from before the families: the family of what it wore, the slots and Frame gone; a theme gone is the board's own
   const saved = async oldPrefs => {

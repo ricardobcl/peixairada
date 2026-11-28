@@ -465,6 +465,28 @@ that has them, or one the board ships — and then *"can we perhaps have a font 
 **Open:** the Mac app — WebKit may keep a page to the system's fonts, so a font you installed may not be found there;
 the transcript's code keeps the board's font.
 
+## Decisions of 2026-11-28, after the middle click — a click in ⌥⌘Y shows a theme, ⏎ wears it
+
+Pedro: *"clicking on the theme selector theme shouldnt auto change and close the window, but rather do the same as
+switching like with the arrow keys, only enter should change it."*
+
+* **A tile clicked is an arrow's move** (`public/js/themes.js`, `#themes`' click): `themePick.sel` set, `themesRender`
+  — the tile ringed, the board behind in its half, the foot naming it with *⏎ wears it* — and the grid stays up. Only
+  ⏎ wears a theme (`themeKeep`, which lost its `from`); Esc or the backdrop still puts back what was worn. One click
+  more is the price of trying a theme with the mouse without keeping it.
+* **The keys stay in the box**: a press on a tile is kept from taking the focus (`mousedown`'s `preventDefault` on
+  `#themegrid`), and the click gives it back to `#themeq` anyway — Chrome focuses a pressed button, WebKit does not —,
+  so the arrows walk on from the tile clicked and ⏎ wears it.
+* **No circle from a tile any more**: the theme is already on the board when ⏎ wears it, so nothing spreads, as with the
+  arrows. Settings' swatches still wear at a click and spread from it (`setTheme`, `revealFrom`), and the scenario's
+  reveal check moved there.
+* Checked: `themes.mjs` by Chrome's own mouse and keys — a tile clicked shows its theme with the grid up, the theme not
+  kept and `#themeq` holding the keys; a second tile instead; ← from it; ⏎ wears it, no circle; a Settings swatch's
+  circle — fails without the change (*the grid still up*), passes with it; `theme-maker.mjs`, `titlebar-posts.mjs`,
+  `frame-themes.mjs`, `npm run check`. No `CLAUDE.md` line: its theme bullet never said how a tile is picked, and the
+  code's comment and the scenario hold it.
+* **Open**: not tried in the app's WebKit (no Mac here).
+
 ## Decisions of 2026-11-28, after the ticks — themes of your own, made in the board
 
 Asked: *"Design an easier way to make a new theme using a built in tool. design some options and show me."* — four
