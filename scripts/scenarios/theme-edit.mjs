@@ -1,5 +1,5 @@
 // ⌥⌘Y's sections and a theme's menu (2026-11-28). What this checks: with none of yours the board's themes come first
-// and Yours after, its ＋ and a line; one of yours puts Yours first; ↑ from the board's first row goes up into Yours, ↓
+// and Yours after, its ＋ and a line, ＋ reached by the arrows and ⏎ on it the maker (2026-11-29); one of yours puts Yours first; ↑ from the board's first row goes up into Yours, ↓
 // back. A tile's ⋯ — pressed by the mouse — opens its menu (one of the board's: Edit…, Duplicate as yours), Esc puts the
 // menu away and leaves the grid up. Ctrl+E on one of the board's opens the maker on it, named and not renamable, its
 // tabs gone; one colour changed and saved is all the setup's edit holds, the theme worn as changed, *edited* on its
@@ -110,6 +110,31 @@ export default async function (ctx) {
     'Yours: ＋ and a line',
   );
 
+  // ＋ is one of the arrows' stops (2026-11-29: they never reached it): ↓ to the grid's foot lands on it, the foot
+  // saying what ⏎ does; ← to the board's last, → to ＋ again; ⏎ the maker, the grid closed
+  const onPlus = () => ctx.evaluate(`!!document.querySelector('#themegrid .tt.new.sel')`);
+  const foot = () => ctx.evaluate(`document.querySelector('#themenote').textContent`);
+
+  for (let tries = 0; !(await onPlus()) && tries < 20; tries++) await hit('ArrowDown', 'ArrowDown', 40);
+  ctx.assert.equal(await onPlus(), true, '↓ to the foot: ＋ selected');
+  ctx.assert.equal(await foot(), 'New theme — ⏎ or a click opens the maker', '…the foot says what ⏎ does');
+  await ctx.shot('plus');
+  await hit('ArrowLeft', 'ArrowLeft', 37);
+  ctx.assert.equal(await onPlus(), false, '← off it');
+  ctx.assert.match(await foot(), / — ⏎ or a double-click wears it$/, '…onto the board’s last');
+  await hit('ArrowRight', 'ArrowRight', 39);
+  ctx.assert.equal(await onPlus(), true, '→ onto it again');
+  await hit('Enter', 'Enter', 13);
+
+  await ctx.waitFor(`document.querySelector('#tmaker').open && !document.querySelector('#themes').open`, {
+    what: '⏎ on ＋: the maker',
+  });
+
+  await hit('Escape', 'Escape', 27);
+  await ctx.waitFor(`!document.querySelector('#tmaker').open`, { what: 'the maker closed' });
+  await open(0);
+  ctx.assert.equal(await sel(), 'peixAIrada', 'the grid again on the theme worn');
+
   await close();
 
   // one of yours: Yours first
@@ -123,8 +148,20 @@ export default async function (ctx) {
   await open(1);
   ctx.assert.deepEqual(await heads(), ['Yours', 'Built in'], 'one of yours: Yours first');
   ctx.assert.equal(await sel(), 'peixAIrada', 'on the theme worn');
+  const worn = await skin();
+
   await hit('ArrowUp', 'ArrowUp', 38);
   ctx.assert.equal(await sel(), 'Harbour', '↑ from the board’s first row: up into Yours');
+  const harbour = await skin();
+
+  ctx.assert.notEqual(harbour, worn, 'Harbour shown behind');
+
+  // → from your last: ＋, the board behind as worn — ＋ is no theme to show (2026-11-29) —, ← Harbour again
+  await hit('ArrowRight', 'ArrowRight', 39);
+  ctx.assert.equal(await onPlus(), true, '→ from Harbour: ＋');
+  ctx.assert.equal(await skin(), worn, '…the board behind as worn');
+  await hit('ArrowLeft', 'ArrowLeft', 37);
+  ctx.assert.deepEqual([await sel(), await skin()], ['Harbour', harbour], '← Harbour again');
   await hit('ArrowDown', 'ArrowDown', 40);
   ctx.assert.equal(await sel(), 'peixAIrada', '↓ back');
 
@@ -225,7 +262,10 @@ export default async function (ctx) {
 
   ctx.assert.equal(await ctx.evaluate(`document.querySelector('#themenote').textContent`), '', 'the foot says nothing');
   await ctx.fill('#themeq', '');
-  await ctx.waitFor(`document.querySelectorAll('#themegrid .tt[data-i]').length === 13`, { what: 'every theme back' });
+
+  await ctx.waitFor(`document.querySelectorAll('#themegrid .tt[data-i]:not(.new)').length === 13`, {
+    what: 'every theme back',
+  });
 
   // a right-click: its menu, at the pointer, with Reset…; it asks, Keep closes the menu, then the theme as shipped
   await press(`${tile('Tokyo Night')}.querySelector('.tt')`);

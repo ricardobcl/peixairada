@@ -1546,22 +1546,35 @@ const miniSkin = (family, fam, index) => {
       <span class="nm"><span class="nmt">${esc(fam.name)}</span>${fam.edited ? '<i class="edited">edited</i>' : ''}${family === prefs.theme ? '<em>worn</em>' : ''}<small>${esc(half)}</small></span></button><button type="button" class="tmore" data-i="${index}" aria-haspopup="menu" aria-expanded="false" aria-label="${esc(fam.name)}: edit, duplicate, ${fam.made ? 'delete' : 'reset'}" title="Edit, duplicate, ${fam.made ? 'delete' : 'reset'} · a right-click too">${ICON.more}</button></div>`;
 };
 
-// Yours' last tile (2026-11-28): a theme of your own, the maker opened
-const NEW_TILE = `<button class="tt new" type="button" id="themeNewTile"><span class="tshot"><b>+</b></span><span class="nm"><span class="nmt">New theme</span><small>from colours, a theme or a file</small></span></button>`;
+// Yours' last tile (2026-11-28): a theme of your own, the maker opened. One of the arrows' stops too (2026-11-29): `NEW_AT`
+// is its place in `list`, no family, ⏎ on it the maker.
+const NEW_AT = ['', null];
+
+const newTile = index =>
+  `<button class="tt new${index === themePick.sel ? ' sel' : ''}" type="button" id="themeNewTile" data-i="${index}"><span class="tshot"><b>+</b></span><span class="nm"><span class="nmt">New theme</span><small>from colours, a theme or a file</small></span></button>`;
+
+const onNewTile = () => themePick.list[themePick.sel] === NEW_AT;
+
+/** ＋'s: the grid put away for the maker, not Settings. */
+function themeNew() {
+  themePick.back = false; // the maker in its place, not Settings
+  $('#themes').close();
+  makerOpen();
+}
 
 /** The grid in two sections (2026-11-28): yours with ＋ at their end, then the board's — the board's first while you
  *  have none, by all you have, so typing never turns them round. Typed for, each keeps its matches and goes with none,
- *  and ＋ goes. `list` is the order shown, the arrows' and `sel`'s. */
+ *  and ＋ goes. `list` is the order shown, the arrows' and `sel`'s, ＋ in it as `NEW_AT` (2026-11-29). */
 function themeSections(query = '') {
   const hits = Object.entries(FAMILIES).filter(
     ([, fam]) => !query || fuzzy([fam.name, skinLabel(fam.dark), skinLabel(fam.light)], query),
   );
 
   const own = { kind: 'own', name: 'Built in', list: hits.filter(([, fam]) => !fam.made) };
-  const mine = { kind: 'mine', name: 'Yours', list: hits.filter(([, fam]) => fam.made) };
+  const mine = { kind: 'mine', name: 'Yours', list: hits.filter(([, fam]) => fam.made), plus: !query };
   const sections = Object.values(FAMILIES).some(fam => fam.made) ? [mine, own] : [own, mine];
 
-  return { sections, list: sections.flatMap(section => section.list) };
+  return { sections, list: sections.flatMap(section => (section.plus ? [...section.list, NEW_AT] : section.list)) };
 }
 
 function themesRender() {
@@ -1578,9 +1591,7 @@ function themesRender() {
   themeMenuClose();
 
   const html = sections
-    .map(({ kind, name, list: tiles }) => {
-      const plus = kind === 'mine' && !query;
-
+    .map(({ name, list: tiles, plus }) => {
       if (!tiles.length && !plus) return '';
 
       const empty =
@@ -1588,7 +1599,7 @@ function themesRender() {
           ? '<div class="tempty">Themes you make, or import from a terminal or VS Code, show here.</div>'
           : '';
 
-      return `<div class="tsec">${name}<span class="n">${tiles.length}</span></div>${tiles.map(([family, fam]) => miniSkin(family, fam, index++)).join('')}${plus ? NEW_TILE : ''}${empty}`;
+      return `<div class="tsec">${name}<span class="n">${tiles.length}</span></div>${tiles.map(([family, fam]) => miniSkin(family, fam, index++)).join('')}${plus ? newTile(index++) : ''}${empty}`;
     })
     .join('');
 
@@ -1597,9 +1608,12 @@ function themesRender() {
 
   const [family, fam] = themePick.list[themePick.sel] || [];
 
-  if (!fam) return void ($('#themenote').textContent = '');
-  skinPreview = halfOf(family, darkNow());
-  $('#themenote').textContent = `${fam.name} — ⏎ or a double-click wears it`;
+  if (!fam && !onNewTile()) return void ($('#themenote').textContent = '');
+  skinPreview = fam ? halfOf(family, darkNow()) : undefined; // ＋ is no theme: the board behind as it is worn
+
+  $('#themenote').textContent = fam
+    ? `${fam.name} — ⏎ or a double-click wears it`
+    : 'New theme — ⏎ or a click opens the maker';
 
   $('#themehow').textContent = prefs.skinFollow
     ? 'following macOS: its dark half while macOS is dark, its light half while it is light'
@@ -1633,6 +1647,7 @@ function themesOpen({ back = false } = {}) {
 function themeKeep() {
   const [family] = themePick.list[themePick.sel] || [];
 
+  if (onNewTile()) return themeNew();
   if (!family) return;
   prefs.theme = family;
   savePrefs();
@@ -1663,11 +1678,7 @@ $('#themes').addEventListener('click', event => {
   if (themeMenuClose() && !more) return; // a click away puts the menu away, and only that
   if (more) return was === themePick.list[+more.dataset.i]?.[0] || themeMenu(+more.dataset.i);
 
-  if (event.target.closest('#themeNewTile')) {
-    themePick.back = false; // the maker in its place, not Settings
-    $('#themes').close();
-    return makerOpen();
-  }
+  if (event.target.closest('#themeNewTile')) return themeNew();
 
   const button = event.target.closest('.tt[data-i]');
 

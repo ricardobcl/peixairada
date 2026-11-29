@@ -180,9 +180,9 @@ export default async function (ctx) {
 
   ctx.assert.ok(
     await ctx.evaluate(
-      `!!document.querySelector('#themegrid .tt.new') && !document.querySelector('#themegrid .tt.new[data-i]')`,
+      `(tile => !!tile && !tile.closest('.tw') && +tile.dataset.i === document.querySelectorAll('#themegrid .tt[data-i]').length - 1)(document.querySelector('#themegrid .tt.new'))`,
     ),
-    'the grid ends with ＋ New theme, no family',
+    'the grid ends with ＋ New theme, no family: the arrows’ last stop (2026-11-29)',
   );
 
   await click('#themeNewTile');

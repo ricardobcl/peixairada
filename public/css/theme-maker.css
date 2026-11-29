@@ -676,6 +676,11 @@
 #themegrid .tt.new:hover .tshot {
   outline-color: var(--accent);
 }
+/* ＋ selected by the arrows (2026-11-29): the selection's ring, as on a theme's tile — the dashed edge weighs as much */
+#themegrid .tt.new.sel .tshot {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
 /* Painting (2026-11-28): the board under the pointer, a bar on top, the edge of what is pointed at, the colour clicked
      in a card beside it; the other places it paints dashed. The layer lets the board's own pointer through. */
 #tpaint {
