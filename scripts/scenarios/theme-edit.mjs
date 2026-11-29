@@ -7,7 +7,7 @@
 // Reset ask in it, the question staying up under the mouse (2026-11-28: it vanished), Keep closing the menu (2026-11-29); one of yours
 // deleted, the board's edit dropped, the selection where it was. Nothing typed for matches: *no theme matches*, no ＋.
 // A file imported over one of the board's (2026-11-29: saving did nothing) is saved as your edit of it, the half with no
-// file as the board has it.
+// file as the board has it. A half the family has from the board's own, changed, is the family's (2026-11-29).
 export const meta = { server: true, fixture: 'auto', prefs: { skinFollow: false, look: 'dark' } };
 
 // a dark half as Ghostty writes it
@@ -349,6 +349,54 @@ export default async function (ctx) {
     '#101820',
     'the file’s ground on the board',
   );
+
+  // a half the family has from the board's own (2026-11-29): Matte Black's light half is peixAIrada light, and
+  // Settings says it has none of its own — till it is changed: then it is the family's, *its light half*
+  const look = async mode => {
+    await ctx.evaluate(`document.querySelector('#lookPick [data-look="${mode}"]').click()`);
+    await ctx.waitFor(`window.peix.prefs().look === '${mode}'`, { what: `Appearance › ${mode}` });
+  };
+
+  const says = () => ctx.evaluate(`document.querySelector('#themeSay').textContent`);
+
+  await open(0);
+  await ctx.fill('#themeq', 'matte');
+
+  await ctx.waitFor(`document.querySelector('#themegrid .tt.sel .nmt')?.textContent === 'Matte Black'`, {
+    what: 'Matte Black found',
+  });
+
+  await hit('Enter', 'Enter', 13);
+  await ctx.waitFor(`window.peix.prefs().theme === 'matte-black'`, { what: 'Matte Black worn' });
+  await ctx.cmd('Comma');
+  await ctx.waitFor(`document.querySelector('#settings').open`, { what: 'Settings' });
+  await ctx.evaluate(`document.querySelector('.stabs [data-tab="look"]').click()`);
+  await ctx.waitFor(`!document.querySelector('#spLook').hidden`, { what: 'Appearance' });
+  await look('light');
+  ctx.assert.equal(await says(), 'peixAIrada light: Matte Black has no light half', 'unchanged: the board’s own');
+  const edits = (await ctx.server.api('api/config')).body.themes.edits;
+
+  const changed = await ctx.server.api('api/config', {
+    method: 'PUT',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ themes: { custom: {}, edits: { ...edits, 'matte-black': { light: { bg: '#f7f3e8' } } } } }),
+  });
+
+  ctx.assert.equal(changed.status, 200);
+
+  await ctx.waitFor(`document.querySelector('#themeSay').textContent === 'Its light half'`, {
+    what: 'changed: its own light half',
+  });
+
+  ctx.assert.equal(
+    await ctx.evaluate(`getComputedStyle(document.documentElement).getPropertyValue('--bg').trim()`),
+    '#f7f3e8',
+    'the light half as changed, worn',
+  );
+
+  await ctx.settle();
+  await ctx.shot('own-half');
+  await look('dark');
 
   return { heads: await heads() };
 }

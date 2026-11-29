@@ -1237,7 +1237,17 @@ function editSync(edits, heard = true) {
       if (!shipped || !edit?.[half] || !Object.keys(edit[half]).length) continue;
       const key = `${EDITED}${family}-${half}`;
 
-      SKINS[key] = { ...shipped, ...edit[half], dark: half === 'dark' };
+      // a half the family had from the board's own is its own once changed (2026-11-29): named for the family, not
+      // *peixAIrada light*, so nothing says the family has none
+      const named = !SKINS[FAMILY_HALVES[family][half]] && family !== 'own';
+
+      SKINS[key] = {
+        ...shipped,
+        ...(named && { name: `${FAMILIES[family].name} ${half === 'dark' ? 'Dark' : 'Light'}` }),
+        ...edit[half],
+        dark: half === 'dark',
+      };
+
       FAMILIES[family][half] = key;
       FAMILIES[family].edited = true;
     }

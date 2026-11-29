@@ -400,6 +400,22 @@ determiniscally prove."*, *"do out on the card as setting that can be turned off
   cap's month of tokens (kept eight days); WebKit (`npm run webkit`, `npm run perf`) not run — this machine has no macOS.
 
 ## Decisions of 2026-11-29, latest — Keep closes the theme's menu
+## Decisions of 2026-11-29, after the import over the board's — a half changed from the board's own is the family's
+
+Pedro: *"Once you edit a theme without a half it should stop saying peixAIrada light: Monokai Classic has no light
+half"* — his setup had an edit of such a borrowed light half.
+
+* **An edited half borrowed from the board's own is named for its family** (`editSync`): Black and Matte Black have
+  the board's own light half (Softened and Flashbang its dark); an edit of it was worn as
+  `ed-<family>-<half>` with the board's own's name (`shippedHalf`: *peixAIrada light*), so Settings' line went on saying
+  *peixAIrada light: Matte Black has no light half* (`showLook`, by the name's start). Changed, it is *Matte Black
+  Light*: Settings says *Its light half*, the tile *light*, home the family's half. A half left alone is the
+  board's own and still says so; the board's own family keeps its own names.
+* Checked: `theme-edit.mjs` wears Matte Black in Light — *has no light half* — then puts an edit of its light half:
+  *Its light half*, the edit's ground worn. Fails on the code before (the line never changes), passes; `themes.mjs`,
+  `theme-maker.mjs`, `frame-themes.mjs`, `inks.test.mjs` pass. No CLAUDE.md line: the theme bullet's `editSync`
+  holds it, and the file is at its limit.
+
 ## Decisions of 2026-11-29, after ＋'s arrows — a file imported over one of the board's is your edit of it
 
 Pedro: *"Also seems like editing a theme (built in in my case) doesnt work via import. saving does nothing."*
