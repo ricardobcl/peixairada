@@ -154,6 +154,7 @@ export function apiErrorLines({
   text = 'API Error: Connection lost mid-response. The response may be incomplete.',
   error = 'server_error',
   at = new Date(),
+  extra = {}, // what else Claude Code writes on it: a plan limit's quotaLimits (2026-11-29)
 }) {
   return [
     {
@@ -164,6 +165,7 @@ export function apiErrorLines({
       timestamp: at.toISOString(),
       error,
       isApiErrorMessage: true,
+      ...extra,
       message: {
         model: '<synthetic>',
         id: `msg_${randomUUID().slice(0, 8)}`,

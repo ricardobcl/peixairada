@@ -12,7 +12,8 @@ import {
   UPDATE_EVERY_MS,
   updateState,
 } from '../update.mjs';
-import { planUsage } from '../usage.mjs';
+import { tokensSince, TOKENS_KEEP_MS } from '../tokens.mjs';
+import { planUsage, usageSamples } from '../usage.mjs';
 
 /** The board's own code, the machine's numbers, keeping it awake. */
 export async function machineRoutes(req, res, url, path) {
@@ -78,12 +79,20 @@ export async function machineRoutes(req, res, url, path) {
   return NEXT;
 }
 
-/** The plan's usage. */
+/** The plan's usage: the endpoint's numbers and the polled samples of each window (2026-11-29); and each chat's four
+ *  token counts since `?since=` (ms; the week's start, which the page has from the usage), within the counts kept. */
 export async function usageRoute(req, res, url, path) {
   if (req.method === 'GET' && path === '/api/usage') {
     const { code, body } = await planUsage();
 
-    return json(res, code, body);
+    return json(res, code, code === 200 ? { ...body, samples: usageSamples(body.windows) } : body);
+  }
+
+  if (req.method === 'GET' && path === '/api/tokens') {
+    const since = Number(url.searchParams.get('since'));
+    const floor = Date.now() - TOKENS_KEEP_MS;
+
+    return json(res, 200, tokensSince(Number.isFinite(since) && since > floor ? since : floor));
   }
 
   return NEXT;

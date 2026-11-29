@@ -51,11 +51,13 @@ import {
 } from './state.mjs';
 import { cpuBusy } from './stats.mjs';
 import { findTasks, pruneTasks, sweepTasks } from './tasks.mjs';
+import { scanTokens, tallyTokens, tokensTouched } from './tokens.mjs';
 import { holderSend } from './terminals/holder.mjs';
 import { sweepDrawers } from './terminals/idle.mjs';
 import { adoptHolders } from './terminals/spawn.mjs';
 import { terms, TERMS_DIR } from './terminals/terms.mjs';
 import { tailFile } from './transcript/read.mjs';
+import { loadUsageSamples, pollUsage } from './usage.mjs';
 import {
   APP_DIR,
   APP_LOOK_MS,
@@ -131,6 +133,7 @@ export async function main() {
 
   function onFsEvent(_ev, rel) {
     if (!rel) return;
+    tokensTouched(rel); // a chat's or its agent's replies, for their token counts (2026-11-29)
     const parts = String(rel).split('/');
 
     if (parts.length === 4 && parts[2] === 'subagents' && parts[3].endsWith('.jsonl')) {
@@ -172,6 +175,9 @@ export async function main() {
 
   watchProjects();
   scanProjects();
+  setTimeout(scanTokens, 1000); // after the boot's own reading: every transcript of the week, a file a turn (2026-11-29)
+  loadUsageSamples();
+  pollUsage(); // the plan's windows, polled whether or not a page is open, for the panel's graph (2026-11-29)
   await adoptHolders(); // before the registry: a drawer's own process is what makes a chat's live process "mine"
   loadRegistry();
   sweepHeads(Date.now(), true); // the checkouts' branches as they stand, judged in silence: a move from before the restart is no news
@@ -293,6 +299,7 @@ export async function main() {
       } // its claude is gone, and its agents with it — a stale card read "2 agents" until a restart
     }
 
+    tallyTokens();
     pastSweep();
     sweepTasks();
     sweepDrawers();

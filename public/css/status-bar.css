@@ -1,33 +1,73 @@
-/* ---- plan usage: its rows (2026-09-24) — the status bar's panel since 2026-10-09 ---- */
-/* A row per window: its name, a thin bar in orange (green until the same day's "make the credits used color green ->
-     orange"), red from 90 %, a tick where the window's clock stands — a bar past its tick is being spent faster than
-     time —, the percent and the time to its reset. (The list's foot drew them too, under rings or tags, until the
-     status bar was the only way, 2026-10-14.) */
+/* ---- plan usage: the panel (2026-09-24 its rows; 2026-11-29 the panel, round one's B1) ---- */
+/* What is so first, a row per window — its name and percent, a thin bar in orange (red from 90 %, the ink: red is for
+     asking), a tick where the window's clock stands, when it resets and how much of it is gone —, the window's polled
+     samples against its clock, the week by product, this machine's chats' four token counts by project, the usage
+     credits. Over the bar at its right end; it scrolls when the window is short. */
+#sbar .sbpanel.upan {
+  --p-cc: var(--spend);
+  --p-cw: var(--vscode);
+  --p-ch: var(--idle);
+  --p-ot: var(--ended);
+  display: grid;
+  gap: 12px;
+  width: 360px;
+  max-height: calc(100vh - 60px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
 #sbar .uhd {
+  display: flex;
+  justify-content: space-between;
   font-size: var(--fs-2xs);
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.7px;
-  margin-bottom: 7px;
 }
-/* one grid for every row, so the bars start and the numbers end in one line whatever the names' lengths; the rows
-     9 px apart (5 until 2026-09-26) */
-#sbar .urows {
+#sbar .uhd span:last-child {
+  text-transform: none;
+  letter-spacing: 0;
+  font-weight: 500;
+}
+#sbar .uerr {
+  font-size: var(--fs-xs);
+  color: var(--ink);
+  background: var(--utrack);
+  padding: 4px 8px;
+  border-radius: var(--r-3);
+}
+#sbar .uverd {
   display: grid;
-  grid-template-columns: auto minmax(36px, 1fr) auto auto;
-  gap: 9px 9px;
+  gap: 2px;
 }
-#sbar .urow {
+#sbar .uverd b {
+  color: var(--ink);
+  font-size: var(--fs-lg);
+  font-weight: 700;
+}
+#sbar .uws {
   display: grid;
-  grid-column: 1 / -1;
-  grid-template-columns: subgrid;
-  align-items: center;
-  white-space: nowrap;
+  gap: 11px;
 }
-#sbar .ul {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  max-width: 120px;
+#sbar .uw {
+  display: grid;
+  gap: 5px;
+}
+#sbar .uw .l1,
+#sbar .uw .l3 {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+#sbar .uw .l1 .n {
+  color: var(--ink);
+  font-weight: 600;
+}
+#sbar .uw .l1 .p {
+  color: var(--ink);
+  font-weight: 700;
+}
+#sbar .uw .l3 {
+  font-size: var(--fs-xs);
 }
 #sbar .ubar {
   position: relative;
@@ -51,16 +91,183 @@
   background: var(--ink);
   opacity: 0.4;
 }
-#sbar .up {
-  font-weight: 700;
-  color: var(--ink);
-  text-align: right;
-  font-variant-numeric: tabular-nums;
+/* the graph: the window from its start to its reset, its polls a line, a gap in them a gap */
+#sbar .ugraph {
+  display: grid;
+  gap: 6px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
 }
-#sbar .ur {
-  text-align: right;
+#sbar .ugt {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  align-items: center;
+}
+#sbar .ugt span {
+  margin-left: auto;
+  font-size: var(--fs-2xs);
+}
+#sbar .ugt button {
+  font: inherit;
   font-size: var(--fs-xs);
-  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+  padding: 1px 8px;
+  border-radius: var(--r-3);
+  border: 1px solid transparent;
+  background: var(--ctl);
+}
+#sbar .ugt button:hover {
+  background: var(--ctl-hi);
+}
+#sbar .ugt button[aria-pressed='true'] {
+  background: color-mix(in srgb, var(--spend) 24%, transparent);
+}
+#sbar .ugr {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+#sbar .ugr text {
+  font-size: 9px;
+  fill: var(--muted);
+}
+#sbar .ugr .g {
+  stroke: var(--line);
+}
+#sbar .ugr .ax {
+  stroke: var(--muted);
+  stroke-opacity: 0.5;
+}
+#sbar .ugr .even {
+  stroke: var(--muted);
+  stroke-opacity: 0.6;
+  stroke-dasharray: 3 3;
+}
+#sbar .ugr .now {
+  stroke: var(--ink);
+  stroke-opacity: 0.25;
+}
+#sbar .ugr .ln {
+  fill: none;
+  stroke: var(--u);
+  stroke-width: 2;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+#sbar .ugr :is(.dt, .end) {
+  fill: var(--u);
+}
+#sbar .ugr .end {
+  stroke: var(--panel);
+  stroke-width: 1.5;
+}
+/* the week by product: each product's points of the limit, the rest left */
+#sbar .usplit,
+#sbar .uproj {
+  display: grid;
+  gap: 7px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+}
+#sbar .usplit .h {
+  display: flex;
+  justify-content: space-between;
+  font-size: var(--fs-2xs);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.7px;
+}
+#sbar .usplit .h span:last-child {
+  text-transform: none;
+  letter-spacing: 0;
+  font-weight: 500;
+}
+#sbar .sbarx {
+  display: flex;
+  gap: 2px;
+  height: 8px;
+}
+#sbar .sbarx i {
+  border-radius: 2px;
+  min-width: 2px;
+}
+#sbar .sbarx i.free {
+  flex: 1;
+  background: var(--utrack);
+}
+#sbar .legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  font-size: var(--fs-xs);
+}
+#sbar .legend span {
+  display: inline-flex;
+  gap: 5px;
+  align-items: center;
+  color: var(--ink);
+}
+#sbar .legend span.z {
+  color: var(--muted);
+}
+#sbar .legend i {
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+}
+/* this machine's chats: four exact counts a project, then its two chats that wrote the most */
+#sbar .uproj {
+  grid-template-columns: minmax(0, 1fr) repeat(4, auto);
+  gap: 4px 10px;
+  font-size: var(--fs-xs);
+  align-items: baseline;
+}
+#sbar .uproj .h {
+  display: contents;
+}
+#sbar .uproj .h span {
+  font-size: var(--fs-2xs);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  text-align: right;
+}
+#sbar .uproj .h span:first-child {
+  text-align: left;
+  text-transform: none;
+  letter-spacing: 0;
+}
+#sbar .uproj .n {
+  color: var(--ink);
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#sbar .uproj .n.chat {
+  font-weight: 400;
+  color: var(--muted);
+  padding-left: 10px;
+}
+#sbar .uproj .v {
+  text-align: right;
+  color: var(--ink);
+}
+#sbar .uproj .v.chat {
+  color: var(--muted);
+}
+#sbar .ucred {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+  font-size: var(--fs-xs);
+}
+#sbar .ucred b {
+  color: var(--ink);
+  font-weight: 600;
 }
 /* ---- the status bar (2026-10-09, the studies' F — Orca's; always there since 2026-10-14): the machine at the
      window's foot, segments parted by hairlines; its meters a word, a 40 px bar and the figure; the plan usage a button
@@ -230,6 +437,20 @@
 #sbar .us.stale {
   opacity: 0.55;
 }
+/* the glyph (2026-11-29): the session a pie inside the fullest other window's ring, the two numbers after it */
+#sbar .us .ug {
+  display: block;
+  flex: none;
+}
+#sbar .us .un b {
+  color: var(--ink);
+  font-weight: 650;
+}
+#sbar .us .un s {
+  text-decoration: none;
+  opacity: 0.6;
+  margin: 0 4px;
+}
 #sbar .us .unote {
   max-width: 220px;
   overflow: hidden;
@@ -336,9 +557,3 @@
   font-size: var(--fs-sm);
   white-space: normal;
 }
-#sbar .umoney {
-  grid-column: 1 / -1;
-  margin-top: -3px;
-  font-size: var(--fs-xs);
-  font-variant-numeric: tabular-nums;
-} /* a cap in money: what is spent of it, under its bar */

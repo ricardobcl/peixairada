@@ -1,7 +1,7 @@
 // The status bar (2026-10-09, the design studies' F — Orca's; always there since 2026-10-14): the machine at the
 // window's foot. What this checks: it is under the board, saying the connection (the fish alone, its colour the state,
 // 2026-10-27) and the chats; the search and the
-// filter are in it, far left, and work from there; the plan usage is its meters and a click shows its rows; the
+// filter are in it, far left, and work from there; the plan usage is its glyph and a click shows its panel; the
 // connection opens the About box; CPU and memory are in it from the start and the settings add Claude's memory, asked of
 // the server. The faces in its middle are people-row.mjs's, keeping the Mac awake keep-awake.mjs's.
 export const meta = { server: true, fixture: 'auto' };
@@ -26,7 +26,11 @@ export default async function (ctx) {
 
   await ctx.send('Page.addScriptToEvaluateOnNewDocument', { source: USAGE });
   await ctx.reload();
-  await ctx.waitFor(`document.querySelectorAll('#sbar .us .m').length === 2`, { what: 'the bar with the usage in it' });
+
+  await ctx.waitFor(`document.querySelectorAll('#sbar .us .un > b').length === 1`, {
+    what: 'the bar with the usage in it',
+  });
+
   out.rest = await look();
 
   ctx.assert.deepEqual(
@@ -113,18 +117,22 @@ export default async function (ctx) {
   await ctx.evaluate(`document.querySelector('#sbar .conn').click()`);
   await ctx.waitFor(`document.querySelector('#about').open`, { what: 'the About box from the bar' });
   await ctx.evaluate(`document.querySelector('#about').close()`);
-  ctx.assert.deepEqual(out.rest.segs.at(-2), '1W!93%F42%', 'the plan usage as meters, before the clock');
 
-  ctx.assert.deepEqual(
-    await ctx.evaluate(`[...document.querySelectorAll('#sbar .us .m i')].map(i => i.style.getPropertyValue('--u'))`),
-    ['var(--ink)', 'var(--spend)'],
+  ctx.assert.ok(
+    out.rest.segs.at(-2).startsWith('!93%'),
+    `the plan usage, the fullest window's ring and its number, before the clock: ${out.rest.segs.at(-2)}`,
+  );
+
+  ctx.assert.equal(
+    await ctx.evaluate(`document.querySelector('#sbar .us svg.ug path').getAttribute('stroke')`),
+    'var(--ink)',
     'the ink from 90: red is for asking',
   );
 
   await ctx.evaluate(`document.querySelector('#sbar .us').click()`);
 
-  await ctx.waitFor(`document.querySelectorAll('#sbar .sbpanel .urow').length === 2`, {
-    what: 'the usage rows over the board',
+  await ctx.waitFor(`document.querySelectorAll('#sbar .sbpanel .uw').length === 2`, {
+    what: 'the usage panel over the board',
   });
 
   await ctx.shot('1-usage', { x: 700, y: 640, width: 1000, height: 360 });
@@ -139,7 +147,7 @@ export default async function (ctx) {
   // CPU and memory from the start (2026-10-09), Claude's memory a box in the settings away: the server's numbers
   ctx.assert.deepEqual(await ctx.peix('prefs().barStats'), ['cpu', 'mem'], 'CPU and memory on by default');
   // as pies since 2026-10-11, later: the label, a round pie of what is spent, the percent
-  await ctx.waitFor(`document.querySelectorAll('#sbar .m i').length >= 4`, { what: 'the pies', timeout: 8000 });
+  await ctx.waitFor(`document.querySelectorAll('#sbar .m i').length >= 2`, { what: 'the pies', timeout: 8000 }); // CPU and memory: the plan usage is its glyph (2026-11-29)
 
   out.pie = await ctx.evaluate(
     `(i => ({ w: i.offsetWidth, h: i.offsetHeight, round: getComputedStyle(i).borderRadius, bg: getComputedStyle(i).backgroundImage.slice(0, 14) }))(document.querySelector('#sbar .m i'))`,

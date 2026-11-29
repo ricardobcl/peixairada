@@ -104,6 +104,66 @@ Pedro: *"remove the powerline mention from the subtitle."*
 * **Checked**: `term-font.mjs` reads the line empty for Adwaita Mono and the stack's names for Default.
 * **No CLAUDE.md line**: the font row has none, and the file is at its limit.
 
+## Decisions of 2026-11-29, after Paint's names — the plan usage: the session back, a glyph and a panel, a chat's tokens
+
+Pedro: *"I wanna improve the plan usage viewer. Given what our current system is able to fetch from claude, work on
+some designs and make an artifact."* Of the designs: *"Hey I like A3, B1 & a simpler polled graph for session & week or
+monthly for enterprise dollar plans. I also like the per project spending. Would be cool to also poll each
+project/session individual cost. Also add the session limit back at to the card."* Then *"dont estimate things you cant
+determiniscally prove."*, *"do out on the card as setting that can be turned off on the settings alongside the panel."*,
+*"on the panel do Four counts"* and *"also the session limit on the card should be on the settings too"*.
+
+* **The five-hour window is the session again** (`usageWindows`, `named.five_hour`): the endpoint sends `five_hour`
+  again — 32 %, resetting at 21:30 on 2026-11-29, claude.ai's *Current session* — after 2026-11-02 dropped it as gone.
+  Named, so never a codename bucket (the F that worried that entry); a `limits[]` `session` or `weekly_all` row is its
+  window's fallback. Tag `5H`; `uSpan` knows five hours.
+* **What else the answer holds is passed on, never worked out**: each window's `severity` and `active` (its row's
+  `is_active`), `locked` (`locked_reason`), the week's `startsAt`; `products` from `seven_day_breakdown` (each
+  product's points of the week's limit, its share of your use); `credits` from `spend` (minor units by `exponent`).
+  `severity` is a threshold — 78 % read *warning* with the week on pace —, so nothing is coloured by it.
+* **Nothing is estimated** (Pedro's rule): no projection to the reset, no weighted tokens, no share of the limit per
+  chat, no dollars. The verdict says what is so (`uVerdict`): a limit reached and when it is back; else the window
+  furthest past its clock — *Ahead of pace*, used beyond the share of the window gone, both known now —; else the one in
+  force, *On pace*. The design page's projections ("ends near 87 %") and weighted tokens were dropped for it.
+* **The bar is one glyph (round one's A3)**: the session a pie inside a ring, the ring the fullest other window that
+  resets — the week, a model's own week, a cap in money —, their two numbers after it, inside out (`usageSeg`,
+  `usageGlyph`); every window in its tooltip, a credit grant too; the words in `.vh`. Past 90 % the ink and a !, as
+  every meter.
+* **The panel (B1)**: the verdict, a row per window (its bar, the clock's tick, when it resets, how much of it is gone),
+  the graph, the week by product, this machine's projects' four counts, the usage credits (`usagePanel`); 360 px,
+  scrolling when the window is short.
+* **The graph is what was polled** (`pollUsage`, `noteSamples`, `usageSamples`; `usage.json` beside the state file):
+  the server asks every `USAGE_POLL_MS` (2 min; twice as long after each failure, to 30 min — a refused keychain is not
+  asked again every two minutes; nothing under `USAGE=off`) whether or not a page is open, so the line has no holes for
+  the hours nobody looked. Per window, while its `resetsAt` holds (a second's jitter between answers is the same window,
+  `ROLL_MS`): a point where the number moved, a run of one number kept as its first and last poll, `joined` when the
+  poll before was within `SAMPLE_GAP_MS` — a gap in the polling is a gap in the line, never bridged. The even pace a
+  diagonal, a tab per window: the session, the week, a model's week, a money cap's month.
+* **A chat's tokens are four exact sums** (`server/tokens.mjs`, `GET /api/tokens?since=`): each reply's `usage` once
+  per message id — Claude Code repeats it on every content block's line, identical (checked: 52 of this chat's 66
+  replies on several lines, none differing) —, a chat's `<id>/subagents/*.jsonl` into it, `<synthetic>` lines out.
+  Read apart from the chats' folding, which reads a transcript's tail at boot: every transcript touched in
+  `TOKENS_KEEP_MS` (8 days) once, a file a turn after the boot, then what the folder's watch says was appended, on the
+  registry's poll. From the week's start (the usage's), else the last seven days.
+* **The card shows output tokens, the panel all four** (Pedro's picks, after a mock of each placement with each number
+  on the design page): cache reads are about 98 % of every chat's tokens (456M of this week's 465M here), so *all
+  tokens* says how long a chat's context was times its steps, and output what Claude did. `.otk` in the title row,
+  filled after the render as the age is (`fillTokens`), so the count moving keeps the card's node; the panel a table
+  of in · write · read · out a project, then its two chats that wrote the most; a chat the board does not hold under
+  *not on the board*.
+* **A plan limit's stop says which and when it is back** (`stopOf`, `why: 'limit'`, `limit`, `resetsAt`): Claude Code's
+  line carries them (`quotaLimits`, or `apiErrorParams.rate_limit_info`: `rateLimitType`, `resetsAt` in unix seconds;
+  `error: 'rate_limit'`, 429 — read off the one of 2026-11-28). The card: *stopped · session limit · back at 23:00*.
+* **Both are card parts** (`CARD_PART.tokens`, `.limit`), on by default and once for choices saved before
+  (`cardPartsSeen` 5); the card in Settings › Chat list shows them.
+* Checked: `usage.test.mjs` (today's answer whole; the samples' runs, gaps and a new window), `tokens.test.mjs` (a
+  throwaway server: the counts, a reply twice, an agent, a synthetic line, `since`, an append), `watch-lane.test.mjs`
+  (the limit line as 2.1.332 wrote it); `usage-bar.mjs` (glyph, verdict, rows, ticks, the graph's strokes and dot,
+  products, projects, credits, a money cap, a failure, the card's count and its part), `stopped-reason.mjs`,
+  `card-parts.mjs`, `status-bar.mjs`, `bar-one-red.mjs`, in Chromium on Linux.
+* **Open:** round one's alert when a window turns ahead of pace, and the home's Plan row saying the verdict; a money
+  cap's month of tokens (kept eight days); WebKit (`npm run webkit`, `npm run perf`) not run — this machine has no macOS.
+
 ## Decisions of 2026-11-28 — a card double-clicked narrows the list to its project
 
 Pedro: *"Double clicking a card should apply the only this project, and undo it as well."*

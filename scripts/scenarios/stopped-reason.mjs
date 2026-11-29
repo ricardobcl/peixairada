@@ -1,6 +1,7 @@
 // A turn that stopped short (2026-10-31, round XIII's S4): an API error Claude Code wrote after its retries, a reply the
 // token limit cut, a refusal — a Ready card that says why, in words and the attention colour, at every card size, and no
-// lane of its own. Your next word clears it; at one height the words are the card's spoken ones alone.
+// lane of its own. Your next word clears it; at one height the words are the card's spoken ones alone. A plan limit
+// (2026-11-29) says which and when it is back, from the line's own reset time — a card part Settings can hide.
 import { appendFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -13,6 +14,7 @@ export default async function (ctx) {
   const cwd = join(tmpdir(), 'peix-stopped', 'ledger-repo');
   const now = Date.now();
   const at = ms => new Date(now - ms);
+  const limitAt = now + 90 * 60_000; // the session back in an hour and a half
 
   const { chats } = makeFixture(ctx.fixture.dir, [
     {
@@ -51,6 +53,25 @@ export default async function (ctx) {
       ],
     },
     { cwd, title: 'An answered one', prompt: 'what day is it?', reply: 'Saturday.', at: at(100_000) },
+    {
+      cwd,
+      title: 'Out of session',
+      prompt: 'keep going',
+      reply: 'on it',
+      at: at(80_000),
+      lines: id =>
+        apiErrorLines({
+          id,
+          cwd,
+          text: "You've hit your 5-hour limit · resets 1:30pm",
+          error: 'rate_limit',
+          at: at(70_000),
+          extra: {
+            apiErrorStatus: 429,
+            quotaLimits: { status: 'rejected', resetsAt: Math.floor(limitAt / 1000), rateLimitType: 'five_hour' },
+          },
+        }),
+    },
   ]);
 
   const chat = title => chats.find(candidate => candidate.title === title);
@@ -83,6 +104,26 @@ export default async function (ctx) {
   ctx.assert.equal(out.api.vh, 'Ready, stopped: API error · 529 · Overloaded — ', 'said to a screen reader too');
   ctx.assert.equal(out.cut.said, 'stoppedcut short at the token limit');
   ctx.assert.equal(out.ok.said, null, 'an answer says nothing');
+
+  // a plan limit: which, and when it is back — the reset's time of day on the page's own clock
+  const out2 = chat('Out of session');
+
+  await ctx.waitFor(`${card(out2.id)}?.querySelector('.state.stopped.limit')`, { what: 'the limit' });
+  out.limit = await read(out2.id);
+
+  const back = await ctx.evaluate(
+    `(d => String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'))(new Date(${Math.floor(limitAt / 1000) * 1000}))`,
+  );
+
+  ctx.assert.equal(out.limit.said, `stoppedsession limit · back at ${back}`, JSON.stringify(out.limit));
+  ctx.assert.equal(out.limit.rank, 'ready');
+
+  out.limitHidden = await ctx.evaluate(
+    `(s => { s.dataset.hide = (s.dataset.hide + ' limit').trim(); const shown = getComputedStyle(${card(out2.id)}.querySelector('.state.stopped.limit')).display; s.dataset.hide = s.dataset.hide.replace(/ ?limit$/, ''); return shown; })(document.querySelector('#sessions'))`,
+  );
+
+  ctx.assert.equal(out.limitHidden, 'none', 'a card part: Settings › Chat list hides it');
+  ctx.assert.equal(out.api.said, 'stoppedAPI error · 529 · Overloaded', 'any other stop is no limit and no part of it');
 
   ctx.assert.equal(
     await ctx.evaluate(`!!document.querySelector('#slist > .gsep.lane[data-lane="stopped"]')`),

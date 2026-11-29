@@ -280,7 +280,8 @@ if ('sbStats' in prefs) {
 }
 
 // a card's parts chosen before it had agents to show (2026-11-02), before every part was one (2026-11-03: shown, as they
-// were), and before the snooze's mark and the pin were on by default (2026-11-25: on, once)
+// were), before the snooze's mark and the pin were on by default (2026-11-25: on, once), and before the tokens and the
+// limit (2026-11-29: on, once)
 if (Array.isArray(prefs.cardParts)) {
   if (!prefs.cardPartsSeen) prefs.cardParts.push('agents');
 
@@ -290,9 +291,13 @@ if (Array.isArray(prefs.cardParts)) {
 
   if (prefs.cardPartsSeen < 3 && !prefs.cardParts.includes('nap')) prefs.cardParts.push('nap');
   if (prefs.cardPartsSeen < 4 && !prefs.cardParts.includes('pin')) prefs.cardParts.push('pin');
+
+  if (prefs.cardPartsSeen < 5) {
+    for (const part of ['tokens', 'limit']) if (!prefs.cardParts.includes(part)) prefs.cardParts.push(part);
+  } // a chat's output tokens and a plan limit's "back at" (2026-11-29): on, once
 }
 
-prefs.cardPartsSeen = 4;
+prefs.cardPartsSeen = 5;
 
 const savePrefs = () => {
   try {

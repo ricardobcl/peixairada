@@ -96,10 +96,26 @@ export const endsTurn = message =>
     message.content.some(block => block?.type === 'tool_use')
   );
 
-/** A turn that ended on something other than an answer (2026-10-31, round XIII's S4), or null: an API error Claude Code
- *  wrote after its retries — a `<synthetic>` line flagged `isApiErrorMessage`, its words "API Error: …", `error` a kind
- *  (server_error, authentication_failed, invalid_request…) —, a reply the token limit cut, a refusal. */
+/** A turn that ended on something other than an answer (2026-10-31, round XIII's S4), or null: a plan limit and when it
+ *  resets (`why: 'limit'`), an API error Claude Code wrote after its retries — a `<synthetic>` line flagged
+ *  `isApiErrorMessage`, its words "API Error: …", `error` a kind (server_error, authentication_failed, invalid_request…)
+ *  —, a reply the token limit cut, a refusal. */
 export function stopOf(line, message, text, ts) {
+  // a plan limit (2026-11-29): Claude Code's line says which window and when it resets — `quotaLimits` (or
+  // apiErrorParams.rate_limit_info) {rateLimitType: five_hour | seven_day…, resetsAt: unix seconds}
+  const quota = line.quotaLimits || line.apiErrorParams?.rate_limit_info;
+
+  if (line.isApiErrorMessage && line.error === 'rate_limit' && Number.isFinite(quota?.resetsAt)) {
+    return {
+      why: 'limit',
+      limit: typeof quota.rateLimitType === 'string' ? quota.rateLimitType : null,
+      resetsAt: new Date(quota.resetsAt * 1000).toISOString(),
+      text: snippet(String(text || ''), 90) || null,
+      kind: 'rate_limit',
+      at: ts,
+    };
+  }
+
   if (line.isApiErrorMessage) {
     const detail = String(text || '').replace(/^API Error:\s*/i, '');
     const code = /^(\d{3})\b/.exec(detail)?.[1];

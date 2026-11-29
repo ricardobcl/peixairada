@@ -418,21 +418,33 @@ function askHtml(session) {
 
 /** A turn that stopped short (2026-10-31, round XIII's S4): the server's `stopped` — an API error after its retries, the
  *  token limit, a refusal — on a ready card, why in words and in the attention colour, at every card size; no lane of
- *  its own. Your next word clears it. */
+ *  its own. Your next word clears it. A plan limit (2026-11-29) says which and when it is back, from Claude Code's own
+ *  line (`resetsAt`), a card part of its own (`limit`). */
 const STOP_SAID = { max_tokens: 'cut short at the token limit', refusal: 'declined to answer' };
+
+const LIMIT_SAID = {
+  five_hour: 'session limit',
+  seven_day: 'week limit',
+  seven_day_opus: 'Opus week limit',
+  seven_day_sonnet: 'Sonnet week limit',
+};
 
 const stoppedSaid = session =>
   !session.done && !asking(session) && session.status !== 'working' && session.stopped
-    ? session.stopped.why === 'api'
-      ? `API error${session.stopped.text ? ` · ${session.stopped.text}` : ''}`
-      : STOP_SAID[session.stopped.why] || 'no answer'
+    ? session.stopped.why === 'limit'
+      ? `${LIMIT_SAID[session.stopped.limit] || 'plan limit'} · back ${uWhenAt(session.stopped.resetsAt)}`
+      : session.stopped.why === 'api'
+        ? `API error${session.stopped.text ? ` · ${session.stopped.text}` : ''}`
+        : STOP_SAID[session.stopped.why] || 'no answer'
     : '';
 
 function stopHtml(session) {
   const said = stoppedSaid(session);
 
   if (!said) return '';
-  return `<div class="state stopped" title="${esc(`Its last turn stopped short, with no answer — ${said}. A word from you carries on`)}">${ICON.stop}<b>stopped</b><span class="q">${esc(said)}</span></div>`;
+  const limit = session.stopped.why === 'limit';
+
+  return `<div class="state stopped${limit ? ' limit' : ''}" title="${esc(limit ? `Claude Code stopped on a plan limit${session.stopped.text ? `: ${session.stopped.text}` : ''} — ${said}. A word from you carries on` : `Its last turn stopped short, with no answer — ${said}. A word from you carries on`)}">${ICON.stop}<b>stopped</b><span class="q">${esc(said)}</span></div>`;
 }
 
 /** The chat's PRs come round to you, the newest move first. */

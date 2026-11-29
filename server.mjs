@@ -87,7 +87,7 @@ export {
   toolResultSnippet,
 } from './server/transcript/text.mjs';
 export { updateParts } from './server/update.mjs';
-export { usageWindows } from './server/usage.mjs';
+export { noteSamples, usageSamples, usageWindows, SAMPLE_GAP_MS } from './server/usage.mjs';
 export { cronNext, nextWake, pruneWakes } from './server/wakes.mjs';
 export { ensureWorktree, linkModules, sweepWorktrees, switchGuard } from './server/worktrees.mjs';
 

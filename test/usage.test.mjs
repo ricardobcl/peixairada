@@ -41,21 +41,127 @@ test("a Max plan: the rolling windows and a model's own week", () => {
   assert.deepEqual(other, ['nimbus_quill']);
 });
 
-test('the five-hour window is gone: a field or a row still naming it is no window (2026-11-02)', () => {
-  for (const utilization of [42, 0, null]) {
-    const { windows, other } = usageWindows({
-      five_hour: { utilization, resets_at: at },
-      seven_day: { utilization: 22, resets_at: at },
-      limits: [{ kind: 'session', percent: utilization, resets_at: at, label: 'Session' }],
-    });
+test('the five-hour window is the session again, first; never a codename bucket (2026-11-29)', () => {
+  const { windows, other } = usageWindows({
+    five_hour: { utilization: 42, resets_at: at, locked_reason: null },
+    seven_day: { utilization: 22, resets_at: at },
+  });
 
-    assert.deepEqual(
-      windows.map(usageWindow => usageWindow.key),
-      ['seven_day'],
-    );
+  assert.deepEqual(
+    windows.map(usageWindow => [usageWindow.key, usageWindow.label, usageWindow.percent]),
+    [
+      ['five_hour', 'session', 42],
+      ['seven_day', 'week · all models', 22],
+    ],
+  );
 
-    assert.deepEqual(other, []);
-  }
+  assert.deepEqual(other, []);
+
+  // no field, a row: the row is the window
+  assert.deepEqual(
+    usageWindows({ limits: [{ kind: 'session', group: 'session', percent: 7, resets_at: at }] }).windows.map(
+      usageWindow => [usageWindow.key, usageWindow.percent],
+    ),
+    [['five_hour', 7]],
+  );
+
+  assert.equal(
+    usageWindows({ five_hour: { utilization: 100, resets_at: at, locked_reason: 'session_limit' } }).windows[0].locked,
+    'session_limit',
+  );
+});
+
+// The answer of 2026-11-29 on this account, its numbers as they were
+const TODAY = {
+  five_hour: { utilization: 32, resets_at: '2026-11-29T21:30:00.178548+00:00', locked_reason: null },
+  seven_day: { utilization: 78, resets_at: '2026-11-30T13:00:00.178570+00:00', locked_reason: null },
+  seven_day_opus: null,
+  cinder_cove: null,
+  pace: null,
+  indicator: null,
+  extra_usage: { is_enabled: false, monthly_limit: null, used_credits: null, utilization: null, currency: null },
+  limits: [
+    {
+      kind: 'session',
+      group: 'session',
+      percent: 32,
+      severity: 'normal',
+      resets_at: '2026-11-29T21:30:00.178548+00:00',
+      scope: null,
+      is_active: false,
+    },
+    {
+      kind: 'weekly_all',
+      group: 'weekly',
+      percent: 78,
+      severity: 'warning',
+      resets_at: '2026-11-30T13:00:00.178570+00:00',
+      scope: null,
+      is_active: true,
+    },
+  ],
+  spend: {
+    used: { amount_minor: 0, currency: 'USD', exponent: 2 },
+    limit: null,
+    percent: 0,
+    enabled: false,
+    balance: null,
+    can_purchase_credits: false,
+  },
+  seven_day_breakdown: {
+    as_of: '2026-11-29T20:19:01.190255+00:00',
+    window_started_at: '2026-11-23T13:00:00.178570+00:00',
+    rows: [
+      { key: 'claude_code', display_name: 'Claude Code', percent: 76, percent_of_limit: 59 },
+      { key: 'chat', display_name: 'Chats', percent: 0, percent_of_limit: 0 },
+      { key: 'cowork', display_name: 'Cowork', percent: 24, percent_of_limit: 19 },
+      { key: 'other', display_name: 'Other', percent: 0, percent_of_limit: 0 },
+    ],
+  },
+};
+
+test("today's answer: each window's severity and whether it is in force, the week by product, the credits", () => {
+  const { windows, other, products, credits } = usageWindows(TODAY);
+
+  assert.deepEqual(windows, [
+    {
+      key: 'five_hour',
+      label: 'session',
+      percent: 32,
+      resetsAt: TODAY.five_hour.resets_at,
+      severity: 'normal',
+      active: false,
+    },
+    {
+      key: 'seven_day',
+      label: 'week · all models',
+      percent: 78,
+      resetsAt: TODAY.seven_day.resets_at,
+      severity: 'warning',
+      active: true,
+      startsAt: '2026-11-23T13:00:00.178570+00:00',
+    },
+  ]);
+
+  assert.deepEqual(other, []);
+
+  assert.deepEqual(products, {
+    startedAt: '2026-11-23T13:00:00.178570+00:00',
+    rows: [
+      { key: 'claude_code', name: 'Claude Code', points: 59, share: 76 },
+      { key: 'chat', name: 'Chats', points: 0, share: 0 },
+      { key: 'cowork', name: 'Cowork', points: 19, share: 24 },
+      { key: 'other', name: 'Other', points: 0, share: 0 },
+    ],
+  });
+
+  assert.deepEqual(credits, { enabled: false, used: 0, limit: null, balance: null, currency: 'USD' });
+
+  assert.deepEqual(
+    usageWindows({ seven_day: { utilization: 1, resets_at: at } }).products,
+    null,
+    'none sent, none said',
+  );
 });
 
 test('a monthly spend cap: one window, its dollars from extra_usage, in whole units', () => {
@@ -84,6 +190,8 @@ test('a monthly spend cap: one window, its dollars from extra_usage, in whole un
       used: 271.4,
       limit: 500,
       currency: 'USD',
+      severity: 'normal',
+      active: true,
     },
   ]);
 });
@@ -157,4 +265,33 @@ test('a grant counted in dollars keeps its label and amounts', () => {
   assert.deepEqual(windows, [
     { key: 'wattle_ember', label: 'Team credit', percent: 40, resetsAt: null, used: 20, limit: 50, currency: 'USD' },
   ]);
+});
+
+test('the windows over time: a point where the number moved, a run as its ends, a gap left open (2026-11-29)', async () => {
+  const { noteSamples, usageSamples, SAMPLE_GAP_MS } = await import('../server.mjs');
+  const reset = new Date(Date.now() + 3 * 3600_000).toISOString();
+  const t0 = Date.now() - 2 * 3600_000;
+  const win = percent => [{ key: 'five_hour', label: 'session', percent, resetsAt: reset }];
+  const step = 60_000;
+
+  noteSamples(win(10), t0);
+  noteSamples(win(10), t0 + step);
+  noteSamples(win(10), t0 + 2 * step); // a run of 10: its first and its last poll
+  noteSamples(win(10), t0 + 2 * step); // the cache's answer again: nothing
+  noteSamples(win(12), t0 + 3 * step);
+  noteSamples(win(12), t0 + 3 * step + SAMPLE_GAP_MS + 1); // after a gap: not joined to the one before
+
+  assert.deepEqual(usageSamples(win(12)).five_hour, [
+    [t0, 10, 0],
+    [t0 + 2 * step, 10, 1],
+    [t0 + 3 * step, 12, 1],
+    [t0 + 3 * step + SAMPLE_GAP_MS + 1, 12, 0],
+  ]);
+
+  // the next window — resets_at hours on — starts with nothing of the last
+  const next = new Date(Date.parse(reset) + 5 * 3600_000).toISOString();
+
+  noteSamples([{ key: 'five_hour', label: 'session', percent: 1, resetsAt: next }], t0 + 4 * 3600_000);
+  assert.deepEqual(usageSamples([{ key: 'five_hour', resetsAt: next }]).five_hour, [[t0 + 4 * 3600_000, 1, 0]]);
+  assert.deepEqual(usageSamples(win(12)), {}, "the old window's samples are no answer's now");
 });

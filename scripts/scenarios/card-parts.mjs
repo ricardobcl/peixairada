@@ -76,7 +76,7 @@ export default async function (ctx) {
 
   assert.equal(
     parts,
-    'age agents branch fable live move nap pin prs rounds tab tick tickets unread watch where',
+    'age agents branch fable limit live move nap pin prs rounds tab tick tickets tokens unread watch where', // the tokens and the limit 2026-11-29
     'every part on it',
   );
 

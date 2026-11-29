@@ -1,31 +1,43 @@
-// The plan usage (2026-09-24; the status bar's since 2026-10-09, and only there since 2026-10-14 — the list's foot had
-// its tags and rings): a pie and a percent per limit in the bar, "T 42%  1W 75%  F 95%", and over it, on a click, a row
-// per window with its bar, the tick of the window's clock, the percent and the time to reset — and for a cap in money
-// (2026-10-08) what is spent of it. What this checks is the page's half against a faked /api/usage (the test server
-// runs with USAGE=off, which is the first thing checked: no usage in the bar at all): the meters, the rows and their
-// colours, the ticks only where a window's length is known, the panel on a click, and a failure — the last numbers
-// kept, dimmed, the error on hover; with no numbers yet, the error itself.
+// The plan usage (2026-09-24; the status bar's since 2026-10-09; the glyph and the panel 2026-11-29, round one's A3 and
+// B1): in the bar one glyph — the session a pie inside the fullest other window's ring — and their two numbers; over
+// it, on a click, the panel: what is so (a limit reached, else the window furthest ahead of its clock, else the one in
+// force), a row per window with its bar, the tick of its clock, when it resets and how much of it is gone, a window's
+// polled samples against its clock (a gap in the polls a gap in the line), the week by product, this machine's chats'
+// four token counts by project, the usage credits — and for a cap in money what is spent of it. A chat's card carries
+// its output tokens this week, a part Settings can hide. What this checks is the page's half against a faked
+// /api/usage and /api/tokens (the test server runs with USAGE=off, which is the first thing checked: no usage in the
+// bar at all), and a failure — the last numbers kept, dimmed, the error said; with no numbers yet, the error itself.
 export const meta = { server: true, fixture: 'auto' };
 
-// /api/usage answered by the page itself. The mode lives in sessionStorage so a reload can start in it.
-const STUB = `(() => {
-  const real = window.fetch, soon = h => new Date(Date.now() + h * 3600e3).toISOString();
+// /api/usage and /api/tokens answered by the page itself. The mode lives in sessionStorage so a reload can start in it.
+const STUB = chatId => `(() => {
+  const real = window.fetch, soon = h => new Date(Date.now() + h * 3600e3).toISOString(), ago = m => Date.now() - m * 60e3;
   window.__usage = { calls: 0 };
   const answer = (body, status = 200) => Promise.resolve(new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } }));
   window.fetch = (u, o) => {
+    if (String(u).includes('/api/tokens')) {
+      return answer({ ready: true, since: new Date(Date.now() - 84 * 3600e3).toISOString(), chats: { '${chatId}': [90, 465643, 7179079, 102265], 'not-a-chat-here': [1, 2, 3, 4] } });
+    }
     if (!String(u).includes('/api/usage')) return real(u, o);
     __usage.calls++;
     if (sessionStorage.getItem('usageMode') === 'fail') return answer({ error: 'keychain access refused (allow \`security\` when asked)' }, 503);
     // an enterprise seat capped in money (2026-10-08): the server's spend window, its dollars in whole units
     if (sessionStorage.getItem('usageMode') === 'cap') return answer({ windows: [
-      { key: 'spend:monthly', label: 'spend · this month', percent: 54, resetsAt: soon(24 * 15), period: 'monthly', used: 271.4, limit: 500, currency: 'USD' },
-    ], other: [], fetchedAt: new Date().toISOString() });
+      { key: 'spend:monthly', label: 'spend · this month', percent: 45, resetsAt: soon(24 * 15), period: 'monthly', used: 225.4, limit: 500, currency: 'USD' },
+    ], other: [], products: null, credits: null, samples: {}, fetchedAt: new Date().toISOString() });
     return answer({ windows: [
-      { key: 'spend:daily', label: 'spend · today', percent: 42, resetsAt: soon(12), period: 'daily' },
-      { key: 'seven_day', label: 'week · all models', percent: 75, resetsAt: soon(84) },
+      { key: 'five_hour', label: 'session', percent: 32, resetsAt: soon(1), severity: 'normal', active: false },
+      { key: 'seven_day', label: 'week · all models', percent: 75, resetsAt: soon(84), severity: 'warning', active: true },
       { key: 'limits:weekly_scoped:Fable', label: 'week · Fable', percent: 95, resetsAt: soon(84) },
       { key: 'cinder_cove', label: 'Claude Code & Cowork credit', percent: 12, resetsAt: null },
-    ], other: [], fetchedAt: new Date().toISOString() });
+    ], other: [],
+    products: { startedAt: new Date(Date.now() - 84 * 3600e3).toISOString(), rows: [
+      { key: 'claude_code', name: 'Claude Code', points: 59, share: 76 }, { key: 'chat', name: 'Chats', points: 0, share: 0 },
+      { key: 'cowork', name: 'Cowork', points: 16, share: 24 }, { key: 'other', name: 'Other', points: 0, share: 0 } ] },
+    credits: { enabled: false, used: 0, limit: null, balance: null, currency: 'USD' },
+    // the session polled for its first 3 h: two runs, a gap, a lone poll, then on again
+    samples: { five_hour: [[ago(230), 4, 0], [ago(200), 10, 1], [ago(198), 18, 1], [ago(150), 18, 1], [ago(100), 24, 0], [ago(40), 30, 0], [ago(38), 32, 1], [ago(2), 32, 1]] },
+    fetchedAt: new Date().toISOString() });
   };
 })()`;
 
@@ -35,11 +47,17 @@ const bar = ctx =>
       `JSON.stringify((() => {
   const u = document.querySelector('#sbar .us'), panel = document.querySelector('#sbar .sbpanel');
   return { shown: !!u, stale: !!u?.classList.contains('stale'), open: !!panel, title: u?.title || '', note: u?.querySelector('.unote')?.textContent || null,
-    meters: u ? [...u.querySelectorAll('.m')].map(m => m.textContent.trim()) : [],
-    rows: [...(panel?.querySelectorAll('.urow') || [])].map(row => { const bar = row.querySelector('.ubar'), tick = bar.querySelector('b');
-      return { label: row.querySelector('.ul').textContent, pct: row.querySelector('.up').textContent, reset: row.querySelector('.ur').textContent,
-        colour: row.querySelector('.ubar i').style.getPropertyValue('--u'), tick: tick ? Math.round(parseFloat(tick.style.left)) : null,
-        money: row.querySelector('.umoney')?.textContent || null }; }) };
+    glyph: !!u?.querySelector('svg.ug'), nums: u ? [...u.querySelectorAll('.un > b')].map(b => b.textContent) : [], said: u?.querySelector('.vh')?.textContent || null,
+    head: panel?.querySelector('.uhd span:last-child')?.textContent || null, err: panel?.querySelector('.uerr')?.textContent || null,
+    verdict: panel ? [panel.querySelector('.uverd b')?.textContent || null, panel.querySelector('.uverd span')?.textContent || null] : null,
+    rows: [...(panel?.querySelectorAll('.uw') || [])].map(row => { const bar = row.querySelector('.ubar'), tick = bar.querySelector('b');
+      return { label: row.querySelector('.l1 .n').textContent, pct: row.querySelector('.l1 .p').textContent, reset: row.querySelector('.l3 span').textContent,
+        gone: row.querySelector('.l3 span:last-child').textContent, colour: bar.querySelector('i').style.getPropertyValue('--u'), tick: tick ? Math.round(parseFloat(tick.style.left)) : null }; }),
+    tabs: [...(panel?.querySelectorAll('.ugt [data-ug]') || [])].map(b => [b.dataset.ug, b.getAttribute('aria-pressed')]),
+    graph: panel?.querySelector('.ugr') ? { d: panel.querySelector('.ugr .ln')?.getAttribute('d') || '', dots: panel.querySelectorAll('.ugr .dt').length, end: !!panel.querySelector('.ugr .end'), even: !!panel.querySelector('.ugr .even') } : null,
+    products: panel?.querySelector('.usplit') ? { left: panel.querySelector('.usplit .h span:last-child').textContent, legend: [...panel.querySelectorAll('.usplit .legend span')].map(s => s.textContent) } : null,
+    projects: panel?.querySelector('.uproj') ? [...panel.querySelectorAll('.uproj > .n')].map(n => [n.textContent, ...(() => { const cells = []; let el = n.nextElementSibling; while (el && el.classList.contains('v')) { cells.push(el.textContent); el = el.nextElementSibling; } return cells; })()]) : null,
+    credits: panel?.querySelector('.ucred')?.textContent || null };
 })())`,
     )
     .then(JSON.parse);
@@ -61,48 +79,124 @@ export default async function (ctx) {
   await ctx.sleep(300);
   ctx.assert.equal((await bar(ctx)).shown, false, 'no usage in the bar');
 
-  // Numbers, from the stub: a pie and a percent per limit, the credit grant only in the rows
-  await ctx.send('Page.addScriptToEvaluateOnNewDocument', { source: STUB });
+  // Numbers, from the stub: one glyph, the session's number and the fullest other window's
+  await ctx.send('Page.addScriptToEvaluateOnNewDocument', { source: STUB(ctx.fixture.chats[0].id) });
   await ctx.reload();
   await board();
-  await ctx.waitFor(`document.querySelectorAll('#sbar .us .m').length === 3`, { what: 'the meters' });
+
+  await ctx.waitFor(`document.querySelectorAll('#sbar .us .un > b').length === 2`, {
+    what: 'the glyph and its numbers',
+  });
+
   out.rest = await bar(ctx);
+  ctx.assert.equal(out.rest.glyph, true, 'the two-ring glyph');
 
   ctx.assert.deepEqual(
-    out.rest.meters,
-    ['T42%', '1W75%', 'F!95%'],
-    'a tag and a percent for each limit — the credit grant only in the rows',
+    out.rest.nums,
+    ['32', '!95'],
+    "the session's, then the fullest other window's — Fable's week, at the ink's !",
   );
 
-  ctx.assert.equal(out.rest.open, false, 'the rows out of sight');
+  ctx.assert.equal(out.rest.said, 'session 32%, week · Fable 95%', 'and in words, out of sight');
 
-  // A click: the rows over the bar; again, or a click elsewhere, and they go
+  ctx.assert.match(
+    out.rest.title,
+    /Claude Code & Cowork credit: 12% used/,
+    'a credit grant in the tooltip, not the glyph',
+  );
+
+  ctx.assert.equal(out.rest.open, false, 'the panel out of sight');
+
+  // The card's output tokens this week, from /api/tokens, written after the render
+  const first = ctx.fixture.chats[0].id;
+
+  await ctx.waitFor(`document.querySelector('#slist > .card[data-id="${first}"] .otk')?.textContent === '102k out'`, {
+    what: "the card's output tokens",
+  });
+
+  out.card = await ctx.evaluate(
+    `(el => ({ text: el.textContent, tip: el.title, shown: getComputedStyle(el).display }))(document.querySelector('#slist > .card[data-id="${first}"] .otk'))`,
+  );
+
+  ctx.assert.match(out.card.tip, /102,265 output tokens · input 90 · cache writes 465,643 · cache reads 7,179,079/);
+
+  out.cardHidden = await ctx.evaluate(
+    `(s => { s.dataset.hide = (s.dataset.hide + ' tokens').trim(); const shown = getComputedStyle(document.querySelector('#slist > .card[data-id="${first}"] .otk')).display; s.dataset.hide = s.dataset.hide.replace(/ ?tokens$/, ''); return shown; })(document.querySelector('#sessions'))`,
+  );
+
+  ctx.assert.equal(out.cardHidden, 'none', 'a card part: Settings › Chat list hides it');
+
+  // A click: the panel over the bar
   await click();
-  await ctx.waitFor(`document.querySelectorAll('#sbar .sbpanel .urow').length === 4`, { what: 'four rows' });
-  out.rows = await bar(ctx);
+  await ctx.waitFor(`document.querySelectorAll('#sbar .sbpanel .uw').length === 4`, { what: 'four rows' });
+  out.panel = await bar(ctx);
+
+  ctx.assert.deepEqual(out.panel.verdict, [
+    'Ahead of pace.',
+    out.panel.verdict[1]?.startsWith('Fable’s week is 95% used with 50% of it gone. It resets ')
+      ? out.panel.verdict[1]
+      : 'Fable’s week is 95% used with 50% of it gone. It resets …',
+  ]);
 
   ctx.assert.deepEqual(
-    out.rows.rows.map(row => row.pct),
-    ['42%', '75%', '95%', '12%'],
+    out.panel.rows.map(row => [row.label, row.pct]),
+    [
+      ['session', '32%'],
+      ['week · all models', '75%'],
+      ['week · Fable', '!95%'],
+      ['Claude Code & Cowork credit', '12%'],
+    ],
+    'the session first, a grant last',
   );
 
   ctx.assert.deepEqual(
-    out.rows.rows.map(row => row.colour),
+    out.panel.rows.map(row => row.colour),
     ['var(--spend)', 'var(--spend)', 'var(--ink)', 'var(--spend)'],
     "orange, the ink from 90: red is for asking (round XIX's S3)",
   );
 
-  // 12 h left of a day, 3 d 12 h of seven days: both clocks stand half way; a credit grant has no clock
+  // 1 h left of five, 84 h of seven days: the clocks at 80 % and half way; a credit grant has no clock
   ctx.assert.deepEqual(
-    out.rows.rows.map(row => row.tick),
-    [50, 50, 50, null],
-    'a tick where the clock stands, where the window has one',
+    out.panel.rows.map(row => row.tick),
+    [80, 50, 50, null],
   );
 
   ctx.assert.deepEqual(
-    out.rows.rows.map(row => row.reset),
-    ['12h 0m', '3d 12h', '3d 12h', ''],
+    out.panel.rows.map(row => row.gone),
+    ['80% of it gone', '50% of it gone', '50% of it gone', ''],
   );
+
+  ctx.assert.match(out.panel.rows[0].reset, /^resets \d\d:\d\d · in 1h 0m$/);
+  ctx.assert.equal(out.panel.rows[3].reset, 'runs out, no reset');
+
+  // the graph: the lead's window first; the session's polls on its tab — two joined stretches, a lone poll a dot
+  ctx.assert.deepEqual(out.panel.tabs[2], ['limits:weekly_scoped:Fable', 'true'], 'the verdict’s window');
+  await ctx.evaluate(`document.querySelector('#sbar .upan [data-ug="five_hour"]').click()`);
+
+  await ctx.waitFor(
+    `document.querySelector('#sbar .upan [data-ug="five_hour"]')?.getAttribute('aria-pressed') === 'true'`,
+    { what: 'the session tab' },
+  );
+
+  out.graph = (await bar(ctx)).graph;
+  ctx.assert.equal(out.graph.even, true, 'the even pace');
+  ctx.assert.equal((out.graph.d.match(/M/g) || []).length, 3, `a stroke after each gap: ${out.graph.d}`);
+  ctx.assert.equal(out.graph.dots, 1, 'a poll joined to nothing on either side is a dot');
+  ctx.assert.equal(out.graph.end, true, 'the last poll marked');
+
+  ctx.assert.deepEqual(out.panel.products, {
+    left: '25% left',
+    legend: ['Claude Code 59%', 'Chats 0', 'Cowork 16%', 'Other 0'],
+  });
+
+  // the projects: this chat's project with its four counts, and a chat the board does not hold, apart
+  ctx.assert.ok(
+    out.panel.projects.some(row => row[1] === '90' && row[2] === '466k' && row[3] === '7.2M' && row[4] === '102k'),
+    `four counts: ${JSON.stringify(out.panel.projects)}`,
+  );
+
+  ctx.assert.ok(out.panel.projects.some(row => row[0] === 'not on the board'));
+  ctx.assert.equal(out.panel.credits, 'Usage credits offClaude waits at a limit');
 
   ctx.assert.ok(
     await ctx.evaluate(
@@ -112,35 +206,34 @@ export default async function (ctx) {
   );
 
   await ctx.shot(
-    '1-rows',
+    '1-panel',
     await ctx.evaluate(
-      `(r => ({ x: Math.max(0, r.right - 520), y: Math.max(0, r.top - 240), width: 520, height: 280 }))(document.querySelector('#sbar').getBoundingClientRect())`,
+      `(r => ({ x: Math.max(0, r.left - 10), y: Math.max(0, r.top - 10), width: r.width + 20, height: r.height + 50 }))(document.querySelector('#sbar .sbpanel').getBoundingClientRect())`,
     ),
   );
 
   await click();
-  ctx.assert.equal((await bar(ctx)).open, false, 'a second click puts them away');
+  ctx.assert.equal((await bar(ctx)).open, false, 'a second click puts it away');
   await click();
   await ctx.evaluate(`document.querySelector('#slist').click()`);
   ctx.assert.equal((await bar(ctx)).open, false, 'a click elsewhere too');
 
-  // A cap in money (2026-10-08): "$ 54%" in the bar, and in its row the amounts under the bar, the month's clock ticked
+  // A cap in money (2026-10-08): its ring alone, and in its row the amounts, the month's clock ticked
   await ctx.evaluate(`sessionStorage.setItem('usageMode', 'cap')`);
   await ctx.reload();
   await board();
 
-  await ctx.waitFor(`(document.querySelector('#sbar .us .m')?.textContent || '').startsWith('$')`, {
+  await ctx.waitFor(`[...document.querySelectorAll('#sbar .us .un > b')].map(b => b.textContent).join() === '45'`, {
     what: 'the cap in the bar',
   });
 
   await click();
-  await ctx.waitFor(`document.querySelectorAll('#sbar .sbpanel .urow').length === 1`, { what: 'its row' });
+  await ctx.waitFor(`document.querySelectorAll('#sbar .sbpanel .uw').length === 1`, { what: 'its row' });
   out.cap = await bar(ctx);
-  ctx.assert.deepEqual(out.cap.meters, ['$54%'], 'the cap, its tag a $');
 
   ctx.assert.deepEqual(
     out.cap.rows.map(row => [row.label, row.pct]),
-    [['spend · this month', '54%']],
+    [['spend · this month', '45%']],
   );
 
   ctx.assert.ok(
@@ -148,18 +241,15 @@ export default async function (ctx) {
     `the month's clock about half way: ${out.cap.rows[0].tick}`,
   );
 
-  ctx.assert.equal(
-    out.cap.rows[0].money,
-    '$271 of $500',
-    'what is spent of it, in its currency — whole units from 100 up',
-  );
+  ctx.assert.match(out.cap.rows[0].reset, /^\$225 of \$500 · resets /, 'what is spent of it, whole units from 100 up');
+  ctx.assert.equal(out.cap.verdict[0], 'On pace.', '45% with about half the month gone');
 
   await ctx.evaluate(`document.querySelector('#slist').click(); sessionStorage.removeItem('usageMode')`);
   await ctx.reload();
   await board();
-  await ctx.waitFor(`document.querySelectorAll('#sbar .us .m').length === 3`, { what: 'the windows back' });
+  await ctx.waitFor(`document.querySelectorAll('#sbar .us .un > b').length === 2`, { what: 'the windows back' });
 
-  // A failure once there are numbers: kept, dimmed, the error on hover. Two minutes on and back into view is due.
+  // A failure once there are numbers: kept, dimmed, the error said. Two minutes on and back into view is due.
   await ctx.evaluate(
     `sessionStorage.setItem('usageMode', 'fail'); { const real = Date.now; Date.now = () => real() + 3 * 60e3; } document.dispatchEvent(new Event('visibilitychange'))`,
   );
@@ -168,9 +258,13 @@ export default async function (ctx) {
     what: 'the usage marked stale',
   });
 
+  await click();
   out.stale = await bar(ctx);
-  ctx.assert.equal(out.stale.meters.length, 3, 'the last numbers stay');
+  ctx.assert.deepEqual(out.stale.nums, ['32', '!95'], 'the last numbers stay');
   ctx.assert.match(out.stale.title, /keychain access refused/, 'the error on hover');
+  ctx.assert.match(out.stale.head, /^kept from \d\d:\d\d$/);
+  ctx.assert.match(out.stale.err, /keychain access refused/, 'and said in the panel');
+  await click();
 
   // A failure with no numbers yet is a sentence
   await ctx.reload();

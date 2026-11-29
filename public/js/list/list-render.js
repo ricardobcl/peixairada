@@ -216,6 +216,7 @@ function renderSessionList(project) {
 
   fillLive($('#slist'));
   fillAges($('#slist'));
+  fillTokens($('#slist'));
   fillAgents();
   fadeSoon(); // the live line first: a wake-up's is an age to fill
   const opening = drawCards.opening;

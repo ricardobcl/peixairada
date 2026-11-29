@@ -16,6 +16,19 @@
 .card:hover .trow .time {
   opacity: 0.8;
 }
+/* a chat's output tokens this week (2026-11-29, fillTokens): a reading, quiet, before the age; empty, nothing */
+.card .trow .otk {
+  flex: none;
+  font-size: var(--fs-2xs);
+  line-height: 18px;
+  color: inherit;
+  opacity: 0.75;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.card .trow .otk:empty {
+  display: none;
+}
 /* on Fable (2026-09-27): a stylized F with a spark, in the accent — the card's own ink on the solid tint */
 .card .trow .fable {
   color: var(--accent);
@@ -525,7 +538,9 @@ code.icode {
 #sessions[data-hide~='fable'] .card .trow .fable,
 #sessions[data-hide~='unread'] .card .trow .badge,
 #sessions[data-hide~='move'] .card .state:is(.prmove, .prans),
-#sessions[data-hide~='live'] .card .state.live:not(.agwho) {
+#sessions[data-hide~='live'] .card .state.live:not(.agwho),
+#sessions[data-hide~='tokens'] .card .trow .otk,
+#sessions[data-hide~='limit'] .card .state.stopped.limit {
   display: none;
 }
 #sessions[data-even][data-hide~='move']:not([data-line]) .card .state:is(.prmove, .prans) {

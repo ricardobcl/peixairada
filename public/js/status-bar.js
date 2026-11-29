@@ -841,8 +841,9 @@ function renderBar() {
   if (!usage.off) {
     const ws = (usage.data?.windows || []).filter(win => !uGrant(win));
 
+    // the session a pie inside the fullest other window's ring, their numbers after it (2026-11-29, round one's A3)
     right.push(
-      `<button class="seg us${bar.open ? ' on' : ''}${usage.err && usage.data ? ' stale' : ''}" title="Claude plan usage${usage.err ? ` — ${esc(usage.err)}` : ''} — click for the rows">${ws.length ? ws.map(win => sbMeter(uShort(win), win.percent, `${win.percent}%`, uColor(win.percent), uTip(win), `${hotMark(win.percent)}${rn(`bu:${uShort(win)}`, win.percent)}%`)).join('') : `<span class="unote">usage: ${esc(usage.err || (usage.data ? 'nothing reported' : 'asking…'))}</span>`}</button>`,
+      `<button class="seg us${bar.open ? ' on' : ''}${usage.err && usage.data ? ' stale' : ''}" title="${esc(`Claude plan usage${usage.err ? ` — ${usage.err}` : ''}${usage.data?.windows?.length ? `\n${usage.data.windows.map(uTip).join('\n')}` : ''}\nClick for the panel`)}">${ws.length ? usageSeg(ws) : `<span class="unote">usage: ${esc(usage.err || (usage.data ? 'nothing reported' : 'asking…'))}</span>`}</button>`,
     );
   }
 
@@ -864,8 +865,6 @@ function renderBar() {
     `<span class="seg clock" title="${esc(now.toLocaleDateString([], { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }))}">${esc(now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }))}</span>`,
   );
 
-  const rows = usage.data?.windows || [];
-
   setHtml($('#sbLeft'), left.join(''));
 
   swimAt(
@@ -882,13 +881,7 @@ function renderBar() {
   schoolBar();
   bedLoad();
 
-  setHtml(
-    $('#sbRight'),
-    right.join('') +
-      (bar.open && rows.length
-        ? `<div class="sbpanel"><div class="uhd">plan usage</div><div class="urows">${usageRows(rows)}</div></div>`
-        : ''),
-  );
+  setHtml($('#sbRight'), right.join('') + (bar.open ? usagePanel() : ''));
 
   rollSoon();
 }
@@ -923,6 +916,14 @@ $('#sbar').addEventListener('click', event => {
     renderBar();
     return;
   }
+
+  const graphTab = event.target.closest('.upan [data-ug]');
+
+  if (graphTab) {
+    uGraphs.key = graphTab.dataset.ug;
+    renderBar();
+    return;
+  } // the panel's graph: which window
 
   if (event.target.closest('.conn')) {
     aboutOpen();

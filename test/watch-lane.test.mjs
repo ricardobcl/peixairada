@@ -325,3 +325,56 @@ test('a turn that stopped short says why; your next word clears it', () => {
   fold(session, said([{ type: 'tool_use', id: 'tz', name: 'Bash', input: {} }], 'max_tokens', 14));
   assert.equal(summary(session).stopped, null);
 });
+
+test('a plan limit stops the turn with its window and when it resets (2026-11-29)', () => {
+  const session = live('w5');
+  const words = "You've hit your 5-hour limit · resets 11pm (Europe/Lisbon)";
+
+  fold(session, user('carry on', 0));
+
+  // the line as Claude Code 2.1.332 wrote it on 2026-11-28, its codes and quota as they were
+  fold(
+    session,
+    said([{ type: 'text', text: words }], 'stop_sequence', 1, {
+      isApiErrorMessage: true,
+      error: 'rate_limit',
+      apiErrorStatus: 429,
+      apiError: 'usage_limit_reached',
+      apiErrorParams: { rate_limit_info: { status: 'rejected', resetsAt: 1795906800, rateLimitType: 'five_hour' } },
+      quotaLimits: { status: 'rejected', resetsAt: 1795906800, rateLimitType: 'five_hour' },
+      message: {
+        role: 'assistant',
+        model: '<synthetic>',
+        id: 'mq',
+        content: [{ type: 'text', text: words }],
+        stop_reason: 'stop_sequence',
+      },
+    }),
+  );
+
+  assert.deepEqual(
+    { ...summary(session).stopped, at: null },
+    {
+      why: 'limit',
+      limit: 'five_hour',
+      resetsAt: '2026-11-28T23:00:00.000Z',
+      text: words,
+      kind: 'rate_limit',
+      at: null,
+    },
+  );
+
+  fold(session, user('again', 2));
+  assert.equal(summary(session).stopped, null, 'your word clears it, as any stop');
+
+  // a rate limit with no quota on its line is an API error as before
+  fold(
+    session,
+    said([{ type: 'text', text: 'API Error: 429 rate limited' }], 'stop_sequence', 3, {
+      isApiErrorMessage: true,
+      error: 'rate_limit',
+    }),
+  );
+
+  assert.equal(summary(session).stopped.why, 'api');
+});

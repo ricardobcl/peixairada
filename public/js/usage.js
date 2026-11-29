@@ -9,8 +9,9 @@
 const USAGE_EVERY_MS = 120e3;
 const usage = { data: null, err: '', off: false, at: 0, fails: 0, busy: false };
 // Each window's tag (2026-09-28): the window's length, or a model's initial for its own week (F for Fable), CR for a
-// credit grant — and $ for a cap counted in money (2026-10-08: a plan's monthly spend cap, extra usage).
-const USAGE_SHORT = { seven_day: '1W', seven_day_opus: 'O', seven_day_sonnet: 'S', cinder_cove: 'CR' };
+// credit grant — and $ for a cap counted in money (2026-10-08: a plan's monthly spend cap, extra usage). 5H the session,
+// back (2026-11-29).
+const USAGE_SHORT = { five_hour: '5H', seven_day: '1W', seven_day_opus: 'O', seven_day_sonnet: 'S', cinder_cove: 'CR' };
 
 const uShort = win =>
   USAGE_SHORT[win.key] ||
@@ -43,15 +44,17 @@ const uColor = percent => (percent >= 90 ? 'var(--ink)' : 'var(--spend)'); // re
 // How far through its window the clock is, 0–1 — for the windows whose length is known; a credit grant has none. A
 // month is the calendar month before its reset.
 const uSpan = (key, win = {}) =>
-  /^seven_day|^limits:weekly/.test(key) || win.period === 'weekly'
-    ? 7 * 86400e3
-    : win.period === 'daily'
-      ? 86400e3
-      : win.period === 'monthly' && win.resetsAt
-        ? (resetAt => resetAt - new Date(resetAt).setUTCMonth(new Date(resetAt).getUTCMonth() - 1))(
-            new Date(win.resetsAt).getTime(),
-          )
-        : 0;
+  key === 'five_hour'
+    ? 5 * 3600e3
+    : /^seven_day|^limits:weekly/.test(key) || win.period === 'weekly'
+      ? 7 * 86400e3
+      : win.period === 'daily'
+        ? 86400e3
+        : win.period === 'monthly' && win.resetsAt
+          ? (resetAt => resetAt - new Date(resetAt).setUTCMonth(new Date(resetAt).getUTCMonth() - 1))(
+              new Date(win.resetsAt).getTime(),
+            )
+          : 0;
 
 const uPace = win => {
   const len = uSpan(win.key, win);
@@ -61,6 +64,14 @@ const uPace = win => {
   const gone = 1 - (end - Date.now()) / len;
 
   return gone >= 0 && gone <= 1 ? gone : null;
+};
+
+/** When a window began: the week's from the answer (seven_day_breakdown), else its reset less its length. */
+const uStart = win => {
+  const len = uSpan(win.key, win);
+  const said = Date.parse(win.startsAt);
+
+  return Number.isFinite(said) ? said : len && win.resetsAt ? new Date(win.resetsAt).getTime() - len : null;
 };
 
 const untilReset = iso => {
@@ -80,16 +91,305 @@ const uTip = win => {
   return `${win.label}: ${win.percent}% used${win.limit != null ? ` — ${uSpent(win)}` : ''}${gone != null ? ` · ${Math.round(gone * 100)}% of the window gone` : ''}${win.resetsAt ? ` · resets ${new Date(win.resetsAt).toLocaleString()}` : ''}`;
 };
 
-/** A row per window — name, bar with its clock's tick, percent, time to reset, and money for a cap in it — the status
- *  bar's panel. */
-const usageRows = ws =>
-  ws
-    .map(win => {
-      const gone = uPace(win);
+// ---- the bar's glyph and the panel (2026-11-29): the session back, every number the endpoint's or the clock's ----------
+// The glyph (round one's A3): the session a pie inside a ring, the ring the fullest of the other windows that reset —
+// the week, a model's own week, a cap in money —, their numbers after it in the same order, inside out. The panel
+// (B1): what is so, said first — a limit reached and when it is back, else the window furthest ahead of its clock, else
+// the one in force —, a row per window, the window's polled samples against its clock, the week by product, this
+// machine's chats' token counts by project, the usage credits. Nothing is forecast: "ahead of pace" is used past the
+// share of the window gone, both known now.
+const uRingWin = ws =>
+  ws.filter(win => win.key !== 'five_hour').sort((one, two) => two.percent - one.percent)[0] || null;
 
-      return `<div class="urow" title="${esc(uTip(win))}"><span class="ul">${esc(win.label)}</span><span class="ubar"><i style="width:${Math.min(100, win.percent)}%;--u:${uColor(win.percent)}"></i>${gone != null ? `<b style="left:${(gone * 100).toFixed(1)}%"></b>` : ''}</span><span class="up">${win.percent}%</span><span class="ur">${untilReset(win.resetsAt)}</span>${win.limit != null ? `<span class="umoney">${esc(uSpent(win))}</span>` : ''}</div>`;
-    })
-    .join('');
+const uArc = (radius, from, to) => {
+  const at = turn => [9 + radius * Math.sin(2 * Math.PI * turn), 9 - radius * Math.cos(2 * Math.PI * turn)];
+  const [ax, ay] = at(from);
+  const [bx, by] = at(Math.min(to, from + 0.9999));
+
+  return `M${ax.toFixed(2)} ${ay.toFixed(2)}A${radius} ${radius} 0 ${to - from > 0.5 ? 1 : 0} 1 ${bx.toFixed(2)} ${by.toFixed(2)}`;
+};
+
+/** The two-ring glyph, 18 px: the ring a window's arc on its track, the pie in it the session. */
+function usageGlyph(ring, inner) {
+  const part = win => Math.max(0, Math.min(100, win.percent)) / 100;
+
+  const arc = ring
+    ? part(ring) >= 0.999
+      ? `<circle cx="9" cy="9" r="7" fill="none" stroke="${uColor(ring.percent)}" stroke-width="2.2"/>`
+      : part(ring) > 0
+        ? `<path d="${uArc(7, 0, part(ring))}" fill="none" stroke="${uColor(ring.percent)}" stroke-width="2.2"/>`
+        : ''
+    : '';
+
+  const pie = inner
+    ? part(inner) >= 0.999
+      ? `<circle cx="9" cy="9" r="3.9" fill="${uColor(inner.percent)}"/>`
+      : part(inner) > 0
+        ? `<path d="M9 9L9 5.1${uArc(3.9, 0, part(inner)).replace(/^M[^A]+/, '')}Z" fill="${uColor(inner.percent)}"/>`
+        : ''
+    : '';
+
+  return `<svg class="ug" width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><circle cx="9" cy="9" r="7" fill="none" stroke="var(--utrack)" stroke-width="2.2"/>${arc}${inner ? '<circle cx="9" cy="9" r="3.9" fill="var(--utrack)"/>' : ''}${pie}</svg>`;
+}
+
+/** The bar's segment: the glyph, then the session's number and the ring's. */
+function usageSeg(ws) {
+  const inner = ws.find(win => win.key === 'five_hour') || null;
+  const ring = uRingWin(ws);
+  const num = (win, key) => `<b>${hotMark(win.percent)}${rn(`bu:${key}`, win.percent)}</b>`;
+  const shown = [inner, ring].filter(Boolean);
+
+  return `${usageGlyph(ring, inner)}<span class="un">${shown.map((win, index) => num(win, index ? 'ring' : 'in')).join('<s>·</s>')}%</span><span class="vh">${esc(shown.map(win => `${win.label} ${win.percent}%`).join(', '))}</span>`;
+}
+
+const uWhenAt = ts => {
+  const said = whenSay(ts);
+
+  return /^\d/.test(said) ? `at ${said}` : said;
+};
+
+const uCap = text => text.charAt(0).toUpperCase() + text.slice(1);
+
+const uName = win =>
+  win.key === 'five_hour'
+    ? 'the session'
+    : win.key === 'seven_day'
+      ? 'the week'
+      : win.period === 'monthly'
+        ? 'this month'
+        : win.period === 'daily'
+          ? 'today'
+          : win.period === 'weekly'
+            ? 'this week'
+            : win.label.replace(/^week · (.+)$/, '$1’s week');
+
+const uLimitName = win =>
+  win.key === 'five_hour'
+    ? 'session limit'
+    : win.key === 'seven_day'
+      ? 'week limit'
+      : win.limit != null
+        ? 'spend cap'
+        : `${win.label.replace(/^week · (.+)$/, '$1’s week')} limit`;
+
+/** What is so, in a sentence: a limit reached, else the window furthest ahead of its clock, else the one in force. */
+function uVerdict(ws) {
+  const timed = ws.filter(win => uPace(win) != null);
+
+  if (!timed.length) return null;
+  const full = timed.find(win => win.percent >= 100);
+
+  if (full) {
+    return {
+      kind: 'out',
+      win: full,
+      head: `${uCap(uLimitName(full))} reached.`,
+      say: `Back ${uWhenAt(full.resetsAt)}.`,
+    };
+  }
+
+  const lead = win => win.percent - uPace(win) * 100;
+  const ahead = timed.filter(win => lead(win) > 0).sort((one, two) => lead(two) - lead(one))[0];
+  const win = ahead || timed.find(found => found.active) || [...timed].sort((one, two) => two.percent - one.percent)[0];
+
+  return {
+    kind: ahead ? 'ahead' : 'pace',
+    win,
+    head: ahead ? 'Ahead of pace.' : 'On pace.',
+    say: `${uCap(uName(win))} is ${win.percent}% used with ${Math.round(uPace(win) * 100)}% of it gone. It resets ${uWhenAt(win.resetsAt)}.`,
+  };
+}
+
+const uRow = win => {
+  const gone = uPace(win);
+
+  return `<div class="uw" title="${esc(uTip(win))}"><div class="l1"><span class="n">${esc(win.label)}</span><span class="p">${hotMark(win.percent)}${win.percent}%</span></div><span class="ubar"><i style="width:${Math.min(100, win.percent)}%;--u:${uColor(win.percent)}"></i>${gone != null ? `<b style="left:${(gone * 100).toFixed(1)}%"></b>` : ''}</span><div class="l3"><span>${win.limit != null ? `${esc(uSpent(win))} · ` : ''}${win.resetsAt ? `resets ${esc(whenSay(win.resetsAt))} · in ${untilReset(win.resetsAt)}` : 'runs out, no reset'}</span><span>${gone != null ? `${Math.round(gone * 100)}% of it gone` : ''}</span></div></div>`;
+};
+
+/** A window's polled samples against its clock: the even pace a diagonal, a gap in the polling a gap in the line. */
+function uGraph(win, points = []) {
+  const start = uStart(win);
+  const end = new Date(win.resetsAt).getTime();
+
+  if (!start || !end) return '';
+  const [x0, x1, y0, y1] = [4, 316, 8, 84];
+  const xAt = ts => x0 + ((Math.min(Math.max(ts, start), end) - start) / (end - start)) * (x1 - x0);
+  const yAt = pct => y1 - (Math.min(Math.max(pct, 0), 100) / 100) * (y1 - y0);
+  let line = '';
+  const dots = [];
+
+  points.forEach(([ts, pct, joined], index) => {
+    const next = points[index + 1];
+
+    line += `${joined && index ? 'L' : 'M'}${xAt(ts).toFixed(1)} ${yAt(pct).toFixed(1)}`;
+    if (!(joined && index) && !next?.[2]) dots.push([ts, pct]); // a poll joined to nothing: a dot, not a line
+  });
+
+  const last = points.at(-1);
+  const now = xAt(Date.now());
+
+  const say = ts =>
+    win.key === 'five_hour'
+      ? hhmm(ts)
+      : win.period === 'monthly'
+        ? `${fmtDate(new Date(ts))}`
+        : `${WD3[new Date(ts).getDay()]} ${hhmm(ts)}`;
+
+  return `<svg class="ugr" viewBox="0 0 320 100" role="img" aria-label="${esc(`${win.label}: ${points.length} polled samples since ${say(start)}`)}"><line x1="${x0}" x2="${x1}" y1="${yAt(100)}" y2="${yAt(100)}" class="g"/><line x1="${x0}" x2="${x1}" y1="${yAt(50)}" y2="${yAt(50)}" class="g"/><line x1="${x0}" x2="${x1}" y1="${y1}" y2="${y1}" class="ax"/><line x1="${x0}" y1="${y1}" x2="${x1}" y2="${y0}" class="even"/><line x1="${now.toFixed(1)}" x2="${now.toFixed(1)}" y1="${y0 - 4}" y2="${y1}" class="now"/>${line ? `<path d="${line}" class="ln" style="--u:${uColor(win.percent)}"/>` : ''}${dots.map(([ts, pct]) => `<circle cx="${xAt(ts).toFixed(1)}" cy="${yAt(pct).toFixed(1)}" r="1.6" class="dt" style="--u:${uColor(win.percent)}"/>`).join('')}${last ? `<circle cx="${xAt(last[0]).toFixed(1)}" cy="${yAt(last[1]).toFixed(1)}" r="3" class="end" style="--u:${uColor(win.percent)}"/>` : ''}<text x="${x0}" y="97">${esc(say(start))}</text><text x="${x1}" y="97" text-anchor="end">${esc(say(end))}</text><text x="${x1}" y="${yAt(100) - 2}" text-anchor="end" class="ev">even pace</text></svg>`;
+}
+
+const uGraphs = { key: null };
+
+function uGraphHtml(ws, lead) {
+  const timed = ws.filter(win => uStart(win) && win.resetsAt);
+
+  if (!timed.length) return '';
+  if (!timed.some(win => win.key === uGraphs.key)) uGraphs.key = (lead || timed[0]).key;
+  const win = timed.find(found => found.key === uGraphs.key);
+  const points = usage.data?.samples?.[win.key] || [];
+
+  return `<div class="ugraph"><div class="ugt">${timed.map(found => `<button type="button" data-ug="${esc(found.key)}" aria-pressed="${found === win}">${esc(found.label)}</button>`).join('')}<span>${points.length ? `${points.length} polls kept` : 'polled every 2 min'}</span></div>${uGraph(win, points)}</div>`;
+}
+
+function uProductsHtml() {
+  const products = usage.data?.products;
+
+  if (!products?.rows?.length) return '';
+  const used = products.rows.reduce((total, row) => total + row.points, 0);
+  const hue = key => (key === 'claude_code' ? 'cc' : key === 'cowork' ? 'cw' : key === 'chat' ? 'ch' : 'ot');
+
+  return `<div class="usplit"><div class="h"><span>this week by product</span><span>${Math.max(0, 100 - used)}% left</span></div><div class="sbarx">${products.rows
+    .filter(row => row.points > 0)
+    .map(
+      row =>
+        `<i style="width:${row.points}%;background:var(--p-${hue(row.key)})" title="${esc(`${row.name}: ${row.points} points of the week's limit${row.share != null ? `, ${row.share}% of your use` : ''}`)}"></i>`,
+    )
+    .join('')}<i class="free"></i></div><div class="legend">${products.rows
+    .map(row =>
+      row.points > 0
+        ? `<span><i style="background:var(--p-${hue(row.key)})"></i>${esc(row.name)} ${row.points}%</span>`
+        : `<span class="z">${esc(row.name)} 0</span>`,
+    )
+    .join('')}</div></div>`;
+}
+
+// ---- a chat's tokens (2026-11-29): four exact counts, GET /api/tokens since the week's start --------------------------
+const tokens = { data: null };
+
+const tokN = count =>
+  count >= 1e6
+    ? `${(count / 1e6).toFixed(count >= 1e8 ? 0 : 1)}M`
+    : count >= 1e3
+      ? `${Math.round(count / 1e3)}k`
+      : String(count);
+
+const tokSince = () => {
+  const ws = usage.data?.windows || [];
+  const week = ws.find(win => win.key === 'seven_day');
+
+  return (week && uStart(week)) || Date.now() - 7 * 86_400_000;
+};
+
+const tokSinceSay = () => {
+  const since = new Date(tokens.data?.since || tokSince());
+
+  return `${WD3[since.getDay()]} ${hhmm(since)}`;
+};
+
+const tokTip = counts =>
+  `Since ${tokSinceSay()}, this machine's transcripts: ${counts[3].toLocaleString()} output tokens · input ${counts[0].toLocaleString()} · cache writes ${counts[1].toLocaleString()} · cache reads ${counts[2].toLocaleString()}`;
+
+/** A card's output tokens, written after the render (as its age is): the count's change keeps the card's node. */
+function fillTokens(root = document) {
+  const chats = tokens.data?.ready ? tokens.data.chats : null;
+
+  for (const el of root.querySelectorAll('.card[data-id] .otk')) {
+    const counts = chats?.[el.closest('.card').dataset.id];
+    const text = counts?.[3] ? `${tokN(counts[3])} out` : '';
+
+    if (el.textContent !== text) el.textContent = text;
+    const tip = counts?.[3] ? tokTip(counts) : '';
+
+    if (el.title !== tip) el.title = tip;
+  }
+}
+
+async function loadTokens() {
+  try {
+    tokens.data = await api('GET', `/api/tokens?since=${Math.round(tokSince())}`);
+  } catch {} // the cards keep what they showed
+
+  fillTokens();
+  if (bar.open) renderBar();
+}
+
+/** The panel's projects: each project's four counts, then its two chats that wrote the most. */
+function uProjectsHtml() {
+  const data = tokens.data;
+
+  if (!data) return '';
+
+  if (!data.ready) {
+    return '<div class="uproj"><div class="h"><span>this week by project</span><span>counting…</span></div></div>';
+  }
+
+  const groups = new Map();
+
+  for (const [id, counts] of Object.entries(data.chats)) {
+    const session = state.sessions.get(id);
+    const name = session?.project || 'not on the board';
+
+    if (!groups.has(name)) groups.set(name, { name, sum: [0, 0, 0, 0], chats: [] });
+    const group = groups.get(name);
+
+    counts.forEach((count, index) => (group.sum[index] += count));
+    group.chats.push({ title: session?.title || id.slice(0, 8), counts });
+  }
+
+  if (!groups.size) return '';
+  const rows = [...groups.values()].sort((one, two) => two.sum[3] - one.sum[3]);
+  const cells = (counts, cls) => counts.map(count => `<span class="v${cls}">${tokN(count)}</span>`).join('');
+
+  return `<div class="uproj"><div class="h"><span>since ${esc(tokSinceSay())}</span><span>in</span><span>write</span><span>read</span><span>out</span></div>${rows
+    .map(
+      group =>
+        `<span class="n" title="${esc(group.name)}">${esc(group.name)}</span>${cells(group.sum, '')}${group.chats
+          .sort((one, two) => two.counts[3] - one.counts[3])
+          .slice(0, 2)
+          .map(
+            chat =>
+              `<span class="n chat" title="${esc(chat.title)}">${esc(chat.title)}</span>${cells(chat.counts, ' chat')}`,
+          )
+          .join('')}`,
+    )
+    .join('')}</div>`;
+}
+
+function uCreditsHtml() {
+  const credits = usage.data?.credits;
+
+  if (!credits) return '';
+  return `<div class="ucred"><span>Usage credits ${credits.enabled ? '<b>on</b>' : 'off'}</span><span>${credits.enabled ? (credits.used != null ? `${esc(uMoney(credits.used, credits.currency))} used${credits.limit != null ? ` of ${esc(uMoney(credits.limit, credits.currency))}` : ''}` : '') : 'Claude waits at a limit'}</span></div>`;
+}
+
+/** The status bar's panel. */
+function usagePanel() {
+  const ws = usage.data?.windows || [];
+
+  if (!ws.length) return '';
+  const verdict = uVerdict(ws.filter(win => !uGrant(win)));
+
+  const order = [...ws].sort(
+    (one, two) => (one.key === 'five_hour' ? -1 : two.key === 'five_hour' ? 1 : 0) || +uGrant(one) - +uGrant(two),
+  );
+
+  const asked = usage.data.fetchedAt ? hhmm(usage.data.fetchedAt) : '';
+
+  return `<div class="sbpanel upan"><div class="uhd"><span>plan usage</span><span>${usage.err ? `kept from ${esc(asked)}` : `asked ${esc(asked)}`}</span></div>${usage.err ? `<div class="uerr">${esc(usage.err)}</div>` : ''}${verdict ? `<div class="uverd"><b>${esc(verdict.head)}</b><span>${esc(verdict.say)}</span></div>` : ''}<div class="uws">${order.map(uRow).join('')}</div>${uGraphHtml(
+    ws.filter(win => !uGrant(win)),
+    verdict?.win,
+  )}${uProductsHtml()}${uProjectsHtml()}${uCreditsHtml()}</div>`;
+}
 
 async function loadUsage() {
   if (usage.busy) return;
@@ -106,6 +406,7 @@ async function loadUsage() {
 
   Object.assign(usage, { busy: false, at: Date.now() });
   renderBar();
+  loadTokens(); // the week's start comes with the usage: the chats' counts from it
 }
 
 // Due: the interval is up (longer after failures), or a window has reset since the last answer — its numbers are old.
