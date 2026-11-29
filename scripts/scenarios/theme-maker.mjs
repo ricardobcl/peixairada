@@ -409,7 +409,20 @@ export default async function (ctx) {
     'the other places it paints, dashed',
   );
 
+  // the popover holds its editor whole (2026-11-29: a long *Back to …* pushed it wider than the popover, clipped and
+  // scrolled sideways): with the name of a theme as long as Everforest Light's, nothing past its edge, no sideways scroll
+  await ctx.evaluate(`document.querySelector('#tpPop .tmback').textContent = 'Back to Everforest Light’s'`);
   await ctx.settle();
+
+  const fits = JSON.parse(
+    await ctx.evaluate(`(pop => {
+      const edge = pop.getBoundingClientRect().right - parseFloat(getComputedStyle(pop).paddingRight);
+      const out = [...pop.querySelectorAll('.tmed *')].filter(el => el.getBoundingClientRect().right > edge + 0.5);
+      return JSON.stringify({ sideways: pop.scrollWidth > pop.clientWidth, past: out.map(el => el.className || el.tagName) });
+    })(document.querySelector('#tpPop'))`),
+  );
+
+  ctx.assert.deepEqual(fits, { sideways: false, past: [] }, 'the editor inside the popover, no sideways scroll');
   await ctx.shot('paint');
   const step = await ctx.evaluate(`document.querySelectorAll('#tpPop .tpsw .tmc')[2].dataset.hex`);
 

@@ -246,6 +246,7 @@
 }
 :is(#tmaker, #tpaint) .tmedtop {
   display: flex;
+  flex-wrap: wrap; /* a long *Back to …* takes a line of its own, at the right */
   align-items: center;
   gap: 8px;
 }
@@ -285,6 +286,10 @@
   border-color: var(--accent);
 }
 :is(#tmaker, #tpaint) .tmback {
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
   margin-left: auto;
   font-size: var(--fs-xs);
 }
@@ -721,13 +726,16 @@
   outline-offset: -2px;
   pointer-events: none;
 }
+/* 340 px, one column held to it, never scrolled sideways (2026-11-29: at 300 the editor's top row, a long *Back to …*,
+     pushed it wider — clipped, a scrollbar under it) */
 #tpaint .tppop {
   position: fixed;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 10px;
-  width: 300px;
+  width: 340px;
   max-height: calc(100vh - 80px);
-  overflow-y: auto;
+  overflow: hidden auto;
   box-sizing: border-box;
   padding: 12px;
   border: 1px solid var(--line);
