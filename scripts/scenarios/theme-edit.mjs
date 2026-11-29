@@ -5,7 +5,7 @@
 // tabs gone; one colour changed and saved is all the setup's edit holds, the theme worn as changed, *edited* on its
 // tile, and so after a reload. A menu, by its ⋯ or a right-click, selects nothing — the board behind stays; Delete and
 // Reset ask in it, the question staying up under the mouse (2026-11-28: it vanished), Keep closing the menu (2026-11-29); one of yours
-// deleted, the board's edit dropped, the selection where it was. Nothing typed for matches: an empty grid.
+// deleted, the board's edit dropped, the selection where it was. Nothing typed for matches: *no theme matches*, no ＋.
 export const meta = { server: true, fixture: 'auto', prefs: { skinFollow: false, look: 'dark' } };
 
 const half = ground => ({
@@ -210,9 +210,19 @@ export default async function (ctx) {
   ctx.assert.equal(await sel(), 'Tokyo Night', 'still on Tokyo Night');
   ctx.assert.deepEqual(await heads(), ['Built in', 'Yours'], 'none of yours left: the board’s first');
 
-  // nothing typed for matches: an empty grid — no ＋, no line — and nothing to wear
+  // nothing typed for matches: the line alone — no ＋ — and nothing to wear
   await ctx.fill('#themeq', 'zzzz');
-  await ctx.waitFor(`document.querySelector('#themegrid').childElementCount === 0`, { what: 'an empty grid' });
+  await ctx.waitFor(`!document.querySelector('#themegrid .tt')`, { what: 'no tile' });
+
+  ctx.assert.equal(
+    await ctx.evaluate(`document.querySelector('#themegrid').textContent`),
+    'no theme matches',
+    'said, and nothing else: no ＋',
+  );
+
+  await ctx.settle();
+  await ctx.shot('no-match');
+
   ctx.assert.equal(await ctx.evaluate(`document.querySelector('#themenote').textContent`), '', 'the foot says nothing');
   await ctx.fill('#themeq', '');
   await ctx.waitFor(`document.querySelectorAll('#themegrid .tt[data-i]').length === 13`, { what: 'every theme back' });

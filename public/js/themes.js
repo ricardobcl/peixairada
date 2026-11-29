@@ -1592,7 +1592,8 @@ function themesRender() {
     })
     .join('');
 
-  $('#themegrid').innerHTML = html; // nothing typed for matches: an empty grid (2026-11-28), and nothing to wear
+  // nothing typed for matches: the line alone, no ＋ (2026-11-28), and nothing to wear
+  $('#themegrid').innerHTML = html || '<div class="none">no theme matches</div>';
 
   const [family, fam] = themePick.list[themePick.sel] || [];
 

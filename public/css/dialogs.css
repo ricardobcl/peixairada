@@ -218,6 +218,11 @@ dialog:not([open])::backdrop {
   font-weight: 500;
   color: var(--muted);
 }
+#themegrid .none {
+  grid-column: 1 / -1;
+  color: var(--muted);
+  padding: 8px;
+}
 #themes .thfoot {
   display: flex;
   gap: 12px;

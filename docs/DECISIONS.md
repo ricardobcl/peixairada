@@ -511,8 +511,8 @@ the transcript's code keeps the board's font.
 
 ## Decisions of 2026-11-28, after the sections — Delete fixed, the menu selects nothing, Theme's line no echo
 
-Pedro: *"deleting doesnt work atm. remove the new theme thing when searching gives 0 themes, also remove the no theme
-matches. when selecting the options menu of a theme it shouldnt auto switch"* — and *"the appearence theme subtitle is
+Pedro: *"deleting doesnt work atm. remove the new theme thing when searching gives 0 themes, … when selecting the
+options menu of a theme it shouldnt auto switch"* — and *"the appearence theme subtitle is
 already a duplicate. come up with a better ux message to avoid a dupe."*
 
 * **Delete (and Reset) asked, and the question vanished**: a row that asks draws the menu again, the button clicked
@@ -522,12 +522,12 @@ already a duplicate. come up with a better ux message to avoid a dupe."*
 * **Opening a theme's menu selects nothing** (`themeMenu`): the board behind stays on the theme selected, the menu acts
   on its own tile's, its ⋯ shown while it is up. Delete, Reset and Duplicate leave the selection where it was
   (`themeStay`; the theme worn if that one went).
-* **Nothing typed for matches: an empty grid** — no ＋, no *no theme matches* — and the foot says nothing.
+* **Nothing typed for matches: *no theme matches* alone** — no ＋ — and the foot says nothing.
 * **Settings' Theme line says which half shows when, not the name the button says** (`showLook`'s `halfSay`): *Its
   dark half now; Dawn when macOS turns light*; *Its dark half* or *Dawn, its light half* under Dark or Light; the
   board's own where a family has no such half (*peixAIrada light: Black has no light half*).
 * Checked: `theme-edit.mjs` — the ⋯'s menu selecting nothing, Harbour deleted from a right-click's menu by the mouse,
-  the question up, the selection kept, the empty grid — fails on the code before (*the menu selects nothing*), passes;
+  the question up, the selection kept, *no theme matches* with no ＋ — fails on the code before (*the menu selects nothing*), passes;
   `theme-maker.mjs` (Duplicate keeps Gruvbox selected), `themes.mjs` (the new lines, Dawn among them),
   `settings-panes.mjs`, `context-menu.mjs`, `page-load.test.mjs`, `npm run check`.
 
