@@ -8,7 +8,8 @@
 // the first paint is it (the head's script). Following macOS (Auto, the default) wears each appearance's half; a
 // family typed for by its light half's name is found; a family with one half wears the board's own for the other.
 // Settings names the theme worn, a click on it the grid in its place, and Settings back once the grid closes
-// (2026-11-28). A tile clicked is an arrow's move, previewed with the grid still up, and only ⏎ wears it (2026-11-28);
+// (2026-11-28). A tile clicked is an arrow's move, previewed with the grid still up, and only ⏎ wears it (2026-11-28),
+// or a double-click on it (2026-11-29);
 // a look picked in Settings spreads from where it was. A board saved with the two slots, a frame or a theme gone comes
 // over to a family.
 import { mkdirSync } from 'node:fs';
@@ -330,7 +331,11 @@ export default async function (ctx) {
 
   // a family found by its light half's name, previewed in the light, worn day and night
   await pick('latte', 'catppuccin-latte');
-  ctx.assert.equal(await ctx.evaluate(`document.querySelector('#themenote').textContent`), 'Catppuccin — ⏎ wears it');
+
+  ctx.assert.equal(
+    await ctx.evaluate(`document.querySelector('#themenote').textContent`),
+    'Catppuccin — ⏎ or a double-click wears it',
+  );
 
   ctx.assert.match(
     await ctx.evaluate(`document.querySelector('#themegrid .tt.sel .nm').textContent`),
@@ -498,6 +503,36 @@ export default async function (ctx) {
 
   ctx.assert.equal((await prefs('theme')).theme, 'tokyo-night', 'kept');
   ctx.assert.equal(await looks(), looked, 'nothing spread in a circle: the board already showed it');
+
+  // a tile double-clicked is ⏎ on it (2026-11-29): the real mouse's two presses, the second a double click
+  await ctx.key('KeyY');
+  await ctx.waitFor(`document.querySelector('#themes').open`, { what: 'the grid, to double-click in' });
+  await ctx.settle();
+
+  const gruvbox = await ctx.evaluate(
+    `(b => (r => ({ x: Math.round(r.left + r.width / 2), y: Math.round(r.top + r.height / 2) }))(b.getBoundingClientRect()))(${tile('Gruvbox')})`,
+  );
+
+  await ctx.send('Input.dispatchMouseEvent', { type: 'mouseMoved', ...gruvbox });
+
+  for (const clickCount of [1, 2]) {
+    for (const type of ['mousePressed', 'mouseReleased']) {
+      await ctx.send('Input.dispatchMouseEvent', {
+        type,
+        ...gruvbox,
+        button: 'left',
+        buttons: type === 'mousePressed' ? 1 : 0,
+        clickCount,
+      });
+    }
+  }
+
+  await ctx.waitFor(`!document.querySelector('#themes').open && document.documentElement.dataset.skin === 'gruvbox'`, {
+    what: 'Gruvbox worn by a double-click, the grid gone',
+  });
+
+  ctx.assert.equal((await prefs('theme')).theme, 'gruvbox', 'kept by the double-click');
+  ctx.assert.equal(await looks(), looked, 'nothing spread in a circle here either');
 
   // a look picked in Settings spreads in a circle from where it was (2026-10-11): a view transition
   await settingsUp();

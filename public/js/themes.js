@@ -1598,7 +1598,7 @@ function themesRender() {
 
   if (!fam) return void ($('#themenote').textContent = '');
   skinPreview = halfOf(family, darkNow());
-  $('#themenote').textContent = `${fam.name} — ⏎ wears it`;
+  $('#themenote').textContent = `${fam.name} — ⏎ or a double-click wears it`;
 
   $('#themehow').textContent = prefs.skinFollow
     ? 'following macOS: its dark half while macOS is dark, its light half while it is light'
@@ -1671,6 +1671,10 @@ $('#themes').addEventListener('click', event => {
   const button = event.target.closest('.tt[data-i]');
 
   if (!button) return;
+
+  // a double-click is ⏎ on it (2026-11-29): the first click selected and showed it, the second wears it. By the click's
+  // count, not dblclick: each click redraws the grid, so dblclick's tile is out of it and never bubbles here
+  if (event.detail === 2 && +button.dataset.i === themePick.sel) return themeKeep();
 
   // a click is the arrows' move: selected and shown behind, the keys back in the box for ⏎ (2026-11-28)
   themePick.sel = +button.dataset.i;

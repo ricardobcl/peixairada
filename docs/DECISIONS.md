@@ -399,6 +399,23 @@ determiniscally prove."*, *"do out on the card as setting that can be turned off
 * **Open:** round one's alert when a window turns ahead of pace, and the home's Plan row saying the verdict; a money
   cap's month of tokens (kept eight days); WebKit (`npm run webkit`, `npm run perf`) not run — this machine has no macOS.
 
+## Decisions of 2026-11-29 — a double-click wears a theme
+
+Pedro: *"double click should select the theme."*
+
+* **A tile double-clicked in ⌥⌘Y is ⏎ on it**: the first click selects it and shows it behind the grid, as before; the
+  second wears it and the grid closes (`themeKeep`), back to Settings when it came from there. A click alone still only
+  shows a theme. The box's placeholder and the footer's line say so (*⏎ or a double-click wears it*), as does the guide.
+* **By the click's count, not `dblclick`**: every click redraws the grid (`themesRender` writes it whole), so by the
+  time `dblclick` fires its tile is out of the page and the event never reaches the grid's listener: a `dblclick`
+  handler did nothing in the first try. The click handler takes `event.detail === 2` on the tile already selected,
+  so a double-click whose first click only put a menu away selects and wears nothing.
+* **Checked**: `themes.mjs` double-clicks Gruvbox with the real mouse (two presses, the second a click count of 2):
+  worn, the grid closed, nothing spread in a circle. The step fails without the change.
+* **No CLAUDE.md line**: the rule lives at the handler with its comment, and the theme bullet sits at the file's limit.
+
+**Open:** not tried in WebKit or the Mac app, where the same click count is what a double-click sends.
+
 ## Decisions of 2026-11-28 — a card double-clicked narrows the list to its project
 
 Pedro: *"Double clicking a card should apply the only this project, and undo it as well."*
