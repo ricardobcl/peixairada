@@ -64,8 +64,10 @@ simpler."*
   the theme's terminal ground and colours — xterm's own (`XT_OWN`) where a theme has none, as the drawer wears them.
   Simpler than Windows Terminal's: no title line, no emoji.
 * **No Powerline glyphs**: the arrow and branch (U+E0B0, U+E0A0; `PL_ARROW`, `PL_BRANCH` gone) are a patched font's
-  alone, so the prompt said more about the glyphs than the font. The line put in carries `0O 1lI`, what tells one code
-  font from another.
+  alone, so the prompt said more about the glyphs than the font.
+* **The diff is a `let` made a `const`** (`let foobar = 10;` out, `const foobar = 10;` in). It carried `0O 1lI` first,
+  what tells one code font from another; asked of it — Pedro: *"+  let size = 12; // 0O 1lI ?"*, then *"const
+  foobar"* — the comment read as noise, so the lines read as code alone.
 * **Checked**: `term-font.mjs` reads the five lines, the prompt and command, no character of the private-use area, the
   drawer's font, size and ground, the box under the row, and the font picked in it too. It fails on the code before
   (one line). `settings-panes.mjs` passes.

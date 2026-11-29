@@ -155,8 +155,8 @@ function termFontSay() {
   box.innerHTML = [
     `${prompt}${ink(theme.yellow, 'git')} diff ${ink(theme.brightBlack, '-w')}`,
     ink(theme.cyan, '@@ -1 +1 @@'),
-    ink(theme.red, '-  let size = 10;'),
-    ink(theme.green, '+  let size = 12; // 0O 1lI'),
+    ink(theme.red, '-  let foobar = 10;'),
+    ink(theme.green, '+  const foobar = 10;'),
     `${prompt}<span style="background:${theme.cursor}"> </span>`,
   ].join('\n');
 }
