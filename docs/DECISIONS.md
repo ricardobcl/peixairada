@@ -52,6 +52,18 @@ Ricardo: *"why are notification from this app not having the right icon and when
 * **Open**: the board does not say that macOS has its notifications refused — Settings › Notifications could, with the
   way to System Settings. No shell check holds this: the answer is the system's, and the probe cannot give it.
 
+## Decisions of 2026-11-29, after Themes — the Font row names no glyphs
+
+Pedro: *"remove the powerline mention from the subtitle."*
+
+* **Settings › Terminal › Font's line no longer talks about Powerline glyphs**: Default says *SF Mono or Menlo, else the
+  browser's monospace*; a font that is not here, that it is not and the default is worn; a font that is here, nothing.
+  The prompt drawn under the row (`#termFontPrev`) still shows, by sight, whether a prompt's arrows and branch draw.
+* **`glyphsShow` is gone with it**: the line was its only reader. The search keeps *powerline* among the row's
+  keywords, so typing it still finds the row.
+* **Checked**: `term-font.mjs` reads the line empty for Adwaita Mono and the stack's names for Default.
+* **No CLAUDE.md line**: the font row has none, and the file is at its limit.
+
 ## Decisions of 2026-11-28 — a card double-clicked narrows the list to its project
 
 Pedro: *"Double clicking a card should apply the only this project, and undo it as well."*

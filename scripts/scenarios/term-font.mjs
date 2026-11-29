@@ -67,7 +67,13 @@ export default async function (ctx) {
   );
 
   ctx.assert.equal(await ctx.evaluate(`window.peix.prefs().termFont`), 'Adwaita Mono', 'kept');
-  ctx.assert.match(await say(), /Powerline glyphs show/, 'Adwaita Mono has the glyphs, and says so');
+
+  ctx.assert.equal(
+    await say(),
+    '',
+    'a font that is here: its line names no glyphs (2026-11-29), the prompt shows them',
+  );
+
   const adwaita = await fits('Adwaita Mono');
 
   await ctx.settle();
@@ -115,6 +121,13 @@ export default async function (ctx) {
   );
 
   ctx.assert.equal(await ctx.evaluate(`window.peix.prefs().termFont`), null, 'none kept');
+
+  ctx.assert.equal(
+    await say(),
+    'SF Mono or Menlo, else the browser’s monospace',
+    'Default: the stack named, no glyphs',
+  );
+
   const back = await fits('the default again');
 
   ctx.assert.deepEqual([back.cols, back.rows], [before.cols, before.rows], 'the same grid as before');

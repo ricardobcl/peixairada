@@ -4,8 +4,8 @@
 // font picked here goes first and the stack stays behind it, for what it lacks. The list is what this computer has of
 // the monospace fonts people use — a page cannot list them, so each is looked for (fontHere) — and, where the browser
 // lets a page ask (Chrome's queryLocalFonts, a prompt the first time), every family it has; else a name typed. Under the
-// row a prompt as a Powerline theme draws one, in the font, says by sight whether its glyphs show (and so does its line,
-// glyphsShow). Every drawer and tile takes a change at once, refitted.
+// row a prompt as a Powerline theme draws one, in the font, says by sight whether its glyphs show; its line names no
+// glyphs (2026-11-29). Every drawer and tile takes a change at once, refitted.
 const TERM_STACK = 'ui-monospace, SFMono-Regular, Menlo, monospace';
 
 // The usual suspects: the Nerd Fonts' and the Powerline-patched first (they carry the glyphs), then the plain ones.
@@ -61,11 +61,10 @@ const TERM_FONTS = [
 
 const tf = { found: null, all: null, canvas: null };
 
-// Powerline's arrow and branch, and a character in their block no font draws (the private-use area, by number: as
-// characters they are invisible in the source)
+// Powerline's arrow and branch, for the preview (the private-use area, by number: as characters they are invisible in
+// the source)
 const PL_ARROW = String.fromCodePoint(0xe0b0);
 const PL_BRANCH = String.fromCodePoint(0xe0a0);
-const PL_NONE = String.fromCodePoint(0xe0fe);
 
 /** A family's name as it may stand in a stack: letters, digits, spaces and the few marks names carry, nothing that
  *  would end its quotes. */
@@ -99,27 +98,6 @@ function fontHere(name) {
   });
 }
 
-/** Whether a Powerline arrow shows in a stack: drawn, against a private-use character no font has (U+E0FE, in the
- *  same block, so a system's missing-glyph box is the same box) — the same pixels are that box twice. What the
- *  system's fallback finds counts: it shows. */
-function glyphsShow(stack) {
-  const pen = tfPen();
-
-  const draw = char => {
-    pen.clearRect(0, 0, 48, 48);
-    pen.font = `32px ${stack}`;
-    pen.fillStyle = '#000';
-    pen.fillText(char, 4, 36);
-    return pen.getImageData(0, 0, 48, 48).data;
-  };
-
-  pen.canvas.width = pen.canvas.height = 48;
-  const arrow = draw(PL_ARROW);
-  const none = draw(PL_NONE);
-
-  return arrow.some((value, index) => value !== none[index]);
-}
-
 /** The list: Default, what was found of TERM_FONTS (or every family, once asked), the one worn though not found, then
  *  the ways to more. Found once, when the pane first shows or the box is reached. */
 function termFontFill(look = true) {
@@ -145,18 +123,17 @@ function termFontFill(look = true) {
   $('#termFont').value = worn;
 }
 
-/** The line under Font, and the prompt drawn in it, in the theme's terminal colours. */
+/** The line under Font, and the prompt drawn in it, in the theme's terminal colours. The line names no glyphs
+ *  (2026-11-29): the prompt shows whether they draw. */
 function termFontSay() {
   const worn = fontName(prefs.termFont);
   const stack = termFontFamily();
-  const shows = glyphsShow(stack);
 
-  $('#termFontSay').textContent =
-    worn && !fontHere(worn)
-      ? `${worn} is not on this computer — the drawer wears its default`
-      : `${worn ? '' : 'SF Mono or Menlo, else the browser’s monospace. '}${
-          shows ? 'A prompt’s Powerline glyphs show' : 'A prompt’s Powerline glyphs are boxes: a Nerd Font has them'
-        }`;
+  $('#termFontSay').textContent = !worn
+    ? 'SF Mono or Menlo, else the browser’s monospace'
+    : fontHere(worn)
+      ? ''
+      : `${worn} is not on this computer — the drawer wears its default`;
 
   // the theme's own three, else xterm's (the board's own themes leave the sixteen to it); dark words on a light one
   const theme = xtTheme();
