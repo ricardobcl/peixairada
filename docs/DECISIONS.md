@@ -405,8 +405,11 @@ determiniscally prove."*, *"do out on the card as setting that can be turned off
 Pedro: *"rename the "Theme" to "Themes""*
 
 * **Every label for ⌥⌘Y's grid says *Themes***: Settings › Appearance's row (and its group's name to a screen reader),
-  the grid's own name and its box's placeholder (*Themes — type to filter…*), the launcher's menu row and the ? sheet's
-  line (*the themes*). The row opens the grid of every theme, so it is named for that.
+  the grid's own name, the launcher's menu row and the ? sheet's line (*the themes*). The row opens the grid of every
+  theme, so it is named for that.
+* **The search box stays singular, *Theme — type to filter…*** — Pedro: *"I think the standard is that the search is
+  singular, no?"* It is the board's own: every picker's box names the one thing picked (*Project —*, *Pull request —*,
+  *A chat —*). Renamed with the rest at first, put back.
 * **Home's facts keep *Theme***: that line names the one theme worn, so the singular stays.
 * **Checked**: `themes.mjs` reads the Settings row's label; `launcher.mjs` its menu with *Themes*; `settings-panes.mjs`
   passes.
