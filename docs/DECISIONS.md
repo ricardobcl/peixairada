@@ -400,6 +400,36 @@ determiniscally prove."*, *"do out on the card as setting that can be turned off
   cap's month of tokens (kept eight days); WebKit (`npm run webkit`, `npm run perf`) not run — this machine has no macOS.
 
 ## Decisions of 2026-11-29, latest — Keep closes the theme's menu
+## Decisions of 2026-11-29, after the frame's ink — Paint names what a part is made of
+
+Pedro: *"Improve the paint on the board color selection as sometimes it picks the wrong colors. For example clicking on
+the cards colors gives the chat ground"*
+
+* **Paint matched a part's colour to the nearest of the half's** (`paintFind`): a card's ground is no colour of the
+  theme but a mix, the panel 62 % and the frame 38 % (`--step`, `sidebar.css`), and in every light half the board ships
+  that mix lies nearest the chat's ground — off by 0 to 12 in RGB —, so a click on a card changed the chat.
+* **Now it asks the board** (`paintSources`): each colour of the half is moved in turn — its lightness a step to the
+  middle, a chroma of its own, its hue turned (`paintShift`), so an ink fitted against it barely moves — by a sheet after
+  the draft's (`skinCss` of the moved half), the part's ground and text read back; a share is how far the part moved
+  against how far the colour did, a mix's part its weight. The grounds and inks one at a time, the signals and each
+  list (syntax, project hues, terminal) as a group first, taken apart only when the group moved something. Transitions
+  are held for it (`transition: none !important`), the board flushed back before they are let go: nothing eases, and
+  nothing is left moved. About 100–160 ms a click in the scenario.
+* **The popover names the mix**: a tab a colour, the largest share first, up to three a part — *Ground · panel 61%*,
+  *Ground · crust 39%*, *Text · ink* —, the line *61% of this part, mixed with crust*; the text selected when the part
+  has words, as before. **A part no colour moves is the script's own** (a project's hue on a card, the terminal's
+  sixteen): then the nearest of every colour of the half, the lists' too (`paintEvery`; the grounds alone before), said
+  as *the board makes this part from it — the nearest*. A list's colour is named by `tmLabel` (*Hue 3*, *Strings*).
+* The pointer's edge reads only the part (`paintParts`), never the probe.
+* Checked: `paint-sources.mjs`, in the maker on Tokyo Night's light half — a card's ground is the panel about 62 % and
+  the frame about 38 %, its title the text with the ground's tabs beside it, the transcript's ground the chat's alone;
+  the root's tokens as before each click and no transition left running. Fails on the code before (*the panel first*:
+  `bg`), passes; `theme-maker.mjs` (the transcript's ground still `bg`), `theme-edit.mjs`, `themes.mjs` pass. No
+  CLAUDE.md line: Paint has none, and the file is at its limit.
+
+**Open:** a light half's dark frame paints with its dark half, which the light half's probe does not move: a card there
+falls to the nearest.
+
 ## Decisions of 2026-11-29, after the half's name — the dark frame's text is its own ink
 
 Pedro, with a card on a light theme's dark frame: *"why isn't the card age also swapped color when dark frame is on?

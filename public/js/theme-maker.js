@@ -1589,56 +1589,153 @@ function paintRgba(colour) {
 
 const paintIn = node => !!node?.closest?.('#tpaint');
 
-/** What paints a point: the first ground up from it that is not see-through, and its text when it has words. */
-function paintFind(target) {
-  const half = tmHalf();
-
-  if (!half) return [];
-  const inks = tmInks(half);
-  const found = [];
-
-  const nearest = (rgb, keys) =>
-    keys
-      .map(([key, hex]) => [key, Math.hypot(...rgbOf(hex).map((channel, index) => channel - rgb[index]))])
-      .sort((first, second) => first[1] - second[1])[0];
-
+/** What paints a point: the first ground up from it that is not see-through, and its text when it has words. Cheap —
+ *  the pointer's edge reads it every frame. */
+function paintParts(target) {
   let ground = null;
 
   for (let node = target; node && node.nodeType === 1; node = node.parentElement) {
     const rgba = paintRgba(getComputedStyle(node).backgroundColor);
 
     if (rgba[3] >= 0.85) {
-      ground = { node, rgb: rgba.slice(0, 3) };
+      ground = { node, prop: 'backgroundColor', rgb: rgba.slice(0, 3) };
       break;
     }
   }
 
-  ground ||= { node: document.documentElement, rgb: rgbOf(half.crust) };
-  const groundKeys = TM_GROUNDS.map(key => [key, half[key]]);
-  const [groundKey, groundOff] = nearest(ground.rgb, groundKeys);
-
-  found.push({ key: groundKey, kind: 'ground', near: groundOff > 4, node: ground.node, rgb: ground.rgb });
-
+  ground ||= { node: document.documentElement, prop: 'backgroundColor', rgb: rgbOf(tmHalf()?.crust || '#000000') };
   const words = [...(target.childNodes || [])].some(child => child.nodeType === 3 && child.textContent.trim());
 
-  if (words) {
-    const rgb = paintRgba(getComputedStyle(target).color).slice(0, 3);
+  return {
+    ground,
+    text: words ? { node: target, prop: 'color', rgb: paintRgba(getComputedStyle(target).color).slice(0, 3) } : null,
+  };
+}
 
-    const inkKeys = [
-      ['ink', half.ink],
-      ['muted', inks.muted],
-      ['accent', inks.accent],
-      ['working', inks['working-ink']],
-      ['idle', inks.idle],
-      ['needs', inks.needs],
-      ['watch', inks.watch],
-      ['spend', half.spend],
-    ];
+const paintGap = (one, two) => Math.hypot(...one.map((channel, index) => channel - two[index]));
 
-    const [inkKey, inkOff] = nearest(rgb, inkKeys);
+/** A colour moved for a probe: its lightness a step towards the middle, a chroma of its own, its hue turned — far
+ *  enough to read back, near enough in contrast that an ink fitted against it barely moves. */
+const paintShift = hex => {
+  const [lightness, chroma, hue] = oklchOf(rgbOf(hex));
 
-    if (inkOff < 60) found.push({ key: inkKey, kind: 'ink', near: inkOff > 4, node: target, rgb });
+  return hexOf(fromOklch(lightness + (lightness > 0.5 ? -0.1 : 0.1), 0.1, chroma < 0.03 ? 5.2 : hue + Math.PI * 0.75));
+};
+
+// moved one by one; the rest a group at a time, taken apart only when the group moved something
+const PAINT_ALONE = [...TM_GROUNDS, 'ink', 'muted', 'accent'];
+
+const paintGroups = theme => [
+  ['working', 'idle', 'needs', 'watch', 'spend'],
+  ...['hl', 'proj', 'ansi'].map(list => (theme[list] || []).map((hex, index) => `${list}:${index}`)),
+];
+
+/** Which of the half's colours each part is made of, and how much (2026-11-29): each colour moved in turn on the board,
+ *  transitions held, all within the click, and the parts read again — a share is how far a part moved against how far
+ *  its colour did, a mix's part its weight in it. */
+function paintSources(parts) {
+  const skin = tmDraftKey(maker.half);
+  const theme = SKINS[skin];
+
+  if (!theme) return parts.map(() => []);
+  const dark = maker.half === 'light' ? SKINS[tmDraftKey('dark')] || null : undefined;
+
+  const hold = Object.assign(document.createElement('style'), {
+    textContent: '*, *::before, *::after { transition: none !important; }',
+  });
+
+  const probe = document.createElement('style');
+  const read = () => parts.map(({ node, prop }) => paintRgba(getComputedStyle(node)[prop]).slice(0, 3));
+
+  document.head.append(hold, probe);
+  const base = read();
+  const shares = parts.map(() => new Map());
+
+  const move = keys => {
+    const moved = { ...theme, hl: [...(theme.hl || [])], proj: [...(theme.proj || [])], ansi: [...(theme.ansi || [])] };
+    let far = 0;
+
+    for (const key of keys) {
+      const was = tmGet(theme, key);
+      const now = paintShift(was);
+
+      tmPut(moved, key, now);
+      far = Math.max(far, paintGap(rgbOf(was), rgbOf(now)));
+    }
+
+    probe.textContent = skinCss(skin, moved, dark);
+    return read().map((rgb, index) => (far ? paintGap(rgb, base[index]) / far : 0));
+  };
+
+  const note = key => move([key]).forEach((share, index) => share > 0.05 && shares[index].set(key, share));
+
+  try {
+    PAINT_ALONE.forEach(note);
+
+    for (const group of paintGroups(theme)) {
+      if (group.length && move(group).some(share => share > 0.02)) group.forEach(note);
+    }
+  } finally {
+    probe.remove();
+    void document.documentElement.offsetWidth; // back as it was while transitions are still held: nothing eases back
+    hold.remove();
   }
+
+  return shares.map(map => [...map].sort((one, two) => two[1] - one[1]));
+}
+
+/** Every colour of the half as the board shows it, the inks fitted: the last resort's candidates. */
+const paintEvery = half => {
+  const inks = tmInks(half);
+
+  return [
+    ...TM_GROUNDS.map(key => [key, half[key]]),
+    ['ink', half.ink],
+    ['muted', inks.muted],
+    ['accent', inks.accent],
+    ['working', inks['working-ink']],
+    ['idle', inks.idle],
+    ['needs', inks.needs],
+    ['watch', inks.watch],
+    ['spend', half.spend],
+    ...(half.hl || []).map((hex, index) => [`hl:${index}`, inks[HL_FITS[index]] || hex]),
+    ...(half.proj || []).map((hex, index) => [`proj:${index}`, hex]),
+    ...(half.ansi || []).map((hex, index) => [`ansi:${index}`, hex]),
+  ];
+};
+
+/** What a click names (2026-11-29; the nearest colour alone before, so a card — the panel and the frame mixed — read as
+ *  the chat's ground): its ground's colours and its text's, each by what it is made of, the largest share first, up to
+ *  three. A part no colour of the theme moves is the script's own — a project's hue, the terminal's sixteen —: the
+ *  nearest of every colour, then. */
+function paintFind(target) {
+  const half = tmHalf();
+
+  if (!half) return [];
+  const { ground, text } = paintParts(target);
+  const parts = text ? [ground, text] : [ground];
+  const sources = paintSources(parts);
+  const found = [];
+
+  parts.forEach((part, index) => {
+    const kind = part === ground ? 'ground' : 'ink';
+    let list = sources[index].filter(([, share], at) => at === 0 || share >= 0.15).slice(0, 3);
+    let near = false;
+
+    if (!list.length) {
+      const [key, off] = paintEvery(half)
+        .map(([name, hex]) => [name, paintGap(rgbOf(hex), part.rgb)])
+        .sort((one, two) => one[1] - two[1])[0];
+
+      if (kind === 'ink' && off >= 60) return;
+      list = [[key, 1]];
+      near = off > 4;
+    }
+
+    for (const [key, share] of list) {
+      found.push({ key, kind, share: Math.min(1, share), near, node: part.node, rgb: part.rgb });
+    }
+  });
 
   return found;
 }
@@ -1683,9 +1780,7 @@ function paintHover(event) {
 
   paint.frame = requestAnimationFrame(() => {
     paint.frame = 0;
-    const [found] = paintFind(paint.point);
-
-    paintBox($('#tpHover'), found?.node);
+    paintBox($('#tpHover'), tmHalf() && paintParts(paint.point).ground.node);
   });
 }
 
@@ -1712,7 +1807,12 @@ function paintPick(event) {
 
   if (!found.length) return;
   paint.keys = found;
-  paint.sel = found.length > 1 ? 1 : 0;
+
+  paint.sel = Math.max(
+    0,
+    found.findIndex(pick => pick.kind === 'ink'),
+  ); // the words when it has them, as before
+
   paint.at = { x: event.clientX, y: event.clientY };
   const key = found[paint.sel].key;
 
@@ -1771,7 +1871,7 @@ function paintDraw() {
       ? `<div class="tptabs" role="tablist">${paint.keys
           .map(
             (found, index) =>
-              `<button type="button" role="tab" data-pk="${index}" aria-selected="${index === paint.sel}">${found.kind === 'ground' ? 'Its ground' : 'Its text'}</button>`,
+              `<button type="button" role="tab" data-pk="${index}" aria-selected="${index === paint.sel}">${found.kind === 'ground' ? 'Ground' : 'Text'} · ${found.key}${found.share < 0.95 ? ` ${Math.round(found.share * 100)}%` : ''}</button>`,
           )
           .join('')}</div>`
       : '';
@@ -1794,7 +1894,18 @@ function paintDraw() {
           .join('')}</div>`
       : '';
 
-  pop.innerHTML = `${tabs}<div class="tphead"><b>${esc(TM_LABEL[pick.key])}</b><code>${pick.key}</code>${pick.near ? '<small>this part mixes it with another — the nearest</small>' : '<small>dashed: the other places it paints</small>'}</div>
+  pop.innerHTML = `${tabs}<div class="tphead"><b>${esc(tmLabel(pick.key))}</b><code>${pick.key}</code><small>${
+    pick.near
+      ? 'the board makes this part from it — the nearest'
+      : pick.share < 0.95
+        ? `${Math.round(pick.share * 100)}% of this part, mixed with ${
+            paint.keys
+              .filter(other => other.kind === pick.kind && other !== pick)
+              .map(other => other.key)
+              .join(', ') || 'the others'
+          }`
+        : 'dashed: the other places it paints'
+  }</small></div>
     ${tmEditor(pick.key)}${swatches}<ul class="tmchecks" id="tpChecks"></ul>`;
 
   pop.hidden = false;
