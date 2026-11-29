@@ -569,6 +569,9 @@ function mirrorHalf(half, dark) {
 }
 
 // ---- the maker's state ----
+// A half's own import (2026-11-29): the file as pasted, as read, and the half made of it
+const tmImpNone = () => ({ text: '', read: null, made: null });
+
 const maker = {
   id: null, // the theme of yours being changed, null for a new one
   built: null, // a theme of the board's being changed (2026-11-28): saved as your edit of it, only what differs
@@ -578,15 +581,14 @@ const maker = {
   seed: { ...TM_PRESETS[0], contrast: 'balanced' },
   seeded: false, // made from the seed: Save keeps it, to open on again
   base: 'own', // From a theme's start
-  halves: { dark: null, light: null },
-  parked: { dark: null, light: null }, // a half handed back to the board's own, to take again
+  halves: { dark: null, light: null }, // each a full half: one left to the board's own is its colours, copied
   from: { dark: null, light: null }, // what each colour started as, for *back to* and the count of changes
   fromName: '',
   sel: null, // the colour open in the editor: a key, or `hl:3`
   lch: null, // the editor's lightness, chroma and hue, held while the sliders move
   undo: [],
   took: { key: '', at: 0 },
-  imp: { text: '', text2: '', other: 'mirror', read: null, read2: null, rows: [] },
+  imp: { dark: tmImpNone(), light: tmImpNone(), said: '' }, // each half its own file; one without, the other mirrored
   painting: false,
   saved: false,
   kept: null, // a theme closed unsaved, given back by the next New theme
@@ -598,7 +600,7 @@ const tmInks = half => themeInks({ ...half, dark: maker.half === 'dark' });
 const tmDraftKey = half => `draft-${half}`;
 
 function tmSnapshot() {
-  return JSON.stringify({ halves: maker.halves, parked: maker.parked, seed: maker.seed, seeded: maker.seeded });
+  return JSON.stringify({ halves: maker.halves, seed: maker.seed, seeded: maker.seeded });
 }
 
 /** Before a change: what was, for Undo — one step a drag, or a run of typing, on one colour: its `change` (the slider
@@ -708,8 +710,7 @@ function makerOpen({ edit = null, built = null, from = null } = {}) {
     named: !!mine,
     touched: false,
     restored: false,
-    parked: { dark: null, light: null },
-    imp: { text: '', text2: '', other: 'mirror', read: null, read2: null, rows: [] },
+    imp: { dark: tmImpNone(), light: tmImpNone(), said: '' },
   });
 
   if (mine) {
@@ -718,7 +719,8 @@ function makerOpen({ edit = null, built = null, from = null } = {}) {
       name: mine.name,
       tab: 'theme',
       base: MADE + edit,
-      halves: { dark: copyHalf(mine.dark), light: copyHalf(mine.light) },
+      // a half saved as the board's own opens as its colours, and is saved so again if left as they are (makerSave)
+      halves: { dark: copyHalf(mine.dark) || fullOf('own-dark'), light: copyHalf(mine.light) || fullOf('own-light') },
       seed: mine.seed ? { ...mine.seed } : { ...TM_PRESETS[0], contrast: 'balanced' },
       seeded: !!mine.seed,
     });
@@ -745,6 +747,12 @@ function makerOpen({ edit = null, built = null, from = null } = {}) {
   } else if (maker.kept) {
     Object.assign(maker, JSON.parse(maker.kept));
     maker.kept = null;
+
+    for (const half of ['dark', 'light']) {
+      maker.halves[half] ||= fullOf(`own-${half}`);
+      maker.from[half] ||= copyHalf(maker.halves[half]);
+    }
+
     maker.restored = true;
     maker.touched = true;
   } else {
@@ -772,7 +780,6 @@ function tmBase(family, take = true) {
   if (take) tmTake();
   maker.base = family;
   maker.halves = { dark: fullOf(fam.dark), light: fullOf(fam.light) };
-  maker.parked = { dark: null, light: null };
   maker.seeded = false;
   tmFrom(family, `${fam.name}’s`);
 }
@@ -790,7 +797,6 @@ function tmSeed(take = true) {
   const made = seedHalves(maker.seed);
 
   maker.halves = { dark: made.dark, light: made.light };
-  maker.parked = { dark: null, light: null };
   maker.moved = made.moved;
   maker.seeded = true;
   tmFrom('draft', 'the colours’');
@@ -970,14 +976,19 @@ function tmThemeHtml(half, inks) {
   return `<div class="tmline"><label class="tmbase">Start from <select id="tmBase">${base}${options}</select></label><span class="tmcount" id="tmCount"></span></div>${tmRowsHtml(half, inks)}${tmStripsHtml(half)}`;
 }
 
+/** Import, for the half shown (2026-11-29): its own file — pasted or opened —, what was read of it, and what the other
+ *  half is: its own file's, or this one mirrored till it has one. */
 function tmImportHtml() {
-  const imp = maker.imp;
-  const read = imp.read;
+  const half = maker.half;
+  const other = half === 'dark' ? 'light' : 'dark';
+  const own = maker.imp[half];
+  const theirs = maker.imp[other];
+  const read = own.read;
   const pills = { taken: 'From the file', made: 'Made', fitted: 'Fitted to 4.5:1' };
 
-  const table = read?.format
-    ? `<p class="tmread">Read as <b>${esc(read.format)}</b>: ${read.found} colour${read.found === 1 ? '' : 's'}${read.name ? ` · <i>${esc(read.name)}</i>` : ''}. Its ${isDarkGround(read.bg) ? 'dark' : 'light'} half:</p>
-      <div class="tmmap">${imp.rows
+  const table = own.made
+    ? `<p class="tmread">Read as <b>${esc(read.format)}</b>: ${read.found} colour${read.found === 1 ? '' : 's'}${read.name ? ` · <i>${esc(read.name)}</i>` : ''}. The ${half} half:</p>
+      <div class="tmmap">${own.made.rows
         .map(
           row =>
             `<div class="tmm"><i style="background:${row.out}"></i><span>${esc(TM_LABEL[row.key])}</span><small>${esc(row.from)}${row.how === 'fitted' ? `, ${row.hex} → ${row.out}` : ''}</small><em class="${row.how}">${pills[row.how]}</em></div>`,
@@ -987,24 +998,18 @@ function tmImportHtml() {
       ? `<p class="tmread serr">${esc(read.error)} — ${TM_FORMATS} reads.</p>`
       : '';
 
-  const other = [
-    ['mirror', 'Mirror this one'],
-    ['second', 'A second file'],
-    ['own', 'The board’s own'],
-  ]
-    .map(
-      ([key, label]) =>
-        `<button type="button" role="radio" data-other="${key}" aria-checked="${imp.other === key}">${label}</button>`,
-    )
-    .join('');
+  const said = maker.imp.said ? `<p class="tmread serr">${esc(maker.imp.said)}</p>` : '';
+  const Other = other[0].toUpperCase() + other.slice(1);
 
-  const otherHalf = read?.format ? (isDarkGround(read.bg) ? 'light' : 'dark') : 'other';
+  const otherSay = theirs.made
+    ? `The ${other} half is its own file’s${theirs.read.name ? `, <i>${esc(theirs.read.name)}</i>` : ''}.`
+    : own.made
+      ? `The ${other} half is this one mirrored till it has a file of its own — <i>${Other} half</i> above.`
+      : '';
 
-  return `<p class="tmhint">A terminal’s theme pasted — ${TM_FORMATS} — or <button type="button" class="slink" id="tmFile">opened from a file…</button></p>
-    <textarea id="tmPaste" rows="6" spellcheck="false" aria-label="A terminal’s theme" placeholder="background = 101820&#10;foreground = c9d1d9&#10;cursor-color = f2a65a&#10;palette = 0=#1b2733&#10;palette = 1=#e5676b&#10;…">${esc(imp.text)}</textarea>
-    ${table}
-    ${read?.format ? `<div class="tmline"><span id="tmOther">The ${otherHalf} half</span><span class="tmseg" role="radiogroup" aria-labelledby="tmOther">${other}</span></div>` : ''}
-    ${read?.format && imp.other === 'second' ? `<textarea id="tmPaste2" rows="4" spellcheck="false" aria-label="The ${otherHalf} half’s file" placeholder="Its ${otherHalf} theme, pasted">${esc(imp.text2)}</textarea>${imp.read2?.error ? `<p class="tmread serr">${esc(imp.read2.error)}</p>` : imp.read2 && isDarkGround(imp.read2.bg) === isDarkGround(read.bg) ? `<p class="tmread serr">That one is ${isDarkGround(read.bg) ? 'dark' : 'light'} too — the ${otherHalf} half is mirrored meanwhile.</p>` : ''}` : ''}`;
+  return `<p class="tmhint">The ${half} half from a terminal’s theme pasted — ${TM_FORMATS} — or <button type="button" class="slink" id="tmFile">opened from a file…</button></p>
+    <textarea id="tmPaste" rows="6" spellcheck="false" aria-label="The ${half} half’s theme" placeholder="background = 101820&#10;foreground = c9d1d9&#10;cursor-color = f2a65a&#10;palette = 0=#1b2733&#10;palette = 1=#e5676b&#10;…">${esc(own.text)}</textarea>
+    ${said}${table}${otherSay ? `<p class="tmhint tmother">${otherSay}</p>` : ''}`;
 }
 
 // the sliders' tracks, each the colour along its own axis, the other two held
@@ -1029,13 +1034,12 @@ function makerDraw() {
   }
 
   if ($('#tmName') !== document.activeElement) $('#tmName').value = maker.name;
-  $('#tmName').placeholder = maker.tab === 'import' && maker.imp.read?.name ? maker.imp.read.name : 'Its name';
+  const imported = maker.imp[maker.half].read?.name || maker.imp.dark.read?.name || maker.imp.light.read?.name;
+
+  $('#tmName').placeholder = maker.tab === 'import' && imported ? imported : 'Its name';
   $('#tmTitle').textContent = maker.id || maker.built ? `Change ${maker.name}` : 'New theme';
   $('#tmName').readOnly = !!maker.built; // one of the board's keeps its name
   $('#tmaker .tmtabs').hidden = !!maker.built; // …and is changed colour by colour, not made again
-  $('#tmaker .tmown').hidden = !!maker.built;
-  $('#tmOwn').checked = !half;
-  $('#tmOwn').disabled = !half && !maker.parked[maker.half] && !maker.halves[maker.half === 'dark' ? 'light' : 'dark'];
 
   const body =
     maker.tab === 'colours'
@@ -1044,7 +1048,7 @@ function makerDraw() {
         ? tmImportHtml()
         : half
           ? tmThemeHtml(half, tmInks(half))
-          : `<p class="tmnote">The ${maker.half} half is the board’s own. Untick <i>The board’s own</i> above to make one.</p>`;
+          : '';
 
   const focused = document.activeElement?.id;
   const box = $('#tmBody');
@@ -1069,9 +1073,7 @@ function tmLive() {
 
   $('#tmSay').innerHTML = maker.restored
     ? 'Your unsaved theme, as you left it · <button type="button" class="slink" id="tmAnew">Start over</button>'
-    : !maker.halves.dark && !maker.halves.light
-      ? 'Both halves are the board’s own — make one to save it.'
-      : '';
+    : '';
 
   if (!half) return;
   const inks = tmInks(half);
@@ -1150,7 +1152,6 @@ function tmSnapshotAll() {
     seeded: maker.seeded,
     base: maker.base,
     halves: maker.halves,
-    parked: maker.parked,
     from: maker.from,
     fromName: maker.fromName,
     imp: maker.imp,
@@ -1173,6 +1174,7 @@ $('#tmaker').addEventListener('click', event => {
 
   if (halfButton) {
     maker.half = halfButton.dataset.half;
+    maker.imp.said = '';
     maker.lch = maker.sel && tmHalf() ? degOf(tmGet(tmHalf(), maker.sel)) : null;
     makerDraw();
     return makerWear();
@@ -1244,14 +1246,6 @@ $('#tmaker').addEventListener('click', event => {
     maker.lch = maker.sel ? degOf(tmGet(tmHalf(), maker.sel)) : null;
     makerDraw();
     return makerWear();
-  }
-
-  const other = target.closest('[data-other]');
-
-  if (other) {
-    maker.imp.other = other.dataset.other;
-    tmImport();
-    return;
   }
 
   if (target.closest('#tmAnew')) {
@@ -1336,8 +1330,8 @@ $('#tmaker').addEventListener('input', event => {
     return;
   }
 
-  if (target.id === 'tmPaste' || target.id === 'tmPaste2') {
-    maker.imp[target.id === 'tmPaste' ? 'text' : 'text2'] = target.value;
+  if (target.id === 'tmPaste') {
+    maker.imp[maker.half].text = target.value;
     clearTimeout(tmImport.timer);
     tmImport.timer = setTimeout(tmImport, 250);
   }
@@ -1362,32 +1356,13 @@ $('#tmaker').addEventListener('change', event => {
     return makerWear();
   }
 
-  if (target.id === 'tmOwn') {
-    tmTake();
-    const half = maker.half;
-
-    if (target.checked) {
-      maker.parked[half] = maker.halves[half];
-      maker.halves[half] = null;
-    } else {
-      const otherHalf = maker.halves[half === 'dark' ? 'light' : 'dark'];
-
-      maker.halves[half] = maker.parked[half] || (otherHalf && mirrorHalf(otherHalf, half === 'light'));
-      maker.parked[half] = null;
-      maker.from[half] ||= copyHalf(maker.halves[half]);
-    }
-
-    makerDraw();
-    return makerWear();
-  }
-
   if (target.id === 'tmFileIn' && target.files?.[0]) {
     const file = target.files[0];
 
     if (file.size > 512 * 1024) return note($('#tmFile'), 'Too large for a theme', true);
 
     file.text().then(text => {
-      maker.imp.text = text;
+      maker.imp[maker.half].text = text;
       if (!maker.named) maker.name = file.name.replace(/\.[^.]+$/, '').slice(0, 40);
       tmImport();
     });
@@ -1422,52 +1397,57 @@ $('#tmaker').addEventListener('keydown', event => {
   }
 });
 
-/** Import: the file read, its half made, the other half as asked — mirrored, a second file's, or the board's own. */
+/** Import (2026-11-29): the half shown read from its own file — one whose ground is the other half's goes there, unless
+ *  that half has its own already —; each half its file's, one without mirrored from the other's. */
 function tmImport() {
   const imp = maker.imp;
-  const read = readTheme(imp.text);
+  const half = maker.half;
+  const read = readTheme(imp[half].text);
 
-  imp.read = read;
-  imp.rows = [];
+  imp.said = '';
+  imp[half].read = read;
+  imp[half].made = null;
 
   if (read.format) {
     const made = importHalf(read);
-    const mine = made.dark ? 'dark' : 'light';
-    const theirs = made.dark ? 'light' : 'dark';
+    const ground = made.dark ? 'dark' : 'light';
 
-    imp.rows = made.rows;
-    imp.read2 = imp.other === 'second' ? readTheme(imp.text2) : null;
-    const second = imp.read2?.format && isDarkGround(imp.read2.bg) !== made.dark ? importHalf(imp.read2).half : null;
+    if (ground === half) imp[half].made = made;
+    else if (imp[ground].made) {
+      imp.said = `That one is ${ground}, and the ${ground} half has its own file — this box is the ${half} half’s`;
+    } else {
+      // a dark file under the light half is the dark half's: it goes there, the box with it
+      imp[ground] = { text: imp[half].text, read, made };
+      imp[half] = tmImpNone();
+      maker.half = ground;
+    }
+  }
 
+  const [dark, light] = [imp.dark.made, imp.light.made];
+
+  if (dark || light) {
     tmTake('import');
 
     maker.halves = {
-      [mine]: made.half,
-      [theirs]: imp.other === 'own' ? null : second || mirrorHalf(made.half, made.dark),
+      dark: dark ? dark.half : mirrorHalf(light.half, false),
+      light: light ? light.half : mirrorHalf(dark.half, true),
     };
 
-    maker.parked = { dark: null, light: null };
     maker.seeded = false;
-    tmFrom('draft', read.name ? `${read.name}’s` : 'the file’s');
-    maker.half = mine;
-    if (read.name && !maker.named) maker.name = read.name;
+    const name = (dark && imp.dark.read.name) || (light && imp.light.read.name) || '';
+
+    tmFrom('draft', name ? `${name}’s` : 'the file’s');
+    if (name && !maker.named) maker.name = name;
   }
 
   const paste = $('#tmPaste');
   const caret = paste && document.activeElement === paste ? [paste.selectionStart, paste.selectionEnd] : null;
-  const paste2 = $('#tmPaste2');
-  const caret2 = paste2 && document.activeElement === paste2 ? [paste2.selectionStart, paste2.selectionEnd] : null;
 
   makerDraw();
 
   if (caret && $('#tmPaste')) {
     $('#tmPaste').focus();
     $('#tmPaste').setSelectionRange(...caret);
-  }
-
-  if (caret2 && $('#tmPaste2')) {
-    $('#tmPaste2').focus();
-    $('#tmPaste2').setSelectionRange(...caret2);
   }
 
   makerWear();
@@ -1513,10 +1493,6 @@ async function makerSave() {
   const button = $('#tmSave');
   const name = maker.name.trim() || $('#tmName').placeholder.replace(/^Its name$/, '') || 'My theme';
 
-  if (!maker.halves.dark && !maker.halves.light) {
-    return note(button, 'Both halves are the board’s own — make one first', true);
-  }
-
   const themes = { ...(state.config.themes?.custom || {}) };
   let id = maker.id;
 
@@ -1531,10 +1507,14 @@ async function makerSave() {
     return note(button, 'Forty themes is the most — delete one first', true);
   }
 
+  // a half that is the board's own colours as they stand is saved as the board's own, so it follows the board (2026-11-29)
+  const asOwn = half => JSON.stringify(maker.halves[half]) === JSON.stringify(fullOf(`own-${half}`));
+  const [darkOwn, lightOwn] = [asOwn('dark'), asOwn('light')];
+
   themes[id] = {
     name,
-    dark: maker.halves.dark,
-    light: maker.halves.light,
+    dark: darkOwn && !lightOwn ? null : maker.halves.dark,
+    light: lightOwn && !darkOwn ? null : maker.halves.light,
     ...(maker.seeded && { seed: maker.seed }),
   };
 
@@ -1660,7 +1640,7 @@ function paintFind(target) {
 }
 
 function paintStart() {
-  if (!tmHalf()) return note($('#tmPaint'), `The ${maker.half} half is the board’s own — untick it to paint`, true);
+  if (!tmHalf()) return;
   maker.painting = true;
   $('#tmaker').close();
   Object.assign(paint, { at: null, keys: [], sel: null, point: null });

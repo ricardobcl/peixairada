@@ -400,6 +400,31 @@ determiniscally prove."*, *"do out on the card as setting that can be turned off
   cap's month of tokens (kept eight days); WebKit (`npm run webkit`, `npm run perf`) not run — this machine has no macOS.
 
 ## Decisions of 2026-11-29, latest — Keep closes the theme's menu
+## Decisions of 2026-11-29, after the timeline's double-click — the maker imports each half, and *The board's own* goes
+
+Pedro: *"looks like I cant do the import flow both for the dark & light, only either. fix that. also remove the use the
+boards own button."* — and, asked which: *"The checkbox too"*.
+
+* **Import is the half shown's** (`tmImportHtml`, `tmImport`; `maker.imp.dark`, `.light`): the Dark half / Light half
+  switch above it picks whose box, file and reading show. Both halves shared one box before, so importing a light
+  file replaced the dark one, and the other half was the row *Mirror this one · A second file · The board's own*. Now
+  a half with a file of its own keeps it while the other is imported; a half without one is the other mirrored, said
+  under the box. **A file whose ground is the other half's goes there** (and the switch with it) unless that half has a
+  file of its own — then it is said and not taken. The name is the first file's.
+* **The row and the checkbox *The board's own* are gone**, and with them `parked`, the notes asking to untick it and
+  the *Both halves are the board's own* guards: **every half the maker holds is whole**. A theme of yours saved with a
+  half left to the board's own (`null`) opens with the board's own colours copied in, and **a half that is still
+  exactly the board's own colours is saved as `null` again** (`makerSave`'s `asOwn`), so it goes on following the
+  board — unless both are, when both are saved whole.
+* **Checked**: `theme-maker.mjs` imports Harbour under the dark half, then Harbour Day under the light: each half its
+  own file, the dark kept, each box its own, a light file under the dark half refused while the light has one; and
+  Harbour put back with no light half of its own, edited and saved untouched, stays `null` — that step fails without
+  `asOwn`. `theme-edit.mjs` (no checkbox to read), `npm run check`.
+* **No CLAUDE.md line**: the maker's import is not among its invariants, and the file is at its limit.
+
+**Open:** a half can no longer be handed back to the board's own once made, short of deleting the theme; *From a
+theme* on one of the board's one-half themes (Black, Matte Black) still gives it.
+
 ## Decisions of 2026-11-29, after Keep — "Themes", where it names the grid
 
 Pedro: *"rename the "Theme" to "Themes""*

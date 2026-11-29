@@ -155,10 +155,10 @@ export default async function (ctx) {
   ctx.assert.deepEqual(
     JSON.parse(
       await ctx.evaluate(
-        `JSON.stringify({ title: document.querySelector('#tmTitle').textContent, name: document.querySelector('#tmName').value, fixed: document.querySelector('#tmName').readOnly, tabs: document.querySelector('#tmaker .tmtabs').hidden, own: document.querySelector('#tmaker .tmown').hidden })`,
+        `JSON.stringify({ title: document.querySelector('#tmTitle').textContent, name: document.querySelector('#tmName').value, fixed: document.querySelector('#tmName').readOnly, tabs: document.querySelector('#tmaker .tmtabs').hidden })`,
       ),
     ),
-    { title: 'Change Tokyo Night', name: 'Tokyo Night', fixed: true, tabs: true, own: true },
+    { title: 'Change Tokyo Night', name: 'Tokyo Night', fixed: true, tabs: true },
     'named, its name kept, its colours changed one by one',
   );
 

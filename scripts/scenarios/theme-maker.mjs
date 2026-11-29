@@ -3,7 +3,8 @@
 // accents (the board wears the dark half, a light ground the light one), the small inks fitted; From a theme copies one
 // of the board's and changes a colour by its OKLCH sliders, counted, Undo taking it back; Import reads a terminal's
 // theme (Ghostty here; kitty, iTerm2, Alacritty, WezTerm, Windows Terminal, VS Code, Xresources and base16 by the
-// reader alone), its light half mirrored; Paint on the board names the ground clicked and changes it there. Save puts
+// reader alone), its light half mirrored till a light file is imported under the Light half (2026-11-29), each half
+// its own file, one meant for a half that has its own refused; Paint on the board names the ground clicked and changes it there. Save puts
 // it in the setup (the server refuses a half that is not whole), wears it, and a reload's first paint is it; the picker
 // shows it in Yours, and its menu (2026-11-28) edits it and deletes it — the board's own worn again — and makes one of
 // yours from one of the board's (Duplicate as yours), the selection where it was.
@@ -18,6 +19,13 @@ const cwd = join(dir, 'blue-repo');
 mkdirSync(cwd, { recursive: true });
 
 export const meta = { server: true, fixture: 'auto', prefs: { skinFollow: false, look: 'dark' } };
+
+// Harbour by day, a light ground: the light half's own file
+const HARBOUR_DAY = `# Harbour Day
+background = f7f4ec
+foreground = 22303c
+cursor-color = c8641e
+${['#22303c', '#c23b3f', '#3d8a40', '#9a6b12', '#2f6fb5', '#8a4fb0', '#24857f', '#e8e4da', '#5d6b7a', '#d0484c', '#4b9a4e', '#ab7a1c', '#3b7cc4', '#9a5dc0', '#2f948e', '#ffffff'].map((hex, index) => `palette = ${index}=${hex}`).join('\n')}`;
 
 const HARBOUR = `# Harbour
 background = 101820
@@ -294,8 +302,63 @@ export default async function (ctx) {
   out.mirroredLight = await root('--bg');
   await ctx.settle();
   await ctx.shot('import-light');
+
+  // the light half its own file (2026-11-29): its box empty under the Light half, a light file pasted, the dark half kept
+  ctx.assert.equal(
+    await ctx.evaluate(`document.querySelector('#tmPaste').value`),
+    '',
+    'the light half’s own box, empty',
+  );
+
+  ctx.assert.match(await text('#tmaker .tmother'), /dark half is its own file’s, Harbour/, 'the dark half said');
+  await ctx.fill('#tmPaste', HARBOUR_DAY);
+
+  await ctx.waitFor(`getComputedStyle(document.documentElement).getPropertyValue('--bg').trim() === '#f7f4ec'`, {
+    what: 'the light half Harbour Day’s',
+  });
+
+  ctx.assert.match(await text('#tmaker .tmread'), /Harbour Day.*The light half/, 'read for the light half');
+
+  ctx.assert.equal(
+    await ctx.evaluate(`document.querySelector('#tmName').value`),
+    'Harbour',
+    'the name the first file’s',
+  );
+
+  await ctx.settle();
+  await ctx.shot('import-both');
   await click('#tmHalf [data-half="dark"]');
   await ctx.waitFor(`document.documentElement.dataset.skin === 'draft-dark'`, { what: 'the dark half again' });
+  ctx.assert.equal(await root('--bg'), '#101820', 'the dark half still Harbour’s');
+
+  ctx.assert.match(
+    await ctx.evaluate(`document.querySelector('#tmPaste').value`),
+    /^# Harbour\n/,
+    'its own box, its file',
+  );
+
+  ctx.assert.match(await text('#tmaker .tmother'), /light half is its own file’s, Harbour Day/, 'the light half said');
+
+  // a light file under the dark half, the light half having its own: said, and not taken for the light half
+  await ctx.fill('#tmPaste', HARBOUR_DAY);
+
+  await ctx.waitFor(
+    `/the light half has its own file/.test(document.querySelector('#tmaker .tmread.serr')?.textContent || '')`,
+    {
+      what: 'refused, said',
+    },
+  );
+
+  await click('#tmHalf [data-half="light"]');
+  await ctx.waitFor(`document.documentElement.dataset.skin === 'draft-light'`, { what: 'the light half' });
+  ctx.assert.equal(await root('--bg'), '#f7f4ec', 'the light half untouched');
+  await click('#tmHalf [data-half="dark"]');
+  await ctx.fill('#tmPaste', HARBOUR);
+  await ctx.waitFor(`document.documentElement.dataset.skin === 'draft-dark'`, { what: 'the dark half again' });
+
+  await ctx.waitFor(`getComputedStyle(document.documentElement).getPropertyValue('--bg').trim() === '#101820'`, {
+    what: 'Harbour again',
+  });
 
   // Paint on the board: the maker away, the chat's ground clicked, a step lighter from the popover
   await click('#tmPaint');
@@ -396,6 +459,17 @@ export default async function (ctx) {
   ctx.assert.equal((await ctx.peix('prefs()')).theme, 'my-harbour', 'the family worn');
   ctx.assert.equal(await root('--bg'), step, 'worn as made');
 
+  // a light half left to the board's own (null in the setup, as one saved so before 2026-11-29): edited and saved below,
+  // it stays so
+  const put = await ctx.server.api('api/config', {
+    method: 'PUT',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ themes: { custom: { harbour: { ...saved.harbour, light: null } } } }),
+  });
+
+  ctx.assert.equal(put.status, 200, 'Harbour with no light half of its own');
+  ctx.assert.equal((await ctx.server.api('api/config')).body.themes.custom.harbour.light, null, '…so in the setup');
+
   // a reload: the first paint is it, before the snapshot
   await ctx.reload();
   ctx.assert.equal(await skin(), 'my-harbour-dark', 'Harbour after a reload');
@@ -428,12 +502,20 @@ export default async function (ctx) {
   ctx.assert.equal(await ctx.evaluate(`document.querySelector('#tmName').value`), 'Harbour', 'its name');
   ctx.assert.equal(await text('#tmaker .tmtab[aria-selected="true"]'), 'From a theme', 'its colours to change');
   ctx.assert.equal(await skin(), 'draft-dark', 'the draft worn');
-  await click('#tmCancel');
+  await click('#tmHalf [data-half="light"]');
+  await ctx.waitFor(`document.documentElement.dataset.skin === 'draft-light'`, { what: 'its light half, to look at' });
+  ctx.assert.match(await text('#tmCount'), /Nothing changed/, 'the board’s own light, as it stands');
+  await click('#tmSave');
 
   await ctx.waitFor(
     `!document.querySelector('#tmaker').open && document.documentElement.dataset.skin === 'my-harbour-dark'`,
-    { what: 'cancelled' },
+    { what: 'saved again' },
   );
+
+  const again = (await ctx.server.api('api/config')).body.themes.custom.harbour;
+
+  ctx.assert.equal(again.light, null, 'its light half still the board’s own, left as it was');
+  ctx.assert.equal(again.dark.bg, step, 'its dark half as it was');
 
   await ctx.key('KeyY');
   await ctx.waitFor(`document.querySelector('#themes').open`, { what: 'the picker, to delete' });
