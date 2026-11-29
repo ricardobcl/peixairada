@@ -1050,15 +1050,15 @@
   color: inherit;
   max-width: 180px;
 }
-/* the drawers' font (2026-11-28): a prompt as a Powerline theme draws one, in the font picked, under its name — whether
-     its arrows and branch show is seen, not read; and the name box for one not listed, as the sites' */
+/* the drawers' font (2026-11-28): under its row, the width of it, a few lines of a terminal in the font picked, the
+     drawer's size and line height and the theme's terminal colours (2026-11-29: a Powerline prompt before); and the
+     name box for one not listed, as the sites' */
 .pop .tfprev {
-  justify-self: start;
-  max-width: 100%;
-  margin-top: 6px;
-  padding: 4px 6px;
-  border-radius: var(--r-2);
-  font-size: 12px;
+  grid-column: 1 / -1;
+  margin: 4px 0 2px;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-3);
   line-height: 1.1;
   white-space: pre;
   overflow: hidden;

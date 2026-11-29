@@ -52,6 +52,25 @@ Ricardo: *"why are notification from this app not having the right icon and when
 * **Open**: the board does not say that macOS has its notifications refused — Settings › Notifications could, with the
   way to System Settings. No shell check holds this: the answer is the system's, and the probe cannot give it.
 
+## Decisions of 2026-11-29, after the drawers' font line — the Font row's preview is a terminal
+
+Pedro, told the preview always drew a Powerline prompt: *"ok remove the powerline glyphs from the preview and improve it
+to better simulate a real terminal such as"* — a picture of Windows Terminal's settings preview — *"but a bit
+simpler."*
+
+* **Under Settings › Terminal › Font, five lines of a terminal** (`termFontSay`, `#termFontPrev`): a prompt, `git diff
+  -w`, its hunk, a line taken out and one put in, the prompt again with the cursor. The width of the row, under it
+  (`.tfprev`, `grid-column: 1 / -1`, out of the label), in the font, the drawer's size (`termFontSize`) and line height,
+  the theme's terminal ground and colours — xterm's own (`XT_OWN`) where a theme has none, as the drawer wears them.
+  Simpler than Windows Terminal's: no title line, no emoji.
+* **No Powerline glyphs**: the arrow and branch (U+E0B0, U+E0A0; `PL_ARROW`, `PL_BRANCH` gone) are a patched font's
+  alone, so the prompt said more about the glyphs than the font. The line put in carries `0O 1lI`, what tells one code
+  font from another.
+* **Checked**: `term-font.mjs` reads the five lines, the prompt and command, no character of the private-use area, the
+  drawer's font, size and ground, the box under the row, and the font picked in it too. It fails on the code before
+  (one line). `settings-panes.mjs` passes.
+* **No CLAUDE.md line**: the font bullet does not name the preview.
+
 ## Decisions of 2026-11-29, after Themes — the Font row names no glyphs
 
 Pedro: *"remove the powerline mention from the subtitle."*

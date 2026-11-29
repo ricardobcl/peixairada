@@ -30,6 +30,25 @@ export default async function (ctx) {
 
   const say = () => ctx.evaluate(`document.querySelector('#termFontSay').textContent`);
 
+  // the terminal under the row (2026-11-29): its lines, its font and size, its ground and the drawer's
+  const preview = () =>
+    ctx
+      .evaluate(
+        `JSON.stringify((() => {
+          const box = document.querySelector('#termFontPrev');
+          const own = getComputedStyle(box);
+          const rows = getComputedStyle(document.querySelector('#termBodyB .xterm-rows'));
+          const view = getComputedStyle(document.querySelector('#termBodyB .xterm-viewport'));
+          return {
+            lines: box.textContent.split('\\n'),
+            font: own.fontFamily, size: own.fontSize, drawer: rows.fontFamily, drawerSize: rows.fontSize,
+            ground: own.backgroundColor, drawerGround: view.backgroundColor,
+            under: box.getBoundingClientRect().top >= document.querySelector('#termFont').getBoundingClientRect().bottom,
+          };
+        })())`,
+      )
+      .then(JSON.parse);
+
   await ctx.openChat(chat.id);
   await ctx.key('KeyT'); // ⌥⌘T: a zsh beside the chat
   await ctx.waitFor(`!!document.querySelector('#termBodyB .xterm-rows')`, { what: 'a zsh beside the chat' });
@@ -56,6 +75,19 @@ export default async function (ctx) {
     ctx.assert.ok(options.includes(font), `${font} found here (${options.join(', ')})`);
   }
 
+  // under the row, a few lines of a terminal as the drawer draws them (2026-11-29: a Powerline prompt before)
+  const shown = await preview();
+
+  ctx.assert.equal(shown.lines.length, 5, `five lines: ${shown.lines.join(' | ')}`);
+  ctx.assert.match(shown.lines[0], /^~\/peixairada \$ git diff -w$/, 'a prompt and a command');
+  ctx.assert.equal(/[\uE000-\uF8FF]/u.test(shown.lines.join('')), false, 'no glyph of the private-use area');
+
+  ctx.assert.deepEqual(
+    [shown.font, shown.size, shown.ground, shown.under],
+    [shown.drawer, shown.drawerSize, shown.drawerGround, true],
+    'the drawer’s font, size and ground, under the row',
+  );
+
   // a pick reaches the drawer open, refitted
   await pick('Adwaita Mono');
 
@@ -67,6 +99,7 @@ export default async function (ctx) {
   );
 
   ctx.assert.equal(await ctx.evaluate(`window.peix.prefs().termFont`), 'Adwaita Mono', 'kept');
+  ctx.assert.match((await preview()).font, /^"Adwaita Mono"/, 'the terminal under the row in it too');
 
   ctx.assert.equal(
     await say(),
