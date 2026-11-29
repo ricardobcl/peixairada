@@ -784,8 +784,10 @@ function tmBase(family, take = true) {
   tmFrom(family, `${fam.name}’s`);
 }
 
-/** Where each colour starts, for its *Back to* and the count of changes: `said` names it there. */
+/** Where each colour starts, for its *Back to* and the count of changes: `said` names it there. One of the board's starts
+ *  where it ships, whatever a tab made of it (2026-11-29): its save is what differs from that. */
 function tmFrom(family, said) {
+  if (maker.built) return;
   maker.from = { dark: copyHalf(maker.halves.dark), light: copyHalf(maker.halves.light) };
   maker.fromName = said;
   maker.base = family;
@@ -977,7 +979,7 @@ function tmThemeHtml(half, inks) {
 }
 
 /** Import, for the half shown (2026-11-29): its own file — pasted or opened —, what was read of it, and what the other
- *  half is: its own file's, or this one mirrored till it has one. */
+ *  half is: its own file's, or this one mirrored till it has one (one of the board's: as the board has it). */
 function tmImportHtml() {
   const half = maker.half;
   const other = half === 'dark' ? 'light' : 'dark';
@@ -1001,10 +1003,12 @@ function tmImportHtml() {
   const said = maker.imp.said ? `<p class="tmread serr">${esc(maker.imp.said)}</p>` : '';
   const Other = other[0].toUpperCase() + other.slice(1);
 
+  const stays = maker.built ? `stays as ${esc(FAMILIES[maker.built].name)} has it` : 'is this one mirrored';
+
   const otherSay = theirs.made
     ? `The ${other} half is its own file’s${theirs.read.name ? `, <i>${esc(theirs.read.name)}</i>` : ''}.`
     : own.made
-      ? `The ${other} half is this one mirrored till it has a file of its own — <i>${Other} half</i> above.`
+      ? `The ${other} half ${stays} till it has a file of its own — <i>${Other} half</i> above.`
       : '';
 
   return `<p class="tmhint">The ${half} half from a terminal’s theme pasted — ${TM_FORMATS} — or <button type="button" class="slink" id="tmFile">opened from a file…</button></p>
@@ -1038,8 +1042,7 @@ function makerDraw() {
 
   $('#tmName').placeholder = maker.tab === 'import' && imported ? imported : 'Its name';
   $('#tmTitle').textContent = maker.id || maker.built ? `Change ${maker.name}` : 'New theme';
-  $('#tmName').readOnly = !!maker.built; // one of the board's keeps its name
-  $('#tmaker .tmtabs').hidden = !!maker.built; // …and is changed colour by colour, not made again
+  $('#tmName').readOnly = !!maker.built; // one of the board's keeps its name; what a tab makes is your edit of it (tmFrom)
 
   const body =
     maker.tab === 'colours'
@@ -1398,7 +1401,8 @@ $('#tmaker').addEventListener('keydown', event => {
 });
 
 /** Import (2026-11-29): the half shown read from its own file — one whose ground is the other half's goes there, unless
- *  that half has its own already —; each half its file's, one without mirrored from the other's. */
+ *  that half has its own already —; each half its file's, one without mirrored from the other's — over one of the board's,
+ *  that half as the board has it, your edit included. */
 function tmImport() {
   const imp = maker.imp;
   const half = maker.half;
@@ -1428,10 +1432,10 @@ function tmImport() {
   if (dark || light) {
     tmTake('import');
 
-    maker.halves = {
-      dark: dark ? dark.half : mirrorHalf(light.half, false),
-      light: light ? light.half : mirrorHalf(dark.half, true),
-    };
+    const kept = (other, isDark) =>
+      maker.built ? fullOf(FAMILIES[maker.built][isDark ? 'dark' : 'light']) : mirrorHalf(other.half, !isDark);
+
+    maker.halves = { dark: dark ? dark.half : kept(light, true), light: light ? light.half : kept(dark, false) };
 
     maker.seeded = false;
     const name = (dark && imp.dark.read.name) || (light && imp.light.read.name) || '';

@@ -400,6 +400,31 @@ determiniscally prove."*, *"do out on the card as setting that can be turned off
   cap's month of tokens (kept eight days); WebKit (`npm run webkit`, `npm run perf`) not run — this machine has no macOS.
 
 ## Decisions of 2026-11-29, latest — Keep closes the theme's menu
+## Decisions of 2026-11-29, after ＋'s arrows — a file imported over one of the board's is your edit of it
+
+Pedro: *"Also seems like editing a theme (built in in my case) doesnt work via import. saving does nothing."*
+
+* **Save took the import for no change**: Import (and From colours) end in `tmFrom('draft')`, which makes what the tab
+  made the start every change is counted from. Over one of the board's that start is the theme as it ships, so
+  `makerSaveBuilt` found nothing different, dropped the edit and closed. **One of the board's keeps its start where it
+  ships, whatever a tab makes** (`tmFrom` returns for `maker.built`): the count, each *Back to* and the save are
+  against that, and the import is saved as your edit of it.
+* **The half with no file stays as the board has it**, your edit of it included, not mirrored from the file: mirroring is
+  for a theme being made, whose other half is nothing yet; over Tokyo Night it would have written over Tokyo Night's
+  own light half. The Import tab says so (*The light half stays as Tokyo Night has it till it has a file of its own*).
+* **The tabs stay for one of the board's**: the 2026-11-28 entry hid them (*changed colour by colour, not made
+  again*), but the `hidden` never took — `#tmaker .tmtabs { display: flex }` outweighs it —, so all three have shown all
+  along, and Import is how a terminal's theme goes over one of the board's. The dead line goes. From colours over one
+  of the board's is an edit too, every colour changed; *Reset to the original* takes it back.
+* **Checked**: `theme-edit.mjs` imports Harbour's dark half over Tokyo Night: the other half's line, its name kept,
+  Save, the setup's edit with the file's ground, text and red and no light half, the board on the file's ground. It
+  fails on the code before (at the line; with all but the `tmFrom` guard, at the save: the edit empty). The tabs are
+  read by their computed display, not the attribute.
+* **No CLAUDE.md line**: the theme bullet's *the changes alone* still holds, the rule sits at `tmFrom` with its comment,
+  and the file is at its limit.
+
+**Open:** a one-half family (Black) given a file for the half it lacks — not tried.
+
 ## Decisions of 2026-11-29, after Paint on the board's popover — ＋ New theme is one of the arrows' stops
 
 Pedro, of ⌥⌘Y's grid: *"The keys should be able to move to the yours sections such as the make your own."*

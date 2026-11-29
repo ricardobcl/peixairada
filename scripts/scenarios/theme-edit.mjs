@@ -2,11 +2,20 @@
 // and Yours after, its ＋ and a line, ＋ reached by the arrows and ⏎ on it the maker (2026-11-29); one of yours puts Yours first; ↑ from the board's first row goes up into Yours, ↓
 // back. A tile's ⋯ — pressed by the mouse — opens its menu (one of the board's: Edit…, Duplicate as yours), Esc puts the
 // menu away and leaves the grid up. Ctrl+E on one of the board's opens the maker on it, named and not renamable, its
-// tabs gone; one colour changed and saved is all the setup's edit holds, the theme worn as changed, *edited* on its
+// tabs there; one colour changed and saved is all the setup's edit holds, the theme worn as changed, *edited* on its
 // tile, and so after a reload. A menu, by its ⋯ or a right-click, selects nothing — the board behind stays; Delete and
 // Reset ask in it, the question staying up under the mouse (2026-11-28: it vanished), Keep closing the menu (2026-11-29); one of yours
 // deleted, the board's edit dropped, the selection where it was. Nothing typed for matches: *no theme matches*, no ＋.
+// A file imported over one of the board's (2026-11-29: saving did nothing) is saved as your edit of it, the half with no
+// file as the board has it.
 export const meta = { server: true, fixture: 'auto', prefs: { skinFollow: false, look: 'dark' } };
+
+// a dark half as Ghostty writes it
+const HARBOUR = `# Harbour
+background = 101820
+foreground = c9d1d9
+cursor-color = f2a65a
+${['#1b2733', '#e5676b', '#7cc47f', '#e8c06a', '#6aa6e8', '#c391e6', '#5fc8c4', '#c9d1d9', '#5d6b7a', '#f08488', '#98d89b', '#f2d38a', '#8cbcf2', '#d3aaf0', '#80dcd8', '#eef2f6'].map((hex, index) => `palette = ${index}=${hex}`).join('\n')}`;
 
 const half = ground => ({
   bg: ground,
@@ -192,11 +201,11 @@ export default async function (ctx) {
   ctx.assert.deepEqual(
     JSON.parse(
       await ctx.evaluate(
-        `JSON.stringify({ title: document.querySelector('#tmTitle').textContent, name: document.querySelector('#tmName').value, fixed: document.querySelector('#tmName').readOnly, tabs: document.querySelector('#tmaker .tmtabs').hidden })`,
+        `JSON.stringify({ title: document.querySelector('#tmTitle').textContent, name: document.querySelector('#tmName').value, fixed: document.querySelector('#tmName').readOnly, tabs: getComputedStyle(document.querySelector('#tmaker .tmtabs')).display !== 'none' })`,
       ),
     ),
     { title: 'Change Tokyo Night', name: 'Tokyo Night', fixed: true, tabs: true },
-    'named, its name kept, its colours changed one by one',
+    'named, its name kept, its tabs there',
   );
 
   await ctx.evaluate(`document.querySelector('#tmaker .tmr[data-k="accent"]').click()`);
@@ -300,6 +309,45 @@ export default async function (ctx) {
     await ctx.evaluate(`getComputedStyle(document.documentElement).getPropertyValue('--unread').trim()`),
     '#ff8800',
     'its own accent again',
+  );
+
+  // a file imported over Tokyo Night: saved as your edit of it, its light half left as it ships
+  await open(0);
+  ctx.assert.equal(await sel(), 'Tokyo Night', 'on the theme worn');
+  await hit('e', 'KeyE', 69, 2);
+  await ctx.waitFor(`document.querySelector('#tmaker').open`, { what: 'the maker on Tokyo Night again' });
+  await ctx.evaluate(`document.querySelector('#tmaker .tmtab[data-tab="import"]').click()`);
+  await ctx.fill('#tmPaste', HARBOUR);
+
+  await ctx.waitFor(`/Read as Ghostty/.test(document.querySelector('#tmaker .tmread')?.textContent || '')`, {
+    what: 'the file read',
+  });
+
+  ctx.assert.match(
+    await ctx.evaluate(`document.querySelector('#tmaker .tmother').textContent`),
+    /^The light half stays as Tokyo Night has it/,
+    'the other half the board’s, not mirrored',
+  );
+
+  ctx.assert.equal(await ctx.evaluate(`document.querySelector('#tmName').value`), 'Tokyo Night', 'still its name');
+  await ctx.settle();
+  await ctx.shot('import-over');
+  await ctx.evaluate(`document.querySelector('#tmSave').click()`);
+  await ctx.waitFor(`!document.querySelector('#tmaker').open`, { what: 'saved' });
+  const edit = (await ctx.server.api('api/config')).body.themes.edits['tokyo-night'];
+
+  ctx.assert.deepEqual(
+    { bg: edit?.dark?.bg, ink: edit?.dark?.ink, ansi: edit?.dark?.ansi?.[1], light: edit && 'light' in edit },
+    { bg: '#101820', ink: '#c9d1d9', ansi: '#e5676b', light: false },
+    'the file’s colours are the edit, its dark half only',
+  );
+
+  await ctx.waitFor(`document.documentElement.dataset.skin === 'ed-tokyo-night-dark'`, { what: 'worn as imported' });
+
+  ctx.assert.equal(
+    await ctx.evaluate(`getComputedStyle(document.documentElement).getPropertyValue('--bg').trim()`),
+    '#101820',
+    'the file’s ground on the board',
   );
 
   return { heads: await heads() };
