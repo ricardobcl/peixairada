@@ -4,7 +4,7 @@
 // menu away and leaves the grid up. Ctrl+E on one of the board's opens the maker on it, named and not renamable, its
 // tabs gone; one colour changed and saved is all the setup's edit holds, the theme worn as changed, *edited* on its
 // tile, and so after a reload. A menu, by its ⋯ or a right-click, selects nothing — the board behind stays; Delete and
-// Reset ask in it, the question staying up under the mouse (2026-11-28: it vanished), Keep backing out; one of yours
+// Reset ask in it, the question staying up under the mouse (2026-11-28: it vanished), Keep closing the menu (2026-11-29); one of yours
 // deleted, the board's edit dropped, the selection where it was. Nothing typed for matches: an empty grid.
 export const meta = { server: true, fixture: 'auto', prefs: { skinFollow: false, look: 'dark' } };
 
@@ -217,7 +217,7 @@ export default async function (ctx) {
   await ctx.fill('#themeq', '');
   await ctx.waitFor(`document.querySelectorAll('#themegrid .tt[data-i]').length === 13`, { what: 'every theme back' });
 
-  // a right-click: its menu, at the pointer, with Reset…; it asks, Keep backs out, then the theme as shipped
+  // a right-click: its menu, at the pointer, with Reset…; it asks, Keep closes the menu, then the theme as shipped
   await press(`${tile('Tokyo Night')}.querySelector('.tt')`);
   ctx.assert.equal(await sel(), 'Tokyo Night', 'Tokyo Night selected again (typing went to the first)');
   await press(`${tile('Tokyo Night')}.querySelector('.tshot')`, 'right');
@@ -226,8 +226,13 @@ export default async function (ctx) {
   await row('Reset to the original');
   ctx.assert.match((await menuRows())[0], /^Reset Tokyo Night/, 'asks once');
   await row('Keep');
-  ctx.assert.equal((await menuRows()).at(-1), 'Reset to the original…', 'Keep: the menu as it was');
+  ctx.assert.equal(await ctx.evaluate(`document.querySelector('#thmenu').hidden`), true, 'Keep: the menu closed');
+  ctx.assert.equal(await ctx.evaluate(`document.querySelector('#themes').open`), true, '…the grid still up');
+  ctx.assert.equal(await ctx.evaluate(`document.activeElement?.id`), 'themeq', '…the keys back in the box');
+  ctx.assert.equal(await sel(), 'Tokyo Night', '…Tokyo Night still selected');
   ctx.assert.ok((await ctx.server.api('api/config')).body.themes.edits['tokyo-night'], 'nothing dropped');
+  await press(`${tile('Tokyo Night')}.querySelector('.tshot')`, 'right');
+  await ctx.waitFor(`!document.querySelector('#thmenu').hidden`, { what: 'the menu again' });
   await row('Reset to the original');
   await row('Reset Tokyo Night');
   await ctx.waitFor(`document.querySelector('#thmenu').hidden`, { what: 'the menu away' });

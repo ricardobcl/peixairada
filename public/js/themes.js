@@ -1701,7 +1701,7 @@ $('#themegrid').addEventListener('scroll', () => themeMenuClose(), { passive: tr
 
 // A theme's menu (2026-11-28; the buttons above the grid before): its ⋯, a right-click on it, ⇧F10 or the menu key. Yours:
 // Edit…, Duplicate, Delete…; the board's: Edit…, Duplicate as yours, and Reset to the original once changed. Delete and
-// Reset ask in the menu first. In the grid, not #ctxm: the grid is modal, and #ctxm under it.
+// Reset ask in the menu first, Keep closing it. In the grid, not #ctxm: the grid is modal, and #ctxm under it.
 const thMenu = { family: null, rows: [], at: null };
 
 function themeMenuRows(family, ask) {
@@ -1715,7 +1715,7 @@ function themeMenuRows(family, ask) {
 
     return [
       { t: `${verb} ${fam.name}`, warn: true, sub, fn: () => act(family) },
-      { t: 'Keep', fn: () => themeMenuShow(family) },
+      { t: 'Keep', fn: themeMenuClose }, // the menu away, nothing done (2026-11-29; back to its rows before)
     ];
   }
 

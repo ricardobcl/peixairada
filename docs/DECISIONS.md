@@ -399,6 +399,17 @@ determiniscally prove."*, *"do out on the card as setting that can be turned off
 * **Open:** round one's alert when a window turns ahead of pace, and the home's Plan row saying the verdict; a money
   cap's month of tokens (kept eight days); WebKit (`npm run webkit`, `npm run perf`) not run — this machine has no macOS.
 
+## Decisions of 2026-11-29, latest — Keep closes the theme's menu
+
+Pedro: *"the keep should close the menu"*
+
+* **Keep, under Delete… or Reset to the original…, closes the menu**: nothing done, the grid still up, the keys back in
+  the box, the selection as it was (`themeMenuClose`). It took you back to the menu's rows before, a second step to
+  leave; having said no, you are done with the menu.
+* **Checked**: `theme-edit.mjs` presses Keep with the real mouse under Tokyo Night's Reset: the menu closed, the grid up,
+  the box with the keys, Tokyo Night still selected, the edit kept. It fails on the code before.
+* **No CLAUDE.md line**: the menu's rows are not an invariant there, and the file is at its limit.
+
 ## Decisions of 2026-11-29 — a double-click wears a theme
 
 Pedro: *"double click should select the theme."*
