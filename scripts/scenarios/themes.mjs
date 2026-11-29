@@ -250,6 +250,12 @@ export default async function (ctx) {
     'Settings: Dark, Gruvbox',
   );
 
+  ctx.assert.equal(
+    await ctx.evaluate(`document.querySelector('#slTheme b').textContent`),
+    'Themes',
+    'the row named for the grid it opens (2026-11-29)',
+  );
+
   await ctx.waitFor(
     `document.querySelector('#slist > .card[data-id="${chat.id}"]')?.style.getPropertyValue('--repo') === '#83a598'`,
     { what: "the blue in Gruvbox's blue" },

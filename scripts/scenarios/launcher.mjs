@@ -76,7 +76,7 @@ export default async function (ctx) {
       'New chat',
       'Pull requests',
       'Toggle',
-      'Theme',
+      'Themes',
       'Settings',
       'Keys',
       'Tour',

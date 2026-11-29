@@ -400,6 +400,19 @@ determiniscally prove."*, *"do out on the card as setting that can be turned off
   cap's month of tokens (kept eight days); WebKit (`npm run webkit`, `npm run perf`) not run — this machine has no macOS.
 
 ## Decisions of 2026-11-29, latest — Keep closes the theme's menu
+## Decisions of 2026-11-29, after Keep — "Themes", where it names the grid
+
+Pedro: *"rename the "Theme" to "Themes""*
+
+* **Every label for ⌥⌘Y's grid says *Themes***: Settings › Appearance's row (and its group's name to a screen reader),
+  the grid's own name and its box's placeholder (*Themes — type to filter…*), the launcher's menu row and the ? sheet's
+  line (*the themes*). The row opens the grid of every theme, so it is named for that.
+* **Home's facts keep *Theme***: that line names the one theme worn, so the singular stays.
+* **Checked**: `themes.mjs` reads the Settings row's label; `launcher.mjs` its menu with *Themes*; `settings-panes.mjs`
+  passes.
+* **No CLAUDE.md line**: a label, and the file is at its limit.
+
+## Decisions of 2026-11-29, later — Keep closes the theme's menu
 
 Pedro: *"the keep should close the menu"*
 
