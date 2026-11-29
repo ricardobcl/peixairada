@@ -68,6 +68,7 @@ export default async function (ctx) {
       bar: cs('#sbar').backgroundColor, sheet: [cs('#chat').marginTop, cs('#chat').marginRight, cs('#chat').borderTopLeftRadius].join(' '), ink: cs('#sessions').getPropertyValue('--ink').trim(),
       lift: getComputedStyle(document.querySelector('${card}')).getPropertyValue('--lift').includes('max(l') ? 'dark' : 'light',
       say: document.querySelector('#frameRow small').textContent, off: document.querySelector('#frameRow').classList.contains('off'),
+      ages: (c => [cs(\`\${c} .trow .title\`).color, cs(\`\${c} .trow .time\`).color])('#slist > .card:not(.active)'),
       on: document.querySelector('#darkFrame').checked, can: !document.querySelector('#darkFrame').disabled }; })()`);
 
   const darkFrame = async on => {
@@ -154,6 +155,9 @@ export default async function (ctx) {
     ['rgb(30, 30, 28)', 'rgb(30, 30, 28)', 'rgb(30, 30, 28)', 'rgb(241, 240, 236)', 'dark'],
     'graphite round the light chat, the card lifted as on dark',
   );
+
+  // a card's age in the frame's ink, as its title (2026-11-29: the chat's, dark on the dark card)
+  ctx.assert.equal(seen.ages[1], seen.ages[0], 'the age in the frame’s ink, as the title');
 
   ctx.assert.equal(
     await ctx.evaluate(`getComputedStyle(document.querySelector('#sessions')).colorScheme`),
@@ -245,6 +249,8 @@ export default async function (ctx) {
     ['rgb(26, 27, 38)', 'rgb(26, 27, 38)', 'rgb(26, 27, 38)', 'rgb(225, 226, 231)', '#c0caf5', 'dark'],
     'the frame Tokyo Night’s ground, the list in its ink, round the Day’s chat',
   );
+
+  ctx.assert.equal(seen.ages[1], seen.ages[0], 'Tokyo Night’s ink on the age, as the title');
 
   out.tokyo = await ctx.shot('tokyo-day-dark-frame');
   await darkFrame(false);

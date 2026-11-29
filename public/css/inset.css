@@ -70,6 +70,10 @@
 }
 :root[data-theme='light'][data-frame='dark'] :is(#sessions, #sbar) {
   color-scheme: dark;
+  /* the text as well as its token (2026-11-29): `color` is computed once, on the body, from the chat's --ink, and
+     comes down as that colour — what inherits it (a card's age) was the light chat's ink on the dark frame. A theme's
+     --ink here (skinCss) is the one this reads, the element's own. */
+  color: var(--ink);
   --bg: #1e1e1c;
   --panel: #262624;
   --ink: #ebe9e2;

@@ -400,6 +400,24 @@ determiniscally prove."*, *"do out on the card as setting that can be turned off
   cap's month of tokens (kept eight days); WebKit (`npm run webkit`, `npm run perf`) not run — this machine has no macOS.
 
 ## Decisions of 2026-11-29, latest — Keep closes the theme's menu
+## Decisions of 2026-11-29, after the half's name — the dark frame's text is its own ink
+
+Pedro, with a card on a light theme's dark frame: *"why isn't the card age also swapped color when dark frame is on?
+makes it very hard to see, for example on monokai light"*
+
+* **The dark frame set the list's tokens, never its text colour** (`public/css/inset.css`, `[data-frame='dark']
+  :is(#sessions, #sbar)`): `color` is computed once, on the body, from the chat's `--ink`, and comes down the tree as
+  that colour, not as the token. A rule of its own (`color: var(--ink)`) reads the frame's — the title has one — but the
+  card's age is `color: inherit`, so it wore the light chat's ink, dark on the dark card, under every light theme. **The
+  list and the status bar now take `color: var(--ink)` there**: what inherits on the frame is the frame's ink, a theme's
+  `--ink` (`skinCss`'s, on the same elements) or the board's graphite one.
+* Measured first: under a light theme's dark frame, every visible text on the frame whose colour was the body's —
+  the age alone (the rest `.vh`, never drawn).
+* Checked: `frame-themes.mjs` reads a card's age against its title, in the board's graphite frame and Tokyo Night's
+  round Tokyo Night Day: the same ink. Fails on the code before (*the age in the frame's ink, as the title*), passes;
+  `card-parts.mjs`, `inks.test.mjs` pass. No CLAUDE.md line: the theme bullet's *`data-frame` is the frame's appearance*
+  holds it.
+
 ## Decisions of 2026-11-29, after the import over the board's — a half changed from the board's own is the family's
 
 Pedro: *"Once you edit a theme without a half it should stop saying peixAIrada light: Monokai Classic has no light
