@@ -2,8 +2,26 @@
 
 What was decided, why, and what is still open, so the work can be picked up in another session.
 Newest at the top of each list. `CLAUDE.md` is the working notes (how things are built, what bit us);
-this file is the *why* and the *state*. Last updated 2026-11-27. The company, its repos and the people on its PRs go
+this file is the *why* and the *state*. Last updated 2026-11-30. The company, its repos and the people on its PRs go
 by stand-ins here — `acme`, made-up repo names and PR numbers — since 2026-10-01; keep it so.
+
+## Decisions of 2026-11-30 — notifications refused are no notifications
+
+Ricardo: *"why are notification from this app not having the right icon and when I click I open script editor?"*, then
+*"still, if notification are off, should there been notifications at all?"*.
+
+* **What happened**: the app's first launch asked for notifications and was told no (the log: authorization 0, then 1,
+  *Notifications are not allowed for this application*). `notify` took every `useUN == false` for "the system cannot
+  post" and fell back to `osascript`'s `display notification` — a banner that is Script Editor's: its icon, and a click
+  opens it. So a refusal was answered with banners all the same, under another app's name.
+* **Refused is none** (`mac/Sources/Notifications.swift`, `notify`): `.denied` posts nothing and logs `notify: none`.
+  The Dock's badge and its bounce, which need no permission, still say something wants you. The osascript fallback
+  stays for what it was meant for: no bundle identifier, an authorization not answered yet, an `add` that failed.
+* **The permission is read as each alert comes**, not at launch alone (`getNotificationSettings`, which also keeps
+  `useUN` right for the bridge's take-backs): allowed later in System Settings, the next banner is the app's own, with
+  no relaunch.
+* **Open**: the board does not say that macOS has its notifications refused — Settings › Notifications could, with the
+  way to System Settings. No shell check holds this: the answer is the system's, and the probe cannot give it.
 
 ## Decisions of 2026-11-27, latest — the house rules: names in words, a blank line round a block
 

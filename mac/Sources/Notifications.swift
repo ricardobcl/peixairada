@@ -53,26 +53,38 @@ extension AppDelegate {
   func notify(kind: String, heading given: String, project: String, title: String, snippet: String, sessionId: String, drawer: Bool = false, hash: String = "", at: String = "") {
     let heading = !given.isEmpty ? given : (kind == "reply" ? "Claude replied" : "Claude is asking you") + (project.isEmpty ? "" : " · \(project)")
     let body = [title, snippet].filter { !$0.isEmpty }.joined(separator: "\n")
-    guard useUN else {
-      logLine("notify: falling back to osascript (useUN=false)")
-      return notifyViaAppleScript(heading, title, snippet)
-    }
-    let content = UNMutableNotificationContent()
-    content.title = heading
-    content.body = body
-    content.sound = .default
-    content.userInfo = ["sessionId": sessionId, "hash": hash, "kind": kind, "at": at]
-    // a reply the page refused (`unsent`, 2026-11-27) takes the banner's place, with nothing to answer it with
-    content.categoryIdentifier = kind == "lunch" ? "lunch" : sessionId.isEmpty || kind == "unsent" ? "" : kind == "reply" || kind == "back" ? (drawer ? "reply-drawer" : "reply") : kind == "needs-input" ? "later" : "hour"
-    let req = UNNotificationRequest(identifier: kind == "lunch" ? "lunch" : sessionId.isEmpty ? UUID().uuidString : sessionId,
-                                    content: content, trigger: nil)
-    UNUserNotificationCenter.current().add(req) { [weak self] err in
-      logLine("notify: UN add \(err.map { "failed: \($0.localizedDescription)" } ?? "ok")")
-      if err != nil { DispatchQueue.main.async { self?.notifyViaAppleScript(heading, title, snippet) } }
+    // The permission is read as each alert comes (2026-11-30), not at launch alone: allowed in System Settings, the next
+    // banner is the app's own; refused, there is none — the Dock's badge and its bounce still say it —, never one posted
+    // as Script Editor's in spite of the answer. osascript is for an app the system cannot post for, or not asked yet.
+    guard Bundle.main.bundleIdentifier != nil else { return notifyViaAppleScript(heading, title, snippet) }
+    UNUserNotificationCenter.current().getNotificationSettings { [weak self] settings in
+      let status = settings.authorizationStatus
+      DispatchQueue.main.async {
+        guard let self else { return }
+        self.useUN = status == .authorized || status == .provisional
+        if status == .denied { return logLine("notify: none (notifications are refused in System Settings)") }
+        guard self.useUN else {
+          logLine("notify: falling back to osascript (authorization = \(status.rawValue))")
+          return self.notifyViaAppleScript(heading, title, snippet)
+        }
+        let content = UNMutableNotificationContent()
+        content.title = heading
+        content.body = body
+        content.sound = .default
+        content.userInfo = ["sessionId": sessionId, "hash": hash, "kind": kind, "at": at]
+        // a reply the page refused (`unsent`, 2026-11-27) takes the banner's place, with nothing to answer it with
+        content.categoryIdentifier = kind == "lunch" ? "lunch" : sessionId.isEmpty || kind == "unsent" ? "" : kind == "reply" || kind == "back" ? (drawer ? "reply-drawer" : "reply") : kind == "needs-input" ? "later" : "hour"
+        let req = UNNotificationRequest(identifier: kind == "lunch" ? "lunch" : sessionId.isEmpty ? UUID().uuidString : sessionId,
+                                        content: content, trigger: nil)
+        UNUserNotificationCenter.current().add(req) { [weak self] err in
+          logLine("notify: UN add \(err.map { "failed: \($0.localizedDescription)" } ?? "ok")")
+          if err != nil { DispatchQueue.main.async { self?.notifyViaAppleScript(heading, title, snippet) } }
+        }
+      }
     }
   }
 
-  /// Fallback when notification authorization is unavailable (unsigned build, permission denied).
+  /// Fallback when the system cannot post for the app (an unsigned build, an add that failed) — never for a refusal.
   private func notifyViaAppleScript(_ heading: String, _ subtitle: String, _ body: String) {
     let p = Process()
     p.executableURL = URL(fileURLWithPath: "/usr/bin/osascript")

@@ -87,6 +87,9 @@ under the title bar (2026-11-04; `paneTop`, a KVO on `contentLayoutRect`, by its
   in `buildWindow` before the window shows, a light launch only (2026-11-24); opaque in macOS's full screen, where the bar
   slides down over the head row (`wearBar(full:)` from the full-screen delegate calls). → `shell-checks/titlebar-theme.mjs`,
   `titlebar-full-screen.mjs` (`--space`), `scenarios/titlebar-posts.mjs`.
+* **A banner is the app's own or none** (2026-11-30; `notify`): the permission read as each alert comes
+  (`getNotificationSettings` → `useUN`), so one given in System Settings needs no relaunch; refused, nothing is posted
+  (logged `notify: none`). osascript's — Script Editor's icon and click — only for an app the system cannot post for.
 * **The badge and the Dock**: the page's `{type: 'state'}` is their number; `refreshBadges` redraws only on a change
   (`badged`); a newly asking chat, the app behind, bounces the Dock once.
 * **The fish in the menu bar** (2026-11-01, round XIX; `drawFish`, `fishFace`): dim, nothing wants you (`appearsDisabled`);
