@@ -41,6 +41,38 @@ server. Btw I want the actual icon to be the same as in the app."*
 * Checked: `key.test.mjs` — the icon open, an .ico, kept by the browser, and `/favicon.svg` beside it still keyed; the
   script's output byte for byte the file; `npm run check`.
 
+## Decisions of 2026-12-01, after the circle — a turn wrapped up on a plan limit stopped on it
+
+Pedro, of the theme chat's card, which said nothing after its turn ended on the session limit: *"Why didnt the session
+limit label appear on the card?"*, and of a new chat whose first prompt hit the limit: *"Only appeared after I made a
+new session here"*.
+
+* **Finding — Claude Code meets a plan limit two ways, and the card read one.** A request the limit refuses ends in
+  the `<synthetic>` line `stopOf` reads (`error: 'rate_limit'`, `quotaLimits`: which window, when). Past the limit
+  *mid-turn* (2.1.332), Claude Code first grants a grace: a meta user line, `usageLimitNote: 'wrap_up'`, tells the
+  model to finish the piece in hand and say so. A turn the grace ran out on still ends in the synthetic line (the chat's
+  of 2026-11-28); one the model finished in time ends on a plain `end_turn`, then a `system`/`informational` notice,
+  *"Usage limit reached · set to continue automatically at 1:40am"* — no flag, no quota, nothing the board read. Two
+  chats on this machine ended so tonight.
+* **A turn's end after a `wrap_up` note is a limit stop** (`wrapStop`, `kind: 'wrap_up'`), unless `stopOf` has the
+  synthetic line. `release` (the limit reset; it rides the auto-continue's prompt) lets the grace go, as do an
+  interrupt and the next turn's prompt — **not the turn's end**: Claude Code writes a message a line per block, each
+  with its `stop_reason`, and the thinking line's end_turn came before the words' (the first try cleared the grace there
+  and the words' line cleared the stop: caught on the real transcript, not the fixture).
+* **When it is back is the notice's** (`limitNotice`, `noticeReset`): the next time the clock reads so after the notice,
+  in this machine's zone, Claude Code's; no clock time (or a date with it), none, and the card says *plan limit* alone.
+  **Which window is the polled one resetting then** (`windowResetting`: the nearest `usage_samples` row within two
+  minutes, its own `resetsAt`) — an ended window too, every one being kept, so a chat read again after the reset still
+  says *session limit*. Nothing estimated: no window polled then, *plan limit*.
+* Checked: `watch-lane.test.mjs` — tonight's lines (the grace mid-turn, the message as two lines, the notice), the
+  window named and an ended one, a release, an interrupt, a word typed mid-turn, 2026-11-28's run-out grace still the
+  synthetic line's, the clock read (12-hour, 24-hour, tomorrow, none, a date); it fails without the fix and with the
+  grace let go at the turn's end. `stopped-reason.mjs` — a wrapped-up chat's card, *stopped · plan limit · back at
+  HH:MM* (no usage polled there). The theme chat's real transcript against a copy of `board.db`: *five_hour*, back at
+  01:40; every transcript here: the two of tonight, the other cleared by its auto-continue.
+* **Open:** the notice's words are English and unversioned; if they change, a wrapped-up stop still shows, without its
+  time. A limit stop still says *back at 01:40* after 01:40 until a word or the auto-continue (as before).
+
 ## Decisions of 2026-12-01, after Settings' search box — a chat's usage and its project, kept
 
 Pedro: *"Can we also track per chat usage? ultimately the goal is to track per project as well."* Then, of the

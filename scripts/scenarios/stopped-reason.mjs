@@ -1,11 +1,12 @@
 // A turn that stopped short (2026-10-31, round XIII's S4): an API error Claude Code wrote after its retries, a reply the
 // token limit cut, a refusal — a Ready card that says why, in words and the attention colour, at every card size, and no
 // lane of its own. Your next word clears it; at one height the words are the card's spoken ones alone. A plan limit
-// (2026-11-29) says which and when it is back, from the line's own reset time — a card part Settings can hide.
+// (2026-11-29) says which and when it is back, from the line's own reset time — a card part Settings can hide. A turn
+// Claude Code let wrap up on the limit (2026-12-01) ends on an answer, and is a limit stop all the same.
 import { appendFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { apiErrorLines, makeFixture, replyLines } from '../fixture.mjs';
+import { apiErrorLines, makeFixture, replyLines, wrapUpLines } from '../fixture.mjs';
 
 export const meta = { server: true, fixture: 'auto' };
 
@@ -15,6 +16,9 @@ export default async function (ctx) {
   const now = Date.now();
   const at = ms => new Date(now - ms);
   const limitAt = now + 90 * 60_000; // the session back in an hour and a half
+  const wrapAt = Math.floor((now + 50 * 60_000) / 60_000) * 60_000; // a notice's clock time is to the minute
+  const wrapDate = new Date(wrapAt); // the runner's zone is the server's and Chrome's
+  const wrapClock = `${wrapDate.getHours() % 12 || 12}:${String(wrapDate.getMinutes()).padStart(2, '0')}${wrapDate.getHours() < 12 ? 'am' : 'pm'}`;
 
   const { chats } = makeFixture(ctx.fixture.dir, [
     {
@@ -72,6 +76,21 @@ export default async function (ctx) {
           },
         }),
     },
+    {
+      cwd,
+      title: 'Wrapped up on the limit',
+      prompt: 'land the import',
+      reply: 'running the tests',
+      at: at(60_000),
+      lines: id =>
+        wrapUpLines({
+          id,
+          cwd,
+          reply: 'Landed. Your usage limit was reached, so I stop here.',
+          notice: `Usage limit reached · set to continue automatically at ${wrapClock}`,
+          at: at(50_000),
+        }),
+    },
   ]);
 
   const chat = title => chats.find(candidate => candidate.title === title);
@@ -117,6 +136,32 @@ export default async function (ctx) {
 
   ctx.assert.equal(out.limit.said, `stoppedsession limit · back at ${back}`, JSON.stringify(out.limit));
   ctx.assert.equal(out.limit.rank, 'ready');
+
+  // a turn wrapped up on the limit: an answer, then the notice — no window polled here (USAGE=off), so a plan limit,
+  // back at the notice's time
+  const wrapped = chat('Wrapped up on the limit');
+
+  await ctx.waitFor(`${card(wrapped.id)}?.querySelector('.state.stopped.limit')`, { what: 'the wrapped-up limit' });
+  out.wrapped = await read(wrapped.id);
+
+  const wrapBack = await ctx.evaluate(
+    `(d => String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'))(new Date(${wrapAt}))`,
+  );
+
+  ctx.assert.deepEqual(
+    [out.wrapped.rank, out.wrapped.said],
+    ['ready', `stoppedplan limit · back at ${wrapBack}`],
+    JSON.stringify(out.wrapped),
+  );
+
+  await ctx.settle();
+
+  await ctx.shot(
+    'stopped-wrapped',
+    await ctx.evaluate(
+      `(r => ({ x: r.left - 4, y: r.top - 4, width: r.width + 8, height: r.height + 8, scale: 2 }))(${card(wrapped.id)}.getBoundingClientRect())`,
+    ),
+  );
 
   out.limitHidden = await ctx.evaluate(
     `(s => { s.dataset.hide = (s.dataset.hide + ' limit').trim(); const shown = getComputedStyle(${card(out2.id)}.querySelector('.state.stopped.limit')).display; s.dataset.hide = s.dataset.hide.replace(/ ?limit$/, ''); return shown; })(document.querySelector('#sessions'))`,

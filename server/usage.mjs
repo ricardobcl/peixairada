@@ -432,6 +432,21 @@ export function usageHistory(key, limit = 12, now = Date.now()) {
   };
 }
 
+const RESET_SLACK_MS = 2 * 60_000; // a clock's minute either way, and a second's jitter; windows reset hours apart
+
+/** The polled window that resets at `ms`, the nearest within RESET_SLACK_MS, as `{key, resetsAt}`, or null
+ *  (2026-12-01): a plan limit Claude Code names only by the clock time it is back at, put to the window it was — an
+ *  ended one too, every window being kept, so a chat read again after the reset still says which. */
+export function windowResetting(ms) {
+  if (!dbOpen() || !Number.isFinite(ms)) return null;
+
+  const row = stmt(
+    'SELECT window, resets_at FROM usage_samples WHERE resets_at BETWEEN ? AND ? GROUP BY window, resets_at ORDER BY abs(resets_at - ?) LIMIT 1',
+  ).get(ms - RESET_SLACK_MS, ms + RESET_SLACK_MS, ms);
+
+  return row ? { key: row.window, resetsAt: new Date(row.resets_at).toISOString() } : null;
+}
+
 let pollFails = 0;
 
 /** The server's own ask, on and on; nothing under USAGE=off. */

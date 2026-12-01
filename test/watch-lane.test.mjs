@@ -12,7 +12,9 @@ process.env.STATE_FILE = join(tmp, 'state.json');
 process.env.CLAUDE_DIR = join(tmp, 'claude');
 process.env.USAGE = 'off';
 process.env.NOTIFY = 'off';
-const { fold, newSession, summary, cronNext, pruneWakes } = await import('../server.mjs');
+
+const { fold, newSession, summary, cronNext, pruneWakes, noteSamples, noticeReset, openDb, initUsageStore } =
+  await import('../server.mjs');
 
 // judged against the real clock, as tasks are: the lines date from a few minutes ago
 const t0 = Date.now() - 5 * 60_000;
@@ -377,4 +379,165 @@ test('a plan limit stops the turn with its window and when it resets (2026-11-29
   );
 
   assert.equal(summary(session).stopped.why, 'api');
+});
+
+// Past a plan limit mid-turn Claude Code 2.1.332 grants the model a grace, in a meta line; the lines below are the
+// shapes of 2026-12-01's transcript, where the model finished in time (a plain end_turn) and Claude Code wrote its notice
+const GRACE = '[Usage limit reached; a short grace allowance remains, then this turn is cut off without warning. …]';
+
+const grace = (seconds, kind = 'wrap_up') =>
+  user(GRACE, seconds, { isMeta: true, turnCompanion: true, usageLimitNote: kind });
+
+const notice = (content, seconds) => ({
+  type: 'system',
+  subtype: 'informational',
+  content,
+  level: 'notice',
+  isMeta: false,
+  timestamp: at(seconds),
+});
+
+const clockOf = date =>
+  `${date.getHours() % 12 || 12}:${String(date.getMinutes()).padStart(2, '0')}${date.getHours() < 12 ? 'am' : 'pm'}`;
+
+test('a turn Claude Code let wrap up on a plan limit stopped on it, back when its notice says (2026-12-01)', async () => {
+  assert.equal(await openDb(':memory:'), true);
+  initUsageStore();
+  const session = live('wrap');
+  const back = new Date(Date.parse(at(40)) + 26 * 60_000);
+
+  back.setSeconds(0, 0);
+  const words = `Usage limit reached · set to continue automatically at ${clockOf(back)}`;
+
+  // the session window as the server polled it, resetting then — and the week, which does not
+  noteSamples(
+    [
+      { key: 'five_hour', resetsAt: back.toISOString(), percent: 100 },
+      { key: 'seven_day', resetsAt: new Date(back.getTime() + 3 * 86_400_000).toISOString(), percent: 81 },
+    ],
+    Date.now(),
+  );
+
+  fold(session, user('land it', 0));
+  fold(session, call('tw', 'Bash', { command: 'npm test' }, 10));
+  fold(session, result('tw', 'ok', 20));
+  fold(session, grace(21));
+  assert.equal(summary(session).stopped, null, 'mid-turn, working');
+  // its last message as Claude Code writes it: a line per block, each with the message's stop_reason
+  const last = { role: 'assistant', model: 'claude-opus-5', id: 'mwrap', stop_reason: 'end_turn' };
+
+  for (const [content, seconds] of [
+    [[{ type: 'thinking', thinking: '' }], 39.99],
+    [[{ type: 'text', text: 'Landed. Your usage limit was reached, so I stop here.' }], 40],
+  ]) {
+    fold(session, { type: 'assistant', message: { ...last, content }, timestamp: at(seconds), cwd: '/tmp/repo' });
+  }
+
+  assert.deepEqual(
+    { ...summary(session).stopped, at: null },
+    { why: 'limit', limit: null, resetsAt: null, text: null, kind: 'wrap_up', at: null },
+    'the turn ended on the limit, though on an answer',
+  );
+
+  fold(session, notice(words, 40.01));
+
+  assert.deepEqual(
+    { ...summary(session).stopped, at: null },
+    { why: 'limit', limit: 'five_hour', resetsAt: back.toISOString(), text: words, kind: 'wrap_up', at: null },
+    'its notice: when, and the window polled resetting then',
+  );
+
+  fold(session, notice('Automatic continue cancelled · /rate-limit-options to wait again', 60));
+  assert.equal(summary(session).stopped.text, words, 'any other notice changes nothing');
+  fold(session, user('go on', 70));
+  assert.equal(summary(session).stopped, null, 'your word clears it, as any stop');
+
+  // the limit reset within the grace: the turn's end is an answer
+  fold(session, call('tx', 'Bash', { command: 'ls' }, 71));
+  fold(session, grace(72));
+  fold(session, grace(73, 'release'));
+  fold(session, said([{ type: 'text', text: 'Done.' }], 'end_turn', 74));
+  assert.equal(summary(session).stopped, null, 'released');
+
+  // Escape after the grace: the turn is yours, and the next one owes it nothing
+  fold(session, user('more', 80));
+  fold(session, grace(81));
+  fold(session, user('[Request interrupted by user]', 82));
+  fold(session, user('again', 83));
+  fold(session, said([{ type: 'text', text: 'Sure.' }], 'end_turn', 84));
+  assert.equal(summary(session).stopped, null, 'interrupted');
+
+  // a prompt typed mid-turn is part of the turn, and keeps its grace
+  fold(session, user('one more', 90));
+  fold(session, call('ty', 'Bash', { command: 'ls' }, 91));
+  fold(session, grace(92));
+  fold(session, user('and the docs', 93));
+  fold(session, said([{ type: 'text', text: 'Both done; the limit stops me here.' }], 'end_turn', 94));
+  assert.equal(summary(session).stopped?.kind, 'wrap_up', 'a word typed mid-turn');
+
+  // read again past its reset, as a restart does: the window is over, and kept
+  const again = live('wrap-again');
+  const ended = new Date(Date.parse(at(-3600)));
+
+  ended.setSeconds(0, 0);
+  noteSamples([{ key: 'seven_day_opus', resetsAt: ended.toISOString(), percent: 100 }], Date.parse(at(-3800)));
+  fold(again, user('go', -3720));
+  fold(again, grace(-3710));
+  fold(again, said([{ type: 'text', text: 'Stopping here.' }], 'end_turn', -3700));
+  fold(again, notice(`Usage limit reached · set to continue automatically at ${clockOf(ended)}`, -3699.99));
+  assert.equal(summary(again).stopped.limit, 'seven_day_opus', 'an ended window says which as well');
+});
+
+test("a wrapped-up limit whose reset no polled window shares is a plan limit at the notice's time; the grace run out is Claude Code's own line (2026-12-01)", () => {
+  const session = live('wrap2');
+  const back = new Date(Date.parse(at(10)) + 3 * 3_600_000 + 7 * 60_000);
+
+  back.setSeconds(0, 0);
+  fold(session, user('go', 0));
+  fold(session, grace(5));
+  fold(session, said([{ type: 'text', text: 'Stopping here.' }], 'end_turn', 10));
+  fold(session, notice(`Usage limit reached · set to continue automatically at ${clockOf(back)}`, 10.01));
+
+  assert.deepEqual(
+    [summary(session).stopped.limit, summary(session).stopped.resetsAt],
+    [null, back.toISOString()],
+    'no window: which is not said, when is',
+  );
+
+  // the grace ran out mid-turn (2026-11-28's shape): the synthetic line says which and when, and its notice is no news
+  const quota = { status: 'rejected', resetsAt: 1795906800, rateLimitType: 'five_hour' };
+
+  fold(session, user('go on', 20));
+  fold(session, grace(21));
+
+  fold(
+    session,
+    said([{ type: 'text', text: "You've hit your 5-hour limit · resets 11pm" }], 'stop_sequence', 30, {
+      isApiErrorMessage: true,
+      error: 'rate_limit',
+      quotaLimits: quota,
+    }),
+  );
+
+  fold(session, notice('Usage limit reached · set to continue automatically at 3am', 30.01));
+
+  assert.deepEqual(
+    [summary(session).stopped.kind, summary(session).stopped.resetsAt],
+    ['rate_limit', '2026-11-28T23:00:00.000Z'],
+  );
+});
+
+test("a notice's clock time is the next time the clock reads so (2026-12-01)", () => {
+  const from = new Date(2026, 11, 1, 1, 14, 57); // 01:14:57 local, as tonight's
+  const local = (day, hour, minute) => new Date(2026, 11, day, hour, minute).getTime();
+
+  assert.equal(noticeReset('set to continue automatically at 1:40am', from.toISOString()), local(1, 1, 40));
+  assert.equal(noticeReset('… at 11pm', from.toISOString()), local(1, 23, 0));
+  assert.equal(noticeReset('… at 12:30am', from.toISOString()), local(2, 0, 30), 'past today: tomorrow');
+  assert.equal(noticeReset('… at 13:05', from.toISOString()), local(1, 13, 5), 'a 24-hour clock');
+  assert.equal(noticeReset('… at 1:14am', from.toISOString()), local(1, 1, 14), 'within the minute: now');
+  assert.equal(noticeReset('Usage limit reached', from.toISOString()), null, 'no clock time');
+  assert.equal(noticeReset('… at Dec 3, 1:40am', from.toISOString()), null, 'a date: not guessed at');
+  assert.equal(noticeReset('… at 3', from.toISOString()), null, 'an hour alone is no time');
+  assert.equal(noticeReset('… at 13pm', from.toISOString()), null);
 });

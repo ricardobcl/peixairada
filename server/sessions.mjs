@@ -121,6 +121,7 @@ export function newSession(id, file) {
     wakes: null,
     wakeCalls: null,
     stopped: null, // a turn its own task's notice woke; the wake-ups it set itself and their calls (startWake); how its last turn stopped short (stopOf)
+    wrapUp: null, // past a plan limit, when Claude Code granted the turn its grace (2026-12-01, wrapStop)
     branches: [],
     branchBase: null,
     gitCmds: [],

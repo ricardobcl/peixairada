@@ -419,7 +419,7 @@ function askHtml(session) {
 /** A turn that stopped short (2026-10-31, round XIII's S4): the server's `stopped` — an API error after its retries, the
  *  token limit, a refusal — on a ready card, why in words and in the attention colour, at every card size; no lane of
  *  its own. Your next word clears it. A plan limit (2026-11-29) says which and when it is back, from Claude Code's own
- *  line (`resetsAt`), a card part of its own (`limit`). */
+ *  line (`resetsAt`), a card part of its own (`limit`); a turn it let wrap up (2026-12-01) as far as its notice said. */
 const STOP_SAID = { max_tokens: 'cut short at the token limit', refusal: 'declined to answer' };
 
 const LIMIT_SAID = {
@@ -432,7 +432,7 @@ const LIMIT_SAID = {
 const stoppedSaid = session =>
   !session.done && !asking(session) && session.status !== 'working' && session.stopped
     ? session.stopped.why === 'limit'
-      ? `${LIMIT_SAID[session.stopped.limit] || 'plan limit'} · back ${uWhenAt(session.stopped.resetsAt)}`
+      ? `${LIMIT_SAID[session.stopped.limit] || 'plan limit'}${session.stopped.resetsAt ? ` · back ${uWhenAt(session.stopped.resetsAt)}` : ''}`
       : session.stopped.why === 'api'
         ? `API error${session.stopped.text ? ` · ${session.stopped.text}` : ''}`
         : STOP_SAID[session.stopped.why] || 'no answer'

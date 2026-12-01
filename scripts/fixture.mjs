@@ -178,6 +178,58 @@ export function apiErrorLines({
   ];
 }
 
+/** A turn Claude Code let wrap up on a plan limit (2026-12-01, as 2.1.332 wrote it): the meta line granting the grace,
+ *  the model's answer finished within it (end_turn) — its thinking and its words, a line each —, and the notice after
+ *  it, `notice` its words. */
+export function wrapUpLines({ id, cwd, reply, notice, at = new Date() }) {
+  const base = lineBase(id, cwd);
+  const ts = ms => new Date(at.getTime() + ms).toISOString();
+  const messageId = `msg_${randomUUID().slice(0, 8)}`;
+
+  const said = (content, ms) => ({
+    ...base,
+    parentUuid: null,
+    type: 'assistant',
+    uuid: randomUUID(),
+    timestamp: ts(ms),
+    message: {
+      model: 'fixture-1',
+      id: messageId,
+      type: 'message',
+      role: 'assistant',
+      content,
+      stop_reason: 'end_turn',
+    },
+  });
+
+  return [
+    {
+      ...base,
+      parentUuid: null,
+      type: 'user',
+      isMeta: true,
+      turnCompanion: true,
+      usageLimitNote: 'wrap_up',
+      uuid: randomUUID(),
+      timestamp: ts(-20_000),
+      message: { role: 'user', content: '[Usage limit reached; a short grace allowance remains …]' },
+    },
+    said([{ type: 'thinking', thinking: '', signature: 'fixture' }], -10),
+    said([{ type: 'text', text: reply }], 0),
+    {
+      ...base,
+      parentUuid: null,
+      type: 'system',
+      subtype: 'informational',
+      content: notice,
+      level: 'notice',
+      isMeta: false,
+      uuid: randomUUID(),
+      timestamp: ts(10),
+    },
+  ];
+}
+
 /** A `<task-notification>` line: an event of a running task, or — with a status — the end of one. */
 export function taskNoteLine({ id, cwd, taskId, summary = '', event = '', status = null, at = new Date() }) {
   const body = `<task-notification>\n<task-id>${taskId}</task-id>\n${status ? `<status>${status}</status>\n` : ''}<summary>${summary}</summary>\n${event ? `<event>${event}</event>\n` : ''}</task-notification>`;

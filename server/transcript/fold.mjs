@@ -14,6 +14,7 @@ import { noteOpened, noteOpening, notePr, notePrs } from '../prs/mentions.mjs';
 import { tickCleared } from '../registry.mjs';
 import { noteTaskCall, noteTaskEvent, startTask, TASK_NOTE_RE } from '../tasks.mjs';
 import { noteSpan } from '../today.mjs';
+import { windowResetting } from '../usage.mjs';
 import {
   cleanPrompt,
   CLEAR_RE,
@@ -136,6 +137,55 @@ export function stopOf(line, message, text, ts) {
   return null;
 }
 
+/** A turn Claude Code let wrap up on a plan limit (2026-12-01). Past the limit mid-turn, it tells the model so in a meta
+ *  line (`usageLimitNote: 'wrap_up'`; `'release'` once the limit has reset) and grants it a short grace: a turn the
+ *  grace ran out on ends in the `<synthetic>` rate-limit line (stopOf), one the model finished in time in a plain
+ *  end_turn — and only the note says that turn, too, stopped on the limit. When it is back comes after it, in
+ *  Claude Code's notice (limitNotice). */
+const wrapStop = ts => ({ why: 'limit', limit: null, resetsAt: null, text: null, kind: 'wrap_up', at: ts });
+
+const LIMIT_NOTICE_RE = /^Usage limit reached\b/;
+const CLOCK_RE = /\bat (\d{1,2})(?::(\d{2}))?\s*([ap]m)?\b/i;
+
+/** The time a notice's words say the limit is back at — "Usage limit reached · set to continue automatically at
+ *  1:40am", as 2.1.332 wrote it on 2026-12-01 —, in ms: the next time after `ts` the clock reads so, in this Mac's
+ *  zone (Claude Code's). Null for words with no clock time, or a date before it. */
+export function noticeReset(words, ts) {
+  const clock = CLOCK_RE.exec(words);
+  const from = Date.parse(ts);
+
+  if (!clock || !(clock[2] || clock[3]) || !Number.isFinite(from)) return null;
+  let hour = Number(clock[1]);
+  const minute = Number(clock[2] || 0);
+
+  if (clock[3]) hour = hour >= 1 && hour <= 12 ? (hour % 12) + (/p/i.test(clock[3]) ? 12 : 0) : NaN;
+  if (!(hour <= 23) || minute > 59) return null;
+  const back = new Date(from);
+
+  back.setHours(hour, minute, 0, 0);
+  if (back.getTime() < from - 60_000) back.setDate(back.getDate() + 1);
+  return back.getTime();
+}
+
+/** Claude Code's notice of a plan limit (`{type: system, subtype: informational}`) after a wrapped-up turn: its words,
+ *  when it is back, and which window that is — the polled one resetting then (windowResetting), the reset its own. */
+function limitNotice(session, words, ts) {
+  const stop = session.stopped;
+
+  if (stop?.kind !== 'wrap_up' || stop.resetsAt || !LIMIT_NOTICE_RE.test(words)) return false;
+  const back = noticeReset(words, ts);
+  const win = back == null ? null : windowResetting(back);
+
+  session.stopped = {
+    ...stop,
+    limit: win?.key || null,
+    resetsAt: win?.resetsAt || (back == null ? null : new Date(back).toISOString()),
+    text: snippet(words, 90) || null,
+  };
+
+  return true;
+}
+
 /** Fold one JSONL line into the session. Returns true if the session summary changed. */
 export function fold(session, line) {
   const ts = line.timestamp || null;
@@ -171,6 +221,10 @@ export function fold(session, line) {
         session.away = { text: cut(line.content.trim(), HANDOFF_TEXT), at: ts };
         return false;
       }
+
+      if (line.subtype === 'informational' && typeof line.content === 'string') {
+        return limitNotice(session, line.content, ts);
+      } // a plan limit's, after a turn it let wrap up (2026-12-01)
 
       if (line.subtype !== 'compact_boundary') return false;
       pushEntry(session, { role: 'system', kind: 'compact', text: 'Conversation compacted', ts });
@@ -208,6 +262,7 @@ export function fold(session, line) {
 
       const fired = line.turnOrigin === 'scheduled' && wakeFired(session, ts); // a wake-up it set itself went off (2026-10-31): its prompt is a meta line
 
+      if (line.usageLimitNote) session.wrapUp = line.usageLimitNote === 'wrap_up' ? ts : null; // a plan limit's grace, or its end (2026-12-01; wrapStop)
       if (line.isMeta || line.isCompactSummary) return fired;
       const content = line.message?.content;
       const blocks = Array.isArray(content) ? content : null;
@@ -264,6 +319,7 @@ export function fold(session, line) {
         session.compacting = false;
         session.woke = null;
         session.stopped = null; // stopped by you: no error
+        session.wrapUp = null;
         setStatus(session, 'idle', ts);
         return true;
       }
@@ -313,6 +369,7 @@ export function fold(session, line) {
       if (!session.turnStart || session.status !== 'working' || orphan) {
         session.turnStart = ts;
         session.turnFiles = new Set();
+        session.wrapUp = null; // a grace is its turn's: a word typed mid-turn keeps it
       }
 
       session.compacting = /^\/compact(\s|$)/.test(text);
@@ -432,7 +489,8 @@ export function fold(session, line) {
         session.turnStart = null;
         session.compacting = false;
         session.woke = null;
-        session.stopped = stopOf(line, message, text, ts);
+        // the grace holds past the turn's end: Claude Code writes a message a line per block, each with its stop_reason
+        session.stopped = stopOf(line, message, text, ts) || (session.wrapUp ? wrapStop(ts) : null);
         setStatus(session, 'idle', ts);
         if (!session.agentsRunning) queueNotify(session, 'reply'); // a turn that ends with agents still at work is not the reply yet
       } else if (needsInput) {
