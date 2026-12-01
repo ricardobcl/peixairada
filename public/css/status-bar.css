@@ -104,6 +104,7 @@
 }
 /* the graph: the window from its start to its reset, its polls a line, a gap in them a gap */
 #sbar .ugraph {
+  position: relative;
   display: grid;
   gap: 6px;
   padding-top: 10px;
@@ -193,6 +194,41 @@
 #sbar .ugr .end {
   stroke: var(--panel);
   stroke-width: 1.5;
+}
+/* the poll under the pointer (2026-12-01, `uHover`): a line to the axis, a ring, its day, minute and number */
+#sbar .ugr .uhv line {
+  stroke: var(--ink);
+  stroke-opacity: 0.3;
+}
+#sbar .ugr .uhv circle {
+  fill: var(--panel);
+  stroke: var(--u);
+  stroke-width: 2;
+}
+#sbar .uhov {
+  --hx: -50%;
+  --hy: calc(-100% - 8px);
+  position: absolute;
+  z-index: 1;
+  translate: var(--hx) var(--hy);
+  padding: 2px 7px;
+  border-radius: var(--r-2);
+  background: var(--ink);
+  color: var(--panel);
+  font-size: var(--fs-2xs);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  pointer-events: none;
+}
+#sbar .uhov[data-side='l'] {
+  --hx: -10px;
+}
+#sbar .uhov[data-side='r'] {
+  --hx: calc(-100% + 10px);
+}
+#sbar .uhov[data-under='y'] {
+  --hy: 8px;
 }
 /* the week by product: each product's points of the limit, the rest left */
 #sbar .usplit,
@@ -287,6 +323,26 @@
   color: var(--ink);
 }
 #sbar .uproj .v.chat {
+  color: var(--muted);
+}
+/* the projects past the first six: one row, their sums (2026-12-01) */
+#sbar .uproj .umore {
+  font: inherit;
+  font-weight: 600;
+  text-align: left;
+  color: var(--ink);
+  padding: 0;
+  border: 0;
+  background: none;
+  text-decoration: underline;
+  text-decoration-color: var(--line);
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+#sbar .uproj .umore.all {
+  grid-column: 1 / -1;
+}
+#sbar .uproj .v.more {
   color: var(--muted);
 }
 /* what is not tracked, and the way there (2026-12-01) */

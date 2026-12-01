@@ -17,6 +17,16 @@ const STUB = chatId => `(() => {
   window.__usage = { calls: 0 };
   const answer = (body, status = 200) => Promise.resolve(new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } }));
   window.fetch = (u, o) => {
+    // forty projects of four chats, none on the board (2026-12-01): six shown, the rest one row of their sums
+    if (String(u).includes('/api/tokens') && sessionStorage.getItem('tokMode') === 'many') {
+      const chats = {}, about = {};
+      for (let p = 0; p < 40; p++) for (let c = 0; c < 4; c++) {
+        const k = (40 - p) * (4 - c), dir = '/tmp/project-' + String(p).padStart(2, '0'), id = 'many-' + p + '-' + c;
+        chats[id] = [k * 10, k * 20000, k * 1e6, k * 4000];
+        about[id] = { cwd: dir, dir, title: 'Chat ' + c + ' of project ' + p };
+      }
+      return answer({ ready: true, since: new Date(Date.now() - 84 * 3600e3).toISOString(), chats, about });
+    }
     if (String(u).includes('/api/tokens')) {
       return answer({ ready: true, since: new Date(Date.now() - 84 * 3600e3).toISOString(), chats: { '${chatId}': [90, 465643, 7179079, 102265], 'not-a-chat-here': [1, 2, 3, 4] },
         about: { 'not-a-chat-here': { cwd: '/tmp/gone-repo', dir: '/tmp/gone-repo', title: 'A chat long gone' } } });
@@ -677,6 +687,41 @@ export default async function (ctx) {
   ctx.assert.equal(out.fit.first, '69.9', '$0.93 of $5 (84 − 0.186 × 76)');
   ctx.assert.match(out.fit.label, /\$2\.85 of \$500 at the last, drawn to \$5$/);
 
+  // hovered (2026-12-01): the poll nearest the pointer said — its day and minute, its number —, a ring on it; the
+  // pointer gone, so is it
+  const hover = at =>
+    ctx.evaluate(`(() => {
+      const svg = document.querySelector('#sbar .upan .ugr'), box = svg.getBoundingClientRect();
+      svg.dispatchEvent(new PointerEvent('pointermove', { bubbles: true, clientX: box.left + ${at} * box.width / 320, clientY: box.top + box.height / 2 }));
+      const ring = svg.querySelector('.uhv circle');
+      return { said: document.querySelector('#sbar .upan .uhov')?.textContent || null, cy: ring ? ring.getAttribute('cy') : null };
+    })()`);
+
+  out.hover = [await hover(4), await hover(316)];
+  ctx.assert.match(out.hover[0].said, /^Today \d\d:\d\d · \$0\.93$/, 'the first poll, at the left edge');
+  ctx.assert.match(out.hover[1].said, /^Today \d\d:\d\d · \$2\.85$/, 'the last, at the right');
+
+  ctx.assert.deepEqual(
+    out.hover.map(hovered => hovered.cy),
+    ['69.9', '40.7'],
+    'the ring on each',
+  );
+
+  await ctx.shot(
+    '1d-hover',
+    await ctx.evaluate(
+      `(r => ({ x: Math.max(0, r.left - 10), y: Math.max(0, r.top - 10), width: r.width + 20, height: r.height + 20 }))(document.querySelector('#sbar .upan .ugraph').getBoundingClientRect())`,
+    ),
+  );
+
+  await ctx.evaluate(`document.querySelector('#sbar').dispatchEvent(new PointerEvent('pointerleave'))`);
+
+  ctx.assert.equal(
+    await ctx.evaluate(`document.querySelectorAll('#sbar .upan :is(.uhov, .uhv)').length`),
+    0,
+    'gone with the pointer',
+  );
+
   await ctx.shot(
     '1c-fit',
     await ctx.evaluate(
@@ -684,7 +729,52 @@ export default async function (ctx) {
     ),
   );
 
-  await ctx.evaluate(`document.querySelector('#slist').click(); sessionStorage.removeItem('usageMode')`);
+  // Forty projects (2026-12-01): six, then one row of the other thirty-four's sums; a click opens them, another folds them
+  await ctx.evaluate(`document.querySelector('#slist').click(); sessionStorage.setItem('tokMode', 'many')`);
+  await ctx.reload();
+  await board();
+  await click();
+  await ctx.waitFor(`!!document.querySelector('#sbar .upan [data-uall]')`, { what: 'the projects, folded' });
+
+  const projects = () =>
+    ctx.evaluate(`(table => ({
+      names: [...table.querySelectorAll('.n:not(.chat):not(.umore)')].map(name => name.textContent),
+      chats: table.querySelectorAll('.n.chat').length,
+      fold: table.querySelector('[data-uall]').textContent,
+      open: table.querySelector('[data-uall]').getAttribute('aria-expanded'),
+      sums: [...table.querySelectorAll('.v.more')].map(sum => sum.textContent),
+    }))(document.querySelector('#sbar .upan .uproj'))`);
+
+  out.many = await projects();
+
+  ctx.assert.deepEqual(
+    out.many.names,
+    ['00', '01', '02', '03', '04', '05'].map(num => `project-${num}`),
+    'the six that wrote the most',
+  );
+
+  ctx.assert.deepEqual([out.many.chats, out.many.fold, out.many.open], [12, '+34 projects', 'false']);
+  ctx.assert.deepEqual(out.many.sums, ['60k', '119M', '5950M', '23.8M'], 'the rest, summed: 10 × (1 + … + 34) of each');
+
+  await ctx.shot(
+    '1e-many',
+    await ctx.evaluate(
+      `(r => ({ x: Math.max(0, r.left - 10), y: Math.max(0, r.top - 10), width: r.width + 20, height: r.height + 20 }))(document.querySelector('#sbar .sbpanel').getBoundingClientRect())`,
+    ),
+  );
+
+  await ctx.evaluate(`document.querySelector('#sbar .upan [data-uall]').click()`);
+  await ctx.waitFor(`document.querySelector('#sbar .upan [data-uall]')?.getAttribute('aria-expanded') === 'true'`);
+  out.manyOpen = await projects();
+  ctx.assert.deepEqual([out.manyOpen.names.length, out.manyOpen.fold, out.manyOpen.sums], [40, 'fewer projects', []]);
+  await ctx.evaluate(`document.querySelector('#sbar .upan [data-uall]').click()`);
+  await ctx.waitFor(`document.querySelector('#sbar .upan [data-uall]')?.getAttribute('aria-expanded') === 'false'`);
+  ctx.assert.equal((await projects()).names.length, 6, 'folded again');
+
+  await ctx.evaluate(
+    `document.querySelector('#slist').click(); sessionStorage.removeItem('usageMode'); sessionStorage.removeItem('tokMode')`,
+  );
+
   await ctx.reload();
   await board();
   await ctx.waitFor(`document.querySelectorAll('#sbar .us .un > b').length === 2`, { what: 'the windows back' });

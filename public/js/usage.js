@@ -253,6 +253,7 @@ function uGraph(win, points = []) {
   const start = ends ? uStart(win) : points[0]?.[0];
   const end = ends ? new Date(win.resetsAt).getTime() : Date.now();
 
+  uGraphs.pts = [];
   if (!start || !end || end <= start) return '';
   const [x0, x1, y0, y1] = [4, 316, 8, 84];
   const xAt = ts => x0 + ((Math.min(Math.max(ts, start), end) - start) / (end - start)) * (x1 - x0);
@@ -283,6 +284,18 @@ function uGraph(win, points = []) {
   const now = Math.round(xAt(Date.now())); // a whole pixel: the panel's markup moves only when the line does
   const ink = `--u:${uColor(win.percent)}`;
 
+  // each poll where it is drawn, for the pointer to find (`uHover`): its time and its number, as polled
+  Object.assign(uGraphs, {
+    pts: points.map(point => ({
+      x: xAt(point[0]),
+      y: yAt(share(point)),
+      at: point[0],
+      said: money && point[3] != null ? uMoney(point[3], win.currency) : `${point[1]}%`,
+    })),
+    ink,
+    ys: [y0, y1],
+  });
+
   const say = ts =>
     win.key === 'five_hour'
       ? hhmm(ts)
@@ -306,7 +319,7 @@ function uGraph(win, points = []) {
 
 // Which window the graph shows (2026-12-01): a tab per window in force, and ‹ › through that key's windows that are over,
 // kept in the board's database — GET /api/usage/history, asked when a key's are first wanted and again each 10 min.
-const uGraphs = { key: null, back: 0 };
+const uGraphs = { key: null, back: 0, pts: [], ink: '', ys: [0, 0], lit: false };
 const uHist = {}; // key → { at, windows: [{ resetsAt, points }], asking }
 
 async function loadHistory(key) {
@@ -324,6 +337,47 @@ async function loadHistory(key) {
   Object.assign(kept, { at: Date.now(), asking: false });
   if (bar.open) renderBar();
 }
+
+/** The poll nearest the pointer on the panel's graph, said (2026-12-01): its day and minute and its number, a ring on
+ *  it and a line down to the axis — a sample as polled, nothing made up between two. Drawn into the graph in place: a
+ *  redraw with new markup takes it away, the next move puts it back. */
+function uHover(event) {
+  const svg = event.target.closest?.('.upan .ugr');
+
+  if (!svg || !uGraphs.pts.length) return uUnhover();
+  const graph = svg.closest('.ugraph');
+  const box = svg.getBoundingClientRect();
+  const frame = graph.getBoundingClientRect();
+  const scale = box.width / 320; // the viewBox's units to the page's pixels, the same both ways
+  const at = (event.clientX - box.left) / scale;
+  const near = uGraphs.pts.reduce((best, point) => (Math.abs(point.x - at) < Math.abs(best.x - at) ? point : best));
+
+  const ring =
+    svg.querySelector('.uhv') || svg.appendChild(document.createElementNS('http://www.w3.org/2000/svg', 'g'));
+
+  const said = graph.querySelector('.uhov') || graph.appendChild(document.createElement('div'));
+  const [cx, cy] = [near.x.toFixed(1), near.y.toFixed(1)];
+
+  ring.setAttribute('class', 'uhv');
+  ring.setAttribute('style', uGraphs.ink);
+  ring.innerHTML = `<line x1="${cx}" x2="${cx}" y1="${uGraphs.ys[0]}" y2="${uGraphs.ys[1]}"/><circle cx="${cx}" cy="${cy}" r="3.5"/>`;
+  said.className = 'uhov';
+  said.textContent = `${dayOf(near.at)} ${hhmm(near.at)} · ${near.said}`;
+  said.dataset.side = near.x < 80 ? 'l' : near.x > 240 ? 'r' : 'm'; // kept inside the graph at its ends
+  said.dataset.under = near.y < 30 ? 'y' : 'n'; // under a point near the top, not over the tabs
+  said.style.left = `${(box.left - frame.left + near.x * scale).toFixed(1)}px`;
+  said.style.top = `${(box.top - frame.top + near.y * scale).toFixed(1)}px`;
+  uGraphs.lit = true;
+}
+
+function uUnhover() {
+  if (!uGraphs.lit) return;
+  for (const el of document.querySelectorAll('#sbar .upan :is(.uhv, .uhov)')) el.remove();
+  uGraphs.lit = false;
+}
+
+$('#sbar').addEventListener('pointermove', uHover);
+$('#sbar').addEventListener('pointerleave', uUnhover);
 
 function uGraphHtml(ws, lead) {
   // a window whose start is known, or a cap in money with no reset, drawn from its first poll; one that resets on a
@@ -451,7 +505,11 @@ async function loadTokens() {
   if (bar.open) renderBar();
 }
 
-/** The panel's projects: each project's four counts, then its two chats that wrote the most. */
+/** The panel's projects: each project's four counts, then its two chats that wrote the most; past `U_PROJECTS`, the
+ *  rest one row of their sums, opened by a click (2026-12-01: forty projects were three screens of panel). */
+const U_PROJECTS = 6;
+const uProj = { all: false };
+
 function uProjectsHtml() {
   const data = tokens.data;
 
@@ -484,11 +542,21 @@ function uProjectsHtml() {
   if (!groups.size) return '';
   const rows = [...groups.values()].sort((one, two) => two.sum[3] - one.sum[3]);
   const cells = (counts, cls) => counts.map(count => `<span class="v${cls}">${tokN(count)}</span>`).join('');
+  const shown = uProj.all ? rows : rows.slice(0, U_PROJECTS);
+  const rest = rows.slice(shown.length);
+  const restSum = [0, 1, 2, 3].map(index => rest.reduce((total, group) => total + group.sum[index], 0));
 
-  return `<div class="uproj"><div class="h"><span>since ${esc(tokSinceSay())}</span><span>in</span><span>write</span><span>read</span><span>out</span></div>${rows
+  const fold =
+    rows.length <= U_PROJECTS
+      ? ''
+      : rest.length
+        ? `<button type="button" class="n umore" data-uall aria-expanded="false" title="${esc(`${rest.length} more projects, their counts summed`)}">+${rest.length} projects</button>${cells(restSum, ' more')}`
+        : `<button type="button" class="n umore all" data-uall aria-expanded="true">fewer projects</button>`;
+
+  return `<div class="uproj"><div class="h"><span>since ${esc(tokSinceSay())}</span><span>in</span><span>write</span><span>read</span><span>out</span></div>${shown
     .map(
       group =>
-        `<span class="n" title="${esc(group.name)}">${esc(group.name)}</span>${cells(group.sum, '')}${group.chats
+        `<span class="n" title="${esc(`${group.name} · ${group.chats.length} chat${group.chats.length === 1 ? '' : 's'}`)}">${esc(group.name)}</span>${cells(group.sum, '')}${group.chats
           .sort((one, two) => two.counts[3] - one.counts[3])
           .slice(0, 2)
           .map(
@@ -497,7 +565,7 @@ function uProjectsHtml() {
           )
           .join('')}`,
     )
-    .join('')}</div>`;
+    .join('')}${fold}</div>`;
 }
 
 function uCreditsHtml() {
@@ -515,7 +583,7 @@ function drawUsagePanel() {
 
   const which =
     had &&
-    ['data-ug', 'data-ugs', 'data-track']
+    ['data-ug', 'data-ugs', 'data-track', 'data-uall']
       .filter(name => had.hasAttribute(name))
       .map(name => `[${name}="${CSS.escape(had.getAttribute(name))}"]`)[0];
 

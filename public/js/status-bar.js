@@ -942,6 +942,12 @@ $('#sbar').addEventListener('click', event => {
     return;
   } // …and back through the ones that are over (2026-12-01)
 
+  if (event.target.closest('.upan [data-uall]')) {
+    uProj.all = !uProj.all;
+    renderBar();
+    return;
+  } // the projects past the first six, and back (2026-12-01)
+
   if (event.target.closest('.conn')) {
     aboutOpen();
     return;
