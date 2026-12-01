@@ -630,7 +630,7 @@ function uProjectsHtml() {
 
   const restTok = rest.reduce((total, group) => total + uTok(group.sum), 0);
 
-  return `<div class="uproj"><div class="h"><span>since ${esc(tokSinceSay())} · in + out</span><span>tokens</span></div>${rows
+  return `<div class="uproj"><div class="h"><span>since ${esc(tokSinceSay())}</span><span>tokens<small>in + out</small></span></div>${rows
     .slice(0, U_PROJECTS)
     .map(line)
     .join(

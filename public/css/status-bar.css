@@ -309,13 +309,23 @@
 #sbar .uproj .h {
   display: flex;
   justify-content: space-between;
+  align-items: flex-end;
   padding: 0 5px 4px;
 }
 #sbar .uproj .h span:last-child {
+  display: grid;
+  justify-items: end;
   font-size: var(--fs-2xs);
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.5px;
+}
+/* what the tokens are, under their title (2026-12-01) */
+#sbar .uproj .h small {
+  font-size: var(--fs-2xs);
+  font-weight: 500;
+  text-transform: none;
+  letter-spacing: 0;
 }
 #sbar .upr {
   display: grid;
