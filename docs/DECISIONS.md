@@ -41,6 +41,26 @@ server. Btw I want the actual icon to be the same as in the app."*
 * Checked: `key.test.mjs` — the icon open, an .ico, kept by the browser, and `/favicon.svg` beside it still keyed; the
   script's output byte for byte the file; `npm run check`.
 
+## Decisions of 2026-12-01, after a cap's dollars — how often the board asks is yours to say
+
+Pedro: *"Allow the polling threshold to be user defined"*.
+
+* **One setting, the interval** (`usagePoll` in the state file, minutes: 1, 2, 5, 10, 15, 30 or 60, 2 at first;
+  `PUT /api/tracking {poll}`, in the `tracking` event and the snapshot; Settings › Usage, *Ask for the usage every*).
+  The server's, as the switches are, so every page and the app agree.
+* **It is every clock of the usage at once**: the server's own poll (`usagePollMs`; a failure's back-off never shorter
+  than it), how long an answer is kept for every page (the cache, a minute before), a page's own asking (`usageEveryMs`),
+  and the graph's gap rule (`sampleGapMs`, three intervals). The answer kept as long is what makes the choice true:
+  whoever asks first is the call, every other page and the server's poll get its answer — one call an interval at most.
+* **A reset is never served from the cache**: an answer whose window has reset since it was asked is asked again, so a
+  30-minute interval still shows a new window at once.
+* **Changed, the next poll is at once, on the new clock** (`pollSoon`), as when the usage is turned on; one in flight
+  goes on, and the next is the new interval's.
+* `USAGE_POLL_MS`, the tests' own, still overrides it; the page's `USAGE_EVERY_MS` and CLAUDE.md's name for it are gone.
+* Checked: `tracking.test.mjs` (2 at first; 7 and "5" refused; 5 taken, and across a restart), `usage.test.mjs` (the gap
+  three intervals of the choice; one not on the list is 2), `usage-bar.mjs` (the select at 2, 5 chosen in Settings and
+  held by the server, the graph's *a poll every 5 min*, a failure due an interval on).
+
 ## Decisions of 2026-12-01, after a switch that forgets — a cap in money keeps its dollars
 
 Pedro: *"Lets say another user has an enterprise plan with 500$ limit. would the usage_sample also sample the $?"* —

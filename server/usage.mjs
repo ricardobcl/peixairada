@@ -2,7 +2,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { dbOpen, dbWhyNot, migrate, stmt, tx } from './db.mjs';
-import { tracked } from './state.mjs';
+import { tracked, usagePollMin } from './state.mjs';
 import { CLAUDE_DIR, execFileP } from './env.mjs';
 
 // ---- Claude plan usage, for the chat list's footer: the numbers `/usage` shows in the CLI --------------
@@ -285,7 +285,17 @@ export function planUsage() {
     return Promise.resolve({ code: 503, body: { error: 'usage disabled (USAGE=off)', off: true } });
   } // off: the page hides its bar
 
-  if (usageCache.body && Date.now() - usageCache.at < (usageCache.code === 200 ? 60_000 : 30_000)) {
+  // an answer is kept for one interval (2026-12-01), so every page and the server's own poll share one call an
+  // interval — unless a window in it has reset since: then its numbers are of a window that is over
+  const reset =
+    usageCache.code === 200 &&
+    usageCache.body?.windows?.some(win => {
+      const at = Date.parse(win.resetsAt);
+
+      return at > usageCache.at && at <= Date.now();
+    });
+
+  if (usageCache.body && !reset && Date.now() - usageCache.at < (usageCache.code === 200 ? usagePollMs() : 30_000)) {
     return Promise.resolve(usageCache);
   }
 
@@ -326,14 +336,17 @@ async function askUsage() {
 }
 
 // ---- the windows over time (2026-11-29; in the board's database 2026-12-01): what was polled, kept --------------------
-// The server asks on its own every USAGE_POLL_MS (twice as long after each failure, to half an hour: a keychain prompt
+// The server asks on its own every usagePollMs() — 2 minutes unless you chose another (2026-12-01) — (twice as long after each failure, to half an hour: a keychain prompt
 // refused is not put back up every two minutes), whether or not a page is open, so the panel's graph has no holes for
 // the hours nobody looked. Per window — its key and its resets_at, a second's jitter between answers the same window
 // (ROLL_MS) —, the polled percents: a row where the number changed, a run of the same number kept as its first and last
-// poll, each row joined when the poll before it was at most SAMPLE_GAP_MS earlier — a gap is drawn as one, never
+// poll, each row joined when the poll before it was at most sampleGapMs() earlier — a gap is drawn as one, never
 // bridged. Every window is kept, the past ones too: `usageHistory`.
-export const USAGE_POLL_MS = Number(process.env.USAGE_POLL_MS || 120_000);
-export const SAMPLE_GAP_MS = 3 * USAGE_POLL_MS;
+/** How often (2026-12-01): your choice in Settings › Usage, minutes; USAGE_POLL_MS, a test's own, over it. */
+export const usagePollMs = () =>
+  Number(process.env.USAGE_POLL_MS) > 0 ? Number(process.env.USAGE_POLL_MS) : usagePollMin * 60_000;
+
+export const sampleGapMs = () => 3 * usagePollMs();
 const ROLL_MS = 10 * 60_000; // resets_at moves by a second between answers; a new window moves it by hours
 
 // A cap in money (2026-12-01): its dollars kept beside the percent — `used` and `cap` in whole units of `currency`, as
@@ -384,7 +397,7 @@ export function noteSamples(windows, at) {
       const resetsAt = same ? last.resets_at : reset;
 
       if (same && at <= last.at) continue; // this answer again, from the cache
-      const joined = same && at - last.at <= SAMPLE_GAP_MS ? 1 : 0;
+      const joined = same && at - last.at <= sampleGapMs() ? 1 : 0;
       const alike = row => row.percent === win.percent && row.used === used && row.cap === cap; // the dollars too
 
       if (joined && last.joined && alike(last) && before?.resets_at === resetsAt && alike(before)) {
@@ -482,16 +495,26 @@ export function windowResetting(ms) {
 }
 
 let pollFails = 0;
+let pollTimer = null;
+let polling = false;
+
+const pollAgain = ms => {
+  clearTimeout(pollTimer);
+  pollTimer = setTimeout(pollUsage, ms);
+  pollTimer.unref?.();
+};
 
 /** The server's own ask, on and on — only while the usage is kept (2026-12-01): with it off, the board asks only when a
- *  page does, and this looks again each USAGE_POLL_MS. Nothing under USAGE=off. */
+ *  page does, and this looks again each interval. Nothing under USAGE=off. */
 export function pollUsage() {
-  if (process.env.USAGE === 'off' || !(USAGE_POLL_MS > 0)) return;
+  if (process.env.USAGE === 'off' || polling) return;
 
   if (!tracked('usage')) {
-    setTimeout(pollUsage, USAGE_POLL_MS).unref?.();
+    pollAgain(usagePollMs());
     return;
   }
+
+  polling = true;
 
   planUsage()
     .then(({ code }) => {
@@ -501,6 +524,12 @@ export function pollUsage() {
       pollFails++;
     })
     .finally(() => {
-      setTimeout(pollUsage, Math.min(30 * 60_000, USAGE_POLL_MS * 2 ** Math.min(pollFails, 4))).unref?.();
+      polling = false;
+      pollAgain(Math.max(usagePollMs(), Math.min(30 * 60_000, usagePollMs() * 2 ** Math.min(pollFails, 4))));
     });
+}
+
+/** The interval or the usage switch changed: the next poll now, on the new clock (one in flight goes on with it). */
+export function pollSoon() {
+  if (process.env.USAGE !== 'off' && !polling) pollAgain(0);
 }

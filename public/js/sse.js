@@ -334,6 +334,7 @@ async function connect() {
     state.notifications = snapshot.notifications !== false;
     showNotify();
     state.tracking = snapshot.tracking || {};
+    state.usagePoll = snapshot.usagePoll || 2;
     showTracking();
     takeUpdate(snapshot.update);
     pageFollows(snapshot);
@@ -479,8 +480,11 @@ async function connect() {
   });
 
   es.addEventListener('tracking', event => {
+    const data = JSON.parse(event.data);
+
+    state.usagePoll = data.poll || state.usagePoll; // how often to ask: one select, no race to mind
     if (track.out) return; // a switch's save is out here: its answer says it, newer than this word (2026-12-01)
-    state.tracking = JSON.parse(event.data).tracking || {};
+    state.tracking = data.tracking || {};
     showTracking();
     trackingMoved();
   }); // Settings › Usage, from this page or another

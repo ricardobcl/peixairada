@@ -29,6 +29,7 @@ function showTracking() {
     say.textContent = on.tokens ? say.dataset.d : say.dataset.off;
   }
 
+  $('#usagePoll').value = String(state.usagePoll || 2);
   const kept = track.kept;
   const many = (count, one, more) => `${count.toLocaleString()} ${count === 1 ? one : more}`;
 
@@ -50,6 +51,7 @@ async function loadTracking() {
     const data = await api('GET', '/api/tracking');
 
     state.tracking = data.tracking;
+    state.usagePoll = data.poll || state.usagePoll;
     track.kept = data.kept;
   } catch {} // the switches as the stream last said
 
@@ -119,3 +121,22 @@ $('#keptYes').onclick = async () => {
   showTracking();
   trackingMoved();
 };
+
+// How often the board asks Claude for the usage (2026-12-01): the server's, as the switches are — its own poll, how long
+// an answer is kept for every page, and this page's own asking.
+$('#usagePoll').addEventListener('change', async event => {
+  const was = state.usagePoll;
+  const minutes = Number(event.target.value);
+
+  state.usagePoll = minutes;
+
+  try {
+    state.usagePoll = (await api('PUT', '/api/tracking', { poll: minutes })).poll;
+  } catch (error) {
+    state.usagePoll = was;
+    note($('#usagePoll'), `Could not save it: ${error.message}`, true);
+  }
+
+  showTracking();
+  if (state.snapshots) renderBar();
+});

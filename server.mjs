@@ -68,6 +68,7 @@ export {
   prTurns,
   sessions,
   setTracking,
+  setUsagePoll,
   snoozed,
   tracking,
   unlinked,
@@ -97,7 +98,7 @@ export {
   usageSamples,
   usageWindows,
   windowResetting,
-  SAMPLE_GAP_MS,
+  sampleGapMs,
 } from './server/usage.mjs';
 export { cronNext, nextWake, pruneWakes } from './server/wakes.mjs';
 export { ensureWorktree, linkModules, sweepWorktrees, switchGuard } from './server/worktrees.mjs';

@@ -117,6 +117,15 @@ export function setTracking(value) {
   tracking = Object.fromEntries(TRACKING_KINDS.map(kind => [kind, value?.[kind] === true]));
 }
 
+// How often the board asks Claude for the plan's usage (2026-12-01, Settings › Usage), in minutes: the server's own
+// poll, how long an answer is kept for every page, and the graph's gap rule (three of them).
+export const USAGE_POLL_CHOICES = [1, 2, 5, 10, 15, 30, 60];
+export let usagePollMin = 2;
+
+export function setUsagePoll(minutes) {
+  usagePollMin = USAGE_POLL_CHOICES.includes(minutes) ? minutes : 2;
+}
+
 /** On, and — for what hangs off the tokens — the tokens on too. */
 export const tracked = kind =>
   tracking[kind] === true && (['usage', 'tokens'].includes(kind) || tracking.tokens === true);
@@ -281,6 +290,7 @@ export function loadState() {
     envs = st.envs || {};
     notificationsOn = st.notifications !== false;
     setTracking(st.tracking);
+    setUsagePoll(st.usagePoll);
     setSetup(st.config); // from before CONFIG_FILE — cleaned here, moved there by loadConfig
     prTurns = st.prTurns && typeof st.prTurns === 'object' ? st.prTurns : {};
     prLogs = st.prLogs && typeof st.prLogs === 'object' ? st.prLogs : {};
@@ -356,6 +366,7 @@ export function saveState() {
         envs,
         notifications: notificationsOn,
         tracking,
+        usagePoll: usagePollMin,
         prTurns,
         prLogs: {},
         awake: awakeOn,

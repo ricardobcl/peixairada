@@ -97,6 +97,12 @@ test('off by default; turned on, counted from the transcripts; each detail only 
       { id: 'r2', model: 'claude-opus-5', cwd: '/tmp/b' },
     ]);
 
+    // how often to ask (2026-12-01): 2 minutes at first; one of the choices, else refused
+    assert.equal(first.poll, 2);
+    assert.equal((await put({ poll: 7 })).status, 400, 'not one of the choices');
+    assert.equal((await put({ poll: '5' })).status, 400, 'minutes, a number');
+    assert.equal((await put({ poll: 5 })).body.poll, 5);
+
     // the choice outlives a restart
     await srv.stop();
     srv = await startTestServer({ claudeDir, dir, keep: true });
@@ -108,6 +114,8 @@ test('off by default; turned on, counted from the transcripts; each detail only 
       model: true,
       cwd: true,
     });
+
+    assert.equal((await srv.api('api/tracking')).body.poll, 5, 'the interval too');
 
     // a switch turned off deletes what it kept (2026-12-01): a detail its own, the rest untouched
     await put({ model: false });

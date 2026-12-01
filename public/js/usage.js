@@ -1,12 +1,17 @@
 // ---- plan usage: the status bar's pies and their rows ------------------------------------
-// What `/usage` shows, always in view (2026-09-24; under the chat list until the status bar had it). Asked for on load, every
-// USAGE_EVERY_MS while the page is in view — the server caches the answer for a minute, so any number of pages
-// cost one call a minute at most —, as soon as a window's reset has passed, and on the way back to a hidden page.
+// What `/usage` shows, always in view (2026-09-24; under the chat list until the status bar had it). Asked for on load, at
+// the interval Settings › Usage says while the page is in view (2 minutes unless another, 2026-12-01) — the server keeps
+// an answer as long, so any number of pages cost one call an interval at most —, as soon as a window's reset has passed,
+// and on the way back to a hidden page.
 // A failure keeps the last numbers, dimmed, the error on hover; with no numbers yet it is a sentence, not a blank:
 // the first ask on a Mac is a keychain prompt, and an API-key login has none. Failures back off (twice as long
 // each, to half an hour), so a keychain prompt you refused is not put back up every two minutes. USAGE=off on the
 // server hides the bar's segment.
-const USAGE_EVERY_MS = 120e3;
+// how often (2026-12-01): the server's setting, Settings › Usage — the server keeps an answer as long, for every page
+const uEvery = () =>
+  state.usagePoll === 60 ? 'hour' : state.usagePoll === 1 ? 'minute' : `${state.usagePoll || 2} min`;
+
+const usageEveryMs = () => (state.usagePoll || 2) * 60e3;
 const usage = { data: null, err: '', off: false, at: 0, fails: 0, busy: false };
 // Each window's tag (2026-09-28): the window's length, or a model's initial for its own week (F for Fable), CR for a
 // credit grant — and $ for a cap counted in money (2026-10-08: a plan's monthly spend cap, extra usage). 5H the session,
@@ -319,7 +324,7 @@ function uGraphHtml(ws, lead) {
       ? `${WD3[from.getDay()]} ${hhmm(from)}–${hhmm(to)}`
       : `${WD3[from.getDay()]} ${from.getDate()} – ${WD3[to.getDay()]} ${to.getDate()}`;
 
-  return `<div class="ugraph"><div class="ugt">${timed.map(found => `<button type="button" data-ug="${esc(found.key)}" aria-pressed="${found === win}">${esc(found.label)}</button>`).join('')}<span class="ugn"><button type="button" data-ugs="1" title="The window before" aria-label="The window before"${uGraphs.back >= past.length ? ' disabled' : ''}>‹</button><b>${esc(span)}</b><button type="button" data-ugs="-1" title="The window after" aria-label="The window after"${uGraphs.back ? '' : ' disabled'}>›</button></span></div>${uGraph(shown, points)}<div class="ugc">${points.length ? `${points.length} point${points.length === 1 ? '' : 's'} · a poll every 2 min, a run kept as its ends` : 'polled every 2 min'}${old ? ` · ended at ${esc(shown.used != null && shown.limit != null ? `${uMoney(shown.used, shown.currency)} of ${uMoney(shown.limit, shown.currency)}` : `${shown.percent}%`)}` : ''}</div></div>`;
+  return `<div class="ugraph"><div class="ugt">${timed.map(found => `<button type="button" data-ug="${esc(found.key)}" aria-pressed="${found === win}">${esc(found.label)}</button>`).join('')}<span class="ugn"><button type="button" data-ugs="1" title="The window before" aria-label="The window before"${uGraphs.back >= past.length ? ' disabled' : ''}>‹</button><b>${esc(span)}</b><button type="button" data-ugs="-1" title="The window after" aria-label="The window after"${uGraphs.back ? '' : ' disabled'}>›</button></span></div>${uGraph(shown, points)}<div class="ugc">${points.length ? `${points.length} point${points.length === 1 ? '' : 's'} · a poll every ${uEvery()}, a run kept as its ends` : `polled every ${uEvery()}`}${old ? ` · ended at ${esc(shown.used != null && shown.limit != null ? `${uMoney(shown.used, shown.currency)} of ${uMoney(shown.limit, shown.currency)}` : `${shown.percent}%`)}` : ''}</div></div>`;
 }
 
 function uProductsHtml() {
@@ -507,7 +512,7 @@ async function loadUsage() {
 
 // Due: the interval is up (longer after failures), or a window has reset since the last answer — its numbers are old.
 const usageDue = () =>
-  Date.now() - usage.at > USAGE_EVERY_MS * 2 ** Math.min(usage.fails, 4) ||
+  Date.now() - usage.at > usageEveryMs() * 2 ** Math.min(usage.fails, 4) ||
   !!usage.data?.windows.some(win => {
     const resetAt = win.resetsAt ? new Date(win.resetsAt).getTime() : 0;
 

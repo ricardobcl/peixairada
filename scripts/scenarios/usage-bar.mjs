@@ -176,6 +176,19 @@ export default async function (ctx) {
     'the server has them: the setting is its own',
   );
 
+  // how often to ask (2026-12-01): 2 minutes at first; another chosen is the server's, and the graph says it
+  ctx.assert.equal(await ctx.evaluate(`document.querySelector('#usagePoll').value`), '2');
+
+  await ctx.evaluate(
+    `(s => { s.value = '5'; s.dispatchEvent(new Event('change', { bubbles: true })); })(document.querySelector('#usagePoll'))`,
+  );
+
+  for (let tries = 0; tries < 50 && (await ctx.server.api('api/tracking')).body.poll !== 5; tries++) {
+    await ctx.sleep(100);
+  }
+
+  ctx.assert.equal((await ctx.server.api('api/tracking')).body.poll, 5, 'the server holds the interval');
+
   await ctx.evaluate(`document.querySelector('#settings').close()`);
 
   // The card's output tokens this week, from /api/tokens, written after the render
@@ -262,7 +275,7 @@ export default async function (ctx) {
 
   ctx.assert.deepEqual(
     out.graphNow,
-    ['now', '8 points · a poll every 2 min, a run kept as its ends'],
+    ['now', '8 points · a poll every 5 min, a run kept as its ends'],
     'what the count counts',
   );
 
@@ -281,7 +294,7 @@ export default async function (ctx) {
   );
 
   ctx.assert.match(out.graphBefore.span, /^\w{3} \d\d:\d\d–\d\d:\d\d$/, 'its day and its five hours');
-  ctx.assert.equal(out.graphBefore.count, '3 points · a poll every 2 min, a run kept as its ends · ended at 41%');
+  ctx.assert.equal(out.graphBefore.count, '3 points · a poll every 5 min, a run kept as its ends · ended at 41%');
   ctx.assert.equal((out.graphBefore.d.match(/L/g) || []).length, 2, 'its own line');
   ctx.assert.equal(out.graphBefore.now, false, 'no now in a window that is over');
   ctx.assert.equal(out.graphBefore.older, true, 'nothing kept before it');
@@ -384,9 +397,10 @@ export default async function (ctx) {
   await board();
   await ctx.waitFor(`document.querySelectorAll('#sbar .us .un > b').length === 2`, { what: 'the windows back' });
 
-  // A failure once there are numbers: kept, dimmed, the error said. Two minutes on and back into view is due.
+  // A failure once there are numbers: kept, dimmed, the error said. An interval on (5 minutes, chosen above) and back into
+  // view is due.
   await ctx.evaluate(
-    `sessionStorage.setItem('usageMode', 'fail'); { const real = Date.now; Date.now = () => real() + 3 * 60e3; } document.dispatchEvent(new Event('visibilitychange'))`,
+    `sessionStorage.setItem('usageMode', 'fail'); { const real = Date.now; Date.now = () => real() + 6 * 60e3; } document.dispatchEvent(new Event('visibilitychange'))`,
   );
 
   await ctx.waitFor(`document.querySelector('#sbar .us')?.classList.contains('stale')`, {

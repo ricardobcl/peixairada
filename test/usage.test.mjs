@@ -268,8 +268,24 @@ test('a grant counted in dollars keeps its label and amounts', () => {
 });
 
 test('the windows over time: a point where the number moved, a run as its ends, a gap left open, every window kept (2026-12-01)', async () => {
-  const { closeDb, initUsageStore, noteSamples, openDb, setTracking, usageHistory, usageSamples, SAMPLE_GAP_MS } =
-    await import('../server.mjs');
+  const {
+    closeDb,
+    initUsageStore,
+    noteSamples,
+    openDb,
+    setTracking,
+    usageHistory,
+    usageSamples,
+    sampleGapMs,
+    setUsagePoll,
+  } = await import('../server.mjs');
+
+  // the gap rule is three polls of the interval you chose (2026-12-01): 2 minutes unless another
+  setUsagePoll(10);
+  assert.equal(sampleGapMs(), 30 * 60_000);
+  setUsagePoll(7);
+  assert.equal(sampleGapMs(), 6 * 60_000, 'a choice not on the list is the 2 minutes');
+  const SAMPLE_GAP_MS = sampleGapMs();
 
   closeDb();
   assert.equal(await openDb(':memory:'), true);

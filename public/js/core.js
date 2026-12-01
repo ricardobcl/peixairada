@@ -68,6 +68,7 @@ const state = {
   entries: [],
   notifications: true,
   tracking: {}, // what is tracked of your usage, the server's (2026-12-01)
+  usagePoll: 2, // how often the board asks Claude for it, minutes (2026-12-01)
   serverNotify: false,
   about: {},
   config: { roots: [], quick: null, projects: {} },

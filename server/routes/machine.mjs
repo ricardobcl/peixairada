@@ -7,8 +7,11 @@ import {
   setAutoUpdate,
   setTracking,
   setUpdateChannel,
+  setUsagePoll,
   tracking,
   TRACKING_KINDS,
+  USAGE_POLL_CHOICES,
+  usagePollMin,
 } from '../state.mjs';
 import { dbOpen, dbWhyNot } from '../db.mjs';
 import { broadcast } from '../sse.mjs';
@@ -23,7 +26,7 @@ import {
   updateState,
 } from '../update.mjs';
 import { forgetTokens, tokensByDay, tokensKept, tokensSince, trackingChanged } from '../tokens.mjs';
-import { forgetUsage, planUsage, usageHistory, usageKept, usageSamples } from '../usage.mjs';
+import { forgetUsage, planUsage, pollSoon, usageHistory, usageKept, usageSamples } from '../usage.mjs';
 
 /** The board's own code, the machine's numbers, keeping it awake. */
 export async function machineRoutes(req, res, url, path) {
@@ -91,6 +94,7 @@ export async function machineRoutes(req, res, url, path) {
 
 const trackingState = () => ({
   tracking,
+  poll: usagePollMin,
   kept: { ...usageKept(), ...tokensKept() },
   ...(dbOpen() ? {} : { off: dbWhyNot() }),
 });
@@ -111,18 +115,28 @@ export async function usageRoute(req, res, url, path) {
   if (req.method === 'PUT' && path === '/api/tracking') {
     const body = await jsonBody(req);
     const asked = Object.entries(body).filter(([kind]) => TRACKING_KINDS.includes(kind));
+    const poll = 'poll' in body ? body.poll : undefined; // how often to ask, minutes (2026-12-01)
 
-    if (!asked.length || asked.some(([, on]) => typeof on !== 'boolean')) {
-      return json(res, 400, { error: `expected {${TRACKING_KINDS.join('|')}: true|false}` });
+    if (
+      (!asked.length && poll === undefined) ||
+      asked.some(([, on]) => typeof on !== 'boolean') ||
+      (poll !== undefined && !USAGE_POLL_CHOICES.includes(poll))
+    ) {
+      return json(res, 400, {
+        error: `expected {${TRACKING_KINDS.join('|')}: true|false} or {poll: ${USAGE_POLL_CHOICES.join('|')}}`,
+      });
     }
 
     const before = { ...tracking };
+    const pollBefore = usagePollMin;
 
     setTracking({ ...tracking, ...Object.fromEntries(asked) });
+    if (poll !== undefined) setUsagePoll(poll);
     saveState();
     trackingChanged(before); // a kind turned off: what it kept deleted (2026-12-01)
     if (before.usage && !tracking.usage) forgetUsage();
-    broadcast('tracking', { tracking });
+    if (usagePollMin !== pollBefore || (!before.usage && tracking.usage)) pollSoon(); // on the new clock, at once
+    broadcast('tracking', { tracking, poll: usagePollMin });
     return json(res, 200, trackingState());
   }
 
