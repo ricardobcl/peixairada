@@ -41,6 +41,34 @@ server. Btw I want the actual icon to be the same as in the app."*
 * Checked: `key.test.mjs` — the icon open, an .ico, kept by the browser, and `/favicon.svg` beside it still keyed; the
   script's output byte for byte the file; `npm run check`.
 
+## Decisions of 2026-12-01, after the split — four usage switches, and one turned off asks first
+
+Pedro: *"simplify the toggles"*, then, while at it: *"Prompt explaining that data will be deleted when untoggling
+tracking (if he data). Also if untoggling the subtoggles, data should be dropped too accordingly."*
+
+* **Four switches, not six: a reply's model and its folder are gone** (`TRACKING_KINDS`; `replies.model`,
+  `replies.cwd` dropped by the tokens' second migration step). Nothing read them: they were kept as *a fact for later*,
+  and a switch for data the board never shows is a question with no answer. A state file's `model` and `cwd` are
+  ignored; a PUT of them alone is a 400. Kept: plan usage over time, tokens per chat, and under it chat names and chat
+  projects, the split just made.
+* **Shorter words in the pane**: one line a switch, what it is for; the footer says once that off deletes.
+* **Off asks first when the switch kept something** (`trackOff`, `offLoses`, `#trackSure` — Forget…'s in-row yes,
+  moved under the switch): the switch held on while the server's counts are asked (they grow as the transcripts are
+  read, so the page's last ones could say nothing was kept), then *Turning it off deletes …* — the usage points, the
+  token counts of N replies with the chats' names and projects, N chats' names, N chats' projects — with *Keep it on*
+  (focused) and *Turn off and delete*. Nothing kept, off at once. Settings closing, or the switch going off from
+  another page, puts the question away.
+* **The sub-switches drop their own data, and go with the tokens** (already so in `trackingChanged`; now tested): names
+  off empties the chats' names, projects off their folders, both off the rows; the tokens off delete every reply, chat
+  and read position, the names and projects with them. `tokensKept` counts `names` and `projects`, which `kept` now
+  carries for the question.
+* Checked: `tracking.test.mjs` — four switches (fails on the commit before: six), a reply's columns its counts alone, a
+  PUT of `model`/`cwd` refused, an old state file's ignored, the names and projects counted and recounted after one
+  goes off, the tokens off taking the names and projects; `tokens.test.mjs`, `usage.test.mjs`, `page-load.test.mjs`;
+  `usage-bar.mjs` — the tokens off held on with its question under its own row and the keys on *Keep it on*, kept on;
+  a chat's name on then off, asked, deleted on the yes; the plan usage with no point off at once; `settings-panes.mjs`;
+  `npm run check`. `CLAUDE.md`'s plan-usage row names `trackOff`.
+
 ## Decisions of 2026-12-01, after how often it asks — a chat's name and its project, a switch each
 
 Pedro: *"split project names & chat names"*

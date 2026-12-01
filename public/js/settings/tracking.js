@@ -1,50 +1,97 @@
 // What the board tracks of your usage (2026-12-01): Settings › Usage, each kind off until you turn it on. The server's
-// setting (`tracking` in the state file), so every page and the app agree; a detail of the tokens is off with them.
-// Turned off, a kind keeps nothing more and what it kept is deleted (2026-12-01); Forget… deletes all of it.
+// setting (`tracking` in the state file), so every page and the app agree; a chat's name and its project (a switch
+// each, 2026-12-01) are off with the tokens. Turned off, a kind keeps nothing more and what it kept is deleted
+// (2026-12-01); Forget… deletes all of it. Four switches (2026-12-01; a reply's model and folder, read by nothing, gone).
 const TRACK = {
   usage: '#trackUsage',
   tokens: '#trackTokens',
   names: '#trackNames',
   projects: '#trackProjects',
-  model: '#trackModel',
-  cwd: '#trackCwd',
 };
 
-// a chat's name and its project two switches (2026-12-01; one, `chats`, before)
-const TRACK_SUB = {
-  names: '#trackNamesRow',
-  projects: '#trackProjectsRow',
-  model: '#trackModelRow',
-  cwd: '#trackCwdRow',
-};
+const TRACK_SUB = ['names', 'projects'];
 
 // `asks`: the switches' saves made, `out` those not answered yet, `crossed` whether two were out at once (2026-12-01:
 // two switches clicked one after the other, the first's answer — the server before the second — turned the second back
 // off on the page). Crossed, the server is asked once the last is answered: it may have taken them in either order.
-const track = { kept: null, asks: 0, out: 0, crossed: false };
+// `sure`: the switch whose turning off waits on a yes (2026-12-01), `looks` the counts asked for it.
+const track = { kept: null, asks: 0, out: 0, crossed: false, sure: null, looks: 0 };
+
+const keptMany = (count, one, more) => `${count.toLocaleString()} ${count === 1 ? one : more}`;
+const chatsOf = (count, what) => `${count.toLocaleString()} ${count === 1 ? `chat's ${what}` : `chats' ${what}s`}`;
+
+/** What turning a switch off would delete, in words; '' when it kept nothing (2026-12-01). The tokens take every
+ *  chat's name and project with them. */
+function offLoses(kind, kept) {
+  if (!kept) return 'what it kept';
+  if (kind === 'usage') return kept.points ? keptMany(kept.points, 'usage point', 'usage points') : '';
+  if (kind === 'names') return kept.names ? chatsOf(kept.names, 'name') : '';
+  if (kind === 'projects') return kept.projects ? chatsOf(kept.projects, 'project') : '';
+  if (!kept.replies && !kept.chats) return '';
+
+  const chats = [kept.names && 'names', kept.projects && 'projects'].filter(Boolean).join(' and ');
+
+  return `the token counts of ${keptMany(kept.replies, 'reply', 'replies')}${chats ? `, with ${kept.chats.toLocaleString()} ${kept.chats === 1 ? "chat's" : "chats'"} ${chats}` : ''}`;
+}
+
+/** The yes asked under a switch's row, or put away (`null`). */
+function trackSure(kind, say = '') {
+  const sure = $('#trackSure');
+
+  track.sure = kind;
+  sure.hidden = !kind;
+  if (!kind) return;
+  $(TRACK[kind]).closest('.srow').append(sure); // in its row, as Forget…'s
+  $('#trackSureSay').textContent = `Turning it off deletes ${say}.`;
+  $('#trackNo').focus();
+}
+
+/** A switch turned off asks first when it kept something (2026-12-01): held on, the counts asked of the server — they
+ *  grow while the transcripts are read —, then the row's yes; nothing kept, off at once. */
+async function trackOff(kind) {
+  const look = ++track.looks;
+  let kept = null;
+
+  $(TRACK[kind]).checked = true;
+
+  try {
+    kept = (await api('GET', '/api/tracking')).kept;
+    track.kept = kept;
+  } catch {} // unknown: asked all the same
+
+  if (look !== track.looks) return; // another switch clicked since
+  showTracking(); // the Kept row's counts as fresh as the question's
+  const say = offLoses(kind, kept);
+
+  if (say) trackSure(kind, say);
+  else {
+    trackSure(null);
+    setTrack(kind, false);
+  }
+}
 
 function showTracking() {
   const on = state.tracking || {};
 
   for (const [kind, sel] of Object.entries(TRACK)) $(sel).checked = !!on[kind];
 
-  for (const [kind, sel] of Object.entries(TRACK_SUB)) {
-    const row = $(sel);
-    const say = row.querySelector('small');
+  for (const kind of TRACK_SUB) {
+    const box = $(TRACK[kind]);
+    const say = box.closest('.srow').querySelector('small');
 
-    row.classList.toggle('off', !on.tokens);
-    $(TRACK[kind]).disabled = !on.tokens;
+    box.closest('.srow').classList.toggle('off', !on.tokens);
+    box.disabled = !on.tokens;
     say.textContent = on.tokens ? say.dataset.d : say.dataset.off;
   }
 
+  if (track.sure && !on[track.sure]) trackSure(null); // off already, from another page
   $('#usagePoll').value = String(state.usagePoll || 2);
   const kept = track.kept;
-  const many = (count, one, more) => `${count.toLocaleString()} ${count === 1 ? one : more}`;
 
   $('#keptWord').textContent = !kept
     ? '…'
     : kept.points + kept.replies + kept.chats
-      ? `${many(kept.points, 'usage point', 'usage points')} · ${many(kept.replies, 'reply', 'replies')} · ${many(kept.chats, 'chat', 'chats')}`
+      ? `${keptMany(kept.points, 'usage point', 'usage points')} · ${keptMany(kept.replies, 'reply', 'replies')} · ${keptMany(kept.chats, 'chat', 'chats')}`
       : 'Nothing kept';
 }
 
@@ -99,8 +146,32 @@ async function setTrack(kind, on) {
 }
 
 for (const [kind, sel] of Object.entries(TRACK)) {
-  $(sel).addEventListener('change', event => setTrack(kind, event.target.checked));
+  $(sel).addEventListener('change', event => {
+    if (event.target.checked) {
+      if (track.sure === kind) trackSure(null);
+      track.looks++; // an off still asking for its counts drops its answer
+      setTrack(kind, true);
+    } else trackOff(kind);
+  });
 }
+
+$('#trackNo').onclick = () => {
+  const kind = track.sure;
+
+  trackSure(null);
+  if (kind) $(TRACK[kind]).focus();
+};
+
+$('#trackYes').onclick = () => {
+  const kind = track.sure;
+
+  trackSure(null);
+  if (!kind) return;
+  $(TRACK[kind]).focus();
+  setTrack(kind, false);
+};
+
+$('#settings').addEventListener('close', () => trackSure(null));
 
 const keptSure = on => {
   $('#keptSure').hidden = !on;

@@ -1,7 +1,7 @@
 // What the board tracks of your usage (2026-12-01): every kind off until you turn it on — nothing counted, nothing
-// kept, the transcripts there all the same. Turned on, the counts come from what is on disk; a reply's model and folder
-// and a chat's name each only while their own switch is on; the choice kept in the state file; a switch turned off
-// deletes what it kept (2026-12-01); Forget empties it all.
+// kept, the transcripts there all the same. Turned on, the counts come from what is on disk; a chat's name and its
+// project each only while their own switch is on; the choice kept in the state file; a switch turned off deletes what
+// it kept (2026-12-01); Forget empties it all. No reply's model or folder: four switches (2026-12-01).
 import './env.mjs'; // first: server.mjs reads where its state lives as it is imported
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -52,9 +52,9 @@ test('off by default; turned on, counted from the transcripts; each detail only 
     try {
       return {
         replies: db
-          .prepare('SELECT id, model, cwd FROM replies ORDER BY id')
+          .prepare('SELECT id FROM replies ORDER BY id')
           .all()
-          .map(row => ({ ...row })),
+          .map(row => row.id),
         chats: db.prepare('SELECT COUNT(*) AS n FROM chats').get().n,
         about: db
           .prepare('SELECT title, dir FROM chats')
@@ -66,16 +66,29 @@ test('off by default; turned on, counted from the transcripts; each detail only 
     }
   };
 
+  const columns = () => {
+    const db = new DatabaseSync(join(dir, 'board.db'), { readOnly: true });
+
+    try {
+      return db
+        .prepare('SELECT name FROM pragma_table_info(?)')
+        .all('replies')
+        .map(row => row.name);
+    } finally {
+      db.close();
+    }
+  };
+
   try {
     const first = (await srv.api('api/tracking')).body;
 
     assert.deepEqual(
       first.tracking,
-      { usage: false, tokens: false, names: false, projects: false, model: false, cwd: false },
-      'all off',
+      { usage: false, tokens: false, names: false, projects: false },
+      'all off: four switches',
     );
 
-    assert.deepEqual(first.kept, { points: 0, replies: 0, chats: 0 });
+    assert.deepEqual(first.kept, { points: 0, replies: 0, chats: 0, names: 0, projects: 0 });
 
     const off = (await srv.api('api/tokens')).body;
 
@@ -83,28 +96,28 @@ test('off by default; turned on, counted from the transcripts; each detail only 
     assert.match(off.off, /not tracked/);
     assert.deepEqual(off.chats, {});
     assert.equal((await put({ tokens: 'yes' })).status, 400, 'a switch is true or false');
+    assert.equal((await put({ model: true, cwd: true })).status, 400, "a reply's model and folder: no switches");
 
     // tokens alone: counted, and nothing of the details
     assert.equal((await put({ tokens: true })).status, 200);
 
     await waitFor(async () => (await srv.api('api/tokens')).body.chats[CHAT]?.[3] === 10, { what: 'the counts' });
 
+    assert.deepEqual(rows(), { replies: ['r1'], chats: 0, about: [] }, 'no name or project');
+
     assert.deepEqual(
-      rows(),
-      { replies: [{ id: 'r1', model: null, cwd: null }], chats: 0, about: [] },
-      'no model, folder or name',
+      columns(),
+      ['id', 'chat', 'at', 'input', 'cache_write', 'cache_read', 'output'],
+      'a reply keeps its counts alone: no model or folder column',
     );
 
-    // the details on: the next reply carries them, and the chat gets its name and project
-    await put({ names: true, projects: true, model: true, cwd: true });
+    // a chat's name and project on: the chat gets its row
+    await put({ names: true, projects: true });
     appendFileSync(main, `${reply(1, 'r2', 20)}\n`);
     await waitFor(async () => (await srv.api('api/tokens')).body.chats[CHAT]?.[3] === 30, { what: 'the next reply' });
     await waitFor(() => rows().chats === 1, { what: 'the chat kept' });
 
-    assert.deepEqual(rows().replies, [
-      { id: 'r1', model: null, cwd: null },
-      { id: 'r2', model: 'claude-opus-5', cwd: '/tmp/b' },
-    ]);
+    assert.deepEqual(rows().replies, ['r1', 'r2']);
 
     // how often to ask (2026-12-01): 2 minutes at first; one of the choices, else refused
     assert.equal(first.poll, 2);
@@ -121,54 +134,44 @@ test('off by default; turned on, counted from the transcripts; each detail only 
       tokens: true,
       names: true,
       projects: true,
-      model: true,
-      cwd: true,
     });
 
-    // a state file from before the split (2026-12-01): its one `chats` switch is both
+    // a state file from before the split (2026-12-01): its one `chats` switch is both, its model and folder ignored
     await srv.stop();
     const stateFile = join(dir, 'state.json');
     const saved = JSON.parse(readFileSync(stateFile, 'utf8'));
     const { names, projects, ...others } = saved.tracking;
 
     assert.deepEqual([names, projects], [true, true], 'saved as two');
-    writeFileSync(stateFile, JSON.stringify({ ...saved, tracking: { ...others, chats: true } }));
+
+    writeFileSync(
+      stateFile,
+      JSON.stringify({ ...saved, tracking: { ...others, chats: true, model: true, cwd: true } }),
+    );
+
     srv = await startTestServer({ claudeDir, dir, keep: true });
     const migrated = (await srv.api('api/tracking')).body.tracking;
 
     assert.deepEqual(
-      [migrated.names, migrated.projects, 'chats' in migrated],
-      [true, true, false],
-      'the one switch is both',
+      migrated,
+      { usage: false, tokens: true, names: true, projects: true },
+      'the one switch is both, the model and folder gone',
     );
 
     assert.equal((await srv.api('api/tracking')).body.poll, 5, 'the interval too');
-
-    // a switch turned off deletes what it kept (2026-12-01): a detail its own, the rest untouched
-    await put({ model: false });
-
-    assert.deepEqual(
-      rows().replies,
-      [
-        { id: 'r1', model: null, cwd: null },
-        { id: 'r2', model: null, cwd: '/tmp/b' },
-      ],
-      'the model off: no model kept, the folder still',
-    );
-
-    await put({ cwd: false });
-
-    assert.deepEqual(
-      rows().replies.map(row => row.cwd),
-      [null, null],
-      'the folder off: none kept',
-    );
 
     // a chat's name and its project, a switch each (2026-12-01): one off empties its own, both off the row goes
     const [chat] = rows().about;
 
     assert.ok(chat?.title && chat?.dir, `the chat kept with its name and project: ${JSON.stringify(chat)}`);
-    await put({ names: false });
+
+    // what each would delete, said before it does (2026-12-01): the page asks with these
+    const keptNow = (await srv.api('api/tracking')).body.kept;
+
+    assert.deepEqual([keptNow.names, keptNow.projects], [1, 1], 'a name and a project kept');
+    const namesOff = (await put({ names: false })).body.kept;
+
+    assert.deepEqual([namesOff.names, namesOff.projects], [0, 1], 'counted again: no name, the project');
     assert.deepEqual(rows().about, [{ title: null, dir: chat.dir }], 'names off: its name gone, its project kept');
     await put({ names: true, projects: false });
     await waitFor(() => rows().about[0]?.title === chat.title, { what: 'its name noted again' });
@@ -192,11 +195,15 @@ test('off by default; turned on, counted from the transcripts; each detail only 
     assert.equal((await srv.api('api/tracking')).body.kept.points, 1, 'a usage point kept');
     assert.equal((await put({ usage: false })).body.kept.points, 0, 'plan usage off: its points deleted');
 
-    // the tokens off: every reply, chat and read position deleted; on again, counted again from the transcripts
+    // the tokens off: every reply, chat and read position deleted — a chat's name and project with them; on again,
+    // counted again from the transcripts
+    await put({ names: true, projects: true });
+    await waitFor(() => rows().about[0]?.title && rows().about[0]?.dir, { what: 'the chat noted again' });
+
     assert.deepEqual(
       (await put({ tokens: false })).body.kept,
-      { points: 0, replies: 0, chats: 0 },
-      'tokens off: all gone',
+      { points: 0, replies: 0, chats: 0, names: 0, projects: 0 },
+      'tokens off: all gone, the names and projects too',
     );
 
     assert.deepEqual(rows(), { replies: [], chats: 0, about: [] });
@@ -207,7 +214,7 @@ test('off by default; turned on, counted from the transcripts; each detail only 
     await put({ tokens: false });
     const forgot = (await srv.post('api/tracking/forget', {})).body;
 
-    assert.deepEqual(forgot.kept, { points: 0, replies: 0, chats: 0 });
+    assert.deepEqual(forgot.kept, { points: 0, replies: 0, chats: 0, names: 0, projects: 0 });
     assert.deepEqual((await srv.api('api/tokens')).body.chats, {});
   } finally {
     await srv.stop();

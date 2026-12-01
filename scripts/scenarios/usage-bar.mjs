@@ -7,6 +7,8 @@
 // its output tokens this week, a part Settings can hide. What this checks is the page's half against a faked
 // /api/usage and /api/tokens (the test server runs with USAGE=off, which is the first thing checked: no usage in the
 // bar at all), and a failure — the last numbers kept, dimmed, the error said; with no numbers yet, the error itself.
+import { appendFileSync } from 'node:fs';
+
 export const meta = { server: true, fixture: 'auto' };
 
 // /api/usage and /api/tokens answered by the page itself. The mode lives in sessionStorage so a reload can start in it.
@@ -140,14 +142,14 @@ export default async function (ctx) {
 
   const pane = () =>
     ctx.evaluate(
-      `({ on: ['#trackUsage', '#trackTokens', '#trackNames', '#trackProjects', '#trackModel', '#trackCwd'].map(sel => document.querySelector(sel).checked), subOff: [...document.querySelectorAll('#spUsage .srow.sub')].map(row => row.classList.contains('off') && row.querySelector('input').disabled), kept: document.querySelector('#keptWord').textContent })`,
+      `({ on: ['#trackUsage', '#trackTokens', '#trackNames', '#trackProjects'].map(sel => document.querySelector(sel).checked), subOff: [...document.querySelectorAll('#spUsage .srow.sub')].map(row => row.classList.contains('off') && row.querySelector('input').disabled), kept: document.querySelector('#keptWord').textContent })`,
     );
 
   out.paneOff = await pane();
 
   ctx.assert.deepEqual(out.paneOff, {
-    on: [false, false, false, false, false, false],
-    subOff: [true, true, true, true],
+    on: [false, false, false, false],
+    subOff: [true, true],
     kept: 'Nothing kept',
   });
 
@@ -165,14 +167,14 @@ export default async function (ctx) {
     { what: 'the details open' },
   );
 
-  ctx.assert.deepEqual((await pane()).on, [true, true, false, false, false, false]);
+  ctx.assert.deepEqual((await pane()).on, [true, true, false, false]);
   const tracked = async () => (await ctx.server.api('api/tracking')).body.tracking;
 
   for (let tries = 0; tries < 50 && !(await tracked())?.tokens; tries++) await ctx.sleep(100);
 
   ctx.assert.deepEqual(
     await tracked(),
-    { usage: true, tokens: true, names: false, projects: false, model: false, cwd: false },
+    { usage: true, tokens: true, names: false, projects: false },
     'the server has them: the setting is its own',
   );
 
@@ -188,6 +190,65 @@ export default async function (ctx) {
   }
 
   ctx.assert.equal((await ctx.server.api('api/tracking')).body.poll, 5, 'the server holds the interval');
+
+  // a switch turned off asks first when it kept something (2026-12-01): held on, the row says what goes; nothing kept,
+  // off at once
+  const kept = async () => (await ctx.server.api('api/tracking')).body.kept;
+  const lead = ctx.fixture.chats[0];
+
+  appendFileSync(
+    lead.file,
+    `${JSON.stringify({ type: 'assistant', timestamp: new Date().toISOString(), cwd: lead.cwd, sessionId: lead.id, message: { id: 'msg_counted', role: 'assistant', model: 'fixture-1', content: [{ type: 'text', text: 'ok' }], usage: { input_tokens: 1, output_tokens: 2 } } })}\n`,
+  );
+
+  for (let tries = 0; tries < 100 && !(await kept()).replies; tries++) await ctx.sleep(100);
+  ctx.assert.ok((await kept()).replies > 0, "the fixture's replies counted");
+
+  const sure = () =>
+    ctx.evaluate(
+      `(s => ({ shown: !s.hidden, row: s.closest('.srow').querySelector('input.sw').id, say: s.querySelector('span').textContent, keys: document.activeElement.id, on: ['#trackUsage', '#trackTokens', '#trackNames', '#trackProjects'].map(sel => document.querySelector(sel).checked) }))(document.querySelector('#trackSure'))`,
+    );
+
+  await ctx.evaluate(`document.querySelector('#trackTokens').click()`);
+  await ctx.waitFor(`!document.querySelector('#trackSure').hidden`, { what: 'the yes asked' });
+  out.tokensOff = await sure();
+  ctx.assert.equal(out.tokensOff.row, 'trackTokens', 'under its own switch');
+  ctx.assert.match(out.tokensOff.say, /^Turning it off deletes the token counts of [\d,]+ repl(y|ies)\.$/);
+  ctx.assert.deepEqual([out.tokensOff.on, out.tokensOff.keys], [[true, true, false, false], 'trackNo'], 'held on');
+  ctx.assert.equal((await tracked()).tokens, true, 'nothing sent yet');
+
+  await ctx.shot(
+    '0-settings-usage-sure',
+    await ctx.evaluate(
+      `(r => ({ x: r.left, y: r.top, width: r.width, height: Math.min(r.height, 520) }))(document.querySelector('#settings').getBoundingClientRect())`,
+    ),
+  );
+
+  await ctx.evaluate(`document.querySelector('#trackNo').click()`);
+  out.tokensKept = await sure();
+  ctx.assert.deepEqual([out.tokensKept.shown, out.tokensKept.on[1], out.tokensKept.keys], [false, true, 'trackTokens']);
+  ctx.assert.equal((await tracked()).tokens, true, 'kept on');
+
+  // a chat's name: on, kept, off — asked, and on a yes its names deleted
+  await ctx.evaluate(`document.querySelector('#trackNames').click()`);
+  for (let tries = 0; tries < 100 && !(await kept()).names; tries++) await ctx.sleep(100);
+  await ctx.evaluate(`document.querySelector('#trackNames').click()`);
+  await ctx.waitFor(`!document.querySelector('#trackSure').hidden`, { what: 'the names asked' });
+  out.namesOff = await sure();
+  ctx.assert.equal(out.namesOff.row, 'trackNames');
+  ctx.assert.match(out.namesOff.say, /^Turning it off deletes [\d,]+ (chat's name|chats' names)\.$/);
+  await ctx.evaluate(`document.querySelector('#trackYes').click()`);
+  for (let tries = 0; tries < 50 && (await tracked()).names; tries++) await ctx.sleep(100);
+  ctx.assert.equal((await tracked()).names, false, 'off on the yes');
+  ctx.assert.equal((await kept()).names, 0, 'its names deleted');
+
+  // the plan usage kept no point here (its answers are the page's stub): off at once, no question; then on again
+  await ctx.evaluate(`document.querySelector('#trackUsage').click()`);
+  for (let tries = 0; tries < 50 && (await tracked()).usage; tries++) await ctx.sleep(100);
+  ctx.assert.deepEqual([(await tracked()).usage, (await sure()).shown], [false, false], 'nothing kept, nothing asked');
+  await ctx.evaluate(`document.querySelector('#trackUsage').click()`);
+  for (let tries = 0; tries < 50 && !(await tracked()).usage; tries++) await ctx.sleep(100);
+  ctx.assert.equal((await tracked()).usage, true);
 
   await ctx.evaluate(`document.querySelector('#settings').close()`);
 

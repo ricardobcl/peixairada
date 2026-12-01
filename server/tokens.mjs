@@ -6,8 +6,7 @@
 // folder's watch says was appended, on the registry's poll. Nothing is forgotten: the counts are history.
 // Per chat and per project (2026-12-01): each chat's folder, project folder and title as the board shows them
 // (`summary()`: the registry's folder while it runs, else the transcript's), kept in `chats` and brought up to date
-// whenever the chat writes — so a chat counts for its project after it has left the board, its transcript gone. Each
-// reply keeps its own line's folder too (`replies.cwd`, which moves with a `cd`), a fact for another attribution.
+// whenever the chat writes — so a chat counts for its project after it has left the board, its transcript gone.
 import { closeSync, openSync, readdirSync, readSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { dbOpen, dbWhyNot, migrate, stmt, tx } from './db.mjs';
@@ -34,6 +33,9 @@ const TOKEN_STEPS = [
    CREATE INDEX replies_chat ON replies (chat, at);
    CREATE TABLE chats (id TEXT PRIMARY KEY, cwd TEXT, dir TEXT, title TEXT, seen_at INTEGER NOT NULL);
    CREATE TABLE transcript_reads (path TEXT PRIMARY KEY, offset INTEGER NOT NULL, size INTEGER NOT NULL);`,
+  // a reply's model and its line's folder, read by nothing, gone with their switches (2026-12-01)
+  `ALTER TABLE replies DROP COLUMN model;
+   ALTER TABLE replies DROP COLUMN cwd;`,
 ];
 
 /** Everything the tokens keep, deleted — each table by a statement of its own, SQL literal (scripts/check-sql.mjs). */
@@ -81,17 +83,15 @@ function noteLine(chat, line) {
   if (!Number.isFinite(at) || !id) return;
 
   stmt(
-    'INSERT OR IGNORE INTO replies (id, chat, at, model, input, cache_write, cache_read, output, cwd) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
+    'INSERT OR IGNORE INTO replies (id, chat, at, input, cache_write, cache_read, output) VALUES (?, ?, ?, ?, ?, ?, ?)',
   ).run(
     String(id),
     chat,
     at,
-    tracked('model') && typeof message.model === 'string' ? message.model : null,
     count(usage.input_tokens),
     count(usage.cache_creation_input_tokens),
     count(usage.cache_read_input_tokens),
     count(usage.output_tokens),
-    tracked('cwd') && typeof row.cwd === 'string' ? row.cwd : null,
   );
 }
 
@@ -266,23 +266,17 @@ export function trackingChanged(before) {
   if (!dbOpen()) return;
 
   // a switch turned off deletes what it kept (2026-12-01; kept till Forget… before): the tokens every reply, chat and
-  // read position; a detail its own — a chat's name, its project (the row gone with both), a reply's model, its folder. A detail is tracked only with the tokens
-  // (`tracked`), so it stops with them too.
+  // read position; a chat's name or its project its own column, the row gone with both. Those two are tracked only
+  // with the tokens (`tracked`), so they stop with them too.
   const was = kind => before[kind] === true && (kind === 'tokens' || before.tokens === true);
   const stopped = kind => was(kind) && !tracked(kind);
 
-  if (['tokens', 'names', 'projects', 'model', 'cwd'].some(stopped)) {
+  if (['tokens', 'names', 'projects'].some(stopped)) {
     tx(() => {
       if (stopped('tokens')) dropTokens();
-
-      if (!keepsChats()) stmt('DELETE FROM chats').run();
+      else if (!keepsChats()) stmt('DELETE FROM chats').run();
       else if (stopped('names')) stmt('UPDATE chats SET title = NULL WHERE title IS NOT NULL').run();
-      else if (stopped('projects')) {
-        stmt('UPDATE chats SET cwd = NULL, dir = NULL WHERE cwd IS NOT NULL OR dir IS NOT NULL').run();
-      }
-
-      if (stopped('model')) stmt('UPDATE replies SET model = NULL WHERE model IS NOT NULL').run();
-      if (stopped('cwd')) stmt('UPDATE replies SET cwd = NULL WHERE cwd IS NOT NULL').run();
+      else stmt('UPDATE chats SET cwd = NULL, dir = NULL WHERE cwd IS NOT NULL OR dir IS NOT NULL').run();
     });
   }
 
@@ -307,14 +301,17 @@ export function forgetTokens() {
   scanTokens();
 }
 
-/** How much is kept. */
+/** How much is kept: the replies, the chats, and of those how many have a name and a project — what a switch turned
+ *  off would delete, said before it is (2026-12-01). */
 export const tokensKept = () =>
   dbOpen()
     ? {
         replies: stmt('SELECT COUNT(*) AS n FROM replies').get().n,
         chats: stmt('SELECT COUNT(*) AS n FROM chats').get().n,
+        names: stmt('SELECT COUNT(*) AS n FROM chats WHERE title IS NOT NULL').get().n,
+        projects: stmt('SELECT COUNT(*) AS n FROM chats WHERE cwd IS NOT NULL OR dir IS NOT NULL').get().n,
       }
-    : { replies: 0, chats: 0 };
+    : { replies: 0, chats: 0, names: 0, projects: 0 };
 
 const NOT_TRACKED = 'not tracked: Settings › Usage';
 

@@ -68,7 +68,7 @@ test('four exact counts a chat, its agents into it, from a time on; what is appe
     await srv.api('api/tracking', {
       method: 'PUT',
       headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ usage: true, tokens: true, names: true, projects: true, model: true, cwd: true }),
+      body: JSON.stringify({ usage: true, tokens: true, names: true, projects: true }),
     });
 
     const since = now - 120 * 60_000;
