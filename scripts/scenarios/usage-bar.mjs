@@ -150,6 +150,22 @@ export default async function (ctx) {
 
   out.paneOff = await pane();
 
+  // how it is kept (2026-12-01): an SQLite file, its folder a link the editor opens, as a path is on the board
+  out.dbLink = await ctx.evaluate(
+    `(a => ({ text: a.textContent, href: a.getAttribute('href'), title: a.title, foot: a.closest('.sgf').textContent }))(document.querySelector('#dbDir'))`,
+  );
+
+  const db = (await ctx.server.api('api/tracking')).body.db;
+
+  ctx.assert.equal(out.dbLink.text, db.shown, 'the folder, as the server says it');
+  ctx.assert.equal(out.dbLink.href, `vscode://file${encodeURI(db.dir)}`, 'opened in the editor');
+  ctx.assert.equal(out.dbLink.title, `Opens the folder in VS Code: ${db.file}`);
+
+  ctx.assert.match(
+    out.dbLink.foot,
+    /On, what they keep is saved on this computer in an SQLite database, board\.db, in /,
+  );
+
   ctx.assert.deepEqual(out.paneOff, {
     on: [false, false, false, false, false],
     subOff: [true, true, true],

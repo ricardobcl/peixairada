@@ -16,7 +16,7 @@ const TRACK_SUB = ['names', 'projects', 'model'];
 // two switches clicked one after the other, the first's answer — the server before the second — turned the second back
 // off on the page). Crossed, the server is asked once the last is answered: it may have taken them in either order.
 // `sure`: the switch whose turning off waits on a yes (2026-12-01), `looks` the counts asked for it.
-const track = { kept: null, asks: 0, out: 0, crossed: false, sure: null, looks: 0 };
+const track = { kept: null, asks: 0, out: 0, crossed: false, sure: null, looks: 0, db: null };
 
 const keptMany = (count, one, more) => `${count.toLocaleString()} ${count === 1 ? one : more}`;
 const chatsOf = (count, what) => `${count.toLocaleString()} ${count === 1 ? `chat's ${what}` : `chats' ${what}s`}`;
@@ -92,6 +92,15 @@ function showTracking() {
   const pollSay = $('#usagePoll').closest('.srow').querySelector('small');
 
   pollSay.textContent = on.usage ? pollSay.dataset.on : pollSay.dataset.d;
+  // where it is kept (2026-12-01): its folder, a link as a path is on the board — the editor opens it
+  const dir = $('#dbDir');
+
+  if (track.db) {
+    dir.textContent = track.db.shown;
+    dir.href = fileUrl(track.db.dir);
+    dir.title = `Opens the folder in ${editor().name}: ${track.db.file}`;
+  }
+
   const kept = track.kept;
 
   $('#keptWord').textContent = !kept
@@ -114,6 +123,7 @@ async function loadTracking() {
     state.tracking = data.tracking;
     state.usagePoll = data.poll || state.usagePoll;
     track.kept = data.kept;
+    track.db = data.db || track.db;
   } catch {} // the switches as the stream last said
 
   showTracking();
@@ -178,6 +188,11 @@ $('#trackYes').onclick = () => {
 };
 
 $('#settings').addEventListener('close', () => trackSure(null));
+
+$('#dbDir').addEventListener('click', event => {
+  event.preventDefault();
+  if (track.db) openExternal(fileUrl(track.db.dir));
+});
 
 const keptSure = on => {
   $('#keptSure').hidden = !on;

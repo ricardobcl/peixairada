@@ -41,6 +41,27 @@ server. Btw I want the actual icon to be the same as in the app."*
 * Checked: `key.test.mjs` — the icon open, an .ico, kept by the browser, and `/favicon.svg` beside it still keyed; the
   script's output byte for byte the file; `npm run check`.
 
+## Decisions of 2026-12-01, after the interval — where it is kept, said and linked
+
+Pedro: *"Add a link to the db file"*, then: *"explain how the data is saved (sqlite) after its on link it. (not a
+download but rather a dir link)"*
+
+* **The Track group's foot says how it is kept**: on, in an SQLite database on this computer, `board.db`, in the
+  board's folder — the folder a link. `GET /api/tracking` carries `db` (`dbAt`: the file, its folder, the folder with
+  the home as `~` — the page's `homePath` knows only `/Users`).
+* **The link opens the folder in the editor, as every path on the board does** (`fileUrl` → `openExternal`: VS Code
+  or Zed, Settings › General). No download — asked not to be —, and no route that opens a file manager: the server
+  cannot on this machine (WSL's interop off, no Linux file manager, nothing for `xdg-open` to hand a folder to), and a
+  route that spawns is one more thing to key and guard for a link the editor already answers.
+* **A link in a group's foot is the foot's own ink, underlined** (`.pop .sgf a`): no new colour to check.
+* Checked: `tracking.test.mjs` — the file beside the state, its folder, no home in a test so the path as is;
+  `usage-bar.mjs` — the foot's words, the link's text the server's folder, its href `vscode://file…`, its title the
+  file; `settings-panes.mjs`; `page-load.test.mjs`; `npm run check`. No `CLAUDE.md` line: the paths-are-links bullet
+  holds it, and the file is at its limit.
+* **Open:** whether `vscode://file/home/…` reaches an editor that can open a Linux folder depends on where the board
+  is viewed from — a page in WSLg reaches a VS Code there; one in a Windows browser hands it to Windows' VS Code, which
+  wants `vscode-remote://wsl+…`. Not checked here.
+
 ## Decisions of 2026-12-01, after the models — how often to ask, under the plan usage
 
 Pedro: *"usage interval should be a suboption"*

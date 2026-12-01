@@ -106,6 +106,9 @@ test('off by default; turned on, counted from the transcripts; each detail only 
 
     assert.deepEqual(first.kept, { points: 0, replies: 0, models: 0, chats: 0, names: 0, projects: 0 });
 
+    // where it is kept (2026-12-01), for the pane to say and link: the file beside the state, its folder
+    assert.deepEqual(first.db, { file: join(dir, 'board.db'), dir, shown: dir }, 'no home in a test: the path as is');
+
     const off = (await srv.api('api/tokens')).body;
 
     assert.equal(off.ready, false);

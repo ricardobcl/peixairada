@@ -261,6 +261,12 @@
 .pop .sgf code {
   font-size: var(--fs-xs);
 }
+/* a link in a group's foot (2026-12-01: the database's folder): the foot's own ink, underlined */
+.pop .sgf a {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
 .pop .sgf.serr,
 .pop .sgf .serr {
   color: var(--needs);

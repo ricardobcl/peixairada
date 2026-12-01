@@ -1,4 +1,6 @@
 // Routes: the board's own code, the machine, keeping it awake, the plan's usage.
+import { homedir } from 'node:os';
+import { dirname } from 'node:path';
 import { awakeState, keepAwake, readPower, setLid } from '../awake.mjs';
 import { json, jsonBody, NEXT } from '../http.mjs';
 import {
@@ -13,7 +15,7 @@ import {
   USAGE_POLL_CHOICES,
   usagePollMin,
 } from '../state.mjs';
-import { dbOpen, dbWhyNot } from '../db.mjs';
+import { DB_FILE, dbOpen, dbWhyNot } from '../db.mjs';
 import { broadcast } from '../sse.mjs';
 import { machineStats } from '../stats.mjs';
 import {
@@ -92,10 +94,20 @@ export async function machineRoutes(req, res, url, path) {
   return NEXT;
 }
 
+/** Where what is tracked is kept (2026-12-01): Settings › Usage says it and links its folder — the file and its folder,
+ *  the home as `~` for the eye. */
+const dbAt = () => {
+  const home = homedir();
+  const tilde = path => (path === home || path.startsWith(`${home}/`) ? `~${path.slice(home.length)}` : path);
+
+  return { file: DB_FILE, dir: dirname(DB_FILE), shown: tilde(dirname(DB_FILE)) };
+};
+
 const trackingState = () => ({
   tracking,
   poll: usagePollMin,
   kept: { ...usageKept(), ...tokensKept() },
+  db: dbAt(),
   ...(dbOpen() ? {} : { off: dbWhyNot() }),
 });
 
