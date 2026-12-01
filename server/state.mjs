@@ -109,12 +109,17 @@ export function setNotificationsOn(value) {
 
 // What the board keeps of your usage (2026-12-01), each off until you turn it on in Settings › Usage: `usage` the plan's
 // limits polled over time (and the server polling for them with no page open), `tokens` each reply's four counts and
-// its chat, and with it `chats` each chat's name and project, `model` each reply's model, `cwd` each reply's folder.
-export const TRACKING_KINDS = ['usage', 'tokens', 'chats', 'model', 'cwd'];
+// its chat, and with it `names` each chat's name and `projects` its folder and project (one switch, `chats`, till
+// 2026-12-01: a state file's `chats` is both), `model` each reply's model, `cwd` each reply's folder.
+export const TRACKING_KINDS = ['usage', 'tokens', 'names', 'projects', 'model', 'cwd'];
 export let tracking = Object.fromEntries(TRACKING_KINDS.map(kind => [kind, false]));
 
 export function setTracking(value) {
-  tracking = Object.fromEntries(TRACKING_KINDS.map(kind => [kind, value?.[kind] === true]));
+  const was = value?.chats === true && !('names' in value) && !('projects' in value);
+
+  tracking = Object.fromEntries(
+    TRACKING_KINDS.map(kind => [kind, value?.[kind] === true || (was && ['names', 'projects'].includes(kind))]),
+  );
 }
 
 // How often the board asks Claude for the plan's usage (2026-12-01, Settings › Usage), in minutes: the server's own

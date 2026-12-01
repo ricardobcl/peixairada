@@ -99,13 +99,23 @@ function noteLine(chat, line) {
 function noteChat(id) {
   const session = sessions.get(id);
 
-  if (!session || !tracked('chats')) return;
+  if (!session || !keepsChats()) return;
   const shown = summary(session);
+  const project = tracked('projects'); // its folder and project, and its name, each by its own switch (2026-12-01)
 
   stmt(
     'INSERT INTO chats (id, cwd, dir, title, seen_at) VALUES (?, ?, ?, ?, ?) ON CONFLICT (id) DO UPDATE SET cwd = excluded.cwd, dir = excluded.dir, title = excluded.title, seen_at = excluded.seen_at',
-  ).run(id, shown.cwd || null, projectDir(shown.cwd) || null, shown.title || null, Date.now());
+  ).run(
+    id,
+    (project && shown.cwd) || null,
+    (project && projectDir(shown.cwd)) || null,
+    (tracked('names') && shown.title) || null,
+    Date.now(),
+  );
 }
+
+/** Whether a chat's row is kept at all: its name or its project. */
+const keepsChats = () => tracked('names') || tracked('projects');
 
 /** What a transcript gained since its read position, complete lines only, in one transaction with the new position;
  *  one that shrank is read from its start (its replies already kept stay once). */
@@ -243,7 +253,7 @@ export function scanTokens() {
 
 /** Every chat with replies, as the board shows it now: a title or a folder that changed while nothing was written. */
 function noteAllChats() {
-  if (!tracked('chats')) return;
+  if (!keepsChats()) return;
 
   tx(() => {
     for (const { chat } of stmt('SELECT DISTINCT chat FROM replies').all()) noteChat(chat);
@@ -256,15 +266,21 @@ export function trackingChanged(before) {
   if (!dbOpen()) return;
 
   // a switch turned off deletes what it kept (2026-12-01; kept till Forget… before): the tokens every reply, chat and
-  // read position; a detail its own — chats, a reply's model, its folder. A detail is tracked only with the tokens
+  // read position; a detail its own — a chat's name, its project (the row gone with both), a reply's model, its folder. A detail is tracked only with the tokens
   // (`tracked`), so it stops with them too.
   const was = kind => before[kind] === true && (kind === 'tokens' || before.tokens === true);
   const stopped = kind => was(kind) && !tracked(kind);
 
-  if (['tokens', 'chats', 'model', 'cwd'].some(stopped)) {
+  if (['tokens', 'names', 'projects', 'model', 'cwd'].some(stopped)) {
     tx(() => {
       if (stopped('tokens')) dropTokens();
-      if (stopped('chats')) stmt('DELETE FROM chats').run();
+
+      if (!keepsChats()) stmt('DELETE FROM chats').run();
+      else if (stopped('names')) stmt('UPDATE chats SET title = NULL WHERE title IS NOT NULL').run();
+      else if (stopped('projects')) {
+        stmt('UPDATE chats SET cwd = NULL, dir = NULL WHERE cwd IS NOT NULL OR dir IS NOT NULL').run();
+      }
+
       if (stopped('model')) stmt('UPDATE replies SET model = NULL WHERE model IS NOT NULL').run();
       if (stopped('cwd')) stmt('UPDATE replies SET cwd = NULL WHERE cwd IS NOT NULL').run();
     });
@@ -277,7 +293,7 @@ export function trackingChanged(before) {
   }
 
   if (!before.tokens) scanTokens();
-  else if (!before.chats && !scanning) noteAllChats();
+  else if (!scanning && ['names', 'projects'].some(kind => !was(kind) && tracked(kind))) noteAllChats();
 }
 
 /** What is kept of the tokens, forgotten: every reply, chat and read position. Tracked still, the transcripts of the

@@ -41,6 +41,24 @@ server. Btw I want the actual icon to be the same as in the app."*
 * Checked: `key.test.mjs` — the icon open, an .ico, kept by the browser, and `/favicon.svg` beside it still keyed; the
   script's output byte for byte the file; `npm run check`.
 
+## Decisions of 2026-12-01, after how often it asks — a chat's name and its project, a switch each
+
+Pedro: *"split project names & chat names"*
+
+* **Settings › Usage's *Chat names and projects* is two switches** (`TRACKING_KINDS`: `names`, `projects`; `chats`
+  before): *Chat names* keeps a chat's title, *Chat projects* its folder and project (`chats.cwd`, `chats.dir`) — each
+  only with the tokens, as before. A chat's row is kept while either is on (`keepsChats`), each column only by its own
+  switch (`noteChat`). Off, a switch empties its own columns and keeps the other's; both off, the row goes. On again,
+  every chat on the board noted at once (`noteAllChats`).
+* **A state file's `chats` is both** (`setTracking`): the one switch, saved before the split, turns both on.
+* **`settings-panes.mjs` counts the Usage pane** in a search's per-pane counts (`usage: '-'`): it failed on workbranch
+  since the pane came (0d88ae1), and passes.
+* Checked: `tracking.test.mjs` — both on, the chat kept with its name and project; names off, the name gone and the
+  project kept; names on and projects off, the reverse; both off, no row; a state file with `chats: true` comes back as
+  both. Fails on the code before (*all off*: no such switches), passes; `tokens.test.mjs`, `usage.test.mjs`,
+  `usage-bar.mjs` (3 of 3), `settings-panes.mjs` pass. No CLAUDE.md line: its plan-usage row says *a chat's project*,
+  still true.
+
 ## Decisions of 2026-12-01, after a cap's dollars — how often the board asks is yours to say
 
 Pedro: *"Allow the polling threshold to be user defined"*.

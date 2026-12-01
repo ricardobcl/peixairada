@@ -113,6 +113,7 @@ export default async function (ctx) {
       jira: '-',
       chat: '-',
       lunch: '1',
+      usage: '-',
       system: '-',
     },
     'counted, the rest dimmed',

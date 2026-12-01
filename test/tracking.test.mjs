@@ -5,7 +5,7 @@
 import './env.mjs'; // first: server.mjs reads where its state lives as it is imported
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { appendFileSync, mkdirSync, writeFileSync } from 'node:fs';
+import { appendFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { startTestServer, tmpDir, waitFor } from '../lib/testserver.mjs';
@@ -56,6 +56,10 @@ test('off by default; turned on, counted from the transcripts; each detail only 
           .all()
           .map(row => ({ ...row })),
         chats: db.prepare('SELECT COUNT(*) AS n FROM chats').get().n,
+        about: db
+          .prepare('SELECT title, dir FROM chats')
+          .all()
+          .map(row => ({ ...row })),
       };
     } finally {
       db.close();
@@ -67,7 +71,7 @@ test('off by default; turned on, counted from the transcripts; each detail only 
 
     assert.deepEqual(
       first.tracking,
-      { usage: false, tokens: false, chats: false, model: false, cwd: false },
+      { usage: false, tokens: false, names: false, projects: false, model: false, cwd: false },
       'all off',
     );
 
@@ -84,10 +88,15 @@ test('off by default; turned on, counted from the transcripts; each detail only 
     assert.equal((await put({ tokens: true })).status, 200);
 
     await waitFor(async () => (await srv.api('api/tokens')).body.chats[CHAT]?.[3] === 10, { what: 'the counts' });
-    assert.deepEqual(rows(), { replies: [{ id: 'r1', model: null, cwd: null }], chats: 0 }, 'no model, folder or name');
+
+    assert.deepEqual(
+      rows(),
+      { replies: [{ id: 'r1', model: null, cwd: null }], chats: 0, about: [] },
+      'no model, folder or name',
+    );
 
     // the details on: the next reply carries them, and the chat gets its name and project
-    await put({ chats: true, model: true, cwd: true });
+    await put({ names: true, projects: true, model: true, cwd: true });
     appendFileSync(main, `${reply(1, 'r2', 20)}\n`);
     await waitFor(async () => (await srv.api('api/tokens')).body.chats[CHAT]?.[3] === 30, { what: 'the next reply' });
     await waitFor(() => rows().chats === 1, { what: 'the chat kept' });
@@ -110,10 +119,28 @@ test('off by default; turned on, counted from the transcripts; each detail only 
     assert.deepEqual((await srv.api('api/tracking')).body.tracking, {
       usage: false,
       tokens: true,
-      chats: true,
+      names: true,
+      projects: true,
       model: true,
       cwd: true,
     });
+
+    // a state file from before the split (2026-12-01): its one `chats` switch is both
+    await srv.stop();
+    const stateFile = join(dir, 'state.json');
+    const saved = JSON.parse(readFileSync(stateFile, 'utf8'));
+    const { names, projects, ...others } = saved.tracking;
+
+    assert.deepEqual([names, projects], [true, true], 'saved as two');
+    writeFileSync(stateFile, JSON.stringify({ ...saved, tracking: { ...others, chats: true } }));
+    srv = await startTestServer({ claudeDir, dir, keep: true });
+    const migrated = (await srv.api('api/tracking')).body.tracking;
+
+    assert.deepEqual(
+      [migrated.names, migrated.projects, 'chats' in migrated],
+      [true, true, false],
+      'the one switch is both',
+    );
 
     assert.equal((await srv.api('api/tracking')).body.poll, 5, 'the interval too');
 
@@ -137,9 +164,17 @@ test('off by default; turned on, counted from the transcripts; each detail only 
       'the folder off: none kept',
     );
 
-    assert.equal(rows().chats, 1, 'the chat still named');
-    await put({ chats: false });
-    assert.equal(rows().chats, 0, 'chat names off: none kept');
+    // a chat's name and its project, a switch each (2026-12-01): one off empties its own, both off the row goes
+    const [chat] = rows().about;
+
+    assert.ok(chat?.title && chat?.dir, `the chat kept with its name and project: ${JSON.stringify(chat)}`);
+    await put({ names: false });
+    assert.deepEqual(rows().about, [{ title: null, dir: chat.dir }], 'names off: its name gone, its project kept');
+    await put({ names: true, projects: false });
+    await waitFor(() => rows().about[0]?.title === chat.title, { what: 'its name noted again' });
+    assert.deepEqual(rows().about, [{ title: chat.title, dir: null }], 'projects off: its project gone, its name kept');
+    await put({ names: false });
+    assert.equal(rows().chats, 0, 'both off: no row left');
     assert.equal(rows().replies.length, 2, 'the replies still counted');
 
     // the plan usage's points: one kept, then its switch off
@@ -164,7 +199,7 @@ test('off by default; turned on, counted from the transcripts; each detail only 
       'tokens off: all gone',
     );
 
-    assert.deepEqual(rows(), { replies: [], chats: 0 });
+    assert.deepEqual(rows(), { replies: [], chats: 0, about: [] });
     await put({ tokens: true });
     await waitFor(async () => (await srv.api('api/tokens')).body.chats[CHAT]?.[3] === 30, { what: 'counted again' });
 

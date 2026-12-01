@@ -140,14 +140,14 @@ export default async function (ctx) {
 
   const pane = () =>
     ctx.evaluate(
-      `({ on: ['#trackUsage', '#trackTokens', '#trackChats', '#trackModel', '#trackCwd'].map(sel => document.querySelector(sel).checked), subOff: [...document.querySelectorAll('#spUsage .srow.sub')].map(row => row.classList.contains('off') && row.querySelector('input').disabled), kept: document.querySelector('#keptWord').textContent })`,
+      `({ on: ['#trackUsage', '#trackTokens', '#trackNames', '#trackProjects', '#trackModel', '#trackCwd'].map(sel => document.querySelector(sel).checked), subOff: [...document.querySelectorAll('#spUsage .srow.sub')].map(row => row.classList.contains('off') && row.querySelector('input').disabled), kept: document.querySelector('#keptWord').textContent })`,
     );
 
   out.paneOff = await pane();
 
   ctx.assert.deepEqual(out.paneOff, {
-    on: [false, false, false, false, false],
-    subOff: [true, true, true],
+    on: [false, false, false, false, false, false],
+    subOff: [true, true, true, true],
     kept: 'Nothing kept',
   });
 
@@ -165,14 +165,14 @@ export default async function (ctx) {
     { what: 'the details open' },
   );
 
-  ctx.assert.deepEqual((await pane()).on, [true, true, false, false, false]);
+  ctx.assert.deepEqual((await pane()).on, [true, true, false, false, false, false]);
   const tracked = async () => (await ctx.server.api('api/tracking')).body.tracking;
 
   for (let tries = 0; tries < 50 && !(await tracked())?.tokens; tries++) await ctx.sleep(100);
 
   ctx.assert.deepEqual(
     await tracked(),
-    { usage: true, tokens: true, chats: false, model: false, cwd: false },
+    { usage: true, tokens: true, names: false, projects: false, model: false, cwd: false },
     'the server has them: the setting is its own',
   );
 

@@ -4,12 +4,20 @@
 const TRACK = {
   usage: '#trackUsage',
   tokens: '#trackTokens',
-  chats: '#trackChats',
+  names: '#trackNames',
+  projects: '#trackProjects',
   model: '#trackModel',
   cwd: '#trackCwd',
 };
 
-const TRACK_SUB = { chats: '#trackChatsRow', model: '#trackModelRow', cwd: '#trackCwdRow' };
+// a chat's name and its project two switches (2026-12-01; one, `chats`, before)
+const TRACK_SUB = {
+  names: '#trackNamesRow',
+  projects: '#trackProjectsRow',
+  model: '#trackModelRow',
+  cwd: '#trackCwdRow',
+};
+
 // `asks`: the switches' saves made, `out` those not answered yet, `crossed` whether two were out at once (2026-12-01:
 // two switches clicked one after the other, the first's answer — the server before the second — turned the second back
 // off on the page). Crossed, the server is asked once the last is answered: it may have taken them in either order.
