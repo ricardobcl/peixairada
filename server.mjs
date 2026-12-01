@@ -87,7 +87,15 @@ export {
   toolResultSnippet,
 } from './server/transcript/text.mjs';
 export { updateParts } from './server/update.mjs';
-export { noteSamples, usageSamples, usageWindows, SAMPLE_GAP_MS } from './server/usage.mjs';
+export { closeDb, db, migrate, openDb, stmt, tx } from './server/db.mjs';
+export {
+  initUsageStore,
+  noteSamples,
+  usageHistory,
+  usageSamples,
+  usageWindows,
+  SAMPLE_GAP_MS,
+} from './server/usage.mjs';
 export { cronNext, nextWake, pruneWakes } from './server/wakes.mjs';
 export { ensureWorktree, linkModules, sweepWorktrees, switchGuard } from './server/worktrees.mjs';
 

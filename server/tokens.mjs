@@ -1,23 +1,38 @@
-// A chat's tokens (2026-11-29): exact sums of what each reply's `usage` says — input, cache writes, cache reads, output —
-// counted once per message id (Claude Code writes a line per content block, each with the same usage), a chat's helper
-// agents (`<id>/subagents/*.jsonl`) into it. No weights and nothing worked out: four counts per chat since a time the
-// page names, the plan's week. Read on its own, apart from the chats' folding: the boot reads only a transcript's tail,
-// and a week's count wants every reply. So every transcript touched in the last TOKENS_KEEP_MS is read once, a file at a
-// time after the boot, and from then on only what the folder's watch says was appended, on the registry's poll.
-import { closeSync, openSync, readdirSync, statSync } from 'node:fs';
+// A chat's tokens (2026-11-29; in the board's database 2026-12-01): exact sums of what each reply's `usage` says —
+// input, cache writes, cache reads, output —, one row per message id (Claude Code writes a line per content block, each
+// with the same usage), a chat's helper agents (`<id>/subagents/*.jsonl`) into it. No weights and nothing worked out.
+// Kept, with how far each transcript has been read (`transcript_reads`): a restart reads only what was written since —
+// the first boot with the database reads every transcript touched in TOKENS_FIRST_MS, once. From then on, what the
+// folder's watch says was appended, on the registry's poll. Nothing is forgotten: the counts are history.
+import { closeSync, openSync, readdirSync, readSync, statSync } from 'node:fs';
 import { join } from 'node:path';
-import { StringDecoder } from 'node:string_decoder';
+import { dbOpen, dbWhyNot, migrate, stmt, tx } from './db.mjs';
 import { PROJECTS_DIR } from './env.mjs';
-import { readLines } from './transcript/read.mjs';
 
-export const TOKENS_KEEP_MS = 8 * 86_400_000; // a week's window, whenever in it the board starts
+export const TOKENS_FIRST_MS = 31 * 86_400_000; // the first read's reach: a money cap's month
+const CHUNK = 1 << 20;
 
-const files = new Map(); // a transcript, relative to PROJECTS_DIR → { chat, offset, dec, rest }
+const TOKEN_STEPS = [
+  `CREATE TABLE replies (
+     id TEXT PRIMARY KEY,
+     chat TEXT NOT NULL,
+     at INTEGER NOT NULL,
+     model TEXT,
+     input INTEGER NOT NULL,
+     cache_write INTEGER NOT NULL,
+     cache_read INTEGER NOT NULL,
+     output INTEGER NOT NULL
+   );
+   CREATE INDEX replies_at ON replies (at);
+   CREATE INDEX replies_chat ON replies (chat, at);
+   CREATE TABLE transcript_reads (path TEXT PRIMARY KEY, offset INTEGER NOT NULL, size INTEGER NOT NULL);`,
+];
+
 const dirty = new Set();
-const chats = new Map(); // chat id → [[ms, input, cache writes, cache reads, output]]
-const seen = new Map(); // message id → ms
 let ready = false;
-let prunedAt = 0;
+
+/** The tables, from the boot once the database is open. */
+export const initTokenStore = () => migrate('tokens', TOKEN_STEPS);
 
 /** The chat a transcript counts for: `<slug>/<id>.jsonl`, or one of its agents' `<slug>/<id>/subagents/*.jsonl`. */
 const chatOf = rel => {
@@ -45,68 +60,75 @@ function noteLine(chat, line) {
 
   if (row.type !== 'assistant' || !usage || message.model === '<synthetic>') return;
   const at = Date.parse(row.timestamp);
-
-  if (!(at > Date.now() - TOKENS_KEEP_MS)) return;
   const id = message.id || row.requestId || row.uuid;
 
-  if (!id || seen.has(id)) return;
-  seen.set(id, at);
+  if (!Number.isFinite(at) || !id) return;
 
-  if (!chats.has(chat)) chats.set(chat, []);
-
-  chats
-    .get(chat)
-    .push([
-      at,
-      count(usage.input_tokens),
-      count(usage.cache_creation_input_tokens),
-      count(usage.cache_read_input_tokens),
-      count(usage.output_tokens),
-    ]);
+  stmt(
+    'INSERT OR IGNORE INTO replies (id, chat, at, model, input, cache_write, cache_read, output) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+  ).run(
+    String(id),
+    chat,
+    at,
+    typeof message.model === 'string' ? message.model : null,
+    count(usage.input_tokens),
+    count(usage.cache_creation_input_tokens),
+    count(usage.cache_read_input_tokens),
+    count(usage.output_tokens),
+  );
 }
 
-/** What a transcript gained since its last read; one that shrank is read again (its replies already counted stay once). */
-function readFile(rel) {
+/** What a transcript gained since its read position, complete lines only, in one transaction with the new position;
+ *  one that shrank is read from its start (its replies already kept stay once). */
+function readFile(rel, size = null) {
   const chat = chatOf(rel);
 
-  if (!chat) return;
+  if (!chat || !dbOpen()) return;
   const path = join(PROJECTS_DIR, rel);
-  let size;
 
-  try {
-    size = statSync(path).size;
-  } catch {
-    files.delete(rel);
-    return;
+  if (size == null) {
+    try {
+      size = statSync(path).size;
+    } catch {
+      return;
+    }
   }
 
-  let file = files.get(rel);
+  const known = stmt('SELECT offset FROM transcript_reads WHERE path = ?').get(rel);
+  const offset = known && known.offset <= size ? known.offset : 0;
 
-  if (!file || size < file.offset) {
-    file = { chat, offset: 0, dec: new StringDecoder('utf8'), rest: '' };
-    files.set(rel, file);
-  }
-
-  if (size === file.offset) return;
+  if (known && offset === size) return;
   let fd;
 
   try {
     fd = openSync(path, 'r');
-    let first = true;
 
-    const tail = readLines(
-      fd,
-      file.offset,
-      size,
-      line => {
-        noteLine(chat, first ? file.rest + line : line);
-        first = false;
-      },
-      file.dec,
-    );
+    tx(() => {
+      const buf = Buffer.allocUnsafe(CHUNK);
+      let pos = offset;
+      let carry = null;
 
-    file.rest = first ? file.rest + tail : tail;
-    file.offset = size;
+      while (pos < size) {
+        const read = readSync(fd, buf, 0, Math.min(CHUNK, size - pos), pos);
+
+        if (!read) break;
+        pos += read;
+        const chunk = carry ? Buffer.concat([carry, buf.subarray(0, read)]) : buf.subarray(0, read);
+        const end = chunk.lastIndexOf(10);
+
+        if (end < 0) {
+          carry = Buffer.from(chunk);
+          continue;
+        }
+
+        for (const line of chunk.subarray(0, end).toString('utf8').split('\n')) noteLine(chat, line);
+        carry = end + 1 < chunk.length ? Buffer.from(chunk.subarray(end + 1)) : null;
+      }
+
+      stmt(
+        'INSERT INTO transcript_reads (path, offset, size) VALUES (?, ?, ?) ON CONFLICT (path) DO UPDATE SET offset = excluded.offset, size = excluded.size',
+      ).run(rel, pos - (carry ? carry.length : 0), size);
+    });
   } catch (error) {
     console.error('[peixairada] tokens', rel, error.message);
   } finally {
@@ -116,39 +138,21 @@ function readFile(rel) {
 
 /** The folder's watch: a transcript written to. */
 export function tokensTouched(rel) {
-  if (chatOf(rel)) dirty.add(String(rel)); // during the first read too: a file's offset keeps a reply from counting twice
+  if (chatOf(rel)) dirty.add(String(rel));
 }
 
-/** The registry's poll: what was appended since, and the replies older than the window forgotten. */
-export function tallyTokens(now = Date.now()) {
+/** The registry's poll: what was appended since. */
+export function tallyTokens() {
   for (const rel of dirty) readFile(rel);
   dirty.clear();
-  if (now - prunedAt < 60_000) return;
-  prunedAt = now;
-  const old = now - TOKENS_KEEP_MS;
-
-  for (const [chat, replies] of chats) {
-    const kept = replies.filter(reply => reply[0] > old);
-
-    if (kept.length) chats.set(chat, kept);
-    else chats.delete(chat);
-  }
-
-  for (const [id, at] of seen) if (at <= old) seen.delete(id);
 }
 
-/** Once, after the boot: every transcript touched within the window, a file a turn. */
+/** Once, after the boot: every transcript the database has not read to its end — a known one from its position, a new
+ *  one touched within TOKENS_FIRST_MS from its start —, a file a turn. */
 export function scanTokens() {
+  if (!dbOpen()) return;
   const todo = [];
-  const since = Date.now() - TOKENS_KEEP_MS;
-
-  const recent = path => {
-    try {
-      return statSync(path).mtimeMs >= since;
-    } catch {
-      return false;
-    }
-  };
+  const since = Date.now() - TOKENS_FIRST_MS;
 
   const list = dir => {
     try {
@@ -158,33 +162,39 @@ export function scanTokens() {
     }
   };
 
+  const consider = rel => {
+    try {
+      const st = statSync(join(PROJECTS_DIR, rel));
+      const known = stmt('SELECT offset FROM transcript_reads WHERE path = ?').get(rel);
+
+      if (known ? known.offset !== st.size : st.mtimeMs >= since) todo.push([rel, st.size]);
+    } catch {} // gone meanwhile
+  };
+
   for (const slug of list(PROJECTS_DIR)) {
     if (!slug.isDirectory()) continue;
 
     for (const entry of list(join(PROJECTS_DIR, slug.name))) {
-      if (entry.isFile() && entry.name.endsWith('.jsonl')) {
-        const rel = `${slug.name}/${entry.name}`;
-
-        if (recent(join(PROJECTS_DIR, rel))) todo.push(rel);
-      } else if (entry.isDirectory()) {
+      if (entry.isFile() && entry.name.endsWith('.jsonl')) consider(`${slug.name}/${entry.name}`);
+      else if (entry.isDirectory()) {
         for (const agent of list(join(PROJECTS_DIR, slug.name, entry.name, 'subagents'))) {
-          const rel = `${slug.name}/${entry.name}/subagents/${agent.name}`;
-
-          if (agent.isFile() && agent.name.endsWith('.jsonl') && recent(join(PROJECTS_DIR, rel))) todo.push(rel);
+          if (agent.isFile() && agent.name.endsWith('.jsonl')) {
+            consider(`${slug.name}/${entry.name}/subagents/${agent.name}`);
+          }
         }
       }
     }
   }
 
   const next = () => {
-    const rel = todo.shift();
+    const item = todo.shift();
 
-    if (rel === undefined) {
+    if (!item) {
       ready = true;
       return;
     }
 
-    readFile(rel);
+    readFile(...item);
     setImmediate(next);
   };
 
@@ -193,18 +203,15 @@ export function scanTokens() {
 
 /** Each chat's four counts from `since` on, and whether the first read is done (till then, the counts are partial). */
 export function tokensSince(since) {
-  const out = {};
+  const out = { ready, since: new Date(since).toISOString(), chats: {} };
 
-  for (const [chat, replies] of chats) {
-    const sum = [0, 0, 0, 0];
+  if (!dbOpen()) return { ...out, ready: false, off: dbWhyNot() };
 
-    for (const reply of replies) {
-      if (reply[0] < since) continue;
-      for (let index = 0; index < 4; index++) sum[index] += reply[index + 1];
-    }
-
-    if (sum.some(Boolean)) out[chat] = sum;
+  for (const row of stmt(
+    'SELECT chat, SUM(input) AS input, SUM(cache_write) AS write, SUM(cache_read) AS read, SUM(output) AS output FROM replies WHERE at >= ? GROUP BY chat',
+  ).all(since)) {
+    out.chats[row.chat] = [row.input, row.write, row.read, row.output];
   }
 
-  return { ready, since: new Date(since).toISOString(), chats: out };
+  return out;
 }

@@ -1,11 +1,12 @@
-// A chat's tokens (2026-11-29): GET /api/tokens?since= — each chat's input, cache writes, cache reads and output since a
-// time, exact sums of its replies' usage: a reply written as several lines counted once, its helper agents' replies
-// into it, an API error's synthetic line and a reply from before `since` not at all; and what is appended later, once
-// the folder's watch tells of it.
+// A chat's tokens (2026-11-29; in the board's database 2026-12-01): GET /api/tokens?since= — each chat's input, cache
+// writes, cache reads and output since a time, exact sums of its replies' usage: a reply written as several lines
+// counted once, its helper agents' replies into it, an API error's synthetic line and a reply from before `since` not
+// at all; what is appended later, once the folder's watch tells of it; and across a restart, the counts kept and what
+// was written while the server was down read at its boot. GET /api/usage/history answers from the same database.
 import './env.mjs'; // first: server.mjs reads where its state lives as it is imported
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { appendFileSync, mkdirSync, writeFileSync } from 'node:fs';
+import { appendFileSync, mkdirSync, unlinkSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { startTestServer, tmpDir, waitFor } from '../lib/testserver.mjs';
 
@@ -53,9 +54,12 @@ test('four exact counts a chat, its agents into it, from a time on; what is appe
     ].join('\n'),
   );
 
-  writeFileSync(join(slug, CHAT, 'subagents', 'agent-a1.jsonl'), `${reply(57, 'm-agent', usage(3, 30, 300, 7))}\n`);
+  const agentFile = join(slug, CHAT, 'subagents', 'agent-a1.jsonl');
 
-  const srv = await startTestServer({ claudeDir });
+  writeFileSync(agentFile, `${reply(57, 'm-agent', usage(3, 30, 300, 7))}\n`);
+
+  const dir = tmpDir('peix-tokens-state-');
+  let srv = await startTestServer({ claudeDir, dir, keep: true });
 
   try {
     const since = now - 120 * 60_000;
@@ -87,8 +91,34 @@ test('four exact counts a chat, its agents into it, from a time on; what is appe
 
     assert.deepEqual(later.chats[CHAT], [10, 190, 7300, 507]);
 
-    // no `since`, or one past what is kept: from the start of what is kept
-    assert.ok((await srv.api('api/tokens')).body.chats[CHAT][3] >= 507 + 5, 'the early reply is within what is kept');
+    // no `since`: the last seven days
+    assert.deepEqual((await srv.api('api/tokens')).body.chats[CHAT], [15, 240, 7800, 512], 'the early reply too');
+
+    // the past windows of a key: none kept yet under USAGE=off, and a key is wanted
+    assert.deepEqual((await srv.api('api/usage/history?key=five_hour')).body, { windows: [] });
+    assert.equal((await srv.api('api/usage/history')).status, 400);
+
+    // a restart: the counts kept — the agent's transcript gone meanwhile, its replies only in the database — and a
+    // reply written while the server was down read at its boot
+    await srv.stop();
+    unlinkSync(agentFile);
+    appendFileSync(main, `${reply(0.5, 'm4', usage(1, 1, 1, 1000))}\n`);
+    srv = await startTestServer({ claudeDir, dir, keep: true });
+
+    const after = await waitFor(
+      async () => {
+        const body = await ask();
+
+        return body.ready && body;
+      },
+      { what: 'the boot read' },
+    );
+
+    assert.deepEqual(
+      after.chats[CHAT],
+      [11, 191, 7301, 1507],
+      'the agent’s 3 · 30 · 300 · 7 still in, from the database',
+    );
   } finally {
     await srv.stop();
   }

@@ -1,0 +1,125 @@
+// The board's own database (2026-12-01): one SQLite file beside the state file, `board.db`, through Node's built-in
+// `node:sqlite` (compiled into node since 22.5, without a flag since 22.13 — no package, nothing an `npm ci
+// --ignore-scripts` can leave unbuilt). What the board learns and keeps over time goes here; what it decides stays in
+// state.json and the setup in config.json, small files a person can read and edit.
+// Generic: a feature names its tables' steps and calls `migrate(name, steps)` from its own init, run from the boot —
+// each feature's version kept in `migrations`, its steps applied once, in order, each in a transaction. Opened in
+// main() (an import neither reads nor writes it), WAL, the file this user's alone. Without node:sqlite (a node before
+// 22.13) the board runs on and says why: `dbWhyNot()`, and what keeps its data here keeps none.
+import { chmodSync, existsSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { STATE_FILE } from './env.mjs';
+
+export const DB_FILE = process.env.DB_FILE || join(dirname(STATE_FILE), 'board.db');
+
+let handle = null;
+let whyNot = 'not opened yet';
+const statements = new Map();
+
+/** Open the file (or `:memory:`), once. Returns whether there is a database. */
+export async function openDb(file = DB_FILE) {
+  if (handle) return true;
+  let sqlite;
+
+  try {
+    sqlite = await import('node:sqlite');
+  } catch (error) {
+    whyNot = `node ${process.versions.node} has no node:sqlite (22.13 or later has it): ${error.message}`;
+    console.error(`[peixairada] no database — ${whyNot}`);
+    return false;
+  }
+
+  try {
+    const fresh = file !== ':memory:' && !existsSync(file);
+
+    handle = new sqlite.DatabaseSync(file);
+    if (fresh) chmodSync(file, 0o600); // this user's alone, as the state folder is
+
+    handle.exec(
+      'PRAGMA journal_mode = WAL; PRAGMA synchronous = NORMAL; PRAGMA busy_timeout = 2000; PRAGMA foreign_keys = ON;',
+    );
+
+    handle.exec('CREATE TABLE IF NOT EXISTS migrations (name TEXT PRIMARY KEY, version INTEGER NOT NULL)');
+    whyNot = '';
+    return true;
+  } catch (error) {
+    handle = null;
+    whyNot = `${file}: ${error.message}`;
+    console.error(`[peixairada] no database — ${whyNot}`);
+    return false;
+  }
+}
+
+export const dbOpen = () => !!handle;
+export const dbWhyNot = () => whyNot;
+
+/** The handle; a caller checks dbOpen() first. */
+export function db() {
+  if (!handle) throw new Error(`no database: ${whyNot}`);
+  return handle;
+}
+
+/** A prepared statement, made once per text. */
+export function stmt(sql) {
+  let made = statements.get(sql);
+
+  if (!made) {
+    made = db().prepare(sql);
+    statements.set(sql, made);
+  }
+
+  return made;
+}
+
+/** `fn` in one transaction: all of it or none. */
+export function tx(fn) {
+  const conn = db();
+
+  conn.exec('BEGIN IMMEDIATE');
+
+  try {
+    const out = fn(conn);
+
+    conn.exec('COMMIT');
+    return out;
+  } catch (error) {
+    conn.exec('ROLLBACK');
+    throw error;
+  }
+}
+
+/** A feature's tables: `steps[i]` takes it from version i to i + 1, SQL text or a function of the handle. Returns the
+ *  version it is at, or 0 with no database. A step that throws rolls back with the version unchanged, and is logged. */
+export function migrate(name, steps) {
+  if (!handle) return 0;
+  const row = stmt('SELECT version FROM migrations WHERE name = ?').get(name);
+  let version = row ? row.version : 0;
+
+  for (; version < steps.length; version++) {
+    const step = steps[version];
+
+    try {
+      tx(conn => {
+        if (typeof step === 'function') step(conn);
+        else conn.exec(step);
+
+        stmt(
+          'INSERT INTO migrations (name, version) VALUES (?, ?) ON CONFLICT (name) DO UPDATE SET version = excluded.version',
+        ).run(name, version + 1);
+      });
+    } catch (error) {
+      console.error(`[peixairada] ${name}: migration ${version + 1} failed — ${error.message}`);
+      break;
+    }
+  }
+
+  return version;
+}
+
+/** Closed (tests, a shutdown); a later openDb opens it again. */
+export function closeDb() {
+  statements.clear();
+  handle?.close();
+  handle = null;
+  whyNot = 'closed';
+}

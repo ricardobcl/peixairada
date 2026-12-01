@@ -104,8 +104,25 @@
   gap: 4px;
   align-items: center;
 }
-#sbar .ugt span {
+#sbar .ugt .ugn {
   margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: var(--fs-xs);
+}
+#sbar .ugt .ugn b {
+  color: var(--ink);
+  font-weight: 600;
+  white-space: nowrap;
+}
+#sbar .ugt .ugn button {
+  padding: 0 6px;
+}
+#sbar .ugt .ugn button:disabled {
+  opacity: 0.35;
+}
+#sbar .ugc {
   font-size: var(--fs-2xs);
 }
 #sbar .ugt button {

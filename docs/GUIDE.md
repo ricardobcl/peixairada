@@ -283,7 +283,7 @@ same for the open chat.
 
 ## Install in full
 
-**You need** macOS 13 or later, the Xcode Command Line Tools (`xcode-select --install`), Node ≥ 22 (`brew install node`,
+**You need** macOS 13 or later, the Xcode Command Line Tools (`xcode-select --install`), Node ≥ 22.13 (`brew install node`,
 or mise, nvm, asdf) and Claude Code, signed in. Install from the shell you use every day — the server takes its `PATH`
 and its `node`, which is how it finds `claude`, `gh` and the rest (the commands are the [README's](../README.md#-install):
 `make install`, or its parts — `make server` the packages and the login agent, `make app` the app).

@@ -50,14 +50,15 @@ import {
   setSeenSince,
 } from './state.mjs';
 import { cpuBusy } from './stats.mjs';
+import { openDb } from './db.mjs';
 import { findTasks, pruneTasks, sweepTasks } from './tasks.mjs';
-import { scanTokens, tallyTokens, tokensTouched } from './tokens.mjs';
+import { initTokenStore, scanTokens, tallyTokens, tokensTouched } from './tokens.mjs';
 import { holderSend } from './terminals/holder.mjs';
 import { sweepDrawers } from './terminals/idle.mjs';
 import { adoptHolders } from './terminals/spawn.mjs';
 import { terms, TERMS_DIR } from './terminals/terms.mjs';
 import { tailFile } from './transcript/read.mjs';
-import { loadUsageSamples, pollUsage } from './usage.mjs';
+import { initUsageStore, pollUsage } from './usage.mjs';
 import {
   APP_DIR,
   APP_LOOK_MS,
@@ -116,6 +117,13 @@ export async function main() {
   console.log(`[peixairada] listening on http://${HOST}:${PORT}  (notify=${NOTIFY}, terminals in ${TERMS_DIR})`);
   privateDir(dirname(STATE_FILE)); // before anything is read or written in it (2026-11-06)
   loadState(); // now, not at import: what a server busy on the port saved while this one waited is in it
+
+  // the board's database (2026-12-01): opened here, never at an import; each feature's tables from its own init
+  if (await openDb()) {
+    initUsageStore();
+    initTokenStore();
+  }
+
   setBoardKey(keyFile(KEY_FILE));
   if (!keyRequired() && !existsSync(APP_DIR)) requireKey(`no app at ${APP_DIR} to wait for`);
   const t0 = Date.now();
@@ -176,7 +184,6 @@ export async function main() {
   watchProjects();
   scanProjects();
   setTimeout(scanTokens, 1000); // after the boot's own reading: every transcript of the week, a file a turn (2026-11-29)
-  loadUsageSamples();
   pollUsage(); // the plan's windows, polled whether or not a page is open, for the panel's graph (2026-11-29)
   await adoptHolders(); // before the registry: a drawer's own process is what makes a chat's live process "mine"
   loadRegistry();

@@ -12,8 +12,8 @@ import {
   UPDATE_EVERY_MS,
   updateState,
 } from '../update.mjs';
-import { tokensSince, TOKENS_KEEP_MS } from '../tokens.mjs';
-import { planUsage, usageSamples } from '../usage.mjs';
+import { tokensSince } from '../tokens.mjs';
+import { planUsage, usageHistory, usageSamples } from '../usage.mjs';
 
 /** The board's own code, the machine's numbers, keeping it awake. */
 export async function machineRoutes(req, res, url, path) {
@@ -79,8 +79,9 @@ export async function machineRoutes(req, res, url, path) {
   return NEXT;
 }
 
-/** The plan's usage: the endpoint's numbers and the polled samples of each window (2026-11-29); and each chat's four
- *  token counts since `?since=` (ms; the week's start, which the page has from the usage), within the counts kept. */
+/** The plan's usage: the endpoint's numbers and the polled samples of each window (2026-11-29); a key's past windows
+ *  (`/history?key=`, 2026-12-01); and each chat's four token counts since `?since=` (ms; the week's start, which the
+ *  page has from the usage), else the last seven days. */
 export async function usageRoute(req, res, url, path) {
   if (req.method === 'GET' && path === '/api/usage') {
     const { code, body } = await planUsage();
@@ -88,11 +89,17 @@ export async function usageRoute(req, res, url, path) {
     return json(res, code, code === 200 ? { ...body, samples: usageSamples(body.windows) } : body);
   }
 
+  if (req.method === 'GET' && path === '/api/usage/history') {
+    const key = url.searchParams.get('key');
+
+    if (!key) return json(res, 400, { error: 'expected ?key=, a window key' });
+    return json(res, 200, usageHistory(key, Number(url.searchParams.get('limit')) || 12));
+  }
+
   if (req.method === 'GET' && path === '/api/tokens') {
     const since = Number(url.searchParams.get('since'));
-    const floor = Date.now() - TOKENS_KEEP_MS;
 
-    return json(res, 200, tokensSince(Number.isFinite(since) && since > floor ? since : floor));
+    return json(res, 200, tokensSince(Number.isFinite(since) && since > 0 ? since : Date.now() - 7 * 86_400_000));
   }
 
   return NEXT;

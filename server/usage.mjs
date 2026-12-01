@@ -1,6 +1,7 @@
 // Claude plan usage: the numbers /usage shows, from the OAuth usage endpoint with Claude Code's own token.
-import { existsSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, unlinkSync } from 'node:fs';
 import { dirname, join } from 'node:path';
+import { dbOpen, dbWhyNot, migrate, stmt, tx } from './db.mjs';
 import { CLAUDE_DIR, execFileP, STATE_FILE } from './env.mjs';
 
 // ---- Claude plan usage, for the chat list's footer: the numbers `/usage` shows in the CLI --------------
@@ -323,90 +324,143 @@ async function askUsage() {
   }
 }
 
-// ---- the windows over time (2026-11-29): what was polled, kept --------------------------------------------------------
+// ---- the windows over time (2026-11-29; in the board's database 2026-12-01): what was polled, kept --------------------
 // The server asks on its own every USAGE_POLL_MS (twice as long after each failure, to half an hour: a keychain prompt
 // refused is not put back up every two minutes), whether or not a page is open, so the panel's graph has no holes for
-// the hours nobody looked. Per window, as long as it lasts (its resetsAt; a later one is a new window), the polled
-// percents: a point where the number changed, a run of the same number kept as its first and last poll, and each point
-// marked joined when the poll before it was at most SAMPLE_GAP_MS earlier — a gap is drawn as one, never bridged.
-// Beside the state file, usage.json, written over by rename; read at boot.
+// the hours nobody looked. Per window — its key and its resets_at, a second's jitter between answers the same window
+// (ROLL_MS) —, the polled percents: a row where the number changed, a run of the same number kept as its first and last
+// poll, each row joined when the poll before it was at most SAMPLE_GAP_MS earlier — a gap is drawn as one, never
+// bridged. Every window is kept, the past ones too: `usageHistory`. usage.json, the file before, moved in once.
 export const USAGE_POLL_MS = Number(process.env.USAGE_POLL_MS || 120_000);
 export const SAMPLE_GAP_MS = 3 * USAGE_POLL_MS;
-const SAMPLE_MAX = 4000; // a week polled every two minutes, its number changing at every poll
 const ROLL_MS = 10 * 60_000; // resets_at moves by a second between answers; a new window moves it by hours
 const USAGE_FILE = join(dirname(STATE_FILE), 'usage.json');
 
-let samples = {}; // window key → { resetsAt, points: [[ms, percent, joined]] }
-
-export function loadUsageSamples() {
-  try {
+const USAGE_STEPS = [
+  `CREATE TABLE usage_samples (
+     id INTEGER PRIMARY KEY,
+     window TEXT NOT NULL,
+     resets_at INTEGER NOT NULL,
+     at INTEGER NOT NULL,
+     percent REAL NOT NULL,
+     joined INTEGER NOT NULL
+   );
+   CREATE INDEX usage_samples_window ON usage_samples (window, resets_at, at);`,
+  conn => {
+    // the file before (2026-11-29): its windows' points, as they were
+    if (!existsSync(USAGE_FILE)) return;
     const read = JSON.parse(readFileSync(USAGE_FILE, 'utf8'));
 
-    samples = read && typeof read.samples === 'object' && read.samples ? read.samples : {};
-  } catch {
-    samples = {};
-  }
-}
+    const add = conn.prepare(
+      'INSERT INTO usage_samples (window, resets_at, at, percent, joined) VALUES (?, ?, ?, ?, ?)',
+    );
 
-function saveUsageSamples() {
-  try {
-    const tmp = `${USAGE_FILE}.tmp-${process.pid}`;
+    for (const [key, kept] of Object.entries(read?.samples || {})) {
+      const reset = Date.parse(kept?.resetsAt);
 
-    writeFileSync(tmp, JSON.stringify({ samples }), { mode: 0o600 });
-    renameSync(tmp, USAGE_FILE);
-  } catch (error) {
-    console.error('[peixairada] usage samples not saved', error.message);
+      if (!Number.isFinite(reset) || !Array.isArray(kept.points)) continue;
+
+      for (const [at, percent, joined] of kept.points) {
+        if (Number.isFinite(at) && typeof percent === 'number') add.run(key, reset, at, percent, joined ? 1 : 0);
+      }
+    }
+  },
+];
+
+/** The table, from the boot once the database is open; the old file goes once it is in. */
+export function initUsageStore() {
+  const version = migrate('usage', USAGE_STEPS);
+
+  if (version >= 2 && existsSync(USAGE_FILE)) {
+    try {
+      unlinkSync(USAGE_FILE);
+    } catch {}
   }
+
+  return version;
 }
 
 /** One answer's windows into the samples, at the time it was fetched. */
 export function noteSamples(windows, at) {
-  if (!Array.isArray(windows) || !Number.isFinite(at)) return;
-  let changed = false;
+  if (!dbOpen() || !Array.isArray(windows) || !Number.isFinite(at)) return;
 
-  for (const win of windows) {
-    const reset = Date.parse(win.resetsAt);
+  tx(() => {
+    for (const win of windows) {
+      const reset = Date.parse(win.resetsAt);
 
-    if (!Number.isFinite(reset) || typeof win.percent !== 'number') continue;
-    let kept = samples[win.key];
+      if (!Number.isFinite(reset) || typeof win.percent !== 'number') continue;
 
-    if (!kept || Math.abs(Date.parse(kept.resetsAt) - reset) > ROLL_MS) {
-      kept = samples[win.key] = { resetsAt: win.resetsAt, points: [] };
+      const [last, before] = stmt(
+        'SELECT id, resets_at, at, percent, joined FROM usage_samples WHERE window = ? ORDER BY at DESC, id DESC LIMIT 2',
+      ).all(win.key);
+
+      const same = !!last && Math.abs(last.resets_at - reset) <= ROLL_MS;
+      const resetsAt = same ? last.resets_at : reset;
+
+      if (same && at <= last.at) continue; // this answer again, from the cache
+      const joined = same && at - last.at <= SAMPLE_GAP_MS ? 1 : 0;
+
+      if (
+        joined &&
+        last.joined &&
+        last.percent === win.percent &&
+        before?.resets_at === resetsAt &&
+        before.percent === win.percent
+      ) {
+        stmt('UPDATE usage_samples SET at = ? WHERE id = ?').run(at, last.id);
+      } else {
+        stmt('INSERT INTO usage_samples (window, resets_at, at, percent, joined) VALUES (?, ?, ?, ?, ?)').run(
+          win.key,
+          resetsAt,
+          at,
+          win.percent,
+          joined,
+        );
+      }
     }
-
-    const points = kept.points;
-    const last = points.at(-1);
-    const before = points.at(-2);
-
-    if (last && at <= last[0]) continue; // this answer again, from the cache
-    const joined = last && at - last[0] <= SAMPLE_GAP_MS ? 1 : 0;
-
-    if (joined && last[2] && last[1] === win.percent && before?.[1] === win.percent) last[0] = at;
-    else points.push([at, win.percent, joined]);
-    if (points.length > SAMPLE_MAX) points.splice(0, points.length - SAMPLE_MAX);
-    changed = true;
-  }
-
-  for (const [key, kept] of Object.entries(samples)) {
-    if (!(Date.parse(kept.resetsAt) > at - ROLL_MS)) {
-      delete samples[key];
-      changed = true;
-    } // its window is over
-  }
-
-  if (changed) saveUsageSamples();
+  });
 }
 
+const pointsOf = (key, resetsAt) =>
+  stmt('SELECT at, percent, joined FROM usage_samples WHERE window = ? AND resets_at = ? ORDER BY at, id')
+    .all(key, resetsAt)
+    .map(row => [row.at, row.percent, row.joined]);
+
 /** The samples of the windows answered now, by key. */
-export const usageSamples = windows =>
-  Object.fromEntries(
-    (windows || [])
-      .filter(
-        win =>
-          samples[win.key] && Math.abs(Date.parse(samples[win.key].resetsAt) - Date.parse(win.resetsAt)) <= ROLL_MS,
-      )
-      .map(win => [win.key, samples[win.key].points]),
-  );
+export function usageSamples(windows) {
+  if (!dbOpen()) return {};
+  const out = {};
+
+  for (const win of windows || []) {
+    const reset = Date.parse(win.resetsAt);
+
+    if (!Number.isFinite(reset)) continue;
+
+    const row = stmt(
+      'SELECT resets_at FROM usage_samples WHERE window = ? AND resets_at BETWEEN ? AND ? ORDER BY resets_at DESC LIMIT 1',
+    ).get(win.key, reset - ROLL_MS, reset + ROLL_MS);
+
+    if (row) out[win.key] = pointsOf(win.key, row.resets_at);
+  }
+
+  return out;
+}
+
+/** A key's windows that are over, newest first, each with its points — the panel's ‹ in the graph. */
+export function usageHistory(key, limit = 12, now = Date.now()) {
+  if (!dbOpen()) return { windows: [], off: dbWhyNot() };
+
+  const ended = stmt(
+    'SELECT resets_at FROM usage_samples WHERE window = ? AND resets_at < ? GROUP BY resets_at ORDER BY resets_at DESC LIMIT ?',
+  ).all(String(key), now - ROLL_MS, Math.max(1, Math.min(52, limit)));
+
+  return {
+    windows: ended.map(row => ({
+      resetsAt: new Date(row.resets_at).toISOString(),
+      points: pointsOf(String(key), row.resets_at),
+    })),
+  };
+}
 
 let pollFails = 0;
 

@@ -41,6 +41,44 @@ server. Btw I want the actual icon to be the same as in the app."*
 * Checked: `key.test.mjs` — the icon open, an .ico, kept by the browser, and `/favicon.svg` beside it still keyed; the
   script's output byte for byte the file; `npm run check`.
 
+## Decisions of 2026-12-01, after the circle — the board's database, and the plan usage its first tenant
+
+Pedro, after *"so we save it in a json file?"*, *"does the server have any bd?"* and *"what would be needed for an sql
+lite db"*: *"ok lets have a generic file db for server. its first use case: usage analytics"*.
+
+* **One SQLite file, `board.db`, beside the state file** (`server/db.mjs`): through Node's own `node:sqlite` —
+  compiled into node (`process.versions.sqlite`; 3.54.1 in node 26.13 here), no package. `better-sqlite3` was the other
+  road and is closed: a native module built by its install script, which the self-update's `npm ci --ignore-scripts`
+  and the app's bundling skip. So **node ≥ 22.13**, where it needs no flag (package.json's `engines`, the lock, the
+  README and the guide). Without it the board still runs and says why (`dbWhyNot`); what keeps its data there keeps none.
+* **What it is for**: what the board learns and keeps over time. What it decides stays in `state.json`, the setup in
+  `config.json` — small files a person reads and edits, the setup re-read on a hand edit.
+* **Generic by feature**: a feature names its tables' steps and calls `migrate(name, steps)` from its own init, run from
+  `main()` once the file is open (never at an import); each step once, in order, in a transaction with its version
+  (`migrations`, a row a feature); a step that throws leaves both as they were and is logged. `stmt()` prepares a text
+  once, `tx()` is all or nothing. The file 0600 like the state folder, WAL.
+* **The plan usage is its first tenant** (`usage`, `tokens`):
+  * `usage_samples` — the polled points, the same rules (a change a row, a run its ends, `joined` within
+    `SAMPLE_GAP_MS`), **every window kept**, the ones that are over too: `usageHistory`, `GET /api/usage/history?key=`.
+    A window is its key and its `resets_at`, a second's jitter between answers the same one (`ROLL_MS`).
+    `usage.json` (2026-11-29) moved in by the second step, then removed.
+  * `replies` — a row per reply, keyed by its message id, so counting it once is the key's job (`INSERT OR IGNORE`);
+    its chat, time, model and the four counts. `transcript_reads` — each transcript's position after its last whole
+    line, written in the same transaction as its rows: **a restart reads only what was written since** (the 8-day
+    re-read at every boot is gone), and what was written while the board was down is read at its boot. The first boot
+    with the database reads every transcript touched in `TOKENS_FIRST_MS` (31 days, a money cap's month). Nothing is
+    forgotten: `/api/tokens?since=` sums any span, the last seven days without one.
+* **The panel's graph steps through past windows** (`‹ ›`, `uGraphs.back`, `loadHistory` each 10 min), a past
+  window's own start and end, no *now* line; and its count says what it counts: *8 points · a poll every 2 min, a run
+  kept as its ends*, where it said *polls kept*.
+* Checked: `db.test.mjs` (steps once, a failing one leaves nothing, a transaction all or nothing, the file 0600, kept
+  across a reopen); `usage.test.mjs` (the samples on the database, a past window in the history, usage.json moved in
+  and gone); `tokens.test.mjs` (end to end, then a restart: an agent's transcript deleted while down still counted,
+  from the database alone, and a reply written while down read at the boot; `/api/usage/history`); `usage-bar.mjs` (‹ to
+  the session before, its span, count and line, › back).
+* **Open:** each poll's product split over time (only the latest is kept); the token counts by day or project on the
+  page; failed usage calls still unlogged.
+
 ## Decisions of 2026-12-01 — a second key signs
 
 Ricardo, of the push GitHub refused (main takes verified signatures only, and the key that signed every commit so far

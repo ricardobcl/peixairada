@@ -235,20 +235,60 @@ function uGraph(win, points = []) {
         ? `${fmtDate(new Date(ts))}`
         : `${WD3[new Date(ts).getDay()]} ${hhmm(ts)}`;
 
-  return `<svg class="ugr" viewBox="0 0 320 100" role="img" aria-label="${esc(`${win.label}: ${points.length} polled samples since ${say(start)}`)}"><line x1="${x0}" x2="${x1}" y1="${yAt(100)}" y2="${yAt(100)}" class="g"/><line x1="${x0}" x2="${x1}" y1="${yAt(50)}" y2="${yAt(50)}" class="g"/><line x1="${x0}" x2="${x1}" y1="${y1}" y2="${y1}" class="ax"/><line x1="${x0}" y1="${y1}" x2="${x1}" y2="${y0}" class="even"/><line x1="${now.toFixed(1)}" x2="${now.toFixed(1)}" y1="${y0 - 4}" y2="${y1}" class="now"/>${line ? `<path d="${line}" class="ln" style="--u:${uColor(win.percent)}"/>` : ''}${dots.map(([ts, pct]) => `<circle cx="${xAt(ts).toFixed(1)}" cy="${yAt(pct).toFixed(1)}" r="1.6" class="dt" style="--u:${uColor(win.percent)}"/>`).join('')}${last ? `<circle cx="${xAt(last[0]).toFixed(1)}" cy="${yAt(last[1]).toFixed(1)}" r="3" class="end" style="--u:${uColor(win.percent)}"/>` : ''}<text x="${x0}" y="97">${esc(say(start))}</text><text x="${x1}" y="97" text-anchor="end">${esc(say(end))}</text><text x="${x1}" y="${yAt(100) - 2}" text-anchor="end" class="ev">even pace</text></svg>`;
+  return `<svg class="ugr" viewBox="0 0 320 100" role="img" aria-label="${esc(`${win.label}: ${points.length} polled samples since ${say(start)}`)}"><line x1="${x0}" x2="${x1}" y1="${yAt(100)}" y2="${yAt(100)}" class="g"/><line x1="${x0}" x2="${x1}" y1="${yAt(50)}" y2="${yAt(50)}" class="g"/><line x1="${x0}" x2="${x1}" y1="${y1}" y2="${y1}" class="ax"/><line x1="${x0}" y1="${y1}" x2="${x1}" y2="${y0}" class="even"/>${Date.now() <= end ? `<line x1="${now.toFixed(1)}" x2="${now.toFixed(1)}" y1="${y0 - 4}" y2="${y1}" class="now"/>` : ''}${line ? `<path d="${line}" class="ln" style="--u:${uColor(win.percent)}"/>` : ''}${dots.map(([ts, pct]) => `<circle cx="${xAt(ts).toFixed(1)}" cy="${yAt(pct).toFixed(1)}" r="1.6" class="dt" style="--u:${uColor(win.percent)}"/>`).join('')}${last ? `<circle cx="${xAt(last[0]).toFixed(1)}" cy="${yAt(last[1]).toFixed(1)}" r="3" class="end" style="--u:${uColor(win.percent)}"/>` : ''}<text x="${x0}" y="97">${esc(say(start))}</text><text x="${x1}" y="97" text-anchor="end">${esc(say(end))}</text><text x="${x1}" y="${yAt(100) - 2}" text-anchor="end" class="ev">even pace</text></svg>`;
 }
 
-const uGraphs = { key: null };
+// Which window the graph shows (2026-12-01): a tab per window in force, and ‹ › through that key's windows that are over,
+// kept in the board's database — GET /api/usage/history, asked when a key's are first wanted and again each 10 min.
+const uGraphs = { key: null, back: 0 };
+const uHist = {}; // key → { at, windows: [{ resetsAt, points }], asking }
+
+async function loadHistory(key) {
+  const kept = (uHist[key] ||= { at: 0, windows: [] });
+
+  if (kept.asking || Date.now() - kept.at < 10 * 60_000) return;
+  kept.asking = true;
+
+  try {
+    Object.assign(kept, {
+      windows: (await api('GET', `/api/usage/history?key=${encodeURIComponent(key)}`)).windows || [],
+    });
+  } catch {} // the window in force still shows
+
+  Object.assign(kept, { at: Date.now(), asking: false });
+  if (bar.open) renderBar();
+}
 
 function uGraphHtml(ws, lead) {
   const timed = ws.filter(win => uStart(win) && win.resetsAt);
 
   if (!timed.length) return '';
-  if (!timed.some(win => win.key === uGraphs.key)) uGraphs.key = (lead || timed[0]).key;
-  const win = timed.find(found => found.key === uGraphs.key);
-  const points = usage.data?.samples?.[win.key] || [];
 
-  return `<div class="ugraph"><div class="ugt">${timed.map(found => `<button type="button" data-ug="${esc(found.key)}" aria-pressed="${found === win}">${esc(found.label)}</button>`).join('')}<span>${points.length ? `${points.length} polls kept` : 'polled every 2 min'}</span></div>${uGraph(win, points)}</div>`;
+  if (!timed.some(win => win.key === uGraphs.key)) {
+    uGraphs.key = (lead || timed[0]).key;
+    uGraphs.back = 0;
+  }
+
+  const win = timed.find(found => found.key === uGraphs.key);
+
+  loadHistory(win.key);
+  const past = uHist[win.key]?.windows || [];
+
+  uGraphs.back = Math.min(uGraphs.back, past.length);
+  const old = uGraphs.back ? past[uGraphs.back - 1] : null;
+  const shown = old ? { ...win, resetsAt: old.resetsAt, startsAt: null, percent: old.points.at(-1)?.[1] ?? 0 } : win;
+  const points = old ? old.points : usage.data?.samples?.[win.key] || [];
+  const end = new Date(shown.resetsAt).getTime();
+  const from = new Date(uStart(shown));
+  const to = new Date(end);
+
+  const span = !old
+    ? 'now'
+    : win.key === 'five_hour'
+      ? `${WD3[from.getDay()]} ${hhmm(from)}–${hhmm(to)}`
+      : `${WD3[from.getDay()]} ${from.getDate()} – ${WD3[to.getDay()]} ${to.getDate()}`;
+
+  return `<div class="ugraph"><div class="ugt">${timed.map(found => `<button type="button" data-ug="${esc(found.key)}" aria-pressed="${found === win}">${esc(found.label)}</button>`).join('')}<span class="ugn"><button type="button" data-ugs="1" title="The window before" aria-label="The window before"${uGraphs.back >= past.length ? ' disabled' : ''}>‹</button><b>${esc(span)}</b><button type="button" data-ugs="-1" title="The window after" aria-label="The window after"${uGraphs.back ? '' : ' disabled'}>›</button></span></div>${uGraph(shown, points)}<div class="ugc">${points.length ? `${points.length} point${points.length === 1 ? '' : 's'} · a poll every 2 min, a run kept as its ends` : 'polled every 2 min'}${old ? ` · ended at ${esc(shown.percent)}%` : ''}</div></div>`;
 }
 
 function uProductsHtml() {

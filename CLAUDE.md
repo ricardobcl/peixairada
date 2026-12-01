@@ -38,7 +38,7 @@ npm run scenarios                   # all of them, one at a time, with a verdict
   rebuilding the app touches no chat. A page change is live on reload (the agent serves the working tree's
   `public/`); a change to `server/` or `lib/` needs `restart`. The app's bundled server is the fallback for a Mac without the
   agent. → Findings: *launchd agent*.
-* **Node ≥ 22** (the harness uses the global WebSocket), **`npm install` first.** Runtime deps: `node-pty` (native),
+* **Node ≥ 22.13** (the global WebSocket, `node:sqlite`), **`npm install` first.** Runtime deps: `node-pty` (native),
   `ws`, `@xterm/headless` and `@xterm/addon-serialize` (the vendored xterm's, checked). Dev-only and
   pruned from the app: the xterm client, marked, DOMPurify, highlight.js (`public/vendor/`'s sources byte for byte),
   ESLint, Prettier; every version exact. Rebuild the app after `npm install` or a node switch (it bundles both).
@@ -100,7 +100,7 @@ npm run scenarios                   # all of them, one at a time, with a verdict
 | PRs mentioned | `pr-link` lines, GitHub pull URLs *and short references* in user/assistant text, newest first; `gh api graphql`, batched. **Not Claude's listing** (`LIST_MIN`: ten, most unheard of: `prsHeard`); **a `gh pr create`'s output is its own** (`noteOpened`); past `MAX_PRS` the oldest only heard of goes aside (`prsGone`). **A short reference** (2026-10-06, `refsIn`): `#12` the checkout's repo (`ghRepoOf`, a worktree followed), `widgets#12` the org of the checkout's root, `acme/widgets#12`, `widgets #12` under a root, a list after one on its line; none in code, a link's text, a URL or after *step*… (`COUNTED`). **On the chat only once GitHub finds a PR there** (`shownPr`); a bare one not when merged or closed and opened `REF_AGE_MS` before it was said (`pastRef`); NOT_FOUND lets it go (`forgetRef`, `noPr`). → `pr-refs.test.mjs`. **Taken off** (2026-10-11, `unlinkPr`, `…/unlink`, `unlinked`), off but for a word of yours after. → `header-prs.mjs` |
 | Jira tickets named | `KEY-123` in prose (inline code counts, fenced not), `…/browse/KEY-123` links and the chat's `gitBranch` — `ticketsIn`, `noteTickets`, `noteBranchTicket` → `s.tickets`. **A bare key is asked about only when its project is the site's** (`jiraProjects`, hourly; none before they are known, an answer from before a reset dropped, `jiraGen`) and **shown only once Jira answered** (`shownTickets`); one Jira lacks is let go (`noTicket`). Basic auth: setup.jira `{site, email}`, the token `JIRA_API_TOKEN`'s, else the keychain item *peixAIrada Jira*; polled as PRs (`prEvery`). → `jira.test.mjs` |
 | Branch moved under it | (2026-10-13) `gitBranch` on every line (`HEAD` detached): a change in the same folder no git command of the chat's own explains is held (`noteBranch` → `s.driftDue`) and judged `MOVE_SLACK_MS` on (`settleDrift`, a timer too) — only then shown or alerted. Its own: one that can change the branch (`GIT_MOVE_RE`, the subcommand whole) in its Bash, a sidechain's, a `!` one, a sub-agent's (`agentsMoved`): in the hour before, since the old branch's run naming the new one, or later in the message naming it (`ownMove`). Through `HEAD` and back is none; your prompt clears it (`branchHeard`, `headOk`). The disk: each live chat's checkout's HEAD file on the poll (a worktree's own), a move judged `MOVE_SLACK_MS` after the first look (a chat at work: once a line of its own came, `DISK_HOLD_MS` at most; the boot at once, silent), against the branch before a held move (`sweepHeads`, `noteHead` → `headNow`, `diskDrift`, `peers`). Summary `drift` (live chats, not set aside — `driftOf`), `headNow`; a `drift` alert for a chat at work (`driftNotify`); the chip clicked sets it aside (`driftAcks`, `POST /api/sessions/:id/drift`). → `drift.test.mjs`, `branch-drift.mjs` |
-| Plan usage | `GET https://api.anthropic.com/api/oauth/usage`, Claude Code's bearer, never to the page; `USAGE=off` off (`usageWindows`): a money cap's `used`, `limit`, `currency`; `five_hour` the session; `severity`, `active`, `products`, `credits`. Polled, kept (`pollUsage`, `usage.json`). Tokens: `server/tokens.mjs`. → `usage.test.mjs`, `tokens.test.mjs` |
+| Plan usage | `GET https://api.anthropic.com/api/oauth/usage`, Claude Code's bearer, never to the page; `USAGE=off` off (`usageWindows`): a money cap's `used`, `limit`, `currency`; `five_hour` the session. Polled, every window in `board.db` (`usageHistory`); a row a reply (`server/tokens.mjs`). → `usage.test.mjs`, `tokens.test.mjs` |
 | Chat from the board | a holder runs `claude --resume <id>` or `claude` in the chat's cwd through `RUN_SHELL`, tied to its session by pid. **A folder whose Taskfile launches claude** starts new chats as `task <name>` (`GET /api/launchers?cwd=`, `task --list --json` cached by mtime, `TASK_BIN`; `POST /api/terminals {cwd, task}`) — only where Claude Code trusts the folder or one above it to the repo's root (2026-10-16, 2026-11-06; `claudeTrusts`, `CLAUDE_JSON`): claude is a *descendant* of the PTY's pid, as under a wrapper that does not exec (2026-11-04; `untied`), found by `ps` (`linkTermToRegistry`, `t.claudePid`), the launcher's name kept (`noteEnv` → `s.env`); a resume never goes through task. **`/clear` or `/resume` in a drawer** gives the pid a new session id: `linkTermToRegistry` moves the holder and its live zsh holders, pushing **both** chats (`terminal` event). **A /clear ticks the chat it left done** (2026-10-10; `clearedFrom`, `tickCleared`): once the new transcript begins with the command at or after the old one's last word; not a /resume or a fork. → `clear-done.test.mjs` |
 
 **Never written: anything under `~/.claude`.** The fake claude refuses the real one too (by device and inode, at
@@ -473,7 +473,7 @@ CLAUDE_DIR or above). A chat's folder in it is refused where the board would wri
   way out (`focusCatch`). A /clear carries a slot (`loadRegistry`). → `pinned.mjs`, `priority.test.mjs`.
 * **Snooze** (2026-11-24, round XXX; the server's `snoozed`, `woke` → `snooze`, `wokeAt`; `POST …/snooze {until | on, pr |
   undo}`): rank `snoozed`, a lane after Done, folded (`prefs.zzLane`), soonest first; counted nowhere (`asleep`: the
-  filters, `wanting`, `nextQueue`, `postState`, the overview; `hushOf` quiet). Its menu (`snoozeMenu`, digits by
+  filters, `wanting`, `postState`, the overview; `hushOf` quiet). Its menu (`snoozeMenu`, digits by
   `ctxRow`'s `key`): times by `prefs.mornings`, `#zzPick`, a PR come round, its checks, the reply, its monitor; ⌥⌘S,
   `#zzBtn`, the card's moon (`nap`, a part on), the launcher, the banner's *In an hour* (`peixSnooze`). **The server ends it** (`wakeWhy`, `wakeCheck`: in
   `schedulePush`, the poll, a timer): a question or your word quietly; its time or event as `wokeAt`, a word in
@@ -504,7 +504,7 @@ CLAUDE_DIR or above). A chat's folder in it is refused where the board would wri
   `peix.state().timeline`. → `timeline.mjs`.
 * **The status bar is the machine at the window's foot** (2026-10-09; `#sbar`, `renderBar`): `#sbFind` (`#sbList`,
   `#filters`), `#sbLeft` (the connection `bar.conn`, its fish the SSE light; the About box, `detailsText`: no chat,
-  path or address → `about-details.mjs`; `nextSeg`, `ICON.watch`, `chatSeg`), `#sbPeople`, `#sbSwim`, `#sbRight` (the
+  path or address → `about-details.mjs`; `chatSeg`), `#sbPeople`, `#sbSwim`, `#sbRight` (the
   machine, `prefs.barStats`, `GET /api/stats?want=…` every 3 s; the usage, `usageSeg`; `#sbAwake`,
   `#sbLid`; the clock). `#sbLeft` and `#sbRight` are drawn by markup (`setHtml`); **`#filters` and `#people` are never
   redrawn by the bar**. **The fish** (`swimAt(n)`): one `swim` animation whose pace is its length (`swimPaceTo`, never
@@ -519,7 +519,7 @@ CLAUDE_DIR or above). A chat's folder in it is refused where the board would wri
   and *gone fishing*'s catch (`fishing`; `onAlert` holds reply and pr). Off by default: a fish per chat (`prefs.laneSchool`) and the seabed (`prefs.laneBed`).
   → `while-out.mjs`, `gone-fishing.mjs`, `lane-school.mjs`, `lane-seabed.mjs`.
 * **The plan usage is asked** (`loadUsage()`): on load, each `USAGE_EVERY_MS` shown, after a reset, back; failing,
-  backing off, `.stale`. **Nothing estimated** (2026-11-29, `usagePanel`); a card's tokens filled after the render
+  backing off, `.stale`. **Nothing estimated** (2026-11-29); a card's tokens filled after the render
   (`fillTokens`). → `usage-bar.mjs`.
 * **The chat's panel is `#room`** (2026-10-17; `chatOpen`, non-modal, from `#sbChat`): messages by `chatMd` alone (no
   raw HTML; links https/mailto, to the browser; `chatPicsFill`), polls, reactions, the admin's people
@@ -535,10 +535,11 @@ CLAUDE_DIR or above). A chat's folder in it is refused where the board would wri
   (2026-11-01; `zg`): WebGL2 made and let go with the dialog **by hand** (`zgLetGo`), else 2D (`zeDraw`); what moves
   on a batcher (`zgBatch`), **never a canvas handed to WebGL a frame**; blur by layer. Calm under reduced motion
   (`zeCalm`); **no sound outlives it** (`zeHush`). → `ze-*.mjs`.
-* **State lives in four places**: the server's `~/Library/Application Support/peixAIrada/state.json` (`STATE_FILE`:
-  whatever the board decides) and the user's `~/.config/peixairada/config.json` (the setup, below) — both shared by
-  the app and every browser —; the browser's `localStorage` `peixairada-prefs` (the keys are the `prefs` literal, and
-  old ones are deleted on load); `sessionStorage` the tabs (below). `renderHead` re-runs on every SSE update — anything
+* **State lives in five places**: the server's `~/Library/Application Support/peixAIrada/state.json` (`STATE_FILE`:
+  whatever the board decides; `board.db` what it learns, 2026-12-01, `server/db.mjs`: opened in `main()`, a feature's
+  tables by `migrate(name, steps)` → `db.test.mjs`) and the user's `~/.config/peixairada/config.json` (the setup, below) — both shared by
+  the app and every browser —; the browser's `localStorage` `peixairada-prefs` (the `prefs` literal's keys,
+  old ones deleted on load); `sessionStorage` the tabs (below). `renderHead` re-runs on every SSE update — anything
   it renders reads its state from prefs. **`state`'s keys are declared in its literal**; add there, not at first use.
 * **The setup is the user's file; nothing about one Mac is in the code** (2026-09-28): `CONFIG_FILE` —
   `$XDG_CONFIG_HOME/peixairada/config.json`, **beside `STATE_FILE` when that is set**; the state file's old `config`
@@ -1030,7 +1031,7 @@ to the page, load it**: `check-page` only compiles, and a `const` read before it
   query asks, `FAKEGH_FAIL` —; `CLAUDE_BIN` `noclaude.mjs` unless `fake`; …), `USAGE=off`,
   `KEY_MODE=enforce`, a `ZDOTDIR` with no rc files. Up is its `listening` line (a port taken first moves it to a fresh
   one); stdin a pipe whose end stops it (`PEIX_TEST_PARENT`); `meta.env` is spread last. `waitFor(fn, {timeout, what})`, `srv.post(path, body)` and
-  `tmpDir()` are the tests' polls, POSTs and dirs (a bare `mkdtempSync` fails `npm run check`); every test process has
+  `tmpDir()` are the tests' polls, POSTs and dirs; every test process has
   its own state (`test/env.mjs`, preloaded). **A wait's timeout is for what never comes** (15 s by default, 2026-10-13).
 * **Test against the fake claude, not real chats**: `scripts/fakes/fakeclaude.mjs` via `CLAUDE_BIN` (`fake: true`) is
   instant and touches nothing; the real CLI, at no cost: `lib/reallab.mjs`. A test against the real `~/.claude` names it as `claudeDir` outright (read-only), uses

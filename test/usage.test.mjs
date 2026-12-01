@@ -3,6 +3,7 @@
 // came with no rolling window at all — the foot said "nothing reported" — and extra usage switched on.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { existsSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpDir } from '../lib/testserver.mjs';
 
@@ -267,8 +268,14 @@ test('a grant counted in dollars keeps its label and amounts', () => {
   ]);
 });
 
-test('the windows over time: a point where the number moved, a run as its ends, a gap left open (2026-11-29)', async () => {
-  const { noteSamples, usageSamples, SAMPLE_GAP_MS } = await import('../server.mjs');
+test('the windows over time: a point where the number moved, a run as its ends, a gap left open, every window kept (2026-12-01)', async () => {
+  const { closeDb, initUsageStore, noteSamples, openDb, usageHistory, usageSamples, SAMPLE_GAP_MS } =
+    await import('../server.mjs');
+
+  closeDb();
+  assert.equal(await openDb(':memory:'), true);
+  assert.equal(initUsageStore(), 2);
+
   const reset = new Date(Date.now() + 3 * 3600_000).toISOString();
   const t0 = Date.now() - 2 * 3600_000;
   const win = percent => [{ key: 'five_hour', label: 'session', percent, resetsAt: reset }];
@@ -281,17 +288,65 @@ test('the windows over time: a point where the number moved, a run as its ends, 
   noteSamples(win(12), t0 + 3 * step);
   noteSamples(win(12), t0 + 3 * step + SAMPLE_GAP_MS + 1); // after a gap: not joined to the one before
 
-  assert.deepEqual(usageSamples(win(12)).five_hour, [
+  // a second's jitter in resets_at is the same window
+  noteSamples(
+    [{ key: 'five_hour', percent: 12, resetsAt: new Date(Date.parse(reset) + 900).toISOString() }],
+    t0 + 4 * step + SAMPLE_GAP_MS,
+  );
+
+  const first = [
     [t0, 10, 0],
     [t0 + 2 * step, 10, 1],
     [t0 + 3 * step, 12, 1],
     [t0 + 3 * step + SAMPLE_GAP_MS + 1, 12, 0],
-  ]);
+    [t0 + 4 * step + SAMPLE_GAP_MS, 12, 1],
+  ];
 
-  // the next window — resets_at hours on — starts with nothing of the last
+  assert.deepEqual(usageSamples(win(12)).five_hour, first);
+
+  // the next window — resets_at hours on — starts with nothing of the last, and the last is history
   const next = new Date(Date.parse(reset) + 5 * 3600_000).toISOString();
 
-  noteSamples([{ key: 'five_hour', label: 'session', percent: 1, resetsAt: next }], t0 + 4 * 3600_000);
-  assert.deepEqual(usageSamples([{ key: 'five_hour', resetsAt: next }]).five_hour, [[t0 + 4 * 3600_000, 1, 0]]);
-  assert.deepEqual(usageSamples(win(12)), {}, "the old window's samples are no answer's now");
+  noteSamples([{ key: 'five_hour', label: 'session', percent: 1, resetsAt: next }], t0 + 6 * 3600_000);
+  assert.deepEqual(usageSamples([{ key: 'five_hour', resetsAt: next }]).five_hour, [[t0 + 6 * 3600_000, 1, 0]]);
+  assert.deepEqual(usageHistory('five_hour').windows, [], 'not over yet: no history');
+
+  assert.deepEqual(usageHistory('five_hour', 12, Date.parse(reset) + 3600_000).windows, [
+    { resetsAt: new Date(Date.parse(reset)).toISOString(), points: first },
+  ]);
+
+  closeDb();
+});
+
+test('usage.json, the file before the database, is moved in once and goes (2026-12-01)', async () => {
+  const { closeDb, initUsageStore, openDb, usageSamples } = await import('../server.mjs');
+  const file = join(tmp, 'usage.json');
+  const reset = new Date(Date.now() + 3600_000).toISOString();
+
+  writeFileSync(
+    file,
+    JSON.stringify({
+      samples: {
+        seven_day: {
+          resetsAt: reset,
+          points: [
+            [1000, 3, 0],
+            [2000, 4, 1],
+          ],
+        },
+      },
+    }),
+  );
+
+  closeDb();
+  assert.equal(await openDb(':memory:'), true);
+  assert.equal(initUsageStore(), 2);
+
+  assert.deepEqual(usageSamples([{ key: 'seven_day', resetsAt: reset }]).seven_day, [
+    [1000, 3, 0],
+    [2000, 4, 1],
+  ]);
+
+  assert.equal(existsSync(file), false, 'gone once it is in');
+  closeDb();
 });

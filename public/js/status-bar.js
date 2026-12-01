@@ -921,9 +921,18 @@ $('#sbar').addEventListener('click', event => {
 
   if (graphTab) {
     uGraphs.key = graphTab.dataset.ug;
+    uGraphs.back = 0;
     renderBar();
     return;
   } // the panel's graph: which window
+
+  const graphStep = event.target.closest('.upan [data-ugs]');
+
+  if (graphStep && !graphStep.disabled) {
+    uGraphs.back = Math.max(0, uGraphs.back + Number(graphStep.dataset.ugs));
+    renderBar();
+    return;
+  } // …and back through the ones that are over (2026-12-01)
 
   if (event.target.closest('.conn')) {
     aboutOpen();

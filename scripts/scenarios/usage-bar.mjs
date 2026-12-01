@@ -18,6 +18,9 @@ const STUB = chatId => `(() => {
     if (String(u).includes('/api/tokens')) {
       return answer({ ready: true, since: new Date(Date.now() - 84 * 3600e3).toISOString(), chats: { '${chatId}': [90, 465643, 7179079, 102265], 'not-a-chat-here': [1, 2, 3, 4] } });
     }
+    // the session's windows that are over (2026-12-01): one, from five hours before this one
+    if (String(u).includes('/api/usage/history')) return answer(String(u).includes('key=five_hour')
+      ? { windows: [{ resetsAt: soon(-4), points: [[ago(540), 2, 0], [ago(420), 20, 1], [ago(300), 41, 1]] }] } : { windows: [] });
     if (!String(u).includes('/api/usage')) return real(u, o);
     __usage.calls++;
     if (sessionStorage.getItem('usageMode') === 'fail') return answer({ error: 'keychain access refused (allow \`security\` when asked)' }, 503);
@@ -183,6 +186,39 @@ export default async function (ctx) {
   ctx.assert.equal((out.graph.d.match(/M/g) || []).length, 3, `a stroke after each gap: ${out.graph.d}`);
   ctx.assert.equal(out.graph.dots, 1, 'a poll joined to nothing on either side is a dot');
   ctx.assert.equal(out.graph.end, true, 'the last poll marked');
+
+  // ‹ the session before, from the database's history; › back to now
+  out.graphNow = await ctx.evaluate(
+    `[document.querySelector('#sbar .upan .ugn b').textContent, document.querySelector('#sbar .upan .ugc').textContent]`,
+  );
+
+  ctx.assert.deepEqual(
+    out.graphNow,
+    ['now', '8 points · a poll every 2 min, a run kept as its ends'],
+    'what the count counts',
+  );
+
+  await ctx.waitFor(`!document.querySelector('#sbar .upan [data-ugs="1"]').disabled`, {
+    what: 'a past session to step to',
+  });
+
+  await ctx.evaluate(`document.querySelector('#sbar .upan [data-ugs="1"]').click()`);
+
+  await ctx.waitFor(`document.querySelector('#sbar .upan .ugn b')?.textContent !== 'now'`, {
+    what: 'the session before',
+  });
+
+  out.graphBefore = await ctx.evaluate(
+    `({ span: document.querySelector('#sbar .upan .ugn b').textContent, count: document.querySelector('#sbar .upan .ugc').textContent, d: document.querySelector('#sbar .upan .ugr .ln')?.getAttribute('d') || '', now: !!document.querySelector('#sbar .upan .ugr .now'), older: document.querySelector('#sbar .upan [data-ugs="1"]').disabled })`,
+  );
+
+  ctx.assert.match(out.graphBefore.span, /^\w{3} \d\d:\d\d–\d\d:\d\d$/, 'its day and its five hours');
+  ctx.assert.equal(out.graphBefore.count, '3 points · a poll every 2 min, a run kept as its ends · ended at 41%');
+  ctx.assert.equal((out.graphBefore.d.match(/L/g) || []).length, 2, 'its own line');
+  ctx.assert.equal(out.graphBefore.now, false, 'no now in a window that is over');
+  ctx.assert.equal(out.graphBefore.older, true, 'nothing kept before it');
+  await ctx.evaluate(`document.querySelector('#sbar .upan [data-ugs="-1"]').click()`);
+  await ctx.waitFor(`document.querySelector('#sbar .upan .ugn b')?.textContent === 'now'`, { what: 'back to now' });
 
   ctx.assert.deepEqual(out.panel.products, {
     left: '25% left',
