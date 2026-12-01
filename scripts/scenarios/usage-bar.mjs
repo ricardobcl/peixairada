@@ -839,11 +839,17 @@ export default async function (ctx) {
   ctx.assert.equal(out.many.projects[0][1], '1.6M');
 
   out.manyHead = await ctx.evaluate(
-    `(head => [head.firstElementChild.textContent, head.lastElementChild.firstChild.textContent, head.querySelector('small')?.textContent])(document.querySelector('#sbar .upan .uproj .h'))`,
+    `(head => [head.firstElementChild.textContent, head.lastElementChild.textContent, head.lastElementChild.title])(document.querySelector('#sbar .upan .uproj .h'))`,
   );
 
   ctx.assert.match(out.manyHead[0], /^since \w{3} \d\d:\d\d$/, 'the since alone on the left');
-  ctx.assert.deepEqual(out.manyHead.slice(1), ['tokens', 'in + out'], 'what the tokens are, under their title');
+
+  ctx.assert.deepEqual(
+    out.manyHead.slice(1),
+    ['tokens', "in + out: the input and output tokens, the cache's writes and reads aside"],
+    "what the tokens are, on their title's hover",
+  );
+
   ctx.assert.equal(out.many.more, '+32 projects21.2M ›', 'the rest, their tokens summed: 40 100 × (1 + … + 32)');
 
   out.bars = await ctx.evaluate(
