@@ -1,6 +1,6 @@
 // The tokens' scan against everything that can happen while it runs (2026-12-01, the review): Forget… pressed, the
-// tokens turned off and on, a reply written and its file's poll — each a scan that took over, or a file read at the
-// scan's end, never counts lost behind a scan that said it was done.
+// tokens turned off and on, the models turned on, a reply written and its file's poll — each a scan that took over, or
+// a file read at the scan's end, never counts lost behind a scan that said it was done.
 import './env.mjs'; // first: server.mjs reads where its state lives as it is imported
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -35,6 +35,8 @@ const line = (id, output) =>
     },
   })}\n`;
 
+const { tokensKept } = await import('../server/tokens.mjs');
+
 const output = () => Object.values(tokensSince(0).chats).reduce((sum, counts) => sum + counts[3], 0);
 const done = () => waitFor(() => tokensSince(0).ready, { what: 'the scan done', timeout: 5000 });
 
@@ -64,6 +66,16 @@ test('the tokens off and on while the scan runs: the new scan reads everything',
   trackingChanged({ tokens: false });
   await done();
   assert.equal(output(), 30);
+});
+
+test('the models turned on while the scan runs: the files it had passed read again, each reply counted once', async () => {
+  await fresh();
+  scanTokens(); // the first file read now, before the switch: no model
+  setTracking({ tokens: true, model: true });
+  trackingChanged({ tokens: true });
+  await done();
+  assert.equal(output(), 30, 'counted once');
+  assert.deepEqual([tokensKept().replies, tokensKept().models], [3, 3], 'the first file given its model too');
 });
 
 test("a reply written while the scan runs, its file's poll during it: read at the scan's end", async () => {

@@ -166,6 +166,13 @@ export default async function (ctx) {
     /On, what they keep is saved on this computer in an SQLite database, board\.db, in /,
   );
 
+  // found by what it is kept in (2026-12-01): the Kept row answers a search for the database
+  out.dbFound = await ctx.evaluate(
+    `(q => { q.value = 'sqlite'; q.dispatchEvent(new Event('input')); const found = !document.querySelector('#keptRow').classList.contains('nomatch'); q.value = ''; q.dispatchEvent(new Event('input')); return found; })(document.querySelector('#sq'))`,
+  );
+
+  ctx.assert.equal(out.dbFound, true, "a search for 'sqlite' finds the Kept row");
+
   ctx.assert.deepEqual(out.paneOff, {
     on: [false, false, false, false, false],
     subOff: [true, true, true],
@@ -306,6 +313,19 @@ export default async function (ctx) {
     if (now.names && now.model) break;
     await ctx.sleep(100);
   }
+
+  // a save refused (2026-12-01): the tokens back on, and their details with them — as the server still has them
+  await ctx.evaluate(
+    `(real => { window.fetch = (u, o) => { if (String(u).includes('/api/tracking') && o?.method === 'PUT') { window.fetch = real; return Promise.resolve(new Response(JSON.stringify({ error: 'refused here' }), { status: 500, headers: { 'content-type': 'application/json' } })); } return real(u, o); }; })(window.fetch)`,
+  );
+
+  await ctx.evaluate(`document.querySelector('#trackTokens').click()`);
+  await ctx.waitFor(`!document.querySelector('#trackSure').hidden`, { what: 'the tokens asked' });
+  await ctx.evaluate(`document.querySelector('#trackYes').click()`);
+  await ctx.waitFor(`document.querySelector('#trackTokens').checked`, { what: 'the tokens back on' });
+  out.tokensRefused = (await pane()).on;
+  ctx.assert.deepEqual(out.tokensRefused, [true, true, true, false, true], 'the details back as they were');
+  ctx.assert.equal((await tracked()).names, true, 'the server never heard');
 
   await ctx.evaluate(`document.querySelector('#trackTokens').click()`);
   await ctx.waitFor(`!document.querySelector('#trackSure').hidden`, { what: 'the tokens asked' });

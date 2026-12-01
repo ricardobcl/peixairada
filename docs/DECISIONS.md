@@ -41,6 +41,26 @@ server. Btw I want the actual icon to be the same as in the app."*
 * Checked: `key.test.mjs` — the icon open, an .ico, kept by the browser, and `/favicon.svg` beside it still keyed; the
   script's output byte for byte the file; `npm run check`.
 
+## Decisions of 2026-12-01, after the details — the day's usage switches, reviewed
+
+Pedro: *"Review the code & improve."* — read over this session's four commits since the review before (the model, the
+interval, the folder's link, the details off with the tokens).
+
+* **A refused save of the tokens off ticks their details back** (`setTrack`'s `takes`): they were unticked at the
+  click, and only the tokens came back — the page said the details were off while the server still had them on, till
+  the next event. Greyed meanwhile, so no click of theirs can be lost by putting them back.
+* **The models turned on mid-scan are tested** (`tokens-scan.test.mjs`): the file the scan had passed is read again
+  and given its model, each reply counted once — without the read positions dropped, it fails.
+* **A search for the database finds the Kept row** (`data-kw`: database, sqlite, board.db): the group's foot that
+  says it is hidden while searching.
+* **The folder's link clicked before the pane heard where asks then** (`loadTracking`), else says it could not; and
+  `trackingChanged`'s tokens branch no longer returns `dropTokens()`'s value, as if it mattered.
+* Looked at and kept: the upsert's `WHERE` writes nothing on an ordinary line; `tokensKept`'s count of models scans
+  the replies, asked only by the pane and a switch's save; the link takes the ring (`a[href]`'s).
+* Checked: `usage-bar.mjs` — a refused save puts the tokens and their details back (fails on the commit before), the
+  search for *sqlite*; `tokens-scan.test.mjs`, `tracking.test.mjs`, `tokens.test.mjs`, `page-load.test.mjs`;
+  `settings-panes.mjs`; `npm run check`. No `CLAUDE.md` line: no new rule.
+
 ## Decisions of 2026-12-01, after the link — the tokens off turn their details off
 
 Pedro: *"when disabling tokens per chat it should untoggle eveything else and it should be the default behaviour"*

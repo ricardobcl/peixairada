@@ -297,7 +297,11 @@ export function trackingChanged(before) {
 
   if (['tokens', 'names', 'projects', 'model'].some(stopped)) {
     tx(() => {
-      if (stopped('tokens')) return dropTokens();
+      if (stopped('tokens')) {
+        dropTokens(); // the details with it
+        return;
+      }
+
       if (stopped('model')) stmt('UPDATE replies SET model = NULL WHERE model IS NOT NULL').run();
       if (!stopped('names') && !stopped('projects')) return;
       if (!keepsChats()) stmt('DELETE FROM chats').run();

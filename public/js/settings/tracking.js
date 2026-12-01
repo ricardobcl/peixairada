@@ -133,9 +133,17 @@ async function setTrack(kind, on) {
   const was = !!state.tracking?.[kind];
   const ask = ++track.asks;
 
-  state.tracking = { ...state.tracking, [kind]: on };
-  // the tokens off take their details with them (2026-12-01), as the server does: unticked at the click
-  if (kind === 'tokens' && !on) for (const sub of TRACK_SUB) state.tracking[sub] = false;
+  // the tokens off take their details with them (2026-12-01), as the server does: unticked at the click — and, the
+  // save refused, ticked back as they were (greyed meanwhile, so no click of theirs to keep)
+  const takes =
+    kind === 'tokens' && !on ? Object.fromEntries(TRACK_SUB.map(sub => [sub, !!state.tracking?.[sub]])) : {};
+
+  state.tracking = {
+    ...state.tracking,
+    [kind]: on,
+    ...Object.fromEntries(Object.keys(takes).map(sub => [sub, false])),
+  };
+
   showTracking();
   if (track.out++) track.crossed = true;
 
@@ -148,7 +156,7 @@ async function setTrack(kind, on) {
       track.kept = data.kept;
     }
   } catch (error) {
-    state.tracking = { ...state.tracking, [kind]: was }; // this one back as it was, the others as they are
+    state.tracking = { ...state.tracking, [kind]: was, ...takes }; // this one back as it was, the others as they are
     note($(TRACK[kind]), `Could not save the switch: ${error.message}`, true);
   } finally {
     track.out--;
@@ -191,9 +199,11 @@ $('#trackYes').onclick = () => {
 
 $('#settings').addEventListener('close', () => trackSure(null));
 
-$('#dbDir').addEventListener('click', event => {
+$('#dbDir').addEventListener('click', async event => {
   event.preventDefault();
+  if (!track.db) await loadTracking(); // clicked before the pane heard where: asked now
   if (track.db) openExternal(fileUrl(track.db.dir));
+  else note($('#dbDir'), 'Could not ask the board where it keeps it', true);
 });
 
 const keptSure = on => {
