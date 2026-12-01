@@ -262,7 +262,7 @@ async function loadHistory(key) {
 function uGraphHtml(ws, lead) {
   const timed = ws.filter(win => uStart(win) && win.resetsAt);
 
-  if (!timed.length) return '';
+  if (!timed.length || !state.tracking?.usage) return ''; // not kept, nothing to draw (2026-12-01)
 
   if (!timed.some(win => win.key === uGraphs.key)) {
     uGraphs.key = (lead || timed[0]).key;
@@ -355,6 +355,13 @@ function fillTokens(root = document) {
 }
 
 async function loadTokens() {
+  if (!state.tracking?.tokens) {
+    tokens.data = null;
+    fillTokens();
+    if (bar.open) renderBar();
+    return;
+  } // not tracked (2026-12-01): no counts, on the cards or in the panel
+
   try {
     tokens.data = await api('GET', `/api/tokens?since=${Math.round(tokSince())}`);
   } catch {} // the cards keep what they showed
@@ -432,10 +439,21 @@ function usagePanel() {
 
   const asked = usage.data.fetchedAt ? hhmm(usage.data.fetchedAt) : '';
 
-  return `<div class="sbpanel upan"><div class="uhd"><span>plan usage</span><span>${usage.err ? `kept from ${esc(asked)}` : `asked ${esc(asked)}`}</span></div>${usage.err ? `<div class="uerr">${esc(usage.err)}</div>` : ''}${verdict ? `<div class="uverd"><b>${esc(verdict.head)}</b><span>${esc(verdict.say)}</span></div>` : ''}<div class="uws">${order.map(uRow).join('')}</div>${uGraphHtml(
+  return `<div class="sbpanel upan"><div class="uhd"><span>plan usage</span><span>${usage.err ? `kept from ${esc(asked)}` : `asked ${esc(asked)}`}</span></div>${usage.err ? `<div class="uerr">${esc(usage.err)}</div>` : ''}${verdict ? `<div class="uverd"><b>${esc(verdict.head)}</b><span>${esc(verdict.say)}</span></div>` : ''}<div class="uws">${order.map(uRow).join('')}</div>${uTrackHtml()}${uGraphHtml(
     ws.filter(win => !uGrant(win)),
     verdict?.win,
   )}${uProductsHtml()}${uProjectsHtml()}${uCreditsHtml()}</div>`;
+}
+
+/** What is not tracked, said once, with the way there (2026-12-01): each kind is off until turned on. */
+function uTrackHtml() {
+  const not = [!state.tracking?.usage && 'plan usage over time', !state.tracking?.tokens && 'tokens per chat'].filter(
+    Boolean,
+  );
+
+  return not.length
+    ? `<div class="utrack">Not tracked: ${not.join(', ')}. <button type="button" data-track>Settings › Usage</button></div>`
+    : '';
 }
 
 async function loadUsage() {

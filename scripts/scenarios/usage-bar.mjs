@@ -111,6 +111,71 @@ export default async function (ctx) {
 
   ctx.assert.equal(out.rest.open, false, 'the panel out of sight');
 
+  // Nothing tracked (2026-12-01, every kind off until turned on): no count on a card, no graph or projects in the panel,
+  // and the way to turn them on — Settings › Usage, its switches off, the details off with the tokens
+  await click();
+  await ctx.waitFor(`!!document.querySelector('#sbar .upan .utrack')`, { what: 'what is not tracked' });
+
+  out.untracked = await ctx.evaluate(
+    `({ say: document.querySelector('#sbar .upan .utrack').textContent, graph: !!document.querySelector('#sbar .upan .ugraph'), projects: !!document.querySelector('#sbar .upan .uproj'), card: document.querySelector('#slist > .card[data-id="${ctx.fixture.chats[0].id}"] .otk')?.textContent })`,
+  );
+
+  ctx.assert.deepEqual(out.untracked, {
+    say: 'Not tracked: plan usage over time, tokens per chat. Settings › Usage',
+    graph: false,
+    projects: false,
+    card: '',
+  });
+
+  await ctx.evaluate(`document.querySelector('#sbar .upan [data-track]').click()`);
+
+  await ctx.waitFor(
+    `document.querySelector('#settings').open && !document.querySelector('#spUsage').hidden && document.querySelector('#keptWord').textContent !== '…'`,
+    {
+      what: 'Settings › Usage',
+    },
+  );
+
+  const pane = () =>
+    ctx.evaluate(
+      `({ on: ['#trackUsage', '#trackTokens', '#trackChats', '#trackModel', '#trackCwd'].map(sel => document.querySelector(sel).checked), subOff: [...document.querySelectorAll('#spUsage .srow.sub')].map(row => row.classList.contains('off') && row.querySelector('input').disabled), kept: document.querySelector('#keptWord').textContent })`,
+    );
+
+  out.paneOff = await pane();
+
+  ctx.assert.deepEqual(out.paneOff, {
+    on: [false, false, false, false, false],
+    subOff: [true, true, true],
+    kept: 'Nothing kept',
+  });
+
+  await ctx.shot(
+    '0-settings-usage',
+    await ctx.evaluate(
+      `(r => ({ x: r.left, y: r.top, width: r.width, height: Math.min(r.height, 520) }))(document.querySelector('#settings').getBoundingClientRect())`,
+    ),
+  );
+
+  await ctx.evaluate(`document.querySelector('#trackUsage').click(); document.querySelector('#trackTokens').click()`);
+
+  await ctx.waitFor(
+    `![...document.querySelectorAll('#spUsage .srow.sub')].some(row => row.classList.contains('off'))`,
+    { what: 'the details open' },
+  );
+
+  ctx.assert.deepEqual((await pane()).on, [true, true, false, false, false]);
+  const tracked = async () => (await ctx.server.api('api/tracking')).body.tracking;
+
+  for (let tries = 0; tries < 50 && !(await tracked())?.tokens; tries++) await ctx.sleep(100);
+
+  ctx.assert.deepEqual(
+    await tracked(),
+    { usage: true, tokens: true, chats: false, model: false, cwd: false },
+    'the server has them: the setting is its own',
+  );
+
+  await ctx.evaluate(`document.querySelector('#settings').close()`);
+
   // The card's output tokens this week, from /api/tokens, written after the render
   const first = ctx.fixture.chats[0].id;
 

@@ -41,6 +41,35 @@ server. Btw I want the actual icon to be the same as in the app."*
 * Checked: `key.test.mjs` — the icon open, an .ico, kept by the browser, and `/favicon.svg` beside it still keyed; the
   script's output byte for byte the file; `npm run check`.
 
+## Decisions of 2026-12-01, after a plan limit's stop — what is tracked of your usage is yours to say, all off at first
+
+Pedro: *"Allow the user to tell what they want to track, it should be disabled by default."*
+
+* **Five switches, every one off** (`tracking` in the state file, `GET/PUT /api/tracking`, a `tracking` event; Settings ›
+  Usage): plan usage over time; tokens per chat; and, with them, chat names and projects, each reply's model, each
+  reply's folder — the details disabled, their rows `.off` with why, while the tokens are. The server's setting, as
+  notifications are, so every page and the app agree.
+* **Off is nothing kept, and nothing asked for it**: no samples (`noteSamples`), and the server's own 2-minute poll
+  waits (`pollUsage`) — a page open still asks, and the panel shows the limits as they are now; no reply read, counted
+  or watched (`scanTokens`, `tallyTokens`, `tokensTouched`), `/api/tokens` answering `off`; a detail off stores its
+  column as null, and chats no row.
+* **On catches up from the transcripts**: tokens turned on read what was written meanwhile, from each file's kept
+  position, or the last 31 days for one never read (`trackingChanged`); chats turned on are filled in for every chat
+  with replies.
+* **Forget…** (`POST /api/tracking/forget`, an in-page confirm): every point, reply, chat and read position deleted; a
+  kind still on starts again from the transcripts. A switch turned off keeps what was kept: forgetting is its own act.
+* **The panel says what is not tracked** (`uTrackHtml`), a link to the pane; no graph without the usage, no projects or
+  card counts without the tokens.
+* **A turn wrapped up on a plan limit names its window only from what is kept** (the stop of the entry below reads the
+  polled windows): with the usage not tracked it is a *plan limit*, back at its notice's time. Its test keeps the usage
+  on, as the window it names needs.
+* Checked: `tracking.test.mjs` (all off; nothing counted; tokens alone, no model, folder or name; the details on for
+  the next reply and the chat's row; the choice across a restart; forget), `usage.test.mjs` (a sample not tracked not
+  kept), `tokens.test.mjs` (every kind on), `usage-bar.mjs` (the panel untracked, its link to Settings › Usage, the
+  switches off and the details disabled, turned on by the real switches, the server holding them).
+* **Open:** the switches in the launcher's `SWITCHES`. Pedro's own board tracks nothing after this update until he
+  turns it on.
+
 ## Decisions of 2026-12-01, after the circle — a turn wrapped up on a plan limit stopped on it
 
 Pedro, of the theme chat's card, which said nothing after its turn ended on the session limit: *"Why didnt the session

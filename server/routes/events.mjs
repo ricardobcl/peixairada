@@ -15,7 +15,7 @@ import { pageStamp } from './page.mjs';
 import { projectList, sortedSummaries } from '../sessions.mjs';
 import { boardConfig } from '../setup.mjs';
 import { broadcast, sseClients } from '../sse.mjs';
-import { hiddenProjects, notificationsOn, pinned, priority } from '../state.mjs';
+import { hiddenProjects, notificationsOn, pinned, priority, tracking } from '../state.mjs';
 import { LOGIN_SHELL } from '../terminals/spawn.mjs';
 import { upd, updateState } from '../update.mjs';
 import { editorState } from '../zed.mjs';
@@ -63,6 +63,7 @@ export async function eventRoutes(req, res, url, path) {
       repos: repoUrls(),
       notify: NOTIFY,
       notifications: notificationsOn,
+      tracking,
       config: boardConfig(),
       chat: chatSummary(),
       lunch: lunchSummary(),

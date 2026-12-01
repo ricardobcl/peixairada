@@ -333,6 +333,8 @@ async function connect() {
     renderSetup();
     state.notifications = snapshot.notifications !== false;
     showNotify();
+    state.tracking = snapshot.tracking || {};
+    showTracking();
     takeUpdate(snapshot.update);
     pageFollows(snapshot);
     if (snapshot.awake) state.awake = awakeOf(snapshot.awake);
@@ -475,6 +477,12 @@ async function connect() {
     state.notifications = JSON.parse(event.data).on !== false;
     showNotify();
   });
+
+  es.addEventListener('tracking', event => {
+    state.tracking = JSON.parse(event.data).tracking || {};
+    showTracking();
+    trackingMoved();
+  }); // Settings › Usage, from this page or another
 
   es.addEventListener('update', event => takeUpdate(JSON.parse(event.data)));
 

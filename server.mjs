@@ -67,7 +67,9 @@ export {
   prLogs,
   prTurns,
   sessions,
+  setTracking,
   snoozed,
+  tracking,
   unlinked,
   worktreesMade,
 } from './server/state.mjs';

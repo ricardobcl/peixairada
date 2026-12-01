@@ -268,12 +268,20 @@ test('a grant counted in dollars keeps its label and amounts', () => {
 });
 
 test('the windows over time: a point where the number moved, a run as its ends, a gap left open, every window kept (2026-12-01)', async () => {
-  const { closeDb, initUsageStore, noteSamples, openDb, usageHistory, usageSamples, SAMPLE_GAP_MS } =
+  const { closeDb, initUsageStore, noteSamples, openDb, setTracking, usageHistory, usageSamples, SAMPLE_GAP_MS } =
     await import('../server.mjs');
 
   closeDb();
   assert.equal(await openDb(':memory:'), true);
   assert.equal(initUsageStore(), 1);
+
+  // off by default (2026-12-01): nothing kept
+  const early = new Date(Date.now() + 3600_000).toISOString();
+
+  setTracking({});
+  noteSamples([{ key: 'five_hour', percent: 5, resetsAt: early }], Date.now() - 60_000);
+  assert.deepEqual(usageSamples([{ key: 'five_hour', resetsAt: early }]), {}, 'not tracked, not kept');
+  setTracking({ usage: true });
 
   const reset = new Date(Date.now() + 3 * 3600_000).toISOString();
   const t0 = Date.now() - 2 * 3600_000;

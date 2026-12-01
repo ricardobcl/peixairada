@@ -13,7 +13,7 @@ import { join } from 'node:path';
 import { dbOpen, dbWhyNot, migrate, stmt, tx } from './db.mjs';
 import { PROJECTS_DIR } from './env.mjs';
 import { projectDir, summary } from './sessions.mjs';
-import { sessions } from './state.mjs';
+import { sessions, tracked } from './state.mjs';
 
 export const TOKENS_FIRST_MS = 31 * 86_400_000; // the first read's reach: a money cap's month
 const CHUNK = 1 << 20;
@@ -38,6 +38,7 @@ const TOKEN_STEPS = [
 
 const dirty = new Set();
 let ready = false;
+let scanning = false;
 
 /** The tables, from the boot once the database is open. */
 export const initTokenStore = () => migrate('tokens', TOKEN_STEPS);
@@ -78,12 +79,12 @@ function noteLine(chat, line) {
     String(id),
     chat,
     at,
-    typeof message.model === 'string' ? message.model : null,
+    tracked('model') && typeof message.model === 'string' ? message.model : null,
     count(usage.input_tokens),
     count(usage.cache_creation_input_tokens),
     count(usage.cache_read_input_tokens),
     count(usage.output_tokens),
-    typeof row.cwd === 'string' ? row.cwd : null,
+    tracked('cwd') && typeof row.cwd === 'string' ? row.cwd : null,
   );
 }
 
@@ -91,7 +92,7 @@ function noteLine(chat, line) {
 function noteChat(id) {
   const session = sessions.get(id);
 
-  if (!session) return;
+  if (!session || !tracked('chats')) return;
   const shown = summary(session);
 
   stmt(
@@ -161,19 +162,21 @@ function readFile(rel, size = null) {
 
 /** The folder's watch: a transcript written to. */
 export function tokensTouched(rel) {
-  if (chatOf(rel)) dirty.add(String(rel));
+  if (tracked('tokens') && chatOf(rel)) dirty.add(String(rel));
 }
 
 /** The registry's poll: what was appended since. */
 export function tallyTokens() {
-  for (const rel of dirty) readFile(rel);
+  if (tracked('tokens') && !scanning) for (const rel of dirty) readFile(rel);
   dirty.clear();
 }
 
 /** Once, after the boot: every transcript the database has not read to its end — a known one from its position, a new
  *  one touched within TOKENS_FIRST_MS from its start —, a file a turn. */
 export function scanTokens() {
-  if (!dbOpen()) return;
+  if (!dbOpen() || !tracked('tokens') || scanning) return;
+  scanning = true;
+  ready = false;
   const todo = [];
   const since = Date.now() - TOKENS_FIRST_MS;
 
@@ -212,12 +215,14 @@ export function scanTokens() {
   const next = () => {
     const item = todo.shift();
 
-    if (!item) {
-      // every chat with replies, as the board shows it now: a title or a folder that changed while nothing was written
-      tx(() => {
-        for (const { chat } of stmt('SELECT DISTINCT chat FROM replies').all()) noteChat(chat);
-      });
+    if (!tracked('tokens')) {
+      scanning = false;
+      return;
+    } // turned off halfway
 
+    if (!item) {
+      noteAllChats();
+      scanning = false;
       ready = true;
       return;
     }
@@ -229,11 +234,60 @@ export function scanTokens() {
   next();
 }
 
+/** Every chat with replies, as the board shows it now: a title or a folder that changed while nothing was written. */
+function noteAllChats() {
+  if (!tracked('chats')) return;
+
+  tx(() => {
+    for (const { chat } of stmt('SELECT DISTINCT chat FROM replies').all()) noteChat(chat);
+  });
+}
+
+/** Settings › Usage changed (2026-12-01): tokens turned on read what was written meanwhile — the transcripts keep it,
+ *  each file's position too —, chats turned on are filled in for every chat; turned off, nothing more is read. */
+export function trackingChanged(before) {
+  if (!dbOpen()) return;
+
+  if (!tracked('tokens')) {
+    ready = false;
+    dirty.clear();
+    return;
+  }
+
+  if (!before.tokens) scanTokens();
+  else if (!before.chats && !scanning) noteAllChats();
+}
+
+/** What is kept of the tokens, forgotten: every reply, chat and read position. Tracked still, the transcripts of the
+ *  last TOKENS_FIRST_MS are read again from their start. */
+export function forgetTokens() {
+  if (!dbOpen()) return;
+
+  tx(() => {
+    for (const table of ['replies', 'chats', 'transcript_reads']) stmt(`DELETE FROM ${table}`).run();
+  });
+
+  ready = false;
+  scanTokens();
+}
+
+/** How much is kept. */
+export const tokensKept = () =>
+  dbOpen()
+    ? {
+        replies: stmt('SELECT COUNT(*) AS n FROM replies').get().n,
+        chats: stmt('SELECT COUNT(*) AS n FROM chats').get().n,
+      }
+    : { replies: 0, chats: 0 };
+
+const NOT_TRACKED = 'not tracked: Settings › Usage';
+
 /** Each chat's four counts from `since` on, and whether the first read is done (till then, the counts are partial). */
 export function tokensSince(since) {
   const out = { ready, since: new Date(since).toISOString(), chats: {} };
 
   if (!dbOpen()) return { ...out, ready: false, off: dbWhyNot() };
+  if (!tracked('tokens')) return { ...out, ready: false, off: NOT_TRACKED };
 
   for (const row of stmt(
     'SELECT chat, SUM(input) AS input, SUM(cache_write) AS write, SUM(cache_read) AS read, SUM(output) AS output FROM replies WHERE at >= ? GROUP BY chat',
@@ -261,6 +315,7 @@ function aboutChats(ids) {
 /** Each chat's four counts a day from `since` on, the days in the asker's zone (`tz`, minutes east of UTC). */
 export function tokensByDay(since, tz = 0) {
   if (!dbOpen()) return { ready: false, off: dbWhyNot(), days: [], about: {} };
+  if (!tracked('tokens')) return { ready: false, off: NOT_TRACKED, days: [], about: {} };
   const shift = Math.max(-840, Math.min(840, Math.round(tz))) * 60_000;
 
   const days = stmt(

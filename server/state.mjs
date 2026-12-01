@@ -107,6 +107,20 @@ export function setNotificationsOn(value) {
   notificationsOn = value;
 }
 
+// What the board keeps of your usage (2026-12-01), each off until you turn it on in Settings › Usage: `usage` the plan's
+// limits polled over time (and the server polling for them with no page open), `tokens` each reply's four counts and
+// its chat, and with it `chats` each chat's name and project, `model` each reply's model, `cwd` each reply's folder.
+export const TRACKING_KINDS = ['usage', 'tokens', 'chats', 'model', 'cwd'];
+export let tracking = Object.fromEntries(TRACKING_KINDS.map(kind => [kind, false]));
+
+export function setTracking(value) {
+  tracking = Object.fromEntries(TRACKING_KINDS.map(kind => [kind, value?.[kind] === true]));
+}
+
+/** On, and — for what hangs off the tokens — the tokens on too. */
+export const tracked = kind =>
+  tracking[kind] === true && (['usage', 'tokens'].includes(kind) || tracking.tokens === true);
+
 // Whose move each PR you wrote or reviewed was at, and since when the board has known it: url -> { key, at }
 // (2026-09-28). A PR come round to you un-ticks the chats that mention it (isDone), weighed by `at` — kept here so a
 // restart does not hand a move the board had already shown back to GitHub's own clock (moveTurn).
@@ -266,6 +280,7 @@ export function loadState() {
     hiddenProjects = Array.isArray(st.hidden) ? st.hidden.filter(key => typeof key === 'string') : [];
     envs = st.envs || {};
     notificationsOn = st.notifications !== false;
+    setTracking(st.tracking);
     setSetup(st.config); // from before CONFIG_FILE — cleaned here, moved there by loadConfig
     prTurns = st.prTurns && typeof st.prTurns === 'object' ? st.prTurns : {};
     prLogs = st.prLogs && typeof st.prLogs === 'object' ? st.prLogs : {};
@@ -340,6 +355,7 @@ export function saveState() {
         hidden: hiddenProjects,
         envs,
         notifications: notificationsOn,
+        tracking,
         prTurns,
         prLogs: {},
         awake: awakeOn,

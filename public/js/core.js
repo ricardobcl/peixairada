@@ -67,6 +67,7 @@ const state = {
   unread: new Map(),
   entries: [],
   notifications: true,
+  tracking: {}, // what is tracked of your usage, the server's (2026-12-01)
   serverNotify: false,
   about: {},
   config: { roots: [], quick: null, projects: {} },

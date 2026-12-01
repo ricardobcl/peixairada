@@ -95,6 +95,7 @@ function settingsTab(tab) {
   $('#sbody').scrollTop = 0;
   if (sset.tab === 'chat') loadChatSet();
   if (sset.tab === 'lunch') loadLunchSet();
+  if (sset.tab === 'usage') loadTracking(); // how much is kept, as it is now
 
   if (sset.tab === 'term') {
     termFontFill();

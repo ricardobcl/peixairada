@@ -13,8 +13,18 @@ process.env.CLAUDE_DIR = join(tmp, 'claude');
 process.env.USAGE = 'off';
 process.env.NOTIFY = 'off';
 
-const { fold, newSession, summary, cronNext, pruneWakes, noteSamples, noticeReset, openDb, initUsageStore } =
-  await import('../server.mjs');
+const {
+  fold,
+  newSession,
+  summary,
+  cronNext,
+  pruneWakes,
+  noteSamples,
+  noticeReset,
+  openDb,
+  initUsageStore,
+  setTracking,
+} = await import('../server.mjs');
 
 // judged against the real clock, as tasks are: the lines date from a few minutes ago
 const t0 = Date.now() - 5 * 60_000;
@@ -403,6 +413,7 @@ const clockOf = date =>
 test('a turn Claude Code let wrap up on a plan limit stopped on it, back when its notice says (2026-12-01)', async () => {
   assert.equal(await openDb(':memory:'), true);
   initUsageStore();
+  setTracking({ usage: true }); // the windows as polled are kept only when asked for (2026-12-01)
   const session = live('wrap');
   const back = new Date(Date.parse(at(40)) + 26 * 60_000);
 

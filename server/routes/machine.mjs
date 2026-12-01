@@ -1,7 +1,17 @@
 // Routes: the board's own code, the machine, keeping it awake, the plan's usage.
 import { awakeState, keepAwake, readPower, setLid } from '../awake.mjs';
 import { json, jsonBody, NEXT } from '../http.mjs';
-import { autoUpdate, saveState, setAutoUpdate, setUpdateChannel } from '../state.mjs';
+import {
+  autoUpdate,
+  saveState,
+  setAutoUpdate,
+  setTracking,
+  setUpdateChannel,
+  tracking,
+  TRACKING_KINDS,
+} from '../state.mjs';
+import { dbOpen, dbWhyNot } from '../db.mjs';
+import { broadcast } from '../sse.mjs';
 import { machineStats } from '../stats.mjs';
 import {
   CHANNELS,
@@ -12,8 +22,8 @@ import {
   UPDATE_EVERY_MS,
   updateState,
 } from '../update.mjs';
-import { tokensByDay, tokensSince } from '../tokens.mjs';
-import { planUsage, usageHistory, usageSamples } from '../usage.mjs';
+import { forgetTokens, tokensByDay, tokensKept, tokensSince, trackingChanged } from '../tokens.mjs';
+import { forgetUsage, planUsage, usageHistory, usageKept, usageSamples } from '../usage.mjs';
 
 /** The board's own code, the machine's numbers, keeping it awake. */
 export async function machineRoutes(req, res, url, path) {
@@ -79,6 +89,12 @@ export async function machineRoutes(req, res, url, path) {
   return NEXT;
 }
 
+const trackingState = () => ({
+  tracking,
+  kept: { ...usageKept(), ...tokensKept() },
+  ...(dbOpen() ? {} : { off: dbWhyNot() }),
+});
+
 /** The plan's usage: the endpoint's numbers and the polled samples of each window (2026-11-29); a key's past windows
  *  (`/history?key=`, 2026-12-01); and each chat's four token counts since `?since=` (ms; the week's start, which the
  *  page has from the usage), else the last seven days. */
@@ -87,6 +103,32 @@ export async function usageRoute(req, res, url, path) {
     const { code, body } = await planUsage();
 
     return json(res, code, code === 200 ? { ...body, samples: usageSamples(body.windows) } : body);
+  }
+
+  // What is tracked (2026-12-01): every kind off until turned on, Settings › Usage; how much is kept; forgetting it
+  if (req.method === 'GET' && path === '/api/tracking') return json(res, 200, trackingState());
+
+  if (req.method === 'PUT' && path === '/api/tracking') {
+    const body = await jsonBody(req);
+    const asked = Object.entries(body).filter(([kind]) => TRACKING_KINDS.includes(kind));
+
+    if (!asked.length || asked.some(([, on]) => typeof on !== 'boolean')) {
+      return json(res, 400, { error: `expected {${TRACKING_KINDS.join('|')}: true|false}` });
+    }
+
+    const before = { ...tracking };
+
+    setTracking({ ...tracking, ...Object.fromEntries(asked) });
+    saveState();
+    trackingChanged(before);
+    broadcast('tracking', { tracking });
+    return json(res, 200, trackingState());
+  }
+
+  if (req.method === 'POST' && path === '/api/tracking/forget') {
+    forgetUsage();
+    forgetTokens();
+    return json(res, 200, trackingState());
   }
 
   if (req.method === 'GET' && path === '/api/usage/history') {

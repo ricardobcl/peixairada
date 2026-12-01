@@ -926,6 +926,13 @@ $('#sbar').addEventListener('click', event => {
     return;
   } // the panel's graph: which window
 
+  if (event.target.closest('.upan [data-track]')) {
+    bar.open = false;
+    renderBar();
+    settingsAt('usage', '#trackUsage');
+    return;
+  } // what is not tracked: where to turn it on (2026-12-01)
+
   const graphStep = event.target.closest('.upan [data-ugs]');
 
   if (graphStep && !graphStep.disabled) {

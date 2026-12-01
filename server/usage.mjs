@@ -2,6 +2,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { dbOpen, dbWhyNot, migrate, stmt, tx } from './db.mjs';
+import { tracked } from './state.mjs';
 import { CLAUDE_DIR, execFileP } from './env.mjs';
 
 // ---- Claude plan usage, for the chat list's footer: the numbers `/usage` shows in the CLI --------------
@@ -350,9 +351,9 @@ const USAGE_STEPS = [
 /** The table, from the boot once the database is open. */
 export const initUsageStore = () => migrate('usage', USAGE_STEPS);
 
-/** One answer's windows into the samples, at the time it was fetched. */
+/** One answer's windows into the samples, at the time it was fetched — while you keep them (`tracked('usage')`). */
 export function noteSamples(windows, at) {
-  if (!dbOpen() || !Array.isArray(windows) || !Number.isFinite(at)) return;
+  if (!tracked('usage') || !dbOpen() || !Array.isArray(windows) || !Number.isFinite(at)) return;
 
   tx(() => {
     for (const win of windows) {
@@ -416,6 +417,13 @@ export function usageSamples(windows) {
   return out;
 }
 
+/** What is kept of the plan's usage, forgotten (2026-12-01); how much there is. */
+export function forgetUsage() {
+  if (dbOpen()) stmt('DELETE FROM usage_samples').run();
+}
+
+export const usageKept = () => ({ points: dbOpen() ? stmt('SELECT COUNT(*) AS n FROM usage_samples').get().n : 0 });
+
 /** A key's windows that are over, newest first, each with its points — the panel's ‹ in the graph. */
 export function usageHistory(key, limit = 12, now = Date.now()) {
   if (!dbOpen()) return { windows: [], off: dbWhyNot() };
@@ -449,9 +457,15 @@ export function windowResetting(ms) {
 
 let pollFails = 0;
 
-/** The server's own ask, on and on; nothing under USAGE=off. */
+/** The server's own ask, on and on — only while the usage is kept (2026-12-01): with it off, the board asks only when a
+ *  page does, and this looks again each USAGE_POLL_MS. Nothing under USAGE=off. */
 export function pollUsage() {
   if (process.env.USAGE === 'off' || !(USAGE_POLL_MS > 0)) return;
+
+  if (!tracked('usage')) {
+    setTimeout(pollUsage, USAGE_POLL_MS).unref?.();
+    return;
+  }
 
   planUsage()
     .then(({ code }) => {

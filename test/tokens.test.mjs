@@ -64,6 +64,13 @@ test('four exact counts a chat, its agents into it, from a time on; what is appe
   let srv = await startTestServer({ claudeDir, dir, keep: true });
 
   try {
+    // every kind on (2026-12-01: each is off until asked for — tracking.test.mjs); kept in the state file across restarts
+    await srv.api('api/tracking', {
+      method: 'PUT',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ usage: true, tokens: true, chats: true, model: true, cwd: true }),
+    });
+
     const since = now - 120 * 60_000;
     const ask = async () => (await srv.api(`api/tokens?since=${since}`)).body;
 

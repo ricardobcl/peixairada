@@ -274,6 +274,23 @@
 #sbar .uproj .v.chat {
   color: var(--muted);
 }
+/* what is not tracked, and the way there (2026-12-01) */
+#sbar .utrack {
+  font-size: var(--fs-xs);
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+}
+#sbar .utrack button {
+  font: inherit;
+  color: var(--ink);
+  padding: 0;
+  border: 0;
+  background: none;
+  text-decoration: underline;
+  text-decoration-color: var(--line);
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
 #sbar .ucred {
   display: flex;
   justify-content: space-between;

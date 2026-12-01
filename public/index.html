@@ -127,6 +127,7 @@
       <button role="tab" data-tab="jira" aria-selected="false" aria-controls="spJira" id="stJira" tabindex="-1" style="--sic: var(--watch)"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><path fill-rule="evenodd" d="M1.5 3.5h13v3a1.5 1.5 0 0 0 0 3v3h-13v-3a1.5 1.5 0 0 0 0-3Zm1.5 1.5v.9a3 3 0 0 1 0 4.2V11h10v-.9a3 3 0 0 1 0-4.2V5Zm6 0h1.2v6H9Z"/></svg><span>Jira</span><b class="sn"></b></button>
       <button role="tab" data-tab="chat" aria-selected="false" aria-controls="spChat" id="stChat" tabindex="-1" style="--sic: var(--accent)"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 3.6A1.6 1.6 0 0 1 4.1 2h7.8a1.6 1.6 0 0 1 1.6 1.6v5.8A1.6 1.6 0 0 1 11.9 11H7.2l-3.2 3v-3a1.6 1.6 0 0 1-1.5-1.6Z"/></svg><span>Chat</span><b class="sn"></b></button>
       <button role="tab" data-tab="lunch" aria-selected="false" aria-controls="spLunch" id="stLunch" tabindex="-1" style="--sic: var(--working)"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M3.6 1.5v4.2c0 .9.6 1.6 1.4 1.8v7h1.4v-7c.8-.2 1.4-.9 1.4-1.8V1.5H6.7v3.8h-.6V1.5H5.3v3.8h-.6V1.5Zm7.9 0C10 2.1 9.2 3.8 9.2 6v3h1.6v5.5h1.4v-13Z"/></svg><span>Lunch</span><b class="sn"></b></button>
+      <button role="tab" data-tab="usage" aria-selected="false" aria-controls="spUsage" id="stUsage" tabindex="-1" style="--sic: var(--spend)"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 13.5h12V15H2Zm1-4h2.4V12H3Zm3.8-3h2.4V12H6.8Zm3.8-4H13V12h-2.4Z"/></svg><span>Usage</span><b class="sn"></b></button>
       <button role="tab" data-tab="system" aria-selected="false" aria-controls="spSystem" id="stSystem" tabindex="-1" style="--sic: var(--idle)"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><path fill-rule="evenodd" d="M8 .8 14 3v4.6c0 3.5-2.5 6.1-6 7.6-3.5-1.5-6-4.1-6-7.6V3Zm2.7 4.6L7.2 9 5.4 7.2 4.3 8.3l2.9 2.9 4.6-4.7Z"/></svg><span>Updates &amp; access</span><b class="sn"></b></button>
     </nav>
     <div class="sfootnav"><button type="button" id="keysBtn">Keyboard shortcuts <kbd>?</kbd></button><button type="button" id="tourBtn">Take the tour</button></div>
@@ -235,6 +236,20 @@
       <div class="spane" data-tab="lunch" hidden role="tabpanel" id="spLunch" aria-labelledby="stLunch">
         <h5 class="sph">Lunch</h5>
         <div id="lunchSet" class="setup"></div>
+      </div>
+      <div class="spane" data-tab="usage" hidden role="tabpanel" id="spUsage" aria-labelledby="stUsage">
+        <h5 class="sph">Usage</h5>
+        <section class="sgrp"><h6 class="sgh" id="sgTrack">Track</h6><div class="slist" role="group" aria-labelledby="sgTrack">
+          <div class="srow set" data-kw="usage track plan limits history graph session week poll"><label class="sl" for="trackUsage"><b>Plan usage over time</b><small>Your limits' percents, kept: the panel's graph and its past windows. The board then asks Claude every 2 minutes, a page open or not</small></label><input type="checkbox" class="sw" role="switch" id="trackUsage"></div>
+          <div class="srow set" data-kw="usage track tokens chat count output card project"><label class="sl" for="trackTokens"><b>Tokens per chat</b><small>Each reply's input, cache and output tokens, from this computer's transcripts: a card's output, the panel's projects</small></label><input type="checkbox" class="sw" role="switch" id="trackTokens"></div>
+          <div class="srow set sub" id="trackChatsRow" data-kw="usage track chat name title project folder"><label class="sl" for="trackChats"><b>Chat names and projects</b><small data-d="So a chat still counts for its project after it leaves the board" data-off="Only with tokens per chat"></small></label><input type="checkbox" class="sw" role="switch" id="trackChats"></div>
+          <div class="srow set sub" id="trackModelRow" data-kw="usage track model opus haiku fable"><label class="sl" for="trackModel"><b>Each reply's model</b><small data-d="Which model wrote it" data-off="Only with tokens per chat"></small></label><input type="checkbox" class="sw" role="switch" id="trackModel"></div>
+          <div class="srow set sub" id="trackCwdRow" data-kw="usage track folder cwd directory"><label class="sl" for="trackCwd"><b>Each reply's folder</b><small data-d="Where its line was written: it moves with a cd" data-off="Only with tokens per chat"></small></label><input type="checkbox" class="sw" role="switch" id="trackCwd"></div>
+        </div><p class="sgf">Each off until you turn it on. Kept in the board's database on this computer, never your prompts or Claude's replies.</p></section>
+        <section class="sgrp"><h6 class="sgh" id="sgKept">Kept</h6><div class="slist" role="group" aria-labelledby="sgKept">
+          <div class="srow set" id="keptRow" data-kw="usage forget delete kept clear data"><span class="sl"><b id="keptWord">…</b><small>A switch turned off keeps nothing more; this deletes what was kept. One still on starts again from the transcripts</small></span><button type="button" class="btn danger" id="keptForget" aria-expanded="false" aria-controls="keptSure">Forget…</button>
+            <div class="ssure" id="keptSure" role="group" aria-labelledby="keptSureSay" hidden><span id="keptSureSay">Every kept usage point, reply count and chat name is deleted.</span><button type="button" class="btn" id="keptNo">Cancel</button><button type="button" class="btn danger" id="keptYes">Forget it</button></div></div>
+        </div></section>
       </div>
       <div class="spane" data-tab="system" hidden role="tabpanel" id="spSystem" aria-labelledby="stSystem">
         <h5 class="sph">Updates &amp; access</h5>
@@ -365,6 +380,7 @@
 <!--#include file="js/list/search.js" -->
 <!--#include file="js/settings/settings.js" -->
 <!--#include file="js/settings/updates.js" -->
+<!--#include file="js/settings/tracking.js" -->
 <!--#include file="js/settings/key.js" -->
 <!--#include file="js/settings/card-lab.js" -->
 <!--#include file="js/themes.js" -->
