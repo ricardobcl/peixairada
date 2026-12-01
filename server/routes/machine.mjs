@@ -12,7 +12,7 @@ import {
   UPDATE_EVERY_MS,
   updateState,
 } from '../update.mjs';
-import { tokensSince } from '../tokens.mjs';
+import { tokensByDay, tokensSince } from '../tokens.mjs';
 import { planUsage, usageHistory, usageSamples } from '../usage.mjs';
 
 /** The board's own code, the machine's numbers, keeping it awake. */
@@ -95,6 +95,19 @@ export async function usageRoute(req, res, url, path) {
     if (!key) return json(res, 400, { error: 'expected ?key=, a window key' });
     return json(res, 200, usageHistory(key, Number(url.searchParams.get('limit')) || 12));
   }
+
+  if (req.method === 'GET' && path === '/api/tokens/days') {
+    const since = Number(url.searchParams.get('since'));
+
+    return json(
+      res,
+      200,
+      tokensByDay(
+        Number.isFinite(since) && since > 0 ? since : Date.now() - 30 * 86_400_000,
+        Number(url.searchParams.get('tz')) || 0,
+      ),
+    );
+  } // each chat's counts a day (2026-12-01), the last thirty days without a `since`
 
   if (req.method === 'GET' && path === '/api/tokens') {
     const since = Number(url.searchParams.get('since'));

@@ -2,7 +2,9 @@
 // writes, cache reads and output since a time, exact sums of its replies' usage: a reply written as several lines
 // counted once, its helper agents' replies into it, an API error's synthetic line and a reply from before `since` not
 // at all; what is appended later, once the folder's watch tells of it; and across a restart, the counts kept and what
-// was written while the server was down read at its boot. GET /api/usage/history answers from the same database.
+// was written while the server was down read at its boot. Per chat and project (2026-12-01): each chat's folder,
+// project folder and title kept beside its counts — still there once its transcript is gone —, and GET
+// /api/tokens/days, each chat's counts a day in the asker's zone. GET /api/usage/history answers from the database too.
 import './env.mjs'; // first: server.mjs reads where its state lives as it is imported
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -94,6 +96,44 @@ test('four exact counts a chat, its agents into it, from a time on; what is appe
     // no `since`: the last seven days
     assert.deepEqual((await srv.api('api/tokens')).body.chats[CHAT], [15, 240, 7800, 512], 'the early reply too');
 
+    // the chat as the board shows it, kept beside its counts: its folder, its project folder, its title
+    const about = (await srv.api('api/tokens')).body.about[CHAT];
+
+    assert.equal(about.cwd, '/tmp/a');
+    assert.equal(about.dir, '/tmp/a');
+    assert.ok(about.title, `a title: ${JSON.stringify(about)}`);
+
+    // a day each, in the asker's zone: the same replies, split where that zone's midnight falls
+    const replies = [
+      [125, [5, 50, 500, 5]],
+      [60, [2, 100, 1000, 40]],
+      [58, [1, 20, 2000, 60]],
+      [57, [3, 30, 300, 7]],
+      [1, [4, 40, 4000, 400]],
+    ];
+
+    for (const tz of [0, 600, -480]) {
+      const expected = {};
+
+      for (const [minutes, counts] of replies) {
+        const day = new Date(now - minutes * 60_000 + tz * 60_000).toISOString().slice(0, 10);
+
+        expected[day] = (expected[day] || [0, 0, 0, 0]).map((sum, index) => sum + counts[index]);
+      }
+
+      const days = (await srv.api(`api/tokens/days?since=${now - 200 * 60_000}&tz=${tz}`)).body;
+
+      assert.equal(days.tz, tz);
+
+      assert.deepEqual(
+        Object.fromEntries(days.days.map(row => [row.day, row.counts])),
+        expected,
+        `in UTC${tz >= 0 ? '+' : ''}${tz / 60}`,
+      );
+
+      assert.ok(days.days.every(row => row.chat === CHAT) && days.about[CHAT].dir === '/tmp/a');
+    }
+
     // the past windows of a key: none kept yet under USAGE=off, and a key is wanted
     assert.deepEqual((await srv.api('api/usage/history?key=five_hour')).body, { windows: [] });
     assert.equal((await srv.api('api/usage/history')).status, 400);
@@ -119,6 +159,23 @@ test('four exact counts a chat, its agents into it, from a time on; what is appe
       [11, 191, 7301, 1507],
       'the agent’s 3 · 30 · 300 · 7 still in, from the database',
     );
+
+    // the chat gone from the disk and so from the board: its counts and its project still there
+    await srv.stop();
+    unlinkSync(main);
+    srv = await startTestServer({ claudeDir, dir, keep: true });
+
+    const gone = await waitFor(
+      async () => {
+        const body = await ask();
+
+        return body.ready && body;
+      },
+      { what: 'the boot read' },
+    );
+
+    assert.deepEqual(gone.chats[CHAT], [11, 191, 7301, 1507]);
+    assert.equal(gone.about[CHAT].dir, '/tmp/a', 'its project, as the board last showed it');
   } finally {
     await srv.stop();
   }

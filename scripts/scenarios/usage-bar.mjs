@@ -16,7 +16,8 @@ const STUB = chatId => `(() => {
   const answer = (body, status = 200) => Promise.resolve(new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } }));
   window.fetch = (u, o) => {
     if (String(u).includes('/api/tokens')) {
-      return answer({ ready: true, since: new Date(Date.now() - 84 * 3600e3).toISOString(), chats: { '${chatId}': [90, 465643, 7179079, 102265], 'not-a-chat-here': [1, 2, 3, 4] } });
+      return answer({ ready: true, since: new Date(Date.now() - 84 * 3600e3).toISOString(), chats: { '${chatId}': [90, 465643, 7179079, 102265], 'not-a-chat-here': [1, 2, 3, 4] },
+        about: { 'not-a-chat-here': { cwd: '/tmp/gone-repo', dir: '/tmp/gone-repo', title: 'A chat long gone' } } });
     }
     // the session's windows that are over (2026-12-01): one, from five hours before this one
     if (String(u).includes('/api/usage/history')) return answer(String(u).includes('key=five_hour')
@@ -231,7 +232,12 @@ export default async function (ctx) {
     `four counts: ${JSON.stringify(out.panel.projects)}`,
   );
 
-  ctx.assert.ok(out.panel.projects.some(row => row[0] === 'not on the board'));
+  ctx.assert.ok(
+    out.panel.projects.some(row => row[0] === 'gone-repo') &&
+      out.panel.projects.some(row => row[0] === 'A chat long gone'),
+    `a chat the board no longer holds, under the project the database kept for it: ${JSON.stringify(out.panel.projects)}`,
+  );
+
   ctx.assert.equal(out.panel.credits, 'Usage credits offClaude waits at a limit');
 
   ctx.assert.ok(

@@ -3,7 +3,6 @@
 // came with no rolling window at all — the foot said "nothing reported" — and extra usage switched on.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { existsSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpDir } from '../lib/testserver.mjs';
 
@@ -274,7 +273,7 @@ test('the windows over time: a point where the number moved, a run as its ends, 
 
   closeDb();
   assert.equal(await openDb(':memory:'), true);
-  assert.equal(initUsageStore(), 2);
+  assert.equal(initUsageStore(), 1);
 
   const reset = new Date(Date.now() + 3 * 3600_000).toISOString();
   const t0 = Date.now() - 2 * 3600_000;
@@ -315,38 +314,5 @@ test('the windows over time: a point where the number moved, a run as its ends, 
     { resetsAt: new Date(Date.parse(reset)).toISOString(), points: first },
   ]);
 
-  closeDb();
-});
-
-test('usage.json, the file before the database, is moved in once and goes (2026-12-01)', async () => {
-  const { closeDb, initUsageStore, openDb, usageSamples } = await import('../server.mjs');
-  const file = join(tmp, 'usage.json');
-  const reset = new Date(Date.now() + 3600_000).toISOString();
-
-  writeFileSync(
-    file,
-    JSON.stringify({
-      samples: {
-        seven_day: {
-          resetsAt: reset,
-          points: [
-            [1000, 3, 0],
-            [2000, 4, 1],
-          ],
-        },
-      },
-    }),
-  );
-
-  closeDb();
-  assert.equal(await openDb(':memory:'), true);
-  assert.equal(initUsageStore(), 2);
-
-  assert.deepEqual(usageSamples([{ key: 'seven_day', resetsAt: reset }]).seven_day, [
-    [1000, 3, 0],
-    [2000, 4, 1],
-  ]);
-
-  assert.equal(existsSync(file), false, 'gone once it is in');
   closeDb();
 });

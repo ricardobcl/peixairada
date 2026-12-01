@@ -1,8 +1,8 @@
 // Claude plan usage: the numbers /usage shows, from the OAuth usage endpoint with Claude Code's own token.
-import { existsSync, readFileSync, unlinkSync } from 'node:fs';
-import { dirname, join } from 'node:path';
+import { existsSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { dbOpen, dbWhyNot, migrate, stmt, tx } from './db.mjs';
-import { CLAUDE_DIR, execFileP, STATE_FILE } from './env.mjs';
+import { CLAUDE_DIR, execFileP } from './env.mjs';
 
 // ---- Claude plan usage, for the chat list's footer: the numbers `/usage` shows in the CLI --------------
 // GET https://api.anthropic.com/api/oauth/usage with Claude Code's own OAuth token (the CLI's endpoint and
@@ -330,11 +330,10 @@ async function askUsage() {
 // the hours nobody looked. Per window — its key and its resets_at, a second's jitter between answers the same window
 // (ROLL_MS) —, the polled percents: a row where the number changed, a run of the same number kept as its first and last
 // poll, each row joined when the poll before it was at most SAMPLE_GAP_MS earlier — a gap is drawn as one, never
-// bridged. Every window is kept, the past ones too: `usageHistory`. usage.json, the file before, moved in once.
+// bridged. Every window is kept, the past ones too: `usageHistory`.
 export const USAGE_POLL_MS = Number(process.env.USAGE_POLL_MS || 120_000);
 export const SAMPLE_GAP_MS = 3 * USAGE_POLL_MS;
 const ROLL_MS = 10 * 60_000; // resets_at moves by a second between answers; a new window moves it by hours
-const USAGE_FILE = join(dirname(STATE_FILE), 'usage.json');
 
 const USAGE_STEPS = [
   `CREATE TABLE usage_samples (
@@ -346,39 +345,10 @@ const USAGE_STEPS = [
      joined INTEGER NOT NULL
    );
    CREATE INDEX usage_samples_window ON usage_samples (window, resets_at, at);`,
-  conn => {
-    // the file before (2026-11-29): its windows' points, as they were
-    if (!existsSync(USAGE_FILE)) return;
-    const read = JSON.parse(readFileSync(USAGE_FILE, 'utf8'));
-
-    const add = conn.prepare(
-      'INSERT INTO usage_samples (window, resets_at, at, percent, joined) VALUES (?, ?, ?, ?, ?)',
-    );
-
-    for (const [key, kept] of Object.entries(read?.samples || {})) {
-      const reset = Date.parse(kept?.resetsAt);
-
-      if (!Number.isFinite(reset) || !Array.isArray(kept.points)) continue;
-
-      for (const [at, percent, joined] of kept.points) {
-        if (Number.isFinite(at) && typeof percent === 'number') add.run(key, reset, at, percent, joined ? 1 : 0);
-      }
-    }
-  },
 ];
 
-/** The table, from the boot once the database is open; the old file goes once it is in. */
-export function initUsageStore() {
-  const version = migrate('usage', USAGE_STEPS);
-
-  if (version >= 2 && existsSync(USAGE_FILE)) {
-    try {
-      unlinkSync(USAGE_FILE);
-    } catch {}
-  }
-
-  return version;
-}
+/** The table, from the boot once the database is open. */
+export const initUsageStore = () => migrate('usage', USAGE_STEPS);
 
 /** One answer's windows into the samples, at the time it was fetched. */
 export function noteSamples(windows, at) {

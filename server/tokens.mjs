@@ -4,10 +4,16 @@
 // Kept, with how far each transcript has been read (`transcript_reads`): a restart reads only what was written since —
 // the first boot with the database reads every transcript touched in TOKENS_FIRST_MS, once. From then on, what the
 // folder's watch says was appended, on the registry's poll. Nothing is forgotten: the counts are history.
+// Per chat and per project (2026-12-01): each chat's folder, project folder and title as the board shows them
+// (`summary()`: the registry's folder while it runs, else the transcript's), kept in `chats` and brought up to date
+// whenever the chat writes — so a chat counts for its project after it has left the board, its transcript gone. Each
+// reply keeps its own line's folder too (`replies.cwd`, which moves with a `cd`), a fact for another attribution.
 import { closeSync, openSync, readdirSync, readSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { dbOpen, dbWhyNot, migrate, stmt, tx } from './db.mjs';
 import { PROJECTS_DIR } from './env.mjs';
+import { projectDir, summary } from './sessions.mjs';
+import { sessions } from './state.mjs';
 
 export const TOKENS_FIRST_MS = 31 * 86_400_000; // the first read's reach: a money cap's month
 const CHUNK = 1 << 20;
@@ -18,6 +24,7 @@ const TOKEN_STEPS = [
      chat TEXT NOT NULL,
      at INTEGER NOT NULL,
      model TEXT,
+     cwd TEXT,
      input INTEGER NOT NULL,
      cache_write INTEGER NOT NULL,
      cache_read INTEGER NOT NULL,
@@ -25,6 +32,7 @@ const TOKEN_STEPS = [
    );
    CREATE INDEX replies_at ON replies (at);
    CREATE INDEX replies_chat ON replies (chat, at);
+   CREATE TABLE chats (id TEXT PRIMARY KEY, cwd TEXT, dir TEXT, title TEXT, seen_at INTEGER NOT NULL);
    CREATE TABLE transcript_reads (path TEXT PRIMARY KEY, offset INTEGER NOT NULL, size INTEGER NOT NULL);`,
 ];
 
@@ -65,7 +73,7 @@ function noteLine(chat, line) {
   if (!Number.isFinite(at) || !id) return;
 
   stmt(
-    'INSERT OR IGNORE INTO replies (id, chat, at, model, input, cache_write, cache_read, output) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+    'INSERT OR IGNORE INTO replies (id, chat, at, model, input, cache_write, cache_read, output, cwd) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
   ).run(
     String(id),
     chat,
@@ -75,7 +83,20 @@ function noteLine(chat, line) {
     count(usage.cache_creation_input_tokens),
     count(usage.cache_read_input_tokens),
     count(usage.output_tokens),
+    typeof row.cwd === 'string' ? row.cwd : null,
   );
+}
+
+/** A chat's folder, project folder and title as the board shows them now — kept for when it is gone. */
+function noteChat(id) {
+  const session = sessions.get(id);
+
+  if (!session) return;
+  const shown = summary(session);
+
+  stmt(
+    'INSERT INTO chats (id, cwd, dir, title, seen_at) VALUES (?, ?, ?, ?, ?) ON CONFLICT (id) DO UPDATE SET cwd = excluded.cwd, dir = excluded.dir, title = excluded.title, seen_at = excluded.seen_at',
+  ).run(id, shown.cwd || null, projectDir(shown.cwd) || null, shown.title || null, Date.now());
 }
 
 /** What a transcript gained since its read position, complete lines only, in one transaction with the new position;
@@ -128,6 +149,8 @@ function readFile(rel, size = null) {
       stmt(
         'INSERT INTO transcript_reads (path, offset, size) VALUES (?, ?, ?) ON CONFLICT (path) DO UPDATE SET offset = excluded.offset, size = excluded.size',
       ).run(rel, pos - (carry ? carry.length : 0), size);
+
+      noteChat(chat);
     });
   } catch (error) {
     console.error('[peixairada] tokens', rel, error.message);
@@ -190,6 +213,11 @@ export function scanTokens() {
     const item = todo.shift();
 
     if (!item) {
+      // every chat with replies, as the board shows it now: a title or a folder that changed while nothing was written
+      tx(() => {
+        for (const { chat } of stmt('SELECT DISTINCT chat FROM replies').all()) noteChat(chat);
+      });
+
       ready = true;
       return;
     }
@@ -213,5 +241,39 @@ export function tokensSince(since) {
     out.chats[row.chat] = [row.input, row.write, row.read, row.output];
   }
 
+  out.about = aboutChats(Object.keys(out.chats));
   return out;
+}
+
+/** What the board knew of each chat: `{id: {cwd, dir, title}}` — its project when it is no longer on the board. */
+function aboutChats(ids) {
+  const about = {};
+
+  for (const id of ids) {
+    const row = stmt('SELECT cwd, dir, title FROM chats WHERE id = ?').get(id);
+
+    if (row) about[id] = { cwd: row.cwd, dir: row.dir, title: row.title };
+  }
+
+  return about;
+}
+
+/** Each chat's four counts a day from `since` on, the days in the asker's zone (`tz`, minutes east of UTC). */
+export function tokensByDay(since, tz = 0) {
+  if (!dbOpen()) return { ready: false, off: dbWhyNot(), days: [], about: {} };
+  const shift = Math.max(-840, Math.min(840, Math.round(tz))) * 60_000;
+
+  const days = stmt(
+    "SELECT strftime('%Y-%m-%d', (at + ?) / 1000, 'unixepoch') AS day, chat, SUM(input) AS input, SUM(cache_write) AS write, SUM(cache_read) AS read, SUM(output) AS output FROM replies WHERE at >= ? GROUP BY day, chat ORDER BY day, chat",
+  )
+    .all(shift, since)
+    .map(row => ({ day: row.day, chat: row.chat, counts: [row.input, row.write, row.read, row.output] }));
+
+  return {
+    ready,
+    since: new Date(since).toISOString(),
+    tz: shift / 60_000,
+    days,
+    about: aboutChats([...new Set(days.map(row => row.chat))]),
+  };
 }

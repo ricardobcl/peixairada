@@ -375,15 +375,22 @@ function uProjectsHtml() {
 
   const groups = new Map();
 
+  // a chat's project as the board shows it — the chat on the board, else what the database kept of it (2026-12-01:
+  // a chat gone from the board still counts for its project); grouped by its project folder, as the list groups
   for (const [id, counts] of Object.entries(data.chats)) {
     const session = state.sessions.get(id);
-    const name = session?.project || 'not on the board';
+    const kept = data.about?.[id];
+    const dir = session ? projDir(session.cwd) : kept?.dir;
+    const key = dir || '?';
 
-    if (!groups.has(name)) groups.set(name, { name, sum: [0, 0, 0, 0], chats: [] });
-    const group = groups.get(name);
+    if (!groups.has(key)) {
+      groups.set(key, { name: dir ? folderName(dir) : 'no folder known', sum: [0, 0, 0, 0], chats: [] });
+    }
+
+    const group = groups.get(key);
 
     counts.forEach((count, index) => (group.sum[index] += count));
-    group.chats.push({ title: session?.title || id.slice(0, 8), counts });
+    group.chats.push({ title: session?.title || kept?.title || id.slice(0, 8), counts });
   }
 
   if (!groups.size) return '';
