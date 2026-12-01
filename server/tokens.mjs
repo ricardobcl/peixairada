@@ -13,7 +13,7 @@ import { closeSync, openSync, readdirSync, readSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { dbOpen, dbWhyNot, migrate, stmt, tx } from './db.mjs';
 import { PROJECTS_DIR } from './env.mjs';
-import { projectDir, titleOf } from './sessions.mjs';
+import { nameOf, projectDir } from './sessions.mjs';
 import { broadcast } from './sse.mjs';
 import { sessions, tracked } from './state.mjs';
 
@@ -111,9 +111,9 @@ function noteChat(id) {
   const session = sessions.get(id);
 
   if (!session || !keepsChats()) return;
-  // its folder as `summary()` has it — the registry's while it runs —, its title by `titleOf`: not the whole summary,
-  // whose PRs, drawers and tickets this has no use for (2026-12-01, the review)
-  const shown = { cwd: session.live?.cwd || session.cwd, title: titleOf(session) };
+  // its folder as `summary()` has it — the registry's while it runs —; its name by `nameOf`, never the last prompt the
+  // board falls back on (2026-12-01): the switch keeps a chat's name, not your words
+  const shown = { cwd: session.live?.cwd || session.cwd, title: nameOf(session) };
   const project = tracked('projects'); // its folder and project, and its name, each by its own switch (2026-12-01)
 
   stmt(

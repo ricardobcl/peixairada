@@ -108,7 +108,8 @@ test('four exact counts a chat, its agents into it, from a time on; what is appe
 
     assert.equal(about.cwd, '/tmp/a');
     assert.equal(about.dir, '/tmp/a');
-    assert.ok(about.title, `a title: ${JSON.stringify(about)}`);
+    // no title but its prompt, *go*: no name kept — the board shows the prompt, the database never keeps it (2026-12-01)
+    assert.equal(about.title, null, `a prompt is not a name: ${JSON.stringify(about)}`);
 
     // a day each, in the asker's zone: the same replies, split where that zone's midnight falls
     const replies = [

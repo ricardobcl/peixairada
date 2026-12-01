@@ -35,7 +35,11 @@ test('off by default; turned on, counted from the transcripts; each detail only 
   const main = join(slug, `${CHAT}.jsonl`);
 
   mkdirSync(slug, { recursive: true });
-  writeFileSync(main, `${reply(30, 'r1', 10)}\n`);
+
+  writeFileSync(
+    main,
+    `${reply(30, 'r1', 10)}\n${JSON.stringify({ type: 'ai-title', sessionId: CHAT, aiTitle: 'Tracking test' })}\n`,
+  );
 
   const dir = tmpDir('peix-track-state-');
   let srv = await startTestServer({ claudeDir, dir, keep: true });

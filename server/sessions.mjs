@@ -223,11 +223,12 @@ function worktreeOf(session, cwd) {
 
 /** A chat's title as the board shows it — yours, its custom title, its PR's, Claude's, its last prompt (2026-12-01:
  *  apart from `summary()`, so the usage's chats take it without the rest). */
+/** A chat's name, never its words (2026-12-01): the titles before the last prompt — what the usage may keep of it. */
+export const nameOf = (session, prT = prTitle(session)) =>
+  titles[session.id] || session.customTitle || prT || session.title || null;
+
 export const titleOf = (session, prT = prTitle(session)) =>
-  titles[session.id] ||
-  session.customTitle ||
-  prT ||
-  session.title ||
+  nameOf(session, prT) ||
   session.lastPrompt ||
   forkTitle(session) ||
   (!session.lastActivity && session.alive ? '(no messages yet)' : '(untitled)');
