@@ -401,9 +401,9 @@ export default async function (ctx) {
 
   ctx.assert.deepEqual(out.panel.verdict, [
     'Ahead of pace.',
-    out.panel.verdict[1]?.startsWith('Fable’s week is 95% used with 50% of it gone. It resets ')
+    out.panel.verdict[1]?.startsWith('Fable’s week is at 95%. Spent evenly, it would be at 50% by now. It resets ')
       ? out.panel.verdict[1]
-      : 'Fable’s week is 95% used with 50% of it gone. It resets …',
+      : 'Fable’s week is at 95%. Spent evenly, it would be at 50% by now. It resets …',
   ]);
 
   ctx.assert.deepEqual(
@@ -431,7 +431,7 @@ export default async function (ctx) {
 
   ctx.assert.deepEqual(
     out.panel.rows.map(row => row.gone),
-    ['80% of it gone', '50% of it gone', '50% of it gone', ''],
+    ['even pace 80%', 'even pace 50%', 'even pace 50%', ''],
   );
 
   ctx.assert.match(out.panel.rows[0].reset, /^resets \d\d:\d\d · in 1h 0m$/);
@@ -579,7 +579,7 @@ export default async function (ctx) {
 
   ctx.assert.match(
     out.cap.verdict[1],
-    /^This month: \$225 of \$500 spent, with \d+% of it gone\. It resets /,
+    /^This month: \$225 of \$500 spent \(45%\)\. Spent evenly, it would be at \d+% by now\. It resets /,
     'in dollars',
   );
 

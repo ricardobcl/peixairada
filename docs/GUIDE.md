@@ -90,7 +90,7 @@ setup file, and how the pictures are made.
   the faces on your PRs, your plan's limits as one glyph (the session a pie inside the ring of the fullest other window —
   the week, a model's week, a spend cap), keeping the Mac awake (with the lid closed too, by Touch ID where sudo takes
   it), CPU and memory, and the time. A click on the glyph opens the usage panel: what is so (a limit reached and when
-  it is back, else the window furthest ahead of its clock), each window's use against how much of its time is gone —
+  it is back, else the window furthest ahead of its clock), each window's use against an even pace (where it would be by now, spent evenly) —
   in dollars for a cap in money —, its graph over time and the windows before it (‹ ›), the week by product, and your
   chats' tokens by project. Nothing in it is a forecast: every number is the usage call's or the clock's.
 - 🎭 **A new chat as an agent** — ⌥⌘N's *＋ new chat* (and its *new chat — no folder*) ends its line with *as Claude ▾*: click it, or type `@`, for the

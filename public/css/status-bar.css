@@ -69,6 +69,17 @@
 #sbar .uw .l3 {
   font-size: var(--fs-xs);
 }
+/* the bar's even-pace tick, beside its words: the mark says which they are (2026-12-01) */
+#sbar .uw .l3 .upk {
+  display: inline-block;
+  width: 2px;
+  height: 9px;
+  margin-right: 5px;
+  vertical-align: -1px;
+  border-radius: var(--r-1);
+  background: var(--ink);
+  opacity: 0.4;
+}
 #sbar .ubar {
   position: relative;
   height: 5px;
