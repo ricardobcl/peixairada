@@ -942,11 +942,18 @@ $('#sbar').addEventListener('click', event => {
     return;
   } // …and back through the ones that are over (2026-12-01)
 
-  if (event.target.closest('.upan [data-uall]')) {
-    uProj.all = !uProj.all;
+  const project = event.target.closest('.upan [data-uopen]');
+
+  if (project) {
+    uProj.open = uProj.open === project.dataset.uopen ? null : project.dataset.uopen;
     renderBar();
     return;
-  } // the projects past the first six, and back (2026-12-01)
+  } // a project's line: its counts and its chats, one at a time (2026-12-01)
+
+  if (event.target.closest('.upan [data-utable]')) {
+    uTableOpen();
+    return;
+  } // …and every project and chat (2026-12-01)
 
   if (event.target.closest('.conn')) {
     aboutOpen();

@@ -272,6 +272,7 @@ function uGraph(win, points = []) {
   const yAt = pct => y1 - (Math.min(Math.max(pct, 0), top) / top) * (y1 - y0);
   const topSaid = top < 100 ? (money ? uMoney(round, win.currency, Number.isInteger(round)) : `${round}%`) : null;
   let line = '';
+  let gaps = ''; // a gap in the polls dotted from the poll before it to the one after (2026-12-01): no value claimed
   const dots = [];
 
   points.forEach((point, index) => {
@@ -279,6 +280,12 @@ function uGraph(win, points = []) {
 
     line += `${point[2] && index ? 'L' : 'M'}${xAt(point[0]).toFixed(1)} ${yAt(share(point)).toFixed(1)}`;
     if (!(point[2] && index) && !next?.[2]) dots.push(point); // a poll joined to nothing: a dot, not a line
+
+    if (index && !point[2]) {
+      const before = points[index - 1];
+
+      gaps += `M${xAt(before[0]).toFixed(1)} ${yAt(share(before)).toFixed(1)}L${xAt(point[0]).toFixed(1)} ${yAt(share(point)).toFixed(1)}`;
+    }
   });
 
   const now = Math.round(xAt(Date.now())); // a whole pixel: the panel's markup moves only when the line does
@@ -314,7 +321,7 @@ function uGraph(win, points = []) {
         ? `<text x="${x0}" y="${y0 - 2}" class="ev">${esc(topSaid)}</text>`
         : '';
 
-  return `<svg class="ugr" viewBox="0 0 320 100" role="img" aria-label="${esc(`${win.label}: ${points.length} polled samples since ${say(start)}${money && last?.[3] != null ? `, ${uMoney(last[3], win.currency)} of ${uMoney(cap, win.currency)} at the last` : ''}${topSaid ? `, drawn to ${topSaid}` : ''}`)}"><line x1="${x0}" x2="${x1}" y1="${y0}" y2="${y0}" class="g"/><line x1="${x0}" x2="${x1}" y1="${(y0 + y1) / 2}" y2="${(y0 + y1) / 2}" class="g"/><line x1="${x0}" x2="${x1}" y1="${y1}" y2="${y1}" class="ax"/>${ends ? `<line x1="${x0}" y1="${y1}" x2="${x1}" y2="${y0}" class="even"/>` : ''}${ends && Date.now() <= end ? `<line x1="${now.toFixed(1)}" x2="${now.toFixed(1)}" y1="${y0 - 4}" y2="${y1}" class="now"/>` : ''}${line ? `<path d="${line}" class="ln" style="${ink}"/>` : ''}${dots.map(point => `<circle cx="${xAt(point[0]).toFixed(1)}" cy="${yAt(share(point)).toFixed(1)}" r="1.6" class="dt" style="${ink}"/>`).join('')}${last ? `<circle cx="${lastX.toFixed(1)}" cy="${yAt(share(last)).toFixed(1)}" r="3" class="end" style="${ink}"/>` : ''}<text x="${x0}" y="97">${esc(say(start))}</text><text x="${x1}" y="97" text-anchor="end">${esc(ends ? say(end) : 'now')}</text>${ends ? `<text x="${x1}" y="${y0 - 2}" text-anchor="end" class="ev">even pace</text>` : ''}${dollars}</svg>`;
+  return `<svg class="ugr" viewBox="0 0 320 100" role="img" aria-label="${esc(`${win.label}: ${points.length} polled samples since ${say(start)}${money && last?.[3] != null ? `, ${uMoney(last[3], win.currency)} of ${uMoney(cap, win.currency)} at the last` : ''}${topSaid ? `, drawn to ${topSaid}` : ''}`)}"><line x1="${x0}" x2="${x1}" y1="${y0}" y2="${y0}" class="g"/><line x1="${x0}" x2="${x1}" y1="${(y0 + y1) / 2}" y2="${(y0 + y1) / 2}" class="g"/><line x1="${x0}" x2="${x1}" y1="${y1}" y2="${y1}" class="ax"/>${ends ? `<line x1="${x0}" y1="${y1}" x2="${x1}" y2="${y0}" class="even"/>` : ''}${ends && Date.now() <= end ? `<line x1="${now.toFixed(1)}" x2="${now.toFixed(1)}" y1="${y0 - 4}" y2="${y1}" class="now"/>` : ''}${gaps ? `<path d="${gaps}" class="gap" style="${ink}"/>` : ''}${line ? `<path d="${line}" class="ln" style="${ink}"/>` : ''}${dots.map(point => `<circle cx="${xAt(point[0]).toFixed(1)}" cy="${yAt(share(point)).toFixed(1)}" r="1.6" class="dt" style="${ink}"/>`).join('')}${last ? `<circle cx="${lastX.toFixed(1)}" cy="${yAt(share(last)).toFixed(1)}" r="3" class="end" style="${ink}"/>` : ''}<text x="${x0}" y="97">${esc(say(start))}</text><text x="${x1}" y="97" text-anchor="end">${esc(ends ? say(end) : 'now')}</text>${ends ? `<text x="${x1}" y="${y0 - 2}" text-anchor="end" class="ev">even pace</text>` : ''}${dollars}</svg>`;
 }
 
 // Which window the graph shows (2026-12-01): a tab per window in force, and ‹ › through that key's windows that are over,
@@ -503,12 +510,59 @@ async function loadTokens() {
 
   fillTokens();
   if (bar.open) renderBar();
+  if ($('#utable').open) uTableDraw();
 }
 
-/** The panel's projects: each project's four counts, then its two chats that wrote the most; past `U_PROJECTS`, the
- *  rest one row of their sums, opened by a click (2026-12-01: forty projects were three screens of panel). */
-const U_PROJECTS = 6;
-const uProj = { all: false };
+/** This machine's chats by project (2026-12-01): a chat's project as the board shows it — the chat on the board, else
+ *  what the database kept of it (a chat gone from the board still counts for its project) —, grouped by its project
+ *  folder as the list groups; the projects and each one's chats by output, most first. A project's colour is the
+ *  setup's (`repoColor`), none the board's grey. The panel's lines and the whole table read it. */
+function uGroups() {
+  const data = tokens.data;
+
+  if (!data?.ready) return [];
+  const groups = new Map();
+
+  for (const [id, counts] of Object.entries(data.chats)) {
+    const session = state.sessions.get(id);
+    const kept = data.about?.[id];
+    const dir = session ? projDir(session.cwd) : kept?.dir;
+    const key = dir || '?';
+
+    if (!groups.has(key)) {
+      groups.set(key, {
+        key,
+        name: dir ? folderName(dir) : 'no folder known',
+        color: dir ? repoColor(dir) : null,
+        sum: [0, 0, 0, 0],
+        chats: [],
+      });
+    }
+
+    const group = groups.get(key);
+
+    counts.forEach((count, index) => (group.sum[index] += count));
+    group.chats.push({ title: session?.title || kept?.title || id.slice(0, 8), counts });
+  }
+
+  const rows = [...groups.values()].sort((one, two) => two.sum[3] - one.sum[3]);
+
+  for (const group of rows) group.chats.sort((one, two) => two.counts[3] - one.counts[3]);
+  return rows;
+}
+
+const chatsSaid = count => `${count} chat${count === 1 ? '' : 's'}`;
+
+/** A share of the output, a bar in its project's colour (2026-12-01): a project's of the top project's, a chat's of its
+ *  own project's — the same reading in the panel and the table. None set, the board's grey: never the open chat's. */
+const uShare = (count, of, color) =>
+  `<span class="ushr"><i style="width:${of ? Math.min(100, (count / of) * 100).toFixed(1) : 0}%;--repo:${color || 'var(--nocolor)'}"></i></span>`;
+
+/** The panel's projects (2026-12-01, A of the design: forty were three screens of panel): a line each — its name, its
+ *  share of the output, its output —, the top `U_PROJECTS`; a click opens one, one at a time: its four counts and
+ *  every chat. The last line is the rest, summed, and opens the whole table (`uTableOpen`). */
+const U_PROJECTS = 8;
+const uProj = { open: null }; // the project opened, by its folder
 
 function uProjectsHtml() {
   const data = tokens.data;
@@ -519,54 +573,131 @@ function uProjectsHtml() {
     return '<div class="uproj"><div class="h"><span>this week by project</span><span>counting…</span></div></div>';
   }
 
-  const groups = new Map();
+  const rows = uGroups();
 
-  // a chat's project as the board shows it — the chat on the board, else what the database kept of it (2026-12-01:
-  // a chat gone from the board still counts for its project); grouped by its project folder, as the list groups
-  for (const [id, counts] of Object.entries(data.chats)) {
-    const session = state.sessions.get(id);
-    const kept = data.about?.[id];
-    const dir = session ? projDir(session.cwd) : kept?.dir;
-    const key = dir || '?';
+  if (!rows.length) return '';
+  const most = rows[0].sum[3];
+  const rest = rows.slice(U_PROJECTS);
+  const chats = rows.reduce((total, group) => total + group.chats.length, 0);
+  const chev = '<svg class="chev" viewBox="0 0 10 10" aria-hidden="true"><path d="M3.5 2 7 5 3.5 8"/></svg>';
 
-    if (!groups.has(key)) {
-      groups.set(key, { name: dir ? folderName(dir) : 'no folder known', sum: [0, 0, 0, 0], chats: [] });
-    }
+  const line = group => {
+    const open = uProj.open === group.key;
+    const [inn, write, read, out] = group.sum;
 
-    const group = groups.get(key);
+    const chatLine = chat =>
+      `<div class="uch" title="${esc(chat.title)}"><span class="n">${esc(chat.title)}</span>${uShare(chat.counts[3], out, group.color)}<span class="v">${tokN(chat.counts[3])}</span></div>`;
 
-    counts.forEach((count, index) => (group.sum[index] += count));
-    group.chats.push({ title: session?.title || kept?.title || id.slice(0, 8), counts });
-  }
+    return `<button type="button" class="upr" data-uopen="${esc(group.key)}" aria-expanded="${open}" title="${esc(`${group.name} · ${chatsSaid(group.chats.length)}`)}">${chev}<span class="n">${esc(group.name)}</span>${uShare(out, most, group.color)}<span class="v">${tokN(out)}</span></button>${open ? `<div class="uopen"><div class="u4">in ${tokN(inn)} · write ${tokN(write)} · read ${tokN(read)} · ${chatsSaid(group.chats.length)}</div>${group.chats.map(chatLine).join('')}</div>` : ''}`;
+  };
 
-  if (!groups.size) return '';
-  const rows = [...groups.values()].sort((one, two) => two.sum[3] - one.sum[3]);
-  const cells = (counts, cls) => counts.map(count => `<span class="v${cls}">${tokN(count)}</span>`).join('');
-  const shown = uProj.all ? rows : rows.slice(0, U_PROJECTS);
-  const rest = rows.slice(shown.length);
-  const restSum = [0, 1, 2, 3].map(index => rest.reduce((total, group) => total + group.sum[index], 0));
+  const restOut = rest.reduce((total, group) => total + group.sum[3], 0);
 
-  const fold =
-    rows.length <= U_PROJECTS
-      ? ''
-      : rest.length
-        ? `<button type="button" class="n umore" data-uall aria-expanded="false" title="${esc(`${rest.length} more projects, their counts summed`)}">+${rest.length} projects</button>${cells(restSum, ' more')}`
-        : `<button type="button" class="n umore all" data-uall aria-expanded="true">fewer projects</button>`;
+  return `<div class="uproj"><div class="h"><span>since ${esc(tokSinceSay())} · by output</span><span>out</span></div>${rows
+    .slice(0, U_PROJECTS)
+    .map(line)
+    .join(
+      '',
+    )}<button type="button" class="upr more" data-utable aria-haspopup="dialog" title="Every project and chat: a filter, the columns to sort by"><span></span><span class="n">${rest.length ? `+${rest.length} projects` : `all ${chatsSaid(chats)}`}</span><span></span><span class="v">${rest.length ? `${tokN(restOut)} ` : ''}›</span></button></div>`;
+}
 
-  return `<div class="uproj"><div class="h"><span>since ${esc(tokSinceSay())}</span><span>in</span><span>write</span><span>read</span><span>out</span></div>${shown
+/** The whole table (2026-12-01, D of the design; the panel's last line): every project and its chats, the four counts
+ *  and the share bar, filtered by a word — a project's name keeps all its chats, a chat's title just it —, sorted by
+ *  any column, most first, a name a to z; its head stays while the rows scroll. Drawn again as the counts come. */
+const uTable = { key: 'out', dir: -1 };
+
+const U_COLS = [
+  ['name', 'Project · chat'],
+  ['in', 'In'],
+  ['write', 'Write'],
+  ['read', 'Read'],
+  ['out', 'Out'],
+];
+
+function uTableOpen() {
+  const dlg = $('#utable');
+
+  if (dlg.open) return;
+  if (inApp) post({ type: 'focus' });
+  $('#utq').value = '';
+  uTableDraw();
+  dlg.showModal();
+  repostPane();
+  $('#utq').focus();
+}
+
+function uTableDraw() {
+  const groups = uGroups();
+  const words = $('#utq').value.trim().toLowerCase();
+  const at = U_COLS.findIndex(([key]) => key === uTable.key) - 1; // which count; -1 the name
+
+  const by = (one, two) =>
+    at < 0 ? uTable.dir * one.name.localeCompare(two.name) : uTable.dir * (one.counts[at] - two.counts[at]);
+
+  const most = groups[0]?.sum[3] || 0;
+  const cells = counts => counts.map(count => `<span>${tokN(count)}</span>`).join('');
+  const all = groups.reduce((total, group) => total + group.chats.length, 0);
+
+  const shown = groups
+    .map(group => {
+      const whole = !words || group.name.toLowerCase().includes(words);
+      const chats = whole ? group.chats : group.chats.filter(chat => chat.title.toLowerCase().includes(words));
+
+      return whole || chats.length ? { ...group, name: group.name, counts: group.sum, chats } : null;
+    })
+    .filter(Boolean)
+    .sort(by);
+
+  const head = `<div class="utr uth">${U_COLS.map(([key, label]) => {
+    const on = key === uTable.key;
+    const way = on ? (uTable.dir < 0 ? ' ↓' : ' ↑') : '';
+
+    return `<button type="button" data-usort="${key}" aria-pressed="${on}" aria-label="${esc(`Sort by ${label}${on ? (uTable.dir < 0 ? ', descending' : ', ascending') : ''}`)}">${label}${way}</button>`;
+  }).join('')}<span></span></div>`;
+
+  const chatRow = group => chat =>
+    `<div class="utr c" title="${esc(chat.title)}"><span>${esc(chat.title)}</span>${cells(chat.counts)}${uShare(chat.counts[3], group.sum[3], group.color)}</div>`;
+
+  const body = shown
     .map(
       group =>
-        `<span class="n" title="${esc(`${group.name} · ${group.chats.length} chat${group.chats.length === 1 ? '' : 's'}`)}">${esc(group.name)}</span>${cells(group.sum, '')}${group.chats
-          .sort((one, two) => two.counts[3] - one.counts[3])
-          .slice(0, 2)
-          .map(
-            chat =>
-              `<span class="n chat" title="${esc(chat.title)}">${esc(chat.title)}</span>${cells(chat.counts, ' chat')}`,
-          )
+        `<div class="utr p"><span><i class="usw" style="--repo:${group.color || 'var(--nocolor)'}"></i>${esc(group.name)}</span>${cells(group.sum)}${uShare(group.sum[3], most, group.color)}</div>${group.chats
+          .map(chat => ({ ...chat, name: chat.title }))
+          .sort(by)
+          .map(chatRow(group))
           .join('')}`,
     )
-    .join('')}${fold}</div>`;
+    .join('');
+
+  const chats = shown.reduce((total, group) => total + group.chats.length, 0);
+
+  $('#utsum').textContent =
+    `${groups.length} projects · ${chatsSaid(all)} · since ${tokSinceSay()}${words ? ` · ${shown.length} and ${chatsSaid(chats)} match` : ''}`;
+
+  setHtml(
+    $('#utbody'),
+    !tokens.data?.ready
+      ? '<p class="none">counting…</p>'
+      : `${head}${body || '<p class="none">no project or chat matches</p>'}`,
+  );
 }
+
+$('#utq').addEventListener('input', uTableDraw);
+
+$('#utable').addEventListener('click', event => {
+  const sort = event.target.closest('[data-usort]');
+
+  if (sort) {
+    const key = sort.dataset.usort;
+
+    Object.assign(uTable, { dir: key === uTable.key ? -uTable.dir : key === 'name' ? 1 : -1, key });
+    uTableDraw();
+    $(`#utable [data-usort="${key}"]`)?.focus(); // the redraw made it anew
+    return;
+  }
+
+  if (event.target.closest('#utClose')) $('#utable').close();
+});
 
 function uCreditsHtml() {
   const credits = usage.data?.credits;
@@ -583,7 +714,7 @@ function drawUsagePanel() {
 
   const which =
     had &&
-    ['data-ug', 'data-ugs', 'data-track', 'data-uall']
+    ['data-ug', 'data-ugs', 'data-track', 'data-uopen', 'data-utable']
       .filter(name => had.hasAttribute(name))
       .map(name => `[${name}="${CSS.escape(had.getAttribute(name))}"]`)[0];
 

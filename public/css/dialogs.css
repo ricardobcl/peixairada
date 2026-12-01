@@ -375,6 +375,126 @@ dialog:not([open])::backdrop {
   left: 13px;
   background: #fff;
 }
+/* the tokens' whole table (2026-12-01, the usage panel's last line): every project and chat, a filter, the columns to
+   sort by, its head held while the rows scroll */
+#utable {
+  --utrack: color-mix(in srgb, var(--muted) 22%, transparent);
+  width: min(780px, 94vw);
+  height: min(760px, 84vh);
+  padding: 16px 20px;
+  margin-top: 6vh;
+  display: none;
+}
+#utable[open] {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  gap: 12px;
+}
+#utable .uthd {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+#utable .uthd h3 {
+  margin: 0;
+  font-size: var(--fs-xl);
+}
+#utsum {
+  font-size: var(--fs-sm);
+  color: var(--muted);
+}
+#utq {
+  margin-left: auto;
+  flex: 0 1 260px;
+  font: inherit;
+  font-size: var(--fs-md);
+  padding: 6px 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-3);
+  background: var(--bg);
+  color: inherit;
+  outline: none;
+}
+#utq:focus {
+  border-color: var(--accent);
+}
+#utbody {
+  min-height: 0;
+  overflow-y: auto;
+}
+#utbody .utr {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 52px 64px 64px 60px 96px;
+  align-items: center;
+  column-gap: 10px;
+  padding: 0 6px;
+  font-size: var(--fs-sm);
+  line-height: 24px;
+  font-variant-numeric: tabular-nums;
+}
+#utbody .utr > span {
+  text-align: right;
+  color: var(--ink);
+}
+#utbody .utr > span:first-child {
+  text-align: left;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#utbody .utr.p {
+  border-top: 1px solid var(--line);
+}
+#utbody .utr.p > span:first-child {
+  font-weight: 600;
+}
+#utbody .utr.c > span {
+  color: var(--muted);
+}
+#utbody .utr.c > span:first-child {
+  padding-left: 16px;
+}
+#utbody .uth {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--panel);
+  border-bottom: 1px solid var(--line);
+}
+#utbody .uth button {
+  font: inherit;
+  font-size: var(--fs-2xs);
+  font-weight: 700;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+  text-align: right;
+  color: var(--muted);
+  padding: 2px 4px;
+  border: 1px solid transparent;
+  border-radius: var(--r-2);
+  background: none;
+  cursor: pointer;
+}
+#utbody .uth button:first-child {
+  text-align: left;
+  text-transform: none;
+  letter-spacing: 0;
+  font-size: var(--fs-xs);
+}
+#utbody .uth button[aria-pressed='true'] {
+  color: var(--ink);
+}
+#utbody .usw {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  margin-right: 7px;
+  border-radius: 3px;
+  background: var(--repo);
+}
+#utbody .none {
+  padding: 12px 6px;
+}
 /* ?, every key on a sheet (2026-10-10): the settings' Keys, two columns, a box that narrows them */
 #keysheet {
   width: min(1100px, 94vw);

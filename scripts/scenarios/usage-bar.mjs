@@ -87,9 +87,10 @@ const bar = ctx =>
       return { label: row.querySelector('.l1 .n').textContent, pct: row.querySelector('.l1 .p').textContent, reset: row.querySelector('.l3 span').textContent,
         gone: row.querySelector('.l3 span:last-child').textContent, colour: bar.querySelector('i').style.getPropertyValue('--u'), tick: tick ? Math.round(parseFloat(tick.style.left)) : null }; }),
     tabs: [...(panel?.querySelectorAll('.ugt [data-ug]') || [])].map(b => [b.dataset.ug, b.getAttribute('aria-pressed')]),
-    graph: panel?.querySelector('.ugr') ? { d: panel.querySelector('.ugr .ln')?.getAttribute('d') || '', dots: panel.querySelectorAll('.ugr .dt').length, end: !!panel.querySelector('.ugr .end'), even: !!panel.querySelector('.ugr .even') } : null,
+    graph: panel?.querySelector('.ugr') ? { d: panel.querySelector('.ugr .ln')?.getAttribute('d') || '', dots: panel.querySelectorAll('.ugr .dt').length, end: !!panel.querySelector('.ugr .end'), even: !!panel.querySelector('.ugr .even'), gap: panel.querySelector('.ugr .gap')?.getAttribute('d') || '' } : null,
     products: panel?.querySelector('.usplit') ? { left: panel.querySelector('.usplit .h span:last-child').textContent, legend: [...panel.querySelectorAll('.usplit .legend span')].map(s => s.textContent) } : null,
-    projects: panel?.querySelector('.uproj') ? [...panel.querySelectorAll('.uproj > .n')].map(n => [n.textContent, ...(() => { const cells = []; let el = n.nextElementSibling; while (el && el.classList.contains('v')) { cells.push(el.textContent); el = el.nextElementSibling; } return cells; })()]) : null,
+    projects: panel?.querySelector('.uproj') ? [...panel.querySelectorAll('.uproj .upr:not(.more)')].map(row => [row.querySelector('.n').textContent, row.querySelector('.v').textContent]) : null,
+    more: panel?.querySelector('.uproj .upr.more')?.textContent || null,
     credits: panel?.querySelector('.ucred')?.textContent || null };
 })())`,
     )
@@ -464,6 +465,7 @@ export default async function (ctx) {
   ctx.assert.equal(out.graph.even, true, 'the even pace');
   ctx.assert.equal((out.graph.d.match(/M/g) || []).length, 3, `a stroke after each gap: ${out.graph.d}`);
   ctx.assert.equal(out.graph.dots, 1, 'a poll joined to nothing on either side is a dot');
+  ctx.assert.equal((out.graph.gap.match(/M/g) || []).length, 2, `each gap dotted to the next poll: ${out.graph.gap}`);
   ctx.assert.equal(out.graph.end, true, 'the last poll marked');
 
   // a control of the panel keeps the keys while the bar redraws its machine numbers (2026-12-01, the review: the
@@ -524,17 +526,37 @@ export default async function (ctx) {
     legend: ['Claude Code 59%', 'Chats 0', 'Cowork 16%', 'Other 0'],
   });
 
-  // the projects: this chat's project with its four counts, and a chat the board does not hold, apart
-  ctx.assert.ok(
-    out.panel.projects.some(row => row[1] === '90' && row[2] === '466k' && row[3] === '7.2M' && row[4] === '102k'),
-    `four counts: ${JSON.stringify(out.panel.projects)}`,
+  // the projects (2026-12-01, a line each by output): this chat's project, and a chat the board does not hold apart,
+  // under the project the database kept for it; the last line the whole table's
+  ctx.assert.deepEqual(
+    out.panel.projects.map(row => row[1]),
+    ['102k', '4'],
+    `by output: ${JSON.stringify(out.panel.projects)}`,
   );
 
-  ctx.assert.ok(
-    out.panel.projects.some(row => row[0] === 'gone-repo') &&
-      out.panel.projects.some(row => row[0] === 'A chat long gone'),
-    `a chat the board no longer holds, under the project the database kept for it: ${JSON.stringify(out.panel.projects)}`,
+  ctx.assert.equal(out.panel.projects[1][0], 'gone-repo');
+  ctx.assert.equal(out.panel.more, 'all 2 chats›', 'every chat a click away, though all fit');
+
+  // a line opened: its four counts and its chats; another opened closes it
+  const opened = () =>
+    ctx.evaluate(
+      `[...document.querySelectorAll('#sbar .upan .uopen')].map(open => [open.querySelector('.u4').textContent, ...[...open.querySelectorAll('.uch')].map(row => row.textContent)])`,
+    );
+
+  await ctx.evaluate(`document.querySelector('#sbar .upan [data-uopen="/tmp/gone-repo"]').click()`);
+  await ctx.waitFor(`!!document.querySelector('#sbar .upan .uopen')`, { what: 'the project opened' });
+  ctx.assert.deepEqual(await opened(), [['in 1 · write 2 · read 3 · 1 chat', 'A chat long gone4']]);
+  await ctx.evaluate(`document.querySelector('#sbar .upan .upr').click()`);
+  await ctx.waitFor(`document.querySelector('#sbar .upan .upr').getAttribute('aria-expanded') === 'true'`);
+
+  ctx.assert.deepEqual(
+    (await opened()).map(open => open[0]),
+    ['in 90 · write 466k · read 7.2M · 1 chat'],
+    'one at a time',
   );
+
+  await ctx.evaluate(`document.querySelector('#sbar .upan .upr').click()`);
+  await ctx.waitFor(`!document.querySelector('#sbar .upan .uopen')`, { what: 'the project closed' });
 
   ctx.assert.equal(out.panel.credits, 'Usage credits offClaude waits at a limit');
 
@@ -729,32 +751,67 @@ export default async function (ctx) {
     ),
   );
 
-  // Forty projects (2026-12-01): six, then one row of the other thirty-four's sums; a click opens them, another folds them
+  // Forty projects (2026-12-01, A and D of the design): eight lines, then the other thirty-two's output, which opens the
+  // whole table — every project and chat, a word to filter by, any column to sort by
   await ctx.evaluate(`document.querySelector('#slist').click(); sessionStorage.setItem('tokMode', 'many')`);
+
+  // four of them coloured in the setup: the bars and the table's swatches wear it, the rest the board's grey
+  await ctx.server.api('api/config', {
+    method: 'PUT',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({
+      projects: Object.fromEntries(
+        ['#c2573a', '#2f7d5b', '#3b6ea8', '#8a5cb0'].map((color, num) => [`project-0${num}`, { color }]),
+      ),
+    }),
+  });
+
   await ctx.reload();
   await board();
   await click();
-  await ctx.waitFor(`!!document.querySelector('#sbar .upan [data-uall]')`, { what: 'the projects, folded' });
 
-  const projects = () =>
-    ctx.evaluate(`(table => ({
-      names: [...table.querySelectorAll('.n:not(.chat):not(.umore)')].map(name => name.textContent),
-      chats: table.querySelectorAll('.n.chat').length,
-      fold: table.querySelector('[data-uall]').textContent,
-      open: table.querySelector('[data-uall]').getAttribute('aria-expanded'),
-      sums: [...table.querySelectorAll('.v.more')].map(sum => sum.textContent),
-    }))(document.querySelector('#sbar .upan .uproj'))`);
+  await ctx.waitFor(`document.querySelectorAll('#sbar .upan .uproj .upr').length === 9`, {
+    what: 'eight projects and the rest',
+  });
 
-  out.many = await projects();
+  out.many = await bar(ctx);
 
   ctx.assert.deepEqual(
-    out.many.names,
-    ['00', '01', '02', '03', '04', '05'].map(num => `project-${num}`),
-    'the six that wrote the most',
+    out.many.projects.map(row => row[0]),
+    [0, 1, 2, 3, 4, 5, 6, 7].map(num => `project-0${num}`),
+    'the eight that wrote the most',
   );
 
-  ctx.assert.deepEqual([out.many.chats, out.many.fold, out.many.open], [12, '+34 projects', 'false']);
-  ctx.assert.deepEqual(out.many.sums, ['60k', '119M', '5950M', '23.8M'], 'the rest, summed: 10 × (1 + … + 34) of each');
+  ctx.assert.equal(out.many.projects[0][1], '1.6M');
+  ctx.assert.equal(out.many.more, '+32 projects21.1M ›', 'the rest, their output summed: 40 000 × (1 + … + 32)');
+
+  out.bars = await ctx.evaluate(
+    `[...document.querySelectorAll('#sbar .upan .upr:not(.more) .ushr i')].map(bar => [Math.round(parseFloat(bar.style.width)), bar.style.getPropertyValue('--repo')])`,
+  );
+
+  ctx.assert.deepEqual(
+    out.bars.slice(0, 2).map(bar => bar[0]),
+    [100, 98],
+    "a share of the top project's",
+  );
+
+  ctx.assert.ok(
+    out.bars.slice(0, 4).every(bar => bar[1] && bar[1] !== 'var(--nocolor)'),
+    `in the setup's colour: ${JSON.stringify(out.bars)}`,
+  );
+
+  ctx.assert.equal(out.bars[4][1], 'var(--nocolor)', "none set: the board's grey");
+
+  await ctx.evaluate(`document.querySelector('#sbar .upan .upr').click()`);
+  await ctx.waitFor(`!!document.querySelector('#sbar .upan .uopen')`, { what: 'the first project opened' });
+
+  ctx.assert.deepEqual(
+    await ctx.evaluate(
+      `(open => [open.querySelector('.u4').textContent, open.querySelectorAll('.uch').length])(document.querySelector('#sbar .upan .uopen'))`,
+    ),
+    ['in 4k · write 8.0M · read 400M · 4 chats', 4],
+    'every chat of it, not two',
+  );
 
   await ctx.shot(
     '1e-many',
@@ -763,13 +820,76 @@ export default async function (ctx) {
     ),
   );
 
-  await ctx.evaluate(`document.querySelector('#sbar .upan [data-uall]').click()`);
-  await ctx.waitFor(`document.querySelector('#sbar .upan [data-uall]')?.getAttribute('aria-expanded') === 'true'`);
-  out.manyOpen = await projects();
-  ctx.assert.deepEqual([out.manyOpen.names.length, out.manyOpen.fold, out.manyOpen.sums], [40, 'fewer projects', []]);
-  await ctx.evaluate(`document.querySelector('#sbar .upan [data-uall]').click()`);
-  await ctx.waitFor(`document.querySelector('#sbar .upan [data-uall]')?.getAttribute('aria-expanded') === 'false'`);
-  ctx.assert.equal((await projects()).names.length, 6, 'folded again');
+  await ctx.evaluate(`document.querySelector('#sbar .upan [data-utable]').click()`);
+
+  await ctx.waitFor(`document.querySelector('#utable').open && !!document.querySelector('#utbody .utr.p')`, {
+    what: 'the whole table',
+  });
+
+  const table = () =>
+    ctx.evaluate(`(body => ({
+      projects: [...body.querySelectorAll('.utr.p')].map(row => row.firstElementChild.textContent),
+      chats: body.querySelectorAll('.utr.c').length,
+      first: [...(body.querySelector('.utr.p')?.children || [])].slice(1, 5).map(cell => cell.textContent),
+      sorted: body.querySelector('.uth [aria-pressed="true"]')?.textContent || null,
+      said: document.querySelector('#utsum').textContent,
+      none: body.querySelector('.none')?.textContent || null,
+    }))(document.querySelector('#utbody'))`);
+
+  const filter = words =>
+    ctx.evaluate(
+      `(box => { box.value = ${JSON.stringify(words)}; box.dispatchEvent(new Event('input', { bubbles: true })); })(document.querySelector('#utq'))`,
+    );
+
+  out.table = await table();
+  ctx.assert.deepEqual([out.table.projects.length, out.table.chats], [40, 160], 'every project and chat');
+  ctx.assert.deepEqual([out.table.projects[0], out.table.sorted], ['project-00', 'Out ↓'], 'by output, most first');
+  ctx.assert.deepEqual(out.table.first, ['4k', '8.0M', '400M', '1.6M'], 'the four counts');
+  ctx.assert.match(out.table.said, /^40 projects · 160 chats · since \w{3} \d\d:\d\d$/);
+
+  ctx.assert.equal(
+    await ctx.evaluate(`document.querySelector('#utbody .utr.p .usw').style.getPropertyValue('--repo')`),
+    out.bars[0][1],
+    "the table's swatch, the panel's colour",
+  );
+
+  await ctx.settle();
+
+  await ctx.shot(
+    '1f-table',
+    await ctx.evaluate(
+      `(r => ({ x: Math.max(0, r.left - 10), y: Math.max(0, r.top - 10), width: r.width + 20, height: r.height + 20 }))(document.querySelector('#utable').getBoundingClientRect())`,
+    ),
+  );
+
+  await ctx.evaluate(`document.querySelector('#utbody [data-usort="out"]').click()`);
+  out.tableUp = await table();
+  ctx.assert.deepEqual([out.tableUp.projects[0], out.tableUp.sorted], ['project-39', 'Out ↑'], 'again: least first');
+  await ctx.evaluate(`document.querySelector('#utbody [data-usort="name"]').click()`);
+  ctx.assert.equal((await table()).sorted, 'Project · chat ↑', 'a name a to z first');
+
+  await filter('project-1');
+  out.tableFound = await table();
+
+  ctx.assert.deepEqual(
+    [out.tableFound.projects.length, out.tableFound.chats, out.tableFound.projects[0]],
+    [10, 40, 'project-10'],
+    "a project's name keeps all its chats",
+  );
+
+  ctx.assert.match(out.tableFound.said, / · 10 and 40 chats match$/);
+  await filter('chat 3 of project 25');
+
+  ctx.assert.deepEqual(
+    (({ projects, chats }) => [projects, chats])(await table()),
+    [['project-25'], 1],
+    "a chat's title just it, under its project",
+  );
+
+  await filter('nothing like it');
+  ctx.assert.equal((await table()).none, 'no project or chat matches');
+  await ctx.evaluate(`document.querySelector('#utClose').click()`);
+  await ctx.waitFor(`!document.querySelector('#utable').open`, { what: 'the table closed' });
 
   await ctx.evaluate(
     `document.querySelector('#slist').click(); sessionStorage.removeItem('usageMode'); sessionStorage.removeItem('tokMode')`,

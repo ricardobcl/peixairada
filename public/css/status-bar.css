@@ -195,6 +195,16 @@
   stroke: var(--panel);
   stroke-width: 1.5;
 }
+/* a gap in the polls (2026-12-01): round dots in the window's colour from the poll before it to the one after, apart
+   from the even pace's grey dashes */
+#sbar .ugr .gap {
+  fill: none;
+  stroke: var(--u);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-dasharray: 0 5;
+  stroke-opacity: 0.75;
+}
 /* the poll under the pointer (2026-12-01, `uHover`): a line to the axis, a ring, its day, minute and number */
 #sbar .ugr .uhv line {
   stroke: var(--ink);
@@ -284,66 +294,104 @@
   height: 8px;
   border-radius: 2px;
 }
-/* this machine's chats: four exact counts a project, then its two chats that wrote the most */
+/* this machine's chats by project (2026-12-01, A of the design): a line a project — its name, its share of the output
+   in its colour, its output —, one opened at a time to its counts and chats; the last line opens the whole table */
 #sbar .uproj {
-  grid-template-columns: minmax(0, 1fr) repeat(4, auto);
-  gap: 4px 10px;
+  gap: 1px;
   font-size: var(--fs-xs);
-  align-items: baseline;
 }
 #sbar .uproj .h {
-  display: contents;
+  display: flex;
+  justify-content: space-between;
+  padding: 0 5px 4px;
 }
-#sbar .uproj .h span {
+#sbar .uproj .h span:last-child {
   font-size: var(--fs-2xs);
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.5px;
-  text-align: right;
 }
-#sbar .uproj .h span:first-child {
-  text-align: left;
-  text-transform: none;
-  letter-spacing: 0;
-}
-#sbar .uproj .n {
+#sbar .upr {
+  display: grid;
+  grid-template-columns: 10px minmax(0, 1fr) 96px 46px;
+  align-items: center;
+  column-gap: 8px;
+  width: 100%;
+  padding: 2px 4px;
+  border: 1px solid transparent;
+  border-radius: var(--r-2);
+  background: none;
+  font: inherit;
   color: var(--ink);
-  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+#sbar .upr:hover {
+  background: var(--ctl);
+}
+#sbar :is(.upr, .uch) .n {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-#sbar .uproj .n.chat {
-  font-weight: 400;
-  color: var(--muted);
-  padding-left: 10px;
-}
-#sbar .uproj .v {
-  text-align: right;
-  color: var(--ink);
-}
-#sbar .uproj .v.chat {
-  color: var(--muted);
-}
-/* the projects past the first six: one row, their sums (2026-12-01) */
-#sbar .uproj .umore {
-  font: inherit;
+#sbar .upr .n {
   font-weight: 600;
-  text-align: left;
-  color: var(--ink);
-  padding: 0;
-  border: 0;
-  background: none;
+}
+#sbar :is(.upr, .uch) .v {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+#sbar .upr .chev {
+  width: 10px;
+  height: 10px;
+  fill: none;
+  stroke: var(--muted);
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+#sbar .upr[aria-expanded='true'] .chev {
+  rotate: 90deg;
+}
+#sbar .upr.more {
+  margin-top: 3px;
+  border-top-color: var(--line);
+  border-radius: 0 0 var(--r-2) var(--r-2);
+}
+#sbar .upr.more .n {
   text-decoration: underline;
   text-decoration-color: var(--line);
   text-underline-offset: 2px;
-  cursor: pointer;
 }
-#sbar .uproj .umore.all {
-  grid-column: 1 / -1;
+#sbar .uopen {
+  display: grid;
+  padding: 2px 5px 8px 23px;
 }
-#sbar .uproj .v.more {
-  color: var(--muted);
+#sbar .uopen .u4 {
+  padding-bottom: 4px;
+  font-size: var(--fs-2xs);
+  font-variant-numeric: tabular-nums;
+}
+#sbar .uch {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 56px 46px;
+  align-items: center;
+  column-gap: 8px;
+  line-height: 20px;
+}
+/* a share of the output in its project's colour (2026-12-01): the panel's lines and the whole table */
+:is(#sbar, #utable) .ushr {
+  display: block;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--utrack);
+  overflow: hidden;
+}
+:is(#sbar, #utable) .ushr i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--repo);
 }
 /* what is not tracked, and the way there (2026-12-01) */
 #sbar .utrack {
