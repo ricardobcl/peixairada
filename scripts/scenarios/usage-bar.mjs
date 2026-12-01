@@ -145,14 +145,14 @@ export default async function (ctx) {
 
   const pane = () =>
     ctx.evaluate(
-      `({ on: ['#trackUsage', '#trackTokens', '#trackNames', '#trackProjects'].map(sel => document.querySelector(sel).checked), subOff: [...document.querySelectorAll('#spUsage .srow.sub')].map(row => row.classList.contains('off') && row.querySelector('input').disabled), kept: document.querySelector('#keptWord').textContent })`,
+      `({ on: ['#trackUsage', '#trackTokens', '#trackNames', '#trackProjects', '#trackModel'].map(sel => document.querySelector(sel).checked), subOff: [...document.querySelectorAll('#spUsage .srow.sub')].map(row => row.classList.contains('off') && row.querySelector('input').disabled), kept: document.querySelector('#keptWord').textContent })`,
     );
 
   out.paneOff = await pane();
 
   ctx.assert.deepEqual(out.paneOff, {
-    on: [false, false, false, false],
-    subOff: [true, true],
+    on: [false, false, false, false, false],
+    subOff: [true, true, true],
     kept: 'Nothing kept',
   });
 
@@ -170,14 +170,14 @@ export default async function (ctx) {
     { what: 'the details open' },
   );
 
-  ctx.assert.deepEqual((await pane()).on, [true, true, false, false]);
+  ctx.assert.deepEqual((await pane()).on, [true, true, false, false, false]);
   const tracked = async () => (await ctx.server.api('api/tracking')).body.tracking;
 
   for (let tries = 0; tries < 50 && !(await tracked())?.tokens; tries++) await ctx.sleep(100);
 
   ctx.assert.deepEqual(
     await tracked(),
-    { usage: true, tokens: true, names: false, projects: false },
+    { usage: true, tokens: true, names: false, projects: false, model: false },
     'the server has them: the setting is its own',
   );
 
@@ -209,7 +209,7 @@ export default async function (ctx) {
 
   const sure = () =>
     ctx.evaluate(
-      `(s => ({ shown: !s.hidden, row: s.closest('.srow').querySelector('input.sw').id, say: s.querySelector('span').textContent, keys: document.activeElement.id, on: ['#trackUsage', '#trackTokens', '#trackNames', '#trackProjects'].map(sel => document.querySelector(sel).checked) }))(document.querySelector('#trackSure'))`,
+      `(s => ({ shown: !s.hidden, row: s.closest('.srow').querySelector('input.sw').id, say: s.querySelector('span').textContent, keys: document.activeElement.id, on: ['#trackUsage', '#trackTokens', '#trackNames', '#trackProjects', '#trackModel'].map(sel => document.querySelector(sel).checked) }))(document.querySelector('#trackSure'))`,
     );
 
   await ctx.evaluate(`document.querySelector('#trackTokens').click()`);
@@ -217,7 +217,13 @@ export default async function (ctx) {
   out.tokensOff = await sure();
   ctx.assert.equal(out.tokensOff.row, 'trackTokens', 'under its own switch');
   ctx.assert.match(out.tokensOff.say, /^Turning it off deletes the token counts of [\d,]+ repl(y|ies)\.$/);
-  ctx.assert.deepEqual([out.tokensOff.on, out.tokensOff.keys], [[true, true, false, false], 'trackNo'], 'held on');
+
+  ctx.assert.deepEqual(
+    [out.tokensOff.on, out.tokensOff.keys],
+    [[true, true, false, false, false], 'trackNo'],
+    'held on',
+  );
+
   ctx.assert.equal((await tracked()).tokens, true, 'nothing sent yet');
 
   await ctx.shot(
@@ -244,6 +250,26 @@ export default async function (ctx) {
   for (let tries = 0; tries < 50 && (await tracked()).names; tries++) await ctx.sleep(100);
   ctx.assert.equal((await tracked()).names, false, 'off on the yes');
   ctx.assert.equal((await kept()).names, 0, 'its names deleted');
+
+  // a reply's model (back, 2026-12-01): on, filled in for the replies kept already; off, asked, and on a yes deleted
+  await ctx.evaluate(`document.querySelector('#trackModel').click()`);
+  for (let tries = 0; tries < 100 && !(await kept()).models; tries++) await ctx.sleep(100);
+  ctx.assert.ok((await kept()).models > 0, "the kept reply's model filled in");
+  await ctx.evaluate(`document.querySelector('#trackModel').click()`);
+  await ctx.waitFor(`!document.querySelector('#trackSure').hidden`, { what: 'the models asked' });
+  out.modelOff = await sure();
+  ctx.assert.equal(out.modelOff.row, 'trackModel');
+  ctx.assert.match(out.modelOff.say, /^Turning it off deletes the model of [\d,]+ repl(y|ies)\.$/);
+  await ctx.evaluate(`document.querySelector('#trackYes').click()`);
+  for (let tries = 0; tries < 50 && (await tracked()).model; tries++) await ctx.sleep(100);
+
+  ctx.assert.deepEqual(
+    [(await tracked()).model, (await kept()).models],
+    [false, 0],
+    'off on the yes, its models deleted',
+  );
+
+  ctx.assert.ok((await kept()).replies > 0, 'the counts kept');
 
   // the plan usage kept no point here (its answers are the page's stub): off at once, no question; then on again
   await ctx.evaluate(`document.querySelector('#trackUsage').click()`);

@@ -41,6 +41,35 @@ server. Btw I want the actual icon to be the same as in the app."*
 * Checked: `key.test.mjs` — the icon open, an .ico, kept by the browser, and `/favicon.svg` beside it still keyed; the
   script's output byte for byte the file; `npm run check`.
 
+## Decisions of 2026-12-01, after the review — a reply's model, a switch again
+
+Pedro: *"Re-add the option to save the the models name"*
+
+* **Reply models is back, under Tokens per chat** (`TRACKING_KINDS`' `model`, `#trackModel`, a sub-switch as names and
+  projects, off with the tokens). The folder stays gone. Nothing on the board reads the model yet: kept for you to ask
+  of `board.db`, or for a split by model later.
+* **The column comes back by a step of its own** (the tokens' third, `ADD COLUMN model`): the second, which dropped it,
+  has run on a board already and a step runs once, so editing it would leave this one without the column for good. A
+  fresh database makes it, drops it and makes it again — three statements once.
+* **Turned on, the replies kept already get their model**: every read position deleted and the transcripts read again
+  from their start (`scanTokens(true)`, the first read's reach); a reply is one row an id, so read twice it is counted
+  once, and the insert fills a model it lacks (`ON CONFLICT … WHERE replies.model IS NULL`). The counts stay ready
+  throughout — they are whole already —, so the panel never says *counting…* for it. As names and projects are filled
+  in for every chat on their switch, so are the models: a switch that keeps only what comes after reads as broken.
+* **Off deletes the models alone** (`UPDATE replies SET model = NULL`), asked first as the rest (`offLoses`: *the
+  model of N replies*; the tokens' question says *and models*); `tokensKept` counts `models`. `trackingChanged` now
+  touches the chats only when names or projects stopped — the branch that cleared the projects ran for any other
+  switch otherwise.
+* **A scan under way gives way to the models' read** (the review's `scanGen`): it had listed its files and passed
+  some, which it would never go back to; the new one, from the start, takes over.
+* Checked: `tracking.test.mjs` — five switches (fails on the commit before: four), the column back last, the reply kept
+  before the switch given its model, counted once and ready throughout (with the read positions kept, it times out),
+  a new reply with its model, model off deleting the models and leaving the chat's name and project, the tokens off
+  taking the models, a PUT of `cwd` refused; `tokens.test.mjs`, `usage.test.mjs`, `db.test.mjs`, `page-load.test.mjs`;
+  `usage-bar.mjs` — the row off with the tokens, on filling in the kept reply's model, off asked under its own row
+  and deleted on the yes, the counts kept; `settings-panes.mjs`; `npm run check`. `CLAUDE.md`'s plan-usage row names
+  the model.
+
 ## Decisions of 2026-12-01, after four usage switches — the plan usage's review, fixed
 
 Pedro: *"Launch a subagent to review the code. Look for design & performance improvements. Look for bugs and security

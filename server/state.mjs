@@ -110,9 +110,9 @@ export function setNotificationsOn(value) {
 // What the board keeps of your usage (2026-12-01), each off until you turn it on in Settings › Usage: `usage` the plan's
 // limits polled over time (and the server polling for them with no page open), `tokens` each reply's four counts and
 // its chat, and with it `names` each chat's name and `projects` its folder and project (one switch, `chats`, till
-// 2026-12-01: a state file's `chats` is both). A reply's `model` and `cwd` were switches too, read by nothing: gone
-// (2026-12-01), a state file's ignored.
-export const TRACKING_KINDS = ['usage', 'tokens', 'names', 'projects'];
+// 2026-12-01: a state file's `chats` is both), and `model` each reply's model (gone and back, 2026-12-01). A reply's
+// `cwd` was a switch too, read by nothing: gone (2026-12-01), a state file's ignored.
+export const TRACKING_KINDS = ['usage', 'tokens', 'names', 'projects', 'model'];
 export let tracking = Object.fromEntries(TRACKING_KINDS.map(kind => [kind, false]));
 
 export function setTracking(value) {

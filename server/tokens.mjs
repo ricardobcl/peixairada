@@ -7,6 +7,8 @@
 // Per chat and per project (2026-12-01): each chat's folder, project folder and title as the board shows them
 // (`summary()`: the registry's folder while it runs, else the transcript's), kept in `chats` and brought up to date
 // whenever the chat writes — so a chat counts for its project after it has left the board, its transcript gone.
+// Each reply's model too, by its own switch (2026-12-01): turned on, the transcripts are read again from their start to
+// fill it in for the replies already kept — the same reach as the first read, nothing counted twice (one row an id).
 import { closeSync, openSync, readdirSync, readSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { dbOpen, dbWhyNot, migrate, stmt, tx } from './db.mjs';
@@ -37,6 +39,8 @@ const TOKEN_STEPS = [
   // a reply's model and its line's folder, read by nothing, gone with their switches (2026-12-01)
   `ALTER TABLE replies DROP COLUMN model;
    ALTER TABLE replies DROP COLUMN cwd;`,
+  // a reply's model back, a switch again (2026-12-01): a step of its own, the one before has run on a board already
+  `ALTER TABLE replies ADD COLUMN model TEXT;`,
 ];
 
 /** Everything the tokens keep, deleted — each table by a statement of its own, SQL literal (scripts/check-sql.mjs). */
@@ -49,8 +53,9 @@ const dropTokens = () => {
 const dirty = new Set();
 let ready = false;
 let scanning = false;
-// each scan its number (2026-12-01, the review): a newer one — Forget…, the tokens turned on again — takes over, and the
-// older stops at its next file; the poll leaves what was written meanwhile to the scan's end, which reads it
+// each scan its number (2026-12-01, the review): a newer one — Forget…, the tokens turned on again, the models turned
+// on — takes over, and the older stops at its next file; the poll leaves what was written meanwhile to the scan's end,
+// which reads it
 let scanGen = 0;
 
 /** The tables, from the boot once the database is open. */
@@ -86,12 +91,14 @@ function noteLine(chat, line) {
 
   if (!Number.isFinite(at) || !id) return;
 
+  // a reply kept already keeps its counts; its model is filled in if it had none (2026-12-01)
   stmt(
-    'INSERT OR IGNORE INTO replies (id, chat, at, input, cache_write, cache_read, output) VALUES (?, ?, ?, ?, ?, ?, ?)',
+    'INSERT INTO replies (id, chat, at, model, input, cache_write, cache_read, output) VALUES (?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT (id) DO UPDATE SET model = excluded.model WHERE replies.model IS NULL AND excluded.model IS NOT NULL',
   ).run(
     String(id),
     chat,
     at,
+    tracked('model') && typeof message.model === 'string' ? message.model : null,
     count(usage.input_tokens),
     count(usage.cache_creation_input_tokens),
     count(usage.cache_read_input_tokens),
@@ -197,13 +204,14 @@ export function tallyTokens() {
 }
 
 /** Once, after the boot: every transcript the database has not read to its end — a known one from its position, a new
- *  one touched within TOKENS_FIRST_MS from its start —, a file a turn. */
-export function scanTokens() {
+ *  one touched within TOKENS_FIRST_MS from its start —, a file a turn. `refill`: the counts are whole already (a read
+ *  from the start for the models), so they stay as ready as they were. */
+export function scanTokens(refill = false) {
   if (!dbOpen() || !tracked('tokens')) return;
   const gen = ++scanGen;
 
   scanning = true;
-  ready = false;
+  if (!refill) ready = false;
   const todo = [];
   const since = Date.now() - TOKENS_FIRST_MS;
 
@@ -281,15 +289,18 @@ export function trackingChanged(before) {
   if (!dbOpen()) return;
 
   // a switch turned off deletes what it kept (2026-12-01; kept till Forget… before): the tokens every reply, chat and
-  // read position; a chat's name or its project its own column, the row gone with both. Those two are tracked only
-  // with the tokens (`tracked`), so they stop with them too.
+  // read position; a chat's name or its project its own column, the row gone with both; a reply's model its column.
+  // Those three are tracked only with the tokens (`tracked`), so they stop with them too.
   const was = kind => before[kind] === true && (kind === 'tokens' || before.tokens === true);
   const stopped = kind => was(kind) && !tracked(kind);
+  const started = kind => !was(kind) && tracked(kind);
 
-  if (['tokens', 'names', 'projects'].some(stopped)) {
+  if (['tokens', 'names', 'projects', 'model'].some(stopped)) {
     tx(() => {
-      if (stopped('tokens')) dropTokens();
-      else if (!keepsChats()) stmt('DELETE FROM chats').run();
+      if (stopped('tokens')) return dropTokens();
+      if (stopped('model')) stmt('UPDATE replies SET model = NULL WHERE model IS NOT NULL').run();
+      if (!stopped('names') && !stopped('projects')) return;
+      if (!keepsChats()) stmt('DELETE FROM chats').run();
       else if (stopped('names')) stmt('UPDATE chats SET title = NULL WHERE title IS NOT NULL').run();
       else stmt('UPDATE chats SET cwd = NULL, dir = NULL WHERE cwd IS NOT NULL OR dir IS NOT NULL').run();
     });
@@ -304,7 +315,11 @@ export function trackingChanged(before) {
   }
 
   if (!before.tokens) scanTokens();
-  else if (!scanning && ['names', 'projects'].some(kind => !was(kind) && tracked(kind))) noteAllChats();
+  else if (started('model')) {
+    // the replies kept already get theirs: every transcript read again from its start (2026-12-01)
+    stmt('DELETE FROM transcript_reads').run();
+    scanTokens(true); // a scan under way stops: it had passed some files
+  } else if (!scanning && ['names', 'projects'].some(started)) noteAllChats();
 }
 
 /** What is kept of the tokens, forgotten: every reply, chat and read position. Tracked still, the transcripts of the
@@ -318,17 +333,18 @@ export function forgetTokens() {
   scanTokens();
 }
 
-/** How much is kept: the replies, the chats, and of those how many have a name and a project — what a switch turned
- *  off would delete, said before it is (2026-12-01). */
+/** How much is kept: the replies and how many have their model, the chats and how many have a name and a project —
+ *  what a switch turned off would delete, said before it is (2026-12-01). */
 export const tokensKept = () =>
   dbOpen()
     ? {
         replies: stmt('SELECT COUNT(*) AS n FROM replies').get().n,
+        models: stmt('SELECT COUNT(*) AS n FROM replies WHERE model IS NOT NULL').get().n,
         chats: stmt('SELECT COUNT(*) AS n FROM chats').get().n,
         names: stmt('SELECT COUNT(*) AS n FROM chats WHERE title IS NOT NULL').get().n,
         projects: stmt('SELECT COUNT(*) AS n FROM chats WHERE cwd IS NOT NULL OR dir IS NOT NULL').get().n,
       }
-    : { replies: 0, chats: 0, names: 0, projects: 0 };
+    : { replies: 0, models: 0, chats: 0, names: 0, projects: 0 };
 
 const NOT_TRACKED = 'not tracked: Settings › Usage';
 

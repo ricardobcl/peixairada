@@ -1,15 +1,16 @@
 // What the board tracks of your usage (2026-12-01): Settings › Usage, each kind off until you turn it on. The server's
 // setting (`tracking` in the state file), so every page and the app agree; a chat's name and its project (a switch
 // each, 2026-12-01) are off with the tokens. Turned off, a kind keeps nothing more and what it kept is deleted
-// (2026-12-01); Forget… deletes all of it. Four switches (2026-12-01; a reply's model and folder, read by nothing, gone).
+// (2026-12-01); Forget… deletes all of it. A reply's folder gone, its model back: five switches (2026-12-01).
 const TRACK = {
   usage: '#trackUsage',
   tokens: '#trackTokens',
   names: '#trackNames',
   projects: '#trackProjects',
+  model: '#trackModel',
 };
 
-const TRACK_SUB = ['names', 'projects'];
+const TRACK_SUB = ['names', 'projects', 'model'];
 
 // `asks`: the switches' saves made, `out` those not answered yet, `crossed` whether two were out at once (2026-12-01:
 // two switches clicked one after the other, the first's answer — the server before the second — turned the second back
@@ -21,17 +22,18 @@ const keptMany = (count, one, more) => `${count.toLocaleString()} ${count === 1 
 const chatsOf = (count, what) => `${count.toLocaleString()} ${count === 1 ? `chat's ${what}` : `chats' ${what}s`}`;
 
 /** What turning a switch off would delete, in words; '' when it kept nothing (2026-12-01). The tokens take every
- *  chat's name and project with them. */
+ *  reply's model and chat's name and project with them. */
 function offLoses(kind, kept) {
   if (!kept) return 'what it kept';
   if (kind === 'usage') return kept.points ? keptMany(kept.points, 'usage point', 'usage points') : '';
   if (kind === 'names') return kept.names ? chatsOf(kept.names, 'name') : '';
   if (kind === 'projects') return kept.projects ? chatsOf(kept.projects, 'project') : '';
+  if (kind === 'model') return kept.models ? `the model of ${keptMany(kept.models, 'reply', 'replies')}` : '';
   if (!kept.replies && !kept.chats) return '';
 
   const chats = [kept.names && 'names', kept.projects && 'projects'].filter(Boolean).join(' and ');
 
-  return `the token counts of ${keptMany(kept.replies, 'reply', 'replies')}${chats ? `, with ${kept.chats.toLocaleString()} ${kept.chats === 1 ? "chat's" : "chats'"} ${chats}` : ''}`;
+  return `the token counts${kept.models ? ' and models' : ''} of ${keptMany(kept.replies, 'reply', 'replies')}${chats ? `, with ${kept.chats.toLocaleString()} ${kept.chats === 1 ? "chat's" : "chats'"} ${chats}` : ''}`;
 }
 
 /** The yes asked under a switch's row, or put away (`null`). */
