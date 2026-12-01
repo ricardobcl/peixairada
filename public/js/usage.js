@@ -614,15 +614,18 @@ function uProjectsHtml() {
   const chats = rows.reduce((total, group) => total + group.chats.length, 0);
   const chev = '<svg class="chev" viewBox="0 0 10 10" aria-hidden="true"><path d="M3.5 2 7 5 3.5 8"/></svg>';
 
+  // the four counts on the amount's hover (2026-12-01): a line of them under an opened project read as another project
+  const amount = counts =>
+    `<span class="v" title="${esc(`in ${tokN(counts[0])} · out ${tokN(counts[3])} · write ${tokN(counts[1])} · read ${tokN(counts[2])}`)}">${tokN(uTok(counts))}</span>`;
+
   const line = group => {
     const open = uProj.open === group.key;
-    const [inn, write, read, out] = group.sum;
     const all = uTok(group.sum);
 
     const chatLine = chat =>
-      `<div class="uch" title="${esc(chat.title)}"><span class="n">${esc(chat.title)}</span>${uShare(uTok(chat.counts), all, group.color)}<span class="v">${tokN(uTok(chat.counts))}</span></div>`;
+      `<div class="uch" title="${esc(chat.title)}"><span class="n">${esc(chat.title)}</span>${uShare(uTok(chat.counts), all, group.color)}${amount(chat.counts)}</div>`;
 
-    return `<button type="button" class="upr" data-uopen="${esc(group.key)}" aria-expanded="${open}" title="${esc(`${group.name} · ${chatsSaid(group.chats.length)}`)}">${chev}<span class="n">${esc(group.name)}</span>${uShare(all, most, group.color)}<span class="v">${tokN(all)}</span></button>${open ? `<div class="uopen"><div class="u4">in ${tokN(inn)} · out ${tokN(out)} · write ${tokN(write)} · read ${tokN(read)} · ${chatsSaid(group.chats.length)}</div>${group.chats.map(chatLine).join('')}</div>` : ''}`;
+    return `<button type="button" class="upr" data-uopen="${esc(group.key)}" aria-expanded="${open}" title="${esc(`${group.name} · ${chatsSaid(group.chats.length)}`)}">${chev}<span class="n">${esc(group.name)}</span>${uShare(all, most, group.color)}${amount(group.sum)}</button>${open ? `<div class="uopen">${group.chats.map(chatLine).join('')}</div>` : ''}`;
   };
 
   const restTok = rest.reduce((total, group) => total + uTok(group.sum), 0);

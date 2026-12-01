@@ -373,11 +373,6 @@
   display: grid;
   padding: 2px 5px 8px 23px;
 }
-#sbar .uopen .u4 {
-  padding-bottom: 4px;
-  font-size: var(--fs-2xs);
-  font-variant-numeric: tabular-nums;
-}
 #sbar .uch {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 56px 46px;

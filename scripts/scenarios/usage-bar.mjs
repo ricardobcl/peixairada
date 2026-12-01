@@ -561,21 +561,25 @@ export default async function (ctx) {
   ctx.assert.equal(out.panel.projects[1][0], 'gone-repo');
   ctx.assert.equal(out.panel.more, 'all 2 chats›', 'every chat a click away, though all fit');
 
-  // a line opened: its four counts and its chats; another opened closes it
+  // a line opened: its chats alone, and on each amount's hover the four counts; another opened closes it
   const opened = () =>
     ctx.evaluate(
-      `[...document.querySelectorAll('#sbar .upan .uopen')].map(open => [open.querySelector('.u4').textContent, ...[...open.querySelectorAll('.uch')].map(row => row.textContent)])`,
+      `[...document.querySelectorAll('#sbar .upan .uopen')].map(open => [open.previousElementSibling.querySelector('.v').title, ...[...open.children].map(row => row.textContent + ' | ' + row.querySelector('.v')?.title)])`,
     );
 
   await ctx.evaluate(`document.querySelector('#sbar .upan [data-uopen="/tmp/gone-repo"]').click()`);
   await ctx.waitFor(`!!document.querySelector('#sbar .upan .uopen')`, { what: 'the project opened' });
-  ctx.assert.deepEqual(await opened(), [['in 1 · out 4 · write 2 · read 3 · 1 chat', 'A chat long gone5']]);
+
+  ctx.assert.deepEqual(await opened(), [
+    ['in 1 · out 4 · write 2 · read 3', 'A chat long gone5 | in 1 · out 4 · write 2 · read 3'],
+  ]);
+
   await ctx.evaluate(`document.querySelector('#sbar .upan .upr').click()`);
   await ctx.waitFor(`document.querySelector('#sbar .upan .upr').getAttribute('aria-expanded') === 'true'`);
 
   ctx.assert.deepEqual(
     (await opened()).map(open => open[0]),
-    ['in 90 · out 102k · write 466k · read 7.2M · 1 chat'],
+    ['in 90 · out 102k · write 466k · read 7.2M'],
     'one at a time',
   );
 
@@ -857,9 +861,9 @@ export default async function (ctx) {
 
   ctx.assert.deepEqual(
     await ctx.evaluate(
-      `(open => [open.querySelector('.u4').textContent, open.querySelectorAll('.uch').length])(document.querySelector('#sbar .upan .uopen'))`,
+      `(open => [open.previousElementSibling.querySelector('.v').title, open.querySelectorAll('.uch').length, open.children.length])(document.querySelector('#sbar .upan .uopen'))`,
     ),
-    ['in 4k · out 1.6M · write 8.0M · read 400M · 4 chats', 4],
+    ['in 4k · out 1.6M · write 8.0M · read 400M', 4, 4],
     'every chat of it, not two',
   );
 
