@@ -54,7 +54,9 @@ const STUB = chatId => `(() => {
     credits: { enabled: false, used: 0, limit: null, balance: null, currency: 'USD' },
     // the session polled for its first 3 h: two runs, a gap, a lone poll, then on again
     samples: { five_hour: [[ago(230), 4, 0], [ago(200), 10, 1], [ago(198), 18, 1], [ago(150), 18, 1], [ago(100), 24, 0], [ago(40), 30, 0], [ago(38), 32, 1], [ago(2), 32, 1]] },
-    fetchedAt: new Date().toISOString() });
+    fetchedAt: new Date().toISOString(),
+    // the server through a 429 (2026-12-01): its last numbers, six minutes old, the error and when it asks again
+    ...(sessionStorage.getItem('usageMode') === 'limited' ? { error: 'Rate limited. Please try again later.', retryAt: soon(0.25), fetchedAt: new Date(ago(6)).toISOString() } : {}) });
   };
 })()`;
 
@@ -680,5 +682,35 @@ export default async function (ctx) {
     ),
   );
 
+  // Rate limited (2026-12-01): the server answers its last numbers through a 429, and a page loaded meanwhile — a restart
+  // reloads every page — draws them dimmed, never the error alone; the panel says when the server asks again
+  await ctx.evaluate(`sessionStorage.setItem('usageMode', 'limited')`);
+  await ctx.reload();
+  await board();
+
+  await ctx.waitFor(`document.querySelector('#sbar .us')?.classList.contains('stale')`, {
+    what: 'the kept numbers, dimmed',
+  });
+
+  await click();
+  out.limited = await bar(ctx);
+  ctx.assert.deepEqual(out.limited.nums, ['32', '!95'], 'the numbers, not a sentence');
+
+  ctx.assert.match(
+    out.limited.title,
+    /Rate limited\. Please try again later\., asking again .*\d\d:\d\d; these from \d\d:\d\d/,
+  );
+
+  ctx.assert.match(out.limited.head, /^kept from \d\d:\d\d$/);
+  ctx.assert.match(out.limited.err, /^Rate limited\. Please try again later\. · asking again .*\d\d:\d\d$/);
+
+  await ctx.shot(
+    '2b-limited',
+    await ctx.evaluate(
+      `(r => ({ x: Math.max(0, r.left - 10), y: Math.max(0, r.top - 10), width: r.width + 20, height: r.height + 20 }))(document.querySelector('#sbar .sbpanel').getBoundingClientRect())`,
+    ),
+  );
+
+  await click();
   return out;
 }

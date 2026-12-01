@@ -105,6 +105,7 @@ export {
   initUsageStore,
   keepSamples,
   noteSamples,
+  planUsage,
   sampleGapMs,
   usagePollMs,
   usageHistory,

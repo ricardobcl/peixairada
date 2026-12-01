@@ -6,6 +6,8 @@
 // each feature's version kept in `migrations`, its steps applied once, in order, each in a transaction. Opened in
 // main() (an import neither reads nor writes it), WAL, the file this user's alone. Without node:sqlite (a node before
 // 22.13) the board runs on and says why: `dbWhyNot()`, and what keeps its data here keeps none.
+// Beside the features' tables, the database's own two, made at open: `migrations`, and `kept` — a feature's last word
+// on something, a value under a name (`keepValue`, 2026-12-01: the plan usage's last numbers, through a restart).
 import { chmodSync, existsSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { STATE_FILE } from './env.mjs';
@@ -40,6 +42,7 @@ export async function openDb(file = DB_FILE) {
     );
 
     handle.exec('CREATE TABLE IF NOT EXISTS migrations (name TEXT PRIMARY KEY, version INTEGER NOT NULL)');
+    handle.exec('CREATE TABLE IF NOT EXISTS kept (name TEXT PRIMARY KEY, value TEXT NOT NULL, at INTEGER NOT NULL)');
     whyNot = '';
     return true;
   } catch (error) {
@@ -114,6 +117,22 @@ export function migrate(name, steps) {
   }
 
   return version;
+}
+
+/** A value kept under a name, as text (JSON for anything else), with when; a name's value replaced whole. */
+export function keepValue(name, value, at = Date.now()) {
+  if (!handle) return;
+
+  stmt(
+    'INSERT INTO kept (name, value, at) VALUES (?, ?, ?) ON CONFLICT (name) DO UPDATE SET value = excluded.value, at = excluded.at',
+  ).run(name, value, at);
+}
+
+/** `{ value, at }`, or null: nothing kept under the name, or no database. */
+export const keptValue = name => (handle && stmt('SELECT value, at FROM kept WHERE name = ?').get(name)) || null;
+
+export function dropValue(name) {
+  if (handle) stmt('DELETE FROM kept WHERE name = ?').run(name);
 }
 
 /** Closed (tests, a shutdown); a later openDb opens it again. */

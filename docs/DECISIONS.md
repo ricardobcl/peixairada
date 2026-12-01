@@ -41,6 +41,28 @@ server. Btw I want the actual icon to be the same as in the app."*
 * Checked: `key.test.mjs` — the icon open, an .ico, kept by the browser, and `/favicon.svg` beside it still keyed; the
   script's output byte for byte the file; `npm run check`.
 
+## Decisions of 2026-12-01, after the second review — the plan usage through a rate limit
+
+Pedro: *"check if I'm hitting claude ai rate-limiting with the polling."*, then *"rate-limiting breaks the whole usage
+bar & panel"*, and *"so what actually caused the rate limit message I saw?"*
+
+* **Finding — a restart asked 37 s after the last server had, and was refused.** *Rate limited. Please try again
+  later.* is the endpoint's own 429 (the board has no such words). The old server polled at 17:55:00; the restart at
+  17:55:37 asked at its boot (`pollUsage`, at once); no answer was kept between 17:55:00 and 17:57:15. The same two
+  asks 38 s apart at 17:00 were both answered: the limit is the endpoint's, unpublished, and shared with Claude Code,
+  which calls the same endpoint on the same login. Which call tipped it is not known.
+* **Why the whole bar went**: that one failure replaced the server's numbers, and the restart reloaded every page — a
+  page with no numbers says the error alone; it then waited twice its interval, saying it after the server had numbers.
+* **A failure never takes the numbers' place** (`answerNow`): the last ones, with the error and when it asks again.
+  **One gate for every asker** (`askDue`): Retry-After, up to an hour, else the interval doubled to half an hour; the
+  page's own back-off gone. **Kept through a restart** (`usage.answer`, `usage.wait` in `kept`, the database's own
+  table made at open — no migration step, Pedro's rule): a boot asks only when due. **Each failure logged** with its
+  rate-limit headers.
+* Checked: `usage-ask.test.mjs` — the numbers through a 429, no ask in a Retry-After or a doubled wait, a restart
+  asking nothing and keeping a wait (fails on the code before: *the numbers kept*); `usage-bar.mjs` — a page loaded
+  through a 429 draws the numbers dimmed, the panel *asking again at*.
+* **Open:** the endpoint's limit itself; the log says from now on.
+
 ## Decisions of 2026-12-01, after the details — the day's usage switches, reviewed
 
 Pedro: *"Review the code & improve."* — read over this session's four commits since the review before (the model, the

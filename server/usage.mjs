@@ -1,7 +1,7 @@
 // Claude plan usage: the numbers /usage shows, from the OAuth usage endpoint with Claude Code's own token.
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { dbOpen, dbWhyNot, migrate, stmt, tx } from './db.mjs';
+import { dbOpen, dbWhyNot, dropValue, keepValue, keptValue, migrate, stmt, tx } from './db.mjs';
 import { tracked, usagePollMin } from './state.mjs';
 import { CLAUDE_DIR, execFileP } from './env.mjs';
 
@@ -274,39 +274,123 @@ export function usageWindows(usage) {
   return { windows, other, products, credits };
 }
 
-/** { code, body } for the route. One question at a time, and its answer kept: a minute when it is the numbers, half
- *  a minute when it is a failure (2026-10-03: every page and every reload asked on its own — a keychain refused, or
- *  its prompt still up, was a `security` and a prompt per ask). */
-const usageCache = { at: 0, code: 0, body: null };
+/** { code, body } for the route. One question at a time, its answer kept an interval for every page and the server's own
+ *  poll (2026-12-01), unless a window in it has reset since (2026-10-03: every page and every reload asked on its own).
+ *  A failure never takes the numbers' place (2026-12-01, rate limited — the bar and the panel went blank on every page
+ *  loaded after a 429): the last numbers are answered with its error and when it asks again, and nothing asks before
+ *  then, whoever asks — the answer's Retry-After, else an interval doubled with each failure in a row, to half an hour.
+ *  The numbers (while the usage is kept) and a wait are kept in the database, so a restart answers them and asks only
+ *  when it is due: a boot's ask came 40 s after the last server's, and was refused. Each failure is logged. */
+const last = { at: 0, code: 0, body: null }; // the last ask's answer
+let good = null; // { at, body }: the last answer with the numbers
+let askAfter = 0; // a failure's wait: no ask before
+let askFails = 0;
 let usageAsk = null;
+const RETRY_MAX_MS = 60 * 60_000; // a Retry-After is honoured up to an hour
+
+const retryAt = () => (askAfter > Date.now() ? { retryAt: new Date(askAfter).toISOString() } : {});
+
+/** What the route answers now: the last ask's; that one failed, the numbers before it with why they are old. */
+function answerNow() {
+  if (last.code === 200) return { code: 200, body: last.body };
+  if (!good) return { code: last.code, body: { ...last.body, ...retryAt() } };
+  return { code: 200, body: { ...good.body, error: last.body?.error || 'the usage call failed', ...retryAt() } };
+}
+
+function askDue(now = Date.now()) {
+  if (now < askAfter) return false;
+  if (last.code !== 200) return true;
+
+  // a window reset since the numbers: they are of a window that is over
+  const reset = last.body.windows?.some(win => {
+    const at = Date.parse(win.resetsAt);
+
+    return at > last.at && at <= now;
+  });
+
+  return reset || now - last.at >= usagePollMs();
+}
 
 export function planUsage() {
   if (process.env.USAGE === 'off') {
     return Promise.resolve({ code: 503, body: { error: 'usage disabled (USAGE=off)', off: true } });
   } // off: the page hides its bar
 
-  // an answer is kept for one interval (2026-12-01), so every page and the server's own poll share one call an
-  // interval — unless a window in it has reset since: then its numbers are of a window that is over
-  const reset =
-    usageCache.code === 200 &&
-    usageCache.body?.windows?.some(win => {
-      const at = Date.parse(win.resetsAt);
-
-      return at > usageCache.at && at <= Date.now();
-    });
-
-  if (usageCache.body && !reset && Date.now() - usageCache.at < (usageCache.code === 200 ? usagePollMs() : 30_000)) {
-    return Promise.resolve(usageCache);
-  }
+  if (!usageAsk && !askDue()) return Promise.resolve(answerNow());
 
   return (usageAsk ??= askUsage()
     .then(answer => {
-      if (answer.code === 200) keepSamples(answer.body);
-      return Object.assign(usageCache, answer, { at: Date.now() });
+      noteAnswer(answer);
+      return answerNow();
     })
     .finally(() => {
       usageAsk = null;
     }));
+}
+
+function noteAnswer({ code, body, retryMs, said }) {
+  const now = Date.now();
+
+  Object.assign(last, { at: now, code, body });
+
+  if (code === 200) {
+    if (askFails) console.error(`[peixairada] usage API: answered again, after ${askFails} failed in a row`);
+    good = { at: now, body };
+    askFails = 0;
+    askAfter = 0;
+    keepSamples(body);
+    keepAsk();
+    return;
+  }
+
+  askFails++;
+  const backOff = Math.min(30 * 60_000, usagePollMs() * 2 ** Math.min(askFails - 1, 4));
+
+  askAfter = now + Math.min(RETRY_MAX_MS, Math.max(backOff, retryMs || 0));
+  keepAsk();
+
+  console.error(
+    `[peixairada] usage API: ${body?.error} — ${askFails} failed in a row, asking again in ${Math.round((askAfter - now) / 1000)} s${said ? ` (${said})` : ''}`,
+  );
+}
+
+/** The numbers, while the usage is kept, and a failure's wait, into the database — never at the answer's cost. */
+function keepAsk() {
+  try {
+    if (good && tracked('usage')) keepValue('usage.answer', JSON.stringify(good.body), good.at);
+    if (askAfter) keepValue('usage.wait', JSON.stringify({ fails: askFails, error: last.body?.error || '' }), askAfter);
+    else dropValue('usage.wait');
+  } catch (error) {
+    console.error('[peixairada] usage answer not kept', error.message);
+  }
+}
+
+/** The last server's numbers and wait, at the boot (from initUsageStore). */
+function seedAsk() {
+  const kept = tracked('usage') && keptValue('usage.answer');
+
+  if (kept) {
+    try {
+      const body = JSON.parse(kept.value);
+
+      if (Array.isArray(body?.windows)) {
+        good = { at: kept.at, body };
+        Object.assign(last, { at: kept.at, code: 200, body });
+      }
+    } catch {} // unreadable: asked again
+  }
+
+  const wait = keptValue('usage.wait');
+
+  if (wait && wait.at > Date.now()) {
+    try {
+      const { fails, error } = JSON.parse(wait.value);
+
+      askAfter = wait.at;
+      askFails = Number(fails) || 1;
+      Object.assign(last, { at: Date.now(), code: 502, body: { error: String(error || 'the usage call failed') } });
+    } catch {}
+  }
 }
 
 async function askUsage() {
@@ -323,9 +407,21 @@ async function askUsage() {
     const usage = await response.json().catch(() => ({}));
 
     if (!response.ok) {
+      // a 429's Retry-After (seconds, or a date), and whatever it says of its limits, for the log
+      const retry = String(response.headers.get('retry-after') ?? '').trim();
+      const retryMs = /^\d+$/.test(retry) ? Number(retry) * 1000 : retry ? Date.parse(retry) - Date.now() : NaN;
+
       return {
         code: response.status === 401 ? 503 : 502,
         body: { error: usage?.error?.message || `usage API: HTTP ${response.status}` },
+        retryMs: Number.isFinite(retryMs) && retryMs > 0 ? retryMs : null,
+        said: [`HTTP ${response.status}`]
+          .concat(
+            [...response.headers]
+              .filter(([name]) => /ratelimit|retry-after/i.test(name))
+              .map(([name, value]) => `${name}: ${value}`),
+          )
+          .join(', '),
       };
     }
 
@@ -336,8 +432,9 @@ async function askUsage() {
 }
 
 // ---- the windows over time (2026-11-29; in the board's database 2026-12-01): what was polled, kept --------------------
-// The server asks on its own every usagePollMs() — 2 minutes unless you chose another (2026-12-01) — (twice as long after each failure, to half an hour: a keychain prompt
-// refused is not put back up every two minutes), whether or not a page is open, so the panel's graph has no holes for
+// The server asks on its own every usagePollMs() — 2 minutes unless you chose another (2026-12-01) — (after a failure,
+// once its wait is over: planUsage; a keychain prompt refused is not put back up every two minutes), whether or not a
+// page is open, so the panel's graph has no holes for
 // the hours nobody looked. Per window — its key and its resets_at, a second's jitter between answers the same window
 // (ROLL_MS) —, the polled percents: a row where the number changed, a run of the same number kept as its first and last
 // poll, each row joined when the poll before it was at most sampleGapMs() earlier — a gap is drawn as one, never
@@ -392,7 +489,12 @@ const USAGE_STEPS = [
 ];
 
 /** The table, from the boot once the database is open. */
-export const initUsageStore = () => migrate('usage', USAGE_STEPS);
+export function initUsageStore() {
+  const version = migrate('usage', USAGE_STEPS);
+
+  if (dbOpen()) seedAsk();
+  return version;
+}
 
 /** One answer's windows into the samples, at the time it was fetched — while you keep them (`tracked('usage')`). */
 export function noteSamples(windows, at) {
@@ -484,7 +586,9 @@ export function usageSamples(windows) {
 
 /** What is kept of the plan's usage, forgotten (2026-12-01); how much there is. */
 export function forgetUsage() {
-  if (dbOpen()) stmt('DELETE FROM usage_samples').run();
+  if (!dbOpen()) return;
+  stmt('DELETE FROM usage_samples').run();
+  dropValue('usage.answer');
 }
 
 export const usageKept = () => ({ points: dbOpen() ? stmt('SELECT COUNT(*) AS n FROM usage_samples').get().n : 0 });
@@ -521,7 +625,6 @@ export function windowResetting(ms) {
   return row ? { key: row.window, resetsAt: new Date(row.resets_at).toISOString() } : null;
 }
 
-let pollFails = 0;
 let pollTimer = null;
 let polling = false;
 
@@ -545,15 +648,16 @@ export function pollUsage() {
 
   planUsage()
     .then(({ code, body }) => {
-      pollFails = code === 200 ? 0 : pollFails + 1;
-      if (code === 200) keepSamples(body); // a cached answer too: the usage just turned on keeps a point at once
+      if (code === 200 && !body.error) keepSamples(body); // a cached answer too: the usage just turned on keeps a point at once
     })
-    .catch(() => {
-      pollFails++;
-    })
+    .catch(() => {})
     .finally(() => {
       polling = false;
-      pollAgain(Math.max(usagePollMs(), Math.min(30 * 60_000, usagePollMs() * 2 ** Math.min(pollFails, 4))));
+
+      // when the next ask is due — an interval on from the last answer, or a failure's wait — not an interval from now
+      pollAgain(
+        Math.max(1000, (last.code === 200 ? Math.max(askAfter, last.at + usagePollMs()) : askAfter) - Date.now()),
+      );
     });
 }
 

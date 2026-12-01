@@ -12,7 +12,7 @@ const uEvery = () =>
   state.usagePoll === 60 ? 'hour' : state.usagePoll === 1 ? 'minute' : `${state.usagePoll || 2} min`;
 
 const usageEveryMs = () => (state.usagePoll || 2) * 60e3;
-const usage = { data: null, err: '', off: false, at: 0, fails: 0, busy: false };
+const usage = { data: null, err: '', retryAt: null, off: false, at: 0, busy: false };
 // Each window's tag (2026-09-28): the window's length, or a model's initial for its own week (F for Fable), CR for a
 // credit grant — and $ for a cap counted in money (2026-10-08: a plan's monthly spend cap, extra usage). 5H the session,
 // back (2026-11-29).
@@ -503,7 +503,7 @@ function usagePanel() {
 
   const asked = usage.data.fetchedAt ? hhmm(usage.data.fetchedAt) : '';
 
-  return `<div class="sbpanel upan"><div class="uhd"><span>plan usage</span><span>${usage.err ? `kept from ${esc(asked)}` : `asked ${esc(asked)}`}</span></div>${usage.err ? `<div class="uerr">${esc(usage.err)}</div>` : ''}${verdict ? `<div class="uverd"><b>${esc(verdict.head)}</b><span>${esc(verdict.say)}</span></div>` : ''}<div class="uws">${order.map(uRow).join('')}</div>${uTrackHtml()}${uGraphHtml(
+  return `<div class="sbpanel upan"><div class="uhd"><span>plan usage</span><span>${usage.err ? `kept from ${esc(asked)}` : `asked ${esc(asked)}`}</span></div>${usage.err ? `<div class="uerr">${esc(usage.err)}${usage.retryAt ? ` · asking again ${esc(uWhenAt(usage.retryAt))}` : ''}</div>` : ''}${verdict ? `<div class="uverd"><b>${esc(verdict.head)}</b><span>${esc(verdict.say)}</span></div>` : ''}<div class="uws">${order.map(uRow).join('')}</div>${uTrackHtml()}${uGraphHtml(
     ws.filter(win => !uGrant(win)),
     verdict?.win,
   )}${uProductsHtml()}${uProjectsHtml()}${uCreditsHtml()}</div>`;
@@ -527,10 +527,12 @@ async function loadUsage() {
   try {
     const data = await api('GET', '/api/usage');
 
-    if (Array.isArray(data.windows)) Object.assign(usage, { data, err: '', off: false, fails: 0 });
-    else Object.assign(usage, { err: 'no windows in the answer', fails: usage.fails + 1 });
+    // a failure with numbers kept (2026-12-01, rate limited): the server's last numbers, its error, when it asks again
+    if (Array.isArray(data.windows)) {
+      Object.assign(usage, { data, err: data.error || '', retryAt: data.retryAt || null, off: false });
+    } else Object.assign(usage, { err: 'no windows in the answer', retryAt: null });
   } catch (error) {
-    Object.assign(usage, { err: error.message, off: !!error.body?.off, fails: usage.fails + 1 });
+    Object.assign(usage, { err: error.message, retryAt: error.body?.retryAt || null, off: !!error.body?.off });
   }
 
   Object.assign(usage, { busy: false, at: Date.now() });
@@ -538,10 +540,13 @@ async function loadUsage() {
   loadTokens(); // the week's start comes with the usage: the chats' counts from it
 }
 
-// Due: the interval is up (longer after failures), or a window has reset since the last answer — its numbers are old.
+// Due: the interval is up, the server's wait after a failure is over, or a window has reset since the last answer — its
+// numbers are old. No back-off of the page's own (2026-12-01, rate limited): the server holds every ask through a
+// failure's wait and answers what it has, so asking it costs no call — and a page that waited longer kept saying the
+// error after the server had numbers again.
 const usageDue = () =>
-  Date.now() - usage.at >
-    Math.min(Math.max(usageEveryMs(), 30 * 60e3), usageEveryMs() * 2 ** Math.min(usage.fails, 4)) || // at most half an hour, or one interval (2026-12-01, the review)
+  Date.now() - usage.at > usageEveryMs() ||
+  (!!usage.retryAt && Date.now() >= Date.parse(usage.retryAt) && usage.at < Date.parse(usage.retryAt)) ||
   !!usage.data?.windows.some(win => {
     const resetAt = win.resetsAt ? new Date(win.resetsAt).getTime() : 0;
 
