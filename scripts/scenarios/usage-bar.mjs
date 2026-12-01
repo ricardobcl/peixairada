@@ -33,7 +33,10 @@ const STUB = chatId => `(() => {
       // its reset a fraction of a second before the hour, as the endpoint gives them: 12:00 said, not 11:59
       { key: 'spend:monthly', label: 'spend · this month', percent: 5, resetsAt: new Date(Date.UTC(y, 2, 31, 11, 59, 59, 930)).toISOString(), period: 'monthly', used: 25, limit: 500, currency: 'USD' },
       { key: 'spend:quarterly', label: 'spend · quarterly', percent: 10, resetsAt: soon(24 * 30), period: 'quarterly', used: 50, limit: 500, currency: 'USD' },
-    ], other: [], products: null, credits: null, fetchedAt: new Date().toISOString(), samples: {} });
+      // extra usage far under its cap, no reset (2026-12-01): $0.93 to $2.85 of $500, drawn to a round top over it
+      { key: 'extra_usage', label: 'extra usage · this month', percent: 1, resetsAt: null, period: 'monthly', used: 2.85, limit: 500, currency: 'USD' },
+    ], other: [], products: null, credits: null, fetchedAt: new Date().toISOString(),
+    samples: { extra_usage: [[ago(32), 0, 0, 0.93, 500], [ago(24), 0, 1, 1.4, 500], [ago(14), 0, 1, 2.42, 500], [ago(2), 1, 1, 2.85, 500]] } });
     // an enterprise seat capped in money (2026-10-08): the server's spend window, its dollars in whole units
     if (sessionStorage.getItem('usageMode') === 'cap') return answer({ windows: [
       { key: 'spend:monthly', label: 'spend · this month', percent: 45, resetsAt: soon(24 * 15), period: 'monthly', used: 225.4, limit: 500, currency: 'USD' },
@@ -624,7 +627,7 @@ export default async function (ctx) {
   await ctx.reload();
   await board();
   await click();
-  await ctx.waitFor(`document.querySelectorAll('#sbar .sbpanel .uw').length === 2`, { what: 'both caps, a row each' });
+  await ctx.waitFor(`document.querySelectorAll('#sbar .sbpanel .uw').length === 3`, { what: 'the caps, a row each' });
 
   out.edges = await ctx.evaluate(`(() => {
     const y = new Date().getUTCFullYear() + 1, feb = new Date(Date.UTC(y, 1, new Date(Date.UTC(y, 2, 0)).getUTCDate(), 12));
@@ -637,12 +640,48 @@ export default async function (ctx) {
     };
   })()`);
 
-  ctx.assert.deepEqual(out.edges.tabs, ['spend:monthly'], 'no graph for the period the board does not know');
+  ctx.assert.deepEqual(
+    out.edges.tabs,
+    ['spend:monthly', 'extra_usage'],
+    'no graph for the period the board does not know',
+  );
+
   ctx.assert.ok(out.edges.label.includes(`since ${out.edges.want}`), `from February's last day: ${out.edges.label}`);
 
   ctx.assert.ok(
     out.edges.reset.includes(out.edges.at),
     `a reset just before the hour said on the hour: ${out.edges.reset}`,
+  );
+
+  // Extra usage far under its cap (2026-12-01): drawn to $5, not $500 — its rise seen, the cap named above; the month's
+  // cap, with an even pace to keep, stays drawn to its cap
+  await ctx.evaluate(`document.querySelector('#sbar .upan [data-ug="extra_usage"]').click()`);
+
+  await ctx.waitFor(
+    `document.querySelector('#sbar .upan [data-ug="extra_usage"]')?.getAttribute('aria-pressed') === 'true'`,
+    { what: 'the extra usage tab' },
+  );
+
+  out.fit = await ctx.evaluate(`(() => {
+    const svg = document.querySelector('#sbar .upan .ugr'), cy = el => Math.round(parseFloat(el.getAttribute('cy')) * 10) / 10;
+    return { texts: [...svg.querySelectorAll('text')].map(t => t.textContent), label: svg.getAttribute('aria-label'),
+      end: cy(svg.querySelector('.end')), first: svg.querySelector('.ln').getAttribute('d').match(/^M[\\d.]+ ([\\d.]+)/)[1] };
+  })()`);
+
+  ctx.assert.ok(
+    ['$5', '$500 cap, above', '$2.85'].every(text => out.fit.texts.includes(text)),
+    `the top, the cap above it, the last: ${JSON.stringify(out.fit.texts)}`,
+  );
+
+  ctx.assert.equal(out.fit.end, 40.7, '$2.85 of $5 high (84 − 0.57 × 76), not on the floor');
+  ctx.assert.equal(out.fit.first, '69.9', '$0.93 of $5 (84 − 0.186 × 76)');
+  ctx.assert.match(out.fit.label, /\$2\.85 of \$500 at the last, drawn to \$5$/);
+
+  await ctx.shot(
+    '1c-fit',
+    await ctx.evaluate(
+      `(r => ({ x: Math.max(0, r.left - 10), y: Math.max(0, r.top - 10), width: r.width + 20, height: r.height + 20 }))(document.querySelector('#sbar .sbpanel').getBoundingClientRect())`,
+    ),
   );
 
   await ctx.evaluate(`document.querySelector('#slist').click(); sessionStorage.removeItem('usageMode')`);

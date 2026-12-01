@@ -37,12 +37,12 @@ const uShort = win =>
   (win.limit != null ? '$' : (String(win.label).split(' · ').pop().trim()[0] || '?').toUpperCase());
 
 /** An amount in the window's currency — whole units from 100 up, cents under. */
-const uMoney = (amount, cur = 'USD') => {
+const uMoney = (amount, cur = 'USD', whole = amount >= 100) => {
   try {
     return new Intl.NumberFormat(undefined, {
       style: 'currency',
       currency: cur,
-      maximumFractionDigits: amount >= 100 ? 0 : 2,
+      maximumFractionDigits: whole ? 0 : 2,
     }).format(amount);
   } catch {
     return `${amount} ${cur}`;
@@ -239,6 +239,13 @@ const uRow = win => {
   return `<div class="uw" title="${esc(uTip(win))}"><div class="l1"><span class="n">${esc(win.label)}</span><span class="p">${hotMark(win.percent)}${win.percent}%</span></div><span class="ubar"><i style="width:${Math.min(100, win.percent)}%;--u:${uColor(win.percent)}"></i>${gone != null ? `<b style="left:${(gone * 100).toFixed(1)}%"></b>` : ''}</span><div class="l3"><span>${win.limit != null ? `${esc(uSpent(win))} · ` : ''}${win.resetsAt ? `resets ${esc(whenSay(win.resetsAt))} · in ${untilReset(win.resetsAt)}` : 'runs out, no reset'}</span><span>${gone != null ? `<i class="upk"></i>even pace ${Math.round(gone * 100)}%` : ''}</span></div></div>`;
 };
 
+/** A round top for a graph: 1, 2 or 5 of a power of ten, at or over `most`. */
+const uRound = most => {
+  const step = 10 ** Math.floor(Math.log10(most));
+
+  return [1, 2, 5, 10].map(times => times * step).find(top => top >= most);
+};
+
 /** A window's polled samples against its clock: the even pace a diagonal, a gap in the polling a gap in the line. */
 function uGraph(win, points = []) {
   // a window with no reset given (extra usage with no spend row) runs from its first poll to now, no pace to keep
@@ -249,10 +256,20 @@ function uGraph(win, points = []) {
   if (!start || !end || end <= start) return '';
   const [x0, x1, y0, y1] = [4, 316, 8, 84];
   const xAt = ts => x0 + ((Math.min(Math.max(ts, start), end) - start) / (end - start)) * (x1 - x0);
-  const yAt = pct => y1 - (Math.min(Math.max(pct, 0), 100) / 100) * (y1 - y0);
   // a cap in money (2026-12-01): a point's height its dollars of its cap, as the answer gave them, else its percent
   const share = point => (point[4] && point[3] != null ? (point[3] / point[4]) * 100 : point[1]); // a grant with no spend: its percent
   const money = win.limit != null || points.some(point => point[4] != null);
+  const last = points.at(-1);
+  const cap = last?.[4] ?? win.limit;
+  // The height fits what is drawn (2026-12-01): $2.85 of a $500 cap was a line on the floor. With no even pace (no
+  // reset), the top is a round number over the highest poll, a tenth's room above it, from 0; a pace line runs to the
+  // cap, so a window with one keeps it. A percent of the cap in what the graph says: dollars, else points.
+  const unit = money && cap ? cap / 100 : 1;
+  const most = Math.max(0, ...points.map(share).filter(Number.isFinite)) * unit;
+  const round = !ends && most > 0 ? uRound(most * 1.1) : null;
+  const top = round != null && round / unit < 100 ? round / unit : 100;
+  const yAt = pct => y1 - (Math.min(Math.max(pct, 0), top) / top) * (y1 - y0);
+  const topSaid = top < 100 ? (money ? uMoney(round, win.currency, Number.isInteger(round)) : `${round}%`) : null;
   let line = '';
   const dots = [];
 
@@ -263,7 +280,6 @@ function uGraph(win, points = []) {
     if (!(point[2] && index) && !next?.[2]) dots.push(point); // a poll joined to nothing: a dot, not a line
   });
 
-  const last = points.at(-1);
   const now = Math.round(xAt(Date.now())); // a whole pixel: the panel's markup moves only when the line does
   const ink = `--u:${uColor(win.percent)}`;
 
@@ -274,16 +290,18 @@ function uGraph(win, points = []) {
         ? `${fmtDate(new Date(ts))}`
         : `${WD3[new Date(ts).getDay()]} ${hhmm(ts)}`;
 
-  // the dollars said: the cap on its line, what was spent at the last poll beside it
-  const cap = last?.[4] ?? win.limit;
+  // the dollars said: the cap on its line — fitted, the top's number there and the cap named above it —, what was
+  // spent at the last poll beside it
   const lastX = last ? xAt(last[0]) : 0;
 
   const dollars =
     money && cap != null
-      ? `<text x="${x0}" y="${yAt(100) - 2}" class="ev">${esc(uMoney(cap, win.currency))} cap</text>${last?.[3] != null ? `<text x="${(lastX > x1 - 44 ? lastX - 5 : lastX + 5).toFixed(1)}" y="${Math.max(y0 + 8, yAt(share(last)) - 5).toFixed(1)}" text-anchor="${lastX > x1 - 44 ? 'end' : 'start'}" class="vl">${esc(uMoney(last[3], win.currency))}</text>` : ''}`
-      : '';
+      ? `<text x="${x0}" y="${y0 - 2}" class="ev">${esc(topSaid ?? `${uMoney(cap, win.currency)} cap`)}</text>${topSaid ? `<text x="${x1}" y="${y0 - 2}" text-anchor="end" class="ev">${esc(uMoney(cap, win.currency))} cap, above</text>` : ''}${last?.[3] != null ? `<text x="${(lastX > x1 - 44 ? lastX - 5 : lastX + 5).toFixed(1)}" y="${Math.max(y0 + 8, yAt(share(last)) - 5).toFixed(1)}" text-anchor="${lastX > x1 - 44 ? 'end' : 'start'}" class="vl">${esc(uMoney(last[3], win.currency))}</text>` : ''}`
+      : topSaid
+        ? `<text x="${x0}" y="${y0 - 2}" class="ev">${esc(topSaid)}</text>`
+        : '';
 
-  return `<svg class="ugr" viewBox="0 0 320 100" role="img" aria-label="${esc(`${win.label}: ${points.length} polled samples since ${say(start)}${money && last?.[3] != null ? `, ${uMoney(last[3], win.currency)} of ${uMoney(cap, win.currency)} at the last` : ''}`)}"><line x1="${x0}" x2="${x1}" y1="${yAt(100)}" y2="${yAt(100)}" class="g"/><line x1="${x0}" x2="${x1}" y1="${yAt(50)}" y2="${yAt(50)}" class="g"/><line x1="${x0}" x2="${x1}" y1="${y1}" y2="${y1}" class="ax"/>${ends ? `<line x1="${x0}" y1="${y1}" x2="${x1}" y2="${y0}" class="even"/>` : ''}${ends && Date.now() <= end ? `<line x1="${now.toFixed(1)}" x2="${now.toFixed(1)}" y1="${y0 - 4}" y2="${y1}" class="now"/>` : ''}${line ? `<path d="${line}" class="ln" style="${ink}"/>` : ''}${dots.map(point => `<circle cx="${xAt(point[0]).toFixed(1)}" cy="${yAt(share(point)).toFixed(1)}" r="1.6" class="dt" style="${ink}"/>`).join('')}${last ? `<circle cx="${lastX.toFixed(1)}" cy="${yAt(share(last)).toFixed(1)}" r="3" class="end" style="${ink}"/>` : ''}<text x="${x0}" y="97">${esc(say(start))}</text><text x="${x1}" y="97" text-anchor="end">${esc(ends ? say(end) : 'now')}</text>${ends ? `<text x="${x1}" y="${yAt(100) - 2}" text-anchor="end" class="ev">even pace</text>` : ''}${dollars}</svg>`;
+  return `<svg class="ugr" viewBox="0 0 320 100" role="img" aria-label="${esc(`${win.label}: ${points.length} polled samples since ${say(start)}${money && last?.[3] != null ? `, ${uMoney(last[3], win.currency)} of ${uMoney(cap, win.currency)} at the last` : ''}${topSaid ? `, drawn to ${topSaid}` : ''}`)}"><line x1="${x0}" x2="${x1}" y1="${y0}" y2="${y0}" class="g"/><line x1="${x0}" x2="${x1}" y1="${(y0 + y1) / 2}" y2="${(y0 + y1) / 2}" class="g"/><line x1="${x0}" x2="${x1}" y1="${y1}" y2="${y1}" class="ax"/>${ends ? `<line x1="${x0}" y1="${y1}" x2="${x1}" y2="${y0}" class="even"/>` : ''}${ends && Date.now() <= end ? `<line x1="${now.toFixed(1)}" x2="${now.toFixed(1)}" y1="${y0 - 4}" y2="${y1}" class="now"/>` : ''}${line ? `<path d="${line}" class="ln" style="${ink}"/>` : ''}${dots.map(point => `<circle cx="${xAt(point[0]).toFixed(1)}" cy="${yAt(share(point)).toFixed(1)}" r="1.6" class="dt" style="${ink}"/>`).join('')}${last ? `<circle cx="${lastX.toFixed(1)}" cy="${yAt(share(last)).toFixed(1)}" r="3" class="end" style="${ink}"/>` : ''}<text x="${x0}" y="97">${esc(say(start))}</text><text x="${x1}" y="97" text-anchor="end">${esc(ends ? say(end) : 'now')}</text>${ends ? `<text x="${x1}" y="${y0 - 2}" text-anchor="end" class="ev">even pace</text>` : ''}${dollars}</svg>`;
 }
 
 // Which window the graph shows (2026-12-01): a tab per window in force, and ‹ › through that key's windows that are over,
