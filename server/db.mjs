@@ -1,4 +1,5 @@
-// The board's own database (2026-12-01): one SQLite file beside the state file, `board.db`, through Node's built-in
+// The board's own database (2026-12-01): one SQLite file in `db/` beside the state file, `db/board.db` — with its -wal and
+// -shm, a folder of their own —, through Node's built-in
 // `node:sqlite` (compiled into node since 22.5, without a flag since 22.13 — no package, nothing an `npm ci
 // --ignore-scripts` can leave unbuilt). What the board learns and keeps over time goes here; what it decides stays in
 // state.json and the setup in config.json, small files a person can read and edit.
@@ -8,11 +9,11 @@
 // 22.13) the board runs on and says why: `dbWhyNot()`, and what keeps its data here keeps none.
 // Beside the features' tables, the database's own two, made at open: `migrations`, and `kept` — a feature's last word
 // on something, a value under a name (`keepValue`, 2026-12-01: the plan usage's last numbers, through a restart).
-import { chmodSync, existsSync } from 'node:fs';
+import { chmodSync, existsSync, mkdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { STATE_FILE } from './env.mjs';
 
-export const DB_FILE = process.env.DB_FILE || join(dirname(STATE_FILE), 'board.db');
+export const DB_FILE = process.env.DB_FILE || join(dirname(STATE_FILE), 'db', 'board.db');
 
 let handle = null;
 let whyNot = 'not opened yet';
@@ -34,6 +35,7 @@ export async function openDb(file = DB_FILE) {
   try {
     const fresh = file !== ':memory:' && !existsSync(file);
 
+    if (fresh) mkdirSync(dirname(file), { recursive: true, mode: 0o700 }); // its folder, made this user's alone
     handle = new sqlite.DatabaseSync(file);
     if (fresh) chmodSync(file, 0o600); // this user's alone, as the state folder is
 

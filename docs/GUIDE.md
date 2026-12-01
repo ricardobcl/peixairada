@@ -397,7 +397,7 @@ keep it with your dotfiles; the board picks up a change within seconds:
 ```
 
 What the board records as you use it — done ticks, titles, pins — stays in `~/Library/Application Support/peixAIrada/`,
-with its key (`key`) and VS Code Web's token (`vsweb-token`). What Settings › Usage keeps goes in `board.db` beside it,
+with its key (`key`) and VS Code Web's token (`vsweb-token`). What Settings › Usage keeps goes in `db/board.db` beside it,
 a SQLite file readable by you alone (Node 22.13 or later; an older one keeps none and says why there).
 
 **What leaves your machine**: only `gh` (PR states, clones), the plan-usage call (while a page shows it, and on its
@@ -423,7 +423,7 @@ read: keep the server on `127.0.0.1` — past it, the key crosses your network u
 | `CHROME` | Google Chrome | the headless Chrome lunch's Instagram looks and the browser checks run — chrome-headless-shell where Google Chrome is blocked |
 | `CLAUDE_DIR` · `STATE_FILE` | `~/.claude` · `~/Library/Application Support/peixAIrada/state.json` | what it reads · keeps |
 | `CONFIG_FILE` | `~/.config/peixairada/config.json` (beside `STATE_FILE` when that is set) | the setup |
-| `DB_FILE` | `board.db` beside `STATE_FILE` | what Settings › Usage keeps |
+| `DB_FILE` | `db/board.db` beside `STATE_FILE` | what Settings › Usage keeps |
 | `KEY_MODE` | — | `lax`: requests without the key answered until the app's page first brings it (the default before 2026-11-06) |
 
 The login agent takes `PORT`, `NOTIFY`, `CHROME` and your `PATH` at `scripts/launchd.sh install`.

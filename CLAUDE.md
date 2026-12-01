@@ -536,10 +536,10 @@ CLAUDE_DIR or above). A chat's folder in it is refused where the board would wri
   on a batcher (`zgBatch`), **never a canvas handed to WebGL a frame**; blur by layer. Calm under reduced motion
   (`zeCalm`); **no sound outlives it** (`zeHush`). → `ze-*.mjs`.
 * **State lives in five places**: the server's `~/Library/Application Support/peixAIrada/state.json` (`STATE_FILE`:
-  whatever the board decides; `board.db` what it learns: `server/db.mjs`, opened in `main()`, tables by
+  whatever the board decides; `db/board.db` what it learns: `server/db.mjs`, opened in `main()`, tables by
   `migrate(name, steps)` → `db.test.mjs`) and the user's `~/.config/peixairada/config.json` (the setup, below) — both shared by
   the app and every browser —; the browser's `localStorage` `peixairada-prefs` (the `prefs` literal's keys,
-  old ones deleted on load); `sessionStorage` the tabs (below). `renderHead` re-runs on every SSE update — anything
+  old ones deleted on load); `sessionStorage` the tabs (below). `renderHead` re-runs on each SSE update — anything
   it renders reads its state from prefs. **`state`'s keys are declared in its literal**; add there, not at first use.
 * **The setup is the user's file; nothing about one Mac is in the code** (2026-09-28): `CONFIG_FILE` —
   `$XDG_CONFIG_HOME/peixairada/config.json`, **beside `STATE_FILE` when that is set**; the state file's old `config`

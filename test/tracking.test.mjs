@@ -6,7 +6,7 @@
 import './env.mjs'; // first: server.mjs reads where its state lives as it is imported
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { appendFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { appendFileSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { startTestServer, tmpDir, waitFor } from '../lib/testserver.mjs';
@@ -52,7 +52,7 @@ test('off by default; turned on, counted from the transcripts; each detail only 
     });
 
   const rows = () => {
-    const db = new DatabaseSync(join(dir, 'board.db'), { readOnly: true });
+    const db = new DatabaseSync(join(dir, 'db', 'board.db'), { readOnly: true });
 
     try {
       return {
@@ -72,7 +72,7 @@ test('off by default; turned on, counted from the transcripts; each detail only 
   };
 
   const models = () => {
-    const db = new DatabaseSync(join(dir, 'board.db'), { readOnly: true });
+    const db = new DatabaseSync(join(dir, 'db', 'board.db'), { readOnly: true });
 
     try {
       return Object.fromEntries(
@@ -87,7 +87,7 @@ test('off by default; turned on, counted from the transcripts; each detail only 
   };
 
   const columns = () => {
-    const db = new DatabaseSync(join(dir, 'board.db'), { readOnly: true });
+    const db = new DatabaseSync(join(dir, 'db', 'board.db'), { readOnly: true });
 
     try {
       return db
@@ -110,8 +110,14 @@ test('off by default; turned on, counted from the transcripts; each detail only 
 
     assert.deepEqual(first.kept, { points: 0, replies: 0, models: 0, chats: 0, names: 0, projects: 0 });
 
-    // where it is kept (2026-12-01), for the pane to say and link: the file beside the state, its folder
-    assert.deepEqual(first.db, { file: join(dir, 'board.db'), dir, shown: dir }, 'no home in a test: the path as is');
+    // where it is kept (2026-12-01), for the pane to say and link: the file in db/ beside the state, its folder
+    assert.deepEqual(
+      first.db,
+      { file: join(dir, 'db', 'board.db'), dir: join(dir, 'db'), shown: join(dir, 'db') },
+      'no home in a test: the path as is',
+    );
+
+    assert.equal(statSync(join(dir, 'db')).mode & 0o777, 0o700, 'its folder made, this user’s alone');
 
     const off = (await srv.api('api/tokens')).body;
 
@@ -200,7 +206,7 @@ test('off by default; turned on, counted from the transcripts; each detail only 
     assert.equal(rows().replies.length, 2, 'the replies still counted');
 
     // the plan usage's points: one kept, then its switch off
-    const write = new DatabaseSync(join(dir, 'board.db'));
+    const write = new DatabaseSync(join(dir, 'db', 'board.db'));
 
     try {
       write
