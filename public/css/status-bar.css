@@ -317,10 +317,6 @@
   text-transform: uppercase;
   letter-spacing: 0.5px;
 }
-/* what the tokens are, on the title's hover (2026-12-01) */
-#sbar .uproj .h span[title] {
-  cursor: help;
-}
 #sbar .upr {
   display: grid;
   grid-template-columns: 10px minmax(0, 1fr) 96px 46px;
