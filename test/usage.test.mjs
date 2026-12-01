@@ -237,6 +237,40 @@ test('extra usage on a plan of windows, with no spend row: a window of its own',
   });
 });
 
+test("extra usage's reset (2026-12-01): an active spend row's, else an Enterprise seat's UTC month, else none", () => {
+  const extra = {
+    extra_usage: { is_enabled: true, monthly_limit: 50000, used_credits: 285, utilization: 1, currency: 'USD' },
+  };
+
+  const polled = Date.UTC(2026, 11, 1, 19, 11);
+  const [month] = usageWindows(extra, { plan: 'enterprise', at: polled }).windows;
+
+  assert.deepEqual(
+    [month.label, month.startsAt, month.resetsAt, month.period, month.used, month.limit],
+    ['extra usage · this month', '2026-12-01T00:00:00.000Z', '2027-01-01T00:00:00.000Z', 'monthly', 2.85, 500],
+    'the documented month: 00:00 UTC on the first, to the next first',
+  );
+
+  assert.equal(
+    usageWindows(extra, { plan: 'enterprise', at: Date.UTC(2026, 11, 31, 23, 59, 59) }).windows[0].resetsAt,
+    '2027-01-01T00:00:00.000Z',
+    "December's last second, still December's",
+  );
+
+  const [pro] = usageWindows(extra, { plan: 'pro', at: polled }).windows;
+
+  assert.deepEqual([pro.resetsAt, 'startsAt' in pro], [null, false], "a Pro plan's: documented nowhere, none");
+
+  const row = { kind: 'spend', group: 'monthly', resets_at: '2027-01-01T00:00:00Z', is_active: true };
+  const [paired] = usageWindows({ ...extra, limits: [row] }, { plan: 'pro', at: polled }).windows;
+
+  assert.deepEqual(
+    [paired.key, paired.resetsAt, paired.period, 'startsAt' in paired],
+    ['extra_usage', '2027-01-01T00:00:00Z', 'monthly', false],
+    "an active spend row with no percent: its reset, as Claude Code pairs them; the start the page's, a month before",
+  );
+});
+
 test('extra usage switched off, or with no limit, is no window', () => {
   assert.deepEqual(
     usageWindows({ extra_usage: { is_enabled: false, monthly_limit: 5000, used_credits: 0, utilization: 0 } }).windows,

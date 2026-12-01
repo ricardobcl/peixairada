@@ -39,6 +39,12 @@ const STUB = chatId => `(() => {
     if (sessionStorage.getItem('usageMode') === 'fail') return answer({ error: 'keychain access refused (allow \`security\` when asked)' }, 503);
     // the review (2026-12-01): a month's cap resetting on a 31st, the month before it shorter; a cap of a period unknown
     const y = new Date().getUTCFullYear() + 1;
+    // an Enterprise seat's extra usage with its month (2026-12-01): a day gone of thirty — drawn to the pace where the
+    // clock stands, not to the cap
+    if (sessionStorage.getItem('usageMode') === 'month') return answer({ windows: [
+      { key: 'extra_usage', label: 'extra usage · this month', percent: 1, startsAt: new Date(Date.now() - 864e5).toISOString(), resetsAt: soon(24 * 29), period: 'monthly', used: 2.85, limit: 500, currency: 'USD' },
+    ], other: [], products: null, credits: null, fetchedAt: new Date().toISOString(),
+    samples: { extra_usage: [[ago(32), 0, 0, 0.93, 500], [ago(2), 1, 1, 2.85, 500]] } });
     if (sessionStorage.getItem('usageMode') === 'edges') return answer({ windows: [
       // its reset a fraction of a second before the hour, as the endpoint gives them: 12:00 said, not 11:59
       { key: 'spend:monthly', label: 'spend · this month', percent: 5, resetsAt: new Date(Date.UTC(y, 2, 31, 11, 59, 59, 930)).toISOString(), period: 'monthly', used: 25, limit: 500, currency: 'USD' },
@@ -768,6 +774,32 @@ export default async function (ctx) {
       `(r => ({ x: Math.max(0, r.left - 10), y: Math.max(0, r.top - 10), width: r.width + 20, height: r.height + 20 }))(document.querySelector('#sbar .sbpanel').getBoundingClientRect())`,
     ),
   );
+
+  // Extra usage with its month (2026-12-01, an Enterprise seat's: 00:00 UTC on the first, as documented): an even pace,
+  // the graph drawn to the pace where the clock stands — $16.7 a day into thirty, so $20 —, the diagonal cut at the top
+  await ctx.evaluate(`document.querySelector('#slist').click(); sessionStorage.setItem('usageMode', 'month')`);
+  await ctx.reload();
+  await board();
+  await click();
+  await ctx.waitFor(`!!document.querySelector('#sbar .upan .ugr .even')`, { what: 'the month, paced' });
+
+  out.month = await ctx.evaluate(`(svg => ({
+    texts: [...svg.querySelectorAll('text')].map(text => text.textContent),
+    even: ['x2', 'y2'].map(at => svg.querySelector('.even').getAttribute(at)),
+    end: Math.round(parseFloat(svg.querySelector('.end').getAttribute('cy')) * 10) / 10,
+    row: document.querySelector('#sbar .upan .uw .l3').textContent,
+  }))(document.querySelector('#sbar .upan .ugr'))`);
+
+  ctx.assert.ok(
+    ['$20', '$500 cap, above', 'even pace', '$2.85'].every(text => out.month.texts.includes(text)),
+    `drawn to the pace, the cap above: ${JSON.stringify(out.month.texts)}`,
+  );
+
+  ctx.assert.deepEqual(out.month.even, ['16.5', '8'], 'the diagonal leaves the top at 4 % of the month ($20 of $500)');
+  ctx.assert.equal(out.month.end, 73.2, '$2.85 of $20 (84 − 0.1425 × 76)');
+  ctx.assert.match(out.month.row, /resets .*even pace 3%$/, 'its row: when it resets, and its even pace');
+  await click();
+  await ctx.evaluate(`sessionStorage.setItem('usageMode', 'edges')`);
 
   // Forty projects (2026-12-01, A and D of the design): eight lines, then the other thirty-two's output, which opens the
   // whole table — every project and chat, a word to filter by, any column to sort by

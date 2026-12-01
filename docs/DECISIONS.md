@@ -41,6 +41,26 @@ server. Btw I want the actual icon to be the same as in the app."*
 * Checked: `key.test.mjs` — the icon open, an .ico, kept by the browser, and `/favicon.svg` beside it still keyed; the
   script's output byte for byte the file; `npm run check`.
 
+## Decisions of 2026-12-01, latest — extra usage's month, as Anthropic documents it
+
+Pedro: *"why cant the 500$ be pace based aswell?"*, *"dont we have the period "monthly"?"*, *"I assume it starts on
+the 1 Dec, no?"* and *"I see on the claude ai resets fri, jan 1 12AM GMT +0"*.
+
+* **The endpoint gives extra usage no reset**: `extra_usage` is `is_enabled`, `monthly_limit`, `used_credits`,
+  `utilization`, `currency`, `disabled_reason` (Claude Code 2.1.334's own schema), and *monthly* was ours, from the
+  field's name — a length, not a place. A pace on a guessed boundary could be a month out: nothing estimated.
+* **Its reset, in order** (`usageWindows`): an active `spend` row's `resets_at` though it has no percent — Claude Code
+  pairs the dollars with the row `is_active` (its `GQr`), our rows wanted a percent —; else, on an Enterprise seat
+  (the credentials' `subscriptionType`, read with the token), the documented month: *"monthly spend resets at 00:00
+  UTC on the first of each calendar month"* (the Spend Limits API), the reset claude.ai shows; else none, no pace —
+  Pro's and Max's is documented nowhere.
+* **A paced graph is drawn to the pace where the clock stands** (`paceNow` in `uGraph`), the diagonal cut where it
+  leaves the top: $2.85 against a pace of $16 was a floor under $500.
+* Checked: `usage.test.mjs` — the UTC month, December's last second, Pro's none, the active row's; `usage-bar.mjs` —
+  a day into thirty, drawn to $20, the diagonal leaving the top at 4 %.
+* **Open:** a month's first days fill a sliver of the graph (its x axis is the whole window); extra usage's samples
+  kept with no reset stay a window of their own.
+
 ## Decisions of 2026-12-01, after the second review — the plan usage through a rate limit
 
 Pedro: *"check if I'm hitting claude ai rate-limiting with the polling."*, then *"rate-limiting breaks the whole usage

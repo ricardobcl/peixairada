@@ -12,13 +12,17 @@ import { CLAUDE_DIR, execFileP } from './env.mjs';
 // or ~/.claude/.credentials.json elsewhere. It is used for that one request and never leaves this process:
 // the browser gets percentages and reset times. The second thing here that talks to the network, after gh.
 // USAGE=off disables the route (no keychain prompt, no call); answers are cached for a minute.
-/** The OAuth token, or why there is none: { token } | { why }. */
+/** The OAuth token and the plan it is for, or why there is none: { token, plan } | { why }. The plan (2026-12-01) is
+ *  the record's `subscriptionType` — an Enterprise seat's extra usage resets as documented (`usageWindows`). */
 async function oauthToken() {
   const parse = raw => {
     try {
-      const token = JSON.parse(raw)?.claudeAiOauth?.accessToken;
+      const oauth = JSON.parse(raw)?.claudeAiOauth;
+      const token = oauth?.accessToken;
 
-      return typeof token === 'string' && token ? token : null;
+      return typeof token === 'string' && token
+        ? { token, plan: typeof oauth.subscriptionType === 'string' ? oauth.subscriptionType : null }
+        : null;
     } catch {
       return null;
     }
@@ -28,9 +32,9 @@ async function oauthToken() {
 
   if (existsSync(file)) {
     try {
-      const token = parse(readFileSync(file, 'utf8'));
+      const found = parse(readFileSync(file, 'utf8'));
 
-      return token ? { token } : { why: 'no OAuth token in .credentials.json' };
+      return found || { why: 'no OAuth token in .credentials.json' };
     } catch (error) {
       return { why: String(error.message || error) };
     }
@@ -45,9 +49,9 @@ async function oauthToken() {
       { timeout: 60000 },
     );
 
-    const token = parse(stdout.trim());
+    const found = parse(stdout.trim());
 
-    return token ? { token } : { why: 'the keychain item holds no OAuth token — API-key logins have no plan usage' };
+    return found || { why: 'the keychain item holds no OAuth token — API-key logins have no plan usage' };
   } catch (err) {
     return {
       why: /could not be found/i.test(String(err.message || err))
@@ -80,7 +84,18 @@ async function oauthToken() {
 // units) and `currency`.
 const SPEND_PERIOD = { daily: 'today', weekly: 'this week', monthly: 'this month' }; // the CLI's own words
 
-export function usageWindows(usage) {
+/** The calendar month in UTC that `at` is in (2026-12-01): an Enterprise spend limit's, as Anthropic documents it —
+ *  "monthly spend resets at 00:00 UTC on the first of each calendar month" (the Spend Limits API); claude.ai says
+ *  the same reset. */
+const utcMonth = at => {
+  const day = new Date(at);
+  const first = ahead => new Date(Date.UTC(day.getUTCFullYear(), day.getUTCMonth() + ahead, 1)).toISOString();
+
+  return { startsAt: first(0), resetsAt: first(1) };
+};
+
+/** The endpoint's answer as windows. `plan` is the login's (`oauthToken`), `at` when it was asked. */
+export function usageWindows(usage, { plan = null, at = Date.now() } = {}) {
   const windows = [];
   const other = [];
 
@@ -163,14 +178,24 @@ export function usageWindows(usage) {
     );
   }
 
-  // Extra usage switched on, and no spend row to hang it on: its own window, the month's (the field's name; no reset given)
+  // Extra usage switched on, and no spend row to hang it on: its own window, the month's (the field's name). Its reset
+  // (2026-12-01; extra_usage itself gives none): an active spend row's though it has no percent, as Claude Code pairs
+  // the dollars with the row `is_active`; else an Enterprise seat's documented month (`utcMonth`); else none, and no
+  // pace to keep — a Pro or Max plan's monthly reset is documented nowhere
   if (money && !spent && ex.is_enabled !== false && money.limit > 0) {
+    const active = limits.find(
+      row => row?.kind === 'spend' && row.is_active === true && Number.isFinite(Date.parse(row.resets_at)),
+    );
+
+    const group = active ? String(active.group || 'monthly') : 'monthly';
+    const month = !active && plan === 'enterprise' ? utcMonth(at) : null;
+
     add(
       'extra_usage',
-      'extra usage · this month',
+      `extra usage · ${SPEND_PERIOD[group] || group.replace(/_/g, ' ')}`,
       typeof ex.utilization === 'number' ? ex.utilization : (money.used / money.limit) * 100,
-      null,
-      { period: 'monthly', ...money },
+      active?.resets_at ?? month?.resetsAt ?? null,
+      { period: group, ...(month && { startsAt: month.startsAt }), ...money },
     );
   }
 
@@ -394,7 +419,7 @@ function seedAsk() {
 }
 
 async function askUsage() {
-  const { token, why } = await oauthToken();
+  const { token, why, plan } = await oauthToken();
 
   if (!token) return { code: 503, body: { error: why } };
 
@@ -425,7 +450,10 @@ async function askUsage() {
       };
     }
 
-    return { code: 200, body: { ...usageWindows(usage), fetchedAt: new Date().toISOString() } };
+    return {
+      code: 200,
+      body: { ...usageWindows(usage, { plan, at: Date.now() }), fetchedAt: new Date().toISOString() },
+    };
   } catch (error) {
     return { code: 502, body: { error: `usage API: ${error.message || error}` } };
   }

@@ -266,8 +266,11 @@ function uGraph(win, points = []) {
   // reset), the top is a round number over the highest poll, a tenth's room above it, from 0; a pace line runs to the
   // cap, so a window with one keeps it. A percent of the cap in what the graph says: dollars, else points.
   const unit = money && cap ? cap / 100 : 1;
-  const most = Math.max(0, ...points.map(share).filter(Number.isFinite)) * unit;
-  const round = !ends && most > 0 ? uRound(most * 1.1) : null;
+  // With an even pace (2026-12-01), the pace where the clock stands counts as drawn — the diagonal cut where it leaves
+  // the top —, so a month's $2.85 against a pace of $16 is not a floor under its $500; a window over, the whole pace.
+  const paceNow = ends ? ((Math.min(Math.max(Date.now(), last?.[0] ?? 0), end) - start) / (end - start)) * 100 : 0;
+  const most = Math.max(0, paceNow, ...points.map(share).filter(Number.isFinite)) * unit;
+  const round = most > 0 ? uRound(most * 1.1) : null;
   const top = round != null && round / unit < 100 ? round / unit : 100;
   const yAt = pct => y1 - (Math.min(Math.max(pct, 0), top) / top) * (y1 - y0);
   const topSaid = top < 100 ? (money ? uMoney(round, win.currency, Number.isInteger(round)) : `${round}%`) : null;
@@ -289,6 +292,7 @@ function uGraph(win, points = []) {
   });
 
   const now = Math.round(xAt(Date.now())); // a whole pixel: the panel's markup moves only when the line does
+  const paceEnd = x0 + (top / 100) * (x1 - x0); // where the even pace leaves the top: its corner when drawn to the cap
   const ink = `--u:${uColor(win.percent)}`;
 
   // each poll where it is drawn, for the pointer to find (`uHover`): its time and its number, as polled; `run` the end
@@ -325,7 +329,7 @@ function uGraph(win, points = []) {
         ? `<text x="${x0}" y="${y0 - 2}" class="ev">${esc(topSaid)}</text>`
         : '';
 
-  return `<svg class="ugr" viewBox="0 0 320 100" role="img" aria-label="${esc(`${win.label}: ${points.length} polled samples since ${say(start)}${money && last?.[3] != null ? `, ${uMoney(last[3], win.currency)} of ${uMoney(cap, win.currency)} at the last` : ''}${topSaid ? `, drawn to ${topSaid}` : ''}`)}"><line x1="${x0}" x2="${x1}" y1="${y0}" y2="${y0}" class="g"/><line x1="${x0}" x2="${x1}" y1="${(y0 + y1) / 2}" y2="${(y0 + y1) / 2}" class="g"/><line x1="${x0}" x2="${x1}" y1="${y1}" y2="${y1}" class="ax"/>${ends ? `<line x1="${x0}" y1="${y1}" x2="${x1}" y2="${y0}" class="even"/>` : ''}${ends && Date.now() <= end ? `<line x1="${now.toFixed(1)}" x2="${now.toFixed(1)}" y1="${y0 - 4}" y2="${y1}" class="now"/>` : ''}${gaps ? `<path d="${gaps}" class="gap" style="${ink}"/>` : ''}${line ? `<path d="${line}" class="ln" style="${ink}"/>` : ''}${dots.map(point => `<circle cx="${xAt(point[0]).toFixed(1)}" cy="${yAt(share(point)).toFixed(1)}" r="1.6" class="dt" style="${ink}"/>`).join('')}${last ? `<circle cx="${lastX.toFixed(1)}" cy="${yAt(share(last)).toFixed(1)}" r="3" class="end" style="${ink}"/>` : ''}<text x="${x0}" y="97">${esc(say(start))}</text><text x="${x1}" y="97" text-anchor="end">${esc(ends ? say(end) : 'now')}</text>${ends ? `<text x="${x1}" y="${y0 - 2}" text-anchor="end" class="ev">even pace</text>` : ''}${dollars}</svg>`;
+  return `<svg class="ugr" viewBox="0 0 320 100" role="img" aria-label="${esc(`${win.label}: ${points.length} polled samples since ${say(start)}${money && last?.[3] != null ? `, ${uMoney(last[3], win.currency)} of ${uMoney(cap, win.currency)} at the last` : ''}${topSaid ? `, drawn to ${topSaid}` : ''}`)}"><line x1="${x0}" x2="${x1}" y1="${y0}" y2="${y0}" class="g"/><line x1="${x0}" x2="${x1}" y1="${(y0 + y1) / 2}" y2="${(y0 + y1) / 2}" class="g"/><line x1="${x0}" x2="${x1}" y1="${y1}" y2="${y1}" class="ax"/>${ends ? `<line x1="${x0}" y1="${y1}" x2="${paceEnd.toFixed(1)}" y2="${y0}" class="even"/>` : ''}${ends && Date.now() <= end ? `<line x1="${now.toFixed(1)}" x2="${now.toFixed(1)}" y1="${y0 - 4}" y2="${y1}" class="now"/>` : ''}${gaps ? `<path d="${gaps}" class="gap" style="${ink}"/>` : ''}${line ? `<path d="${line}" class="ln" style="${ink}"/>` : ''}${dots.map(point => `<circle cx="${xAt(point[0]).toFixed(1)}" cy="${yAt(share(point)).toFixed(1)}" r="1.6" class="dt" style="${ink}"/>`).join('')}${last ? `<circle cx="${lastX.toFixed(1)}" cy="${yAt(share(last)).toFixed(1)}" r="3" class="end" style="${ink}"/>` : ''}<text x="${x0}" y="97">${esc(say(start))}</text><text x="${x1}" y="97" text-anchor="end">${esc(ends ? say(end) : 'now')}</text>${ends ? (top < 100 ? `<text x="${(paceEnd + 4).toFixed(1)}" y="${y0 + 9}" class="ev">even pace</text>` : `<text x="${x1}" y="${y0 - 2}" text-anchor="end" class="ev">even pace</text>`) : ''}${dollars}</svg>`;
 }
 
 // Which window the graph shows (2026-12-01): a tab per window in force, and ‹ › through that key's windows that are over,
