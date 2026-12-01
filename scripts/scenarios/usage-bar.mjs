@@ -401,9 +401,9 @@ export default async function (ctx) {
 
   ctx.assert.deepEqual(out.panel.verdict, [
     'Ahead of pace.',
-    out.panel.verdict[1]?.startsWith('Fable’s week is at 95%. Spent evenly, it would be at 50% by now. It resets ')
+    out.panel.verdict[1]?.startsWith('Fable’s week is at 95%. It resets ')
       ? out.panel.verdict[1]
-      : 'Fable’s week is at 95%. Spent evenly, it would be at 50% by now. It resets …',
+      : 'Fable’s week is at 95%. It resets …',
   ]);
 
   ctx.assert.deepEqual(
@@ -577,11 +577,7 @@ export default async function (ctx) {
   ctx.assert.match(out.cap.rows[0].reset, /^\$225 of \$500 · resets /, 'what is spent of it, whole units from 100 up');
   ctx.assert.equal(out.cap.verdict[0], 'On pace.', '45% with about half the month gone');
 
-  ctx.assert.match(
-    out.cap.verdict[1],
-    /^This month: \$225 of \$500 spent \(45%\)\. Spent evenly, it would be at \d+% by now\. It resets /,
-    'in dollars',
-  );
+  ctx.assert.match(out.cap.verdict[1], /^This month is at \$225 of \$500\. It resets /, 'in dollars');
 
   out.capGraph = await ctx.evaluate(
     `({ texts: [...document.querySelectorAll('#sbar .upan .ugr text')].map(t => t.textContent), tab: document.querySelector('#sbar .upan .ugt [aria-pressed="true"]')?.textContent, label: document.querySelector('#sbar .upan .ugr').getAttribute('aria-label') })`,

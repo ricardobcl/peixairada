@@ -112,7 +112,8 @@ const uTip = win => {
 // (B1): what is so, said first — a limit reached and when it is back, else the window furthest ahead of its clock, else
 // the one in force —, a row per window, the window's polled samples against its clock, the week by product, this
 // machine's chats' token counts by project, the usage credits. Nothing is forecast: "ahead of pace" is used past an even
-// pace (`uEvenSay`), both known now.
+// pace — where a window would be now, spent evenly: the share of its time gone, as a share of the limit (each row's
+// "even pace", its bar's tick, the graph's diagonal) —, both known now.
 const uRingWin = ws =>
   ws.filter(win => win.key !== 'five_hour').sort((one, two) => two.percent - one.percent)[0] || null;
 
@@ -187,10 +188,6 @@ const uLimitName = win =>
         ? 'spend cap'
         : `${win.label.replace(/^week · (.+)$/, '$1’s week')} limit`;
 
-// Even pace (2026-12-01: "of it gone" read as nothing): where a window would be now, spent evenly over it — the share of
-// its time gone, said as a share of the limit, so it reads against the window's own number. The graph's diagonal.
-const uEvenSay = win => `Spent evenly, it would be at ${Math.round(uPace(win) * 100)}% by now.`;
-
 /** What is so, in a sentence: a limit reached, else the window furthest ahead of its clock, else the one in force. */
 function uVerdict(ws) {
   const timed = ws.filter(win => uPace(win) != null);
@@ -217,8 +214,8 @@ function uVerdict(ws) {
     head: ahead ? 'Ahead of pace.' : 'On pace.',
     say:
       win.limit != null && win.used != null
-        ? `${uCap(uName(win))}: ${uMoney(win.used, win.currency)} of ${uMoney(win.limit, win.currency)} spent (${win.percent}%). ${uEvenSay(win)} It resets ${uWhenAt(win.resetsAt)}.`
-        : `${uCap(uName(win))} is at ${win.percent}%. ${uEvenSay(win)} It resets ${uWhenAt(win.resetsAt)}.`,
+        ? `${uCap(uName(win))} is at ${uMoney(win.used, win.currency)} of ${uMoney(win.limit, win.currency)}. It resets ${uWhenAt(win.resetsAt)}.`
+        : `${uCap(uName(win))} is at ${win.percent}%. It resets ${uWhenAt(win.resetsAt)}.`, // its even pace the rows' (2026-12-01)
   };
 }
 
