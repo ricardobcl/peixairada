@@ -134,6 +134,8 @@ async function setTrack(kind, on) {
   const ask = ++track.asks;
 
   state.tracking = { ...state.tracking, [kind]: on };
+  // the tokens off take their details with them (2026-12-01), as the server does: unticked at the click
+  if (kind === 'tokens' && !on) for (const sub of TRACK_SUB) state.tracking[sub] = false;
   showTracking();
   if (track.out++) track.crossed = true;
 

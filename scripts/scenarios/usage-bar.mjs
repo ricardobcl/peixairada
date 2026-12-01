@@ -296,6 +296,47 @@ export default async function (ctx) {
 
   ctx.assert.ok((await kept()).replies > 0, 'the counts kept');
 
+  // the tokens off take their details with them (2026-12-01): unticked at the yes, the server's too; on again, each
+  // detail off till asked for
+  await ctx.evaluate(`document.querySelector('#trackNames').click(); document.querySelector('#trackModel').click()`);
+
+  for (let tries = 0; tries < 50; tries++) {
+    const now = await tracked();
+
+    if (now.names && now.model) break;
+    await ctx.sleep(100);
+  }
+
+  await ctx.evaluate(`document.querySelector('#trackTokens').click()`);
+  await ctx.waitFor(`!document.querySelector('#trackSure').hidden`, { what: 'the tokens asked' });
+  await ctx.evaluate(`document.querySelector('#trackYes').click()`);
+  out.tokensGone = (await pane()).on;
+
+  ctx.assert.deepEqual(
+    out.tokensGone,
+    [true, false, false, false, false],
+    'the details unticked with it, at the click',
+  );
+
+  for (let tries = 0; tries < 50 && (await tracked()).tokens; tries++) await ctx.sleep(100);
+
+  ctx.assert.deepEqual(
+    await tracked(),
+    { usage: true, tokens: false, names: false, projects: false, model: false },
+    'the server has them off',
+  );
+
+  await ctx.evaluate(`document.querySelector('#trackTokens').click()`);
+  for (let tries = 0; tries < 50 && !(await tracked()).tokens; tries++) await ctx.sleep(100);
+
+  ctx.assert.deepEqual(
+    await tracked(),
+    { usage: true, tokens: true, names: false, projects: false, model: false },
+    'on again: each detail off till asked for',
+  );
+
+  ctx.assert.deepEqual((await pane()).on, [true, true, false, false, false]);
+
   // the plan usage kept no point here (its answers are the page's stub): off at once, no question; then on again
   await ctx.evaluate(`document.querySelector('#trackUsage').click()`);
   for (let tries = 0; tries < 50 && (await tracked()).usage; tries++) await ctx.sleep(100);

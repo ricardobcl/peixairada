@@ -41,6 +41,24 @@ server. Btw I want the actual icon to be the same as in the app."*
 * Checked: `key.test.mjs` — the icon open, an .ico, kept by the browser, and `/favicon.svg` beside it still keyed; the
   script's output byte for byte the file; `npm run check`.
 
+## Decisions of 2026-12-01, after the link — the tokens off turn their details off
+
+Pedro: *"when disabling tokens per chat it should untoggle eveything else and it should be the default behaviour"*
+
+* **Tokens per chat off turns Chat names, Chat projects and Reply models off too** (`setTracking`, `TOKEN_DETAILS`):
+  turned on again, each detail is off till asked for — no longer back on, greyed till then, by itself. In
+  `setTracking`, so it holds for every way in: the pane, a PUT (`{names: true}` without the tokens answers off), and a
+  state file read at boot with the details on and the tokens off. *Everything else* read as the tokens' details: the
+  plan usage is its own switch, and keeps its state. `tracked` keeps its own check, by the same list.
+* **The page unticks them at the click** (`setTrack`, `TRACK_SUB`), as the server will answer: no moment with the
+  details shown on under a switch going off.
+* Checked: `tracking.test.mjs` — the tokens off answer every detail off (fails on the commit before), a detail asked
+  for without the tokens stays off, the tokens on again with each detail off, a state file with the details on and the
+  tokens off read as off; `tokens.test.mjs`, `tokens-scan.test.mjs`, `state.test.mjs`, `page-load.test.mjs`;
+  `usage-bar.mjs` — names and models on, the tokens off on the yes: the three unticked at the click, the server's off,
+  on again with each off; `settings-panes.mjs`; `npm run check`. No `CLAUDE.md` line: the file is at its limit and the
+  test holds the rule.
+
 ## Decisions of 2026-12-01, after the interval — where it is kept, said and linked
 
 Pedro: *"Add a link to the db file"*, then: *"explain how the data is saved (sqlite) after its on link it. (not a

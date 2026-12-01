@@ -115,12 +115,20 @@ export function setNotificationsOn(value) {
 export const TRACKING_KINDS = ['usage', 'tokens', 'names', 'projects', 'model'];
 export let tracking = Object.fromEntries(TRACKING_KINDS.map(kind => [kind, false]));
 
+// what hangs off the tokens: on only with them
+export const TOKEN_DETAILS = ['names', 'projects', 'model'];
+
 export function setTracking(value) {
   const was = value?.chats === true && !('names' in value) && !('projects' in value);
 
-  tracking = Object.fromEntries(
+  const on = Object.fromEntries(
     TRACKING_KINDS.map(kind => [kind, value?.[kind] === true || (was && ['names', 'projects'].includes(kind))]),
   );
+
+  // the tokens off turn their details off too (2026-12-01): on again, each is off till asked for — a PUT, a page, a
+  // state file alike
+  if (!on.tokens) for (const kind of TOKEN_DETAILS) on[kind] = false;
+  tracking = on;
 }
 
 // How often the board asks Claude for the plan's usage (2026-12-01, Settings › Usage), in minutes: the server's own
@@ -133,8 +141,7 @@ export function setUsagePoll(minutes) {
 }
 
 /** On, and — for what hangs off the tokens — the tokens on too. */
-export const tracked = kind =>
-  tracking[kind] === true && (['usage', 'tokens'].includes(kind) || tracking.tokens === true);
+export const tracked = kind => tracking[kind] === true && (!TOKEN_DETAILS.includes(kind) || tracking.tokens === true);
 
 // Whose move each PR you wrote or reviewed was at, and since when the board has known it: url -> { key, at }
 // (2026-09-28). A PR come round to you un-ticks the chats that mention it (isDone), weighed by `at` — kept here so a

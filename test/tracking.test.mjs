@@ -238,14 +238,23 @@ test('off by default; turned on, counted from the transcripts; each detail only 
     await waitFor(() => rows().about[0]?.title && rows().about[0]?.dir, { what: 'the chat noted again' });
     await waitFor(() => Object.values(models()).every(Boolean), { what: 'the models filled in again' });
 
+    const tokensOff = (await put({ tokens: false })).body;
+
     assert.deepEqual(
-      (await put({ tokens: false })).body.kept,
+      tokensOff.kept,
       { points: 0, replies: 0, models: 0, chats: 0, names: 0, projects: 0 },
       'tokens off: all gone, the models, names and projects too',
     );
 
+    // and their switches off with them (2026-12-01): a detail asked for without the tokens stays off; on again, each
+    // detail off till asked for
+    const allOff = { usage: false, tokens: false, names: false, projects: false, model: false };
+
+    assert.deepEqual(tokensOff.tracking, allOff, 'the tokens off: names, projects and model off too');
+
     assert.deepEqual(rows(), { replies: [], chats: 0, about: [] });
-    await put({ tokens: true });
+    assert.equal((await put({ names: true })).body.tracking.names, false, 'a detail without the tokens: off');
+    assert.deepEqual((await put({ tokens: true })).body.tracking, { ...allOff, tokens: true }, 'on again: details off');
     await waitFor(async () => (await srv.api('api/tokens')).body.chats[CHAT]?.[3] === 30, { what: 'counted again' });
 
     // forgotten: nothing kept — and, tracked still, the transcripts read again from their start
@@ -254,6 +263,18 @@ test('off by default; turned on, counted from the transcripts; each detail only 
 
     assert.deepEqual(forgot.kept, { points: 0, replies: 0, models: 0, chats: 0, names: 0, projects: 0 });
     assert.deepEqual((await srv.api('api/tokens')).body.chats, {});
+
+    // a state file with the details on and the tokens off (2026-12-01): read so, the details are off
+    await srv.stop();
+    const later = JSON.parse(readFileSync(stateFile, 'utf8'));
+
+    writeFileSync(
+      stateFile,
+      JSON.stringify({ ...later, tracking: { ...allOff, names: true, projects: true, model: true } }),
+    );
+
+    srv = await startTestServer({ claudeDir, dir, keep: true });
+    assert.deepEqual((await srv.api('api/tracking')).body.tracking, allOff, 'no detail on without the tokens');
   } finally {
     await srv.stop();
   }
