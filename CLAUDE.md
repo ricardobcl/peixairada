@@ -120,7 +120,7 @@ CLAUDE_DIR or above). A chat's folder in it is refused where the board would wri
   images as listed, `frame-ancestors 'none'`; a violation fails a scenario (`meta.csp: false` reads its own), a new
   remote host goes in it (`page-load.test.mjs`). Bound past loopback, the Host is an address, a loopback name or
   this Mac's (`foreignTo`); no Origin only for this Mac. → `origin.test.mjs`.
-* **Every route but the page wants the board's key** (2026-10-16; `keyWant`, `KEY_OPEN`): `<state dir>/key`, 0600, as
+* **Every route but the page (and its icon, `/favicon.ico`, 2026-12-01) wants the board's key** (2026-10-16; `keyWant`, `KEY_OPEN`): `<state dir>/key`, 0600, as
   `x-peix-key` (`api()`) or `?key=` (the stream, a socket); the app injects it (`giveKey` → `PEIX_KEY`), a browser
   trades a ticket on a tab the server opens (`/api/key/open`, on osascript's stdin; `keyTicket` → `localStorage`, never a
   cookie), else the lock (`#lock`). A wrong key is refused always, none too (2026-11-06) but under `KEY_MODE=lax`

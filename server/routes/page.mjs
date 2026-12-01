@@ -1,4 +1,4 @@
-// Routes: the page — put together from its parts (lib/page.mjs), stamped, served under its policy — and the vendored
+// Routes: the page and its icon — put together from its parts (lib/page.mjs), stamped, served under its policy — and the vendored
 // libraries.
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
@@ -63,6 +63,14 @@ export async function pageRoute(req, res, url, path) {
     }); // nobody's frame (foreignTo)
 
     return res.end(body);
+  }
+
+  // The tab's icon (2026-12-01): the app's own images (scripts/favicon.mjs), a file the browser keeps — open without
+  // the key (KEY_OPEN), as a favicon's fetch carries none.
+  if (req.method === 'GET' && path === '/favicon.ico') {
+    res.writeHead(200, { 'content-type': 'image/x-icon', 'cache-control': 'public, max-age=86400' });
+
+    return res.end(readFileSync(join(ROOT, 'public', 'favicon.ico')));
   }
 
   return NEXT;

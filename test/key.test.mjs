@@ -71,6 +71,13 @@ test(
       assert.equal((await fetch(srv.url)).status, 200, 'the page itself is open — it is code, no data');
       assert.equal((await fetch(`${srv.url}vendor/marked.min.js`)).status, 200, '…and its vendored files');
       assert.equal((await fetch(`${srv.url}api/alive`)).status, 204, '…and the probe of whether the server is up');
+      const icon = await fetch(new URL('/favicon.ico', srv.url));
+
+      assert.equal(icon.status, 200, '…and the tab’s icon, which a browser asks for with no key');
+      assert.equal(icon.headers.get('content-type'), 'image/x-icon');
+      assert.match(icon.headers.get('cache-control'), /max-age=\d+/, '…kept by the browser');
+      assert.deepEqual([...Buffer.from(await icon.arrayBuffer()).subarray(0, 4)], [0, 0, 1, 0], 'an .ico');
+      assert.equal((await bare(srv, 'favicon.svg')).status, 401, 'that path alone: another is keyed as ever');
 
       assert.deepEqual(await bare(srv, 'api/sessions'), {
         status: 401,

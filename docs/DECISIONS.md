@@ -5,6 +5,23 @@ Newest at the top of each list. `CLAUDE.md` is the working notes (how things are
 this file is the *why* and the *state*. Last updated 2026-12-01. The company, its repos and the people on its PRs go
 by stand-ins here — `acme`, made-up repo names and PR numbers — since 2026-10-01; keep it so.
 
+## Decisions of 2026-12-01, later — the tab's icon, a file and the app's own
+
+Pedro, of the inline icon (2026-11-28): *"why couldnt we send it via an ico file?"*, then *"implement it and restart the
+server. Btw I want the actual icon to be the same as in the app."*
+
+* **The icon is `public/favicon.ico`, served at `/favicon.ico`** (`pageRoute`), `image/x-icon`, `max-age` a day: the
+  browser keeps it, where the inline one came down with every load of `/` (`no-store`, about 3.3 KB). The cost is one
+  path open without the key — **`KEY_OPEN` takes `favicon\.ico` exactly**, a favicon's fetch carrying no key — and a
+  day before a browser sees a new icon.
+* **The app's own images, not a redrawing**: the .icns's 16, 32, 64, 128 and 256 px PNGs, packed as an .ico of PNG
+  payloads (`scripts/favicon.mjs`: iconutil, then the header and an entry per image; `mac/icon/peixAIrada.icns` once
+  build.sh made it, else the installed app's). So a tab shows what the Mac shows at that size — the bolder fish below
+  48 px, the sparkles from 48, the node graph from 96 (MakeIcon.swift) — with the app's margin round the tile. The
+  inline SVG (the small drawing, cropped to the tile) is gone. Run the script again after the icon changes.
+* Checked: `key.test.mjs` — the icon open, an .ico, kept by the browser, and `/favicon.svg` beside it still keyed; the
+  script's output byte for byte the file; `npm run check`.
+
 ## Decisions of 2026-12-01 — a second key signs
 
 Ricardo, of the push GitHub refused (main takes verified signatures only, and the key that signed every commit so far
