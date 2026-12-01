@@ -336,6 +336,8 @@ async function connect() {
     state.tracking = snapshot.tracking || {};
     state.usagePoll = snapshot.usagePoll || 2;
     showTracking();
+    // the usage answered before this snapshot found the switch unknown, and its loadTokens kept nothing (2026-12-01)
+    if (state.tracking.tokens && !tokens.data) loadTokens();
     takeUpdate(snapshot.update);
     pageFollows(snapshot);
     if (snapshot.awake) state.awake = awakeOf(snapshot.awake);
