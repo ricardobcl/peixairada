@@ -1,0 +1,78 @@
+// The tokens' scan against everything that can happen while it runs (2026-12-01, the review): Forget… pressed, the
+// tokens turned off and on, a reply written and its file's poll — each a scan that took over, or a file read at the
+// scan's end, never counts lost behind a scan that said it was done.
+import './env.mjs'; // first: server.mjs reads where its state lives as it is imported
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { appendFileSync, mkdirSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { tmpDir, waitFor } from '../lib/testserver.mjs';
+
+const {
+  closeDb,
+  forgetTokens,
+  initTokenStore,
+  openDb,
+  scanTokens,
+  setTracking,
+  tallyTokens,
+  tokensSince,
+  tokensTouched,
+  trackingChanged,
+} = await import('../server.mjs');
+
+const slug = join(process.env.CLAUDE_DIR, 'projects', '-tmp-scan');
+const ids = [1, 2, 3].map(num => `aaaaaaaa-0000-0000-0000-00000000000${num}`);
+
+const line = (id, output) =>
+  `${JSON.stringify({
+    type: 'assistant',
+    timestamp: new Date().toISOString(),
+    message: {
+      id,
+      model: 'm',
+      usage: { input_tokens: 1, cache_creation_input_tokens: 0, cache_read_input_tokens: 0, output_tokens: output },
+    },
+  })}\n`;
+
+const output = () => Object.values(tokensSince(0).chats).reduce((sum, counts) => sum + counts[3], 0);
+const done = () => waitFor(() => tokensSince(0).ready, { what: 'the scan done', timeout: 5000 });
+
+async function fresh() {
+  closeDb();
+  mkdirSync(slug, { recursive: true });
+  ids.forEach((id, index) => writeFileSync(join(slug, `${id}.jsonl`), line(`m${index}`, 10)));
+  assert.equal(await openDb(join(tmpDir('peix-scan-'), 'board.db')), true);
+  initTokenStore();
+  setTracking({ tokens: true });
+}
+
+test('Forget… while the scan runs: a scan of its own reads everything again', async () => {
+  await fresh();
+  scanTokens(); // the first file now, the rest a file a turn
+  forgetTokens();
+  await done();
+  assert.equal(output(), 30, 'three files of 10');
+});
+
+test('the tokens off and on while the scan runs: the new scan reads everything', async () => {
+  await fresh();
+  scanTokens();
+  setTracking({});
+  trackingChanged({ tokens: true });
+  setTracking({ tokens: true });
+  trackingChanged({ tokens: false });
+  await done();
+  assert.equal(output(), 30);
+});
+
+test("a reply written while the scan runs, its file's poll during it: read at the scan's end", async () => {
+  await fresh();
+  scanTokens(); // the first file read as it stood
+  appendFileSync(join(slug, `${ids[0]}.jsonl`), line('m-late', 100));
+  tokensTouched(`-tmp-scan/${ids[0]}.jsonl`);
+  tallyTokens(); // the registry's poll, mid-scan: leaves it to the scan
+  await done();
+  assert.equal(output(), 130, 'the late reply in, with no poll after');
+  closeDb();
+});

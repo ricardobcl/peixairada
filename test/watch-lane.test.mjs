@@ -552,3 +552,27 @@ test("a notice's clock time is the next time the clock reads so (2026-12-01)", (
   assert.equal(noticeReset('… at 3', from.toISOString()), null, 'an hour alone is no time');
   assert.equal(noticeReset('… at 13pm', from.toISOString()), null);
 });
+
+test("a plan limit's grace is its own turn's: a task's turn after it ended is no limit (2026-12-01, the review)", () => {
+  const session = live('wrap-then-task');
+
+  fold(session, user('land it', 0));
+  fold(session, grace(1));
+  fold(session, said([{ type: 'text', text: 'stopping here' }], 'end_turn', 2));
+  assert.equal(summary(session).stopped?.kind, 'wrap_up', 'the turn the grace was for');
+
+  // auto-continue cancelled, no release; hours on, a background task's notice starts a turn of its own
+  fold(session, note('t9', 20_000, 'completed'));
+  fold(session, said([{ type: 'text', text: 'The build passed.' }], 'end_turn', 20_010));
+  assert.equal(summary(session).stopped, null, 'that turn ended on its answer');
+
+  // …and a meta line's turn likewise
+  const again = live('wrap-then-meta');
+
+  fold(again, user('land it', 0));
+  fold(again, grace(1));
+  fold(again, said([{ type: 'text', text: 'stopping here' }], 'end_turn', 2));
+  fold(again, user('wake up', 20_000, { isMeta: true, turnOrigin: 'scheduled' }));
+  fold(again, said([{ type: 'text', text: 'Awake.' }], 'end_turn', 20_010));
+  assert.equal(summary(again).stopped, null);
+});

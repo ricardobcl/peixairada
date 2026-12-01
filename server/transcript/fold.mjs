@@ -254,6 +254,11 @@ export function fold(session, line) {
 
       noteBranch(session, line, ts);
 
+      // a line once the turn is over begins another — a task's notice, a wake-up, another chat's message, a prompt —,
+      // and a plan limit's grace was the turn before's (2026-12-01, the review: a task's turn after it ended stamped a
+      // limit). Idle only: a question waits mid-turn, and its answer is still the turn's.
+      if (session.wrapUp && session.status === 'idle' && !line.usageLimitNote) session.wrapUp = null;
+
       if (line.isMeta) {
         const peer = peerOf(line);
 

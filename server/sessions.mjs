@@ -221,6 +221,17 @@ function worktreeOf(session, cwd) {
   return { name: match[1], branch: now || session.gitBranch || made?.branch || null };
 }
 
+/** A chat's title as the board shows it — yours, its custom title, its PR's, Claude's, its last prompt (2026-12-01:
+ *  apart from `summary()`, so the usage's chats take it without the rest). */
+export const titleOf = (session, prT = prTitle(session)) =>
+  titles[session.id] ||
+  session.customTitle ||
+  prT ||
+  session.title ||
+  session.lastPrompt ||
+  forkTitle(session) ||
+  (!session.lastActivity && session.alive ? '(no messages yet)' : '(untitled)');
+
 export function summary(session, ti = null) {
   // `ti`: termIndex(), when the whole board is summarized at once
   const prT = prTitle(session);
@@ -245,14 +256,7 @@ export function summary(session, ti = null) {
     ...(agent => agent && { agent, agentColor: agentColor(cwd, agent) })(session.agent || session.live?.agent),
     // The PR title beats Claude's own: it is what the work is called everywhere else — the PR page, the
     // branch, standup. A title the user typed still wins over both.
-    title:
-      titles[session.id] ||
-      session.customTitle ||
-      prT ||
-      session.title ||
-      session.lastPrompt ||
-      forkTitle(session) ||
-      (!session.lastActivity && session.alive ? '(no messages yet)' : '(untitled)'),
+    title: titleOf(session, prT),
     aiTitle: session.title,
     customTitle: session.customTitle,
     prTitle: prT,

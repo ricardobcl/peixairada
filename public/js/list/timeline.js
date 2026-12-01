@@ -429,10 +429,19 @@ const LIMIT_SAID = {
   seven_day_sonnet: 'Sonnet week limit',
 };
 
+// …and a window's own key, as the polled windows name it (2026-12-01, the review): a cap in money, a model's own week
+const limitSaid = key =>
+  LIMIT_SAID[key] ||
+  (/^spend:/.test(key || '')
+    ? 'spend cap'
+    : /^limits:weekly_scoped:(.+)$/.test(key || '')
+      ? `${key.replace(/^limits:weekly_scoped:/, '')}’s week limit`
+      : 'plan limit');
+
 const stoppedSaid = session =>
   !session.done && !asking(session) && session.status !== 'working' && session.stopped
     ? session.stopped.why === 'limit'
-      ? `${LIMIT_SAID[session.stopped.limit] || 'plan limit'}${session.stopped.resetsAt ? ` · back ${uWhenAt(session.stopped.resetsAt)}` : ''}`
+      ? `${limitSaid(session.stopped.limit)}${session.stopped.resetsAt ? ` · back ${uWhenAt(session.stopped.resetsAt)}` : ''}`
       : session.stopped.why === 'api'
         ? `API error${session.stopped.text ? ` · ${session.stopped.text}` : ''}`
         : STOP_SAID[session.stopped.why] || 'no answer'

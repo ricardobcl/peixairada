@@ -289,7 +289,7 @@ test('the windows over time: a point where the number moved, a run as its ends, 
 
   closeDb();
   assert.equal(await openDb(':memory:'), true);
-  assert.equal(initUsageStore(), 1);
+  assert.equal(initUsageStore(), 2);
 
   // off by default (2026-12-01): nothing kept
   const early = new Date(Date.now() + 3600_000).toISOString();
@@ -387,5 +387,66 @@ test('a cap in money keeps its dollars: a change of the dollars alone is a point
 
   assert.equal(over.currency, 'USD');
   assert.deepEqual(over.points.at(-1), [t0 + 3 * step, 54, 1, 273.9, 500]);
+  closeDb();
+});
+
+test('the review (2026-12-01): a sample never costs the answer; a series with no reset its last month; the queries on their indexes', async () => {
+  const { closeDb, db, initUsageStore, keepSamples, noteSamples, openDb, setTracking, usageSamples } =
+    await import('../server.mjs');
+
+  closeDb();
+  assert.equal(await openDb(':memory:'), true);
+  assert.equal(initUsageStore(), 2, 'the second step: an index by the reset alone');
+  setTracking({ usage: true });
+
+  // a series with no reset (extra usage, no spend row), kept whole, answered for its last month only
+  const extra = (used, at) =>
+    noteSamples([{ key: 'extra_usage', percent: used, resetsAt: null, used, limit: 100 }], at);
+
+  extra(10, Date.now() - 40 * 86_400_000);
+  extra(20, Date.now() - 60_000);
+
+  assert.deepEqual(
+    usageSamples([{ key: 'extra_usage', resetsAt: null }]).extra_usage.map(point => point[1]),
+    [20],
+  );
+
+  // the per-poll lookup and windowResetting run on an index, no sort of their own
+  const plan = sql =>
+    db()
+      .prepare(`EXPLAIN QUERY PLAN ${sql}`)
+      .all()
+      .map(row => row.detail)
+      .join(' | ');
+
+  const lookup = plan(
+    "SELECT id, resets_at, at, percent, joined, used, cap FROM usage_samples WHERE window = 'k' ORDER BY resets_at DESC, at DESC, id DESC LIMIT 2",
+  );
+
+  assert.match(lookup, /usage_samples_window/);
+  assert.doesNotMatch(lookup, /TEMP B-TREE/, lookup);
+
+  assert.match(
+    plan('SELECT window, resets_at FROM usage_samples WHERE resets_at BETWEEN 1 AND 2 GROUP BY window, resets_at'),
+    /usage_samples_resets/,
+  );
+
+  // a database that fails mid-answer: logged, and the answer goes out all the same
+  db().exec('DROP TABLE usage_samples');
+  const quiet = console.error;
+
+  console.error = () => {};
+
+  try {
+    assert.doesNotThrow(() =>
+      keepSamples({
+        windows: [{ key: 'five_hour', percent: 5, resetsAt: new Date(Date.now() + 3600e3).toISOString() }],
+        fetchedAt: new Date().toISOString(),
+      }),
+    );
+  } finally {
+    console.error = quiet;
+  }
+
   closeDb();
 });

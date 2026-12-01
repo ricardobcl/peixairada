@@ -11,7 +11,8 @@ import { closeSync, openSync, readdirSync, readSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { dbOpen, dbWhyNot, migrate, stmt, tx } from './db.mjs';
 import { PROJECTS_DIR } from './env.mjs';
-import { projectDir, summary } from './sessions.mjs';
+import { projectDir, titleOf } from './sessions.mjs';
+import { broadcast } from './sse.mjs';
 import { sessions, tracked } from './state.mjs';
 
 export const TOKENS_FIRST_MS = 31 * 86_400_000; // the first read's reach: a money cap's month
@@ -48,6 +49,9 @@ const dropTokens = () => {
 const dirty = new Set();
 let ready = false;
 let scanning = false;
+// each scan its number (2026-12-01, the review): a newer one — Forget…, the tokens turned on again — takes over, and the
+// older stops at its next file; the poll leaves what was written meanwhile to the scan's end, which reads it
+let scanGen = 0;
 
 /** The tables, from the boot once the database is open. */
 export const initTokenStore = () => migrate('tokens', TOKEN_STEPS);
@@ -100,7 +104,9 @@ function noteChat(id) {
   const session = sessions.get(id);
 
   if (!session || !keepsChats()) return;
-  const shown = summary(session);
+  // its folder as `summary()` has it — the registry's while it runs —, its title by `titleOf`: not the whole summary,
+  // whose PRs, drawers and tickets this has no use for (2026-12-01, the review)
+  const shown = { cwd: session.live?.cwd || session.cwd, title: titleOf(session) };
   const project = tracked('projects'); // its folder and project, and its name, each by its own switch (2026-12-01)
 
   stmt(
@@ -184,14 +190,18 @@ export function tokensTouched(rel) {
 
 /** The registry's poll: what was appended since. */
 export function tallyTokens() {
-  if (tracked('tokens') && !scanning) for (const rel of dirty) readFile(rel);
+  if (!tracked('tokens')) return dirty.clear();
+  if (scanning) return; // kept for the scan's end: it read each file only as far as it was when it began
+  for (const rel of dirty) readFile(rel);
   dirty.clear();
 }
 
 /** Once, after the boot: every transcript the database has not read to its end — a known one from its position, a new
  *  one touched within TOKENS_FIRST_MS from its start —, a file a turn. */
 export function scanTokens() {
-  if (!dbOpen() || !tracked('tokens') || scanning) return;
+  if (!dbOpen() || !tracked('tokens')) return;
+  const gen = ++scanGen;
+
   scanning = true;
   ready = false;
   const todo = [];
@@ -230,17 +240,22 @@ export function scanTokens() {
   }
 
   const next = () => {
-    const item = todo.shift();
+    if (gen !== scanGen) return; // a newer scan took over
 
     if (!tracked('tokens')) {
       scanning = false;
       return;
     } // turned off halfway
 
+    const item = todo.shift();
+
     if (!item) {
+      for (const rel of dirty) readFile(rel); // what was written while it read
+      dirty.clear();
       noteAllChats();
       scanning = false;
       ready = true;
+      broadcast('tokens', { ready: true }); // the pages ask for the counts now, not at their next interval
       return;
     }
 
@@ -281,6 +296,8 @@ export function trackingChanged(before) {
   }
 
   if (!tracked('tokens')) {
+    scanGen++; // a scan running stops
+    scanning = false;
     ready = false;
     dirty.clear();
     return;
@@ -336,10 +353,11 @@ export function tokensSince(since) {
 function aboutChats(ids) {
   const about = {};
 
-  for (const id of ids) {
-    const row = stmt('SELECT cwd, dir, title FROM chats WHERE id = ?').get(id);
-
-    if (row) about[id] = { cwd: row.cwd, dir: row.dir, title: row.title };
+  // one query, the ids a bound JSON array (2026-12-01, the review: a query a chat before)
+  for (const row of stmt('SELECT id, cwd, dir, title FROM chats WHERE id IN (SELECT value FROM json_each(?))').all(
+    JSON.stringify(ids),
+  )) {
+    about[row.id] = { cwd: row.cwd, dir: row.dir, title: row.title };
   }
 
   return about;

@@ -301,7 +301,7 @@ export function planUsage() {
 
   return (usageAsk ??= askUsage()
     .then(answer => {
-      if (answer.code === 200) noteSamples(answer.body.windows, Date.parse(answer.body.fetchedAt));
+      if (answer.code === 200) keepSamples(answer.body);
       return Object.assign(usageCache, answer, { at: Date.now() });
     })
     .finally(() => {
@@ -353,6 +353,17 @@ const ROLL_MS = 10 * 60_000; // resets_at moves by a second between answers; a n
 // the answer gives them (extra_usage's cents) —, a change of either a change; a window with no reset given (extra usage
 // with no spend row, a grant) one running series under resets_at 0.
 const NO_RESET = 0;
+const NO_RESET_SHOWN_MS = 31 * 86_400_000; // such a series, kept whole, is answered for its last month (2026-12-01, the review)
+
+/** An answer's windows into the samples — never at the answer's cost: a database that fails is logged, the numbers
+ *  still go out (2026-12-01, the review). Again with the same answer is nothing (`noteSamples` goes by its time). */
+export function keepSamples(body) {
+  try {
+    noteSamples(body.windows, Date.parse(body.fetchedAt));
+  } catch (error) {
+    console.error('[peixairada] usage samples not kept', error.message);
+  }
+}
 
 const USAGE_STEPS = [
   `CREATE TABLE usage_samples (
@@ -367,6 +378,8 @@ const USAGE_STEPS = [
      currency TEXT
    );
    CREATE INDEX usage_samples_window ON usage_samples (window, resets_at, at);`,
+  // a window resetting at a time, any key (windowResetting): by its reset alone (2026-12-01, the review)
+  'CREATE INDEX usage_samples_resets ON usage_samples (resets_at)',
 ];
 
 /** The table, from the boot once the database is open. */
@@ -385,7 +398,7 @@ export function noteSamples(windows, at) {
       const cap = typeof win.limit === 'number' ? win.limit : null;
 
       const [last, before] = stmt(
-        'SELECT id, resets_at, at, percent, joined, used, cap FROM usage_samples WHERE window = ? ORDER BY at DESC, id DESC LIMIT 2',
+        'SELECT id, resets_at, at, percent, joined, used, cap FROM usage_samples WHERE window = ? ORDER BY resets_at DESC, at DESC, id DESC LIMIT 2',
       ).all(win.key);
 
       const same =
@@ -439,7 +452,7 @@ export function usageSamples(windows) {
     const reset = Date.parse(win.resetsAt);
 
     if (!Number.isFinite(reset)) {
-      const kept = pointsOf(win.key, NO_RESET);
+      const kept = pointsOf(win.key, NO_RESET).filter(point => point[0] >= Date.now() - NO_RESET_SHOWN_MS);
 
       if (kept.length) out[win.key] = kept;
       continue;
@@ -517,8 +530,9 @@ export function pollUsage() {
   polling = true;
 
   planUsage()
-    .then(({ code }) => {
+    .then(({ code, body }) => {
       pollFails = code === 200 ? 0 : pollFails + 1;
+      if (code === 200) keepSamples(body); // a cached answer too: the usage just turned on keeps a point at once
     })
     .catch(() => {
       pollFails++;

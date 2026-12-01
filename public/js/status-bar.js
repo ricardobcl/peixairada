@@ -881,7 +881,8 @@ function renderBar() {
   schoolBar();
   bedLoad();
 
-  setHtml($('#sbRight'), right.join('') + (bar.open ? usagePanel() : ''));
+  setHtml($('#sbRight'), right.join(''));
+  drawUsagePanel();
 
   rollSoon();
 }

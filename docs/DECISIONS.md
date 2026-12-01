@@ -41,6 +41,40 @@ server. Btw I want the actual icon to be the same as in the app."*
 * Checked: `key.test.mjs` — the icon open, an .ico, kept by the browser, and `/favicon.svg` beside it still keyed; the
   script's output byte for byte the file; `npm run check`.
 
+## Decisions of 2026-12-01, after four usage switches — the plan usage's review, fixed
+
+Pedro: *"Launch a subagent to review the code. Look for design & performance improvements. Look for bugs and security
+vulnerabilities"*, then, of its findings, *"Fix all."* A read-only review of the plan usage's nine commits; no security
+hole found (the routes keyed and origin-checked, the token never to the page, every transcript string escaped, the SQL
+literal, `board.db` 0600). Each fix below has a test that fails without it, unless it says otherwise.
+
+* **A scan by its number** (`scanGen`): Forget… or the tokens turned off and on while the first scan ran left the old
+  scan finishing alone — `ready`, counts missing (3 files of 10 read as 20). A newer scan takes over, the older stops at
+  its next file. → `tokens-scan.test.mjs`.
+* **What is written while the scan runs is read at its end**: the poll cleared the changed files mid-scan, and a chat
+  gone quiet stayed short till a restart (130 read as 30). The poll leaves them to the scan; its end reads them, then
+  says so (`tokens` event, the pages ask at once). → `tokens-scan.test.mjs`.
+* **A plan limit's grace is its own turn's**: a turn started after it ended by a task's notice, a wake-up or another
+  chat (lines that leave the prompt's path early) ended stamped *stopped · plan limit*. Any user line while the chat is
+  idle, the limit's own notes aside, now clears it; mid-turn (working, or a question open) it holds. → `watch-lane`.
+* **The panel is a box of its own** (`#sbPanel`, `drawUsagePanel`): redrawn with the bar's machine numbers every 3 s,
+  its ‹ lost the keys and a click could land on a button just replaced. Drawn only when its own markup moves — *now* at
+  a whole pixel —, and a control of it that had the keys has them back after a redraw. → `usage-bar.mjs`.
+* **The page's back-off is capped** at half an hour or one interval (16 h at a 60-minute interval before); **the cards'
+  counts on a clock of their own**, a minute, local sums no longer held to the usage's interval or failures. Not tested
+  (timers); read.
+* **A grant in dollars with no amount spent** is drawn at its percent, not the floor. → `usage-bar.mjs`.
+* **A series with no reset is answered for its last month** — kept whole, sent whole every poll before; **the per-poll
+  lookup reads the index's own order** (no sort of its own at 200k rows); **`windowResetting` has an index by the reset
+  alone** (the schema's second step). → `usage.test.mjs`, by `EXPLAIN QUERY PLAN`.
+* **A database that fails never costs the answer** (`keepSamples`, logged); **the server's own poll keeps the answer it
+  got, a cached one too**, so the usage just turned on has its first point at once (that one read, not tested).
+* **A stopped card names a money cap and a model's week** (`limitSaid`: *spend cap*, *Fable's week limit*), as the
+  polled windows key them. → `stopped-reason.mjs`.
+* **A chat's row takes its title by `titleOf`**, apart from `summary()` now and shared with it, not the whole summary's
+  PRs, drawers and tickets; **one query for every chat's row** (`json_each` of the ids, bound). Covered by the tests that
+  were there.
+
 ## Decisions of 2026-12-01, after the split — four usage switches, and one turned off asks first
 
 Pedro: *"simplify the toggles"*, then, while at it: *"Prompt explaining that data will be deleted when untoggling

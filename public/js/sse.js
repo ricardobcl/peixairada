@@ -479,6 +479,8 @@ async function connect() {
     showNotify();
   });
 
+  es.addEventListener('tokens', () => loadTokens()); // the tokens' scan is done (2026-12-01): the counts as they are
+
   es.addEventListener('tracking', event => {
     const data = JSON.parse(event.data);
 

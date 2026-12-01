@@ -91,6 +91,25 @@ export default async function (ctx) {
           at: at(50_000),
         }),
     },
+    {
+      cwd,
+      title: 'Out of budget',
+      prompt: 'one more batch',
+      reply: 'on it',
+      at: at(60_000),
+      // a cap in money by the window's own key (2026-12-01, the review: said "plan limit")
+      lines: id =>
+        apiErrorLines({
+          id,
+          cwd,
+          text: "You've hit your spend cap",
+          error: 'rate_limit',
+          at: at(50_000),
+          extra: {
+            quotaLimits: { status: 'rejected', resetsAt: Math.floor(limitAt / 1000), rateLimitType: 'spend:monthly' },
+          },
+        }),
+    },
   ]);
 
   const chat = title => chats.find(candidate => candidate.title === title);
@@ -136,6 +155,11 @@ export default async function (ctx) {
 
   ctx.assert.equal(out.limit.said, `stoppedsession limit · back at ${back}`, JSON.stringify(out.limit));
   ctx.assert.equal(out.limit.rank, 'ready');
+
+  const budget = chat('Out of budget');
+
+  await ctx.waitFor(`${card(budget.id)}?.querySelector('.state.stopped.limit')`, { what: 'the spend cap' });
+  ctx.assert.equal((await read(budget.id)).said, `stoppedspend cap · back at ${back}`, 'a cap in money said as one');
 
   // a turn wrapped up on the limit: an answer, then the notice — no window polled here (USAGE=off), so a plan limit,
   // back at the notice's time

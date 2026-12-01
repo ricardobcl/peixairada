@@ -92,13 +92,23 @@ export {
 export { updateParts } from './server/update.mjs';
 export { closeDb, db, migrate, openDb, stmt, tx } from './server/db.mjs';
 export {
+  forgetTokens,
+  initTokenStore,
+  scanTokens,
+  tallyTokens,
+  tokensSince,
+  tokensTouched,
+  trackingChanged,
+} from './server/tokens.mjs';
+export {
   initUsageStore,
+  keepSamples,
   noteSamples,
+  sampleGapMs,
   usageHistory,
   usageSamples,
   usageWindows,
   windowResetting,
-  sampleGapMs,
 } from './server/usage.mjs';
 export { cronNext, nextWake, pruneWakes } from './server/wakes.mjs';
 export { ensureWorktree, linkModules, sweepWorktrees, switchGuard } from './server/worktrees.mjs';

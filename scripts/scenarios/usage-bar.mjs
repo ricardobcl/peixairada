@@ -30,9 +30,12 @@ const STUB = chatId => `(() => {
     // an enterprise seat capped in money (2026-10-08): the server's spend window, its dollars in whole units
     if (sessionStorage.getItem('usageMode') === 'cap') return answer({ windows: [
       { key: 'spend:monthly', label: 'spend · this month', percent: 45, resetsAt: soon(24 * 15), period: 'monthly', used: 225.4, limit: 500, currency: 'USD' },
+      // a grant counted in dollars with no amount spent given (2026-12-01, the review: drawn at 0)
+      { key: 'wattle_ember', label: 'Team credit', percent: 40, resetsAt: null, used: null, limit: 50, currency: 'USD' },
     ], other: [], products: null, credits: null, fetchedAt: new Date().toISOString(),
     // its dollars kept beside its percent (2026-12-01): the height is the dollars of the cap
-    samples: { 'spend:monthly': [[ago(60 * 24 * 9), 30, 0, 150, 500], [ago(60 * 24 * 4), 40, 1, 200.5, 500], [ago(5), 45, 1, 225.4, 500]] } });
+    samples: { 'spend:monthly': [[ago(60 * 24 * 9), 30, 0, 150, 500], [ago(60 * 24 * 4), 40, 1, 200.5, 500], [ago(5), 45, 1, 225.4, 500]],
+      wattle_ember: [[ago(60), 30, 0, null, 50], [ago(5), 40, 1, null, 50]] } });
     return answer({ windows: [
       { key: 'five_hour', label: 'session', percent: 32, resetsAt: soon(1), severity: 'normal', active: false },
       { key: 'seven_day', label: 'week · all models', percent: 75, resetsAt: soon(84), severity: 'warning', active: true },
@@ -329,6 +332,26 @@ export default async function (ctx) {
   ctx.assert.equal(out.graph.dots, 1, 'a poll joined to nothing on either side is a dot');
   ctx.assert.equal(out.graph.end, true, 'the last poll marked');
 
+  // a control of the panel keeps the keys while the bar redraws its machine numbers (2026-12-01, the review: the
+  // panel was the bar's markup, rebuilt every 3 s, and the ‹ lost its focus)
+  await ctx.waitFor(`!document.querySelector('#sbar .upan [data-ugs="1"]').disabled`, {
+    what: 'a past session to step to',
+  });
+
+  await ctx.evaluate(`document.querySelector('#sbar .upan [data-ugs="1"]').focus()`);
+  const sbRight = await ctx.evaluate(`document.querySelector('#sbRight').innerHTML`);
+
+  await ctx.waitFor(`document.querySelector('#sbRight').innerHTML !== ${JSON.stringify(sbRight)}`, {
+    what: 'the bar redrawn',
+    timeout: 12000,
+  });
+
+  ctx.assert.equal(
+    await ctx.evaluate(`document.activeElement?.getAttribute('data-ugs')`),
+    '1',
+    'the ‹ has the keys still',
+  );
+
   // ‹ the session before, from the database's history; › back to now
   out.graphNow = await ctx.evaluate(
     `[document.querySelector('#sbar .upan .ugn b').textContent, document.querySelector('#sbar .upan .ugc').textContent]`,
@@ -411,12 +434,19 @@ export default async function (ctx) {
   });
 
   await click();
-  await ctx.waitFor(`document.querySelectorAll('#sbar .sbpanel .uw').length === 1`, { what: 'its row' });
+
+  await ctx.waitFor(`document.querySelectorAll('#sbar .sbpanel .uw').length === 2`, {
+    what: 'its rows, and the grant',
+  });
+
   out.cap = await bar(ctx);
 
   ctx.assert.deepEqual(
     out.cap.rows.map(row => [row.label, row.pct]),
-    [['spend · this month', '45%']],
+    [
+      ['spend · this month', '45%'],
+      ['Team credit', '40%'],
+    ],
   );
 
   ctx.assert.ok(
@@ -438,6 +468,24 @@ export default async function (ctx) {
   );
 
   ctx.assert.equal(out.capGraph.tab, 'spend · this month');
+
+  // the grant with no amount spent: at its percent, not on the floor (2026-12-01, the review)
+  await ctx.evaluate(`document.querySelector('#sbar .upan [data-ug="wattle_ember"]').click()`);
+
+  await ctx.waitFor(
+    `document.querySelector('#sbar .upan [data-ug="wattle_ember"]')?.getAttribute('aria-pressed') === 'true'`,
+    { what: 'the grant tab' },
+  );
+
+  ctx.assert.equal(
+    await ctx.evaluate(
+      `Math.round(parseFloat(document.querySelector('#sbar .upan .ugr .end').getAttribute('cy')) * 10) / 10`,
+    ),
+    53.6,
+    "40% of the graph's height (84 − 0.4 × 76), not its floor (84)",
+  );
+
+  await ctx.evaluate(`document.querySelector('#sbar .upan [data-ug="spend:monthly"]').click()`);
 
   ctx.assert.ok(
     out.capGraph.texts.includes('$500 cap') && out.capGraph.texts.includes('$225'),

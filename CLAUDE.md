@@ -506,7 +506,7 @@ CLAUDE_DIR or above). A chat's folder in it is refused where the board would wri
   `#filters`), `#sbLeft` (the connection `bar.conn`, its fish the SSE light; the About box, `detailsText`: no chat,
   path or address → `about-details.mjs`; `chatSeg`), `#sbPeople`, `#sbSwim`, `#sbRight` (the
   machine, `prefs.barStats`, `GET /api/stats?want=…` every 3 s; the usage, `usageSeg`; `#sbAwake`,
-  `#sbLid`; the clock). `#sbLeft` and `#sbRight` are drawn by markup (`setHtml`); **`#filters` and `#people` are never
+  `#sbLid`; the clock). `#sbLeft`, `#sbRight` and `#sbPanel` (2026-12-01) are drawn by markup (`setHtml`); **`#filters` and `#people` are never
   redrawn by the bar**. **The fish** (`swimAt(n)`): one `swim` animation whose pace is its length (`swimPaceTo`, never
   `updatePlaybackRate`); two svgs, body (`.fb`) and tail (`.ft`), **never SVG groups**; `fishAt` reads the swim's
   clock, never a rect; `feed` a frame loop only while a bubble is out; `peix.state().swim`. → `status-bar.mjs`,
@@ -925,8 +925,8 @@ CLAUDE_DIR or above). A chat's folder in it is refused where the board would wri
   audio-input entitlement; exec'd through the launcher (SETEXEC, the same pid) claude asks. Built by `cc` into
   `<state dir>/bin` per source (no developer tools, none); never a zsh, vim or launcher; `DISCLAIM=off`. → `disclaim.test.mjs`.
 * **`termEnv()` strips `CLAUDECODE` and `CLAUDE_CODE_*`** (the CLI refuses to nest) and keeps `CLAUDE_DIR`; a drawer's and
-  serve-web's is `drawerEnv()`, without every name the server reads (`BOARD_ENV`: `PORT`… — terminals.test holds it).
-  `exit code 129` in a drawer is SIGHUP from its holder ending, not a crash.
+  serve-web's is `drawerEnv()`, without every name the server reads (`BOARD_ENV`; terminals.test holds it).
+  `exit code 129` in a drawer: SIGHUP, its holder ended.
 * **Take-over**: a chat live in iTerm or VS Code resumed here — SIGTERM the others, wait, spawn; VS Code's tab dies. → Findings: *VS Code chats can be taken over*.
 * **Live chats are never written to** (a second writer on one transcript); a stale one is resumed in a drawer.
 * **A chat whose claude has ended is its transcript with the resume bar under it** (2026-10-07; `#resume`, row 5,

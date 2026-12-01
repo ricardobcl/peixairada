@@ -226,7 +226,7 @@ function uGraph(win, points = []) {
   const xAt = ts => x0 + ((Math.min(Math.max(ts, start), end) - start) / (end - start)) * (x1 - x0);
   const yAt = pct => y1 - (Math.min(Math.max(pct, 0), 100) / 100) * (y1 - y0);
   // a cap in money (2026-12-01): a point's height its dollars of its cap, as the answer gave them, else its percent
-  const share = point => (point[4] ? (point[3] / point[4]) * 100 : point[1]);
+  const share = point => (point[4] && point[3] != null ? (point[3] / point[4]) * 100 : point[1]); // a grant with no spend: its percent
   const money = win.limit != null || points.some(point => point[4] != null);
   let line = '';
   const dots = [];
@@ -239,7 +239,7 @@ function uGraph(win, points = []) {
   });
 
   const last = points.at(-1);
-  const now = xAt(Date.now());
+  const now = Math.round(xAt(Date.now())); // a whole pixel: the panel's markup moves only when the line does
   const ink = `--u:${uColor(win.percent)}`;
 
   const say = ts =>
@@ -462,6 +462,22 @@ function uCreditsHtml() {
   return `<div class="ucred"><span>Usage credits ${credits.enabled ? '<b>on</b>' : 'off'}</span><span>${credits.enabled ? (credits.used != null ? `${esc(uMoney(credits.used, credits.currency))} used${credits.limit != null ? ` of ${esc(uMoney(credits.limit, credits.currency))}` : ''}` : '') : 'Claude waits at a limit'}</span></div>`;
 }
 
+/** The panel in its own box (2026-12-01, the review): redrawn when its own markup changes, never with the bar's machine
+ *  numbers — and a control of it that had the keys has them again after a redraw. */
+function drawUsagePanel() {
+  const box = $('#sbPanel');
+  const had = box.contains(document.activeElement) ? document.activeElement : null;
+
+  const which =
+    had &&
+    ['data-ug', 'data-ugs', 'data-track']
+      .filter(name => had.hasAttribute(name))
+      .map(name => `[${name}="${CSS.escape(had.getAttribute(name))}"]`)[0];
+
+  setHtml(box, bar.open ? usagePanel() : '');
+  if (which && !box.contains(had)) box.querySelector(which)?.focus();
+}
+
 /** The status bar's panel. */
 function usagePanel() {
   const ws = usage.data?.windows || [];
@@ -512,7 +528,8 @@ async function loadUsage() {
 
 // Due: the interval is up (longer after failures), or a window has reset since the last answer — its numbers are old.
 const usageDue = () =>
-  Date.now() - usage.at > usageEveryMs() * 2 ** Math.min(usage.fails, 4) ||
+  Date.now() - usage.at >
+    Math.min(Math.max(usageEveryMs(), 30 * 60e3), usageEveryMs() * 2 ** Math.min(usage.fails, 4)) || // at most half an hour, or one interval (2026-12-01, the review)
   !!usage.data?.windows.some(win => {
     const resetAt = win.resetsAt ? new Date(win.resetsAt).getTime() : 0;
 
@@ -522,6 +539,12 @@ const usageDue = () =>
 setInterval(() => {
   if (!document.hidden) usageDue() ? loadUsage() : renderBar();
 }, 30e3);
+
+// the cards' token counts on a clock of their own (2026-12-01, the review): local sums, not held to the usage's interval
+// nor its failures; and at once when the server's scan is done (the `tokens` event)
+setInterval(() => {
+  if (!document.hidden && state.tracking?.tokens) loadTokens();
+}, 60e3);
 
 document.addEventListener('visibilitychange', () => {
   if (!document.hidden && usageDue()) loadUsage();
