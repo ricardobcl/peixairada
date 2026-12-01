@@ -324,3 +324,52 @@ test('the windows over time: a point where the number moved, a run as its ends, 
 
   closeDb();
 });
+
+test('a cap in money keeps its dollars: a change of the dollars alone is a point; no reset given, one series (2026-12-01)', async () => {
+  const { closeDb, initUsageStore, noteSamples, openDb, setTracking, usageHistory, usageSamples } =
+    await import('../server.mjs');
+
+  closeDb();
+  assert.equal(await openDb(':memory:'), true);
+  initUsageStore();
+  setTracking({ usage: true });
+
+  const reset = new Date(Date.now() + 10 * 86_400_000).toISOString();
+  const t0 = Date.now() - 3600_000;
+  const step = 60_000;
+
+  const cap = (percent, used) => [
+    { key: 'spend:monthly', percent, resetsAt: reset, used, limit: 500, currency: 'USD' },
+  ];
+
+  noteSamples(cap(54, 271.4), t0);
+  noteSamples(cap(54, 271.4), t0 + step);
+  noteSamples(cap(54, 271.4), t0 + 2 * step); // a run: its ends
+  noteSamples(cap(54, 273.9), t0 + 3 * step); // $2.50 more, the percent the same: a point
+
+  assert.deepEqual(usageSamples(cap(54, 273.9))['spend:monthly'], [
+    [t0, 54, 0, 271.4, 500],
+    [t0 + 2 * step, 54, 1, 271.4, 500],
+    [t0 + 3 * step, 54, 1, 273.9, 500],
+  ]);
+
+  // extra usage with no spend row: no reset given — one running series, never a window that is over
+  const extra = used => [{ key: 'extra_usage', percent: used, resetsAt: null, used, limit: 100, currency: 'EUR' }];
+
+  noteSamples(extra(25), t0);
+  noteSamples(extra(30), t0 + step);
+
+  assert.deepEqual(usageSamples(extra(30)).extra_usage, [
+    [t0, 25, 0, 25, 100],
+    [t0 + step, 30, 1, 30, 100],
+  ]);
+
+  assert.deepEqual(usageHistory('extra_usage', 12, Date.now() + 365 * 86_400_000).windows, []);
+
+  // the cap's month over: its dollars and its currency in the history
+  const [over] = usageHistory('spend:monthly', 12, Date.parse(reset) + 3600_000).windows;
+
+  assert.equal(over.currency, 'USD');
+  assert.deepEqual(over.points.at(-1), [t0 + 3 * step, 54, 1, 273.9, 500]);
+  closeDb();
+});

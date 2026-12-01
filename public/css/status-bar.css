@@ -165,6 +165,10 @@
   stroke: var(--ink);
   stroke-opacity: 0.25;
 }
+#sbar .ugr .vl {
+  fill: var(--ink);
+  font-weight: 650;
+}
 #sbar .ugr .ln {
   fill: none;
   stroke: var(--u);

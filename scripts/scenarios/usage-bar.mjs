@@ -28,7 +28,9 @@ const STUB = chatId => `(() => {
     // an enterprise seat capped in money (2026-10-08): the server's spend window, its dollars in whole units
     if (sessionStorage.getItem('usageMode') === 'cap') return answer({ windows: [
       { key: 'spend:monthly', label: 'spend · this month', percent: 45, resetsAt: soon(24 * 15), period: 'monthly', used: 225.4, limit: 500, currency: 'USD' },
-    ], other: [], products: null, credits: null, samples: {}, fetchedAt: new Date().toISOString() });
+    ], other: [], products: null, credits: null, fetchedAt: new Date().toISOString(),
+    // its dollars kept beside its percent (2026-12-01): the height is the dollars of the cap
+    samples: { 'spend:monthly': [[ago(60 * 24 * 9), 30, 0, 150, 500], [ago(60 * 24 * 4), 40, 1, 200.5, 500], [ago(5), 45, 1, 225.4, 500]] } });
     return answer({ windows: [
       { key: 'five_hour', label: 'session', percent: 32, resetsAt: soon(1), severity: 'normal', active: false },
       { key: 'seven_day', label: 'week · all models', percent: 75, resetsAt: soon(84), severity: 'warning', active: true },
@@ -350,6 +352,32 @@ export default async function (ctx) {
 
   ctx.assert.match(out.cap.rows[0].reset, /^\$225 of \$500 · resets /, 'what is spent of it, whole units from 100 up');
   ctx.assert.equal(out.cap.verdict[0], 'On pace.', '45% with about half the month gone');
+
+  ctx.assert.match(
+    out.cap.verdict[1],
+    /^This month: \$225 of \$500 spent, with \d+% of it gone\. It resets /,
+    'in dollars',
+  );
+
+  out.capGraph = await ctx.evaluate(
+    `({ texts: [...document.querySelectorAll('#sbar .upan .ugr text')].map(t => t.textContent), tab: document.querySelector('#sbar .upan .ugt [aria-pressed="true"]')?.textContent, label: document.querySelector('#sbar .upan .ugr').getAttribute('aria-label') })`,
+  );
+
+  ctx.assert.equal(out.capGraph.tab, 'spend · this month');
+
+  ctx.assert.ok(
+    out.capGraph.texts.includes('$500 cap') && out.capGraph.texts.includes('$225'),
+    `the cap and what was spent: ${JSON.stringify(out.capGraph.texts)}`,
+  );
+
+  ctx.assert.match(out.capGraph.label, /\$225 of \$500 at the last/);
+
+  await ctx.shot(
+    '1b-cap',
+    await ctx.evaluate(
+      `(r => ({ x: Math.max(0, r.left - 10), y: Math.max(0, r.top - 10), width: r.width + 20, height: r.height + 20 }))(document.querySelector('#sbar .sbpanel').getBoundingClientRect())`,
+    ),
+  );
 
   await ctx.evaluate(`document.querySelector('#slist').click(); sessionStorage.removeItem('usageMode')`);
   await ctx.reload();

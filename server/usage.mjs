@@ -336,6 +336,11 @@ export const USAGE_POLL_MS = Number(process.env.USAGE_POLL_MS || 120_000);
 export const SAMPLE_GAP_MS = 3 * USAGE_POLL_MS;
 const ROLL_MS = 10 * 60_000; // resets_at moves by a second between answers; a new window moves it by hours
 
+// A cap in money (2026-12-01): its dollars kept beside the percent — `used` and `cap` in whole units of `currency`, as
+// the answer gives them (extra_usage's cents) —, a change of either a change; a window with no reset given (extra usage
+// with no spend row, a grant) one running series under resets_at 0.
+const NO_RESET = 0;
+
 const USAGE_STEPS = [
   `CREATE TABLE usage_samples (
      id INTEGER PRIMARY KEY,
@@ -343,7 +348,10 @@ const USAGE_STEPS = [
      resets_at INTEGER NOT NULL,
      at INTEGER NOT NULL,
      percent REAL NOT NULL,
-     joined INTEGER NOT NULL
+     joined INTEGER NOT NULL,
+     used REAL,
+     cap REAL,
+     currency TEXT
    );
    CREATE INDEX usage_samples_window ON usage_samples (window, resets_at, at);`,
 ];
@@ -357,45 +365,57 @@ export function noteSamples(windows, at) {
 
   tx(() => {
     for (const win of windows) {
-      const reset = Date.parse(win.resetsAt);
-
-      if (!Number.isFinite(reset) || typeof win.percent !== 'number') continue;
+      if (typeof win.percent !== 'number') continue;
+      const given = Date.parse(win.resetsAt);
+      const reset = Number.isFinite(given) ? given : NO_RESET;
+      const used = typeof win.used === 'number' ? win.used : null;
+      const cap = typeof win.limit === 'number' ? win.limit : null;
 
       const [last, before] = stmt(
-        'SELECT id, resets_at, at, percent, joined FROM usage_samples WHERE window = ? ORDER BY at DESC, id DESC LIMIT 2',
+        'SELECT id, resets_at, at, percent, joined, used, cap FROM usage_samples WHERE window = ? ORDER BY at DESC, id DESC LIMIT 2',
       ).all(win.key);
 
-      const same = !!last && Math.abs(last.resets_at - reset) <= ROLL_MS;
+      const same =
+        !!last &&
+        (reset === NO_RESET
+          ? last.resets_at === NO_RESET
+          : last.resets_at !== NO_RESET && Math.abs(last.resets_at - reset) <= ROLL_MS);
+
       const resetsAt = same ? last.resets_at : reset;
 
       if (same && at <= last.at) continue; // this answer again, from the cache
       const joined = same && at - last.at <= SAMPLE_GAP_MS ? 1 : 0;
+      const alike = row => row.percent === win.percent && row.used === used && row.cap === cap; // the dollars too
 
-      if (
-        joined &&
-        last.joined &&
-        last.percent === win.percent &&
-        before?.resets_at === resetsAt &&
-        before.percent === win.percent
-      ) {
+      if (joined && last.joined && alike(last) && before?.resets_at === resetsAt && alike(before)) {
         stmt('UPDATE usage_samples SET at = ? WHERE id = ?').run(at, last.id);
       } else {
-        stmt('INSERT INTO usage_samples (window, resets_at, at, percent, joined) VALUES (?, ?, ?, ?, ?)').run(
+        stmt(
+          'INSERT INTO usage_samples (window, resets_at, at, percent, joined, used, cap, currency) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+        ).run(
           win.key,
           resetsAt,
           at,
           win.percent,
           joined,
+          used,
+          cap,
+          cap == null ? null : String(win.currency || 'USD'),
         );
       }
     }
   });
 }
 
+/** A window's points: [at, percent, joined], and for a cap in money [.., used, cap] too. */
 const pointsOf = (key, resetsAt) =>
-  stmt('SELECT at, percent, joined FROM usage_samples WHERE window = ? AND resets_at = ? ORDER BY at, id')
+  stmt('SELECT at, percent, joined, used, cap FROM usage_samples WHERE window = ? AND resets_at = ? ORDER BY at, id')
     .all(key, resetsAt)
-    .map(row => [row.at, row.percent, row.joined]);
+    .map(row =>
+      row.used == null && row.cap == null
+        ? [row.at, row.percent, row.joined]
+        : [row.at, row.percent, row.joined, row.used, row.cap],
+    );
 
 /** The samples of the windows answered now, by key. */
 export function usageSamples(windows) {
@@ -405,7 +425,12 @@ export function usageSamples(windows) {
   for (const win of windows || []) {
     const reset = Date.parse(win.resetsAt);
 
-    if (!Number.isFinite(reset)) continue;
+    if (!Number.isFinite(reset)) {
+      const kept = pointsOf(win.key, NO_RESET);
+
+      if (kept.length) out[win.key] = kept;
+      continue;
+    } // no reset given: its one running series
 
     const row = stmt(
       'SELECT resets_at FROM usage_samples WHERE window = ? AND resets_at BETWEEN ? AND ? ORDER BY resets_at DESC LIMIT 1',
@@ -429,13 +454,14 @@ export function usageHistory(key, limit = 12, now = Date.now()) {
   if (!dbOpen()) return { windows: [], off: dbWhyNot() };
 
   const ended = stmt(
-    'SELECT resets_at FROM usage_samples WHERE window = ? AND resets_at < ? GROUP BY resets_at ORDER BY resets_at DESC LIMIT ?',
+    'SELECT resets_at, MAX(currency) AS currency FROM usage_samples WHERE window = ? AND resets_at > 0 AND resets_at < ? GROUP BY resets_at ORDER BY resets_at DESC LIMIT ?',
   ).all(String(key), now - ROLL_MS, Math.max(1, Math.min(52, limit)));
 
   return {
     windows: ended.map(row => ({
       resetsAt: new Date(row.resets_at).toISOString(),
       points: pointsOf(String(key), row.resets_at),
+      ...(row.currency ? { currency: row.currency } : {}),
     })),
   };
 }

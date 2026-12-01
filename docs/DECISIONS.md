@@ -41,6 +41,28 @@ server. Btw I want the actual icon to be the same as in the app."*
 * Checked: `key.test.mjs` — the icon open, an .ico, kept by the browser, and `/favicon.svg` beside it still keyed; the
   script's output byte for byte the file; `npm run check`.
 
+## Decisions of 2026-12-01, after a switch that forgets — a cap in money keeps its dollars
+
+Pedro: *"Lets say another user has an enterprise plan with 500$ limit. would the usage_sample also sample the $?"* —
+it did not, the percent alone — then *"ye support $ plans too"*.
+
+* **A sample keeps its dollars** (`usage_samples.used`, `cap`, `currency`): what was spent and the cap, in whole units
+  of the window's currency, as the answer gives them (extra_usage's cents) — never a percent times the cap, which the
+  rounding makes an estimate up to half a percent of the cap off ($2.50 of $500), and the cap can move.
+* **A change of the dollars is a change** (`noteSamples`' `alike`): $2.50 spent under the same rounded percent is a
+  point, where it was a run going on.
+* **A window with no reset given is sampled too** — extra usage with no spend row, a grant — as one running series under
+  `resets_at` 0 (`NO_RESET`); never a window that is over in the history.
+* **The panel says the dollars**: the graph's height a point's dollars of its cap; the cap on its line (*$500 cap*), what
+  was spent at the last poll beside it; a window with no reset from its first poll to now, no even pace; the verdict
+  *This month: $225 of $500 spent, with 50% of it gone*; a month that is over *ended at $412 of $500*.
+* **No migration**, Pedro's rule for this new feature: the columns are the table's one step; his `board.db` set aside
+  once more (`board.db.old2`), its 15 polled points with it — the token counts are read again from the transcripts.
+* Checked: `usage.test.mjs` (a cap's dollars kept; a change of the dollars alone a point, a run its ends; a window with
+  no reset one series and no history; the month over, its dollars and currency), `usage-bar.mjs` (the verdict in
+  dollars, the graph's cap and last spend, its words for a screen reader; a still looked at).
+* **Open:** a cap's money in the bar's glyph (it says the percent).
+
 ## Decisions of 2026-12-01, after what is tracked — a switch turned off deletes what it kept; the SQL audited
 
 Pedro: *"toggling off a toggle on the usage should delete the existing rows."* — and, while at it: *"Also audit for sql
