@@ -120,7 +120,8 @@ export async function usageRoute(req, res, url, path) {
 
     setTracking({ ...tracking, ...Object.fromEntries(asked) });
     saveState();
-    trackingChanged(before);
+    trackingChanged(before); // a kind turned off: what it kept deleted (2026-12-01)
+    if (before.usage && !tracking.usage) forgetUsage();
     broadcast('tracking', { tracking });
     return json(res, 200, trackingState());
   }

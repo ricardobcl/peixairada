@@ -36,6 +36,13 @@ const TOKEN_STEPS = [
    CREATE TABLE transcript_reads (path TEXT PRIMARY KEY, offset INTEGER NOT NULL, size INTEGER NOT NULL);`,
 ];
 
+/** Everything the tokens keep, deleted — each table by a statement of its own, SQL literal (scripts/check-sql.mjs). */
+const dropTokens = () => {
+  stmt('DELETE FROM replies').run();
+  stmt('DELETE FROM chats').run();
+  stmt('DELETE FROM transcript_reads').run();
+};
+
 const dirty = new Set();
 let ready = false;
 let scanning = false;
@@ -248,6 +255,21 @@ function noteAllChats() {
 export function trackingChanged(before) {
   if (!dbOpen()) return;
 
+  // a switch turned off deletes what it kept (2026-12-01; kept till Forget… before): the tokens every reply, chat and
+  // read position; a detail its own — chats, a reply's model, its folder. A detail is tracked only with the tokens
+  // (`tracked`), so it stops with them too.
+  const was = kind => before[kind] === true && (kind === 'tokens' || before.tokens === true);
+  const stopped = kind => was(kind) && !tracked(kind);
+
+  if (['tokens', 'chats', 'model', 'cwd'].some(stopped)) {
+    tx(() => {
+      if (stopped('tokens')) dropTokens();
+      if (stopped('chats')) stmt('DELETE FROM chats').run();
+      if (stopped('model')) stmt('UPDATE replies SET model = NULL WHERE model IS NOT NULL').run();
+      if (stopped('cwd')) stmt('UPDATE replies SET cwd = NULL WHERE cwd IS NOT NULL').run();
+    });
+  }
+
   if (!tracked('tokens')) {
     ready = false;
     dirty.clear();
@@ -263,9 +285,7 @@ export function trackingChanged(before) {
 export function forgetTokens() {
   if (!dbOpen()) return;
 
-  tx(() => {
-    for (const table of ['replies', 'chats', 'transcript_reads']) stmt(`DELETE FROM ${table}`).run();
-  });
+  tx(dropTokens);
 
   ready = false;
   scanTokens();

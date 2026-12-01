@@ -21,6 +21,8 @@ echo "› the page's script"
 node scripts/check-page.mjs public/index.html
 echo "› the tests: their environment, their temp dirs, every route named"
 node scripts/check-tests.mjs
+echo "› SQL: literal text, every value bound"
+node scripts/check-sql.mjs
 # The holder's headless xterm is pinned to the vendored client's version (the screen is drawn by one and read by the
 # other), and public/vendor is copied from node_modules by hand: a drift on either side shows here, not in a drawer.
 # The page's markdown, its sanitiser and its highlighter too (2026-11-06): pinned in package.json, so npm audit and

@@ -1,6 +1,7 @@
 // What the board tracks of your usage (2026-12-01): every kind off until you turn it on — nothing counted, nothing
 // kept, the transcripts there all the same. Turned on, the counts come from what is on disk; a reply's model and folder
-// and a chat's name each only while their own switch is on; the choice kept in the state file; Forget empties it all.
+// and a chat's name each only while their own switch is on; the choice kept in the state file; a switch turned off
+// deletes what it kept (2026-12-01); Forget empties it all.
 import './env.mjs'; // first: server.mjs reads where its state lives as it is imported
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -107,6 +108,57 @@ test('off by default; turned on, counted from the transcripts; each detail only 
       model: true,
       cwd: true,
     });
+
+    // a switch turned off deletes what it kept (2026-12-01): a detail its own, the rest untouched
+    await put({ model: false });
+
+    assert.deepEqual(
+      rows().replies,
+      [
+        { id: 'r1', model: null, cwd: null },
+        { id: 'r2', model: null, cwd: '/tmp/b' },
+      ],
+      'the model off: no model kept, the folder still',
+    );
+
+    await put({ cwd: false });
+
+    assert.deepEqual(
+      rows().replies.map(row => row.cwd),
+      [null, null],
+      'the folder off: none kept',
+    );
+
+    assert.equal(rows().chats, 1, 'the chat still named');
+    await put({ chats: false });
+    assert.equal(rows().chats, 0, 'chat names off: none kept');
+    assert.equal(rows().replies.length, 2, 'the replies still counted');
+
+    // the plan usage's points: one kept, then its switch off
+    const write = new DatabaseSync(join(dir, 'board.db'));
+
+    try {
+      write
+        .prepare('INSERT INTO usage_samples (window, resets_at, at, percent, joined) VALUES (?, ?, ?, ?, ?)')
+        .run('seven_day', now + 86_400_000, now, 12.5, 0);
+    } finally {
+      write.close();
+    }
+
+    await put({ usage: true });
+    assert.equal((await srv.api('api/tracking')).body.kept.points, 1, 'a usage point kept');
+    assert.equal((await put({ usage: false })).body.kept.points, 0, 'plan usage off: its points deleted');
+
+    // the tokens off: every reply, chat and read position deleted; on again, counted again from the transcripts
+    assert.deepEqual(
+      (await put({ tokens: false })).body.kept,
+      { points: 0, replies: 0, chats: 0 },
+      'tokens off: all gone',
+    );
+
+    assert.deepEqual(rows(), { replies: [], chats: 0 });
+    await put({ tokens: true });
+    await waitFor(async () => (await srv.api('api/tokens')).body.chats[CHAT]?.[3] === 30, { what: 'counted again' });
 
     // forgotten: nothing kept — and, tracked still, the transcripts read again from their start
     await put({ tokens: false });

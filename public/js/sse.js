@@ -479,6 +479,7 @@ async function connect() {
   });
 
   es.addEventListener('tracking', event => {
+    if (track.out) return; // a switch's save is out here: its answer says it, newer than this word (2026-12-01)
     state.tracking = JSON.parse(event.data).tracking || {};
     showTracking();
     trackingMoved();

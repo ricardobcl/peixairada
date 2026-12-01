@@ -1,6 +1,6 @@
 // What the board tracks of your usage (2026-12-01): Settings › Usage, each kind off until you turn it on. The server's
 // setting (`tracking` in the state file), so every page and the app agree; a detail of the tokens is off with them.
-// Turned off, nothing more is kept; Forget… deletes what was.
+// Turned off, a kind keeps nothing more and what it kept is deleted (2026-12-01); Forget… deletes all of it.
 const TRACK = {
   usage: '#trackUsage',
   tokens: '#trackTokens',
@@ -10,7 +10,10 @@ const TRACK = {
 };
 
 const TRACK_SUB = { chats: '#trackChatsRow', model: '#trackModelRow', cwd: '#trackCwdRow' };
-const track = { kept: null };
+// `asks`: the switches' saves made, `out` those not answered yet, `crossed` whether two were out at once (2026-12-01:
+// two switches clicked one after the other, the first's answer — the server before the second — turned the second back
+// off on the page). Crossed, the server is asked once the last is answered: it may have taken them in either order.
+const track = { kept: null, asks: 0, out: 0, crossed: false };
 
 function showTracking() {
   const on = state.tracking || {};
@@ -54,20 +57,32 @@ async function loadTracking() {
 }
 
 async function setTrack(kind, on) {
-  const was = state.tracking;
+  const was = !!state.tracking?.[kind];
+  const ask = ++track.asks;
 
-  state.tracking = { ...was, [kind]: on };
+  state.tracking = { ...state.tracking, [kind]: on };
   showTracking();
+  if (track.out++) track.crossed = true;
 
   try {
     const data = await api('PUT', '/api/tracking', { [kind]: on });
 
-    state.tracking = data.tracking;
-    track.kept = data.kept;
+    // only the newest save's answer is the switches as they stand: an older one predates a switch clicked since
+    if (ask === track.asks) {
+      state.tracking = data.tracking;
+      track.kept = data.kept;
+    }
   } catch (error) {
-    state.tracking = was;
+    state.tracking = { ...state.tracking, [kind]: was }; // this one back as it was, the others as they are
     note($(TRACK[kind]), `Could not save the switch: ${error.message}`, true);
-  } // refused: it shows what the server has
+  } finally {
+    track.out--;
+  }
+
+  if (!track.out && track.crossed) {
+    track.crossed = false;
+    await loadTracking();
+  }
 
   showTracking();
   trackingMoved();

@@ -41,6 +41,34 @@ server. Btw I want the actual icon to be the same as in the app."*
 * Checked: `key.test.mjs` — the icon open, an .ico, kept by the browser, and `/favicon.svg` beside it still keyed; the
   script's output byte for byte the file; `npm run check`.
 
+## Decisions of 2026-12-01, after what is tracked — a switch turned off deletes what it kept; the SQL audited
+
+Pedro: *"toggling off a toggle on the usage should delete the existing rows."* — and, while at it: *"Also audit for sql
+injection."*
+
+* **Off deletes** (`trackingChanged`, the tracking route): plan usage over time its points (`forgetUsage`); tokens per
+  chat every reply, chat and read position (`dropTokens`, Forget's without the re-read); chat names and projects the
+  `chats` table; a reply's model and its folder their column, emptied. A detail is tracked only with the tokens
+  (`tracked`), so it is judged as stopped the same way — the tokens off take theirs with them. On again, the counts come
+  back from the transcripts; a name, a model, a folder only from what is written next. Settings' line under Forget says
+  it.
+* **Two switches clicked one after the other could show the second off** (`setTrack`): the first's answer, the server
+  as it was before the second, overwrote the page's switches, and the stream's word likewise. Found by `usage-bar.mjs`,
+  which clicks two at once: it passed 3 of 3 before this change and failed 3 of 5 with it — a transaction opened for
+  every save moved the answers' timing. Now a transaction opens only when a switch stopped, and on the page only the
+  newest save's answer sets the switches, the stream's word waits while a save is out, and saves that crossed ask the
+  server once the last is answered (it may have taken them in either order). `usage-bar.mjs` passes 5 of 5.
+* **The SQL: no way in.** Every statement — `server/db.mjs`, `tokens.mjs`, `usage.mjs`, nothing else touches the
+  database — is fixed text with `?` for every value: a request's `since`, `tz`, `limit` (clamped), a window's `key`, a
+  transcript's ids, models, folders, titles, all bound. The one splice was `DELETE FROM ${table}` over a constant list —
+  safe, and now three literal statements. **`npm run check` keeps it so** (`scripts/check-sql.mjs`): a `stmt()` whose
+  SQL is not a plain literal (a variable, a concatenation, a `${…}`), a `${…}` template to `.prepare(`/`.exec(`, a
+  `.prepare(` outside `db.mjs` — each named by file and line; tried on a probe file with all three.
+* Checked: `tracking.test.mjs` — model off, its column empty and the folders kept; folder off; names off, the replies
+  still counted; a usage point kept, usage off, none; tokens off, nothing; on again, counted again. Fails on the code
+  before (*the model off…*), passes; `tokens.test.mjs`, `usage.test.mjs`, `usage-bar.mjs` pass. CLAUDE.md's plan-usage
+  row says *off, deleted*, pared to fit; the SQL rule has no line: the check says it where it fails.
+
 ## Decisions of 2026-12-01, after a plan limit's stop — what is tracked of your usage is yours to say, all off at first
 
 Pedro: *"Allow the user to tell what they want to track, it should be disabled by default."*
