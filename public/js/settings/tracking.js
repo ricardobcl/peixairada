@@ -88,6 +88,10 @@ function showTracking() {
 
   if (track.sure && !on[track.sure]) trackSure(null); // off already, from another page
   $('#usagePoll').value = String(state.usagePoll || 2);
+  // under the plan usage (2026-12-01), never off with it: it paces the status bar's limits too, kept or not
+  const pollSay = $('#usagePoll').closest('.srow').querySelector('small');
+
+  pollSay.textContent = on.usage ? pollSay.dataset.on : pollSay.dataset.d;
   const kept = track.kept;
 
   $('#keptWord').textContent = !kept

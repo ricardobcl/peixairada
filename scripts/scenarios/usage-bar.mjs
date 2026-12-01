@@ -145,7 +145,7 @@ export default async function (ctx) {
 
   const pane = () =>
     ctx.evaluate(
-      `({ on: ['#trackUsage', '#trackTokens', '#trackNames', '#trackProjects', '#trackModel'].map(sel => document.querySelector(sel).checked), subOff: [...document.querySelectorAll('#spUsage .srow.sub')].map(row => row.classList.contains('off') && row.querySelector('input').disabled), kept: document.querySelector('#keptWord').textContent })`,
+      `({ on: ['#trackUsage', '#trackTokens', '#trackNames', '#trackProjects', '#trackModel'].map(sel => document.querySelector(sel).checked), subOff: ['#trackNames', '#trackProjects', '#trackModel'].map(sel => (box => box.closest('.srow').classList.contains('off') && box.disabled)(document.querySelector(sel))), poll: (row => ({ sub: row.classList.contains('sub'), under: row.previousElementSibling?.querySelector('input.sw')?.id, off: row.classList.contains('off') || document.querySelector('#usagePoll').disabled, say: row.querySelector('small').textContent }))(document.querySelector('#usagePoll').closest('.srow')), kept: document.querySelector('#keptWord').textContent })`,
     );
 
   out.paneOff = await pane();
@@ -153,6 +153,8 @@ export default async function (ctx) {
   ctx.assert.deepEqual(out.paneOff, {
     on: [false, false, false, false, false],
     subOff: [true, true, true],
+    // how often to ask (2026-12-01): under the plan usage, and never off with it — it paces the status bar's limits too
+    poll: { sub: true, under: 'trackUsage', off: false, say: 'How often the board asks Claude for your limits' },
     kept: 'Nothing kept',
   });
 
@@ -166,11 +168,18 @@ export default async function (ctx) {
   await ctx.evaluate(`document.querySelector('#trackUsage').click(); document.querySelector('#trackTokens').click()`);
 
   await ctx.waitFor(
-    `![...document.querySelectorAll('#spUsage .srow.sub')].some(row => row.classList.contains('off'))`,
+    `!['#trackNames', '#trackProjects', '#trackModel'].some(sel => document.querySelector(sel).closest('.srow').classList.contains('off'))`,
     { what: 'the details open' },
   );
 
   ctx.assert.deepEqual((await pane()).on, [true, true, false, false, false]);
+
+  ctx.assert.equal(
+    (await pane()).poll.say,
+    "How often the board asks Claude for your limits, and the graph's points",
+    'the plan usage kept: the interval is its points too',
+  );
+
   const tracked = async () => (await ctx.server.api('api/tracking')).body.tracking;
 
   for (let tries = 0; tries < 50 && !(await tracked())?.tokens; tries++) await ctx.sleep(100);

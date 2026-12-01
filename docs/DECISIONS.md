@@ -41,6 +41,19 @@ server. Btw I want the actual icon to be the same as in the app."*
 * Checked: `key.test.mjs` — the icon open, an .ico, kept by the browser, and `/favicon.svg` beside it still keyed; the
   script's output byte for byte the file; `npm run check`.
 
+## Decisions of 2026-12-01, after the models — how often to ask, under the plan usage
+
+Pedro: *"usage interval should be a suboption"*
+
+* ***Ask for the usage every* is a sub-row of *Plan usage over time*** (`.srow.set.sub`, right under it): it is that
+  switch's pace. **Never off with it**, unlike the tokens' sub-switches: the page asks for the limits every interval
+  whatever is kept (`usageEveryMs`), and the server keeps an answer as long (`usagePollMs`) — greyed, the status bar's
+  pace could not be set without keeping history. Its line says which (`data-d` / `data-on`): off, how often the board
+  asks; on, the graph's points too.
+* Checked: `usage-bar.mjs` — the row a sub-row under `#trackUsage`, enabled with it off, its line each way (the
+  sub-switches' checks now name their three switches: a sub-row may hold a select); `settings-panes.mjs`;
+  `npm run check`. No `CLAUDE.md` line: a row's place, no rule.
+
 ## Decisions of 2026-12-01, after the review — a reply's model, a switch again
 
 Pedro: *"Re-add the option to save the the models name"*
