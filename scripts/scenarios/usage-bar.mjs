@@ -466,6 +466,24 @@ export default async function (ctx) {
   ctx.assert.equal((out.graph.d.match(/M/g) || []).length, 3, `a stroke after each gap: ${out.graph.d}`);
   ctx.assert.equal(out.graph.dots, 1, 'a poll joined to nothing on either side is a dot');
   ctx.assert.equal((out.graph.gap.match(/M/g) || []).length, 2, `each gap dotted to the next poll: ${out.graph.gap}`);
+
+  // a run of polls alike (2026-12-01): the polls between its ends were not kept — hovered anywhere on it, its span and
+  // its number, the run lit
+  out.runHover = await ctx.evaluate(`(() => {
+    const svg = document.querySelector('#sbar .upan .ugr'), box = svg.getBoundingClientRect();
+    const xs = [...svg.querySelector('.ln').getAttribute('d').matchAll(/[ML]([\\d.]+) /g)].map(found => +found[1]);
+    svg.dispatchEvent(new PointerEvent('pointermove', { bubbles: true, clientX: box.left + ((xs[2] + xs[3]) / 2) * box.width / 320, clientY: box.top + box.height / 2 }));
+    return { said: document.querySelector('#sbar .upan .uhov')?.textContent || null, lit: !!svg.querySelector('.uhv .span'), ring: !!svg.querySelector('.uhv circle') };
+  })()`);
+
+  ctx.assert.match(
+    out.runHover.said,
+    /^Today \d\d:\d\d–\d\d:\d\d · 18%$/,
+    'the run of 18 %, from its first poll to its last',
+  );
+
+  ctx.assert.deepEqual([out.runHover.lit, out.runHover.ring], [true, false], 'the run lit, no one poll ringed');
+  await ctx.evaluate(`document.querySelector('#sbar').dispatchEvent(new PointerEvent('pointerleave'))`);
   ctx.assert.equal(out.graph.end, true, 'the last poll marked');
 
   // a control of the panel keeps the keys while the bar redraws its machine numbers (2026-12-01, the review: the
@@ -526,12 +544,12 @@ export default async function (ctx) {
     legend: ['Claude Code 59%', 'Chats 0', 'Cowork 16%', 'Other 0'],
   });
 
-  // the projects (2026-12-01, a line each by output): this chat's project, and a chat the board does not hold apart,
-  // under the project the database kept for it; the last line the whole table's
+  // the projects (2026-12-01, a line each by tokens, in + out): this chat's project, and a chat the board does not hold
+  // apart, under the project the database kept for it; the last line the whole table's
   ctx.assert.deepEqual(
     out.panel.projects.map(row => row[1]),
-    ['102k', '4'],
-    `by output: ${JSON.stringify(out.panel.projects)}`,
+    ['102k', '5'],
+    `by tokens: ${JSON.stringify(out.panel.projects)}`,
   );
 
   ctx.assert.equal(out.panel.projects[1][0], 'gone-repo');
@@ -545,13 +563,13 @@ export default async function (ctx) {
 
   await ctx.evaluate(`document.querySelector('#sbar .upan [data-uopen="/tmp/gone-repo"]').click()`);
   await ctx.waitFor(`!!document.querySelector('#sbar .upan .uopen')`, { what: 'the project opened' });
-  ctx.assert.deepEqual(await opened(), [['in 1 · write 2 · read 3 · 1 chat', 'A chat long gone4']]);
+  ctx.assert.deepEqual(await opened(), [['in 1 · out 4 · write 2 · read 3 · 1 chat', 'A chat long gone5']]);
   await ctx.evaluate(`document.querySelector('#sbar .upan .upr').click()`);
   await ctx.waitFor(`document.querySelector('#sbar .upan .upr').getAttribute('aria-expanded') === 'true'`);
 
   ctx.assert.deepEqual(
     (await opened()).map(open => open[0]),
-    ['in 90 · write 466k · read 7.2M · 1 chat'],
+    ['in 90 · out 102k · write 466k · read 7.2M · 1 chat'],
     'one at a time',
   );
 
@@ -783,7 +801,7 @@ export default async function (ctx) {
   );
 
   ctx.assert.equal(out.many.projects[0][1], '1.6M');
-  ctx.assert.equal(out.many.more, '+32 projects21.1M ›', 'the rest, their output summed: 40 000 × (1 + … + 32)');
+  ctx.assert.equal(out.many.more, '+32 projects21.2M ›', 'the rest, their tokens summed: 40 100 × (1 + … + 32)');
 
   out.bars = await ctx.evaluate(
     `[...document.querySelectorAll('#sbar .upan .upr:not(.more) .ushr i')].map(bar => [Math.round(parseFloat(bar.style.width)), bar.style.getPropertyValue('--repo')])`,
@@ -809,7 +827,7 @@ export default async function (ctx) {
     await ctx.evaluate(
       `(open => [open.querySelector('.u4').textContent, open.querySelectorAll('.uch').length])(document.querySelector('#sbar .upan .uopen'))`,
     ),
-    ['in 4k · write 8.0M · read 400M · 4 chats', 4],
+    ['in 4k · out 1.6M · write 8.0M · read 400M · 4 chats', 4],
     'every chat of it, not two',
   );
 
@@ -830,7 +848,7 @@ export default async function (ctx) {
     ctx.evaluate(`(body => ({
       projects: [...body.querySelectorAll('.utr.p')].map(row => row.firstElementChild.textContent),
       chats: body.querySelectorAll('.utr.c').length,
-      first: [...(body.querySelector('.utr.p')?.children || [])].slice(1, 5).map(cell => cell.textContent),
+      first: [...(body.querySelector('.utr.p')?.children || [])].slice(1, 6).map(cell => cell.textContent),
       sorted: body.querySelector('.uth [aria-pressed="true"]')?.textContent || null,
       said: document.querySelector('#utsum').textContent,
       none: body.querySelector('.none')?.textContent || null,
@@ -843,8 +861,8 @@ export default async function (ctx) {
 
   out.table = await table();
   ctx.assert.deepEqual([out.table.projects.length, out.table.chats], [40, 160], 'every project and chat');
-  ctx.assert.deepEqual([out.table.projects[0], out.table.sorted], ['project-00', 'Out ↓'], 'by output, most first');
-  ctx.assert.deepEqual(out.table.first, ['4k', '8.0M', '400M', '1.6M'], 'the four counts');
+  ctx.assert.deepEqual([out.table.projects[0], out.table.sorted], ['project-00', 'Tokens ↓'], "the panel's order");
+  ctx.assert.deepEqual(out.table.first, ['4k', '8.0M', '400M', '1.6M', '1.6M'], 'the four counts, then in + out');
   ctx.assert.match(out.table.said, /^40 projects · 160 chats · since \w{3} \d\d:\d\d$/);
 
   ctx.assert.equal(
@@ -862,9 +880,18 @@ export default async function (ctx) {
     ),
   );
 
-  await ctx.evaluate(`document.querySelector('#utbody [data-usort="out"]').click()`);
+  await ctx.evaluate(`document.querySelector('#utbody [data-usort="tokens"]').click()`);
   out.tableUp = await table();
-  ctx.assert.deepEqual([out.tableUp.projects[0], out.tableUp.sorted], ['project-39', 'Out ↑'], 'again: least first');
+  ctx.assert.deepEqual([out.tableUp.projects[0], out.tableUp.sorted], ['project-39', 'Tokens ↑'], 'again: least first');
+  await ctx.evaluate(`document.querySelector('#utbody [data-usort="read"]').click()`);
+  out.tableRead = await table();
+
+  ctx.assert.deepEqual(
+    [out.tableRead.projects[0], out.tableRead.sorted],
+    ['project-00', 'Read ↓'],
+    'another: most first',
+  );
+
   await ctx.evaluate(`document.querySelector('#utbody [data-usort="name"]').click()`);
   ctx.assert.equal((await table()).sorted, 'Project · chat ↑', 'a name a to z first');
 

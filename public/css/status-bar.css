@@ -210,6 +210,12 @@
   stroke: var(--ink);
   stroke-opacity: 0.3;
 }
+#sbar .ugr .uhv line.span {
+  stroke: var(--u);
+  stroke-width: 6;
+  stroke-opacity: 0.3;
+  stroke-linecap: round;
+}
 #sbar .ugr .uhv circle {
   fill: var(--panel);
   stroke: var(--u);

@@ -379,7 +379,7 @@ dialog:not([open])::backdrop {
    sort by, its head held while the rows scroll */
 #utable {
   --utrack: color-mix(in srgb, var(--muted) 22%, transparent);
-  width: min(780px, 94vw);
+  width: min(860px, 94vw);
   height: min(760px, 84vh);
   padding: 16px 20px;
   margin-top: 6vh;
@@ -424,7 +424,7 @@ dialog:not([open])::backdrop {
 }
 #utbody .utr {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 52px 64px 64px 60px 96px;
+  grid-template-columns: minmax(0, 1fr) 52px 64px 64px 60px 64px 96px;
   align-items: center;
   column-gap: 10px;
   padding: 0 6px;

@@ -291,13 +291,17 @@ function uGraph(win, points = []) {
   const now = Math.round(xAt(Date.now())); // a whole pixel: the panel's markup moves only when the line does
   const ink = `--u:${uColor(win.percent)}`;
 
-  // each poll where it is drawn, for the pointer to find (`uHover`): its time and its number, as polled
+  // each poll where it is drawn, for the pointer to find (`uHover`): its time and its number, as polled; `run` the end
+  // of a run of polls alike, whose polls between were not kept (2026-12-01): each read the same
+  const alike = (one, two) => one[1] === two[1] && one[3] === two[3] && one[4] === two[4];
+
   Object.assign(uGraphs, {
-    pts: points.map(point => ({
+    pts: points.map((point, index) => ({
       x: xAt(point[0]),
       y: yAt(share(point)),
       at: point[0],
       said: money && point[3] != null ? uMoney(point[3], win.currency) : `${point[1]}%`,
+      run: !!(index && point[2] && alike(points[index - 1], point)),
     })),
     ink,
     ys: [y0, y1],
@@ -357,25 +361,48 @@ function uHover(event) {
   const frame = graph.getBoundingClientRect();
   const scale = box.width / 320; // the viewBox's units to the page's pixels, the same both ways
   const at = (event.clientX - box.left) / scale;
-  const near = uGraphs.pts.reduce((best, point) => (Math.abs(point.x - at) < Math.abs(best.x - at) ? point : best));
+  const pts = uGraphs.pts;
+  // on a run of polls alike, away from its ends (2026-12-01): the polls between were not kept and each read the same,
+  // so the run is said — its span, its number —, never a poll's time made up
+  const end = pts.findIndex((point, index) => point.run && at > pts[index - 1].x + 3 && at < point.x - 3);
+
+  const near =
+    end < 0 ? pts.reduce((best, point) => (Math.abs(point.x - at) < Math.abs(best.x - at) ? point : best)) : null;
 
   const ring =
     svg.querySelector('.uhv') || svg.appendChild(document.createElementNS('http://www.w3.org/2000/svg', 'g'));
 
   const said = graph.querySelector('.uhov') || graph.appendChild(document.createElement('div'));
-  const [cx, cy] = [near.x.toFixed(1), near.y.toFixed(1)];
+  const [from, to] = end < 0 ? [] : [pts[end - 1], pts[end]];
+  const spot = near || { x: at, y: to.y };
+  const [cx, cy] = [spot.x.toFixed(1), spot.y.toFixed(1)];
+  const guide = `<line x1="${cx}" x2="${cx}" y1="${uGraphs.ys[0]}" y2="${uGraphs.ys[1]}"/>`;
 
   ring.setAttribute('class', 'uhv');
   ring.setAttribute('style', uGraphs.ink);
-  ring.innerHTML = `<line x1="${cx}" x2="${cx}" y1="${uGraphs.ys[0]}" y2="${uGraphs.ys[1]}"/><circle cx="${cx}" cy="${cy}" r="3.5"/>`;
+
+  ring.innerHTML = near
+    ? `${guide}<circle cx="${cx}" cy="${cy}" r="3.5"/>`
+    : `${guide}<line class="span" x1="${from.x.toFixed(1)}" x2="${to.x.toFixed(1)}" y1="${cy}" y2="${cy}"/>`;
+
   said.className = 'uhov';
-  said.textContent = `${dayOf(near.at)} ${hhmm(near.at)} · ${near.said}`;
-  said.dataset.side = near.x < 80 ? 'l' : near.x > 240 ? 'r' : 'm'; // kept inside the graph at its ends
-  said.dataset.under = near.y < 30 ? 'y' : 'n'; // under a point near the top, not over the tabs
-  said.style.left = `${(box.left - frame.left + near.x * scale).toFixed(1)}px`;
-  said.style.top = `${(box.top - frame.top + near.y * scale).toFixed(1)}px`;
+
+  said.textContent = near
+    ? `${dayOf(near.at)} ${hhmm(near.at)} · ${near.said}`
+    : `${uRunSpan(from.at, to.at)} · ${to.said}`;
+
+  said.dataset.side = spot.x < 80 ? 'l' : spot.x > 240 ? 'r' : 'm'; // kept inside the graph at its ends
+  said.dataset.under = spot.y < 30 ? 'y' : 'n'; // under a point near the top, not over the tabs
+  said.style.left = `${(box.left - frame.left + spot.x * scale).toFixed(1)}px`;
+  said.style.top = `${(box.top - frame.top + spot.y * scale).toFixed(1)}px`;
   uGraphs.lit = true;
 }
+
+/** From one time to another, as the hover says them: the day once when it is the same. */
+const uRunSpan = (from, to) =>
+  dayOf(from) === dayOf(to)
+    ? `${dayOf(from)} ${hhmm(from)}–${hhmm(to)}`
+    : `${dayOf(from)} ${hhmm(from)} – ${dayOf(to)} ${hhmm(to)}`;
 
 function uUnhover() {
   if (!uGraphs.lit) return;
@@ -515,8 +542,10 @@ async function loadTokens() {
 
 /** This machine's chats by project (2026-12-01): a chat's project as the board shows it — the chat on the board, else
  *  what the database kept of it (a chat gone from the board still counts for its project) —, grouped by its project
- *  folder as the list groups; the projects and each one's chats by output, most first. A project's colour is the
- *  setup's (`repoColor`), none the board's grey. The panel's lines and the whole table read it. */
+ *  folder as the list groups; the projects and each one's chats by their tokens, in + out, most first. A project's
+ *  colour is the setup's (`repoColor`), none the board's grey. The panel's lines and the whole table read it. */
+const uTok = counts => counts[0] + counts[3]; // a chat's or a project's tokens, in + out (2026-12-01)
+
 function uGroups() {
   const data = tokens.data;
 
@@ -545,22 +574,22 @@ function uGroups() {
     group.chats.push({ title: session?.title || kept?.title || id.slice(0, 8), counts });
   }
 
-  const rows = [...groups.values()].sort((one, two) => two.sum[3] - one.sum[3]);
+  const rows = [...groups.values()].sort((one, two) => uTok(two.sum) - uTok(one.sum));
 
-  for (const group of rows) group.chats.sort((one, two) => two.counts[3] - one.counts[3]);
+  for (const group of rows) group.chats.sort((one, two) => uTok(two.counts) - uTok(one.counts));
   return rows;
 }
 
 const chatsSaid = count => `${count} chat${count === 1 ? '' : 's'}`;
 
-/** A share of the output, a bar in its project's colour (2026-12-01): a project's of the top project's, a chat's of its
+/** A share of the tokens, a bar in its project's colour (2026-12-01): a project's of the top project's, a chat's of its
  *  own project's — the same reading in the panel and the table. None set, the board's grey: never the open chat's. */
 const uShare = (count, of, color) =>
   `<span class="ushr"><i style="width:${of ? Math.min(100, (count / of) * 100).toFixed(1) : 0}%;--repo:${color || 'var(--nocolor)'}"></i></span>`;
 
 /** The panel's projects (2026-12-01, A of the design: forty were three screens of panel): a line each — its name, its
- *  share of the output, its output —, the top `U_PROJECTS`; a click opens one, one at a time: its four counts and
- *  every chat. The last line is the rest, summed, and opens the whole table (`uTableOpen`). */
+ *  share of the tokens, its tokens (in + out) —, the top `U_PROJECTS`; a click opens one, one at a time: its four
+ *  counts and every chat. The last line is the rest, summed, and opens the whole table (`uTableOpen`). */
 const U_PROJECTS = 8;
 const uProj = { open: null }; // the project opened, by its folder
 
@@ -576,7 +605,7 @@ function uProjectsHtml() {
   const rows = uGroups();
 
   if (!rows.length) return '';
-  const most = rows[0].sum[3];
+  const most = uTok(rows[0].sum);
   const rest = rows.slice(U_PROJECTS);
   const chats = rows.reduce((total, group) => total + group.chats.length, 0);
   const chev = '<svg class="chev" viewBox="0 0 10 10" aria-hidden="true"><path d="M3.5 2 7 5 3.5 8"/></svg>';
@@ -584,27 +613,29 @@ function uProjectsHtml() {
   const line = group => {
     const open = uProj.open === group.key;
     const [inn, write, read, out] = group.sum;
+    const all = uTok(group.sum);
 
     const chatLine = chat =>
-      `<div class="uch" title="${esc(chat.title)}"><span class="n">${esc(chat.title)}</span>${uShare(chat.counts[3], out, group.color)}<span class="v">${tokN(chat.counts[3])}</span></div>`;
+      `<div class="uch" title="${esc(chat.title)}"><span class="n">${esc(chat.title)}</span>${uShare(uTok(chat.counts), all, group.color)}<span class="v">${tokN(uTok(chat.counts))}</span></div>`;
 
-    return `<button type="button" class="upr" data-uopen="${esc(group.key)}" aria-expanded="${open}" title="${esc(`${group.name} · ${chatsSaid(group.chats.length)}`)}">${chev}<span class="n">${esc(group.name)}</span>${uShare(out, most, group.color)}<span class="v">${tokN(out)}</span></button>${open ? `<div class="uopen"><div class="u4">in ${tokN(inn)} · write ${tokN(write)} · read ${tokN(read)} · ${chatsSaid(group.chats.length)}</div>${group.chats.map(chatLine).join('')}</div>` : ''}`;
+    return `<button type="button" class="upr" data-uopen="${esc(group.key)}" aria-expanded="${open}" title="${esc(`${group.name} · ${chatsSaid(group.chats.length)}`)}">${chev}<span class="n">${esc(group.name)}</span>${uShare(all, most, group.color)}<span class="v">${tokN(all)}</span></button>${open ? `<div class="uopen"><div class="u4">in ${tokN(inn)} · out ${tokN(out)} · write ${tokN(write)} · read ${tokN(read)} · ${chatsSaid(group.chats.length)}</div>${group.chats.map(chatLine).join('')}</div>` : ''}`;
   };
 
-  const restOut = rest.reduce((total, group) => total + group.sum[3], 0);
+  const restTok = rest.reduce((total, group) => total + uTok(group.sum), 0);
 
-  return `<div class="uproj"><div class="h"><span>since ${esc(tokSinceSay())} · by output</span><span>out</span></div>${rows
+  return `<div class="uproj"><div class="h"><span>since ${esc(tokSinceSay())} · in + out</span><span>tokens</span></div>${rows
     .slice(0, U_PROJECTS)
     .map(line)
     .join(
       '',
-    )}<button type="button" class="upr more" data-utable aria-haspopup="dialog" title="Every project and chat: a filter, the columns to sort by"><span></span><span class="n">${rest.length ? `+${rest.length} projects` : `all ${chatsSaid(chats)}`}</span><span></span><span class="v">${rest.length ? `${tokN(restOut)} ` : ''}›</span></button></div>`;
+    )}<button type="button" class="upr more" data-utable aria-haspopup="dialog" title="Every project and chat: a filter, the columns to sort by"><span></span><span class="n">${rest.length ? `+${rest.length} projects` : `all ${chatsSaid(chats)}`}</span><span></span><span class="v">${rest.length ? `${tokN(restTok)} ` : ''}›</span></button></div>`;
 }
 
 /** The whole table (2026-12-01, D of the design; the panel's last line): every project and its chats, the four counts
- *  and the share bar, filtered by a word — a project's name keeps all its chats, a chat's title just it —, sorted by
- *  any column, most first, a name a to z; its head stays while the rows scroll. Drawn again as the counts come. */
-const uTable = { key: 'out', dir: -1 };
+ *  then the tokens (in + out, the panel's) and the share bar, filtered by a word — a project's name keeps all its chats,
+ *  a chat's title just it —, sorted by any column, most first, a name a to z; its head stays while the rows scroll.
+ *  Drawn again as the counts come. */
+const uTable = { key: 'tokens', dir: -1 };
 
 const U_COLS = [
   ['name', 'Project · chat'],
@@ -612,6 +643,7 @@ const U_COLS = [
   ['write', 'Write'],
   ['read', 'Read'],
   ['out', 'Out'],
+  ['tokens', 'Tokens'],
 ];
 
 function uTableOpen() {
@@ -629,13 +661,14 @@ function uTableOpen() {
 function uTableDraw() {
   const groups = uGroups();
   const words = $('#utq').value.trim().toLowerCase();
-  const at = U_COLS.findIndex(([key]) => key === uTable.key) - 1; // which count; -1 the name
+  const at = U_COLS.findIndex(([key]) => key === uTable.key) - 1; // which count: -1 the name, 4 the tokens
+  const value = counts => (at === 4 ? uTok(counts) : counts[at]);
 
   const by = (one, two) =>
-    at < 0 ? uTable.dir * one.name.localeCompare(two.name) : uTable.dir * (one.counts[at] - two.counts[at]);
+    at < 0 ? uTable.dir * one.name.localeCompare(two.name) : uTable.dir * (value(one.counts) - value(two.counts));
 
-  const most = groups[0]?.sum[3] || 0;
-  const cells = counts => counts.map(count => `<span>${tokN(count)}</span>`).join('');
+  const most = groups[0] ? uTok(groups[0].sum) : 0;
+  const cells = counts => [...counts, uTok(counts)].map(count => `<span>${tokN(count)}</span>`).join('');
   const all = groups.reduce((total, group) => total + group.chats.length, 0);
 
   const shown = groups
@@ -656,12 +689,12 @@ function uTableDraw() {
   }).join('')}<span></span></div>`;
 
   const chatRow = group => chat =>
-    `<div class="utr c" title="${esc(chat.title)}"><span>${esc(chat.title)}</span>${cells(chat.counts)}${uShare(chat.counts[3], group.sum[3], group.color)}</div>`;
+    `<div class="utr c" title="${esc(chat.title)}"><span>${esc(chat.title)}</span>${cells(chat.counts)}${uShare(uTok(chat.counts), uTok(group.sum), group.color)}</div>`;
 
   const body = shown
     .map(
       group =>
-        `<div class="utr p"><span><i class="usw" style="--repo:${group.color || 'var(--nocolor)'}"></i>${esc(group.name)}</span>${cells(group.sum)}${uShare(group.sum[3], most, group.color)}</div>${group.chats
+        `<div class="utr p"><span><i class="usw" style="--repo:${group.color || 'var(--nocolor)'}"></i>${esc(group.name)}</span>${cells(group.sum)}${uShare(uTok(group.sum), most, group.color)}</div>${group.chats
           .map(chat => ({ ...chat, name: chat.title }))
           .sort(by)
           .map(chatRow(group))
