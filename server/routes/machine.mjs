@@ -28,7 +28,16 @@ import {
   updateState,
 } from '../update.mjs';
 import { forgetTokens, tokensByDay, tokensKept, tokensSince, trackingChanged } from '../tokens.mjs';
-import { forgetUsage, planUsage, pollSoon, usageHistory, usageKept, usageSamples } from '../usage.mjs';
+import {
+  forgetUsage,
+  holdGap,
+  planUsage,
+  pollSoon,
+  usageHistory,
+  usageKept,
+  usagePollMs,
+  usageSamples,
+} from '../usage.mjs';
 
 /** The board's own code, the machine's numbers, keeping it awake. */
 export async function machineRoutes(req, res, url, path) {
@@ -141,12 +150,14 @@ export async function usageRoute(req, res, url, path) {
 
     const before = { ...tracking };
     const pollBefore = usagePollMin;
+    const everyBefore = usagePollMs();
 
     setTracking({ ...tracking, ...Object.fromEntries(asked) });
     if (poll !== undefined) setUsagePoll(poll);
     saveState();
     trackingChanged(before); // a kind turned off: what it kept deleted (2026-12-01)
     if (before.usage && !tracking.usage) forgetUsage();
+    if (usagePollMin !== pollBefore) holdGap(everyBefore); // its first poll joins the last on the old clock
     if (usagePollMin !== pollBefore || (!before.usage && tracking.usage)) pollSoon(); // on the new clock, at once
     broadcast('tracking', { tracking, poll: usagePollMin });
     return json(res, 200, trackingState());

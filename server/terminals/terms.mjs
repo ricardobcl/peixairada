@@ -125,10 +125,11 @@ export function termEnv() {
 // …and minus the board's own configuration, for what you work in — a drawer, a zsh tab, VS Code Web's terminals (2026-10-14):
 // PORT is the agent's 7331 or the app's, and a `rails s`, `next dev` or `process.env.PORT || 3000` run there took the
 // board's port; HOST, NOTIFY, STATE_FILE, the clocks and the <NAME>_BIN overrides are this server's alone. Every name it
-// reads off its environment goes but CLAUDE_DIR (see above), the ones that are the system's or a tool's too (PATH, XDG_*,
-// VSCODE_CLI_DATA_DIR, JIRA_API_TOKEN) and the holder's TERM_LINGER_MS, which the holder keeps from its PTY. A knob
-// added to the server joins the list (terminals.test reads the server for them).
-const BOARD_ENV = new Set([
+// reads off its environment goes but CLAUDE_DIR and CLAUDE_CONFIG_DIR (Claude Code's own; see above), the ones that are the
+// system's or a tool's too (PATH, XDG_*, VSCODE_CLI_DATA_DIR, JIRA_API_TOKEN) and the holder's TERM_LINGER_MS, which the
+// holder keeps from its PTY. A knob added to the server joins the list: board-env.test fails one that does not
+// (2026-12-01, the review — the drawer's own test caught only what the test server sets).
+export const BOARD_ENV = new Set([
   'WT_ASK_MS',
   'PORT',
   'HOST',
@@ -185,6 +186,16 @@ const BOARD_ENV = new Set([
   'READER_BIN',
   'VIM_BIN',
   'DISCLAIM',
+  'DB_FILE',
+  'USAGE_POLL_MS',
+  'UPDATE_CHANNEL',
+  'AGENT_PAST_DAYS',
+  'PAST_PER_POLL',
+  'PR_CONFIRM_MS',
+  'WAKE_GRACE_MS',
+  'CHAT_PICS_AGAIN_MS',
+  'PIC_KEEP_MAX',
+  'GITHUB_UPLOADS',
   ...[
     'claude',
     'gh',

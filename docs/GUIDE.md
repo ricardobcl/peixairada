@@ -87,8 +87,12 @@ setup file, and how the pictures are made.
   while the board has lost its server. In the app the trackpad bumps as a divider snaps; sounds, if you switch them
   on. All of it stills under the system's *reduce motion*.
 - 📊 **A status bar** — along the window's foot: the search, the connection, what asks you, the board's own update,
-  the faces on your PRs, your plan's limits (or its monthly spend cap) as small pies, keeping the Mac awake (with the
-  lid closed too, by Touch ID where sudo takes it), CPU and memory, and the time.
+  the faces on your PRs, your plan's limits as one glyph (the session a pie inside the ring of the fullest other window —
+  the week, a model's week, a spend cap), keeping the Mac awake (with the lid closed too, by Touch ID where sudo takes
+  it), CPU and memory, and the time. A click on the glyph opens the usage panel: what is so (a limit reached and when
+  it is back, else the window furthest ahead of its clock), each window's use against how much of its time is gone —
+  in dollars for a cap in money —, its graph over time and the windows before it (‹ ›), the week by product, and your
+  chats' tokens by project. Nothing in it is a forecast: every number is the usage call's or the clock's.
 - 🎭 **A new chat as an agent** — ⌥⌘N's *＋ new chat* (and its *new chat — no folder*) ends its line with *as Claude ▾*: click it, or type `@`, for the
   agents a chat there can be — the folder's own (`.claude/agents`), yours, your plugins' and Claude Code's — and ⏎ takes
   one: the chat runs as it from its first word (`claude --agent`), its prompt, tools and model. The next new chat in that
@@ -361,6 +365,11 @@ or *key* to find a setting wherever it is):
   bar shows (a right-click on the bar picks that too).
 - **Chat list** — a card you click to choose its parts; the card size (*One line* keeps every card one height, with a line for the question, your move, what it is doing or the last word; or larger only where a chat needs you); *Its words on one line*, for the last word at Medium, and the prompt and reply at Large.
 - **Terminal** — ⌥ as Meta, and a screen reader in the drawer (on by itself while VoiceOver runs).
+- **Usage** — what the board keeps of your usage, each off until you turn it on: your plan's limits over time (the
+  panel's graph — the board then asks for them on its own, a page open or not, every 2 minutes or as often as you pick
+  there), each reply's tokens from the transcripts (the cards' output tokens, the panel's projects), and with them each
+  chat's name and its project, so a chat still counts for its project once it has left the board. Turned off, what a
+  switch kept is deleted; *Forget…* deletes all of it. Never a prompt or a reply.
 - **Projects** — your repo folders and their GitHub org (⌥⌘N lists every repo and clones the ones you don't have), the
   project ⌥⌘O starts a chat in, a colour per project, and the projects you hid.
 - **Jira** — your site, email and API token (the token goes to your keychain, never into the file).
@@ -388,9 +397,11 @@ keep it with your dotfiles; the board picks up a change within seconds:
 ```
 
 What the board records as you use it — done ticks, titles, pins — stays in `~/Library/Application Support/peixAIrada/`,
-with its key (`key`) and VS Code Web's token (`vsweb-token`).
+with its key (`key`) and VS Code Web's token (`vsweb-token`). What Settings › Usage keeps goes in `board.db` beside it,
+a SQLite file readable by you alone (Node 22.13 or later; an older one keeps none and says why there).
 
-**What leaves your machine**: only `gh` (PR states, clones), the plan-usage call, Jira (once you set it up), the
+**What leaves your machine**: only `gh` (PR states, clones), the plan-usage call (while a page shows it, and on its
+own while Settings › Usage keeps it), Jira (once you set it up), the
 chat's GitHub calls (once you join one — with none, a look for an invitation every ten minutes) and, for a GIF a
 message links, its host's (Giphy, Tenor, Imgur), a `git
 fetch` of the board's own checkout every half hour (its updates) and, with VS Code installed, an hourly look at VS
@@ -412,6 +423,7 @@ read: keep the server on `127.0.0.1` — past it, the key crosses your network u
 | `CHROME` | Google Chrome | the headless Chrome lunch's Instagram looks and the browser checks run — chrome-headless-shell where Google Chrome is blocked |
 | `CLAUDE_DIR` · `STATE_FILE` | `~/.claude` · `~/Library/Application Support/peixAIrada/state.json` | what it reads · keeps |
 | `CONFIG_FILE` | `~/.config/peixairada/config.json` (beside `STATE_FILE` when that is set) | the setup |
+| `DB_FILE` | `board.db` beside `STATE_FILE` | what Settings › Usage keeps |
 | `KEY_MODE` | — | `lax`: requests without the key answered until the app's page first brings it (the default before 2026-11-06) |
 
 The login agent takes `PORT`, `NOTIFY`, `CHROME` and your `PATH` at `scripts/launchd.sh install`.

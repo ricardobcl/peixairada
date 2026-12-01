@@ -2,11 +2,12 @@
 // input, cache writes, cache reads, output —, one row per message id (Claude Code writes a line per content block, each
 // with the same usage), a chat's helper agents (`<id>/subagents/*.jsonl`) into it. No weights and nothing worked out.
 // Kept, with how far each transcript has been read (`transcript_reads`): a restart reads only what was written since —
-// the first boot with the database reads every transcript touched in TOKENS_FIRST_MS, once. From then on, what the
-// folder's watch says was appended, on the registry's poll. Nothing is forgotten: the counts are history.
-// Per chat and per project (2026-12-01): each chat's folder, project folder and title as the board shows them
-// (`summary()`: the registry's folder while it runs, else the transcript's), kept in `chats` and brought up to date
-// whenever the chat writes — so a chat counts for its project after it has left the board, its transcript gone.
+// the tokens turned on read every transcript touched in TOKENS_FIRST_MS, once, oldest first. From then on, what the
+// folder's watch says was appended, on the registry's poll. Kept while its switch is on (Settings › Usage, off by
+// default): turned off, or Forget…, deletes it.
+// Per chat and per project (2026-12-01): each chat's folder, project folder and name (the registry's folder while it
+// runs, else the transcript's; `nameOf`, never its last prompt), kept in `chats` — names and projects a switch each —
+// and brought up to date whenever the chat writes, so a chat counts for its project after it has left the board.
 // Each reply's model too, by its own switch (2026-12-01): turned on, the transcripts are read again from their start to
 // fill it in for the replies already kept — the same reach as the first read, nothing counted twice (one row an id).
 import { closeSync, openSync, readdirSync, readSync, statSync } from 'node:fs';
@@ -25,22 +26,16 @@ const TOKEN_STEPS = [
      id TEXT PRIMARY KEY,
      chat TEXT NOT NULL,
      at INTEGER NOT NULL,
-     model TEXT,
-     cwd TEXT,
      input INTEGER NOT NULL,
      cache_write INTEGER NOT NULL,
      cache_read INTEGER NOT NULL,
-     output INTEGER NOT NULL
+     output INTEGER NOT NULL,
+     model TEXT
    );
    CREATE INDEX replies_at ON replies (at);
    CREATE INDEX replies_chat ON replies (chat, at);
    CREATE TABLE chats (id TEXT PRIMARY KEY, cwd TEXT, dir TEXT, title TEXT, seen_at INTEGER NOT NULL);
    CREATE TABLE transcript_reads (path TEXT PRIMARY KEY, offset INTEGER NOT NULL, size INTEGER NOT NULL);`,
-  // a reply's model and its line's folder, read by nothing, gone with their switches (2026-12-01)
-  `ALTER TABLE replies DROP COLUMN model;
-   ALTER TABLE replies DROP COLUMN cwd;`,
-  // a reply's model back, a switch again (2026-12-01): a step of its own, the one before has run on a board already
-  `ALTER TABLE replies ADD COLUMN model TEXT;`,
 ];
 
 /** Everything the tokens keep, deleted — each table by a statement of its own, SQL literal (scripts/check-sql.mjs). */
@@ -204,8 +199,11 @@ export function tallyTokens() {
 }
 
 /** Once, after the boot: every transcript the database has not read to its end — a known one from its position, a new
- *  one touched within TOKENS_FIRST_MS from its start —, a file a turn. `refill`: the counts are whole already (a read
- *  from the start for the models), so they stay as ready as they were. */
+ *  one touched within TOKENS_FIRST_MS from its start —, a file a turn, the oldest born first. `refill`: the counts are
+ *  whole already (a read from the start for the models), so they stay as ready as they were. A copy of a chat
+ *  (`/branch`, `/fork`) holds the replies it was copied with, under their ids: read after the chat, they stay the
+ *  chat's, as the board takes the oldest file for the chat (`tieCopies`) — readdir's order would give some to the copy
+ *  (2026-12-01, the review). */
 export function scanTokens(refill = false) {
   if (!dbOpen() || !tracked('tokens')) return;
   const gen = ++scanGen;
@@ -228,7 +226,9 @@ export function scanTokens(refill = false) {
       const st = statSync(join(PROJECTS_DIR, rel));
       const known = stmt('SELECT offset FROM transcript_reads WHERE path = ?').get(rel);
 
-      if (known ? known.offset !== st.size : st.mtimeMs >= since) todo.push([rel, st.size]);
+      if (known ? known.offset !== st.size : st.mtimeMs >= since) {
+        todo.push({ rel, size: st.size, born: st.birthtimeMs });
+      }
     } catch {} // gone meanwhile
   };
 
@@ -246,6 +246,8 @@ export function scanTokens(refill = false) {
       }
     }
   }
+
+  todo.sort((one, two) => one.born - two.born || (one.rel < two.rel ? -1 : 1));
 
   const next = () => {
     if (gen !== scanGen) return; // a newer scan took over
@@ -267,7 +269,7 @@ export function scanTokens(refill = false) {
       return;
     }
 
-    readFile(...item);
+    readFile(item.rel, item.size);
     setImmediate(next);
   };
 

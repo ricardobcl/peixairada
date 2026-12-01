@@ -1,12 +1,13 @@
 // The tokens' scan against everything that can happen while it runs (2026-12-01, the review): Forget… pressed, the
 // tokens turned off and on, the models turned on, a reply written and its file's poll — each a scan that took over, or
-// a file read at the scan's end, never counts lost behind a scan that said it was done.
+// a file read at the scan's end, never counts lost behind a scan that said it was done. And a chat's copy, read after
+// the chat.
 import './env.mjs'; // first: server.mjs reads where its state lives as it is imported
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { appendFileSync, mkdirSync, writeFileSync } from 'node:fs';
+import { appendFileSync, mkdirSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { tmpDir, waitFor } from '../lib/testserver.mjs';
+import { sleep, tmpDir, waitFor } from '../lib/testserver.mjs';
 
 const {
   closeDb,
@@ -86,5 +87,41 @@ test("a reply written while the scan runs, its file's poll during it: read at th
   tallyTokens(); // the registry's poll, mid-scan: leaves it to the scan
   await done();
   assert.equal(output(), 130, 'the late reply in, with no poll after');
+  closeDb();
+});
+
+test("a copy of a chat (/branch, /fork) holds the chat's replies under their ids: read first, the chat's stay its own", async context => {
+  closeDb();
+  const dir = join(process.env.CLAUDE_DIR, 'projects', '-tmp-copies');
+  // the copy's name first, so a scan in the folder's order reads it first wherever that is by name
+  const [copy, chat] = ['bbbbbbbb-0000-0000-0000-000000000001', 'bbbbbbbb-0000-0000-0000-000000000002'];
+
+  mkdirSync(dir, { recursive: true });
+  writeFileSync(join(dir, `${chat}.jsonl`), line('m-asked', 10));
+  await sleep(20); // born after it
+  writeFileSync(join(dir, `${copy}.jsonl`), line('m-asked', 10) + line('m-copy', 5));
+
+  if (!statSync(join(dir, `${chat}.jsonl`)).birthtimeMs) {
+    context.skip('no birth times on this filesystem');
+    return;
+  }
+
+  assert.equal(await openDb(join(tmpDir('peix-scan-'), 'board.db')), true);
+  initTokenStore();
+  setTracking({ tokens: true });
+  scanTokens();
+  await done();
+
+  const { chats } = tokensSince(0);
+
+  assert.deepEqual(
+    [chats[chat], chats[copy]],
+    [
+      [1, 0, 0, 10],
+      [1, 0, 0, 5],
+    ],
+    'the reply asked in the chat is its own; the copy has only what it said since',
+  );
+
   closeDb();
 });

@@ -346,7 +346,17 @@ async function askUsage() {
 export const usagePollMs = () =>
   Number(process.env.USAGE_POLL_MS) > 0 ? Number(process.env.USAGE_POLL_MS) : usagePollMin * 60_000;
 
-export const sampleGapMs = () => 3 * usagePollMs();
+export const sampleGapMs = () => 3 * Math.max(usagePollMs(), gapHeld);
+// The interval before a change (2026-12-01, the review): the first poll on a shorter clock follows the last on the old,
+// as far back as that interval — judged by it, or a minute chosen after ten drew a gap where no poll was missed. Held
+// till a poll on the new clock is kept; in memory, as a restart polls at once.
+let gapHeld = 0;
+
+/** The interval was changed from `beforeMs` (PUT /api/tracking). */
+export function holdGap(beforeMs) {
+  gapHeld = Math.max(gapHeld, beforeMs);
+}
+
 const ROLL_MS = 10 * 60_000; // resets_at moves by a second between answers; a new window moves it by hours
 
 // A cap in money (2026-12-01): its dollars kept beside the percent — `used` and `cap` in whole units of `currency`, as
@@ -377,9 +387,8 @@ const USAGE_STEPS = [
      cap REAL,
      currency TEXT
    );
-   CREATE INDEX usage_samples_window ON usage_samples (window, resets_at, at);`,
-  // a window resetting at a time, any key (windowResetting): by its reset alone (2026-12-01, the review)
-  'CREATE INDEX usage_samples_resets ON usage_samples (resets_at)',
+   CREATE INDEX usage_samples_window ON usage_samples (window, resets_at, at);
+   CREATE INDEX usage_samples_resets ON usage_samples (resets_at);`, // windowResetting's: a reset, any key
 ];
 
 /** The table, from the boot once the database is open. */
@@ -388,6 +397,7 @@ export const initUsageStore = () => migrate('usage', USAGE_STEPS);
 /** One answer's windows into the samples, at the time it was fetched — while you keep them (`tracked('usage')`). */
 export function noteSamples(windows, at) {
   if (!tracked('usage') || !dbOpen() || !Array.isArray(windows) || !Number.isFinite(at)) return;
+  let wrote = false;
 
   tx(() => {
     for (const win of windows) {
@@ -413,6 +423,8 @@ export function noteSamples(windows, at) {
       const joined = same && at - last.at <= sampleGapMs() ? 1 : 0;
       const alike = row => row.percent === win.percent && row.used === used && row.cap === cap; // the dollars too
 
+      wrote = true;
+
       if (joined && last.joined && alike(last) && before?.resets_at === resetsAt && alike(before)) {
         stmt('UPDATE usage_samples SET at = ? WHERE id = ?').run(at, last.id);
       } else {
@@ -431,6 +443,8 @@ export function noteSamples(windows, at) {
       }
     }
   });
+
+  if (wrote) gapHeld = 0; // a poll on the new clock kept: its own rule from here
 }
 
 /** A window's points: [at, percent, joined], and for a cap in money [.., used, cap] too. */

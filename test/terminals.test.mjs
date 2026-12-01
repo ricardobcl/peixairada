@@ -770,6 +770,7 @@ test(
 
     const KEEP = new Set([
       'CLAUDE_DIR',
+      'CLAUDE_CONFIG_DIR',
       'PATH',
       'XDG_CONFIG_HOME',
       'XDG_STATE_HOME',

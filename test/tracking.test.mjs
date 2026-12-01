@@ -170,28 +170,6 @@ test('off by default; turned on, counted from the transcripts; each detail only 
       model: true,
     });
 
-    // a state file from before the split (2026-12-01): its one `chats` switch is both, its folder ignored
-    await srv.stop();
-    const stateFile = join(dir, 'state.json');
-    const saved = JSON.parse(readFileSync(stateFile, 'utf8'));
-    const { names, projects, ...others } = saved.tracking;
-
-    assert.deepEqual([names, projects], [true, true], 'saved as two');
-
-    writeFileSync(
-      stateFile,
-      JSON.stringify({ ...saved, tracking: { ...others, chats: true, model: true, cwd: true } }),
-    );
-
-    srv = await startTestServer({ claudeDir, dir, keep: true });
-    const migrated = (await srv.api('api/tracking')).body.tracking;
-
-    assert.deepEqual(
-      migrated,
-      { usage: false, tokens: true, names: true, projects: true, model: true },
-      'the one switch is both, the folder gone',
-    );
-
     assert.equal((await srv.api('api/tracking')).body.poll, 5, 'the interval too');
 
     // a chat's name and its project, a switch each (2026-12-01): one off empties its own, both off the row goes
@@ -270,6 +248,7 @@ test('off by default; turned on, counted from the transcripts; each detail only 
 
     // a state file with the details on and the tokens off (2026-12-01): read so, the details are off
     await srv.stop();
+    const stateFile = join(dir, 'state.json');
     const later = JSON.parse(readFileSync(stateFile, 'utf8'));
 
     writeFileSync(

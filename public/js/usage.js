@@ -46,6 +46,18 @@ const uGrant = win => !win.resetsAt && win.limit == null;
 // %; amber under orange would have read as a step down).
 const uColor = percent => (percent >= 90 ? 'var(--ink)' : 'var(--spend)'); // red is for a chat asking you alone (2026-11-01, round XIX's S3)
 
+// The same day a month before, or the month's last when it has no such day: a cap resetting on 31 March began on 28
+// February, not 3 March (2026-12-01, the review — setUTCMonth alone runs over into the next month).
+const uMonthBefore = ms => {
+  const at = new Date(ms);
+  const day = at.getUTCDate();
+
+  at.setUTCDate(1);
+  at.setUTCMonth(at.getUTCMonth() - 1);
+  at.setUTCDate(Math.min(day, new Date(Date.UTC(at.getUTCFullYear(), at.getUTCMonth() + 1, 0)).getUTCDate()));
+  return at.getTime();
+};
+
 // How far through its window the clock is, 0–1 — for the windows whose length is known; a credit grant has none. A
 // month is the calendar month before its reset.
 const uSpan = (key, win = {}) =>
@@ -56,9 +68,7 @@ const uSpan = (key, win = {}) =>
       : win.period === 'daily'
         ? 86400e3
         : win.period === 'monthly' && win.resetsAt
-          ? (resetAt => resetAt - new Date(resetAt).setUTCMonth(new Date(resetAt).getUTCMonth() - 1))(
-              new Date(win.resetsAt).getTime(),
-            )
+          ? (resetAt => resetAt - uMonthBefore(resetAt))(new Date(win.resetsAt).getTime())
           : 0;
 
 const uPace = win => {
@@ -283,7 +293,9 @@ async function loadHistory(key) {
 }
 
 function uGraphHtml(ws, lead) {
-  const timed = ws.filter(win => (uStart(win) && win.resetsAt) || win.limit != null); // a cap in money with no reset too
+  // a window whose start is known, or a cap in money with no reset, drawn from its first poll; one that resets on a
+  // clock the board does not know (a spend cap of an unknown period) has no graph (2026-12-01, the review)
+  const timed = ws.filter(win => (uStart(win) && win.resetsAt) || (win.limit != null && !win.resetsAt));
 
   if (!timed.length || !state.tracking?.usage) return ''; // not kept, nothing to draw (2026-12-01)
 

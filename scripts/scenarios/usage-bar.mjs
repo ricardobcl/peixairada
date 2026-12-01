@@ -27,6 +27,12 @@ const STUB = chatId => `(() => {
     if (!String(u).includes('/api/usage')) return real(u, o);
     __usage.calls++;
     if (sessionStorage.getItem('usageMode') === 'fail') return answer({ error: 'keychain access refused (allow \`security\` when asked)' }, 503);
+    // the review (2026-12-01): a month's cap resetting on a 31st, the month before it shorter; a cap of a period unknown
+    const y = new Date().getUTCFullYear() + 1;
+    if (sessionStorage.getItem('usageMode') === 'edges') return answer({ windows: [
+      { key: 'spend:monthly', label: 'spend · this month', percent: 5, resetsAt: new Date(Date.UTC(y, 2, 31, 12)).toISOString(), period: 'monthly', used: 25, limit: 500, currency: 'USD' },
+      { key: 'spend:quarterly', label: 'spend · quarterly', percent: 10, resetsAt: soon(24 * 30), period: 'quarterly', used: 50, limit: 500, currency: 'USD' },
+    ], other: [], products: null, credits: null, fetchedAt: new Date().toISOString(), samples: {} });
     // an enterprise seat capped in money (2026-10-08): the server's spend window, its dollars in whole units
     if (sessionStorage.getItem('usageMode') === 'cap') return answer({ windows: [
       { key: 'spend:monthly', label: 'spend · this month', percent: 45, resetsAt: soon(24 * 15), period: 'monthly', used: 225.4, limit: 500, currency: 'USD' },
@@ -612,6 +618,26 @@ export default async function (ctx) {
       `(r => ({ x: Math.max(0, r.left - 10), y: Math.max(0, r.top - 10), width: r.width + 20, height: r.height + 20 }))(document.querySelector('#sbar .sbpanel').getBoundingClientRect())`,
     ),
   );
+
+  // The review (2026-12-01): a month's cap resetting on 31 March began on February's last day, not on 3 March; a cap whose
+  // period the board does not know has its row and no graph to draw against a clock it cannot say
+  await ctx.evaluate(`document.querySelector('#slist').click(); sessionStorage.setItem('usageMode', 'edges')`);
+  await ctx.reload();
+  await board();
+  await click();
+  await ctx.waitFor(`document.querySelectorAll('#sbar .sbpanel .uw').length === 2`, { what: 'both caps, a row each' });
+
+  out.edges = await ctx.evaluate(`(() => {
+    const y = new Date().getUTCFullYear() + 1, feb = new Date(Date.UTC(y, 1, new Date(Date.UTC(y, 2, 0)).getUTCDate(), 12));
+    return {
+      tabs: [...document.querySelectorAll('#sbar .upan .ugt [data-ug]')].map(tab => tab.dataset.ug),
+      label: document.querySelector('#sbar .upan .ugr')?.getAttribute('aria-label') || '',
+      want: [feb.getDate(), feb.getMonth() + 1].map(num => String(num).padStart(2, '0')).join('-') + '-' + feb.getFullYear(),
+    };
+  })()`);
+
+  ctx.assert.deepEqual(out.edges.tabs, ['spend:monthly'], 'no graph for the period the board does not know');
+  ctx.assert.ok(out.edges.label.includes(`since ${out.edges.want}`), `from February's last day: ${out.edges.label}`);
 
   await ctx.evaluate(`document.querySelector('#slist').click(); sessionStorage.removeItem('usageMode')`);
   await ctx.reload();

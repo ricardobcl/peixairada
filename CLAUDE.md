@@ -925,7 +925,7 @@ CLAUDE_DIR or above). A chat's folder in it is refused where the board would wri
   audio-input entitlement; exec'd through the launcher (SETEXEC, the same pid) claude asks. Built by `cc` into
   `<state dir>/bin` per source (no developer tools, none); never a zsh, vim or launcher; `DISCLAIM=off`. → `disclaim.test.mjs`.
 * **`termEnv()` strips `CLAUDECODE` and `CLAUDE_CODE_*`** (the CLI refuses to nest) and keeps `CLAUDE_DIR`; a drawer's and
-  serve-web's is `drawerEnv()`, without every name the server reads (`BOARD_ENV`; terminals.test holds it).
+  serve-web's is `drawerEnv()`, without every name the server reads (`BOARD_ENV`; board-env.test holds it).
   `exit code 129` in a drawer: SIGHUP, its holder ended.
 * **Take-over**: a chat live in iTerm or VS Code resumed here — SIGTERM the others, wait, spawn; VS Code's tab dies. → Findings: *VS Code chats can be taken over*.
 * **Live chats are never written to** (a second writer on one transcript); a stale one is resumed in a drawer.

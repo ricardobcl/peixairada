@@ -289,7 +289,7 @@ test('the windows over time: a point where the number moved, a run as its ends, 
 
   closeDb();
   assert.equal(await openDb(':memory:'), true);
-  assert.equal(initUsageStore(), 2);
+  assert.equal(initUsageStore(), 1);
 
   // off by default (2026-12-01): nothing kept
   const early = new Date(Date.now() + 3600_000).toISOString();
@@ -396,7 +396,7 @@ test('the review (2026-12-01): a sample never costs the answer; a series with no
 
   closeDb();
   assert.equal(await openDb(':memory:'), true);
-  assert.equal(initUsageStore(), 2, 'the second step: an index by the reset alone');
+  assert.equal(initUsageStore(), 1, 'one step: a brand-new feature has no migrations (2026-12-01)');
   setTracking({ usage: true });
 
   // a series with no reset (extra usage, no spend row), kept whole, answered for its last month only
@@ -448,5 +448,53 @@ test('the review (2026-12-01): a sample never costs the answer; a series with no
     console.error = quiet;
   }
 
+  closeDb();
+});
+
+test('a shorter interval chosen: its first poll joins the last on the old clock, then its own rule holds (2026-12-01, the review)', async () => {
+  const {
+    closeDb,
+    holdGap,
+    initUsageStore,
+    noteSamples,
+    openDb,
+    sampleGapMs,
+    setTracking,
+    setUsagePoll,
+    usagePollMs,
+    usageSamples,
+  } = await import('../server.mjs');
+
+  closeDb();
+  assert.equal(await openDb(':memory:'), true);
+  initUsageStore();
+  setTracking({ usage: true });
+  setUsagePoll(10);
+
+  const reset = new Date(Date.now() + 3 * 3600_000).toISOString();
+  const win = percent => [{ key: 'five_hour', label: 'session', percent, resetsAt: reset }];
+  const t0 = Date.now() - 3600_000;
+  const minute = 60_000;
+
+  noteSamples(win(10), t0); // the last poll on the ten minutes
+
+  // as PUT /api/tracking does: one minute, the ten held till a poll on it is kept
+  const before = usagePollMs();
+
+  setUsagePoll(1);
+  holdGap(before);
+  assert.equal(sampleGapMs(), 30 * minute, "the old clock's rule, for the poll that follows its last");
+
+  noteSamples(win(11), t0 + 9 * minute); // nine minutes on: no poll was missed
+  assert.equal(sampleGapMs(), 3 * minute, 'a poll on the new clock kept: its own rule');
+  noteSamples(win(12), t0 + 10 * minute);
+  noteSamples(win(13), t0 + 14 * minute); // four minutes on a one-minute clock: three polls missed, a gap
+
+  assert.deepEqual(
+    usageSamples(win(13)).five_hour.map(point => point[2]),
+    [0, 1, 1, 0],
+  );
+
+  setUsagePoll(2);
   closeDb();
 });
