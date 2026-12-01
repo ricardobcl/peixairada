@@ -2,8 +2,20 @@
 
 What was decided, why, and what is still open, so the work can be picked up in another session.
 Newest at the top of each list. `CLAUDE.md` is the working notes (how things are built, what bit us);
-this file is the *why* and the *state*. Last updated 2026-11-30. The company, its repos and the people on its PRs go
+this file is the *why* and the *state*. Last updated 2026-12-01. The company, its repos and the people on its PRs go
 by stand-ins here — `acme`, made-up repo names and PR numbers — since 2026-10-01; keep it so.
+
+## Decisions of 2026-12-01 — a second key signs
+
+Ricardo, of the push GitHub refused (main takes verified signatures only, and the key that signed every commit so far
+is on another Mac): *"let's do 1 and make commits signed here"* — this Mac's key added, not the commit carried over.
+
+* **`.github/allowed_signers` has two keys**, both the same noreply address: the first, and this Mac's
+  (`SHA256:+3vL5ls8…`), a signing key on the GitHub account too. This checkout's `user.email` is the noreply address
+  again (it had none, and took the machine's own).
+* **The commit that adds a key is signed by the key it adds**, the first not being here: `signedBy` goes by HEAD's
+  list, so a board on a commit from before reads this tip as `unsigned` and takes it by no update — a `git pull` by
+  hand there, once; from then on either key's commits are taken.
 
 ## Decisions of 2026-11-30 — notifications refused are no notifications
 
