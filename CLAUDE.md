@@ -120,14 +120,14 @@ CLAUDE_DIR or above). A chat's folder in it is refused where the board would wri
   images as listed, `frame-ancestors 'none'`; a violation fails a scenario (`meta.csp: false` reads its own), a new
   remote host goes in it (`page-load.test.mjs`). Bound past loopback, the Host is an address, a loopback name or
   this Mac's (`foreignTo`); no Origin only for this Mac. → `origin.test.mjs`.
-* **Every route but the page (and its icon, `/favicon.ico`, 2026-12-01) wants the board's key** (2026-10-16; `keyWant`, `KEY_OPEN`): `<state dir>/key`, 0600, as
+* **Every route but the page and its icon wants the board's key** (2026-10-16, icon 2026-12-01; `keyWant`, `KEY_OPEN`): `<state dir>/key`, 0600, as
   `x-peix-key` (`api()`) or `?key=` (the stream, a socket); the app injects it (`giveKey` → `PEIX_KEY`), a browser
   trades a ticket on a tab the server opens (`/api/key/open`, on osascript's stdin; `keyTicket` → `localStorage`, never a
   cookie), else the lock (`#lock`). A wrong key is refused always, none too (2026-11-06) but under `KEY_MODE=lax`
   (till `keyEnforced`: the app's page with it, no app, Settings). `/api/alive` with `x-peix-nonce` answers its HMAC
   under the key (`aliveProof`): the app trusts no listener before it (mac/CLAUDE.md), **nor the page** (2026-11-27;
-  `serverProven`): nothing keyed goes out till proven, nor after a drop till again (`doubtServer`, `keySafe`; the
-  stream reopened by hand); unproven is the lock. **A new route is keyed unless in
+  `serverProven`): nothing keyed goes out till proven, nor after a drop till again (`doubtServer`, `keySafe`);
+  unproven is the lock. **A new route is keyed unless in
   `KEY_OPEN`; a new client sends the key** (`keyed()`, `keyHeaders()`, after `keySafe()`; a test's `srv.api` ·
   `srv.ws` · `srv.key`; `window.PEIX_KEY` in a scenario's page). → `key.test.mjs`, `board-key.mjs`, `key-proof.mjs`.
 * **The port first, then the boot**: `main()` waits for `listen` before it reads the state file (`loadState`; an
