@@ -30,7 +30,8 @@ const STUB = chatId => `(() => {
     // the review (2026-12-01): a month's cap resetting on a 31st, the month before it shorter; a cap of a period unknown
     const y = new Date().getUTCFullYear() + 1;
     if (sessionStorage.getItem('usageMode') === 'edges') return answer({ windows: [
-      { key: 'spend:monthly', label: 'spend · this month', percent: 5, resetsAt: new Date(Date.UTC(y, 2, 31, 12)).toISOString(), period: 'monthly', used: 25, limit: 500, currency: 'USD' },
+      // its reset a fraction of a second before the hour, as the endpoint gives them: 12:00 said, not 11:59
+      { key: 'spend:monthly', label: 'spend · this month', percent: 5, resetsAt: new Date(Date.UTC(y, 2, 31, 11, 59, 59, 930)).toISOString(), period: 'monthly', used: 25, limit: 500, currency: 'USD' },
       { key: 'spend:quarterly', label: 'spend · quarterly', percent: 10, resetsAt: soon(24 * 30), period: 'quarterly', used: 50, limit: 500, currency: 'USD' },
     ], other: [], products: null, credits: null, fetchedAt: new Date().toISOString(), samples: {} });
     // an enterprise seat capped in money (2026-10-08): the server's spend window, its dollars in whole units
@@ -631,11 +632,18 @@ export default async function (ctx) {
       tabs: [...document.querySelectorAll('#sbar .upan .ugt [data-ug]')].map(tab => tab.dataset.ug),
       label: document.querySelector('#sbar .upan .ugr')?.getAttribute('aria-label') || '',
       want: [feb.getDate(), feb.getMonth() + 1].map(num => String(num).padStart(2, '0')).join('-') + '-' + feb.getFullYear(),
+      reset: document.querySelector('#sbar .upan .uw .l3 span')?.textContent || '',
+      at: (at => [at.getHours(), at.getMinutes()].map(num => String(num).padStart(2, '0')).join(':'))(new Date(Date.UTC(y, 2, 31, 12))),
     };
   })()`);
 
   ctx.assert.deepEqual(out.edges.tabs, ['spend:monthly'], 'no graph for the period the board does not know');
   ctx.assert.ok(out.edges.label.includes(`since ${out.edges.want}`), `from February's last day: ${out.edges.label}`);
+
+  ctx.assert.ok(
+    out.edges.reset.includes(out.edges.at),
+    `a reset just before the hour said on the hour: ${out.edges.reset}`,
+  );
 
   await ctx.evaluate(`document.querySelector('#slist').click(); sessionStorage.removeItem('usageMode')`);
   await ctx.reload();

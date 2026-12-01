@@ -13,6 +13,20 @@ const uEvery = () =>
 
 const usageEveryMs = () => (state.usagePoll || 2) * 60e3;
 const usage = { data: null, err: '', retryAt: null, off: false, at: 0, busy: false };
+
+// A reset to the minute (2026-12-01): the endpoint gives a window's reset a fraction of a second either side of the
+// hour — 21:59:59.930 in one answer, 22:00:00.232 in the next —, which cut to the minute read 21:59 where Claude says
+// 10:00 PM. To the nearest minute, as Claude has it, as the page takes each answer (`uTidy`) and a past window; the
+// server and the samples keep what was given.
+const uMinute = at => Math.round(new Date(at).getTime() / 60e3) * 60e3;
+const uMinuteIso = at => (at && Number.isFinite(uMinute(at)) ? new Date(uMinute(at)).toISOString() : at);
+
+const uTidy = win => ({
+  ...win,
+  ...(win.resetsAt ? { resetsAt: uMinuteIso(win.resetsAt) } : {}),
+  ...(win.startsAt ? { startsAt: uMinuteIso(win.startsAt) } : {}),
+});
+
 // Each window's tag (2026-09-28): the window's length, or a model's initial for its own week (F for Fable), CR for a
 // credit grant — and $ for a cap counted in money (2026-10-08: a plan's monthly spend cap, extra usage). 5H the session,
 // back (2026-11-29).
@@ -159,7 +173,7 @@ function usageSeg(ws) {
 }
 
 const uWhenAt = ts => {
-  const said = whenSay(ts);
+  const said = whenSay(uMinute(ts)); // a stopped card's "back at" too: the polled window's reset, as given
 
   return /^\d/.test(said) ? `at ${said}` : said;
 };
@@ -285,7 +299,7 @@ async function loadHistory(key) {
 
   try {
     Object.assign(kept, {
-      windows: (await api('GET', `/api/usage/history?key=${encodeURIComponent(key)}`)).windows || [],
+      windows: ((await api('GET', `/api/usage/history?key=${encodeURIComponent(key)}`)).windows || []).map(uTidy),
     });
   } catch {} // the window in force still shows
 
@@ -530,7 +544,12 @@ async function loadUsage() {
 
     // a failure with numbers kept (2026-12-01, rate limited): the server's last numbers, its error, when it asks again
     if (Array.isArray(data.windows)) {
-      Object.assign(usage, { data, err: data.error || '', retryAt: data.retryAt || null, off: false });
+      Object.assign(usage, {
+        data: { ...data, windows: data.windows.map(uTidy) },
+        err: data.error || '',
+        retryAt: data.retryAt || null,
+        off: false,
+      });
     } else Object.assign(usage, { err: 'no windows in the answer', retryAt: null });
   } catch (error) {
     Object.assign(usage, { err: error.message, retryAt: error.body?.retryAt || null, off: !!error.body?.off });

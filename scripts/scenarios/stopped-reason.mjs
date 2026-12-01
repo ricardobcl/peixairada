@@ -143,14 +143,15 @@ export default async function (ctx) {
   ctx.assert.equal(out.cut.said, 'stoppedcut short at the token limit');
   ctx.assert.equal(out.ok.said, null, 'an answer says nothing');
 
-  // a plan limit: which, and when it is back — the reset's time of day on the page's own clock
+  // a plan limit: which, and when it is back — the reset's time of day on the page's own clock, to the nearest minute
+  // (2026-12-01: as Claude says it — the endpoint's resets land a fraction of a second either side of the hour)
   const out2 = chat('Out of session');
 
   await ctx.waitFor(`${card(out2.id)}?.querySelector('.state.stopped.limit')`, { what: 'the limit' });
   out.limit = await read(out2.id);
 
   const back = await ctx.evaluate(
-    `(d => String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'))(new Date(${Math.floor(limitAt / 1000) * 1000}))`,
+    `(d => String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'))(new Date(${Math.round(Math.floor(limitAt / 1000) / 60) * 60_000}))`,
   );
 
   ctx.assert.equal(out.limit.said, `stoppedsession limit · back at ${back}`, JSON.stringify(out.limit));
