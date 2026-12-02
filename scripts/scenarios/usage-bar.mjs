@@ -20,7 +20,7 @@ const STUB = chatId => `(() => {
     // forty projects of four chats, none on the board (2026-12-01): six shown, the rest one row of their sums
     if (String(u).includes('/api/tokens') && sessionStorage.getItem('tokMode') === 'many') {
       const chats = {}, about = {};
-      for (let p = 0; p < 40; p++) for (let c = 0; c < 4; c++) {
+      for (let p = 0; p < (Number(sessionStorage.getItem('tokCount')) || 40); p++) for (let c = 0; c < 4; c++) {
         const k = (40 - p) * (4 - c), dir = '/tmp/project-' + String(p).padStart(2, '0'), id = 'many-' + p + '-' + c;
         chats[id] = [k * 10, k * 20000, k * 1e6, k * 4000];
         about[id] = { cwd: dir, dir, title: 'Chat ' + c + ' of project ' + p };
@@ -32,6 +32,7 @@ const STUB = chatId => `(() => {
         about: { 'not-a-chat-here': { cwd: '/tmp/gone-repo', dir: '/tmp/gone-repo', title: 'A chat long gone' } } });
     }
     // the session's windows that are over (2026-12-01): one, from five hours before this one
+    if (String(u).includes('/api/usage/history')) window.__usage.hist = (window.__usage.hist || 0) + 1;
     if (String(u).includes('/api/usage/history')) return answer(String(u).includes('key=five_hour')
       ? { windows: [{ resetsAt: soon(-4), points: [[ago(540), 2, 0], [ago(420), 20, 1], [ago(300), 41, 1]] }] } : { windows: [] });
     if (!String(u).includes('/api/usage')) return real(u, o);
@@ -546,6 +547,31 @@ export default async function (ctx) {
   await ctx.evaluate(`document.querySelector('#sbar .upan [data-ugs="-1"]').click()`);
   await ctx.waitFor(`document.querySelector('#sbar .upan .ugn b')?.textContent === 'now'`, { what: 'back to now' });
 
+  // Turned off, the usage kept is deleted on the server (2026-12-02): the page drops its copies — the graph's points,
+  // the windows that are over — and asks again; turned back on, the windows over are asked for anew, not drawn from a
+  // copy the server no longer has
+  out.dropped = await ctx.evaluate(`({ asks: window.__usage.calls, hist: window.__usage.hist })`);
+
+  await ctx.server.api('api/tracking', {
+    method: 'PUT',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ usage: false }),
+  });
+
+  await ctx.waitFor(`!document.querySelector('#sbar .upan .ugraph') && window.__usage.calls > ${out.dropped.asks}`, {
+    what: 'the graph gone, the usage asked again',
+  });
+
+  await ctx.server.api('api/tracking', {
+    method: 'PUT',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ usage: true }),
+  });
+
+  await ctx.waitFor(`!!document.querySelector('#sbar .upan .ugraph') && window.__usage.hist > ${out.dropped.hist}`, {
+    what: 'the graph back, its windows over asked for anew',
+  });
+
   ctx.assert.deepEqual(out.panel.products, {
     left: '25% left',
     legend: ['Claude Code 59%', 'Chats 0', 'Cowork 16%', 'Other 0'],
@@ -961,7 +987,7 @@ export default async function (ctx) {
     "a project's name keeps all its chats",
   );
 
-  ctx.assert.match(out.tableFound.said, / · 10 and 40 chats match$/);
+  ctx.assert.match(out.tableFound.said, / · 10 projects and 40 chats match$/);
   await filter('chat 3 of project 25');
 
   ctx.assert.deepEqual(
@@ -975,8 +1001,30 @@ export default async function (ctx) {
   await ctx.evaluate(`document.querySelector('#utClose').click()`);
   await ctx.waitFor(`!document.querySelector('#utable').open`, { what: 'the table closed' });
 
+  // Nine projects (2026-12-02): one past the eight, "+1 project", and the table says one of each in words
+  await ctx.evaluate(`document.querySelector('#slist').click(); sessionStorage.setItem('tokCount', '9')`);
+  await ctx.reload();
+  await board();
+  await click();
+
+  await ctx.waitFor(`document.querySelectorAll('#sbar .upan .uproj .upr').length === 9`, {
+    what: 'eight projects and the one more',
+  });
+
+  ctx.assert.equal((await bar(ctx)).more, '+1 project1.3M ›', 'one project, said as one');
+  await ctx.evaluate(`document.querySelector('#sbar .upan [data-utable]').click()`);
+  await ctx.waitFor(`document.querySelector('#utable').open && !!document.querySelector('#utbody .utr.p')`);
+  await filter('project-08');
+
+  ctx.assert.match(
+    await ctx.evaluate(`document.querySelector('#utsum').textContent`),
+    /^9 projects · 36 chats · since \w{3} \d\d:\d\d · 1 project and 4 chats match$/,
+  );
+
+  await ctx.evaluate(`document.querySelector('#utClose').click()`);
+
   await ctx.evaluate(
-    `document.querySelector('#slist').click(); sessionStorage.removeItem('usageMode'); sessionStorage.removeItem('tokMode')`,
+    `document.querySelector('#slist').click(); sessionStorage.removeItem('usageMode'); sessionStorage.removeItem('tokMode'); sessionStorage.removeItem('tokCount')`,
   );
 
   await ctx.reload();

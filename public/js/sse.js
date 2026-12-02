@@ -488,9 +488,11 @@ async function connect() {
 
     state.usagePoll = data.poll || state.usagePoll; // how often to ask: one select, no race to mind
     if (track.out) return; // a switch's save is out here: its answer says it, newer than this word (2026-12-01)
+    const before = state.tracking;
+
     state.tracking = data.tracking || {};
     showTracking();
-    trackingMoved();
+    trackingMoved(before, !!data.forgot); // off or forgotten elsewhere: this page's copies go too (2026-12-02)
   }); // Settings › Usage, from this page or another
 
   es.addEventListener('update', event => takeUpdate(JSON.parse(event.data)));

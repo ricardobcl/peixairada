@@ -110,9 +110,15 @@ function showTracking() {
       : 'Nothing kept';
 }
 
-/** What changed for what shows it: the cards' counts and the panel. */
-function trackingMoved() {
+/** What changed for what shows it: the cards' counts and the panel. A kind turned off, or Forget… (`forgot`), deleted
+ *  on the server what this page may still hold (2026-12-02): dropped here too, and both asked for again — the usage
+ *  answers from the server's memory, its points from the database. */
+function trackingMoved(before = state.tracking, forgot = false) {
+  const off = Object.keys(before || {}).some(kind => before[kind] === true && state.tracking?.[kind] !== true);
+
+  if (forgot || off) usageDropped();
   loadTokens();
+  if (forgot || off) loadUsage();
   if (state.snapshots) renderBar();
 }
 
@@ -131,6 +137,7 @@ async function loadTracking() {
 
 async function setTrack(kind, on) {
   const was = !!state.tracking?.[kind];
+  const before = { ...state.tracking };
   const ask = ++track.asks;
 
   // the tokens off take their details with them (2026-12-01), as the server does: unticked at the click — and, the
@@ -168,7 +175,7 @@ async function setTrack(kind, on) {
   }
 
   showTracking();
-  trackingMoved();
+  trackingMoved(before);
 }
 
 for (const [kind, sel] of Object.entries(TRACK)) {
@@ -231,7 +238,7 @@ $('#keptYes').onclick = async () => {
   }
 
   showTracking();
-  trackingMoved();
+  trackingMoved(state.tracking, true);
 };
 
 // How often the board asks Claude for the usage (2026-12-01): the server's, as the switches are — its own poll, how long

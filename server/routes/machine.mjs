@@ -166,6 +166,7 @@ export async function usageRoute(req, res, url, path) {
   if (req.method === 'POST' && path === '/api/tracking/forget') {
     forgetUsage();
     forgetTokens();
+    broadcast('tracking', { tracking, poll: usagePollMin, forgot: true }); // every page drops its copies (2026-12-02)
     return json(res, 200, trackingState());
   }
 

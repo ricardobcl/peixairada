@@ -406,6 +406,17 @@ const uRunSpan = (from, to) =>
     ? `${dayOf(from)} ${hhmm(from)}–${hhmm(to)}`
     : `${dayOf(from)} ${hhmm(from)} – ${dayOf(to)} ${hhmm(to)}`;
 
+/** The kept usage this page holds, dropped (2026-12-02): a switch turned off, or Forget…, deleted it on the server —
+ *  the graph's points, the windows that are over (‹ ›, kept here ten minutes), where ‹ › stood, the hover's points;
+ *  asked for again (`trackingMoved`), never drawn from a copy the server no longer has. */
+function usageDropped() {
+  for (const key of Object.keys(uHist)) delete uHist[key];
+  uGraphs.back = 0;
+  if (usage.data?.samples) usage.data = { ...usage.data, samples: {} };
+  uUnhover();
+  uGraphs.pts = [];
+}
+
 function uUnhover() {
   if (!uGraphs.lit) return;
   for (const el of document.querySelectorAll('#sbar .upan :is(.uhv, .uhov)')) el.remove();
@@ -583,6 +594,7 @@ function uGroups() {
 }
 
 const chatsSaid = count => `${count} chat${count === 1 ? '' : 's'}`;
+const projectsSaid = count => `${count} project${count === 1 ? '' : 's'}`; // "+1 project", not "+1 projects" (2026-12-02)
 
 /** A share of the tokens, a bar in its project's colour (2026-12-01): a project's of the top project's, a chat's of its
  *  own project's — the same reading in the panel and the table. None set, the board's grey: never the open chat's. */
@@ -633,7 +645,7 @@ function uProjectsHtml() {
     .map(line)
     .join(
       '',
-    )}<button type="button" class="upr more" data-utable aria-haspopup="dialog" title="Every project and chat: a filter, the columns to sort by"><span></span><span class="n">${rest.length ? `+${rest.length} projects` : `all ${chatsSaid(chats)}`}</span><span></span><span class="v">${rest.length ? `${tokN(restTok)} ` : ''}›</span></button></div>`;
+    )}<button type="button" class="upr more" data-utable aria-haspopup="dialog" title="Every project and chat: a filter, the columns to sort by"><span></span><span class="n">${rest.length ? `+${projectsSaid(rest.length)}` : `all ${chatsSaid(chats)}`}</span><span></span><span class="v">${rest.length ? `${tokN(restTok)} ` : ''}›</span></button></div>`;
 }
 
 /** The whole table (2026-12-01, D of the design; the panel's last line): every project and its chats, the four counts
@@ -710,7 +722,7 @@ function uTableDraw() {
   const chats = shown.reduce((total, group) => total + group.chats.length, 0);
 
   $('#utsum').textContent =
-    `${groups.length} projects · ${chatsSaid(all)} · since ${tokSinceSay()}${words ? ` · ${shown.length} and ${chatsSaid(chats)} match` : ''}`;
+    `${projectsSaid(groups.length)} · ${chatsSaid(all)} · since ${tokSinceSay()}${words ? ` · ${projectsSaid(shown.length)} and ${chatsSaid(chats)} match` : ''}`;
 
   setHtml(
     $('#utbody'),
