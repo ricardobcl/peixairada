@@ -26,7 +26,7 @@ const CARD_PART = {
   rounds: ['.prpips', 'Rounds'],
   pin: ['.top .ax.pin', 'The pin'],
   nap: ['.top .ax.zz', 'The snooze'],
-  tokens: ['.trow .otk', 'Output tokens this week'],
+  tokens: ['.trow .otk', 'Tokens this week, in + out'],
   limit: ['.state.stopped.limit', 'A plan limit, and when it is back'],
 }; // 2026-11-24, round XXX's A5 and S5: on since 2026-11-25, under the pointer as the ✓; the tokens and the limit 2026-11-29
 
@@ -227,7 +227,7 @@ function cardLabMake() {
   const inCard = sel => card.querySelector(sel);
 
   inCard('.trow .time').textContent = '3m';
-  inCard('.trow .otk').textContent = '102k out';
+  inCard('.trow .otk').textContent = '102k tokens';
   inCard('.trow .fable')?.insertAdjacentHTML('afterend', '<span class="badge">2</span>');
   inCard('.state.live').innerHTML = '<span class="ll"><b>A tool</b><span>what it is doing</span></span>';
   const chip = inCard('.trow .chip.agents');

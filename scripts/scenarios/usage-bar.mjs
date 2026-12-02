@@ -4,7 +4,7 @@
 // force), a row per window with its bar, the tick of its clock, when it resets and how much of it is gone, a window's
 // polled samples against its clock (a gap in the polls a gap in the line), the week by product, this machine's chats'
 // four token counts by project, the usage credits — and for a cap in money what is spent of it. A chat's card carries
-// its output tokens this week, a part Settings can hide. What this checks is the page's half against a faked
+// its tokens this week, in + out, a part Settings can hide. What this checks is the page's half against a faked
 // /api/usage and /api/tokens (the test server runs with USAGE=off, which is the first thing checked: no usage in the
 // bar at all), and a failure — the last numbers kept, dimmed, the error said; with no numbers yet, the error itself.
 import { appendFileSync } from 'node:fs';
@@ -397,18 +397,24 @@ export default async function (ctx) {
 
   await ctx.evaluate(`document.querySelector('#settings').close()`);
 
-  // The card's output tokens this week, from /api/tokens, written after the render
+  // The card's tokens this week, in + out as the panel's (2026-12-02), from /api/tokens, written after the render
   const first = ctx.fixture.chats[0].id;
 
-  await ctx.waitFor(`document.querySelector('#slist > .card[data-id="${first}"] .otk')?.textContent === '102k out'`, {
-    what: "the card's output tokens",
-  });
+  await ctx.waitFor(
+    `document.querySelector('#slist > .card[data-id="${first}"] .otk')?.textContent === '102k tokens'`,
+    {
+      what: "the card's tokens",
+    },
+  );
 
   out.card = await ctx.evaluate(
     `(el => ({ text: el.textContent, tip: el.title, shown: getComputedStyle(el).display }))(document.querySelector('#slist > .card[data-id="${first}"] .otk'))`,
   );
 
-  ctx.assert.match(out.card.tip, /102,265 output tokens · input 90 · cache writes 465,643 · cache reads 7,179,079/);
+  ctx.assert.match(
+    out.card.tip,
+    /102,355 tokens, in \+ out — input 90 · output 102,265 · cache writes 465,643 · cache reads 7,179,079/,
+  );
 
   out.cardHidden = await ctx.evaluate(
     `(s => { s.dataset.hide = (s.dataset.hide + ' tokens').trim(); const shown = getComputedStyle(document.querySelector('#slist > .card[data-id="${first}"] .otk')).display; s.dataset.hide = s.dataset.hide.replace(/ ?tokens$/, ''); return shown; })(document.querySelector('#sessions'))`,

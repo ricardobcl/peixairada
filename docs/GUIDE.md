@@ -368,7 +368,7 @@ or *key* to find a setting wherever it is):
 - **Terminal** — ⌥ as Meta, and a screen reader in the drawer (on by itself while VoiceOver runs).
 - **Usage** — what the board keeps of your usage, each off until you turn it on: your plan's limits over time (the
   panel's graph — the board then asks for them on its own, a page open or not, every 2 minutes or as often as you pick
-  there), each reply's tokens from the transcripts (the cards' output tokens, the panel's projects), and with them each
+  there), each reply's tokens from the transcripts (the cards' tokens, in + out, the panel's projects), and with them each
   chat's name and its project, so a chat still counts for its project once it has left the board. Turned off, what a
   switch kept is deleted; *Forget…* deletes all of it. Never a prompt or a reply.
 - **Projects** — your repo folders and their GitHub org (⌥⌘N lists every repo and clones the ones you don't have), the

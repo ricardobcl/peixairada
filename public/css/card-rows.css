@@ -16,7 +16,7 @@
 .card:hover .trow .time {
   opacity: 0.8;
 }
-/* a chat's output tokens this week (2026-11-29, fillTokens): a reading, quiet, before the age; empty, nothing */
+/* a chat's tokens this week, in + out (2026-11-29, fillTokens): a reading, quiet, before the age; empty, nothing */
 .card .trow .otk {
   flex: none;
   font-size: var(--fs-2xs);

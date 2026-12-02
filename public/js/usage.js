@@ -519,18 +519,19 @@ const tokSinceSay = () => {
 };
 
 const tokTip = counts =>
-  `Since ${tokSinceSay()}, this machine's transcripts: ${counts[3].toLocaleString()} output tokens · input ${counts[0].toLocaleString()} · cache writes ${counts[1].toLocaleString()} · cache reads ${counts[2].toLocaleString()}`;
+  `Since ${tokSinceSay()}, this machine's transcripts: ${uTok(counts).toLocaleString()} tokens, in + out — input ${counts[0].toLocaleString()} · output ${counts[3].toLocaleString()} · cache writes ${counts[1].toLocaleString()} · cache reads ${counts[2].toLocaleString()}`;
 
-/** A card's output tokens, written after the render (as its age is): the count's change keeps the card's node. */
+/** A card's tokens, in + out as the panel's (2026-12-02; its output alone before), written after the render (as its age
+ *  is): the count's change keeps the card's node. */
 function fillTokens(root = document) {
   const chats = tokens.data?.ready ? tokens.data.chats : null;
 
   for (const el of root.querySelectorAll('.card[data-id] .otk')) {
     const counts = chats?.[el.closest('.card').dataset.id];
-    const text = counts?.[3] ? `${tokN(counts[3])} out` : '';
+    const text = counts && uTok(counts) ? `${tokN(uTok(counts))} tokens` : '';
 
     if (el.textContent !== text) el.textContent = text;
-    const tip = counts?.[3] ? tokTip(counts) : '';
+    const tip = counts && uTok(counts) ? tokTip(counts) : '';
 
     if (el.title !== tip) el.title = tip;
   }
