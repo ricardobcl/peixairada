@@ -24,6 +24,17 @@ The review of the font picker found four things, fixed on landing:
 * Checked: `term-font.mjs` on this Mac under chrome-headless-shell; `fontsHere`'s probe in WebKit (`npm run webkit`)
   finds Monaco Nerd Font, Monaco and Courier New, not a made-up name; `npm run check`.
 
+## Decisions of 2026-12-02, later — the graph so far starts at its first poll
+
+* **Finding — "now" drew 22 minutes of polls as a dot at the right edge**: so far was the window's start to now, a
+  month's day and a half, the polls only since 09:48 (the usage kept had been deleted at 09:47). The user: "can you
+  change now to be roughly since the start of sampling?"
+* **So far is from the first poll** (`uGraph`'s `from`): a twentieth of the span's room before it, ten minutes at the
+  least, never before the window's start; the axis' left end says its time (`sayFrom`: today's bare, else its day). The
+  even pace starts where the pace stood then, not at the floor. The whole window is as it was.
+* Checked: the live board in WebKit — the month's 18 polls across the width, 09:46 to now. Not run: `usage-bar.mjs`
+  (no Chrome on this Mac); what it reads of the month — the pace's right end, the last poll's height — does not move.
+
 ## Decisions of 2026-12-02 — the plan usage through a network gone
 
 * **Finding — the Wi-Fi out for half an hour left the bar waiting another half hour.** From 08:38 every call the

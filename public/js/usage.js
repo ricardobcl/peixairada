@@ -290,11 +290,17 @@ function uGraph(win, points = [], { live = false } = {}) {
   const last = points.at(-1);
   const far = ends && live && view.span !== 'whole' && start < Date.now() && Date.now() < reset;
   const end = far ? Math.min(reset, Math.max(Date.now(), last?.[0] ?? 0)) : reset;
+  // so far, the time from the first poll (2026-12-02): 22 minutes polled of a month's first day and a half were a dot at
+  // the right edge — a twentieth of room before it, ten minutes at the least, never before the window's start
+  const first = points.find(point => point[0] >= start)?.[0];
+
+  const from =
+    far && first > start ? Math.max(start, Math.min(first - 0.05 * (end - first), end - 10 * 60_000)) : start;
 
   Object.assign(uGraphs, { pts: [], viewKey: win.key, far, paced: ends && live, fit: false });
   if (!start || !end || end <= start) return '';
   const [x0, x1, y0, y1] = [4, 316, 8, 84];
-  const xAt = ts => x0 + ((Math.min(Math.max(ts, start), end) - start) / (end - start)) * (x1 - x0);
+  const xAt = ts => x0 + ((Math.min(Math.max(ts, from), end) - from) / (end - from)) * (x1 - x0);
   const pace = ts => ((Math.min(Math.max(ts, start), reset) - start) / (reset - start)) * 100;
   // a cap in money (2026-12-01): a point's height its dollars of its cap, as the answer gave them, else its percent
   const share = point => (point[4] && point[3] != null ? (point[3] / point[4]) * 100 : point[1]); // a grant with no spend: its percent
@@ -371,6 +377,10 @@ function uGraph(win, points = [], { live = false } = {}) {
         ? `${fmtDate(new Date(ts))}`
         : `${WD3[new Date(ts).getDay()]} ${hhmm(ts)}`;
 
+  // the axis' left end: the window's start, else the poll it starts at — a time, today's bare
+  const sayFrom = ts =>
+    ts === start ? say(ts) : dayOf(ts) === 'Today' ? hhmm(ts) : `${WD3[new Date(ts).getDay()]} ${hhmm(ts)}`;
+
   // the even pace from the start: to its reset's corner, to where it leaves the top, or to the right edge so far; its
   // word in the corner when it runs corner to corner, else beside its line
   let even = '';
@@ -378,9 +388,9 @@ function uGraph(win, points = [], { live = false } = {}) {
   if (ends) {
     const lineEnd = Math.min(end, start + (top / 100) * (reset - start));
     const corner = lineEnd >= reset && top === 100;
-    const at = start + 0.62 * (lineEnd - start);
+    const at = from + 0.62 * (lineEnd - from);
 
-    even = `<line x1="${x0}" y1="${y1}" x2="${num(xAt(lineEnd))}" y2="${num(yAt(pace(lineEnd)))}" class="even"/>${corner ? `<text x="${x1}" y="${y0 - 2}" text-anchor="end" class="ev">even pace</text>` : `<text x="${num(xAt(at))}" y="${num(yAt(pace(at)) - 5)}" text-anchor="end" class="ev">even pace</text>`}`;
+    even = `<line x1="${x0}" y1="${num(yAt(pace(from)))}" x2="${num(xAt(lineEnd))}" y2="${num(yAt(pace(lineEnd)))}" class="even"/>${corner ? `<text x="${x1}" y="${y0 - 2}" text-anchor="end" class="ev">even pace</text>` : `<text x="${num(xAt(at))}" y="${num(yAt(pace(at)) - 5)}" text-anchor="end" class="ev">even pace</text>`}`;
   }
 
   // the height's word, top left: a click where fitting draws another height (2026-12-02) — the fitted top or the cap —,
@@ -396,7 +406,7 @@ function uGraph(win, points = [], { live = false } = {}) {
       ? `${fitSaid ? '' : `<text x="${x0}" y="${y0 - 2}" class="ev">${esc(plainSaid)}</text>`}${topSaid ? `<text x="${x1}" y="${y0 - 2}" text-anchor="end" class="ev">${esc(uMoney(cap, win.currency))} cap, above</text>` : ''}${last?.[3] != null ? `<text x="${(lastX > x1 - 44 ? lastX - 5 : lastX + 5).toFixed(1)}" y="${Math.max(y0 + 8, yAt(share(last)) - 5).toFixed(1)}" text-anchor="${lastX > x1 - 44 ? 'end' : 'start'}" class="vl">${esc(uMoney(last[3], win.currency))}</text>` : ''}`
       : '';
 
-  return `<div class="ugbox"><svg class="ugr" viewBox="0 0 320 100" role="img" aria-label="${esc(`${win.label}: ${points.length} polled samples since ${say(start)}${far ? ', up to now' : ''}${money && last?.[3] != null ? `, ${uMoney(last[3], win.currency)} of ${uMoney(cap, win.currency)} at the last` : ''}${topSaid ? `, drawn to ${topSaid}` : ''}`)}">${inkDefs}<line x1="${x0}" x2="${x1}" y1="${y0}" y2="${y0}" class="g"/><line x1="${x0}" x2="${x1}" y1="${(y0 + y1) / 2}" y2="${(y0 + y1) / 2}" class="g"/><line x1="${x0}" x2="${x1}" y1="${y1}" y2="${y1}" class="ax"/>${even}${ends && !far && Date.now() <= end ? `<line x1="${now.toFixed(1)}" x2="${now.toFixed(1)}" y1="${y0 - 4}" y2="${y1}" class="now"/>` : ''}${gaps ? `<path d="${gaps}" class="gap" style="--u:url(#ugk)"/>` : ''}${line ? `<path d="${line}" class="ln" style="--u:url(#ugk)"/>` : ''}${dots.map(point => `<circle cx="${xAt(point[0]).toFixed(1)}" cy="${yAt(share(point)).toFixed(1)}" r="1.6" class="dt" style="${ink(point)}"/>`).join('')}${last ? `<circle cx="${lastX.toFixed(1)}" cy="${yAt(share(last)).toFixed(1)}" r="3" class="end" style="${ink(last)}"/>` : ''}<text x="${x0}" y="97">${esc(say(start))}</text><text x="${x1}" y="97" text-anchor="end">${esc(ends && !far ? say(end) : 'now')}</text>${dollars}</svg>${heightWord}</div>`;
+  return `<div class="ugbox"><svg class="ugr" viewBox="0 0 320 100" role="img" aria-label="${esc(`${win.label}: ${points.length} polled samples since ${sayFrom(from)}${far ? ', up to now' : ''}${money && last?.[3] != null ? `, ${uMoney(last[3], win.currency)} of ${uMoney(cap, win.currency)} at the last` : ''}${topSaid ? `, drawn to ${topSaid}` : ''}`)}">${inkDefs}<line x1="${x0}" x2="${x1}" y1="${y0}" y2="${y0}" class="g"/><line x1="${x0}" x2="${x1}" y1="${(y0 + y1) / 2}" y2="${(y0 + y1) / 2}" class="g"/><line x1="${x0}" x2="${x1}" y1="${y1}" y2="${y1}" class="ax"/>${even}${ends && !far && Date.now() <= end ? `<line x1="${now.toFixed(1)}" x2="${now.toFixed(1)}" y1="${y0 - 4}" y2="${y1}" class="now"/>` : ''}${gaps ? `<path d="${gaps}" class="gap" style="--u:url(#ugk)"/>` : ''}${line ? `<path d="${line}" class="ln" style="--u:url(#ugk)"/>` : ''}${dots.map(point => `<circle cx="${xAt(point[0]).toFixed(1)}" cy="${yAt(share(point)).toFixed(1)}" r="1.6" class="dt" style="${ink(point)}"/>`).join('')}${last ? `<circle cx="${lastX.toFixed(1)}" cy="${yAt(share(last)).toFixed(1)}" r="3" class="end" style="${ink(last)}"/>` : ''}<text x="${x0}" y="97">${esc(sayFrom(from))}</text><text x="${x1}" y="97" text-anchor="end">${esc(ends && !far ? say(end) : 'now')}</text>${dollars}</svg>${heightWord}</div>`;
 }
 
 // Which window the graph shows (2026-12-01): a tab per window in force, and ‹ › through that key's windows that are over,
