@@ -74,7 +74,7 @@ const STUB = chatId => `(() => {
       { key: 'cowork', name: 'Cowork', points: 16, share: 24 }, { key: 'other', name: 'Other', points: 0, share: 0 } ] },
     credits: { enabled: false, used: 0, limit: null, balance: null, currency: 'USD' },
     // the session polled for its first 3 h: two runs, a gap, a lone poll, then on again
-    samples: { five_hour: [[ago(230), 4, 0], [ago(200), 10, 1], [ago(198), 18, 1], [ago(150), 18, 1], [ago(100), 24, 0], [ago(40), 30, 0], [ago(38), 32, 1], [ago(2), 32, 1]] },
+    samples: { 'limits:weekly_scoped:Fable': [[ago(3000), 60, 0], [ago(1500), 80, 1], [ago(600), 92, 1], [ago(5), 95, 1]], five_hour: [[ago(230), 4, 0], [ago(200), 10, 1], [ago(198), 18, 1], [ago(150), 18, 1], [ago(100), 24, 0], [ago(40), 30, 0], [ago(38), 32, 1], [ago(2), 32, 1]] },
     fetchedAt: new Date().toISOString(),
     // the server through a 429 (2026-12-01): its last numbers, six minutes old, the error and when it asks again
     ...(sessionStorage.getItem('usageMode') === 'limited' ? { error: 'Rate limited. Please try again later.', retryAt: soon(0.25), fetchedAt: new Date(ago(6)).toISOString() } : {}) });
@@ -572,6 +572,57 @@ export default async function (ctx) {
   ctx.assert.equal(out.sessionWhole[3], true, 'the clock a line across it');
   await ctx.evaluate(`document.querySelector('#sbar .upan [data-ugspan]').click()`);
   await ctx.waitFor(`document.querySelector('#sbar .upan .ugn .ugw')?.textContent === 'now'`, { what: 'now again' });
+
+  // The line's colour by its height (2026-12-02), as a row's bar by its percent: Fable's week went from 60 % past 90 %,
+  // so its line steps from the spend's orange to the ink at the 90 % height; its last poll, at 95 %, a dot in the ink
+  await ctx.evaluate(`document.querySelector('#sbar .upan [data-ug="limits:weekly_scoped:Fable"]').click()`);
+
+  await ctx.waitFor(
+    `document.querySelector('#sbar .upan [data-ug="limits:weekly_scoped:Fable"]')?.getAttribute('aria-pressed') === 'true' && !!document.querySelector('#sbar .upan .ugr .ln')`,
+    {
+      what: "Fable's week",
+    },
+  );
+
+  out.inks = await ctx.evaluate(`(svg => ({
+    stops: [...svg.querySelectorAll('#ugk stop')].map(stop => [stop.getAttribute('offset'), stop.style.stopColor]),
+    line: svg.querySelector('.ln').getAttribute('style'),
+    end: svg.querySelector('.end').getAttribute('style'),
+    bar: [...document.querySelectorAll('#sbar .upan .uw')].find(row => row.querySelector('.n').textContent === 'week · Fable').querySelector('.ubar i').style.getPropertyValue('--u'),
+  }))(document.querySelector('#sbar .upan .ugr'))`);
+
+  ctx.assert.deepEqual(
+    out.inks.stops,
+    [
+      ['0', 'var(--ink)'],
+      ['0.1000', 'var(--ink)'],
+      ['0.1000', 'var(--spend)'],
+      ['1', 'var(--spend)'],
+    ],
+    'the ink above the 90 % height, the orange below',
+  );
+
+  ctx.assert.deepEqual(
+    [out.inks.line, out.inks.end, out.inks.bar],
+    ['--u:url(#ugk)', '--u:var(--ink)', 'var(--ink)'],
+    "the line by its height; its last poll and the row's bar, at 95 %, in the ink",
+  );
+
+  await ctx.shot(
+    '1g-inks',
+    await ctx.evaluate(
+      `(r => ({ x: Math.max(0, r.left - 10), y: Math.max(0, r.top - 10), width: r.width + 20, height: r.height + 20 }))(document.querySelector('#sbar .upan .ugraph').getBoundingClientRect())`,
+    ),
+  );
+
+  await ctx.evaluate(`document.querySelector('#sbar .upan [data-ug="five_hour"]').click()`);
+
+  await ctx.waitFor(
+    `document.querySelector('#sbar .upan [data-ug="five_hour"]')?.getAttribute('aria-pressed') === 'true'`,
+    {
+      what: 'the session again',
+    },
+  );
 
   // Turned off, the usage kept is deleted on the server (2026-12-02): the page drops its copies — the graph's points,
   // the windows that are over — and asks again; turned back on, the windows over are asked for anew, not drawn from a

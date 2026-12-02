@@ -56,9 +56,17 @@ const uSpent = win =>
 
 // a credit grant runs out rather than resets — and says no time; a cap in money says its amounts whether or not
 const uGrant = win => !win.resetsAt && win.limit == null;
+
 // Orange for what is spent, red once a window is nearly gone (2026-09-24 — it was green, amber from 70 %, red from 90
 // %; amber under orange would have read as a step down).
-const uColor = percent => (percent >= 90 ? 'var(--ink)' : 'var(--spend)'); // red is for a chat asking you alone (2026-11-01, round XIX's S3)
+// The usage's colour steps (2026-12-02, one table): the spend's orange, the ink from 90 % — red is for a chat asking you
+// alone (2026-11-01, round XIX's S3). A row's bar and the glyph by their percent, the graph's line by each its height.
+const U_STEPS = [
+  [0, 'var(--spend)'],
+  [90, 'var(--ink)'],
+];
+
+const uColor = percent => (U_STEPS.filter(([from]) => percent >= from).at(-1) || U_STEPS[0])[1];
 
 // The same day a month before, or the month's last when it has no such day: a cap resetting on 31 March began on 28
 // February, not 3 March (2026-12-01, the review — setUTCMonth alone runs over into the next month).
@@ -327,7 +335,18 @@ function uGraph(win, points = [], { live = false } = {}) {
   });
 
   const now = Math.round(xAt(Date.now())); // a whole pixel: the panel's markup moves only when the line does
-  const ink = `--u:${uColor(win.percent)}`;
+  // the line's colour by its height, as a row's bar by its percent (2026-12-02): a gradient up the graph, stepping where
+  // each step's height is, so a week that went past 90 % is orange to there and the ink after; a dot, its own
+  const ink = point => `--u:${uColor(share(point))}`;
+  const steps = U_STEPS.map(([from]) => from).filter(from => from > 0 && from < top);
+  const stop = (at, percent) => `<stop offset="${at}" style="stop-color:${uColor(percent)}"/>`;
+
+  const stops = `${stop(0, top)}${steps
+    .sort((one, two) => two - one)
+    .map(from => `${stop((1 - from / top).toFixed(4), from)}${stop((1 - from / top).toFixed(4), from - 1e-3)}`)
+    .join('')}${stop(1, 0)}`;
+
+  const inkDefs = `<defs><linearGradient id="ugk" gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="${y0}" y2="${y1}">${stops}</linearGradient></defs>`;
 
   // each poll where it is drawn, for the pointer to find (`uHover`): its time and its number, as polled; `run` the end
   // of a run of polls alike, whose polls between were not kept (2026-12-01): each read the same
@@ -340,8 +359,8 @@ function uGraph(win, points = [], { live = false } = {}) {
       at: point[0],
       said: money && point[3] != null ? uMoney(point[3], win.currency) : `${point[1]}%`,
       run: !!(index && point[2] && alike(points[index - 1], point)),
+      ink: ink(point),
     })),
-    ink,
     ys: [y0, y1],
   });
 
@@ -377,7 +396,7 @@ function uGraph(win, points = [], { live = false } = {}) {
       ? `${fitSaid ? '' : `<text x="${x0}" y="${y0 - 2}" class="ev">${esc(plainSaid)}</text>`}${topSaid ? `<text x="${x1}" y="${y0 - 2}" text-anchor="end" class="ev">${esc(uMoney(cap, win.currency))} cap, above</text>` : ''}${last?.[3] != null ? `<text x="${(lastX > x1 - 44 ? lastX - 5 : lastX + 5).toFixed(1)}" y="${Math.max(y0 + 8, yAt(share(last)) - 5).toFixed(1)}" text-anchor="${lastX > x1 - 44 ? 'end' : 'start'}" class="vl">${esc(uMoney(last[3], win.currency))}</text>` : ''}`
       : '';
 
-  return `<div class="ugbox"><svg class="ugr" viewBox="0 0 320 100" role="img" aria-label="${esc(`${win.label}: ${points.length} polled samples since ${say(start)}${far ? ', up to now' : ''}${money && last?.[3] != null ? `, ${uMoney(last[3], win.currency)} of ${uMoney(cap, win.currency)} at the last` : ''}${topSaid ? `, drawn to ${topSaid}` : ''}`)}"><line x1="${x0}" x2="${x1}" y1="${y0}" y2="${y0}" class="g"/><line x1="${x0}" x2="${x1}" y1="${(y0 + y1) / 2}" y2="${(y0 + y1) / 2}" class="g"/><line x1="${x0}" x2="${x1}" y1="${y1}" y2="${y1}" class="ax"/>${even}${ends && !far && Date.now() <= end ? `<line x1="${now.toFixed(1)}" x2="${now.toFixed(1)}" y1="${y0 - 4}" y2="${y1}" class="now"/>` : ''}${gaps ? `<path d="${gaps}" class="gap" style="${ink}"/>` : ''}${line ? `<path d="${line}" class="ln" style="${ink}"/>` : ''}${dots.map(point => `<circle cx="${xAt(point[0]).toFixed(1)}" cy="${yAt(share(point)).toFixed(1)}" r="1.6" class="dt" style="${ink}"/>`).join('')}${last ? `<circle cx="${lastX.toFixed(1)}" cy="${yAt(share(last)).toFixed(1)}" r="3" class="end" style="${ink}"/>` : ''}<text x="${x0}" y="97">${esc(say(start))}</text><text x="${x1}" y="97" text-anchor="end">${esc(ends && !far ? say(end) : 'now')}</text>${dollars}</svg>${heightWord}</div>`;
+  return `<div class="ugbox"><svg class="ugr" viewBox="0 0 320 100" role="img" aria-label="${esc(`${win.label}: ${points.length} polled samples since ${say(start)}${far ? ', up to now' : ''}${money && last?.[3] != null ? `, ${uMoney(last[3], win.currency)} of ${uMoney(cap, win.currency)} at the last` : ''}${topSaid ? `, drawn to ${topSaid}` : ''}`)}">${inkDefs}<line x1="${x0}" x2="${x1}" y1="${y0}" y2="${y0}" class="g"/><line x1="${x0}" x2="${x1}" y1="${(y0 + y1) / 2}" y2="${(y0 + y1) / 2}" class="g"/><line x1="${x0}" x2="${x1}" y1="${y1}" y2="${y1}" class="ax"/>${even}${ends && !far && Date.now() <= end ? `<line x1="${now.toFixed(1)}" x2="${now.toFixed(1)}" y1="${y0 - 4}" y2="${y1}" class="now"/>` : ''}${gaps ? `<path d="${gaps}" class="gap" style="--u:url(#ugk)"/>` : ''}${line ? `<path d="${line}" class="ln" style="--u:url(#ugk)"/>` : ''}${dots.map(point => `<circle cx="${xAt(point[0]).toFixed(1)}" cy="${yAt(share(point)).toFixed(1)}" r="1.6" class="dt" style="${ink(point)}"/>`).join('')}${last ? `<circle cx="${lastX.toFixed(1)}" cy="${yAt(share(last)).toFixed(1)}" r="3" class="end" style="${ink(last)}"/>` : ''}<text x="${x0}" y="97">${esc(say(start))}</text><text x="${x1}" y="97" text-anchor="end">${esc(ends && !far ? say(end) : 'now')}</text>${dollars}</svg>${heightWord}</div>`;
 }
 
 // Which window the graph shows (2026-12-01): a tab per window in force, and ‹ › through that key's windows that are over,
@@ -386,7 +405,6 @@ const uGraphs = {
   key: null,
   back: 0,
   pts: [],
-  ink: '',
   ys: [0, 0],
   lit: false,
   viewKey: null,
@@ -443,7 +461,7 @@ function uHover(event) {
   const guide = `<line x1="${cx}" x2="${cx}" y1="${uGraphs.ys[0]}" y2="${uGraphs.ys[1]}"/>`;
 
   ring.setAttribute('class', 'uhv');
-  ring.setAttribute('style', uGraphs.ink);
+  ring.setAttribute('style', (near || to).ink); // the poll's own colour, by its height (2026-12-02)
 
   ring.innerHTML = near
     ? `${guide}<circle cx="${cx}" cy="${cy}" r="3.5"/>`
