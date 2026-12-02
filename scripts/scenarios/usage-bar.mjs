@@ -912,11 +912,10 @@ export default async function (ctx) {
     `the cap named above: ${JSON.stringify(out.month.texts)}`,
   );
 
-  ctx.assert.deepEqual(
-    out.month.even,
-    ['316', '20.7'],
-    'the pace to where the clock stands: $16.7 of $20 (84 − 0.833 × 76)',
-  );
+  // the pace to where the clock stands: $16.7 of $20 (84 − 0.833 × 76) — its start and reset said to the nearest minute
+  // (2026-12-01), up to half a minute either side, so to a tenth
+  ctx.assert.equal(out.month.even[0], '316', 'to the right edge: now');
+  ctx.assert.ok(Math.abs(Number(out.month.even[1]) - 20.67) <= 0.1, `the pace's height now: ${out.month.even[1]}`);
 
   ctx.assert.equal(out.month.end, 73.2, '$2.85 of $20 (84 − 0.1425 × 76)');
   await ctx.evaluate(`document.querySelector('#sbar .upan [data-ugspan]').click()`);
