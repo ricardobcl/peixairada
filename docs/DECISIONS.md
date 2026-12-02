@@ -84,285 +84,46 @@ bar & panel"*, and *"so what actually caused the rate limit message I saw?"*
   through a 429 draws the numbers dimmed, the panel *asking again at*.
 * **Open:** the endpoint's limit itself; the log says from now on.
 
-## Decisions of 2026-12-01, after the details — the day's usage switches, reviewed
+## Decisions of 2026-12-01, after a plan limit's stop — what of your usage is kept is yours to say
 
-Pedro: *"Review the code & improve."* — read over this session's four commits since the review before (the model, the
-interval, the folder's link, the details off with the tokens).
+Pedro: *"Allow the user to tell what they want to track, it should be disabled by default."*; then *"toggling off a
+toggle on the usage should delete the existing rows."*, *"split project names & chat names"*, *"Re-add the option to
+save the the models name"* and *"when disabling tokens per chat it should untoggle eveything else and it should be the
+default behaviour"*.
 
-* **A refused save of the tokens off ticks their details back** (`setTrack`'s `takes`): they were unticked at the
-  click, and only the tokens came back — the page said the details were off while the server still had them on, till
-  the next event. Greyed meanwhile, so no click of theirs can be lost by putting them back.
-* **The models turned on mid-scan are tested** (`tokens-scan.test.mjs`): the file the scan had passed is read again
-  and given its model, each reply counted once — without the read positions dropped, it fails.
-* **A search for the database finds the Kept row** (`data-kw`: database, sqlite, board.db): the group's foot that
-  says it is hidden while searching.
-* **The folder's link clicked before the pane heard where asks then** (`loadTracking`), else says it could not; and
-  `trackingChanged`'s tokens branch no longer returns `dropTokens()`'s value, as if it mattered.
-* Looked at and kept: the upsert's `WHERE` writes nothing on an ordinary line; `tokensKept`'s count of models scans
-  the replies, asked only by the pane and a switch's save; the link takes the ring (`a[href]`'s).
-* Checked: `usage-bar.mjs` — a refused save puts the tokens and their details back (fails on the commit before), the
-  search for *sqlite*; `tokens-scan.test.mjs`, `tracking.test.mjs`, `tokens.test.mjs`, `page-load.test.mjs`;
-  `settings-panes.mjs`; `npm run check`. No `CLAUDE.md` line: no new rule.
-
-## Decisions of 2026-12-01, after the link — the tokens off turn their details off
-
-Pedro: *"when disabling tokens per chat it should untoggle eveything else and it should be the default behaviour"*
-
-* **Tokens per chat off turns Chat names, Chat projects and Reply models off too** (`setTracking`, `TOKEN_DETAILS`):
-  turned on again, each detail is off till asked for — no longer back on, greyed till then, by itself. In
-  `setTracking`, so it holds for every way in: the pane, a PUT (`{names: true}` without the tokens answers off), and a
-  state file read at boot with the details on and the tokens off. *Everything else* read as the tokens' details: the
-  plan usage is its own switch, and keeps its state. `tracked` keeps its own check, by the same list.
-* **The page unticks them at the click** (`setTrack`, `TRACK_SUB`), as the server will answer: no moment with the
-  details shown on under a switch going off.
-* Checked: `tracking.test.mjs` — the tokens off answer every detail off (fails on the commit before), a detail asked
-  for without the tokens stays off, the tokens on again with each detail off, a state file with the details on and the
-  tokens off read as off; `tokens.test.mjs`, `tokens-scan.test.mjs`, `state.test.mjs`, `page-load.test.mjs`;
-  `usage-bar.mjs` — names and models on, the tokens off on the yes: the three unticked at the click, the server's off,
-  on again with each off; `settings-panes.mjs`; `npm run check`. No `CLAUDE.md` line: the file is at its limit and the
-  test holds the rule.
-
-## Decisions of 2026-12-01, after the interval — where it is kept, said and linked
-
-Pedro: *"Add a link to the db file"*, then: *"explain how the data is saved (sqlite) after its on link it. (not a
-download but rather a dir link)"*
-
-* **The Track group's foot says how it is kept**: on, in an SQLite database on this computer, `board.db`, in the
-  board's folder — the folder a link. `GET /api/tracking` carries `db` (`dbAt`: the file, its folder, the folder with
-  the home as `~` — the page's `homePath` knows only `/Users`).
-* **The link opens the folder in the editor, as every path on the board does** (`fileUrl` → `openExternal`: VS Code
-  or Zed, Settings › General). No download — asked not to be —, and no route that opens a file manager: the server
-  cannot on this machine (WSL's interop off, no Linux file manager, nothing for `xdg-open` to hand a folder to), and a
-  route that spawns is one more thing to key and guard for a link the editor already answers.
-* **A link in a group's foot is the foot's own ink, underlined** (`.pop .sgf a`): no new colour to check.
-* Checked: `tracking.test.mjs` — the file beside the state, its folder, no home in a test so the path as is;
-  `usage-bar.mjs` — the foot's words, the link's text the server's folder, its href `vscode://file…`, its title the
-  file; `settings-panes.mjs`; `page-load.test.mjs`; `npm run check`. No `CLAUDE.md` line: the paths-are-links bullet
-  holds it, and the file is at its limit.
-* **Open:** whether `vscode://file/home/…` reaches an editor that can open a Linux folder depends on where the board
-  is viewed from — a page in WSLg reaches a VS Code there; one in a Windows browser hands it to Windows' VS Code, which
-  wants `vscode-remote://wsl+…`. Not checked here.
-
-## Decisions of 2026-12-01, after the models — how often to ask, under the plan usage
-
-Pedro: *"usage interval should be a suboption"*
-
-* ***Ask for the usage every* is a sub-row of *Plan usage over time*** (`.srow.set.sub`, right under it): it is that
-  switch's pace. **Never off with it**, unlike the tokens' sub-switches: the page asks for the limits every interval
-  whatever is kept (`usageEveryMs`), and the server keeps an answer as long (`usagePollMs`) — greyed, the status bar's
-  pace could not be set without keeping history. Its line says which (`data-d` / `data-on`): off, how often the board
-  asks; on, the graph's points too.
-* Checked: `usage-bar.mjs` — the row a sub-row under `#trackUsage`, enabled with it off, its line each way (the
-  sub-switches' checks now name their three switches: a sub-row may hold a select); `settings-panes.mjs`;
-  `npm run check`. No `CLAUDE.md` line: a row's place, no rule.
-
-## Decisions of 2026-12-01, after the review — a reply's model, a switch again
-
-Pedro: *"Re-add the option to save the the models name"*
-
-* **Reply models is back, under Tokens per chat** (`TRACKING_KINDS`' `model`, `#trackModel`, a sub-switch as names and
-  projects, off with the tokens). The folder stays gone. Nothing on the board reads the model yet: kept for you to ask
-  of `board.db`, or for a split by model later.
-* **The column comes back by a step of its own** (the tokens' third, `ADD COLUMN model`): the second, which dropped it,
-  has run on a board already and a step runs once, so editing it would leave this one without the column for good. A
-  fresh database makes it, drops it and makes it again — three statements once.
-* **Turned on, the replies kept already get their model**: every read position deleted and the transcripts read again
-  from their start (`scanTokens(true)`, the first read's reach); a reply is one row an id, so read twice it is counted
-  once, and the insert fills a model it lacks (`ON CONFLICT … WHERE replies.model IS NULL`). The counts stay ready
-  throughout — they are whole already —, so the panel never says *counting…* for it. As names and projects are filled
-  in for every chat on their switch, so are the models: a switch that keeps only what comes after reads as broken.
-* **Off deletes the models alone** (`UPDATE replies SET model = NULL`), asked first as the rest (`offLoses`: *the
-  model of N replies*; the tokens' question says *and models*); `tokensKept` counts `models`. `trackingChanged` now
-  touches the chats only when names or projects stopped — the branch that cleared the projects ran for any other
-  switch otherwise.
-* **A scan under way gives way to the models' read** (the review's `scanGen`): it had listed its files and passed
-  some, which it would never go back to; the new one, from the start, takes over.
-* Checked: `tracking.test.mjs` — five switches (fails on the commit before: four), the column back last, the reply kept
-  before the switch given its model, counted once and ready throughout (with the read positions kept, it times out),
-  a new reply with its model, model off deleting the models and leaving the chat's name and project, the tokens off
-  taking the models, a PUT of `cwd` refused; `tokens.test.mjs`, `usage.test.mjs`, `db.test.mjs`, `page-load.test.mjs`;
-  `usage-bar.mjs` — the row off with the tokens, on filling in the kept reply's model, off asked under its own row
-  and deleted on the yes, the counts kept; `settings-panes.mjs`; `npm run check`. `CLAUDE.md`'s plan-usage row names
-  the model.
-
-## Decisions of 2026-12-01, after four usage switches — the plan usage's review, fixed
-
-Pedro: *"Launch a subagent to review the code. Look for design & performance improvements. Look for bugs and security
-vulnerabilities"*, then, of its findings, *"Fix all."* A read-only review of the plan usage's nine commits; no security
-hole found (the routes keyed and origin-checked, the token never to the page, every transcript string escaped, the SQL
-literal, `board.db` 0600). Each fix below has a test that fails without it, unless it says otherwise.
-
-* **A scan by its number** (`scanGen`): Forget… or the tokens turned off and on while the first scan ran left the old
-  scan finishing alone — `ready`, counts missing (3 files of 10 read as 20). A newer scan takes over, the older stops at
-  its next file. → `tokens-scan.test.mjs`.
-* **What is written while the scan runs is read at its end**: the poll cleared the changed files mid-scan, and a chat
-  gone quiet stayed short till a restart (130 read as 30). The poll leaves them to the scan; its end reads them, then
-  says so (`tokens` event, the pages ask at once). → `tokens-scan.test.mjs`.
-* **A plan limit's grace is its own turn's**: a turn started after it ended by a task's notice, a wake-up or another
-  chat (lines that leave the prompt's path early) ended stamped *stopped · plan limit*. Any user line while the chat is
-  idle, the limit's own notes aside, now clears it; mid-turn (working, or a question open) it holds. → `watch-lane`.
-* **The panel is a box of its own** (`#sbPanel`, `drawUsagePanel`): redrawn with the bar's machine numbers every 3 s,
-  its ‹ lost the keys and a click could land on a button just replaced. Drawn only when its own markup moves — *now* at
-  a whole pixel —, and a control of it that had the keys has them back after a redraw. → `usage-bar.mjs`.
-* **The page's back-off is capped** at half an hour or one interval (16 h at a 60-minute interval before); **the cards'
-  counts on a clock of their own**, a minute, local sums no longer held to the usage's interval or failures. Not tested
-  (timers); read.
-* **A grant in dollars with no amount spent** is drawn at its percent, not the floor. → `usage-bar.mjs`.
-* **A series with no reset is answered for its last month** — kept whole, sent whole every poll before; **the per-poll
-  lookup reads the index's own order** (no sort of its own at 200k rows); **`windowResetting` has an index by the reset
-  alone** (the schema's second step). → `usage.test.mjs`, by `EXPLAIN QUERY PLAN`.
-* **A database that fails never costs the answer** (`keepSamples`, logged); **the server's own poll keeps the answer it
-  got, a cached one too**, so the usage just turned on has its first point at once (that one read, not tested).
-* **A stopped card names a money cap and a model's week** (`limitSaid`: *spend cap*, *Fable's week limit*), as the
-  polled windows key them. → `stopped-reason.mjs`.
-* **A chat's row takes its title by `titleOf`**, apart from `summary()` now and shared with it, not the whole summary's
-  PRs, drawers and tickets; **one query for every chat's row** (`json_each` of the ids, bound). Covered by the tests that
-  were there.
-
-## Decisions of 2026-12-01, after the split — four usage switches, and one turned off asks first
-
-Pedro: *"simplify the toggles"*, then, while at it: *"Prompt explaining that data will be deleted when untoggling
-tracking (if he data). Also if untoggling the subtoggles, data should be dropped too accordingly."*
-
-* **Four switches, not six: a reply's model and its folder are gone** (`TRACKING_KINDS`; `replies.model`,
-  `replies.cwd` dropped by the tokens' second migration step). Nothing read them: they were kept as *a fact for later*,
-  and a switch for data the board never shows is a question with no answer. A state file's `model` and `cwd` are
-  ignored; a PUT of them alone is a 400. Kept: plan usage over time, tokens per chat, and under it chat names and chat
-  projects, the split just made.
-* **Shorter words in the pane**: one line a switch, what it is for; the footer says once that off deletes.
-* **Off asks first when the switch kept something** (`trackOff`, `offLoses`, `#trackSure` — Forget…'s in-row yes,
-  moved under the switch): the switch held on while the server's counts are asked (they grow as the transcripts are
-  read, so the page's last ones could say nothing was kept), then *Turning it off deletes …* — the usage points, the
-  token counts of N replies with the chats' names and projects, N chats' names, N chats' projects — with *Keep it on*
-  (focused) and *Turn off and delete*. Nothing kept, off at once. Settings closing, or the switch going off from
-  another page, puts the question away.
-* **The sub-switches drop their own data, and go with the tokens** (already so in `trackingChanged`; now tested): names
-  off empties the chats' names, projects off their folders, both off the rows; the tokens off delete every reply, chat
-  and read position, the names and projects with them. `tokensKept` counts `names` and `projects`, which `kept` now
-  carries for the question.
-* Checked: `tracking.test.mjs` — four switches (fails on the commit before: six), a reply's columns its counts alone, a
-  PUT of `model`/`cwd` refused, an old state file's ignored, the names and projects counted and recounted after one
-  goes off, the tokens off taking the names and projects; `tokens.test.mjs`, `usage.test.mjs`, `page-load.test.mjs`;
-  `usage-bar.mjs` — the tokens off held on with its question under its own row and the keys on *Keep it on*, kept on;
-  a chat's name on then off, asked, deleted on the yes; the plan usage with no point off at once; `settings-panes.mjs`;
-  `npm run check`. `CLAUDE.md`'s plan-usage row names `trackOff`.
-
-## Decisions of 2026-12-01, after how often it asks — a chat's name and its project, a switch each
-
-Pedro: *"split project names & chat names"*
-
-* **Settings › Usage's *Chat names and projects* is two switches** (`TRACKING_KINDS`: `names`, `projects`; `chats`
-  before): *Chat names* keeps a chat's title, *Chat projects* its folder and project (`chats.cwd`, `chats.dir`) — each
-  only with the tokens, as before. A chat's row is kept while either is on (`keepsChats`), each column only by its own
-  switch (`noteChat`). Off, a switch empties its own columns and keeps the other's; both off, the row goes. On again,
-  every chat on the board noted at once (`noteAllChats`).
-* **A state file's `chats` is both** (`setTracking`): the one switch, saved before the split, turns both on.
-* **`settings-panes.mjs` counts the Usage pane** in a search's per-pane counts (`usage: '-'`): it failed on workbranch
-  since the pane came (0d88ae1), and passes.
-* Checked: `tracking.test.mjs` — both on, the chat kept with its name and project; names off, the name gone and the
-  project kept; names on and projects off, the reverse; both off, no row; a state file with `chats: true` comes back as
-  both. Fails on the code before (*all off*: no such switches), passes; `tokens.test.mjs`, `usage.test.mjs`,
-  `usage-bar.mjs` (3 of 3), `settings-panes.mjs` pass. No CLAUDE.md line: its plan-usage row says *a chat's project*,
-  still true.
-
-## Decisions of 2026-12-01, after a cap's dollars — how often the board asks is yours to say
-
-Pedro: *"Allow the polling threshold to be user defined"*.
-
-* **One setting, the interval** (`usagePoll` in the state file, minutes: 1, 2, 5, 10, 15, 30 or 60, 2 at first;
-  `PUT /api/tracking {poll}`, in the `tracking` event and the snapshot; Settings › Usage, *Ask for the usage every*).
-  The server's, as the switches are, so every page and the app agree.
-* **It is every clock of the usage at once**: the server's own poll (`usagePollMs`; a failure's back-off never shorter
-  than it), how long an answer is kept for every page (the cache, a minute before), a page's own asking (`usageEveryMs`),
-  and the graph's gap rule (`sampleGapMs`, three intervals). The answer kept as long is what makes the choice true:
-  whoever asks first is the call, every other page and the server's poll get its answer — one call an interval at most.
-* **A reset is never served from the cache**: an answer whose window has reset since it was asked is asked again, so a
-  30-minute interval still shows a new window at once.
-* **Changed, the next poll is at once, on the new clock** (`pollSoon`), as when the usage is turned on; one in flight
-  goes on, and the next is the new interval's.
-* `USAGE_POLL_MS`, the tests' own, still overrides it; the page's `USAGE_EVERY_MS` and CLAUDE.md's name for it are gone.
-* Checked: `tracking.test.mjs` (2 at first; 7 and "5" refused; 5 taken, and across a restart), `usage.test.mjs` (the gap
-  three intervals of the choice; one not on the list is 2), `usage-bar.mjs` (the select at 2, 5 chosen in Settings and
-  held by the server, the graph's *a poll every 5 min*, a failure due an interval on).
-
-## Decisions of 2026-12-01, after a switch that forgets — a cap in money keeps its dollars
-
-Pedro: *"Lets say another user has an enterprise plan with 500$ limit. would the usage_sample also sample the $?"* —
-it did not, the percent alone — then *"ye support $ plans too"*.
-
-* **A sample keeps its dollars** (`usage_samples.used`, `cap`, `currency`): what was spent and the cap, in whole units
-  of the window's currency, as the answer gives them (extra_usage's cents) — never a percent times the cap, which the
-  rounding makes an estimate up to half a percent of the cap off ($2.50 of $500), and the cap can move.
-* **A change of the dollars is a change** (`noteSamples`' `alike`): $2.50 spent under the same rounded percent is a
-  point, where it was a run going on.
-* **A window with no reset given is sampled too** — extra usage with no spend row, a grant — as one running series under
-  `resets_at` 0 (`NO_RESET`); never a window that is over in the history.
-* **The panel says the dollars**: the graph's height a point's dollars of its cap; the cap on its line (*$500 cap*), what
-  was spent at the last poll beside it; a window with no reset from its first poll to now, no even pace; the verdict
-  *This month: $225 of $500 spent, with 50% of it gone*; a month that is over *ended at $412 of $500*.
-* **No migration**, Pedro's rule for this new feature: the columns are the table's one step; his `board.db` set aside
-  once more (`board.db.old2`), its 15 polled points with it — the token counts are read again from the transcripts.
-* Checked: `usage.test.mjs` (a cap's dollars kept; a change of the dollars alone a point, a run its ends; a window with
-  no reset one series and no history; the month over, its dollars and currency), `usage-bar.mjs` (the verdict in
-  dollars, the graph's cap and last spend, its words for a screen reader; a still looked at).
-* **Open:** a cap's money in the bar's glyph (it says the percent).
-
-## Decisions of 2026-12-01, after what is tracked — a switch turned off deletes what it kept; the SQL audited
-
-Pedro: *"toggling off a toggle on the usage should delete the existing rows."* — and, while at it: *"Also audit for sql
-injection."*
-
-* **Off deletes** (`trackingChanged`, the tracking route): plan usage over time its points (`forgetUsage`); tokens per
-  chat every reply, chat and read position (`dropTokens`, Forget's without the re-read); chat names and projects the
-  `chats` table; a reply's model and its folder their column, emptied. A detail is tracked only with the tokens
-  (`tracked`), so it is judged as stopped the same way — the tokens off take theirs with them. On again, the counts come
-  back from the transcripts; a name, a model, a folder only from what is written next. Settings' line under Forget says
-  it.
-* **Two switches clicked one after the other could show the second off** (`setTrack`): the first's answer, the server
-  as it was before the second, overwrote the page's switches, and the stream's word likewise. Found by `usage-bar.mjs`,
-  which clicks two at once: it passed 3 of 3 before this change and failed 3 of 5 with it — a transaction opened for
-  every save moved the answers' timing. Now a transaction opens only when a switch stopped, and on the page only the
-  newest save's answer sets the switches, the stream's word waits while a save is out, and saves that crossed ask the
-  server once the last is answered (it may have taken them in either order). `usage-bar.mjs` passes 5 of 5.
-* **The SQL: no way in.** Every statement — `server/db.mjs`, `tokens.mjs`, `usage.mjs`, nothing else touches the
-  database — is fixed text with `?` for every value: a request's `since`, `tz`, `limit` (clamped), a window's `key`, a
-  transcript's ids, models, folders, titles, all bound. The one splice was `DELETE FROM ${table}` over a constant list —
-  safe, and now three literal statements. **`npm run check` keeps it so** (`scripts/check-sql.mjs`): a `stmt()` whose
-  SQL is not a plain literal (a variable, a concatenation, a `${…}`), a `${…}` template to `.prepare(`/`.exec(`, a
-  `.prepare(` outside `db.mjs` — each named by file and line; tried on a probe file with all three.
-* Checked: `tracking.test.mjs` — model off, its column empty and the folders kept; folder off; names off, the replies
-  still counted; a usage point kept, usage off, none; tokens off, nothing; on again, counted again. Fails on the code
-  before (*the model off…*), passes; `tokens.test.mjs`, `usage.test.mjs`, `usage-bar.mjs` pass. CLAUDE.md's plan-usage
-  row says *off, deleted*, pared to fit; the SQL rule has no line: the check says it where it fails.
-
-## Decisions of 2026-12-01, after a plan limit's stop — what is tracked of your usage is yours to say, all off at first
-
-Pedro: *"Allow the user to tell what they want to track, it should be disabled by default."*
-
-* **Five switches, every one off** (`tracking` in the state file, `GET/PUT /api/tracking`, a `tracking` event; Settings ›
-  Usage): plan usage over time; tokens per chat; and, with them, chat names and projects, each reply's model, each
-  reply's folder — the details disabled, their rows `.off` with why, while the tokens are. The server's setting, as
-  notifications are, so every page and the app agree.
-* **Off is nothing kept, and nothing asked for it**: no samples (`noteSamples`), and the server's own 2-minute poll
-  waits (`pollUsage`) — a page open still asks, and the panel shows the limits as they are now; no reply read, counted
-  or watched (`scanTokens`, `tallyTokens`, `tokensTouched`), `/api/tokens` answering `off`; a detail off stores its
-  column as null, and chats no row.
-* **On catches up from the transcripts**: tokens turned on read what was written meanwhile, from each file's kept
-  position, or the last 31 days for one never read (`trackingChanged`); chats turned on are filled in for every chat
-  with replies.
-* **Forget…** (`POST /api/tracking/forget`, an in-page confirm): every point, reply, chat and read position deleted; a
-  kind still on starts again from the transcripts. A switch turned off keeps what was kept: forgetting is its own act.
-* **The panel says what is not tracked** (`uTrackHtml`), a link to the pane; no graph without the usage, no projects or
-  card counts without the tokens.
-* **A turn wrapped up on a plan limit names its window only from what is kept** (the stop of the entry below reads the
-  polled windows): with the usage not tracked it is a *plan limit*, back at its notice's time. Its test keeps the usage
-  on, as the window it names needs.
-* Checked: `tracking.test.mjs` (all off; nothing counted; tokens alone, no model, folder or name; the details on for
-  the next reply and the chat's row; the choice across a restart; forget), `usage.test.mjs` (a sample not tracked not
-  kept), `tokens.test.mjs` (every kind on), `usage-bar.mjs` (the panel untracked, its link to Settings › Usage, the
-  switches off and the details disabled, turned on by the real switches, the server holding them).
-* **Open:** the switches in the launcher's `SWITCHES`. Pedro's own board tracks nothing after this update until he
-  turns it on.
+* **Five switches, every one off at first** (`tracking` in the state file, `TRACKING_KINDS`; `GET/PUT /api/tracking`,
+  a `tracking` event; Settings › Usage): *Plan usage over time*, and *Tokens per chat* with three details under it —
+  *Chat names*, *Chat projects*, *Reply models* (`TOKEN_DETAILS`). The server's, as notifications are, so every page
+  and the app agree. **Off is nothing kept and nothing asked for it**: no samples and no poll of the server's own (a
+  page open still asks, for the bar), no transcript read for tokens (`/api/tokens` answers `off`), a detail's column
+  null.
+* **A detail only with the tokens** (`setTracking`, `tracked`): the tokens off turn the three off, and on again each
+  stays off till asked for — a PUT, a page and a state file alike. The plan usage is a switch of its own.
+* **Off deletes what the switch kept, and asks first when there is something** (`trackingChanged`; `trackOff`,
+  `offLoses`, *Turn off and delete*): the usage its points and its last answer; the tokens every reply, chat and read
+  position; names or projects their column (both off, the chats' rows); models theirs. **On catches up**: the tokens
+  from each transcript's read position, else its last `TOKENS_FIRST_MS`; names and projects for every chat at once
+  (`noteAllChats`); models by reading every transcript again from its start (`scanTokens(true)`; one row an id, nothing
+  counted twice) — a switch that keeps only what comes after reads as broken. *Forget…* deletes everything; a kind
+  still on starts again.
+* **A chat's project is the chat's, and its kept name never its words** (`chats`, `noteChat`): the registry's folder
+  while it runs, else the transcript's — a chat that `cd`s elsewhere counts where it runs, as its card does —, kept
+  beside its replies, so it counts for its project after it has left the board; its name by `nameOf` (the board's
+  title, a custom title, its PR's, the AI title), never `lastPrompt`.
+* **A cap in money keeps its dollars as the answer gives them** (`usage_samples.used`, `cap`, `currency`; Pedro: *"ye
+  support $ plans too"*): never a percent times the cap, which the rounding puts up to half a percent of the cap off,
+  and the cap can move.
+* **One interval is every clock of the usage** (`usagePoll`: 1, 2, 5, 10, 15, 30 or 60 min, 2 at first): the server's
+  poll, how long its answer is kept for every page, a page's asking and the graph's gap rule (`sampleGapMs`, three
+  intervals). Whoever asks first is the call — one an interval at most —, and an answer whose window has reset since
+  is asked again.
+* **The SQL is literal** (`scripts/check-sql.mjs`, in `npm run check`): every value a bound `?`, `.prepare(` in
+  `db.mjs` alone.
+* **No migration code before the feature ships** (Pedro: *"k remove the migration code as this is a brand new feature
+  and only I had usage saved before."*): each table's schema is its first step; his `board.db` set aside instead.
+* **Open:** the switches govern what is kept, not what the board shows — the panel names a chat on the board by its
+  live title and folder whatever *Chat names* and *Chat projects* say; the switches are not in the launcher's
+  `SWITCHES`.
 
 ## Decisions of 2026-12-01, after the circle — a turn wrapped up on a plan limit stopped on it
 
@@ -395,30 +156,6 @@ new session here"*.
   01:40; every transcript here: the two of tonight, the other cleared by its auto-continue.
 * **Open:** the notice's words are English and unversioned; if they change, a wrapped-up stop still shows, without its
   time. A limit stop still says *back at 01:40* after 01:40 until a word or the auto-continue (as before).
-
-## Decisions of 2026-12-01, after Settings' search box — a chat's usage and its project, kept
-
-Pedro: *"Can we also track per chat usage? ultimately the goal is to track per project as well."* Then, of the
-migration steps: *"k remove the migration code as this is a brand new feature and only I had usage saved before."*
-
-* **A chat's usage is its replies' rows** (`replies.chat`, from the database's first day); **its project is kept beside
-  them** (`chats`: its folder, project folder and title as `summary()` shows them — the registry's folder while it
-  runs, else the transcript's —, written whenever it writes, and for every chat with replies after the boot's read). So
-  a chat still counts for its project after it has left the board, its transcript gone: the panel groups by the chat
-  on the board or else the row kept (`about`), and *not on the board* is gone.
-* **The chat's project, not the line's**: a chat that `cd`s into another repo counts for the one it runs in, as its card
-  does. Each reply keeps its own line's folder too (`replies.cwd`), a fact for another attribution later.
-* **A day each** (`GET /api/tokens/days?since=&tz=`): each chat's four counts a day in the asker's zone (minutes east of
-  UTC), the last thirty days by default, with what was kept of each chat; a project's is the page's grouping, as the
-  list's.
-* **No migration code** (Pedro's call: the feature is new, and only his board had data): each feature's schema is its
-  first step, and `usage.json`'s import is gone. His `board.db` was set aside once as `board.db.old`, the server stopped,
-  and the board started a new one.
-* Checked: `tokens.test.mjs` (a chat's folder, project and title kept; the days in UTC, UTC+10 and UTC−8 against the
-  replies' own times; after a restart with the transcript deleted, the counts and the project still there),
-  `usage.test.mjs`, `usage-bar.mjs` (a chat gone from the board under the project kept for it).
-* **Open:** where a chat's and a project's usage show beyond the panel's week — a span, a chart a day; named projects
-  in the panel's table.
 
 ## Decisions of 2026-12-01, after the circle — the board's database, and the plan usage its first tenant
 
