@@ -455,7 +455,8 @@ export default async function (ctx) {
     ['even pace 80%', 'even pace 50%', 'even pace 50%', ''],
   );
 
-  ctx.assert.match(out.panel.rows[0].reset, /^resets \d\d:\d\d · in 1h 0m$/);
+  // an hour on, said to the nearest minute (2026-12-01): up to half a minute either side, so 1h 0m or 59m
+  ctx.assert.match(out.panel.rows[0].reset, /^resets \d\d:\d\d · in (1h 0m|59m)$/);
   ctx.assert.equal(out.panel.rows[3].reset, 'runs out, no reset');
 
   // the graph: the lead's window first; the session's polls on its tab — two joined stretches, a lone poll a dot
