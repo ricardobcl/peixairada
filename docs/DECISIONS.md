@@ -32,7 +32,12 @@ The review of the font picker found four things, fixed on landing:
 * **So far is from the first poll** (`uGraph`'s `from`): a twentieth of the span's room before it, ten minutes at the
   least, never before the window's start; the axis' left end says its time (`sayFrom`: today's bare, else its day). The
   even pace starts where the pace stood then, not at the floor. The whole window is as it was.
-* Checked: the live board in WebKit — the month's 18 polls across the width, 09:46 to now. Not run: `usage-bar.mjs`
+* **The floor says 0, and the window starts there** (2026-12-02, the user's asks after): `$0` (`0%`) at the bottom
+  left; with no poll at the window's start, a gap dotted from 0 there to the first poll (so far, from where it crosses
+  the axis' left end), and the start a point of its own, hovered as a poll (*$0, its start*) wherever the axis reaches
+  it — the whole window, not so far.
+* Checked: the live board in WebKit — the month's 18 polls across the width, 09:46 to now; the whole month's start
+  hovered. Not run: `usage-bar.mjs`
   (no Chrome on this Mac); what it reads of the month — the pace's right end, the last poll's height — does not move.
 
 ## Decisions of 2026-12-02 — the plan usage through a network gone

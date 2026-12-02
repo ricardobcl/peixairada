@@ -340,6 +340,20 @@ function uGraph(win, points = [], { live = false } = {}) {
     }
   });
 
+  // before the first poll (2026-12-02): the window began at 0, so a gap from there to it, dotted as one — so far, from
+  // where that line crosses the axis' left end
+  const head = points[0];
+  const fromZero = ends && head && head[0] > start && Number.isFinite(share(head));
+  // the start itself a point, 0, hovered as the polls are — where the axis reaches it
+  const zero = fromZero && from === start;
+  const zeroSaid = money ? uMoney(0, win.currency, true) : '0%';
+
+  if (fromZero) {
+    const atFrom = (share(head) * (from - start)) / (head[0] - start);
+
+    gaps = `M${x0} ${yAt(atFrom).toFixed(1)}L${xAt(head[0]).toFixed(1)} ${yAt(share(head)).toFixed(1)}${gaps}`;
+  }
+
   const now = Math.round(xAt(Date.now())); // a whole pixel: the panel's markup moves only when the line does
   // the line's colour by its height, as a row's bar by its percent (2026-12-02): a gradient up the graph, stepping where
   // each step's height is, so a week that went past 90 % is orange to there and the ink after; a dot, its own
@@ -359,14 +373,19 @@ function uGraph(win, points = [], { live = false } = {}) {
   const alike = (one, two) => one[1] === two[1] && one[3] === two[3] && one[4] === two[4];
 
   Object.assign(uGraphs, {
-    pts: points.map((point, index) => ({
-      x: xAt(point[0]),
-      y: yAt(share(point)),
-      at: point[0],
-      said: money && point[3] != null ? uMoney(point[3], win.currency) : `${point[1]}%`,
-      run: !!(index && point[2] && alike(points[index - 1], point)),
-      ink: ink(point),
-    })),
+    pts: (zero
+      ? [{ x: x0, y: y1, at: start, said: `${zeroSaid}, its start`, run: false, ink: `--u:${uColor(0)}` }]
+      : []
+    ).concat(
+      points.map((point, index) => ({
+        x: xAt(point[0]),
+        y: yAt(share(point)),
+        at: point[0],
+        said: money && point[3] != null ? uMoney(point[3], win.currency) : `${point[1]}%`,
+        run: !!(index && point[2] && alike(points[index - 1], point)),
+        ink: ink(point),
+      })),
+    ),
     ys: [y0, y1],
   });
 
@@ -393,6 +412,7 @@ function uGraph(win, points = [], { live = false } = {}) {
     even = `<line x1="${x0}" y1="${num(yAt(pace(from)))}" x2="${num(xAt(lineEnd))}" y2="${num(yAt(pace(lineEnd)))}" class="even"/>${corner ? `<text x="${x1}" y="${y0 - 2}" text-anchor="end" class="ev">even pace</text>` : `<text x="${num(xAt(at))}" y="${num(yAt(pace(at)) - 5)}" text-anchor="end" class="ev">even pace</text>`}`;
   }
 
+  // the floor's word, bottom left (2026-12-02): the height is from 0, and says so
   // the height's word, top left: a click where fitting draws another height (2026-12-02) — the fitted top or the cap —,
   // else the cap said; the cap named above when fitted; what was spent at the last poll beside it
   const lastX = last ? xAt(last[0]) : 0;
@@ -406,7 +426,7 @@ function uGraph(win, points = [], { live = false } = {}) {
       ? `${fitSaid ? '' : `<text x="${x0}" y="${y0 - 2}" class="ev">${esc(plainSaid)}</text>`}${topSaid ? `<text x="${x1}" y="${y0 - 2}" text-anchor="end" class="ev">${esc(uMoney(cap, win.currency))} cap, above</text>` : ''}${last?.[3] != null ? `<text x="${(lastX > x1 - 44 ? lastX - 5 : lastX + 5).toFixed(1)}" y="${Math.max(y0 + 8, yAt(share(last)) - 5).toFixed(1)}" text-anchor="${lastX > x1 - 44 ? 'end' : 'start'}" class="vl">${esc(uMoney(last[3], win.currency))}</text>` : ''}`
       : '';
 
-  return `<div class="ugbox"><svg class="ugr" viewBox="0 0 320 100" role="img" aria-label="${esc(`${win.label}: ${points.length} polled samples since ${sayFrom(from)}${far ? ', up to now' : ''}${money && last?.[3] != null ? `, ${uMoney(last[3], win.currency)} of ${uMoney(cap, win.currency)} at the last` : ''}${topSaid ? `, drawn to ${topSaid}` : ''}`)}">${inkDefs}<line x1="${x0}" x2="${x1}" y1="${y0}" y2="${y0}" class="g"/><line x1="${x0}" x2="${x1}" y1="${(y0 + y1) / 2}" y2="${(y0 + y1) / 2}" class="g"/><line x1="${x0}" x2="${x1}" y1="${y1}" y2="${y1}" class="ax"/>${even}${ends && !far && Date.now() <= end ? `<line x1="${now.toFixed(1)}" x2="${now.toFixed(1)}" y1="${y0 - 4}" y2="${y1}" class="now"/>` : ''}${gaps ? `<path d="${gaps}" class="gap" style="--u:url(#ugk)"/>` : ''}${line ? `<path d="${line}" class="ln" style="--u:url(#ugk)"/>` : ''}${dots.map(point => `<circle cx="${xAt(point[0]).toFixed(1)}" cy="${yAt(share(point)).toFixed(1)}" r="1.6" class="dt" style="${ink(point)}"/>`).join('')}${last ? `<circle cx="${lastX.toFixed(1)}" cy="${yAt(share(last)).toFixed(1)}" r="3" class="end" style="${ink(last)}"/>` : ''}<text x="${x0}" y="97">${esc(sayFrom(from))}</text><text x="${x1}" y="97" text-anchor="end">${esc(ends && !far ? say(end) : 'now')}</text>${dollars}</svg>${heightWord}</div>`;
+  return `<div class="ugbox"><svg class="ugr" viewBox="0 0 320 100" role="img" aria-label="${esc(`${win.label}: ${points.length} polled samples since ${sayFrom(from)}${far ? ', up to now' : ''}${money && last?.[3] != null ? `, ${uMoney(last[3], win.currency)} of ${uMoney(cap, win.currency)} at the last` : ''}${topSaid ? `, drawn to ${topSaid}` : ''}`)}">${inkDefs}<line x1="${x0}" x2="${x1}" y1="${y0}" y2="${y0}" class="g"/><line x1="${x0}" x2="${x1}" y1="${(y0 + y1) / 2}" y2="${(y0 + y1) / 2}" class="g"/><line x1="${x0}" x2="${x1}" y1="${y1}" y2="${y1}" class="ax"/>${even}${ends && !far && Date.now() <= end ? `<line x1="${now.toFixed(1)}" x2="${now.toFixed(1)}" y1="${y0 - 4}" y2="${y1}" class="now"/>` : ''}${gaps ? `<path d="${gaps}" class="gap" style="--u:url(#ugk)"/>` : ''}${line ? `<path d="${line}" class="ln" style="--u:url(#ugk)"/>` : ''}${zero ? `<circle cx="${x0}" cy="${y1}" r="1.6" class="dt" style="--u:${uColor(0)}"/>` : ''}${dots.map(point => `<circle cx="${xAt(point[0]).toFixed(1)}" cy="${yAt(share(point)).toFixed(1)}" r="1.6" class="dt" style="${ink(point)}"/>`).join('')}${last ? `<circle cx="${lastX.toFixed(1)}" cy="${yAt(share(last)).toFixed(1)}" r="3" class="end" style="${ink(last)}"/>` : ''}<text x="${x0}" y="${y1 - 2}" class="ev">${esc(money ? uMoney(0, win.currency, true) : '0%')}</text><text x="${x0}" y="97">${esc(sayFrom(from))}</text><text x="${x1}" y="97" text-anchor="end">${esc(ends && !far ? say(end) : 'now')}</text>${dollars}</svg>${heightWord}</div>`;
 }
 
 // Which window the graph shows (2026-12-01): a tab per window in force, and ‹ › through that key's windows that are over,
