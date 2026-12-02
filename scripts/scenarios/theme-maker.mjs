@@ -598,6 +598,8 @@ export default async function (ctx) {
     what: 'the board’s own',
   });
 
+  await ctx.settle(); // the grid's close out, its event and fade, before it opens again
+
   // a theme of the board's made one of yours: Duplicate as yours, in Yours at once, Gruvbox still the one selected
   await ctx.key('KeyY');
   await ctx.waitFor(`document.querySelector('#themes').open`, { what: 'the picker' });

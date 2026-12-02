@@ -131,8 +131,11 @@ upstream's main found nine; each was read in the code and held, and each fix has
 * **A seed's box acts on a whole `#rrggbb`**, as the colour editor's: `#1a2` on the way to `#1a2b3c` made both halves
   of `#11aa22`. → `theme-maker.mjs`.
 * **Two raw numbers say why** (the slider's pill, the ＋'s glyph), as the tokens' rule asks.
-* **Open**: `theme-maker.mjs` is flaky under chrome-headless-shell, before these fixes as after (*the draft worn*, *the
-  board behind still Gruvbox*, about one run in three); a second run passes. Not chased here.
+* **The scenario waits out the grid's close before ⌥⌘Y again** (`ctx.settle()` after the delete's close): *the board
+  behind still Gruvbox* failed twice in about six runs on the fixed code without it, none in six with it, and never in
+  the five unfixed runs that reached that step — so the fix commit may have made that race easier to hit; not proven.
+* **Open**: `theme-maker.mjs` fails at *the draft worn* under chrome-headless-shell, before these fixes (five runs in
+  eight) as after (one in six); a second run passes. Not chased here.
 
 ## Decisions of 2026-12-01, later — the tab's icon, a file and the app's own
 
