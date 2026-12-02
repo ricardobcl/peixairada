@@ -105,6 +105,35 @@ The review of the font picker found four things, fixed on landing:
   reset by a network gone between them. The error names the cause's code (*fetch failed (ENOTFOUND)*).
 * Checked: `usage-ask.test.mjs` — four failures with no network each an interval, the refusal after them one.
 
+## Decisions of 2026-12-02 — the theme maker's review, fixed
+
+Pedro: *"Do a review of theme-maker branch, fix & then open a PR with screenshots."* A review of the branch against
+upstream's main found nine; each was read in the code and held, and each fix has the check that failed without it.
+
+* **The mirror's black** (`mirrorHalf`): a light file's dark half took the dark half's ink, near white, as its terminal
+  black — black and white one in the drawer. A dark half's black is its seed's grey now; a light half's, its ink, as
+  before. → `theme-maker.mjs` (`peix.themeMirror`).
+* **A hand-edited theme the board cannot read is kept** (`keepUnread` in `saveConfig`): read loosely it was left out,
+  and the next save of anything — a project's colour — wrote `themes` without it, gone from the file. Kept now, as
+  written, till fixed by hand; one the board read and you deleted still goes. → `themes-setup.test.mjs`.
+* **Over the cap a PUT is refused** (`THEMES_MAX` 40, `EDITS_MAX` 64), not cut short with a 200; the file's are still
+  read up to it. → `themes-setup.test.mjs`.
+* **The grid closed while the setup is asked previews nothing** (`themeStay`): Duplicate, Delete or Reset, then Esc
+  before the answer, left the board wearing the tile selected till ⌥⌘Y was opened and closed again. → `theme-edit.mjs`,
+  its PUT held back so the close comes first.
+* **Undo puts back where the colours started** (`tmSnapshot`: `base`, `from`, `fromName`, `imp`): a new start undone
+  kept its select, its count and its Revert at the new one; a hue undone closes its editor; the paste box left, or a
+  file, ends an import's step (`tmStepEnd`). → `theme-maker.mjs`.
+* **base16-xresources reads** (`readTheme`): its `#define base00 #181818` were comments, one taken for the name, and
+  `*.color0: base00` no colour. The defines are the values their names stand for. → `theme-maker.mjs`.
+* **An edited half's hues are worn** (`editSync`): Black, Softened, Flashbang and the board's own keep a project's
+  colour as set (`asSet`), so their hues, changed, did nothing; a `proj` changed lifts it. → `themes.mjs`.
+* **A seed's box acts on a whole `#rrggbb`**, as the colour editor's: `#1a2` on the way to `#1a2b3c` made both halves
+  of `#11aa22`. → `theme-maker.mjs`.
+* **Two raw numbers say why** (the slider's pill, the ＋'s glyph), as the tokens' rule asks.
+* **Open**: `theme-maker.mjs` is flaky under chrome-headless-shell, before these fixes as after (*the draft worn*, *the
+  board behind still Gruvbox*, about one run in three); a second run passes. Not chased here.
+
 ## Decisions of 2026-12-01, later — the tab's icon, a file and the app's own
 
 Pedro, of the inline icon (2026-11-28): *"why couldnt we send it via an ico file?"*, then *"implement it and restart the

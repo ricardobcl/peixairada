@@ -7,7 +7,8 @@
 // its own file, one meant for a half that has its own refused; Paint on the board names the ground clicked and changes it there. Save puts
 // it in the setup (the server refuses a half that is not whole), wears it, and a reload's first paint is it; the picker
 // shows it in Yours, and its menu (2026-11-28) edits it and deletes it — the board's own worn again — and makes one of
-// yours from one of the board's (Duplicate as yours), the selection where it was.
+// yours from one of the board's (Duplicate as yours), the selection where it was. And (2026-12-02): base16-xresources'
+// #defines read, a mirrored dark half's black dark, a seed half typed no seed, Undo over a new start puts the start back.
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { makeFixture } from '../fixture.mjs';
@@ -174,6 +175,29 @@ export default async function (ctx) {
     'a file of no colours says so',
   );
 
+  // base16-xresources (2026-12-02): its keys name `#define`s, none of which is the theme's name
+  const xdefs = await ctx.peix(
+    `themeRead(${JSON.stringify(`! Base16 Harbour\n${SIXTEEN.map((hex, index) => `#define base${String(index).padStart(2, '0')} #${hex}`).join('\n')}\n*.foreground: base07\n*.background: #101820\n${SIXTEEN.map((hex, index) => `*.color${index}: base${String(index).padStart(2, '0')}`).join('\n')}`)})`,
+  );
+
+  ctx.assert.equal(xdefs.format, 'Xresources', 'base16-xresources: read');
+  ctx.assert.equal(xdefs.name, 'Base16 Harbour', 'its name its comment’s, not a #define');
+
+  ctx.assert.deepEqual(
+    xdefs.ansi,
+    SIXTEEN.map(hex => `#${hex}`),
+    'the sixteen through their #defines',
+  );
+
+  // the mirror's black (2026-12-02): a light file's dark half keeps its black dark, a dark file's light half its ink
+  const luma = hex => [1, 3, 5].reduce((sum, at) => sum + parseInt(hex.slice(at, at + 2), 16), 0) / 3;
+  const mirroredDark = await ctx.peix(`themeMirror(${JSON.stringify(HARBOUR_DAY)})`);
+  const mirroredLight = await ctx.peix(`themeMirror(${JSON.stringify(HARBOUR)})`);
+
+  ctx.assert.ok(luma(mirroredDark.ansi[0]) < luma(mirroredDark.ansi[7]), 'the dark half’s black under its white');
+  ctx.assert.ok(luma(mirroredDark.ansi[0]) < 160, `the dark half’s black no light ink (${mirroredDark.ansi[0]})`);
+  ctx.assert.equal(mirroredLight.ansi[0], mirroredLight.ink, 'the light half’s black its ink');
+
   // ⌥⌘Y › ＋ New theme: the maker, From colours on Deep sea's; the board wears its dark half, the dialog no veil
   await ctx.key('KeyY');
   await ctx.waitFor(`document.querySelector('#themes').open`, { what: 'the picker' });
@@ -226,6 +250,14 @@ export default async function (ctx) {
     what: 'the ground typed',
   });
 
+  // a ground half typed is no ground (2026-12-02): #1a2 on the way to a colour makes nothing
+  await ctx.evaluate(
+    `(box => { box.value = '#1a2'; box.dispatchEvent(new Event('input', { bubbles: true })); })(document.querySelector('#tmaker .tmhex[data-seed="ground"]'))`,
+  );
+
+  await frame();
+  ctx.assert.equal(await root('--bg'), '#1a1f17', 'three digits typed: the ground as it was');
+
   // From a theme: Catppuccin, its accent a step lighter, counted; Undo takes it back
   await click('#tmaker .tmtab[data-tab="theme"]');
 
@@ -264,6 +296,26 @@ export default async function (ctx) {
   await frame();
   ctx.assert.equal(await root('--accent'), '#cba6f7', 'Undo: the accent as it was — the drag one step');
   ctx.assert.match(await text('#tmCount'), /Nothing changed/, 'and nothing counted');
+
+  // Undo over a new start (2026-12-02): the start back with the colours, its count and its Revert
+  await slide(2, 30);
+  await frame();
+  ctx.assert.match(await text('#tmCount'), /^1 colour changed/, 'one colour changed again');
+
+  await ctx.evaluate(
+    `(s => { s.value = 'nord'; s.dispatchEvent(new Event('change', { bubbles: true })); })(document.querySelector('#tmBase'))`,
+  );
+
+  await frame();
+  ctx.assert.equal(await root('--bg'), '#2e3440', 'Nord’s ground');
+  await click('#tmUndo');
+  await frame();
+  ctx.assert.equal(await root('--bg'), '#1e1e2e', 'Undo: Catppuccin’s ground again');
+  ctx.assert.equal(await ctx.evaluate(`document.querySelector('#tmBase').value`), 'catppuccin', 'and its start');
+  ctx.assert.match(await text('#tmCount'), /^1 colour changed/, 'counted against Catppuccin');
+  await click('#tmUndo');
+  await frame();
+  ctx.assert.match(await text('#tmCount'), /Nothing changed/, 'one more Undo: nothing changed');
 
   // a syntax colour by its chip
   await click('#tmaker .tmc[data-k="hl:1"]');

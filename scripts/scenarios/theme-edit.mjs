@@ -7,7 +7,8 @@
 // Reset ask in it, the question staying up under the mouse (2026-11-28: it vanished), Keep closing the menu (2026-11-29); one of yours
 // deleted, the board's edit dropped, the selection where it was. Nothing typed for matches: *no theme matches*, no ＋.
 // A file imported over one of the board's (2026-11-29: saving did nothing) is saved as your edit of it, the half with no
-// file as the board has it. A half the family has from the board's own, changed, is the family's (2026-11-29).
+// file as the board has it. A half the family has from the board's own, changed, is the family's (2026-11-29). The grid
+// closed before a Duplicate is answered leaves the board on what is worn (2026-12-02).
 export const meta = { server: true, fixture: 'auto', prefs: { skinFollow: false, look: 'dark' } };
 
 // a dark half as Ghostty writes it
@@ -188,6 +189,37 @@ export default async function (ctx) {
   ctx.assert.equal(await ctx.evaluate(`document.querySelector('#thmenu').hidden`), true, 'Esc: the menu away');
   ctx.assert.equal(await ctx.evaluate(`document.querySelector('#themes').open`), true, '…the grid still up');
   ctx.assert.equal(await ctx.evaluate(`document.activeElement?.id`), 'themeq', 'the keys back in the box');
+
+  // Duplicate, the grid closed before the setup answers (2026-12-02): the board stays on what is worn, not the tile
+  // selected — Kanagawa, shown behind
+  await press(`${tile('Kanagawa')}.querySelector('.tt')`);
+  ctx.assert.equal(await sel(), 'Kanagawa', 'Kanagawa selected');
+  ctx.assert.notEqual(await skin(), worn, '…and shown behind');
+  await press(`${tile('Kanagawa')}.querySelector('.tmore')`);
+  await ctx.waitFor(`!document.querySelector('#thmenu').hidden`, { what: 'Kanagawa’s menu' });
+
+  // the setup's answer held back 400 ms, so the grid is closed, its close event and all, before it comes
+  await ctx.evaluate(
+    `(fetch => { window.fetch = (...ask) => new Promise(done => setTimeout(done, 400)).then(() => fetch(...ask)); window.__fetch = fetch; })(window.fetch)`,
+  );
+
+  await ctx.evaluate(
+    `([...document.querySelectorAll('#thmenu button')].find(b => b.textContent.startsWith('Duplicate')).click(), document.querySelector('#themes').close())`,
+  );
+
+  await ctx.waitFor(`Object.keys(window.peix.prefs().themesMade || {}).length === 2`, { what: 'the copy heard' });
+  await ctx.evaluate(`window.fetch = window.__fetch`);
+  await ctx.settle();
+  ctx.assert.equal(await skin(), worn, 'closed mid-save: the board on the theme worn');
+
+  const back = await ctx.server.api('api/config', {
+    method: 'PUT',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ themes: { custom: { harbour: { name: 'Harbour', dark: half('#101820'), light: null } } } }),
+  });
+
+  ctx.assert.equal(back.status, 200);
+  await open(1);
 
   // Ctrl+E (⌘E's stand-in where there is no ⌘) on the one selected: the maker on Tokyo Night, as the board has it
   await press(`${tile('Tokyo Night')}.querySelector('.tt')`);

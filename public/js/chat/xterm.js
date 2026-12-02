@@ -577,6 +577,7 @@ window.peix = {
   details: () => detailsText(), // About's Copy details (2026-11-04), its text with no clipboard touched
   skins: () => Object.entries(SKINS).map(([name, skin]) => [name, skin.dark]), // the picker's themes, each with its appearance (2026-11-01: the inks' check)
   themeRead: text => readTheme(text), // the maker's Import (2026-11-28): a terminal's theme as read, for the formats' check
+  themeMirror: text => (made => mirrorHalf(made.half, made.dark))(importHalf(readTheme(text))), // the other half an import mirrors (2026-12-02)
   spFall: () => (spFall(true), document.querySelectorAll('#spsky .spfall').length), // Space's falling star, now (2026-11-18): the harness's, which cannot wait the minute
   spVisit: () => (spVisit(true), document.querySelector('#spsky .spvis')?.className || ''), // a planet or comet, now (2026-11-19)
   ze: () => ze, // ⌥⌘Z's game (2026-10-30), live: a scenario drops into its round what it needs to meet

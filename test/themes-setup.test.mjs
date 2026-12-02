@@ -3,10 +3,11 @@
 // here: cleanSetup keeps a whole theme and says what is wrong with one that is not (a PUT), drops it (the file's), and a
 // theme saved is the setup's — in the file, after a restart. The board's changed (2026-11-28, `themes.edits`): only the
 // colours changed, a list whole, kept; a half with none, or an edit with none, gone; one of yours, or a stray key, refused.
+// Over the cap a PUT is refused; a theme in the file that does not read is kept there by a save of anything (2026-12-02).
 import './env.mjs'; // first: server.mjs reads where its state lives as it is imported
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { startTestServer } from '../lib/testserver.mjs';
 
 const { cleanSetup } = await import('../server.mjs');
@@ -88,6 +89,18 @@ test('cleanSetup: a theme of yours whole, or refused saying why (2026-11-28)', (
 
   assert.deepEqual(cleanSetup({ themes: null }, true).setup.themes, { custom: {}, edits: {} }, 'null is none');
 
+  const many = Object.fromEntries(
+    Array.from({ length: 41 }, (_, index) => [`t${index}`, { name: `T${index}`, dark: half() }]),
+  );
+
+  refused(many, /40 themes at most/, 'over the cap a PUT is refused, not cut short (2026-12-02)');
+
+  assert.equal(
+    Object.keys(cleanSetup({ themes: { custom: many } }).setup.themes.custom).length,
+    40,
+    'the file’s: 40 read',
+  );
+
   assert.deepEqual(
     Object.keys(
       cleanSetup({ themes: { custom: { good: { name: 'Good', dark: half() }, bad: { name: 'Bad' } } } }).setup.themes
@@ -159,6 +172,45 @@ test('a theme saved is the setup’s: in the file, after a restart', { timeout: 
       (await srv.api('api/config')).body.themes.edits,
       { nord: { dark: { accent: '#ff8800' } } },
       'an edit too',
+    );
+
+    // a hand edit the board cannot read (2026-12-02): not shown, and not deleted by the next save of anything else
+    const broken = { name: 'Broken', dark: { ...half(), proj: [] } };
+    const nordBad = { dark: { accent: 'orange' } };
+
+    writeFileSync(
+      put.body.config.file,
+      JSON.stringify({ ...file, themes: { custom: { ...file.themes.custom, broken }, edits: { nord: nordBad } } }),
+    );
+
+    await srv.restart();
+    assert.deepEqual(Object.keys((await srv.api('api/config')).body.themes.custom), ['harbour'], 'not shown');
+
+    const other = await srv.api('api/config', {
+      method: 'PUT',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ projects: { 'blue-repo': { color: '#3b7ddd' } } }),
+    });
+
+    assert.equal(other.status, 200);
+    const after = JSON.parse(readFileSync(put.body.config.file, 'utf8'));
+
+    assert.deepEqual(after.themes.custom.broken, broken, 'a theme that does not read, kept in the file');
+    assert.deepEqual(after.themes.edits.nord, nordBad, 'an edit too');
+    assert.equal(after.themes.custom.harbour.name, 'Harbour', 'the rest as they were');
+
+    const dropped = await srv.api('api/config', {
+      method: 'PUT',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ themes: { custom: {}, edits: {} } }),
+    });
+
+    assert.equal(dropped.status, 200);
+
+    assert.deepEqual(
+      Object.keys(JSON.parse(readFileSync(put.body.config.file, 'utf8')).themes.custom),
+      ['broken'],
+      'one the board read and you deleted, gone; the unread one kept',
     );
   } finally {
     await srv.stop();

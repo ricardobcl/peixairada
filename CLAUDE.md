@@ -547,7 +547,7 @@ CLAUDE_DIR or above). A chat's folder in it is refused where the board would wri
   (`reloadConfig`, `CONFIG_POLL_MS`); one that does not parse is the config's `error`: the board keeps what it had, a
   PUT is a 409, and nothing writes over it (`saveConfig` reads it again). Keys: `roots` (`[{dir, org}]`), `quick`,
   `projects` (`{name: {abbr, color}}`), `jira` (`{site, email}`; `jiraSite`, http only on loopback), `chat` (`{repo}`),
-  `themes`. `cleanSetup` shapes it (strict for a PUT); a key never set is the default at read time (`boardConfig()`: roots from
+  `themes` (one that does not read kept as written, `keepUnread`, 2026-12-02). `cleanSetup` shapes it (strict for a PUT); a key never set is the default at read time (`boardConfig()`: roots from
   `ORG_DIR` / `ORG`). `GET/PUT /api/config` (a PUT replaces the keys it gives), a `config` event, `configChanged()`.
   **`ask` is the first run** (no roots set or in the environment): `#welcome` (`welcomeSync`) from `GET
   /api/config/suggest` (`suggestRoots`); Skip is `roots: []`, Esc puts it off; `create: true` (the welcome's only)

@@ -1,7 +1,7 @@
 // Themes (2026-10-10), in families (2026-11-01, round XVII): a theme is a dark half and a light half, and Settings ›
 // Appearance (Auto · Dark · Light) picks the half. A project painted blue in the setup and a chat in it. What this
 // checks: ⌥⌘Y opens the grid of families on the one worn (the board's own); typing finds Black — the board's own on
-// true black, its projects' colours as set —, an arrow previews the next, Tokyo Night — the root wears its data-skin,
+// true black, its projects' colours as set till its hues are edited (2026-12-02) —, an arrow previews the next, Tokyo Night — the root wears its data-skin,
 // the tokens follow, the card's blue moves to the theme's own blue, the frame round the chat is the theme's darkest
 // (every theme framed, round XVII's C1) — and Esc puts the board's own back. ⏎ wears a family in the appearance picked
 // (2026-10-12): Dark stays dark when the system turns light, Light is light in a dark system, a reload keeps it, and
@@ -477,6 +477,32 @@ export default async function (ctx) {
 
   await media(true);
   await ctx.waitFor(`document.documentElement.dataset.skin === 'black'`, { what: 'Black in the dark' });
+
+  // Black keeps a project's colour as set (asSet) — till its hues are changed (2026-12-02): then they are worn
+  const setThemes = async edits => {
+    const themes = (await ctx.server.api('api/config')).body.themes;
+
+    const put = await ctx.server.api('api/config', {
+      method: 'PUT',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ themes: { ...themes, edits } }),
+    });
+
+    ctx.assert.equal(put.status, 200);
+  };
+
+  ctx.assert.equal(await repo(), BLUE, 'Black: the blue project its own blue');
+  await setThemes({ black: { dark: { proj: ['#e0442a'] } } });
+  await ctx.waitFor(`document.documentElement.dataset.skin === 'ed-black-dark'`, { what: 'Black as edited' });
+
+  await ctx.waitFor(
+    `document.querySelector('#slist > .card[data-id="${chat.id}"]')?.style.getPropertyValue('--repo') === '#e0442a'`,
+    { what: 'the edited hue on the card' },
+  );
+
+  await setThemes({});
+  await ctx.waitFor(`document.documentElement.dataset.skin === 'black'`, { what: 'Black as it ships' });
+  ctx.assert.equal(await repo(), BLUE, 'the edit gone: its own blue again');
 
   // a tile clicked is the arrows' move (2026-11-28): selected and shown behind, the grid still up, the keys back in the
   // box — an arrow walks on from it, ⏎ wears it. Another tile's theme spreads in a circle from that tile's centre, by a

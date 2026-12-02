@@ -1245,6 +1245,8 @@ function editSync(edits, heard = true) {
         ...shipped,
         ...(named && { name: `${FAMILIES[family].name} ${half === 'dark' ? 'Dark' : 'Light'}` }),
         ...edit[half],
+        // its hues changed, the projects wear them (2026-12-02): a half that kept them as set (asSet) did not
+        ...(edit[half].proj && { asSet: false }),
         dark: half === 'dark',
       };
 
@@ -1867,6 +1869,8 @@ $('#thmenu').addEventListener('click', event => {
 
 /** After the menu's change, the grid on the tile selected before it — the theme worn if that one went. */
 function themeStay(family) {
+  // the grid closed while the setup was asked (2026-12-02): drawn, it would preview a tile on a board left wearing it
+  if (!$('#themes').open) return;
   themePick.want = FAMILIES[family] ? family : prefs.theme;
   themesRender();
 }

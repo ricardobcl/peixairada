@@ -190,7 +190,12 @@ export function cleanSetup(config, strict = false, toMake = new Set()) {
       if (custom != null && !isMap(custom)) {
         if (strict) return fail('themes.custom: expected {id: {name, dark, light}}');
       } else {
-        for (const [id, theme] of Object.entries(custom ?? {}).slice(0, THEMES_MAX)) {
+        const all = Object.entries(custom ?? {});
+
+        // over the cap, a PUT is refused rather than cut short (2026-12-02); the file's are read up to it
+        if (strict && all.length > THEMES_MAX) return fail(`themes.custom: ${THEMES_MAX} themes at most`);
+
+        for (const [id, theme] of all.slice(0, THEMES_MAX)) {
           const cleaned = cleanTheme(id, theme);
 
           if (cleaned.error) {
@@ -205,7 +210,11 @@ export function cleanSetup(config, strict = false, toMake = new Set()) {
       if (edits != null && !isMap(edits)) {
         if (strict) return fail('themes.edits: expected {theme: {dark, light}}');
       } else {
-        for (const [family, edit] of Object.entries(edits ?? {}).slice(0, EDITS_MAX)) {
+        const all = Object.entries(edits ?? {});
+
+        if (strict && all.length > EDITS_MAX) return fail(`themes.edits: ${EDITS_MAX} at most`);
+
+        for (const [family, edit] of all.slice(0, EDITS_MAX)) {
           const cleaned = cleanEdit(family, edit);
 
           if (cleaned.error) {
@@ -339,6 +348,26 @@ function cleanTheme(id, theme) {
   return { theme: out };
 }
 
+/** The themes to write, and every one in the file that does not read (2026-12-02): a hand edit the board cannot wear is
+ *  not seen, so not deleted either — it went at the next save of anything. One the board reads and dropped is gone. */
+function keepUnread(themes, was) {
+  const isMap = value => !!value && typeof value === 'object' && !Array.isArray(value);
+
+  if (!themes || !isMap(was)) return themes;
+  const custom = { ...themes.custom };
+  const edits = { ...themes.edits };
+
+  for (const [id, theme] of Object.entries(isMap(was.custom) ? was.custom : {})) {
+    if (!(id in custom) && cleanTheme(id, theme).error) custom[id] = theme;
+  }
+
+  for (const [family, edit] of Object.entries(isMap(was.edits) ? was.edits : {})) {
+    if (!(family in edits) && cleanEdit(family, edit).error) edits[family] = edit;
+  }
+
+  return { custom, edits };
+}
+
 /** A Jira site as its origin — https://acme.atlassian.net — or null; http only on this Mac (a test's fake). */
 export function jiraSite(input) {
   if (typeof input !== 'string' || !input.trim()) return null;
@@ -421,12 +450,13 @@ export function saveConfig() {
   if ('jira' in setup) out.jira = setup.jira;
   if ('chat' in setup) out.chat = setup.chat;
   if ('lunch' in setup) out.lunch = setup.lunch;
-  if ('themes' in setup) out.themes = setup.themes;
   const read = readConfigFile();
 
   // a file that broke since it was read (a hand edit) is never written over (2026-11-27): its keys would go with it
   if (read.error) return read.error;
   const was = read.setup || {};
+
+  if ('themes' in setup) out.themes = keepUnread(setup.themes, was.themes);
   let real = CONFIG_FILE; // a symlink's target, a dangling one's too
 
   try {

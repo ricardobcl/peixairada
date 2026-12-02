@@ -382,11 +382,18 @@ function readTheme(text) {
     );
 
     let section = '';
+    const macros = {}; // base16-xresources' `#define base00 #181818`, its keys naming them (2026-12-02)
 
     for (const raw of flatArrays.split('\n')) {
       const line = raw.trim();
 
       if (!line) continue;
+      const define = /^#define\s+(\S+)\s+(.+)$/.exec(line);
+
+      if (define) {
+        macros[define[1]] = define[2].trim();
+        continue;
+      }
 
       if (/^(#|!|\/\/|;)/.test(line) && !/^#[0-9a-f]{6}\b/i.test(line)) {
         const words = line.replace(/^(#|!|\/\/|;)+/, '').trim();
@@ -435,7 +442,8 @@ function readTheme(text) {
 
       if (!pair) continue;
       const key = pair[1].trim();
-      const value = pair[2].replace(/\s+#.*$/, '').trim();
+      const said = pair[2].replace(/\s+#.*$/, '').trim();
+      const value = macros[said] ?? said;
 
       if (/^(name|scheme|theme)$/i.test(key) && !colourIn(value)) {
         name ||= value.replace(/^["']|["']$/g, '');
@@ -562,8 +570,14 @@ function mirrorHalf(half, dark) {
     spend: half.spend,
     hl: half.hl.map(hex => fit(hex, [rgbOf(other.code)])),
     proj: [...half.proj],
+    // the black: a light half's ink, a dark half's own grey — its ink there is near white, and black and white were one
+    // (2026-12-02)
     ansi: half.ansi.map((hex, index) =>
-      index === 0 ? other.ink : index === 7 || index === 15 ? other.ansi[index] : fit(hex, [rgbOf(other.code)]),
+      index === 0 && dark
+        ? other.ink
+        : index === 0 || index === 7 || index === 15
+          ? other.ansi[index]
+          : fit(hex, [rgbOf(other.code)]),
     ),
   };
 }
@@ -599,8 +613,11 @@ const tmHalf = () => maker.halves[maker.half];
 const tmInks = half => themeInks({ ...half, dark: maker.half === 'dark' });
 const tmDraftKey = half => `draft-${half}`;
 
+// where the colours started too (2026-12-02): a start changed and undone left Back to, the count and Revert at the new one
 function tmSnapshot() {
-  return JSON.stringify({ halves: maker.halves, seed: maker.seed, seeded: maker.seeded });
+  const { halves, seed, seeded, base, from, fromName, imp } = maker;
+
+  return JSON.stringify({ halves, seed, seeded, base, from, fromName, imp });
 }
 
 /** Before a change: what was, for Undo — one step a drag, or a run of typing, on one colour: its `change` (the slider
@@ -619,7 +636,8 @@ function tmUndo() {
   if (!was) return;
   Object.assign(maker, JSON.parse(was));
   maker.took = { key: '', at: 0 };
-  maker.lch = maker.sel && tmHalf() ? degOf(tmGet(tmHalf(), maker.sel) || '#808080') : null;
+  if (maker.sel && !(tmHalf() && tmGet(tmHalf(), maker.sel))) maker.sel = null; // a hue undone, its editor closed
+  maker.lch = maker.sel ? degOf(tmGet(tmHalf(), maker.sel)) : null;
   makerDraw();
   makerWear();
   if (maker.painting) paintDraw();
@@ -1289,8 +1307,10 @@ $('#tmaker').addEventListener('input', event => {
 
   if (target.dataset.seed) {
     const hex = target.type === 'color' ? target.value : colourIn(target.value);
+    // typed, only a whole #rrggbb, as the colour editor's box (2026-12-02): #1a2 on the way made both halves of #11aa22
+    const whole = target.type === 'color' || /^#?[0-9a-f]{6}$/i.test(target.value.trim());
 
-    if (!hex || !/^#[0-9a-f]{6}$/.test(hex) || maker.seed[target.dataset.seed] === hex) return;
+    if (!hex || !whole || maker.seed[target.dataset.seed] === hex) return;
     tmTake(`seed:${target.dataset.seed}`);
     maker.seed[target.dataset.seed] = hex;
     const made = seedHalves(maker.seed);
@@ -1340,8 +1360,9 @@ $('#tmaker').addEventListener('input', event => {
   }
 });
 
+// the paste box left ends its import's step too (2026-12-02): every import after the first was one with it
 const tmStepEnd = event => {
-  if (event.target.closest('.tmed, .tmseed')) maker.took = { key: '', at: 0 };
+  if (event.target.closest('.tmed, .tmseed, #tmPaste')) maker.took = { key: '', at: 0 };
 };
 
 $('#tpaint').addEventListener('change', tmStepEnd);
@@ -1367,6 +1388,7 @@ $('#tmaker').addEventListener('change', event => {
     file.text().then(text => {
       maker.imp[maker.half].text = text;
       if (!maker.named) maker.name = file.name.replace(/\.[^.]+$/, '').slice(0, 40);
+      maker.took = { key: '', at: 0 }; // a file a step of its own
       tmImport();
     });
 
