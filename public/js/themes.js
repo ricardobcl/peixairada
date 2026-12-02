@@ -1280,7 +1280,11 @@ const centreOf = el => {
 };
 
 function revealFrom(pt, change) {
-  if (!pt || !document.startViewTransition || matchMedia('(prefers-reduced-motion: reduce)').matches) return change();
+  if (!pt || !document.startViewTransition || matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    change();
+    return null;
+  }
+
   const radius = Math.hypot(Math.max(pt.x, innerWidth - pt.x), Math.max(pt.y, innerHeight - pt.y));
   const vt = document.startViewTransition(change);
 
@@ -1299,6 +1303,8 @@ function revealFrom(pt, change) {
       noteMotion(null, 'look');
     })
     .catch(() => {});
+
+  return vt;
 }
 
 const isSkin = skin => !!SKINS[skin] || skin === 'own-dark' || skin === 'own-light';
@@ -1533,7 +1539,7 @@ $('#themeBtn').addEventListener('click', () => {
 // ⌥⌘Y: the grid, a tile a family. The arrows or a click move and the board behind follows, in its half of the
 // appearance worn; ⏎ alone wears it (2026-11-28: a click wore it and closed the grid); Esc, or a click on the backdrop,
 // puts back what was worn. A tile's ⋯ or a right-click is its menu (themeMenu). `want`: a family to select once drawn.
-const themePick = { list: [], sel: 0, kept: false, back: false, want: null };
+const themePick = { list: [], sel: 0, kept: false, back: false, want: null, spreading: null };
 
 const miniSkin = (family, fam, index) => {
   const dark = darkNow();
@@ -1653,7 +1659,7 @@ function themesOpen({ back = false } = {}) {
   $('#themeq').focus();
 }
 
-// ⏎ keeps what the grid is already showing, so nothing is revealed.
+// ⏎ wears what the grid is showing — at once: the circle is a theme's switch, not its wearing (2026-12-01).
 function themeKeep() {
   const [family] = themePick.list[themePick.sel] || [];
 
@@ -1667,7 +1673,33 @@ function themeKeep() {
   reskin(); // the close event comes a task later
 }
 
+// Another theme shown spreads over the board in a circle from its tile's centre (2026-12-01; main's circle, which a
+// pick made, moved from the wearing to the switch): a click on another tile, an arrow — not a key held, whose repeats
+// would cut each circle short. Typing, Esc and ⏎ change the board at once. `spreading`: the circle while it runs.
+function themeShow(index, spread = true) {
+  if (index === themePick.sel) return;
+  const from = spread ? centreOf($(`#themegrid .tt[data-i="${index}"]`)) : null;
+
+  themePick.sel = index;
+  const vt = revealFrom(from, () => $('#themes').open && themesRender());
+
+  themePick.spreading = vt;
+  vt?.finished.finally(() => themePick.spreading === vt && (themePick.spreading = null)).catch(() => {});
+}
+
+/** A tile clicked: the second of a double-click on the one selected wears it, else it is shown. */
+function themeTileClick(button, detail) {
+  // a double-click is ⏎ on it (2026-11-29): the first click selected and showed it, the second wears it. By the click's
+  // count, not dblclick: each click redraws the grid, so dblclick's tile is out of it and never bubbles here
+  if (detail === 2 && +button.dataset.i === themePick.sel) return themeKeep();
+
+  // a click is the arrows' move: selected and shown behind, the keys back in the box for ⏎ (2026-11-28)
+  themeShow(+button.dataset.i);
+  $('#themeq').focus({ preventScroll: true });
+}
+
 $('#themes').addEventListener('close', () => {
+  themePick.spreading?.skipTransition(); // a circle still growing ends with the grid, not round what replaced it
   themeMenuClose();
   skinPreview = undefined;
   reskin();
@@ -1694,15 +1726,39 @@ $('#themes').addEventListener('click', event => {
 
   if (!button) return;
 
-  // a double-click is ⏎ on it (2026-11-29): the first click selected and showed it, the second wears it. By the click's
-  // count, not dblclick: each click redraws the grid, so dblclick's tile is out of it and never bubbles here
-  if (event.detail === 2 && +button.dataset.i === themePick.sel) return themeKeep();
-
-  // a click is the arrows' move: selected and shown behind, the keys back in the box for ⏎ (2026-11-28)
-  themePick.sel = +button.dataset.i;
-  themesRender();
-  $('#themeq').focus({ preventScroll: true });
+  themeTileClick(button, event.detail);
 });
+
+// While a circle grows (460 ms) the page's pointer is the transition's: Chrome hit-tests its root, so a click on the
+// next tile, or a double-click's second, lands on <html> — `pointer-events: none` on ::view-transition changes nothing
+// (2026-11-30). Such a click is the grid's part under the pointer, found by its box: a ⋯ first, it lies over its tile.
+document.addEventListener(
+  'click',
+  event => {
+    if (event.target !== document.documentElement || !themePick.spreading || !$('#themes').open) return;
+
+    const hit = selector =>
+      [...$('#themegrid').querySelectorAll(selector)].find(node => {
+        const rect = node.getBoundingClientRect();
+
+        return (
+          event.clientX >= rect.left &&
+          event.clientX <= rect.right &&
+          event.clientY >= rect.top &&
+          event.clientY <= rect.bottom
+        );
+      });
+
+    const under = hit('.tmore') || hit('.tt[data-i]');
+
+    if (!under) return;
+    event.stopPropagation();
+    if (under.matches('.tmore')) themeMenu(+under.dataset.i);
+    else if (under.id === 'themeNewTile') themeNew();
+    else themeTileClick(under, event.detail);
+  },
+  true,
+);
 
 // a tile pressed keeps the keys in the box: no focus ring on it, no flicker out of the box (WebKit gives a button none)
 $('#themegrid').addEventListener('mousedown', event => {
@@ -1921,8 +1977,7 @@ function themeStep(key) {
 $('#themeq').addEventListener('keydown', event => {
   if (/^Arrow(Up|Down|Left|Right)$/.test(event.key)) {
     event.preventDefault();
-    themePick.sel = themeStep(event.key);
-    themesRender();
+    themeShow(themeStep(event.key), !event.repeat);
   } else if (event.key === 'Enter') {
     event.preventDefault();
     themeKeep();

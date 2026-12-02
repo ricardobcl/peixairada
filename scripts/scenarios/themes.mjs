@@ -9,7 +9,8 @@
 // family typed for by its light half's name is found; a family with one half wears the board's own for the other.
 // Settings names the theme worn, a click on it the grid in its place, and Settings back once the grid closes
 // (2026-11-28). A tile clicked is an arrow's move, previewed with the grid still up, and only ⏎ wears it (2026-11-28),
-// or a double-click on it (2026-11-29);
+// or a double-click on it (2026-11-29); another theme shown, by a click or an arrow, spreads in a circle from its tile,
+// and wearing it is at once (2026-12-01);
 // a look picked in Settings spreads from where it was. A board saved with the two slots, a frame or a theme gone comes
 // over to a family.
 import { mkdirSync } from 'node:fs';
@@ -397,8 +398,30 @@ export default async function (ctx) {
   await toGrid('Catppuccin');
   await ctx.fill('#themeq', 'rose');
   await ctx.waitFor(`document.documentElement.dataset.skin === 'rose-pine'`, { what: 'Rosé Pine shown' });
+  const spreads = () => ctx.evaluate(`window.peix.motion().filter(m => m.kind === 'look').length`);
+  const beforeWorn = await spreads();
+
+  /** The circle a theme spreads in, while it runs: its centre. */
+  const circle = async () => {
+    await ctx.waitFor(`document.getAnimations().some(a => a.id === 'reveal-look')`, {
+      what: 'the circle',
+      timeout: 3000,
+    });
+
+    return ctx.evaluate(
+      `(a => /at ([\\d.]+)px ([\\d.]+)px/.exec(a.effect.getKeyframes()[0].clipPath).slice(1).map(Number))(document.getAnimations().find(a => a.id === 'reveal-look'))`,
+    );
+  };
+
+  const near = (one, two) => Math.hypot(one[0] - two[0], one[1] - two[1]) < 1;
+
   await hit('Enter', 'Enter', 13);
   await backIn('Rosé Pine worn');
+
+  // worn at once: the circle is a theme's switch, not its wearing (2026-12-01) — typing showed it at once too
+  await ctx.settle();
+  ctx.assert.equal(await spreads(), beforeWorn, 'worn from Settings at once, no circle');
+
   await ctx.waitFor(`document.documentElement.dataset.skin === 'rose-pine'`, { what: 'Rosé Pine on the board' });
   ctx.assert.equal((await prefs('theme')).theme, 'rose-pine', 'kept');
   ctx.assert.equal((await pane()).name, 'Rosé Pine', 'the row names it');
@@ -456,9 +479,10 @@ export default async function (ctx) {
   await ctx.waitFor(`document.documentElement.dataset.skin === 'black'`, { what: 'Black in the dark' });
 
   // a tile clicked is the arrows' move (2026-11-28): selected and shown behind, the grid still up, the keys back in the
-  // box — an arrow walks on from it, ⏎ wears it. A real press, the mouse's and the keyboard's, so the focus is the page's.
+  // box — an arrow walks on from it, ⏎ wears it. Another tile's theme spreads in a circle from that tile's centre, by a
+  // click or an arrow — a key held aside —, a click while one grows reaches its tile, and ⏎ wears at once (2026-12-01).
+  // A real press, the mouse's and the keyboard's, so the focus is the page's.
   const looks = () => ctx.evaluate(`window.peix.motion().filter(m => m.kind === 'look').length`);
-  const looked = await looks();
 
   await ctx.key('KeyY');
   await ctx.waitFor(`document.querySelector('#themes').open`, { what: 'the grid, to click in' });
@@ -469,7 +493,15 @@ export default async function (ctx) {
 
   const selName = () => ctx.evaluate(`document.querySelector('#themegrid .tt.sel .nmt').textContent`);
 
+  const centreOf = el =>
+    ctx.evaluate(`(r => [r.left + r.width / 2, r.top + r.height / 2])((${el}).getBoundingClientRect())`);
+
+  const tokyoAt = await centreOf(tile('Tokyo Night'));
+
   await press(tile('Tokyo Night'));
+  const fromTokyo = await circle();
+
+  ctx.assert.ok(near(fromTokyo, tokyoAt), `a click's circle from its tile's centre: ${fromTokyo} for ${tokyoAt}`);
 
   await ctx.waitFor(`document.documentElement.dataset.skin === 'tokyo-night'`, {
     what: 'Tokyo Night shown behind the grid',
@@ -482,24 +514,59 @@ export default async function (ctx) {
   await ctx.settle();
   await ctx.shot('clicked');
 
-  // another click, another preview: still nothing kept
+  // another click, another preview: still nothing kept — and a click while its circle grows reaches its tile, not the
+  // transition's root
   await press(tile('Gruvbox'));
   await ctx.waitFor(`document.documentElement.dataset.skin === 'gruvbox'`, { what: 'Gruvbox shown instead' });
   ctx.assert.equal((await prefs('theme')).theme, 'black', 'still not worn');
+  await press(tile('Everforest'));
 
-  // the arrows walk on from the tile clicked
-  const after = await ctx.evaluate(
-    `(i => document.querySelector('#themegrid .tt[data-i="' + (i - 1) + '"] .nmt').textContent)(+document.querySelector('#themegrid .tt.sel').dataset.i)`,
+  await ctx.waitFor(`document.querySelector('#themegrid .tt.sel .nmt').textContent === 'Everforest'`, {
+    what: 'Everforest, clicked while Gruvbox spread',
+  });
+
+  await ctx.settle();
+
+  // the arrows walk on from the tile clicked, spreading from the tile they reach
+  const [after, afterAt] = await ctx.evaluate(
+    `(b => [b.querySelector('.nmt').textContent, (r => [r.left + r.width / 2, r.top + r.height / 2])(b.getBoundingClientRect())])(document.querySelector('#themegrid .tt[data-i="' + (+document.querySelector('#themegrid .tt.sel').dataset.i - 1) + '"]'))`,
   );
 
   await hit('ArrowLeft', 'ArrowLeft', 37);
+  const fromArrow = await circle();
+
+  ctx.assert.ok(near(fromArrow, afterAt), `an arrow's circle from the tile it reaches: ${fromArrow} for ${afterAt}`);
 
   await ctx.waitFor(`document.querySelector('#themegrid .tt.sel .nmt').textContent === ${JSON.stringify(after)}`, {
-    what: `← from Gruvbox to ${after}`,
+    what: `← from Everforest to ${after}`,
   });
+
+  // a key held: its repeats move at once
+  await ctx.settle();
+  const held = await looks();
+
+  for (const type of ['rawKeyDown', 'keyUp']) {
+    await ctx.send('Input.dispatchKeyEvent', {
+      type,
+      key: 'ArrowRight',
+      code: 'ArrowRight',
+      windowsVirtualKeyCode: 39,
+      autoRepeat: type === 'rawKeyDown',
+    });
+  }
+
+  await ctx.waitFor(`document.querySelector('#themegrid .tt.sel .nmt').textContent === 'Everforest'`, {
+    what: '→ held, back to Everforest',
+  });
+
+  await ctx.settle();
+  ctx.assert.equal(await looks(), held, 'a key held moves at once, no circle');
 
   await press(tile('Tokyo Night'));
   await ctx.waitFor(`document.documentElement.dataset.skin === 'tokyo-night'`, { what: 'Tokyo Night again' });
+  await ctx.settle();
+  const shown = await looks();
+
   await hit('Enter', 'Enter', 13);
 
   await ctx.waitFor(
@@ -508,9 +575,11 @@ export default async function (ctx) {
   );
 
   ctx.assert.equal((await prefs('theme')).theme, 'tokyo-night', 'kept');
-  ctx.assert.equal(await looks(), looked, 'nothing spread in a circle: the board already showed it');
+  await ctx.settle();
+  ctx.assert.equal(await looks(), shown, '⏎ wears at once, no circle');
 
-  // a tile double-clicked is ⏎ on it (2026-11-29): the real mouse's two presses, the second a double click
+  // a tile double-clicked is ⏎ on it (2026-11-29): the real mouse's two presses, the second a double click — its first
+  // starts a circle, its second wears the theme and ends it with the grid
   await ctx.key('KeyY');
   await ctx.waitFor(`document.querySelector('#themes').open`, { what: 'the grid, to double-click in' });
   await ctx.settle();
@@ -538,14 +607,25 @@ export default async function (ctx) {
   });
 
   ctx.assert.equal((await prefs('theme')).theme, 'gruvbox', 'kept by the double-click');
-  ctx.assert.equal(await looks(), looked, 'nothing spread in a circle here either');
+
+  // nothing left of the circle round the grid gone: no transition takes the pointer (it hit-tests the root while one runs)
+  ctx.assert.equal(
+    await ctx.evaluate(
+      `(r => document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)?.closest('#sbar') ? 'the bar' : document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)?.tagName)(document.querySelector('#sbar').getBoundingClientRect())`,
+    ),
+    'the bar',
+    'no circle left growing round the grid gone',
+  );
 
   // a look picked in Settings spreads in a circle from where it was (2026-10-11): a view transition
+  await ctx.settle();
+  const beforeLook = await looks();
+
   await settingsUp();
   await press(`document.querySelector('#lookPick [data-look="light"]')`);
   await ctx.waitFor(`document.documentElement.dataset.theme === 'light'`, { what: 'Light from its button' });
 
-  await ctx.waitFor(`window.peix.motion().filter(m => m.kind === 'look').length > ${looked}`, {
+  await ctx.waitFor(`window.peix.motion().filter(m => m.kind === 'look').length > ${beforeLook}`, {
     what: 'spread from the button (the transition is ready a frame after its change)',
     timeout: 3000,
   });
