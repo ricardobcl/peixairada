@@ -54,10 +54,11 @@ the 1 Dec, no?"* and *"I see on the claude ai resets fri, jan 1 12AM GMT +0"*.
   (the credentials' `subscriptionType`, read with the token), the documented month: *"monthly spend resets at 00:00
   UTC on the first of each calendar month"* (the Spend Limits API), the reset claude.ai shows; else none, no pace —
   Pro's and Max's is documented nowhere.
-* **A paced graph is drawn to the pace where the clock stands** (`paceNow` in `uGraph`), the diagonal cut where it
-  leaves the top: $2.85 against a pace of $16 was a floor under $500.
+* **A paced graph keeps its cap for its top**, the diagonal corner to corner. Drawn to the pace where the clock stood
+  (`paceNow`), a day in the diagonal left the top at the axis' edge, squeezed there with the polls; reverted the same
+  day — Pedro: *"Looks like this now. can you revert the change on the Y axis shrink?"*
 * Checked: `usage.test.mjs` — the UTC month, December's last second, Pro's none, the active row's; `usage-bar.mjs` —
-  a day into thirty, drawn to $20, the diagonal leaving the top at 4 %.
+  a day into thirty, drawn to its $500, the diagonal corner to corner.
 * **Open:** a month's first days fill a sliver of the graph (its x axis is the whole window); extra usage's samples
   kept with no reset stay a window of their own.
 

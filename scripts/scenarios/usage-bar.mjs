@@ -780,7 +780,7 @@ export default async function (ctx) {
   );
 
   // Extra usage with its month (2026-12-01, an Enterprise seat's: 00:00 UTC on the first, as documented): an even pace,
-  // the graph drawn to the pace where the clock stands — $16.7 a day into thirty, so $20 —, the diagonal cut at the top
+  // the graph drawn to its cap as every paced one is, the diagonal corner to corner
   await ctx.evaluate(`document.querySelector('#slist').click(); sessionStorage.setItem('usageMode', 'month')`);
   await ctx.reload();
   await board();
@@ -795,13 +795,20 @@ export default async function (ctx) {
   }))(document.querySelector('#sbar .upan .ugr'))`);
 
   ctx.assert.ok(
-    ['$20', '$500 cap, above', 'even pace', '$2.85'].every(text => out.month.texts.includes(text)),
-    `drawn to the pace, the cap above: ${JSON.stringify(out.month.texts)}`,
+    ['$500 cap', 'even pace', '$2.85'].every(text => out.month.texts.includes(text)) &&
+      !out.month.texts.includes('$20'),
+    `drawn to its cap: ${JSON.stringify(out.month.texts)}`,
   );
 
-  ctx.assert.deepEqual(out.month.even, ['16.5', '8'], 'the diagonal leaves the top at 4 % of the month ($20 of $500)');
-  ctx.assert.equal(out.month.end, 73.2, '$2.85 of $20 (84 − 0.1425 × 76)');
-  ctx.assert.match(out.month.row, /resets .*even pace 3%$/, 'its row: when it resets, and its even pace');
+  ctx.assert.deepEqual(out.month.even, ['316', '8'], 'the diagonal corner to corner');
+  ctx.assert.equal(out.month.end, 83.6, '$2.85 of $500 (84 − 0.0057 × 76)');
+
+  ctx.assert.match(
+    out.month.row,
+    /resets .*even pace 3%$/,
+    `its row: when it resets, and its even pace: ${out.month.row}`,
+  );
+
   await click();
   await ctx.evaluate(`sessionStorage.setItem('usageMode', 'edges')`);
 
