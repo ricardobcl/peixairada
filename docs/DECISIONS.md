@@ -24,6 +24,27 @@ The review of the font picker found four things, fixed on landing:
 * Checked: `term-font.mjs` on this Mac under chrome-headless-shell; `fontsHere`'s probe in WebKit (`npm run webkit`)
   finds Monaco Nerd Font, Monaco and Courier New, not a made-up name; `npm run check`.
 
+## Decisions of 2026-12-02, latest — the branch's review before its PR
+
+* **The user: "Do a review of the branch, fix & then push and open a PR."** A review of origin/main...the branch, each
+  finding read against the code.
+* **Finding — an idle session wrote a row a poll**: `five_hour` with `resets_at: null` and dated rows from a session
+  before; the last-row lookup sorted the dated series first, so no poll was ever the same series. The lookup is the
+  window's own series now (`noteSamples`: `NO_RESET`, else its reset ± `ROLL_MS`).
+* **A session or a week with no reset is not a grant** (`uNamed` in `uGrant`): its pie stays in the glyph, its row
+  says *not started*; a `limits[]` row's reset fills a named field that gave none (`usageWindows`' `add`).
+* **"No network" is fetch's own failure alone** (a TypeError with a cause): an answer the code cannot read (a 200 of
+  `null`) was retried every minute for ever; it doubles now as a refusal.
+* **Smaller**: a Forget… elsewhere drops this page's copies while a switch's save is out (`sse.js`); the tokens' scan
+  starts on the next tick, not inside the request (`scanTokens`); `db/` is this user's alone found as well as made
+  (`ownDir`, the file 0600); a limit's *back at* once past says *over*; "even pace" goes under its line where the polls
+  run above it; the floor's word moves right when the line starts in the left corner, and goes when both corners are
+  taken.
+* **Left as it is**: the graph's hover nodes in `#sbPanel` without forgetting `_drawn` — forgetting it would redraw the
+  panel on every bar tick and drop the hover; a redraw of new markup drops them and the next move puts them back.
+* Checked: `npm run check`, the usage, ask, tracking, db, tokens and watch-lane tests (two new). Not run:
+  `usage-bar.mjs` and the page-load test (no Chrome on this Mac).
+
 ## Decisions of 2026-12-02, later — the graph so far starts at its first poll
 
 * **Finding — "now" drew 22 minutes of polls as a dot at the right edge**: so far was the window's start to now, a
