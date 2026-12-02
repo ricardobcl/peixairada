@@ -1004,6 +1004,28 @@ export default async function (ctx) {
 
   await filter('nothing like it');
   ctx.assert.equal((await table()).none, 'no project or chat matches');
+
+  // The tokens turned off elsewhere with the table open (2026-12-02): it keeps nothing the server deleted; on again as
+  // they were, its rows come back
+  const putTracking = body =>
+    ctx.evaluate(
+      `fetch('/api/tracking', { method: 'PUT', headers: { 'content-type': 'application/json', 'x-peix-key': window.PEIX_KEY }, body: ${JSON.stringify(JSON.stringify(body))} }).then(r => r.json()).then(d => d.tracking)`,
+    );
+
+  const switches = await ctx.evaluate(
+    `fetch('/api/tracking', { headers: { 'x-peix-key': window.PEIX_KEY } }).then(r => r.json()).then(d => d.tracking)`,
+  );
+
+  await putTracking({ tokens: false });
+
+  await ctx.waitFor(`document.querySelector('#utbody .none')?.textContent === 'not kept: Tokens per chat is off'`, {
+    what: 'the open table emptied by the tokens off elsewhere',
+  });
+
+  ctx.assert.equal(await ctx.evaluate(`document.querySelectorAll('#utbody .utr').length`), 0, 'no row left');
+  ctx.assert.deepEqual(await putTracking(switches), switches, 'the switches as they were');
+  await filter('');
+  await ctx.waitFor(`!!document.querySelector('#utbody .utr.p')`, { what: 'the rows back with the tokens' });
   await ctx.evaluate(`document.querySelector('#utClose').click()`);
   await ctx.waitFor(`!document.querySelector('#utable').open`, { what: 'the table closed' });
 

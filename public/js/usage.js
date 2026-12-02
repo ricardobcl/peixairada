@@ -539,19 +539,16 @@ function fillTokens(root = document) {
 
 async function loadTokens() {
   if (!state.tracking?.tokens) {
-    tokens.data = null;
-    fillTokens();
-    if (bar.open) renderBar();
-    return;
-  } // not tracked (2026-12-01): no counts, on the cards or in the panel
-
-  try {
-    tokens.data = await api('GET', `/api/tokens?since=${Math.round(tokSince())}`);
-  } catch {} // the cards keep what they showed
+    tokens.data = null; // not tracked (2026-12-01): no counts, on the cards, in the panel or in the open table
+  } else {
+    try {
+      tokens.data = await api('GET', `/api/tokens?since=${Math.round(tokSince())}`);
+    } catch {} // the cards keep what they showed
+  }
 
   fillTokens();
   if (bar.open) renderBar();
-  if ($('#utable').open) uTableDraw();
+  if ($('#utable').open) uTableDraw(); // turned off from another page too: nothing the server deleted left in it (2026-12-02)
 }
 
 /** This machine's chats by project (2026-12-01): a chat's project as the board shows it — the chat on the board, else
@@ -727,9 +724,11 @@ function uTableDraw() {
 
   setHtml(
     $('#utbody'),
-    !tokens.data?.ready
-      ? '<p class="none">counting…</p>'
-      : `${head}${body || '<p class="none">no project or chat matches</p>'}`,
+    !state.tracking?.tokens
+      ? '<p class="none">not kept: Tokens per chat is off</p>'
+      : !tokens.data?.ready
+        ? '<p class="none">counting…</p>'
+        : `${head}${body || '<p class="none">no project or chat matches</p>'}`,
   );
 }
 
