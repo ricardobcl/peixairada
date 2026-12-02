@@ -24,6 +24,19 @@ The review of the font picker found four things, fixed on landing:
 * Checked: `term-font.mjs` on this Mac under chrome-headless-shell; `fontsHere`'s probe in WebKit (`npm run webkit`)
   finds Monaco Nerd Font, Monaco and Courier New, not a made-up name; `npm run check`.
 
+## Decisions of 2026-12-02 — the plan usage through a network gone
+
+* **Finding — the Wi-Fi out for half an hour left the bar waiting another half hour.** From 08:38 every call the
+  server made failed at once (*fetch failed*; gh's *Could not resolve host*): no answer, not a refusal. The usage's
+  wait doubled on each one all the same — 2, 4, 8, 16, then 30 min — so the fifth, at 09:12, said *asking again at
+  09:42*, with the network back minutes later. The user: "it doesn't make sense to apply backoff like this since we
+  have network again".
+* **No answer is no refusal** (`askUsage`'s `offline`: the fetch threw, not on its timeout): asked again a minute on,
+  every minute (`OFFLINE_RETRY_MS`, an interval if shorter), never doubled — a call that never left the Mac costs the
+  endpoint nothing. Only the endpoint's own refusals double (`refusals`, kept with the wait); a run of them is not
+  reset by a network gone between them. The error names the cause's code (*fetch failed (ENOTFOUND)*).
+* Checked: `usage-ask.test.mjs` — four failures with no network each an interval, the refusal after them one.
+
 ## Decisions of 2026-12-01, later — the tab's icon, a file and the app's own
 
 Pedro, of the inline icon (2026-11-28): *"why couldnt we send it via an ico file?"*, then *"implement it and restart the

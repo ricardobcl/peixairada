@@ -27,7 +27,10 @@ const replies = [];
 globalThis.fetch = async url => {
   assert.equal(String(url), 'https://api.anthropic.com/api/oauth/usage');
   calls.push(Date.now());
-  const [status, body, headers] = replies.shift() ?? [500, {}, {}];
+  const reply = replies.shift() ?? [500, {}, {}];
+
+  if (typeof reply === 'function') return reply();
+  const [status, body, headers] = reply;
 
   return new Response(JSON.stringify(body), { status, headers });
 };
@@ -105,6 +108,39 @@ test('a failure never takes the numbers’ place, and nothing asks before its wa
   await sleep(350);
   await planUsage();
   assert.equal(calls.length, 5, 'then twice as long');
+});
+
+test('no network is no refusal: asked again an interval on, never doubled, and a refusal after it starts from one', async () => {
+  await sleep(400); // past the last wait
+  replies.push(numbers(15));
+  await planUsage(); // answered: no refusal in a row
+  await sleep(320);
+
+  const offline = () => {
+    throw new TypeError('fetch failed', {
+      cause: Object.assign(new Error('getaddrinfo ENOTFOUND'), { code: 'ENOTFOUND' }),
+    });
+  };
+
+  for (let round = 0; round < 4; round++) {
+    replies.push(offline);
+    const answer = await planUsage();
+
+    assert.equal(answer.body.error, 'usage API: fetch failed (ENOTFOUND)');
+
+    assert.ok(
+      Date.parse(answer.body.retryAt) - Date.now() <= 300,
+      `an interval, round ${round}: ${answer.body.retryAt}`,
+    );
+
+    await sleep(320);
+  }
+
+  replies.push(limited());
+  const answer = await planUsage();
+
+  assert.ok(Date.parse(answer.body.retryAt) - Date.now() <= 300, 'the first refusal waits one interval');
+  assert.match(logs.at(-1), /5 failed in a row, asking again in 0 s \(HTTP 429\)/);
 });
 
 test('a restart answers the last numbers and any wait it was in, and asks only when due', async () => {

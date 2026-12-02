@@ -303,15 +303,18 @@ export function usageWindows(usage, { plan = null, at = Date.now() } = {}) {
  *  poll (2026-12-01), unless a window in it has reset since (2026-10-03: every page and every reload asked on its own).
  *  A failure never takes the numbers' place (2026-12-01, rate limited — the bar and the panel went blank on every page
  *  loaded after a 429): the last numbers are answered with its error and when it asks again, and nothing asks before
- *  then, whoever asks — the answer's Retry-After, else an interval doubled with each failure in a row, to half an hour.
+ *  then, whoever asks — the answer's Retry-After, else an interval doubled with each refusal in a row, to half an hour; no answer at all (no network,
+ *  2026-12-02) a minute, never doubled.
  *  The numbers (while the usage is kept) and a wait are kept in the database, so a restart answers them and asks only
  *  when it is due: a boot's ask came 40 s after the last server's, and was refused. Each failure is logged. */
 const last = { at: 0, code: 0, body: null }; // the last ask's answer
 let good = null; // { at, body }: the last answer with the numbers
 let askAfter = 0; // a failure's wait: no ask before
 let askFails = 0;
+let refusals = 0; // of those, the ones the endpoint answered: only they double the wait
 let usageAsk = null;
 const RETRY_MAX_MS = 60 * 60_000; // a Retry-After is honoured up to an hour
+const OFFLINE_RETRY_MS = 60_000; // no network: asked again this often
 
 const retryAt = () => (askAfter > Date.now() ? { retryAt: new Date(askAfter).toISOString() } : {});
 
@@ -353,7 +356,7 @@ export function planUsage() {
     }));
 }
 
-function noteAnswer({ code, body, retryMs, said }) {
+function noteAnswer({ code, body, retryMs, said, offline }) {
   const now = Date.now();
 
   Object.assign(last, { at: now, code, body });
@@ -362,6 +365,7 @@ function noteAnswer({ code, body, retryMs, said }) {
     if (askFails) console.error(`[peixairada] usage API: answered again, after ${askFails} failed in a row`);
     good = { at: now, body };
     askFails = 0;
+    refusals = 0;
     askAfter = 0;
     keepSamples(body);
     keepAsk();
@@ -369,7 +373,13 @@ function noteAnswer({ code, body, retryMs, said }) {
   }
 
   askFails++;
-  const backOff = Math.min(30 * 60_000, usagePollMs() * 2 ** Math.min(askFails - 1, 4));
+  if (!offline) refusals++;
+
+  // no network (2026-12-02): asked again a minute on, every minute, so the numbers are back as soon as it is — a call
+  // that never left the Mac costs the endpoint nothing, and doubles nothing
+  const backOff = offline
+    ? Math.min(OFFLINE_RETRY_MS, usagePollMs())
+    : Math.min(30 * 60_000, usagePollMs() * 2 ** Math.min(Math.max(refusals, 1) - 1, 4));
 
   askAfter = now + Math.min(RETRY_MAX_MS, Math.max(backOff, retryMs || 0));
   keepAsk();
@@ -383,8 +393,9 @@ function noteAnswer({ code, body, retryMs, said }) {
 function keepAsk() {
   try {
     if (good && tracked('usage')) keepValue('usage.answer', JSON.stringify(good.body), good.at);
-    if (askAfter) keepValue('usage.wait', JSON.stringify({ fails: askFails, error: last.body?.error || '' }), askAfter);
-    else dropValue('usage.wait');
+    if (askAfter) {
+      keepValue('usage.wait', JSON.stringify({ fails: askFails, refusals, error: last.body?.error || '' }), askAfter);
+    } else dropValue('usage.wait');
   } catch (error) {
     console.error('[peixairada] usage answer not kept', error.message);
   }
@@ -409,10 +420,11 @@ function seedAsk() {
 
   if (wait && wait.at > Date.now()) {
     try {
-      const { fails, error } = JSON.parse(wait.value);
+      const { fails, refusals: refused, error } = JSON.parse(wait.value);
 
       askAfter = wait.at;
       askFails = Number(fails) || 1;
+      refusals = Number(refused ?? fails) || 0;
       Object.assign(last, { at: Date.now(), code: 502, body: { error: String(error || 'the usage call failed') } });
     } catch {}
   }
@@ -455,7 +467,11 @@ async function askUsage() {
       body: { ...usageWindows(usage, { plan, at: Date.now() }), fetchedAt: new Date().toISOString() },
     };
   } catch (error) {
-    return { code: 502, body: { error: `usage API: ${error.message || error}` } };
+    // no answer at all — no network, no DNS (2026-12-02): nobody refused, so nothing to back off from
+    const offline = error?.name !== 'TimeoutError' && error?.name !== 'AbortError';
+    const why = offline && error?.cause?.code ? ` (${error.cause.code})` : '';
+
+    return { code: 502, body: { error: `usage API: ${error.message || error}${why}` }, offline };
   }
 }
 
