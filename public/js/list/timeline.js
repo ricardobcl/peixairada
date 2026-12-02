@@ -441,7 +441,7 @@ const limitSaid = key =>
 const stoppedSaid = session =>
   !session.done && !asking(session) && session.status !== 'working' && session.stopped
     ? session.stopped.why === 'limit'
-      ? `${limitSaid(session.stopped.limit)}${session.stopped.resetsAt ? ` · back ${uWhenAt(session.stopped.resetsAt)}` : ''}`
+      ? `${limitSaid(session.stopped.limit)}${session.stopped.resetsAt ? (Date.parse(session.stopped.resetsAt) > Date.now() ? ` · back ${uWhenAt(session.stopped.resetsAt)}` : ' · over') : ''}`
       : session.stopped.why === 'api'
         ? `API error${session.stopped.text ? ` · ${session.stopped.text}` : ''}`
         : STOP_SAID[session.stopped.why] || 'no answer'

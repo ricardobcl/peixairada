@@ -39,7 +39,7 @@ const STUB = chatId => `(() => {
     __usage.calls++;
     if (sessionStorage.getItem('usageMode') === 'fail') return answer({ error: 'keychain access refused (allow \`security\` when asked)' }, 503);
     // the review (2026-12-01): a month's cap resetting on a 31st, the month before it shorter; a cap of a period unknown
-    const y = new Date().getUTCFullYear() + 1;
+    const year = new Date().getUTCFullYear() + 1;
     // an Enterprise seat's extra usage with its month (2026-12-01): a day gone of thirty — drawn to the pace where the
     // clock stands, not to the cap
     if (sessionStorage.getItem('usageMode') === 'month') return answer({ windows: [
@@ -48,7 +48,7 @@ const STUB = chatId => `(() => {
     samples: { extra_usage: [[ago(32), 0, 0, 0.93, 500], [ago(2), 1, 1, 2.85, 500]] } });
     if (sessionStorage.getItem('usageMode') === 'edges') return answer({ windows: [
       // its reset a fraction of a second before the hour, as the endpoint gives them: 12:00 said, not 11:59
-      { key: 'spend:monthly', label: 'spend · this month', percent: 5, resetsAt: new Date(Date.UTC(y, 2, 31, 11, 59, 59, 930)).toISOString(), period: 'monthly', used: 25, limit: 500, currency: 'USD' },
+      { key: 'spend:monthly', label: 'spend · this month', percent: 5, resetsAt: new Date(Date.UTC(year, 2, 31, 11, 59, 59, 930)).toISOString(), period: 'monthly', used: 25, limit: 500, currency: 'USD' },
       { key: 'spend:quarterly', label: 'spend · quarterly', percent: 10, resetsAt: soon(24 * 30), period: 'quarterly', used: 50, limit: 500, currency: 'USD' },
       // extra usage far under its cap, no reset (2026-12-01): $0.93 to $2.85 of $500, drawn to a round top over it
       { key: 'extra_usage', label: 'extra usage · this month', percent: 1, resetsAt: null, period: 'monthly', used: 2.85, limit: 500, currency: 'USD' },
@@ -794,13 +794,13 @@ export default async function (ctx) {
   await ctx.waitFor(`document.querySelectorAll('#sbar .sbpanel .uw').length === 3`, { what: 'the caps, a row each' });
 
   out.edges = await ctx.evaluate(`(() => {
-    const y = new Date().getUTCFullYear() + 1, feb = new Date(Date.UTC(y, 1, new Date(Date.UTC(y, 2, 0)).getUTCDate(), 12));
+    const year = new Date().getUTCFullYear() + 1, feb = new Date(Date.UTC(year, 1, new Date(Date.UTC(year, 2, 0)).getUTCDate(), 12));
     return {
       tabs: [...document.querySelectorAll('#sbar .upan .ugt [data-ug]')].map(tab => tab.dataset.ug),
       label: document.querySelector('#sbar .upan .ugr')?.getAttribute('aria-label') || '',
       want: [feb.getDate(), feb.getMonth() + 1].map(num => String(num).padStart(2, '0')).join('-') + '-' + feb.getFullYear(),
       reset: document.querySelector('#sbar .upan .uw .l3 span')?.textContent || '',
-      at: (at => [at.getHours(), at.getMinutes()].map(num => String(num).padStart(2, '0')).join(':'))(new Date(Date.UTC(y, 2, 31, 12))),
+      at: (at => [at.getHours(), at.getMinutes()].map(num => String(num).padStart(2, '0')).join(':'))(new Date(Date.UTC(year, 2, 31, 12))),
     };
   })()`);
 

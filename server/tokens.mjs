@@ -273,7 +273,7 @@ export function scanTokens(refill = false) {
     setImmediate(next);
   };
 
-  next();
+  setImmediate(next); // not inside the request that turned it on (2026-12-02, the review)
 }
 
 /** Every chat with replies, as the board shows it now: a title or a folder that changed while nothing was written. */

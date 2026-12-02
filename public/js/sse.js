@@ -487,7 +487,14 @@ async function connect() {
     const data = JSON.parse(event.data);
 
     state.usagePoll = data.poll || state.usagePoll; // how often to ask: one select, no race to mind
-    if (track.out) return; // a switch's save is out here: its answer says it, newer than this word (2026-12-01)
+
+    if (track.out) {
+      // a switch's save is out here: its answer says the switches, newer than this word (2026-12-01) — but not a
+      // Forget… elsewhere, which its answer never says (2026-12-02, the review)
+      if (data.forgot) trackingMoved(state.tracking, true);
+      return;
+    }
+
     const before = state.tracking;
 
     state.tracking = data.tracking || {};

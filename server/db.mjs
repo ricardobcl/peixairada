@@ -9,7 +9,7 @@
 // 22.13) the board runs on and says why: `dbWhyNot()`, and what keeps its data here keeps none.
 // Beside the features' tables, the database's own two, made at open: `migrations`, and `kept` — a feature's last word
 // on something, a value under a name (`keepValue`, 2026-12-01: the plan usage's last numbers, through a restart).
-import { chmodSync, existsSync, mkdirSync } from 'node:fs';
+import { chmodSync, existsSync, mkdirSync, statSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { STATE_FILE } from './env.mjs';
 
@@ -18,6 +18,19 @@ export const DB_FILE = process.env.DB_FILE || join(dirname(STATE_FILE), 'db', 'b
 let handle = null;
 let whyNot = 'not opened yet';
 const statements = new Map();
+
+/** The database's folder as `privateDir` holds the state folder (2026-12-02, the review): 0700, made or found, and
+ *  one not this user's refused — its own copy, as key.mjs imports half the server. */
+function ownDir(dir) {
+  mkdirSync(dir, { recursive: true, mode: 0o700 });
+  const st = statSync(dir);
+
+  if (!st.isDirectory() || st.uid !== process.getuid()) {
+    throw new Error(`${dir} is not a folder of this user's — not used`);
+  }
+
+  if (st.mode & 0o077) chmodSync(dir, 0o700);
+}
 
 /** Open the file (or `:memory:`), once. Returns whether there is a database. */
 export async function openDb(file = DB_FILE) {
@@ -35,9 +48,9 @@ export async function openDb(file = DB_FILE) {
   try {
     const fresh = file !== ':memory:' && !existsSync(file);
 
-    if (fresh) mkdirSync(dirname(file), { recursive: true, mode: 0o700 }); // its folder, made this user's alone
+    if (file !== ':memory:') ownDir(dirname(file)); // its folder this user's alone, made or found (2026-12-02)
     handle = new sqlite.DatabaseSync(file);
-    if (fresh) chmodSync(file, 0o600); // this user's alone, as the state folder is
+    if (file !== ':memory:' && (fresh || statSync(file).mode & 0o077)) chmodSync(file, 0o600); // this user's alone, as the state folder is
 
     handle.exec(
       'PRAGMA journal_mode = WAL; PRAGMA synchronous = NORMAL; PRAGMA busy_timeout = 2000; PRAGMA foreign_keys = ON;',

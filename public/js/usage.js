@@ -55,7 +55,9 @@ const uSpent = win =>
     : '';
 
 // a credit grant runs out rather than resets — and says no time; a cap in money says its amounts whether or not
-const uGrant = win => !win.resetsAt && win.limit == null;
+// — but a session or a week with no reset is one not started (2026-12-02, the review: an idle session's resets_at is null)
+const uNamed = win => /^(five_hour|seven_day)/.test(win.key || '');
+const uGrant = win => !win.resetsAt && win.limit == null && !uNamed(win);
 
 // Orange for what is spent, red once a window is nearly gone (2026-09-24 — it was green, amber from 70 %, red from 90
 // %; amber under orange would have read as a step down).
@@ -246,7 +248,7 @@ function uVerdict(ws) {
 const uRow = win => {
   const gone = uPace(win);
 
-  return `<div class="uw" title="${esc(uTip(win))}"><div class="l1"><span class="n">${esc(win.label)}</span><span class="p">${hotMark(win.percent)}${win.percent}%</span></div><span class="ubar"><i style="width:${Math.min(100, win.percent)}%;--u:${uColor(win.percent)}"></i>${gone != null ? `<b style="left:${(gone * 100).toFixed(1)}%"></b>` : ''}</span><div class="l3"><span>${win.limit != null ? `${esc(uSpent(win))} · ` : ''}${win.resetsAt ? `resets ${esc(whenSay(win.resetsAt))} · in ${untilReset(win.resetsAt)}` : 'runs out, no reset'}</span><span>${gone != null ? `<i class="upk"></i>even pace ${Math.round(gone * 100)}%` : ''}</span></div></div>`;
+  return `<div class="uw" title="${esc(uTip(win))}"><div class="l1"><span class="n">${esc(win.label)}</span><span class="p">${hotMark(win.percent)}${win.percent}%</span></div><span class="ubar"><i style="width:${Math.min(100, win.percent)}%;--u:${uColor(win.percent)}"></i>${gone != null ? `<b style="left:${(gone * 100).toFixed(1)}%"></b>` : ''}</span><div class="l3"><span>${win.limit != null ? `${esc(uSpent(win))} · ` : ''}${win.resetsAt ? `resets ${esc(whenSay(win.resetsAt))} · in ${untilReset(win.resetsAt)}` : uNamed(win) ? 'not started' : 'runs out, no reset'}</span><span>${gone != null ? `<i class="upk"></i>even pace ${Math.round(gone * 100)}%` : ''}</span></div></div>`;
 };
 
 /** A round top for a graph: 1, 2 or 5 of a power of ten, at or over `most`. */
@@ -348,8 +350,13 @@ function uGraph(win, points = [], { live = false } = {}) {
   const zero = fromZero && from === start;
   const zeroSaid = money ? uMoney(0, win.currency, true) : '0%';
 
+  // how high the line starts at the left edge, for the floor's word (2026-12-02): the lead-in's start, else the first poll's
+  let leftY = head && xAt(head[0]) < x0 + 16 ? yAt(share(head)) : y0;
+
   if (fromZero) {
     const atFrom = (share(head) * (from - start)) / (head[0] - start);
+
+    leftY = yAt(atFrom);
 
     gaps = `M${x0} ${yAt(atFrom).toFixed(1)}L${xAt(head[0]).toFixed(1)} ${yAt(share(head)).toFixed(1)}${gaps}`;
   }
@@ -408,8 +415,12 @@ function uGraph(win, points = [], { live = false } = {}) {
     const lineEnd = Math.min(end, start + (top / 100) * (reset - start));
     const corner = lineEnd >= reset && top === 100;
     const at = from + 0.62 * (lineEnd - from);
+    // its word on the side of the line the usage is not (2026-12-02): below when the polls run above it there
+    const near = points.findLast(point => point[0] <= at) || head;
+    const under = !!near && share(near) >= pace(at) && yAt(pace(at)) + 10 <= y1 - 2;
+    const evenY = yAt(pace(at)) + (under ? 10 : -5);
 
-    even = `<line x1="${x0}" y1="${num(yAt(pace(from)))}" x2="${num(xAt(lineEnd))}" y2="${num(yAt(pace(lineEnd)))}" class="even"/>${corner ? `<text x="${x1}" y="${y0 - 2}" text-anchor="end" class="ev">even pace</text>` : `<text x="${num(xAt(at))}" y="${num(yAt(pace(at)) - 5)}" text-anchor="end" class="ev">even pace</text>`}`;
+    even = `<line x1="${x0}" y1="${num(yAt(pace(from)))}" x2="${num(xAt(lineEnd))}" y2="${num(yAt(pace(lineEnd)))}" class="even"/>${corner ? `<text x="${x1}" y="${y0 - 2}" text-anchor="end" class="ev">even pace</text>` : `<text x="${num(xAt(at))}" y="${num(evenY)}" text-anchor="end" class="ev">even pace</text>`}`;
   }
 
   // the floor's word, bottom left (2026-12-02): the height is from 0, and says so
@@ -426,7 +437,16 @@ function uGraph(win, points = [], { live = false } = {}) {
       ? `${fitSaid ? '' : `<text x="${x0}" y="${y0 - 2}" class="ev">${esc(plainSaid)}</text>`}${topSaid ? `<text x="${x1}" y="${y0 - 2}" text-anchor="end" class="ev">${esc(uMoney(cap, win.currency))} cap, above</text>` : ''}${last?.[3] != null ? `<text x="${(lastX > x1 - 44 ? lastX - 5 : lastX + 5).toFixed(1)}" y="${Math.max(y0 + 8, yAt(share(last)) - 5).toFixed(1)}" text-anchor="${lastX > x1 - 44 ? 'end' : 'start'}" class="vl">${esc(uMoney(last[3], win.currency))}</text>` : ''}`
       : '';
 
-  return `<div class="ugbox"><svg class="ugr" viewBox="0 0 320 100" role="img" aria-label="${esc(`${win.label}: ${points.length} polled samples since ${sayFrom(from)}${far ? ', up to now' : ''}${money && last?.[3] != null ? `, ${uMoney(last[3], win.currency)} of ${uMoney(cap, win.currency)} at the last` : ''}${topSaid ? `, drawn to ${topSaid}` : ''}`)}">${inkDefs}<line x1="${x0}" x2="${x1}" y1="${y0}" y2="${y0}" class="g"/><line x1="${x0}" x2="${x1}" y1="${(y0 + y1) / 2}" y2="${(y0 + y1) / 2}" class="g"/><line x1="${x0}" x2="${x1}" y1="${y1}" y2="${y1}" class="ax"/>${even}${ends && !far && Date.now() <= end ? `<line x1="${now.toFixed(1)}" x2="${now.toFixed(1)}" y1="${y0 - 4}" y2="${y1}" class="now"/>` : ''}${gaps ? `<path d="${gaps}" class="gap" style="--u:url(#ugk)"/>` : ''}${line ? `<path d="${line}" class="ln" style="--u:url(#ugk)"/>` : ''}${zero ? `<circle cx="${x0}" cy="${y1}" r="1.6" class="dt" style="--u:${uColor(0)}"/>` : ''}${dots.map(point => `<circle cx="${xAt(point[0]).toFixed(1)}" cy="${yAt(share(point)).toFixed(1)}" r="1.6" class="dt" style="${ink(point)}"/>`).join('')}${last ? `<circle cx="${lastX.toFixed(1)}" cy="${yAt(share(last)).toFixed(1)}" r="3" class="end" style="${ink(last)}"/>` : ''}<text x="${x0}" y="${y1 - 2}" class="ev">${esc(money ? uMoney(0, win.currency, true) : '0%')}</text><text x="${x0}" y="97">${esc(sayFrom(from))}</text><text x="${x1}" y="97" text-anchor="end">${esc(ends && !far ? say(end) : 'now')}</text>${dollars}</svg>${heightWord}</div>`;
+  // the floor's word bottom left, unless the line starts down there — then bottom right, unless the last poll is there
+  // too (2026-12-02): the zero point says it then
+  const lowRight = last && lastX > x1 - 40 && yAt(share(last)) > y1 - 12;
+  const floorAt = leftY <= y1 - 12 ? [x0, 'start'] : lowRight ? null : [x1, 'end'];
+
+  const floorWord = floorAt
+    ? `<text x="${floorAt[0]}" y="${y1 - 2}" text-anchor="${floorAt[1]}" class="ev">${esc(zeroSaid)}</text>`
+    : '';
+
+  return `<div class="ugbox"><svg class="ugr" viewBox="0 0 320 100" role="img" aria-label="${esc(`${win.label}: ${points.length} polled samples since ${sayFrom(from)}${far ? ', up to now' : ''}${money && last?.[3] != null ? `, ${uMoney(last[3], win.currency)} of ${uMoney(cap, win.currency)} at the last` : ''}${topSaid ? `, drawn to ${topSaid}` : ''}`)}">${inkDefs}<line x1="${x0}" x2="${x1}" y1="${y0}" y2="${y0}" class="g"/><line x1="${x0}" x2="${x1}" y1="${(y0 + y1) / 2}" y2="${(y0 + y1) / 2}" class="g"/><line x1="${x0}" x2="${x1}" y1="${y1}" y2="${y1}" class="ax"/>${even}${ends && !far && Date.now() <= end ? `<line x1="${now.toFixed(1)}" x2="${now.toFixed(1)}" y1="${y0 - 4}" y2="${y1}" class="now"/>` : ''}${gaps ? `<path d="${gaps}" class="gap" style="--u:url(#ugk)"/>` : ''}${line ? `<path d="${line}" class="ln" style="--u:url(#ugk)"/>` : ''}${zero ? `<circle cx="${x0}" cy="${y1}" r="1.6" class="dt" style="--u:${uColor(0)}"/>` : ''}${dots.map(point => `<circle cx="${xAt(point[0]).toFixed(1)}" cy="${yAt(share(point)).toFixed(1)}" r="1.6" class="dt" style="${ink(point)}"/>`).join('')}${last ? `<circle cx="${lastX.toFixed(1)}" cy="${yAt(share(last)).toFixed(1)}" r="3" class="end" style="${ink(last)}"/>` : ''}${floorWord}<text x="${x0}" y="97">${esc(sayFrom(from))}</text><text x="${x1}" y="97" text-anchor="end">${esc(ends && !far ? say(end) : 'now')}</text>${dollars}</svg>${heightWord}</div>`;
 }
 
 // Which window the graph shows (2026-12-01): a tab per window in force, and ‹ › through that key's windows that are over,

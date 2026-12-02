@@ -284,6 +284,20 @@ test('extra usage switched off, or with no limit, is no window', () => {
   );
 });
 
+test("an idle session's field gives no reset, its limits row one: the row's (2026-12-02, the review)", () => {
+  const at = new Date(Date.now() + 3600e3).toISOString();
+
+  const { windows } = usageWindows({
+    five_hour: { utilization: 0, resets_at: null },
+    limits: [{ kind: 'session', percent: 0, resets_at: at }],
+  });
+
+  assert.deepEqual(
+    windows.map(win => [win.key, win.resetsAt]),
+    [['five_hour', at]],
+  );
+});
+
 test('a grant counted in dollars keeps its label and amounts', () => {
   const { windows } = usageWindows({
     wattle_ember: {
@@ -370,6 +384,16 @@ test('the windows over time: a point where the number moved, a run as its ends, 
 
   assert.deepEqual(usageHistory('five_hour', 12, Date.parse(reset) + 3600_000).windows, [
     { resetsAt: new Date(Date.parse(reset)).toISOString(), points: first },
+  ]);
+
+  // an idle session after it, no reset given (2026-12-02, the review): one run of its own, not a row a poll
+  const idle = [{ key: 'five_hour', label: 'session', percent: 0, resetsAt: null }];
+
+  for (let poll = 0; poll < 4; poll++) noteSamples(idle, t0 + 7 * 3600_000 + poll * step);
+
+  assert.deepEqual(usageSamples(idle).five_hour, [
+    [t0 + 7 * 3600_000, 0, 0],
+    [t0 + 7 * 3600_000 + 3 * step, 0, 1],
   ]);
 
   closeDb();

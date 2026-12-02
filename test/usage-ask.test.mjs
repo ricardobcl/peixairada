@@ -143,6 +143,32 @@ test('no network is no refusal: asked again an interval on, never doubled, and a
   assert.match(logs.at(-1), /5 failed in a row, asking again in 0 s \(HTTP 429\)/);
 });
 
+test('an answer it cannot read is a refusal, not no network: its wait doubles (2026-12-02, the review)', async () => {
+  await sleep(320);
+  replies.push(numbers(16));
+  await planUsage();
+  await sleep(320);
+
+  replies.push([200, null, {}]); // null: usageWindows throws a TypeError of its own, with no cause
+  let answer = await planUsage();
+
+  assert.match(answer.body.error, /^usage API: /);
+  assert.ok(!/ENOTFOUND/.test(answer.body.error));
+  await sleep(Date.parse(answer.body.retryAt) - Date.now() + 20);
+
+  replies.push([200, null, {}]);
+  answer = await planUsage();
+
+  assert.ok(
+    Date.parse(answer.body.retryAt) - Date.now() > 300,
+    `the second waits two intervals: ${answer.body.retryAt}`,
+  );
+
+  await sleep(Date.parse(answer.body.retryAt) - Date.now() + 20);
+  replies.push(numbers(17)); // answered again: the next test starts from no refusal
+  await planUsage();
+});
+
 test('a restart answers the last numbers and any wait it was in, and asks only when due', async () => {
   await sleep(400); // past the last wait
   replies.push(numbers(20));

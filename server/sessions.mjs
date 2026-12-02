@@ -221,12 +221,12 @@ function worktreeOf(session, cwd) {
   return { name: match[1], branch: now || session.gitBranch || made?.branch || null };
 }
 
-/** A chat's title as the board shows it — yours, its custom title, its PR's, Claude's, its last prompt (2026-12-01:
- *  apart from `summary()`, so the usage's chats take it without the rest). */
 /** A chat's name, never its words (2026-12-01): the titles before the last prompt — what the usage may keep of it. */
 export const nameOf = (session, prT = prTitle(session)) =>
   titles[session.id] || session.customTitle || prT || session.title || null;
 
+/** A chat's title as the board shows it — yours, its custom title, its PR's, Claude's, its last prompt (2026-12-01:
+ *  apart from `summary()`, so the usage's chats take it without the rest). */
 export const titleOf = (session, prT = prTitle(session)) =>
   nameOf(session, prT) ||
   session.lastPrompt ||

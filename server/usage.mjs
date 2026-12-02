@@ -100,7 +100,12 @@ export function usageWindows(usage, { plan = null, at = Date.now() } = {}) {
   const other = [];
 
   const add = (key, label, percent, resetsAt, more) => {
-    if (typeof percent === 'number' && !windows.some(existing => existing.key === key)) {
+    const had = windows.find(existing => existing.key === key);
+
+    if (had && !had.resetsAt && resetsAt) {
+      had.resetsAt = resetsAt;
+    } // its field had no reset, its row has (2026-12-02)
+    else if (typeof percent === 'number' && !had) {
       windows.push({ key, label, percent: Math.round(percent), resetsAt: resetsAt || null, ...more });
     }
   };
@@ -467,8 +472,9 @@ async function askUsage() {
       body: { ...usageWindows(usage, { plan, at: Date.now() }), fetchedAt: new Date().toISOString() },
     };
   } catch (error) {
-    // no answer at all — no network, no DNS (2026-12-02): nobody refused, so nothing to back off from
-    const offline = error?.name !== 'TimeoutError' && error?.name !== 'AbortError';
+    // no answer at all — no network, no DNS (2026-12-02): nobody refused, so nothing to back off from. Fetch's own
+    // failure only, a TypeError with its cause (2026-12-02, the review): an answer this code cannot read doubles
+    const offline = error?.name === 'TypeError' && !!error?.cause;
     const why = offline && error?.cause?.code ? ` (${error.cause.code})` : '';
 
     return { code: 502, body: { error: `usage API: ${error.message || error}${why}` }, offline };
@@ -553,15 +559,15 @@ export function noteSamples(windows, at) {
       const used = typeof win.used === 'number' ? win.used : null;
       const cap = typeof win.limit === 'number' ? win.limit : null;
 
-      const [last, before] = stmt(
-        'SELECT id, resets_at, at, percent, joined, used, cap FROM usage_samples WHERE window = ? ORDER BY resets_at DESC, at DESC, id DESC LIMIT 2',
-      ).all(win.key);
+      // its own series only (2026-12-02, the review): a window with no reset now is the NO_RESET rows — a dated
+      // series of the same window sorts first and would have had every poll start a new run
+      const [low, high] = reset === NO_RESET ? [NO_RESET, NO_RESET] : [reset - ROLL_MS, reset + ROLL_MS];
 
-      const same =
-        !!last &&
-        (reset === NO_RESET
-          ? last.resets_at === NO_RESET
-          : last.resets_at !== NO_RESET && Math.abs(last.resets_at - reset) <= ROLL_MS);
+      const [last, before] = stmt(
+        'SELECT id, resets_at, at, percent, joined, used, cap FROM usage_samples WHERE window = ? AND resets_at BETWEEN ? AND ? ORDER BY resets_at DESC, at DESC, id DESC LIMIT 2',
+      ).all(win.key, low, high);
+
+      const same = !!last;
 
       const resetsAt = same ? last.resets_at : reset;
 
