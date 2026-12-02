@@ -92,7 +92,8 @@ setup file, and how the pictures are made.
   it), CPU and memory, and the time. A click on the glyph opens the usage panel: what is so (a limit reached and when
   it is back, else the window furthest ahead of its clock), each window's use against an even pace (where it would be by now, spent evenly) —
   in dollars for a cap in money; extra usage on an Enterprise seat by the month Anthropic documents, from 00:00 UTC on
-  the 1st —, its graph over time and the windows before it (‹ ›), the week by product, and your
+  the 1st —, its graph over time — up to now or the whole window, a click on its *now*; to what is in it or to the cap, a click
+  on its top — and the windows before it (‹ ›), the week by product, and your
   chats' tokens by project. Nothing in it is a forecast: every number is the usage call's or the clock's.
 - 🎭 **A new chat as an agent** — ⌥⌘N's *＋ new chat* (and its *new chat — no folder*) ends its line with *as Claude ▾*: click it, or type `@`, for the
   agents a chat there can be — the folder's own (`.claude/agents`), yours, your plugins' and Claude Code's — and ⏎ takes

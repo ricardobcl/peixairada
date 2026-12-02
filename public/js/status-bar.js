@@ -934,6 +934,12 @@ $('#sbar').addEventListener('click', event => {
     return;
   } // what is not tracked: where to turn it on (2026-12-01)
 
+  if (event.target.closest('.upan [data-ugspan], .upan [data-ugfit]')) {
+    uFlip(event.target.closest('[data-ugspan]') ? 'span' : 'fit');
+    renderBar();
+    return;
+  } // the graph's time — now or the whole window — and its height — fitted or to the cap —, kept (2026-12-02)
+
   const graphStep = event.target.closest('.upan [data-ugs]');
 
   if (graphStep && !graphStep.disabled) {

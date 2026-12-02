@@ -123,10 +123,41 @@
   gap: 4px;
   font-size: var(--fs-xs);
 }
-#sbar .ugt .ugn b {
+#sbar .ugt .ugn .ugw {
   color: var(--ink);
   font-weight: 600;
   white-space: nowrap;
+}
+/* the graph's time and height, each a click (2026-12-02): "now" or the whole window; the top's word fitted or the cap */
+#sbar .ugt .ugn button.ugw {
+  background: none;
+}
+#sbar .ugt .ugn button.ugw:hover {
+  background: var(--ctl-hi);
+  text-decoration: underline;
+  text-decoration-color: var(--line);
+  text-underline-offset: 2px;
+}
+#sbar .ugbox {
+  position: relative;
+}
+#sbar .ugtop {
+  position: absolute;
+  left: 0;
+  top: -4px;
+  font: inherit;
+  font-size: var(--fs-2xs);
+  line-height: 14px;
+  padding: 0 3px;
+  border: 1px solid transparent;
+  border-radius: var(--r-1);
+  background: none;
+  color: var(--muted);
+  cursor: pointer;
+}
+#sbar .ugtop:hover {
+  background: var(--ctl-hi);
+  color: var(--ink);
 }
 #sbar .ugt .ugn button {
   padding: 0 6px;

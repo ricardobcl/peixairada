@@ -174,6 +174,7 @@ const prefs = {
   mornings: 9,
   zzLane: 0,
   focusSince: 0,
+  usageView: {}, // a usage graph's view per window kind (2026-12-02): { span: 'far' | 'whole', fit: true | false }
 };
 
 try {

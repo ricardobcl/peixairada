@@ -522,7 +522,7 @@ export default async function (ctx) {
 
   // ‹ the session before, from the database's history; › back to now
   out.graphNow = await ctx.evaluate(
-    `[document.querySelector('#sbar .upan .ugn b').textContent, document.querySelector('#sbar .upan .ugc').textContent]`,
+    `[document.querySelector('#sbar .upan .ugn .ugw').textContent, document.querySelector('#sbar .upan .ugc').textContent]`,
   );
 
   ctx.assert.deepEqual(
@@ -537,12 +537,12 @@ export default async function (ctx) {
 
   await ctx.evaluate(`document.querySelector('#sbar .upan [data-ugs="1"]').click()`);
 
-  await ctx.waitFor(`document.querySelector('#sbar .upan .ugn b')?.textContent !== 'now'`, {
+  await ctx.waitFor(`document.querySelector('#sbar .upan .ugn .ugw')?.textContent !== 'now'`, {
     what: 'the session before',
   });
 
   out.graphBefore = await ctx.evaluate(
-    `({ span: document.querySelector('#sbar .upan .ugn b').textContent, count: document.querySelector('#sbar .upan .ugc').textContent, d: document.querySelector('#sbar .upan .ugr .ln')?.getAttribute('d') || '', now: !!document.querySelector('#sbar .upan .ugr .now'), older: document.querySelector('#sbar .upan [data-ugs="1"]').disabled })`,
+    `({ span: document.querySelector('#sbar .upan .ugn .ugw').textContent, count: document.querySelector('#sbar .upan .ugc').textContent, d: document.querySelector('#sbar .upan .ugr .ln')?.getAttribute('d') || '', now: !!document.querySelector('#sbar .upan .ugr .now'), older: document.querySelector('#sbar .upan [data-ugs="1"]').disabled })`,
   );
 
   ctx.assert.match(out.graphBefore.span, /^\w{3} \d\d:\d\d–\d\d:\d\d$/, 'its day and its five hours');
@@ -551,7 +551,27 @@ export default async function (ctx) {
   ctx.assert.equal(out.graphBefore.now, false, 'no now in a window that is over');
   ctx.assert.equal(out.graphBefore.older, true, 'nothing kept before it');
   await ctx.evaluate(`document.querySelector('#sbar .upan [data-ugs="-1"]').click()`);
-  await ctx.waitFor(`document.querySelector('#sbar .upan .ugn b')?.textContent === 'now'`, { what: 'back to now' });
+  await ctx.waitFor(`document.querySelector('#sbar .upan .ugn .ugw')?.textContent === 'now'`, { what: 'back to now' });
+
+  // The session's time, a click (2026-12-02; every paced window's): "now" — its start to now, the default — or its
+  // whole, to its reset; the axis' right end says which
+  const sessionView = () =>
+    ctx.evaluate(
+      `(when => [when.tagName, when.textContent, document.querySelector('#sbar .upan .ugr text[y="97"][text-anchor="end"]').textContent, !!document.querySelector('#sbar .upan .ugr .now')])(document.querySelector('#sbar .upan .ugn .ugw'))`,
+    );
+
+  ctx.assert.deepEqual(await sessionView(), ['BUTTON', 'now', 'now', false], 'so far: up to now');
+  await ctx.evaluate(`document.querySelector('#sbar .upan [data-ugspan]').click()`);
+
+  await ctx.waitFor(`document.querySelector('#sbar .upan .ugn .ugw')?.textContent === 'whole session'`, {
+    what: 'the whole session',
+  });
+
+  out.sessionWhole = await sessionView();
+  ctx.assert.match(out.sessionWhole[2], /^\d\d:\d\d$/, 'to its reset');
+  ctx.assert.equal(out.sessionWhole[3], true, 'the clock a line across it');
+  await ctx.evaluate(`document.querySelector('#sbar .upan [data-ugspan]').click()`);
+  await ctx.waitFor(`document.querySelector('#sbar .upan .ugn .ugw')?.textContent === 'now'`, { what: 'now again' });
 
   // Turned off, the usage kept is deleted on the server (2026-12-02): the page drops its copies — the graph's points,
   // the windows that are over — and asks again; turned back on, the windows over are asked for anew, not drawn from a
@@ -757,13 +777,13 @@ export default async function (ctx) {
 
   out.fit = await ctx.evaluate(`(() => {
     const svg = document.querySelector('#sbar .upan .ugr'), cy = el => Math.round(parseFloat(el.getAttribute('cy')) * 10) / 10;
-    return { texts: [...svg.querySelectorAll('text')].map(t => t.textContent), label: svg.getAttribute('aria-label'),
+    return { texts: [...svg.querySelectorAll('text')].map(t => t.textContent), top: document.querySelector('#sbar .upan .ugtop')?.textContent || null, label: svg.getAttribute('aria-label'),
       end: cy(svg.querySelector('.end')), first: svg.querySelector('.ln').getAttribute('d').match(/^M[\\d.]+ ([\\d.]+)/)[1] };
   })()`);
 
   ctx.assert.ok(
-    ['$5', '$500 cap, above', '$2.85'].every(text => out.fit.texts.includes(text)),
-    `the top, the cap above it, the last: ${JSON.stringify(out.fit.texts)}`,
+    out.fit.top === '$5' && ['$500 cap, above', '$2.85'].every(text => out.fit.texts.includes(text)),
+    `the top, the cap above it, the last: ${out.fit.top} ${JSON.stringify(out.fit.texts)}`,
   );
 
   ctx.assert.equal(out.fit.end, 40.7, '$2.85 of $5 high (84 − 0.57 × 76), not on the floor');
@@ -812,29 +832,75 @@ export default async function (ctx) {
     ),
   );
 
-  // Extra usage with its month (2026-12-01, an Enterprise seat's: 00:00 UTC on the first, as documented): an even pace,
-  // the graph drawn to its cap as every paced one is, the diagonal corner to corner
+  // Extra usage with its month (2026-12-01, an Enterprise seat's: 00:00 UTC on the first, as documented), a day in of
+  // thirty. Its view (2026-12-02): so far by default — its start to now, the height fitted to the pace where the clock
+  // stands, $16.7, so $20 —; "now" a click to the whole month, drawn to its cap; the money a click to the height the
+  // other way; both kept through a reload
   await ctx.evaluate(`document.querySelector('#slist').click(); sessionStorage.setItem('usageMode', 'month')`);
   await ctx.reload();
   await board();
   await click();
   await ctx.waitFor(`!!document.querySelector('#sbar .upan .ugr .even')`, { what: 'the month, paced' });
 
-  out.month = await ctx.evaluate(`(svg => ({
+  const month = () =>
+    ctx.evaluate(`(svg => ({
+    when: document.querySelector('#sbar .upan .ugn .ugw').textContent,
+    top: document.querySelector('#sbar .upan .ugtop')?.textContent || null,
     texts: [...svg.querySelectorAll('text')].map(text => text.textContent),
     even: ['x2', 'y2'].map(at => svg.querySelector('.even').getAttribute(at)),
     end: Math.round(parseFloat(svg.querySelector('.end').getAttribute('cy')) * 10) / 10,
+    right: svg.querySelector('text[y="97"][text-anchor="end"]').textContent,
     row: document.querySelector('#sbar .upan .uw .l3').textContent,
   }))(document.querySelector('#sbar .upan .ugr'))`);
 
+  out.month = await month();
+  ctx.assert.deepEqual([out.month.when, out.month.top, out.month.right], ['now', '$20', 'now'], 'so far, fitted');
+
   ctx.assert.ok(
-    ['$500 cap', 'even pace', '$2.85'].every(text => out.month.texts.includes(text)) &&
-      !out.month.texts.includes('$20'),
-    `drawn to its cap: ${JSON.stringify(out.month.texts)}`,
+    ['$500 cap, above', 'even pace', '$2.85'].every(text => out.month.texts.includes(text)),
+    `the cap named above: ${JSON.stringify(out.month.texts)}`,
   );
 
-  ctx.assert.deepEqual(out.month.even, ['316', '8'], 'the diagonal corner to corner');
-  ctx.assert.equal(out.month.end, 83.6, '$2.85 of $500 (84 − 0.0057 × 76)');
+  ctx.assert.deepEqual(
+    out.month.even,
+    ['316', '20.7'],
+    'the pace to where the clock stands: $16.7 of $20 (84 − 0.833 × 76)',
+  );
+
+  ctx.assert.equal(out.month.end, 73.2, '$2.85 of $20 (84 − 0.1425 × 76)');
+  await ctx.evaluate(`document.querySelector('#sbar .upan [data-ugspan]').click()`);
+
+  await ctx.waitFor(`document.querySelector('#sbar .upan .ugn .ugw')?.textContent === 'whole month'`, {
+    what: 'the whole month',
+  });
+
+  out.monthWhole = await month();
+
+  ctx.assert.deepEqual(
+    [out.monthWhole.top, out.monthWhole.even, out.monthWhole.end],
+    ['$500 cap', ['316', '8'], 83.6],
+    'the whole month, to its cap: the diagonal corner to corner, $2.85 of $500 (84 − 0.0057 × 76)',
+  );
+
+  ctx.assert.match(out.monthWhole.right, /^\d\d-\d\d-\d{4}$/, 'to its reset');
+  await ctx.evaluate(`document.querySelector('#sbar .upan [data-ugfit]').click()`);
+
+  await ctx.waitFor(`document.querySelector('#sbar .upan .ugtop')?.textContent === '$20'`, {
+    what: 'the money fitted',
+  });
+
+  ctx.assert.deepEqual(
+    (await month()).even,
+    ['16.5', '8'],
+    'the whole month fitted: the pace leaves its $20 top at 4 % of the month',
+  );
+
+  await ctx.reload();
+  await board();
+  await click();
+  await ctx.waitFor(`!!document.querySelector('#sbar .upan .ugr .even')`, { what: 'the month again' });
+  out.monthKept = await month();
+  ctx.assert.deepEqual([out.monthKept.when, out.monthKept.top], ['whole month', '$20'], 'both kept through a reload');
 
   ctx.assert.match(
     out.month.row,
