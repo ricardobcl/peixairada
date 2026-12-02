@@ -609,6 +609,13 @@ export default async function (ctx) {
   ctx.assert.equal((await prefs('theme')).theme, 'gruvbox', 'kept by the double-click');
 
   // nothing left of the circle round the grid gone: no transition takes the pointer (it hit-tests the root while one runs)
+  // — once the grid's own fade is over (2026-12-02): its ::backdrop eases out 140 ms after the close and takes the
+  // pointer meanwhile, as every dialog's; a circle not ended runs 460 ms, past it
+  await ctx.waitFor(
+    `!document.getAnimations().some(anim => anim.effect?.pseudoElement === '::backdrop' && anim.playState === 'running')`,
+    { what: "the grid's backdrop faded out" },
+  );
+
   ctx.assert.equal(
     await ctx.evaluate(
       `(r => document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)?.closest('#sbar') ? 'the bar' : document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)?.tagName)(document.querySelector('#sbar').getBoundingClientRect())`,
