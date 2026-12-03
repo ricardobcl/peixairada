@@ -489,7 +489,7 @@ dialog:not([open])::backdrop {
   width: 9px;
   height: 9px;
   margin-right: 7px;
-  border-radius: 3px;
+  border-radius: var(--r-1);
   background: var(--repo);
 }
 #utbody .none {

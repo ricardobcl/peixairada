@@ -112,6 +112,14 @@ const dbAt = () => {
   return { file: DB_FILE, dir: dirname(DB_FILE), shown: tilde(dirname(DB_FILE)) };
 };
 
+/** A `?since=` (ms), held within the last year and not past now (2026-12-03); none or not a time, `back` ms ago. */
+const sinceOf = (url, back) => {
+  const since = Number(url.searchParams.get('since'));
+  const now = Date.now();
+
+  return Number.isFinite(since) && since > 0 ? Math.min(now, Math.max(now - 366 * 86_400_000, since)) : now - back;
+};
+
 const trackingState = () => ({
   tracking,
   poll: usagePollMin,
@@ -180,23 +188,10 @@ export async function usageRoute(req, res, url, path) {
   }
 
   if (req.method === 'GET' && path === '/api/tokens/days') {
-    const since = Number(url.searchParams.get('since'));
-
-    return json(
-      res,
-      200,
-      tokensByDay(
-        Number.isFinite(since) && since > 0 ? since : Date.now() - 30 * 86_400_000,
-        Number(url.searchParams.get('tz')) || 0,
-      ),
-    );
+    return json(res, 200, tokensByDay(sinceOf(url, 30 * 86_400_000), Number(url.searchParams.get('tz')) || 0));
   } // each chat's counts a day (2026-12-01), the last thirty days without a `since`
 
-  if (req.method === 'GET' && path === '/api/tokens') {
-    const since = Number(url.searchParams.get('since'));
-
-    return json(res, 200, tokensSince(Number.isFinite(since) && since > 0 ? since : Date.now() - 7 * 86_400_000));
-  }
+  if (req.method === 'GET' && path === '/api/tokens') return json(res, 200, tokensSince(sinceOf(url, 7 * 86_400_000)));
 
   return NEXT;
 }

@@ -415,7 +415,7 @@
 :is(#sbar, #utable) .ushr {
   display: block;
   height: 6px;
-  border-radius: 3px;
+  border-radius: var(--r-1);
   background: var(--utrack);
   overflow: hidden;
 }

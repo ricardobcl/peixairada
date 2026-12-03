@@ -134,6 +134,12 @@ test('off by default; turned on, counted from the transcripts; each detail only 
     assert.equal(off.ready, false);
     assert.match(off.off, /not tracked/);
     assert.deepEqual(off.chats, {});
+
+    // a `since` held within the last year and not past now (2026-12-03)
+    const held = async since => Date.parse((await srv.api(`api/tokens?since=${since}`)).body.since);
+
+    assert.ok((await held(1)) >= Date.now() - 367 * 86_400_000, 'a year back at the most');
+    assert.ok((await held(Date.now() + 86_400_000)) <= Date.now(), 'never ahead');
     assert.equal((await put({ tokens: 'yes' })).status, 400, 'a switch is true or false');
     assert.equal((await put({ cwd: true })).status, 400, "a reply's folder: no switch");
 

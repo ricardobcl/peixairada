@@ -11,7 +11,7 @@ import { CLAUDE_DIR, execFileP } from './env.mjs';
 // item "Claude Code-credentials" (the first read asks you to allow `security`; *Always Allow* ends that),
 // or ~/.claude/.credentials.json elsewhere. It is used for that one request and never leaves this process:
 // the browser gets percentages and reset times. The second thing here that talks to the network, after gh.
-// USAGE=off disables the route (no keychain prompt, no call); answers are cached for a minute.
+// USAGE=off disables the route (no keychain prompt, no call); an answer is kept for the poll's interval (2026-12-03).
 /** The OAuth token and the plan it is for, or why there is none: { token, plan } | { why }. The plan (2026-12-01) is
  *  the record's `subscriptionType` — an Enterprise seat's extra usage resets as documented (`usageWindows`). */
 async function oauthToken() {
