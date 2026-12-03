@@ -566,7 +566,8 @@ export default async function (ctx) {
   await ctx.waitFor(`document.querySelector('#tmaker').open`, { what: 'the maker on Harbour' });
   ctx.assert.equal(await ctx.evaluate(`document.querySelector('#tmName').value`), 'Harbour', 'its name');
   ctx.assert.equal(await text('#tmaker .tmtab[aria-selected="true"]'), 'From a theme', 'its colours to change');
-  ctx.assert.equal(await skin(), 'draft-dark', 'the draft worn');
+  // worn a frame after the maker opens (2026-12-03: read at once, one run in eight failed)
+  await ctx.waitFor(`document.documentElement.dataset.skin === 'draft-dark'`, { what: 'the draft worn' });
   await click('#tmHalf [data-half="light"]');
   await ctx.waitFor(`document.documentElement.dataset.skin === 'draft-light'`, { what: 'its light half, to look at' });
   ctx.assert.match(await text('#tmCount'), /Nothing changed/, 'the board’s own light, as it stands');
