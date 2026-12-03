@@ -5,6 +5,37 @@ Newest at the top of each list. `CLAUDE.md` is the working notes (how things are
 this file is the *why* and the *state*. Last updated 2026-12-03. The company, its repos and the people on its PRs go
 by stand-ins here — `acme`, made-up repo names and PR numbers — since 2026-10-01; keep it so.
 
+## Decisions of 2026-12-03 — the plan usage landed, the review's findings fixed here
+
+* **The ask**: land the plan usage's branch today, its commits as they were, the review's findings fixed on top here
+  rather than sent back.
+* **The graph's start point is `.dt.zero`**, apart from the polls' dots: `usage-bar.mjs` counted it as a poll and read
+  its lead-in as a gap, red since the start point came in.
+* **A deleted row leaves the disk** (`secure_delete` at open; `scrubDb`): a name or a model turned off was still in the
+  file's free pages and in the WAL. A switch off that deletes checkpoints the WAL with TRUNCATE; Forget… also VACUUMs.
+* **A read position names no folder** (`fileKey`, a hash of the path under a salt of the database's own): `<cwd-slug>/…`
+  was the chat's folder, kept whatever the projects switch said. A step drops the positions kept by path; each
+  transcript is read again from its start, its replies counted once by message id.
+* **The tokens read a slice a turn** (`SLICE`, 8 MB; `readSlice`): a transcript read whole in one turn held the loop as
+  long as it took — the review measured 360 ms for a 221 MB one, the drawers waiting — on the first read, the models'
+  second, Forget… and the poll alike. The position goes in with each slice.
+* **Tests keep their own database**: a shell's `DB_FILE` reached the test servers and every test process that imports
+  the server. **A folder `DB_FILE` names elsewhere keeps its mode**: only the board's own `db/`, or one it makes, is
+  set 0700; the file is 0600 wherever it is.
+* **Two minutes at the least between asks**: the endpoint is Claude Code's own, and every Mac on the board asks it; a
+  state file's 1 reads as 2.
+* **What a switch off would delete is deleted at the boot** (`dropUntracked`, `forgetUsage`): a board stopped between
+  the switch and its delete, or a state file set by hand, left it. The samples, a key's past windows and
+  `windowResetting` read nothing while the usage is not kept.
+* **Smaller**: `?since=` on the tokens' routes held within the last year and not past now; the usage module's head
+  says an answer is kept the poll's interval; two raw 3 px radii are `--r-1`.
+* **Left as they are**: `/api/tokens/days`, which no page asks yet (`tokens.test` does); a stopped card's *back at …*
+  written into its markup (`timeline.js`), stale till the card redraws; the graph's 9 px SVG text and the 2 px radii,
+  under the scale's smallest; `.otk`'s ratio on an open card's colour, unmeasured; `usageSeg` rolling the week's number
+  into a session that appears; `check-sql.mjs` not catching `.exec(variable)` — every statement is literal today; the
+  `node:sqlite` ExperimentalWarning, one line on Node 22.13–22.x; the guide's Usage paragraph without the Reply models
+  switch; the README's pictures, shot before the glyph.
+
 ## Decisions of 2026-12-03 — the drawers' font, landed: found by layout, the name box greyed, the scenario on a Mac
 
 Ricardo, of the open PRs: *"post reviews for the others but also fix the issues yourself and then approve and merge"*.
