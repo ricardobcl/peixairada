@@ -2,8 +2,27 @@
 
 What was decided, why, and what is still open, so the work can be picked up in another session.
 Newest at the top of each list. `CLAUDE.md` is the working notes (how things are built, what bit us);
-this file is the *why* and the *state*. Last updated 2026-12-01. The company, its repos and the people on its PRs go
+this file is the *why* and the *state*. Last updated 2026-12-03. The company, its repos and the people on its PRs go
 by stand-ins here — `acme`, made-up repo names and PR numbers — since 2026-10-01; keep it so.
+
+## Decisions of 2026-12-03 — the drawers' font, landed: found by layout, the name box greyed, the scenario on a Mac
+
+Ricardo, of the open PRs: *"post reviews for the others but also fix the issues yourself and then approve and merge"*.
+The review of the font picker found four things, fixed on landing:
+
+* **Fonts are looked for by layout, never a canvas** (`fontsHere`, which `fontHere` now asks): WebKit's canvas resolves
+  the system's fonts alone, its layout every installed one. Measured in a `WKWebView` with Monaco Nerd Font in
+  `/Library/Fonts`: on a canvas the same width as a font that does not exist, in a span another — and the drawer is
+  laid out (xterm's DOM renderer), so it draws the font the picker called *not found*. The spans are all written before
+  any is read: one layout for the list. This answers the 2026-11-28 entry's open item. Monaco Nerd Font joins
+  `TERM_FONTS`.
+* **The name box is greyed with its reason, never hidden** (`termFontOther`): the settings' rule for a dependent row,
+  *Pick Other… in the list above* until Other… is picked, then live and with the keys; ⏎ greys it again.
+* **`term-font.mjs` runs on a Mac**: it asked for Adwaita Mono and Liberation Mono, Linux's; the two fonts are now the
+  platform's (Monaco and Courier New on a Mac). Chrome writes a one-word family bare (`Monaco`, not `"Monaco"`), so the
+  checks compare without quotes. It reads the greyed row too.
+* Checked: `term-font.mjs` on this Mac under chrome-headless-shell; `fontsHere`'s probe in WebKit (`npm run webkit`)
+  finds Monaco Nerd Font, Monaco and Courier New, not a made-up name; `npm run check`.
 
 ## Decisions of 2026-12-01, later — the tab's icon, a file and the app's own
 

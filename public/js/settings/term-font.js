@@ -209,6 +209,16 @@ function applyTermFont() {
     });
 }
 
+/** The name box under Font: a dependent row, greyed with its reason until Other… is picked — never hidden (2026-12-03). */
+function termFontOther(on) {
+  const row = $('#termFontOtherRow');
+  const say = row.querySelector('small');
+
+  row.classList.toggle('off', !on);
+  $('#termFontOther').disabled = !on;
+  say.textContent = on ? say.dataset.d : say.dataset.off;
+}
+
 function wearTermFont(name) {
   prefs.termFont = fontName(name) || null;
   savePrefs();
@@ -224,7 +234,7 @@ $('#termFont').addEventListener('focus', () => {
 $('#termFont').addEventListener('change', async event => {
   const value = event.target.value;
 
-  $('#termFontOtherRow').hidden = value !== '*other';
+  termFontOther(value === '*other');
 
   if (value === '*other') {
     $('#termFontOther').value = fontName(prefs.termFont);
@@ -252,10 +262,11 @@ $('#termFontOther').addEventListener('keydown', event => {
   if (event.key !== 'Enter') return;
   event.preventDefault();
   wearTermFont(event.target.value);
-  $('#termFontOtherRow').hidden = true;
+  termFontOther(false);
 });
 
 queueMicrotask(() => {
   termFontFill(false);
   termFontSay();
+  termFontOther(false);
 }); // xtTheme and the theme's colours are declared further down
