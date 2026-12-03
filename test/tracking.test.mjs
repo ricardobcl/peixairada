@@ -86,6 +86,16 @@ test('off by default; turned on, counted from the transcripts; each detail only 
     }
   };
 
+  // what the database's files hold, the WAL's too (2026-12-03): a deleted row is gone from the disk, not left free
+  const onDisk = text =>
+    ['board.db', 'board.db-wal'].some(name => {
+      try {
+        return readFileSync(join(dir, 'db', name)).includes(text);
+      } catch {
+        return false;
+      }
+    });
+
   const columns = () => {
     const db = new DatabaseSync(join(dir, 'db', 'board.db'), { readOnly: true });
 
@@ -203,6 +213,7 @@ test('off by default; turned on, counted from the transcripts; each detail only 
     assert.deepEqual(rows().about, [{ title: chat.title, dir: null }], 'projects off: its project gone, its name kept');
     await put({ names: false });
     assert.equal(rows().chats, 0, 'both off: no row left');
+    assert.equal(onDisk(chat.title), false, 'its name off the disk too, the WAL checkpointed');
     assert.equal(rows().replies.length, 2, 'the replies still counted');
 
     // the plan usage's points: one kept, then its switch off
@@ -239,6 +250,7 @@ test('off by default; turned on, counted from the transcripts; each detail only 
     const allOff = { usage: false, tokens: false, names: false, projects: false, model: false };
 
     assert.deepEqual(tokensOff.tracking, allOff, 'the tokens off: names, projects and model off too');
+    assert.equal(onDisk('claude-opus-5'), false, 'the models off the disk too');
 
     assert.deepEqual(rows(), { replies: [], chats: 0, about: [] });
     assert.equal((await put({ names: true })).body.tracking.names, false, 'a detail without the tokens: off');

@@ -52,8 +52,9 @@ export async function openDb(file = DB_FILE) {
     handle = new sqlite.DatabaseSync(file);
     if (file !== ':memory:' && (fresh || statSync(file).mode & 0o077)) chmodSync(file, 0o600); // this user's alone, as the state folder is
 
+    // secure_delete (2026-12-03): a deleted row's bytes zeroed in its page, not left in the file as free space
     handle.exec(
-      'PRAGMA journal_mode = WAL; PRAGMA synchronous = NORMAL; PRAGMA busy_timeout = 2000; PRAGMA foreign_keys = ON;',
+      'PRAGMA journal_mode = WAL; PRAGMA synchronous = NORMAL; PRAGMA busy_timeout = 2000; PRAGMA foreign_keys = ON; PRAGMA secure_delete = ON;',
     );
 
     handle.exec('CREATE TABLE IF NOT EXISTS migrations (name TEXT PRIMARY KEY, version INTEGER NOT NULL)');
@@ -148,6 +149,20 @@ export const keptValue = name => (handle && stmt('SELECT value, at FROM kept WHE
 
 export function dropValue(name) {
   if (handle) stmt('DELETE FROM kept WHERE name = ?').run(name);
+}
+
+/** What was deleted, gone from the disk too (2026-12-03): the WAL checkpointed and truncated — its frames held the rows
+ *  before the delete —, and with `vacuum` the file rebuilt, its free pages gone. After a switch turned off and Forget…;
+ *  never at the deletion's cost: a failure is logged. */
+export function scrubDb({ vacuum = false } = {}) {
+  if (!handle) return;
+
+  try {
+    if (vacuum) handle.exec('VACUUM');
+    handle.exec('PRAGMA wal_checkpoint(TRUNCATE)');
+  } catch (error) {
+    console.error(`[peixairada] database not scrubbed — ${error.message}`);
+  }
 }
 
 /** Closed (tests, a shutdown); a later openDb opens it again. */

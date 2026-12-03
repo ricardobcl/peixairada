@@ -15,7 +15,7 @@ import {
   USAGE_POLL_CHOICES,
   usagePollMin,
 } from '../state.mjs';
-import { DB_FILE, dbOpen, dbWhyNot } from '../db.mjs';
+import { DB_FILE, dbOpen, dbWhyNot, scrubDb } from '../db.mjs';
 import { broadcast } from '../sse.mjs';
 import { machineStats } from '../stats.mjs';
 import {
@@ -157,6 +157,7 @@ export async function usageRoute(req, res, url, path) {
     saveState();
     trackingChanged(before); // a kind turned off: what it kept deleted (2026-12-01)
     if (before.usage && !tracking.usage) forgetUsage();
+    if (TRACKING_KINDS.some(kind => before[kind] && !tracking[kind])) scrubDb(); // …off the disk too (2026-12-03)
     if (usagePollMin !== pollBefore) holdGap(everyBefore); // its first poll joins the last on the old clock
     if (usagePollMin !== pollBefore || (!before.usage && tracking.usage)) pollSoon(); // on the new clock, at once
     broadcast('tracking', { tracking, poll: usagePollMin });
@@ -166,6 +167,7 @@ export async function usageRoute(req, res, url, path) {
   if (req.method === 'POST' && path === '/api/tracking/forget') {
     forgetUsage();
     forgetTokens();
+    scrubDb({ vacuum: true }); // the file rebuilt: nothing of it left in a free page (2026-12-03)
     broadcast('tracking', { tracking, poll: usagePollMin, forgot: true }); // every page drops its copies (2026-12-02)
     return json(res, 200, trackingState());
   }
