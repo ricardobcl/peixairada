@@ -299,6 +299,10 @@ function slotOf(key) {
   return text ? { slot: 'fg', rank: text } : null;
 }
 
+/** JSONC's comments taken out wherever they are, a string's `//` (a URL) kept (2026-12-03: only a line's whole). */
+const jsoncBare = text =>
+  text.replace(/("(?:[^"\\]|\\.)*")|\/\/[^\n]*|\/\*[\s\S]*?\*\//g, (whole, string) => string ?? '');
+
 /** A theme file read: `{format, name, bg, fg, cursor, selection, ansi, found}`, or `{error}`. */
 function readTheme(text) {
   const src = String(text || '').trim();
@@ -318,14 +322,14 @@ function readTheme(text) {
     slots[at] = { hex, rank: found.rank };
   };
 
-  const bare = src.replace(/^(?:\s*\/\/[^\n]*\n)+/, '').trim(); // VS Code's comments first
+  const bare = jsoncBare(src).trim(); // VS Code's comments, `//` or `/* */`
   const json = bare.startsWith('{') || (bare.startsWith('[') && !/^\[[\w.\s"'-]+\]\s*$/.test(bare.split('\n')[0])); // not a TOML section
 
   if (json) {
     let root;
 
     try {
-      root = JSON.parse(bare.replace(/^\s*\/\/.*$/gm, '').replace(/,(\s*[}\]])/g, '$1')); // and its commas
+      root = JSON.parse(bare.replace(/,(\s*[}\]])/g, '$1')); // and its trailing commas
     } catch {
       return { error: 'It looks like JSON, but it does not parse' };
     }
@@ -374,7 +378,7 @@ function readTheme(text) {
 
     for (const [, key, body] of src.matchAll(/<key>([^<]+)<\/key>\s*<dict>([\s\S]*?)<\/dict>/gi)) {
       const part = channel =>
-        Number(new RegExp(`<key>${channel} Component</key>\\s*<real>([^<]+)</real>`, 'i').exec(body)?.[1]);
+        Number(new RegExp(`<key>${channel} Component</key>\\s*<(real|integer)>([^<]+)</\\1>`, 'i').exec(body)?.[2]); // 0, 1: <integer>
 
       const rgb = ['Red', 'Green', 'Blue'].map(part);
 
@@ -402,8 +406,12 @@ function readTheme(text) {
 
       if (/^(#|!|\/\/|;)/.test(line) && !/^#[0-9a-f]{6}\b/i.test(line)) {
         const words = line.replace(/^(#|!|\/\/|;)+/, '').trim();
+        const said = /^name\s*:\s*(.+)$/i.exec(words); // kitty's `## name: Tokyo Night` (2026-12-03)
 
-        if (!name && words && words.length <= 32 && words.split(/\s+/).length <= 4 && !/[=:]/.test(words)) name = words;
+        if (said) name = said[1];
+        else if (!name && words && words.length <= 32 && words.split(/\s+/).length <= 4 && !/[=:]/.test(words)) {
+          name = words;
+        }
 
         continue;
       }
@@ -450,7 +458,8 @@ function readTheme(text) {
       const said = pair[2].replace(/\s+#.*$/, '').trim();
       const value = macros[said] ?? said;
 
-      if (/^(name|scheme|theme)$/i.test(key) && !colourIn(value)) {
+      // a colour there only if marked as one: a name of six hex letters (Facade) is a name (2026-12-03)
+      if (/^(name|scheme|theme)$/i.test(key) && !/^["']?(#|0x|rgb:)/i.test(value)) {
         name ||= value.replace(/^["']|["']$/g, '');
         continue;
       }

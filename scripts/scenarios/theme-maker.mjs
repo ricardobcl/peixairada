@@ -175,6 +175,36 @@ export default async function (ctx) {
     'a file of no colours says so',
   );
 
+  // what a file may hold (2026-12-03): JSONC's comments anywhere, a string's `//` kept; kitty's `## name:`; iTerm2's 0
+  // and 1 as <integer>; a name of six hex letters
+  const jsonc = await ctx.peix(
+    `themeRead(${JSON.stringify(`/* a theme */\n{\n  "name": "Harbour", // its name\n  "colors": {\n    "editor.background": "#101820", /* the ground */\n    "textLink.foreground": "#6aa6e8", "x.url": "https://example.com//a",\n    "terminal.ansiRed": "#e5676b",\n  },\n}`)})`,
+  );
+
+  ctx.assert.deepEqual(
+    [jsonc.format, jsonc.name, jsonc.bg, jsonc.ansi?.[1]],
+    ['VS Code', 'Harbour', '#101820', '#e5676b'],
+    'JSONC: comments after a value and in blocks',
+  );
+
+  const kittyNamed = await ctx.peix(
+    `themeRead(${JSON.stringify(`## name: Harbour Night\n## author: nobody\n## license: MIT\n\n${FILES.kitty}`)})`,
+  );
+
+  ctx.assert.deepEqual([kittyNamed.format, kittyNamed.name], ['kitty', 'Harbour Night'], 'kitty: its `## name:`');
+
+  const integers = await ctx.peix(
+    `themeRead(${JSON.stringify(FILES.iTerm2.replace(plistColor('Background Color', '101820'), `<key>Background Color</key><dict>${['Red', 'Green', 'Blue'].map((channel, index) => `<key>${channel} Component</key><integer>${index === 2 ? 1 : 0}</integer>`).join('')}</dict>`))})`,
+  );
+
+  ctx.assert.equal(integers.bg, '#0000ff', 'iTerm2: a channel of 0 or 1 as <integer>');
+
+  ctx.assert.equal(
+    (await ctx.peix(`themeRead(${JSON.stringify(FILES.base16.replace('"Harbour"', '"Facade"'))})`)).name,
+    'Facade',
+    'a name of six hex letters, a name',
+  );
+
   // base16-xresources (2026-12-02): its keys name `#define`s, none of which is the theme's name
   const xdefs = await ctx.peix(
     `themeRead(${JSON.stringify(`! Base16 Harbour\n${SIXTEEN.map((hex, index) => `#define base${String(index).padStart(2, '0')} #${hex}`).join('\n')}\n*.foreground: base07\n*.background: #101820\n${SIXTEEN.map((hex, index) => `*.color${index}: base${String(index).padStart(2, '0')}`).join('\n')}`)})`,
