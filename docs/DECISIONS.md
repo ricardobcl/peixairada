@@ -5,6 +5,55 @@ Newest at the top of each list. `CLAUDE.md` is the working notes (how things are
 this file is the *why* and the *state*. Last updated 2026-12-03. The company, its repos and the people on its PRs go
 by stand-ins here — `acme`, made-up repo names and PR numbers — since 2026-10-01; keep it so.
 
+## Decisions of 2026-12-03 — the theme maker landed, its second review fixed here
+
+A second review of the theme maker, before it landed, found eight and a handful of small things; they were fixed here
+rather than sent back. Each fix is a commit of its own, and each has the check that failed without it.
+
+* **A long name's Duplicate ends** (`themeDuplicate`, `THEME_NAME_MAX`): the copy's name was cut after its suffix, so a
+  name of forty letters was the name itself for every count and the loop never found a free one — the page hung. Cut
+  first, to leave the suffix room. → `theme-edit.mjs`.
+* **An edit of the board's changes what it changed, and nothing else** (`overCss`; `over` → `data-edit`): an edited
+  half was worn as a theme of its own, every token worked out again from its colours — an accent changed on the board's
+  own moved seventeen tokens on the root, Softened's eight hand-set ones went, and the rules on the shipped
+  `data-skin` stopped (the board's own header, Black's transcript). The half as shipped stays the `data-skin`, the edit
+  is `data-edit`, and only what the change moved is set, where the shipped half sets it (the root, the list, the status
+  bar, a light half's dark frame). The maker's draft of one of the board's is worn the same way, so its preview is what
+  Save makes. `OWN_FULL` holds the CSS's hand-set tokens, as Softened does. → `theme-edit-over.mjs`.
+* **The setup file keeps the themes the board does not hold** (`themesOut`, `themesHeld`; `keepUnread` before): a
+  forty-first written by hand (read up to the cap, so not held) went at the next save of anything, as did a key the
+  board does not know, under `themes`, in a theme or in a half. A save writes over what the board held when it last
+  read or wrote the file; one held and gone is deleted, the rest stays as written. → `themes-setup.test.mjs`.
+* **A theme is saved as a patch of its own id** (`POST /api/config/themes`, `patchThemes`, `putThemes`): the page sent
+  the whole map as it last heard it, so a second page's save, or a hand edit, in between was written over. Save,
+  Duplicate, Delete and Reset send `{custom: {id: theme | null}, edits: {theme: edit | null}}`, merged into the setup
+  as it stands; the PUT's whole map stays. → `themes-setup.test.mjs`.
+* **CLAUDE.md's other bullets as they were**: the branch had pared a dozen (two Layout rows, the tour, What's new, the
+  sidebar's cards, Pinned's and Snooze's rounds…) to fit its own; they are back and the themes bullet is pared instead,
+  as the file asks of a bullet that grows.
+* **Save refuses a half whose ground is the other appearance's** (`tmGroundWrong`, by `isDarkGround`): the small inks
+  are fitted away from the ground (`themeInks`), and past that line none of them holds 4.5:1 — not white on a light
+  ground, not black on a dark one. Refused, saying which half and what to do, rather than warned: the board would wear
+  it at once. → `theme-edit-over.mjs`.
+* **Paint's marks read every node first, then move** (`paintMark`): a mark added between two reads of up to four
+  thousand nodes made each read after it a style pass.
+* **The scenario waits for the draft on Edit** (`theme-maker.mjs`): the draft is worn a frame after the maker opens and
+  the step read it at once — the *draft worn* failure left open on 2026-12-02. Closed.
+* **⌃E in the theme grid's box is the line's end on a Mac** (`EDIT_KEY`): Edit… is ⌘E there, Ctrl+E elsewhere, and
+  the menu says which. → `theme-edit.mjs`.
+* **Import reads what the files hold** (`readTheme`, `jsoncBare`): a VS Code theme's comments after a value or in a
+  `/* */` block, kitty's `## name:`, iTerm2's channels of 0 or 1 as `<integer>`, a name of six hex letters (Facade,
+  taken for a colour: a name key is one only when marked `#`, `0x` or `rgb:`). → `theme-maker.mjs`.
+* **A theme copy in prefs is worn only when whole** (`madeKept`, `editsKept`): one left wrong threw before the snapshot
+  and the page never loaded. → `theme-edit-over.mjs`.
+* **Undo shows the half its change was made in** (`tmSnapshot` keeps `half`). → `theme-maker.mjs`.
+* **The setup's caps are named once on each side** (`THEME_NAME_MAX`, `THEMES_MAX`); **paint's canvas is made at its
+  first use** (`paintRgba`).
+* **Not done**: Alacritty's YAML with anchors and aliases is read as written lines, an alias no colour — rare since its
+  TOML. The setup keeps a half's colours alone, so a theme of yours cannot hold what some of the board's set by hand
+  (`tok`, `codeInk`, `you`, `asSet`, `titlebar`): a Duplicate of Softened, Flashbang or Black wears what derives from
+  its colours there, and its projects' colours move to its hues. An edit of the board's keeps them (it is worn over).
+
 ## Decisions of 2026-12-03 — the plan usage landed, the review's findings fixed here
 
 * **The ask**: land the plan usage's branch today, its commits as they were, the review's findings fixed on top here
