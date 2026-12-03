@@ -1201,7 +1201,9 @@ const OWN_FULL = {
 // FAMILIES, their tokens in a sheet of their own. Kept in prefs as heard (themesMade), so a reload wears yours from its
 // first frame, before the snapshot says what the setup holds; one gone from the setup is let go, the board's own worn.
 const MADE = 'my-';
-const THEME_NAME_MAX = 40; // a name's letters at most: server/setup.mjs's cleanTheme
+// the setup's caps, server/setup.mjs's (2026-12-03: a 40 written out in each place): a name's letters, themes of yours
+const THEME_NAME_MAX = 40;
+const THEMES_MAX = 40;
 let madeHeard = null;
 
 function madeSync(themes, heard = true) {
@@ -2031,8 +2033,8 @@ async function themeDuplicate(family) {
 
   themeMenuClose();
 
-  if (Object.keys(themes).length >= 40) {
-    return ($('#themenote').textContent = 'Forty themes is the most — delete one first');
+  if (Object.keys(themes).length >= THEMES_MAX) {
+    return ($('#themenote').textContent = `${THEMES_MAX} themes is the most — delete one first`);
   }
 
   const names = new Set(Object.values(themes).map(theme => theme.name));

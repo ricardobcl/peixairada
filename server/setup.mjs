@@ -235,6 +235,7 @@ export function cleanSetup(config, strict = false, toMake = new Set()) {
 // every colour a half of the board's themes has (public/js/themes.js's SKINS), and what it was made from (`seed`, the
 // maker's From colours) to open on again. Nothing else is kept: a half's colours are the whole of it.
 export const THEMES_MAX = 40;
+const THEME_NAME_MAX = 40; // a name's letters: the page's THEME_NAME_MAX, as THEMES_MAX is its THEMES_MAX
 const THEME_ID = /^[a-z0-9][a-z0-9-]{0,39}$/;
 const HEX = /^#[0-9a-f]{6}$/;
 
@@ -327,7 +328,10 @@ function cleanTheme(id, theme) {
   if (!THEME_ID.test(id)) return { error: `"${id}" is not a theme's id — a-z, 0-9 and -` };
   const name = typeof theme?.name === 'string' ? theme.name.trim() : '';
 
-  if (!name || name.length > 40) return { error: `${id}: a theme needs a name, 40 letters at most` };
+  if (!name || name.length > THEME_NAME_MAX) {
+    return { error: `${id}: a theme needs a name, ${THEME_NAME_MAX} letters at most` };
+  }
+
   const dark = cleanHalf(theme.dark, `${id}.dark`);
   const light = cleanHalf(theme.light, `${id}.light`);
   const error = dark.error || light.error || (!dark.half && !light.half && `${id}: a dark half, a light one or both`);

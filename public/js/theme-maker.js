@@ -506,7 +506,7 @@ function readTheme(text) {
 
   return {
     format: format || 'a theme file',
-    name: name.trim().slice(0, 40),
+    name: name.trim().slice(0, THEME_NAME_MAX),
     bg: slots.bg.hex,
     fg: slots.fg?.hex || (dark ? ansi[15] : ansi[0]),
     cursor: slots.cursor?.hex || null,
@@ -1331,7 +1331,7 @@ $('#tmaker').addEventListener('input', event => {
   maker.restored = false;
 
   if (target.id === 'tmName') {
-    maker.name = target.value.slice(0, 40);
+    maker.name = target.value.slice(0, THEME_NAME_MAX);
     maker.named = !!maker.name.trim(); // typed: no start renames it after
     $('#tmTitle').textContent = maker.id || maker.built ? `Change ${maker.name}` : 'New theme';
     return;
@@ -1419,7 +1419,7 @@ $('#tmaker').addEventListener('change', event => {
 
     file.text().then(text => {
       maker.imp[maker.half].text = text;
-      if (!maker.named) maker.name = file.name.replace(/\.[^.]+$/, '').slice(0, 40);
+      if (!maker.named) maker.name = file.name.replace(/\.[^.]+$/, '').slice(0, THEME_NAME_MAX);
       maker.took = { key: '', at: 0 }; // a file a step of its own
       tmImport();
     });
@@ -1574,8 +1574,8 @@ async function makerSave() {
     for (let count = 2; themes[id]; count++) id = `${slug}-${count}`;
   }
 
-  if (!maker.id && Object.keys(themes).length >= 40) {
-    return note(button, 'Forty themes is the most — delete one first', true);
+  if (!maker.id && Object.keys(themes).length >= THEMES_MAX) {
+    return note(button, `${THEMES_MAX} themes is the most — delete one first`, true);
   }
 
   // a half that is the board's own colours as they stand is saved as the board's own, so it follows the board (2026-11-29)
