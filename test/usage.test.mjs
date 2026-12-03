@@ -326,6 +326,7 @@ test('the windows over time: a point where the number moved, a run as its ends, 
     usageSamples,
     sampleGapMs,
     setUsagePoll,
+    windowResetting,
   } = await import('../server.mjs');
 
   // the gap rule is three polls of the interval you chose (2026-12-01): 2 minutes unless another
@@ -385,6 +386,14 @@ test('the windows over time: a point where the number moved, a run as its ends, 
   assert.deepEqual(usageHistory('five_hour', 12, Date.parse(reset) + 3600_000).windows, [
     { resetsAt: new Date(Date.parse(reset)).toISOString(), points: first },
   ]);
+
+  // the switch off (2026-12-03): what is still there read by nothing — samples, history, which window a limit was
+  assert.equal(windowResetting(Date.parse(reset))?.key, 'five_hour');
+  setTracking({});
+  assert.deepEqual(usageSamples(win(12)), {}, 'off: no samples');
+  assert.deepEqual(usageHistory('five_hour', 12, Date.parse(reset) + 3600_000).windows, [], 'off: no history');
+  assert.equal(windowResetting(Date.parse(reset)), null, 'off: no window named');
+  setTracking({ usage: true });
 
   // an idle session after it, no reset given (2026-12-02, the review): one run of its own, not a row a poll
   const idle = [{ key: 'five_hour', label: 'session', percent: 0, resetsAt: null }];

@@ -385,6 +385,27 @@ export function trackingChanged(before) {
   } else if (!scanning && ['names', 'projects'].some(started)) noteAllChats();
 }
 
+/** At the boot (2026-12-03): what each switch off would delete, deleted — kept by a board stopped before its delete, or
+ *  a state file set by hand. */
+export function dropUntracked() {
+  if (!dbOpen()) return;
+
+  tx(() => {
+    if (!tracked('tokens')) {
+      dropTokens();
+      return;
+    }
+
+    if (!tracked('model')) stmt('UPDATE replies SET model = NULL WHERE model IS NOT NULL').run();
+
+    if (!keepsChats()) stmt('DELETE FROM chats').run();
+    else if (!tracked('names')) stmt('UPDATE chats SET title = NULL WHERE title IS NOT NULL').run();
+    else if (!tracked('projects')) {
+      stmt('UPDATE chats SET cwd = NULL, dir = NULL WHERE cwd IS NOT NULL OR dir IS NOT NULL').run();
+    }
+  });
+}
+
 /** What is kept of the tokens, forgotten: every reply, chat and read position. Tracked still, the transcripts of the
  *  last TOKENS_FIRST_MS are read again from their start. */
 export function forgetTokens() {

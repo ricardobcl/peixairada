@@ -266,6 +266,12 @@ test('off by default; turned on, counted from the transcripts; each detail only 
     assert.deepEqual(forgot.kept, { points: 0, replies: 0, models: 0, chats: 0, names: 0, projects: 0 });
     assert.deepEqual((await srv.api('api/tokens')).body.chats, {});
 
+    // counted again, then a board stopped before its delete (2026-12-03): what its state file has off is deleted at the
+    // next boot, a usage point too
+    await put({ tokens: true, names: true });
+    await waitFor(async () => (await srv.api('api/tokens')).body.chats[CHAT]?.[3] === 30, { what: 'counted again' });
+    await waitFor(() => rows().chats === 1, { what: 'the chat kept' });
+
     // a state file with the details on and the tokens off (2026-12-01): read so, the details are off
     await srv.stop();
     const stateFile = join(dir, 'state.json');
@@ -276,8 +282,26 @@ test('off by default; turned on, counted from the transcripts; each detail only 
       JSON.stringify({ ...later, tracking: { ...allOff, names: true, projects: true, model: true } }),
     );
 
+    const left = new DatabaseSync(join(dir, 'db', 'board.db'));
+
+    try {
+      left
+        .prepare('INSERT INTO usage_samples (window, resets_at, at, percent, joined) VALUES (?, ?, ?, ?, ?)')
+        .run('seven_day', now + 86_400_000, now, 12.5, 0);
+    } finally {
+      left.close();
+    }
+
     srv = await startTestServer({ claudeDir, dir, keep: true });
     assert.deepEqual((await srv.api('api/tracking')).body.tracking, allOff, 'no detail on without the tokens');
+
+    assert.deepEqual(
+      (await srv.api('api/tracking')).body.kept,
+      { points: 0, replies: 0, models: 0, chats: 0, names: 0, projects: 0 },
+      'what is off deleted at the boot',
+    );
+
+    assert.equal(onDisk(chat.title), false, 'and off the disk');
   } finally {
     await srv.stop();
   }

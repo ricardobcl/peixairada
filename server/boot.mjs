@@ -48,17 +48,18 @@ import {
   setIndexing,
   setPeacockMoved,
   setSeenSince,
+  tracked,
 } from './state.mjs';
 import { cpuBusy } from './stats.mjs';
-import { openDb } from './db.mjs';
+import { openDb, scrubDb } from './db.mjs';
 import { findTasks, pruneTasks, sweepTasks } from './tasks.mjs';
-import { initTokenStore, scanTokens, tallyTokens, tokensTouched } from './tokens.mjs';
+import { dropUntracked, initTokenStore, scanTokens, tallyTokens, tokensTouched } from './tokens.mjs';
 import { holderSend } from './terminals/holder.mjs';
 import { sweepDrawers } from './terminals/idle.mjs';
 import { adoptHolders } from './terminals/spawn.mjs';
 import { terms, TERMS_DIR } from './terminals/terms.mjs';
 import { tailFile } from './transcript/read.mjs';
-import { initUsageStore, pollUsage } from './usage.mjs';
+import { forgetUsage, initUsageStore, pollUsage } from './usage.mjs';
 import {
   APP_DIR,
   APP_LOOK_MS,
@@ -122,6 +123,11 @@ export async function main() {
   if (await openDb()) {
     initUsageStore();
     initTokenStore();
+    // what each switch off would delete, deleted (2026-12-03): left by a board stopped before its delete, or a state file
+    // set by hand; off the disk too
+    if (!tracked('usage')) forgetUsage();
+    dropUntracked();
+    scrubDb();
   }
 
   setBoardKey(keyFile(KEY_FILE));

@@ -609,9 +609,10 @@ const pointsOf = (key, resetsAt) =>
         : [row.at, row.percent, row.joined, row.used, row.cap],
     );
 
-/** The samples of the windows answered now, by key. */
+/** The samples of the windows answered now, by key — none while the usage is not kept (2026-12-03): what a board
+ *  stopped before its delete left is not shown. */
 export function usageSamples(windows) {
-  if (!dbOpen()) return {};
+  if (!dbOpen() || !tracked('usage')) return {};
   const out = {};
 
   for (const win of windows || []) {
@@ -646,6 +647,7 @@ export const usageKept = () => ({ points: dbOpen() ? stmt('SELECT COUNT(*) AS n 
 /** A key's windows that are over, newest first, each with its points — the panel's ‹ in the graph. */
 export function usageHistory(key, limit = 12, now = Date.now()) {
   if (!dbOpen()) return { windows: [], off: dbWhyNot() };
+  if (!tracked('usage')) return { windows: [], off: 'not tracked: Settings › Usage' }; // 2026-12-03
 
   const ended = stmt(
     'SELECT resets_at, MAX(currency) AS currency FROM usage_samples WHERE window = ? AND resets_at > 0 AND resets_at < ? GROUP BY resets_at ORDER BY resets_at DESC LIMIT ?',
@@ -666,7 +668,7 @@ const RESET_SLACK_MS = 2 * 60_000; // a clock's minute either way, and a second'
  *  (2026-12-01): a plan limit Claude Code names only by the clock time it is back at, put to the window it was — an
  *  ended one too, every window being kept, so a chat read again after the reset still says which. */
 export function windowResetting(ms) {
-  if (!dbOpen() || !Number.isFinite(ms)) return null;
+  if (!dbOpen() || !tracked('usage') || !Number.isFinite(ms)) return null; // the samples while kept alone (2026-12-03)
 
   const row = stmt(
     'SELECT window, resets_at FROM usage_samples WHERE resets_at BETWEEN ? AND ? GROUP BY window, resets_at ORDER BY abs(resets_at - ?) LIMIT 1',
