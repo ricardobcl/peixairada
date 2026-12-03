@@ -3,7 +3,8 @@
 // here: cleanSetup keeps a whole theme and says what is wrong with one that is not (a PUT), drops it (the file's), and a
 // theme saved is the setup's — in the file, after a restart. The board's changed (2026-11-28, `themes.edits`): only the
 // colours changed, a list whole, kept; a half with none, or an edit with none, gone; one of yours, or a stray key, refused.
-// Over the cap a PUT is refused; a theme in the file that does not read is kept there by a save of anything (2026-12-02).
+// Over the cap a PUT is refused; a theme in the file that does not read is kept there by a save of anything (2026-12-02);
+// a save writes over what the board holds alone — one past the cap, a key it does not know, at any level, kept (2026-12-03).
 import './env.mjs'; // first: server.mjs reads where its state lives as it is imported
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -216,3 +217,75 @@ test('a theme saved is the setup’s: in the file, after a restart', { timeout: 
     await srv.stop();
   }
 });
+
+test(
+  'a save writes over the themes the board holds alone: one past the cap, keys it does not know, kept (2026-12-03)',
+  { timeout: 60_000 },
+  async () => {
+    const srv = await startTestServer();
+
+    const put = body =>
+      srv.api('api/config', {
+        method: 'PUT',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify(body),
+      });
+
+    try {
+      const forty = Object.fromEntries(
+        Array.from({ length: 40 }, (_, index) => [`t${index}`, { name: `T${index}`, dark: half() }]),
+      );
+
+      assert.equal((await put({ themes: { custom: forty } })).status, 200);
+      const path = (await srv.api('api/config')).body.file;
+      const file = JSON.parse(readFileSync(path, 'utf8'));
+
+      // by hand: a forty-first, a note under themes, in a theme and in its half, and in an edit
+      file.themes.note = 'by hand';
+      file.themes.custom.t0.note = 'mine';
+      file.themes.custom.t0.dark.comment = 'the ground I like';
+      file.themes.custom.t40 = { name: 'T40', dark: half('#202020') };
+      file.themes.edits = { nord: { dark: { accent: '#ff8800' }, why: 'warmer' } };
+      writeFileSync(path, JSON.stringify(file));
+      await srv.restart();
+      const read = (await srv.api('api/config')).body.themes;
+
+      assert.equal(Object.keys(read.custom).length, 40, 'forty read');
+      assert.equal(read.custom.t40, undefined, '…the forty-first not');
+      assert.deepEqual(read.edits, { nord: { dark: { accent: '#ff8800' } } }, 'the edit’s colours');
+
+      const kept = (after, why) => {
+        assert.deepEqual(after.themes.custom.t40, file.themes.custom.t40, `${why}: the forty-first kept`);
+        assert.equal(after.themes.note, 'by hand', `${why}: a key under themes`);
+        assert.equal(after.themes.custom.t0.note, 'mine', `${why}: a key in a theme`);
+        assert.equal(after.themes.custom.t0.dark.comment, 'the ground I like', `${why}: a key in a half`);
+        assert.equal(after.themes.edits.nord.why, 'warmer', `${why}: a key in an edit`);
+      };
+
+      assert.equal((await put({ projects: { 'blue-repo': { color: '#3b7ddd' } } })).status, 200);
+      kept(JSON.parse(readFileSync(path, 'utf8')), 'a save of something else');
+
+      // the themes saved whole: one deleted, one renamed, the edit changed — the rest as written
+      const { t1, ...rest } = read.custom;
+
+      assert.ok(t1);
+
+      const saved = await put({
+        themes: {
+          custom: { ...rest, t2: { ...rest.t2, name: 'Two' } },
+          edits: { nord: { dark: { accent: '#00ff88' } } },
+        },
+      });
+
+      assert.equal(saved.status, 200);
+      const after = JSON.parse(readFileSync(path, 'utf8'));
+
+      assert.equal(after.themes.custom.t1, undefined, 'one the board held and deleted, gone');
+      assert.equal(after.themes.custom.t2.name, 'Two', 'one changed, changed');
+      assert.equal(after.themes.edits.nord.dark.accent, '#00ff88', 'the edit changed');
+      kept(after, 'a save of the themes');
+    } finally {
+      await srv.stop();
+    }
+  },
+);

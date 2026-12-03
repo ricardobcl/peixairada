@@ -348,24 +348,55 @@ function cleanTheme(id, theme) {
   return { theme: out };
 }
 
-/** The themes to write, and every one in the file that does not read (2026-12-02): a hand edit the board cannot wear is
- *  not seen, so not deleted either — it went at the next save of anything. One the board reads and dropped is gone. */
-function keepUnread(themes, was) {
+// The themes and edits the board holds as it last read or wrote the file (2026-12-03): a save writes over those alone.
+const heldOf = themes => ({
+  custom: new Set(Object.keys(themes?.custom ?? {})),
+  edits: new Set(Object.keys(themes?.edits ?? {})),
+});
+
+let themesHeld = heldOf(null);
+
+/** The themes to write (2026-12-03; 2026-12-02 kept only the ones that did not read): the board's over the file as it
+ *  stands. A theme or an edit the board does not hold — one it could not read, one past the cap, one written by hand
+ *  since it last read — stays as written; one it held and holds no more is gone; a key it does not know stays, under
+ *  `themes`, in a theme and in a half. */
+function themesOut(themes, was) {
   const isMap = value => !!value && typeof value === 'object' && !Array.isArray(value);
+  const file = isMap(was) ? was : {};
+  const halfKeys = [...THEME_KEYS, ...Object.keys(THEME_LISTS)];
 
-  if (!themes || !isMap(was)) return themes;
-  const custom = { ...themes.custom };
-  const edits = { ...themes.edits };
+  // what the file has under a key the board does not write, then the board's
+  const over = (written, board, known) =>
+    isMap(written) && isMap(board)
+      ? { ...Object.fromEntries(Object.entries(written).filter(([key]) => !known.includes(key))), ...board }
+      : board;
 
-  for (const [id, theme] of Object.entries(isMap(was.custom) ? was.custom : {})) {
-    if (!(id in custom) && cleanTheme(id, theme).error) custom[id] = theme;
-  }
+  const theme = (written, board) => {
+    const out = { ...over(written, board, ['name', 'dark', 'light', 'seed']) };
 
-  for (const [family, edit] of Object.entries(isMap(was.edits) ? was.edits : {})) {
-    if (!(family in edits) && cleanEdit(family, edit).error) edits[family] = edit;
-  }
+    for (const half of ['dark', 'light']) out[half] = over(written?.[half], board[half], halfKeys);
+    return out;
+  };
 
-  return { custom, edits };
+  const merge = (written, board, held, take) => {
+    const out = {};
+
+    for (const [id, value] of Object.entries(isMap(written) ? written : {})) {
+      if (id in board) out[id] = take(value, board[id]);
+      else if (!held.has(id)) out[id] = value;
+    }
+
+    for (const [id, value] of Object.entries(board)) if (!(id in out)) out[id] = value;
+    return out;
+  };
+
+  return {
+    ...file,
+    custom: merge(file.custom, themes.custom ?? {}, themesHeld.custom, theme),
+    edits: merge(file.edits, themes.edits ?? {}, themesHeld.edits, (written, board) =>
+      over(written, board, ['dark', 'light']),
+    ),
+  };
 }
 
 /** A Jira site as its origin — https://acme.atlassian.net — or null; http only on this Mac (a test's fake). */
@@ -456,7 +487,7 @@ export function saveConfig() {
   if (read.error) return read.error;
   const was = read.setup || {};
 
-  if ('themes' in setup) out.themes = keepUnread(setup.themes, was.themes);
+  if ('themes' in setup) out.themes = themesOut(setup.themes, was.themes);
   let real = CONFIG_FILE; // a symlink's target, a dangling one's too
 
   try {
@@ -479,6 +510,7 @@ export function saveConfig() {
 
     renameSync(tmp, real);
     configStamp = statSync(CONFIG_FILE).mtimeMs;
+    themesHeld = heldOf(setup.themes);
     return null;
   } catch (error) {
     try {
@@ -496,8 +528,10 @@ export function saveConfig() {
 export function loadConfig() {
   const read = readConfigFile();
 
-  if (read.setup) setup = cleanSetup(read.setup).setup;
-  else if (read.error) {
+  if (read.setup) {
+    setup = cleanSetup(read.setup).setup;
+    themesHeld = heldOf(setup.themes);
+  } else if (read.error) {
     setup = {};
     configError = read.error;
     console.error(`[peixairada] ${read.error} — the setup waits for it to read`);
@@ -534,6 +568,7 @@ export function reloadConfig() {
     configError = read.error;
   } else {
     setup = read.setup ? cleanSetup(read.setup).setup : {};
+    themesHeld = heldOf(setup.themes);
     configError = null;
   }
 
