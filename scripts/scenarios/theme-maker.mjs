@@ -347,6 +347,25 @@ export default async function (ctx) {
   await frame();
   ctx.assert.match(await text('#tmCount'), /Nothing changed/, 'one more Undo: nothing changed');
 
+  // Undo from the other half (2026-12-03): the half the change was made in shown again, the change undone there
+  const shownHalf = () => ctx.evaluate(`document.querySelector('#tmHalf [aria-checked="true"]')?.dataset.half`);
+
+  await ctx.evaluate(
+    `document.querySelector('#tmaker .tmed[data-ed="accent"]') || document.querySelector('#tmaker .tmr[data-k="accent"]').click()`,
+  );
+
+  await ctx.waitFor(`!!document.querySelector('#tmaker .tmed[data-ed="accent"]')`, { what: 'the accent’s editor' });
+  await slide(2, 30);
+  await frame();
+  await click('#tmHalf [data-half="light"]');
+  await frame();
+  ctx.assert.equal(await shownHalf(), 'light', 'the light half shown');
+  await click('#tmUndo');
+  await frame();
+  ctx.assert.equal(await shownHalf(), 'dark', 'Undo: the dark half shown again');
+  ctx.assert.equal(await root('--accent'), '#cba6f7', '…its accent as it was');
+  ctx.assert.match(await text('#tmCount'), /Nothing changed/, '…nothing changed');
+
   // a syntax colour by its chip
   await click('#tmaker .tmc[data-k="hl:1"]');
   await ctx.waitFor(`!!document.querySelector('#tmaker .tmed[data-ed="hl:1"]')`, { what: 'the keywords’ editor' });

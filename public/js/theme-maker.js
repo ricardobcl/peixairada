@@ -627,11 +627,12 @@ const tmHalf = () => maker.halves[maker.half];
 const tmInks = half => themeInks({ ...half, dark: maker.half === 'dark' });
 const tmDraftKey = half => `draft-${half}`;
 
-// where the colours started too (2026-12-02): a start changed and undone left Back to, the count and Revert at the new one
+// where the colours started too (2026-12-02): a start changed and undone left Back to, the count and Revert at the new one;
+// and the half shown (2026-12-03): a change undone from the other half was undone out of sight
 function tmSnapshot() {
-  const { halves, seed, seeded, base, from, fromName, imp } = maker;
+  const { halves, half, seed, seeded, base, from, fromName, imp } = maker;
 
-  return JSON.stringify({ halves, seed, seeded, base, from, fromName, imp });
+  return JSON.stringify({ halves, half, seed, seeded, base, from, fromName, imp });
 }
 
 /** Before a change: what was, for Undo — one step a drag, or a run of typing, on one colour: its `change` (the slider
