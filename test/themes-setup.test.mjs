@@ -4,7 +4,8 @@
 // theme saved is the setup's — in the file, after a restart. The board's changed (2026-11-28, `themes.edits`): only the
 // colours changed, a list whole, kept; a half with none, or an edit with none, gone; one of yours, or a stray key, refused.
 // Over the cap a PUT is refused; a theme in the file that does not read is kept there by a save of anything (2026-12-02);
-// a save writes over what the board holds alone — one past the cap, a key it does not know, at any level, kept (2026-12-03).
+// a save writes over what the board holds alone — one past the cap, a key it does not know, at any level, kept — and the
+// page saves a theme as a patch of the ids it gives, so two pages and a hand edit keep each other's (2026-12-03).
 import './env.mjs'; // first: server.mjs reads where its state lives as it is imported
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -284,6 +285,88 @@ test(
       assert.equal(after.themes.custom.t2.name, 'Two', 'one changed, changed');
       assert.equal(after.themes.edits.nord.dark.accent, '#00ff88', 'the edit changed');
       kept(after, 'a save of the themes');
+    } finally {
+      await srv.stop();
+    }
+  },
+);
+
+test(
+  'a theme saved is a patch, the ids given alone: two pages and a hand edit keep each other’s (2026-12-03)',
+  { timeout: 60_000 },
+  async () => {
+    const srv = await startTestServer();
+
+    const patch = body =>
+      srv.api('api/config/themes', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify(body),
+      });
+
+    const themes = async () => (await srv.api('api/config')).body.themes;
+
+    try {
+      assert.equal((await patch({ custom: { alpha: { name: 'Alpha', dark: half() } } })).status, 200);
+
+      // a second page, which never heard of alpha: its save adds its own and leaves alpha be
+      const second = await patch({ custom: { beta: { name: 'Beta', dark: half('#202020') } } });
+
+      assert.equal(second.status, 200);
+      assert.deepEqual(Object.keys(second.body.config.themes.custom).sort(), ['alpha', 'beta'], 'both');
+
+      // a hand edit, then a page deletes alpha: the hand's gamma stays
+      const path = (await srv.api('api/config')).body.file;
+      const file = JSON.parse(readFileSync(path, 'utf8'));
+
+      file.themes.custom.gamma = { name: 'Gamma', light: half('#f0f0f0') };
+      writeFileSync(path, JSON.stringify(file));
+      assert.equal((await patch({ custom: { alpha: null } })).status, 200);
+      assert.deepEqual(Object.keys((await themes()).custom).sort(), ['beta', 'gamma'], 'alpha deleted, gamma kept');
+
+      assert.deepEqual(
+        Object.keys(JSON.parse(readFileSync(path, 'utf8')).themes.custom).sort(),
+        ['beta', 'gamma'],
+        '…in the file too',
+      );
+
+      // edits likewise; one with nothing changed, or null, gone
+      await patch({ edits: { nord: { dark: { accent: '#ff8800' } } } });
+      await patch({ edits: { gruvbox: { light: { bg: '#fbf1c8' } } } });
+      assert.deepEqual(Object.keys((await themes()).edits).sort(), ['gruvbox', 'nord'], 'two edits, one at a time');
+      await patch({ edits: { nord: null, gruvbox: { light: {} } } });
+      assert.deepEqual((await themes()).edits, {}, 'null and nothing changed: gone');
+
+      // refused, saying why, and nothing changed
+      const refused = async (body, why, message) => {
+        const answer = await patch(body);
+
+        assert.equal(answer.status, 400, message);
+        assert.match(answer.body.error, why, message);
+      };
+
+      await refused({ custom: { Bad: { name: 'Bad', dark: half() } } }, /not a theme's id/, 'an id');
+
+      await refused(
+        { custom: { red: { name: 'Red', dark: { ...half(), bg: 'red' } } } },
+        /a colour is #rrggbb/,
+        'a colour',
+      );
+
+      await refused({ themes: {} }, /themes: not one of themes' keys/, 'a stray key');
+
+      await refused(
+        { edits: { 'my-beta': { dark: { bg: '#000000' } } } },
+        /not a theme of the board's/,
+        'yours, as an edit',
+      );
+
+      const many = Object.fromEntries(
+        Array.from({ length: 39 }, (_, index) => [`t${index}`, { name: `T${index}`, dark: half() }]),
+      );
+
+      await refused({ custom: many }, /40 themes at most/, 'past the cap');
+      assert.deepEqual(Object.keys((await themes()).custom).sort(), ['beta', 'gamma'], 'nothing changed');
     } finally {
       await srv.stop();
     }

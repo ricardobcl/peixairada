@@ -202,9 +202,9 @@ function configChanged() {
   if (session) renderHead(session);
 }
 
-async function putConfig(part, anchor) {
+async function putConfig(part, anchor, method = 'PUT', url = '/api/config') {
   try {
-    state.config = (await api('PUT', '/api/config', part)).config;
+    state.config = (await api(method, url, part)).config;
     configChanged();
     return true;
   } catch (error) {
@@ -219,6 +219,12 @@ async function putConfig(part, anchor) {
     renderSetup(true); // the row as the server has it
     return false;
   }
+}
+
+/** A theme saved, deleted or reset (2026-12-03): the ids given alone, `{custom: {id: theme | null}, edits: {…}}`, merged
+ *  into the setup as it stands — the whole map from here wrote over another page's save, or a hand edit. */
+function putThemes(patch, anchor) {
+  return putConfig(patch, anchor, 'POST', '/api/config/themes');
 }
 
 const rootsInBox = () =>

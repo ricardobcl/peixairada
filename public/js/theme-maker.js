@@ -1521,12 +1521,8 @@ async function makerSaveBuilt() {
     if (Object.keys(changed).length) edit[half] = changed;
   }
 
-  const edits = { ...(state.config.themes?.edits || {}) };
-
-  if (Object.keys(edit).length) edits[maker.built] = edit;
-  else delete edits[maker.built];
   button.disabled = true;
-  const ok = await putConfig({ themes: { ...state.config.themes, edits } }, button);
+  const ok = await putThemes({ edits: { [maker.built]: Object.keys(edit).length ? edit : null } }, button);
 
   button.disabled = false;
   if (!ok) return;
@@ -1568,7 +1564,7 @@ async function makerSave() {
   };
 
   button.disabled = true;
-  const ok = await putConfig({ themes: { ...state.config.themes, custom: themes } }, button);
+  const ok = await putThemes({ custom: { [id]: themes[id] } }, button);
 
   button.disabled = false;
   if (!ok) return;

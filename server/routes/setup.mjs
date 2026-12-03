@@ -14,6 +14,7 @@ import {
   cleanSetup,
   configError,
   expandHome,
+  patchThemes,
   reloadConfig,
   saveConfig,
   setSetup,
@@ -100,6 +101,22 @@ export async function setupRoutes(req, res, url, path) {
     if (JSON.stringify(setup.jira ?? null) !== jiraWas) jiraReset();
     if ((setup.chat?.repo ?? null) !== chatWas) chatReset();
     if (JSON.stringify(setup.lunch ?? null) !== lunchWas) lunchSetupChanged(lunchWas);
+    const failed = saveConfig();
+
+    broadcast('config', boardConfig());
+    return failed
+      ? json(res, 500, { error: `not saved to ${tildePath(CONFIG_FILE)}: ${failed}` })
+      : json(res, 200, { ok: true, config: boardConfig() });
+  }
+
+  if (req.method === 'POST' && path === '/api/config/themes') {
+    // a theme saved, deleted or reset (2026-12-03): the ids given alone, merged into the setup as it stands
+    reloadConfig();
+    if (configError) return json(res, 409, { error: `${configError} — fix it by hand, or delete it to start over` });
+    const result = patchThemes(await jsonBody(req));
+
+    if (result.error) return json(res, 400, { error: result.error });
+    setSetup({ ...setup, themes: result.themes });
     const failed = saveConfig();
 
     broadcast('config', boardConfig());

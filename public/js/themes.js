@@ -2048,30 +2048,27 @@ async function themeDuplicate(family) {
   const own = !SKINS[fam.dark] && !SKINS[fam.light];
   const copyOf = skin => (own || SKINS[skin] ? fullOf(skin) : null);
 
-  themes[id] = { name, dark: copyOf(fam.dark), light: copyOf(fam.light) };
-  if (await putConfig({ themes: { ...state.config.themes, custom: themes } }, $('#themeq'))) themeStay(was);
+  if (await putThemes({ custom: { [id]: { name, dark: copyOf(fam.dark), light: copyOf(fam.light) } } }, $('#themeq'))) {
+    themeStay(was);
+  }
 }
 
 /** One of yours gone from the setup — the board's own worn if it was this one (madeSync). */
 async function themeDrop(family) {
   const id = FAMILIES[family]?.made;
-  const themes = { ...(state.config.themes?.custom || {}) };
   const was = themePick.list[themePick.sel]?.[0];
 
   themeMenuClose();
   if (!id) return;
-  delete themes[id];
-  if (await putConfig({ themes: { ...state.config.themes, custom: themes } }, $('#themeq'))) themeStay(was);
+  if (await putThemes({ custom: { [id]: null } }, $('#themeq'))) themeStay(was);
 }
 
 /** One of the board's as it ships: its edit gone from the setup. */
 async function themeReset(family) {
-  const edits = { ...(state.config.themes?.edits || {}) };
   const was = themePick.list[themePick.sel]?.[0];
 
   themeMenuClose();
-  delete edits[family];
-  if (await putConfig({ themes: { ...state.config.themes, edits } }, $('#themeq'))) themeStay(was);
+  if (await putThemes({ edits: { [family]: null } }, $('#themeq'))) themeStay(was);
 }
 
 $('#themeq').addEventListener('input', () => {

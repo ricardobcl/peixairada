@@ -348,6 +348,43 @@ function cleanTheme(id, theme) {
   return { theme: out };
 }
 
+/** A patch of the themes (2026-12-03; the page sent its whole map, so two pages, or a hand edit between, wrote over each
+ *  other): `{custom: {id: theme | null}, edits: {theme: edit | null}}`, each id given its theme or edit, null to delete
+ *  it, the rest as the setup holds them. `{themes}` merged, or `{error}`. */
+export function patchThemes(patch) {
+  const isMap = value => !!value && typeof value === 'object' && !Array.isArray(value);
+
+  if (!isMap(patch)) return { error: 'expected {custom, edits}' };
+  const stray = Object.keys(patch).find(key => !['custom', 'edits'].includes(key));
+
+  if (stray !== undefined) return { error: `${stray}: not one of themes' keys` };
+  const custom = { ...setup.themes?.custom };
+  const edits = { ...setup.themes?.edits };
+
+  if (patch.custom != null && !isMap(patch.custom)) return { error: 'custom: expected {id: theme or null}' };
+  if (patch.edits != null && !isMap(patch.edits)) return { error: 'edits: expected {theme: edit or null}' };
+
+  for (const [id, theme] of Object.entries(patch.custom ?? {})) {
+    const cleaned = theme === null ? null : cleanTheme(id, theme);
+
+    if (cleaned?.error) return { error: `themes.custom: ${cleaned.error}` };
+    if (cleaned) custom[id] = cleaned.theme;
+    else delete custom[id];
+  }
+
+  for (const [family, edit] of Object.entries(patch.edits ?? {})) {
+    const cleaned = edit === null ? null : cleanEdit(family, edit);
+
+    if (cleaned?.error) return { error: `themes.edits: ${cleaned.error}` };
+    if (cleaned?.edit) edits[family] = cleaned.edit;
+    else delete edits[family];
+  }
+
+  if (Object.keys(custom).length > THEMES_MAX) return { error: `themes.custom: ${THEMES_MAX} themes at most` };
+  if (Object.keys(edits).length > EDITS_MAX) return { error: `themes.edits: ${EDITS_MAX} at most` };
+  return { themes: { custom, edits } };
+}
+
 // The themes and edits the board holds as it last read or wrote the file (2026-12-03): a save writes over those alone.
 const heldOf = themes => ({
   custom: new Set(Object.keys(themes?.custom ?? {})),
