@@ -76,7 +76,7 @@ export default async function (ctx) {
     what: 'Tokyo Night',
   });
 
-  await hit('e', 'KeyE', 69, 2);
+  await hit('e', 'KeyE', 69, 4);
   await ctx.waitFor(`document.querySelector('#tmaker').open`, { what: 'the maker on Tokyo Night' });
   await ctx.evaluate(`document.querySelector('#tmHalf [data-half="light"]').click()`);
   await ctx.waitFor(`document.documentElement.dataset.edit === 'draft-light'`, { what: 'its light half worn' });

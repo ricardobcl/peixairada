@@ -1,8 +1,8 @@
 // ⌥⌘Y's sections and a theme's menu (2026-11-28). What this checks: with none of yours the board's themes come first
 // and Yours after, its ＋ and a line, ＋ reached by the arrows and ⏎ on it the maker (2026-11-29); one of yours puts Yours first; ↑ from the board's first row goes up into Yours, ↓
 // back. A tile's ⋯ — pressed by the mouse — opens its menu (one of the board's: Edit…, Duplicate as yours), Esc puts the
-// menu away and leaves the grid up. Ctrl+E on one of the board's opens the maker on it, named and not renamable, its
-// tabs there; one colour changed and saved is all the setup's edit holds, the theme worn as changed, *edited* on its
+// menu away and leaves the grid up. ⌘E on one of the board's opens the maker on it (⌃E the box's own, on a Mac:
+// 2026-12-03), named and not renamable, its tabs there; one colour changed and saved is all the setup's edit holds, the theme worn as changed, *edited* on its
 // tile, and so after a reload. A menu, by its ⋯ or a right-click, selects nothing — the board behind stays; Delete and
 // Reset ask in it, the question staying up under the mouse (2026-11-28: it vanished), Keep closing the menu (2026-11-29); one of yours
 // deleted, the board's edit dropped, the selection where it was. Nothing typed for matches: *no theme matches*, no ＋.
@@ -223,10 +223,12 @@ export default async function (ctx) {
   ctx.assert.equal(back.status, 200);
   await open(1);
 
-  // Ctrl+E (⌘E's stand-in where there is no ⌘) on the one selected: the maker on Tokyo Night, as the board has it
+  // ⌘E on the one selected: the maker on Tokyo Night, as the board has it — ⌃E first, the box's own on a Mac (2026-12-03)
   await press(`${tile('Tokyo Night')}.querySelector('.tt')`);
   ctx.assert.equal(await sel(), 'Tokyo Night', 'Tokyo Night selected by a click');
   await hit('e', 'KeyE', 69, 2);
+  ctx.assert.equal(await ctx.evaluate(`document.querySelector('#tmaker').open`), false, '⌃E: the line’s end, no maker');
+  await hit('e', 'KeyE', 69, 4);
 
   await ctx.waitFor(`document.querySelector('#tmaker').open && !document.querySelector('#themes').open`, {
     what: 'the maker on Tokyo Night',
@@ -355,7 +357,7 @@ export default async function (ctx) {
   // a file imported over Tokyo Night: saved as your edit of it, its light half left as it ships
   await open(0);
   ctx.assert.equal(await sel(), 'Tokyo Night', 'on the theme worn');
-  await hit('e', 'KeyE', 69, 2);
+  await hit('e', 'KeyE', 69, 4);
   await ctx.waitFor(`document.querySelector('#tmaker').open`, { what: 'the maker on Tokyo Night again' });
   await ctx.evaluate(`document.querySelector('#tmaker .tmtab[data-tab="import"]').click()`);
   await ctx.fill('#tmPaste', HARBOUR);

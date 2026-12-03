@@ -1932,7 +1932,7 @@ function themeMenuRows(family, ask) {
       : [];
 
   return [
-    { t: 'Edit…', n: '⌘E', fn: () => themeEdit(family) },
+    { t: 'Edit…', n: EDIT_KEY, fn: () => themeEdit(family) },
     { t: fam.made ? 'Duplicate' : 'Duplicate as yours', fn: () => themeDuplicate(family) },
     ...last,
   ];
@@ -2104,6 +2104,10 @@ function themeStep(key) {
     .index;
 }
 
+// Edit… is ⌘E on a Mac, where ⌃E in the box is the line's end (2026-12-03: either took it), Ctrl+E elsewhere
+const ON_MAC = /^Mac/.test(navigator.platform);
+const EDIT_KEY = ON_MAC ? '⌘E' : 'Ctrl+E';
+
 $('#themeq').addEventListener('keydown', event => {
   if (/^Arrow(Up|Down|Left|Right)$/.test(event.key)) {
     event.preventDefault();
@@ -2111,8 +2115,8 @@ $('#themeq').addEventListener('keydown', event => {
   } else if (event.key === 'Enter') {
     event.preventDefault();
     themeKeep();
-  } else if ((event.metaKey || event.ctrlKey) && !event.altKey && event.code === 'KeyE') {
-    event.preventDefault(); // ⌘E, Ctrl+E where there is no ⌘
+  } else if ((ON_MAC ? event.metaKey && !event.ctrlKey : event.ctrlKey) && !event.altKey && event.code === 'KeyE') {
+    event.preventDefault();
     themeEdit(themePick.list[themePick.sel]?.[0]);
   } else if (event.key === 'ContextMenu' || (event.shiftKey && event.key === 'F10')) {
     event.preventDefault();
