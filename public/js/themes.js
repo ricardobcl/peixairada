@@ -1156,6 +1156,7 @@ const OWN_FULL = {
 // FAMILIES, their tokens in a sheet of their own. Kept in prefs as heard (themesMade), so a reload wears yours from its
 // first frame, before the snapshot says what the setup holds; one gone from the setup is let go, the board's own worn.
 const MADE = 'my-';
+const THEME_NAME_MAX = 40; // a name's letters at most: server/setup.mjs's cleanTheme
 let madeHeard = null;
 
 function madeSync(themes, heard = true) {
@@ -1910,9 +1911,12 @@ async function themeDuplicate(family) {
   }
 
   const names = new Set(Object.values(themes).map(theme => theme.name));
-  let name = `${fam.name} copy`.slice(0, 40);
+  // the name cut to leave its suffix room (2026-12-03): cut after, a long name's every copy was the name itself, and
+  // the loop never ended
+  const copyName = suffix => `${fam.name.slice(0, THEME_NAME_MAX - suffix.length).trimEnd()}${suffix}`;
+  let name = copyName(' copy');
 
-  for (let count = 2; names.has(name); count++) name = `${fam.name} copy ${count}`.slice(0, 40);
+  for (let count = 2; names.has(name); count++) name = copyName(` copy ${count}`);
   let id = slugOf(name);
 
   for (let count = 2; themes[id]; count++) id = `${slugOf(name)}-${count}`;

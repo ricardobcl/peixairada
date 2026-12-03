@@ -8,7 +8,8 @@
 // deleted, the board's edit dropped, the selection where it was. Nothing typed for matches: *no theme matches*, no ＋.
 // A file imported over one of the board's (2026-11-29: saving did nothing) is saved as your edit of it, the half with no
 // file as the board has it. A half the family has from the board's own, changed, is the family's (2026-11-29). The grid
-// closed before a Duplicate is answered leaves the board on what is worn (2026-12-02).
+// closed before a Duplicate is answered leaves the board on what is worn (2026-12-02). A name of forty letters
+// duplicated twice: each copy's name cut to leave its suffix room (2026-12-03).
 export const meta = { server: true, fixture: 'auto', prefs: { skinFollow: false, look: 'dark' } };
 
 // a dark half as Ghostty writes it
@@ -429,6 +430,46 @@ export default async function (ctx) {
   await ctx.settle();
   await ctx.shot('own-half');
   await look('dark');
+  await hit('Escape', 'Escape', 27);
+  await ctx.waitFor(`!document.querySelector('#settings').open`, { what: 'Settings closed' });
+
+  // a name of forty letters duplicated, twice (2026-12-03: cut after its suffix, the copy's name was the name itself, and
+  // the loop looking for a free one never ended): each copy's name cut to make room for its suffix
+  const LONG = 'A theme whose name runs to forty letters';
+  const themes = (await ctx.server.api('api/config')).body.themes;
+
+  const long = await ctx.server.api('api/config', {
+    method: 'PUT',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({
+      themes: { ...themes, custom: { long: { name: LONG, dark: half('#101820'), light: null } } },
+    }),
+  });
+
+  ctx.assert.equal(long.status, 200);
+  await open(1);
+
+  for (const mine of [2, 3]) {
+    await press(`${tile(LONG)}.querySelector('.tmore')`);
+    await ctx.waitFor(`!document.querySelector('#thmenu').hidden`, { what: 'its menu' });
+    await row('Duplicate');
+
+    await ctx.waitFor(`document.querySelectorAll('#themegrid .tt.mine').length === ${mine}`, {
+      what: `copy ${mine - 1}`,
+    });
+  }
+
+  const names = Object.values((await ctx.server.api('api/config')).body.themes.custom)
+    .map(theme => theme.name)
+    .sort();
+
+  ctx.assert.deepEqual(
+    names,
+    ['A theme whose name runs to forty copy 2', 'A theme whose name runs to forty le copy', LONG],
+    'each copy named within forty letters',
+  );
+
+  await close();
 
   return { heads: await heads() };
 }
