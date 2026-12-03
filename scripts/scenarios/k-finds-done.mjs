@@ -4,7 +4,9 @@
 // chat on that PR, done or not; a link finds a chip's chat at once and, on the answer, every chat whose transcript
 // names it, the middle the boot did not read too — saying so, the open before the done, one the list hides for its age
 // too, and it opens; another PR's link finds none, and one the server refuses says so; ⏎ before the answer waits for it
-// and opens the chat, which stays done and has its chip; the box opened again has forgotten it.
+// and opens the chat, which stays done and has its chip; the box opened again has forgotten it. A ticket's key (2026-12-03)
+// likewise: typed a letter at a time it is asked once, for the key as it stands; the chat whose middle names it joins,
+// saying so, beside the one on its branch; its Jira link the same.
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { makeFixture, replyLines } from '../fixture.mjs';
@@ -48,7 +50,7 @@ export default async function (ctx) {
     ],
   });
 
-  const [, done, docs, , bump, , , longDone, old, paste] = makeFixture(ctx.fixture.dir, [
+  const [, done, docs, , bump, , , longDone, old, paste, ticketLong] = makeFixture(ctx.fixture.dir, [
     { cwd, title: 'Tidy the wallet resolvers', prompt: 'tidy', reply: 'tidied', at: minutesAgo(10) },
     { cwd, title: 'Wallet dataloader', prompt: 'load', reply: 'loaded', at: minutesAgo(20) },
     { cwd, title: 'Serve the docs from Cloudflare', prompt: 'serve', reply: 'served', at: minutesAgo(30) },
@@ -71,11 +73,22 @@ export default async function (ctx) {
     long('Long and done', 777, minutesAgo(80)),
     long('Long and old', 777, minutesAgo(40 * 24 * 60)),
     long('Pasted', 888, minutesAgo(90)),
+    {
+      ...long('Its ticket in the middle', 0, minutesAgo(100)),
+      lines: id => [
+        ...replyLines({ id, cwd, text: filler, at: minutesAgo(100) }),
+        ...replyLines({ id, cwd, text: 'Jira has it as PAY-123.', at: minutesAgo(100) }),
+        ...replyLines({ id, cwd, text: filler, at: minutesAgo(100) }),
+        { type: 'ai-title', sessionId: id, aiTitle: 'Its ticket in the middle' },
+        ...replyLines({ id, cwd, text: 'all done', at: minutesAgo(100) }),
+      ],
+    },
+    { cwd, title: "On the ticket's branch", prompt: 'fix', reply: 'fixed', at: minutesAgo(110), branch: 'pay-123-fix' },
   ]).chats;
 
   await ctx.waitFor(`window.peix.session(${JSON.stringify(paste.id)})`, { what: 'the fixture on the board' });
 
-  for (const chat of [done, docs, bump, longDone, paste]) {
+  for (const chat of [done, docs, bump, longDone, paste, ticketLong]) {
     await ctx.server.post(`/api/sessions/${chat.id}/done`, {});
     await ctx.waitFor(`window.peix.session(${JSON.stringify(chat.id)}).done`, { what: `${chat.title} ticked` });
   }
@@ -213,6 +226,35 @@ export default async function (ctx) {
   });
 
   ctx.assert.equal(await ctx.evaluate(`window.peix.session(${JSON.stringify(paste.id)}).done`), true, 'still done');
+
+  // ---- a ticket's key, typed a letter at a time: asked once, the key as it stands ----
+  await ctx.key('KeyK');
+  await ctx.waitFor(`document.querySelector('#pick').open`, { what: 'the picker for a ticket' });
+
+  out.ticketReading = await ctx.evaluate(
+    `(() => { window.__named = []; const was = window.fetch; window.fetch = (url, ...rest) => { if (String(url).includes('/api/named')) window.__named.push(String(url)); return was(url, ...rest); }; const b = document.querySelector('#pickq'); for (const typed of ['p', 'pa', 'pay', 'pay-', 'pay-1', 'pay-12', 'pay-123']) { b.value = typed; b.dispatchEvent(new Event('input', { bubbles: true })); } return document.querySelector('#picklist .none')?.textContent; })()`,
+  );
+
+  ctx.assert.equal(out.ticketReading, "reading every chat's transcript for this ticket…");
+  await asked(ctx);
+  out.ticketAsks = await ctx.evaluate(`window.__named.map(url => url.replace(/^.*\\/api/, '/api'))`);
+  ctx.assert.deepEqual(out.ticketAsks, ['/api/named?ticket=PAY-123'], 'one ask, the key as it stands');
+  out.ticket = await rows(ctx);
+
+  ctx.assert.deepEqual(
+    out.ticket,
+    [
+      { title: "On the ticket's branch", st: 'ready', why: null },
+      { title: 'Its ticket in the middle', st: 'done', why: 'named in its transcript' },
+    ],
+    JSON.stringify(out.ticket),
+  );
+
+  await ctx.shot('ticket', { x: 0, y: 0, width: 1200, height: 420 });
+  await ctx.fill('#pickq', 'https://acme.atlassian.net/browse/PAY-123?focusedCommentId=1');
+  await asked(ctx);
+  ctx.assert.deepEqual(await rows(ctx), out.ticket, 'its Jira link the same');
+  await ctx.evaluate(`document.querySelector('#pick').close()`);
 
   // ---- opened again: as new ----
   await ctx.key('KeyK');

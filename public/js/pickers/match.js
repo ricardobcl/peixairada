@@ -6,7 +6,7 @@
 // magnifier (title, project, prompt, branch) but fuzzily, and with something typed the best match leads instead
 // (2026-09-21); ⏎ opens the chat, switching project when it lives elsewhere.
 // With something typed the done ones are hunted too (2026-11-03), at half their worth (DONE_WORTH), and a PR's link
-// alone in the box asks the server about every transcript (namedAsk).
+// alone in the box asks the server about every transcript (namedAsk), as does a ticket's key or link (2026-12-03).
 // ⌥⌘N (2026-09-20) is a chat in the one dialog, a step at a time: the project (⌥⌘P's list without ALL),
 // then — since 2026-09-21 — that project's open chats, newest by your last touch, with ＋ new chat first; ＋ then asks
 // the folder when the project spans several and the environment when the folder's Taskfile launches claude itself, as
@@ -88,18 +88,32 @@ function urlForms(word) {
 // when the answer lands; ⏎ on no row till then waits for it.
 const PR_LINK = /^(?:https?:\/\/)?(?:www\.)?(github\.com\/[\w.-]+\/[\w.-]+\/pull\/[1-9]\d{0,9})(?!\d)\S*$/i;
 
-function namedAsk() {
-  const link = pick.mode === 'chat' ? PR_LINK.exec($('#pickq').value.trim())?.[1] : null;
+// A Jira ticket's key alone, or its link (2026-12-03), likewise: the chips hold only the tickets Jira answered for. A key
+// is typed, not pasted, so it is asked once the box has been still NAMED_STILL_MS — not a read of every transcript for
+// ABC-1, then ABC-12 —; ⏎ meanwhile waits for it all the same.
+const TICKET_TYPED = /^[a-z][a-z0-9_]{1,9}-[1-9]\d{0,6}$/i;
+const TICKET_LINK = /^https?:\/\/[^\s/]+\/browse\/([a-z][a-z0-9_]{1,9}-[1-9]\d{0,6})(?:[?#]\S*)?$/i;
+const NAMED_STILL_MS = 300;
 
-  if (!link) {
+function namedAsk() {
+  const typed = pick.mode === 'chat' ? $('#pickq').value.trim() : '';
+  const link = PR_LINK.exec(typed)?.[1];
+  const key = link ? null : (TICKET_TYPED.test(typed) ? typed : TICKET_LINK.exec(typed)?.[1])?.toUpperCase();
+  const query = link ? `pr=${encodeURIComponent(`https://${link}`)}` : key ? `ticket=${key}` : null;
+
+  if (!query) {
     pick.named = null;
     return;
   }
 
-  if (pick.named?.link === link) return;
-  const ask = (pick.named = { link, ids: null, err: null, go: false });
+  if (pick.named?.query === query) return;
+  const ask = (pick.named = { query, what: link ? 'PR' : 'ticket', ids: null, err: null, go: false });
 
-  api('GET', `/api/named?pr=${encodeURIComponent(`https://${link}`)}`)
+  new Promise(resolve => setTimeout(resolve, TICKET_TYPED.test(typed) ? NAMED_STILL_MS : 0))
+    .then(() => {
+      if (pick.named !== ask) throw new Error('typed on'); // a newer ask has the box: this one's end is dropped below
+      return api('GET', `/api/named?${query}`);
+    })
     .then(
       result => {
         ask.ids = result.ids;
@@ -214,7 +228,7 @@ function markHits(text, query) {
 
 // gen: which opening of the picker; typed: the chats step's box just typed in; git: the chats step's folder's working
 // trees when it is one git checkout (wtOf), wt: its ＋ row on "new worktree", br: the branch typed, as the server found it,
-// asking: ⏎ on it waiting for that answer (wtEnter); named: ⌥⌘K's box holding a PR's link, and the chats that name it (namedAsk)
+// asking: ⏎ on it waiting for that answer (wtEnter); named: ⌥⌘K's box holding a PR's link or a ticket's key, and the chats that name it (namedAsk)
 // ag: the chats step's folder's agents (GET /api/agents), agent: the one ＋'s chip has (null: Claude), agentTouched: you
 // changed it, unfold: the agent list's folded rows opened (2026-11-06, round XXVIII)
 const pick = {
@@ -241,7 +255,7 @@ const PICK_HINT = {
   project: 'Project — type to filter · ↑↓ · ⏎ opens · esc',
   pr: ctx =>
     `Pull request — type to filter · ↑↓ · ⏎ opens${ctx.zoom === 'fill' ? ' · ⌥⌘G fills the column' : ctx.zoom === 'back' ? ' · ⌥⌘G gives the column back' : ''} · esc`,
-  chat: "A chat — every project · typed, done chats too · or a PR's link · ⏎ · esc",
+  chat: "A chat — every project · typed, done chats too · or a PR's link, a ticket's key · ⏎ · esc",
   new: () =>
     `New chat — a project${folders.roots.length ? `, a folder in ${folders.roots.map(root => homePath(root.dir)).join(' or ')}` : ''}${
       folders.roots.some(root => root.org)

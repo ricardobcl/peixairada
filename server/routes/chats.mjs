@@ -7,7 +7,7 @@ import { json, jsonBody, NEXT } from '../http.mjs';
 import { jiraPauseUntil, queueTicket, ticketWanted } from '../jira.mjs';
 import { addLink, handoffItem, handoffText, linksOf } from '../links.mjs';
 import { resolvePeers } from '../peers.mjs';
-import { chatsNaming, prMatch, unlinkPr } from '../prs/mentions.mjs';
+import { chatsNaming, chatsNamingTicket, prMatch, TICKET_KEY, unlinkPr } from '../prs/mentions.mjs';
 import { shownPr } from '../prs/refs.mjs';
 import { queueSessionPrs } from '../prs/status.mjs';
 import { unwaiveTurn, waiveTurn } from '../prs/turn.mjs';
@@ -140,8 +140,15 @@ export async function chatReadRoutes(req, res, url, path) {
     });
   }
 
-  // ⌥⌘K's box holding a PR's link (2026-11-03): every chat whose transcript names it
+  // ⌥⌘K's box holding a PR's link (2026-11-03), a ticket's key or link (2026-12-03): every chat whose transcript names it
   if (req.method === 'GET' && path === '/api/named') {
+    const ticket = url.searchParams.get('ticket');
+
+    if (ticket !== null) {
+      if (!TICKET_KEY.test(ticket)) return json(res, 400, { error: "that is not a ticket's key" });
+      return json(res, 200, { ids: await chatsNamingTicket(ticket) });
+    }
+
     const pr = prMatch(url.searchParams.get('pr') || '');
 
     if (!pr) return json(res, 400, { error: "that is not a PR's link" });

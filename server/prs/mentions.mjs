@@ -31,15 +31,19 @@ const MAX_PRS = 40;
 const NAMING_CHUNK = 1 << 20;
 const NAMING_AT_ONCE = 4;
 
-/** Whether the file holds the PR's link: `/pull/<n>`, not more digits after it, `where` (lower-case) before it, in any case. */
-async function fileNames(file, where, tail) {
-  const keep = where.length + tail.length + 1; // a link cut by a chunk's end, and the byte after it, are whole in the next
+const wordByte = byte => (byte >= 48 && byte <= 57) || ((byte | 32) >= 97 && (byte | 32) <= 122);
+
+/** Whether the file holds `tail` (a PR's `/pull/<n>`, a ticket's `-<n>`), not more digits after it, `where` (lower-case)
+ *  before it, in any case; `edge`: no letter or digit before that either (a ticket's key, not the end of a longer one). */
+async function fileNames(file, where, tail, edge = false) {
+  // a mention cut by a chunk's end, and the byte after it — and before it — are whole in the next
+  const keep = where.length + tail.length + (edge ? 2 : 1);
 
   const buf = Buffer.allocUnsafe(NAMING_CHUNK + keep);
   const fh = await openFile(file, 'r');
 
   try {
-    for (let have = 0; ;) {
+    for (let have = 0, first = true; ; first = false) {
       const { bytesRead } = await fh.read(buf, have, NAMING_CHUNK);
 
       if (!bytesRead) return false;
@@ -50,9 +54,11 @@ async function fileNames(file, where, tail) {
       for (let index = hay.indexOf(tail); index >= 0; index = hay.indexOf(tail, index + 1)) {
         const after = hay[index + tail.length]; // none yet at the end of what was read: no match here, and the next chunk has it whole
 
+        // the byte before at the buffer's start: the file's, or one kept from a read that judged it already
         if (
           (after < 48 || after > 57) &&
           index >= where.length &&
+          (!edge || (index > where.length ? !wordByte(hay[index - where.length - 1]) : first)) &&
           hay.toString('latin1', index - where.length, index).toLowerCase() === where
         ) {
           return true;
@@ -67,22 +73,34 @@ async function fileNames(file, where, tail) {
   }
 }
 
-export async function chatsNaming(owner, repo, number) {
-  const where = `github.com/${owner}/${repo}`.toLowerCase();
-  const tail = Buffer.from(`/pull/${number}`);
-
+/** The chats whose transcript holds it, as `fileNames` reads. */
+async function chatsHolding(where, tail, edge) {
   const todo = [...sessions.values()].filter(session => session.file);
   const ids = [];
 
   await Promise.all(
     Array.from({ length: NAMING_AT_ONCE }, async () => {
       for (let session; (session = todo.pop());) {
-        if (await fileNames(session.file, where, tail).catch(() => false)) ids.push(session.id);
+        if (await fileNames(session.file, where, tail, edge).catch(() => false)) ids.push(session.id);
       } // a file gone since: not a chat that names it
     }),
   );
 
   return ids;
+}
+
+export const chatsNaming = (owner, repo, number) =>
+  chatsHolding(`github.com/${owner}/${repo}`.toLowerCase(), Buffer.from(`/pull/${number}`));
+
+// A Jira ticket's key (2026-12-03; ⌥⌘K with the key or its link in its box), read as a PR's link is: chips hold only the
+// tickets Jira answered for, of what the boot read. In any case — a branch's `abc-123-fix` names it too —, not the end
+// of a longer key (`XABC-123`) nor the start of a longer number (`ABC-1234`).
+export const TICKET_KEY = /^([a-z][a-z0-9_]{1,9})-([1-9]\d{0,6})$/i;
+
+export function chatsNamingTicket(key) {
+  const [, project, number] = TICKET_KEY.exec(key);
+
+  return chatsHolding(project.toLowerCase(), Buffer.from(`-${number}`), true);
 }
 
 /**

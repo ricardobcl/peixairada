@@ -525,7 +525,7 @@ function pickRender(keep = false) {
   const reading = !asked
     ? ''
     : !asked.ids
-      ? "reading every chat's transcript for this PR…"
+      ? `reading every chat's transcript for this ${asked.what}…`
       : asked.err
         ? `the transcripts could not be read: ${asked.err}`
         : '';

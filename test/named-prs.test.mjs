@@ -2,6 +2,8 @@
 // ends, so its chips miss what the middle said. What is checked: the middle is found though the chip is not there, a done
 // chat as any other, in any case, the link's /files too; another number, repo or org is not; a link cut by a read's chunk
 // is found, and a number whose last digit is past the chunk's end is not taken for a shorter one; no link is a 400.
+// A ticket's key likewise (2026-12-03, ?ticket=): the middle, in any case, a branch's lower-case too; not the end of a
+// longer key, a longer number, a shorter one; across a chunk's end, the byte before it there too; no key is a 400.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { appendFileSync, statSync } from 'node:fs';
@@ -146,6 +148,78 @@ test("GET /api/named: a link cut by the read's chunk", { timeout: 40_000 }, asyn
       [last.id],
       'the longer number is that one',
     );
+  } finally {
+    await srv.stop();
+  }
+});
+
+test('GET /api/named?ticket=: the chats whose transcript names the key', { timeout: 40_000 }, async () => {
+  const CHUNK = 1 << 20;
+  const dir = tmpDir('peix-fx-');
+  const cwd = join(dir, 'ticket-repo');
+  const at = new Date(Date.now() - 3600_000);
+  const filler = 'filler '.repeat(2000);
+
+  const [mid, branch, longer, more, cut, judged, edge] = makeFixture(dir, [
+    {
+      cwd,
+      title: 'Long, its ticket in the middle',
+      prompt: 'go',
+      reply: 'ok',
+      at,
+      lines: id => [
+        ...replyLines({ id, cwd, text: filler, at }),
+        ...replyLines({ id, cwd, text: 'This is (pay-123) as Jira has it.', at }),
+        ...replyLines({ id, cwd, text: filler, at }),
+        ...replyLines({ id, cwd, text: 'all done', at }),
+      ],
+    },
+    { cwd, title: 'On its branch', prompt: 'go', reply: 'ok', at, branch: 'feature/pay-123-fix' },
+    { cwd, title: 'A longer key', prompt: 'go', reply: 'see XPAY-123 and APAY-12', at },
+    { cwd, title: 'A longer number', prompt: 'go', reply: 'see PAY-1234', at },
+    { cwd, title: 'Cut by the chunk', prompt: 'go', reply: 'ok', at },
+    { cwd, title: 'Judged in the read before', prompt: 'go', reply: 'ok', at },
+    { cwd, title: 'Its byte before at the chunk', prompt: 'go', reply: 'ok', at },
+  ]).chats;
+
+  /** A line in the file putting `text`'s first `upto` bytes before the chunk's end and the rest after it. */
+  const across = (chat, text, upto) => {
+    const head = '{"type":"file-history-snapshot","note":"';
+
+    appendFileSync(chat.file, `${head}${'x'.repeat(CHUNK - statSync(chat.file).size - head.length - upto)}${text}"}\n`);
+  };
+
+  across(cut, ' PAY-123 ', ' PA'.length);
+  across(judged, 'XPAY-123  ', 'XPAY-123  '.length); // its byte after read, the X before it at the next read's start
+  across(edge, 'XPAY-123 ', 1); // the X the chunk's last byte
+  const srv = await startTestServer({ claudeDir: dir, env: ENV });
+
+  const named = async key => {
+    const response = await srv.api(`api/named?ticket=${encodeURIComponent(key)}`);
+
+    assert.equal(response.status, 200, JSON.stringify(response.body));
+    return response.body.ids.sort();
+  };
+
+  try {
+    await waitFor(async () => (await srv.api('api/sessions')).body.sessions.length >= 7, {
+      what: 'the fixture indexed',
+    });
+
+    assert.deepEqual(
+      await named('PAY-123'),
+      [mid.id, branch.id, cut.id].sort(),
+      "the middle, the branch's, the one cut by the chunk; no longer key, no longer number, no X before it",
+    );
+
+    assert.deepEqual(await named('pay-123'), [mid.id, branch.id, cut.id].sort(), 'typed in lower case, the same');
+    assert.deepEqual(await named('PAY-1234'), [more.id], 'the longer number is that one');
+    assert.deepEqual(await named('PAY-12'), [], 'a shorter one none');
+    assert.deepEqual(await named('XPAY-123'), [longer.id], 'the longer key is that one'); // the others' X follows an x
+
+    for (const bad of ['nonsense', 'P-1', 'PAY-0', 'PAY-123 x', 'https://acme.atlassian.net/browse/PAY-123']) {
+      assert.equal((await srv.api(`api/named?ticket=${encodeURIComponent(bad)}`)).status, 400, bad);
+    }
   } finally {
     await srv.stop();
   }

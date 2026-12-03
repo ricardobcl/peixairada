@@ -5,6 +5,21 @@ Newest at the top of each list. `CLAUDE.md` is the working notes (how things are
 this file is the *why* and the *state*. Last updated 2026-12-03. The company, its repos and the people on its PRs go
 by stand-ins here — `acme`, made-up repo names and PR numbers — since 2026-10-01; keep it so.
 
+## Decisions of 2026-12-03, later — ⌥⌘K finds a ticket's key in every transcript
+
+Asked: "hotkey K should also match jira tickets in addition to PRs".
+
+* **A ticket's key, or its Jira link, alone in ⌥⌘K's box asks every transcript** (`namedAsk` → `GET
+  /api/named?ticket=`, `chatsNamingTicket`), as a PR's link has since 2026-11-03. The box already found a ticket's chip,
+  but a chip is a ticket Jira answered for, in the part of the chat the boot read: a chat whose middle named the key, or
+  any chat on a board with no Jira set up, was not found. Read in any case (a branch's `pay-123-fix` names it too), not
+  as the end of a longer key (`XPAY-123`) nor the start of a longer number (`PAY-1234`). No gate by the site's projects:
+  `utf-8` alone reads the transcripts for it, and the chats it finds do say it.
+* **A key is typed, not pasted, so it is asked once the box is still** (`NAMED_STILL_MS`, 300 ms): else a key typed a
+  letter at a time reads every transcript for `PAY-1`, `PAY-12`, then `PAY-123`. ⏎ meanwhile waits for the answer, as
+  with a link.
+* → `named-prs.test.mjs` (the byte before a key at a read's chunk edge too), `k-finds-done.mjs`.
+
 ## Decisions of 2026-12-03 — the theme maker landed, its second review fixed here
 
 A second review of the theme maker, before it landed, found eight and a handful of small things; they were fixed here

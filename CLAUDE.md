@@ -601,8 +601,9 @@ CLAUDE_DIR or above). A chat's folder in it is refused where the board would wri
   whole**, as itself or the chip it names (2026-10-28, `wordIn`, `urlForms`); `hunt()` ranks; an empty box keeps each
   list's order. `markHits()` bolds what landed (`fuzzMarks`). `pickRender` fills `pick.list` and a `row` per mode and
   clamps the selection once.
-* **⌥⌘K, typed, finds done chats too** (2026-11-03; half their worth, `doneWorth`); **a PR's link alone asks every
-  transcript** (`namedAsk` → `/api/named`, `chatsNaming`: read when asked, never chips). → `named-prs.test.mjs`, `k-finds-done.mjs`.
+* **⌥⌘K, typed, finds done chats too** (2026-11-03; `doneWorth`: half); **a PR's link, a ticket's key or link
+  (2026-12-03) asks every transcript** (`namedAsk` → `/api/named`, `chatsNaming*`: never chips). → `named-prs.test`,
+  `k-finds-done.mjs`.
 * **The list's magnifier matches the same way** (⌥⌘F): `renderSessionList` sorts by `fuzzy(chatFields(s), q)`, no lane
   heads or day lines; a folded lane does not apply, the project in view does. ↑↓ walk a `.qsel` card, ⏎ opens it, the
   query kept; the mark shows only while the box has the keyboard (`markQsel()`). → `chat-filter.mjs`.
