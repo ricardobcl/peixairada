@@ -94,7 +94,7 @@ const bar = ctx =>
       return { label: row.querySelector('.l1 .n').textContent, pct: row.querySelector('.l1 .p').textContent, reset: row.querySelector('.l3 span').textContent,
         gone: row.querySelector('.l3 span:last-child').textContent, colour: bar.querySelector('i').style.getPropertyValue('--u'), tick: tick ? Math.round(parseFloat(tick.style.left)) : null }; }),
     tabs: [...(panel?.querySelectorAll('.ugt [data-ug]') || [])].map(b => [b.dataset.ug, b.getAttribute('aria-pressed')]),
-    graph: panel?.querySelector('.ugr') ? { d: panel.querySelector('.ugr .ln')?.getAttribute('d') || '', dots: panel.querySelectorAll('.ugr .dt').length, end: !!panel.querySelector('.ugr .end'), even: !!panel.querySelector('.ugr .even'), gap: panel.querySelector('.ugr .gap')?.getAttribute('d') || '' } : null,
+    graph: panel?.querySelector('.ugr') ? { d: panel.querySelector('.ugr .ln')?.getAttribute('d') || '', dots: panel.querySelectorAll('.ugr .dt:not(.zero)').length, zero: !!panel.querySelector('.ugr .dt.zero'), end: !!panel.querySelector('.ugr .end'), even: !!panel.querySelector('.ugr .even'), gap: panel.querySelector('.ugr .gap')?.getAttribute('d') || '' } : null,
     products: panel?.querySelector('.usplit') ? { left: panel.querySelector('.usplit .h span:last-child').textContent, legend: [...panel.querySelectorAll('.usplit .legend span')].map(s => s.textContent) } : null,
     projects: panel?.querySelector('.uproj') ? [...panel.querySelectorAll('.uproj .upr:not(.more)')].map(row => [row.querySelector('.n').textContent, row.querySelector('.v').textContent]) : null,
     more: panel?.querySelector('.uproj .upr.more')?.textContent || null,
@@ -479,7 +479,15 @@ export default async function (ctx) {
   ctx.assert.equal(out.graph.even, true, 'the even pace');
   ctx.assert.equal((out.graph.d.match(/M/g) || []).length, 3, `a stroke after each gap: ${out.graph.d}`);
   ctx.assert.equal(out.graph.dots, 1, 'a poll joined to nothing on either side is a dot');
-  ctx.assert.equal((out.graph.gap.match(/M/g) || []).length, 2, `each gap dotted to the next poll: ${out.graph.gap}`);
+  // the window's start a point of its own at 0 (2026-12-03), not a poll; the lead-in from it dotted, then each gap
+  ctx.assert.equal(out.graph.zero, true, 'the session’s start, a point at 0');
+  ctx.assert.match(out.graph.gap, /^M4 84\.0L/, `the lead-in from 0 at the start: ${out.graph.gap}`);
+
+  ctx.assert.equal(
+    (out.graph.gap.match(/M/g) || []).length,
+    3,
+    `the lead-in, then each gap dotted to the next poll: ${out.graph.gap}`,
+  );
 
   // a run of polls alike (2026-12-01): the polls between its ends were not kept — hovered anywhere on it, its span and
   // its number, the run lit
