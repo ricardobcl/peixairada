@@ -1502,11 +1502,26 @@ function tmImport() {
   makerWear();
 }
 
+/** Why a save is refused (2026-12-03): a half whose ground is the other appearance's — a dark half's light — has its small
+ *  text fitted the wrong way, away from the ground, and none of it can hold 4.5:1 there. Null when every half is right. */
+function tmGroundWrong() {
+  const half = ['dark', 'light'].find(
+    which => maker.halves[which] && isDarkGround(maker.halves[which].bg) !== (which === 'dark'),
+  );
+
+  if (!half) return null;
+  const [is, other] = half === 'dark' ? ['light', 'Darken'] : ['dark', 'Lighten'];
+
+  return `The ${half} half’s chat ground is ${is}: its small text cannot hold 4.5:1 there — ${other} it`;
+}
+
 /** One of the board's saved as your edit of it (2026-11-28): only the colours that differ from what it ships with — a
  *  list whole —, nothing changed the edit dropped; worn. */
 async function makerSaveBuilt() {
   const button = $('#tmSave');
   const edit = {};
+
+  if (tmGroundWrong()) return note(button, tmGroundWrong(), true);
 
   for (const half of ['dark', 'light']) {
     const [now, was] = [maker.halves[half], maker.from[half]];
@@ -1536,6 +1551,8 @@ async function makerSaveBuilt() {
 async function makerSave() {
   if (maker.built) return makerSaveBuilt();
   const button = $('#tmSave');
+
+  if (tmGroundWrong()) return note(button, tmGroundWrong(), true);
   const name = maker.name.trim() || $('#tmName').placeholder.replace(/^Its name$/, '') || 'My theme';
 
   const themes = { ...(state.config.themes?.custom || {}) };

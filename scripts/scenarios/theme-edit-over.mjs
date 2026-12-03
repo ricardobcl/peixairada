@@ -4,7 +4,8 @@
 // the transcript, read before and after: the board's own light with its money colour changed — that alone; its dark
 // with its code ground changed — the code block's and the terminal's; Black's dark with its accent changed — worn over
 // `black`, its transcript still without a ground; Softened's dark half changed, its light half in the dark frame — the
-// frame moved, the chat not; the maker on the board's own — nothing moved till a colour is changed, then that colour.
+// frame moved, the chat not; the maker on the board's own — nothing moved till a colour is changed, then that colour;
+// its dark half's ground made light, Save refused, saying why.
 export const meta = { server: true, fixture: 'auto', prefs: { theme: 'own', look: 'light', skinFollow: false } };
 
 const PARTS = [':root', '#sessions', '#sbar', 'main', '#shead', '#log'];
@@ -175,6 +176,30 @@ export default async function (ctx) {
 
   await ctx.settle();
   ctx.assert.deepEqual(Object.keys(moved(before, await read())), ['--spend'], 'one colour changed, one moved');
+
+  // the dark half's chat ground made light: Save refuses, saying why — no ink can hold 4.5:1 there — and saves nothing
+  await ctx.evaluate(`document.querySelector('#tmaker .tmr[data-k="bg"]').click()`);
+  await ctx.waitFor(`!!document.querySelector('#tmaker .tmed[data-ed="bg"]')`, { what: 'the ground’s editor' });
+  await ctx.fill('#tmaker .tmed .tmhex', '#f4f4f4');
+
+  await ctx.waitFor(`getComputedStyle(document.documentElement).getPropertyValue('--bg').trim() === '#f4f4f4'`, {
+    what: 'a light ground on the dark half',
+  });
+
+  await ctx.evaluate(`document.querySelector('#tmSave').click()`);
+
+  await ctx.waitFor(`/cannot hold 4\\.5:1/.test(document.querySelector('.note')?.textContent || '')`, {
+    what: 'refused',
+  });
+
+  ctx.assert.equal(
+    await ctx.evaluate(`document.querySelector('.note').textContent`),
+    'The dark half’s chat ground is light: its small text cannot hold 4.5:1 there — Darken it',
+    'said why',
+  );
+
+  ctx.assert.equal(await ctx.evaluate(`document.querySelector('#tmaker').open`), true, '…the maker still up');
+  ctx.assert.deepEqual((await ctx.server.api('api/config')).body.themes.edits, {}, '…nothing saved');
   await hit('Escape', 'Escape', 27);
 
   await ctx.waitFor(`!document.querySelector('#tmaker').open && !document.documentElement.dataset.edit`, {
