@@ -5,7 +5,8 @@
 // with its code ground changed — the code block's and the terminal's; Black's dark with its accent changed — worn over
 // `black`, its transcript still without a ground; Softened's dark half changed, its light half in the dark frame — the
 // frame moved, the chat not; the maker on the board's own — nothing moved till a colour is changed, then that colour;
-// its dark half's ground made light, Save refused, saying why.
+// its dark half's ground made light, Save refused, saying why. A copy of the themes in prefs that is not whole: the page
+// loads, not wearing it.
 export const meta = { server: true, fixture: 'auto', prefs: { theme: 'own', look: 'light', skinFollow: false } };
 
 const PARTS = [':root', '#sessions', '#sbar', 'main', '#shead', '#log'];
@@ -205,6 +206,46 @@ export default async function (ctx) {
   await ctx.waitFor(`!document.querySelector('#tmaker').open && !document.documentElement.dataset.edit`, {
     what: 'the maker closed',
   });
+
+  // a copy in prefs that is not whole (2026-12-03: one killed the page at load): not worn, and the reload lives
+  const whole = {
+    ...Object.fromEntries(
+      'bg panel raise crust ink muted line accent working idle needs watch spend code'
+        .split(' ')
+        .map((key, index) => [key, `#${(0x101820 + index * 0x0a0a0a).toString(16)}`]),
+    ),
+    hl: Array(8).fill('#8a99a9'),
+    proj: ['#f2a65a'],
+    ansi: Array(16).fill('#c9d1d9'),
+  };
+
+  const put = await ctx.server.api('api/config', {
+    method: 'PUT',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({
+      themes: {
+        custom: { good: { name: 'Good', dark: whole } },
+        edits: { 'tokyo-night': { dark: { accent: '#ff8800' } } },
+      },
+    }),
+  });
+
+  ctx.assert.equal(put.status, 200);
+  const skinNames = () => ctx.evaluate(`window.peix.skins().map(([name]) => name)`);
+
+  await ctx.waitFor(`window.peix.skins().some(([name]) => name === 'my-good-dark')`, { what: 'the setup’s theme' });
+
+  await ctx.evaluate(`(prefs => localStorage.setItem('peixairada-prefs', JSON.stringify({
+    ...prefs,
+    themesMade: { ...prefs.themesMade, bad: { name: 'Bad', dark: { bg: 'red' } }, worse: null },
+    themeEdits: { ...prefs.themeEdits, nord: { dark: { accent: 'orange' } }, gruvbox: [] },
+  })))(JSON.parse(localStorage.getItem('peixairada-prefs')))`);
+
+  await ctx.reload();
+  const kept = await skinNames();
+
+  ctx.assert.ok(kept.includes('my-good-dark') && kept.includes('ed-tokyo-night-dark'), 'the whole ones worn');
+  ctx.assert.ok(!kept.some(name => /^(my-(bad|worse)|ed-(nord|gruvbox))-/.test(name)), 'the rest not');
 
   return { spend, code: Object.keys(code), accent: Object.keys(accent), frame: Object.keys(frame) };
 }

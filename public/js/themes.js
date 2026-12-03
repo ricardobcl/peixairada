@@ -1206,8 +1206,53 @@ const THEME_NAME_MAX = 40;
 const THEMES_MAX = 40;
 let madeHeard = null;
 
-function madeSync(themes, heard = true) {
-  const json = JSON.stringify(themes || {});
+// A copy in prefs read as the setup is (2026-12-03): a theme or an edit there that is not whole — an older page's, a
+// hand's — is not worn, so a reload does not die on it before the snapshot says what the setup holds. The colours are
+// server/setup.mjs's THEME_KEYS and THEME_LISTS.
+const THEME_KEYS = 'bg panel raise crust ink muted line accent working idle needs watch spend code'.split(' ');
+const THEME_LISTS = { hl: [8, 8], proj: [1, 12], ansi: [16, 16] };
+const isMapOf = value => !!value && typeof value === 'object' && !Array.isArray(value);
+const isHex = value => typeof value === 'string' && /^#[0-9a-f]{6}$/.test(value);
+
+const listOk = (key, list) =>
+  Array.isArray(list) && list.length >= THEME_LISTS[key][0] && list.length <= THEME_LISTS[key][1] && list.every(isHex);
+
+const halfWhole = half =>
+  isMapOf(half) &&
+  THEME_KEYS.every(key => isHex(half[key])) &&
+  Object.keys(THEME_LISTS).every(key => listOk(key, half[key]));
+
+const editPartOk = part =>
+  isMapOf(part) &&
+  Object.entries(part).every(([key, value]) =>
+    THEME_KEYS.includes(key) ? isHex(value) : key in THEME_LISTS && listOk(key, value),
+  );
+
+const madeKept = themes =>
+  Object.fromEntries(
+    Object.entries(isMapOf(themes) ? themes : {}).filter(
+      ([id, made]) =>
+        /^[a-z0-9][a-z0-9-]{0,39}$/.test(id) &&
+        typeof made?.name === 'string' &&
+        !!made.name.trim() &&
+        (made.dark || made.light) &&
+        [made.dark, made.light].every(half => half == null || halfWhole(half)),
+    ),
+  );
+
+const editsKept = edits =>
+  Object.fromEntries(
+    Object.entries(isMapOf(edits) ? edits : {}).filter(
+      ([family, edit]) =>
+        family in FAMILY_HALVES &&
+        isMapOf(edit) &&
+        ['dark', 'light'].every(half => edit[half] == null || editPartOk(edit[half])),
+    ),
+  );
+
+function madeSync(given, heard = true) {
+  const themes = madeKept(given);
+  const json = JSON.stringify(themes);
 
   if (json === madeHeard) return false;
   madeHeard = json;
@@ -1215,7 +1260,7 @@ function madeSync(themes, heard = true) {
   for (const key of Object.keys(SKINS)) if (key.startsWith(MADE)) delete SKINS[key];
   for (const key of Object.keys(FAMILIES)) if (key.startsWith(MADE)) delete FAMILIES[key];
 
-  for (const [id, made] of Object.entries(themes || {})) {
+  for (const [id, made] of Object.entries(themes)) {
     const family = MADE + id;
 
     for (const half of ['dark', 'light']) {
@@ -1238,7 +1283,7 @@ function madeSync(themes, heard = true) {
     .join('\n');
 
   if (!heard) return true;
-  prefs.themesMade = themes || {};
+  prefs.themesMade = themes;
   if (!FAMILIES[prefs.theme]) prefs.theme = 'own';
   savePrefs();
   return true;
@@ -1323,8 +1368,9 @@ function overCss(family, half, key, theme, dark) {
     .join('\n');
 }
 
-function editSync(edits, heard = true) {
-  const json = JSON.stringify(edits || {});
+function editSync(given, heard = true) {
+  const edits = editsKept(given);
+  const json = JSON.stringify(edits);
 
   if (json === editsHeard) return false;
   editsHeard = json;
@@ -1336,7 +1382,7 @@ function editSync(edits, heard = true) {
     delete FAMILIES[family].edited;
   }
 
-  for (const [family, edit] of Object.entries(edits || {})) {
+  for (const [family, edit] of Object.entries(edits)) {
     if (!FAMILY_HALVES[family]) continue;
 
     for (const half of ['dark', 'light']) {
@@ -1385,7 +1431,7 @@ function editSync(edits, heard = true) {
     .join('\n');
 
   if (!heard) return true;
-  prefs.themeEdits = edits || {};
+  prefs.themeEdits = edits;
   savePrefs();
   return true;
 }
