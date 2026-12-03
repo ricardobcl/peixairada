@@ -68,9 +68,10 @@ export async function pageRoute(req, res, url, path) {
   // The tab's icon (2026-12-01): the app's own images (scripts/favicon.mjs), a file the browser keeps — open without
   // the key (KEY_OPEN), as a favicon's fetch carries none.
   if (req.method === 'GET' && path === '/favicon.ico') {
-    res.writeHead(200, { 'content-type': 'image/x-icon', 'cache-control': 'public, max-age=86400' });
+    const icon = readFileSync(join(ROOT, 'public', 'favicon.ico')); // the body in hand before the head (2026-12-03)
 
-    return res.end(readFileSync(join(ROOT, 'public', 'favicon.ico')));
+    res.writeHead(200, { 'content-type': 'image/x-icon', 'cache-control': 'public, max-age=86400' });
+    return res.end(icon);
   }
 
   return NEXT;
