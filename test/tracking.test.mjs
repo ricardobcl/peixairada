@@ -172,6 +172,7 @@ test('off by default; turned on, counted from the transcripts; each detail only 
     // how often to ask (2026-12-01): 2 minutes at first; one of the choices, else refused
     assert.equal(first.poll, 2);
     assert.equal((await put({ poll: 7 })).status, 400, 'not one of the choices');
+    assert.equal((await put({ poll: 1 })).status, 400, 'two minutes at the least (2026-12-03)');
     assert.equal((await put({ poll: '5' })).status, 400, 'minutes, a number');
     assert.equal((await put({ poll: 5 })).body.poll, 5);
 

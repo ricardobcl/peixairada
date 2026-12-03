@@ -8,8 +8,7 @@
 // each, to half an hour), so a keychain prompt you refused is not put back up every two minutes. USAGE=off on the
 // server hides the bar's segment.
 // how often (2026-12-01): the server's setting, Settings › Usage — the server keeps an answer as long, for every page
-const uEvery = () =>
-  state.usagePoll === 60 ? 'hour' : state.usagePoll === 1 ? 'minute' : `${state.usagePoll || 2} min`;
+const uEvery = () => (state.usagePoll === 60 ? 'hour' : `${state.usagePoll || 2} min`);
 
 const usageEveryMs = () => (state.usagePoll || 2) * 60e3;
 const usage = { data: null, err: '', retryAt: null, off: false, at: 0, busy: false };

@@ -126,8 +126,9 @@ export function setTracking(value) {
 }
 
 // How often the board asks Claude for the plan's usage (2026-12-01, Settings › Usage), in minutes: the server's own
-// poll, how long an answer is kept for every page, and the graph's gap rule (three of them).
-export const USAGE_POLL_CHOICES = [1, 2, 5, 10, 15, 30, 60];
+// poll, how long an answer is kept for every page, and the graph's gap rule (three of them). Two at the least
+// (2026-12-03): the endpoint is Claude Code's own, and every Mac on the board asks it; a state file's 1 reads as 2.
+export const USAGE_POLL_CHOICES = [2, 5, 10, 15, 30, 60];
 export let usagePollMin = 2;
 
 export function setUsagePoll(minutes) {

@@ -536,17 +536,17 @@ test('a shorter interval chosen: its first poll joins the last on the old clock,
 
   noteSamples(win(10), t0); // the last poll on the ten minutes
 
-  // as PUT /api/tracking does: one minute, the ten held till a poll on it is kept
+  // as PUT /api/tracking does: two minutes (the least, 2026-12-03), the ten held till a poll on it is kept
   const before = usagePollMs();
 
-  setUsagePoll(1);
+  setUsagePoll(2);
   holdGap(before);
   assert.equal(sampleGapMs(), 30 * minute, "the old clock's rule, for the poll that follows its last");
 
   noteSamples(win(11), t0 + 9 * minute); // nine minutes on: no poll was missed
-  assert.equal(sampleGapMs(), 3 * minute, 'a poll on the new clock kept: its own rule');
+  assert.equal(sampleGapMs(), 6 * minute, 'a poll on the new clock kept: its own rule');
   noteSamples(win(12), t0 + 10 * minute);
-  noteSamples(win(13), t0 + 14 * minute); // four minutes on a one-minute clock: three polls missed, a gap
+  noteSamples(win(13), t0 + 18 * minute); // eight minutes on a two-minute clock: three polls missed, a gap
 
   assert.deepEqual(
     usageSamples(win(13)).five_hour.map(point => point[2]),
