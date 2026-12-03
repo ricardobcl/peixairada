@@ -505,7 +505,7 @@ CLAUDE_DIR or above). A chat's folder in it is refused where the board would wri
 * **The status bar is the machine at the window's foot** (2026-10-09; `#sbar`, `renderBar`): `#sbFind` (`#sbList`,
   `#filters`), `#sbLeft` (the connection `bar.conn`, its fish the SSE light; the About box, `detailsText`: no chat,
   path or address → `about-details.mjs`; `chatSeg`), `#sbPeople`, `#sbSwim`, `#sbRight` (the
-  machine, `prefs.barStats`, `GET /api/stats?want=…` every 3 s; the usage, `usageSeg`; `#sbAwake`,
+  machine, `prefs.barStats`, `GET /api/stats?want=…`; the usage, `usageSeg`, a model's week by its initial; `#sbAwake`,
   `#sbLid`; the clock). `#sbLeft`, `#sbRight`, `#sbPanel` are drawn by markup (`setHtml`); **`#filters` and `#people` are never
   redrawn by the bar**. **The fish** (`swimAt(n)`): one `swim` animation whose pace is its length (`swimPaceTo`, never
   `updatePlaybackRate`); two svgs, body (`.fb`) and tail (`.ft`), **never SVG groups**; `fishAt` reads the swim's
@@ -662,9 +662,9 @@ CLAUDE_DIR or above). A chat's folder in it is refused where the board would wri
   block over six lines is always folded, `details.codefold > summary + .codebox`. A rule that reaches a `pre` goes
   through the box; the copy click is delegated on `#log`.
 * **In the app the pane is a native view** over the chat column: a key pressed there never reaches the page, so
-  `installHotkeyForwarder()` forwards ⌥⌘ + letters and arrows and ⌘ + the layout keys (`hotkeyCode()`) to
-  `window.peixKey`, a click on a page as `peixPaneFocus(key)` (`installPaneClickMonitor()`); the shell reports
-  `peixPane(visible, left)`. **A dialog open lowers the pane** (`postPane` sends no page while a `dialog[open]` exists;
+  `installHotkeyForwarder()` forwards ⌥⌘ letters and arrows and ⌘'s layout keys to
+  `window.peixKey`, a click on a page as `peixPaneFocus(key)`; the shell reports
+  `peixPane(visible, left)`. **A dialog open lowers the pane** (`postPane` sends no page while a `dialog[open]` or the usage panel is up, 2026-12-03;
   `repostPane()` beside every `showModal()`, `npm run check`'s; `close` puts it back); `postPane` posts only what
   differs. Esc in a pane page is forwarded (`hotEscape()`: a dialog first, else the chat tab); on the board the
   capture-phase handler closes a dialog or popover and, the pane up, does hotEscape's outside a terminal or a box

@@ -86,15 +86,16 @@ setup file, and how the pictures are made.
   its newest event; a pixel fish in the status bar swims faster the more agents are at work, and floats belly-up
   while the board has lost its server. In the app the trackpad bumps as a divider snaps; sounds, if you switch them
   on. All of it stills under the system's *reduce motion*.
-- 📊 **A status bar** — along the window's foot: the search, the connection, what asks you, the board's own update,
-  the faces on your PRs, your plan's limits as one glyph (the session a pie inside the ring of the fullest other window —
-  the week, a model's week, a spend cap), keeping the Mac awake (with the lid closed too, by Touch ID where sudo takes
-  it), CPU and memory, and the time. A click on the glyph opens the usage panel: what is so (a limit reached and when
-  it is back, else the window furthest ahead of its clock), each window's use against an even pace (where it would be by now, spent evenly) —
-  in dollars for a cap in money; extra usage on an Enterprise seat by the month Anthropic documents, from 00:00 UTC on
-  the 1st —, its graph over time — up to now or the whole window, a click on its *now*; to what is in it or to the cap, a click
-  on its top — and the windows before it (‹ ›), the week by product, and your
-  chats' tokens by project. Nothing in it is a forecast: every number is the usage call's or the clock's.
+- 📊 **A status bar** — along the window's foot: the search, the connection, what asks you, the board's own update, the
+  faces on your PRs, your plan's limits as one glyph (the session a pie inside the ring of the fullest other window —
+  the week, a model's week, a spend cap — and each model's own week by its initial, F for Fable), keeping the Mac
+  awake (with the lid closed too, by Touch ID where sudo takes it), CPU and memory, and the time. A click on the glyph
+  opens the usage panel (a page on a tab steps aside for it): what is so (a limit reached and when it is back, else
+  the window furthest ahead of its clock), each window's use against an even pace (where it would be by now, spent
+  evenly) — in dollars for a cap in money; extra usage on an Enterprise seat by the month Anthropic documents, from
+  00:00 UTC on the 1st —, its graph over time — up to now or the whole window, a click on its *now*; to what is in it
+  or to the cap, a click on its top — and the windows before it (‹ ›), the week by product, and your chats' tokens by
+  project. Nothing in it is a forecast: every number is the usage call's or the clock's.
 - 🎭 **A new chat as an agent** — ⌥⌘N's *＋ new chat* (and its *new chat — no folder*) ends its line with *as Claude ▾*: click it, or type `@`, for the
   agents a chat there can be — the folder's own (`.claude/agents`), yours, your plugins' and Claude Code's — and ⏎ takes
   one: the chat runs as it from its first word (`claude --agent`), its prompt, tools and model. The next new chat in that

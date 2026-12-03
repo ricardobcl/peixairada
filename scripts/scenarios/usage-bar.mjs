@@ -1,12 +1,13 @@
 // The plan usage (2026-09-24; the status bar's since 2026-10-09; the glyph and the panel 2026-11-29, round one's A3 and
-// B1): in the bar one glyph — the session a pie inside the fullest other window's ring — and their two numbers; over
-// it, on a click, the panel: what is so (a limit reached, else the window furthest ahead of its clock, else the one in
-// force), a row per window with its bar, the tick of its clock, when it resets and how much of it is gone, a window's
-// polled samples against its clock (a gap in the polls a gap in the line), the week by product, this machine's chats'
-// four token counts by project, the usage credits — and for a cap in money what is spent of it. A chat's card carries
-// its tokens this week, in + out, a part Settings can hide. What this checks is the page's half against a faked
-// /api/usage and /api/tokens (the test server runs with USAGE=off, which is the first thing checked: no usage in the
-// bar at all), and a failure — the last numbers kept, dimmed, the error said; with no numbers yet, the error itself.
+// B1): in the bar one glyph — the session a pie inside the fullest other window's ring — and their two numbers, then
+// each model's own week by its initial (2026-12-03); over it, on a click — the app's pages down under it —, the panel:
+// what is so (a limit reached, else the window furthest ahead of its clock, else the one in force), a row per window
+// with its bar, the tick of its clock, when it resets and how much of it is gone, a window's polled samples against its
+// clock (a gap in the polls a gap in the line), the week by product, this machine's chats' four token counts by
+// project, the usage credits — and for a cap in money what is spent of it. A chat's card carries its tokens this week,
+// in + out, a part Settings can hide. What this checks is the page's half against a faked /api/usage and /api/tokens
+// (the test server runs with USAGE=off, which is the first thing checked: no usage in the bar at all), and a failure —
+// the last numbers kept, dimmed, the error said; with no numbers yet, the error itself.
 import { appendFileSync } from 'node:fs';
 
 export const meta = { server: true, fixture: 'auto' };
@@ -54,6 +55,11 @@ const STUB = chatId => `(() => {
       { key: 'extra_usage', label: 'extra usage · this month', percent: 1, resetsAt: null, period: 'monthly', used: 2.85, limit: 500, currency: 'USD' },
     ], other: [], products: null, credits: null, fetchedAt: new Date().toISOString(),
     samples: { extra_usage: [[ago(32), 0, 0, 0.93, 500], [ago(24), 0, 1, 1.4, 500], [ago(14), 0, 1, 2.42, 500], [ago(2), 1, 1, 2.85, 500]] } });
+    // a Max plan between sessions (2026-12-03): no session, the week the fuller window, Fable's own week beside it
+    if (sessionStorage.getItem('usageMode') === 'max') return answer({ windows: [
+      { key: 'seven_day', label: 'week · all models', percent: 38, resetsAt: soon(84), severity: 'normal', active: true },
+      { key: 'limits:weekly_scoped:Fable', label: 'week · Fable', percent: 23, resetsAt: soon(84), severity: 'normal', active: false },
+    ], other: [], products: null, credits: null, fetchedAt: new Date().toISOString(), samples: {} });
     // an enterprise seat capped in money (2026-10-08): the server's spend window, its dollars in whole units
     if (sessionStorage.getItem('usageMode') === 'cap') return answer({ windows: [
       { key: 'spend:monthly', label: 'spend · this month', percent: 45, resetsAt: soon(24 * 15), period: 'monthly', used: 225.4, limit: 500, currency: 'USD' },
@@ -87,7 +93,8 @@ const bar = ctx =>
       `JSON.stringify((() => {
   const u = document.querySelector('#sbar .us'), panel = document.querySelector('#sbar .sbpanel');
   return { shown: !!u, stale: !!u?.classList.contains('stale'), open: !!panel, title: u?.title || '', note: u?.querySelector('.unote')?.textContent || null,
-    glyph: !!u?.querySelector('svg.ug'), nums: u ? [...u.querySelectorAll('.un > b')].map(b => b.textContent) : [], said: u?.querySelector('.vh')?.textContent || null,
+    glyph: !!u?.querySelector('svg.ug'), nums: u ? [...u.querySelectorAll('.un > b')].map(b => b.textContent) : [],
+    tags: u ? [...u.querySelectorAll('.un > b')].map(b => b.previousElementSibling?.matches('.ut') ? b.previousElementSibling.textContent : '') : [], said: u?.querySelector('.vh')?.textContent || null,
     head: panel?.querySelector('.uhd span:last-child')?.textContent || null, err: panel?.querySelector('.uerr')?.textContent || null,
     verdict: panel ? [panel.querySelector('.uverd b')?.textContent || null, panel.querySelector('.uverd span')?.textContent || null] : null,
     rows: [...(panel?.querySelectorAll('.uw') || [])].map(row => { const bar = row.querySelector('.ubar'), tick = bar.querySelector('b');
@@ -139,6 +146,7 @@ export default async function (ctx) {
   );
 
   ctx.assert.equal(out.rest.said, 'session 32%, week · Fable 95%', 'and in words, out of sight');
+  ctx.assert.deepEqual(out.rest.tags, ['', 'F'], "the ring a model's own week: said by its initial (2026-12-03)");
 
   ctx.assert.match(
     out.rest.title,
@@ -1249,5 +1257,58 @@ export default async function (ctx) {
   );
 
   await click();
+
+  // A Max plan between sessions (2026-12-03): no session, the week the ring — and Fable's own week after it, by its F,
+  // which the ring alone had dropped from the bar
+  await ctx.evaluate(`sessionStorage.setItem('usageMode', 'max')`);
+  await ctx.reload();
+  await board();
+
+  await ctx.waitFor(`[...document.querySelectorAll('#sbar .us .un > b')].map(b => b.textContent).join() === '38,23'`, {
+    what: "the week's number and Fable's",
+  });
+
+  out.max = await bar(ctx);
+  ctx.assert.deepEqual(out.max.tags, ['', 'F'], 'the week plain, Fable by its F');
+  ctx.assert.equal(out.max.said, 'week · all models 38%, week · Fable 23%');
+
+  await ctx.shot(
+    '3-max',
+    await ctx.evaluate(
+      `(r => ({ x: Math.max(0, r.right - 520), y: Math.max(0, r.top - 6), width: 520, height: r.height + 12 }))(document.querySelector('#sbar').getBoundingClientRect())`,
+    ),
+  );
+
+  // In the app (2026-12-03): a page of the pane is a native view over the chat column, and a split puts it at the column's
+  // right end, where the panel rises — so the panel up is the pages down, as a dialog's, and put away they are back
+  await ctx.send('Page.addScriptToEvaluateOnNewDocument', {
+    source: `window.__posts = []; window.webkit = { messageHandlers: { hub: { postMessage: m => window.__posts.push(m) } } };`,
+  });
+
+  await ctx.reload();
+  await board();
+  await ctx.openChat(ctx.fixture.chats[0].id);
+
+  await ctx.evaluate(
+    `(() => { const a = document.createElement('a'); a.href = 'https://github.com/acme/widgets/pull/7'; a.textContent = 'x'; document.querySelector('#log').append(a); a.click(); a.remove(); })()`,
+  );
+
+  const panes = `(window.__posts.filter(m => m.type === 'pane').at(-1)?.panes || []).map(pane => pane.key).join()`;
+
+  await ctx.waitFor(`${panes} === 'gh:https://github.com/acme/widgets/pull/7'`, { what: 'the page in the pane' });
+  await click();
+
+  await ctx.waitFor(`!!document.querySelector('#sbar .upan') && ${panes} === ''`, {
+    what: 'the page down under the panel',
+  });
+
+  await ctx.evaluate(`document.querySelector('#slist').click()`);
+
+  await ctx.waitFor(`!document.querySelector('#sbar .upan') && ${panes} !== ''`, {
+    what: 'the page back, the panel away',
+  });
+
+  out.pane = await ctx.evaluate(panes);
+  ctx.assert.equal(out.pane, 'gh:https://github.com/acme/widgets/pull/7');
   return out;
 }

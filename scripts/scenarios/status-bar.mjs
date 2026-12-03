@@ -27,7 +27,7 @@ export default async function (ctx) {
   await ctx.send('Page.addScriptToEvaluateOnNewDocument', { source: USAGE });
   await ctx.reload();
 
-  await ctx.waitFor(`document.querySelectorAll('#sbar .us .un > b').length === 1`, {
+  await ctx.waitFor(`document.querySelectorAll('#sbar .us .un > b').length === 2`, {
     what: 'the bar with the usage in it',
   });
 
@@ -119,8 +119,8 @@ export default async function (ctx) {
   await ctx.evaluate(`document.querySelector('#about').close()`);
 
   ctx.assert.ok(
-    out.rest.segs.at(-2).startsWith('!93%'),
-    `the plan usage, the fullest window's ring and its number, before the clock: ${out.rest.segs.at(-2)}`,
+    out.rest.segs.at(-2).startsWith('!93·F42%'),
+    `the plan usage, the fullest window's ring and its number, then Fable's week by its F (2026-12-03), before the clock: ${out.rest.segs.at(-2)}`,
   );
 
   ctx.assert.equal(

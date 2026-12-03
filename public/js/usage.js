@@ -133,12 +133,13 @@ const uTip = win => {
 
 // ---- the bar's glyph and the panel (2026-11-29): the session back, every number the endpoint's or the clock's ----------
 // The glyph (round one's A3): the session a pie inside a ring, the ring the fullest of the other windows that reset —
-// the week, a model's own week, a cap in money —, their numbers after it in the same order, inside out. The panel
-// (B1): what is so, said first — a limit reached and when it is back, else the window furthest ahead of its clock, else
-// the one in force —, a row per window, the window's polled samples against its clock, the week by product, this
-// machine's chats' token counts by project, the usage credits. Nothing is forecast: "ahead of pace" is used past an even
-// pace — where a window would be now, spent evenly: the share of its time gone, as a share of the limit (each row's
-// "even pace", its bar's tick, the graph's diagonal) —, both known now.
+// the week, a model's own week, a cap in money —, their numbers after it in the same order, inside out, then each
+// model's own week by its initial (2026-12-03). The panel (B1): what is so, said first — a limit reached and when it is
+// back, else the window furthest ahead of its clock, else the one in force —, a row per window, the window's polled
+// samples against its clock, the week by product, this machine's chats' token counts by project, the usage credits.
+// Nothing is forecast: "ahead of pace" is used past an even pace — where a window would be now, spent evenly: the share
+// of its time gone, as a share of the limit (each row's "even pace", its bar's tick, the graph's diagonal) —, both
+// known now.
 const uRingWin = ws =>
   ws.filter(win => win.key !== 'five_hour').sort((one, two) => two.percent - one.percent)[0] || null;
 
@@ -173,14 +174,20 @@ function usageGlyph(ring, inner) {
   return `<svg class="ug" width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><circle cx="9" cy="9" r="7" fill="none" stroke="var(--utrack)" stroke-width="2.2"/>${arc}${inner ? '<circle cx="9" cy="9" r="3.9" fill="var(--utrack)"/>' : ''}${pie}</svg>`;
 }
 
-/** The bar's segment: the glyph, then the session's number and the ring's. */
+// A model's own week (2026-12-03): Fable's, Opus's, Sonnet's — always in the bar, by its initial, whether or not the ring
+const uModelWeek = win => /^seven_day_(opus|sonnet)$|^limits:weekly_scoped:/.test(win.key || '');
+
+/** The bar's segment: the glyph, then the session's number, the ring's and every model's own week's. */
 function usageSeg(ws) {
   const inner = ws.find(win => win.key === 'five_hour') || null;
   const ring = uRingWin(ws);
-  const num = (win, key) => `<b>${hotMark(win.percent)}${rn(`bu:${key}`, win.percent)}</b>`;
-  const shown = [inner, ring].filter(Boolean);
 
-  return `${usageGlyph(ring, inner)}<span class="un">${shown.map((win, index) => num(win, index ? 'ring' : 'in')).join('<s>·</s>')}%</span><span class="vh">${esc(shown.map(win => `${win.label} ${win.percent}%`).join(', '))}</span>`;
+  const num = win =>
+    `${uModelWeek(win) ? `<span class="ut">${esc(uShort(win))}</span>` : ''}<b>${hotMark(win.percent)}${rn(`bu:${win === inner ? 'in' : win === ring ? 'ring' : win.key}`, win.percent)}</b>`;
+
+  const shown = [inner, ring, ...ws.filter(win => uModelWeek(win) && win !== ring)].filter(Boolean);
+
+  return `${usageGlyph(ring, inner)}<span class="un">${shown.map(num).join('<s>·</s>')}%</span><span class="vh">${esc(shown.map(win => `${win.label} ${win.percent}%`).join(', '))}</span>`;
 }
 
 const uWhenAt = ts => {
@@ -907,6 +914,13 @@ function drawUsagePanel() {
 
   setHtml(box, bar.open ? usagePanel() : '');
   if (which && !box.contains(had)) box.querySelector(which)?.focus();
+
+  // the app's pages go down under it, as under a dialog, and back once it is put away (2026-12-03): a page of the pane
+  // is a native view over the chat column, and the panel rises into the column's right end, where a split puts its page
+  if (!!box.firstElementChild !== !!drawUsagePanel.up) {
+    drawUsagePanel.up = !!box.firstElementChild;
+    repostPane();
+  }
 }
 
 /** The status bar's panel. */

@@ -636,6 +636,10 @@
   opacity: 0.6;
   margin: 0 4px;
 }
+/* a model's own week, by its initial (2026-12-03): F for Fable, as the meters' labels before the glyph */
+#sbar .us .un .ut {
+  margin-right: 3px;
+}
 #sbar .us .unote {
   max-width: 220px;
   overflow: hidden;
