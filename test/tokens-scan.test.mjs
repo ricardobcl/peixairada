@@ -13,9 +13,11 @@ const {
   closeDb,
   forgetTokens,
   initTokenStore,
+  migrate,
   openDb,
   scanTokens,
   setTracking,
+  stmt,
   tallyTokens,
   tokensSince,
   tokensTouched,
@@ -36,7 +38,7 @@ const line = (id, output) =>
     },
   })}\n`;
 
-const { tokensKept } = await import('../server/tokens.mjs');
+const { TOKEN_STEPS, tokensKept } = await import('../server/tokens.mjs');
 
 const output = () => Object.values(tokensSince(0).chats).reduce((sum, counts) => sum + counts[3], 0);
 const done = () => waitFor(() => tokensSince(0).ready, { what: 'the scan done', timeout: 5000 });
@@ -123,5 +125,42 @@ test("a copy of a chat (/branch, /fork) holds the chat's replies under their ids
     'the reply asked in the chat is its own; the copy has only what it said since',
   );
 
+  closeDb();
+});
+
+test('read positions kept by path, as the first tables had them (2026-12-03): dropped, each file read again, counted once', async () => {
+  closeDb();
+  mkdirSync(slug, { recursive: true });
+  ids.forEach((id, index) => writeFileSync(join(slug, `${id}.jsonl`), line(`m${index}`, 10)));
+  assert.equal(await openDb(join(tmpDir('peix-scan-'), 'board.db')), true);
+  migrate('tokens', TOKEN_STEPS.slice(0, 1)); // the first version: every reply counted, every file read to its end
+
+  ids.forEach((id, index) => {
+    const rel = `-tmp-scan/${id}.jsonl`;
+    const { size } = statSync(join(slug, `${id}.jsonl`));
+
+    stmt(
+      'INSERT INTO replies (id, chat, at, input, cache_write, cache_read, output) VALUES (?, ?, ?, 1, 0, 0, 10)',
+    ).run(`m${index}`, id, Date.now());
+
+    stmt('INSERT INTO transcript_reads (path, offset, size) VALUES (?, ?, ?)').run(rel, size, size);
+  });
+
+  initTokenStore(); // the step after: the positions by key
+  setTracking({ tokens: true });
+  scanTokens();
+  await done();
+  const { chats } = tokensSince(0);
+
+  assert.deepEqual(
+    ids.map(id => chats[id]?.[3]),
+    [10, 10, 10],
+    'read again from the start, each reply once',
+  );
+
+  const keys = stmt('SELECT file FROM transcript_reads').all();
+
+  assert.ok(keys.length >= ids.length, 'a position a file');
+  assert.ok(!keys.some(row => /tmp-|\.jsonl/.test(row.file)), `no folder or file name in a key: ${keys[0]?.file}`);
   closeDb();
 });

@@ -143,6 +143,7 @@ test('off by default; turned on, counted from the transcripts; each detail only 
     await waitFor(async () => (await srv.api('api/tokens')).body.chats[CHAT]?.[3] === 10, { what: 'the counts' });
 
     assert.deepEqual(rows(), { replies: ['r1'], chats: 0, about: [] }, 'no name or project');
+    assert.equal(onDisk('-tmp-b'), false, 'nor its folder in the read positions (2026-12-03)');
 
     assert.deepEqual(
       columns(),

@@ -1,18 +1,19 @@
 // A chat's tokens (2026-11-29; in the board's database 2026-12-01): exact sums of what each reply's `usage` says —
 // input, cache writes, cache reads, output —, one row per message id (Claude Code writes a line per content block, each
 // with the same usage), a chat's helper agents (`<id>/subagents/*.jsonl`) into it. No weights and nothing worked out.
-// Kept, with how far each transcript has been read (`transcript_reads`): a restart reads only what was written since —
-// the tokens turned on read every transcript touched in TOKENS_FIRST_MS, once, oldest first. From then on, what the
-// folder's watch says was appended, on the registry's poll. Kept while its switch is on (Settings › Usage, off by
+// Kept, with how far each transcript has been read (`transcript_reads`, keyed by `fileKey`, never the path, 2026-12-03):
+// a restart reads only what was written since — the tokens turned on read every transcript touched in TOKENS_FIRST_MS,
+// once, oldest first. From then on, what the folder's watch says was appended, on the registry's poll. Kept while its switch is on (Settings › Usage, off by
 // default): turned off, or Forget…, deletes it.
 // Per chat and per project (2026-12-01): each chat's folder, project folder and name (the registry's folder while it
 // runs, else the transcript's; `nameOf`, never its last prompt), kept in `chats` — names and projects a switch each —
 // and brought up to date whenever the chat writes, so a chat counts for its project after it has left the board.
 // Each reply's model too, by its own switch (2026-12-01): turned on, the transcripts are read again from their start to
 // fill it in for the replies already kept — the same reach as the first read, nothing counted twice (one row an id).
+import { createHash, randomBytes } from 'node:crypto';
 import { closeSync, openSync, readdirSync, readSync, statSync } from 'node:fs';
 import { join } from 'node:path';
-import { dbOpen, dbWhyNot, migrate, stmt, tx } from './db.mjs';
+import { dbOpen, dbWhyNot, keepValue, keptValue, migrate, stmt, tx } from './db.mjs';
 import { PROJECTS_DIR } from './env.mjs';
 import { nameOf, projectDir } from './sessions.mjs';
 import { broadcast } from './sse.mjs';
@@ -21,7 +22,7 @@ import { sessions, tracked } from './state.mjs';
 export const TOKENS_FIRST_MS = 31 * 86_400_000; // the first read's reach: a money cap's month
 const CHUNK = 1 << 20;
 
-const TOKEN_STEPS = [
+export const TOKEN_STEPS = [
   `CREATE TABLE replies (
      id TEXT PRIMARY KEY,
      chat TEXT NOT NULL,
@@ -36,7 +37,25 @@ const TOKEN_STEPS = [
    CREATE INDEX replies_chat ON replies (chat, at);
    CREATE TABLE chats (id TEXT PRIMARY KEY, cwd TEXT, dir TEXT, title TEXT, seen_at INTEGER NOT NULL);
    CREATE TABLE transcript_reads (path TEXT PRIMARY KEY, offset INTEGER NOT NULL, size INTEGER NOT NULL);`,
+  // a transcript's path is `<cwd-slug>/…`, its folder, which only the projects switch may keep (2026-12-03): the read
+  // positions by `fileKey` instead. The paths kept go: each transcript is read again from its start, its replies kept
+  // once all the same — one row a message id
+  `DROP TABLE transcript_reads;
+   CREATE TABLE transcript_reads (file TEXT PRIMARY KEY, offset INTEGER NOT NULL, size INTEGER NOT NULL);`,
 ];
+
+/** A transcript's key among the read positions (2026-12-03): a hash of its path under a salt of this database's own, so
+ *  the key names no folder and a guessed path cannot be checked against it. */
+function fileKey(rel) {
+  let salt = keptValue('tokens.salt')?.value;
+
+  if (!salt) {
+    salt = randomBytes(16).toString('base64url');
+    keepValue('tokens.salt', salt);
+  }
+
+  return createHash('sha256').update(salt).update(String(rel)).digest('base64url');
+}
 
 /** Everything the tokens keep, deleted — each table by a statement of its own, SQL literal (scripts/check-sql.mjs). */
 const dropTokens = () => {
@@ -141,7 +160,8 @@ function readFile(rel, size = null) {
     }
   }
 
-  const known = stmt('SELECT offset FROM transcript_reads WHERE path = ?').get(rel);
+  const key = fileKey(rel);
+  const known = stmt('SELECT offset FROM transcript_reads WHERE file = ?').get(key);
   const offset = known && known.offset <= size ? known.offset : 0;
 
   if (known && offset === size) return;
@@ -173,8 +193,8 @@ function readFile(rel, size = null) {
       }
 
       stmt(
-        'INSERT INTO transcript_reads (path, offset, size) VALUES (?, ?, ?) ON CONFLICT (path) DO UPDATE SET offset = excluded.offset, size = excluded.size',
-      ).run(rel, pos - (carry ? carry.length : 0), size);
+        'INSERT INTO transcript_reads (file, offset, size) VALUES (?, ?, ?) ON CONFLICT (file) DO UPDATE SET offset = excluded.offset, size = excluded.size',
+      ).run(key, pos - (carry ? carry.length : 0), size);
 
       noteChat(chat);
     });
@@ -224,7 +244,7 @@ export function scanTokens(refill = false) {
   const consider = rel => {
     try {
       const st = statSync(join(PROJECTS_DIR, rel));
-      const known = stmt('SELECT offset FROM transcript_reads WHERE path = ?').get(rel);
+      const known = stmt('SELECT offset FROM transcript_reads WHERE file = ?').get(fileKey(rel));
 
       if (known ? known.offset !== st.size : st.mtimeMs >= since) {
         todo.push({ rel, size: st.size, born: st.birthtimeMs });
