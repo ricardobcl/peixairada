@@ -164,3 +164,46 @@ test('read positions kept by path, as the first tables had them (2026-12-03): dr
   assert.ok(!keys.some(row => /tmp-|\.jsonl/.test(row.file)), `no folder or file name in a key: ${keys[0]?.file}`);
   closeDb();
 });
+
+test('a transcript past a slice is read a slice a turn (2026-12-03), a line longer than a slice whole', async () => {
+  closeDb();
+  const dir = join(process.env.CLAUDE_DIR, 'projects', '-tmp-big');
+  const chat = 'cccccccc-0000-0000-0000-000000000001';
+  const pad = 'x'.repeat(100_000);
+
+  const padded = (id, output, more = pad) =>
+    `${JSON.stringify({
+      type: 'assistant',
+      timestamp: new Date().toISOString(),
+      message: {
+        id,
+        model: 'm',
+        content: [{ type: 'text', text: more }],
+        usage: { input_tokens: 0, cache_creation_input_tokens: 0, cache_read_input_tokens: 0, output_tokens: output },
+      },
+    })}\n`;
+
+  mkdirSync(dir, { recursive: true });
+  const lines = Array.from({ length: 200 }, (_, index) => padded(`big-${index}`, 1)); // 20 MB, past two slices
+
+  writeFileSync(join(dir, `${chat}.jsonl`), lines.join('') + padded('huge', 1000, 'y'.repeat(9_000_000)));
+  assert.equal(await openDb(join(tmpDir('peix-scan-'), 'board.db')), true);
+  initTokenStore();
+  setTracking({ tokens: true });
+  scanTokens();
+  const seen = new Set();
+
+  while (!tokensSince(0).ready) {
+    seen.add(tokensSince(0).chats[chat]?.[3] ?? 0);
+    await new Promise(resolve => setImmediate(resolve));
+  }
+
+  assert.equal(tokensSince(0).chats[chat][3], 1200, 'every reply, the 9 MB line too');
+
+  assert.ok(
+    [...seen].some(count => count > 0 && count < 1200),
+    `read in more than one turn: ${[...seen]}`,
+  );
+
+  closeDb();
+});

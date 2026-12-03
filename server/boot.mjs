@@ -183,7 +183,7 @@ export async function main() {
 
   watchProjects();
   scanProjects();
-  setTimeout(scanTokens, 1000); // after the boot's own reading: every transcript of the week, a file a turn (2026-11-29)
+  setTimeout(scanTokens, 1000); // after the boot's own reading: what was written since, a slice a turn (2026-12-03)
   pollUsage(); // the plan's windows, polled whether or not a page is open, for the panel's graph (2026-11-29)
   await adoptHolders(); // before the registry: a drawer's own process is what makes a chat's live process "mine"
   loadRegistry();

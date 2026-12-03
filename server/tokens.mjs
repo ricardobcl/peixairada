@@ -21,6 +21,8 @@ import { sessions, tracked } from './state.mjs';
 
 export const TOKENS_FIRST_MS = 31 * 86_400_000; // the first read's reach: a money cap's month
 const CHUNK = 1 << 20;
+// a turn's read (2026-12-03): a 221 MB transcript read whole held the loop 0.4 s, and every drawer with it; 8 MB is ~15 ms
+const SLICE = 8 << 20;
 
 export const TOKEN_STEPS = [
   `CREATE TABLE replies (
@@ -144,19 +146,20 @@ function noteChat(id) {
 /** Whether a chat's row is kept at all: its name or its project. */
 const keepsChats = () => tracked('names') || tracked('projects');
 
-/** What a transcript gained since its read position, complete lines only, in one transaction with the new position;
- *  one that shrank is read from its start (its replies already kept stay once). */
-function readFile(rel, size = null) {
+/** What a transcript gained since its read position, complete lines only, a slice at most (SLICE; past it only to end a
+ *  line longer than a slice, 2026-12-03), in one transaction with the new position; one that shrank is read from its
+ *  start (its replies already kept stay once). Whether it is read as far as `size` — false: a slice more to read. */
+function readSlice(rel, size = null) {
   const chat = chatOf(rel);
 
-  if (!chat || !dbOpen()) return;
+  if (!chat || !dbOpen()) return true;
   const path = join(PROJECTS_DIR, rel);
 
   if (size == null) {
     try {
       size = statSync(path).size;
     } catch {
-      return;
+      return true;
     }
   }
 
@@ -164,18 +167,21 @@ function readFile(rel, size = null) {
   const known = stmt('SELECT offset FROM transcript_reads WHERE file = ?').get(key);
   const offset = known && known.offset <= size ? known.offset : 0;
 
-  if (known && offset === size) return;
+  if (known && offset === size) return true;
   let fd;
+  let whole = true;
 
   try {
     fd = openSync(path, 'r');
 
     tx(() => {
       const buf = Buffer.allocUnsafe(CHUNK);
+      const stop = Math.min(size, offset + SLICE);
       let pos = offset;
       let carry = null;
+      let took = false; // a line ended in this slice
 
-      while (pos < size) {
+      while (pos < size && (pos < stop || !took)) {
         const read = readSync(fd, buf, 0, Math.min(CHUNK, size - pos), pos);
 
         if (!read) break;
@@ -188,6 +194,7 @@ function readFile(rel, size = null) {
           continue;
         }
 
+        took = true;
         for (const line of chunk.subarray(0, end).toString('utf8').split('\n')) noteLine(chat, line);
         carry = end + 1 < chunk.length ? Buffer.from(chunk.subarray(end + 1)) : null;
       }
@@ -197,12 +204,15 @@ function readFile(rel, size = null) {
       ).run(key, pos - (carry ? carry.length : 0), size);
 
       noteChat(chat);
+      whole = pos >= size;
     });
   } catch (error) {
     console.error('[peixairada] tokens', rel, error.message);
   } finally {
     if (fd != null) closeSync(fd);
   }
+
+  return whole;
 }
 
 /** The folder's watch: a transcript written to. */
@@ -210,16 +220,35 @@ export function tokensTouched(rel) {
   if (tracked('tokens') && chatOf(rel)) dirty.add(String(rel));
 }
 
-/** The registry's poll: what was appended since. */
+let tallying = false;
+
+/** The registry's poll: what was appended since, a slice a turn (2026-12-03: a chat resumed from past the first read's
+ *  reach is read from its start). One tally at a time; a scan that begins takes over, as it reads every file not read to
+ *  its end. */
 export function tallyTokens() {
   if (!tracked('tokens')) return dirty.clear();
-  if (scanning) return; // kept for the scan's end: it read each file only as far as it was when it began
-  for (const rel of dirty) readFile(rel);
+  if (scanning || tallying || !dirty.size) return; // kept for the scan's end, or the next poll
+  const files = [...dirty];
+  const gen = scanGen;
+
   dirty.clear();
+  tallying = true;
+
+  const step = () => {
+    if (gen !== scanGen || !tracked('tokens') || !files.length) {
+      tallying = false;
+      return;
+    }
+
+    if (readSlice(files[0])) files.shift();
+    setImmediate(step);
+  };
+
+  step();
 }
 
 /** Once, after the boot: every transcript the database has not read to its end — a known one from its position, a new
- *  one touched within TOKENS_FIRST_MS from its start —, a file a turn, the oldest born first. `refill`: the counts are
+ *  one touched within TOKENS_FIRST_MS from its start —, a slice a turn (2026-12-03), the oldest born first. `refill`: the counts are
  *  whole already (a read from the start for the models), so they stay as ready as they were. A copy of a chat
  *  (`/branch`, `/fork`) holds the replies it was copied with, under their ids: read after the chat, they stay the
  *  chat's, as the board takes the oldest file for the chat (`tieCopies`) — readdir's order would give some to the copy
@@ -231,6 +260,7 @@ export function scanTokens(refill = false) {
   scanning = true;
   if (!refill) ready = false;
   const todo = [];
+  let swept = false;
   const since = Date.now() - TOKENS_FIRST_MS;
 
   const list = dir => {
@@ -277,11 +307,18 @@ export function scanTokens(refill = false) {
       return;
     } // turned off halfway
 
-    const item = todo.shift();
+    const item = todo[0];
 
     if (!item) {
-      for (const rel of dirty) readFile(rel); // what was written while it read
-      dirty.clear();
+      // what was written while it read, after it, a slice a turn as the rest — once: what comes later is the poll's
+      if (!swept && dirty.size) {
+        swept = true;
+        for (const rel of dirty) todo.push({ rel, size: null });
+        dirty.clear();
+        setImmediate(next);
+        return;
+      }
+
       noteAllChats();
       scanning = false;
       ready = true;
@@ -289,7 +326,7 @@ export function scanTokens(refill = false) {
       return;
     }
 
-    readFile(item.rel, item.size);
+    if (readSlice(item.rel, item.size)) todo.shift();
     setImmediate(next);
   };
 
