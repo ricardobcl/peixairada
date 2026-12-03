@@ -4,7 +4,7 @@
 import './env.mjs'; // first: server.mjs reads where its state lives as it is imported
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { statSync } from 'node:fs';
+import { chmodSync, mkdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { closeDb, db, migrate, openDb, stmt, tx } from '../server.mjs';
 import { tmpDir } from '../lib/testserver.mjs';
@@ -65,5 +65,23 @@ test('steps once each, by name; a failing step changes nothing; a transaction is
     ],
   );
 
+  closeDb();
+});
+
+test("a folder the board did not make keeps its mode (2026-12-03); one it makes is this user's alone", async () => {
+  const theirs = join(tmpDir('peix-db-'), 'shared');
+
+  mkdirSync(theirs);
+  chmodSync(theirs, 0o755);
+  closeDb();
+  assert.equal(await openDb(join(theirs, 'board.db')), true);
+  assert.equal(statSync(theirs).mode & 0o777, 0o755, 'left as it was');
+  assert.equal(statSync(join(theirs, 'board.db')).mode & 0o777, 0o600, 'the file its own');
+  closeDb();
+
+  const made = join(tmpDir('peix-db-'), 'new', 'db');
+
+  assert.equal(await openDb(join(made, 'board.db')), true);
+  assert.equal(statSync(made).mode & 0o777, 0o700, 'made 0700');
   closeDb();
 });

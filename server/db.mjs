@@ -13,15 +13,20 @@ import { chmodSync, existsSync, mkdirSync, statSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { STATE_FILE } from './env.mjs';
 
-export const DB_FILE = process.env.DB_FILE || join(dirname(STATE_FILE), 'db', 'board.db');
+const OWN_DIR = join(dirname(STATE_FILE), 'db'); // the board's own folder for it
+
+export const DB_FILE = process.env.DB_FILE || join(OWN_DIR, 'board.db');
 
 let handle = null;
 let whyNot = 'not opened yet';
 const statements = new Map();
 
-/** The database's folder as `privateDir` holds the state folder (2026-12-02, the review): 0700, made or found, and
- *  one not this user's refused — its own copy, as key.mjs imports half the server. */
+/** The database's folder as `privateDir` holds the state folder (2026-12-02, the review): 0700, and one not this user's
+ *  refused — its own copy, as key.mjs imports half the server. Made to 0700, or set so when it is the board's own; a
+ *  folder DB_FILE names elsewhere is left as it is (2026-12-03): the file in it is 0600. */
 function ownDir(dir) {
+  const made = !existsSync(dir);
+
   mkdirSync(dir, { recursive: true, mode: 0o700 });
   const st = statSync(dir);
 
@@ -29,7 +34,7 @@ function ownDir(dir) {
     throw new Error(`${dir} is not a folder of this user's — not used`);
   }
 
-  if (st.mode & 0o077) chmodSync(dir, 0o700);
+  if (st.mode & 0o077 && (made || dir === OWN_DIR)) chmodSync(dir, 0o700);
 }
 
 /** Open the file (or `:memory:`), once. Returns whether there is a database. */
