@@ -1881,33 +1881,45 @@ function paintPick(event) {
   paintMark();
 }
 
-/** The other places the colour picked paints, dashed: the grounds, or the words, of that colour on screen. */
+/** The other places the colour picked paints, dashed: the grounds, or the words, of that colour on screen. Every node
+ *  read first, then the marks moved (2026-12-03): a mark added between two reads made the next one a style pass. */
 function paintMark() {
-  for (const node of paint.marked) node.classList.remove('tpsame');
-  paint.marked = [];
   const pick = paint.keys[paint.sel];
+  const hits = [];
 
-  if (!pick) return;
-  const want = pick.rgb;
-  const prop = pick.kind === 'ground' ? 'backgroundColor' : 'color';
-  let looked = 0;
+  if (pick) {
+    const want = pick.rgb;
+    const prop = pick.kind === 'ground' ? 'backgroundColor' : 'color';
+    let looked = 0;
 
-  for (const node of document.querySelectorAll('body *:not(#tpaint, #tpaint *, script, style, svg *)')) {
-    if (++looked > 4000 || paint.marked.length >= 400) break;
-    const rect = node.getBoundingClientRect();
+    for (const node of document.querySelectorAll('body *:not(#tpaint, #tpaint *, script, style, svg *)')) {
+      if (++looked > 4000 || hits.length >= 400) break;
+      const rect = node.getBoundingClientRect();
 
-    if (!rect.width || rect.bottom < 0 || rect.top > innerHeight || rect.right < 0 || rect.left > innerWidth) continue;
+      if (!rect.width || rect.bottom < 0 || rect.top > innerHeight || rect.right < 0 || rect.left > innerWidth) {
+        continue;
+      }
 
-    if (pick.kind === 'ink' && ![...node.childNodes].some(child => child.nodeType === 3 && child.textContent.trim())) {
-      continue;
+      if (
+        pick.kind === 'ink' &&
+        ![...node.childNodes].some(child => child.nodeType === 3 && child.textContent.trim())
+      ) {
+        continue;
+      }
+
+      const rgba = paintRgba(getComputedStyle(node)[prop]);
+
+      if (rgba[3] < 0.85 || Math.hypot(...rgba.slice(0, 3).map((channel, index) => channel - want[index])) > 3) {
+        continue;
+      }
+
+      hits.push(node);
     }
-
-    const rgba = paintRgba(getComputedStyle(node)[prop]);
-
-    if (rgba[3] < 0.85 || Math.hypot(...rgba.slice(0, 3).map((channel, index) => channel - want[index])) > 3) continue;
-    node.classList.add('tpsame');
-    paint.marked.push(node);
   }
+
+  for (const node of paint.marked) node.classList.remove('tpsame');
+  for (const node of hits) node.classList.add('tpsame');
+  paint.marked = hits;
 }
 
 function paintDraw() {
