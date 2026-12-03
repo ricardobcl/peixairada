@@ -1,7 +1,8 @@
 // The status bar (2026-10-09, the design studies' F — Orca's; always there since 2026-10-14): the machine at the
 // window's foot. What this checks: it is under the board, saying the connection (the fish alone, its colour the state,
 // 2026-10-27) and the chats; the search and the
-// filter are in it, far left, and work from there; the plan usage is its glyph and a click shows its panel; the
+// filter are in it, far left, and work from there; the plan usage is its meters (a plan with a model's own week, 2026-12-03; the glyph else) and a click shows its
+// panel; the
 // connection opens the About box; CPU and memory are in it from the start and the settings add Claude's memory, asked of
 // the server. The faces in its middle are people-row.mjs's, keeping the Mac awake keep-awake.mjs's.
 export const meta = { server: true, fixture: 'auto' };
@@ -27,7 +28,7 @@ export default async function (ctx) {
   await ctx.send('Page.addScriptToEvaluateOnNewDocument', { source: USAGE });
   await ctx.reload();
 
-  await ctx.waitFor(`document.querySelectorAll('#sbar .us .un > b').length === 2`, {
+  await ctx.waitFor(`document.querySelectorAll('#sbar .us .m').length === 2`, {
     what: 'the bar with the usage in it',
   });
 
@@ -119,12 +120,12 @@ export default async function (ctx) {
   await ctx.evaluate(`document.querySelector('#about').close()`);
 
   ctx.assert.ok(
-    out.rest.segs.at(-2).startsWith('!93·F42%'),
-    `the plan usage, the fullest window's ring and its number, then Fable's week by its F (2026-12-03), before the clock: ${out.rest.segs.at(-2)}`,
+    out.rest.segs.at(-2) === 'W!93%F42%',
+    `the plan usage, a meter for the week and one for Fable's own week (2026-12-03), before the clock: ${out.rest.segs.at(-2)}`,
   );
 
   ctx.assert.equal(
-    await ctx.evaluate(`document.querySelector('#sbar .us svg.ug path').getAttribute('stroke')`),
+    await ctx.evaluate(`document.querySelector('#sbar .us .m i').style.getPropertyValue('--u')`),
     'var(--ink)',
     'the ink from 90: red is for asking',
   );

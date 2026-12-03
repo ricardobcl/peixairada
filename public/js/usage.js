@@ -28,8 +28,8 @@ const uTidy = win => ({
 
 // Each window's tag (2026-09-28): the window's length, or a model's initial for its own week (F for Fable), CR for a
 // credit grant — and $ for a cap counted in money (2026-10-08: a plan's monthly spend cap, extra usage). 5H the session,
-// back (2026-11-29).
-const USAGE_SHORT = { five_hour: '5H', seven_day: '1W', seven_day_opus: 'O', seven_day_sonnet: 'S', cinder_cove: 'CR' };
+// back (2026-11-29); W the week (2026-12-03, 1W before).
+const USAGE_SHORT = { five_hour: '5H', seven_day: 'W', seven_day_opus: 'O', seven_day_sonnet: 'S', cinder_cove: 'CR' };
 
 const uShort = win =>
   USAGE_SHORT[win.key] ||
@@ -133,8 +133,8 @@ const uTip = win => {
 
 // ---- the bar's glyph and the panel (2026-11-29): the session back, every number the endpoint's or the clock's ----------
 // The glyph (round one's A3): the session a pie inside a ring, the ring the fullest of the other windows that reset —
-// the week, a model's own week, a cap in money —, their numbers after it in the same order, inside out, then each
-// model's own week by its initial (2026-12-03). The panel (B1): what is so, said first — a limit reached and when it is
+// the week, a cap in money —, their numbers after it in the same order, inside out; a plan with a model's own week has
+// the meters instead (`usageSeg`, 2026-12-03). The panel (B1): what is so, said first — a limit reached and when it is
 // back, else the window furthest ahead of its clock, else the one in force —, a row per window, the window's polled
 // samples against its clock, the week by product, this machine's chats' token counts by project, the usage credits.
 // Nothing is forecast: "ahead of pace" is used past an even pace — where a window would be now, spent evenly: the share
@@ -174,20 +174,35 @@ function usageGlyph(ring, inner) {
   return `<svg class="ug" width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><circle cx="9" cy="9" r="7" fill="none" stroke="var(--utrack)" stroke-width="2.2"/>${arc}${inner ? '<circle cx="9" cy="9" r="3.9" fill="var(--utrack)"/>' : ''}${pie}</svg>`;
 }
 
-// A model's own week (2026-12-03): Fable's, Opus's, Sonnet's — always in the bar, by its initial, whether or not the ring
+// A model's own week (2026-12-03): Fable's, Opus's, Sonnet's — a Max plan's
 const uModelWeek = win => /^seven_day_(opus|sonnet)$|^limits:weekly_scoped:/.test(win.key || '');
 
-/** The bar's segment: the glyph, then the session's number, the ring's and every model's own week's. */
+/** The bar's segment. A plan with a model's own week has a meter per window, its tag, a pie, its percent — 5H, W, F, as
+ *  the bar had them before the glyph (2026-12-03): the glyph's two numbers left a model's week out, and a number beside
+ *  the ring without a ring of its own read as nothing. Any other plan, the glyph: the session's number and the ring's. */
 function usageSeg(ws) {
+  if (ws.some(uModelWeek)) {
+    return ws
+      .filter(win => !uGrant(win)) // a credit grant in the tooltip, as with the glyph
+      .map(win =>
+        sbMeter(
+          uShort(win),
+          win.percent,
+          `${win.percent}%`,
+          uColor(win.percent),
+          uTip(win),
+          `${hotMark(win.percent)}${rn(`bu:${win.key}`, win.percent)}%`,
+        ),
+      )
+      .join('');
+  }
+
   const inner = ws.find(win => win.key === 'five_hour') || null;
   const ring = uRingWin(ws);
+  const num = (win, key) => `<b>${hotMark(win.percent)}${rn(`bu:${key}`, win.percent)}</b>`;
+  const shown = [inner, ring].filter(Boolean);
 
-  const num = win =>
-    `${uModelWeek(win) ? `<span class="ut">${esc(uShort(win))}</span>` : ''}<b>${hotMark(win.percent)}${rn(`bu:${win === inner ? 'in' : win === ring ? 'ring' : win.key}`, win.percent)}</b>`;
-
-  const shown = [inner, ring, ...ws.filter(win => uModelWeek(win) && win !== ring)].filter(Boolean);
-
-  return `${usageGlyph(ring, inner)}<span class="un">${shown.map(num).join('<s>·</s>')}%</span><span class="vh">${esc(shown.map(win => `${win.label} ${win.percent}%`).join(', '))}</span>`;
+  return `${usageGlyph(ring, inner)}<span class="un">${shown.map((win, index) => num(win, index ? 'ring' : 'in')).join('<s>·</s>')}%</span><span class="vh">${esc(shown.map(win => `${win.label} ${win.percent}%`).join(', '))}</span>`;
 }
 
 const uWhenAt = ts => {

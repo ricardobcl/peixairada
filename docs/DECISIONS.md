@@ -5,23 +5,26 @@ Newest at the top of each list. `CLAUDE.md` is the working notes (how things are
 this file is the *why* and the *state*. Last updated 2026-12-03. The company, its repos and the people on its PRs go
 by stand-ins here — `acme`, made-up repo names and PR numbers — since 2026-10-01; keep it so.
 
-## Decisions of 2026-12-03, later still — the bar's usage: a model's week by its initial, the panel over a page
+## Decisions of 2026-12-03, later still — the bar's usage: a meter per window on a Max plan, the panel over a page
 
 Asked: "the new feature for claude usage is not working great for me on my max ultra sub. I see only 38% (I lost my
-Fabled counter which I liked) and clicking on it does nothing".
+Fabled counter which I liked) and clicking on it does nothing"; then, of a first fix that put `F 23%` after the ring's
+number: "the "F23%" without the ring is fugly. should we move to W(eek) and F(able) nas before for max/ultra subs?"
 
-* **Every model's own week is in the bar again, by its initial** (`uModelWeek`, `usageSeg`): the glyph of 2026-11-29
-  said two numbers, the session's and the fullest other window's, so a Max plan between sessions — no session, the week
-  at 38 %, Fable's at 23 % — read `38%` alone, and Fable's week, which the meters before it had always said (`F`), was
-  only in the tooltip. After the glyph's numbers, each model's week that is not the ring, tagged; the ring's own number
-  tagged too when it is a model's week (`32 · F 95%`).
+* **A plan with a model's own week has a meter per window again** (`uModelWeek`, `usageSeg`): the tag, a pie, the
+  percent — `5H` while a session runs, `W` (`1W` before), `F` —, as the bar had them before the glyph of 2026-11-29. The
+  glyph said two numbers, the session's and the fullest other window's, so a Max plan between sessions — no session, the
+  week at 38 %, Fable's at 23 % — read `38%` alone, Fable's week only in the tooltip; and a third number beside the ring,
+  with no ring of its own, read as nothing. Told by the windows, not the plan's name: a model's own week is a Max
+  plan's, and the plan's name is not in the answer. Any other plan keeps the glyph. A credit grant stays in the tooltip.
 * **The panel lowers the app's pages, as a dialog does** (`postPane`'s `#sbPanel > *`, `drawUsagePanel` reposting when
   it comes and goes): a page of the pane is a native view over the chat column, and the panel rises into the column's
   right end, where a split puts its page — under a PR on a tab, the click opened it out of sight. A browser has no such
   view and always showed it.
-* → `usage-bar.mjs` (a Max plan between sessions; the last pane message under a fake bridge: no page while the panel is
-  up, the page back after), `status-bar.mjs`, and the real shell's `usage-over-page` (the page down under the panel, a
-  press on it the board's; it fails on the old `postPane`).
+* → `usage-bar.mjs` (the meters, the glyph on a plan without a model's week, a Max plan between sessions; the last
+  pane message under a fake bridge: no page while the panel is up, the page back after), `status-bar.mjs`, and the
+  real shell's `usage-over-page` (the page down under the panel, a press on it the board's; it fails on the old
+  `postPane`).
 
 ## Decisions of 2026-12-03, later — ⌥⌘K finds a ticket's key in every transcript
 

@@ -2,7 +2,7 @@
 // and the panel rises into the column's right end, where a split puts the page — so a click on the usage opened a panel
 // out of sight, under it. Up, the page goes down as under a dialog, and a press there is the board's; put away, the page
 // is back. The usage is answered by the board's page itself (the test server's is off): a Max plan between sessions,
-// the week and Fable's own week, which the bar says by its F.
+// the week and Fable's own week, a meter each.
 export const meta = {};
 
 const USAGE = `{ const real = window.fetch, soon = h => new Date(Date.now() + h * 3600e3).toISOString();
@@ -17,12 +17,12 @@ export default async function (ctx) {
 
   await ctx.board();
   await ctx.js(`${USAGE}; document.dispatchEvent(new Event('visibilitychange')); return true`);
-  await ctx.until(`!!document.querySelector('#sbar .us .ug')`, 'the usage in the bar');
+  await ctx.until(`!!document.querySelector('#sbar .us .m')`, 'the usage in the bar');
 
   ctx.assert.equal(
-    await ctx.js(`return document.querySelector('#sbar .us .un').textContent`),
-    '38·F23%',
-    "the week's number, then Fable's by its F",
+    await ctx.js(`return [...document.querySelectorAll('#sbar .us .m')].map(m => m.textContent).join(' ')`),
+    'W38% F23%',
+    "the week's meter, then Fable's",
   );
 
   await ctx.openChat(plain.id);

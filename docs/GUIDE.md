@@ -88,9 +88,9 @@ setup file, and how the pictures are made.
   on. All of it stills under the system's *reduce motion*.
 - 📊 **A status bar** — along the window's foot: the search, the connection, what asks you, the board's own update, the
   faces on your PRs, your plan's limits as one glyph (the session a pie inside the ring of the fullest other window —
-  the week, a model's week, a spend cap — and each model's own week by its initial, F for Fable), keeping the Mac
-  awake (with the lid closed too, by Touch ID where sudo takes it), CPU and memory, and the time. A click on the glyph
-  opens the usage panel (a page on a tab steps aside for it): what is so (a limit reached and when it is back, else
+  the week, a spend cap) — or, on a plan with a model's own week (Max, Fable's), a meter each: 5H, W, F —, keeping the
+  Mac awake (with the lid closed too, by Touch ID where sudo takes it), CPU and memory, and the time. A click on the
+  usage opens its panel (a page on a tab steps aside for it): what is so (a limit reached and when it is back, else
   the window furthest ahead of its clock), each window's use against an even pace (where it would be by now, spent
   evenly) — in dollars for a cap in money; extra usage on an Enterprise seat by the month Anthropic documents, from
   00:00 UTC on the 1st —, its graph over time — up to now or the whole window, a click on its *now*; to what is in it

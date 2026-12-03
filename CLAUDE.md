@@ -505,7 +505,7 @@ CLAUDE_DIR or above). A chat's folder in it is refused where the board would wri
 * **The status bar is the machine at the window's foot** (2026-10-09; `#sbar`, `renderBar`): `#sbFind` (`#sbList`,
   `#filters`), `#sbLeft` (the connection `bar.conn`, its fish the SSE light; the About box, `detailsText`: no chat,
   path or address → `about-details.mjs`; `chatSeg`), `#sbPeople`, `#sbSwim`, `#sbRight` (the
-  machine, `prefs.barStats`, `GET /api/stats?want=…`; the usage, `usageSeg`, a model's week by its initial; `#sbAwake`,
+  machine, `prefs.barStats`, `GET /api/stats?want=…`; the usage, `usageSeg`: with a model's week, meters; `#sbAwake`,
   `#sbLid`; the clock). `#sbLeft`, `#sbRight`, `#sbPanel` are drawn by markup (`setHtml`); **`#filters` and `#people` are never
   redrawn by the bar**. **The fish** (`swimAt(n)`): one `swim` animation whose pace is its length (`swimPaceTo`, never
   `updatePlaybackRate`); two svgs, body (`.fb`) and tail (`.ft`), **never SVG groups**; `fishAt` reads the swim's
