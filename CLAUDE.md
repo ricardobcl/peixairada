@@ -882,7 +882,7 @@ CLAUDE_DIR or above). A chat's folder in it is refused where the board would wri
   overflow: hidden` on `.tbody`, and `.tbody { box-sizing: content-box }`. Refits on the body's `ResizeObserver`, a display-scale change (`watchDpr`), focus and
   visibility. → Findings: *run off the right edge*, *round two*. **A glyph's width is read to the fraction**
   (`exactGlyphs`, 2026-10-20), **and the fit by the device cell** (`exactFit`, 2026-10-29). → `drawer-fit.mjs`.
-  **Its font, Settings › Terminal's** (2026-11-28; `prefs.termFont`, `applyTermFont`). → `term-font.mjs`.
+  **Its font, Settings › Terminal's** (2026-11-28; `prefs.termFont`, `fontsHere` by layout). → `term-font.mjs`.
 * **⌘K clears the terminal**: the page asks the holder (`clearTerm()` → `{t:'clear'}`), which clears the screen *it*
   serializes and echoes it to every page on that drawer. A nudge follows. ⌃L is the shell's own.
 * **What the board types is text, never keys** (2026-11-06; `typable`, `forClaude`, `forShell`): all it composes goes
