@@ -62,19 +62,24 @@ const HL_FITS = ['hl-com', 'hl-key', 'hl-str', 'hl-num', 'hl-fn', 'hl-cls', 'hl-
 
 const TM_KEYS = TM_ROWS.flatMap(([, rows]) => rows.map(([key]) => key));
 
+// what a half of the board's has that the setup does not keep (2026-12-03): the colours set by hand, the projects' kept as
+// set, the title bar painted
+const TM_WHOLE = ['tok', 'codeInk', 'you', 'asSet', 'titlebar'];
+
 /** A half as the maker holds it: every colour of it, copied — the board's own's from OWN_FULL, a terminal's sixteen
- *  from the board's when it has none (Softened). */
-function fullOf(skin) {
-  const base = SKINS[skin] || OWN_FULL[skin];
+ *  from the board's when it has none (Softened). `whole`, with TM_WHOLE too: an edit of one of the board's, which is
+ *  worn over it, keeps them; a theme of yours cannot (server/setup.mjs's cleanHalf), so its draft wears none. */
+function fullOf(skin, whole = false) {
+  const base = SKINS[skin] || shippedHalf(skin);
 
   if (!base) return null;
-  const dark = SKINS[skin] ? SKINS[skin].dark : skin === 'own-dark';
 
   return {
     ...Object.fromEntries(TM_KEYS.map(key => [key, base[key]])),
     hl: [...base.hl],
     proj: [...base.proj],
-    ansi: [...(base.ansi || (dark ? SKINS.black.ansi : SKINS.flashbang.ansi))],
+    ansi: [...(base.ansi || (base.dark ? SKINS.black.ansi : SKINS.flashbang.ansi))],
+    ...(whole && Object.fromEntries(TM_WHOLE.filter(key => key in base).map(key => [key, structuredClone(base[key])]))),
   };
 }
 
@@ -662,7 +667,22 @@ function tmSet(key, hex, { lch = null } = {}) {
   if (maker.painting) paintLive();
 }
 
-/** The draft worn: its halves as themes of their own (draft-dark, draft-light), the half shown on the board. */
+/** A draft half's CSS (2026-12-03): one of the board's being changed is worn over it as its saved edit will be
+ *  (overCss); a theme of yours is a theme of its own. `dark`: a light half's frame, the draft's dark half. */
+const tmDraftCss = (half, theme, dark) =>
+  maker.built
+    ? overCss(maker.built, half, tmDraftKey(half), theme, dark)
+    : skinCss(tmDraftKey(half), theme, half === 'light' ? dark : undefined);
+
+/** One of the board's being changed: the half it is worn over, its projects' colours as set unless its hues moved. */
+const tmOver = half => {
+  const over = FAMILY_HALVES[maker.built][half];
+  const moved = maker.halves[half].proj.join() !== maker.from[half]?.proj.join();
+
+  return { over, asSet: !moved && !!shippedHalf(over)?.asSet };
+};
+
+/** The draft worn: its halves as themes (draft-dark, draft-light), the half shown on the board. */
 function makerWear() {
   if (makerWear.frame) return;
 
@@ -673,12 +693,15 @@ function makerWear() {
     const name = maker.name.trim() || 'New theme';
 
     for (const half of ['dark', 'light']) delete SKINS[tmDraftKey(half)];
-    if (dark) SKINS['draft-dark'] = { ...dark, name: `${name} dark`, dark: true };
-    if (light) SKINS['draft-light'] = { ...light, name: `${name} light`, dark: false };
+    if (dark) SKINS['draft-dark'] = { ...dark, name: `${name} dark`, dark: true, ...(maker.built && tmOver('dark')) };
+
+    if (light) {
+      SKINS['draft-light'] = { ...light, name: `${name} light`, dark: false, ...(maker.built && tmOver('light')) };
+    }
 
     $('#draftSkin').textContent = [
-      dark && skinCss('draft-dark', SKINS['draft-dark']),
-      light && skinCss('draft-light', SKINS['draft-light'], SKINS['draft-dark'] || null),
+      dark && tmDraftCss('dark', SKINS['draft-dark'], null),
+      light && tmDraftCss('light', SKINS['draft-light'], SKINS['draft-dark'] || null),
     ]
       .filter(Boolean)
       .join('\n');
@@ -755,8 +778,8 @@ function makerOpen({ edit = null, built = null, from = null } = {}) {
       tab: 'theme',
       base: built,
       seeded: false,
-      halves: { dark: fullOf(fam.dark), light: fullOf(fam.light) },
-      from: { dark: fullOf(shipped.dark), light: fullOf(shipped.light) },
+      halves: { dark: fullOf(fam.dark, true), light: fullOf(fam.light, true) },
+      from: { dark: fullOf(shipped.dark, true), light: fullOf(shipped.light, true) },
       fromName: `${fam.name} as the board has it`,
     });
   } else if (from && FAMILIES[from]) {
@@ -1455,7 +1478,7 @@ function tmImport() {
     tmTake('import');
 
     const kept = (other, isDark) =>
-      maker.built ? fullOf(FAMILIES[maker.built][isDark ? 'dark' : 'light']) : mirrorHalf(other.half, !isDark);
+      maker.built ? fullOf(FAMILIES[maker.built][isDark ? 'dark' : 'light'], true) : mirrorHalf(other.half, !isDark);
 
     maker.halves = { dark: dark ? dark.half : kept(light, true), light: light ? light.half : kept(dark, false) };
 
@@ -1685,7 +1708,7 @@ function paintSources(parts) {
       far = Math.max(far, paintGap(rgbOf(was), rgbOf(now)));
     }
 
-    probe.textContent = skinCss(skin, moved, dark);
+    probe.textContent = tmDraftCss(maker.half, moved, dark);
     return read().map((rgb, index) => (far ? paintGap(rgb, base[index]) / far : 0));
   };
 

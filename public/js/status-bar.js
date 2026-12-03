@@ -411,7 +411,10 @@ new ResizeObserver(() => {
 
 new MutationObserver(() => {
   if (prefs.laneBed && bed.cols) bedDraw();
-}).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'data-skin', 'data-frame'] });
+}).observe(document.documentElement, {
+  attributes: true,
+  attributeFilter: ['data-theme', 'data-skin', 'data-edit', 'data-frame'],
+});
 
 // It eats (2026-10-11, late night): now and then it blurps a bubble or three out ahead of it and swims after them — its
 // mouth open for the last few pixels, darting the last DART_PX at DART times its pace — and gulps each one it reaches,

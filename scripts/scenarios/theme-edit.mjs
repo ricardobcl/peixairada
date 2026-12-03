@@ -47,6 +47,7 @@ export default async function (ctx) {
 
   const sel = () => ctx.evaluate(`document.querySelector('#themegrid .tt.sel .nmt').textContent`);
   const skin = () => ctx.evaluate(`document.documentElement.dataset.skin || null`);
+  const editOn = () => ctx.evaluate(`document.documentElement.dataset.edit || null`);
 
   // the menu's rows as shown — none while it is put away
   const menuRows = () =>
@@ -259,7 +260,8 @@ export default async function (ctx) {
   );
 
   ctx.assert.equal((await ctx.peix('prefs()')).theme, 'tokyo-night', 'Tokyo Night worn');
-  await ctx.waitFor(`document.documentElement.dataset.skin === 'ed-tokyo-night-dark'`, { what: 'worn as changed' });
+  await ctx.waitFor(`document.documentElement.dataset.edit === 'ed-tokyo-night-dark'`, { what: 'worn as changed' });
+  ctx.assert.equal(await skin(), 'tokyo-night', 'over Tokyo Night as it ships (2026-12-03)');
 
   ctx.assert.equal(
     await ctx.evaluate(`getComputedStyle(document.documentElement).getPropertyValue('--unread').trim()`),
@@ -269,7 +271,13 @@ export default async function (ctx) {
 
   // a reload: still changed, and said so on its tile
   await ctx.reload();
-  ctx.assert.equal(await skin(), 'ed-tokyo-night-dark', 'changed after a reload');
+
+  ctx.assert.deepEqual(
+    [await skin(), await editOn()],
+    ['tokyo-night', 'ed-tokyo-night-dark'],
+    'changed after a reload',
+  );
+
   await open(1);
   ctx.assert.match(await ctx.evaluate(`${tile('Tokyo Night')}.querySelector('.nm').textContent`), /edited/, 'edited');
   await ctx.settle();
@@ -334,7 +342,7 @@ export default async function (ctx) {
     what: 'not marked edited',
   });
 
-  ctx.assert.equal(await skin(), 'tokyo-night', 'shown as shipped');
+  ctx.assert.deepEqual([await skin(), await editOn()], ['tokyo-night', null], 'shown as shipped');
   await hit('Enter', 'Enter', 13);
   await ctx.waitFor(`!document.querySelector('#themes').open`, { what: 'worn' });
 
@@ -375,7 +383,7 @@ export default async function (ctx) {
     'the file’s colours are the edit, its dark half only',
   );
 
-  await ctx.waitFor(`document.documentElement.dataset.skin === 'ed-tokyo-night-dark'`, { what: 'worn as imported' });
+  await ctx.waitFor(`document.documentElement.dataset.edit === 'ed-tokyo-night-dark'`, { what: 'worn as imported' });
 
   ctx.assert.equal(
     await ctx.evaluate(`getComputedStyle(document.documentElement).getPropertyValue('--bg').trim()`),

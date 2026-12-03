@@ -79,7 +79,7 @@ export default async function (ctx) {
   await hit('e', 'KeyE', 69, 2);
   await ctx.waitFor(`document.querySelector('#tmaker').open`, { what: 'the maker on Tokyo Night' });
   await ctx.evaluate(`document.querySelector('#tmHalf [data-half="light"]').click()`);
-  await ctx.waitFor(`document.documentElement.dataset.skin === 'draft-light'`, { what: 'its light half worn' });
+  await ctx.waitFor(`document.documentElement.dataset.edit === 'draft-light'`, { what: 'its light half worn' });
   await ctx.evaluate(`document.querySelector('#tmPaint').click()`);
 
   await ctx.waitFor(`document.querySelector('#tpaint').open && !document.querySelector('#tmaker').open`, {

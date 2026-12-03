@@ -1083,20 +1083,38 @@ const raisedInks = (theme, side) => {
 };
 
 // `darkTheme`: a light half's dark frame — its family's dark half, none the board's own; the maker's draft, which is in
-// no family, hands its own.
-const skinCss = (skin, theme, darkTheme = !theme.dark && SKINS[halfOf(famOf(skin), true)]) => {
-  const at = `:root:root[data-skin="${skin}"]`;
+// no family, hands its own. Each rule [what follows the theme's selector, its declarations] (2026-12-03: an edit's are
+// the difference of two, overCss).
+const skinRules = (theme, darkTheme) => [
+  ['', skinTokens(theme)],
+  ...(theme.dark
+    ? [[' #sessions', raisedInks(theme, rgbOf(theme.crust))]]
+    : darkTheme
+      ? [
+          ['[data-frame="dark"]', `--frame: ${darkTheme.bg};`],
+          [
+            '[data-frame="dark"] :is(#sessions, #sbar)',
+            `color-scheme: dark; ${skinTokens(darkTheme)} --side: var(--bg); --bar: var(--bg);`,
+          ],
+          ['[data-frame="dark"] #sessions', raisedInks(darkTheme, rgbOf(darkTheme.bg))],
+        ]
+      : [['[data-frame="dark"]', '--frame: #1e1e1c;']]),
+];
 
-  return `${at} { ${skinTokens(theme)} }${
-    theme.dark
-      ? `\n${at} #sessions { ${raisedInks(theme, rgbOf(theme.crust))} }`
-      : darkTheme
-        ? `\n${at}[data-frame="dark"] { --frame: ${darkTheme.bg}; }
-  ${at}[data-frame="dark"] :is(#sessions, #sbar) { color-scheme: dark; ${skinTokens(darkTheme)} --side: var(--bg); --bar: var(--bg); }
-  ${at}[data-frame="dark"] #sessions { ${raisedInks(darkTheme, rgbOf(darkTheme.bg))} }`
-        : `\n${at}[data-frame="dark"] { --frame: #1e1e1c; }`
-  }`;
-};
+const skinCss = (skin, theme, darkTheme = !theme.dark && SKINS[halfOf(famOf(skin), true)]) =>
+  skinRules(theme, darkTheme)
+    .map(([part, body]) => `:root:root[data-skin="${skin}"]${part} { ${body} }`)
+    .join('\n');
+
+/** A rule's declarations as {property: value}, its comments out. */
+const declsOf = body =>
+  Object.fromEntries(
+    body
+      .replace(/\/\*[\s\S]*?\*\//g, '')
+      .split(';')
+      .map(decl => decl.split(/:(.*)/s).map(side => side?.trim()))
+      .filter(([property, value]) => property && value),
+  );
 
 document.head.append(
   Object.assign(document.createElement('style'), {
@@ -1111,7 +1129,8 @@ document.head.append(
 );
 
 // the board's own halves, every colour (OWN_SKINS has what a tile draws): the CSS's tokens; its terminal Black's sixteen
-// in dark, Flashbang's (iTerm2's Light set) in light
+// in dark, Flashbang's (iTerm2's Light set) in light. What the CSS sets by hand where skinTokens would work it out is
+// `tok`, `codeInk` and `you`, as Softened's are (2026-12-03), so a copy starts as the board shows it.
 const OWN_FULL = {
   'own-dark': {
     bg: '#1c1c1a',
@@ -1130,6 +1149,19 @@ const OWN_FULL = {
     code: '#131312',
     hl: ['#808078', '#c678dd', '#98c379', '#d19a66', '#61afef', '#e5c07b', '#e06c75', '#8fa6c4'],
     proj: ['#3b7ddd', '#8a5cf6', '#2e9e6a', '#e5892a'],
+    codeInk: '#e0a284',
+    you: '#4fb8a8',
+    tok: {
+      '--tool-bg': '#242422',
+      '--code-line': '#30302c',
+      '--inline-bg': 'rgba(255, 255, 255, 0.075)',
+      '--snip-claude': '#c9c7bd',
+      '--nocolor': '#66665f',
+      '--ended': '#5d5d58',
+      '--term-bg': '#121211',
+      '--term-sel': 'rgba(224, 138, 104, 0.32)',
+      '--unread': '#9c4426',
+    },
   },
   'own-light': {
     bg: '#f1f0ec',
@@ -1148,6 +1180,19 @@ const OWN_FULL = {
     code: '#e7e5de',
     hl: ['#5f5e57', '#9c27a0', '#36722c', '#82560f', '#2560be', '#855e06', '#b5392c', '#536684'],
     proj: ['#3b7ddd', '#8a5cf6', '#2e9e6a', '#e5892a'],
+    codeInk: '#9b3d1c',
+    you: '#116a60',
+    tok: {
+      '--tool-bg': '#e9e8e2',
+      '--code-line': '#d5d3ca',
+      '--inline-bg': 'rgb(40 38 30 / 0.07)',
+      '--snip-claude': '#42413b',
+      '--nocolor': '#b3b3ac',
+      '--ended': '#a1a19a',
+      '--term-bg': '#eae8e2',
+      '--term-sel': 'rgba(173, 80, 48, 0.28)',
+      '--unread': '#9c4426',
+    },
   },
 };
 
@@ -1200,10 +1245,13 @@ function madeSync(themes, heard = true) {
 madeSync(prefs.themesMade, false);
 
 // The board's themes as you changed them (2026-11-28): the setup's `edits`, {family: {dark?, light?}}, each half only
-// the colours changed (a list whole). An edited half is worn as a theme of its own, `ed-<family>-<half>` — the half as
-// shipped, every colour (the board's own's from OWN_FULL, its projects' colours kept as set), the changes over it — and
-// the family points at it; FAMILY_HALVES keeps what it shipped with, so Reset is the edit dropped. A family whose dark
-// half changed frames its light one with it (skinCss again). Kept in prefs as heard, as yours are.
+// the colours changed (a list whole). An edited half is `ed-<family>-<half>` in SKINS — the half as shipped, every
+// colour (the board's own's from OWN_FULL, its projects' colours kept as set), the changes over it — and the family
+// points at it; FAMILY_HALVES keeps what it shipped with, so Reset is the edit dropped. **It is worn over the half as
+// shipped** (2026-12-03; a theme of its own before, every token worked out again): `over` names that half, applySkin
+// keeps it the data-skin — the CSS's rules on it hold (the board's own's header, Black's ground) — and sets data-edit,
+// and overCss sets only what the change moved. A family whose dark half changed frames its light one with it: that
+// half an edit too, of nothing else. Kept in prefs as heard, as yours are.
 const EDITED = 'ed-';
 let editsHeard = null;
 
@@ -1213,8 +1261,65 @@ const shippedHalf = skin =>
   (OWN_FULL[skin] && {
     ...OWN_FULL[skin],
     name: `peixAIrada ${skin === 'own-dark' ? 'dark' : 'light'}`,
+    dark: skin === 'own-dark',
     asSet: true,
   });
+
+/** A family's half worn over the half it ships as (2026-12-03): only the tokens that differ from it, each where the
+ *  shipped half sets it — the list and the status bar too, where the board's own's CSS sets its own —, so what the
+ *  change did not reach stays as it ships, the CSS's hand-set tokens with it. `key` the half worn (an edit, the maker's
+ *  draft of one), `theme` its colours, `dark` the family's dark half as worn, for a light half's dark frame. Both sides
+ *  are worked out without what was set by hand (`tok`, `codeInk`, `you`): a change reaches what derives from it. */
+function overCss(family, half, key, theme, dark) {
+  const shipped = FAMILY_HALVES[family][half];
+  const shippedDark = FAMILY_HALVES[family].dark;
+  const bare = full => full && { ...full, tok: null, codeInk: null, you: null };
+  // a light half's frame is its family's dark half only where it is a theme's own (Softened's): the board's own light's
+  // is the CSS's, whatever the family
+  const framer = half === 'light' && SKINS[shipped] ? dark || null : null;
+  const wasDark = framer && framer !== SKINS[shippedDark] ? shippedHalf(shippedDark) : framer;
+
+  const rules = (full, frame) =>
+    new Map(skinRules(bare(full), bare(frame)).map(([part, body]) => [part, declsOf(body)]));
+
+  const [was, now] = [rules(shippedHalf(shipped), wasDark), rules(theme, framer)];
+  const frame = '[data-frame="dark"]';
+  const framed = `${frame} :is(#sessions, #sbar)`;
+
+  // [where, the rules that reach it there, in order]
+  const places =
+    half === 'dark'
+      ? [
+          ['', ['']],
+          [' #sessions', ['', ' #sessions']],
+          [' #sbar', ['']],
+        ]
+      : [
+          ['', ['']],
+          [frame, [frame]],
+          ...(now.has(framed)
+            ? [
+                [framed, ['', frame, framed]],
+                [`${frame} #sessions`, ['', frame, framed, `${frame} #sessions`]],
+              ]
+            : []),
+        ];
+
+  const at = `:root:root:root[data-edit="${key}"]`;
+
+  return places
+    .map(([part, from]) => {
+      const reach = map => Object.assign({}, ...from.map(rule => map.get(rule) || {}));
+      const [before, after] = [reach(was), reach(now)];
+      const moved = Object.entries(after).filter(([property, value]) => before[property] !== value);
+
+      return moved.length
+        ? `${at}${part} { ${moved.map(([property, value]) => `${property}: ${value};`).join(' ')} }`
+        : '';
+    })
+    .filter(Boolean)
+    .join('\n');
+}
 
 function editSync(edits, heard = true) {
   const json = JSON.stringify(edits || {});
@@ -1249,18 +1354,32 @@ function editSync(edits, heard = true) {
         // its hues changed, the projects wear them (2026-12-02): a half that kept them as set (asSet) did not
         ...(edit[half].proj && { asSet: false }),
         dark: half === 'dark',
+        over: FAMILY_HALVES[family][half],
       };
 
       FAMILIES[family][half] = key;
       FAMILIES[family].edited = true;
     }
+
+    // its dark half changed, a light half framed by it (a theme's own, not the board's) is worn over too, for its frame
+    const light = FAMILY_HALVES[family].light;
+
+    if (FAMILIES[family].dark !== FAMILY_HALVES[family].dark && FAMILIES[family].light === light && SKINS[light]) {
+      SKINS[`${EDITED}${family}-light`] = { ...SKINS[light], over: light };
+      FAMILIES[family].light = `${EDITED}${family}-light`;
+    }
   }
 
   $('#editSkins').textContent = Object.keys(FAMILIES)
     .filter(family => FAMILIES[family].edited)
-    .flatMap(family => [FAMILIES[family].dark, FAMILIES[family].light])
-    .filter(skin => SKINS[skin])
-    .map(skin => skinCss(skin, SKINS[skin]))
+    .flatMap(family =>
+      ['dark', 'light']
+        .map(half => FAMILIES[family][half])
+        .filter(skin => SKINS[skin]?.over)
+        .map(skin =>
+          overCss(family, SKINS[skin].dark ? 'dark' : 'light', skin, SKINS[skin], SKINS[FAMILIES[family].dark]),
+        ),
+    )
     .join('\n');
 
   if (!heard) return true;
@@ -1411,9 +1530,15 @@ function applySkin() {
   const root = document.documentElement;
   const look = skinDarkOf(skin) ? 'dark' : 'light';
 
+  // an edit of one of the board's, or the maker's draft of one (2026-12-03): the half as shipped stays the data-skin, the
+  // change over it (overCss)
+  const over = SKINS[skin]?.over;
+
   root.dataset.theme = look;
-  if (SKINS[skin]) root.dataset.skin = skin;
+  if (SKINS[over || skin]) root.dataset.skin = over || skin;
   else delete root.dataset.skin;
+  if (over) root.dataset.edit = skin;
+  else delete root.dataset.edit;
   root.dataset.frame = look === 'light' && prefs.darkFrame ? 'dark' : look;
   const want = prefs.skinFollow ? null : prefs.look === 'dark';
 

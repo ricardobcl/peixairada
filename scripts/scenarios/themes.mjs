@@ -493,7 +493,12 @@ export default async function (ctx) {
 
   ctx.assert.equal(await repo(), BLUE, 'Black: the blue project its own blue');
   await setThemes({ black: { dark: { proj: ['#e0442a'] } } });
-  await ctx.waitFor(`document.documentElement.dataset.skin === 'ed-black-dark'`, { what: 'Black as edited' });
+
+  // worn over Black as it ships (2026-12-03), so its rules hold
+  await ctx.waitFor(
+    `document.documentElement.dataset.edit === 'ed-black-dark' && document.documentElement.dataset.skin === 'black'`,
+    { what: 'Black as edited' },
+  );
 
   await ctx.waitFor(
     `document.querySelector('#slist > .card[data-id="${chat.id}"]')?.style.getPropertyValue('--repo') === '#e0442a'`,
@@ -501,7 +506,11 @@ export default async function (ctx) {
   );
 
   await setThemes({});
-  await ctx.waitFor(`document.documentElement.dataset.skin === 'black'`, { what: 'Black as it ships' });
+
+  await ctx.waitFor(`document.documentElement.dataset.skin === 'black' && !document.documentElement.dataset.edit`, {
+    what: 'Black as it ships',
+  });
+
   ctx.assert.equal(await repo(), BLUE, 'the edit gone: its own blue again');
 
   // a tile clicked is the arrows' move (2026-11-28): selected and shown behind, the grid still up, the keys back in the
