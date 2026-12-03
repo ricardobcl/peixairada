@@ -1640,12 +1640,14 @@ $('#themeMake').addEventListener('click', () => {
 // back with every change.
 const paint = { at: null, keys: [], sel: null, frame: 0, point: null, marked: [] };
 
-const paintCanvas = Object.assign(document.createElement('canvas'), { width: 1, height: 1 }).getContext('2d', {
-  willReadFrequently: true,
-});
+let paintCanvas = null; // made at its first use (2026-12-03): every page made one at load, for a mode seldom used
 
 /** A computed colour as [r, g, b, alpha] — color-mix, oklch and the rest, as the canvas paints them. */
 function paintRgba(colour) {
+  paintCanvas ||= Object.assign(document.createElement('canvas'), { width: 1, height: 1 }).getContext('2d', {
+    willReadFrequently: true,
+  });
+
   paintCanvas.clearRect(0, 0, 1, 1);
   paintCanvas.fillStyle = '#000';
   paintCanvas.fillStyle = colour;
