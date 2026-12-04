@@ -76,15 +76,22 @@ const spFields = session => [
   [...new Set(spRows(session).map(spKind))].join(' '),
 ];
 
-function spChats() {
-  const project = projectList().find(candidate => candidate.key === prefs.project);
+// What a face in the status bar can narrow Space to (2026-12-04): the chats Space shows before a face narrows them — the
+// states picked, or while a search or a filter is typed every chat the filters keep, as the list's query and funnel do.
+function spSeen(sessions) {
+  const off = spOff();
+
+  return spOn() ? sessions.filter(spTokOk) : sessions.filter(session => !off.includes(spCat(session)));
+}
+
+function spChats(pool) {
   const off = spOff();
   const rank = ['fav', ...Object.keys(SP_ST)];
   const by = {};
   const query = spQuery();
 
   if (query) {
-    return (project?.sessions || [])
+    return pool
       .filter(spTokOk)
       .map(session => [session, fuzzy(spFields(session), query)])
       .filter(([, match]) => match)
@@ -96,12 +103,12 @@ function spChats() {
   if (sp.toks.length) {
     const at = Object.keys(SP_ST);
 
-    return (project?.sessions || [])
+    return pool
       .filter(spTokOk)
       .sort((left, right) => at.indexOf(spState(left)) - at.indexOf(spState(right)) || byWord(left, right));
   } // filters alone: every state, by state
 
-  for (const session of project?.sessions || []) {
+  for (const session of pool) {
     const category = spCat(session);
 
     if (!off.includes(category)) (by[category] ||= []).push(session);
@@ -189,8 +196,12 @@ function renderSpace() {
   if (!prefs.space) return;
 
   const project = projectList().find(candidate => candidate.key === prefs.project);
-  const pool = project?.sessions || [];
-  const list = (sp.list = spChats());
+  const every = project?.sessions || [];
+  // a face narrows Space as it does the list (2026-12-04): the faces are those of the chats Space shows, drawn here while
+  // it is on; one picked keeps its chats alone, the chips counting them
+  const who = renderPeople(spSeen(every)) ? prefs.person : null;
+  const pool = who ? every.filter(session => hasPerson(session, who)) : every;
+  const list = (sp.list = spChats(pool));
   const off = spOff();
 
   $('#main').classList.toggle('spfull', !state.current);

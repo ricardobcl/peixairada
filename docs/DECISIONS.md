@@ -2,8 +2,23 @@
 
 What was decided, why, and what is still open, so the work can be picked up in another session.
 Newest at the top of each list. `CLAUDE.md` is the working notes (how things are built, what bit us);
-this file is the *why* and the *state*. Last updated 2026-12-03. The company, its repos and the people on its PRs go
+this file is the *why* and the *state*. Last updated 2026-12-04. The company, its repos and the people on its PRs go
 by stand-ins here — `acme`, made-up repo names and PR numbers — since 2026-10-01; keep it so.
+
+## Decisions of 2026-12-04 — a face in the status bar narrows Space
+
+Asked: "clicking on GH user pictures on the space area is not filtering PR's by that user".
+
+* **A face narrows Space as it does the list** (`renderSpace`, `spChats(pool)`): its nodes, the chips' counts and the
+  favourites' to the chats whose PRs have that person; the same face again, every node. Space read the project's chats
+  whole and never `prefs.person`, so a face was ringed and saved while every node stayed — only the list, out of sight,
+  was narrowed.
+* **In Space the faces are Space's** (`spSeen`): drawn by `renderSpace` from the chats it shows before a face narrows
+  them — the states picked, or every chat its filters keep while a search or a filter is typed, as the list's query and
+  funnel do —, never by the list, so the two never draw the row in turn. A state turned off takes its chats' faces with
+  it and lets go of a face only they had, as a folded lane does. The list, hidden, narrows to the same person
+  (`personIn`), so the funnel's count agrees; leaving Space draws the board, and the faces are the list's again.
+* → `people-row.mjs` (Space's step fails on the old code: a face clicked left all three nodes).
 
 ## Decisions of 2026-12-03, later still — the bar's usage: a meter per window on a Max plan, the panel over a page
 

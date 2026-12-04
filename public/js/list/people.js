@@ -33,6 +33,10 @@ function peopleOf(chats) {
 const hasPerson = (session, login) =>
   (session.prs || []).some(pr => (pr.people || []).some(person => person.login === login));
 
+/** Whether the chats are narrowed to prefs.person: only while one of these chats has them — until GitHub's faces come
+ *  back, every chat shows. */
+const personIn = chats => !!prefs.person && chats.some(session => hasPerson(session, prefs.person));
+
 let peopleDrawn = '';
 
 function renderPeople(chats) {
@@ -79,7 +83,7 @@ function renderPeople(chats) {
     mark.title = `${people.length} ${people.length === 1 ? 'person' : 'people'} on the PRs of the chats in view — click to ${compact ? 'show' : 'fold'} their faces`;
   }
 
-  const here = !!prefs.person && people.some(person => person.login === prefs.person);
+  const here = personIn(chats);
 
   box.classList.toggle('on', here);
   return here; // narrowed to them only while they are in view: until the faces come back, every chat shows

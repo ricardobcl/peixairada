@@ -4,7 +4,9 @@
 // the mark unfolds them; the row in the status bar holds everyone in the view's PRs — you left out — once each, the
 // newest first; a face narrows the list, its counts and the chips to that person's chats and rings the face, and keeps
 // it folded; another face moves the filter; the same face again lets go; the choice is a pref; folded, the fish's lane
-// takes the room the faces had.
+// takes the room the faces had. In Space (2026-12-04) the faces are those of its own nodes and narrow them: a face its
+// chats alone, the chips counting them, the same face again every node; a state turned off takes its faces with it; out
+// of Space the faces are the list's again.
 import { appendFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -339,5 +341,87 @@ export default async function (ctx) {
 
   ctx.assert.equal(out.barFolded.mark[1], out.barFolded.mark[0], "GitHub's mark where it was");
   await ctx.shot('docked-folded', { x: 0, y: 880, width: 1700, height: 120 });
+  await mark();
+
+  // Space (2026-12-04): its nodes are what a face narrows, the faces those of its nodes
+  const nodes = () =>
+    ctx
+      .evaluate(`JSON.stringify([...document.querySelectorAll('#spgrid .spt')].map(node => node.dataset.id))`)
+      .then(JSON.parse)
+      .then(ids =>
+        ids
+          .map(id => names[id])
+          .filter(Boolean)
+          .sort(),
+      ); // by name: two's new reply moved it up
+
+  const readyChip = () => ctx.evaluate(`+document.querySelector('#spfs .spf[data-k="ready"] b').textContent`);
+
+  await ctx.key('KeyX');
+
+  await ctx.waitFor(
+    `document.querySelector('#main').classList.contains('space') && document.querySelectorAll('#spgrid .spt').length === 3`,
+    {
+      what: "Space, the folder's three chats",
+    },
+  );
+
+  out.space = { faces: (await row()).faces, nodes: await nodes() };
+
+  ctx.assert.deepEqual(
+    out.space,
+    { faces: ['eva', 'rui', 'ana'], nodes: ['On none', 'On one', 'On two'] },
+    `Space: every node, every face: ${JSON.stringify(out.space)}`,
+  );
+
+  await click('rui');
+  await ctx.waitFor(`document.querySelectorAll('#spgrid .spt').length === 2`, { what: "rui's nodes" });
+
+  out.spaceRui = {
+    ...(await row()),
+    nodes: await nodes(),
+    chip: await readyChip(),
+    space: await ctx.peix('prefs().space'),
+  };
+
+  ctx.assert.deepEqual(
+    [out.spaceRui.on, out.spaceRui.faces, out.spaceRui.nodes, out.spaceRui.chip, out.spaceRui.space],
+    [true, ['eva', 'rui*', 'ana'], ['On one', 'On two'], 2, true],
+    `a face narrows Space, its chips counting, Space kept: ${JSON.stringify(out.spaceRui)}`,
+  );
+
+  await ctx.shot('space-rui');
+  await click('ana');
+  ctx.assert.deepEqual(await nodes(), ['On one'], "another face: ana's node");
+
+  // a state turned off in Space takes its chats' faces with it, and lets go of a face only they had
+  await ctx.evaluate(`document.querySelector('#spfs .spf[data-k="ready"]').click()`);
+
+  await ctx.waitFor(
+    `document.querySelectorAll('#spgrid .spt').length === 0 && document.querySelector('#people').hidden`,
+    {
+      what: 'Ready off: no node, no face',
+    },
+  );
+
+  ctx.assert.equal(await ctx.peix('prefs().person'), null, 'ana let go with her chat out of sight');
+  await ctx.evaluate(`document.querySelector('#spfs .spf[data-k="ready"]').click()`);
+  await ctx.waitFor(`document.querySelectorAll('#spgrid .spt').length === 3`, { what: 'Ready back: every node' });
+  ctx.assert.deepEqual((await row()).faces, ['eva', 'rui', 'ana'], 'and every face');
+
+  // out of Space the faces are the list's: Space's states no longer count
+  await click('eva');
+  await ctx.waitFor(`document.querySelectorAll('#spgrid .spt').length === 1`, { what: "eva's node" });
+  await ctx.key('KeyX');
+  await ctx.waitFor(`!document.querySelector('#main').classList.contains('space')`, { what: 'the list again' });
+  await ctx.settle();
+  out.listAgain = { ...(await row()), titles: await titles() };
+
+  ctx.assert.deepEqual(
+    [out.listAgain.faces, out.listAgain.titles],
+    [['eva*', 'rui', 'ana'], ['On two']],
+    `the list, narrowed to eva as Space was: ${JSON.stringify(out.listAgain)}`,
+  );
+
   return out;
 }

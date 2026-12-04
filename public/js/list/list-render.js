@@ -24,7 +24,12 @@ function renderSessionList(project) {
   const secIds = new Set(sec ? state.priority.filter(id => pIds.has(id) && !asleep(state.sessions.get(id))) : []);
   const secZz = sec ? state.priority.filter(id => pIds.has(id) && asleep(state.sessions.get(id))).length : 0;
   const inView = session => !!(query || flt) || !laneShut(secIds.has(session.id) ? 'prio' : rankOf(session));
-  const who = renderPeople(pool.filter(inView)) ? prefs.person : null; // may let go of a person no longer in view
+
+  // may let go of a person no longer in view; in Space the faces are Space's (renderSpace draws them, 2026-12-04), and
+  // the list out of sight narrows to the same person
+  const who = (prefs.space ? personIn(spSeen(project.sessions)) : renderPeople(pool.filter(inView)))
+    ? prefs.person
+    : null;
 
   // the query and the face narrow the project's chats, not only the filter's — the funnel counts with them (2026-10-14)
   if (query) {

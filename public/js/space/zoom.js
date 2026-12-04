@@ -49,6 +49,7 @@ const spSoon = () => {
 function applySpace() {
   const on = !!prefs.space;
   const main = $('#main');
+  const left = !on && main.classList.contains('space');
 
   main.classList.toggle('space', on);
   if (!on) main.classList.remove('spfull');
@@ -73,6 +74,7 @@ function applySpace() {
   if (on !== !!sp.fall) spFall();
   if (on !== !!sp.visit) spVisit(); // a falling star now and then while Space is on
   if (on) renderSpace();
+  if (left) renderBoard(); // the status bar's faces are the list's again (2026-12-04): Space drew them from its own chats
   const session = state.sessions.get(state.current);
 
   if (session) {
