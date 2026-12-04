@@ -3,6 +3,39 @@
 What each release of peixAIrada brought, newest first. A board on *Releases* (Settings › Updates › Follow, the default)
 takes the newest one and shows its notes; *Every commit* follows main.
 
+## 0.3 — 4 December 2026
+
+### Changed
+
+- **In a window, the app has no title bar.** The board runs to the window's top, with the three window buttons on its
+  top row. Drag any bare part of that row to move the window, and double-click it to zoom. Full screen and the fill
+  are unchanged.
+- **The plan usage in the status bar** is a ring with the session as a pie inside and the week around it. A Max plan
+  keeps a meter for each window (5H, W, F). Click it for a panel with each window's bar and reset, whether you are
+  ahead of pace, a graph over time, the week by product, and tokens per project.
+
+### New
+
+- **Make your own themes** (⌥⌘Y › ＋ New theme). Start from a few colours, from any theme, or from a theme file
+  (VS Code, iTerm2, kitty, Ghostty, Alacritty, WezTerm, base16…), and watch the board change as you go. **Paint**
+  lets you point at any part of the board and change its colour. The built-in themes can be edited too, and reset to
+  how they shipped. ⌥⌘Y lists yours and the built-in ones, each with a ⋯ menu to duplicate, edit or delete, and a
+  double-click wears one.
+- **What the board keeps of your usage is up to you** (Settings › Usage): usage over time, and tokens per chat with
+  their names, projects and models. All are off at first, and turning one off deletes what it kept. With tokens on,
+  each card shows its output tokens.
+- **A chat stopped by a plan limit** says which limit it hit and when it is back.
+- **The drawers' font** (Settings › Terminal › Font): any monospace font on your Mac, or one by name, with a
+  preview. A Nerd Font draws a Powerline prompt's arrows and branch.
+- **⌥⌘K finds a Jira ticket**: type its key or paste its link, and every chat that mentions it shows up.
+- **Double-click a card** to show only its project's chats. Double-click again to show every project.
+- The board's browser tab has the app's icon.
+
+### Fixed
+
+- In Space, clicking a face in the status bar shows only the chats with that person's PRs.
+- With notifications turned off for the app in macOS, the board no longer posts banners that open Script Editor.
+
 ## 0.2 — 27 November 2026
 
 ### Changed
