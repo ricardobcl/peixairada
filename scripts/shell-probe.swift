@@ -47,6 +47,32 @@ private final class Shot {
 private var shot: Shot?
 private var probeInput = Data()
 
+/// A drag as AppKit hands a view one (2026-12-04, `drag`): NSDraggingInfo is AppKit's to make, so a stand-in over a
+/// pasteboard of its own, at a point of the window.
+private final class ProbeDrag: NSObject, NSDraggingInfo {
+  let draggingPasteboard: NSPasteboard
+  let draggingLocation: NSPoint
+  weak var draggingDestinationWindow: NSWindow?
+  init(_ pasteboard: NSPasteboard, at point: NSPoint, in window: NSWindow) {
+    draggingPasteboard = pasteboard; draggingLocation = point; draggingDestinationWindow = window
+  }
+  var draggingSourceOperationMask: NSDragOperation { [.copy, .link, .generic] }
+  var draggedImageLocation: NSPoint { draggingLocation }
+  var draggedImage: NSImage? { nil }
+  var draggingSource: Any? { nil }
+  var draggingSequenceNumber: Int { 1 }
+  func slideDraggedImage(to screenPoint: NSPoint) {}
+  override func namesOfPromisedFilesDropped(atDestination dropDestination: URL) -> [String]? { nil }
+  var draggingFormation: NSDraggingFormation = .default
+  var animatesToDestination = false
+  var numberOfValidItemsForDrop = 1
+  func enumerateDraggingItems(options enumOpts: NSDraggingItemEnumerationOptions = [], for view: NSView?, classes classArray: [AnyClass],
+                              searchOptions: [NSPasteboard.ReadingOptionKey: Any] = [:],
+                              using block: (NSDraggingItem, Int, UnsafeMutablePointer<ObjCBool>) -> Void) {}
+  var springLoadingHighlight: NSSpringLoadingHighlight { .none }
+  func resetSpringLoading() {}
+}
+
 extension AppDelegate {
   /// Right after the window is built, before the server is looked for.
   func probeBegin() {
@@ -191,6 +217,28 @@ extension AppDelegate {
     case "gesture":   // a press of the user's in a pane page's view, as the event monitors mark one (2026-11-27)
       guard let v = paneViews[o["key"] as? String ?? ""] else { return reply(nil, "no view for \(o["key"] ?? "?")") }
       gestureAt[ObjectIdentifier(v)] = Date(); reply(true, nil)
+    case "drag":   // a drag of text or a link over the board's view (2026-12-04): AppKit's calls in the order given, what each
+      // returned. Never files: the view takes those, and a drop types into a drawer and brings the app forward.
+      let steps = o["steps"] as? [String] ?? [], known = ["entered", "updated", "exited", "prepare", "perform", "conclude", "ended"]
+      if let odd = steps.first(where: { !known.contains($0) }) { return reply(nil, "no such step of a drag: \(odd)") }
+      let pb = NSPasteboard.withUniqueName()
+      pb.clearContents()
+      if let link = (o["link"] as? String).flatMap(URL.init(string:)) { pb.writeObjects([link as NSURL]) }
+      if let text = o["text"] as? String { pb.setString(text, forType: .string) }
+      let drag = ProbeDrag(pb, at: web.convert(NSPoint(x: web.bounds.midX, y: web.bounds.midY), to: nil), in: window)
+      let said: [Any] = steps.map { step in
+        switch step {
+        case "entered": return web.draggingEntered(drag).rawValue
+        case "updated": return web.draggingUpdated(drag).rawValue
+        case "exited": web.draggingExited(drag); return true
+        case "prepare": return web.prepareForDragOperation(drag)
+        case "perform": return web.performDragOperation(drag)
+        case "conclude": web.concludeDragOperation(drag); return true
+        default: web.draggingEnded(drag); return true
+        }
+      }
+      DispatchQueue.main.asyncAfter(deadline: .now() + 2) { pb.releaseGlobally() }   // WebKit may read it after
+      reply(said, nil)
     case "quit": exit(0)
     default: reply(nil, "no such thing to do: \(o["do"] ?? "?")")
     }

@@ -5,6 +5,25 @@ Newest at the top of each list. `CLAUDE.md` is the working notes (how things are
 this file is the *why* and the *state*. Last updated 2026-12-04. The company, its repos and the people on its PRs go
 by stand-ins here — `acme`, made-up repo names and PR numbers — since 2026-10-01; keep it so.
 
+## Decisions of 2026-12-04, later — a drag not of files no longer ends the app
+
+Asked: an incident report of a colleague's — the app ended twice in a week (SIGABRT), both times in the board view's
+drag handling — "review … and fix the issue".
+
+* **The report holds**: `BoardWebView.draggingEnded(_:)` passed a drag it had not taken (text, a link, an image: no
+  file URLs) on to `super`, and WKWebView has no `draggingEnded:` — nor has NSView; NSDraggingDestination's calls are
+  all optional. AppKit sends it because the subclass answers it; `super` raised doesNotRecognizeSelector, and the app
+  ended. The override was there since the first Finder drops (2026-09-20). Only the window was lost: the server and the
+  drawers are processes of their own.
+* **A call WebKit has not got goes no further** (`webEnds`, `webConcludes`: `WKWebView.instancesRespond(to:)`, asked
+  once): a drag the view took still clears `mine`. One part of the report did not hold: `concludeDragOperation:` is
+  NSView's, so its call never raised; it wears the same guard, so neither end of a drag rests on what WebKit happens to
+  have. The rest — entered, updated, exited, prepare, perform — NSView has.
+* → `shell-checks/drag-not-files.mjs`: the probe's `drag` (a stand-in NSDraggingInfo over a pasteboard of its own —
+  AppKit makes the real one) hands the board's view AppKit's calls for text and a link dragged over and out, and for
+  text dropped; the page hears each come in. A shell from before (`--src`) ends at the first drag's end, with the
+  report's frame. Files are not offered: the view takes them, and a drop types into a drawer and brings the app forward.
+
 ## Decisions of 2026-12-04 — a face in the status bar narrows Space
 
 Asked: "clicking on GH user pictures on the space area is not filtering PR's by that user".

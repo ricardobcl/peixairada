@@ -158,6 +158,8 @@ server/update.mjs, build.sh's `SOURCE`).
   five places, each a hole in what it proves**: the activation policy, `probeBegin`, `BoardWindow`'s frame, `placeFill`, `tellFill`'s
   left edge; keep them few, and a new command in the probe, not here (a change under `mac/` puts every app behind). **A new check first
   fails on the bug it is for** (`--src <dir>`, a copy of `Sources/` with the fix out). A locked screen is `NOT RUN`, exit 3; `--space` is macOS's full screen, and takes the screen. → `shell-up.mjs`.
+* **An optional call passed to `super` is one WKWebView answers** (2026-12-04; `BoardWebView`'s `webEnds`,
+  `webConcludes`): it has no `draggingEnded:`, and passing a text drag's end on ended the app. → `shell-checks/drag-not-files.mjs`.
 * Swift: `Result<Void, String>` does not compile; `isReleasedWhenClosed = false` on the window; drop -999 in every
   navigation-failure callback; pin the deployment target (`-target`, `LSMinimumSystemVersion`); an Edit menu or no ⌘V.
   **The board's web view draws no ground** (`drawsBackground` off): the window's `backgroundColor` and

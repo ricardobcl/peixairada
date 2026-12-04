@@ -172,6 +172,11 @@ final class BoardWebView: WKWebView {
     if !paths.isEmpty { onFiles?(paths) }
     return true
   }
-  override func concludeDragOperation(_ sender: NSDraggingInfo?) { if !mine { super.concludeDragOperation(sender) } }
-  override func draggingEnded(_ sender: NSDraggingInfo) { if mine { mine = false } else { super.draggingEnded(sender) } }
+  /// NSDraggingDestination's calls are all optional, and WKWebView answers only some (2026-12-04): NSView has
+  /// `concludeDragOperation:`, neither has `draggingEnded:`. Passed on, a drag not of files that ended over the board
+  /// raised doesNotRecognizeSelector and ended the app; a call WebKit has not got goes no further.
+  private static let webConcludes = WKWebView.instancesRespond(to: #selector(NSDraggingDestination.concludeDragOperation(_:)))
+  private static let webEnds = WKWebView.instancesRespond(to: #selector(NSDraggingDestination.draggingEnded(_:)))
+  override func concludeDragOperation(_ sender: NSDraggingInfo?) { if !mine && Self.webConcludes { super.concludeDragOperation(sender) } }
+  override func draggingEnded(_ sender: NSDraggingInfo) { if mine { mine = false } else if Self.webEnds { super.draggingEnded(sender) } }
 }
