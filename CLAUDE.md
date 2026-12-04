@@ -850,11 +850,12 @@ CLAUDE_DIR or above). A chat's folder in it is refused where the board would wri
 ## The drawer
 
 * **A drawer is a holder** (`lib/termhold.mjs`): a detached process that owns the PTY (node-pty, `<sh> -l -i -c
-  'exec claude …'`, `sh` the login shell when zsh or bash, else `/bin/zsh`) and the exact screen (`@xterm/headless` +
-  serialize), listening on `<state dir>/terms/<id>.sock` — newline-delimited JSON, listed at the holder's head
-  (`seq`, `upto`). The server connects, proxies pages (`attachTermSocket`), adopts holders on boot (`adoptHolders`),
-  and tells a holder its session id once the registry reveals it. An exited holder lingers `TERM_LINGER_MS` with its
-  last screen, then removes its files. **The socket path must stay under 104 bytes** — test state dirs are short.
+  'exec claude …'`, `RUN_SHELL`) and the exact screen (`@xterm/headless` + serialize), listening on
+  `<state dir>/terms/<id>.sock` — JSON lines, at the holder's head (`seq`, `upto`). The server connects, proxies
+  pages (`attachTermSocket`), adopts holders at boot (`adoptHolders`), tells each its session id. An exited holder
+  lingers `TERM_LINGER_MS` with its last screen, then removes its files. **Its socket's path is under 104 bytes**.
+  **node-pty's spawn-helper made runnable before each** (2026-12-04, `ptyHelper`); a failed start logged.
+  → `pty-helper.test.mjs`.
 * **The drawer is automatic**: the pane's body while the chat runs here, gone when the process exits (`termEnded`);
   `syncTerm` on every open and update. **⌥⌘T is a zsh tab** beside it (a holder with `shell: true`, `shellOf()`,
   `s.shell`), **⌘T another** (`fresh` on the POST, never one at a time; `shellsOf`, `s.shells`, oldest first). **Vim**

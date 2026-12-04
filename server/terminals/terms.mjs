@@ -196,6 +196,7 @@ export const BOARD_ENV = new Set([
   'CHAT_PICS_AGAIN_MS',
   'PIC_KEEP_MAX',
   'GITHUB_UPLOADS',
+  'PTY_HELPER',
   ...[
     'claude',
     'gh',

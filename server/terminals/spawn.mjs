@@ -19,6 +19,7 @@ import { execFileP, ROOT, SCRATCH_DIR, STATE_FILE } from '../env.mjs';
 import { canRun, claudeBin, findBin } from '../bins.mjs';
 import { cloneFor, cloneUnder, putBack } from '../folders.mjs';
 import { privateDir } from '../key.mjs';
+import { ptyHelper } from '../pty.mjs';
 import { pidAlive } from '../registry.mjs';
 import { boardConfig, tildePath } from '../setup.mjs';
 import { broadcast, schedulePush } from '../sse.mjs';
@@ -122,10 +123,26 @@ async function buildDisclaim() {
  * `prompt` (2026-10-31): the chat's first prompt, given as claude's own argument after `--` — Claude Code sends it once it
  * is up, past a folder's trust question, where keys typed into a claude still starting are lost or answer that question.
  * Only the words you wrote in the board's Send box; never logged.
+ * A drawer that did not start is said in the server's log too (2026-12-04): its error went to the page alone, so when an
+ * outage of them began and ended was nobody's to read. A 4xx is the ask's (a folder to clone, a bad id), no failure.
  */
 const PROMPT_MAX = 100_000;
 
-export async function spawnTerm({
+export async function spawnTerm(spec) {
+  const started = await startTerm(spec);
+
+  if (started.code >= 500) {
+    const kind = spec.editor || (spec.shell ? 'a shell' : spec.task ? `task ${spec.task}` : 'claude');
+
+    console.error(
+      `[peixairada] a terminal did not start (${kind}${spec.cwd ? ` in ${tildePath(spec.cwd)}` : ''}): ${started.error}`,
+    );
+  }
+
+  return started;
+}
+
+async function startTerm({
   cwd,
   sessionId = null,
   cols = 120,
@@ -143,6 +160,12 @@ export async function spawnTerm({
   if (!termsAvailable()) {
     return { code: 501, error: 'node-pty is not available — run npm install and restart the server' };
   }
+
+  // asked before every drawer, not only at boot (2026-12-04): a reinstall since took the helper's bit, and each drawer
+  // after failed with posix_spawnp
+  const unrunnable = ptyHelper();
+
+  if (unrunnable) return { code: 500, error: unrunnable };
 
   const bin = editor
     ? VIM_BIN

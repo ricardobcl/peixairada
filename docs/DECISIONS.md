@@ -5,6 +5,28 @@ Newest at the top of each list. `CLAUDE.md` is the working notes (how things are
 this file is the *why* and the *state*. Last updated 2026-12-04. The company, its repos and the people on its PRs go
 by stand-ins here — `acme`, made-up repo names and PR numbers — since 2026-10-01; keep it so.
 
+## Decisions of 2026-12-04, latest — node-pty's helper made runnable before every drawer
+
+Asked: a second incident report of a colleague's — on 2026-12-01 no drawer would start ("could not start a terminal:
+posix_spawnp failed") after a reinstall left node-pty's spawn-helper without its executable bit; "check this one also".
+
+* **The report holds**: `server/pty.mjs` gave the helper its bit once, at import. A reinstall about 80 s after a
+  restart put a new one back without it — whatever ran it skipped package.json's postinstall (the board's own updater
+  chmods after its `npm ci --ignore-scripts`, `npmInstall`) —, and every drawer after it failed until a hand chmod'ed it.
+  The helper is run by the holder's node-pty for each PTY, so the bit given back works at once, no restart.
+* **Asked before every drawer** (`ptyHelper`, from `spawnTerm` after `termsAvailable`): one `stat`; a chmod only when
+  the bit is missing (App Management, 2026-10's rule); said in the log when given back. One that cannot be made
+  runnable (not ours, a read-only volume) is the drawer's 500 at once, naming the `chmod` — not posix_spawnp from the
+  holder after its start.
+* **The helper is the one node-pty runs** (`HELPER`): its `loadNativeModule`'s order — a build of its own, else the
+  prebuilt for this machine — in the package Node resolves. `ROOT/node_modules` before, which a worktree has not got.
+  `PTY_HELPER` points it elsewhere, the tests' (in `BOARD_ENV`).
+* **A drawer that did not start is in the server's log** (`spawnTerm` over `startTerm`: a 5xx, with its kind and folder,
+  never its prompt): the error went to the page alone, so when the outage began and ended could not be read. A 4xx is
+  the ask's (a folder to clone, a bad id), no failure.
+* → `pty-helper.test.mjs`: the bit taken after the boot, a drawer starts and the bit is back (fails with the call
+  taken out); a helper on the sealed system volume is refused, and the failure is in the server's log.
+
 ## Decisions of 2026-12-04, later — a drag not of files no longer ends the app
 
 Asked: an incident report of a colleague's — the app ended twice in a week (SIGABRT), both times in the board view's
