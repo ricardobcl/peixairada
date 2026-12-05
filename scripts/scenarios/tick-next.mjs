@@ -2,11 +2,13 @@
 // old: the list reads First, Second, Third, Plain chat, Two PRs mentioned. What is checked: ✓ on the open card opens
 // the card below it; on the last card still to do it opens the one above, stepping over the done cards under it; ✓ on a
 // card that is not open leaves the open chat alone; ↩ moves nothing; the chats step's ✓ (⌥⌘N) moves on the same
-// way; the open chat's card in a shut lane, ticked from its banner, opens the top card to do (2026-12-07); and ✓ on
-// the last chat still to do goes home (2026-12-05).
+// way; the open chat's card in a shut lane, ticked from its banner, opens the top card to do (2026-12-07); ✓ on the
+// last chat still to do goes home (2026-12-05); the card is Done with the tick, its POST held, before the server
+// knows; and a tick the server refuses puts the card back, the chat opened again from home (both 2026-12-05).
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { makeFixture } from '../fixture.mjs';
+import { waitFor as until } from '../../lib/testserver.mjs';
 
 export const meta = { server: true, fixture: 'auto' };
 
@@ -184,6 +186,84 @@ export default async function (ctx) {
     twoPrs: await isDone(twoPrs.id),
     plain: await isDone(plain.id),
   };
+
+  const atHome = `!window.peix.state().current && !!document.querySelector('#home')`;
+  const opened = id => `window.peix.state().current === ${JSON.stringify(id)}`;
+
+  const serverDone = async id => {
+    const { body } = await ctx.server.api('/api/sessions');
+
+    return (Array.isArray(body) ? body : body.sessions).find(session => session.id === id).done;
+  };
+
+  // ---- the card is Done with the tick, not on the server's word: its POST held, the card done and home already ----
+  await ctx.server.post(`/api/sessions/${first.id}/done`, { done: false });
+  await ctx.waitFor(opened(first.id), { what: 'First, back, opened from home' });
+  await ctx.settle();
+
+  await ctx.evaluate(`(() => {
+    const real = window.fetch;
+    window.__held = [];
+    window.fetch = function (url, opts) {
+      if (!String(url).endsWith('/done')) return real.apply(this, arguments);
+      return new Promise(resolve => window.__held.push(() => resolve(real.call(this, url, opts))));
+    };
+    window.__unhold = () => { window.fetch = real; for (const send of window.__held) send(); };
+  })()`);
+
+  await tick('First');
+  await ctx.waitFor(`window.__held.length === 1`, { what: 'the tick asked, held' });
+
+  out.beforeTheServer = {
+    card: await ctx.evaluate(`${byTitle('First')}.classList.contains('done')`),
+    home: await ctx.evaluate(atHome),
+    server: await serverDone(first.id),
+  };
+
+  ctx.assert.deepEqual(
+    out.beforeTheServer,
+    { card: true, home: true, server: false },
+    'Done and home before the server heard',
+  );
+
+  await ctx.shot('done-before-the-server');
+  await ctx.evaluate(`window.__unhold()`);
+  await until(() => serverDone(first.id), { what: 'the server told, at last' });
+  await ctx.settle();
+
+  // ---- a tick the server refuses: the card back, and home opens it again ----
+  await ctx.server.post(`/api/sessions/${first.id}/done`, { done: false });
+  await ctx.waitFor(opened(first.id), { what: 'First, back again' });
+  await ctx.settle();
+
+  await ctx.evaluate(`(() => {
+    const real = window.fetch;
+    window.fetch = function (url) {
+      if (!String(url).endsWith('/done')) return real.apply(this, arguments);
+      window.fetch = real;
+      return Promise.resolve(new Response(JSON.stringify({ error: 'refused here' }), { status: 500 }));
+    };
+  })()`);
+
+  await tick('First');
+
+  // the note first: until the tick acts (TICK_MS), First is still open and not done, as it will be once put back
+  await ctx.waitFor(`/Could not tick it/.test(document.querySelector('.note')?.textContent)`, {
+    what: 'the refusal said',
+  });
+
+  await ctx.waitFor(
+    `!window.peix.session(${JSON.stringify(first.id)}).done && !${byTitle('First')}.classList.contains('done') && ${opened(first.id)}`,
+    { what: 'First put back, and open' },
+  );
+
+  out.refused = {
+    server: await serverDone(first.id),
+    note: await ctx.evaluate(`document.querySelector('.note')?.textContent || ''`),
+  };
+
+  ctx.assert.equal(out.refused.server, false, 'the server never heard');
+  ctx.assert.match(out.refused.note, /Could not tick it: refused here/, 'and it says so');
 
   return out;
 }

@@ -55,6 +55,30 @@ proposed: the answers kept across a restart, and one global setting that puts me
   boot's read); `merged-prs-away.mjs` (a day on: the open and the one merged an hour ago on the card and the header, the
   rest folded, counted, opened and folded by a click; a chat with every PR merged keeps its newest; at once; kept).
 
+## Decisions of 2026-12-05, later still — a tick's card goes to Done with the click, not with the server's word
+
+Asked: "Investigate why completing a chat has noticeble delay".
+
+* **Where the time went** (a throwaway probe, a frame loop and `fetch` wrapped, on a scenario's board): ✓ at 0; the
+  move on and the POST at 236 ms (`TICK_MS`, 230, the ✓'s spring drawn first); the server's answer at 243 (the route
+  is a millisecond: the mark, `saveState`, `schedulePush`); its push at 336 (`schedulePush`'s 80 ms); the card drawn
+  in Done at 353, and only then its slide (`FLIP_MS`, 220). So the chat moved on at once, but its card sat in its lane
+  a round trip and 80 ms longer, then slid. On this board a chat opened for the first time since a restart adds its
+  own: a 40–70 MB transcript reads in 0.3–0.5 s, cold (1–2 ms after).
+* **The page's copy goes first** (`tickDone`'s `go`): `done` set on the summary, then the move, then one
+  `renderBoard()` — the card in Done in the frame the next chat opens (248 ms, 239 on a card not open), the slide with
+  it. The push that follows says the same and draws nothing; one that says otherwise wins, as any push. A refusal
+  puts the page's copy back, only while no push replaced it, and says so on the card as before — on the open chat that
+  means home, then `homeWatch` opens it again: the chat you were in, its tick not taken. `markSeen` does the same for
+  `seenAt`.
+* **`TICK_MS` stays**: the move waits for the ✓ to draw, since the move redraws the card and the mark with it
+  (2026-10-11). The 230 ms that are left before anything moves are that, and a change of feel, not a lag.
+* **Not done: the cold read.** A first open of a long chat is its whole transcript read (`readLines`); a tick that
+  opens one waits for it, as any open does. Reading the tail first is its own change.
+* → `tick-next.mjs`: the POST held in the page (`fetch` wrapped), the card is Done and the column home while the
+  server still says not done — red on the old `tickDone`; and a 500 puts the card back, the chat open again, the note
+  said.
+
 ## Decisions of 2026-12-05, later — home with nothing to do opens the chat that comes back
 
 Asked: "Whenever we are in the homepage & all chats are done it should open that chat as well."

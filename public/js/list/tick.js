@@ -2,16 +2,28 @@ function tickDone(id, done, anchor, mark = null, forGood = false) {
   if (done && !tickGate(id, mark || anchor)) return;
 
   const go = () => {
+    // The page's copy first (2026-12-05): the card goes to Done with the move, not on the server's push a round trip and
+    // its 80 ms later (schedulePush); the push says the same and draws nothing. Refused, it is put back.
+    const session = state.sessions.get(id);
+    const was = session?.done;
+
+    if (session) session.done = done;
     if (done && id === state.current && !prefs.space) moveOn(id); // Space has no list to move on to: any tick there leaves the chat open (2026-11-23; every one, 2026-11-24)
+    renderBoard();
 
     api('POST', `/api/sessions/${id}/done`, forGood && done ? { done, forGood } : { done }) // the card the click was on is redrawn by the move
-      .catch(err =>
+      .catch(err => {
+        if (session && state.sessions.get(id) === session) {
+          session.done = was;
+          renderBoard();
+        } // no push came since: the page's copy is still the guess
+
         note(
           anchor.isConnected ? anchor : document.querySelector(`#slist > .card[data-id="${id}"]`),
           `Could not tick it: ${err.message}`,
           true,
-        ),
-      );
+        );
+      });
   };
 
   if (!done || !mark || REDUCED.matches) return go();

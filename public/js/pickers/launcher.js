@@ -1139,7 +1139,8 @@ function hotMove(dir) {
 // ticked while another is open moves nothing. The move is made at the click, not on the answer: an empty chat's
 // `session` event would leave it first.
 // A tick is felt (2026-10-11, Things' checkbox): the ✓ fills and draws its stroke where it was clicked, and the
-// server is told once it has (TICK_MS) — its answer redraws the card, as done or gone, which would take the mark with it.
+// server is told once it has (TICK_MS) — the card is then drawn done or gone at once (the page's copy, 2026-12-05), which
+// would take the mark with it.
 const TICK_MS = 230;
 // Done for good (2026-10-11; ··· , a card's menu and the launcher): the server forgets the chat's PRs while the tick stands.
 // A watching chat's ✓ asks once more (2026-10-31, round XIII): Done ends the chat's processes, its monitor or command
