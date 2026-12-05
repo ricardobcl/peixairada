@@ -1,8 +1,8 @@
 // Ticking the open chat moves on (2026-09-30). Three chats in one folder, minutes old, over the fixture's two a day
 // old: the list reads First, Second, Third, Plain chat, Two PRs mentioned. What is checked: ✓ on the open card opens
 // the card below it; on the last card still to do it opens the one above, stepping over the done cards under it; ✓ on a
-// card that is not open leaves the open chat alone; ↩ moves nothing; and the chats step's ✓ (⌥⌘N) moves on the same
-// way.
+// card that is not open leaves the open chat alone; ↩ moves nothing; the chats step's ✓ (⌥⌘N) moves on the same
+// way; and ✓ on the last chat still to do goes home (2026-12-05).
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { makeFixture } from '../fixture.mjs';
@@ -136,6 +136,27 @@ export default async function (ctx) {
   ctx.assert.ok(await ctx.evaluate(`document.querySelector('#pick').open`), 'the picker stays up');
   await ctx.shot('moved-from-picker');
   await ctx.evaluate(`document.querySelector('#pick').close()`);
+
+  // ---- ✓ on the last chat still to do: none to move on to, the column goes home ----
+  await tick('First');
+  await ctx.waitFor(`window.peix.session(${JSON.stringify(first.id)}).done`, { what: 'First done again' });
+  ctx.assert.equal(await current(ctx), plain.id, 'Plain chat, the last to do, still open');
+  await tick('Plain chat');
+
+  await ctx.waitFor(`!window.peix.state().current && document.querySelector('#home') && location.hash === ''`, {
+    what: 'home, nothing open',
+  });
+
+  await ctx.waitFor(`window.peix.session(${JSON.stringify(plain.id)}).done`, { what: 'Plain chat done' });
+  await ctx.settle();
+
+  ctx.assert.equal(
+    await ctx.evaluate(`document.querySelectorAll('#slist > .card.active').length`),
+    0,
+    'no card is the open one',
+  );
+
+  await ctx.shot('home-at-the-end');
 
   out.isDone = {
     first: await isDone(first.id),

@@ -483,10 +483,10 @@ CLAUDE_DIR or above). A chat's folder in it is refused where the board would wri
 * **⌥-click on any card's button deletes it from the board** (2026-11-04; `removeChat`, `.act.del` on a chat at work, `…/remove`, `removedMarks` → `removed`; `data-alt` from `altHeld`): a tick for good, hidden (`visible`), whatever it is doing. Its claudes and drawers end, awaited, what that interrupts asking once more (`removeGate`), vim's unsaved work keeping it; the transcript stays. Back by a word, a claude started on it, a resume or `{undo}`. → `chat-remove.test.mjs`, `chat-delete.mjs`.
 * **Your word takes the list to the open chat's card** (2026-11-02; `followCard`): at once; the top if it is on the first
   screen; no slide past a screen (`far`). No reply or other chat's word. → `list-follows-word.mjs`.
-* **Ticking the open chat moves on** (`tickDone` — the card's ✓ and ↩, the chats step's ✓): to the card below as
-  shown, else above, over done cards; a chat ticked while another is open moves nothing. **The move is made at the
-  click**, after `TICK_MS` for the ✓'s own draw (`.act.tk`; a second click does nothing; at once under reduced
-  motion). **A watching chat's asks once more, naming what it ends** (`tickGate`). → `tick-next.mjs`, `watch-lane.mjs`.
+* **Ticking the open chat moves on** (`tickDone`, `moveOn` — the card's ✓, the chats step's ✓): to the card below
+  as shown, else above, over done cards, else home (2026-12-05); another chat's tick moves nothing. **The move is made
+  at the click**, after the ✓'s draw (`TICK_MS`, `.act.tk`; a second click is lost; at once under reduced
+  motion). **A watching chat's asks again, naming what it ends** (`tickGate`). → `tick-next.mjs`, `watch-lane.mjs`.
 * **The list's frame reads its geometry once** (`listChanged()`, once a frame): `listGeom()` first, then
   `drawEdges(g)`, `drawTimeline(g)`. **It follows the list's motion**: while a slide or a
   fold runs (`follow()`, `sliding`) it draws every frame and once after, and the open card's size is watched

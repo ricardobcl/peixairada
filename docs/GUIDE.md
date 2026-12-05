@@ -12,7 +12,8 @@ setup file, and how the pictures are made.
   monitor or a command still running, or a wake-up it set — *wakes at 14:30 · in 52 min*), then the rest by their last
   word — ready, and idle (untouched for more than four days). Each lane's head wears its state's glyph and stays at the
   top while its lane scrolls under it. A turn that ended on an API error, the token limit or a refusal says *stopped*
-  and why on its card. *Done* is a tick you give — on a watching chat it says what it would end and asks once more;
+  and why on its card. *Done* is a tick you give — on the chat you have open it opens the next one to do, or the home once none is left;
+  on a watching chat it says what it would end and asks once more;
   Idle and Done start folded, and a click on any lane's head folds or opens it. **The funnel** beside the search shows only the chats Claude
   answered since you last looked, or only the pinned. Cards are compact unless you'd rather — or large only for the chats that want
   you.

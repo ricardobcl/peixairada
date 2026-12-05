@@ -69,8 +69,8 @@ function removeChat(id, anchor, mark = null) {
 
   const go = () => {
     if (id === state.current) {
-      if (!prefs.space) moveOn(id);
-      if (state.current === id) leaveChat();
+      if (prefs.space) leaveChat();
+      else moveOn(id);
     } // Space: nothing to move on to, the chat leaves
 
     api('POST', `/api/sessions/${id}/remove`, {}).catch(err =>
@@ -118,6 +118,8 @@ addEventListener(
 addEventListener('pointermove', event => altHeld(event.altKey), { capture: true, passive: true });
 addEventListener('blur', () => altHeld(false));
 
+// The open chat ticked or deleted: the card below as shown, else above, over done cards — and with none left to do in
+// the list, home, never the chat left open (2026-12-05).
 function moveOn(id) {
   const cards = [...document.querySelectorAll('#slist > .card')];
   const index = cards.findIndex(card => card.dataset.id === id);
@@ -126,4 +128,5 @@ function moveOn(id) {
   const next = index < 0 ? null : cards.slice(index + 1).find(open) || cards.slice(0, index).reverse().find(open);
 
   if (next) openSession(next.dataset.id);
+  else leaveChat();
 }

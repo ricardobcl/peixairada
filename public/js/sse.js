@@ -408,10 +408,7 @@ async function connect() {
     } // the question answered: its card hears it (flareLanded)
 
     if (session.id === state.current && session.removed) {
-      if (!was?.removed) {
-        moveOn(session.id);
-        if (state.current === session.id) leaveChat();
-      }
+      if (!was?.removed) moveOn(session.id);
     } // deleted from another page; found by ⌥⌘K, it stays open
     else if (session.id === state.current && !visible(session) && session.done) {
       leaveChat();
