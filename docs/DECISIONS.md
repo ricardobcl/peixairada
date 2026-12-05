@@ -38,6 +38,26 @@ proposed: the answers kept across a restart, and one global setting that puts me
   boot's read); `merged-prs-away.mjs` (a day on: the open and the one merged an hour ago on the card and the header, the
   rest folded, counted, opened and folded by a click; a chat with every PR merged keeps its newest; at once; kept).
 
+## Decisions of 2026-12-05, later — home with nothing to do opens the chat that comes back
+
+Asked: "Whenever we are in the homepage & all chats are done it should open that chat as well."
+
+* **Home with nothing to do, the first chat to want you again opens** (`homeWatch`, from `renderBoard`): a reply, a
+  question, a ↩, a new chat, a snooze woken. Read as *the chat that comes back*: home with nothing left is the state
+  the tick leaves you in, and the chat that ends it is where you would go next. `homeWatch.idle` is home seen with
+  nothing to do and nothing opened since: set by a draw that finds none, cleared by any open — so ⌥⌘0 from a chat still
+  to do arms nothing, and a reply elsewhere then leaves home be.
+* **What wants you is the list's narrowing, read from state, not from the cards**: the project in view, the funnel, a
+  face; asking, clauding, watching or ready (`rankOf`), never muted or snoozed. Not the cards drawn, unlike `moveOn`:
+  unfolding the Idle lane would otherwise count as a chat coming back. Several at once, the first by the list's order
+  (rank, then the last word). It opens located (`locate: true`): nothing pointed at the card.
+* **Never while you are elsewhere on the board**: in Space, under a query, behind a modal dialog, or before the first
+  snapshot. **Nor out of sight**: `openSession` marks the chat seen, so a reply landing while the window is hidden
+  would leave the Dock's count, cleared, for a reply no one has read. It waits: `lookedAt` now draws the board on every return
+  to the window, the open chat or not, and the next draw opens it.
+* → `home-wants-you.mjs` (the last tick home; a reply in a done chat opens it, located; ticked, home; ↩ opens its chat;
+  ⌥⌘0 with a chat still to do, then another's reply, stays home; it fails with `homeWatch` taken out).
+
 ## Decisions of 2026-12-05 — ticking the last chat to do goes home
 
 Asked: "Whenever all chats are done, it should exit to the homepage instead of staying on a chat".

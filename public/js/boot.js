@@ -13,11 +13,14 @@ setInterval(() => {
 // The open chat looked at again: back in view — or the window given the keys back (2026-10-14), since an alert counts a
 // reply unread on a board that is on screen without them, and nothing else cleared it
 const lookedAt = () => {
-  if (document.visibilityState === 'visible' && state.current) {
+  if (document.visibilityState !== 'visible') return;
+
+  if (state.current) {
     state.unread.delete(state.current);
     if (replied(state.sessions.get(state.current) || {})) markSeen(state.current);
-    renderBoard();
   }
+
+  renderBoard(); // home: a chat come back while out of sight opens now (homeWatch, 2026-12-05)
 };
 
 document.addEventListener('visibilitychange', lookedAt);

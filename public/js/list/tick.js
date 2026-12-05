@@ -130,3 +130,37 @@ function moveOn(id) {
   if (next) openSession(next.dataset.id);
   else leaveChat();
 }
+
+// Its way back (2026-12-05): home with nothing to do, the first chat to want you again opens — a reply, a question, a ↩,
+// a new chat. What counts is the list in view's (the project, the funnel, a face) in a lane that wants you or works —
+// asking, clauding, watching, ready —, a muted chat neither. Never in Space, under a query, behind a modal dialog or out
+// of sight: opening a chat marks it seen, and the badge would lose a reply no one saw; it waits for the page in view
+// (lookedAt, the 30 s tick). `homeWatch.idle`: home seen with nothing to do, nothing opened since.
+function homeWatch(project) {
+  if (state.current || prefs.space || !state.snapshots || !$('#home')) {
+    homeWatch.idle = false;
+    return;
+  }
+
+  const flt = listFilter();
+  const pool = (project?.sessions || []).filter(session => !flt || flt.test(session));
+  const who = prefs.person && pool.some(session => hasPerson(session, prefs.person)) ? prefs.person : null;
+
+  const wants = pool
+    .filter(session => !session.muted && RANK[rankOf(session)] <= RANK.ready && (!who || hasPerson(session, who)))
+    .sort((left, right) => RANK[rankOf(left)] - RANK[rankOf(right)] || byWord(left, right));
+
+  if (!wants.length) {
+    homeWatch.idle = true;
+    return;
+  }
+
+  if (!homeWatch.idle || $('#q').value.trim() || document.querySelector('dialog:modal')) return;
+  if (document.visibilityState !== 'visible') return;
+  homeWatch.idle = false;
+  const { id } = wants[0];
+
+  setTimeout(() => {
+    if (!state.current && $('#home')) openSession(id, { locate: true });
+  }); // after this draw: the open draws the board again
+}

@@ -44,6 +44,7 @@ function renderBoard() {
   if (inApp) postState();
   renderBar();
   rollSoon();
+  homeWatch(cur); // home with nothing to do: a chat come back opens (2026-12-05)
 
   if (!newsDone.asked) {
     newsDone.asked = setTimeout(() => {

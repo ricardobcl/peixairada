@@ -367,10 +367,10 @@ CLAUDE_DIR or above). A chat's folder in it is refused where the board would wri
   colour as dark** (`nearBlack` → `main.darkchat`). **On a card, a colour too dark or too light for the panel is held
   where it shows**: `--lift` (`oklch(from … max(l, .62) c h)` dark, `min(l, .72)` light) for what draws it on a row.
   `--repo` stays the colour as set (the header). → the black step of `project-colors.mjs`.
-* **With no chat open the column is home** (2026-10-10; `showHome`; ⌥⌘0): the sea (`makeSea`, 15 fps on screen, at rest after `SEA_REST_MS` with no
-  input, still under reduced motion; `peix.sea()`), the board's facts, and the day — `GET /api/today?since=<the page's midnight>`, a row per chat with
+* **With no chat open the column is home** (2026-10-10; `showHome`; ⌥⌘0): the sea (`makeSea`, 15 fps on screen, at rest after `SEA_REST_MS` idle,
+  still under reduced motion; `peix.sea()`), the board's facts, the day — `GET /api/today?since=<the page's midnight>`, a row per chat:
   its turns, questions (`a`) and monitors (`m`), spans from the transcript as folded (`noteSpan`, `s.day`), an open question from the registry.
-  `homeSoon` on session events; the day asked again each minute and on a landing. → `today.test.mjs`, `home.mjs`.
+  `homeSoon` on session events; the day asked each minute and on a landing. → `today.test.mjs`, `home.mjs`.
 * **⌥⌘A is the overview** (2026-10-10; `#ov`, a modal dialog): `ovColumns` — Asking you, Clauding, Watching, New
   replies — every project, never a done chat; a tile per chat (a click on nothing closes,
   `ovNothing`), `ovSoon` on its chats' events. **A tile is live**: the chat's drawer as a read-only xterm
@@ -478,15 +478,16 @@ CLAUDE_DIR or above). A chat's folder in it is refused where the board would wri
   `schedulePush`, the poll, a timer): a question or your word quietly; its time or event as `wokeAt`, a word in
   `wordAt` (both copies), `back` till opened (`replied`), a flare, a `back` alert — a reply's is its own. →
   `snooze.mjs`, `snooze.test.mjs`.
-* **A chat opened from elsewhere is located** (`locate`, `locateCard`): scrolled to, and a band of light sweeps
-  across it (`.card > .loc`, a box of its own). Not a click on the card, ⌥⌘↑↓ or a tick's move.
-* **⌥-click on any card's button deletes it from the board** (2026-11-04; `removeChat`, `.act.del` on a chat at work, `…/remove`, `removedMarks` → `removed`; `data-alt` from `altHeld`): a tick for good, hidden (`visible`), whatever it is doing. Its claudes and drawers end, awaited, what that interrupts asking once more (`removeGate`), vim's unsaved work keeping it; the transcript stays. Back by a word, a claude started on it, a resume or `{undo}`. → `chat-remove.test.mjs`, `chat-delete.mjs`.
-* **Your word takes the list to the open chat's card** (2026-11-02; `followCard`): at once; the top if it is on the first
+* **A chat opened from elsewhere is located** (`locate`, `locateCard`): scrolled to, a band of light across it
+  (`.card > .loc`). Not a click on the card, ⌥⌘↑↓ or a tick's move.
+* **⌥-click on a card's button deletes it from the board** (2026-11-04; `removeChat`, `.act.del` on a chat at work, `…/remove`, `removedMarks` → `removed`; `data-alt` from `altHeld`): a tick for good, hidden (`visible`), whatever it does. Its claudes and drawers end, awaited, what that interrupts asking again (`removeGate`), vim's unsaved work keeping it; the transcript stays. Back by a word, a claude started on it, a resume or `{undo}`. → `chat-remove.test.mjs`, `chat-delete.mjs`.
+* **Your word takes the list to the open chat's card** (2026-11-02; `followCard`): at once; the top if on the first
   screen; no slide past a screen (`far`). No reply or other chat's word. → `list-follows-word.mjs`.
-* **Ticking the open chat moves on** (`tickDone`, `moveOn` — the card's ✓, the chats step's ✓): to the card below
-  as shown, else above, over done cards, else home (2026-12-05); another chat's tick moves nothing. **The move is made
-  at the click**, after the ✓'s draw (`TICK_MS`, `.act.tk`; a second click is lost; at once under reduced
-  motion). **A watching chat's asks again, naming what it ends** (`tickGate`). → `tick-next.mjs`, `watch-lane.mjs`.
+* **Ticking the open chat moves on** (`tickDone`, `moveOn`; a card's ✓, the chats step's): to the card below as
+  shown, else above, over done cards, else home; another's tick moves nothing. **Home, nothing to do: a chat
+  come back opens** (2026-12-05; `homeWatch`). **The move is made at the click**, after the ✓'s draw (`TICK_MS`,
+  `.act.tk`; a second click is lost; at once under reduced motion). **A watching chat's asks again, naming what
+  ends** (`tickGate`). → `tick-next.mjs`, `home-wants-you.mjs`, `watch-lane.mjs`.
 * **The list's frame reads its geometry once** (`listChanged()`, once a frame): `listGeom()` first, then
   `drawEdges(g)`, `drawTimeline(g)`. **It follows the list's motion**: while a slide or a
   fold runs (`follow()`, `sliding`) it draws every frame and once after, and the open card's size is watched
@@ -1014,7 +1015,7 @@ to the page, load it**: `check-page` only compiles, and a `const` read before it
   **A rectangle is read after `ctx.settle()`**: cards slide after they arrive or move, dialogs rise; `settle` waits
   for every finite animation and a pending draw. `ctx` is listed at the head of `scripts/scenario.mjs`; `watchFrames`
   a drawer's every frame.
-* **`npm run scenarios` runs a failure once more**: passing then is `FLAKY`, exit 0; `--no-retry` is the gate.
+* **`npm run scenarios` runs a failure again**: passing then is `FLAKY`, exit 0; `--no-retry` is the gate.
 * **The harness makes no sound** (2026-11-01): Chrome's audio off (`--disable-audio-output`), the WKWebView muted (`_setPageMuted:`). → `ze-sound-off.mjs`, `ze-webkit.mjs`.
 * **A scenario's clock reads noon** (2026-10-14): the runner, server and Chrome take the `Etc/GMT±N` zone where it
   is noon now (`meta.tz` another or `false`; `ctx.tz`).
