@@ -408,6 +408,50 @@ test('the windows over time: a point where the number moved, a run as its ends, 
   closeDb();
 });
 
+test('a limit reset ends the session it cuts short: over once the next began, hours before its own reset (2026-12-05)', async () => {
+  const { closeDb, initUsageStore, noteSamples, openDb, setTracking, usageHistory } = await import('../server.mjs');
+
+  closeDb();
+  assert.equal(await openDb(':memory:'), true);
+  initUsageStore();
+  setTracking({ usage: true });
+
+  const now = Date.now();
+  const step = 2 * 60_000;
+  const cutReset = new Date(now + 2 * 3600_000).toISOString(); // the session in force had two hours to go
+  const session = (percent, resetsAt) => [{ key: 'five_hour', label: 'session', percent, resetsAt }];
+
+  noteSamples(session(40, cutReset), now - 3 * step);
+  noteSamples(session(57, cutReset), now - 2 * step);
+  noteSamples(session(0, null), now - step); // the reset used: no session, so no reset given
+  assert.deepEqual(usageHistory('five_hour', 12, now - step).windows, [], 'no session after it yet: not over');
+
+  const nextReset = new Date(now + 5 * 3600_000).toISOString(); // a message: the next session
+  const began = now - 30_000;
+
+  noteSamples(session(1, nextReset), began);
+  assert.deepEqual(usageHistory('five_hour', 12, began - 1).windows, [], 'the next not begun by then');
+
+  assert.deepEqual(usageHistory('five_hour', 12, now).windows, [
+    {
+      resetsAt: new Date(Date.parse(cutReset)).toISOString(),
+      points: [
+        [now - 3 * step, 40, 0],
+        [now - 2 * step, 57, 1],
+      ],
+      cut: true,
+    },
+  ]);
+
+  // its own reset passed as well, later: still the one cut short; the window after it, over by the clock, is not
+  const [after, cut] = usageHistory('five_hour', 12, Date.parse(nextReset) + 3600_000).windows;
+
+  assert.equal(after.resetsAt, new Date(Date.parse(nextReset)).toISOString());
+  assert.equal(after.cut, undefined);
+  assert.equal(cut.cut, true);
+  closeDb();
+});
+
 test('a cap in money keeps its dollars: a change of the dollars alone is a point; no reset given, one series (2026-12-01)', async () => {
   const { closeDb, initUsageStore, noteSamples, openDb, setTracking, usageHistory, usageSamples } =
     await import('../server.mjs');

@@ -21,6 +21,26 @@ weekly vs session".
   ten.
 * → `usage-bar.mjs` (a plan with no model's week, caps alone), `bar-one-red.mjs`.
 
+## Decisions of 2026-12-05, latest — a limit reset's session cut short is in the history
+
+"After I used the reset looks like I lost the session history". It was all kept (thirty polls, 19:32 to 22:18, at
+57 %): the graph could not reach it.
+
+* **What it was**: `usageHistory` called a window over only once its own reset had passed. A free limit reset ends the
+  session in force hours early — the next one, begun at the next message, resets five hours on —, so the one it cut
+  was neither the window in force nor one over: no ‹ reached it till its old reset, 00:30, ten minutes past. And the page
+  kept the history it had asked ten minutes, so the one over would have come late even then.
+* **Over is its reset passed, or the window after it begun** (its first poll at or before now); one that ended before
+  its own reset is `cut` — "cut short at 57%" under the graph. The page asks the history again at once when the window
+  in force is another than at its last ask (`loadHistory(key, current)`, `uSameReset`: the server's ten minutes), and
+  never lists the window in force among those over.
+* **A window over draws no now line**, though its reset is still ahead (`live` in `uGraph`).
+* The live board's other two oddities after the reset — the session at 0 % read as a credit grant, "runs out, no
+  reset", and the session's no-reset poll written again on each re-keep — were the branch review's (2026-12-02),
+  already on main: `uNamed`, `noteSamples` on its own series.
+* → `usage.test.mjs` (cut short: not over before the next began, then `cut`; the next over by the clock, not),
+  `usage-reset-history.mjs` (asked again at once; ‹ the cut one, said so, no now line; ‹ the one before, ended).
+
 ## Decisions of 2026-12-04 — a face in the status bar narrows Space
 
 Asked: "clicking on GH user pictures on the space area is not filtering PR's by that user".

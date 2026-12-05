@@ -644,21 +644,30 @@ export function forgetUsage() {
 
 export const usageKept = () => ({ points: dbOpen() ? stmt('SELECT COUNT(*) AS n FROM usage_samples').get().n : 0 });
 
-/** A key's windows that are over, newest first, each with its points — the panel's ‹ in the graph. */
+/** A key's windows that are over, newest first, each with its points — the panel's ‹ in the graph. Over: its reset
+ *  passed, or the window after it began — a limit reset ends the session it cuts short hours before its own reset
+ *  (2026-12-05), and that window is `cut`. */
 export function usageHistory(key, limit = 12, now = Date.now()) {
   if (!dbOpen()) return { windows: [], off: dbWhyNot() };
   if (!tracked('usage')) return { windows: [], off: 'not tracked: Settings › Usage' }; // 2026-12-03
+  const most = Math.max(1, Math.min(52, limit));
 
-  const ended = stmt(
-    'SELECT resets_at, MAX(currency) AS currency FROM usage_samples WHERE window = ? AND resets_at > 0 AND resets_at < ? GROUP BY resets_at ORDER BY resets_at DESC LIMIT ?',
-  ).all(String(key), now - ROLL_MS, Math.max(1, Math.min(52, limit)));
+  // one more than asked: the newest may be the window in force
+  const series = stmt(
+    'SELECT resets_at, MIN(at) AS first, MAX(currency) AS currency FROM usage_samples WHERE window = ? AND resets_at > 0 GROUP BY resets_at ORDER BY resets_at DESC LIMIT ?',
+  ).all(String(key), most + 1);
 
   return {
-    windows: ended.map(row => ({
-      resetsAt: new Date(row.resets_at).toISOString(),
-      points: pointsOf(String(key), row.resets_at),
-      ...(row.currency ? { currency: row.currency } : {}),
-    })),
+    windows: series
+      .map((row, index) => ({ row, after: series[index - 1] })) // the window after it, if one began
+      .filter(({ row, after }) => row.resets_at < now - ROLL_MS || (!!after && after.first <= now))
+      .slice(0, most)
+      .map(({ row, after }) => ({
+        resetsAt: new Date(row.resets_at).toISOString(),
+        points: pointsOf(String(key), row.resets_at),
+        ...(row.currency ? { currency: row.currency } : {}),
+        ...(after && after.first < row.resets_at ? { cut: true } : {}),
+      })),
   };
 }
 
