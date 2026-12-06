@@ -227,7 +227,7 @@ test('extra usage on a plan of windows, with no spend row: a window of its own',
 
   assert.deepEqual(windows[1], {
     key: 'extra_usage',
-    label: 'extra usage · this month',
+    label: 'usage credits · this month',
     percent: 25,
     resetsAt: null,
     period: 'monthly',
@@ -247,7 +247,7 @@ test("extra usage's reset (2026-12-01): an active spend row's, else the plan's U
 
   assert.deepEqual(
     [month.label, month.startsAt, month.resetsAt, month.period, month.used, month.limit],
-    ['extra usage · this month', '2026-12-01T00:00:00.000Z', '2027-01-01T00:00:00.000Z', 'monthly', 2.85, 500],
+    ['usage credits · this month', '2026-12-01T00:00:00.000Z', '2027-01-01T00:00:00.000Z', 'monthly', 2.85, 500],
     'the documented month: 00:00 UTC on the first, to the next first',
   );
 

@@ -128,7 +128,7 @@ const untilReset = iso => {
 const uTip = win => {
   const gone = uPace(win);
 
-  return `${win.label}: ${win.percent}% used${win.limit != null ? ` — ${uSpent(win)}` : ''}${gone != null ? ` · even pace ${Math.round(gone * 100)}% by now` : ''}${win.resetsAt ? ` · resets ${new Date(win.resetsAt).toLocaleString()}` : ''}`;
+  return `${win.label}: ${win.percent}% used${win.limit != null ? ` — ${uSpent(win)}` : ''}${uLeftOn(win) ? ` · ${uLeft()} of those bought` : ''}${gone != null ? ` · even pace ${Math.round(gone * 100)}% by now` : ''}${win.resetsAt ? ` · resets ${new Date(win.resetsAt).toLocaleString()}` : ''}`;
 };
 
 // ---- the bar's glyph and the panel (2026-11-29): the session back, every number the endpoint's or the clock's ----------
@@ -264,7 +264,7 @@ const uResets = iso => {
 const uRow = win => {
   const gone = uPace(win);
 
-  return `<div class="uw" title="${esc(uTip(win))}"><div class="l1"><span class="n">${esc(win.label)}</span><span class="p">${hotMark(win.percent)}${win.percent}%</span></div><span class="ubar"><i style="width:${Math.min(100, win.percent)}%;--u:${uColor(win.percent)}"></i>${gone != null ? `<b style="left:${(gone * 100).toFixed(1)}%"></b>` : ''}</span><div class="l3"><span>${win.limit != null ? `${esc(uSpent(win))} · ` : ''}${win.resetsAt ? esc(uResets(win.resetsAt)) : uNamed(win) ? 'not started' : 'runs out, no reset'}</span><span>${gone != null ? `<i class="upk"></i>even pace <span class="upn">${Math.round(gone * 100)}%</span>` : ''}</span></div></div>`;
+  return `<div class="uw" title="${esc(uTip(win))}"><div class="l1"><span class="n">${esc(uLeftOn(win) ? `usage credits · ${uLeft()}` : win.label)}</span><span class="p">${hotMark(win.percent)}${win.percent}%</span></div><span class="ubar"><i style="width:${Math.min(100, win.percent)}%;--u:${uColor(win.percent)}"></i>${gone != null ? `<b style="left:${(gone * 100).toFixed(1)}%"></b>` : ''}</span><div class="l3"><span>${win.limit != null ? `${esc(uSpent(win))} · ` : ''}${win.resetsAt ? esc(uResets(win.resetsAt)) : uNamed(win) ? 'not started' : 'runs out, no reset'}</span><span>${gone != null ? `<i class="upk"></i>even pace <span class="upn">${Math.round(gone * 100)}%</span>` : ''}</span></div></div>`;
 };
 
 /** A round top for a graph: 1, 2 or 5 of a power of ten, at or over `most`. */
@@ -915,36 +915,37 @@ $('#utable').addEventListener('click', event => {
 });
 
 // The usage credits bought (2026-12-06): what is left of them, where the server could read it — they can run out before
-// the month's cap does, and are no share of it, so no bar and no pace. Over the cap's row, which says what was spent.
+// the month's cap does, and are no share of it: the bar and the pace are the cap's. On the cap's own row, in its name; with
+// no cap, a row of their own.
 const uLeft = () => {
   const credits = usage.data?.credits;
 
   return credits?.enabled && credits.balance != null ? `${uMoney(credits.balance, credits.currency)} left` : '';
 };
 
-function uLeftRow() {
-  const { used, limit, currency } = usage.data?.credits || {};
+const uLeftOn = win => win.key === 'extra_usage' && !!uLeft();
+const uLeftAlone = () => !!uLeft() && !usage.data.windows.some(uLeftOn);
 
-  return `<div class="uw uleft" title="What is left of the usage credits you bought: Claude goes on with them past a plan limit"><div class="l1"><span class="n">usage credits</span><span class="p">${esc(uLeft())}</span></div>${limit == null && used != null ? `<div class="l3"><span>${esc(uMoney(used, currency))} used · no monthly cap</span></div>` : ''}</div>`;
+function uLeftRow() {
+  const { used, limit, currency } = usage.data.credits;
+
+  return `<div class="uw uleft" title="What is left of the usage credits you bought: Claude goes on with them past a plan limit"><div class="l1"><span class="n">usage credits · ${esc(uLeft())}</span></div>${limit == null && used != null ? `<div class="l3"><span>${esc(uMoney(used, currency))} used · no monthly cap</span></div>` : ''}</div>`;
 }
 
-/** The panel's rows: the session first, a grant last, what is left of the credits over their month's cap. */
+/** The panel's rows: the session first, a grant last, then the credits with no cap to be on. */
 function uRows(ws) {
   const order = [...ws].sort(
     (one, two) => (one.key === 'five_hour' ? -1 : two.key === 'five_hour' ? 1 : 0) || +uGrant(one) - +uGrant(two),
   );
 
-  const rows = order.map(uRow);
-  const cap = order.findIndex(win => win.key === 'extra_usage');
-
-  if (uLeft()) rows.splice(cap < 0 ? rows.length : cap, 0, uLeftRow());
-  return rows.join('');
+  return order.map(uRow).join('') + (uLeftAlone() ? uLeftRow() : '');
 }
 
 function uCreditsHtml() {
   const credits = usage.data?.credits;
 
-  if (!credits || uLeft()) return ''; // what is left is said, over the cap (2026-12-06)
+  // said in the rows (2026-12-06): what is left, or the month's cap and what was spent of it
+  if (!credits || uLeft() || (credits.enabled && usage.data.windows.some(win => win.key === 'extra_usage'))) return '';
   return `<div class="ucred"><span>Usage credits ${credits.enabled ? '<b>on</b>' : 'off'}</span><span>${credits.enabled ? (credits.used != null ? `${esc(uMoney(credits.used, credits.currency))} used${credits.limit != null ? ` of ${esc(uMoney(credits.limit, credits.currency))}` : ''}` : '') : 'Claude waits at a limit'}</span></div>`;
 }
 

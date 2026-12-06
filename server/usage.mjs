@@ -196,7 +196,7 @@ export function usageWindows(usage, { plan = null, at = Date.now() } = {}) {
   // Extra usage switched on, and no spend row to hang it on: its own window, the month's (the field's name). Its reset
   // (2026-12-01; extra_usage itself gives none): an active spend row's though it has no percent, as Claude Code pairs
   // the dollars with the row `is_active`; else the plan's calendar month (`utcMonth`); else — a login that names no plan
-  // — none, and no pace to keep
+  // — none, and no pace to keep. Named as Claude names it now, usage credits (2026-12-06)
   if (money && !spent && ex.is_enabled !== false && money.limit > 0) {
     const active = limits.find(
       row => row?.kind === 'spend' && row.is_active === true && Number.isFinite(Date.parse(row.resets_at)),
@@ -207,7 +207,7 @@ export function usageWindows(usage, { plan = null, at = Date.now() } = {}) {
 
     add(
       'extra_usage',
-      `extra usage · ${SPEND_PERIOD[group] || group.replace(/_/g, ' ')}`,
+      `usage credits · ${SPEND_PERIOD[group] || group.replace(/_/g, ' ')}`,
       typeof ex.utilization === 'number' ? ex.utilization : (money.used / money.limit) * 100,
       active?.resets_at ?? month?.resetsAt ?? null,
       { period: group, ...(month && { startsAt: month.startsAt }), ...money },

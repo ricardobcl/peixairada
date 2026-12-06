@@ -18,9 +18,13 @@ spend limit and not the actual credits that I have?", then "Why doesnt the credi
   (a Team's or an Enterprise's is the organization's, not yours), only while credits are on.
 * **Asked when the spent amount moved, else ten minutes on** (five polls, if sooner): spending moves both; buying
   credits moves nothing spent. A failure never costs the usage: the last balance stands while nothing was spent since,
-  else none is said and the panel's foot is as it was; not asked again before the ten minutes.
-* **A row of its own over the cap's, with no bar**: a balance is no share of the cap and does not reset, so it has no
-  pace. The foot's *Usage credits on* goes where it is said; the bar's tooltip has it too.
+  else none is said; not asked again before the ten minutes.
+* **On the cap's own row** — *usage credits · $3.46 left*, then the cap's percent, bar, dollars, reset and pace. First
+  a row of its own over it; asked, with a picture of the two, "Merge these two UI elements". It is in the name, not at the
+  right end: the even pace under the percent is the cap's, and a balance is no share of the cap and does not reset. With
+  no monthly cap it is a row of its own; not read, the row's name ends *this month*, as the graph's tab does.
+* **One name, usage credits**: the window's label said *extra usage*, which Claude calls usage credits now (claude.ai,
+  `/usage`); its key is still the field's, `extra_usage`. The foot's *Usage credits on* goes where a row says it.
 * **Extra usage's month is every plan's** (`MONTHLY_PLANS`; 2026-12-01 had Enterprise's alone, the others' *documented
   nowhere*): Claude Code's `/usage` gives Pro, Max, Team and Enterprise alike the first of the next month. It shows the
   day alone, worked out on the machine's clock; the hour here is the Enterprise documentation's, 00:00 UTC — Claude

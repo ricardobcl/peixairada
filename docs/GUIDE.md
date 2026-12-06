@@ -88,12 +88,12 @@ setup file, and how the pictures are made.
   on. All of it stills under the system's *reduce motion*.
 - 📊 **A status bar** — along the window's foot: the search, the connection, what asks you, the board's own update, the
   faces on your PRs, your plan's limits, a meter each (5H the session, W the week, F Fable's own week on a Max plan, $
-  extra usage) — or, on a plan with spend caps alone, the fullest one's ring —, keeping the
+  usage credits) — or, on a plan with spend caps alone, the fullest one's ring —, keeping the
   Mac awake (with the lid closed too, by Touch ID where sudo takes it), CPU and memory, and the time. A click on the
   usage opens its panel (a page on a tab steps aside for it): what is so (a limit reached and when it is back, else
   the window furthest ahead of its clock), each window's use against an even pace (where it would be by now, spent
-  evenly) — in dollars for a cap in money; extra usage by the calendar month, from 00:00 UTC on the 1st —, what is
-  left of the usage credits you bought (Pro and Max), its graph over time — up to now or the whole window, a click on its *now*; to what is in it
+  evenly) — in dollars for a cap in money; usage credits by the calendar month, from 00:00 UTC on the 1st, with what
+  is left of those you bought (Pro and Max) —, its graph over time — up to now or the whole window, a click on its *now*; to what is in it
   or to the cap, a click on its top — and the windows before it (‹ ›), the week by product, and your chats' tokens by
   project. Nothing in it is a forecast: every number is Anthropic's answer or the clock's.
 - 🎭 **A new chat as an agent** — ⌥⌘N's *＋ new chat* (and its *new chat — no folder*) ends its line with *as Claude ▾*: click it, or type `@`, for the
