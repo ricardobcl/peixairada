@@ -251,10 +251,20 @@ function uVerdict(ws) {
   };
 }
 
+/** A row's reset: when, and in how long. A week off or more, the day and the days alone (2026-12-06): a month's cap has its
+ *  dollars before it, and with the hours the line broke in two; the tooltip has the time. */
+const uResets = iso => {
+  const days = Math.floor((new Date(iso) - Date.now()) / 86_400_000);
+
+  return days >= 7
+    ? `resets ${fmtDate(new Date(iso))} · in ${days}d`
+    : `resets ${whenSay(iso)} · in ${untilReset(iso)}`;
+};
+
 const uRow = win => {
   const gone = uPace(win);
 
-  return `<div class="uw" title="${esc(uTip(win))}"><div class="l1"><span class="n">${esc(win.label)}</span><span class="p">${hotMark(win.percent)}${win.percent}%</span></div><span class="ubar"><i style="width:${Math.min(100, win.percent)}%;--u:${uColor(win.percent)}"></i>${gone != null ? `<b style="left:${(gone * 100).toFixed(1)}%"></b>` : ''}</span><div class="l3"><span>${win.limit != null ? `${esc(uSpent(win))} · ` : ''}${win.resetsAt ? `resets ${esc(whenSay(win.resetsAt))} · in ${untilReset(win.resetsAt)}` : uNamed(win) ? 'not started' : 'runs out, no reset'}</span><span>${gone != null ? `<i class="upk"></i>even pace <span class="upn">${Math.round(gone * 100)}%</span>` : ''}</span></div></div>`;
+  return `<div class="uw" title="${esc(uTip(win))}"><div class="l1"><span class="n">${esc(win.label)}</span><span class="p">${hotMark(win.percent)}${win.percent}%</span></div><span class="ubar"><i style="width:${Math.min(100, win.percent)}%;--u:${uColor(win.percent)}"></i>${gone != null ? `<b style="left:${(gone * 100).toFixed(1)}%"></b>` : ''}</span><div class="l3"><span>${win.limit != null ? `${esc(uSpent(win))} · ` : ''}${win.resetsAt ? esc(uResets(win.resetsAt)) : uNamed(win) ? 'not started' : 'runs out, no reset'}</span><span>${gone != null ? `<i class="upk"></i>even pace <span class="upn">${Math.round(gone * 100)}%</span>` : ''}</span></div></div>`;
 };
 
 /** A round top for a graph: 1, 2 or 5 of a power of ten, at or over `most`. */
@@ -904,10 +914,37 @@ $('#utable').addEventListener('click', event => {
   if (event.target.closest('#utClose')) $('#utable').close();
 });
 
+// The usage credits bought (2026-12-06): what is left of them, where the server could read it — they can run out before
+// the month's cap does, and are no share of it, so no bar and no pace. Over the cap's row, which says what was spent.
+const uLeft = () => {
+  const credits = usage.data?.credits;
+
+  return credits?.enabled && credits.balance != null ? `${uMoney(credits.balance, credits.currency)} left` : '';
+};
+
+function uLeftRow() {
+  const { used, limit, currency } = usage.data?.credits || {};
+
+  return `<div class="uw uleft" title="What is left of the usage credits you bought: Claude goes on with them past a plan limit"><div class="l1"><span class="n">usage credits</span><span class="p">${esc(uLeft())}</span></div>${limit == null && used != null ? `<div class="l3"><span>${esc(uMoney(used, currency))} used · no monthly cap</span></div>` : ''}</div>`;
+}
+
+/** The panel's rows: the session first, a grant last, what is left of the credits over their month's cap. */
+function uRows(ws) {
+  const order = [...ws].sort(
+    (one, two) => (one.key === 'five_hour' ? -1 : two.key === 'five_hour' ? 1 : 0) || +uGrant(one) - +uGrant(two),
+  );
+
+  const rows = order.map(uRow);
+  const cap = order.findIndex(win => win.key === 'extra_usage');
+
+  if (uLeft()) rows.splice(cap < 0 ? rows.length : cap, 0, uLeftRow());
+  return rows.join('');
+}
+
 function uCreditsHtml() {
   const credits = usage.data?.credits;
 
-  if (!credits) return '';
+  if (!credits || uLeft()) return ''; // what is left is said, over the cap (2026-12-06)
   return `<div class="ucred"><span>Usage credits ${credits.enabled ? '<b>on</b>' : 'off'}</span><span>${credits.enabled ? (credits.used != null ? `${esc(uMoney(credits.used, credits.currency))} used${credits.limit != null ? ` of ${esc(uMoney(credits.limit, credits.currency))}` : ''}` : '') : 'Claude waits at a limit'}</span></div>`;
 }
 
@@ -941,13 +978,9 @@ function usagePanel() {
   if (!ws.length) return '';
   const verdict = uVerdict(ws.filter(win => !uGrant(win)));
 
-  const order = [...ws].sort(
-    (one, two) => (one.key === 'five_hour' ? -1 : two.key === 'five_hour' ? 1 : 0) || +uGrant(one) - +uGrant(two),
-  );
-
   const asked = usage.data.fetchedAt ? hhmm(usage.data.fetchedAt) : '';
 
-  return `<div class="sbpanel upan"><div class="uhd"><span>plan usage</span><span>${usage.err ? `kept from ${esc(asked)}` : `asked ${esc(asked)}`}</span></div>${usage.err ? `<div class="uerr">${esc(usage.err)}${usage.retryAt ? ` · asking again ${esc(uWhenAt(usage.retryAt))}` : ''}</div>` : ''}${verdict ? `<div class="uverd"><b>${esc(verdict.head)}</b><span>${esc(verdict.say)}</span></div>` : ''}<div class="uws">${order.map(uRow).join('')}</div>${uTrackHtml()}${uGraphHtml(
+  return `<div class="sbpanel upan"><div class="uhd"><span>plan usage</span><span>${usage.err ? `kept from ${esc(asked)}` : `asked ${esc(asked)}`}</span></div>${usage.err ? `<div class="uerr">${esc(usage.err)}${usage.retryAt ? ` · asking again ${esc(uWhenAt(usage.retryAt))}` : ''}</div>` : ''}${verdict ? `<div class="uverd"><b>${esc(verdict.head)}</b><span>${esc(verdict.say)}</span></div>` : ''}<div class="uws">${uRows(ws)}</div>${uTrackHtml()}${uGraphHtml(
     ws.filter(win => !uGrant(win)),
     verdict?.win,
   )}${uProductsHtml()}${uProjectsHtml()}${uCreditsHtml()}</div>`;

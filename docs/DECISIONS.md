@@ -5,6 +5,32 @@ Newest at the top of each list. `CLAUDE.md` is the working notes (how things are
 this file is the *why* and the *state*. Last updated 2026-12-06. The company, its repos and the people on its PRs go
 by stand-ins here — `acme`, made-up repo names and PR numbers — since 2026-10-01; keep it so.
 
+## Decisions of 2026-12-06, after the meters — what is left of the credits, and extra usage's month on every plan
+
+Asked, with a picture of claude.ai's usage credits (*$3.46*, *$1.54 of $40.00 this month*): "Why are we exposing the 40$
+spend limit and not the actual credits that I have?", then "Why doesnt the credit have a pace line".
+
+* **The usage answer has the cap, not the balance**: `spend.balance` is null on a Pro plan with $3.46 left of $5 bought
+  (read off the answer), so the panel said 4 % of $40 where the credits were two thirds gone.
+* **What is left is a second call** (`creditsLeft`): `GET /api/oauth/organizations/<org>/prepaid/credits`, as Claude
+  Code 2.1.337's `/usage-credits` asks it, with the login's own `organizationUuid` — tried once by hand first: `amount`
+  346. Its `tranches` said 345 the same moment: `amount` is the one Claude Code shows, and claude.ai. Pro and Max only
+  (a Team's or an Enterprise's is the organization's, not yours), only while credits are on.
+* **Asked when the spent amount moved, else ten minutes on** (five polls, if sooner): spending moves both; buying
+  credits moves nothing spent. A failure never costs the usage: the last balance stands while nothing was spent since,
+  else none is said and the panel's foot is as it was; not asked again before the ten minutes.
+* **A row of its own over the cap's, with no bar**: a balance is no share of the cap and does not reset, so it has no
+  pace. The foot's *Usage credits on* goes where it is said; the bar's tooltip has it too.
+* **Extra usage's month is every plan's** (`MONTHLY_PLANS`; 2026-12-01 had Enterprise's alone, the others' *documented
+  nowhere*): Claude Code's `/usage` gives Pro, Max, Team and Enterprise alike the first of the next month. It shows the
+  day alone, worked out on the machine's clock; the hour here is the Enterprise documentation's, 00:00 UTC — Claude
+  Code's one rule covers that seat too. A login that names no plan has none.
+* **The month's points polled with no reset are the month's** (`noteSamples`): else the graph began again at the update.
+* **A reset a week off or more is its day and the days** (`uResets`): *$225 of $500 · resets 21-12-2026 12:08 · in 15d
+  0h* broke in two beside *even pace*. The time is in the row's tooltip.
+* → `usage-credits.test.mjs`, `usage.test.mjs`, `usage-bar.mjs`.
+* **Open:** the bar's `$` is still the cap's percent.
+
 ## Decisions of 2026-12-06, latest — the even pace's tick at one x
 
 Asked: "Make sure the on track | always line up here, regardless of % digits" (a picture of the usage panel's rows:

@@ -55,12 +55,15 @@ const STUB = chatId => `(() => {
       { key: 'extra_usage', label: 'extra usage · this month', percent: 1, resetsAt: null, period: 'monthly', used: 2.85, limit: 500, currency: 'USD' },
     ], other: [], products: null, credits: null, fetchedAt: new Date().toISOString(),
     samples: { extra_usage: [[ago(32), 0, 0, 0.93, 500], [ago(24), 0, 1, 1.4, 500], [ago(14), 0, 1, 2.42, 500], [ago(2), 1, 1, 2.85, 500]] } });
-    // a plan with no model's own week: the session, the week and extra usage, which has no reset (2026-12-06)
-    if (sessionStorage.getItem('usageMode') === 'pro') return answer({ windows: [
+    // a plan with no model's own week: the session, the week and extra usage, its month the server's, and the credits
+    // bought (2026-12-06) — what is left of them, with no cap in proNoCap, not read in proUnread
+    const pro = /^pro/.test(sessionStorage.getItem('usageMode') || '') && sessionStorage.getItem('usageMode');
+    if (pro) return answer({ windows: [
       { key: 'five_hour', label: 'session', percent: 32, resetsAt: soon(1), severity: 'normal', active: false },
       { key: 'seven_day', label: 'week · all models', percent: 75, resetsAt: soon(84), severity: 'normal', active: true },
-      { key: 'extra_usage', label: 'extra usage · this month', percent: 4, resetsAt: null, period: 'monthly', used: 2, limit: 50, currency: 'USD' },
-    ], other: [], products: null, credits: null, fetchedAt: new Date().toISOString(), samples: {} });
+      ...(pro === 'proNoCap' ? [] : [{ key: 'extra_usage', label: 'extra usage · this month', percent: 4, startsAt: new Date(Date.now() - 6 * 864e5).toISOString(), resetsAt: soon(24 * 24), period: 'monthly', used: 1.54, limit: 40, currency: 'USD' }]),
+    ], other: [], products: null, credits: { enabled: true, used: 1.54, limit: pro === 'proNoCap' ? null : 40, balance: pro === 'proUnread' ? null : 3.46, currency: 'USD' }, fetchedAt: new Date().toISOString(),
+    samples: { extra_usage: [[ago(60 * 5), 0, 0, 0, 40], [ago(60 * 4), 3, 1, 1.03, 40], [ago(2), 4, 1, 1.54, 40]] } });
     // a Max plan between sessions (2026-12-03): no session, the week the fuller window, Fable's own week beside it
     if (sessionStorage.getItem('usageMode') === 'max') return answer({ windows: [
       { key: 'seven_day', label: 'week · all models', percent: 38, resetsAt: soon(84), severity: 'normal', active: true },
@@ -103,7 +106,8 @@ const bar = ctx =>
     meters: u ? [...u.querySelectorAll('.m')].map(m => m.textContent) : [], said: u?.querySelector('.vh')?.textContent || null,
     head: panel?.querySelector('.uhd span:last-child')?.textContent || null, err: panel?.querySelector('.uerr')?.textContent || null,
     verdict: panel ? [panel.querySelector('.uverd b')?.textContent || null, panel.querySelector('.uverd span')?.textContent || null] : null,
-    rows: [...(panel?.querySelectorAll('.uw') || [])].map(row => { const bar = row.querySelector('.ubar'), tick = bar.querySelector('b');
+    left: (row => row && { label: row.querySelector('.l1 .n').textContent, left: row.querySelector('.l1 .p').textContent, used: row.querySelector('.l3')?.textContent || null, over: row.nextElementSibling?.querySelector('.l1 .n').textContent || null })(panel?.querySelector('.uw.uleft')) || null,
+    rows: [...(panel?.querySelectorAll('.uw:not(.uleft)') || [])].map(row => { const bar = row.querySelector('.ubar'), tick = bar.querySelector('b');
       return { label: row.querySelector('.l1 .n').textContent, pct: row.querySelector('.l1 .p').textContent, reset: row.querySelector('.l3 span').textContent,
         gone: row.querySelector('.l3 span:last-child').textContent, colour: bar.querySelector('i').style.getPropertyValue('--u'), tick: tick ? Math.round(parseFloat(tick.style.left)) : null }; }),
     tabs: [...(panel?.querySelectorAll('.ugt [data-ug]') || [])].map(b => [b.dataset.ug, b.getAttribute('aria-pressed')]),
@@ -845,7 +849,8 @@ export default async function (ctx) {
       label: document.querySelector('#sbar .upan .ugr')?.getAttribute('aria-label') || '',
       want: [feb.getDate(), feb.getMonth() + 1].map(num => String(num).padStart(2, '0')).join('-') + '-' + feb.getFullYear(),
       reset: document.querySelector('#sbar .upan .uw .l3 span')?.textContent || '',
-      at: (at => [at.getHours(), at.getMinutes()].map(num => String(num).padStart(2, '0')).join(':'))(new Date(Date.UTC(year, 2, 31, 12))),
+      tip: document.querySelector('#sbar .upan .uw').title,
+      at: new Date(Date.UTC(year, 2, 31, 12)).toLocaleString(),
     };
   })()`);
 
@@ -858,9 +863,12 @@ export default async function (ctx) {
   ctx.assert.ok(out.edges.label.includes(`since ${out.edges.want}`), `from February's last day: ${out.edges.label}`);
 
   ctx.assert.ok(
-    out.edges.reset.includes(out.edges.at),
-    `a reset just before the hour said on the hour: ${out.edges.reset}`,
+    out.edges.tip.endsWith(`resets ${out.edges.at}`),
+    `a reset just before the hour said on the hour: ${out.edges.tip}`,
   );
+
+  // a week off or more (2026-12-06), the day and the days alone
+  ctx.assert.match(out.edges.reset, /^\$25\.00 of \$500 · resets \d\d-\d\d-\d{4} · in \d+d$/);
 
   // Extra usage far under its cap (2026-12-01): drawn to $5, not $500 — its rise seen, the cap named above; the month's
   // cap, with an even pace to keep, stays drawn to its cap
@@ -1299,6 +1307,60 @@ export default async function (ctx) {
   out.pro = await bar(ctx);
 
   ctx.assert.deepEqual([out.pro.glyph, out.pro.meters], [false, ['5H32%', 'W75%', '$4%']], 'a meter each, no glyph');
+
+  // the credits bought (2026-12-06): what is left of them over their month's cap, which keeps a pace
+  ctx.assert.match(out.pro.title, /\nusage credits: \$3\.46 left\n/, 'in the tooltip');
+  await click();
+  await ctx.waitFor(`!!document.querySelector('#sbar .upan .uleft')`, { what: 'what is left of the credits' });
+  out.proPanel = await bar(ctx);
+
+  ctx.assert.deepEqual(out.proPanel.left, {
+    label: 'usage credits',
+    left: '$3.46 left',
+    used: null,
+    over: 'extra usage · this month',
+  });
+
+  const capRow = out.proPanel.rows.at(-1);
+
+  ctx.assert.match(
+    capRow.reset,
+    /^\$1\.54 of \$40\.00 · resets \d\d-\d\d-\d{4} · in 2[34]d$/,
+    'the cap, and its reset',
+  );
+
+  ctx.assert.deepEqual([capRow.gone, capRow.tick], ['even pace 20%', 20], 'six days of thirty gone');
+  ctx.assert.equal(out.proPanel.credits, null, 'not said again at the foot');
+
+  out.proLines = await ctx.evaluate(
+    `[...document.querySelectorAll('#sbar .upan .l1, #sbar .upan .l3')].map(line => line.getClientRects()[0].height)`,
+  );
+
+  ctx.assert.ok(Math.max(...out.proLines) < 22, `each line of a row on one line: ${out.proLines}`);
+
+  await ctx.evaluate(`document.querySelector('#sbar .upan [data-ug="extra_usage"]')?.click()`);
+  await ctx.settle();
+
+  await ctx.shot(
+    '3-pro-credits',
+    await ctx.evaluate(
+      `(r => ({ x: r.left - 8, y: r.top - 8, width: r.width + 16, height: r.height + 16 }))(document.querySelector('#sbar .upan').getBoundingClientRect())`,
+    ),
+  );
+
+  for (const [mode, left, credits] of [
+    ['proNoCap', { label: 'usage credits', left: '$3.46 left', used: '$1.54 used · no monthly cap', over: null }, null],
+    ['proUnread', null, 'Usage credits on$1.54 used of $40.00'],
+  ]) {
+    await ctx.evaluate(`sessionStorage.setItem('usageMode', '${mode}')`);
+    await ctx.reload();
+    await board();
+    await ctx.waitFor(`document.querySelectorAll('#sbar .us .m').length > 1`, { what: 'the meters' });
+    await click();
+    await ctx.waitFor(`!!document.querySelector('#sbar .upan')`, { what: 'the panel' });
+    out[mode] = await bar(ctx);
+    ctx.assert.deepEqual([out[mode].left, out[mode].credits], [left, credits], mode);
+  }
 
   // A Max plan between sessions (2026-12-03): no session, the week's meter and Fable's — the glyph's ring alone had said
   // 38%, and Fable's week only on hover

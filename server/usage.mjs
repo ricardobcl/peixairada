@@ -9,11 +9,13 @@ import { CLAUDE_DIR, execFileP } from './env.mjs';
 // GET https://api.anthropic.com/api/oauth/usage with Claude Code's own OAuth token (the CLI's endpoint and
 // beta header, read off the 2.1.278 binary). The token is where Claude Code keeps it — the macOS Keychain
 // item "Claude Code-credentials" (the first read asks you to allow `security`; *Always Allow* ends that),
-// or ~/.claude/.credentials.json elsewhere. It is used for that one request and never leaves this process:
-// the browser gets percentages and reset times. The second thing here that talks to the network, after gh.
+// or ~/.claude/.credentials.json elsewhere. It is used for that request and, on a Pro or Max plan with usage credits on,
+// the one for what is left of them (2026-12-06, `creditsLeft`), and never leaves this process:
+// the browser gets percentages, amounts and reset times. The second thing here that talks to the network, after gh.
 // USAGE=off disables the route (no keychain prompt, no call); an answer is kept for the poll's interval (2026-12-03).
-/** The OAuth token and the plan it is for, or why there is none: { token, plan } | { why }. The plan (2026-12-01) is
- *  the record's `subscriptionType` — an Enterprise seat's extra usage resets as documented (`usageWindows`). */
+/** The OAuth token, the plan and the organization it is for, or why there is none: { token, plan, org } | { why }. The
+ *  plan (2026-12-01) is the record's `subscriptionType`: whose extra usage has a month (`usageWindows`), whose credits a
+ *  balance (`creditsLeft`, which asks by the organization). */
 async function oauthToken() {
   const parse = raw => {
     try {
@@ -21,7 +23,11 @@ async function oauthToken() {
       const token = oauth?.accessToken;
 
       return typeof token === 'string' && token
-        ? { token, plan: typeof oauth.subscriptionType === 'string' ? oauth.subscriptionType : null }
+        ? {
+            token,
+            plan: typeof oauth.subscriptionType === 'string' ? oauth.subscriptionType : null,
+            org: typeof oauth.organizationUuid === 'string' ? oauth.organizationUuid : null,
+          }
         : null;
     } catch {
       return null;
@@ -83,6 +89,10 @@ async function oauthToken() {
 // ({label, limit_dollars, used_dollars, utilization, resets_at}). A window with money carries `used`, `limit` (whole
 // units) and `currency`.
 const SPEND_PERIOD = { daily: 'today', weekly: 'this week', monthly: 'this month' }; // the CLI's own words
+
+// The plans whose extra usage has a calendar month (2026-12-06): Claude Code's /usage gives each of them the first of the
+// next month for its reset, the day alone (read off the 2.1.337 binary) — the hour is the documented one, Enterprise's
+const MONTHLY_PLANS = new Set(['pro', 'max', 'team', 'enterprise']);
 
 /** The calendar month in UTC that `at` is in (2026-12-01): an Enterprise spend limit's, as Anthropic documents it —
  *  "monthly spend resets at 00:00 UTC on the first of each calendar month" (the Spend Limits API); claude.ai says
@@ -185,15 +195,15 @@ export function usageWindows(usage, { plan = null, at = Date.now() } = {}) {
 
   // Extra usage switched on, and no spend row to hang it on: its own window, the month's (the field's name). Its reset
   // (2026-12-01; extra_usage itself gives none): an active spend row's though it has no percent, as Claude Code pairs
-  // the dollars with the row `is_active`; else an Enterprise seat's documented month (`utcMonth`); else none, and no
-  // pace to keep — a Pro or Max plan's monthly reset is documented nowhere
+  // the dollars with the row `is_active`; else the plan's calendar month (`utcMonth`); else — a login that names no plan
+  // — none, and no pace to keep
   if (money && !spent && ex.is_enabled !== false && money.limit > 0) {
     const active = limits.find(
       row => row?.kind === 'spend' && row.is_active === true && Number.isFinite(Date.parse(row.resets_at)),
     );
 
     const group = active ? String(active.group || 'monthly') : 'monthly';
-    const month = !active && plan === 'enterprise' ? utcMonth(at) : null;
+    const month = !active && MONTHLY_PLANS.has(plan) ? utcMonth(at) : null;
 
     add(
       'extra_usage',
@@ -435,8 +445,51 @@ function seedAsk() {
   }
 }
 
+// ---- what is left of the usage credits (2026-12-06) -------------------------------------------------------------------
+// The usage answer says what was spent and the month's cap; its `spend.balance` is null where credits were bought, and
+// those can run out long before a cap does. Claude Code's /usage-credits reads them of the organization's prepaid credits
+// (2.1.337; { amount, currency, … }, minor units): asked here on the plans whose credits are your own, while they are
+// on, once the spent amount has moved or balanceMs() on (credits bought move nothing spent).
+const OWN_CREDITS = new Set(['pro', 'max']);
+const ORG_ID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i; // it goes into the address
+const balanceMs = () => Math.min(10 * 60_000, 5 * usagePollMs());
+let purse = null; // the last ask's { org, used, left, at }
+
+/** What is left, whole units, or null. A failure never costs the usage: no balance, not asked for again before
+ *  balanceMs() — the last one stands only while nothing was spent since. */
+async function creditsLeft(used, { token, plan, org }) {
+  if (!OWN_CREDITS.has(plan) || !ORG_ID.test(org || '')) return null;
+  const had = purse?.org === org ? purse : null;
+
+  if (had && Date.now() - had.at < balanceMs() && (had.left == null || had.used === used)) return had.left;
+  let left = had?.used === used ? had.left : null;
+
+  try {
+    const response = await fetch(`https://api.anthropic.com/api/oauth/organizations/${org}/prepaid/credits`, {
+      headers: {
+        authorization: `Bearer ${token}`,
+        'anthropic-beta': 'oauth-2025-04-20',
+        'x-organization-uuid': org,
+        accept: 'application/json',
+      },
+      signal: AbortSignal.timeout(5000),
+    });
+
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    const said = await response.json();
+
+    if (typeof said?.amount !== 'number') throw new Error('no amount in the answer');
+    left = said.amount / 10 ** (said.balance?.credits?.exponent ?? 2);
+  } catch (error) {
+    console.error(`[peixairada] usage credits: what is left not read — ${error.message || error}`);
+  }
+
+  purse = { org, used, left, at: Date.now() };
+  return left;
+}
+
 async function askUsage() {
-  const { token, why, plan } = await oauthToken();
+  const { token, why, plan, org } = await oauthToken();
 
   if (!token) return { code: 503, body: { error: why } };
 
@@ -467,10 +520,10 @@ async function askUsage() {
       };
     }
 
-    return {
-      code: 200,
-      body: { ...usageWindows(usage, { plan, at: Date.now() }), fetchedAt: new Date().toISOString() },
-    };
+    const body = { ...usageWindows(usage, { plan, at: Date.now() }), fetchedAt: new Date().toISOString() };
+
+    if (body.credits?.enabled) body.credits.balance ??= await creditsLeft(body.credits.used, { token, plan, org });
+    return { code: 200, body };
   } catch (error) {
     // no answer at all — no network, no DNS (2026-12-02): nobody refused, so nothing to back off from. Fetch's own
     // failure only, a TypeError with its cause (2026-12-02, the review): an answer this code cannot read doubles
@@ -558,6 +611,16 @@ export function noteSamples(windows, at) {
       const reset = Number.isFinite(given) ? given : NO_RESET;
       const used = typeof win.used === 'number' ? win.used : null;
       const cap = typeof win.limit === 'number' ? win.limit : null;
+
+      // the month's points polled while it had no reset (2026-12-06) are the month's
+      if (win.key === 'extra_usage' && reset !== NO_RESET && Number.isFinite(Date.parse(win.startsAt))) {
+        stmt('UPDATE usage_samples SET resets_at = ? WHERE window = ? AND resets_at = ? AND at >= ?').run(
+          reset,
+          win.key,
+          NO_RESET,
+          Date.parse(win.startsAt),
+        );
+      }
 
       // its own series only (2026-12-02, the review): a window with no reset now is the NO_RESET rows — a dated
       // series of the same window sorts first and would have had every poll start a new run

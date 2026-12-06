@@ -237,7 +237,7 @@ test('extra usage on a plan of windows, with no spend row: a window of its own',
   });
 });
 
-test("extra usage's reset (2026-12-01): an active spend row's, else an Enterprise seat's UTC month, else none", () => {
+test("extra usage's reset (2026-12-01): an active spend row's, else the plan's UTC month (2026-12-06), else none", () => {
   const extra = {
     extra_usage: { is_enabled: true, monthly_limit: 50000, used_credits: 285, utilization: 1, currency: 'USD' },
   };
@@ -257,9 +257,17 @@ test("extra usage's reset (2026-12-01): an active spend row's, else an Enterpris
     "December's last second, still December's",
   );
 
-  const [pro] = usageWindows(extra, { plan: 'pro', at: polled }).windows;
+  for (const plan of ['pro', 'max', 'team']) {
+    assert.deepEqual(
+      usageWindows(extra, { plan, at: polled }).windows,
+      [month],
+      `${plan}: the first, as Claude Code says`,
+    );
+  }
 
-  assert.deepEqual([pro.resetsAt, 'startsAt' in pro], [null, false], "a Pro plan's: documented nowhere, none");
+  const [unnamed] = usageWindows(extra, { at: polled }).windows;
+
+  assert.deepEqual([unnamed.resetsAt, 'startsAt' in unnamed], [null, false], 'a login that names no plan: none');
 
   const row = { kind: 'spend', group: 'monthly', resets_at: '2027-01-01T00:00:00Z', is_active: true };
   const [paired] = usageWindows({ ...extra, limits: [row] }, { plan: 'pro', at: polled }).windows;
@@ -492,6 +500,24 @@ test('a cap in money keeps its dollars: a change of the dollars alone is a point
   ]);
 
   assert.deepEqual(usageHistory('extra_usage', 12, Date.now() + 365 * 86_400_000).windows, []);
+
+  // its month known (2026-12-06): what was polled in it with no reset is the month's, the month before's is not
+  const monthly = used => [
+    {
+      ...extra(used)[0],
+      startsAt: new Date(t0 + step / 2).toISOString(),
+      resetsAt: new Date(t0 + 20 * 86_400_000).toISOString(),
+    },
+  ];
+
+  noteSamples(monthly(31), t0 + 2 * step);
+
+  assert.deepEqual(usageSamples(monthly(31)).extra_usage, [
+    [t0 + step, 30, 1, 30, 100],
+    [t0 + 2 * step, 31, 1, 31, 100],
+  ]);
+
+  assert.deepEqual(usageSamples(extra(31)).extra_usage, [[t0, 25, 0, 25, 100]]);
 
   // the cap's month over: its dollars and its currency in the history
   const [over] = usageHistory('spend:monthly', 12, Date.parse(reset) + 3600_000).windows;
