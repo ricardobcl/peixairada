@@ -45,6 +45,7 @@ dialog p.help,
 #room .rmopt b,
 #stitle > .cn,
 #stitle .ask,
+#sbar .uw .l3 .upn,
 #themegrid .tsec .n,
 :is(#tmaker, #tpaint) :is(.tmchip, .tmchecks b, .tmsl output, .tmcount) {
   font-variant-numeric: tabular-nums;

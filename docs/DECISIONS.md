@@ -2,8 +2,19 @@
 
 What was decided, why, and what is still open, so the work can be picked up in another session.
 Newest at the top of each list. `CLAUDE.md` is the working notes (how things are built, what bit us);
-this file is the *why* and the *state*. Last updated 2026-12-04. The company, its repos and the people on its PRs go
+this file is the *why* and the *state*. Last updated 2026-12-06. The company, its repos and the people on its PRs go
 by stand-ins here — `acme`, made-up repo names and PR numbers — since 2026-10-01; keep it so.
+
+## Decisions of 2026-12-06 — the even pace's tick at one x
+
+Asked: "Make sure the on track | always line up here, regardless of % digits" (a picture of the usage panel's rows:
+*even pace 30%*, *even pace 86%*).
+
+* **The number is a box as wide as 100 %, right-aligned** (`.upn`): its width an unseen `::before` of `100%`, no
+  height — the font's own width, not a guess in `ch`. The tick and *even pace* sit at one x in every row, the number's
+  right edge under the row's percentage. Tabular figures (the small print's list).
+* → `usage-bar.mjs`: 7 %, 100 % and 42 % put in the three rows in place, the ticks at one x. Red on the old code: the
+  ticks at 1603.3, 1591 and 1597.1.
 
 ## Decisions of 2026-12-04 — a face in the status bar narrows Space
 
