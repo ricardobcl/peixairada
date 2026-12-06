@@ -93,7 +93,7 @@ setup file, and how the pictures are made.
   usage opens its panel (a page on a tab steps aside for it): what is so (a limit reached and when it is back, else
   the window furthest ahead of its clock), each window's use against an even pace (where it would be by now, spent
   evenly) — in dollars for a cap in money; usage credits by the calendar month, from 00:00 UTC on the 1st, with what
-  is left of those you bought (Pro and Max) —, its graph over time — up to now or the whole window, a click on its *now*; to what is in it
+  is left of those you bought (Pro and Max, once Settings › Usage asks for it) —, its graph over time — up to now or the whole window, a click on its *now*; to what is in it
   or to the cap, a click on its top — and the windows before it (‹ ›), the week by product, and your chats' tokens by
   project. Nothing in it is a forecast: every number is Anthropic's answer or the clock's.
 - 🎭 **A new chat as an agent** — ⌥⌘N's *＋ new chat* (and its *new chat — no folder*) ends its line with *as Claude ▾*: click it, or type `@`, for the
@@ -407,7 +407,7 @@ with its key (`key`) and VS Code Web's token (`vsweb-token`). What Settings › 
 a SQLite file readable by you alone (Node 22.13 or later; an older one keeps none and says why there).
 
 **What leaves your machine**: only `gh` (PR states, clones), the plan-usage call (while a page shows it, and on its
-own while Settings › Usage keeps it), Jira (once you set it up), the
+own while Settings › Usage keeps it), with it your usage credits' balance (once you turn it on there), Jira (once you set it up), the
 chat's GitHub calls (once you join one — with none, a look for an invitation every ten minutes) and, for a GIF a
 message links, its host's (Giphy, Tenor, Imgur), a `git
 fetch` of the board's own checkout every half hour (its updates) and, with VS Code installed, an hourly look at VS

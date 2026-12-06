@@ -114,8 +114,8 @@ test('off by default; turned on, counted from the transcripts; each detail only 
 
     assert.deepEqual(
       first.tracking,
-      { usage: false, tokens: false, names: false, projects: false, model: false },
-      'all off: five switches',
+      { usage: false, credits: false, tokens: false, names: false, projects: false, model: false },
+      'all off: six switches',
     );
 
     assert.deepEqual(first.kept, { points: 0, replies: 0, models: 0, chats: 0, names: 0, projects: 0 });
@@ -188,6 +188,7 @@ test('off by default; turned on, counted from the transcripts; each detail only 
 
     assert.deepEqual((await srv.api('api/tracking')).body.tracking, {
       usage: false,
+      credits: false,
       tokens: true,
       names: true,
       projects: true,
@@ -255,7 +256,7 @@ test('off by default; turned on, counted from the transcripts; each detail only 
 
     // and their switches off with them (2026-12-01): a detail asked for without the tokens stays off; on again, each
     // detail off till asked for
-    const allOff = { usage: false, tokens: false, names: false, projects: false, model: false };
+    const allOff = { usage: false, credits: false, tokens: false, names: false, projects: false, model: false };
 
     assert.deepEqual(tokensOff.tracking, allOff, 'the tokens off: names, projects and model off too');
     assert.equal(onDisk('claude-opus-5'), false, 'the models off the disk too');

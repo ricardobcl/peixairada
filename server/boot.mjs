@@ -59,7 +59,7 @@ import { sweepDrawers } from './terminals/idle.mjs';
 import { adoptHolders } from './terminals/spawn.mjs';
 import { terms, TERMS_DIR } from './terminals/terms.mjs';
 import { tailFile } from './transcript/read.mjs';
-import { forgetUsage, initUsageStore, pollUsage } from './usage.mjs';
+import { forgetCredits, forgetUsage, initUsageStore, pollUsage } from './usage.mjs';
 import {
   APP_DIR,
   APP_LOOK_MS,
@@ -126,6 +126,7 @@ export async function main() {
     // what each switch off would delete, deleted (2026-12-03): left by a board stopped before its delete, or a state file
     // set by hand; off the disk too
     if (!tracked('usage')) forgetUsage();
+    if (!tracked('credits')) forgetCredits();
     dropUntracked();
     scrubDb();
   }

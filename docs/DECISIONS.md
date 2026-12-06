@@ -5,6 +5,21 @@ Newest at the top of each list. `CLAUDE.md` is the working notes (how things are
 this file is the *why* and the *state*. Last updated 2026-12-06. The company, its repos and the people on its PRs go
 by stand-ins here — `acme`, made-up repo names and PR numbers — since 2026-10-01; keep it so.
 
+## Decisions of 2026-12-06, after the credits' row — asking for the balance is a switch
+
+Asked: "Gate the credit polling behind a toggle".
+
+* **A sixth switch in Settings › Usage, *Ask for your credit balance*** (`tracking.credits`, `#trackCredits`), **off
+  until you turn it on**, as every one there: it is a second call with Claude Code's token, to a billing address. Off,
+  nothing asks for it (`addCredits`), and the cap's row is named by its month.
+* **Under the plan usage, never off with it**, as the interval above it: the balance rides the usage's poll, whether or
+  not the usage is kept over time.
+* **On asks at once** (`askCredits`), the balance alone: the usage endpoint refuses an ask too soon after the last, so
+  the numbers there are take it. A page that asks meanwhile waits for it.
+* **Off forgets it** (`forgetCredits`): the page's, the server's, the kept answer's, an ask under way's; at the boot too.
+  No yes is asked, as for the others: a number of now, asked for again when it is on.
+* → `usage-credits.test.mjs`, `tracking.test.mjs`, `usage-bar.mjs`.
+
 ## Decisions of 2026-12-06, later that night — the bar's caps alone are a `$` meter
 
 Asked, with a picture of the bar on a plan with spend caps alone (a ring and *37%*, beside *CPU 25%* and *RAM 79%*):

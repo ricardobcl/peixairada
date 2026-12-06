@@ -254,7 +254,7 @@ export default async function (ctx) {
 
   ctx.assert.deepEqual(
     await tracked(),
-    { usage: true, tokens: true, names: false, projects: false, model: false },
+    { usage: true, credits: false, tokens: true, names: false, projects: false, model: false },
     'the server has them: the setting is its own',
   );
 
@@ -387,7 +387,7 @@ export default async function (ctx) {
 
   ctx.assert.deepEqual(
     await tracked(),
-    { usage: true, tokens: false, names: false, projects: false, model: false },
+    { usage: true, credits: false, tokens: false, names: false, projects: false, model: false },
     'the server has them off',
   );
 
@@ -396,7 +396,7 @@ export default async function (ctx) {
 
   ctx.assert.deepEqual(
     await tracked(),
-    { usage: true, tokens: true, names: false, projects: false, model: false },
+    { usage: true, credits: false, tokens: true, names: false, projects: false, model: false },
     'on again: each detail off till asked for',
   );
 
@@ -1364,6 +1364,48 @@ export default async function (ctx) {
     out[mode] = await bar(ctx);
     ctx.assert.deepEqual([out[mode].left, out[mode].rows.at(-1).label, out[mode].credits], [left, label, null], mode);
   }
+
+  // asking for what is left is a switch (2026-12-06), off at first; turned either way, the usage is asked of the server
+  // again at once — and off asks no yes, as nothing is kept of it over time
+  const credits = () =>
+    ctx.evaluate(
+      `(box => ({ on: box.checked, off: box.closest('.srow').classList.contains('off'), sure: !document.querySelector('#trackSure').hidden, calls: __usage.calls }))(document.querySelector('#trackCredits'))`,
+    );
+
+  await ctx.evaluate(`document.querySelector('#slist').click()`);
+  await ctx.cmd('Comma');
+  await ctx.evaluate(`document.querySelector('#stUsage').click()`);
+  await ctx.waitFor(`document.querySelector('#settings').open && !document.querySelector('#spUsage').hidden`);
+  out.creditsSwitch = [await credits()];
+
+  ctx.assert.deepEqual(
+    [out.creditsSwitch[0].on, out.creditsSwitch[0].off],
+    [false, false],
+    'off at first, yours to turn',
+  );
+
+  for (const on of [true, false]) {
+    const { calls } = out.creditsSwitch.at(-1);
+
+    await ctx.evaluate(`document.querySelector('#trackCredits').click()`);
+    await ctx.waitFor(`__usage.calls > ${calls}`, { what: 'the usage asked again' });
+    out.creditsSwitch.push(await credits());
+    ctx.assert.deepEqual([out.creditsSwitch.at(-1).on, out.creditsSwitch.at(-1).sure], [on, false]);
+    ctx.assert.equal((await tracked()).credits, on, 'the server has it');
+
+    if (on) {
+      await ctx.settle();
+
+      await ctx.shot(
+        '3-credits-switch',
+        await ctx.evaluate(
+          `(r => ({ x: r.left, y: r.top, width: r.width, height: Math.min(r.height, 560) }))(document.querySelector('#settings').getBoundingClientRect())`,
+        ),
+      );
+    }
+  }
+
+  await ctx.evaluate(`document.querySelector('#settings').close()`);
 
   // A Max plan between sessions (2026-12-03): no session, the week's meter and Fable's — the glyph's ring alone had said
   // 38%, and Fable's week only on hover

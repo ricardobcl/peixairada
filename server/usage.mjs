@@ -9,8 +9,8 @@ import { CLAUDE_DIR, execFileP } from './env.mjs';
 // GET https://api.anthropic.com/api/oauth/usage with Claude Code's own OAuth token (the CLI's endpoint and
 // beta header, read off the 2.1.278 binary). The token is where Claude Code keeps it — the macOS Keychain
 // item "Claude Code-credentials" (the first read asks you to allow `security`; *Always Allow* ends that),
-// or ~/.claude/.credentials.json elsewhere. It is used for that request and, on a Pro or Max plan with usage credits on,
-// the one for what is left of them (2026-12-06, `creditsLeft`), and never leaves this process:
+// or ~/.claude/.credentials.json elsewhere. It is used for that request and, with its switch on, the one for what is left
+// of a Pro or Max plan's usage credits (2026-12-06, `creditsLeft`), and never leaves this process:
 // the browser gets percentages, amounts and reset times. The second thing here that talks to the network, after gh.
 // USAGE=off disables the route (no keychain prompt, no call); an answer is kept for the poll's interval (2026-12-03).
 /** The OAuth token, the plan and the organization it is for, or why there is none: { token, plan, org } | { why }. The
@@ -448,8 +448,9 @@ function seedAsk() {
 // ---- what is left of the usage credits (2026-12-06) -------------------------------------------------------------------
 // The usage answer says what was spent and the month's cap; its `spend.balance` is null where credits were bought, and
 // those can run out long before a cap does. Claude Code's /usage-credits reads them of the organization's prepaid credits
-// (2.1.337; { amount, currency, … }, minor units): asked here on the plans whose credits are your own, while they are
-// on, once the spent amount has moved or balanceMs() on (credits bought move nothing spent).
+// (2.1.337; { amount, currency, … }, minor units): asked here only with its switch on (Settings › Usage, `credits`; off
+// until you turn it on), on the plans whose credits are your own, while they are on, once the spent amount has moved or
+// balanceMs() on (credits bought move nothing spent).
 const OWN_CREDITS = new Set(['pro', 'max']);
 const ORG_ID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i; // it goes into the address
 const balanceMs = () => Math.min(10 * 60_000, 5 * usagePollMs());
@@ -488,6 +489,38 @@ async function creditsLeft(used, { token, plan, org }) {
   return left;
 }
 
+/** What is left, onto an answer that does not say it — nothing asked with the switch off, nothing kept of an ask it was
+ *  turned off under. */
+async function addCredits(body, login) {
+  if (!tracked('credits') || !body.credits?.enabled || body.credits.balance != null) return;
+  const left = await creditsLeft(body.credits.used, login || (await oauthToken()));
+
+  if (tracked('credits')) body.credits.balance = left;
+  else purse = null;
+}
+
+/** The switch off: what was left is forgotten, the kept answer's too. */
+export function forgetCredits() {
+  purse = null;
+  if (good?.body.credits) good.body.credits.balance = null;
+  keepAsk();
+}
+
+/** The switch turned on: what is left is asked now, onto the numbers there are — the usage is not asked again for it —,
+ *  and a page that asks meanwhile waits for it. */
+export function askCredits() {
+  if (process.env.USAGE === 'off' || usageAsk || last.code !== 200) return; // the ask under way, or the next, has it
+
+  usageAsk = addCredits(last.body)
+    .then(() => {
+      keepAsk();
+      return answerNow();
+    })
+    .finally(() => {
+      usageAsk = null;
+    });
+}
+
 async function askUsage() {
   const { token, why, plan, org } = await oauthToken();
 
@@ -522,7 +555,7 @@ async function askUsage() {
 
     const body = { ...usageWindows(usage, { plan, at: Date.now() }), fetchedAt: new Date().toISOString() };
 
-    if (body.credits?.enabled) body.credits.balance ??= await creditsLeft(body.credits.used, { token, plan, org });
+    await addCredits(body, { token, plan, org });
     return { code: 200, body };
   } catch (error) {
     // no answer at all — no network, no DNS (2026-12-02): nobody refused, so nothing to back off from. Fetch's own
