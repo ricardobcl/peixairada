@@ -108,6 +108,8 @@ the repo.
 - (2026-12-11) A game on the board (⌥⌘Z's Zé, and his walk along All caught up): taken out to keep the board simple.
 - (2026-12-07) A per-chat toggle for merged PRs: only chats that pile PRs up need it. Unlinking merged PRs: a
   reviewer's chat would lose its record.
+- (2026-12-06) Claude's mark drawn by hand, or in the brand's orange: it is Simple Icons' path, replaced whole, in the
+  theme's accent.
 - (2026-12-05) Holding the old card until the ✓ finishes drawing: the move redraws the card and the mark with it.
 - (2026-12-03) Detecting installed fonts with a canvas: WebKit's canvas sees only system fonts.
 - (2026-12-02) Backing off on network errors: a call that never left the Mac costs the endpoint nothing.
