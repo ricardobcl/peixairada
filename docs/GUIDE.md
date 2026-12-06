@@ -88,7 +88,7 @@ setup file, and how the pictures are made.
   on. All of it stills under the system's *reduce motion*.
 - 📊 **A status bar** — along the window's foot: the search, the connection, what asks you, the board's own update, the
   faces on your PRs, your plan's limits, a meter each (5H the session, W the week, F Fable's own week on a Max plan, $
-  usage credits) — or, on a plan with spend caps alone, the fullest one's ring —, keeping the
+  usage credits) — or, on a plan with spend caps alone, the fullest one's `$` meter —, keeping the
   Mac awake (with the lid closed too, by Touch ID where sudo takes it), CPU and memory, and the time. A click on the
   usage opens its panel (a page on a tab steps aside for it): what is so (a limit reached and when it is back, else
   the window furthest ahead of its clock), each window's use against an even pace (where it would be by now, spent

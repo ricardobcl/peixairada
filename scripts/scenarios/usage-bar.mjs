@@ -1,6 +1,6 @@
 // The plan usage (2026-09-24; the status bar's since 2026-10-09; the glyph and the panel 2026-11-29, round one's A3 and
-// B1): in the bar a meter per window, 5H, W, F and $ (2026-12-03, 2026-12-06), or on a plan with caps in money alone one
-// glyph, the fullest one's ring and its number; over it, on a click — the app's pages down under it —, the panel:
+// B1): in the bar a meter per window, 5H, W, F and $ (2026-12-03, 2026-12-06), or on a plan with caps in money alone the
+// fullest one's meter, tagged $; over it, on a click — the app's pages down under it —, the panel:
 // what is so (a limit reached, else the window furthest ahead of its clock, else the one in force), a row per window
 // with its bar, the tick of its clock, when it resets and how much of it is gone, a window's polled samples against its
 // clock (a gap in the polls a gap in the line), the week by product, this machine's chats' four token counts by
@@ -755,12 +755,12 @@ export default async function (ctx) {
   await ctx.evaluate(`document.querySelector('#slist').click()`);
   ctx.assert.equal((await bar(ctx)).open, false, 'a click elsewhere too');
 
-  // A cap in money (2026-10-08): its ring alone, and in its row the amounts, the month's clock ticked
+  // A cap in money (2026-10-08): its meter alone, tagged $ (2026-12-06), and in its row the amounts, the month's clock ticked
   await ctx.evaluate(`sessionStorage.setItem('usageMode', 'cap')`);
   await ctx.reload();
   await board();
 
-  await ctx.waitFor(`[...document.querySelectorAll('#sbar .us .un > b')].map(b => b.textContent).join() === '45%'`, {
+  await ctx.waitFor(`[...document.querySelectorAll('#sbar .us .m')].map(m => m.textContent).join() === '$45%'`, {
     what: 'the cap in the bar',
   });
 
@@ -774,8 +774,8 @@ export default async function (ctx) {
 
   ctx.assert.deepEqual(
     [out.cap.glyph, out.cap.meters, out.cap.said],
-    [true, [], 'spend · this month 45%'],
-    "caps alone: the fullest one's ring, and in words out of sight",
+    [false, ['$45%'], null],
+    "caps alone: the fullest one's meter, tagged $ as extra usage's is",
   );
 
   ctx.assert.deepEqual(

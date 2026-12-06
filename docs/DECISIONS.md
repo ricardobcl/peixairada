@@ -5,6 +5,17 @@ Newest at the top of each list. `CLAUDE.md` is the working notes (how things are
 this file is the *why* and the *state*. Last updated 2026-12-06. The company, its repos and the people on its PRs go
 by stand-ins here — `acme`, made-up repo names and PR numbers — since 2026-10-01; keep it so.
 
+## Decisions of 2026-12-06, later that night — the bar's caps alone are a `$` meter
+
+Asked, with a picture of the bar on a plan with spend caps alone (a ring and *37%*, beside *CPU 25%* and *RAM 79%*):
+"Shouldnt $ show on the lower task bar near the % like in extra credit usage?"
+
+* **A plan with caps in money alone has the fullest one's meter, tagged as extra usage's is** (`uMeter` in `usageSeg`,
+  `uShort`: `$`): the ring said nothing of what the percent was of, where every other number on the bar has its tag.
+  One meter still, not one a cap: each would be tagged `$`. The ring (`usageGlyph`, `uArc`) and its CSS went.
+* → `usage-bar.mjs`'s caps-alone step (`$45%`, no glyph). Checked in WebKit on the live board (`$ 38%`); the scenarios
+  were not run here, no Chrome on this Mac.
+
 ## Decisions of 2026-12-06, after the meters — what is left of the credits, and extra usage's month on every plan
 
 Asked, with a picture of claude.ai's usage credits (*$3.46*, *$1.54 of $40.00 this month*): "Why are we exposing the 40$

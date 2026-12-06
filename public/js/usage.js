@@ -131,63 +131,41 @@ const uTip = win => {
   return `${win.label}: ${win.percent}% used${win.limit != null ? ` — ${uSpent(win)}` : ''}${uLeftOn(win) ? ` · ${uLeft()} of those bought` : ''}${gone != null ? ` · even pace ${Math.round(gone * 100)}% by now` : ''}${win.resetsAt ? ` · resets ${new Date(win.resetsAt).toLocaleString()}` : ''}`;
 };
 
-// ---- the bar's glyph and the panel (2026-11-29): the session back, every number the endpoint's or the clock's ----------
+// ---- the bar's meters and the panel (2026-11-29): the session back, every number the endpoint's or the clock's ----------
 // The segment (`usageSeg`, 2026-12-06): a meter per window on a plan with a session or a week; on one with caps in money
-// alone the glyph, the fullest cap's ring and its number. The panel (B1): what is so, said first — a limit reached and when it is
+// alone the fullest cap's meter, tagged $ as extra usage's is. The panel (B1): what is so, said first — a limit reached and when it is
 // back, else the window furthest ahead of its clock, else the one in force —, a row per window, the window's polled
 // samples against its clock, the week by product, this machine's chats' token counts by project, the usage credits.
 // Nothing is forecast: "ahead of pace" is used past an even pace — where a window would be now, spent evenly: the share
 // of its time gone, as a share of the limit (each row's "even pace", its bar's tick, the graph's diagonal) —, both
 // known now.
-const uArc = (radius, from, to) => {
-  const at = turn => [9 + radius * Math.sin(2 * Math.PI * turn), 9 - radius * Math.cos(2 * Math.PI * turn)];
-  const [ax, ay] = at(from);
-  const [bx, by] = at(Math.min(to, from + 0.9999));
-
-  return `M${ax.toFixed(2)} ${ay.toFixed(2)}A${radius} ${radius} 0 ${to - from > 0.5 ? 1 : 0} 1 ${bx.toFixed(2)} ${by.toFixed(2)}`;
-};
-
-/** The glyph, 18 px: a ring, the window's arc on its track. */
-function usageGlyph(win) {
-  const part = Math.max(0, Math.min(100, win.percent)) / 100;
-
-  const arc =
-    part >= 0.999
-      ? `<circle cx="9" cy="9" r="7" fill="none" stroke="${uColor(win.percent)}" stroke-width="2.2"/>`
-      : part > 0
-        ? `<path d="${uArc(7, 0, part)}" fill="none" stroke="${uColor(win.percent)}" stroke-width="2.2"/>`
-        : '';
-
-  return `<svg class="ug" width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><circle cx="9" cy="9" r="7" fill="none" stroke="var(--utrack)" stroke-width="2.2"/>${arc}</svg>`;
-}
 
 // The session, the week, a model's own week (2026-12-03): Fable's, Opus's, Sonnet's — a Max plan's
 const uSessionOrWeek = win => uNamed(win) || /^limits:weekly_scoped:/.test(win.key || '');
 
+const uMeter = win =>
+  sbMeter(
+    uShort(win),
+    win.percent,
+    `${win.percent}%`,
+    uColor(win.percent),
+    uTip(win),
+    `${hotMark(win.percent)}${rn(`bu:${win.key}`, win.percent)}%`,
+  );
+
 /** The bar's segment. A plan with a session or a week has a meter per window, its tag, a pie, its percent — 5H, W, F, $
  *  (a Max plan's 2026-12-03, every such plan's 2026-12-06): two numbers after one glyph did not say which was which. A
- *  plan with caps in money alone has the glyph, the fullest one's: a meter each would all be tagged $. */
+ *  plan with caps in money alone has the fullest one's meter alone, tagged $ as extra usage's is (2026-12-06): a meter
+ *  each would all be tagged $. */
 function usageSeg(ws) {
   if (ws.some(uSessionOrWeek)) {
     return ws
-      .filter(win => !uGrant(win)) // a credit grant in the tooltip, as with the glyph
-      .map(win =>
-        sbMeter(
-          uShort(win),
-          win.percent,
-          `${win.percent}%`,
-          uColor(win.percent),
-          uTip(win),
-          `${hotMark(win.percent)}${rn(`bu:${win.key}`, win.percent)}%`,
-        ),
-      )
+      .filter(win => !uGrant(win)) // a credit grant in the tooltip
+      .map(uMeter)
       .join('');
   }
 
-  const win = [...ws].sort((one, two) => two.percent - one.percent)[0];
-
-  // the % in the number's own bold, as the meters' (2026-12-06): a regular one beside it ran into the digit at 11 px
-  return `${usageGlyph(win)}<span class="un"><b>${hotMark(win.percent)}${rn(`bu:${win.key}`, win.percent)}%</b></span><span class="vh">${esc(`${win.label} ${win.percent}%`)}</span>`;
+  return uMeter([...ws].sort((one, two) => two.percent - one.percent)[0]);
 }
 
 const uWhenAt = ts => {

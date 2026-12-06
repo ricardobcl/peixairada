@@ -635,15 +635,6 @@
 #sbar .us.stale {
   opacity: 0.55;
 }
-/* the glyph (2026-11-29), a plan's with caps in money alone (2026-12-06): the fullest one's ring, its number after it */
-#sbar .us .ug {
-  display: block;
-  flex: none;
-}
-#sbar .us .un b {
-  color: var(--ink);
-  font-weight: 650;
-}
 #sbar .us .unote {
   max-width: 220px;
   overflow: hidden;
