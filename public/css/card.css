@@ -551,6 +551,24 @@
 .card.done :is(.title, .snip) {
   color: var(--muted);
 } /* dimmed by colour, not opacity (2026-10-12: its snippet read 2.15 to 1) */
+/* Ticked into an open Done lane (2026-12-06; tickedAt, flareLanded): the new done card dims over its slide and its
+     button comes in, rather than both at once; --ticked-delay carries it over a rebuild. */
+#slist > .card.ticked {
+  animation: ticked 0.22s var(--ease-out) var(--ticked-delay, 0ms) both;
+}
+#slist > .card.ticked .act {
+  animation: ticked-act 0.22s var(--ease-out) var(--ticked-delay, 0ms) both;
+}
+@keyframes ticked {
+  from {
+    filter: none;
+  }
+}
+@keyframes ticked-act {
+  from {
+    opacity: 0;
+  }
+}
 /* done for good (2026-10-11): its PRs no longer count here, and their chips say so in grey */
 .card.forgood .tmx {
   filter: grayscale(1);

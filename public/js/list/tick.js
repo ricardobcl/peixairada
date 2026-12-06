@@ -1,3 +1,19 @@
+// A tick the page drew before the server had it is held (2026-12-05, night): every summary that lands — a push, a
+// snapshot, a fetch's answer — keeps the page's `done` till one carries it, else a push the server sent before it read
+// the POST puts the card back, and home, with nothing else to do, opens the chat again. Kept TICK_HOLD_MS past the
+// POST's answer at most: a chat ticked out of sight may never be pushed.
+const ticking = new Map(); // chat id → { done, until }
+const TICK_HOLD_MS = 1000;
+
+function heldTick(session) {
+  const held = session && ticking.get(session.id);
+
+  if (!held) return session;
+  if (!!session.done === held.done || performance.now() > held.until) ticking.delete(session.id);
+  else session.done = held.done;
+  return session;
+}
+
 function tickDone(id, done, anchor, mark = null, forGood = false) {
   if (done && !tickGate(id, mark || anchor)) return;
 
@@ -8,11 +24,20 @@ function tickDone(id, done, anchor, mark = null, forGood = false) {
     const was = session?.done;
 
     if (session) session.done = done;
+    ticking.set(id, { done, until: Infinity });
+    if (done) tickedAt.set(id, performance.now()); // its new node in an open Done lane dims over the slide (flareLanded)
     if (done && id === state.current && !prefs.space) moveOn(id); // Space has no list to move on to: any tick there leaves the chat open (2026-11-23; every one, 2026-11-24)
     renderBoard();
 
     api('POST', `/api/sessions/${id}/done`, forGood && done ? { done, forGood } : { done }) // the card the click was on is redrawn by the move
+      .then(() => {
+        const held = ticking.get(id);
+
+        if (held) held.until = performance.now() + TICK_HOLD_MS;
+      })
       .catch(err => {
+        ticking.delete(id);
+
         if (session && state.sessions.get(id) === session) {
           session.done = was;
           renderBoard();
@@ -31,7 +56,7 @@ function tickDone(id, done, anchor, mark = null, forGood = false) {
   mark.classList.add('tk');
   noteMotion(id, 'tick');
   lastTickAt = performance.now();
-  mark.animate([{ scale: 0.7 }, { scale: 1 }], { duration: 360, easing: SPRING, id: 'tick' });
+  mark.animate([{ scale: 0.7 }, { scale: 1 }], { duration: TICK_SPRING_MS, easing: SPRING, id: 'tick' });
   setTimeout(go, TICK_MS); // the open chat moves on with it: a move first would redraw the card, the mark with it
 }
 
@@ -94,7 +119,7 @@ function removeChat(id, anchor, mark = null) {
   if (mark.classList.contains('tk')) return; // a second click while it draws
   mark.classList.add('tk', 'fg');
   noteMotion(id, 'delete');
-  mark.animate([{ scale: 0.7 }, { scale: 1 }], { duration: 360, easing: SPRING, id: 'tick' });
+  mark.animate([{ scale: 0.7 }, { scale: 1 }], { duration: TICK_SPRING_MS, easing: SPRING, id: 'tick' });
   setTimeout(go, TICK_MS);
 }
 

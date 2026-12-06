@@ -55,6 +55,89 @@ proposed: the answers kept across a restart, and one global setting that puts me
   boot's read); `merged-prs-away.mjs` (a day on: the open and the one merged an hour ago on the card and the header, the
   rest folded, counted, opened and folded by a click; a chat with every PR merged keeps its newest; at once; kept).
 
+## Decisions of 2026-12-06, later — a tick's motion is one motion
+
+Asked: "can you make the animation feel smoother somehow?". Read frame by frame (the ✓'s stroke, scale and fill, the
+card's node, filter and height, the column), ticking the open chat with the Done lane shut and open; three joins jumped.
+
+* **The ✓ drew itself again as its card folded** (the Done lane shut, the default): `leaveCard` moves the card into
+  `div.leaving`, and a node taken out of the document and put back starts every CSS animation over — the stroke went
+  from whole to nothing on the move's frame and was drawn again over the fold's first 100 ms (a ring, likewise, out of
+  phase). **Its CSS animations keep their place**: read before the move (`getAnimations({subtree: true})`, by target,
+  pseudo-element and name), their `currentTime` put back after.
+* **The fold eased in**: height and opacity slow at first, the cards below arriving at full speed and stopping dead.
+  **`EASE_OUT`**, as the slide, the fold of a lane and an arrival already were: the gap closes at once and settles.
+* **Into an open Done lane the card changed all at once**: the new node is done — dimmed (`saturate(0.45)`), the ✓
+  gone, the ↩ there — on the frame the slide starts. **`ticked`** (`tickedAt`, applied in `flareLanded` with a
+  negative delay as `landed` is): the card dims over the slide's 220 ms and its button fades in. Reduced motion has
+  neither (its line in the block).
+* Left as it is: the column shows the next chat's header a frame before its transcript (the fetch, ~10 ms) — no blank
+  frame, the old transcript under the new title for one.
+* → `tick-motion.mjs`: the stroke never drawn again during the fold, the fold on `--ease-out`, the new done card
+  `ticked` and not yet dimmed on its first frame, dimmed and let go after. Red on the old code: the stroke read 14, 14,
+  10.3, 7.2, 4.4, 2.2, 0 through the fold.
+
+## Decisions of 2026-12-06 — the move at 125 ms
+
+Asked: "reduce the 150 to 125" (`TICK_MS`, the wait from the click to the move).
+
+* **`TICK_MS` 125**, the stroke still 100 ms (`tkdraw`): the whole ✓ shows a frame or two before the card is redrawn
+  and the column moves. The wait is only for the ✓'s draw: the redraw replaces the card's node, the mark with it.
+* Measured (five runs, the open chat ticked, the Done lane shut): the next chat and the card in Done at 138 ms, from
+  166; the server's push at 235, drawing nothing; the list still at 701 — the lane counts' roll (`ROLL_MS` 550), not
+  the wait, is the last motion.
+
+## Decisions of 2026-12-05, late night — a push from before the tick undoes nothing
+
+Found while checking the ✓'s green: `home-wants-you.mjs` failed one run in two at its first step, on main too.
+
+* **What it was**: the page's copy (that afternoon) puts the card in Done and the column home at the click, then
+  POSTs. A `session` push the server sent before it read the POST — here the `seen` from opening the chat, 80 ms
+  batched — landed after and replaced the summary whole: `done: false` again, and home, with nothing else to do, opened
+  the chat again (`homeWatch`), the server's own push ticking it a frame later. Frame by frame: home at 180 ms, not done
+  at 219, the chat open at 247. Off home, the card would flick out of Done and back.
+* **`heldTick`** (`ticking`, beside `tickDone`): every summary that lands — the `session` event, a snapshot, a fetch's
+  answer (`takeSession`) — keeps the page's `done` till one carries it; refused, the hold goes with the copy. Kept
+  `TICK_HOLD_MS` (1 s) past the POST's answer at most: a chat ticked out of sight may never be pushed, and a later
+  word must un-tick it.
+* → `tick-next.mjs`, the held-POST step: a `seen` POST while the tick's is held makes the server push the old summary;
+  the card stays Done, the page home, the server not yet told. Red without the hold: not done, not home.
+
+## Decisions of 2026-12-05, night — the ✓ fills green under the pointer too, and draws for 100 ms
+
+Asked: "Sometimes the tick green effect doesnt render", then "for example after hovering for a bit".
+
+* **A ✓ clicked where the pointer rests drew in the hover's tint, never green**: `.act:hover` weighs what `.act.tk`
+  does and comes later in `card-marks.css`, so its accent wash and ink won; `.card:hover .act` (0.7) weighs more than
+  `.act.tk`'s opacity. Measured with a real mouse (CDP) resting 0, 300 and 1500 ms on the ✓ before the click: every
+  frame till the redraw was the accent at 16 % and the rust ink, at 0.7. The green showed only when the pointer left
+  the ✓ within the wait — click and move on, it was there; rest on it, never. And the hover ease (the `:is()` that
+  weighs an id) faded the fill in over its 120 ms, the stroke's whole length.
+* **`#slist .act.tk`**: the fill, the white and full opacity, `transition: none` — an id's weight, over both hovers and
+  the ease, so the green is there on the frame after the click; `#slist .act.tk.fg` keeps the delete's red.
+* **The stroke draws for 150 ms, as long as the wait** (asked: "after that change the green animation to 150
+  aswell"; `tkdraw` 0.15 s, from 0.12 that evening): the move comes as the stroke ends, its ease-out all but done by
+  then, where two frames of the whole ✓ came before it. `TICK_MS` stays 150. **Then 130** (asked: "after that change
+  the green animation to 130"): the whole ✓ a frame before the move. **Then 100** (asked: "do 100ms"): three frames
+  before it.
+* → `tick-next.mjs`' last step: a real mouse rests 300 ms on Second's ✓ and clicks; on the next frame the ✓ is `.tk`,
+  still hovered, its fill the theme's `--idle`, opacity 1, white — red on the old rule (the rust ink, the tint).
+
+## Decisions of 2026-12-05, evening — a quicker ✓: 150 ms from the click to the move
+
+Asked, after a trial of both on the live board (Settings › Chat list › Tick timing, never landed): "do shorter", then
+"ok do 150 tick_ms".
+
+* **The ✓ draws in 120 ms and the move comes at 150** (`tkdraw` 0.12 s, `TICK_MS` 150, `TICK_SPRING_MS` 240 for the
+  mark's dip and spring, which a redraw cuts anyway): the stroke and two frames to see it whole. As shipped it was
+  200 ms, 230 and 360. Measured on a scenario's board, the next chat opens and the card is in Done 163–166 ms after the
+  click (246 before); a card not open is in Done at 164 (235). The slide (`FLIP_MS`, 220) follows unchanged.
+* **The other trial, not taken: *Hold the card*** — the next chat at the click (8 ms), the old card's node kept by
+  `drawCards` (a set, `cardHeld`) till its ✓ was drawn, then Done at 245. The wait stays the ✓'s, so its reason
+  stands (2026-10-11): the move redraws the card and would take the mark with it.
+* → nothing new to hold: `tick-next.mjs` and `reduced-motion.mjs` pass on it; `small-motions.mjs`, which watches the
+  stroke draw, fails on Linux before that step on any branch.
+
 ## Decisions of 2026-12-05, later still — a tick's card goes to Done with the click, not with the server's word
 
 Asked: "Investigate why completing a chat has noticeble delay".
@@ -71,7 +154,7 @@ Asked: "Investigate why completing a chat has noticeble delay".
   puts the page's copy back, only while no push replaced it, and says so on the card as before — on the open chat that
   means home, then `homeWatch` opens it again: the chat you were in, its tick not taken. `markSeen` does the same for
   `seenAt`.
-* **`TICK_MS` stays**: the move waits for the ✓ to draw, since the move redraws the card and the mark with it
+* **`TICK_MS` stays** (shortened that evening, to 150): the move waits for the ✓ to draw, since the move redraws the card and the mark with it
   (2026-10-11). The 230 ms that are left before anything moves are that, and a change of feel, not a lag.
 * **Not done: the cold read.** A first open of a long chat is its whole transcript read (`readLines`); a tick that
   opens one waits for it, as any open does. Reading the tail first is its own change.

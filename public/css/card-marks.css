@@ -708,15 +708,28 @@
   stroke-linejoin: round;
 }
 /* Ticked (2026-10-11): the button fills with the ready green and the ✓ draws its stroke — then the server is told
-     (tickDone, TICK_MS) and the card folds or moves to the done ones as before. */
+     (tickDone, TICK_MS) and the card folds or moves to the done ones as before. The stroke 100 ms (2026-12-05), TICK_MS 125
+     (2026-12-06): the whole ✓ a frame or two before the move. */
 .act.tk {
   opacity: 1;
   color: #fff;
   background: var(--idle);
 }
+/* …under the pointer too, and at once (2026-12-05): `.act:hover` (as weighty, later) and `.card:hover .act` (weightier)
+     drew a ✓ clicked where it was rested on in the hover's tint at 0.7, and the hover ease (an id's weight) faded the fill
+     in over its 120 ms. #slist weighs an id; the delete's red keeps its place beside it. */
+#slist .act.tk {
+  opacity: 1;
+  color: #fff;
+  background: var(--idle);
+  transition: none;
+}
+#slist .act.tk.fg {
+  background: var(--needs);
+}
 .act.tk .tk path {
   stroke-dasharray: 14;
-  animation: tkdraw 0.2s ease-out both;
+  animation: tkdraw 0.1s ease-out both;
 }
 @keyframes tkdraw {
   from {

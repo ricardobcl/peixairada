@@ -212,7 +212,7 @@ function mergeEntries(batch) {
 const sessionSeen = new Map(); // chat id → how many session events have come for it
 
 function takeSession(id, data, seen) {
-  if ((sessionSeen.get(id) || 0) === seen) state.sessions.set(id, data.session);
+  if ((sessionSeen.get(id) || 0) === seen) state.sessions.set(id, heldTick(data.session));
   return state.sessions.get(id) || data.session;
 }
 
@@ -296,7 +296,7 @@ async function connect() {
     state.snapshots++;
     if (state.snapshots === 1) setTimeout(cueWave, 600); // the harness waits on the count: a reloaded page has its board
     if ($('#lock').open) $('#lock').close(); // the stream let in: the key holds
-    state.sessions = new Map(snapshot.sessions.map(session => [session.id, session]));
+    state.sessions = new Map(snapshot.sessions.map(session => [session.id, heldTick(session)]));
     state.projects = snapshot.projects || [];
     state.pins = snapshot.pins || [];
     state.priority = snapshot.priority || [];
@@ -381,7 +381,7 @@ async function connect() {
   });
 
   es.addEventListener('session', event => {
-    const session = JSON.parse(event.data);
+    const session = heldTick(JSON.parse(event.data));
     const was = state.sessions.get(session.id);
 
     state.sessions.set(session.id, session);

@@ -62,6 +62,11 @@ const landedAt = new Map(); // chat id → when it landed (the flare and the was
 const HEARD_MS = 500;
 const heardAt = new Map();
 
+// Ticked into an open Done lane (2026-12-06): the new done card dims over its slide and its button comes in, rather
+// than both at once — `ticked`, carried over a rebuild like `landed`. Into a shut lane the old node folds instead.
+const TICKED_MS = FLIP_MS;
+const tickedAt = new Map(); // chat id → when its tick was drawn
+
 function flareLanded() {
   const now = performance.now();
 
@@ -84,6 +89,31 @@ function flareLanded() {
         if (event.animationName === 'heard') {
           el.classList.remove('heard');
           el.style.removeProperty('--heard-delay');
+        }
+      },
+      { once: true },
+    );
+  }
+
+  for (const [id, at] of tickedAt) {
+    const el = cardNodes.get(id)?.el;
+    const gone = now - at;
+
+    if (gone >= TICKED_MS || !el || REDUCED.matches) {
+      tickedAt.delete(id);
+      continue;
+    }
+
+    if (el.classList.contains('ticked')) continue;
+    el.classList.add('ticked');
+    el.style.setProperty('--ticked-delay', `-${Math.max(1, Math.round(gone))}ms`);
+
+    el.addEventListener(
+      'animationend',
+      event => {
+        if (event.animationName === 'ticked') {
+          el.classList.remove('ticked');
+          el.style.removeProperty('--ticked-delay');
         }
       },
       { once: true },
@@ -485,8 +515,35 @@ function leaveCard(el, lr, gap) {
 
   wrap.className = 'leaving';
   noteMotion(el.dataset.id || null, 'leave');
+
+  // Its CSS animations keep their place (2026-12-06): a node taken out of the document and put back starts each over —
+  // the ✓'s stroke drawn again from nothing as its card folded, a ring out of phase.
+  const kept = el
+    .getAnimations({ subtree: true })
+    .filter(anim => anim instanceof CSSAnimation)
+    .map(anim => ({
+      target: anim.effect.target,
+      pseudo: anim.effect.pseudoElement,
+      name: anim.animationName,
+      at: anim.currentTime,
+    }));
+
   el.replaceWith(wrap);
   wrap.append(el);
+
+  for (const anim of el.getAnimations({ subtree: true })) {
+    const was =
+      anim instanceof CSSAnimation &&
+      kept.find(
+        old =>
+          old.target === anim.effect.target &&
+          old.pseudo === anim.effect.pseudoElement &&
+          old.name === anim.animationName,
+      );
+
+    if (was && was.at !== null) anim.currentTime = was.at;
+  }
+
   el.removeAttribute('data-id');
 
   const animation = follow(
@@ -495,7 +552,7 @@ function leaveCard(el, lr, gap) {
         { height: `${height}px`, opacity: 1, marginBottom: '0px' },
         { height: '0px', opacity: 0, marginBottom: `${-gap}px` },
       ],
-      { duration: LEAVE_MS, easing: 'ease-in', fill: 'forwards', id: 'leave' },
+      { duration: LEAVE_MS, easing: EASE_OUT, fill: 'forwards', id: 'leave' }, // settling, as the slide (2026-12-06; ease-in before: the cards below stopped at full speed)
     ),
   );
 

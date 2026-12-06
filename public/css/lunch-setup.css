@@ -173,6 +173,10 @@
   .card.landed {
     animation: none;
   }
+  #slist > .card.ticked,
+  #slist > .card.ticked .act {
+    animation: none;
+  } /* done at once, no dimming over the slide */
   .pop .srow.sflash {
     animation-timing-function: step-end;
   } /* the row a link opened Settings on: lit, then not, no fade */
