@@ -1,7 +1,7 @@
 // The status bar (2026-10-09, the design studies' F — Orca's; always there since 2026-10-14): the machine at the
 // window's foot. What this checks: it is under the board, saying the connection (the fish alone, its colour the state,
 // 2026-10-27) and the chats; the search and the
-// filter are in it, far left, and work from there; the plan usage is its meters (a plan with a model's own week, 2026-12-03; the glyph else) and a click shows its
+// filter are in it, far left, and work from there; the plan usage is its meters and a click shows its
 // panel; the
 // connection opens the About box; CPU and memory are in it from the start and the settings add Claude's memory, asked of
 // the server. The faces in its middle are people-row.mjs's, keeping the Mac awake keep-awake.mjs's.
