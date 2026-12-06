@@ -254,7 +254,7 @@ function uVerdict(ws) {
 const uRow = win => {
   const gone = uPace(win);
 
-  return `<div class="uw" title="${esc(uTip(win))}"><div class="l1"><span class="n">${esc(win.label)}</span><span class="p">${hotMark(win.percent)}${win.percent}%</span></div><span class="ubar"><i style="width:${Math.min(100, win.percent)}%;--u:${uColor(win.percent)}"></i>${gone != null ? `<b style="left:${(gone * 100).toFixed(1)}%"></b>` : ''}</span><div class="l3"><span>${win.limit != null ? `${esc(uSpent(win))} · ` : ''}${win.resetsAt ? `resets ${esc(whenSay(win.resetsAt))} · in ${untilReset(win.resetsAt)}` : uNamed(win) ? 'not started' : 'runs out, no reset'}</span><span>${gone != null ? `<i class="upk"></i>even pace ${Math.round(gone * 100)}%` : ''}</span></div></div>`;
+  return `<div class="uw" title="${esc(uTip(win))}"><div class="l1"><span class="n">${esc(win.label)}</span><span class="p">${hotMark(win.percent)}${win.percent}%</span></div><span class="ubar"><i style="width:${Math.min(100, win.percent)}%;--u:${uColor(win.percent)}"></i>${gone != null ? `<b style="left:${(gone * 100).toFixed(1)}%"></b>` : ''}</span><div class="l3"><span>${win.limit != null ? `${esc(uSpent(win))} · ` : ''}${win.resetsAt ? `resets ${esc(whenSay(win.resetsAt))} · in ${untilReset(win.resetsAt)}` : uNamed(win) ? 'not started' : 'runs out, no reset'}</span><span>${gone != null ? `<i class="upk"></i>even pace <span class="upn">${Math.round(gone * 100)}%</span>` : ''}</span></div></div>`;
 };
 
 /** A round top for a graph: 1, 2 or 5 of a power of ten, at or over `most`. */
