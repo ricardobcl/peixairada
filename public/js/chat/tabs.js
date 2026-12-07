@@ -1038,6 +1038,35 @@ $('#groups').addEventListener('click', event => {
   openTab(session, key);
 });
 
+// A middle click on a tab closes it, as in a browser (2026-11-28): what its × does, on a tab that has one (the chat's
+// has none and stays). Pressed and released on the same tab, by mousedown and mouseup, which every engine sends for
+// that button — auxclick is not counted on in the app's WebKit —, the press kept from the browser (Windows'
+// autoscroll); never over a box, where X's middle click pastes, nor the page's ‹ › ↻ ↗.
+{
+  let pressed = null;
+
+  const tabAt = event =>
+    event.button === 1 && !event.target.closest('.paddr, .pedit, .navs') ? event.target.closest('.ptabs .ptab') : null;
+
+  $('#groups').addEventListener('mousedown', event => {
+    const tab = tabAt(event);
+
+    pressed = tab?.querySelector('.x') ? tab.dataset.tab : null;
+    if (pressed) event.preventDefault();
+  });
+
+  $('#groups').addEventListener('mouseup', event => {
+    const key = pressed;
+
+    pressed = null;
+    if (event.button !== 1 || !key || tabAt(event)?.dataset.tab !== key) return;
+    const session = state.sessions.get(state.current);
+
+    event.preventDefault();
+    if (session && tabKeys(session).includes(key)) closeTab(session, key);
+  });
+}
+
 onGroup(tm => $(tm.el.tabs).addEventListener('pointerleave', event => event.currentTarget.classList.remove('gopen'))); // ⋯'s ◫ ⨯ fold again
 
 // The tabs past the strip's ends (2026-10-30): a sideways swipe scrolls their box by itself; a wheel turned over the

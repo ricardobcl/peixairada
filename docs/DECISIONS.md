@@ -756,6 +756,29 @@ Asked: *"why cant the browser render the ico"*; then, of an inline icon or a rou
 * Checked: the page as the board serves it carries the icon, the SVG decoded from it the one made, drawn at 256, 32
   and 16 px (rsvg-convert) against the app's; `npm run check`. Not in Chrome: none on the machine it was made on.
 
+## Decisions of 2026-11-28, after the font — a middle click closes a tab
+
+Pedro: *"middle mouse click should close a tab."*
+
+* **A middle click on a tab is its ×** (`public/js/chat/tabs.js`, beside the strip's click): `closeTab`, on a tab that
+  has a × — the chat's has none and stays, as ⌥⌘W leaves it. A page is forgotten, a zsh's end asked of the server and
+  the tab beside it brought forward at once, a vim asked to quit; a folded tab behind (under 640 px, its × hidden) closes
+  too, as a browser's narrow tab does. Not `dropTab`: the keys go where the ×'s click leaves them.
+* **Pressed and released on the same tab, by `mousedown` and `mouseup`** — not `auxclick`, which the app's WebKit is not
+  counted on to send. A press let go on another tab closes neither, as in a browser.
+* **The press is kept from the browser** (`preventDefault` on its mousedown): Windows' browsers start autoscroll on a
+  middle press, and the board is reached from one over WSL. **Never over a box** (`.paddr`, `.pedit`), where X's middle
+  click pastes the selection, **nor the page's ‹ › ↻ ↗** (`.navs`): a middle click there closes nothing.
+* Checked: `tab-middle-click.mjs`, by Chrome's own middle button — a page behind, a page's address in front (the split
+  the board made folding), a zsh beside the chat (the chat forward at once, its `DELETE` asked), the chat's tab staying,
+  a press let go elsewhere, ↻ — fails without the handler, passes with it; `tab-scroll.mjs`, `page-load.test.mjs`,
+  `npm run check`. `pane-tabs.mjs` and `split-halves.mjs` stop at a zsh step here, with or without it (next).
+* **Found on the way**: a test server's zsh never ends on this machine, by × or by `DELETE` alike — its `ZDOTDIR` has no
+  rc files, so Arch's zsh runs `zsh-newuser-install` and sits in its menu. That is the *zsh's prompt never comes* of *a
+  claude on Linux is alive*, and why the scenario asks only that the end was asked.
+* **Open**: not run in the app's WebKit (no Mac here) — `npm run shell` or a middle click on a tab in the app; the
+  test servers' zsh on Linux (an empty `.zshrc` in its `ZDOTDIR` would keep the wizard away).
+
 ## Decisions of 2026-11-28, after Monokai — the drawers' font
 
 Pedro, with a zsh prompt whose segments were boxes: *"how can I support these powerline glyphs?"* — answered: a font

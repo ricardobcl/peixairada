@@ -746,25 +746,25 @@ CLAUDE_DIR or above). A chat's folder in it is refused where the board would wri
   and `.navs`; the tab drag ignores it. The half's ◫/⊟ and ⨯ are behind ⋯ (`.gmore` → `.gopen`; `.click()` on
   `.gturn` / `.gclose` works folded). Split, each half is a tile (`#gsplit` the gap); under the floating header
   `#groups` pads by `--float-h`, not the halves. → `pane-tabs.mjs`, `split-halves.mjs`.
-* **The tabs scroll; the one in front never gives way** (2026-10-30): the tabs are in `.ptrack`, the strip's own scroller
-  (⋯ outside it) — a swipe, or a wheel down it (`tabsWheel`); an end with more faded
-  (`trackEdges`). The address is `min(420px, 100%)` whatever is beside it; a tab come in front is scrolled to
-  (`revealTab`, keyed `el._on`, a new one once grown in), a redraw keeps the scroll. Stand-ins and the pill go in it. → `tab-scroll.mjs`.
+* **The tabs scroll; the one in front never gives way** (2026-10-30): the tabs are `.ptrack`, the strip's scroller (⋯
+  outside it) — a swipe, or a wheel down it (`tabsWheel`); an end with more faded (`trackEdges`). The address is
+  `min(420px, 100%)` whatever is beside it; a tab come in front is scrolled to (`revealTab`, keyed `el._on`, a new one
+  once grown in), a redraw keeps the scroll. Stand-ins and the pill go in it. → `tab-scroll.mjs`.
 * **A half whose one tab is not a web page has no strip** (`.lone`, no height: the tile's border marks the keys, so
   moving them resizes no terminal). A web page alone keeps its strip, an empty half keeps its (the drop, ⋯).
-  The lone tab's × is ⌘W's, ⌥⌘W's and the header menu's (`dropTab()`); a lone tab cannot be dragged. Unsplit, the
-  strip hides under two tabs. → `split-halves.mjs`, `split-stacked.mjs`, `pane-tabs.mjs`.
+  The lone tab's × is ⌘W, ⌥⌘W and the header menu (`dropTab()`); it cannot be dragged. Unsplit, the strip hides
+  under two tabs. → `split-halves.mjs`, `split-stacked.mjs`, `pane-tabs.mjs`.
 * **Placement is derived**: `tabs` holds a tab per group per chat and `placeOf(s)` reads it against `keysIn` *now* —
-  a key that is gone falls away. `tabOf(s)` is the focused half's. An empty half says what would fill it
+  a key gone falls away. `tabOf(s)` is the focused half's. An empty half says what would fill it
   (`.gempty`), its strip takes a drop (`.pdrop`). **The tab in front closed, the one beside it comes forward**
-  (2026-10-13, `closeTab`): its right, else its left — a zsh's at once, before the server says it ended.
+  (2026-10-13, `closeTab`): its right, else its left — a zsh's at once, before the server ends it. **A middle click is
+  its ×** (2026-11-28; mousedown, mouseup: not `auxclick`). → `tab-middle-click.mjs`.
 * **A blank tab is a browser's new tab** (2026-10-13, ⌘T on a page; `blanks`, `new:<n>` after the pages, page state
-  only): in front, its address a box with the keys (`.ptab.blank .paddr`; its text out of the markup, given back with the caret on a
-  redraw, as `addrEdit`), and under it, in the half, what ⏎ would
-  open (`.gblank`, `placeBlanks` from `syncTerm`, `blankRows`: typed first — `typedPage`: an address, a bare host,
-  else a search —, then `chatPages`). ⏎ or a click puts the page in its place (`fillBlank`); esc empties the box, then
-  closes the tab (`blankEscape`, also `hotEscape`'s). `focusTerm` focuses the box where a terminal would be. Never
-  `.paddr` alone: a closed tab's stand-in (`.ptabgone`) carries a copy. → `tab-keys.mjs`.
+  only): in front, its address a box with the keys (`.ptab.blank .paddr`; its text and caret kept over a redraw, as
+  `addrEdit`), under it what ⏎ would open (`.gblank`, `placeBlanks` from `syncTerm`, `blankRows`: typed first —
+  `typedPage`: an address, a bare host, else a search —, then `chatPages`). ⏎ or a click puts the page in its place
+  (`fillBlank`); esc empties the box, then closes the tab (`blankEscape`, also `hotEscape`'s); `focusTerm` focuses the
+  box. Never `.paddr` alone: a closed tab's stand-in (`.ptabgone`) carries a copy. → `tab-keys.mjs`.
 * **The changes tab is git in the chat's folder, read when asked** (2026-10-10; ⌥⌘D, the header's `#diffBtn`, ···'s
   `#chgBtn`): a tab `changes` while the chat is in `changesOpen`, one element `#chg` moved into its half
   (`placeChanges`, from `syncTerm`). `GET /api/sessions/:id/changes?scope=` — `uncommitted` (untracked as added),
