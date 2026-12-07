@@ -473,6 +473,26 @@ export default async function (ctx) {
     ['even pace 80%', 'even pace 50%', 'even pace 50%', ''],
   );
 
+  // the tick and its words at one x whatever the number's digits (2026-12-06): 7 %, 100 % and 42 % tried in place,
+  // then put back
+  out.paceTicks = await ctx.evaluate(`(() => {
+    const nums = [...document.querySelectorAll('#sbar .sbpanel .uw .l3 .upn')], was = nums.map(num => num.textContent);
+    const ticks = () => [...document.querySelectorAll('#sbar .sbpanel .uw .l3 .upk')].map(tick => Math.round(tick.getBoundingClientRect().left * 10) / 10);
+    const before = ticks();
+    ['7%', '100%', '42%'].forEach((text, at) => (nums[at].textContent = text));
+    const after = ticks();
+    nums.forEach((num, at) => (num.textContent = was[at]));
+    return { before, after };
+  })()`);
+
+  ctx.assert.equal(out.paceTicks.before.length, 3, 'three rows with an even pace');
+
+  ctx.assert.equal(
+    new Set([...out.paceTicks.before, ...out.paceTicks.after]).size,
+    1,
+    `the even pace's tick at one x, one digit to three: ${JSON.stringify(out.paceTicks)}`,
+  );
+
   // an hour on, said to the nearest minute (2026-12-01): up to half a minute either side, so 1h 0m or 59m
   ctx.assert.match(out.panel.rows[0].reset, /^resets \d\d:\d\d · in (1h 0m|59m)$/);
   ctx.assert.equal(out.panel.rows[3].reset, 'runs out, no reset');
