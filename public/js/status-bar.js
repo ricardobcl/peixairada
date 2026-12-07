@@ -844,9 +844,9 @@ function renderBar() {
   if (!usage.off) {
     const ws = (usage.data?.windows || []).filter(win => !uGrant(win));
 
-    // the session a pie inside the fullest other window's ring, their numbers after it (2026-11-29, round one's A3)
+    // a meter per window, or the fullest cap's ring (`usageSeg`)
     right.push(
-      `<button class="seg us${bar.open ? ' on' : ''}${usage.err && usage.data ? ' stale' : ''}" title="${esc(`Claude plan usage${usage.err ? ` — ${usage.err}${usage.retryAt ? `, asking again ${uWhenAt(usage.retryAt)}` : ''}${usage.data?.fetchedAt ? `; these from ${hhmm(usage.data.fetchedAt)}` : ''}` : ''}${usage.data?.windows?.length ? `\n${usage.data.windows.map(uTip).join('\n')}` : ''}\nClick for the panel`)}">${ws.length ? usageSeg(ws) : `<span class="unote">usage: ${esc(usage.err || (usage.data ? 'nothing reported' : 'asking…'))}</span>`}</button>`,
+      `<button class="seg us${bar.open ? ' on' : ''}${usage.err && usage.data ? ' stale' : ''}" title="${esc(`Claude plan usage${usage.err ? ` — ${usage.err}${usage.retryAt ? `, asking again ${uWhenAt(usage.retryAt)}` : ''}${usage.data?.fetchedAt ? `; these from ${hhmm(usage.data.fetchedAt)}` : ''}` : ''}${usage.data?.windows?.length ? `\n${usage.data.windows.map(uTip).join('\n')}${uLeftAlone() ? `\nusage credits: ${uLeft()}` : ''}` : ''}\nClick for the panel`)}">${ws.length ? usageSeg(ws) : `<span class="unote">usage: ${esc(usage.err || (usage.data ? 'nothing reported' : 'asking…'))}</span>`}</button>`,
     );
   }
 

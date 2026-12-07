@@ -2,8 +2,129 @@
 
 What was decided, why, and what is still open, so the work can be picked up in another session.
 Newest at the top of each list. `CLAUDE.md` is the working notes (how things are built, what bit us);
-this file is the *why* and the *state*. Last updated 2026-12-04. The company, its repos and the people on its PRs go
+this file is the *why* and the *state*. Last updated 2026-12-07. The company, its repos and the people on its PRs go
 by stand-ins here — `acme`, made-up repo names and PR numbers — since 2026-10-01; keep it so.
+
+## Decisions of 2026-12-07 — the usage credits stay till the month is over
+
+Asked: "My extra usage credits ran out. After we've seen extra usage in a month they should stay there until the month is
+over."
+
+* **Run out, they are off**: at $5.01 of a $5 cap the answer's `enabled` turned false, and the board, which had no window
+  for credits that are off, dropped the meter, the row and the graph on the poll they ran out. Claude Code's own schema
+  says it (2.1.337): *is_enabled is false while extra usage cannot cover sends* — not only when you turn them off.
+* **Off with something spent this month is still the month's window** (`usageWindows`), marked `off`: the same key, so its
+  points go on. Off with nothing spent is none, as before; the next month starts at nothing spent, so it goes by itself.
+* **Its dollars are the answer's, each poll, never a remembered copy**: `extra_usage`'s, else the `spend` object's, which
+  went on saying $5.01 of $5 hours after. Nothing is kept for it, so another login never shows the last one's.
+* **What is so is not theirs** (`uVerdict`): *Spend cap reached* over the panel for 24 days, with a session and a week to
+  go by, would have been wrong. With no other window it is.
+* **The foot says they are off**, as it did; with no cap there is no window, so it says what was spent there.
+* → `usage.test.mjs`, `usage-bar.mjs`.
+* **Open:** whether the answer still says what was spent once they are turned off by hand in claude.ai was not seen.
+
+## Decisions of 2026-12-06, after the credits' row — asking for the balance is a switch
+
+Asked: "Gate the credit polling behind a toggle".
+
+* **A sixth switch in Settings › Usage, *Ask for your credit balance*** (`tracking.credits`, `#trackCredits`), **off
+  until you turn it on**, as every one there: it is a second call with Claude Code's token, to a billing address. Off,
+  nothing asks for it (`addCredits`), and the cap's row is named by its month.
+* **Under the plan usage, never off with it**, as the interval above it: the balance rides the usage's poll, whether or
+  not the usage is kept over time.
+* **On asks at once** (`askCredits`), the balance alone: the usage endpoint refuses an ask too soon after the last, so
+  the numbers there are take it. A page that asks meanwhile waits for it.
+* **Off forgets it** (`forgetCredits`): the page's, the server's, the kept answer's, an ask under way's; at the boot too.
+  No yes is asked, as for the others: a number of now, asked for again when it is on.
+* → `usage-credits.test.mjs`, `tracking.test.mjs`, `usage-bar.mjs`.
+
+## Decisions of 2026-12-06, later that night — the bar's caps alone are a `$` meter
+
+Asked, with a picture of the bar on a plan with spend caps alone (a ring and *37%*, beside *CPU 25%* and *RAM 79%*):
+"Shouldnt $ show on the lower task bar near the % like in extra credit usage?"
+
+* **A plan with caps in money alone has the fullest one's meter, tagged as extra usage's is** (`uMeter` in `usageSeg`,
+  `uShort`: `$`): the ring said nothing of what the percent was of, where every other number on the bar has its tag.
+  One meter still, not one a cap: each would be tagged `$`. The ring (`usageGlyph`, `uArc`) and its CSS went.
+* → `usage-bar.mjs`'s caps-alone step (`$45%`, no glyph). Checked in WebKit on the live board (`$ 38%`); the scenarios
+  were not run here, no Chrome on this Mac.
+
+## Decisions of 2026-12-06, after the meters — what is left of the credits, and extra usage's month on every plan
+
+Asked, with a picture of claude.ai's usage credits (*$3.46*, *$1.54 of $40.00 this month*): "Why are we exposing the 40$
+spend limit and not the actual credits that I have?", then "Why doesnt the credit have a pace line".
+
+* **The usage answer has the cap, not the balance**: `spend.balance` is null on a Pro plan with $3.46 left of $5 bought
+  (read off the answer), so the panel said 4 % of $40 where the credits were two thirds gone.
+* **What is left is a second call** (`creditsLeft`): `GET /api/oauth/organizations/<org>/prepaid/credits`, as Claude
+  Code 2.1.337's `/usage-credits` asks it, with the login's own `organizationUuid` — tried once by hand first: `amount`
+  346. Its `tranches` said 345 the same moment: `amount` is the one Claude Code shows, and claude.ai. Pro and Max only
+  (a Team's or an Enterprise's is the organization's, not yours), only while credits are on.
+* **Asked when the spent amount moved, else ten minutes on** (five polls, if sooner): spending moves both; buying
+  credits moves nothing spent. A failure never costs the usage: the last balance stands while nothing was spent since,
+  else none is said; not asked again before the ten minutes.
+* **On the cap's own row** — *usage credits · $3.46 left*, then the cap's percent, bar, dollars, reset and pace. First
+  a row of its own over it; asked, with a picture of the two, "Merge these two UI elements". It is in the name, not at the
+  right end: the even pace under the percent is the cap's, and a balance is no share of the cap and does not reset. With
+  no monthly cap it is a row of its own; not read, the row's name ends *this month*, as the graph's tab does.
+* **One name, usage credits**: the window's label said *extra usage*, which Claude calls usage credits now (claude.ai,
+  `/usage`); its key is still the field's, `extra_usage`. The foot's *Usage credits on* goes where a row says it.
+* **Extra usage's month is every plan's** (`MONTHLY_PLANS`; 2026-12-01 had Enterprise's alone, the others' *documented
+  nowhere*): Claude Code's `/usage` gives Pro, Max, Team and Enterprise alike the first of the next month. It shows the
+  day alone, worked out on the machine's clock; the hour here is the Enterprise documentation's, 00:00 UTC — Claude
+  Code's one rule covers that seat too. A login that names no plan has none.
+* **The month's points polled with no reset are the month's** (`noteSamples`): else the graph began again at the update.
+* **A reset a week off or more is its day and the days** (`uResets`): *$225 of $500 · resets 21-12-2026 12:08 · in 15d
+  0h* broke in two beside *even pace*. The time is in the row's tooltip.
+* → `usage-credits.test.mjs`, `usage.test.mjs`, `usage-bar.mjs`.
+* **Open:** the bar's `$` is still the cap's percent.
+
+## Decisions of 2026-12-06, latest — the even pace's tick at one x
+
+Asked: "Make sure the on track | always line up here, regardless of % digits" (a picture of the usage panel's rows:
+*even pace 30%*, *even pace 86%*).
+
+* **The number is a box as wide as 100 %, right-aligned** (`.upn`): its width an unseen `::before` of `100%`, no
+  height — the font's own width, not a guess in `ch`. The tick and *even pace* sit at one x in every row, the number's
+  right edge under the row's percentage. Tabular figures (the small print's list).
+* → `usage-bar.mjs`: 7 %, 100 % and 42 % put in the three rows in place, the ticks at one x. Red on the old code: the
+  ticks at 1603.3, 1591 and 1597.1.
+
+## Decisions of 2026-12-06 — the session and the week, a meter each on every plan
+
+Asked: "Fix the % clipping here" (a picture of the bar's usage, *78 · 29%*), "still happening look" (*10 · 33%*, a pixel
+put after the number), then, told that a Max plan has its week and Fable's apart: "can you apply the same logic with
+weekly vs session".
+
+* **A plan with a session or a week has a meter per window** (`uSessionOrWeek` in `usageSeg`), as a Max plan has since
+  2026-12-03: `5H`, `W`, and `$` for extra usage. Two numbers after one glyph did not say which was which, and the second
+  was whatever window was fullest.
+* **The glyph is left to a plan with caps in money alone**, the fullest one's ring and its number: a meter each would all
+  be tagged `$`. The session's pie in it went, as no such plan has one.
+* **Its % is in the number's `b`**, as the meters' is. Regular and muted beside a bold number, it was read off the
+  pictures at 11 px on a display at 125 %: its first stroke on the column after the 9's last, nine rows to the digits'
+  ten.
+* → `usage-bar.mjs` (a plan with no model's week, caps alone), `bar-one-red.mjs`.
+
+## Decisions of 2026-12-05, latest — a limit reset's session cut short is in the history
+
+"After I used the reset looks like I lost the session history". It was all kept (thirty polls, 19:32 to 22:18, at
+57 %): the graph could not reach it.
+
+* **What it was**: `usageHistory` called a window over only once its own reset had passed. A free limit reset ends the
+  session in force hours early — the next one, begun at the next message, resets five hours on —, so the one it cut
+  was neither the window in force nor one over: no ‹ reached it till its old reset, 00:30, ten minutes past. And the page
+  kept the history it had asked ten minutes, so the one over would have come late even then.
+* **Over is its reset passed, or the window after it begun** (its first poll at or before now); one that ended before
+  its own reset is `cut` — "cut short at 57%" under the graph. The page asks the history again at once when the window
+  in force is another than at its last ask (`loadHistory(key, current)`, `uSameReset`: the server's ten minutes), and
+  never lists the window in force among those over.
+* **A window over draws no now line**, though its reset is still ahead (`live` in `uGraph`).
+* The live board's other two oddities after the reset — the session at 0 % read as a credit grant, "runs out, no
+  reset", and the session's no-reset poll written again on each re-keep — were the branch review's (2026-12-02),
+  already on main: `uNamed`, `noteSamples` on its own series.
+* → `usage.test.mjs` (cut short: not over before the next began, then `cut`; the next over by the clock, not),
+  `usage-reset-history.mjs` (asked again at once; ‹ the cut one, said so, no now line; ‹ the one before, ended).
 
 ## Decisions of 2026-12-04 — a face in the status bar narrows Space
 

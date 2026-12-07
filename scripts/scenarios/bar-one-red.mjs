@@ -24,9 +24,7 @@ export default async function (ctx) {
     const red = css('--needs'), ink = css('--ink');
     const reds = [...document.querySelectorAll('#sbar *')].filter(e => e.offsetParent && (getComputedStyle(e).color === red || e.style.getPropertyValue('--u') === 'var(--needs)') && e.textContent.trim()).map(e => e.textContent.trim().slice(0, 30));
     const hot = [...document.querySelectorAll('#sbRight .m')].map(m => [m.firstChild.textContent, m.querySelector('i')?.style.getPropertyValue('--u'), m.querySelector('b')?.textContent]);
-    const glyph = document.querySelector('#sbar .us svg.ug'), nums = [...document.querySelectorAll('#sbar .us .un > b')].map(b => b.textContent);
-    const plan = { ring: glyph?.querySelector('path[stroke]')?.getAttribute('stroke'), pie: [...(glyph?.querySelectorAll('path') || [])].map(path => path.getAttribute('fill')).find(fill => fill && fill !== 'none'), nums };
-    return { reds, hot, plan, lidRed: getComputedStyle(document.querySelector('#sbLid')).color === red };
+    return { reds, hot, lidRed: getComputedStyle(document.querySelector('#sbLid')).color === red };
   })())`,
       )
       .then(JSON.parse);
@@ -46,9 +44,12 @@ export default async function (ctx) {
   );
 
   ctx.assert.deepEqual(
-    out.plan,
-    { ring: 'var(--ink)', pie: 'var(--spend)', nums: ['42', '!93'] },
-    "and the plan usage: the week's ring past 90 % the ink and a !, the session's pie under it its colour and none",
+    out.hot.filter(([label]) => ['5H', 'W'].includes(label)),
+    [
+      ['5H', 'var(--spend)', '42%'],
+      ['W', 'var(--ink)', '!93%'],
+    ],
+    "and the plan usage: the week's meter past 90 % the ink and a !, the session's under it its colour and none",
   );
 
   await ctx.evaluate(`document.querySelector('#sbLid').classList.remove('off')`);

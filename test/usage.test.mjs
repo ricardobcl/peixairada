@@ -227,7 +227,7 @@ test('extra usage on a plan of windows, with no spend row: a window of its own',
 
   assert.deepEqual(windows[1], {
     key: 'extra_usage',
-    label: 'extra usage · this month',
+    label: 'usage credits · this month',
     percent: 25,
     resetsAt: null,
     period: 'monthly',
@@ -237,7 +237,7 @@ test('extra usage on a plan of windows, with no spend row: a window of its own',
   });
 });
 
-test("extra usage's reset (2026-12-01): an active spend row's, else an Enterprise seat's UTC month, else none", () => {
+test("extra usage's reset (2026-12-01): an active spend row's, else the plan's UTC month (2026-12-06), else none", () => {
   const extra = {
     extra_usage: { is_enabled: true, monthly_limit: 50000, used_credits: 285, utilization: 1, currency: 'USD' },
   };
@@ -247,7 +247,7 @@ test("extra usage's reset (2026-12-01): an active spend row's, else an Enterpris
 
   assert.deepEqual(
     [month.label, month.startsAt, month.resetsAt, month.period, month.used, month.limit],
-    ['extra usage · this month', '2026-12-01T00:00:00.000Z', '2027-01-01T00:00:00.000Z', 'monthly', 2.85, 500],
+    ['usage credits · this month', '2026-12-01T00:00:00.000Z', '2027-01-01T00:00:00.000Z', 'monthly', 2.85, 500],
     'the documented month: 00:00 UTC on the first, to the next first',
   );
 
@@ -257,9 +257,17 @@ test("extra usage's reset (2026-12-01): an active spend row's, else an Enterpris
     "December's last second, still December's",
   );
 
-  const [pro] = usageWindows(extra, { plan: 'pro', at: polled }).windows;
+  for (const plan of ['pro', 'max', 'team']) {
+    assert.deepEqual(
+      usageWindows(extra, { plan, at: polled }).windows,
+      [month],
+      `${plan}: the first, as Claude Code says`,
+    );
+  }
 
-  assert.deepEqual([pro.resetsAt, 'startsAt' in pro], [null, false], "a Pro plan's: documented nowhere, none");
+  const [unnamed] = usageWindows(extra, { at: polled }).windows;
+
+  assert.deepEqual([unnamed.resetsAt, 'startsAt' in unnamed], [null, false], 'a login that names no plan: none');
 
   const row = { kind: 'spend', group: 'monthly', resets_at: '2027-01-01T00:00:00Z', is_active: true };
   const [paired] = usageWindows({ ...extra, limits: [row] }, { plan: 'pro', at: polled }).windows;
@@ -282,6 +290,62 @@ test('extra usage switched off, or with no limit, is no window', () => {
       .windows,
     [],
   );
+});
+
+test('credits off with something spent (2026-12-07): the month keeps its window, off, till it is over', () => {
+  const polled = Date.UTC(2026, 11, 7, 2, 10);
+  const minor = amount => ({ amount_minor: amount, currency: 'USD', exponent: 2 });
+  const none = { is_enabled: false, monthly_limit: null, used_credits: null, utilization: null, currency: null };
+  const spend = { enabled: false, used: minor(501), limit: minor(500), balance: null };
+  const seen = (usage, at = polled) => usageWindows(usage, { plan: 'pro', at }).windows;
+
+  const gone = {
+    key: 'extra_usage',
+    label: 'usage credits · this month',
+    percent: 100,
+    resetsAt: '2027-01-01T00:00:00.000Z',
+    period: 'monthly',
+    startsAt: '2026-12-01T00:00:00.000Z',
+    used: 5.01,
+    limit: 5,
+    currency: 'USD',
+    off: true,
+  };
+
+  const ranOut = { is_enabled: false, monthly_limit: 500, used_credits: 501, utilization: 100, currency: 'USD' };
+
+  assert.deepEqual(seen({ extra_usage: ranOut, spend }), [gone], "extra usage's own numbers");
+  assert.deepEqual(seen({ extra_usage: none, spend }), [gone], "none there: the spend object's");
+  assert.deepEqual(seen({ extra_usage: { ...ranOut, used_credits: null, utilization: 0 }, spend }), [gone]);
+  assert.deepEqual(seen({ spend }), [gone], 'no extra_usage at all');
+
+  const bought = { ...spend, used: minor(500), limit: minor(4000) };
+
+  assert.deepEqual(
+    seen({ extra_usage: none, spend: bought }).map(win => [win.percent, win.used, win.limit, win.off]),
+    [[13, 5, 40, true]],
+    'what was bought gone before the cap: the share of the cap, as while they were on',
+  );
+
+  assert.deepEqual(
+    seen({ extra_usage: none, spend: { ...spend, used: minor(0) } }, Date.UTC(2027, 0, 1, 0, 1)),
+    [],
+    'the next month, nothing spent in it',
+  );
+
+  assert.deepEqual(seen({ extra_usage: none, spend: { ...spend, limit: null } }), [], 'no cap to be a share of');
+
+  const row = { kind: 'spend', group: 'monthly', percent: 100, resets_at: at, is_active: true };
+
+  assert.deepEqual(
+    seen({ extra_usage: none, spend, limits: [row] }).map(win => win.key),
+    ['spend:monthly'],
+    'the cap has its own row: not twice',
+  );
+
+  const on = { ...ranOut, is_enabled: true };
+
+  assert.equal('off' in seen({ extra_usage: on, spend: { ...spend, enabled: true } })[0], false, 'on: as it was');
 });
 
 test("an idle session's field gives no reset, its limits row one: the row's (2026-12-02, the review)", () => {
@@ -408,6 +472,50 @@ test('the windows over time: a point where the number moved, a run as its ends, 
   closeDb();
 });
 
+test('a limit reset ends the session it cuts short: over once the next began, hours before its own reset (2026-12-05)', async () => {
+  const { closeDb, initUsageStore, noteSamples, openDb, setTracking, usageHistory } = await import('../server.mjs');
+
+  closeDb();
+  assert.equal(await openDb(':memory:'), true);
+  initUsageStore();
+  setTracking({ usage: true });
+
+  const now = Date.now();
+  const step = 2 * 60_000;
+  const cutReset = new Date(now + 2 * 3600_000).toISOString(); // the session in force had two hours to go
+  const session = (percent, resetsAt) => [{ key: 'five_hour', label: 'session', percent, resetsAt }];
+
+  noteSamples(session(40, cutReset), now - 3 * step);
+  noteSamples(session(57, cutReset), now - 2 * step);
+  noteSamples(session(0, null), now - step); // the reset used: no session, so no reset given
+  assert.deepEqual(usageHistory('five_hour', 12, now - step).windows, [], 'no session after it yet: not over');
+
+  const nextReset = new Date(now + 5 * 3600_000).toISOString(); // a message: the next session
+  const began = now - 30_000;
+
+  noteSamples(session(1, nextReset), began);
+  assert.deepEqual(usageHistory('five_hour', 12, began - 1).windows, [], 'the next not begun by then');
+
+  assert.deepEqual(usageHistory('five_hour', 12, now).windows, [
+    {
+      resetsAt: new Date(Date.parse(cutReset)).toISOString(),
+      points: [
+        [now - 3 * step, 40, 0],
+        [now - 2 * step, 57, 1],
+      ],
+      cut: true,
+    },
+  ]);
+
+  // its own reset passed as well, later: still the one cut short; the window after it, over by the clock, is not
+  const [after, cut] = usageHistory('five_hour', 12, Date.parse(nextReset) + 3600_000).windows;
+
+  assert.equal(after.resetsAt, new Date(Date.parse(nextReset)).toISOString());
+  assert.equal(after.cut, undefined);
+  assert.equal(cut.cut, true);
+  closeDb();
+});
+
 test('a cap in money keeps its dollars: a change of the dollars alone is a point; no reset given, one series (2026-12-01)', async () => {
   const { closeDb, initUsageStore, noteSamples, openDb, setTracking, usageHistory, usageSamples } =
     await import('../server.mjs');
@@ -448,6 +556,24 @@ test('a cap in money keeps its dollars: a change of the dollars alone is a point
   ]);
 
   assert.deepEqual(usageHistory('extra_usage', 12, Date.now() + 365 * 86_400_000).windows, []);
+
+  // its month known (2026-12-06): what was polled in it with no reset is the month's, the month before's is not
+  const monthly = used => [
+    {
+      ...extra(used)[0],
+      startsAt: new Date(t0 + step / 2).toISOString(),
+      resetsAt: new Date(t0 + 20 * 86_400_000).toISOString(),
+    },
+  ];
+
+  noteSamples(monthly(31), t0 + 2 * step);
+
+  assert.deepEqual(usageSamples(monthly(31)).extra_usage, [
+    [t0 + step, 30, 1, 30, 100],
+    [t0 + 2 * step, 31, 1, 31, 100],
+  ]);
+
+  assert.deepEqual(usageSamples(extra(31)).extra_usage, [[t0, 25, 0, 25, 100]]);
 
   // the cap's month over: its dollars and its currency in the history
   const [over] = usageHistory('spend:monthly', 12, Date.parse(reset) + 3600_000).windows;

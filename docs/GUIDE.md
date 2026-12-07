@@ -87,15 +87,16 @@ setup file, and how the pictures are made.
   while the board has lost its server. In the app the trackpad bumps as a divider snaps; sounds, if you switch them
   on. All of it stills under the system's *reduce motion*.
 - 📊 **A status bar** — along the window's foot: the search, the connection, what asks you, the board's own update, the
-  faces on your PRs, your plan's limits as one glyph (the session a pie inside the ring of the fullest other window —
-  the week, a spend cap) — or, on a plan with a model's own week (Max, Fable's), a meter each: 5H, W, F —, keeping the
+  faces on your PRs, your plan's limits, a meter each (5H the session, W the week, F Fable's own week on a Max plan, $
+  usage credits) — or, on a plan with spend caps alone, the fullest one's `$` meter —, keeping the
   Mac awake (with the lid closed too, by Touch ID where sudo takes it), CPU and memory, and the time. A click on the
   usage opens its panel (a page on a tab steps aside for it): what is so (a limit reached and when it is back, else
   the window furthest ahead of its clock), each window's use against an even pace (where it would be by now, spent
-  evenly) — in dollars for a cap in money; extra usage on an Enterprise seat by the month Anthropic documents, from
-  00:00 UTC on the 1st —, its graph over time — up to now or the whole window, a click on its *now*; to what is in it
+  evenly) — in dollars for a cap in money; usage credits by the calendar month, from 00:00 UTC on the 1st, with what
+  is left of those you bought (Pro and Max, once Settings › Usage asks for it), and there till the month is over once
+  you spent from them, run out or turned off —, its graph over time — up to now or the whole window, a click on its *now*; to what is in it
   or to the cap, a click on its top — and the windows before it (‹ ›), the week by product, and your chats' tokens by
-  project. Nothing in it is a forecast: every number is the usage call's or the clock's.
+  project. Nothing in it is a forecast: every number is Anthropic's answer or the clock's.
 - 🎭 **A new chat as an agent** — ⌥⌘N's *＋ new chat* (and its *new chat — no folder*) ends its line with *as Claude ▾*: click it, or type `@`, for the
   agents a chat there can be — the folder's own (`.claude/agents`), yours, your plugins' and Claude Code's — and ⏎ takes
   one: the chat runs as it from its first word (`claude --agent`), its prompt, tools and model. The next new chat in that
@@ -407,7 +408,7 @@ with its key (`key`) and VS Code Web's token (`vsweb-token`). What Settings › 
 a SQLite file readable by you alone (Node 22.13 or later; an older one keeps none and says why there).
 
 **What leaves your machine**: only `gh` (PR states, clones), the plan-usage call (while a page shows it, and on its
-own while Settings › Usage keeps it), Jira (once you set it up), the
+own while Settings › Usage keeps it), with it your usage credits' balance (once you turn it on there), Jira (once you set it up), the
 chat's GitHub calls (once you join one — with none, a look for an invitation every ten minutes) and, for a GIF a
 message links, its host's (Giphy, Tenor, Imgur), a `git
 fetch` of the board's own checkout every half hour (its updates) and, with VS Code installed, an hourly look at VS

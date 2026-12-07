@@ -29,6 +29,8 @@ import {
 } from '../update.mjs';
 import { forgetTokens, tokensByDay, tokensKept, tokensSince, trackingChanged } from '../tokens.mjs';
 import {
+  askCredits,
+  forgetCredits,
   forgetUsage,
   holdGap,
   planUsage,
@@ -165,6 +167,8 @@ export async function usageRoute(req, res, url, path) {
     saveState();
     trackingChanged(before); // a kind turned off: what it kept deleted (2026-12-01)
     if (before.usage && !tracking.usage) forgetUsage();
+    if (before.credits && !tracking.credits) forgetCredits();
+    if (!before.credits && tracking.credits) askCredits(); // now, not at the next poll (2026-12-06)
     if (TRACKING_KINDS.some(kind => before[kind] && !tracking[kind])) scrubDb(); // …off the disk too (2026-12-03)
     if (usagePollMin !== pollBefore) holdGap(everyBefore); // its first poll joins the last on the old clock
     if (usagePollMin !== pollBefore || (!before.usage && tracking.usage)) pollSoon(); // on the new clock, at once

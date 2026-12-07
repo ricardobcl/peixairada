@@ -128,81 +128,44 @@ const untilReset = iso => {
 const uTip = win => {
   const gone = uPace(win);
 
-  return `${win.label}: ${win.percent}% used${win.limit != null ? ` — ${uSpent(win)}` : ''}${gone != null ? ` · even pace ${Math.round(gone * 100)}% by now` : ''}${win.resetsAt ? ` · resets ${new Date(win.resetsAt).toLocaleString()}` : ''}`;
+  return `${win.label}: ${win.percent}% used${win.limit != null ? ` — ${uSpent(win)}` : ''}${uLeftOn(win) ? ` · ${uLeft()} of those bought` : ''}${win.off ? ' · off now' : ''}${gone != null ? ` · even pace ${Math.round(gone * 100)}% by now` : ''}${win.resetsAt ? ` · resets ${new Date(win.resetsAt).toLocaleString()}` : ''}`;
 };
 
-// ---- the bar's glyph and the panel (2026-11-29): the session back, every number the endpoint's or the clock's ----------
-// The glyph (round one's A3): the session a pie inside a ring, the ring the fullest of the other windows that reset —
-// the week, a cap in money —, their numbers after it in the same order, inside out; a plan with a model's own week has
-// the meters instead (`usageSeg`, 2026-12-03). The panel (B1): what is so, said first — a limit reached and when it is
+// ---- the bar's meters and the panel (2026-11-29): the session back, every number the endpoint's or the clock's ----------
+// The segment (`usageSeg`, 2026-12-06): a meter per window on a plan with a session or a week; on one with caps in money
+// alone the fullest cap's meter, tagged $ as extra usage's is. The panel (B1): what is so, said first — a limit reached and when it is
 // back, else the window furthest ahead of its clock, else the one in force —, a row per window, the window's polled
 // samples against its clock, the week by product, this machine's chats' token counts by project, the usage credits.
 // Nothing is forecast: "ahead of pace" is used past an even pace — where a window would be now, spent evenly: the share
 // of its time gone, as a share of the limit (each row's "even pace", its bar's tick, the graph's diagonal) —, both
 // known now.
-const uRingWin = ws =>
-  ws.filter(win => win.key !== 'five_hour').sort((one, two) => two.percent - one.percent)[0] || null;
 
-const uArc = (radius, from, to) => {
-  const at = turn => [9 + radius * Math.sin(2 * Math.PI * turn), 9 - radius * Math.cos(2 * Math.PI * turn)];
-  const [ax, ay] = at(from);
-  const [bx, by] = at(Math.min(to, from + 0.9999));
+// The session, the week, a model's own week (2026-12-03): Fable's, Opus's, Sonnet's — a Max plan's
+const uSessionOrWeek = win => uNamed(win) || /^limits:weekly_scoped:/.test(win.key || '');
 
-  return `M${ax.toFixed(2)} ${ay.toFixed(2)}A${radius} ${radius} 0 ${to - from > 0.5 ? 1 : 0} 1 ${bx.toFixed(2)} ${by.toFixed(2)}`;
-};
+const uMeter = win =>
+  sbMeter(
+    uShort(win),
+    win.percent,
+    `${win.percent}%`,
+    uColor(win.percent),
+    uTip(win),
+    `${hotMark(win.percent)}${rn(`bu:${win.key}`, win.percent)}%`,
+  );
 
-/** The two-ring glyph, 18 px: the ring a window's arc on its track, the pie in it the session. */
-function usageGlyph(ring, inner) {
-  const part = win => Math.max(0, Math.min(100, win.percent)) / 100;
-
-  const arc = ring
-    ? part(ring) >= 0.999
-      ? `<circle cx="9" cy="9" r="7" fill="none" stroke="${uColor(ring.percent)}" stroke-width="2.2"/>`
-      : part(ring) > 0
-        ? `<path d="${uArc(7, 0, part(ring))}" fill="none" stroke="${uColor(ring.percent)}" stroke-width="2.2"/>`
-        : ''
-    : '';
-
-  const pie = inner
-    ? part(inner) >= 0.999
-      ? `<circle cx="9" cy="9" r="3.9" fill="${uColor(inner.percent)}"/>`
-      : part(inner) > 0
-        ? `<path d="M9 9L9 5.1${uArc(3.9, 0, part(inner)).replace(/^M[^A]+/, '')}Z" fill="${uColor(inner.percent)}"/>`
-        : ''
-    : '';
-
-  return `<svg class="ug" width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><circle cx="9" cy="9" r="7" fill="none" stroke="var(--utrack)" stroke-width="2.2"/>${arc}${inner ? '<circle cx="9" cy="9" r="3.9" fill="var(--utrack)"/>' : ''}${pie}</svg>`;
-}
-
-// A model's own week (2026-12-03): Fable's, Opus's, Sonnet's — a Max plan's
-const uModelWeek = win => /^seven_day_(opus|sonnet)$|^limits:weekly_scoped:/.test(win.key || '');
-
-/** The bar's segment. A plan with a model's own week has a meter per window, its tag, a pie, its percent — 5H, W, F, as
- *  the bar had them before the glyph (2026-12-03): the glyph's two numbers left a model's week out, and a number beside
- *  the ring without a ring of its own read as nothing. Any other plan, the glyph: the session's number and the ring's. */
+/** The bar's segment. A plan with a session or a week has a meter per window, its tag, a pie, its percent — 5H, W, F, $
+ *  (a Max plan's 2026-12-03, every such plan's 2026-12-06): two numbers after one glyph did not say which was which. A
+ *  plan with caps in money alone has the fullest one's meter alone, tagged $ as extra usage's is (2026-12-06): a meter
+ *  each would all be tagged $. */
 function usageSeg(ws) {
-  if (ws.some(uModelWeek)) {
+  if (ws.some(uSessionOrWeek)) {
     return ws
-      .filter(win => !uGrant(win)) // a credit grant in the tooltip, as with the glyph
-      .map(win =>
-        sbMeter(
-          uShort(win),
-          win.percent,
-          `${win.percent}%`,
-          uColor(win.percent),
-          uTip(win),
-          `${hotMark(win.percent)}${rn(`bu:${win.key}`, win.percent)}%`,
-        ),
-      )
+      .filter(win => !uGrant(win)) // a credit grant in the tooltip
+      .map(uMeter)
       .join('');
   }
 
-  const inner = ws.find(win => win.key === 'five_hour') || null;
-  const ring = uRingWin(ws);
-  const num = (win, key) => `<b>${hotMark(win.percent)}${rn(`bu:${key}`, win.percent)}</b>`;
-  const shown = [inner, ring].filter(Boolean);
-
-  return `${usageGlyph(ring, inner)}<span class="un">${shown.map((win, index) => num(win, index ? 'ring' : 'in')).join('<s>·</s>')}%</span><span class="vh">${esc(shown.map(win => `${win.label} ${win.percent}%`).join(', '))}</span>`;
+  return uMeter([...ws].sort((one, two) => two.percent - one.percent)[0]);
 }
 
 const uWhenAt = ts => {
@@ -235,9 +198,12 @@ const uLimitName = win =>
         ? 'spend cap'
         : `${win.label.replace(/^week · (.+)$/, '$1’s week')} limit`;
 
-/** What is so, in a sentence: a limit reached, else the window furthest ahead of its clock, else the one in force. */
+/** What is so, in a sentence: a limit reached, else the window furthest ahead of its clock, else the one in force. Usage
+ *  credits that are off (2026-12-07) keep their row till the month is over, and are what is so only with no other
+ *  window: the session and the week are what Claude goes by. */
 function uVerdict(ws) {
-  const timed = ws.filter(win => uPace(win) != null);
+  const on = ws.filter(win => !win.off);
+  const timed = (on.length ? on : ws).filter(win => uPace(win) != null);
 
   if (!timed.length) return null;
   const full = timed.find(win => win.percent >= 100);
@@ -266,10 +232,20 @@ function uVerdict(ws) {
   };
 }
 
+/** A row's reset: when, and in how long. A week off or more, the day and the days alone (2026-12-06): a month's cap has its
+ *  dollars before it, and with the hours the line broke in two; the tooltip has the time. */
+const uResets = iso => {
+  const days = Math.floor((new Date(iso) - Date.now()) / 86_400_000);
+
+  return days >= 7
+    ? `resets ${fmtDate(new Date(iso))} · in ${days}d`
+    : `resets ${whenSay(iso)} · in ${untilReset(iso)}`;
+};
+
 const uRow = win => {
   const gone = uPace(win);
 
-  return `<div class="uw" title="${esc(uTip(win))}"><div class="l1"><span class="n">${esc(win.label)}</span><span class="p">${hotMark(win.percent)}${win.percent}%</span></div><span class="ubar"><i style="width:${Math.min(100, win.percent)}%;--u:${uColor(win.percent)}"></i>${gone != null ? `<b style="left:${(gone * 100).toFixed(1)}%"></b>` : ''}</span><div class="l3"><span>${win.limit != null ? `${esc(uSpent(win))} · ` : ''}${win.resetsAt ? `resets ${esc(whenSay(win.resetsAt))} · in ${untilReset(win.resetsAt)}` : uNamed(win) ? 'not started' : 'runs out, no reset'}</span><span>${gone != null ? `<i class="upk"></i>even pace ${Math.round(gone * 100)}%` : ''}</span></div></div>`;
+  return `<div class="uw" title="${esc(uTip(win))}"><div class="l1"><span class="n">${esc(uLeftOn(win) ? `usage credits · ${uLeft()}` : win.label)}</span><span class="p">${hotMark(win.percent)}${win.percent}%</span></div><span class="ubar"><i style="width:${Math.min(100, win.percent)}%;--u:${uColor(win.percent)}"></i>${gone != null ? `<b style="left:${(gone * 100).toFixed(1)}%"></b>` : ''}</span><div class="l3"><span>${win.limit != null ? `${esc(uSpent(win))} · ` : ''}${win.resetsAt ? esc(uResets(win.resetsAt)) : uNamed(win) ? 'not started' : 'runs out, no reset'}</span><span>${gone != null ? `<i class="upk"></i>even pace <span class="upn">${Math.round(gone * 100)}%</span>` : ''}</span></div></div>`;
 };
 
 /** A round top for a graph: 1, 2 or 5 of a power of ten, at or over `most`. */
@@ -467,7 +443,7 @@ function uGraph(win, points = [], { live = false } = {}) {
     ? `<text x="${floorAt[0]}" y="${y1 - 2}" text-anchor="${floorAt[1]}" class="ev">${esc(zeroSaid)}</text>`
     : '';
 
-  return `<div class="ugbox"><svg class="ugr" viewBox="0 0 320 100" role="img" aria-label="${esc(`${win.label}: ${points.length} polled samples since ${sayFrom(from)}${far ? ', up to now' : ''}${money && last?.[3] != null ? `, ${uMoney(last[3], win.currency)} of ${uMoney(cap, win.currency)} at the last` : ''}${topSaid ? `, drawn to ${topSaid}` : ''}`)}">${inkDefs}<line x1="${x0}" x2="${x1}" y1="${y0}" y2="${y0}" class="g"/><line x1="${x0}" x2="${x1}" y1="${(y0 + y1) / 2}" y2="${(y0 + y1) / 2}" class="g"/><line x1="${x0}" x2="${x1}" y1="${y1}" y2="${y1}" class="ax"/>${even}${ends && !far && Date.now() <= end ? `<line x1="${now.toFixed(1)}" x2="${now.toFixed(1)}" y1="${y0 - 4}" y2="${y1}" class="now"/>` : ''}${gaps ? `<path d="${gaps}" class="gap" style="--u:url(#ugk)"/>` : ''}${line ? `<path d="${line}" class="ln" style="--u:url(#ugk)"/>` : ''}${zero ? `<circle cx="${x0}" cy="${y1}" r="1.6" class="dt zero" style="--u:${uColor(0)}"/>` : ''}${dots.map(point => `<circle cx="${xAt(point[0]).toFixed(1)}" cy="${yAt(share(point)).toFixed(1)}" r="1.6" class="dt" style="${ink(point)}"/>`).join('')}${last ? `<circle cx="${lastX.toFixed(1)}" cy="${yAt(share(last)).toFixed(1)}" r="3" class="end" style="${ink(last)}"/>` : ''}${floorWord}<text x="${x0}" y="97">${esc(sayFrom(from))}</text><text x="${x1}" y="97" text-anchor="end">${esc(ends && !far ? say(end) : 'now')}</text>${dollars}</svg>${heightWord}</div>`;
+  return `<div class="ugbox"><svg class="ugr" viewBox="0 0 320 100" role="img" aria-label="${esc(`${win.label}: ${points.length} polled samples since ${sayFrom(from)}${far ? ', up to now' : ''}${money && last?.[3] != null ? `, ${uMoney(last[3], win.currency)} of ${uMoney(cap, win.currency)} at the last` : ''}${topSaid ? `, drawn to ${topSaid}` : ''}`)}">${inkDefs}<line x1="${x0}" x2="${x1}" y1="${y0}" y2="${y0}" class="g"/><line x1="${x0}" x2="${x1}" y1="${(y0 + y1) / 2}" y2="${(y0 + y1) / 2}" class="g"/><line x1="${x0}" x2="${x1}" y1="${y1}" y2="${y1}" class="ax"/>${even}${live && ends && !far && Date.now() <= end ? `<line x1="${now.toFixed(1)}" x2="${now.toFixed(1)}" y1="${y0 - 4}" y2="${y1}" class="now"/>` : ''}${gaps ? `<path d="${gaps}" class="gap" style="--u:url(#ugk)"/>` : ''}${line ? `<path d="${line}" class="ln" style="--u:url(#ugk)"/>` : ''}${zero ? `<circle cx="${x0}" cy="${y1}" r="1.6" class="dt zero" style="--u:${uColor(0)}"/>` : ''}${dots.map(point => `<circle cx="${xAt(point[0]).toFixed(1)}" cy="${yAt(share(point)).toFixed(1)}" r="1.6" class="dt" style="${ink(point)}"/>`).join('')}${last ? `<circle cx="${lastX.toFixed(1)}" cy="${yAt(share(last)).toFixed(1)}" r="3" class="end" style="${ink(last)}"/>` : ''}${floorWord}<text x="${x0}" y="97">${esc(sayFrom(from))}</text><text x="${x1}" y="97" text-anchor="end">${esc(ends && !far ? say(end) : 'now')}</text>${dollars}</svg>${heightWord}</div>`;
 }
 
 // Which window the graph shows (2026-12-01): a tab per window in force, and ‹ › through that key's windows that are over,
@@ -486,11 +462,18 @@ const uGraphs = {
 
 const uHist = {}; // key → { at, windows: [{ resetsAt, points }], asking }
 
-async function loadHistory(key) {
-  const kept = (uHist[key] ||= { at: 0, windows: [] });
+// one window, a second's jitter apart; windows reset hours apart (the server's ROLL_MS)
+const U_SAME_MS = 10 * 60_000;
+const uSameReset = (one, two) => Math.abs(Date.parse(one) - Date.parse(two)) <= U_SAME_MS;
 
-  if (kept.asking || Date.now() - kept.at < 10 * 60_000) return;
-  kept.asking = true;
+/** A key's windows that are over — asked again each 10 min, and at once when the window in force is another than at
+ *  the last ask: a limit reset begins a new one and the one it cut short is over (2026-12-05). */
+async function loadHistory(key, current) {
+  const kept = (uHist[key] ||= { at: 0, windows: [] });
+  const moved = !!kept.for && !!current && !uSameReset(kept.for, current);
+
+  if (kept.asking || (Date.now() - kept.at < 10 * 60_000 && !moved)) return;
+  Object.assign(kept, { asking: true, for: current });
 
   try {
     Object.assign(kept, {
@@ -591,8 +574,12 @@ function uGraphHtml(ws, lead) {
 
   const win = timed.find(found => found.key === uGraphs.key);
 
-  loadHistory(win.key);
-  const past = uHist[win.key]?.windows || [];
+  loadHistory(win.key, win.resetsAt);
+
+  // never the window in force among them: asked while another was (2026-12-05)
+  const past = (uHist[win.key]?.windows || []).filter(
+    over => !win.resetsAt || !over.resetsAt || !uSameReset(over.resetsAt, win.resetsAt),
+  );
 
   uGraphs.back = Math.min(uGraphs.back, past.length);
   const old = uGraphs.back ? past[uGraphs.back - 1] : null;
@@ -629,7 +616,7 @@ function uGraphHtml(ws, lead) {
     ? `<button type="button" class="ugw" data-ugspan title="${esc(uGraphs.far ? `Show the ${uWhole(shown).slice(6)} whole, to its reset` : 'Show it up to now')}">${esc(uGraphs.far ? 'now' : uWhole(shown))}</button>`
     : `<b class="ugw">${esc(span)}</b>`;
 
-  return `<div class="ugraph"><div class="ugt">${timed.map(found => `<button type="button" data-ug="${esc(found.key)}" aria-pressed="${found === win}">${esc(found.label)}</button>`).join('')}<span class="ugn"><button type="button" data-ugs="1" title="The window before" aria-label="The window before"${uGraphs.back >= past.length ? ' disabled' : ''}>‹</button>${when}<button type="button" data-ugs="-1" title="The window after" aria-label="The window after"${uGraphs.back ? '' : ' disabled'}>›</button></span></div>${graph}<div class="ugc">${points.length ? `${points.length} point${points.length === 1 ? '' : 's'} · a poll every ${uEvery()}, a run kept as its ends` : `polled every ${uEvery()}`}${old ? ` · ended at ${esc(shown.used != null && shown.limit != null ? `${uMoney(shown.used, shown.currency)} of ${uMoney(shown.limit, shown.currency)}` : `${shown.percent}%`)}` : ''}</div></div>`;
+  return `<div class="ugraph"><div class="ugt">${timed.map(found => `<button type="button" data-ug="${esc(found.key)}" aria-pressed="${found === win}">${esc(found.label)}</button>`).join('')}<span class="ugn"><button type="button" data-ugs="1" title="The window before" aria-label="The window before"${uGraphs.back >= past.length ? ' disabled' : ''}>‹</button>${when}<button type="button" data-ugs="-1" title="The window after" aria-label="The window after"${uGraphs.back ? '' : ' disabled'}>›</button></span></div>${graph}<div class="ugc">${points.length ? `${points.length} point${points.length === 1 ? '' : 's'} · a poll every ${uEvery()}, a run kept as its ends` : `polled every ${uEvery()}`}${old ? ` · ${old.cut ? 'cut short' : 'ended'} at ${esc(shown.used != null && shown.limit != null ? `${uMoney(shown.used, shown.currency)} of ${uMoney(shown.limit, shown.currency)}` : `${shown.percent}%`)}` : ''}</div></div>`;
 }
 
 function uProductsHtml() {
@@ -908,11 +895,43 @@ $('#utable').addEventListener('click', event => {
   if (event.target.closest('#utClose')) $('#utable').close();
 });
 
+// The usage credits bought (2026-12-06): what is left of them, where the server could read it — they can run out before
+// the month's cap does, and are no share of it: the bar and the pace are the cap's. On the cap's own row, in its name; with
+// no cap, a row of their own.
+const uLeft = () => {
+  const credits = usage.data?.credits;
+
+  return credits?.enabled && credits.balance != null ? `${uMoney(credits.balance, credits.currency)} left` : '';
+};
+
+const uLeftOn = win => win.key === 'extra_usage' && !!uLeft();
+const uLeftAlone = () => !!uLeft() && !usage.data.windows.some(uLeftOn);
+
+function uLeftRow() {
+  const { used, limit, currency } = usage.data.credits;
+
+  return `<div class="uw uleft" title="What is left of the usage credits you bought: Claude goes on with them past a plan limit"><div class="l1"><span class="n">usage credits · ${esc(uLeft())}</span></div>${limit == null && used != null ? `<div class="l3"><span>${esc(uMoney(used, currency))} used · no monthly cap</span></div>` : ''}</div>`;
+}
+
+/** The panel's rows: the session first, a grant last, then the credits with no cap to be on. */
+function uRows(ws) {
+  const order = [...ws].sort(
+    (one, two) => (one.key === 'five_hour' ? -1 : two.key === 'five_hour' ? 1 : 0) || +uGrant(one) - +uGrant(two),
+  );
+
+  return order.map(uRow).join('') + (uLeftAlone() ? uLeftRow() : '');
+}
+
 function uCreditsHtml() {
   const credits = usage.data?.credits;
 
-  if (!credits) return '';
-  return `<div class="ucred"><span>Usage credits ${credits.enabled ? '<b>on</b>' : 'off'}</span><span>${credits.enabled ? (credits.used != null ? `${esc(uMoney(credits.used, credits.currency))} used${credits.limit != null ? ` of ${esc(uMoney(credits.limit, credits.currency))}` : ''}` : '') : 'Claude waits at a limit'}</span></div>`;
+  const row = usage.data?.windows.some(win => win.key === 'extra_usage');
+
+  // said in the rows (2026-12-06): what is left, or the month's cap and what was spent of it — that they are off here
+  if (!credits || uLeft() || (credits.enabled && row)) return '';
+  const spent = !row && credits.used > 0 ? `${esc(uMoney(credits.used, credits.currency))} used · ` : ''; // off, no cap to have a row (2026-12-07)
+
+  return `<div class="ucred"><span>Usage credits ${credits.enabled ? '<b>on</b>' : 'off'}</span><span>${credits.enabled ? (credits.used != null ? `${esc(uMoney(credits.used, credits.currency))} used${credits.limit != null ? ` of ${esc(uMoney(credits.limit, credits.currency))}` : ''}` : '') : `${spent}Claude waits at a limit`}</span></div>`;
 }
 
 /** The panel in its own box (2026-12-01, the review): redrawn when its own markup changes, never with the bar's machine
@@ -945,13 +964,9 @@ function usagePanel() {
   if (!ws.length) return '';
   const verdict = uVerdict(ws.filter(win => !uGrant(win)));
 
-  const order = [...ws].sort(
-    (one, two) => (one.key === 'five_hour' ? -1 : two.key === 'five_hour' ? 1 : 0) || +uGrant(one) - +uGrant(two),
-  );
-
   const asked = usage.data.fetchedAt ? hhmm(usage.data.fetchedAt) : '';
 
-  return `<div class="sbpanel upan"><div class="uhd"><span>plan usage</span><span>${usage.err ? `kept from ${esc(asked)}` : `asked ${esc(asked)}`}</span></div>${usage.err ? `<div class="uerr">${esc(usage.err)}${usage.retryAt ? ` · asking again ${esc(uWhenAt(usage.retryAt))}` : ''}</div>` : ''}${verdict ? `<div class="uverd"><b>${esc(verdict.head)}</b><span>${esc(verdict.say)}</span></div>` : ''}<div class="uws">${order.map(uRow).join('')}</div>${uTrackHtml()}${uGraphHtml(
+  return `<div class="sbpanel upan"><div class="uhd"><span>plan usage</span><span>${usage.err ? `kept from ${esc(asked)}` : `asked ${esc(asked)}`}</span></div>${usage.err ? `<div class="uerr">${esc(usage.err)}${usage.retryAt ? ` · asking again ${esc(uWhenAt(usage.retryAt))}` : ''}</div>` : ''}${verdict ? `<div class="uverd"><b>${esc(verdict.head)}</b><span>${esc(verdict.say)}</span></div>` : ''}<div class="uws">${uRows(ws)}</div>${uTrackHtml()}${uGraphHtml(
     ws.filter(win => !uGrant(win)),
     verdict?.win,
   )}${uProductsHtml()}${uProjectsHtml()}${uCreditsHtml()}</div>`;

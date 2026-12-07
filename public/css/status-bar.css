@@ -80,6 +80,19 @@
   background: var(--ink);
   opacity: 0.4;
 }
+/* its number right-aligned in a box as wide as 100 %, an unseen copy setting the width: the tick and its words at one
+   x from row to row, whatever the digits (2026-12-06) */
+#sbar .uw .l3 .upn {
+  display: inline-block;
+  text-align: right;
+}
+#sbar .uw .l3 .upn::before {
+  content: '100%';
+  display: block;
+  height: 0;
+  overflow: hidden;
+  visibility: hidden;
+}
 #sbar .ubar {
   position: relative;
   height: 5px;
@@ -621,20 +634,6 @@
 }
 #sbar .us.stale {
   opacity: 0.55;
-}
-/* the glyph (2026-11-29): the session a pie inside the fullest other window's ring, the two numbers after it */
-#sbar .us .ug {
-  display: block;
-  flex: none;
-}
-#sbar .us .un b {
-  color: var(--ink);
-  font-weight: 650;
-}
-#sbar .us .un s {
-  text-decoration: none;
-  opacity: 0.6;
-  margin: 0 4px;
 }
 #sbar .us .unote {
   max-width: 220px;

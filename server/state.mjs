@@ -110,7 +110,8 @@ export function setNotificationsOn(value) {
 // What the board keeps of your usage (2026-12-01), each off until you turn it on in Settings › Usage: `usage` the plan's
 // limits polled over time (and the server polling for them with no page open), `tokens` each reply's four counts and
 // its chat, and with it `names` each chat's name, `projects` its folder and project and `model` each reply's model.
-export const TRACKING_KINDS = ['usage', 'tokens', 'names', 'projects', 'model'];
+// `credits` (2026-12-06) is a call rather than a record: what is left of the usage credits, asked beside the usage.
+export const TRACKING_KINDS = ['usage', 'credits', 'tokens', 'names', 'projects', 'model'];
 export let tracking = Object.fromEntries(TRACKING_KINDS.map(kind => [kind, false]));
 
 // what hangs off the tokens: on only with them

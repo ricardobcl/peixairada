@@ -100,7 +100,7 @@ npm run scenarios                   # all of them, one at a time, with a verdict
 | PRs mentioned | `pr-link` lines, GitHub pull URLs *and short references* in user/assistant text, newest first; `gh api graphql`, batched. **Not Claude's listing** (`LIST_MIN`: ten, most unheard of: `prsHeard`); **a `gh pr create`'s output is its own** (`noteOpened`); past `MAX_PRS` the oldest only heard of goes aside (`prsGone`). **A short reference** (2026-10-06, `refsIn`): `#12` the checkout's repo (`ghRepoOf`, a worktree followed), `widgets#12` the org of the checkout's root, `acme/widgets#12`, `widgets #12` under a root, a list after one on its line; none in code, a link's text, a URL or after *step*… (`COUNTED`). **On the chat only once GitHub finds a PR there** (`shownPr`); a bare one not when merged or closed and opened `REF_AGE_MS` before it was said (`pastRef`); NOT_FOUND lets it go (`forgetRef`, `noPr`). → `pr-refs.test.mjs`. **Taken off** (2026-10-11, `unlinkPr`, `…/unlink`, `unlinked`), off but for a word of yours after. → `header-prs.mjs` |
 | Jira tickets named | `KEY-123` in prose (inline code counts, fenced not), `…/browse/KEY-123` links and the chat's `gitBranch` — `ticketsIn`, `noteTickets`, `noteBranchTicket` → `s.tickets`. **A bare key is asked about only when its project is the site's** (`jiraProjects`, hourly; none before they are known, an answer from before a reset dropped, `jiraGen`) and **shown only once Jira answered** (`shownTickets`); one Jira lacks is let go (`noTicket`). Basic auth: setup.jira `{site, email}`, the token `JIRA_API_TOKEN`'s, else the keychain item *peixAIrada Jira*; polled as PRs (`prEvery`). → `jira.test.mjs` |
 | Branch moved under it | (2026-10-13) `gitBranch` on every line (`HEAD` detached): a change in the same folder no git command of the chat's own explains is held (`noteBranch` → `s.driftDue`) and judged `MOVE_SLACK_MS` on (`settleDrift`, a timer too) — only then shown or alerted. Its own: one that can change the branch (`GIT_MOVE_RE`, the subcommand whole) in its Bash, a sidechain's, a `!` one, a sub-agent's (`agentsMoved`): in the hour before, since the old branch's run naming the new one, or later in the message naming it (`ownMove`). Through `HEAD` and back is none; your prompt clears it (`branchHeard`, `headOk`). The disk: each live chat's checkout's HEAD file on the poll (a worktree's own), a move judged `MOVE_SLACK_MS` after the first look (a chat at work: once a line of its own came, `DISK_HOLD_MS` at most; the boot at once, silent), against the branch before a held move (`sweepHeads`, `noteHead` → `headNow`, `diskDrift`, `peers`). Summary `drift` (live chats, not set aside — `driftOf`), `headNow`; a `drift` alert for a chat at work (`driftNotify`); the chip clicked sets it aside (`driftAcks`, `POST /api/sessions/:id/drift`). → `drift.test.mjs`, `branch-drift.mjs` |
-| Plan usage | `…/api/oauth/usage`, Claude Code's token, never the page's; `USAGE=off`; `usageWindows`. **Kept by Settings › Usage's five switches, off at first** (`tracking`; one off deletes its own, at boot too). **Tokens**: a reply once by id; `TOKENS_FIRST_MS` back, then appends, a `SLICE` a turn; positions by `fileKey` (2026-12-03). Keyed: `/api/usage` (`/history`), `/api/tracking` (`/forget`), `/api/tokens` (`/days`). A failure keeps the numbers (`.stale`). Nothing estimated. → `tracking`, `tokens-scan`, `usage-ask` tests, `usage-bar.mjs` |
+| Plan usage | `…/api/oauth/usage`, Claude Code's token, never the page's; `USAGE=off`; `usageWindows`. **Kept by Settings › Usage's six switches, off at first** (`tracking`; one off deletes its own, at boot too). **Tokens**: a reply once by id; `TOKENS_FIRST_MS` back, then appends, a `SLICE` a turn; positions by `fileKey` (2026-12-03). **A window is over at its reset or the next's start** (`usageHistory`, `cut`; 2026-12-05). A failure keeps the numbers (`.stale`). Nothing estimated. **Credits left** (2026-12-06; `creditsLeft`): its switch's; off, spent from, the month's row stays (`off`, 2026-12-07). → `usage*`, `tracking`, `usage-*.mjs` |
 | Chat from the board | a holder runs `claude --resume <id>` or `claude` in the chat's cwd through `RUN_SHELL`, tied to its session by pid. **A folder whose Taskfile launches claude** starts new chats as `task <name>` (`GET /api/launchers?cwd=`, `task --list --json` cached by mtime, `TASK_BIN`; `POST /api/terminals {cwd, task}`) — only where Claude Code trusts the folder or one above it to the repo's root (2026-10-16, 2026-11-06; `claudeTrusts`, `CLAUDE_JSON`): claude is a *descendant* of the PTY's pid, as under a wrapper that does not exec (2026-11-04; `untied`), found by `ps` (`linkTermToRegistry`, `t.claudePid`), the launcher's name kept (`noteEnv` → `s.env`); a resume never goes through task. **`/clear` or `/resume` in a drawer** gives the pid a new session id: `linkTermToRegistry` moves the holder and its live zsh holders, pushing **both** chats (`terminal` event). **A /clear ticks the chat it left done** (2026-10-10; `clearedFrom`, `tickCleared`): once the new transcript begins with the command at or after the old one's last word; not a /resume or a fork. → `clear-done.test.mjs` |
 
 **Never written: anything under `~/.claude`.** The fake claude refuses the real one too (by device and inode, at
@@ -173,7 +173,7 @@ CLAUDE_DIR or above). A chat's folder in it is refused where the board would wri
   — the app's server has a bare PATH; `<NAME>_BIN` overrides; a file it can run, looked for again a minute after none
   was found. The agent's PATH is the installing shell's, then the system's. **The network calls**: `gh` (PRs, a PR's
   diff), `git` to a checkout's origin when a PR's diff or a worktree is asked (`GIT_TERMINAL_PROMPT=0`), the usage
-  endpoint (`planUsage`), Jira once the setup names a site (`jiraAsk`; `GET /api/jira` says only where its token is),
+  endpoints (`planUsage`), Jira once the setup names a site (`jiraAsk`; `GET /api/jira` says only where its token is),
   GitHub's REST API for the chat (and GIF hosts), Instagram and `claude -p` for lunch, VS Code's update service,
   Homebrew when Zed is picked and missing.
 * **VS Code Web wants the board's token** (2026-10-16; `vsweb-token` in the state folder, 0600): the page gets it from
@@ -462,7 +462,7 @@ CLAUDE_DIR or above). A chat's folder in it is refused where the board would wri
   chat never shown). Done chats never. On, the list is narrowed before anything counts it, every match shows (the
   heads `.still`, unfoldable), the caught-up head is not drawn, and an empty list says so. No *Your move* (2026-11-25).
   → `seen.test.mjs`, `lanes.mjs`.
-* **Pinned** (2026-11-24, round XXX; named 2026-11-25, `prio` in the code; `prefs.prio`, on; the server's `priority`, `PUT
+* **Pinned** (2026-11-24; named 2026-11-25, `prio` in the code; `prefs.prio`, on; the server's `priority`, `PUT
   /api/priority`, a `priority` event): a section over every lane, the project in view's chats in that order and in no lane
   (`secIds`, `secCards`), numbered (`cardHtml`'s `slot`, `.inprio`), a tick dimming one in place (`.pdone`, Clear done),
   its head a tally; none pinned, none but in focus or a card held (`renderSessionList.zone`, a line to drop on). In and
@@ -471,7 +471,7 @@ CLAUDE_DIR or above). A chat's folder in it is refused where the board would wri
   move one among those shown (`secList`, `prioMove`), said in `#prioSay`. **Focus** is `FILTERS.prio` (⌥⌘U,
   `prioFocus`): the section alone, `cueDraw`'s tab; the rest held but questions (`quietNow`, `onAlert`), its catch on the
   way out (`focusCatch`). A /clear carries a slot (`loadRegistry`). → `pinned.mjs`, `priority.test.mjs`.
-* **Snooze** (2026-11-24, round XXX; the server's `snoozed`, `woke` → `snooze`, `wokeAt`; `POST …/snooze {until | on, pr |
+* **Snooze** (2026-11-24; the server's `snoozed`, `woke` → `snooze`, `wokeAt`; `POST …/snooze {until | on, pr |
   undo}`): rank `snoozed`, a lane after Done, folded (`prefs.zzLane`), soonest first; counted nowhere (`asleep`: the
   filters, `wanting`, `postState`, the overview; `hushOf` quiet). Its menu (`snoozeMenu`, digits by
   `ctxRow`'s `key`): times by `prefs.mornings`, `#zzPick`, a PR come round, its checks, the reply, its monitor; ⌥⌘S,
@@ -505,7 +505,7 @@ CLAUDE_DIR or above). A chat's folder in it is refused where the board would wri
 * **The status bar is the machine at the window's foot** (2026-10-09; `#sbar`, `renderBar`): `#sbFind` (`#sbList`,
   `#filters`), `#sbLeft` (the connection `bar.conn`, its fish the SSE light; the About box, `detailsText`: no chat,
   path or address → `about-details.mjs`; `chatSeg`), `#sbPeople`, `#sbSwim`, `#sbRight` (the
-  machine, `prefs.barStats`, `GET /api/stats?want=…`; the usage, `usageSeg`: with a model's week, meters; `#sbAwake`,
+  machine, `prefs.barStats`, `GET /api/stats?want=…`; the usage, `usageSeg`: meters; caps alone, a ring; `#sbAwake`,
   `#sbLid`; the clock). `#sbLeft`, `#sbRight`, `#sbPanel` are drawn by markup (`setHtml`); **`#filters` and `#people` are never
   redrawn by the bar**. **The fish** (`swimAt(n)`): one `swim` animation whose pace is its length (`swimPaceTo`, never
   `updatePlaybackRate`); two svgs, body (`.fb`) and tail (`.ft`), **never SVG groups**; `fishAt` reads the swim's
@@ -553,11 +553,10 @@ CLAUDE_DIR or above). A chat's folder in it is refused where the board would wri
   `NSOpenPanel` (`peixFolder`). Settings' Projects and Jira panes (`renderSetup` → `#setup`, `#jiraSet`; not redrawn
   under a box with the keys): keep `.srow.root(.add)`, `.sdir`, `.sorg`, `#quickSel`, `.srow.proj` (`.stile` opens
   `.ssw`), `.sadd`. → `config.test.mjs`, `cog-setup.mjs`, `welcome.mjs`.
-* **The tour** (2026-10-14; `#tour`, `TOUR`, `tourStart`): a modal dialog, a hole in a veil round each step's part;
+* **The tour** (2026-10-14; `#tour`, `TOUR`, `tourStart`): a modal veil, a hole round each step's part;
   once after the welcome (`prefs.toured`; the harness's `true`). A step's part is found as the board stands (`at`);
-  none, `need` drops the step. A new main part gets a step. → `tour.mjs`.
-* **What's new** (2026-11-24; `#news`, `NEWS`, `newsOpen`): pages of examples, the last one's button the thing
-  itself; once per `NEWS.id` (`prefs.newsSeen`), only when quiet (`news.hold`, the window in front, no box or terminal
+  none, `need` drops it. A new main part gets a step. → `tour.mjs`.
+* **What's new** (2026-11-24; `#news`, `NEWS`, `newsOpen`): once per `NEWS.id` (`prefs.newsSeen`), only when quiet (`news.hold`, the window in front, no box or terminal
   with the keys; Later, the next day), and then it takes no key's place (`newsOpen(…, self)`); the harness starts it
   seen (`lib/cdp.mjs`, `shell.mjs`, `webkit.swift`). → `whats-new.mjs`.
 * **The page asks the server through `api(method, url, body)`**: JSON in, JSON out, a throw with the server's own

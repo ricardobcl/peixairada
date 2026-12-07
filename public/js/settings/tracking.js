@@ -1,9 +1,11 @@
 // What the board tracks of your usage (2026-12-01): Settings › Usage, each kind off until you turn it on. The server's
 // setting (`tracking` in the state file), so every page and the app agree; a chat's name and its project (a switch
 // each, 2026-12-01) are off with the tokens. Turned off, a kind keeps nothing more and what it kept is deleted
-// (2026-12-01); Forget… deletes all of it. A reply's folder gone, its model back: five switches (2026-12-01).
+// (2026-12-01); Forget… deletes all of it. A reply's folder gone, its model back (2026-12-01); the usage credits' balance,
+// which is asked for and not kept over time, a switch too (2026-12-06).
 const TRACK = {
   usage: '#trackUsage',
+  credits: '#trackCredits',
   tokens: '#trackTokens',
   names: '#trackNames',
   projects: '#trackProjects',
@@ -24,6 +26,7 @@ const chatsOf = (count, what) => `${count.toLocaleString()} ${count === 1 ? `cha
 /** What turning a switch off would delete, in words; '' when it kept nothing (2026-12-01). The tokens take every
  *  reply's model and chat's name and project with them. */
 function offLoses(kind, kept) {
+  if (kind === 'credits') return ''; // a number asked for again when it is on
   if (!kept) return 'what it kept';
   if (kind === 'usage') return kept.points ? keptMany(kept.points, 'usage point', 'usage points') : '';
   if (kind === 'names') return kept.names ? chatsOf(kept.names, 'name') : '';
@@ -114,11 +117,15 @@ function showTracking() {
  *  on the server what this page may still hold (2026-12-02): dropped here too, and both asked for again — the usage
  *  answers from the server's memory, its points from the database. */
 function trackingMoved(before = state.tracking, forgot = false) {
-  const off = Object.keys(before || {}).some(kind => before[kind] === true && state.tracking?.[kind] !== true);
+  const credits = !!before?.credits !== !!state.tracking?.credits; // either way, the usage again: its balance (2026-12-06)
+
+  const off = Object.keys(before || {}).some(
+    kind => kind !== 'credits' && before[kind] === true && state.tracking?.[kind] !== true,
+  );
 
   if (forgot || off) usageDropped();
   loadTokens();
-  if (forgot || off) loadUsage();
+  if (forgot || off || credits) loadUsage();
   if (state.snapshots) renderBar();
 }
 
