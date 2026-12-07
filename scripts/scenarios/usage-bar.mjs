@@ -1,6 +1,6 @@
 // The plan usage (2026-09-24; the status bar's since 2026-10-09; the glyph and the panel 2026-11-29, round one's A3 and
-// B1): in the bar one glyph — the session a pie inside the fullest other window's ring — and their two numbers, or on a
-// plan with a model's own week a meter per window, 5H, W and F (2026-12-03); over it, on a click — the app's pages down under it —, the panel:
+// B1): in the bar a meter per window, 5H, W, F and $ (2026-12-03, 2026-12-06), or on a plan with caps in money alone one
+// glyph, the fullest one's ring and its number; over it, on a click — the app's pages down under it —, the panel:
 // what is so (a limit reached, else the window furthest ahead of its clock, else the one in force), a row per window
 // with its bar, the tick of its clock, when it resets and how much of it is gone, a window's polled samples against its
 // clock (a gap in the polls a gap in the line), the week by product, this machine's chats' four token counts by
@@ -55,10 +55,11 @@ const STUB = chatId => `(() => {
       { key: 'extra_usage', label: 'extra usage · this month', percent: 1, resetsAt: null, period: 'monthly', used: 2.85, limit: 500, currency: 'USD' },
     ], other: [], products: null, credits: null, fetchedAt: new Date().toISOString(),
     samples: { extra_usage: [[ago(32), 0, 0, 0.93, 500], [ago(24), 0, 1, 1.4, 500], [ago(14), 0, 1, 2.42, 500], [ago(2), 1, 1, 2.85, 500]] } });
-    // a plan with no model's own week (2026-12-03): the glyph, the session's number and the week's
+    // a plan with no model's own week: the session, the week and extra usage, which has no reset (2026-12-06)
     if (sessionStorage.getItem('usageMode') === 'pro') return answer({ windows: [
       { key: 'five_hour', label: 'session', percent: 32, resetsAt: soon(1), severity: 'normal', active: false },
       { key: 'seven_day', label: 'week · all models', percent: 75, resetsAt: soon(84), severity: 'normal', active: true },
+      { key: 'extra_usage', label: 'extra usage · this month', percent: 4, resetsAt: null, period: 'monthly', used: 2, limit: 50, currency: 'USD' },
     ], other: [], products: null, credits: null, fetchedAt: new Date().toISOString(), samples: {} });
     // a Max plan between sessions (2026-12-03): no session, the week the fuller window, Fable's own week beside it
     if (sessionStorage.getItem('usageMode') === 'max') return answer({ windows: [
@@ -98,7 +99,7 @@ const bar = ctx =>
       `JSON.stringify((() => {
   const u = document.querySelector('#sbar .us'), panel = document.querySelector('#sbar .sbpanel');
   return { shown: !!u, stale: !!u?.classList.contains('stale'), open: !!panel, title: u?.title || '', note: u?.querySelector('.unote')?.textContent || null,
-    glyph: !!u?.querySelector('svg.ug'), nums: u ? [...u.querySelectorAll('.un > b')].map(b => b.textContent) : [],
+    glyph: !!u?.querySelector('svg.ug'),
     meters: u ? [...u.querySelectorAll('.m')].map(m => m.textContent) : [], said: u?.querySelector('.vh')?.textContent || null,
     head: panel?.querySelector('.uhd span:last-child')?.textContent || null, err: panel?.querySelector('.uerr')?.textContent || null,
     verdict: panel ? [panel.querySelector('.uverd b')?.textContent || null, panel.querySelector('.uverd span')?.textContent || null] : null,
@@ -132,8 +133,7 @@ export default async function (ctx) {
   await ctx.sleep(300);
   ctx.assert.equal((await bar(ctx)).shown, false, 'no usage in the bar');
 
-  // Numbers, from the stub: a plan with a model's own week, a meter per window (2026-12-03; the glyph is the other
-  // plans', below and in bar-one-red.mjs)
+  // Numbers, from the stub: a plan with a model's own week, a meter per window (2026-12-03)
   await ctx.send('Page.addScriptToEvaluateOnNewDocument', { source: STUB(ctx.fixture.chats[0].id) });
   await ctx.reload();
   await board();
@@ -154,7 +154,7 @@ export default async function (ctx) {
   ctx.assert.match(
     out.rest.title,
     /Claude Code & Cowork credit: 12% used/,
-    'a credit grant in the tooltip, not the glyph',
+    'a credit grant in the tooltip, not the bar',
   );
 
   ctx.assert.equal(out.rest.open, false, 'the panel out of sight');
@@ -736,7 +736,7 @@ export default async function (ctx) {
   await ctx.reload();
   await board();
 
-  await ctx.waitFor(`[...document.querySelectorAll('#sbar .us .un > b')].map(b => b.textContent).join() === '45'`, {
+  await ctx.waitFor(`[...document.querySelectorAll('#sbar .us .un > b')].map(b => b.textContent).join() === '45%'`, {
     what: 'the cap in the bar',
   });
 
@@ -747,6 +747,12 @@ export default async function (ctx) {
   });
 
   out.cap = await bar(ctx);
+
+  ctx.assert.deepEqual(
+    [out.cap.glyph, out.cap.meters, out.cap.said],
+    [true, [], 'spend · this month 45%'],
+    "caps alone: the fullest one's ring, and in words out of sight",
+  );
 
   ctx.assert.deepEqual(
     out.cap.rows.map(row => [row.label, row.pct]),
@@ -1261,22 +1267,18 @@ export default async function (ctx) {
 
   await click();
 
-  // A plan with no model's own week (2026-12-03): the glyph, the session's pie in the week's ring, their two numbers
+  // A plan with no model's own week (2026-12-06): a meter per window too, the session told from the week by its tag
   await ctx.evaluate(`sessionStorage.setItem('usageMode', 'pro')`);
   await ctx.reload();
   await board();
 
-  await ctx.waitFor(`document.querySelectorAll('#sbar .us .un > b').length === 2`, {
-    what: 'the glyph and its numbers',
+  await ctx.waitFor(`document.querySelectorAll('#sbar .us .m').length === 3`, {
+    what: "the session's meter, the week's and extra usage's",
   });
 
   out.pro = await bar(ctx);
 
-  ctx.assert.deepEqual(
-    [out.pro.glyph, out.pro.nums, out.pro.meters, out.pro.said],
-    [true, ['32', '75'], [], 'session 32%, week · all models 75%'],
-    "the glyph, the session's number and the ring's, and in words out of sight",
-  );
+  ctx.assert.deepEqual([out.pro.glyph, out.pro.meters], [false, ['5H32%', 'W75%', '$4%']], 'a meter each, no glyph');
 
   // A Max plan between sessions (2026-12-03): no session, the week's meter and Fable's — the glyph's ring alone had said
   // 38%, and Fable's week only on hover

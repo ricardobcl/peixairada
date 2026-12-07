@@ -132,17 +132,13 @@ const uTip = win => {
 };
 
 // ---- the bar's glyph and the panel (2026-11-29): the session back, every number the endpoint's or the clock's ----------
-// The glyph (round one's A3): the session a pie inside a ring, the ring the fullest of the other windows that reset —
-// the week, a cap in money —, their numbers after it in the same order, inside out; a plan with a model's own week has
-// the meters instead (`usageSeg`, 2026-12-03). The panel (B1): what is so, said first — a limit reached and when it is
+// The segment (`usageSeg`, 2026-12-06): a meter per window on a plan with a session or a week; on one with caps in money
+// alone the glyph, the fullest cap's ring and its number. The panel (B1): what is so, said first — a limit reached and when it is
 // back, else the window furthest ahead of its clock, else the one in force —, a row per window, the window's polled
 // samples against its clock, the week by product, this machine's chats' token counts by project, the usage credits.
 // Nothing is forecast: "ahead of pace" is used past an even pace — where a window would be now, spent evenly: the share
 // of its time gone, as a share of the limit (each row's "even pace", its bar's tick, the graph's diagonal) —, both
 // known now.
-const uRingWin = ws =>
-  ws.filter(win => win.key !== 'five_hour').sort((one, two) => two.percent - one.percent)[0] || null;
-
 const uArc = (radius, from, to) => {
   const at = turn => [9 + radius * Math.sin(2 * Math.PI * turn), 9 - radius * Math.cos(2 * Math.PI * turn)];
   const [ax, ay] = at(from);
@@ -151,37 +147,28 @@ const uArc = (radius, from, to) => {
   return `M${ax.toFixed(2)} ${ay.toFixed(2)}A${radius} ${radius} 0 ${to - from > 0.5 ? 1 : 0} 1 ${bx.toFixed(2)} ${by.toFixed(2)}`;
 };
 
-/** The two-ring glyph, 18 px: the ring a window's arc on its track, the pie in it the session. */
-function usageGlyph(ring, inner) {
-  const part = win => Math.max(0, Math.min(100, win.percent)) / 100;
+/** The glyph, 18 px: a ring, the window's arc on its track. */
+function usageGlyph(win) {
+  const part = Math.max(0, Math.min(100, win.percent)) / 100;
 
-  const arc = ring
-    ? part(ring) >= 0.999
-      ? `<circle cx="9" cy="9" r="7" fill="none" stroke="${uColor(ring.percent)}" stroke-width="2.2"/>`
-      : part(ring) > 0
-        ? `<path d="${uArc(7, 0, part(ring))}" fill="none" stroke="${uColor(ring.percent)}" stroke-width="2.2"/>`
-        : ''
-    : '';
+  const arc =
+    part >= 0.999
+      ? `<circle cx="9" cy="9" r="7" fill="none" stroke="${uColor(win.percent)}" stroke-width="2.2"/>`
+      : part > 0
+        ? `<path d="${uArc(7, 0, part)}" fill="none" stroke="${uColor(win.percent)}" stroke-width="2.2"/>`
+        : '';
 
-  const pie = inner
-    ? part(inner) >= 0.999
-      ? `<circle cx="9" cy="9" r="3.9" fill="${uColor(inner.percent)}"/>`
-      : part(inner) > 0
-        ? `<path d="M9 9L9 5.1${uArc(3.9, 0, part(inner)).replace(/^M[^A]+/, '')}Z" fill="${uColor(inner.percent)}"/>`
-        : ''
-    : '';
-
-  return `<svg class="ug" width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><circle cx="9" cy="9" r="7" fill="none" stroke="var(--utrack)" stroke-width="2.2"/>${arc}${inner ? '<circle cx="9" cy="9" r="3.9" fill="var(--utrack)"/>' : ''}${pie}</svg>`;
+  return `<svg class="ug" width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><circle cx="9" cy="9" r="7" fill="none" stroke="var(--utrack)" stroke-width="2.2"/>${arc}</svg>`;
 }
 
-// A model's own week (2026-12-03): Fable's, Opus's, Sonnet's — a Max plan's
-const uModelWeek = win => /^seven_day_(opus|sonnet)$|^limits:weekly_scoped:/.test(win.key || '');
+// The session, the week, a model's own week (2026-12-03): Fable's, Opus's, Sonnet's — a Max plan's
+const uSessionOrWeek = win => uNamed(win) || /^limits:weekly_scoped:/.test(win.key || '');
 
-/** The bar's segment. A plan with a model's own week has a meter per window, its tag, a pie, its percent — 5H, W, F, as
- *  the bar had them before the glyph (2026-12-03): the glyph's two numbers left a model's week out, and a number beside
- *  the ring without a ring of its own read as nothing. Any other plan, the glyph: the session's number and the ring's. */
+/** The bar's segment. A plan with a session or a week has a meter per window, its tag, a pie, its percent — 5H, W, F, $
+ *  (a Max plan's 2026-12-03, every such plan's 2026-12-06): two numbers after one glyph did not say which was which. A
+ *  plan with caps in money alone has the glyph, the fullest one's: a meter each would all be tagged $. */
 function usageSeg(ws) {
-  if (ws.some(uModelWeek)) {
+  if (ws.some(uSessionOrWeek)) {
     return ws
       .filter(win => !uGrant(win)) // a credit grant in the tooltip, as with the glyph
       .map(win =>
@@ -197,12 +184,10 @@ function usageSeg(ws) {
       .join('');
   }
 
-  const inner = ws.find(win => win.key === 'five_hour') || null;
-  const ring = uRingWin(ws);
-  const num = (win, key) => `<b>${hotMark(win.percent)}${rn(`bu:${key}`, win.percent)}</b>`;
-  const shown = [inner, ring].filter(Boolean);
+  const win = [...ws].sort((one, two) => two.percent - one.percent)[0];
 
-  return `${usageGlyph(ring, inner)}<span class="un">${shown.map((win, index) => num(win, index ? 'ring' : 'in')).join('<s>·</s>')}%</span><span class="vh">${esc(shown.map(win => `${win.label} ${win.percent}%`).join(', '))}</span>`;
+  // the % in the number's own bold, as the meters' (2026-12-06): a regular one beside it ran into the digit at 11 px
+  return `${usageGlyph(win)}<span class="un"><b>${hotMark(win.percent)}${rn(`bu:${win.key}`, win.percent)}%</b></span><span class="vh">${esc(`${win.label} ${win.percent}%`)}</span>`;
 }
 
 const uWhenAt = ts => {

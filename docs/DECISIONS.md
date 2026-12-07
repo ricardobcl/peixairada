@@ -2,8 +2,24 @@
 
 What was decided, why, and what is still open, so the work can be picked up in another session.
 Newest at the top of each list. `CLAUDE.md` is the working notes (how things are built, what bit us);
-this file is the *why* and the *state*. Last updated 2026-12-04. The company, its repos and the people on its PRs go
+this file is the *why* and the *state*. Last updated 2026-12-06. The company, its repos and the people on its PRs go
 by stand-ins here — `acme`, made-up repo names and PR numbers — since 2026-10-01; keep it so.
+
+## Decisions of 2026-12-06 — the session and the week, a meter each on every plan
+
+Asked: "Fix the % clipping here" (a picture of the bar's usage, *78 · 29%*), "still happening look" (*10 · 33%*, a pixel
+put after the number), then, told that a Max plan has its week and Fable's apart: "can you apply the same logic with
+weekly vs session".
+
+* **A plan with a session or a week has a meter per window** (`uSessionOrWeek` in `usageSeg`), as a Max plan has since
+  2026-12-03: `5H`, `W`, and `$` for extra usage. Two numbers after one glyph did not say which was which, and the second
+  was whatever window was fullest.
+* **The glyph is left to a plan with caps in money alone**, the fullest one's ring and its number: a meter each would all
+  be tagged `$`. The session's pie in it went, as no such plan has one.
+* **Its % is in the number's `b`**, as the meters' is. Regular and muted beside a bold number, it was read off the
+  pictures at 11 px on a display at 125 %: its first stroke on the column after the 9's last, nine rows to the digits'
+  ten.
+* → `usage-bar.mjs` (a plan with no model's week, caps alone), `bar-one-red.mjs`.
 
 ## Decisions of 2026-12-04 — a face in the status bar narrows Space
 

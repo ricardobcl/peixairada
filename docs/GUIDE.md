@@ -87,8 +87,8 @@ setup file, and how the pictures are made.
   while the board has lost its server. In the app the trackpad bumps as a divider snaps; sounds, if you switch them
   on. All of it stills under the system's *reduce motion*.
 - 📊 **A status bar** — along the window's foot: the search, the connection, what asks you, the board's own update, the
-  faces on your PRs, your plan's limits as one glyph (the session a pie inside the ring of the fullest other window —
-  the week, a spend cap) — or, on a plan with a model's own week (Max, Fable's), a meter each: 5H, W, F —, keeping the
+  faces on your PRs, your plan's limits, a meter each (5H the session, W the week, F Fable's own week on a Max plan, $
+  extra usage) — or, on a plan with spend caps alone, the fullest one's ring —, keeping the
   Mac awake (with the lid closed too, by Touch ID where sudo takes it), CPU and memory, and the time. A click on the
   usage opens its panel (a page on a tab steps aside for it): what is so (a limit reached and when it is back, else
   the window furthest ahead of its clock), each window's use against an even pace (where it would be by now, spent
