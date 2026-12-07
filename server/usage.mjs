@@ -140,6 +140,24 @@ export function usageWindows(usage, { plan = null, at = Date.now() } = {}) {
         }
       : null;
 
+  const minor = amount =>
+    amount && typeof amount === 'object' && typeof amount.amount_minor === 'number'
+      ? amount.amount_minor / 10 ** (typeof amount.exponent === 'number' ? amount.exponent : 2)
+      : null;
+
+  const sp = usage.spend;
+
+  const credits =
+    sp && typeof sp === 'object'
+      ? {
+          enabled: !!sp.enabled,
+          used: minor(sp.used),
+          limit: minor(sp.limit),
+          balance: minor(sp.balance),
+          currency: String(sp.used?.currency || sp.limit?.currency || 'USD').toUpperCase(),
+        }
+      : null;
+
   let spent = false; // the dollars are on a spend row already
 
   for (const [key, label] of Object.entries(named)) {
@@ -197,7 +215,21 @@ export function usageWindows(usage, { plan = null, at = Date.now() } = {}) {
   // (2026-12-01; extra_usage itself gives none): an active spend row's though it has no percent, as Claude Code pairs
   // the dollars with the row `is_active`; else the plan's calendar month (`utcMonth`); else — a login that names no plan
   // — none, and no pace to keep. Named as Claude names it now, usage credits (2026-12-06)
-  if (money && !spent && ex.is_enabled !== false && money.limit > 0) {
+  // Off with something spent this month (2026-12-07), it is still the month's window, `off`, till the month is over: the
+  // credits run out, or the cap reached, is `is_enabled` false too ("while extra usage cannot cover sends", the CLI's own
+  // words), and the answer goes on saying what was spent — `spend` does, where extra_usage gives none. Off with nothing
+  // spent is none
+  const off = ex ? ex.is_enabled === false : !credits?.enabled;
+  let dollars = money;
+
+  if (off && !(money?.used > 0)) {
+    const { used, limit, currency } = credits || {};
+
+    dollars =
+      used > 0 && limit > 0 && !windows.some(win => win.key.startsWith('spend:')) ? { used, limit, currency } : null;
+  }
+
+  if (dollars && !spent && dollars.limit > 0) {
     const active = limits.find(
       row => row?.kind === 'spend' && row.is_active === true && Number.isFinite(Date.parse(row.resets_at)),
     );
@@ -208,9 +240,9 @@ export function usageWindows(usage, { plan = null, at = Date.now() } = {}) {
     add(
       'extra_usage',
       `usage credits · ${SPEND_PERIOD[group] || group.replace(/_/g, ' ')}`,
-      typeof ex.utilization === 'number' ? ex.utilization : (money.used / money.limit) * 100,
+      dollars === money && typeof ex.utilization === 'number' ? ex.utilization : (dollars.used / dollars.limit) * 100,
       active?.resets_at ?? month?.resetsAt ?? null,
-      { period: group, ...(month && { startsAt: month.startsAt }), ...money },
+      { period: group, ...(month && { startsAt: month.startsAt }), ...dollars, ...(off && { off: true }) },
     );
   }
 
@@ -275,24 +307,6 @@ export function usageWindows(usage, { plan = null, at = Date.now() } = {}) {
   const week = windows.find(found => found.key === 'seven_day');
 
   if (week && products?.startedAt) week.startsAt = products.startedAt;
-
-  const minor = amount =>
-    amount && typeof amount === 'object' && typeof amount.amount_minor === 'number'
-      ? amount.amount_minor / 10 ** (typeof amount.exponent === 'number' ? amount.exponent : 2)
-      : null;
-
-  const sp = usage.spend;
-
-  const credits =
-    sp && typeof sp === 'object'
-      ? {
-          enabled: !!sp.enabled,
-          used: minor(sp.used),
-          limit: minor(sp.limit),
-          balance: minor(sp.balance),
-          currency: String(sp.used?.currency || sp.limit?.currency || 'USD').toUpperCase(),
-        }
-      : null;
 
   for (const [key, bucket] of Object.entries(usage)) {
     if (

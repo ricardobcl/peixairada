@@ -93,7 +93,8 @@ setup file, and how the pictures are made.
   usage opens its panel (a page on a tab steps aside for it): what is so (a limit reached and when it is back, else
   the window furthest ahead of its clock), each window's use against an even pace (where it would be by now, spent
   evenly) — in dollars for a cap in money; usage credits by the calendar month, from 00:00 UTC on the 1st, with what
-  is left of those you bought (Pro and Max, once Settings › Usage asks for it) —, its graph over time — up to now or the whole window, a click on its *now*; to what is in it
+  is left of those you bought (Pro and Max, once Settings › Usage asks for it), and there till the month is over once
+  you spent from them, run out or turned off —, its graph over time — up to now or the whole window, a click on its *now*; to what is in it
   or to the cap, a click on its top — and the windows before it (‹ ›), the week by product, and your chats' tokens by
   project. Nothing in it is a forecast: every number is Anthropic's answer or the clock's.
 - 🎭 **A new chat as an agent** — ⌥⌘N's *＋ new chat* (and its *new chat — no folder*) ends its line with *as Claude ▾*: click it, or type `@`, for the

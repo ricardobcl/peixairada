@@ -64,6 +64,15 @@ const STUB = chatId => `(() => {
       ...(pro === 'proNoCap' ? [] : [{ key: 'extra_usage', label: 'usage credits · this month', percent: 4, startsAt: new Date(Date.now() - 6 * 864e5).toISOString(), resetsAt: soon(24 * 24), period: 'monthly', used: 1.54, limit: 40, currency: 'USD' }]),
     ], other: [], products: null, credits: { enabled: true, used: 1.54, limit: pro === 'proNoCap' ? null : 40, balance: pro === 'proUnread' ? null : 3.46, currency: 'USD' }, fetchedAt: new Date().toISOString(),
     samples: { extra_usage: [[ago(60 * 5), 0, 0, 0, 40], [ago(60 * 4), 3, 1, 1.03, 40], [ago(2), 4, 1, 1.54, 40]] } });
+    // the credits run out (2026-12-07): off, their month's window still there — with no cap, none
+    const gone = /^gone/.test(sessionStorage.getItem('usageMode') || '') && sessionStorage.getItem('usageMode');
+    if (gone) return answer({ windows: [
+      ...(gone === 'goneAlone' ? [] : [
+        { key: 'five_hour', label: 'session', percent: 0, resetsAt: null, severity: 'normal', active: false },
+        { key: 'seven_day', label: 'week · all models', percent: 20, resetsAt: soon(84), severity: 'normal', active: true }]),
+      ...(gone === 'goneNoCap' ? [] : [{ key: 'extra_usage', label: 'usage credits · this month', percent: 100, startsAt: new Date(Date.now() - 6 * 864e5).toISOString(), resetsAt: soon(24 * 24), period: 'monthly', used: 5.01, limit: 5, currency: 'USD', off: true }]),
+    ], other: [], products: null, credits: { enabled: false, used: 5.01, limit: gone === 'goneNoCap' ? null : 5, balance: null, currency: 'USD' }, fetchedAt: new Date().toISOString(),
+    samples: { extra_usage: [[ago(60 * 5), 35, 0, 1.74, 5], [ago(60 * 4), 73, 1, 3.66, 5], [ago(60 * 3), 95, 1, 4.76, 5], [ago(2), 100, 0, 5.01, 5]] } });
     // a Max plan between sessions (2026-12-03): no session, the week the fuller window, Fable's own week beside it
     if (sessionStorage.getItem('usageMode') === 'max') return answer({ windows: [
       { key: 'seven_day', label: 'week · all models', percent: 38, resetsAt: soon(84), severity: 'normal', active: true },
@@ -1363,6 +1372,49 @@ export default async function (ctx) {
     await ctx.waitFor(`!!document.querySelector('#sbar .upan')`, { what: 'the panel' });
     out[mode] = await bar(ctx);
     ctx.assert.deepEqual([out[mode].left, out[mode].rows.at(-1).label, out[mode].credits], [left, label, null], mode);
+  }
+
+  // the credits run out (2026-12-07): their meter and row stay till the month is over, the foot says they are off, and
+  // what is so is the session's and the week's — theirs with no other window, what was spent at the foot with no cap
+  for (const [mode, meters, verdict, foot] of [
+    ['gone', ['5H0%', 'W20%', '$!100%'], 'On pace.', 'Usage credits offClaude waits at a limit'],
+    ['goneAlone', ['$!100%'], 'Spend cap reached.', 'Usage credits offClaude waits at a limit'],
+    ['goneNoCap', ['5H0%', 'W20%'], 'On pace.', 'Usage credits off$5.01 used · Claude waits at a limit'],
+  ]) {
+    await ctx.evaluate(`sessionStorage.setItem('usageMode', '${mode}')`);
+    await ctx.reload();
+    await board();
+
+    await ctx.waitFor(`document.querySelectorAll('#sbar .us .m').length === ${meters.length}`, {
+      what: `${mode}: the meters`,
+    });
+
+    await click();
+    await ctx.waitFor(`!!document.querySelector('#sbar .upan')`, { what: 'the panel' });
+    out[mode] = await bar(ctx);
+    ctx.assert.deepEqual(out[mode].meters, meters, mode);
+    ctx.assert.deepEqual([out[mode].verdict[0], out[mode].credits], [verdict, foot], mode);
+
+    if (mode !== 'gone') continue;
+    const row = out.gone.rows.at(-1);
+
+    ctx.assert.deepEqual([row.label, row.pct], ['usage credits · this month', '!100%']);
+    ctx.assert.match(row.reset, /^\$5\.01 of \$5\.00 · resets \d\d-\d\d-\d{4} · in 2[34]d$/);
+
+    ctx.assert.match(
+      out.gone.title,
+      /usage credits · this month: 100% used — \$5\.01 of \$5\.00 · off now · even pace 20%/,
+    );
+
+    await ctx.evaluate(`document.querySelector('#sbar .upan [data-ug="extra_usage"]').click()`);
+    await ctx.settle();
+
+    await ctx.shot(
+      '3-credits-gone',
+      await ctx.evaluate(
+        `(r => ({ x: r.left - 8, y: r.top - 8, width: r.width + 16, height: r.height + 48 }))(document.querySelector('#sbar .upan').getBoundingClientRect())`,
+      ),
+    );
   }
 
   // asking for what is left is a switch (2026-12-06), off at first; turned either way, the usage is asked of the server

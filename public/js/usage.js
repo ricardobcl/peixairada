@@ -128,7 +128,7 @@ const untilReset = iso => {
 const uTip = win => {
   const gone = uPace(win);
 
-  return `${win.label}: ${win.percent}% used${win.limit != null ? ` — ${uSpent(win)}` : ''}${uLeftOn(win) ? ` · ${uLeft()} of those bought` : ''}${gone != null ? ` · even pace ${Math.round(gone * 100)}% by now` : ''}${win.resetsAt ? ` · resets ${new Date(win.resetsAt).toLocaleString()}` : ''}`;
+  return `${win.label}: ${win.percent}% used${win.limit != null ? ` — ${uSpent(win)}` : ''}${uLeftOn(win) ? ` · ${uLeft()} of those bought` : ''}${win.off ? ' · off now' : ''}${gone != null ? ` · even pace ${Math.round(gone * 100)}% by now` : ''}${win.resetsAt ? ` · resets ${new Date(win.resetsAt).toLocaleString()}` : ''}`;
 };
 
 // ---- the bar's meters and the panel (2026-11-29): the session back, every number the endpoint's or the clock's ----------
@@ -198,9 +198,12 @@ const uLimitName = win =>
         ? 'spend cap'
         : `${win.label.replace(/^week · (.+)$/, '$1’s week')} limit`;
 
-/** What is so, in a sentence: a limit reached, else the window furthest ahead of its clock, else the one in force. */
+/** What is so, in a sentence: a limit reached, else the window furthest ahead of its clock, else the one in force. Usage
+ *  credits that are off (2026-12-07) keep their row till the month is over, and are what is so only with no other
+ *  window: the session and the week are what Claude goes by. */
 function uVerdict(ws) {
-  const timed = ws.filter(win => uPace(win) != null);
+  const on = ws.filter(win => !win.off);
+  const timed = (on.length ? on : ws).filter(win => uPace(win) != null);
 
   if (!timed.length) return null;
   const full = timed.find(win => win.percent >= 100);
@@ -922,9 +925,13 @@ function uRows(ws) {
 function uCreditsHtml() {
   const credits = usage.data?.credits;
 
-  // said in the rows (2026-12-06): what is left, or the month's cap and what was spent of it
-  if (!credits || uLeft() || (credits.enabled && usage.data.windows.some(win => win.key === 'extra_usage'))) return '';
-  return `<div class="ucred"><span>Usage credits ${credits.enabled ? '<b>on</b>' : 'off'}</span><span>${credits.enabled ? (credits.used != null ? `${esc(uMoney(credits.used, credits.currency))} used${credits.limit != null ? ` of ${esc(uMoney(credits.limit, credits.currency))}` : ''}` : '') : 'Claude waits at a limit'}</span></div>`;
+  const row = usage.data?.windows.some(win => win.key === 'extra_usage');
+
+  // said in the rows (2026-12-06): what is left, or the month's cap and what was spent of it — that they are off here
+  if (!credits || uLeft() || (credits.enabled && row)) return '';
+  const spent = !row && credits.used > 0 ? `${esc(uMoney(credits.used, credits.currency))} used · ` : ''; // off, no cap to have a row (2026-12-07)
+
+  return `<div class="ucred"><span>Usage credits ${credits.enabled ? '<b>on</b>' : 'off'}</span><span>${credits.enabled ? (credits.used != null ? `${esc(uMoney(credits.used, credits.currency))} used${credits.limit != null ? ` of ${esc(uMoney(credits.limit, credits.currency))}` : ''}` : '') : `${spent}Claude waits at a limit`}</span></div>`;
 }
 
 /** The panel in its own box (2026-12-01, the review): redrawn when its own markup changes, never with the bar's machine

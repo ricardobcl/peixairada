@@ -2,8 +2,26 @@
 
 What was decided, why, and what is still open, so the work can be picked up in another session.
 Newest at the top of each list. `CLAUDE.md` is the working notes (how things are built, what bit us);
-this file is the *why* and the *state*. Last updated 2026-12-06. The company, its repos and the people on its PRs go
+this file is the *why* and the *state*. Last updated 2026-12-07. The company, its repos and the people on its PRs go
 by stand-ins here — `acme`, made-up repo names and PR numbers — since 2026-10-01; keep it so.
+
+## Decisions of 2026-12-07 — the usage credits stay till the month is over
+
+Asked: "My extra usage credits ran out. After we've seen extra usage in a month they should stay there until the month is
+over."
+
+* **Run out, they are off**: at $5.01 of a $5 cap the answer's `enabled` turned false, and the board, which had no window
+  for credits that are off, dropped the meter, the row and the graph on the poll they ran out. Claude Code's own schema
+  says it (2.1.337): *is_enabled is false while extra usage cannot cover sends* — not only when you turn them off.
+* **Off with something spent this month is still the month's window** (`usageWindows`), marked `off`: the same key, so its
+  points go on. Off with nothing spent is none, as before; the next month starts at nothing spent, so it goes by itself.
+* **Its dollars are the answer's, each poll, never a remembered copy**: `extra_usage`'s, else the `spend` object's, which
+  went on saying $5.01 of $5 hours after. Nothing is kept for it, so another login never shows the last one's.
+* **What is so is not theirs** (`uVerdict`): *Spend cap reached* over the panel for 24 days, with a session and a week to
+  go by, would have been wrong. With no other window it is.
+* **The foot says they are off**, as it did; with no cap there is no window, so it says what was spent there.
+* → `usage.test.mjs`, `usage-bar.mjs`.
+* **Open:** whether the answer still says what was spent once they are turned off by hand in claude.ai was not seen.
 
 ## Decisions of 2026-12-06, after the credits' row — asking for the balance is a switch
 
