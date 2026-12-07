@@ -122,6 +122,8 @@ const prefs = {
   splitAt: 0.5,
   stackAt: 0.5,
   prsOpen: false,
+  prsSettle: 'day', // merged and closed PRs off the squares (2026-12-07): 'day' after they close, 'now', 'never'
+  prsGoneOpen: false,
   cards: 'compact',
   cardsByLane: false,
   cardsMoved: false,

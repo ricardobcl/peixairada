@@ -327,6 +327,9 @@
   .prrow .prcopy {
     --pop: 1;
   } /* a row's link copied: the ✓ fades in, not popped */
+  #prlist .pgh .chev {
+    transition: none;
+  } /* the merged PRs' fold: its chevron turns at once */
   .card:active,
   :is(
     .btn,

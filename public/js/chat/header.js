@@ -310,13 +310,21 @@ function renderHead(session) {
   // what is out of sight past them (prEdges, as the chat list's); at the foot an arrow up that folds it as the chips do
   // (2026-10-13) — where the eye ends up, under the rows. The rows were six, the rest behind "… n more", before.
   pl.style.setProperty('--prs-h', prefs.prsHeight ? `${prefs.prsHeight}px` : '');
+  // the PRs merged or closed a while (2026-12-07, matrixPrs): after the rest, folded under a row that counts them
+  const { gone } = matrixPrs(session);
+  const away = new Set(gone);
+  const goneOpen = !!prefs.prsGoneOpen;
+
+  const goneHtml = gone.length
+    ? `<button type="button" class="pgh${goneOpen ? ' on' : ''}" id="prGone" aria-expanded="${goneOpen}" aria-controls="prGoneRows" title="${goneOpen ? 'Fold them away' : 'List them'} — off the squares ${prefs.prsSettle === 'now' ? 'once they close' : 'a day after they close'}: Settings › Chat list"><span class="chev" aria-hidden="true">›</span><span>Merged and closed</span><b>${gone.length}</b></button><div class="pgrows" id="prGoneRows"${goneOpen ? '' : ' hidden'}>${gone.map(pr => prLine(session, pr)).join('')}</div>`
+    : '';
 
   const prsHtml =
     `${
       prs.length
         ? `<div class="ptop"><button type="button" class="ptl" id="prTl" title="This chat and its PRs in one order: your prompts, Claude's turns, the PRs' events between them — on a tab (⌥⌘J)">${ICON.timeline}<span>Timeline</span><kbd>⌥⌘J</kbd></button></div>`
         : ''
-    }<div class="pwin"><div class="pscroll" id="prScroll">${[...prs.map(pr => prLine(session, pr)), ...tks.map(ticketRow)].join('')}</div>` +
+    }<div class="pwin"><div class="pscroll" id="prScroll">${[...prs.filter(pr => !away.has(pr)).map(pr => prLine(session, pr)), ...tks.map(ticketRow)].join('')}${goneHtml}</div>` +
     `<div class="pedge up"><button type="button" data-dir="-1" tabindex="-1"></button></div><div class="pedge down"><button type="button" data-dir="1" tabindex="-1"></button></div></div>` +
     `<div class="pfoot"><button class="pfold" id="prFold" aria-controls="prlist" aria-label="Fold the list" title="Fold the list — the git mark in the header does the same">${ICON.up}</button></div>`;
 
@@ -362,6 +370,19 @@ function renderHead(session) {
   }
 
   pl.querySelector('#prFold').onclick = event => showPrs(false, event);
+  const pg = pl.querySelector('#prGone');
+
+  if (pg) {
+    pg.onclick = event => {
+      const keys = !event.detail && document.activeElement === pg;
+
+      prefs.prsGoneOpen = !prefs.prsGoneOpen;
+      savePrefs();
+      renderHead(session);
+      if (keys) $('#prGone')?.focus();
+    };
+  }
+
   const tl = pl.querySelector('#prTl');
 
   if (tl) tl.onclick = () => hotTimeline();

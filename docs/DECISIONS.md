@@ -5,12 +5,12 @@ Newest at the top of each list. `CLAUDE.md` is the working notes (how things are
 this file is the *why* and the *state*. Last updated 2026-12-07. The company, its repos and the people on its PRs go
 by stand-ins here — `acme`, made-up repo names and PR numbers — since 2026-10-01; keep it so.
 
-## Decisions of 2026-12-07 — a merged PR asked about once, ever
+## Decisions of 2026-12-07 — a merged PR asked about once, ever, and off the squares a day on
 
 Asked: "since I'm using chats to deal with a specific person requests (review PRs), I'm accumulating merged PRs as
 history. first, are we doing calls to merged PRs? seems like we don't need to since once merged, they cannot go back.
 2nd, should we have a toggle per chat or global to auto-clean merged PRs from the chat?" — then "yes" to both, as
-proposed. This, the first: the answers kept across a restart.
+proposed: the answers kept across a restart, and one global setting that puts merged PRs away rather than off the chat.
 
 * **Merged PRs were asked about at every boot.** Within a run a merged or closed PR is asked once (`prFresh`), but
   `prStatus` was memory alone, so each start asked again about every PR of every chat not done for good, with the whole
@@ -21,8 +21,22 @@ proposed. This, the first: the answers kept across a restart.
   transcripts, so a card has its title and state at once and nothing asks again. A closed PR is not kept — it can be
   reopened —, nor one GitHub would not show (`missing`). A row 180 days old goes at the boot (`KEEP_MERGED_MS`): a
   chat still naming that PR asks once more and keeps it again. No database (a node before 22.13), as before.
+* **Put away, not taken off.** Taking a PR off a chat (`unlinkPr`, ⌥-click) drops it from the title, its rounds and the
+  timeline tab, and keeps it off: a reviewer's chat would lose its record. So a merged or closed PR leaves only the
+  squares — the card's, the header's, and the card's list at rest (`#rpop`) — for the end of the header's PR list,
+  folded under a row that counts them (`#prGone`, `.pgrows`, `prefs.prsGoneOpen`), newest first. The timeline tab,
+  the git mark's count, ⌥⌘K and the people row keep every one.
+* **When: a day after GitHub last updated it** (`settledPr`, `pr.updated`): near enough its merge or close, since a
+  merged or closed PR is not asked about again — so it still turns purple on the card, and is seen a day. A PR with no
+  time from GitHub stays.
+* **A chat left with no square keeps its newest** (`matrixPrs`): a finished feature chat still says how it ended; a
+  review chat whose PRs all merged shows one square, not twenty.
+* **One setting, not one per chat** (Settings › Chat list, *Merged and closed PRs*: a day on, the default · at once ·
+  kept with the rest; `prefs.prsSettle`): the rule only ever bites a chat that piles merged PRs up, and one PR is
+  still taken off by hand. The board's, in the browser's prefs, as the cards' size is.
 * → `pr-poll.test.mjs` (a merged PR known at the next boot and not asked again, a closed one asked — fails without the
-  boot's read).
+  boot's read); `merged-prs-away.mjs` (a day on: the open and the one merged an hour ago on the card and the header, the
+  rest folded, counted, opened and folded by a click; a chat with every PR merged keeps its newest; at once; kept).
 
 ## Decisions of 2026-12-04, latest — node-pty's helper made runnable before every drawer
 

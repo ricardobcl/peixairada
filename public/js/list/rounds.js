@@ -274,8 +274,8 @@ function rpopHtml(session) {
 
   // Every PR, in the matrix's order (2026-11-01) — a stack's rows joined by a line, base first —, each its square, number and
   // title, its state and CI, and a PR in play its round as the rows below say it; past RPOP_MAX the ones in play and the
-  // numbered one first.
-  const prs = session.prs || [];
+  // numbered one first. The squares' PRs alone (2026-12-07): those merged or closed a while are counted, not listed.
+  const { shown: prs, gone } = matrixPrs(session);
 
   const mxRow = pr => {
     const standing = roundOf(pr);
@@ -290,7 +290,7 @@ function rpopHtml(session) {
   };
 
   const groups = prGroups(prs);
-  const lead = mxLead(session).pr;
+  const lead = mxLead(session, prs).pr;
   const order = groups.flat();
 
   const keep =
@@ -314,7 +314,9 @@ function rpopHtml(session) {
         return chain.length > 1 && rs ? `<div class="rstk">${rs}</div>` : rs;
       })
       .join('') +
-    (keep ? `<div class="rmore">+${order.length - keep.size} more — every one in the chat header’s PR list</div>` : '');
+    (keep || gone.length
+      ? `<div class="rmore">${[keep ? `+${order.length - keep.size} more` : '', gone.length ? `${keep ? '' : '+'}${gone.length} merged or closed` : ''].filter(Boolean).join(', ')} — every one in the chat header’s PR list</div>`
+      : '');
 
   // the latest: GitHub's events, the chat's own, the board's, and your words naming a PR — the newest five, in order
   // a word of yours GitHub has and this chat's own act on the same PR within two minutes are one: the chat's says where from
@@ -374,7 +376,7 @@ function rpopHtml(session) {
   const named = session.prTitle && session.title === session.prTitle && prs.find(pr => pr.title === session.prTitle);
   const own = named && (session.aiTitle || session.lastPrompt); // titled by its PR: which, and the chat's own (titleTip's)
 
-  return `${named ? `<div class="rtt">titled by ${pchip(session, named)}${own ? ` · the chat’s own: <span>${esc(own)}</span>` : ''}</div>` : ''}<div class="rph">this chat’s PRs · ${prs.length}</div><div class="rnow">${now}</div>${lat ? `<div class="rph">latest</div><div class="rlat">${lat}</div>` : ''}<div class="rpf">click a square: its PR · click “your move” or a PR’s mark: its timeline, at the move (⌥⌘J) · ⌥-click: let every round go</div>`;
+  return `${named ? `<div class="rtt">titled by ${pchip(session, named)}${own ? ` · the chat’s own: <span>${esc(own)}</span>` : ''}</div>` : ''}<div class="rph">this chat’s PRs · ${prs.length + gone.length}</div><div class="rnow">${now}</div>${lat ? `<div class="rph">latest</div><div class="rlat">${lat}</div>` : ''}<div class="rpf">click a square: its PR · click “your move” or a PR’s mark: its timeline, at the move (⌥⌘J) · ⌥-click: let every round go</div>`;
 }
 
 const rpop = { el: null, sid: null, anchor: null, timer: 0 };

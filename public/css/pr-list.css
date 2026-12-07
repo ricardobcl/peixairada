@@ -542,6 +542,43 @@ body.prsizing {
   stroke-linecap: round;
   stroke-linejoin: round;
 }
+/* The PRs merged or closed a while (2026-12-07; matrixPrs): after the rest, folded under a row that counts them — a
+     control of the list's own, a fill and no edge, its chevron turned while open */
+#prlist .pgh {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 4px;
+  padding: 2px 8px;
+  border: 1px solid transparent;
+  border-radius: var(--r-2);
+  background: var(--ctl);
+  color: var(--muted);
+  font: inherit;
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+#prlist .pgh:hover {
+  background: var(--ctl-hi);
+  color: var(--ink);
+}
+#prlist .pgh b {
+  font-weight: 700;
+}
+#prlist .pgh .chev {
+  display: inline-block;
+  width: 8px;
+  transition: rotate var(--t-hover) var(--ease-out);
+}
+#prlist .pgh.on .chev {
+  rotate: 90deg;
+}
+#prlist .pgrows:not([hidden]) {
+  display: grid;
+  gap: 1px;
+}
 /* The timeline up top (2026-10-21): the list's own way to it, centred, a pill in the accent with its key beside it */
 #prlist .ptop {
   display: flex;

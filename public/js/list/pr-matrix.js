@@ -81,12 +81,36 @@ const prUpdatedAt = pr =>
         ].map(time => Date.parse(time) || 0),
       );
 
-/** The PR the matrix numbers: the newest move's, else the one updated last (the chat's first of a tie). */
-function mxLead(session) {
+// Merged and closed PRs off the squares (2026-12-07; Settings › Chat list, `prefs.prsSettle`): a chat kept for one
+// person's reviews piled up its merged PRs, squares that say nothing any more. A day after GitHub last updated one —
+// when it merged or closed, near enough: it is not asked about again —, at once, or never, a merged or closed PR leaves
+// the card's and the header's squares and the card's PR list at rest (#rpop) for the folded end of the header's PR
+// list (`.pgrows`); the timeline tab, the git mark's count and every search keep it. A chat that would have no square
+// left keeps its newest, so a finished chat still says how it ended. One GitHub has no time for stays.
+const SETTLE_MS = { day: 24 * 60 * 60_000, now: 0 };
+
+const settledPr = (pr, now = Date.now()) =>
+  (pr.state === 'merged' || pr.state === 'closed') &&
+  Object.hasOwn(SETTLE_MS, prefs.prsSettle) &&
+  !!Date.parse(pr.updated) &&
+  now - Date.parse(pr.updated) >= SETTLE_MS[prefs.prsSettle];
+
+/** A chat's PRs as its squares show them (`shown`, in the chat's order), and those put away (`gone`, newest first). */
+function matrixPrs(session) {
+  const prs = session.prs || [];
+  const now = Date.now();
+  const away = prs.filter(pr => settledPr(pr, now)).sort((left, right) => prUpdatedAt(right) - prUpdatedAt(left));
+
+  if (!away.length) return { shown: prs, gone: away };
+  if (away.length === prs.length) return { shown: away.slice(0, 1), gone: away.slice(1) };
+  return { shown: prs.filter(pr => !away.includes(pr)), gone: away };
+}
+
+/** The PR the matrix numbers, of those it shows: the newest move's, else the one updated last (the chat's first of a tie). */
+function mxLead(session, prs = session.prs || []) {
   const move = !session.done && movedPrs(session)[0];
 
   if (move) return { pr: move, you: true };
-  const prs = session.prs || [];
 
   let pr = prs[0];
   let at = pr ? prUpdatedAt(pr) : 0;
@@ -108,16 +132,16 @@ const prNum = pr => (pr.number != null ? `#${pr.number}` : pr.label);
 const mxSquare = (pr, lead, cls = '', attrs = '') =>
   `<a class="mxs${pr === lead.pr ? ' lead' : ''}${cls}" data-state="${esc(pr.state || '')}" data-turn="${turnOf(pr)}" data-url="${esc(pr.url)}"${attrs}><span class="vh">${esc(prNum(pr))}${pr.title ? ` ${esc(pr.title)}` : ''}, ${esc(pr.state || 'not known yet')}${prCk(pr) ? `, ${CK_SAID[prCk(pr)]}` : ''}${pr.turn?.you ? ', your move' : ''}</span></a>`;
 
-const mxNumber = (lead, count, ck = '') =>
-  `<a class="mxn${lead.you ? ' you' : ''}" data-url="${esc(lead.pr.url)}">${esc(prNum(lead.pr))}${ck}<span class="vh">${lead.you ? ', your move' : ', updated last'} — ${count} PR${count === 1 ? '' : 's'}: </span></a>`;
+const mxNumber = (lead, count, ck = '', gone = 0) =>
+  `<a class="mxn${lead.you ? ' you' : ''}" data-url="${esc(lead.pr.url)}">${esc(prNum(lead.pr))}${ck}<span class="vh">${lead.you ? ', your move' : ', updated last'} — ${count} PR${count === 1 ? '' : 's'}${gone ? ` (${gone} more merged or closed, in the chat header’s PR list)` : ''}: </span></a>`;
 
 function cardMatrix(session) {
-  const prs = session.prs || [];
+  const { shown: prs, gone } = matrixPrs(session);
 
   if (!prs.length) return '';
 
   const groups = prGroups(prs);
-  const lead = mxLead(session);
+  const lead = mxLead(session, prs);
   const px = MX_PX;
 
   const wide =
@@ -128,7 +152,7 @@ function cardMatrix(session) {
   const num = prNum(lead.pr);
 
   return (
-    `<span class="tmx" style="--nw:${Math.min(num.length, 9)}ch;--mn:${least}px">${mxNumber(lead, prs.length)}` +
+    `<span class="tmx" style="--nw:${Math.min(num.length, 9)}ch;--mn:${least}px">${mxNumber(lead, prs.length, '', gone.length)}` +
     `<span class="mxg">${groups.map(chain => `<span class="mxc">${chain.map(pr => mxSquare(pr, lead)).join('<s></s>')}</span>`).join('')}</span></span>`
   );
 }
@@ -137,11 +161,11 @@ function cardMatrix(session) {
  *  the header says, each PR's CI — the number's badge, data-checks on its square — and the chat's tickets, dots after the squares. A click on
  *  a square opens its PR, its card comes under the pointer, as on a card; the git mark beside it (#prToggle) lists them. */
 function headMatrix(session) {
-  const prs = session.prs || [];
+  const { shown: prs, gone } = matrixPrs(session);
   const tks = session.tickets || [];
 
   if (!prs.length && !tks.length) return '';
-  const lead = prs.length ? mxLead(session) : null;
+  const lead = prs.length ? mxLead(session, prs) : null;
 
   const dots = tks
     .map(
@@ -150,7 +174,9 @@ function headMatrix(session) {
     )
     .join('');
 
-  return `<span class="tmx">${lead ? mxNumber(lead, prs.length, ckHtml(lead.pr)) : ''}<span class="mxg">${prGroups(prs)
+  return `<span class="tmx">${lead ? mxNumber(lead, prs.length, ckHtml(lead.pr), gone.length) : ''}<span class="mxg">${prGroups(
+    prs,
+  )
     .map(
       chain =>
         `<span class="mxc">${chain.map((pr, index) => mxSquare(pr, lead, index ? ' j' : '', prCk(pr) ? ` data-checks="${prCk(pr)}"` : '')).join('')}</span>`,

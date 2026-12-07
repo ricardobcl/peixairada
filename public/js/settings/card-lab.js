@@ -371,6 +371,30 @@ $('#claudingLook').addEventListener('change', event => {
   phaseAnims(true); // an arc shown now turns with every other ring
 });
 
+// Merged and closed PRs off the squares (2026-12-07; matrixPrs): what the pick does, said under it; a change draws the
+// cards, the header and its PR list again
+const SETTLE_SAY = {
+  day: 'A day after one merges or closes, it leaves the card’s and the header’s squares for the folded end of the header’s PR list. A chat with none open keeps its newest',
+  now: 'Once one merges or closes, it leaves the squares for the folded end of the header’s PR list. A chat with none open keeps its newest',
+  never: 'Every PR a chat names keeps its square',
+};
+
+function applySettle() {
+  if (!Object.hasOwn(SETTLE_SAY, prefs.prsSettle)) prefs.prsSettle = 'day';
+  $('#prsSettle').value = prefs.prsSettle;
+  $('#prsSettleSay').textContent = SETTLE_SAY[prefs.prsSettle];
+}
+
+applySettle();
+
+$('#prsSettle').addEventListener('change', event => {
+  prefs.prsSettle = event.target.value;
+  savePrefs();
+  applySettle();
+  renderBoard();
+  renderHead(state.sessions.get(state.current));
+});
+
 // The pinned section's switch (2026-11-24, round XXX's T7; on since 2026-11-25): the order is the server's and stays,
 // so on again it is as it was; off in focus, the catch is said. When mornings start, for a snooze's Tomorrow morning and Next week (Z3).
 $('#prioOn').checked = !!prefs.prio;

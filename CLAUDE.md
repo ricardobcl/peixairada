@@ -420,11 +420,12 @@ CLAUDE_DIR or above). A chat's folder in it is refused where the board would wri
   in play (`pipsHtml`, `pchip` in `prHue`; not at same height), `answeredHtml` for `ANSWERED_MS`, `#rpop` beside it
   with the pointer at rest on the card (2026-11-01; `REST_MS`, not on a part with a tooltip of its own; a pane page
   there, under; a PR-titled chat's `titleTip` its first line). → `pr-rounds.mjs`.
-* **A card's PRs are a matrix, ending its top row** (2026-11-01; the one way 2026-11-03; `cardMatrix`, `.tmx`): a
+* **A card's PRs are a matrix, ending its top row** (2026-11-01, 2026-11-03; `cardMatrix`, `.tmx`): a
   square a PR in stack order (`prGroups`, `prChain` on `pr.refs`), the number your move's, else the newest `pr.updated`
-  (`mxLead`); one size, nothing round a square; past the row's room `.mxg` scrolls (`mxWheel`; `fadeOver` brings the
-  numbered one into sight); no tooltips: a square's or the number's PR card (`#mxtip`, `mxCardHtml`), the
-  square lifted (`.hot`); `#rpop` lists every PR. → `card-pr-matrix.mjs`.
+  (`mxLead`); one size, nothing round a square; past the row's room `.mxg` scrolls (`mxWheel`, `fadeOver` bringing
+  the numbered one in); no tooltips: the PR card (`#mxtip`, `mxCardHtml`), the square lifted (`.hot`); `#rpop` lists
+  them. **Merged and closed go** a day after `pr.updated` (2026-12-07; `matrixPrs`, `prefs.prsSettle`), off the
+  header's too, folded last in `#prlist`; the newest stays. → `card-pr-matrix.mjs`, `merged-prs-away.mjs`.
 * **The people row** (`#people`, `renderPeople`, `peopleOf`): everyone in the PRs of the chats in view, folded by
   default (`prefs.peopleCompact`). A face narrows the list to their chats (`prefs.person`, `hasPerson`) — in Space,
   its nodes (2026-12-04; `spSeen`); the same face, or the person out of view, lets go. Drawn on a change
