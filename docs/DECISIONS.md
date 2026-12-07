@@ -2,8 +2,27 @@
 
 What was decided, why, and what is still open, so the work can be picked up in another session.
 Newest at the top of each list. `CLAUDE.md` is the working notes (how things are built, what bit us);
-this file is the *why* and the *state*. Last updated 2026-12-04. The company, its repos and the people on its PRs go
+this file is the *why* and the *state*. Last updated 2026-12-07. The company, its repos and the people on its PRs go
 by stand-ins here — `acme`, made-up repo names and PR numbers — since 2026-10-01; keep it so.
+
+## Decisions of 2026-12-07 — a merged PR asked about once, ever
+
+Asked: "since I'm using chats to deal with a specific person requests (review PRs), I'm accumulating merged PRs as
+history. first, are we doing calls to merged PRs? seems like we don't need to since once merged, they cannot go back.
+2nd, should we have a toggle per chat or global to auto-clean merged PRs from the chat?" — then "yes" to both, as
+proposed. This, the first: the answers kept across a restart.
+
+* **Merged PRs were asked about at every boot.** Within a run a merged or closed PR is asked once (`prFresh`), but
+  `prStatus` was memory alone, so each start asked again about every PR of every chat not done for good, with the whole
+  of `PR_FIELDS`. On the board that day: 462 PRs at a boot, 289 merged and 34 closed — 17 of 24 GraphQL calls for
+  answers that cannot change —, and the server restarts one to six times a working day.
+* **What GitHub said of a merged PR is kept** (`initPrStore`, `keepMerged`; a `merged_prs` table in the board's
+  database, the feature `prs`): written by the look that sees it merged, read into `prStatus` at the boot before the
+  transcripts, so a card has its title and state at once and nothing asks again. A closed PR is not kept — it can be
+  reopened —, nor one GitHub would not show (`missing`). A row 180 days old goes at the boot (`KEEP_MERGED_MS`): a
+  chat still naming that PR asks once more and keeps it again. No database (a node before 22.13), as before.
+* → `pr-poll.test.mjs` (a merged PR known at the next boot and not asked again, a closed one asked — fails without the
+  boot's read).
 
 ## Decisions of 2026-12-04, latest — node-pty's helper made runnable before every drawer
 

@@ -2,6 +2,7 @@
 // was touched (2026-09-28).
 import { execFile } from 'node:child_process';
 import { ghBin } from '../bins.mjs';
+import { dbOpen, migrate, stmt } from '../db.mjs';
 import { notifyPr, takeActs } from './acts.mjs';
 import { ciEvent, logEvents, loggedOf, noteRounds, prEvents, roundsOf } from './ledger.mjs';
 import { prMatch } from './mentions.mjs';
@@ -65,7 +66,46 @@ let prSplit = []; // halves of a batch GitHub refused as a whole, asked before t
 let prPause = 0;
 let prPauseUntil = 0; // gh failing as a whole (offline, rate-limited): the polls back off, 1 min doubling to 30
 
-/** Asked about within `ttl`. Merged and closed are terminal — never asked about twice. */
+// ---- a merged PR's last answer, kept through a restart (2026-12-07) ----------------------------------------------------
+// prStatus is memory alone, so every boot asked GitHub again about every PR of every chat — two in three of them merged,
+// an answer that can no longer change. What GitHub said of a PR once it merged is kept in the board's database and is
+// prStatus's at the boot, before the transcripts are read: a merged PR is asked about once, ever. A closed one is not
+// kept (it can be reopened), nor one GitHub would not show us. A row KEEP_MERGED_MS old goes at the boot: a chat still
+// naming its PR asks once more, and keeps it again.
+const MERGED_STEPS = ['CREATE TABLE merged_prs (url TEXT PRIMARY KEY, info TEXT NOT NULL, at INTEGER NOT NULL)'];
+const KEEP_MERGED_MS = 180 * 24 * 60 * 60_000;
+
+/** The table, and what it keeps into prStatus: from the boot once the database is open, before the transcripts. */
+export function initPrStore(now = Date.now()) {
+  if (!migrate('prs', MERGED_STEPS)) return;
+  stmt('DELETE FROM merged_prs WHERE at < ?').run(now - KEEP_MERGED_MS);
+
+  for (const row of stmt('SELECT url, info, at FROM merged_prs').all()) {
+    let info = null;
+
+    try {
+      info = JSON.parse(row.info);
+    } catch {} // a row that does not read: its PR is asked about again, and kept anew
+
+    if (info?.state === 'merged') prStatus.set(row.url, { ...info, checkedAt: row.at, missing: false });
+  }
+}
+
+/** One look's answer for a merged PR, kept — never at the poll's cost: a failure is logged. */
+function keepMerged(url, info) {
+  if (!dbOpen() || info.state !== 'merged' || info.missing) return;
+  const { checkedAt, missing, ...kept } = info;
+
+  try {
+    stmt(
+      'INSERT INTO merged_prs (url, info, at) VALUES (?, ?, ?) ON CONFLICT (url) DO UPDATE SET info = excluded.info, at = excluded.at',
+    ).run(url, JSON.stringify(kept), checkedAt);
+  } catch (error) {
+    console.error(`[peixairada] a merged PR not kept — ${error.message}`);
+  }
+}
+
+/** Asked about within `ttl`. Merged and closed are terminal — never asked about twice; merged, not across a restart either. */
 function prFresh(url, ttl = PR_TTL_MS, now = Date.now()) {
   const known = prStatus.get(url);
 
@@ -179,6 +219,8 @@ export function setPrInfo(
     missing,
     created: created ?? known?.created ?? null,
   }); // created: shownPr's
+
+  keepMerged(url, prStatus.get(url));
 
   const rounds = roundsOf(url);
   const logged = loggedOf(url);

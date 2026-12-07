@@ -196,6 +196,99 @@ await import(${JSON.stringify(fileURLToPath(new URL('../scripts/fakes/fakegh.mjs
   },
 );
 
+test(
+  "a merged PR is asked about once, ever: kept in the board's database, it is known at the next boot and not asked again; a closed one is (2026-12-07)",
+  { timeout: 90_000 },
+  async () => {
+    const dir = tmpDir('peix-merged-');
+    const prs = join(dir, 'prs.json');
+    const gh = join(dir, 'gh.mjs');
+    const calls = join(dir, 'calls');
+
+    writeFileSync(
+      prs,
+      JSON.stringify({
+        'acme/widgets#1': { state: 'MERGED', title: 'Merged one', updatedAt: '2026-12-01T10:00:00Z' },
+        'acme/widgets#2': { state: 'OPEN', title: 'Open one' },
+        'acme/widgets#3': { state: 'CLOSED', title: 'Closed one' },
+      }),
+    );
+
+    // each PR asked about, by its number, a line a call — under the run the server's env names
+    writeFileSync(
+      gh,
+      `#!/usr/bin/env node
+import { appendFileSync } from 'node:fs';
+const q = process.argv.find(a => a.startsWith('query=')) || '';
+const asked = [...q.matchAll(/pullRequest\\(number: (\\d+)\\)/g)].map(m => m[1]);
+if (asked.length) appendFileSync(${JSON.stringify(calls)}, process.env.PEIX_RUN + ':' + asked.join(',') + '\\n');
+await import(${JSON.stringify(fileURLToPath(new URL('../scripts/fakes/fakegh.mjs', import.meta.url)))});
+`,
+      { mode: 0o755 },
+    );
+
+    const pull = number => `https://github.com/acme/widgets/pull/${number}`;
+
+    const fx = makeFixture(tmpDir('peix-fx-'), [
+      { cwd: '/Users/test/widgets', prompt: `Look at ${pull(1)}, ${pull(2)} and ${pull(3)}`, reply: 'ok' },
+    ]);
+
+    const state = join(dir, 'srv');
+
+    const asked = run =>
+      readFileSync(calls, 'utf8')
+        .trim()
+        .split('\n')
+        .filter(line => line.startsWith(`${run}:`))
+        .flatMap(line => line.slice(run.length + 1).split(','))
+        .map(Number)
+        .sort();
+
+    const seen = async srv =>
+      Object.fromEntries(
+        (await srv.api('api/sessions')).body.sessions[0].prs.map(pr => [pr.number, [pr.state, pr.title, pr.updated]]),
+      );
+
+    let srv = await startTestServer({
+      claudeDir: fx.dir,
+      dir: state,
+      keep: true,
+      env: { GH_BIN: gh, FAKEGH_PRS: prs, PEIX_RUN: 'one' },
+    });
+
+    try {
+      await waitFor(async () => Object.values(await seen(srv)).every(([prState]) => prState), {
+        what: 'the three PRs answered',
+      });
+
+      assert.deepEqual(asked('one'), [1, 2, 3]);
+      await srv.stop();
+
+      srv = await startTestServer({
+        claudeDir: fx.dir,
+        dir: state,
+        env: { GH_BIN: gh, FAKEGH_PRS: prs, PEIX_RUN: 'two' },
+      });
+
+      assert.deepEqual(
+        (await seen(srv))[1],
+        ['merged', 'Merged one', '2026-12-01T10:00:00Z'],
+        'the merged one known from the first word, before GitHub is asked anything',
+      );
+
+      await waitFor(async () => (await seen(srv))[3]?.[0] === 'closed' && (await seen(srv))[2]?.[0] === 'open', {
+        what: 'the open and the closed ones answered again',
+      });
+
+      await sleep(2500); // two registry polls more: nothing asks about #1
+      assert.deepEqual(asked('two'), [2, 3], 'the merged one not asked again; the closed one is, it can be reopened');
+    } finally {
+      await srv.stop();
+      rmSync(state, { recursive: true, force: true });
+    }
+  },
+);
+
 // …and GitHub's updatedAt comes with the rest (2026-11-01: the card's matrix numbers the PR updated last)
 test(
   'gh failing as a whole changes nothing, and the polls pause until an answer comes (2026-10-14)',

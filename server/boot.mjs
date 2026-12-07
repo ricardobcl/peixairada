@@ -21,7 +21,7 @@ import { booted, server } from './http.mjs';
 import { sweepTickets } from './jira.mjs';
 import { KEY_FILE, keyFile, keyRequired, privateDir, requireKey, setBoardKey } from './key.mjs';
 import { LUNCH_DIR, LUNCH_TICK_MS, lunchTick } from './lunch.mjs';
-import { sweepPrs } from './prs/status.mjs';
+import { initPrStore, sweepPrs } from './prs/status.mjs';
 import { loadRegistry, scanProjects } from './registry.mjs';
 import { pollRepos, REPOS_POLL_MS } from './repos.mjs';
 import {
@@ -123,6 +123,7 @@ export async function main() {
   if (await openDb()) {
     initUsageStore();
     initTokenStore();
+    initPrStore(); // the merged PRs' answers, before the transcripts name them (2026-12-07)
     // what each switch off would delete, deleted (2026-12-03): left by a board stopped before its delete, or a state file
     // set by hand; off the disk too
     if (!tracked('usage')) forgetUsage();

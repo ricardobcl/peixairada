@@ -97,7 +97,7 @@ npm run scenarios                   # all of them, one at a time, with a verdict
 | Chats talking | (2026-10-31) a meta `user` line or `queued_command` attachment with `origin.kind: "peer"`, no `senderTaskId`; queued, a `queue-operation` envelope (`peerOf`). **Never your word**; sender by `msg_id`, pid, name (`peerSender`) → `peers.test.mjs` |
 | Titles | board title (state file) › `custom-title` › its own PR, merged too — the first pr-link's, else the first you named (`linked`, `named`; 2026-10-27) › `ai-title` › last prompt — `summary()`, `prTitle()` |
 | Model | `message.model` on assistant lines, the last one wins, `<synthetic>` skipped — `s.model` |
-| PRs mentioned | `pr-link` lines, GitHub pull URLs *and short references* in user/assistant text, newest first; `gh api graphql`, batched. **Not Claude's listing** (`LIST_MIN`: ten, most unheard of: `prsHeard`); **a `gh pr create`'s output is its own** (`noteOpened`); past `MAX_PRS` the oldest only heard of goes aside (`prsGone`). **A short reference** (2026-10-06, `refsIn`): `#12` the checkout's repo (`ghRepoOf`, a worktree followed), `widgets#12` the org of the checkout's root, `acme/widgets#12`, `widgets #12` under a root, a list after one on its line; none in code, a link's text, a URL or after *step*… (`COUNTED`). **On the chat only once GitHub finds a PR there** (`shownPr`); a bare one not when merged or closed and opened `REF_AGE_MS` before it was said (`pastRef`); NOT_FOUND lets it go (`forgetRef`, `noPr`). → `pr-refs.test.mjs`. **Taken off** (2026-10-11, `unlinkPr`, `…/unlink`, `unlinked`), off but for a word of yours after. → `header-prs.mjs` |
+| PRs mentioned | `pr-link` lines, GitHub pull URLs *and short references* in user/assistant text, newest first. **Not Claude's listing** (`LIST_MIN`: ten, most unheard of: `prsHeard`); **a `gh pr create`'s output is its own** (`noteOpened`); past `MAX_PRS` the oldest only heard of goes aside (`prsGone`). **A short reference** (2026-10-06, `refsIn`): `#12` the checkout's repo (`ghRepoOf`, a worktree followed), `widgets#12` the org of the checkout's root, `acme/widgets#12`, `widgets #12` under a root, a list after one on its line; none in code, a link's text, a URL or after *step*… (`COUNTED`). **On the chat only once GitHub finds a PR there** (`shownPr`); a bare one not when merged or closed and opened `REF_AGE_MS` before it was said (`pastRef`); NOT_FOUND lets it go (`forgetRef`, `noPr`). → `pr-refs.test.mjs`. **Taken off** (2026-10-11, `unlinkPr`, `…/unlink`, `unlinked`), off but for a word of yours after. → `header-prs.mjs` |
 | Jira tickets named | `KEY-123` in prose (inline code counts, fenced not), `…/browse/KEY-123` links and the chat's `gitBranch` — `ticketsIn`, `noteTickets`, `noteBranchTicket` → `s.tickets`. **A bare key is asked about only when its project is the site's** (`jiraProjects`, hourly; none before they are known, an answer from before a reset dropped, `jiraGen`) and **shown only once Jira answered** (`shownTickets`); one Jira lacks is let go (`noTicket`). Basic auth: setup.jira `{site, email}`, the token `JIRA_API_TOKEN`'s, else the keychain item *peixAIrada Jira*; polled as PRs (`prEvery`). → `jira.test.mjs` |
 | Branch moved under it | (2026-10-13) `gitBranch` on every line (`HEAD` detached): a change in the same folder no git command of the chat's own explains is held (`noteBranch` → `s.driftDue`) and judged `MOVE_SLACK_MS` on (`settleDrift`, a timer too) — only then shown or alerted. Its own: one that can change the branch (`GIT_MOVE_RE`, the subcommand whole) in its Bash, a sidechain's, a `!` one, a sub-agent's (`agentsMoved`): in the hour before, since the old branch's run naming the new one, or later in the message naming it (`ownMove`). Through `HEAD` and back is none; your prompt clears it (`branchHeard`, `headOk`). The disk: each live chat's checkout's HEAD file on the poll (a worktree's own), a move judged `MOVE_SLACK_MS` after the first look (a chat at work: once a line of its own came, `DISK_HOLD_MS` at most; the boot at once, silent), against the branch before a held move (`sweepHeads`, `noteHead` → `headNow`, `diskDrift`, `peers`). Summary `drift` (live chats, not set aside — `driftOf`), `headNow`; a `drift` alert for a chat at work (`driftNotify`); the chip clicked sets it aside (`driftAcks`, `POST /api/sessions/:id/drift`). → `drift.test.mjs`, `branch-drift.mjs` |
 | Plan usage | `…/api/oauth/usage`, Claude Code's token, never the page's; `USAGE=off`; `usageWindows`. **Kept by Settings › Usage's five switches, off at first** (`tracking`; one off deletes its own, at boot too). **Tokens**: a reply once by id; `TOKENS_FIRST_MS` back, then appends, a `SLICE` a turn; positions by `fileKey` (2026-12-03). Keyed: `/api/usage` (`/history`), `/api/tracking` (`/forget`), `/api/tokens` (`/days`). A failure keeps the numbers (`.stale`). Nothing estimated. → `tracking`, `tokens-scan`, `usage-ask` tests, `usage-bar.mjs` |
@@ -212,7 +212,7 @@ CLAUDE_DIR or above). A chat's folder in it is refused where the board would wri
   Paths compared by `realpathSync.native` (the disk's case). → `update-stale.test.mjs`.
 * **A PR is polled by how recently its chat was touched** (2026-09-28, `sweepPrs`, `duePrs`, `PR_POLL`): never asked →
   at once, then 1 · 5 · 30 min within the hour · day · three days, never after; touched is `lastActivity` or
-  `s.openedAt` (a fetch, asking at once past `PR_TTL_MS`). Merged and closed never twice; one in flight unqueued
+  `s.openedAt` (a fetch, asking at once past `PR_TTL_MS`). Merged and closed never twice (merged ones kept, `initPrStore`, 2026-12-07); one in flight unqueued
   (`prAsking`); `PR_BATCH` twenty a call. **A call that fails as a whole changes nothing** and pauses the polls, 1 min
   doubling to 30; one GitHub refuses is asked again in halves (`prSplit`). → `pr-poll.test.mjs`.
 * **A PR you wrote or reviewed has a turn** (2026-09-28; `PR_FIELDS`, `viewer`, `prTurn` — pure): `you` when someone
@@ -222,14 +222,13 @@ CLAUDE_DIR or above). A chat's folder in it is refused where the board would wri
   the PR** (`isDone` against `turn.movedAt`, kept in `prTurns` by `moveTurn`) and alerts the chat touched last
   (`notifyPr`, a `heading`). Polled by its own newest event too (`PR_WATCH`). **A chat done for good** (2026-10-11;
   `forGoodMarks` → `forGood`, while that tick holds) is `forgotten(s)`: its PRs neither un-tick, rank, alert nor are
-  asked about for it.
-  → `pr-turn.test.mjs`, `pr-turn.mjs`.
+  asked about for it. → `pr-turn.test.mjs`, `pr-turn.mjs`.
 * **A round let go** (2026-10-12; ⌥-click on a card's `.prmove` or the header's `.hmove`, their right-click row →
-  `letGo` → `POST /api/sessions/:id/waive` → `waiveTurn`; one PR `{url}`, back `{url, undo}` → `unwaiveTurn`,
+  `letGo` → `…/waive` → `waiveTurn`; one PR `{url}`, back `{url, undo}` → `unwaiveTurn`,
   2026-10-15): its PRs at your move read `you: false, waived: true` — no line, no count, no un-tick — till the next
   move (`released`, alerted); `waived` is on `prTurns`. → `let-go.mjs`.
 * **A PR keeps its history** (2026-10-15; every PR a chat shows, 2026-10-17 — `prLogs`): each look's events
-  (`prEvents`, `u` each one's page; `ciEvent` a change since the last look) merged by id (`logEvents`: a short or stale
+  (`prEvents`; `ciEvent` a change since the last look) merged by id (`logEvents`: a short or stale
   look takes none back; 150, `older` when GitHub has more before); rounds (`noteRounds`, a turn's, 30) opened by a move
   at GitHub's time, closed `answered` only by your word at or after it (else `them`, `gone` an hour on). Kept past a
   merge while a chat not done for good names it, a month on (`pruneLogs`). `pr.rounds` the last three, `pr.logged` its
@@ -237,8 +236,7 @@ CLAUDE_DIR or above). A chat's folder in it is refused where the board would wri
   PR, no error, tied by URL, number or branch, is its event and a round's `by`; asked again `PR_CONFIRM_MS` on.
   → `pr-rounds.test.mjs`, `pr-ledger.test.mjs`.
 * **A PR knows who had a hand in it** (2026-09-29): `avatarUrl(size: 48)` on each person (`WHO`); `prPeople` —
-  author, reviewers, commenters, pushers, newest first, `PEOPLE_MAX`, no you nor bots; a PR the
-  call could not see keeps its faces.
+  author, reviewers, commenters, pushers, newest first, `PEOPLE_MAX`, no you nor bots; one unseen keeps its faces.
 * **The chat is a GitHub repo's issue** (2026-10-17; setup.chat `{repo}`, `chatTick`, `chatRoute`): one (2026-10-18),
   the oldest open labelled `room` (`chatFind`; `chatStart`), comments its messages, by REST, gh's token (`ghRest`):
   the newest by one URL and ETag (304s free; `lookUrl`), `CHAT_FAST_MS` watched, writes `CHAT_GAP_MS` apart
@@ -407,21 +405,21 @@ CLAUDE_DIR or above). A chat's folder in it is refused where the board would wri
 * **The header's PRs are the card's matrix** (2026-11-03; `headMatrix`, `fitHeadPrs()`, `#prToggle` the git mark,
   counting PRs and tickets): the same squares, order and number, up to `HEAD_ROWS` rows, `HEAD_COLS` columns till three
   rows ask for more, the fewest rows there is room for, past that `.mxg` scrolling (`--mxw`), the toolbar no taller; a
-  stack's line is the square's (`.j`, `.jw`); a square's card `#mxtip`; ⌥-click takes it off. The
-  title keeps its repo name plus `TITLE_ROOM` and `TITLE_SHARE` of the row (every new
-  header, its `ResizeObserver`). **The row never wraps**: the move's line, a task's chip and the branch's move
+  stack's line is the square's (`.j`, `.jw`); a square's card `#mxtip`; ⌥-click takes it off. The title keeps its
+  repo name plus `TITLE_ROOM` and `TITLE_SHARE` of the row (every new header, its `ResizeObserver`). **The row never wraps**: the move's line, a task's chip and the branch's move
   (`.hdrift`) shrink to `--hmin`, then go (`.hfold`: the move's line, the count, the branch last); ··· stays on the
   title's line. A card's branch move is `.trow .drift`. `#prlist` (`prefs.prsOpen`) is rendered folded too (the harness
   reads `#prlist .prrow`); open, its foot folds it (`#prFold`) and drags its height (`prefs.prsHeight`), the rows
   scroll (`#prScroll`, `prEdges`), `#prTl` up top. → `header-matrix.mjs`, `header-prs.mjs`, `pr-turn.mjs`.
-* **A PR's square GitHub has answered for is solid** (`--prc`, its state's colour, a draft hollow), one not known yet a faint grey. **A PR
-  at your move is said by name, not by its square's look**: `data-turn` (`turnOf(pr)`: `you` · `them` · empty) on
-  `.mxs`, `.prrow` and tooltips (`turnTip`); the card's (`moveHtml`, `.ymove`, at every size, not
+* **A PR's square GitHub has answered for is solid** (`--prc`, its state's colour, a draft hollow), one not known yet
+  a faint grey. **A PR at your move is said by name, not by its square's look**: `data-turn` (`turnOf(pr)`: `you` ·
+  `them` · empty) on `.mxs`, `.prrow` and tooltips (`turnTip`); the card's (`moveHtml`, `.ymove`, at every size, not
   ticked — **a card counts nothing**; hovered, the move's age, `.mt`: `turn.at`, else `movedAt`), the header's
   (`headMove`, `.hmove`). A new tag slides in (`moveMoments`, `#shead[data-sid]`). **Each PR's round** (2026-10-15;
-  `roundOf`): `.prround` under its `#prlist` row (the round before, its buttons; `.why` hidden); on the card each PR in play (`pipsHtml`, `pchip` in `prHue`; not at same height),
-  `answeredHtml` for `ANSWERED_MS`, `#rpop` beside it with the pointer at rest on the card (2026-11-01, later; `REST_MS`,
-  not on a part with a tooltip of its own; a pane page there, under; a PR-titled chat's `titleTip` its first line). → `pr-rounds.mjs`.
+  `roundOf`): `.prround` under its `#prlist` row (the round before, its buttons; `.why` hidden); on the card each PR
+  in play (`pipsHtml`, `pchip` in `prHue`; not at same height), `answeredHtml` for `ANSWERED_MS`, `#rpop` beside it
+  with the pointer at rest on the card (2026-11-01; `REST_MS`, not on a part with a tooltip of its own; a pane page
+  there, under; a PR-titled chat's `titleTip` its first line). → `pr-rounds.mjs`.
 * **A card's PRs are a matrix, ending its top row** (2026-11-01; the one way 2026-11-03; `cardMatrix`, `.tmx`): a
   square a PR in stack order (`prGroups`, `prChain` on `pr.refs`), the number your move's, else the newest `pr.updated`
   (`mxLead`); one size, nothing round a square; past the row's room `.mxg` scrolls (`mxWheel`; `fadeOver` brings the
@@ -787,14 +785,11 @@ CLAUDE_DIR or above). A chat's folder in it is refused where the board would wri
 * **A PR's diff never touches the folder** (2026-10-13; scope `pr`, `&pr=<n or URL>&base=`; `prRange`): `ls-remote`
   for `refs/pull/<n>/head` and the PR's base (`baseRefName`, else origin's default), then a fetch of what is missing
   **into the object store alone** — `--refmap=`, `--no-write-fetch-head`: no ref, no FETCH_HEAD, no checkout — and
-  `merge-base..head`. Else `gh pr diff` (`prFromGh`,
-  `patchStat`; `pr.source`, `pr.why`). The page: `PR #n ▾` in `.cseg` (`scopePrs`, `changes.pr` per
-  chat; the picker `prScopeMenu`), `.csrc` where it was read, no Commit… or Push, a
-  note prefixed `PR #n`. **Each `#prlist` row is a `.prline`** — the `.prrow` link, where its branch lives
-  (`.prwhere`, `whereOf` over `GET /api/worktrees?cwd=`; `wtOf` keeps it 10 s),
-  then its buttons (`.pract`; Diff → `openPrDiff`, Editor ▾ and Chat below); `.prcopy` after its title copies its
-  link (2026-10-21). The PR's branches are `pr.refs` (`prRefs` from `PR_FIELDS`). → `changes.test.mjs`,
-  `changes-pr.mjs`.
+  `merge-base..head`. Else `gh pr diff` (`prFromGh`, `patchStat`; `pr.source`, `pr.why`). The page: `PR #n ▾` in
+  `.cseg` (`scopePrs`, `changes.pr` per chat; the picker `prScopeMenu`), `.csrc` where it was read, no Commit… or Push.
+  **Each `#prlist` row is a `.prline`** — the `.prrow` link, where its branch lives (`.prwhere`, `whereOf`; `wtOf`
+  keeps it 10 s), then its buttons (`.pract`; Diff → `openPrDiff`, Editor ▾ and Chat below); `.prcopy` copies its link
+  (2026-10-21). The PR's branches are `pr.refs` (`prRefs`). → `changes.test.mjs`, `changes-pr.mjs`.
 * **A PR's branch in the editor is a working tree, never the folder switched** (2026-10-13; the row's **Editor ▾**,
   `editorMenu`): `POST /api/worktrees {cwd, pr | branch, base, detach, fresh, share}` → `ensureWorktree` **finds the
   tree that has the branch first**, else makes one **at `<repo>/.claude/worktrees/<slug>`** — a fork's PR in the state
