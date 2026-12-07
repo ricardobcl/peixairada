@@ -2,8 +2,21 @@
 
 What was decided, why, and what is still open, so the work can be picked up in another session.
 Newest at the top of each list. `CLAUDE.md` is the working notes (how things are built, what bit us);
-this file is the *why* and the *state*. Last updated 2026-12-04. The company, its repos and the people on its PRs go
+this file is the *why* and the *state*. Last updated 2026-12-06. The company, its repos and the people on its PRs go
 by stand-ins here — `acme`, made-up repo names and PR numbers — since 2026-10-01; keep it so.
+
+## Decisions of 2026-12-06 — Claude's mark is Claude's own
+
+Asked, with a picture of a card's reply line: "Can we improve the claude icon here?", then, of a spark redrawn by hand,
+"can you actual use claude's icon".
+
+* **The mark was ten needles round a dot**: a ray 1.56 of 24 wide at its foot and nothing at its tip, so at 14 px under
+  a pixel all along — on a screen of one pixel a point a faint sun, the rays greyer than the words beside them.
+* **`ICON.claude` is Claude's own mark**, the path Simple Icons publishes (its files CC0; the mark stays Anthropic's
+  trademark, here only to say *Claude*), inline as every glyph: nothing is fetched. Changed, it is replaced whole, never
+  redrawn.
+* The class, the box and the fill are as they were: the card's 14 px, the tab's 13, a round's 10, each in the colour it
+  had — the theme's accent, not the brand's orange (tried, and taken back).
 
 ## Decisions of 2026-12-04 — a face in the status bar narrows Space
 
@@ -11198,7 +11211,7 @@ its tooltip carries `lastUserAt`.
 * **Card glyphs are inline SVG, not emoji.** At 11px inside muted snippet text an emoji brings its own
   palette and weight and stops reading as part of the sentence; `currentColor` SVG stays typographic
   and themes itself. The Claude sunburst needs *few, thick* rays — the first cut had 12 fine ones and
-  rendered as a fuzzy dot at card size. Rebuild it with the generator in the git history, not by hand.
+  rendered as a fuzzy dot at card size. Claude's own mark since 2026-12-06.
   You is teal, Claude is the accent clay, and Claude's snippet text sits brighter than yours — the reply
   is the thing you scan a lane for. `#focusBtn .ic` is an *id* selector, so the VS Code icon's error
   colour has to be `#focusBtn.err .ic` to out-specify it; `.btn.icon.err .ic` silently loses.
