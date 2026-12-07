@@ -5,6 +5,24 @@ Newest at the top of each list. `CLAUDE.md` is the working notes (how things are
 this file is the *why* and the *state*. Last updated 2026-12-07. The company, its repos and the people on its PRs go
 by stand-ins here — `acme`, made-up repo names and PR numbers — since 2026-10-01; keep it so.
 
+## Decisions of 2026-12-07, latest — the snappier tick landed: a refusal after a push, the flare's end
+
+Asked, of the branch the 2026-12-05 and 12-06 tick entries below came in on, stacked on the tick home's, after its
+review: "then do the same for 13". Its two commits as they were, rebased over the tick home's fixes; these on top.
+
+* **A refused tick is put back on whichever copy is current** (`tickDone`'s catch): it put it back only while
+  `state.sessions` still held the object ticked, and every push replaces it — so a push between the click and the
+  refusal (a `seen`, a reply's `session` event) left the guess for good: the server not done, the card in Done, till
+  the chat's next push, which an idle chat may never send. `heldTick` keeps the server's own word as it overrides it
+  (`ticking`'s `server`), and the refusal gives that back; a push that said the same as the guess leaves nothing held.
+* **The ticked flare's end is the card's own** (`flareLanded`): its `animationend` listener was `once`, and the ✓'s
+  `ticked-act` ends with it and bubbles to the card — first, the one call was spent on the wrong name and `.ticked`
+  stayed. The listener answers only the card's `ticked`, then removes itself. (`heard`'s is the same shape, from
+  before: not touched here.)
+* **CLAUDE.md under its 120 000 again**: the branch left it at 120 007; the tick and list-motion bullets pared.
+* → `tick-next.mjs` (the POST held, a `seen` pushed for the chat, then a 500: the card back, the chat open, the server
+  not done — it fails on the branch's catch).
+
 ## Decisions of 2026-12-07, later — the tick home landed: its card out of sight, and home's wait for a box
 
 Asked, of the branch the two 2026-12-05 entries below came in on, after its review: "can you rebase this one, address

@@ -265,9 +265,9 @@ CLAUDE_DIR or above). A chat's folder in it is refused where the board would wri
   (`renderBoard`, which cancels the pending one). `peix.state().rendering`.
 * **A box the page redraws on every update is drawn only when its markup changed** (`setHtml(el, html)`,
   `el._drawn`); whatever edits such a box in place forgets `_drawn` (`peixPaneUrl` does).
-* **The list moves rather than jumps** (2026-09-27): `drawCards` FLIPs a card that changed rank (`FLIP_MS`), fades
-  in one that arrived (`ENTER_MS`) and folds one that left (`leaveCard`, `LEAVE_MS`) — within a screen, never on the
-  first draw or under reduced motion. **A folding card is wrapped in `div.leaving` (its CSS animations kept,
+* **The list moves rather than jumps** (2026-09-27): `drawCards` FLIPs a card that moved (`FLIP_MS`), fades in one
+  come (`ENTER_MS`), folds one gone (`leaveCard`, `LEAVE_MS`) — within a screen, never on the first draw or under
+  reduced motion. **A folding card is wrapped in `div.leaving` (its CSS animations kept,
   2026-12-06), without its `data-id`**: `#slist > .card` never sees it. `peix.motion()` logs each move.
   → `list-motion.mjs`, `tick-motion.mjs`. **A landing** is `landed` (`landedAt` from `working` → `idle`;
   `flareLanded()`'s negative `animation-delay` carries it over a rebuild, `LANDED_MS`); a tick into an open Done,
@@ -484,12 +484,11 @@ CLAUDE_DIR or above). A chat's folder in it is refused where the board would wri
 * **⌥-click on a card's button deletes it from the board** (2026-11-04; `removeChat`, `.act.del` on a chat at work, `…/remove`, `removedMarks` → `removed`; `data-alt` from `altHeld`): a tick for good, hidden (`visible`), whatever it does. Its claudes and drawers end, awaited, what that interrupts asking again (`removeGate`), vim's unsaved work keeping it; the transcript stays. Back by a word, a claude started on it, a resume or `{undo}`. → `chat-remove.test.mjs`, `chat-delete.mjs`.
 * **Your word takes the list to the open chat's card** (2026-11-02; `followCard`): at once; the top if on the first
   screen; no slide past a screen (`far`). No reply or other chat's word. → `list-follows-word.mjs`.
-* **Ticking the open chat moves on** (`tickDone`, `moveOn`): below, else above, over done cards (its own undrawn:
-  the top one), else home, where the first to want you opens (2026-12-05, `homeWatch`; not while a box has the keys);
-  another's moves nothing. **The move and its Done are the click's** (the page's copy, held over an older push,
-  `heldTick`; put back if refused), after the ✓'s draw (`TICK_MS`, `.act.tk`; a second click lost; at once if
-  reduced). **A watching chat's asks again, naming what ends** (`tickGate`). → `tick-next.mjs`, `home-wants-you.mjs`,
-  `watch-lane.mjs`.
+* **Ticking the open chat moves on** (`tickDone`, `moveOn`): below, else above, over done cards (undrawn, the top
+  one), else home, where the first to want you opens (2026-12-05, `homeWatch`; not while a box has the keys);
+  another's moves nothing. **Its move and Done are the click's** (the page's copy, held by `heldTick`, put back if
+  refused), after the ✓'s draw (`TICK_MS`, `.act.tk`; a second click lost; at once if reduced). **A watching chat's
+  asks again, naming what ends** (`tickGate`). → `tick-next.mjs`, `home-wants-you.mjs`, `watch-lane.mjs`.
 * **The list's frame reads its geometry once** (`listChanged()`, once a frame): `listGeom()` first, then
   `drawEdges(g)`, `drawTimeline(g)`. **It follows the list's motion**: while a slide or a
   fold runs (`follow()`, `sliding`) it draws every frame and once after, and the open card's size is watched

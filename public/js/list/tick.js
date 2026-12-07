@@ -2,15 +2,20 @@
 // snapshot, a fetch's answer — keeps the page's `done` till one carries it, else a push the server sent before it read
 // the POST puts the card back, and home, with nothing else to do, opens the chat again. Kept TICK_HOLD_MS past the
 // POST's answer at most: a chat ticked out of sight may never be pushed.
-const ticking = new Map(); // chat id → { done, until }
+const ticking = new Map(); // chat id → { done, until, server }: `server` the server's own word, a refusal's to put back
 const TICK_HOLD_MS = 1000;
 
 function heldTick(session) {
   const held = session && ticking.get(session.id);
 
   if (!held) return session;
+
   if (!!session.done === held.done || performance.now() > held.until) ticking.delete(session.id);
-  else session.done = held.done;
+  else {
+    held.server = session.done;
+    session.done = held.done;
+  }
+
   return session;
 }
 
@@ -21,10 +26,9 @@ function tickDone(id, done, anchor, mark = null, forGood = false) {
     // The page's copy first (2026-12-05): the card goes to Done with the move, not on the server's push a round trip and
     // its 80 ms later (schedulePush); the push says the same and draws nothing. Refused, it is put back.
     const session = state.sessions.get(id);
-    const was = session?.done;
 
+    ticking.set(id, { done, until: Infinity, server: session?.done });
     if (session) session.done = done;
-    ticking.set(id, { done, until: Infinity });
     if (done) tickedAt.set(id, performance.now()); // its new node in an open Done lane dims over the slide (flareLanded)
     if (done && id === state.current && !prefs.space) moveOn(id); // Space has no list to move on to: any tick there leaves the chat open (2026-11-23; every one, 2026-11-24)
     renderBoard();
@@ -36,12 +40,17 @@ function tickDone(id, done, anchor, mark = null, forGood = false) {
         if (held) held.until = performance.now() + TICK_HOLD_MS;
       })
       .catch(err => {
+        const held = ticking.get(id);
+        const now = state.sessions.get(id);
+
         ticking.delete(id);
 
-        if (session && state.sessions.get(id) === session) {
-          session.done = was;
+        // the guess back to the server's word on whichever copy is current (2026-12-07): a push since replaced the one
+        // ticked, and held the guess on it; a push that said the same as the guess left nothing to put back
+        if (held && now && !!now.done === held.done) {
+          now.done = held.server;
           renderBoard();
-        } // no push came since: the page's copy is still the guess
+        }
 
         note(
           anchor.isConnected ? anchor : document.querySelector(`#slist > .card[data-id="${id}"]`),

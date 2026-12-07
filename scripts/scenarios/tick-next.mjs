@@ -5,8 +5,8 @@
 // way; the open chat's card in a shut lane, ticked from its banner, opens the top card to do (2026-12-07); ✓ on the
 // last chat still to do goes home (2026-12-05); the card is Done with the tick, its POST held, before the server
 // knows, a push it sent before undoing nothing (2026-12-05, night); a tick the server refuses puts the card back, the
-// chat opened again from home (both 2026-12-05); and the ✓ clicked with the pointer resting on it fills green at once,
-// as the hover would otherwise have it (2026-12-05).
+// chat opened again from home (both 2026-12-05), a push for it come in between too (2026-12-07); and the ✓ clicked with
+// the pointer resting on it fills green at once, as the hover would otherwise have it (2026-12-05).
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { makeFixture } from '../fixture.mjs';
@@ -288,6 +288,39 @@ export default async function (ctx) {
 
   ctx.assert.equal(out.refused.server, false, 'the server never heard');
   ctx.assert.match(out.refused.note, /Could not tick it: refused here/, 'and it says so');
+
+  // ---- refused after a push for the chat came in (2026-12-07): the push's copy holds the guess, and is put back ----
+  await ctx.settle();
+
+  await ctx.evaluate(`(() => {
+    const real = window.fetch;
+    window.__held = [];
+    window.fetch = function (url) {
+      if (!String(url).endsWith('/done')) return real.apply(this, arguments);
+      window.fetch = real;
+      return new Promise(resolve => window.__held.push(() => resolve(new Response(JSON.stringify({ error: 'refused late' }), { status: 500 }))));
+    };
+  })()`);
+
+  const seenBefore = await ctx.peix(`session(${JSON.stringify(first.id)})`).then(session => session.seenAt);
+
+  await tick('First');
+  await ctx.waitFor(`window.__held.length === 1`, { what: 'the tick asked, its answer held' });
+  await ctx.server.post(`/api/sessions/${first.id}/seen`, {});
+
+  await ctx.waitFor(`window.peix.session(${JSON.stringify(first.id)}).seenAt !== ${JSON.stringify(seenBefore)}`, {
+    what: 'a push for First while the tick is out',
+  });
+
+  ctx.assert.ok(await ctx.evaluate(`window.peix.session(${JSON.stringify(first.id)}).done`), 'the guess held over it');
+  await ctx.evaluate(`window.__held[0]()`);
+
+  await ctx.waitFor(
+    `!window.peix.session(${JSON.stringify(first.id)}).done && !${byTitle('First')}.classList.contains('done') && ${opened(first.id)}`,
+    { what: 'First put back after the push, and open' },
+  );
+
+  ctx.assert.equal(await serverDone(first.id), false, 'the server never heard this one either');
 
   // ---- the ✓ under a resting pointer: green and whole on the frame after the click, not the hover's tint ----
   await ctx.server.post(`/api/sessions/${second.id}/done`, { done: false });

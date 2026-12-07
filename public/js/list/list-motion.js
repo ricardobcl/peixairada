@@ -108,16 +108,15 @@ function flareLanded() {
     el.classList.add('ticked');
     el.style.setProperty('--ticked-delay', `-${Math.max(1, Math.round(gone))}ms`);
 
-    el.addEventListener(
-      'animationend',
-      event => {
-        if (event.animationName === 'ticked') {
-          el.classList.remove('ticked');
-          el.style.removeProperty('--ticked-delay');
-        }
-      },
-      { once: true },
-    );
+    // not `once`: the ✓'s own `ticked-act` ends with it and bubbles here, and could take the one call (2026-12-07)
+    const ended = event => {
+      if (event.target !== el || event.animationName !== 'ticked') return;
+      el.removeEventListener('animationend', ended);
+      el.classList.remove('ticked');
+      el.style.removeProperty('--ticked-delay');
+    };
+
+    el.addEventListener('animationend', ended);
   }
 
   for (const [id, at] of landedAt) {
