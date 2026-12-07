@@ -1,7 +1,7 @@
 // Home with nothing to do, a chat come back opens (2026-12-05; homeWatch). Two chats in one folder over the fixture's
 // two. What is checked: the last chat to do ticked goes home; a reply landing in a done chat opens it, located; ticked
-// again, home; ↩ on a done card opens that chat; and home with a chat still to do (⌥⌘0 from it) opens nothing when
-// another chat's reply lands.
+// again, home; a reply while a box has the keys waits for the box to let them go (2026-12-07); ↩ on a done card opens
+// that chat; and home with a chat still to do (⌥⌘0 from it) opens nothing when another chat's reply lands.
 import { appendFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
@@ -57,6 +57,28 @@ export default async function (ctx) {
   await ctx.settle();
   await ctx.evaluate(`${byTitle('Beta')}.querySelector('.act').click()`);
   await ctx.waitFor(`${atHome} && window.peix.session('${beta.id}').done`, { what: 'home again' });
+  await ctx.settle();
+
+  // ---- a box with the keys: the reply's chat waits, and opens once the box lets them go (2026-12-07) ----
+  await ctx.key('KeyF');
+
+  await ctx.waitFor(`document.activeElement === document.querySelector('#q')`, {
+    what: 'the magnifier, empty, with the keys',
+  });
+
+  reply(twoPrs, 'a word while you type');
+  await ctx.waitFor(`!window.peix.session('${twoPrs.id}').done`, { what: 'Two PRs mentioned back from done' });
+  await ctx.sleep(600);
+  ctx.assert.ok(await ctx.evaluate(atHome), 'nothing opens under your hands');
+
+  await ctx.evaluate(
+    `document.querySelector('#q').dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))`,
+  );
+
+  await ctx.waitFor(opened(twoPrs.id), { what: 'Two PRs mentioned opened, the magnifier gone' });
+  await ctx.settle();
+  await ctx.evaluate(`${byTitle('Two PRs mentioned')}.querySelector('.act').click()`);
+  await ctx.waitFor(`${atHome} && window.peix.session('${twoPrs.id}').done`, { what: 'home once more' });
   await ctx.settle();
 
   // ---- ↩ on a done card: that chat opens ----

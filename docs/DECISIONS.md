@@ -5,6 +5,23 @@ Newest at the top of each list. `CLAUDE.md` is the working notes (how things are
 this file is the *why* and the *state*. Last updated 2026-12-07. The company, its repos and the people on its PRs go
 by stand-ins here — `acme`, made-up repo names and PR numbers — since 2026-10-01; keep it so.
 
+## Decisions of 2026-12-07, later — the tick home landed: its card out of sight, and home's wait for a box
+
+Asked, of the branch the two 2026-12-05 entries below came in on, after its review: "can you rebase this one, address
+anything that's missing and merge?". Its commits as they were, the review's findings fixed on top here.
+
+* **The open chat's card not drawn, its tick opens the top card to do** (`moveOn`): ticked from its banner, ··· or
+  ⌥⌘L while its lane is shut, the funnel, a query or a face hides it. The branch as it came went home there, with chats
+  still to do (`index < 0` had no card to step from); `main` before it stayed on the chat. Home only when no card to
+  do is drawn, as the 2026-12-05 rule says; a delete of such a chat moves the same way.
+* **`homeWatch` waits while a box has the keys** (`input, textarea, select, [contenteditable], .xterm`): the people
+  chat (`#room`) and the theme maker are not modal, so the dialog guard missed them, and the chat that came back would
+  have taken the keys into its drawer (`attach` focuses the xterm) mid-word. Looked at again on the next draw: a box
+  let go by Esc draws at once (the magnifier's), else the 30 s tick.
+* → `tick-next.mjs` (Old, ten days back, opened, its Idle lane shut, ticked by `peixDone`: First opens — it fails on
+  the branch's `moveOn`, which goes home); `home-wants-you.mjs` (the magnifier empty with the keys: a reply waits, Esc
+  opens it — it fails with the guard taken out).
+
 ## Decisions of 2026-12-07 — a merged PR asked about once, ever, and off the squares a day on
 
 Asked: "since I'm using chats to deal with a specific person requests (review PRs), I'm accumulating merged PRs as

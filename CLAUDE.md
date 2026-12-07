@@ -483,11 +483,11 @@ CLAUDE_DIR or above). A chat's folder in it is refused where the board would wri
 * **⌥-click on a card's button deletes it from the board** (2026-11-04; `removeChat`, `.act.del` on a chat at work, `…/remove`, `removedMarks` → `removed`; `data-alt` from `altHeld`): a tick for good, hidden (`visible`), whatever it does. Its claudes and drawers end, awaited, what that interrupts asking again (`removeGate`), vim's unsaved work keeping it; the transcript stays. Back by a word, a claude started on it, a resume or `{undo}`. → `chat-remove.test.mjs`, `chat-delete.mjs`.
 * **Your word takes the list to the open chat's card** (2026-11-02; `followCard`): at once; the top if on the first
   screen; no slide past a screen (`far`). No reply or other chat's word. → `list-follows-word.mjs`.
-* **Ticking the open chat moves on** (`tickDone`, `moveOn`; a card's ✓, the chats step's): to the card below as
-  shown, else above, over done cards, else home; another's tick moves nothing. **Home, nothing to do: a chat
-  come back opens** (2026-12-05; `homeWatch`). **The move is made at the click**, after the ✓'s draw (`TICK_MS`,
-  `.act.tk`; a second click is lost; at once under reduced motion). **A watching chat's asks again, naming what
-  ends** (`tickGate`). → `tick-next.mjs`, `home-wants-you.mjs`, `watch-lane.mjs`.
+* **Ticking the open chat moves on** (`tickDone`, `moveOn`): below as shown, else above, over done cards (its own
+  undrawn: the top one), else home; another's tick moves nothing. **Home, nothing to do: a chat come back opens**
+  (2026-12-05; `homeWatch`), not while a box has the keys. **It moves at the click**, after the ✓'s draw (`TICK_MS`,
+  `.act.tk`; a second click lost; at once under reduced motion). **A watching chat's asks again, naming what ends**
+  (`tickGate`). → `tick-next.mjs`, `home-wants-you.mjs`, `watch-lane.mjs`.
 * **The list's frame reads its geometry once** (`listChanged()`, once a frame): `listGeom()` first, then
   `drawEdges(g)`, `drawTimeline(g)`. **It follows the list's motion**: while a slide or a
   fold runs (`follow()`, `sliding`) it draws every frame and once after, and the open card's size is watched

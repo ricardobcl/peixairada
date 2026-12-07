@@ -119,13 +119,16 @@ addEventListener('pointermove', event => altHeld(event.altKey), { capture: true,
 addEventListener('blur', () => altHeld(false));
 
 // The open chat ticked or deleted: the card below as shown, else above, over done cards — and with none left to do in
-// the list, home, never the chat left open (2026-12-05).
+// the list, home, never the chat left open (2026-12-05). Its card not drawn (a shut lane, the funnel, a query, a face —
+// ticked from a banner, ··· or ⌥⌘L): the first card to do from the top, home only with none (2026-12-07).
 function moveOn(id) {
   const cards = [...document.querySelectorAll('#slist > .card')];
   const index = cards.findIndex(card => card.dataset.id === id);
 
   const open = card => !card.classList.contains('done');
-  const next = index < 0 ? null : cards.slice(index + 1).find(open) || cards.slice(0, index).reverse().find(open);
+
+  const next =
+    index < 0 ? cards.find(open) : cards.slice(index + 1).find(open) || cards.slice(0, index).reverse().find(open);
 
   if (next) openSession(next.dataset.id);
   else leaveChat();
@@ -157,6 +160,9 @@ function homeWatch(project) {
 
   if (!homeWatch.idle || $('#q').value.trim() || document.querySelector('dialog:modal')) return;
   if (document.visibilityState !== 'visible') return;
+  // nor under your hands (2026-12-07): a box with the keys — the people chat's, the theme maker's, neither modal — would
+  // lose them to the drawer of the chat that opens; looked at again on the next draw
+  if (document.activeElement?.closest?.('input, textarea, select, [contenteditable], .xterm')) return;
   homeWatch.idle = false;
   const { id } = wants[0];
 

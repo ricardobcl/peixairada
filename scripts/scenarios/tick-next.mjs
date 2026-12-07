@@ -2,7 +2,8 @@
 // old: the list reads First, Second, Third, Plain chat, Two PRs mentioned. What is checked: ✓ on the open card opens
 // the card below it; on the last card still to do it opens the one above, stepping over the done cards under it; ✓ on a
 // card that is not open leaves the open chat alone; ↩ moves nothing; the chats step's ✓ (⌥⌘N) moves on the same
-// way; and ✓ on the last chat still to do goes home (2026-12-05).
+// way; the open chat's card in a shut lane, ticked from its banner, opens the top card to do (2026-12-07); and ✓ on
+// the last chat still to do goes home (2026-12-05).
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { makeFixture } from '../fixture.mjs';
@@ -136,6 +137,24 @@ export default async function (ctx) {
   ctx.assert.ok(await ctx.evaluate(`document.querySelector('#pick').open`), 'the picker stays up');
   await ctx.shot('moved-from-picker');
   await ctx.evaluate(`document.querySelector('#pick').close()`);
+
+  // ---- the open chat's card in a shut lane, ticked from its banner: the first card to do, not home (2026-12-07) ----
+  const [old] = makeFixture(ctx.fixture.dir, [
+    { cwd, title: 'Old', prompt: 'old', reply: 'done old', at: new Date(Date.now() - 10 * 86_400_000) },
+  ]).chats;
+
+  await ctx.waitFor(`!!${byTitle('Old')}`, { what: 'Old, in the Idle lane' });
+  await ctx.openChat(old.id);
+  await ctx.evaluate(`document.querySelector('#slist > .gsep.lane[data-lane="idle"]').click()`);
+  await ctx.waitFor(`!${byTitle('Old')}`, { what: 'the Idle lane shut, Old with it' });
+  await ctx.evaluate(`window.peixDone(${JSON.stringify(old.id)})`);
+
+  await ctx.waitFor(`window.peix.state().current === ${JSON.stringify(first.id)}`, {
+    what: 'First, the top card to do, open',
+  });
+
+  await ctx.waitFor(`window.peix.session(${JSON.stringify(old.id)}).done`, { what: 'Old done' });
+  await ctx.openChat(plain.id);
 
   // ---- ✓ on the last chat still to do: none to move on to, the column goes home ----
   await tick('First');
