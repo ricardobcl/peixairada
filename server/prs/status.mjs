@@ -85,7 +85,9 @@ export function initPrStore(now = Date.now()) {
 
     try {
       info = JSON.parse(row.info);
-    } catch {} // a row that does not read: its PR is asked about again, and kept anew
+    } catch {
+      // a row that does not read: its PR is asked about again, and kept anew
+    }
 
     if (info?.state === 'merged') prStatus.set(row.url, { ...info, checkedAt: row.at, missing: false });
   }
@@ -326,7 +328,9 @@ function drainPrQueue() {
         data = body.data;
         none = new Set(errs.filter(error => error.type === 'NOT_FOUND').map(error => error.path?.[0]));
         refused = !data && errs.some(error => error?.locations) && !errs.some(error => error?.type === 'RATE_LIMITED'); // a parse or validation error points into the query
-      } catch {}
+      } catch {
+        // not JSON: gh failed before GitHub answered, said below as no data
+      }
 
       if (refused) {
         // GitHub would not run the query as written (2026-10-14): something in one PR of it — asked again in halves, down

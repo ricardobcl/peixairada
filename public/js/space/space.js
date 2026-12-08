@@ -360,7 +360,7 @@ const spPills = session => {
 };
 
 function spPrPill(session) {
-  const open = spOpenPrs(session).sort((left, right) => !!right.turn?.you - !!left.turn?.you);
+  const open = spOpenPrs(session).sort((left, right) => Number(!!right.turn?.you) - Number(!!left.turn?.you));
   const count = open.length;
 
   if (!count) return ''; // your move's first, else the chat's order

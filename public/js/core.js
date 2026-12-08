@@ -1,5 +1,45 @@
 const $ = selector => document.querySelector(selector);
 
+// What some functions keep on themselves between calls (`fn.prop`: a frame or a timer asked for, what was last posted,
+// drawn or held), set here, before any part runs: a function is hoisted, so a part before its own may call it at load,
+// and a line beside it would reset what that call set.
+applyList.top = null;
+applySplit.tiled = false;
+chime.at = 0;
+dividersSoon.f = 0;
+drawCards.drawn = false;
+drawCards.cue = null;
+drawCards.lane = null;
+drawCards.opening = null;
+drawEdges.stick = null;
+drawUsagePanel.up = false;
+fadeSoon.f = 0;
+fillAgents.t = 0;
+fitHeadPrs.w = null;
+floatH.cue = null;
+followCard.id = null;
+headDrop.c = null;
+homeWatch.idle = false;
+keepTabs.t = null;
+layoutLights.at = null;
+listChanged.queued = false;
+listChanged.other = false;
+makerWear.frame = 0;
+muteSeg.h = null;
+newsDone.asked = 0;
+phaseAnims.queued = false;
+postPane.last = null;
+postState.last = null;
+prEdgesSoon.raf = 0;
+renderBoard.held = false;
+renderBoard.owed = false;
+renderBoardSoon.t = 0;
+renderBoardSoon.raf = 0;
+renderSessionList.zone = false;
+rollSoon.f = 0;
+tmImport.timer = 0;
+tvHint.done = false;
+
 // A script animation is let go of once it is done (2026-10-15). WebKit keeps every animation `animate()` made after it
 // ends on the document timeline, which walks the finished ones on every frame (removeReplacedAnimations, the
 // timeline's tick), and keeps any animation with a timeline alive, cancelled or not, its element with it, out of the
@@ -82,7 +122,7 @@ const state = {
   editors: null,
   key: null,
   chat: { on: false, repo: null, room: null, unread: 0, invites: [] },
-  lunch: { on: false, set: false, places: [] },
+  lunch: /** @type {Lunch} */ ({ on: false, set: false, places: [] }),
   priority: [],
 };
 
@@ -183,7 +223,9 @@ const prefs = {
 
 try {
   Object.assign(prefs, JSON.parse(localStorage.getItem('peixairada-prefs') || '{}'));
-} catch {}
+} catch {
+  // none kept, or not JSON, or storage refused: the defaults above
+}
 
 // Compact is the cards' default (2026-10-12; large before), and a board saved with large — the old default — moves to it
 // once; one that chose medium keeps it.
@@ -309,5 +351,7 @@ prefs.cardPartsSeen = 5;
 const savePrefs = () => {
   try {
     localStorage.setItem('peixairada-prefs', JSON.stringify(prefs));
-  } catch {}
+  } catch {
+    // storage refused (full, or a private window): the prefs last as long as the page
+  }
 };

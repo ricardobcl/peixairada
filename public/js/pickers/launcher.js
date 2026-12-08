@@ -665,7 +665,7 @@ document.addEventListener('keydown', event => {
     return;
   }
 
-  if (event.target.closest?.('input, textarea, select, [contenteditable], .tbody')) return;
+  if (/** @type {Element} */ (event.target).closest?.('input, textarea, select, [contenteditable], .tbody')) return;
   event.preventDefault();
   keysOpen();
 });
@@ -768,6 +768,9 @@ const postTiles = () => {
   Object.assign(postTiles, { on, arrows });
   post({ type: 'tiles', on, arrows });
 };
+
+postTiles.on = null;
+postTiles.arrows = null;
 
 const SHIFTKEYS = {
   KeyT: hotTabHere,
@@ -1073,7 +1076,7 @@ function hotEscape() {
     return true;
   } // a card in the hand goes back first (2026-11-02)
 
-  const dlg = document.querySelector('dialog[open]');
+  const dlg = /** @type {HTMLDialogElement} */ (document.querySelector('dialog[open]'));
 
   if (dlg) {
     dlg.close();

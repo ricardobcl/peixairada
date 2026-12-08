@@ -36,7 +36,7 @@ export default [
     languageOptions: { ecmaVersion: 'latest', sourceType: 'module', globals: globals.node },
     plugins: { '@stylistic': stylistic, 'import-lite': importLite },
     rules: {
-      'no-empty': ['error', { allowEmptyCatch: true }], // a catch that lets go on purpose
+      'no-empty': 'error', // a catch that lets an error go says why inside it, or handles it
       'no-unused-vars': ['error', { ignoreRestSiblings: true }], // `const { key, ...rest }` leaves key out on purpose
       'no-control-regex': 'off', // a terminal's bytes are matched on purpose
       // a name says what it holds: none of one letter but `_` (unused) and `$` (the page's querySelector); an object's

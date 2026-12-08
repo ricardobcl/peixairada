@@ -121,7 +121,9 @@ export default async function (ctx) {
   } finally {
     try {
       worker.kill();
-    } catch {}
+    } catch {
+      // cleanup: never over the scenario's own failure
+    }
   }
 
   // ---- a copy under a new id ----

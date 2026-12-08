@@ -22,6 +22,7 @@ async function loadDay() {
   try {
     home.day = await api('GET', `/api/today?since=${new Date().setHours(0, 0, 0, 0)}`);
   } catch {
+    // the server away: home draws the day as last read, asked again on its next look
   } finally {
     home.asking = false;
   }

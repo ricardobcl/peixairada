@@ -42,7 +42,7 @@ export default async function (ctx) {
     const ws = new WebSocket(location.origin.replace(/^http/, 'ws') + '/api/terminals/' + window.peix.term().id + '/ws?key=' + window.PEIX_KEY);
     ws.binaryType = 'arraybuffer'; let text = '';
     ws.onmessage = e => { if (typeof e.data !== 'string') text += new TextDecoder().decode(new Uint8Array(e.data)); };
-    setTimeout(() => { try { ws.close(); } catch {} res(text); }, 1500);
+    setTimeout(() => { try { ws.close(); } catch { /* closed already */ } res(text); }, 1500);
   })`);
 
   ctx.assert.ok(snap.length > 0, 'the second attach was served a screen at all');

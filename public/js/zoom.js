@@ -9,7 +9,7 @@ const termFontSize = () => Math.round(TERM_FONT * (Number(prefs.chatZoom) || 1))
 
 function applyChatZoom() {
   prefs.chatZoom = Math.round(Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, Number(prefs.chatZoom) || 1)) * 10) / 10;
-  document.documentElement.style.setProperty('--chat-zoom', prefs.chatZoom);
+  document.documentElement.style.setProperty('--chat-zoom', String(prefs.chatZoom));
 
   for (const tm of terms) {
     if (tm.xt) {
@@ -47,7 +47,7 @@ function chatZoomKey(event) {
 }
 
 document.addEventListener('keydown', event => {
-  if (!event.target.closest?.('.tbody')) chatZoomKey(event);
+  if (!(/** @type {Element} */ (event.target).closest?.('.tbody'))) chatZoomKey(event);
 }); // either half's drawer did it already
 
 applyChatZoom();

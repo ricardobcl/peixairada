@@ -106,7 +106,9 @@ async function buildDisclaim() {
     if (/^disclaim-[0-9a-f]{12}$/.test(file) && join(dir, file) !== out) {
       try {
         unlinkSync(join(dir, file));
-      } catch {}
+      } catch {
+        // gone already: another server cleaned it up
+      }
     }
   }
 
@@ -189,7 +191,9 @@ async function startTerm({
   if (cwd === SCRATCH_DIR) {
     try {
       mkdirSync(SCRATCH_DIR, { recursive: true });
-    } catch {}
+    } catch (error) {
+      return { code: 500, error: `${tildePath(SCRATCH_DIR)} could not be made: ${error.message}` };
+    }
   } // the no-folder chats' own: made on the first, and again after it was deleted
 
   // not there — or being cloned: the page clones it (`clone`, the repo it was a checkout of) and asks again (2026-10-09);
@@ -350,7 +354,9 @@ async function startTerm({
 
         try {
           why = JSON.parse(readFileSync(join(TERMS_DIR, `${id}.json`), 'utf8')).error || '';
-        } catch {}
+        } catch {
+          // the holder wrote no reason: its exit code and log are said
+        }
 
         return { code: 500, error: why || `the terminal holder exited (${child.exitCode}) — see ${logFile}` };
       }
@@ -359,7 +365,9 @@ async function startTerm({
         // given up on, it is ended — or it comes up late with a claude in it that nothing tracks until the next boot
         try {
           process.kill(child.pid, 'SIGTERM');
-        } catch {}
+        } catch {
+          // it ended meanwhile
+        }
 
         return {
           code: 500,
@@ -469,7 +477,9 @@ async function adoptHolder(file) {
     for (const ext of ['.json', '.sock', '.log']) {
       try {
         unlinkSync(join(TERMS_DIR, id + ext));
-      } catch {}
+      } catch {
+        // never made, or gone already
+      }
     }
 
     console.log(`[peixairada] terminal ${id}: its holder is gone — cleaned up`);

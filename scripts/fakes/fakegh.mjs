@@ -163,7 +163,9 @@ if (cmd === 'repo' && sub === 'clone') {
 
   try {
     prs = JSON.parse(readFileSync(process.env.FAKEGH_PRS, 'utf8'));
-  } catch {}
+  } catch {
+    // no FAKEGH_PRS: no PRs
+  }
 
   const match = /github\.com\/([\w.-]+)\/([\w.-]+)\/pull\/(\d+)/.exec(flag || '');
   const pr = match && prs[`${match[1]}/${match[2]}#${match[3]}`];
@@ -187,7 +189,9 @@ if (cmd === 'repo' && sub === 'clone') {
     if (isAbsolute(fail)) {
       try {
         why = readFileSync(fail, 'utf8').trim();
-      } catch {}
+      } catch {
+        // gone since the look: its path is the reason
+      }
 
       why ||= 'HTTP 502: Bad Gateway (https://api.github.com/graphql)';
     }
@@ -200,7 +204,9 @@ if (cmd === 'repo' && sub === 'clone') {
 
   try {
     prs = JSON.parse(readFileSync(process.env.FAKEGH_PRS, 'utf8'));
-  } catch {}
+  } catch {
+    // no FAKEGH_PRS: no PRs
+  }
 
   const query = selection(tokens(arg.slice('query='.length)), 0).sel;
 

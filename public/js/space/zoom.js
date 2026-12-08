@@ -170,13 +170,13 @@ const SP_FALLS = { rare: [60_000, 180_000], some: [20_000, 60_000], often: [5_00
   const rand = seed => () => (seed = (seed * 16807) % 2147483647) / 2147483647;
 
   // the fifth layer (2026-11-19): a few bigger stars, 3–4.5 px, each with a soft glow, slow to twinkle
-  $('#spsky').innerHTML = [
+  $('#spsky').innerHTML = /** @type {[string, number, number, number][]} its class, seed, count and opacity */ ([
     ['', 11, 46, 0.28],
     ['tw1', 23, 22, 0.55],
     ['tw2', 37, 18, 0.5],
     ['tw3', 51, 14, 0.6],
     ['big', 67, 9, 0.8],
-  ]
+  ])
     .map(([cls, seed, count, opacity]) => {
       const random = rand(seed * 7919);
 
@@ -375,7 +375,7 @@ addEventListener(
       return;
     }
 
-    if (event.target.closest?.('#chat, #sessions')) return;
+    if (/** @type {Element} */ (event.target).closest?.('#chat, #sessions')) return;
     event.preventDefault();
     event.stopPropagation();
     const box = $('#spq');

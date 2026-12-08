@@ -16,7 +16,9 @@
 
     try {
       prefs = JSON.parse(localStorage.getItem('peixairada-prefs') || '{}') || {};
-    } catch {}
+    } catch {
+      // none kept, or not JSON, or storage refused: the system's look, as with no prefs
+    }
 
     const picked = !prefs.skinFollow && (prefs.look === 'dark' || prefs.look === 'light');
     const look = picked ? prefs.look : matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';

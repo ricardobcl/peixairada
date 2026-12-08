@@ -37,7 +37,9 @@ export default async ctx => {
     socket.destroy();
   });
 
-  await new Promise((res, rej) => squat.once('error', rej).listen(port, '127.0.0.1', res));
+  await /** @type {Promise<void>} */ (
+    new Promise((res, rej) => squat.once('error', rej).listen(port, '127.0.0.1', res))
+  );
 
   try {
     await ctx.waitFor(`document.querySelector('#lock').open`, 15_000);

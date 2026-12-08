@@ -270,7 +270,9 @@ function startShell(bin, { port, home, space: inSpace }) {
     stop: () => {
       try {
         child.stdin.end();
-      } catch {}
+      } catch {
+        // the shell ended already: the kill below is for one that did not
+      }
 
       setTimeout(() => {
         if (child.exitCode === null) child.kill('SIGKILL');
@@ -378,7 +380,7 @@ async function runCheck(file, bin) {
           30_000,
         );
 
-        ctx.assert.equal(
+        assert.equal(
           await ctx.js(`return JSON.parse(localStorage.getItem('peixairada-prefs')).pagesOut`),
           false,
           "every page in the board: none goes to this Mac's browser",

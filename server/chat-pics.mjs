@@ -129,7 +129,9 @@ function keep(url, bytes) {
         try {
           unlinkSync(entry.p);
           total -= entry.size;
-        } catch {}
+        } catch {
+          // gone already, or not ours to delete: the next prune tries again
+        }
       }
     }
   } catch (error) {

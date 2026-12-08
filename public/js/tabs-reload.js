@@ -40,7 +40,9 @@ function keepTabs() {
   try {
     sessionStorage.setItem(TABS_STORE, json);
     keepTabs.was = json;
-  } catch {} // storage refused: the tabs last as long as the page, as before
+  } catch {
+    // storage refused: the tabs last as long as the page, as before
+  }
 }
 
 function keepTabsSoon() {
@@ -94,6 +96,8 @@ try {
     focusG = Number.isInteger(kept.focus) && kept.focus >= 0 && kept.focus < GEL.length ? kept.focus : 0;
     keepTabs.was = json;
   }
-} catch {} // none, or not ours to read: nothing to give back
+} catch {
+  // none, or not ours to read: nothing to give back
+}
 
 addEventListener('pagehide', keepTabs);

@@ -40,7 +40,7 @@ function send(srv, method, path, { chunks = [], headers = {}, none = false } = {
       });
     });
 
-    req.on('error', error => {
+    req.on('error', (/** @type {NodeJS.ErrnoException} */ error) => {
       if (!answer) return reject(error);
       sent ||= error.code || error.message;
       settle();

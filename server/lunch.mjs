@@ -405,7 +405,9 @@ export function readerDenies({
     dropIns = readdirSync(join(managed, 'managed-settings.d'))
       .filter(file => file.endsWith('.json'))
       .map(file => join(managed, 'managed-settings.d', file));
-  } catch {}
+  } catch {
+    // no drop-in folder: the managed settings file alone
+  }
 
   const files = [
     join(configDir, 'settings.json'),
@@ -487,7 +489,9 @@ function runReader({ content, schema, tools = null, timeout = 120_000 }) {
     const timer = setTimeout(() => {
       try {
         child.kill();
-      } catch {}
+      } catch {
+        // it ended meanwhile
+      }
 
       end(new Error(`claude gave no answer in ${Math.round(timeout / 1000)} s`));
     }, timeout);
@@ -540,7 +544,9 @@ function lunchReads() {
     for (const [id, read] of Object.entries(JSON.parse(readFileSync(LUNCH_READS, 'utf8')))) {
       if (Date.now() - (read?.at || 0) < 40 * 86_400_000) lunch.reads.set(id, read);
     }
-  } catch {}
+  } catch {
+    // none kept yet, or unreadable: the reads start afresh
+  }
 
   return lunch.reads;
 }
@@ -632,7 +638,9 @@ function igRun(args, timeout) {
     const timer = setTimeout(() => {
       try {
         child.kill();
-      } catch {}
+      } catch {
+        // it ended meanwhile
+      }
     }, timeout);
 
     child.on('error', error => {

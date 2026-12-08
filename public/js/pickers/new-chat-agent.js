@@ -189,6 +189,7 @@ function agentItems(listing, aq, claude = true) {
         : [...out, { agClaude: true }];
   }
 
+  /** @type {{ agClaude?: boolean, ag?: object, agFold?: string, list?: object[] }[]} the rows */
   const out = claude ? [{ agClaude: true }] : [];
   const groups = new Map();
 

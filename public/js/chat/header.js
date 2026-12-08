@@ -196,7 +196,7 @@ function renderHead(session) {
   // the PRs at your move lead the rows, the newest move first — the one the move's line names (2026-10-12)
   const prs = [...(session.prs || [])].sort(
     (left, right) =>
-      (turnOf(right) === 'you') - (turnOf(left) === 'you') ||
+      Number(turnOf(right) === 'you') - Number(turnOf(left) === 'you') ||
       (turnOf(left) === 'you' ? String(right.turn.movedAt || '').localeCompare(String(left.turn.movedAt || '')) : 0),
   );
 

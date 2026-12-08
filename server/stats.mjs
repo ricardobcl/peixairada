@@ -50,7 +50,9 @@ async function memUsed() {
         page;
 
       if (used > 0 && used <= total) return { used, total };
-    } catch {}
+    } catch {
+      // vm_stat gave no answer: os's count below
+    }
   }
 
   return { used: total - freemem(), total };

@@ -48,7 +48,9 @@ export function ptyHelper(helper = HELPER) {
     try {
       accessSync(helper, constants.X_OK);
       return null;
-    } catch {}
+    } catch {
+      // not runnable either: why is returned below
+    }
 
     return `node-pty's spawn-helper cannot be run, nor made runnable (${error.code || error.message}): chmod 755 ${helper}`;
   }

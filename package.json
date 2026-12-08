@@ -9,6 +9,7 @@
     "test": "node --import ./test/env.mjs --test --test-concurrency=4 test/*.test.mjs",
     "check": "sh scripts/check.sh",
     "lint": "eslint . && node scripts/lint-page.mjs",
+    "typecheck": "tsc -p . && node scripts/typecheck-page.mjs",
     "format": "node scripts/format.mjs",
     "verify": "node scripts/verify.mjs",
     "webkit": "node scripts/webkit.mjs",
@@ -31,6 +32,7 @@
     "@eslint/js": "10.0.1",
     "@highlightjs/cdn-assets": "11.12.0",
     "@stylistic/eslint-plugin": "6.0.1",
+    "@types/node": "22.20.7",
     "@xterm/addon-fit": "0.11.0",
     "@xterm/addon-web-links": "0.12.0",
     "@xterm/xterm": "5.5.0",
@@ -39,6 +41,7 @@
     "eslint-plugin-import-lite": "0.6.0",
     "globals": "17.14.0",
     "marked": "18.1.2",
-    "prettier": "3.10.1"
+    "prettier": "3.10.1",
+    "typescript": "7.0.2"
   }
 }

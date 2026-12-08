@@ -43,7 +43,11 @@ const isHidden = key => state.hidden.includes(key);
 function visible(session) {
   if (session.removed) return false; // deleted from the board (2026-11-04): only ⌥⌘K, typed, finds it
   if (!session.lastActivity) return session.alive && !session.done && !inVsCode(session);
-  if (!session.alive && !session.done && Date.now() - new Date(session.lastActivity) > STALE_MAX_AGE_MS) return false;
+
+  if (!session.alive && !session.done && Date.now() - new Date(session.lastActivity).getTime() > STALE_MAX_AGE_MS) {
+    return false;
+  }
+
   return true;
 }
 

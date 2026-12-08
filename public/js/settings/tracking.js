@@ -59,7 +59,9 @@ async function trackOff(kind) {
   try {
     kept = (await api('GET', '/api/tracking')).kept;
     track.kept = kept;
-  } catch {} // unknown: asked all the same
+  } catch {
+    // unknown: asked all the same
+  }
 
   if (look !== track.looks) return; // another switch clicked since
   showTracking(); // the Kept row's counts as fresh as the question's
@@ -130,7 +132,9 @@ async function loadTracking() {
     state.usagePoll = data.poll || state.usagePoll;
     track.kept = data.kept;
     track.db = data.db || track.db;
-  } catch {} // the switches as the stream last said
+  } catch {
+    // the switches as the stream last said
+  }
 
   showTracking();
 }

@@ -28,7 +28,7 @@ const KEEP = new Set([
 test('every name the server reads off its environment is stripped from a drawer, or kept on purpose', () => {
   const src = [
     'server.mjs',
-    ...readdirSync(join(ROOT, 'server'), { recursive: true })
+    ...readdirSync(join(ROOT, 'server'), { recursive: true, encoding: 'utf8' })
       .filter(file => file.endsWith('.mjs'))
       .map(file => join('server', file)),
   ]

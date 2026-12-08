@@ -144,7 +144,9 @@ export function scanAgents(session) {
   if (dir) {
     try {
       names = readdirSync(dir);
-    } catch {}
+    } catch {
+      // no folder yet: the chat has started no sub-agent
+    }
   }
 
   // the oldest claude on the chat: an agent from before it died with the one before — the rows' and the count's; one with no

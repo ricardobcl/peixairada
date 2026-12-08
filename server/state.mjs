@@ -7,6 +7,8 @@ import { LINK_KINDS, setLinkIdx } from './links.mjs';
 import { cleanSetup, setSetup, setup } from './setup.mjs';
 import { broadcast, schedulePush } from './sse.mjs';
 
+/** @typedef {ReturnType<typeof import('./sessions.mjs').newSession>} Session */
+
 /** @type {Map<string, Session>} keyed by session id */
 export const sessions = new Map();
 /** @type {Map<string, string>} transcript path -> session id */
@@ -336,7 +338,9 @@ export function loadState() {
 
       try {
         renameSync(stateFrom, bad);
-      } catch {}
+      } catch (moveError) {
+        console.error(`[peixairada] the state file could not be kept as ${bad} — ${moveError.message}`);
+      }
     }
   }
 

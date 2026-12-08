@@ -77,7 +77,9 @@ const inRegistry = job => {
       const entry = JSON.parse(readFileSync(join(dir, name), 'utf8'));
 
       if (entry.jobId === job) return { ...entry, file: join(dir, name) };
-    } catch {}
+    } catch {
+      // half written, or gone since the listing: not this job's
+    }
   }
 
   return null;
@@ -93,11 +95,15 @@ if (args[0] === 'stop') {
 
   try {
     process.kill(entry.pid, 'SIGTERM');
-  } catch {}
+  } catch {
+    // it ended already
+  }
 
   try {
     unlinkSync(entry.file);
-  } catch {}
+  } catch {
+    // gone already: the chat cleared its own on the way out
+  }
 
   process.exit(0);
 }
@@ -361,7 +367,9 @@ register();
 const bye = code => {
   try {
     unlinkSync(regFile);
-  } catch {}
+  } catch {
+    // gone already: a `stop` took it
+  }
 
   out(`${FULL ? '\x1b[?1049l' : ''}\x1b[?2004l\x1b[?1004l\x1b[?25h\n`);
   process.exit(code);
@@ -705,7 +713,9 @@ if (existsSync(file)) {
           `${entry.type === 'user' ? '\x1b[36m>\x1b[0m' : '\x1b[32m●\x1b[0m'} ${text.split('\n')[0].slice(0, 200)}`,
         );
       }
-    } catch {}
+    } catch {
+      // a line that is not JSON (the last, half written): skipped, as Claude Code skips it
+    }
   }
 }
 
@@ -849,6 +859,7 @@ function answerResize() {
 process.stdout.on('resize', answerResize);
 
 let streamed = 0;
+/** @type {NodeJS.Timeout | number} */
 let streamer = 0;
 
 function stream(ms) {
@@ -970,7 +981,8 @@ if (firstPrompt?.trim()) {
   }, 150);
 }
 
-process.stdin.on('data', async data => {
+process.stdin.on('data', async chunk => {
+  const data = String(chunk); // a string already: stdin's encoding is utf8
   const was = input;
   const wasAt = cur;
 

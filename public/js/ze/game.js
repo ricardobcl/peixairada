@@ -688,8 +688,9 @@ const zeDiff = () => ZE_DIFFS[prefs.zeDiff] || ZE_DIFFS[1];
 
 /** Today's best of each way to play (the day's round, prefs.zeDay), a new day's empty. */
 const zeTrophies = () => {
-  const trophies =
-    prefs.zeTrophies && typeof prefs.zeTrophies === 'object' ? prefs.zeTrophies : (prefs.zeTrophies = {});
+  const trophies = /** @type {{ won: Record<string, string> }} */ (
+    prefs.zeTrophies && typeof prefs.zeTrophies === 'object' ? prefs.zeTrophies : (prefs.zeTrophies = {})
+  ); // each trophy's id → the day it was won
 
   trophies.won ||= {};
   return trophies;

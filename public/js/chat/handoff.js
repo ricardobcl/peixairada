@@ -90,7 +90,7 @@ function linkChip(session) {
   if (!ls.length) return '';
   const countOf = kind => ls.filter(link => `${link.k}:${link.dir}` === kind).length;
 
-  const words = [
+  const words = /** @type {[string, (count: number) => string][]} */ ([
     ['branch:in', () => 'branch'],
     ['branch:out', count => `${count} branch${count > 1 ? 'es' : ''}`],
     ['merge:in', count => `merge of ${count}`],
@@ -99,7 +99,7 @@ function linkChip(session) {
     ['fold:out', () => 'folded'],
     ['continued:in', () => 'went on from a chat'],
     ['continued:out', () => 'went on'],
-  ]
+  ])
     .filter(([kind]) => countOf(kind))
     .map(([kind, say]) => say(countOf(kind)));
 

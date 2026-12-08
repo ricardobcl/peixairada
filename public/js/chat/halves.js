@@ -307,7 +307,7 @@ function closeHalf(half) {
 // closes the half (its whole job from 2026-09-22), and with one half there is nothing of the board's to close, so the
 // key is handed back and the window takes it. A dialog goes first — with the picker up ⌘W is how you get rid of it.
 function hotClose() {
-  const dlg = document.querySelector('dialog[open]');
+  const dlg = /** @type {HTMLDialogElement} */ (document.querySelector('dialog[open]'));
 
   if (dlg) {
     dlg.close();
@@ -704,7 +704,7 @@ function tileDropTree(tree, group, target, side) {
 
   /** Where a tile held at (x, y) would go: the tile under it, and a side of it or none (into its tabs); null over its own. */
   const dropAt = (pointerX, pointerY) => {
-    const grp = document.elementFromPoint(pointerX, pointerY)?.closest('#groups > .grp');
+    const grp = /** @type {HTMLElement} */ (document.elementFromPoint(pointerX, pointerY)?.closest('#groups > .grp'));
 
     if (!grp || grp.hidden || +grp.dataset.g === lift.g) return null;
 
@@ -713,12 +713,12 @@ function tileDropTree(tree, group, target, side) {
     const fx = (pointerX - rect.left) / rect.width;
     const fy = (pointerY - rect.top) / rect.height;
 
-    const [side, near] = [
+    const [side, near] = /** @type {[string, number][]} */ ([
       ['left', fx],
       ['right', 1 - fx],
       ['top', fy],
       ['bottom', 1 - fy],
-    ].sort((left, right) => left[1] - right[1])[0];
+    ]).sort((left, right) => left[1] - right[1])[0];
 
     const session = state.sessions.get(state.current);
     const edge = near <= 0.25 && !document.elementFromPoint(pointerX, pointerY).closest('.ptabs') ? side : null;

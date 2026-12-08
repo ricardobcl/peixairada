@@ -98,6 +98,7 @@ test("an agent last written before the chat's claude started died with the one b
   const line = fields => `${JSON.stringify({ isSidechain: true, agentId: '3', ...fields })}\n`;
   const user = line({ type: 'user', message: { role: 'user', content: 'go' } });
 
+  /** @param {object[]} [content] the reply's blocks */
   const said = (stop_reason, content = [{ type: 'text', text: 'partial' }]) =>
     user + line({ type: 'assistant', message: { role: 'assistant', stop_reason, content } });
 

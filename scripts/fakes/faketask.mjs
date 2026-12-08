@@ -43,5 +43,8 @@ const child = spawn(process.execPath, [fileURLToPath(new URL('./fakeclaude.mjs',
   env: { ...process.env, FAKE_ENV: name },
 });
 
-for (const sig of ['SIGTERM', 'SIGINT', 'SIGHUP']) process.on(sig, () => child.kill(sig));
+for (const sig of /** @type {NodeJS.Signals[]} */ (['SIGTERM', 'SIGINT', 'SIGHUP'])) {
+  process.on(sig, () => child.kill(sig));
+}
+
 child.on('exit', code => process.exit(code ?? 1));

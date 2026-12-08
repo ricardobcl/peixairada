@@ -99,7 +99,9 @@ const watchEnds = session =>
 const hhmm = ts => {
   const date = new Date(ts);
 
-  return isNaN(date) ? '' : `${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`;
+  return isNaN(date.getTime())
+    ? ''
+    : `${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`;
 };
 
 // when a snooze ends, as the card and the menu say it (2026-11-24, round XXX): `14:30`, `tomorrow 09:00`, `Tue 09:00`, a date
@@ -108,7 +110,7 @@ const WD3 = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 const whenSay = ts => {
   const date = new Date(ts);
 
-  if (isNaN(date)) return '';
+  if (isNaN(date.getTime())) return '';
   const days = Math.round((new Date(date).setHours(0, 0, 0, 0) - new Date().setHours(0, 0, 0, 0)) / 86_400_000);
 
   return days === 0
@@ -155,7 +157,7 @@ const ordinal = number =>
         : 'th');
 
 const relIn = ts => {
-  const minutes = Math.round((new Date(ts) - Date.now()) / 60000);
+  const minutes = Math.round((new Date(ts).getTime() - Date.now()) / 60000);
 
   return !(minutes > 0)
     ? 'due now'

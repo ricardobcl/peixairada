@@ -421,6 +421,7 @@ const ZE_SKIES = [
   },
 ];
 
+/** @type {[number, number, number, number, string][]} x, y, the two radii and the colour */
 const ZE_CLOUDS = [
   [120, 90, 160, 40, '#1f2a3c'],
   [420, 60, 220, 46, '#1a2433'],
@@ -438,6 +439,7 @@ function zeScene(canvas, skyIndex) {
 
   const look = ZE_SKIES[skyIndex];
 
+  /** @returns {[HTMLCanvasElement, CanvasRenderingContext2D]} */
   const layer = (top, height) => {
     const layerCanvas = document.createElement('canvas');
     const scale = canvas.width / ZE_W;

@@ -394,28 +394,30 @@ async function alerts(url, key) {
   const seen = [];
   const ac = new AbortController();
 
-  await new Promise((resolve, reject) => {
-    fetch(`${url}events`, { signal: ac.signal, headers: { 'x-peix-key': key } })
-      .then(async res => {
-        let buf = '';
+  await /** @type {Promise<void>} */ (
+    new Promise((resolve, reject) => {
+      fetch(`${url}events`, { signal: ac.signal, headers: { 'x-peix-key': key } })
+        .then(async res => {
+          let buf = '';
 
-        for await (const chunk of res.body) {
-          buf += Buffer.from(chunk).toString();
-          let index;
+          for await (const chunk of res.body) {
+            buf += Buffer.from(chunk).toString();
+            let index;
 
-          while ((index = buf.indexOf('\n\n')) >= 0) {
-            const match = /^event: (\w+)\ndata: (.*)$/s.exec(buf.slice(0, index));
+            while ((index = buf.indexOf('\n\n')) >= 0) {
+              const match = /^event: (\w+)\ndata: (.*)$/s.exec(buf.slice(0, index));
 
-            buf = buf.slice(index + 2);
-            if (match?.[1] === 'snapshot') resolve();
-            if (match?.[1] === 'alert') seen.push(JSON.parse(match[2]));
+              buf = buf.slice(index + 2);
+              if (match?.[1] === 'snapshot') resolve();
+              if (match?.[1] === 'alert') seen.push(JSON.parse(match[2]));
+            }
           }
-        }
-      })
-      .catch(error => {
-        if (!ac.signal.aborted) reject(error);
-      });
-  });
+        })
+        .catch(error => {
+          if (!ac.signal.aborted) reject(error);
+        });
+    })
+  );
 
   return { seen, stop: () => ac.abort() };
 }

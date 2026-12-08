@@ -150,16 +150,23 @@ export async function ghToken(fresh = false) {
   if (bin) {
     try {
       token = (await execFileP(bin, ['auth', 'token'], { timeout: 15_000 })).stdout.trim() || null;
-    } catch {}
+    } catch {
+      // gh logged in nowhere, or too slow: no token, asked again within the minute
+    }
   }
 
   ghToken.cache = { token, at: Date.now() };
   return token;
 }
 
+/** @type {{ token: string | null, at: number } | null} the token gh gave last, and when it was asked */
+ghToken.cache = null;
+
 /** A comment as the page gets it: whose (login, face), the room's number, the words (capped, the unsaid characters out);
  *  a poll's question and answers (`poll`), and its counts as the list has them (`rx`) — another message's reactions,
- *  counted (`rc`, those given; `rx` their word, '' for none). */
+ *  counted (`rc`, those given; `rx` their word, '' for none).
+ *  @returns {{ id: number, n: number, who: string, face: string | null, body: string, at: string, edited: string | null,
+ *    url: string | null, rx: string, poll?: ReturnType<typeof pollOf>, rc?: Record<string, number> }} */
 function chatMsg(comment) {
   const body = String(comment.body || '')
     .replace(UNSAID, '')
@@ -447,7 +454,9 @@ export async function chatEmojis() {
       if (saved?.map && typeof saved.map === 'object') {
         Object.assign(emojis, { map: saved.map, at: Number(saved.at) || 0 });
       }
-    } catch {}
+    } catch {
+      // none kept yet, or unreadable: asked of GitHub below
+    }
   }
 
   if (emojis.map && Date.now() - emojis.at < EMOJI_MS) return emojis.map;
@@ -469,7 +478,9 @@ export async function chatEmojis() {
 
         writeFileSync(tmp, JSON.stringify({ at: emojis.at, map }), { mode: 0o600 });
         renameSync(tmp, EMOJI_FILE);
-      } catch {}
+      } catch (error) {
+        console.error('[peixairada] chat: the emoji names not kept', error.message);
+      }
 
       return map;
     })
@@ -1156,6 +1167,9 @@ async function chatPlaces() {
   chatPlaces.cache = { at: Date.now(), data };
   return data;
 }
+
+/** @type {{ at: number, data: object } | null} the places as read last, and when */
+chatPlaces.cache = null;
 
 /** /api/chat and what is under it — every route keyed as the board's others. The admin's are GitHub's to refuse too. */
 export async function chatRoute(req, res, what, url) {

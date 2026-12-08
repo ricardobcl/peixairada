@@ -7,7 +7,48 @@ const ZE_BANK = 826;
 const ZE_TERRACE = 832;
 const ZE_HORIZ = 748;
 
-const zg = (ze.stage = { gl: null, off: false, P: null, scenes: new Map(), sky: -1, was: null, T: 0, frames: 0 });
+// Every field the stage keeps, from the start: the context and what it made (zgOn), the set and its passes (zgScene,
+// zgSet, zgSize), and what a frame reuses (zgDraw) — null until made, and again once zgFree lets it go.
+const zg = (ze.stage = {
+  gl: null,
+  off: false,
+  P: null,
+  scenes: new Map(),
+  sky: -1,
+  was: null,
+  T: 0,
+  frames: 0,
+  hdr: false,
+  fmt: null,
+  Pt: null,
+  pts: null,
+  ptVao: null,
+  ptBuf: null,
+  vao: null,
+  ax: null,
+  noise: null,
+  tile: null,
+  made: null,
+  fS: null,
+  fA: null,
+  fC: null,
+  fM: null,
+  fH: null,
+  fB: null,
+  set: null,
+  cars: null,
+  town: null,
+  bridge: null,
+  baked: false,
+  k: null,
+  lp: null,
+  lc: null,
+  bl: null,
+  ups: 0,
+  dust: null,
+  dustK: null,
+  splash: null,
+});
 
 const ZG_HEAD = `#version 300 es
 precision highp float;

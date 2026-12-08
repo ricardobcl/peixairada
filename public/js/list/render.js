@@ -78,6 +78,8 @@ const postChat = session => {
   post(message);
 };
 
+postChat.last = null;
+
 // …and what wants you, one meaning for the Dock's badge (2026-10-12; it counted the alerts that came while the app was in
 // the back): the chats asking you and the ones with a new reply — the fish in the menu bar counts and lists the questions
 // alone (2026-11-25).

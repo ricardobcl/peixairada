@@ -193,7 +193,9 @@ function ovGo(session, tile, how = () => openSession(session.id, { locate: true 
 
   try {
     ghost.showPopover();
-  } catch {}
+  } catch {
+    // no popover here (an older WebKit): the ghost flies in the page, under a dialog, fixed all the same
+  }
 
   noteMotion(session.id, 'ovgrow');
 

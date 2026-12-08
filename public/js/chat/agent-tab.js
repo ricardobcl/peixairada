@@ -76,7 +76,16 @@ function agvAdd(entries, session) {
       log.append(fragment);
     } // nearly all it does: open, unlike the chat's
     else {
-      agv.group.append(htmlNodes(agv.run.slice(agv.drawnRun).map(entryHtml).join(''), cwd));
+      agv.group.append(
+        htmlNodes(
+          agv.run
+            .slice(agv.drawnRun)
+            .map(entry => entryHtml(entry))
+            .join(''),
+          cwd,
+        ),
+      );
+
       agv.group.querySelector(':scope > summary').innerHTML = toolSummaryHtml(agv.run);
     }
 

@@ -178,7 +178,9 @@ function clabCss() {
   for (const sheet of document.styleSheets) {
     try {
       text += walk(sheet.cssRules);
-    } catch {}
+    } catch {
+      // another origin's sheet, whose rules a page may not read: none of the board's
+    }
   }
 
   return text;

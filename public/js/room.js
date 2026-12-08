@@ -172,7 +172,7 @@ function chatMd(text) {
 
   let html = !chatMarked
     ? esc(markdown).replace(/\n/g, '<br>')
-    : DOMPurify.sanitize(chatMarked.parse(markdown), {
+    : DOMPurify.sanitize(/** @type {string} */ (chatMarked.parse(markdown)), {
         ALLOWED_TAGS: CHAT_TAGS,
         ALLOWED_ATTR: ['href', 'src', 'alt'],
         ALLOW_DATA_ATTR: false,
@@ -272,7 +272,9 @@ async function chatPicOf(blob) {
       canvas.height = img.naturalHeight;
       canvas.getContext('2d').drawImage(img, 0, 0);
       still = URL.createObjectURL(await new Promise(ok => canvas.toBlob(ok, 'image/png')));
-    } catch {}
+    } catch {
+      // no still drawn (a canvas too big to make a picture of): the GIF shows as it is
+    }
   }
 
   return { src, w: img.naturalWidth, h: img.naturalHeight, still };
@@ -1174,7 +1176,7 @@ function chatLogHtml() {
       prev = null;
     }
 
-    const cont = prev?.who === message.who && new Date(message.at) - new Date(prev.at) < 5 * 60_000;
+    const cont = prev?.who === message.who && new Date(message.at).getTime() - new Date(prev.at).getTime() < 5 * 60_000;
     const mine = message.who === me || !!message.out;
     const outgoing = message.out;
 
@@ -1224,7 +1226,7 @@ function chatPollHtml(message) {
     .map(option => {
       const vs = votes
         .filter(vote => vote.r === option.r)
-        .sort((left, right) => (right.who === me) - (left.who === me));
+        .sort((left, right) => Number(right.who === me) - Number(left.who === me));
 
       const mine = vs.some(vote => vote.who === me);
 

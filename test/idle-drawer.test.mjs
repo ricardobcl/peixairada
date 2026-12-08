@@ -34,7 +34,7 @@ test(
         const started = await srv.post('api/terminals', { cwd: process.cwd(), cols: 90, rows: 24 });
 
         assert.equal(started.status, 201, JSON.stringify(started.body));
-        return [started, await page(started)];
+        return /** @type {const} */ ([started, await page(started)]);
       };
 
       const [[drawerA, wa], [drawerB, ws]] = await Promise.all([start(), start()]);

@@ -13,7 +13,10 @@ async function loadTails(ids, then) {
 
   // `then` only on news (2026-10-14): every 2 s while the overview is up, and a draw for nothing is a draw under a press
   try {
-    const response = await api('GET', `/api/tails?ids=${ids.map(encodeURIComponent).join(',')}`);
+    // the server away: the tiles keep the tails they have, asked again on the next tick
+    const response = await api('GET', `/api/tails?ids=${ids.map(encodeURIComponent).join(',')}`).catch(() => null);
+
+    if (!response) return;
     let news = false;
 
     for (const [id, items] of Object.entries(response.tails || {})) {
@@ -22,7 +25,6 @@ async function loadTails(ids, then) {
     }
 
     if (news) then?.();
-  } catch {
   } finally {
     tailsAsking = false;
   }
@@ -274,10 +276,10 @@ function tileNotch() {
     }); // the inner edge's radius is the cut's
 
     // the border round the panel's two corners at the top of the cut: a quarter of a ring each, the clip's own curve outside
-    for (const [side, on, capLeft] of [
+    for (const [side, on, capLeft] of /** @type {[string, boolean, number][]} */ ([
       ['l', leftInside, x1 - flare],
       ['r', rightInside, x2],
-    ]) {
+    ])) {
       let cap = panel.querySelector(`:scope > .ncap.${side}`);
 
       if (!on || !flare) {

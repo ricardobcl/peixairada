@@ -11,17 +11,21 @@ const folders = { roots: [], list: [], asked: 0 };
 async function loadFolders() {
   const asked = ++folders.asked; // only the newest question's answer: an older one held the roots just removed
 
+  let response;
+
   try {
-    const response = await api('GET', '/api/folders');
+    response = await api('GET', '/api/folders');
+  } catch {
+    return; // the server away: the folders as last listed, asked again when the picker next opens
+  }
 
-    if (asked !== folders.asked) return;
-    Object.assign(folders, { roots: response.roots || [], list: response.folders || [] });
+  if (asked !== folders.asked) return;
+  Object.assign(folders, { roots: response.roots || [], list: response.folders || [] });
 
-    if ($('#pick').open && pick.mode === 'new') {
-      pickHint();
-      pickRender();
-    } // the box named no directory until now
-  } catch {}
+  if ($('#pick').open && pick.mode === 'new') {
+    pickHint();
+    pickRender();
+  } // the box named no directory until now
 }
 
 /** The folders that are not already a project on the board — matched by the exact folder, so a repo whose chats all
@@ -220,6 +224,7 @@ function pickRender(keep = false) {
 
   // With something typed the best match leads; with the box empty each list keeps its own order (the board's for
   // chats, mention order for PRs, the Taskfile's for environments). Ties go to whichever came first in that order.
+  /** @param {(item: unknown) => number} [worth] how much a match of it counts */
   const hunt = (items, fields, worth = () => 1) => {
     if (!query) return items;
     const hits = [];

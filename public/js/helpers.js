@@ -52,7 +52,7 @@ const toolName = name => {
 
 const rel = ts => {
   if (!ts) return '';
-  const seconds = (Date.now() - new Date(ts)) / 1000;
+  const seconds = (Date.now() - new Date(ts).getTime()) / 1000;
 
   if (seconds < 60) return `${Math.max(0, seconds | 0)}s`;
   if (seconds < 3600) return `${(seconds / 60) | 0}m`;

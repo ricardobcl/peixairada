@@ -233,7 +233,9 @@ async function makeWorktree(trees, { want, refs, branch, detach, fresh, base = n
             ],
             GIT_NET,
           );
-        } catch {}
+        } catch {
+          // offline, or origin refused: from origin's branch as last fetched, else HEAD
+        }
       }
 
       const from =
@@ -298,7 +300,9 @@ async function treeMade(main, path, rec) {
         ),
         '\n/.claude/worktrees/\n',
       );
-    } catch {}
+    } catch (error) {
+      console.error(`[peixairada] worktree ${tildePath(path)}: not kept out of the repo's status — ${error.message}`);
+    }
   }
 
   worktreesMade[path] = {
@@ -337,9 +341,12 @@ export async function restoreTree(path, said) {
   if (out) return { path: out.path, branch, made: false };
   let real = path;
 
+  // as git names its trees
   try {
     real = join(realpathSync(repo), relative(repo, path));
-  } catch {} // as git names its trees
+  } catch {
+    // no repo there to resolve: the path as given
+  }
 
   const mine = trees.gone.find(tree => tree.path === real || tree.path === path);
   const held = branch && trees.gone.find(tree => tree.branch === branch && tree !== mine);
@@ -567,7 +574,9 @@ export async function sweepWorktrees() {
       if (rec.linked) {
         try {
           if (lstatSync(join(path, 'node_modules')).isSymbolicLink()) unlinkSync(join(path, 'node_modules'));
-        } catch {}
+        } catch {
+          // no node_modules there: nothing to unlink
+        }
       }
 
       await gitOut(rec.repo, ['-c', 'status.showUntrackedFiles=normal', 'worktree', 'remove', path]); // git's own check reads that config too

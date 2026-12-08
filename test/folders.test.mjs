@@ -331,7 +331,9 @@ test(
 
             try {
               ws.close();
-            } catch {}
+            } catch {
+              // closed already
+            }
 
             res(text);
           };

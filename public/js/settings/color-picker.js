@@ -104,7 +104,7 @@ document.addEventListener(
   'click',
   event => {
     // capture: before the row's own click selects the project
-    const sq = event.target.closest('.sq.pick');
+    const sq = /** @type {Element} */ (event.target).closest('.sq.pick');
 
     if (!sq) return;
     event.stopPropagation();

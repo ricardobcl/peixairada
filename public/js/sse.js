@@ -141,7 +141,9 @@ async function copyDetails() {
 
     try {
       ok = document.execCommand('copy');
-    } catch {}
+    } catch {
+      // ok stays false: the button says to copy it by hand
+    }
   }
 
   button.textContent = ok ? 'Copied' : 'Select it and ⌘C';

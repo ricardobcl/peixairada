@@ -118,7 +118,8 @@ writeFileSync(npm, '#!/bin/sh\nsleep 3\n');
 chmodSync(npm, 0o755); // a slow install: long enough to see the step
 let pushCount = 0;
 
-/** a commit on origin, as from someone else's machine; its sha */
+/** a commit on origin, as from someone else's machine; its sha
+ *  @param {Record<string, string>} [files] each file's path and text */
 const push = (files = { 'public/index.html': `${PAGE}<!-- ${++pushCount} -->\n` }, sign = true) => {
   write(files);
   git(dev, 'add', '-A');

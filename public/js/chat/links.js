@@ -115,7 +115,9 @@ function zedNote(at) {
 async function loadEditors() {
   try {
     state.editors = await api('GET', '/api/editors');
-  } catch {}
+  } catch {
+    // the editors as last heard: asked again the next time they are wanted
+  }
 
   edSay();
 }

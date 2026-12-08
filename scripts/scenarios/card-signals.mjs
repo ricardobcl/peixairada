@@ -808,7 +808,9 @@ export default async function (ctx) {
     for (const child of [...sleeps, holder]) {
       try {
         child.kill();
-      } catch {}
+      } catch {
+        // cleanup: never over the scenario's own failure
+      }
     }
   }
 }

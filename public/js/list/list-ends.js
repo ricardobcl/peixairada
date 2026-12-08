@@ -151,7 +151,7 @@ new ResizeObserver(() => {
 
 for (const el of document.querySelectorAll('.sedge')) {
   el.addEventListener('click', event => {
-    const button = event.target.closest('button');
+    const button = /** @type {Element} */ (event.target).closest('button');
 
     if (!button) return;
     const list = $('#slist');

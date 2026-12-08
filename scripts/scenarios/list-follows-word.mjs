@@ -241,6 +241,7 @@ export default async function (ctx) {
 
   let said = '';
 
+  /** @type {Promise<void>} */
   const told = new Promise(res => {
     const hear = chunk => {
       said += chunk;

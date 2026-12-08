@@ -161,7 +161,9 @@ export default async function (ctx) {
   } finally {
     try {
       unlinkSync(reg);
-    } catch {}
+    } catch {
+      // gone already: the board swept it
+    }
   }
 
   const term = (await ctx.peix(`session(${sid(plain.id)})`)).terminal;

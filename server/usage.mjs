@@ -13,7 +13,8 @@ import { CLAUDE_DIR, execFileP } from './env.mjs';
 // the browser gets percentages and reset times. The second thing here that talks to the network, after gh.
 // USAGE=off disables the route (no keychain prompt, no call); an answer is kept for the poll's interval (2026-12-03).
 /** The OAuth token and the plan it is for, or why there is none: { token, plan } | { why }. The plan (2026-12-01) is
- *  the record's `subscriptionType` — an Enterprise seat's extra usage resets as documented (`usageWindows`). */
+ *  the record's `subscriptionType` — an Enterprise seat's extra usage resets as documented (`usageWindows`).
+ *  @returns {Promise<{ token?: string, plan?: string | null, why?: string }>} */
 async function oauthToken() {
   const parse = raw => {
     try {
@@ -361,6 +362,8 @@ export function planUsage() {
     }));
 }
 
+/** An answer of askUsage's, kept: the numbers, or a failure and the wait before the next ask.
+ *  @param {{ code: number, body: Record<string, unknown>, retryMs?: number | null, said?: string, offline?: boolean }} answer */
 function noteAnswer({ code, body, retryMs, said, offline }) {
   const now = Date.now();
 
@@ -418,7 +421,9 @@ function seedAsk() {
         good = { at: kept.at, body };
         Object.assign(last, { at: kept.at, code: 200, body });
       }
-    } catch {} // unreadable: asked again
+    } catch {
+      // unreadable: asked again
+    }
   }
 
   const wait = keptValue('usage.wait');
@@ -431,7 +436,9 @@ function seedAsk() {
       askFails = Number(fails) || 1;
       refusals = Number(refused ?? fails) || 0;
       Object.assign(last, { at: Date.now(), code: 502, body: { error: String(error || 'the usage call failed') } });
-    } catch {}
+    } catch {
+      // unreadable: no wait kept, asked at once
+    }
   }
 }
 

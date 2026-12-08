@@ -23,10 +23,10 @@ export default async function (ctx) {
     res.end();
   });
 
-  await new Promise(resolve => probe.listen(0, '127.0.0.1', resolve));
+  await /** @type {Promise<void>} */ (new Promise(resolve => probe.listen(0, '127.0.0.1', resolve)));
 
   try {
-    const PROBE = `http://127.0.0.1:${probe.address().port}`;
+    const PROBE = `http://127.0.0.1:${/** @type {import('node:net').AddressInfo} */ (probe.address()).port}`;
     const GIF = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
 
     const reply = [

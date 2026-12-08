@@ -6,6 +6,7 @@
 // Save writes it into `themes.custom` (server/setup.mjs's cleanTheme), so the app and every browser have it, and
 // wears it. The small inks are the board's to fit (themeInks): the maker says where one moves, and never refuses it.
 
+/** @type {[string, [string, string][]][]} each group's title, and its rows: a key and its label */
 const TM_ROWS = [
   [
     'Grounds',
@@ -42,6 +43,7 @@ const TM_LABEL = Object.fromEntries(TM_ROWS.flatMap(([, rows]) => rows));
 const TM_GROUNDS = ['bg', 'panel', 'raise', 'crust', 'line', 'code'];
 const TM_HL = ['Comments', 'Keywords', 'Strings', 'Numbers', 'Functions', 'Classes', 'Variables', 'Meta'];
 
+/** @type {[string, string, (index: number) => string][]} each list, its title, and a colour's name by its index */
 const TM_STRIPS = [
   ['hl', 'Syntax', index => TM_HL[index]],
   ['ansi', 'Terminal', index => ANSI[index].replace(/([A-Z])/g, ' $1').toLowerCase()],
@@ -1354,7 +1356,9 @@ $('#tmaker').addEventListener('input', event => {
     tmFrom('draft', 'the colours’');
     if (target.dataset.seed === 'ground') maker.half = isDarkGround(hex) ? 'dark' : 'light';
 
-    for (const twin of document.querySelectorAll(`#tmaker [data-seed="${target.dataset.seed}"]`)) {
+    for (const twin of /** @type {NodeListOf<HTMLInputElement>} */ (
+      document.querySelectorAll(`#tmaker [data-seed="${target.dataset.seed}"]`)
+    )) {
       if (twin !== target) twin.value = hex;
     }
 

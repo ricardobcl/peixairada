@@ -62,6 +62,7 @@ const uGrant = win => !win.resetsAt && win.limit == null && !uNamed(win);
 // %; amber under orange would have read as a step down).
 // The usage's colour steps (2026-12-02, one table): the spend's orange, the ink from 90 % — red is for a chat asking you
 // alone (2026-11-01, round XIX's S3). A row's bar and the glyph by their percent, the graph's line by each its height.
+/** @type {[number, string][]} from what percent, the colour */
 const U_STEPS = [
   [0, 'var(--spend)'],
   [90, 'var(--ink)'],
@@ -116,7 +117,7 @@ const uStart = win => {
 
 const untilReset = iso => {
   if (!iso) return '';
-  const minutes = Math.max(0, Math.round((new Date(iso) - Date.now()) / 60000));
+  const minutes = Math.max(0, Math.round((new Date(iso).getTime() - Date.now()) / 60000));
 
   return minutes >= 1440
     ? `${Math.floor(minutes / 1440)}d ${Math.floor((minutes % 1440) / 60)}h`
@@ -496,7 +497,9 @@ async function loadHistory(key) {
     Object.assign(kept, {
       windows: ((await api('GET', `/api/usage/history?key=${encodeURIComponent(key)}`)).windows || []).map(uTidy),
     });
-  } catch {} // the window in force still shows
+  } catch {
+    // the window in force still shows
+  }
 
   Object.assign(kept, { at: Date.now(), asking: false });
   if (bar.open) renderBar();
@@ -685,7 +688,7 @@ const tokTip = counts =>
 function fillTokens(root = document) {
   const chats = tokens.data?.ready ? tokens.data.chats : null;
 
-  for (const el of root.querySelectorAll('.card[data-id] .otk')) {
+  for (const el of /** @type {NodeListOf<HTMLElement>} */ (root.querySelectorAll('.card[data-id] .otk'))) {
     const counts = chats?.[el.closest('.card').dataset.id];
     const text = counts && uTok(counts) ? `${tokN(uTok(counts))} tokens` : '';
 
@@ -702,7 +705,9 @@ async function loadTokens() {
   } else {
     try {
       tokens.data = await api('GET', `/api/tokens?since=${Math.round(tokSince())}`);
-    } catch {} // the cards keep what they showed
+    } catch {
+      // the cards keep what they showed
+    }
   }
 
   fillTokens();

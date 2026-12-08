@@ -199,7 +199,10 @@ const tourAt = step => {
 const tourVal = value => (typeof value === 'function' ? value() : value);
 
 function tourStart() {
-  for (const dialog of document.querySelectorAll('dialog[open]')) if (dialog.id !== 'tour') dialog.close();
+  for (const dialog of /** @type {NodeListOf<HTMLDialogElement>} */ (document.querySelectorAll('dialog[open]'))) {
+    if (dialog.id !== 'tour') dialog.close();
+  }
+
   document.querySelectorAll('.note').forEach(stale => stale.remove()); // a word left from before — the last tour's, say
   const dlg = $('#tour');
 

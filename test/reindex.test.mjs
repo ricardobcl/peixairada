@@ -20,7 +20,7 @@ async function alerts(url, key) {
   const reader = res.body.getReader();
   const dec = new TextDecoder();
   const got = [];
-  const { promise: snapshot, resolve } = Promise.withResolvers();
+  const { promise: snapshot, resolve } = /** @type {PromiseWithResolvers<void>} */ (Promise.withResolvers());
 
   (async () => {
     let buf = '';

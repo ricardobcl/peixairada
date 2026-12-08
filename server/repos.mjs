@@ -45,7 +45,9 @@ export function ghRepoOf(cwd, now = Date.now()) {
 
         try {
           git = resolve(git, readFileSync(join(git, 'commondir'), 'utf8').trim());
-        } catch {}
+        } catch {
+          // no commondir: a submodule's gitdir, its repo's own
+        }
       }
 
       const match = GH_REMOTE.exec(
@@ -53,7 +55,9 @@ export function ghRepoOf(cwd, now = Date.now()) {
       );
 
       if (match) repo = { owner: match[1], name: match[2] };
-    } catch {}
+    } catch {
+      // no git folder or config that reads: no repo
+    }
   }
 
   checkouts.set(cwd, { at: now, repo });

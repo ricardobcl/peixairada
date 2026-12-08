@@ -47,7 +47,7 @@ const TL_WORD = {
 function tlDay(iso) {
   const date = new Date(iso);
 
-  if (isNaN(date)) return '';
+  if (isNaN(date.getTime())) return '';
 
   const days = Math.round((new Date().setHours(0, 0, 0, 0) - new Date(date).setHours(0, 0, 0, 0)) / 864e5);
   const dm = fmtDate(date, true);
@@ -318,7 +318,7 @@ function tlScrub(py, grab) {
       if (renderBoard.held) return; // a card in the hand, along the window's edge (2026-11-02)
 
       if ($('#sessions').classList.contains('tlshow')) {
-        if (tl.press || event.target.closest?.('#tline')) {
+        if (tl.press || /** @type {Element} */ (event.target).closest?.('#tline')) {
           clearTimeout(away);
           away = 0;
         } else if (!away) {
@@ -361,7 +361,7 @@ function tlScrub(py, grab) {
 // a question is the opposite, nothing runs and nothing will until you answer. Both are the server's word
 // (`tasks`, `ask`), and both are gone the moment the claude that owned them is (the server clears them).
 const minsLeft = iso => {
-  const minutes = Math.round((new Date(iso) - Date.now()) / 60000);
+  const minutes = Math.round((new Date(iso).getTime() - Date.now()) / 60000);
 
   return minutes <= 0
     ? 'expiring'

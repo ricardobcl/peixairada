@@ -62,7 +62,7 @@ async function stream(srv) {
 
   (async () => {
     for (;;) {
-      const { value, done } = await reader.read().catch(() => ({ done: true }));
+      const { value, done } = await reader.read().catch(() => ({ done: true, value: undefined }));
 
       if (done) return;
       feed.text += dec.decode(value, { stream: true });
@@ -529,12 +529,12 @@ test(
 
       await waitFor(async () => (await srv.api('api/chat')).body.ready, { what: 'the chat read' });
 
-      for (const [body, why] of [
+      for (const [body, why] of /** @type {[object, RegExp][]} */ ([
         [{ q: '', answers: ['a', 'b'] }, /asks something/],
         [{ q: 'x', answers: ['a', ' '] }, /two answers at least/],
         [{ q: 'x', answers: ['a', 'A'] }, /say the same/],
         [{ q: 'x', answers: 'abcdefghi'.split('') }, /8 answers at most/],
-      ]) {
+      ])) {
         const refused = await srv.post('api/chat/poll', body);
 
         assert.equal(refused.status, 400);
@@ -1172,12 +1172,12 @@ test(
 
       assert.ok(!sse.since().includes('event: alert'), 'an edit alerts nobody');
 
-      for (const [body, code, why] of [
+      for (const [body, code, why] of /** @type {[object, number, RegExp][]} */ ([
         [{ id: hers.id, body: 'mine now' }, 403, /only your own/],
         [{ id: sent.id, body: '  ' }, 400, /delete it instead/],
         [{ id: sent.id, body: pollBody('x?', ['a', 'b'], false) }, 400, /poll/],
         [{ id: 1, body: 'x' }, 404, /no such message/],
-      ]) {
+      ])) {
         const refused = await srv.post('api/chat/edit', body);
 
         assert.equal(refused.status, code, JSON.stringify(body));

@@ -371,7 +371,8 @@ function renderChanges(session) {
 }
 
 /** git's patch cut at each file: [{path, text}] — the server's splitPatch, diffPath and unquoteGit, kept by hand: a
- *  name git quoted read back, `a/P b/P` by its length (2026-10-14). */
+ *  name git quoted read back, `a/P b/P` by its length (2026-10-14).
+ *  @returns {[string, number]} the name, and where it ends: past its closing quote */
 function unquoteGit(text, index = 0) {
   const bytes = [];
   const esc = { a: 7, b: 8, t: 9, n: 10, v: 11, f: 12, r: 13 };

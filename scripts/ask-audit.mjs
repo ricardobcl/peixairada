@@ -30,7 +30,9 @@ function watch() {
     if (Date.now() - started > FOR_MS) {
       try {
         execFileSync('/bin/launchctl', ['remove', 'net.peixairada.askaudit']);
-      } catch {}
+      } catch {
+        // not loaded (run by hand, or removed already): nothing to remove
+      }
 
       process.exit(0);
     }

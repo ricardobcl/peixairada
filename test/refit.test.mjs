@@ -12,7 +12,8 @@ import { refit } from '../lib/refit.mjs';
 const { Terminal } = await import('@xterm/headless').then(imported => imported.default ?? imported);
 const write = (term, text) => new Promise(resolve => term.write(text, resolve));
 
-/** refit, awaited to its `done`: the cursor's return and all. */
+/** refit, awaited to its `done`: the cursor's return and all.
+ *  @returns {Promise<void>} */
 const refitted = (term, cols, rows) =>
   new Promise(resolve => refit(term, rows, () => term.resize(cols, rows), resolve));
 
@@ -97,16 +98,18 @@ test('done comes once the parked resize has landed, so a shrink that follows a g
   const term = await screen();
   const sizes = [];
 
-  await new Promise(done =>
-    refit(
-      term,
-      30,
-      () => term.resize(80, 30),
-      () => {
-        sizes.push([term.cols, term.rows]);
-        refit(term, 8, () => term.resize(70, 8), done);
-      },
-    ),
+  await /** @type {Promise<void>} */ (
+    new Promise(done =>
+      refit(
+        term,
+        30,
+        () => term.resize(80, 30),
+        () => {
+          sizes.push([term.cols, term.rows]);
+          refit(term, 8, () => term.resize(70, 8), done);
+        },
+      ),
+    )
   );
 
   await write(term, '');
@@ -123,6 +126,7 @@ const refitTerm = new Function(
   `return ${page.match(/function refitTerm\(xt, rows, resize, done = \(\) => \{\}\) \{\n[\s\S]*?\n\}\n/)[0]}`,
 )();
 
+/** @returns {Promise<void>} */
 const pageRefitted = (term, cols, rows) =>
   new Promise(resolve => refitTerm(term, rows, () => term.resize(cols, rows), resolve));
 
@@ -136,10 +140,10 @@ const cursorLine = term => {
 };
 
 test('a scroll region stops the park at its bottom margin: the cursor comes back to its own line, in both copies (2026-10-14)', async () => {
-  for (const [name, grow] of [
+  for (const [name, grow] of /** @type {[string, typeof refitted][]} */ ([
     ['lib/refit.mjs', refitted],
     ["the page's refitTerm", pageRefitted],
-  ]) {
+  ])) {
     const term = await screen({ rows: 20, lines: 60 });
 
     await write(term, '\x1b[1;15r\x1b[8;1H'); // a DECSTBM renderer's region over the top 15 rows, the cursor on row 8 in it

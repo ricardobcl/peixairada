@@ -124,7 +124,7 @@ export default async function (ctx) {
       [1, 2, 3, 4, 5, 6, 7, 8, 9].map(answer => [answer, (took ? ['Done.'] : ringOn(lines, answer)).join('\r\n')]),
     );
 
-    return ctx.evaluate(`((m, first, after) => { m.ws.onmessage = null; try { m.ws.close(); } catch {} const paint = s => { m.xt.reset(); m.xt.write(s); };
+    return ctx.evaluate(`((m, first, after) => { m.ws.onmessage = null; try { m.ws.close(); } catch { /* closed already */ } const paint = s => { m.xt.reset(); m.xt.write(s); };
       m.ws = { readyState: 1, close() {}, send: d => { const x = JSON.parse(d); (window.__sent ||= []).push(x); if (after[x.d]) paint(after[x.d]); } };
       paint(first); return true; })(peix.spMini('tfake'), ${JSON.stringify(lines.join('\r\n'))}, ${JSON.stringify(after)})`);
   };

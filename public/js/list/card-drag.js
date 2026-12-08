@@ -269,9 +269,12 @@ function cdLift(press, event) {
   renderBoard.owed = false;
   getSelection()?.removeAllRanges();
 
+  // its release is heard off the window too, and no card under it lights or fans
   try {
     $('#slist').setPointerCapture(press.pid);
-  } catch {} // its release is heard off the window too, and no card under it lights or fans
+  } catch {
+    // the pointer up already: nothing to hold
+  }
 
   document.body.classList.add('carddrag');
 

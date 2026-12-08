@@ -61,7 +61,7 @@ const ROUTES = [
 // Requests wait for the boot, which starts once the port is ours (main()). Everything a route does is inside the try,
 // and every answer's head is written only once its body is in hand: a throw after a writeHead used to throw again in
 // the catch's own writeHead, and the rejection nobody handled ended the server (2026-10-03).
-export const booted = Promise.withResolvers();
+export const booted = /** @type {PromiseWithResolvers<void>} */ (Promise.withResolvers());
 export const server = createServer(async (req, res) => {
   try {
     await booted.promise;

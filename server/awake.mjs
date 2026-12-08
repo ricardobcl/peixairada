@@ -109,7 +109,8 @@ export async function readPower() {
 const ROOT_PMSET = '/usr/bin/pmset';
 
 /** The commands that turn the lid's setting, by AWAKE_ADMIN: `plain` the pmset found, run as it is (`none`); else
- *  `sudo` and its fallback `dialog` (osascript's administrator one), both on ROOT_PMSET whatever was found. Pure. */
+ *  `sudo` and its fallback `dialog` (osascript's administrator one), both on ROOT_PMSET whatever was found. Pure.
+ *  @returns {{ plain?: [string, string[]], sudo?: [string, string[]], dialog?: [string, string[]] }} each a file and its arguments */
 export function lidRuns(on, mode, found) {
   const args = ['-a', 'disablesleep', on ? '1' : '0'];
 
@@ -143,6 +144,7 @@ export async function setLid(on) {
   const viaDialog = () => execFileP(...run.dialog, { timeout: 5 * 60_000 });
 
   // no terminal: sudo's stdin is nothing, so a password it cannot get is a quick failure, not a wait
+  /** @returns {Promise<void>} */
   const viaSudo = () =>
     new Promise((res, rej) =>
       execFile(...run.sudo, { timeout: 90_000, env: { ...process.env, SUDO_ASKPASS: '' } }, (err, so, se) =>

@@ -184,6 +184,7 @@ function seaMount(cv) {
   const hexRgb = hex => [1, 3, 5].map(offset => parseInt(hex.slice(offset, offset + 2), 16));
   const gr = hexRgb(SEA_GROUND);
 
+  /** @param {number[]} rgb red, green, blue */
   const pack = ([red, g2, blue]) => ((255 << 24) | (blue << 16) | (g2 << 8) | red) >>> 0;
   const n2 = cell * cell;
 

@@ -267,10 +267,13 @@ function zeCard(cx, game) {
     cx.textAlign = 'center';
     cx.textBaseline = 'middle';
 
-    for (const [offset, color] of [
+    /** @type {[number, string][]} its two shadows: how far, what colour */
+    const shadows = [
       [size / 11, '#ff4f9a'],
       [size / 22, '#00c2c7'],
-    ]) {
+    ];
+
+    for (const [offset, color] of shadows) {
       cx.fillStyle = color;
       cx.fillText(word, mid + offset, centerY + offset);
     }

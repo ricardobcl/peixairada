@@ -45,7 +45,7 @@ function cloneShown() {
     const clone = state.clones.get(el.dataset.dir);
 
     if (!clone) continue;
-    el.style.setProperty('--p', (clone.percent || 0) / 100);
+    el.style.setProperty('--p', String((clone.percent || 0) / 100));
     const label = el.querySelector('.cp');
 
     if (label) label.textContent = cloneSays(clone);
@@ -165,7 +165,9 @@ async function newChatIn(cwd, then = 'new', agent) {
 
   try {
     launchers = (await api('GET', `/api/launchers?cwd=${encodeURIComponent(cwd)}`)).launchers || [];
-  } catch {}
+  } catch {
+    // no answer (the server away): the chat starts as in a folder with none
+  }
 
   if (launchers.length) return pickOpen('env', { cwd, launchers, then });
   if (then === 'chats') return chatsStep({ key: cwd, name: folderName(cwd), cwds: [cwd] }); // no launchers: the folder's own chats, ＋ a new one

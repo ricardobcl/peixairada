@@ -338,7 +338,10 @@ $('#hmenu').addEventListener('close', () => {
 // The path, not the target: a toggle redraws the menu under the click, and the button it landed on is detached by
 // the time the click gets here — closest() from it finds no menu, and the menu would shut on every toggle.
 document.addEventListener('click', event => {
-  if ($('#hmenu').open && !event.composedPath().some(node => node.id === 'hmenu' || node.id === 'moreBtn')) {
+  if (
+    $('#hmenu').open &&
+    !event.composedPath().some(node => node instanceof Element && (node.id === 'hmenu' || node.id === 'moreBtn'))
+  ) {
     $('#hmenu').close();
   }
 });

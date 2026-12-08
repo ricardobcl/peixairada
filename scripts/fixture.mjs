@@ -77,8 +77,7 @@ export function chatLines({
     },
   ];
 
-  if (title) lines.push({ type: 'ai-title', sessionId: id, aiTitle: title });
-  return lines;
+  return title ? [...lines, { type: 'ai-title', sessionId: id, aiTitle: title }] : lines;
 }
 
 /** The base every line of a chat carries — the fields fold() reads off any of them. */
@@ -117,8 +116,11 @@ export function toolLines({ id, cwd, name, input, result = null, toolUseResult =
     },
   ];
 
-  if (result !== null) {
-    lines.push({
+  if (result === null) return lines;
+
+  return [
+    ...lines,
+    {
       ...base,
       parentUuid: null,
       type: 'user',
@@ -126,10 +128,8 @@ export function toolLines({ id, cwd, name, input, result = null, toolUseResult =
       timestamp: new Date(at.getTime() + 1000).toISOString(),
       message: { role: 'user', content: [{ type: 'tool_result', tool_use_id: useId, content: result }] },
       ...(toolUseResult && { toolUseResult }),
-    });
-  }
-
-  return lines;
+    },
+  ];
 }
 
 /** The meta line a wake-up the chat set itself writes when it goes off (2026-10-31): `/loop`'s prompt, `turnOrigin` scheduled. */
@@ -539,7 +539,8 @@ export function agentFiles({ dir, lead, agents = [], at = new Date() }) {
   return { sub, files };
 }
 
-/** An agent's notice in its chat's transcript (2026-11-02): how it stopped, as Claude Code tells the chat. */
+/** An agent's notice in its chat's transcript (2026-11-02): how it stopped, as Claude Code tells the chat.
+ *  @param {{ id: string, cwd: string, tool: string, asked: string, status?: string, said?: string, at?: string }} note */
 export function agentNoteLine({ id, cwd, tool, asked, status = 'completed', said = 'finished', at }) {
   return {
     type: 'user',

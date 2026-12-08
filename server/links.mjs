@@ -145,7 +145,7 @@ const handoffWhen = ts => {
   const date = new Date(ts);
   const pad = value => String(value).padStart(2, '0');
 
-  return isNaN(date)
+  return isNaN(date.getTime())
     ? ''
     : `, ${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}`;
 };

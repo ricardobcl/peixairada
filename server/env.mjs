@@ -118,7 +118,9 @@ export function inClaudeDir(path) {
       const st = statSync(dir);
 
       if (st.dev === top.dev && st.ino === top.ino) return true;
-    } catch {}
+    } catch {
+      // a folder that may not be looked at: its parent is asked next
+    }
 
     if (dirname(dir) === dir) return false;
   }

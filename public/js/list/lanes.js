@@ -151,7 +151,7 @@ const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Frida
 const dayOf = ts => {
   const date = new Date(ts);
 
-  if (isNaN(date)) return '';
+  if (isNaN(date.getTime())) return '';
   const back = Math.round((new Date().setHours(0, 0, 0, 0) - new Date(date).setHours(0, 0, 0, 0)) / 86_400_000);
 
   return back === 0
@@ -173,7 +173,7 @@ const dayName = session => dayOf(wordAt(session));
 // A card's `.time` carries nothing at all in its markup — not even the timestamp, which a tool call moves — so a
 // chat's activity leaves its card's html, and its node, as they were; the time and the tooltip come from the chat here.
 function fillAges(root = document) {
-  for (const el of root.querySelectorAll('.card .time')) {
+  for (const el of /** @type {NodeListOf<HTMLElement>} */ (root.querySelectorAll('.card .time'))) {
     const session = state.sessions.get(el.closest('.card')?.dataset.id);
 
     if (!session) continue;
@@ -185,7 +185,7 @@ function fillAges(root = document) {
     if (el.title !== tip) el.title = tip;
   }
 
-  for (const el of root.querySelectorAll('.chip.watch')) {
+  for (const el of /** @type {NodeListOf<HTMLElement>} */ (root.querySelectorAll('.chip.watch'))) {
     // what runs behind the turn, a card's or the header's (2026-10-14)
     const session = state.sessions.get(el.closest('.card')?.dataset.id || el.closest('#shead')?.dataset.sid);
 
@@ -195,7 +195,7 @@ function fillAges(root = document) {
     if (el.title !== tip) el.title = tip;
   }
 
-  for (const el of root.querySelectorAll('.prrow[data-url]')) {
+  for (const el of /** @type {NodeListOf<HTMLElement>} */ (root.querySelectorAll('.prrow[data-url]'))) {
     // the open chat's PR rows (2026-10-14)
     const pr = state.sessions.get(state.current)?.prs?.find(chatPr => chatPr.url === el.dataset.url);
 

@@ -66,7 +66,9 @@ for (const slug of ls(root)) {
 
         try {
           meta = JSON.parse(readFileSync(join(sub, metaFile), 'utf8'));
-        } catch {}
+        } catch {
+          // half written: an empty meta
+        }
 
         return {
           file: metaFile,

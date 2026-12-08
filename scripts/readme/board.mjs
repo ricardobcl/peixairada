@@ -654,7 +654,7 @@ writeFileSync(
 const freePort = () =>
   new Promise(res => {
     const probe = net.createServer().listen(0, '127.0.0.1', () => {
-      const port = probe.address().port;
+      const { port } = /** @type {import('node:net').AddressInfo} */ (probe.address());
 
       probe.close(() => res(port));
     });
@@ -692,7 +692,9 @@ const endVs = () => {
   if (VS.child) {
     try {
       process.kill(-VS.child.pid, 'SIGTERM');
-    } catch {}
+    } catch {
+      // it ended already
+    }
 
     VS.child = null;
   }
@@ -780,7 +782,9 @@ if (VS.child) {
       try {
         res.writeHead(502);
         res.end();
-      } catch {}
+      } catch {
+        // the answer had started: it ends as it is
+      }
     });
 
     req.pipe(up);
@@ -862,7 +866,7 @@ export const PAGE = `(() => { if (window.top !== window) return;
   window.fetch = (url, o) => String(url).includes('/api/usage') ? answer(${JSON.stringify(USAGE)}) : String(url).includes('/api/stats') ? answer(${JSON.stringify(STATS)}) : f(url, o);
   const ES = window.EventSource;
   window.EventSource = class extends ES { addEventListener(t, fn, o) { return super.addEventListener(t, t !== 'snapshot' ? fn : e => {
-    let d = e.data; try { const j = JSON.parse(d); if (j.about) Object.assign(j.about, ${JSON.stringify(ABOUT)}); d = JSON.stringify(j); } catch {}
+    let d = e.data; try { const j = JSON.parse(d); if (j.about) Object.assign(j.about, ${JSON.stringify(ABOUT)}); d = JSON.stringify(j); } catch { /* not JSON: passed on as it came */ }
     fn(new MessageEvent(t, { data: d })); }, o); } };
   // the app's shell: the pane's pages as iframes over the halves it names — VS Code Web through the proxy, a page
   // that can't be framed (GitHub) left blank
@@ -888,7 +892,9 @@ export function endBoard() {
   for (const child of sleeps) {
     try {
       child.kill();
-    } catch {}
+    } catch {
+      // cleanup: never in the way of the rest of it
+    }
   }
 
   rmSync(root, { recursive: true, force: true });

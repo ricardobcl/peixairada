@@ -636,7 +636,7 @@ async function alerts(url, key) {
   const dec = new TextDecoder();
   const got = [];
 
-  const { promise: snapshot, resolve } = Promise.withResolvers();
+  const { promise: snapshot, resolve } = /** @type {PromiseWithResolvers<void>} */ (Promise.withResolvers());
 
   (async () => {
     let buf = '';

@@ -72,7 +72,7 @@ console.log(
 
   const files = sub => {
     try {
-      return readdirSync(join(dir, sub), { recursive: true })
+      return readdirSync(join(dir, sub), { recursive: true, encoding: 'utf8' })
         .filter(path => /\.(css|js)$/.test(path))
         .map(path => join(sub, path));
     } catch {
@@ -310,7 +310,7 @@ if (file.endsWith('public/index.html')) {
     if (!fn) fail('Keys.swift: hotkeyCode not found');
     else {
       const byCode = [...fn.matchAll(/e\.keyCode == (\d+) \{ return \("(\w+)", "altcmd"\) \}/g)].map(
-        ([, keyCode, code]) => [+keyCode, code],
+        ([, keyCode, code]) => /** @type {[number, string]} */ ([+keyCode, code]),
       );
 
       for (const [keyCode, code] of byCode) {
@@ -333,7 +333,7 @@ if (file.endsWith('public/index.html')) {
 
       // …and ⌥⌘⇧ (2026-11-24): each forwarded by its key code as "shift", each answered by SHIFTKEYS
       const byShift = [...fn.matchAll(/e\.keyCode == (\d+) \{ return \("(\w+)", "shift"\) \}/g)].map(
-        ([, keyCode, code]) => [+keyCode, code],
+        ([, keyCode, code]) => /** @type {[number, string]} */ ([+keyCode, code]),
       );
 
       for (const [keyCode, code] of byShift) {
@@ -356,7 +356,7 @@ if (file.endsWith('public/index.html')) {
 
       // …and ⌃⌘ (2026-11-25) the same way, as "ctrlcmd", each answered by CTRLKEYS
       const byCtrl = [...fn.matchAll(/e\.keyCode == (\d+) \{ return \("(\w+)", "ctrlcmd"\) \}/g)].map(
-        ([, keyCode, code]) => [+keyCode, code],
+        ([, keyCode, code]) => /** @type {[number, string]} */ ([+keyCode, code]),
       );
 
       for (const [keyCode, code] of byCtrl) {
@@ -379,7 +379,7 @@ if (file.endsWith('public/index.html')) {
 
       // …and ⌃⌥⌘ (2026-11-25), as "ctrlalt", answered by CTRLALTKEYS
       const byCtrlAlt = [...fn.matchAll(/e\.keyCode == (\d+) \{ return \("(\w+)", "ctrlalt"\) \}/g)].map(
-        ([, keyCode, code]) => [+keyCode, code],
+        ([, keyCode, code]) => /** @type {[number, string]} */ ([+keyCode, code]),
       );
 
       for (const [keyCode, code] of byCtrlAlt) {

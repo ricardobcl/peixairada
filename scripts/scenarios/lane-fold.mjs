@@ -90,7 +90,7 @@ export default async function (ctx) {
       title,
       prompt: `${title.toLowerCase()}, please`,
       reply: 'Done, the tests pass.',
-      at: index < 4 ? ago(90 + index * 30) : days(1 + (index > 5)),
+      at: index < 4 ? ago(90 + index * 30) : days(index > 5 ? 2 : 1),
     })),
     ...['Old spike on the search index', 'The flags cleanup', 'A wiki page'].map((title, index) => ({
       cwd,

@@ -34,7 +34,9 @@ export function jsonOnce(file, shape) {
 
   try {
     value = shape(JSON.parse(readFileSync(file, 'utf8')));
-  } catch {}
+  } catch {
+    // half written, gone since the look, or not this shape: null till the file changes
+  }
 
   if (jsonSeen.size > 4000) jsonSeen.clear();
   jsonSeen.set(file, { mtimeMs: st.mtimeMs, size: st.size, v: value });

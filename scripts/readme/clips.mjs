@@ -136,6 +136,8 @@ export default async function (ctx) {
     return goal;
   };
 
+  /** @param {string | { x: number, y: number }} to a selector, or a point; none: where the pointer is
+   *  @param {{ alt?: boolean, ms?: number }} [how] the option key held, and the move's time (move's own if none) */
   const click = async (to, { alt = false, ms } = {}) => {
     if (to) await move(to, ms);
 

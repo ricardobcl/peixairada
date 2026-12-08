@@ -133,6 +133,8 @@ export default async function (ctx) {
   } finally {
     try {
       sleeper.kill();
-    } catch {}
+    } catch {
+      // cleanup: never over the scenario's own failure
+    }
   }
 }

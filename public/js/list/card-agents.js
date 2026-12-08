@@ -112,7 +112,8 @@ function agPlan(session, pointer) {
   }
 
   list.sort(
-    (left, right) => (right.st === 'fail') - (left.st === 'fail') || String(left.at).localeCompare(String(right.at)),
+    (left, right) =>
+      Number(right.st === 'fail') - Number(left.st === 'fail') || String(left.at).localeCompare(String(right.at)),
   );
 
   let more = 0;
@@ -248,7 +249,9 @@ function agMenu(session, row, at) {
 
         try {
           text = (await api('GET', `/api/sessions/${session.id}/agents/${encodeURIComponent(row.id)}`)).prompt || text;
-        } catch {}
+        } catch {
+          // the server away: the row's own words, cut short as the card has them
+        }
 
         const ok = await copyText(text);
 
@@ -324,9 +327,11 @@ function agItems(plan, session, thin) {
 }
 
 document.addEventListener('keydown', event => {
-  if ((event.key === 'Enter' || event.key === ' ') && event.target.matches?.('.agr[tabindex]')) {
+  const target = /** @type {HTMLElement} */ (event.target);
+
+  if ((event.key === 'Enter' || event.key === ' ') && target.matches?.('.agr[tabindex]')) {
     event.preventDefault();
-    event.target.click();
+    target.click();
   }
 });
 

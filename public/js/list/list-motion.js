@@ -23,6 +23,7 @@ const SPRING = cssToken('--spring') || 'ease-out';
 
 const MOTION = []; // the last moves the list made, {id, kind, at} — window.peix.motion(), so a check need not catch a 200 ms slide in the act
 
+/** @param {number | string} [dy] how far it moved, or what it said */
 const noteMotion = (id, kind, dy = 0) => {
   MOTION.push({ id, kind, at: Math.round(performance.now()), dy });
   if (MOTION.length > 1000) MOTION.shift();
@@ -535,8 +536,8 @@ function leaveCard(el, lr, gap) {
       anim instanceof CSSAnimation &&
       kept.find(
         old =>
-          old.target === anim.effect.target &&
-          old.pseudo === anim.effect.pseudoElement &&
+          old.target === /** @type {KeyframeEffect} */ (anim.effect).target &&
+          old.pseudo === /** @type {KeyframeEffect} */ (anim.effect).pseudoElement &&
           old.name === anim.animationName,
       );
 
@@ -807,7 +808,7 @@ function phaseAnims(now = false) {
     const at = document.timeline.currentTime;
 
     for (const animation of document.getAnimations()) {
-      if (PHASED.has(animation.animationName)) {
+      if (animation instanceof CSSAnimation && PHASED.has(animation.animationName)) {
         if (animation.startTime === 0 && !animation.pending) continue;
         animation.currentTime = at;
         if (animation.startTime !== 0) animation.startTime = 0;

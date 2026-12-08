@@ -11,7 +11,9 @@ let data = {};
 
 try {
   data = JSON.parse(readFileSync(process.env.FAKEREADER_FILE, 'utf8'));
-} catch {}
+} catch {
+  // no FAKEREADER_FILE: no answers
+}
 
 const slack = process.argv.includes('--allowedTools');
 let raw = '';
@@ -30,7 +32,9 @@ process.stdin.on('end', () => {
       .message.content.filter(block => block.type === 'text')
       .map(block => block.text)
       .join('\n');
-  } catch {}
+  } catch {
+    // not a message of claude's stream on stdin: no text
+  }
 
   const key = slack ? 'slack' : Object.keys(data.reads || {}).find(words => text.includes(words)) || 'none';
 

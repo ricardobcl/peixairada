@@ -116,7 +116,9 @@ function agentBorn(file, st) {
 
     at = pstr(firstLine.timestamp);
     prompt = agentPrompt(textOf(firstLine.message?.content));
-  } catch {}
+  } catch {
+    // gone since the look, or its first line not written whole yet: no time, no prompt
+  }
 
   const born = { at: at || new Date(st.birthtimeMs || st.mtimeMs).toISOString(), prompt };
 

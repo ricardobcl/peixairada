@@ -122,13 +122,17 @@ function codeStamp(dir = UPDATE_DIR) {
             .map(name => join(file, name))
             .sort();
         }
-      } catch {}
+      } catch {
+        // not in this checkout: its name alone
+      }
 
       for (const name of names) {
         try {
           hash.update(`${name}\0`).update(readFileSync(join(dir, name)));
-        } catch {}
-      } // a folder in lib/, a file gone: its name alone
+        } catch {
+          // a folder in lib/, a file gone: its name alone
+        }
+      }
     }
 
     out[part] = hash.digest('hex');
@@ -170,7 +174,7 @@ export const updateState = () => {
   return {
     on: autoUpdate,
     channel: channelNow(),
-    running: shown.checkout ? shown.written : PKG.version, // the release this board's code is on: HEAD's package.json as written; else its own
+    running: shown.checkout ? upd.written : PKG.version, // the release this board's code is on: HEAD's package.json as written; else its own
     every: UPDATE_EVERY_MS,
     quiet: UPDATE_QUIET_MS,
     dir: tildePath(UPDATE_DIR),
@@ -187,6 +191,7 @@ export const sayUpdate = () => broadcast('update', updateState());
 /** The environment of what an update runs: the server's, minus the nesting markers and the agent's own name, with the
  *  running node first on PATH (npm and build.sh want a node, and the agent's PATH may have none), and git never asking. */
 function updateEnv() {
+  /** @type {Record<string, string>} */
   const env = {
     ...cleanEnv(),
     PATH: `${dirname(process.execPath)}:${process.env.PATH || '/usr/bin:/bin'}`,
@@ -233,13 +238,17 @@ export async function readCheckout() {
 
   try {
     here = realpathSync.native(UPDATE_DIR);
-  } catch {}
+  } catch {
+    // not there: compared as named
+  }
 
   let there = top;
 
   try {
     there = top && realpathSync.native(top);
-  } catch {}
+  } catch {
+    // not there: compared as named
+  }
 
   if (!top || there !== here) return { checkout: false };
 
@@ -437,7 +446,9 @@ export function releaseNotes(since) {
 
   try {
     running = JSON.parse(read('package.json')).version || null;
-  } catch {}
+  } catch {
+    // no package.json that reads: no version
+  }
 
   return { running, notes: running ? notesBetween(read(CHANGELOG), since, running) : [] };
 }
@@ -554,7 +565,9 @@ export async function readApp() {
       /<key>PeixSource<\/key>\s*<string>([0-9a-f]{40,64})<\/string>/.exec(
         readFileSync(join(APP_DIR, 'Contents', 'Info.plist'), 'utf8'),
       )?.[1] || null;
-  } catch {}
+  } catch {
+    // no Info.plist that reads: the source it was built from is unknown
+  }
 
   if (built === source) return { built, source, behind: false, changes: 0 };
   return {
@@ -840,7 +853,9 @@ function startBuild() {
 
   try {
     writeFileSync(BUILD_LOG, '');
-  } catch {}
+  } catch {
+    // no folder yet, or not writable: detach makes the one and says the other
+  }
 
   const child = detach(buildBin, ['install', '--detached'], BUILD_LOG);
 
@@ -866,7 +881,9 @@ function buildEnded(code = null) {
 
   try {
     tail = readFileSync(BUILD_LOG, 'utf8').trim();
-  } catch {}
+  } catch {
+    // no log: why is the exit code
+  }
 
   const ok = code === 0 || (code === null && /installed → /.test(tail));
 
@@ -957,11 +974,14 @@ async function npmInstall() {
 
       if (existsSync(helper) && !(statSync(helper).mode & 0o100)) chmodSync(helper, 0o755);
     }
-  } catch {}
+  } catch {
+    // no prebuilds, or not ours to change: the new server's pty.mjs gives the bit back, or says why
+  }
 }
 
 /** The new code, tried before it is kept: the page's script compiled, the server started on a spare port with a state
- *  of its own (the tests' throwaway server, imported fresh from the checkout) and its page asked for. */
+ *  of its own (the tests' throwaway server, imported fresh from the checkout) and its page asked for.
+ *  @param {(name: string) => void} [step] told each step's name as it starts */
 async function preflight(parts, to, step = () => {}) {
   const check = join(UPDATE_DIR, 'scripts', 'check-page.mjs');
 

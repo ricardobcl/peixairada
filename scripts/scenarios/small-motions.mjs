@@ -66,7 +66,7 @@ export default async function (ctx) {
   // what a held element's scale comes to: its transitions run to their end first — a page out of sight draws no frames
   // for a while, and a transition then stands at its start however long the press is held
   const held = sel =>
-    `(e => { e.getAnimations().forEach(a => { try { a.finish(); } catch {} }); return getComputedStyle(e).scale; })(document.querySelector(${JSON.stringify(sel)}))`;
+    `(e => { e.getAnimations().forEach(a => { try { a.finish(); } catch { /* an endless one cannot finish: left where it stands */ } }); return getComputedStyle(e).scale; })(document.querySelector(${JSON.stringify(sel)}))`;
 
   out.press = {
     card: await press('#slist > .card .title', held('#slist > .card')),

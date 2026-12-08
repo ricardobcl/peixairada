@@ -108,13 +108,13 @@ export async function main() {
   // boot-time copy of the state file over the live server's ticks, all while serving nobody. A busy port is waited
   // for, not died on: the launchd agent starts while the app's own server still holds 7331, and the handoff is the app
   // quitting a moment later — a crash here would only make launchd throttle and retry with noise in the log.
-  server.on('error', error => {
+  server.on('error', (/** @type {NodeJS.ErrnoException} */ error) => {
     if (error.code !== 'EADDRINUSE') throw error;
     console.error(`[peixairada] port ${PORT} is busy — trying again in 3 s`);
     setTimeout(() => server.listen(PORT, HOST), 3000);
   });
 
-  await new Promise(res => server.listen(PORT, HOST, res));
+  await /** @type {Promise<void>} */ (new Promise(res => server.listen(PORT, HOST, res)));
   console.log(`[peixairada] listening on http://${HOST}:${PORT}  (notify=${NOTIFY}, terminals in ${TERMS_DIR})`);
   privateDir(dirname(STATE_FILE)); // before anything is read or written in it (2026-11-06)
   loadState(); // now, not at import: what a server busy on the port saved while this one waited is in it
@@ -302,7 +302,7 @@ export async function main() {
     }
 
     for (const session of sessions.values()) {
-      if (pruneTasks(session) + pruneWakes(session)) schedulePush(session); // both asked, each its own pruning
+      if ([pruneTasks(session), pruneWakes(session)].includes(true)) schedulePush(session); // both asked, each its own pruning
 
       if (session.alive) {
         scanAgents(session);

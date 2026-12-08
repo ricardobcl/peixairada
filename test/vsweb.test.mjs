@@ -26,7 +26,7 @@ test(
       res.end(JSON.stringify(newest));
     });
 
-    await new Promise(resolve => upd.listen(0, '127.0.0.1', resolve));
+    await /** @type {Promise<void>} */ (new Promise(resolve => upd.listen(0, '127.0.0.1', resolve)));
 
     const srv = await startTestServer({
       env: {
@@ -34,7 +34,7 @@ test(
         VSWEB_PORT: String(await freePort()),
         VSCODE_CLI_DATA_DIR: cli,
         FAKE_CODE_LOG: log,
-        VSWEB_UPDATE_URL: `http://127.0.0.1:${upd.address().port}/api/latest`,
+        VSWEB_UPDATE_URL: `http://127.0.0.1:${/** @type {import('node:net').AddressInfo} */ (upd.address()).port}/api/latest`,
         VSWEB_FRESH_MS: '400',
       },
     });
@@ -137,7 +137,7 @@ test(
       res.end();
     }); // refuses as serve-web does, and keeps what it is sent
 
-    await new Promise(resolve => squat.listen(port, '127.0.0.1', resolve));
+    await /** @type {Promise<void>} */ (new Promise(resolve => squat.listen(port, '127.0.0.1', resolve)));
     const srv = await startTestServer({ env: { VSWEB_PORT: String(port) } });
 
     try {
@@ -246,7 +246,7 @@ test(
       assert.equal(response.body.started, false, 'adopted, not started');
       adopted.kill();
       await waitFor(async () => (await up()) === 0, { what: 'the adopted one gone' });
-      await new Promise(res => squat.listen(port, '127.0.0.1', res));
+      await /** @type {Promise<void>} */ (new Promise(res => squat.listen(port, '127.0.0.1', res)));
       const again = await srv.post('api/vscode-web', {});
 
       assert.equal(again.status, 409, JSON.stringify(again.body));

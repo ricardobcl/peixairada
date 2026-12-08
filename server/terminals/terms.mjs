@@ -285,7 +285,9 @@ export function endClaude(entry) {
 
         try {
           process.kill(pid, 'SIGKILL');
-        } catch {}
+        } catch {
+          // it ended meanwhile: the next look sees it gone
+        }
       }
 
       setTimeout(tick, 200);

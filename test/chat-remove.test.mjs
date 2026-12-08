@@ -161,7 +161,9 @@ test(
     } finally {
       try {
         asker?.kill();
-      } catch {}
+      } catch {
+        // cleanup: never over the test's own failure
+      }
 
       await srv.stop();
     }
@@ -210,7 +212,9 @@ test('a word in it, a claude started on it or a resume brings it back', { timeou
   } finally {
     try {
       later?.kill();
-    } catch {}
+    } catch {
+      // cleanup: never over the test's own failure
+    }
 
     await srv.stop();
   }

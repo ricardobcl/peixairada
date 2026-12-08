@@ -42,7 +42,7 @@ function fadeOver(all = false) {
   );
 
   const mx = mxs.map(box => {
-    const lead = !box.classList.contains('ovr') && box.querySelector('.mxs.lead');
+    const lead = !box.classList.contains('ovr') && /** @type {HTMLElement} */ (box.querySelector('.mxs.lead'));
 
     return {
       x: box.scrollLeft,

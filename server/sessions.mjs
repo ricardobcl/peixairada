@@ -214,7 +214,9 @@ function worktreeOf(session, cwd) {
 
   try {
     made = worktreesMade[realpathSync(`${cwd.slice(0, match.index)}/.claude/worktrees/${match[1]}`)];
-  } catch {}
+  } catch {
+    // the worktree is gone: none the board made
+  }
 
   const now = session.alive && session.headNow !== 'HEAD' ? session.headNow : null;
 

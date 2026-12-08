@@ -53,6 +53,7 @@ export function installZed() {
   const brew = brewBin();
 
   if (!brew) return { code: 503, error: 'Homebrew not found — get Zed from zed.dev/download' };
+  /** @type {{ line: string, at: number, child: import('node:child_process').ChildProcess | null, error?: string }} */
   const install = (zedInstall = { line: 'brew install --cask zed', at: 0, child: null });
 
   console.log('[peixairada] Zed: brew install --cask zed');

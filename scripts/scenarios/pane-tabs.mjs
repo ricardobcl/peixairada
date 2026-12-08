@@ -530,7 +530,7 @@ export default async function (ctx) {
   await ctx.sleep(150);
 
   out.pressed = await ctx.evaluate(
-    `(e => { e.getAnimations().forEach(a => { try { a.finish(); } catch {} }); return getComputedStyle(e).scale; })(document.querySelector('#ptabsB .ptab.addr'))`,
+    `(e => { e.getAnimations().forEach(a => { try { a.finish(); } catch { /* an endless one cannot finish: left where it stands */ } }); return getComputedStyle(e).scale; })(document.querySelector('#ptabsB .ptab.addr'))`,
   );
 
   await ctx.send('Input.dispatchMouseEvent', {

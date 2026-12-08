@@ -420,7 +420,9 @@ function showUpdate() {
         ? 'Pulls new commits after two idle minutes, never over your changes'
         : 'The status bar says when new commits come';
 
-  for (const option of document.querySelectorAll('#updFollow [data-ch]')) {
+  for (const option of /** @type {NodeListOf<HTMLButtonElement>} */ (
+    document.querySelectorAll('#updFollow [data-ch]')
+  )) {
     option.setAttribute('aria-checked', String(option.dataset.ch === (onReleases(update) ? 'releases' : 'main')));
     option.disabled = !!(report.none || update?.busy);
   }
@@ -466,7 +468,7 @@ function takeUpdate(update) {
 let pageSince = null;
 
 function pageFollows(snapshot) {
-  const meta = document.querySelector('meta[name="peix-page"]');
+  const meta = /** @type {HTMLMetaElement} */ (document.querySelector('meta[name="peix-page"]'));
   const since = snapshot.about?.since;
 
   pageSince ??= Number(meta?.dataset.since) || since;

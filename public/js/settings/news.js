@@ -139,7 +139,10 @@ function newsOpen(pageIndex = 0, self = false, item = NEWS) {
   const dlg = $('#news');
 
   if (!dlg.open) {
-    for (const dialog of document.querySelectorAll('dialog[open]')) dialog.close();
+    for (const dialog of /** @type {NodeListOf<HTMLDialogElement>} */ (document.querySelectorAll('dialog[open]'))) {
+      dialog.close();
+    }
+
     news.later = false;
     news.item = item;
     dlg.showModal();

@@ -20,6 +20,8 @@ const audioRest = () => {
   }, AUDIO_REST_MS);
 };
 
+audioRest.t = 0;
+
 const audioUp = () => {
   if (!prefs.sounds) return null;
 

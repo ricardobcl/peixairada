@@ -96,7 +96,9 @@ function takeKey(key) {
 
   try {
     localStorage.setItem(KEY_STORE, key);
-  } catch {}
+  } catch {
+    // storage refused (a private window): the key lasts as long as the page
+  }
 }
 
 /** A ticket in the address — the tab the server opened — traded for the key, the address left plain. Every ask of the
@@ -117,7 +119,9 @@ async function keyTicket() {
     const data = await response.json();
 
     if (response.ok && data.key) takeKey(data.key);
-  } catch {}
+  } catch {
+    // the server away, or an answer that is not JSON: no key, so the first ask is turned away and the lock says so
+  }
 }
 
 /** Turned away for want of the key (`missing`) or with one no longer the board's (`wrong`: a new one was made). */
@@ -125,7 +129,9 @@ function keyLock(why) {
   if (why === 'wrong' && !window.PEIX_KEY) {
     try {
       localStorage.removeItem(KEY_STORE);
-    } catch {}
+    } catch {
+      // storage refused: there was none kept to drop
+    }
   }
 
   const dlg = $('#lock');

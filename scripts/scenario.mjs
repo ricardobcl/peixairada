@@ -130,11 +130,11 @@ const finish = async code => {
 
 // Every way out cleans up (2026-10-03; SIGINT alone before: a Bash tool's timeout is a SIGTERM, a closed terminal a
 // SIGHUP, and a scenario's stray promise an unhandled rejection — each left Chrome, the server and its holders running).
-for (const [sig, code] of [
+for (const [sig, code] of /** @type {[NodeJS.Signals, number][]} */ ([
   ['SIGINT', 130],
   ['SIGTERM', 143],
   ['SIGHUP', 129],
-]) {
+])) {
   process.on(sig, () => finish(code));
 }
 
@@ -365,7 +365,9 @@ try {
 
   try {
     await ctx.shot('failed');
-  } catch {}
+  } catch {
+    // the page itself gone: the failure is said above
+  }
 }
 
 clearTimeout(bail);

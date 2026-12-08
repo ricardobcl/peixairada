@@ -279,7 +279,9 @@ export function scanTokens(refill = false) {
       if (known ? known.offset !== st.size : st.mtimeMs >= since) {
         todo.push({ rel, size: st.size, born: st.birthtimeMs });
       }
-    } catch {} // gone meanwhile
+    } catch {
+      // gone meanwhile
+    }
   };
 
   for (const slug of list(PROJECTS_DIR)) {

@@ -88,9 +88,9 @@ export async function startFakeJira({
     );
   });
 
-  await new Promise(res => server.listen(0, '127.0.0.1', res));
+  await /** @type {Promise<void>} */ (new Promise(res => server.listen(0, '127.0.0.1', res)));
   return {
-    url: `http://127.0.0.1:${server.address().port}`,
+    url: `http://127.0.0.1:${/** @type {import('node:net').AddressInfo} */ (server.address()).port}`,
     email,
     token,
     issues,

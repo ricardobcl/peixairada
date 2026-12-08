@@ -343,12 +343,14 @@ function spMenu(session, node) {
 }
 
 document.addEventListener('contextmenu', event => {
-  if (event.target.closest('input, textarea, .tbody, #log .text, #log pre')) return; // a box, a terminal, the words: the system's menu
+  const target = /** @type {Element} */ (event.target);
+
+  if (target.closest('input, textarea, .tbody, #log .text, #log pre')) return; // a box, a terminal, the words: the system's menu
   const rows = ctxRows(event);
 
   if (!rows) return;
   event.preventDefault();
-  ctxShow(rows, event.clientX, event.clientY, 'ctx', !!event.target.closest('#sbar')); // the bar's menu ends at the pointer, above it
+  ctxShow(rows, event.clientX, event.clientY, 'ctx', !!target.closest('#sbar')); // the bar's menu ends at the pointer, above it
 });
 
 // The menu's rows at a point — or ending at it, `above` (a control at the window's foot) — and from what (`m._from`):
@@ -467,6 +469,7 @@ function focusCatch() {
   if (line) laneNews(`<b>While in focus:</b>${line}`);
 }
 
+/** @param {(session: unknown) => boolean} [narrow] what else the list's view keeps out: the query, the face */
 function drawFilter(project, narrow = () => true) {
   const filter = listFilter();
   const button = $('#fBtn');
@@ -879,6 +882,7 @@ async function prChatMenu(session, url, at) {
     chatOnPr(session, url, at, name);
   };
 
+  /** @type {{ t?: string, sub?: string, fn?: () => void, hr?: boolean }[]} */
   const rows = [
     {
       t: 'A chat on its branch',

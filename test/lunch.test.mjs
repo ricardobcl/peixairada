@@ -283,7 +283,7 @@ async function stream(srv) {
 
   (async () => {
     for (;;) {
-      const { value, done } = await reader.read().catch(() => ({ done: true }));
+      const { value, done } = await reader.read().catch(() => ({ done: true, value: undefined }));
 
       if (done) return;
       feed.text += dec.decode(value, { stream: true });

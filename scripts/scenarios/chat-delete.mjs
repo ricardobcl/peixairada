@@ -32,7 +32,7 @@ export default async function (ctx) {
     })),
   );
 
-  const [idle, askingChat, doneChat, byMenu, byDots] = made.chats ?? made;
+  const [idle, askingChat, doneChat, byMenu, byDots] = made.chats;
 
   await ctx.reload();
   const card = id => `document.querySelector('#slist > .card[data-id=${sid(id)}]')`;
@@ -165,7 +165,9 @@ export default async function (ctx) {
   } finally {
     try {
       asker.kill();
-    } catch {}
+    } catch {
+      // cleanup: never over the scenario's own failure
+    }
   }
 
   // ---- a done chat's ↩ ----

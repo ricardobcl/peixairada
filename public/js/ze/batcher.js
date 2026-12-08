@@ -111,7 +111,7 @@ function zgBatch(gl) {
     if (!rgba) {
       probe.fillStyle = '#000';
       probe.fillStyle = css;
-      const canonical = probe.fillStyle;
+      const canonical = /** @type {string} */ (probe.fillStyle); // a colour set reads back as one, canonical
       let match;
 
       if (canonical[0] === '#') {
@@ -402,7 +402,7 @@ function zgBatch(gl) {
         probe.font = batch.font;
 
         const tw = probe.measureText(text).width;
-        const size = parseFloat(batch.font.match(/([\d.]+)px/)?.[1] || 12);
+        const size = parseFloat(batch.font.match(/([\d.]+)px/)?.[1] || '12');
         const pad = 4 + lw;
         const width = tw + pad * 2;
         const height = size * 1.5 + pad * 2;

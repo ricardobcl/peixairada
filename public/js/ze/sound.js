@@ -294,7 +294,9 @@ function zeEngine(kind) {
     for (const old of music.engine.os) {
       try {
         old.stop();
-      } catch {}
+      } catch {
+        // one never started, or stopped already: silent all the same
+      }
     }
 
     music.engine = null;

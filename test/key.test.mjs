@@ -42,7 +42,9 @@ async function stream(url) {
     ? (async () => {
         try {
           while (!(await reader.read()).done);
-        } catch {}
+        } catch {
+          // aborted, or cut off by the server: ended all the same
+        }
 
         return true;
       })()

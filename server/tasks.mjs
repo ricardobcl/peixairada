@@ -18,6 +18,7 @@ import { resultText, snippet } from './transcript/text.mjs';
 // ID: b3b928ii6"), and every event and the end arrive as `<task-notification>` user lines — synthetic for the
 // transcript, read here for their `<task-id>` and the `<status>` that ends one. Nothing is polled: a task that
 // outlives the claude that started it (`live.startedAt`) or its own expiry is simply not running any more.
+/** @type {[RegExp, string][]} */
 const TASK_ID_RE = [
   [/Monitor started \(task ([a-z0-9]+)/i, 'monitor'],
   [/Command running in background with ID: ([a-z0-9]+)/i, 'bash'],

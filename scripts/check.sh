@@ -19,6 +19,12 @@ echo "› format"
 "$NM/.bin/prettier" --check --log-level warn . || { echo "not formatted: npm run format" >&2; exit 1; }
 echo "› the page's script"
 node scripts/check-page.mjs public/index.html
+# The types, from JSDoc (TypeScript's checkJs): the server, lib/, the scripts and the tests by tsconfig.json, and the
+# page's script whole, as it is served (scripts/typecheck-page.mjs). `npm run typecheck`.
+echo "› types"
+[ -x "$NM/.bin/tsc" ] || { echo "TypeScript is missing from $NM — npm install" >&2; exit 1; }
+"$NM/.bin/tsc" -p .
+node scripts/typecheck-page.mjs
 echo "› the tests: their environment, their temp dirs, every route named"
 node scripts/check-tests.mjs
 echo "› SQL: literal text, every value bound"

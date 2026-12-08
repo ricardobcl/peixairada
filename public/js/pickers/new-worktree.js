@@ -156,6 +156,11 @@ async function baseStep(cwd, name, chats, br, agent) {
 /** The worktree made — from `base` when the branch is new — and the chat started in it; `share`: a tree that has it out. */
 const wtStarting = new Set(); // the branches a chat is being started on (2026-11-04): the picker left and the same asked again is the same ask, not a second chat
 
+/**
+ * @param {string} cwd
+ * @param {string} name
+ * @param {{ base?: string | null, share?: boolean, agent?: string }} [options] `agent`: the chat's; none, the folder's
+ */
 async function newChatOnBranch(cwd, name, { base = null, share = false, agent } = {}) {
   const key = `${cwd}\0${name}`;
 

@@ -220,7 +220,9 @@ function unhold(tm) {
         try {
           tm.xt._core._renderService.clear();
           tm.xt.resize(grid.cols, grid.rows);
-        } catch {}
+        } catch {
+          // the drawer let go meanwhile: no terminal left to size
+        }
       },
       () => {
         unhold(tm);
@@ -388,7 +390,9 @@ function fitLocal(tm, size) {
     () => {
       try {
         tm.fit.fit();
-      } catch {}
+      } catch {
+        // the drawer let go meanwhile, or not on screen to measure: the next fit sizes it
+      }
     },
     () => {
       unhold(tm);

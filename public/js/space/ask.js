@@ -363,7 +363,7 @@ document.addEventListener(
 document.addEventListener(
   'pointerdown',
   event => {
-    if (sp.ask && !event.target.closest?.('#spaskp, .spask[data-tid]')) spAskClose();
+    if (sp.ask && !(/** @type {Element} */ (event.target).closest?.('#spaskp, .spask[data-tid]'))) spAskClose();
   },
   true,
 );
@@ -374,10 +374,11 @@ addEventListener('resize', () => {
 
 document.addEventListener('click', event => {
   if (!sp.ask) return;
-  const option = event.target.closest?.('#spaskp .spao[data-k]');
+  const target = /** @type {Element} */ (event.target);
+  const option = target.closest?.('#spaskp .spao[data-k]');
 
   if (option) return spAnswer(+option.dataset.k);
-  if (event.target.closest?.('#spaskp .spaty')) spAskChat(sp.ask.id);
+  if (target.closest?.('#spaskp .spaty')) spAskChat(sp.ask.id);
 });
 
 /** The node's ✓ or ↩, or D: a tick as the card's — only where the card has one (canTick) —, the chat on the right left open. */

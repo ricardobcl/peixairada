@@ -716,6 +716,7 @@ test('a turn the transcript never closes ends when the process says idle — /co
 test('a turn that ran out of tokens or was refused has ended; one cut off mid tool call has not', () => {
   const session = srv.newSession('t-ends', null);
 
+  /** @param {object[]} [content] the reply's blocks */
   const say = (stop_reason, content = [{ type: 'text', text: 'partial answer' }]) =>
     srv.fold(session, {
       type: 'assistant',

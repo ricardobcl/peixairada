@@ -123,7 +123,7 @@ function blankEscape(session, key) {
   if (blank.q) {
     blank.q = '';
     blank.sel = 0;
-    const box = document.querySelector(`.ptab[data-tab="${key}"] .paddr`);
+    const box = /** @type {HTMLInputElement} */ (document.querySelector(`.ptab[data-tab="${key}"] .paddr`));
 
     if (box) box.value = '';
     syncTerm(session);

@@ -7,6 +7,44 @@
 // locked or asleep (peixAway) —, a browser's tab hidden; back from lunch is the first sign of you LUNCH_AWAY_MS on.
 const LUNCH_AWAY_MS = 10 * 60_000;
 
+/**
+ * The day's lunch as the server says it (server/lunch.mjs, lunchSummary): `{on: false, set: false}` with none set up.
+ * @typedef {object} Lunch
+ * @property {boolean} [on]
+ * @property {boolean} [set]
+ * @property {string} [at] its time, HH:MM
+ * @property {number[]} [days] the weekdays it is on, 0 Sunday
+ * @property {string} [phase] off, before, lunch, snoozed, went, back or over
+ * @property {string} [day]
+ * @property {number | null} [went] when Going was said
+ * @property {number | null} [snooze] when In 15 minutes ends
+ * @property {number | null} [back]
+ * @property {number | null} [readAt] when the menus were last read
+ * @property {string | null} [busy] what is being read now
+ * @property {string | null} [error]
+ * @property {string | null} [slack] the Slack channel the menus are read from too
+ * @property {string} [model]
+ * @property {LunchPlace[]} [places]
+ */
+
+/**
+ * A place of the day's lunch and its menu, as read (server/lunch.mjs, lunchSummary).
+ * @typedef {object} LunchPlace
+ * @property {string} name
+ * @property {string | null} [instagram]
+ * @property {string | null} [color]
+ * @property {string} [state] menu, closed, story, none or waiting
+ * @property {string[]} [dishes]
+ * @property {string | null} [price]
+ * @property {boolean} [month] the month's dishes, not the day's
+ * @property {string | null} [src] where the menu was read: story, slack or post
+ * @property {number | null} [at] when what was read went up
+ * @property {string | null} [url]
+ * @property {number | null} [storyAt]
+ * @property {{ from: string, to?: string } | null} [closed]
+ * @property {string | null} [error]
+ */
+
 const lunchUi = {
   away: false,
   awayAt: 0,

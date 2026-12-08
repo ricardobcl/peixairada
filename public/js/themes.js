@@ -1334,7 +1334,7 @@ function overCss(family, half, key, theme, dark) {
   const framed = `${frame} :is(#sessions, #sbar)`;
 
   // [where, the rules that reach it there, in order]
-  const places =
+  const places = /** @type {[string, string[]][]} */ (
     half === 'dark'
       ? [
           ['', ['']],
@@ -1350,7 +1350,8 @@ function overCss(family, half, key, theme, dark) {
                 [`${frame} #sessions`, ['', frame, framed, `${frame} #sessions`]],
               ]
             : []),
-        ];
+        ]
+  );
 
   const at = `:root:root:root[data-edit="${key}"]`;
 
@@ -2195,7 +2196,7 @@ document.addEventListener(
     } // a card in the hand goes back first (2026-11-02)
 
     let took = false;
-    const dlg = document.querySelector('dialog[open]');
+    const dlg = /** @type {HTMLDialogElement} */ (document.querySelector('dialog[open]'));
 
     if (dlg?.id === 'settings' && event.target === $('#sq') && $('#sq').value) {
       $('#sq').value = '';
@@ -2220,7 +2221,10 @@ document.addEventListener(
     else if (dlg) {
       dlg.close();
       took = true;
-    } else if (state.paneVisible && !event.target.closest?.('input, textarea, select, [contenteditable], .tbody')) {
+    } else if (
+      state.paneVisible &&
+      !(/** @type {Element} */ (event.target).closest?.('input, textarea, select, [contenteditable], .tbody'))
+    ) {
       took = hotEscape();
     }
 

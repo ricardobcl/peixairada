@@ -24,7 +24,9 @@ const ROOT = fileURLToPath(new URL('..', import.meta.url));
 /** Attach like the page does: the first binary frame is the snapshot; `until` stops when a text is seen. `attached.opened`
  *  is the socket open — a send before it throws — and `attached.text()` what has come so far. */
 function attach(srv, id, { until = null, timeout = 8000 } = {}) {
-  const ws = new WebSocket(srv.ws(`api/terminals/${id}/ws`));
+  const ws = /** @type {WebSocket & { send2: (message: object) => void }} */ (
+    new WebSocket(srv.ws(`api/terminals/${id}/ws`))
+  );
 
   ws.binaryType = 'arraybuffer';
   ws.send2 = message => ws.send(JSON.stringify(message));
@@ -41,7 +43,9 @@ function attach(srv, id, { until = null, timeout = 8000 } = {}) {
 
       try {
         ws.close();
-      } catch {}
+      } catch {
+        // closed already
+      }
 
       res({ first, all, exit });
     };
@@ -70,8 +74,7 @@ function attach(srv, id, { until = null, timeout = 8000 } = {}) {
     };
   });
 
-  Object.assign(attached, { ws, opened, text: () => all });
-  return attached;
+  return Object.assign(attached, { ws, opened, text: () => all });
 }
 
 test(
@@ -757,7 +760,7 @@ test(
     // what the server reads off its environment, as it reads it — a knob added there and set by the test server is caught here
     const src = [
       'server.mjs',
-      ...readdirSync(join(ROOT, 'server'), { recursive: true })
+      ...readdirSync(join(ROOT, 'server'), { recursive: true, encoding: 'utf8' })
         .filter(file => file.endsWith('.mjs'))
         .map(file => join('server', file)),
     ]
@@ -954,9 +957,15 @@ test(
       // the page: a fresh xterm written the snapshot, as attachTerm does after reset()
       const page = new Terminal({ cols: 80, rows: 24, scrollback: 5000, allowProposedApi: true });
 
-      await new Promise(resolve => page.write(snap.d, resolve));
+      await /** @type {Promise<void>} */ (new Promise(resolve => page.write(snap.d, resolve)));
 
-      const core = page._core;
+      // xterm's core: private to it, so in none of its types — what this reads of it
+      const core = /** @type {import('@xterm/headless').Terminal & { _core: {
+        buffer: { scrollTop: number, scrollBottom: number },
+        coreService: { isCursorHidden: boolean, onData: (listener: (data: string) => void) => { dispose(): void } },
+        coreMouseService: { activeEncoding: string, triggerMouseEvent: (event: object) => boolean },
+      } }} */ (page)._core;
+
       const buffer = page.buffer.active;
 
       assert.equal(page.modes.mouseTrackingMode, 'vt200', 'mouse tracking, which the addon did carry');
@@ -996,7 +1005,10 @@ test(
     } finally {
       sock?.end();
       holder.kill('SIGTERM');
-      await new Promise(resolve => (holder.exitCode !== null ? resolve() : holder.on('exit', resolve)));
+
+      await /** @type {Promise<void>} */ (
+        new Promise(resolve => (holder.exitCode !== null ? resolve() : holder.on('exit', resolve)))
+      );
     }
   },
 );
@@ -1054,7 +1066,9 @@ test(
     } finally {
       try {
         other.kill();
-      } catch {}
+      } catch {
+        // cleanup: never over the test's own failure
+      }
 
       await srv.stop();
     }
@@ -1193,7 +1207,9 @@ test(
       for (const child of [worker, spare]) {
         try {
           child.kill();
-        } catch {}
+        } catch {
+          // cleanup: never over the test's own failure
+        }
       }
 
       await srv.stop();
@@ -1226,6 +1242,7 @@ test(
       }
     };
 
+    /** @type {Promise<{ srv?: Awaited<ReturnType<typeof startTestServer>>, err?: Error }>} */
     const up = startTestServer({ dir, keep: true }).then(
       srv => ({ srv }),
       err => ({ err }),

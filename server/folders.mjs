@@ -346,9 +346,12 @@ export function cloneRepo(name, rootDir, done) {
         return finish({ code: 200, cwd, cloned: true });
       }
 
+      // half a checkout is no checkout: the next try clones again
       try {
         if (existsSync(cwd)) rmSync(cwd, { recursive: true, force: true });
-      } catch {} // half a checkout is no checkout: the next try clones again
+      } catch (error) {
+        console.error(`[peixairada] clone ${ref}: half a checkout left in ${cwd} — ${error.message}`);
+      }
 
       // execFile's callback error carries no output of its own: gh says why on stderr ("could not find any repository…").
       const why =

@@ -536,7 +536,9 @@ export function saveConfig() {
   } catch {
     try {
       real = resolve(dirname(CONFIG_FILE), readlinkSync(CONFIG_FILE));
-    } catch {}
+    } catch {
+      // no file and no link: written where it is named
+    }
   }
 
   const tmp = `${real}.${process.pid}.tmp`;
@@ -547,7 +549,9 @@ export function saveConfig() {
 
     try {
       chmodSync(tmp, statSync(real).mode & 0o7777);
-    } catch {} // the file's own mode, where there was one
+    } catch {
+      // the file's own mode, where there was one
+    }
 
     renameSync(tmp, real);
     configStamp = statSync(CONFIG_FILE).mtimeMs;
@@ -556,7 +560,9 @@ export function saveConfig() {
   } catch (error) {
     try {
       rmSync(tmp, { force: true });
-    } catch {}
+    } catch {
+      // the save's own error is the one said
+    }
 
     console.error('[peixairada] could not save the setup', error.message);
     return error.message;
@@ -583,7 +589,9 @@ export function loadConfig() {
 
   try {
     configStamp = statSync(CONFIG_FILE).mtimeMs;
-  } catch {}
+  } catch {
+    // no file: the stamp stays, so reloadConfig sees one appear
+  }
 }
 
 /** CONFIG_FILE changed under the board — a hand edit, a dotfiles checkout, a delete to start over: every page follows
@@ -593,7 +601,9 @@ export function reloadConfig() {
 
   try {
     at = statSync(CONFIG_FILE).mtimeMs;
-  } catch {}
+  } catch {
+    // no file (deleted to start over): 0, read below as an empty setup
+  }
 
   if (at === configStamp) return;
   configStamp = at;

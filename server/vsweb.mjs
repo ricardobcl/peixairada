@@ -44,7 +44,9 @@ export function endVsWebWithUs() {
       } catch {
         try {
           vsweb.kill();
-        } catch {}
+        } catch {
+          // it ended already
+        }
       }
     }
   });

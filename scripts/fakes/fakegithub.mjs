@@ -80,6 +80,9 @@ export async function startFakeGitHub({
     created_at: new Date(Date.parse('2026-01-01T00:00:00Z') + orgNames.indexOf(org) * 86_400_000).toISOString(),
   });
 
+  /** @param {string} full
+   *  @param {{ perms?: Record<string, string>, description?: string, private?: boolean,
+   *    rooms?: { title: string, labels?: string[], state?: string, by?: string, comments?: [string, string][] }[] }} [spec] */
   function makeRepo(full, { perms = {}, description, rooms = [], private: priv = true } = {}) {
     const [owner, name] = full.split('/');
 
@@ -306,7 +309,7 @@ export async function startFakeGitHub({
                   const jwt = createHash('sha1').update(`${me}:${url}:${Math.random()}`).digest('hex');
 
                   signed.add(jwt);
-                  src = `http://127.0.0.1:${server.address().port}/pics/${asset.n}-${url.split('/').pop()}.${EXT[asset.type]}?jwt=${jwt}`;
+                  src = `http://127.0.0.1:${/** @type {import('node:net').AddressInfo} */ (server.address()).port}/pics/${asset.n}-${url.split('/').pop()}.${EXT[asset.type]}?jwt=${jwt}`;
                 }
 
                 return `<a target="_blank" rel="noopener noreferrer" href="${src.replace(/&/g, '&amp;')}"><img src="${src.replace(/&/g, '&amp;')}" alt="${alt}" style="max-width: 100%;"></a>`;
@@ -657,11 +660,11 @@ export async function startFakeGitHub({
     });
   });
 
-  await new Promise(ok => server.listen(0, '127.0.0.1', ok));
+  await /** @type {Promise<void>} */ (new Promise(ok => server.listen(0, '127.0.0.1', ok)));
   const repo = full => all.get(full.toLowerCase());
 
   return {
-    url: `http://127.0.0.1:${server.address().port}`,
+    url: `http://127.0.0.1:${/** @type {import('node:net').AddressInfo} */ (server.address()).port}`,
     calls,
     repo,
     assets,

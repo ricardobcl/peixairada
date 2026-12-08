@@ -13,7 +13,9 @@ let data = {};
 
 try {
   data = JSON.parse(readFileSync(file, 'utf8'));
-} catch {}
+} catch {
+  // no FAKEIG_FILE: no profiles
+}
 
 const out = payload => process.stdout.write(`${JSON.stringify(payload)}\n`);
 

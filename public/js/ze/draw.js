@@ -748,8 +748,8 @@ function zeSprite(src, tint) {
 const zeBulkPx = mass => ({
   hw: Math.round(5 + (mass * 7) / ZE_MASS_MAX),
   ww: Math.round(4 + mass / 3),
-  at: 2 + (mass >= 5) + (mass >= 10),
-  lw: 3 + (mass >= 5) + (mass >= 10),
+  at: 2 + Number(mass >= 5) + Number(mass >= 10),
+  lw: 3 + Number(mass >= 5) + Number(mass >= 10),
 });
 
 const ZE_PX = 2.6;
@@ -846,7 +846,7 @@ function zeBuild(mass, pose, options = {}) {
       const half =
         row <= 3 ? bulk.hw : row >= 11 ? bulk.ww : Math.round(bulk.hw + ((bulk.ww - bulk.hw) * (row - 3)) / 8);
 
-      const inset = row === 0 ? 1 + (mass >= 10) : row === 1 && mass >= 10 ? 1 : 0;
+      const inset = row === 0 ? 1 + Number(mass >= 10) : row === 1 && mass >= 10 ? 1 : 0;
 
       rect(cx - half + inset, top + row, half * 2 - inset * 2, 1, SUIT.Y);
 
@@ -878,7 +878,7 @@ function zeBuild(mass, pose, options = {}) {
 
     for (const [shoulder, elbow, wrist] of limbs.arms) {
       // a sleeve to the wrist (a biceps when he is buff), a fist
-      seg(shoulder, elbow, bulk.at + (mass >= 10), SUIT.Y);
+      seg(shoulder, elbow, bulk.at + Number(mass >= 10), SUIT.Y);
       seg(elbow, wrist, bulk.at, SUIT.Y);
 
       if (mass >= 10) {
@@ -1116,7 +1116,7 @@ async function zePoll(game) {
     for (const message of data.msgs || []) {
       const match = String(message.body || '').match(ZE_POST_RE);
 
-      if (!match || new Date(message.at) < since) continue;
+      if (!match || new Date(message.at).getTime() < since) continue;
       if (+match[1] > (best.get(message.who)?.n || 0)) best.set(message.who, { n: +match[1], way: match[2] });
     }
 

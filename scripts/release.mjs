@@ -115,7 +115,9 @@ function decisionsSince(since) {
 
   try {
     text = readFileSync(join(DIR, 'docs', 'DECISIONS.md'), 'utf8');
-  } catch {}
+  } catch {
+    // no DECISIONS.md: no entries to list
+  }
 
   return [...text.matchAll(/^## Decisions of (\d{4}-\d{2}-\d{2})([^\n]*)$/gm)]
     .filter(match => !since || match[1] >= since)

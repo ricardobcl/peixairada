@@ -22,7 +22,7 @@ export default async function (ctx) {
 
   // every keystroke the page sends its holder, from here on
   await ctx.evaluate(`(() => { window.__sent = []; const send = WebSocket.prototype.send;
-    WebSocket.prototype.send = function (d) { try { const m = JSON.parse(d); if (m.t === 'in') window.__sent.push(m.d); } catch {} return send.call(this, d); }; })()`);
+    WebSocket.prototype.send = function (d) { try { const m = JSON.parse(d); if (m.t === 'in') window.__sent.push(m.d); } catch { /* not JSON: no keystroke */ } return send.call(this, d); }; })()`);
 
   const press = async (key, mods = {}) => {
     await ctx.evaluate(`window.__sent.length = 0`);

@@ -193,10 +193,16 @@ test(
         res.end('{}');
       });
 
-      await new Promise(resolve => other.listen(0, '127.0.0.1', resolve));
+      await /** @type {Promise<void>} */ (new Promise(resolve => other.listen(0, '127.0.0.1', resolve)));
 
       try {
-        await put('api/config', { jira: { site: `http://127.0.0.1:${other.address().port}`, email: jira.email } });
+        await put('api/config', {
+          jira: {
+            site: `http://127.0.0.1:${/** @type {import('node:net').AddressInfo} */ (other.address()).port}`,
+            email: jira.email,
+          },
+        });
+
         info = (await srv.api('api/jira')).body;
         assert.deepEqual([info.token, info.me], [null, null]);
         assert.match(info.error, /the token kept is for http:\/\/127\.0\.0\.1:\d+ — paste one for/);

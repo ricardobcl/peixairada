@@ -190,7 +190,9 @@ if (APP) {
       pid = +last;
       how = 'named in the app log';
     }
-  } catch {}
+  } catch {
+    // no app log: the web process is found otherwise below
+  }
 
   if (!pid) {
     const app = spawnSync('pgrep', ['-x', 'peixAIrada'], { encoding: 'utf8' }).stdout.trim().split('\n')[0];
@@ -450,11 +452,11 @@ const finish = async code => {
   process.exit(code);
 };
 
-for (const [sig, code] of [
+for (const [sig, code] of /** @type {[NodeJS.Signals, number][]} */ ([
   ['SIGINT', 130],
   ['SIGTERM', 143],
   ['SIGHUP', 129],
-]) {
+])) {
   process.on(sig, () => finish(code));
 }
 

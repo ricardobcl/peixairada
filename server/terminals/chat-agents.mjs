@@ -178,7 +178,9 @@ export function agentColor(cwd, name) {
 
   try {
     color = agentsFor(cwd).agents.find(agent => agent.name === name)?.color || null;
-  } catch {}
+  } catch {
+    // the folder's agents do not read: no colour
+  }
 
   if (agentLook.size > 500) agentLook.clear();
   agentLook.set(key, { at: Date.now(), color });

@@ -12,7 +12,7 @@ const post = message => window.webkit?.messageHandlers?.hub?.postMessage(message
 const zoomPick = () => {
   $('#zoomPick').value = String(prefs.pageZoom || 1);
   $('#zoomPick').hidden = !inApp;
-  document.querySelector('#spLook .zhint').hidden = inApp;
+  /** @type {HTMLElement} */ (document.querySelector('#spLook .zhint')).hidden = inApp;
 };
 
 const applyZoom = () => {
@@ -227,7 +227,9 @@ for (const box of [$('#log'), $('#agv')]) {
         sel.addRange(range);
         ok = document.execCommand('copy');
         sel.removeAllRanges();
-      } catch {}
+      } catch {
+        // ok stays false: the button says it failed
+      }
     }
 
     button.textContent = ok ? 'copied' : 'failed';
@@ -267,7 +269,9 @@ $('#log').addEventListener('click', async event => {
   try {
     await navigator.clipboard.writeText(text);
     ok = true;
-  } catch {}
+  } catch {
+    // no clipboard here (no secure context, or no permission): ok stays false, the button says it failed
+  }
 
   const label = button.querySelector('span');
 

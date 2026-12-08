@@ -26,7 +26,8 @@ const QUIET_WAKE = Object.freeze({ quiet: true });
 const isoMs = time => Date.parse(time || '') || 0;
 
 /** Why the snooze (`snooze`) of the chat (`session`) ends now: null (it holds), `{ quiet }` (it ends with no mark and no alert) or
- *  `{ kind, why }`. Reads only. */
+ *  `{ kind, why }`. Reads only.
+ *  @returns {{ quiet?: true, kind?: string, why?: string } | null} */
 export function wakeWhy(session, snooze, now = Date.now()) {
   const at = isoMs(snooze.at);
 

@@ -122,12 +122,12 @@ export default async function (ctx) {
         const PAD = 6;
         const inV = (value, lo, hi) => Math.max(lo, Math.min(hi, value));
 
-        for (const [side, want] of [
+        for (const [side, want] of /** @type {[string, number][]} */ ([
           ['l', inV(view.part.l - PAD, 2, view.W)],
           ['t', inV(view.part.t - PAD, 2, view.H)],
           ['r', inV(view.part.r + PAD, 0, view.W - 2)],
           ['b', inV(view.part.b + PAD, 0, view.H - 2)],
-        ]) {
+        ])) {
           ctx.assert.ok(
             Math.abs(view.hole[side] - want) <= 1,
             `${label} ${view.step}: the hole's ${side} ${view.hole[side]} round the part (${want})`,

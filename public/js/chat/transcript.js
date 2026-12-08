@@ -46,7 +46,9 @@ function highlight(root) {
       if (!result) continue;
       code.innerHTML = result.value;
       if (!lang && result.language) code.classList.add(`language-${result.language}`);
-    } catch {}
+    } catch {
+      // a grammar that gave up on this code: it stays plain text
+    }
   }
 }
 
@@ -116,7 +118,7 @@ function md(text, cwd) {
   // covered the whole board while the chat was open. Task lists keep their (disabled) checkboxes. Nor anything else
   // that fetches on sight (2026-10-14): DOMPurify keeps media, a srcset, a poster, a background, an SVG <image>.
   try {
-    html = DOMPurify.sanitize(marked.parse(String(text ?? '')), MD_PURIFY);
+    html = DOMPurify.sanitize(/** @type {string} */ (marked.parse(String(text ?? ''))), MD_PURIFY); // no extension makes it async
   } catch {
     return { html: mdFallback(text), cls: '' };
   }
@@ -160,7 +162,7 @@ function md(text, cwd) {
 
   highlight(tpl.content);
 
-  for (const link of tpl.content.querySelectorAll('a[href]')) {
+  for (const link of /** @type {NodeListOf<HTMLAnchorElement>} */ (tpl.content.querySelectorAll('a[href]'))) {
     const href = link.getAttribute('href') || '';
 
     if (ABS_URL.test(href)) {
@@ -280,7 +282,7 @@ function toolSummaryHtml(run) {
 }
 
 const toolGroupHtml = run =>
-  `<details class="toolgroup"><summary>${toolSummaryHtml(run)}</summary>${run.map(entryHtml).join('')}</details>`;
+  `<details class="toolgroup"><summary>${toolSummaryHtml(run)}</summary>${run.map(entry => entryHtml(entry)).join('')}</details>`;
 
 /** An agent's call (2026-11-02): a line of its own, out of the fold, the way back to its transcript long after its row has left the
  *  card. An Agent call has it from the start and the result ties it (agCallTie); a forked Skill's call stays in its run, and its
@@ -435,7 +437,16 @@ function renderLog() {
       logView.group = frag.firstElementChild;
       add(frag);
     } else {
-      logView.group.append(htmlNodes(run.slice(logView.drawnRun).map(entryHtml).join(''), cwd));
+      logView.group.append(
+        htmlNodes(
+          run
+            .slice(logView.drawnRun)
+            .map(entry => entryHtml(entry))
+            .join(''),
+          cwd,
+        ),
+      );
+
       logView.group.querySelector(':scope > summary').innerHTML = toolSummaryHtml(run);
     }
 
@@ -727,7 +738,7 @@ function locateCard(id) {
   card.append(sweep);
   noteMotion(id, 'locate');
 
-  sweep.firstChild.animate([{ transform: 'translateX(-100%)' }, { transform: 'translateX(250%)' }], {
+  sweep.firstElementChild.animate([{ transform: 'translateX(-100%)' }, { transform: 'translateX(250%)' }], {
     duration: 650,
     easing: 'cubic-bezier(.4, 0, .2, 1)',
     id: 'locate',

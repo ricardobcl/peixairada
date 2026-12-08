@@ -135,7 +135,10 @@ export function project() {
     UPDATE_CHANNEL: 'main',
   };
 
-  /** a commit on origin, as from someone else's machine; its sha */
+  /** a commit on origin, as from someone else's machine; its sha
+   *  @param {Record<string, string>} files each file's path and text
+   *  @param {string} [msg]
+   *  @param {{ sign?: string | false }} [opts] the key it is signed with, or false for none */
   const push = (files, msg = 'a change', { sign = signer } = {}) => {
     write(dev, files);
     git(dev, 'add', '-A');

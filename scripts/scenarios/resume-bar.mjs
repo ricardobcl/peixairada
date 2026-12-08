@@ -168,7 +168,9 @@ export default async function (ctx) {
   } finally {
     try {
       other.kill();
-    } catch {}
+    } catch {
+      // cleanup: never over the scenario's own failure
+    }
   }
 
   // ---- a background session: attached, not taken over; the drawer closed, it runs on ----
@@ -225,7 +227,9 @@ export default async function (ctx) {
   } finally {
     try {
       worker.kill();
-    } catch {}
+    } catch {
+      // cleanup: never over the scenario's own failure
+    }
   }
 
   return out;

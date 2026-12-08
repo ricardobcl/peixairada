@@ -82,7 +82,9 @@ function agentsMoved(session, at, to, since) {
   if (dir) {
     try {
       names = readdirSync(dir);
-    } catch {}
+    } catch {
+      // no folder yet: the chat has started no sub-agent, so none moved
+    }
   }
 
   const from = Math.min(at - DRIFT_WINDOW_MS, Math.max(since, at - 24 * 3600_000));

@@ -1,0 +1,18 @@
+{
+  // TypeScript over the code's JavaScript (checkJs), types from JSDoc: the server, its libraries, the scripts and the
+  // tests. `npm run typecheck`, and a step of `npm run check`. The page's script is checked whole, as it is served, by
+  // scripts/typecheck-page.mjs: its parts are no modules, so not here.
+  "compilerOptions": {
+    "allowJs": true,
+    "checkJs": true,
+    "noEmit": true,
+    "target": "ES2024",
+    "lib": ["ES2024"],
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext",
+    "types": ["node"],
+    "skipLibCheck": true,
+    "strict": false
+  },
+  "include": ["server.mjs", "server", "lib", "scripts", "test"]
+}

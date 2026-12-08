@@ -280,6 +280,7 @@ async function bedLoad(force) {
     bed.day = await api('GET', `/api/today?since=${new Date().setHours(0, 0, 0, 0)}`);
     bed.at = Date.now();
   } catch {
+    // the server away: the bed as last drawn, and asked again on the next tick (bed.at unmoved)
   } finally {
     bed.busy = false;
   }
@@ -440,7 +441,7 @@ const fishAt = () => {
 const mouthOf = fish => fish.x + (fish.dir < 0 ? 1 : 25); // its lips' front pixel, whichever way it faces
 const swimPace = () => swimRate(Math.max(0, swim.n)) * (swim.dart ? DART : 1);
 
-function blurp(count = 1 + (Math.random() < 0.35) + (Math.random() < 0.12)) {
+function blurp(count = 1 + Number(Math.random() < 0.35) + Number(Math.random() < 0.12)) {
   const lane = $('#sbSwim');
 
   if (!swim.anim || swim.food.length || !lane || swim.out || prefs.laneSchool) return false;

@@ -130,7 +130,7 @@ window.peixPaneUrl = (key, url) => {
   if (paneUrls.get(key) !== url) keepTabsSoon(); // where a tab went decides what opening its page again does (pageTab)
   paneUrls.set(key, url);
 
-  for (const el of document.querySelectorAll('.purl')) {
+  for (const el of /** @type {NodeListOf<HTMLElement>} */ (document.querySelectorAll('.purl'))) {
     if (el.dataset.key === key) {
       el.dataset.url = url;
       el.innerHTML = addrHtml(key, url);
@@ -1160,12 +1160,12 @@ window.peixPaneOpen = (key, url) => {
     const fx = (clientX - rect.left) / rect.width;
     const fy = (clientY - rect.top) / rect.height;
 
-    const [side, near] = [
+    const [side, near] = /** @type {[string, number][]} */ ([
       ['left', fx],
       ['right', 1 - fx],
       ['top', fy],
       ['bottom', 1 - fy],
-    ].sort((first, second) => first[1] - second[1])[0];
+    ]).sort((first, second) => first[1] - second[1])[0];
 
     if (near > EDGE || near < 0 || !roomFor(session, group, side === 'left' || side === 'right' ? 'row' : 'col')) {
       return null;
@@ -1305,7 +1305,9 @@ async function copyPaneUrl(el, button) {
   try {
     await navigator.clipboard.writeText(url);
     return addrSay(el, 'Address copied');
-  } catch {}
+  } catch {
+    // the clipboard said no: the textarea's copy below
+  }
 
   const ta = document.createElement('textarea');
 
@@ -1317,7 +1319,9 @@ async function copyPaneUrl(el, button) {
 
   try {
     ok = document.execCommand('copy');
-  } catch {}
+  } catch {
+    // ok stays false: the address says to copy it by hand
+  }
 
   ta.remove();
   addrSay(el, ok ? 'Address copied' : 'Could not copy — select it and ⌘C', !ok);
@@ -1366,7 +1370,7 @@ function addrEditAt(session, key, half) {
   post({ type: 'focus' });
   addrEdit = { sid: session.id, key, q: paneUrl(key) };
   renderTabs(session);
-  const box = document.querySelector('.ptabs .ptab.editing .pedit');
+  const box = /** @type {HTMLInputElement} */ (document.querySelector('.ptabs .ptab.editing .pedit'));
 
   if (box) {
     box.value = addrEdit.q;

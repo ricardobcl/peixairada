@@ -74,7 +74,9 @@ export function keyFile(file) {
       if (statSync(file).mode & 0o077) chmodSync(file, 0o600);
       return key;
     }
-  } catch {}
+  } catch {
+    // none yet, or one that does not read: a new one is written below
+  }
 
   return writeKey(file);
 }

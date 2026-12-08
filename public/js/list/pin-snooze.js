@@ -262,7 +262,7 @@ function zzPickGo() {
 
   if (!session) return dlg.close();
 
-  if (isNaN(time) || time <= Date.now()) {
+  if (isNaN(time.getTime()) || time.getTime() <= Date.now()) {
     $('#zzErr').textContent = 'A time to come';
     return;
   }

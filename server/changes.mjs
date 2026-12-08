@@ -57,7 +57,8 @@ export function parseNameStatus(text) {
   return out;
 }
 
-/** A name git quoted, from the `"` at `i`: its text and the index past the closing quote. */
+/** A name git quoted, from the `"` at `i`: its text and the index past the closing quote.
+ *  @returns {[string, number]} */
 function unquoteGit(text, index = 0) {
   const bytes = [];
   const esc = { a: 7, b: 8, t: 9, n: 10, v: 11, f: 12, r: 13 };
@@ -449,8 +450,49 @@ async function prFromGh(want, why, cwd) {
   };
 }
 
-/** The changes of a chat's folder in one scope — or `{stat}` alone (the header's chip): the counts, no patch. `ask` is
- *  scope `pr`'s: `{pr, base}`. */
+/** @typedef {{ path: string, status: string, add: number, del: number, binary: boolean, untracked?: boolean }} FileChange */
+
+/**
+ * What changesOf finds in a scope: the changes, or why there are none (`error`).
+ * @typedef {object} Changes
+ * @property {string} [error]
+ * @property {string} [cwd]
+ * @property {string | null} [root]
+ * @property {string | null} [branch]
+ * @property {string | null} [base]
+ * @property {string} [scope]
+ * @property {{ name: string, behind: number, ahead: number } | null} [upstream]
+ * @property {FileChange[]} [files]
+ * @property {number} [add]
+ * @property {number} [del]
+ * @property {string} [patch]
+ * @property {boolean} [truncated]
+ * @property {string[]} [left] the files the patch had no room for
+ * @property {string} [note]
+ * @property {{ n: number, url: string, head: string | null, headName: string | null, base: string | null,
+ *   baseOid?: string, fetched?: boolean, source: string, why?: string }} [pr]
+ */
+
+/** @typedef {{ error?: string, root?: string, branch?: string, add?: number, del?: number, files?: number }} ChangeStat */
+
+/**
+ * The changes of a chat's folder in one scope — or `{stat}` alone (the header's chip): the counts, no patch. `ask` is
+ * scope `pr`'s: `{pr, base}`.
+ * @overload
+ * @param {object} session
+ * @param {string} scope
+ * @param {true} statOnly
+ * @returns {Promise<ChangeStat>}
+ */
+/**
+ * @overload
+ * @param {object} session
+ * @param {string} [scope]
+ * @param {false} [statOnly]
+ * @param {{ pr?: string | number, base?: string | null }} [ask]
+ * @returns {Promise<Changes>}
+ */
+/** @returns {Promise<Changes | ChangeStat>} */
 export async function changesOf(session, scope = 'uncommitted', statOnly = false, ask = {}) {
   const cwd = session.live?.cwd || session.cwd;
   const root = cwd && existsSync(cwd) ? await gitOr(cwd, ['rev-parse', '--show-toplevel']) : null;
@@ -560,7 +602,9 @@ export async function changesOf(session, scope = 'uncommitted', statOnly = false
         const file = join(root, path);
 
         if (statSync(file).size < 1e6) body = readFileSync(file, 'utf8');
-      } catch {}
+      } catch {
+        // gone since git listed it, or no file to read (a socket, a folder): shown with no body
+      }
 
       const binary = body.includes('\0');
 

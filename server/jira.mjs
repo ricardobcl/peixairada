@@ -192,6 +192,7 @@ export async function sweepTickets() {
 // sent the same Basic token to whatever https host it named. The site it was saved for is kept beside it
 // (`jiraTokenSite`; a token from before that, the site at the first read); another site has no token until one is
 // pasted for it. JIRA_API_TOKEN is yours to point where you like.
+/** @returns {Promise<{ token: string | null, from: string | null, why?: string, at?: number }>} */
 async function jiraToken() {
   if (process.env.JIRA_API_TOKEN) return { token: process.env.JIRA_API_TOKEN, from: 'env' };
 
@@ -210,6 +211,9 @@ async function jiraToken() {
     : { token: null, from: null, why: `the token kept is for ${jiraTokenSite} — paste one for ${site}`, at: kept.at };
 }
 
+/** @type {{ token: string | null, from: string | null, why: string, at: number } | null} the kept token as read last (jiraKept), and when */
+jiraToken.cache = null;
+
 async function jiraKept() {
   if (jiraToken.cache && (jiraToken.cache.token || Date.now() - jiraToken.cache.at < 5 * 60_000)) {
     return jiraToken.cache;
@@ -223,7 +227,9 @@ async function jiraKept() {
   if (process.env.JIRA_TOKEN_FILE) {
     try {
       token = readFileSync(process.env.JIRA_TOKEN_FILE, 'utf8').trim() || null;
-    } catch {}
+    } catch {
+      // no file there yet: no token, as with none in the keychain
+    }
   } else if (process.platform === 'darwin' && email) {
     try {
       token =

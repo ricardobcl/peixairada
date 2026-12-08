@@ -63,7 +63,9 @@ export function claudeTrusts(cwd) {
 
   try {
     real = realpathSync(cwd);
-  } catch {}
+  } catch {
+    // not there: the path as given
+  }
 
   // up to the repository's own folder and no further (2026-11-06), as Claude Code walks it: a trusted folder of repos (an
   // org's root) trusts none of them, nor a fresh clone in it whose Taskfile would run before claude ever asked

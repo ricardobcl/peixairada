@@ -139,6 +139,7 @@ const ZE_RIGS = [
 
 const zgRng = seed => () => (seed = (seed * 16807) % 2147483647) / 2147483647;
 
+/** @returns {[HTMLCanvasElement, CanvasRenderingContext2D]} */
 const zgCanvas = scale => {
   const canvas = document.createElement('canvas');
 
@@ -517,6 +518,7 @@ const ZE_LAMPS = [
 ];
 
 // the festa's lights: wires from the left to lamp to lamp to Trota's sign, a bulb every 15 px, Minho's colours
+/** @type {[[number, number], [number, number], number][]} from, to, how far it sags */
 const ZE_WIRES = [
   [[-4, 690], [252, 716], 34],
   [[252, 716], [406, 716], 26],
