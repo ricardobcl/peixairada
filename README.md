@@ -123,6 +123,6 @@ click to answer, everyone's votes shown by name. See [the guide](docs/GUIDE.md#c
 - Only `gh`, your plan-usage numbers, Jira and the chat (if you set them up) and the board's own update check leave your machine.
 
 **More**: [the guide](docs/GUIDE.md) — every feature, settings and the setup file, keys, updating; [CLAUDE.md](CLAUDE.md)
-holds the working notes, [docs/DECISIONS.md](docs/DECISIONS.md) the why.
+holds the working notes, [docs/DECISIONS.md](docs/DECISIONS.md) what is open, decided against and decided.
 
 <div align="center"><br><sub>🐟 A <i>peixarada</i> is a Portuguese fish feast — more than anyone planned for.</sub></div>

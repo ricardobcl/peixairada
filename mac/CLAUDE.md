@@ -3,8 +3,8 @@
 The notes for `mac/` alone: `Sources/`, `build.sh`, the icon. Claude Code loads this file once a session reads a
 file under `mac/`; the [root CLAUDE.md](../CLAUDE.md), loaded into every session, keeps what the page does across the
 bridge (`peixKey`, `peixFill`, `peixPane…`, the posts — its *Hotkeys and the pane*) and points here (2026-10-28). Its
-rules hold here too: one bullet each — the rule, the names to find it by, the test that holds it —, the story in
-[docs/DECISIONS.md](../docs/DECISIONS.md), a comment dated and never in a person's words. **This file stays under 20 000
+rules hold here too: one bullet each — the rule, the names to find it by, the test that holds it —, the story in the
+commit body, a comment never in a person's words. **This file stays under 20 000
 characters** (`npm run check`). **A note here rebuilds nothing**: the app's stamp leaves `mac/*.md` out (`macSource` in
 server/update.mjs, build.sh's `SOURCE`).
 

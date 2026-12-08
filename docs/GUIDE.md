@@ -449,7 +449,7 @@ libwebp's `img2webp` — `brew install webp`); VS Code Web's want the `code` CLI
 what it costs there on a busy made-up board (`-- --against <commit>` beside an older one, `-- --app` the app as it
 runs). The API from a terminal wants the key too: `scripts/board.sh /api/terminals` sends it; `npm run verify` and
 `npm run webkit` hand the page the live board's (`KEY=` for another). [CLAUDE.md](../CLAUDE.md) holds the working
-notes, [DECISIONS.md](DECISIONS.md) the why.
+notes, [DECISIONS.md](DECISIONS.md) what is open, decided against and decided.
 
 Home's sunset is [*ocean sunset*](https://ascii.rest/ocean-sunset/) by [bas3line](https://github.com/bas3line/ascii)
 (MIT), ported as it stands; the leaping fish is ours.

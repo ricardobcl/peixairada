@@ -109,7 +109,7 @@ function partsOf(files) {
   return has.size ? [...has].join('+') : 'notes';
 }
 
-/** DECISIONS.md's entries dated on or after `since` (YYYY-MM-DD): the date and the rest of the heading. */
+/** DECISIONS.md's bullets dated on or after `since` (YYYY-MM-DD): the date and the bullet's first line. */
 function decisionsSince(since) {
   let text = '';
 
@@ -119,9 +119,9 @@ function decisionsSince(since) {
     // no DECISIONS.md: no entries to list
   }
 
-  return [...text.matchAll(/^## Decisions of (\d{4}-\d{2}-\d{2})([^\n]*)$/gm)]
+  return [...text.matchAll(/^- \((\d{4}-\d{2}-\d{2})\) ([^\n]*)$/gm)]
     .filter(match => !since || match[1] >= since)
-    .map(match => ({ date: match[1], title: match[2].replace(/^[,\s]*(?:—\s*)?/, '').trim() }));
+    .map(match => ({ date: match[1], title: match[2].trim() }));
 }
 
 function draft(sinceArg) {

@@ -79,7 +79,7 @@ test(
           '{\n  "name": "tiny",\n  "version": "0.1.0",\n  "lockfileVersion": 3,\n  "packages": {\n    "": {\n      "name": "tiny",\n      "version": "0.1.0"\n    }\n  }\n}\n',
         '.github/allowed_signers': `test@example.com namespaces="git" ${readFileSync(`${key}.pub`, 'utf8').trim().split(' ').slice(0, 2).join(' ')}\n`,
         'docs/DECISIONS.md':
-          '# Decisions\n\n## Decisions of 2026-11-26 — Space\n\nwords\n\n## Decisions of 2020-01-01 — old\n',
+          '# Decisions\n\n## Standing decisions\n\n- (2026-11-26) Space\n  and more words\n- (2020-01-01) old\n',
       },
       'the first',
     );
