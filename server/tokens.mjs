@@ -434,9 +434,12 @@ export const tokensKept = () =>
 
 const NOT_TRACKED = 'not tracked: Settings › Usage';
 
-/** Each chat's four counts from `since` on, and whether the first read is done (till then, the counts are partial). */
+const countsOf = row => [row.input, row.write, row.read, row.output];
+
+/** Each chat's four counts from `since` on, and whether the first read is done (till then, the counts are partial);
+ *  `total` (2026-12-08), each chat on the board's in all, for its card. */
 export function tokensSince(since) {
-  const out = { ready, since: new Date(since).toISOString(), chats: {} };
+  const out = { ready, since: new Date(since).toISOString(), chats: {}, total: {} };
 
   if (!dbOpen()) return { ...out, ready: false, off: dbWhyNot() };
   if (!tracked('tokens')) return { ...out, ready: false, off: NOT_TRACKED };
@@ -444,7 +447,14 @@ export function tokensSince(since) {
   for (const row of stmt(
     'SELECT chat, SUM(input) AS input, SUM(cache_write) AS write, SUM(cache_read) AS read, SUM(output) AS output FROM replies WHERE at >= ? GROUP BY chat',
   ).all(since)) {
-    out.chats[row.chat] = [row.input, row.write, row.read, row.output];
+    out.chats[row.chat] = countsOf(row);
+  }
+
+  // the board's chats alone: the replies of those gone from it are kept for good, and this is asked every minute
+  for (const row of stmt(
+    'SELECT chat, SUM(input) AS input, SUM(cache_write) AS write, SUM(cache_read) AS read, SUM(output) AS output FROM replies WHERE chat IN (SELECT value FROM json_each(?)) GROUP BY chat',
+  ).all(JSON.stringify([...sessions.keys()]))) {
+    out.total[row.chat] = countsOf(row);
   }
 
   out.about = aboutChats(Object.keys(out.chats));
@@ -475,7 +485,7 @@ export function tokensByDay(since, tz = 0) {
     "SELECT strftime('%Y-%m-%d', (at + ?) / 1000, 'unixepoch') AS day, chat, SUM(input) AS input, SUM(cache_write) AS write, SUM(cache_read) AS read, SUM(output) AS output FROM replies WHERE at >= ? GROUP BY day, chat ORDER BY day, chat",
   )
     .all(shift, since)
-    .map(row => ({ day: row.day, chat: row.chat, counts: [row.input, row.write, row.read, row.output] }));
+    .map(row => ({ day: row.day, chat: row.chat, counts: countsOf(row) }));
 
   return {
     ready,

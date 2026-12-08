@@ -657,7 +657,7 @@ function uProductsHtml() {
     .join('')}</div></div>`;
 }
 
-// ---- a chat's tokens (2026-11-29): four exact counts, GET /api/tokens since the week's start --------------------------
+// ---- a chat's tokens (2026-11-29): four exact counts, GET /api/tokens — since the week's start, and in all ------------
 const tokens = { data: null };
 
 const tokN = count =>
@@ -680,20 +680,23 @@ const tokSinceSay = () => {
   return `${WD3[since.getDay()]} ${hhmm(since)}`;
 };
 
-const tokTip = counts =>
-  `Since ${tokSinceSay()}, this machine's transcripts: ${uTok(counts).toLocaleString()} tokens, in + out — input ${counts[0].toLocaleString()} · output ${counts[3].toLocaleString()} · cache writes ${counts[1].toLocaleString()} · cache reads ${counts[2].toLocaleString()}`;
+/** A card's tooltip: its four counts in all, then the week's, the span the panel counts (2026-12-08). */
+const tokTip = (total, week) =>
+  `In all, this machine's transcripts: ${uTok(total).toLocaleString()} tokens, in + out — input ${total[0].toLocaleString()} · output ${total[3].toLocaleString()} · cache writes ${total[1].toLocaleString()} · cache reads ${total[2].toLocaleString()}\nSince ${tokSinceSay()}: ${week && uTok(week) ? uTok(week).toLocaleString() : 'none'}`;
 
-/** A card's tokens, in + out as the panel's (2026-12-02; its output alone before), written after the render (as its age
- *  is): the count's change keeps the card's node. */
+/** A card's tokens in all (2026-12-08; the week's alone before), in + out as the panel's, written after the render (as
+ *  its age is): the count's change keeps the card's node. */
 function fillTokens(root = document) {
-  const chats = tokens.data?.ready ? tokens.data.chats : null;
+  const data = tokens.data?.ready ? tokens.data : null;
 
   for (const el of /** @type {NodeListOf<HTMLElement>} */ (root.querySelectorAll('.card[data-id] .otk'))) {
-    const counts = chats?.[el.closest('.card').dataset.id];
-    const text = counts && uTok(counts) ? `${tokN(uTok(counts))} tokens` : '';
+    const { id } = el.closest('.card').dataset;
+    const total = data?.total?.[id];
+    const shown = total && uTok(total) > 0;
+    const text = shown ? `${tokN(uTok(total))} tokens` : '';
 
     if (el.textContent !== text) el.textContent = text;
-    const tip = counts && uTok(counts) ? tokTip(counts) : '';
+    const tip = shown ? tokTip(total, data.chats[id]) : '';
 
     if (el.title !== tip) el.title = tip;
   }

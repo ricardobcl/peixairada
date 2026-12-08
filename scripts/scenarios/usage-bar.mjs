@@ -4,8 +4,8 @@
 // what is so (a limit reached, else the window furthest ahead of its clock, else the one in force), a row per window
 // with its bar, the tick of its clock, when it resets and how much of it is gone, a window's polled samples against its
 // clock (a gap in the polls a gap in the line), the week by product, this machine's chats' four token counts by
-// project, the usage credits — and for a cap in money what is spent of it. A chat's card carries its tokens this week,
-// in + out, a part Settings can hide. What this checks is the page's half against a faked /api/usage and /api/tokens
+// project, the usage credits — and for a cap in money what is spent of it. A chat's card carries its tokens in all,
+// in + out, the week's in its tooltip, a part Settings can hide. What this checks is the page's half against a faked /api/usage and /api/tokens
 // (the test server runs with USAGE=off, which is the first thing checked: no usage in the bar at all), and a failure —
 // the last numbers kept, dimmed, the error said; with no numbers yet, the error itself.
 import { appendFileSync } from 'node:fs';
@@ -13,7 +13,7 @@ import { appendFileSync } from 'node:fs';
 export const meta = { server: true, fixture: 'auto' };
 
 // /api/usage and /api/tokens answered by the page itself. The mode lives in sessionStorage so a reload can start in it.
-const STUB = chatId => `(() => {
+const STUB = (chatId, oldId) => `(() => {
   const real = window.fetch, soon = h => new Date(Date.now() + h * 3600e3).toISOString(), ago = m => Date.now() - m * 60e3;
   window.__usage = { calls: 0 };
   const answer = (body, status = 200) => Promise.resolve(new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } }));
@@ -30,6 +30,7 @@ const STUB = chatId => `(() => {
     }
     if (String(u).includes('/api/tokens')) {
       return answer({ ready: true, since: new Date(Date.now() - 84 * 3600e3).toISOString(), chats: { '${chatId}': [90, 465643, 7179079, 102265], 'not-a-chat-here': [1, 2, 3, 4] },
+        total: { '${chatId}': [1090, 900000, 9000000, 857910], '${oldId}': [2, 30, 400, 270] },
         about: { 'not-a-chat-here': { cwd: '/tmp/gone-repo', dir: '/tmp/gone-repo', title: 'A chat long gone' } } });
     }
     // the session's windows that are over (2026-12-01): one, from five hours before this one
@@ -134,7 +135,10 @@ export default async function (ctx) {
 
   // Numbers, from the stub: a plan with a model's own week, a meter per window (2026-12-03; the glyph is the other
   // plans', below and in bar-one-red.mjs)
-  await ctx.send('Page.addScriptToEvaluateOnNewDocument', { source: STUB(ctx.fixture.chats[0].id) });
+  await ctx.send('Page.addScriptToEvaluateOnNewDocument', {
+    source: STUB(ctx.fixture.chats[0].id, ctx.fixture.chats[1].id),
+  });
+
   await ctx.reload();
   await board();
 
@@ -408,11 +412,11 @@ export default async function (ctx) {
 
   await ctx.evaluate(`document.querySelector('#settings').close()`);
 
-  // The card's tokens this week, in + out as the panel's (2026-12-02), from /api/tokens, written after the render
+  // The card's tokens in all (2026-12-08), in + out as the panel's, from /api/tokens, written after the render
   const first = ctx.fixture.chats[0].id;
 
   await ctx.waitFor(
-    `document.querySelector('#slist > .card[data-id="${first}"] .otk')?.textContent === '102k tokens'`,
+    `document.querySelector('#slist > .card[data-id="${first}"] .otk')?.textContent === '859k tokens'`,
     {
       what: "the card's tokens",
     },
@@ -424,8 +428,17 @@ export default async function (ctx) {
 
   ctx.assert.match(
     out.card.tip,
-    /102,355 tokens, in \+ out — input 90 · output 102,265 · cache writes 465,643 · cache reads 7,179,079/,
+    /^In all, .*859,000 tokens, in \+ out — input 1,090 · output 857,910 · cache writes 900,000 · cache reads 9,000,000\nSince \w{3} \d\d:\d\d: 102,355$/,
   );
+
+  // a chat with no reply this week keeps its count (2026-12-08)
+  out.oldCard = await ctx.evaluate(
+    `(el => ({ text: el.textContent, tip: el.title, shown: getComputedStyle(el).display }))(document.querySelector('#slist > .card[data-id="${ctx.fixture.chats[1].id}"] .otk'))`,
+  );
+
+  ctx.assert.equal(out.oldCard.text, '272 tokens');
+  ctx.assert.notEqual(out.oldCard.shown, 'none');
+  ctx.assert.match(out.oldCard.tip, /\nSince \w{3} \d\d:\d\d: none$/);
 
   out.cardHidden = await ctx.evaluate(
     `(s => { s.dataset.hide = (s.dataset.hide + ' tokens').trim(); const shown = getComputedStyle(document.querySelector('#slist > .card[data-id="${first}"] .otk')).display; s.dataset.hide = s.dataset.hide.replace(/ ?tokens$/, ''); return shown; })(document.querySelector('#sessions'))`,
