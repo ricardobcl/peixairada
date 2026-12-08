@@ -31,7 +31,7 @@ const CARD_PART = {
   rounds: ['.prpips', 'Its PRs, counted by step'],
   pin: ['.top .ax.pin', 'The pin'],
   nap: ['.top .ax.zz', 'The snooze'],
-  tokens: ['.trow .otk', 'Tokens this week, in + out'],
+  tokens: ['.trow .otk', 'Tokens in all, in + out'],
   limit: ['.state.stopped.limit', 'A plan limit, and when it is back'],
 }; // 2026-11-24, round XXX's A5 and S5: on since 2026-11-25, under the pointer as the ✓; the tokens and the limit 2026-11-29;
 // the launcher, the agent, the mute and a message 2026-12-18 (Card labels, trimmed), every label beside the name a part

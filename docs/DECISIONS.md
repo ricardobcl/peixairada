@@ -359,7 +359,7 @@ The dated log before it (to 2026-12-07): `git show fb9590c7:docs/DECISIONS.md`.
 - (2026-11-30) If macOS refuses notifications, the app posts none; the Dock badge still shows.
 - (2026-11-29) Usage: nothing is estimated (no projections, weighted tokens, per-chat share or dollars); only what the
   endpoint says.
-- (2026-11-29) Cards show output tokens only; the panel shows all four (cache reads are ~98% of tokens).
+- (2026-12-08) A card's tokens are the chat's in all, in + out; the panel shows all four (cache reads are ~98%).
 - (2026-11-27) Updates follow Releases by default; each is a minor or major with notes for users, cut when asked,
   on a green ci.
 - (2026-11-25) A server behind its checkout is reported with a Restart button, never restarted by itself.

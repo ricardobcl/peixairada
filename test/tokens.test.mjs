@@ -4,7 +4,8 @@
 // at all; what is appended later, once the folder's watch tells of it; and across a restart, the counts kept and what
 // was written while the server was down read at its boot. Per chat and project (2026-12-01): each chat's folder,
 // project folder and title kept beside its counts — still there once its transcript is gone —, and GET
-// /api/tokens/days, each chat's counts a day in the asker's zone. GET /api/usage/history answers from the database too.
+// /api/tokens/days, each chat's counts a day in the asker's zone. Beside them, for each chat on the board, its counts in
+// all (2026-12-08), whatever `since` is. GET /api/usage/history answers from the database too.
 import './env.mjs'; // first: server.mjs reads where its state lives as it is imported
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -86,6 +87,9 @@ test('four exact counts a chat, its agents into it, from a time on; what is appe
     assert.equal(first.since, new Date(since).toISOString());
     assert.deepEqual(first.chats, { [CHAT]: [2 + 1 + 3, 100 + 20 + 30, 1000 + 2000 + 300, 40 + 60 + 7] });
 
+    // in all, for its card: the reply from before `since` too
+    assert.deepEqual(first.total, { [CHAT]: [11, 200, 3800, 112] });
+
     // a reply appended: the watch and the poll bring it in
     appendFileSync(main, `${reply(1, 'm3', usage(4, 40, 4000, 400))}\n`);
 
@@ -99,6 +103,12 @@ test('four exact counts a chat, its agents into it, from a time on; what is appe
     );
 
     assert.deepEqual(later.chats[CHAT], [10, 190, 7300, 507]);
+    assert.deepEqual(later.total[CHAT], [15, 240, 7800, 512]);
+
+    // nothing since: not in the span's counts, its total still there
+    const none = (await srv.api(`api/tokens?since=${Date.now()}`)).body;
+
+    assert.deepEqual([none.chats, none.total], [{}, { [CHAT]: [15, 240, 7800, 512] }]);
 
     // no `since`: the last seven days
     assert.deepEqual((await srv.api('api/tokens')).body.chats[CHAT], [15, 240, 7800, 512], 'the early reply too');
@@ -185,6 +195,7 @@ test('four exact counts a chat, its agents into it, from a time on; what is appe
 
     assert.deepEqual(gone.chats[CHAT], [11, 191, 7301, 1507]);
     assert.equal(gone.about[CHAT].dir, '/tmp/a', 'its project, as the board last showed it');
+    assert.deepEqual(gone.total, {}, 'no card, no total');
   } finally {
     await srv.stop();
   }

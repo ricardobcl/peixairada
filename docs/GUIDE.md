@@ -1168,7 +1168,8 @@ or *key* to find a setting wherever it is):
 - **Usage** — whether the board asks for your plan's usage at all, with Claude Code's own login (off on a new board; one from
   before the switch goes on); and what it keeps of your usage, each off until you turn it on: your plan's limits over time (the
   panel's graph — the board then asks for them on its own, a page open or not, every 2 minutes or as often as you pick
-  there), each reply's tokens from the transcripts (the cards' tokens, in + out, the panel's projects), and with them each
+  there), each reply's tokens from the transcripts (the cards' tokens in all, in + out, this week's in
+  the tooltip; the panel's projects), and with them each
   chat's name and its project, so a chat still counts for its project once it has left the board. **What you open and
   press** counts each kind of link, tab, key and button, each plugin's place you open, and how many failed, where you
   open a chat and say yes from, and once a minute how many chats ask, work and are ready, never a chat's name, a path, a
