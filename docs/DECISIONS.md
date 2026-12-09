@@ -14,6 +14,8 @@ the repo.
 
 ## Open
 
+- (2026-12-08) A transcript not touched in the 31 days before the tokens were turned on was never read
+  (`TOKENS_FIRST_MS`): its chat has no count until it writes again.
 - (2026-12-05) Opening a long chat for the first time reads its whole transcript; reading the tail first is still to do.
 - (2026-12-03) A theme of your own can't hold the hand-set tokens some built-ins use (Softened, Flashbang, Black), so a
   duplicate of one loses them.
@@ -83,6 +85,8 @@ the repo.
 
 ## Decided against
 
+- (2026-12-08) A card counting the plan's week (*748k this week*): a chat with no reply since the reset shows nothing,
+  as if it were not tracked.
 - (2026-12-07) A per-chat toggle for merged PRs: only chats that pile PRs up need it. Unlinking merged PRs: a
   reviewer's chat would lose its record.
 - (2026-12-05) Holding the old card until the ✓ finishes drawing: the move redraws the card and the mark with it.
@@ -228,6 +232,8 @@ the repo.
 
 ## Standing decisions
 
+- (2026-12-08) A card's tokens are the chat's in all, in + out (no cache), the plan week's in its tooltip. The panel
+  shows all four (cache reads are ~98% of tokens) and stays the week's, beside the week's limit.
 - (2026-12-07) Merged and closed PRs leave the squares a day after GitHub's last update, folded at the end of the
   header's list; a chat keeps its newest square.
 - (2026-12-05) Ticking the last chat to do goes home. Home with nothing to do opens the first chat that wants you,
@@ -245,7 +251,6 @@ the repo.
 - (2026-11-30) If macOS refuses notifications, the app posts none; the Dock badge still shows.
 - (2026-11-29) Usage: nothing is estimated (no projections, weighted tokens, per-chat share or dollars); only what the
   endpoint says.
-- (2026-11-29) Cards show output tokens only; the panel shows all four (cache reads are ~98% of tokens).
 - (2026-11-28) Built-in themes are edited as changes over the shipped theme, so they follow later changes, with Reset;
   a file imported over one is an edit of it.
 - (2026-11-27) Updates follow Releases by default; a release is a minor bump with notes for users, cut only when the
