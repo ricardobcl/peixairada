@@ -571,7 +571,7 @@ const KEYS = [
   ['⌥⌘W', 'This chat', 'close the tab the keys are in, never more', 'as ⌘W, but on the chat\'s tab it says so, and never closes a half or the window', ['alt:KeyW']],
   ['⌘1 ⌘2', 'Layout', 'the left half, the right one', '⌘2 splits the chat in two the first time; one over the other, either turns it back · the digit is the half, the modifier the layout', ['cmd:Digit1', 'cmd:Digit2']],
   ['⌥⌘1 ⌥⌘2', 'Layout', 'the top half, the bottom one', '⌥⌘2 splits the chat that way the first time; side by side, either turns it', ['alt:Digit1', 'alt:Digit2']],
-  ['⌥⌘←→', 'Layout', 'the tab to the left / right', 'across both halves\' strips · drag a tab onto the other half to move it there · tiles on and the column split: the tile to the left / right, by where it stands', ['alt:ArrowLeft', 'alt:ArrowRight']],
+  ['⌥⌘←→', 'Layout', 'the tab to the left / right', 'across both halves\' strips · drag a tab onto the other half to move it there · tiles on and the column split: past its strip\'s end, the tile that way by where it stands, at its first / last tab', ['alt:ArrowLeft', 'alt:ArrowRight']],
   ['⌥⌘⇧←→', 'Layout', 'tiles: the tile the keys are in moved left / right', 'Settings › Terminal › Auto-tiling, the column split · the rest close over the room it left · two side by side trade places · ↑↓ the same up and down', ['shift:ArrowLeft', 'shift:ArrowRight']],
   ['⌘D ⇧⌘D', 'Layout', 'tiles: a new zsh beside this tile, or under it', 'Settings › Terminal › Auto-tiling · ⌘D cuts it side by side, ⇧⌘D one over the other, whatever its shape', ['cmd:KeyD', 'cmdshift:KeyD']],
   ['⌥⌘⇧ + drag', 'Layout', 'tiles: a whole tile moved by the mouse', 'with Auto-tiling on, the column split: held, the pointer the move cursor (four arrows) · press anywhere on a tile and drag — onto another\'s middle or tabs its tabs join them, onto its outer quarter it goes to that side', []],
@@ -714,8 +714,8 @@ const HOTKEYS = {
   KeyU: hotFocus,
   ArrowUp: () => (tileKeysOn() ? hotTileGo('ArrowUp') : hotMove(-1)),
   ArrowDown: () => (tileKeysOn() ? hotTileGo('ArrowDown') : hotMove(1)),
-  ArrowLeft: () => (tileKeysOn() ? hotTileGo('ArrowLeft') : hotTab(-1)),
-  ArrowRight: () => (tileKeysOn() ? hotTileGo('ArrowRight') : hotTab(1)),
+  ArrowLeft: () => (tileKeysOn() ? hotTileTab(-1) : hotTab(-1)),
+  ArrowRight: () => (tileKeysOn() ? hotTileTab(1) : hotTab(1)),
   Digit1: () => hotGroup(0, true),
   Digit2: () => hotGroup(1, true),
 };
@@ -741,7 +741,7 @@ const CMDSHIFTKEYS = { KeyD: () => hotSplitTile('col') };
 // ⌥⌘⇧ (2026-11-24, round XXX's R3): the open chat's card a place up or down in Top priority — ⌥⌘↑↓ walk the cards.
 // Tiled (2026-11-25, tileKeysOn): the tile the keys are in moved that way, ←→ too. ⌥⌘⇧T: a zsh on a tab in the half or
 // tile the keys are in — never a new tile, never a split.
-// ⌃⌘ (2026-11-25): the tabs of the half or tile the keys are in, its strip alone — ⌥⌘←→ walk the tiles once tiled.
+// ⌃⌘ (2026-11-25): the tabs of the half or tile the keys are in, its strip alone, round — ⌥⌘←→ go on into the next tile.
 const CTRLKEYS = { ArrowLeft: () => hotStripTab(-1), ArrowRight: () => hotStripTab(1) };
 // ⌃⌥⌘ (2026-11-25): ⌃⌥⌘T, the tab in front out into a tile of its own — with Auto-tiling on.
 const CTRLALTKEYS = { KeyT: hotUntab };

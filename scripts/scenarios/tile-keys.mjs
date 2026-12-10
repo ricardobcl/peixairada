@@ -349,6 +349,25 @@ export default async function (ctx) {
   ctx.assert.equal((await ctx.peix('state().halves'))[1], fiveTab, 'in front there');
   ctx.assert.equal(await focus(ctx), 1, 'the keys with it');
   await ctx.waitFor(`window.peix.term(1).ws === 1`, { what: 'its zsh attached in tile 1' });
+
+  // ⌥⌘←→ (2026-12-10): the tabs of the keys' tile first, then the tile that way — its last tab going left, its first
+  // going right, the strips read as one row; the keys go with them
+  const tabGo = async (code, tile, tab, what) => {
+    await ctx.key(code);
+
+    await ctx.waitFor(
+      `window.peix.state().focusG === ${tile} && window.peix.state().halves[${tile}] === ${JSON.stringify(tab)}`,
+      { what },
+    );
+  };
+
+  for (const tab of [...oneTabs].reverse()) await tabGo('ArrowLeft', 1, tab, `⌥⌘← along tile 1's strip to ${tab}`);
+  const zeroTabs = await ctx.peix('state().strips[0]');
+
+  await tabGo('ArrowLeft', 0, zeroTabs.at(-1), "⌥⌘← past its first tab: claude's tile, at its last");
+  ctx.assert.equal(await shape(), JSON.stringify(['col', ['row', 3, 4], ['row', 0, ['col', 1, 2]]]), 'no tile moved');
+  await tabGo('ArrowRight', 1, oneTabs[0], '⌥⌘→ back into tile 1, at its first tab');
+  for (const tab of [...oneTabs.slice(1), fiveTab]) await tabGo('ArrowRight', 1, tab, `⌥⌘→ along to ${tab}`);
   const two = await mid(2);
 
   await tileDrag(4, { x: two.l + two.w - 8, y: two.y }, 'right:true');

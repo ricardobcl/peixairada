@@ -402,9 +402,10 @@ function stackSplit(session, on) {
   fitTerm();
 }
 
-// The tiles by the arrows (2026-11-25): with Auto-tiling on and the column split, ⌥⌘←→↑↓ take the keys to the
-// tile that way, by where the tiles stand — not their order — and ⌥⌘⇧ moves the tile itself, the rest closing over
-// the room it left. Off, or one half, they are the tabs', the list's and the pinned cards' as ever.
+// The tiles by the arrows (2026-11-25): with Auto-tiling on and the column split, ⌥⌘↑↓ take the keys to the tile
+// that way, by where the tiles stand — not their order —, ⌥⌘←→ too once past the strip's tabs (hotTileTab), and ⌥⌘⇧
+// moves the tile itself, the rest closing over the room it left. Off, or one half, they are the tabs', the list's and
+// the pinned cards' as ever.
 const tileKeysOn = () => !!prefs.autoTile && splitNow() && state.sessions.has(state.current);
 
 const TILE_DIRS = {
@@ -453,6 +454,38 @@ function hotTileGo(dir) {
 
   if (to === null) return note($('#shead'), `No tile ${TILE_DIRS[dir][2]}`);
   focusGroup(to);
+  focusBoard();
+  focusTerm();
+}
+
+/** ⌥⌘←→ tiled: the tab beside in the keys' strip, and past its end the tile that way by place — its first tab going
+ *  right, its last going left, the strips read as one row, as untiled; none that way, round to the far tile the other
+ *  way. i3's focus in a tabbed container. ↑↓ go by tile alone (hotTileGo). */
+function hotTileTab(step) {
+  const session = state.sessions.get(state.current);
+  const keys = keysIn(session, focusG);
+  const beside = keys[keys.indexOf(tabOf(session)) + step];
+
+  if (beside) return openTab(session, beside);
+
+  const dir = step > 0 ? 'ArrowRight' : 'ArrowLeft';
+  const back = step > 0 ? 'ArrowLeft' : 'ArrowRight';
+  const tree = trees.get(session.id) || halvesTree(session);
+  let to = tileToward(session, tree, focusG, dir);
+
+  if (to === null) {
+    to = focusG;
+
+    for (let far = tileToward(session, tree, to, back); far !== null; far = tileToward(session, tree, to, back)) {
+      to = far;
+    }
+  }
+
+  const there = keysIn(session, to);
+
+  if (to === focusG && keys.length < 2) return note($('#shead'), `No tab or tile ${TILE_DIRS[dir][2]}`);
+  if (there.length) return openTab(session, there[step > 0 ? 0 : there.length - 1]);
+  focusGroup(to); // an empty half, kept by hand
   focusBoard();
   focusTerm();
 }
