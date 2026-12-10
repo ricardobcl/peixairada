@@ -1117,14 +1117,36 @@ window.peixPaneClose = key => {
 // …and a new window a page asks for (2026-10-21): a link with target=_blank, VS Code Web's every link out — a tab of
 // the chat's own, as a browser's new tab. The shell loaded it in the view it came from, and the editor's tab has no
 // strip: GitHub filled its half with no address and no way back. False — a view not the open chat's, not a web
-// page — and the shell loads it there still.
-window.peixPaneOpen = (key, url) => {
+// page — and the shell loads it there still. A link ⌘-clicked (2026-12-10, `behind`): beside the page it was in,
+// which stays in front, as a browser's; ⇧⌘ brings it forward as any new window. A site the board does not keep goes
+// to the browser either way.
+window.peixPaneOpen = (key, url, behind = false) => {
   const session = state.sessions.get(state.current);
 
   if (!session || !IN_PANE.test(url) || !paneKeys(session).includes(key)) return false;
-  openExternal(url, { s: session });
+  if (behind && inBoard(url)) openBehind(session, key, url);
+  else openExternal(url, { s: session });
   return true;
 };
+
+/** A page on a tab of its own right after tab `from`, on its strip, and nothing else moved: the tab in front stays,
+ *  the keys too, and its view is made when it is first shown. A page on a tab already: that tab, left as it is. */
+function openBehind(session, from, url) {
+  if (pageTab(session, url)) return;
+
+  const key = pageKey(session, url);
+  const pages = state.paneGh.get(session.id) || [];
+  const at = pages.indexOf(from);
+
+  state.paneGh.set(session.id, at < 0 ? [...pages, key] : [...pages.slice(0, at + 1), key, ...pages.slice(at + 1)]);
+
+  if (isSplit(session)) {
+    if (!homes.has(session.id)) homes.set(session.id, new Map());
+    homes.get(session.id).set(key, homeOf(session, from));
+  }
+
+  syncTerm(session);
+}
 
 // A tab dragged to the other half moves there (2026-09-25) — the strips list only their own tabs now, so this is
 // how one goes across. Pointer events and not HTML drag and drop: the drop can land over the app's pane, a native

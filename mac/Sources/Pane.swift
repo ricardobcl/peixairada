@@ -21,17 +21,18 @@ extension AppDelegate {
     paneOverlay = PaneOverlay()
     paneOverlay.wantsLayer = true
     paneOverlay.layer?.backgroundColor = NSColor.clear.cgColor
-    paneDelegate.open = { [weak self] w, url in self?.paneOpen(w, url) }
+    paneDelegate.open = { [weak self] w, url, behind in self?.paneOpen(w, url, behind: behind) }
     paneDelegate.linkOut = { [weak self] url, done in self?.paneLinkOut(url, done) ?? done(false) }
     paneDelegate.gestured = { [weak self] w in self?.gestureAt[ObjectIdentifier(w)].map { Date().timeIntervalSince($0) < 1 } ?? false }
   }
   /// A page's new window, for the board to put on a tab beside it (2026-10-21) — or, the board saying no (a view not
-  /// the open chat's), loaded where it came from, as before.
-  private func paneOpen(_ w: WKWebView, _ url: URL) {
+  /// the open chat's), loaded where it came from, as before. `behind`: a ⌘-click's, the page it came from staying in
+  /// front (2026-12-10).
+  private func paneOpen(_ w: WKWebView, _ url: URL, behind: Bool) {
     guard let key = paneViews.first(where: { $0.value === w })?.key else { w.load(URLRequest(url: url)); return }
-    toBoard("window.peixPaneOpen ? !!window.peixPaneOpen(\(jsLit(key)), \(jsLit(url.absoluteString))) : false") { [weak w] v, _ in
+    toBoard("window.peixPaneOpen ? !!window.peixPaneOpen(\(jsLit(key)), \(jsLit(url.absoluteString)), \(behind)) : false") { [weak w] v, _ in
       let taken = (v as? Bool) == true
-      logLine("pane: a new window from \(key) — \(url.host ?? "?") \(taken ? "on a tab of its own" : "loaded where it was asked")")
+      logLine("pane: a new \(behind ? "tab behind" : "window") from \(key) — \(url.host ?? "?") \(taken ? "on a tab of its own" : "loaded where it was asked")")
       if !taken { w?.load(URLRequest(url: url)) }
     }
   }
@@ -175,7 +176,7 @@ extension AppDelegate {
 /// non-local link to the system browser), keeps GitHub's target=_blank links in the pane — a web
 /// view with no UI delegate silently drops those — and hands non-web schemes (mailto:, vscode:) out.
 final class PaneDelegate: NSObject, WKNavigationDelegate, WKUIDelegate {
-  var open: ((WKWebView, URL) -> Void)?   // a new window's web page, to the board (AppDelegate.paneOpen)
+  var open: ((WKWebView, URL, Bool) -> Void)?   // a new window's web page, to the board, behind or not (AppDelegate.paneOpen)
   var linkOut: ((URL, @escaping (Bool) -> Void) -> Void)?   // whether a link out goes to the browser, the board's word (AppDelegate.paneLinkOut)
   var gestured: ((WKWebView) -> Bool)?   // a press or a key of the user's in that view within the second (AppDelegate.gestureAt)
   /// A page's new window — a link with target=_blank, a window.open — is a tab of the chat's own, as a browser's new tab
@@ -185,8 +186,13 @@ final class PaneDelegate: NSObject, WKNavigationDelegate, WKUIDelegate {
   func webView(_ webView: WKWebView, createWebViewWith configuration: WKWebViewConfiguration,
                for navigationAction: WKNavigationAction, windowFeatures: WKWindowFeatures) -> WKWebView? {
     guard let url = navigationAction.request.url else { return nil }
-    if let open, ["http", "https"].contains(url.scheme?.lowercased() ?? "") { open(webView, url) } else { webView.load(URLRequest(url: url)) }
+    if let open, ["http", "https"].contains(url.scheme?.lowercased() ?? "") { open(webView, url, PaneDelegate.behind(navigationAction)) }
+    else { webView.load(URLRequest(url: url)) }
     return nil
+  }
+  /// A link ⌘-clicked (2026-12-10), as a browser's: a tab beside, the page staying in front — ⇧⌘ brings it forward.
+  static func behind(_ action: WKNavigationAction) -> Bool {
+    action.navigationType == .linkActivated && action.modifierFlags.contains(.command) && !action.modifierFlags.contains(.shift)
   }
   /// What a page in the pane may hand to another app (2026-10-14): a link clicked in its own main frame — not a script, a
   /// redirect or a frame inside it — and only to these, mail, the editors and GitHub Desktop. Any other scheme not the
@@ -218,6 +224,14 @@ final class PaneDelegate: NSObject, WKNavigationDelegate, WKUIDelegate {
       let clicked = action.navigationType == .linkActivated && action.sourceFrame.isMainFrame, yours = gestured?(webView) ?? false
       if clicked && yours && PaneDelegate.outSchemes.contains(scheme) { PaneDelegate.askOut(url, from: webView) }
       else { logLine("pane: \(scheme): not opened, from \(webView.url?.host ?? "?") — \(!clicked ? "no link clicked in the page" : !yours ? "no click or key of yours there" : "not a scheme handed on")") }
+      return decisionHandler(.cancel)
+    }
+    // A link ⌘-clicked or ⇧⌘-clicked in a page (2026-12-10): a tab of its own, as a browser's — beside, the page staying
+    // in front, or brought forward. The board decides, its own sites or the browser, as for a new window. Only a press of
+    // yours there (a script's click() with metaKey is the page's), and only the web's: the rest is the policy above's.
+    if let url = action.request.url, let open, action.navigationType == .linkActivated, action.modifierFlags.contains(.command),
+       ["http", "https"].contains(url.scheme?.lowercased() ?? ""), gestured?(webView) ?? false {
+      open(webView, url, PaneDelegate.behind(action))
       return decisionHandler(.cancel)
     }
     // A link to another site clicked in a page (2026-10-21): the board says whether it goes to the browser — Settings ›

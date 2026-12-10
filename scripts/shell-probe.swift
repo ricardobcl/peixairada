@@ -218,6 +218,14 @@ extension AppDelegate {
     case "gesture":   // a press of the user's in a pane page's view, as the event monitors mark one (2026-11-27)
       guard let v = paneViews[o["key"] as? String ?? ""] else { return reply(nil, "no view for \(o["key"] ?? "?")") }
       gestureAt[ObjectIdentifier(v)] = Date(); reply(true, nil)
+    case "policy":   // the pane's delegate asked about a link clicked in a page with `mods` held (2026-12-10), as WebKit asks
+      // for a click of the user's: a script's click() carries no modifier to the navigation, and an AppKit event sent
+      // to a window kept aside reaches no page. Marked the user's, as the monitor would; answers allow or cancel.
+      guard let v = paneViews[o["key"] as? String ?? ""], let url = URL(string: o["url"] as? String ?? "") else { return reply(nil, "no view or no url") }
+      let named: [String: NSEvent.ModifierFlags] = ["cmd": .command, "alt": .option, "shift": .shift, "ctrl": .control]
+      let flags = (o["mods"] as? [String] ?? []).reduce(NSEvent.ModifierFlags()) { $0.union(named[$1] ?? []) }
+      gestureAt[ObjectIdentifier(v)] = Date()
+      paneDelegate.webView(v, decidePolicyFor: ProbeLinkClick(url: url, mods: flags)) { reply($0 == .cancel ? "cancel" : "allow", nil) }
     case "drag":   // a drag of text or a link over the board's view (2026-12-04): AppKit's calls in the order given, what each
       // returned. Never files: the view takes those, and a drop types into a drawer and brings the app forward.
       let steps = o["steps"] as? [String] ?? [], known = ["entered", "updated", "exited", "prepare", "perform", "conclude", "ended"]
@@ -244,4 +252,14 @@ extension AppDelegate {
     default: reply(nil, "no such thing to do: \(o["do"] ?? "?")")
     }
   }
+}
+
+/// A link clicked in a page's main frame with `mods` held, as WebKit describes one to the pane's delegate (2026-12-10).
+final class ProbeLinkClick: WKNavigationAction {
+  private let url: URL, mods: NSEvent.ModifierFlags
+  init(url: URL, mods: NSEvent.ModifierFlags) { self.url = url; self.mods = mods; super.init() }
+  override var request: URLRequest { URLRequest(url: url) }
+  override var navigationType: WKNavigationType { .linkActivated }
+  override var modifierFlags: NSEvent.ModifierFlags { mods }
+  override var targetFrame: WKFrameInfo? { nil }
 }

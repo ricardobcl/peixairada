@@ -86,8 +86,9 @@ server/update.mjs, build.sh's `SOURCE`).
   page's `{type:'pane'}`; **the overlay covers the page, not the window**: its top is the page's y = 0 — the window's,
   WebKit's own insets off (2026-11-27; under the bar, by `contentLayoutRect`, from 2026-11-04) —, a click on no page let
   through (`PaneOverlay.hitTest`). A rect from the page is in the overlay's terms: anything placed by one hangs from it. A
-  page's new window is a tab beside it (`PaneDelegate.open` → `peixPaneOpen`), a link to another host the page's to
-  judge (`PaneDelegate.linkOut` → `peixLinkOut`). → `shell-checks/pane-place.mjs`.
+  page's new window is a tab beside it (`PaneDelegate.open` → `peixPaneOpen`); a link ⌘-clicked one behind it, the
+  page staying in front, ⇧⌘ in front (2026-12-10, `PaneDelegate.behind`); a link to another host the page's to judge
+  (`PaneDelegate.linkOut` → `peixLinkOut`). → `shell-checks/pane-place.mjs`, `pane-cmd-click.mjs` (the probe's `policy`).
 * **The board starts at the window's top** (2026-11-27; under the bar 2026-11-16 till then), a window's bar clear over
   it. **A theme's bar** (Flashbang; the page's `{type: 'titlebar', color}`, `wearBar`): that colour the
   window's ground and WebKit's; null puts back `ground`. Kept as `peixairada.titlebar` beside `peixairada.dark`, worn
