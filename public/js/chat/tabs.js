@@ -214,14 +214,21 @@ function openNewTab(session, key, cut) {
     return setTab(session, key);
   }
 
-  if (prefs.autoTile && isShellTab(key) && tileTerm(session, key, cut)) return;
+  const tile = (prefs.autoTile || !!cut) && isShellTab(key); // ⌘D / ⇧⌘D cut whatever the setting (2026-12-10)
 
-  if (!isSplit(session) && prefs.autoTile && isShellTab(key)) {
+  if (tile && tileTerm(session, key, cut)) return;
+
+  if (!isSplit(session) && tile) {
     if (cut ? cut === 'col' : tallOf('#groups')) stacked.add(session.id);
     else stacked.delete(session.id);
   } // the first split too, by the column's shape or ⌘D's
 
-  if (!isSplit(session)) splitChat(session, true);
+  if (!isSplit(session)) {
+    splitChat(session, true);
+    // cut by hand with the setting off (2026-12-10): tiled now, the tiles' keys its own (tilesOn)
+    if (cut && !prefs.autoTile) trees.set(session.id, halvesTree(session));
+  }
+
   homes.get(session.id).set(key, besideChat(session));
   setTab(session, key);
 }
@@ -656,7 +663,7 @@ function renderTabs(session, place = placeOf(session)) {
     const half = two
       ? `<button class="gmore" title="This half: turn the split, close it">${ICON.more}</button><span class="gacts">` +
         `<button class="nav gturn" data-to="${over ? 'side' : 'over'}" title="${over ? 'The halves side by side · ⌘1 ⌘2' : 'The halves one over the other · ⌥⌘1 ⌥⌘2'}">${over ? ICON.side : ICON.over}</button>${
-          prefs.autoTile
+          tilesOn(session)
             ? `<button class="nav gtidy" title="Tidy the tiles: Claude's on the left, each next one half of the room left, the bigger ones left and up">${ICON.tidy}</button>`
             : ''
         }<button class="nav gclose" title="Close this half — the other one becomes the whole column · ⌘0 from that one">${ICON.close}</button></span>`
@@ -1138,12 +1145,12 @@ window.peixPaneOpen = (key, url) => {
     for (const tm of terms) $(tm.el.grp).classList.toggle('drop', half === tm.g && half !== drag?.from);
   };
 
-  // a tile's edge (2026-11-25, Auto-tiling on): the outer quarter of its body that way is a tile of its own
+  // a tile's edge (2026-11-25, the chat's tiles about — tilesOn): the outer quarter of its body that way is a tile of its own
   // there — shown as the half it would take (#tdrop) —, its middle or its strip the tile as ever. No room: no edge.
   const EDGE = 0.25;
 
   const edgeAt = (clientX, clientY) => {
-    if (!prefs.autoTile) return null;
+    if (!tilesOn(state.sessions.get(state.current))) return null;
 
     const el = document.elementFromPoint(clientX, clientY);
     const grp = el?.closest('.grp');

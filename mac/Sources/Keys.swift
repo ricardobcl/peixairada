@@ -44,7 +44,9 @@ extension AppDelegate {
   static let boardKeys: Set<String> = ["t", "e", "v", "g", "c", "w", "o", "p", "k", "f", "n", "b", "y", "l", "d", "a", "r", "j", "m", "z", "x", "i", "s", "u"]
   static let cmdKeys: Set<String> = ["0", "1", "2", "t", "d"]
   static let cmdShiftKeys: Set<String> = ["d"]
-  static func hotkeyCode(_ e: NSEvent) -> (code: String, mods: String)? {
+  // ⌘D ⇧⌘D are iTerm's split (2026-12-10), the board's whatever Auto-tiling says — but from VS Code Web (`editor`, an
+  // `ide:` view has the keys), whose next match and Run and Debug they stay.
+  static func hotkeyCode(_ e: NSEvent, editor: Bool = false) -> (code: String, mods: String)? {
     let held = e.modifierFlags.intersection([.command, .option, .control, .shift])
     let ch = e.charactersIgnoringModifiers?.lowercased()
     if held == [.command, .option] {
@@ -71,8 +73,8 @@ extension AppDelegate {
       if e.keyCode == 123 { return ("ArrowLeft", "ctrlcmd") }
       if e.keyCode == 124 { return ("ArrowRight", "ctrlcmd") }
     }
-    if held == [.command, .shift], tileKeys, let ch = ch, cmdShiftKeys.contains(ch) { return ("Key" + ch.uppercased(), "cmdshift") }   // the page's CMDSHIFTKEYS
-    if held == [.command], let ch = ch, cmdKeys.contains(ch), ch != "d" || tileKeys { return ((ch.first!.isNumber ? "Digit" : "Key") + ch.uppercased(), "cmd") }
+    if held == [.command, .shift], !editor, let ch = ch, cmdShiftKeys.contains(ch) { return ("Key" + ch.uppercased(), "cmdshift") }   // the page's CMDSHIFTKEYS
+    if held == [.command], let ch = ch, cmdKeys.contains(ch), ch != "d" || !editor { return ((ch.first!.isNumber ? "Digit" : "Key") + ch.uppercased(), "cmd") }
     return nil
   }
   // A click on a page in the pane takes the keys to its half (2026-09-28): the board hears a click on its own halves,
@@ -108,9 +110,10 @@ extension AppDelegate {
       return nil
     }
     NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] e in
-      guard let self = self, !self.paneOverlay.isHidden, let hot = AppDelegate.hotkeyCode(e),
-            let fr = self.window.firstResponder as? NSView,
+      guard let self = self, !self.paneOverlay.isHidden, let fr = self.window.firstResponder as? NSView,
             fr.isDescendant(of: self.paneOverlay) || (self.findBar != nil && fr.isDescendant(of: self.findBar)) else { return e }
+      let editor = self.paneViews.contains { $0.key.hasPrefix("ide:") && fr.isDescendant(of: $0.value) }
+      guard let hot = AppDelegate.hotkeyCode(e, editor: editor) else { return e }
       // a key held down is one press, as the board's own listener has it — the arrows walk on (2026-10-14: ⌥⌘G held on a
       // page filled the column and gave it back over and over, ⌥⌘R reloaded the board as many times); a repeat is swallowed
       if e.isARepeat && !hot.code.hasPrefix("Arrow") { return nil }

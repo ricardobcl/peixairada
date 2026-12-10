@@ -402,11 +402,11 @@ function stackSplit(session, on) {
   fitTerm();
 }
 
-// The tiles by the arrows (2026-11-25): with Auto-tiling on and the column split, ⌥⌘↑↓ take the keys to the tile
+// The tiles by the arrows (2026-11-25): with tiles about (tilesOn) and the column split, ⌥⌘↑↓ take the keys to the tile
 // that way, by where the tiles stand — not their order —, ⌥⌘←→ too once past the strip's tabs (hotTileTab), and ⌥⌘⇧
 // moves the tile itself, the rest closing over the room it left. Off, or one half, they are the tabs', the list's and
 // the pinned cards' as ever.
-const tileKeysOn = () => !!prefs.autoTile && splitNow() && state.sessions.has(state.current);
+const tileKeysOn = () => splitNow() && state.sessions.has(state.current) && tilesOn(state.sessions.get(state.current));
 
 const TILE_DIRS = {
   ArrowLeft: [0, -1, 'to the left', 'left'],
@@ -664,8 +664,8 @@ function hotTidy() {
   const session = state.sessions.get(state.current);
 
   if (!session) return noChat();
-  if (!prefs.autoTile) return note($('#shead'), 'Auto-tiling is off — Settings › Terminal › Auto-tiling');
   if (!isSplit(session)) return note($('#shead'), 'One tile — nothing to tidy');
+  if (!tilesOn(session)) return note($('#shead'), 'No tiles — ⌘D or ⇧⌘D cuts one');
 
   const rect = $('#groups').getBoundingClientRect();
   const direction = rect.width >= rect.height ? 'row' : 'col';
@@ -697,17 +697,17 @@ function hotTidy() {
   focusTerm();
 }
 
-/** ⌘D side by side, ⇧⌘D one over the other (2026-11-25, iTerm's pair): a new zsh in a tile cut from this one that way. */
+/** ⌘D side by side, ⇧⌘D one over the other (2026-11-25, iTerm's pair): a new zsh in a tile cut from this one that way —
+ *  Auto-tiling on or off (2026-12-10), the chat tiled from then on (tilesOn). */
 function hotSplitTile(direction) {
   const session = state.sessions.get(state.current);
 
   if (!session) return noChat();
-  if (!prefs.autoTile) return note($('#shead'), 'Auto-tiling is off — Settings › Terminal › Auto-tiling');
   focusBoard();
   startShell(session, true, direction);
 }
 
-// A tile by the mouse (2026-11-26, i3's floating modifier): with ⌥⌘⇧ held, Auto-tiling on and the column split, the
+// A tile by the mouse (2026-11-26, i3's floating modifier): with ⌥⌘⇧ held, the chat's tiles about and the column split, the
 // pointer is the move cursor over the tiles (body.tilegrab) and a press anywhere on one lifts the whole tile — strip or
 // none, a terminal's screen too, never a selection there. Dropped on another tile's outer quarter that way, it is a tile
 // on that side of it (the room it left closing up); on its middle or its strip, its tabs join that tile's, as a tab

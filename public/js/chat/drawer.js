@@ -88,6 +88,9 @@ const trees = new Map(); // chat id → node
 const leavesOf = node => (!node ? [] : 'g' in node ? [node.g] : [...leavesOf(node.a), ...leavesOf(node.b)]);
 const isTiled = session => !!session && splits.has(session.id) && trees.has(session.id);
 const tiledNow = () => splits.has(state.current) && trees.has(state.current);
+/** Whether a chat's tiles are about (2026-12-10): Auto-tiling on, or the chat cut by hand — ⌘D / ⇧⌘D, iTerm's split,
+ *  whatever the setting. A split made the classic way (a tab opened beside the chat, ⌘2) is two halves, not tiles. */
+const tilesOn = session => !!prefs.autoTile || isTiled(session);
 /** The groups a chat's column shows, in the tree's order: the one, the two halves, or its tiles. */
 const groupsOf = session => (!isSplit(session) ? [0] : isTiled(session) ? leavesOf(trees.get(session.id)) : [0, 1]);
 

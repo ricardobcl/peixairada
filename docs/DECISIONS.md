@@ -228,6 +228,9 @@ the repo.
 
 ## Standing decisions
 
+- (2026-12-10) ⌘D / ⇧⌘D split as in iTerm whatever Auto-tiling says; a chat cut that way is tiled and the tile keys
+  are its own. A split made the classic way (a tab beside the chat, ⌘2) stays two halves: ⌥⌘↑↓ walk the list there.
+  In VS Code Web ⌘D / ⇧⌘D are its own.
 - (2026-12-07) Merged and closed PRs leave the squares a day after GitHub's last update, folded at the end of the
   header's list; a chat keeps its newest square.
 - (2026-12-05) Ticking the last chat to do goes home. Home with nothing to do opens the first chat that wants you,
@@ -256,7 +259,7 @@ the repo.
 - (2026-11-25) Menu bar: chats asking, Show Board, Quit. Status bar: the red asking count, no Next. Funnel: Every chat,
   New replies, Pinned only.
 - (2026-11-25) Auto-tiling is off by default, tiles only zsh and vim, splits by the tile's shape, follows i3 for focus
-  and moves, and takes VS Code Web's keys only while on.
+  and moves, and takes VS Code Web's ⌥⌘⇧←→ and ⌃⌥⌘T only while the chat is tiled.
 - (2026-11-24) In Space a tick never moves to another chat; Space and the list are never shown together.
 - (2026-11-24) The board types only into its own drawers, never another terminal.
 - (2026-11-23) The board opens no browser window of its own; the lunch reader never logs in to Instagram.

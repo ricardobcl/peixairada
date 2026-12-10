@@ -1,6 +1,7 @@
 // ⌥⌘⇧←→ pressed on a pane page (2026-11-26): the forwarder takes them only while they move a tile — Auto-tiling on and
 // the column split, as the page says (`tiles`, its `arrows`). One half, the page would drop them, so they stay the
-// page's own: VS Code Web's column select. ⌘D goes with the setting alone.
+// page's own: VS Code Web's column select. ⌘D and ⇧⌘D (2026-12-10, iTerm's split) are the board's whatever the setting,
+// from any page but VS Code Web's, whose own they stay.
 export const meta = {};
 
 export default async function (ctx) {
@@ -13,6 +14,8 @@ export default async function (ctx) {
   const left = () => key(123, '', ['cmd', 'alt', 'shift']);
   const right = () => key(124, '', ['cmd', 'alt', 'shift']);
   const cmdD = () => key(2, 'd', ['cmd']);
+  const editorD = () => ctx.ask('hotkey', { code: 2, chars: 'd', mods: ['cmd'], editor: true });
+  const shiftD = editor => ctx.ask('hotkey', { code: 2, chars: 'd', mods: ['cmd', 'shift'], editor });
 
   // what the page posts reaches the shell a moment on: asked until it says so, or 10 s
   const said = async (fn, want, what) => {
@@ -28,6 +31,7 @@ export default async function (ctx) {
   };
 
   await said(cmdD, ['KeyD', 'cmd'], 'Auto-tiling on: ⌘D forwarded');
+  ctx.assert.equal(await editorD(), null, 'from VS Code Web: ⌘D its own');
   await said(left, null, 'one half: ⌥⌘⇧← left to the page');
   ctx.assert.equal(await right(), null, '…and ⌥⌘⇧→');
   ctx.assert.deepEqual(await key(126, '', ['cmd', 'alt', 'shift']), ['ArrowUp', 'shift'], '⌥⌘⇧↑ ever the board’s');
@@ -40,12 +44,15 @@ export default async function (ctx) {
   await ctx.key('Digit0', 'cmd');
   await ctx.until(`peix.state().split === false`, 'one half again');
   await said(left, null, 'one half again: ⌥⌘⇧← the page’s');
-  // the setting off, split or not: none of the tiles' keys
+  // the setting off and two halves by ⌘2, no tiles: none of the tiles' arrows — ⌘D ⇧⌘D still the board's
   await ctx.key('Digit2', 'cmd');
   await ctx.until(`peix.state().split === true`, 'the column split again');
   await said(left, ['ArrowLeft', 'shift'], 'split again: forwarded');
   await ctx.js(`document.querySelector('#autoTile').click(); return true`);
   await said(left, null, 'Auto-tiling off: ⌥⌘⇧← the page’s');
-  await said(cmdD, null, 'Auto-tiling off: ⌘D the page’s');
+  ctx.assert.deepEqual(await cmdD(), ['KeyD', 'cmd'], 'Auto-tiling off: ⌘D still the board’s, iTerm’s split');
+  ctx.assert.deepEqual(await shiftD(false), ['KeyD', 'cmdshift'], '…and ⇧⌘D');
+  ctx.assert.equal(await editorD(), null, 'from VS Code Web: ⌘D its own');
+  ctx.assert.equal(await shiftD(true), null, '…and ⇧⌘D');
   return { ok: true };
 }

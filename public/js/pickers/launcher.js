@@ -109,7 +109,7 @@ const actionRows = () => {
             ? [{ name: `Another ${shName()} beside it`, sub: of, hint: '⌘T', fn: () => startShell(session, true) }]
             : []),
           ...(session.prs?.length ? [{ name: 'Its PR on GitHub', sub: of, hint: '⌥⌘G', fn: hotGh }] : []),
-          ...(prefs.autoTile && isSplit(session)
+          ...(tilesOn(session) && isSplit(session)
             ? [{ name: 'Tidy the tiles', sub: ' — Claude’s on the left, the bigger ones left and up', fn: hotTidy }]
             : []),
           { name: 'Its timeline — the chat and its PRs in one order', sub: of, hint: '⌥⌘J', fn: hotTimeline },
@@ -547,7 +547,7 @@ const KEYS = [
   ['⌥⌘F', 'Go to', 'the list\'s own search, fuzzy', 'the best match leads · ↑↓ walk the cards · ⏎ opens one · esc clears it', ['alt:KeyF']],
   ['⌥⌘N', 'Go to', 'a new chat — the project in view first', 'or one in no folder (the first row), a project, a folder of your repos, or ＋ clone one · then its open chats or ＋ a new one — in the folder, or (←→) in a new worktree on a branch of its own · @ or ＋’s chip: an agent to run it (claude --agent) · ✕ takes a row off the board', ['alt:KeyN'], 'newKey'],
   ['⌥⌘O', 'Go to', 'a new chat in the setup\'s quick project', 'its environments first, when its Taskfile has some', ['alt:KeyO'], 'quickKey'],
-  ['⌥⌘↑↓', 'Go to', 'the chat above / below in the list', 'tiles on and the column split: the tile above / below', ['alt:ArrowUp', 'alt:ArrowDown']],
+  ['⌥⌘↑↓', 'Go to', 'the chat above / below in the list', 'tiled (⌘D, ⇧⌘D or Auto-tiling): the tile above / below', ['alt:ArrowUp', 'alt:ArrowDown']],
   ['⌥⌘U', 'Go to', 'the pinned only, and every chat again', 'the list is the pinned alone, its tab atop it says what is hidden · the rest is quiet as when fishing, its questions still ring · the funnel\'s second row · with the section on', ['alt:KeyU']],
   ['⌥⌘A', 'Go to', 'the overview: every live chat at once', 'Asking you · Clauding · Watching · New replies, each with what it is doing now · 1–9 opens one · a question\'s answer types its digit into the chat\'s drawer', ['alt:KeyA']],
   ['⌥⌘X', 'Go to', 'Space: the board\'s other layout, every chat as a node of its agents', 'in the chat list\'s place, the chats by state, each with a pod per agent type · a click opens the chat on its right, every key as ever, its × or ⌘W closes it · ⌘+ ⌘− zoom the nodes · its agents as lanes under them · again, or ⌥⌘B, back to the list · the status bar\'s Space too', ['alt:KeyX']],
@@ -565,17 +565,17 @@ const KEYS = [
   ['⌥⌘J', 'This chat', 'its timeline, on a tab — the chat and its PRs in one order', 'your prompts, each of Claude\'s turns as a line, the PRs\' events between them, a lane per PR · the Now bar says each one\'s round · a turn clicked shows it in the transcript · again from it: its half fills the column, and back', ['alt:KeyJ']],
   ['⌥⌘D', 'This chat', 'what it changed, on a tab', 'its last turn\'s edits, the uncommitted tree or the branch against its base · Commit… and Push type into its shell · + on a line sends Claude a note · again from it: its half fills the column, and back', ['alt:KeyD']],
   ['⌥⌘I', 'This chat', 'pin it, or unpin it', 'the section atop the list, in your order, that nothing moves but you · a card\'s pin, its right-click and the header\'s ··· too · Settings › Chat list can take the section off', ['alt:KeyI']],
-  ['⌥⌘⇧↑↓', 'This chat', 'its card a place up / down among the pinned', 'a card\'s right-click: to the top, to the bottom · or drag it between two pinned cards · tiles on and the column split: the tile moved up / down', ['shift:ArrowUp', 'shift:ArrowDown']],
+  ['⌥⌘⇧↑↓', 'This chat', 'its card a place up / down among the pinned', 'a card\'s right-click: to the top, to the bottom · or drag it between two pinned cards · tiled (⌘D, ⇧⌘D or Auto-tiling): the tile moved up / down', ['shift:ArrowUp', 'shift:ArrowDown']],
   ['⌥⌘S', 'This chat', 'snooze it — till a time, or till something happens', '1–9 pick · it waits in Snoozed, counted nowhere, and comes back at the top of its lane, marked back · a question from it or a word of yours wakes it · Settings › Chat list says when mornings start', ['alt:KeyS']],
   ['⌘W', 'This chat', 'close the tab the keys are in', 'the shell ends, a page goes, VS Code Web once no editor is open in it (its ⌘W closes them first) · on the chat\'s own tab, its half closes — with one half, the window\'s own key · a dialog up closes first', ['cmd:KeyW']],
   ['⌥⌘W', 'This chat', 'close the tab the keys are in, never more', 'as ⌘W, but on the chat\'s tab it says so, and never closes a half or the window', ['alt:KeyW']],
   ['⌘1 ⌘2', 'Layout', 'the left half, the right one', '⌘2 splits the chat in two the first time; one over the other, either turns it back · the digit is the half, the modifier the layout', ['cmd:Digit1', 'cmd:Digit2']],
   ['⌥⌘1 ⌥⌘2', 'Layout', 'the top half, the bottom one', '⌥⌘2 splits the chat that way the first time; side by side, either turns it', ['alt:Digit1', 'alt:Digit2']],
-  ['⌥⌘←→', 'Layout', 'the tab to the left / right', 'across both halves\' strips · drag a tab onto the other half to move it there · tiles on and the column split: past its strip\'s end, the tile that way by where it stands, at its first / last tab', ['alt:ArrowLeft', 'alt:ArrowRight']],
-  ['⌥⌘⇧←→', 'Layout', 'tiles: the tile the keys are in moved left / right', 'Settings › Terminal › Auto-tiling, the column split · the rest close over the room it left · two side by side trade places · ↑↓ the same up and down', ['shift:ArrowLeft', 'shift:ArrowRight']],
-  ['⌘D ⇧⌘D', 'Layout', 'tiles: a new zsh beside this tile, or under it', 'Settings › Terminal › Auto-tiling · ⌘D cuts it side by side, ⇧⌘D one over the other, whatever its shape', ['cmd:KeyD', 'cmdshift:KeyD']],
-  ['⌥⌘⇧ + drag', 'Layout', 'tiles: a whole tile moved by the mouse', 'with Auto-tiling on, the column split: held, the pointer the move cursor (four arrows) · press anywhere on a tile and drag — onto another\'s middle or tabs its tabs join them, onto its outer quarter it goes to that side', []],
-  ['⌃⌥⌘T', 'Layout', 'the tab in front out into a tile of its own', 'with Auto-tiling on: cut from its tile along the longer side, as a new terminal is — a zsh, a page, the chat · ⌥⌘⇧T the other way, a zsh onto this tile', ['ctrlalt:KeyT']],
+  ['⌥⌘←→', 'Layout', 'the tab to the left / right', 'across both halves\' strips · drag a tab onto the other half to move it there · tiled (⌘D, ⇧⌘D or Auto-tiling): past its strip\'s end, the tile that way by where it stands, at its first / last tab', ['alt:ArrowLeft', 'alt:ArrowRight']],
+  ['⌥⌘⇧←→', 'Layout', 'tiles: the tile the keys are in moved left / right', 'once tiled — ⌘D, ⇧⌘D or Settings › Terminal › Auto-tiling · the rest close over the room it left · two side by side trade places · ↑↓ the same up and down', ['shift:ArrowLeft', 'shift:ArrowRight']],
+  ['⌘D ⇧⌘D', 'Layout', 'split: a new zsh beside the tile the keys are in, or under it', 'as iTerm, Auto-tiling on or off · ⌘D cuts it side by side, ⇧⌘D one over the other, whatever its shape · the chat tiled from then on · in VS Code Web they are its own', ['cmd:KeyD', 'cmdshift:KeyD']],
+  ['⌥⌘⇧ + drag', 'Layout', 'tiles: a whole tile moved by the mouse', 'once tiled — ⌘D, ⇧⌘D or Auto-tiling: held, the pointer the move cursor (four arrows) · press anywhere on a tile and drag — onto another\'s middle or tabs its tabs join them, onto its outer quarter it goes to that side', []],
+  ['⌃⌥⌘T', 'Layout', 'the tab in front out into a tile of its own', 'once tiled — ⌘D, ⇧⌘D or Auto-tiling: cut from its tile along the longer side, as a new terminal is — a zsh, a page, the chat · ⌥⌘⇧T the other way, a zsh onto this tile', ['ctrlalt:KeyT']],
   ['⌃⌘←→', 'Layout', 'the tab to the left / right in this half or tile', 'its own strip alone, round from the end to the start · drag a tab onto another to move it there', ['ctrl:ArrowLeft', 'ctrl:ArrowRight']],
   ['⌘0', 'Layout', 'only this half — the other closes', 'with one half, the chat\'s size back to normal', ['cmd:Digit0']],
   ['⌥⌘B', 'Layout', 'hide the chat list, and show it again', 'the chat takes the whole width · the status bar\'s first button too', ['alt:KeyB']],
@@ -743,25 +743,24 @@ const CMDSHIFTKEYS = { KeyD: () => hotSplitTile('col') };
 // tile the keys are in — never a new tile, never a split.
 // ⌃⌘ (2026-11-25): the tabs of the half or tile the keys are in, its strip alone, round — ⌥⌘←→ go on into the next tile.
 const CTRLKEYS = { ArrowLeft: () => hotStripTab(-1), ArrowRight: () => hotStripTab(1) };
-// ⌃⌥⌘ (2026-11-25): ⌃⌥⌘T, the tab in front out into a tile of its own — with Auto-tiling on.
+// ⌃⌥⌘ (2026-11-25): ⌃⌥⌘T, the tab in front out into a tile of its own — with tiles about (tilesOn).
 const CTRLALTKEYS = { KeyT: hotUntab };
 
-// The tiles' own keys are no keys while they have nothing to do (2026-11-25): ⌘D ⇧⌘D with the setting off, ⌥⌘⇧←→ but
+// The tiles' own keys are no keys while they have nothing to do (2026-11-25): ⌃⌥⌘T with no tiles about, ⌥⌘⇧←→ but
 // tiled — the key goes on, to a page or the browser, and the app forwards none of them (`tiles`, Keys.swift's tileKeys).
+// ⌘D ⇧⌘D are ever the board's (2026-12-10, iTerm's split), but in VS Code Web, whose own they stay (Keys.swift).
 const keyLive = (code, mods) =>
   mods === 'ctrlalt'
-    ? !!prefs.autoTile
-    : code === 'KeyD' && (mods === 'cmd' || mods === 'cmdshift')
-      ? !!prefs.autoTile
-      : mods === 'shift' && (code === 'ArrowLeft' || code === 'ArrowRight')
-        ? tileKeysOn()
-        : true;
+    ? tilesOn(state.sessions.get(state.current))
+    : mods === 'shift' && (code === 'ArrowLeft' || code === 'ArrowRight')
+      ? tileKeysOn()
+      : true;
 
-// …and the app's forwarder knows which (`tiles`, Keys.swift): `on` the setting, `arrows` ⌥⌘⇧←→ while they move a
-// tile (2026-11-26: tileKeysOn — the column split too, else a pane page keeps them). Posted on a change of either,
-// from applySplit — every change of split or chat goes through it — and the switch.
+// …and the app's forwarder knows which (`tiles`, Keys.swift): `on` the chat's tiles about (tilesOn), `arrows` ⌥⌘⇧←→
+// while they move a tile (2026-11-26: tileKeysOn — the column split too, else a pane page keeps them). Posted on a
+// change of either, from applySplit — every change of split or chat goes through it — and the switch.
 const postTiles = () => {
-  const on = !!prefs.autoTile;
+  const on = tilesOn(state.sessions.get(state.current));
   const arrows = tileKeysOn();
 
   if (!inApp || (postTiles.on === on && postTiles.arrows === arrows)) return;

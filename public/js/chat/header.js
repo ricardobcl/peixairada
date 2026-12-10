@@ -261,7 +261,7 @@ function renderHead(session) {
     session.cwd && onZed()
       ? `<button class="hmi" id="zedBtn" title="${ZED_TIP}">${ICON.zed}<span class="lbl">its folder in Zed</span><span class="k">⌥⌘V</span></button>`
       : '',
-    prefs.autoTile && isSplit(session)
+    tilesOn(session) && isSplit(session)
       ? `<button class="hmi" id="tidyBtn" title="Every tile back in order, even cuts: Claude's on the left, each next one the left or top half of the room left, so the bigger tiles sit left and up — each keeps its tabs">${ICON.tidy}<span class="lbl">tidy the tiles</span><span class="k"></span></button>`
       : '',
     // what a tab's × does, for the tabs that lose their strip alone in a half (2026-09-28) — ⌘W with the keys in it

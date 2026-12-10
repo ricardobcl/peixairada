@@ -500,10 +500,10 @@ export default async function (ctx) {
   await ctx.cmd('Digit0');
   await ctx.waitFor(`window.peix.state().split === false`, { what: 'one half again' });
 
-  // the switch off: ⌘D and ⌥⌘⇧← are no keys of the board's (they go on, to a page or the browser), ⌥⌘↑↓ the list's
+  // the switch off, one half: ⌥⌘⇧← and ⌃⌥⌘T are no keys of the board's (they go on, to a page or the browser), ⌥⌘↑↓ the
+  // list's. ⌘D ⇧⌘D cut all the same (2026-12-10): split-keys.mjs
   await ctx.evaluate(`document.querySelector('#autoTile').click()`);
   ctx.assert.equal((await ctx.peix('prefs()')).autoTile, false, 'the setting is off');
-  ctx.assert.equal(await ctx.cmd('KeyD'), true, '⌘D left alone');
   ctx.assert.equal(await shift('ArrowLeft'), true, '⌥⌘⇧← left alone');
   ctx.assert.equal(await ctrlAlt('KeyT'), true, '⌃⌥⌘T left alone');
   ctx.assert.equal(await ctx.peix('state().tiles'), null, 'nothing cut');

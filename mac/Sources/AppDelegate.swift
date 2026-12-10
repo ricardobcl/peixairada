@@ -32,9 +32,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, WKScri
   /// drawer beside a page (2026-10-14).
   var paneTarget: String? { paneFocus ?? paneShownKeys.first }
   static let paneViewsMax = 8
-  // Auto-tiling's keys (2026-11-25) — ⌘D, ⇧⌘D, ⌥⌘⇧←→, ⌃⌥⌘T — forwarded (Keys.swift) only while the page says the
-  // setting is on (`tiles`): off, VS Code Web keeps them. ⌥⌘⇧←→ only while they move a tile, the column split too
-  // (2026-11-26, `arrows`): one half, they are VS Code's column-select.
+  // The tiles' keys (2026-11-25) — ⌥⌘⇧←→, ⌃⌥⌘T — forwarded (Keys.swift) only while the page says the chat's tiles are
+  // about (`tiles`: Auto-tiling on, or the chat cut by ⌘D / ⇧⌘D, 2026-12-10): else a page keeps them. ⌥⌘⇧←→ only while
+  // they move a tile, the column split too (2026-11-26, `arrows`): one half, they are VS Code's column-select. ⌘D ⇧⌘D
+  // are forwarded from any page but VS Code Web's (hotkeyCode's `editor`).
   static var tileKeys = false
   static var tileArrows = false
   // A press or a key of the user's in a page (2026-11-06): what a page may hand to another app follows one (PaneDelegate's
