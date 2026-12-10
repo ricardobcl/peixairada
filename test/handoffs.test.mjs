@@ -276,6 +276,13 @@ test(
         handoff.body.text,
         /^Another chat of mine, folded into this one[\s\S]*Two PRs mentioned[\s\S]*Take it in, then wait for what I ask next\.$/,
       );
+
+      // a fold ticked plainly, as the page did before 2026-12-10: done for good from the next boot, its PRs forgotten
+      await srv.post(`api/sessions/${chatA.id}/done`, { done: true });
+      assert.equal((await chatOf(srv, chatA.id)).forGood, false, 'a plain tick, as given');
+      await srv.restart();
+      await waitFor(async () => (await chatOf(srv, chatA.id))?.done, { what: 'the folded chat back, done' });
+      assert.equal((await chatOf(srv, chatA.id)).forGood, true, "the fold's own tick made one for good");
     } finally {
       await srv.stop();
     }

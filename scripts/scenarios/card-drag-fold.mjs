@@ -370,7 +370,7 @@ export default async function (ctx) {
     );
 
     ctx.assert.equal(out.box.title, 'Fold one chat into another?', 'a question');
-    ctx.assert.deepEqual(out.box.chats, ['repo-aTwo PRs mentionedthen done', 'TPlain chatgets it, unsent']);
+    ctx.assert.deepEqual(out.box.chats, ['repo-aTwo PRs mentionedthen done for good', 'TPlain chatgets it, unsent']);
     ctx.assert.equal(out.box.off, false, 'Fold, once there is something to confirm');
     await unchanged('the box up');
     await ctx.settle();
@@ -439,8 +439,8 @@ export default async function (ctx) {
     );
 
     await ctx.waitFor(
-      `(s => s?.done && s.links?.some(l => l.k === 'fold' && l.dir === 'out' && l.id === ${sid(chatB.id)}))(window.peix.session(${sid(chatA.id)}))`,
-      { timeout: 10_000, what: 'the first chat done, tied to it' },
+      `(s => s?.done && s.forGood && s.links?.some(l => l.k === 'fold' && l.dir === 'out' && l.id === ${sid(chatB.id)}))(window.peix.session(${sid(chatA.id)}))`,
+      { timeout: 10_000, what: 'the first chat done for good, tied to it' },
     );
 
     const term = (await ctx.peix(`session(${sid(chatB.id)})`)).terminal;

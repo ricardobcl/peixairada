@@ -323,6 +323,15 @@ export function loadState() {
 
     setLinkIdx(null);
 
+    // A chat folded into another is done for good (2026-12-10): its work, PRs and all, goes on there. One folded before
+    // was ticked plainly, and a move on one of its PRs brought it back: the fold's own tick (a minute of the tie at most)
+    // is made one for good. A tick of yours later is yours, as it was given.
+    for (const link of chatLinks) {
+      const tick = Date.parse(doneMarks[link.from]) - Date.parse(link.at);
+
+      if (link.k === 'fold' && tick >= 0 && tick < 60_000) forGoodMarks[link.from] = doneMarks[link.from];
+    }
+
     if (st.lunch && typeof st.lunch === 'object' && typeof st.lunch.day === 'string') {
       lunchDay = {
         ...lunchDay,

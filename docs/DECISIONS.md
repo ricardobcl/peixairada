@@ -230,6 +230,8 @@ the repo.
 
 - (2026-12-10) Split, every half and tile shows its tab strip, one tab or many: the tab is the handle to drag it by and
   says what the tile holds.
+- (2026-12-10) A chat folded into another is done for good, its PRs forgotten: its work goes on in the other, and a
+  move on one of them brought the folded chat back.
 - (2026-12-10) ⌘D / ⇧⌘D split as in iTerm whatever Auto-tiling says; a chat cut that way is tiled and the tile keys
   are its own. A split made the classic way (a tab beside the chat, ⌘2) stays two halves: ⌥⌘↑↓ walk the list there.
   In VS Code Web ⌘D / ⇧⌘D are its own.

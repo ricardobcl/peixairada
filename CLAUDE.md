@@ -163,6 +163,7 @@ npm run scenarios                   # all of them, one at a time, with a verdict
 * **A PR's turn** (`prTurn`, pure) is `you` when someone else moved after your last word or review. Bots are nobody.
   A move un-ticks every chat that names the PR (`turn.movedAt`) and alerts the chat touched last. A round let go
   (`waiveTurn`) holds until the next move. A chat done for good is `forgotten(s)`: its PRs never un-tick or alert it.
+  A fold ticks its chat for good (`foldGo`; one ticked plainly before, at boot). → `handoffs.test.mjs`
   → `pr-turn.test.mjs`, `let-go.mjs`
 * **A PR's history** (`prLogs`) merges events by id; a short or stale look removes nothing. A round closes `answered`
   only by your word after the move. → `pr-rounds.test.mjs`, `pr-ledger.test.mjs`

@@ -233,7 +233,8 @@ async function foldOpen(source, target) {
   $('#hoTitle').textContent = 'Fold one chat into another?';
 
   $('#hoChats').innerHTML =
-    hoChat(source, '<span class="hx">then done</span>') + hoChat(target, '<span class="hx">gets it, unsent</span>');
+    hoChat(source, '<span class="hx">then done for good</span>') +
+    hoChat(target, '<span class="hx">gets it, unsent</span>');
 
   const textArea = $('#hoText');
 
@@ -244,7 +245,7 @@ async function foldOpen(source, target) {
   $('#hoWhere').hidden = true;
 
   hoSay(
-    `Typed into “${target.title}”'s drawer${drawerOf(target) ? '' : ', resumed here for it,'} and not sent: read it there, and ⏎ sends it. “${source.title}” is then ticked done, tied to it.`,
+    `Typed into “${target.title}”'s drawer${drawerOf(target) ? '' : ', resumed here for it,'} and not sent: read it there, and ⏎ sends it. “${source.title}” is then done for good, tied to it: its PRs go on there.`,
   );
 
   $('#hoKeys').innerHTML = '<kbd>⌘⏎</kbd>fold<kbd>esc</kbd>';
@@ -279,5 +280,6 @@ async function foldGo(a0, b0, text) {
   if (unt) throw new Error(`Not typed into “${target.title}”: ${unt} — “${source.title}” as it was`);
   if (state.current === target.id) focusTerm();
   await api('POST', `/api/sessions/${source.id}/fold`, { into: target.id });
-  tickDone(source.id, true, $('#shead'));
+  // for good (2026-12-10): its work, PRs and all, goes on in the other — a move on one of them brought it back
+  tickDone(source.id, true, $('#shead'), null, true);
 }

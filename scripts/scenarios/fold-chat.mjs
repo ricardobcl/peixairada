@@ -50,7 +50,7 @@ export default async function (ctx) {
     `({ title: document.querySelector('#hoTitle').textContent, chats: [...document.querySelectorAll('#hoChats .hochat')].map(e => e.textContent), say: document.querySelector('#hoSay').textContent, go: document.querySelector('#hoGo').textContent })`,
   );
 
-  ctx.assert.deepEqual(out.box.chats, ['repo-aTwo PRs mentionedthen done', 'TPlain chatgets it, unsent']);
+  ctx.assert.deepEqual(out.box.chats, ['repo-aTwo PRs mentionedthen done for good', 'TPlain chatgets it, unsent']);
   ctx.assert.match(out.box.say, /not sent: read it there, and ⏎ sends it/);
   await ctx.settle();
   await ctx.shot('1-box');
@@ -74,8 +74,8 @@ export default async function (ctx) {
   ctx.assert.equal(out.unsent, 'what day is it?', 'typed, not sent');
 
   await ctx.waitFor(
-    `(s => s?.done && s.links?.some(l => l.k === 'fold' && l.dir === 'out' && l.id === ${sid(plain.id)}))(window.peix.session(${sid(twoPrs.id)}))`,
-    { timeout: 10_000, what: 'the first chat done, tied to it' },
+    `(s => s?.done && s.forGood && s.links?.some(l => l.k === 'fold' && l.dir === 'out' && l.id === ${sid(plain.id)}))(window.peix.session(${sid(twoPrs.id)}))`,
+    { timeout: 10_000, what: 'the first chat done for good — its PRs forgotten —, tied to it' },
   );
 
   out.into = await ctx.evaluate(`window.peix.session(${sid(plain.id)}).links`);
