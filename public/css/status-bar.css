@@ -24,9 +24,44 @@
   letter-spacing: 0.7px;
 }
 #sbar .uhd span:last-child {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   text-transform: none;
   letter-spacing: 0;
   font-weight: 500;
+}
+/* ask now, past any wait (2026-12-10): the header's ↻, turning while it asks */
+#sbar .uref {
+  display: inline-grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: var(--r-1);
+  background: var(--ctl);
+  color: var(--muted);
+  cursor: pointer;
+}
+#sbar .uref:hover {
+  background: var(--ctl-hi);
+  color: var(--ink);
+}
+#sbar .uref.busy {
+  cursor: progress;
+}
+#sbar .uref .ic {
+  width: 12px;
+  height: 12px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+#sbar .uref.busy .ic {
+  animation: upgspin 1.1s linear infinite;
 }
 #sbar .uerr {
   font-size: var(--fs-xs);

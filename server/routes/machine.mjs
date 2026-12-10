@@ -132,8 +132,11 @@ const trackingState = () => ({
  *  (`/history?key=`, 2026-12-01); and each chat's four token counts since `?since=` (ms; the week's start, which the
  *  page has from the usage), else the last seven days. */
 export async function usageRoute(req, res, url, path) {
-  if (req.method === 'GET' && path === '/api/usage') {
-    const { code, body } = await planUsage();
+  // the numbers; POSTed to …/refresh, asked now, past every wait (2026-12-10: the panel's ↻)
+  const refresh = req.method === 'POST' && path === '/api/usage/refresh';
+
+  if ((req.method === 'GET' && path === '/api/usage') || refresh) {
+    const { code, body } = await planUsage({ force: refresh });
 
     return json(res, code, code === 200 ? { ...body, samples: usageSamples(body.windows) } : body);
   }

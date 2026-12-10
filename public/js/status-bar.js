@@ -931,6 +931,11 @@ $('#sbar').addEventListener('click', event => {
     return;
   } // the panel's graph: which window
 
+  if (event.target.closest('.upan [data-uref]')) {
+    loadUsage(true);
+    return;
+  } // ask now, past any wait (2026-12-10)
+
   if (event.target.closest('.upan [data-track]')) {
     bar.open = false;
     renderBar();
