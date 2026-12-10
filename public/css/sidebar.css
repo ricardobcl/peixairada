@@ -51,7 +51,7 @@
   background: color-mix(in srgb, var(--ink) 25%, transparent);
 }
 /* split, the halves meet at a hairline too, and the one with the keys says so by a faint edge of the chat's colour
-     (the strip's tab says it as well; a lone half has no strip) */
+     (the strip's tab says it as well) */
 :root[data-layout='sidebar'] main.tiles.split #groups {
   padding: var(--float-h, 0px) 0 0;
 }

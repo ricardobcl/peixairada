@@ -3,7 +3,7 @@
 // overlay right in the window's, and the title bar's inset between them, which only the app has. So every way a page's
 // place crosses the bridge: a window, the fill and back; a window resized; the board zoomed (the rects × the zoom); side
 // by side and one over the other; a page in each half and one alone. And every way a page gets there: a link, a page's
-// new window, the editor's (2026-10-21: it followed in the editor's own view, which has no strip).
+// new window, the editor's (2026-10-21: it followed in the editor's own view).
 import { paintStrips, placer } from '../../lib/paneplace.mjs';
 
 export const meta = {};
@@ -106,8 +106,8 @@ export default async function (ctx) {
   await ctx.js(`document.querySelector('#settings').close(); return true`);
   await placed('a dialog gone', one, MAGENTA);
 
-  // The editor's new window (2026-10-21): the editor alone on the right has no strip, so a page followed in its view had
-  // no address and no way back. It is a tab beside the editor, and the strip comes back with it.
+  // The editor's new window (2026-10-21): a page followed in the editor's own view had no address and no way back. It
+  // is a tab beside the editor's, on the strip every half has (2026-12-10).
   await ctx.openChat(two.id);
   await ctx.key('KeyE');
 
@@ -118,9 +118,9 @@ export default async function (ctx) {
   );
 
   ctx.assert.equal(
-    await ctx.js(`return document.querySelector(${JSON.stringify('#ptabsB')}).classList.contains('lone')`),
+    await ctx.js(`return document.querySelector(${JSON.stringify('#ptabsB')}).getBoundingClientRect().height > 0`),
     true,
-    'the editor alone has no strip',
+    'the editor alone has its strip',
   );
 
   const fromEditor = ctx.solid(BLUE);

@@ -8,9 +8,8 @@
 // (peixPaneUrl), shown without its scheme, edited by a click (2026-10-27: ⏎ loads it in that view, esc or a blur puts it
 // back), and remembered per page across tab switches.
 // Since 2026-09-25 each half's strip lists its own tabs — claude on the left, the pages and the zsh on the right —
-// and a page dragged onto the left half is up there, beside the one on the right. Since 2026-09-28 a half whose one
-// tab is not a web page has no strip (claude alone on the left, the editor alone on the right), a
-// page alone keeps its strip for the address; a click on a page tells the board its half has the keys
+// and a page dragged onto the left half is up there, beside the one on the right. Every half has its strip, one tab or
+// many (2026-12-10: claude alone on the left, the editor alone on the right); a click on a page tells the board its half has the keys
 // (peixPaneFocus); ⌥⌘W closes the tab the keys are in, and ··· closes the editor. Since 2026-10-11 (the studies' Q5) the
 // page in front is its own address: its tab grows into the field, ‹ › ↻ ↗ inside it, and a page behind wears its name;
 // since 2026-10-20 a copy button beside ↻ copies the address whole, whatever is selected in it, and the copy is said
@@ -58,10 +57,11 @@ export default async function (ctx) {
 
   const onTab = () => ctx.evaluate(`document.querySelector(${STRIP}).hidden ? 'hidden' : window.peix.state().tab`);
 
-  const lone = () =>
+  // whether each half shows its strip (2026-12-10: split, every half does, one tab or many)
+  const shown = () =>
     ctx
       .evaluate(
-        `JSON.stringify(['#ptabs', '#ptabsB'].map(id => document.querySelector(id).classList.contains('lone')))`,
+        `JSON.stringify(['#ptabs', '#ptabsB'].map(id => { const e = document.querySelector(id); return !e.hidden && e.getBoundingClientRect().height > 0; }))`,
       )
       .then(JSON.parse);
 
@@ -96,8 +96,8 @@ export default async function (ctx) {
     'each half holds its own tabs',
   );
 
-  ctx.assert.deepEqual(await strips(), [[], ['gh']], 'claude alone has no strip; a page alone keeps its own');
-  ctx.assert.deepEqual(await lone(), [true, false], 'the left one has none');
+  ctx.assert.deepEqual(await strips(), [['chat'], ['gh']], 'each half its strip, claude alone too');
+  ctx.assert.deepEqual(await shown(), [true, true], 'both shown');
   ctx.assert.equal(out.one.tabs.length, 1);
 
   ctx.assert.match(
@@ -472,8 +472,8 @@ export default async function (ctx) {
 
   ctx.assert.deepEqual(
     out.five,
-    [[], ['shell', 'gh', 'gh', 'ide']],
-    'five tabs: claude on the left, alone and so with no strip, the rest on the right',
+    [['chat'], ['shell', 'gh', 'gh', 'ide']],
+    'five tabs: claude on the left, alone on its strip, the rest on the right',
   );
 
   out.zsh = await lastPane();
@@ -621,11 +621,11 @@ export default async function (ctx) {
 
   ctx.assert.deepEqual(
     await strips(),
-    [['chat', 'gh'], []],
-    "the PR is the left strip's now, and the editor alone on the right has no strip",
+    [['chat', 'gh'], ['ide']],
+    "the PR is the left strip's now, and the editor alone on the right's",
   );
 
-  ctx.assert.deepEqual(await lone(), [false, true], 'the right one has none');
+  ctx.assert.deepEqual(await shown(), [true, true], 'the editor alone keeps its strip');
 
   ctx.assert.equal(
     await ctx.evaluate(`!!document.querySelector('.ptab.ghost, .grp.drop, body.tabdrag')`),
@@ -654,7 +654,12 @@ export default async function (ctx) {
   const rule = await ctx.evaluate(`Math.round(document.querySelector('#ptabsB').getBoundingClientRect().bottom)`);
 
   ctx.assert.equal(both.panes[1].top, rule, "the editor starts under its half's rule — the strip's room is the page's");
-  ctx.assert.ok(both.panes[1].top < both.panes[0].top, 'higher than the PR beside it, under a whole strip');
+
+  ctx.assert.ok(
+    Math.abs(both.panes[1].top - both.panes[0].top) <= 1,
+    'level with the PR beside it, both under a strip',
+  );
+
   out.split = both;
   await ctx.shot('split');
 
@@ -693,7 +698,7 @@ export default async function (ctx) {
     "the page in the editor's half, on a tab of its own",
   );
 
-  ctx.assert.deepEqual(await lone(), [false, false], "…so that half has its strip, with the page's address");
+  ctx.assert.deepEqual(await shown(), [true, true], "…its strip with the page's address");
   ctx.assert.equal(await ctx.peix('state().focusG'), 1, "the keys on the new tab, as a browser's");
 
   const opened = await lastPane();
@@ -719,7 +724,7 @@ export default async function (ctx) {
     what: 'the page closed, the editor in front again',
   });
 
-  ctx.assert.deepEqual(await lone(), [false, true], 'the editor alone again, no strip');
+  ctx.assert.deepEqual(await shown(), [true, true], 'the editor alone again, its strip kept');
 
   // the chat dragged onto the right half: the transcript goes with its tab, and the PR alone on the left keeps its
   // strip — its address is worth the room
@@ -736,7 +741,7 @@ export default async function (ctx) {
     "each strip lists what was dragged into it, in the chat's order",
   );
 
-  ctx.assert.deepEqual(await lone(), [false, false], 'a page alone keeps its strip');
+  ctx.assert.deepEqual(await shown(), [true, true], 'a page alone keeps its strip');
   ctx.assert.ok(await ctx.evaluate(`!!document.querySelector('#ptabs .purl')`), '…with the address in it');
   ctx.assert.equal(await ctx.peix('state().focusG'), 1, 'the keys followed the drop into the right half');
 
@@ -773,7 +778,7 @@ export default async function (ctx) {
 
   ctx.assert.deepEqual(await strips(), [['chat', 'ide'], []], 'one strip: the chat and the editor');
 
-  // ··· closes the editor — the × a lone editor's half does not show
+  // ··· closes the editor, as its tab's × would
   await ctx.evaluate(`document.querySelector('#moreBtn').click()`);
 
   ctx.assert.ok(

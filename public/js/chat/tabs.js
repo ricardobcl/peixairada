@@ -389,12 +389,7 @@ function tileSizes(session, tree) {
   const stripH = Math.max(0, ...terms.map(term => $(term.el.tabs).offsetHeight)) || STRIP_H;
   const gs = groupsOf(session);
 
-  const strip = group => {
-    if (!gs.includes(group)) return false;
-    const ks = keysIn(session, group);
-
-    return ks.length !== 1 || isPageTab(ks[0]) || isBlankTab(ks[0]); // renderTabs' .lone, the other way round
-  };
+  const strip = group => gs.includes(group) && (isSplit(session) || keysIn(session, group).length > 1); // renderTabs' hidden, the other way round
 
   const out = {};
 
@@ -597,9 +592,9 @@ function placeLog(session, place) {
 // a tab goes across by being dragged there. The left half's strip hides while the chat is one tab and nothing is
 // split, as it always did; an empty half's shows, since it is where a tab is dropped. While there are two, each
 // strip ends in the ⨯ that closes *its* half (⌘W closes the one the keys are in). With a page's tab on, ‹ › ↻ ↗ for
-// its view at the right, and the address it is at. A half whose one tab is not a web page — claude, the zsh, the
-// editor — has no strip at all (.lone, 2026-09-28): ⌥⌘W and the ··· menu close what its × would
-// have, ⌘W and ⌘0 the half, and ⌥⌘1 / ⌥⌘2 against ⌘1 / ⌘2 turn it.
+// its view at the right, and the address it is at. Split, every half and tile has its strip, one tab or many
+// (2026-12-10): the tab is where it is dragged from and what says what the tile holds, and every strip the same height
+// so the keys moving resizes no terminal.
 function renderTabs(session, place = placeOf(session)) {
   const two = isSplit(session);
 
@@ -615,14 +610,11 @@ function renderTabs(session, place = placeOf(session)) {
     const cur = place[group];
     const keys = session ? keysIn(session, group) : group ? [] : ['chat'];
 
-    const lone = two && keys.length === 1 && !isPageTab(keys[0]) && !isBlankTab(keys[0]); // a page's or a blank tab's strip is its address
-
     $(tm.el.grp).classList.toggle('on', group === focusG);
     el.hidden = group === 0 ? !two && keys.length < 2 : false;
     $(tm.el.grp).classList.toggle('nostrip', el.hidden); // the floating header's rules read it — a class, not :has() (2026-10-13)
-    el.classList.toggle('lone', lone);
 
-    if (el.hidden || lone || (session ? !groupsOf(session).includes(group) : group > 0)) {
+    if (el.hidden || (session ? !groupsOf(session).includes(group) : group > 0)) {
       setHtml(el, '');
       el._on = null;
       continue;

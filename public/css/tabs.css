@@ -41,16 +41,6 @@
 .ptabs[hidden] {
   display: none;
 }
-/* A half holding one tab has nothing to choose between (2026-09-28): split, it has no strip — the tile's border says
-     which half the keys are in (a 2 px rule under the strip did, the accent under the keys, until tiles were the only
-     layout, 2026-10-14). A web page keeps its strip, for the address and ‹ › ↻ ↗; so does an empty half, where a tab is
-     dropped. */
-.ptabs.lone {
-  padding: 0;
-  height: 0;
-  border: 0;
-  overflow: hidden;
-}
 .ptab,
 .ptabgone {
   position: relative;

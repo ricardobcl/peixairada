@@ -20,8 +20,8 @@ export default async function (ctx) {
   await ctx.key('KeyT'); // ⌥⌘T: the zsh tab — the pane shows a shell now
 
   await ctx.waitFor(
-    `/^shell:/.test(window.peix.state().halves[1]) && document.querySelector('#ptabsB').classList.contains('lone')`,
-    { what: 'the zsh tab, in the half the split made — alone there, so a rule for a strip' },
+    `/^shell:/.test(window.peix.state().halves[1]) && document.querySelectorAll('#ptabsB .ptab').length === 1`,
+    { what: 'the zsh tab, in the half the split made, alone on its strip' },
   );
 
   await ctx.waitFor(`window.peix.session()?.shell && window.peix.state().termId === window.peix.session().shell.id`, {

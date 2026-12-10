@@ -302,11 +302,11 @@ export default async function (ctx) {
 
   out.half = await ctx
     .evaluate(
-      `JSON.stringify({ lone: document.querySelector('#ptabsB').classList.contains('lone'), keys: document.querySelector('#grpB').classList.contains('on') })`,
+      `JSON.stringify({ strip: document.querySelector('#ptabsB').getBoundingClientRect().height > 0, keys: document.querySelector('#grpB').classList.contains('on') })`,
     )
     .then(JSON.parse);
 
-  assert.deepEqual(out.half, { lone: true, keys: true }, 'its own half, the keys in it, no strip for one tab');
+  assert.deepEqual(out.half, { strip: true, keys: true }, 'its own half, the keys in it, its strip over it');
   out.rows = await rows();
 
   const yous = out.rows.filter(row => row.k === 'you');

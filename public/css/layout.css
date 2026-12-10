@@ -351,7 +351,7 @@ main.notch #chat.npad .shead {
 }
 /* Each half a tile of its own (2026-10-11, the studies' Q7): with tiles and two halves, 8 px round and between them —
      the divider is the gap — and each bordered as the tiles are, 30 % of the project's colour and whole on the half the
-     keys are in, so the rule under a strip has nothing left to say and a lone strip is nothing at all. */
+     keys are in, so the rule under a strip has nothing left to say. */
 main.tiles.split #groups {
   padding: 8px;
 }

@@ -326,12 +326,7 @@ export default async function (ctx) {
     `before: ${was}`,
   );
 
-  ctx.assert.equal(
-    (await ctx.evaluate(`document.querySelector('#groups > .grp[data-g="5"]').classList.contains('lone')`)) ||
-      (await ctx.peix('state().strips[5]')).length === 1,
-    true,
-    'tile 5 has one tab',
-  );
+  ctx.assert.equal((await ctx.peix('state().strips[5]')).length === 1, true, 'tile 5 has one tab');
 
   const fiveTab = (await ctx.peix('state().strips[5]'))[0];
   const oneTabs = await ctx.peix('state().strips[1]');

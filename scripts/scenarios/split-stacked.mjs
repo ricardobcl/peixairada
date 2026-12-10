@@ -3,8 +3,7 @@
 // it side by side, ⌥⌘1 on a side-by-side one turns it stacked, and neither re-attaches a terminal; the divider lies
 // across and drags up and down into a pref of its own; the layout is the chat's, follows it back, and outlives its
 // split, so a tab opening beside the chat later comes back stacked; ⌘0 and ⌘W close halves the same way either way.
-// Since 2026-09-28 a half with one tab that is not a web page has no strip, so ◫ / ⊟ are on an empty half's strip only
-// — the keys turn the rest — and the zsh's × is the ··· menu's (or ⌥⌘W).
+// Every half has its strip, one tab or many (2026-12-10), ◫ / ⊟ behind its ⋯; the zsh ends by ··· too (or ⌥⌘W).
 export const meta = { server: true, fake: true, fixture: 'auto' };
 
 const halves = ctx => ctx.peix('state().halves').then(keys => keys.map(key => key && key.split(':')[0])); // a zsh's tab is shell:<its id>
@@ -110,14 +109,14 @@ export default async function (ctx) {
   ctx.assert.deepEqual(
     await ctx
       .evaluate(
-        `JSON.stringify(['#ptabs', '#ptabsB'].map(id => { const e = document.querySelector(id); return [e.classList.contains('lone'), Math.round(e.getBoundingClientRect().height)]; }))`,
+        `JSON.stringify(['#ptabs', '#ptabsB'].map(id => { const e = document.querySelector(id); return [e.querySelectorAll('.ptab').length, Math.round(e.getBoundingClientRect().height)]; }))`,
       )
       .then(JSON.parse),
     [
-      [true, 0],
-      [true, 0],
+      [1, 38],
+      [1, 38],
     ],
-    'one tab in each half: no strip over either',
+    'one tab in each half: a strip over each, one height',
   );
 
   await ctx.shot('stacked');
@@ -137,8 +136,8 @@ export default async function (ctx) {
 
   ctx.assert.deepEqual(
     { dir: shape.dir, cursor: shape.cursor, turn: shape.turn },
-    { dir: 'row', cursor: 'col-resize', turn: null },
-    'a row again, the divider upright — and no ⊟, neither half having a strip',
+    { dir: 'row', cursor: 'col-resize', turn: 'over' },
+    'a row again, the divider upright — and ⊟ behind the strip’s ⋯ to turn it back',
   );
 
   ctx.assert.ok(
@@ -259,7 +258,7 @@ export default async function (ctx) {
   await fits(ctx);
   await ctx.shot('remembered');
 
-  // ··· ends the zsh — the × its half has no strip for — the keys come back to claude, and the split the board made
+  // ··· ends the zsh, as its tab's × would — the keys come back to claude, and the split the board made
   // for the zsh folds with it
   await ctx.evaluate(`document.querySelector('#moreBtn').click()`);
   await ctx.evaluate(`document.querySelector('#hmenu #shellEndBtn').click()`);

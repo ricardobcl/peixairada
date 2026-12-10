@@ -308,7 +308,8 @@ npm run scenarios                   # all of them, one at a time, with a verdict
   is derived from `keysIn(s, g)`, so a gone key falls away. Claude keeps the first half (`splitChat()`).
 * **A closed tab folds as `.ptabgone`, never a `.ptab`**, so tab counts count real ones. It carries a copy of `.paddr`;
   a selector never takes `.paddr` alone. A zsh closed by × lingers with `exited` set; wait on that.
-* **A half whose one tab is not a web page has no strip** (`.lone`), so moving the keys resizes no terminal.
+* **Split, every half and tile has its strip**, one tab or many, all one height, so moving the keys resizes no
+  terminal (`renderTabs`, `tileSizes`). One half, the strip hides while the chat is its only tab.
 * **A zoomed half hides the other without unsplitting**: its terminal is not resized (`fitTerm` reads no size from a
   hidden body). → `half-zoom.mjs`
 * **Per-chat maps** (`tabs`, `splits`, `state.paneGh`…) are pruned on each snapshot, carried across a /clear

@@ -95,7 +95,7 @@ export default async function (ctx) {
   await ctx.evaluate(`document.querySelectorAll('.note').forEach(n => n.remove())`);
   await ctx.key('KeyT');
   await ctx.waitFor(`/^shell:/.test(window.peix.state().halves[1])`, { what: 'the zsh tab, in the right half' });
-  // the tab the keys are on — in the right half, since the second tab split the column; alone there, it has no strip
+  // the tab the keys are on — in the right half, since the second tab split the column; alone there on its strip
   const onTab = () => ctx.peix('state().tab');
 
   out.split = {

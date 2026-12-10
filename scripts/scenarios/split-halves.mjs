@@ -1,13 +1,13 @@
 // ⌘2 splits the chat column in two and ⌘1 / ⌘2 move the keys between the halves (2026-09-22). What this keeps
 // honest: a tab lives in exactly one half, both halves can hold a live terminal at the same time, ⌘W on the chat leaves
 // the half the keys were not in, and ⌘0 leaves the one they are in (with nothing split it is the chat's size again). Since
-// 2026-09-25 a split always puts claude in the left half, whatever the column was showing. Since 2026-09-28 a half
-// whose one tab is not a web page has no strip — the tile's border says where the keys are —
-// and ⌥⌘W closes the tab the keys are in; an empty half keeps its strip (the drop, and ⋯ for ⊟ ⨯). A tab dragged across
+// 2026-09-25 a split always puts claude in the left half, whatever the column was showing. Every half has its strip,
+// one tab or many, all one height (2026-12-10); ⌥⌘W closes the tab the keys are in; an empty half's strip is the drop,
+// and ⋯ for ⊟ ⨯. A tab dragged across
 // is pane-tabs.mjs's: a page gives a half the second tab a drag starts from. The strip's family (2026-10-11, the studies'
 // Q1/Q5/Q7): its controls 26 px, radius 6; the half's ⊟ ⨯ out beside ⋯ on a click, folded as the pointer leaves; and
 // each half a pane of its own — a hairline round each, the project's colour on the half with the keys, a 5 px rule
-// between them (the sidebar's; the tiles' 8 px gap and 2 px borders until 2026-11-01), a lone strip nothing at all.
+// between them (the sidebar's; the tiles' 8 px gap and 2 px borders until 2026-11-01).
 export const meta = { server: true, fake: true, fixture: 'auto' };
 
 const halves = ctx => ctx.peix('state().halves').then(keys => keys.map(key => key && key.split(':')[0])); // a zsh's tab is shell:<its id>
@@ -19,11 +19,11 @@ const strips = ctx =>
     )
     .then(JSON.parse);
 
-// each strip: none (.lone) or a strip, and how tall
+// how tall each strip is
 const rules = ctx =>
   ctx
     .evaluate(
-      `JSON.stringify(['#ptabs', '#ptabsB'].map(id => (e => ({ lone: e.classList.contains('lone'), h: Math.round(e.getBoundingClientRect().height) }))(document.querySelector(id))))`,
+      `JSON.stringify(['#ptabs', '#ptabsB'].map(id => Math.round(document.querySelector(id).getBoundingClientRect().height)))`,
     )
     .then(JSON.parse);
 
@@ -45,22 +45,14 @@ export default async function (ctx) {
   ctx.assert.deepEqual(await halves(ctx), ['chat', null], 'one half, on the chat');
   ctx.assert.equal(await ctx.evaluate(`document.querySelector('#grpB').hidden`), true, 'no second half yet');
 
-  // ⌘2 splits, and the keys land in the right half — which has nothing to show yet, and says so; claude alone in the
-  // left half has no strip, the empty half keeps its own
+  // ⌘2 splits, and the keys land in the right half — which has nothing to show yet, and says so; each half its strip,
+  // claude's alone in the left too
   await ctx.cmd('Digit2');
   await ctx.waitFor(`window.peix.state().split === true`, { what: 'the split' });
   ctx.assert.equal(await ctx.peix('state().focusG'), 1, '⌘2 put the keys in the right half');
   ctx.assert.deepEqual(await halves(ctx), ['chat', null], 'the chat stayed on the left');
   ctx.assert.ok((await shown(ctx)).empty, 'the empty half says what would fill it');
-  const stripRules = await rules(ctx);
-
-  ctx.assert.deepEqual(
-    stripRules.map(rule => rule.lone),
-    [true, false],
-    'claude alone has no strip; the empty half keeps its strip',
-  );
-
-  ctx.assert.equal(stripRules[0].h, 0, 'nothing at all where it would be');
+  ctx.assert.deepEqual(await rules(ctx), [38, 38], 'claude alone has its strip, the empty half too');
 
   ctx.assert.equal(
     await ctx.evaluate(
@@ -102,15 +94,15 @@ export default async function (ctx) {
 
   ctx.assert.deepEqual(
     [tiled.borders, tiled.gap, tiled.rule, tiled.on[0]],
-    [['1px', '1px'], 5, 0, 'rgba(0, 0, 0, 0)'],
-    `each half a hairline, 5 px between, the lone strip nothing — ${JSON.stringify(tiled)}`,
+    [['1px', '1px'], 5, 38, 'rgba(0, 0, 0, 0)'],
+    `each half a hairline, 5 px between, its strip over each — ${JSON.stringify(tiled)}`,
   );
 
   ctx.assert.match(tiled.on[1], /^color\(srgb|^rgb/, 'the half with the keys in its colour');
   ctx.assert.notEqual(tiled.on[0], tiled.on[1], 'the half with the keys whole, the other faint');
   await ctx.shot('tiled');
 
-  // ⌥⌘T opens the zsh in the half the keys are in: two live terminals, side by side, and no strip over either
+  // ⌥⌘T opens the zsh in the half the keys are in: two live terminals, side by side, each under its strip
   await ctx.key('KeyT');
 
   await ctx.waitFor(
@@ -126,16 +118,8 @@ export default async function (ctx) {
     'each half holds its own tab',
   );
 
-  ctx.assert.deepEqual(await strips(ctx), [[], []], 'one tab each: neither strip lists anything');
-
-  ctx.assert.deepEqual(
-    (await rules(ctx)).map(rule => [rule.lone, rule.h]),
-    [
-      [true, 0],
-      [true, 0],
-    ],
-    'neither has a strip',
-  );
+  ctx.assert.deepEqual(await strips(ctx), [['chat'], ['shell']], 'one tab each: each strip lists it');
+  ctx.assert.deepEqual(await rules(ctx), [38, 38], 'both strips, one height');
 
   const two = await shown(ctx);
 
@@ -188,12 +172,6 @@ export default async function (ctx) {
     await ctx.evaluate(`document.querySelector('#grpB').hidden`),
     true,
     'and its right half is not even there',
-  );
-
-  ctx.assert.equal(
-    await ctx.evaluate(`document.querySelector('#ptabs').classList.contains('lone')`),
-    false,
-    'and no rule where its strip would be',
   );
 
   await ctx.openChat(chat.id);
@@ -249,11 +227,7 @@ export default async function (ctx) {
   ctx.assert.deepEqual(await halves(ctx), ['shell', null], 'the half the keys were not in is what stayed');
   ctx.assert.deepEqual(await strips(ctx), [['chat', 'shell'], []], 'one half with two tabs: its strip lists both');
 
-  ctx.assert.equal(
-    await ctx.evaluate(`document.querySelector('#ptabs').classList.contains('lone')`),
-    false,
-    'a whole strip, not none',
-  );
+  ctx.assert.equal((await rules(ctx))[0], 38, 'a whole strip');
 
   // ⌘2 again, from the zsh alone: claude takes the left half back and the zsh goes beside it (2026-09-25), the keys
   // staying on the zsh
@@ -267,7 +241,7 @@ export default async function (ctx) {
   ctx.assert.equal(await ctx.peix('state().focusG'), 1, 'the keys stay on the zsh, now in the right half');
 
   // ⌥⌘W there ends the zsh (2026-09-28) — the
-  // keys go back to claude, and a split asked for by hand keeps its half, empty, with its strip back
+  // keys go back to claude, and a split asked for by hand keeps its half, empty, its strip the drop
   await ctx.key('KeyW');
 
   await ctx.waitFor(`!window.peix.session().shell || window.peix.session().shell.exited !== null`, {
@@ -281,11 +255,7 @@ export default async function (ctx) {
   ctx.assert.equal(await ctx.peix('state().split'), true, 'the split asked for by hand stays');
   ctx.assert.equal(await ctx.peix('state().focusG'), 0, 'the keys went back to claude');
 
-  ctx.assert.deepEqual(
-    (await rules(ctx)).map(rule => rule.lone),
-    [true, false],
-    'the empty half has its strip again',
-  );
+  ctx.assert.deepEqual(await rules(ctx), [38, 38], 'both strips still there');
 
   ctx.assert.ok(
     (await ctx.server.terminals()).every(term => !term.shell || term.exited !== null),
