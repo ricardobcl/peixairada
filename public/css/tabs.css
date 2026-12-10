@@ -449,6 +449,11 @@ body.tiledrag * {
 .ptabs .nav.gclose:hover {
   color: var(--needs);
 }
+/* A strip's + (2026-12-10), after its last tab: another of the kind in front, a zsh or a page, on that strip */
+.ptabs .pnew .ic {
+  width: 14px;
+  height: 14px;
+}
 /* …and the half's ◫ ⨯ behind a ⋯ at the strip's end (Q5): a click puts them out beside it, the pointer leaving the
      strip folds them again (.gopen) */
 .ptabs .gmore {
@@ -484,7 +489,7 @@ body.tiledrag * {
   display: flex;
   gap: 2px;
 }
-.ptabs :is(.nav, .gmore) {
+.ptabs :is(.nav, .gmore, .pnew) {
   flex: none;
   width: 26px;
   height: 26px;
@@ -497,7 +502,7 @@ body.tiledrag * {
   color: var(--muted);
   cursor: pointer;
 }
-.ptabs :is(.nav, .gmore):hover {
+.ptabs :is(.nav, .gmore, .pnew):hover {
   color: var(--ink);
   background: var(--ctl);
 }

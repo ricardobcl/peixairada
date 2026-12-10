@@ -731,7 +731,13 @@ function renderTabs(session, place = placeOf(session)) {
                             )
                           : tab(key, 'VS Code', `${session.cwd} in VS Code Web · ⌥⌘E`, 'Close the editor', ICON.vscode),
       )
-      .join('')}${two && !keys.length ? '<span class="pdrop">drop a tab here</span>' : ''}</div>${half}`;
+      .join('')}${two && !keys.length ? '<span class="pdrop">drop a tab here</span>' : ''}${
+      plusKind(session, cur) === 'page'
+        ? `<button class="pnew" title="A new tab here — an address, or words to search · ⌘T">${ICON.plus}</button>`
+        : plusKind(session, cur) === 'shell'
+          ? `<button class="pnew" title="Another ${shName()} here, a tab beside this one · ⌘T">${ICON.plus}</button>`
+          : ''
+    }</div>${half}`;
 
     // the strip moves (2026-10-11): what it held is read before it is drawn anew, for tabMotion — only when it will be
     const prev =
@@ -999,6 +1005,8 @@ $('#groups').addEventListener('click', event => {
     focusGroup(half);
     return hotTidy();
   } // the tile whose ⋯ it is: the keys' tile, next after claude's
+
+  if (event.target.closest('.pnew')) return plusTab(session, half);
 
   if (event.target.closest('.gturn')) {
     if (!isTiled(session)) return stackSplit(session, !stacked.has(session.id));

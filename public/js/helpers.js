@@ -101,6 +101,7 @@ const ICON = {
   tidy: '<svg class="ic st" viewBox="0 0 16 16" aria-hidden="true"><rect x="2.5" y="2.5" width="11" height="11" rx="2"/><path d="M8 2.5v11M8 8h5.5M10.75 8v5.5M8 10.75h2.75"/></svg>',
   close:
     '<svg class="ic st" viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 4.5 11.5 11.5M11.5 4.5 4.5 11.5"/></svg>',
+  plus: '<svg class="ic st" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3.5v9M3.5 8h9"/></svg>', // a strip's + (2026-12-10)
   // the card's ✓ (2026-10-11; the text glyph before): a stroke, so a tick can draw it
   tick: '<svg class="ic tk" viewBox="0 0 16 16" aria-hidden="true"><path d="M3.4 8.5 6.5 11.5 12.6 4.8"/></svg>',
   // done for good's ✕ (2026-10-11): a stroke like the ✓, which it stands in for while ⌥ is held over it

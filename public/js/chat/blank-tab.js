@@ -1,10 +1,10 @@
 // ---- a blank tab: ⌘T on a page (2026-10-13) ----------------------------------------------------------------------
 /** A blank tab, in front where a new tab goes, the keys in its address. */
-function openBlank(session) {
+function openBlank(session, cut) {
   const blank = { n: ++blankSeq, q: '', sel: 0 };
 
   blanks.set(session.id, [...(blanks.get(session.id) || []), blank]);
-  openNewTab(session, `new:${blank.n}`);
+  openNewTab(session, `new:${blank.n}`, cut); // `here`: on the keys' strip (a strip's +)
   syncTerm(session);
   focusBoard();
   focusTerm();

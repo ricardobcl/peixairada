@@ -208,6 +208,23 @@ function hotNewTab() {
   startShell(session, true);
 }
 
+/** A strip's kind for its + (2026-12-10): the tab in front a zsh, a page or a blank tab — what there can be more of. */
+function plusKind(session, key) {
+  if (!session) return null;
+  return isPageTab(key) || isBlankTab(key) ? 'page' : isShellTab(key) && !isVimTab(session, key) ? 'shell' : null;
+}
+
+/** The +: a new tab of the kind in front on that strip, on it — never a tile, nor the other half (⌥⌘⇧T's `here`). */
+function plusTab(session, group) {
+  focusGroup(group);
+  const kind = plusKind(session, tabOf(session));
+
+  if (kind === 'page') return openBlank(session, 'here');
+  if (kind !== 'shell') return;
+  focusBoard();
+  startShell(session, true, 'here');
+}
+
 function hotGh() {
   const session = state.sessions.get(state.current);
 
