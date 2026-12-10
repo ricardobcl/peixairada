@@ -115,7 +115,8 @@ async function hoGo() {
     const from = ho.ids.slice();
 
     $('#handoff').close();
-    return newChat(cwd, null, { prompt: text, from });
+    if (await newChat(cwd, null, { prompt: text, from })) mergedDone(from);
+    return;
   }
 
   if (ho.mode === 'fold') {

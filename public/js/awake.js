@@ -101,7 +101,8 @@ function leaveChat(head = NO_CHAT.head, log = NO_CHAT.log, color = null) {
 // A new chat has no session until claude registers; the server ties the two by pid and says so
 // over SSE, at which point the pane switches to it. `task` names a launcher of the folder's Taskfile (newChatIn).
 // `more` (2026-10-31, a merge): `{prompt, from}` — the handoff you started, and the chats it merges — the server picks
-// the new chat's id and says it, so the column opens on it at once.
+// the new chat's id and says it, so the column opens on it at once. What the server answered once the chat started,
+// else nothing (2026-12-10, for the merge's ticks).
 async function newChat(cwd, task = null, more = null) {
   if (isHidden(cwd)) showProject(cwd); // working in a folder again is the plainest way of saying it belongs on the board
 
@@ -133,7 +134,7 @@ async function newChat(cwd, task = null, more = null) {
   if (box && !box.isConnected) {
     note($('#shead'), `Cloned — the new chat in ${folderName(cwd)} is on the list`);
     renderBoard();
-    return;
+    return started;
   }
 
   leaveChat(
@@ -147,4 +148,5 @@ async function newChat(cwd, task = null, more = null) {
   renderBoard();
   attachTerm(curTerm(), started.terminal);
   if (started.sessionId) openSession(started.sessionId); // an id the board picked: no registry to wait on
+  return started;
 }

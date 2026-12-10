@@ -113,17 +113,21 @@ export default async function (ctx) {
   ctx.assert.equal(out.cards[plain.id.slice(0, 8)], 'merged');
   ctx.assert.equal(out.cards[twoPrs.id.slice(0, 8)], 'merged');
 
+  await ctx.waitFor(`[${sid(plain.id)}, ${sid(twoPrs.id)}].every(id => window.peix.session(id)?.forGood)`, {
+    what: 'the old chats done for good, as the server says',
+  });
+
   out.oldStay = await ctx.evaluate(
-    `[${sid(plain.id)}, ${sid(twoPrs.id)}].map(id => (s => ({ done: s.done, alive: s.alive }))(window.peix.session(id)))`,
+    `[${sid(plain.id)}, ${sid(twoPrs.id)}].map(id => (s => ({ done: s.done, forGood: s.forGood, alive: s.alive }))(window.peix.session(id)))`,
   );
 
   ctx.assert.deepEqual(
     out.oldStay,
     [
-      { done: false, alive: false },
-      { done: false, alive: false },
+      { done: true, forGood: true, alive: false },
+      { done: true, forGood: true, alive: false },
     ],
-    'the old chats stay as they were',
+    'the old chats done for good: their PRs go on in the new one',
   );
 
   await ctx.evaluate(`document.querySelector('#moreBtn').click()`);

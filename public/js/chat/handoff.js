@@ -137,6 +137,16 @@ const mergePick = (picked = [], back = null) =>
     ...(back && { back }),
   });
 
+/** The chats a merge took in, done for good once the new chat is up (2026-12-10), as a fold's: their work, PRs and all,
+ *  goes on there, and a move on one of their PRs brought them back. One at work stays as it is: a tick ends its claude. */
+function mergedDone(ids) {
+  for (const id of ids) {
+    const session = state.sessions.get(id);
+
+    if (session && !session.forGood && canTick(session)) tickDone(id, true, $('#shead'), null, true);
+  }
+}
+
 async function mergeOpen(ids) {
   const list = ids.map(id => state.sessions.get(id)).filter(Boolean);
 
@@ -145,7 +155,13 @@ async function mergeOpen(ids) {
 
   Object.assign(ho, { mode: 'merge', ids: list.map(session => session.id) });
   $('#hoTitle').textContent = `Merge ${list.length} chats into a new chat`;
-  $('#hoChats').innerHTML = list.map(session => hoChat(session)).join('');
+
+  $('#hoChats').innerHTML = list
+    .map(session =>
+      hoChat(session, `<span class="hx">${canTick(session) ? 'then done for good' : 'at work: stays'}</span>`),
+    )
+    .join('');
+
   const textArea = $('#hoText');
 
   textArea.value = '';
@@ -161,7 +177,7 @@ async function mergeOpen(ids) {
   $('#hoWhere').hidden = false;
 
   hoSay(
-    'A new chat starts in a drawer, in that folder, with this as its first prompt. The chats stay as they are, each tied to it.',
+    `A new chat starts in a drawer, in that folder, with this as its first prompt. The chats are then done for good, each tied to it: their PRs go on there.${list.some(session => !canTick(session)) ? ' One at work stays as it is.' : ''}`,
   );
 
   $('#hoKeys').innerHTML = '<kbd>⌘⏎</kbd>start<kbd>esc</kbd>';
