@@ -23,45 +23,74 @@
   text-transform: uppercase;
   letter-spacing: 0.7px;
 }
+#sbar .uhd {
+  align-items: center;
+}
 #sbar .uhd span:last-child {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 2px;
   text-transform: none;
   letter-spacing: 0;
   font-weight: 500;
 }
-/* ask now, past any wait (2026-12-10): the header's ↻, turning while it asks */
-#sbar .uref {
-  display: inline-grid;
+/* a card's own buttons over the bar (2026-12-11): a glyph in its line, no fill at rest, adding no height to it — the
+   usage's ↻ and its settings, and every card's */
+.cib {
+  display: grid;
+  flex: none;
   place-items: center;
-  width: 18px;
-  height: 18px;
+  width: 22px;
+  height: 22px;
+  margin: -5px -5px -5px 0;
   padding: 0;
   border: 1px solid transparent;
-  border-radius: var(--r-1);
-  background: var(--ctl);
+  border-radius: var(--r-3);
+  background: none;
   color: var(--muted);
+  font: inherit;
   cursor: pointer;
 }
-#sbar .uref:hover {
-  background: var(--ctl-hi);
+.cib:hover {
+  background: var(--ctl);
   color: var(--ink);
 }
-#sbar .uref.busy {
-  cursor: progress;
+.cib:disabled {
+  opacity: 0.45;
+  cursor: default;
 }
-#sbar .uref .ic {
+.cib .ic {
   width: 12px;
   height: 12px;
   fill: none;
   stroke: currentColor;
-  stroke-width: 1.6;
+  stroke-width: 1.5;
   stroke-linecap: round;
   stroke-linejoin: round;
 }
+/* ask now, past any wait (2026-12-10): the head's ↻, turning while it asks */
+#sbar .uref.busy {
+  cursor: progress;
+}
 #sbar .uref.busy .ic {
   animation: upgspin 1.1s linear infinite;
+}
+/* the foot (2026-12-11): the credits' small print, then Settings › Usage */
+#sbar .ufoot {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 22px;
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+}
+#sbar .ufoot .ucred {
+  flex: 1;
+  padding-top: 0;
+  border-top: 0;
+}
+#sbar .ufoot .cib {
+  margin: -4px -4px -4px auto;
 }
 #sbar .uerr {
   font-size: var(--fs-xs);

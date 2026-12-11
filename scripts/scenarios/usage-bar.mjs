@@ -733,6 +733,22 @@ export default async function (ctx) {
   await ctx.evaluate(`document.querySelector('#slist').click()`);
   ctx.assert.equal((await bar(ctx)).open, false, 'a click elsewhere too');
 
+  // the bar's own ground is elsewhere too (2026-12-11: only past the bar before), and its foot's ⚙ is Settings › Usage
+  await click();
+  await ctx.evaluate(`document.querySelector('#sbRight .clock').click()`);
+  ctx.assert.equal((await bar(ctx)).open, false, 'a click on the bar beside it');
+  await click();
+  await ctx.evaluate(`document.querySelector('#sbar .upan [data-uset]').click()`);
+  await ctx.waitFor(`document.querySelector('#settings').open`, { what: 'Settings, from the foot' });
+
+  ctx.assert.deepEqual(
+    [(await bar(ctx)).open, await ctx.evaluate(`document.querySelector('#stUsage').getAttribute('aria-selected')`)],
+    [false, 'true'],
+    'the panel away, Settings on Usage',
+  );
+
+  await ctx.evaluate(`document.querySelector('#settings').close()`);
+
   // A cap in money (2026-10-08): its ring alone, and in its row the amounts, the month's clock ticked
   await ctx.evaluate(`sessionStorage.setItem('usageMode', 'cap')`);
   await ctx.reload();
@@ -1288,7 +1304,7 @@ export default async function (ctx) {
   out.refreshed = await bar(ctx);
   out.refreshAsked = JSON.parse(await ctx.evaluate(`JSON.stringify(window.__usage)`));
   ctx.assert.deepEqual([out.refreshAsked.refresh, out.refreshAsked.method], [1, 'POST'], 'one ask, a POST');
-  ctx.assert.match(out.refreshed.head, /^asked \d\d:\d\d$/);
+  ctx.assert.match(out.refreshed.head, /^as of \d\d:\d\d$/);
   ctx.assert.equal(out.refreshed.err, null, 'the error gone');
   await click();
 
