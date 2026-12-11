@@ -14,6 +14,8 @@ the repo.
 
 ## Open
 
+- (2026-12-10) The usage endpoint answered three or four 401s in a quarter of an hour with a 429 and an hour's
+  Retry-After, twice; what else counts toward it is still unknown.
 - (2026-12-05) Opening a long chat for the first time reads its whole transcript; reading the tail first is still to do.
 - (2026-12-03) A theme of your own can't hold the hand-set tokens some built-ins use (Softened, Flashbang, Black), so a
   duplicate of one loses them.
@@ -83,6 +85,8 @@ the repo.
 
 ## Decided against
 
+- (2026-12-10) Renewing Claude Code's login from the board with its refresh token: it writes under `~/.claude` and
+  rotates the token out from under Claude Code.
 - (2026-12-07) A per-chat toggle for merged PRs: only chats that pile PRs up need it. Unlinking merged PRs: a
   reviewer's chat would lose its record.
 - (2026-12-05) Holding the old card until the ✓ finishes drawing: the move redraws the card and the mark with it.
@@ -228,6 +232,9 @@ the repo.
 
 ## Standing decisions
 
+- (2026-12-10) The board only reads Claude Code's login. One past its `expiresAt`, or one a 401 refused, is not sent
+  until Claude Code has a new one. The usage panel's ↻ is the one ask past every wait: the interval, a 429's
+  Retry-After and an expired login.
 - (2026-12-10) Split, every half and tile shows its tab strip, one tab or many: the tab is the handle to drag it by and
   says what the tile holds.
 - (2026-12-10) A chat folded into another, or merged into a new one, is done for good, its PRs forgotten: its work goes

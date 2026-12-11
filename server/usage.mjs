@@ -1,4 +1,5 @@
 // Claude plan usage: the numbers /usage shows, from the OAuth usage endpoint with Claude Code's own token.
+import { createHash } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { dbOpen, dbWhyNot, dropValue, keepValue, keptValue, migrate, stmt, tx } from './db.mjs';
@@ -12,9 +13,13 @@ import { CLAUDE_DIR, execFileP } from './env.mjs';
 // or ~/.claude/.credentials.json elsewhere. It is used for that one request and never leaves this process:
 // the browser gets percentages and reset times. The second thing here that talks to the network, after gh.
 // USAGE=off disables the route (no keychain prompt, no call); an answer is kept for the poll's interval (2026-12-03).
-/** The OAuth token and the plan it is for, or why there is none: { token, plan } | { why }. The plan (2026-12-01) is
- *  the record's `subscriptionType` — an Enterprise seat's extra usage resets as documented (`usageWindows`).
- *  @returns {Promise<{ token?: string, plan?: string | null, why?: string }>} */
+// A login past its `expiresAt`, or one the endpoint refused, is never sent (2026-12-10, `loginHeld`): the board only reads
+// the token, Claude Code renews it when a chat of yours runs, and the endpoint answers a few 401s in a row with a 429 and
+// an hour's Retry-After — which outlived the renewal by most of it.
+/** The OAuth token, the plan it is for and when it runs out, or why there is none: { token, plan, expiresAt } | { why }.
+ *  The plan (2026-12-01) is the record's `subscriptionType` — an Enterprise seat's extra usage resets as documented
+ *  (`usageWindows`); `expiresAt` (ms) when Claude Code's login runs out (2026-12-10).
+ *  @returns {Promise<{ token?: string, plan?: string | null, expiresAt?: number | null, why?: string }>} */
 async function oauthToken() {
   const parse = raw => {
     try {
@@ -22,7 +27,11 @@ async function oauthToken() {
       const token = oauth?.accessToken;
 
       return typeof token === 'string' && token
-        ? { token, plan: typeof oauth.subscriptionType === 'string' ? oauth.subscriptionType : null }
+        ? {
+            token,
+            plan: typeof oauth.subscriptionType === 'string' ? oauth.subscriptionType : null,
+            expiresAt: Number.isFinite(oauth.expiresAt) ? oauth.expiresAt : null,
+          }
         : null;
     } catch {
       return null;
@@ -313,16 +322,22 @@ export function usageWindows(usage, { plan = null, at = Date.now() } = {}) {
  *  2026-12-02) a minute, never doubled.
  *  The numbers (while the usage is kept) and a wait are kept in the database, so a restart answers them and asks only
  *  when it is due: a boot's ask came 40 s after the last server's, and was refused. Each failure is logged. */
-const last = { at: 0, code: 0, body: null }; // the last ask's answer
+const last = { at: 0, code: 0, body: null, held: false }; // the last ask's answer; `held`, nothing asked (2026-12-10)
 let good = null; // { at, body }: the last answer with the numbers
 let askAfter = 0; // a failure's wait: no ask before
 let askFails = 0;
 let refusals = 0; // of those, the ones the endpoint answered: only they double the wait
-let usageAsk = null;
+let usageAsk = null; // the ask in flight (`.forced`: the panel's ↻)
+let refusedLogin = null; // the login the endpoint refused (a 401), by `loginId`: never sent again (2026-12-10)
 const RETRY_MAX_MS = 60 * 60_000; // a Retry-After is honoured up to an hour
 const OFFLINE_RETRY_MS = 60_000; // no network: asked again this often
+const LOGIN_LOOK_MS = 60_000; // a login held: read again this often for Claude Code's renewal — a file, no call
 
-const retryAt = () => (askAfter > Date.now() ? { retryAt: new Date(askAfter).toISOString() } : {});
+/** A login told from another without keeping it: a renewal is a new token. */
+const loginId = token => createHash('sha256').update(token).digest('hex').slice(0, 16);
+
+// a held answer asked nothing, so it has no "asking again at" — the page asks at its interval, the server's poll each minute
+const retryAt = () => (askAfter > Date.now() && !last.held ? { retryAt: new Date(askAfter).toISOString() } : {});
 
 /** What the route answers now: the last ask's; that one failed, the numbers before it with why they are old. */
 function answerNow() {
@@ -345,49 +360,76 @@ function askDue(now = Date.now()) {
   return reset || now - last.at >= usagePollMs();
 }
 
-export function planUsage() {
-  if (process.env.USAGE === 'off') {
-    return Promise.resolve({ code: 503, body: { error: 'usage disabled (USAGE=off)', off: true } });
-  } // off: the page hides its bar
+/** `force` (2026-12-10, the panel's ↻): asked now, past the interval, a failure's wait — a Retry-After too — and a login
+ *  held; after the ask in flight, or with the forced one under way. USAGE=off still answers nothing. */
+export async function planUsage({ force = false } = {}) {
+  // off: the page hides its bar
+  if (process.env.USAGE === 'off') return { code: 503, body: { error: 'usage disabled (USAGE=off)', off: true } };
 
-  if (!usageAsk && !askDue()) return Promise.resolve(answerNow());
+  if (force) {
+    while (usageAsk && !usageAsk.forced) await usageAsk.catch(() => {}); // one call at a time
+  } else if (!usageAsk && !askDue()) return answerNow();
 
-  return (usageAsk ??= askUsage()
-    .then(answer => {
-      noteAnswer(answer);
-      return answerNow();
-    })
-    .finally(() => {
-      usageAsk = null;
-    }));
+  if (!usageAsk) {
+    usageAsk = askUsage({ force })
+      .then(answer => {
+        noteAnswer(answer);
+        return answerNow();
+      })
+      .finally(() => {
+        usageAsk = null;
+      });
+
+    usageAsk.forced = force;
+  }
+
+  return usageAsk;
 }
 
-/** An answer of askUsage's, kept: the numbers, or a failure and the wait before the next ask.
- *  @param {{ code: number, body: Record<string, unknown>, retryMs?: number | null, said?: string, offline?: boolean }} answer */
-function noteAnswer({ code, body, retryMs, said, offline }) {
+/** An answer of askUsage's, kept: the numbers, or a failure and the wait before the next ask — or a login held, nothing
+ *  asked (2026-12-10).
+ *  @param {{ code: number, body: Record<string, unknown>, retryMs?: number | null, said?: string, offline?: boolean,
+ *    held?: boolean, refused?: string | null }} answer */
+function noteAnswer({ code, body, retryMs, said, offline, held, refused }) {
   const now = Date.now();
+  const before = last.held && last.body?.error;
 
-  Object.assign(last, { at: now, code, body });
+  Object.assign(last, { at: now, code, body, held: !!held });
 
   if (code === 200) {
-    if (askFails) console.error(`[peixairada] usage API: answered again, after ${askFails} failed in a row`);
+    if (askFails || before) {
+      console.error(`[peixairada] usage API: answered again${askFails ? `, after ${askFails} failed in a row` : ''}`);
+    }
+
     good = { at: now, body };
     askFails = 0;
     refusals = 0;
     askAfter = 0;
+    refusedLogin = null;
     keepSamples(body);
     keepAsk();
     return;
   }
 
+  // a login held (2026-12-10): nothing was sent, so nothing failed — read again in a minute, logged once
+  if (held) {
+    askAfter = now + Math.min(LOGIN_LOOK_MS, usagePollMs());
+    keepAsk();
+    if (before !== body.error) console.error(`[peixairada] usage API: not asked — ${body.error}`);
+    return;
+  }
+
   askFails++;
   if (!offline) refusals++;
+  if (refused) refusedLogin = refused;
 
   // no network (2026-12-02): asked again a minute on, every minute, so the numbers are back as soon as it is — a call
-  // that never left the Mac costs the endpoint nothing, and doubles nothing
-  const backOff = offline
-    ? Math.min(OFFLINE_RETRY_MS, usagePollMs())
-    : Math.min(30 * 60_000, usagePollMs() * 2 ** Math.min(Math.max(refusals, 1) - 1, 4));
+  // that never left the Mac costs the endpoint nothing, and doubles nothing. A login refused (2026-12-10): it is never
+  // sent again, so a minute on is only a look for Claude Code's next one
+  const backOff =
+    offline || refused
+      ? Math.min(OFFLINE_RETRY_MS, usagePollMs())
+      : Math.min(30 * 60_000, usagePollMs() * 2 ** Math.min(Math.max(refusals, 1) - 1, 4));
 
   askAfter = now + Math.min(RETRY_MAX_MS, Math.max(backOff, retryMs || 0));
   keepAsk();
@@ -402,7 +444,11 @@ function keepAsk() {
   try {
     if (good && tracked('usage')) keepValue('usage.answer', JSON.stringify(good.body), good.at);
     if (askAfter) {
-      keepValue('usage.wait', JSON.stringify({ fails: askFails, refusals, error: last.body?.error || '' }), askAfter);
+      keepValue(
+        'usage.wait',
+        JSON.stringify({ fails: askFails, refusals, error: last.body?.error || '', login: refusedLogin }),
+        askAfter,
+      );
     } else dropValue('usage.wait');
   } catch (error) {
     console.error('[peixairada] usage answer not kept', error.message);
@@ -428,24 +474,46 @@ function seedAsk() {
 
   const wait = keptValue('usage.wait');
 
-  if (wait && wait.at > Date.now()) {
+  if (wait) {
     try {
-      const { fails, refusals: refused, error } = JSON.parse(wait.value);
+      const { fails, refusals: refused, error, login } = JSON.parse(wait.value);
 
-      askAfter = wait.at;
-      askFails = Number(fails) || 1;
-      refusals = Number(refused ?? fails) || 0;
-      Object.assign(last, { at: Date.now(), code: 502, body: { error: String(error || 'the usage call failed') } });
+      // the login refused, read whatever the wait: a restart never sends it again (2026-12-10)
+      if (typeof login === 'string' && login) refusedLogin = login;
+
+      if (wait.at > Date.now()) {
+        askAfter = wait.at;
+        askFails = Number(fails) || 1;
+        refusals = Number(refused ?? fails) || 0;
+        Object.assign(last, { at: Date.now(), code: 502, body: { error: String(error || 'the usage call failed') } });
+      }
     } catch {
       // unreadable: no wait kept, asked at once
     }
   }
 }
 
-async function askUsage() {
-  const { token, why, plan } = await oauthToken();
+/** The login Claude Code has now, unless it is one not to send (2026-12-10): past its time, or the one refused.
+ *  @param {{ token?: string, expiresAt?: number | null }} login */
+function loginHeld({ token, expiresAt }) {
+  if (expiresAt != null && expiresAt <= Date.now()) {
+    return "Claude Code's login has expired — not asked till a chat of yours renews it";
+  }
+
+  return refusedLogin && loginId(token) === refusedLogin
+    ? "Claude Code's login was refused — not asked till it has a new one"
+    : null;
+}
+
+/** @param {{ force?: boolean }} [options] */
+async function askUsage({ force = false } = {}) {
+  const login = await oauthToken();
+  const { token, why, plan } = login;
 
   if (!token) return { code: 503, body: { error: why } };
+  const held = !force && loginHeld(login);
+
+  if (held) return { code: 503, body: { error: held }, held: true };
 
   try {
     const response = await fetch('https://api.anthropic.com/api/oauth/usage', {
@@ -463,6 +531,7 @@ async function askUsage() {
       return {
         code: response.status === 401 ? 503 : 502,
         body: { error: usage?.error?.message || `usage API: HTTP ${response.status}` },
+        refused: response.status === 401 ? loginId(token) : null, // never sent again (2026-12-10)
         retryMs: Number.isFinite(retryMs) && retryMs > 0 ? retryMs : null,
         said: [`HTTP ${response.status}`]
           .concat(

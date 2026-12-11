@@ -23,10 +23,12 @@ const { keptValue } = await import('../server/db.mjs');
 
 const calls = [];
 const replies = [];
+const sent = []; // each call's token
 
-globalThis.fetch = async url => {
+globalThis.fetch = async (url, options) => {
   assert.equal(String(url), 'https://api.anthropic.com/api/oauth/usage');
   calls.push(Date.now());
+  sent.push(options?.headers?.authorization?.replace(/^Bearer /, ''));
   const reply = replies.shift() ?? [500, {}, {}];
 
   if (typeof reply === 'function') return reply();
@@ -167,6 +169,159 @@ test('an answer it cannot read is a refusal, not no network: its wait doubles (2
   await sleep(Date.parse(answer.body.retryAt) - Date.now() + 20);
   replies.push(numbers(17)); // answered again: the next test starts from no refusal
   await planUsage();
+});
+
+// Claude Code's login, as Claude Code writes it: the token and when it runs out (2026-12-10)
+const login = (token, expiresAt) =>
+  writeFileSync(
+    join(process.env.CLAUDE_DIR, '.credentials.json'),
+    JSON.stringify({ claudeAiOauth: { accessToken: token, ...(expiresAt ? { expiresAt } : {}) } }),
+  );
+
+const EXPIRED = /Claude Code's login has expired/;
+const REFUSED = /Claude Code's login was refused/;
+
+const unauthorized = () => [
+  401,
+  { error: { message: 'OAuth access token has expired. Re-authenticate to continue.' } },
+  {},
+];
+
+test('a login past its time is never sent, nor one refused: no 429 for a token only Claude Code can renew (2026-12-10)', async () => {
+  await sleep(400); // past the last wait
+  replies.push(numbers(30));
+  await planUsage();
+  await sleep(320);
+
+  // expired: nothing sent, the numbers kept with why, no "asking again", read again an interval on — and never doubled
+  login('old-token', Date.now() - 1000);
+  const asked = calls.length;
+  let answer = await planUsage();
+
+  assert.equal(calls.length, asked, 'an expired login is not sent');
+  assert.deepEqual([answer.code, session(answer.body)], [200, 30], 'the numbers kept');
+  assert.match(answer.body.error, EXPIRED);
+  assert.equal(answer.body.retryAt, undefined, 'nothing is asked, so no "asking again at"');
+  assert.match(logs.at(-1), /usage API: not asked — Claude Code's login has expired/);
+  const said = logs.length;
+
+  for (let round = 0; round < 3; round++) {
+    await sleep(320);
+    answer = await planUsage();
+    assert.match(answer.body.error, EXPIRED);
+  }
+
+  assert.equal(calls.length, asked, 'still nothing sent');
+  assert.equal(logs.length, said, 'logged once');
+
+  // Claude Code renews it: asked at once, its new token
+  login('new-token', Date.now() + 8 * 3600e3);
+  await sleep(320);
+  replies.push(numbers(31));
+  answer = await planUsage();
+
+  assert.deepEqual(
+    [calls.length, sent.at(-1), session(answer.body), answer.body.error],
+    [asked + 1, 'new-token', 31, undefined],
+  );
+
+  assert.match(logs.at(-1), /usage API: answered again$/);
+
+  // refused before its time (revoked, signed out elsewhere): sent once, never again; asked an interval after the next one
+  await sleep(320);
+  replies.push(unauthorized());
+  answer = await planUsage();
+  assert.equal(calls.length, asked + 2);
+  assert.ok(Date.parse(answer.body.retryAt) - Date.now() <= 300, 'an interval on, not doubled');
+
+  for (let round = 0; round < 3; round++) {
+    await sleep(320);
+    answer = await planUsage();
+    assert.match(answer.body.error, REFUSED);
+  }
+
+  assert.equal(calls.length, asked + 2, 'the refused login is never sent again');
+
+  // …through a restart too
+  const after = await restart(3);
+
+  after.initUsageStore();
+  await sleep(320);
+  answer = await after.planUsage();
+  assert.equal(calls.length, asked + 2, 'nor by the next server');
+  assert.match(answer.body.error, REFUSED);
+
+  login('newer-token', Date.now() + 8 * 3600e3);
+  replies.push(numbers(32));
+  await sleep(320);
+  answer = await after.planUsage();
+  assert.deepEqual([calls.length, sent.at(-1), session(answer.body)], [asked + 3, 'newer-token', 32]);
+
+  // this file's own server answered again too, for the next test
+  await sleep(320);
+  replies.push(numbers(32));
+  await planUsage();
+});
+
+test('the panel’s ↻ asks now, past an hour’s Retry-After and an expired login, one call at a time (2026-12-10)', async () => {
+  await sleep(320);
+  replies.push(limited({ 'retry-after': '3600' }));
+  let answer = await planUsage();
+  const asked = calls.length;
+
+  assert.ok(Date.parse(answer.body.retryAt) - Date.now() > 3500e3, 'an hour’s wait');
+  assert.equal((await planUsage()).body.error, RATE, 'kept to it');
+  assert.equal(calls.length, asked);
+
+  replies.push(numbers(40));
+  answer = await planUsage({ force: true });
+  assert.deepEqual([calls.length, session(answer.body), answer.body.error], [asked + 1, 40, undefined], 'asked now');
+
+  // forced, an expired login is sent anyway: it is the endpoint's to say
+  login('stale-token', Date.now() - 1000);
+  replies.push(unauthorized());
+  answer = await planUsage({ force: true });
+  assert.deepEqual([calls.length, sent.at(-1)], [asked + 2, 'stale-token']);
+  assert.match(answer.body.error, /OAuth access token has expired/);
+
+  // two at once are one call; an ask in flight goes first, then the forced one
+  login('a-test-token');
+  let release;
+
+  replies.push(() => new Promise(resolve => (release = () => resolve(Response.json(numbers(41)[1])))));
+  const first = planUsage({ force: true });
+  const second = planUsage({ force: true });
+  const plain = planUsage();
+
+  await sleep(50);
+  assert.equal(calls.length, asked + 3, 'one call');
+  release();
+
+  assert.deepEqual(
+    (await Promise.all([first, second, plain])).map(one => session(one.body)),
+    [41, 41, 41],
+  );
+
+  assert.equal(calls.length, asked + 3);
+
+  const slow = new Promise(resolve => (release = resolve));
+
+  replies.push(async () => {
+    await slow;
+    return Response.json(numbers(43)[1]);
+  });
+
+  replies.push(numbers(44));
+  await sleep(320);
+  const plainFirst = planUsage();
+  const forced = planUsage({ force: true });
+
+  await sleep(50);
+  assert.equal(calls.length, asked + 4, 'the forced one waits for the ask in flight');
+  release();
+  assert.equal(session((await plainFirst).body), 43);
+  assert.equal(session((await forced).body), 44, 'then asks again');
+  assert.equal(calls.length, asked + 5);
 });
 
 test('a restart answers the last numbers and any wait it was in, and asks only when due', async () => {

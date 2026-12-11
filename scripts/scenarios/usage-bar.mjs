@@ -38,6 +38,8 @@ const STUB = chatId => `(() => {
       ? { windows: [{ resetsAt: soon(-4), points: [[ago(540), 2, 0], [ago(420), 20, 1], [ago(300), 41, 1]] }] } : { windows: [] });
     if (!String(u).includes('/api/usage')) return real(u, o);
     __usage.calls++;
+    // the panel's ↻ (2026-12-10): asked now, and answered — whatever the mode said before
+    if (String(u).includes('/api/usage/refresh')) Object.assign(__usage, { refresh: (__usage.refresh || 0) + 1, method: o?.method }), sessionStorage.setItem('usageMode', 'fresh');
     if (sessionStorage.getItem('usageMode') === 'fail') return answer({ error: 'keychain access refused (allow \`security\` when asked)' }, 503);
     // the review (2026-12-01): a month's cap resetting on a 31st, the month before it shorter; a cap of a period unknown
     const year = new Date().getUTCFullYear() + 1;
@@ -100,7 +102,7 @@ const bar = ctx =>
   return { shown: !!u, stale: !!u?.classList.contains('stale'), open: !!panel, title: u?.title || '', note: u?.querySelector('.unote')?.textContent || null,
     glyph: !!u?.querySelector('svg.ug'), nums: u ? [...u.querySelectorAll('.un > b')].map(b => b.textContent) : [],
     meters: u ? [...u.querySelectorAll('.m')].map(m => m.textContent) : [], said: u?.querySelector('.vh')?.textContent || null,
-    head: panel?.querySelector('.uhd span:last-child')?.textContent || null, err: panel?.querySelector('.uerr')?.textContent || null,
+    head: panel?.querySelector('.uhd span:last-child')?.textContent || null, refresh: panel?.querySelector('[data-uref]')?.getAttribute('aria-label') || null, err: panel?.querySelector('.uerr')?.textContent || null,
     verdict: panel ? [panel.querySelector('.uverd b')?.textContent || null, panel.querySelector('.uverd span')?.textContent || null] : null,
     rows: [...(panel?.querySelectorAll('.uw') || [])].map(row => { const bar = row.querySelector('.ubar'), tick = bar.querySelector('b');
       return { label: row.querySelector('.l1 .n').textContent, pct: row.querySelector('.l1 .p').textContent, reset: row.querySelector('.l3 span').textContent,
@@ -731,6 +733,22 @@ export default async function (ctx) {
   await ctx.evaluate(`document.querySelector('#slist').click()`);
   ctx.assert.equal((await bar(ctx)).open, false, 'a click elsewhere too');
 
+  // the bar's own ground is elsewhere too (2026-12-11: only past the bar before), and its foot's ⚙ is Settings › Usage
+  await click();
+  await ctx.evaluate(`document.querySelector('#sbRight .clock').click()`);
+  ctx.assert.equal((await bar(ctx)).open, false, 'a click on the bar beside it');
+  await click();
+  await ctx.evaluate(`document.querySelector('#sbar .upan [data-uset]').click()`);
+  await ctx.waitFor(`document.querySelector('#settings').open`, { what: 'Settings, from the foot' });
+
+  ctx.assert.deepEqual(
+    [(await bar(ctx)).open, await ctx.evaluate(`document.querySelector('#stUsage').getAttribute('aria-selected')`)],
+    [false, 'true'],
+    'the panel away, Settings on Usage',
+  );
+
+  await ctx.evaluate(`document.querySelector('#settings').close()`);
+
   // A cap in money (2026-10-08): its ring alone, and in its row the amounts, the month's clock ticked
   await ctx.evaluate(`sessionStorage.setItem('usageMode', 'cap')`);
   await ctx.reload();
@@ -1223,6 +1241,22 @@ export default async function (ctx) {
   out.none = await bar(ctx);
   ctx.assert.match(out.none.note, /keychain access refused/);
 
+  // …and a click on it is why, with the ↻ (2026-12-10): no numbers is no reason for no panel
+  await click();
+  out.nonePanel = await bar(ctx);
+  ctx.assert.equal(out.nonePanel.head, 'no numbers yet');
+  ctx.assert.match(out.nonePanel.err, /keychain access refused/);
+  ctx.assert.equal(out.nonePanel.refresh, 'Ask for the plan usage now');
+
+  await ctx.shot(
+    '2a-none-panel',
+    await ctx.evaluate(
+      `(r => ({ x: Math.max(0, r.left - 10), y: Math.max(0, r.top - 10), width: r.width + 20, height: r.height + 20 }))(document.querySelector('#sbar .sbpanel').getBoundingClientRect())`,
+    ),
+  );
+
+  await click();
+
   await ctx.shot(
     '2-error',
     await ctx.evaluate(
@@ -1259,6 +1293,19 @@ export default async function (ctx) {
     ),
   );
 
+  // The ↻ asks now, past the server's wait (2026-12-10): a POST, the panel "asking…" till it is in, then the new numbers
+  ctx.assert.equal(out.limited.refresh, 'Ask for the plan usage now');
+  await ctx.evaluate(`document.querySelector('#sbar .upan [data-uref]').click()`);
+
+  await ctx.waitFor(`!document.querySelector('#sbar .us')?.classList.contains('stale')`, {
+    what: 'the numbers asked for now',
+  });
+
+  out.refreshed = await bar(ctx);
+  out.refreshAsked = JSON.parse(await ctx.evaluate(`JSON.stringify(window.__usage)`));
+  ctx.assert.deepEqual([out.refreshAsked.refresh, out.refreshAsked.method], [1, 'POST'], 'one ask, a POST');
+  ctx.assert.match(out.refreshed.head, /^as of \d\d:\d\d$/);
+  ctx.assert.equal(out.refreshed.err, null, 'the error gone');
   await click();
 
   // A plan with no model's own week (2026-12-03): the glyph, the session's pie in the week's ring, their two numbers

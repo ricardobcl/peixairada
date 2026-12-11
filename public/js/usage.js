@@ -11,7 +11,7 @@
 const uEvery = () => (state.usagePoll === 60 ? 'hour' : `${state.usagePoll || 2} min`);
 
 const usageEveryMs = () => (state.usagePoll || 2) * 60e3;
-const usage = { data: null, err: '', retryAt: null, off: false, at: 0, busy: false };
+const usage = { data: null, err: '', retryAt: null, off: false, at: 0, busy: false, refreshing: false };
 
 // A reset to the minute (2026-12-01): the endpoint gives a window's reset a fraction of a second either side of the
 // hour — 21:59:59.930 in one answer, 22:00:00.232 in the next —, which cut to the minute read 21:59 where Claude says
@@ -928,7 +928,7 @@ function drawUsagePanel() {
 
   const which =
     had &&
-    ['data-ug', 'data-ugs', 'data-ugspan', 'data-ugfit', 'data-track', 'data-uopen', 'data-utable']
+    ['data-ug', 'data-ugs', 'data-ugspan', 'data-ugfit', 'data-track', 'data-uopen', 'data-utable', 'data-uref']
       .filter(name => had.hasAttribute(name))
       .map(name => `[${name}="${CSS.escape(had.getAttribute(name))}"]`)[0];
 
@@ -943,23 +943,38 @@ function drawUsagePanel() {
   }
 }
 
-/** The status bar's panel. */
+/** Ask now (2026-12-10): past the interval, the server's wait after a failure — a Retry-After too — and a login it
+ *  holds back; aria-disabled while it asks, so the keys stay on it. */
+const uRefresh = () =>
+  `<button type="button" class="cib uref${usage.refreshing ? ' busy' : ''}" data-uref title="Ask for the numbers now, past any wait" aria-label="Ask for the plan usage now"${usage.refreshing ? ' aria-disabled="true"' : ''}>${ICON.reload}</button>`;
+
+const uErrHtml = () =>
+  usage.err
+    ? `<div class="uerr">${esc(usage.err)}${usage.retryAt ? ` · asking again ${esc(uWhenAt(usage.retryAt))}` : ''}</div>`
+    : '';
+
+/** The status bar's panel; with no numbers yet, why, and the ↻ (2026-12-10). */
 function usagePanel() {
   const ws = usage.data?.windows || [];
 
-  if (!ws.length) return '';
+  if (!ws.length) {
+    return usage.err && !usage.off
+      ? `<div class="sbpanel upan"><div class="uhd"><span>plan usage</span><span>${usage.refreshing ? 'asking…' : 'no numbers yet'}${uRefresh()}</span></div>${uErrHtml()}</div>`
+      : '';
+  }
+
   const verdict = uVerdict(ws.filter(win => !uGrant(win)));
 
   const order = [...ws].sort(
     (one, two) => (one.key === 'five_hour' ? -1 : two.key === 'five_hour' ? 1 : 0) || +uGrant(one) - +uGrant(two),
   );
 
-  const asked = usage.data.fetchedAt ? hhmm(usage.data.fetchedAt) : '';
+  const asked = usage.data.fetchedAt ? whenPast(usage.data.fetchedAt) : ''; // as a card over the bar says it (2026-12-11)
 
-  return `<div class="sbpanel upan"><div class="uhd"><span>plan usage</span><span>${usage.err ? `kept from ${esc(asked)}` : `asked ${esc(asked)}`}</span></div>${usage.err ? `<div class="uerr">${esc(usage.err)}${usage.retryAt ? ` · asking again ${esc(uWhenAt(usage.retryAt))}` : ''}</div>` : ''}${verdict ? `<div class="uverd"><b>${esc(verdict.head)}</b><span>${esc(verdict.say)}</span></div>` : ''}<div class="uws">${order.map(uRow).join('')}</div>${uTrackHtml()}${uGraphHtml(
+  return `<div class="sbpanel upan"><div class="uhd"><span>plan usage</span><span>${usage.refreshing ? 'asking…' : usage.err ? `kept from ${esc(asked)}` : `as of ${esc(asked)}`}${uRefresh()}</span></div>${uErrHtml()}${verdict ? `<div class="uverd"><b>${esc(verdict.head)}</b><span>${esc(verdict.say)}</span></div>` : ''}<div class="uws">${order.map(uRow).join('')}</div>${uTrackHtml()}${uGraphHtml(
     ws.filter(win => !uGrant(win)),
     verdict?.win,
-  )}${uProductsHtml()}${uProjectsHtml()}${uCreditsHtml()}</div>`;
+  )}${uProductsHtml()}${uProjectsHtml()}<div class="ufoot">${uCreditsHtml()}<button type="button" class="cib" data-uset title="Settings › Usage" aria-label="Settings">${ICON.tune}</button></div></div>`;
 }
 
 /** What is not tracked, said once, with the way there (2026-12-01): each kind is off until turned on. */
@@ -973,12 +988,18 @@ function uTrackHtml() {
     : '';
 }
 
-async function loadUsage() {
-  if (usage.busy) return;
+/** `force` (2026-12-10, the panel's ↻): the server asks now, whatever it waits on. */
+async function loadUsage(force = false) {
+  if (force ? usage.refreshing : usage.busy) return;
   usage.busy = true;
 
+  if (force) {
+    usage.refreshing = true;
+    renderBar();
+  }
+
   try {
-    const data = await api('GET', '/api/usage');
+    const data = await api(force ? 'POST' : 'GET', force ? '/api/usage/refresh' : '/api/usage');
 
     // a failure with numbers kept (2026-12-01, rate limited): the server's last numbers, its error, when it asks again
     if (Array.isArray(data.windows)) {
@@ -994,6 +1015,7 @@ async function loadUsage() {
   }
 
   Object.assign(usage, { busy: false, at: Date.now() });
+  if (force) usage.refreshing = false;
   renderBar();
   loadTokens(); // the week's start comes with the usage: the chats' counts from it
 }

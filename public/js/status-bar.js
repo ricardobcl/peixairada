@@ -915,12 +915,54 @@ setInterval(loadStats, 3000);
   setTimeout(clockTick, 60_000 - (Date.now() % 60_000) + 50);
 })(); // on the minute, the bar's clock
 
+// ---- the cards over the bar (2026-12-11): the plan usage's panel, and whatever card a part of the board raises over the
+// bar (barCard) — one up at a time, and a click anywhere but on it, its segment or the menu puts it away. By id: a segment
+// clicked is drawn anew under the click, and the path holds the node that was.
+
+/** Every card, by name: how it is put away, the ids a click on which keeps it up (its own, its segment's). A part of the
+ *  page that raises one is included after this one. @type {Map<string, {close: () => void, own: string[]}>} */
+const BAR_CARDS = new Map();
+
+/** @param {string} name @param {() => void} close @param {string[]} own */
+const barCard = (name, close, own) => BAR_CARDS.set(name, { close, own });
+
+barCard(
+  'usage',
+  () => {
+    if (!bar.open) return;
+    bar.open = false;
+    renderBar();
+  },
+  ['sbPanel'],
+);
+
+/** Every card over the bar put away but `keep`'s. @param {string | null} [keep] */
+function barCardsClose(keep = null) {
+  for (const [name, card] of BAR_CARDS) if (name !== keep) card.close();
+}
+
+document.addEventListener('click', event => {
+  const path = event.composedPath();
+  const own = ['ctxm', ...[...BAR_CARDS.values()].flatMap(card => card.own)];
+
+  // the usage's segment by its classes: drawn anew, no #sbar above it now
+  if (path.some(el => el instanceof Element && (own.includes(el.id) || el.matches('.seg.us')))) return;
+  barCardsClose();
+});
+
 $('#sbar').addEventListener('click', event => {
   if (event.target.closest('.us')) {
     bar.open = !bar.open;
+    if (bar.open) barCardsClose('usage');
     renderBar();
     return;
   }
+
+  if (event.target.closest('.upan [data-uset]')) {
+    barCardsClose();
+    settingsAt('usage');
+    return;
+  } // its settings, at its foot (2026-12-11)
 
   const graphTab = event.target.closest('.upan [data-ug]');
 
@@ -930,6 +972,11 @@ $('#sbar').addEventListener('click', event => {
     renderBar();
     return;
   } // the panel's graph: which window
+
+  if (event.target.closest('.upan [data-uref]')) {
+    loadUsage(true);
+    return;
+  } // ask now, past any wait (2026-12-10)
 
   if (event.target.closest('.upan [data-track]')) {
     bar.open = false;
@@ -1005,13 +1052,6 @@ $('#sbar').addEventListener('click', event => {
 
   if (lid && !state.lidAsking) setAwake({ lid: !state.awake.lid }, lid);
 });
-
-document.addEventListener('click', event => {
-  if (bar.open && !event.composedPath().includes($('#sbar'))) {
-    bar.open = false;
-    renderBar();
-  }
-}); // the path: the button clicked is drawn anew under the click
 
 // What else the bar says (prefs.barStats): Settings › Appearance's checkboxes, or a right-click on the bar (2026-10-16,
 // ctxRows) — the settings' boxes follow either way.
