@@ -425,7 +425,6 @@ async function connect() {
 
     if (landed || heard || woke) renderBoard();
     else renderBoardSoon(); // a landing is drawn as it is said, flare and all
-    zeHeard(session, was, landed); // Zé's game, if it is up: a question pauses it
     ovSoon(); // the overview (⌥⌘A, 2026-10-10) follows its chats while it is up
     homeSoon(landed); // …and the home its facts, the day again when a turn lands
 

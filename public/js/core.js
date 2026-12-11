@@ -202,13 +202,6 @@ const prefs = {
   newsLater: 0,
   releaseSeen: '', // the newest release whose notes What's new showed (2026-11-27; none: 0.1, the last before any)
   settingsPane: 'general',
-  zeBest: {},
-  zeDay: null,
-  zeDiff: 1,
-  zeSound: true,
-  zeBand: 'vira',
-  zeTwo: null,
-  zeTrophies: {},
   prChips: 'matrix',
   agentFor: {},
   emojiRecent: [], // the chat's emoji you used last, newest first (2026-11-25): the picker's first row

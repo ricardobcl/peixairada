@@ -551,57 +551,6 @@
   height: 3px;
   pointer-events: none;
 }
-/* Zé when you are caught up (2026-10-30, the next round): his game's pixels walking right to left along the head, his
-     two running frames (--ze1, --ze2, drawn by the game) swapped by opacity on held keyframes; a click on him is ⌥⌘Z. */
-.gsep.lane.zero {
-  min-height: 34px;
-}
-.gsep.lane.zero .zewalk {
-  position: absolute;
-  inset: 0;
-  overflow: hidden;
-  pointer-events: none;
-}
-.zewalk .zw {
-  position: absolute;
-  inset: auto 0 0 0;
-  height: 33px;
-  animation: zewalk 18s linear infinite;
-}
-.zewalk .zw i {
-  position: absolute;
-  left: 0;
-  bottom: 0;
-  width: 27px;
-  height: 33px;
-  background: var(--ze1) 0 0 / 27px 33px no-repeat;
-  image-rendering: pixelated;
-  pointer-events: auto;
-  cursor: pointer;
-  animation: zestep 0.36s linear infinite reverse;
-}
-.zewalk .zw i + i {
-  background-image: var(--ze2);
-  animation-direction: normal;
-}
-@keyframes zewalk {
-  from {
-    transform: translateX(100%);
-  }
-  to {
-    transform: translateX(-30px);
-  }
-}
-@keyframes zestep {
-  0%,
-  49.99% {
-    opacity: 0;
-  }
-  50%,
-  100% {
-    opacity: 1;
-  }
-}
 .pix {
   flex: none;
   width: 18px;

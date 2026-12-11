@@ -32,7 +32,7 @@ extension AppDelegate {
   // keys are in (2026-09-28 — VS Code Web's own ⌥⌘W, whole word in its find, is given up for it), B to hide the chat
   // list (⌘B until 2026-10-02; VS Code Web's ⌥⌘B, its secondary side bar, is given up for it), Y the themes, L the launcher, D a chat's changes, A the overview and 0 the home (2026-10-10), R the
   // board reloaded (2026-10-13 — VS Code Web's ⌥⌘R, reveal in Finder, has no Finder to reveal in), V the folder in VS Code's
-  // own window (2026-10-14), J the chat's timeline (2026-10-17), M lunch's menus (2026-10-18), Z Zé's game (2026-10-30), X Space (2026-11-18; ⌥⌘S until 2026-11-24),
+  // own window (2026-10-14), J the chat's timeline (2026-10-17), M lunch's menus (2026-10-18), X Space (2026-11-18; ⌥⌘S until 2026-11-24),
   // I a chat into Top priority or out, S its snooze, U the section alone (2026-11-24, round XXX — VS Code Web's ⌥⌘S, Save
   // All, is given up for it; its ⌘S saves) and ⌥⌘⇧↑↓ a card's place in it — tiled, ⌥⌘⇧←→↑↓ the tile's (2026-11-25);
   // and ⌘ + one of the
@@ -41,7 +41,7 @@ extension AppDelegate {
   // over the other (2026-11-25, iTerm's; VS Code Web's ⌘D, the next match, and ⇧⌘D, Run and Debug, given up). Pressed while the pane has the keyboard: its web views are not the board's, so the page
   // would never hear it. Forwarded through peixKey as the page's e.code and which map it belongs to; the page asks
   // for the keyboard back ({type: "focus"}) only when it opens a dialog, or a page's address is edited (2026-10-27).
-  static let boardKeys: Set<String> = ["t", "e", "v", "g", "c", "w", "o", "p", "k", "f", "n", "b", "y", "l", "d", "a", "r", "j", "m", "z", "x", "i", "s", "u"]
+  static let boardKeys: Set<String> = ["t", "e", "v", "g", "c", "w", "o", "p", "k", "f", "n", "b", "y", "l", "d", "a", "r", "j", "m", "x", "i", "s", "u"]
   static let cmdKeys: Set<String> = ["0", "1", "2", "t", "d"]
   static let cmdShiftKeys: Set<String> = ["d"]
   // ⌘D ⇧⌘D are iTerm's split (2026-12-10), the board's whatever Auto-tiling says — but from VS Code Web (`editor`, an

@@ -262,19 +262,6 @@ turns it on. Give it a time (the reminder's), the days, and each place with its 
 Most places post the day's menu only as a story, and Instagram shows a story to no one logged out: the board never logs
 in, so a story reaches it through the Slack channel, as a colleague's screenshot. A place whose story went up says so.
 
-## Zé's game
-
-**⌥⌘Z** is a break: Zé, the Bruce Lee of Barcelos, eats the meat that falls and gets buff; every vegetable makes him
-thinner, and when only his bones are left it's over — dodge them, or kick them out of the sky. Mind the burger: it has
-lettuce. Six meats in a row bring a Ford Focus (five fast seconds); three greens, a Mercedes A-Class (five slow
-ones). ← → run, ↑ jumps, space kicks (or honks), P pauses, M turns the sound off and on, T switches the music between a
-vira from Barcelos and the funk; esc or ⌥⌘Z again closes it. The golden rooster is muscle, five in a row is a combo,
-and level 3 is **ENTER THE DRAGON**: Zé twice his size and on fire, eating everything for sixteen seconds. Pick the
-way to play on the title — EASY, NORMAL, HARD or HARDCORE (five meats in every fifty) — each with its own best. Every
-five levels the greens bite harder, so a round lasts a few minutes; let one pass very close and it pays: RASPÃO! Keep
-an eye out for a briefcase. It plays on a lit terrace over the Cávado, with Barcelos out of focus across the water, a new
-sky every three levels and fireworks at a level-up, wherever the Mac has WebGL2.
-
 ## Keys
 
 | Key | Does |
@@ -296,7 +283,6 @@ sky every three levels and fireworks at a level-up, wherever the Mac has WebGL2.
 | ⌥⌘A · ⌥⌘D · ⌥⌘0 | the overview: every live chat at once · this chat's changes · home |
 | ⌥⌘X | Space, in the chat list's place: every chat as a node of its agents, filtered by state · ★ in a node's corner (or F) puts it first, with its own chip on top · ✓ in its other corner (or D) ticks it done · a pill on its edge counts its open PRs, pointed at their list, a click opens one beside the chat · ⌘F finds a chat by title, folder, agents or PRs · a node asking you has a pill: its question and answers open from it, a number or a click answers · right-click a node for the card's menu · its title, pointed at, its chat's card · a quiet one fades, its age beside its folder · tied chats joined by a line · State, Project or Last word on top lays the nodes out · in ⌘F, `is:ready`, `pr:changes`, `@security`, `#storefront` are filters · the arrows go by the grid · ⇧-click or ⇧-arrows choose several, a bar ticks, stars or mutes them · the pointer on an agent shows its card · Settings › Space: the sky, its falling stars, planets and comets, the card, the pods · a click opens the chat on the right, its × closes it · ⌘+ ⌘− zoom the nodes · the status bar's Space too, ⌥⌘B back to the list |
 | ⌥⌘M | lunch: today's menus, on a chalkboard |
-| ⌥⌘Z | Zé's game |
 | ⌥⌘Y | the theme |
 | ⌥⌘R · ⌘R | reload the board · reload the page in the pane (VS Code Web keeps its own ⌘R) |
 

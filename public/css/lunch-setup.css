@@ -69,17 +69,6 @@
     animation: none;
     opacity: 0.6;
   } /* a picture on its way: dimmed, not breathing */
-  .zewalk .zw,
-  .zewalk .zw i {
-    animation: none;
-  }
-  .zewalk .zw i {
-    left: auto;
-    right: 8px;
-  }
-  .zewalk .zw i + i {
-    opacity: 0;
-  } /* Zé stands at the end of All caught up */
   #sbSwim .lnews {
     animation: none;
   }

@@ -112,5 +112,5 @@ const bucket = session => (session.done ? 'done' : session.status === 'working' 
 // (still a ready chat — the filters see 'ready'), and a monitor or background command of its own still running.
 const asking = session => session.alive && !session.done && session.status === 'needs-input';
 // A muted chat keeps its card's truth, the red edge too, and calls you on nothing else (2026-11-02): not the Dock, the
-// title, the menu bar, the bar's red, the lines of news or Zé's game.
+// title, the menu bar, the bar's red or the lines of news.
 const askingLoud = session => asking(session) && !session.muted;

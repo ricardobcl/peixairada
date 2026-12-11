@@ -68,7 +68,7 @@ const laneHtml = (lane, count, shut = false, still = false, extra = '') =>
 
 // …and when no lane waits on you, a still one that says so (renderSessionList); its mark is the clauding head's at
 // rest. Reached by a tick it earns a moment, once: the mark hops and throws a few sparks (caughtUp).
-const ZERO_HTML = `<div class="gsep lane zero" title="Nothing waits on you — no question, no chat ready">${PIX}<span class="ln">All caught up</span><span class="zewalk"><span class="zw"><i title="Zé — his game, ⌥⌘Z"></i><i title="Zé — his game, ⌥⌘Z"></i></span></span></div>`;
+const ZERO_HTML = `<div class="gsep lane zero" title="Nothing waits on you — no question, no chat ready">${PIX}<span class="ln">All caught up</span></div>`;
 
 let lastTickAt = 0;
 let wasCaughtUp = null;

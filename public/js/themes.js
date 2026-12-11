@@ -2206,9 +2206,6 @@ document.addEventListener(
     else if (dlg?.id === 'room' && chatEscape()) {
       took = true;
     } // the chat's panel: a question, the people first
-    else if (dlg?.id === 'zeGame' && zeCallEnd(false)) {
-      took = true;
-    } // Zé's game: a chat's call let go, the game goes on
     else if (dlg?.id === 'tpaint' && paintEscape()) {
       took = true;
     } // painting: the colour open put away first (2026-11-28)

@@ -40,8 +40,6 @@ the repo.
 - (2026-11-05) A drawer resize still shows the old drawing for 30–60 ms.
 - (2026-11-04) A background command started before a `/clear` whose shell outlives it has no line in the new
   transcript.
-- (2026-11-01) The ⌥⌘Z game: the ~1.1 GB memory peak on open is uninvestigated, no slower Mac has run it, and the
-  pacing was tuned on bots, not people.
 - (2026-11-01) With Tiles gone, `public/css/tiles.css` is dead weight under the sidebar: fold the sidebar's rules into
   the base and drop what nothing reads. Check whether the README's screenshots still show tiles.
 - (2026-11-01) A long lane's "N more" still brings its cards in by enter-and-FLIP; the lane-opening curtain should
@@ -83,6 +81,7 @@ the repo.
 
 ## Decided against
 
+- (2026-12-11) A game on the board (⌥⌘Z's Zé, and his walk along All caught up): taken out to keep the board simple.
 - (2026-12-07) A per-chat toggle for merged PRs: only chats that pile PRs up need it. Unlinking merged PRs: a
   reviewer's chat would lose its record.
 - (2026-12-05) Holding the old card until the ✓ finishes drawing: the move redraws the card and the mark with it.
@@ -118,9 +117,6 @@ the repo.
   the TUI.
 - (2026-11-04) Esc clearing the project filter: keys are usually in the drawer, where Esc interrupts Claude.
 - (2026-11-03) Turning PRs found in transcripts into chips: polling them would un-tick long-done chats.
-- (2026-11-01) Capping the ⌥⌘Z game hero's speed or raising each level's cost to end rounds: measured to make rounds
-  longer.
-- (2026-11-01) Tilt-shift blur by screen height in the game: it blurs the falling food, which must be read first.
 - (2026-11-01) In the fill, moving the header out of the menu bar's strip (the strip is the point of the fill), or
   keeping the bar's auto-hide (it still covers the row at every touch).
 - (2026-10-31) Merging chats through a `claude -p` summary or a headless fork: costs tokens on a cold cache, while the
@@ -134,7 +130,6 @@ the repo.
   chat).
 - (2026-10-30) Animating loops through custom properties, conic gradients, `background-position` or `box-shadow`:
   WebKit repaints them on the main thread every frame.
-- (2026-10-30) A configurable photo face in the ⌥⌘Z game: removed at the user's request; the hero is a pixel drawing.
 - (2026-10-28) Notes in `.claude/rules/`: the global gitignore drops `.claude`, so nobody else would get them.
 - (2026-10-27) Reading whole transcripts at boot to find each chat's PRs: 2.3 GB in all.
 - (2026-10-21) A hook bumping the version per commit: parallel sessions and cherry-picks would clash, amends bump twice.
@@ -285,8 +280,6 @@ the repo.
   wrote or a handoff you saw, and drives chats only through Claude.
 - (2026-10-31) A fold types the handoff unsent. A message from another chat never counts as your word.
 - (2026-10-30) The board fetches nothing at runtime, and no photo of a real person goes in the repo.
-- (2026-10-30) The ⌥⌘Z game's easter eggs stay light (spy tropes and food, nothing of a conflict). A score reaches the
-  chat only from the K.O. button.
 - (2026-10-21) Links open in the system browser unless their site is on the in-board list (github.com by default).
 - (2026-10-21) Editors: in-app VS Code Web or vim; external VS Code or Zed. Closing vim asks it to quit, never kills
   it.

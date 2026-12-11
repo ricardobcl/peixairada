@@ -273,8 +273,6 @@ npm run scenarios                   # all of them, one at a time, with a verdict
   → `overview.mjs`, `notify-actions.mjs`
 * **The chat header's buttons are rows of `#hmenu`**, a non-modal `<dialog>`. They keep their ids for the hotkeys and
   the harness; `.click()` works on a closed menu. → `head-menu.mjs`
-* **The game (⌥⌘Z) draws frames only while open.** It creates and releases WebGL2 by hand (`zgLetGo`), never hands a canvas
-  to WebGL each frame, and no sound outlives it (`zeHush`). → `ze-*.mjs`
 * **A new main part of the page gets a tour step** (`TOUR`). → `tour.mjs`
 * **A settings row** is `.srow.set`; a disabled one is `.off` with the reason, never hidden. `data-kw` feeds search.
   → `settings-panes.mjs`
