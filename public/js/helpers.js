@@ -219,6 +219,42 @@ const repoColor = cwds => skinColor(ownColor(cwds)); // a theme moves it to its 
 const projColor = project => (project.key === ALL ? BLACK : repoColor(project.cwds));
 const repoStyle = color => (color ? `--repo:${color}` : '');
 
+// A chat's own colour and icon (2026-12-11, round XXXIV; chat/look.js): the colour beats its project's wherever the chat
+// itself is painted — its card, header and tabs, tile, node, fish, rows —, the icon goes before its title. Its colour is
+// its own, else Claude Code's /color for it (one of the eight names, `promptColor`), else its project's; its icon the
+// server's (server/looks.mjs: its own, its title's, or one from its title's words). What the page set and the server has
+// not pushed back yet is held here (setChatLook), the colour panel's preview too; an icon held as '' is none.
+const lookHeld = new Map(); // chat id → { color?, icon? }
+
+const lookOf = (session, key) => {
+  const held = lookHeld.get(session?.id);
+
+  return (held && key in held ? held[key] : session?.[key]) || null;
+};
+
+// Claude Code's eight names (its /color, --agent-color), the popover's swatches: written as these, fitted to a theme as
+// a project's colour is
+const LOOK_COLORS = {
+  red: '#e0533f',
+  orange: '#e5892a',
+  yellow: '#d9a82a',
+  green: '#2e9e6a',
+  cyan: '#2fa8b8',
+  blue: '#3b7ddd',
+  purple: '#8a5cf6',
+  pink: '#d9579c',
+};
+
+const chatColor = session => {
+  const own = lookOf(session, 'color') || LOOK_COLORS[session?.promptColor];
+
+  return own ? skinColor(own) : repoColor(session?.cwd);
+};
+
+const iconOf = session => lookOf(session, 'icon');
+
+const chatIcon = session => (iconOf(session) ? `<span class="cic">${esc(iconOf(session))}</span>` : ''); // before its title, a space after
+
 // The ink that reads on a colour: near-black on a light one, white on a dark one — Peacock's rule (tinycolor's
 // brightness, (299r + 587g + 114b) / 1000, light from 128), so the header agrees with a VS Code title bar Peacock
 // painted in it; WCAG luminance would put black on #007fff. The setup holds #rrggbb; anything else gets the page's ink.

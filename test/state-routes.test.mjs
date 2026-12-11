@@ -82,7 +82,14 @@ test(
       // a title typed on the board
       const titled = await call(srv, 'PUT', `api/sessions/${id}/title`, { title: '  My\n  own   title ' });
 
-      assert.deepEqual(titled.body, { ok: true, title: 'My own title', boardTitle: 'My own title' });
+      assert.deepEqual(titled.body, {
+        ok: true,
+        title: 'My own title',
+        icon: null,
+        iconFrom: null,
+        boardTitle: 'My own title',
+      });
+
       assert.deepEqual(state().titles, { [id]: 'My own title' });
       assert.equal((await chat()).title, 'My own title', "it beats the transcript's");
 
@@ -111,7 +118,14 @@ test(
       assert.equal((await call(srv, 'DELETE', `api/projects/${key}`)).status, 404);
       const cleared = await call(srv, 'PUT', `api/sessions/${id}/title`, { title: '   ' });
 
-      assert.deepEqual(cleared.body, { ok: true, title: "Claude's title", boardTitle: null });
+      assert.deepEqual(cleared.body, {
+        ok: true,
+        title: "Claude's title",
+        icon: null,
+        iconFrom: null,
+        boardTitle: null,
+      });
+
       assert.deepEqual(state().titles, {});
     } finally {
       await srv.stop();

@@ -17,7 +17,7 @@ function cardTickets(session) {
 
 function cardHtml(session, query = '', slot = null) {
   // `slot`: its place among the pinned, when drawn there (2026-11-24)
-  const color = repoColor(session.cwd);
+  const color = chatColor(session);
   const un = state.unread.get(session.id) || 0;
 
   const showReply = session.lastReply && session.status !== 'working';
@@ -92,7 +92,7 @@ function cardHtml(session, query = '', slot = null) {
 
   return `<div class="card ${session.status} ${roomy(session) ? 'roomy' : ''} ${watching(session) ? 'watching' : ''} ${asking(session) ? 'asking' : ''} ${moveLine ? 'rowmove' : ''} ${session.done ? `done${session.forGood ? ' forgood' : ''}` : !session.alive ? 'gone' : ''} ${session.id === state.current ? 'active' : ''} ${color === BLACK ? 'black' : ''}${inSec ? ` inprio${session.done ? ' pdone' : ''}` : ''}${slept ? ' slept' : ''}" data-id="${esc(session.id)}" data-rank="${rankOf(session)}" style="${repoStyle(color)}">
       <div class="top"><span class="vh">${inSec ? `Pinned, ${slot + 1}: ` : ''}${esc(LANES[rankOf(session)]?.[0] || '')}${watching(session) && rankOf(session) !== 'watching' ? ', watching' : ''}${stoppedSaid(session) ? `, stopped: ${esc(stoppedSaid(session))}` : ''} — </span><span class="repo" title="${esc(session.cwd || '')}">${projIcon(session.project)}${markHits(session.project, query)}</span>${session.status === 'working' ? '<i class="wkarc" aria-hidden="true"></i>' : ''}${agentTag(session, 'chip runas')}${muteChip(session)}${session.env ? `<span class="chip env" title="started with \`task ${esc(session.env)}\` in ${esc(session.cwd || 'its folder')} — ⌥⌘O lists this chat under it">${esc(session.env)}</span>` : ''}${session.worktree ? `<span class="chip wtb" title="${esc(`in the worktree ${session.worktree.name} of ${session.project}${session.worktree.branch ? `, on ${session.worktree.branch}` : ''}`)}">${ICON.branch}${esc(session.worktree.branch || session.worktree.name)}</span>` : ''}${linkChip(session)}${peerMark(session)}<span class="grow"></span>${where}${marks}${act}${cardTickets(session)}${cardMatrix(session)}</div>
-      <div class="trow">${pn}<div class="title">${ticks(markHits(session.title, query))}</div>${zz}${agOn(session) ? '<button type="button" class="chip agents" hidden></button>' : ''}${taskChip(session)}${driftMark(session)}<span class="otk"></span>${session.lastActivity || session.startedAt ? '<span class="time"></span>' : ''}${fable}${un ? `<span class="badge" aria-label="${un} unread">${rn(`un:${session.id}`, un)}</span>` : ''}</div>
+      <div class="trow">${pn}<div class="title">${chatIcon(session)}${ticks(markHits(session.title, query))}</div>${zz}${agOn(session) ? '<button type="button" class="chip agents" hidden></button>' : ''}${taskChip(session)}${driftMark(session)}<span class="otk"></span>${session.lastActivity || session.startedAt ? '<span class="time"></span>' : ''}${fable}${un ? `<span class="badge" aria-label="${un} unread">${rn(`un:${session.id}`, un)}</span>` : ''}</div>
       ${liveSlot(session)}${agOn(session) ? '<div class="agl" hidden></div>' : ''}
       ${session.lastPrompt ? `<div class="snip you${older('you')}"><b title="You">${ICON.you}</b>${ticks(esc(session.lastPrompt))}</div>` : ''}
       ${showReply ? `<div class="snip claude${older('claude')}"><b title="Claude">${ICON.claude}</b>${ticks(esc(session.lastReply))}</div>` : ''}

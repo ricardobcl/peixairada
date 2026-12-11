@@ -175,6 +175,18 @@ const actionRows = () => {
               ]),
           // what was the pointer's alone (2026-10-12): a rename, a PR taken off, a tab moved across, a colour let go
           { name: 'Rename it', sub: of, fn: () => editTitle(session) },
+          // its icon and colour (2026-12-11, round XXXIV): the popover under the header's mark, at its search or its
+          // colours
+          {
+            name: iconOf(session) ? `Icon… ${iconOf(session)}` : 'Icon…',
+            sub: of,
+            fn: () => setTimeout(() => lookOpen(session, lookAt()), 0),
+          },
+          { name: 'Colour…', sub: of, fn: () => setTimeout(() => lookOpen(session, lookAt(), 'colour'), 0) },
+          ...(iconOf(session) ? [{ name: 'No icon', sub: of, fn: () => setChatLook(session.id, { icon: '' }) }] : []),
+          ...(lookOf(session, 'color')
+            ? [{ name: 'Let go of its own colour', sub: of, fn: () => setChatLook(session.id, { color: null }) }]
+            : []),
           ...(!foldFromWhy(session)
             ? [{ name: 'Fold it into another chat…', sub: of, fn: () => foldPick(session, 'launch'), stay: true }]
             : []), // 2026-10-31
@@ -409,10 +421,10 @@ function launchRow(item, index, sel, mark, heads = pick.mode === 'launch') {
     return row(
       'chat',
       '<span class="sq"></span>',
-      `${ticks(mark(session.title))}${session.id === state.current ? '<span class="cur">current</span>' : ''}`,
+      `${chatIcon(session)}${ticks(mark(session.title))}${session.id === state.current ? '<span class="cur">current</span>' : ''}`,
       `${projIcon(session.project)}${mark(session.project)}`,
       `<span class="st" data-state="${chatState(session)}">${chatState(session)}</span>`,
-      ` style="${repoStyle(repoColor(session.cwd))}" title="${esc(session.cwd || '')}"`,
+      ` style="${repoStyle(chatColor(session))}" title="${esc(session.cwd || '')}"`,
     );
   }
 

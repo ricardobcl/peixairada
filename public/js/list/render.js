@@ -67,7 +67,7 @@ const postChat = session => {
   const message = {
     type: 'chat',
     project: session?.project || '',
-    title: session?.title || '',
+    title: session ? `${iconOf(session) ? `${iconOf(session)} ` : ''}${session.title || ''}` : '', // its icon first (P1)
     cwd: session?.cwd || '',
   };
 

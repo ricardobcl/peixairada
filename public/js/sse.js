@@ -339,6 +339,8 @@ async function connect() {
     renderSetup();
     state.notifications = snapshot.notifications !== false;
     showNotify();
+    state.autoIcons = snapshot.autoIcons === true;
+    showAutoIcons();
     state.tracking = snapshot.tracking || {};
     state.usagePoll = snapshot.usagePoll || 2;
     showTracking();
@@ -482,6 +484,11 @@ async function connect() {
   es.addEventListener('notifications', event => {
     state.notifications = JSON.parse(event.data).on !== false;
     showNotify();
+  });
+
+  es.addEventListener('autoIcons', event => {
+    state.autoIcons = JSON.parse(event.data).on === true;
+    showAutoIcons();
   });
 
   es.addEventListener('tokens', () => loadTokens()); // the tokens' scan is done (2026-12-01): the counts as they are

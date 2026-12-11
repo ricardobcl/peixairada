@@ -6,10 +6,12 @@ import { driftOf } from './drift.mjs';
 import { cloneFor, folderBack } from './folders.mjs';
 import { shownTickets } from './jira.mjs';
 import { forkTitle, linksShown } from './links.mjs';
+import { lookOf } from './looks.mjs';
 import { peerInOf, peerQueueOf } from './peers.mjs';
 import { prTitle, shownPr } from './prs/refs.mjs';
 import { expandHome } from './setup.mjs';
 import {
+  chatLooks,
   doneMarks,
   envs,
   favChats,
@@ -76,6 +78,7 @@ export function newSession(id, file) {
     gitBranch: null,
     model: null,
     agent: null, // agent: what its transcript says it runs as (2026-11-06)
+    promptColor: null, // Claude Code's /color for it, a name (2026-12-11; server/looks.mjs)
     title: null,
     customTitle: null,
     lastPrompt: null,
@@ -245,6 +248,7 @@ export function summary(session, ti = null) {
     : { term: termOf(session), shell: shellOf(session), shells: shellsOf(session) };
 
   const cwd = session.live?.cwd || session.cwd;
+  const look = lookOf(session, titleOf(session, prT)); // its icon, and its title less an icon taken off it (round XXXIV)
 
   return {
     // Prefer the registry cwd: transcript lines record the shell's *current* directory, which moves with `cd`.
@@ -259,11 +263,13 @@ export function summary(session, ti = null) {
     ...(agent => agent && { agent, agentColor: agentColor(cwd, agent) })(session.agent || session.live?.agent),
     // The PR title beats Claude's own: it is what the work is called everywhere else — the PR page, the
     // branch, standup. A title the user typed still wins over both.
-    title: titleOf(session, prT),
+    ...look,
     aiTitle: session.title,
     customTitle: session.customTitle,
     prTitle: prT,
     boardTitle: titles[session.id] || null,
+    color: chatLooks[session.id]?.color || null, // its own, over /color's and its project's (2026-12-11)
+    promptColor: session.promptColor,
     lastPrompt: session.lastPrompt,
     lastReply: session.lastReply,
     prs: session.prs.filter(shownPr),

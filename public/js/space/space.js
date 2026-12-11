@@ -379,7 +379,7 @@ function spPrPill(session) {
 function spNode(session) {
   const st = spState(session);
   const rows = spRows(session);
-  const color = repoColor(session.cwd);
+  const color = chatColor(session);
   const folder = spFolder(session);
   const query = spQuery();
   const armed = st !== 'done' && armedOn(session.id);
@@ -411,6 +411,6 @@ function spNode(session) {
       tick
         ? `<span class="spdone${armed ? ' armed' : ''}" role="button" tabindex="-1" aria-label="${esc(tick[0])}" title="${esc(tick[0])}">${tick[1]}</span>`
         : ''
-    }${session.agent ? `<span class="spra" title="${esc(`Runs as the agent ${session.agent}`)}" style="--h:${spHue(agentShort(session.agent), session.agentColor)}">@${esc(agentShort(session.agent))}</span>` : ''}<span class="spbt">${query ? markHits(spCut(session.title), query) : ticks(esc(spCut(session.title)))}</span>${folder || age ? `<span class="spbf" title="${esc(session.cwd || '')}">${folder ? `<i></i>${query ? markHits(folder, query) : esc(folder)}` : ''}${age ? `<span class="spag">${folder ? ' · ' : ''}<span data-at="${esc(age)}"></span></span>` : ''}</span>` : ''}${spAskPill(session)}${spPills(session)}</span></span></button>`
+    }${session.agent ? `<span class="spra" title="${esc(`Runs as the agent ${session.agent}`)}" style="--h:${spHue(agentShort(session.agent), session.agentColor)}">@${esc(agentShort(session.agent))}</span>` : ''}<span class="spbt">${chatIcon(session)}${query ? markHits(spCut(session.title), query) : ticks(esc(spCut(session.title)))}</span>${folder || age ? `<span class="spbf" title="${esc(session.cwd || '')}">${folder ? `<i></i>${query ? markHits(folder, query) : esc(folder)}` : ''}${age ? `<span class="spag">${folder ? ' · ' : ''}<span data-at="${esc(age)}"></span></span>` : ''}</span>` : ''}${spAskPill(session)}${spPills(session)}</span></span></button>`
   );
 }

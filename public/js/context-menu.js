@@ -1,6 +1,7 @@
 // ---- a right-click menu (2026-10-12) -----------------------------------------------------------------------------
 // What ⌥-click, a double-click or a drag did alone: on a card — open, rename, tick or tick for good, take one of its
-// PRs off, copy its link; on a PR chip — open it, take it off the chat; on the colour square — let go of the colour.
+// PRs off, copy its link, its icon and colour (the popover, chat/look.js); on a PR chip — open it, take it off the chat;
+// on the header's mark — the popover itself.
 // The same rows are the launcher's (actionRows), for the keyboard.
 const shownHere = pr => !!pr?.url;
 
@@ -128,7 +129,6 @@ function ctxRows(event) {
 
   const card = event.target.closest('#slist > .card');
   const chip = event.target.closest('.tmx [data-url], .prrow[data-url]');
-  const sq = event.target.closest('.sq.pick[data-name]');
 
   if (chip) {
     const session = state.sessions.get(card?.dataset.id || state.current);
@@ -161,15 +161,6 @@ function ctxRows(event) {
     return (
       session && [{ t: 'Let this round go — the next move tells you', fn: () => letGo(session, $('#shead .hmove')) }]
     );
-  }
-
-  if (sq) {
-    return projCfg(sq.dataset.name).color
-      ? [
-          { t: 'Pick a colour…', fn: () => sq.click() },
-          { t: 'Let go of the colour', fn: () => clearColor(sq.dataset.name) },
-        ]
-      : [{ t: 'Pick a colour…', fn: () => sq.click() }];
   }
 
   // a node in Space (2026-11-24): the card's rows, what its state wants first — its question, its resume —, its tick
@@ -226,6 +217,15 @@ function chatRows(session, card, space = false) {
         if (state.current === session.id) editTitle(state.sessions.get(session.id) || session);
       },
     }, // the box in its own header, never another's (2026-10-14)
+    {
+      t: 'Icon and colour…',
+      sub: 'every emoji; this chat’s colour or its project’s',
+      fn: () => {
+        const [left, top] = $('#ctxm')._at;
+
+        lookOpen(state.sessions.get(session.id) || session, { left, top, right: left, bottom: top });
+      },
+    }, // the popover where the menu was (2026-12-11, round XXXIV)
     ...(session.cwd
       ? [
           scopedOn(session)
@@ -346,6 +346,13 @@ document.addEventListener('contextmenu', event => {
   const target = /** @type {Element} */ (event.target);
 
   if (target.closest('input, textarea, .tbody, #log .text, #log pre')) return; // a box, a terminal, the words: the system's menu
+  const mark = /** @type {HTMLElement} */ (target.closest('.sq.pick[data-id]'));
+
+  if (mark && state.sessions.has(mark.dataset.id)) {
+    event.preventDefault();
+    return lookOpen(state.sessions.get(mark.dataset.id), mark.getBoundingClientRect());
+  } // the header's mark: its popover, as a click
+
   const rows = ctxRows(event);
 
   if (!rows) return;

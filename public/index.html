@@ -187,6 +187,7 @@
             </div>
           </div>
           <div class="srow set" data-kw="clauding at work working ring light lap spin spinner arc animation motion moving still edge calm"><label class="sl" for="claudingLook"><b>While Claude works</b><small id="claudingSay"></small></label><span class="ssel"><select id="claudingLook"><option value="ring">A light round the card</option><option value="arc">An arc beside the project</option><option value="still">A still edge</option></select></span></div>
+          <div class="srow set" data-kw="icons emoji automatic auto titles words chat icon"><label class="sl" for="autoIcons"><b>Icons from titles</b><small>A chat with no icon wears one its title calls for — 🐛 a bug, 🧪 tests, 🚀 a deploy. One you pick, or No icon, wins</small></label><input type="checkbox" class="sw" role="switch" id="autoIcons"></div>
           <div class="srow set" data-kw="merged closed pull requests prs squares matrix history clean tidy away fold put away reviews old"><label class="sl" for="prsSettle"><b>Merged and closed PRs</b><small id="prsSettleSay"></small></label><span class="ssel"><select id="prsSettle"><option value="day">Off the squares a day on</option><option value="now">Off the squares at once</option><option value="never">Kept with the rest</option></select></span></div>
         </div></section>
         <section class="sgrp"><h6 class="sgh" id="sgPrio">Pinned and snooze</h6><div class="slist" role="group" aria-labelledby="sgPrio">
@@ -278,6 +279,14 @@
 </dialog>
 <dialog id="hmenu" aria-label="This chat's actions"></dialog>
 <dialog id="ctxm" aria-label="Actions"></dialog>
+<dialog id="lookPop" aria-label="This chat's icon and colour">
+  <div class="lkseg" id="lkSeg" role="group" aria-label="Whose colour"></div>
+  <div class="lksws" id="lkSw" role="group" aria-label="Colours"></div>
+  <input type="search" id="lkQ" placeholder="Search every emoji, or type one" aria-label="Search every emoji, or type or paste one" autocomplete="off" spellcheck="false">
+  <div class="lkres"><div id="lkTop"></div><div class="lktabs" id="lkTabs" role="group" aria-label="Groups" hidden></div><div class="lkgrid" id="lkGrid"></div></div>
+  <p class="lkhint" id="lkHint" role="status" hidden></p>
+  <div class="lkfoot"><button type="button" class="btn" id="lkNone" aria-pressed="false">No icon</button><button type="button" class="lktone" id="lkTone"></button><span class="spacer"></span><button type="button" class="btn" id="lkMore" title="The Mac’s own emoji, and every symbol">More…</button></div>
+</dialog>
 <dialog id="about" aria-label="About peixAIrada"></dialog>
 <dialog id="room" aria-label="Chat">
   <div class="rmhd"><span class="rmtitle" id="rmTitle">Chat</span><button type="button" class="rmbtn" id="rmPeople" title="People — invite and remove" aria-label="People" aria-pressed="false" hidden></button><button type="button" class="rmbtn" id="rmMore" title="More" aria-label="More"></button><button type="button" class="rmbtn" id="rmClose" title="Close · esc" aria-label="Close"></button></div>
@@ -449,6 +458,7 @@
 <!--#include file="js/chat/lights.js" -->
 <!--#include file="js/chat/header.js" -->
 <!--#include file="js/context-menu.js" -->
+<!--#include file="js/chat/look.js" -->
 <!--#include file="js/pickers/new-chat-agent.js" -->
 <!--#include file="js/pickers/new-worktree.js" -->
 <!--#include file="js/chat/pr-editor.js" -->

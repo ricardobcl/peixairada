@@ -1,8 +1,10 @@
-// Routes: the board's own lists — pinned and hidden projects, Pinned chats, named projects — and its notifications
+// Routes: the board's own lists — pinned and hidden projects, Pinned chats, named projects — and its switches,
+// notifications and icons from titles.
 import { json, jsonBody, NEXT } from '../http.mjs';
 import { projectInput, projectList } from '../sessions.mjs';
-import { broadcast } from '../sse.mjs';
+import { broadcast, schedulePush } from '../sse.mjs';
 import {
+  autoIcons,
   hiddenProjects,
   isRemoved,
   notificationsOn,
@@ -12,14 +14,14 @@ import {
   projects,
   saveState,
   sessions,
+  setAutoIcons,
   setHiddenProjects,
   setNotificationsOn,
   setPinned,
   setPriority,
 } from '../state.mjs';
-// switch.
 
-/** The board's lists and its switch: pinned projects, Pinned chats, hidden projects, notifications. */
+/** The board's lists and its switches: pinned projects, Pinned chats, hidden projects, notifications, icons from titles. */
 export async function boardRoutes(req, res, url, path) {
   if (req.method === 'PUT' && path === '/api/pins') {
     // the pinned projects, in order — the whole list each time; folder cwds and c:<id>
@@ -89,6 +91,18 @@ export async function boardRoutes(req, res, url, path) {
     saveState();
     broadcast('notifications', { on: notificationsOn });
     return json(res, 200, { ok: true, on: notificationsOn });
+  }
+
+  if (req.method === 'PUT' && path === '/api/auto-icons') {
+    // Settings' Icons from titles (2026-12-11, round XXXIV's F5): every chat's summary says its icon anew
+    const body = await jsonBody(req);
+
+    if (typeof body.on !== 'boolean') return json(res, 400, { error: 'expected {on: true|false}' });
+    setAutoIcons(body.on);
+    saveState();
+    broadcast('autoIcons', { on: autoIcons });
+    for (const session of sessions.values()) schedulePush(session);
+    return json(res, 200, { ok: true, on: autoIcons });
   }
 
   return NEXT;

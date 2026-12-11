@@ -2,6 +2,7 @@
 import { execFile } from 'node:child_process';
 import { NOTIFY } from './env.mjs';
 import { driftOf } from './drift.mjs';
+import { namedTitle } from './looks.mjs';
 import { statusOf, summary } from './sessions.mjs';
 import { broadcast } from './sse.mjs';
 import { indexing, isRemoved, mutedChats, notificationsOn, snoozed } from './state.mjs';
@@ -64,7 +65,7 @@ function alertOf(session, kind) {
     kind,
     sessionId: session.id,
     project: sum.project,
-    title: sum.title,
+    title: namedTitle(sum),
     name: session.live?.name || null,
     cwd: session.cwd,
     snippet: kind === 'reply' ? sum.lastReply : asked,
@@ -77,7 +78,7 @@ function alertOf(session, kind) {
   if (!evt.quiet) {
     nativeNotify(
       kind === 'reply' ? `Claude replied · ${sum.project}` : `Claude is asking you · ${sum.project}`,
-      sum.title,
+      namedTitle(sum),
       evt.snippet || '',
     );
   }
@@ -99,7 +100,7 @@ function driftNotify(session) {
     kind: 'drift',
     sessionId: session.id,
     project: sum.project,
-    title: sum.title,
+    title: namedTitle(sum),
     heading,
     name: session.live?.name || null,
     cwd: session.cwd,
@@ -109,7 +110,7 @@ function driftNotify(session) {
   };
 
   broadcast('alert', evt);
-  if (!evt.quiet) nativeNotify(heading, sum.title, snippet);
+  if (!evt.quiet) nativeNotify(heading, namedTitle(sum), snippet);
 }
 
 /** An agent of a chat's failed (2026-11-02): said with a heading of its own, as a moved branch is. */
@@ -127,7 +128,7 @@ function agentFailNotify(session) {
     kind: 'agent-failed',
     sessionId: session.id,
     project: sum.project,
-    title: sum.title,
+    title: namedTitle(sum),
     heading,
     name: session.live?.name || null,
     cwd: session.cwd,
@@ -137,5 +138,5 @@ function agentFailNotify(session) {
   };
 
   broadcast('alert', evt);
-  if (!evt.quiet) nativeNotify(heading, sum.title, text);
+  if (!evt.quiet) nativeNotify(heading, namedTitle(sum), text);
 }

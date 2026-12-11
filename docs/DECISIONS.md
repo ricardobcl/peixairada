@@ -299,6 +299,11 @@ the repo.
 - (2026-10-16) A tab's hotkey pressed again zooms its half; pressed once more, it restores both.
 - (2026-10-16) Launchers run only in folders Claude Code trusts. Off loopback the board's key crosses the LAN in clear,
   and that is accepted.
+- (2026-12-11) A chat's own icon and colour live in the state file by its id, so a /clear starts with none. Its colour
+  beats Claude Code's /color, which beats its project's, wherever the chat itself is painted; the project's own places
+  keep the project's. No icon is kept on purpose and beats a title's emoji and Icons from titles (off by default). The
+  icons a title calls for come from a table of work words: emojilib's keywords guessed wrong half the time. A card's
+  right-click keeps its menu, with Icon and colour… in it, rather than being the popover (round XXXIV's W1).
 - (2026-10-15) A project's colour lives only in the setup file.
 - (2026-10-15) A poll missing a PR event takes nothing back, because GitHub can answer stale.
 - (2026-10-13) The board never switches a shared checkout's branch and never force-removes a worktree. PR worktrees

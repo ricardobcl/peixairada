@@ -6,6 +6,7 @@ import { driftKey, rawDrift } from '../drift.mjs';
 import { json, jsonBody, NEXT } from '../http.mjs';
 import { jiraPauseUntil, queueTicket, ticketWanted } from '../jira.mjs';
 import { addLink, handoffItem, handoffText, linksOf } from '../links.mjs';
+import { iconHints } from '../looks.mjs';
 import { resolvePeers } from '../peers.mjs';
 import { chatsNaming, chatsNamingTicket, prMatch, TICKET_KEY, unlinkPr } from '../prs/mentions.mjs';
 import { shownPr } from '../prs/refs.mjs';
@@ -17,6 +18,8 @@ import { projectList, sortedSummaries, summary } from '../sessions.mjs';
 import { armSnoozes, snoozeOf } from '../snooze.mjs';
 import { broadcast, schedulePush } from '../sse.mjs';
 import {
+  autoIcons,
+  chatLooks,
   doneMarks,
   driftAcks,
   favChats,
@@ -65,6 +68,7 @@ export async function chatReadRoutes(req, res, url, path) {
       claudeDir: CLAUDE_DIR,
       notify: NOTIFY,
       notifications: notificationsOn,
+      autoIcons,
     });
   }
 
@@ -165,6 +169,21 @@ export async function chatReadRoutes(req, res, url, path) {
   return NEXT;
 }
 
+const lookColor = text => (/^#[0-9a-f]{6}$/i.test(text) ? text.toLowerCase() : '');
+const GRAPHEMES = new Intl.Segmenter('en', { granularity: 'grapheme' });
+
+/** A chat's icon: the first grapheme of what was given — an emoji whole, its joiners, skin tone or flag's tags with it —,
+ *  never a control, a bidi mark or only blanks and format characters, and short. */
+function lookIcon(text) {
+  const first = GRAPHEMES.segment(text)[Symbol.iterator]().next().value?.segment || '';
+
+  return first.length > 32 ||
+    /^[\p{Cf}\p{Z}]*$/u.test(first) ||
+    /[\p{Cc}\u200e\u200f\u202a-\u202e\u2066-\u2069]/u.test(first)
+    ? ''
+    : first;
+}
+
 /** What is done to a chat from the board: a file attached, its title, done, deleted, folded, seen, its drift known,
  *  starred, muted, snoozed, a round let go, its PRs' ledgers, a PR taken off. */
 export async function chatActionRoutes(req, res, url, path) {
@@ -213,7 +232,67 @@ export async function chatActionRoutes(req, res, url, path) {
     for (const id of Object.keys(titles)) if (!sessions.has(id)) delete titles[id];
     saveState();
     schedulePush(session);
-    return json(res, 200, { ok: true, title: summary(session).title, boardTitle: titles[session.id] || null });
+    const sum = summary(session);
+
+    return json(res, 200, {
+      ok: true,
+      title: sum.title,
+      icon: sum.icon,
+      iconFrom: sum.iconFrom,
+      boardTitle: titles[session.id] || null,
+    });
+  }
+
+  if (req.method === 'GET' && (match = path.match(/^\/api\/sessions\/([\w-]+)\/look$/))) {
+    // the icons its title's words call for (round XXXIV's F2): the popover's first row
+    const session = sessions.get(match[1]);
+
+    if (!session) return json(res, 404, { error: 'unknown session' });
+    return json(res, 200, { hints: iconHints(summary(session).title) });
+  }
+
+  if (req.method === 'PUT' && (match = path.match(/^\/api\/sessions\/([\w-]+)\/look$/))) {
+    // its own colour and icon (2026-12-11): a key given sets it; a colour empty or null lets it go; an icon empty is
+    // none on purpose (over its title's and Icons from titles), null lets it go; a key not given stands
+    const session = sessions.get(match[1]);
+
+    if (!session) return json(res, 404, { error: 'unknown session' });
+    const body = await jsonBody(req);
+    const look = { ...chatLooks[session.id] };
+
+    for (const key of /** @type {const} */ (['color', 'icon'])) {
+      if (!(key in body)) continue;
+
+      const raw = typeof body[key] === 'string' ? body[key].trim() : body[key];
+
+      if (raw === null || (key === 'color' && raw === '')) {
+        delete look[key];
+        continue;
+      }
+
+      const value = typeof raw !== 'string' ? null : key === 'color' ? lookColor(raw) : raw && lookIcon(raw);
+
+      if (value === null || (raw && !value)) {
+        return json(res, 400, { error: key === 'color' ? 'a colour is #rrggbb' : 'an icon is one emoji or character' });
+      }
+
+      look[key] = value; // an icon '' is none on purpose
+    }
+
+    if (Object.keys(look).length) chatLooks[session.id] = look;
+    else delete chatLooks[session.id];
+    for (const id of Object.keys(chatLooks)) if (!sessions.has(id)) delete chatLooks[id];
+    saveState();
+    schedulePush(session);
+    const sum = summary(session);
+
+    return json(res, 200, {
+      ok: true,
+      color: sum.color,
+      icon: sum.icon,
+      iconFrom: sum.iconFrom,
+      title: sum.title,
+    });
   }
 
   if (req.method === 'POST' && (match = path.match(/^\/api\/sessions\/([\w-]+)\/done$/))) {

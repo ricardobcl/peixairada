@@ -45,6 +45,7 @@
     .pkmode,
     .seg button,
     #ctxm,
+    #lookPop :is(.lkseg, .lktone),
     #thmenu,
     #themegrid .tmore,
     #hmenu,

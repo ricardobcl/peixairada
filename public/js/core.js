@@ -107,6 +107,7 @@ const state = {
   unread: new Map(),
   entries: [],
   notifications: true,
+  autoIcons: false, // Settings' Icons from titles, the server's (2026-12-11)
   tracking: {}, // what is tracked of your usage, the server's (2026-12-01)
   usagePoll: 2, // how often the board asks Claude for it, minutes (2026-12-01)
   serverNotify: false,
@@ -211,6 +212,8 @@ const prefs = {
   prChips: 'matrix',
   agentFor: {},
   emojiRecent: [], // the chat's emoji you used last, newest first (2026-11-25): the picker's first row
+  iconRecent: [], // the icons you gave chats last, newest first (2026-12-11): the icon popover's Recent
+  skinTone: 0, // the one skin tone its emoji wear, 0 none to 5 (2026-12-11)
   prAgent: null,
   prio: true,
   pinned: 0,

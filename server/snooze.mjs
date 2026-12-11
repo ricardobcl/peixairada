@@ -1,4 +1,5 @@
 // A snooze's end (2026-11-24): its time, or the event it waits on — said as a chat come back.
+import { namedTitle } from './looks.mjs';
 import { hushOf, nativeNotify } from './notify.mjs';
 import { shownPr } from './prs/refs.mjs';
 import { statusOf, summary } from './sessions.mjs';
@@ -168,7 +169,7 @@ export function backNotify(session, why) {
     kind: 'back',
     sessionId: session.id,
     project: sum.project,
-    title: sum.title,
+    title: namedTitle(sum),
     heading,
     name: session.live?.name || null,
     cwd: session.cwd,
@@ -178,5 +179,5 @@ export function backNotify(session, why) {
   };
 
   broadcast('alert', evt);
-  if (!evt.quiet) nativeNotify(heading, sum.title, why);
+  if (!evt.quiet) nativeNotify(heading, namedTitle(sum), why);
 }

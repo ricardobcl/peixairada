@@ -7,6 +7,7 @@ import { EDIT_TOOLS } from '../changes.mjs';
 import { bashCmds, branchHeard, noteBranch, noteGitCmd } from '../drift.mjs';
 import { noteBranchTicket, noteTickets } from '../jira.mjs';
 import { HANDOFF_TEXT, noteContinued, noteFirstLine } from '../links.mjs';
+import { PROMPT_COLORS } from '../looks.mjs';
 import { queueNotify } from '../notify.mjs';
 import { notePeer, notePeerQueue, noteSend, noteSent, peerOf, pstr } from '../peers.mjs';
 import { noteActsCalled, noteActsDone } from '../prs/acts.mjs';
@@ -199,6 +200,11 @@ export function fold(session, line) {
       return false;
     case 'custom-title':
       session.customTitle = line.customTitle || line.title || null;
+      return true;
+    case 'agent-color':
+      // Claude Code's /color (2.1.345): {type: agent-color, agentColor: red…|default}, the prompt bar's colour — the
+      // chat's on the board too while the board gives it none (2026-12-11, round XXXIV's K5); `default` lets go
+      session.promptColor = PROMPT_COLORS.has(line.agentColor) ? line.agentColor : null;
       return true;
     case 'agent-setting':
       session.agent = typeof line.agentSetting === 'string' && line.agentSetting ? line.agentSetting : null;

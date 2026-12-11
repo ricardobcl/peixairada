@@ -50,6 +50,11 @@
 .shead h2 .repo.on .fun {
   opacity: 1;
 }
+/* a chat's icon before its title (2026-12-11), wherever the title is written but the header, where it is the mark */
+.cic {
+  margin-right: 0.3em;
+  font-style: normal;
+}
 .shead h2 .t {
   flex: 1 1 auto;
   white-space: nowrap;
@@ -112,9 +117,30 @@
     opacity 0.12s,
     transform 0.12s;
 }
+.shead h2 .sq.pick {
+  padding: 0;
+  cursor: pointer;
+}
 .shead h2 .sq.pick:hover {
   transform: translate(calc(-50% + var(--hfade-w) / 2 - 8px), -50%) scale(1.35);
 } /* the picker's own scale, around the same centre */
+/* The mark is the chat's icon once it has one (2026-12-11, round XXXIV's W2), on the header's colour — its own —, seen
+     at rest: what the chat is, and where its look is changed. */
+.shead h2 .sq.lk {
+  width: 24px;
+  height: 24px;
+  border: 0;
+  border-radius: var(--r-3);
+  background: none;
+  font-size: var(--fs-lg);
+  line-height: 24px;
+  text-align: center;
+  opacity: 1;
+}
+.shead h2 .sq.lk:hover {
+  transform: translate(calc(-50% + var(--hfade-w) / 2 - 8px), -50%) scale(1.15);
+  box-shadow: none;
+}
 .shead:hover h2 .sq,
 .shead h2 .sq:focus-visible {
   opacity: 1;

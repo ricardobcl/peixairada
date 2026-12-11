@@ -222,7 +222,7 @@ function schoolBar() {
     const tier = rank(session);
     const said = `${session.project} · ${session.title} · ${SAID[tier]}`;
     const left = `${((index + 0.5) / slots) * 100}%`;
-    const color = repoColor(session.cwd) || 'var(--muted)';
+    const color = chatColor(session) || 'var(--muted)';
 
     if (button.className !== `sf ${STATE[tier]}`) button.className = `sf ${STATE[tier]}`;
     if (button.style.left !== left) button.style.left = left;

@@ -4,6 +4,8 @@
 // through any render. `input` previews the colour on the board as the panel moves and writes it once the
 // panel rests (350 ms); `change` writes at once. It is written into the setup under the project's name
 // (2026-10-15; into the folder's .vscode/settings.json as Peacock's before); a failure pops up by the square (`note`).
+// Pointed at a chat (`dataset.chat`, 2026-12-11) it is that chat's own colour instead, its project's left as it is
+// (setChatLook). It opens from the chat's popover's ＋ (chat/look.js).
 const colorInput = $('#colorInput');
 
 let colorTimer = null;
@@ -43,18 +45,24 @@ const sqFor = name =>
   document.querySelector(`${colorAt} .sq.pick[data-name="${CSS.escape(name)}"]`) ||
   document.querySelector(`.sq.pick[data-name="${CSS.escape(name)}"]`);
 
-function openColorPicker(sq) {
+/** The panel under `at` (a rectangle's left and bottom), for the project `name`, or with `chat` for that chat alone. */
+function openColorPicker(at, name, chat = null) {
   colorAt = '#shead';
+  colorInput.style.left = `${at.left}px`;
+  colorInput.style.top = `${at.bottom}px`;
 
-  const rect = sq.getBoundingClientRect();
-  const name = sq.dataset.name;
-
-  colorInput.style.left = `${rect.left}px`;
-  colorInput.style.top = `${rect.bottom}px`;
-  colorInput.dataset.name = name;
-  colorInput.value = projCfg(name).color || '#b9b9b3';
-  written.set(name, colorInput.value);
-  colorWas.set(name, projCfg(name).color ?? null);
+  if (chat) {
+    colorInput.dataset.chat = chat.id;
+    delete colorInput.dataset.name;
+    colorInput.value = lookOf(chat, 'color') || ownColor(chat.cwd) || '#b9b9b3';
+    chatWritten.set(chat.id, colorInput.value);
+  } else {
+    colorInput.dataset.name = name;
+    delete colorInput.dataset.chat;
+    colorInput.value = projCfg(name).color || '#b9b9b3';
+    written.set(name, colorInput.value);
+    colorWas.set(name, projCfg(name).color ?? null);
+  }
 
   try {
     colorInput.showPicker();
@@ -62,6 +70,15 @@ function openColorPicker(sq) {
     colorInput.click();
   }
 }
+
+const chatWritten = new Map(); // chat id → its colour written last, as `written` is a project's
+
+const setChatColor = (id, hex) => {
+  clearTimeout(colorTimer);
+  if (chatWritten.get(id) === hex) return;
+  chatWritten.set(id, hex);
+  setChatLook(id, { color: hex }).then(ok => ok || chatWritten.delete(id));
+};
 
 const setColor = async (name, hex) => {
   clearTimeout(colorTimer);
@@ -90,30 +107,27 @@ function previewColor(name, hex) {
 }
 
 colorInput.addEventListener('input', () => {
-  const { name } = colorInput.dataset;
+  const { name, chat } = colorInput.dataset;
   const hex = colorInput.value;
 
-  previewColor(name, hex);
   clearTimeout(colorTimer);
+
+  if (chat) {
+    lookShow(chat, { color: hex });
+    colorTimer = setTimeout(() => setChatColor(chat, hex), 350);
+    return;
+  }
+
+  previewColor(name, hex);
   colorTimer = setTimeout(() => setColor(name, hex), 350);
 });
 
-colorInput.addEventListener('change', () => setColor(colorInput.dataset.name, colorInput.value));
+colorInput.addEventListener('change', () => {
+  const { name, chat } = colorInput.dataset;
 
-document.addEventListener(
-  'click',
-  event => {
-    // capture: before the row's own click selects the project
-    const sq = /** @type {Element} */ (event.target).closest('.sq.pick');
-
-    if (!sq) return;
-    event.stopPropagation();
-    event.preventDefault();
-    if (event.altKey) clearColor(sq.dataset.name);
-    else openColorPicker(sq); // always asked: what was written last may have been set again elsewhere
-  },
-  true,
-);
+  if (chat) setChatColor(chat, colorInput.value);
+  else setColor(name, colorInput.value);
+});
 
 // A fanned stack of PRs wider than its row scrolls (2026-10-04): a sideways swipe by itself, and a wheel turned over
 // it too — down is deeper into the stack, leftwards — rather than the list under it, which would carry the card from

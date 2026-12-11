@@ -71,6 +71,7 @@ dialog p.help,
 .gterm .tbody,
 .gblank,
 .pop,
+#lookPop .lkgrid,
 #room :is(.rmlog, .rmpeople, .rmemog),
 #tmaker .tmbody,
 #tpaint .tppop {

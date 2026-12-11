@@ -81,6 +81,14 @@ setup file, and how the pictures are made.
 - 🎫 **Jira tickets** — a ticket a chat names (`ACME-12`, a link, its branch) wears its status on the card and in the
   header, beside its PRs. Set your site, email and an API token in Setup.
 - 🎨 **Projects** — folders, or named sets of folders, each in a colour of your choosing.
+- 🐛 **A chat's icon and colour** — click the mark between the project and the title in its header (its icon, once it
+  has one), right-click its card › *Icon and colour…*, or ⌥⌘L › *Icon…* or *Colour…*. One popover: whose colour, this
+  chat's or all of its project's, in Claude Code's eight colours or any; then every emoji, the cursor in its search — ⏎
+  takes the first found, and an emoji typed or pasted is taken at once. The ones its title calls for and your recent
+  ones come first, one skin tone is kept, *More…* opens the Mac's own picker and *No icon* takes it off. A title that
+  starts with an emoji wears it as its icon, and Claude Code's `/color` colours its chat until you give it another.
+  Settings › Chat list › *Icons from titles* gives every chat with none the one its title calls for. The icon also
+  starts the window's title and the chat's notifications.
 - 🏠 **Home** — with no chat open (⌥⌘0): an ASCII sunset at sea with our fish leaping across the sun (click it), the
   board at a glance — each count a way to what it counts — and your day, every chat's turns and how long each waited
   on you.
@@ -292,9 +300,9 @@ sky every three levels and fireworks at a level-up, wherever the Mac has WebGL2.
 | ⌥⌘Y | the theme |
 | ⌥⌘R · ⌘R | reload the board · reload the page in the pane (VS Code Web keeps its own ⌘R) |
 
-`?` (or *Keyboard shortcuts* in Settings) lists the rest, grouped. A right-click on a card, a PR's square or a project's colour square has
-what ⌥-click and a double-click do — rename, tick done, delete from the board, take a PR off, let go of a colour — and the launcher has the
-same for the open chat.
+`?` (or *Keyboard shortcuts* in Settings) lists the rest, grouped. A right-click on a card or a PR's square has what ⌥-click and a
+double-click do — rename, tick done, delete from the board, take a PR off, its icon and colour — and the launcher has the same for the open
+chat.
 
 <p align="center"><img src="shots/launcher-dark.webp" alt="⌥⌘L, the launcher: chats, projects, a new chat, PRs, every switch, the theme, settings, keys" width="560"></p>
 

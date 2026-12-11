@@ -171,12 +171,19 @@ export default async function (ctx) {
 
   await ctx.shot('header-swatch', { x: Math.round(hr.x), y: Math.round(hr.y), width: 420, height: Math.round(hr.h) });
   await ctx.evaluate(`${sq}.click()`);
+  await ctx.waitFor(`document.querySelector('#lookPop').open`, { what: "the mark's popover" });
+
+  await ctx.evaluate(
+    `document.querySelector('#lkSeg [data-scope="project"]').click(); document.querySelector('#lkSw .lksw.any').click()`,
+  );
 
   ctx.assert.equal(
     await ctx.evaluate(`document.querySelector('#colorInput').dataset.name`),
     out.sq.name,
-    'a click points the colour input at that project',
+    'All of its project, then any colour, points the colour input at that project',
   );
+
+  await ctx.evaluate(`document.querySelector('#lookPop').close()`); // a dialog up swallows the hotkeys below
 
   // T, E and C, routes stubbed so nothing spawns or opens; V is no key any more (the focus button only)
   await ctx.evaluate(

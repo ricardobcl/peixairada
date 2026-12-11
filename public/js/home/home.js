@@ -147,8 +147,8 @@ function drawHome() {
         <span></span><div class="haxis">${hours.map((hour, index) => (index % step ? '' : `<span style="left:${at(hour)}">${new Date(hour).getHours().toString().padStart(2, '0')}:00</span>`)).join('')}</div><span></span>
         ${rows
           .map(
-            chat => `<button class="hrow" data-id="${esc(chat.id)}" style="${repoStyle(repoColor(chat.cwd))}" title="${esc(chat.project)} · ${esc(chat.title)} — open it"><b>${projIcon(chat.project)}${esc(chat.project)}</b><span>${ticks(esc(chat.title))}</span></button>
-          <div class="htrack" style="${repoStyle(repoColor(chat.cwd))};--step:calc(100% / ${hours.length - 1})">${chat.spans.map(interval => `<i class="${interval.k}${interval.to ? '' : ' now'}" style="left:${at(Date.parse(interval.from))};width:calc(${interval.to ? at(Date.parse(interval.to)) : 'var(--now)'} - ${at(Date.parse(interval.from))})"></i>`).join('')}<span class="hnow" style="left:var(--now)"></span></div>
+            chat => `<button class="hrow" data-id="${esc(chat.id)}" style="${repoStyle(chatColor(state.sessions.get(chat.id) || chat))}" title="${esc(chat.project)} · ${esc(chat.title)} — open it"><b>${projIcon(chat.project)}${esc(chat.project)}</b><span>${chatIcon(state.sessions.get(chat.id))}${ticks(esc(chat.title))}</span></button>
+          <div class="htrack" style="${repoStyle(chatColor(state.sessions.get(chat.id) || chat))};--step:calc(100% / ${hours.length - 1})">${chat.spans.map(interval => `<i class="${interval.k}${interval.to ? '' : ' now'}" style="left:${at(Date.parse(interval.from))};width:calc(${interval.to ? at(Date.parse(interval.to)) : 'var(--now)'} - ${at(Date.parse(interval.from))})"></i>`).join('')}<span class="hnow" style="left:var(--now)"></span></div>
           <span class="htot">${dur(chat.worked)}${chat.waited ? ` <em>· ${dur(chat.waited)}</em>` : ''}</span>`,
           )
           .join('')}

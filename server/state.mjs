@@ -78,6 +78,18 @@ export let projects = {};
 // Titles typed on the board: sessionId -> string. Kept here because the board never writes under
 // ~/.claude; they beat every title the transcript carries (PR, custom-title, ai-title).
 export let titles = {};
+// A chat's own look, set on the board (2026-12-11): sessionId -> { color?: '#rrggbb', icon?: one emoji or character, or
+// '' for none on purpose }. Its colour beats its project's wherever the chat is painted, its icon goes before its title
+// (server/looks.mjs). By the chat's id: a /clear starts a chat with none, as with a title.
+export let chatLooks = {};
+// Settings' Icons from titles (2026-12-11, round XXXIV's F5): a chat with no icon of its own wears the one its title's
+// words call for (iconHints). Off until turned on.
+export let autoIcons = false;
+
+export function setAutoIcons(value) {
+  autoIcons = value;
+}
+
 // Pinned projects, in the order they sit at the top of the column: folder cwds and `c:<id>` keys. A
 // `colors` key (board-set project colours, 2026-09-20 only) is ignored and dropped on the next save.
 export let pinned = [];
@@ -295,6 +307,8 @@ export function loadState() {
 
     projects = st.projects || {};
     titles = st.titles || {};
+    chatLooks = st.chatLooks && typeof st.chatLooks === 'object' ? st.chatLooks : {};
+    autoIcons = st.autoIcons === true;
     pinned = Array.isArray(st.pinned) ? st.pinned.filter(key => typeof key === 'string') : [];
     hiddenProjects = Array.isArray(st.hidden) ? st.hidden.filter(key => typeof key === 'string') : [];
     envs = st.envs || {};
@@ -382,6 +396,8 @@ export function saveState() {
         woke,
         projects,
         titles,
+        chatLooks,
+        autoIcons,
         pinned,
         hidden: hiddenProjects,
         envs,

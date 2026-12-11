@@ -330,9 +330,3 @@ function projectList() {
 
 const pillsHtml = project =>
   `${project.working ? `<span class="pc working" title="clauding">${project.working}</span>` : ''}${project.ready ? `<span class="pc ready" title="ready for you">${project.ready}</span>` : ''}${project.unread ? `<span class="badge">${project.unread}</span>` : ''}`; // the column's counts, and the picker's
-
-// The colour square — and where it stands for one folder (the chat header's) the picker: the setup's colour for it.
-const sqHtml = (project, style = '') =>
-  project.cwds?.length === 1
-    ? `<span class="sq pick"${style ? ` style="${style}"` : ''} data-name="${esc(colorKey(project.cwds[0]))}" title="Colour of ${esc(project.name)} — click to pick; kept in the setup (Settings › Projects › Projects); ⌥-click takes it off"></span>`
-    : `<span class="sq"${style ? ` style="${style}"` : ''}></span>`;

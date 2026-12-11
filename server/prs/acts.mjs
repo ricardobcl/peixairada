@@ -1,5 +1,6 @@
 // The chat's own hand on a PR (2026-10-15): a push or a gh that writes to it — and a PR's move said in an
 // alert.
+import { namedTitle } from '../looks.mjs';
 import { hushOf, nativeNotify } from '../notify.mjs';
 import { bumpLog, isoS, logEvents, loggedOf, roundsOf } from './ledger.mjs';
 import { PR_RE, prKey, prMatch } from './mentions.mjs';
@@ -399,7 +400,7 @@ export function notifyPr(url, turn, chats) {
     kind: 'pr',
     sessionId: session.id,
     project: sum.project,
-    title: sum.title,
+    title: namedTitle(sum),
     heading,
     snippet: turn.why,
     url,
@@ -408,5 +409,5 @@ export function notifyPr(url, turn, chats) {
   };
 
   broadcast('alert', evt);
-  if (!evt.quiet) nativeNotify(heading, sum.title, turn.why);
+  if (!evt.quiet) nativeNotify(heading, namedTitle(sum), turn.why);
 }

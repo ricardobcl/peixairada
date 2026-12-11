@@ -50,9 +50,9 @@ function ovTile(session, number, sel) {
       : ''; // a line each (2026-11-02)
 
   if (agents) phaseAnims();
-  return `<article class="ot ${asking(session) ? 'ask' : bucket(session) === 'working' ? 'work' : ''}${sel ? ' sel' : ''}" data-id="${esc(session.id)}" style="${repoStyle(repoColor(session.cwd))}">
+  return `<article class="ot ${asking(session) ? 'ask' : bucket(session) === 'working' ? 'work' : ''}${sel ? ' sel' : ''}" data-id="${esc(session.id)}" style="${repoStyle(chatColor(session))}">
       <header>${number <= 9 ? `<kbd>${number}</kbd>` : ''}<b>${projIcon(session.project)}${esc(session.project)}</b><span class="age">${age}</span></header>
-      <h3>${ticks(esc(session.title))}</h3>
+      <h3>${chatIcon(session)}${ticks(esc(session.title))}</h3>
       <div class="obody${term ? ' live' : ''}" data-term="${term ? esc(term.id) : ''}">${term ? '' : tailHtml(tails.get(session.id), 7, session.cwd)}</div>
       ${tasks}${agents}${ask}
       <footer>${pr ? `<span class="opr" data-state="${esc(pr.state)}">${esc(pr.label.replace(/^.*?#/, '#'))}${ckHtml(pr)}</span>` : ''}${session.gitBranch && session.gitBranch !== 'HEAD' ? `<span class="br">${esc(session.gitBranch)}</span>` : ''}${st && (st.add || st.del) ? `<span class="a">+${st.add}</span><span class="d">−${st.del}</span>` : ''}<span class="r">${term ? 'in a drawer here' : session.alive ? entryLabel(session) : 'ended'}</span></footer>
@@ -188,7 +188,7 @@ function ovGo(session, tile, how = () => openSession(session.id, { locate: true 
 
   ghost.className = 'ovghost';
   ghost.popover = 'manual';
-  ghost.style.cssText = `left: ${tileRect.left}px; top: ${tileRect.top}px; width: ${tileRect.width}px; height: ${tileRect.height}px; --repo: ${repoColor(session.cwd) || 'var(--nocolor)'}`;
+  ghost.style.cssText = `left: ${tileRect.left}px; top: ${tileRect.top}px; width: ${tileRect.width}px; height: ${tileRect.height}px; --repo: ${chatColor(session) || 'var(--nocolor)'}`;
   document.body.append(ghost);
 
   try {

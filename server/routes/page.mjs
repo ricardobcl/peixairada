@@ -77,18 +77,22 @@ export async function pageRoute(req, res, url, path) {
   return NEXT;
 }
 
-/** The vendored libraries, from public/vendor/. */
+/** The vendored libraries, from public/vendor/ — and the emoji's data (2026-12-11). */
 export async function vendorRoute(req, res, url, path) {
   let match;
 
-  if (req.method === 'GET' && (match = path.match(/^\/vendor\/([\w.-]+\.(js|css))$/))) {
+  if (req.method === 'GET' && (match = path.match(/^\/vendor\/([\w.-]+\.(js|css|json))$/))) {
     const file = join(ROOT, 'public', 'vendor', match[1]);
 
     if (!existsSync(file)) return json(res, 404, { error: 'not found' });
     const body = readFileSync(file);
 
     res.writeHead(200, {
-      'content-type': match[2] === 'css' ? 'text/css; charset=utf-8' : 'application/javascript; charset=utf-8',
+      'content-type': {
+        css: 'text/css; charset=utf-8',
+        json: 'application/json; charset=utf-8',
+        js: 'application/javascript; charset=utf-8',
+      }[match[2]],
       'cache-control': 'public, max-age=86400',
     });
 

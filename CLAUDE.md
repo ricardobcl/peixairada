@@ -223,6 +223,11 @@ npm run scenarios                   # all of them, one at a time, with a verdict
 * **Controls wear a fill, never a grey edge** (`--ctl`, set on `*` so it follows a borrowed `--ink`).
 * **Colour comes from tokens or `repoColor`, never a hex or `ownColor`**, or a theme cannot reach it.
   → `project-colors.mjs`
+* **A chat is painted by `chatColor(session)`**: its own colour (`chatLooks`, `PUT /api/sessions/:id/look`) over
+  Claude Code's `/color` (`promptColor`) over its project's. Its icon is the server's (`server/looks.mjs`: its own, `''`
+  none on purpose, a title's leading emoji, Icons from titles); the page reads `iconOf`. A project's own places (lane
+  heads, project rows) keep `repoColor`. What the page set is held in `lookHeld` until a summary carries it.
+  → `chat-look.mjs`, `chat-look.test.mjs`
 * **The appearance is `<html data-theme>`, set before first paint, never `prefers-color-scheme`.** Themes are tokens
   under `:root:root[data-skin=…]`. Small inks hold 4.5:1 (`themeInks`). → `themes.mjs`, `inks.test.mjs`
 * **Never transition an inherited registered property**: every element below it is restyled each frame. The chat's

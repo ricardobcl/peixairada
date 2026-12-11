@@ -116,6 +116,8 @@ extension AppDelegate {
       if barColor != nil { UserDefaults.standard.set(hex, forKey: kBarKey) } else { UserDefaults.standard.removeObject(forKey: kBarKey) }
       wearBar()
       logLine("titlebar: \(hex ?? "macOS's")")
+    case "emoji":   // the chat's icon popover's More… (2026-12-11, round XXXIV's E3): the Mac's own emoji, into its search box
+      NSApp.orderFrontCharacterPalette(nil)
     case "haptic":   // a bump on the trackpad (2026-10-11): a divider at a stop, a tab dropped, a run of days crossed
       let pattern: NSHapticFeedbackManager.FeedbackPattern = switch body["kind"] as? String {
         case "levelChange": .levelChange

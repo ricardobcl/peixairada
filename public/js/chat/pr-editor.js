@@ -363,7 +363,8 @@ function editTitle(session) {
   const inp = document.createElement('input');
 
   inp.className = 'tedit';
-  inp.value = session.boardTitle || session.title;
+  // an icon its title gave it (round XXXIV's F6) is the title's first word again here, as it was written
+  inp.value = session.boardTitle || (session.iconFrom === 'title' ? `${session.icon} ${session.title}` : session.title);
   inp.placeholder = session.aiTitle || session.prTitle || 'title';
   title.replaceWith(inp);
   inp.focus();
@@ -384,8 +385,12 @@ function editTitle(session) {
         const cur = state.sessions.get(session.id);
 
         if (cur) {
-          cur.title = data.title;
-          cur.boardTitle = data.boardTitle;
+          Object.assign(cur, {
+            title: data.title,
+            boardTitle: data.boardTitle,
+            icon: data.icon,
+            iconFrom: data.iconFrom,
+          });
         }
       } catch (error) {
         note($('#shead'), `Could not rename: ${error.message}`, true);

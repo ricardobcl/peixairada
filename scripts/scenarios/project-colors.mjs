@@ -303,7 +303,13 @@ export default async function (ctx) {
       `a colour that is not black is not the black chat: ${JSON.stringify(out.mid)}`,
     );
 
+    // the mark's popover (2026-12-11): All of the project, then any colour
     await ctx.evaluate(`document.querySelector('#shead .sq.pick').click()`);
+    await ctx.waitFor(`document.querySelector('#lookPop').open`, { what: "the mark's popover" });
+
+    await ctx.evaluate(
+      `document.querySelector('#lkSeg [data-scope="project"]').click(); document.querySelector('#lkSw .lksw.any').click(); document.querySelector('#lookPop').close()`,
+    );
 
     await ctx.evaluate(
       `(i => { i.value = '#000000'; i.dispatchEvent(new Event('input', { bubbles: true })); i.dispatchEvent(new Event('change', { bubbles: true })); })(document.querySelector('#colorInput'))`,

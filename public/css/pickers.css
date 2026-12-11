@@ -377,6 +377,202 @@ dialog p.help {
 #zzPick input {
   color-scheme: inherit;
 } /* a snooze's own time (2026-11-24) */
+/* A chat's icon and colour (2026-12-11, round XXXIV; chat/look.js): a popover where it was asked from, not modal. Whose
+     colour, the swatches — Claude Code's eight between ⌀ and ＋ —, the search, then the emoji nine to a row: its
+     title's, the recent ones, the groups' tabs and every group. Each group is laid out only when scrolled to. */
+#lookPop {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  z-index: 46;
+  width: min(352px, calc(100vw - 16px));
+  max-height: calc(100vh - 16px);
+  padding: 10px;
+  display: none;
+  flex-direction: column;
+  gap: 8px;
+  border-radius: var(--r-4);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.22);
+}
+#lookPop[open] {
+  display: flex;
+}
+#lookPop .lkseg {
+  display: flex;
+  padding: 2px;
+  border-radius: var(--r-3);
+  background: var(--ctl);
+}
+#lookPop .lkseg[hidden] {
+  display: none;
+}
+#lookPop .lkseg button {
+  flex: 1 1 0;
+  min-width: 0;
+  padding: 4px 8px;
+  border: 0;
+  border-radius: var(--r-2);
+  background: none;
+  font: inherit;
+  font-size: var(--fs-sm);
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+#lookPop .lkseg button[aria-pressed='true'] {
+  background: var(--panel);
+  color: var(--ink);
+  box-shadow: 0 0 0 1px var(--line);
+}
+#lookPop .lksws {
+  display: flex;
+  justify-content: space-between;
+  gap: 4px;
+}
+#lookPop .lksw {
+  position: relative;
+  flex: none;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--s);
+  cursor: pointer;
+}
+#lookPop .lksw[aria-pressed='true'] {
+  box-shadow:
+    0 0 0 2px var(--panel),
+    0 0 0 4px var(--ink);
+}
+#lookPop .lksw.none {
+  background: var(--ctl-hi);
+}
+#lookPop .lksw.none::after {
+  content: '';
+  position: absolute;
+  inset: 11px 3px auto;
+  height: 2px;
+  border-radius: 1px;
+  background: var(--muted);
+  rotate: -45deg;
+}
+#lookPop .lksw.any:not(.own) {
+  background: conic-gradient(#e0533f, #d9a82a, #2e9e6a, #2fa8b8, #3b7ddd, #8a5cf6, #d9579c, #e0533f);
+}
+#lookPop .lksw.any::after {
+  content: '+';
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-size: var(--fs-base);
+  font-weight: 700;
+  color: #fff;
+  text-shadow: 0 0 2px rgba(0, 0, 0, 0.6);
+}
+#lookPop #lkQ {
+  width: 100%;
+  box-sizing: border-box;
+}
+#lookPop .lkres {
+  height: 312px;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+} /* one height, searching or not: the foot stays put under the pointer */
+#lookPop #lkTop[hidden],
+#lookPop .lktabs[hidden] {
+  display: none;
+}
+#lookPop .lkl,
+#lookPop .lkgrid h5 {
+  margin: 4px 2px 2px;
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  color: var(--muted);
+}
+#lookPop .lkcells {
+  display: grid;
+  grid-template-columns: repeat(9, 1fr);
+  gap: 1px;
+}
+#lookPop .lke {
+  aspect-ratio: 1;
+  padding: 0;
+  border: 0;
+  border-radius: var(--r-3);
+  background: none;
+  font-size: var(--fs-xl);
+  line-height: 1;
+  cursor: pointer;
+}
+#lookPop .lke:hover {
+  background: var(--ctl);
+}
+#lookPop .lke[aria-pressed='true'] {
+  background: var(--ctl-hi);
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--ink) 45%, transparent);
+}
+#lookPop .lktabs {
+  display: flex;
+  justify-content: space-between;
+  padding-top: 4px;
+  border-top: 1px solid var(--line);
+}
+#lookPop .lktabs button {
+  padding: 2px 4px;
+  border: 0;
+  border-radius: var(--r-2);
+  background: none;
+  font-size: var(--fs-base);
+  cursor: pointer;
+  opacity: 0.75;
+}
+#lookPop .lktabs button:hover {
+  background: var(--ctl);
+  opacity: 1;
+}
+#lookPop .lkgrid {
+  flex: 1 1 0;
+  min-height: 0;
+  overflow-y: auto;
+}
+#lookPop .lkgrid section {
+  content-visibility: auto;
+}
+#lookPop .lknone,
+#lookPop .lkhint {
+  margin: 8px 2px;
+  font-size: var(--fs-sm);
+  color: var(--muted);
+}
+#lookPop .lkhint[hidden] {
+  display: none;
+}
+#lookPop .lkfoot {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+#lookPop .lkfoot .spacer {
+  flex: 1;
+}
+#lookPop #lkNone[aria-pressed='true'] {
+  background: var(--ctl-hi);
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--ink) 45%, transparent);
+}
+#lookPop .lktone {
+  padding: 3px 6px;
+  border: 0;
+  border-radius: var(--r-3);
+  background: var(--ctl);
+  font-size: var(--fs-base);
+  cursor: pointer;
+}
 dialog input[type='text'],
 dialog input[type='datetime-local'],
 dialog textarea {

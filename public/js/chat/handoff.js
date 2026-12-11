@@ -28,7 +28,7 @@ const sendSay = session =>
 
 /** A chat as the box lists it: its project's square, name and title. */
 const hoChat = (session, extra = '') =>
-  `<div class="hochat" style="${repoStyle(repoColor(session.cwd))}" data-id="${esc(session.id)}"><span class="sq"></span><b>${projIcon(session.project)}${esc(session.project)}</b><span class="ht">${ticks(esc(session.title))}</span>${extra}</div>`;
+  `<div class="hochat" style="${repoStyle(chatColor(session))}" data-id="${esc(session.id)}"><span class="sq"></span><b>${projIcon(session.project)}${esc(session.project)}</b><span class="ht">${chatIcon(session)}${ticks(esc(session.title))}</span>${extra}</div>`;
 
 /** A card's rows for the right-click menu: what can be done with it and another chat — and the chats tied to it. */
 function talkRows(session) {
