@@ -144,6 +144,7 @@ Each is a tab of the chat; the column splits in two halves when there's more tha
 | ⌥⌘E · ⌥⌘V | 🧩 **The in-app editor** on the chat's folder, on a tab: VS Code Web, or vim in a terminal (Settings › General › In-app editor) — or ⌥⌘V, the folder in the external editor: VS Code, or Zed (Settings › General › External editor), in its own window. A file path clicked in a chat opens there at its line. |
 | ⌥⌘D | 🔀 **The chat's changes** — this turn's edits, everything uncommitted, the branch against its base, or a PR's, as a diff. Commit… and Push type into its shell; a note on a line goes to Claude. |
 | ⌘2 · ⌥⌘2 | ◫ **Split** the column side by side, or one half over the other; drag a tab across, ⌘0 closes the other half. Press a tab's key again from it (⌥⌘C, ⌥⌘T, ⌥⌘G, ⌥⌘E, ⌥⌘D) and its half fills the column (⌥⌘G with several PRs: their picker first); once more, both are back. |
+| ⇧⌘⏎ | ⛶ **The half or tile you are in fills the column**, as iTerm's Maximize Active Pane: the rest wait behind it and the chat list stays; again, all are back. In a drawer it never sends your draft, and neither does ⌘⏎. |
 
 GitHub and VS Code open in the chat in the Mac app; in a browser they open in a tab of their own. In the app GitHub's pages
 open on a tab of the chat and every other page in your browser, a link out of a page to another site too; Settings ›
@@ -281,6 +282,7 @@ sky every three levels and fireworks at a level-up, wherever the Mac has WebGL2.
 | ⌥⌘V | the chat's folder in the external editor (VS Code or Zed), its own window |
 | ⌘T · ⌘W | a new tab — a shell, or a page from a page · close the tab you are in (VS Code Web's editors first, as in VS Code) |
 | ⌘2 · ⌘0 | split · close the other half |
+| ⇧⌘⏎ | the half or tile you are in fills the column, and back |
 | ⌥⌘B | hide the chat list, and show it again |
 | ⌥⌘L | the launcher: chats, projects, PRs, tickets, actions, switches |
 | ⌥⌘A · ⌥⌘D · ⌥⌘0 | the overview: every live chat at once · this chat's changes · home |

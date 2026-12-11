@@ -244,6 +244,17 @@ function toggleZoom(session) {
   return true;
 }
 
+// ⇧⌘⏎ (2026-12-11), iTerm's Maximize Active Pane: the half or tile the keys are in fills the column, the rest kept
+// behind it, and again all back — ⌘0's look, undone by the same key (toggleZoom). The list stays where it is. With
+// one half there is nothing to fill, and the key is taken all the same: it never reaches a drawer as a ⏎.
+function hotZoomPane() {
+  const session = state.sessions.get(state.current);
+
+  if (!session) return noChat();
+  toggleZoom(session);
+  return true;
+}
+
 /** Which half the keys are in. Re-renders the strips (the rule moves) and tells the shell which page to focus. */
 function focusGroup(group) {
   const to = splitNow() ? group : 0;

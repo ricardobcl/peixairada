@@ -1,7 +1,7 @@
 // ⌥⌘⇧←→ pressed on a pane page (2026-11-26): the forwarder takes them only while they move a tile — Auto-tiling on and
 // the column split, as the page says (`tiles`, its `arrows`). One half, the page would drop them, so they stay the
 // page's own: VS Code Web's column select. ⌘D and ⇧⌘D (2026-12-10, iTerm's split) are the board's whatever the setting,
-// from any page but VS Code Web's, whose own they stay.
+// from any page but VS Code Web's, whose own they stay; so is ⇧⌘⏎ (2026-12-11, iTerm's Maximize Active Pane).
 export const meta = {};
 
 export default async function (ctx) {
@@ -16,6 +16,7 @@ export default async function (ctx) {
   const cmdD = () => key(2, 'd', ['cmd']);
   const editorD = () => ctx.ask('hotkey', { code: 2, chars: 'd', mods: ['cmd'], editor: true });
   const shiftD = editor => ctx.ask('hotkey', { code: 2, chars: 'd', mods: ['cmd', 'shift'], editor });
+  const maxKey = editor => ctx.ask('hotkey', { code: 36, chars: '\r', mods: ['cmd', 'shift'], editor });
 
   // what the page posts reaches the shell a moment on: asked until it says so, or 10 s
   const said = async (fn, want, what) => {
@@ -54,5 +55,7 @@ export default async function (ctx) {
   ctx.assert.deepEqual(await shiftD(false), ['KeyD', 'cmdshift'], '…and ⇧⌘D');
   ctx.assert.equal(await editorD(), null, 'from VS Code Web: ⌘D its own');
   ctx.assert.equal(await shiftD(true), null, '…and ⇧⌘D');
+  ctx.assert.deepEqual(await maxKey(false), ['Enter', 'cmdshift'], '⇧⌘⏎ the board’s, the half filling the column');
+  ctx.assert.equal(await maxKey(true), null, 'from VS Code Web: ⇧⌘⏎ its own');
   return { ok: true };
 }

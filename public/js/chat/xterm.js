@@ -29,7 +29,15 @@ function ensureXterm(tm) {
   // went out as ESC 2 and there was no way to type an @, of all characters. ⌥ over a letter stays Meta (readline's
   // ⌥b / ⌥f / ⌥⌫, and the ⌥Enter newline) unless it composed ASCII and no letter (ALT_ASCII); over a digit or a
   // punctuation key we send what macOS already composed, which is `e.key` itself. A dead key ('Dead') is longer than one character and falls through to xterm as before.
+  // ⌘⏎ and ⇧⌘⏎ (2026-12-11): xterm.js sends them as a plain ⏎, which submits the draft. No terminal on a Mac sends ⌘
+  // (iTerm's ⇧⌘⏎ zooms the pane, and so does the board's, from its capture listener), so ⌘ over ⏎ is dropped here: a
+  // slip of ⇧ while reaching for the board's key sends nothing.
   tm.xt.attachCustomKeyEventHandler(event => {
+    if (event.key === 'Enter' && event.metaKey) {
+      event.preventDefault();
+      return false;
+    }
+
     if (event.key === 'Enter' && event.shiftKey && !event.metaKey && !event.ctrlKey && !event.altKey) {
       event.preventDefault();
       if (event.type === 'keydown') termSend(tm, '\x1b\r');

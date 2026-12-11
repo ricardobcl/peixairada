@@ -45,7 +45,7 @@ extension AppDelegate {
   static let cmdKeys: Set<String> = ["0", "1", "2", "t", "d"]
   static let cmdShiftKeys: Set<String> = ["d"]
   // ⌘D ⇧⌘D are iTerm's split (2026-12-10), the board's whatever Auto-tiling says — but from VS Code Web (`editor`, an
-  // `ide:` view has the keys), whose next match and Run and Debug they stay.
+  // `ide:` view has the keys), whose next match and Run and Debug they stay. So does ⇧⌘⏎ (2026-12-11), its line above.
   static func hotkeyCode(_ e: NSEvent, editor: Bool = false) -> (code: String, mods: String)? {
     let held = e.modifierFlags.intersection([.command, .option, .control, .shift])
     let ch = e.charactersIgnoringModifiers?.lowercased()
@@ -73,7 +73,10 @@ extension AppDelegate {
       if e.keyCode == 123 { return ("ArrowLeft", "ctrlcmd") }
       if e.keyCode == 124 { return ("ArrowRight", "ctrlcmd") }
     }
-    if held == [.command, .shift], !editor, let ch = ch, cmdShiftKeys.contains(ch) { return ("Key" + ch.uppercased(), "cmdshift") }   // the page's CMDSHIFTKEYS
+    if held == [.command, .shift], !editor {   // the page's CMDSHIFTKEYS
+      if e.keyCode == 36 { return ("Enter", "cmdshift") }   // ⇧⌘⏎, the half the keys are in fills the column (2026-12-11, iTerm's)
+      if let ch = ch, cmdShiftKeys.contains(ch) { return ("Key" + ch.uppercased(), "cmdshift") }
+    }
     if held == [.command], let ch = ch, cmdKeys.contains(ch), ch != "d" || !editor { return ((ch.first!.isNumber ? "Digit" : "Key") + ch.uppercased(), "cmd") }
     return nil
   }

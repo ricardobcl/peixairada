@@ -313,7 +313,9 @@ npm run scenarios                   # all of them, one at a time, with a verdict
 * **Split, every half and tile has its strip**, one tab or many, all one height, so moving the keys resizes no
   terminal (`renderTabs`, `tileSizes`). One half, the strip hides while the chat is its only tab.
 * **A zoomed half hides the other without unsplitting**: its terminal is not resized (`fitTerm` reads no size from a
-  hidden body). → `half-zoom.mjs`
+  hidden body). ⇧⌘⏎ toggles it (`hotZoomPane`); the list stays. → `half-zoom.mjs`, `zoom-key.mjs`
+* **⌘ over ⏎ never reaches a drawer**: xterm sends it as a plain ⏎, a sent draft. A text box outside a terminal keeps
+  its ⇧⌘⏎ (`boxKeeps`). → `zoom-key.mjs`
 * **Per-chat maps** (`tabs`, `splits`, `state.paneGh`…) are pruned on each snapshot, carried across a /clear
   (`carryChat`) and kept across a reload (`keepTabs`). → `tabs-reload.mjs`
 * **The changes tab reads git on a copy of the index** (`indexCopy`). Commit…, Push and PR… type the command into the

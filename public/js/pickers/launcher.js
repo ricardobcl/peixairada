@@ -578,6 +578,7 @@ const KEYS = [
   ['⌃⌥⌘T', 'Layout', 'the tab in front out into a tile of its own', 'once tiled — ⌘D, ⇧⌘D or Auto-tiling: cut from its tile along the longer side, as a new terminal is — a zsh, a page, the chat · ⌥⌘⇧T the other way, a zsh onto this tile', ['ctrlalt:KeyT']],
   ['⌃⌘←→', 'Layout', 'the tab to the left / right in this half or tile', 'its own strip alone, round from the end to the start · drag a tab onto another to move it there', ['ctrl:ArrowLeft', 'ctrl:ArrowRight']],
   ['⌘0', 'Layout', 'only this half — the other closes', 'with one half, the chat\'s size back to normal', ['cmd:Digit0']],
+  ['⇧⌘⏎', 'Layout', 'the half or tile the keys are in fills the column, and back', 'as iTerm\'s Maximize Active Pane: the rest kept behind it, the list where it is · again, all back · in a drawer it is never a ⏎ · a text box keeps it, as does VS Code Web', ['cmdshift:Enter']],
   ['⌥⌘B', 'Layout', 'hide the chat list, and show it again', 'the chat takes the whole width · the status bar\'s first button too', ['alt:KeyB']],
   ['⌃⌘F', 'Layout', 'full screen, in the app — up to the notch, or in a Space of its own', 'Settings › General picks which · the green button too · up to the notch, ⌥-click zooms, and the lights come down with the menu bar after a hold at the top edge · remembered across launches', []],
   ['⌥⌘R', 'Look', 'reload the board', 'the chat you are on kept · ⇧⌘R restarts the server too, in the app · ⌘R is the page\'s in the pane', ['alt:KeyR']],
@@ -736,8 +737,9 @@ const CMDKEYS = {
   Comma: settingsToggle,
 };
 
-// ⇧⌘ (2026-11-25): ⇧⌘D, ⌘D's other way — one over the other.
-const CMDSHIFTKEYS = { KeyD: () => hotSplitTile('col') };
+// ⇧⌘ (2026-11-25): ⇧⌘D, ⌘D's other way — one over the other. ⇧⌘⏎ (2026-12-11), iTerm's too: the half or tile the
+// keys are in fills the column, and back.
+const CMDSHIFTKEYS = { KeyD: () => hotSplitTile('col'), Enter: hotZoomPane };
 // ⌥⌘⇧ (2026-11-24, round XXX's R3): the open chat's card a place up or down in Top priority — ⌥⌘↑↓ walk the cards.
 // Tiled (2026-11-25, tileKeysOn): the tile the keys are in moved that way, ←→ too. ⌥⌘⇧T: a zsh on a tab in the half or
 // tile the keys are in — never a new tile, never a split.
@@ -848,6 +850,7 @@ document.addEventListener(
           : 'cmd';
 
     if (!KEYMAPS[mods][event.code] || !keyLive(event.code, mods)) return;
+    if (event.code === 'Enter' && boxKeeps(event.target)) return; // a box's own ⇧⌘⏎: the changes' note sent alone
     event.stopPropagation();
     if (event.repeat && !event.code.startsWith('Arrow')) return event.preventDefault(); // a key held down is one press — the arrows walk on
     // ⌘W the board did not take — one half, on the chat's tab, nothing up — is left alone (2026-10-14): in the app the
@@ -857,6 +860,10 @@ document.addEventListener(
   },
   true,
 );
+
+// A text box's ⏎ is its own, ⇧⌘ held or not — but a terminal's is never: xterm's box sends a ⏎ with ⌘ held (2026-12-11).
+const boxKeeps = target =>
+  !!target?.closest?.('input, textarea, select, [contenteditable]') && !target.closest('.xterm');
 
 window.peixKey = runHotkey;
 

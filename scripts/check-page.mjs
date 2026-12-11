@@ -268,10 +268,10 @@ if (file.endsWith('public/index.html')) {
         }
       }
 
-      // ⇧⌘ letters (2026-11-25): forwarded both ways, as cmdKeys are
+      // ⇧⌘ letters (2026-11-25): forwarded both ways, as cmdKeys are; ⇧⌘⏎ by its key code, below
       const csFwd = set('cmdShiftKeys') || [];
 
-      for (const code of cmdShift) {
+      for (const code of cmdShift.filter(entry => /^Key[A-Z]$/.test(entry))) {
         if (!csFwd.includes(code.slice(-1).toLowerCase())) {
           fail(`⇧⌘${code.slice(-1)} is the board's, but the app does not forward it from the pane (cmdShiftKeys)`);
         }
@@ -351,6 +351,29 @@ if (file.endsWith('public/index.html')) {
       for (const code of shift) {
         if (!byShift.some(([, forwarded]) => forwarded === code)) {
           fail(`⌥⌘⇧ ${code} is the board's, but the app does not forward it from the pane (hotkeyCode's key codes)`);
+        }
+      }
+
+      // …and ⇧⌘ (2026-12-11) the same way, as "cmdshift", each answered by CMDSHIFTKEYS, every one but a letter forwarded
+      const byCmdShift = [...fn.matchAll(/e\.keyCode == (\d+) \{ return \("(\w+)", "cmdshift"\) \}/g)].map(
+        ([, keyCode, code]) => /** @type {[number, string]} */ ([+keyCode, code]),
+      );
+
+      for (const [keyCode, code] of byCmdShift) {
+        if (KVK[keyCode] !== code) {
+          fail(
+            `Keys.swift's hotkeyCode sends ⇧⌘ key code ${keyCode} as ${code}, but ${keyCode} is ${KVK[keyCode] || 'neither a digit, an arrow nor Return'}`,
+          );
+        }
+
+        if (!cmdShift.includes(code)) {
+          fail(`Keys.swift forwards ⇧⌘ ${code} (key code ${keyCode}), which CMDSHIFTKEYS does not answer`);
+        }
+      }
+
+      for (const code of cmdShift.filter(entry => !/^Key[A-Z]$/.test(entry))) {
+        if (!byCmdShift.some(([, forwarded]) => forwarded === code)) {
+          fail(`⇧⌘ ${code} is the board's, but the app does not forward it from the pane (hotkeyCode's key codes)`);
         }
       }
 
