@@ -19,10 +19,10 @@ export default async function (ctx) {
   const type = text => ctx.type(text, 1); // the zsh tab's keyboard, in the right half, as a hand would use it
 
   const marked = negate =>
-    ctx.waitFor(
-      `${negate ? '!' : ''}[...document.querySelectorAll('#termBodyB .xterm-rows > div')].some(r => /peixmark/.test(r.textContent))`,
-      { what: `the marker ${negate ? 'gone from' : 'on'} the screen`, timeout: 20_000 },
-    );
+    ctx.waitFor(`${negate ? '!' : ''}window.peix.screen(1).some(r => /peixmark/.test(r))`, {
+      what: `the marker ${negate ? 'gone from' : 'on'} the screen`,
+      timeout: 20_000,
+    });
 
   // printf, not echo: the marker must reach the screen as output only, never as the line being typed — zsh echoes
   // what you type long before it runs it, and a clear between the two is a race that proves nothing.
@@ -50,10 +50,9 @@ export default async function (ctx) {
 
   await type("printf 'sec%s\\n' ond"); // and the shell is still there, prompt and all
 
-  await ctx.waitFor(
-    `[...document.querySelectorAll('#termBodyB .xterm-rows > div')].some(r => /^second$/.test(r.textContent.trim()))`,
-    { what: 'the shell still answering after the clear' },
-  );
+  await ctx.waitFor(`window.peix.screen(1).some(r => /^second$/.test(r.trim()))`, {
+    what: 'the shell still answering after the clear',
+  });
 
   return { snapChars: snap.length, screen: (await ctx.screen(1)).slice(-4) };
 }

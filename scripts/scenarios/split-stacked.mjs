@@ -99,10 +99,7 @@ export default async function (ctx) {
 
   await ctx.waitFor(`window.peix.term(1).ws === 1 && window.peix.term(0).ws === 1`, { what: 'both halves attached' });
 
-  await ctx.waitFor(
-    `[...document.querySelectorAll('#termBodyB .xterm-rows > div')].some(r => /[$%❯]/.test(r.textContent))`,
-    { what: 'the zsh prompt in the bottom half' },
-  );
+  await ctx.waitFor(`window.peix.screen(1).some(r => /[$%❯]/.test(r))`, { what: 'the zsh prompt in the bottom half' });
 
   await fits(ctx);
 

@@ -52,9 +52,9 @@ export default async function (ctx) {
       .evaluate(
         `JSON.stringify((() => { const t = document.querySelector('#term'), r = t.getBoundingClientRect(), g = document.querySelector('#groups').getBoundingClientRect();
     const fh = parseFloat(document.querySelector('#chat').style.getPropertyValue('--float-h')), head = document.querySelector('#shead').getBoundingClientRect();
-    const rows = [...document.querySelectorAll('#termBody .xterm-rows > div')], banner = rows.find(r => r.textContent.includes('fake claude'));
+    const row = window.peix.screen(0).findIndex(r => r.includes('fake claude')), screen = document.querySelector('#termBody .xterm-screen').getBoundingClientRect(), cell = screen.height / window.peix.term(0).rows;
     return { under: t.classList.contains('under'), top: Math.round(r.top - g.top), fh: Math.round(fh), mask: getComputedStyle(t).maskImage.slice(0, 15), rows: window.peix.term().rows,
-      banner: banner ? { row: rows.indexOf(banner), below: Math.round(banner.getBoundingClientRect().top - head.bottom) } : null }; })())`,
+      banner: row >= 0 ? { row, below: Math.round(screen.top + row * cell - head.bottom) } : null }; })())`,
       )
       .then(JSON.parse);
 

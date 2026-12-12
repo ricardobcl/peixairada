@@ -36,10 +36,7 @@ const attached = (ctx, gs) =>
   ctx.waitFor(`[${gs}].every(g => window.peix.term(g).ws === 1)`, { what: `tiles ${gs} attached` });
 
 const prompt = (ctx, tile) =>
-  ctx.waitFor(
-    `[...document.querySelectorAll('${tile ? `#termBody${tile + 1}` : '#termBody'} .xterm-rows > div')].some(r => /[$%❯]/.test(r.textContent))`,
-    { what: `a prompt in tile ${tile}` },
-  );
+  ctx.waitFor(`window.peix.screen(${tile}).some(r => /[$%❯]/.test(r))`, { what: `a prompt in tile ${tile}` });
 
 // what the room checks read (2026-11-26, tileSizes: each tile's box and body by the tree) is the tiles as laid out
 const sized = async (ctx, what) => {

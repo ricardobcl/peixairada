@@ -717,10 +717,8 @@ window.peix = {
       hold: tm.hold ? { cols: tm.hold.cols, rows: tm.hold.rows } : null,
     };
   }, // a drawer's grid, reading no layout: lib/framewatch.mjs reads it every frame (2026-11-05)
-  screen: half =>
-    [...document.querySelectorAll(`${GEL[half ?? focusG].tbody} .xterm-rows > div`)].map(row =>
-      row.textContent.replace(/\s+$/, ''),
-    ),
+  xt: half => terms[half ?? focusG]?.xt ?? null, // a half's xterm itself, live: lib/framewatch.mjs hears it draw
+  screen: half => screenRows(terms[half ?? focusG]?.xt),
   /** The whole buffer, scrollback included — what a row that scrolled off the screen went into. */
   links: (lineNumber, half) =>
     (termLinks(terms[half ?? focusG], lineNumber) || []).map(link => ({
@@ -739,6 +737,20 @@ window.peix = {
     return out;
   },
 };
+
+/** What a terminal's screen shows, a string a row: the page's own rows where the DOM draws them; drawn on the GPU, none
+ *  of its text is in the page, and the rows are the buffer's. */
+function screenRows(xt) {
+  if (!xt) return [];
+  const drawn = [...(xt.element?.querySelectorAll('.xterm-rows > div') ?? [])];
+  const buffer = xt.buffer.active;
+
+  const rows = drawn.length
+    ? drawn.map(row => row.textContent)
+    : Array.from({ length: xt.rows }, (_, row) => buffer.getLine(buffer.viewportY + row)?.translateToString() ?? '');
+
+  return rows.map(row => row.replace(/\s+$/, ''));
+}
 
 window.peixDebug = (half = focusG) => {
   const tm = terms[half];

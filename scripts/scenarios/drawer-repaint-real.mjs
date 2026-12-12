@@ -91,7 +91,7 @@ export default async function (ctx) {
 
   const body = `const w = ${FRAME_WATCH};
     const K = (code, alt) => document.dispatchEvent(new KeyboardEvent('keydown', { code, key: 'x', metaKey: true, altKey: alt, bubbles: true, cancelable: true }));
-    await until(() => [...document.querySelectorAll('#termBody .xterm-rows > div')].some(r => r.textContent.includes('❯')), 30000, 'the prompt');
+    await until(() => window.peix.screen(0).some(r => r.includes('❯')), 30000, 'the prompt');
     await sleep(2500);
     const out = {};
     for (const round of [1, 2]) for (const [label, mod, code] of ${JSON.stringify(CHANGES)}) {

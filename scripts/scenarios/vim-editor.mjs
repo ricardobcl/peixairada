@@ -42,7 +42,7 @@ export default async function (ctx) {
     what: 'vim on a tab, attached',
   });
 
-  await ctx.waitFor(`document.querySelector('#termBodyB .xterm-rows')?.textContent.includes('fake vim')`, {
+  await ctx.waitFor(`window.peix.screen(1).join('').includes('fake vim')`, {
     what: "vim's screen",
   });
 

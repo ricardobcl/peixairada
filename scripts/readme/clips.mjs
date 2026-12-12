@@ -447,10 +447,7 @@ export default async function (ctx) {
         });
 
         await ctx
-          .waitFor(
-            `[...document.querySelectorAll('#termBodyB .xterm-rows > div')].some(r => r.textContent.includes('%'))`,
-            { what: 'the zsh prompt', timeout: 15000 },
-          )
+          .waitFor(`window.peix.screen(1).some(r => r.includes('%'))`, { what: 'the zsh prompt', timeout: 15000 })
           .catch(() => {});
 
         await sleep(300);

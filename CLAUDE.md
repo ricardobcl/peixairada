@@ -421,6 +421,8 @@ page (`page-load.test.mjs`); `npm run verify` reads the live one.
   cards and the tour taken.** Use `ctx.reload()`, never a reload and a sleep. **Read a rectangle only after
   `ctx.settle()`.** `ctx` is listed at the head of `scripts/scenario.mjs`.
 * **`npm run scenarios` retries a failure**: passing then is `FLAKY`, exit 0. `--no-retry` is the gate.
+* **A terminal's text is read through `peix.screen(half)`** (`ctx.screen`, `watchFrames`), never `.xterm-rows`: drawn on
+  the GPU, none of it is in the page.
 * **A scenario's clock reads noon** (an `Etc/GMT±N` zone; `meta.tz` overrides). The harness makes no sound.
 * **Every test server gets fast polls, an empty org dir and nothing of this Mac's** (`lib/testserver.mjs`): its own
   `CLAUDE_DIR` and `STATE_FILE`, a fake for every CLI, `KEY_MODE=enforce`. Use `waitFor`, `srv.post` and `tmpDir()`;

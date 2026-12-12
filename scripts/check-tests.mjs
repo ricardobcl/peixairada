@@ -5,6 +5,8 @@
 // STATE_FILE itself before a dynamic import of it.
 // **No temp dir left behind**: a test or a scenario makes its folders with lib/testserver.mjs's tmpDir(), which removes
 // each as the process exits — a bare mkdtempSync left some 280 in $TMPDIR in four days.
+// **A terminal is read through peix.screen()** (ctx.screen): drawn on the GPU, none of its text is in the page, and a
+// reader of xterm's `.xterm-rows` sees an empty one. Those that are about the DOM's own glyphs are on DOM_ROWS.
 // **Every route is named**: each path server/http.mjs and its routes answer is written out in test/ or scripts/scenarios/,
 // or is on DRIVEN below with the scenario that drives it through the page — by the path, whatever the method.
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
@@ -29,8 +31,16 @@ const files = ['test', 'scripts/scenarios', 'scripts/shell-checks'].flatMap(dir 
     .map(name => `${dir}/${name}`),
 );
 
+const DOM_ROWS = ['scripts/scenarios/term-font.mjs', 'scripts/scenarios/drawer-fit.mjs'];
+
 for (const file of files) {
   const text = read(file);
+
+  if (/xterm-rows/.test(text) && !DOM_ROWS.includes(file)) {
+    fails.push(
+      `${file}: reads .xterm-rows — peix.screen(half) or ctx.screen(half), which the GPU's renderer answers too`,
+    );
+  }
 
   const at = re => {
     const match = re.exec(text);

@@ -131,10 +131,7 @@ export default async function (ctx) {
 
   ctx.assert.ok(!two.log, 'the transcript is under the claude drawer, not beside it');
 
-  await ctx.waitFor(
-    `[...document.querySelectorAll('#termBodyB .xterm-rows > div')].some(r => /[$%❯]/.test(r.textContent))`,
-    { what: 'the zsh prompt in the right half' },
-  );
+  await ctx.waitFor(`window.peix.screen(1).some(r => /[$%❯]/.test(r))`, { what: 'the zsh prompt in the right half' });
 
   ctx.assert.ok((await ctx.screen(1)).length, 'ctx.screen(1) reads the right half');
 

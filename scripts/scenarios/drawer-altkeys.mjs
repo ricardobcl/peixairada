@@ -19,8 +19,7 @@ export default async function (ctx) {
       `document.querySelector('#termBody textarea').dispatchEvent(new KeyboardEvent('keydown', { key: ${JSON.stringify(key)}, code: ${JSON.stringify(code)}, keyCode: ${keyCode}, altKey: true, bubbles: true, cancelable: true }))`,
     );
 
-  const promptHas = text =>
-    `[...document.querySelectorAll('#termBody .xterm-rows > div')].some(r => r.textContent.includes('❯') && r.textContent.includes(${JSON.stringify(text)}))`;
+  const promptHas = text => `window.peix.screen(0).some(r => r.includes('❯') && r.includes(${JSON.stringify(text)}))`;
 
   const prompt = async () => (await ctx.screen()).find(row => row.includes('❯')) || '';
 

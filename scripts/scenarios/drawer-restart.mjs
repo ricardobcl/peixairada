@@ -45,10 +45,10 @@ export default async function (ctx) {
     `document.querySelector('#termBody textarea').dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', code: 'Enter', keyCode: 13, bubbles: true }))`,
   );
 
-  await ctx.waitFor(
-    `[...document.querySelectorAll('#termBody .xterm-rows > div')].some(r => r.textContent.includes('You said: still here'))`,
-    { timeout: 8000, what: 'the fake answering' },
-  );
+  await ctx.waitFor(`window.peix.screen(0).some(r => r.includes('You said: still here'))`, {
+    timeout: 8000,
+    what: 'the fake answering',
+  });
 
   return { id: after.id, pid: after.pid, holder: after.holderPid, adoptedLog: /adopted/.test(ctx.server.logText()) };
 }

@@ -28,8 +28,8 @@ export default async function (ctx) {
     ctx
       .evaluate(
         `new Promise(done => { const s = [], t0 = performance.now();
-    (function f() { const rows = [...document.querySelectorAll('#termBody .xterm-rows > div')];
-      s.push({ t: Math.round(performance.now() - t0), sid: window.peix.state().current, last: rows.map(r => r.textContent.trim()).findLastIndex(x => x) });
+    (function f() { const rows = window.peix.screen(0);
+      s.push({ t: Math.round(performance.now() - t0), sid: window.peix.state().current, last: rows.findLastIndex(r => r) });
       if (performance.now() - t0 < 1500) requestAnimationFrame(f); else done(JSON.stringify(s)); })(); })`,
       )
       .then(JSON.parse);

@@ -214,9 +214,8 @@ try {
   await finish(1);
 }
 
-// The rows of a half's terminal. The left half keeps the plain ids — it is the whole column while nothing is
-// split — so `ROWS(0)` is what every scenario written before the split already asked for.
-const ROWS = half => `[...document.querySelectorAll('#termBody${half ? 'B' : ''} .xterm-rows > div')]`;
+// The rows of a half's terminal, a string each, whichever renderer draws them (peix.screen): nothing while the page loads.
+const ROWS = half => `(window.peix?.screen(${half}) || [])`;
 
 const ctx = {
   url: boardUrl,
@@ -273,7 +272,7 @@ const ctx = {
     ),
   /** The drawer's rows as text, trailing blanks trimmed, empty rows dropped. `half` is which half of the chat column:
       0 — the whole of it while nothing is split — or 1. */
-  screen: (half = 0) => cdp.evaluate(`${ROWS(half)}.map(r => r.textContent.replace(/\\s+$/, '')).filter(Boolean)`),
+  screen: (half = 0) => cdp.evaluate(`${ROWS(half)}.filter(Boolean)`),
   /** Type into a half's drawer as a hand would: the text as an InputEvent on xterm's textarea, then Enter as a keydown —
       what the drawer sends on as keystrokes (four scenarios each spelled this out until 2026-09-27). */
   type: async (text, half = 0) => {
@@ -294,7 +293,7 @@ const ctx = {
     ),
   /** Wait for a half's drawer to show a prompt line (the fake's or Claude's ❯). */
   waitPrompt: (timeout = 30_000, half = 0) =>
-    cdp.waitFor(`${ROWS(half)}.some(r => r.textContent.includes('❯'))`, {
+    cdp.waitFor(`${ROWS(half)}.some(row => row.includes('❯'))`, {
       timeout,
       every: 250,
       what: `the ❯ prompt in ${half ? 'the right half' : 'the drawer'}`,

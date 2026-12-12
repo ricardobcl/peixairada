@@ -425,10 +425,10 @@ export default async function (ctx) {
       what: 'its drawer resumed',
     });
 
-    await ctx.waitFor(
-      `[...document.querySelectorAll('#termBody .xterm-rows > div')].some(r => r.textContent.includes('❯ Another chat of mine, folded into this one'))`,
-      { timeout: 15_000, what: 'the handoff in its prompt' },
-    );
+    await ctx.waitFor(`window.peix.screen(0).some(r => r.includes('❯ Another chat of mine, folded into this one'))`, {
+      timeout: 15_000,
+      what: 'the handoff in its prompt',
+    });
 
     await ctx.sleep(800);
 
