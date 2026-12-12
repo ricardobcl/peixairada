@@ -204,7 +204,7 @@ export default async function (ctx) {
   const look = () =>
     ctx
       .evaluate(
-        `JSON.stringify((c => ({ shown: getComputedStyle(c).opacity, did: c.classList.contains('did'), title: c.title, clip: window.__clip, pr: window.peix.state().pr || null,
+        `JSON.stringify((c => ({ shown: getComputedStyle(c).opacity, did: c.classList.contains('did'), title: c.dataset.tip ?? c.title, clip: window.__clip, pr: window.peix.state().pr || null,
     next: Math.round(c.getBoundingClientRect().left - c.closest('.prrow').querySelector('.t').getBoundingClientRect().right) }))(document.querySelector('#prlist .prrow .prcopy')))`,
       )
       .then(JSON.parse);

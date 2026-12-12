@@ -279,6 +279,8 @@ npm run scenarios                   # all of them, one at a time, with a verdict
   `wantsWhy`, each row saying why (`HOME_WHY`), then those at work; the sea a band at rest after `SEA_REST_MS`, still
   under reduced motion, a boat per chat at work and a buoy per question (`seaTell`). Each row is its own child
   (`setKids`), so a redraw keeps a pressed one. → `today.test.mjs`, `home.mjs`, `home-wants-you.mjs`
+* **A `title` is said in the board's box** (`#tip`, `tipParts`), off the element only under the pointer (`data-tip`;
+  a test reads `dataset.tip ?? title`). → `tips.mjs`
 * **The chat header's buttons are rows of `#hmenu`**, a non-modal `<dialog>`. They keep their ids for the hotkeys and
   the harness; `.click()` works on a closed menu. → `head-menu.mjs`
 * **A new main part of the page gets a tour step** (`TOUR`). → `tour.mjs`

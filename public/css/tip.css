@@ -1,0 +1,100 @@
+/* A control's name under the pointer (2026-12-12, night; tip.js): the name, its keys as keycaps beside it, what it
+     does on a line under them — in place of the system's tooltip. A popover (the top layer: over a modal dialog),
+     placed by the script on the side that has room (data-side); it rises a few pixels from the control it names,
+     and comes without the move while another was just up (.warm). Nothing in it takes the pointer. */
+#tip {
+  position: fixed;
+  inset: auto;
+  left: 0;
+  top: 0;
+  margin: 0;
+  width: max-content;
+  max-width: min(300px, calc(100vw - 12px));
+  box-sizing: border-box;
+  padding: 5px 8px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-3);
+  background: var(--panel);
+  color: var(--ink);
+  box-shadow:
+    0 8px 22px rgb(0 0 0 / 0.22),
+    0 1px 3px rgb(0 0 0 / 0.12);
+  font-size: var(--fs-sm);
+  line-height: 1.35;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+  pointer-events: none;
+  --dx: 0px;
+  --dy: -4px;
+  opacity: 0;
+  transform: translate(var(--dx), var(--dy)) scale(0.97);
+  transition:
+    opacity 0.08s ease-in,
+    transform 0.08s ease-in,
+    overlay 0.08s allow-discrete,
+    display 0.08s allow-discrete;
+}
+#tip[data-side='above'] {
+  --dy: 4px;
+}
+#tip[data-side='right'] {
+  --dx: -4px;
+  --dy: 0px;
+}
+#tip[data-side='left'] {
+  --dx: 4px;
+  --dy: 0px;
+}
+#tip:popover-open {
+  display: grid;
+  gap: 2px;
+  opacity: 1;
+  transform: none;
+  transition:
+    opacity 0.12s var(--ease-out),
+    transform 0.16s var(--ease-out),
+    overlay 0.12s allow-discrete,
+    display 0.12s allow-discrete;
+}
+@starting-style {
+  #tip:popover-open {
+    opacity: 0;
+    transform: translate(var(--dx), var(--dy)) scale(0.97);
+  }
+  #tip.warm:popover-open {
+    opacity: 0.6;
+    transform: none;
+  }
+}
+#tip .tn {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  justify-content: space-between;
+  font-weight: 600;
+}
+#tip .tk {
+  display: flex;
+  flex: none;
+  gap: 2px;
+}
+#tip kbd {
+  min-width: 16px;
+  box-sizing: border-box;
+  padding: 0 4px;
+  border-radius: var(--r-2);
+  background: var(--ctl-hi);
+  color: var(--muted);
+  font: inherit;
+  font-size: var(--fs-xs);
+  font-weight: 500;
+  line-height: 16px;
+  text-align: center;
+}
+#tip .td {
+  color: var(--muted);
+}
+#tip .td:first-child {
+  color: var(--ink);
+} /* a sentence with no name before it */

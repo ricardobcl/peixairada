@@ -1309,6 +1309,20 @@
   border-radius: 10px;
   background: var(--g-raise);
 }
+/* a control's name (#tip): the menus' raised ground on a hairline, the look's weights, keycaps in its own face */
+:root:root[data-skin^='graphite'] #tip {
+  padding: 4px 8px;
+  border-color: var(--g-edge);
+  border-radius: 6px;
+  background: var(--g-raise);
+  font-size: 12px;
+}
+:root:root[data-skin^='graphite'] #tip .tn {
+  font-weight: 510;
+}
+:root:root[data-skin^='graphite'] #tip kbd {
+  background: var(--g-fill-hi);
+}
 /* a split's halves: a hairline each, the one with the keys a brighter one — not the project's colour */
 :root:root[data-skin^='graphite'] main.tiles.split .grp:not([hidden]) {
   border: 1px solid var(--g-edge);

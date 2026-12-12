@@ -468,7 +468,7 @@ $('#slist').addEventListener('pointermove', event => {
   if (event.pointerType === 'touch') return;
 
   const card = event.target.closest('#slist > .card');
-  const own = card && (event.target.closest(MX_AT) || card.contains(event.target.closest('[title]')));
+  const own = card && (event.target.closest(MX_AT) || card.contains(event.target.closest('[title], [data-tip]')));
 
   if (!card || own) {
     restOff();

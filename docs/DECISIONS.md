@@ -22,7 +22,8 @@ the repo.
   chat.
 - (2026-12-12) Home's sea: its sun stays where the piece set it; its rows have no keys; the light half's band is a
   dusk strip, judged by eye. `docs/shots/home-dark.webp` is the old home.
-- (2026-12-12) Graphite was not looked at in the app, nor by `npm run perf`.
+- (2026-12-12) Graphite and the board's tooltip box were not looked at in the app, nor by `npm run perf`. A disabled
+  button keeps the system's tooltip (it gets no pointer events).
 
 - (2026-12-12) The drawers on the GPU are off at first, to be tried on real work before they are the default. Open: what
   a real crash of WebKit's GPU process does (only a context lost by hand is tested), and a drawer whose context was lost
@@ -243,6 +244,7 @@ the repo.
 - (2026-12-12) "Wants you" has one meaning (`wantsWhy`): asking, your move, back, a new reply; never a muted, done or
   hidden chat.
 - (2026-12-12) A tick that can be taken back holds its side effects on the server until the hold ends.
+- (2026-12-12) Every `title` is said in the board's own box, not the system's tooltip.
 - (2026-12-12) Under Graphite the rail's fish is About and the link; themes without a rail keep the status bar's fish.
 - (2026-12-10) Split, every half and tile shows its tab strip, one tab or many: the tab is the handle to drag it by and
   says what the tile holds.

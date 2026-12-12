@@ -306,6 +306,15 @@
   #mxtip.on::after {
     transition: none;
   } /* a PR's card fades in where it stands */
+  #tip,
+  #tip:popover-open {
+    transform: none;
+  }
+  @starting-style {
+    #tip:popover-open {
+      transform: none;
+    }
+  } /* a control's name fades in where it stands */
   /* a count shows its number: rollIn rolls nothing under reduced motion (REDUCED) */
   .act.tk .tk path {
     animation: none;
