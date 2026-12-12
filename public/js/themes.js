@@ -2298,9 +2298,9 @@ document.addEventListener(
       skillsOn() &&
       !(/** @type {Element} */ (event.target).closest?.('input, textarea, select, [contenteditable], .tbody'))
     ) {
-      skClose();
+      if (!skEdEscape()) skClose();
       took = true;
-    } // Skills gives the column back (2026-12-12); its box empties first (skills.js)
+    } // Skills gives the column back (2026-12-12); its box empties first (skills.js), the editor stops first (skill-edit.js)
     else if (
       state.paneVisible &&
       !(/** @type {Element} */ (event.target).closest?.('input, textarea, select, [contenteditable], .tbody'))

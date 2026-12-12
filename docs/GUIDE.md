@@ -174,10 +174,20 @@ chat's context; the four states (on, name only, `/` only, off) set it for the pr
 Claude Code's budget; **Gallery**, what the marketplaces you added offer, with what each plugin brings — installing is a
 chat that runs `claude plugin install`, so you see it. **New** makes one: described, and a chat writes it with
 skill-creator; from a chat, which a new chat reads to draft one (a card's menu and the chat's ··· have *Make a skill
-from it*); or blank, its folder and SKILL.md in the project, opened in your editor. Anything under `~/.claude` — a
-skill of yours, a copy or a move home — is a chat you watch: the board writes there nothing. A skill used shows as a
-line in the transcript, its page a click away; Graphite's properties list the ones a chat used. Esc or ⌥⌘A again
-gives the chat back.
+from it*); or blank, its folder and SKILL.md in the project or in yours, opened to write. A copy or a move home is a
+chat you watch. A skill used shows as a line in the transcript, its page a click away; Graphite's properties list the
+ones a chat used. Esc or ⌥⌘A again gives the chat back.
+
+**Edit** — or a double-click on its text — turns the SKILL.md tab into its source, coloured: Tab indents, a list goes
+on at ⏎, ⌘S saves and stays, Save saves and goes back to reading. Over it, its header as a form (name, who calls it,
+the description and its count, the tools); under it, what Claude sees — its line in every chat's list of skills and
+its share of the 1,536 characters. Write · Split · Preview; ⌘F finds and replaces. A file of its Files tab opens
+read-only, and Edit makes it writable. A save never goes over a change made since you opened the file — a chat's, a
+pull —: the editor shows it, and you take theirs or keep yours; if you had typed nothing, it takes the new text. An
+unsaved edit stays in this browser, a dot on its row, till you save it or Cancel. Select a passage, then *Ask
+Claude…*: a chat starts in the project with it and your words. The board edits a project's skills and yours in
+`~/.claude/skills`, nothing else under `~/.claude`; claude.ai's and a plugin's are read-only, since their sync rewrites
+them. Your own editor is on ···.
 
 ## Make it yours
 

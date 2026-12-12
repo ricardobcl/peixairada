@@ -4,16 +4,21 @@
 // (code.claude.com/docs/en/skills): a project's `.claude/skills` in its folder and each above it to the repo's root,
 // yours in `<CLAUDE_DIR>/skills`, claude.ai's synced beside them (`synced/<bucket>/`, called `anthropic-skills:<name>`),
 // each installed plugin's `skills/` as `<plugin>:<name>`, the old `.claude/commands/*.md` in both places, and Claude
-// Code's own, which are only ever seen in the listing a transcript records (skills-usage.mjs). Under CLAUDE_DIR nothing
-// is written: a new skill of yours, a move into your home, a plugin — each is a chat the page starts, which you watch.
-// The board writes in a project's `.claude/` alone: a blank skill, a copy of one, a state.
+// Code's own, which are only ever seen in the listing a transcript records (skills-usage.mjs). The board writes in a
+// project's `.claude/` — a blank skill, a copy of one, a state, a skill's files edited — and under CLAUDE_DIR in one
+// place only (2026-12-12, the editor): a skill of yours, `<CLAUDE_DIR>/skills/<name>/`, its files edited or one begun
+// blank — never `synced/`, which claude.ai's sync rewrites. A move into your home, a copy there, a plugin: each is a
+// chat the page starts, which you watch.
+import { createHash } from 'node:crypto';
 import {
+  chmodSync,
   cpSync,
   existsSync,
   lstatSync,
   mkdirSync,
   readdirSync,
   readFileSync,
+  realpathSync,
   renameSync,
   statSync,
   writeFileSync,
@@ -421,8 +426,9 @@ function syncedSkills() {
 
 /** Every skill a chat in any of `cwds` can reach: each folder's own (`at` the folder asked about), yours, claude.ai's,
  *  the plugins'. A name a nearer one takes is `shadowed` by it, per folder: yours over the folder's, a skill over a
- *  command. */
-export function skillsFor(cwds) {
+ *  command. Each says whether the board may write its files (`writeWhy`). `lean`: the skills and the folders' states
+ *  alone — no agents, no Claude Code's own (a file's read and write, often). */
+export function skillsFor(cwds, { lean = false } = {}) {
   const folders = [...new Set(cwds.filter(cwd => typeof cwd === 'string' && isAbsolute(cwd)).map(cwd => resolve(cwd)))];
   const byId = new Map();
   const projects = {};
@@ -494,16 +500,18 @@ export function skillsFor(cwds) {
       unreadable: settings.unreadable,
       plugins: Object.fromEntries(pluginsFor(settings).map(plugin => [plugin.key, plugin.on])),
       shadowed,
-      agents: agentsReaching(cwd),
+      agents: lean ? [] : agentsReaching(cwd),
       writable: writableFolder(cwd) === null,
     };
   }
 
+  for (const skill of byId.values()) skill.writeWhy = skillWriteWhy(skill, projects);
+
   return {
     skills: [...byId.values()],
-    builtins: builtinsFrom(
-      new Set([...byId.values()].filter(skill => skill.scope !== 'project').map(skill => skill.call)),
-    ),
+    builtins: lean
+      ? []
+      : builtinsFrom(new Set([...byId.values()].filter(skill => skill.scope !== 'project').map(skill => skill.call))),
     projects,
     personal: { dir: join(CLAUDE_DIR, 'skills'), agents: agentsIn(join(CLAUDE_DIR, 'agents'), 'personal') },
     plugins: pluginsFor(anySettings).map(({ key, name, market, version }) => ({ key, name, market, version })),
@@ -605,12 +613,32 @@ export function writableFolder(cwd) {
   return null;
 }
 
-/** A file written beside itself and renamed over, so no reader ever finds half of it. */
-function writeOver(file, text) {
+const YOURS = () => resolve(CLAUDE_DIR, 'skills');
+
+/** Why the board may not write a skill's files, or null (2026-12-12): a project's, in a folder on the board; or yours,
+ *  a skill folder right in `<CLAUDE_DIR>/skills` — the one place under CLAUDE_DIR it writes. claude.ai's sync and a
+ *  plugin's update rewrite theirs, and an old command of yours is in `commands/`, not there. */
+function skillWriteWhy(skill, projects) {
+  if (skill.scope === 'synced') return 'claude.ai’s sync rewrites it: change it on claude.ai';
+  if (skill.scope === 'plugin') return 'its plugin’s update rewrites it';
+
+  if (skill.scope === 'personal') {
+    return skill.kind === 'skill' && dirname(resolve(skill.dir)) === YOURS()
+      ? null
+      : 'under ~/.claude the board writes your skills alone, in ~/.claude/skills';
+  }
+
+  if (inClaudeDir(skill.dir)) return 'a folder in Claude Code’s own';
+  return skill.at.some(cwd => projects[cwd]?.writable) ? null : 'not a folder on the board';
+}
+
+/** A file written beside itself and renamed over, so no reader ever finds half of it; `mode` the one it had. */
+function writeOver(file, text, mode = null) {
   mkdirSync(dirname(file), { recursive: true });
   const tmp = `${file}.peix-${process.pid}-${Date.now()}`;
 
   writeFileSync(tmp, text);
+  if (mode !== null) chmodSync(tmp, mode);
   renameSync(tmp, file);
 }
 
@@ -649,9 +677,11 @@ export function setSkillState(cwd, name, state) {
 
 const titleOf = name => name.replace(/-/g, ' ').replace(/^./, letter => letter.toUpperCase());
 
-/** A skill begun in a folder (2026-12-12): its folder and a SKILL.md of two lines and a heading, for you to fill in. */
-export function makeSkill(cwd, name, description) {
-  const why = writableFolder(cwd);
+/** A skill begun in a folder (2026-12-12): its folder and a SKILL.md of two lines and a heading, for you to fill in —
+ *  in a project's `.claude/skills`, or `where: 'yours'` in `<CLAUDE_DIR>/skills`. */
+export function makeSkill(cwd, name, description, where = 'project') {
+  const yours = where === 'yours';
+  const why = yours ? null : writableFolder(cwd);
 
   if (why) return { code: 400, error: `not made: ${why}` };
 
@@ -659,13 +689,15 @@ export function makeSkill(cwd, name, description) {
     return { code: 400, error: 'a skill’s name is lowercase letters, digits and hyphens, 64 at most' };
   }
 
+  if (yours && name === 'synced') return { code: 400, error: 'synced is claude.ai’s folder' };
+
   const words = String(description || '')
     .replace(/\s+/g, ' ')
     .trim();
 
   if (!words) return { code: 400, error: 'a skill needs a description: it is how Claude knows when to use it' };
   if (words.length > 1024) return { code: 400, error: 'a description of 1024 characters at most' };
-  const dir = join(resolve(cwd), '.claude', 'skills', name);
+  const dir = yours ? join(YOURS(), name) : join(resolve(cwd), '.claude', 'skills', name);
 
   if (existsSync(dir)) return { code: 409, error: `${name} is there already` };
   const file = join(dir, 'SKILL.md');
@@ -749,6 +781,121 @@ export function skillPage(dir, cwds) {
     files: skill.kind === 'command' ? { files: [], more: 0 } : filesOf(skill.dir),
     cut: text.length >= SKILL_FILE_MAX,
   };
+}
+
+// ---- a skill's files, read and written by the editor (2026-12-12) ------------------------------------------------
+// One file of a skill the board lists, by its path inside the folder as the Files tab names it: never a link, never
+// out of the folder as the disk has it. A save carries the hash of what was opened, and one over a change made since
+// (a chat improved it, a pull) is refused with the text as it is now. Text alone, SKILL_FILE_MAX at most; written beside
+// itself and renamed over, its mode kept, a file of CRLF lines kept so.
+export const textHash = text => createHash('sha256').update(text).digest('hex');
+
+const utf8 = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }); // a BOM is the file's, kept
+
+function skillFileAt(dir, path) {
+  const skill = skillsFor(boardFolders(), { lean: true }).skills.find(known => known.dir === dir);
+
+  if (!skill) return { code: 404, error: 'not a skill the board knows' };
+  const rel = skill.kind === 'command' ? basename(skill.file) : String(path || 'SKILL.md');
+
+  const listed =
+    skill.kind === 'command'
+      ? !path || path === rel
+      : filesOf(skill.dir).files.some(file => file.path === rel && !file.link);
+
+  if (!listed) return { code: 404, error: 'not one of its files' };
+  const file = skill.kind === 'command' ? skill.file : join(skill.dir, rel);
+
+  try {
+    const home = realpathSync(skill.kind === 'command' ? dirname(skill.file) : skill.dir);
+
+    if (!realpathSync(file).startsWith(`${home}${sep}`)) return { code: 404, error: 'not inside its folder' };
+  } catch {
+    return { code: 404, error: 'not there' };
+  }
+
+  return { skill, file, path: rel };
+}
+
+/** What the disk has: its text unless it is past SKILL_FILE_MAX or not UTF-8 text. */
+function fileText(file) {
+  const stat = statSync(file);
+
+  if (!stat.isFile()) return { stat, big: false, binary: true };
+  if (stat.size > SKILL_FILE_MAX) return { stat, big: true, binary: false };
+  const bytes = readFileSync(file);
+
+  if (bytes.includes(0)) return { stat, big: false, binary: true };
+
+  try {
+    return { stat, big: false, binary: false, text: utf8.decode(bytes) };
+  } catch {
+    return { stat, big: false, binary: true };
+  }
+}
+
+/** A file to edit: its text and hash — or, `known` its hash still, that it is the same. */
+export function readSkillFile(dir, path, known = '') {
+  const at = skillFileAt(dir, path);
+
+  if (at.error) return at;
+  let read;
+
+  try {
+    read = fileText(at.file);
+  } catch {
+    return { code: 404, error: 'not there' };
+  }
+
+  const hash = read.text === undefined ? '' : textHash(read.text);
+
+  if (known && hash === known) return { code: 200, same: true, hash };
+
+  return {
+    code: 200,
+    path: at.path,
+    file: at.file,
+    hash,
+    size: read.stat.size,
+    mtime: read.stat.mtimeMs,
+    big: read.big,
+    binary: read.binary,
+    script: SCRIPT_EXT.test(at.file) || (read.stat.mode & 0o111) !== 0,
+    writeWhy: read.big
+      ? `over ${SKILL_FILE_MAX / 1024} kB: open it in your editor`
+      : read.binary
+        ? 'not text: open it in your editor'
+        : at.skill.writeWhy,
+    ...(read.text === undefined ? {} : { text: read.text }),
+  };
+}
+
+/** A file saved: only where the board may write, only text, only over the text `base` hashes. */
+export function writeSkillFile(dir, path, text, base) {
+  const at = skillFileAt(dir, path);
+
+  if (at.error) return at;
+  if (at.skill.writeWhy) return { code: 403, error: `not saved: ${at.skill.writeWhy}` };
+  if (typeof text !== 'string' || text.includes('\0')) return { code: 400, error: 'not text' };
+  if (Buffer.byteLength(text) > SKILL_FILE_MAX) return { code: 413, error: `over ${SKILL_FILE_MAX / 1024} kB` };
+  let now;
+
+  try {
+    now = fileText(at.file);
+  } catch {
+    return { code: 404, error: 'not there' };
+  }
+
+  if (now.text === undefined) return { code: 400, error: 'not a text file the board edits' };
+
+  if (textHash(now.text) !== base) {
+    return { code: 409, error: 'it changed since you opened it', text: now.text, hash: textHash(now.text) };
+  }
+
+  const out = /\r\n/.test(now.text) && !text.includes('\r') ? text.replace(/\n/g, '\r\n') : text;
+
+  writeOver(at.file, out, now.stat.mode & 0o7777);
+  return { code: 200, hash: textHash(out), mtime: statSync(at.file).mtimeMs, size: Buffer.byteLength(out) };
 }
 
 // ---- the gallery: what the marketplaces you added offer (2026-12-12) ---------------------------------------------

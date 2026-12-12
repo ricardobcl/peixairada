@@ -207,6 +207,8 @@ const prefs = {
   gProps: true, // Graphite's properties column beside the chat (2026-12-12)
   gViews: [], // …and its saved views: a name over a project, a filter and a person
   skShut: ['builtin'], // Skills' groups folded (2026-12-12): Claude Code's own at first
+  skView: 'write', // the skill editor's Write · Split · Preview (2026-12-12)
+  skForm: true, // the skill editor's header as a form, over the text
   cardPartsSeen: 0,
   mutedAt: 0,
   fishing: null,

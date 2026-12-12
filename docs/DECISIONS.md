@@ -23,7 +23,8 @@ the repo.
 - (2026-12-12) Home's sea: its sun stays where the piece set it; its rows have no keys; the light half's band is a
   dusk strip, judged by eye. `docs/shots/home-dark.webp` is the old home.
 - (2026-12-12) Skills: whether a running chat takes a `skillOverrides` change without a restart is untested; a plugin
-  installed through Claude's Bash may want `-y`.
+  installed through Claude's Bash may want `-y`. The skill editor's typing in WebKit (an input method, dictation) is
+  untested; only the two layers' fit was checked there.
 - (2026-12-12) Graphite, the board's tooltip box, About and Skills were not looked at in the app, nor by `npm run
   perf`. A disabled button keeps the system's tooltip (it gets no pointer events).
 
@@ -102,6 +103,8 @@ the repo.
 - (2026-12-12) A button for Space: Settings › Space's switch and ⌥⌘X are enough.
 - (2026-12-12) An inbox filter, and home's facts (version, counts, plan, Mac, theme): home is the inbox, and the status
   bar and About have the facts.
+- (2026-12-12) Asking before leaving an unsaved skill edit: it is kept as a draft in this browser instead.
+- (2026-12-12) CodeMirror 6 or Monaco for the skill editor: one needs a bundler, the other is several MB.
 - (2026-12-11) A game on the board (⌥⌘Z's Zé, and his walk along All caught up): taken out to keep the board simple.
 - (2026-12-07) A per-chat toggle for merged PRs: only chats that pile PRs up need it. Unlinking merged PRs: a
   reviewer's chat would lose its record.
@@ -242,8 +245,12 @@ the repo.
 
 ## Standing decisions
 
-- (2026-12-12) Under `~/.claude` the board writes nothing, Skills included: a skill of yours, a copy or a move home
-  and a plugin install are each a chat you watch.
+- (2026-12-12) Under `~/.claude` the board writes only your own skills (`~/.claude/skills/<name>/`): never `synced/`
+  (claude.ai's sync rewrites it), a plugin's or an old command. A move or copy home and a plugin install are a chat you
+  watch.
+- (2026-12-12) A skill is edited in a text field over a coloured copy, not a code editor, so undo, input methods and
+  dictation are the browser's own. A save never goes over a change made since it was opened; untouched, the editor
+  takes the new text.
 - (2026-12-12) A part outside the core uses hooks and slots, and the core names none of it (Graphite first).
 - (2026-12-12) "Wants you" has one meaning (`wantsWhy`): asking, your move, back, a new reply; never a muted, done or
   hidden chat.

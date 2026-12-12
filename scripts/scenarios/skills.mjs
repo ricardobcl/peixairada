@@ -2,7 +2,7 @@
 // the list's place, grouped by where each skill lives — the project's, yours, claude.ai's, Claude Code's own, folded —,
 // the chat and its properties stepping aside; a skill's page — its words, whether Claude picks it, its SKILL.md, its
 // files (a script said so), the chats that used it, the agent that preloads it —; its state set in the project's
-// settings.local.json and back; what the listing costs; the gallery, narrowed by a word; a skill begun blank; the
+// settings.local.json and back; what the listing costs; the gallery, narrowed by a word; a skill begun blank, in the editor; the
 // transcript's line for a use opening its page, and the chat's properties naming it; esc and the key back to the chat;
 // "make a skill from it" on a card's menu. Stills of each to LOOK_OUT when it is set.
 import { appendFileSync, chmodSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -316,10 +316,16 @@ export default async function (ctx) {
       'its SKILL.md in the project',
     );
 
+    // opened here to write, not in an editor app (2026-12-12; skill-edit.mjs drives the editor)
+    await ctx.waitFor(`document.activeElement === document.querySelector('#skpage .skedstack textarea')`, {
+      what: 'the new skill in the editor, with the keys',
+    });
+
     // ---- esc: the box's words first, then Skills, the chat where it was ----
     const esc = () =>
       ctx.send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 });
 
+    await run(`document.querySelector('#skq').focus()`);
     await ctx.fill('#skq', 'zzz');
     await ctx.waitFor(`document.querySelector('#sklist .skempty, #sklist .sknone')`, { what: 'nothing matches' });
     await esc();
@@ -330,13 +336,13 @@ export default async function (ctx) {
 
     ctx.assert.equal(await run(`document.querySelector('#main').classList.contains('skills')`), true);
     await run(`document.activeElement.blur()`); // the keys on the board, not in the box: esc is the capture handler's
+    await esc(); // the editor's first: the new skill's page, read
 
-    await ctx.send('Input.dispatchKeyEvent', {
-      type: 'keyDown',
-      key: 'Escape',
-      code: 'Escape',
-      windowsVirtualKeyCode: 27,
+    await ctx.waitFor(`!document.querySelector('#skpage .sked') && document.querySelector('#skpage .skpt h2')`, {
+      what: 'the editor shut, its page read',
     });
+
+    await esc();
 
     await ctx.waitFor(
       `!document.querySelector('#main').classList.contains('skills') && getComputedStyle(document.querySelector('#chat')).display !== 'none'`,

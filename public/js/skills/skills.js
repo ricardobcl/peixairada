@@ -311,7 +311,7 @@ function skRowHtml(skill) {
           ? skSpark(uses)
           : '';
 
-  return `<div class="skrow${skill.id === sk.sel ? ' sel' : ''}${shadow ? ' shadow' : ''}" role="option" aria-selected="${skill.id === sk.sel}" data-id="${esc(skill.id)}" title="${esc(`${skill.call} — ${SK_STATE[reach][0]}: ${SK_STATE[reach][1]}${health.length ? `\n${health.join('\n')}` : ''}`)}"><i class="skst" data-st="${reach}" aria-label="${esc(SK_STATE[reach][0])}"></i><span class="skn">${prefix ? `<span class="pre">${esc(prefix)}</span>` : ''}${esc(skill.call.slice(prefix.length))}${skill.kind === 'command' ? '<span class="skkind">command</span>' : ''}${runs ? `<span class="skruns" title="It runs code: ${[skill.scripts && 'scripts', skill.shell && 'shell lines', skill.hooks && 'hooks'].filter(Boolean).join(', ')}">${ICON.term}</span>` : ''}</span><span class="skr">${right}</span><span class="skd">${esc(skill.description || '—')}</span></div>`;
+  return `<div class="skrow${skill.id === sk.sel ? ' sel' : ''}${shadow ? ' shadow' : ''}" role="option" aria-selected="${skill.id === sk.sel}" data-id="${esc(skill.id)}" title="${esc(`${skill.call} — ${SK_STATE[reach][0]}: ${SK_STATE[reach][1]}${health.length ? `\n${health.join('\n')}` : ''}`)}"><i class="skst" data-st="${reach}" aria-label="${esc(SK_STATE[reach][0])}"></i><span class="skn">${prefix ? `<span class="pre">${esc(prefix)}</span>` : ''}${esc(skill.call.slice(prefix.length))}${skDraftOf(skill) ? '<i class="skdraft" title="An unsaved edit, kept in this browser" aria-label="an unsaved edit"></i>' : ''}${skill.kind === 'command' ? '<span class="skkind">command</span>' : ''}${runs ? `<span class="skruns" title="It runs code: ${[skill.scripts && 'scripts', skill.shell && 'shell lines', skill.hooks && 'hooks'].filter(Boolean).join(', ')}">${ICON.term}</span>` : ''}</span><span class="skr">${right}</span><span class="skd">${esc(skill.description || '—')}</span></div>`;
 }
 
 function skListHtml() {
@@ -366,6 +366,7 @@ function skOpen(sel = sk.sel) {
   sk.on = true;
   sk.sel = sel;
   skp.tab = 'md';
+  skp.file = null;
   $('#main').classList.add('skills');
   $('#skills').hidden = $('#skpage').hidden = false;
   emit('place:changed');
@@ -379,6 +380,7 @@ function skOpen(sel = sk.sel) {
 
 function skClose() {
   if (!sk.on) return;
+  skEdClose(); // an unsaved edit stays a draft, its row's dot
   sk.on = false;
   clearInterval(sk.timer);
   $('#main').classList.remove('skills');
@@ -412,14 +414,22 @@ async function skillsAt(dir, name = null, cwd = null) {
         known => known.call === name && (!cwd || known.scope !== 'project' || known.at.some(at => inFolder(cwd, at))),
       ));
 
-  if ((skill?.id || null) !== sk.sel) skp.tab = 'md';
+  if ((skill?.id || null) !== sk.sel) {
+    skp.tab = 'md';
+    skp.file = null;
+  }
+
   sk.sel = skill?.id || null;
   skDraw();
   $(`#sklist .skrow[data-id="${CSS.escape(sk.sel || '')}"]`)?.scrollIntoView({ block: 'nearest' });
 }
 
 function skSelect(id) {
-  if (id !== sk.sel) skp.tab = 'md'; // another skill opens on its SKILL.md
+  if (id !== sk.sel) {
+    skp.tab = 'md'; // another skill opens on its SKILL.md
+    skp.file = null;
+  }
+
   if (id === 'gallery' && skp.gallery?.error) skp.gallery = null; // a failed read is tried again
   sk.sel = id;
   skDraw();
@@ -506,7 +516,7 @@ $('#skills').addEventListener('keydown', event => {
   }
 });
 
-// ⌘F in Skills is its box, as in Space
+// ⌘F in Skills is its box, as in Space — the editor's find while a file is open in it
 document.addEventListener(
   'keydown',
   event => {
@@ -523,6 +533,7 @@ document.addEventListener(
 
     event.preventDefault();
     event.stopPropagation();
+    if (skEdFindKey()) return; // a file open in the editor: its own find (skill-edit.js)
     $('#skq').focus();
     $('#skq').select();
   },

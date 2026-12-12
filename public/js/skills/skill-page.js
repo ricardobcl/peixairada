@@ -164,15 +164,29 @@ function skUsesHtml(uses) {
     .join('')}</div>`;
 }
 
+/** Its files: a click opens one here (skill-edit.js), a link in your editor; an unsaved edit of one is a dot. */
 function skFilesHtml(page) {
   if (!page) return '<p class="skmute">Reading…</p>';
+  const drafts = skDrafts();
 
   return `<div class="skfiles">${page.files.files
     .map(
       file =>
-        `<button type="button" class="skfile" data-file="${esc(`${page.skill.dir}/${file.path}`)}" title="Open it in ${esc(editor().name)}"><span class="p">${esc(file.path)}</span>${file.script ? '<span class="skwarn">runs</span>' : ''}${file.link ? '<span class="skmute">a link</span>' : ''}<span class="z">${file.size < 1024 ? `${file.size} B` : `${Math.round(file.size / 1024)} kB`}</span></button>`,
+        `<button type="button" class="skfile" data-path="${esc(file.path)}"${file.link ? ` data-file="${esc(`${page.skill.dir}/${file.path}`)}" title="A link: open it in ${esc(editor().name)}"` : ''}><span class="p">${esc(file.path)}${drafts[`${page.skill.dir}/${file.path}`] ? '<i class="skdraft" title="An unsaved edit, kept in this browser"></i>' : ''}</span>${file.script ? '<span class="skwarn">runs</span>' : ''}${file.link ? '<span class="skmute">a link</span>' : ''}<span class="z">${file.size < 1024 ? `${file.size} B` : `${Math.round(file.size / 1024)} kB`}</span></button>`,
     )
     .join('')}${page.files.more ? `<p class="skmute">and ${page.files.more} more</p>` : ''}</div>`;
+}
+
+/** A SKILL.md's header, its fields as written: the page's, and the editor's preview. */
+function skFmHtml(fields) {
+  return Object.keys(fields).length
+    ? `<div class="skfm">${Object.entries(fields)
+        .map(
+          ([key, value]) =>
+            `<div><b>${esc(key)}:</b> ${esc(Array.isArray(value) ? value.join(', ') : typeof value === 'object' ? value.text : String(value))}</div>`,
+        )
+        .join('')}</div>`
+    : '';
 }
 
 function skMdHtml(skill, page) {
@@ -183,16 +197,12 @@ function skMdHtml(skill, page) {
   if (!page) return '<p class="skmute">Reading…</p>';
   const rendered = md(page.body, skill.dir);
 
-  return `${
-    Object.keys(page.fields).length
-      ? `<div class="skfm">${Object.entries(page.fields)
-          .map(
-            ([key, value]) =>
-              `<div><b>${esc(key)}:</b> ${esc(Array.isArray(value) ? value.join(', ') : typeof value === 'object' ? value.text : String(value))}</div>`,
-          )
-          .join('')}</div>`
-      : ''
-  }<div class="skmd text ${rendered.cls}">${rendered.html}</div>${page.cut ? '<p class="skmute">…cut at 256 kB.</p>' : ''}`;
+  // where the board may not write it, said where Edit would be (2026-12-12): and the way to a copy that can be edited
+  const readOnly = skill.writeWhy
+    ? `<p class="skro">Read-only here: ${esc(skill.writeWhy)}.${skill.kind === 'skill' && skill.scope !== 'project' ? ' ··· copies it into a project, where it is yours to edit.' : ''}</p>`
+    : '';
+
+  return `${readOnly}${skFmHtml(page.fields)}<div class="skmd text ${rendered.cls}">${rendered.html}</div>${page.cut ? '<p class="skmute">…cut at 256 kB.</p>' : ''}`;
 }
 
 function skSkillHtml(skill) {
@@ -202,22 +212,36 @@ function skSkillHtml(skill) {
   const page = skp.page?.dir === skill.dir ? skp.page : null;
   const tab = skill.scope === 'builtin' && skp.tab === 'files' ? 'md' : skp.tab;
 
-  return `<header class="skph"><div class="skpt"><h2>${ICON.book}<span>${esc(skill.call)}</span></h2>${skill.typed ? `<code class="skslash">/${esc(skill.call)}</code>` : ''}<span class="skscopew">${esc(skScopeWord(skill))}</span></div><div class="skpa">${skill.dir ? `<button type="button" class="skbtn" data-act="edit" title="Open its SKILL.md in ${esc(editor().name)}">Edit</button>` : ''}<button type="button" class="skbtn icon" data-act="more" aria-haspopup="menu" title="More: copy it, move it, ask Claude to improve it">${ICON.more}</button></div></header>
+  const tabs = `<nav class="sktabs" role="tablist">${[
+    ['md', skill.kind === 'command' ? 'The command' : 'SKILL.md', ''],
+    ...(skill.scope === 'builtin' || skill.kind === 'command' ? [] : [['files', 'Files', skill.files]]),
+    ['uses', 'Used in', uses.length],
+  ]
+    .map(
+      ([key, label, count]) =>
+        `<button type="button" role="tab" data-tab="${key}" aria-selected="${tab === key}">${esc(label)}${count !== '' ? `<em>${count}</em>` : ''}</button>`,
+    )
+    .join('')}</nav>`;
+
+  // the editor's place (2026-12-12, skill-edit.js): the SKILL.md tab while it is edited, a file of the Files tab —
+  // the page's own parts step aside for it, and the editor's node, kept, is put back in after every draw
+  const main = `${skill.dir}\n${skMainPath(skill)}`;
+
+  const slot =
+    (tab === 'md' && (ske.loading === main || (ske.doc?.key === main && ske.doc.editing))) ||
+    (tab === 'files' && !!skp.file);
+
+  const head = `<header class="skph"><div class="skpt"><h2>${ICON.book}<span>${esc(skill.call)}</span></h2>${skill.typed ? `<code class="skslash">/${esc(skill.call)}</code>` : ''}<span class="skscopew">${esc(skScopeWord(skill))}</span></div><div class="skpa">${skill.dir && !skill.writeWhy && !slot ? '<button type="button" class="skbtn" data-act="edit" title="Edit its SKILL.md here · or double-click its text">Edit</button>' : ''}<button type="button" class="skbtn icon" data-act="more" aria-haspopup="menu" title="More: open it in your editor, copy it, move it, ask Claude to improve it">${ICON.more}</button></div></header>`;
+
+  if (slot) return `${head}<div class="skedpage">${tabs}<div id="skedslot"></div></div>`;
+
+  return `${head}
   <div class="skpbody"><div class="skpmain">
     <p class="skdesc">${esc(skill.description || 'No description: Claude has nothing to pick it by.')}</p>${skill.when ? `<p class="skwhen"><b>When:</b> ${esc(skill.when)}</p>` : ''}
     <div class="sktrig"><span class="skmeter" aria-hidden="true"><i class="c" style="width:${uses.length ? (picked / uses.length) * 100 : 0}%"></i><i class="y" style="width:${uses.length ? ((uses.length - picked) / uses.length) * 100 : 0}%"></i></span><span>${skUsesSay(uses)}</span></div>
     ${health.length ? `<ul class="skhealth">${health.map(word => `<li>${esc(word)}</li>`).join('')}</ul>` : ''}
     <div class="skstaterow">${skStateHtml(skill)}</div>
-    <nav class="sktabs" role="tablist">${[
-      ['md', skill.kind === 'command' ? 'The command' : 'SKILL.md', ''],
-      ...(skill.scope === 'builtin' || skill.kind === 'command' ? [] : [['files', 'Files', skill.files]]),
-      ['uses', 'Used in', uses.length],
-    ]
-      .map(
-        ([key, label, count]) =>
-          `<button type="button" role="tab" data-tab="${key}" aria-selected="${tab === key}">${esc(label)}${count !== '' ? `<em>${count}</em>` : ''}</button>`,
-      )
-      .join('')}</nav>
+    ${tabs}
     <div class="skpane">${tab === 'files' ? skFilesHtml(page) : tab === 'uses' ? skUsesHtml(uses) : skMdHtml(skill, page)}</div>
   </div><aside class="skside">${skFactsHtml(skill, uses)}</aside></div>`;
 }
@@ -426,6 +450,22 @@ function skPageDraw() {
   const el = $('#skpage');
   const skill = sk.sel && !['budget', 'gallery'].includes(sk.sel) ? skById(sk.sel) : null;
 
+  // the editor follows the page (2026-12-12): a skill's SKILL.md stays open in it while that skill is and no other file
+  // of it is, a file while the Files tab shows it; anything else lets it go, an unsaved edit kept as a draft — which
+  // comes back on its own
+  const open = ske.doc?.key || ske.loading;
+
+  if (open) {
+    const [dir, path] = open.split('\n');
+
+    if (skill?.dir !== dir || path !== (skp.tab === 'files' && skp.file ? skp.file : skMainPath(skill))) skEdClose();
+  }
+
+  if (skill?.dir && !ske.doc && !ske.loading) {
+    if (skp.tab === 'files' && skp.file) skEdOpen(skill, skp.file);
+    else if (skp.tab === 'md' && !skill.writeWhy && skDrafts()[skill.file]) skEdOpen(skill, skMainPath(skill));
+  }
+
   if (sk.sel === 'gallery') skGalleryFetch();
   if (skill) skPageFetch(skill);
 
@@ -448,6 +488,9 @@ function skPageDraw() {
       $('#skgq')?.setSelectionRange(typing, typing);
     } // the gallery's box keeps its caret through a redraw
   }
+
+  el.classList.toggle('edlay', !!$('#skedslot'));
+  skEdAttach();
 }
 
 /** A skill's menu: the list's right-click and the page's ···. */
@@ -459,13 +502,23 @@ function skMenuRows(skill) {
   const folders = boardFoldersFor(skill);
   const where = skill.scope === 'project' ? skill.at[0] : sk.cwds[0] || null;
 
+  const inEditor = ske.doc?.dir === skill.dir ? ske.doc : null;
+
   return [
     ...(skill.dir
       ? [
+          skill.writeWhy
+            ? { t: 'Edit it here', sub: `read-only: ${skill.writeWhy}`, off: true }
+            : {
+                t: 'Edit it here',
+                sub: 'its SKILL.md, in this page · or double-click its text',
+                fn: () => skEdStart(skill),
+              },
           {
-            t: 'Edit its SKILL.md',
-            sub: `in ${editor().name}`,
-            fn: () => openExternal(fileUrl(skill.file), { s: null }),
+            // your editor, out of the way, for a big edit (2026-12-12): the file open here, else its SKILL.md
+            t: `Open in ${editor().name}`,
+            sub: inEditor?.path || 'its SKILL.md',
+            fn: () => openExternal(fileUrl(inEditor?.file || skill.file), { s: null }),
           },
           {
             t: 'Copy its path',
@@ -595,6 +648,7 @@ $('#skpage').addEventListener('click', event => {
 
   if (tab) {
     skp.tab = tab.dataset.tab;
+    if (skp.tab === 'files') skp.file = null; // the tab is its list
     return skPageDraw();
   }
 
@@ -607,7 +661,13 @@ $('#skpage').addEventListener('click', event => {
   if (path) return copyText(path.dataset.copy).then(ok => note(path, ok ? 'Path copied' : 'Could not copy it', !ok));
   const file = target.closest('.skfile');
 
-  if (file) return openExternal(fileUrl(file.dataset.file), { s: null });
+  if (file) {
+    if (file.dataset.file) return openExternal(fileUrl(file.dataset.file), { s: null }); // a link: where it points
+    if (file.dataset.path === 'SKILL.md') skp.tab = 'md';
+    else skp.file = file.dataset.path; // opened here, read-only till Edit (skill-edit.js)
+    return skPageDraw();
+  }
+
   const use = target.closest('.skuse:not([disabled])');
 
   if (use) return skOpenUse(use.dataset.chat, use.dataset.tu);
@@ -618,7 +678,7 @@ $('#skpage').addEventListener('click', event => {
   const act = target.closest('[data-act]')?.dataset.act;
 
   if (act === 'budget' || act === 'gallery') return skSelect(act);
-  if (act === 'edit' && skill?.file) return openExternal(fileUrl(skill.file), { s: null });
+  if (act === 'edit' && skill?.file) return skEdStart(skill, skMainPath(skill), { caret: 'body' });
 
   if (act === 'more' && skill) {
     const box = target.closest('[data-act]').getBoundingClientRect();

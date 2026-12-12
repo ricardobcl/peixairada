@@ -92,7 +92,8 @@ Zed, in its own window — and a file path in the chat opens there at its line.
 ⌥⌘A lists every skill your chats can reach — the project's, yours, claude.ai's, your plugins', Claude Code's own —
 with the chats that used each, whether Claude picked it or you typed it, and what its line costs in every chat's
 context. Turn one off or down for a project, see what a marketplace's plugins bring, or start a new one: described, learnt
-from a chat, or blank in the project. Anything under `~/.claude` is a chat you watch; the board writes nothing there.
+from a chat, or blank. Edit a skill right on its page — coloured, with what Claude will see of it as you type, and never
+over a change a chat made meanwhile. The board edits a project's skills and yours, nothing else under `~/.claude`.
 
 ## ⌨️ Everything a key away
 

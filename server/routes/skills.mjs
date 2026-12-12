@@ -1,7 +1,16 @@
 // Routes: skills (2026-12-12, night, later still) — what chats can reach, how they used it, a state, a skill begun or
-// copied into a folder, the marketplaces' offer.
+// copied into a folder, a skill's file read and saved by the editor, the marketplaces' offer.
 import { json, jsonBody, NEXT } from '../http.mjs';
-import { copySkill, gallery, makeSkill, setSkillState, skillPage, skillsFor } from '../skills.mjs';
+import {
+  copySkill,
+  gallery,
+  makeSkill,
+  readSkillFile,
+  setSkillState,
+  skillPage,
+  skillsFor,
+  writeSkillFile,
+} from '../skills.mjs';
 import { chatSkills, scanSkills, skillUsage } from '../skills-usage.mjs';
 
 const cwdsOf = url => url.searchParams.getAll('cwd').filter(cwd => cwd.startsWith('/'));
@@ -43,9 +52,28 @@ export async function skillRoutes(req, res, url, path) {
   if (req.method === 'POST' && path === '/api/skills') {
     // a skill begun in a folder: its SKILL.md, for you to write
     const body = await jsonBody(req);
-    const result = makeSkill(body.cwd, body.name, body.description);
+    const result = makeSkill(body.cwd, body.name, body.description, body.where);
 
     return json(res, result.code, result.error ? { error: result.error } : result);
+  }
+
+  if (req.method === 'GET' && path === '/api/skills/file') {
+    // one of a skill's files, to edit: its text and hash; `known` a hash, only whether it moved
+    const { code, ...out } = readSkillFile(
+      url.searchParams.get('dir') || '',
+      url.searchParams.get('path') || '',
+      url.searchParams.get('known') || '',
+    );
+
+    return json(res, code, out);
+  }
+
+  if (req.method === 'PUT' && path === '/api/skills/file') {
+    // a file saved over the text it was opened as (`base`, its hash), where the board may write
+    const body = await jsonBody(req);
+    const { code, ...out } = writeSkillFile(body.dir, body.path, body.text, body.base); // a 409 has the text as it is now
+
+    return json(res, code, out);
   }
 
   if (req.method === 'POST' && path === '/api/skills/copy') {

@@ -1,9 +1,9 @@
 // ---- Skills: making one, and what a chat does for the board (2026-12-12, night, later still) ------------------------
 // A new skill three ways: described, and a chat writes it with skill-creator; learnt from a chat, which a new chat reads
-// and drafts from (the card's menu and the header's ··· have it too); or begun blank by the board in a project's
-// .claude/skills, for you to write in your editor. Under ~/.claude only Claude writes: yours, a copy or a move home, a
-// plugin installed — each a chat started with its words, which you watch and approve. And a skill's use as a line of
-// its own in the transcript (renderLog), its page a click away.
+// and drafts from (the card's menu and the header's ··· have it too); or begun blank by the board — in a project's
+// .claude/skills or yours, ~/.claude/skills — and opened in the editor here, the caret on its description (2026-12-12).
+// A copy or a move home and a plugin installed are each a chat started with its words, which you watch and approve. And
+// a skill's use as a line of its own in the transcript (renderLog), its page a click away.
 const skn = { mode: 'describe', where: 'project', dir: null, chat: null };
 
 const skNewWhere = () => (skn.where === 'yours' ? 'yours' : skn.dir);
@@ -20,8 +20,6 @@ function skNewHtml() {
     )
     .sort((left, right) => String(wordAt(right)).localeCompare(String(wordAt(left))))
     .slice(0, 40);
-
-  const blankYours = skn.mode === 'blank' && skn.where === 'yours';
 
   return `<form method="dialog" class="sknewf"><header><b>New skill</b><button type="button" class="skx" data-act="close" aria-label="Close" title="Close · esc">×</button></header>
     <div class="skseg" role="tablist" aria-label="How">${[
@@ -41,17 +39,15 @@ function skNewHtml() {
         ? '<label class="skfield"><span class="skl">What should it do, and when should Claude use it?</span><textarea id="sknewwords" rows="5" placeholder="When a PR touches checkout/, run the payment fixtures against the sandbox and post the summary on the PR"></textarea></label>'
         : skn.mode === 'chat'
           ? `<label class="skfield"><span class="skl">The chat it learns from</span><select id="sknewchat">${chats.map(session => `<option value="${esc(session.id)}"${session.id === skn.chat ? ' selected' : ''}>${esc(session.title)} — ${esc(session.project || folderName(session.cwd))}</option>`).join('')}</select></label><label class="skfield"><span class="skl">What to keep from it — optional</span><textarea id="sknewhint" rows="3" placeholder="the way it checked the migration against a copy first"></textarea></label>`
-          : `<label class="skfield"><span class="skl">Its name</span><input id="sknewname" placeholder="release-notes" autocomplete="off" spellcheck="false" pattern="[a-z0-9][a-z0-9-]*"${blankYours ? ' disabled' : ''}></label><label class="skfield"><span class="skl">What it does, and when to use it</span><textarea id="sknewdesc" rows="3" placeholder="Draft the release notes from the commits since the last tag. Use when asked to cut a release."${blankYours ? ' disabled' : ''}></textarea></label>`
+          : `<label class="skfield"><span class="skl">Its name</span><input id="sknewname" placeholder="release-notes" autocomplete="off" spellcheck="false" pattern="[a-z0-9][a-z0-9-]*"></label><label class="skfield"><span class="skl">What it does, and when to use it</span><textarea id="sknewdesc" rows="3" placeholder="Draft the release notes from the commits since the last tag. Use when asked to cut a release."></textarea></label>`
     }
     <footer><span class="skmute" id="sknewsay">${
       skn.mode === 'blank'
-        ? blankYours
-          ? 'Under ~/.claude only Claude writes: describe it, and a chat makes yours.'
-          : 'The board makes its folder and a SKILL.md, and opens it in your editor.'
+        ? `The board makes its folder${skn.where === 'yours' ? ' in ~/.claude/skills' : ''} and a SKILL.md, and opens it here to write.`
         : skn.mode === 'chat'
           ? 'A new chat reads that one and shows you a draft before it writes anything.'
           : 'A chat starts with skill-creator and your words. You watch, then keep or drop it.'
-    }</span><button type="submit" class="skbtn pri" id="sknewgo"${blankYours ? ' disabled' : ''}>${skn.mode === 'blank' ? 'Make it' : 'Start the chat'}</button></footer></form>`;
+    }</span><button type="submit" class="skbtn pri" id="sknewgo">${skn.mode === 'blank' ? 'Make it' : 'Start the chat'}</button></footer></form>`;
 }
 
 function skNewDraw() {
@@ -119,12 +115,18 @@ $('#sknew').addEventListener('submit', async event => {
     const description = box.querySelector('#sknewdesc').value.trim();
 
     try {
-      const made = await api('POST', '/api/skills', { cwd: skn.dir, name, description });
+      const made = await api('POST', '/api/skills', { cwd: skn.dir, name, description, where: skn.where });
 
       box.close();
+      if (!sk.on) skOpen(made.dir);
       await skLoad();
-      if (sk.on) skSelect(made.dir);
-      openExternal(fileUrl(made.file, 6), { s: null });
+      const skill = skById(made.dir);
+
+      // here, the caret on its description (2026-12-12); a folder not in view, its page is elsewhere: your editor
+      if (skill) {
+        skSelect(made.dir);
+        skEdStart(skill, 'SKILL.md', { caret: 'description' });
+      } else openExternal(fileUrl(made.file, 6), { s: null });
     } catch (error) {
       say(error.message);
     }
