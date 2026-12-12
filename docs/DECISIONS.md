@@ -14,9 +14,9 @@ the repo.
 
 ## Open
 
-- (2026-12-12) Plugins: a plugin's checkout is updated by hand; the updater's rules (signed tips, a preflight) don't
-  reach it. A plugin can't yet run a command in a tab, keep a process of its own across a restart, add to the status
-  bar, a card or the header's ···, or give an alert buttons. Lunch could move out into one.
+- (2026-12-12) Plugins, the hooks left to build and their order: `docs/studies/plugin-hooks.md`. First an API range: a
+  plugin whose `api` is not exactly the board's is refused, so each new hook would turn the older plugins off. A
+  plugin's checkout is updated by hand; signed updates come before more than one person runs a plugin repo.
 - (2026-12-12) The drawers on the GPU are off at first, to be tried on real work before they are the default. Open: what
   a real crash of WebKit's GPU process does (only a context lost by hand is tested), and a drawer whose context was lost
   stays as text until a reload, on purpose: a retry at once would take another's.

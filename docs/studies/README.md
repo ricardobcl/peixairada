@@ -61,3 +61,8 @@ who its people are, signed in or not. Its first half is built (a private repo's 
 2026-10-17); its second is kept for later: **anonymous guests** on a keyed lane (a device keypair, the room's secret in
 an invite link, messages sealed to a room key and signed — free Nostr relays carry it), and a Cloudflare Durable
 Object as the upgrade if guests need history and bans the server enforces.
+
+## Plugins, the hooks still to build — 2026-12-12
+
+[`plugin-hooks.md`](plugin-hooks.md): what the plugin loader does not do yet, in the order to build it, with the code
+each hook would touch and what is still to decide.
