@@ -315,6 +315,12 @@
       transform: none;
     }
   } /* a control's name fades in where it stands */
+  #about[open] :is(.ray, .caus, .afish, .abob, .abubs i, .abody > *),
+  #about[open] .ahero::before,
+  #about[open] .ahero::after,
+  #about[open] .alink::after {
+    animation: none;
+  } /* About's sea holds still and its parts are there at once; the counts show their number (aboutOpen) */
   /* a count shows its number: rollIn rolls nothing under reduced motion (REDUCED) */
   .act.tk .tk path {
     animation: none;

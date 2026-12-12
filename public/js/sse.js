@@ -1,50 +1,105 @@
 // ---- SSE ----------------------------------------------------------------------------
 // The fish is the SSE light and, clicked, the About box (2026-09-27): what the board is, its version and process,
 // where it reads and writes, and the chats it holds. A modal <dialog>, so the pane goes down under it and Esc closes
-// it like any other.
+// it like any other. Under Graphite the fish is the rail's, on top (2026-12-12). Drawn anew the same day: the icon
+// afloat in a sea of its own (dialogs.css), the name, the version and the link as pills — the link kept in step while
+// it is up (aboutLinkSay) —, the chats in four counts that run up to their number as it opens, and the facts, each by
+// its glyph, a path a button that copies it.
+const ABOUT_COUNT_MS = 700;
+
+const aboutLink = () =>
+  bar.conn
+    ? '<span class="apill alink">connected</span>'
+    : bar.lost
+      ? '<span class="apill alink lost">turned away</span>'
+      : '<span class="apill alink off">reconnecting</span>';
+
+function aboutLinkSay() {
+  const pill = $('#about .alink');
+
+  if (pill) pill.outerHTML = aboutLink();
+}
+
 function aboutOpen() {
   const about = state.about || {};
-  const all = projectList()[0] || {};
+  const update = state.update || {};
+  const projects = projectList();
+  const all = projects[0] || {};
+
+  const path = file =>
+    `<button type="button" class="apath" data-copy="${esc(homePath(file))}" title="Copy the path">${esc(homePath(file))}</button>`;
 
   const facts = [
-    ['version', esc(state.update?.version || about.version || '?')],
     [
+      ICON.branch,
       'code',
-      (update =>
-        !update?.checkout
-          ? update?.checkout === false
-            ? 'not a git checkout'
-            : '?'
-          : `<code>${shortSha(update.head)}</code>${update.branch ? ` on ${esc(update.branch)}` : ''}${update.last ? ` · updated ${rel(update.last.at)} ago` : ''}${update.on ? ' · updates itself' : ''}`)(
-        state.update,
-      ),
+      !update.checkout
+        ? update.checkout === false
+          ? 'not a git checkout'
+          : '?'
+        : `<code>${shortSha(update.head)}</code>${update.branch ? ` on ${esc(update.branch)}` : ''}${update.last ? ` · updated ${rel(update.last.at)} ago` : ''}${update.on ? ' · updates itself' : ''}`,
     ],
     [
+      ICON.term,
       'server',
       `http://127.0.0.1:${about.port || location.port}${about.node ? ` · node ${esc(about.node)}` : ''}${about.pid ? ` · pid ${about.pid}` : ''}${about.since ? ` · up ${rel(about.since)}` : ''}`,
     ],
-    ['reads', `${esc(homePath(about.claudeDir || '~/.claude'))} — and writes nothing there`],
-    ['setup', esc(homePath(about.configFile || '?'))],
-    ['state', esc(homePath(about.stateFile || '?'))],
-    [
-      'chats',
-      `${[...state.sessions.values()].filter(session => session.alive).length} live · ${all.ready ?? 0} ready · ${all.working ?? 0} clauding`,
-    ],
+    [ICON.view, 'reads', `${path(about.claudeDir || '~/.claude')} <span>— and writes nothing there</span>`],
+    [ICON.cog, 'setup', path(about.configFile || '?')],
+    [ICON.folder, 'state', path(about.stateFile || '?')],
+  ];
+
+  const counts = [
+    [[...state.sessions.values()].filter(session => session.alive).length, 'live'],
+    [all.working ?? 0, 'clauding'],
+    [all.ready ?? 0, 'ready'],
+    [Math.max(0, projects.length - 1), 'projects'],
   ];
 
   $('#about').innerHTML =
-    `${FISH_LOGO('about-lg')}<h3>peix<em>AI</em>rada</h3><p class="tag">One board for every Claude Code chat on this Mac.</p><div class="facts">${facts.map(([label, value]) => `<b>${label}</b><span>${value}</span>`).join('')}</div><p class="help">The keys and the switches are in the settings — ⌘, or the chat header's ···.</p><p class="help"><button class="btn" id="aboutTour" title="The board's main parts, one at a time — a couple of minutes">Take the tour</button> <button class="btn" id="aboutCopy" title="The version, macOS and the shape of the window, for a report of something wrong — no chat, path or address">Copy details</button></p><pre id="aboutDetails" hidden></pre>`;
+    `<div class="ahero" aria-hidden="true"><i class="ray"></i><i class="ray"></i><i class="ray"></i><i class="caus"></i><span class="afish"><span class="abob">${FISH_LOGO('about-lg')}</span></span><span class="abubs">${'<i></i>'.repeat(7)}</span></div>` +
+    `<div class="abody"><h3>peix<em>AI</em>rada</h3><p class="tag">One board for every Claude Code chat on this Mac.</p>` +
+    `<div class="apills"><span class="apill">version <b>${esc(update.version || about.version || '?')}</b></span>${aboutLink()}</div>` +
+    `<div class="anums">${counts.map(([count, label]) => `<div><b data-n="${count}">${count}</b><span>${label}</span></div>`).join('')}</div>` +
+    `<dl class="afacts">${facts.map(([icon, label, value]) => `<div><dt>${icon}${label}</dt><dd>${value}</dd></div>`).join('')}</dl>` +
+    `<div class="aacts"><button class="btn" id="aboutTour" title="The board's main parts, one at a time — a couple of minutes">Take the tour</button><button class="btn" id="aboutNotes" title="Every release's notes, newest first">Release notes</button><button class="btn" id="aboutCopy" title="The version, macOS and the shape of the window, for a report of something wrong — no chat, path or address">Copy details</button></div>` +
+    `<p class="akeys"><span><kbd>⌘,</kbd>the settings</span><span><kbd>?</kbd>every key</span><span><kbd>⌥⌘L</kbd>the launcher</span></p><pre id="aboutDetails" hidden></pre></div>`;
 
   if (inApp) post({ type: 'details' }); // asked now: by the click the clipboard wants its text at once
   $('#about').showModal();
+  $('#about').focus({ preventScroll: true }); // the box, not its first path: a button with the keys wears the ring
   repostPane();
+  if (!REDUCED.matches) aboutCount();
+}
+
+/** The counts run up to their number as the box rises, easing out; shut before the end, they are their number. */
+function aboutCount() {
+  const nums = [...$('#about').querySelectorAll('.anums b')];
+  const start = performance.now();
+
+  const step = now => {
+    const done = Math.min(1, (now - start) / ABOUT_COUNT_MS);
+    const eased = 1 - (1 - done) ** 3;
+    const going = done < 1 && $('#about').open;
+
+    for (const el of nums) el.textContent = going ? Math.round(Number(el.dataset.n) * eased) : el.dataset.n;
+    if (going) requestAnimationFrame(step);
+  };
+
+  requestAnimationFrame(step); // its first frame says 0, under the dialog's own fade
 }
 
 $('#about').addEventListener('click', event => {
+  const pathEl = event.target.closest('.apath');
+
   if (event.target === $('#about')) $('#about').close();
   else if (event.target.closest('#aboutTour')) tourStart();
+  else if (event.target.closest('#aboutNotes')) relNotesOpen();
   else if (event.target.closest('#aboutCopy')) copyDetails();
-}); // the backdrop; the tour (2026-10-14)
+  else if (pathEl) {
+    copyText(pathEl.dataset.copy).then(ok => note(pathEl, ok ? 'Copied' : 'Could not copy it', !ok));
+  }
+}); // the backdrop; the tour (2026-10-14); the release notes and a path copied (2026-12-12)
 
 // What a report wants (2026-11-04): which board it is and what shape its window is, since a bug of one shape never reaches
 // the Mac that lives in another. No chat, path or address: a page's tab is its kind, a view its place. The shell's part
@@ -265,6 +320,7 @@ async function connect() {
     bar.lost = false;
     bar.back = was;
     renderBar();
+    aboutLinkSay();
     emit('link:changed');
 
     if (was) {
@@ -284,6 +340,7 @@ async function connect() {
     bar.back = false;
     bar.lost = es.readyState === EventSource.CLOSED;
     renderBar();
+    aboutLinkSay();
     emit('link:changed');
     es.close();
     stream = null;
