@@ -12,6 +12,7 @@ import { changeRoutes } from './routes/git.mjs';
 import { keyRoutes } from './routes/key.mjs';
 import { machineRoutes, usageRoute } from './routes/machine.mjs';
 import { pageRoute, vendorRoute } from './routes/page.mjs';
+import { pluginRoutes } from './routes/plugins.mjs';
 import { setupRoutes } from './routes/setup.mjs';
 import { shellRoute, startRoutes, terminalRoutes } from './routes/terminals.mjs';
 import { attachTermSocket } from './terminals/socket.mjs';
@@ -56,6 +57,7 @@ const ROUTES = [
   terminalRoutes,
   editorRoutes,
   eventRoutes,
+  pluginRoutes, // last (2026-11-27): a plugin's path is its own, /api/x/<name>/…, never one the board answers
 ];
 
 // Requests wait for the boot, which starts once the port is ours (main()). Everything a route does is inside the try,

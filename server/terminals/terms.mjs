@@ -198,6 +198,9 @@ export const BOARD_ENV = new Set([
   'PIC_KEEP_MAX',
   'GITHUB_UPLOADS',
   'PTY_HELPER',
+  'PLUGIN_START_MS',
+  'PLUGIN_BEAT_MS',
+  'PLUGIN_ROUTE_MS',
   ...[
     'claude',
     'gh',

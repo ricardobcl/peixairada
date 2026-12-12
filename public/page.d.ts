@@ -46,6 +46,12 @@ interface ShellDetails {
   views?: [number, number, number, number][];
 }
 
+/** What a plugin's page script reaches (public/js/plugins.js); `api` is the board's PLUGIN_API. */
+interface PluginPage {
+  register: (name: string, hooks?: object) => object;
+  api: number;
+}
+
 /** The camera housing on a filled screen, in this page's px (peixFill). */
 interface Notch {
   top: number;
@@ -64,7 +70,7 @@ interface Window {
   PEIX_KEY?: string;
 
   /** A read-only window on the page's closure for the console and the harness (`ctx.peix`): copies, never the live objects. */
-  peix: Record<string, Function>;
+  peix: Record<string, Function> & { ext?: PluginPage };
   /** A drawer's geometry, for the console and the harness. */
   peixDebug: (half?: number) => object;
   /** The harness's stand-ins: a drawer for a chat no drawer can run for (by its id), and how long a tile stays open. */

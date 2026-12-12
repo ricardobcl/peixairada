@@ -8,6 +8,7 @@ import { shownTickets } from './jira.mjs';
 import { forkTitle, linksShown } from './links.mjs';
 import { lookOf } from './looks.mjs';
 import { peerInOf, peerQueueOf } from './peers.mjs';
+import { pluginSummary } from './plugins.mjs';
 import { prTitle, shownPr } from './prs/refs.mjs';
 import { expandHome } from './setup.mjs';
 import {
@@ -345,6 +346,7 @@ export function summary(session, ti = null) {
     ...(!session.alive && session.cwd && !existsSync(session.cwd)
       ? { folderMissing: true, cloneRef: cloneFor(session.cwd)?.ref || null, back: folderBack(session.cwd) }
       : {}),
+    ...(said => said && { x: said })(pluginSummary(session)), // what the plugins say of it, `{<name>: …}` (2026-11-27)
   };
 }
 

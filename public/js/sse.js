@@ -355,6 +355,11 @@ async function connect() {
       chatChanged();
     }
 
+    if (snapshot.plugins) {
+      state.plugins = snapshot.plugins;
+      renderPlugins();
+    } // 2026-11-27
+
     if (snapshot.lunch) {
       state.lunch = snapshot.lunch;
       lunchChanged();
@@ -611,6 +616,12 @@ async function connect() {
   });
 
   es.addEventListener('chatmsgs', event => chatMsgs(JSON.parse(event.data)));
+  es.addEventListener('x', event => extEvent(JSON.parse(event.data))); // a plugin's own (2026-11-27)
+
+  es.addEventListener('plugins', event => {
+    state.plugins = JSON.parse(event.data);
+    renderPlugins();
+  });
 }
 
 connect(); // a ticket in the address first, and the server proven: the stream wants the key

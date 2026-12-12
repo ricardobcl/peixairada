@@ -3,9 +3,9 @@
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { readPage } from '../../lib/page.mjs';
 import { ROOT, SINCE } from '../env.mjs';
 import { json, NEXT } from '../http.mjs';
+import { boardPage } from '../plugins.mjs';
 
 // The page follows a restart (2026-10-13): it is served with a stamp of itself and the boot of the server serving it
 // (`SINCE`) in its head's meta, and every snapshot says which page is on disk now (`page`) — so a page that hears a
@@ -48,7 +48,7 @@ export function pageCsp(html, host) {
 /** The page, put together and stamped, under its policy. */
 export async function pageRoute(req, res, url, path) {
   if (req.method === 'GET' && (path === '/' || path === '/index.html')) {
-    const html = readPage();
+    const html = boardPage(); // the board's own, then the plugins' CSS and scripts (2026-11-27)
 
     const body = html.replace(
       '<meta name="peix-page" content="">',

@@ -170,6 +170,11 @@ npm run scenarios                   # all of them, one at a time, with a verdict
   only by your word after the move. → `pr-rounds.test.mjs`, `pr-ledger.test.mjs`
 * **The chat room (a GitHub issue, `chatTick`) never reaches a drawer, a claude or `md()`.** Its messages render
   through `chatMd` only. → `chat.test.mjs`
+* **Plugins** are folders the setup file's `plugins` names, never a PUT's, this user's alone to write (`ownWhy`), loaded
+  once at boot (`server/plugins.mjs`, `public/js/plugins.js`). **The server imports none of their code**: a server part
+  runs in a process of its own (`lib/pluginhost.mjs`, its `ctx`), ended when its start is slow or its thread is held,
+  and off until a restart. It is no sandbox. **A change to `ctx` or the page's `peix.ext` moves `PLUGIN_API`.** Nothing
+  of a workplace goes in this repo: a plugin that needs more gets a generic hook. → `plugins.test.mjs`, `plugins.mjs`
 * **Lunch's picture reader (`claude -p`) is not a chat and only reads** (`ownReader`, `readerArgs`: `dontAsk`, writes
   and every allowed MCP server denied). Each picture is read once (`reads.json`). → `lunch.test.mjs`
 

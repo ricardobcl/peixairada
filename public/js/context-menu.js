@@ -287,6 +287,7 @@ function chatRows(session, card, space = false) {
           })),
         ]
       : []),
+    ...extCtxRows(session), // the plugins' (2026-11-27)
     { hr: true },
     {
       t: 'Copy its link',

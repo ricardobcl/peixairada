@@ -23,6 +23,7 @@ import { KEY_FILE, keyFile, keyRequired, privateDir, requireKey, setBoardKey } f
 import { LUNCH_DIR, LUNCH_TICK_MS, lunchTick } from './lunch.mjs';
 import { initPrStore, sweepPrs } from './prs/status.mjs';
 import { loadRegistry, scanProjects } from './registry.mjs';
+import { loadPlugins } from './plugins.mjs';
 import { pollRepos, REPOS_POLL_MS } from './repos.mjs';
 import {
   boardCwds,
@@ -141,6 +142,7 @@ export async function main() {
   } // a reply before the board kept what it showed is no new one (2026-10-12)
 
   loadConfig();
+  await loadPlugins(); // the setup names them (2026-11-27): before the transcripts are read, so their text hooks see every line
   rmSync(join(LUNCH_DIR, 'chrome'), { recursive: true, force: true }); // lunch's Instagram login, a Chrome profile, gone with the login (2026-11-23)
   // The transcripts are watched before they are read (2026-10-14): FSEvents tells only of what comes after the watch
   // starts, and a reply written while the scan or the adoption ran stayed unread until the file's next line.

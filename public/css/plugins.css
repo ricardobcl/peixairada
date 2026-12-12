@@ -1,0 +1,27 @@
+/* Settings › Plugins (2026-11-27): a plugin a row — its name and version, what it is or why it did not load, where it
+   lives — and its state on the right, a tint of its colour; then each one's own section */
+.pop #plugSet .xver {
+  font-weight: 400;
+  color: var(--muted);
+  font-size: var(--fs-xs);
+}
+.pop #plugSet .xstat {
+  flex: none;
+  padding: 2px 8px;
+  border-radius: var(--r-5);
+  font-size: var(--fs-xs);
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+  background: var(--ctl);
+}
+.pop #plugSet .xstat.ok {
+  color: var(--idle);
+  background: color-mix(in oklch, var(--idle) 14%, transparent);
+}
+.pop #plugSet .xstat.bad {
+  color: var(--needs);
+  background: color-mix(in oklch, var(--needs) 14%, transparent);
+}
+.pop #plugSet small code {
+  font-size: inherit;
+}

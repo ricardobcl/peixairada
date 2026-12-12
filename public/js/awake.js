@@ -148,5 +148,5 @@ async function newChat(cwd, task = null, more = null) {
   renderBoard();
   attachTerm(curTerm(), started.terminal);
   if (started.sessionId) openSession(started.sessionId); // an id the board picked: no registry to wait on
-  return started;
+  return started; // a plugin's chat (2026-11-27, extStartChat) waits on its terminal
 }

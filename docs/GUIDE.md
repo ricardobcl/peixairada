@@ -407,6 +407,26 @@ What the board records as you use it — done ticks, titles, pins — stays in `
 with its key (`key`) and VS Code Web's token (`vsweb-token`). What Settings › Usage keeps goes in `db/board.db` beside it,
 a SQLite file readable by you alone (Node 22.13 or later; an older one keeps none and says why there).
 
+**Plugins** add what has no place in the board's own repo — your workplace's tools, say, kept in a private repo of
+your own. A plugin is a folder with a `plugin.json`; the setup file names it, or a folder of several, under `plugins`,
+and its settings go under `x`:
+
+```json
+{
+  "plugins": ["~/code/my-board-plugins"],
+  "x": { "my-plugin": { "anything": "it reads" } }
+}
+```
+
+A plugin runs as you, so only the file names one — never a page or a request —, its folder has to be yours and no one
+else's to write, and the board loads it when it starts: restart it after a change to the list (*Settings › Plugins*
+says so, and what loaded or why not). A plugin can add rows to a chat's right-click and the launcher, links in a
+transcript, a section in *Settings › Plugins*, and start a chat in a folder with words typed into it.
+
+Its server part runs in a process of its own: one that crashes or hangs is ended and off until you restart the board,
+which goes on without it, and Settings says why. That keeps a mistake from taking the board down; it is no sandbox. How
+to write one is in `lib/pluginhost.mjs` (the server's part, its `ctx`) and `public/js/plugins.js` (the page's).
+
 **What leaves your machine**: only `gh` (PR states, clones), the plan-usage call (while a page shows it, and on its
 own while Settings › Usage keeps it), Jira (once you set it up), the
 chat's GitHub calls (once you join one — with none, a look for an invitation every ten minutes) and, for a GIF a

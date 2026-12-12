@@ -14,6 +14,9 @@ the repo.
 
 ## Open
 
+- (2026-12-12) Plugins: a plugin's checkout is updated by hand; the updater's rules (signed tips, a preflight) don't
+  reach it. A plugin can't yet run a command in a tab, keep a process of its own across a restart, add to the status
+  bar, a card or the header's ···, or give an alert buttons. Lunch could move out into one.
 - (2026-12-12) The drawers on the GPU are off at first, to be tried on real work before they are the default. Open: what
   a real crash of WebKit's GPU process does (only a context lost by hand is tested), and a drawer whose context was lost
   stays as text until a reload, on purpose: a retry at once would take another's.
@@ -84,6 +87,10 @@ the repo.
 
 ## Decided against
 
+- (2026-12-02) Restarting a plugin's process that ended: what it read of the chats is gone with it, and the board would
+  read every transcript again for it. It stays off until the board restarts.
+- (2026-11-27) A private fork for a workplace's tools: it would carry its commits over a fast-moving repo, and one push
+  to the wrong remote would publish them. Plugins in a repo of their own instead.
 - (2026-12-11) A game on the board (⌥⌘Z's Zé, and his walk along All caught up): taken out to keep the board simple.
 - (2026-12-07) A per-chat toggle for merged PRs: only chats that pile PRs up need it. Unlinking merged PRs: a
   reviewer's chat would lose its record.
@@ -226,6 +233,8 @@ the repo.
 
 ## Standing decisions
 
+- (2026-11-27) What only one workplace needs is a plugin, in a repo of its own; this one gets the generic hook. Only the
+  setup file names a plugin, by hand: no page or request can make the board load code.
 - (2026-12-10) Split, every half and tile shows its tab strip, one tab or many: the tab is the handle to drag it by and
   says what the tile holds.
 - (2026-12-10) A chat folded into another, or merged into a new one, is done for good, its PRs forgotten: its work goes

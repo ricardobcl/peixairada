@@ -1,7 +1,6 @@
 // Routes: the stream every page listens to and its snapshot, and a test notification.
 import { basename } from 'node:path';
 import { hostname, userInfo } from 'node:os';
-import { readPage } from '../../lib/page.mjs';
 import { CLAUDE_DIR, CONFIG_FILE, NOTIFY, PKG, PORT, SCRATCH_DIR, SINCE, STATE_FILE } from '../env.mjs';
 import { awakeState } from '../awake.mjs';
 import { chatSummary } from '../chat.mjs';
@@ -10,6 +9,7 @@ import { json, NEXT } from '../http.mjs';
 import { keyState } from '../key.mjs';
 import { lunchSummary } from '../lunch.mjs';
 import { nativeNotify } from '../notify.mjs';
+import { boardPage, pluginState } from '../plugins.mjs';
 import { repoUrls } from '../repos.mjs';
 import { pageStamp } from './page.mjs';
 import { projectList, sortedSummaries } from '../sessions.mjs';
@@ -75,7 +75,8 @@ export async function eventRoutes(req, res, url, path) {
       update: updateState(),
       editors: editorState(),
       key: keyState(),
-      page: pageStamp(readPage()),
+      page: pageStamp(boardPage()),
+      plugins: pluginState(),
     });
 
     res.writeHead(200, { 'content-type': 'text/event-stream', 'cache-control': 'no-store', connection: 'keep-alive' });

@@ -125,6 +125,7 @@ const state = {
   chat: { on: false, repo: null, room: null, unread: 0, invites: [] },
   lunch: /** @type {Lunch} */ ({ on: false, set: false, places: [] }),
   priority: [],
+  plugins: { api: 2, pending: false, plugins: [] }, // what the server loaded (2026-11-27; server/plugins.mjs)
 };
 
 const prefs = {

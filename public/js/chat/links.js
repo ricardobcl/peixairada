@@ -231,6 +231,10 @@ function chatLinks(text, cwd) {
     if (href) out.push({ start, end, href, web: false });
   }
 
+  for (const link of exts.size ? extLinks(text) : []) {
+    if (!out.some(other => link.start < other.end && link.end > other.start)) out.push(link);
+  } // the plugins' (2026-11-27): never over a page or a path
+
   return out.sort((left, right) => left.start - right.start);
 }
 
@@ -240,7 +244,12 @@ function linkify(root, cwd) {
   const nodes = [];
 
   for (let node; (node = walker.nextNode());) {
-    if (/[/:]/.test(node.data) && !node.parentElement.closest('a, summary, .who, .agcall')) nodes.push(node);
+    if (
+      (/[/:]/.test(node.data) || (exts.size && extLinkable(node.data))) &&
+      !node.parentElement.closest('a, summary, .who, .agcall')
+    ) {
+      nodes.push(node);
+    }
   }
 
   for (const node of nodes) {
@@ -260,6 +269,7 @@ function linkify(root, cwd) {
       if (link.web) {
         anchor.target = '_blank';
         anchor.rel = 'noopener';
+        if (link.title) anchor.title = link.title;
       } else anchor.title = `Open ${filePath(link.href)} in ${editor().name}`;
       frag.append(anchor);
       at = link.end;

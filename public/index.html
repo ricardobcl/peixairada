@@ -66,6 +66,7 @@
 <!--#include file="css/a11y.css" -->
 <!--#include file="css/lunch.css" -->
 <!--#include file="css/lunch-setup.css" -->
+<!--#include file="css/plugins.css" -->
 <!--#include file="css/highlight.css" -->
 </style>
 </head>
@@ -130,6 +131,7 @@
       <button role="tab" data-tab="chat" aria-selected="false" aria-controls="spChat" id="stChat" tabindex="-1" style="--sic: var(--accent)"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 3.6A1.6 1.6 0 0 1 4.1 2h7.8a1.6 1.6 0 0 1 1.6 1.6v5.8A1.6 1.6 0 0 1 11.9 11H7.2l-3.2 3v-3a1.6 1.6 0 0 1-1.5-1.6Z"/></svg><span>Chat</span><b class="sn"></b></button>
       <button role="tab" data-tab="lunch" aria-selected="false" aria-controls="spLunch" id="stLunch" tabindex="-1" style="--sic: var(--working)"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M3.6 1.5v4.2c0 .9.6 1.6 1.4 1.8v7h1.4v-7c.8-.2 1.4-.9 1.4-1.8V1.5H6.7v3.8h-.6V1.5H5.3v3.8h-.6V1.5Zm7.9 0C10 2.1 9.2 3.8 9.2 6v3h1.6v5.5h1.4v-13Z"/></svg><span>Lunch</span><b class="sn"></b></button>
       <button role="tab" data-tab="usage" aria-selected="false" aria-controls="spUsage" id="stUsage" tabindex="-1" style="--sic: var(--spend)"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 13.5h12V15H2Zm1-4h2.4V12H3Zm3.8-3h2.4V12H6.8Zm3.8-4H13V12h-2.4Z"/></svg><span>Usage</span><b class="sn"></b></button>
+      <template id="plugTab"><button role="tab" data-tab="plugins" aria-selected="false" aria-controls="spPlugins" id="stPlugins" tabindex="-1" style="--sic: var(--watch)"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 1.5h1.5v2.25h1V1.5H10v2.25h1.25c.55 0 1 .45 1 1V8a4.25 4.25 0 0 1-3.5 4.18V14.5h-1.5v-2.32A4.25 4.25 0 0 1 3.75 8V4.75c0-.55.45-1 1-1H6Z"/></svg><span>Plugins</span><b class="sn"></b></button></template>
       <button role="tab" data-tab="system" aria-selected="false" aria-controls="spSystem" id="stSystem" tabindex="-1" style="--sic: var(--idle)"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><path fill-rule="evenodd" d="M8 .8 14 3v4.6c0 3.5-2.5 6.1-6 7.6-3.5-1.5-6-4.1-6-7.6V3Zm2.7 4.6L7.2 9 5.4 7.2 4.3 8.3l2.9 2.9 4.6-4.7Z"/></svg><span>Updates &amp; access</span><b class="sn"></b></button>
     </nav>
     <div class="sfootnav"><button type="button" id="keysBtn">Keyboard shortcuts <kbd>?</kbd></button><button type="button" id="tourBtn">Take the tour</button></div>
@@ -258,6 +260,10 @@
             <div class="ssure" id="keptSure" role="group" aria-labelledby="keptSureSay" hidden><span id="keptSureSay">Everything kept here is deleted.</span><button type="button" class="btn" id="keptNo">Cancel</button><button type="button" class="btn danger" id="keptYes">Forget it</button></div></div>
         </div></section>
       </div>
+      <template id="plugPane"><div class="spane" data-tab="plugins" hidden role="tabpanel" id="spPlugins" aria-labelledby="stPlugins">
+        <h5 class="sph">Plugins</h5>
+        <div id="plugSet" class="setup"></div>
+      </div></template>
       <div class="spane" data-tab="system" hidden role="tabpanel" id="spSystem" aria-labelledby="stSystem">
         <h5 class="sph">Updates &amp; access</h5>
         <section class="sgrp"><h6 class="sgh" id="sgUpd">Updates</h6><div class="slist" role="group" aria-labelledby="sgUpd">
@@ -496,6 +502,7 @@
 <!--#include file="js/alerts.js" -->
 <!--#include file="js/lunch.js" -->
 <!--#include file="js/tabs-reload.js" -->
+<!--#include file="js/plugins.js" -->
 <!--#include file="js/sse.js" -->
 <!--#include file="js/boot.js" -->
 })();

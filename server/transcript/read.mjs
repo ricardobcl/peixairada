@@ -7,6 +7,7 @@ import { HEAD_BYTES, TAIL_BYTES } from '../env.mjs';
 import { settleDrift } from '../drift.mjs';
 import { noteFirstLine } from '../links.mjs';
 import { queueNotify } from '../notify.mjs';
+import { noteText } from '../plugins.mjs';
 import { noteOpened, noteOpening, notePr, notePrs } from '../prs/mentions.mjs';
 import { applyLiveness } from '../registry.mjs';
 import { newSession } from '../sessions.mjs';
@@ -184,6 +185,7 @@ export function indexFile(file, { full = false } = {}) {
 
   settleDrift(session);
   delete session.silent;
+  noteText(session, null); // read again: what the plugins kept of the reading before goes (2026-12-02)
   sessions.set(id, session);
   fileToSession.set(file, id);
 

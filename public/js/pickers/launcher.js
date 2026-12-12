@@ -224,6 +224,7 @@ const actionRows = () => {
               ]
             : []),
         ]),
+    ...(session ? extActions(session) : []), // the plugins' rows for the open chat (2026-11-27)
   ].map(action => ({ kind: 'action', id: `ac:${action.name}`, ...action }));
 };
 
