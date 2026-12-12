@@ -118,10 +118,7 @@ function wantDiffStat(session) {
 
       diffStats.set(session.id, { ...stat, at: Date.now() });
 
-      if (was?.add !== stat.add || was?.del !== stat.del) {
-        renderHead(state.sessions.get(session.id));
-        ovSoon();
-      }
+      if (was?.add !== stat.add || was?.del !== stat.del) renderHead(state.sessions.get(session.id));
     });
 }
 

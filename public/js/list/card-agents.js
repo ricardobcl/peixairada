@@ -335,9 +335,6 @@ document.addEventListener('keydown', event => {
   }
 });
 
-const agRowHtml = it =>
-  `<div class="agr${it.cls || ''}" data-k="${esc(it.k)}" data-st="${esc(it.st)}"${it.ag ? ` data-ag="${esc(it.ag)}"` : ''}><i class="agd" aria-hidden="true"></i><span class="aga">${it.a}</span><span class="agt">${it.t}</span><span class="agn">${it.n || ''}</span></div>`;
-
 /** Rows into a box, keyed: a row keeps its node, so a step changes only its words. True when one was made. */
 function agDraw(box, items, soft) {
   const had = new Map([...box.children].map(child => [child.dataset.k, child]));

@@ -1,69 +1,9 @@
-// ---- live tiles: a chat drawn small — its drawer's screen, or the last few things it did (2026-10-10) --------------
-// What the overview (⌥⌘A) shows of a chat that is not the open one (and the stack beside the chat, until 2026-10-14).
-// A chat in a drawer here is its screen: an xterm of its own, attached read-only — it never sends a resize, so the
-// PTY keeps the size the chat's own view gave it — at that size, scaled down to the tile within reason and cropped
-// past that, the bottom left (Claude Code's prompt and a question's box) in view. Any other is its tail: the server's
-// last few tool calls with their results, and its words (GET /api/tails).
-const tails = new Map(); // chat id → the recent items the server keeps
-let tailsAsking = false;
-
-async function loadTails(ids, then) {
-  if (!ids.length || tailsAsking) return;
-  tailsAsking = true;
-
-  // `then` only on news (2026-10-14): every 2 s while the overview is up, and a draw for nothing is a draw under a press
-  try {
-    // the server away: the tiles keep the tails they have, asked again on the next tick
-    const response = await api('GET', `/api/tails?ids=${ids.map(encodeURIComponent).join(',')}`).catch(() => null);
-
-    if (!response) return;
-    let news = false;
-
-    for (const [id, items] of Object.entries(response.tails || {})) {
-      if (JSON.stringify(tails.get(id)) !== JSON.stringify(items)) news = true;
-      tails.set(id, items);
-    }
-
-    if (news) then?.();
-  } finally {
-    tailsAsking = false;
-  }
-}
-
-const firstLine = text =>
-  String(text || '')
-    .split('\n')[0]
-    .slice(0, 60);
-
-/** The tail as rows: each tool call with its result's first line (none yet: it is running), Claude's words, yours. */
-function tailHtml(items = [], limit = 8, cwd = '') {
-  const res = new Map(items.filter(item => item.kind === 'tool_result').map(item => [item.toolUseId, item]));
-  const rows = [];
-
-  const short = text => pathTail(text, cwd); // a path in the chat's folder from there, a long one its last two segments
-
-  for (const item of items) {
-    if (item.kind === 'tool_use' && (item.name === 'AskUserQuestion' || item.name === 'ExitPlanMode')) continue; // the question is the tile's own line
-    if (item.kind === 'tool_use') {
-      const result = res.get(item.toolUseId);
-
-      rows.push(
-        `<div class="tl ${result ? (result.isError ? 'err' : 'ok') : 'run'}"><i></i><b>${esc(toolName(item.name))}</b><span>${esc(short(item.text))}</span><em>${result ? esc(firstLine(short(result.text))) : '…'}</em></div>`,
-      );
-    } else if (item.kind === 'text') {
-      rows.push(
-        item.role === 'assistant'
-          ? `<div class="say">${esc(item.text)}</div>`
-          : `<div class="you">${esc(item.text)}</div>`,
-      );
-    } else if (item.kind === 'interrupt') rows.push('<div class="you">— interrupted</div>');
-  }
-
-  return rows.slice(-limit).join('') || '<div class="say none">nothing yet</div>';
-}
-
+// ---- a drawer drawn small (2026-10-10) ----------------------------------------------------------------------------
+// A chat in a drawer here, as its screen: an xterm of its own, attached read-only — it never sends a resize, so the
+// PTY keeps the size the chat's own view gave it. Space reads a question off one (`spAskOf`, a hidden host); the
+// overview's tiles (⌥⌘A) were these too, until 2026-12-12.
 /** A drawer drawn small in `host`, one per terminal and surface (`reg`), kept across redraws — a redraw moves it in. */
-function mountMini(reg, host, term, crop = true) {
+function mountMini(reg, host, term) {
   let mini = reg.get(term.id);
 
   if (!mini) {
@@ -91,11 +31,11 @@ function mountMini(reg, host, term, crop = true) {
     ws.binaryType = 'arraybuffer';
 
     ws.onmessage = event => {
-      if (typeof event.data !== 'string') xt.write(new Uint8Array(event.data), () => cropSoon(mini));
+      if (typeof event.data !== 'string') xt.write(new Uint8Array(event.data));
       else if (JSON.parse(event.data).t === 'clear') xt.write('', () => xt.clear());
     };
 
-    mini = { xt, ws, el, cols: xt.cols, rows: xt.rows, scale: 1, foot: 0 };
+    mini = { xt, ws, el, cols: xt.cols, rows: xt.rows };
     reg.set(term.id, mini);
   }
 
@@ -107,57 +47,9 @@ function mountMini(reg, host, term, crop = true) {
 
   if (mini.el.parentElement !== host) host.append(mini.el);
   mini.used = true;
-  mini.crop = crop;
-
-  requestAnimationFrame(() => {
-    const sc = mini.el.querySelector('.xterm-screen');
-    const width = sc?.offsetWidth;
-    const hw = host.clientWidth;
-
-    if (width && hw) mini.scale = Math.max(0.7, Math.min(1, hw / width));
-    placeMini(mini);
-  });
 
   return mini;
 }
-
-// Claude Code's own footer is out of the tile (2026-10-12): the tile keeps the bottom of the screen in view, and the
-// bottom of Claude Code's is its prompt box, its status line (tokens, cost, the model) and the agents' list — what a
-// glance at a tile does not want. The prompt box is the last two rules of ─ near the bottom; from the upper one down
-// the screen is moved below the tile's edge, so what is over it — the work, the spinner — sits at the bottom. Not on
-// a chat asking you, whose choices are where the prompt box was; no two rules, nothing moved.
-function footRows(xt) {
-  const buffer = xt.buffer.active;
-  const rules = [];
-
-  for (let row = xt.rows - 1; row >= Math.max(0, xt.rows - 30) && rules.length < 2; row--) {
-    const line =
-      buffer
-        .getLine(buffer.viewportY + row)
-        ?.translateToString(true)
-        .trim() || '';
-
-    if (line.length >= xt.cols * 0.5 && /^─+$/.test(line)) rules.push(row);
-  }
-
-  return rules.length === 2 ? xt.rows - rules[1] : 0;
-}
-
-function placeMini(mini) {
-  mini.foot = mini.crop ? footRows(mini.xt) : 0;
-  const rh = (mini.el.querySelector('.xterm-screen')?.offsetHeight || 0) / mini.xt.rows;
-
-  mini.el.style.transform = `translateY(${Math.round(mini.foot * rh * mini.scale)}px) scale(${mini.scale})`;
-}
-
-const cropSoon = mini => {
-  if (mini.cropT) return;
-
-  mini.cropT = setTimeout(() => {
-    mini.cropT = 0;
-    if (mini.el.isConnected) placeMini(mini);
-  }, 250);
-};
 
 /** The minis a redraw did not use: their sockets closed, their xterms gone. All of them with `all`. */
 function sweepMinis(reg, all = false) {

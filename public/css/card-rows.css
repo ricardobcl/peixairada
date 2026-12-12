@@ -222,9 +222,6 @@
 .presence > .agl > .agr {
   max-width: 64ch;
 }
-#ov .ot .agl {
-  margin-top: 6px;
-}
 #sessions[data-hide~='agents'] .card .agl {
   display: none;
 }

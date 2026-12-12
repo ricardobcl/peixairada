@@ -346,25 +346,6 @@ export default async function (ctx) {
   };
 
   const CLIPS = {
-    // ⌥⌘A, every live chat at once by what it wants from you; the arrows walk it, ⏎ opens one
-    overview: async () => {
-      await start(chat('Dark mode for the product grid').id);
-
-      await record('overview', async () => {
-        await sleep(700);
-        await hot('KeyA');
-        await ctx.waitFor(`document.querySelector('#ov[open]')`, { what: 'the overview' });
-        await raise();
-        await sleep(2000);
-        await press('ArrowRight', 'ArrowRight', 39);
-        await sleep(700);
-        await press('ArrowRight', 'ArrowRight', 39);
-        await sleep(900);
-        await press('Enter', 'Enter', 13);
-        await sleep(1700);
-      });
-    },
-
     // ⌥⌘L: chats, projects, PRs and every action, found by a word
     launcher: async () => {
       await start(chat('Dark mode for the product grid').id);

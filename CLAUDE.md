@@ -268,9 +268,9 @@ npm run scenarios                   # all of them, one at a time, with a verdict
   `error`: a PUT is a 409 and nothing overwrites it. → `config.test.mjs`
 * **The page calls the server through `api(method, url, body)`**; a throw carries the server's `error` (`e.status`).
   Every caller reports a failure where it happens or catches on purpose.
-* **An overview tile never sends a resize** (`mountMini`): the PTY keeps the chat's size. Neither does a reply from a
-  notification (`window.peixReply`). A clicked answer types its digit; ⏎ only onto its own ring (`spEnter`).
-  → `overview.mjs`, `notify-actions.mjs`
+* **A drawer drawn small never sends a resize** (`mountMini`, Space's hidden mini): the PTY keeps the chat's size.
+  Neither does a reply from a notification (`window.peixReply`). A clicked answer types its digit; ⏎ only onto its own
+  ring (`spEnter`). → `space-answer.mjs`, `notify-actions.mjs`
 * **With no chat open the column is home: what wants you** (`showHome`, `drawHome`): every project's chats by
   `wantsWhy`, each row saying why (`HOME_WHY`), then those at work; the sea a band at rest after `SEA_REST_MS`, still
   under reduced motion, a boat per chat at work and a buoy per question (`seaTell`). Each row is its own child

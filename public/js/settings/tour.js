@@ -172,7 +172,7 @@ const TOUR = [
     mid: true,
     title: 'Anything, from the keyboard',
     text: () =>
-      '<kbd>⌥⌘L</kbd> finds anything — a chat, a project, a PR, a ticket, an action, a switch. <kbd>⌥⌘A</kbd> shows every live chat at once, <kbd>⌥⌘0</kbd> your day, and <kbd>?</kbd> every key.',
+      '<kbd>⌥⌘L</kbd> finds anything — a chat, a project, a PR, a ticket, an action, a switch. <kbd>⌥⌘0</kbd> shows your day, and <kbd>?</kbd> every key.',
   },
   {
     id: 'bye',

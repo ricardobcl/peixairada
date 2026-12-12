@@ -727,7 +727,7 @@ function renderPresence() {
 }
 
 // Located (2026-10-11): a chat opened from somewhere other than its card — ⌥⌘K, the launcher, a notification, the
-// overview, a tile, the home — flashes its card once, a light sweeping across it, so the eye finds where it lives.
+// tile, the home — flashes its card once, a light sweeping across it, so the eye finds where it lives.
 function locateCard(id) {
   const card = document.querySelector(`#slist > .card[data-id="${CSS.escape(id)}"]`);
 

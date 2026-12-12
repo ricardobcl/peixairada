@@ -206,7 +206,7 @@ export function noteTaskEvent(session, text, ts) {
   task.last = snippet(
     /<event>([\s\S]*?)<\/event>/.exec(text)?.[1] || /<summary>([\s\S]*?)<\/summary>/.exec(text)?.[1] || '',
     100,
-  ); // what it said last — the overview's tile
+  ); // what it said last
 
   return true;
 }

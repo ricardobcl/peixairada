@@ -167,7 +167,7 @@ export default async function (ctx) {
     ctx.assert.equal(await chip(other.id), undefined, 'a chat with no agents has no chip');
     await ctx.shot('agent-rows-dark');
 
-    // under the transcript of the chat you are reading, whatever its card has folded; and on the overview's tile, a line each
+    // under the transcript of the chat you are reading, whatever its card has folded
     await ctx.openChat(lead.id);
 
     await ctx.waitFor(`document.querySelectorAll('#log > .presence .agl .agr[data-ag]').length === 3`, {
@@ -193,26 +193,6 @@ export default async function (ctx) {
     await ctx.waitFor(`!document.querySelector('#agv').hidden`, { what: 'its tab, from there too' });
     await ctx.evaluate(`document.querySelector('#agv .agvx').click()`);
     await ctx.waitFor(`document.querySelector('#agv').hidden`, { what: 'the tab closed' });
-    await ctx.key('KeyA');
-
-    await ctx.waitFor(
-      `document.querySelector('#ov').open && document.querySelectorAll('#ov .ot[data-id="${lead.id}"] .agr[data-ag]').length === 3`,
-      { what: 'the tile\u2019s rows' },
-    );
-
-    ctx.assert.deepEqual(
-      await ctx.evaluate(
-        `[...document.querySelectorAll('#ov .ot[data-id="${lead.id}"] .agr[data-ag]')].map(r => [r.querySelector('.aga').textContent, r.querySelector('.agn').textContent])`,
-      ),
-      [
-        ['Review the plan for security', ''],
-        ['Price the NAT gateways', ''],
-        ['Map the blast radius', ''],
-      ],
-      'one line each',
-    );
-
-    await ctx.evaluate(`document.querySelector('#ov').close()`);
     await ctx.openChat(other.id);
 
     // a step: the row's words change, the card's node and the row's stay

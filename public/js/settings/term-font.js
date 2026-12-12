@@ -253,7 +253,7 @@ function applyTermFont() {
     .then(() => {
       if (family !== termFontFamily()) return; // another picked meanwhile, whose turn comes
 
-      const minis = [...ov.minis.values(), ...sp.minis.values()].filter(mini => mini.xt);
+      const minis = [...sp.minis.values()].filter(mini => mini.xt); // Space's, read for a question, never shown: no crop
       const open = terms.filter(tm => tm.xt);
 
       // All of them off it first: the name can be the one they wear with other glyphs behind it now, and xterm measures
@@ -263,7 +263,6 @@ function applyTermFont() {
       }
 
       for (const tm of open) fitTerm(tm);
-      for (const mini of minis) cropSoon(mini);
       termFontSay();
     })
     .finally(() => {

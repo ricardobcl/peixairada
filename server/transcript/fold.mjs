@@ -36,8 +36,8 @@ function setStatus(session, status, ts) {
   }
 }
 
-/** The last few things a chat did, kept for every chat, open or not (2026-10-10): what the overview's
- *  tiles show of one with no drawer here — its tool calls with their results, its words — short. */
+/** The last few things a chat did, kept for every chat, open or not (2026-10-10): its tool calls with their
+ *  results, its words — short. What the card's live line reads (`doingOf`). */
 const RECENT_MAX = 16;
 
 function noteRecent(session, entry) {

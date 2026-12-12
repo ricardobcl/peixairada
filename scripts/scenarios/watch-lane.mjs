@@ -257,25 +257,9 @@ export default async function (ctx) {
       before: await ctx.evaluate(
         `${card}.previousElementSibling?.classList.contains('lane') ? ${card}.previousElementSibling.dataset.lane : ${card}.previousElementSibling?.querySelector('.title')?.textContent`,
       ),
-      ov: null,
     };
 
     ctx.assert.equal(out.woken.rank, 'watching', 'woken by its own monitor: still Watching');
-    await ctx.key('KeyA');
-    await ctx.waitFor(`document.querySelector('#ov').open`, { what: 'the overview' });
-    await ctx.waitFor(`document.querySelector('#ovcols > section .ot')`, { what: 'its tiles' });
-
-    out.woken.ov = await ctx.evaluate(
-      `[...document.querySelectorAll('#ovcols > section')].filter(c => [...c.querySelectorAll('.ot h3')].some(h => h.textContent === 'Watching CI')).map(c => c.querySelector('h2 span').textContent)`,
-    );
-
-    await ctx.evaluate(`document.querySelector('#ov').close()`);
-
-    ctx.assert.deepEqual(
-      out.woken.ov,
-      ['Watching'],
-      `the overview's Watching column too: ${JSON.stringify(out.woken.ov)}`,
-    );
 
     // your word: Clauding
     append([

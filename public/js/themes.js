@@ -1673,7 +1673,7 @@ applySkin();
 
 const reskin = () => {
   applySkin();
-  for (const tm of [...terms, ...ov.minis.values()]) if (tm.xt) tm.xt.options.theme = xtTheme();
+  for (const tm of [...terms, ...sp.minis.values()]) if (tm.xt) tm.xt.options.theme = xtTheme();
   redrawColors();
 };
 

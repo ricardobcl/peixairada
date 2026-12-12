@@ -37,7 +37,7 @@ const FISH = [
 // its own outside the bar's redrawn slots, the fish an SVG of those pixels — its tail one of its own, wagging. The
 // swim is one animation whose pace follows the count (swimPaceTo keeps its place). It never stops (2026-10-11,
 // later; paused while nothing was at work before): nothing at work, it potters at half the pace; and it swims back
-// and forth, turning at either end (it went off the left and came back on the right before). A click is the overview.
+// and forth, turning at either end (it went off the left and came back on the right before). (A click was the overview, until 2026-12-12.)
 // Its lips are a path of their own (m, 2026-10-11, late night): hidden, its mouth is open. The whole fish is a box
 // (.fw) a pat can turn, the swimmer's own transform being the swim's.
 // Boxes, not SVG groups (2026-10-13): the swimmer a span, its body (.fb) and its tail (.ft) an svg each — WebKit never
@@ -113,13 +113,10 @@ function swimAt(count) {
 
   if (!lane.firstChild) {
     lane.innerHTML = SWIM_FISH;
-    lane.addEventListener('click', () => ovOpen());
     lane.firstChild.addEventListener('pointerenter', pat);
   }
 
-  lane.title = count
-    ? `${count} at work — the fish swims at their pace · click for every agent (⌥⌘A)`
-    : 'nothing at work — click for every agent (⌥⌘A)';
+  lane.title = count ? `${count} at work — the fish swims at their pace` : 'nothing at work';
 
   if (count === swim.n) return;
   swim.n = count;

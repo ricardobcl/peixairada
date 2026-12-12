@@ -1,6 +1,6 @@
 // The lane is the minimap (2026-11-01, round XIX's W1; a switch, off by default): a fish per live chat. What this checks: off,
 // the one fish; on, one per live chat in its colour and place, asking red and still with a ping, at work swimming, ready
-// dimmed and still; a click opens that chat and not the overview; places hold when a chat changes state, and its node is
+// dimmed and still; a click opens that chat; places hold when a chat changes state, and its node is
 // kept; past twelve the ones that want you stay and a count stands for the rest; off again, the one fish swims on.
 import { spawn } from 'node:child_process';
 import { realpathSync } from 'node:fs';
@@ -104,10 +104,9 @@ export default async function (ctx) {
     );
 
     await ctx.evaluate(`window.__node = document.querySelector('#sbSwim .sf[data-id="${chats[2].id}"]')`);
-    // a click opens it, not the overview
+    // a click opens it
     await ctx.evaluate(`document.querySelector('#sbSwim .sf[data-id="${chats[2].id}"]').click()`);
     await ctx.waitFor(`window.peix.state().current === '${chats[2].id}'`, { what: 'that chat open' });
-    ctx.assert.equal(await ctx.evaluate(`document.querySelector('#ov')?.open || false`), false, 'not the overview');
 
     ctx.assert.equal(
       await ctx.evaluate(`window.__node === document.querySelector('#sbSwim .sf[data-id="${chats[2].id}"]')`),

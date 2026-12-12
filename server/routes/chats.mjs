@@ -53,7 +53,7 @@ import { indexFile } from '../transcript/read.mjs';
 import { cut } from '../transcript/text.mjs';
 
 /** The chats as the pages read them: the list, a chat's entries and agents, the day, a handoff, the chats naming a
- *  PR, the tiles' tails. */
+ *  PR. */
 export async function chatReadRoutes(req, res, url, path) {
   let match;
 
@@ -157,13 +157,6 @@ export async function chatReadRoutes(req, res, url, path) {
 
     if (!pr) return json(res, 400, { error: "that is not a PR's link" });
     return json(res, 200, { ids: await chatsNaming(pr[1], pr[2], pr[3]) });
-  }
-
-  // the overview's tiles (2026-10-10): the last few things each of these chats did
-  if (req.method === 'GET' && path === '/api/tails') {
-    const ids = (url.searchParams.get('ids') || '').split(',').filter(Boolean).slice(0, 40);
-
-    return json(res, 200, { tails: Object.fromEntries(ids.map(id => [id, sessions.get(id)?.recent || []])) });
   }
 
   return NEXT;

@@ -1,14 +1,14 @@
 // The day (2026-10-10): the home's timeline of every chat — its turns, the questions it waited on you for, its
 // monitors — from the transcript as it is folded. A chat that asked mid-turn worked the turn less the wait; a chat
 // clauding now, or asking now, has a span to now; the totals' median and longest wait are the questions'. And what the
-// page asks of a throwaway server: the day (GET /api/today), and the overview's tails (GET /api/tails).
+// page asks of a throwaway server: the day (GET /api/today).
 import './env.mjs'; // first: server.mjs reads where its state lives as it is imported
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { dayOf, fold, newSession } from '../server.mjs';
 import { startTestServer, tmpDir } from '../lib/testserver.mjs';
-import { makeFixture, toolLines } from '../scripts/fixture.mjs';
+import { makeFixture } from '../scripts/fixture.mjs';
 
 const T0 = Date.parse('2026-10-10T09:00:00Z');
 const at = min => new Date(T0 + min * 60_000).toISOString();
@@ -258,65 +258,6 @@ test(
         new Date().setHours(0, 0, 0, 0),
         'no number: this midnight',
       );
-    } finally {
-      await srv.stop();
-    }
-  },
-);
-
-test(
-  'GET /api/tails: the last things each chat asked about did, sixteen at most, and nothing for one the board has not (2026-10-14)',
-  { timeout: 60_000 },
-  async () => {
-    const cwd = '/Users/test/widgets';
-
-    const calls = id =>
-      Array.from({ length: 10 }, (_, index) =>
-        toolLines({ id, cwd, name: 'Bash', input: { command: `echo ${index}` }, result: `${index}` }),
-      ).flat();
-
-    const fx = makeFixture(tmpDir('peix-fx-'), [
-      { cwd, prompt: 'look', reply: 'looked' },
-      { cwd, prompt: 'run them', reply: 'ran them', lines: calls },
-    ]);
-
-    const [plain, busy] = fx.chats;
-    const srv = await startTestServer({ claudeDir: fx.dir });
-
-    try {
-      const response = await srv.api(`api/tails?ids=${plain.id},${busy.id},nobody`);
-
-      assert.equal(response.status, 200);
-      assert.deepEqual(Object.keys(response.body.tails), [plain.id, busy.id, 'nobody']);
-
-      assert.deepEqual(
-        response.body.tails[plain.id].map(entry => [entry.role, entry.kind, entry.text]),
-        [
-          ['user', 'text', 'look'],
-          ['assistant', 'text', 'looked'],
-        ],
-      );
-
-      assert.ok(response.body.tails[plain.id].every(entry => typeof entry.ts === 'string'));
-      const tail = response.body.tails[busy.id];
-
-      assert.equal(tail.length, 16, 'the newest sixteen of twenty-two');
-
-      assert.deepEqual(
-        tail.slice(-2).map(entry => [entry.role, entry.kind, entry.name ?? null, entry.text]),
-        [
-          ['assistant', 'tool_use', 'Bash', tail.at(-2).text],
-          ['user', 'tool_result', null, '9'],
-        ],
-      );
-
-      assert.equal(tail.at(-1).toolUseId, tail.at(-2).toolUseId, 'a result names its call');
-      assert.match(tail.at(-2).text, /echo 9/);
-      assert.deepEqual(response.body.tails.nobody, []);
-      assert.deepEqual((await srv.api('api/tails')).body, { tails: {} });
-      const many = Array.from({ length: 45 }, (_, index) => `id-${index}`).join(',');
-
-      assert.equal(Object.keys((await srv.api(`api/tails?ids=${many}`)).body.tails).length, 40, 'forty at most');
     } finally {
       await srv.stop();
     }

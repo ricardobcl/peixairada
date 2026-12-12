@@ -597,7 +597,7 @@ async function turn(text) {
   const answer = reply(text);
   const chunks = answer.split('\n');
   const acc = [];
-  // `slow <s>` keeps the turn going that many seconds — a chat that stays clauding, for the tiles' and the overview's tests
+  // `slow <s>` keeps the turn going that many seconds — a chat that stays clauding, for the tests
   const slow = /^slow (\d+)/.exec(text);
 
   if (slow) {

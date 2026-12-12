@@ -87,6 +87,7 @@ the repo.
 
 ## Decided against
 
+- (2026-12-12) The overview (⌥⌘A): taken out. Home says what wants you and Space shows every chat.
 - (2026-12-12) An inbox filter, and home's facts (version, counts, plan, Mac, theme): home is the inbox, and the status
   bar and About have the facts.
 - (2026-12-11) A game on the board (⌥⌘Z's Zé, and his walk along All caught up): taken out to keep the board simple.
@@ -171,14 +172,12 @@ the repo.
 - (2026-10-11) A pixel dissolve at the header's project/title separator: the user picked a smooth fade.
 - (2026-10-11) Keeping a new chat's drawer always below the floating header: it wastes the rows the floating header
   frees.
-- (2026-10-11) Feeding the fish by click, or having it follow the pointer: a click opens the overview, and steering
-  would take the swim off the compositor.
+- (2026-10-11) Having the fish follow the pointer: steering would take the swim off the compositor.
 - (2026-10-11) A PR-wide mute for "done for good": it would silence chats where the review is still going on.
 - (2026-10-11) Telling a rebase-only force-push from a real change: it costs a call per PR per push.
 - (2026-10-10) Forcing light or dark per theme: a browser can't, so the app and the browser would disagree.
 - (2026-10-10) A repo snapshot at each prompt for "this turn" diffs: `git stash create` writes objects into the user's
   repo.
-- (2026-10-10) A drag-and-drop kanban in the overview: the states are Claude's, not a plan's.
 - (2026-10-10) Interactive tiles: resizing the PTY makes Claude Code repaint on every promotion.
 - (2026-10-10) ⌥⌘/ for the keys sheet: on a Portuguese layout that key types `-`.
 - (2026-10-09) A brightness threshold for lifting dark project colours: it switches looks at an arbitrary line. OKLCH

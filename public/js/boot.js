@@ -5,7 +5,6 @@ setInterval(() => {
   renderBoard();
   if ($('#pick').open) fillAges($('#picklist'));
   if ($('#hmenu').open) fillAges($('#hmenu'));
-  if ($('#ov').open) fillAges($('#ovcols'));
   fillAges($('#prlist'));
   fillAges($('#shead'));
 }, 30_000);

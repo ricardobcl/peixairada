@@ -3,7 +3,7 @@
 // a read-only xterm per asking chat whose claude runs in a drawer here (mountMini into a hidden host, `sp.minis`, never a
 // resize), parsed for Claude Code's select — the question above, numbered answers, a description under each (`spAskOf`,
 // `sp.asks`). The node's pill opens the panel (`#spaskp`); a digit or a click is that key on the same socket — the chat's
-// own drawer, as ⌥⌘A's tiles type it; an answer that wants words (Type something, tell Claude…) opens the chat after.
+// own drawer; an answer that wants words (Type something, tell Claude…) opens the chat after.
 // A screen that does not parse is shown as its text, the keys still going. A chat asking elsewhere: a pill saying where.
 const SP_ENTER_MS = 120; // between an answer's number and its ⏎: the select takes the one before the other
 
@@ -142,7 +142,7 @@ function spMinis(list) {
     for (const session of list) {
       const term = asking(session) && spDrawer(session);
 
-      if (term) mountMini(sp.minis, spMiniHost(), term, false);
+      if (term) mountMini(sp.minis, spMiniHost(), term);
     }
   }
 

@@ -71,7 +71,6 @@
   flex: 1 1 auto;
   min-width: 64px;
   overflow: hidden;
-  cursor: pointer;
 } /* the bar's free room (2026-10-11, later; 64 px before) */
 #sbSwim .swimmer {
   position: absolute;

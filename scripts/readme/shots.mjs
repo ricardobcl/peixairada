@@ -100,14 +100,6 @@ export default async function (ctx) {
     await ctx.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: WIDTH - 5, y: HEIGHT / 2 });
     await ctx.waitFor(`!window.peix.state().timeline.shown`, { what: 'the timeline gone again' });
 
-    // 5 · ⌥⌘A, every agent at once
-    await ctx.key('KeyA');
-    await ctx.waitFor(`document.querySelector('#ov[open]')`, { what: 'the overview' });
-    await ctx.sleep(1500);
-    await snap('overview-dark');
-    await ctx.key('Escape');
-    await ctx.evaluate(`document.querySelector('dialog[open]')?.close()`);
-
     // 6 · the ways it can look, smaller: each a switch or a key, the board reloaded on it
     await scale(1);
 

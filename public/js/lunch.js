@@ -88,7 +88,7 @@ function lunchBar() {
   if (!lane?.firstChild) return;
 
   if (!lunchUi.hooked) {
-    // the sign and the dishes are the menus', not the overview's the lane opens
+    // the sign and the dishes are the menus'
     lunchUi.hooked = true;
 
     lane.addEventListener(

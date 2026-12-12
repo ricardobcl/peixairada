@@ -425,8 +425,7 @@ async function connect() {
 
     if (landed || heard || woke) renderBoard();
     else renderBoardSoon(); // a landing is drawn as it is said, flare and all
-    ovSoon(); // the overview (⌥⌘A, 2026-10-10) follows its chats while it is up
-    homeSoon(landed); // …and the home its facts, the day again when a turn lands
+    homeSoon(landed); // the home its facts, the day again when a turn lands
 
     if (session.id === state.current) {
       renderHead(session);

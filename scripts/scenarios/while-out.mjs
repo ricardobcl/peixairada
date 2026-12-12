@@ -60,12 +60,6 @@ export default async function (ctx) {
   ctx.assert.equal(await line(), null, 'the line gone');
   ctx.assert.equal(await ctx.evaluate(`window.peix.state().current`), null, 'no chat opened');
 
-  ctx.assert.equal(
-    await ctx.evaluate(`document.querySelector('#ov')?.open || false`),
-    false,
-    "the lane's own click, the overview, not run",
-  );
-
   // a question counts, whenever it began
   const sleep = spawn('sleep', ['60'], { stdio: 'ignore' });
 

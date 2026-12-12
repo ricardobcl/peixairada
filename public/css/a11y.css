@@ -70,16 +70,12 @@
     color: var(--ink);
   }
 }
-/* Reduce transparency: the blurs behind the overview and the list's ends go solid */
+/* Reduce transparency: the blurs behind the list's ends go solid */
 @media (prefers-reduced-transparency: reduce) {
-  #ov,
   .sedge,
   .tl-glass {
     backdrop-filter: none !important;
     -webkit-backdrop-filter: none !important;
-  }
-  #ov {
-    background: var(--bg);
   }
   :root[data-layout='sidebar'] #chat > #shead {
     background: var(--panel) !important;
