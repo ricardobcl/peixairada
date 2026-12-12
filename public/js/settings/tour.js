@@ -248,7 +248,7 @@ function tourShow(stepIndex) {
   const logo = $('#tourLogo');
 
   logo.hidden = !step.logo;
-  if (step.logo && !logo.firstChild) logo.innerHTML = FISH_LOGO();
+  if (step.logo && !logo.firstChild) logo.innerHTML = FISH_LOGO('tour-lg');
 
   $('#tour .tdots').innerHTML = tour.steps
     .map((_, index) => `<i class="${index === tour.i ? 'on' : index < tour.i ? 'past' : ''}"></i>`)

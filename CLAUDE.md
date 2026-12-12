@@ -395,6 +395,8 @@ npm run scenarios                   # all of them, one at a time, with a verdict
   `.card { isolation: isolate }`: the ring sits at z-index -1 under the card's background only inside its own
   stacking context. `#slist { isolation: isolate }` too, as for any new scroller of positioned boxes.
 * `.shead { min-width: 0 }` and a fixed `flex-basis` on `.shead h2`.
+* **A gradient is the document's first of its id**, and paints nothing from a box not drawn: one per place,
+  `FISH_LOGO(where)`.
 * **Every grid row in the chat column is placed by hand**: `#chat`'s, each half's, and `#sessions`'. A hidden block is
   `display: none`, which slides its siblings up a row. A new block needs placing.
 * **Move a running animation by its `currentTime`, never `startTime` alone.** WebKit's compositor never sees a start

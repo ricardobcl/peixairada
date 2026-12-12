@@ -36,7 +36,7 @@ function welcomeSync() {
   $('#werr').textContent = '';
   $('#wok').textContent = 'Use this folder';
   $('#wwhere').textContent = state.config.file ? `Saved to ${homePath(state.config.file)}` : '';
-  $('#welcome .wlogo').innerHTML = FISH_LOGO();
+  $('#welcome .wlogo').innerHTML = FISH_LOGO('welcome-lg');
   $('#wchoose').hidden = !inApp;
   dlg.showModal();
   repostPane();
