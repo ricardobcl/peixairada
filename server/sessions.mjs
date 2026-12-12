@@ -31,7 +31,7 @@ import {
 import { runningTasks } from './tasks.mjs';
 import { agentColor } from './terminals/chat-agents.mjs';
 import { NO_TERMS, shellOf, shellsOf, termIndex, termOf, termSummary } from './terminals/terms.mjs';
-import { doingOf } from './transcript/fold.mjs';
+import { doingOf, todoOf } from './transcript/fold.mjs';
 import { cut } from './transcript/text.mjs';
 import { nextWake } from './wakes.mjs';
 
@@ -291,6 +291,7 @@ export function summary(session, ti = null) {
     wake: nextWake(session),
     stopped: status === 'working' || status === 'needs-input' ? null : session.stopped,
     doing: status === 'working' ? doingOf(session) : null, // the turn's newest tool call: the card's live line (2026-10-11)
+    todo: todoOf(session, !!session.alive), // its own checklist while it is unfinished, the items for a chat with a claude (2026-12-12)
     // the question it is waiting on and which tool asked, when the transcript has it; else only what the registry
     // says it is waiting for — the question itself is written with its answer (see waitingOn)
     ask:

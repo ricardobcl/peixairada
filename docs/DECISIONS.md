@@ -14,6 +14,8 @@ the repo.
 
 ## Open
 
+- (2026-12-12) The checklist is read from `TodoWrite` lists alone (`noteTodos`), unproven on real data;
+  `TaskCreate`/`TaskUpdate` are not read.
 - (2026-12-12) Home's sea: its sun stays where the piece set it; its rows have no keys; the light half's band is a
   dusk strip, judged by eye. `docs/shots/home-dark.webp` is the old home.
 

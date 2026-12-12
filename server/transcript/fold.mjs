@@ -75,6 +75,36 @@ export function doingOf(session) {
   return null;
 }
 
+/** The chat's own checklist (2026-12-12; Graphite's glyph fills by it, its properties list it): the newest TodoWrite's
+ *  list, each item its words and one of todo · doing · done — or null for a chat that has written none, or whose list
+ *  is finished (nothing left to show the progress of). Its counts always; its items only when asked (`items`: the
+ *  summary sends them for a chat with a claude, TODO_SENT of them, so a board of old chats carries none). */
+const TODO_MAX = 40;
+const TODO_SENT = 20;
+
+const TODO_ST = new Map([
+  ['pending', 'todo'],
+  ['in_progress', 'doing'],
+  ['completed', 'done'],
+]);
+
+export function noteTodos(session, input) {
+  if (!Array.isArray(input?.todos)) return;
+
+  session.todos = input.todos
+    .slice(0, TODO_MAX)
+    .map(item => ({ text: snippet(item?.content, 80), st: TODO_ST.get(item?.status) || 'todo' }))
+    .filter(item => item.text);
+}
+
+export function todoOf(session, items = true) {
+  const list = session.todos || [];
+  const done = list.filter(item => item.st === 'done').length;
+
+  if (!list.length || done === list.length) return null;
+  return { done, total: list.length, items: items ? list.slice(0, TODO_SENT) : [] };
+}
+
 export function pushEntry(session, entry) {
   session.entryCount++;
   noteRecent(session, entry);
@@ -460,6 +490,7 @@ export function fold(session, line) {
           }
 
           if (WAKE_TOOLS.has(block.name)) noteWakeCall(session, block, ts);
+          if (block.name === 'TodoWrite') noteTodos(session, block.input);
 
           if (block.name === 'Bash') {
             noteGitCmd(session.gitCmds, block.input?.command, ts, message.id);

@@ -79,7 +79,7 @@ export { AGENT_NAME, agentFront, agentsFor } from './server/terminals/chat-agent
 export { TASK_NAME } from './server/terminals/launchers.mjs';
 export { BOARD_ENV, terms, termSummary } from './server/terminals/terms.mjs';
 export { dayOf, noteSpan } from './server/today.mjs';
-export { doingOf, fold, noticeReset, stopOf } from './server/transcript/fold.mjs';
+export { doingOf, fold, noteTodos, noticeReset, stopOf, todoOf } from './server/transcript/fold.mjs';
 export { indexFile } from './server/transcript/read.mjs';
 export {
   cleanPrompt,
