@@ -27,6 +27,8 @@ export default async function (ctx) {
       `${label}: fit would change nothing`,
     );
 
+    if ((await ctx.peix('gpus()'))[0]) return term; // TERM_GPU=1: no row in the page to measure, each glyph is drawn at its cell
+
     // …and the glyphs keep to the grid (2026-10-20): the last of a rule the width of the screen ends where its row does —
     // a glyph's width read to a whole px over 32 drifted every column, and the last one past its row was clipped
     const rule = await ctx.evaluate(`(() => {

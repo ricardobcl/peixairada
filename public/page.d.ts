@@ -8,6 +8,7 @@ declare const DOMPurify: typeof import('dompurify').default;
 declare const Terminal: typeof import('@xterm/xterm').Terminal; // xterm's build puts its exports on the window
 declare const FitAddon: typeof import('@xterm/addon-fit');
 declare const WebLinksAddon: typeof import('@xterm/addon-web-links');
+declare const WebglAddon: typeof import('@xterm/addon-webgl');
 
 /** highlight.js as the page calls it: its CDN build ships no types. */
 interface HighlightResult {

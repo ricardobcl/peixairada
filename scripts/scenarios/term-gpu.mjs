@@ -1,0 +1,154 @@
+// The drawers drawn on the GPU (2026-12-12; Settings › Terminal › Draw on the GPU, term-gpu.js), on a software one here.
+// What this keeps honest: off at first; the switch takes the drawers open and the ones opened after, each refitted to
+// its new cells and drawing what its screen holds; a context lost and given back draws again, with the half that shares
+// its glyphs; one lost for good leaves its drawer drawn as text, whole and fitted, and the others be; no more than eight
+// are on it, whatever the tiles; the choice outlives a reload; and a browser with no
+// WebGL 2 keeps the text and says so.
+export const meta = { server: true, fake: true, fixture: 'auto', gl: true, prefs: { termGpu: false } };
+
+const GL = half => `document.querySelector('#termBody${half ? 'B' : ''} .xterm-screen canvas:not(.xterm-link-layer)')`;
+
+export default async function (ctx) {
+  const chat = ctx.fixture.chats[1];
+  const gpus = () => ctx.peix('gpus()');
+  const flip = () => ctx.evaluate(`document.querySelector('#termGpu').click()`);
+  const say = () => ctx.evaluate(`document.querySelector('#termGpuSay').textContent`);
+
+  /** A half fitted to its body, its text in the page or not, and how many pixels its canvas draws that are not ground. */
+  const look = async (half, what) => {
+    await ctx.settle();
+    const term = await ctx.peix(`term(${half})`);
+
+    ctx.assert.deepEqual(
+      [term.cols, term.rows],
+      [term.propose.cols, term.propose.rows],
+      `${what}: the grid is the one that fits`,
+    );
+
+    ctx.assert.ok(term.screen.w <= term.body.w + 0.5, `${what}: ${term.screen.w} px fits ${term.body.w}`);
+
+    // read in the draw's own task: a WebGL canvas holds its frame no longer
+    const ink = await ctx.evaluate(`new Promise(done => {
+      const gl = ${GL(half)}, xt = window.peix.xt(${half});
+      if (!gl) return done(0);
+      const heard = xt.onRender(() => {
+        heard.dispose();
+        const copy = new OffscreenCanvas(gl.width, gl.height).getContext('2d');
+        copy.drawImage(gl, 0, 0);
+        const { data } = copy.getImageData(0, 0, gl.width, gl.height);
+        let count = 0;
+        for (let at = 4; at < data.length; at += 4) if (Math.abs(data[at] - data[0]) + Math.abs(data[at + 1] - data[1]) > 60) count++;
+        done(count);
+      });
+      xt.refresh(0, xt.rows - 1);
+    })`);
+
+    const rows = await ctx.evaluate(
+      `document.querySelectorAll('#termBody${half ? 'B' : ''} .xterm-rows > div').length`,
+    );
+
+    return { cols: term.cols, ink, rows, text: (await ctx.screen(half)).join('\n') };
+  };
+
+  await ctx.openChat(chat.id);
+  await ctx.key('KeyC'); // ⌥⌘C: the claude here
+  await ctx.waitPrompt();
+  ctx.assert.deepEqual(await gpus(), [false, false], 'off at first');
+  const text = await look(0, 'as text');
+
+  ctx.assert.ok(text.rows > 5 && text.ink === 0, 'its rows in the page, no canvas');
+
+  // on: the drawer open takes it, and the one opened after
+  await flip();
+  ctx.assert.equal((await ctx.peix('prefs()')).termGpu, true, 'kept');
+  ctx.assert.equal((await gpus())[0], true, 'the claude on it');
+  const drawn = await look(0, 'on the GPU');
+
+  ctx.assert.equal(drawn.rows, 0, 'no row of it in the page');
+  ctx.assert.ok(drawn.ink > 500, `it draws: ${drawn.ink} px`);
+  ctx.assert.match(drawn.text, /❯/, 'and its screen is still read');
+  await ctx.shot('gpu');
+
+  await ctx.type('hello gpu');
+  await ctx.waitFor(`window.peix.screen(0).some(row => row.includes('You said: hello gpu'))`, { what: 'its answer' });
+
+  await ctx.key('KeyT'); // ⌥⌘T: a zsh beside it
+  await ctx.waitFor(`window.peix.screen(1).some(row => /[$%❯]/.test(row))`, { what: 'the zsh prompt' });
+  ctx.assert.deepEqual(await gpus(), [true, true], 'both halves on it');
+
+  // the GPU's process gone and back: both halves' contexts lost, then given again
+  await ctx.evaluate(
+    `window.__lost = [${GL(0)}, ${GL(1)}].map(canvas => canvas.getContext('webgl2').getExtension('WEBGL_lose_context')); window.__lost.forEach(lost => lost.loseContext()); 0`,
+  );
+
+  await ctx.sleep(400);
+  await ctx.evaluate(`window.__lost.forEach(lost => lost.restoreContext()); 0`);
+  await ctx.sleep(400);
+  ctx.assert.deepEqual(await gpus(), [true, true], 'still on it');
+
+  for (const half of [0, 1]) {
+    ctx.assert.ok((await look(half, 'given back')).ink > 100, `half ${half} draws again`);
+  }
+
+  // lost for good: as text, whole, and the other half be
+  await ctx.evaluate(`window.__lost[1].loseContext(); 0`);
+  await ctx.waitFor(`!window.peix.gpus()[1]`, { timeout: 8000, what: 'the zsh given up on after 3 s' });
+  const fell = await look(1, 'fallen back');
+
+  ctx.assert.ok(fell.rows > 5, 'its rows in the page again');
+  ctx.assert.match(fell.text, /[$%❯]/, 'with what it held');
+  ctx.assert.equal((await gpus())[0], true, 'the claude on it still');
+  ctx.assert.match(await say(), /let one go/, 'and the setting says so');
+
+  // off and on again: every drawer as text, then every one back on it
+  await flip();
+  ctx.assert.deepEqual(await gpus(), [false, false], 'off');
+  const off = await look(0, 'off again');
+
+  ctx.assert.ok(off.rows > 5, 'as text');
+  await flip();
+  ctx.assert.deepEqual(await gpus(), [true, true], 'on again, the one given up on too');
+  ctx.assert.doesNotMatch(await say(), /let one go/);
+
+  // it outlives a reload
+  await ctx.reload();
+  await ctx.openChat(chat.id);
+  await ctx.waitPrompt();
+  ctx.assert.equal((await gpus())[0], true, 'on it after a reload');
+
+  // ten terminals in tiles: eight on it
+  await ctx.send('Emulation.setDeviceMetricsOverride', {
+    width: 6400,
+    height: 3600,
+    deviceScaleFactor: 1,
+    mobile: false,
+  });
+
+  for (let count = 3; count <= 10; count++) {
+    await ctx.evaluate(
+      `document.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyD', key: 'd', metaKey: true, shiftKey: ${count % 2 === 0}, bubbles: true, cancelable: true }))`,
+    );
+
+    await ctx.waitFor(`window.peix.gpus().length >= ${count} && !!window.peix.xt(${count - 1})`, {
+      what: `terminal ${count}`,
+    });
+  }
+
+  const many = await gpus();
+
+  ctx.assert.equal(many.filter(Boolean).length, 8, `eight of ${many.length} on it`);
+  ctx.assert.equal((await gpus())[0], true, 'the first kept its own');
+
+  // a browser with no WebGL 2
+  await ctx.send('Page.addScriptToEvaluateOnNewDocument', {
+    source: `{ const get = HTMLCanvasElement.prototype.getContext; HTMLCanvasElement.prototype.getContext = function (kind, ...rest) { return kind === 'webgl2' ? null : get.call(this, kind, ...rest); }; }`,
+  });
+
+  await ctx.reload();
+  await ctx.openChat(chat.id);
+  await ctx.waitPrompt();
+  ctx.assert.ok(!(await gpus()).some(Boolean), 'none on it');
+  ctx.assert.match(await say(), /no WebGL 2/, 'and the setting says why');
+
+  return { text: text.cols, gpu: drawn.cols, ink: drawn.ink, many };
+}

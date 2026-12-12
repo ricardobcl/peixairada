@@ -14,6 +14,9 @@ the repo.
 
 ## Open
 
+- (2026-12-12) The drawers on the GPU are off at first, to be tried on real work before they are the default. Open: what
+  a real crash of WebKit's GPU process does (only a context lost by hand is tested), and a drawer whose context was lost
+  stays as text until a reload, on purpose: a retry at once would take another's.
 - (2026-12-05) Opening a long chat for the first time reads its whole transcript; reading the tail first is still to do.
 - (2026-12-03) A theme of your own can't hold the hand-set tokens some built-ins use (Softened, Flashbang, Black), so a
   duplicate of one loses them.

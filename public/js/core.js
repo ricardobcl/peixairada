@@ -170,6 +170,7 @@ const prefs = {
   cardsMoved: false,
   optMeta: true,
   termFont: null, // the drawers' font (2026-11-28): a family by its name, the board's stack behind it; none, the board's
+  termGpu: false, // the drawers drawn on the GPU (2026-12-12, term-gpu.js)
   termReader: false,
   pageZoom: 1,
   fullSpace: false,

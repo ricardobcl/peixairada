@@ -23,6 +23,9 @@ const newTerm = (el, half) => ({
   ws: null,
   xt: null,
   fit: null,
+  gpu: null, // its renderer on the GPU, while it has one (wearGpu)
+  gpuSized: null, // its hold on xterm's resizes
+  gpuLost: false,
   exited: null,
 });
 

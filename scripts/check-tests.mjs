@@ -31,7 +31,7 @@ const files = ['test', 'scripts/scenarios', 'scripts/shell-checks'].flatMap(dir 
     .map(name => `${dir}/${name}`),
 );
 
-const DOM_ROWS = ['scripts/scenarios/term-font.mjs', 'scripts/scenarios/drawer-fit.mjs'];
+const DOM_ROWS = ['term-font', 'term-gpu', 'drawer-fit'].map(name => `scripts/scenarios/${name}.mjs`);
 
 for (const file of files) {
   const text = read(file);

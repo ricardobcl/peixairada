@@ -72,7 +72,7 @@ npm run scenarios                   # all of them, one at a time, with a verdict
 | `lib/cdp.mjs`, `lib/testserver.mjs` | Harness: Chrome over CDP; a throwaway server (`waitFor`, `post`) |
 | `public/index.html`, `lib/page.mjs` | The page's skeleton; `page.mjs` inlines each part as served |
 | `public/css/`, `public/js/` | The page by concern. The script is one IIFE across its parts, in order |
-| `public/vendor/` | marked, DOMPurify, highlight.js, xterm (+ fit, web-links), UMD builds |
+| `public/vendor/` | marked, DOMPurify, highlight.js, xterm (+ fit, web-links, webgl), UMD builds |
 | `scripts/verify.mjs`, `scenario.mjs`, `scenarios/` | Browser harness |
 | `scripts/webkit.mjs`, `perf.mjs`, `shell.mjs` | WebKit, cost and real-shell checks |
 | `scripts/fixture.mjs`, `scripts/fakes/` | A `~/.claude` look-alike; fakes for every CLI and service (each head lists its knobs) |
@@ -353,6 +353,10 @@ npm run scenarios                   # all of them, one at a time, with a verdict
 * **A picked font is a web font on the page** (`loadTermFont`, `/api/font`): xterm measures its cell on a canvas, and
   WebKit's resolves the system's fonts alone. A drawer's socket waits for it (`termFontSoon`), so the PTY is told one
   size. → `fonts.test.mjs`, `term-font-file.mjs`
+* **The GPU draws the column's terminals when `prefs.termGpu` says so** (`wearGpu`), never the tiles' small ones: WebKit
+  keeps 16 WebGL contexts a page and takes the oldest for good, so `GPU_MAX` is 8. A context lost for good leaves that
+  drawer as text. Whoever changes the renderer refits. **A resize draws at once** (`drawNow`), or the canvas shows one
+  empty frame. → `term-gpu.mjs`
 * **Nothing reaches a screen while it refits.** The holder holds PTY output until `refit`'s `done`, one resize at a
   time; the page does the same (`tm.refits`).
 * **A growing terminal must pull its scrollback down** (`lib/refit.mjs` and the page's `refitTerm`): xterm only does
@@ -422,7 +426,7 @@ page (`page-load.test.mjs`); `npm run verify` reads the live one.
   `ctx.settle()`.** `ctx` is listed at the head of `scripts/scenario.mjs`.
 * **`npm run scenarios` retries a failure**: passing then is `FLAKY`, exit 0. `--no-retry` is the gate.
 * **A terminal's text is read through `peix.screen(half)`** (`ctx.screen`, `watchFrames`), never `.xterm-rows`: drawn on
-  the GPU, none of it is in the page.
+  the GPU, none of it is in the page. `TERM_GPU=1` runs a scenario, or all of them, with the drawers on the GPU.
 * **A scenario's clock reads noon** (an `Etc/GMT±N` zone; `meta.tz` overrides). The harness makes no sound.
 * **Every test server gets fast polls, an empty org dir and nothing of this Mac's** (`lib/testserver.mjs`): its own
   `CLAUDE_DIR` and `STATE_FILE`, a fake for every CLI, `KEY_MODE=enforce`. Use `waitFor`, `srv.post` and `tmpDir()`;

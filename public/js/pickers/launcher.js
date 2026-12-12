@@ -8,6 +8,7 @@ const SWITCHES = [
   ['autoUpdate', 'Update itself'],
   ['soundsOn', 'Sounds'],
   ['optMeta', '⌥ is Meta in the terminal'],
+  ['termGpu', 'Terminals drawn on the GPU'],
   ['autoTile', 'Auto-tiling — every new terminal a tile, as i3'], // 2026-11-26
   ['darkFrame', 'Dark frame round a light chat'],
   ['cardsSnipOne', 'A card’s words on one line'],

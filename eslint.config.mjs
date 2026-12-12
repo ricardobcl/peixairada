@@ -17,6 +17,7 @@ const pageGlobals = {
   Terminal: 'readonly',
   FitAddon: 'readonly',
   WebLinksAddon: 'readonly',
+  WebglAddon: 'readonly',
 };
 
 /** A statement that runs over more than one line: a function, a class, a block, a declaration of one. */

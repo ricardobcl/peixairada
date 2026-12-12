@@ -81,6 +81,7 @@ function ensureXterm(tm) {
   tm.xt.registerLinkProvider({ provideLinks: (lineNumber, cb) => cb(termLinks(tm, lineNumber)) }); // the paths on a line (2026-09-26)
   tm.xt.open($(tm.el.tbody));
   exactGlyphs(tm.xt);
+  wearGpu(tm);
 
   // A drawer attached anew comes up at its end (2026-10-29): the attach's reset shrinks xterm's scroll area, and WebKit
   // clamps the old drawer's scroll position to 0 and says so a frame later — once the snapshot is parsed, before xterm
@@ -718,6 +719,7 @@ window.peix = {
     };
   }, // a drawer's grid, reading no layout: lib/framewatch.mjs reads it every frame (2026-11-05)
   xt: half => terms[half ?? focusG]?.xt ?? null, // a half's xterm itself, live: lib/framewatch.mjs hears it draw
+  gpus: () => terms.map(tm => !!tm.gpu), // which of the column's terminals the GPU draws
   screen: half => screenRows(terms[half ?? focusG]?.xt),
   /** The whole buffer, scrollback included — what a row that scrolled off the screen went into. */
   links: (lineNumber, half) =>
