@@ -859,8 +859,14 @@ function attachTerm(tm, term) {
   // its socket once the server is proven (2026-11-27, key.js): never keyless meanwhile, which the server turns away
   const gen = (tm.attachGen = (tm.attachGen || 0) + 1);
 
-  if (keyTrusted) openTermSocket(tm, term);
-  else keySafe().then(() => tm.attachGen === gen && tm.id === term.id && !tm.ws && openTermSocket(tm, term));
+  const font = termFontSoon(); // …and the picked font had, so the PTY is told the size of its cells first (2026-12-12)
+
+  if (keyTrusted && !font) openTermSocket(tm, term);
+  else {
+    Promise.all([keySafe(), font]).then(
+      () => tm.attachGen === gen && tm.id === term.id && !tm.ws && openTermSocket(tm, term),
+    );
+  }
 }
 
 function openTermSocket(tm, term) {

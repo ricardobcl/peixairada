@@ -350,6 +350,9 @@ npm run scenarios                   # all of them, one at a time, with a verdict
 * **The drawer is automatic**: it shows while the chat runs here and goes when the process exits. An idle drawer
   ends itself (`sweepDrawers`, `DRAWER_IDLE_MS`), never while asking. → `idle-drawer.test.mjs`
 * **A page that attaches gets the serialized screen, then only what followed** (`ws.hold`, drop `seq ≤ upto`).
+* **A picked font is a web font on the page** (`loadTermFont`, `/api/font`): xterm measures its cell on a canvas, and
+  WebKit's resolves the system's fonts alone. A drawer's socket waits for it (`termFontSoon`), so the PTY is told one
+  size. → `fonts.test.mjs`, `term-font-file.mjs`
 * **Nothing reaches a screen while it refits.** The holder holds PTY output until `refit`'s `done`, one resize at a
   time; the page does the same (`tm.refits`).
 * **A growing terminal must pull its scrollback down** (`lib/refit.mjs` and the page's `refitTerm`): xterm only does

@@ -1,7 +1,8 @@
-// Routes: the board's own code, the machine, keeping it awake, the plan's usage.
+// Routes: the board's own code, the machine and its fonts, keeping it awake, the plan's usage.
 import { homedir } from 'node:os';
 import { dirname } from 'node:path';
 import { awakeState, keepAwake, readPower, setLid } from '../awake.mjs';
+import { fontBytes, fontFaces } from '../fonts.mjs';
 import { json, jsonBody, NEXT } from '../http.mjs';
 import {
   autoUpdate,
@@ -39,7 +40,7 @@ import {
   usageSamples,
 } from '../usage.mjs';
 
-/** The board's own code, the machine's numbers, keeping it awake. */
+/** The board's own code, the machine's numbers and fonts, keeping it awake. */
 export async function machineRoutes(req, res, url, path) {
   // The board's own code (2026-10-12, checkUpdate): where it stands; the switch; look now — and, `apply`, update now
   if (req.method === 'GET' && path === '/api/update') return json(res, 200, updateState());
@@ -75,6 +76,29 @@ export async function machineRoutes(req, res, url, path) {
 
   if (req.method === 'GET' && path === '/api/stats') {
     return json(res, 200, await machineStats(new Set((url.searchParams.get('want') || '').split(',').filter(Boolean))));
+  }
+
+  // a font's faces by its family (2026-12-12, fonts.mjs), and one of them's bytes: ?family=, then &face= its place in the list
+  if (req.method === 'GET' && path === '/api/font') {
+    const faces = await fontFaces(url.searchParams.get('family') || '');
+    const which = url.searchParams.get('face');
+
+    if (which === null) {
+      return json(res, 200, {
+        faces: faces.map(face => ({
+          weight: [...new Set(face.weight)].join(' '),
+          style: face.italic ? 'italic' : 'normal',
+        })),
+      });
+    }
+
+    const face = faces[Number(which)];
+
+    if (!face) return json(res, 404, { error: 'no such font here' });
+    const body = await fontBytes(face);
+
+    res.writeHead(200, { 'content-type': 'font/sfnt', 'cache-control': 'no-store' });
+    return res.end(body);
   }
 
   if (req.method === 'GET' && path === '/api/awake') {

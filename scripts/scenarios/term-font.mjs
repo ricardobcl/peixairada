@@ -155,7 +155,12 @@ export default async function (ctx) {
     'listed as not found',
   );
 
-  ctx.assert.equal(await rowsFont(), `"Nope Font Here", ${STACK}`, 'first in the stack all the same');
+  // first in the stack all the same, once the server has said it has no file of it (2026-12-12)
+  await ctx.waitFor(
+    `getComputedStyle(document.querySelector('#termBodyB .xterm-rows')).fontFamily.startsWith('"Nope Font Here", ')`,
+    { what: 'the drawer asked to wear it' },
+  );
+
   await fits('a font not here');
 
   // Default: the stack alone

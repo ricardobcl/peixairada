@@ -62,7 +62,14 @@ const TERM_FONTS = [
   'Courier New',
 ];
 
-const tf = { found: null, all: null };
+const tf = {
+  found: null,
+  all: null,
+  worn: '', // the family whose files were last asked for
+  faces: /** @type {FontFace[]} */ ([]), // …and its faces, registered
+  unfiled: false, // no file of it came: the canvases do without
+  loading: /** @type {Promise<void> | null} */ (null), // a font on its way: a drawer attached meanwhile waits for it
+};
 
 // xterm's own colours, which the drawer wears under a theme with no sixteen of its own (the board's own)
 const XT_OWN = {
@@ -125,6 +132,53 @@ function fontsHere(names) {
 
 const fontHere = name => fontsHere([name]).has(name);
 
+/** Whether a canvas draws in this family: WebKit's knows the system's fonts and the page's own, Chrome's every one. */
+function canvasKnows(name) {
+  const context = document.createElement('canvas').getContext('2d');
+
+  const width = family => {
+    context.font = `40px ${family}`;
+    return context.measureText('mmmmmmmmmmlli1WW@#{}').width;
+  };
+
+  return ['monospace', 'serif'].some(base => width(`"${name}", ${base}`) !== width(base));
+}
+
+// The picked font for the canvases (2026-12-12). xterm measures its cell on a canvas whichever renderer draws, and the
+// GPU's draws its glyphs on one; where that canvas does not know the font, the cells were SF Mono's, 3% wide of Monaco's,
+// and the GPU's glyphs SF Mono's, a Nerd Font's icons blank. So its files are had from the server and registered under
+// its own name: a web font, which a canvas draws. With none to be had, the drawer wears it as the layout finds it.
+async function loadTermFont(name) {
+  if (name === tf.worn) return;
+  tf.worn = name;
+  tf.unfiled = false;
+  for (const face of tf.faces.splice(0)) document.fonts.delete(face);
+  if (!name || canvasKnows(name)) return;
+
+  const ask = `/api/font?family=${encodeURIComponent(name)}`;
+
+  try {
+    const { faces } = await api('GET', ask);
+
+    const loaded = await Promise.all(
+      faces.map(async (face, index) => {
+        const response = await fetch(`${ask}&face=${index}`, { headers: keyHeaders() });
+
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        return new FontFace(name, await response.arrayBuffer(), face).load();
+      }),
+    );
+
+    if (tf.worn !== name) return; // another picked meanwhile
+    for (const face of loaded) document.fonts.add(face);
+    tf.faces = loaded;
+  } catch (error) {
+    console.warn(`the files of ${name}: ${error.message}`);
+  }
+
+  if (tf.worn === name) tf.unfiled = !tf.faces.length;
+}
+
 /** The list: Default, what was found of TERM_FONTS (or every family, once asked), the one worn though not found, then
  *  the ways to more. Found once, when the pane first shows or the box is reached. */
 function termFontFill(look = true) {
@@ -162,9 +216,11 @@ function termFontSay() {
 
   $('#termFontSay').textContent = !worn
     ? 'SF Mono or Menlo, else the browser’s monospace'
-    : fontHere(worn)
-      ? ''
-      : `${worn} is not on this computer — the drawer wears its default`;
+    : !fontHere(worn)
+      ? `${worn} is not on this computer — the drawer wears its default`
+      : tf.unfiled
+        ? `Its file is in neither of the Mac’s Fonts folders — the drawer spaces it as its default`
+        : '';
 
   // the theme's own sixteen, else xterm's (the board's own themes leave them to it)
   const theme = { ...XT_OWN, ...xtTheme() };
@@ -186,28 +242,40 @@ function termFontSay() {
   ].join('\n');
 }
 
-/** Every drawer and tile in the font now — refitted, its cells another size — once the browser has it. */
+/** Every drawer and tile in the font now — refitted, its cells another size — once the page has it. */
 function applyTermFont() {
-  const family = termFontFamily();
   const name = fontName(prefs.termFont);
+  const family = termFontFamily();
 
-  (name ? document.fonts.load(`12px "${name}"`) : Promise.resolve())
+  const wear = loadTermFont(name)
+    .then(() => name && document.fonts.load(`12px "${name}"`))
     .catch(() => null)
     .then(() => {
-      for (const tm of terms) {
-        if (tm.xt) {
-          tm.xt.options.fontFamily = family;
-          fitTerm(tm);
-        }
+      if (family !== termFontFamily()) return; // another picked meanwhile, whose turn comes
+
+      const minis = [...ov.minis.values(), ...sp.minis.values()].filter(mini => mini.xt);
+      const open = terms.filter(tm => tm.xt);
+
+      // All of them off it first: the name can be the one they wear with other glyphs behind it now, and xterm measures
+      // — and the GPU's atlas, which the drawers share, is drawn again — only when the name changes.
+      for (const wears of [TERM_STACK, family]) {
+        for (const { xt } of [...open, ...minis]) xt.options.fontFamily = wears;
       }
 
-      for (const mini of [...ov.minis.values(), ...sp.minis.values()]) {
-        if (!mini.xt) continue;
-        mini.xt.options.fontFamily = family;
-        cropSoon(mini);
-      }
+      for (const tm of open) fitTerm(tm);
+      for (const mini of minis) cropSoon(mini);
+      termFontSay();
+    })
+    .finally(() => {
+      if (tf.loading === wear) tf.loading = null;
     });
+
+  tf.loading = wear;
 }
+
+/** The font had, or a second gone: what a drawer attached as the page loads waits for, so the first size its PTY is told
+ *  is the font's own. Nothing on its way, null. */
+const termFontSoon = () => tf.loading && Promise.race([tf.loading, new Promise(resolve => setTimeout(resolve, 1000))]);
 
 /** The name box under Font: a dependent row, greyed with its reason until Other… is picked — never hidden (2026-12-03). */
 function termFontOther(on) {
@@ -269,4 +337,5 @@ queueMicrotask(() => {
   termFontFill(false);
   termFontSay();
   termFontOther(false);
+  if (prefs.termFont) applyTermFont();
 }); // xtTheme and the theme's colours are declared further down
