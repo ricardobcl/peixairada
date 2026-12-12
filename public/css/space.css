@@ -1568,22 +1568,6 @@ main.notch #space.npad .sphd {
   width: 11px;
   height: 11px;
 }
-#sbSpace {
-  align-self: center;
-  height: 20px;
-  margin-right: 4px;
-  gap: 5px;
-  font-size: var(--fs-xs);
-}
-#sbSpace .ic {
-  width: 14px;
-  height: 14px;
-  fill: none;
-}
-#sbSpace[aria-pressed='true'] {
-  color: var(--accent);
-  background: color-mix(in srgb, var(--accent) 16%, transparent);
-}
 @keyframes spspin {
   to {
     transform: rotate(360deg);

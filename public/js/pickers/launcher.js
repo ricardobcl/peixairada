@@ -559,7 +559,7 @@ const KEYS = [
   ['⌥⌘O', 'Go to', 'a new chat in the setup\'s quick project', 'its environments first, when its Taskfile has some', ['alt:KeyO'], 'quickKey'],
   ['⌥⌘↑↓', 'Go to', 'the chat above / below in the list', 'tiled (⌘D, ⇧⌘D or Auto-tiling): the tile above / below', ['alt:ArrowUp', 'alt:ArrowDown']],
   ['⌥⌘U', 'Go to', 'the pinned only, and every chat again', 'the list is the pinned alone, its tab atop it says what is hidden · the rest is quiet as when fishing, its questions still ring · the funnel\'s second row · with the section on', ['alt:KeyU']],
-  ['⌥⌘X', 'Go to', 'Space: the board\'s other layout, every chat as a node of its agents', 'in the chat list\'s place, the chats by state, each with a pod per agent type · a click opens the chat on its right, every key as ever, its × or ⌘W closes it · ⌘+ ⌘− zoom the nodes · its agents as lanes under them · again, or ⌥⌘B, back to the list · the status bar\'s Space too', ['alt:KeyX']],
+  ['⌥⌘X', 'Go to', 'Space: the board\'s other layout, every chat as a node of its agents', 'in the chat list\'s place, the chats by state, each with a pod per agent type · a click opens the chat on its right, every key as ever, its × or ⌘W closes it · ⌘+ ⌘− zoom the nodes · its agents as lanes under them · again, or ⌥⌘B, back to the list · Settings › Space has its switch', ['alt:KeyX']],
   ['⌥⌘0', 'Go to', 'home — the board\'s facts and your day', 'no chat open · a row opens its chat', ['alt:Digit0']],
   ['⌥⌘M', 'Go to', 'lunch — today\'s menus, on a chalkboard', 'the places you go, read each morning · Going and In 15 min at lunch time · again closes it · Settings › Lunch sets it up', ['alt:KeyM']],
   ['?', 'Go to', 'this list, on a sheet of its own', 'outside a box or a terminal', []],

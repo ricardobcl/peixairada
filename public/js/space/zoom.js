@@ -45,7 +45,7 @@ const spSoon = () => {
   if (prefs.space && !sp.raf) sp.raf = requestAnimationFrame(renderSpace);
 };
 
-/** On or off: the layout, the button, the clock; the chat's column moved, so its drawer and the pane's pages follow. */
+/** On or off: the layout, its switch, the clock; the chat's column moved, so its drawer and the pane's pages follow. */
 function applySpace() {
   const on = !!prefs.space;
   const main = $('#main');
@@ -56,10 +56,7 @@ function applySpace() {
   applyList(); // the list's button: off while Space has its place
   $('#space').hidden = $('#spdiv').hidden = !on;
   main.style.setProperty('--sp', String(Math.min(0.9, Math.max(0.05, Number(prefs.spaceAt) || 0.52)))); // CSS holds the floors: one tile, the chat's
-  const button = $('#sbSpace');
-
-  button.setAttribute('aria-pressed', String(on));
-  button.title = `${on ? 'Leave' : 'Open'} Space — every chat as a node of its agents (⌥⌘X)`;
+  $('#spaceOn').checked = on;
   clearInterval(sp.timer);
   sp.timer = on ? setInterval(spSoon, 5000) : 0;
 
@@ -310,7 +307,10 @@ function spVisit(now = false) {
   spVisit();
 }
 
-$('#sbSpace').onclick = spToggle;
+// Space has no button (2026-12-12, night, later): Settings › Space's first switch, or ⌥⌘X
+$('#spaceOn').addEventListener('change', event => {
+  if (event.target.checked !== !!prefs.space) spToggle();
+});
 
 $('#spgrid').addEventListener('pointerover', event => {
   const id = event.target.closest?.('.spt[data-id]')?.dataset.id || null;

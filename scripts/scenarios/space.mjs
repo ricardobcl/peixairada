@@ -1,4 +1,4 @@
-// Space (⌥⌘X, 2026-11-18): the board's other layout. Off at first; the status bar's Space or ⌥⌘X puts it on: Space on the
+// Space (⌥⌘X, 2026-11-18): the board's other layout. Off at first; its switch in Settings › Space or ⌥⌘X puts it on: Space on the
 // left, the chat on the right (v3), the header's × or ⌘W closing it; the nodes zoom (−, +, Fit, ⌘+ in Space). Each chat of the project in view a node — its name, its folder, its edge its state — with a pod per
 // agent type docked to it, each agent its type's letters in its type's colour (the definition's), its state a badge or a
 // turning arc; the states on top filter it (Idle and Done off at first). No chat open, Space takes the column; a click on
@@ -208,9 +208,9 @@ export default async function (ctx) {
       'off at first',
     );
 
-    // on, by the status bar's button: no chat open, Space takes the column
+    // on, by its switch in Settings › Space (it has no button): no chat open, Space takes the column
     await ctx.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: 'dark' }] });
-    await ctx.evaluate(`document.querySelector('#sbSpace').click()`);
+    await ctx.evaluate(`document.querySelector('#spaceOn').click()`);
 
     await ctx.waitFor(
       `document.querySelector('#main').classList.contains('space') && document.querySelectorAll('#spgrid .spt').length === 7`,
@@ -225,11 +225,7 @@ export default async function (ctx) {
       'no chat open: Space takes the column',
     );
 
-    ctx.assert.equal(
-      await ctx.evaluate(`document.querySelector('#sbSpace').getAttribute('aria-pressed')`),
-      'true',
-      'its button lit',
-    );
+    ctx.assert.equal(await ctx.evaluate(`document.querySelector('#spaceOn').checked`), true, 'its switch on');
 
     ctx.assert.deepEqual(
       await ctx.evaluate(
@@ -414,6 +410,7 @@ export default async function (ctx) {
     ctx.assert.deepEqual(
       out.pane,
       [
+        'Space in the list’s place',
         'Night sky',
         'Twinkling',
         'Falling stars',
@@ -955,10 +952,10 @@ export default async function (ctx) {
 
     ctx.assert.deepEqual(
       await ctx.evaluate(
-        `[document.querySelector('#sbList').getAttribute('aria-pressed'), document.querySelector('#sbSpace').getAttribute('aria-pressed'), peix.prefs().space]`,
+        `[document.querySelector('#sbList').getAttribute('aria-pressed'), document.querySelector('#spaceOn').checked, peix.prefs().space]`,
       ),
-      ['true', 'false', false],
-      'each button says which',
+      ['true', false, false],
+      'the list’s button and Space’s switch say which',
     );
 
     await ctx.key('KeyX');
