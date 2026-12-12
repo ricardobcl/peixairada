@@ -156,7 +156,7 @@ export default async function (ctx) {
   await ctx.key('KeyY');
 
   await ctx.waitFor(
-    `document.querySelector('#themes').open && document.querySelectorAll('#themegrid .tt[data-i]:not(.new)').length === 13`,
+    `document.querySelector('#themes').open && document.querySelectorAll('#themegrid .tt[data-i]:not(.new)').length === 14`,
     { what: 'the grid of families' },
   );
 

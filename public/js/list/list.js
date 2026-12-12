@@ -12,6 +12,7 @@ function applyList() {
 
   if (hide && !$('#main').classList.contains('lhide')) applyList.top = $('#slist').scrollTop; // display: none forgets it
   $('#main').classList.toggle('lhide', hide);
+  emit('place:changed');
   list.style.width = `${prefs.sessionsWidth}px`;
 
   if (hide && list.classList.contains('kf')) {

@@ -96,6 +96,7 @@ function leaveChat(head = NO_CHAT.head, log = NO_CHAT.log, color = null) {
   paintHeadSplit();
   renderResume(null);
   if (log === NO_CHAT.log) showHome(); // nothing open: the home (2026-10-10)
+  emit('chat:left');
 }
 
 // A new chat has no session until claude registers; the server ties the two by pid and says so

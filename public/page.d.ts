@@ -106,4 +106,7 @@ interface Element {
   _drawn?: string | null;
   /** A line's markup as last drawn (the timeline's lines, an agent's row). */
   _html?: string;
+  /** Graphite's menu: the button that opened it, and when it was shut (a press on that button shuts it, not again). */
+  _from?: string;
+  _shut?: number;
 }

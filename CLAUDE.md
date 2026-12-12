@@ -271,6 +271,10 @@ npm run scenarios                   # all of them, one at a time, with a verdict
 * **A drawer drawn small never sends a resize** (`mountMini`, Space's hidden mini): the PTY keeps the chat's size.
   Neither does a reply from a notification (`window.peixReply`). A clicked answer types its digit; ⏎ only onto its own
   ring (`spEnter`). → `space-answer.mjs`, `notify-actions.mjs`
+* **Parts outside the core use hooks and slots** (`hear`, `emit`, `pass` over `HOOK_NAMES`; `cardSlot`; a filter's
+  `scope`, `why`, `sort`): the core names none of them, and a hearer draws by `renderBoardSoon`. Graphite (`graphite.js`,
+  its rail `railLink`) is one. `wantsWhy` says what wants you; `…/done {hold}` holds off a tick's ends.
+  → `graphite-apart.test.mjs`, `graphite.mjs`
 * **With no chat open the column is home: what wants you** (`showHome`, `drawHome`): every project's chats by
   `wantsWhy`, each row saying why (`HOME_WHY`), then those at work; the sea a band at rest after `SEA_REST_MS`, still
   under reduced motion, a boat per chat at work and a buoy per question (`seaTell`). Each row is its own child

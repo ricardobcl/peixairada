@@ -193,6 +193,10 @@ const FILTERS = {
   },
 };
 
+// A filter may also say (2026-12-12): `scope: 'all'` — it narrows every project's chats, whatever project is in view, and
+// neither a person nor an opened chat's folder moves that; `why(session)` — what it says of a chat, handed to its card
+// (cardHtml's `why`); `sort(left, right)` over [session, why] pairs — one queue in that order, no lanes; `how` — the way
+// back, in its empty list. A part outside the core adds its own as the page loads.
 const filterList = () => Object.entries(FILTERS).filter(([, filter]) => !filter.on || filter.on());
 
 const listFilter = () => {

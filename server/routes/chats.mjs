@@ -179,6 +179,18 @@ function lookIcon(text) {
 
 /** What is done to a chat from the board: a file attached, its title, done, deleted, folded, seen, its drift known,
  *  starred, muted, snoozed, a round let go, its PRs' ledgers, a PR taken off. */
+// What a tick ends: the chat's drawers and its claude wherever it lives.
+const DONE_HOLD_MAX = 10_000;
+const doneHolds = new Map(); // chat → the timer of a tick whose ending is held back
+
+function endDone(session) {
+  for (const term of terms.values()) if (term.sessionId === session.id && term.exited === null) killTerm(term);
+
+  if (session.alive && session.live?.pid) {
+    for (const entry of [session.live, ...(session.rivals || [])]) endClaude(entry).then(() => loadRegistry());
+  }
+}
+
 export async function chatActionRoutes(req, res, url, path) {
   let match;
 
@@ -308,12 +320,29 @@ export async function chatActionRoutes(req, res, url, path) {
 
       // Done means done: the claude behind it stops too (2026-09-20) — the drawer's, and one live elsewhere (SIGTERM,
       // as closing that terminal would; a VS Code tab goes dead). Not awaited: the registry notices on its own.
-      for (const term of terms.values()) if (term.sessionId === session.id && term.exited === null) killTerm(term);
+      // A tick that can be taken back (2026-12-12; `hold`, ms, DONE_HOLD_MAX at most): done at once, but nothing is
+      // ended till the hold is over — and not then if it was unticked, ticked again or spoken to meanwhile.
+      const hold = Math.min(Math.max(Number(body.hold) || 0, 0), DONE_HOLD_MAX);
 
-      if (session.alive && session.live?.pid) {
-        for (const entry of [session.live, ...(session.rivals || [])]) endClaude(entry).then(() => loadRegistry());
-      }
+      clearTimeout(doneHolds.get(session.id));
+      doneHolds.delete(session.id);
+
+      if (hold) {
+        const id = session.id;
+
+        doneHolds.set(
+          id,
+          setTimeout(() => {
+            const now = sessions.get(id);
+
+            doneHolds.delete(id);
+            if (now && doneMarks[id] === at && isDone(now)) endDone(now);
+          }, hold).unref(),
+        );
+      } else endDone(session);
     } else {
+      clearTimeout(doneHolds.get(session.id));
+      doneHolds.delete(session.id);
       delete doneMarks[session.id];
       delete forGoodMarks[session.id];
     }

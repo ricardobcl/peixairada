@@ -77,22 +77,26 @@ export async function pageRoute(req, res, url, path) {
   return NEXT;
 }
 
-/** The vendored libraries, from public/vendor/ — and the emoji's data (2026-12-11). */
+// the emoji's data (2026-12-11), a font (2026-12-12: Graphite's Inter, the page's own file — font-src is 'self')
+const VENDOR_TYPES = {
+  js: 'application/javascript; charset=utf-8',
+  css: 'text/css; charset=utf-8',
+  json: 'application/json; charset=utf-8',
+  woff2: 'font/woff2',
+};
+
+/** The vendored libraries, from public/vendor/ — and the emoji's data, and a font. */
 export async function vendorRoute(req, res, url, path) {
   let match;
 
-  if (req.method === 'GET' && (match = path.match(/^\/vendor\/([\w.-]+\.(js|css|json))$/))) {
+  if (req.method === 'GET' && (match = path.match(/^\/vendor\/([\w.-]+\.(js|css|json|woff2))$/))) {
     const file = join(ROOT, 'public', 'vendor', match[1]);
 
     if (!existsSync(file)) return json(res, 404, { error: 'not found' });
     const body = readFileSync(file);
 
     res.writeHead(200, {
-      'content-type': {
-        css: 'text/css; charset=utf-8',
-        json: 'application/json; charset=utf-8',
-        js: 'application/javascript; charset=utf-8',
-      }[match[2]],
+      'content-type': VENDOR_TYPES[match[2]],
       'cache-control': 'public, max-age=86400',
     });
 

@@ -26,14 +26,26 @@ function tickDone(id, done, anchor, mark = null, forGood = false) {
     // The page's copy first (2026-12-05): the card goes to Done with the move, not on the server's push a round trip and
     // its 80 ms later (schedulePush); the push says the same and draws nothing. Refused, it is put back.
     const session = state.sessions.get(id);
+    const open = id === state.current;
+
+    // a tick that can be taken back (2026-12-12): whoever offers the way back says for how long — asked while the card
+    // is still where it stood, told what the move opened after it (`how.next`) —, and the server marks the chat done at
+    // once but ends its claude and its drawer only after that, unless it is unticked first
+    const how = { open, next: null };
+    const hold = done ? pass('tick:hold', 0, id, how) : 0;
 
     ticking.set(id, { done, until: Infinity, server: session?.done });
     if (session) session.done = done;
     if (done) tickedAt.set(id, performance.now()); // its new node in an open Done lane dims over the slide (flareLanded)
-    if (done && id === state.current && !prefs.space) moveOn(id); // Space has no list to move on to: any tick there leaves the chat open (2026-11-23; every one, 2026-11-24)
+    if (done && open && !prefs.space) moveOn(id); // Space has no list to move on to: any tick there leaves the chat open (2026-11-23; every one, 2026-11-24)
+    how.next = open ? state.current : null;
     renderBoard();
 
-    api('POST', `/api/sessions/${id}/done`, forGood && done ? { done, forGood } : { done }) // the card the click was on is redrawn by the move
+    api('POST', `/api/sessions/${id}/done`, {
+      done,
+      ...(forGood && done ? { forGood } : {}),
+      ...(hold ? { hold } : {}),
+    }) // the card the click was on is redrawn by the move
       .then(() => {
         const held = ticking.get(id);
 

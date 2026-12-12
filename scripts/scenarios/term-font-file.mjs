@@ -44,7 +44,9 @@ export default async function (ctx) {
     );
   };
 
-  const faces = () => ctx.evaluate(`[...document.fonts].map(face => face.family.replace(/"/g, '')).join()`);
+  // the faces the board added by script: the page's own in its CSS (Graphite's Inter) aside
+  const added = `[...document.fonts].filter(face => face.family.replace(/"/g, '') !== 'Inter Variable')`;
+  const faces = () => ctx.evaluate(`${added}.map(face => face.family.replace(/"/g, '')).join()`);
 
   await ctx.openChat(chat.id);
   await ctx.key('KeyT'); // ⌥⌘T: a zsh beside the chat
@@ -52,7 +54,7 @@ export default async function (ctx) {
   const before = await cell();
 
   await wear(FAMILY);
-  await ctx.waitFor(`document.fonts.size === 1`, { what: "the font's file" });
+  await ctx.waitFor(`${added}.length === 1`, { what: "the font's file" });
   await ctx.waitFor(`window.peix.grid(1).cols < ${before.cols}`, { what: 'the drawer in wider cells' });
   const worn = await cell();
 
@@ -84,7 +86,7 @@ export default async function (ctx) {
     `(() => { const s = document.querySelector('#termFont'); s.value = ''; s.dispatchEvent(new Event('change', { bubbles: true })); })()`,
   );
 
-  await ctx.waitFor(`document.fonts.size === 0`, { what: 'the file let go' });
+  await ctx.waitFor(`${added}.length === 0`, { what: 'the file let go' });
   await ctx.waitFor(`window.peix.grid(1).cols === ${before.cols}`, { what: 'the grid as it was' });
   return { before, worn };
 }

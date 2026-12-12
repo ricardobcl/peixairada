@@ -775,6 +775,73 @@ const SKINS = {
       '#e5e9f0',
     ],
   },
+  // Graphite (2026-12-11): a look after Linear's 2026 release — four near-black grounds a step apart, hairlines, one
+  // accent, a project's colour kept as set; its light half near-white on a pale frame. In the board's own warm grey
+  // and terracotta (2026-12-12; Linear's cool grey and indigo the day before). The rest of the look — rows for cards,
+  // pills, the weights, the rail, the properties — is public/css/graphite.css and public/js/graphite.js, which read
+  // data-skin.
+  graphite: {
+    name: 'Graphite',
+    dark: true,
+    asSet: true,
+    bg: '#121110',
+    panel: '#181715',
+    raise: '#201f1c',
+    crust: '#0b0a09',
+    ink: '#f4f2ec',
+    muted: '#98948b',
+    line: '#262521',
+    accent: '#e08a68',
+    working: '#d9a82a',
+    idle: '#2f9e5b',
+    needs: '#f36464',
+    watch: '#45c8c8',
+    spend: '#f28a3c',
+    code: '#181715',
+    hl: ['#7c7c74', '#c678dd', '#98c379', '#d19a66', '#61afef', '#e5c07b', '#e06c75', '#8fa6c4'],
+    proj: ['#3b7ddd', '#8a5cf6', '#2e9e6a', '#e5892a'],
+    codeInk: '#d9d5ca',
+    ansi: [
+      '#1e1d1a',
+      '#ef6060',
+      '#5fb86a',
+      '#d9a82a',
+      '#5b8def',
+      '#b07ce8',
+      '#45c8c8',
+      '#d9d5ca',
+      '#69665f',
+      '#ff7b7b',
+      '#7fd18a',
+      '#f0c24a',
+      '#7fa8ff',
+      '#c99bf5',
+      '#6fe0e0',
+      '#f4f2ec',
+    ],
+  },
+  'graphite-light': {
+    name: 'Graphite Light',
+    dark: false,
+    asSet: true,
+    bg: '#fbfaf7',
+    panel: '#f6f5f1',
+    raise: '#eceae4',
+    crust: '#f1f0ec',
+    ink: '#21211e',
+    muted: '#5c5b54',
+    line: '#e2e0d9',
+    accent: '#ad5030',
+    working: '#d9a82a',
+    idle: '#116e3d',
+    needs: '#a61e22',
+    watch: '#066b6b',
+    spend: '#e8782a',
+    code: '#f4f3ee',
+    hl: ['#5f5e57', '#9c27a0', '#3c7832', '#82560f', '#2560be', '#8a6310', '#b83c2e', '#6b7f9e'],
+    proj: ['#3b7ddd', '#8a5cf6', '#2e9e6a', '#e5892a'],
+    codeInk: '#42413b',
+  },
 };
 
 // the board's own, as a tile in the picker draws them (the tokens themselves are :root's; the crust its frame)
@@ -832,6 +899,7 @@ const FAMILIES = {
   'matte-black': { name: 'Matte Black', dark: 'matte-black', light: 'own-light' },
   softened: { name: 'Softened', dark: 'own-dark', light: 'softened' },
   flashbang: { name: 'Flashbang', dark: 'own-dark', light: 'flashbang' },
+  graphite: { name: 'Graphite', dark: 'graphite', light: 'graphite-light' },
 };
 
 /** Each family's halves as the board ships them: an edit of yours points a half elsewhere (editSync), this keeps where
@@ -1093,7 +1161,7 @@ const skinRules = (theme, darkTheme) => [
       ? [
           ['[data-frame="dark"]', `--frame: ${darkTheme.bg};`],
           [
-            '[data-frame="dark"] :is(#sessions, #sbar)',
+            '[data-frame="dark"] :is(#sessions, #sbar, #rail)',
             `color-scheme: dark; ${skinTokens(darkTheme)} --side: var(--bg); --bar: var(--bg);`,
           ],
           ['[data-frame="dark"] #sessions', raisedInks(darkTheme, rgbOf(darkTheme.bg))],
@@ -1331,7 +1399,7 @@ function overCss(family, half, key, theme, dark) {
 
   const [was, now] = [rules(shippedHalf(shipped), wasDark), rules(theme, framer)];
   const frame = '[data-frame="dark"]';
-  const framed = `${frame} :is(#sessions, #sbar)`;
+  const framed = `${frame} :is(#sessions, #sbar, #rail)`; // skinRules' own key
 
   // [where, the rules that reach it there, in order]
   const places = /** @type {[string, string[]][]} */ (
@@ -1589,6 +1657,14 @@ function applySkin() {
   if (over) root.dataset.edit = skin;
   else delete root.dataset.edit;
   root.dataset.frame = look === 'light' && prefs.darkFrame ? 'dark' : look;
+
+  if (skin !== applySkin.worn) {
+    const first = applySkin.worn === undefined;
+
+    applySkin.worn = skin;
+    if (!first) emit('skin:changed', skin); // not the load's own: nothing is drawn yet (2026-12-12)
+  }
+
   const want = prefs.skinFollow ? null : prefs.look === 'dark';
 
   if (want !== lookPosted) {

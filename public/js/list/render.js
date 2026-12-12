@@ -33,7 +33,8 @@ function renderBoard() {
   if (!every.some(project => project.key === prefs.project)) prefs.project = ALL;
   const cur = every.find(project => project.key === prefs.project);
 
-  renderSessionList(cur);
+  // a filter over every project's chats (its `scope`, 2026-12-12) is drawn from them all
+  renderSessionList((listFilter()?.scope === 'all' && every.find(project => project.key === ALL)) || cur);
   renderHidden();
   spSoon(); // Space (⌥⌘X) draws what the list draws, the project in view's
 
@@ -43,6 +44,7 @@ function renderBoard() {
   document.title = `${total ? `(${total}) ` : ''}peixAIrada`;
   if (inApp) postState();
   renderBar();
+  emit('board:drawn');
   rollSoon();
   homeWatch(cur); // home with nothing to do: a chat come back opens (2026-12-05)
 

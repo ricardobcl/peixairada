@@ -315,7 +315,7 @@ export default async function (ctx) {
   ctx.assert.equal(await ctx.evaluate(`document.querySelector('#themenote').textContent`), '', 'the foot says nothing');
   await ctx.fill('#themeq', '');
 
-  await ctx.waitFor(`document.querySelectorAll('#themegrid .tt[data-i]:not(.new)').length === 13`, {
+  await ctx.waitFor(`document.querySelectorAll('#themegrid .tt[data-i]:not(.new)').length === 14`, {
     what: 'every theme back',
   });
 

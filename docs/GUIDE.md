@@ -351,8 +351,9 @@ and `~/Library/Application Support/peixAIrada` to forget your setup and the boar
 
 ## Settings and setup
 
-**Something wrong?** About (the fish at the far left of the status bar) has *Copy details*: the version, macOS and the shape of
-the window, for a report, and shown as it is copied. No chat, path or address goes with it.
+**Something wrong?** About (the fish atop the rail under Graphite, at the far left of the status bar under the other
+themes) has *Copy details*: the version, macOS and the shape of the window, for a report, and shown as it is copied.
+No chat, path or address goes with it.
 
 **Settings** — ⌘, or ··· in the chat's header — is a sidebar of panes with a search box on top (type *dark*, *zoom*
 or *key* to find a setting wherever it is):

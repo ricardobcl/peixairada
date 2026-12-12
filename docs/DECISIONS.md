@@ -14,10 +14,15 @@ the repo.
 
 ## Open
 
+- (2026-12-12) Graphite is a theme family, not yet the base look: its structure out of the theme with every family's
+  palette on it, the Display menu still pressing Settings' controls, saved views kept by the browser and unnamed, rows
+  twice Linear's height; an add-ons folder and commands for the launcher not built.
 - (2026-12-12) The checklist is read from `TodoWrite` lists alone (`noteTodos`), unproven on real data;
-  `TaskCreate`/`TaskUpdate` are not read.
+  `TaskCreate`/`TaskUpdate` are not read. A server stopped inside a tick's hold leaves that claude running under a done
+  chat.
 - (2026-12-12) Home's sea: its sun stays where the piece set it; its rows have no keys; the light half's band is a
   dusk strip, judged by eye. `docs/shots/home-dark.webp` is the old home.
+- (2026-12-12) Graphite was not looked at in the app, nor by `npm run perf`.
 
 - (2026-12-12) The drawers on the GPU are off at first, to be tried on real work before they are the default. Open: what
   a real crash of WebKit's GPU process does (only a context lost by hand is tested), and a drawer whose context was lost
@@ -234,8 +239,11 @@ the repo.
 
 ## Standing decisions
 
+- (2026-12-12) A part outside the core uses hooks and slots, and the core names none of it (Graphite first).
 - (2026-12-12) "Wants you" has one meaning (`wantsWhy`): asking, your move, back, a new reply; never a muted, done or
   hidden chat.
+- (2026-12-12) A tick that can be taken back holds its side effects on the server until the hold ends.
+- (2026-12-12) Under Graphite the rail's fish is About and the link; themes without a rail keep the status bar's fish.
 - (2026-12-10) Split, every half and tile shows its tab strip, one tab or many: the tab is the handle to drag it by and
   says what the tile holds.
 - (2026-12-10) A chat folded into another, or merged into a new one, is done for good, its PRs forgotten: its work goes

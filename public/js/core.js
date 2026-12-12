@@ -4,6 +4,7 @@ const $ = selector => document.querySelector(selector);
 // drawn or held), set here, before any part runs: a function is hoisted, so a part before its own may call it at load,
 // and a line beside it would reset what that call set.
 applyList.top = null;
+applySkin.worn = undefined;
 applySplit.tiled = false;
 chime.at = 0;
 dividersSoon.f = 0;
@@ -39,6 +40,63 @@ renderSessionList.zone = false;
 rollSoon.f = 0;
 tmImport.timer = 0;
 tvHint.done = false;
+
+// The board's hooks (2026-12-12): what a part outside the core hears, so the core names none of them and runs the same
+// with them gone (test/graphite-apart.test.mjs holds that for Graphite). A hook is declared here or `hear` throws; a
+// hearer registers as the page loads and must not draw the board at once (renderBoardSoon, never renderBoard: it may be
+// called from inside a draw); one that throws is logged and the rest still hear. `emit` tells, `pass` hands a value
+// through each hearer in turn, a hearer's `undefined` leaving it as it was.
+//   board:drawn                    after every renderBoard
+//   chat:opened (id)               the transcript's box was given another chat
+//   chat:left                      the column has no chat
+//   place:changed                  Space or the list came or went with no draw of the board
+//   skin:changed (worn)            another theme is worn
+//   list:items (items, view)       the list's items before they are drawn: `view` its { project, filter, query }
+//   tick:hold (ms, id, {open, next})   a chat is being ticked done: how long the server holds off ending its claude
+//   link:changed                   the stream to the server opened or dropped (bar.conn, bar.lost)
+const HOOK_NAMES = [
+  'board:drawn',
+  'chat:opened',
+  'chat:left',
+  'place:changed',
+  'skin:changed',
+  'list:items',
+  'tick:hold',
+  'link:changed',
+];
+
+const HOOKS = new Map(HOOK_NAMES.map(name => [name, []]));
+
+function hear(name, fn) {
+  if (!HOOKS.has(name)) throw new Error(`no such hook: ${name}`);
+  HOOKS.get(name).push(fn);
+}
+
+function emit(name, ...args) {
+  for (const fn of HOOKS.get(name)) {
+    try {
+      fn(...args);
+    } catch (error) {
+      console.error(`hook ${name}`, error);
+    }
+  }
+}
+
+function pass(name, value, ...args) {
+  let out = value;
+
+  for (const fn of HOOKS.get(name)) {
+    try {
+      const next = fn(out, ...args);
+
+      if (next !== undefined) out = next;
+    } catch (error) {
+      console.error(`hook ${name}`, error);
+    }
+  }
+
+  return out;
+}
 
 // A script animation is let go of once it is done (2026-10-15). WebKit keeps every animation `animate()` made after it
 // ends on the document timeline, which walks the finished ones on every frame (removeReplacedAnimations, the
@@ -146,6 +204,8 @@ const prefs = {
   spBusy: false,
   spNames: 'zoom',
   agentCards: {},
+  gProps: true, // Graphite's properties column beside the chat (2026-12-12)
+  gViews: [], // …and its saved views: a name over a project, a filter and a person
   cardPartsSeen: 0,
   mutedAt: 0,
   fishing: null,
@@ -304,7 +364,7 @@ for (const key of [
 
 if (!Array.isArray(prefs.lanesShut)) prefs.lanesShut = ['done', 'idle'];
 prefs.lanesShut = prefs.lanesShut.filter(lane => lane !== 'move' && lane !== 'replied'); // lanes for a morning (2026-10-12), filters since
-if (!['replied', 'prio'].includes(prefs.listFilter)) prefs.listFilter = null; // 'move' till 2026-11-25
+if (typeof prefs.listFilter !== 'string' || prefs.listFilter === 'move') prefs.listFilter = null; // 'move' till 2026-11-25; any other key is held against FILTERS when read (listFilter, 2026-12-12)
 
 // the Snoozed lane folded to begin with (2026-11-24, round XXX's W1), as Idle and Done are, on a board that had prefs before it
 if (!prefs.zzLane) {

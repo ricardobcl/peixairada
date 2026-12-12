@@ -18,6 +18,7 @@ function renderSessionList(project) {
   // stands and in focus (FILTERS.prio, the section alone), never under a query or another filter, which order by
   // something else. The project in view's alone (T5); a snoozed one keeps its slot out of sight (X1), in Snoozed.
   const focus = flt === FILTERS.prio;
+  const queue = !!flt?.sort; // one queue in the filter's own order, no lanes (2026-12-12)
   const sec = prioOn() && !query && (!flt || focus);
   const pIds = new Set(project.sessions.map(session => session.id));
 
@@ -25,11 +26,15 @@ function renderSessionList(project) {
   const secZz = sec ? state.priority.filter(id => pIds.has(id) && asleep(state.sessions.get(id))).length : 0;
   const inView = session => !!(query || flt) || !laneShut(secIds.has(session.id) ? 'prio' : rankOf(session));
 
-  // may let go of a person no longer in view; in Space the faces are Space's (renderSpace draws them, 2026-12-04), and
-  // the list out of sight narrows to the same person
-  const who = (prefs.space ? personIn(spSeen(project.sessions)) : renderPeople(pool.filter(inView)))
-    ? prefs.person
-    : null;
+  // may let go of a person no longer in view — but a filter over every project's chats neither asks nor is narrowed by
+  // one; in Space the faces are Space's (renderSpace draws them, 2026-12-04), and the list out of sight narrows to the
+  // same person
+  const who =
+    flt?.scope === 'all'
+      ? null
+      : (prefs.space ? personIn(spSeen(project.sessions)) : renderPeople(pool.filter(inView)))
+        ? prefs.person
+        : null;
 
   // the query and the face narrow the project's chats, not only the filter's — the funnel counts with them (2026-10-14)
   if (query) {
@@ -103,7 +108,7 @@ function renderSessionList(project) {
   if (secOpen) tl.runs.push({ g: 'prio', day: '', at: wordAt(secCards[0]), i: 0, n: secCards.length });
   const k0 = secOpen ? secCards.length : 0;
 
-  if (!query && !focus) {
+  if (!query && !focus && !queue) {
     shown.forEach((session, index) => {
       const run = tl.runs[tl.runs.length - 1];
 
@@ -171,8 +176,16 @@ function renderSessionList(project) {
   // waiting longest (a line over the lanes from 2026-10-12). Drawn inside drawCards, so the cards slide by its height.
   drawCards.cue = () => cueDraw(project, focus ? secCards : ordered, focus);
 
-  if (query) shown.forEach(session => items.push({ id: session.id, html: cardHtml(session, query) }));
-  else if (!focus) {
+  const why = session => flt?.why?.(session) || null; // what the filter says of a chat, on its card
+
+  if (query) {
+    shown.forEach(session => items.push({ id: session.id, html: cardHtml(session, query, null, why(session)) }));
+  } else if (queue) {
+    shown
+      .map(session => [session, why(session)])
+      .sort(flt.sort)
+      .forEach(([session, said]) => items.push({ id: session.id, html: cardHtml(session, query, null, said) }));
+  } else if (!focus) {
     for (const lane of new Set(every)) {
       // the lanes present, in rank order: each its head, then its cards unless folded
       if (zero && (lane === 'idle' || lane === 'done') && !items.some(item => item.html === ZERO_HTML)) {
@@ -209,10 +222,12 @@ function renderSessionList(project) {
   const [none, how] = query
     ? ['Nothing matches', 'another word, or Esc for every chat']
     : flt
-      ? [flt.none, 'the funnel shows every chat again']
+      ? [flt.none, flt.how || 'the funnel shows every chat again']
       : project.key !== ALL
         ? ['No chats in this project', 'Show all, up top, or ⌥⌘N starts one']
         : ['No chats yet', '⌥⌘N starts one'];
+
+  pass('list:items', items, { project, filter: flt, query }); // a part's own lines among them (2026-12-12)
 
   const drawn = drawCards(
     items,

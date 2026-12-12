@@ -390,7 +390,11 @@ function renderLog() {
 
   if (resetting) {
     log.innerHTML = '';
-    log.dataset.sid = state.current || '';
+
+    if (log.dataset.sid !== (state.current || '')) {
+      log.dataset.sid = state.current || '';
+      emit('chat:opened', state.current);
+    }
 
     Object.assign(logView, {
       arr: state.entries,
@@ -770,7 +774,7 @@ async function openSession(id, { locate = false } = {}) {
 
   // a deep link, a notification or the bar's count can point at a chat outside the project in view: the filter lets go,
   // and ⌥⌘P ⌥⌘P brings it back. It never takes a value you did not give it (2026-11-04, round XXV; it moved to the chat's folder, in silence).
-  if (s0 && !inProject(s0, projectStub(prefs.project))) scopeTo(ALL);
+  if (s0 && listFilter()?.scope !== 'all' && !inProject(s0, projectStub(prefs.project))) scopeTo(ALL); // a filter over every project's chats shows it as it is (2026-12-12)
   renderBoard();
 
   if (locate && s0) {
@@ -808,7 +812,7 @@ async function openSession(id, { locate = false } = {}) {
   // A chat the snapshot did not have yet — the drawer's new one, told of over the `terminal` event before its own
   // `session` push — gets its card, and the project switch above, from the answer.
   if (!s0) {
-    if (!inProject(data.session, projectStub(prefs.project))) scopeTo(ALL);
+    if (listFilter()?.scope !== 'all' && !inProject(data.session, projectStub(prefs.project))) scopeTo(ALL);
     renderBoard();
   }
 

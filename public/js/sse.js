@@ -265,6 +265,7 @@ async function connect() {
     bar.lost = false;
     bar.back = was;
     renderBar();
+    emit('link:changed');
 
     if (was) {
       noteMotion(null, 'fishback');
@@ -283,6 +284,7 @@ async function connect() {
     bar.back = false;
     bar.lost = es.readyState === EventSource.CLOSED;
     renderBar();
+    emit('link:changed');
     es.close();
     stream = null;
     doubtServer();

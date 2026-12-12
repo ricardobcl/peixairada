@@ -54,6 +54,7 @@ function applySpace() {
   main.classList.toggle('space', on);
   if (!on) main.classList.remove('spfull');
   applyList(); // the list's button: off while Space has its place
+  emit('place:changed');
   $('#space').hidden = $('#spdiv').hidden = !on;
   main.style.setProperty('--sp', String(Math.min(0.9, Math.max(0.05, Number(prefs.spaceAt) || 0.52)))); // CSS holds the floors: one tile, the chat's
   $('#spaceOn').checked = on;
