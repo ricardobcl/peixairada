@@ -238,6 +238,7 @@ function chatRows(session, card, space = false) {
         ]
       : []),
     ...talkRows(session), // chats that talk (2026-10-31): what goes from this chat to another, and the chats tied to it
+    ...skillFromRows(session), // a skill learnt from it (2026-12-12): a new chat drafts it
     ...prioRows(session, card), // Top priority, in or out, and its place (2026-11-24, round XXX's A1, R4)
     asleep(session)
       ? {

@@ -240,7 +240,7 @@ function linkify(root, cwd) {
   const nodes = [];
 
   for (let node; (node = walker.nextNode());) {
-    if (/[/:]/.test(node.data) && !node.parentElement.closest('a, summary, .who, .agcall')) nodes.push(node);
+    if (/[/:]/.test(node.data) && !node.parentElement.closest('a, summary, .who, .agcall, .skcall')) nodes.push(node);
   }
 
   for (const node of nodes) {

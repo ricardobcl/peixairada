@@ -87,6 +87,13 @@ Zed, in its own window — and a file path in the chat opens there at its line.
 
 <img src="docs/shots/clip-vscode.webp" alt="⌥⌘E opens VS Code Web on the chat's repo beside the transcript; pressed again it fills the column; a file opened from Quick Open">
 
+## 📚 Every skill, and whether Claude picks it
+
+⌥⌘A lists every skill your chats can reach — the project's, yours, claude.ai's, your plugins', Claude Code's own —
+with the chats that used each, whether Claude picked it or you typed it, and what its line costs in every chat's
+context. Turn one off or down for a project, see what a marketplace's plugins bring, or start a new one: described, learnt
+from a chat, or blank in the project. Anything under `~/.claude` is a chat you watch; the board writes nothing there.
+
 ## ⌨️ Everything a key away
 
 ⌥⌘L finds any chat, project, PR, ticket, action or switch by a word; ⌥⌘K jumps to a chat, ⌥⌘N starts one,

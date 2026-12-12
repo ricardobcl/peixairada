@@ -147,6 +147,77 @@ export function scheduledLine({ id, cwd, at = new Date() }) {
   };
 }
 
+/** A skill used, as Claude Code 2.1 writes it (2026-12-12): Claude's pick is its `Skill` call, the result, and the
+ *  SKILL.md coming in as a meta line tied to the call (`sourceToolUseID`); yours is the command's line, then that meta
+ *  line with no tie. `twice` writes the call again, as a transcript sometimes does. */
+export function skillLines({ id, cwd, skill, dir, typed = false, at = new Date(), twice = false }) {
+  const base = lineBase(id, cwd);
+  const ts = ms => new Date(at.getTime() + ms).toISOString();
+
+  const meta = tie => ({
+    ...base,
+    parentUuid: null,
+    type: 'user',
+    isMeta: true,
+    uuid: randomUUID(),
+    timestamp: ts(2000),
+    ...(tie ? { sourceToolUseID: tie } : {}),
+    message: {
+      role: 'user',
+      content: [{ type: 'text', text: `Base directory for this skill: ${dir}\n\n# ${skill}\n\nDo it.` }],
+    },
+  });
+
+  if (typed) {
+    return [
+      {
+        ...base,
+        parentUuid: null,
+        type: 'user',
+        uuid: randomUUID(),
+        timestamp: ts(0),
+        message: {
+          role: 'user',
+          content: `<command-name>/${skill}</command-name>\n            <command-message>${skill}</command-message>\n            <command-args></command-args>`,
+        },
+      },
+      meta(null),
+    ];
+  }
+
+  const lines = toolLines({
+    id,
+    cwd,
+    name: 'Skill',
+    input: { skill },
+    result: `Launching skill: ${skill}`,
+    toolUseResult: { success: true, commandName: skill },
+    at,
+  });
+
+  const useId = lines[0].message.content[0].id;
+
+  return [...(twice ? [lines[0]] : []), ...lines, meta(useId)];
+}
+
+/** The skill listing a chat's model saw (2026-12-12): an attachment with each skill's `- name: words` line. */
+export function skillListingLine({ id, cwd, skills, at = new Date() }) {
+  return {
+    ...lineBase(id, cwd),
+    parentUuid: null,
+    type: 'attachment',
+    uuid: randomUUID(),
+    timestamp: at.toISOString(),
+    attachment: {
+      type: 'skill_listing',
+      content: skills.map(([name, words]) => `- ${name}: ${words}`).join('\n'),
+      skillCount: skills.length,
+      isInitial: true,
+      names: skills.map(([name]) => name),
+    },
+  };
+}
+
 /** The line Claude Code writes when a turn dies on an API error after its retries: synthetic, flagged, its words the error. */
 export function apiErrorLines({
   id,

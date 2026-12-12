@@ -216,7 +216,13 @@ export default async function (ctx) {
     'no Agent left in a fold',
   );
 
-  ctx.assert.equal(folds.filter(text => /Skill/.test(text)).length, 2, 'a Skill’s call stays in its run');
+  ctx.assert.equal(folds.filter(text => /Skill/.test(text)).length, 0, 'a Skill’s call is no fold’s (2026-12-12)…');
+
+  ctx.assert.equal(
+    await ctx.evaluate(`document.querySelectorAll('${log('.skcall')}').length`),
+    2,
+    '…but a line of its own',
+  );
 
   ctx.assert.equal(
     await ctx.evaluate(`[...document.querySelectorAll('${log('.tool')}')].some(t => /launched/.test(t.textContent))`),

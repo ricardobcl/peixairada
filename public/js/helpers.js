@@ -82,6 +82,7 @@ const statusLabel = {
 // Inline SVG, not emoji: these sit at ~11px inside muted snippet text, where emoji come with their
 // own colours and weight and stop reading as part of the sentence. `currentColor` keeps them typographic.
 const ICON = {
+  book: '<svg class="ic st" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 4.2C6.6 3.1 4.6 2.8 2.5 3.1v9.4c2.1-.3 4.1 0 5.5 1.1 1.4-1.1 3.4-1.4 5.5-1.1V3.1c-2.1-.3-4.1 0-5.5 1.1Z"/><path d="M8 4.2v9.4"/></svg>', // a skill (2026-12-12)
   bellOff:
     '<svg class="ic st" viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 11H3l1.5-2.5V6.5A3.5 3.5 0 0 1 10 3.6M11.5 6.5v2L13 11H7.5M6.5 13a1.6 1.6 0 0 0 3 0M2.5 13.5l11-11"/></svg>',
   // the tab strip's glyphs, drawn (2026-10-11, the studies' Q1; ‹ › ↻ ↗ ◫ ⊟ ⨯ × in text before): strokes, .st

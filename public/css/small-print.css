@@ -74,7 +74,9 @@ dialog p.help,
 #lookPop .lkgrid,
 #room :is(.rmlog, .rmpeople, .rmemog),
 #tmaker .tmbody,
-#tpaint .tppop {
+#tpaint .tppop,
+#sklist,
+#skpage {
   overscroll-behavior: contain;
 }
 .card .top .tprs,

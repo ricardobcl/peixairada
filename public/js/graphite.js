@@ -56,6 +56,13 @@ const RAIL = [
     '',
     'chats',
   ],
+  [
+    'Skills — every skill your chats can reach, by where it lives · ⌥⌘A',
+    '<path d="M8 4.200C6.600 3.100 4.600 2.800 2.500 3.100v9.400c2.100-.300 4.100 0 5.500 1.100 1.400-1.100 3.400-1.400 5.500-1.100V3.100c-2.100-.300-4.100 0-5.500 1.100Z"/><path d="M8 4.200v9.400"/>',
+    'KeyA',
+    'altcmd',
+    'skills',
+  ],
   ['New chat · ⌥⌘N', '<path d="M8 3.200v9.600M3.200 8h9.600"/>', 'KeyN', 'altcmd', ''],
   [
     'Find a chat · ⌥⌘K',
@@ -269,6 +276,8 @@ const viewInitials = name =>
     const el = /** @type {Element} */ (event.target).closest('button');
 
     if (!el) return;
+
+    if (skillsOn() && el.dataset.place && el.dataset.place !== 'skills') skillsToggle(); // another place leaves Skills (2026-12-12)
 
     if (el.classList.contains('rlogo')) aboutOpen();
     else if (el.dataset.rail === 'list') toggleList();
@@ -579,6 +588,7 @@ function propsHtml(session) {
             .join('')}</div>`
         : ''
     }
+    ${gpSkills(session)}
     ${
       tasks.length
         ? `${gpHead('Behind the turn', tasks.length)}<div class="gplist">${tasks
@@ -589,6 +599,37 @@ function propsHtml(session) {
             .join('')}</div>`
         : ''
     }`;
+}
+
+/** The skills this chat used, and how many its listing had (2026-12-12): each opens its page in Skills. */
+function gpSkills(session) {
+  const data = skillsOfChat(session.id, graphiteSync);
+
+  if (!data) return '';
+  const used = new Map();
+
+  for (const use of data.uses) {
+    const row = used.get(use.name) || { name: use.name, dir: null, claude: 0, you: 0 };
+
+    row[use.how === 'claude' ? 'claude' : 'you']++;
+    row.dir ||= use.dir;
+    used.set(use.name, row);
+  }
+
+  const listed = data.listing ? Object.keys(data.listing.chars).length : 0;
+
+  if (!used.size && !listed) return '';
+
+  return `${gpHead('Skills', used.size, listed ? `<button type="button" class="gpmore" data-act="skills" title="What its listing held — every skill it could reach, and their cost">${listed} listed</button>` : '')}<div class="gplist">${
+    used.size
+      ? [...used.values()]
+          .map(
+            row =>
+              `<button type="button" class="gpitem" data-skill="${esc(row.name)}"${row.dir ? ` data-skd="${esc(row.dir)}"` : ''} title="Its page in Skills"><i class="gpsk">${ICON.book}</i><span><b>${esc(row.name)}</b><small>${[row.claude && `Claude picked it ${row.claude}×`, row.you && `you typed it ${row.you}×`].filter(Boolean).join(' · ')}</small></span></button>`,
+          )
+          .join('')
+      : '<div class="gpitem"><span><small>none used yet</small></span></div>'
+  }</div>`;
 }
 
 const gpCopy = (text, anchor) =>
@@ -671,7 +712,7 @@ function graphiteSync() {
   railLink();
 
   const saved = prefs.listHidden || prefs.space ? -1 : viewAt();
-  const place = saved >= 0 ? 'view' : state.current || prefs.space ? 'chats' : 'home';
+  const place = skillsOn() ? 'skills' : saved >= 0 ? 'view' : state.current || prefs.space ? 'chats' : 'home';
 
   for (const el of document.querySelectorAll('#rail [data-place]')) {
     el.classList.toggle('on', el.dataset.place === place);
@@ -704,7 +745,7 @@ function graphiteSync() {
 
   const props = document.getElementById('props');
   const session = openChat();
-  const show = !!session && !!prefs.gProps;
+  const show = !!session && !!prefs.gProps && !skillsOn(); // Skills has the chat's column (2026-12-12)
 
   if (props.classList.contains('show') !== show) props.classList.toggle('show', show);
 
@@ -729,6 +770,9 @@ document.getElementById('props').addEventListener('click', event => {
   const act = /** @type {Element} */ (event.target).closest('[data-act]')?.dataset.act;
 
   if (opens && session) return openExternal(opens.dataset.open, { s: session });
+  const skill = /** @type {Element} */ (event.target).closest('[data-skill]');
+
+  if (skill && session) return skillsAt(skill.dataset.skd || null, skill.dataset.skill, session.cwd);
   if (value && session) return propsMenu(value.dataset.val, session, value);
   if (!act) return;
 
@@ -736,6 +780,7 @@ document.getElementById('props').addEventListener('click', event => {
     prefs.gProps = false;
     savePrefs();
   } else if (act === 'timeline') hotTimeline();
+  else if (act === 'skills') skOpen('budget');
 
   graphiteSync();
 });

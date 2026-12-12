@@ -96,6 +96,7 @@ npm run scenarios                   # all of them, one at a time, with a verdict
 | Jira tickets | `KEY-123`, browse links, `gitBranch` (`ticketsIn`). A bare key is asked about only when its project is the site's (`jiraProjects`) and shown once Jira answered (`shownTickets`). → `jira.test.mjs` |
 | Branch drift | `gitBranch` and each live checkout's HEAD (`sweepHeads`). A change the chat's own git commands don't explain (`ownMove`) waits `MOVE_SLACK_MS` before it shows (`settleDrift`). → `drift.test.mjs` |
 | Plan usage | `…/api/oauth/usage` with Claude Code's token, never sent to the page. Kept only per Settings › Usage, all off at first (`tracking`). A failure keeps the last numbers. Nothing is estimated. → `tracking.test.mjs`, `usage-ask.test.mjs` |
+| Skills | Where Claude Code reads them (`server/skills.mjs`: `projectRoots`, `synced/`, plugins', `commands/`); who wins a name (`shadowed`); a state is a `skillOverrides` key. Uses are a `Skill` call or a typed `/name`; a chat's `skill_listing` names Claude Code's own (`builtinsFrom`, `skills-usage.mjs`). → `skills.test.mjs` |
 | Drawer chats | A holder runs `claude --resume <id>` or `claude` through `RUN_SHELL`. A Taskfile that launches claude is used only where Claude Code trusts the folder (`claudeTrusts`). claude is found under the PTY's pid (`linkTermToRegistry`), which also follows `/clear` and `/resume` to the new session id. → `clear-done.test.mjs` |
 
 **Nothing is ever written under `~/.claude`.** The fake claude refuses the real one too (by device and inode).
@@ -279,6 +280,10 @@ npm run scenarios                   # all of them, one at a time, with a verdict
   `wantsWhy`, each row saying why (`HOME_WHY`), then those at work; the sea a band at rest after `SEA_REST_MS`, still
   under reduced motion, a boat per chat at work and a buoy per question (`seaTell`). Each row is its own child
   (`setKids`), so a redraw keeps a pressed one. → `today.test.mjs`, `home.mjs`, `home-wants-you.mjs`
+* **⌥⌘A is Skills** (`sk`, `main.skills`): the library in the list's place, a skill's page in the chat's. `skillsOn()`
+  reads `#main`, since `postPane` asks at load. **The board writes in a project's `.claude/` alone** (`writableFolder`):
+  a state (never over a settings file that does not parse), a blank skill, a copy. Yours, a move or copy home and a
+  plugin are a chat it starts (`skChat`). → `skills.mjs`
 * **A `title` is said in the board's box** (`#tip`, `tipParts`), off the element only under the pointer (`data-tip`;
   a test reads `dataset.tip ?? title`). → `tips.mjs`
 * **The chat header's buttons are rows of `#hmenu`**, a non-modal `<dialog>`. They keep their ids for the hotkeys and

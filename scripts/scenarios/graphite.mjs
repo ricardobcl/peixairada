@@ -47,6 +47,7 @@ export default async function (ctx) {
       'peixAIrada',
       'Home',
       'Chats',
+      'Skills',
       'New chat',
       'Find a chat',
       'The chat list',

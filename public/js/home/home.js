@@ -43,6 +43,7 @@ const homeSoon = (fetch = false) => {
 };
 
 function hotHome() {
+  if (skillsOn()) skClose();
   if (state.current) leaveChat();
   else showHome();
   focusBoard();

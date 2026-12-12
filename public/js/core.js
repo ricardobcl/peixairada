@@ -206,6 +206,7 @@ const prefs = {
   agentCards: {},
   gProps: true, // Graphite's properties column beside the chat (2026-12-12)
   gViews: [], // …and its saved views: a name over a project, a filter and a person
+  skShut: ['builtin'], // Skills' groups folded (2026-12-12): Claude Code's own at first
   cardPartsSeen: 0,
   mutedAt: 0,
   fishing: null,

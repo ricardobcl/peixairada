@@ -1,0 +1,841 @@
+// Skills (2026-12-12, night, later still): every skill a chat on the board can reach — where it lives, what it may run,
+// whether Claude picks it, what its line in the listing costs, which agents preload it — and the one switch the board
+// may throw, a skill's state in a project's own `.claude/settings.local.json`. Read where Claude Code reads them
+// (code.claude.com/docs/en/skills): a project's `.claude/skills` in its folder and each above it to the repo's root,
+// yours in `<CLAUDE_DIR>/skills`, claude.ai's synced beside them (`synced/<bucket>/`, called `anthropic-skills:<name>`),
+// each installed plugin's `skills/` as `<plugin>:<name>`, the old `.claude/commands/*.md` in both places, and Claude
+// Code's own, which are only ever seen in the listing a transcript records (skills-usage.mjs). Under CLAUDE_DIR nothing
+// is written: a new skill of yours, a move into your home, a plugin — each is a chat the page starts, which you watch.
+// The board writes in a project's `.claude/` alone: a blank skill, a copy of one, a state.
+import {
+  cpSync,
+  existsSync,
+  lstatSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  renameSync,
+  statSync,
+  writeFileSync,
+} from 'node:fs';
+import { homedir } from 'node:os';
+import { basename, dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
+import { CLAUDE_DIR, inClaudeDir } from './env.mjs';
+import { projectDir } from './sessions.mjs';
+import { boardCwds } from './setup.mjs';
+import { skillUsage } from './skills-usage.mjs';
+import { snippet } from './transcript/text.mjs';
+
+export const SKILL_STATES = ['on', 'name-only', 'user-invocable-only', 'off']; // skillOverrides' values; on is no entry
+export const SKILL_NAME = /^[a-z0-9][a-z0-9-]{0,63}$/; // a new skill's folder: lowercase, digits and hyphens, as Claude Code names them
+const CALL_NAME = /^[\w.-]{1,80}(?::[\w.-]{1,80})?$/; // a name a state is set for: a skill's, a plugin's `<plugin>:<name>`
+
+export const LISTING_DESC_MAX = 1536; // description and when_to_use together, cut there in the listing (the docs')
+const SKILL_FILE_MAX = 256 * 1024; // a SKILL.md read past this is read this far
+const FILES_MAX = 300; // a skill's files listed, past which it says how many more
+const COPY_MAX = 20 * 1024 * 1024; // a copy into a project, at most
+const SYNCED_PREFIX = 'anthropic-skills'; // claude.ai's skills, as the listing calls them
+const SCRIPT_EXT = /\.(?:sh|bash|zsh|fish|py|js|mjs|cjs|ts|rb|pl|php|ps1|bat|cmd|exe|swift|go)$/i;
+
+const jsonAt = path => {
+  try {
+    return JSON.parse(readFileSync(path, 'utf8'));
+  } catch {
+    return null;
+  }
+};
+
+const unquote = value => value.replace(/^(["'])([\s\S]*)\1$/, '$2');
+
+/** A SKILL.md's frontmatter and body: `key: value`, a `|` or `>` block, a list (`- item` lines or `[a, b]`), and a map
+ *  (indented `key: value` lines, kept as its text). What it cannot read is left out, never guessed. */
+export function skillFront(text) {
+  const match = /^---[ \t]*\r?\n([\s\S]*?)\r?\n---[ \t]*(?:\r?\n|$)/.exec(text);
+
+  if (!match) return { fields: null, body: text };
+
+  const fields = {};
+  const lines = match[1].split(/\r?\n/);
+  const indented = index => index < lines.length && (/^\s/.test(lines[index]) || !lines[index].trim());
+
+  for (let index = 0; index < lines.length; index++) {
+    const kv = /^([A-Za-z][\w-]*):[ \t]*(.*)$/.exec(lines[index]);
+
+    if (!kv) continue;
+    /** @type {any} a line's text, a block's, a list, or a map kept as its text */
+    let value = kv[2].trim();
+
+    if (/^[|>][+-]?$/.test(value)) {
+      const body = [];
+
+      while (indented(index + 1)) body.push(lines[++index].trim());
+      value = body.join(value[0] === '>' ? ' ' : '\n').trim();
+    } else if (!value && index + 1 < lines.length && /^\s*-\s/.test(lines[index + 1])) {
+      value = [];
+
+      while (index + 1 < lines.length && /^\s*-\s/.test(lines[index + 1])) {
+        value.push(unquote(lines[++index].replace(/^\s*-\s+/, '').trim()));
+      }
+    } else if (!value && indented(index + 1) && lines[index + 1]?.trim()) {
+      const body = [];
+
+      while (indented(index + 1)) body.push(lines[++index]);
+      value = { text: body.join('\n') };
+    } else if (/^\[.*\]$/.test(value)) {
+      value = value
+        .slice(1, -1)
+        .split(',')
+        .map(item => unquote(item.trim()))
+        .filter(Boolean);
+    } else value = unquote(value);
+
+    fields[kv[1]] = value;
+  }
+
+  return { fields, body: text.slice(match[0].length) };
+}
+
+const listOf = value =>
+  Array.isArray(value)
+    ? value.map(String)
+    : typeof value === 'string' && value
+      ? value
+          .split(/,(?![^(]*\))/)
+          .map(item => item.trim())
+          .filter(Boolean)
+      : [];
+
+const flag = value => value === true || value === 'true';
+const stringOf = value => (typeof value === 'string' ? value : '');
+
+/** A skill's files, by path inside its folder, a script said so — by its name or its execute bit. */
+function filesOf(dir) {
+  const out = [];
+  let more = 0;
+
+  const walk = (folder, depth) => {
+    let names;
+
+    try {
+      names = readdirSync(folder, { withFileTypes: true }).sort((left, right) => left.name.localeCompare(right.name));
+    } catch {
+      return;
+    }
+
+    for (const entry of names) {
+      if (entry.name.startsWith('.') && entry.name !== '.claude-plugin') continue;
+      const path = join(folder, entry.name);
+
+      if (entry.isDirectory()) {
+        if (depth < 4) walk(path, depth + 1);
+        continue;
+      }
+
+      if (out.length >= FILES_MAX) {
+        more++;
+        continue;
+      }
+
+      let stat;
+
+      try {
+        stat = lstatSync(path);
+      } catch {
+        continue;
+      }
+
+      out.push({
+        path: relative(dir, path),
+        size: stat.size,
+        script: SCRIPT_EXT.test(entry.name) || (stat.isFile() && (stat.mode & 0o111) !== 0),
+        link: stat.isSymbolicLink(),
+      });
+    }
+  };
+
+  walk(dir, 0);
+
+  out.sort(
+    (left, right) =>
+      Number(right.path === 'SKILL.md') - Number(left.path === 'SKILL.md') || left.path.localeCompare(right.path),
+  ); // its SKILL.md first
+
+  return { files: out, more };
+}
+
+/** One skill's record — what the list, its page and its facts read. `scope` says where it lives; `call` is the name a
+ *  chat calls it by. */
+function skillAt(dir, file, scope, more = {}) {
+  let text;
+  let stat;
+
+  try {
+    stat = statSync(file);
+    text = readFileSync(file, 'utf8').slice(0, SKILL_FILE_MAX);
+  } catch {
+    return null;
+  }
+
+  const { fields, body } = skillFront(text);
+  const front = fields || {};
+  const name = stringOf(front.name).trim() || more.name || basename(dir);
+  const description = stringOf(front.description).trim();
+  const when = stringOf(front.when_to_use).trim();
+  const listed = [description, when].filter(Boolean).join(' ');
+  const { files, more: moreFiles } = more.kind === 'command' ? { files: [], more: 0 } : filesOf(dir);
+  const hooks = !!front.hooks;
+  const shell = /!`[^`\n]+`/.test(body) || /^```!/m.test(body); // a line Claude Code runs before Claude reads it
+
+  const problems = [
+    !fields && 'no frontmatter: the folder’s name and the first paragraph stand in',
+    fields && !description && 'no description: Claude has nothing to pick it by',
+    listed.length > LISTING_DESC_MAX &&
+      `its description runs ${listed.length} characters: the listing cuts it at ${LISTING_DESC_MAX}`,
+    front.name &&
+      stringOf(front.name).trim() !== basename(dir) &&
+      more.kind !== 'command' &&
+      `named ${front.name} in a folder called ${basename(dir)}`,
+  ].filter(Boolean);
+
+  return {
+    id: dir,
+    name,
+    call: more.prefix ? `${more.prefix}:${name}` : name,
+    scope,
+    kind: more.kind || 'skill',
+    dir,
+    file,
+    root: more.root || dirname(dir),
+    plugin: more.plugin || null,
+    on: more.on ?? true, // a plugin's: enabled for the folder asked about
+    description: description || snippet(body.replace(/^#.*$/m, ''), 200),
+    when,
+    args: stringOf(front['argument-hint']),
+    tools: listOf(front['allowed-tools']),
+    denied: listOf(front['disallowed-tools']),
+    model: stringOf(front.model),
+    effort: stringOf(front.effort),
+    context: stringOf(front.context),
+    agent: stringOf(front.agent),
+    paths: listOf(front.paths),
+    auto: !flag(front['disable-model-invocation']), // Claude may pick it
+    typed: front['user-invocable'] !== false && front['user-invocable'] !== 'false', // you may type it
+    hooks,
+    shell,
+    scripts: files.some(entry => entry.script),
+    lines: text.split('\n').length,
+    bytes: stat.size,
+    listing: `- ${name}: `.length + Math.min(listed.length, LISTING_DESC_MAX), // its line in the listing, as Claude Code cuts it
+    files: files.length + moreFiles,
+    problems,
+    mtime: stat.mtimeMs,
+    ...(more.source ? { source: more.source } : {}),
+  };
+}
+
+/** Every skill folder in `root` (a `.claude/skills`, a plugin's `skills/`), each with its SKILL.md. */
+function skillsIn(root, scope, more = {}) {
+  let names;
+
+  try {
+    names = readdirSync(root, { withFileTypes: true });
+  } catch {
+    return [];
+  }
+
+  const out = [];
+
+  for (const entry of names.sort((left, right) => left.name.localeCompare(right.name))) {
+    if (entry.name.startsWith('.') || entry.name === 'synced') continue;
+    const dir = join(root, entry.name);
+    let isDir = entry.isDirectory();
+
+    if (entry.isSymbolicLink()) {
+      try {
+        isDir = statSync(dir).isDirectory();
+      } catch {
+        continue;
+      }
+    }
+
+    if (!isDir) continue;
+    const file = join(dir, 'SKILL.md');
+
+    if (!existsSync(file)) continue;
+    const skill = skillAt(dir, file, scope, { ...more, root });
+
+    if (skill) out.push(skill);
+  }
+
+  return out;
+}
+
+/** The old commands — `.claude/commands/<name>.md`, a folder in it a namespace — which Claude Code lists with the skills. */
+function commandsIn(root, scope) {
+  const out = [];
+
+  const walk = (folder, prefix, depth) => {
+    let names;
+
+    try {
+      names = readdirSync(folder, { withFileTypes: true });
+    } catch {
+      return;
+    }
+
+    for (const entry of names.sort((left, right) => left.name.localeCompare(right.name))) {
+      if (entry.name.startsWith('.')) continue;
+      const path = join(folder, entry.name);
+
+      if (entry.isDirectory() && depth < 3) walk(path, `${prefix}${entry.name}:`, depth + 1);
+      else if (entry.isFile() && entry.name.endsWith('.md')) {
+        const skill = skillAt(path, path, scope, {
+          kind: 'command',
+          name: `${prefix}${entry.name.slice(0, -3)}`,
+          root,
+        });
+
+        if (skill) {
+          out.push({
+            ...skill,
+            name: `${prefix}${entry.name.slice(0, -3)}`,
+            call: `${prefix}${entry.name.slice(0, -3)}`,
+          });
+        }
+      }
+    }
+  };
+
+  walk(root, '', 0);
+  return out;
+}
+
+/** The folders a chat in `cwd` reads a project's `.claude/` in: its own and each above, to the one with `.git` (a linked
+ *  worktree's own root, as Claude Code stops there), never the home's — whose `.claude` is yours. */
+export function projectRoots(cwd) {
+  const home = homedir();
+  const dirs = [];
+
+  for (let dir = resolve(cwd); dir !== home && dir !== resolve(CLAUDE_DIR);) {
+    dirs.push(dir);
+    if (existsSync(join(dir, '.git'))) break;
+    const up = dirname(dir);
+
+    if (up === dir) break;
+    dir = up;
+  }
+
+  return dirs;
+}
+
+const SETTINGS = cwd => [
+  ['yours', join(CLAUDE_DIR, 'settings.json')],
+  ['project', join(cwd, '.claude', 'settings.json')],
+  ['local', join(cwd, '.claude', 'settings.local.json')],
+];
+
+/** What a folder's settings say of skills, lowest first: each one's state and the file that set it, the `Skill(…)` deny
+ *  rules, Claude Code's own skills off, each plugin on or off. */
+export function skillSettings(cwd) {
+  const states = {};
+  const deny = [];
+  const plugins = {};
+  let bundledOff = false;
+  let unreadable = null;
+
+  for (const [from, file] of SETTINGS(cwd)) {
+    if (!existsSync(file)) continue;
+    const config = jsonAt(file);
+
+    if (!config) {
+      if (from === 'local') unreadable = file;
+      continue;
+    }
+
+    for (const [name, state] of Object.entries(config.skillOverrides || {})) {
+      if (SKILL_STATES.includes(state)) states[name] = { state, from, file };
+    }
+
+    for (const rule of config.permissions?.deny || []) {
+      const said = /^Skill(?:\(([^)\s]+)(?:\s+\*)?\))?$/.exec(String(rule));
+
+      if (said) deny.push({ name: said[1] || '*', from });
+    }
+
+    if (config.disableBundledSkills === true) bundledOff = true;
+    for (const [key, on] of Object.entries(config.enabledPlugins || {})) plugins[key] = on === true;
+  }
+
+  return { states, deny, bundledOff, plugins, unreadable };
+}
+
+/** The plugins installed, each with where it is and whether a folder's settings have it on. */
+function pluginsFor(settings) {
+  const installed = jsonAt(join(CLAUDE_DIR, 'plugins', 'installed_plugins.json'))?.plugins || {};
+  const out = [];
+
+  for (const [key, installs] of Object.entries(installed)) {
+    const at = (installs || []).find(install => typeof install?.installPath === 'string');
+
+    if (at) {
+      out.push({
+        key,
+        name: key.split('@')[0],
+        market: key.split('@')[1] || '',
+        at: at.installPath,
+        version: at.version || '',
+        on: settings.plugins[key] === true,
+      });
+    }
+  }
+
+  return out;
+}
+
+/** claude.ai's skills, synced in: each bucket's folders, its manifest's word on where each came from. */
+function syncedSkills() {
+  const root = join(CLAUDE_DIR, 'skills', 'synced');
+  const out = [];
+  let buckets;
+
+  try {
+    buckets = readdirSync(root, { withFileTypes: true }).filter(
+      entry => entry.isDirectory() && !entry.name.startsWith('.'),
+    );
+  } catch {
+    return out;
+  }
+
+  for (const bucket of buckets) {
+    const dir = join(root, bucket.name);
+    const manifest = jsonAt(join(dir, 'manifest.json'));
+    const sources = new Map((manifest?.skills || []).map(skill => [skill.name, skill.source]));
+
+    for (const skill of skillsIn(dir, 'synced', { prefix: SYNCED_PREFIX })) {
+      out.push({ ...skill, source: sources.get(skill.name) || '' });
+    }
+  }
+
+  return out;
+}
+
+/** Every skill a chat in any of `cwds` can reach: each folder's own (`at` the folder asked about), yours, claude.ai's,
+ *  the plugins'. A name a nearer one takes is `shadowed` by it, per folder: yours over the folder's, a skill over a
+ *  command. */
+export function skillsFor(cwds) {
+  const folders = [...new Set(cwds.filter(cwd => typeof cwd === 'string' && isAbsolute(cwd)).map(cwd => resolve(cwd)))];
+  const byId = new Map();
+  const projects = {};
+
+  const add = (skill, at = null) => {
+    const had = byId.get(skill.id);
+
+    if (had) {
+      if (at && !had.at.includes(at)) had.at.push(at);
+      return;
+    }
+
+    byId.set(skill.id, { ...skill, at: at ? [at] : [] });
+  };
+
+  const personal = [
+    ...skillsIn(join(CLAUDE_DIR, 'skills'), 'personal'),
+    ...commandsIn(join(CLAUDE_DIR, 'commands'), 'personal'),
+  ];
+
+  for (const skill of personal) add(skill);
+  for (const skill of syncedSkills()) add(skill);
+
+  const anySettings = skillSettings(folders[0] || CLAUDE_DIR);
+
+  for (const plugin of pluginsFor(anySettings)) {
+    for (const skill of skillsIn(join(plugin.at, 'skills'), 'plugin', { prefix: plugin.name, plugin: plugin.key })) {
+      add({ ...skill, on: plugin.on });
+    }
+  }
+
+  for (const cwd of folders) {
+    const settings = skillSettings(cwd);
+    const own = [];
+
+    for (const dir of projectRoots(cwd)) {
+      own.push(
+        ...skillsIn(join(dir, '.claude', 'skills'), 'project'),
+        ...commandsIn(join(dir, '.claude', 'commands'), 'project'),
+      );
+    }
+
+    for (const skill of own) add(skill, cwd);
+
+    // who wins a name here: yours over the folder's, a skill over a command, the nearest folder over one above it
+    const reach = [...personal, ...own];
+    const rank = skill => (skill.scope === 'personal' ? 0 : 2) + (skill.kind === 'command' ? 1 : 0);
+    const winner = new Map();
+
+    for (const skill of reach) {
+      const had = winner.get(skill.call);
+
+      if (!had || rank(skill) < rank(had)) winner.set(skill.call, skill);
+    }
+
+    const shadowed = {};
+
+    for (const skill of reach) {
+      const won = winner.get(skill.call);
+
+      if (won && won.id !== skill.id) shadowed[skill.id] = won.id;
+    }
+
+    projects[cwd] = {
+      roots: projectRoots(cwd).filter(dir => existsSync(join(dir, '.claude'))),
+      states: settings.states,
+      deny: settings.deny,
+      bundledOff: settings.bundledOff,
+      unreadable: settings.unreadable,
+      plugins: Object.fromEntries(pluginsFor(settings).map(plugin => [plugin.key, plugin.on])),
+      shadowed,
+      agents: agentsReaching(cwd),
+      writable: writableFolder(cwd) === null,
+    };
+  }
+
+  return {
+    skills: [...byId.values()],
+    builtins: builtinsFrom(
+      new Set([...byId.values()].filter(skill => skill.scope !== 'project').map(skill => skill.call)),
+    ),
+    projects,
+    personal: { dir: join(CLAUDE_DIR, 'skills'), agents: agentsIn(join(CLAUDE_DIR, 'agents'), 'personal') },
+    plugins: pluginsFor(anySettings).map(({ key, name, market, version }) => ({ key, name, market, version })),
+  };
+}
+
+/** Claude Code's own skills (2026-12-12): what a chat's listing named that nothing on disk is, where that chat ran — no
+ *  folder's, yours, claude.ai's or a plugin's. A prefixed name is a plugin's, gone since: never one of its own. */
+function builtinsFrom(reachable) {
+  const own = new Map();
+  const out = new Map();
+
+  for (const listing of Object.values(skillUsage().listings)) {
+    if (!listing.cwd) continue;
+
+    if (!own.has(listing.cwd)) {
+      own.set(
+        listing.cwd,
+        new Set(
+          projectRoots(listing.cwd)
+            .flatMap(dir => [
+              ...skillsIn(join(dir, '.claude', 'skills'), 'project'),
+              ...commandsIn(join(dir, '.claude', 'commands'), 'project'),
+            ])
+            .map(skill => skill.call),
+        ),
+      );
+    }
+
+    for (const [name, chars] of Object.entries(listing.chars)) {
+      if (name.includes(':') || reachable.has(name) || own.get(listing.cwd).has(name)) continue;
+      const had = out.get(name);
+
+      if (!had || String(listing.at) > String(had.at)) {
+        out.set(name, { name, words: listing.words[name] || '', chars, at: listing.at });
+      }
+    }
+  }
+
+  return [...out.values()].sort((left, right) => left.name.localeCompare(right.name));
+}
+
+/** An agent file's name and the skills its `skills:` preloads (code.claude.com/docs/en/sub-agents). */
+function agentsIn(dir, scope, depth = 0) {
+  const out = [];
+  let names;
+
+  try {
+    names = readdirSync(dir, { withFileTypes: true });
+  } catch {
+    return out;
+  }
+
+  for (const entry of names.sort((left, right) => left.name.localeCompare(right.name))) {
+    const path = join(dir, entry.name);
+
+    if (entry.isDirectory() && depth < 3) out.push(...agentsIn(path, scope, depth + 1));
+    if (!entry.isFile() || !entry.name.endsWith('.md')) continue;
+    let fields;
+
+    try {
+      ({ fields } = skillFront(readFileSync(path, 'utf8').slice(0, 65536)));
+    } catch {
+      continue;
+    }
+
+    if (!fields) continue;
+
+    out.push({
+      name: stringOf(fields.name) || entry.name.slice(0, -3),
+      file: path,
+      scope,
+      skills: listOf(fields.skills),
+    });
+  }
+
+  return out;
+}
+
+const agentsReaching = cwd => projectRoots(cwd).flatMap(dir => agentsIn(join(dir, '.claude', 'agents'), 'project'));
+
+/** Why the board may not write a skill or a state in `cwd`, or null: a folder on the board (a chat's, a named project's, a
+ *  pinned one — or the repo holding a chat's worktree), there, never in CLAUDE_DIR. */
+export function writableFolder(cwd) {
+  if (typeof cwd !== 'string' || !isAbsolute(cwd)) return 'no folder';
+  const dir = resolve(cwd);
+
+  if (inClaudeDir(dir)) return 'a folder in Claude Code’s own: the board writes nothing there';
+  const known = [...boardCwds()].some(folder => folder === dir || projectDir(folder) === dir);
+
+  if (!known) return 'not a folder on the board';
+
+  try {
+    if (!statSync(dir).isDirectory()) return 'not a folder';
+  } catch {
+    return 'not there';
+  }
+
+  return null;
+}
+
+/** A file written beside itself and renamed over, so no reader ever finds half of it. */
+function writeOver(file, text) {
+  mkdirSync(dirname(file), { recursive: true });
+  const tmp = `${file}.peix-${process.pid}-${Date.now()}`;
+
+  writeFileSync(tmp, text);
+  renameSync(tmp, file);
+}
+
+/** A skill's state in a folder (2026-12-12): one key of `skillOverrides` in its `.claude/settings.local.json` — the file
+ *  Claude Code's /skills writes too —, read again just before, everything else in it kept. On is no entry. */
+export function setSkillState(cwd, name, state) {
+  const why = writableFolder(cwd);
+
+  if (why) return { code: 400, error: `not set: ${why}` };
+  if (!CALL_NAME.test(String(name || ''))) return { code: 400, error: 'not a skill’s name' };
+  if (!SKILL_STATES.includes(state)) return { code: 400, error: `a state is one of ${SKILL_STATES.join(', ')}` };
+
+  const file = join(resolve(cwd), '.claude', 'settings.local.json');
+  let config = {};
+
+  if (existsSync(file)) {
+    config = jsonAt(file);
+
+    if (!config || typeof config !== 'object' || Array.isArray(config)) {
+      return { code: 409, error: `${file} does not parse: the board writes nothing over it` };
+    }
+  }
+
+  const overrides = {
+    ...(config.skillOverrides && typeof config.skillOverrides === 'object' ? config.skillOverrides : {}),
+  };
+
+  if (state === 'on') delete overrides[name];
+  else overrides[name] = state;
+  const next = { ...config, skillOverrides: overrides };
+
+  if (!Object.keys(overrides).length) delete next.skillOverrides;
+  writeOver(file, `${JSON.stringify(next, null, 2)}\n`);
+  return { code: 200, file, state };
+}
+
+const titleOf = name => name.replace(/-/g, ' ').replace(/^./, letter => letter.toUpperCase());
+
+/** A skill begun in a folder (2026-12-12): its folder and a SKILL.md of two lines and a heading, for you to fill in. */
+export function makeSkill(cwd, name, description) {
+  const why = writableFolder(cwd);
+
+  if (why) return { code: 400, error: `not made: ${why}` };
+
+  if (!SKILL_NAME.test(String(name || ''))) {
+    return { code: 400, error: 'a skill’s name is lowercase letters, digits and hyphens, 64 at most' };
+  }
+
+  const words = String(description || '')
+    .replace(/\s+/g, ' ')
+    .trim();
+
+  if (!words) return { code: 400, error: 'a skill needs a description: it is how Claude knows when to use it' };
+  if (words.length > 1024) return { code: 400, error: 'a description of 1024 characters at most' };
+  const dir = join(resolve(cwd), '.claude', 'skills', name);
+
+  if (existsSync(dir)) return { code: 409, error: `${name} is there already` };
+  const file = join(dir, 'SKILL.md');
+
+  writeOver(file, `---\nname: ${name}\ndescription: ${JSON.stringify(words)}\n---\n\n# ${titleOf(name)}\n\n`);
+  return { code: 201, dir, file };
+}
+
+const sizeOf = dir => {
+  let total = 0;
+
+  for (const entry of readdirSync(dir, { withFileTypes: true, recursive: true })) {
+    if (entry.isFile()) {
+      try {
+        total += statSync(join(entry.parentPath ?? entry.path, entry.name)).size;
+      } catch {
+        // gone while counted: it adds nothing
+      }
+    }
+
+    if (total > COPY_MAX) break;
+  }
+
+  return total;
+};
+
+/** A copy of a skill the board knows into a folder's `.claude/skills` (2026-12-12): yours, claude.ai's or a plugin's
+ *  into a project, or one project's into another. Never over a folder there; never more than COPY_MAX. */
+export function copySkill(fromDir, cwd) {
+  const why = writableFolder(cwd);
+
+  if (why) return { code: 400, error: `not copied: ${why}` };
+  const known = skillsFor([cwd]).skills.find(skill => skill.kind === 'skill' && skill.dir === fromDir);
+
+  const other =
+    !known &&
+    boardFolders()
+      .map(folder => skillsFor([folder]).skills.find(skill => skill.kind === 'skill' && skill.dir === fromDir))
+      .find(Boolean);
+
+  const skill = known || other;
+
+  if (!skill) return { code: 404, error: 'not a skill the board knows' };
+  const dir = join(resolve(cwd), '.claude', 'skills', basename(skill.dir));
+
+  if (skill.scope === 'project' && skill.at.includes(resolve(cwd))) {
+    return { code: 409, error: 'it is this folder’s already' };
+  }
+
+  if (existsSync(dir)) return { code: 409, error: `${basename(skill.dir)} is there already` };
+
+  if (sizeOf(skill.dir) > COPY_MAX) return { code: 413, error: 'over 20 MB: copy it by hand' };
+  mkdirSync(dirname(dir), { recursive: true });
+  cpSync(skill.dir, dir, { recursive: true, errorOnExist: true, force: false, verbatimSymlinks: true });
+  return { code: 201, dir, name: skill.name };
+}
+
+/** The folders on the board, each a repo's own (a worktree's chat counts as its repo's). */
+export const boardFolders = () => [...new Set([...boardCwds()].map(projectDir))];
+
+/** A skill's page: its SKILL.md whole, its frontmatter's fields as written, its files. Only a skill the board lists. */
+export function skillPage(dir, cwds) {
+  const skill = skillsFor(cwds.length ? cwds : boardFolders()).skills.find(known => known.dir === dir);
+
+  if (!skill) return { code: 404, error: 'not a skill the board knows' };
+  let text = '';
+
+  try {
+    text = readFileSync(skill.file, 'utf8').slice(0, SKILL_FILE_MAX);
+  } catch {
+    // gone since it was listed: the page says it has nothing
+  }
+
+  const { fields, body } = skillFront(text);
+
+  return {
+    code: 200,
+    skill,
+    body: body.replace(/^(?:[ \t]*\r?\n)+/, ''),
+    fields: fields || {},
+    files: skill.kind === 'command' ? { files: [], more: 0 } : filesOf(skill.dir),
+    cut: text.length >= SKILL_FILE_MAX,
+  };
+}
+
+// ---- the gallery: what the marketplaces you added offer (2026-12-12) ---------------------------------------------
+// Read from their clones on disk (`known_marketplaces.json` → each `installLocation`'s `.claude-plugin/marketplace.json`),
+// never fetched: a marketplace is as fresh as Claude Code last made it. A plugin whose source is in the clone says what
+// it brings — its skills, agents, commands, hooks, MCP servers, scripts —, one elsewhere only its description.
+const galleryRead = { key: '', value: null };
+
+export function gallery() {
+  const known = jsonAt(join(CLAUDE_DIR, 'plugins', 'known_marketplaces.json')) || {};
+  const installed = jsonAt(join(CLAUDE_DIR, 'plugins', 'installed_plugins.json'))?.plugins || {};
+  const stamps = [];
+
+  for (const market of Object.values(known)) {
+    try {
+      stamps.push(statSync(join(market.installLocation, '.claude-plugin', 'marketplace.json')).mtimeMs);
+    } catch {
+      stamps.push(0);
+    }
+  }
+
+  const key = `${JSON.stringify(Object.keys(known))}:${stamps.join(',')}:${Object.keys(installed).join(',')}`;
+
+  if (galleryRead.key === key) return galleryRead.value;
+
+  const markets = [];
+
+  for (const [name, market] of Object.entries(known)) {
+    const loc = typeof market?.installLocation === 'string' ? market.installLocation : null;
+    const listing = loc && jsonAt(join(loc, '.claude-plugin', 'marketplace.json'));
+
+    if (!listing) {
+      markets.push({ name, plugins: [], missing: true });
+      continue;
+    }
+
+    const plugins = (listing.plugins || [])
+      .filter(plugin => typeof plugin?.name === 'string')
+      .map(plugin => {
+        const local =
+          typeof plugin.source === 'string' && plugin.source.startsWith('./') ? resolve(loc, plugin.source) : null;
+
+        const inside = local && local.startsWith(`${resolve(loc)}${sep}`) && existsSync(local) ? local : null;
+
+        return {
+          name: plugin.name,
+          key: `${plugin.name}@${name}`,
+          description: snippet(stringOf(plugin.description), 400),
+          category: stringOf(plugin.category),
+          author: stringOf(plugin.author?.name),
+          homepage: /^https:\/\//.test(stringOf(plugin.homepage)) ? plugin.homepage : '',
+          installed: !!installed[`${plugin.name}@${name}`],
+          ...(inside ? { brings: bringsOf(inside) } : {}),
+        };
+      });
+
+    markets.push({ name, plugins });
+  }
+
+  galleryRead.key = key;
+  galleryRead.value = { markets };
+  return galleryRead.value;
+}
+
+/** What a plugin in a clone would install: its parts, by name where they have one. */
+function bringsOf(dir) {
+  const count = (sub, test) => {
+    try {
+      return readdirSync(join(dir, sub), { withFileTypes: true }).filter(test).length;
+    } catch {
+      return 0;
+    }
+  };
+
+  const skills = skillsIn(join(dir, 'skills'), 'plugin').map(skill => ({
+    name: skill.name,
+    description: snippet(skill.description, 200),
+    scripts: skill.scripts,
+    shell: skill.shell,
+  }));
+
+  return {
+    skills,
+    agents: count('agents', entry => entry.name.endsWith('.md')),
+    commands: count('commands', entry => entry.name.endsWith('.md')),
+    hooks: existsSync(join(dir, 'hooks')) || !!jsonAt(join(dir, '.claude-plugin', 'plugin.json'))?.hooks,
+    mcp: existsSync(join(dir, '.mcp.json')) || !!jsonAt(join(dir, '.claude-plugin', 'plugin.json'))?.mcpServers,
+    scripts: skills.some(skill => skill.scripts) || existsSync(join(dir, 'bin')) || existsSync(join(dir, 'scripts')),
+  };
+}

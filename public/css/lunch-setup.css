@@ -321,6 +321,10 @@
   #about[open] .alink::after {
     animation: none;
   } /* About's sea holds still and its parts are there at once; the counts show their number (aboutOpen) */
+  .skgt .chev,
+  #log .skcall {
+    transition: none;
+  } /* Skills: a group's chevron turns at once, a use's line lights at once */
   /* a count shows its number: rollIn rolls nothing under reduced motion (REDUCED) */
   .act.tk .tk path {
     animation: none;

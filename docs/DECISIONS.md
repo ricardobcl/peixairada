@@ -22,8 +22,10 @@ the repo.
   chat.
 - (2026-12-12) Home's sea: its sun stays where the piece set it; its rows have no keys; the light half's band is a
   dusk strip, judged by eye. `docs/shots/home-dark.webp` is the old home.
-- (2026-12-12) Graphite, the board's tooltip box and About were not looked at in the app, nor by `npm run perf`. A
-  disabled button keeps the system's tooltip (it gets no pointer events).
+- (2026-12-12) Skills: whether a running chat takes a `skillOverrides` change without a restart is untested; a plugin
+  installed through Claude's Bash may want `-y`.
+- (2026-12-12) Graphite, the board's tooltip box, About and Skills were not looked at in the app, nor by `npm run
+  perf`. A disabled button keeps the system's tooltip (it gets no pointer events).
 
 - (2026-12-12) The drawers on the GPU are off at first, to be tried on real work before they are the default. Open: what
   a real crash of WebKit's GPU process does (only a context lost by hand is tested), and a drawer whose context was lost
@@ -95,7 +97,7 @@ the repo.
 
 ## Decided against
 
-- (2026-12-12) The overview (⌥⌘A): taken out. Home says what wants you and Space shows every chat.
+- (2026-12-12) The overview (⌥⌘A): taken out. Home says what wants you and Space shows every chat; ⌥⌘A is Skills.
 - (2026-12-12) A chip on the card and a count on the status bar for what runs behind the turn: the card's light says it.
 - (2026-12-12) A button for Space: Settings › Space's switch and ⌥⌘X are enough.
 - (2026-12-12) An inbox filter, and home's facts (version, counts, plan, Mac, theme): home is the inbox, and the status
@@ -240,6 +242,8 @@ the repo.
 
 ## Standing decisions
 
+- (2026-12-12) Under `~/.claude` the board writes nothing, Skills included: a skill of yours, a copy or a move home
+  and a plugin install are each a chat you watch.
 - (2026-12-12) A part outside the core uses hooks and slots, and the core names none of it (Graphite first).
 - (2026-12-12) "Wants you" has one meaning (`wantsWhy`): asking, your move, back, a new reply; never a muted, done or
   hidden chat.

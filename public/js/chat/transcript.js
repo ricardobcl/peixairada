@@ -285,8 +285,8 @@ const toolGroupHtml = run =>
   `<details class="toolgroup"><summary>${toolSummaryHtml(run)}</summary>${run.map(entry => entryHtml(entry)).join('')}</details>`;
 
 /** An agent's call (2026-11-02): a line of its own, out of the fold, the way back to its transcript long after its row has left the
- *  card. An Agent call has it from the start and the result ties it (agCallTie); a forked Skill's call stays in its run, and its
- *  result, the first to say an agent was started, is the line. `said`: what the call says it is for. */
+ *  card. An Agent call has it from the start and the result ties it (agCallTie); a forked Skill's call is a skill's line
+ *  (skCallHtml, 2026-12-12), and its result, the first to say an agent was started, is the line. `said`: what the call says it is for. */
 function agCallHtml(entry, said) {
   const agent = entry.agent;
   const who = agent?.name || entry.who;
@@ -313,7 +313,7 @@ function agCallTie(el, entry) {
 // tool calls still growing at the end has its new rows appended and its summary written again (2026-10-03; the whole
 // <details> was drawn again on every push before, a turn's worth of rows parsed and linkified per push), its open
 // state kept. Another chat, or another list (a fetch hands the page a new array), starts the log over.
-const logView = { arr: null, n: 0, run: [], group: null, drawnRun: 0, agCalls: new Map() };
+const logView = { arr: null, n: 0, run: [], group: null, drawnRun: 0, agCalls: new Map(), skCalls: new Map() };
 const REVEAL_GAP = 45;
 
 function reveal(msg) {
@@ -403,6 +403,7 @@ function renderLog() {
       group: null,
       drawnRun: 0,
       agCalls: new Map(),
+      skCalls: new Map(),
       fresh: 0,
       dayKey: new Date().toDateString(),
       lastWho: null,
@@ -465,6 +466,16 @@ function renderLog() {
   };
 
   for (const entry of state.entries.slice(logView.n)) {
+    // a skill used (2026-12-12): Claude's call or your /name, a line of its own — its page a click away (skill-new.js)
+    if ((entry.kind === 'tool_use' && entry.name === 'Skill') || entry.kind === 'skill') {
+      runEnds();
+      if (entry.toolUseId) logView.skCalls.set(entry.toolUseId, entry.args || '');
+      add(htmlNodes(skCallHtml(entry), cwd));
+      continue;
+    }
+
+    if (entry.kind === 'tool_result' && logView.skCalls.has(entry.toolUseId) && !entry.agent) continue; // its "Launching skill" says nothing the line does not
+
     if (entry.kind === 'tool_use' && entry.name === 'Agent') {
       runEnds();
       const fragment = htmlNodes(agCallHtml(entry, entry.text), cwd);
@@ -482,7 +493,9 @@ function renderLog() {
     }
 
     if (entry.kind === 'tool_result' && entry.agent) {
-      const said = logView.run.find(earlier => earlier.toolUseId === entry.toolUseId)?.args;
+      const said =
+        logView.run.find(earlier => earlier.toolUseId === entry.toolUseId)?.args ??
+        logView.skCalls.get(entry.toolUseId); // a forked skill's words: its call is a line of its own
 
       runEnds();
       add(htmlNodes(agCallHtml(entry, said), cwd));

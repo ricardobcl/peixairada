@@ -1,0 +1,62 @@
+// Routes: skills (2026-12-12, night, later still) — what chats can reach, how they used it, a state, a skill begun or
+// copied into a folder, the marketplaces' offer.
+import { json, jsonBody, NEXT } from '../http.mjs';
+import { copySkill, gallery, makeSkill, setSkillState, skillPage, skillsFor } from '../skills.mjs';
+import { chatSkills, scanSkills, skillUsage } from '../skills-usage.mjs';
+
+const cwdsOf = url => url.searchParams.getAll('cwd').filter(cwd => cwd.startsWith('/'));
+
+/** Skills: the list, a page, the uses, a state, a new one, a copy, the gallery. */
+export async function skillRoutes(req, res, url, path) {
+  let match;
+
+  if (req.method === 'GET' && path === '/api/skills') return json(res, 200, skillsFor(cwdsOf(url))); // ?cwd=… each folder the list is for
+
+  if (req.method === 'GET' && path === '/api/skills/page') {
+    // one skill's SKILL.md, fields and files — a folder the list named, nothing else
+    const result = skillPage(url.searchParams.get('dir') || '', cwdsOf(url));
+
+    return json(res, result.code, result.error ? { error: result.error } : result);
+  }
+
+  if (req.method === 'GET' && path === '/api/skills/usage') {
+    // every transcript's uses, read on first ask and then as they grow: `wait` holds the answer till the read is done
+    const reading = scanSkills();
+
+    if (url.searchParams.get('wait')) await reading;
+    return json(res, 200, skillUsage());
+  }
+
+  if (req.method === 'GET' && (match = path.match(/^\/api\/sessions\/([\w-]+)\/skills$/))) {
+    await scanSkills();
+    return json(res, 200, chatSkills(match[1]));
+  }
+
+  if (req.method === 'PUT' && path === '/api/skills/state') {
+    // a skill's state in a folder: skillOverrides in its .claude/settings.local.json
+    const body = await jsonBody(req);
+    const result = setSkillState(body.cwd, body.name, body.state);
+
+    return json(res, result.code, result.error ? { error: result.error } : result);
+  }
+
+  if (req.method === 'POST' && path === '/api/skills') {
+    // a skill begun in a folder: its SKILL.md, for you to write
+    const body = await jsonBody(req);
+    const result = makeSkill(body.cwd, body.name, body.description);
+
+    return json(res, result.code, result.error ? { error: result.error } : result);
+  }
+
+  if (req.method === 'POST' && path === '/api/skills/copy') {
+    // a skill the board knows, copied into a folder's .claude/skills
+    const body = await jsonBody(req);
+    const result = copySkill(body.dir, body.cwd);
+
+    return json(res, result.code, result.error ? { error: result.error } : result);
+  }
+
+  if (req.method === 'GET' && path === '/api/skills/gallery') return json(res, 200, gallery()); // the marketplaces you added, from their clones
+
+  return NEXT;
+}

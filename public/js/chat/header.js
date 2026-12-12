@@ -254,6 +254,9 @@ function renderHead(session) {
     session.file
       ? `<button class="hmi" id="branchBtn" title="A copy of this chat in a drawer of its own — claude --resume --fork-session; this one goes on as it is">${ICON.branch}<span class="lbl">branch from here</span><span class="k"></span></button>`
       : '',
+    session.file
+      ? `<button class="hmi" id="skillFromBtn" title="A new chat reads this one and drafts a skill of what worked — you see it before anything is written">${ICON.book}<span class="lbl">make a skill from it</span><span class="k"></span></button>`
+      : '',
     linkMenuHtml(session), // the chats tied to it: merged, folded, branched (2026-10-31)
     session.cwd
       ? `<button class="hmi" id="webBtn" title="${onVim() ? VIM_TIP : WEB_TIP}">${onVim() ? ICON.vim : ICON.vscode}<span class="lbl">${inEdName()}</span><span class="k">⌥⌘E</span></button>`
@@ -493,6 +496,15 @@ function renderHead(session) {
     bb.onclick = () => {
       menu.close();
       branchChat(session);
+    };
+  }
+
+  const skb = $('#skillFromBtn');
+
+  if (skb) {
+    skb.onclick = () => {
+      menu.close();
+      skNewOpen({ mode: 'chat', chat: session.id });
     };
   }
 

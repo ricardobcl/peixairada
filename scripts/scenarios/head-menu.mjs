@@ -48,6 +48,7 @@ export default async function (ctx) {
       'chgBtn',
       'tvBtn',
       'branchBtn',
+      'skillFromBtn',
       'webBtn',
       'muteBtn',
       'prioBtn',
@@ -57,7 +58,7 @@ export default async function (ctx) {
       'detailsBtn',
       'settingsBtn',
     ],
-    "the actions, by their own ids — the pin (2026-11-25), the snooze (2026-11-24), the changes (2026-10-10), the timeline (2026-10-17), branch from here (2026-10-31), the mute (2026-11-02), done for good on a chat with PRs (2026-10-11), the lid's row is the status bar's while it is on (2026-10-09), the settings last, no { } since long code is always folded (2026-09-28), no open in VS Code (2026-09-29)",
+    "the actions, by their own ids — the pin (2026-11-25), the snooze (2026-11-24), the changes (2026-10-10), the timeline (2026-10-17), branch from here (2026-10-31), a skill from it (2026-12-12), the mute (2026-11-02), done for good on a chat with PRs (2026-10-11), the lid's row is the status bar's while it is on (2026-10-09), the settings last, no { } since long code is always folded (2026-09-28), no open in VS Code (2026-09-29)",
   );
 
   ctx.assert.ok(

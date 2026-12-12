@@ -13,6 +13,7 @@ import { keyRoutes } from './routes/key.mjs';
 import { machineRoutes, usageRoute } from './routes/machine.mjs';
 import { pageRoute, vendorRoute } from './routes/page.mjs';
 import { setupRoutes } from './routes/setup.mjs';
+import { skillRoutes } from './routes/skills.mjs';
 import { shellRoute, startRoutes, terminalRoutes } from './routes/terminals.mjs';
 import { attachTermSocket } from './terminals/socket.mjs';
 import { setLastTouchAt } from './update.mjs';
@@ -55,6 +56,7 @@ const ROUTES = [
   setupRoutes,
   terminalRoutes,
   editorRoutes,
+  skillRoutes,
   eventRoutes,
 ];
 

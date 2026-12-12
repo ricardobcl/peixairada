@@ -2295,6 +2295,13 @@ document.addEventListener(
       dlg.close();
       took = true;
     } else if (
+      skillsOn() &&
+      !(/** @type {Element} */ (event.target).closest?.('input, textarea, select, [contenteditable], .tbody'))
+    ) {
+      skClose();
+      took = true;
+    } // Skills gives the column back (2026-12-12); its box empties first (skills.js)
+    else if (
       state.paneVisible &&
       !(/** @type {Element} */ (event.target).closest?.('input, textarea, select, [contenteditable], .tbody'))
     ) {

@@ -1,5 +1,6 @@
 // A transcript line folded into its chat: its status, the last tool call, its entries, a turn's end
 // and why it stopped.
+import { basename } from 'node:path';
 import { MAX_ENTRIES } from '../env.mjs';
 import { agentNamed, noteAgentNotices } from '../agents/rows.mjs';
 import { noteMateType, SPAWN_TOOLS } from '../agents/team.mjs';
@@ -28,6 +29,9 @@ import {
   toolResultSnippet,
 } from './text.mjs';
 import { noteWakeCall, startWake, WAKE_TOOLS, wakeFired } from '../wakes.mjs';
+
+const SKILL_BASE_RE = /^Base directory for this skill:\s*(\S[^\n]*)/; // a skill's SKILL.md as it comes into the chat
+const COMMAND_RE = /<command-name>\/([^<\s]+)<\/command-name>/;
 
 function setStatus(session, status, ts) {
   if (session.status !== status) {
@@ -304,6 +308,26 @@ export function fold(session, line) {
       const fired = line.turnOrigin === 'scheduled' && wakeFired(session, ts); // a wake-up it set itself went off (2026-10-31): its prompt is a meta line
 
       if (line.usageLimitNote) session.wrapUp = line.usageLimitNote === 'wrap_up' ? ts : null; // a plan limit's grace, or its end (2026-12-01; wrapStop)
+
+      if (line.isMeta && !line.sourceToolUseID) {
+        // a skill you typed (2026-12-12): the command's line is dropped as synthetic; its SKILL.md coming in, meta, says
+        // which folder — a line of its own, as Claude's own pick is its Skill call's
+        const base = SKILL_BASE_RE.exec(textOf(line.message?.content).trimStart());
+
+        if (base) {
+          pushEntry(session, {
+            role: 'user',
+            kind: 'skill',
+            name: session.lastCommand || basename(base[1].trim()),
+            dir: base[1].trim(),
+            ts,
+          });
+
+          session.lastCommand = null;
+          return true;
+        }
+      }
+
       if (line.isMeta || line.isCompactSummary) return fired;
       const content = line.message?.content;
       const blocks = Array.isArray(content) ? content : null;
@@ -349,6 +373,9 @@ export function fold(session, line) {
       }
 
       const raw = textOf(content);
+      const command = COMMAND_RE.exec(raw);
+
+      if (command) session.lastCommand = command[1]; // the name a typed skill was called by (below, its folder's line)
 
       if (raw.startsWith('[Request interrupted')) {
         pushEntry(session, { role: 'user', kind: 'interrupt', text: raw, ts });

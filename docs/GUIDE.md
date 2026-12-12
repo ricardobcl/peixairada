@@ -162,6 +162,23 @@ and a click on one flips it. The PR list under the header is as tall as you drag
 
 <p align="center"><img width="420" src="shots/changes-dark.webp" alt="The chat's changes beside Claude: the uncommitted diff of the file it edited, Commit… and Push above it"><br><sub>⌥⌘D — the diff of what Claude just did, the list hidden for the room (⌥⌘B)</sub></p>
 
+## Skills
+
+⌥⌘A (the book on Graphite's rail) puts every skill your chats can reach in the chat list's place: this project's,
+yours (`~/.claude/skills`), claude.ai's, your plugins', and Claude Code's own — folded, since it is there for every
+chat. A name yours takes from the project's is struck through. Each row's dot is its state here; a line of bars is when it
+was used. A skill's page has its SKILL.md, its files (a script says so), the chats that used it — each opens at the
+turn —, whether Claude picks it or only you type it, the agents that preload it and what its line costs in every
+chat's context; the four states (on, name only, `/` only, off) set it for the project, in its
+`.claude/settings.local.json` — the file Claude Code's `/skills` writes. **Cost** shows each folder's listing against
+Claude Code's budget; **Gallery**, what the marketplaces you added offer, with what each plugin brings — installing is a
+chat that runs `claude plugin install`, so you see it. **New** makes one: described, and a chat writes it with
+skill-creator; from a chat, which a new chat reads to draft one (a card's menu and the chat's ··· have *Make a skill
+from it*); or blank, its folder and SKILL.md in the project, opened in your editor. Anything under `~/.claude` — a
+skill of yours, a copy or a move home — is a chat you watch: the board writes there nothing. A skill used shows as a
+line in the transcript, its page a click away; Graphite's properties list the ones a chat used. Esc or ⌥⌘A again
+gives the chat back.
+
 ## Make it yours
 
 Every look is in Settings › Appearance and Chat list (⌘,), or a key: the chat list hidden and the chat the whole width
@@ -272,6 +289,7 @@ in, so a story reaches it through the Slack channel, as a colleague's screenshot
 | ⌥⌘B | hide the chat list, and show it again |
 | ⌥⌘L | the launcher: chats, projects, PRs, tickets, actions, switches |
 | ⌥⌘D · ⌥⌘0 | this chat's changes · home |
+| ⌥⌘A | Skills, in the chat list's place: every skill your chats can reach, by where it lives · its page, its state here, the chats that used it · Cost, Gallery, New · esc or again, back to the chat |
 | ⌥⌘X | Space, in the chat list's place: every chat as a node of its agents, filtered by state · ★ in a node's corner (or F) puts it first, with its own chip on top · ✓ in its other corner (or D) ticks it done · a pill on its edge counts its open PRs, pointed at their list, a click opens one beside the chat · ⌘F finds a chat by title, folder, agents or PRs · a node asking you has a pill: its question and answers open from it, a number or a click answers · right-click a node for the card's menu · its title, pointed at, its chat's card · a quiet one fades, its age beside its folder · tied chats joined by a line · State, Project or Last word on top lays the nodes out · in ⌘F, `is:ready`, `pr:changes`, `@security`, `#storefront` are filters · the arrows go by the grid · ⇧-click or ⇧-arrows choose several, a bar ticks, stars or mutes them · the pointer on an agent shows its card · Settings › Space: its switch (it has no button), the sky, its falling stars, planets and comets, the card, the pods · a click opens the chat on the right, its × closes it · ⌘+ ⌘− zoom the nodes · ⌥⌘B back to the list |
 | ⌥⌘M | lunch: today's menus, on a chalkboard |
 | ⌥⌘Y | the theme |

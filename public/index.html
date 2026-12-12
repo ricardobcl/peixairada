@@ -58,6 +58,7 @@
 <!--#include file="css/card-drag.css" -->
 <!--#include file="css/inset.css" -->
 <!--#include file="css/space.css" -->
+<!--#include file="css/skills.css" -->
 <!--#include file="css/dialogs.css" -->
 <!--#include file="css/theme-maker.css" -->
 <!--#include file="css/tour.css" -->
@@ -91,6 +92,12 @@
     <aside class="spside" id="spside" hidden aria-label="The open chat's agents"></aside>
   </section>
   <div id="spdiv" hidden role="separator" aria-orientation="vertical" aria-label="Drag to size Space and the chat" title="Drag to size Space and the chat"></div>
+  <section id="skills" hidden aria-label="Skills — every skill your chats can reach">
+    <div class="skhd" id="skhd"><h1>Skills</h1><span class="n"></span><span class="skscope"></span><span class="grow"></span><button type="button" class="skbtn" id="skBudget" aria-pressed="false" title="What the listing costs: each skill's line in every chat's context">Cost</button><button type="button" class="skbtn" id="skGallery" aria-pressed="false" title="Gallery — what the marketplaces you added offer">Gallery</button><button type="button" class="skbtn pri" id="skNew" title="A new skill — described to Claude, learnt from a chat, or begun blank in a project">New</button></div>
+    <div class="skfind"><svg class="ic st" viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="4.3"/><path d="m10.3 10.3 3.2 3.2"/></svg><input type="search" id="skq" placeholder="name, words, what it does" autocomplete="off" spellcheck="false" aria-label="Find a skill"><kbd>⌘F</kbd></div>
+    <div class="sklist" id="sklist" role="listbox" aria-label="Skills, by where each lives"></div>
+  </section>
+  <section id="skpage" hidden aria-label="The skill"></section>
   <section id="chat">
     <div class="shead" id="shead"><h2>Home</h2><button class="hmore" id="noChatMore" title="Settings · ⌘,"></button></div>
     <div id="prlist" hidden></div>
@@ -285,6 +292,7 @@
   </div>
 </dialog>
 <dialog id="hmenu" aria-label="This chat's actions"></dialog>
+<dialog id="sknew" aria-label="A new skill"></dialog>
 <dialog id="ctxm" aria-label="Actions"></dialog>
 <dialog id="lookPop" aria-label="This chat's icon and colour">
   <div class="lkseg" id="lkSeg" role="group" aria-label="Whose colour"></div>
@@ -481,6 +489,9 @@
 <!--#include file="js/space/constellations.js" -->
 <!--#include file="js/space/zoom.js" -->
 <!--#include file="js/space/several.js" -->
+<!--#include file="js/skills/skills.js" -->
+<!--#include file="js/skills/skill-page.js" -->
+<!--#include file="js/skills/skill-new.js" -->
 <!--#include file="js/home/state.js" -->
 <!--#include file="js/home/sea-picture.js" -->
 <!--#include file="js/home/sea.js" -->
