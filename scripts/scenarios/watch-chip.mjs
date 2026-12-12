@@ -1,8 +1,9 @@
-// A watching card is the node it was through its monitor's events and the clock (2026-10-14): the chip's tooltip — what
-// is running, the time left, how many events — was in the card's markup, so every event and every minute drew the card
-// anew (the cards are reconciled by their markup). It is written after the draw now, as an age is. What this checks:
-// a chat with a monitor that has reported once; an event more keeps the card's node and its tooltip counts two; the
-// header's chip of the open chat says the same and counts the next; the status bar counts it by the same mark.
+// A watching card is the node it was through its monitor's events and the clock (2026-10-14): what runs behind the turn
+// — what it is, the time left, how many events — is written after the draw, as an age is, never in the card's markup,
+// which every event and every minute would draw anew (the cards are reconciled by their markup). Since 2026-12-12 the
+// card wears no chip for it and the status bar no count: the card's light says that something runs, and its live line
+// the newest event. What this checks: a chat with a monitor that has reported once; neither chip nor count; an event
+// more keeps the card's node and is its line; the open chat's header chip counts two, then the next.
 import { spawn } from 'node:child_process';
 import { appendFileSync } from 'node:fs';
 import { makeFixture, replyLines, taskNoteLine, toolLines } from '../fixture.mjs';
@@ -53,7 +54,7 @@ export default async function (ctx) {
     ]);
 
     const card = `document.querySelector('#slist > .card[data-id="${chat.id}"]')`;
-    const tip = `${card}?.querySelector('.chip.watch')?.title`;
+    const line = `${card}?.querySelector('.state.live')?.textContent.trim()`;
 
     const event = text =>
       appendFileSync(
@@ -69,46 +70,30 @@ export default async function (ctx) {
         )}\n`,
       );
 
-    await ctx.waitFor(`${card}?.classList.contains('watching') && !!${tip}`, {
-      what: 'the watching card and its chip',
+    await ctx.waitFor(`${card}?.classList.contains('watching') && ${line} === 'Build: pass'`, {
+      what: 'the watching card and its newest event',
     });
 
-    // the status bar counts it by the card's mark, the word out of sight (2026-10-27)
-    out.bar = await ctx
-      .evaluate(
-        `(b => b && JSON.stringify({ mark: b.querySelector('svg.ic')?.innerHTML === ${card}.querySelector('.chip.watch svg.ic')?.innerHTML,
-      shown: [...b.childNodes].filter(n => !n.classList?.contains('vh')).map(n => n.textContent).join('').trim(), said: b.textContent.trim(), color: getComputedStyle(b).color === getComputedStyle(${card}.querySelector('.chip.watch')).color }))(document.querySelector('#sbLeft .mons'))`,
-      )
-      .then(JSON.parse);
-
-    ctx.assert.deepEqual(
-      out.bar,
-      { mark: true, shown: '1', said: '1 watching', color: true },
-      `the bar's watching: ${JSON.stringify(out.bar)}`,
+    // no chip on the card, no count on the bar: the light says it (2026-12-12)
+    out.marks = await ctx.evaluate(
+      `({ chip: !!${card}.querySelector('.chip.watch'), bar: !!document.querySelector('#sbLeft .mons') })`,
     );
+
+    ctx.assert.deepEqual(out.marks, { chip: false, bar: false }, 'no chip and no count');
 
     await ctx.settle();
 
     await ctx.shot(
-      'bar',
+      'card',
       await ctx.evaluate(
-        `(r => ({ x: r.left, y: r.top - 6, width: Math.min(420, r.width + 8), height: r.height + 12, scale: 2 }))(document.querySelector('#sbLeft').getBoundingClientRect())`,
+        `(r => ({ x: r.left - 4, y: r.top - 4, width: r.width + 8, height: r.height + 8, scale: 2 }))(${card}.getBoundingClientRect())`,
       ),
     );
 
-    await ctx.settle();
-    out.before = await ctx.evaluate(`(window.__wcard = ${card}, ${tip})`);
-
-    ctx.assert.match(
-      out.before,
-      /^monitor: CI checks on PR #382 · \d+m left · 1 event$/,
-      `the chip's tooltip: ${out.before}`,
-    );
-
+    await ctx.evaluate(`window.__wcard = ${card}`);
     event('Tests: 212 passed');
-    await ctx.waitFor(`/ · 2 events$/.test(${tip} || '')`, { what: 'the tooltip counting the new event' });
+    await ctx.waitFor(`${line} === 'Tests: 212 passed'`, { what: 'the line saying the new event' });
     await ctx.settle();
-    out.after = await ctx.evaluate(tip);
 
     ctx.assert.ok(
       await ctx.evaluate(`window.__wcard.isConnected && ${card} === window.__wcard`),
@@ -118,9 +103,12 @@ export default async function (ctx) {
     // the header's chip, the open chat's
     await ctx.openChat(chat.id);
 
-    await ctx.waitFor(`/ · 2 events$/.test(document.querySelector('#shead .chip.watch')?.title || '')`, {
-      what: "the header's chip and its tooltip",
-    });
+    await ctx.waitFor(
+      `/^monitor: CI checks on PR #382 · \\d+m left · 2 events$/.test(document.querySelector('#shead .chip.watch')?.title || '')`,
+      {
+        what: "the header's chip and its tooltip",
+      },
+    );
 
     event('Lint: clean');
 

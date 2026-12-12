@@ -531,7 +531,6 @@ code.icode {
 #sessions[data-hide~='tab'] .card .top .repo,
 #sessions[data-hide~='branch'] .card .top .chip.wtb,
 #sessions[data-hide~='where'] .card .top .chip:is(.elsewhere, .vsc, .rival),
-#sessions[data-hide~='watch'] .card .trow .chip.watch,
 #sessions[data-hide~='fable'] .card .trow .fable,
 #sessions[data-hide~='unread'] .card .trow .badge,
 #sessions[data-hide~='move'] .card .state:is(.prmove, .prans),

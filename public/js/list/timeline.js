@@ -373,11 +373,11 @@ const minsLeft = iso => {
 const taskLine = task =>
   `${task.kind === 'monitor' ? 'monitor' : 'background'}: ${task.what || '(no description)'}${task.until ? ` · ${minsLeft(task.until)}` : ''}${task.events ? ` · ${task.events} event${task.events === 1 ? '' : 's'}` : ''}`;
 
-/** One chip for everything still running behind the turn. With one task it says *what* — the description the
- *  call gave it, which is the answer to "something is running here, but what?" and was a tooltip before
- *  (2026-09-21). With
- *  more, it counts them by kind. The tooltip is the full list either way, with the time left and the events — written
- *  by fillAges after the draw (2026-10-14): in the markup, every event and every minute drew the card anew. */
+/** One chip for everything still running behind the turn, in the open chat's header. With one task it says *what* —
+ *  the description the call gave it, which is the answer to "something is running here, but what?" and was a tooltip
+ *  before (2026-09-21). With more, it counts them by kind. The tooltip is the full list either way, with the time left
+ *  and the events — written by fillAges after the draw (2026-10-14). On a card no more (2026-12-12): the watching
+ *  light round it says that something runs, and its live line the newest event. */
 function taskChip(session) {
   const tasks = session.tasks || [];
 

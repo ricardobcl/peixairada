@@ -296,8 +296,8 @@ export default async function (ctx) {
 
     ctx.assert.deepEqual(
       card('Watching CI').chips,
-      ['monitor · CI checks on PR #382'],
-      '…and says what is running, not merely that something is',
+      [],
+      '…and wears no chip for it: its light says it (2026-12-12; the header says what runs)',
     );
 
     ctx.assert.equal(card('Three agents out').lights, '3', 'one light per sub-agent');
@@ -344,11 +344,7 @@ export default async function (ctx) {
       "…at the work pace: every rule sets every variable, or the monitor's 6s leaks into it",
     );
 
-    ctx.assert.deepEqual(
-      card('Both at once').chips,
-      ['monitor · the deploy run'],
-      '…while the chip still says what is running',
-    );
+    ctx.assert.deepEqual(card('Both at once').chips, [], '…and no chip for the monitor (2026-12-12)');
 
     // ---- the ring keeps its place across a render (2026-09-27) ----
     // Every SSE update rebuilds the cards, and a CSS animation starts over on a new node: the light jumped back to

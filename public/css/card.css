@@ -612,8 +612,8 @@
   color: var(--working-ink);
   background: color-mix(in srgb, var(--working) 16%, transparent);
 }
-/* a monitor or a background command the harness is still running: the same chip in the watch colour, with the
-     radar mark — it says *something is running here*, next to the agents chip that says *Claude is* */
+/* a monitor or a background command the harness is still running: a chip in the watch colour, with the radar mark —
+     it says *something is running here*. The open chat's header alone wears it (2026-12-12): a card has its light. */
 .chip.watch {
   display: inline-flex;
   align-items: center;
@@ -630,12 +630,6 @@
   height: 11px;
   flex: none;
 }
-/* On a card it shares the title's row, so it takes at most half of it and the title keeps the rest. */
-.card .trow .chip.watch {
-  margin-top: 3px;
-  max-width: 50%;
-  line-height: 12px;
-} /* as tall as the agents' chip: inside the title's row */
 .shead .chip.watch {
   flex: 1 1 0;
   min-width: 64px;

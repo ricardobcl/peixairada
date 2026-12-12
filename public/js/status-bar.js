@@ -756,7 +756,6 @@ function renderBar() {
 
   const ask = countOf(askingLoud);
   const askWait = ask ? waitWord(Date.now() - Math.min(...all.filter(askingLoud).map(askedAt))) : ''; // the longest wait (2026-11-01, round XIX's S4)
-  const mons = all.reduce((total, session) => total + (session.alive ? (session.tasks || []).length : 0), 0);
 
   // the connection is the fish alone (2026-10-27; *connected* beside it before), its colour the state: green on the
   // stream, amber belly-up while it tries again, red when the server turned it away (the lock's) — the words out of sight
@@ -768,21 +767,16 @@ function renderBar() {
 
   const left = [
     `<button class="seg conn${link[0]}${bar.back ? ' back' : ''}" title="${link[2]} — click for the About box">${FISH_LOGO()}<span class="vh">${link[1]}</span></button>`,
-    // the live chats and the drawers and shells went (2026-10-11, later); what waits on you and what is watching stay,
-    // each only while there is one — in the words the lanes use (2026-10-12: *asking*, *N monitors* before); what is
-    // watching is the card's mark and its count (2026-10-27), the word out of sight. Next, which named what to read too,
-    // went (2026-11-25): the questions' count is back on its own.
+    // the live chats and the drawers and shells went (2026-10-11, later); what waits on you stays, only while there is
+    // one — in the words the lanes use (2026-10-12: *asking* before). Next, which named what to read too, went
+    // (2026-11-25): the questions' count is back on its own. What is watching went too (2026-12-12): each card's light
+    // says it.
     ...(ask
       ? [
           `<button class="seg ask" title="Chats waiting on your answer${askWait ? `, the longest ${askWait}` : ''} — a click opens the next one, longest wait first"><em>${rn('asking', ask)} asking${askWait ? ` · ${askWait}` : ''}</em></button>`,
         ]
       : []),
     ...muteSeg(),
-    ...(mons
-      ? [
-          `<span class="seg mons" title="${mons} monitor${mons > 1 ? 's' : ''} and background commands running">${ICON.watch}${rn('mons', mons)}<span class="vh"> watching</span></span>`,
-        ]
-      : []),
   ];
 
   for (const clone of state.clones.values()) {

@@ -76,7 +76,7 @@ export default async function (ctx) {
 
   assert.equal(
     parts,
-    'age agents branch fable limit live move nap pin prs rounds tab tick tickets tokens unread watch where', // the tokens and the limit 2026-11-29
+    'age agents branch fable limit live move nap pin prs rounds tab tick tickets tokens unread where', // the tokens and the limit 2026-11-29
     'every part on it',
   );
 
@@ -130,7 +130,6 @@ export default async function (ctx) {
     tab: ['.top', 'span', 'repo'],
     branch: ['.top', 'span', 'chip wtb'],
     where: ['.top', 'span', 'chip elsewhere'],
-    watch: ['.trow', 'span', 'chip watch'],
     fable: ['.trow', 'span', 'fable'],
     unread: ['.trow', 'span', 'badge'],
     move: ['', 'div', 'state prmove'],

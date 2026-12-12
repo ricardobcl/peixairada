@@ -332,7 +332,7 @@ if (Array.isArray(prefs.cardParts)) {
   if (!prefs.cardPartsSeen) prefs.cardParts.push('agents');
 
   if (prefs.cardPartsSeen < 2) {
-    prefs.cardParts.push('tab', 'branch', 'where', 'watch', 'fable', 'unread', 'move', 'live');
+    prefs.cardParts.push('tab', 'branch', 'where', 'fable', 'unread', 'move', 'live');
   }
 
   if (prefs.cardPartsSeen < 3 && !prefs.cardParts.includes('nap')) prefs.cardParts.push('nap');

@@ -161,13 +161,3 @@
 #sbar .conn.lost .logo .fishg g {
   fill: var(--needs);
 }
-/* what is watching: the card's mark and the count, in the watch colour (2026-10-27) */
-#sbar .seg.mons {
-  gap: 4px;
-  color: var(--watch);
-  font-weight: 600;
-}
-#sbar .mons .ic {
-  width: 12px;
-  height: 12px;
-}

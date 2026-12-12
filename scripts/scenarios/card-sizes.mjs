@@ -117,7 +117,7 @@ export default async function (ctx) {
       what: "the five chats and the fixture's two",
     });
 
-    await ctx.waitFor(`!!document.querySelector('#slist > .card .trow .chip.watch')`, { what: 'the watching chip' });
+    await ctx.waitFor(`!!document.querySelector('#slist > .card.watching')`, { what: 'the watching card' });
     await ctx.waitFor(`!!document.querySelector('#slist > .card.asking')`, { what: 'the asking card' });
 
     // compact, the board's own default
@@ -249,15 +249,7 @@ export default async function (ctx) {
       `[...new Set([...document.querySelectorAll('#slist > .card')].map(c => c.getBoundingClientRect().height))]`,
     );
 
-    ctx.assert.equal(exact.length, 1, `to the fraction, the watching chip's too: ${exact}`);
-
-    ctx.assert.equal(
-      await ctx.evaluate(
-        `(c => c.getBoundingClientRect().bottom <= c.closest('.trow').getBoundingClientRect().bottom)(document.querySelector('#slist > .card .trow .chip.watch'))`,
-      ),
-      true,
-      'the chip inside its row',
-    );
+    ctx.assert.equal(exact.length, 1, `to the fraction, the watching card's too: ${exact}`);
 
     ctx.assert.equal(out.even.cards['Asking you'].ask, false, "the question is left to the card's blinking edge");
 

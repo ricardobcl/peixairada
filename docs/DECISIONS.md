@@ -88,6 +88,7 @@ the repo.
 ## Decided against
 
 - (2026-12-12) The overview (⌥⌘A): taken out. Home says what wants you and Space shows every chat.
+- (2026-12-12) A chip on the card and a count on the status bar for what runs behind the turn: the card's light says it.
 - (2026-12-12) An inbox filter, and home's facts (version, counts, plan, Mac, theme): home is the inbox, and the status
   bar and About have the facts.
 - (2026-12-11) A game on the board (⌥⌘Z's Zé, and his walk along All caught up): taken out to keep the board simple.
