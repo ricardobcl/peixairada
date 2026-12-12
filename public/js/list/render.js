@@ -102,21 +102,34 @@ const waitWord = ms => {
 // Neither a snoozed chat (2026-11-24, round XXX's W4) nor, in focus, a chat out of Top priority but for its question (F3).
 const quietNow = session => asleep(session) || (prioFocus() && !inPrio(session));
 
+/** Why a chat wants you, or null (2026-12-12) — one meaning for the Dock's badge, the page's title and whatever lists
+ *  what wants you: `k` is `ask` (a question), `move` (a PR at your move), `back` (from a snooze) or `reply` (one since
+ *  you last looked), the first that holds; `rank` their order, `at` since when (ISO), `pr` the move's. Never a chat
+ *  ticked done, muted or out of sight; nor, but for its question, one snoozed or out of focus. */
+function wantsWhy(session) {
+  if (!session || !visible(session) || session.done || session.muted) return null;
+  if (asking(session)) return { k: 'ask', rank: 0, at: new Date(askedAt(session)).toISOString() };
+  if (quietNow(session)) return null;
+
+  const pr = session.forGood
+    ? null
+    : (session.prs || []).find(one => one.turn?.you && (one.state === 'open' || one.state === 'draft' || !one.state));
+
+  if (pr) return { k: 'move', rank: 1, at: pr.turn.movedAt || pr.turn.at || '', pr };
+  if (back(session)) return { k: 'back', rank: 2, at: session.wokeAt };
+  if (replied(session)) return { k: 'reply', rank: 3, at: session.lastReplyAt || '' };
+  return null;
+}
+
+// the badge counts the questions and the new replies; a PR at your move is no count (2026-11-25), though it is a reason
 const wanting = () => {
-  const all = [...state.sessions.values()];
+  const whys = [...state.sessions.values()].map(session => [session, wantsWhy(session)]).filter(([, why]) => why);
 
   return {
-    needs: all.filter(session => visible(session) && askingLoud(session)),
-    replied: all
-      .filter(
-        session =>
-          visible(session) &&
-          !session.done &&
-          !session.muted &&
-          !asking(session) &&
-          !quietNow(session) &&
-          replied(session),
-      )
+    needs: whys.filter(([, why]) => why.k === 'ask').map(([session]) => session),
+    replied: whys
+      .filter(([session, why]) => why.k !== 'ask' && replied(session))
+      .map(([session]) => session)
       .sort(byWord),
   };
 };
