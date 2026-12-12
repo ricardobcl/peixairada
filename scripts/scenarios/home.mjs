@@ -1,8 +1,10 @@
-// Home (2026-10-10). Three chats from today: one asked a question that waited on you a quarter of an hour, one a plain
-// turn, one clauding now. What this checks: with no chat open the column is the home — the fish and the board's facts,
-// and the day: a row per chat with its turns, the question hatched as a wait, the clauding one running to now, and the
-// sum (one question, the longest wait its chat's); a row opens its chat, and ⌥⌘0 comes back home from it; and the sea
-// rests after a minute alone (2026-10-15), until the pointer moves.
+// Home (2026-10-10; the briefing 2026-12-12). Three chats from today: one asked a question that waited on you a quarter
+// of an hour, one a plain turn, one clauding now. What this checks: with no chat open the column is the home — the
+// sea a band round its horizon with a boat for the chat at work, a heading and a paragraph of what wants you, a row for
+// each chat that does and for each at work, and the day in a sentence (one question, the longest wait its chat's); a
+// row keeps its node through a redraw and opens its chat, and ⌥⌘0 comes back home from it; back after the window was
+// away, the first line says what came meanwhile, and a click puts it away; and the sea rests after a minute alone
+// (2026-10-15), until the pointer moves.
 import { spawn } from 'node:child_process';
 import { makeFixture, replyLines, toolLines } from '../fixture.mjs';
 
@@ -65,7 +67,7 @@ export default async function (ctx) {
       },
     ]);
 
-    const [asked, plain, busy] = chats;
+    const busy = chats[2];
 
     await ctx.waitFor(`window.peix.session('${busy.id}')?.status === 'working'`, {
       what: 'the clauding chat',
@@ -74,43 +76,64 @@ export default async function (ctx) {
 
     await ctx.reload(); // the home is drawn once the day is in: a page that loaded before the chats were made has no rows for them
 
-    await ctx.waitFor(`document.querySelectorAll('#home .hrow').length >= 3`, {
-      what: 'the day’s rows',
-      timeout: 15000,
-    });
+    const work = `#home .hitem[data-k="work"][data-id="${busy.id}"]`;
 
-    ctx.assert.match(
-      await ctx.evaluate(`document.querySelector('#home .hkv').textContent`),
-      /Chats.*1 live.*1 clauding.*Today.*Claude worked/s,
+    await ctx.waitFor(
+      `document.querySelector('${work}') && /Claude worked/.test(document.querySelector('#home .hday')?.textContent || '')`,
+      {
+        what: 'the chat at work and the day',
+        timeout: 15000,
+      },
     );
 
-    const row = id => `[...document.querySelectorAll('#home .hrow')].findIndex(r => r.dataset.id === '${id}')`;
-    const track = id => `document.querySelectorAll('#home .htrack')[${row(id)}]`;
+    out.head = await ctx.evaluate(`document.querySelector('#home .hhead').textContent`);
+    out.says = await ctx.evaluate(`document.querySelector('#home .hsays').textContent`);
+    ctx.assert.match(out.head, /^(All caught up|\d+ things? wants? you)$/);
+    ctx.assert.match(out.says, /1 chat is at work\./);
 
-    ctx.assert.ok(
-      await ctx.evaluate(`!!${track(asked.id)}.querySelector('i.a') && !!${track(asked.id)}.querySelector('i.w')`),
-      'the question as a wait inside its turn',
+    out.wants = await ctx.evaluate(
+      `[...document.querySelectorAll('#home .hitem:not([data-k="work"], [data-k="watch"])')].map(row => [row.dataset.k, row.dataset.id])`,
     );
 
-    ctx.assert.ok(await ctx.evaluate(`!!${track(busy.id)}.querySelector('i.w.now')`), 'the clauding one runs to now');
-    ctx.assert.equal(await ctx.evaluate(`${row(busy.id)}`), 0, 'the most recent first');
-    out.sum = await ctx.evaluate(`document.querySelector('#home .hsum').textContent`);
-    ctx.assert.match(out.sum, /1 question today, answered in 15m on the median/);
-    ctx.assert.match(out.sum, /the longest wait: 15m/);
+    ctx.assert.equal(
+      out.head,
+      out.wants.length
+        ? `${out.wants.length} thing${out.wants.length === 1 ? ' wants' : 's want'} you`
+        : 'All caught up',
+      'the heading counts the rows',
+    );
+
+    ctx.assert.ok(!out.wants.some(([, id]) => id === busy.id), 'the chat at work wants nothing');
+    ctx.assert.match(await ctx.evaluate(`document.querySelector('${work} .hw').textContent`), /Run the tests/);
+    out.day = await ctx.evaluate(`document.querySelector('#home .hday').textContent`);
+    ctx.assert.match(out.day, /Claude worked .* across 3 chats today\./);
+    ctx.assert.match(out.day, /You answered 1 question in 15m on the median; the longest waited 15m\./);
+
+    ctx.assert.equal(
+      await ctx.evaluate(`!!document.querySelector('#home .hkv, #home .hgrid')`),
+      false,
+      'no facts, no rows of the day',
+    );
+
+    // the sea: a band round the horizon, as wide as the column, with a boat for the chat at work
+    out.sea = await ctx.evaluate(
+      `(cv => ({ ratio: cv.width / cv.height, wide: cv.getBoundingClientRect().width / document.querySelector('#log').clientWidth, board: window.peix.sea().board }))(document.querySelector('#home .hsea'))`,
+    );
+
+    ctx.assert.equal(out.sea.ratio, 5, 'two hundred cells by forty');
+    ctx.assert.ok(out.sea.wide > 0.95, `the band spans the column: ${out.sea.wide}`);
+    ctx.assert.deepEqual(out.sea.board, { boats: 1, buoys: 0 });
     await ctx.settle();
     await ctx.shot('home');
 
-    // the home is drawn again as the clock and the machine move — every 3 s with the CPU — but what is clicked keeps its
-    // node (2026-10-14): now is a CSS variable on the day, not a place in its markup, and each fact its own line; a row
-    // pressed through two redraws still opens its chat
+    // the home is drawn again as the board moves, but what is clicked keeps its node (2026-10-14): a row pressed
+    // through a redraw still opens its chat
     out.nodes = await ctx.evaluate(
-      `(window.__home = [...document.querySelectorAll('#home .hrow, #home .hgo')]).length`,
+      `(window.__home = [...document.querySelectorAll('#home .hitem, #home .hgo')]).length`,
     );
 
-    await ctx.evaluate(`(real => { Date.now = () => real() + 300_000; })(Date.now)`); // five minutes on: the day's now moves
-
     const held = await ctx.evaluate(
-      `(r => ({ x: r.left + 20, y: (r.top + r.bottom) / 2 }))(document.querySelectorAll('#home .hrow')[${await ctx.evaluate(row(asked.id))}].getBoundingClientRect())`,
+      `(r => ({ x: r.left + 40, y: (r.top + r.bottom) / 2 }))(document.querySelector('${work}').getBoundingClientRect())`,
     );
 
     const mouse = (type, pointerX, pointerY) =>
@@ -125,31 +148,32 @@ export default async function (ctx) {
 
     await mouse('mouseMoved', held.x, held.y);
     await mouse('mousePressed', held.x, held.y);
-    await ctx.sleep(3600);
+    await ctx.evaluate(`document.querySelector('#home .hsea').dispatchEvent(new Event('x'))`);
+    await ctx.sleep(1500);
     out.kept = await ctx.evaluate(`window.__home.filter(n => n.isConnected).length`);
-    out.now = await ctx.evaluate(`document.querySelector('#home .hgrid').style.getPropertyValue('--now')`);
     await mouse('mouseReleased', held.x, held.y);
-    await ctx.waitFor(`window.peix.state().current === '${asked.id}'`, { what: 'the row held 3.6 s opened its chat' });
+    await ctx.waitFor(`window.peix.state().current === '${busy.id}'`, { what: 'the row held opened its chat' });
     ctx.assert.equal(out.kept, out.nodes, 'every row and link of the home kept its node');
-    ctx.assert.match(out.now, /^\d+(\.\d+)?%$/, 'now is the day’s --now');
     await ctx.key('Digit0');
 
-    await ctx.waitFor(`!window.peix.state().current && document.querySelectorAll('#home .hrow').length >= 3`, {
+    await ctx.waitFor(`!window.peix.state().current && document.querySelector('${work}')`, {
       what: 'home after the press',
     });
 
-    // a row opens its chat; ⌥⌘0 comes back
-    await ctx.evaluate(`document.querySelectorAll('#home .hrow')[${await ctx.evaluate(row(plain.id))}].click()`);
+    // back after three quarters of an hour away: what landed meanwhile is said first, and a click puts it away
+    await ctx.evaluate(`(window.peixFront(false, Date.now() - 45 * 60_000), window.peixFront(true))`);
+    await ctx.waitFor(`document.querySelector('#home .hout')`, { what: 'while you were out' });
+    out.out = await ctx.evaluate(`document.querySelector('#home .hout').textContent`);
+    ctx.assert.match(out.out, /While you were out.*\d+ repl(y|ies) landed/);
 
-    await ctx.waitFor(`window.peix.state().current === '${plain.id}' && !document.querySelector('#home')`, {
-      what: 'the row’s chat open',
-    });
+    ctx.assert.equal(
+      await ctx.evaluate(`document.querySelector('#home .hbrief').firstElementChild.className`),
+      'hout',
+      'first',
+    );
 
-    await ctx.key('Digit0');
-
-    await ctx.waitFor(`!window.peix.state().current && document.querySelectorAll('#home .hrow').length >= 3`, {
-      what: 'home again',
-    });
+    await ctx.evaluate(`document.querySelector('#home .hout .hx').click()`);
+    await ctx.waitFor(`!document.querySelector('#home .hout')`, { what: 'the line put away' });
 
     // the sea rests after a minute with nothing from the pointer, the keys or the wheel (2026-10-15), on the frame it drew
     // last, and a move of the pointer starts it again

@@ -136,7 +136,7 @@ setup file, and how the pictures are made.
   </tr>
 </table>
 
-<p align="center"><img width="760" src="shots/home-dark.webp" alt="Home: the board's facts beside a pixel fish, and the day — every chat's turns, waits and monitors since the morning"><br><sub>⌥⌘0 — home: the board at a glance, and your day</sub></p>
+<p align="center"><img width="760" src="shots/home-dark.webp" alt="Home: under a sunset at sea, what wants you and why, the chats at work, and the day in a sentence"><br><sub>⌥⌘0 — home: what wants you, and why</sub></p>
 
 ## Beside a chat
 

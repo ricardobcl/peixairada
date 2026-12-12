@@ -172,6 +172,7 @@ const dayName = session => dayOf(wordAt(session));
 // that changed. So an age on screen is never stale by more than the tick.
 // A card's `.time` carries nothing at all in its markup — not even the timestamp, which a tool call moves — so a
 // chat's activity leaves its card's html, and its node, as they were; the time and the tooltip come from the chat here.
+/** @param {ParentNode} [root] */
 function fillAges(root = document) {
   for (const el of /** @type {NodeListOf<HTMLElement>} */ (root.querySelectorAll('.card .time'))) {
     const session = state.sessions.get(el.closest('.card')?.dataset.id);

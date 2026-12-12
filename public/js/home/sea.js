@@ -12,12 +12,23 @@ const sea = {
   next: 0,
   stirAt: 0,
   rested: false,
+  board: null,
+  still: null,
 };
 
 const SEA_W = 200;
 const SEA_H = 100;
 const SEA_HZ = 56;
 const SEA_FPS = 15;
+// what home shows of it (2026-12-12): a band round the horizon, the sky's top and the near water left out
+const SEA_TOP = 38;
+const SEA_ROWS = 40;
+const SEA_BOATS = 6;
+const SEA_BUOYS = 5;
+const SEA_BUOY = '#ff5a4f'; // a question's buoy: a colour of its own past the picture's palette, which never picks it
+
+// a boat, a chat at work: hull, mast and two sails, dark against the glow
+const BOAT = ['...#...', '...##..', '..###..', '..####.', '.#####.', '...#...', '######.', '.####..'];
 const LEAP_MS = 1700;
 const SEA_REST_MS = 60_000;
 
@@ -85,6 +96,55 @@ function seaFish(lvl, col, progress, lp) {
   }
 }
 
+/** The board on the sea (2026-12-12): a boat per chat at work, left of the sun, and a buoy per question right of it,
+ *  its light blinking. `sea.board` is home's word (drawHome). */
+function seaBoard(lvl, col, seconds) {
+  const { boats = 0, buoys = 0 } = sea.board || {};
+  const dark = sea.s.nearest(0.035, 0.025, 0.08);
+
+  for (let boat = 0; boat < Math.min(boats, SEA_BOATS); boat++) {
+    const left = 64 + boat * 10; // between the headland and the sun's glitter
+    const top = SEA_HZ - 5 + (boat % 3) * 3;
+
+    BOAT.forEach((line, row) => {
+      for (let cell = 0; cell < line.length; cell++) {
+        if (line[cell] !== '#') continue;
+        lvl[(top + row) * SEA_W + left + cell] = 3;
+        col[(top + row) * SEA_W + left + cell] = dark;
+      }
+    });
+  }
+
+  for (let buoy = 0; buoy < Math.min(buoys, SEA_BUOYS); buoy++) {
+    const at = (SEA_HZ + 8 + (buoy % 2) * 5) * SEA_W + 156 + buoy * 8;
+    const lit = Math.floor(seconds * 1.5 + buoy) % 2 === 0;
+
+    // its light over a body two cells wide, three tall
+    for (const [cell, level] of [
+      [at - SEA_W, lit ? 3 : 1],
+      [at, 3],
+      [at + 1, 3],
+      [at + SEA_W, 3],
+      [at + SEA_W + 1, 3],
+      [at + 2 * SEA_W, 2],
+      [at + 2 * SEA_W + 1, 2],
+    ]) {
+      lvl[cell] = level;
+      col[cell] = SEA_PALETTE.length;
+    }
+  }
+}
+
+/** Home's count for the sea; one frame for it where no loop is drawing (at rest, under reduced motion). */
+function seaTell(boats, buoys) {
+  if (sea.board?.boats === boats && sea.board?.buoys === buoys) return;
+  sea.board = { boats, buoys };
+
+  if (sea.img && sea.cv?.isConnected && !sea.raf) {
+    seaPaint(sea.still ?? (performance.now() - sea.t0) / 1000, performance.now());
+  }
+}
+
 function seaLeap(now) {
   const dir = Math.random() < 0.5 ? 1 : -1;
 
@@ -116,16 +176,17 @@ function seaPaint(seconds, now) {
     else seaFish(scene.lvl, scene.col, Math.min(1, progress), sea.leap);
   }
 
-  d32.fill(lut.ground);
+  seaBoard(scene.lvl, scene.col, seconds);
+  d32.fill(0); // no ground of its own: the page's shows between the dots
 
-  for (let gridRow = 0; gridRow < SEA_H; gridRow++) {
+  for (let gridRow = SEA_TOP; gridRow < SEA_TOP + SEA_ROWS; gridRow++) {
     for (let gridColumn = 0; gridColumn < SEA_W; gridColumn++) {
       const index = gridRow * SEA_W + gridColumn;
       const level = scene.lvl[index];
 
       if (!level) continue;
 
-      const base = gridRow * cell * row + gridColumn * cell;
+      const base = (gridRow - SEA_TOP) * cell * row + gridColumn * cell;
       const off = (scene.col[index] * 3 + level - 1) * n2;
       const mask = masks[level - 1];
 
@@ -138,19 +199,21 @@ function seaPaint(seconds, now) {
 }
 
 function seaMount(cv) {
-  if (sea.cv === cv && sea.s) {
+  // a dot as wide as the band makes it (the column's width over the grid's), 10 device px at most: past that the
+  // canvas is stretched, which a halftone forgives
+  const cell = Math.max(3, Math.min(10, Math.round(((cv.clientWidth || 520) * (devicePixelRatio || 1)) / SEA_W)));
+
+  if (sea.cv === cv && sea.s && sea.cell === cell) {
     if (!sea.rested) seaRun();
     return;
   } // home drawn again (every few seconds): a sea at rest stays so
 
   sea.cv = cv;
+  sea.cell = cell;
   sea.s ||= makeSea();
   sea.stirAt = performance.now(); // home come up: a minute before it rests
-  const cell = (sea.cell = Math.max(3, Math.round(2.6 * (devicePixelRatio || 1)))); // a dot of ~2.6 px: the sea ~520 px wide beside the facts
-
   cv.width = SEA_W * cell;
-  cv.height = SEA_H * cell;
-  cv.style.width = `${(SEA_W * cell) / (devicePixelRatio || 1)}px`;
+  cv.height = SEA_ROWS * cell;
   sea.img = new ImageData(cv.width, cv.height);
   // each glyph once, as the pixels it covers and how much of each
   const glyph = document.createElement('canvas');
@@ -182,35 +245,32 @@ function seaMount(cv) {
   });
 
   const hexRgb = hex => [1, 3, 5].map(offset => parseInt(hex.slice(offset, offset + 2), 16));
-  const gr = hexRgb(SEA_GROUND);
-
-  /** @param {number[]} rgb red, green, blue */
-  const pack = ([red, g2, blue]) => ((255 << 24) | (blue << 16) | (g2 << 8) | red) >>> 0;
+  /** @param {number[]} rgb red, green, blue @param {number} cover how much of the dot it covers, its alpha */
+  const pack = ([red, g2, blue], cover) => ((Math.round(cover * 255) << 24) | (blue << 16) | (g2 << 8) | red) >>> 0;
   const n2 = cell * cell;
+  const inks = [...SEA_PALETTE, SEA_BUOY];
+  const px = new Uint32Array(inks.length * 3 * n2);
 
-  const px = new Uint32Array(SEA_PALETTE.length * 3 * n2);
-
-  SEA_PALETTE.forEach((color, ci) => {
+  inks.forEach((color, ci) => {
     const rgb = hexRgb(color);
 
     for (let level = 0; level < 3; level++) {
       for (let pixel = 0; pixel < n2; pixel++) {
         const coverage = alpha[level][pixel];
 
-        px[(ci * 3 + level) * n2 + pixel] = pack(
-          rgb.map((channel, index) => Math.round(gr[index] + (channel - gr[index]) * coverage)),
-        );
+        px[(ci * 3 + level) * n2 + pixel] = pack(rgb, coverage);
       }
     }
   });
 
-  sea.lut = { px, ground: pack(gr) };
+  sea.lut = { px };
   sea.t0 = performance.now();
   sea.next = sea.t0 + 5000;
 
   if (REDUCED.matches) {
     seaLeap(sea.t0);
     sea.leap.at = sea.t0 - LEAP_MS / 2;
+    sea.still = 20;
     seaPaint(20, sea.t0);
     sea.leap = null;
     return;

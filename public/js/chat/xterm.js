@@ -599,6 +599,7 @@ window.peix = {
     running: !!sea.raf,
     resting: sea.rested,
     cell: sea.cell,
+    board: sea.board,
   }), // home's sea (2026-10-12)
   // `rendering`: a draw still to come — the list's (renderBoardSoon) and the frames queued after one (2026-10-14: the
   // counts' roll, the fades, the list's ends and timeline, the rings' phase), which ctx.settle() missed

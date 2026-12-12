@@ -48,148 +48,211 @@ function hotHome() {
   focusBoard();
 }
 
+// What wants you, by reason, as home lists it (wantsWhy, the core's: one meaning with the Dock's badge).
+const HOME_KINDS = [
+  ['ask', 'Asking you'],
+  ['move', 'Your move'],
+  ['reply', 'New replies'],
+  ['back', 'Back'],
+];
+
+const HOME_WORK_MAX = 8;
+const HOME_OUT_MS = 15 * 60_000; // how long *while you were out* stays said
+
+/** The question itself (2026-12-12), not that there is one: its words, its answers once the transcript has them. */
+function homeAsk(session) {
+  const ask = session.ask || {};
+
+  const what =
+    ask.tool === 'ExitPlanMode'
+      ? 'Wants its plan approved'
+      : ask.tool === 'PermissionRequest'
+        ? `Wants permission${ask.text ? `: ${ask.text}` : ''}`
+        : ask.text || ask.waitingFor || 'A question';
+
+  const answers = (ask.labels || []).map((label, index) => `${index + 1} ${label}`).join(' · ');
+
+  return `${esc(what)}${answers ? `<small>${esc(answers)}</small>` : ask.options ? `<small>${ask.options} answers</small>` : ''}`;
+}
+
+const HOME_WHY = {
+  ask: homeAsk,
+  move: (session, why) =>
+    `<b>${esc(prNum(why.pr))}</b>${why.pr.title && why.pr.title !== session.title ? ` ${esc(why.pr.title)}` : ''}${why.pr.turn.why ? ` · ${esc(why.pr.turn.why)}` : ''}`,
+  reply: session => ticks(esc(session.lastReply || 'replied')),
+  back: session => esc(session.wokeWhy || 'back from its snooze'),
+};
+
+const homeRow = (session, kind, at, html) =>
+  `<button type="button" class="hitem" data-id="${esc(session.id)}" data-k="${kind}" style="${repoStyle(chatColor(session))}" title="${esc(session.project)} · ${esc(session.title)} — open it"><i class="hg" aria-hidden="true"></i><span class="ht"><b>${projIcon(session.project)}${esc(session.project)}</b>${chatIcon(session)}${ticks(esc(session.title))}</span>${at ? `<time data-at="${esc(at)}"></time>` : '<span></span>'}<span class="hw">${html}</span></button>`;
+
+const several = (count, one, many = `${one}s`) => `${count} ${count === 1 ? one : many}`;
+
+/** The briefing: what wants you and what is at work, as a paragraph. */
+function homeSays(by, work) {
+  const out = [];
+  const rest = [];
+
+  if (by.ask.length) {
+    out.push(
+      `<em>${by.ask.length === 1 ? `${esc(by.ask[0][0].project)} is stopped on a question` : `${by.ask.length} chats are stopped on questions`}</em>.`,
+    );
+  }
+
+  if (by.move.length) {
+    rest.push(
+      by.move.length === 1
+        ? `<b>${esc(prNum(by.move[0][1].pr))}</b> came round to you`
+        : `<b>${by.move.length} PRs</b> came round to you`,
+    );
+  }
+
+  if (by.reply.length) {
+    rest.push(`${several(by.reply.length, 'chat')} ${by.reply.length === 1 ? 'has' : 'have'} replied`);
+  }
+
+  if (by.back.length) rest.push(`${by.back.length} ${by.back.length === 1 ? 'is' : 'are'} back from a snooze`);
+
+  if (rest.length) {
+    const line = rest.length > 1 ? `${rest.slice(0, -1).join(', ')} and ${rest.at(-1)}` : rest[0];
+
+    out.push(`${line[0] === '<' ? line : line[0].toUpperCase() + line.slice(1)}.`);
+  }
+
+  const crew = work.filter(session => session.agents).sort((left, right) => right.agents - left.agents)[0];
+
+  out.push(
+    work.length
+      ? `${several(work.length, 'chat')} ${work.length === 1 ? 'is' : 'are'} at work${crew ? `; ${ticks(esc(crew.title))} has ${several(crew.agents, 'agent')} out` : ''}.`
+      : 'Nothing is at work.',
+  );
+
+  return out.join(' ');
+}
+
+/** While you were out (2026-12-12): what came since the window went behind, said first, till put away or a quarter of
+ *  an hour on. `home.out` is the lane's (cameBack). */
+function homeOut(all) {
+  const out = home.out;
+
+  if (!out || Date.now() - out.at > HOME_OUT_MS) return '';
+
+  const iso = new Date(out.since).toISOString();
+  const live = all.filter(session => !session.done && !session.muted && !asleep(session));
+
+  const landed = live.filter(
+    session => !asking(session) && session.status !== 'working' && (session.lastReplyAt || '') > iso,
+  ).length;
+
+  const asked = live.filter(session => asking(session) && askedAt(session) > out.since).length;
+
+  const moved = live.filter(session =>
+    (session.prs || []).some(pr => pr.turn?.you && (pr.turn.movedAt || pr.turn.at || '') > iso),
+  ).length;
+
+  const woke = live.filter(session => (session.wokeAt || '') > iso).length;
+
+  const bits = [
+    landed ? `${several(landed, 'reply', 'replies')} landed` : '',
+    asked ? `<em>${several(asked, 'question')}</em>` : '',
+    moved ? `${several(moved, 'PR')} came round` : '',
+    woke ? `${woke} back from a snooze` : '',
+  ].filter(Boolean);
+
+  return bits.length
+    ? `<div class="hout"><b>While you were out</b><span>${bits.join(' <s>·</s> ')}</span><button type="button" class="hx" data-go="out" title="Put it away" aria-label="Put it away">${ICON.close}</button></div>`
+    : '';
+}
+
 function drawHome() {
   const el = $('#home');
 
   if (!el || state.current) return;
 
-  const about = state.about || {};
   const all = [...state.sessions.values()].filter(visible);
-  const alive = all.filter(session => session.alive);
   const today = home.day;
 
-  const prs = allPrs();
-  const open = prs.filter(pr => pr.state === 'open' || pr.state === 'draft');
+  // what wants you: a question first, the longest wait leading; then by reason, the newest first
+  const wants = all.map(session => [session, wantsWhy(session)]).filter(([, why]) => why);
+  const by = Object.fromEntries(HOME_KINDS.map(([kind]) => [kind, wants.filter(([, why]) => why.k === kind)]));
 
-  const tasks = alive.reduce((total, session) => total + (session.tasks?.length || 0), 0);
-  const agents = alive.reduce((total, session) => total + (session.agents || 0), 0);
-  const drawers = all.filter(termLive).length;
+  by.ask.sort(([left], [right]) => byWait(left, right));
 
-  const win = usage.data?.windows || [];
-
-  const kv = (label, value) => `<div><b>${label}</b><span>${value}</span></div>`;
-  const sep = '<s>·</s>';
-
-  // a count in red or amber only when there is one (2026-10-12): "0 asking you" in red read as an alarm
-  const hot = (tag, count, html) => (count ? `<${tag}>${html}</${tag}>` : html);
-
-  // …and a count that has something behind it is a way there (2026-10-12): the chat asking you, the overview, the PRs
-  const go = (key, count, html) =>
-    count ? `<button class="hgo" data-go="${key}" title="${HOME_GO[key]}">${html}</button>` : html;
-
-  const facts = [
-    kv(
-      'Board',
-      `${esc(state.update?.version || about.version || '?')} ${sep} up ${about.since ? dur(Date.now() - about.since) : '?'}${inApp ? ` ${sep} the app` : ''}`,
-    ),
-    kv(
-      'Chats',
-      `${all.filter(session => !session.done).length} ${sep} ${go('ov', alive.length, `${alive.length} live`)} ${sep} ${go('ask', alive.filter(asking).length, hot('em', alive.filter(asking).length, `${alive.filter(asking).length} asking you`))} ${sep} ${go('ov', all.filter(session => bucket(session) === 'working').length, hot('u', all.filter(session => bucket(session) === 'working').length, `${all.filter(session => bucket(session) === 'working').length} clauding`))}`,
-    ),
-    kv(
-      'Agents',
-      `${go('ov', agents, `${agents} at work`)} ${sep} ${go('ov', tasks, `${tasks} watching`)} ${sep} ${drawers} in a drawer here`,
-    ),
-    kv(
-      'Today',
-      today
-        ? `Claude worked <strong>${dur(today.totals.worked)}</strong> ${sep} waited on you ${hot('em', today.totals.waited, dur(today.totals.waited))}`
-        : '…',
-    ),
-    kv(
-      'PRs',
-      `${open.length} open ${sep} ${go('prs', prs.filter(pr => pr.turn?.you).length, hot('em', prs.filter(pr => pr.turn?.you).length, `${prs.filter(pr => pr.turn?.you).length} at your move`))} ${sep} ${open.filter(pr => pr.checks === 'pending').length} CI running`,
-    ),
-    win.length
-      ? kv(
-          'Plan',
-          win
-            .filter(usageWindow => !usageWindow.grant)
-            .slice(0, 4)
-            .map(usageWindow => `${esc(uShort(usageWindow))} ${Math.round(usageWindow.percent)}%`)
-            .join(` ${sep} `),
-        )
-      : '',
-    kv(
-      'Mac',
-      `${bar.stats.cpu != null ? `CPU ${bar.stats.cpu}% ${sep} ` : ''}${bar.stats.mem ? `${(bar.stats.mem.used / 2 ** 30).toFixed(1)} / ${Math.round(bar.stats.mem.total / 2 ** 30)} GB ${sep} ` : ''}${state.awake.awake ? 'kept awake' : 'sleeps as set'}`,
-    ),
-    kv('Theme', esc(skinLabel(wornKey()) + (prefs.skinFollow ? ' · following macOS' : ''))),
-  ].filter(Boolean);
-
-  // the day: from the hour of its first span, half an hour before it (2026-10-12; from 8:00 before, which left an
-  // evening's work a sliver at the right of a fourteen-hour axis), to the hour after now
-  const now = Date.now();
-  const mid = new Date().setHours(0, 0, 0, 0);
-  const rows = (today?.chats || []).slice(0, 12);
-
-  const first = Math.min(
-    now,
-    ...rows.flatMap(chat => chat.spans.map(interval => Date.parse(interval.from))).filter(time => time > 0),
-  );
-
-  const t0 = Math.max(mid, new Date(first - 1800_000).setMinutes(0, 0, 0));
-  const t1 = new Date(now + 3600_000).setMinutes(0, 0, 0);
-  const span = t1 - t0 || 1;
-
-  const at = time => `${(((Math.max(t0, Math.min(t1, time)) - t0) / span) * 100).toFixed(2)}%`;
-  const hours = [];
-
-  for (let hour = t0; hour <= t1; hour += 3600_000) hours.push(hour);
-  const step = Math.ceil(hours.length / 12);
-
-  const day = !today
-    ? '<div class="hnone">reading the day…</div>'
-    : !rows.length
-      ? '<div class="hnone">nothing yet today</div>'
-      : `
-      <div class="hgrid">
-        <span></span><div class="haxis">${hours.map((hour, index) => (index % step ? '' : `<span style="left:${at(hour)}">${new Date(hour).getHours().toString().padStart(2, '0')}:00</span>`)).join('')}</div><span></span>
-        ${rows
-          .map(
-            chat => `<button class="hrow" data-id="${esc(chat.id)}" style="${repoStyle(chatColor(state.sessions.get(chat.id) || chat))}" title="${esc(chat.project)} · ${esc(chat.title)} — open it"><b>${projIcon(chat.project)}${esc(chat.project)}</b><span>${chatIcon(state.sessions.get(chat.id))}${ticks(esc(chat.title))}</span></button>
-          <div class="htrack" style="${repoStyle(chatColor(state.sessions.get(chat.id) || chat))};--step:calc(100% / ${hours.length - 1})">${chat.spans.map(interval => `<i class="${interval.k}${interval.to ? '' : ' now'}" style="left:${at(Date.parse(interval.from))};width:calc(${interval.to ? at(Date.parse(interval.to)) : 'var(--now)'} - ${at(Date.parse(interval.from))})"></i>`).join('')}<span class="hnow" style="left:var(--now)"></span></div>
-          <span class="htot">${dur(chat.worked)}${chat.waited ? ` <em>· ${dur(chat.waited)}</em>` : ''}</span>`,
-          )
-          .join('')}
-      </div>
-      <div class="hsum"><span><b>${today.totals.questions} question${today.totals.questions === 1 ? '' : 's'}</b> today${today.totals.median != null ? `, answered in <b>${dur(today.totals.median)}</b> on the median` : ''}</span>${today.totals.longest ? `<span>the longest wait: <em>${dur(today.totals.longest.ms)}</em> — ${esc(state.sessions.get(today.totals.longest.id)?.project || 'a chat')} at ${new Date(today.totals.longest.at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}${today.totals.longest.open ? ', and still waiting' : ''}</span>` : ''}<span class="r">⌥⌘0 here from anywhere · a row opens its chat</span></div>`;
-
-  // the sea's canvas outlives every draw: the facts and the day are drawn into boxes of their own (2026-10-12)
-  if (!el.querySelector('.hsea')) {
-    el.innerHTML =
-      '<div class="hff"><canvas class="hsea" role="img" aria-label="An ASCII sunset at sea, the board\'s fish leaping in it" title="Click, and the fish leaps"></canvas><div class="hkv"></div></div><div class="hlunch"></div><div class="hday"></div>';
+  for (const kind of ['move', 'reply', 'back']) {
+    by[kind].sort(([, left], [, right]) => String(right.at || '').localeCompare(String(left.at || '')));
   }
 
+  const wanted = new Set(wants.map(([session]) => session.id));
+
+  const work = all
+    .filter(session => !session.done && !wanted.has(session.id) && (session.status === 'working' || inWatch(session)))
+    .sort(byWord);
+
+  const live = session =>
+    session.status === 'working'
+      ? `${session.doing ? `<b>${esc(toolName(session.doing.name))}</b> ${esc(pathTail(session.doing.text, session.cwd))}` : 'thinking'}${session.agents ? ` · ${several(session.agents, 'agent')}` : ''}`
+      : esc((session.tasks || []).findLast(task => task.last)?.last || 'watching');
+
+  const list = [
+    ...HOME_KINDS.flatMap(([kind, said]) =>
+      by[kind].length
+        ? [
+            `<div class="hsec" role="heading" aria-level="3">${said} <span>${by[kind].length}</span></div>`,
+            ...by[kind].map(([session, why]) => homeRow(session, kind, why.at, HOME_WHY[kind](session, why))),
+          ]
+        : [],
+    ),
+    ...(work.length
+      ? [
+          `<div class="hsec work" role="heading" aria-level="3">At work <span>${work.length}</span></div>`,
+          ...work
+            .slice(0, HOME_WORK_MAX)
+            .map(session => homeRow(session, session.status === 'working' ? 'work' : 'watch', '', live(session))),
+          ...(work.length > HOME_WORK_MAX ? [`<div class="hmore">and ${work.length - HOME_WORK_MAX} more</div>`] : []),
+        ]
+      : []),
+  ];
+
+  const totals = today?.totals;
+
+  const day = !today
+    ? 'Reading the day…'
+    : !today.chats?.length
+      ? 'Nothing yet today.'
+      : `Claude worked <b>${dur(totals.worked)}</b> across ${several(today.chats.length, 'chat')} today.${totals.questions ? ` You answered ${several(totals.questions, 'question')}${totals.median != null ? ` in <b>${dur(totals.median)}</b> on the median` : ''}${totals.longest ? `; the longest waited <em>${dur(totals.longest.ms)}</em>` : ''}.` : ''}`;
+
+  // the sea's canvas outlives every draw: each part is drawn into a box of its own (2026-10-12)
+  if (!el.querySelector('.hsea')) {
+    el.innerHTML =
+      '<canvas class="hsea" role="img" aria-label="An ASCII sunset at sea: a boat for each chat at work, a buoy for each question" title="Click, and the fish leaps"></canvas><div class="hin"><div class="hbrief"></div><div class="hlist"></div><div class="hlunch"></div><div class="hfoot"></div></div>';
+  }
+
+  seaTell(work.length, by.ask.length);
   seaMount(el.querySelector('.hsea'));
 
-  // each line drawn only when it changed, and now the day's --now, never a place in its markup (2026-10-14): the CPU
-  // every 3 s, the clock every draw, redrew the links and the rows under a press, which then clicked nothing
-  setKids(el.querySelector('.hkv'), [
-    `<div class="hh">${esc(about.user || 'you')}<span>@</span>${esc(about.host || 'peixairada')}</div>`,
-    '<div class="hrule"></div>',
-    ...facts,
-    `<div class="hblocks">${['--needs', '--working', '--idle', '--watch', '--accent', '--spend', '--you', '--ink'].map(token => `<i style="background:var(${token})"></i>`).join('')}</div>`,
-    `<div class="hkeys"><kbd>⌥⌘L</kbd> anything <s>·</s> <kbd>⌥⌘K</kbd> a chat <s>·</s> <kbd>⌥⌘N</kbd> new <s>·</s> <kbd>⌥⌘A</kbd> overview <s>·</s> <kbd>?</kbd> keys <s>·</s> <button class="hgo" data-go="tour" title="The board’s main parts, one at a time — a couple of minutes">the tour</button></div>`,
-  ]);
-
-  setHtml(
-    el.querySelector('.hday'),
-    `<h3><b>Today</b><span>every chat, ${new Date(t0).getHours().toString().padStart(2, '0')}:00 to now</span><span class="lg"><span><i class="w"></i>clauding</span><span><i class="a"></i>waiting on you</span><span><i class="m"></i>watching</span></span></h3>${day}`,
+  // each line drawn only when it changed (2026-10-14): a redraw under a press made the press click nothing
+  setKids(
+    el.querySelector('.hbrief'),
+    [
+      homeOut(all),
+      `<div class="hhead" role="heading" aria-level="2">${wants.length ? `${several(wants.length, 'thing')} ${wants.length === 1 ? 'wants' : 'want'} you` : 'All caught up'}</div>`,
+      `<p class="hsays">${homeSays(by, work)}</p>`,
+    ].filter(Boolean),
   );
 
-  el.querySelector('.hgrid')?.style.setProperty('--now', at(now));
+  setKids(el.querySelector('.hlist'), list);
   setHtml(el.querySelector('.hlunch'), lunchHomeHtml());
+
+  setKids(el.querySelector('.hfoot'), [
+    `<p class="hday">${day}</p>`,
+    '<div class="hkeys"><kbd>⌥⌘L</kbd> anything <s>·</s> <kbd>⌥⌘K</kbd> a chat <s>·</s> <kbd>⌥⌘N</kbd> new <s>·</s> <kbd>?</kbd> keys <s>·</s> <button class="hgo" data-go="tour" title="The board’s main parts, one at a time — a couple of minutes">the tour</button></div>',
+  ]);
+
+  fillAges(el);
 }
 
-const HOME_GO = {
-  ask: 'Open the chat asking you',
-  ov: 'The overview — every live chat · ⌥⌘A',
-  prs: 'The PRs at your move',
-};
-
 $('#log').addEventListener('click', event => {
-  const row = event.target.closest('#home .hrow');
+  const row = event.target.closest('#home .hitem');
 
   if (row) return openSession(row.dataset.id, { locate: true });
 
@@ -198,13 +261,11 @@ $('#log').addEventListener('click', event => {
     return;
   }
 
-  const go = event.target.closest('#home .hgo')?.dataset.go;
+  const go = event.target.closest('#home [data-go]')?.dataset.go;
 
-  if (go === 'ask') {
-    const session = [...state.sessions.values()].filter(chat => visible(chat) && asking(chat)).sort(byWord)[0];
-
-    if (session) openSession(session.id, { locate: true });
-  } else if (go === 'ov') ovOpen();
-  else if (go === 'prs') pickOpen('prs');
-  else if (go === 'tour') tourStart();
+  if (go === 'tour') tourStart();
+  else if (go === 'out') {
+    home.out = null;
+    drawHome();
+  }
 });

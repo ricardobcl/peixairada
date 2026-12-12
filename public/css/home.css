@@ -1,53 +1,253 @@
-/* ---- home (2026-10-10): the column with no chat open — fastfetch's block, then the day ---- */
+/* ---- home (2026-10-10; the briefing 2026-12-12): the column with no chat open — the sea's horizon, what wants you, what is at work ---- */
 .home {
   display: grid;
   align-content: start;
-  gap: 30px;
-  max-width: 1180px;
-  margin: 0 auto;
-  padding: 34px 36px 40px;
 }
-.home .hff {
-  display: flex;
-  gap: 40px;
-  align-items: center;
-  flex-wrap: wrap;
-  justify-content: center;
-}
+/* the sea (2026-10-12), a band round its horizon since 2026-12-12: the column's whole width, in its own colours, no
+   ground of its own — the page's shows between the dots — and gone into the page at its foot and sides */
 .home .hsea {
-  flex: none;
-  max-width: 100%;
-  aspect-ratio: 2 / 1;
-  height: auto;
-  border-radius: var(--r-3);
-  background: #0b0817;
+  display: block;
+  width: 100%;
+  aspect-ratio: 5 / 1;
+  max-height: 300px;
+  margin-bottom: clamp(-90px, -5%, -30px);
   cursor: pointer;
-} /* the sea (2026-10-12; the pixel fish alone before) — a picture: its own ground, whatever the theme */
-.home .hkv {
+  -webkit-mask-image:
+    linear-gradient(#000 45%, transparent), linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent);
+  mask-image:
+    linear-gradient(#000 45%, transparent), linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent);
+  -webkit-mask-composite: source-in;
+  mask-composite: intersect;
+}
+/* a light page: the picture's own night behind its dots, or its pale ones are lost */
+:root[data-theme='light'] .home .hsea {
+  background: #0b0817;
+  margin-bottom: 10px; /* the heading under it, not on its dusk */
+}
+.home .hin {
+  position: relative;
+  display: grid;
+  gap: 22px;
+  width: 100%;
+  max-width: 820px;
+  box-sizing: border-box;
+  margin: 0 auto;
+  padding: 0 36px 40px;
+}
+.home .hbrief {
+  display: grid;
+  gap: 6px;
+}
+.home .hhead {
+  font-size: var(--fs-xl);
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  color: var(--ink);
+}
+.home .hsays,
+.home .hday {
+  margin: 0;
+  max-width: 64ch;
+  color: var(--muted);
+  font-size: var(--fs-md);
+  line-height: 1.55;
+  text-wrap: pretty;
+}
+.home :is(.hsays, .hday, .hout) b {
+  color: var(--ink);
+  font-weight: 600;
+}
+.home :is(.hsays, .hday, .hout) em {
+  color: var(--needs);
+  font-style: normal;
+  font-weight: 600;
+}
+/* while you were out: said first, a line a click puts away */
+.home .hout {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 8px;
+  padding: 6px 6px 6px 12px;
+  border-radius: var(--r-3);
+  background: var(--ctl);
+  color: var(--muted);
+  font-size: var(--fs-sm);
+}
+.home .hout span {
+  flex: 1;
+  min-width: 0;
+}
+.home .hout s,
+.home .hkeys s {
+  text-decoration: none;
+  opacity: 0.6;
+}
+.home .hx {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: var(--r-2);
+  background: none;
+  color: var(--muted);
+  cursor: pointer;
+}
+.home .hx:hover {
+  background: var(--ctl-hi);
+  color: var(--ink);
+}
+.home .hx svg {
+  width: 10px;
+  height: 10px;
+}
+.home .hlist {
+  display: grid;
+}
+.home .hsec {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin: 14px 0 4px;
+  color: var(--muted);
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.home .hsec:first-child {
+  margin-top: 0;
+}
+.home .hsec span {
+  letter-spacing: 0;
+  font-variant-numeric: tabular-nums;
+}
+/* a chat that wants you, or one at work: its mark, its project and title, since when, and why — the row opens it */
+.home .hitem {
+  display: grid;
+  grid-template-columns: 18px minmax(0, 1fr) auto;
+  gap: 2px 10px;
+  align-items: baseline;
+  padding: 9px 10px;
+  border: 0;
+  border-radius: var(--r-3);
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.home .hitem + .hitem {
+  box-shadow: 0 -1px 0 var(--ctl);
+}
+.home .hitem:hover {
+  background: var(--ctl);
+  box-shadow: none;
+}
+.home .hitem:hover + .hitem {
+  box-shadow: none;
+}
+.home .hg {
+  box-sizing: border-box;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  align-self: center;
+  justify-self: center;
+}
+.home .hitem[data-k='ask'] .hg {
+  background: var(--needs);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--needs) 25%, transparent);
+}
+.home .hitem[data-k='move'] .hg {
+  border: 2px solid var(--working-ink);
+  border-radius: 3px;
+}
+.home .hitem[data-k='reply'] .hg {
+  background: var(--accent);
+}
+.home .hitem[data-k='back'] .hg {
+  border: 2px solid var(--watch);
+}
+.home .hitem[data-k='work'] .hg {
+  border: 2px solid var(--working-ink);
+  border-right-color: transparent;
+}
+.home .hitem[data-k='watch'] .hg {
+  border: 2px dotted var(--watch);
+}
+.home .ht {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--fs-md);
+  font-weight: 500;
+}
+.home .ht b {
+  margin-right: 8px;
+  color: var(--lift, var(--muted));
   font:
-    var(--fs-md)/1.75 ui-monospace,
+    600 var(--fs-xs) ui-monospace,
     SFMono-Regular,
     Menlo,
     monospace;
-  color: var(--ink);
+}
+.home .hitem time {
+  color: var(--muted);
+  font-size: var(--fs-sm);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.home .hw {
+  grid-column: 2 / 4;
   min-width: 0;
+  color: var(--muted);
+  font-size: var(--fs-sm);
+  line-height: 1.45;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
 }
-.home .hkv .hh {
-  font-weight: 700;
+.home .hw b {
+  color: var(--ink);
+  font-weight: 600;
 }
-.home .hkv .hh span {
-  color: var(--accent);
+.home .hitem[data-k='ask'] .hw {
+  color: var(--ink);
 }
-.home .hkv .hrule {
-  width: 24ch;
-  border-top: 1px solid var(--muted);
-  margin: 4px 0 6px;
+.home .hw small {
+  margin-left: 10px;
+  color: var(--muted);
+  font-size: inherit;
 }
-.home .hkv > div:not(.hh, .hrule, .hblocks, .hkeys) {
-  display: flex;
-  gap: 0;
+.home .hitem:is([data-k='work'], [data-k='watch']) {
+  padding-block: 6px;
 }
-/* (2026-10-12) a count with something behind it is a button in the line's own type; the keys to begin with under the blocks */
+.home .hitem:is([data-k='work'], [data-k='watch']) .ht {
+  font-weight: 400;
+}
+.home .hitem:is([data-k='work'], [data-k='watch']) .hw {
+  -webkit-line-clamp: 1;
+  font:
+    var(--fs-xs)/1.5 ui-monospace,
+    SFMono-Regular,
+    Menlo,
+    monospace;
+}
+.home .hmore {
+  padding: 4px 10px 0 38px;
+  color: var(--muted);
+  font-size: var(--fs-sm);
+}
+.home .hfoot {
+  display: grid;
+  gap: 10px;
+}
+/* the tour's link in the line's own type, under the day */
 .home .hgo {
   font: inherit;
   color: inherit;
@@ -62,14 +262,8 @@
   text-decoration-style: solid;
 }
 .home .hkeys {
-  margin-top: 12px;
   color: var(--muted);
   font-size: var(--fs-sm);
-  max-width: 46ch;
-}
-.home .hkeys s {
-  text-decoration: none;
-  opacity: 0.6;
 }
 .home .hkeys kbd {
   font: inherit;
@@ -77,202 +271,4 @@
   background: var(--ctl);
   border-radius: var(--r-2);
   padding: 0 5px;
-}
-.home .hkv > div > b {
-  flex: none;
-  width: 9ch;
-  color: var(--accent);
-  font-weight: 700;
-}
-.home .hkv em {
-  font-style: normal;
-  color: var(--needs);
-  font-weight: 600;
-}
-.home .hkv u {
-  text-decoration: none;
-  color: var(--working-ink);
-}
-.home .hkv s {
-  text-decoration: none;
-  color: var(--muted);
-}
-.home .hkv strong {
-  font-weight: 700;
-}
-.home .hblocks {
-  display: flex;
-  margin-top: 10px;
-}
-.home .hblocks i {
-  width: 24px;
-  height: 13px;
-}
-.home .hday h3 {
-  margin: 0 0 12px;
-  display: flex;
-  align-items: baseline;
-  gap: 12px;
-  flex-wrap: wrap;
-  font-size: var(--fs-sm);
-  letter-spacing: 1.1px;
-  text-transform: uppercase;
-  color: var(--muted);
-  font-weight: 600;
-}
-.home .hday h3 b {
-  color: var(--ink);
-  letter-spacing: 0.2px;
-  text-transform: none;
-  font-size: var(--fs-lg);
-}
-.home .hday .lg {
-  margin-left: auto;
-  display: flex;
-  gap: 14px;
-  letter-spacing: 0;
-  text-transform: none;
-  font-size: var(--fs-sm);
-  font-weight: 500;
-}
-.home .hday .lg i {
-  display: inline-block;
-  width: 18px;
-  height: 8px;
-  margin-right: 6px;
-  vertical-align: 0;
-}
-.home .lg i.w {
-  background: var(--muted);
-}
-.home .lg i.m {
-  height: 3px;
-  vertical-align: 2px;
-  background: var(--watch);
-}
-.home :is(.lg, .htrack) i.a {
-  background: repeating-linear-gradient(
-    135deg,
-    var(--needs) 0 3px,
-    color-mix(in srgb, var(--needs) 35%, transparent) 3px 6px
-  );
-}
-.home .hgrid {
-  display: grid;
-  grid-template-columns: minmax(0, 280px) minmax(0, 1fr) auto;
-  row-gap: 6px;
-  column-gap: 14px;
-  align-items: center;
-  font-size: var(--fs-sm);
-}
-.home .hrow {
-  display: flex;
-  gap: 8px;
-  align-items: baseline;
-  min-width: 0;
-  padding: 2px 0;
-  border: 0;
-  background: none;
-  font: inherit;
-  color: var(--ink);
-  text-align: left;
-  cursor: pointer;
-  white-space: nowrap;
-}
-.home .hrow:hover span {
-  text-decoration: underline;
-}
-.home .hrow b {
-  flex: none;
-  font-size: var(--fs-2xs);
-  letter-spacing: 0.7px;
-  text-transform: uppercase;
-  color: oklch(from var(--repo, var(--muted)) max(l, 0.62) c h);
-}
-.home .hrow span {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  min-width: 0;
-}
-.home .htrack {
-  position: relative;
-  height: 16px;
-  background: repeating-linear-gradient(90deg, var(--line) 0 1px, transparent 1px var(--step));
-}
-.home .htrack i {
-  position: absolute;
-  top: 3px;
-  height: 10px;
-  min-width: 2px;
-}
-.home .htrack i.w {
-  background: var(--repo, var(--nocolor));
-}
-.home .htrack i.a {
-  top: 1px;
-  height: 14px;
-}
-.home .htrack i.m {
-  top: 7px;
-  height: 3px;
-  background: var(--watch);
-}
-.home .htrack i.now {
-  box-shadow: 2px 0 0 var(--ink);
-}
-.home .hnow {
-  position: absolute;
-  top: -5px;
-  bottom: -5px;
-  width: 2px;
-  background: var(--accent);
-}
-.home .htot {
-  font:
-    var(--fs-sm) ui-monospace,
-    monospace;
-  color: var(--muted);
-  white-space: nowrap;
-}
-.home .htot em {
-  font-style: normal;
-  color: var(--needs);
-}
-.home .haxis {
-  position: relative;
-  height: 14px;
-  font:
-    var(--fs-xs) ui-monospace,
-    monospace;
-  color: var(--muted);
-}
-.home .haxis span {
-  position: absolute;
-  transform: translateX(-50%);
-}
-.home .hsum {
-  margin-top: 14px;
-  padding: 10px 14px;
-  border-radius: var(--r-3);
-  background: color-mix(in srgb, var(--ink) 5%, transparent);
-  font-size: var(--fs-md);
-  color: var(--muted);
-  display: flex;
-  gap: 22px;
-  flex-wrap: wrap;
-}
-.home .hsum b {
-  color: var(--ink);
-}
-.home .hsum em {
-  font-style: normal;
-  color: var(--needs);
-  font-weight: 700;
-}
-.home .hsum .r {
-  margin-left: auto;
-}
-.home .hnone {
-  color: var(--muted);
-  padding: 6px 0;
 }

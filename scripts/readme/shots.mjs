@@ -129,11 +129,15 @@ export default async function (ctx) {
     await board({ theme: 'own' });
     await top();
 
-    // 7 · home, ⌥⌘0: the board at a glance and the day
+    // 7 · home, ⌥⌘0: what wants you, and why
     await ctx.key('Digit0');
-    await ctx.waitFor(`document.querySelector('#home .hh')`, { what: 'the home' });
-    // the day drawn, and the home from its top: it takes #log's place, scrolled to the chat's end
-    await ctx.waitFor(`document.querySelector('#home .hgrid')`, { what: 'the day' });
+    await ctx.waitFor(`document.querySelector('#home .hhead')`, { what: 'the home' });
+
+    // the day in, and the home from its top: it takes #log's place, scrolled to the chat's end
+    await ctx.waitFor(`/Claude worked/.test(document.querySelector('#home .hday')?.textContent || '')`, {
+      what: 'the day',
+    });
+
     await ctx.evaluate(`document.querySelector('#log').scrollTop = 0`);
     await ctx.sleep(800);
     await snap('home-dark');

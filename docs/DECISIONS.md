@@ -14,6 +14,9 @@ the repo.
 
 ## Open
 
+- (2026-12-12) Home's sea: its sun stays where the piece set it; its rows have no keys; the light half's band is a
+  dusk strip, judged by eye. `docs/shots/home-dark.webp` is the old home.
+
 - (2026-12-12) The drawers on the GPU are off at first, to be tried on real work before they are the default. Open: what
   a real crash of WebKit's GPU process does (only a context lost by hand is tested), and a drawer whose context was lost
   stays as text until a reload, on purpose: a retry at once would take another's.
@@ -84,6 +87,8 @@ the repo.
 
 ## Decided against
 
+- (2026-12-12) An inbox filter, and home's facts (version, counts, plan, Mac, theme): home is the inbox, and the status
+  bar and About have the facts.
 - (2026-12-11) A game on the board (⌥⌘Z's Zé, and his walk along All caught up): taken out to keep the board simple.
 - (2026-12-07) A per-chat toggle for merged PRs: only chats that pile PRs up need it. Unlinking merged PRs: a
   reviewer's chat would lose its record.

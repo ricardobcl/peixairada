@@ -1,7 +1,7 @@
 // ---- home's sea (2026-10-12): an ASCII sunset at sea, the board's fish leaping in it ------------------------------
 // Asked for as "a cool ascii art … like this one: ascii.rest/ocean-sunset". The scene is that piece's, ported from
 // its TypeScript as it stands — the sun on the horizon past a pine headland, heaped cloud lit from below, a glitter
-// path, swells rolling in, a sloop — shaded per cell on a 200 × 100 grid and drawn as a halftone of · • ● (a dot's
+// path, swells rolling in (its sloop went on 2026-12-12: a boat on this sea is a chat at work, seaBoard) — shaded per cell on a 200 × 100 grid and drawn as a halftone of · • ● (a dot's
 // size its brightness), each in the palette colour nearest its hue. What is the board's: the fish, from FISH, leaps
 // out of the glitter now and then — and on a click — dark against the sun; and the drawing: each glyph drawn once
 // into a mask, and every frame blitted into one ImageData, at 15 frames a second while home is on screen and the
@@ -66,8 +66,6 @@ const SEA_PALETTE = [
   '#de8bb5',
 ];
 
-const SEA_GROUND = '#0b0817';
-
 const makeSea = (() => {
   const WIDTH = 200;
   const HEIGHT = 100;
@@ -75,7 +73,6 @@ const makeSea = (() => {
   const HZ = 56; // the horizon
   const SUN = [134, HZ - 4.5];
   const SR = 8.5; // the sun's radius
-  const BOAT = 112; // the sloop's mast
 
   // wind chop on the swell: [dir x, dir z, wavenumber, slope, speed, offset]
   const CHOP = [
@@ -373,29 +370,6 @@ const makeSea = (() => {
         }
 
         if (land[index]) ((LR[index] = cr), (LG[index] = cg), (LB[index] = cb));
-      }
-    }
-
-    // a small sloop out on the water, dark against the glow left of the sun
-    for (let row = HZ - 10; row < HZ + 4; row++) {
-      const posY = row + 0.5;
-
-      for (let column = BOAT - 6; column <= BOAT + 6; column++) {
-        const index = row * WIDTH + column;
-        const ex = column + 0.5 - BOAT;
-
-        const hull = posY >= HZ + 1 && posY < HZ + 3 && Math.abs(ex - 0.3) < 4.6 - (posY - HZ - 1) * 1.3;
-        const mast = Math.abs(ex) < 0.5 && posY >= HZ - 9 && posY < HZ + 1;
-        const main = ex > 0 && posY >= HZ - 8.5 && posY < HZ + 0.5 && ex < 0.6 + (posY - (HZ - 8.5)) * 0.42;
-        const jib = ex < 0 && posY >= HZ - 7 && posY < HZ + 0.5 && -ex < (posY - (HZ - 7)) * 0.36;
-
-        if (hull || mast || main || jib) {
-          land[index] = 3;
-          // the sails are thin enough to glow a little with the sun behind them
-          const glow = main ? 0.12 + 0.18 * smooth(0, 3.5, ex) : 0;
-
-          ((LR[index] = 0.05 + glow), (LG[index] = 0.03 + glow * 0.45), (LB[index] = 0.09 + glow * 0.35));
-        }
       }
     }
 
@@ -734,18 +708,6 @@ const makeSea = (() => {
                 smooth(0.45, 0.8, noise(column * 0.5 - seconds * 0.4, seconds * 0.3, 0));
 
               ((cr += 0.5 * foam), (cg += 0.3 * foam), (cb += 0.35 * foam));
-            }
-          }
-
-          // and the sloop's, shorter and more broken
-          if (dz > 2.5 && dz < 14 && column > BOAT - 8 && column < BOAT + 8) {
-            const ix = (column + 0.5 + 0.9 * Math.sin(posY * 1.3 + seconds * 1.6)) | 0;
-            const landIndex = Math.floor(2 * (HZ + 3) - posY) * WIDTH + ix;
-
-            if (land[landIndex] === 3) {
-              const alpha = 0.7 * smooth(HZ + 14, HZ + 4, posY) * (0.6 + 0.4 * rip);
-
-              ((cr = mix(cr, 0.04, alpha)), (cg = mix(cg, 0.03, alpha)), (cb = mix(cb, 0.1, alpha)));
             }
           }
 

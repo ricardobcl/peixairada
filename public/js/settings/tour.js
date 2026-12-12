@@ -95,7 +95,7 @@ const TOUR = [
     at: () => (state.current ? [$('#groups'), $('#resume')] : $('#chat')),
     title: () => (state.current ? 'The chat, live' : 'The chat you open comes up here'),
     text: () =>
-      `${state.current ? 'Its transcript, as Claude writes it.' : 'With none open, this is home: your day across every chat. Click a card and its transcript comes up, live.'} When its claude runs on the board it is a real terminal to type into, and a chat whose claude has ended offers to resume it here.`,
+      `${state.current ? 'Its transcript, as Claude writes it.' : 'With none open, this is home: what wants you, and why. Click a card and its transcript comes up, live.'} When its claude runs on the board it is a real terminal to type into, and a chat whose claude has ended offers to resume it here.`,
   },
   {
     id: 'open',
