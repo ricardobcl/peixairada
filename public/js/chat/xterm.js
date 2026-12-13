@@ -205,8 +205,8 @@ function flushHeld(tm) {
   write();
 }
 
-/** One wait on the screen over: the last lets what was held through — at the grid a repaint was awaited for, first, in the
- *  same pass of xterm's parser as the bytes, so no frame shows the one without the other. */
+/** One wait on the screen over: the last lets what was held through — at the grid a repaint was awaited for, first, and
+ *  no frame drawn until the bytes are parsed (holdFrames), so none shows the one without the other. */
 function unhold(tm) {
   if (--tm.refits > 0) return;
 
@@ -221,13 +221,14 @@ function unhold(tm) {
   tm.xt.write('', () => {
     if (tm.ws !== ws) return unhold(tm); // another drawer since: its own fit sizes it
     keepEnd(tm);
+    const go = holdFrames(tm);
 
     refitTerm(
       tm.xt,
       grid.rows,
       () => {
         try {
-          tm.xt._core._renderService.clear();
+          if (!tm.still) tm.xt._core._renderService.clear(); // held, it is cleared as it draws again
           tm.xt.resize(grid.cols, grid.rows);
         } catch {
           // the drawer let go meanwhile: no terminal left to size
@@ -235,11 +236,40 @@ function unhold(tm) {
       },
       () => {
         unhold(tm);
+        tm.xt.write('', go); // the repaint parsed: drawn with its grid, in one frame
         keepEnd(tm);
         setTimeout(() => fitTerm(tm));
       },
     );
   });
+}
+
+// No frame between a grid's resize and the repaint for it (2026-12-13). xterm parses in slices of 12 ms and lets a frame
+// through between two: a resize that took most of one (the scrollback reflowed, a canvas sized anew, a loaded Mac) left
+// the repaint for the next slice, and the frame between showed the new grid with the old drawing — torn or stale, one
+// run in a few of drawer-repaint's, as text and on the GPU. So its renderer is held as xterm holds a terminal scrolled out of sight (its IntersectionObserver's
+// way in): what is drawn stays, the resize waits with it, until `go`, REPAINT_MAX_MS at most. `tm.still` is the grid
+// on the screen meanwhile (peix.grid). An xterm without that way in draws as before.
+function holdFrames(tm) {
+  const renders = tm.xt._core?._renderService;
+
+  if (typeof renders?._handleIntersectionChange !== 'function' || renders._isPaused !== false) return () => {};
+
+  const go = () => {
+    clearTimeout(cap);
+    if (tm.still !== still) return;
+    tm.still = null;
+    renders.clear(); // what the resize would have cleared
+    renders._handleIntersectionChange({ isIntersecting: true });
+    tm.xt.refresh(0, tm.xt.rows - 1);
+    drawNow(tm.xt); // every row drawn in this task, the grid's change with it: no frame, nor a reader, sees one alone
+  };
+
+  const still = (tm.still = { cols: tm.xt.cols, rows: tm.xt.rows, go });
+  const cap = setTimeout(go, REPAINT_MAX_MS);
+
+  renders._handleIntersectionChange({ isIntersecting: false });
+  return go;
 }
 
 // A TUI's screen follows its repaint (2026-11-05). What a claude or vim shows is its drawing for one size: put on another
@@ -719,6 +749,7 @@ window.peix = {
       id: tm.id,
       refits: tm.refits || 0,
       hold: tm.hold ? { cols: tm.hold.cols, rows: tm.hold.rows } : null,
+      ...(tm.still && { cols: tm.still.cols, rows: tm.still.rows }), // its frames held: the grid still on the screen
     };
   }, // a drawer's grid, reading no layout: lib/framewatch.mjs reads it every frame (2026-11-05)
   xt: half => terms[half ?? focusG]?.xt ?? null, // a half's xterm itself, live: lib/framewatch.mjs hears it draw
@@ -952,6 +983,7 @@ function openTermSocket(tm, term) {
 
 function detachTerm(tm) {
   dropHold(tm);
+  tm.still?.go(); // what it held drawn, before another drawer's screen
   clearTimeout(tm.sizeTimer);
   tm.sizeTimer = 0;
   const ws = tm.ws;

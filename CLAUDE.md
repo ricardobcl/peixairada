@@ -389,7 +389,8 @@ node scripts/team-probe.mjs [min]   # a teammate's kind wrong in Space: the spaw
   drawer as text. Whoever changes the renderer refits. **A resize draws at once** (`drawNow`), or the canvas shows one
   empty frame. → `term-gpu.mjs`
 * **Nothing reaches a screen while it refits.** The holder holds PTY output until `refit`'s `done`, one resize at a
-  time; the page does the same (`tm.refits`).
+  time; the page does the same (`tm.refits`), and draws no frame between a grid's resize and its repaint parsed
+  (`holdFrames`: xterm lets a frame through every 12 ms of parsing). → `drawer-repaint.mjs`
 * **A growing terminal must pull its scrollback down** (`lib/refit.mjs` and the page's `refitTerm`): xterm only does
   it when the cursor is on the last line. → `refit.test.mjs`
 * **`nudgeTerm()` follows every attach** so Claude repaints over the snapshot; output is held until that repaint is in.

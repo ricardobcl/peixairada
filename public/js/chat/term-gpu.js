@@ -13,8 +13,15 @@ const gpu = { here: /** @type {boolean | null} */ (null), lost: false };
 const gpuHere = () => (gpu.here ??= !!document.createElement('canvas').getContext('webgl2'));
 
 /** A canvas given a new size is empty, and xterm draws it on the next frame: in a body's own ResizeObserver, which runs
- *  after this frame's callbacks, that is one empty frame on the screen. So the draw it has asked for is done at once. */
-const drawNow = xt => xt._core._renderService._renderDebouncer._innerRefresh();
+ *  after this frame's callbacks, that is one empty frame on the screen. So the draw it has asked for is done at once (and
+ *  as a drawer's held frames go, holdFrames) — never while they are held, its renderer still the old size; nor by an
+ *  xterm whose insides are not these, which draws on its next frame as before. */
+const drawNow = xt => {
+  const renders = xt._core?._renderService;
+  const draw = renders?._renderDebouncer?._innerRefresh;
+
+  if (renders?._isPaused === false && typeof draw === 'function') draw.call(renders._renderDebouncer);
+};
 
 /** A drawer drawn as the setting says. Its cells change size with its renderer: whoever calls refits it. */
 function wearGpu(tm) {

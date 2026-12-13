@@ -26,6 +26,7 @@ const newTerm = (el, half) => ({
   gpu: null, // its renderer on the GPU, while it has one (wearGpu)
   gpuSized: null, // its hold on xterm's resizes
   gpuLost: false,
+  still: /** @type {{ cols: number, rows: number, go: () => void } | null} */ (null), // the grid on the screen while its frames are held (holdFrames)
   exited: null,
 });
 
