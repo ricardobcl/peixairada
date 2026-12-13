@@ -2,7 +2,8 @@
 // status bar without what the rail has; home as what wants you — every row saying why, a question first and in its
 // own words, the rail's Home marked — ; a value in the properties opening its menu, the project's narrowing the list
 // to a chip, kept as a view on the rail; a tick's place saying Done · Undo, and Undo bringing the chat back; the
-// Display menu pressing the settings' own controls and staying up; a chat's checklist from its transcript in its glyph
+// Display menu by the settings' own setters, Settings saying the same and a switch off where it is off there, staying
+// up; a chat's checklist from its transcript in its glyph
 // and its properties; and all of it under another theme too, Graphite being the board's look. After its reviews, the same day: a muted chat is in no
 // count; Chats is every chat and shows the list; Undo gives back a chat still running, pulls no one back who went
 // elsewhere and has its line when the ticked card stood alone; the glyph is still under reduced motion. A new chat is
@@ -413,6 +414,43 @@ export default async function (ctx) {
 
     await ctx.waitFor(`!document.querySelector('#sessions').hasAttribute('data-line')`, { what: 'compact again' });
     ctx.assert.equal(await run(`document.activeElement?.textContent`), 'Compact', 'the keys stay on the row pressed');
+
+    // a switch by the setter Settings calls (2026-12-13): the list, the pref and Settings' own checkbox say the same;
+    // one that does nothing at this size is off in both, and a part is left out of every card
+    const displayRow = text =>
+      `[...document.querySelectorAll('#ctxm button')].find(button => button.textContent === ${JSON.stringify(text)})`;
+
+    const evenSaid = () =>
+      run(
+        `[document.querySelector('#sessions').hasAttribute('data-even'), peix.prefs().cardsEven, document.querySelector('#cardsEven').checked, ${displayRow('Same height')}.getAttribute('aria-checked')]`,
+      );
+
+    ctx.assert.deepEqual(await evenSaid(), [true, true, true, 'true'], 'one height, said in both');
+    await run(`${displayRow('Same height')}.click()`);
+    ctx.assert.deepEqual(await evenSaid(), [false, false, false, 'false'], 'each its own height, said in both');
+    ctx.assert.equal(await run(`document.querySelector('#ctxm').open`), true, 'the menu still up');
+    await run(`${displayRow('Same height')}.click()`);
+    ctx.assert.deepEqual(await evenSaid(), [true, true, true, 'true'], 'and back');
+
+    ctx.assert.deepEqual(
+      await run(
+        `[peix.prefs().cardsByLane, ${displayRow('Its words on one line')}.disabled, document.querySelector('#cardsSnipOne').disabled]`,
+      ),
+      [false, true, true],
+      'compact keeps no words: their switch off here and in Settings',
+    );
+
+    await run(`${displayRow('Unread count')}.click()`);
+
+    ctx.assert.deepEqual(
+      await run(
+        `[document.querySelector('#sessions').dataset.hide.split(' ').includes('unread'), ${displayRow('Unread count')}.getAttribute('aria-checked')]`,
+      ),
+      [true, 'false'],
+      'a part left out of every card',
+    );
+
+    await run(`${displayRow('Unread count')}.click()`);
     await run(`document.querySelector('#ctxm').close()`);
 
     // a checklist, from the transcript to the glyph and the properties

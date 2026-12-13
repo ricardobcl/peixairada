@@ -15,8 +15,8 @@ the repo.
 ## Open
 
 - (2026-12-12) Graphite is a theme family, not yet the base look: its structure out of the theme with every family's
-  palette on it, the Display menu still pressing Settings' controls, saved views kept by the browser and unnamed, rows
-  twice Linear's height; an add-ons folder and commands for the launcher not built.
+  palette on it, saved views kept by the browser and unnamed, rows twice Linear's height; an add-ons folder and
+  commands for the launcher not built.
 - (2026-12-12) The checklist is read from `TodoWrite` lists alone (`noteTodos`), unproven on real data;
   `TaskCreate`/`TaskUpdate` are not read. A server stopped inside a tick's hold leaves that claude running under a done
   chat.

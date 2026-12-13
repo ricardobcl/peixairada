@@ -1,8 +1,8 @@
 // ---- the list's bar (2026-12-12): where you are, what narrows the list, how it is drawn ----------------------------
 // #gbar atop the list: its name — a saved view's, else Chats — and how many it holds; what narrows it as chips, each
 // with its × (the project, the filter, a person on the chats' PRs); + Filter's menu; Save view, which keeps them under a
-// name as a button on the rail (prefs.gViews, this browser's); Display, how a chat is drawn; and a new chat's +. Drawn
-// by drawListBar, from drawSides (rail.js).
+// name as a button on the rail (prefs.gViews, this browser's); Display, how a chat is drawn, by the setters Settings
+// › Chat list calls; and a new chat's +. Drawn by drawListBar, from drawSides (rail.js).
 
 const GLYPH = {
   display:
@@ -128,7 +128,8 @@ function filterMenu(anchor) {
   );
 }
 
-/** Display: the settings' own controls, pressed (Settings › Chat list has them too), the menu drawn again after each. */
+/** Display: how a chat is drawn, by the setters Settings › Chat list calls (card-lab.js), a switch off where it is off
+ *  there; the menu drawn again after each. */
 function displayMenu(left, top, focus = -1) {
   const pressed = { index: -1 };
 
@@ -137,32 +138,33 @@ function displayMenu(left, top, focus = -1) {
     displayMenu(left, top, pressed.index);
   };
 
-  const press = sel => again(() => document.querySelector(sel).click());
   const parts = (document.getElementById('sessions').dataset.hide || '').split(' ');
-  const compact = prefs.cards === 'compact';
+  const offs = cardSwitchesOff();
+
+  const flip = (key, name) => ({
+    t: name,
+    on: !!prefs[key] && !offs[key],
+    check: true,
+    off: offs[key],
+    fn: again(() => setCardSwitch(key, !prefs[key])),
+  });
 
   const rows = [
     ...['Large', 'Medium', 'Compact', 'One line'].map((name, index) => ({
       t: name,
       on: CARD_SIZES.indexOf(prefs.cards) === index,
-      fn: press(`#cardsSize [data-v="${index}"]`),
+      fn: again(() => setCards(index)),
     })),
     { hr: true },
-    { t: 'Same height', on: !!prefs.cardsEven && compact, check: true, off: !compact, fn: press('#cardsEven') },
-    { t: 'Its words on one line', on: !!prefs.cardsSnipOne, check: true, fn: press('#cardsSnipOne') },
-    {
-      t: 'Larger when a chat needs you',
-      on: !!prefs.cardsByLane,
-      check: true,
-      off: prefs.cards === 'line',
-      fn: press('#cardsByLane'),
-    },
+    flip('cardsEven', 'Same height'),
+    flip('cardsSnipOne', 'Its words on one line'),
+    flip('cardsByLane', 'Larger when a chat needs you'),
     { hr: true },
     ...CARD_PARTS.map(part => ({
       t: part === 'tick' ? 'The ✓ for done' : CARD_PART[part][1],
       on: !parts.includes(part),
       check: true,
-      fn: again(() => cardLabFlip({ dataset: { part } })),
+      fn: again(() => flipCardPart(part)),
     })),
     { hr: true },
     { t: 'More in Settings…', fn: () => settingsAt('list') },

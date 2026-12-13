@@ -98,10 +98,12 @@ function applyCards() {
     'One height, and a line for the question, your move, what it is doing or the last word',
   ][sizeIndex];
 
+  const offs = cardSwitchesOff();
+
   for (const [row, off, why] of [
-    ['#laneRow', prefs.cards === 'large' || line, line ? 'One line keeps every card one height' : ''],
-    ['#evenRow', prefs.cards !== 'compact'],
-    ['#snipRow', line || (prefs.cards === 'compact' && !prefs.cardsByLane)],
+    ['#laneRow', offs.cardsByLane, line ? 'One line keeps every card one height' : ''],
+    ['#evenRow', offs.cardsEven],
+    ['#snipRow', offs.cardsSnipOne],
   ]) {
     const element = $(row);
     const say = element.querySelector('small');
@@ -122,6 +124,36 @@ const setCards = sizeIndex => {
   applyCards();
   renderBoard();
 }; // a folded card's line is in its markup (liveSlot); only what changed is redrawn
+
+// The card setters (2026-12-13): Settings › Chat list's controls and the list bar's Display call the same ones, and
+// read the same rule for a switch that does nothing at the size picked — off, with why, in the settings; off in Display.
+/** @returns {{ cardsByLane: boolean, cardsEven: boolean, cardsSnipOne: boolean }} */
+function cardSwitchesOff() {
+  const line = prefs.cards === 'line';
+
+  return {
+    cardsByLane: prefs.cards === 'large' || line,
+    cardsEven: prefs.cards !== 'compact',
+    cardsSnipOne: line || (prefs.cards === 'compact' && !prefs.cardsByLane),
+  };
+}
+
+/** @param {'cardsByLane' | 'cardsEven' | 'cardsSnipOne'} key @param {boolean} on */
+function setCardSwitch(key, on) {
+  prefs[key] = on;
+  savePrefs();
+  applyCards();
+  if (key === 'cardsEven') renderBoard(); // one height a card: its agents' rows are drawn to it (agEven)
+}
+
+/** A part of every card shown, or left out (prefs.cardParts). */
+function flipCardPart(part) {
+  const on = Array.isArray(prefs.cardParts) ? prefs.cardParts : [];
+
+  prefs.cardParts = on.includes(part) ? on.filter(other => other !== part) : [...on, part];
+  savePrefs();
+  applyCards();
+}
 
 // ---- a card you click (2026-11-03, round XXII's T2): Settings › Chat list holds one real card, cardHtml's on a chat of words about itself, with
 // every part on it at once, which no real card has. A click on a part leaves it out of every card, and a click on it here, faint, brings it back.
@@ -300,15 +332,6 @@ function cardLabShow(on) {
   cardLabDraw();
 }
 
-function cardLabFlip(el) {
-  const part = el.dataset.part;
-  const on = Array.isArray(prefs.cardParts) ? prefs.cardParts : [];
-
-  prefs.cardParts = on.includes(part) ? on.filter(other => other !== part) : [...on, part];
-  savePrefs();
-  applyCards();
-}
-
 $('#cardLab').addEventListener(
   'click',
   event => {
@@ -316,7 +339,7 @@ $('#cardLab').addEventListener(
     event.stopPropagation();
     const el = event.target.closest('[data-part]');
 
-    if (el) cardLabFlip(el);
+    if (el) flipCardPart(el.dataset.part);
   },
   true,
 );
@@ -332,18 +355,14 @@ $('#cardLab').addEventListener('keydown', event => {
   if (el && (event.key === ' ' || event.key === 'Enter')) {
     event.preventDefault();
     event.stopPropagation();
-    cardLabFlip(el);
+    flipCardPart(el.dataset.part);
   }
 });
 
 // …and by lane (2026-10-12, a switch, off): the lanes that want you — a question, a PR at your move, Claude at work, a
 // new reply — large whatever the slider says, the rest at its size. cardHtml marks those cards .roomy; the list's
 // data-bylane lets the mark count, so the switch, like the slider, re-renders nothing.
-$('#cardsByLane').addEventListener('change', event => {
-  prefs.cardsByLane = event.target.checked;
-  savePrefs();
-  applyCards();
-});
+$('#cardsByLane').addEventListener('change', event => setCardSwitch('cardsByLane', event.target.checked));
 
 $('#cardsSize').addEventListener('click', event => {
   const button = event.target.closest('[data-v]');
@@ -351,18 +370,9 @@ $('#cardsSize').addEventListener('click', event => {
   if (button) setCards(+button.dataset.v);
 });
 
-$('#cardsEven').addEventListener('change', event => {
-  prefs.cardsEven = event.target.checked;
-  savePrefs();
-  applyCards();
-  renderBoard();
-});
+$('#cardsEven').addEventListener('change', event => setCardSwitch('cardsEven', event.target.checked));
 
-$('#cardsSnipOne').addEventListener('change', event => {
-  prefs.cardsSnipOne = event.target.checked;
-  savePrefs();
-  applyCards();
-});
+$('#cardsSnipOne').addEventListener('change', event => setCardSwitch('cardsSnipOne', event.target.checked));
 
 $('#claudingLook').addEventListener('change', event => {
   prefs.clauding = event.target.value;
