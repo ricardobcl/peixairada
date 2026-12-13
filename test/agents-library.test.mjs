@@ -8,9 +8,9 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdirSync, realpathSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { tmpDir } from '../lib/testserver.mjs';
+import { startTestServer, tmpDir } from '../lib/testserver.mjs';
 import { agentLibrary, agentsFor, scanSkills } from '../server.mjs';
-import { agentListingLine, makeFixture } from '../scripts/fixture.mjs';
+import { agentCallLines, agentListingLine, makeFixture } from '../scripts/fixture.mjs';
 
 const agent = (file, front, body = 'You do the thing.') => {
   mkdirSync(join(file, '..'), { recursive: true });
@@ -178,4 +178,61 @@ test('the library: where each agent lives, who wins its name, what is off in it,
       ['general-purpose', 'builtin'],
     ],
   );
+});
+
+test('the routes: the library for a folder on the board, an agent’s page, every run', { timeout: 60_000 }, async () => {
+  const root = realpathSync(tmpDir('peix-agentroutes-'));
+  const claudeDir = join(root, 'claude');
+  const repo = join(root, 'storefront');
+
+  mkdirSync(join(repo, '.git'), { recursive: true });
+
+  agent(
+    join(repo, '.claude', 'agents', 'reviewer.md'),
+    'name: reviewer\ndescription: Reviews the diff\ntools: Read, Grep\nmodel: sonnet',
+    'You review diffs.\n\n## How\n\nRisks first.',
+  );
+
+  makeFixture(claudeDir, [
+    {
+      cwd: repo,
+      title: 'Ship it',
+      prompt: 'ship it',
+      reply: 'shipped',
+      lines: id => agentCallLines({ id, cwd: repo, type: 'reviewer', asked: 'Review the diff', agentId: 'a1' }).lines,
+    },
+  ]);
+
+  const srv = await startTestServer({ claudeDir });
+
+  try {
+    const list = await srv.api(`api/skills/agents?cwd=${encodeURIComponent(repo)}`);
+    const reviewer = list.body.agents.find(one => one.call === 'reviewer');
+
+    assert.equal(list.status, 200);
+    assert.deepEqual([reviewer.scope, reviewer.writeWhy, list.body.projects[repo].writable], ['project', null, true]);
+
+    const page = await srv.api(
+      `api/skills/agents/page?file=${encodeURIComponent(reviewer.file)}&cwd=${encodeURIComponent(repo)}`,
+    );
+
+    assert.equal(page.status, 200);
+    assert.match(page.body.body, /^You review diffs\./, 'its prompt, the frontmatter apart');
+    assert.equal(page.body.fields.model, 'sonnet');
+
+    assert.equal(
+      (await srv.api(`api/skills/agents/page?file=${encodeURIComponent('/etc/hosts')}`)).status,
+      404,
+      'a file no list names is no page',
+    );
+
+    const usage = await srv.api('api/skills/agents/usage?wait=1');
+
+    assert.deepEqual(
+      usage.body.runs.map(run => [run.type, run.asked, run.tokens]),
+      [['reviewer', 'Review the diff', 12000]],
+    );
+  } finally {
+    await srv.stop();
+  }
 });

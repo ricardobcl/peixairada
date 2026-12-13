@@ -1,5 +1,7 @@
 // Routes: skills (2026-12-12, night, later still) — what chats can reach, how they used it, a state, a skill begun or
-// copied into a folder, a skill's file read and saved by the editor, the marketplaces' offer.
+// copied into a folder, a skill's file read and saved by the editor, the marketplaces' offer. And agents, the other tab
+// of Skills: the library, a page, the runs. (`/api/agents` is the new chat's picker's.)
+import { agentLibrary, agentPage } from '../agents/library.mjs';
 import { json, jsonBody, NEXT } from '../http.mjs';
 import {
   copySkill,
@@ -11,7 +13,7 @@ import {
   skillsFor,
   writeSkillFile,
 } from '../skills.mjs';
-import { chatSkills, scanSkills, skillUsage } from '../skills-usage.mjs';
+import { agentUsage, chatSkills, scanSkills, skillUsage } from '../skills-usage.mjs';
 
 const cwdsOf = url => url.searchParams.getAll('cwd').filter(cwd => cwd.startsWith('/'));
 
@@ -85,6 +87,22 @@ export async function skillRoutes(req, res, url, path) {
   }
 
   if (req.method === 'GET' && path === '/api/skills/gallery') return json(res, 200, gallery()); // the marketplaces you added, from their clones
+  if (req.method === 'GET' && path === '/api/skills/agents') return json(res, 200, agentLibrary(cwdsOf(url))); // ?cwd=… each folder the list is for
+
+  if (req.method === 'GET' && path === '/api/skills/agents/page') {
+    // one agent's file and fields — a file the list named, nothing else
+    const result = agentPage(url.searchParams.get('file') || '', cwdsOf(url));
+
+    return json(res, result.code, result.error ? { error: result.error } : result);
+  }
+
+  if (req.method === 'GET' && path === '/api/skills/agents/usage') {
+    // every run and each chat's listing, from the skills' one read of the transcripts
+    const reading = scanSkills();
+
+    if (url.searchParams.get('wait')) await reading;
+    return json(res, 200, agentUsage());
+  }
 
   return NEXT;
 }
