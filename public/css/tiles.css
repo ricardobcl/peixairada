@@ -1,7 +1,6 @@
 /* ---- tiles (2026-10-10; main.tiles is in the markup, and its rules are the panels' — the sidebar's below draws over
      them, the one layout since 2026-11-01): Hyprland's — gaps over a wallpaper, square edges, each panel's border its
-     project's colour (--tile-edge, set by tintChat: a black one --tile-grey), faint, and whole on the panel the keys
-     are in ---- */
+     project's colour (--tile-edge, set by tintChat: a black one --tile-grey), faint ---- */
 :root {
   --tile-line: color-mix(in srgb, var(--ink) 16%, var(--bg));
   --tile-grey: color-mix(in srgb, var(--ink) 74%, var(--bg));
@@ -12,9 +11,6 @@ main.tiles {
 main.tiles :is(#sessions, #chat) {
   border: 2px solid color-mix(in srgb, var(--tile-edge, var(--nocolor)) 30%, var(--tile-line));
   background: var(--bg);
-}
-main.tiles .kf:is(#sessions, #chat) {
-  border-color: var(--tile-edge, var(--nocolor));
 }
 /* at the notch, the panel the housing reaches cut round it and its border round the cut (tileNotch) */
 main.tiles :is(#sessions, #chat).ncutp {

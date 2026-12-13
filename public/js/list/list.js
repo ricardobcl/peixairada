@@ -15,11 +15,6 @@ function applyList() {
   emit('place:changed');
   list.style.width = `${prefs.sessionsWidth}px`;
 
-  if (hide && list.classList.contains('kf')) {
-    list.classList.remove('kf');
-    $('#chat').classList.add('kf');
-  } // the keys' border on what is left
-
   if (!hide && applyList.top != null) {
     $('#slist').scrollTop = applyList.top;
     applyList.top = null;

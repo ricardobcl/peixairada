@@ -144,11 +144,6 @@ export default async function (ctx) {
     ctx.assert.deepEqual(await ctx.evaluate(RINGS), [], 'no animation runs in the hidden list');
     ctx.assert.deepEqual(await ctx.evaluate(ANIM_RULES), [], 'and nothing breaks the compositor’s rules');
 
-    ctx.assert.ok(
-      await ctx.evaluate(`document.querySelector('#chat').classList.contains('kf')`),
-      'the keys’ border on the chat',
-    );
-
     await ctx.shot('hidden');
 
     // ⌥⌘↓ walks the chats as the list orders them, hidden or not

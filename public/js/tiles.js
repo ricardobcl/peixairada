@@ -70,24 +70,8 @@ function sweepMinis(reg, all = false) {
 const drawerOf = session =>
   session.terminal && session.terminal.exited === null && !session.terminal.shell ? session.terminal : null;
 
-// ---- tiles: the board's panels laid out as Hyprland's (2026-10-10) ------------------------------------------------
-// The only layout since 2026-10-14 (a switch, Settings → Board → tiles, before; main.tiles is in the markup). Its look
-// is Hyprland's: gaps over a wallpaper of the theme's colours, square edges, each panel's border its project's colour
-// (`tileEdge`, a black one grey) — faint, and whole on the panel the keys are in (`.kf`). (The stack, up to three
-// live tiles of the chats asking or clauding beside the open one, ⌥⌘S, went on 2026-10-14 too.)
-$('#chat').classList.add('kf'); // the chat wears the border at first
-
-// the panel the keys are in wears the border: the list or the chat (a pointer press or a focus inside it)
-const markKf = event => {
-  const panel = event.target.closest?.('#sessions, #chat');
-
-  if (!panel) return;
-  for (const marked of document.querySelectorAll('main.tiles .kf')) if (marked !== panel) marked.classList.remove('kf');
-  panel.classList.add('kf');
-};
-
-document.addEventListener('pointerdown', markKf, true);
-document.addEventListener('focusin', markKf, true);
+// ---- tiles: the board's panels (2026-10-10) ------------------------------------------------------------------------
+// The only layout since 2026-10-14 (main.tiles is in the markup); the sidebar's rules draw over the tiles' since 2026-11-01.
 
 // At the notch (2026-10-10): a panel the camera housing reaches is cut round it — the panel's clip-path the hole, the
 // housing's own shape, no gap (2026-10-11, later; the tiles' gap away before, the wallpaper showing in it), so the
