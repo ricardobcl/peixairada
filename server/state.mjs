@@ -4,7 +4,6 @@ import { mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { STATE_FILE } from './env.mjs';
 import { LINK_KINDS, setLinkIdx } from './links.mjs';
-import { cleanSetup, setSetup, setup } from './setup.mjs';
 import { broadcast, schedulePush } from './sse.mjs';
 
 /** @typedef {ReturnType<typeof import('./sessions.mjs').newSession>} Session */
@@ -299,7 +298,6 @@ export function loadState() {
     notificationsOn = st.notifications !== false;
     setTracking(st.tracking);
     setUsagePoll(st.usagePoll);
-    setSetup(st.config); // from before CONFIG_FILE — cleaned here, moved there by loadConfig
     prTurns = st.prTurns && typeof st.prTurns === 'object' ? st.prTurns : {};
     prLogs = st.prLogs && typeof st.prLogs === 'object' ? st.prLogs : {};
     awakeOn = st.awake === true;
@@ -351,7 +349,6 @@ export function loadState() {
     }
   }
 
-  setSetup(cleanSetup(setup).setup); // the state file's, from before CONFIG_FILE — loadConfig moves it there
   stateRead = true;
 }
 

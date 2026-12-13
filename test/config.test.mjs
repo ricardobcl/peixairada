@@ -1,8 +1,8 @@
 // The setup (2026-09-28): the folders of repos and their orgs, ⌥⌘O's project, a short name and a colour per project —
 // what had been written into the server and the page for one Mac. Checked here: the defaults, what a PUT is refused,
 // that a PUT replaces only the keys it gives, that the roots feed the folder listing and the clone, and that it all
-// survives a restart — in a file of its own since 2026-10-01 (CONFIG_FILE): moved there from the state file, read back
-// after a hand edit, never written over while it does not parse; and the first run, which asks where the repos live.
+// survives a restart — in a file of its own (CONFIG_FILE): read at boot and again after a hand edit, never written over
+// while it does not parse; and the first run, which asks where the repos live.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
@@ -18,9 +18,7 @@ import {
   symlinkSync,
   writeFileSync,
 } from 'node:fs';
-import { execFileSync } from 'node:child_process';
 import { join } from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { makeFixture } from '../scripts/fixture.mjs';
 import { startTestServer, tmpDir, waitFor } from '../lib/testserver.mjs';
 
@@ -192,38 +190,23 @@ test(
 );
 
 test(
-  'the config file: moved out of the state file, read back after a hand edit, never written over while it does not parse',
+  'the config file: read at boot, read back after a hand edit, never written over while it does not parse',
   { timeout: 60_000 },
   async () => {
     const home = realpathSync(tmpDir('peix-home-'));
 
     for (const folder of ['code/acme/api', 'code/beta']) mkdirSync(join(home, folder), { recursive: true });
     const dir = tmpDir('peix-');
-
-    // a state file from before 2026-10-01, the setup in it
-    writeFileSync(
-      join(dir, 'state.json'),
-      JSON.stringify({
-        done: { x: '2026-09-30T00:00:00.000Z' },
-        config: { roots: [{ dir: join(home, 'code', 'acme'), org: 'acme' }], quick: 'api' },
-      }),
-    );
-
-    const srv = await startTestServer({ dir, env: { HOME: home } });
     const file = join(dir, 'config.json');
 
+    writeFileSync(file, JSON.stringify({ roots: [{ dir: '~/code/acme', org: 'acme' }], quick: 'api' }));
+    const srv = await startTestServer({ dir, env: { HOME: home } });
+
     try {
-      assert.deepEqual(
-        JSON.parse(readFileSync(file, 'utf8')),
-        { roots: [{ dir: '~/code/acme', org: 'acme' }], quick: 'api' },
-        "the state file's setup, moved to the config file at boot",
-      );
+      const booted = (await srv.api('api/config')).body;
 
-      const st = JSON.parse(readFileSync(join(dir, 'state.json'), 'utf8'));
-
-      assert.equal(st.config, undefined, 'and gone from the state file');
-      assert.deepEqual(st.done, { x: '2026-09-30T00:00:00.000Z' }, 'the rest of the state as it was');
-      assert.equal((await srv.api('api/config')).body.quick, 'api');
+      assert.equal(booted.quick, 'api', 'the file, read at boot');
+      assert.deepEqual(booted.roots, [{ dir: join(home, 'code', 'acme'), org: 'acme' }], '~ read as the home');
 
       // a hand edit reaches the board without a restart
       writeFileSync(file, JSON.stringify({ roots: [{ dir: '~/code/beta', org: '' }], quick: 'beta' }, null, 2));
@@ -479,33 +462,3 @@ test(
     }
   },
 );
-
-test('an import of the server moves nothing: the setup leaves the state file at boot only', () => {
-  // test/agents.test.mjs imported server.mjs with no STATE_FILE of its own (until test/env.mjs, 2026-10-14), so its state
-  // file was the real one — and the move, at the module's top level when first written, ran against this Mac's files.
-  const home = realpathSync(tmpDir('peix-home-'));
-  const state = join(home, 'Library', 'Application Support', 'peixAIrada', 'state.json');
-
-  mkdirSync(join(state, '..'), { recursive: true });
-  writeFileSync(state, JSON.stringify({ config: { quick: 'api' } }));
-  const env = { ...process.env, HOME: home, CLAUDE_DIR: join(home, '.claude'), USAGE: 'off', NOTIFY: 'off' };
-
-  for (const name of ['STATE_FILE', 'CONFIG_FILE', 'XDG_CONFIG_HOME', 'XDG_STATE_HOME']) delete env[name];
-
-  try {
-    execFileSync(
-      process.execPath,
-      [
-        '--input-type=module',
-        '-e',
-        `await import(${JSON.stringify(fileURLToPath(new URL('../server.mjs', import.meta.url)))})`,
-      ],
-      { env, timeout: 20_000 },
-    );
-
-    assert.equal(existsSync(join(home, '.config', 'peixairada', 'config.json')), false, 'no config file written');
-    assert.deepEqual(JSON.parse(readFileSync(state, 'utf8')), { config: { quick: 'api' } }, 'the state file as it was');
-  } finally {
-    rmSync(home, { recursive: true, force: true });
-  }
-});

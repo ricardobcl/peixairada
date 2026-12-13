@@ -268,7 +268,7 @@ npm run scenarios                   # all of them, one at a time, with a verdict
   bound by `?`, held by `check-sql.mjs`); the user's `config.json`; `localStorage` `peixairada-prefs`; `sessionStorage`
   for tabs. **`state`'s and `prefs`' keys are declared in their literals**; unknown prefs are deleted on load.
 * **The setup is the user's file; nothing about one Mac is in the code** (`CONFIG_FILE`, beside `STATE_FILE` when
-  that is set). It is migrated at boot, never on import. Writes keep unknown keys. A file that does not parse sets
+  that is set). It is read at boot, never on import. Writes keep unknown keys. A file that does not parse sets
   `error`: a PUT is a 409 and nothing overwrites it. → `config.test.mjs`
 * **The page calls the server through `api(method, url, body)`**; a throw carries the server's `error` (`e.status`).
   Every caller reports a failure where it happens or catches on purpose.

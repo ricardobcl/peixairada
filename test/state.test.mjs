@@ -246,7 +246,7 @@ test(
   },
 );
 
-// Imported (the tests), the module reads no state file and writes none (2026-10-14): six test files import it with no
+// Imported (the tests), the module reads no state file and writes none, nor a config file (2026-10-14): six test files import it with no
 // STATE_FILE of their own, and read this Mac's real files. A child with a home of its own, so the files it would have
 // touched are the test's.
 test('an import with no STATE_FILE reads no state file and writes none', { timeout: 30_000 }, async () => {
@@ -274,6 +274,7 @@ test('an import with no STATE_FILE reads no state file and writes none', { timeo
 
   assert.equal(out.trim().split('\n').at(-1), '{}', 'nothing read');
   assert.equal(readFileSync(file, 'utf8'), kept, 'nothing written');
+  assert.throws(() => statSync(join(home, '.config', 'peixairada', 'config.json')), /ENOENT/, 'no config file either');
 });
 
 test(

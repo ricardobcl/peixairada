@@ -20,11 +20,10 @@ import { jiraReset } from './jira.mjs';
 import { cleanLunch, lunchSetupChanged } from './lunch.mjs';
 import { projectDir } from './sessions.mjs';
 import { broadcast } from './sse.mjs';
-import { pinned, projects, saveState, sessions } from './state.mjs';
+import { pinned, projects, sessions } from './state.mjs';
 
 // The board's setup — the settings' Setup (2026-09-28), see cleanSetup below. What was set and nothing else: a key never
-// set is the default, worked out when asked (boardConfig). Kept in CONFIG_FILE since 2026-10-01; the state file's
-// `config` is read once more, to move it there.
+// set is the default, worked out when asked (boardConfig). Kept in CONFIG_FILE.
 export let setup = {};
 
 export function setSetup(value) {
@@ -34,8 +33,7 @@ export function setSetup(value) {
 // ---- the board's setup: CONFIG_FILE, the settings' Setup ------------------------------------------------------------
 // What had been written into this file and the page for one Mac — the directory the repos live in and the GitHub org
 // they come from, ⌥⌘O's folder, the short names and colours given by hand — is the settings' since the board went to
-// colleagues (2026-09-28), and the server's, so the app
-// and every browser agree: in the state file's `config` at first, in CONFIG_FILE of its own since 2026-10-01. A key
+// colleagues (2026-09-28), and the server's, so the app and every browser agree: in CONFIG_FILE of its own. A key
 // never set is the default: the roots are ORG_DIR / ORG's when either is in the environment (the tests', a server run
 // by hand), else none — and the page asks, once (`ask`); no ⌥⌘O folder; no names or colours of the board's own. A
 // root's org is what ＋ clone asks GitHub for — a root without one lists its folders and clones nothing.
@@ -44,8 +42,8 @@ export const REPO_RE = /^[A-Za-z0-9][A-Za-z0-9-]{0,38}\/[A-Za-z0-9._-]{1,100}$/;
 export const expandHome = path => path.trim().replace(/^~(?=\/|$)/, homedir());
 
 /**
- * The setup as the state file or a PUT hands it over, down to what the board uses. `strict` (a PUT) says what is wrong
- * instead of dropping it, and asks whether each root is a folder here; the state file's are only shaped, so a folder
+ * The setup as the config file or a PUT hands it over, down to what the board uses. `strict` (a PUT) says what is wrong
+ * instead of dropping it, and asks whether each root is a folder here; the file's are only shaped, so a folder
  * gone for a while (an unplugged disk) is not forgotten. Only the keys given come back: a PUT replaces those alone.
  * `toMake`: folders a PUT is to make (`create`), taken for there — made only once the whole of it holds (2026-11-27).
  */
@@ -569,9 +567,7 @@ export function saveConfig() {
   }
 }
 
-/** At boot, and only then: the setup from CONFIG_FILE — moved there from the state file the first time. Never on an
- *  import: test/agents.test.mjs imports this module with no STATE_FILE of its own, and ran the move against this
- *  Mac's real files the first time it was written at the top level. */
+/** At boot, and only then: the setup from CONFIG_FILE. */
 export function loadConfig() {
   const read = readConfigFile();
 
@@ -582,10 +578,7 @@ export function loadConfig() {
     setup = {};
     configError = read.error;
     console.error(`[peixairada] ${read.error} — the setup waits for it to read`);
-  } else if (Object.keys(setup).length && !saveConfig()) {
-    console.log(`[peixairada] moved the setup to ${CONFIG_FILE}`);
-    saveState();
-  } // out of the state file, for good
+  }
 
   try {
     configStamp = statSync(CONFIG_FILE).mtimeMs;

@@ -53,11 +53,10 @@ export default async function (ctx) {
   // The setup names oracle for ⌥⌘O, as the cog would (2026-09-28).
   writeFileSync(
     join(ctx.server.dir, 'state.json'),
-    JSON.stringify({
-      envs: { [prod.id]: 'production-workload', [sand.id]: 'sandbox-workload' },
-      config: { quick: 'oracle' },
-    }),
+    JSON.stringify({ envs: { [prod.id]: 'production-workload', [sand.id]: 'sandbox-workload' } }),
   );
+
+  writeFileSync(join(ctx.server.dir, 'config.json'), JSON.stringify({ quick: 'oracle' }));
 
   await ctx.server.restart();
   await ctx.reload();
