@@ -1,14 +1,20 @@
-/* a Jira ticket as a chip (2026-10-08): the PR chip's shape, in its status category's colour — on the card a stack of
-     its own (.tprs.ttks, 2026-10-11; the first ticket and a count before), the branch's, else the last named, on top */
+/* a Jira ticket as a chip (2026-10-08) — on the card a stack of its own (.tprs.ttks, 2026-10-11; the first ticket and a
+     count before), the branch's, else the last named, on top: a hairline, its words in the marks' one ink (Graphite's;
+     in its status category's colour before). The category's colour (--prc) is the header's PR list's. */
 .card .ctk {
   font-size: var(--fs-xs);
   font-weight: 600;
   line-height: 16px;
   border: 1px solid transparent;
-  border-radius: var(--r-2);
   padding: 0 5px;
   white-space: nowrap;
   cursor: pointer;
+  background: none;
+  box-shadow: inset 0 0 0 1px var(--g-edge);
+  color: var(--muted);
+}
+.card.active :is(.ctk, .top .chip.cmute) {
+  background: var(--g-fill);
 }
 .card .ctk:hover {
   filter: brightness(1.12);
@@ -21,11 +27,6 @@
 }
 :is(.card .ctk, .prrow.tk)[data-cat='done'] {
   --prc: var(--tk-done);
-}
-.card .ctk[data-cat] {
-  background: var(--prc);
-  border-color: var(--prc);
-  color: var(--bg);
 }
 .prrow.tk .st {
   width: 86px;
@@ -86,23 +87,43 @@
   min-width: 0;
   font-weight: 500;
 }
-/* a PR come round to you: a tag filled in the accent — like the chip it names, it reads on any project's tint — on
-     the card's line (moveHtml), and in the chat header before the PR chips with the reason beside it (headMove) */
+/* a PR come round to you: a tag in a tint of the accent, its words the accent darkened towards the ink (4.5:1 in either
+     half) — on the card's line (moveHtml), and in the chat header before the PR chips with the reason beside it
+     (headMove) */
 .ymove {
   flex: none;
   display: inline-flex;
   align-items: center;
   gap: 3px;
-  padding: 0 5px 0 4px;
-  border-radius: var(--r-1);
-  background: color-mix(in srgb, var(--accent) 82%, var(--ink));
-  color: var(--bg);
+  padding: 0 7px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--accent) 18%, transparent);
+  color: color-mix(in srgb, var(--accent) 70%, var(--ink));
   font-size: var(--fs-2xs);
-  font-weight: 700;
+  font-weight: 590;
   line-height: 15px;
-  letter-spacing: 0.4px;
+  letter-spacing: 0.02em;
   text-transform: uppercase;
   white-space: nowrap;
+}
+/* a chip on a row or in the toolbar: the toolbar's corner (2026-11-03, round XXI) */
+:is(#slist .card, #chat .shead) :is(.ymove, .chip, .ctk) {
+  border-radius: var(--r-3);
+}
+#slist .card .trow .chip.agents {
+  border-radius: 999px;
+}
+/* a PR's number on a row in the marks' one ink, your move's the accent's */
+.card .tmx .mxn {
+  font-weight: 510;
+  opacity: 1;
+  color: color-mix(in srgb, var(--muted) 80%, var(--ink));
+}
+.card .tmx .mxn.you {
+  color: color-mix(in srgb, var(--accent) 70%, var(--ink));
+}
+.card :is(.chip.elsewhere, .fable) {
+  color: var(--muted);
 }
 .ymove .ic {
   width: 10px;
@@ -609,6 +630,17 @@
 .act:focus-visible {
   opacity: 0.7;
 }
+/* at rest the ✓ keeps no room (2026-11-03, round XXI): the chips run to the row's edge and it pushes them left when it
+     comes — still in the keys' way, and in sight armed or ticked; unless kept at rest (Settings › Chat list) */
+#slist .card:not(:hover) .top .act:not(.armed, .tk, :focus-visible) {
+  width: 0;
+  margin-left: -7px;
+}
+#sessions:not([data-hide~='tick']) #slist .card:not(:hover) .top .act:not(.armed, .tk) {
+  width: 22px;
+  margin-left: 0;
+  opacity: 0.7;
+}
 .act .tk {
   width: 14px;
   height: 14px;
@@ -763,6 +795,10 @@
   scale: 0.97;
   transition-duration: var(--t-hover), var(--t-hover), var(--t-hover), var(--t-hover), 0.06s;
   transition-timing-function: ease, ease, ease, ease, ease-out;
+}
+/* …under the pointer at once, and away in 160 ms (Graphite's) */
+:is(.btn, .act, .ax, .ptab, .seg, .srow, .prrow, .gsep.lane):hover {
+  transition-duration: 0s !important;
 }
 .act:hover {
   opacity: 1;

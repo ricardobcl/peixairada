@@ -1,165 +1,162 @@
+/* ---- a chat in the list: a row (Graphite's, 2026-12-11; the board's look since 2026-12-13) — lit by a fill, never by
+     its project's colour, which is a square before the project's name; its state a glyph before its title (lanes.css's
+     set); a question the one thing on the list that shouts. Ink cards, a ring round a card at work and the sidebar's
+     raised cards before it. ---- */
 /* --repo is reset here on purpose: custom properties inherit, and the chat list sets its own for its edge (the
      black on ALL) — without the reset every colourless card wore that. The card's inline --repo still wins. */
 .card {
   --repo: initial;
-  background: var(--panel);
-  border: 2px solid transparent;
-  border-radius: 0;
-  padding: 8px 10px 7px; /* square since 2026-09-26; 10 px before */
-  cursor: pointer;
-  min-width: 0;
-  overflow: hidden;
+  --side: var(--frame);
   position: relative;
   isolation: isolate;
+  min-width: 0;
+  overflow: hidden;
+  padding: 7px 10px 8px;
+  border: 0;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: background-color var(--g-out);
 }
-/* Ready and done cards wear the plain edge (2026-09-20); the colour comes round the whole edge on the open card only
-     (2026-10-11, afternoon — on the clauding card under its ring and on hover too before; a ring is its light and a
-     glow). The plain edge is no edge at all since 2026-09-28 — transparent, the background running under it
-     (background-origin, below), so an edge that comes eases in from the card's own colour —, but for the lit 3 px on
-     the left (ink cards, below). */
-/* The glow eases (2026-09-27, night, for the wash it was then): registered percentages that the hover and the open
-     card raise, so the gradient transitions (a gradient cannot go to a flat colour, and two gradients only when nothing
-     but their colours differ). In fast, out slower: the destination's transition is the one that runs, so .card:hover
-     shortens it. The ring's ::after cover inherits the background and follows. */
-@property --tint {
-  syntax: '<percentage>';
-  inherits: false;
-  initial-value: 37%;
-}
-@property --reach {
-  syntax: '<percentage>';
-  inherits: false;
-  initial-value: 24%;
-}
-@property --fall {
-  syntax: '<number>';
-  inherits: false;
-  initial-value: 0.5;
-}
-/* The glow under the pointer (2026-10-09; a switch until 2026-10-14): a round light of the colour between the
-     edge and the glow, at --mx / --my — where the pointer is in the card, written by the script once a frame — --spot
-     strong; 0 % at rest, so it is transparent and the card is as it was, and it fades in and out with the pointer (the
-     .card transition). Registered not inheriting, so a move restyles the card alone; the ring's ::after cover takes the
-     card's background as computed, the light included. */
-@property --spot {
-  syntax: '<percentage>';
-  inherits: false;
-  initial-value: 0%;
-}
-@property --mx {
-  syntax: '<length-percentage>';
-  inherits: false;
-  initial-value: 50%;
-}
-@property --my {
-  syntax: '<length-percentage>';
-  inherits: false;
-  initial-value: 50%;
-}
-/* Ink cards (2026-10-09, from the design studies — B; a wash of the colour over the whole card before): the card is
-     the panel, the project's colour a 3 px lit edge on its left and a glow of it bleeding in from there — --tint how
-     strong the glow starts, --reach how far it runs before it is the panel. Hover, the open card and the magnifier's
-     mark raise both, and the change eases (registered). The colour is the edge, the project's name and the glow; the
-     list no longer reads as blocks of colour, so the states — the ring, the red, the lanes — carry it.
-     Stronger since 2026-10-09, late night (22 % over a quarter of the card, falling evenly, read as no glow at all on the
-     dark panel): half the colour at the edge, over three fifths of the card, and a colour hint at --fall of the reach
-     (a third), so it drops steeply off the edge and tails out — a glow, not a wash. The open card falls evenly (.5),
-     or its middle sank darker than both its ends, the edge and the splitter's colour. */
-.card {
-  --edge: var(--lift);
-  --wash: var(--lift);
-  --tint: 50%;
-  --reach: 60%;
-  --fall: 0.35;
-  --spotr: 190px;
-  --spotc: var(--lift);
-  background:
-    linear-gradient(to right, var(--edge) 3px, transparent 3px),
-    radial-gradient(
-      circle var(--spotr) at var(--mx) var(--my),
-      color-mix(in srgb, var(--spotc) var(--spot), transparent),
-      transparent
-    ),
-    linear-gradient(
-      90deg,
-      color-mix(in srgb, var(--wash) var(--tint), var(--panel)),
-      calc(var(--reach) * var(--fall)),
-      var(--panel) var(--reach)
-    );
-  background-origin: border-box;
-  outline: 1px solid transparent;
-  outline-offset: 0;
-  transition:
-    --tint 0.2s,
-    --reach 0.2s,
-    --fall 0.2s,
-    --wash 0.2s,
-    --spot 0.3s,
-    border-color 0.2s,
-    outline-color 0.2s,
-    outline-width 0.2s,
-    outline-offset 0.2s,
-    opacity 0.2s,
-    scale 0.3s var(--spring);
-}
+/* under the pointer at once, and away in 160 ms; the open row a step brighter; a question its red line and a wash of
+     it, over either */
 .card:hover {
-  transition-duration: 0.1s, 0.1s, 0.1s, 0.1s, 0.1s, 0.1s, 0.1s, 0.1s, 0.1s, 0.1s, 0.3s;
+  background: var(--g-fill);
+  transition-duration: 0s;
 }
-/* A press is felt (2026-10-11): the card dips to 99 % while held and springs back — the scale property, so the
-     FLIP's transform and the ring's are left alone — but not while the press is on a control inside it, which dips
-     itself. */
+.card.active {
+  background: var(--g-fill-hi);
+}
+/* the open row's marks in its ink, its words, readings and project muted; your move keeps its accent */
+#slist .card.active :not(.ymove) {
+  color: inherit;
+}
+#slist .card.active :is(.snip, .state.live, .agt, .agn, .agr[data-k^='_'], .time, .top .repo, .trow .chip.agents) {
+  color: var(--muted);
+}
+.card.asking {
+  background: color-mix(in srgb, var(--needs) 8%, transparent);
+  box-shadow: inset 0 0 0 1px var(--needs);
+}
+/* A press is felt (2026-10-11): the card dips to 99 % while held — the scale property, so the FLIP's transform is left
+     alone — but not while the press is on a control inside it, which dips itself. */
 .card:active:not(:has(:is(button, a, .ctk):active)) {
   scale: 0.99;
-  transition-duration: 0.06s;
-  transition-timing-function: ease-out;
 }
-/* Hover is that light — the edge's glow stays as it is at rest (it grew across the card until 2026-10-09); the open
-     card and the magnifier's mark keep theirs. */
-.card:hover {
-  --spot: 55%;
-}
-/* The colour as it reads on the panel (2026-10-09, late night): the edge, the glow, the light under the pointer, the
-     border of a hovered, open or clauding card and the ring's track wear --lift — the project's colour with its
-     lightness held where it shows against the panel: no darker than .62 in the dark (a black, a navy, a maroon were a
-     shadow there, the black's edge a fixed grey of its own), no lighter than .72 in the light (a yellow, a cyan were a
-     haze on white). Hue and chroma kept, so a black is a grey; a colour already in range is itself. --repo stays the
-     colour as set — the project's name reads its own way (below), and the header and the splitter
-     (the open card's bleed into it too) wear it as it is. */
+/* The project's colour as it reads on the panel (2026-10-09, late night): --lift, its lightness held where it shows —
+     no darker than .62 in the dark, no lighter than .72 in the light, hue and chroma kept. The project's square wears it,
+     and an agent's light on a light frame. */
 .card {
   --lift: oklch(from var(--repo, var(--nocolor)) min(l, 0.72) c h);
 }
 :root[data-frame='dark'] .card {
   --lift: oklch(from var(--repo, var(--nocolor)) max(l, 0.62) c h);
 }
-/* …but a black project's glow is its black (2026-10-09, towards morning): --wash, the glow's colour, is --lift on every
-     other card and the black itself on a black one — its lines (the edge, the border, the ring's track) the grey that
-     shows, its ground black, the open card's too. The pointer on it, or the magnifier's mark, lights the ground in the
-     grey; registered, so it eases there and back. */
-@property --wash {
-  syntax: '<color>';
-  inherits: false;
-  initial-value: transparent;
-}
-.card.black:not(:hover) {
-  --wash: var(--repo);
-}
-/* in the dark a light is lighter than its colour: a dark project's (a forest green) was barely there */
-:root[data-frame='dark'] .card {
-  --spotc: oklch(from var(--lift) calc(l + (1 - l) * 0.3) c h);
-}
-/* the project's name in its colour, a step towards what reads on the panel: lighter in the dark, darker in the light —
-     in the dark from --lift's floor (2026-10-09, late night: a black's name, .45, sank into its grey glow) */
+/* the project: a square of its colour and its name, quiet, on the title's edge — the glyph alone in the gutter */
 .card .top .repo {
-  color: oklch(from var(--repo, var(--muted)) min(l, 0.5) c h);
-  text-transform: uppercase;
-  letter-spacing: 0.8px;
-  font-size: var(--fs-xs);
+  display: inline-flex;
+  flex: 0 1 auto;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  height: 20px;
+  margin-left: 22px;
+  overflow: hidden;
+  font-size: var(--fs-sm);
+  font-weight: 510;
+  line-height: 20px;
+  letter-spacing: 0;
+  color: var(--muted);
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }
-:root[data-frame='dark'] .card .top .repo {
-  color: oklch(from var(--repo, var(--muted)) calc(max(l, 0.62) + (1 - max(l, 0.62)) * 0.45) c h);
+.card .top .repo::before {
+  content: '';
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 2.5px;
+  background: var(--lift, var(--repo, var(--nocolor)));
 }
-.card.black .top .repo {
+/* A row's state is a glyph before its title, the lane head's own (lanes.css draws the set: data-rank is the lane).
+     Clauding's turns, and watching's dot circles its ring, slower, on the same clock (`ring` is PHASED). What follows
+     the title starts under it, past the glyph; the agents' tree line nearer the edge. */
+.card .trow::before {
+  content: '';
+  flex: none;
+  width: 14px;
+  height: 14px;
+  margin: 2px 1px 0 0;
+  background: var(--glb);
+  mask: var(--glm);
+}
+.card[data-rank='working'] .trow::before {
+  animation: ring 1.6s linear infinite;
+}
+.card[data-rank='watching'] .trow::before {
+  animation: ring 6s linear infinite;
+}
+/* …and a chat at work that keeps a checklist: its glyph fills by it, and stands still — the ring whole, the pie inside it
+     its share done */
+.card.plan[data-rank='working'] .trow::before {
+  background:
+    radial-gradient(circle, transparent 3.5px, var(--glc) 0), conic-gradient(var(--glc) var(--gp, 0%), transparent 0);
+  mask: var(--glm), radial-gradient(circle, #000 3.5px, transparent 0);
+  animation: none;
+}
+.card > :is(.snip, .state, .agl, .ask, .prmove, .moveslot, .prpips, .stop) {
+  margin-left: 22px;
+}
+/* a chat's branches hang off it on the agents' tree line, each a row that opens it */
+.card .gsub {
+  display: grid;
+  gap: 1px;
+  margin: 3px 0 0 6px;
+  padding-left: 9px;
+  border-left: 1px solid color-mix(in srgb, var(--ink) 16%, transparent);
+}
+.card .gsr {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  height: 24px;
+  padding: 0 6px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  font: inherit;
+  font-size: var(--fs-sm);
+  color: color-mix(in srgb, var(--ink) 82%, transparent);
+  text-align: left;
+  cursor: pointer;
+}
+.card .gsr::before {
+  content: '';
+  position: absolute;
+  left: -9px;
+  top: 12px;
+  width: 7px;
+  border-top: 1px solid color-mix(in srgb, var(--ink) 16%, transparent);
+}
+.card .gsr:hover {
+  background: var(--g-fill-hi);
   color: var(--ink);
+}
+.card .gsr span {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.card .gsr small {
+  flex: none;
+  font-size: var(--fs-xs);
+  color: color-mix(in srgb, var(--muted) 80%, var(--ink));
+}
+.card .gsr .gpst {
+  scale: 0.86;
 }
 /* The light a card wears (2026-10-02): its colour lifted towards white — in OKLCH, 85 % of the way from its lightness to
      white, hue and chroma kept, so a dark colour's (a navy) still shows; --ring (white on a dark black card) wins. The
@@ -171,7 +168,6 @@
      (2026-09-22): pings leave its red line (2026-10-09, the studies' M2, Sonar) — two outlines of it, half a beat apart,
      growing out from the card and fading, a transform and an opacity, the compositor's; the card lets them out. */
 .card.asking {
-  border-color: var(--needs);
   overflow: visible;
 }
 .card.asking::before,
@@ -179,13 +175,9 @@
   content: '';
   position: absolute;
   z-index: -1;
-  inset: -2px;
-  width: auto;
-  height: auto;
-  margin: 0;
-  aspect-ratio: auto;
-  background: none;
-  border: 2px solid var(--needs);
+  inset: 0;
+  border: 1.5px solid var(--needs);
+  border-radius: inherit;
   pointer-events: none;
   animation: sonar 1.8s cubic-bezier(0.2, 0.6, 0.3, 1) infinite;
 }
@@ -201,6 +193,47 @@
     transform: scale(1.035, 1.16);
     opacity: 0;
   }
+}
+/* A monitor's light (2026-11-01; a chat at work wore it too until 2026-12-13, its state glyph turning since): one light
+     in the watch colour going round the row, slowly, nothing waiting on you — .rg, a box of the card's own (cardHtml),
+     cut to a 1.5 px band round the row by a still mask, its ::before a conic square turned by a transform, the
+     compositor's. Work beats a monitor (the glyph says it), a question beats both. phaseAnims puts it at 0 on the
+     document clock after each render, so a rebuilt card's light is where the old one's was. */
+.card > .rg {
+  display: none;
+}
+#slist .card.watching:not(.working, .asking) > .rg {
+  display: block;
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  padding: 1.5px;
+  border-radius: inherit;
+  overflow: hidden;
+  pointer-events: none;
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask:
+    linear-gradient(#000 0 0) content-box exclude,
+    linear-gradient(#000 0 0);
+}
+#slist .card.watching:not(.working, .asking) > .rg::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 160%;
+  aspect-ratio: 1;
+  margin: -80% 0 0 -80%;
+  background: repeating-conic-gradient(transparent 0 45%, var(--watch) 92%, transparent 100%);
+  animation: ring 6s linear infinite;
+}
+#slist .card.heard.watching:not(.working, .asking) > .rg::before {
+  animation:
+    ring 6s linear infinite,
+    ringin 0.5s ease-out backwards;
 }
 /* …and answered (2026-10-11, flareLanded from heardAt): the sonar once backwards — a red ring drawing in from where
      the pings fade to the card's edge — and the light of what it does next fading in. Its own delay (--heard-delay), as
@@ -233,27 +266,20 @@
     transform: rotate(360deg);
   }
 }
-/* The reply landed (2026-09-27, night): the moment a card stops clauding — the ring gone, the one event the board is
-     watched for all day — its edge flares in the card's own light and settles to the plain edge over LANDED_MS, once.
-     drawCards sets the class from landedAt, with a negative delay, so a card rebuilt mid-flare carries on where it was;
-     the light is the ring's (--glow). The unread badge that comes with it pops in (onAlert). */
-/* No `to`: it settles to whatever edge the card has (2026-10-03; a grey one before, which no card at rest wears since
-     2026-09-28 — it snapped away at the end, and the open card's colour came back with a jump). */
+/* The reply landed (2026-09-27, night): the moment a card stops clauding, the one event the board is watched for all
+     day, a wash of its light spreads from the ✓ corner over it, once (2026-10-09, the studies' M3) — a round blob at the
+     top right corner scaled out and faded, the compositor's, under the row's content, clipped by it. drawCards sets the
+     class from landedAt with a negative delay, so a card rebuilt mid-landing carries on where it was; `landed`, which
+     shows nothing on a row with no edge, times the class (its animationend takes it off) and lends the wash its delay
+     (inherit). The unread badge that comes with it pops in (onAlert). */
 @keyframes landed {
   from {
-    border-color: var(--glow);
-    box-shadow:
-      0 0 0 1px color-mix(in srgb, var(--glow) 60%, transparent),
-      0 0 22px color-mix(in srgb, var(--glow) 45%, transparent);
+    opacity: 1;
   }
 }
 .card.landed {
   animation: landed 1.1s ease-out both;
 }
-/* …and a wash of that light spreads from the ✓ corner over the card, once (2026-10-09, the studies' M3): a round
-     blob at the top right corner scaled out and faded — the compositor's — under the card's content, clipped by it.
-     Not on a card still watching something: its ::before is the ring's. The delay is the card's own (inherit), so a
-     card rebuilt mid-landing carries the wash on as it carries the flare. */
 .card.landed:not(.watching)::before {
   content: '';
   position: absolute;
@@ -268,8 +294,6 @@
   animation: wash 1.1s ease-out both;
   animation-delay: inherit;
 }
-/* Located (locateCard, 2026-10-11): a band of the card's light sweeping across it, once — its own box, so the card's
-     two pseudo-elements stay the ring's and its cover's, and so an asking card's let-out pings are not clipped. */
 /* the circle a new look spreads in (revealFrom): no cross-fade of the two pages, the new one clipped */
 ::view-transition-old(root),
 ::view-transition-new(root) {
@@ -290,6 +314,8 @@
     linear-gradient(#000 calc(100% - 1lh), transparent calc(100% - 1lh)),
     linear-gradient(90deg, #000 calc(100% - 2.2em), transparent);
 }
+/* Located (locateCard, 2026-10-11): a band of the card's light sweeping across it, once — its own box, so an asking
+     card's let-out pings are not clipped. */
 .card > .loc {
   position: absolute;
   inset: 0;
@@ -317,21 +343,15 @@
     opacity: 0;
   }
 }
-/* Hover and the open chat enhance the card's own colour, never the accent (2026-09-20): hover is the light under the
-     pointer; the open card adds a 2px ring of the colour over its border — a three-pixel edge. Hover lit the border
-     too, with a halo, until 2026-10-11, afternoon: the colour round the edge is the open and the clauding card's alone. */
-.chip.vsc {
-  color: var(--vscode);
-  background: color-mix(in srgb, var(--vscode) 16%, transparent);
-}
-/* The environment a chat was started in (`task production-workload`…, 2026-09-21): beside the folder on the card,
-     in the project's own colour, because it is a fact about *where* the chat runs — not about its process, which is
-     what the bordered chips on the other side of the row are. No border for that reason: it reads as the second half
-     of the folder's name, quietly. It shows wherever the server has a record, so only the folders whose Taskfile
-     launches claude ever wear one. A card too dark or too tinted for the colour borrows the card's own ink. */
-.card .top .chip.env {
-  color: var(--repo, var(--muted));
+/* A chip on a row (Graphite's): a hairline, no tint of its own — a PR's or a ticket's square says its state. The
+     environment a chat was started in (`task production-workload`…, 2026-09-21), its branch in a worktree, the agent it
+     runs as, a mute: words beside the project's name. */
+.card .chip:not(.agents) {
   background: none;
+  box-shadow: inset 0 0 0 1px var(--g-edge);
+  color: var(--muted);
+}
+.card .top .chip.env {
   padding-left: 0;
   font-weight: 600;
 }
@@ -344,12 +364,8 @@
   max-width: 45%;
   overflow: hidden;
   text-overflow: ellipsis;
-  color: var(--muted);
-  background: none;
   padding-left: 0;
   font-weight: 600;
-  text-transform: none;
-  letter-spacing: 0;
 }
 .card .top .chip.wtb .ic {
   width: 10px;
@@ -366,12 +382,8 @@
   max-width: 40%;
   overflow: hidden;
   text-overflow: ellipsis;
-  color: var(--muted);
-  background: none;
   padding-left: 0;
   font-weight: 600;
-  text-transform: none;
-  letter-spacing: 0;
 }
 .card .top .chip.runas .asdot {
   width: 6px;
@@ -388,11 +400,6 @@
   font-family: inherit;
   font-weight: 600;
   cursor: pointer;
-  color: color-mix(in srgb, var(--working-ink) 80%, var(--ink));
-  background: color-mix(in srgb, var(--working) 14%, var(--panel));
-} /* its own ground: 4.5:1 in every theme, and on a card asking (chat-mute.mjs) */
-.card .top .chip.cmute:hover {
-  background: color-mix(in srgb, var(--working) 24%, var(--panel));
 }
 .card .top .chip.cmute .ic {
   width: 12px;
@@ -419,34 +426,15 @@
   color: inherit;
   opacity: 0.8;
 }
-/* the open chat: a solid tint of its colour under a ring of it (2026-09-20); every other card keeps the gradient
-     wash */
-.card.active {
-  border-color: var(--lift);
-  outline: 2px solid var(--lift);
-  outline-offset: -1px;
-  --tint: 65%;
-  --reach: 100%;
-  --fall: 0.5;
-}
-/* A card in the board's own black (a project the setup paints #000000): 65 % of black over a light panel is a mid-grey
-     nothing reads on, so the tint is the colour itself and the card borrows the dark theme's inks — they inherit,
-     so title, snips, times and the two speaker marks follow in one rule. In the dark theme they are what they were. */
+/* A card in the board's own black (a project the setup paints #000000): its light is white wherever what is under it
+     is dark — the dark frame, and a row under the pointer or open. */
 .card.black:hover,
 .card.black.active {
   --ring: #fff;
 }
-/* The light that runs round a clauding card is the card's colour, which on a black card is black on black
-     (2026-09-20). --ring is what the light
-     and its glow run in: white wherever the card under them is dark — the dark theme, and the solid tint the
-     hovered and open card wear in either theme (above). On the light theme's pale wash the black's own light, lifted
-     (--glow), a grey on the black edge. */
 :root[data-frame='dark'] .card.black {
   --ring: #fff;
 }
-/* (2026-10-01) Every card in view as dark as the dark theme's ground (nearBlack, renderSessionList): the ground behind
-     them is a grey, so the cards still stand out of it. The light theme's ground is light enough as it is. */
-/* (no grey ground under a list of near-black cards since 2026-10-09: the ink cards are the panel, whatever their colour) */
 .card.done {
   filter: saturate(0.45);
 }
@@ -475,9 +463,15 @@
 .card.forgood .tmx {
   filter: grayscale(1);
 }
-.card.gone {
+/* no live process: still ready, but a resume is coming — what is on the row dims, not its project, which read under
+     4.5:1 dimmed (INK_CHECK); your word too on one line, where dimmed it read 3.4:1 */
+#slist .card.gone:not(.active) > :not(.top, .rg),
+#slist .card.gone:not(.active) > .top > :not(.repo, .act, .vh, .grow) {
   opacity: 0.8;
-} /* no live process: still ready, but a resume is coming */
+}
+#sessions[data-line] #slist .card.gone:not(.active) > .snip {
+  opacity: 1;
+}
 #slist > .leaving {
   pointer-events: none;
   overflow: hidden;
@@ -494,7 +488,12 @@
   gap: 7px;
   min-width: 0;
   min-height: 18px;
-  margin-bottom: 2px;
+  height: 20px;
+  margin: 0 0 1px;
+}
+#sessions[data-hide~='tab'] .card .top {
+  height: 18px;
+  margin: 0 0 2px;
 }
 .card .trow {
   display: flex;
@@ -504,15 +503,18 @@
 }
 .card .trow .title {
   flex: 1;
-  margin-top: 0;
 }
 .card .trow .badge {
   margin-top: 2px;
+  background: var(--g-fill-hi);
+  color: var(--ink);
 }
 .card .trow .chip.agents {
   margin-top: 3px;
-  color: var(--working-ink);
-  background: color-mix(in srgb, var(--working) 16%, transparent);
+  border-radius: 999px;
+  background: none;
+  box-shadow: inset 0 0 0 1px var(--g-edge);
+  color: var(--muted);
 }
 /* a monitor or a background command the harness is still running: a chip in the watch colour, with the radar mark —
      it says *something is running here*. The open chat's header alone wears it (2026-12-12): a card has its light. */
@@ -537,16 +539,6 @@
   min-width: 64px;
   max-width: max-content;
 } /* as the move's line: room left, never a second row */
-.card .repo {
-  font-weight: 800;
-  font-size: var(--fs-md);
-  letter-spacing: 0.1px;
-  flex: 0 1 auto;
-  min-width: 0;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
 .card .grow {
   flex: 1;
 }

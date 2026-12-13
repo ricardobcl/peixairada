@@ -4,14 +4,15 @@
   overflow-y: auto;
   overflow-x: hidden;
   min-width: 0;
-  padding: 0 8px 8px;
+  padding: 0 6px 8px 2px;
   display: flex;
   flex-direction: column;
-  gap: 7px;
+  gap: 1px;
   position: relative;
   scrollbar-width: none;
   scroll-padding-top: var(--stick, 0px);
-} /* positioned: the cards' offsetTop is the list's; a card scrolled to stops under the stuck lane head */
+} /* positioned: the cards' offsetTop is the list's; a card scrolled to stops under the stuck lane head; rows a pixel
+     apart, the list a little in from the rail, which is its edge */
 /* …and a stacking context of its own (2026-10-13): WebKit scrolls the list on the compositor, and a card — positioned,
      its own stacking context — in a scroller that is not one has to be a layer of its own to scroll with it, each with
      a clip layer the list's size: 1,325 CALayers for 400 cards, 117 with this, and every frame that restyles walks them
@@ -58,30 +59,34 @@
   overflow: hidden;
   user-select: none;
 }
-/* A lane's head (2026-10-09; L1 since 2026-10-31, round XIII — Linear's states): the state's glyph (below), the name
-     in ink, the count bare. Still glyphs: no lane's mark moves (the clauding one was Claude's in pixels, its name
-     shimmering). Sticky at the list's top while its lane scrolls under it, on the list's own ground, reaching over the
-     list's padding; a later head slides over it. The tiles' in small caps, the sidebar's in sentence case. */
+/* A lane's head (2026-10-09; L1 since 2026-10-31, round XIII — Linear's states): the state's glyph (below), a label,
+     the count beside it, the chevron at the edge. Still glyphs: no lane's mark moves. Sticky at the list's top while its
+     lane scrolls under it, on the list's own ground, reaching over the list's padding; a later head slides over it. */
 .gsep.lane {
   display: flex;
   align-items: center;
   gap: 8px;
-  margin: 6px -8px 1px;
-  padding: 5px 10px 4px 12px;
+  margin: 6px -6px 0;
+  padding: 6px 16px 4px;
   font:
-    750 var(--fs-xs)/18px -apple-system,
+    510 var(--fs-sm)/18px -apple-system,
     BlinkMacSystemFont,
     sans-serif;
-  letter-spacing: 1px;
-  text-transform: uppercase;
-  color: var(--ink);
+  letter-spacing: 0;
   overflow: visible;
 }
 .gsep.lane[data-lane] {
   position: sticky;
   top: 0;
   z-index: 4;
-  background: var(--bg);
+  background: var(--side);
+}
+.gsep.lane[role='button'] {
+  border-radius: 6px;
+  transition: background-color var(--g-out);
+}
+.gsep.lane[role='button']:hover {
+  background: var(--g-fill);
 }
 .gsep.lane.covered {
   visibility: hidden;
@@ -94,18 +99,22 @@
   background: inherit;
 } /* stuck under the notch's strip: its ground over the strip too */
 .gsep.lane > i {
-  width: 14px;
-  height: 14px;
+  width: 13px;
+  height: 13px;
   flex: none;
-  margin: 0 2px;
+  margin: 0 3px 0 0;
   background: var(--glb);
   mask: var(--glm);
 }
-.gsep.lane b {
-  margin-left: auto;
+.gsep.lane .ln {
+  margin-left: -4px;
   color: var(--muted);
-  font-size: var(--fs-xs);
-  font-weight: 600;
+}
+.gsep.lane b {
+  margin-left: 6px;
+  color: var(--muted);
+  font-size: var(--fs-sm);
+  font-weight: 400;
   letter-spacing: 0;
   line-height: 16px;
 }
@@ -144,7 +153,11 @@
 }
 [data-rank='done'] {
   --gl: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14'%3E%3Cmask id='t'%3E%3Ccircle cx='7' cy='7' r='7' fill='%23fff'/%3E%3Cpath d='M4 7.3 6.1 9.4 10 5' fill='none' stroke='%23000' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/mask%3E%3Ccircle cx='7' cy='7' r='7' mask='url(%23t)'/%3E%3C/svg%3E");
-  --glc: var(--muted);
+  --glc: var(--g-primary);
+}
+/* clauding's yellow deeper in the light half, 4.4:1 on the frame (the token's is 1.9:1) */
+:root[data-theme='light'] [data-rank='working'] {
+  --glc: color-mix(in srgb, var(--working) 55%, var(--ink));
 }
 /* a new reply (`replied`, the New replies filter's): Ready's glyph wears an accent pip at its corner, a gap cut round
      it, till the chat is opened */
@@ -176,7 +189,7 @@
 }
 /* the rest of a long lane, held back (renderSessionList, LANE_CAP; 2026-10-13): a quiet line, a click shows it */
 .gsep.more {
-  margin: 4px 10px 2px;
+  margin: 0 12px 2px;
   padding: 3px 0;
   text-align: center;
   cursor: pointer;
@@ -237,7 +250,7 @@
   flex: none;
   width: 7px;
   height: 7px;
-  margin: 0 3px 0 -2px;
+  margin: 0 3px 0 auto;
   border: solid var(--muted);
   border-width: 0 1.5px 1.5px 0;
   rotate: 45deg;
@@ -655,10 +668,14 @@
   display: flex;
   align-items: center;
   gap: 8px;
+  margin: 2px 12px -2px;
+  font-family: inherit;
+  font-size: var(--fs-sm);
+  letter-spacing: -0.01em;
   text-align: left;
 }
 .gsep.day b {
-  font-weight: 700;
+  font-weight: 510;
   color: var(--muted);
   flex: none;
 }
@@ -666,7 +683,59 @@
   content: '';
   flex: 1;
   height: 1px;
-  background: var(--line);
+  background: var(--g-edge);
+}
+/* A chat just ticked (graphiteTicked): its place says so for a moment, with the way back */
+#slist > .gundo {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  height: 32px;
+  margin: 0;
+  padding: 0 6px 0 11px;
+  border-radius: 8px;
+  background: var(--g-fill);
+  font-family: inherit;
+  font-size: var(--fs-sm);
+  font-weight: 400;
+  letter-spacing: inherit;
+  color: var(--muted);
+}
+#slist > .gundo > i {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14'%3E%3Cpath d='M4 7.300 6.100 9.400 10 5' fill='none' stroke='%23fff' stroke-width='1.600' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")
+      center / 14px no-repeat,
+    var(--g-primary);
+}
+#slist > .gundo span {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+#slist > .gundo b {
+  margin-right: 8px;
+  font-weight: 510;
+  color: var(--ink);
+}
+#slist > .gundo button {
+  flex: none;
+  padding: 3px 10px;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  font: inherit;
+  font-weight: 510;
+  color: var(--accent);
+  cursor: pointer;
+}
+#slist > .gundo button:hover {
+  background: var(--g-fill-hi);
 }
 #slist .none {
   color: var(--muted);

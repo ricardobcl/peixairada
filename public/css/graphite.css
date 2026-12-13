@@ -19,116 +19,6 @@
   letter-spacing: 0;
 }
 
-/* the list: rows a pixel apart, no ground, no shadow, no rise */
-:root:root:root #slist {
-  gap: 1px;
-  padding-inline: 6px;
-}
-:root:root:root #sessions #slist .card {
-  --side: var(--frame);
-  padding: 7px 10px 8px;
-  border-radius: 8px;
-  background: none;
-  box-shadow: none !important;
-  translate: none !important;
-  transition: background-color var(--g-out);
-}
-:root:root:root #sessions #slist .card:hover {
-  background: var(--g-fill);
-  transition-duration: 0s;
-}
-:root:root:root #sessions #slist .card.active {
-  background: var(--g-fill-hi);
-}
-/* the open row is a fill, so what the solid colour made white is the theme's ink again */
-:root:root:root #slist .card.active :is(*, .top .repo) {
-  color: inherit;
-}
-:root:root:root #slist .card.active :is(.snip, .state.live, .agt, .agn, .agr[data-k^='_'], .time) {
-  color: var(--muted);
-}
-:root:root:root #slist .card.active .agl {
-  --lift: inherit;
-  --glow: inherit;
-  --working-ink: inherit;
-  --watch: inherit;
-  --idle: inherit;
-  --needs: inherit;
-  --muted: inherit;
-}
-:root:root:root #slist .card.active :is(.chip.agents, .tmx .mxg) {
-  background: none;
-}
-:root:root:root #slist .card.active :is(.ctk, .top .chip.cmute) {
-  background: var(--g-fill);
-}
-:root:root:root #slist .card.active .tmx .mxc > s {
-  background: var(--muted);
-}
-
-/* the project: a square of its colour and its name, quiet */
-:root:root:root #slist .card .top {
-  height: 20px;
-  margin: 0 0 1px;
-}
-:root:root:root:root #slist .card .top .repo,
-:root:root:root:root #slist .card.active .top .repo {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  height: 20px;
-  margin-left: 0;
-  padding: 0;
-  border-radius: 0;
-  line-height: 20px;
-  font-size: var(--fs-sm);
-  font-weight: 510;
-  color: var(--muted);
-  background: none;
-}
-:root:root:root:root #sessions[data-hide~='tab'] #slist .card .top .repo {
-  display: none;
-} /* Settings › Chat list leaves it out (card-rows.css's rule, which the one above outweighs) */
-:root:root:root #slist .card .top .repo::before {
-  content: '';
-  flex: none;
-  width: 8px;
-  height: 8px;
-  border-radius: 2.5px;
-  background: var(--lift, var(--repo, var(--nocolor)));
-}
-:root:root:root #slist .card .trow .title {
-  font-weight: 510;
-  letter-spacing: -0.012em;
-}
-:root:root:root #slist .card .snip {
-  color: var(--muted);
-}
-
-/* a question: the red edge and its wash stay — the one thing on the list that shouts */
-:root:root:root #sessions #slist .card.asking {
-  background: color-mix(in srgb, var(--needs) 8%, transparent);
-  box-shadow: inset 0 0 0 1px var(--needs) !important;
-}
-
-/* lane heads: a label, the count beside it */
-:root:root:root .gsep.lane {
-  margin: 6px -6px 0;
-  padding: 6px 16px 4px;
-  font-weight: 510;
-  color: var(--muted);
-}
-:root:root:root .gsep.lane .ln {
-  color: var(--muted);
-}
-
-/* chips and tags: a hairline, no tint of their own but a PR's or a ticket's */
-:root:root:root #slist .card .chip:not(.agents) {
-  background: none;
-  box-shadow: inset 0 0 0 1px var(--g-edge);
-  color: var(--muted);
-}
-
 /* the toolbar: the chat's own ground, a hairline; the project as on a row */
 :root:root:root #chat > #shead {
   background: var(--bg);
@@ -221,89 +111,6 @@
   scrollbar-color: color-mix(in srgb, var(--ink) 16%, transparent) transparent;
 } /* no weight: a box that hides its scrollbar (the tab strip, a card's PR matrix) keeps it hidden */
 
-/* A row's state is a glyph before its title, the lane head's own (lanes.css draws the set: data-rank is the lane).
-     Clauding's turns, and watching's dot circles its ring, slower, on the same clock (`ring` is PHASED). A new reply
-     makes the title bold till the chat is opened, as its glyph's pip says. */
-:root:root:root #slist .card .trow::before {
-  content: '';
-  flex: none;
-  width: 14px;
-  height: 14px;
-  margin: 2px 1px 0 0;
-  background: var(--glb);
-  mask: var(--glm);
-}
-:root:root:root #slist .card[data-rank='working'] .trow::before {
-  animation: ring 1.6s linear infinite;
-}
-:root:root:root #slist .card[data-rank='watching'] .trow::before {
-  animation: ring 6s linear infinite;
-}
-:root:root:root #slist .card.newreply:is([data-rank='ready'], [data-rank='idle']) .trow .title {
-  font-weight: 650;
-}
-/* done in the look's terracotta; clauding's yellow deeper in the light half, 4.4:1 on the frame (the token's is 1.9:1) */
-:root:root:root [data-rank='done'] {
-  --glc: var(--g-primary);
-}
-:root:root:root[data-theme='light'] [data-rank='working'] {
-  --glc: color-mix(in srgb, var(--working) 55%, var(--ink));
-}
-/* the project's name and what follows it start under the title, past the glyph */
-:root:root:root #slist .card > :is(.snip, .state, .agl, .ask, .prmove, .moveslot, .prpips, .stop) {
-  margin-left: 22px;
-}
-
-/* the lane heads wear the same glyphs, the count beside the name, the chevron at the edge */
-:root:root:root .gsep.lane > i {
-  margin: 0 3px 0 0;
-}
-:root:root:root .gsep.lane b {
-  margin-left: 6px;
-  font-weight: 400;
-}
-:root:root:root .gsep.lane .lc {
-  margin-left: auto;
-}
-:root:root:root .gsep.lane[role='button'] {
-  border-radius: 6px;
-  transition: background-color var(--g-out);
-}
-:root:root:root .gsep.lane[role='button']:hover {
-  background: var(--g-fill);
-  transition-duration: 0s;
-}
-
-/* a chat's agents hang off it on a tree line, an elbow to each */
-:root:root:root #slist .card .agl {
-  margin-left: 6px;
-  padding-left: 15px;
-  border-left: 1px solid color-mix(in srgb, var(--ink) 16%, transparent);
-}
-:root:root:root #slist .card .agl > .agr::before {
-  content: '';
-  position: absolute;
-  left: -15px;
-  top: 7px;
-  width: 10px;
-  border-top: 1px solid color-mix(in srgb, var(--ink) 16%, transparent);
-}
-
-/* the last warm colours: your move and the agents' chip are tints, the one solid button is the terracotta */
-:root:root:root .ymove {
-  padding: 0 7px;
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--accent) 18%, transparent);
-  color: var(--accent);
-  font-weight: 590;
-  letter-spacing: 0.02em;
-}
-:root:root:root #slist .card .trow .chip.agents {
-  border-radius: 999px;
-  background: none;
-  box-shadow: inset 0 0 0 1px var(--g-edge);
-  color: var(--muted);
-}
 :root:root:root #resume {
   background: var(--bg);
 }
@@ -327,10 +134,7 @@
   color: var(--muted);
 }
 
-/* motion: under the pointer at once and away in 160 ms, everywhere; a dialog rises a touch further on a longer tail */
-:root:root:root :is(.btn, .act, .ax, .ptab, .seg, .srow, .prrow, .gsep.lane):hover {
-  transition-duration: 0s !important;
-}
+/* a dialog rises a touch further on a longer tail */
 :root:root:root dialog {
   border-color: var(--g-edge);
   transition:
@@ -435,11 +239,6 @@
   :root:root:root[data-gin] :is(#slist > *, #shead, #log, #home, #resume, #sbar) {
     animation: none;
   }
-}
-/* the project's line starts where the title does, the glyph alone in the gutter */
-:root:root:root:root #slist .card .top .repo,
-:root:root:root:root #slist .card.active .top .repo {
-  margin-left: 22px;
 }
 
 /* ---- the third pass (2026-12-12): Inter, the rail, the properties ---- */
@@ -547,10 +346,6 @@
 }
 :root:root:root #rail button:active {
   scale: 0.94;
-}
-/* the list starts a little in from the rail, which is its edge now */
-:root:root:root #slist {
-  padding-left: 2px;
 }
 
 /* the properties: the open chat's facts in a column at the window's right, on the frame */
@@ -949,122 +744,6 @@
   letter-spacing: 0.02em;
 }
 
-/* a chat's branches hang off it on the agents' tree line, each a row that opens it */
-:root:root:root #slist .card .gsub {
-  display: grid;
-  gap: 1px;
-  margin: 3px 0 0 6px;
-  padding-left: 9px;
-  border-left: 1px solid color-mix(in srgb, var(--ink) 16%, transparent);
-}
-:root:root:root #slist .card .gsr {
-  position: relative;
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  min-width: 0;
-  height: 24px;
-  padding: 0 6px;
-  border: 0;
-  border-radius: 6px;
-  background: none;
-  font: inherit;
-  font-size: var(--fs-sm);
-  color: color-mix(in srgb, var(--ink) 82%, transparent);
-  text-align: left;
-  cursor: pointer;
-}
-:root:root:root #slist .card .gsr::before {
-  content: '';
-  position: absolute;
-  left: -9px;
-  top: 12px;
-  width: 7px;
-  border-top: 1px solid color-mix(in srgb, var(--ink) 16%, transparent);
-}
-:root:root:root #slist .card .gsr:hover {
-  background: var(--g-fill-hi);
-  color: var(--ink);
-}
-:root:root:root #slist .card .gsr span {
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-:root:root:root #slist .card .gsr small {
-  flex: none;
-  font-size: var(--fs-xs);
-  color: var(--muted);
-}
-:root:root:root #slist .card .gsr .gpst {
-  scale: 0.86;
-}
-
-/* a chat just ticked: its place says so for a moment, with the way back */
-:root:root:root #slist > .gundo {
-  font-family: inherit;
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  height: 32px;
-  margin: 0;
-  padding: 0 6px 0 11px;
-  border-radius: 8px;
-  background: var(--g-fill);
-  font-size: var(--fs-sm);
-  font-weight: 400;
-  letter-spacing: inherit;
-  text-transform: none;
-  color: var(--muted);
-}
-:root:root:root #slist > .gundo > i {
-  flex: none;
-  width: 14px;
-  height: 14px;
-  border-radius: 50%;
-  background:
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14'%3E%3Cpath d='M4 7.300 6.100 9.400 10 5' fill='none' stroke='%23fff' stroke-width='1.600' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")
-      center / 14px no-repeat,
-    var(--g-primary);
-}
-:root:root:root #slist > .gundo span {
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-:root:root:root #slist > .gundo b {
-  margin-right: 8px;
-  font-weight: 510;
-  color: var(--ink);
-}
-:root:root:root #slist > .gundo button {
-  flex: none;
-  padding: 3px 10px;
-  border: 0;
-  border-radius: 999px;
-  background: none;
-  font: inherit;
-  font-weight: 510;
-  color: var(--accent);
-  cursor: pointer;
-}
-:root:root:root #slist > .gundo button:hover {
-  background: var(--g-fill-hi);
-}
-
-/* a chat at work that keeps a checklist: its glyph fills by it, and stands still — the ring whole, the pie inside it
-     its share done */
-:root:root:root #slist .card.plan[data-rank='working'] .trow::before {
-  background:
-    radial-gradient(circle, transparent 3.5px, var(--glc) 0), conic-gradient(var(--glc) var(--gp, 0%), transparent 0);
-  mask: var(--glm), radial-gradient(circle, #000 3.5px, transparent 0);
-  animation: none;
-}
-
 /* the properties: a value that can change is a button, its menu under it */
 :root:root:root #props dd:has(> .gpv) {
   overflow: visible;
@@ -1138,40 +817,7 @@
   color: var(--muted);
 }
 
-/* marks in one ink: a PR's number, where it runs, its tickets, the F and the unread count; your move alone the accent */
-:root:root:root #slist .card .tmx .mxn {
-  font-weight: 510;
-  color: var(--muted);
-}
-:root:root:root #slist .card .tmx .mxn.you {
-  color: var(--accent);
-}
-:root:root:root #slist .card :is(.chip.elsewhere, .fable) {
-  color: var(--muted);
-}
-:root:root:root #slist .card .ctk {
-  background: none;
-  box-shadow: inset 0 0 0 1px var(--g-edge);
-  color: var(--muted);
-}
-:root:root:root #slist .card .trow .badge {
-  background: var(--g-fill-hi);
-  color: var(--ink);
-}
-
-/* a day's label in the interface's face, as a lane head is; the keys in a menu and the pickers too */
-:root:root:root .gsep.day {
-  font-family: inherit;
-  font-size: var(--fs-sm);
-  letter-spacing: -0.01em;
-  text-transform: none;
-}
-:root:root:root .gsep.day b {
-  font-weight: 510;
-}
-:root:root:root .gsep.day::after {
-  background: var(--g-edge);
-}
+/* the keys in a menu and the pickers in the interface's face */
 :root:root:root :is(#pick, #keysheet, #ctxm) kbd {
   font-family: inherit;
 }
@@ -1332,10 +978,7 @@
   outline-offset: -2px;
 }
 /* small inks at 4.5:1 in the light half too: the accent and the amber darkened towards the ink, nothing dimmed by opacity */
-:root:root:root :is(.ymove, #slist .card .tmx .mxn.you) {
-  color: color-mix(in srgb, var(--accent) 70%, var(--ink));
-}
-:root:root:root :is(#slist .card .tmx .mxn, #props h3 i, #slist .card .gsr small) {
+:root:root:root #props h3 i {
   opacity: 1;
   color: color-mix(in srgb, var(--muted) 80%, var(--ink));
 }

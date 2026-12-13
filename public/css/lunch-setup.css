@@ -133,17 +133,11 @@
     animation: none;
     background: var(--watch);
   } /* a monitor's light, still, all round */
-  .card.asking {
-    border-color: var(--needs);
-    box-shadow:
-      0 0 0 1px color-mix(in srgb, var(--needs) 60%, transparent),
-      0 0 18px color-mix(in srgb, var(--needs) 40%, transparent);
-  }
   .card.asking::before,
   .card.asking::after {
     animation: none;
     opacity: 0;
-  } /* no pings: the red border and its glow */
+  } /* no pings: the row's red line and its wash */
   .card.landed {
     animation: none;
   }

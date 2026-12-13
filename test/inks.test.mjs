@@ -34,7 +34,7 @@ test(
       const { looks, worst, checked } = JSON.parse(await cdp.evaluate(INK_CHECK));
 
       assert.deepEqual(looks, ['dark', 'light', 'light, dark frame'], 'every look');
-      assert.ok(checked > 800, `${checked} pairs`);
+      assert.ok(checked > 700, `${checked} pairs`); // a row's raised ground went with the raised card (2026-12-14)
 
       const under = (pairs, what) =>
         pairs

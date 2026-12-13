@@ -7,13 +7,35 @@
      count, on its first line — 18 px, the title's line. */
 .card .trow .time {
   flex: none;
+  min-width: 21px;
   font-size: var(--fs-2xs);
   line-height: 18px;
+  text-align: right;
   color: inherit;
   opacity: 0;
   transition: opacity 0.12s;
 }
 .card:hover .trow .time {
+  opacity: 0.8;
+}
+/* The right edge holds (2026-11-03, round XXI): what only the pointer shows keeps no room at rest — the chips run to the
+     edge, and it pushes them left when it comes. The ✓ stays in the keys' way (no display: none), and in sight armed or
+     ticked (card-marks.css). A title that wraps keeps that room, and the age a least width, so the pointer never
+     shortens a row under itself; unless they are kept at rest (2026-11-03, round XXII: both parts of the card, off by
+     default). */
+#slist .card:not(:hover) .trow .time {
+  display: none;
+}
+@starting-style {
+  #slist .card:hover .trow .time {
+    opacity: 0;
+  }
+}
+#sessions[data-hide~='age']:not([data-even]) .card:not(:hover) .trow .title {
+  margin-right: 28px;
+}
+#sessions:not([data-hide~='age']) #slist .card:not(:hover) .trow .time {
+  display: inline;
   opacity: 0.8;
 }
 /* a chat's tokens this week, in + out (2026-11-29, fillTokens): a reading, quiet, before the age; empty, nothing */
@@ -29,9 +51,9 @@
 .card .trow .otk:empty {
   display: none;
 }
-/* on Fable (2026-09-27): a stylized F with a spark, in the accent — the card's own ink on the solid tint */
+/* on Fable (2026-09-27): a stylized F with a spark, in the marks' one ink */
 .card .trow .fable {
-  color: var(--accent);
+  color: var(--muted);
   flex: none;
   display: inline-flex;
   align-items: center;
@@ -41,23 +63,23 @@
   width: 15px;
   height: 15px;
 }
-.card:is(.active, :hover) .fable {
-  color: inherit;
-}
 .card .top .act {
   height: 18px;
 }
 .card .title {
-  margin-top: 4px;
   font-size: var(--fs-md);
-  font-weight: 500;
+  font-weight: 510;
+  letter-spacing: -0.012em;
   line-height: 1.35;
   color: var(--ink);
   display: -webkit-box;
   -webkit-line-clamp: 3;
   -webkit-box-orient: vertical;
   overflow: hidden;
-  overflow-wrap: anywhere;
+}
+/* a new reply makes the title bold till the chat is opened, as its glyph's pip says */
+.card.newreply:is([data-rank='ready'], [data-rank='idle']) .trow .title {
+  font-weight: 650;
 }
 .card .snip {
   margin-top: 5px;
@@ -179,13 +201,6 @@
 .card .trow .chip.agents[hidden] {
   display: none;
 }
-.card .trow .chip.agents:hover {
-  background: color-mix(in srgb, var(--working) 28%, transparent);
-}
-.card .trow .chip.agents.bad {
-  color: var(--needs);
-  background: color-mix(in srgb, var(--needs) 16%, transparent);
-}
 .agcar {
   width: 10px;
   height: 10px;
@@ -207,6 +222,20 @@
   gap: 5px;
   margin-top: 7px;
   min-width: 0;
+}
+/* on a row, a chat's agents hang off it on a tree line, an elbow to each (Graphite's) */
+.card .agl {
+  margin-left: 6px;
+  padding-left: 15px;
+  border-left: 1px solid color-mix(in srgb, var(--ink) 16%, transparent);
+}
+.card .agl > .agr::before {
+  content: '';
+  position: absolute;
+  left: -15px;
+  top: 7px;
+  width: 10px;
+  border-top: 1px solid color-mix(in srgb, var(--ink) 16%, transparent);
 }
 .agl[hidden] {
   display: none;
@@ -394,7 +423,7 @@
   visibility: hidden;
 }
 /* the rows hold the height, not what is in them (2026-11-02): a chip or a line with metrics of its own moved a card and all under it */
-#sessions[data-even] .card :is(.top, .trow) {
+#sessions[data-even] .card .trow {
   height: 18px;
 }
 #sessions[data-even] .card .state:is(.prmove, .prans, .moveslot) {
@@ -435,15 +464,7 @@
 #sessions[data-line]:not([data-hide~='live']) .card .state.live:not(:empty) ~ .moveslot {
   display: none;
 }
-:root[data-layout='sidebar'] #sessions[data-line] #slist .card.gone:not(.active) > .snip {
-  opacity: 1;
-} /* your word on a row with no process: dimmed it read 3.4:1 */
-/* You and Claude are told apart twice over: hue on the glyph (cool teal vs Claude's clay) and
-     weight on the text — Claude's line is the one you scan a list for, so it sits brighter and the
-     prompt that produced it recedes. */
-.card .snip.claude {
-  color: var(--snip-claude);
-}
+/* You and Claude are told apart by the hue of the glyph: cool teal, Claude's clay; both words in the one muted ink. */
 .card .snip b {
   font-weight: 600;
   margin-right: 5px;
@@ -543,10 +564,6 @@ code.icode {
   display: flex;
   visibility: hidden;
 }
-:root[data-layout='sidebar'] #sessions[data-hide~='tab'] #slist .card .top {
-  height: 18px;
-  margin: 0 0 2px;
-}
 .card .top .tprs:hover {
   grid-template-columns: 1fr repeat(var(--under), var(--span));
   column-gap: 0;
@@ -577,12 +594,9 @@ code.icode {
 #slist .card .top .tprs:hover > * {
   transition-delay: 0s;
 }
-/* Stacked, a chip over another has an edge of the panel's colour on its left, so an overlap reads; one under
-     another shows its sliver and no number (a chip still in outline is see-through), and is clipped to the sliver
-     and its radius for the same reason — not until it has slid back under, and no longer from the moment it fans. */
-.card .top .tprs:not(:hover) > :not(:last-child) {
-  box-shadow: -1px 0 0 var(--panel);
-}
+/* Stacked, a chip under another shows its sliver and no number (a chip in outline is see-through), and is clipped to
+     the sliver and its radius for the same reason — not until it has slid back under, and no longer from the moment it
+     fans. */
 .card .top .tprs > :not(:first-child) {
   clip-path: inset(0 0 0 -2px);
 }
