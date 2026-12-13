@@ -270,18 +270,6 @@ export default async function (ctx) {
       'the list ends on what is hidden',
     );
 
-    await ctx.evaluate(
-      `document.querySelector('#q').value = 'first'; document.querySelector('#q').dispatchEvent(new Event('input'))`,
-    );
-
-    await ctx.settle();
-    ctx.assert.equal(await others(), null, 'a query is about something else');
-
-    await ctx.evaluate(
-      `document.querySelector('#q').value = ''; document.querySelector('#q').dispatchEvent(new Event('input'))`,
-    );
-
-    await ctx.settle();
     await ctx.evaluate(`document.querySelector('#slist > .gsep.others').click()`);
     await ctx.settle();
     ctx.assert.equal(await project(), 'all', 'a click is Show all');

@@ -177,7 +177,7 @@
      root, and the two places that borrow the dark theme's ink, so it follows a black card and the header's black. A new
      rule that sets --ink sets these two beside it. */
 :root,
-.card.black:is(:hover, .active, .qsel),
+.card.black:is(:hover, .active),
 .shead > :not(h2, .details) {
   --ctl: color-mix(in srgb, var(--ink) 7%, transparent);
   --ctl-hi: color-mix(in srgb, var(--ink) 13%, transparent);

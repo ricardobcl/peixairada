@@ -197,9 +197,8 @@ function renderSpace() {
 
   const project = projectList().find(candidate => candidate.key === prefs.project);
   const every = project?.sessions || [];
-  // a face narrows Space as it does the list (2026-12-04): the faces are those of the chats Space shows, drawn here while
-  // it is on; one picked keeps its chats alone, the chips counting them
-  const who = renderPeople(spSeen(every)) ? prefs.person : null;
+  // a person narrows Space as it does the list (2026-12-04): one picked keeps its chats alone, the chips counting them
+  const who = personNow(spSeen(every)) ? prefs.person : null;
   const pool = who ? every.filter(session => hasPerson(session, who)) : every;
   const list = (sp.list = spChats(pool));
   const off = spOff();

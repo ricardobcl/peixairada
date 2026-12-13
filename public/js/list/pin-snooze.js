@@ -322,7 +322,7 @@ function hotSnooze() {
 
 function hotFocus() {
   if (!prioOn()) {
-    prioOff($('#fBtn'));
+    prioOff($('#gbar'));
     return true;
   }
 

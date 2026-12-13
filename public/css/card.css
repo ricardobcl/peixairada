@@ -140,7 +140,7 @@
   inherits: false;
   initial-value: transparent;
 }
-.card.black:not(:hover, .qsel) {
+.card.black:not(:hover) {
   --wash: var(--repo);
 }
 /* in the dark a light is lighter than its colour: a dark project's (a forest green) was barely there */
@@ -530,8 +530,7 @@
      nothing reads on, so the tint is the colour itself and the card borrows the dark theme's inks — they inherit,
      so title, snips, times and the two speaker marks follow in one rule. In the dark theme they are what they were. */
 .card.black:hover,
-.card.black.active,
-.card.black.qsel {
+.card.black.active {
   --ring: #fff;
 }
 /* The light that runs round a clauding card is the card's colour, which on a black card is black on black
@@ -644,23 +643,6 @@
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-}
-/* The letters the magnifier's query landed on (2026-09-25), as ⌥⌘K bolds them — underlined here as well, because
-     a card is tinted in its project's colour and the accent alone does not read on every one of them. */
-.card :is(.title, .repo) b {
-  font-weight: 700;
-  color: var(--accent);
-  text-decoration: underline 1.5px;
-  text-underline-offset: 2px;
-}
-.card:is(.active, :hover, .qsel) :is(.title, .repo) b {
-  color: inherit;
-} /* the solid tint: the card's own ink */
-/* ↑↓ in the magnifier's box walk the cards it ranked; ⏎ opens this one. The hover's look, with no halo. */
-.card.qsel {
-  border-color: var(--lift);
-  --tint: 60%;
-  --reach: 90%;
 }
 .card .grow {
   flex: 1;

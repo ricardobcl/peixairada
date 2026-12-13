@@ -87,9 +87,6 @@
   #log .msg.tvhit {
     animation-timing-function: step-end;
   } /* the timeline's row gone to, the transcript's turn: lit, then not, no fade */
-  #sbList .lpane {
-    transition: none;
-  } /* the list's switch: its pane there or not */
   #space .spbox::after,
   #space .spa::before {
     animation: none !important;
@@ -195,13 +192,6 @@
   #sbSwim .food {
     animation: none;
   } /* the fish still, in the lane's left — and nothing to eat (no swim, no blurp) */
-  #sbar .conn .logo,
-  #sbar .conn .logo .fishg {
-    animation: none !important;
-  } /* belly-up, still; upright, at once */
-  #sbar .conn.off .logo .fishg {
-    transform: scaleY(-1);
-  }
   .shim > .sw {
     display: none;
   } /* no light runs across clauding */
@@ -266,15 +256,9 @@
   .shead h2 .sq {
     transition: opacity 0.12s;
   }
-  #people button:hover,
   .pop .ssw:hover {
     transform: none;
   }
-  #people button:not(.pgh) {
-    transition:
-      opacity 0.12s,
-      box-shadow 0.12s;
-  } /* the faces fold at once, and come back fading */
   .pop input.sw::after,
   #tline .tl-thumb {
     transition: none;
@@ -354,7 +338,6 @@
     .chip.cmute,
     .act,
     .ax,
-    .fsearch,
     .pkx,
     .pked,
     .pkdone,

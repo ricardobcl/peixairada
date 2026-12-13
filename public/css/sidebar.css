@@ -477,12 +477,6 @@
 :root[data-layout='sidebar'] #sessions #slist .card.asking:not(.active) {
   background: color-mix(in srgb, var(--needs) 9%, var(--step));
 }
-:root[data-layout='sidebar'] #sessions #slist .card.qsel:not(.active) {
-  background: color-mix(in srgb, var(--ink) 8%, var(--step));
-  box-shadow:
-    inset 0 0 0 1px color-mix(in srgb, var(--lift) 60%, transparent),
-    var(--lo);
-}
 :root[data-layout='sidebar'] #sessions #slist .card:active:not(:has(:is(button, a, .ctk):active)) {
   transition-duration: 0.28s, 0.18s, 0.06s;
   transition-timing-function: var(--spring), var(--ease-out), ease-out;

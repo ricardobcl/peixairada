@@ -458,12 +458,8 @@ document.addEventListener(
   true,
 );
 
-// The list's filter (2026-10-12): the funnel's menu — every chat, or only the ones with a new reply, or the pinned —
-// counted in the project in view (fCounts, from drawFilter), as the list would show it: the query and the
-// face narrowing it too (2026-10-14; the project's alone before, a count the list did not show). A press on the funnel
-// that closed its own menu leaves it closed.
-let fCounts = {};
-
+// The list's filter (2026-10-12): every chat, or only the ones with a new reply, or the pinned — picked in the list's
+// bar (graphite.js; the status bar's funnel until 2026-12-13), ⌥⌘U and the launcher.
 function setFilter(key) {
   const was = prioFocus();
 
@@ -487,59 +483,6 @@ function focusCatch() {
 
   if (line) laneNews(`<b>While in focus:</b>${line}`);
 }
-
-/** @param {(session: unknown) => boolean} [narrow] what else the list's view keeps out: the query, the face */
-function drawFilter(project, narrow = () => true) {
-  const filter = listFilter();
-  const button = $('#fBtn');
-  const fl = button.querySelector('.fl');
-
-  fCounts = Object.fromEntries(
-    filterList().map(([key, rule]) => [
-      key,
-      project.sessions.filter(session => rule.test(session) && narrow(session)).length,
-    ]),
-  );
-
-  const label = filter ? `${filter.name} · ${fCounts[prefs.listFilter]}` : '';
-
-  if (fl.textContent !== label) fl.textContent = label;
-  button.classList.toggle('on', !!filter);
-  button.setAttribute('aria-pressed', String(!!filter));
-
-  button.title = filter
-    ? `Only the ${filter.tip} — click for every chat, or the other filter`
-    : `Show only some chats — those with a new reply${prioOn() ? ', or the pinned' : ''}`;
-}
-
-$('#fBtn').addEventListener('click', () => {
-  const menu = $('#ctxm');
-  const button = $('#fBtn');
-
-  if (menu._from === 'filter' && performance.now() - (menu._shut || 0) < 400) return;
-
-  const rect = button.getBoundingClientRect();
-  const up = rect.top > innerHeight / 2;
-
-  ctxShow(
-    [
-      { t: 'Every chat', on: !prefs.listFilter, fn: () => setFilter(null) },
-      { hr: true },
-      ...filterList().map(([key, filter]) => ({
-        t: filter.name,
-        tip: `Only the ${filter.tip}`,
-        mark: key,
-        n: fCounts[key] || 0,
-        on: prefs.listFilter === key,
-        fn: () => setFilter(prefs.listFilter === key ? null : key),
-      })),
-    ],
-    rect.left,
-    up ? rect.top - 6 : rect.bottom + 6,
-    'filter',
-    up,
-  );
-});
 
 $('#ctxm').addEventListener('close', () => repostPane()); // an arrow: repostPane is a const further down
 

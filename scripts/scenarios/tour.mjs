@@ -311,7 +311,7 @@ export default async function (ctx) {
   });
 
   await again('About', async () => {
-    await ctx.evaluate(`document.querySelector('#sbar .conn').click()`);
+    await ctx.evaluate(`document.querySelector('#rail .rlogo').click()`);
     await ctx.waitFor(`document.querySelector('#about').open`, { what: 'About' });
     await ctx.evaluate(`document.querySelector('#aboutTour').click()`);
   });

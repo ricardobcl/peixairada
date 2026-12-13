@@ -1,7 +1,7 @@
 // A long lane (2026-10-13): Idle and Done show their newest LANE_CAP (30) cards and a line for the rest — every card
 // in the page is restyled, laid out and walked on each render, and those two lanes only grow. A click on the line
-// shows the rest until the page is loaded again; the open chat's card is there whatever its place; a query shows every
-// match. Here, 34 chats untouched for over a week: the Idle lane.
+// shows the rest until the page is loaded again; the open chat's card is there whatever its place. Here, 34 chats
+// untouched for over a week: the Idle lane.
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { makeFixture } from '../fixture.mjs';
@@ -88,14 +88,5 @@ export default async function (ctx) {
     "the open chat's card in the list",
   );
 
-  // a query shows every match
-  await ctx.fill('#q', 'old chat');
-
-  await ctx.waitFor(
-    `document.querySelectorAll('#slist > .card').length === 34 && !document.querySelector('#slist > .gsep.more')`,
-    { what: 'every match, no line' },
-  );
-
-  await ctx.fill('#q', '');
   return out;
 }

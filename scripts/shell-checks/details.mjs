@@ -16,7 +16,7 @@ export default async function (ctx) {
   );
 
   const about = async () => {
-    await ctx.js(`document.querySelector('#sbar .conn').click(); return true`);
+    await ctx.js(`document.querySelector('#rail .rlogo').click(); return true`);
 
     await ctx.until(
       `document.querySelector('#about').open && /^window: /m.test(peix.details())`,

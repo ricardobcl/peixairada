@@ -1,7 +1,6 @@
 // The ⌥⌘ family on a fixture: G opens the picker on a two-PR chat, ⏎ opens the first, G again is the picker again
 // with that one marked, a click on the other opens it; T, E and C hit their routes (stubbed), V none; P is the project
-// picker; K the chat picker (fuzzy search, best match first, ⏎ opens across projects) — F, the list's own box, is
-// chat-filter.mjs; N a chat (project → its open chats and ＋ a new one
+// picker; K the chat picker (fuzzy search, best match first, ⏎ opens across projects); N a chat (project → its open chats and ＋ a new one
 // → environment, stubbed); O the project the cog names for it (2026-09-28; oracle, written in, before), straight to the
 // environments (a pinned folder called oracle stands in for the real one — with no chats of its own the chats step
 // skips itself); ↓ ↑ walk the list; ← → the tab beside (a real zsh); { } folds per chat; Esc closes a picker and is
@@ -507,11 +506,10 @@ export default async function (ctx) {
   await ctx.evaluate(`document.querySelector('#keysheet').close()`);
   ctx.assert.deepEqual(out.groups, ['Go to', 'This chat', 'Layout', 'Look', 'In the drawer', 'In a page']);
 
-  ctx.assert.deepEqual(out.cog.slice(0, 22), [
+  ctx.assert.deepEqual(out.cog.slice(0, 21), [
     '⌥⌘K',
     '⌥⌘L',
     '⌥⌘P',
-    '⌥⌘F',
     '⌥⌘N',
     '⌥⌘O',
     '⌥⌘↑↓',

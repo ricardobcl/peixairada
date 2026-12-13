@@ -22,7 +22,7 @@ export default async function (ctx) {
   await ctx.waitFor(`document.querySelectorAll('#slist > .card').length === 2`, { what: "the fixture's two chats" });
 
   // ---- the board's own theme: the status bar's fish ----
-  await ctx.evaluate(`document.querySelector('#sbar .conn').click()`);
+  await ctx.evaluate(`document.querySelector('#rail .rlogo').click()`);
   await ctx.waitFor(`document.querySelector('#about').open`, { what: 'About' });
 
   await ctx.waitFor(`[...document.querySelectorAll('#about .anums b')].every(b => b.textContent === b.dataset.n)`, {
@@ -76,11 +76,11 @@ export default async function (ctx) {
 
   const fish = () =>
     ctx.evaluate(
-      `(f => ({ link: f.dataset.link, said: f.dataset.tip ?? f.title, flipped: getComputedStyle(f.querySelector('svg')).scale, bar: getComputedStyle(document.querySelector('#sbar .seg.conn')).display }))(document.querySelector('#rail .rlogo'))`,
+      `(f => ({ link: f.dataset.link, said: f.dataset.tip ?? f.title, flipped: getComputedStyle(f.querySelector('svg')).scale, bar: document.querySelector('#sbar .seg.conn') }))(document.querySelector('#rail .rlogo'))`,
     );
 
   out.on = await fish();
-  ctx.assert.equal(out.on.bar, 'none', "the status bar's fish is out");
+  ctx.assert.equal(out.on.bar, null, 'the status bar has no fish of its own');
   ctx.assert.equal(out.on.link, 'on');
   ctx.assert.match(out.on.said, /^peixAIrada — about the board; connected/, `its name: ${out.on.said}`);
 

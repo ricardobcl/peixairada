@@ -488,87 +488,13 @@
   font: inherit;
   color: inherit;
 }
-/* its slots (2026-10-09): the search and the filter (#filters), the left's segments, the faces (#people) in the
-     middle, the right's segments — the first and the faces nodes of the markup the bar's redraws never touch */
-#sbFind,
+/* its slots (2026-10-09): the left's segments, the fish's lane, the right's segments */
 #sbLeft,
 #sbRight {
   display: flex;
   align-items: stretch;
   flex: none;
   min-width: 0;
-}
-#sbFind {
-  padding: 0 8px;
-  border-right: 1px solid var(--line);
-}
-#sbFind #filters {
-  flex: none;
-  gap: 4px;
-}
-/* the list's switch (2026-10-25), first in the bar: the Mac's sidebar mark, its pane filled while the list shows */
-#sbList {
-  align-self: center;
-  height: 20px;
-  margin-right: 4px;
-}
-#sbList .ic {
-  width: 14px;
-  height: 14px;
-}
-#sbList .lpane {
-  transition: opacity 0.15s var(--ease-out);
-}
-#sbList[aria-pressed='false'] .lpane {
-  opacity: 0;
-}
-#sbar .fq {
-  flex: none;
-  width: 210px;
-}
-#sbPeople {
-  flex: 0 1 auto;
-  min-width: 0;
-  display: flex;
-  align-items: center;
-}
-#sbPeople:has(> #people:not([hidden])) {
-  border-right: 1px solid var(--line);
-} /* GitHub's mark and the faces before the fish (2026-10-11, later): the mark stays put as they fold */
-#sbar #people {
-  padding: 0 8px;
-  border: 0;
-  gap: 4px;
-  max-width: 100%;
-}
-#sbar #people :is(button:not(.pgh), img, .face) {
-  width: 18px;
-  height: 18px;
-  font-size: var(--fs-2xs);
-}
-/* folded (prefs.peopleCompact, the default — 2026-10-11, later): GitHub's mark alone, but for the face the list is
-     narrowed to; the faces fade and shrink away and back, display held by allow-discrete until the fade is over */
-#people button:not(.pgh) {
-  transition:
-    opacity 0.15s var(--ease-out),
-    scale 0.15s var(--ease-out),
-    display 0.15s allow-discrete,
-    transform 0.12s,
-    box-shadow 0.12s;
-}
-#people.compact button:not(.pgh, .on) {
-  display: none;
-  opacity: 0;
-  scale: 0.4;
-}
-@starting-style {
-  #people button:not(.pgh) {
-    opacity: 0;
-    scale: 0.4;
-  }
-}
-#sbar #people button.pgh {
-  height: 20px;
 }
 #sbRight .seg {
   border-right: 0;
@@ -662,9 +588,6 @@
   color: var(--muted);
   font-weight: inherit;
 } /* nothing to hold off (2026-10-09): on, muted all the same */
-#sbar .conn {
-  cursor: pointer;
-}
 #sbar .cl {
   color: var(--accent);
   font-variant-numeric: tabular-nums;

@@ -40,10 +40,6 @@
 :root:root:root #sessions #slist .card.active {
   background: var(--g-fill-hi);
 }
-:root:root:root #sessions #slist .card:is(.qsel, .qsel:hover):not(.active) {
-  background: var(--g-fill);
-  box-shadow: inset 0 0 0 1px var(--accent) !important;
-}
 /* the open row is a fill, so what the solid colour made white is the theme's ink again */
 :root:root:root #slist .card.active :is(*, .top .repo) {
   color: inherit;
@@ -524,7 +520,7 @@
   height: 20px;
   transition: scale 0.3s var(--g-quint);
 }
-/* the fish is the About box, and the link to the server (railLink): the status bar's fish is out under this theme */
+/* the fish is the About box, and the link to the server (railLink) */
 :root:root:root #rail .rlogo:hover {
   color: var(--accent);
 }
@@ -536,9 +532,6 @@
 } /* belly-up, as the bar's */
 :root:root:root #rail .rlogo[data-link='lost'] {
   color: var(--needs);
-}
-:root:root:root #sbar .seg.conn {
-  display: none;
 }
 :root:root:root #rail .rgrow {
   flex: 1;
@@ -1168,11 +1161,6 @@
 }
 :root:root:root #props .gplist.plan .gpitem[data-st='done'] span {
   color: var(--muted);
-}
-
-/* one home for getting around: the rail has the list and the search, the bar's chips the filter and the faces */
-:root:root:root :is(#sbList, #qBtn, #fBtn, #sbPeople) {
-  display: none;
 }
 
 /* marks in one ink: a PR's number, where it runs, its tickets, the F and the unread count; your move alone the accent */

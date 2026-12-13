@@ -41,7 +41,7 @@
   width: 15px;
   height: 15px;
 }
-.card:is(.active, :hover, .qsel) .fable {
+.card:is(.active, :hover) .fable {
   color: inherit;
 }
 .card .top .act {

@@ -314,30 +314,16 @@ async function connect() {
 
   es.onopen = () => {
     streamTries = 0;
-    const was = !bar.conn;
-
     bar.conn = true;
     bar.lost = false;
-    bar.back = was;
     renderBar();
     aboutLinkSay();
     emit('link:changed');
-
-    if (was) {
-      noteMotion(null, 'fishback');
-      clearTimeout(bar.backT);
-
-      bar.backT = setTimeout(() => {
-        bar.back = false;
-        renderBar();
-      }, 900);
-    }
   };
 
   es.onerror = () => {
     if (stream !== es) return;
     bar.conn = false;
-    bar.back = false;
     bar.lost = es.readyState === EventSource.CLOSED;
     renderBar();
     aboutLinkSay();

@@ -229,7 +229,7 @@ export default async function (ctx) {
 
     ctx.assert.deepEqual(
       await ctx.evaluate(
-        `[getComputedStyle(document.querySelector('#sessions')).display, document.querySelector('#sbList').getAttribute('aria-pressed')]`,
+        `[getComputedStyle(document.querySelector('#sessions')).display, document.querySelector('#rail [data-rail="list"]').getAttribute('aria-pressed')]`,
       ),
       ['none', 'false'],
       'Space or the list, never both: the list gone, its button off',
@@ -942,8 +942,8 @@ export default async function (ctx) {
       'its zoom kept',
     );
 
-    // the list's button leaves Space for the list; ⌥⌘X takes its place again
-    await ctx.evaluate(`document.querySelector('#sbList').click()`);
+    // the rail's list switch leaves Space for the list; ⌥⌘X takes its place again
+    await ctx.evaluate(`document.querySelector('#rail [data-rail="list"]').click()`);
 
     await ctx.waitFor(
       `!document.querySelector('#main').classList.contains('space') && getComputedStyle(document.querySelector('#sessions')).display !== 'none'`,
@@ -952,7 +952,7 @@ export default async function (ctx) {
 
     ctx.assert.deepEqual(
       await ctx.evaluate(
-        `[document.querySelector('#sbList').getAttribute('aria-pressed'), document.querySelector('#spaceOn').checked, peix.prefs().space]`,
+        `[document.querySelector('#rail [data-rail="list"]').getAttribute('aria-pressed'), document.querySelector('#spaceOn').checked, peix.prefs().space]`,
       ),
       ['true', false, false],
       'the list’s button and Space’s switch say which',

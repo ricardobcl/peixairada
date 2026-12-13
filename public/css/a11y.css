@@ -14,7 +14,7 @@
     --line: color-mix(in srgb, var(--ink) 38%, var(--bg));
   }
   :root,
-  .card.black:is(:hover, .active, .qsel),
+  .card.black:is(:hover, .active),
   .shead > :not(h2, .details) {
     --ctl: color-mix(in srgb, var(--ink) 14%, transparent);
     --ctl-hi: color-mix(in srgb, var(--ink) 24%, transparent);
@@ -37,7 +37,6 @@
     .ptl,
     .act,
     .ax,
-    .fsearch,
     .sedge button,
     .pedge button,
     #sbar .seg,

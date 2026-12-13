@@ -177,7 +177,7 @@ addEventListener('pointermove', event => altHeld(event.altKey), { capture: true,
 addEventListener('blur', () => altHeld(false));
 
 // The open chat ticked or deleted: the card below as shown, else above, over done cards — and with none left to do in
-// the list, home, never the chat left open (2026-12-05). Its card not drawn (a shut lane, the funnel, a query, a face —
+// the list, home, never the chat left open (2026-12-05). Its card not drawn (a shut lane, a filter, a person —
 // ticked from a banner, ··· or ⌥⌘L): the first card to do from the top, home only with none (2026-12-07).
 function moveOn(id) {
   const cards = [...document.querySelectorAll('#slist > .card')];
@@ -193,8 +193,8 @@ function moveOn(id) {
 }
 
 // Its way back (2026-12-05): home with nothing to do, the first chat to want you again opens — a reply, a question, a ↩,
-// a new chat. What counts is the list in view's (the project, the funnel, a face) in a lane that wants you or works —
-// asking, clauding, watching, ready —, a muted chat neither. Never in Space, under a query, behind a modal dialog or out
+// a new chat. What counts is the list in view's (the project, a filter, a person) in a lane that wants you or works —
+// asking, clauding, watching, ready —, a muted chat neither. Never in Space, behind a modal dialog or out
 // of sight: opening a chat marks it seen, and the badge would lose a reply no one saw; it waits for the page in view
 // (lookedAt, the 30 s tick). `homeWatch.idle`: home seen with nothing to do, nothing opened since.
 function homeWatch(project) {
@@ -216,7 +216,7 @@ function homeWatch(project) {
     return;
   }
 
-  if (!homeWatch.idle || $('#q').value.trim() || document.querySelector('dialog:modal')) return;
+  if (!homeWatch.idle || document.querySelector('dialog:modal')) return;
   if (document.visibilityState !== 'visible') return;
   // nor under your hands (2026-12-07): a box with the keys — the people chat's, the theme maker's, neither modal — would
   // lose them to the drawer of the chat that opens; looked at again on the next draw

@@ -1,11 +1,9 @@
 // The chat list hidden (2026-10-25; folded to a rail of squares from 2026-09-22). What this checks: the list's switch
-// on the rail at the window's left (`#rail [data-rail="list"]`; the status bar's first button, #sbList, until Graphite
-// became the board's look on 2026-12-13 and put it out of sight) and ⌥⌘B take the list and its splitter out of the
+// on the rail at the window's left (`#rail [data-rail="list"]`; the status bar's first button until 2026-12-13) and ⌥⌘B take the list and its splitter out of the
 // layout — the chat all the room right of the rail — and bring them back with the list's scroll as it was; the switch
 // lit and pressed says which. Hidden, nothing on a card runs (a clauding card's ring is no animation at all, so WebKit
 // has none to keep on the main thread), and shown again the rings turn in step. ⌥⌘↑↓ still walk the chats; what only
-// narrows the list — the magnifier, a filter — shows it (the funnel, #fBtn, is out of sight with #sbList, so it is
-// pressed by its click()). Kept across a reload. At the notch the chat's sheet rounds both its top corners.
+// narrows the list — a filter, ⌥⌘U's — shows it. Kept across a reload. At the notch the chat's sheet rounds both its top corners.
 import { spawn } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -91,12 +89,12 @@ export default async function (ctx) {
 
     out.where = await ctx
       .evaluate(
-        `JSON.stringify((b => ({ shown: b.getBoundingClientRect().width > 0 && getComputedStyle(b).visibility === 'visible', left: Math.round(b.getBoundingClientRect().left), bar: getComputedStyle(document.querySelector('#sbList')).display }))(document.querySelector(${JSON.stringify(SWITCH)})))`,
+        `JSON.stringify((b => ({ shown: b.getBoundingClientRect().width > 0 && getComputedStyle(b).visibility === 'visible', left: Math.round(b.getBoundingClientRect().left), bar: !!document.querySelector('#sbList') }))(document.querySelector(${JSON.stringify(SWITCH)})))`,
       )
       .then(JSON.parse);
 
     ctx.assert.ok(
-      out.where.shown && out.where.left < 50 && out.where.bar === 'none',
+      out.where.shown && out.where.left < 50 && !out.where.bar,
       `on the rail at the window's left, and none in the status bar: ${JSON.stringify(out.where)}`,
     );
 
@@ -167,42 +165,13 @@ export default async function (ctx) {
       `the list scrolled where it was: ${out.scroll} → ${out.back.scroll}`,
     );
 
-    // the magnifier needs the list: ⌥⌘F shows it, the box with the keys
+    // a filter needs the list: ⌥⌘U, the pinned alone, shows it, and again lets the filter go
     await ctx.key('KeyB');
     await ctx.waitFor(`window.peix.prefs().listHidden`, { what: 'hidden again' });
-    await ctx.key('KeyF');
-
-    out.find = await ctx
-      .evaluate(
-        `JSON.stringify({ hidden: window.peix.prefs().listHidden, focused: document.activeElement?.id || null })`,
-      )
-      .then(JSON.parse);
-
-    ctx.assert.deepEqual(out.find, { hidden: false, focused: 'q' }, '⌥⌘F shows the list and puts the keys in the box');
-
-    await ctx.evaluate(
-      `document.querySelector('#q').dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))`,
-    );
-
-    // …and so does a filter picked from the funnel
-    await ctx.key('KeyB');
-    await ctx.waitFor(`window.peix.prefs().listHidden`, { what: 'hidden once more' });
-    await ctx.evaluate(press('#fBtn'));
-    await ctx.waitFor(`document.querySelector('#ctxm').open`, { what: 'the funnel’s menu' });
-
-    await ctx.evaluate(
-      `[...document.querySelectorAll('#ctxm button[data-i]')].find(b => /new replies/i.test(b.textContent)).click()`,
-    );
-
-    await ctx.waitFor(`window.peix.prefs().listFilter === 'replied'`, { what: 'the filter on' });
+    await ctx.key('KeyU');
+    await ctx.waitFor(`window.peix.prefs().listFilter === 'prio'`, { what: 'the filter on' });
     ctx.assert.equal(await ctx.evaluate(`window.peix.prefs().listHidden`), false, 'a filter shows the list it narrows');
-    await ctx.evaluate(press('#fBtn'));
-    await ctx.waitFor(`document.querySelector('#ctxm').open`, { what: 'the funnel’s menu again' });
-
-    await ctx.evaluate(
-      `[...document.querySelectorAll('#ctxm button[data-i]')].find(b => /every chat/i.test(b.textContent)).click()`,
-    );
-
+    await ctx.key('KeyU');
     await ctx.waitFor(`window.peix.prefs().listFilter === null`, { what: 'the filter off' });
 
     // kept across a reload

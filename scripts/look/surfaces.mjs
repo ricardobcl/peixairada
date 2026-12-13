@@ -208,7 +208,7 @@ export default async function (ctx) {
       };
 
       await hover('#rail [data-place="home"]', 'rail');
-      await hover('#sbList', 'foot');
+      await hover('#rail [data-rail="list"]', 'switch');
       await hover('#slist > .card .act[data-act="done"], #slist > .card .act', 'card');
       await hover('#gbar [data-bar="display"]', 'bar');
       await ctx.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 700, y: 500 });

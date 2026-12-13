@@ -1,5 +1,4 @@
-/* …and its fish floats belly-up (2026-10-11): flipped, the sparks out, bobbing; back, it flips over and wiggles. The
-     same on the status bar's connection, whose fish is drawn anew with the bar — hence animations, not transitions. */
+/* the fish's own (2026-10-11): turned about its middle, its sparks fading */
 .logo .fishg {
   transform-box: view-box;
   transform-origin: 512px 512px;
@@ -7,65 +6,13 @@
 .logo .stars {
   transition: opacity 0.4s;
 }
-#sbar .conn.off .logo .fishg {
-  animation: bellyup 0.55s cubic-bezier(0.5, 0, 0.25, 1) both;
-}
-#sbar .conn.off .logo .stars {
-  opacity: 0;
-}
-#sbar .conn.off .logo {
-  animation: bob 2.6s ease-in-out 0.55s infinite;
-}
-#sbar .conn.back .logo .fishg {
-  animation: bellyback 0.8s ease-out both;
-}
-@keyframes bellyup {
-  from {
-    transform: none;
-  }
-  to {
-    transform: scaleY(-1);
-  }
-}
-@keyframes bellyback {
-  from {
-    transform: scaleY(-1);
-  }
-  45% {
-    transform: none;
-  }
-  62% {
-    transform: rotate(-14deg);
-  }
-  80% {
-    transform: rotate(7deg);
-  }
-  to {
-    transform: none;
-  }
-}
-@keyframes bob {
-  0%,
-  100% {
-    transform: none;
-  }
-  50% {
-    transform: translateY(-1.5px) rotate(-6deg);
-  }
-}
-/* in the bar the fish is the connection's light, as the dot it replaced was: no square, the fish in the ready green */
-#sbar .conn .logo {
-  width: 15px;
-  height: 15px;
-  flex: none;
-}
 #sbar .clock {
   border-right: 0;
   color: var(--ink);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
-/* the fish swimming at the agents' pace (swimAt): a lane between the faces and the machine's numbers */
+/* the fish swimming at the agents' pace (swimAt): a lane between what waits on you and the machine's numbers */
 #sbSwim {
   position: relative;
   flex: 1 1 auto;
@@ -141,23 +88,4 @@
   to {
     translate: 0 1px;
   }
-}
-#sbar .conn .logo rect {
-  display: none;
-}
-#sbar .conn .logo :is(.fishg g, .stars) {
-  fill: var(--idle);
-}
-#sbar .conn .logo .fishg path[fill] {
-  fill: var(--bar, var(--panel));
-}
-/* the fish alone says the connection (2026-10-27): the ready green on the stream, amber trying again, red turned away */
-#sbar .seg.conn {
-  padding: 0 9px;
-}
-#sbar .conn.off .logo .fishg g {
-  fill: var(--working);
-}
-#sbar .conn.lost .logo .fishg g {
-  fill: var(--needs);
 }

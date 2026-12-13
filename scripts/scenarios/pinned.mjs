@@ -291,18 +291,17 @@ export default async function (ctx) {
 
   ctx.assert.equal(out.heights.length, 1, `every card one height: ${out.heights}`);
 
-  // ---- ⌥⌘U: the section alone, its tab, Show all back ----
+  // ---- ⌥⌘U: the section alone, the list bar's chip, its × back ----
   await ctx.key('KeyU');
   await ctx.settle();
 
   out.focus = await ctx.evaluate(
-    `({ cards: [...document.querySelectorAll('#slist > .card')].map(c => c.dataset.id), tab: !document.querySelector('#stitle').hidden && document.querySelector('#stitle .t').textContent, n: document.querySelector('#stitle .cn').textContent.trim(), funnel: document.querySelector('#fBtn .fl').textContent })`,
+    `({ cards: [...document.querySelectorAll('#slist > .card')].map(c => c.dataset.id), chip: document.querySelector('#gbar .gct[data-bar="filter"]')?.textContent, n: document.querySelector('#gbar .gbn').textContent.trim() })`,
   );
 
   ctx.assert.deepEqual(out.focus.cards, [cache, copy], 'the section alone');
-  ctx.assert.equal(out.focus.tab, 'Pinned', 'the tab says so');
-  ctx.assert.match(out.focus.n, /^2 of \d+$/, 'how many of the chats not done');
-  ctx.assert.equal(out.focus.funnel, 'Pinned only · 2', 'the funnel says so too');
+  ctx.assert.equal(out.focus.chip, 'Pinned only', 'the list bar’s chip says so');
+  ctx.assert.equal(out.focus.n, '2', 'and how many');
   await ctx.shot('focus', { x: 0, y: 0, width: 460, height: 360 });
 
   // the rest is quiet as when fishing, but a question still rings; the section's own alerts as ever
@@ -334,15 +333,15 @@ export default async function (ctx) {
     'out of the section held, its questions and the section heard',
   );
 
-  await ctx.evaluate(`document.querySelector('#stitle .sx').click()`);
+  await ctx.evaluate(`document.querySelector('#gbar .gcx[data-x="filter"]').click()`);
   await ctx.settle();
 
   ctx.assert.equal(
     await ctx.evaluate(
-      `document.querySelectorAll('#slist > .card').length >= 4 && document.querySelector('#stitle').hidden`,
+      `document.querySelectorAll('#slist > .card').length >= 4 && !document.querySelector('#gbar .gct[data-bar="filter"]')`,
     ),
     true,
-    'Show all: every chat again',
+    'the chip’s ×: every chat again',
   );
 
   // ---- off and on again as it was; a reload keeps it ----

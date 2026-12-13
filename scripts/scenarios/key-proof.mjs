@@ -66,7 +66,7 @@ export default async ctx => {
   await ctx.waitFor(`peix.state().snapshots > ${snapshots} && !document.querySelector('#lock').open`, 20_000);
 
   out.back = await ctx.evaluate(
-    `({ conn: !document.querySelector('#sbLeft .seg.conn').classList.contains('off'), cards: document.querySelectorAll('#slist > .card').length })`,
+    `({ conn: document.querySelector('#rail .rlogo').dataset.link === 'on', cards: document.querySelectorAll('#slist > .card').length })`,
   );
 
   ctx.assert.deepEqual(out.back, { conn: true, cards: 2 }, 'proven, the board again');

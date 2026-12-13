@@ -35,8 +35,8 @@ export default async function (ctx) {
     ctx.assert.equal(await shown('#gbar'), true, 'the list has its bar');
     ctx.assert.equal(await shown('#stitle'), false, 'and no project tab');
 
-    for (const sel of ['#sbList', '#qBtn', '#fBtn']) {
-      ctx.assert.equal(await shown(sel), false, `${sel} is the rail’s or the bar’s now`);
+    for (const sel of ['#sbList', '#qBtn', '#fBtn', '#sbPeople', '#sbar .seg.conn']) {
+      ctx.assert.equal(await count(sel), 0, `${sel} gone: the rail’s or the bar’s`);
     }
 
     // the rail (2026-12-12, night, later): no Space, a switch in Settings; at its foot the two side columns' switches,
@@ -268,21 +268,22 @@ export default async function (ctx) {
 
     ctx.assert.equal(await run(`window.peix.state().current`), live, 'you stay where you went');
 
-    // the ticked card stood alone (a query's one match): the line all the same
+    // the ticked card stood alone (a project's one chat): the line all the same
+    const docs = chat('Rewrite the getting-started guide');
+
+    await ctx.key('KeyP');
+    await ctx.waitFor(`document.querySelector('#pick')?.open`, { what: 'the project picker' });
+
     await run(
-      `(box => { box.value = 'Flaky test in the refunds'; box.dispatchEvent(new Event('input', { bubbles: true })); })(document.querySelector('#q'))`,
+      `(q => { q.value = 'docs-site'; q.dispatchEvent(new Event('input')); q.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })); })(document.querySelector('#pickq'))`,
     );
 
-    await ctx.waitFor(`document.querySelectorAll('#slist > .card').length === 1`, { what: 'one match' });
+    await ctx.waitFor(`document.querySelectorAll('#slist > .card').length === 1`, { what: 'one chat in view' });
     await press('#slist > .card .act[data-act="done"]');
     await ctx.waitFor(`!!document.querySelector('#slist > .gundo')`, { what: 'the line with no neighbour' });
     await press('#slist > .gundo button');
-    await ctx.waitFor(`window.peix.session(${JSON.stringify(flaky.id)}).done === false`, { what: 'back once more' });
-
-    await run(
-      `(box => { box.value = ''; box.dispatchEvent(new Event('input', { bubbles: true })); })(document.querySelector('#q'))`,
-    );
-
+    await ctx.waitFor(`window.peix.session(${JSON.stringify(docs.id)}).done === false`, { what: 'back once more' });
+    await press('#gbar .gcx[data-x="project"]');
     await ctx.settle();
 
     // the state glyphs (2026-12-13): one set — a row's, its lane head's and the properties' one mask — each colour
@@ -475,7 +476,6 @@ export default async function (ctx) {
     // another theme: all of it, in that theme's colours (Graphite is the board's look, 2026-12-13)
     await board({ theme: 'own' });
     for (const sel of ['#gbar', '#rail']) ctx.assert.equal(await shown(sel), true, `${sel} under any theme`);
-    ctx.assert.equal(await shown('#fBtn'), false, 'the funnel the bar’s still');
     ctx.assert.ok((await count('#slist > .gsep.lane')) > 0, 'the lanes as ever');
 
     ctx.assert.equal(

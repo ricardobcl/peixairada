@@ -38,7 +38,7 @@ const cd = {
 // anywhere; over the section's head first, over its empty line in. The ghost says which. A chat that cannot be folded
 // comes up for this alone. `cd.place`: where in the section's cards as shown (`k`, the hand's own left out), or null.
 function cdPrioAt(el) {
-  if (!prioOn() || !el || (listFilter() && !prioFocus()) || $('#q').value.trim()) return null;
+  if (!prioOn() || !el || (listFilter() && !prioFocus())) return null;
 
   const list = $('#slist');
 
@@ -260,7 +260,7 @@ function cdLift(press, event) {
   });
 
   // none pinned (2026-11-25): the section comes up empty, a place to drop it, while the card is held
-  if (prioOn() && !$('#q').value.trim() && !listFilter() && !document.querySelector('#slist > .gsep.lane.prio')) {
+  if (prioOn() && !listFilter() && !document.querySelector('#slist > .gsep.lane.prio')) {
     renderSessionList.zone = true;
     renderBoard();
   }

@@ -389,14 +389,9 @@ export default async function (ctx) {
   const page2 = await ctx.peix('state().tab');
 
   ctx.assert.equal(await escAt('#termBody'), 'left', "a terminal keeps its Esc — claude's interrupt");
-  await ctx.evaluate(`document.querySelector('#q').value = 'x'`);
-  ctx.assert.equal(await escAt('#q'), 'left');
-
-  ctx.assert.equal(
-    await ctx.evaluate(`document.querySelector('#q').value`),
-    '',
-    "a box keeps its own: the list's search emptied",
-  );
+  await ctx.evaluate(`document.body.insertAdjacentHTML('beforeend', '<input id="boxprobe" value="x">')`);
+  ctx.assert.equal(await escAt('#boxprobe'), 'left', 'a box keeps its own Esc');
+  await ctx.evaluate(`document.querySelector('#boxprobe').remove()`);
 
   ctx.assert.equal(await ctx.peix('state().tab'), page2, '…and neither brought the chat back');
   ctx.assert.equal(await escAt('body'), 'taken', "anywhere else on the board, Esc is the pane's");

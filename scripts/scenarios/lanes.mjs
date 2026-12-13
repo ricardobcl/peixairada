@@ -1,10 +1,9 @@
 // Lanes that fold (2026-10-11, later; three state chips filtered the list before): a lane's head is a toggle — its
 // cards fold away, the head and its count stay — and Done, Idle and Snoozed are folded to begin with (the board's own
 // default, asked for here: the harness opens every lane otherwise). A chat ticked done folds into Done; a click opens
-// it, another folds the Ready lane; ⏎ on a head does the same; a reload keeps what was folded; a query shows every
-// match, folded or not. And Idle (2026-10-12): a chat untouched for longer than four days is Idle, folded. A reply the
-// board has not shown stays where its last word puts it (a lane of its own that morning) and is what the funnel's New
-// replies shows — every match, under heads that do not fold — until the chat is opened, which the server keeps, so a
+// it, another folds the Ready lane; ⏎ on a head does the same; a reload keeps what was folded. And Idle (2026-10-12):
+// a chat untouched for longer than four days is Idle, folded. A reply the board has not shown stays where its last word
+// puts it (a lane of its own that morning) and is what the list bar's New replies filter shows — every match, under heads that do not fold — until the chat is opened, which the server keeps, so a
 // reload does not bring it back.
 import { spawn } from 'node:child_process';
 import { appendFileSync } from 'node:fs';
@@ -113,23 +112,6 @@ export default async function (ctx) {
     { what: 'Done still folded after a reload' },
   );
 
-  // a query shows every match, folded or not
-  await ctx.fill('#q', 'plain');
-
-  await ctx.waitFor(
-    `document.querySelectorAll('#slist > .card').length === 1 && !document.querySelector('#slist > .gsep.lane')`,
-    { what: 'the match, no heads' },
-  );
-
-  out.query = await ctx.evaluate(`document.querySelector('#slist > .card .title').textContent`);
-
-  ctx.assert.equal(
-    out.query,
-    (await ctx.peix(`session('${two.id}')`)).title,
-    'the done chat found though its lane is folded',
-  );
-
-  await ctx.fill('#q', '');
   await ctx.settle();
   await ctx.shot('lanes', { x: 0, y: 0, width: 420, height: 320 });
 
@@ -183,27 +165,30 @@ export default async function (ctx) {
       )
       .then(JSON.parse);
 
+  const FILTER_ON = `document.querySelector('#gbar .gct[data-bar="filter"]')`;
+
   const choose = async label => {
-    await ctx.evaluate(`document.querySelector('#fBtn').click()`);
-    await ctx.waitFor(`document.querySelector('#ctxm').open`, { what: "the funnel's menu" });
+    await ctx.evaluate(`document.querySelector('#gbar [data-bar="add"]').click()`);
+    await ctx.waitFor(`document.querySelector('#ctxm').open`, { what: "the list bar's Filter menu" });
 
     await ctx.evaluate(
       `[...document.querySelectorAll('#ctxm button')].find(b => b.textContent.startsWith(${JSON.stringify(label)})).click()`,
     );
   };
 
-  await ctx.evaluate(`document.querySelector('#fBtn').click()`);
+  await ctx.evaluate(`document.querySelector('#gbar [data-bar="add"]').click()`);
+  await ctx.waitFor(`document.querySelector('#ctxm').open`, { what: "the list bar's Filter menu" });
   out.menu = await menu();
 
-  ctx.assert.deepEqual(
-    out.menu,
-    ['Every chat ✓', 'New replies1', 'Pinned only0'],
-    'the funnel: every chat, or one of the two, each counted (the pinned on by default, 2026-11-25; no Your move since)',
+  ctx.assert.ok(
+    ['New replies', 'Pinned only'].every(name => out.menu.some(row => row.startsWith(name))) &&
+      !out.menu.some(row => /move/i.test(row)),
+    `the list bar's Filter: new replies and the pinned (on by default, 2026-11-25), no Your move: ${JSON.stringify(out.menu)}`,
   );
 
   await ctx.evaluate(`document.querySelector('#ctxm').close()`);
   await choose('New replies');
-  await ctx.waitFor(`document.querySelector('#fBtn.on')`, { what: 'the funnel on' });
+  await ctx.waitFor(FILTER_ON, { what: 'the filter on, a chip in the bar' });
   await ctx.settle();
   await ctx.waitFor(`!document.querySelector('.rn.rolling')`);
 
@@ -212,13 +197,13 @@ export default async function (ctx) {
     still: await ctx.evaluate(
       `!!document.querySelector('#slist > .gsep.lane.ready.still') && !document.querySelector('#slist > .gsep.lane.ready[role]')`,
     ),
-    says: await ctx.evaluate(`document.querySelector('#fBtn .fl').textContent`),
+    says: await ctx.evaluate(`${FILTER_ON}.textContent`),
   };
 
   ctx.assert.deepEqual(
     out.filtered,
-    { lanes: ['lane:ready 1', 'card'], still: true, says: 'New replies · 1' },
-    'the new reply alone, its head one that does not fold, the funnel saying so',
+    { lanes: ['lane:ready 1', 'card'], still: true, says: 'New replies' },
+    'the new reply alone, its head one that does not fold, the bar’s chip saying so',
   );
 
   await ctx.shot('filter', { x: 0, y: 0, width: 420, height: 200 });
@@ -231,19 +216,18 @@ export default async function (ctx) {
 
   await ctx.reload();
 
-  await ctx.waitFor(
-    `document.querySelector('#fBtn.on') && document.querySelector('#slist .none b')?.textContent === 'No new replies'`,
-    { what: 'after a reload too: the server kept that it was shown, the page the filter' },
-  );
+  await ctx.waitFor(`${FILTER_ON} && document.querySelector('#slist .none b')?.textContent === 'No new replies'`, {
+    what: 'after a reload too: the server kept that it was shown, the page the filter',
+  });
 
   ctx.assert.ok(
     (await ctx.peix(`session('${one.id}')`)).seenAt > (await ctx.peix(`session('${one.id}')`)).lastReplyAt,
     'seen after its reply',
   );
 
-  await choose('Every chat');
+  await ctx.evaluate(`document.querySelector('#gbar .gcx[data-x="filter"]').click()`);
 
-  await ctx.waitFor(`!document.querySelector('#fBtn.on') && document.querySelectorAll('#slist > .card').length === 1`, {
+  await ctx.waitFor(`!${FILTER_ON} && document.querySelectorAll('#slist > .card').length === 1`, {
     what: 'every chat again',
   });
 

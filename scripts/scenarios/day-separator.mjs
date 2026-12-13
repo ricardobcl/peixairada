@@ -6,8 +6,7 @@
 // lane's cards are newest first, so what stands over its first label is today's. What this checks is the labels'
 // places and names, that the day stands at the left with nothing on it moving, and that today brought back by the list
 // (a done card from today, after older ready ones) goes unlabelled in its own lane. The list is narrowed to the
-// scenario's folder by the project picker, not the magnifier: a query orders the list by the match since 2026-09-25,
-// and leaves the labels out (scripts/scenarios/chat-filter.mjs).
+// scenario's folder by the project picker.
 import { makeFixture } from '../fixture.mjs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';

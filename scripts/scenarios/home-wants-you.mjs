@@ -60,10 +60,12 @@ export default async function (ctx) {
   await ctx.settle();
 
   // ---- a box with the keys: the reply's chat waits, and opens once the box lets them go (2026-12-07) ----
-  await ctx.key('KeyF');
+  await ctx.evaluate(
+    `document.body.insertAdjacentHTML('beforeend', '<input id="boxprobe">'); document.querySelector('#boxprobe').focus()`,
+  ); // a box that is not a dialog's, as the people chat's is
 
-  await ctx.waitFor(`document.activeElement === document.querySelector('#q')`, {
-    what: 'the magnifier, empty, with the keys',
+  await ctx.waitFor(`document.activeElement === document.querySelector('#boxprobe')`, {
+    what: 'a box, empty, with the keys',
   });
 
   reply(twoPrs, 'a word while you type');
@@ -71,11 +73,8 @@ export default async function (ctx) {
   await ctx.sleep(600);
   ctx.assert.ok(await ctx.evaluate(atHome), 'nothing opens under your hands');
 
-  await ctx.evaluate(
-    `document.querySelector('#q').dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))`,
-  );
-
-  await ctx.waitFor(opened(twoPrs.id), { what: 'Two PRs mentioned opened, the magnifier gone' });
+  await ctx.evaluate(`document.querySelector('#boxprobe').remove()`);
+  await ctx.waitFor(opened(twoPrs.id), { what: 'Two PRs mentioned opened, the box gone' });
   await ctx.settle();
   await ctx.evaluate(`${byTitle('Two PRs mentioned')}.querySelector('.act').click()`);
   await ctx.waitFor(`${atHome} && window.peix.session('${twoPrs.id}').done`, { what: 'home once more' });

@@ -1,14 +1,12 @@
 // ---- the chat list: shown or hidden, and its width -------------------------------------------------------------------
 // Hidden (2026-10-25; folded to a rail of squares from 2026-09-22): the list out of the layout and the chat the whole
-// width (main.lhide) — the status bar's first button (#sbList, the sidebar's mark, its pane filled while the list
-// shows) or ⌥⌘B (⌘B until 2026-10-02, VS Code's key for its sidebar — the chat list is the column beside the chat). As
+// width (main.lhide) — the rail's switch (its first of two, graphite.js) or ⌥⌘B (⌘B until 2026-10-02, VS Code's key for its sidebar — the chat list is the column beside the chat). As
 // every ⌥⌘ letter, it is forwarded from the pane's pages: VS Code Web gives up its ⌥⌘B (the secondary side bar) and
-// keeps its ⌘B, and GitHub its bold. What only narrows the list — the magnifier, a filter, a face, a project — shows
-// it again (showList). Shown, its scroll is where it was, and the rings made anew turn in step (phaseAnims).
+// keeps its ⌘B, and GitHub its bold. What only narrows the list — a filter, a person, a project — shows it again
+// (showList). Shown, its scroll is where it was, and the rings made anew turn in step (phaseAnims).
 function applyList() {
   const hide = !!prefs.listHidden;
   const list = $('#sessions');
-  const button = $('#sbList');
 
   if (hide && !$('#main').classList.contains('lhide')) applyList.top = $('#slist').scrollTop; // display: none forgets it
   $('#main').classList.toggle('lhide', hide);
@@ -21,11 +19,6 @@ function applyList() {
     followCard();
     phaseAnims();
   }
-
-  const shown = !hide && !prefs.space; // Space takes the list's place (2026-11-18): its button says so
-
-  button.setAttribute('aria-pressed', String(shown));
-  button.title = `${shown ? 'Hide' : 'Show'} the chat list (⌥⌘B)`;
 }
 
 function setList(show) {
@@ -40,8 +33,8 @@ function toggleList() {
   setList(!!prefs.listHidden);
 }
 
-/** The list back. In Space (2026-11-18) only when asked for it — its button, ⌥⌘B, the magnifier, the funnel —, which leaves
- *  Space; a project or a face picked narrows Space as it does the list. */
+/** The list back. In Space (2026-11-18) only when asked for it — the rail's switch, ⌥⌘B, a filter —, which leaves
+ *  Space; a project or a person picked narrows Space as it does the list. */
 function showList(leave = false) {
   if (prefs.space) {
     if (!leave) return;
@@ -54,7 +47,6 @@ function showList(leave = false) {
   applyList();
 }
 
-$('#sbList').onclick = toggleList;
 applyList();
 
 {

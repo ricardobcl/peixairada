@@ -1,92 +1,3 @@
-/* Everyone in the PRs of the chats in view, a row under the cards (renderPeople, 2026-09-29): a face a button, a click
-     narrows the list to that person's chats and rings the face in the accent, the others dimmed; again, every chat. */
-#people {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  min-width: 0;
-  padding: 6px 10px;
-  border-top: 1px solid var(--line);
-  overflow-x: auto;
-  scrollbar-width: none;
-}
-#people[hidden] {
-  display: none;
-}
-#people > .ic {
-  flex: none;
-  width: 13px;
-  height: 13px;
-  fill: var(--muted);
-  margin-right: 2px;
-}
-/* GitHub's mark, the fold's button (2026-10-09): the count beside it while folded */
-#people button.pgh {
-  width: auto;
-  height: 22px;
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  padding: 0 5px;
-  margin-right: 2px;
-  border-radius: var(--r-4);
-  color: var(--muted);
-  font: inherit;
-  font-size: var(--fs-xs);
-}
-#people button.pgh:hover {
-  transform: none;
-  color: var(--ink);
-  background: var(--ctl);
-}
-#people button.pgh .ic {
-  width: 14px;
-  height: 14px;
-  fill: currentColor;
-}
-#people.on button.pgh:not(.on) {
-  opacity: 1;
-} /* the fold's button is not a face to dim */
-#people button {
-  flex: none;
-  width: 22px;
-  height: 22px;
-  padding: 0;
-  border: 0;
-  border-radius: 50%;
-  background: none;
-  cursor: pointer;
-  transition:
-    opacity 0.12s,
-    transform 0.12s,
-    box-shadow 0.12s;
-}
-#people button:hover {
-  transform: scale(1.12);
-}
-#people :is(img, .face) {
-  display: grid;
-  place-items: center;
-  width: 22px;
-  height: 22px;
-  border-radius: 50%;
-  background: var(--ctl-hi);
-  font-size: var(--fs-xs);
-  font-weight: 700;
-  color: var(--ink);
-  text-transform: uppercase;
-}
-#people.on button:not(.on) {
-  opacity: 0.35;
-}
-#people.on button:not(.on):hover {
-  opacity: 0.8;
-}
-#people button.on {
-  box-shadow:
-    0 0 0 2px var(--panel),
-    0 0 0 4px var(--accent);
-}
 /* a Jira ticket as a chip (2026-10-08): the PR chip's shape, in its status category's colour — on the card a stack of
      its own (.tprs.ttks, 2026-10-11; the first ticket and a count before), the branch's, else the last named, on top */
 .card .ctk {
@@ -815,7 +726,6 @@
   .chip.cmute,
   .act,
   .ax,
-  .fsearch,
   .pkx,
   .pked,
   .pkdone,
@@ -845,7 +755,6 @@
     .chip.cmute,
     .act,
     .ax,
-    .fsearch,
     .pkx,
     .pked,
     .pkdone,

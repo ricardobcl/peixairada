@@ -140,93 +140,9 @@ main.notch #sessions.npad #stitle {
 main.tiles.notch #sessions.npad.scoped #slist {
   padding-top: 0;
 } /* under the strip already: the cue took its place */
-#sbar #filters {
-  display: flex;
-  align-items: center;
-  gap: 3px;
-  flex: 1 1 auto;
-  text-transform: none;
-  letter-spacing: 0;
-  font-weight: 400;
-}
-/* The magnifier is a field as wide as the row leaves it (2026-09-27; an icon-sized pill until then, and the box took
-     the chips' place while it was open; the chips went 2026-10-11, later): open, the icon is the field's left cap
-     and the box takes the row's spare room. */
-#sbar .fsearch {
-  flex: none;
-  height: 20px;
-} /* small again since 2026-09-28: the row has the foot's rings and cog to hold now */
-#sbar #filters.searching .fsearch {
-  flex: none;
-  min-width: 0;
-  color: var(--accent);
-  border-color: var(--accent);
-  background: var(--bg);
-  border-right: 0;
-  border-radius: 12px 0 0 12px;
-  padding-right: 3px;
-}
-#sbar .fq {
-  flex: 1 1 0;
-  width: 0;
-  height: 20px;
-  margin-left: -3px;
-  border-left: 0;
-  border-radius: 0 12px 12px 0;
-  padding-left: 3px;
-} /* width 0: a box's own width is what it asks of the row, and it would push ＋ out; open, it takes the room the chips leave */
-/* the filter boxes: a magnifier in the row, the box itself only while it is open or has text */
-.fsearch {
-  font: inherit;
-  border: 1px solid transparent;
-  background: var(--ctl);
-  color: var(--muted);
-  border-radius: var(--r-4);
-  padding: 2px 7px;
-  cursor: pointer;
-  display: inline-flex;
-  align-items: center;
-  flex: none;
-}
-.fsearch .ic {
-  width: 12px;
-  height: 12px;
-  fill: currentColor;
-}
-.fsearch:hover {
-  color: var(--ink);
-  background: var(--ctl-hi);
-}
-.fsearch.on,
 .btn.icon.on {
   color: var(--accent);
   background: color-mix(in srgb, var(--accent) 18%, transparent);
-}
-/* the list's filter (2026-10-12, #fBtn): a funnel after the magnifier, saying which filter while one is on */
-#fBtn .fl {
-  margin-left: 5px;
-  font-size: var(--fs-xs);
-  white-space: nowrap;
-}
-#fBtn .fl:empty {
-  display: none;
-}
-.fq {
-  font: inherit;
-  font-size: var(--fs-xs);
-  padding: 2px 8px;
-  border: 1px solid var(--accent);
-  border-radius: var(--r-4);
-  background: var(--bg);
-  color: var(--ink);
-  width: 150px;
-  min-width: 0;
-}
-.fq[hidden] {
-  display: none;
-}
-.fq:focus {
-  outline: none;
 }
 /* a project's mark (PROJECT_ICONS), inline before its name */
 .pic {

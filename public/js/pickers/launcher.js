@@ -71,7 +71,6 @@ const actionRows = () => {
       fn: () => mergePick(state.current ? [state.current] : [], 'launch'),
       stay: true,
     },
-    { name: 'Search the chat list', hint: '⌥⌘F', fn: hotFind },
     ...filterList()
       .filter(([key]) => prefs.listFilter !== key)
       .map(([key, filter]) => ({
@@ -592,11 +591,10 @@ const KEYS = [
   ['⌥⌘K', 'Go to', 'find — a chat in any project, or a skill or agent, fuzzy: <em>chk rtr</em> finds <em>checkout retry</em>', 'asking, clauding or ready, in the list\'s order · typed, done chats too, and the skills and agents in a section of their own — first when one matches better · / those alone · a PR\'s number, its link or a ticket\'s key finds the chat that has it, a PR\'s link or a ticket\'s key every chat whose transcript names it', ['alt:KeyK']],
   ['⌥⌘L', 'Go to', 'anything — chats, projects, skills, PRs, tickets, actions and switches', '> actions and switches, # PRs, @ projects, ! tickets, / skills · empty, a menu: → into a row, ← back', ['alt:KeyL']],
   ['⌥⌘P', 'Go to', 'a project — or a click on the project\'s name atop the list', 'pressed twice: every project, and from there back · ✎ edits a named one, ＋ makes one', ['alt:KeyP']],
-  ['⌥⌘F', 'Go to', 'the list\'s own search, fuzzy', 'the best match leads · ↑↓ walk the cards · ⏎ opens one · esc clears it', ['alt:KeyF']],
   ['⌥⌘N', 'Go to', 'a new chat — the project in view first', 'or one in no folder (the first row), a project, a folder of your repos, or ＋ clone one · then its open chats or ＋ a new one — in the folder, or (←→) in a new worktree on a branch of its own · @ or ＋’s chip: an agent to run it (claude --agent) · ✕ takes a row off the board', ['alt:KeyN'], 'newKey'],
   ['⌥⌘O', 'Go to', 'a new chat in the setup\'s quick project', 'its environments first, when its Taskfile has some', ['alt:KeyO'], 'quickKey'],
   ['⌥⌘↑↓', 'Go to', 'the chat above / below in the list', 'tiled (⌘D, ⇧⌘D or Auto-tiling): the tile above / below', ['alt:ArrowUp', 'alt:ArrowDown']],
-  ['⌥⌘U', 'Go to', 'the pinned only, and every chat again', 'the list is the pinned alone, its tab atop it says what is hidden · the rest is quiet as when fishing, its questions still ring · the funnel\'s second row · with the section on', ['alt:KeyU']],
+  ['⌥⌘U', 'Go to', 'the pinned only, and every chat again', 'the list is the pinned alone, its tab atop it says what is hidden · the rest is quiet as when fishing, its questions still ring · the list bar\'s Filter has it too · with the section on', ['alt:KeyU']],
   ['⌥⌘X', 'Go to', 'Space: the board\'s other layout, every chat as a node of its agents', 'in the chat list\'s place, the chats by state, each with a pod per agent type · a click opens the chat on its right, every key as ever, its × or ⌘W closes it · ⌘+ ⌘− zoom the nodes · its agents as lanes under them · again, or ⌥⌘B, back to the list · Settings › Space has its switch', ['alt:KeyX']],
   ['⌥⌘A', 'Go to', 'Skills: every skill your chats can reach', 'in the chat list\'s place, by where each lives — this project, yours, claude.ai\'s, a plugin\'s, Claude Code\'s own —, the project in view\'s · a skill\'s page in the chat\'s: its SKILL.md, files, the chats that used it, whether Claude picks it, its state here · ⌘F finds one, ↑↓ walk them · Cost, what the listing costs · Gallery, the marketplaces\' plugins · ＋, a new one: described, from a chat or blank · again or esc, back to the chat', ['alt:KeyA']],
   ['⌥⌘0', 'Go to', 'home — the board\'s facts and your day', 'no chat open · a row opens its chat', ['alt:Digit0']],
@@ -726,8 +724,8 @@ document.addEventListener('keydown', event => {
 // its own tab, so nothing reloads —, C the claude session: the >_ button's path (the drawer shown or started,
 // arm-and-take-over included, so a chat live elsewhere takes two presses). W closes the tab the keys are in
 // (hotCloseTab, 2026-09-28) — a half with one tab has no strip, so no ×. O is a new oracle chat, opening on its
-// environments (hotOracle), P the project picker, K the chat picker (every ready or clauding chat, searched), F the
-// chat list's own filter box (hotFind), N a new chat anywhere (the project, then the folder, then the environment
+// environments (hotOracle), P the project picker, K the chat picker (every ready or clauding chat, searched), N a new
+// chat anywhere (the project, then the folder, then the environment
 // when the folder's Taskfile launches claude); ↑ and ↓ open the chat above or below in the list; ← and → the tab to
 // the left or right in the strip (chat | zsh | GitHub pages | VS Code, wrapping); 1 and 2 the halves of the chat
 // column stood one over the other (2026-09-27) — ⌘1 / ⌘2 are the same halves side by side: the digit is the pane, the
@@ -747,7 +745,6 @@ const HOTKEYS = {
   KeyO: hotOracle,
   KeyP: () => pickOpen('project'),
   KeyK: () => pickOpen('chat'),
-  KeyF: hotFind,
   KeyN: () => pickOpen('new'),
   KeyB: toggleList,
   KeyY: themesOpen,
@@ -1173,14 +1170,6 @@ function hotEditorApp() {
 
 // ⌥⌘↑ / ⌥⌘↓ (2026-09-20): the chat above or below in the list as it stands — filters and order included; from no
 // chat, or one the list does not show, the top or the bottom; the ends stop.
-// ⌥⌘F (2026-09-25): the chat list's magnifier, from anywhere, and it
-// matches as K does — what K has that the list did not was the matcher, not the dialog. The list keeps what the
-// picker hides: the done chats, the project in view, the state chips. Hidden, the list shows for it (qShow).
-function hotFind() {
-  focusBoard();
-  qShow(true);
-}
-
 function hotMove(dir) {
   const cards = [...document.querySelectorAll('#slist > .card')];
 

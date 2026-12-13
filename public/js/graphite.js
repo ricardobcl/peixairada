@@ -467,7 +467,7 @@ document.getElementById('gbar').addEventListener('click', event => {
   const act = el.dataset.bar;
   const menu = document.getElementById('ctxm');
 
-  // a press on the button whose menu it just closed leaves it closed, as the funnel's does
+  // a press on the button whose menu it just closed leaves it closed
   if (
     (act === 'display' || act === 'add') &&
     menu._from === (act === 'display' ? 'gbar-display' : 'gbar-filter') &&
