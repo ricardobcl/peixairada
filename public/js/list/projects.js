@@ -36,7 +36,8 @@ const isHidden = key => state.hidden.includes(key);
 
 // A pinned project leads ⌥⌘P's and ⌥⌘N's lists, in the order pinned, and a pinned folder stays in them with no chat on
 // the board (projectList). Same keys as the hidden, kept by the server as a whole list each time (PUT /api/pins), so
-// every browser and the app agree. Set from a card's menu, the launcher, and the pin beside a name in ⌥⌘P.
+// every browser and the app agree. Set from a card's menu, the launcher, the open chat's properties and the pin beside
+// a name in ⌥⌘P.
 const projPinned = key => state.pins.includes(key);
 
 function pinProject(key, name, on, anchor = null) {

@@ -51,7 +51,7 @@ function propsHtml(session) {
   return `<header><b>Properties</b><button type="button" data-act="hide" title="Hide the properties" aria-label="Hide the properties">${ICON.close}</button></header>
     <dl>
       ${gpRow('Status', gpVal('status', 'Status', LANES[rank]?.[0] || rank, `<i class="gpst" data-rank="${esc(rank)}"></i>${esc(LANES[rank]?.[0] || rank)}`, 'Done, snooze, pin, mute'))}
-      ${gpRow('Project', gpVal('project', 'Project', session.project || '', `<i class="gppj" style="${repoStyle(color)}"></i>${esc(session.project || '')}`, 'Show only this project’s chats, or every project’s'))}
+      ${gpRow('Project', gpVal('project', 'Project', session.project || '', `<i class="gppj" style="${repoStyle(color)}"></i>${esc(session.project || '')}`, 'Show only this project’s chats, or every project’s; pin it'))}
       ${gpRow('Folder', gpVal('folder', 'Folder', folder, esc(folder), session.cwd || ''))}
       ${gpRow('Branch', branch && branch !== 'HEAD' ? gpVal('branch', 'Branch', branch, esc(branch), 'Its changes, or copy the name') : '')}
       ${gpRow('Model', esc((session.model || '').replace(/^claude-/, '')))}
@@ -181,6 +181,22 @@ function propsMenu(key, session, anchor) {
       mine && prefs.project !== mine.key
         ? { t: `Only ${mine.name}`, sub: 'narrow the list to it', fn: () => selectProject(mine.key) }
         : { t: 'Every project', sub: 'the list as a whole', off: prefs.project === ALL, fn: () => selectProject(ALL) },
+      // its folder's pin, as the card's menu and the launcher have it (2026-12-13)
+      ...(session.cwd
+        ? [
+            projPinned(projDir(session.cwd))
+              ? {
+                  t: 'Unpin the project',
+                  sub: 'back among the rest in ⌥⌘P and ⌥⌘N',
+                  fn: () => pinProject(projDir(session.cwd), session.project, false, anchor),
+                }
+              : {
+                  t: 'Pin the project',
+                  sub: 'first in ⌥⌘P and ⌥⌘N, in the order pinned',
+                  fn: () => pinProject(projDir(session.cwd), session.project, true, anchor),
+                },
+          ]
+        : []),
       { t: 'Another project…', n: '⌥⌘P', fn: () => runHotkey('KeyP', 'altcmd') },
     ],
     folder: () => [

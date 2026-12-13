@@ -2,7 +2,8 @@
 // checks: three folders listed by their newest chat; a card's right-click pins the oldest's project, which goes to the head
 // of ⌥⌘P under ALL saying `pinned` and leads ⌥⌘N's projects too; the pin outlives a reload (the server's list); the card's
 // menu then unpins it and the order is the chats' again; ⌥⌘P's own switch, `pin` on the selected row only, pins and
-// unpins with the picker up; the launcher pins the open chat's project.
+// unpins with the picker up; the launcher pins the open chat's project, and its properties' project menu unpins and
+// pins it again (2026-12-13).
 import { realpathSync } from 'node:fs';
 import { join } from 'node:path';
 import { makeFixture } from '../fixture.mjs';
@@ -261,6 +262,39 @@ export default async function (ctx) {
 
   await ctx.waitFor(`window.peix.state().pins.includes(${JSON.stringify(folder('gamma'))})`, {
     what: 'gamma pinned from the launcher',
+  });
+
+  // the open chat's properties: its project's menu says the pin, and turns it
+  const projectMenu = async () => {
+    await ctx.evaluate(`document.querySelector('#props [data-val="project"]').click()`);
+    await ctx.waitFor(`document.querySelector('#ctxm').open`, { what: 'the project’s menu in the properties' });
+
+    return ctx.evaluate(`[...document.querySelectorAll('#ctxm button')].map(b => b.textContent)`);
+  };
+
+  out.props = await projectMenu();
+  ctx.assert.ok(out.props.includes('Unpin the projectback among the rest in ⌥⌘P and ⌥⌘N'), JSON.stringify(out.props));
+  await press('Unpin the project');
+  await ctx.waitFor(`!window.peix.state().pins.length`, { what: 'gamma unpinned from its properties' });
+
+  ctx.assert.equal(
+    await ctx.evaluate(`document.querySelector('.note')?.textContent || ''`),
+    'gamma unpinned',
+    'said by it',
+  );
+
+  out.propsAgain = await projectMenu();
+  await ctx.shot('props-project-menu');
+
+  ctx.assert.ok(
+    out.propsAgain.includes('Pin the projectfirst in ⌥⌘P and ⌥⌘N, in the order pinned'),
+    JSON.stringify(out.propsAgain),
+  );
+
+  await press('Pin the project');
+
+  await ctx.waitFor(`window.peix.state().pins.includes(${JSON.stringify(folder('gamma'))})`, {
+    what: 'gamma pinned from its properties',
   });
 
   return out;
