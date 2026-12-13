@@ -557,8 +557,8 @@ async function ownCommits(path) {
  *  for a PR merged or closed already (2026-10-14: Editor ▾ on any PR row), or before GitHub said, is a look at it: only
  *  a merge or a close after the sweep has seen the PR open counts (`prState`). */
 export const WT_SWEEP_MS = Number(process.env.WT_SWEEP_MS || 10 * 60_000);
-export let wtSweeping = false;
 export let wtSweptAt = 0;
+let wtSweeping = false;
 
 export async function sweepWorktrees() {
   if (wtSweeping) return [];

@@ -75,7 +75,7 @@ const restartBin = process.env.UPDATE_RESTART_BIN || (UNDER_AGENT ? join(UPDATE_
 const buildBin =
   process.env.UPDATE_BUILD_BIN || (UNDER_AGENT && existsSync(APP_DIR) ? join(UPDATE_DIR, 'mac', 'build.sh') : '');
 
-export let lastTouchAt = 0; // the last key sent to a drawer, or anything the board was asked to do (the HTTP handler)
+let lastTouchAt = 0; // the last key sent to a drawer, or anything the board was asked to do (the HTTP handler)
 
 export function setLastTouchAt(at) {
   lastTouchAt = at;

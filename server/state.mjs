@@ -127,7 +127,7 @@ export const TRACKING_KINDS = ['usage', 'tokens', 'names', 'projects', 'model'];
 export let tracking = Object.fromEntries(TRACKING_KINDS.map(kind => [kind, false]));
 
 // what hangs off the tokens: on only with them
-export const TOKEN_DETAILS = ['names', 'projects', 'model'];
+const TOKEN_DETAILS = ['names', 'projects', 'model'];
 
 export function setTracking(value) {
   const on = Object.fromEntries(TRACKING_KINDS.map(kind => [kind, value?.[kind] === true]));

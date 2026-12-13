@@ -20,7 +20,7 @@ import { LOGIN_SHELL } from '../terminals/spawn.mjs';
 import { upd, updateState } from '../update.mjs';
 import { editorState } from '../zed.mjs';
 
-export const aboutInfo = () => ({
+const aboutInfo = () => ({
   version: upd.version || PKG.version || 'dev',
   node: process.version,
   pid: process.pid,

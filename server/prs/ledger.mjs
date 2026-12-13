@@ -15,9 +15,10 @@ import { prLogs } from '../state.mjs';
 // The chat's timeline reads it (2026-10-17): every PR a chat shows has one, rounds only where you have a turn; 150
 // events and 30 rounds, past a merge or a close while a chat not done for good names it, and LOG_KEEP_MS after the
 // last day one did — the boot reads a transcript's tail, and a PR named before it is still the chat's (pruneTurns).
-export const LOG_EV_MAX = 150;
-export const LOG_ROUNDS_MAX = 30;
-export const ROUND_GONE_MS = 60 * 60_000;
+const LOG_EV_MAX = 150;
+const LOG_ROUNDS_MAX = 30;
+const ROUND_GONE_MS = 60 * 60_000;
+
 export const LOG_KEEP_MS = 30 * 24 * 60 * 60_000;
 export const isoS = ms => new Date(ms).toISOString().replace(/\.\d{3}Z$/, 'Z'); // GitHub's spelling, so the ledger's times sort as one
 

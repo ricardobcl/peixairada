@@ -19,7 +19,7 @@ import { nameOf, projectDir } from './sessions.mjs';
 import { broadcast } from './sse.mjs';
 import { sessions, tracked } from './state.mjs';
 
-export const TOKENS_FIRST_MS = 31 * 86_400_000; // the first read's reach: a money cap's month
+const TOKENS_FIRST_MS = 31 * 86_400_000; // the first read's reach: a money cap's month
 const CHUNK = 1 << 20;
 // a turn's read (2026-12-03): a 221 MB transcript read whole held the loop 0.4 s, and every drawer with it; 8 MB is ~15 ms
 const SLICE = 8 << 20;

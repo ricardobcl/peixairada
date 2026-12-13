@@ -62,7 +62,8 @@ const FILES_MARK = 'Pictures for the peixAIrada chat in';
 const CHAT_PICS_AGAIN_MS = Number(process.env.CHAT_PICS_AGAIN_MS || 15_000);
 
 /** The repo a chat's members put their pictures against: beside it, by its name. */
-export const filesOf = repo => `${repo}-files`;
+const filesOf = repo => `${repo}-files`;
+
 export const chat = {
   gen: 0,
   live: false,
@@ -446,7 +447,7 @@ export function emojiChar(url) {
 }
 
 /** GitHub's emoji names, `{name: character}`: kept, or asked of GitHub (once, however many ask at a time). */
-export async function chatEmojis() {
+async function chatEmojis() {
   if (!emojis.map) {
     try {
       const saved = JSON.parse(readFileSync(EMOJI_FILE, 'utf8'));

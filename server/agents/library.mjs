@@ -32,12 +32,12 @@ import { agentListings } from '../skills-usage.mjs';
 import { snippet } from '../transcript/text.mjs';
 
 export const AGENT_NAME = /^\w[\w.-]{0,79}(?::[\w.-]{1,80}){0,3}$/; // a word's character first: never one CLI parsing away from an option
-export const AGENT_FILE_NAME = /^[a-z0-9][a-z0-9-]{0,63}$/; // a new agent's: lowercase letters, digits and hyphens, as the docs ask
-export const AGENT_COLORS = ['red', 'orange', 'yellow', 'green', 'cyan', 'blue', 'purple', 'pink'];
-export const AGENT_FILE_MAX = 256 * 1024;
+const AGENT_FILE_NAME = /^[a-z0-9][a-z0-9-]{0,63}$/; // a new agent's: lowercase letters, digits and hyphens, as the docs ask
+const AGENT_COLORS = ['red', 'orange', 'yellow', 'green', 'cyan', 'blue', 'purple', 'pink'];
+const AGENT_FILE_MAX = 256 * 1024;
 
 // the keys Claude Code documents for an agent's frontmatter; another is said, never refused
-export const AGENT_KEYS = [
+const AGENT_KEYS = [
   'name',
   'description',
   'tools',
@@ -95,7 +95,7 @@ const jsonAt = path => {
 export const agentFront = text => skillFront(text).fields;
 
 /** What a list row says of an agent: its description's first paragraph, before any examples. */
-export const agentWords = description =>
+const agentWords = description =>
   snippet(
     String(description || '')
       .split(/\n\s*\n|\bExamples?:|<example>/i)[0]
@@ -248,7 +248,7 @@ const folderAgents = cwd =>
 
 /** What a folder's settings say of agents: the `Agent(…)` (or `Task(…)`) deny rules and the agent every chat there
  *  starts as (`agent`: local over the folder's over yours). Read, never written. */
-export function agentSettings(cwd) {
+function agentSettings(cwd) {
   const files = [
     ['yours', join(CLAUDE_DIR, 'settings.json')],
     ['project', join(cwd, '.claude', 'settings.json')],
@@ -276,7 +276,7 @@ export function agentSettings(cwd) {
 }
 
 /** Claude Code's own agents, as the newest listing that named each said it: its words and its line's length. */
-export function builtinAgents() {
+function builtinAgents() {
   const out = new Map();
 
   for (const listing of Object.values(agentListings())) {

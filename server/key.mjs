@@ -31,8 +31,8 @@ const LOOPBACK_BIND = ['127.0.0.1', 'localhost', '::1', '[::1]'].includes(HOST);
 
 export const KEY_OPEN = /^\/(index\.html|favicon\.ico|vendor\/[\w.-]+|api\/alive|api\/key\/(claim|open))?$/;
 export let boardKey = '';
-export let keylessSaid = false;
 export let keyOpenAt = 0;
+let keylessSaid = false;
 
 export function setBoardKey(value) {
   boardKey = value;

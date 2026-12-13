@@ -32,11 +32,11 @@ import { boardCwds } from './setup.mjs';
 import { skillUsage } from './skills-usage.mjs';
 import { snippet } from './transcript/text.mjs';
 
-export const SKILL_STATES = ['on', 'name-only', 'user-invocable-only', 'off']; // skillOverrides' values; on is no entry
-export const SKILL_NAME = /^[a-z0-9][a-z0-9-]{0,63}$/; // a new skill's folder: lowercase, digits and hyphens, as Claude Code names them
+const SKILL_STATES = ['on', 'name-only', 'user-invocable-only', 'off']; // skillOverrides' values; on is no entry
+const SKILL_NAME = /^[a-z0-9][a-z0-9-]{0,63}$/; // a new skill's folder: lowercase, digits and hyphens, as Claude Code names them
 const CALL_NAME = /^[\w.-]{1,80}(?::[\w.-]{1,80})?$/; // a name a state is set for: a skill's, a plugin's `<plugin>:<name>`
 
-export const LISTING_DESC_MAX = 1536; // description and when_to_use together, cut there in the listing (the docs')
+const LISTING_DESC_MAX = 1536; // description and when_to_use together, cut there in the listing (the docs')
 const SKILL_FILE_MAX = 256 * 1024; // a SKILL.md read past this is read this far
 const FILES_MAX = 300; // a skill's files listed, past which it says how many more
 const COPY_MAX = 20 * 1024 * 1024; // a copy into a project, at most

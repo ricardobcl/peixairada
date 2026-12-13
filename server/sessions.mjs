@@ -232,7 +232,7 @@ export const nameOf = (session, prT = prTitle(session)) =>
 
 /** A chat's title as the board shows it — yours, its custom title, its PR's, Claude's, its last prompt (2026-12-01:
  *  apart from `summary()`, so the usage's chats take it without the rest). */
-export const titleOf = (session, prT = prTitle(session)) =>
+const titleOf = (session, prT = prTitle(session)) =>
   nameOf(session, prT) ||
   session.lastPrompt ||
   forkTitle(session) ||

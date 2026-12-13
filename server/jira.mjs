@@ -125,13 +125,13 @@ export function shownTickets(session) {
 const TICKET_TTL_MS = Number(process.env.TICKET_TTL_MS || 30_000);
 const ticketQueue = new Set();
 
-export let ticketTimer = null;
-export let ticketBusy = false;
 export let jiraPauseUntil = 0;
-export let jiraPause = 0;
-export let jiraError = null;
-export let jiraMe = null;
-export let jiraProjectsAt = 0;
+let ticketTimer = null;
+let ticketBusy = false;
+let jiraPause = 0;
+let jiraError = null;
+let jiraMe = null;
+let jiraProjectsAt = 0;
 let jiraGen = 0; // one per jiraReset (2026-10-14): an answer asked for before one is the old site's or login's, and dropped
 
 function ticketFresh(key, ttl = TICKET_TTL_MS, now = Date.now()) {

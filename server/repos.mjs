@@ -12,8 +12,8 @@ import { broadcast } from './sse.mjs';
 // event. A folder that is no git checkout, or whose origin is not GitHub, has none.
 const repos = new Map(); // cwd -> { url, at }
 
-export const REPO_TTL_MS = 60 * 60_000;
 export const REPOS_POLL_MS = 3000;
+const REPO_TTL_MS = 60 * 60_000;
 // `git@github.com-work:` too — an SSH host alias, the usual way to keep two GitHub accounts apart
 const GH_REMOTE = /github\.com(?:-[\w.-]+)?[:/]([\w.-]+)\/([\w.-]+?)(?:\.git)?\/?\s*$/;
 

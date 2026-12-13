@@ -7,8 +7,8 @@ import { termOf } from './terminals/terms.mjs';
 
 // ---- chats tied by your hand: merged, folded, branched (2026-10-31) -------------------------------------------------
 export const LINK_KINDS = new Set(['merge', 'fold', 'branch', 'continued']);
-export const LINKS_MAX = 2000;
-export let linkIdx = null; // chat id → its links as the summary says them, rebuilt after a change
+const LINKS_MAX = 2000;
+let linkIdx = null; // chat id → its links as the summary says them, rebuilt after a change
 
 export function setLinkIdx(value) {
   linkIdx = value;

@@ -21,8 +21,8 @@ import { resultText } from '../transcript/text.mjs';
 // answer shows without waiting for the next poll.
 const ANSWERS = new Set(['push', 'review', 'comment', 'reply']);
 
-export const PR_CONFIRM_MS = Number(process.env.PR_CONFIRM_MS || 4000);
 export const ACTS_MAX = 40;
+const PR_CONFIRM_MS = Number(process.env.PR_CONFIRM_MS || 4000);
 
 /** A command's words, quotes kept together, and the shell's own `&&` `||` `;` `|` and new lines as words of their own. */
 const shellWords = cmd =>

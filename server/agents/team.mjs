@@ -82,8 +82,8 @@ export const rosterOf = session =>
   ) || [];
 const TM_SUMMARY = /^\s*<teammate-message\b[^>]*\bsummary="([^"]*)"/;
 
-export const mateSeen = new Map();
-export const SEEN_MAX = 2000; // a teammate's transcript → { mtimeMs, size, last }; in the order used
+export const SEEN_MAX = 2000;
+const mateSeen = new Map(); // a teammate's transcript → { mtimeMs, size, last }; in the order used
 
 /** A teammate's last line: the last thing it said or called, else what the lead last asked of it. */
 export function mateLast(file, st) {

@@ -26,7 +26,7 @@ import { setup } from './setup.mjs';
 // An upload is GitHub's attachment endpoint (uploads.github.com/user-attachments/assets, gh's --attach), against the
 // repo chat.pics names (server/chat.mjs: the chat's, or its files repo for a member who only reads it); its address
 // goes into the message as a markdown picture, as GitHub's own uploader writes it, and its bytes straight into the keep.
-export const PIC_MAX = 10 * 1024 * 1024;
+const PIC_MAX = 10 * 1024 * 1024;
 
 const PIC_KEEP_MAX = Number(process.env.PIC_KEEP_MAX || 256 * 1024 * 1024);
 const PIC_DIR = join(dirname(STATE_FILE), 'chat-pics');
@@ -238,7 +238,7 @@ async function assetSrcs() {
 const asking = new Map();
 
 /** A picture's bytes, kept or fetched (once, however many ask at a time): {bytes, type}. */
-export async function chatPic(raw) {
+async function chatPic(raw) {
   const url = picUrl(raw);
 
   if (!url) throw chatErr(400, 'not a picture the chat shows');
@@ -266,7 +266,7 @@ export async function chatPic(raw) {
 
 // ---- uploading ------------------------------------------------------------------------------------------------------
 /** Your picture up to GitHub, against the repo chat.pics names: {url, type, name}. */
-export async function chatUpload(bytes, name) {
+async function chatUpload(bytes, name) {
   if (!setup.chat || !chat.ready) throw chatErr(409, chat.error || 'the chat is still being read');
   const type = picType(bytes);
 
