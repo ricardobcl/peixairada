@@ -1,11 +1,17 @@
 // Alerts: a system notification, and the alert said to every page — quiet when muted or switched off.
 import { execFile } from 'node:child_process';
-import { NOTIFY } from './env.mjs';
+import { NOTIFY, SCRATCH_DIR } from './env.mjs';
 import { driftOf } from './drift.mjs';
 import { namedTitle } from './looks.mjs';
 import { statusOf, summary } from './sessions.mjs';
 import { broadcast } from './sse.mjs';
 import { indexing, isRemoved, mutedChats, notificationsOn, snoozed } from './state.mjs';
+
+/** What an alert names a chat's project by: nothing for a chat in no folder (2026-12-13), as its card and header do —
+ *  `no folder` is the name of a group of them, not of one. */
+export const alertProject = sum => (sum.cwd === SCRATCH_DIR ? '' : sum.project);
+/** A heading with its project after a dot, or alone. */
+export const headed = (words, project) => (project ? `${words} · ${project}` : words);
 
 export function nativeNotify(title, subtitle, body) {
   if (NOTIFY !== 'native' || process.platform !== 'darwin') return;
@@ -64,7 +70,7 @@ function alertOf(session, kind) {
   const evt = {
     kind,
     sessionId: session.id,
-    project: sum.project,
+    project: alertProject(sum),
     title: namedTitle(sum),
     name: session.live?.name || null,
     cwd: session.cwd,
@@ -77,7 +83,7 @@ function alertOf(session, kind) {
 
   if (!evt.quiet) {
     nativeNotify(
-      kind === 'reply' ? `Claude replied · ${sum.project}` : `Claude is asking you · ${sum.project}`,
+      headed(kind === 'reply' ? 'Claude replied' : 'Claude is asking you', alertProject(sum)),
       namedTitle(sum),
       evt.snippet || '',
     );
@@ -91,7 +97,7 @@ function driftNotify(session) {
   if (!drift) return; // gone, or said you know, within the debounce
 
   const sum = summary(session);
-  const heading = `Branch moved · ${sum.project}`;
+  const heading = headed('Branch moved', alertProject(sum));
   const peerCount = (session.peers || []).length;
 
   const snippet = `${drift.to} now · was ${drift.from}${peerCount ? ` — ${peerCount} other chat${peerCount === 1 ? ' runs' : 's run'} in this checkout` : ''}`;
@@ -99,7 +105,7 @@ function driftNotify(session) {
   const evt = {
     kind: 'drift',
     sessionId: session.id,
-    project: sum.project,
+    project: alertProject(sum),
     title: namedTitle(sum),
     heading,
     name: session.live?.name || null,
@@ -121,13 +127,13 @@ function agentFailNotify(session) {
   session.agentFail = null;
 
   const sum = summary(session);
-  const heading = `An agent failed · ${sum.project}`;
+  const heading = headed('An agent failed', alertProject(sum));
   const text = failure.why ? `${failure.what}: ${failure.why}` : failure.what;
 
   const evt = {
     kind: 'agent-failed',
     sessionId: session.id,
-    project: sum.project,
+    project: alertProject(sum),
     title: namedTitle(sum),
     heading,
     name: session.live?.name || null,

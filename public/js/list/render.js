@@ -68,7 +68,7 @@ const postChat = session => {
 
   const message = {
     type: 'chat',
-    project: session?.project || '',
+    project: session ? projSaid(session) : '',
     title: session ? `${iconOf(session) ? `${iconOf(session)} ` : ''}${session.title || ''}` : '', // its icon first (P1)
     cwd: session?.cwd || '',
   };
@@ -138,7 +138,7 @@ const wanting = () => {
 
 function postState() {
   const wants = wanting();
-  const brief = session => ({ id: session.id, project: session.project, title: session.title });
+  const brief = session => ({ id: session.id, project: projSaid(session), title: session.title });
 
   const needs = [...wants.needs].sort(byWait).map(session => ({ ...brief(session), since: String(askedAt(session)) }));
   const replies = wants.replied.map(brief);

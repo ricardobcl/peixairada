@@ -1,6 +1,6 @@
 // A snooze's end (2026-11-24): its time, or the event it waits on — said as a chat come back.
 import { namedTitle } from './looks.mjs';
-import { hushOf, nativeNotify } from './notify.mjs';
+import { alertProject, headed, hushOf, nativeNotify } from './notify.mjs';
 import { shownPr } from './prs/refs.mjs';
 import { statusOf, summary } from './sessions.mjs';
 import { broadcast, schedulePush } from './sse.mjs';
@@ -163,12 +163,12 @@ export function snoozeOf(session, body, now = Date.now()) {
 /** The chat's back alert, once its summary is out: as a moved branch's, with a heading of its own. */
 export function backNotify(session, why) {
   const sum = summary(session);
-  const heading = `Back · ${sum.project}`;
+  const heading = headed('Back', alertProject(sum));
 
   const evt = {
     kind: 'back',
     sessionId: session.id,
-    project: sum.project,
+    project: alertProject(sum),
     title: namedTitle(sum),
     heading,
     name: session.live?.name || null,

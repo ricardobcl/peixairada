@@ -117,7 +117,7 @@ async function newChat(cwd, task = null, more = null) {
       () => api('POST', '/api/terminals', { cwd, task, ...more, ...termSize() }),
       clone => {
         leaveChat(
-          `<h2><span class="repo">${esc(folderName(cwd))}</span><span class="sep"></span><span class="t">cloning ${esc(clone.ref)}…</span></h2>`,
+          `<h2>${noFolder(cwd) ? '' : `<span class="repo">${esc(folderName(cwd))}</span>`}<span class="sep"></span><span class="t">cloning ${esc(clone.ref)}…</span></h2>`,
           `<div class="empty clonebox" data-dir="${esc(clone.dir)}"><b>Cloning ${esc(clone.ref)}</b> into ${esc(homePath(clone.dir))}: the folder is not checked out yet, and the chat starts once it is.<span class="cp"></span><i class="cbar"></i></div>`,
           repoColor(cwd),
         );
@@ -140,7 +140,7 @@ async function newChat(cwd, task = null, more = null) {
   }
 
   leaveChat(
-    `<h2><span class="repo">${esc(folderName(cwd))}</span><span class="sep"></span><span class="t">${more?.from?.length ? `merged from ${more.from.length} chats` : 'new chat'}${task ? ` · task ${esc(task)}` : ''}${more?.agent ? ` as @${esc(agentShort(more.agent))}` : ''}</span></h2>`,
+    `<h2>${noFolder(cwd) ? '' : `<span class="repo">${esc(folderName(cwd))}</span>`}<span class="sep"></span><span class="t">${more?.from?.length ? `merged from ${more.from.length} chats` : 'new chat'}${task ? ` · task ${esc(task)}` : ''}${more?.agent ? ` as @${esc(agentShort(more.agent))}` : ''}</span></h2>`,
     '<div class="empty">Say something in the terminal below — the transcript shows up here once Claude has written it.</div>',
     repoColor(cwd),
   );

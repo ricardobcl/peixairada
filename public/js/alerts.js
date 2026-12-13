@@ -187,7 +187,8 @@ function onAlert(alert) {
 
   if ('Notification' in window && Notification.permission === 'granted' && !viewing) {
     const notification = new Notification(
-      alert.heading || `${alert.kind === 'reply' ? 'Claude replied' : 'Claude is asking you'} · ${alert.project}`,
+      alert.heading ||
+        [alert.kind === 'reply' ? 'Claude replied' : 'Claude is asking you', alert.project].filter(Boolean).join(' · '),
       { body: `${alert.title}\n${alert.snippet || ''}`, tag: alert.sessionId || 'test' },
     );
 

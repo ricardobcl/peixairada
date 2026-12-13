@@ -311,7 +311,9 @@ npm run scenarios                   # all of them, one at a time, with a verdict
 * **Right-click menus never open on a text box, a terminal or the transcript's words.** → `context-menu.mjs`
 * **One press makes one chat**: while a step is answering, the picker ignores further presses (`pick.cloning`).
   → `new-chat-flow.mjs`
-* **A chat in no folder runs in `<state dir>/no folder`** (`SCRATCH_DIR`), never `$HOME`.
+* **A chat in no folder runs in `<state dir>/no folder`** (`SCRATCH_DIR`), never `$HOME`. Where a project names one
+  chat (card, header, alert, row) it names none (`projSaid`, `alertProject`); `no folder` names their group.
+  → `new-chat-nofolder.mjs`
 * **One clone per target folder** (`clones`); a spawn inside one waits until it is done; a failure removes what git
   left. A missing chat folder is cloned before the chat starts (`cloneFor`), and a gone worktree is recreated by its
   resume (`restoreTree`). → `folders.test.mjs`, `worktrees.test.mjs`

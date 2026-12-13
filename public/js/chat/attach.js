@@ -160,8 +160,8 @@ window.peixReply = async (id, text, at) => {
     post({
       type: 'alert',
       kind: 'unsent',
-      heading: `Reply not sent · ${session.project || ''}`,
-      project: session.project || '',
+      heading: ['Reply not sent', projSaid(session)].filter(Boolean).join(' · '),
+      project: projSaid(session),
       title: session.title || '',
       snippet: no,
       sessionId: id,

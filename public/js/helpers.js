@@ -309,6 +309,10 @@ const tintChat = color => {
 };
 
 const folderName = cwd => (cwd ? cwd.split('/').filter(Boolean).pop() || cwd : '(no folder)');
+// A chat in no folder is named by nothing where a project names one chat (2026-12-13) — its card, the header, an
+// alert, a row —, as Space's folder (spFolder) was: just a chat. `no folder` names a group of them (a lane, a filter).
+const noFolder = cwd => !!cwd && cwd === state.about?.scratch;
+const projSaid = session => (noFolder(session.cwd) ? '' : session.project || '');
 // What the cog's setup says of a project, by the name the board shows — so a worktree or a second checkout of it is
 // the same: a short name, a colour. Written into this file for one Mac until 2026-09-28 (PROJECT_ABBR, PROJECT_COLORS).
 const projCfg = name => state.config.projects?.[name] || {};

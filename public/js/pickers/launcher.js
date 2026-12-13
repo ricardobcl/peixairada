@@ -422,7 +422,7 @@ function launchRow(item, index, sel, mark, heads = pick.mode === 'launch') {
       'chat',
       '<span class="sq"></span>',
       `${chatIcon(session)}${ticks(mark(session.title))}${session.id === state.current ? '<span class="cur">current</span>' : ''}`,
-      `${projIcon(session.project)}${mark(session.project)}`,
+      projSaid(session) ? `${projIcon(session.project)}${mark(session.project)}` : '',
       `<span class="st" data-state="${chatState(session)}">${chatState(session)}</span>`,
       ` style="${repoStyle(chatColor(session))}" title="${esc(session.cwd || '')}"`,
     );

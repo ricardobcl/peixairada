@@ -1,7 +1,8 @@
 // ⌥⌘N's first row is a chat in no folder (2026-10-14): ＋ new chat — no folder, which starts claude at once in the board's
 // own folder (`about.scratch`, `<state dir>/no folder`, made by the server when a chat starts there) — no project, no
 // chats step, no Taskfile asked. On ALL the selection starts on it; a project in view keeps the selection; a name typed
-// hides it like any row it does not match. The chat is then a project named `no folder` like any other. Runs the fake claude.
+// hides it like any row it does not match. The chat's project is `no folder`, a group's name: its card and header name
+// none (2026-12-13), as a chat in no folder is just a chat. Runs the fake claude.
 import { existsSync, realpathSync } from 'node:fs';
 import { join } from 'node:path';
 
@@ -91,7 +92,7 @@ export default async function (ctx) {
   out.inView = await rows(ctx);
   ctx.assert.ok(out.inView[0].none && !out.inView[0].sel, 'the row first, the project in view selected');
 
-  // ---- ⏎ on it: claude in the board's folder, made for it, the chat's card and header named `no folder` ----
+  // ---- ⏎ on it: claude in the board's folder, made for it, the chat's card and header naming no project ----
   await ctx.evaluate(
     `document.querySelector('#pickq').dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowUp', bubbles: true, cancelable: true }))`,
   );
@@ -118,7 +119,10 @@ export default async function (ctx) {
     .then(session => ({ cwd: session.cwd, project: session.project, alive: session.alive }));
 
   out.made = existsSync(scratch);
-  out.head = await ctx.evaluate(`document.querySelector('#shead .repo')?.textContent`);
+
+  out.head = await ctx.evaluate(
+    `(h => ({ repo: h.querySelector('.repo')?.textContent ?? null, title: h.querySelector('.t').textContent, tip: h.title }))(document.querySelector('#shead h2'))`,
+  );
 
   out.card = await ctx.evaluate(
     `(c => ({ project: c.querySelector('.top .repo')?.textContent ?? null, title: c.querySelector('.title').textContent, active: c.classList.contains('active') }))(document.querySelector('#slist > .card[data-id=${JSON.stringify(id)}]'))`,
@@ -136,12 +140,17 @@ export default async function (ctx) {
   );
 
   ctx.assert.ok(out.made, 'the folder made for it');
-  ctx.assert.equal(out.head, 'no folder', 'the header says where');
+
+  ctx.assert.deepEqual(
+    out.head,
+    { repo: null, title: '(no messages yet)', tip: '(no messages yet)' },
+    'the header names no project: just the chat',
+  );
 
   ctx.assert.deepEqual(
     out.card,
-    { project: 'no folder', title: '(no messages yet)', active: true },
-    'its card in the list shown, the open one, named for its folder',
+    { project: null, title: '(no messages yet)', active: true },
+    'its card in the list shown, the open one, naming no project',
   );
 
   return out;

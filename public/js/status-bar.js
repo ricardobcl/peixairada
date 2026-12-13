@@ -221,7 +221,7 @@ function schoolBar() {
     }
 
     const tier = rank(session);
-    const said = `${session.project} · ${session.title} · ${SAID[tier]}`;
+    const said = [projSaid(session), session.title, SAID[tier]].filter(Boolean).join(' · ');
     const left = `${((index + 0.5) / slots) * 100}%`;
     const color = chatColor(session) || 'var(--muted)';
 
