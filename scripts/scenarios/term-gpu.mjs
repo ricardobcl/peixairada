@@ -2,8 +2,9 @@
 // What this keeps honest: on at first (2026-12-13), and on once on a board saved with it off before, the switch yours
 // after; the switch takes the drawers open and the ones opened after, each refitted to its new cells and drawing what
 // its screen holds; a context lost and given back draws again, with the half that shares its glyphs; one lost for good
-// leaves its drawer drawn as text, whole and fitted, and the others be; no more than eight are on it, whatever the
-// tiles; the choice outlives a reload; and a browser with no WebGL 2 keeps the text and says so.
+// leaves its drawer drawn as text, whole and fitted, and the others be, until an attach from 30 s on tries the GPU again,
+// twice at most; every loss is a line in the server's log; no more than eight are on it, whatever the tiles; the choice
+// outlives a reload; and a browser with no WebGL 2 keeps the text and says so.
 // The harness names the renderer (scenario.mjs); undefined here is no name at all, so the page's own default stands.
 export const meta = {
   server: true,
@@ -16,7 +17,7 @@ export const meta = {
 const GL = half => `document.querySelector('#termBody${half ? 'B' : ''} .xterm-screen canvas:not(.xterm-link-layer)')`;
 
 export default async function (ctx) {
-  const chat = ctx.fixture.chats[1];
+  const [other, chat] = ctx.fixture.chats;
   const gpus = () => ctx.peix('gpus()');
   const flip = () => ctx.evaluate(`document.querySelector('#termGpu').click()`);
   const say = () => ctx.evaluate(`document.querySelector('#termGpuSay').textContent`);
@@ -118,6 +119,65 @@ export default async function (ctx) {
   ctx.assert.match(fell.text, /[$%❯]/, 'with what it held');
   ctx.assert.equal((await gpus())[0], true, 'the claude on it still');
   ctx.assert.match(await say(), /let one go/, 'and the setting says so');
+
+  // the GPU tried again by an attach from 30 s on, twice at most — the page's clock moved on rather than waited for
+  const reattach = async () => {
+    await ctx.openChat(other.id);
+    await ctx.openChat(chat.id);
+    await ctx.waitFor(`window.peix.screen(1).some(row => /[$%❯]/.test(row))`, { what: 'the zsh attached again' });
+    await ctx.settle();
+  };
+
+  const later = () =>
+    ctx.evaluate(
+      `window.__ahead = (window.__ahead || 0) + 31000; if (!window.__clock) { window.__clock = Date.now; Date.now = () => window.__clock() + window.__ahead; } 0`,
+    );
+
+  const loseZsh = async what => {
+    await ctx.evaluate(`${GL(1)}.getContext('webgl2').getExtension('WEBGL_lose_context').loseContext(); 0`);
+    await ctx.waitFor(`!window.peix.gpus()[1]`, { timeout: 8000, what });
+  };
+
+  await reattach();
+  ctx.assert.equal((await gpus())[1], false, 'an attach at once: still as text');
+  await later();
+  await reattach();
+  ctx.assert.equal((await gpus())[1], true, 'an attach 30 s on: the GPU again');
+  ctx.assert.ok((await look(1, 'tried again')).ink > 100, 'and it draws');
+  ctx.assert.doesNotMatch(await say(), /let one go/, 'the setting no longer says so');
+  await loseZsh('the second loss');
+  await later();
+  await reattach();
+  ctx.assert.equal((await gpus())[1], true, 'tried a second time');
+  await loseZsh('the third loss');
+  await later();
+  await reattach();
+  ctx.assert.equal((await gpus())[1], false, 'not a third: as text');
+  ctx.assert.match(await say(), /again and again.*opened again/, 'until the board is opened again');
+  const lines = () => ctx.server.logText().match(/\] drawer [\w-]+ \((?:claude|zsh)\): the GPU let go of .*/g) || [];
+
+  for (let waited = 0; waited < 5000 && lines().length < 5; waited += 100) await ctx.sleep(100);
+  const logged = lines();
+
+  ctx.log(logged.join('\n'));
+
+  ctx.assert.equal(
+    logged.filter(line => /given back after \d+ ms$/.test(line)).length,
+    2,
+    'each half given back, a line',
+  );
+
+  ctx.assert.equal(
+    logged.filter(line => /\(zsh\).*for good.*from 30 s on$/.test(line)).length,
+    2,
+    'lost twice, tried again',
+  );
+
+  ctx.assert.equal(
+    logged.filter(line => /\(zsh\).*for good \(loss 3\).*opened again$/.test(line)).length,
+    1,
+    'then left',
+  );
 
   // off and on again: every drawer as text, then every one back on it
   await flip();

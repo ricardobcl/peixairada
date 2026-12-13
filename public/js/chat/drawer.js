@@ -25,7 +25,11 @@ const newTerm = (el, half) => ({
   fit: null,
   gpu: null, // its renderer on the GPU, while it has one (wearGpu)
   gpuSized: null, // its hold on xterm's resizes
-  gpuLost: false,
+  gpuLost: false, // its context lost for good: drawn as text (wearGpu)…
+  gpuLostAt: 0, // …since then, Date.now()'s
+  gpuLosses: 0,
+  gpuTries: 0, // the GPU tried again on an attach after a loss (gpuAgain)
+  gpuSince: 0, // a context let go and not yet given back, since then
   still: /** @type {{ cols: number, rows: number, go: () => void } | null} */ (null), // the grid on the screen while its frames are held (holdFrames)
   exited: null,
 });

@@ -32,8 +32,7 @@ the repo.
   perf`. A disabled button keeps the system's tooltip (it gets no pointer events).
 
 - (2026-12-12) The drawers on the GPU: what a real crash of WebKit's GPU process does is untested (only a context lost by
-  hand is), and a drawer whose context was lost stays as text until a reload, on purpose: a retry at once would take
-  another's.
+  hand is).
 - (2026-12-05) Opening a long chat for the first time reads its whole transcript; reading the tail first is still to do.
 - (2026-12-03) A theme of your own can't hold the hand-set tokens some built-ins use (Softened, Flashbang, Black), so a
   duplicate of one loses them.
@@ -248,6 +247,9 @@ the repo.
 
 ## Standing decisions
 
+- (2026-12-13) A drawer whose GPU context is lost for good is drawn as text and tried on the GPU again by its next attach
+  from 30 s on, twice a terminal at most; never at once, since a context WebKit's limit took would take another's and
+  three GPU crashes in 30 s end the web process. Every loss is a line in the server's log, given back or not.
 - (2026-12-13) The drawers are drawn on the GPU at first (`termGpu`), and turned on once on a board saved before
   (`gpuOn`), which held it off whether turned or not; after that the switch is the user's. Scenarios run as text unless
   `TERM_GPU=1`, the harness naming the renderer either way.

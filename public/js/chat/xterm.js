@@ -888,6 +888,7 @@ function attachTerm(tm, term) {
   detachTerm(tm);
   ensureXterm(tm);
   tm.xt.reset();
+  gpuAgain(tm); // given up on a while ago: the GPU again, refitted with the rest of the attach
   tm.held = []; // what the last socket had waiting behind a refit is that drawer's
 
   Object.assign(tm, {

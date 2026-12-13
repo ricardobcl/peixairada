@@ -318,6 +318,25 @@ export async function terminalRoutes(req, res, url, path) {
     return json(res, term.code, term);
   }
 
+  // A drawer's GPU context let go (2026-12-13, term-gpu.js): one line in the log a loss, for a crash nobody saw. Only what
+  // is checked goes in it — the drawer's id, its kind, numbers —, never the body's own words.
+  if (req.method === 'POST' && path === '/api/gpu-lost') {
+    const body = await jsonBody(req);
+    const id = typeof body.term === 'string' && /^[\w-]{1,64}$/.test(body.term) ? body.term : '?';
+    const kind = body.kind === 'shell' ? 'zsh' : 'claude';
+    const count = value => (Number.isInteger(value) && value > 0 && value < 1e7 ? value : '?');
+
+    console.log(
+      `[peixairada] drawer ${id} (${kind}): the GPU let go of its context${
+        body.back !== undefined && count(body.back) !== '?'
+          ? `, given back after ${body.back} ms`
+          : ` for good (loss ${count(body.losses)}): as text${count(body.again) === '?' ? ' until the board is opened again' : `, tried again at an attach from ${Math.round(body.again / 1000)} s on`}`
+      }`,
+    );
+
+    return json(res, 200, { ok: true });
+  }
+
   if (req.method === 'DELETE' && (match = path.match(/^\/api\/terminals\/([\w-]+)$/))) {
     const term = terms.get(match[1]);
 
