@@ -523,7 +523,15 @@ export default async function (ctx) {
 
     ctx.assert.ok(started, 'a claude started in the project');
 
-    // ---- under another theme: no rail, the key opens it all the same ----
+    // ---- under another theme: the rail as ever (Graphite is the board's look), and the key opens it ----
+    // The new chat's drawer attached and its size told first: its first fit saves the page's prefs whole, and a save
+    // landing between board()'s write to storage and its reload put the project and the theme back (one run in three)
+    await ctx.waitFor(
+      `(term => term.ws === 1 && (prefs => prefs.termSize?.cols === term.cols && prefs.termSize?.rows === term.rows)(window.peix.prefs()))(window.peix.term())`,
+      { what: 'the new chat’s drawer attached, its size told' },
+    );
+
+    await ctx.settle();
     await board({ theme: 'own', project: 'all' }, null);
     await ctx.key('KeyA');
 
@@ -532,7 +540,7 @@ export default async function (ctx) {
       { what: 'Skills under the board’s own theme' },
     );
 
-    ctx.assert.equal(await shown('#rail'), false, 'no rail there');
+    ctx.assert.equal(await shown('#rail'), true, 'the rail there too');
     await snap('own');
     await ctx.key('KeyA');
 

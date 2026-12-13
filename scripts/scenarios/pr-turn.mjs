@@ -7,7 +7,8 @@
 // night: "just replied … left a comment and still says your move"). And the card itself (the chip was all): a line
 // under the card — a *your move* tag, the PR and why — at every card size, the PR chips last in the top row, where the
 // F would be, solid whatever their turn, the reason in the chat header too, and the chat ranked by the move — above a
-// newer chat, under today's line — and the funnel with no Your move (2026-11-25). And done for good (2026-10-11): ··· forgets the chat's PRs — a push is
+// newer chat, under today's line — and the list's filters with no Your move (2026-11-25; + Filter's menu in the list's
+// bar since 2026-12-13, the status bar's funnel before). And done for good (2026-10-11): ··· forgets the chat's PRs — a push is
 // nothing to it, the PR is not asked about for it — until ↩.
 import { rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -264,27 +265,27 @@ export default async function (ctx) {
     ctx.assert.equal(out.even.shown, true, 'same height keeps the your-move line');
     ctx.assert.equal(out.even.slot, 'hidden', 'a card without one holds its place, unseen');
     ctx.assert.equal(out.even.heights[0], out.even.heights[1], `one height: ${out.even.heights}`);
-    // the funnel has no Your move (2026-11-25; its filter from 2026-10-12): its rows, a chat at your move or not
-    await ctx.evaluate(`document.querySelector('#fBtn').click()`);
-    await ctx.waitFor(`document.querySelector('#ctxm').open`, { what: "the funnel's menu" });
+    // the list's filters have no Your move (2026-11-25; its filter from 2026-10-12): the rows of the list bar's + Filter
+    // (the status bar's funnel's until 2026-12-13), a chat at your move or not
+    await ctx.evaluate(`document.querySelector('#gbar [data-bar="add"]').click()`);
+    await ctx.waitFor(`document.querySelector('#ctxm').open`, { what: "+ Filter's menu" });
 
     out.funnel = await ctx
       .evaluate(`JSON.stringify([...document.querySelectorAll('#ctxm button')].map(b => b.textContent))`)
       .then(JSON.parse);
 
     ctx.assert.ok(
-      !out.funnel.some(label => /move/i.test(label)) &&
-        !/move/i.test(await ctx.evaluate(`document.querySelector('#fBtn').title`)),
-      `no Your move in the funnel: ${JSON.stringify(out.funnel)}`,
+      out.funnel.some(label => label.startsWith('New replies')) &&
+        !out.funnel.some(label => /move/i.test(label)) &&
+        !/move/i.test(await ctx.evaluate(`document.querySelector('#gbar [data-bar="add"]').title`)),
+      `no Your move among the filters: ${JSON.stringify(out.funnel)}`,
     );
 
-    await ctx.evaluate(
-      `[...document.querySelectorAll('#ctxm button')].find(b => b.textContent.startsWith('Every chat')).click()`,
-    );
+    await ctx.evaluate(`document.querySelector('#ctxm').close()`);
 
     await ctx.waitFor(
-      `document.querySelectorAll('#slist > .card').length === 2 && !document.querySelector('#fBtn.on')`,
-      { what: 'every chat again' },
+      `document.querySelectorAll('#slist > .card').length === 2 && !document.querySelector('#gbar .gct[data-bar="filter"]')`,
+      { what: 'every chat, no filter' },
     );
 
     await ctx.settle();
@@ -331,12 +332,13 @@ export default async function (ctx) {
     );
 
     // a narrow column (2026-10-11, afternoon — ··· went to a second line beside the housing): the reason gives way
-    // — the line ellipsized, the tag whole —, narrower the line goes, and the row never wraps: ··· on the title's line
+    // — the line ellipsized, the tag whole —, narrower the line goes, and the row never wraps: ··· on the title's line.
+    // The list is widened until the chat column is that wide, whatever else stands beside it (the rail, the properties).
     const listW = await ctx.evaluate(`document.querySelector('#sessions').style.width`);
 
     for (const chatW of [640, 520, 430]) {
       await ctx.evaluate(
-        `Object.assign(document.querySelector('#sessions').style, { width: (innerWidth - ${chatW}) + 'px', maxWidth: 'none' })`,
+        `(list => Object.assign(list.style, { width: (list.getBoundingClientRect().width + document.querySelector('#chat').getBoundingClientRect().width - ${chatW}) + 'px', maxWidth: 'none' }))(document.querySelector('#sessions'))`,
       );
 
       await ctx.sleep(300);

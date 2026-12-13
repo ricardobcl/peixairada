@@ -209,7 +209,8 @@ node scripts/team-probe.mjs [min]   # a teammate's kind wrong in Space: the spaw
   that moves on a card is phased to the document clock after render (`phaseAnims()`; a new animation joins
   `PHASED`). Nothing continuous animates a custom property, a gradient or a colour, or eases by `steps()`.
 * **A folding card is wrapped in `div.leaving` without its `data-id`**, so `#slist > .card` never sees it. List motion
-  never runs on the first draw or under reduced motion. → `list-motion.mjs`, `tick-motion.mjs`
+  never runs on the first draw or under reduced motion, and a row's own animation moves no transform (`g-fade`): the
+  slide measures with transforms. → `list-motion.mjs`, `tick-motion.mjs`
 * **A press dips by the `scale` property**; `transform` belongs to the list's FLIP and the ring. → `small-motions.mjs`
 * **A closed dialog stays `display: block` for 140 ms** (`@starting-style`) with `open` already off: read `open`,
   never `display`.
@@ -222,6 +223,10 @@ node scripts/team-probe.mjs [min]   # a teammate's kind wrong in Space: the spaw
 
 ### Style
 
+* **Graphite is the board's look under every theme** (`graphite.css`, each rule `:root:root:root…`, a theme's
+  weight: a sidebar state rule with more ids still wins, so what must hold adds an id or says `!important`). A theme
+  gives it grounds, inks and the accent (`--g-primary` is the accent's); a theme's small inks are fitted to the list's
+  washes and the frame too (`themeInks`). → `graphite.mjs`, `inks.test.mjs`
 * **Type, corners and motion are tokens** (`--fs-*`, `--r-*`, `--ease-out`, `--spring`). A new rule uses one.
 * **Controls wear a fill, never a grey edge** (`--ctl`, set on `*` so it follows a borrowed `--ink`).
 * **A chat's state glyph comes from one set** (`lanes.css`: `[data-rank]` sets `--gl`, `--glc`; `.newreply` adds the

@@ -3,10 +3,11 @@
 // data-skin stopped). What this checks, by every custom property on the root, the list, the status bar, the header and
 // the transcript, read before and after: the board's own light with its money colour changed — that alone; its dark
 // with its code ground changed — the code block's and the terminal's; Black's dark with its accent changed — worn over
-// `black`, its transcript still without a ground; Softened's dark half changed, its light half in the dark frame — the
-// frame moved, the chat not; the maker on the board's own — nothing moved till a colour is changed, then that colour;
-// its dark half's ground made light, Save refused, saying why. A copy of the themes in prefs that is not whole: the page
-// loads, not wearing it.
+// `black`, its transcript still without a ground, what derives from the accent alone moved (Graphite's primary among
+// it since the look is the board's base, 2026-12-13); Softened's dark half changed, its light half in the dark
+// frame — the frame moved, the chat not; the maker on the board's own — nothing moved till a colour is changed, then
+// that colour; its dark half's ground made light, Save refused, saying why. A copy of the themes in prefs that is not
+// whole: the page loads, not wearing it.
 export const meta = { server: true, fixture: 'auto', prefs: { theme: 'own', look: 'light', skinFollow: false } };
 
 const PARTS = [':root', '#sessions', '#sbar', 'main', '#shead', '#log'];
@@ -121,7 +122,7 @@ export default async function (ctx) {
   ctx.assert.ok(accent['--accent'] && accent['--unread'], 'its accent moved');
 
   ctx.assert.deepEqual(
-    Object.keys(accent).filter(name => !/^--(accent|unread|term-sel|page-sel|tablit)$/.test(name)),
+    Object.keys(accent).filter(name => !/^--(accent|unread|term-sel|page-sel|tablit|g-primary)$/.test(name)),
     [],
     '…and only what derives from it',
   );

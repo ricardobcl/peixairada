@@ -2,8 +2,9 @@
 // at work, and a question waiting on you — which is the registry's word, `status: "waiting"`, since the transcript
 // only hears of a question with its answer and never of a permission prompt (2026-09-22). Each is a chat in the fixture with a live pid (a `sleep` of its own —
 // the server only asks whether the pid is there), and what is checked is the server's word (tasks, ask, agents)
-// and the card the page builds from it: the classes that drive the ring, how many lights it runs, the chips and
-// the question line.
+// and the card the page builds from it: the classes that drive its state glyph (and a question's ring), how many
+// lights it carries, the chips and the question line. Since 2026-12-13 (Graphite, the board's look) a row at work has
+// no ring: its glyph turns, phased to the document clock as the ring was, whatever Settings › Chat list picks.
 import { spawn } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { appendFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -346,22 +347,24 @@ export default async function (ctx) {
 
     ctx.assert.deepEqual(card('Both at once').chips, [], '…and no chip for the monitor (2026-12-12)');
 
-    // ---- the ring keeps its place across a render (2026-09-27) ----
+    // ---- the turning glyph keeps its place across a render (the ring's, 2026-09-27; the glyph's since 2026-12-13) ----
     // Every SSE update rebuilds the cards, and a CSS animation starts over on a new node: the light jumped back to
     // its start on every update.
-    // Now the ring is a transform animation — the compositor's, off the main thread — phased to the document clock
-    // after each render, so the new card's light is where the old one's was. A prompt written into the clauding
+    // Now what turns is a transform animation — the compositor's, off the main thread — phased to the document clock
+    // after each render, so the new card's glyph is where the old one's was. A prompt written into the clauding
     // chat's transcript is one such update: the card's last word changes, so its markup does and the node is made
     // anew (a tool call alone no longer is, since 2026-09-27 night — the age left the markup; see below).
     const ring = () =>
       ctx
         .evaluate(
           `JSON.stringify((c => {
+      const glyph = c.querySelector('.trow');
       const a = c.getAnimations({ subtree: true }).find(a => a.animationName === 'ring');
-      const m = new DOMMatrix(getComputedStyle(c.querySelector(':scope > .rg'), '::before').transform), doc = document.timeline.currentTime;   // the sidebar's ring is .rg's (2026-11-01)
+      const m = new DOMMatrix(getComputedStyle(glyph, '::before').transform), doc = document.timeline.currentTime, lap = a && a.effect.getComputedTiming().duration;
       c.__seen = (c.__seen || 0) + 1;
-      return { seen: c.__seen, start: a && a.startTime, props: a && Object.keys(a.effect.getKeyframes().at(-1)).filter(k => !['offset', 'computedOffset', 'easing', 'composite'].includes(k)),
-        angle: Math.round((Math.atan2(m.b, m.a) * 180 / Math.PI + 360) % 360), expect: Math.round((doc % 4000) / 4000 * 360) };   // a lap in 4 s (2026-11-25)
+      return { seen: c.__seen, start: a && a.startTime, glyph: !!a && a.effect.target === glyph && a.effect.pseudoElement === '::before', lap,
+        props: a && Object.keys(a.effect.getKeyframes().at(-1)).filter(k => !['offset', 'computedOffset', 'easing', 'composite'].includes(k)),
+        angle: Math.round((Math.atan2(m.b, m.a) * 180 / Math.PI + 360) % 360), expect: lap ? Math.round((doc % lap) / lap * 360) : null };
     })([...document.querySelectorAll('#slist .card')].find(c => c.querySelector('.title')?.textContent === 'Normal work')))`,
         )
         .then(JSON.parse);
@@ -395,9 +398,18 @@ export default async function (ctx) {
     out.ring.push(await ring());
 
     ctx.assert.deepEqual(
+      out.ring.map(reading => [reading.glyph, reading.lap]),
+      [
+        [true, 1600],
+        [true, 1600],
+      ],
+      `what turns is the glyph before the title, a lap in 1.6 s: ${JSON.stringify(out.ring)}`,
+    );
+
+    ctx.assert.deepEqual(
       out.ring.map(reading => reading.start),
       [0, 0],
-      'the ring is at start time 0 on the document clock, before the update and on the new card after it',
+      'the glyph is at start time 0 on the document clock, before the update and on the new card after it',
     );
 
     ctx.assert.deepEqual(
@@ -409,11 +421,11 @@ export default async function (ctx) {
     for (const reading of out.ring) {
       ctx.assert.ok(
         Math.min(Math.abs(reading.angle - reading.expect), 360 - Math.abs(reading.angle - reading.expect)) <= 3,
-        `the light is where the clock says: ${reading.angle}° for ${reading.expect}°`,
+        `the glyph is where the clock says: ${reading.angle}° for ${reading.expect}°`,
       );
     }
 
-    // every clauding card's ring in step, at 0 (a phase of each card's own was a switch until 2026-10-14)
+    // every clauding card's glyph in step, at 0 (a phase of each card's own was a switch until 2026-10-14)
     const starts = () =>
       ctx
         .evaluate(
@@ -425,11 +437,11 @@ export default async function (ctx) {
 
     ctx.assert.ok(
       Object.keys(out.starts).length >= 3 && Object.values(out.starts).every(start => start === 0),
-      `every ring in step: ${JSON.stringify(out.starts)}`,
+      `every glyph in step: ${JSON.stringify(out.starts)}`,
     );
 
     // Another tool call changes nothing on the card, so the card keeps its node (2026-09-27: the list is reconciled, not
-    // rebuilt) — the update lands, the server's word moves, and every ring stays where it was
+    // rebuilt) — the update lands, the server's word moves, and every glyph stays where it was
     const was = await ctx.peix(`session(${JSON.stringify(work.id)}).lastActivity`);
 
     appendFileSync(
@@ -456,10 +468,11 @@ export default async function (ctx) {
       'a card whose markup did not change keeps its node',
     );
 
-    ctx.assert.deepEqual(await starts(), out.starts, '…and each ring where it was');
+    ctx.assert.deepEqual(await starts(), out.starts, '…and each glyph where it was');
 
-    // ---- while Claude works, a choice (2026-11-25, round XXVI): the ring, an arc beside the project or a still edge,
-    // Settings › Chat list's — CSS alone, a monitor keeping its light ----
+    // ---- while Claude works, Settings › Chat list's choice (2026-11-25, round XXVI: the ring, an arc beside the
+    // project or a still edge): since 2026-12-13 a row at work shows its turning glyph whatever is picked — nothing
+    // round it, no arc, no halo —, a monitor keeps its light at its 6 s, and the pick is still kept ----
     const pickLook = choice =>
       ctx.evaluate(
         `(s => { s.value = ${JSON.stringify(choice)}; s.dispatchEvent(new Event('change', { bubbles: true })); })(document.querySelector('#claudingLook'))`,
@@ -473,64 +486,39 @@ export default async function (ctx) {
       return { ring: getComputedStyle(rg).display === 'none' ? 'hidden' : getComputedStyle(rg, '::before').animationName,
         arc: !arc ? 'none' : getComputedStyle(arc).display === 'none' ? 'hidden' : getComputedStyle(arc).animationName,
         halo: /18px/.test(getComputedStyle(c).boxShadow), spins: getComputedStyle(c).getPropertyValue('--spins').trim(),
-        arcStart: arc?.getAnimations()[0]?.startTime ?? null };
+        glyph: getComputedStyle(c.querySelector('.trow'), '::before').animationName };
     })([...document.querySelectorAll('#slist .card')].find(c => c.querySelector('.title')?.textContent === t))])))`,
         )
         .then(JSON.parse);
 
-    out.looks = { ring: await looks() };
+    out.looks = {};
 
-    ctx.assert.deepEqual(
-      [out.looks.ring['Normal work'].ring, out.looks.ring['Normal work'].arc, out.looks.ring['Normal work'].halo],
-      ['ring', 'hidden', true],
-      `the ring by default, its halo, the arc in the markup unseen: ${JSON.stringify(out.looks.ring)}`,
-    );
+    for (const choice of ['ring', 'arc', 'still']) {
+      await pickLook(choice);
 
-    ctx.assert.equal(out.looks.ring['Watching CI'].arc, 'none', 'a card not at work carries no arc');
-    await pickLook('arc');
-    await ctx.waitFor(`document.querySelector('#sessions').dataset.clauding === 'arc'`, { what: 'the arc picked' });
-    await ctx.sleep(120);
-    out.looks.arc = await looks();
+      await ctx.waitFor(`document.querySelector('#sessions').dataset.clauding === ${JSON.stringify(choice)}`, {
+        what: `${choice} picked`,
+      });
 
-    for (const title of ['Normal work', 'Both at once']) {
+      await ctx.sleep(120);
+      out.looks[choice] = await looks();
+
+      for (const title of ['Normal work', 'Both at once']) {
+        const { ring: round, arc, halo, glyph } = out.looks[choice][title];
+
+        ctx.assert.deepEqual(
+          [round, arc, halo, glyph],
+          ['hidden', 'hidden', false, 'ring'],
+          `${choice}: ${title} turns its glyph, nothing round it, no arc, no halo: ${JSON.stringify(out.looks[choice])}`,
+        );
+      }
+
       ctx.assert.deepEqual(
-        [out.looks.arc[title].ring, out.looks.arc[title].arc, out.looks.arc[title].halo],
-        ['hidden', 'ring', false],
-        `${title}: an arc beside the project turns, nothing round the card, no halo: ${JSON.stringify(out.looks.arc)}`,
+        [out.looks[choice]['Watching CI'].ring, out.looks[choice]['Watching CI'].spins],
+        ['ring', '6s'],
+        `${choice}: a monitor keeps its light, at its 6 s`,
       );
     }
-
-    ctx.assert.equal(out.looks.arc['Normal work'].arcStart, 0, '…on the document clock, with every other ring');
-
-    ctx.assert.deepEqual(
-      [out.looks.arc['Watching CI'].ring, out.looks.arc['Watching CI'].spins],
-      ['ring', '6s'],
-      'a monitor keeps its light, at its 6 s',
-    );
-
-    await pickLook('still');
-
-    await ctx.waitFor(`document.querySelector('#sessions').dataset.clauding === 'still'`, {
-      what: 'the still edge picked',
-    });
-
-    out.looks.still = await looks();
-
-    ctx.assert.deepEqual(
-      [out.looks.still['Normal work'].ring, out.looks.still['Normal work'].arc, out.looks.still['Normal work'].halo],
-      ['none', 'hidden', false],
-      `a still edge: nothing turns, no halo: ${JSON.stringify(out.looks.still)}`,
-    );
-
-    ctx.assert.equal(out.looks.still['Watching CI'].ring, 'ring', '…and the monitor still has its light');
-
-    ctx.assert.equal(
-      await ctx.evaluate(
-        `getComputedStyle([...document.querySelectorAll('#slist .card')].find(c => c.querySelector('.title')?.textContent === 'Normal work').querySelector(':scope > .rg'), '::before').backgroundImage`,
-      ),
-      'none',
-      '…the edge a colour, not a gradient',
-    );
 
     await ctx.reload();
 
@@ -585,17 +573,21 @@ export default async function (ctx) {
     );
 
     // the clauding lane's head is a half-filled ring, still (2026-10-31, L1 — Linear's states; Claude's mark in pixels
-    // and a shimmer on its name before, since 2026-09-27 as the divider between the clauding and the ready cards)
+    // and a shimmer on its name before, since 2026-09-27 as the divider between the clauding and the ready cards): the
+    // one set's glyph since 2026-12-13, its rows' own — read once the board's arrival (data-gin) is over
+    await ctx.waitFor(`!('gin' in document.documentElement.dataset)`, { what: 'the board arrived' });
+
     out.divider = await ctx
       .evaluate(
-        `JSON.stringify((d => ({ svg: !!d.querySelector('.pix svg'), glyph: /conic-gradient/.test(getComputedStyle(d.querySelector(':scope > i')).backgroundImage), anims: d.getAnimations({ subtree: true }).length }))(document.querySelector('#slist .gsep.lane.working')))`,
+        `JSON.stringify((d => { const mark = getComputedStyle(d.querySelector(':scope > i')).maskImage, row = getComputedStyle(document.querySelector('#slist > .card.working .trow'), '::before').maskImage;
+      return { svg: !!d.querySelector('.pix svg'), glyph: /M7 3\\.5a3\\.5 3\\.5 0 0 1 0 7z/.test(mark) && mark === row, anims: d.getAnimations({ subtree: true }).map(a => a.animationName) }; })(document.querySelector('#slist .gsep.lane.working')))`,
       )
       .then(JSON.parse);
 
     ctx.assert.deepEqual(
       out.divider,
-      { svg: false, glyph: true, anims: 0 },
-      "the clauding lane's mark is a half-filled ring, still",
+      { svg: false, glyph: true, anims: [] },
+      "the clauding lane's mark is a half-filled ring, its rows' glyph, still",
     );
 
     await ctx.key('KeyK'); // the chat picker goes by the same rank
@@ -787,17 +779,24 @@ export default async function (ctx) {
       'and no second alert for a question whose line arrived with its answer',
     );
 
-    // ---- the ring round the row (the sidebar's .rg since 2026-11-01; the tiles' card a lit edge, the ring its own) ----
+    // ---- back at work, its glyph turns again (the ring round the row until 2026-12-13) ----
     const look = title =>
       ctx
         .evaluate(
-          `JSON.stringify((c => ({ anim: getComputedStyle(c.querySelector(':scope > .rg'), '::before').animationName,
+          `JSON.stringify((c => ({ anim: getComputedStyle(c.querySelector('.trow'), '::before').animationName,
+      ring: getComputedStyle(c.querySelector(':scope > .rg')).display,
       lights: c.style.getPropertyValue('--lights') || '1' }))([...document.querySelectorAll('#slist > .card')].find(c => c.querySelector('.title')?.textContent === ${JSON.stringify(title)})))`,
         )
         .then(JSON.parse);
 
     out.ring = await look('Normal work');
-    ctx.assert.equal(out.ring.anim, 'ring', `the ring round the row: ${JSON.stringify(out.ring)}`);
+
+    ctx.assert.deepEqual(
+      [out.ring.anim, out.ring.ring],
+      ['ring', 'none'],
+      `its glyph turning, no ring: ${JSON.stringify(out.ring)}`,
+    );
+
     ctx.assert.equal((await look('Three agents out')).lights, '3', 'a light per agent');
     return out;
   } finally {

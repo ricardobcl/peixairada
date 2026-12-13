@@ -6,9 +6,10 @@
 // reader alone), its light half mirrored till a light file is imported under the Light half (2026-11-29), each half
 // its own file, one meant for a half that has its own refused; Paint on the board names the ground clicked and changes it there. Save puts
 // it in the setup (the server refuses a half that is not whole), wears it, and a reload's first paint is it; the picker
-// shows it in Yours, and its menu (2026-11-28) edits it and deletes it — the board's own worn again — and makes one of
-// yours from one of the board's (Duplicate as yours), the selection where it was. And (2026-12-02): base16-xresources'
-// #defines read, a mirrored dark half's black dark, a seed half typed no seed, Undo over a new start puts the start back.
+// shows it in Yours, and its menu (2026-11-28) edits it and deletes it — the board's default worn then, Graphite since
+// 2026-12-13 — and makes one of yours from one of the board's (Duplicate as yours), the selection where it was. And
+// (2026-12-02): base16-xresources' #defines read, a mirrored dark half's black dark, a seed half typed no seed, Undo
+// over a new start puts the start back.
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { makeFixture } from '../fixture.mjs';
@@ -19,7 +20,7 @@ const cwd = join(dir, 'blue-repo');
 
 mkdirSync(cwd, { recursive: true });
 
-export const meta = { server: true, fixture: 'auto', prefs: { skinFollow: false, look: 'dark' } };
+export const meta = { server: true, fixture: 'auto', prefs: { theme: 'own', skinFollow: false, look: 'dark' } };
 
 // Harbour by day, a light ground: the light half's own file
 const HARBOUR_DAY = `# Harbour Day
@@ -641,11 +642,12 @@ export default async function (ctx) {
   await row('Delete Harbour');
   await ctx.waitFor(`!document.querySelector('#themegrid .tt.mine')`, { what: 'Harbour gone' });
   ctx.assert.deepEqual((await ctx.server.api('api/config')).body.themes.custom, {}, 'gone from the setup');
-  ctx.assert.equal((await ctx.peix('prefs()')).theme, 'own', 'the board’s own worn');
+  // the theme worn gone: the board's default worn, Graphite (2026-12-13), not the one worn before it
+  ctx.assert.equal((await ctx.peix('prefs()')).theme, 'graphite', 'the board’s default worn');
   await click('#themes');
 
-  await ctx.waitFor(`!document.querySelector('#themes').open && !document.documentElement.dataset.skin`, {
-    what: 'the board’s own',
+  await ctx.waitFor(`!document.querySelector('#themes').open && document.documentElement.dataset.skin === 'graphite'`, {
+    what: 'Graphite, dark',
   });
 
   await ctx.settle(); // the grid's close out, its event and fade, before it opens again
@@ -680,8 +682,8 @@ export default async function (ctx) {
     `document.querySelector('#themeq').dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', code: 'Escape', bubbles: true, cancelable: true }))`,
   );
 
-  await ctx.waitFor(`!document.querySelector('#themes').open && !document.documentElement.dataset.skin`, {
-    what: 'closed, nothing worn but the board’s own',
+  await ctx.waitFor(`!document.querySelector('#themes').open && document.documentElement.dataset.skin === 'graphite'`, {
+    what: 'closed, nothing worn but Graphite',
   });
 
   return out;

@@ -139,13 +139,19 @@ export default async function (ctx) {
     'an inline SVG beside the title',
   );
 
-  // the ✓ ends the top row, at the project name's height; the F ends the title row (2026-09-28)
+  // the ✓ ends the top row, at the project name's height; the F ends the title row (2026-09-28) — the edge is inside the
+  // card's padding, whatever the look makes it
   const ends = title =>
-    ctx.evaluate(`(c => { const r = e => e && Math.round(e.getBoundingClientRect().right), edge = r(c) - 12; const a = c.querySelector('.top .act'), f = c.querySelector('.trow .fable');
+    ctx.evaluate(`(c => { const r = e => e && Math.round(e.getBoundingClientRect().right), edge = r(c) - Math.round(parseFloat(getComputedStyle(c).paddingRight)); const a = c.querySelector('.top .act'), f = c.querySelector('.trow .fable');
     return { edge, act: r(a), fable: r(f), y: (b => b.top + b.height / 2)(a.getBoundingClientRect()) - (b => b.top + b.height / 2)(c.querySelector('.repo').getBoundingClientRect()), fy: f && Math.round(f.getBoundingClientRect().top - c.querySelector('.title').getBoundingClientRect().top), inTrow: !!c.querySelector('.trow .act') }; })(${card(title)})`);
 
   out.ends = { fable: await ends('Fable replied last'), opus: await ends('Opus, you wrote after it') };
-  ctx.assert.ok(out.ends.fable.fable <= out.ends.fable.edge, 'the F in the title row, inside the padding');
+
+  ctx.assert.ok(
+    out.ends.fable.fable <= out.ends.fable.edge,
+    `the F in the title row, inside the padding (${JSON.stringify(out.ends.fable)})`,
+  );
+
   ctx.assert.ok(Math.abs(out.ends.fable.fy) <= 2, "on the title's first line");
   ctx.assert.equal(out.ends.opus.fable, null, 'no F on the Opus card');
 

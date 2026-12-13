@@ -16,29 +16,30 @@ export default async function (ctx) {
   await ctx.waitFor(`document.querySelectorAll('#slist > .card').length === 2`, { what: "the fixture's two chats" });
   await ctx.settle();
 
-  // the list's button: its name, and ⌥⌘B a keycap each
-  await over('#sbList');
+  // the rail's list switch: its name, and ⌥⌘B a keycap each
+  const SWITCH = '#rail [data-rail="list"]';
+
+  await over(SWITCH);
   ctx.assert.equal((await shown()).on, false, 'not before the pointer rests');
   await up('the name of the list’s button');
 
   const list = await shown();
 
-  ctx.assert.equal(list.name, 'Hide the chat list');
+  ctx.assert.equal(list.name, 'The chat list');
   ctx.assert.deepEqual(list.keys, ['⌥', '⌘', 'B']);
-  ctx.assert.equal(list.side, 'above', 'over a control at the window’s foot');
   ctx.assert.equal(await ctx.evaluate(`document.querySelectorAll('#tip kbd').length`), 3);
 
   ctx.assert.equal(
-    await ctx.evaluate(`document.querySelector('#sbList').hasAttribute('title')`),
+    await ctx.evaluate(`document.querySelector(${JSON.stringify(SWITCH)}).hasAttribute('title')`),
     false,
     'no system tooltip beside it',
   );
 
   const boxes = await ctx.evaluate(
-    `(([tipBox, button]) => ({ bottom: tipBox.bottom, top: button.top, left: tipBox.left, right: tipBox.right, width: innerWidth }))([document.querySelector('#tip').getBoundingClientRect(), document.querySelector('#sbList').getBoundingClientRect()])`,
+    `(([tipBox, button]) => ({ clear: tipBox.right <= button.left || tipBox.left >= button.right || tipBox.bottom <= button.top || tipBox.top >= button.bottom, left: tipBox.left, right: tipBox.right, width: innerWidth }))([document.querySelector('#tip').getBoundingClientRect(), document.querySelector(${JSON.stringify(SWITCH)}).getBoundingClientRect()])`,
   );
 
-  ctx.assert.ok(boxes.bottom <= boxes.top, 'clear of the control it names');
+  ctx.assert.ok(boxes.clear, 'clear of the control it names');
   ctx.assert.ok(boxes.left >= 0 && boxes.right <= boxes.width, 'inside the window');
 
   // the next control says its name at once; its title's dash splits name and line
@@ -51,8 +52,8 @@ export default async function (ctx) {
   ctx.assert.deepEqual(more.keys, ['⌘', ',']);
 
   ctx.assert.equal(
-    await ctx.evaluate(`document.querySelector('#sbList').title`),
-    'Hide the chat list (⌥⌘B)',
+    await ctx.evaluate(`document.querySelector(${JSON.stringify(SWITCH)}).title`),
+    'The chat list — show or hide it · ⌥⌘B',
     'the title given back',
   );
 

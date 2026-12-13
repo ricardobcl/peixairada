@@ -39,7 +39,7 @@ export default async function (ctx) {
     );
 
   // ⌘, from a control that has the keys: the search box takes them, General in front
-  await ctx.evaluate(`document.querySelector('#fBtn').focus()`);
+  await ctx.evaluate(`document.querySelector('#gbar [data-bar="display"]').focus()`);
   await ctx.cmd('Comma');
   await ctx.waitFor(`document.querySelector('#settings').open`, { what: 'the settings' });
   await ctx.settle();
@@ -164,8 +164,13 @@ export default async function (ctx) {
   out.esc2 = { taken: await esc() };
   await ctx.waitFor(`!document.querySelector('#settings').open`, { what: 'the settings closed' });
   await ctx.sleep(50);
-  out.esc2.focus = await ctx.evaluate(`document.activeElement?.id`);
-  ctx.assert.deepEqual(out.esc2, { taken: true, focus: 'fBtn' }, 'closed, and the keys back on the funnel');
+  out.esc2.focus = await ctx.evaluate(`document.activeElement?.dataset.bar`);
+
+  ctx.assert.deepEqual(
+    out.esc2,
+    { taken: true, focus: 'display' },
+    'closed, and the keys back on the list bar’s Display',
+  );
 
   // the sidebar's foot: the keys sheet, the settings closed first
   await ctx.cmd('Comma');

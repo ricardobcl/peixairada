@@ -86,6 +86,9 @@ main {
 #sessions.lpad #stitle {
   margin-left: var(--lights-room);
 }
+#sessions.lpad #gbar {
+  padding-left: max(12px, calc(var(--lights-room) - 44px));
+} /* the list's bar: the lights' room from the window's edge, the rail's 44 px of it already there */
 #space.lpad .sphd {
   padding-left: var(--lights-room);
 }
@@ -96,10 +99,6 @@ main {
 }
 :root[data-lights] #chat.lpad > #shead h2 .repo {
   border-bottom-left-radius: 8px;
-}
-/* the cards start under the camera's strip when the list is under the housing (the head used to pad down instead) */
-main.notch #sessions.npad #slist {
-  padding-top: var(--notch-top, 0px);
 }
 /* The list hidden (⌥⌘B, the status bar's first button — 2026-10-25; folded to a rail of squares from 2026-09-22):
      it and its splitter out of the layout, the chat the whole width. display: none, so nothing on a card is drawn or

@@ -1,9 +1,11 @@
-// The chat list hidden (2026-10-25; folded to a rail of squares from 2026-09-22). What this checks: the status bar's
-// first button (#sbList) and ⌥⌘B take the list and its splitter out of the layout — the chat the whole width — and
-// bring them back with the list's scroll as it was; the button's mark and words say which. Hidden, nothing on a card
-// runs (a clauding card's ring is no animation at all, so WebKit has none to keep on the main thread), and shown
-// again the rings turn in step. ⌥⌘↑↓ still walk the chats; what only narrows the list — the magnifier, a filter —
-// shows it. Kept across a reload. At the notch the chat's sheet rounds both its top corners.
+// The chat list hidden (2026-10-25; folded to a rail of squares from 2026-09-22). What this checks: the list's switch
+// on the rail at the window's left (`#rail [data-rail="list"]`; the status bar's first button, #sbList, until Graphite
+// became the board's look on 2026-12-13 and put it out of sight) and ⌥⌘B take the list and its splitter out of the
+// layout — the chat all the room right of the rail — and bring them back with the list's scroll as it was; the switch
+// lit and pressed says which. Hidden, nothing on a card runs (a clauding card's ring is no animation at all, so WebKit
+// has none to keep on the main thread), and shown again the rings turn in step. ⌥⌘↑↓ still walk the chats; what only
+// narrows the list — the magnifier, a filter — shows it (the funnel, #fBtn, is out of sight with #sbList, so it is
+// pressed by its click()). Kept across a reload. At the notch the chat's sheet rounds both its top corners.
 import { spawn } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -12,13 +14,21 @@ import { makeFixture, toolLines } from '../fixture.mjs';
 
 export const meta = { server: true, fixture: 'auto' };
 
+// the list's switch on the rail
+const SWITCH = '#rail [data-rail="list"]';
+
 const LOOK = `JSON.stringify((() => {
-  const r = el => el.getBoundingClientRect(), b = document.querySelector('#sbList');
+  const r = el => el.getBoundingClientRect(), b = document.querySelector(${JSON.stringify(SWITCH)});
   return { hidden: document.querySelector('#main').classList.contains('lhide'), list: getComputedStyle(document.querySelector('#sessions')).display,
     splitter: getComputedStyle(document.querySelector('#splitter')).display, chatLeft: Math.round(r(document.querySelector('#chat')).left),
-    chatW: Math.round(r(document.querySelector('#chat')).width), chatRight: Math.round(innerWidth - r(document.querySelector('#chat')).right), pressed: b.getAttribute('aria-pressed'), title: b.title,
-    pane: getComputedStyle(b.querySelector('.lpane')).opacity, pref: window.peix.prefs().listHidden };
+    railRight: Math.round(r(document.querySelector('#rail')).right), chatRight: Math.round(r(document.querySelector('#chat')).right),
+    propsLeft: Math.round(getComputedStyle(document.querySelector('#props')).display === 'none' ? innerWidth : r(document.querySelector('#props')).left),
+    chatW: Math.round(r(document.querySelector('#chat')).width), pressed: b.getAttribute('aria-pressed'), title: b.title,
+    lit: getComputedStyle(b).backgroundColor, pref: window.peix.prefs().listHidden };
 })())`;
+
+// pressed as a click on it does, the pointer left where it was (over the switch, its hover would light it)
+const press = sel => `document.querySelector(${JSON.stringify(sel)}).click()`;
 
 // the rings and pings of the cards, as the document runs them
 const RINGS = `document.getAnimations().filter(a => a.effect?.target?.closest?.('#sessions')).map(a => ({ name: a.animationName, state: a.playState, start: a.startTime }))`;
@@ -29,23 +39,6 @@ export default async function (ctx) {
 
   const sleep = spawn('sleep', ['300'], { stdio: 'ignore' });
   const look = () => ctx.evaluate(LOOK).then(JSON.parse);
-
-  const click = async sel => {
-    const center = await ctx.evaluate(
-      `(r => ({ x: Math.round(r.left + r.width / 2), y: Math.round(r.top + r.height / 2) }))(document.querySelector(${JSON.stringify(sel)}).getBoundingClientRect())`,
-    );
-
-    for (const type of ['mousePressed', 'mouseReleased']) {
-      await ctx.send('Input.dispatchMouseEvent', {
-        type,
-        x: center.x,
-        y: center.y,
-        button: 'left',
-        buttons: type === 'mousePressed' ? 1 : 0,
-        clickCount: 1,
-      });
-    }
-  };
 
   try {
     const now = Date.now();
@@ -85,20 +78,26 @@ export default async function (ctx) {
     await ctx.openChat(chats[3].id);
     await ctx.settle();
 
-    // shown: the button's pane filled, its words the way to hide it; the ring turns
+    // shown: the switch pressed and lit, its words naming the key; the ring turns
     out.shown = await look();
 
     ctx.assert.deepEqual(
-      [out.shown.hidden, out.shown.list, out.shown.pressed, out.shown.title, out.shown.pane, out.shown.pref],
-      [false, 'grid', 'true', 'Hide the chat list (⌥⌘B)', '1', false],
-      'the list shows, and the button says it would hide it',
+      [out.shown.hidden, out.shown.list, out.shown.pressed, out.shown.pref],
+      [false, 'grid', 'true', false],
+      'the list shows, and the switch is pressed',
     );
 
+    ctx.assert.match(out.shown.title, /⌥⌘B/, `the switch names its key: ${out.shown.title}`);
+
+    out.where = await ctx
+      .evaluate(
+        `JSON.stringify((b => ({ shown: b.getBoundingClientRect().width > 0 && getComputedStyle(b).visibility === 'visible', left: Math.round(b.getBoundingClientRect().left), bar: getComputedStyle(document.querySelector('#sbList')).display }))(document.querySelector(${JSON.stringify(SWITCH)})))`,
+      )
+      .then(JSON.parse);
+
     ctx.assert.ok(
-      await ctx.evaluate(
-        `document.querySelector('#sbList').getBoundingClientRect().left - document.querySelector('#sbar').getBoundingClientRect().left < 16`,
-      ),
-      'first in the status bar',
+      out.where.shown && out.where.left < 50 && out.where.bar === 'none',
+      `on the rail at the window's left, and none in the status bar: ${JSON.stringify(out.where)}`,
     );
 
     ctx.assert.ok(
@@ -110,29 +109,23 @@ export default async function (ctx) {
     out.scroll = await ctx.evaluate(`document.querySelector('#slist').scrollTop`);
     ctx.assert.ok(out.scroll > 300, `the list scrolls: ${out.scroll}`);
 
-    // the button hides it: the chat takes its room, and nothing on a card runs
-    await click('#sbList');
+    // the switch hides it: the chat takes its room, and nothing on a card runs
+    await ctx.evaluate(press(SWITCH));
     await ctx.settle();
     out.hidden = await look();
 
     ctx.assert.deepEqual(
-      [
-        out.hidden.hidden,
-        out.hidden.list,
-        out.hidden.splitter,
-        out.hidden.pressed,
-        out.hidden.title,
-        out.hidden.pane,
-        out.hidden.pref,
-      ],
-      [true, 'none', 'none', 'false', 'Show the chat list (⌥⌘B)', '0', true],
-      'hidden, and the button says it would show it',
+      [out.hidden.hidden, out.hidden.list, out.hidden.splitter, out.hidden.pressed, out.hidden.pref],
+      [true, 'none', 'none', 'false', true],
+      'hidden, and the switch is let go',
     );
 
+    ctx.assert.notEqual(out.hidden.lit, out.shown.lit, `the switch lit only while the list shows: ${out.shown.lit}`);
+
     ctx.assert.deepEqual(
-      [out.hidden.chatLeft, out.hidden.chatRight],
+      [out.hidden.chatLeft - out.hidden.railRight, out.hidden.propsLeft - out.hidden.chatRight],
       [8, 8],
-      'the chat the whole width, the frame’s 8 px on either side',
+      'the chat all the room between the rail and the open chat’s properties, the frame’s 8 px on either side',
     );
 
     ctx.assert.ok(
@@ -194,7 +187,7 @@ export default async function (ctx) {
     // …and so does a filter picked from the funnel
     await ctx.key('KeyB');
     await ctx.waitFor(`window.peix.prefs().listHidden`, { what: 'hidden once more' });
-    await click('#fBtn');
+    await ctx.evaluate(press('#fBtn'));
     await ctx.waitFor(`document.querySelector('#ctxm').open`, { what: 'the funnel’s menu' });
 
     await ctx.evaluate(
@@ -203,7 +196,7 @@ export default async function (ctx) {
 
     await ctx.waitFor(`window.peix.prefs().listFilter === 'replied'`, { what: 'the filter on' });
     ctx.assert.equal(await ctx.evaluate(`window.peix.prefs().listHidden`), false, 'a filter shows the list it narrows');
-    await click('#fBtn');
+    await ctx.evaluate(press('#fBtn'));
     await ctx.waitFor(`document.querySelector('#ctxm').open`, { what: 'the funnel’s menu again' });
 
     await ctx.evaluate(
@@ -213,8 +206,8 @@ export default async function (ctx) {
     await ctx.waitFor(`window.peix.prefs().listFilter === null`, { what: 'the filter off' });
 
     // kept across a reload
-    await click('#sbList');
-    await ctx.waitFor(`window.peix.prefs().listHidden`, { what: 'hidden by the button' });
+    await ctx.evaluate(press(SWITCH));
+    await ctx.waitFor(`window.peix.prefs().listHidden`, { what: 'hidden by the switch' });
     await ctx.reload();
     await ctx.settle();
 
@@ -227,7 +220,7 @@ export default async function (ctx) {
     await ctx.key('KeyB');
     await ctx.waitFor(`!window.peix.prefs().listHidden`, { what: 'shown again' });
 
-    // at the notch: hidden, the chat's tile rounds the screen's top left corner too
+    // at the notch: hidden, the chat's tile rounds both its top corners (beside the rail, as it does beside the list)
     await ctx.key('KeyB');
     await ctx.waitFor(`window.peix.prefs().listHidden`, { what: 'hidden for the notch' });
     const notch = await ctx.evaluate(`(w => ({ top: 32, left: w / 2 - 92.5, right: w / 2 + 92.5 }))(innerWidth)`);

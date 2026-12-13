@@ -63,7 +63,7 @@ const TOUR = [
     at: () => ($('#slist > .card') ? $('#slist') : $('#sessions')),
     title: 'The one waiting for you is on top',
     text: () =>
-      `${prefs.listHidden ? 'Hidden for now — <kbd>⌥⌘B</kbd>, or the first button at the foot’s left, brings it back. ' : $('#slist > .card') ? '' : 'Empty for now — <kbd>⌥⌘N</kbd> starts a chat. '}Every chat sorts into lanes by what it needs: <b>Asking you</b>, <b>Clauding</b>, <b>Ready</b>, then <b>Idle</b> and <b>Done</b>, folded. In each lane the newest word leads; a lane’s head folds it.`,
+      `${prefs.listHidden ? 'Hidden for now — <kbd>⌥⌘B</kbd>, or the rail’s list switch, brings it back. ' : $('#slist > .card') ? '' : 'Empty for now — <kbd>⌥⌘N</kbd> starts a chat. '}Every chat sorts into lanes by what it needs: <b>Asking you</b>, <b>Clauding</b>, <b>Ready</b>, then <b>Idle</b> and <b>Done</b>, folded. In each lane the newest word leads; a lane’s head folds it.`,
   },
   {
     id: 'card',
@@ -74,12 +74,20 @@ const TOUR = [
       'Its edge says what it is doing without opening it: a light running round while Claude works, a slow one while a monitor watches, red pings while it asks you something. Its PRs sit at the top right. <b>✓</b> ticks it done; a right-click has the rest.',
   },
   {
-    id: 'find',
-    side: 'above',
-    at: () => onScreen($('#sbFind')),
-    title: 'Find a chat',
+    id: 'rail',
+    side: 'right',
+    at: () => onScreen($('#rail')),
+    title: 'Places, down the left',
     text: () =>
-      'The first button hides the list, for the room, and brings it back — <kbd>⌥⌘B</kbd>. The magnifier — <kbd>⌥⌘F</kbd> — searches the list by any letters in order: <em>chk rtr</em> finds <em>checkout retry</em>. The funnel shows only the chats with a new reply. <kbd>⌥⌘P</kbd> narrows the list to a project, <kbd>⌥⌘K</kbd> finds any chat, a skill or an agent.',
+      '<b>Home</b> — what wants you, a dot on it when something does —, every chat, <b>Skills</b> and <b>Find</b>: <kbd>⌥⌘K</kbd> finds any chat, a skill or an agent, by any letters in order (<em>chk rtr</em> finds <em>checkout retry</em>). Then your saved views, the switches for the list (<kbd>⌥⌘B</kbd>) and the properties, and at the foot <kbd>⌥⌘L</kbd>, the theme and the settings. The fish on top is About, and turns belly-up while the server is not answering.',
+  },
+  {
+    id: 'find',
+    side: 'below',
+    at: () => onScreen($('#gbar')),
+    title: 'Narrow the list',
+    text: () =>
+      'The bar atop the list says what it shows and how many. <b>Filter</b> narrows it — a PR at your move, the chats with a new reply, the pinned, a person on their PRs —, a project’s chip is <kbd>⌥⌘P</kbd>’s, and each × lets one go; <b>Save view</b> keeps them as a place on the rail. <b>Display</b> sets how a chat is drawn; <b>＋</b> starts one.',
   },
   {
     id: 'new',
@@ -96,6 +104,15 @@ const TOUR = [
     title: () => (state.current ? 'The chat, live' : 'The chat you open comes up here'),
     text: () =>
       `${state.current ? 'Its transcript, as Claude writes it.' : 'With none open, this is home: what wants you, and why. Click a card and its transcript comes up, live.'} When its claude runs on the board it is a real terminal to type into, and a chat whose claude has ended offers to resume it here.`,
+  },
+  {
+    id: 'props',
+    need: true,
+    side: 'left',
+    at: () => (state.current ? onScreen($('#props')) : null),
+    title: 'Everything about the chat, beside it',
+    text: () =>
+      'Its state, project, folder, branch and model; its PRs with their checks and whose move it is, its tickets, agents, skills and what runs behind the turn. A value with a menu changes it — done, snoozed, pinned, muted —, a PR or a ticket opens. The rail’s last switch puts the column away.',
   },
   {
     id: 'open',
@@ -139,7 +156,7 @@ const TOUR = [
   {
     id: 'move',
     side: () => (onScreen($('#shead .hmove')) ? 'below' : 'above'),
-    at: () => onScreen($('#shead .hmove')) || onScreen($('#slist > .card .prmove')) || onScreen($('#fBtn')),
+    at: () => onScreen($('#shead .hmove')) || onScreen($('#slist > .card .prmove')) || onScreen($('#gbar')),
     title: 'Your move',
     text: () =>
       'A PR you wrote or reviewed has a turn. When someone reviews, comments or pushes after your last word on it — or asks for your review again — it is <b>your move</b>: the card and the header say so, the chat comes back from Done and up the list, and a notification says why. Your review, comment or push answers it; a click on the tag opens the timeline at the move, ⌥-click lets that round go.',

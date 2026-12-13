@@ -1,30 +1,30 @@
-/* ---- Graphite (2026-12-11): a look after Linear's 2026 release, worn with the theme of that name (themes.js; every
-     rule here reads data-skin, so no other theme moves). The theme gives the grounds and the accent; this gives the
-     rest: a chat a flat row, lit by a fill and never by its project's colour, which shrinks to a square; no shadow in
-     the dark half; in-between weights and a tighter track; actions pills; a hover that is there at once and eases
-     away. A state rule of the sidebar's outweighs a plain one here, so what must hold over every state says
-     !important. ---- */
-:root:root[data-skin^='graphite'] {
+/* ---- Graphite (2026-12-11): a look after Linear's 2026 release; the board's own since 2026-12-13, under whatever
+     theme is worn (each rule is :root:root:root, the weight it had as :root:root[data-skin^='graphite'] when the theme
+     of that name wore it alone). The theme gives the grounds and the accent; this gives the rest: a chat a flat row,
+     lit by a fill and never by its project's colour, which shrinks to a square; no shadow in the dark half; in-between
+     weights and a tighter track; actions pills; a hover that is there at once and eases away. A state rule of the
+     sidebar's outweighs a plain one here, so what must hold over every state says !important. ---- */
+:root:root:root {
   --g-fill: color-mix(in srgb, var(--ink) 5%, transparent);
   --g-fill-hi: color-mix(in srgb, var(--ink) 9%, transparent);
   --g-edge: color-mix(in srgb, var(--ink) 9%, transparent);
   --g-out: 0.16s cubic-bezier(0.25, 0.46, 0.45, 0.94);
   --sheet-edge: transparent;
 }
-:root:root[data-skin^='graphite'] body {
+:root:root:root body {
   letter-spacing: -0.01em;
   -webkit-font-smoothing: antialiased;
 }
-:root:root[data-skin^='graphite'] :is(pre, code, .term, .xterm, .state.live, .tool) {
+:root:root:root :is(pre, code, .term, .xterm, .state.live, .tool) {
   letter-spacing: 0;
 }
 
 /* the list: rows a pixel apart, no ground, no shadow, no rise */
-:root:root[data-skin^='graphite'] #slist {
+:root:root:root #slist {
   gap: 1px;
   padding-inline: 6px;
 }
-:root:root[data-skin^='graphite'] #sessions #slist .card {
+:root:root:root #sessions #slist .card {
   --side: var(--frame);
   padding: 7px 10px 8px;
   border-radius: 8px;
@@ -33,25 +33,25 @@
   translate: none !important;
   transition: background-color var(--g-out);
 }
-:root:root[data-skin^='graphite'] #sessions #slist .card:hover {
+:root:root:root #sessions #slist .card:hover {
   background: var(--g-fill);
   transition-duration: 0s;
 }
-:root:root[data-skin^='graphite'] #sessions #slist .card.active {
+:root:root:root #sessions #slist .card.active {
   background: var(--g-fill-hi);
 }
-:root:root[data-skin^='graphite'] #sessions #slist .card:is(.qsel, .qsel:hover):not(.active) {
+:root:root:root #sessions #slist .card:is(.qsel, .qsel:hover):not(.active) {
   background: var(--g-fill);
   box-shadow: inset 0 0 0 1px var(--accent) !important;
 }
 /* the open row is a fill, so what the solid colour made white is the theme's ink again */
-:root:root[data-skin^='graphite'] #slist .card.active :is(*, .top .repo) {
+:root:root:root #slist .card.active :is(*, .top .repo) {
   color: inherit;
 }
-:root:root[data-skin^='graphite'] #slist .card.active :is(.snip, .state.live, .agt, .agn, .agr[data-k^='_'], .time) {
+:root:root:root #slist .card.active :is(.snip, .state.live, .agt, .agn, .agr[data-k^='_'], .time) {
   color: var(--muted);
 }
-:root:root[data-skin^='graphite'] #slist .card.active .agl {
+:root:root:root #slist .card.active .agl {
   --lift: inherit;
   --glow: inherit;
   --working-ink: inherit;
@@ -60,23 +60,23 @@
   --needs: inherit;
   --muted: inherit;
 }
-:root:root[data-skin^='graphite'] #slist .card.active :is(.chip.agents, .tmx .mxg) {
+:root:root:root #slist .card.active :is(.chip.agents, .tmx .mxg) {
   background: none;
 }
-:root:root[data-skin^='graphite'] #slist .card.active :is(.ctk, .top .chip.cmute) {
+:root:root:root #slist .card.active :is(.ctk, .top .chip.cmute) {
   background: var(--g-fill);
 }
-:root:root[data-skin^='graphite'] #slist .card.active .tmx .mxc > s {
+:root:root:root #slist .card.active .tmx .mxc > s {
   background: var(--muted);
 }
 
 /* the project: a square of its colour and its name, quiet */
-:root:root[data-skin^='graphite'] #slist .card .top {
+:root:root:root #slist .card .top {
   height: 20px;
   margin: 0 0 1px;
 }
-:root:root[data-skin^='graphite']:root #slist .card .top .repo,
-:root:root[data-skin^='graphite']:root #slist .card.active .top .repo {
+:root:root:root:root #slist .card .top .repo,
+:root:root:root:root #slist .card.active .top .repo {
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -90,7 +90,10 @@
   color: var(--muted);
   background: none;
 }
-:root:root[data-skin^='graphite'] #slist .card .top .repo::before {
+:root:root:root:root #sessions[data-hide~='tab'] #slist .card .top .repo {
+  display: none;
+} /* Settings › Chat list leaves it out (card-rows.css's rule, which the one above outweighs) */
+:root:root:root #slist .card .top .repo::before {
   content: '';
   flex: none;
   width: 8px;
@@ -98,19 +101,19 @@
   border-radius: 2.5px;
   background: var(--lift, var(--repo, var(--nocolor)));
 }
-:root:root[data-skin^='graphite'] #slist .card .trow .title {
+:root:root:root #slist .card .trow .title {
   font-weight: 510;
   letter-spacing: -0.012em;
 }
-:root:root[data-skin^='graphite'] #slist .card .snip {
+:root:root:root #slist .card .snip {
   color: var(--muted);
 }
 
 /* at work: the arc beside the project, whatever Settings picked, and no ring nor halo; a monitor keeps its light */
-:root:root[data-skin^='graphite'] #slist .card.working:not(.asking) > .rg {
+:root:root:root #slist .card.working:not(.asking) > .rg {
   display: none;
 }
-:root:root[data-skin^='graphite'] #slist .card.working:not(.asking) .top > .wkarc {
+:root:root:root #slist .card.working:not(.asking) .top > .wkarc {
   display: inline-block;
   flex: none;
   align-self: center;
@@ -124,37 +127,37 @@
   animation: ring 1.1s linear infinite;
 }
 /* a question: the red edge and its wash stay — the one thing on the list that shouts */
-:root:root[data-skin^='graphite'] #sessions #slist .card.asking {
+:root:root:root #sessions #slist .card.asking {
   background: color-mix(in srgb, var(--needs) 8%, transparent);
   box-shadow: inset 0 0 0 1px var(--needs) !important;
 }
 
 /* lane heads: a label, the count beside it */
-:root:root[data-skin^='graphite'] .gsep.lane {
+:root:root:root .gsep.lane {
   margin: 6px -6px 0;
   padding: 6px 16px 4px;
   font-weight: 510;
   color: var(--muted);
 }
-:root:root[data-skin^='graphite'] .gsep.lane .ln {
+:root:root:root .gsep.lane .ln {
   color: var(--muted);
 }
 
 /* chips and tags: a hairline, no tint of their own but a PR's or a ticket's */
-:root:root[data-skin^='graphite'] #slist .card .chip:not(.agents) {
+:root:root:root #slist .card .chip:not(.agents) {
   background: none;
   box-shadow: inset 0 0 0 1px var(--g-edge);
   color: var(--muted);
 }
 
 /* the toolbar: the chat's own ground, a hairline; the project as on a row */
-:root:root[data-skin^='graphite'] #chat > #shead {
+:root:root:root #chat > #shead {
   background: var(--bg);
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
 }
-:root:root[data-skin^='graphite']:root #chat .shead h2 .repo,
-:root:root[data-skin^='graphite']:root #chat .shead h2 .repo.on {
+:root:root:root:root #chat .shead h2 .repo,
+:root:root:root:root #chat .shead h2 .repo.on {
   display: inline-flex;
   align-items: center;
   gap: 7px;
@@ -172,15 +175,15 @@
 }
 /* no pill at rest (2026-12-13: a filled, edged one read as a stray control beside the title); a fill under the
      pointer, as the bar's buttons, and ink while the list shows this project alone */
-:root:root[data-skin^='graphite']:root #chat .shead h2 .repo:hover {
+:root:root:root:root #chat .shead h2 .repo:hover {
   color: var(--ink);
   background: var(--g-fill);
   transition-duration: 0s;
 }
-:root:root[data-skin^='graphite']:root #chat .shead h2 .repo.on {
+:root:root:root:root #chat .shead h2 .repo.on {
   color: var(--ink);
 }
-:root:root[data-skin^='graphite'] #chat .shead h2 .repo::before {
+:root:root:root #chat .shead h2 .repo::before {
   content: '';
   flex: none;
   width: 8px;
@@ -188,43 +191,43 @@
   border-radius: 2.5px;
   background: var(--repo, var(--nocolor));
 }
-:root:root[data-skin^='graphite'] #chat .shead h2 {
+:root:root:root #chat .shead h2 {
   font-weight: 590;
   letter-spacing: -0.012em;
 }
 
 /* controls: pills, a hairline, instant under the pointer */
-:root:root[data-skin^='graphite'] .btn {
+:root:root:root .btn {
   border-radius: 999px;
   padding-inline: 12px;
   font-weight: 510;
   box-shadow: inset 0 0 0 1px var(--g-edge);
   transition: background-color var(--g-out);
 }
-:root:root[data-skin^='graphite'] .btn:hover {
+:root:root:root .btn:hover {
   transition-duration: 0s;
 }
 
 /* the transcript: your words a plain fill, code and tool rows on hairlines */
-:root:root[data-skin^='graphite'] .msg.user .bubble {
+:root:root:root .msg.user .bubble {
   border-radius: 12px;
   box-shadow: none;
 }
-:root:root[data-skin^='graphite'] #log :is(.codebox, details.codefold) {
+:root:root:root #log :is(.codebox, details.codefold) {
   border-color: var(--g-edge);
 }
-:root:root[data-skin^='graphite'] #log :is(h1, h2, h3, h4, strong, b) {
+:root:root:root #log :is(h1, h2, h3, h4, strong, b) {
   font-weight: 590;
 }
 
 /* dialogs and popovers: the one place a shadow stays, on a hairline */
-:root:root[data-skin^='graphite'] :is(dialog, .pop, #ctxm, #mxtip, #rpop) {
+:root:root:root :is(dialog, .pop, #ctxm, #mxtip, #rpop) {
   border-color: var(--g-edge);
 }
 
 /* ---- the second pass (2026-12-12): a state glyph on every row, tree lines under a chat at work, the last warm
      colours gone, and the look's own motion ---- */
-:root:root[data-skin^='graphite'] {
+:root:root:root {
   --g-quint: cubic-bezier(0.23, 1, 0.32, 1);
   --g-raise: color-mix(in srgb, var(--ink) 5%, var(--panel));
   --g-primary: oklch(
@@ -234,15 +237,15 @@
   --t-hover: 0.16s;
   --page-sel: color-mix(in srgb, var(--accent) 34%, transparent);
 }
-:root:root[data-skin^='graphite'] * {
+:where(:root) * {
   scrollbar-width: thin;
   scrollbar-color: color-mix(in srgb, var(--ink) 16%, transparent) transparent;
-}
+} /* no weight: a box that hides its scrollbar (the tab strip, a card's PR matrix) keeps it hidden */
 
 /* A row's state is a glyph before its title, the lane head's own (lanes.css draws the set: data-rank is the lane).
      Clauding's turns, and watching's dot circles its ring, slower, on the same clock (`ring` is PHASED). A new reply
      makes the title bold till the chat is opened, as its glyph's pip says. */
-:root:root[data-skin^='graphite'] #slist .card .trow::before {
+:root:root:root #slist .card .trow::before {
   content: '';
   flex: none;
   width: 14px;
@@ -251,58 +254,59 @@
   background: var(--glb);
   mask: var(--glm);
 }
-:root:root[data-skin^='graphite'] #slist .card[data-rank='working'] .trow::before {
+:root:root:root #slist .card[data-rank='working'] .trow::before {
   animation: ring 1.6s linear infinite;
 }
-:root:root[data-skin^='graphite'] #slist .card[data-rank='watching'] .trow::before {
+:root:root:root #slist .card[data-rank='watching'] .trow::before {
   animation: ring 6s linear infinite;
 }
-:root:root[data-skin^='graphite'] #slist .card.newreply:is([data-rank='ready'], [data-rank='idle']) .trow .title {
+:root:root:root #slist .card.newreply:is([data-rank='ready'], [data-rank='idle']) .trow .title {
   font-weight: 650;
 }
 /* done in the look's terracotta; clauding's yellow deeper in the light half, 4.4:1 on the frame (the token's is 1.9:1) */
-:root:root[data-skin^='graphite'] [data-rank='done'] {
+:root:root:root [data-rank='done'] {
   --glc: var(--g-primary);
 }
-:root:root[data-skin^='graphite'][data-theme='light'] [data-rank='working'] {
+:root:root:root[data-theme='light'] [data-rank='working'] {
   --glc: color-mix(in srgb, var(--working) 55%, var(--ink));
 }
-/* the glyph says a chat is at work, so the arc beside its project goes */
-:root:root[data-skin^='graphite']:root #slist .card.working:not(.asking) .top > .wkarc {
+/* the glyph says a chat is at work, so the arc beside its project goes, whatever Settings picked (the sidebar's arc
+     rule weighs two ids) */
+:root:root:root:root #sessions #slist .card.working:not(.asking) .top > .wkarc {
   display: none;
 }
 /* the project's name and what follows it start under the title, past the glyph */
-:root:root[data-skin^='graphite'] #slist .card > :is(.snip, .state, .agl, .ask, .prmove, .moveslot, .prpips, .stop) {
+:root:root:root #slist .card > :is(.snip, .state, .agl, .ask, .prmove, .moveslot, .prpips, .stop) {
   margin-left: 22px;
 }
 
 /* the lane heads wear the same glyphs, the count beside the name, the chevron at the edge */
-:root:root[data-skin^='graphite'] .gsep.lane > i {
+:root:root:root .gsep.lane > i {
   margin: 0 3px 0 0;
 }
-:root:root[data-skin^='graphite'] .gsep.lane b {
+:root:root:root .gsep.lane b {
   margin-left: 6px;
   font-weight: 400;
 }
-:root:root[data-skin^='graphite'] .gsep.lane .lc {
+:root:root:root .gsep.lane .lc {
   margin-left: auto;
 }
-:root:root[data-skin^='graphite'] .gsep.lane[role='button'] {
+:root:root:root .gsep.lane[role='button'] {
   border-radius: 6px;
   transition: background-color var(--g-out);
 }
-:root:root[data-skin^='graphite'] .gsep.lane[role='button']:hover {
+:root:root:root .gsep.lane[role='button']:hover {
   background: var(--g-fill);
   transition-duration: 0s;
 }
 
 /* a chat's agents hang off it on a tree line, an elbow to each */
-:root:root[data-skin^='graphite'] #slist .card .agl {
+:root:root:root #slist .card .agl {
   margin-left: 6px;
   padding-left: 15px;
   border-left: 1px solid color-mix(in srgb, var(--ink) 16%, transparent);
 }
-:root:root[data-skin^='graphite'] #slist .card .agl > .agr::before {
+:root:root:root #slist .card .agl > .agr::before {
   content: '';
   position: absolute;
   left: -15px;
@@ -312,7 +316,7 @@
 }
 
 /* the last warm colours: your move and the agents' chip are tints, the one solid button is the terracotta */
-:root:root[data-skin^='graphite'] .ymove {
+:root:root:root .ymove {
   padding: 0 7px;
   border-radius: 999px;
   background: color-mix(in srgb, var(--accent) 18%, transparent);
@@ -320,40 +324,40 @@
   font-weight: 590;
   letter-spacing: 0.02em;
 }
-:root:root[data-skin^='graphite'] #slist .card .trow .chip.agents {
+:root:root:root #slist .card .trow .chip.agents {
   border-radius: 999px;
   background: none;
   box-shadow: inset 0 0 0 1px var(--g-edge);
   color: var(--muted);
 }
-:root:root[data-skin^='graphite'] #resume {
+:root:root:root #resume {
   background: var(--bg);
 }
-:root:root[data-skin^='graphite'] #resume .rgo {
+:root:root:root #resume .rgo {
   background: var(--g-primary);
   color: #fff;
   box-shadow: none;
 }
-:root:root[data-skin^='graphite'] #resume .rgo:hover {
+:root:root:root #resume .rgo:hover {
   background: color-mix(in srgb, var(--g-primary) 88%, #fff);
 }
-:root:root[data-skin^='graphite'] #log .codefold > summary {
+:root:root:root #log .codefold > summary {
   background: none;
   box-shadow: inset 0 0 0 1px var(--g-edge);
 }
-:root:root[data-skin^='graphite'] #log .msg .who {
+:root:root:root #log .msg .who {
   font-weight: 510;
 }
-:root:root[data-skin^='graphite'] main.tiles ~ #sbar {
+:root:root:root main.tiles ~ #sbar {
   border-top-color: var(--g-edge);
   color: var(--muted);
 }
 
 /* motion: under the pointer at once and away in 160 ms, everywhere; a dialog rises a touch further on a longer tail */
-:root:root[data-skin^='graphite'] :is(.btn, .act, .ax, .ptab, .seg, .srow, .prrow, .gsep.lane):hover {
+:root:root:root :is(.btn, .act, .ax, .ptab, .seg, .srow, .prrow, .gsep.lane):hover {
   transition-duration: 0s !important;
 }
-:root:root[data-skin^='graphite'] dialog {
+:root:root:root dialog {
   border-color: var(--g-edge);
   transition:
     opacity 0.2s var(--g-quint),
@@ -362,98 +366,105 @@
     display 0.2s allow-discrete;
 }
 @starting-style {
-  :root:root[data-skin^='graphite'] dialog[open] {
+  :root:root:root dialog[open] {
     opacity: 0;
     transform: translateY(6px) scale(0.97);
   }
 }
-:root:root[data-skin^='graphite'] dialog:not([open]) {
+:root:root:root dialog:not([open]) {
   transform: scale(0.985);
   transition-duration: 0.1s;
 }
-:root:root[data-skin^='graphite'] :is(#hmenu, #hmenu:not([open])) {
+:root:root:root :is(#hmenu, #hmenu:not([open])) {
   transform: none;
 }
 @starting-style {
-  :root:root[data-skin^='graphite'] #hmenu[open] {
+  :root:root:root #hmenu[open] {
     transform: none;
   }
 }
-/* The board arrives (graphite.js sets data-gin for the first moments of a load): the rows rise in turn, the chat after
-     them. A row's own animation, so one rebuilt in that window rises again — the window is short. */
+/* The board arrives (graphite.js sets data-gin for the first moments of a load): the rows fade in turn, the chat rising
+     after them. A row only fades: a transform of its own would be read as a move by the list's slide (drawCards
+     measures with transforms) when a row is rebuilt in that window — a replayed alert's badge — and the slide's
+     transform, over the rise's, grew a step with each rebuild. */
 @keyframes g-rise {
   from {
     opacity: 0;
     transform: translateY(8px);
   }
 }
-:root:root[data-skin^='graphite'][data-gin] #slist > :is(.card, .gsep) {
-  animation: g-rise 0.55s var(--g-quint) backwards;
+@keyframes g-fade {
+  from {
+    opacity: 0;
+  }
+}
+:root:root:root[data-gin] #slist > :is(.card, .gsep) {
+  animation: g-fade 0.55s var(--g-quint) backwards;
   animation-delay: 0.34s;
 }
-:root:root[data-skin^='graphite'][data-gin] :is(#shead, #log, #home, #resume) {
+:root:root:root[data-gin] :is(#shead, #log, #home, #resume) {
   animation: g-rise 0.6s var(--g-quint) 0.1s backwards;
 }
-:root:root[data-skin^='graphite'][data-gin] #sbar {
+:root:root:root[data-gin] #sbar {
   animation: g-rise 0.6s var(--g-quint) 0.2s backwards;
 }
-:root:root[data-skin^='graphite'][data-gin] #slist > :nth-child(1) {
+:root:root:root[data-gin] #slist > :nth-child(1) {
   animation-delay: 0s;
 }
-:root:root[data-skin^='graphite'][data-gin] #slist > :nth-child(2) {
+:root:root:root[data-gin] #slist > :nth-child(2) {
   animation-delay: 0.02s;
 }
-:root:root[data-skin^='graphite'][data-gin] #slist > :nth-child(3) {
+:root:root:root[data-gin] #slist > :nth-child(3) {
   animation-delay: 0.04s;
 }
-:root:root[data-skin^='graphite'][data-gin] #slist > :nth-child(4) {
+:root:root:root[data-gin] #slist > :nth-child(4) {
   animation-delay: 0.06s;
 }
-:root:root[data-skin^='graphite'][data-gin] #slist > :nth-child(5) {
+:root:root:root[data-gin] #slist > :nth-child(5) {
   animation-delay: 0.08s;
 }
-:root:root[data-skin^='graphite'][data-gin] #slist > :nth-child(6) {
+:root:root:root[data-gin] #slist > :nth-child(6) {
   animation-delay: 0.1s;
 }
-:root:root[data-skin^='graphite'][data-gin] #slist > :nth-child(7) {
+:root:root:root[data-gin] #slist > :nth-child(7) {
   animation-delay: 0.12s;
 }
-:root:root[data-skin^='graphite'][data-gin] #slist > :nth-child(8) {
+:root:root:root[data-gin] #slist > :nth-child(8) {
   animation-delay: 0.14s;
 }
-:root:root[data-skin^='graphite'][data-gin] #slist > :nth-child(9) {
+:root:root:root[data-gin] #slist > :nth-child(9) {
   animation-delay: 0.16s;
 }
-:root:root[data-skin^='graphite'][data-gin] #slist > :nth-child(10) {
+:root:root:root[data-gin] #slist > :nth-child(10) {
   animation-delay: 0.18s;
 }
-:root:root[data-skin^='graphite'][data-gin] #slist > :nth-child(11) {
+:root:root:root[data-gin] #slist > :nth-child(11) {
   animation-delay: 0.2s;
 }
-:root:root[data-skin^='graphite'][data-gin] #slist > :nth-child(12) {
+:root:root:root[data-gin] #slist > :nth-child(12) {
   animation-delay: 0.22s;
 }
-:root:root[data-skin^='graphite'][data-gin] #slist > :nth-child(13) {
+:root:root:root[data-gin] #slist > :nth-child(13) {
   animation-delay: 0.24s;
 }
-:root:root[data-skin^='graphite'][data-gin] #slist > :nth-child(14) {
+:root:root:root[data-gin] #slist > :nth-child(14) {
   animation-delay: 0.26s;
 }
-:root:root[data-skin^='graphite'][data-gin] #slist > :nth-child(15) {
+:root:root:root[data-gin] #slist > :nth-child(15) {
   animation-delay: 0.28s;
 }
-:root:root[data-skin^='graphite'][data-gin] #slist > :nth-child(16) {
+:root:root:root[data-gin] #slist > :nth-child(16) {
   animation-delay: 0.3s;
 }
 @media (prefers-reduced-motion: reduce) {
-  :root:root[data-skin^='graphite'] #slist .card .trow::before,
-  :root:root[data-skin^='graphite'][data-gin] :is(#slist > *, #shead, #log, #home, #resume, #sbar) {
+  :root:root:root #slist .card .trow::before,
+  :root:root:root[data-gin] :is(#slist > *, #shead, #log, #home, #resume, #sbar) {
     animation: none;
   }
 }
 /* the project's line starts where the title does, the glyph alone in the gutter */
-:root:root[data-skin^='graphite']:root #slist .card .top .repo,
-:root:root[data-skin^='graphite']:root #slist .card.active .top .repo {
+:root:root:root:root #slist .card .top .repo,
+:root:root:root:root #slist .card.active .top .repo {
   margin-left: 22px;
 }
 
@@ -470,7 +481,7 @@
     U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC,
     U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
-:root:root[data-skin^='graphite'] body {
+:root:root:root body {
   font-family:
     'Inter Variable',
     -apple-system,
@@ -480,13 +491,12 @@
   font-feature-settings: 'cv01', 'ss03';
 }
 
-/* both columns are Graphite's: out of the layout under any other theme */
-#rail,
+/* the properties: out of the layout till there is a chat to show (.show, graphiteSync) */
 #props {
   display: none;
 }
 /* the rail: places down the window's left edge, on the frame */
-:root:root[data-skin^='graphite'] #rail {
+:root:root:root #rail {
   display: flex;
   flex: none;
   flex-direction: column;
@@ -497,11 +507,11 @@
   background: var(--frame);
   color: var(--muted);
 }
-:root:root[data-skin^='graphite'] #rail svg {
+:root:root:root #rail svg {
   width: 16px;
   height: 16px;
 }
-:root:root[data-skin^='graphite'] #rail .rlogo {
+:root:root:root #rail .rlogo {
   display: grid;
   place-items: center;
   width: 30px;
@@ -509,38 +519,38 @@
   margin-bottom: 6px;
   color: var(--accent);
 }
-:root:root[data-skin^='graphite'] #rail .rlogo svg {
+:root:root:root #rail .rlogo svg {
   width: 20px;
   height: 20px;
   transition: scale 0.3s var(--g-quint);
 }
 /* the fish is the About box, and the link to the server (railLink): the status bar's fish is out under this theme */
-:root:root[data-skin^='graphite'] #rail .rlogo:hover {
+:root:root:root #rail .rlogo:hover {
   color: var(--accent);
 }
-:root:root[data-skin^='graphite'] #rail .rlogo[data-link='off'] {
+:root:root:root #rail .rlogo[data-link='off'] {
   color: var(--working-ink);
 }
-:root:root[data-skin^='graphite'] #rail .rlogo[data-link='off'] svg {
+:root:root:root #rail .rlogo[data-link='off'] svg {
   scale: 1 -1;
 } /* belly-up, as the bar's */
-:root:root[data-skin^='graphite'] #rail .rlogo[data-link='lost'] {
+:root:root:root #rail .rlogo[data-link='lost'] {
   color: var(--needs);
 }
-:root:root[data-skin^='graphite'] #sbar .seg.conn {
+:root:root:root #sbar .seg.conn {
   display: none;
 }
-:root:root[data-skin^='graphite'] #rail .rgrow {
+:root:root:root #rail .rgrow {
   flex: 1;
 }
 /* the two side columns' switches, apart from the foot's */
-:root:root[data-skin^='graphite'] #rail .rsep {
+:root:root:root #rail .rsep {
   width: 16px;
   height: 1px;
   margin: 4px 0;
   background: var(--g-edge);
 }
-:root:root[data-skin^='graphite'] #rail button {
+:root:root:root #rail button {
   display: grid;
   place-items: center;
   width: 30px;
@@ -555,25 +565,25 @@
     background-color var(--g-out),
     color var(--g-out);
 }
-:root:root[data-skin^='graphite'] #rail button:hover {
+:root:root:root #rail button:hover {
   background: var(--g-fill);
   color: var(--ink);
   transition-duration: 0s;
 }
-:root:root[data-skin^='graphite'] #rail button:is(.on, [aria-pressed='true']) {
+:root:root:root #rail button:is(.on, [aria-pressed='true']) {
   background: var(--g-fill-hi);
   color: var(--ink);
 }
-:root:root[data-skin^='graphite'] #rail button:active {
+:root:root:root #rail button:active {
   scale: 0.94;
 }
 /* the list starts a little in from the rail, which is its edge now */
-:root:root[data-skin^='graphite'] #slist {
+:root:root:root #slist {
   padding-left: 2px;
 }
 
 /* the properties: the open chat's facts in a column at the window's right, on the frame */
-:root:root[data-skin^='graphite'] #props.show {
+:root:root:root #props.show {
   display: flex;
   flex: none;
   flex-direction: column;
@@ -589,26 +599,26 @@
 }
 /* it gives way before the chat does: under 1280 px, and beside a split chat under 1600 */
 @media (max-width: 1279px) {
-  :root:root[data-skin^='graphite'] #props.show {
+  :root:root:root #props.show {
     display: none;
   }
 }
 @media (max-width: 1599px) {
-  :root:root[data-skin^='graphite'] main.split > #props.show {
+  :root:root:root main.split > #props.show {
     display: none;
   }
 }
-:root:root[data-skin^='graphite'] #props header {
+:root:root:root #props header {
   display: flex;
   align-items: center;
   justify-content: space-between;
   height: 26px;
   color: var(--muted);
 }
-:root:root[data-skin^='graphite'] #props header b {
+:root:root:root #props header b {
   font-weight: 510;
 }
-:root:root[data-skin^='graphite'] #props header button {
+:root:root:root #props header button {
   display: grid;
   place-items: center;
   width: 24px;
@@ -620,11 +630,11 @@
   color: inherit;
   cursor: pointer;
 }
-:root:root[data-skin^='graphite'] #props header button:hover {
+:root:root:root #props header button:hover {
   background: var(--g-fill);
   color: var(--ink);
 }
-:root:root[data-skin^='graphite'] #props header .ic {
+:root:root:root #props header .ic {
   width: 14px;
   height: 14px;
   fill: none;
@@ -632,16 +642,16 @@
   stroke-width: 1.5;
   stroke-linecap: round;
 }
-:root:root[data-skin^='graphite'] #props dl {
+:root:root:root #props dl {
   display: grid;
   grid-template-columns: 78px minmax(0, 1fr);
   gap: 8px 8px;
   margin: 0;
 }
-:root:root[data-skin^='graphite'] #props dt {
+:root:root:root #props dt {
   color: var(--muted);
 }
-:root:root[data-skin^='graphite'] #props dd {
+:root:root:root #props dd {
   display: flex;
   align-items: center;
   gap: 7px;
@@ -653,7 +663,7 @@
   text-overflow: ellipsis;
   font-variant-numeric: tabular-nums;
 }
-:root:root[data-skin^='graphite'] #props h3 {
+:root:root:root #props h3 {
   display: flex;
   gap: 6px;
   margin: 0 0 -6px;
@@ -663,17 +673,17 @@
   font-weight: 510;
   color: var(--muted);
 }
-:root:root[data-skin^='graphite'] #props h3 i {
+:root:root:root #props h3 i {
   font-style: normal;
   font-weight: 400;
   opacity: 0.8;
 }
-:root:root[data-skin^='graphite'] #props .gplist {
+:root:root:root #props .gplist {
   display: grid;
   gap: 1px;
   margin-inline: -8px;
 }
-:root:root[data-skin^='graphite'] #props .gpitem {
+:root:root:root #props .gpitem {
   display: flex;
   align-items: flex-start;
   gap: 8px;
@@ -687,32 +697,32 @@
   text-align: left;
   transition: background-color var(--g-out);
 }
-:root:root[data-skin^='graphite'] #props button.gpitem {
+:root:root:root #props button.gpitem {
   cursor: pointer;
 }
-:root:root[data-skin^='graphite'] #props button.gpitem:hover {
+:root:root:root #props button.gpitem:hover {
   background: var(--g-fill);
   transition-duration: 0s;
 }
-:root:root[data-skin^='graphite'] #props .gpitem span {
+:root:root:root #props .gpitem span {
   min-width: 0;
   overflow-wrap: anywhere;
   color: color-mix(in srgb, var(--ink) 82%, transparent);
 }
-:root:root[data-skin^='graphite'] #props .gpitem b {
+:root:root:root #props .gpitem b {
   font-weight: 510;
   color: var(--ink);
 }
-:root:root[data-skin^='graphite'] #props .gpitem small {
+:root:root:root #props .gpitem small {
   display: block;
   font-size: var(--fs-xs);
   color: var(--muted);
 }
-:root:root[data-skin^='graphite'] #props .gpitem small.you {
+:root:root:root #props .gpitem small.you {
   color: var(--accent);
-}
+} /* the accent as fitted to the frame (themeInks), no ink in it: a theme's ink can be weaker there than its accent */
 /* a PR's square in its state's colour, a draft hollow; a ticket's in its category's */
-:root:root[data-skin^='graphite'] #props .gpsq {
+:root:root:root #props .gpsq {
   flex: none;
   box-sizing: border-box;
   width: 10px;
@@ -721,30 +731,30 @@
   border-radius: 3px;
   background: var(--muted);
 }
-:root:root[data-skin^='graphite'] #props .gpsq[data-state='open'] {
+:root:root:root #props .gpsq[data-state='open'] {
   background: var(--pr-open);
 }
-:root:root[data-skin^='graphite'] #props .gpsq[data-state='merged'] {
+:root:root:root #props .gpsq[data-state='merged'] {
   background: var(--pr-merged);
 }
-:root:root[data-skin^='graphite'] #props .gpsq[data-state='closed'] {
+:root:root:root #props .gpsq[data-state='closed'] {
   background: var(--pr-closed);
 }
-:root:root[data-skin^='graphite'] #props .gpsq[data-state='draft'] {
+:root:root:root #props .gpsq[data-state='draft'] {
   background: none;
   border: 1.5px solid var(--pr-draft);
 }
-:root:root[data-skin^='graphite'] #props .gpsq.tk {
+:root:root:root #props .gpsq.tk {
   border-radius: 50%;
   background: var(--tk-todo);
 }
-:root:root[data-skin^='graphite'] #props .gpsq.tk[data-cat='indeterminate'] {
+:root:root:root #props .gpsq.tk[data-cat='indeterminate'] {
   background: var(--tk-doing);
 }
-:root:root[data-skin^='graphite'] #props .gpsq.tk[data-cat='done'] {
+:root:root:root #props .gpsq.tk[data-cat='done'] {
   background: var(--tk-done);
 }
-:root:root[data-skin^='graphite'] .gppj {
+:root:root:root .gppj {
   flex: none;
   width: 8px;
   height: 8px;
@@ -752,15 +762,15 @@
   background: var(--repo, var(--nocolor));
 }
 /* its agents on a tree line, as on the row */
-:root:root[data-skin^='graphite'] #props .gplist.tree {
+:root:root:root #props .gplist.tree {
   margin-left: 4px;
   border-left: 1px solid color-mix(in srgb, var(--ink) 16%, transparent);
 }
-:root:root[data-skin^='graphite'] #props .gplist.tree .gpitem {
+:root:root:root #props .gplist.tree .gpitem {
   position: relative;
   padding-left: 16px;
 }
-:root:root[data-skin^='graphite'] #props .gplist.tree .gpitem::before {
+:root:root:root #props .gplist.tree .gpitem::before {
   content: '';
   position: absolute;
   left: 0;
@@ -768,29 +778,29 @@
   width: 10px;
   border-top: 1px solid color-mix(in srgb, var(--ink) 16%, transparent);
 }
-:root:root[data-skin^='graphite'] #props .gpitem[data-st='fail'] small {
+:root:root:root #props .gpitem[data-st='fail'] small {
   color: var(--needs);
 }
 /* the state's glyph, the rows' own */
-:root:root[data-skin^='graphite'] .gpst {
+:root:root:root .gpst {
   flex: none;
   width: 14px;
   height: 14px;
   background: var(--glb);
   mask: var(--glm);
 }
-:root:root[data-skin^='graphite'] #props .gpitem > .gpst {
+:root:root:root #props .gpitem > .gpst {
   margin-top: 2px;
 }
 /* they arrive with the rest */
-:root:root[data-skin^='graphite'][data-gin] #rail > * {
+:root:root:root[data-gin] #rail > * {
   animation: g-rise 0.5s var(--g-quint) backwards;
 }
-:root:root[data-skin^='graphite'][data-gin] #props {
+:root:root:root[data-gin] #props {
   animation: g-rise 0.6s var(--g-quint) 0.16s backwards;
 }
 @media (prefers-reduced-motion: reduce) {
-  :root:root[data-skin^='graphite'][data-gin] :is(#rail > *, #props) {
+  :root:root:root[data-gin] :is(#rail > *, #props) {
     animation: none;
   }
 }
@@ -799,26 +809,23 @@
      under it, its plan in its glyph, a tick that can be taken back; marks in one ink, quieter day labels and
      transcript; and the surfaces the first three passes left as they were ---- */
 /* Space lays the window out as a grid of its own: the rail stands beside it, out of the grid, and the properties wait */
-:root:root[data-skin^='graphite'] main.space {
+:root:root:root main.space {
   position: relative;
   padding-left: 44px;
 }
-:root:root[data-skin^='graphite'] main.space > #rail {
+:root:root:root main.space > #rail {
   position: absolute;
   inset: 0 auto 0 0;
 }
-:root:root[data-skin^='graphite'] main.space > #props {
+:root:root:root main.space > #props {
   display: none;
 }
 
 /* the list's bar, in the project tab's row: where you are and how many, what narrows it, the Display menu */
-#gbar {
+:root:root:root #stitle {
   display: none;
 }
-:root:root[data-skin^='graphite'] #stitle {
-  display: none;
-}
-:root:root[data-skin^='graphite'] #gbar {
+:root:root:root #gbar {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -831,32 +838,32 @@
   font-size: var(--fs-sm);
   white-space: nowrap;
 }
-:root:root[data-skin^='graphite'] #gbar .gbt {
+:root:root:root #gbar .gbt {
   font-size: var(--fs-md, 13px);
   font-weight: 590;
 }
-:root:root[data-skin^='graphite'] #gbar .gbn {
+:root:root:root #gbar .gbn {
   color: var(--muted);
   font-variant-numeric: tabular-nums;
 }
-:root:root[data-skin^='graphite'] #gbar .grow {
+:root:root:root #gbar .grow {
   flex: 1;
 }
-:root:root[data-skin^='graphite'] #gbar .gchips {
+:root:root:root #gbar .gchips {
   display: flex;
   align-items: center;
   gap: 6px;
   min-width: 0;
   overflow: hidden;
 }
-:root:root[data-skin^='graphite'] #gbar button {
+:root:root:root #gbar button {
   border: 0;
   background: none;
   font: inherit;
   color: inherit;
   cursor: pointer;
 }
-:root:root[data-skin^='graphite'] #gbar .gchip {
+:root:root:root #gbar .gchip {
   display: inline-flex;
   align-items: center;
   min-width: 0;
@@ -865,7 +872,7 @@
   background: var(--g-fill);
   box-shadow: inset 0 0 0 1px var(--g-edge);
 }
-:root:root[data-skin^='graphite'] #gbar .gct {
+:root:root:root #gbar .gct {
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -875,7 +882,18 @@
   overflow: hidden;
   font-weight: 510;
 }
-:root:root[data-skin^='graphite'] #gbar .gcx {
+:root:root:root #gbar .gcn {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+} /* a long name ends in … */
+:root:root:root #gbar .gbb[data-bar='save'] {
+  flex: 0 100 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+} /* Save view gives way before a chip's name does */
+:root:root:root #gbar .gcx {
   display: grid;
   flex: none;
   place-items: center;
@@ -884,10 +902,10 @@
   padding: 0;
   color: var(--muted);
 }
-:root:root[data-skin^='graphite'] #gbar .gcx:hover {
+:root:root:root #gbar .gcx:hover {
   color: var(--ink);
 }
-:root:root[data-skin^='graphite'] #gbar .gcx .ic {
+:root:root:root #gbar .gcx .ic {
   width: 11px;
   height: 11px;
   fill: none;
@@ -895,7 +913,7 @@
   stroke-width: 1.6;
   stroke-linecap: round;
 }
-:root:root[data-skin^='graphite'] #gbar .gbb {
+:root:root:root #gbar .gbb {
   display: inline-flex;
   flex: none;
   align-items: center;
@@ -909,24 +927,27 @@
     background-color var(--g-out),
     color var(--g-out);
 }
-:root:root[data-skin^='graphite'] #gbar .gbb:hover {
+:root:root:root #gbar .gbb:hover {
   background: var(--g-fill);
   color: var(--ink);
   transition-duration: 0s;
 }
-:root:root[data-skin^='graphite'] #gbar .gbb.add {
+:root:root:root main.notch #sessions.npad #gbar {
+  margin-top: calc(var(--notch-top, 0px) + 6px);
+} /* below the housing's strip, as the project tab was */
+:root:root:root #gbar .gbb.add {
   box-shadow: inset 0 0 0 1px var(--g-edge);
 }
-:root:root[data-skin^='graphite'] #gbar .gbb svg {
+:root:root:root #gbar .gbb svg {
   width: 14px;
   height: 14px;
 }
 
 /* the rail's Home says when something wants you — red for a question —, and a saved view is its initials */
-:root:root[data-skin^='graphite'] #rail button {
+:root:root:root #rail button {
   position: relative;
 }
-:root:root[data-skin^='graphite'] #rail .rdot {
+:root:root:root #rail .rdot {
   position: absolute;
   top: 5px;
   right: 5px;
@@ -936,20 +957,20 @@
   background: var(--accent);
   box-shadow: 0 0 0 2px var(--frame);
 }
-:root:root[data-skin^='graphite'] #rail .rdot.ask {
+:root:root:root #rail .rdot.ask {
   background: var(--needs);
 }
-:root:root[data-skin^='graphite'] #gviews {
+:root:root:root #gviews {
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 4px;
   margin-top: 8px;
 }
-:root:root[data-skin^='graphite'] #gviews:empty {
+:root:root:root #gviews:empty {
   display: none;
 }
-:root:root[data-skin^='graphite'] #rail .rview {
+:root:root:root #rail .rview {
   width: 26px;
   height: 26px;
   border-radius: 7px;
@@ -961,14 +982,14 @@
 }
 
 /* a chat's branches hang off it on the agents' tree line, each a row that opens it */
-:root:root[data-skin^='graphite'] #slist .card .gsub {
+:root:root:root #slist .card .gsub {
   display: grid;
   gap: 1px;
   margin: 3px 0 0 6px;
   padding-left: 9px;
   border-left: 1px solid color-mix(in srgb, var(--ink) 16%, transparent);
 }
-:root:root[data-skin^='graphite'] #slist .card .gsr {
+:root:root:root #slist .card .gsr {
   position: relative;
   display: flex;
   align-items: center;
@@ -985,7 +1006,7 @@
   text-align: left;
   cursor: pointer;
 }
-:root:root[data-skin^='graphite'] #slist .card .gsr::before {
+:root:root:root #slist .card .gsr::before {
   content: '';
   position: absolute;
   left: -9px;
@@ -993,28 +1014,28 @@
   width: 7px;
   border-top: 1px solid color-mix(in srgb, var(--ink) 16%, transparent);
 }
-:root:root[data-skin^='graphite'] #slist .card .gsr:hover {
+:root:root:root #slist .card .gsr:hover {
   background: var(--g-fill-hi);
   color: var(--ink);
 }
-:root:root[data-skin^='graphite'] #slist .card .gsr span {
+:root:root:root #slist .card .gsr span {
   flex: 1;
   min-width: 0;
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
 }
-:root:root[data-skin^='graphite'] #slist .card .gsr small {
+:root:root:root #slist .card .gsr small {
   flex: none;
   font-size: var(--fs-xs);
   color: var(--muted);
 }
-:root:root[data-skin^='graphite'] #slist .card .gsr .gpst {
+:root:root:root #slist .card .gsr .gpst {
   scale: 0.86;
 }
 
 /* a chat just ticked: its place says so for a moment, with the way back */
-:root:root[data-skin^='graphite'] #slist > .gundo {
+:root:root:root #slist > .gundo {
   font-family: inherit;
   display: flex;
   align-items: center;
@@ -1030,7 +1051,7 @@
   text-transform: none;
   color: var(--muted);
 }
-:root:root[data-skin^='graphite'] #slist > .gundo > i {
+:root:root:root #slist > .gundo > i {
   flex: none;
   width: 14px;
   height: 14px;
@@ -1040,19 +1061,19 @@
       center / 14px no-repeat,
     var(--g-primary);
 }
-:root:root[data-skin^='graphite'] #slist > .gundo span {
+:root:root:root #slist > .gundo span {
   flex: 1;
   min-width: 0;
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
 }
-:root:root[data-skin^='graphite'] #slist > .gundo b {
+:root:root:root #slist > .gundo b {
   margin-right: 8px;
   font-weight: 510;
   color: var(--ink);
 }
-:root:root[data-skin^='graphite'] #slist > .gundo button {
+:root:root:root #slist > .gundo button {
   flex: none;
   padding: 3px 10px;
   border: 0;
@@ -1063,13 +1084,13 @@
   color: var(--accent);
   cursor: pointer;
 }
-:root:root[data-skin^='graphite'] #slist > .gundo button:hover {
+:root:root:root #slist > .gundo button:hover {
   background: var(--g-fill-hi);
 }
 
 /* a chat at work that keeps a checklist: its glyph fills by it, and stands still — the ring whole, the pie inside it
      its share done */
-:root:root[data-skin^='graphite'] #slist .card.plan[data-rank='working'] .trow::before {
+:root:root:root #slist .card.plan[data-rank='working'] .trow::before {
   background:
     radial-gradient(circle, transparent 3.5px, var(--glc) 0), conic-gradient(var(--glc) var(--gp, 0%), transparent 0);
   mask: var(--glm), radial-gradient(circle, #000 3.5px, transparent 0);
@@ -1077,10 +1098,10 @@
 }
 
 /* the properties: a value that can change is a button, its menu under it */
-:root:root[data-skin^='graphite'] #props dd:has(> .gpv) {
+:root:root:root #props dd:has(> .gpv) {
   overflow: visible;
 }
-:root:root[data-skin^='graphite'] #props .gpv {
+:root:root:root #props .gpv {
   display: block;
   max-width: calc(100% + 7px);
   margin: -3px 0 -3px -7px;
@@ -1098,19 +1119,19 @@
   cursor: pointer;
   transition: background-color var(--g-out);
 }
-:root:root[data-skin^='graphite'] #props .gpv:hover {
+:root:root:root #props .gpv:hover {
   background: var(--g-fill-hi);
   transition-duration: 0s;
 }
-:root:root[data-skin^='graphite'] #props .gpv > i {
+:root:root:root #props .gpv > i {
   display: inline-block;
   margin-right: 7px;
   vertical-align: -2px;
 }
-:root:root[data-skin^='graphite'] #props .gpv > .gppj {
+:root:root:root #props .gpv > .gppj {
   vertical-align: 0;
 }
-:root:root[data-skin^='graphite'] #props h3 .gpmore {
+:root:root:root #props h3 .gpmore {
   margin: -3px -6px -3px auto;
   padding: 3px 6px;
   border: 0;
@@ -1121,11 +1142,11 @@
   color: var(--muted);
   cursor: pointer;
 }
-:root:root[data-skin^='graphite'] #props h3 .gpmore:hover {
+:root:root:root #props h3 .gpmore:hover {
   background: var(--g-fill);
   color: var(--ink);
 }
-:root:root[data-skin^='graphite'] #props .gptd {
+:root:root:root #props .gptd {
   flex: none;
   box-sizing: border-box;
   width: 12px;
@@ -1134,234 +1155,234 @@
   border: 1.5px solid var(--muted);
   border-radius: 50%;
 }
-:root:root[data-skin^='graphite'] #props .gpitem[data-st='doing'] .gptd {
+:root:root:root #props .gpitem[data-st='doing'] .gptd {
   border-color: var(--working);
   background: radial-gradient(var(--working) 36%, transparent 42%);
 }
-:root:root[data-skin^='graphite'] #props .gpitem[data-st='done'] .gptd {
+:root:root:root #props .gpitem[data-st='done'] .gptd {
   border: 0;
   background:
     url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14'%3E%3Cpath d='M4 7.300 6.100 9.400 10 5' fill='none' stroke='%23fff' stroke-width='1.600' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")
       center / 12px no-repeat,
     var(--g-primary);
 }
-:root:root[data-skin^='graphite'] #props .gplist.plan .gpitem[data-st='done'] span {
+:root:root:root #props .gplist.plan .gpitem[data-st='done'] span {
   color: var(--muted);
 }
 
 /* one home for getting around: the rail has the list and the search, the bar's chips the filter and the faces */
-:root:root[data-skin^='graphite'] :is(#sbList, #qBtn, #fBtn, #sbPeople) {
+:root:root:root :is(#sbList, #qBtn, #fBtn, #sbPeople) {
   display: none;
 }
 
 /* marks in one ink: a PR's number, where it runs, its tickets, the F and the unread count; your move alone the accent */
-:root:root[data-skin^='graphite'] #slist .card .tmx .mxn {
+:root:root:root #slist .card .tmx .mxn {
   font-weight: 510;
   color: var(--muted);
 }
-:root:root[data-skin^='graphite'] #slist .card .tmx .mxn.you {
+:root:root:root #slist .card .tmx .mxn.you {
   color: var(--accent);
 }
-:root:root[data-skin^='graphite'] #slist .card :is(.chip.elsewhere, .fable) {
+:root:root:root #slist .card :is(.chip.elsewhere, .fable) {
   color: var(--muted);
 }
-:root:root[data-skin^='graphite'] #slist .card .ctk {
+:root:root:root #slist .card .ctk {
   background: none;
   box-shadow: inset 0 0 0 1px var(--g-edge);
   color: var(--muted);
 }
-:root:root[data-skin^='graphite'] #slist .card .trow .badge {
+:root:root:root #slist .card .trow .badge {
   background: var(--g-fill-hi);
   color: var(--ink);
 }
 
 /* a day's label in the interface's face, as a lane head is; the keys in a menu and the pickers too */
-:root:root[data-skin^='graphite'] .gsep.day {
+:root:root:root .gsep.day {
   font-family: inherit;
   font-size: var(--fs-sm);
   letter-spacing: -0.01em;
   text-transform: none;
 }
-:root:root[data-skin^='graphite'] .gsep.day b {
+:root:root:root .gsep.day b {
   font-weight: 510;
 }
-:root:root[data-skin^='graphite'] .gsep.day::after {
+:root:root:root .gsep.day::after {
   background: var(--g-edge);
 }
-:root:root[data-skin^='graphite'] :is(#pick, #keysheet, #ctxm) kbd {
+:root:root:root :is(#pick, #keysheet, #ctxm) kbd {
   font-family: inherit;
 }
 
 /* a quieter transcript: a run of tool calls one muted line, no box; the time and copy only under the pointer */
-:root:root[data-skin^='graphite'] #log .toolgroup > summary {
+:root:root:root #log .toolgroup > summary {
   padding-left: 2px;
   background: none;
   box-shadow: none;
 }
 /* …so how long it worked stands first, and copy comes beside it */
-:root:root[data-skin^='graphite'] #log .msg .turnfoot .tcopy {
+:root:root:root #log .msg .turnfoot .tcopy {
   order: 1;
   margin-left: 0;
 }
-:root:root[data-skin^='graphite'] #log .toolgroup > summary:hover {
+:root:root:root #log .toolgroup > summary:hover {
   color: var(--ink);
 }
-:root:root[data-skin^='graphite'] #log .msg :is(.who > span + span, .turnfoot .tcopy) {
+:root:root:root #log .msg :is(.who > span + span, .turnfoot .tcopy) {
   opacity: 0;
   transition: opacity var(--g-out);
 }
-:root:root[data-skin^='graphite'] #log .msg:hover :is(.who > span + span, .turnfoot .tcopy),
-:root:root[data-skin^='graphite'] #log .msg .turnfoot .tcopy:is(:focus-visible, .did) {
+:root:root:root #log .msg:hover :is(.who > span + span, .turnfoot .tcopy),
+:root:root:root #log .msg .turnfoot .tcopy:is(:focus-visible, .did) {
   opacity: 1;
   transition-duration: 0s;
 }
 
 /* ---- the surfaces not reached before: one pass each ---- */
 /* Settings: the panes rows with a fill, its segments pills */
-:root:root[data-skin^='graphite'] #settings .stabs button {
+:root:root:root #settings .stabs button {
   border-radius: 6px;
   font-weight: 510;
 }
-:root:root[data-skin^='graphite'] #settings .stabs button.on {
+:root:root:root #settings .stabs button.on {
   background: var(--g-fill-hi);
   box-shadow: none;
   color: var(--ink);
 }
-:root:root[data-skin^='graphite'] #settings .sseg {
+:root:root:root #settings .sseg {
   padding: 2px;
   border-radius: 999px;
   background: var(--g-fill);
 }
-:root:root[data-skin^='graphite'] #settings .sseg button {
+:root:root:root #settings .sseg button {
   border-radius: 999px;
 }
-:root:root[data-skin^='graphite'] #settings .sseg button[aria-checked='true'] {
+:root:root:root #settings .sseg button[aria-checked='true'] {
   background: var(--g-fill-hi);
   box-shadow: inset 0 0 0 1px var(--g-edge);
   color: var(--ink);
 }
 /* menus and hover cards: a step up from the panel, rows with a fill */
-:root:root[data-skin^='graphite'] #ctxm {
+:root:root:root #ctxm {
   padding: 4px;
   border-radius: 10px;
   background: var(--g-raise);
 }
-:root:root[data-skin^='graphite'] #ctxm button {
+:root:root:root #ctxm button {
   border-radius: 6px;
 }
-:root:root[data-skin^='graphite'] #ctxm button:is(:hover, :focus-visible):not(:disabled) {
+:root:root:root #ctxm button:is(:hover, :focus-visible):not(:disabled) {
   background: var(--g-fill-hi);
   outline: none;
 }
-:root:root[data-skin^='graphite'] #ctxm hr {
+:root:root:root #ctxm hr {
   background: var(--g-edge);
 }
-:root:root[data-skin^='graphite'] :is(#mxtip, #rpop) {
+:root:root:root :is(#mxtip, #rpop) {
   border-radius: 10px;
   background: var(--g-raise);
 }
 /* a control's name (#tip): the menus' raised ground on a hairline, the look's weights, keycaps in its own face */
-:root:root[data-skin^='graphite'] #tip {
+:root:root:root #tip {
   padding: 4px 8px;
   border-color: var(--g-edge);
   border-radius: 6px;
   background: var(--g-raise);
   font-size: 12px;
 }
-:root:root[data-skin^='graphite'] #tip .tn {
+:root:root:root #tip .tn {
   font-weight: 510;
 }
-:root:root[data-skin^='graphite'] #tip kbd {
+:root:root:root #tip kbd {
   background: var(--g-fill-hi);
 }
 /* a split's halves: a hairline each, the one with the keys a brighter one — not the project's colour */
-:root:root[data-skin^='graphite'] main.tiles.split .grp:not([hidden]) {
+:root:root:root main.tiles.split .grp:not([hidden]) {
   border: 1px solid var(--g-edge);
   border-radius: 10px;
 }
-:root:root[data-skin^='graphite'] main.tiles.split .grp.on {
+:root:root:root main.tiles.split .grp.on {
   border-color: color-mix(in srgb, var(--ink) 30%, transparent);
   box-shadow: none;
 }
-:root:root[data-skin^='graphite'] .ptab.on {
+:root:root:root .ptab.on {
   background: var(--g-fill-hi);
   box-shadow: none;
 }
 /* the changes and timeline tabs, the PR list: buttons pills on a hairline, segments as the settings' */
-:root:root[data-skin^='graphite'] :is(#chg .cbtn, #prlist .pract, #tv .tvc, #tv .tvscope) {
+:root:root:root :is(#chg .cbtn, #prlist .pract, #tv .tvc, #tv .tvscope) {
   border-radius: 999px;
   background: none;
   box-shadow: inset 0 0 0 1px var(--g-edge);
   font-weight: 510;
 }
-:root:root[data-skin^='graphite'] :is(#chg .cbtn, #prlist .pract, #tv .tvc, #tv .tvscope):hover {
+:root:root:root :is(#chg .cbtn, #prlist .pract, #tv .tvc, #tv .tvscope):hover {
   background: var(--g-fill);
 }
-:root:root[data-skin^='graphite'] #chg .cbtn.pr {
+:root:root:root #chg .cbtn.pr {
   color: var(--ink);
 }
-:root:root[data-skin^='graphite'] #chg .cbtn.pri {
+:root:root:root #chg .cbtn.pri {
   background: var(--g-primary);
   box-shadow: none;
   color: #fff;
 }
-:root:root[data-skin^='graphite'] :is(#prlist .pract.on, #tv .tvc.on) {
+:root:root:root :is(#prlist .pract.on, #tv .tvc.on) {
   border-color: transparent;
   background: var(--g-fill-hi);
   color: var(--ink);
 }
-:root:root[data-skin^='graphite'] :is(#chg .cseg, #tv .tvseg) {
+:root:root:root :is(#chg .cseg, #tv .tvseg) {
   border-radius: 999px;
   background: var(--g-fill);
 }
-:root:root[data-skin^='graphite'] :is(#chg .cseg, #tv .tvseg) button {
+:root:root:root :is(#chg .cseg, #tv .tvseg) button {
   border-radius: 999px;
 }
-:root:root[data-skin^='graphite'] :is(#chg .cseg button.on, #tv .tvseg button[aria-pressed='true']) {
+:root:root:root :is(#chg .cseg button.on, #tv .tvseg button[aria-pressed='true']) {
   background: var(--g-fill-hi);
   box-shadow: inset 0 0 0 1px var(--g-edge);
   color: var(--ink);
 }
-:root:root[data-skin^='graphite'] #chg .cf.on {
+:root:root:root #chg .cf.on {
   background: var(--g-fill-hi);
 }
 @media (prefers-reduced-motion: reduce) {
-  :root:root[data-skin^='graphite'] #log .msg :is(.who > span + span, .turnfoot .tcopy) {
+  :root:root:root #log .msg :is(.who > span + span, .turnfoot .tcopy) {
     transition: none;
   }
 }
 
 /* ---- the fifth pass (2026-12-12, after its reviews): what the fourth left unreadable, unreachable or moving ---- */
 /* an age says "ago" after it (fillAges writes the number, as everywhere) */
-:root:root[data-skin^='graphite'] #props time::after {
+:root:root:root #props time::after {
   content: ' ago';
 }
 /* a long menu scrolls inside the window */
-:root:root[data-skin^='graphite'] #ctxm {
+:root:root:root #ctxm {
   max-height: calc(100vh - 16px);
   overflow-y: auto;
   overscroll-behavior: contain;
 }
 /* the keys' row in a menu is ringed, not only filled as a hovered one is */
-:root:root[data-skin^='graphite'] #ctxm button:focus-visible {
+:root:root:root #ctxm button:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: -2px;
 }
 /* small inks at 4.5:1 in the light half too: the accent and the amber darkened towards the ink, nothing dimmed by opacity */
-:root:root[data-skin^='graphite'] :is(.ymove, #slist .card .tmx .mxn.you, #props .gpitem small.you) {
+:root:root:root :is(.ymove, #slist .card .tmx .mxn.you) {
   color: color-mix(in srgb, var(--accent) 70%, var(--ink));
 }
-:root:root[data-skin^='graphite'] :is(#slist .card .tmx .mxn, #props h3 i, #slist .card .gsr small) {
+:root:root:root :is(#slist .card .tmx .mxn, #props h3 i, #slist .card .gsr small) {
   opacity: 1;
   color: color-mix(in srgb, var(--muted) 80%, var(--ink));
 }
 /* a dark frame round the light chat: the properties stand beside the chat, on its ground (the rail is the frame's, and
      wears its inks — inset.css, a theme's by themes.js) */
-:root:root[data-skin^='graphite'][data-theme='light'][data-frame='dark'] #props {
+:root:root:root[data-theme='light'][data-frame='dark'] #props {
   background: var(--panel);
 }
 @media (prefers-contrast: more) {
-  :root:root[data-skin^='graphite']
+  :root:root:root
     :is(
       #rail button,
       #gbar .gbb,
@@ -1377,18 +1398,18 @@
   }
 }
 @media (forced-colors: active) {
-  :root:root[data-skin^='graphite'] :is(#slist .card .trow::before, .gpst, .gppj, .gpsq, .gptd, #rail .rdot) {
+  :root:root:root :is(#slist .card .trow::before, .gpst, .gppj, .gpsq, .gptd, #rail .rdot) {
     forced-color-adjust: none;
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  :root:root[data-skin^='graphite'] #slist .card[data-rank] .trow::before {
+  :root:root:root #slist .card[data-rank] .trow::before {
     animation: none;
   }
-  :root:root[data-skin^='graphite'] #rail .rlogo svg {
+  :root:root:root #rail .rlogo svg {
     transition: none;
   }
-  :root:root[data-skin^='graphite'] :is(dialog, dialog[open], dialog:not([open])) {
+  :root:root:root :is(dialog, dialog[open], dialog:not([open])) {
     transform: none;
     transition: none;
   }

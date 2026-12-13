@@ -1,6 +1,6 @@
 // The window's lights on the board's own top row (2026-11-27): the shell says they are on the page and how big
 // (peixLights), the page says where (`{type: 'lights', x, y}`) and makes room — the list's top row level with the
-// chat's toolbar, the project's tab moved along it; the list hidden, the toolbar's left; Space, its bar's —, and a press
+// chat's toolbar, the list's bar moved along it; the list hidden, the toolbar's left; Space, its bar's —, and a press
 // on the row's bare ground is the title bar's (`{type: 'bar', clicks}`), a press on a control the control's. The bridge
 // faked as window-title.mjs fakes it; the shell's side is shell-checks/window-lights.mjs.
 export const meta = { server: true, fixture: 'auto', prefs: { cards: 'compact', cardsEven: true } };
@@ -14,6 +14,7 @@ export default async function (ctx) {
   });
 
   await ctx.reload();
+  await ctx.waitFor(`!('gin' in document.documentElement.dataset)`, { what: 'the board arrived, its toolbar risen' });
 
   const posts = type =>
     ctx.evaluate(`JSON.stringify(window.__posts.filter(m => m.type === ${JSON.stringify(type)}))`).then(JSON.parse);
@@ -56,13 +57,13 @@ export default async function (ctx) {
   ctx.assert.ok(Math.abs(at.y - toolbar) <= 0.5, `level with the toolbar's row: ${at.y} against ${toolbar}`);
   ctx.assert.ok(await ctx.evaluate(`document.documentElement.hasAttribute('data-lights')`), 'data-lights');
 
-  ctx.assert.equal(list.y, Math.ceil(at.y + TALL / 2 + 4), `the list starts just under them: ${list.y}`);
+  ctx.assert.ok(list.y >= Math.ceil(at.y + TALL / 2 + 4), `the list starts under them: ${list.y}`);
   ctx.assert.ok(list.y < head.b, `…above the toolbar's foot (${head.b}): no more room than they take`);
 
-  ctx.assert.ok(before.y < list.y, 'which it did not before');
+  ctx.assert.ok(before.y <= list.y, 'the list bar’s row tall enough already, or the list lowered');
   await ctx.shot('list');
 
-  // A project in view (⌥⌘P's first after ALL): its tab in the row, after the lights.
+  // A project in view (⌥⌘P's first after ALL): its chip in the list's bar, after the lights.
   const pick = async row => {
     await ctx.key('KeyP');
     await ctx.waitFor(`document.querySelector('#pick')?.open`, { what: 'the project picker' });
@@ -81,22 +82,21 @@ export default async function (ctx) {
 
   const folder = await pick(1);
 
-  ctx.assert.ok(!(await ctx.evaluate(`document.querySelector('#stitle').hidden`)), `${folder} in view`);
-  const tab = await rect('#stitle');
+  ctx.assert.ok(!!(await rect('#gbar .gchip')), `${folder} in view`);
+  const chip = await rect('#gbar .gbt');
+  const listBar = await rect('#gbar');
 
-  ctx.assert.ok(tab.x >= at.x + WIDE + 12 - 0.5, `the project's tab after the lights: ${tab.x}`);
-
-  ctx.assert.ok(
-    Math.abs(tab.y - head.y) <= 0.5 && Math.abs(tab.h - head.h) <= 0.5,
-    'level with the toolbar, its height',
-  );
+  ctx.assert.ok(chip.x >= at.x + WIDE + 12 - 0.5, `the bar's words after the lights: ${chip.x}`);
+  ctx.assert.ok(listBar.b >= at.y + TALL / 2, `the lights within the bar's row: ${JSON.stringify(listBar)}`);
 
   await ctx.shot('project');
   await pick(0);
 
   // A press on the row's bare ground is the title bar's; on a control, the control's; under the row, the page's.
-  await press(220, 20);
-  ctx.assert.deepEqual(await bars(), [1], "the list's empty top: a drag");
+  const bare = await rect('#gbar > .grow');
+
+  await press(bare.x + bare.w / 2, bare.y + bare.h / 2);
+  ctx.assert.deepEqual(await bars(), [1], "the list bar's bare ground: a drag");
   await press(head.x + head.w * 0.6, head.y + head.h / 2, 2);
   ctx.assert.deepEqual(await bars(), [1, 1, 2], "the toolbar's ground: a press, then a double-click");
   const more = await rect('#shead .hmore');

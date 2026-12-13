@@ -58,7 +58,7 @@ export default async function (ctx) {
     return { notch: main.classList.contains('notch'), top: main.style.getPropertyValue('--notch-top'),
       listPad: list.classList.contains('npad'), chatPad: chat.classList.contains('npad'), hole: head.classList.contains('hole'),
       listRight: Math.round(list.getBoundingClientRect().right), headLeft: Math.round(head.getBoundingClientRect().left),
-      listPad0: parseFloat(getComputedStyle(document.querySelector('#slist')).paddingTop), cardTop: Math.round(document.querySelector('#slist > .card')?.getBoundingClientRect().top ?? -1),
+      listPad0: parseFloat(getComputedStyle(document.querySelector('#gbar')).marginTop) + parseFloat(getComputedStyle(document.querySelector('#slist')).paddingTop), cardTop: Math.round(document.querySelector('#slist > .card')?.getBoundingClientRect().top ?? -1),
       headPad: parseFloat(getComputedStyle(head).paddingTop), h2Right: Math.round(h2.getBoundingClientRect().right), h2Flex: h2.style.flex,
       afterLeft: after ? Math.round(after.getBoundingClientRect().left) : null, afterTop: after ? Math.round(after.getBoundingClientRect().top) : null,
       underHousing: parts.filter(under).map(el => el.textContent.trim().slice(0, 30)),

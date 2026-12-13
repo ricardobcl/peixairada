@@ -10,7 +10,7 @@
 // file as the board has it. A half the family has from the board's own, changed, is the family's (2026-11-29). The grid
 // closed before a Duplicate is answered leaves the board on what is worn (2026-12-02). A name of forty letters
 // duplicated twice: each copy's name cut to leave its suffix room (2026-12-03).
-export const meta = { server: true, fixture: 'auto', prefs: { skinFollow: false, look: 'dark' } };
+export const meta = { server: true, fixture: 'auto', prefs: { theme: 'own', skinFollow: false, look: 'dark' } };
 
 // a dark half as Ghostty writes it
 const HARBOUR = `# Harbour
@@ -60,11 +60,13 @@ export default async function (ctx) {
   const tile = name =>
     `[...document.querySelectorAll('#themegrid .tw')].find(w => w.querySelector('.nmt').textContent === ${JSON.stringify(name)})`;
 
-  // the mouse's own press, so focus and the grid's mousedown are the page's
+  // the mouse's own press, so focus and the grid's mousedown are the page's — on what is scrolled into sight first, as a
+  // hand would: the grid opens scrolled to the theme worn, and a tile above it (Yours, over Matte Black's row) is out
+  // of the grid's box, where a press lands on the dialog
   const press = async (el, button = 'left') => {
     const at = JSON.parse(
       await ctx.evaluate(
-        `(r => JSON.stringify({ x: Math.round(r.left + r.width / 2), y: Math.round(r.top + r.height / 2) }))((${el}).getBoundingClientRect())`,
+        `(node => { node.scrollIntoView({ block: 'nearest', behavior: 'instant' }); const r = node.getBoundingClientRect(); return JSON.stringify({ x: Math.round(r.left + r.width / 2), y: Math.round(r.top + r.height / 2) }); })(${el})`,
       ),
     );
 

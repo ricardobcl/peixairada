@@ -25,7 +25,7 @@ const BLUE = '#3b7ddd';
 
 mkdirSync(cwd, { recursive: true });
 
-export const meta = { server: true, fixture: 'auto', prefs: { skinFollow: false, look: 'dark' } }; // the board's own, dark: the harness follows the system
+export const meta = { server: true, fixture: 'auto', prefs: { theme: 'own', skinFollow: false, look: 'dark' } }; // the board's own, dark: the harness follows the system and wears Graphite
 
 export default async function (ctx) {
   const out = {};

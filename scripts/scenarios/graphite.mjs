@@ -3,7 +3,7 @@
 // own words, the rail's Home marked — ; a value in the properties opening its menu, the project's narrowing the list
 // to a chip, kept as a view on the rail; a tick's place saying Done · Undo, and Undo bringing the chat back; the
 // Display menu pressing the settings' own controls and staying up; a chat's checklist from its transcript in its glyph
-// and its properties; and none of it under another theme. After its reviews, the same day: a muted chat is in no
+// and its properties; and all of it under another theme too, Graphite being the board's look. After its reviews, the same day: a muted chat is in no
 // count; Chats is every chat and shows the list; Undo gives back a chat still running, pulls no one back who went
 // elsewhere and has its line when the ticked card stood alone; the glyph is still under reduced motion. A new chat is
 // the bar's +, no place on the rail (2026-12-13). The state glyphs one set (2026-12-13): a row's, its lane head's and
@@ -472,16 +472,16 @@ export default async function (ctx) {
       what: 'the plan in its properties',
     });
 
-    // another theme: none of it
+    // another theme: all of it, in that theme's colours (Graphite is the board's look, 2026-12-13)
     await board({ theme: 'own' });
-    for (const sel of ['#gbar', '#rail', '#props']) ctx.assert.equal(await shown(sel), false, `${sel} is Graphite’s`);
-    ctx.assert.equal(await shown('#fBtn'), true, 'the funnel is back');
+    for (const sel of ['#gbar', '#rail']) ctx.assert.equal(await shown(sel), true, `${sel} under any theme`);
+    ctx.assert.equal(await shown('#fBtn'), false, 'the funnel the bar’s still');
     ctx.assert.ok((await count('#slist > .gsep.lane')) > 0, 'the lanes as ever');
 
     ctx.assert.equal(
       await run(`document.querySelector(${JSON.stringify(card)}).classList.contains('plan')`),
-      false,
-      'nor a plan in a card’s markup',
+      true,
+      'and a plan in a card’s markup',
     );
 
     return { ok: true, home: rows };

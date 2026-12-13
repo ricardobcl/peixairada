@@ -1,9 +1,12 @@
-// A project in view is unmistakable, and easy to leave (2026-11-04, round XXV). What this checks: nothing at all on ALL; on a
-// project the list's own tab, level with the chat's toolbar and on the cards' edges, says its name, how many of how many and
-// Show all, the cards sliding by its height; a question elsewhere is counted on the way out, and a click goes to it; narrow,
-// the count gives way first and a long name fades, Show all whole; no ground takes its colour;
-// the toolbar's tab solid with the funnel while on, a named project's too; the list ends on what is hidden; ⌥⌘P ⌥⌘P lets go and
-// comes back, a card's menu too, and a card double-clicked; a chat from elsewhere lets it go; its tab flies, and waves when left on; at the notch it stays level with the toolbar.
+// A project in view is unmistakable, and easy to leave (2026-11-04, round XXV). Since 2026-12-13 (Graphite's look) the
+// project in view is a chip in the list's bar (#gbar), where the list's own tab (#stitle, the cue) was. What this checks:
+// no chip on ALL; on a project the chip says its name, its square, the bar how many, and its × lets go; the bar holds its
+// row on ALL too, so nothing slides; a chat from elsewhere lets it go; narrow, a long name is cut and the × stays whole;
+// no ground takes its colour; the toolbar's project in ink with the funnel while on, a named project's too; the list ends
+// on what is hidden; ⌥⌘P ⌥⌘P lets go and comes back, a card's menu too, and a card double-clicked; under the housing the
+// bar keeps below its strip. What the cue alone did went with it: how many of how many, a question elsewhere counted on
+// its way out, its level with the toolbar and the cards' edges, its flight and its wave, and Show all handing the keys
+// to the list.
 import { spawn } from 'node:child_process';
 import { realpathSync } from 'node:fs';
 import { join } from 'node:path';
@@ -20,20 +23,17 @@ export default async function (ctx) {
 
   const LONG = 'a-very-long-project-name-that-goes-on-and-on-and-on';
 
-  const near = (actual, expected, what, by = 1.5) =>
-    ctx.assert.ok(Math.abs(actual - expected) <= by, `${what}: ${actual} against ${expected}`);
-
+  // the bar's project chip, null on ALL: its name, its square, the bar's count, and where the chip, its × and the bar are
   const cue = () =>
-    ctx.evaluate(`(() => { const c = document.querySelector('#stitle'); if (c.hidden) return null;
+    ctx.evaluate(`(() => { const t = document.querySelector('#gbar .gct[data-bar="project"]'); if (!t) return null;
     const box = e => { if (!e || !e.getClientRects().length) return null; const b = e.getBoundingClientRect(); return { l: b.left, r: b.right, t: b.top, b: b.bottom, h: b.height, w: b.width }; };
-    const words = e => { const g = document.createRange(); g.selectNodeContents(e); return box(g); };
-    const n = c.querySelector('.t .n');
-    return { name: n.textContent, count: c.querySelector('.cn').textContent, shown: !!box(c.querySelector('.cn')), way: c.querySelector('.out').textContent, box: box(c), tab: box(c.querySelector('.t')), words: words(n), wholeName: n.scrollWidth <= n.clientWidth, sx: box(c.querySelector('.sx')), out: box(c.querySelector('.out')), fits: c.scrollWidth <= c.clientWidth };
+    const bar = document.querySelector('#gbar');
+    return { name: t.textContent, square: !!t.querySelector('.gppj'), count: document.querySelector('#gbar .gbn').textContent, box: box(bar), chip: box(t.closest('.gchip')), wholeName: (n => n.scrollWidth <= n.clientWidth)(t.querySelector('.gcn') || t), sx: box(document.querySelector('#gbar .gcx[data-x="project"]')), fits: bar.scrollWidth <= bar.clientWidth };
   })()`);
 
-  const head = () =>
+  const barBox = () =>
     ctx.evaluate(
-      `(() => { const h = document.querySelector('#shead').getBoundingClientRect(), t = document.createRange(); t.selectNodeContents(document.querySelector('#shead h2 .t')); const r = t.getBoundingClientRect(); return { t: h.top, b: h.bottom, mid: (r.top + r.bottom) / 2 }; })()`,
+      `(b => ({ t: b.top, b: b.bottom, l: b.left, r: b.right }))(document.querySelector('#gbar').getBoundingClientRect())`,
     );
 
   const pick = async name => {
@@ -50,7 +50,7 @@ export default async function (ctx) {
   const project = () => ctx.evaluate(`window.peix.prefs().project.split('/').pop()`);
 
   const showAll = async () => {
-    await ctx.evaluate(`document.querySelector('#stitle .sx').click()`);
+    await ctx.evaluate(`document.querySelector('#gbar .gcx[data-x="project"]').click()`);
     await ctx.settle();
   };
 
@@ -104,76 +104,67 @@ export default async function (ctx) {
     await ctx.settle();
 
     // nothing on ALL
-    ctx.assert.equal(await cue(), null, 'ALL says nothing');
+    ctx.assert.equal(await cue(), null, 'ALL has no chip');
+    const allBar = await barBox();
     const notDone = await ctx.evaluate(`window.peix.sessions().filter(s => !s.done).length`);
 
-    // the list's own tab, level with the toolbar, on the cards' edges
-    await pick('shop');
+    ctx.assert.equal(
+      await ctx.evaluate(`document.querySelector('#gbar .gbn').textContent`),
+      String(notDone),
+      'the bar counts every chat not done',
+    );
 
+    // the bar's chip: its name whole and its square, the bar counting the project's chats, a × to let go
+    await pick('shop');
     const reading = (out.cue = await cue());
-    const toolbar = await head();
 
     ctx.assert.deepEqual(
-      [reading.name, reading.count, reading.way],
-      ['shop', `2 of ${notDone}`, '1 asking·Show all'],
-      'its name, how many of how many, and the way out in words',
+      [reading.name, reading.square, reading.count],
+      ['shop', true, '2'],
+      `its name and square, and how many: ${JSON.stringify(reading)}`,
     );
 
-    near(reading.box.t, toolbar.t, 'level with the toolbar: its top');
-    near(reading.box.b, toolbar.b, 'and its foot');
-    near((reading.words.t + reading.words.b) / 2, toolbar.mid, 'its words level with the title');
-
-    const row = await ctx.evaluate(
-      `(() => { const c = document.querySelector('#slist > .card'), b = c.getBoundingClientRect(), g = document.createRange(); g.selectNodeContents(c.querySelector('.title')); return { l: b.left, r: b.right, words: g.getBoundingClientRect().left }; })()`,
-    );
-
-    near(reading.tab.l, row.l, "the tab on the cards' left edge");
-    near(reading.out.r, row.r, 'the way out on their right');
-    near(reading.words.l, row.words, "its words on the title's edge");
+    ctx.assert.equal(reading.wholeName, true, `a short name whole at the list's own width: ${JSON.stringify(reading)}`);
 
     ctx.assert.ok(
-      reading.sx.h >= 24 && reading.sx.w >= 24,
-      `the way out a target of 24 px at least: ${reading.sx.w} × ${reading.sx.h}`,
+      reading.chip.t >= reading.box.t && reading.chip.b <= reading.box.b && reading.sx.r <= reading.box.r,
+      `the chip and its × in the bar: ${JSON.stringify(reading)}`,
     );
+
+    ctx.assert.ok(reading.sx.h >= 24 && reading.sx.w >= 22, `the × a target: ${reading.sx.w} × ${reading.sx.h}`);
+
+    // the bar is there on ALL too, so a project in view moves nothing
+    ctx.assert.deepEqual(reading.box, { ...allBar, h: reading.box.h, w: reading.box.w }, 'the bar where it was');
 
     ctx.assert.equal(
       await ctx.evaluate(`!!document.querySelector('#slist > .gsep.lane[data-away]')`),
       false,
-      'no line over the lanes: the count is on the way out',
+      'no line over the lanes',
     );
 
     await ctx.shot('project-filter-light');
-
-    // the list keeps the cue's row, the first card under it: the cards slide by its height
     await showAll();
-    ctx.assert.equal(await cue(), null, 'Show all: nothing again');
+    ctx.assert.equal(await cue(), null, 'its ×: no chip again');
     const n0 = (await ctx.peix('motion()')).length;
 
+    // …the card on top stays where it was (the cue's row pushed it down by its height)
     await pick('other');
     out.slide = (await ctx.peix('motion()')).slice(n0).find(move => move.id === asker.id && move.kind === 'flip');
-
-    ctx.assert.ok(
-      out.slide && out.slide.dy <= -40,
-      `the card on top slides down by the cue's height: ${JSON.stringify(out.slide)}`,
-    );
-
-    ctx.assert.equal((await cue()).way, 'Show all', 'no question outside it: no count');
+    ctx.assert.ok(!out.slide || out.slide.dy === 0, `the card on top does not slide: ${JSON.stringify(out.slide)}`);
     await showAll();
 
-    // a question elsewhere: the count goes to it
+    // a chat from another project lets the filter go: it never takes a value you did not give it, and ⌥⌘P ⌥⌘P brings it back
     await pick('shop');
-    await ctx.evaluate(`document.querySelector('#stitle .ask').click()`);
-    await ctx.waitFor(`window.peix.state().current === ${JSON.stringify(asker.id)}`, { what: 'the question opened' });
+    await ctx.openChat(asker.id);
     await ctx.settle();
 
-    // …and a chat from another project lets the filter go: it never takes a value you did not give it, and ⌥⌘P ⌥⌘P brings it back
     ctx.assert.equal(
       await project(),
       'all',
       'opening a chat elsewhere lets go to ALL, the filter not moving to its folder',
     );
 
-    ctx.assert.equal(await cue(), null, 'and the cue leaves');
+    ctx.assert.equal(await cue(), null, 'and the chip leaves');
 
     ctx.assert.equal(
       await ctx.evaluate(`window.peix.prefs().lastProject.split('/').pop()`),
@@ -181,14 +172,18 @@ export default async function (ctx) {
       'the project last in view is kept',
     );
 
-    // narrow: the count first, a long name fades, Show all whole
+    // narrow: a long name is cut, the × whole in the bar
     await ctx.evaluate(`document.querySelector('#sessions').style.width = '300px'`);
     await pick(LONG);
     const narrow = (out.narrow = await cue());
 
-    ctx.assert.equal(narrow.shown, false, 'the count gives way first');
-    ctx.assert.equal(narrow.wholeName, false, 'a long name ends in …');
-    ctx.assert.ok(narrow.fits && narrow.sx.r <= narrow.box.r + 0.5, `Show all whole: ${JSON.stringify(narrow)}`);
+    ctx.assert.equal(narrow.wholeName, false, 'a long name is cut');
+
+    ctx.assert.ok(
+      narrow.fits && narrow.sx.w >= 22 && narrow.sx.r <= narrow.box.r + 0.5,
+      `its × whole: ${JSON.stringify(narrow)}`,
+    );
+
     await showAll();
     await ctx.evaluate(`document.querySelector('#sessions').style.width = '417px'`);
 
@@ -205,8 +200,9 @@ export default async function (ctx) {
     ctx.assert.deepEqual((out.scoped = await grounds()), plain, 'a project in view takes no colour on any ground');
     await showAll();
 
-    // the toolbar's tab says it: the funnel under the pointer, solid with the funnel kept while on, a click lets go; another
-    // project in view says nothing there, and a click narrows to its own; a named project holding the chat is on too
+    // the toolbar's project says it: the funnel under the pointer, kept while on, and the name in ink, not the muted grey
+    // (Graphite's: no ground at rest or on; solid, its words white, before); a click lets go; another project in view says
+    // nothing there, and a click narrows to its own; a named project holding the chat is on too
     const tb = () =>
       ctx.evaluate(
         `(r => { const st = getComputedStyle(r), f = getComputedStyle(r.querySelector('.fun')); return { on: r.classList.contains('on'), ink: st.color, ground: st.backgroundColor, fun: f.opacity, line: st.textDecorationLine }; })(document.querySelector('#shead .repo'))`,
@@ -221,13 +217,14 @@ export default async function (ctx) {
     await ctx.settle();
     const on = (out.tabOn = await tb());
 
+    const ink = await ctx.evaluate(`getComputedStyle(document.querySelector('#shead h2')).color`);
+
     ctx.assert.deepEqual(
-      [on.on, on.ink, on.fun, on.line],
-      [true, 'rgb(255, 255, 255)', '1', 'none'],
-      'on: solid, its words white, the funnel kept, no underline',
+      [on.on, on.fun, on.line, off.ink !== ink, on.ink],
+      [true, '1', 'none', true, ink],
+      `on: the funnel kept, no underline, its words from grey to ink: ${JSON.stringify({ off, on, ink })}`,
     );
 
-    ctx.assert.notEqual(on.ground, off.ground, 'and its ground changed');
     ctx.assert.equal(await project(), 'shop', 'the click narrowed to it');
     await ctx.evaluate(`document.querySelector('#shead .repo').click()`);
     await ctx.settle();
@@ -385,145 +382,15 @@ export default async function (ctx) {
     await twice(first.id);
     ctx.assert.equal(await project(), 'all', 'again, every project');
 
-    // the tab flies up with the filter and back without it, by a stand-in that leaves nothing behind; switching projects does not
+    // at the notch: the housing over the list, the bar under its strip
+    await pick('shop');
     await ctx.openChat(first.id);
-    await ctx.settle();
-
-    const cueMoves = async fn => {
-      const before = (await ctx.peix('motion()')).length;
-
-      await fn();
-
-      const stand = await ctx.evaluate(`!!document.querySelector('.tabfly')`);
-      const hidden = await ctx.evaluate(`document.querySelector('#stitle .t')?.style.visibility || ''`);
-
-      await ctx.settle();
-      return {
-        kinds: (await ctx.peix('motion()'))
-          .slice(before)
-          .filter(move => move.id === 'cue')
-          .map(move => move.kind),
-        stand,
-        hidden,
-        left: await ctx.evaluate(`!!document.querySelector('.tabfly')`),
-        after: await ctx.evaluate(`document.querySelector('#stitle .t')?.style.visibility || ''`),
-      };
-    };
-
-    ctx.assert.deepEqual(
-      (out.flyUp = await cueMoves(() => ctx.evaluate(`document.querySelector('#shead .repo').click()`))),
-      { kinds: ['flyup'], stand: true, hidden: 'hidden', left: false, after: '' },
-      "on: the open card's tab flies up, the cue's own hidden till it lands",
-    );
-
-    ctx.assert.deepEqual(
-      (
-        await cueMoves(async () => {
-          await ctx.key('KeyP');
-          await ctx.sleep(120);
-
-          await ctx.evaluate(
-            `(() => { const q = document.querySelector('#pickq'); q.value = 'other'; q.dispatchEvent(new Event('input')); q.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })); })()`,
-          );
-        })
-      ).kinds,
-      [],
-      'another project: the cue is there already, no flight',
-    );
-
-    await ctx.evaluate(`document.querySelector('#shead .repo').click()`);
-    await ctx.settle();
-
-    ctx.assert.deepEqual(
-      (out.flyBack = await cueMoves(() => ctx.evaluate(`document.querySelector('#stitle .sx').click()`))),
-      { kinds: ['flyback'], stand: true, hidden: '', left: false, after: '' },
-      'Show all: it goes back down',
-    );
-
-    // left on, it waves once on coming back from away, and on launch; not on a short look away, nor with nothing on
-    await pick('shop');
-
-    const waves = async fn => {
-      const before = (await ctx.peix('motion()')).length;
-
-      await fn();
-      await ctx.sleep(700);
-      return (await ctx.peix('motion()')).slice(before).filter(move => move.kind === 'wave').length;
-    };
-
-    const OUT = await ctx.evaluate(`Date.now() - 3 * 3600_000`);
-
-    ctx.assert.equal(
-      await waves(() => ctx.evaluate(`window.peixFront(false, Date.now() - 1000); window.peixFront(true)`)),
-      0,
-      'a short look away: nothing',
-    );
-
-    ctx.assert.equal(
-      await waves(() => ctx.evaluate(`window.peixFront(false, ${OUT}); window.peixFront(true)`)),
-      1,
-      'back from away: it waves',
-    );
-
-    await ctx.reload();
-    await ctx.sleep(900);
-
-    ctx.assert.ok(
-      (await ctx.peix('motion()')).some(move => move.id === 'cue' && move.kind === 'wave'),
-      'and on launch',
-    );
-
-    await ctx.settle();
-    await ctx.evaluate(`document.querySelector('#stitle .sx').click()`);
-    await ctx.settle();
-
-    ctx.assert.equal(
-      await waves(() => ctx.evaluate(`window.peixFront(false, ${OUT}); window.peixFront(true)`)),
-      0,
-      'nothing on ALL',
-    );
-
-    // Show all by the keys hands them to the list; by the mouse it leaves them where they are
-    await pick('shop');
-    await ctx.evaluate(`document.querySelector('#stitle .sx').focus(); document.querySelector('#stitle .sx').click()`);
-    await ctx.settle();
-
-    ctx.assert.equal(
-      await ctx.evaluate(`document.activeElement?.id`),
-      'slist',
-      'the keys go to the list, the button gone',
-    );
-
-    await pick('shop');
-
-    ctx.assert.equal(
-      await ctx.evaluate(
-        `(b => !b.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true })))(document.querySelector('#stitle .sx'))`,
-      ),
-      true,
-      'a press takes no keys',
-    );
-
-    await showAll();
-
-    // at the notch: lowered with the toolbar, level with it; the list under the housing, under its strip
-    await pick('shop');
-    await ctx.evaluate(`window.peixFill(true, { top: 32, left: 500, right: 700 })`);
-    await ctx.settle();
-    await ctx.sleep(200);
-
-    const nc = await cue();
-    const nh = await head();
-
-    ctx.assert.ok(nh.b - nh.t > 60, `the toolbar lowered: ${JSON.stringify(nh)}`);
-    near(nc.box.b, nh.b, "at the notch, its foot the toolbar's");
-    near((nc.words.t + nc.words.b) / 2, nh.mid, 'its words level with the title', 2);
     await ctx.evaluate(`window.peixFill(true, { top: 32, left: 100, right: 300 })`);
     await ctx.settle();
     await ctx.sleep(200);
-    const nl = await cue();
+    const nl = (out.notch = await cue());
 
-    ctx.assert.ok(nl.box.t >= 32, `under the housing, under its strip: ${nl.box.t}`);
+    ctx.assert.ok(nl.box.t >= 32, `under the housing, under its strip: ${JSON.stringify(nl)}`);
     await ctx.evaluate(`window.peixFill(false, null)`);
     await ctx.settle();
     return out;

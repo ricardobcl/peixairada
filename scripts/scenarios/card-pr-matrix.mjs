@@ -4,12 +4,13 @@
 // an open PR named in another order than GitHub updated them; one on thirty. What this checks: a square a PR in its
 // state's colour, a draft hollow, in stack order, a stack's joined by a line and a PR on its own apart, 9 px however
 // many and nothing round any (2026-11-01, later); the number the PR at your move's in the accent — else the one GitHub
-// updated last's (updatedAt) in ink; past the row's room the squares scrolling in their box — the numbered one in
-// sight, the end with more faded, a wheel moving them and not the number, the project's name whole; no tooltip of the
-// system's, but a square's card under the pointer (its repo and state, number and title, CI, place in the stack, whose
-// move), coming on a spring with the square lifted, going from square to square, the number's its PR's; a square's
-// click (its PR) and its right-click menu; the pointer at rest on the card bringing up every PR with its title, a
-// stack's rows together — not at once, and gone for a square's card. And none with the PRs left off the cards.
+// updated last's (updatedAt) in the ink the list's marks share; past the row's room the squares scrolling in their
+// box — the numbered one in sight, the end with more faded, a wheel moving them and not the number, the project's name
+// whole; no tooltip of the system's, but a square's card under the pointer (its repo and state, number and title, CI,
+// place in the stack, whose move), coming on a spring with the square lifted, going from square to square, the
+// number's its PR's; a square's click (its PR) and its right-click menu; the pointer at rest on the card bringing up
+// every PR with its title, a stack's rows together — not at once, and gone for a square's card. And none with the PRs
+// left off the cards.
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -210,13 +211,17 @@ export default async function (ctx) {
       )
       .then(JSON.parse);
 
-  const accent = await ctx.evaluate(
-    `(e => { e.style.color = 'var(--mxyou)'; document.querySelector('#slist .tmx').append(e); const c = getComputedStyle(e).color; e.remove(); return c; })(document.createElement('i'))`,
-  ); // the accent towards the ink (--mxyou)
+  // the list's marks in one ink, your move alone the accent (graphite.css): the accent towards the ink, 4.5:1 in either
+  // half; any other number a step from the muted towards the ink
+  const tone = css =>
+    ctx.evaluate(
+      `(e => { e.style.color = ${JSON.stringify(css)}; document.querySelector('#slist .tmx').append(e); const c = getComputedStyle(e).color; e.remove(); return c; })(document.createElement('i'))`,
+    );
 
-  const ink = await ctx.evaluate(`getComputedStyle(document.body).color`);
+  const accent = await tone('color-mix(in srgb, var(--accent) 70%, var(--ink))');
+  const ink = await tone('color-mix(in srgb, var(--muted) 80%, var(--ink))');
 
-  ctx.assert.notEqual(accent, ink, 'the move’s colour is not the ink');
+  ctx.assert.notEqual(accent, ink, 'the move’s colour is not the marks’ ink');
 
   out.stack = await look(stack.id);
 
@@ -255,7 +260,7 @@ export default async function (ctx) {
   ctx.assert.deepEqual(
     [out.lone.num, out.lone.you, out.lone.ink, out.lone.squares],
     ['#21', false, ink, ['#21:open*']],
-    'a lone PR: its number in ink',
+    'a lone PR: its number in the marks’ ink',
   );
 
   out.upd = await look(upd.id);

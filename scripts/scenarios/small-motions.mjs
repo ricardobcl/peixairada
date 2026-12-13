@@ -1,6 +1,9 @@
 // The small motions of 2026-10-11 (the third studies, 1–28), one section each, on the auto fixture's two chats. What
 // is checked is what each one promises a hand would see: a press dips, a count rolls, a moment plays once — read off
-// computed styles and the page's own motion log, since a 200 ms move is over before a screenshot would catch it.
+// computed styles and the page's own motion log, since a 200 ms move is over before a screenshot would catch it. On
+// Graphite's parts since 2026-12-13, the status bar's magnifier, connection fish and the list's search box being out: a
+// control pressed is a lane's head and the rail's Find; the fish that goes belly-up is the rail's (a turn of its scale,
+// not the bar's bellyup and bellyback, which no part draws now); the list is emptied by the bar's Filter, not a search.
 export const meta = { server: true, fixture: 'auto' };
 
 const at = sel =>
@@ -68,21 +71,28 @@ export default async function (ctx) {
   const held = sel =>
     `(e => { e.getAnimations().forEach(a => { try { a.finish(); } catch { /* an endless one cannot finish: left where it stands */ } }); return getComputedStyle(e).scale; })(document.querySelector(${JSON.stringify(sel)}))`;
 
+  // a lane's head is a control of the press rule's (card-marks.css); the rail's Find, where the status bar's magnifier
+  // went, dips by the rail's own, deeper
+  const LANE_HEAD = '#slist > .gsep.lane[data-lane]';
+  const FIND = '#rail [data-code="KeyK"]';
+
   out.press = {
     card: await press('#slist > .card .title', held('#slist > .card')),
-    chip: await press('#qBtn', held('#qBtn')), // the magnifier (a state chip until 2026-10-11, later, when they went)
+    lane: await press(LANE_HEAD, held(LANE_HEAD)),
+    find: await press(FIND, held(FIND)),
     tick: await press(
       '#slist > .card .top .act',
       `[${held('#slist > .card')}, ${held('#slist > .card .top .act')}]`,
       '#slist > .card .title',
     ),
-    after: await ctx.evaluate(held('#qBtn')),
+    after: await ctx.evaluate(`[${held(LANE_HEAD)}, ${held(FIND)}]`),
   };
 
   ctx.assert.equal(out.press.card, '0.99', 'a card held down dips to 99 %');
-  ctx.assert.equal(out.press.chip, '0.97', 'a chip held down dips to 97 %');
+  ctx.assert.equal(out.press.lane, '0.97', 'a control held down dips to 97 %');
+  ctx.assert.equal(out.press.find, '0.94', 'a button of the rail to 94 %');
   ctx.assert.deepEqual(out.press.tick, ['none', '0.97'], 'the ✓ dips, the card under it does not');
-  ctx.assert.equal(out.press.after, 'none', 'and springs back on release');
+  ctx.assert.deepEqual(out.press.after, ['none', 'none'], 'and springs back on release');
 
   // ---- 3 · a count rolls: tick a chat done and the Ready lane's count slides to its new value, reading as the number
   // throughout ----
@@ -225,29 +235,38 @@ export default async function (ctx) {
   await ctx.key('ArrowDown');
   await ctx.settle();
 
-  // ---- 20 · the fish belly-up: the stream down, the status bar's fish floats belly-up; back, it flips
-  // over and wiggles ----
+  // ---- 20 · the fish belly-up: the stream down, the rail's fish (the link to the server since the status bar's went)
+  // turns belly-up; back, it flips over — each a transition of its `scale`, heard as it starts ----
+  const FISH = '#rail .rlogo';
+
+  await ctx.evaluate(
+    `(svg => { window.__flips = []; svg.addEventListener('transitionrun', event => window.__flips.push(event.propertyName + ':' + svg.parentElement.dataset.link)); })(document.querySelector('${FISH} svg'))`,
+  );
+
+  ctx.assert.equal(await ctx.evaluate(`document.querySelector('${FISH}').dataset.link`), 'on', 'linked to begin with');
   const restarting = ctx.server.restart();
 
-  await ctx.waitFor(`document.querySelector('#sbar .conn')?.classList.contains('off')`, {
+  await ctx.waitFor(`document.querySelector('${FISH}').dataset.link === 'off'`, {
     what: 'the stream down',
     timeout: 10_000,
   });
 
-  out.belly = await ctx.evaluate(`getComputedStyle(document.querySelector('#sbar .conn .logo .fishg')).animationName`);
-  ctx.assert.equal(out.belly, 'bellyup', 'belly-up in the bar');
+  // its turn is heard on the frame after it starts, so before the read that finishes it
+  await ctx.waitFor(`window.__flips.includes('scale:off')`, { what: 'the fish turning', timeout: 3000 });
+  out.belly = await ctx.evaluate(held(`${FISH} svg`));
+  ctx.assert.equal(out.belly, '1 -1', 'belly-up on the rail');
   await restarting;
 
-  await ctx.waitFor(`window.peix.motion().some(m => m.kind === 'fishback')`, {
-    what: 'the fish flipped back',
+  await ctx.waitFor(`document.querySelector('${FISH}').dataset.link === 'on'`, {
+    what: 'the stream back',
     timeout: 15_000,
   });
 
-  ctx.assert.equal(
-    await ctx.evaluate(`getComputedStyle(document.querySelector('#sbar .conn .logo .fishg')).animationName`),
-    'bellyback',
-    'it flips over',
-  );
+  await ctx.waitFor(`window.__flips.includes('scale:on')`, { what: 'the fish turning over', timeout: 3000 });
+  out.back = await ctx.evaluate(held(`${FISH} svg`));
+  out.flips = await ctx.evaluate(`window.__flips`);
+  ctx.assert.equal(out.back, 'none', 'right way up again');
+  ctx.assert.deepEqual(out.flips, ['scale:off', 'scale:on'], 'turned over each way, not set');
 
   // ---- 21 · the fish in the status bar: nothing at work, it still swims, at half the pace, back and forth in its lane
   // (2026-10-11, later: it stopped before, and went off one side to come back on the other) ----
@@ -370,16 +389,30 @@ export default async function (ctx) {
     `a burp after every third: ${JSON.stringify(out.burp)}`,
   );
 
-  // ---- 22 · an empty list is the fish, resting, and the way to fill it ----
-  await ctx.fill('#q', 'zzqqxx');
+  // ---- 22 · an empty list is the fish, resting, and the way to fill it: the list bar's Filter narrowed to New replies,
+  // which neither chat has once both were opened (the search box that emptied it before is not Graphite's) ----
+  await ctx.evaluate(`document.querySelector('#gbar [data-bar="add"]').click()`);
+
+  await ctx.waitFor(
+    `[...document.querySelectorAll('#ctxm button')].some(row => row.textContent.startsWith('New replies'))`,
+    {
+      what: 'the Filter menu',
+    },
+  );
+
+  await ctx.evaluate(
+    `[...document.querySelectorAll('#ctxm button')].find(row => row.textContent.startsWith('New replies')).click()`,
+  );
+
   await ctx.waitFor(`!!document.querySelector('#slist > .none .nfish svg')`, { what: "the empty list's fish" });
 
   out.empty = await ctx.evaluate(
     `[...document.querySelectorAll('#slist > .none > b, #slist > .none > span:not(.nfish)')].map(e => e.textContent)`,
   );
 
-  ctx.assert.deepEqual(out.empty, ['Nothing matches', 'another word, or Esc for every chat']);
-  await ctx.fill('#q', '');
+  ctx.assert.equal(out.empty[0], 'No new replies', 'what is empty');
+  ctx.assert.ok(out.empty[1], `and the way back: ${out.empty[1]}`);
+  await ctx.evaluate(`document.querySelector('#gbar [data-x="filter"]').click()`); // the chip's ×
   await ctx.waitFor(`document.querySelectorAll('#slist > .card').length === 2`, { what: 'the cards back' });
 
   // ---- 24 · a bump where a divider snaps: the list's splitter pulled to its own width (380) snaps there and says so ----

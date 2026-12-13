@@ -1,8 +1,8 @@
-// A card is raised (2026-11-03, round XXII's E4 and H1; the one look since that afternoon): the chat's material a step lower, and under
-// the pointer a card comes up. What this checks: a ground between the frame and the chat and lighter than the frame in both themes, the
-// chat's hairline and a small shadow; a state keeps its own edge (the open row its solid colour, a question its red, a ring no hairline);
-// a card's --side is its ground, for its chips; under the pointer the card rises 1 px and its shadow deepens, its hit area reaching 2 px
-// lower so it does not drop off the pointer; a question keeps still; reduced motion leaves the shadow alone. Shots dark and light.
+// A row is flat (2026-12-13: Graphite, the board's look since; a card was raised from 2026-11-03, round XXII's E4 and
+// H1, to then). What this checks, in both themes: a row at rest has no ground, no hairline, no shadow and no rise, so
+// its --side, for its chips, is the frame it sits on; under the pointer it is lit by a fill at once, and still nothing
+// moves; the open row is a deeper fill, its title in the theme's ink, never its project's colour; a question keeps its
+// red edge and wash, and keeps still under the pointer. Shots dark and light, and under the pointer.
 import { spawn } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -48,106 +48,98 @@ export default async function (ctx) {
     const card = title =>
       `[...document.querySelectorAll('#slist > .card')].find(c => c.querySelector('.title').textContent === '${title}')`;
 
+    // a token as the card resolves it, read off a probe painted in it
+    const token = (title, prop, value) =>
+      ctx.evaluate(
+        `(c => { const p = document.createElement('i'); p.style.${prop} = '${value}'; c.append(p); const v = getComputedStyle(p).${prop}; p.remove(); return v; })(${card(title)})`,
+      );
+
     const look = title =>
       ctx
         .evaluate(
-          `JSON.stringify((c => { const s = getComputedStyle(c), n = document.querySelector('#sessions'), frame = getComputedStyle(n).backgroundColor; return { bg: s.backgroundColor, frame, shadow: s.boxShadow, h: +c.getBoundingClientRect().height.toFixed(2), kept: c.__mark === 1, tr: s.translate }; })(${card(title)}))`,
+          `JSON.stringify((c => { const s = getComputedStyle(c); return { bg: s.backgroundColor, shadow: s.boxShadow, tr: s.translate, title: getComputedStyle(c.querySelector('.title')).color, side: s.getPropertyValue('--side').trim(), frame: s.getPropertyValue('--frame').trim() }; })(${card(title)}))`,
         )
         .then(JSON.parse);
 
-    const lum = async col =>
-      ctx.evaluate(
-        `(() => { const x = document.createElement('canvas').getContext('2d'); x.fillStyle = '${col}'; x.fillRect(0, 0, 1, 1); const d = x.getImageData(0, 0, 1, 1).data; return (d[0] + d[1] + d[2]) / 3; })()`,
-      );
-
-    const none = 'rgba(0, 0, 0, 0)';
-
-    for (const dark of [false, true]) {
-      await ctx.evaluate(
-        `document.documentElement.dataset.theme = '${dark ? 'dark' : 'light'}'; document.documentElement.dataset.frame = '${dark ? 'dark' : 'light'}'`,
-      );
-
-      await ctx.settle();
-      const on = await look('A ready one');
-
-      assert.notEqual(on.bg, none, 'a ground');
-
-      assert.equal(
-        (await lum(on.bg)) > (await lum(on.frame)),
-        true,
-        `${dark ? 'dark' : 'light'}: lighter than the frame (${on.bg} on ${on.frame})`,
-      );
-
-      if (!dark) {
-        assert.equal(
-          (await lum(on.bg)) <
-            (await lum(await ctx.evaluate(`getComputedStyle(document.querySelector('#chat')).backgroundColor`))),
-          true,
-          'and below the chat in the light',
-        );
-      }
-
-      assert.match(on.shadow, /0px 0px 0px 1px/, 'the hairline');
-      await ctx.shot(`raised-${dark ? 'dark' : 'light'}`, { x: 0, y: 0, width: 420, height: 520 });
-    }
-
-    await ctx.evaluate(
-      `document.documentElement.dataset.theme = 'light'; document.documentElement.dataset.frame = 'light'`,
-    );
-
-    await ctx.settle();
-
-    // a state's own edge
-    const open = await look('The open one');
-    const asks = await look('Asking you');
-
-    assert.equal(open.shadow, 'none', 'the open row: its solid colour alone');
-    assert.notEqual(open.bg, (await look('A ready one')).bg, 'solid, not the ground');
-    assert.match(asks.shadow, /inset/, 'a question: its red hairline');
-
-    // the PR chips tint against the card's ground
-    assert.notEqual(
-      await ctx.evaluate(`getComputedStyle(${card('A ready one')}).getPropertyValue('--side').trim()`),
-      await ctx.evaluate(`getComputedStyle(document.querySelector('#sessions')).getPropertyValue('--side').trim()`),
-      "the card's --side is its ground",
-    );
-
-    // under the pointer
     const hover = async title => {
       const point = await ctx.evaluate(
         `(r => ({ x: r.left + r.width / 2, y: r.top + r.height / 2 }))(${card(title)}.getBoundingClientRect())`,
       );
 
       await ctx.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: point.x, y: point.y });
-      await ctx.sleep(450);
     };
 
-    const rest = await look('A ready one');
+    const away = () => ctx.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 900, y: 500 });
+    const none = 'rgba(0, 0, 0, 0)';
 
-    await hover('A ready one');
-    const up = await look('A ready one');
+    // the theme's halves follow the system's appearance (skinFollow, the harness's)
+    const wasDark = await ctx.evaluate(`matchMedia('(prefers-color-scheme: dark)').matches`);
 
-    assert.equal(up.tr, '0px -1px', 'it rises 1 px');
-    assert.notEqual(up.shadow, rest.shadow, 'its shadow deepens');
+    for (const dark of [false, true]) {
+      const name = dark ? 'dark' : 'light';
 
-    out.lip = await ctx.evaluate(
-      `(c => { const b = getComputedStyle(c, '::before'); return { content: b.content, bottom: b.bottom }; })(${card('A ready one')})`,
-    );
+      await ctx.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: name }] });
+      await ctx.waitFor(`document.documentElement.dataset.theme === '${name}'`, { what: `the ${name} half` });
+      await away();
+      await ctx.settle();
 
-    assert.deepEqual(out.lip, { content: '""', bottom: '-2px' }, 'its hit area reaches 2 px lower');
-    await hover('Asking you');
-    assert.equal((await look('Asking you')).tr, 'none', 'a question keeps still');
-    await hover('The open one');
-    assert.notEqual((await look('The open one')).shadow, 'none', 'the open row comes up too');
-    await ctx.shot('raised-hover', { x: 0, y: 0, width: 420, height: 520 });
-    await ctx.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 900, y: 500 });
+      // at rest: nothing but the frame under it
+      const rest = await look('A ready one');
 
-    // reduced motion: the shadow says it, nothing moves
-    await ctx.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });
-    await hover('A ready one');
-    assert.equal((await look('A ready one')).tr, 'none', 'no rise under reduced motion');
-    await ctx.send('Emulation.setEmulatedMedia', { features: [] });
-    await ctx.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 900, y: 500 });
+      assert.equal(rest.bg, none, `${name}: no ground at rest`);
+      assert.equal(rest.shadow, 'none', `${name}: no hairline, no shadow`);
+      assert.equal(rest.tr, 'none', `${name}: no rise`);
+      assert.ok(rest.side && rest.side === rest.frame, `${name}: its --side is the frame (${rest.side})`);
+
+      // the open row: a deeper fill, the theme's ink on it
+      const open = await look('The open one');
+
+      assert.equal(
+        open.bg,
+        await token('The open one', 'backgroundColor', 'var(--g-fill-hi)'),
+        `${name}: the open row's fill`,
+      );
+
+      assert.equal(open.shadow, 'none', `${name}: the open row has no edge`);
+
+      assert.equal(
+        open.title,
+        await token('The open one', 'color', 'var(--ink)'),
+        `${name}: the open row's title in the ink`,
+      );
+
+      // a question: its red edge and its wash
+      const asks = await look('Asking you');
+
+      assert.match(asks.shadow, /inset/, `${name}: a question's red edge`);
+      assert.notEqual(asks.bg, none, `${name}: and its wash`);
+      await ctx.shot(`raised-${name}`, { x: 0, y: 0, width: 420, height: 520 });
+
+      // under the pointer: lit at once, and still
+      await hover('A ready one');
+      const lit = await look('A ready one');
+
+      assert.equal(
+        lit.bg,
+        await token('A ready one', 'backgroundColor', 'var(--g-fill)'),
+        `${name}: lit by a fill at once`,
+      );
+
+      assert.equal(lit.tr, 'none', `${name}: nothing rises`);
+      assert.equal(lit.shadow, 'none', `${name}: no shadow comes`);
+      if (dark) await ctx.shot('raised-hover', { x: 0, y: 0, width: 420, height: 520 });
+
+      await hover('Asking you');
+      out[name] = await look('Asking you');
+      assert.equal(out[name].tr, 'none', `${name}: a question keeps still`);
+      assert.equal(out[name].bg, asks.bg, `${name}: and keeps its wash`);
+    }
+
+    await away();
+
+    await ctx.send('Emulation.setEmulatedMedia', {
+      features: [{ name: 'prefers-color-scheme', value: wasDark ? 'dark' : 'light' }],
+    });
 
     return out;
   } finally {

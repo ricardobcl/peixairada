@@ -1,11 +1,13 @@
 // A project's colour (2026-10-01 as the simple colours' scenario; the switch went on 2026-10-14; the setup's alone since
 // 2026-10-15, Peacock's before). A project with a colour in the setup and three chats in it: one clauding, one asking,
-// one on an open PR with a face and a block of code. What this checks: the cards and the open chat's header wear the
-// project's colour, the list ALL's black, a PR chip its state's green (white on the open row, solid in the project's
-// colour), the code its syntax colours; the setup shows the
-// colour; the chat header's square writes it there, and ⌥-click takes it off. Black still stands out: an open black
-// card's lit colour is a grey on the dark (the sidebar's rows since 2026-11-01: the tag, the open row's tint — the
-// tiles' card ground and the header's black beside the project went with them).
+// one on an open PR with a face and a block of code. What this checks, in Graphite's look (2026-12-13; the rows' tag,
+// the open row and the header wore the colour as a ground before, the ring round a clauding row its light): a row and
+// the open chat's header wear the project's colour in their square alone — the open row lit by a fill, the header on
+// the chat's own ground —, the list ALL's black, a PR chip its state's green, the number and your mark on the open row
+// the theme's ink (white on the solid row before), off it your mark its colour, the code its syntax colours; the setup
+// shows the colour; the chat header's square writes it there, and ⌥-click takes it off. Black still stands out: an open
+// black row's square is a grey on the dark, black on the light (the card's black ground and its grey glow under the
+// pointer went with the rows' grounds).
 import { spawn } from 'node:child_process';
 import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -205,15 +207,14 @@ export default async function (ctx) {
       ctx
         .evaluate(
           `JSON.stringify((() => {
-      const cs = (el, p) => el ? getComputedStyle(el).getPropertyValue(p) : null;
+      const cs = (el, p, pseudo = null) => el ? getComputedStyle(el, pseudo).getPropertyValue(p) : null;
       const card = id => document.querySelector('#slist > .card[data-id="' + id + '"]'), plain = card(${JSON.stringify(onPr.id)});
       return {
         repo: [${JSON.stringify(busy.id)}, ${JSON.stringify(onPr.id)}].map(id => card(id).style.getPropertyValue('--repo')),
         list: document.querySelector('#sessions').style.getPropertyValue('--repo'),
-        tinted: document.querySelector('#chat').classList.contains('tinted'),
-        card: __chroma(cs(card(${JSON.stringify(asking.id)}).querySelector('.top .repo'), 'background-color')),   // a row's project tag
-        open: __chroma(cs(plain, 'background-color')), head: __chroma(cs(document.querySelector('.shead'), '--hbg-eased')),   // the header's own eased copy (2026-10-13)
-        lit: __chroma(cs(card(${JSON.stringify(busy.id)}), '--lit')),
+        card: __chroma(cs(card(${JSON.stringify(asking.id)}).querySelector('.top .repo'), 'background-color', '::before')),   // a row's project square (its tag till 2026-12-13)
+        open: __chroma(cs(plain, 'background-color')), head: __chroma(cs(document.querySelector('.shead h2 .repo'), 'background-color', '::before')),   // the header's project square
+        ground: __chroma(cs(document.querySelector('.shead'), 'background-color')),   // the header's own (its eased copy of the colour till 2026-12-13)
         pr: __chroma(cs(plain.querySelector('.mxs[data-state="open"]'), 'background-color')), num: __chroma(cs(plain.querySelector('.mxn'), 'color')), hpr: __chroma(cs(document.querySelector('.shead .tmx .mxs[data-state="open"]'), 'background-color')),
         dots: [...document.querySelectorAll('#slist > .gsep.lane:is(.working, .ready) > i')].map(i => __chroma(cs(i, 'background-color'))),   // the lanes' (the state chips' until 2026-10-11, later)
         code: ['.hljs-keyword', '.hljs-string'].map(q => __chroma(cs(document.querySelector('#log ' + q), 'color'))),
@@ -223,14 +224,17 @@ export default async function (ctx) {
         )
         .then(JSON.parse);
 
-    // 1 · the folder's colour on its cards, the list and the header; ALL's black; a green PR chip
+    // 1 · the folder's colour on its rows' squares and the header's; ALL's black; a green PR chip; no ground in it
     out.full = await look();
-    ctx.assert.deepEqual(out.full.repo, [COLOR, COLOR], "the cards wear the folder's colour");
+    ctx.assert.deepEqual(out.full.repo, [COLOR, COLOR], "the cards carry the folder's colour");
     ctx.assert.equal(out.full.list, '#000000', 'ALL is black');
-    ctx.assert.equal(out.full.tinted, true, 'the chat header is tinted');
 
-    for (const part of ['card', 'open', 'head', 'lit', 'hpr']) {
+    for (const part of ['card', 'head', 'hpr']) {
       ctx.assert.ok(out.full[part] > 40, `${part} in a colour: ${JSON.stringify(out.full)}`);
+    }
+
+    for (const part of ['open', 'ground']) {
+      ctx.assert.ok(out.full[part] < 20, `${part} a grey, not the colour: ${JSON.stringify(out.full)}`);
     }
 
     ctx.assert.ok(
@@ -238,10 +242,9 @@ export default async function (ctx) {
       `the lanes' marks and the code in colour: ${JSON.stringify(out.full)}`,
     );
 
-    ctx.assert.deepEqual(
-      [out.full.num, out.full.you],
-      [0, 0],
-      'on the open row, its project’s colour solid, the number and your mark white (2026-11-01)',
+    ctx.assert.ok(
+      out.full.num < 20 && out.full.you < 20,
+      `on the open row, a fill, the number and your mark the theme's ink (white on its solid colour, 2026-11-01): ${JSON.stringify(out.full)}`,
     );
 
     ctx.assert.ok(out.full.pr > 40, "its square its state's colour there too");
@@ -286,12 +289,13 @@ export default async function (ctx) {
         features: [{ name: 'prefers-color-scheme', value: dark ? 'dark' : 'light' }],
       });
 
+    // an achromatic colour's hue is `none` as Chrome writes it now, 0 before
     const frame = () =>
       ctx
         .evaluate(
           `JSON.stringify({ dark: document.querySelector('#main').classList.contains('darkchat'),
-      lift: (c => { const p = document.createElement('i'); p.style.color = 'var(--lift)'; c.append(p); const v = getComputedStyle(p).color; p.remove(); return v; })(document.querySelector('#slist > .card.active')),
-      wash: getComputedStyle(document.querySelector('#slist > .card.active')).getPropertyValue('--wash') })`,
+      lift: (c => { const p = document.createElement('i'); p.style.color = 'var(--lift)'; c.append(p); const v = getComputedStyle(p).color; p.remove(); return v.replace(/\\bnone\\b/g, '0'); })(document.querySelector('#slist > .card.active')),
+      square: getComputedStyle(document.querySelector('#slist > .card.active .top .repo'), '::before').backgroundColor.replace(/\\bnone\\b/g, '0') })`,
         )
         .then(JSON.parse);
 
@@ -336,32 +340,15 @@ export default async function (ctx) {
       out[dark ? 'blackDark' : 'blackLight'] = await frame();
     }
 
-    // the card's edge, glow and border wear the colour as it reads on the panel (2026-10-09, late night): in the dark a
-    // black is a grey there, its lightness held at .62; on the light panel it is black as set
+    // the row's square wears the colour as it reads on the panel (2026-10-09, late night): in the dark a black is a grey
+    // there, its lightness held at .62; on the light panel it is black as set
     ctx.assert.deepEqual(
-      [out.blackDark.lift, out.blackLight.lift],
-      ['oklch(0.62 0 0)', 'oklch(0 0 0)'],
-      `the black card's lit colour: ${JSON.stringify([out.blackDark, out.blackLight])}`,
+      [out.blackDark.lift, out.blackLight.lift, out.blackDark.square, out.blackLight.square],
+      ['oklch(0.62 0 0)', 'oklch(0 0 0)', 'oklch(0.62 0 0)', 'oklch(0 0 0)'],
+      `the black row's lit colour, its square's: ${JSON.stringify([out.blackDark, out.blackLight])}`,
     );
 
-    // …its ground black all the same (towards morning), but under the pointer, which lights it in that grey
-    ctx.assert.equal(out.blackDark.wash, 'rgb(0, 0, 0)', "the open black card's glow is its black");
     await scheme(true);
-
-    const open = await ctx
-      .evaluate(
-        `JSON.stringify((b => ({ x: b.x + b.width / 2, y: b.y + b.height / 2 }))(document.querySelector('#slist > .card.active').getBoundingClientRect()))`,
-      )
-      .then(JSON.parse);
-
-    await ctx.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: open.x, y: open.y });
-
-    await ctx.waitFor(
-      `getComputedStyle(document.querySelector('#slist > .card.active')).getPropertyValue('--wash') === 'oklch(0.62 0 0)'`,
-      { what: 'the black card lit in grey under the pointer' },
-    );
-
-    await ctx.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 1000, y: 500 });
     await ctx.shot('black');
 
     // 4 · ⌥-click on the square takes the colour off: the project has none, its short name stays

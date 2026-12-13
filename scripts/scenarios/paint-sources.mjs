@@ -1,8 +1,8 @@
 // Paint on the board names what a part is made of (2026-11-29; the nearest colour before, so a card's ground — the
 // panel and the frame mixed — read as the chat's). What this checks, in the maker on Tokyo Night's light half (Day): a
-// click on a card's ground names the panel first, about 62 %, and the frame beside it, about 38 %; on its title, the text, its
-// ground's tabs still there; on the transcript's ground, the chat's ground alone; and the board as it was after each
-// click — no colour left moved, no transition run.
+// click on a row's ground names the frame (Graphite's rows have none of their own); on its title, the text; on the
+// transcript's ground, the chat's ground alone; and the board as it was after each click — no colour left moved, no
+// transition run.
 export const meta = {
   server: true,
   fixture: 'auto',
@@ -90,25 +90,20 @@ export default async function (ctx) {
   const before = await tokens();
   const card = `#slist > .card[data-id="${other.id}"]`;
 
-  // a card's ground, where it has no words: the panel and the frame, the panel first
+  // a row's ground, where it has no words
   const ground = await paintAt(
     card,
     `r => ({ x: Math.round(r.right - 6), y: Math.round(r.bottom - 5) })`,
     'a card’s ground',
   );
 
-  // shares as read back: the mix's weights to a point or two
-  const share = (tab, key) => +new RegExp(`^Ground · ${key} (\\d+)%$`).exec(tab || '')?.[1];
-
-  ctx.assert.equal(ground.key, 'panel', `a card's ground: the panel first (${JSON.stringify(ground)})`);
-  ctx.assert.equal(ground.tabs.length, 2, 'two colours in it');
-
-  ctx.assert.ok(
-    Math.abs(share(ground.tabs[0], 'panel') - 62) <= 2 && Math.abs(share(ground.tabs[1], 'crust') - 38) <= 2,
-    `the panel 62 %, the frame 38 % (${ground.tabs.join(', ')})`,
+  // a row has no ground of its own under Graphite (2026-12-13; a card's was the panel and the frame mixed): the frame
+  ctx.assert.deepEqual(
+    [ground.key, ground.tabs],
+    ['crust', []],
+    `a row's ground: the frame alone (${JSON.stringify(ground)})`,
   );
 
-  ctx.assert.match(ground.say, /^6\d% of this part, mixed with crust$/, 'the line says the mix');
   ctx.assert.equal(await tokens(), before, 'the board as it was: no colour left moved');
   await ctx.shot('card-ground');
 
@@ -121,7 +116,7 @@ export default async function (ctx) {
 
   ctx.assert.deepEqual(
     [title.key, title.on, title.tabs],
-    ['ink', 'Text · ink', [...ground.tabs, 'Text · ink']],
+    ['ink', 'Text · ink', ['Ground · crust', 'Text · ink']],
     `a card's title: its text, its ground's beside it (${JSON.stringify(title)})`,
   );
 

@@ -1,10 +1,10 @@
 // The status bar (2026-10-09, the design studies' F — Orca's; always there since 2026-10-14): the machine at the
-// window's foot. What this checks: it is under the board, saying the connection (the fish alone, its colour the state,
-// 2026-10-27) and the chats; the search and the
-// filter are in it, far left, and work from there; the plan usage is its meters (a plan with a model's own week, 2026-12-03; the glyph else) and a click shows its
-// panel; the
-// connection opens the About box; CPU and memory are in it from the start and the settings add Claude's memory, asked of
-// the server. The faces in its middle are people-row.mjs's, keeping the Mac awake keep-awake.mjs's.
+// window's foot, under Graphite (the board's look since 2026-12-13) what waits on you and the machine alone — the list's
+// switch, the search, the filter, the faces and the connection's fish are the rail's and the list bar's. What this
+// checks: it is under the board, once the board has arrived; the plan usage is its meters (a plan with a model's own
+// week, 2026-12-03; the glyph else) and a click shows its panel; the rail's fish says the connection and opens the
+// About box; CPU and memory are in it from the start and the settings add Claude's memory, asked of the server.
+// Keeping the Mac awake is keep-awake.mjs's.
 export const meta = { server: true, fixture: 'auto' };
 
 const USAGE = `(() => { const real = window.fetch, soon = h => new Date(Date.now() + h * 3600e3).toISOString();
@@ -20,8 +20,7 @@ export default async function (ctx) {
       .evaluate(
         `JSON.stringify((b => ({ hidden: b.hidden, h: Math.round(b.getBoundingClientRect().height),
     bottom: Math.round(innerHeight - b.getBoundingClientRect().bottom), mainBottom: Math.round(document.querySelector('#main').getBoundingClientRect().bottom - b.getBoundingClientRect().top),
-    segs: [...b.querySelectorAll('#sbLeft .seg, #sbRight .seg:not(#sbAwake):not(#sbLid)')].map(s => s.textContent.trim().replace(/\\s+/g, ' ')), 
-    find: document.querySelector('#filters').parentElement.id, faces: document.querySelector('#people').parentElement.id }))(document.querySelector('#sbar')))`,
+    segs: [...b.querySelectorAll('#sbLeft .seg:not(.conn), #sbRight .seg:not(#sbAwake):not(#sbLid)')].map(s => s.textContent.trim().replace(/\\s+/g, ' ')) }))(document.querySelector('#sbar')))`,
       )
       .then(JSON.parse);
 
@@ -32,6 +31,13 @@ export default async function (ctx) {
     what: 'the bar with the usage in it',
   });
 
+  await ctx.waitFor(
+    `!('gin' in document.documentElement.dataset) && !document.getAnimations().some(a => a.animationName === 'g-rise')`,
+    {
+      what: 'the board arrived (Graphite rises it in)',
+    },
+  ); // its rise is in a transform, its place under the board at rest
+
   out.rest = await look();
 
   ctx.assert.deepEqual(
@@ -40,26 +46,14 @@ export default async function (ctx) {
     `at the window's foot, flush under the board (the tiles' 8 px gap round it until 2026-11-01): ${JSON.stringify(out.rest)}`,
   );
 
-  ctx.assert.equal(out.rest.segs[0], 'connected', 'the connection said, out of sight');
-
-  // …by the fish alone (2026-10-27): no word beside it, its colour the state's — green on the stream, amber trying again,
-  // red turned away (the classes the bar's draw sets, read at once) — the bar's own, which the frame may lift (2026-11-01)
-  out.fish = await ctx
-    .evaluate(
-      `(b => { const fill = () => getComputedStyle(b.querySelector('.logo .fishg g')).fill, on = fill(); b.classList.add('off'); const trying = fill(); b.classList.add('lost'); const lost = fill(); b.classList.remove('off', 'lost');
-    const css = v => { const d = document.createElement('i'); d.style.color = 'var(' + v + ')'; b.append(d); const c = getComputedStyle(d).color; d.remove(); return c; };
-    return JSON.stringify({ shown: [...b.childNodes].filter(n => n.nodeType === 3).map(n => n.textContent).join('').trim(), said: b.querySelector('.vh')?.textContent, w: Math.round(b.getBoundingClientRect().width), on, trying, lost, want: [css('--idle'), css('--working'), css('--needs')] }); })(document.querySelector('#sbar .conn'))`,
-    )
-    .then(JSON.parse);
-
+  // the connection is the rail's fish (railLink): on the stream, its name says so
   ctx.assert.deepEqual(
-    [out.fish.shown, out.fish.said],
-    ['', 'connected'],
-    `no word beside the fish: ${JSON.stringify(out.fish)}`,
+    await ctx.evaluate(
+      `(f => [f.dataset.link, /connected to its server/.test(f.dataset.tip ?? f.title)])(document.querySelector('#rail .rlogo'))`,
+    ),
+    ['on', true],
+    'the rail’s fish says the connection',
   );
-
-  ctx.assert.ok(out.fish.w <= 36, `the fish's width alone: ${out.fish.w}`);
-  ctx.assert.deepEqual([out.fish.on, out.fish.trying, out.fish.lost], out.fish.want, 'green, amber, red');
 
   ctx.assert.ok(
     !out.rest.segs.some(segment => /\blive$|drawer|shell/.test(segment)),
@@ -81,32 +75,6 @@ export default async function (ctx) {
     `the clock at the far right: ${JSON.stringify(out.clock)}`,
   );
 
-  ctx.assert.deepEqual([out.rest.find, out.rest.faces], ['sbFind', 'sbPeople'], 'the search and the faces in the bar');
-
-  ctx.assert.ok(
-    await ctx.evaluate(
-      `document.querySelector('#sbFind').getBoundingClientRect().left - document.querySelector('#sbar').getBoundingClientRect().left < 12`,
-    ),
-    'far left',
-  );
-
-  // the search works from there: the magnifier opens the box, a query narrows the list, Esc puts it away
-  const cards = () => ctx.evaluate(`document.querySelectorAll('#slist > .card').length`);
-  const all = await cards();
-
-  await ctx.evaluate(`document.querySelector('#qBtn').click()`);
-  await ctx.fill('#q', 'plain chat');
-
-  await ctx.waitFor(`document.querySelectorAll('#slist > .card').length < ${all}`, {
-    what: 'the list narrowed from the bar',
-  });
-
-  await ctx.evaluate(
-    `document.querySelector('#q').dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))`,
-  );
-
-  await ctx.waitFor(`document.querySelectorAll('#slist > .card').length === ${all}`, { what: 'every card again' });
-
   // no state chips there since 2026-10-11, later: the lanes' heads fold the list (scripts/scenarios/lanes.mjs)
   ctx.assert.equal(
     await ctx.evaluate(`document.querySelectorAll('#sbar .fchip').length`),
@@ -114,9 +82,9 @@ export default async function (ctx) {
     'no state chips in the bar',
   );
 
-  // the connection opens the About box
-  await ctx.evaluate(`document.querySelector('#sbar .conn').click()`);
-  await ctx.waitFor(`document.querySelector('#about').open`, { what: 'the About box from the bar' });
+  // the connection's fish opens the About box
+  await ctx.evaluate(`document.querySelector('#rail .rlogo').click()`);
+  await ctx.waitFor(`document.querySelector('#about').open`, { what: 'the About box from the rail' });
   await ctx.evaluate(`document.querySelector('#about').close()`);
 
   ctx.assert.ok(

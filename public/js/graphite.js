@@ -1,6 +1,6 @@
 // ---- Graphite: what the look needs beyond its stylesheet (2026-12-12) ----------------------------------------------
-// Three things, all of them only while the theme is worn (graphiteWorn; public/css/graphite.css hides both columns
-// under any other): the motion a stylesheet cannot start — the board arriving, a chat coming up as it opens —; the
+// The board's look since 2026-12-13, under whatever theme is worn (only while the theme of that name was, before).
+// Three things: the motion a stylesheet cannot start — the board arriving, a chat coming up as it opens —; the
 // rail (#rail), a slim column of places at the window's left, each a key the board already answers (runHotkey), so
 // it holds no state of its own; and the properties (#props), the open chat's facts in a column at its right — state,
 // project, folder, branch, model, its PRs with their checks and whose move, tickets, agents, what runs behind the turn
@@ -13,15 +13,18 @@
 // The last part of the page before the stream and the boot, and the core names nothing here (2026-12-12, later): it hears
 // the board's hooks (core.js), and fills the cards' slots (card.js) as the page loads,
 // so the board runs the same with this file gone — test/graphite-apart.test.mjs.
-function graphiteWorn() {
-  return (skinOn() || '').startsWith('graphite');
-}
-
-const graphiteMoves = () => graphiteWorn() && !matchMedia('(prefers-reduced-motion: reduce)').matches;
+const graphiteMoves = () => !matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 if (graphiteMoves()) {
   document.documentElement.dataset.gin = '';
-  setTimeout(() => delete document.documentElement.dataset.gin, 900); // the last row's delay and its rise, no longer: a card that moves after is the list's to slide
+
+  // the last row's delay and its fade, no longer: a card that moves after is the list's to slide; the chat has risen by
+  // then, so the window's lights and the pane's pages are placed against it again (they were measured on its way up)
+  setTimeout(() => {
+    delete document.documentElement.dataset.gin;
+    layoutLights();
+    repostPane();
+  }, 900);
 }
 
 hear('chat:opened', id => {
@@ -104,8 +107,8 @@ const GLYPH = {
   plus: '<path d="M8 3.500v9M3.500 8h9"/>',
 };
 
-// a working chat's own checklist, as how full its glyph is — only here, so another theme's card is not made again by it
-const planOn = session => graphiteWorn() && session.status === 'working' && !!session.todo;
+// a working chat's own checklist, as how full its glyph is
+const planOn = session => session.status === 'working' && !!session.todo;
 
 cardSlot('class', session => (planOn(session) ? ' plan' : ''));
 
@@ -115,10 +118,8 @@ cardSlot('style', session =>
 
 // ---- a chat's branches, as rows under it --------------------------------------------------------------------------
 /** The chats branched from this one, or that it went on as (the server's links, out), each a row on the agents' tree
- *  line that opens it; nothing under another theme. */
+ *  line that opens it. */
 function graphiteSubs(session) {
-  if (!graphiteWorn()) return '';
-
   const subs = (session.links || [])
     .filter(link => link.dir === 'out' && (link.k === 'branch' || link.k === 'continued'))
     .map(link => [link, state.sessions.get(link.id)])
@@ -144,7 +145,7 @@ const gUndo = new Map(); // chat → the cards it stood between, whether it was 
 
 /** @param {string} id @param {{ open: boolean, next: string | null }} how — `next` filled in once the move is made */
 function graphiteTicked(id, how) {
-  if (!graphiteWorn() || prefs.space) return 0;
+  if (prefs.space) return 0;
 
   const card = document.querySelector(`#slist > .card[data-id="${CSS.escape(id)}"]`);
 
@@ -175,8 +176,6 @@ hear('tick:hold', (ms, id, how) => Math.max(ms, graphiteTicked(id, how)));
 /** The list's items, with a line where each chat just ticked stood — once the server has it done, so never both; where
  *  neither neighbour is left (the only card, a query's one match), at the top. */
 function graphiteUndone(items) {
-  if (!graphiteWorn()) return;
-
   for (const [id, undo] of gUndo) {
     const session = state.sessions.get(id);
 
@@ -321,7 +320,7 @@ const viewInitials = name =>
 
 // ---- the list's bar: where you are, what narrows it, how it is drawn ----------------------------------------------
 const gChip = (kind, label, mark, tip) =>
-  `<span class="gchip"><button type="button" class="gct" data-bar="${kind}" title="${esc(tip)}">${mark}${esc(label)}</button><button type="button" class="gcx" data-x="${kind}" title="Let it go" aria-label="${esc(`Let go of ${label}`)}">${ICON.close}</button></span>`;
+  `<span class="gchip"><button type="button" class="gct" data-bar="${kind}" title="${esc(tip)}">${mark}<span class="gcn">${esc(label)}</span></button><button type="button" class="gcx" data-x="${kind}" title="Let it go" aria-label="${esc(`Let go of ${label}`)}">${ICON.close}</button></span>`;
 
 // How many chats the list holds as it is narrowed — folded lanes too, done chats not.
 function barCount() {
@@ -691,7 +690,7 @@ function propsMenu(key, session, anchor) {
 }
 
 // The fish on top is the board's own (2026-12-12, later): the About box, and the link to the server the status bar's
-// fish says under the other themes — this one has none down there. Amber and belly-up while it tries again, red when
+// fish said — the status bar has none since. Amber and belly-up while it tries again, red when
 // the server turned it away (graphite.css), and said in its name.
 function railLink() {
   const fish = /** @type {HTMLElement} */ (document.querySelector('#rail .rlogo'));
@@ -710,9 +709,8 @@ function railLink() {
 }
 
 /** The rail's lit place, its views and Home's mark; the list's bar; the open chat's properties — as the board
- *  stands, and nothing under another theme. */
+ *  stands. */
 function graphiteSync() {
-  if (!graphiteWorn()) return;
   railLink();
 
   const saved = prefs.listHidden || prefs.space ? -1 : viewAt();
@@ -789,10 +787,8 @@ document.getElementById('props').addEventListener('click', event => {
   graphiteSync();
 });
 
-// What the board tells it: a draw, a chat left, Space or the list come or gone; and another theme worn, when the list is
-// drawn again — its rows say things only this theme draws.
+// What the board tells it: a draw, a chat left, Space or the list come or gone.
 hear('board:drawn', graphiteSync);
 hear('link:changed', railLink);
 hear('chat:left', graphiteSync);
 hear('place:changed', graphiteSync);
-hear('skin:changed', renderBoardSoon);

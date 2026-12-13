@@ -1,8 +1,9 @@
 // Jira tickets as PRs are (2026-10-08). Jira is the fake (scripts/fakes/fakejira.mjs), its token in the server's environment;
 // a chat names ACME-12 (in progress, yours), OPS-7 (done) and UTF-8 (no project of the site's). What this checks: the
-// Setup's Jira section takes the site and the login and says who you are; the card wears its tickets in their
-// status's colours as a stack, as its PRs are (2026-10-11; the first and a count before), fanned under the pointer;
-// the chat header has them among its chips, and its rows under it; nothing of UTF-8.
+// Setup's Jira section takes the site and the login and says who you are; the card wears its tickets as a stack, as
+// its PRs are (2026-10-11; the first and a count before), fanned under the pointer, each outlined in the one quiet ink
+// Graphite gives every mark on a card (2026-12-13; solid in its status's colour before), the status in its tooltip;
+// the chat header has them among its chips, and its rows under it, the status in its colour there; nothing of UTF-8.
 import { startFakeJira } from '../fakes/fakejira.mjs';
 import { makeFixture } from '../fixture.mjs';
 
@@ -90,7 +91,7 @@ export default async function (ctx) {
 
     out.card = await ctx
       .evaluate(
-        `JSON.stringify((t => ({ key: t.textContent, cat: t.dataset.cat, url: t.dataset.url, keys: [...t.parentElement.children].map(x => x.textContent), stack: t.parentElement.className, more: !!${card}.querySelector('.more'), bg: getComputedStyle(t).backgroundColor, tip: t.title }))(${card}.querySelector('.ctk')))`,
+        `JSON.stringify((t => ({ key: t.textContent, cat: t.dataset.cat, url: t.dataset.url, keys: [...t.parentElement.children].map(x => x.textContent), stack: t.parentElement.className, more: !!${card}.querySelector('.more'), bg: getComputedStyle(t).backgroundColor, edge: getComputedStyle(t).boxShadow, tip: t.title }))(${card}.querySelector('.ctk')))`,
       )
       .then(JSON.parse);
 
@@ -142,7 +143,13 @@ export default async function (ctx) {
     );
 
     await ctx.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 5, y: 900 });
-    ctx.assert.notEqual(out.card.bg, 'rgba(0, 0, 0, 0)', 'solid, in its colour');
+
+    ctx.assert.ok(
+      out.card.bg === 'rgba(0, 0, 0, 0)' && /inset/.test(out.card.edge),
+      `no fill, an edge: ${JSON.stringify([out.card.bg, out.card.edge])}`,
+    );
+
+    ctx.assert.equal(out.fanned[0][2], out.fanned[1][2], `one ink, in progress or done: ${JSON.stringify(out.fanned)}`);
     await ctx.settle();
 
     await ctx.shot(

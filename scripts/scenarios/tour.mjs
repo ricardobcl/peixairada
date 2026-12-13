@@ -56,6 +56,7 @@ const STEPS = [
   'hello',
   'list',
   'card',
+  'rail',
   'find',
   'new',
   'chat',
@@ -200,17 +201,18 @@ export default async function (ctx) {
   out.first = await walk('first');
   const by = id => out.first.find(view => view.step === id);
 
+  const railRight = await ctx.evaluate(`Math.round(document.querySelector('#rail').getBoundingClientRect().right)`);
+
   ctx.assert.ok(
-    by('list').part && by('list').part.l <= 20 && by('list').card.l >= by('list').hole.r,
-    'the list, at the window’s left, the card to its right',
+    by('list').part && by('list').part.l <= railRight + 20 && by('list').card.l >= by('list').hole.r,
+    'the list, at the window’s left past the rail, the card to its right',
   );
+
+  ctx.assert.ok(by('rail').part && by('rail').card.l >= by('rail').hole.r, 'the rail, the card to its right');
 
   ctx.assert.ok(by('card').part && by('card').card.l >= by('card').hole.r, 'a card, the card to its right');
 
-  ctx.assert.ok(
-    by('find').part && by('find').card.b <= by('find').hole.t,
-    'the search in the status bar, the card above it',
-  );
+  ctx.assert.ok(by('find').part && by('find').card.t >= by('find').hole.b, 'the list’s bar, the card under it');
 
   ctx.assert.ok(
     by('chat').part && by('chat').card.r <= by('chat').hole.l,
@@ -320,7 +322,13 @@ export default async function (ctx) {
   await ctx.evaluate(`document.querySelectorAll('.note').forEach(n => n.remove())`);
   await ctx.evaluate(`document.querySelector('#tourBtn').click()`);
   await ctx.waitFor(`window.peix.tour().open`, { what: 'the tour on a chat' });
-  ctx.assert.deepEqual((await tour()).steps, STEPS, 'its steps with a chat open');
+
+  ctx.assert.deepEqual(
+    (await tour()).steps,
+    STEPS.flatMap(step => (step === 'chat' ? ['chat', 'props'] : [step])),
+    'its steps with a chat open: the properties beside it too',
+  );
+
   out.chat = await walk('chat');
   const on = id => out.chat.find(view => view.step === id);
 
@@ -373,7 +381,9 @@ export default async function (ctx) {
   await ctx.settle();
   await ctx.evaluate(`document.querySelector('#tourBtn').click()`);
   await ctx.waitFor(`window.peix.tour().open`, { what: 'the tour, split' });
-  for (let index = 0; index < STEPS.indexOf('split'); index++) await arrow('ArrowRight');
+  const splitAt = (await tour()).steps.indexOf('split'); // the properties' step there or not, as the split leaves them room
+
+  for (let index = 0; index < splitAt; index++) await arrow('ArrowRight');
   await ctx.waitFor(`window.peix.tour().step === 'split'`, { what: 'the split step, split' });
   await ctx.settle();
   out.split = await geom();
@@ -424,7 +434,7 @@ export default async function (ctx) {
   await ctx.settle();
   await ctx.shot('card-dark');
   await ctx.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: 'light' }] });
-  for (let index = 0; index < 2; index++) await arrow('ArrowRight');
+  for (let index = STEPS.indexOf('card'); index < STEPS.indexOf('new'); index++) await arrow('ArrowRight');
   await ctx.waitFor(`window.peix.tour().step === 'new'`, { what: 'the new chat step, light' });
   await ctx.settle();
   await ctx.shot('new-light');

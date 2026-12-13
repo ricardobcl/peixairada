@@ -93,10 +93,12 @@ export default async function (ctx) {
     .then(JSON.parse);
 
   ctx.assert.deepEqual(
-    [tiled.borders, tiled.gap, tiled.rule, tiled.on[0]],
-    [['1px', '1px'], 5, 38, 'rgba(0, 0, 0, 0)'],
+    [tiled.borders, tiled.gap, tiled.rule],
+    [['1px', '1px'], 5, 38],
     `each half a hairline, 5 px between, its strip over each — ${JSON.stringify(tiled)}`,
   );
+
+  ctx.assert.match(tiled.on[0], /\/ 0\.09\)$/, 'the other half’s hairline Graphite’s faint edge (--g-edge)');
 
   ctx.assert.match(tiled.on[1], /^color\(srgb|^rgb/, 'the half with the keys in its colour');
   ctx.assert.notEqual(tiled.on[0], tiled.on[1], 'the half with the keys whole, the other faint');

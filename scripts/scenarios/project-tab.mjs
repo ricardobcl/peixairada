@@ -1,11 +1,13 @@
-// The project's corner tab, and the edges round it (2026-11-03, round XXI), on the prefs it was chosen on. A row's tab sits in
-// its top-left corner, its words on the title's edge and the top row on one line; a project in view changes nothing on it (2026-11-04).
-// What only the pointer shows keeps no room at rest, so the chips run to the right edge; it comes under the pointer (the ✓,
-// and the pin and the moon close by it, 2026-11-25) and
-// the row keeps its height; the ✓ stays in the keys' way. A chat with no process dims its row, not its tab; open, nothing.
-// The toolbar's tab, one shape: in the sheet's corner down to the hairline, its words level with the title — lowered at
-// the notch too; a header with no project keeps its words where they were. The lane heads and the day lines on the rows' edges.
-// The chips one corner. The tab's inks are INK_CHECK's. Rows apart, a head or a day line keeping to its own. Shots dark and light.
+// The row's project, and the edges round it (2026-11-03, round XXI, as a corner tab; Graphite's square and name since
+// 2026-12-13), on the prefs it was chosen on. A row's project is its top line: its square on the title's edge, its name
+// after it, no ground and no corner, the PRs and the marks on its line; a project in view changes nothing on it
+// (2026-11-04). What only the pointer shows keeps no room at rest, so the chips run to the right edge, the row's padding
+// in; it comes under the pointer (the ✓, and the pin and the moon close by it, 2026-11-25) and the row keeps its height;
+// the ✓ stays in the keys' way. A chat with no process dims its row, not its project; open, nothing. The toolbar's
+// project at its padding, its words level with the title — lowered at the notch too; a header with no project keeps its
+// words where they were. The lane heads' marks on the rows' edge. The chips one corner. Rows a pixel apart, a day line
+// nearer the rows under it. Shots dark and light. The corner tab's own shape — the row's corner and its free one, in the
+// sheet's corner down to the hairline — and the lane names and day lines on the title's edge went with it.
 import { spawn } from 'node:child_process';
 import { realpathSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -99,12 +101,9 @@ export default async function (ctx) {
   })()`);
 
   const tabInToolbar = (header, what) => {
-    near(header.tab.l, header.head.l, `${what}: the tab at the toolbar's left`);
-    near(header.tab.t, header.head.t, `${what}: at its top`);
-    near(header.tab.b, header.head.b - 1, `${what}: down to the hairline`);
+    near(header.tab.l, header.head.l + 12, `${what}: the project at the toolbar's padding`);
     near(header.wordsMid, header.titleMid, `${what}: its words level with the title`, 1);
     near(header.titleMid, header.moreMid, `${what}: the title on the row's line`, 1);
-    near(header.wordsL, header.head.l + 12, `${what}: its words at the toolbar's padding`);
   };
 
   try {
@@ -153,28 +152,33 @@ export default async function (ctx) {
 
     await ctx.settle();
 
-    // the row's tab
+    // the row's project: its square on the title's edge, at the row's top within its padding, its name after the square
     const liveCard = (out.live = await read(live.id));
     const movedCard = (out.moved = await read(moved.id));
+
+    const padTop = await ctx.evaluate(
+      `parseFloat(getComputedStyle(document.querySelector('#slist > .card')).paddingTop)`,
+    );
 
     for (const [what, reading] of [
       ['live', liveCard],
       ['with a PR', movedCard],
     ]) {
-      near(reading.tab.l, reading.card.l, `${what}: the tab at the row's left`);
-      near(reading.tab.t, reading.card.t, `${what}: at its top`);
-      ctx.assert.equal(reading.tab.h, 26, `${what}: its height`);
-      ctx.assert.equal(reading.tab.round, '7px 0px 8px', `${what}: the row's corner, then its free one`);
-      near(reading.tabWords, reading.titleWords, `${what}: its words on the title's edge`);
+      near(reading.tab.l, reading.titleWords, `${what}: the square on the title's edge`);
+      near(reading.tab.t, reading.card.t + padTop, `${what}: at the row's top, within its padding`);
+      ctx.assert.equal(reading.tab.h, reading.top.h, `${what}: the top line's height`);
+      ctx.assert.equal(reading.tab.round, '0px', `${what}: no corner`);
+      ctx.assert.ok(reading.tabWords > reading.titleWords + 8, `${what}: its name after the square`);
     }
 
-    ctx.assert.equal(liveCard.card.h, 79, 'one height at same height');
-    ctx.assert.equal(movedCard.card.h, 79, 'a move line in the place it holds');
+    ctx.assert.equal(movedCard.card.h, liveCard.card.h, 'one height at same height: a move line in the place it holds');
     near(movedCard.tmx.mid, movedCard.tab.mid, 'the PRs on the tab’s line');
     near(liveCard.where.mid, liveCard.tab.mid, 'the marks on the tab’s line');
 
-    // the right edge at rest, and under the pointer
-    const rightEdge = liveCard.card.r - 12;
+    // the right edge at rest, and under the pointer: the row's own padding in
+    const rightEdge =
+      liveCard.card.r -
+      (await ctx.evaluate(`parseFloat(getComputedStyle(document.querySelector('#slist > .card')).paddingRight)`));
 
     ctx.assert.deepEqual([liveCard.time, liveCard.act.w], [null, 0], 'the age and the ✓ keep no room at rest');
     near(liveCard.where.r, rightEdge, '>_ on the right edge');
@@ -203,44 +207,45 @@ export default async function (ctx) {
     ctx.assert.equal((await read(live.id)).act.w, 22, 'the ✓ in the keys’ way');
     await ctx.evaluate(`document.activeElement.blur()`);
 
-    // no process: its row dimmed, its tab whole; open, nothing dimmed
+    // no process: its row dimmed, its project whole; open, nothing dimmed
     ctx.assert.deepEqual(
       [movedCard.card.op, movedCard.tab.op, movedCard.trow.op],
       ['1', '1', '0.8'],
-      'a chat with no process: the row dimmed, not its tab',
+      'a chat with no process: the row dimmed, not its project',
     );
 
     ctx.assert.deepEqual([liveCard.card.op, liveCard.trow.op], ['1', '1'], 'a live one not at all');
     ctx.assert.equal(movedCard.ymove.round, '6px', 'the tag the chips’ corner');
     ctx.assert.equal(liveCard.where.round, '6px', 'a chip that corner');
 
-    // the lane heads and the day lines on the rows' edges
-    out.edges =
-      await ctx.evaluate(`(() => { const lane = document.querySelector('.gsep.lane.ready'), text = e => { const g = document.createRange(); g.selectNodeContents(e); return g.getBoundingClientRect(); }; const day = document.querySelector('.gsep.day b');
-      return { mark: lane.querySelector('i').getBoundingClientRect().left, name: text(lane.querySelector('.ln')).left, chevron: lane.querySelector('.lc').getBoundingClientRect().right, day: day && text(day).left }; })()`);
+    // the lane heads' marks on the rows' edge, where each row's own state glyph is
+    out.edges = await ctx.evaluate(
+      `({ mark: document.querySelector('.gsep.lane.ready > i').getBoundingClientRect().left })`,
+    );
 
-    near(out.edges.mark, liveCard.titleWords, 'the lane’s mark on the title’s edge');
-    near(out.edges.name, liveCard.titleWords + 18, 'its name on an agent row’s words');
-    near(out.edges.chevron, rightEdge, 'its chevron on the right edge');
-    near(out.edges.day, liveCard.titleWords, 'a day line on the title’s edge');
+    near(out.edges.mark, liveCard.top.l, 'the lane’s mark on the rows’ edge');
 
-    // rows apart; a head or a day line nearer the rows under it than those above (2026-11-03)
+    // rows a pixel apart (Graphite's; 6 px before); a day line nearer the rows under it than those above (2026-11-03)
     out.apart =
       await ctx.evaluate(`(() => { const kids = [...document.querySelectorAll('#slist > *')], kind = e => e.matches('.card') ? 'card' : e.matches('.gsep.lane') ? 'lane' : e.matches('.gsep.day') ? 'day' : 'other', seen = {};
       kids.slice(1).forEach((e, i) => { const k = kind(kids[i]) + '>' + kind(e), d = Math.round((e.getBoundingClientRect().top - kids[i].getBoundingClientRect().bottom) * 10) / 10; (seen[k] ??= new Set()).add(d); });
       return Object.fromEntries(Object.entries(seen).map(([k, v]) => [k, [...v]])); })()`);
 
-    for (const [pair, want] of Object.entries({ 'card>card': 6, 'lane>card': 4, 'card>day': 8, 'day>card': 4 })) {
-      ctx.assert.deepEqual(out.apart[pair], [want], `${pair}: ${want} px, of ${JSON.stringify(out.apart)}`);
+    for (const pair of ['card>card', 'lane>card']) {
+      ctx.assert.deepEqual(out.apart[pair], [1], `${pair}: 1 px, of ${JSON.stringify(out.apart)}`);
     }
+
+    ctx.assert.ok(
+      Math.max(...out.apart['day>card']) < Math.min(...out.apart['card>day']),
+      `a day line nearer the rows under it: ${JSON.stringify(out.apart)}`,
+    );
 
     await ctx.shot('project-tab-dark');
 
-    // the toolbar's: one shape, whatever lowers it
+    // the toolbar's: in one place, whatever lowers it
     await ctx.openChat(moved.id);
     await ctx.settle();
     out.head = await head();
-    ctx.assert.equal(out.head.round, '0px 0px 8px', 'the sheet’s corner, then its free one');
     tabInToolbar(out.head, 'the toolbar');
     const openCard = await read(moved.id);
 
@@ -275,7 +280,7 @@ export default async function (ctx) {
     await ctx.evaluate(`document.querySelector('#cardsEven').click()`);
     await ctx.settle();
 
-    // one project in view: the same card, nothing on it moved (2026-11-04, round XXV)
+    // one project in view: the same row, nothing on it moved (2026-11-04, round XXV)
     const allCard = await read(moved.id);
 
     await ctx.evaluate(`document.querySelector('#shead .repo').click()`);
@@ -286,7 +291,7 @@ export default async function (ctx) {
     ctx.assert.deepEqual(
       [pickedCard.top.h, pickedCard.card.h, pickedCard.title.t - pickedCard.card.t, pickedCard.tab.w],
       [allCard.top.h, allCard.card.h, allCard.title.t - allCard.card.t, allCard.tab.w],
-      'the tab stays, and nothing on the card moves',
+      'the project stays, and nothing on the row moves',
     );
 
     await ctx.evaluate(`document.querySelector('#shead .repo').click()`);

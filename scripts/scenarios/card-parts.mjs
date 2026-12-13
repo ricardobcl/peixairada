@@ -79,15 +79,17 @@ export default async function (ctx) {
     'every part on it',
   );
 
-  assert.deepEqual(
-    await ctx
-      .evaluate(
-        `JSON.stringify((c => [getComputedStyle(c.querySelector('.top .repo')).fontWeight, c.querySelector('[data-part="age"]').classList.contains('cpoff'), c.querySelector('[data-part="age"]').getAttribute('aria-checked'), document.querySelectorAll('#slist > .card[data-id="cardlab"]').length])(document.querySelector('#cardLab .card')))`,
-      )
-      .then(JSON.parse),
-    ['700', true, 'false', 0],
-    "the board's rules reach it; the age faint; nothing of it in the list",
-  );
+  // the project's weight is a rule of the list's (#slist), whatever the look makes it; outside the list, a card's is 800
+  out.lab = await ctx
+    .evaluate(
+      `JSON.stringify((c => { const weight = el => getComputedStyle(el.querySelector('.top .repo')).fontWeight;
+      return { weight: weight(c), list: weight(document.querySelector('${card}')), age: [c.querySelector('[data-part="age"]').classList.contains('cpoff'), c.querySelector('[data-part="age"]').getAttribute('aria-checked'), document.querySelectorAll('#slist > .card[data-id="cardlab"]').length] }; })(document.querySelector('#cardLab .card')))`,
+    )
+    .then(JSON.parse);
+
+  assert.equal(out.lab.weight, out.lab.list, "the board's rules reach it: its project weighs what the list's does");
+  assert.notEqual(out.lab.weight, '800', "not a card's own weight outside the list");
+  assert.deepEqual(out.lab.age, [true, 'false', 0], 'the age faint; nothing of it in the list');
 
   await ctx.shot(
     '1-pane',

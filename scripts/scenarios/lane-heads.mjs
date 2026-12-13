@@ -1,7 +1,8 @@
 // The lane heads, L1 (2026-10-31, round XIII — Linear's states): a still glyph a lane in its colour — the state glyphs'
-// set since 2026-12-13 (lanes.css), each a mask over its state's colour, ready's and idle's one shape, idle's faded —,
-// the name in ink, the count bare, no pixels and no shimmer; each head sticky at the list's top while its
-// lane scrolls under it, on the list's ground. What this checks, in the sidebar (sentence case, each head a band of the
+// set since 2026-12-13 (lanes.css), each a mask over its state's colour (done's Graphite's terracotta, --g-primary),
+// ready's and idle's one shape, idle's faded —, the name in the muted ink, a quiet label (Graphite's, 2026-12-13; the
+// cards' ink before), the count bare, no pixels and no shimmer; each head sticky at the list's top while its lane
+// scrolls under it, on the list's ground. What this checks, in the sidebar (sentence case, each head a band of the
 // list's own ground; tiles' small caps went with them, 2026-11-01): the glyphs and inks; a head stuck over the cards scrolling under it, the
 // ones stuck under it hidden; the list's top end counting the cards under it and its fog below it; at the notch, below
 // the strip with its ground over it; a stuck head clicked folds its lane and stays in sight; the day lines and the
@@ -16,12 +17,11 @@ export const meta = { server: true, fixture: 'auto', prefs: { lanesShut: [] } };
 
 const heads = ctx =>
   ctx.evaluate(`(() => {
-  const ink = getComputedStyle(document.querySelector('#slist > .card .title')).color;
   const tok = (el, name) => { const probe = document.createElement('i'); probe.style.color = 'var(--' + name + ')'; el.append(probe); const color = getComputedStyle(probe).color; probe.remove(); return color; };
   return [...document.querySelectorAll('#slist > .gsep.lane[data-lane]')].map(h => { const i = getComputedStyle(h.querySelector(':scope > i')), b = getComputedStyle(h.querySelector('b'));
     return { lane: h.dataset.lane, name: h.querySelector('.ln').textContent, n: h.querySelector('b').textContent, mask: i.maskImage, fill: i.backgroundColor,
-      ownInk: tok(h, { asking: 'needs', working: 'working', watching: 'watch', ready: 'idle', done: 'muted' }[h.dataset.lane] || 'idle'),
-      ink: getComputedStyle(h.querySelector('.ln')).color === ink, bare: b.backgroundColor === 'rgba(0, 0, 0, 0)', pos: getComputedStyle(h).position, caps: getComputedStyle(h).textTransform,
+      ownInk: tok(h, { asking: 'needs', working: 'working', watching: 'watch', ready: 'idle', done: 'g-primary' }[h.dataset.lane] || 'idle'),
+      ink: getComputedStyle(h.querySelector('.ln')).color === tok(h, 'muted'), bare: b.backgroundColor === 'rgba(0, 0, 0, 0)', pos: getComputedStyle(h).position, caps: getComputedStyle(h).textTransform,
       moving: h.getAnimations({ subtree: true }).length, pix: !!h.querySelector('.pix, .shim') }; });
 })()`);
 
@@ -157,7 +157,7 @@ export default async function (ctx) {
     await ctx.settle();
     await ctx.waitFor(`!document.querySelector('.rn.rolling')`);
 
-    // ---- the heads: a glyph a lane, the name in ink, the count bare, nothing moving ----
+    // ---- the heads: a glyph a lane, the name in the muted ink, the count bare, nothing moving ----
     const check = async (layout, caps) => {
       const laneHeads = await heads(ctx);
 
@@ -188,7 +188,7 @@ export default async function (ctx) {
         ctx.assert.deepEqual(
           [head.ink, head.bare, head.pos, head.caps, head.moving, head.pix],
           [true, true, 'sticky', caps, 0, false],
-          `${layout}: ${head.lane} — ink, a bare count, sticky, ${caps}, still: ${JSON.stringify(head)}`,
+          `${layout}: ${head.lane} — muted, a bare count, sticky, ${caps}, still: ${JSON.stringify(head)}`,
         );
       }
 

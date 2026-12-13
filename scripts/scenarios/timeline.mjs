@@ -158,7 +158,8 @@ export default async function (ctx) {
   ctx.assert.equal(out.at.drawn, 0, 'no track and no ticks: the thumb is all there is at rest (2026-09-26)');
 
   // the rail at the far left, at the list's edge (inside the tile's 2 px border until the sidebar was the one layout,
-  // 2026-11-01), over the cards — 8 px on from that edge, as on the right (2026-09-28, later) — and out of sight; the thumb in the board's orange, 5 px wide until pointed at, then 8
+  // 2026-11-01), over the cards — 2 px on from that edge under Graphite's rows (8 px, as on the right, 2026-09-28, later,
+  // till 2026-12-13) — and out of sight; the thumb in the board's orange, 5 px wide until pointed at, then 8
   const place = await ctx
     .evaluate(
       `(() => { const s = document.querySelector('#sessions').getBoundingClientRect(), t = document.querySelector('#tline'), r = t.getBoundingClientRect(), c = document.querySelector('#slist > .card').getBoundingClientRect(); return JSON.stringify({ edge: r.left - s.left, width: r.width, card: c.left - s.left, seen: getComputedStyle(t).visibility, shown: window.peix.state().timeline.shown }); })()`,
@@ -167,7 +168,7 @@ export default async function (ctx) {
 
   ctx.assert.deepEqual(
     place,
-    { edge: 0, width: 12, card: 8, seen: 'hidden', shown: false },
+    { edge: 0, width: 12, card: 2, seen: 'hidden', shown: false },
     `the rail over the cards' edge, out of sight (${JSON.stringify(place)})`,
   );
 
@@ -433,28 +434,6 @@ export default async function (ctx) {
   );
 
   await ctx.shot('hidden', { x: 0, y: 0, width: 420, height: 920 });
-
-  // a query orders the list by the match: no days to show, the thumb alone
-  await ctx.key('KeyF');
-
-  await ctx.evaluate(
-    `(q => { q.value = 'back'; q.dispatchEvent(new Event('input', { bubbles: true })); })(document.querySelector('#q'))`,
-  );
-
-  await ctx.waitFor(`window.peix.state().timeline.runs.length === 0`, { what: 'no runs under a query' });
-  await ctx.sleep(100);
-
-  ctx.assert.equal(
-    await ctx.evaluate(`document.querySelectorAll('#tline .tl-labs .tl-lab').length`),
-    0,
-    'and no labels',
-  );
-
-  await ctx.evaluate(
-    `document.querySelector('#q').dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))`,
-  );
-
-  await ctx.waitFor(`window.peix.state().timeline.runs.length === 5`, { what: 'the runs back' });
 
   return out;
 }

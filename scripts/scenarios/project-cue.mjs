@@ -1,9 +1,10 @@
 // The board without its projects column (2026-09-24). What this checks: there is no column; the list's top names the
-// project — its own tab since 2026-11-04 (project-filter.mjs), and the chat header's folder name toggles it — and is the way to
-// another — a click on the name is ⌥⌘P's picker, Show all goes back to ALL, which shows nothing at all and no colour square since
-// 2026-09-27 —; the two things only the column's rows did are in the picker (✎ on a named project,
-// ＋ new project last); the settings are the header's ··· and ⌘,; and the fish — the status bar's since 2026-10-09 (it
-// headed the list's foot row until then) — is the About box (2026-09-27).
+// project — a chip in the list's bar (#gbar) since 2026-12-13, Graphite's, where its own tab (#stitle, the cue) was from
+// 2026-11-04 (project-filter.mjs), and the chat header's folder name toggles it — and is the way to another — a click on
+// the name is ⌥⌘P's picker, its × goes back to ALL, which has no chip at all —; the two things only the column's rows did
+// are in the picker (✎ on a named project, ＋ new project last); the settings are the header's ··· and ⌘,; and the fish —
+// the rail's since 2026-12-13 (the status bar's from 2026-10-09, the list's foot row's before) — is the About box
+// (2026-09-27).
 import { readFileSync } from 'node:fs';
 
 export const meta = { server: true, fixture: 'auto' };
@@ -13,10 +14,11 @@ export default async function (ctx) {
 
   await ctx.waitFor(`document.querySelectorAll('#slist > .card').length > 0`, { what: 'the board' });
 
+  // the bar's project chip: its words, its square, its ×
   const head = () =>
     ctx
       .evaluate(
-        `JSON.stringify({ text: document.querySelector('#stitle').textContent, hidden: document.querySelector('#stitle').hidden, sq: !!document.querySelector('#stitle .sq'), x: !!document.querySelector('#stitle .sx'), project: window.peix.prefs().project })`,
+        `JSON.stringify((c => ({ text: c?.textContent ?? null, sq: !!c?.querySelector('.gppj'), x: !!document.querySelector('#gbar .gcx[data-x="project"]'), project: window.peix.prefs().project }))(document.querySelector('#gbar .gct[data-bar="project"]')))`,
       )
       .then(JSON.parse);
 
@@ -24,28 +26,24 @@ export default async function (ctx) {
   const closePick = () => ctx.evaluate(`document.querySelector('#pick').close()`);
 
   // One column, and none of the list's old controls in it: no ＋ (⌥⌘N, 2026-09-28), no « (⌥⌘B), no state chips (the
-  // lanes fold instead, 2026-10-11, later) — the search and the filter are the status bar's (status-bar.mjs)
+  // lanes fold instead, 2026-10-11, later) — the search is the rail's Find, the filter the list bar's + Filter (2026-12-13;
+  // the status bar's from 2026-10-09)
   out.layout = await ctx
     .evaluate(
       `JSON.stringify({ projects: !!document.querySelector('#projects, #plist'), plus: !!document.querySelector('#newChatBtn'), fold: !!document.querySelector('#sessPinBtn'),
-    chips: document.querySelectorAll('.fchip').length, search: document.querySelector('#qBtn').closest('#sbar, #sessions')?.id })`,
+    chips: document.querySelectorAll('.fchip').length, find: !!document.querySelector('#rail button[data-code="KeyK"]'), filter: !!document.querySelector('#gbar [data-bar="add"]') })`,
     )
     .then(JSON.parse);
 
   ctx.assert.deepEqual(
     out.layout,
-    { projects: false, plus: false, fold: false, chips: 0, search: 'sbar' },
-    "no projects column, and the list's controls are the bar's",
+    { projects: false, plus: false, fold: false, chips: 0, find: true, filter: true },
+    "no projects column, and the list's controls are the rail's and the bar's",
   );
 
   out.all = await head();
 
-  ctx.assert.deepEqual(
-    [out.all.text, out.all.hidden],
-    ['', true],
-    'ALL says nothing: no filter is the default (2026-09-27; the word alone before)',
-  );
-
+  ctx.assert.equal(out.all.text, null, 'ALL has no chip: no filter is the default (2026-09-27; the word alone before)');
   ctx.assert.equal(out.all.x, false, 'ALL has nothing to clear');
   await ctx.shot('1-all', { x: 0, y: 0, width: 520, height: 140 });
 
@@ -70,32 +68,34 @@ export default async function (ctx) {
 
   out.proj = await head();
   ctx.assert.equal(await pickOpen(), false, 'the choice closes it');
-  ctx.assert.ok(out.proj.text.startsWith(folder) && !out.proj.hidden, 'the head names the project chosen');
-  ctx.assert.equal(out.proj.x, true, '…with Show all beside it');
-  ctx.assert.equal(out.proj.sq, false, "…and no colour square: the chat header's is the picker (2026-09-27)");
+  ctx.assert.equal(out.proj.text, folder, 'the chip names the project chosen');
+  ctx.assert.equal(out.proj.x, true, '…with its × beside it');
+  ctx.assert.equal(out.proj.sq, true, "…and the project's square, as on its rows");
 
-  // Atop the list, the whole list's width within its margins: the name whole and Show all in sight (2026-11-04)
+  // In the bar atop the list, the whole list's width: the name whole and the × in sight
+  await ctx.settle();
+
   out.projRow = await ctx
     .evaluate(
-      `JSON.stringify((() => { const r = q => document.querySelector(q).getBoundingClientRect(), t = document.querySelector('#stitle .t .n'), row = r('#stitle'), list = r('#sessions'), x = r('#stitle .sx');
-    return { top: Math.round(row.top - list.top), sides: Math.round(list.width - row.width), whole: t.scrollWidth <= t.clientWidth, x: x.width > 0 && x.right <= row.right }; })())`,
+      `JSON.stringify((() => { const r = q => document.querySelector(q).getBoundingClientRect(), t = document.querySelector('#gbar .gct[data-bar="project"]'), row = r('#gbar'), list = r('#sessions'), chip = t.getBoundingClientRect(), x = r('#gbar .gcx[data-x="project"]');
+    return { top: Math.round(row.top - list.top), sides: Math.round(list.width - row.width), inRow: chip.top >= row.top && chip.bottom <= row.bottom, whole: t.scrollWidth <= t.clientWidth, x: x.width > 0 && x.right <= row.right }; })())`,
     )
     .then(JSON.parse);
 
   ctx.assert.deepEqual(
     out.projRow,
-    { top: 8, sides: 16, whole: true, x: true },
-    `the project's row: atop the list, the name whole, Show all in it: ${JSON.stringify(out.projRow)}`,
+    { top: 0, sides: 0, inRow: true, whole: true, x: true },
+    `the project's chip: atop the list, the name whole, its × in it: ${JSON.stringify(out.projRow)}`,
   );
 
-  await ctx.evaluate(`document.querySelector('#stitle .t').click()`);
+  await ctx.evaluate(`document.querySelector('#gbar .gct[data-bar="project"]').click()`);
   ctx.assert.equal(await pickOpen(), true, 'a click on the name opens the picker');
   await closePick();
   ctx.assert.notEqual(out.proj.project, 'all');
   await ctx.shot('2-project', { x: 0, y: 0, width: 520, height: 140 });
-  await ctx.evaluate(`document.querySelector('#stitle .sx').click()`);
-  ctx.assert.equal(await pickOpen(), false, 'Show all opens nothing');
-  ctx.assert.equal((await head()).project, 'all', 'Show all is ALL again');
+  await ctx.evaluate(`document.querySelector('#gbar .gcx[data-x="project"]').click()`);
+  ctx.assert.equal(await pickOpen(), false, 'the × opens nothing');
+  ctx.assert.equal((await head()).project, 'all', 'the × is ALL again');
 
   // What only the column's rows did: ✎ on a named project, ＋ new project
   const cwd = (await ctx.peix('sessions()'))[0].cwd;
@@ -151,8 +151,8 @@ export default async function (ctx) {
     `(() => { const q = document.querySelector('#pickq'); q.value = ${JSON.stringify(folder)}; q.dispatchEvent(new Event('input')); q.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })); })()`,
   );
 
-  await ctx.waitFor(`!window.peix.prefs().listHidden && !document.querySelector('#stitle').hidden`, {
-    what: 'the list shown for the project, its head naming it',
+  await ctx.waitFor(`!window.peix.prefs().listHidden && !!document.querySelector('#gbar .gct[data-bar="project"]')`, {
+    what: 'the list shown for the project, its chip naming it',
   });
 
   // The settings (2026-09-28): no cog in the list — the chat header's ···, a chat or none, and ⌘,; a modal, centred
@@ -190,7 +190,7 @@ export default async function (ctx) {
   ctx.assert.equal(await ctx.evaluate(`document.querySelector('#settings').open`), false, '⌘, toggles them');
 
   ctx.assert.equal(
-    await ctx.evaluate(`document.querySelector('#stitle').hidden`),
+    await ctx.evaluate(`!document.querySelector('#gbar .gct[data-bar="project"]')`),
     true,
     'the chat opened from another project let the filter go (2026-11-04)',
   );
@@ -206,7 +206,7 @@ export default async function (ctx) {
   out.toggle = [
     await ctx.evaluate(`window.peix.prefs().project`),
     await ctx.evaluate(`document.querySelector('#shead .repo').classList.contains('on')`),
-    await ctx.evaluate(`!document.querySelector('#stitle').hidden`),
+    await ctx.evaluate(`!!document.querySelector('#gbar .gct[data-bar="project"]')`),
   ];
 
   ctx.assert.deepEqual(
@@ -228,7 +228,7 @@ export default async function (ctx) {
 
   // The fish, clicked, is the About box (2026-09-27): modal, centred, saying the package's version and what the
   // board touches; Esc closes it
-  await ctx.evaluate(`document.querySelector('#sbar .conn').click()`);
+  await ctx.evaluate(`document.querySelector('#rail .rlogo').click()`);
   await ctx.settle(); // a dialog rises as it opens (2026-09-27, night): centred once it has
 
   out.about = await ctx

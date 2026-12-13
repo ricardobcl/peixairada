@@ -3,6 +3,7 @@
 // the row asks, the toolbar no taller and the row one line, the title keeping its room; past three rows' room the box scrolls, the number
 // put, the numbered square in sight, the end with more faded; a stack's line within a row and none at a row's start; CI (the number's badge, a failing square's ring, a
 // running square's pulse); a square's card under the pointer, below the header; its click its PR; the mark says how many and folds the rows, no chips anywhere; tickets are dots; with a page on a tab under the header, a square's card clear of it.
+// The column's widths are the list's and the rail's (#rail, Graphite's, 2026-12-13) away from the window's edge.
 import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -167,7 +168,8 @@ export default async function (ctx) {
       .then(JSON.parse);
 
   const count = () => ctx.evaluate(`document.querySelector('#prToggle .rn')?.textContent`);
-  const crop = async (name, pixels = 1320) => ctx.shot(name, { x: 380, y: 0, width: pixels, height: 70 });
+  const rail = await ctx.evaluate(`document.querySelector('#rail')?.offsetWidth || 0`);
+  const crop = async (name, pixels = 1320) => ctx.shot(name, { x: 380 + rail, y: 0, width: pixels - rail, height: 70 });
 
   await opened(one, 1);
   out.one = await look();
@@ -245,7 +247,7 @@ export default async function (ctx) {
       .then(() => ctx.settle());
 
   await opened(seven, 7);
-  await width(806); // a column of some 420 px
+  await width(806 + rail); // a column of some 420 px
   out.sevenNarrow = await look();
 
   assert.deepEqual(
@@ -265,8 +267,8 @@ export default async function (ctx) {
   );
 
   assert.ok(out.narrow.title >= 100, `the title keeps its room: ${JSON.stringify(out.narrow)}`);
-  await ctx.shot('6-narrow', { x: 380, y: 0, width: 426, height: 70 });
-  await width(760); // narrower than three rows' room: the box scrolls, the number put
+  await ctx.shot('6-narrow', { x: 380 + rail, y: 0, width: 426, height: 70 });
+  await width(760 + rail); // narrower than three rows' room: the box scrolls, the number put
   out.scroll = await look();
 
   assert.deepEqual(
@@ -381,7 +383,7 @@ export default async function (ctx) {
 
   assert.equal(await ctx.evaluate(`document.querySelectorAll('#prlist .prrow').length`), 4, 'one row each');
   await ctx.settle();
-  await ctx.shot('8-listed', { x: 380, y: 0, width: 1320, height: 190 });
+  await ctx.shot('8-listed', { x: 380 + rail, y: 0, width: 1320 - rail, height: 190 });
   await ctx.evaluate(`document.querySelector('#prToggle').click()`);
 
   // in the app, with a PR on a tab under the header: its card would be under that native page, so it goes over the list, beside the column, no arrow

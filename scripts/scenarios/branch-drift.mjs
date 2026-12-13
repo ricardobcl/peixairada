@@ -3,12 +3,13 @@
 // checked: the poll reads the HEAD file and, a line of the chat's come in after it, the chat at work is alerted once
 // (kind drift, a heading) — held before, its own switch's message being written after the call (2026-10-14); the chip
 // before the changes' count reads "main now · was feat/tax-rounding", its tooltip names the other chat and screen
-// readers hear it; the card wears the red branch, the other card none; the lines catching up are the same move, no second
-// alert; the row stays one line narrowed; a click on the chip sets it aside, card and all, and the next move shows
-// again; a word of yours clears it. And two more chats at work, each in a checkout of its own: one's own `git switch -c`
-// on the line after the one that first shows the branch, its HEAD file moved before either is written — held, judged its
-// own, nothing shown nor said —; the other's branch moved from outside on a line of its transcript and its HEAD — said
-// once. Tiles and the floating header on, for the shots (DARK=1 for the dark ones).
+// readers hear it; the card wears the red branch, the other card none, and it reads at 3:1 on what it is drawn on — the
+// list's frame, and once the chat is open the row's fill, where it takes the row's ink; the lines catching up are the
+// same move, no second alert; the row stays one line narrowed; a click on the chip sets it aside, card and all, and
+// the next move shows again; a word of yours clears it. And two more chats at work, each in a checkout of its own: one's
+// own `git switch -c` on the line after the one that first shows the branch, its HEAD file moved before either is
+// written — held, judged its own, nothing shown nor said —; the other's branch moved from outside on a line of its
+// transcript and its HEAD — said once. Tiles and the floating header on, for the shots (DARK=1 for the dark ones).
 import { spawn } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { appendFileSync, mkdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
@@ -208,6 +209,20 @@ export default async function (ctx) {
       'no mark on the card beside it',
     );
 
+    // the mark and what it is drawn on: every ground from the card out to the first opaque one, painted in turn — a
+    // row's fill is a tint of the ink over the list's frame (Graphite), so no one colour of the card's is its ground
+    const markPx = `(card => {
+      const cv = document.createElement('canvas'), cx = cv.getContext('2d', { willReadFrequently: true });
+      const paint = (...cols) => { cx.clearRect(0, 0, 1, 1); for (const col of cols) { cx.fillStyle = col; cx.fillRect(0, 0, 1, 1); } return [...cx.getImageData(0, 0, 1, 1).data]; };
+      const layers = [];
+      for (let el = card; el; el = el.parentElement) { const bg = getComputedStyle(el).backgroundColor; layers.unshift(bg); if (paint(bg)[3] === 255) break; }
+      if (paint(...layers)[3] < 255) layers.unshift(getComputedStyle(document.documentElement).getPropertyValue('--bg').trim());
+      const rgb = cols => 'rgb(' + paint(...cols).slice(0, 3).join(',') + ')';
+      return { mark: rgb([...layers, getComputedStyle(card.querySelector('.trow .drift')).color]), ground: rgb(layers) };
+    })(${card(moved.id)})`;
+
+    out.markShut = await ctx.evaluate(markPx);
+
     // ---- the header's chip ----
     await ctx.openChat(moved.id);
     await ctx.waitFor(`document.querySelector('#driftBtn')`, { what: 'the chip in the header' });
@@ -256,12 +271,10 @@ export default async function (ctx) {
     out.px = await ctx.evaluate(`(() => {
       const cv = document.createElement('canvas'), g = cv.getContext('2d'), rgb = css => { g.clearRect(0, 0, 1, 1); g.fillStyle = '#000'; g.fillStyle = css; g.fillRect(0, 0, 1, 1); return 'rgb(' + [...g.getImageData(0, 0, 1, 1).data].slice(0, 3).join(',') + ')'; };
       const b = document.querySelector('#driftBtn'), st = getComputedStyle(b), under = getComputedStyle(document.querySelector('#shead'), '::after').backgroundColor;
-      const card = ${card(moved.id)};
-      const root = getComputedStyle(document.documentElement);
-      const own = getComputedStyle(card).backgroundColor;   // the open row's solid colour (2026-11-01, Ring the one style), else the list's grounds
-      return { ink: rgb(st.color), tint: st.backgroundColor, under: rgb(under), mark: rgb(getComputedStyle(card.querySelector('.trow .drift')).color),
-        grounds: card.classList.contains('active') && !/rgba\\(0, 0, 0, 0\\)|transparent/.test(own) ? [rgb(own)] : ['--panel', '--bg'].map(v => rgb(root.getPropertyValue(v).trim())) };
+      return { ink: rgb(st.color), tint: st.backgroundColor, under: rgb(under) };
     })()`);
+
+    out.markOpen = await ctx.evaluate(markPx);
 
     // the tint is the red at 16 % over the header's black or panel, composited by hand — `color(srgb r g b / a)` in 0–1
     const mix = (fg, bg) => {
@@ -275,12 +288,14 @@ export default async function (ctx) {
 
     out.contrast = {
       chip: +ratio(out.px.ink, mix(out.px.tint, out.px.under)).toFixed(2),
-      mark: +Math.min(...out.px.grounds.map(ground => ratio(out.px.mark, ground))).toFixed(2),
+      markShut: +ratio(out.markShut.mark, out.markShut.ground).toFixed(2),
+      markOpen: +ratio(out.markOpen.mark, out.markOpen.ground).toFixed(2),
       theme: await ctx.evaluate(`document.documentElement.dataset.theme`),
     };
 
     ctx.assert.ok(out.contrast.chip >= 4.5, `the chip's words read at AA (${out.contrast.chip})`);
-    ctx.assert.ok(out.contrast.mark >= 3, `the card's mark reads as a mark (${out.contrast.mark})`);
+    ctx.assert.ok(out.contrast.markShut >= 3, `the card's mark reads as a mark on the row (${out.contrast.markShut})`);
+    ctx.assert.ok(out.contrast.markOpen >= 3, `and on the open row's fill (${out.contrast.markOpen})`);
 
     await ctx.shot(
       `1-chip-${out.contrast.theme}`,

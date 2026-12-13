@@ -1,7 +1,7 @@
-// The clauding light (2026-09-29). Two clauding chats in a project with a colour and a few ready ones under
-// them. On a row the ring is .rg's (the sidebar's, the one layout since 2026-11-01; the card's own border and cover
-// were the tiles'): shown and turning on a clauding row, the colour lifted towards white; none on a ready row. The open
-// card runs its own ring (its light ran on past it, #trail, until 2026-10-14), and a turn that ends puts it out.
+// The clauding light (2026-09-29), in Graphite's look since 2026-12-13. Two clauding chats in a project with a colour and
+// a few ready ones under them. A clauding row has no ring (.rg, the old light round the row, is not shown) and wears no
+// project colour but its square: its state glyph (.trow::before) turns, by the `ring` animation the ring ran; a ready
+// row has no ring and its glyph keeps still. The open card's glyph turns too, and a turn that ends stops it.
 import { spawn } from 'node:child_process';
 import { appendFileSync, mkdirSync } from 'node:fs';
 import { join } from 'node:path';
@@ -68,42 +68,38 @@ export default async function (ctx) {
       { what: "the project's colour, from the setup" },
     );
 
-    // 1 · on a card that is not open, the ring runs round the row
-    const rg = sel =>
-      `(c => { const r = c.querySelector(':scope > .rg'); return { shown: getComputedStyle(r).display, anim: getComputedStyle(r, '::before').animationName }; })(document.querySelector('${sel}'))`;
+    // 1 · on a card that is not open: no ring, the glyph turning
+    const row = sel =>
+      `(c => ({ ring: getComputedStyle(c.querySelector(':scope > .rg')).display, glyph: getComputedStyle(c.querySelector('.trow'), '::before').animationName }))(document.querySelector('${sel}'))`;
 
-    const ring = await ctx.evaluate(`JSON.stringify(${rg('#slist > .card.working')})`).then(JSON.parse);
+    out.clauding = await ctx.evaluate(`JSON.stringify(${row('#slist > .card.working')})`).then(JSON.parse);
 
-    ctx.assert.deepEqual(ring, { shown: 'block', anim: 'ring' }, 'a clauding row: its ring shown and turning');
-    const ready = await ctx.evaluate(`JSON.stringify(${rg('#slist > .card:not(.working)')})`).then(JSON.parse);
+    ctx.assert.deepEqual(out.clauding, { ring: 'none', glyph: 'ring' }, 'a clauding row: no ring, its glyph turning');
 
-    ctx.assert.equal(ready.shown, 'none', 'a ready row: none');
-
-    // and what runs is the colour lifted towards white (2026-10-02: a navy went round unseen in its own colour) — read
-    // off a probe painted in it, as an OKLCH lightness: the blue's is .6
-    out.lit = await ctx.evaluate(
-      `(c => { const p = document.createElement('i'); p.style.color = 'var(--lit)'; c.append(p); const v = getComputedStyle(p).color; p.remove(); return v; })(document.querySelector('#slist > .card.working'))`,
+    ctx.assert.equal(
+      await ctx.evaluate(
+        `getComputedStyle(document.querySelector('#slist > .card.working:not(.active)')).backgroundColor`,
+      ),
+      'rgba(0, 0, 0, 0)',
+      'and no ground in its colour',
     );
 
-    const lightness = +(/^oklch\(([\d.]+)/.exec(out.lit) || [])[1];
+    out.ready = await ctx.evaluate(`JSON.stringify(${row('#slist > .card:not(.working)')})`).then(JSON.parse);
+    ctx.assert.deepEqual(out.ready, { ring: 'none', glyph: 'none' }, 'a ready row: no ring, its glyph still');
 
-    ctx.assert.ok(lightness > 0.9 && lightness < 1, `the ring's light is the blue lifted, not the blue: ${out.lit}`);
-
-    // 2 · open it: the open card keeps its own ring (the light ran on past it, round the splitter and the header's
-    // project box, until tiles were the only layout — 2026-10-14)
+    // 2 · open it: the open card's glyph turns as well
     await ctx.openChat(open.id);
     await ctx.settle();
 
-    ctx.assert.ok(
-      await ctx.evaluate(
-        `getComputedStyle(document.querySelector('#slist > .card.active > .rg'), '::before').animationName === 'ring'`,
-      ),
-      'the open card runs its ring',
+    ctx.assert.deepEqual(
+      await ctx.evaluate(`JSON.stringify(${row('#slist > .card.active')})`).then(JSON.parse),
+      { ring: 'none', glyph: 'ring' },
+      'the open card: its glyph turning',
     );
 
     await ctx.shot('open', { x: 0, y: 0, width: 640, height: 140 });
 
-    // the turn ends: the ring goes out
+    // the turn ends: the glyph stops
     appendFileSync(
       open.file,
       `${replyLines({ id: open.id, cwd, text: 'Done.', at: new Date() })
@@ -112,8 +108,8 @@ export default async function (ctx) {
     );
 
     await ctx.waitFor(
-      `!document.querySelector('#slist > .card.active').classList.contains('working') && getComputedStyle(document.querySelector('#slist > .card.active > .rg')).display === 'none'`,
-      { what: 'the ring out when the turn ends', timeout: 8000 },
+      `!document.querySelector('#slist > .card.active').classList.contains('working') && getComputedStyle(document.querySelector('#slist > .card.active .trow'), '::before').animationName === 'none'`,
+      { what: 'the glyph still when the turn ends', timeout: 8000 },
     );
 
     return out;

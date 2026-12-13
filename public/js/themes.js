@@ -1090,11 +1090,16 @@ function themeInks(theme) {
     'hl-meta': meta,
   };
 
+  // a row in the list under the pointer or asking (Graphite's, 2026-12-13): the side washed in the ink or the red, as
+  // the red is fitted below
+  const red = toRgb(fitInk(theme.needs, [...flat, ...chips.map(over => ({ tint: 0.09, over }))], theme.dark));
+  const rows = [mixOf(ink, side, 0.06), mixOf(red, side, 0.09)];
+
   const on = token =>
     token === 'muted'
-      ? [...flat, raise, tool]
+      ? [...flat, raise, tool, ...rows]
       : token === 'accent'
-        ? [bg, panel]
+        ? [bg, panel, side]
         : token === 'code-ink'
           ? [bg, panel, raise].map(ground => mixOf(ink, ground, 0.08))
           : token.startsWith('hl-')

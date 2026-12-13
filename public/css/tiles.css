@@ -7,9 +7,6 @@
 main.tiles :is(#sessions, #chat) {
   background: var(--bg);
 }
-main.tiles.notch #sessions.npad #slist {
-  padding-top: calc(var(--notch-top, 0px) + 6px);
-}
 /* …and on that screen — a housing says it is a MacBook's own, never an external display — the list clipped, so a
      header's black does not square the corner off (the chat's corners are the inset's) */
 main.tiles.notch > #sessions {

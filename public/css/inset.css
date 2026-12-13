@@ -58,6 +58,14 @@
   --tk-todo: #a0b0c1;
   --tk-doing: #76afff;
 }
+/* …and the board's own light (2026-12-13): the list's grey a step darker, 4.5:1 on a row under the pointer or asking
+     (Graphite's washes), and the properties' accent on the frame (themeInks' rule, run once) */
+:root[data-theme='light'][data-frame='light']:not([data-skin]) #sessions {
+  --muted: #57564f;
+}
+:root[data-theme='light'][data-frame='light']:not([data-skin]) #props {
+  --accent: #984529;
+}
 /* The dark frame (Settings › Appearance › Dark frame; T5's Ink, 2026-11-01): a graphite frame round the light chat
      (Stage, T6's paper frame round a dark one, gone with round XVII). <html data-frame> is the frame's appearance; what
      sits on it — the list, the status bar, the rail — wears the frame's own tokens here (a theme's, its dark half's: skinCss), and

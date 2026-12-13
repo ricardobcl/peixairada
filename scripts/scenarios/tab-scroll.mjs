@@ -1,7 +1,8 @@
 // More tabs than the strip holds (2026-10-30), with the app's bridge faked so pages are tabs: fifteen pages in the right
 // half's strip. The page in front keeps its address's width — 420 px, the strip's own where that is less — rather than
 // shrink to its buttons to make room, and the tabs run on past the strip's ends in a box of their own (.ptrack), an end
-// with more past it faded out (.ofl, .ofr). Whichever tab comes in front is scrolled into sight — a new one at the end,
+// with more past it faded out (.ofl, .ofr) — the strip's + after the last tab too (2026-12-10), which the last tab
+// scrolled into sight leaves past the end. Whichever tab comes in front is scrolled into sight — a new one at the end,
 // one clicked, one walked to with ⌥⌘←→ —; a sideways swipe scrolls the box, and so does a wheel turned down over it
 // (tabsWheel); a redraw of the strip keeps it where it was scrolled to.
 import { appendFileSync } from 'node:fs';
@@ -40,12 +41,15 @@ export default async function (ctx) {
 
   for (const url of urls) await ctx.evaluate(`window.peixPaneOpen(${JSON.stringify(first)}, ${JSON.stringify(url)})`);
 
-  // the box, and the tab in front: its width, where it is in the box, whether it is in sight whole
+  // the box, and the tab in front: its width, where it is in the box, whether it is in sight whole — and what runs on
+  // past the box's end: a tab (`past`), or only the strip's + after the last one (`plus`, 2026-12-10)
   const look = () =>
     ctx
       .evaluate(
-        `(t => { const b = t.querySelector('.ptab.on'), x = t.scrollLeft; return JSON.stringify({ tab: b.dataset.tab, w: b.offsetWidth, room: t.clientWidth - 8,
-    over: t.scrollWidth > t.clientWidth, x: Math.round(x), max: t.scrollWidth - t.clientWidth, seen: b.offsetLeft >= x - 1 && b.offsetLeft + b.offsetWidth <= x + t.clientWidth + 1,
+        `(t => { const b = t.querySelector('.ptab.on'), x = t.scrollLeft, end = x + t.clientWidth, tabs = t.querySelectorAll('.ptab[data-tab]'), lastTab = tabs[tabs.length - 1], add = t.querySelector('.pnew');
+    return JSON.stringify({ tab: b.dataset.tab, w: b.offsetWidth, room: t.clientWidth - 8,
+    over: t.scrollWidth > t.clientWidth, x: Math.round(x), max: t.scrollWidth - t.clientWidth, seen: b.offsetLeft >= x - 1 && b.offsetLeft + b.offsetWidth <= end + 1,
+    past: lastTab.offsetLeft + lastTab.offsetWidth > end + 1, plus: !!add && add.offsetLeft + add.offsetWidth > end + 1,
     left: t.classList.contains('ofl'), right: t.classList.contains('ofr'), addr: b.classList.contains('addr') }); })(document.querySelector('#ptabsB .ptrack'))`,
       )
       .then(JSON.parse);
@@ -78,10 +82,11 @@ export default async function (ctx) {
     `the page in front keeps its address's width, not what the others leave it: ${JSON.stringify(out.newest)}`,
   );
 
+  // the end fades only for what is past it: no tab, the + at most
   ctx.assert.deepEqual(
-    [out.newest.left, out.newest.right],
-    [true, false],
-    'scrolled to its end: the start fades, the end does not',
+    [out.newest.left, out.newest.past, out.newest.right],
+    [true, false, out.newest.plus],
+    `scrolled to its end: the start fades, the end only over the strip's +: ${JSON.stringify(out.newest)}`,
   );
 
   await ctx.shot('newest', await clip());
@@ -177,7 +182,10 @@ export default async function (ctx) {
   out.walked = await inSight(last, '⌥⌘← again: the last page, in sight');
 
   ctx.assert.ok(
-    out.walked.w >= Math.min(420, out.walked.room) - 1 && out.walked.left && !out.walked.right,
+    out.walked.w >= Math.min(420, out.walked.room) - 1 &&
+      out.walked.left &&
+      !out.walked.past &&
+      out.walked.right === out.walked.plus,
     `walked to: ${JSON.stringify(out.walked)}`,
   );
 

@@ -22,7 +22,7 @@ const BLUE = '#3b7ddd';
 
 mkdirSync(cwd, { recursive: true });
 
-export const meta = { server: true, fixture: 'auto' };
+export const meta = { server: true, fixture: 'auto', prefs: { theme: 'own' } }; // the board's own first: the frames of every theme from it
 
 export default async function (ctx) {
   const out = {};

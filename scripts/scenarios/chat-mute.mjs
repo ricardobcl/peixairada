@@ -1,5 +1,5 @@
 // A chat muted (2026-11-02). What this checks: the card says so in words at every size and with every part hidden, the
-// open one too; a right-click, the header's menu, the launcher and the banner's action mute it, and a click on the word
+// open one too (in the theme's ink on its fill since 2026-12-13, Graphite; white on its project's colour before); a right-click, the header's menu, the launcher and the banner's action mute it, and a click on the word
 // unmutes it without opening the chat; its alerts make no banner or sound while another chat's do; nothing that calls you
 // counts it, a question included (the Dock's and the menu bar's numbers, the title, Next, the bar's red), while its card
 // keeps its unread count and its red edge; the app hears which chats are muted; and it outlasts a reload and a restart.
@@ -139,12 +139,20 @@ export default async function (ctx) {
 
     ctx.assert.ok(out.inkWorst[0].ratio >= 4.5, `the word under 4.5:1: ${JSON.stringify(out.inkWorst)}`);
 
-    // ---- open, the word stays, in the open card's own ink ----
+    // ---- open, the word stays, in the theme's ink on the open row's fill, at AA ----
     await ctx.openChat(chatA.id);
     await ctx.settle();
     fine(await shown(), 'the open card');
-    out.open = await ctx.evaluate(`getComputedStyle(${card(chatA.id)}.querySelector('.chip.cmute')).color`);
-    ctx.assert.equal(out.open, 'rgb(255, 255, 255)', "white on the open card's colour");
+
+    out.open = await ctx
+      .evaluate(
+        `JSON.stringify((c => { const w = c.querySelector('.chip.cmute'), p = document.createElement('i'); p.style.color = 'var(--ink)'; c.append(p); const ink = getComputedStyle(p).color; p.remove(); return { color: getComputedStyle(w).color, ink }; })(${card(chatA.id)}))`,
+      )
+      .then(JSON.parse);
+
+    ctx.assert.equal(out.open.color, out.open.ink, "the theme's ink on the open row");
+    out.openInk = await ratio(chatA.id);
+    ctx.assert.ok(out.openInk >= 4.5, `the word on the open row at ${out.openInk}:1`);
     await ctx.shot('open', { x: 0, y: 0, width: 440, height: 300 });
 
     // ---- the header's menu: a toggle, which leaves the menu up ----
