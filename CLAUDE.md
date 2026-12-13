@@ -100,7 +100,7 @@ node scripts/team-probe.mjs [min]   # a teammate's kind wrong in Space: the spaw
 | Skills | Where Claude Code reads them (`server/skills.mjs`: `projectRoots`, `synced/`, plugins', `commands/`); who wins a name (`shadowed`); a state is a `skillOverrides` key. Uses are a `Skill` call or a typed `/name`; a chat's `skill_listing` names Claude Code's own (`builtinsFrom`, `skills-usage.mjs`). → `skills.test.mjs` |
 | Drawer chats | A holder runs `claude --resume <id>` or `claude` through `RUN_SHELL`. A Taskfile that launches claude is used only where Claude Code trusts the folder (`claudeTrusts`). claude is found under the PTY's pid (`linkTermToRegistry`), which also follows `/clear` and `/resume` to the new session id. → `clear-done.test.mjs` |
 
-**Nothing is ever written under `~/.claude`** but your own skills, `skills/<name>/` (`writeWhy`). The fake claude refuses the real one too (by device and inode).
+**Nothing is ever written under `~/.claude`** but your own skills and agents, `skills/<name>/` and `agents/` (`writeWhy`). The fake claude refuses the real one too (by device and inode).
 `inClaudeDir` refuses a chat folder inside it. **Never opened:** `sessions/*.key`, `shell-snapshots/`,
 `history.jsonl`, team `inboxes/`. → `peer-keys.test.mjs`
 
@@ -289,9 +289,10 @@ node scripts/team-probe.mjs [min]   # a teammate's kind wrong in Space: the spaw
   reads `#main`, since `postPane` asks at load. **The board writes a project's `.claude/` and your skills**
   (`writeWhy`): a state (never over a settings file that does not parse), a blank skill, a copy, a file. A move or copy
   home and a plugin are a chat it starts (`skChat`). → `skills.mjs`
-* **A skill's file is edited in its page** (`skill-edit.js`): a text field over its highlight.js copy, every metric
-  shared (`.skedstack`); its node is put back after each draw (`skEdAttach`). A save carries the hash it opened
-  (`PUT /api/skills/file`; a 409 has the text as it is now). An unsaved edit is a draft in `localStorage`
+* **A skill's or an agent's file is edited in its page** (`skill-edit.js`; what differs by kind is in `ED_KIND`): a
+  text field over its highlight.js copy, every metric shared (`.skedstack`); its node is put back after each draw
+  (`skEdAttach`). A save carries the hash it opened (`PUT /api/skills/file`, `…/agents/file`; a 409 has the text as
+  it is now). An unsaved edit is a draft in `localStorage`
   (`peixairada-skill-drafts`). → `skill-edit.mjs`, `skill-files.test.mjs`
 * **A `title` is said in the board's box** (`#tip`, `tipParts`), off the element only under the pointer (`data-tip`;
   a test reads `dataset.tip ?? title`). → `tips.mjs`

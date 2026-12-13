@@ -1,7 +1,7 @@
 // Routes: skills (2026-12-12, night, later still) — what chats can reach, how they used it, a state, a skill begun or
 // copied into a folder, a skill's file read and saved by the editor, the marketplaces' offer. And agents, the other tab
 // of Skills: the library, a page, the runs. (`/api/agents` is the new chat's picker's.)
-import { agentLibrary, agentPage } from '../agents/library.mjs';
+import { agentLibrary, agentPage, readAgentFile, writeAgentFile } from '../agents/library.mjs';
 import { json, jsonBody, NEXT } from '../http.mjs';
 import {
   copySkill,
@@ -94,6 +94,21 @@ export async function skillRoutes(req, res, url, path) {
     const result = agentPage(url.searchParams.get('file') || '', cwdsOf(url));
 
     return json(res, result.code, result.error ? { error: result.error } : result);
+  }
+
+  if (req.method === 'GET' && path === '/api/skills/agents/file') {
+    // an agent's file, to edit: its text and hash; `known` a hash, only whether it moved
+    const { code, ...out } = readAgentFile(url.searchParams.get('file') || '', url.searchParams.get('known') || '');
+
+    return json(res, code, out);
+  }
+
+  if (req.method === 'PUT' && path === '/api/skills/agents/file') {
+    // saved over the text it was opened as (`base`), where the board may write; a 409 has the text as it is now
+    const body = await jsonBody(req);
+    const { code, ...out } = writeAgentFile(body.file, body.text, body.base);
+
+    return json(res, code, out);
   }
 
   if (req.method === 'GET' && path === '/api/skills/agents/usage') {

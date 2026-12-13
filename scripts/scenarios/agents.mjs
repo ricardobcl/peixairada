@@ -1,9 +1,10 @@
 // Skills' Agents tab on the made-up board: the switch in Skills' head; the agents grouped as the skills are — the
 // project's (a subfolder read too), yours, a plugin's, Claude Code's own from the chat's listing —, a name the project
 // takes from yours struck through; an agent's page — its words, its facts, its line in the listing, its runs per chat —;
+// its file edited in the page;
 // what is off in a file said; the off switch read from the settings; what the agents' listing costs; the tab
 // remembered when Skills opens again; Find (⌥⌘K) finding an agent and opening its page. Stills to LOOK_OUT when set.
-import { appendFileSync, mkdirSync, writeFileSync } from 'node:fs';
+import { appendFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { chat, chats, endBoard, kit, PAGE, SF } from '../readme/board.mjs';
 import { agentCallLines, agentListingLine, agentNoteLine } from '../fixture.mjs';
@@ -233,6 +234,39 @@ export default async function (ctx) {
 
     ctx.assert.match(await text('#skpage .skarun'), /Review the fix.*18k tokens.*40 s.*6 tools/, 'the newest first');
     await snap('runs');
+
+    // ---- edited here, as a skill is: what Claude sees of it as you type, saved over the hash it opened ----
+    await press('#skpage .sktabs [data-atab="prompt"]');
+    await ctx.waitFor(`document.querySelector('#skpage [data-aact="edit"]')`, { what: 'Edit' });
+    await press('#skpage [data-aact="edit"]');
+
+    await ctx.waitFor(`document.activeElement === document.querySelector('#skpage .skedstack textarea')`, {
+      what: 'its file in the editor, with the keys',
+    });
+
+    ctx.assert.match(
+      await text('#skpage .skedsees .line'),
+      /^- reviewer: Reviews the diff against main.*\(Tools: Read, Grep, Bash\(git diff \*\)\)$/,
+      'its line in the listing, as typed',
+    );
+
+    await run(
+      `(area => area.setSelectionRange(area.value.length, area.value.length))(document.querySelector('#skpage .skedstack textarea'))`,
+    );
+
+    await ctx.send('Input.insertText', { text: '- the changelog has a line\n' });
+    await ctx.waitFor(`!document.querySelector('#skpage [data-ed="save"]').disabled`, { what: 'something to save' });
+    await snap('edit');
+    await press('#skpage [data-ed="save"]');
+
+    await ctx.waitFor(
+      `!document.querySelector('#skpage .sked') && document.querySelector('#skpage .skmd li:nth-child(3)')`,
+      {
+        what: 'saved, its prompt read again',
+      },
+    );
+
+    ctx.assert.match(readFileSync(reviewerFile, 'utf8'), /- nothing logs a secret\n+- the changelog has a line\n$/);
 
     // ---- what is off in a file; yours, shadowed; the deny rule; a plugin's; Claude Code's own ----
     await open(join(SF, '.claude', 'agents', 'messy.md'), 'Messy');

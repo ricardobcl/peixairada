@@ -423,7 +423,13 @@ function skaAgentHtml(agent) {
     )
     .join('')}</nav>`;
 
-  const head = `<header class="skph"><div class="skpt"><h2>${agDot(agent.color)}<span>${esc(agent.call)}</span></h2><code class="skslash">@${esc(agent.call)}</code><span class="skscopew">${esc(agent.scope === 'project' ? `${skaWhere(agent)} · this project` : skaWhere(agent))}</span></div><div class="skpa"><button type="button" class="skbtn icon" data-aact="more" aria-haspopup="menu" title="More: open it in your editor, copy its path">${ICON.more}</button></div></header>`;
+  // the editor's place (skill-edit.js): its prompt's tab while it is edited, the editor's node put back after each draw
+  const key = `${agent.file}\n`;
+  const slot = !!agent.file && tab === 'prompt' && (ske.loading === key || (ske.doc?.key === key && ske.doc.editing));
+
+  const head = `<header class="skph"><div class="skpt"><h2>${agDot(agent.color)}<span>${esc(agent.call)}</span></h2><code class="skslash">@${esc(agent.call)}</code><span class="skscopew">${esc(agent.scope === 'project' ? `${skaWhere(agent)} · this project` : skaWhere(agent))}</span></div><div class="skpa">${agent.file && !agent.writeWhy && !slot ? '<button type="button" class="skbtn" data-aact="edit" title="Edit its file here · or double-click its prompt">Edit</button>' : ''}<button type="button" class="skbtn icon" data-aact="more" aria-haspopup="menu" title="More: edit it, open it in your editor, copy its path">${ICON.more}</button></div></header>`;
+
+  if (slot) return `${head}<div class="skedpage">${tabs}<div id="skedslot"></div></div>`;
 
   return `${head}
   <div class="skpbody"><div class="skpmain">
@@ -536,6 +542,15 @@ async function skaPageFetch(agent) {
 function skaPageDraw() {
   const el = $('#skpage');
   const agent = sk.sel && !['budget', 'gallery'].includes(sk.sel) ? skaById(sk.sel) : null;
+  const open = ske.doc?.key || ske.loading;
+
+  // the editor follows the page: an agent's file stays open in it while its prompt's tab shows; anything else lets it
+  // go, an unsaved edit kept as a draft — which comes back on its own
+  if (open && (!agent?.file || open !== `${agent.file}\n` || ska.tab !== 'prompt')) skEdClose();
+
+  if (agent?.file && !ske.doc && !ske.loading && ska.tab === 'prompt' && !agent.writeWhy && skDrafts()[agent.file]) {
+    skEdOpen(agent, '');
+  }
 
   if (sk.sel === 'gallery') skGalleryFetch();
   if (agent) skaPageFetch(agent);
@@ -561,6 +576,7 @@ function skaPageDraw() {
   }
 
   el.classList.toggle('edlay', !!$('#skedslot'));
+  skEdAttach();
 }
 
 /** An agent's menu: the list's right-click and the page's ···. */
@@ -570,6 +586,13 @@ function skaMenuRows(agent) {
   }
 
   return [
+    agent.writeWhy
+      ? { t: 'Edit it here', sub: `read-only: ${agent.writeWhy}`, off: true }
+      : {
+          t: 'Edit it here',
+          sub: 'its file, in this page · or double-click its prompt',
+          fn: () => skEdStart(agent, ''),
+        },
     {
       t: `Open in ${editor().name}`,
       sub: homePath(agent.file),
@@ -608,6 +631,8 @@ $('#skpage').addEventListener('click', event => {
   }
 
   const act = target.closest('[data-aact]')?.dataset.aact;
+
+  if (act === 'edit' && agent?.file) return skEdStart(agent, '', { caret: 'body' });
 
   if (act === 'more' && agent) {
     const box = target.closest('[data-aact]').getBoundingClientRect();

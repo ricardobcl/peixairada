@@ -5,10 +5,20 @@
 // skills: the nearest folder's, then yours, then a plugin's. Claude Code's own are only ever seen in the listing a chat's
 // transcript records (skills-usage.mjs). One reader for the library, Skills' "Preloaded by", the new chat's @ chip and
 // `--agent`, and a card's agent colour.
-import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
+import { existsSync, lstatSync, readdirSync, readFileSync, realpathSync, statSync } from 'node:fs';
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { CLAUDE_DIR, inClaudeDir } from '../env.mjs';
-import { boardFolders, pluginsFor, projectRoots, skillFront, skillSettings, writableFolder } from '../skills.mjs';
+import {
+  boardFolders,
+  fileText,
+  pluginsFor,
+  projectRoots,
+  skillFront,
+  skillSettings,
+  textHash,
+  writableFolder,
+  writeOver,
+} from '../skills.mjs';
 import { agentUsage } from '../skills-usage.mjs';
 import { snippet } from '../transcript/text.mjs';
 
@@ -489,4 +499,91 @@ export function agentPage(file, cwds) {
     cut: text.length >= AGENT_FILE_MAX,
     rel: agent.scope === 'plugin' ? relative(agent.root, agent.file) : basename(agent.file),
   };
+}
+
+// ---- an agent's file, read and written by the editor ----------------------------------------------------------------
+// As a skill's are (skills.mjs): only a file the library lists, never through a link, never out of its folder as the
+// disk has it; a save carries the hash of what was opened, and one over a change made since is refused with the text as
+// it is now. Text alone, AGENT_FILE_MAX at most, written beside itself and renamed over, its mode and CRLF kept.
+function agentFileAt(file) {
+  const agent = agentLibrary(boardFolders()).agents.find(known => known.file === file);
+
+  if (!agent) return { code: 404, error: 'not an agent the board knows' };
+  let link;
+
+  try {
+    link = lstatSync(file).isSymbolicLink();
+
+    if (!link && !realpathSync(file).startsWith(`${realpathSync(agent.root)}${sep}`)) {
+      return { code: 404, error: 'not inside its folder' };
+    }
+  } catch {
+    return { code: 404, error: 'not there' };
+  }
+
+  return { agent, writeWhy: link ? 'a link: open it in your editor' : agent.writeWhy };
+}
+
+/** An agent's file to edit: its text and hash — or, `known` its hash still, that it is the same. */
+export function readAgentFile(file, known = '') {
+  const at = agentFileAt(file);
+
+  if (at.error) return at;
+  let read;
+
+  try {
+    read = fileText(file);
+  } catch {
+    return { code: 404, error: 'not there' };
+  }
+
+  const hash = read.text === undefined ? '' : textHash(read.text);
+
+  if (known && hash === known) return { code: 200, same: true, hash };
+
+  return {
+    code: 200,
+    path: basename(file),
+    file,
+    hash,
+    size: read.stat.size,
+    mtime: read.stat.mtimeMs,
+    big: read.big,
+    binary: read.binary,
+    script: false,
+    writeWhy: read.big
+      ? `over ${AGENT_FILE_MAX / 1024} kB: open it in your editor`
+      : read.binary
+        ? 'not text: open it in your editor'
+        : at.writeWhy,
+    ...(read.text === undefined ? {} : { text: read.text }),
+  };
+}
+
+/** An agent's file saved: only where the board may write, only text, only over the text `base` hashes. */
+export function writeAgentFile(file, text, base) {
+  const at = agentFileAt(file);
+
+  if (at.error) return at;
+  if (at.writeWhy) return { code: 403, error: `not saved: ${at.writeWhy}` };
+  if (typeof text !== 'string' || text.includes('\0')) return { code: 400, error: 'not text' };
+  if (Buffer.byteLength(text) > AGENT_FILE_MAX) return { code: 413, error: `over ${AGENT_FILE_MAX / 1024} kB` };
+  let now;
+
+  try {
+    now = fileText(file);
+  } catch {
+    return { code: 404, error: 'not there' };
+  }
+
+  if (now.text === undefined) return { code: 400, error: 'not a text file the board edits' };
+
+  if (textHash(now.text) !== base) {
+    return { code: 409, error: 'it changed since you opened it', text: now.text, hash: textHash(now.text) };
+  }
+
+  const out = /\r\n/.test(now.text) && !text.includes('\r') ? text.replace(/\n/g, '\r\n') : text;
+
+  writeOver(file, out, now.stat.mode & 0o7777);
+  return { code: 200, hash: textHash(out), mtime: statSync(file).mtimeMs, size: Buffer.byteLength(out) };
 }

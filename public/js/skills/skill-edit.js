@@ -9,6 +9,8 @@
 // untouched, the editor takes the new text and says so. Around it: what Claude sees of the skill as you type, its
 // header as a form, Write · Split · Preview, find and replace (⌘F), an unsaved edit kept in this browser (a dot on its
 // row, back on a reload), Ask Claude about a selection. Where the board may write is the server's word (`writeWhy`).
+// An agent's file is edited the same way: what differs by kind — where a file is asked and saved, its header's keys and
+// form, what Claude sees of it, the page drawn again after a save — is in ED_KIND, never named in the editor itself.
 const ED_COLOUR = 100_000; // characters: past this, colouring each key would lag, and the text is a plain text field
 const ED_POLL_MS = 3000; // an open file asked whether it moved on disk
 const ED_DRAFTS = 'peixairada-skill-drafts'; // localStorage: a file's path → { text, orig, hash, at }
@@ -71,11 +73,73 @@ const ED_LANGS = {
   diff: 'diff',
 };
 
+// the keys Claude Code documents for an agent (server/agents/library.mjs: AGENT_KEYS)
+const ED_AGENT_KEYS = new Set([
+  'name',
+  'description',
+  'tools',
+  'disallowedTools',
+  'model',
+  'effort',
+  'color',
+  'permissionMode',
+  'skills',
+  'memory',
+  'isolation',
+  'background',
+  'omitClaudeMd',
+  'hooks',
+  'mcpServers',
+  'maxTurns',
+]);
+
+const ED_AGENT_COLORS = ['red', 'orange', 'yellow', 'green', 'cyan', 'blue', 'purple', 'pink'];
+const ED_AGENT_NAME = /^[a-z0-9][a-z0-9-]{0,63}$/;
+
+/** What the editor knows of each kind of file: its id (a skill's folder, an agent's file), its main file's path, where
+ *  it is asked and saved, its header's keys and the one its tools are under, what Claude sees of it, the page it
+ *  belongs to drawn again after a save, and what a chat is told it is. */
+const ED_KIND = {
+  skill: {
+    id: item => item.dir,
+    main: item => (item.kind === 'command' ? '' : 'SKILL.md'),
+    url: (doc, known = '') =>
+      `/api/skills/file?dir=${encodeURIComponent(doc.dir)}&path=${encodeURIComponent(doc.path || '')}${known ? `&known=${known}` : ''}`,
+    put: doc => ['/api/skills/file', { dir: doc.dir, path: doc.path }],
+    keys: ED_KEYS,
+    tools: 'allowed-tools',
+    sees: doc => doc.item.kind === 'skill' && skEdSees,
+    saved: () => {
+      skp.page = null; // the page reads it again
+      skLoad(); // its description, its problems
+    },
+    words: item => `the Claude Code skill at ${item.dir}`,
+  },
+  agent: {
+    id: item => item.file,
+    main: () => '',
+    url: (doc, known = '') =>
+      `/api/skills/agents/file?file=${encodeURIComponent(doc.file)}${known ? `&known=${known}` : ''}`,
+    put: doc => ['/api/skills/agents/file', { file: doc.file }],
+    keys: ED_AGENT_KEYS,
+    tools: 'tools',
+    sees: () => skEdAgentSees,
+    saved: () => {
+      ska.page = null;
+      skLoad();
+    },
+    words: item => `the Claude Code agent at ${item.file}`,
+  },
+};
+
+/** The kind of a skill, a command or an agent. */
+const edKind = item => ED_KIND[item.kind === 'agent' ? 'agent' : 'skill'];
+
 const ske = { doc: null, loading: '', pollT: 0 };
 let skDraftMap = null;
 
 const unCr = text => text.replace(/\r\n?/g, '\n'); // the text field's own line ends; the server writes CRLF back where it was
-const skMainPath = skill => (skill.kind === 'command' ? '' : 'SKILL.md');
+const skMainPath = item => edKind(item).main(item);
 
 // ---- drafts: an unsaved edit, kept in this browser per file ---------------------------------------------------------
 function skDrafts() {
@@ -259,7 +323,8 @@ function skEdColour(doc, text) {
 /** A skill's file in the editor: `path` inside its folder ('' a command's own), writable at once with `edit`, the
  *  caret put by `caret` ('description', 'body', or {start, end}). A draft of it comes back, writable, said so. */
 async function skEdOpen(skill, path, { edit = false, caret = null } = {}) {
-  const key = `${skill.dir}\n${path}`;
+  const kind = edKind(skill);
+  const key = `${kind.id(skill)}\n${path}`;
 
   if (ske.doc?.key === key) {
     if (edit) skEdEdit(ske.doc, caret);
@@ -272,10 +337,7 @@ async function skEdOpen(skill, path, { edit = false, caret = null } = {}) {
   let got;
 
   try {
-    got = await api(
-      'GET',
-      `/api/skills/file?dir=${encodeURIComponent(skill.dir)}&path=${encodeURIComponent(path || '')}`,
-    );
+    got = await api('GET', kind.url({ dir: skill.dir, file: skill.file, path }));
   } catch (error) {
     if (ske.loading !== key) return;
     ske.loading = '';
@@ -291,8 +353,9 @@ async function skEdOpen(skill, path, { edit = false, caret = null } = {}) {
 
   const doc = {
     key,
-    skill,
-    dir: skill.dir,
+    kind,
+    item: skill,
+    dir: skill.dir || String(got.file).replace(/\/[^/]*$/, ''),
     path: got.path,
     file: got.file,
     main,
@@ -336,7 +399,8 @@ async function skEdOpen(skill, path, { edit = false, caret = null } = {}) {
 function skEdStart(skill, path = skMainPath(skill), opts = {}) {
   if (skill.writeWhy) return note($('#skpage .skph') || $('#skpage'), `Read-only here: ${skill.writeWhy}`, true);
 
-  if (path === skMainPath(skill)) skp.tab = 'md';
+  if (skill.kind === 'agent') ska.tab = 'prompt';
+  else if (path === skMainPath(skill)) skp.tab = 'md';
   else {
     skp.tab = 'files';
     skp.file = path;
@@ -371,12 +435,14 @@ function skEdHtml(doc) {
         .join('')}</div>`
     : '';
 
+  const agent = doc.item.kind === 'agent';
+
   const form = doc.main
     ? `<div class="skedform" hidden>${
-        doc.skill.kind === 'command'
+        doc.item.kind === 'command'
           ? ''
           : '<label class="skf name"><span class="skl">Name</span><input data-f="name" spellcheck="false" autocomplete="off" autocapitalize="off" aria-label="Name"></label>'
-      }<div class="skf sw"><span class="skl">Who calls it</span><label><input type="checkbox" data-f="auto"> Claude, when it fits</label><label><input type="checkbox" data-f="typed"> <span class="skedtyped">You, as a / command</span></label></div><label class="skf desc"><span class="skl">Description <em class="skedcount"></em></span><textarea data-f="description" rows="2" aria-label="Description: what it does and when to use it"></textarea></label><div class="skf tools"><span class="skl">Tools it may use without asking</span><div class="skedchips"><span class="chips"></span><input data-f="tool" placeholder="add one — Read, Bash(git *)" spellcheck="false" autocomplete="off" autocapitalize="off" aria-label="Add a tool"></div></div></div>`
+      }${agent ? '' : '<div class="skf sw"><span class="skl">Who calls it</span><label><input type="checkbox" data-f="auto"> Claude, when it fits</label><label><input type="checkbox" data-f="typed"> <span class="skedtyped">You, as a / command</span></label></div>'}<label class="skf desc"><span class="skl">Description <em class="skedcount"></em></span><textarea data-f="description" rows="2" aria-label="Description: what it does and when to use it"></textarea></label><div class="skf tools"><span class="skl">${agent ? 'The tools it has — none listed, every one the chat has' : 'Tools it may use without asking'}</span><div class="skedchips"><span class="chips"></span><input data-f="tool" placeholder="add one — Read, Bash(git *)" spellcheck="false" autocomplete="off" autocapitalize="off" aria-label="Add a tool"></div></div></div>`
     : '';
 
   const body =
@@ -402,8 +468,8 @@ function skEdHtml(doc) {
     <div class="skedfind" role="search" hidden><input class="skedq" placeholder="Find in the file" aria-label="Find in the file" spellcheck="false" autocomplete="off"><span class="skedn" aria-live="polite"></span><button type="button" class="skbtn icon" data-ed="prev" title="The one before · ⇧⏎" aria-label="The one before">↑</button><button type="button" class="skbtn icon" data-ed="next" title="The next · ⏎" aria-label="The next">↓</button><span class="skedrep"><input class="skedr" placeholder="Replace with" aria-label="Replace with" spellcheck="false" autocomplete="off"><button type="button" class="skbtn" data-ed="rep">Replace</button><button type="button" class="skbtn" data-ed="repall">All</button></span><button type="button" class="skx" data-ed="findx" aria-label="Close find" title="Close · esc">×</button></div>
     ${body}
     ${
-      doc.main && doc.skill.kind === 'skill'
-        ? '<div class="skedsees" hidden><div class="top"><b>What Claude sees</b><span>this line, in every chat’s list of skills</span><span class="grow"></span><span class="count"></span></div><div class="meter"><i></i></div><p class="line"></p><ul class="checks"></ul></div>'
+      doc.main && doc.kind.sees(doc)
+        ? `<div class="skedsees" hidden><div class="top"><b>What Claude sees</b><span>this line, in every chat’s list of ${agent ? 'agents' : 'skills'}</span><span class="grow"></span><span class="count"></span></div><div class="meter"><i></i></div><p class="line"></p><ul class="checks"></ul></div>`
         : ''
     }
     <div class="skedfoot"><code>${esc(homePath(doc.file))}</code><span class="grow"></span><span class="skedpos"></span></div>`;
@@ -844,7 +910,7 @@ function skEdPaint(doc) {
 
   if (sees) {
     sees.hidden = !doc.editing;
-    if (doc.editing) skEdSees(doc);
+    if (doc.editing) doc.kind.sees(doc)(doc);
   }
 
   if (doc.area) {
@@ -900,7 +966,7 @@ function skEdSees(doc) {
       checks.push(['warn', `The listing cuts it at ${ED_CAP.toLocaleString('en')} characters`]);
     }
 
-    for (const key of Object.keys(fields).filter(known => !ED_KEYS.has(known))) {
+    for (const key of Object.keys(fields).filter(known => !doc.kind.keys.has(known))) {
       checks.push(['info', `${key} isn’t one of Claude Code’s keys`]);
     }
 
@@ -932,6 +998,64 @@ function skEdSees(doc) {
     .join('');
 }
 
+/** What Claude sees of an agent, as typed: its line in every chat's list of agents, and what Claude Code would not read. */
+function skEdAgentSees(doc) {
+  const box = doc.root.querySelector('.skedsees');
+  const { fields, opened } = skFront(doc.buf);
+  const own = edString(fields?.name).trim();
+  const name = own || doc.path.replace(/\.md$/, '');
+  const description = edString(fields?.description).trim();
+  const tools = edList(fields?.tools);
+  const denied = edList(fields?.disallowedTools);
+  const said = tools.length ? tools.join(', ') : denied.length ? `All tools except ${denied.join(', ')}` : '*';
+  const line = `- ${name}: ${description} (Tools: ${said})`;
+  const color = edString(fields?.color).trim();
+  const loose = key => key.toLowerCase().replace(/[-_]/g, '');
+  const checks = [];
+
+  if (!fields) {
+    checks.push([
+      'fail',
+      opened
+        ? 'The header never closes: Claude Code reads no agent in it'
+        : 'No header: Claude Code reads no agent in it',
+    ]);
+  } else {
+    checks.push(['ok', 'The header closes']);
+    if (!own) checks.push(['warn', 'No name: the docs ask for one']);
+    else if (!ED_AGENT_NAME.test(own)) checks.push(['warn', 'A name is lowercase letters, digits and hyphens']);
+    else checks.push(['ok', 'Named']);
+
+    checks.push(
+      description ? ['ok', 'Has a description'] : ['fail', 'No description: Claude has nothing to pick it by'],
+    );
+
+    for (const key of Object.keys(fields).filter(known => !ED_AGENT_KEYS.has(known))) {
+      const meant =
+        loose(key) === 'allowedtools' ? 'tools' : [...ED_AGENT_KEYS].find(known => loose(known) === loose(key));
+
+      checks.push(
+        meant ? ['warn', `${key}: Claude Code reads ${meant}`] : ['info', `${key} isn’t one of Claude Code’s keys`],
+      );
+    }
+
+    if (color && !ED_AGENT_COLORS.includes(color)) {
+      checks.push(['warn', `colour ${color}: Claude Code knows ${ED_AGENT_COLORS.join(', ')}`]);
+    }
+  }
+
+  box.querySelector('.count').textContent = `${line.length.toLocaleString('en')} characters`;
+  box.querySelector('.meter').hidden = true; // an agent's line has no cap of its own
+  const shown = box.querySelector('.line');
+
+  shown.classList.toggle('none', !description);
+  shown.textContent = line;
+
+  box.querySelector('.checks').innerHTML = checks
+    .map(([kind, text]) => `<li${kind === 'ok' ? '' : ` class="${kind}"`}>${esc(text)}</li>`)
+    .join('');
+}
+
 // ---- the header as a form: each control writes its own lines of the text, which stays the source -------------------
 function skEdFormSync(doc) {
   const form = doc.root.querySelector('.skedform');
@@ -947,24 +1071,26 @@ function skEdFormSync(doc) {
 
   put('name', edString(fields.name));
   put('description', edString(fields.description));
-
-  form.querySelector('[data-f="auto"]').checked = !/^(?:true|yes)$/i.test(
-    String(fields['disable-model-invocation'] ?? ''),
-  );
-
-  form.querySelector('[data-f="typed"]').checked = String(fields['user-invocable'] ?? '') !== 'false';
-  const name = edString(fields.name).trim() || doc.dir.split('/').pop();
-
-  form.querySelector('.skedtyped').textContent = `You, as /${doc.skill.kind === 'command' ? doc.skill.call : name}`;
   const listed = [edString(fields.description).trim(), edString(fields.when_to_use).trim()].filter(Boolean).join(' ');
   const count = form.querySelector('.skedcount');
 
-  count.textContent = `${listed.length.toLocaleString('en')} of ${ED_CAP.toLocaleString('en')}`;
-  count.classList.toggle('over', listed.length > ED_CAP);
+  if (doc.item.kind === 'agent') count.textContent = `${listed.length.toLocaleString('en')} characters`;
+  else {
+    form.querySelector('[data-f="auto"]').checked = !/^(?:true|yes)$/i.test(
+      String(fields['disable-model-invocation'] ?? ''),
+    );
+
+    form.querySelector('[data-f="typed"]').checked = String(fields['user-invocable'] ?? '') !== 'false';
+    const name = edString(fields.name).trim() || doc.dir.split('/').pop();
+
+    form.querySelector('.skedtyped').textContent = `You, as /${doc.item.kind === 'command' ? doc.item.call : name}`;
+    count.textContent = `${listed.length.toLocaleString('en')} of ${ED_CAP.toLocaleString('en')}`;
+    count.classList.toggle('over', listed.length > ED_CAP);
+  }
 
   setHtml(
     form.querySelector('.chips'),
-    edList(fields['allowed-tools'])
+    edList(fields[doc.kind.tools])
       .map(
         tool =>
           `<button type="button" class="skchip" data-tool="${esc(tool)}" title="Take it off">${esc(tool)}<span aria-hidden="true">×</span></button>`,
@@ -1007,25 +1133,26 @@ function skEdField(doc, control) {
 /** Its tools, changed by `change`, written in the style they were: a list of lines, [a, b], or a, b. */
 function skEdTools(doc, change) {
   const { fields, head } = skFront(doc.buf);
-  const tools = change(edList(fields?.['allowed-tools']));
+  const key = doc.kind.tools;
+  const tools = change(edList(fields?.[key]));
 
-  const style = /^allowed-tools:[ \t]*\n[ \t]*-/m.test(head)
+  const style = new RegExp(`^${key}:[ \\t]*\\n[ \\t]*-`, 'm').test(head)
     ? 'lines'
-    : /^allowed-tools:[ \t]*\[/m.test(head)
+    : new RegExp(`^${key}:[ \\t]*\\[`, 'm').test(head)
       ? 'flow'
       : 'comma';
 
   const lines = !tools.length
     ? []
     : style === 'lines'
-      ? ['allowed-tools:', ...tools.map(tool => `  - ${skYaml(tool)}`)]
+      ? [`${key}:`, ...tools.map(tool => `  - ${skYaml(tool)}`)]
       : style === 'flow'
-        ? [`allowed-tools: [${tools.map(tool => skYaml(tool)).join(', ')}]`]
-        : [`allowed-tools: ${skYaml(tools.join(', '))}`];
+        ? [`${key}: [${tools.map(tool => skYaml(tool)).join(', ')}]`]
+        : [`${key}: ${skYaml(tools.join(', '))}`];
 
   const input = doc.root.querySelector('[data-f="tool"]');
 
-  skEdReplace(doc, skYamlSet(doc.buf, 'allowed-tools', lines), input);
+  skEdReplace(doc, skYamlSet(doc.buf, key, lines), input);
   input.focus({ preventScroll: true });
 }
 
@@ -1159,12 +1286,8 @@ async function skEdSave(stay) {
   skEdPaint(doc);
 
   try {
-    const out = await api('PUT', '/api/skills/file', {
-      dir: doc.dir,
-      path: doc.path,
-      text: doc.buf,
-      base: doc.base.hash,
-    });
+    const [route, which] = doc.kind.put(doc);
+    const out = await api('PUT', route, { ...which, text: doc.buf, base: doc.base.hash });
 
     doc.base = doc.disk = { text: doc.buf, hash: out.hash };
     doc.savedAt = Date.now();
@@ -1180,10 +1303,7 @@ async function skEdSave(stay) {
     if (ske.doc === doc) skEdPaint(doc);
   }
 
-  if (doc.main) {
-    skp.page = null; // the page reads it again
-    skLoad(); // its description, its problems
-  }
+  if (doc.main) doc.kind.saved();
 
   if (!stay && ske.doc === doc) skEdStop(doc);
   return true;
@@ -1198,7 +1318,7 @@ function skEdStop(doc) {
 
   if (doc.main) {
     skEdClose();
-    skp.page = null;
+    skp.page = ska.page = null;
     skPageDraw();
     return;
   }
@@ -1241,10 +1361,7 @@ async function skEdPoll() {
   doc.polling = true;
 
   try {
-    const got = await api(
-      'GET',
-      `/api/skills/file?dir=${encodeURIComponent(doc.dir)}&path=${encodeURIComponent(doc.path)}&known=${doc.disk.hash}`,
-    );
+    const got = await api('GET', doc.kind.url(doc, doc.disk.hash));
 
     if (ske.doc === doc && !got.same && !doc.saving && got.text !== undefined) skEdMoved(doc, unCr(got.text), got.hash);
   } catch {
@@ -1406,14 +1523,14 @@ async function skEdAskGo(doc, words) {
   const passage = doc.buf.slice(start, end);
   const [from, to] = [doc.buf.slice(0, start).split('\n').length, doc.buf.slice(0, end).split('\n').length];
   const fence = '`'.repeat(Math.max(3, ...[...passage.matchAll(/`+/g)].map(run => run[0].length + 1)));
-  const skill = doc.skill;
+  const skill = doc.item;
   const cwd = skill.scope === 'project' ? skill.at[0] : sk.cwds.length === 1 ? sk.cwds[0] : null;
 
   skEdClose();
 
   skChat(
     cwd,
-    `In the Claude Code skill at ${skill.dir}, change ${doc.file}. ${from === to ? `Line ${from} reads` : `Lines ${from}–${to} read`}:\n\n${fence}\n${passage}\n${fence}\n\nWhat I want: ${words}\n\nEdit the file in place and keep the rest as it is. Show me the change when it is done.`,
+    `In ${doc.kind.words(skill)}, change ${doc.file}. ${from === to ? `Line ${from} reads` : `Lines ${from}–${to} read`}:\n\n${fence}\n${passage}\n${fence}\n\nWhat I want: ${words}\n\nEdit the file in place and keep the rest as it is. Show me the change when it is done.`,
   );
 }
 
@@ -1459,9 +1576,12 @@ $('#skpage').addEventListener('keydown', event => {
 // a double-click on a SKILL.md's text: its source, the caret on the word clicked as near as the source has it
 $('#skpage').addEventListener('dblclick', event => {
   const text = event.target.closest('.skpane .skmd, .skpane .skfm');
-  const skill = sk.sel && skById(sk.sel);
+  const skill = sk.sel && (skaOn() ? skaById(sk.sel) : skById(sk.sel));
 
-  if (!text || !skill?.dir || skill.writeWhy || skp.tab !== 'md') return;
+  if (!text || !(skill?.dir || skill?.file) || skill.writeWhy || (skaOn() ? ska.tab !== 'prompt' : skp.tab !== 'md')) {
+    return;
+  }
+
   const word = String(getSelection()).trim();
   const ratio = (event.clientY - text.getBoundingClientRect().top) / Math.max(1, text.offsetHeight);
 

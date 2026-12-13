@@ -602,7 +602,7 @@ function skillWriteWhy(skill, projects) {
 }
 
 /** A file written beside itself and renamed over, so no reader ever finds half of it; `mode` the one it had. */
-function writeOver(file, text, mode = null) {
+export function writeOver(file, text, mode = null) {
   mkdirSync(dirname(file), { recursive: true });
   const tmp = `${file}.peix-${process.pid}-${Date.now()}`;
 
@@ -787,7 +787,7 @@ function skillFileAt(dir, path) {
 }
 
 /** What the disk has: its text unless it is past SKILL_FILE_MAX or not UTF-8 text. */
-function fileText(file) {
+export function fileText(file) {
   const stat = statSync(file);
 
   if (!stat.isFile()) return { stat, big: false, binary: true };
