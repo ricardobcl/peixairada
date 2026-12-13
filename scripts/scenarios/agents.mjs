@@ -1,13 +1,13 @@
 // Skills' Agents tab on the made-up board: the switch in Skills' head; the agents grouped as the skills are — the
 // project's (a subfolder read too), yours, a plugin's, Claude Code's own from the chat's listing —, a name the project
 // takes from yours struck through; an agent's page — its words, its facts, its line in the listing, its runs per chat —;
-// its file edited in the page; a new one begun blank, from a card's menu, and described;
+// the run at work now opening its agent's tab; its file edited in the page; a new one begun blank, from a card's menu, and described;
 // what is off in a file said; the off switch read from the settings; what the agents' listing costs; the tab
 // remembered when Skills opens again; Find (⌥⌘K) finding an agent and opening its page. Stills to LOOK_OUT when set.
 import { appendFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { chat, chats, endBoard, kit, PAGE, SF } from '../readme/board.mjs';
-import { agentCallLines, agentListingLine, agentNoteLine } from '../fixture.mjs';
+import { agentCallLines, agentFiles, agentListingLine, agentNoteLine } from '../fixture.mjs';
 
 export { meta } from '../readme/board.mjs';
 
@@ -130,6 +130,17 @@ appendFileSync(
     .join('\n')}\n`,
 );
 
+// a live chat in the project with the reviewer at work now
+const retry = chat('Retry declined payments');
+
+agentFiles({
+  dir: claudeDir,
+  lead: retry,
+  agents: [
+    { id: 'rv1', kind: 'reviewer', asked: 'Review the retry change', ago: 3 * 60_000, steps: ['Read the diff'] },
+  ],
+});
+
 const OUT = process.env.LOOK_OUT || '';
 
 export default async function (ctx) {
@@ -227,6 +238,8 @@ export default async function (ctx) {
       'its listing line',
     );
 
+    await ctx.waitFor(`document.querySelector('#skpage .skanow [data-arow="rv1"]')`, { what: 'the run at work now' });
+    ctx.assert.match(await text('#skpage .skanow'), /At work now 1.*Review the retry change.*Retry declined/);
     await snap('page');
 
     await press('#skpage .sktabs [data-atab="runs"]');
@@ -273,6 +286,26 @@ export default async function (ctx) {
     );
 
     ctx.assert.match(readFileSync(reviewerFile, 'utf8'), /- nothing logs a secret\n+- the changelog has a line\n$/);
+
+    // ---- the run at work: its agent's tab beside its chat, Skills giving the column back ----
+    await press('#skpage .skanow [data-arow="rv1"]');
+
+    await ctx.waitFor(
+      `!document.querySelector('#main').classList.contains('skills') && document.querySelector('#log').dataset.sid === ${JSON.stringify(retry.id)} && !document.querySelector('#agv').hidden`,
+      { what: 'its agent’s tab, beside its chat' },
+    );
+
+    ctx.assert.match(await text('#agv .agvh'), /Review the retry change/);
+
+    await ctx.waitFor(`/Read the diff|gone/.test(document.querySelector('#agv .agvlog').textContent)`, {
+      what: 'what it does',
+    });
+
+    await snap('agent-tab');
+    ctx.assert.match(await text('#agv .agvlog'), /Read the diff/, 'its transcript, read-only');
+    await ctx.key('KeyA');
+    await ctx.waitFor(`document.querySelector('#main').classList.contains('skills')`, { what: 'Skills again' });
+    await open(reviewerFile, 'reviewer');
 
     // ---- what is off in a file; yours, shadowed; the deny rule; a plugin's; Claude Code's own ----
     await open(join(SF, '.claude', 'agents', 'messy.md'), 'Messy');

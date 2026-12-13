@@ -2,7 +2,8 @@
 // The other half of Skills, behind the switch in its head: every custom agent a chat on the board can reach — a
 // folder's own and each above it, yours, the plugins' — and Claude Code's own as the chats' listings name them, grouped
 // in the list's place as the skills are; an agent's page in the chat's: its definition, where it lives and who wins its
-// name, what is off in it, its line in the listing, every run per chat. What is on disk is GET /api/skills/agents
+// name, what is off in it, its line in the listing, every run per chat and the runs at work now, each a click from its
+// agent's tab beside its chat. What is on disk is GET /api/skills/agents
 // (server/agents/library.mjs), the runs and listings …/agents/usage, both asked with the skills (skLoad). The tab is a
 // pref (`skTab`): the rail's book opens the one used last.
 const ska = {
@@ -259,6 +260,33 @@ function skaListHtml() {
   return html || '<p class="skempty">No agent matches.</p>';
 }
 
+// ---- its runs going now: every chat's agent rows of its type, where it is the one that runs ---------------------------
+/** The rows of the chats' agents at work as this one, each with its chat. */
+function skaNow(agent) {
+  const all = skaAll();
+  const out = [];
+
+  for (const session of state.sessions.values()) {
+    for (const row of session.agentRows || []) {
+      if (!['run', 'wait'].includes(row.st) || row.type !== agent.call) continue;
+      if (skaRunner({ type: row.type, cwd: session.cwd }, all)?.id === agent.id) out.push({ session, row });
+    }
+  }
+
+  return out.sort((left, right) => String(right.row.at).localeCompare(String(left.row.at)));
+}
+
+function skaNowHtml(now) {
+  if (!now.length) return '';
+
+  return `<section class="skanow"><h3>At work now <em>${now.length}</em></h3>${now
+    .map(
+      ({ session, row }) =>
+        `<button type="button" class="skuse" data-anow="${esc(session.id)}" data-arow="${esc(row.id)}" title="Its tab beside the chat: what it does, read-only"><span class="sq" style="--sqc:${esc(chatColor(session) || 'var(--nocolor)')}"></span><span class="t">${esc(row.name || row.asked || 'An agent')} <span class="skmute">· ${chatIcon(session)}${esc(session.title)}</span></span><span class="h">${esc(agQuiet(row) ? AG_SAID.quiet : AG_SAID[row.st] || '')}</span><span class="a">${row.at ? skAgo(row.at) : ''}</span></button>`,
+    )
+    .join('')}</section>`;
+}
+
 // ---- the page ----------------------------------------------------------------------------------------------------------
 const skaNum = count => (count >= 10_000 ? `${Math.round(count / 1000)}k` : count.toLocaleString('en'));
 
@@ -436,6 +464,7 @@ function skaAgentHtml(agent) {
     <p class="skdesc">${esc(agent.words || 'No description: Claude has nothing to pick it by.')}</p>
     <div class="sktrig"><span>${runs.length ? `<b>Ran ${runs.length} time${runs.length === 1 ? '' : 's'}</b> · last ${skAgo(runs.at(-1).at)}` : ska.usage?.scanning ? 'reading the transcripts…' : 'not run in the transcripts kept'}</span></div>
     ${health.length ? `<ul class="skhealth">${health.map(word => `<li>${esc(word)}</li>`).join('')}</ul>` : ''}
+    ${skaNowHtml(skaNow(agent))}
     ${line ? `<div class="skaline" title="What the model is told of it, in ${esc(skFolderName(skaHome(agent)))}’s newest chat"><b>What Claude sees</b> ${esc(line)}</div>` : ''}
     ${tabs}
     <div class="skpane">${tab === 'runs' ? skaRunsHtml(runs) : skaPromptHtml(agent, page)}</div>
@@ -683,6 +712,17 @@ $('#skpage').addEventListener('click', event => {
     return;
   }
 
+  const now = target.closest('[data-anow]');
+
+  if (now) {
+    const session = state.sessions.get(now.dataset.anow);
+    const row = session?.agentRows?.find(candidate => candidate.id === now.dataset.arow);
+
+    if (!session || !row) return;
+    skClose(); // the chat's column back, its agent's tab in it
+    return agOpen(session, row);
+  }
+
   const tab = target.closest('.sktabs [data-atab]');
 
   if (tab) {
@@ -712,3 +752,18 @@ function skKind(kind) {
   skDraw();
   $('#sklist').scrollTop = 0;
 }
+
+// the runs going now follow the board: the page drawn again when they change, and only then
+hear('board:drawn', () => {
+  if (!sk.on || !skaOn() || !sk.sel) return;
+  const agent = skaById(sk.sel);
+
+  const sig = agent
+    ? JSON.stringify(skaNow(agent).map(({ session, row }) => [session.id, row.id, row.st, agQuiet(row)]))
+    : '';
+
+  if (sig !== ska.nowSig) {
+    ska.nowSig = sig;
+    skPageDraw();
+  }
+});

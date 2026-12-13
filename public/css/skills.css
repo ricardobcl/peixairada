@@ -1060,3 +1060,18 @@ main.skills > #skpage {
   font-family: var(--font, inherit);
   color: var(--muted);
 }
+
+.skanow {
+  display: grid;
+  gap: 2px;
+  margin: 0 0 12px;
+}
+.skanow h3 {
+  margin: 0 0 2px;
+  font-size: var(--fs-xs);
+  color: var(--working-ink);
+}
+.skanow h3 em {
+  font-style: normal;
+  color: var(--muted);
+}
