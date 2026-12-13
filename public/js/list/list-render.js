@@ -21,13 +21,9 @@ function renderSessionList(project) {
   const inView = session => !!flt || !laneShut(secIds.has(session.id) ? 'prio' : rankOf(session));
 
   // may let go of a person no longer in view — but a filter over every project's chats neither asks nor is narrowed by
-  // one; in Space the person narrows what Space shows (renderSpace), and the list out of sight narrows to the same one
+  // one; out of sight under Space, the list keeps the person for when it is back (Space is not narrowed by one)
   const who =
-    flt?.scope === 'all'
-      ? null
-      : (prefs.space ? personIn(spSeen(project.sessions)) : personNow(pool.filter(inView)))
-        ? prefs.person
-        : null;
+    flt?.scope === 'all' ? null : (prefs.space ? personIn(pool) : personNow(pool.filter(inView))) ? prefs.person : null;
 
   // the person narrows the project's chats, not only the filter's
   const narrow = session => !who || hasPerson(session, who);

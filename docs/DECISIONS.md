@@ -260,6 +260,8 @@ the repo.
 - (2026-12-13) Under `~/.claude` the board writes only your own skills (`~/.claude/skills/<name>/`) and agents
   (`~/.claude/agents/`): never `synced/` (claude.ai's sync rewrites it), a plugin's or an old command, and never a
   settings file there. A move or copy home and a plugin install are a chat you watch.
+- (2026-12-13) A person picked on the list's bar narrows the list alone, not Space, which shows no person to let
+  go of.
 - (2026-12-13) Hooks and slots are for add-ons. The rail, the list's bar and the properties (graphite.js, kept apart
   from the core before) are core parts the core calls by name; a hook stays only while something hears it.
 - (2026-12-12) A skill is edited in a text field over a coloured copy, not a code editor, so undo, input methods and

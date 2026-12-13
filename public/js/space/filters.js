@@ -76,14 +76,6 @@ const spFields = session => [
   [...new Set(spRows(session).map(spKind))].join(' '),
 ];
 
-// What a face in the status bar can narrow Space to (2026-12-04): the chats Space shows before a face narrows them — the
-// states picked, or while a search or a filter is typed every chat the filters keep, as the list's query and funnel do.
-function spSeen(sessions) {
-  const off = spOff();
-
-  return spOn() ? sessions.filter(spTokOk) : sessions.filter(session => !off.includes(spCat(session)));
-}
-
 function spChats(pool) {
   const off = spOff();
   const rank = ['fav', ...Object.keys(SP_ST)];
@@ -195,11 +187,9 @@ function renderSpace() {
   sp.raf = 0;
   if (!prefs.space) return;
 
-  const project = projectList().find(candidate => candidate.key === prefs.project);
-  const every = project?.sessions || [];
-  // a person narrows Space as it does the list (2026-12-04): one picked keeps its chats alone, the chips counting them
-  const who = personNow(spSeen(every)) ? prefs.person : null;
-  const pool = who ? every.filter(session => hasPerson(session, who)) : every;
+  // the project's every chat: a person picked narrows the list alone (2026-12-13), the list's bar its chip and its ×,
+  // since Space shows no person to let go of (it narrowed Space too from 2026-12-04, while the status bar's faces said so)
+  const pool = projectList().find(candidate => candidate.key === prefs.project)?.sessions || [];
   const list = (sp.list = spChats(pool));
   const off = spOff();
 

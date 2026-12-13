@@ -5,9 +5,9 @@
 // its chats they are in; a person narrows the list, its counts and the bar's to that person's chats, says so as a chip
 // in the bar and ticks their row; another person moves the filter; the choice is a pref; the same person again lets go;
 // a filter and a person narrow together, the bar counting what the list shows (the funnel did); a chip's × lets go of
-// that alone. In Space (2026-12-04) the person chosen narrows its nodes too, and out of Space the list is still theirs.
-// What only the faces did went with them: GitHub's mark folding them, the faces drawn, their place before the fish's
-// lane, and Space's own faces — Space draws no person since, so one is chosen in the list.
+// that alone. Space is not narrowed by the person (2026-12-13; it was from 2026-12-04, while the faces said so), since
+// it shows none to let go of, and out of Space the list is still theirs. What only the faces did went with them:
+// GitHub's mark folding them, the faces drawn, their place before the fish's lane, and Space's own faces.
 import { appendFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -294,8 +294,8 @@ export default async function (ctx) {
     "rui's ×: every chat, no one chosen",
   );
 
-  // Space (2026-12-04): a person chosen narrows its nodes as it does the list, and out of Space the list is still theirs.
-  // Space draws no person of its own since its faces went, and the bar is the list's, so the choice is made before.
+  // Space (2026-12-13): every node, whoever is chosen — the person is the list's, its chip on the list's bar, and Space
+  // shows none — and out of Space the list is still theirs.
   const nodes = () =>
     ctx
       .evaluate(`JSON.stringify([...document.querySelectorAll('#spgrid .spt')].map(node => node.dataset.id))`)
@@ -311,16 +311,16 @@ export default async function (ctx) {
   await ctx.key('KeyX');
 
   await ctx.waitFor(
-    `document.querySelector('#main').classList.contains('space') && document.querySelectorAll('#spgrid .spt').length === 2`,
-    { what: "Space, rui's nodes" },
+    `document.querySelector('#main').classList.contains('space') && document.querySelectorAll('#spgrid .spt').length === 3`,
+    { what: 'Space, every node' },
   );
 
   out.spaceRui = { nodes: await nodes(), space: await ctx.peix('prefs().space') };
 
   ctx.assert.deepEqual(
     out.spaceRui,
-    { nodes: ['On one', 'On two'], space: true },
-    `rui narrows Space, Space kept: ${JSON.stringify(out.spaceRui)}`,
+    { nodes: ['On none', 'On one', 'On two'], space: true },
+    `rui does not narrow Space, Space kept: ${JSON.stringify(out.spaceRui)}`,
   );
 
   await ctx.shot('space-rui');
@@ -335,7 +335,7 @@ export default async function (ctx) {
       ['project:people-repo', 'person:@rui'],
       ['On one', 'On two'],
     ],
-    `the list, narrowed to rui as Space was: ${JSON.stringify(out.listAgain)}`,
+    `the list, still narrowed to rui: ${JSON.stringify(out.listAgain)}`,
   );
 
   return out;
