@@ -56,6 +56,7 @@ export { ghRepoOf } from './server/repos.mjs';
 export { pageCsp } from './server/routes/page.mjs';
 export { newSession, projectDir, projectInput, summary } from './server/sessions.mjs';
 export { cleanSetup } from './server/setup.mjs';
+export { agentUsage, scanSkills } from './server/skills-usage.mjs';
 export { snoozeOf, wakeWhy } from './server/snooze.mjs';
 export {
   doneMarks,

@@ -218,6 +218,79 @@ export function skillListingLine({ id, cwd, skills, at = new Date() }) {
   };
 }
 
+/** An agent run, as Claude Code 2.1 writes it: the chat's `Agent` call (`type` its subagent_type, none the default) and
+ *  its result — in the foreground with the run's totals (`tokens`, `ms`, `tools`), in the background (`bg`) only that it
+ *  was launched, its totals coming in its notice (agentNoteLine's `usage`). `lines` and the call's id (`tool`). */
+export function agentCallLines({
+  id,
+  cwd,
+  type = null,
+  asked = 'Look into it',
+  agentId = 'a1',
+  bg = false,
+  tokens = 12000,
+  ms = 30000,
+  tools = 4,
+  at = new Date(),
+}) {
+  const lines = toolLines({
+    id,
+    cwd,
+    name: 'Agent',
+    input: {
+      description: asked,
+      prompt: `${asked}, and report back.`,
+      ...(type ? { subagent_type: type } : {}),
+      ...(bg ? { run_in_background: true } : {}),
+    },
+    result: bg ? 'Async agent launched successfully.' : 'Done.',
+    toolUseResult: bg
+      ? { isAsync: true, status: 'async_launched', agentId, description: asked, resolvedModel: 'fixture-1' }
+      : {
+          status: 'completed',
+          agentId,
+          agentType: type || 'general-purpose',
+          resolvedModel: 'fixture-1',
+          totalDurationMs: ms,
+          totalTokens: tokens,
+          totalToolUseCount: tools,
+        },
+    at,
+  });
+
+  return { lines, tool: lines[0].message.content[0].id };
+}
+
+/** The agents a chat's model was told of (`agent_listing_delta`): `agents` as [type, words, tools] each, `builtin` the
+ *  types that are Claude Code's own; `initial` false a delta on the one before, `removed` the types it took away. */
+export function agentListingLine({
+  id,
+  cwd,
+  agents = [],
+  builtin = [],
+  removed = [],
+  initial = true,
+  at = new Date(),
+}) {
+  return {
+    ...lineBase(id, cwd),
+    parentUuid: null,
+    type: 'attachment',
+    uuid: randomUUID(),
+    timestamp: at.toISOString(),
+    attachment: {
+      type: 'agent_listing_delta',
+      addedTypes: agents.map(([type]) => type),
+      addedLines: agents.map(([type, words, tools = '*']) => `- ${type}: ${words} (Tools: ${tools})`),
+      builtInTypes: builtin,
+      builtInPluginTypes: [],
+      removedTypes: removed,
+      isInitial: initial,
+      showConcurrencyNote: true,
+    },
+  };
+}
+
 /** The line Claude Code writes when a turn dies on an API error after its retries: synthetic, flagged, its words the error. */
 export function apiErrorLines({
   id,
@@ -611,8 +684,9 @@ export function agentFiles({ dir, lead, agents = [], at = new Date() }) {
 }
 
 /** An agent's notice in its chat's transcript (2026-11-02): how it stopped, as Claude Code tells the chat.
- *  @param {{ id: string, cwd: string, tool: string, asked: string, status?: string, said?: string, at?: string }} note */
-export function agentNoteLine({ id, cwd, tool, asked, status = 'completed', said = 'finished', at }) {
+ *  `usage` its totals, as a background run's notice carries them.
+ *  @param {{ id: string, cwd: string, tool: string, asked: string, status?: string, said?: string, at?: string, usage?: { tokens: number, tools: number, ms: number } | null }} note */
+export function agentNoteLine({ id, cwd, tool, asked, status = 'completed', said = 'finished', at, usage = null }) {
   return {
     type: 'user',
     uuid: randomUUID(),
@@ -627,7 +701,7 @@ export function agentNoteLine({ id, cwd, tool, asked, status = 'completed', said
     timestamp: at || new Date().toISOString(),
     message: {
       role: 'user',
-      content: `<task-notification>\n<task-id>a${tool}</task-id>\n<tool-use-id>${tool}</tool-use-id>\n<status>${status}</status>\n<summary>Agent "${asked}" ${said}</summary>\n</task-notification>`,
+      content: `<task-notification>\n<task-id>a${tool}</task-id>\n<tool-use-id>${tool}</tool-use-id>\n<status>${status}</status>\n<summary>Agent "${asked}" ${said}</summary>${usage ? `\n<usage><subagent_tokens>${usage.tokens}</subagent_tokens><tool_uses>${usage.tools}</tool_uses><duration_ms>${usage.ms}</duration_ms></usage>` : ''}\n</task-notification>`,
     },
   };
 }

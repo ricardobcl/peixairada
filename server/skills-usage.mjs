@@ -7,17 +7,38 @@
 //   · yours: `<command-name>/<name></command-name>` in a user line, then the same meta line with no `sourceToolUseID`.
 //   · the listing the model saw: an `attachment` of type `skill_listing` — `names`, and `content`, a `- name: words`
 //     line each, after Claude Code's cut. The newest initial one of a chat is its listing.
+// And what they did with agents, in the same pass:
+//   · a run: an assistant `tool_use` named `Agent` (`Task` before), `input.subagent_type` its type (none: the default,
+//     general-purpose; `fork` is a mode, kept as a type), `description` what it was asked; its result's `toolUseResult`
+//     (`agentType`, `agentId`, `resolvedModel`, and run in the foreground `totalTokens`, `totalDurationMs`,
+//     `totalToolUseCount`); a background run's totals in the `<usage>` of the `<task-notification>` it sends the chat
+//     (`<subagent_tokens>…` or `subagent_tokens: …` lines). A notice delivered mid-turn never becomes a line, so a run
+//     with neither is summed from its own transcript: its last call's tokens, its tool calls, its first and last moment.
+//   · the agents the model was told of: `agent_listing_delta` attachments — `addedTypes` with their `addedLines`,
+//     `builtInTypes` (Claude Code's own), `removedTypes` —, folded per chat; an initial one starts it over.
 // Read once whole, then from where it stopped as a file grows (a file that shrank is read again); a line no marker
-// names is never parsed. A chat's copies (/branch, /fork) carry its lines: a call's id, or a typed use's moment, counts
-// once. Sub-agents' transcripts are their chat's.
-import { open, readdir, stat } from 'node:fs/promises';
+// names is never parsed, but a sub-agent's, whose totals are counted from cheap matches. A chat's copies (/branch,
+// /fork) carry its lines: a call's id, or a typed use's moment, counts once. Sub-agents' transcripts are their chat's.
+import { open, readdir, readFile, stat } from 'node:fs/promises';
 import { readFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { basename, dirname, join, resolve } from 'node:path';
 import { CLAUDE_DIR, PROJECTS_DIR } from './env.mjs';
 
 const CHUNK = 4 * 1024 * 1024;
-const MARKS = ['"name":"Skill"', 'Base directory for this skill', '<command-name>/', '"skill_listing"'];
+
+const MARKS = [
+  '"name":"Skill"',
+  'Base directory for this skill',
+  '<command-name>/',
+  '"skill_listing"',
+  '"name":"Agent"',
+  '"name":"Task"',
+  '"agent_listing_delta"',
+  '"totalTokens"',
+  '<task-notification>',
+];
+
 const BASE_RE = /^Base directory for this skill:\s*(\S[^\n]*)/;
 const COMMAND_RE = /<command-name>\/([^<\s]+)<\/command-name>/;
 const STALE_MS = 4000; // a scan asked again within this is the last one's
@@ -30,13 +51,14 @@ const CLAUDE_JSON =
     ? join(homedir(), '.claude.json')
     : join(CLAUDE_DIR, '.claude.json'));
 
-const files = new Map(); // path → { size, mtimeMs, offset, chat, sub, first, events, byTool, command, listing }
+const files = new Map(); // path → { path, size, mtimeMs, offset, chat, sub, first, events, byTool, command, listing, runs, notes, agents, meta, own }
 const scan = { running: null, at: 0, took: 0 };
 
 function newFile(path) {
   const sub = basename(dirname(path)) === 'subagents';
 
   return {
+    path,
     size: 0,
     mtimeMs: 0,
     offset: 0,
@@ -47,7 +69,67 @@ function newFile(path) {
     byTool: new Map(),
     command: null,
     listing: null,
+    runs: new Map(), // an Agent call's id → its run
+    notes: new Map(), // a call's id → what its notice said
+    agents: null, // the agents the model was told of
+    meta: null, // a sub-agent's .meta.json: its type and the call that started it
+    own: { tokens: 0, tools: 0, last: null }, // a sub-agent's totals, from its own lines
   };
+}
+
+const NOTE_TOOL = /<tool-use-id>([^<]+)<\/tool-use-id>/;
+const NOTE_STATUS = /<status>([^<]+)<\/status>/;
+const NOTE_USAGE = /<usage>([\s\S]*?)<\/usage>/;
+
+/** A number a notice's usage block says, in either way Claude Code has written it. */
+const usageSaid = (block, key) => {
+  const said = new RegExp(`<${key}>(\\d+)</${key}>|${key}:\\s*(\\d+)`).exec(block);
+
+  return said ? Number(said[1] ?? said[2]) : null;
+};
+
+/** The agents of a listing line, folded into what the chat had: an initial one starts it over. */
+function noteAgentListing(file, attachment, at, cwd) {
+  if (attachment.isInitial || !file.agents) file.agents = { at, cwd, lines: {}, builtin: new Set() };
+  const types = Array.isArray(attachment.addedTypes) ? attachment.addedTypes : [];
+  const lines = Array.isArray(attachment.addedLines) ? attachment.addedLines : [];
+
+  types.forEach((type, index) => {
+    if (typeof type === 'string') file.agents.lines[type] = String(lines[index] || `- ${type}`).slice(0, 4000);
+  });
+
+  for (const type of Array.isArray(attachment.builtInTypes) ? attachment.builtInTypes : []) {
+    if (typeof type === 'string') file.agents.builtin.add(type);
+  }
+
+  for (const type of Array.isArray(attachment.removedTypes) ? attachment.removedTypes : []) {
+    delete file.agents.lines[type];
+    file.agents.builtin.delete(type);
+  }
+
+  file.agents.at = at;
+  file.agents.cwd = cwd || file.agents.cwd;
+}
+
+/** A sub-agent's own line, by cheap matches: when, its tool calls, its last call's tokens (what Claude Code's totals
+ *  count). */
+function noteOwnLine(file, text) {
+  const at = /"timestamp":"([^"]+)"/.exec(text)?.[1];
+
+  if (at) file.own.last = at;
+  if (!text.includes('"type":"assistant"')) return;
+  file.own.tools += text.split('"type":"tool_use"').length - 1;
+  const from = text.lastIndexOf('"usage":{');
+
+  if (from < 0) return;
+  const usage = text.slice(from, from + 600);
+  const count = key => Number(new RegExp(`"${key}":(\\d+)`).exec(usage)?.[1] || 0);
+
+  file.own.tokens =
+    count('input_tokens') +
+    count('cache_creation_input_tokens') +
+    count('cache_read_input_tokens') +
+    count('output_tokens');
 }
 
 /** The `- name: words` lines of a listing, each one's length. */
@@ -80,6 +162,11 @@ function noteLine(file, text) {
   const at = line.timestamp || null;
   const cwd = typeof line.cwd === 'string' ? line.cwd : null;
 
+  if (line.attachment?.type === 'agent_listing_delta') {
+    if (!file.sub) noteAgentListing(file, line.attachment, at, cwd);
+    return;
+  }
+
   if (line.attachment?.type === 'skill_listing') {
     if (!line.attachment.isInitial && file.listing) {
       const more = listingOf(line.attachment, at, cwd);
@@ -98,6 +185,29 @@ function noteLine(file, text) {
 
   if (line.type === 'assistant') {
     for (const block of blocks) {
+      if (block?.type === 'tool_use' && (block.name === 'Agent' || block.name === 'Task') && block.id) {
+        if (file.runs.has(block.id)) continue;
+        const input = block.input || {};
+
+        file.runs.set(block.id, {
+          id: block.id,
+          type: typeof input.subagent_type === 'string' && input.subagent_type ? input.subagent_type : null,
+          asked: typeof input.description === 'string' ? input.description.slice(0, 200) : '',
+          at,
+          chat: file.chat,
+          cwd,
+          bg: input.run_in_background === true || input.run_in_background === 'true',
+          agent: null,
+          model: null,
+          tokens: null,
+          ms: null,
+          tools: null,
+          status: null,
+        });
+
+        continue;
+      }
+
       if (block?.type !== 'tool_use' || block.name !== 'Skill' || typeof block.input?.skill !== 'string') continue;
       if (file.byTool.has(block.id)) continue;
       const event = { name: block.input.skill, dir: null, at, chat: file.chat, how: 'claude', cwd, id: block.id };
@@ -110,9 +220,44 @@ function noteLine(file, text) {
   }
 
   if (line.type !== 'user') return;
+  const result = line.toolUseResult;
+
+  if (result && typeof result === 'object') {
+    for (const block of blocks) {
+      const run = block?.type === 'tool_result' && file.runs.get(block.tool_use_id);
+
+      if (!run) continue;
+      if (typeof result.agentType === 'string' && result.agentType) run.type = result.agentType;
+      if (typeof result.agentId === 'string') run.agent = result.agentId;
+      if (typeof result.resolvedModel === 'string') run.model = result.resolvedModel;
+      if (result.isAsync === true) run.bg = true;
+      if (Number.isFinite(result.totalTokens)) run.tokens = result.totalTokens;
+      if (Number.isFinite(result.totalDurationMs)) run.ms = result.totalDurationMs;
+      if (Number.isFinite(result.totalToolUseCount)) run.tools = result.totalToolUseCount;
+      if (typeof result.status === 'string' && result.status !== 'async_launched') run.status = result.status;
+    }
+  }
 
   const raw =
     typeof content === 'string' ? content : blocks.map(block => (block?.type === 'text' ? block.text : '')).join('\n');
+
+  if (raw.includes('<task-notification>')) {
+    const tool = NOTE_TOOL.exec(raw)?.[1];
+
+    if (tool) {
+      const usage = NOTE_USAGE.exec(raw)?.[1] || '';
+
+      file.notes.set(tool, {
+        status: NOTE_STATUS.exec(raw)?.[1] || null,
+        tokens: usageSaid(usage, 'subagent_tokens') ?? usageSaid(usage, 'total_tokens'),
+        tools: usageSaid(usage, 'tool_uses'),
+        ms: usageSaid(usage, 'duration_ms'),
+        at,
+      });
+    }
+
+    return;
+  }
 
   const command = COMMAND_RE.exec(raw);
 
@@ -139,7 +284,22 @@ function noteLine(file, text) {
   file.events.push({ name, dir, at, chat: file.chat, how: 'you', cwd, id: null });
 }
 
+/** A sub-agent's .meta.json, read until it is there: its type and the call that started it. */
+async function readMeta(path, file) {
+  try {
+    const meta = JSON.parse(await readFile(`${path.slice(0, -'.jsonl'.length)}.meta.json`, 'utf8'));
+
+    file.meta = {
+      type: typeof meta.agentType === 'string' ? meta.agentType : null,
+      tool: typeof meta.toolUseId === 'string' ? meta.toolUseId : null,
+    };
+  } catch {
+    // not written yet, or not one Claude Code wrote: asked again as the transcript grows
+  }
+}
+
 async function readOn(path, file, size) {
+  if (file.sub && !file.meta) await readMeta(path, file);
   const handle = await open(path, 'r');
 
   try {
@@ -166,6 +326,7 @@ async function readOn(path, file, size) {
 
       for (const line of text.split('\n')) {
         if (!file.first && line.includes('"timestamp":"')) file.first = /"timestamp":"([^"]+)"/.exec(line)?.[1] || null;
+        if (file.sub) noteOwnLine(file, line);
         noteLine(file, line);
       }
     }
@@ -319,6 +480,83 @@ export function skillUsage() {
     uses,
     listings,
     counts: claudeCounts(),
+  };
+}
+
+/** Every agent run the transcripts hold, once each, oldest first, its totals from wherever Claude Code wrote them (`from`:
+ *  `result`, `notice`, or `transcript`, summed from its own lines); each chat's agents as its model was last told of
+ *  them. `scanning` while a read is under way. */
+export function agentUsage() {
+  const notes = new Map();
+  const own = new Map(); // a call's id → its sub-agent's file
+  const listings = {};
+  let since = null;
+
+  for (const file of files.values()) {
+    if (file.first && (!since || file.first < since)) since = file.first;
+
+    for (const [tool, note] of file.notes) {
+      if (!notes.has(tool) || String(note.at) > String(notes.get(tool).at)) notes.set(tool, note);
+    }
+
+    if (file.sub && file.meta?.tool) own.set(file.meta.tool, file);
+
+    if (file.agents && !file.sub && (!listings[file.chat] || String(file.agents.at) > String(listings[file.chat].at))) {
+      const lines = { ...file.agents.lines };
+
+      listings[file.chat] = {
+        at: file.agents.at,
+        cwd: file.agents.cwd,
+        lines,
+        builtin: [...file.agents.builtin].filter(type => type in lines),
+        total: Object.values(lines).reduce((sum, line) => sum + line.length + 1, 0),
+      };
+    }
+  }
+
+  const runs = [];
+  const once = new Set();
+
+  for (const file of files.values()) {
+    for (const run of file.runs.values()) {
+      if (once.has(run.id)) continue;
+      once.add(run.id);
+      const note = notes.get(run.id);
+      const sub = own.get(run.id);
+
+      const out = {
+        ...run,
+        type: run.type || sub?.meta?.type || 'general-purpose',
+        from: null,
+        sub: file.sub || undefined,
+      };
+
+      if (run.tokens !== null) out.from = 'result';
+      else if (note?.tokens != null) {
+        Object.assign(out, { tokens: note.tokens, tools: note.tools, ms: note.ms, from: 'notice' });
+      } else if (sub && sub.own.tokens) {
+        Object.assign(out, {
+          tokens: sub.own.tokens,
+          tools: sub.own.tools,
+          ms: sub.first && sub.own.last ? Math.max(0, Date.parse(sub.own.last) - Date.parse(sub.first)) : null,
+          from: 'transcript',
+        });
+      }
+
+      out.status = run.status || note?.status || null;
+      if (sub && !out.agent) out.agent = basename(sub.path || '', '.jsonl').replace(/^agent-/, '') || null;
+      runs.push(out);
+    }
+  }
+
+  runs.sort((left, right) => String(left.at).localeCompare(String(right.at)));
+
+  return {
+    scanning: !!scan.running,
+    scanned: scan.at ? new Date(scan.at).toISOString() : null,
+    since,
+    runs,
+    listings,
   };
 }
 
