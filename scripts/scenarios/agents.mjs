@@ -1,7 +1,7 @@
 // Skills' Agents tab on the made-up board: the switch in Skills' head; the agents grouped as the skills are — the
 // project's (a subfolder read too), yours, a plugin's, Claude Code's own from the chat's listing —, a name the project
 // takes from yours struck through; an agent's page — its words, its facts, its line in the listing, its runs per chat —;
-// its file edited in the page;
+// its file edited in the page; a new one begun blank, from a card's menu, and described;
 // what is off in a file said; the off switch read from the settings; what the agents' listing costs; the tab
 // remembered when Skills opens again; Find (⌥⌘K) finding an agent and opening its page. Stills to LOOK_OUT when set.
 import { appendFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -199,7 +199,13 @@ export default async function (ctx) {
     );
 
     ctx.assert.equal(await text('#skhd .n'), '10', 'six on disk and the listing’s four built-ins, claude among them');
-    ctx.assert.equal(await run(`document.querySelector('#skNew').hidden`), true, 'no new one from here yet');
+
+    ctx.assert.equal(
+      await run(`document.querySelector('#skNew').getAttribute('aria-label')`),
+      'New agent',
+      '+ per tab',
+    );
+
     await snap('overview');
 
     // ---- an agent's page ----
@@ -354,9 +360,91 @@ export default async function (ctx) {
     await ctx.waitFor(`document.querySelector('#sklist .skg[data-g="personal"]')`, { what: 'the skills again' });
     ctx.assert.equal(await run(`window.peix.prefs().skTab`), 'skills');
 
+    // ---- a new agent, begun blank: its file in the project, open here to write ----
+    await press('#skhd [data-kind="agents"]');
+    await press('#skNew');
+    await ctx.waitFor(`document.querySelector('#sknew[open]')`, { what: 'New agent' });
+    ctx.assert.equal(await text('#sknew header b'), 'New agent');
+    await press('#sknew [data-mode="blank"]');
+    await ctx.fill('#sknewname', 'release-checker');
+    await ctx.fill('#sknewdesc', 'Checks a release before it is tagged. Use when asked to cut a release.');
+    await snap('new');
+    await run(`document.querySelector('#sknew form').requestSubmit()`);
+
+    await ctx.waitFor(
+      `!document.querySelector('#sknew').open && document.querySelector('#skpage .skpt h2')?.textContent === 'release-checker'`,
+      { what: 'begun, and its page' },
+    );
+
+    ctx.assert.match(
+      readFileSync(join(SF, '.claude', 'agents', 'release-checker.md'), 'utf8'),
+      /^---\nname: release-checker\ndescription: "Checks a release/,
+    );
+
+    await ctx.waitFor(`document.activeElement === document.querySelector('#skpage .skedstack textarea')`, {
+      what: 'in the editor, with the keys',
+    });
+
+    await ctx.key('KeyA');
+    await ctx.waitFor(`!document.querySelector('#main').classList.contains('skills')`, { what: 'the chat again' });
+
+    // ---- a card's menu: an agent from that chat ----
+    const card = `#slist > .card[data-id="${grid.id}"]`;
+
+    const box = await run(
+      `(r => [r.left + 40, r.top + 12])(document.querySelector('${card}').getBoundingClientRect())`,
+    );
+
+    for (const type of ['mousePressed', 'mouseReleased']) {
+      await ctx.send('Input.dispatchMouseEvent', { type, x: box[0], y: box[1], button: 'right', clickCount: 1 });
+    }
+
+    const row = `[...document.querySelectorAll('#ctxm button')].find(row => row.textContent.startsWith('Make an agent from it'))`;
+
+    await ctx.waitFor(`!!${row}`, { what: 'the card’s row' });
+    await run(`${row}.click()`);
+
+    await ctx.waitFor(
+      `document.querySelector('#sknew[open] [data-mode="chat"][aria-selected="true"]') && document.querySelector('#sknewchat').value === '${grid.id}' && document.querySelector('#sknew header b').textContent === 'New agent'`,
+      { what: 'New agent, from that chat' },
+    );
+
+    await run(`document.querySelector('#sknew').close()`);
+
+    // ---- described: a chat starts in the project with your words ----
+    await run(`(() => {
+      window.peixPosts = [];
+      const fetchWas = window.fetch;
+      window.fetch = (url, opts) => {
+        if (String(url).includes('/api/terminals') && opts?.method === 'POST') window.peixPosts.push(String(opts.body));
+        return fetchWas(url, opts);
+      };
+    })()`);
+
+    await ctx.key('KeyA');
+    await ctx.waitFor(`document.querySelector('#main').classList.contains('skills')`, { what: 'Skills again' });
+    await press('#skNew');
+    await ctx.waitFor(`document.querySelector('#sknew[open] #sknewwords')`, { what: 'New agent, described' });
+    await ctx.fill('#sknewwords', 'Check the grid’s contrast in both themes and list what fails');
+    await run(`document.querySelector('#sknew form').requestSubmit()`);
+
+    await ctx.waitFor(
+      `!document.querySelector('#main').classList.contains('skills') && window.peixPosts.some(body => body.includes('Make a new Claude Code agent'))`,
+      { what: 'a chat started with the words' },
+    );
+
+    const asked = JSON.parse(await run(`window.peixPosts.find(body => body.includes('Make a new Claude Code agent'))`));
+
+    ctx.assert.equal(asked.cwd, SF, 'in the project');
+
+    ctx.assert.match(
+      asked.prompt,
+      /for this project, in .*\/\.claude\/agents\. What it should do, in my words:\n\nCheck the grid’s contrast/,
+    );
+
     if (OUT) {
+      await ctx.key('KeyA');
       await theme(true);
-      await press('#skhd [data-kind="agents"]');
       await open(reviewerFile, 'reviewer');
       await snap('page-dark');
     }

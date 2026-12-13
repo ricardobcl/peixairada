@@ -286,9 +286,10 @@ node scripts/team-probe.mjs [min]   # a teammate's kind wrong in Space: the spaw
   under reduced motion, a boat per chat at work and a buoy per question (`seaTell`). Each row is its own child
   (`setKids`), so a redraw keeps a pressed one. → `today.test.mjs`, `home.mjs`, `home-wants-you.mjs`
 * **⌥⌘A is Skills** (`sk`, `main.skills`): the library in the list's place, a skill's page in the chat's. `skillsOn()`
-  reads `#main`, since `postPane` asks at load. **The board writes a project's `.claude/` and your skills**
-  (`writeWhy`): a state (never over a settings file that does not parse), a blank skill, a copy, a file. A move or copy
-  home and a plugin are a chat it starts (`skChat`). → `skills.mjs`
+  reads `#main`, since `postPane` asks at load. **The board writes a project's `.claude/` and your skills and agents**
+  (`writeWhy`): a state (never over a settings file that does not parse), a blank skill or agent, a copy, a file. A
+  plugin's agent that sets what a plugin's may not is never copied into a project (`copyAgent`). A move or copy home, a
+  plugin, a described or learnt one are a chat it starts (`skChat`). → `skills.mjs`, `agents-library.test.mjs`
 * **A skill's or an agent's file is edited in its page** (`skill-edit.js`; what differs by kind is in `ED_KIND`): a
   text field over its highlight.js copy, every metric shared (`.skedstack`); its node is put back after each draw
   (`skEdAttach`). A save carries the hash it opened (`PUT /api/skills/file`, `…/agents/file`; a 409 has the text as

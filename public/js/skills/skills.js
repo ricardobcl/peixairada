@@ -431,7 +431,12 @@ function skDraw() {
     tab.setAttribute('aria-selected', String(tab.dataset.kind === (prefs.skTab || 'skills')));
   }
 
-  $('#skNew').hidden = skaOn();
+  $('#skNew').setAttribute('aria-label', skaOn() ? 'New agent' : 'New skill');
+
+  $('#skNew').title = skaOn()
+    ? 'New agent — described to Claude, learnt from a chat, or begun blank in a project'
+    : 'New skill — described to Claude, learnt from a chat, or begun blank in a project';
+
   $('#skBudget').setAttribute('aria-pressed', String(sk.sel === 'budget'));
   $('#skGallery').setAttribute('aria-pressed', String(sk.sel === 'gallery'));
   setHtml($('#sklist'), skListHtml());

@@ -469,7 +469,7 @@ function skaOverviewHtml() {
     <p class="skmute">${ska.usage?.since ? `Runs from the transcripts since ${dayOf(ska.usage.since)}${ska.usage.scanning ? ' — still reading' : ''}.` : 'Reading the transcripts…'}</p>
     <div class="skcols"><section><h3>Needs a look <em>${looks.length}</em></h3>${looks.length ? looks.map(([agent, health]) => `<button type="button" class="skline" data-agent="${esc(agent.id)}"><b>${esc(agent.call)}</b><span>${esc(health[0])}</span></button>`).join('') : '<p class="skmute">Nothing the board can see: no clash, no mistyped key, nothing left unrun for days.</p>'}</section>
     <section><h3>Run most <em>${ran.length}</em></h3>${ran.length ? ran.map(([agent, runs]) => `<button type="button" class="skline" data-agent="${esc(agent.id)}"><b>${esc(agent.call)}</b><span>${runs.length} run${runs.length === 1 ? '' : 's'} · ${skaNum(runs.reduce((sum, run) => sum + (run.tokens || 0), 0))} tokens</span></button>`).join('') : '<p class="skmute">No run in the transcripts kept.</p>'}</section></div>
-    <div class="skways"><button type="button" class="skbtn" data-act="budget">What the listing costs</button><button type="button" class="skbtn" data-act="gallery">Gallery</button></div></div>`;
+    <div class="skways"><button type="button" class="skbtn pri" data-new="describe">New agent</button><button type="button" class="skbtn" data-act="budget">What the listing costs</button><button type="button" class="skbtn" data-act="gallery">Gallery</button></div></div>`;
 }
 
 const SKA_WARN_TOKENS = 15_000; // Claude Code warns when every agent's description together passes this
@@ -579,11 +579,52 @@ function skaPageDraw() {
   skEdAttach();
 }
 
+/** The folders on the board without a file of this agent's name in their own `.claude/agents`. */
+function skaFoldersFor(agent) {
+  const base = agent.file.split('/').pop();
+
+  return projectList()
+    .filter(project => !project.custom && project.key.startsWith('/'))
+    .map(project => project.key)
+    .filter(
+      cwd =>
+        !(ska.data?.agents || []).some(
+          other => other.scope === 'project' && skaFolderOf(other) === cwd && other.file.split('/').pop() === base,
+        ),
+    );
+}
+
+async function skaCopyInto(agent, cwd) {
+  try {
+    await api('POST', '/api/skills/agents/copy', { file: agent.file, cwd });
+    note($('#skpage'), `Copied into ${skFolderName(cwd)}`);
+  } catch (error) {
+    note($('#skpage'), `Not copied: ${error.message}`, true);
+  }
+
+  skLoad();
+}
+
+/** A copy home: a chat that copies it into ~/.claude/agents, which you watch. */
+function skaCopyHome(agent) {
+  const base = agent.file.split('/').pop();
+
+  skChat(
+    agent.scope === 'project' ? skaFolderOf(agent) : sk.cwds[0] || null,
+    `Copy the Claude Code agent at ${agent.file} into ~/.claude/agents/${base}, as it is, so it is mine in every project. If a file named ${base} is there already, stop and tell me.${agent.scope === 'plugin' ? ' It is a plugin’s: if it sets hooks, mcpServers or permissionMode, tell me first — a plugin’s agent may not use them, and mine would.' : ''} Then say what you copied.`,
+  );
+}
+
 /** An agent's menu: the list's right-click and the page's ···. */
 function skaMenuRows(agent) {
   if (!agent.file) {
     return [{ t: 'Claude Code’s own', sub: 'its prompt is inside Claude Code: nothing to copy or edit', off: true }];
   }
+
+  const folders = skaFoldersFor(agent);
+
+  const alive =
+    agent.scope === 'plugin' ? ['hooks', 'mcpServers', 'permissionMode'].filter(key => agent.keys?.includes(key)) : [];
 
   return [
     agent.writeWhy
@@ -602,6 +643,25 @@ function skaMenuRows(agent) {
       t: 'Copy its path',
       fn: () => copyText(agent.file).then(ok => note($('#skpage'), ok ? 'Path copied' : 'Could not copy it', !ok)),
     },
+    { hr: true },
+    ...(alive.length
+      ? [{ t: 'Copy into a project', sub: `it sets ${alive.join(', ')}, which a project’s agent would run`, off: true }]
+      : folders.length
+        ? folders.slice(0, 8).map(cwd => ({
+            t: `Copy into ${skFolderName(cwd)}`,
+            sub: 'the board copies its file into that project’s .claude/agents',
+            fn: () => skaCopyInto(agent, cwd),
+          }))
+        : [{ t: 'Copy into a project', sub: 'every project on the board has one of its name', off: true }]),
+    ...(agent.scope !== 'personal'
+      ? [
+          {
+            t: 'Copy to yours…',
+            sub: 'a chat copies it into ~/.claude/agents — you watch it',
+            fn: () => skaCopyHome(agent),
+          },
+        ]
+      : []),
   ];
 }
 

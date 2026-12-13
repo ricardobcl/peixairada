@@ -310,3 +310,116 @@ test(
     }
   },
 );
+
+test(
+  'an agent begun blank, in a project or yours; one copied into a project, never over one, never a plugin’s that would come alive',
+  { timeout: 60_000 },
+  async () => {
+    const root = realpathSync(tmpDir('peix-agentnew-'));
+    const claudeDir = join(root, 'claude');
+    const repo = join(root, 'storefront');
+    const other = join(root, 'billing');
+    const kit = join(root, 'kit');
+
+    for (const dir of [repo, other]) mkdirSync(join(dir, '.git'), { recursive: true });
+    agent(join(kit, 'agents', 'deep.md'), 'name: deep\ndescription: Deep review\nhooks:\n  Stop: []');
+    agent(join(kit, 'agents', 'plain.md'), 'name: plain\ndescription: A plain review');
+    mkdirSync(join(claudeDir, 'plugins'), { recursive: true });
+
+    writeFileSync(
+      join(claudeDir, 'plugins', 'installed_plugins.json'),
+      JSON.stringify({ version: 2, plugins: { 'kit@acme': [{ scope: 'user', installPath: kit }] } }),
+    );
+
+    makeFixture(claudeDir, [
+      { cwd: repo, title: 'Ship it', prompt: 'ship it', reply: 'shipped' },
+      { cwd: other, title: 'Bills', prompt: 'bills', reply: 'billed' },
+    ]);
+
+    const srv = await startTestServer({ claudeDir });
+
+    try {
+      const made = await srv.post('api/skills/agents', {
+        cwd: repo,
+        name: 'release-checker',
+        description: 'Checks a release',
+      });
+
+      assert.equal(made.status, 201);
+
+      assert.equal(
+        readFileSync(join(repo, '.claude', 'agents', 'release-checker.md'), 'utf8'),
+        '---\nname: release-checker\ndescription: "Checks a release"\n---\n\n# Release checker\n\n',
+      );
+
+      assert.equal(
+        (await srv.post('api/skills/agents', { cwd: repo, name: 'release-checker', description: 'again' })).status,
+        409,
+      );
+
+      assert.equal(
+        (await srv.post('api/skills/agents', { cwd: repo, name: 'Bad Name', description: 'x' })).status,
+        400,
+      );
+
+      assert.equal((await srv.post('api/skills/agents', { cwd: repo, name: 'quiet', description: ' ' })).status, 400);
+
+      assert.equal(
+        (await srv.post('api/skills/agents', { cwd: join(root, 'elsewhere'), name: 'x', description: 'x' })).status,
+        400,
+        'a folder not on the board',
+      );
+
+      const yours = await srv.post('api/skills/agents', { name: 'scout', description: 'Reads only', where: 'yours' });
+
+      assert.deepEqual([yours.status, yours.body.file], [201, join(claudeDir, 'agents', 'scout.md')]);
+
+      const copied = await srv.post('api/skills/agents/copy', {
+        file: join(repo, '.claude', 'agents', 'release-checker.md'),
+        cwd: other,
+      });
+
+      assert.equal(copied.status, 201);
+
+      assert.ok(
+        readFileSync(join(other, '.claude', 'agents', 'release-checker.md'), 'utf8').includes('Checks a release'),
+      );
+
+      assert.equal(
+        (
+          await srv.post('api/skills/agents/copy', {
+            file: join(repo, '.claude', 'agents', 'release-checker.md'),
+            cwd: other,
+          })
+        ).status,
+        409,
+        'not over one',
+      );
+
+      assert.equal(
+        (
+          await srv.post('api/skills/agents/copy', {
+            file: join(repo, '.claude', 'agents', 'release-checker.md'),
+            cwd: repo,
+          })
+        ).status,
+        409,
+        'not into its own folder',
+      );
+
+      assert.equal(
+        (await srv.post('api/skills/agents/copy', { file: join(kit, 'agents', 'plain.md'), cwd: repo })).status,
+        201,
+        'a plugin’s',
+      );
+
+      const alive = await srv.post('api/skills/agents/copy', { file: join(kit, 'agents', 'deep.md'), cwd: repo });
+
+      assert.equal(alive.status, 409, 'one whose hooks a project would run');
+      assert.match(alive.body.error, /sets hooks/);
+      assert.equal((await srv.post('api/skills/agents/copy', { file: '/etc/hosts', cwd: repo })).status, 404);
+    } finally {
+      await srv.stop();
+    }
+  },
+);

@@ -5,7 +5,16 @@
 // skills: the nearest folder's, then yours, then a plugin's. Claude Code's own are only ever seen in the listing a chat's
 // transcript records (skills-usage.mjs). One reader for the library, Skills' "Preloaded by", the new chat's @ chip and
 // `--agent`, and a card's agent colour.
-import { existsSync, lstatSync, readdirSync, readFileSync, realpathSync, statSync } from 'node:fs';
+import {
+  copyFileSync,
+  existsSync,
+  lstatSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  realpathSync,
+  statSync,
+} from 'node:fs';
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { CLAUDE_DIR, inClaudeDir } from '../env.mjs';
 import {
@@ -587,3 +596,66 @@ export function writeAgentFile(file, text, base) {
   writeOver(file, out, now.stat.mode & 0o7777);
   return { code: 200, hash: textHash(out), mtime: statSync(file).mtimeMs, size: Buffer.byteLength(out) };
 }
+
+// ---- an agent begun or copied (a describe or a chat's draft is a chat the page starts, which you watch) -------------
+const titleOf = name => name.replace(/-/g, ' ').replace(/^./, letter => letter.toUpperCase());
+
+/** An agent begun blank: `<name>.md` with its name, your words and a heading, for you to write — in a project's
+ *  `.claude/agents`, or `where: 'yours'` in `<CLAUDE_DIR>/agents`. */
+export function makeAgent(cwd, name, description, where = 'project') {
+  const yours = where === 'yours';
+  const why = yours ? null : writableFolder(cwd);
+
+  if (why) return { code: 400, error: `not made: ${why}` };
+
+  if (!AGENT_FILE_NAME.test(String(name || ''))) {
+    return { code: 400, error: 'an agent’s name is lowercase letters, digits and hyphens, 64 at most' };
+  }
+
+  const words = String(description || '')
+    .replace(/\s+/g, ' ')
+    .trim();
+
+  if (!words) {
+    return { code: 400, error: 'an agent needs a description: it is how Claude knows when to hand work to it' };
+  }
+
+  if (words.length > 1024) return { code: 400, error: 'a description of 1024 characters at most' };
+  const file = join(yours ? YOURS() : join(resolve(cwd), '.claude', 'agents'), `${name}.md`);
+
+  if (existsSync(file)) return { code: 409, error: `${name} is there already` };
+  writeOver(file, `---\nname: ${name}\ndescription: ${JSON.stringify(words)}\n---\n\n# ${titleOf(name)}\n\n`);
+  return { code: 201, file };
+}
+
+/** A copy of an agent the board knows into a folder's `.claude/agents`: yours or a plugin's into a project, or one
+ *  project's into another. Never over a file there; never a plugin's that sets what a plugin's agent may not, which
+ *  would come alive in a project. */
+export function copyAgent(file, cwd) {
+  const why = writableFolder(cwd);
+
+  if (why) return { code: 400, error: `not copied: ${why}` };
+  const agent = agentLibrary([cwd, ...boardFolders()]).agents.find(known => known.file === file);
+
+  if (!agent) return { code: 404, error: 'not an agent the board knows' };
+
+  if (agent.scope === 'project' && agent.at.includes(resolve(cwd)) && ownFolder(agent, cwd)) {
+    return { code: 409, error: 'it is this folder’s already' };
+  }
+
+  const alive = agent.scope === 'plugin' ? PLUGIN_IGNORES.filter(key => agent.keys.includes(key)) : [];
+
+  if (alive.length) {
+    return { code: 409, error: `it sets ${alive.join(', ')}, which a project’s agent would run: copy it by hand` };
+  }
+
+  const to = join(resolve(cwd), '.claude', 'agents', basename(agent.file));
+
+  if (existsSync(to)) return { code: 409, error: `${basename(agent.file)} is there already` };
+  mkdirSync(dirname(to), { recursive: true });
+  copyFileSync(agent.file, to);
+  return { code: 201, file: to, name: agent.call };
+}
+
+/** Whether a project's agent is in `cwd`'s own `.claude/agents`, not one above it. */
+const ownFolder = (agent, cwd) => resolve(agent.root) === join(resolve(cwd), '.claude', 'agents');

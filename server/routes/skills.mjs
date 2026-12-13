@@ -1,7 +1,7 @@
 // Routes: skills (2026-12-12, night, later still) — what chats can reach, how they used it, a state, a skill begun or
 // copied into a folder, a skill's file read and saved by the editor, the marketplaces' offer. And agents, the other tab
 // of Skills: the library, a page, the runs. (`/api/agents` is the new chat's picker's.)
-import { agentLibrary, agentPage, readAgentFile, writeAgentFile } from '../agents/library.mjs';
+import { agentLibrary, agentPage, copyAgent, makeAgent, readAgentFile, writeAgentFile } from '../agents/library.mjs';
 import { json, jsonBody, NEXT } from '../http.mjs';
 import {
   copySkill,
@@ -92,6 +92,22 @@ export async function skillRoutes(req, res, url, path) {
   if (req.method === 'GET' && path === '/api/skills/agents/page') {
     // one agent's file and fields — a file the list named, nothing else
     const result = agentPage(url.searchParams.get('file') || '', cwdsOf(url));
+
+    return json(res, result.code, result.error ? { error: result.error } : result);
+  }
+
+  if (req.method === 'POST' && path === '/api/skills/agents') {
+    // an agent begun in a project or yours: its file, for you to write
+    const body = await jsonBody(req);
+    const result = makeAgent(body.cwd, body.name, body.description, body.where);
+
+    return json(res, result.code, result.error ? { error: result.error } : result);
+  }
+
+  if (req.method === 'POST' && path === '/api/skills/agents/copy') {
+    // an agent the board knows, copied into a folder's .claude/agents
+    const body = await jsonBody(req);
+    const result = copyAgent(body.file, body.cwd);
 
     return json(res, result.code, result.error ? { error: result.error } : result);
   }

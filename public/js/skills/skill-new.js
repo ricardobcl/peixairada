@@ -3,8 +3,37 @@
 // and drafts from (the card's menu and the header's ··· have it too); or begun blank by the board — in a project's
 // .claude/skills or yours, ~/.claude/skills — and opened in the editor here, the caret on its description (2026-12-12).
 // A copy or a move home and a plugin installed are each a chat started with its words, which you watch and approve. And
-// a skill's use as a line of its own in the transcript (renderLog), its page a click away.
-const skn = { mode: 'describe', where: 'project', dir: null, chat: null };
+// a skill's use as a line of its own in the transcript (renderLog), its page a click away. A new agent the same three
+// ways, from the Agents tab and the card's "Make an agent from it…": the box asks by kind (`skn.kind`, SKN_KIND).
+const skn = { mode: 'describe', where: 'project', dir: null, chat: null, kind: 'skill' };
+
+/** What the new box says for each kind. */
+const SKN_KIND = {
+  skill: {
+    title: 'New skill',
+    folder: 'skills',
+    words: 'What should it do, and when should Claude use it?',
+    wordsEg: 'When a PR touches checkout/, run the payment fixtures against the sandbox and post the summary on the PR',
+    keep: 'the way it checked the migration against a copy first',
+    name: 'release-notes',
+    desc: 'Draft the release notes from the commits since the last tag. Use when asked to cut a release.',
+    blank: where =>
+      `The board makes its folder${where === 'yours' ? ' in ~/.claude/skills' : ''} and a SKILL.md, and opens it here to write.`,
+    describe: 'A chat starts with skill-creator and your words. You watch, then keep or drop it.',
+  },
+  agent: {
+    title: 'New agent',
+    folder: 'agents',
+    words: 'What should it do, and when should Claude hand work to it?',
+    wordsEg: 'Review a diff against main the way the team does: risks first, nits last; never edit anything',
+    keep: 'the way it read the failing tests before touching the code',
+    name: 'reviewer',
+    desc: 'Reviews the diff against main and lists what to fix, risks first. Use after a change, before a PR.',
+    blank: where =>
+      `The board writes its .md${where === 'yours' ? ' in ~/.claude/agents' : ' in the project’s .claude/agents'}, and opens it here to write.`,
+    describe: 'A chat starts with your words and writes the agent’s file. You watch, then keep or drop it.',
+  },
+};
 
 const skNewWhere = () => (skn.where === 'yours' ? 'yours' : skn.dir);
 
@@ -21,7 +50,9 @@ function skNewHtml() {
     .sort((left, right) => String(wordAt(right)).localeCompare(String(wordAt(left))))
     .slice(0, 40);
 
-  return `<form method="dialog" class="sknewf"><header><b>New skill</b><button type="button" class="skx" data-act="close" aria-label="Close" title="Close · esc">×</button></header>
+  const kind = SKN_KIND[skn.kind];
+
+  return `<form method="dialog" class="sknewf"><header><b>${kind.title}</b><button type="button" class="skx" data-act="close" aria-label="Close" title="Close · esc">×</button></header>
     <div class="skseg" role="tablist" aria-label="How">${[
       ['describe', 'Describe it'],
       ['chat', 'From a chat'],
@@ -36,17 +67,17 @@ function skNewHtml() {
       ${skn.where === 'project' ? `<select id="sknewdir" aria-label="The project">${folders.map(cwd => `<option value="${esc(cwd)}"${cwd === skn.dir ? ' selected' : ''} title="${esc(homePath(cwd))}">${esc(skFolderName(cwd))}</option>`).join('')}</select>` : ''}</div>
     ${
       skn.mode === 'describe'
-        ? '<label class="skfield"><span class="skl">What should it do, and when should Claude use it?</span><textarea id="sknewwords" rows="5" placeholder="When a PR touches checkout/, run the payment fixtures against the sandbox and post the summary on the PR"></textarea></label>'
+        ? `<label class="skfield"><span class="skl">${esc(kind.words)}</span><textarea id="sknewwords" rows="5" placeholder="${esc(kind.wordsEg)}"></textarea></label>`
         : skn.mode === 'chat'
-          ? `<label class="skfield"><span class="skl">The chat it learns from</span><select id="sknewchat">${chats.map(session => `<option value="${esc(session.id)}"${session.id === skn.chat ? ' selected' : ''}>${esc(session.title)} — ${esc(session.project || folderName(session.cwd))}</option>`).join('')}</select></label><label class="skfield"><span class="skl">What to keep from it — optional</span><textarea id="sknewhint" rows="3" placeholder="the way it checked the migration against a copy first"></textarea></label>`
-          : `<label class="skfield"><span class="skl">Its name</span><input id="sknewname" placeholder="release-notes" autocomplete="off" spellcheck="false" pattern="[a-z0-9][a-z0-9-]*"></label><label class="skfield"><span class="skl">What it does, and when to use it</span><textarea id="sknewdesc" rows="3" placeholder="Draft the release notes from the commits since the last tag. Use when asked to cut a release."></textarea></label>`
+          ? `<label class="skfield"><span class="skl">The chat it learns from</span><select id="sknewchat">${chats.map(session => `<option value="${esc(session.id)}"${session.id === skn.chat ? ' selected' : ''}>${esc(session.title)} — ${esc(session.project || folderName(session.cwd))}</option>`).join('')}</select></label><label class="skfield"><span class="skl">What to keep from it — optional</span><textarea id="sknewhint" rows="3" placeholder="${esc(kind.keep)}"></textarea></label>`
+          : `<label class="skfield"><span class="skl">Its name</span><input id="sknewname" placeholder="${esc(kind.name)}" autocomplete="off" spellcheck="false" pattern="[a-z0-9][a-z0-9-]*"></label><label class="skfield"><span class="skl">What it does, and when to use it</span><textarea id="sknewdesc" rows="3" placeholder="${esc(kind.desc)}"></textarea></label>`
     }
     <footer><span class="skmute" id="sknewsay">${
       skn.mode === 'blank'
-        ? `The board makes its folder${skn.where === 'yours' ? ' in ~/.claude/skills' : ''} and a SKILL.md, and opens it here to write.`
+        ? esc(kind.blank(skn.where))
         : skn.mode === 'chat'
           ? 'A new chat reads that one and shows you a draft before it writes anything.'
-          : 'A chat starts with skill-creator and your words. You watch, then keep or drop it.'
+          : esc(kind.describe)
     }</span><button type="submit" class="skbtn pri" id="sknewgo">${skn.mode === 'blank' ? 'Make it' : 'Start the chat'}</button></footer></form>`;
 }
 
@@ -59,10 +90,11 @@ function skNewDraw() {
   (box.querySelector('textarea:not([disabled]), input:not([disabled])') || box.querySelector('#sknewgo'))?.focus();
 }
 
-/** The new skill's box: `mode` how, `chat` the one it learns from (its folder the project). */
-function skNewOpen({ mode = 'describe', chat = null } = {}) {
+/** The new skill's box — or agent's, `kind` — : `mode` how, `chat` the one it learns from (its folder the project). */
+function skNewOpen({ mode = 'describe', chat = null, kind = sk.on && skaOn() ? 'agent' : 'skill' } = {}) {
   const from = chat && state.sessions.get(chat);
 
+  skn.kind = kind;
   skn.mode = mode;
   skn.chat = chat || state.current || null;
   skn.where = 'project';
@@ -74,6 +106,7 @@ function skNewOpen({ mode = 'describe', chat = null } = {}) {
       : projDir(state.sessions.get(state.current)?.cwd || '') || sk.cwds[0] || null;
 
   skNewDraw();
+  $('#sknew').setAttribute('aria-label', kind === 'agent' ? 'A new agent' : 'A new skill');
   $('#sknew').showModal();
   repostPane();
   ($('#sknew textarea:not([disabled]), #sknew input:not([disabled])') || $('#sknewgo'))?.focus(); // the words, not the ×
@@ -109,6 +142,31 @@ $('#sknew').addEventListener('submit', async event => {
   event.preventDefault();
   const box = $('#sknew');
   const say = (text, err = true) => note(box.querySelector('#sknewgo'), text, err);
+
+  if (skn.mode === 'blank' && skn.kind === 'agent') {
+    const name = box.querySelector('#sknewname').value.trim();
+    const description = box.querySelector('#sknewdesc').value.trim();
+
+    try {
+      const made = await api('POST', '/api/skills/agents', { cwd: skn.dir, name, description, where: skn.where });
+
+      box.close();
+      skKind('agents');
+      if (!sk.on) skOpen(made.file);
+      await skLoad();
+      const agent = skaById(made.file);
+
+      // here, the caret on its description; a folder not in view, its page is elsewhere: your editor
+      if (agent) {
+        skSelect(made.file);
+        skEdStart(agent, '', { caret: 'description' });
+      } else openExternal(fileUrl(made.file, 3), { s: null });
+    } catch (error) {
+      say(error.message);
+    }
+
+    return;
+  }
 
   if (skn.mode === 'blank') {
     const name = box.querySelector('#sknewname').value.trim();
@@ -154,11 +212,13 @@ $('#sknew').addEventListener('submit', async event => {
 
 const skWhereWords = () =>
   skNewWhere() === 'yours'
-    ? 'of mine, in ~/.claude/skills, for every project'
-    : `for this project, in ${skn.dir}/.claude/skills`;
+    ? `of mine, in ~/.claude/${SKN_KIND[skn.kind].folder}, for every project`
+    : `for this project, in ${skn.dir}/.claude/${SKN_KIND[skn.kind].folder}`;
 
 /** The first words of a chat the board starts for a skill. */
 function skPrompt(kind, { words = '', chat = null, hint = '', skill = null } = {}) {
+  if (skn.kind === 'agent' && (kind === 'describe' || kind === 'chat')) return skaPrompt(kind, { words, chat, hint });
+
   if (kind === 'describe') {
     return `Make a new Claude Code skill ${skWhereWords()}. What it should do, in my words:\n\n${words}\n\nUse the skill-creator skill if you have it. Give it a short lowercase name, a description that says what it does and when to use it — that is how you will know to pick it — and the steps in its SKILL.md. Show me the SKILL.md before you write it, and tell me where it went.`;
   }
@@ -180,6 +240,18 @@ function skPrompt(kind, { words = '', chat = null, hint = '', skill = null } = {
   }
 
   return `Improve the Claude Code skill at ${skill.file}. In the transcripts on this Mac${sk.usage?.since ? ` since ${new Date(sk.usage.since).toDateString()}` : ''}, Claude picked it ${picked} time${picked === 1 ? '' : 's'} and it was typed ${uses.length - picked} time${uses.length - picked === 1 ? '' : 's'}.${skHealth(skill, uses).length ? ` What the board noticed: ${skHealth(skill, uses).join('; ')}.` : ''}\n\nRead it, and propose a better description — one that says when to use it, so it is picked when it should be — and anything in its steps that is unclear or out of date. Use the skill-creator skill if you have it. Show me the changes before you make them.`;
+}
+
+/** The first words of a chat the board starts for a new agent: described, or drafted from another chat's work. */
+function skaPrompt(kind, { words = '', chat = null, hint = '' }) {
+  const shape =
+    'one Markdown file with a YAML header: a short lowercase name, a description that says when to hand work to it — that is how you will know to — and only the tools it needs; its prompt below the header';
+
+  if (kind === 'describe') {
+    return `Make a new Claude Code agent (a subagent) ${skWhereWords()}. What it should do, in my words:\n\n${words}\n\nWrite it as ${shape}. Show me the file before you write it, and tell me where it went.`;
+  }
+
+  return `Make a Claude Code agent (a subagent) from the work in another chat, "${chat.title}" (${homePath(chat.cwd || '')}). Its transcript is ${chat.file} — JSON lines; the user's words, your replies and the tools used are what matter.\n\nFind a part of that work worth handing to an agent of its own next time: what it was asked, how it went about it, what it needed, what to avoid.${hint ? ` What to keep, in my words: ${hint}` : ''}\n\nThen draft one agent ${skWhereWords()}, as ${shape}. Show me the draft before you write anything, and write it only when I say so.`;
 }
 
 /** A chat for a skill: in its project's folder, else the board's own no-folder; Skills gives the column back to it. */
@@ -230,14 +302,21 @@ function skPluginDo(key, act) {
   );
 }
 
-/** The card's and the header's row: a skill from this chat. */
+/** The card's and the header's rows: a skill, or an agent, from this chat. */
 const skillFromRows = session => [
   {
     t: 'Make a skill from it…',
     ...(session.file
       ? { sub: 'a new chat reads this one and drafts a skill of what worked' }
       : { off: true, sub: 'nothing in it to learn from yet' }),
-    fn: () => skNewOpen({ mode: 'chat', chat: session.id }),
+    fn: () => skNewOpen({ mode: 'chat', chat: session.id, kind: 'skill' }),
+  },
+  {
+    t: 'Make an agent from it…',
+    ...(session.file
+      ? { sub: 'a new chat reads this one and drafts an agent to hand that work to' }
+      : { off: true, sub: 'nothing in it to learn from yet' }),
+    fn: () => skNewOpen({ mode: 'chat', chat: session.id, kind: 'agent' }),
   },
 ];
 
