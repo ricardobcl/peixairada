@@ -404,7 +404,7 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
-:is(.card .snz, .ax, #stitle .n, #ctxm, .pkrow .zzt) .ic {
+:is(.card .snz, .ax, #ctxm, .pkrow .zzt) .ic {
   width: 12px;
   height: 12px;
   flex: none;
@@ -413,9 +413,6 @@
   stroke-width: 1.6;
   stroke-linecap: round;
   stroke-linejoin: round;
-}
-#stitle .n .ic {
-  margin-right: 5px;
 }
 .card.slept {
   filter: saturate(0.45);

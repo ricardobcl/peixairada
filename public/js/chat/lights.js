@@ -83,10 +83,10 @@ function layoutLights() {
 
 new ResizeObserver(() => layoutLights()).observe($('#shead')); // the list hidden or shown, Space, the notch: the toolbar moves
 
-// The row's bare parts: the frame's ground, the list's and Space's empty top, the list bar's, the toolbar's and the
-// project tab's own ground. A press on any of them within the row, and on nothing of the page's, is the title bar's.
+// The row's bare parts: the frame's ground, the list's and Space's empty top, the list bar's and the toolbar's own
+// ground. A press on any of them within the row, and on nothing of the page's, is the title bar's.
 const BAR_BARE =
-  '#main, #sessions, #gbar, #gbar > .grow, #stitle, #chat, #shead, #shead > h2, #space, #space .sphd, #space .sphd > h1';
+  '#main, #sessions, #gbar, #gbar > .grow, #chat, #shead, #shead > h2, #space, #space .sphd, #space .sphd > h1';
 
 document.addEventListener('mousedown', event => {
   const at = layoutLights.at;

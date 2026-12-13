@@ -33,7 +33,7 @@ export default async function (ctx) {
 
     // the bar and the rail are the ways round
     ctx.assert.equal(await shown('#gbar'), true, 'the list has its bar');
-    ctx.assert.equal(await shown('#stitle'), false, 'and no project tab');
+    ctx.assert.equal(await count('#stitle'), 0, 'and no project tab');
 
     for (const sel of ['#sbList', '#qBtn', '#fBtn', '#sbPeople', '#sbar .seg.conn']) {
       ctx.assert.equal(await count(sel), 0, `${sel} gone: the rail’s or the bar’s`);

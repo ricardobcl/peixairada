@@ -5,7 +5,7 @@ const setHidden = keys => {
   renderBoard();
 
   api('PUT', '/api/hidden', { hidden: keys }).catch(error =>
-    note($('#stitle'), `Could not save the hidden list: ${error.message}`, true),
+    note($('#gbar'), `Could not save the hidden list: ${error.message}`, true),
   );
 };
 

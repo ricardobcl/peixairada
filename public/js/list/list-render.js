@@ -152,11 +152,6 @@ function renderSessionList(project) {
     }
   }
 
-  // The project in view (2026-11-04, round XXV): its tab atop the list, its name a click on ⌥⌘P's picker, how many of
-  // the chats not done are here, and Show all; a chat asking you elsewhere is counted there, a click going to the one
-  // waiting longest (a line over the lanes from 2026-10-12). Drawn inside drawCards, so the cards slide by its height.
-  drawCards.cue = () => cueDraw(project, focus ? secCards : ordered, focus);
-
   const why = session => flt?.why?.(session) || null; // what the filter says of a chat, on its card
 
   if (queue) {

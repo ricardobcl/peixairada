@@ -186,7 +186,6 @@ function setKids(el, htmls) {
 }
 
 const OTHERS_SQUARES = 8;
-const CUE_CHEV = '<svg class="ch" viewBox="0 0 10 10" aria-hidden="true"><path d="M1.5 3.5 5 7l3.5-3.5" /></svg>';
 const notDone = session => visible(session) && bucket(session) !== 'done';
 
 // The list's end says what the project in view hides (2026-11-04, round XXV): where the eye lands on a short list, a square
@@ -213,61 +212,8 @@ function othersHtml(project) {
   return `<div class="gsep others" data-others role="button" tabindex="0" title="Every project again (ALL)"><span class="sqs" aria-hidden="true">${squares}</span><span class="ln">${rest.length} more in ${by.size === 1 ? 'another project' : 'other projects'}</span><b>Show all</b></div>`;
 }
 
-// …and in focus (2026-11-24, round XXX's F2), a question from a chat not pinned
-const askingElsewhere = project =>
-  [...state.sessions.values()].filter(
-    session =>
-      visible(session) && askingLoud(session) && (!inProject(session, project) || (prioFocus() && !inPrio(session))),
-  );
-
-/** The tab atop the list: the project in view, or the pinned alone (F2) — what is hidden, and the way back. */
-function cueDraw(project, here, focus = false) {
-  const box = $('#stitle');
-  const on = project.key !== ALL || focus;
-
-  box.hidden = !on;
-  $('#sessions').classList.toggle('scoped', on);
-  box.classList.toggle('focus', focus);
-  if (focus && project.key === ALL) $('#sessions').style.setProperty('--repo', 'var(--accent)');
-
-  if (!on) {
-    setHtml(box, '');
-    return;
-  }
-
-  const count = here.filter(notDone).length;
-  const all = [...state.sessions.values()].filter(notDone).length;
-  const ask = askingElsewhere(project).length;
-
-  const tip = focus
-    ? `Only the pinned chats, in your order${project.key !== ALL ? `, in ${project.name}` : ''} — the rest is quiet but for its questions · ⌥⌘U for every chat`
-    : `${project.custom ? `${project.name}: ${project.cwds.join(', ') || 'no folders yet'}` : project.key} — a click or ⌥⌘P for another`;
-
-  const name = focus
-    ? `${ICON.prio}Pinned${project.key !== ALL ? ` · ${esc(project.name)}` : ''}`
-    : `${projIcon(project.name)}${esc(project.name)}`;
-
-  setHtml(
-    box,
-    `${
-      focus
-        ? `<span class="t" title="${esc(tip)}"><span class="n">${name}</span></span>`
-        : `<button type="button" class="t" title="${esc(tip)}"><span class="n">${name}</span>${CUE_CHEV}</button>`
-    }<span class="cn" role="status" title="${count} of the ${all} chats not done">${rn('cue:n', count)} of ${rn('cue:all', all)}</span>` +
-      `<span class="out">${ask ? `<button type="button" class="ask" title="Go to the one waiting longest"><i></i>${rn('cue:ask', ask)} asking</button>·` : ''}<button type="button" class="sx" title="${focus ? 'Every chat again (⌥⌘U)' : 'Every project again (ALL)'}">Show all</button></span>`,
-  );
-}
-
 const nearList = (rect, listRect) =>
   rect.bottom > listRect.top - listRect.height && rect.top < listRect.bottom + listRect.height; // within a screen of the list's window
-
-// The cue's row comes or goes after drawCards has read where the cards stood, so they slide by its height too
-const cueNow = () => {
-  const draw = drawCards.cue;
-
-  drawCards.cue = null;
-  draw?.();
-};
 
 function drawCards(items, empty) {
   const list = $('#slist');
@@ -323,7 +269,6 @@ function drawCards(items, empty) {
   for (const id of [...cardNodes.keys()]) if (!want.has(id)) cardNodes.delete(id);
 
   if (!nodes.length) {
-    cueNow();
     list.innerHTML = empty;
     return true;
   }
@@ -343,7 +288,6 @@ function drawCards(items, empty) {
   }
 
   if (same && index === nodes.length) {
-    cueNow();
     flareLanded();
     followCard();
     return false;
@@ -359,8 +303,6 @@ function drawCards(items, empty) {
 
     for (const [was, el] of redrawn) if (was.isConnected) before.set(el, was.getBoundingClientRect());
   }
-
-  cueNow();
 
   const keep = new Set(nodes);
   const gone = [];

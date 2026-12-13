@@ -862,19 +862,6 @@ function floatH() {
       .map(el => el.getBoundingClientRect().bottom + (parseFloat(getComputedStyle(el).marginBottom) || 0)),
   );
 
-  const head = $('#shead');
-  const sh = head.offsetHeight;
-  const drop = Math.max(0, (parseFloat(getComputedStyle(head).paddingTop) || 0) - 7);
-  const cueAt = `${sh} ${drop}`; // the cue stands level with the toolbar, however far the notch lowered it (2026-11-04)
-
-  if (cueAt !== floatH.cue) {
-    floatH.cue = cueAt;
-    const list = $('#sessions');
-
-    list.style.setProperty('--cue-h', `${sh}px`);
-    list.style.setProperty('--cue-drop', `${drop}px`);
-  }
-
   const height = `${Math.round(bottom - top)}px`;
 
   if (height === was) return;

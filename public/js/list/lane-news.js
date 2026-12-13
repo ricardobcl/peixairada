@@ -150,7 +150,6 @@ function cameBack() {
   if (!since || Date.now() - since < OUT_MS) return;
   home.out = { since, at: Date.now() }; // home says it first, while it is news (2026-12-12)
   homeSoon();
-  setTimeout(cueWave, 400);
   if (fishing.until) return; // fishing, the catch will say it
 
   setTimeout(() => {

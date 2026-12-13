@@ -236,7 +236,7 @@ $('#slist').addEventListener('keydown', event => {
 
 // Show all takes away the button the keys were on: they go to the list (2026-11-04). A press with the mouse leaves them where they are, in a terminal most likely.
 function showAll() {
-  const had = document.activeElement?.closest?.('#stitle, .gsep.others');
+  const had = document.activeElement?.closest?.('.gsep.others');
 
   selectProject(ALL);
 
@@ -249,31 +249,11 @@ function showAll() {
   }
 }
 
-for (const box of [$('#stitle'), $('#slist')]) {
-  box.addEventListener('mousedown', event => {
-    if (event.target.closest('#stitle button, .gsep.others')) event.preventDefault();
-  });
-}
+$('#slist').addEventListener('mousedown', event => {
+  if (event.target.closest('.gsep.others')) event.preventDefault();
+});
 
 $('#sessions').addEventListener('click', event => {
-  if (event.target.closest('#stitle .sx')) {
-    if (prioFocus()) setFilter(null);
-    else showAll();
-    return;
-  } // in focus, every chat again first (2026-11-24)
-
-  if (event.target.closest('#stitle .ask')) {
-    const session = askingElsewhere(projectStub(prefs.project)).sort(byWait)[0];
-
-    if (session) openSession(session.id, { locate: true });
-    return;
-  }
-
-  if (event.target.closest('#stitle .t')) {
-    if (!prioFocus()) pickOpen('project');
-    return;
-  }
-
   if (event.target.closest('#slist > .gsep.others')) {
     showAll();
     return;

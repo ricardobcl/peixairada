@@ -54,7 +54,6 @@
     #room .rmrc,
     #room .rmeb,
     #room .rmrb,
-    #stitle > .out,
     .pop .sfam,
     #tmaker :is(.tmtab, .tmseg button, .tmr, .tmp, .slink),
     #tpaint .tptabs button
@@ -124,10 +123,4 @@
   #tour .tcard {
     border: 1px solid CanvasText;
   } /* no veil (no shadows): the ring says where */
-  #stitle {
-    border-bottom: 2px solid CanvasText;
-  }
-  #stitle > :is(.t, .out) {
-    border: 1px solid CanvasText;
-  } /* the rule and the fills are gone here */
 }

@@ -63,12 +63,6 @@ main {
 #sessions {
   grid-template-columns: minmax(0, 1fr);
 }
-/* The project in view, then the list (2026-11-04, round XXV: the cue at the top, where the list is read; it had been at
-     the foot since 2026-09-29, a row of its own there since 2026-10-08). The foot row of controls is the status bar's. */
-#stitle {
-  grid-row: 1;
-  grid-column: 1 / -1;
-}
 #tline {
   grid-row: 2;
   grid-column: 1 / -1;
@@ -79,12 +73,9 @@ main {
   grid-column: 1 / -1;
 }
 /* The window's lights on the top row (2026-11-27, layoutLights): the list's top a row of the toolbar's height, the
-     project's tab moved along it; the list hidden, the toolbar's own left; Space in the list's place, its bar's. */
+     list's bar moved along it past the rail; the list hidden, the toolbar's own left; Space in the list's place, its bar's. */
 #sessions.lpad {
   grid-template-rows: minmax(var(--lights-row, 0px), auto) minmax(0, 1fr);
-}
-#sessions.lpad #stitle {
-  margin-left: var(--lights-room);
 }
 #sessions.lpad #gbar {
   padding-left: max(12px, calc(var(--lights-room) - 44px));

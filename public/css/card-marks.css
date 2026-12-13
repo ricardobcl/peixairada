@@ -730,9 +730,7 @@
   .pked,
   .pkdone,
   .sedge button,
-  .pedge button,
-  #stitle > .t,
-  #stitle > .out button
+  .pedge button
 ) {
   transition:
     color var(--t-hover),
@@ -760,8 +758,7 @@
     .pkdone,
     .sedge button,
     .pedge button,
-    .gsep.lane[data-lane],
-    #stitle > .out button
+    .gsep.lane[data-lane]
   ):active:not(:disabled) {
   scale: 0.97;
   transition-duration: var(--t-hover), var(--t-hover), var(--t-hover), var(--t-hover), 0.06s;

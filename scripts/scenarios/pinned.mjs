@@ -4,7 +4,7 @@
 // card's pin put chats in it, numbered; the pin, the moon and the ✓ 2 px apart under the pointer; ⌥⌘⇧↑ and the menu's
 // rows move one, each move said to a reader; a reply in one moves nothing in it, while the same reply outside it climbs
 // its lane; a drag between two of its cards places, onto a card's middle it folds, as anywhere; a chat ticked in it
-// stays, dimmed, and Clear done takes it out; ⌥⌘U is the section alone under a tab that says so, Show all the way back;
+// stays, dimmed, and Clear done takes it out; ⌥⌘U is the section alone, the list bar's chip saying so, its × the way back;
 // off, no pin, no row, no section; on again it comes back as it was, and a reload keeps it.
 import { appendFileSync, realpathSync } from 'node:fs';
 import { tmpdir } from 'node:os';

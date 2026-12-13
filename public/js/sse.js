@@ -341,7 +341,6 @@ async function connect() {
     const snapshot = JSON.parse(event.data);
 
     state.snapshots++;
-    if (state.snapshots === 1) setTimeout(cueWave, 600); // the harness waits on the count: a reloaded page has its board
     if ($('#lock').open) $('#lock').close(); // the stream let in: the key holds
     state.sessions = new Map(snapshot.sessions.map(session => [session.id, heldTick(session)]));
     state.projects = snapshot.projects || [];

@@ -814,10 +814,7 @@
   display: none;
 }
 
-/* the list's bar, in the project tab's row: where you are and how many, what narrows it, the Display menu */
-:root:root:root #stitle {
-  display: none;
-}
+/* the list's bar, atop the list: where you are and how many, what narrows it, the Display menu */
 :root:root:root #gbar {
   display: flex;
   align-items: center;
