@@ -337,8 +337,9 @@ function barHtml() {
   const count = barCount();
   const display = `<button type="button" class="gbb" data-bar="display" title="Display — how a chat is drawn in the list" aria-label="Display" aria-haspopup="menu">${railIcon(GLYPH.display)}</button>`;
 
-  // a new chat is the list's, as a new skill is Skills' (2026-12-13: it was a place on the rail)
-  const add = `<button type="button" class="gbb new" data-bar="new" title="New chat — the project in view first · ⌥⌘N" aria-label="New chat">${railIcon(GLYPH.plus)}</button>`;
+  // a new chat is the list's, as a new skill is Skills' (2026-12-13: it was a place on the rail); quiet as Display
+  // beside it, since a filled one drew the eye on every glance at the list
+  const add = `<button type="button" class="gbb" data-bar="new" title="New chat — the project in view first · ⌥⌘N" aria-label="New chat">${railIcon(GLYPH.plus)}</button>`;
 
   const view = viewNow();
   const saved = viewAt();
