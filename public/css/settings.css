@@ -147,11 +147,6 @@
   background: var(--ctl);
   color: var(--ink);
 }
-#settings .skeys {
-  display: flex;
-  gap: 6px;
-  flex: none;
-}
 #settings .sfootnav kbd {
   margin-left: auto;
   font: inherit;
