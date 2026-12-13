@@ -98,6 +98,7 @@ node scripts/team-probe.mjs [min]   # a teammate's kind wrong in Space: the spaw
 | Branch drift | `gitBranch` and each live checkout's HEAD (`sweepHeads`). A change the chat's own git commands don't explain (`ownMove`) waits `MOVE_SLACK_MS` before it shows (`settleDrift`). → `drift.test.mjs` |
 | Plan usage | `…/api/oauth/usage` with Claude Code's token, never sent to the page. Kept only per Settings › Usage, all off at first (`tracking`). A failure keeps the last numbers. Nothing is estimated. → `tracking.test.mjs`, `usage-ask.test.mjs` |
 | Skills | Where Claude Code reads them (`server/skills.mjs`: `projectRoots`, `synced/`, plugins', `commands/`); who wins a name (`shadowed`); a state is a `skillOverrides` key. Uses are a `Skill` call or a typed `/name`; a chat's `skill_listing` names Claude Code's own (`builtinsFrom`, `skills-usage.mjs`). → `skills.test.mjs` |
+| Agents | One reader (`server/agents/library.mjs`): folders walking up, yours, plugins', three deep; the nearest wins (`shadowed`). Runs are `Agent` calls, totals from the result, the notice or the agent's lines; `agent_listing_delta` names Claude Code's own (`agentUsage`). → `agents-library.test.mjs`, `agent-usage.test.mjs` |
 | Drawer chats | A holder runs `claude --resume <id>` or `claude` through `RUN_SHELL`. A Taskfile that launches claude is used only where Claude Code trusts the folder (`claudeTrusts`). claude is found under the PTY's pid (`linkTermToRegistry`), which also follows `/clear` and `/resume` to the new session id. → `clear-done.test.mjs` |
 
 **Nothing is ever written under `~/.claude`** but your own skills and agents, `skills/<name>/` and `agents/` (`writeWhy`). The fake claude refuses the real one too (by device and inode).
@@ -290,6 +291,8 @@ node scripts/team-probe.mjs [min]   # a teammate's kind wrong in Space: the spaw
   (`writeWhy`): a state (never over a settings file that does not parse), a blank skill or agent, a copy, a file. A
   plugin's agent that sets what a plugin's may not is never copied into a project (`copyAgent`). A move or copy home, a
   plugin, a described or learnt one are a chat it starts (`skChat`). → `skills.mjs`, `agents-library.test.mjs`
+* **Agents are Skills' other tab** (`skKind`, `prefs.skTab`, `agents.js`): one selection per tab (`sk.sels`). Agent
+  settings are shown, never written. Runs at work are the chats' `agentRows` (`skaNow`). → `agents.mjs`
 * **A skill's or an agent's file is edited in its page** (`skill-edit.js`; what differs by kind is in `ED_KIND`): a
   text field over its highlight.js copy, every metric shared (`.skedstack`); its node is put back after each draw
   (`skEdAttach`). A save carries the hash it opened (`PUT /api/skills/file`, `…/agents/file`; a 409 has the text as

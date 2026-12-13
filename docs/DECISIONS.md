@@ -22,6 +22,9 @@ the repo.
   chat.
 - (2026-12-12) Home's sea: its sun stays where the piece set it; its rows have no keys; the light half's band is a
   dusk strip, judged by eye. `docs/shots/home-dark.webp` is the old home.
+- (2026-12-13) Agents: which file Claude Code takes when two in one folder share a name, and whether a custom agent
+  named as a built-in (`Explore`) replaces it, are undocumented and untried here; the page says so rather than guess.
+  `npm run perf` does not open Skills, so the Agents tab's cost is unmeasured; nor was it looked at in the app.
 - (2026-12-12) Skills: whether a running chat takes a `skillOverrides` change without a restart is untested; a plugin
   installed through Claude's Bash may want `-y`. The skill editor's typing in WebKit (an input method, dictation) is
   untested; only the two layers' fit was checked there.
@@ -245,6 +248,9 @@ the repo.
 
 ## Standing decisions
 
+- (2026-12-13) Agents live in Skills, a tab beside its skills, with no key and no rail glyph of their own. The board
+  never writes an agent setting: an off switch (an `Agent(name)` deny rule) and a folder's default `agent` are shown,
+  and changed by hand or by a chat.
 - (2026-12-13) Under `~/.claude` the board writes only your own skills (`~/.claude/skills/<name>/`) and agents
   (`~/.claude/agents/`): never `synced/` (claude.ai's sync rewrites it), a plugin's or an old command, and never a
   settings file there. A move or copy home and a plugin install are a chat you watch.
