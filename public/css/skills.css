@@ -58,6 +58,36 @@ main.skills > #skpage {
   font-size: var(--fs-md);
   font-weight: 650;
 }
+/* the switch in its head: the skills, or the agents — one name lit */
+.skhd .skkinds {
+  display: inline-flex;
+  gap: 2px;
+  padding: 2px;
+  border-radius: var(--r-3);
+  background: var(--ctl);
+}
+.skkinds button {
+  border: 0;
+  background: none;
+  padding: 2px 8px;
+  border-radius: var(--r-2);
+  color: var(--muted);
+  font: inherit;
+  font-size: var(--fs-sm);
+  cursor: pointer;
+}
+.skkinds button[aria-selected='true'] {
+  background: var(--bg);
+  color: var(--ink);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.1);
+}
+.skrow > .asdot {
+  justify-self: center;
+}
+.skph h2 > .asdot {
+  width: 10px;
+  height: 10px;
+}
 .skhd .n {
   color: var(--muted);
   font-variant-numeric: tabular-nums;
@@ -68,10 +98,11 @@ main.skills > #skpage {
 }
 .skscope {
   display: inline-flex;
+  flex: none;
   align-items: center;
   gap: 2px;
   min-width: 0;
-  height: 22px;
+  height: 20px;
   padding: 0 4px 0 8px;
   border-radius: var(--r-2);
   background: var(--ctl);
@@ -108,6 +139,9 @@ main.skills > #skpage {
   font-weight: 550;
   white-space: nowrap;
   cursor: pointer;
+}
+.skbtn[hidden] {
+  display: none;
 }
 .skbtn:hover {
   background: var(--ctl-hi);
@@ -982,4 +1016,47 @@ main.skills > #skpage {
     border-left: 0;
     border-top: 1px solid var(--line);
   }
+}
+
+/* ---- the Agents tab: an agent's runs, per chat, and its line in the listing ---- */
+.skaruns {
+  display: grid;
+  gap: 10px;
+}
+.skaruns section {
+  display: grid;
+  gap: 1px;
+}
+.skarun {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto auto auto;
+  gap: 12px;
+  align-items: center;
+  padding: 3px 8px 3px 24px;
+  font-size: var(--fs-xs);
+}
+.skarun .q {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.skarun :is(.z, .a) {
+  color: var(--muted);
+  white-space: nowrap;
+}
+.skaline {
+  margin: 0 0 12px;
+  padding: 8px 10px;
+  border-radius: var(--r-2);
+  background: var(--ctl);
+  font-family: ui-monospace, 'SF Mono', Menlo, monospace;
+  font-size: var(--fs-xs);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.skaline b {
+  display: block;
+  margin-bottom: 3px;
+  font-family: var(--font, inherit);
+  color: var(--muted);
 }

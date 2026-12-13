@@ -4,13 +4,14 @@
 // it may run, who uses it and how, its state here. What is on disk is asked on every open and every 30 s while it
 // shows (server/skills.mjs); the uses from every transcript (server/skills-usage.mjs), read whole once by the server
 // and then as they grow. Anything that goes to a chat or another place closes it, and the chat open before is where
-// it was: Skills never leaves it.
+// it was: Skills never leaves it. Its head's switch shows the agents instead (agents.js), in the same two columns.
 const sk = {
   on: false,
   data: null, // GET /api/skills, for sk.cwds
   cwds: [],
   usage: null, // GET /api/skills/usage
-  sel: null, // a skill's id (its folder), 'budget', 'gallery', or null: the overview
+  sel: null, // the tab's: a skill's id (its folder) or an agent's (its file), 'budget', 'gallery', or null: the overview
+  sels: { skills: null, agents: null }, // each tab's, while the other shows
   q: '',
   loading: null,
   usageT: 0,
@@ -65,12 +66,25 @@ const skAsk = cwds => {
   return api('GET', `/api/skills${query ? `?${query}` : ''}`);
 };
 
-/** What is on disk for the folders in view, and the uses: one ask at a time, a second caller waits on it. */
+/** What is on disk for the folders in view, and the uses — the skills' and the agents': one ask at a time, a second
+ *  caller waits on it. */
 function skLoad() {
   if (sk.loading) return sk.loading;
 
   sk.loading = (async () => {
     const cwds = skFolders();
+
+    const agents = Promise.all([skaAsk(cwds), api('GET', '/api/skills/agents/usage')]).then(
+      ([data, usage]) => {
+        ska.data = data;
+        ska.usage = usage;
+        ska.err = null;
+        if (usage.scanning) skUsageSoon();
+      },
+      error => {
+        ska.err = error.message;
+      },
+    );
 
     try {
       const [data, usage] = await Promise.all([skAsk(cwds), api('GET', '/api/skills/usage')]);
@@ -84,6 +98,8 @@ function skLoad() {
       sk.err = error.message;
     }
 
+    await agents;
+
     skDraw();
   })().finally(() => {
     sk.loading = null;
@@ -93,10 +109,14 @@ function skLoad() {
 }
 
 // ---- found by Find (⌥⌘K) and the launcher (2026-12-13): the skills Skills would list, by their name and words ------
-/** What the library holds now. */
-const skFindable = () => (sk.data ? [...sk.data.skills, ...skBuiltins()] : []);
+/** What the library holds now: the skills, then the agents. */
+const skFindable = () => [...(sk.data ? [...sk.data.skills, ...skBuiltins()] : []), ...(ska.data ? skaAll() : [])];
 
-const skFields = skill => [skill.call, skill.description || '', skill.when || ''];
+const skFields = skill => [
+  skill.call,
+  skill.kind === 'agent' ? skill.words || '' : skill.description || '',
+  skill.when || '',
+];
 
 /** A find box opening asks again — the list alone, a find needs no uses — and is drawn again with the answer. Skills
  *  open keeps the list fresh itself. */
@@ -104,26 +124,26 @@ function skFindLoad() {
   if (sk.on || sk.loading) return;
   const cwds = skFolders();
 
-  skAsk(cwds).then(
-    data => {
-      if (sk.on || sk.loading) return; // Skills' own ask has it
-      sk.data = data;
-      sk.cwds = cwds;
-      if ($('#pick').open) pickRender(true);
-    },
-    () => {
-      // the box goes on with the skills it had, or none: Skills says what failed when it is opened
-    },
-  );
+  Promise.allSettled([skAsk(cwds), skaAsk(cwds)]).then(([skills, agents]) => {
+    if (sk.on || sk.loading) return; // Skills' own ask has it
+    // what failed, the box goes on without, or with what it had: Skills says so when it is opened
+    if (skills.status === 'fulfilled') sk.data = skills.value;
+    if (agents.status === 'fulfilled') ska.data = agents.value;
+    sk.cwds = cwds;
+    if ($('#pick').open) pickRender(true);
+  });
 }
 
-/** Where a skill lives, in a word or two: its folder's name, yours, claude.ai's, its plugin's, Claude Code's. */
+/** Where a skill lives, in a word or two: its folder's name, yours, claude.ai's, its plugin's, Claude Code's. An
+ *  agent's says it is one. */
 const skWhere = skill =>
-  skill.scope === 'project'
-    ? skFolderName(skill.at[0] || '')
-    : skill.scope === 'plugin'
-      ? (sk.data?.plugins || []).find(plugin => plugin.key === skill.plugin)?.name || SK_LABEL.plugin
-      : SK_LABEL[skill.scope];
+  skill.kind === 'agent'
+    ? `agent · ${skaWhere(skill)}`
+    : skill.scope === 'project'
+      ? skFolderName(skill.at[0] || '')
+      : skill.scope === 'plugin'
+        ? (sk.data?.plugins || []).find(plugin => plugin.key === skill.plugin)?.name || SK_LABEL.plugin
+        : SK_LABEL[skill.scope];
 
 /** The uses again once the server has read the transcripts through: the first read is a few seconds. */
 function skUsageSoon() {
@@ -131,7 +151,10 @@ function skUsageSoon() {
 
   sk.usageT = setTimeout(async () => {
     try {
-      sk.usage = await api('GET', '/api/skills/usage?wait=1');
+      [sk.usage, ska.usage] = await Promise.all([
+        api('GET', '/api/skills/usage?wait=1'),
+        api('GET', '/api/skills/agents/usage?wait=1'),
+      ]);
     } catch {
       // the server away: the uses it had stand, and the load below says so
     }
@@ -349,7 +372,11 @@ function skRowHtml(skill) {
   return `<div class="skrow${skill.id === sk.sel ? ' sel' : ''}${shadow ? ' shadow' : ''}" role="option" aria-selected="${skill.id === sk.sel}" data-id="${esc(skill.id)}" title="${esc(`${skill.call} — ${SK_STATE[reach][0]}: ${SK_STATE[reach][1]}${health.length ? `\n${health.join('\n')}` : ''}`)}"><i class="skst" data-st="${reach}" aria-label="${esc(SK_STATE[reach][0])}"></i><span class="skn">${prefix ? `<span class="pre">${esc(prefix)}</span>` : ''}${esc(skill.call.slice(prefix.length))}${skDraftOf(skill) ? '<i class="skdraft" title="An unsaved edit, kept in this browser" aria-label="an unsaved edit"></i>' : ''}${skill.kind === 'command' ? '<span class="skkind">command</span>' : ''}${runs ? `<span class="skruns" title="It runs code: ${[skill.scripts && 'scripts', skill.shell && 'shell lines', skill.hooks && 'hooks'].filter(Boolean).join(', ')}">${ICON.term}</span>` : ''}</span><span class="skr">${right}</span><span class="skd">${esc(skill.description || '—')}</span></div>`;
 }
 
+/** A group's key as folding keeps it: a folder's own, one for every folder. */
+const skFoldKey = key => (/^(?:a-)?project:/.test(key) ? key.split(':')[0] : key);
+
 function skListHtml() {
+  if (skaOn()) return skaListHtml();
   if (sk.err && !sk.data) return `<p class="skempty">Could not read the skills: ${esc(sk.err)}</p>`;
   if (!sk.data) return '<p class="skempty">Reading the skills…</p>';
   const shut = new Set(prefs.skShut || []);
@@ -357,7 +384,7 @@ function skListHtml() {
 
   const html = skGroups()
     .map(group => {
-      const folded = !query && shut.has(group.key.split(':')[0] === 'project' ? 'project' : group.key);
+      const folded = !query && shut.has(skFoldKey(group.key));
 
       return `<div class="skg" data-g="${esc(group.key)}"><button type="button" class="skgt" aria-expanded="${!folded}" title="${folded ? 'Unfold' : 'Fold'} — ${esc(group.path)}"><svg class="ic st chev" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3.5 10.5 8 6 12.5"/></svg>${esc(group.label)}<span class="n">${group.skills.length}</span></button><span class="path">${esc(group.path)}</span></div>${
         folded
@@ -385,11 +412,26 @@ function skDraw() {
         : projectList().find(project => project.key === prefs.project)?.name || '';
 
   setHtml(
-    $('#skhd .skscope'),
+    $('#skills .skscope'),
     `<span class="skwhere" title="${prefs.project === ALL ? 'Every folder on the board' : 'The project in view — the list’s own; ⌥⌘P picks another'}">${esc(scope)}</span>${prefs.project === ALL ? '' : '<button type="button" class="skx" data-act="all" title="Every project" aria-label="Every project">×</button>'}`,
   );
 
-  setHtml($('#skhd .n'), sk.data ? String(all.filter(skill => skill.kind === 'skill').length) : '');
+  setHtml(
+    $('#skhd .n'),
+    skaOn()
+      ? ska.data
+        ? String(skaAll().length)
+        : ''
+      : sk.data
+        ? String(all.filter(skill => skill.kind === 'skill').length)
+        : '',
+  );
+
+  for (const tab of document.querySelectorAll('#skhd [data-kind]')) {
+    tab.setAttribute('aria-selected', String(tab.dataset.kind === (prefs.skTab || 'skills')));
+  }
+
+  $('#skNew').hidden = skaOn();
   $('#skBudget').setAttribute('aria-pressed', String(sk.sel === 'budget'));
   $('#skGallery').setAttribute('aria-pressed', String(sk.sel === 'gallery'));
   setHtml($('#sklist'), skListHtml());
@@ -401,6 +443,7 @@ function skOpen(sel = sk.sel) {
   sk.on = true;
   sk.sel = sel;
   skp.tab = 'md';
+  ska.tab = 'prompt';
   skp.file = null;
   $('#main').classList.add('skills');
   $('#skills').hidden = $('#skpage').hidden = false;
@@ -437,10 +480,20 @@ function skillsToggle() {
   return true;
 }
 
-/** Skills open on one: a page by its folder, or by the name a chat called in its folder. */
+/** Skills open on one: a page by its folder, or by the name a chat called in its folder — or an agent's by its id. */
 async function skillsAt(dir, name = null, cwd = null) {
+  const agent = dir && skaById(dir);
+
+  if (agent || skaOn()) skKind(agent ? 'agents' : 'skills');
   if (!sk.on) skOpen(dir || null);
   await skLoad();
+
+  if (agent) {
+    sk.sel = agent.id;
+    skDraw();
+    $(`#sklist .skrow[data-id="${CSS.escape(sk.sel)}"]`)?.scrollIntoView({ block: 'nearest' });
+    return;
+  }
 
   const skill =
     (dir && skById(dir)) ||
@@ -463,6 +516,7 @@ function skSelect(id) {
   if (id !== sk.sel) {
     skp.tab = 'md'; // another skill opens on its SKILL.md
     skp.file = null;
+    ska.tab = 'prompt';
   }
 
   if (id === 'gallery' && skp.gallery?.error) skp.gallery = null; // a failed read is tried again
@@ -487,8 +541,12 @@ $('#skills').addEventListener('click', event => {
   if (row) return skSelect(row.dataset.id);
   const fold = event.target.closest('.skgt');
 
+  const kind = event.target.closest('#skhd [data-kind]');
+
+  if (kind) return skKind(kind.dataset.kind);
+
   if (fold) {
-    const key = fold.closest('.skg').dataset.g.split(':')[0] === 'project' ? 'project' : fold.closest('.skg').dataset.g;
+    const key = skFoldKey(fold.closest('.skg').dataset.g);
     const shut = new Set(prefs.skShut || []);
 
     if (shut.has(key)) shut.delete(key);
@@ -515,6 +573,9 @@ $('#sklist').addEventListener('contextmenu', event => {
 
   if (!row) return;
   event.preventDefault();
+  const agent = skaOn() && skaById(row.dataset.id);
+
+  if (agent) return ctxShow(skaMenuRows(agent), event.clientX, event.clientY, 'skills');
   const skill = skById(row.dataset.id);
 
   if (skill) ctxShow(skMenuRows(skill), event.clientX, event.clientY, 'skills');

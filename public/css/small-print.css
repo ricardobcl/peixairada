@@ -47,6 +47,7 @@ dialog p.help,
 #stitle > .cn,
 #stitle .ask,
 #themegrid .tsec .n,
+.skarun :is(.z, .a),
 :is(#tmaker, #tpaint) :is(.tmchip, .tmchecks b, .tmsl output, .tmcount) {
   font-variant-numeric: tabular-nums;
 }

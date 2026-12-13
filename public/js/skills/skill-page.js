@@ -447,6 +447,7 @@ async function skGalleryFetch() {
 
 function skPageDraw() {
   if (!sk.on) return;
+  if (skaOn()) return skaPageDraw(); // the Agents tab's (agents.js)
   const el = $('#skpage');
   const skill = sk.sel && !['budget', 'gallery'].includes(sk.sel) ? skById(sk.sel) : null;
 
