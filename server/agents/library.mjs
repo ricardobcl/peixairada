@@ -28,7 +28,7 @@ import {
   writableFolder,
   writeOver,
 } from '../skills.mjs';
-import { agentUsage } from '../skills-usage.mjs';
+import { agentListings } from '../skills-usage.mjs';
 import { snippet } from '../transcript/text.mjs';
 
 export const AGENT_NAME = /^\w[\w.-]{0,79}(?::[\w.-]{1,80}){0,3}$/; // a word's character first: never one CLI parsing away from an option
@@ -279,7 +279,7 @@ export function agentSettings(cwd) {
 export function builtinAgents() {
   const out = new Map();
 
-  for (const listing of Object.values(agentUsage().listings)) {
+  for (const listing of Object.values(agentListings())) {
     for (const name of listing.builtin) {
       const had = out.get(name);
 

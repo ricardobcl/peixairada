@@ -483,13 +483,36 @@ export function skillUsage() {
   };
 }
 
+/** Each chat's agents as its model was last told of them: the newest listing of its files. Apart from the runs, as the
+ *  agent library and the new chat's picker want these alone. */
+export function agentListings() {
+  const listings = {};
+
+  for (const file of files.values()) {
+    if (!file.agents || file.sub || (listings[file.chat] && String(file.agents.at) <= String(listings[file.chat].at))) {
+      continue;
+    }
+
+    const lines = { ...file.agents.lines };
+
+    listings[file.chat] = {
+      at: file.agents.at,
+      cwd: file.agents.cwd,
+      lines,
+      builtin: [...file.agents.builtin].filter(type => type in lines),
+      total: Object.values(lines).reduce((sum, line) => sum + line.length + 1, 0),
+    };
+  }
+
+  return listings;
+}
+
 /** Every agent run the transcripts hold, once each, oldest first, its totals from wherever Claude Code wrote them (`from`:
  *  `result`, `notice`, or `transcript`, summed from its own lines); each chat's agents as its model was last told of
  *  them. `scanning` while a read is under way. */
 export function agentUsage() {
   const notes = new Map();
   const own = new Map(); // a call's id → its sub-agent's file
-  const listings = {};
   let since = null;
 
   for (const file of files.values()) {
@@ -500,19 +523,9 @@ export function agentUsage() {
     }
 
     if (file.sub && file.meta?.tool) own.set(file.meta.tool, file);
-
-    if (file.agents && !file.sub && (!listings[file.chat] || String(file.agents.at) > String(listings[file.chat].at))) {
-      const lines = { ...file.agents.lines };
-
-      listings[file.chat] = {
-        at: file.agents.at,
-        cwd: file.agents.cwd,
-        lines,
-        builtin: [...file.agents.builtin].filter(type => type in lines),
-        total: Object.values(lines).reduce((sum, line) => sum + line.length + 1, 0),
-      };
-    }
   }
+
+  const listings = agentListings();
 
   const runs = [];
   const once = new Set();
