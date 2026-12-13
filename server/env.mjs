@@ -56,7 +56,6 @@ function defaultStateFile() {
 }
 
 export const STATE_FILE = process.env.STATE_FILE || defaultStateFile();
-export const LEGACY_STATE_FILE = join(homedir(), '.peixairada', 'state.json');
 // A chat with no folder (2026-10-14, ⌥⌘N's first row) runs in one of the board's own, beside the state file: Claude Code
 // needs a working directory, and the home one's trust is for a session only — every chat there would ask again. Named so
 // that what reads a project's name off its folder (the card, the header, the pickers) says what it is. Made when a chat

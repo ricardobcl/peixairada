@@ -1,8 +1,8 @@
 // The board's own state: every chat it knows (`sessions`), and what it decides — ticks, titles, pins, Pinned,
 // snoozes, … — kept in STATE_FILE (loadState, saveState).
-import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
-import { LEGACY_STATE_FILE, STATE_FILE } from './env.mjs';
+import { STATE_FILE } from './env.mjs';
 import { LINK_KINDS, setLinkIdx } from './links.mjs';
 import { cleanSetup, setSetup, setup } from './setup.mjs';
 import { broadcast, schedulePush } from './sse.mjs';
@@ -254,30 +254,14 @@ export function setLunchDay(value) {
 // The state file is read once the port is ours (2026-10-14; at import before): a server that waited behind another for
 // the port — the agent behind the app's own, an `npm start` beside the agent — booted on the copy it had read at its
 // start and saved it over everything the live one had kept meanwhile. Imported (the tests), the module reads nothing and
-// saves nothing: six test files import it with no STATE_FILE of their own, and ran the legacy move and the read against
-// this Mac's real files.
+// saves nothing: six test files import it with no STATE_FILE of their own, and read this Mac's real files.
 let stateRead = false;
 
 export function loadState() {
-  // One-time move from the old ~/.peixairada location. Same filesystem, so the rename is atomic; the
-  // empty directory is left behind rather than removing something we did not create.
-  if (!process.env.STATE_FILE && !existsSync(STATE_FILE) && existsSync(LEGACY_STATE_FILE)) {
-    try {
-      mkdirSync(dirname(STATE_FILE), { recursive: true });
-      renameSync(LEGACY_STATE_FILE, STATE_FILE);
-      console.log(`[peixairada] moved state to ${STATE_FILE}`);
-    } catch (error) {
-      console.error('[peixairada] could not move state, still reading the old path:', error.message);
-    }
-  }
-
   // A state file that does not parse is kept beside itself (2026-10-03): it was dropped in silence, the board started
-  // from nothing — ticks, projects, titles, pins — and the first save wrote over the evidence. STATE_FILE set (a test
-  // server) never reads the legacy one, or a fresh test state would start from the user's.
-  const stateFrom = existsSync(STATE_FILE) || process.env.STATE_FILE ? STATE_FILE : LEGACY_STATE_FILE;
-
+  // from nothing — ticks, projects, titles, pins — and the first save wrote over the evidence.
   try {
-    const st = JSON.parse(readFileSync(stateFrom, 'utf8'));
+    const st = JSON.parse(readFileSync(STATE_FILE, 'utf8'));
 
     doneMarks = st.done || {}; // files from before 2026-09-19 also carry a `pins` key — ignored, gone on the next save
     forGoodMarks = st.forGood && typeof st.forGood === 'object' ? st.forGood : {};
@@ -355,12 +339,12 @@ export function loadState() {
     }
   } catch (error) {
     if (error.code !== 'ENOENT') {
-      const bad = `${stateFrom}.bad-${Date.now()}`;
+      const bad = `${STATE_FILE}.bad-${Date.now()}`;
 
       console.error(`[peixairada] the state file does not read (${error.message}) — kept as ${bad}, starting afresh`);
 
       try {
-        renameSync(stateFrom, bad);
+        renameSync(STATE_FILE, bad);
       } catch (moveError) {
         console.error(`[peixairada] the state file could not be kept as ${bad} — ${moveError.message}`);
       }

@@ -246,40 +246,35 @@ test(
   },
 );
 
-// Imported (the tests), the module reads no state file, moves none and writes none (2026-10-14): six test files import it
-// with no STATE_FILE of their own, and ran the legacy move and the read on this Mac's real files. A child with a home of
-// its own, so the files it would have touched are the test's.
-test(
-  'an import with no STATE_FILE neither moves the legacy state file nor reads one',
-  { timeout: 30_000 },
-  async () => {
-    const { execFileSync } = await import('node:child_process');
-    const { existsSync } = await import('node:fs');
+// Imported (the tests), the module reads no state file and writes none (2026-10-14): six test files import it with no
+// STATE_FILE of their own, and read this Mac's real files. A child with a home of its own, so the files it would have
+// touched are the test's.
+test('an import with no STATE_FILE reads no state file and writes none', { timeout: 30_000 }, async () => {
+  const { execFileSync } = await import('node:child_process');
 
-    const home = tmpDir('peix-home-');
-    const legacy = join(home, '.peixairada', 'state.json');
-    const now = join(home, 'Library', 'Application Support', 'peixAIrada', 'state.json');
+  const home = tmpDir('peix-home-');
+  const file = join(home, 'Library', 'Application Support', 'peixAIrada', 'state.json');
+  const kept = JSON.stringify({ done: { x: '2026-10-01T00:00:00.000Z' } });
 
-    mkdirSync(dirname(legacy), { recursive: true });
-    writeFileSync(legacy, JSON.stringify({ done: { x: '2026-10-01T00:00:00.000Z' } }));
-    const env = { ...process.env, HOME: home, CLAUDE_DIR: join(home, 'claude'), USAGE: 'off', NOTIFY: 'off' };
+  mkdirSync(dirname(file), { recursive: true });
+  writeFileSync(file, kept);
+  const env = { ...process.env, HOME: home, CLAUDE_DIR: join(home, 'claude'), USAGE: 'off', NOTIFY: 'off' };
 
-    for (const name of ['STATE_FILE', 'CONFIG_FILE', 'XDG_CONFIG_HOME', 'XDG_STATE_HOME']) delete env[name];
+  for (const name of ['STATE_FILE', 'CONFIG_FILE', 'XDG_CONFIG_HOME', 'XDG_STATE_HOME']) delete env[name];
 
-    const out = execFileSync(
-      process.execPath,
-      [
-        '--input-type=module',
-        '-e',
-        `const m = await import(${JSON.stringify(new URL('../server.mjs', import.meta.url).href)}); console.log(JSON.stringify(m.doneMarks)); process.exit(0);`,
-      ],
-      { env, encoding: 'utf8' },
-    );
+  const out = execFileSync(
+    process.execPath,
+    [
+      '--input-type=module',
+      '-e',
+      `const m = await import(${JSON.stringify(new URL('../server.mjs', import.meta.url).href)}); console.log(JSON.stringify(m.doneMarks)); process.exit(0);`,
+    ],
+    { env, encoding: 'utf8' },
+  );
 
-    assert.equal(out.trim().split('\n').at(-1), '{}', 'nothing read');
-    assert.ok(existsSync(legacy) && !existsSync(now), 'nothing moved');
-  },
-);
+  assert.equal(out.trim().split('\n').at(-1), '{}', 'nothing read');
+  assert.equal(readFileSync(file, 'utf8'), kept, 'nothing written');
+});
 
 test(
   "the state folder is this user's alone (2026-11-06): made 0700 at boot, the state file 0600, the drawers' folder refused when it is not a folder of this user's",
