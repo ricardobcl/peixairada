@@ -74,13 +74,10 @@ const drawerOf = session =>
 // The only layout since 2026-10-14 (main.tiles is in the markup); the sidebar's rules draw over the tiles' since 2026-11-01.
 
 // At the notch (2026-10-10): a panel the camera housing reaches is cut round it — the panel's clip-path the hole, the
-// housing's own shape, no gap (2026-10-11, later; the tiles' gap away before, the wallpaper showing in it), so the
-// floating header has the room — and its border runs round the cut (.ncut: the left, bottom and right sides, the
-// panel's own colour by `inherit`), as if the housing were a window of its own. Its lower corners are round, the
-// housing's own (HOUSING_R, the radius of a MacBook's, by eye), the border's concentric with them, and so are the panel's two
-// corners beside its top, as the screen flares into the housing there (.ncap, a quarter of border each; the flare's
-// radius taken as the housing's own — 8 px of gap below the screen's edge, they cannot be concentric). From
-// layoutNotch (the fill, every header drawn or resized).
+// housing's own shape, no gap (2026-10-11, later), so the floating header has the room. Its lower corners are round, the
+// housing's own (HOUSING_R, the radius of a MacBook's, by eye), and so are the panel's two corners beside its top, as
+// the screen flares into the housing there (the flare's radius taken as the housing's own). From layoutNotch (the fill,
+// every header drawn or resized).
 function tileNotch() {
   const BW = TILE_BW;
   const MARGIN = 60;
@@ -101,20 +98,17 @@ function tileNotch() {
       rect.left < notch.right + BW &&
       rect.right > notch.left - BW;
 
-    let ring = panel.querySelector(':scope > .ncut');
-
     if (!cut) {
       if (panel.classList.contains('ncutp')) {
         panel.classList.remove('ncutp');
         panel.style.clipPath = '';
-        for (const part of panel.querySelectorAll(':scope > :is(.ncut, .ncap)')) part.remove();
       }
 
       return;
     }
 
     // in the panel's border box: the hole is the housing, its left to its right, down to its bottom; a side past the
-    // panel's edge has no border of its own (the hole runs off that edge)
+    // panel's edge runs off that edge
     const x1 = notch.left - rect.left;
     const x2 = notch.right - rect.left;
     const y2 = notch.top - rect.top;
@@ -130,52 +124,5 @@ function tileNotch() {
 
     panel.classList.add('ncutp');
     panel.style.clipPath = `path(evenodd, 'M${-MARGIN} ${-MARGIN}H${rect.width + MARGIN}V${rect.height + MARGIN}H${-MARGIN}Z ${hole}')`;
-
-    if (!ring) {
-      ring = document.createElement('i');
-      ring.className = 'ncut';
-      panel.append(ring);
-    }
-
-    const left = leftInside ? x1 - BW : 0;
-    const right = rightInside ? x2 + BW : rect.width; // the ring's outer edges, in the border box
-
-    Object.assign(ring.style, {
-      left: `${left - BW}px`,
-      top: `${-BW}px`,
-      width: `${right - left}px`,
-      height: `${y2 + BW}px`,
-      borderLeftWidth: leftInside ? `${BW}px` : '0',
-      borderRightWidth: rightInside ? `${BW}px` : '0',
-      borderBottomLeftRadius: leftInside ? `${cornerRadius + BW}px` : '0',
-      borderBottomRightRadius: rightInside ? `${cornerRadius + BW}px` : '0',
-    }); // the inner edge's radius is the cut's
-
-    // the border round the panel's two corners at the top of the cut: a quarter of a ring each, the clip's own curve outside
-    for (const [side, on, capLeft] of /** @type {[string, boolean, number][]} */ ([
-      ['l', leftInside, x1 - flare],
-      ['r', rightInside, x2],
-    ])) {
-      let cap = panel.querySelector(`:scope > .ncap.${side}`);
-
-      if (!on || !flare) {
-        cap?.remove();
-        continue;
-      }
-
-      if (!cap) {
-        cap = document.createElement('i');
-        cap.className = `ncap ${side}`;
-        panel.append(cap);
-      }
-
-      Object.assign(cap.style, {
-        left: `${capLeft - BW}px`,
-        top: `${-BW}px`,
-        width: `${flare}px`,
-        height: `${flare}px`,
-        [side === 'l' ? 'borderTopRightRadius' : 'borderTopLeftRadius']: `${flare}px`,
-      });
-    }
   });
 }

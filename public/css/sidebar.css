@@ -7,7 +7,7 @@
 :root[data-layout='sidebar'] {
   --side: var(--frame);
 }
-/* the panels meet, square at the screen's corners too; the cut round the housing stays, with no border round it */
+/* the panels meet, square at the screen's corners too */
 :root[data-layout='sidebar'] main.tiles {
   padding: 0;
 }
@@ -16,9 +16,6 @@
 }
 :root[data-layout='sidebar'] main.tiles.notch {
   --screen-r: 0px;
-}
-:root[data-layout='sidebar'] :is(.ncut, .ncap) {
-  display: none;
 }
 /* the list and the status bar under it in the sidebar's grey */
 :root[data-layout='sidebar'] #sessions {

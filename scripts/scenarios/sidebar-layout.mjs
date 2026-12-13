@@ -179,12 +179,12 @@ export default async function (ctx) {
     const notch = await ctx.evaluate(`(w => ({ top: 32, left: w / 2 - 92.5, right: w / 2 + 92.5 }))(innerWidth)`);
 
     await ctx.evaluate(`window.peixFill(true, ${JSON.stringify(notch)})`);
-    await ctx.waitFor(`!!document.querySelector('#chat.ncutp > .ncut')`, { what: 'the chat cut round the housing' });
+    await ctx.waitFor(`!!document.querySelector('#chat.ncutp')`, { what: 'the chat cut round the housing' });
     await ctx.settle();
 
     ctx.assert.equal(
-      await ctx.evaluate(`getComputedStyle(document.querySelector('#chat > .ncut')).display`),
-      'none',
+      await ctx.evaluate(`document.querySelectorAll('#chat > :is(.ncut, .ncap)').length`),
+      0,
       'no border round the cut',
     );
 
