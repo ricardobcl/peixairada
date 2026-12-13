@@ -209,6 +209,9 @@ sidebar of rows, a ring of light round a chat at work and sonar round a question
 project's colour. Each row names its project on a tab of its colour in its top-left corner, and the toolbar on the same tab in its own.
 Narrow the list to one project (⌥⌘P, a click on the toolbar's tab, or a card's right-click menu) and that tab grows to the head of the list and
 says how many of how many, and *Show all* lets go; opening a chat from another project lets go too.
+The projects you go to most can be pinned: *Pin the project* in a card's right-click menu, *pin* beside a name in ⌥⌘P
+(on the selected row), or ⌥⌘L's *Pin its project*. A pinned project leads ⌥⌘P's and ⌥⌘N's lists, in the order you pinned
+them, says *pinned* there, and stays listed with no chat on the board; the same places unpin it.
 
 <table>
   <tr>

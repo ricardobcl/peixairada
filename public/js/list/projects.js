@@ -34,6 +34,27 @@ const projectStub = key =>
 // hiding a folder is tidying an index, not throwing work away. The cog is the way back.
 const isHidden = key => state.hidden.includes(key);
 
+// A pinned project leads ⌥⌘P's and ⌥⌘N's lists, in the order pinned, and a pinned folder stays in them with no chat on
+// the board (projectList). Same keys as the hidden, kept by the server as a whole list each time (PUT /api/pins), so
+// every browser and the app agree. Set from a card's menu, the launcher, and the pin beside a name in ⌥⌘P.
+const projPinned = key => state.pins.includes(key);
+
+function pinProject(key, name, on, anchor = null) {
+  const was = state.pins;
+  const said = on ? `${name} pinned: first in ⌥⌘P and ⌥⌘N` : `${name} unpinned`;
+
+  state.pins = [...was.filter(pin => pin !== key), ...(on ? [key] : [])];
+  renderBoard();
+  $('#prioSay').textContent = said;
+  if (anchor) note(anchor, said);
+
+  api('PUT', '/api/pins', { pins: state.pins }).catch(error => {
+    state.pins = was;
+    renderBoard();
+    note(anchor || $('#slist'), `Not ${on ? 'pinned' : 'unpinned'}: ${error.message}`, true);
+  });
+}
+
 // A live chat with no transcript yet is a card too, when it is yours to type into (2026-09-27): the
 // drawer's — ＋, or /clear, which gives the process a new id and an empty chat — and a claude in a terminal
 // elsewhere. VS Code's empty panels stay hidden: it mounts one per tab it restores, and none of them was ever asked

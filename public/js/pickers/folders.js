@@ -512,6 +512,17 @@ function pickRender(keep = false) {
         ? `<button class="pked" data-id="${esc(project.id)}" title="Edit ${esc(project.name)} — its name and folders">✎</button>`
         : '';
 
+    // A pinned project leads both lists and says so (pinProject); in ⌥⌘P the word is its switch, and an unpinned row's
+    // `pin` shows on the row under the pointer or the selection, as ✎ does.
+    const pin = project =>
+      project.key === ALL
+        ? ''
+        : pick.mode === 'project'
+          ? `<button type="button" class="cur pkpin" data-key="${esc(project.key)}" aria-pressed="${!!project.pinned}" title="${esc(project.pinned ? `Unpin ${project.name} — back among the rest` : `Pin ${project.name} — first here and in ⌥⌘N`)}">${project.pinned ? 'pinned' : 'pin'}</button>`
+          : project.pinned
+            ? '<span class="cur">pinned</span>'
+            : '';
+
     row = (item, index) =>
       item.ag || item.agClaude || item.agFold
         ? agentRowHtml(item, index, sel(index), aq, agentCwd(), pick.ag)
@@ -523,7 +534,7 @@ function pickRender(keep = false) {
               ? `<div class="pkrow clone${sel(index)}" data-i="${index}" title="gh repo clone ${esc(item.org)}/${esc(item.name)} into ${esc(homePath(item.root))}"><span class="sq"></span><span class="n">＋ clone ${esc(item.org)}/${esc(item.name)}<span class="cur">into ${esc(homePath(item.root))}</span></span><span class="pills"></span><span class="t"></span></div>`
               : item.folder
                 ? `<div class="pkrow folder${pick.mode === 'new' ? ' hides' : ''}${sel(index)}" data-i="${index}" style="${repoStyle(repoColor(item.cwd))}" title="${esc(item.cwd)}"><span class="sq"></span><span class="n">${projIcon(item.name)}${mark(item.name)}<span class="cur">${esc(homePath(item.cwd))}</span></span><span class="pills"></span><span class="t"></span>${hx(item)}</div>`
-                : `<div class="pkrow${pick.mode === 'new' ? ' hides' : ''}${ed(item) ? ' named' : ''}${sel(index)}" data-i="${index}" style="${repoStyle(projColor(item))}"><span class="sq"></span><span class="n">${projIcon(item.name)}${mark(item.name)}${item.key === prefs.project ? '<span class="cur">current</span>' : ''}</span><span class="pills">${pillsHtml(item)}</span><span class="t"${item.last ? ` data-at="${esc(item.last)}"` : ''}></span>${hx(item)}${ed(item)}</div>`;
+                : `<div class="pkrow${pick.mode === 'new' ? ' hides' : ''}${ed(item) ? ' named' : ''}${sel(index)}" data-i="${index}" style="${repoStyle(projColor(item))}"><span class="sq"></span><span class="n">${projIcon(item.name)}${mark(item.name)}${pin(item)}${item.key === prefs.project ? '<span class="cur">current</span>' : ''}</span><span class="pills">${pillsHtml(item)}</span><span class="t"${item.last ? ` data-at="${esc(item.last)}"` : ''}></span>${hx(item)}${ed(item)}</div>`;
   }
 
   const same = (item, other) =>
@@ -875,6 +886,18 @@ $('#picklist').addEventListener('click', event => {
     event.stopPropagation();
     $('#pickq').focus();
     if (event.detail <= 1) tickDone(dn.dataset.id, true, dn);
+    return;
+  }
+
+  const pn = event.target.closest('.pkpin'); // the pin: the project to the head of the list or back, the picker staying up
+
+  if (pn) {
+    event.stopPropagation();
+    const key = pn.dataset.key;
+
+    pinProject(key, pick.list.find(item => item.key === key)?.name || folderName(key), !projPinned(key));
+    pickRender(true); // the selection goes with its row
+    $('#pickq').focus();
     return;
   }
 

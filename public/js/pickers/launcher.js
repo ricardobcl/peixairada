@@ -158,6 +158,21 @@ const actionRows = () => {
                 },
               ]
             : []), // 2026-11-24, round XXX's A4
+          ...(session.cwd
+            ? [
+                projPinned(projDir(session.cwd))
+                  ? {
+                      name: 'Unpin its project — back among the rest in ⌥⌘P and ⌥⌘N',
+                      sub: ` — ${session.project}`,
+                      fn: () => pinProject(projDir(session.cwd), session.project, false, $('#shead')),
+                    }
+                  : {
+                      name: 'Pin its project — first in ⌥⌘P and ⌥⌘N',
+                      sub: ` — ${session.project}`,
+                      fn: () => pinProject(projDir(session.cwd), session.project, true, $('#shead')),
+                    },
+              ]
+            : []),
           ...(asking(session)
             ? []
             : [
@@ -439,7 +454,7 @@ function launchRow(item, index, sel, mark, heads = pick.mode === 'launch') {
     return row(
       'project',
       '<span class="sq"></span>',
-      `${projIcon(item.p.name)}${mark(item.p.name)}${item.p.key === prefs.project ? '<span class="cur">current</span>' : ''}`,
+      `${projIcon(item.p.name)}${mark(item.p.name)}${item.p.pinned ? '<span class="cur">pinned</span>' : ''}${item.p.key === prefs.project ? '<span class="cur">current</span>' : ''}`,
       '',
       '',
       ` style="${repoStyle(projColor(item.p))}"`,

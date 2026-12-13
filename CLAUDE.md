@@ -258,7 +258,8 @@ node scripts/team-probe.mjs [min]   # a teammate's kind wrong in Space: the spaw
 * **A new chat has a card before its first word** (`visible()`, `startedAt`). Empty means no word, not no file:
   `/clear` writes lines. Test `!s.lastActivity`. → `new-chat-card.mjs`
 * **A project is a folder** (the registry's `cwd`, never the transcript's) **or a named set of folders**. A chat in
-  `<repo>/.claude/worktrees/<name>` belongs to the repo (`projDir`).
+  `<repo>/.claude/worktrees/<name>` belongs to the repo (`projDir`). A pinned one leads ⌥⌘P's and ⌥⌘N's lists in the
+  order pinned and says `pinned` there (`state.pins`, `projectList`, `pinProject`). → `project-pins.mjs`
 * **A snoozed chat is counted nowhere** (`asleep`). A muted chat's alerts go out `quiet`, and nothing that calls you
   counts it (`hushOf`, `askingLoud`). → `snooze.test.mjs`, `mute-chat.test.mjs`
 * **Ticking the open chat moves on** (`tickDone`, `moveOn`). The page's copy is set first (`heldTick`) and restored if

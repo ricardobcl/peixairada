@@ -235,6 +235,17 @@ function chatRows(session, card, space = false) {
                 sub: 'narrow the list to it · a double-click on the card',
                 fn: () => selectProject(projDir(session.cwd)),
               },
+          projPinned(projDir(session.cwd))
+            ? {
+                t: `Unpin the project ${session.project}`,
+                sub: 'back among the rest in ⌥⌘P and ⌥⌘N',
+                fn: () => pinProject(projDir(session.cwd), session.project, false, card),
+              }
+            : {
+                t: `Pin the project ${session.project}`,
+                sub: 'first in ⌥⌘P and ⌥⌘N, in the order pinned',
+                fn: () => pinProject(projDir(session.cwd), session.project, true, card),
+              },
         ]
       : []),
     ...talkRows(session), // chats that talk (2026-10-31): what goes from this chat to another, and the chats tied to it

@@ -313,6 +313,31 @@
   color: var(--ink);
   background: var(--inline-bg);
 }
+/* ⌥⌘P's pin, in the name's line as `current` is: the word `pinned` while the project is, else `pin` on the row under
+     the pointer or the selection alone, as ✎ shows itself. */
+.pkrow .n .pkpin {
+  border: 0;
+  background: transparent;
+  font-family: inherit;
+  line-height: inherit;
+  padding: 0 4px;
+  border-radius: var(--r-3);
+  cursor: pointer;
+  transition:
+    opacity var(--t-hover),
+    color var(--t-hover),
+    background-color var(--t-hover);
+}
+.pkrow .n .pkpin[aria-pressed='false'] {
+  opacity: 0;
+}
+.pkrow:is(:hover, .sel) .n .pkpin {
+  opacity: 1;
+}
+.pkrow .n .pkpin:hover {
+  color: var(--ink);
+  background: var(--inline-bg);
+}
 .pkrow.newproj .n {
   color: var(--accent);
   font-weight: 600;
