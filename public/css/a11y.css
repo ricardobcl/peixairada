@@ -19,7 +19,7 @@
     --ctl: color-mix(in srgb, var(--ink) 14%, transparent);
     --ctl-hi: color-mix(in srgb, var(--ink) 24%, transparent);
   }
-  :root[data-theme][data-frame] :is(#sessions, #sbar) {
+  :root[data-theme][data-frame] :is(#sessions, #sbar, #rail) {
     --muted: color-mix(in srgb, var(--ink) 78%, var(--bg));
     --line: color-mix(in srgb, var(--ink) 38%, var(--bg));
     --ctl: color-mix(in srgb, var(--ink) 14%, transparent);

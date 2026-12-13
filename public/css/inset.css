@@ -60,7 +60,7 @@
 }
 /* The dark frame (Settings › Appearance › Dark frame; T5's Ink, 2026-11-01): a graphite frame round the light chat
      (Stage, T6's paper frame round a dark one, gone with round XVII). <html data-frame> is the frame's appearance; what
-     sits on it — the list, the status bar — wears the frame's own tokens here (a theme's, its dark half's: skinCss), and
+     sits on it — the list, the status bar, the rail — wears the frame's own tokens here (a theme's, its dark half's: skinCss), and
      its rules read data-frame, never data-theme (the card's lift, its project's name, the ALL card's ring). A token
      derived from others is set again beside them. */
 :root[data-theme='light'][data-frame='dark'] {
@@ -68,7 +68,7 @@
   --sheet-edge: rgb(0 0 0 / 0.3);
   --sheet-shade: 0 2px 14px -4px rgb(0 0 0 / 0.5);
 }
-:root[data-theme='light'][data-frame='dark'] :is(#sessions, #sbar) {
+:root[data-theme='light'][data-frame='dark'] :is(#sessions, #sbar, #rail) {
   color-scheme: dark;
   /* the text as well as its token (2026-11-29): `color` is computed once, on the body, from the chat's --ink, and
      comes down as that colour — what inherits it (a card's age) was the light chat's ink on the dark frame. A theme's
@@ -105,7 +105,7 @@
   --tk-doing: #5a9efe;
   --tk-done: #4bce97;
 }
-:root[data-theme='light'][data-frame='dark'] :is(#sessions, #sbar) {
+:root[data-theme='light'][data-frame='dark'] :is(#sessions, #sbar, #rail) {
   --side: var(--bg);
   --bar: var(--bg);
   --ctl: color-mix(in srgb, var(--ink) 7%, transparent);

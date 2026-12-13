@@ -227,7 +227,9 @@
 :root:root[data-skin^='graphite'] {
   --g-quint: cubic-bezier(0.23, 1, 0.32, 1);
   --g-raise: color-mix(in srgb, var(--ink) 5%, var(--panel));
-  --g-primary: #b85a38;
+  --g-primary: oklch(
+    from var(--accent) 0.58 c h
+  ); /* the accent at one depth, under white in either half: #b85a38 from the look's own */
   --sheet-edge: var(--g-edge);
   --t-hover: 0.16s;
   --page-sel: color-mix(in srgb, var(--accent) 34%, transparent);
@@ -262,7 +264,7 @@
 :root:root[data-skin^='graphite'] [data-rank='done'] {
   --glc: var(--g-primary);
 }
-:root:root[data-skin='graphite-light'] [data-rank='working'] {
+:root:root[data-skin^='graphite'][data-theme='light'] [data-rank='working'] {
   --glc: color-mix(in srgb, var(--working) 55%, var(--ink));
 }
 /* the glyph says a chat is at work, so the arc beside its project goes */
@@ -1354,7 +1356,7 @@
   color: color-mix(in srgb, var(--muted) 80%, var(--ink));
 }
 /* a dark frame round the light chat: the properties stand beside the chat, on its ground (the rail is the frame's, and
-     wears its inks — themes.js) */
+     wears its inks — inset.css, a theme's by themes.js) */
 :root:root[data-skin^='graphite'][data-theme='light'][data-frame='dark'] #props {
   background: var(--panel);
 }
