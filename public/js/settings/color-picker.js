@@ -5,7 +5,8 @@
 // panel rests (350 ms); `change` writes at once. It is written into the setup under the project's name
 // (2026-10-15; into the folder's .vscode/settings.json as Peacock's before); a failure pops up by the square (`note`).
 // Pointed at a chat (`dataset.chat`, 2026-12-11) it is that chat's own colour instead, its project's left as it is
-// (setChatLook). It opens from the chat's popover's ＋ (chat/look.js).
+// (setChatLook). It opens from the chat's popover's ＋ (chat/look.js). On Settings › Appearance's swatches
+// (`dataset.look`, 2026-12-13) it is your accent or ground (themes.js's colorsPick).
 const colorInput = $('#colorInput');
 
 let colorTimer = null;
@@ -50,6 +51,7 @@ function openColorPicker(at, name, chat = null) {
   colorAt = '#shead';
   colorInput.style.left = `${at.left}px`;
   colorInput.style.top = `${at.bottom}px`;
+  delete colorInput.dataset.look;
 
   if (chat) {
     colorInput.dataset.chat = chat.id;
@@ -107,10 +109,16 @@ function previewColor(name, hex) {
 }
 
 colorInput.addEventListener('input', () => {
-  const { name, chat } = colorInput.dataset;
+  const { name, chat, look } = colorInput.dataset;
   const hex = colorInput.value;
 
   clearTimeout(colorTimer);
+
+  if (look) {
+    colorsPreview(look, hex);
+    colorTimer = setTimeout(() => colorsPicked(look, hex), 350);
+    return;
+  }
 
   if (chat) {
     lookShow(chat, { color: hex });
@@ -123,9 +131,11 @@ colorInput.addEventListener('input', () => {
 });
 
 colorInput.addEventListener('change', () => {
-  const { name, chat } = colorInput.dataset;
+  const { name, chat, look } = colorInput.dataset;
 
-  if (chat) setChatColor(chat, colorInput.value);
+  clearTimeout(colorTimer);
+  if (look) colorsPicked(look, colorInput.value);
+  else if (chat) setChatColor(chat, colorInput.value);
   else setColor(name, colorInput.value);
 });
 

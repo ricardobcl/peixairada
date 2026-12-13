@@ -186,6 +186,7 @@ function jiraSetup(jira, info) {
 
 /** The setup changed — here or anywhere: everything it paints follows. */
 function configChanged() {
+  if (colorsSync(state.config.colors)) retheme(); // your accent and ground (2026-12-13)
   renderSetup();
   renderBoard();
   loadFolders();

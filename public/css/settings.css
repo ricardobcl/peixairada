@@ -454,6 +454,25 @@
 .pop .csub.off .sl b {
   color: var(--muted);
 }
+/* your accent and ground (2026-12-13): a swatch of the colour in each half, dark | light, and its Reset */
+.pop .scolor {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.pop .sswatch {
+  width: 38px;
+  aspect-ratio: 16 / 10;
+  padding: 0;
+  border: 0;
+  border-radius: var(--r-2);
+  background: linear-gradient(135deg, var(--sd) calc(50% - 0.5px), var(--sl) calc(50% + 0.5px));
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--ink) 16%, transparent);
+  cursor: pointer;
+}
+.pop .sswatch:hover {
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--ink) 34%, transparent);
+}
 .pop .schecks {
   display: flex;
   flex-wrap: wrap;

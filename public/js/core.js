@@ -229,6 +229,7 @@ const prefs = {
     'limit',
   ], // every part but the age and the ✓, which come under the pointer
   prsHeight: null,
+  colors: null, // the setup's accent and ground as last heard (2026-12-13): a reload's first paint wears them
   skinFollow: true,
   look: null,
   darkFrame: false,

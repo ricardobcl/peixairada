@@ -101,7 +101,8 @@
     .card .trow .drift,
     :is(.card, .shead) .tmx .mxs,
     :is(#rpop, #mxtip) .rsq,
-    #mxtip :is(.mts, .mtck)
+    #mxtip :is(.mts, .mtck),
+    .pop .sswatch
   ) {
     forced-color-adjust: none;
   }

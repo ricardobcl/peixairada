@@ -1,7 +1,8 @@
 // The small inks hold 4.5:1 (2026-11-01, round XV): Graphite's two halves, the light one in its dark frame too (round
 // XVII), each small-text colour measured in the page against the grounds it is set on — the chat's, the header's, a
 // bubble's, a tool row's, the code block's, the sidebar's grey and the status bar's, a chip's wash of itself, the
-// asking red's — fitted once, in tokens.css.
+// asking red's — fitted once, in tokens.css; and again under a range of your accents and grounds (2026-12-13), from
+// black, white and grey to the corners of sRGB, each fitted by the page as it wears them.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
@@ -35,13 +36,31 @@ test(
       assert.deepEqual(looks, ['dark', 'light', 'light, dark frame'], 'every look');
       assert.ok(checked > 800, `${checked} pairs`);
 
-      assert.ok(
-        worst[0].ratio >= 4.5,
-        `the lowest: ${worst
+      const under = (pairs, what) =>
+        pairs
           .filter(pair => pair.ratio < 4.5)
-          .map(pair => `${pair.look} · ${pair.ink} on ${pair.on} ${pair.ratio}`)
-          .join('; ')}`,
-      );
+          .map(pair => `${what}${pair.look} · ${pair.ink} on ${pair.on} ${pair.ratio}`)
+          .join('; ');
+
+      assert.ok(worst[0].ratio >= 4.5, `the lowest: ${under(worst, '')}`);
+
+      const accents = ['#ffff00', '#0000ff', '#000000', '#ffffff', '#808080', '#00ff00', '#ff00ff', '#ff3b30', null];
+      const grounds = ['#ff0000', '#0000ff', '#00ff00', '#ffff00', '#000000', '#ffffff', '#808080', '#8a2be2', null];
+      const failed = [];
+
+      for (const [index, accent] of accents.entries()) {
+        for (const ground of [grounds[index], grounds[(index + 3) % grounds.length]]) {
+          const colors = { ...(accent && { accent }), ...(ground && { ground }) };
+
+          assert.equal(await cdp.evaluate(`window.peix.colors(${JSON.stringify(colors)})`), JSON.stringify(colors));
+          const seen = JSON.parse(await cdp.evaluate(INK_CHECK));
+
+          failed.push(under(seen.worst, `${JSON.stringify(colors)} `));
+        }
+      }
+
+      await cdp.evaluate('window.peix.colors(null)');
+      assert.equal(failed.filter(Boolean).join('; '), '', 'every accent and ground: each small ink at 4.5:1');
     } finally {
       await cdp?.close();
       await srv.stop();

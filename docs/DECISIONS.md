@@ -314,6 +314,10 @@ the repo.
 - (2026-11-02) Only your own word scrolls the list to the moved card. A card dropped on another always asks before
   folding.
 - (2026-11-01) The sidebar is the only layout and Ring its only style.
+- (2026-12-13) Your colours are an accent and a ground, each for both halves: the accent fitted to read in each, the
+  ground a tint (its hue, a share of its chroma) at each ground's own lightness, so neither half's contrast moves. In
+  the setup (`colors`), so the app and every browser agree; the app's first frame is Graphite's ground until the page
+  paints, as nothing tells the shell.
 - (2026-12-13) One look, Graphite, with a dark and a light half; Appearance (Auto/Dark/Light) picks the half (a
   theme was a family of two halves from 2026-11-01). The chat is framed: the frame changes colour, never the window's
   shape.

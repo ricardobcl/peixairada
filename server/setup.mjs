@@ -1,4 +1,4 @@
-// The setup, the user's CONFIG_FILE (2026-09-28): roots, quick, projects, jira, chat, lunch — read, shaped
+// The setup, the user's CONFIG_FILE (2026-09-28): roots, quick, projects, jira, chat, lunch, colors — read, shaped
 // (cleanSetup), written, read again on a hand edit.
 import {
   chmodSync,
@@ -167,8 +167,36 @@ export function cleanSetup(config, strict = false, toMake = new Set()) {
     }
   }
 
+  if ('colors' in config) {
+    // the board's colours (2026-12-13): an accent and a ground over Graphite's, each #rrggbb, either left out for
+    // Graphite's own — or null, none
+    const colors = config.colors;
+
+    if (colors === null) out.colors = null;
+    else if (!colors || typeof colors !== 'object' || Array.isArray(colors)) {
+      if (strict) return fail('colors: expected {accent, ground}');
+    } else {
+      const stray = Object.keys(colors).find(key => !COLOR_KEYS.includes(key));
+
+      if (strict && stray !== undefined) return fail(`colors.${stray}: not one of ${COLOR_KEYS.join(', ')}`);
+      const kept = {};
+
+      for (const key of COLOR_KEYS) {
+        if (colors[key] == null) continue;
+        const hex = typeof colors[key] === 'string' ? colors[key].trim().toLowerCase() : '';
+
+        if (/^#[0-9a-f]{6}$/.test(hex)) kept[key] = hex;
+        else if (strict) return fail(`colors.${key}: a colour is #rrggbb`);
+      }
+
+      out.colors = Object.keys(kept).length ? kept : null;
+    }
+  }
+
   return { setup: out };
 }
+
+const COLOR_KEYS = ['accent', 'ground'];
 
 /** A Jira site as its origin — https://acme.atlassian.net — or null; http only on this Mac (a test's fake). */
 export function jiraSite(input) {
@@ -206,6 +234,7 @@ export const boardConfig = () => ({
   jira: setup.jira ?? null,
   chat: setup.chat ?? null,
   lunch: setup.lunch ?? null,
+  colors: setup.colors ?? null,
   file: CONFIG_FILE,
   error: configError,
   ask: !configError && setup.roots === undefined && !envRoots().length,
@@ -251,6 +280,7 @@ export function saveConfig() {
   if ('jira' in setup) out.jira = setup.jira;
   if ('chat' in setup) out.chat = setup.chat;
   if ('lunch' in setup) out.lunch = setup.lunch;
+  if ('colors' in setup) out.colors = setup.colors;
   const read = readConfigFile();
 
   // a file that broke since it was read (a hand edit) is never written over (2026-11-27): its keys would go with it

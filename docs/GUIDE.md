@@ -195,8 +195,10 @@ them. Your own editor is on ···.
 Every look is in Settings › Appearance and Chat list (⌘,), or a key: the chat list hidden and the chat the whole width
 (⌥⌘B, or the first button in the status bar, whose mark says which). The board wears one look, Graphite, in a dark half and a light one, and *Appearance* — Auto (following macOS), Dark or
 Light — picks the half. It lays the chat in a frame — the window, the list, the rail and the status bar — a step apart
-from it, and *Dark frame* makes that frame the dark half round a light chat. Your projects keep the colours you gave
-them, and the small text reads at 4.5:1 or better. The board is a Mac window: the chats a
+from it, and *Dark frame* makes that frame the dark half round a light chat. *Accent* and *Ground* put colours of
+yours on it, in both halves at once: the accent fitted to read in each, the ground a tint over the greys, each as light
+or as dark as it was; *Reset* gives back Graphite's own. Your projects keep the colours you gave them, and the small
+text reads at 4.5:1 or better, whatever colours you pick. The board is a Mac window: the chats a
 sidebar of rows, a ring of light round a chat at work and sonar round a question, the open chat solid in its
 project's colour. Each row names its project on a tab of its colour in its top-left corner, and the toolbar on the same tab in its own.
 Narrow the list to one project (⌥⌘P, a click on the toolbar's tab, or a card's right-click menu) and that tab grows to the head of the list and
@@ -370,7 +372,7 @@ No chat, path or address goes with it.
 or *key* to find a setting wherever it is):
 
 - **General** — notifications and sounds, which editor a file path opens in, and (in the app) which full screen ⌃⌘F is.
-- **Appearance** — Auto, Dark or Light (Auto follows macOS), a dark frame round the light chat, the text size, and what else the status
+- **Appearance** — Auto, Dark or Light (Auto follows macOS), your accent and ground, a dark frame round the light chat, the text size, and what else the status
   bar shows (a right-click on the bar picks that too).
 - **Chat list** — a card you click to choose its parts; the card size (*One line* keeps every card one height, with a line for the question, your move, what it is doing or the last word; or larger only where a chat needs you); *Its words on one line*, for the last word at Medium, and the prompt and reply at Large.
 - **Terminal** — the drawers' font, ⌥ as Meta, and a screen reader in the drawer (on by itself while VoiceOver runs). A font you installed yourself, a Nerd Font say, is read from your Fonts folders (`~/Library/Fonts`, `/Library/Fonts`), so it is spaced as its maker drew it. **Draw on the GPU** (on at first) is lighter on the Mac while Claude writes and joins the lines of its boxes, for some 40 MB more a terminal; at most eight terminals are drawn that way, and one the GPU lets go of is drawn as before, then on the GPU again when it next comes up half a minute on (twice at most). Turn it off for a font whose file is in neither Fonts folder (the GPU draws a stand-in, and its icons blank), to save that memory, or if a drawer tears.

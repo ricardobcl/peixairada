@@ -226,24 +226,26 @@ node scripts/team-probe.mjs [min]   # a teammate's kind wrong in Space: the spaw
 ### Style
 
 * **Graphite is the board's look** (`graphite.css`, each rule `:root:root:root…`: a sidebar state rule with more ids
-  still wins, so what must hold adds an id or says `!important`). Its grounds, inks and accent are tokens.css's
-  (`--g-primary` is the accent's); the small inks are fitted to the list's washes and the frame too.
-  → `graphite.mjs`, `inks.test.mjs`
+  still wins, so what must hold adds an id or says `!important`). Its palette is tokens.css's (`--g-primary` the
+  accent's). → `graphite.mjs`
 * **Type, corners and motion are tokens** (`--fs-*`, `--r-*`, `--ease-out`, `--spring`). A new rule uses one.
 * **Controls wear a fill, never a grey edge** (`--ctl`, set on `*` so it follows a borrowed `--ink`).
 * **A chat's state glyph comes from one set** (`lanes.css`: `[data-rank]` sets `--gl`, `--glc`; `.newreply` adds the
   pip). A place draws `background: var(--glb); mask: var(--glm)`, never a shape of its own; a theme changes only
   `--glc`. → `graphite.mjs`, `lane-heads.mjs`
-* **Colour comes from tokens or `repoColor`, never a hex**, or the other half cannot reach it.
+* **Colour comes from tokens or `repoColor`, never a hex**, or a half and your colours cannot reach it.
   → `project-colors.mjs`
+* **Your accent and ground are the setup's `colors`** (prefs a copy): `colorsCss` tints the grounds at their own
+  lightness and fits every small ink again, and white's fill (`--g-primary`) always (`fitInk`, held over a range by
+  `inks.test.mjs`). → `colors.mjs`
 * **A chat is painted by `chatColor(session)`**: its own colour (`chatLooks`, `PUT /api/sessions/:id/look`) over
   Claude Code's `/color` (`promptColor`) over its project's. Its icon is the server's (`server/looks.mjs`: its own, `''`
   none on purpose, a title's leading emoji, Icons from titles); the page reads `iconOf`. A project's own places (lane
   heads, project rows) keep `repoColor`. What the page set is held in `lookHeld` until a summary carries it.
   → `chat-look.mjs`, `chat-look.test.mjs`
 * **The appearance is `<html data-theme>`, set before first paint, never `prefers-color-scheme`.** Each half's
-  palette is tokens.css's; the dark half's also paints the dark frame's list, rail and status bar. Small inks hold
-  4.5:1, fitted there once. → `appearance.mjs`, `dark-frame.mjs`, `inks.test.mjs`
+  palette is tokens.css's, fitted to 4.5:1; the dark half's also paints the dark frame. → `appearance.mjs`,
+  `dark-frame.mjs`, `inks.test.mjs`
 * **Never transition an inherited registered property**: every element below it is restyled each frame. The chat's
   colour eases through non-inheriting copies (`--hbg-eased`…); a new surface in that colour reads one and joins the
   `:where(.shead)` rule. `--repo` stays unregistered.
