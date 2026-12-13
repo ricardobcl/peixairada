@@ -50,6 +50,7 @@ npm run shell                       # the real shell on a throwaway server, chec
 npm run perf                        # the board's cost in WebKit, and the animation rules (≈40 s)
 npm run scenario -- scripts/scenarios/<name>.mjs   # a multi-step browser check on its own server
 npm run scenarios                   # all of them, one at a time, with a verdict (minutes); `-- drawer` narrows it
+node scripts/team-probe.mjs [min]   # a teammate's kind wrong in Space: the spawn calls and .meta.json there, read-only
 ```
 
 * **The server is a launchd agent run from the repo. The app adopts whatever answers on 7331.** Quitting or
