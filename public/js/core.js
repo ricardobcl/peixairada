@@ -268,7 +268,6 @@ const prefs = {
   newsLater: 0,
   releaseSeen: '', // the newest release whose notes What's new showed (2026-11-27; none: 0.1, the last before any)
   settingsPane: 'general',
-  prChips: 'matrix',
   agentFor: {},
   emojiRecent: [], // the chat's emoji you used last, newest first (2026-11-25): the picker's first row
   iconRecent: [], // the icons you gave chats last, newest first (2026-12-11): the icon popover's Recent
