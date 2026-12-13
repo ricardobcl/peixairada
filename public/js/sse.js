@@ -1,7 +1,7 @@
 // ---- SSE ----------------------------------------------------------------------------
 // The fish is the SSE light and, clicked, the About box (2026-09-27): what the board is, its version and process,
 // where it reads and writes, and the chats it holds. A modal <dialog>, so the pane goes down under it and Esc closes
-// it like any other. Under Graphite the fish is the rail's, on top (2026-12-12). Drawn anew the same day: the icon
+// it like any other. The fish is the rail's, on top (2026-12-12; rail.js). Drawn anew the same day: the icon
 // afloat in a sea of its own (dialogs.css), the name, the version and the link as pills — the link kept in step while
 // it is up (aboutLinkSay) —, the chats in four counts that run up to their number as it opens, and the facts, each by
 // its glyph, a path a button that copies it.
@@ -318,7 +318,7 @@ async function connect() {
     bar.lost = false;
     renderBar();
     aboutLinkSay();
-    emit('link:changed');
+    railLink();
   };
 
   es.onerror = () => {
@@ -327,7 +327,7 @@ async function connect() {
     bar.lost = es.readyState === EventSource.CLOSED;
     renderBar();
     aboutLinkSay();
-    emit('link:changed');
+    railLink();
     es.close();
     stream = null;
     doubtServer();

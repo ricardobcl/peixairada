@@ -1,0 +1,205 @@
+// ---- the rail (2026-12-12): a slim column of places at the window's left ------------------------------------------
+// Each place is a key the board already answers (runHotkey), so the rail holds no state of its own: Home — marked when
+// something wants you —, Chats, Skills and Find; a saved view of the list (list/bar.js) as a button of its initials;
+// the two side columns' switches; the launcher, the theme and the settings. The fish on top is About and the link to
+// the server (railLink). drawSides draws it, the list's bar (list/bar.js) and the open chat's properties
+// (chat/props.js) as the board stands, after every draw of the board and when a place comes or goes; the core calls
+// it when the column is left. The last part of the page before the stream and the boot, so the board's first draw
+// finds all three parts read.
+
+// The rail's glyphs: strokes on a 16 px grid, as the tab strip's are.
+const railIcon = paths =>
+  `<svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">${paths}</svg>`;
+
+// [what it is, its glyph, the key it presses (code, map), the place it lights for]
+const RAIL = [
+  [
+    'Home — what wants you, and why · ⌥⌘0',
+    '<path d="M2.5 7.2 8 2.6l5.500 4.600v6.300h-11z"/><path d="M6.500 13.500v-3.500h3v3.500"/>',
+    'Digit0',
+    'altcmd',
+    'home',
+  ],
+  [
+    'Chats — every chat of every project, by state; Space’s nodes when it has the list’s place',
+    '<path d="M2.500 4h11M2.500 8h11M2.500 12h7"/>',
+    '',
+    '',
+    'chats',
+  ],
+  [
+    'Skills — every skill your chats can reach, by where it lives · ⌥⌘A',
+    '<path d="M8 4.200C6.600 3.100 4.600 2.800 2.500 3.100v9.400c2.100-.300 4.100 0 5.500 1.100 1.400-1.100 3.400-1.400 5.500-1.100V3.100c-2.100-.300-4.100 0-5.500 1.100Z"/><path d="M8 4.200v9.400"/>',
+    'KeyA',
+    'altcmd',
+    'skills',
+  ],
+  [
+    'Find — a chat in any project, or a skill · ⌥⌘K',
+    '<circle cx="7" cy="7" r="4.300"/><path d="m10.300 10.300 3.200 3.200"/>',
+    'KeyK',
+    'altcmd',
+    '',
+  ],
+];
+
+// Space is no place on the rail (2026-12-12, night, later): a switch in Settings › Space, and ⌥⌘X. The launcher is the
+// foot's question mark; the settings a cog, the sun that was there read as the theme.
+const RAIL_FOOT = [
+  [
+    'Anything — chats, projects, skills, PRs, actions, every key · ⌥⌘L',
+    '<circle cx="8" cy="8" r="6"/><path d="M6.200 6.300a1.900 1.900 0 0 1 3.650.750c0 1.250-1.850 1.500-1.850 2.650"/><circle cx="8" cy="11.450" r=".550" fill="currentColor" stroke="none"/>',
+    'KeyL',
+    'altcmd',
+  ],
+  [
+    'Theme · ⌥⌘Y',
+    '<circle cx="8" cy="8" r="5.500"/><path d="M8 2.500v11" /><path d="M8 2.500a5.500 5.500 0 0 1 0 11Z" fill="currentColor" stroke="none"/>',
+    'KeyY',
+    'altcmd',
+  ],
+  [
+    'Settings · ⌘,',
+    '<path d="M6.94 3.22L7.15 1.56A6.5 6.5 0 0 1 8.85 1.56L9.06 3.22A4.9 4.9 0 0 1 10.63 3.87L11.96 2.84A6.5 6.5 0 0 1 13.16 4.04L12.13 5.37A4.9 4.9 0 0 1 12.78 6.94L14.44 7.15A6.5 6.5 0 0 1 14.44 8.85L12.78 9.06A4.9 4.9 0 0 1 12.13 10.63L13.16 11.96A6.5 6.5 0 0 1 11.96 13.16L10.63 12.13A4.9 4.9 0 0 1 9.06 12.78L8.85 14.44A6.5 6.5 0 0 1 7.15 14.44L6.94 12.78A4.9 4.9 0 0 1 5.37 12.13L4.04 13.16A6.5 6.5 0 0 1 2.84 11.96L3.87 10.63A4.9 4.9 0 0 1 3.22 9.06L1.56 8.85A6.5 6.5 0 0 1 1.56 7.15L3.22 6.94A4.9 4.9 0 0 1 3.87 5.37L2.84 4.04A6.5 6.5 0 0 1 4.04 2.84L5.37 3.87A4.9 4.9 0 0 1 6.94 3.22Z"/><circle cx="8" cy="8" r="2"/>',
+    'Comma',
+    'cmd',
+  ],
+];
+
+// The two side columns' switches, one the other's mirror: the list at the left (⌥⌘B), the open chat's properties at the right.
+const RAIL_SIDES = `<button type="button" data-rail="list" aria-pressed="true" title="The chat list — show or hide it · ⌥⌘B" aria-label="The chat list">${railIcon('<rect x="2.500" y="2.500" width="11" height="11" rx="2"/><path d="M6 2.500v11"/>')}</button><button type="button" data-rail="props" aria-pressed="false" title="The open chat’s properties — show or hide them" aria-label="The open chat’s properties">${railIcon('<rect x="2.500" y="2.500" width="11" height="11" rx="2"/><path d="M10 2.500v11"/>')}</button>`;
+
+/** A saved view's button says its name's first letters. */
+const viewInitials = name =>
+  name
+    .replace(/[@·]/g, ' ')
+    .split(/[\s-]+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map(word => word[0].toUpperCase())
+    .join('');
+
+{
+  const button = ([title, paths, code, mods, place]) =>
+    `<button type="button" data-code="${code}" data-mods="${mods}"${place ? ` data-place="${place}"` : ''} title="${title}" aria-label="${title}">${railIcon(paths)}${place === 'home' ? '<i class="rdot" hidden></i>' : ''}</button>`;
+
+  const rail = document.getElementById('rail');
+
+  rail.innerHTML = `<button type="button" class="rlogo" aria-label="About peixAIrada">${railIcon('<path d="M1.500 8c2-3 4.400-4.500 6.900-4.500 2 0 3.600.9 4.600 2.400L14.500 4v8L13 10.100c-1 1.500-2.600 2.400-4.600 2.400-2.500 0-4.900-1.500-6.900-4.500Z"/><circle cx="5.600" cy="7.300" r=".5" fill="currentColor"/>')}</button>${RAIL.map(button).join('')}<span id="gviews"></span><span class="rgrow"></span>${RAIL_SIDES}<i class="rsep"></i>${RAIL_FOOT.map(button).join('')}`;
+
+  rail.addEventListener('click', event => {
+    const el = /** @type {Element} */ (event.target).closest('button');
+
+    if (!el) return;
+
+    if (skillsOn() && el.dataset.place && el.dataset.place !== 'skills') skillsToggle(); // another place leaves Skills (2026-12-12)
+
+    if (el.classList.contains('rlogo')) aboutOpen();
+    else if (el.dataset.rail === 'list') toggleList();
+    else if (el.dataset.rail === 'props') {
+      prefs.gProps = !prefs.gProps;
+      savePrefs();
+    } else if (el.dataset.view) viewGo(prefs.gViews[+el.dataset.view]);
+    else if (el.dataset.place === 'chats') {
+      viewGo({});
+    } // every chat: no project, filter or person, the list in sight
+    else runHotkey(el.dataset.code, el.dataset.mods);
+
+    drawSides();
+  });
+
+  // a saved view's own menu; the page's (ctxRows) knows nothing of the rail
+  rail.addEventListener('contextmenu', event => {
+    const el = /** @type {Element} */ (event.target).closest('button[data-view]');
+
+    if (!el) return;
+    event.preventDefault();
+    event.stopPropagation();
+
+    ctxShow(
+      [
+        {
+          t: 'Remove this view',
+          sub: 'the chats stay as they are',
+          fn: () => {
+            prefs.gViews = prefs.gViews.filter((_, index) => index !== +el.dataset.view);
+            savePrefs();
+            drawSides();
+          },
+        },
+      ],
+      event.clientX,
+      event.clientY,
+      'rail',
+    );
+  });
+}
+
+// The fish on top is the board's own (2026-12-12, later): the About box, and the link to the server the status bar's
+// fish said — the status bar has none since. Amber and belly-up while it tries again, red when the server turned it
+// away (its CSS), and said in its name. The stream calls it as it opens or drops (sse.js).
+function railLink() {
+  const fish = /** @type {HTMLElement} */ (document.querySelector('#rail .rlogo'));
+  const link = bar.conn ? 'on' : bar.lost ? 'lost' : 'off';
+
+  if (fish.dataset.link === link) return;
+  fish.dataset.link = link;
+
+  fish.title = `peixAIrada — about the board; ${
+    {
+      on: 'connected to its server',
+      off: 'its server is not answering, reconnecting',
+      lost: 'its server turned the stream away',
+    }[link]
+  }`;
+}
+
+/** The rail's lit place, its views, Home's mark and the list's switch, as the board stands. */
+function drawRail() {
+  railLink();
+
+  const saved = prefs.listHidden || prefs.space ? -1 : viewAt();
+  const place = skillsOn() ? 'skills' : saved >= 0 ? 'view' : state.current || prefs.space ? 'chats' : 'home';
+
+  for (const el of document.querySelectorAll('#rail [data-place]')) {
+    el.classList.toggle('on', el.dataset.place === place);
+  }
+
+  const wants = [...state.sessions.values()].map(wantsWhy).filter(Boolean);
+  const homeEl = /** @type {HTMLElement} */ (document.querySelector('#rail [data-place="home"]'));
+  const dot = /** @type {HTMLElement} */ (homeEl.querySelector('.rdot'));
+
+  dot.hidden = !wants.length;
+
+  dot.classList.toggle(
+    'ask',
+    wants.some(why => why.k === 'ask'),
+  );
+
+  homeEl.title = `Home — ${wants.length ? `${wants.length} want${wants.length === 1 ? 's' : ''} you` : 'nothing wants you'} · ⌥⌘0`;
+
+  setHtml(
+    document.getElementById('gviews'),
+    (prefs.gViews || [])
+      .map(
+        (view, index) =>
+          `<button type="button" class="rview${index === saved ? ' on' : ''}" data-view="${index}" title="${esc(`${view.name} — a saved view; right-click removes it`)}" aria-label="${esc(view.name)}">${esc(viewInitials(view.name))}</button>`,
+      )
+      .join(''),
+  );
+
+  document
+    .querySelector('#rail [data-rail="list"]')
+    .setAttribute('aria-pressed', String(!prefs.listHidden && !prefs.space));
+}
+
+/** What sits round the list and the chat: the rail, the list's bar and the open chat's properties. */
+function drawSides() {
+  drawRail();
+  drawListBar();
+  drawProps();
+}
+
+// a draw of the board, and Space, the list or Skills come or gone with none
+hear('board:drawn', drawSides);
+hear('place:changed', drawSides);

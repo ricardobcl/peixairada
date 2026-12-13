@@ -201,7 +201,7 @@ node scripts/team-probe.mjs [min]   # a teammate's kind wrong in Space: the spaw
   `follow`. **A read after a write is a layout**: `listGeom`, `fitHeadPrs` and `layoutNotch` read everything first.
 * **The status bar is what waits on you and the machine** (`#sbLeft`, `#sbRight`, redrawn by `renderBar`); getting
   around — the list's switch, Find, a filter, a person, the link to the server — is the rail's and the list's bar's
-  (graphite.js). It never redraws `#sbSwim`: the fish's pace is its animation's length (`swimPaceTo`, never
+  (`rail.js`, `list/bar.js`). It never redraws `#sbSwim`: the fish's pace is its animation's length (`swimPaceTo`, never
   `updatePlaybackRate`); its parts are two svgs, never SVG groups. → `status-bar.mjs`
 * **Every `pre` in the transcript is inside a `.codebox`** (`md()`). A rule that targets a `pre` goes through the box.
 
@@ -286,10 +286,10 @@ node scripts/team-probe.mjs [min]   # a teammate's kind wrong in Space: the spaw
 * **A drawer drawn small never sends a resize** (`mountMini`, Space's hidden mini): the PTY keeps the chat's size.
   Neither does a reply from a notification (`window.peixReply`). A clicked answer types its digit; ⏎ only onto its own
   ring (`spEnter`). → `space-answer.mjs`, `notify-actions.mjs`
-* **Parts outside the core use hooks and slots** (`hear`, `emit`, `pass` over `HOOK_NAMES`; `cardSlot`; a filter's
-  `scope`, `why`, `sort`): the core names none of them, and a hearer draws by `renderBoardSoon`. Graphite (`graphite.js`,
-  its rail `railLink`) is one. `wantsWhy` says what wants you; `…/done {hold}` holds off a tick's ends.
-  → `graphite-apart.test.mjs`, `graphite.mjs`
+* **Hooks and slots are for add-ons** (`hear`, `emit` over `HOOK_NAMES`; `cardSlot`; a filter's `scope`, `why`,
+  `sort`); a hearer draws by `renderBoardSoon`. The core calls its own parts, and a hook nothing hears goes. The rail,
+  the list's bar and the properties are drawn by `drawSides` (`rail.js`). `wantsWhy` says what wants you;
+  `…/done {hold}` holds off a tick's ends (`undoHold`). → `graphite.mjs`
 * **With no chat open the column is home: what wants you** (`showHome`, `drawHome`): every project's chats by
   `wantsWhy`, each row saying why (`HOME_WHY`), then those at work; the sea a band at rest after `SEA_REST_MS`, still
   under reduced motion, a boat per chat at work and a buoy per question (`seaTell`). Each row is its own child

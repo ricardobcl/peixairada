@@ -260,10 +260,11 @@ the repo.
 - (2026-12-13) Under `~/.claude` the board writes only your own skills (`~/.claude/skills/<name>/`) and agents
   (`~/.claude/agents/`): never `synced/` (claude.ai's sync rewrites it), a plugin's or an old command, and never a
   settings file there. A move or copy home and a plugin install are a chat you watch.
+- (2026-12-13) Hooks and slots are for add-ons. The rail, the list's bar and the properties (graphite.js, kept apart
+  from the core before) are core parts the core calls by name; a hook stays only while something hears it.
 - (2026-12-12) A skill is edited in a text field over a coloured copy, not a code editor, so undo, input methods and
   dictation are the browser's own. A save never goes over a change made since it was opened; untouched, the editor
   takes the new text.
-- (2026-12-12) A part outside the core uses hooks and slots, and the core names none of it (Graphite first).
 - (2026-12-12) "Wants you" has one meaning (`wantsWhy`): asking, your move, back, a new reply; never a muted, done or
   hidden chat.
 - (2026-12-12) A tick that can be taken back holds its side effects on the server until the hold ends.

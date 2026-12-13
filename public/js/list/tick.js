@@ -28,11 +28,11 @@ function tickDone(id, done, anchor, mark = null, forGood = false) {
     const session = state.sessions.get(id);
     const open = id === state.current;
 
-    // a tick that can be taken back (2026-12-12): whoever offers the way back says for how long — asked while the card
-    // is still where it stood, told what the move opened after it (`how.next`) —, and the server marks the chat done at
-    // once but ends its claude and its drawer only after that, unless it is unticked first
+    // a tick that can be taken back (2026-12-12): its line says for how long — asked while the card is still where it
+    // stood, told what the move opened after it (`how.next`) —, and the server marks the chat done at once but ends its
+    // claude and its drawer only after that, unless it is unticked first
     const how = { open, next: null };
-    const hold = done ? pass('tick:hold', 0, id, how) : 0;
+    const hold = done ? undoHold(id, how) : 0;
 
     ticking.set(id, { done, until: Infinity, server: session?.done });
     if (session) session.done = done;
@@ -80,6 +80,84 @@ function tickDone(id, done, anchor, mark = null, forGood = false) {
   mark.animate([{ scale: 0.7 }, { scale: 1 }], { duration: TICK_SPRING_MS, easing: SPRING, id: 'tick' });
   setTimeout(go, TICK_MS); // the open chat moves on with it: a move first would redraw the card, the mark with it
 }
+
+// ---- a tick's place says Done · Undo (2026-12-12) -----------------------------------------------------------------
+// The tick is the server's at once, but what it ends — the chat's claude, its drawer — waits out the line (`hold`), so
+// Undo gives back the chat as it was, still running.
+const UNDO_MS = 4000;
+const tickUndos = new Map(); // chat → the cards it stood between, whether it was the open one and what was opened for it, its timer
+
+/** Where a chat being ticked stands, kept for its line; how long the server holds off its ends — none in Space, or for
+ *  a pinned card, which stays where it is, dimmed.
+ *  @param {string} id @param {{ open: boolean, next: string | null }} how — `next` filled in once the move is made */
+function undoHold(id, how) {
+  if (prefs.space) return 0;
+
+  const card = document.querySelector(`#slist > .card[data-id="${CSS.escape(id)}"]`);
+
+  if (!card || card.classList.contains('inprio')) return 0;
+
+  const near = step => {
+    for (let el = card[step]; el; el = el[step]) if (el.matches('.card[data-id]')) return el.dataset.id;
+    return null;
+  };
+
+  clearTimeout(tickUndos.get(id)?.timer);
+
+  tickUndos.set(id, {
+    before: near('nextElementSibling'),
+    after: near('previousElementSibling'),
+    how,
+    timer: setTimeout(() => {
+      tickUndos.delete(id);
+      renderBoardSoon();
+    }, UNDO_MS),
+  });
+
+  return UNDO_MS;
+}
+
+/** The list's items, with a line where each chat just ticked stood — once the server has it done, so never both; where
+ *  neither neighbour is left (the only card, a query's one match), at the top. */
+function undoRows(items) {
+  for (const [id, undo] of tickUndos) {
+    const session = state.sessions.get(id);
+
+    if (!session?.done) continue;
+
+    const next = items.findIndex(item => item.id === undo.before);
+    const prev = items.findIndex(item => item.id === undo.after);
+    let index = next >= 0 ? next : prev >= 0 ? prev + 1 : 0;
+
+    if (next >= 0 && items[index - 1]?.key?.startsWith('day:')) index--; // over the next card's day, not under it
+
+    items.splice(index, 0, {
+      key: `undo:${id}`,
+      html: `<div class="gsep gundo" data-undo="${esc(id)}" role="status"><i aria-hidden="true"></i><span><b>Done</b>${esc(session.title || '')}</span><button type="button">Undo</button></div>`,
+    });
+  }
+}
+
+$('#slist').addEventListener(
+  'click',
+  event => {
+    const undo = /** @type {Element} */ (event.target).closest('.gundo button')?.closest('.gundo');
+
+    if (!undo) return;
+    event.stopImmediatePropagation();
+    event.preventDefault();
+
+    const id = undo.dataset.undo;
+    const was = tickUndos.get(id);
+
+    clearTimeout(was?.timer);
+    tickUndos.delete(id);
+    tickDone(id, false, undo);
+    if (was?.how.open && state.current === was.how.next) openSession(id); // back to it, unless you have gone elsewhere since
+    renderBoard();
+  },
+  true,
+);
 
 // Delete from the board (2026-11-04; ⌥-click on any card's button, a card's menu, ···, the launcher): whatever the chat is
 // doing, its claude ended, its transcript left where it is. What it would interrupt asks once more, as a watching chat's ✓

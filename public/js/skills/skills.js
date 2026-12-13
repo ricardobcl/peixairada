@@ -641,7 +641,7 @@ document.addEventListener(
   true,
 );
 
-/** A chat's own skills, for its properties (graphite.js): what it called and the listing it had, asked again a minute on. */
+/** A chat's own skills, for its properties (chat/props.js): what it called and the listing it had, asked again a minute on. */
 function skillsOfChat(id, then) {
   const had = sk.chats.get(id);
 

@@ -761,7 +761,7 @@ function renderBar() {
   const ask = countOf(askingLoud);
   const askWait = ask ? waitWord(Date.now() - Math.min(...all.filter(askingLoud).map(askedAt))) : ''; // the longest wait (2026-11-01, round XIX's S4)
 
-  // the connection is the rail's fish (graphite.js; the bar's first segment until 2026-12-13)
+  // the connection is the rail's fish (rail.js; the bar's first segment until 2026-12-13)
   const left = [
     // the live chats and the drawers and shells went (2026-10-11, later); what waits on you stays, only while there is
     // one — in the words the lanes use (2026-10-12: *asking* before). Next, which named what to read too, went

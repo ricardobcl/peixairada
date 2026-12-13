@@ -1,6 +1,6 @@
 // ---- the chat list: shown or hidden, and its width -------------------------------------------------------------------
 // Hidden (2026-10-25; folded to a rail of squares from 2026-09-22): the list out of the layout and the chat the whole
-// width (main.lhide) — the rail's switch (its first of two, graphite.js) or ⌥⌘B (⌘B until 2026-10-02, VS Code's key for its sidebar — the chat list is the column beside the chat). As
+// width (main.lhide) — the rail's switch (its first of two, rail.js) or ⌥⌘B (⌘B until 2026-10-02, VS Code's key for its sidebar — the chat list is the column beside the chat). As
 // every ⌥⌘ letter, it is forwarded from the pane's pages: VS Code Web gives up its ⌥⌘B (the secondary side bar) and
 // keeps its ⌘B, and GitHub its bold. What only narrows the list — a filter, a person, a project — shows it again
 // (showList). Shown, its scroll is where it was, and the rings made anew turn in step (phaseAnims).

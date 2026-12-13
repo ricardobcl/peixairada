@@ -459,7 +459,7 @@ document.addEventListener(
 );
 
 // The list's filter (2026-10-12): every chat, or only the ones with a new reply, or the pinned — picked in the list's
-// bar (graphite.js; the status bar's funnel until 2026-12-13), ⌥⌘U and the launcher.
+// bar (list/bar.js; the status bar's funnel until 2026-12-13), ⌥⌘U and the launcher.
 function setFilter(key) {
   const was = prioFocus();
 

@@ -1,7 +1,7 @@
 // ---- the people in the PRs of the chats in view ----------------------------------------------------------------
 // (2026-09-29). The chats in view give their PRs' people (the server's prPeople: author, reviewers, commenters,
 // pushers; you and bots out), merged by login, the newest interaction first. One picked is prefs.person (the list's
-// bar, graphite.js; a row of faces in the status bar until 2026-12-13): the list, its counts and its timeline narrow
+// bar, list/bar.js; a row of faces in the status bar until 2026-12-13): the list, its counts and its timeline narrow
 // to the chats whose PRs have that person; the person leaving the view lets go. A filter still applies on top.
 function peopleOf(chats) {
   const by = new Map();

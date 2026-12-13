@@ -199,7 +199,7 @@ function renderSessionList(project) {
       ? ['No chats in this project', 'the bar’s × shows every project, or ⌥⌘N starts one']
       : ['No chats yet', '⌥⌘N starts one'];
 
-  pass('list:items', items, { project, filter: flt }); // a part's own lines among them (2026-12-12)
+  undoRows(items); // where a chat just ticked stood, its Done · Undo (tick.js)
 
   const drawn = drawCards(
     items,
