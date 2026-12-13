@@ -835,7 +835,7 @@ export const meta = {
     FAKE_SCREEN: screenFile,
     ZDOTDIR: zdot,
   },
-  prefs: { lanesShut: ['done'], changesScope: 'uncommitted' },
+  prefs: { lanesShut: ['done'], changesScope: 'uncommitted', theme: 'own' },
 };
 
 // What /api/usage and /api/stats would answer — the page's fetch answers them before the server is asked — and the

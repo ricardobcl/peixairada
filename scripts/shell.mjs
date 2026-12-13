@@ -289,6 +289,7 @@ const PREFS = {
   newsSeen: ['space'],
   lanesShut: [],
   skinFollow: true,
+  theme: 'own',
   cards: 'large',
   pagesOut: false,
   fillHints: 99,
