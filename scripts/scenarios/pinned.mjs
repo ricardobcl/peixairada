@@ -117,7 +117,7 @@ export default async function (ctx) {
   ctx.assert.equal(await head(), false, 'none pinned, no section');
   await rightClick(notes);
   await ctx.waitFor(row('/^Open$/'), { what: "a card's menu" });
-  ctx.assert.equal(await ctx.evaluate(`!!${row('/^Pin/')}`), true, "a Pin row in a card's menu");
+  ctx.assert.equal(await ctx.evaluate(`!!${row('/^Pin(?! the project)/')}`), true, "a Pin row in a card's menu");
   await ctx.evaluate(`document.querySelector('#ctxm').close()`);
 
   // ---- a card held: the section comes up empty, a place to drop; let go elsewhere, it goes ----
@@ -358,7 +358,7 @@ export default async function (ctx) {
 
   await rightClick(copy);
   await ctx.waitFor(row('/^Open$/'), { what: "a card's menu" });
-  ctx.assert.equal(await ctx.evaluate(`!!${row('/^(Pin|Unpin)/')}`), false, 'nor a row');
+  ctx.assert.equal(await ctx.evaluate(`!!${row('/^(Pin|Unpin)(?! the project)/')}`), false, 'nor a row');
   await ctx.evaluate(`document.querySelector('#ctxm').close()`);
   await ctx.evaluate(`document.querySelector('#prioOn').click()`);
   await ctx.settle();
