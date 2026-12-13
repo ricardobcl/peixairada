@@ -2,17 +2,7 @@
 // registry — and the polls.
 import { existsSync, rmSync, watch } from 'node:fs';
 import { dirname, join } from 'node:path';
-import {
-  CLAUDE_DIR,
-  CONFIG_FILE,
-  HOST,
-  NOTIFY,
-  PORT,
-  PROJECTS_DIR,
-  REGISTRY_POLL_MS,
-  SESSIONS_DIR,
-  STATE_FILE,
-} from './env.mjs';
+import { CLAUDE_DIR, HOST, NOTIFY, PORT, PROJECTS_DIR, REGISTRY_POLL_MS, SESSIONS_DIR, STATE_FILE } from './env.mjs';
 import { agentsSoon, pastSweep, scanAgents } from './agents/subagents.mjs';
 import { keepAwake, POWER_POLL_MS, readPower } from './awake.mjs';
 import { chat, chatReset } from './chat.mjs';
@@ -24,29 +14,17 @@ import { LUNCH_DIR, LUNCH_TICK_MS, lunchTick } from './lunch.mjs';
 import { initPrStore, sweepPrs } from './prs/status.mjs';
 import { loadRegistry, scanProjects } from './registry.mjs';
 import { pollRepos, REPOS_POLL_MS } from './repos.mjs';
-import {
-  boardCwds,
-  CONFIG_POLL_MS,
-  configError,
-  loadConfig,
-  movePeacock,
-  reloadConfig,
-  saveConfig,
-  setup,
-  tildePath,
-} from './setup.mjs';
+import { CONFIG_POLL_MS, loadConfig, reloadConfig } from './setup.mjs';
 import { armSnoozes, wakeAll } from './snooze.mjs';
 import { schedulePush } from './sse.mjs';
 import {
   awakeOn,
   loadState,
-  peacockMoved,
   pruneChatMarks,
   saveState,
   seenSince,
   sessions,
   setIndexing,
-  setPeacockMoved,
   setSeenSince,
   tracked,
 } from './state.mjs';
@@ -195,30 +173,6 @@ export async function main() {
   await adoptHolders(); // before the registry: a drawer's own process is what makes a chat's live process "mine"
   loadRegistry();
   sweepHeads(Date.now(), true); // the checkouts' branches as they stand, judged in silence: a move from before the restart is no news
-
-  if (!peacockMoved && !configError) {
-    // once, every folder known (2026-10-15); a setup that does not read waits for the next boot
-    const was = setup.projects;
-    const projs = movePeacock(boardCwds(), was);
-
-    if (projs) setup.projects = projs;
-
-    if (projs && saveConfig()) {
-      setup.projects = was;
-    } // not written: tried again at the next boot
-    else {
-      setPeacockMoved(new Date().toISOString());
-      saveState();
-
-      if (projs) {
-        console.log(
-          `[peixairada] Peacock's colours moved into ${tildePath(CONFIG_FILE)}: ${Object.keys(projs)
-            .filter(project => projs[project] !== was?.[project])
-            .join(', ')}`,
-        );
-      }
-    }
-  }
 
   setIndexing(false);
   if (pruneChatMarks()) saveState(); // the top priority and snoozes of chats the board no longer has (2026-11-24, round XXX)

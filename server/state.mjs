@@ -214,12 +214,6 @@ export function setJiraTokenSite(value) {
   jiraTokenSite = value;
 }
 
-export let peacockMoved = null; // when Peacock's colours went into the setup (2026-10-15; movePeacock): once
-
-export function setPeacockMoved(value) {
-  peacockMoved = value;
-}
-
 // The chat (2026-10-17; see chatTick): `owner/repo#room` -> the newest message shown there — after it, someone else's are
 // unread; and the chat repos whose GitHub mails were turned off (chatBoot), once each.
 export let chatSeen = {};
@@ -307,7 +301,6 @@ export function loadState() {
     appBuild = st.appBuild && typeof st.appBuild === 'object' ? st.appBuild : null;
     updateChannel = ['releases', 'main'].includes(st.updateChannel) ? st.updateChannel : null;
     worktreesMade = st.worktrees && typeof st.worktrees === 'object' ? st.worktrees : {};
-    peacockMoved = typeof st.peacockMoved === 'string' ? st.peacockMoved : null;
     keyEnforced = st.keyEnforced === true;
     jiraTokenSite = typeof st.jiraTokenSite === 'string' ? st.jiraTokenSite : null;
     chatSeen = st.chatSeen && typeof st.chatSeen === 'object' ? st.chatSeen : {};
@@ -394,7 +387,6 @@ export function saveState() {
         appBuild,
         updateChannel,
         worktrees: worktreesMade,
-        peacockMoved,
         keyEnforced,
         jiraTokenSite,
         chatSeen,

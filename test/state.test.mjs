@@ -1,4 +1,4 @@
-// Project input, Peacock's colours moved into the setup once (2026-10-15), and the state file itself.
+// Project input, small renderers, and the state file itself.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { chmodSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
@@ -12,7 +12,7 @@ process.env.STATE_FILE = join(tmp, 'state.json');
 process.env.CLAUDE_DIR = join(tmp, 'claude');
 process.env.USAGE = 'off';
 process.env.NOTIFY = 'off';
-const { projectInput, movePeacock, termSummary, summarizeToolInput, toolResultSnippet } = await import('../server.mjs');
+const { projectInput, termSummary, summarizeToolInput, toolResultSnippet } = await import('../server.mjs');
 
 test('projectInput: a name and absolute folders, trimmed and deduplicated; errors for the rest', () => {
   const project = projectInput({ name: '  Fees  ', cwds: ['/a/b', '/a/b/', ' /c ', ''] }, { cwds: [] });
@@ -41,83 +41,6 @@ test('small renderers', () => {
   assert.match(summarizeToolInput('Bash', { command: 'ls -la' }), /ls -la/);
   assert.match(summarizeToolInput('Read', { file_path: '/a/b.txt' }), /b\.txt/);
   assert.equal(typeof toolResultSnippet({ type: 'tool_result', content: 'hello' }), 'string');
-});
-
-// A project's colour was Peacock's until 2026-10-15 — now the setup's, and the first boot since moves what Peacock said
-// there under each project's shown name, so the board keeps the colours it showed.
-test("movePeacock: each folder's Peacock colour under its project's name — the nearest settings file, comments seen through", () => {
-  const root = join(tmp, 'pc');
-
-  const put = (dir, text) => {
-    mkdirSync(join(root, dir, '.vscode'), { recursive: true });
-    writeFileSync(join(root, dir, '.vscode', 'settings.json'), text);
-  };
-
-  put('api', '{\n  // "peacock.color": "#00ff00",\n  "peacock.color": "#0000FF",\n}\n'); // the live key, not the commented one; a trailing comma
-  put('web', '{ "workbench.colorCustomizations": { "activityBar.background": "#123456" } }'); // Peacock's derived colour alone
-  put('plain', '{ "editor.tabSize": 2 }');
-  mkdirSync(join(root, 'api', 'apps', 'x'), { recursive: true });
-  mkdirSync(join(root, 'api', '.claude', 'worktrees', 'wt', '.vscode'), { recursive: true });
-
-  writeFileSync(
-    join(root, 'api', '.claude', 'worktrees', 'wt', '.vscode', 'settings.json'),
-    '{ "peacock.color": "#999999" }',
-  );
-
-  const cwds = [
-    join(root, 'api', '.claude', 'worktrees', 'wt'),
-    join(root, 'api'),
-    join(root, 'web'),
-    join(root, 'plain'),
-    join(root, 'api', 'apps', 'x'),
-    join(root, 'none'),
-  ];
-
-  const projs = { api: { abbr: 'A', color: '#ffffff' }, plain: { color: '#abcdef' }, other: { abbr: 'O' } };
-  const out = movePeacock(cwds, projs);
-
-  assert.deepEqual(out, {
-    api: { abbr: 'A', color: '#0000ff' }, // Peacock's won on the page, over the setup's; the folder before its worktree
-    web: { color: '#123456' },
-    x: { color: '#0000ff' }, // a folder below a repo wore the repo's
-    plain: { color: '#abcdef' },
-    other: { abbr: 'O' }, // nothing from Peacock: as they were
-  });
-
-  assert.equal(projs.api.color, '#ffffff', 'the setup handed in is not changed');
-  assert.equal(movePeacock(cwds, out), null, 'nothing new: nothing to write');
-  assert.equal(movePeacock([join(root, 'plain')], undefined), null);
-});
-
-test("the first boot moves Peacock's colours into the setup, and never again", { timeout: 60_000 }, async () => {
-  const { startTestServer } = await import('../lib/testserver.mjs');
-
-  const dir = tmpDir('peix-');
-  const cwd = join(tmpDir('peix-pc-'), 'shop');
-
-  mkdirSync(join(cwd, '.vscode'), { recursive: true });
-  writeFileSync(join(cwd, '.vscode', 'settings.json'), '{ "peacock.color": "#2f7fd8" }');
-  writeFileSync(join(dir, 'state.json'), JSON.stringify({ pinned: [cwd] })); // a folder the board knows
-  const srv = await startTestServer({ dir });
-
-  try {
-    const config = () => JSON.parse(readFileSync(join(dir, 'config.json'), 'utf8'));
-
-    assert.deepEqual(config().projects, { shop: { color: '#2f7fd8' } });
-    assert.match(JSON.parse(readFileSync(join(dir, 'state.json'), 'utf8')).peacockMoved, /^20\d\d-/);
-
-    assert.deepEqual(
-      (await srv.api('api/config')).body.projects,
-      { shop: { color: '#2f7fd8' } },
-      'the board paints it',
-    );
-
-    writeFileSync(join(cwd, '.vscode', 'settings.json'), '{ "peacock.color": "#000000" }');
-    await srv.restart();
-    assert.deepEqual(config().projects, { shop: { color: '#2f7fd8' } }, "read once: Peacock is no longer the board's");
-  } finally {
-    await srv.stop();
-  }
 });
 
 test(

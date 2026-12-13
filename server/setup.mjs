@@ -1,5 +1,5 @@
 // The setup, the user's CONFIG_FILE (2026-09-28): roots, quick, projects, jira, chat, lunch, themes — read, shaped
-// (cleanSetup), written, read again on a hand edit; Peacock's colours moved into it once (2026-10-15).
+// (cleanSetup), written, read again on a hand edit.
 import {
   chmodSync,
   mkdirSync,
@@ -11,14 +11,13 @@ import {
   statSync,
   writeFileSync,
 } from 'node:fs';
-import { basename, dirname, join, resolve } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 import { homedir } from 'node:os';
 import { CONFIG_FILE } from './env.mjs';
 import { chatReset } from './chat.mjs';
 import { folderCache, isDir } from './folders.mjs';
 import { jiraReset } from './jira.mjs';
 import { cleanLunch, lunchSetupChanged } from './lunch.mjs';
-import { projectDir } from './sessions.mjs';
 import { broadcast } from './sse.mjs';
 import { pinned, projects, sessions } from './state.mjs';
 
@@ -626,66 +625,7 @@ export function reloadConfig() {
   if (JSON.stringify(setup.lunch ?? null) !== lunchWas) lunchSetupChanged(lunchWas);
 }
 
-// ---- Peacock's colours, moved into the setup once (2026-10-15) ------------------------------------------------------
-// A project's colour was Peacock's until 2026-10-15 — the nearest .vscode/settings.json at or above a folder, stat'ed
-// every 3 s and written by the header's square — and the setup's only where Peacock gave none; now it is the setup's
-// alone (`projects[name].color`). The first boot since reads Peacock once for every folder the board knows and writes
-// what it finds into the setup under the project's shown name, over the setup's own (Peacock's won on the page), so a
-// board keeps the colours it showed; `peacockMoved` in the state file says it is done.
-const HOME = homedir();
-
-/** The text with its comments blanked to spaces, every offset kept: a key inside a comment is not read (2026-10-03: a
- *  commented-out colour won over the live one). A regex, not JSON.parse: settings.json allows comments and trailing
- *  commas. */
-const bareJsonc = txt =>
-  txt.replace(
-    /("(?:[^"\\\n]|\\.)*")|\/\/[^\n]*|\/\*[\s\S]*?\*\//g,
-    (match, str) => str ?? match.replace(/[^\n]/g, ' '),
-  );
-
-/** Peacock's colour for a folder: the nearest settings file at or above it, short of the home folder — "peacock.color",
- *  else the activity-bar colour Peacock derives from it. Null for none. */
-function peacockOf(cwd) {
-  for (let dir = cwd; dir && dir !== HOME && dir !== '/' && dir !== '.'; dir = dirname(dir)) {
-    let txt;
-
-    try {
-      txt = bareJsonc(readFileSync(join(dir, '.vscode', 'settings.json'), 'utf8'));
-    } catch {
-      continue;
-    }
-
-    const match =
-      txt.match(/"peacock\.color"\s*:\s*"(#[0-9a-fA-F]{6})/) ||
-      txt.match(/"activityBar\.background"\s*:\s*"(#[0-9a-fA-F]{6})/);
-
-    return match ? match[1].toLowerCase() : null;
-  }
-
-  return null;
-}
-
-/** The setup's projects with Peacock's colours in: each folder under its project's shown name (the summary's
- *  `project`), the folder itself before a worktree of it, the first colour found for a name. Null when nothing changes. */
-export function movePeacock(cwds, projs = {}) {
-  const out = { ...projs };
-  const named = new Set();
-  const own = cwd => (projectDir(cwd) === cwd ? 0 : 1);
-
-  for (const cwd of [...cwds].sort((left, right) => own(left) - own(right))) {
-    const name = basename(projectDir(cwd) || '');
-
-    if (!name || named.has(name)) continue;
-    const color = peacockOf(cwd);
-
-    if (!color) continue;
-    named.add(name);
-    if (out[name]?.color !== color) out[name] = { ...out[name], color };
-  }
-
-  return Object.keys(out).some(name => out[name] !== projs[name]) ? out : null;
-}
-
+/** Every folder the board knows: its chats', its named projects' and its pinned ones. */
 export function boardCwds() {
   const out = new Set();
 
