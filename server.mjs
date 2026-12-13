@@ -77,6 +77,7 @@ export {
 export { findTasks, pruneTasks, sweepTasks } from './server/tasks.mjs';
 export { AGENT_NAME, agentFront, agentsFor } from './server/terminals/chat-agents.mjs';
 export { TASK_NAME } from './server/terminals/launchers.mjs';
+export { steadyClaude } from './server/terminals/spawn.mjs';
 export { BOARD_ENV, terms, termSummary } from './server/terminals/terms.mjs';
 export { dayOf, noteSpan } from './server/today.mjs';
 export { doingOf, fold, noteTodos, noticeReset, stopOf, todoOf } from './server/transcript/fold.mjs';

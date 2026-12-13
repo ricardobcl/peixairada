@@ -1,0 +1,68 @@
+// A drawer's claude runs from one path whatever its version (2026-12-13, steadyClaude): macOS knows a bare binary by
+// its path, and Claude Code puts each version at its own, so each update was asked again for every folder. A clone at
+// the install's path with `current` for the version; Claude Code reads how it was installed off that path.
+import './env.mjs'; // first: server.mjs reads where its state lives as it is imported
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { mkdirSync, readFileSync, realpathSync, statSync, symlinkSync, unlinkSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { tmpDir } from '../lib/testserver.mjs';
+
+const { steadyClaude } = await import('../server.mjs');
+
+const MACHO = Buffer.from('cffaedfe', 'hex'); // MH_MAGIC_64, as an arm64 or x86_64 binary starts
+
+function binary(file, body) {
+  mkdirSync(join(file, '..'), { recursive: true });
+  writeFileSync(file, Buffer.concat([MACHO, Buffer.from(body)]), { mode: 0o755 });
+
+  return file;
+}
+
+test("a versioned claude is cloned to its install's path with the version as `current`, again for the next", async () => {
+  const dir = realpathSync(tmpDir('peix-steady-'));
+  const root = join(dir, 'state', 'bin', 'claude');
+  const link = join(dir, 'bin', 'claude');
+
+  mkdirSync(join(dir, 'bin'));
+  symlinkSync(binary(join(dir, 'Caskroom', 'claude-code', '2.1.311', 'claude'), 'one'), link);
+  const out = await steadyClaude(link, root);
+
+  assert.equal(out, join(root, dir, 'Caskroom', 'claude-code', 'current', 'claude'), 'still a Homebrew cask, by path');
+  assert.equal(readFileSync(out, 'utf8').slice(4), 'one');
+  assert.equal(statSync(out).mode & 0o777, 0o755);
+  const first = statSync(out).ino;
+
+  assert.equal(await steadyClaude(link, root), out);
+  assert.equal(statSync(out).ino, first, 'the same binary is not cloned again');
+
+  // brew upgrade: the link moves to the next version's folder, and the clone is replaced where it stands
+  unlinkSync(link);
+  symlinkSync(binary(join(dir, 'Caskroom', 'claude-code', '2.1.332', 'claude'), 'two, longer'), link);
+  assert.equal(await steadyClaude(link, root), out, 'the path macOS knows it by');
+  assert.equal(readFileSync(out, 'utf8').slice(4), 'two, longer');
+  assert.notEqual(statSync(out).ino, first, 'renamed over: a claude running the old one keeps its file');
+
+  // the native installer's file is named by its version
+  const native = binary(join(dir, '.local', 'share', 'claude', 'versions', '2.1.332'), 'native');
+
+  assert.equal(await steadyClaude(native, root), join(root, dir, '.local', 'share', 'claude', 'versions', 'current'));
+});
+
+test('what has no version in its path, is no binary or is not there runs as it is', async () => {
+  const dir = realpathSync(tmpDir('peix-steady-'));
+  const root = join(dir, 'state', 'bin', 'claude');
+  const plain = binary(join(dir, 'bin', 'claude'), 'one');
+  const script = join(dir, 'mise', 'installs', 'claude', '2.1.311', 'bin', 'claude');
+
+  mkdirSync(join(script, '..'), { recursive: true });
+  writeFileSync(script, '#!/usr/bin/env node\n', { mode: 0o755 });
+
+  assert.equal(await steadyClaude(plain, root), plain);
+  assert.equal(await steadyClaude(script, root), script, 'a script answers as its interpreter, beside its files');
+
+  assert.equal(
+    await steadyClaude(join(dir, 'nowhere', '1.0.0', 'claude'), root),
+    join(dir, 'nowhere', '1.0.0', 'claude'),
+  );
+});

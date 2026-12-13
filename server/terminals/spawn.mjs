@@ -3,15 +3,21 @@
 import { createHash } from 'node:crypto';
 import {
   closeSync,
+  constants,
   existsSync,
   mkdirSync,
   openSync,
   readdirSync,
   readFileSync,
+  readSync,
+  realpathSync,
   renameSync,
+  statSync,
   unlinkSync,
+  utimesSync,
   writeFileSync,
 } from 'node:fs';
+import { copyFile } from 'node:fs/promises';
 import { basename, dirname, join, sep } from 'node:path';
 import { userInfo } from 'node:os';
 import { execFileSync, spawn } from 'node:child_process';
@@ -113,6 +119,94 @@ async function buildDisclaim() {
   }
 
   return out;
+}
+
+// …and from one path (2026-12-13). tccd knows a bare binary by its path ("identifier <path>, type: 1" in its log), and
+// every Claude Code version has a path of its own (Caskroom/claude-code/<version>/claude,
+// ~/.local/share/claude/versions/<version>): each update was a new app to macOS, asked again for every folder, the
+// microphone and whatever its Chromes do. A grant also holds the signer, which every version shares, so a copy of the
+// binary at one path keeps them all. The copy is a clone (APFS: no space, no time), refreshed when the binary changes;
+// a running claude keeps the file it started from. Its path is the install's with `current` for the version, because
+// Claude Code reads how it was installed off its own path: a Homebrew one (`/Caskroom/`) never updates itself.
+// Only a Mach-O is cloned: a script's grants are its interpreter's, and it needs the files beside it.
+const VERSION_PART = /^v?\d+\.\d+(\.\d+)?([-+.][\w.-]*)?$/;
+const MACHO = new Set(['cffaedfe', 'cefaedfe', 'cafebabe', 'bebafeca']);
+let steadying = null;
+
+export async function steadyClaude(bin, root = join(dirname(STATE_FILE), 'bin', 'claude')) {
+  let real;
+  let from;
+
+  try {
+    real = realpathSync(bin);
+    from = statSync(real);
+  } catch {
+    return bin; // not there to clone: the spawn says so
+  }
+
+  const steady = real
+    .split('/')
+    .map(part => (VERSION_PART.test(part) ? 'current' : part))
+    .join('/');
+
+  if (steady === real || !isMachO(real)) return bin; // a path no update changes, or no binary to clone
+  const out = join(root, steady);
+
+  try {
+    const have = statSync(out);
+
+    if (have.size === from.size && Math.abs(have.mtimeMs - from.mtimeMs) < 1) return out;
+  } catch {
+    // not cloned yet
+  }
+
+  steadying ??= cloneClaude(real, from, root, out).finally(() => {
+    steadying = null;
+  });
+
+  return steadying;
+}
+
+function isMachO(file) {
+  const head = Buffer.alloc(4);
+  let fd;
+
+  try {
+    fd = openSync(file, 'r');
+    readSync(fd, head, 0, 4, 0);
+  } catch {
+    return false;
+  } finally {
+    if (fd !== undefined) closeSync(fd);
+  }
+
+  return MACHO.has(head.toString('hex'));
+}
+
+async function cloneClaude(real, from, root, out) {
+  const tmp = `${out}.${process.pid}`;
+
+  try {
+    privateDir(root);
+    mkdirSync(dirname(out), { recursive: true });
+    await copyFile(real, tmp, constants.COPYFILE_FICLONE);
+    utimesSync(tmp, from.atime, from.mtime); // what tells the clone from the next version's binary
+    renameSync(tmp, out);
+
+    return out;
+  } catch (error) {
+    console.error(
+      `[peixairada] a drawer's claude runs from ${tildePath(real)}, and macOS asks it again after each update: ${errText(error)}`,
+    );
+
+    try {
+      unlinkSync(tmp);
+    } catch {
+      // never made
+    }
+
+    return real;
+  }
 }
 
 /**
@@ -296,7 +390,7 @@ async function startTerm({
     id,
     sessionId: sessionId || (!shell && !editor && !task && newId) || null,
     cwd,
-    bin,
+    bin: disclaim ? await steadyClaude(bin) : bin, // the path macOS knows it by (see steadyClaude)
     args,
     shell,
     editor,
