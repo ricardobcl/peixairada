@@ -105,22 +105,10 @@
   .gsep.lane .lc {
     transition: none;
   } /* a lane's caret turns at once (its head kept since 2026-11-01; the lane itself folds at once: drawCards reads REDUCED) */
-  .card.working::before,
-  .card.watching::before {
-    animation: none;
-    background: var(--lit);
-  }
   .agr[data-st='run'] > .agd::before {
     animation: none;
     border-color: var(--glow, var(--working));
   } /* an agent's arc: a whole circle, still */
-  :root[data-layout='sidebar'] #sessions[data-clauding='arc'] #slist .card.working:not(.asking) .top > .wkarc {
-    animation: none;
-    border-color: var(--lift);
-  } /* While Claude works, the arc beside the project: a whole circle, still (2026-11-25) */
-  :root[data-layout='sidebar'] #sessions[data-clauding='arc'] #slist .card.working.active:not(.asking) .top > .wkarc {
-    border-color: #fff;
-  }
   .agcar {
     transition: none;
   }
@@ -140,11 +128,11 @@
   #cdghost {
     transition: none;
   } /* a card in the hand: nothing comes up (cdLift and cdEnd read REDUCED) */
-  :root[data-layout='sidebar'] #slist .card:is(.working, .watching):not(.asking) > .rg::before,
-  :root[data-layout='sidebar'] #slist .card.heard:is(.working, .watching):not(.asking) > .rg::before {
+  :root[data-layout='sidebar'] #slist .card.watching:not(.working, .asking) > .rg::before,
+  :root[data-layout='sidebar'] #slist .card.heard.watching:not(.working, .asking) > .rg::before {
     animation: none;
-    background: var(--lit);
-  } /* the sidebar's ring, or its edge's light: its light, still, all round */
+    background: var(--watch);
+  } /* a monitor's light, still, all round */
   .card.asking {
     border-color: var(--needs);
     box-shadow:

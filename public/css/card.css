@@ -161,108 +161,16 @@
 .card.black .top .repo {
   color: var(--ink);
 }
-/* Claude at work: a light runs round the card's edge. A conic gradient on a square pseudo-element bigger than
-     the card, turned by a transform — the one kind of motion a browser runs off its main thread: Chrome's compositor
-     thread, Core Animation under WebKit (2026-09-27; before, the gradient's start angle was a registered property
-     animated in place — repainted on the main thread every frame, so it froze with every transcript render and cost
-     ~7 % of a core for three clauding cards). The ::after is a cover in the card's own background 3 px in, so only
-     the edge of the turning square shows; the card's overflow clips the rest and the border stays on top. Both sit at
-     z-index -1 in the card's own stacking context (isolation: isolate on .card): above its background, under its
-     content. The square is 160 % of the card's width, so its corners stay past the card's while the card is no
-     taller than 1.25 × its width — no card is.
-     Since 2026-09-21 it is one mechanism with four readings: --lit is what
-     runs, --seg how much of the edge one light owns (100 % / the number of lights — one per sub-agent), --spins how
-     fast. Clauding is the project's colour, lifted (--glow); watching is one light in the watch colour, slowly,
-     because nothing is waiting on you; asking has no ring at all — the border itself blinks red, the one signal that is not motion
-     around the edge, because a question is the one state that is *stopped*.
-     The order of the three rules is their priority: work beats a monitor, a question beats both.
-     Every card is rebuilt on every SSE update and a CSS animation starts over on a new node, so phaseAnims() (in the
-     script) puts every ring at start time 0 on the document clock after each render: the new light is where the old
-     one was. */
-/* A ring is the light and a glow round it, no edge (2026-10-11, afternoon; a 1 px line of it and its track in the
-     colour before): the colour round the border is the open card's alone. A question keeps its red line. */
-.card.working,
-.card.watching {
-  box-shadow: 0 0 24px -2px color-mix(in srgb, var(--lit) 50%, transparent);
-}
-.card.asking {
-  box-shadow:
-    0 0 0 1px color-mix(in srgb, var(--lit) 45%, transparent),
-    0 0 18px color-mix(in srgb, var(--lit) 35%, transparent);
-}
-/* On the border, not inside it (2026-09-29): the card's overflow clips at its padding box, so the light ran 3 px
-     inside the 2 px edge. A card with a ring has no border — its padding takes the 2 px, so nothing inside moves — and
-     the cover stands 2 px in: the band the light runs in is where the border was, and what it runs on is the border's
-     colour (--track). */
-.card:is(.working, .watching):not(.asking) {
-  border-width: 0;
-  padding: 10px 12px 9px;
-}
-.card.active:is(.working, .watching) {
-  outline-width: 1px;
-  outline-offset: 0;
-} /* the open card's edge outside the band, not over it */
-.card.working::before,
-.card.watching::before {
-  content: '';
-  position: absolute;
-  z-index: -1;
-  left: 50%;
-  top: 50%;
-  width: 160%;
-  aspect-ratio: 1;
-  margin: -80% 0 0 -80%;
-  pointer-events: none;
-  background: repeating-conic-gradient(
-    var(--track) 0 calc(var(--seg) * var(--tail, 0.45)),
-    var(--lit) calc(var(--seg) * 0.92),
-    var(--track) var(--seg)
-  );
-  animation: ring var(--spins, 1.4s) linear infinite;
-}
-.card.working::after,
-.card.watching::after {
-  content: '';
-  position: absolute;
-  z-index: -1;
-  inset: 2px;
-  background: inherit;
-  pointer-events: none;
-}
-.card.watching {
-  --lit: var(--watch);
-  --seg: 100%;
-  --spins: 6s;
-  --track: transparent;
-}
-/* The clauding light is the colour lifted towards white (2026-10-02): the colour itself, on a track of the colour, went
-     round a dark one — a navy — unseen. In OKLCH, 85 % of the way from its lightness to white, hue and chroma kept, so
-     every light is lighter than the edge it runs on, a dark colour's by far. --ring (white on a dark black card) wins. */
+/* The light a card wears (2026-10-02): its colour lifted towards white — in OKLCH, 85 % of the way from its lightness to
+     white, hue and chroma kept, so a dark colour's (a navy) still shows; --ring (white on a dark black card) wins. The
+     reply landing flares in it, and a card located sweeps in it. */
 .card {
   --glow: var(--ring, oklch(from var(--repo, var(--working)) calc(l + (1 - l) * 0.85) c h));
 }
-/* Every variable of the ring is set in every rule: a card can be two of these at once (clauding *and* watching is
-     the ordinary case for a chat running a monitor), and what the later rule leaves unsaid the earlier one keeps —
-     which had the work light running at the monitor's sixth of the speed. A lap in 4 s (2026-11-25, round XXVI's R1;
-     1.4 s before): the state that wants nothing of you was quicker than a question's ping. */
-.card.working {
-  --lit: var(--glow);
-  --seg: calc(100% / var(--lights, 1));
-  --spins: 4s;
-  --track: transparent;
-  --tail: 0.62;
-}
-.card.working.active {
-  --track: color-mix(in srgb, var(--lift) 85%, var(--line));
-  --tail: 0.45;
-} /* the open card's edge, the light running on it */
-/* A question is the one state that is *stopped*, so it gets the one signal that is not motion around the edge
-     (2026-09-22): no ring at all. Its border is red, and since 2026-10-09 (the studies' M2, Sonar; the border blinking
-     on and off before) pings leave it: two outlines of it, half a beat apart, growing out from the card and fading —
-     a transform and an opacity, the compositor's; the card lets them out (overflow: visible — it has no ring to clip). */
+/* A question is the one state that is *stopped*, so it gets the one signal that is not motion round the edge
+     (2026-09-22): pings leave its red line (2026-10-09, the studies' M2, Sonar) — two outlines of it, half a beat apart,
+     growing out from the card and fading, a transform and an opacity, the compositor's; the card lets them out. */
 .card.asking {
-  --lit: var(--needs);
-  --seg: 100%;
   border-color: var(--needs);
   overflow: visible;
 }
@@ -314,11 +222,6 @@
 .card.heard {
   animation: heard 0.5s ease-out backwards;
   animation-delay: var(--heard-delay, 0ms);
-}
-.card.heard:is(.working, .watching)::before {
-  animation:
-    ring var(--spins, 1.4s) linear infinite,
-    ringin 0.5s ease-out backwards;
 }
 @keyframes ringin {
   from {

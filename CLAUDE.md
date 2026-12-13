@@ -218,9 +218,8 @@ node scripts/team-probe.mjs [min]   # a teammate's kind wrong in Space: the spaw
   never `display`.
 * **Every animation has a line in the one `@media (prefers-reduced-motion: reduce)` block** at the end of the CSS,
   and in `reduced-motion.mjs` if it shows a state.
-* **The card ring** (`.card > .rg`; its `::before` a conic gradient turned by `transform`) reads `--lit`, `--seg`,
-  `--lights` and `--spins`. The three state rules (clauding, watching, asking) are in priority order, and each sets
-  every variable. → `card-signals.mjs`, `card-ring.mjs`
+* **A monitor's light is the one ring** (`.card.watching > .rg`, a conic `::before` turned by `transform`); a row at
+  work says it by its glyph. → `card-signals.mjs`, `card-ring.mjs`
 * **A hidden list is `display: none`**, so no card animates. Whatever narrows the list shows it (`showList`).
 
 ### Style

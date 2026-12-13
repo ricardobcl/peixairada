@@ -1,7 +1,7 @@
 // Reduced motion (2026-09-27, night): with the system asking for less motion, the board still says everything the
 // motion said — a still glyph for a clauding row, a steady red border for a question, the dots still, no slides in
 // the list, a dialog that fades without moving. The media feature is emulated over CDP, which matchMedia sees too, so
-// both the CSS block and drawCards' REDUCED are under test; then it is lifted, and the ring turns again.
+// both the CSS block and drawCards' REDUCED are under test; then it is lifted, and the glyph turns again.
 import { spawn } from 'node:child_process';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
@@ -16,11 +16,11 @@ const read = ctx =>
   ctx
     .evaluate(
       `JSON.stringify((() => {
-  const w = document.querySelector('#slist > .card.working > .rg'), a = document.querySelector('#slist > .card.asking'), pix = document.querySelector('#log > .presence .pix svg');
+  const w = document.querySelector('#slist > .card.working .trow'), a = document.querySelector('#slist > .card.asking'), pix = document.querySelector('#log > .presence .pix svg');
   const anim = (el, pseudo) => el ? getComputedStyle(el, pseudo).animationName : null;
   return {
     matches: matchMedia('(prefers-reduced-motion: reduce)').matches,
-    ring: anim(w, '::before'), ringBg: w ? getComputedStyle(w, '::before').backgroundImage : null,
+    ring: anim(w, '::before'),   // a row at work: its state glyph turning (Graphite's, 2026-12-13; a ring round the row before)
     blink: anim(a, '::before'), border: a ? getComputedStyle(a).boxShadow : null,   // the sidebar's ring is .rg's, its red line a box-shadow (2026-11-01)
     pix: anim(pix), dialog: getComputedStyle(document.querySelector('#pick')).transform,
     // the small motions of 2026-10-11 that say a state: the shimmer on clauding, the status bar's fish wagging — the
@@ -81,10 +81,10 @@ export default async function (ctx) {
       what: 'the clauding chat open, its presence line',
     });
 
-    // as it is: the ring turns, the question blinks, the spinner runs
+    // as it is: the glyph turns, the question pings, the spinner runs
     out.full = await read(ctx);
     ctx.assert.equal(out.full.matches, false, 'no reduced motion to start with');
-    ctx.assert.equal(out.full.ring, 'ring', 'the clauding card runs its ring');
+    ctx.assert.equal(out.full.ring, 'ring', 'the clauding row turns its glyph');
     ctx.assert.equal(out.full.blink, 'sonar', 'the asking card pings (2026-10-09; it blinked before)');
     ctx.assert.equal(out.full.pix, 'pix', 'the spinner steps its frames');
 
@@ -104,8 +104,7 @@ export default async function (ctx) {
     });
 
     out.reduced = await read(ctx);
-    ctx.assert.equal(out.reduced.ring, 'none', 'the ring stands still');
-    ctx.assert.equal(out.reduced.ringBg, 'none', "…as a steady edge in the light's colour, not a turning gradient");
+    ctx.assert.equal(out.reduced.ring, 'none', 'the glyph stands still');
     ctx.assert.equal(out.reduced.blink, 'none', 'the question stops pinging');
     const red = /rgba?\((\d+), (\d+), (\d+)/.exec(out.reduced.border || ''); // the theme's red, fitted to the list's ground
 
@@ -125,23 +124,6 @@ export default async function (ctx) {
 
     ctx.assert.equal(out.reduced.heads, 0, 'nor the heads');
 
-    // While Claude works (2026-11-25): Graphite's glyph says it whatever is picked, the arc beside the project hidden,
-    // and the glyph stands still
-    ctx.assert.equal(
-      await ctx.evaluate(
-        `getComputedStyle(document.querySelector('#slist > .card.working .trow'), '::before').animationName`,
-      ),
-      'none',
-      'the working row’s glyph stands still',
-    );
-
-    const arcAt = look =>
-      ctx.evaluate(`(s => { s.value = ${JSON.stringify(look)}; s.dispatchEvent(new Event('change', { bubbles: true }));
-      const a = document.querySelector('#slist > .card.working .top > .wkarc'); return a ? (getComputedStyle(a).display === 'none' ? 'hidden' : 'shown') + ' ' + getComputedStyle(a).animationName : 'none'; })(document.querySelector('#claudingLook'))`);
-
-    out.reduced.arc = await arcAt('arc');
-    ctx.assert.equal(out.reduced.arc, 'hidden none', 'the arc picked: hidden, still');
-    await arcAt('ring');
     await ctx.shot('reduced');
 
     // the list puts a card in place rather than sliding it: Ready one ticked done moves without a move recorded
@@ -159,7 +141,7 @@ export default async function (ctx) {
     out.moves = (await ctx.peix('motion()')).slice(n0).filter(move => ['flip', 'enter', 'leave'].includes(move.kind));
     ctx.assert.deepEqual(out.moves, [], 'nothing slid, faded or folded');
 
-    // lifted: the ring turns again
+    // lifted: the glyph turns again
     await reduce(ctx, false);
 
     await ctx.waitFor(`!matchMedia('(prefers-reduced-motion: reduce)').matches`, {
@@ -167,7 +149,7 @@ export default async function (ctx) {
     });
 
     out.back = await read(ctx);
-    ctx.assert.equal(out.back.ring, 'ring', 'the ring turns again');
+    ctx.assert.equal(out.back.ring, 'ring', 'the glyph turns again');
     ctx.assert.equal(out.back.blink, 'sonar', 'and the question pings');
   } finally {
     for (const child of sleeps) child.kill();

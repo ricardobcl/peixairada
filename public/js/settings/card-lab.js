@@ -51,12 +51,6 @@ const CARD_PARTS = [
 
 const clab = { on: false, made: false };
 
-const CLAUDING = {
-  ring: 'A lap every 4 s, one light per agent',
-  arc: 'Turning beside the project’s name, nothing round the card',
-  still: 'Nothing moves: the edge in the project’s colour',
-};
-
 function applyCards() {
   if (!CARD_SIZES.includes(prefs.cards)) prefs.cards = 'compact';
 
@@ -79,12 +73,6 @@ function applyCards() {
   $('#cardsEven').checked = !!prefs.cardsEven;
   $('#sessions').toggleAttribute('data-snipone', !!prefs.cardsSnipOne);
   $('#cardsSnipOne').checked = !!prefs.cardsSnipOne;
-  // While Claude works (2026-11-25, round XXVI's R1, M1 and S1): the ring, an arc beside the project or a still edge —
-  // CSS alone, by the list's data-clauding, a working card's markup carrying the arc whichever is picked
-  if (!CLAUDING[prefs.clauding]) prefs.clauding = 'ring';
-  $('#sessions').dataset.clauding = prefs.clauding;
-  $('#claudingLook').value = prefs.clauding;
-  $('#claudingSay').textContent = CLAUDING[prefs.clauding];
 
   // the settings: the size picked and what it carries, and its two switches under it — off, with why, where they do nothing
   for (const button of document.querySelectorAll('#cardsSize [data-v]')) {
@@ -373,13 +361,6 @@ $('#cardsSize').addEventListener('click', event => {
 $('#cardsEven').addEventListener('change', event => setCardSwitch('cardsEven', event.target.checked));
 
 $('#cardsSnipOne').addEventListener('change', event => setCardSwitch('cardsSnipOne', event.target.checked));
-
-$('#claudingLook').addEventListener('change', event => {
-  prefs.clauding = event.target.value;
-  savePrefs();
-  applyCards();
-  phaseAnims(true); // an arc shown now turns with every other ring
-});
 
 // Merged and closed PRs off the squares (2026-12-07; matrixPrs): what the pick does, said under it; a change draws the
 // cards, the header and its PR list again
