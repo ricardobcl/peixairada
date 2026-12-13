@@ -63,7 +63,6 @@ const RAIL = [
     'altcmd',
     'skills',
   ],
-  ['New chat · ⌥⌘N', '<path d="M8 3.200v9.600M3.200 8h9.600"/>', 'KeyN', 'altcmd', ''],
   [
     'Find a chat · ⌥⌘K',
     '<circle cx="7" cy="7" r="4.300"/><path d="m10.300 10.300 3.200 3.200"/>',
@@ -338,6 +337,9 @@ function barHtml() {
   const count = barCount();
   const display = `<button type="button" class="gbb" data-bar="display" title="Display — how a chat is drawn in the list" aria-label="Display" aria-haspopup="menu">${railIcon(GLYPH.display)}</button>`;
 
+  // a new chat is the list's, as a new skill is Skills' (2026-12-13: it was a place on the rail)
+  const add = `<button type="button" class="gbb new" data-bar="new" title="New chat — the project in view first · ⌥⌘N" aria-label="New chat">${railIcon(GLYPH.plus)}</button>`;
+
   const view = viewNow();
   const saved = viewAt();
   const project = viewProject(view.project);
@@ -355,7 +357,7 @@ function barHtml() {
     (view.filter ? gChip('filter', FILTERS[view.filter].name, '', FILTERS[view.filter].tip) : '') +
     (view.person ? gChip('person', `@${view.person}`, '', 'Chats whose PRs this person had a hand in') : '');
 
-  return `<b class="gbt">${saved >= 0 ? esc(prefs.gViews[saved].name) : 'Chats'}</b><span class="gbn">${count}</span><span class="gchips">${chips}<button type="button" class="gbb add" data-bar="add" title="Narrow the list" aria-haspopup="menu">${railIcon(GLYPH.plus)}Filter</button>${chips && saved < 0 ? '<button type="button" class="gbb" data-bar="save" title="Keep these filters as a view on the rail">Save view</button>' : ''}</span><span class="grow"></span>${display}`;
+  return `<b class="gbt">${saved >= 0 ? esc(prefs.gViews[saved].name) : 'Chats'}</b><span class="gbn">${count}</span><span class="gchips">${chips}<button type="button" class="gbb add" data-bar="add" title="Narrow the list" aria-haspopup="menu">${railIcon(GLYPH.plus)}Filter</button>${chips && saved < 0 ? '<button type="button" class="gbb" data-bar="save" title="Keep these filters as a view on the rail">Save view</button>' : ''}</span><span class="grow"></span>${display}${add}`;
 }
 
 function filterMenu(anchor) {
@@ -481,6 +483,7 @@ document.getElementById('gbar').addEventListener('click', event => {
     savePrefs();
     renderBoard();
   } else if (act === 'project') runHotkey('KeyP', 'altcmd');
+  else if (act === 'new') runHotkey('KeyN', 'altcmd');
   else if (act === 'filter' || act === 'person' || act === 'add') filterMenu(el);
   else if (act === 'save') {
     prefs.gViews = [...(prefs.gViews || []), { ...viewNow(), name: viewName(viewNow()) }];

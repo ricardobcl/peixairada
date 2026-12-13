@@ -172,7 +172,7 @@ turn —, whether Claude picks it or only you type it, the agents that preload i
 chat's context; the four states (on, name only, `/` only, off) set it for the project, in its
 `.claude/settings.local.json` — the file Claude Code's `/skills` writes. **Cost** shows each folder's listing against
 Claude Code's budget; **Gallery**, what the marketplaces you added offer, with what each plugin brings — installing is a
-chat that runs `claude plugin install`, so you see it. **New** makes one: described, and a chat writes it with
+chat that runs `claude plugin install`, so you see it. **＋** makes one: described, and a chat writes it with
 skill-creator; from a chat, which a new chat reads to draft one (a card's menu and the chat's ··· have *Make a skill
 from it*); or blank, its folder and SKILL.md in the project or in yours, opened to write. A copy or a move home is a
 chat you watch. A skill used shows as a line in the transcript, its page a click away; Graphite's properties list the
@@ -299,7 +299,7 @@ in, so a story reaches it through the Slack channel, as a colleague's screenshot
 | ⌥⌘B | hide the chat list, and show it again |
 | ⌥⌘L | the launcher: chats, projects, PRs, tickets, actions, switches |
 | ⌥⌘D · ⌥⌘0 | this chat's changes · home |
-| ⌥⌘A | Skills, in the chat list's place: every skill your chats can reach, by where it lives · its page, its state here, the chats that used it · Cost, Gallery, New · esc or again, back to the chat |
+| ⌥⌘A | Skills, in the chat list's place: every skill your chats can reach, by where it lives · its page, its state here, the chats that used it · Cost, Gallery, ＋ a new one · esc or again, back to the chat |
 | ⌥⌘X | Space, in the chat list's place: every chat as a node of its agents, filtered by state · ★ in a node's corner (or F) puts it first, with its own chip on top · ✓ in its other corner (or D) ticks it done · a pill on its edge counts its open PRs, pointed at their list, a click opens one beside the chat · ⌘F finds a chat by title, folder, agents or PRs · a node asking you has a pill: its question and answers open from it, a number or a click answers · right-click a node for the card's menu · its title, pointed at, its chat's card · a quiet one fades, its age beside its folder · tied chats joined by a line · State, Project or Last word on top lays the nodes out · in ⌘F, `is:ready`, `pr:changes`, `@security`, `#storefront` are filters · the arrows go by the grid · ⇧-click or ⇧-arrows choose several, a bar ticks, stars or mutes them · the pointer on an agent shows its card · Settings › Space: its switch (it has no button), the sky, its falling stars, planets and comets, the card, the pods · a click opens the chat on the right, its × closes it · ⌘+ ⌘− zoom the nodes · ⌥⌘B back to the list |
 | ⌥⌘M | lunch: today's menus, on a chalkboard |
 | ⌥⌘Y | the theme |

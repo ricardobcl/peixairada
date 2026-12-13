@@ -5,7 +5,8 @@
 // Display menu pressing the settings' own controls and staying up; a chat's checklist from its transcript in its glyph
 // and its properties; and none of it under another theme. After its reviews, the same day: a muted chat is in no
 // count; Chats is every chat and shows the list; Undo gives back a chat still running, pulls no one back who went
-// elsewhere and has its line when the ticked card stood alone; the glyph is still under reduced motion.
+// elsewhere and has its line when the ticked card stood alone; the glyph is still under reduced motion. A new chat is
+// the bar's +, no place on the rail (2026-12-13).
 import { randomUUID } from 'node:crypto';
 import { appendFileSync } from 'node:fs';
 import { chat, endBoard, kit, PAGE } from '../readme/board.mjs';
@@ -48,7 +49,6 @@ export default async function (ctx) {
       'Home',
       'Chats',
       'Skills',
-      'New chat',
       'Find a chat',
       'The chat list',
       'The open chat’s properties',
@@ -213,6 +213,17 @@ export default async function (ctx) {
     await press('#rail [data-place="chats"]');
     ctx.assert.equal(await run(`document.querySelector('#main').classList.contains('lhide')`), false, 'and no toggle');
     await ctx.settle();
+
+    // a new chat is the list's +, last in its bar, as a new skill is Skills' (2026-12-13)
+    ctx.assert.equal(await run(`document.querySelector('#gbar > button:last-child').dataset.bar`), 'new');
+    await press('#gbar [data-bar="new"]');
+
+    await ctx.waitFor(
+      `document.querySelector('#pick').open && document.querySelector('#pickq').placeholder.startsWith('New chat')`,
+      { what: 'the new chat’s picker, from the bar' },
+    );
+
+    await run(`document.querySelector('#pick').close()`);
 
     // Done · Undo: the chat comes back as it was — still running
     const live = await run(
