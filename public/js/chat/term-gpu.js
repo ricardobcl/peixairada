@@ -65,7 +65,7 @@ function termGpuSay() {
     ? 'This browser has no WebGL 2 — the drawers are drawn as text'
     : prefs.termGpu && gpu.lost
       ? 'The GPU let one go — that drawer is drawn as text until the board is opened again'
-      : 'Lighter on the Mac while Claude writes, and its boxes join up, for some 40 MB more a terminal';
+      : 'On at first: lighter on the Mac while Claude writes, and its boxes join up. Off for a font with no file in the Fonts folders (the GPU draws a stand-in, its icons blank), for some 40 MB less a terminal, or if a drawer tears';
 }
 
 $('#termGpu').addEventListener('change', event => {

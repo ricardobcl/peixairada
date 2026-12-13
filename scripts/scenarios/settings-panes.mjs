@@ -131,7 +131,13 @@ export default async function (ctx) {
 
   await find('memory');
   out.meters = await look();
-  ctx.assert.deepEqual(out.meters.rows, ['Show in the status bar'], "a row found by its controls' words");
+
+  ctx.assert.deepEqual(
+    out.meters.rows,
+    ['Show in the status bar', 'Draw on the GPU'],
+    "a row found by its controls' words, and the GPU's by its reasons",
+  );
+
   await find('key');
   out.key = await look();
 

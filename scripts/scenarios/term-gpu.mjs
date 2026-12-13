@@ -63,6 +63,12 @@ export default async function (ctx) {
   ctx.assert.deepEqual(await gpus(), [true, false], 'on at first');
   ctx.assert.equal(await ctx.evaluate(`document.querySelector('#termGpu').checked`), true, 'and the switch says so');
 
+  ctx.assert.match(
+    await say(),
+    /^On at first: .*font with no file.*40 MB less.*tears$/,
+    'and why one would turn it off',
+  );
+
   // off: as text
   await flip();
   ctx.assert.equal((await ctx.peix('prefs()')).termGpu, false, 'kept');
