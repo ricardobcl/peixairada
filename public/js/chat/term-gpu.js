@@ -1,4 +1,4 @@
-// ---- the drawers drawn on the GPU (2026-12-12): Settings › Terminal › Draw on the GPU, off at first -----------------
+// ---- the drawers drawn on the GPU (2026-12-12): Settings › Terminal › Draw on the GPU, on at first (2026-12-13) -----
 // xterm's own renderer writes each row into the page as text, which WebKit lays out anew at every repaint — 10 ms of a
 // frame for a full screen while Claude streams, against 2 with its WebGL addon. What that costs: some 40 MB more a
 // terminal, a cell cut to whole device pixels, so another number of columns, and no text of it in the page (screenRows).

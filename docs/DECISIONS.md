@@ -31,9 +31,9 @@ the repo.
 - (2026-12-12) Graphite, the board's tooltip box, About and Skills were not looked at in the app, nor by `npm run
   perf`. A disabled button keeps the system's tooltip (it gets no pointer events).
 
-- (2026-12-12) The drawers on the GPU are off at first, to be tried on real work before they are the default. Open: what
-  a real crash of WebKit's GPU process does (only a context lost by hand is tested), and a drawer whose context was lost
-  stays as text until a reload, on purpose: a retry at once would take another's.
+- (2026-12-12) The drawers on the GPU: what a real crash of WebKit's GPU process does is untested (only a context lost by
+  hand is), and a drawer whose context was lost stays as text until a reload, on purpose: a retry at once would take
+  another's.
 - (2026-12-05) Opening a long chat for the first time reads its whole transcript; reading the tail first is still to do.
 - (2026-12-03) A theme of your own can't hold the hand-set tokens some built-ins use (Softened, Flashbang, Black), so a
   duplicate of one loses them.
@@ -248,6 +248,9 @@ the repo.
 
 ## Standing decisions
 
+- (2026-12-13) The drawers are drawn on the GPU at first (`termGpu`), and turned on once on a board saved before
+  (`gpuOn`), which held it off whether turned or not; after that the switch is the user's. Scenarios run as text unless
+  `TERM_GPU=1`, the harness naming the renderer either way.
 - (2026-12-13) Agents live in Skills, a tab beside its skills, with no key and no rail glyph of their own. The board
   never writes an agent setting: an off switch (an `Agent(name)` deny rule) and a folder's default `agent` are shown,
   and changed by hand or by a chat.

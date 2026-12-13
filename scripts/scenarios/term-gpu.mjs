@@ -1,10 +1,17 @@
 // The drawers drawn on the GPU (2026-12-12; Settings › Terminal › Draw on the GPU, term-gpu.js), on a software one here.
-// What this keeps honest: off at first; the switch takes the drawers open and the ones opened after, each refitted to
-// its new cells and drawing what its screen holds; a context lost and given back draws again, with the half that shares
-// its glyphs; one lost for good leaves its drawer drawn as text, whole and fitted, and the others be; no more than eight
-// are on it, whatever the tiles; the choice outlives a reload; and a browser with no
-// WebGL 2 keeps the text and says so.
-export const meta = { server: true, fake: true, fixture: 'auto', gl: true, prefs: { termGpu: false } };
+// What this keeps honest: on at first (2026-12-13), and on once on a board saved with it off before, the switch yours
+// after; the switch takes the drawers open and the ones opened after, each refitted to its new cells and drawing what
+// its screen holds; a context lost and given back draws again, with the half that shares its glyphs; one lost for good
+// leaves its drawer drawn as text, whole and fitted, and the others be; no more than eight are on it, whatever the
+// tiles; the choice outlives a reload; and a browser with no WebGL 2 keeps the text and says so.
+// The harness names the renderer (scenario.mjs); undefined here is no name at all, so the page's own default stands.
+export const meta = {
+  server: true,
+  fake: true,
+  fixture: 'auto',
+  gl: true,
+  prefs: { termGpu: undefined, gpuOn: undefined },
+};
 
 const GL = half => `document.querySelector('#termBody${half ? 'B' : ''} .xterm-screen canvas:not(.xterm-link-layer)')`;
 
@@ -53,7 +60,13 @@ export default async function (ctx) {
   await ctx.openChat(chat.id);
   await ctx.key('KeyC'); // ⌥⌘C: the claude here
   await ctx.waitPrompt();
-  ctx.assert.deepEqual(await gpus(), [false, false], 'off at first');
+  ctx.assert.deepEqual(await gpus(), [true, false], 'on at first');
+  ctx.assert.equal(await ctx.evaluate(`document.querySelector('#termGpu').checked`), true, 'and the switch says so');
+
+  // off: as text
+  await flip();
+  ctx.assert.equal((await ctx.peix('prefs()')).termGpu, false, 'kept');
+  ctx.assert.deepEqual(await gpus(), [false, false], 'off');
   const text = await look(0, 'as text');
 
   ctx.assert.ok(text.rows > 5 && text.ink === 0, 'its rows in the page, no canvas');
@@ -115,6 +128,23 @@ export default async function (ctx) {
   await ctx.openChat(chat.id);
   await ctx.waitPrompt();
   ctx.assert.equal((await gpus())[0], true, 'on it after a reload');
+
+  // a board saved before it was the default held it off, turned or not: on once, then the switch is yours
+  await ctx.evaluate(
+    `(prefs => { prefs.termGpu = false; delete prefs.gpuOn; localStorage.setItem('peixairada-prefs', JSON.stringify(prefs)); })(JSON.parse(localStorage.getItem('peixairada-prefs')))`,
+  );
+
+  await ctx.reload();
+  await ctx.openChat(chat.id);
+  await ctx.waitPrompt();
+  ctx.assert.equal((await gpus())[0], true, 'off from before the default: on, once');
+  await flip();
+  ctx.assert.equal((await gpus())[0], false, 'turned off');
+  await ctx.reload();
+  await ctx.openChat(chat.id);
+  await ctx.waitPrompt();
+  ctx.assert.equal((await gpus())[0], false, 'off after that outlives a reload');
+  await flip();
 
   // ten terminals in tiles: eight on it
   await ctx.send('Emulation.setDeviceMetricsOverride', {

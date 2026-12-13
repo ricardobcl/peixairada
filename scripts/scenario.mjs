@@ -14,8 +14,8 @@
 // `meta.tz` names another zone, or `false` keeps the Mac's — from the setup on: the module's top level ran at noon.
 // The page's policy holds (2026-11-06): a CSP violation on any document of the run fails it (`meta.csp: false` reads one).
 // `TERM_GPU=1` (2026-12-12) runs any of them with the drawers drawn on the GPU (Settings › Terminal), a software one here;
-// without it, as text. Named either way (2026-12-13), so no scenario rests on the page's own default; a `meta.prefs` of
-// its own wins.
+// without it, as text. Named either way (2026-12-13), so no scenario rests on the page's own default (on), its one-time
+// move to it (`gpuOn`) taken; a `meta.prefs` of its own wins, and a key set to undefined there is not named at all.
 // `meta.newHeadless` (2026-11-23): Chrome's new headless only — under chrome-headless-shell (lib/cdp.mjs) the scenario is
 // skipped, said so, exit 77: scenarios.mjs's SKIP, neither a pass nor a failure.
 import assert from 'node:assert/strict';
@@ -198,7 +198,7 @@ try {
   // the board's key as the app hands it (2026-10-16): the test server's, the live board's from its file; `key: false`, none
   cdp = await launchChrome({
     dark: !!process.env.DARK,
-    prefs: { termGpu: onGpu, ...meta.prefs },
+    prefs: { termGpu: onGpu, gpuOn: 1, ...meta.prefs },
     tz,
     key: meta.key === false ? null : server ? server.key : liveKey(),
     args: meta.gl || onGpu ? SOFT_GL : [],

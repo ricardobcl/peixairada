@@ -234,7 +234,8 @@ const prefs = {
   cardsMoved: false,
   optMeta: true,
   termFont: null, // the drawers' font (2026-11-28): a family by its name, the board's stack behind it; none, the board's
-  termGpu: false, // the drawers drawn on the GPU (2026-12-12, term-gpu.js)
+  termGpu: true, // the drawers drawn on the GPU (2026-12-12, term-gpu.js), on at first (2026-12-13)
+  gpuOn: 0, // …and turned on once on a board saved before that, which held it off whether turned or not
   termReader: false,
   pageZoom: 1,
   fullSpace: false,
@@ -380,6 +381,12 @@ if (!prefs.zzLane) {
 if (!prefs.pinned) {
   prefs.prio = true;
   prefs.pinned = 1;
+}
+
+// The drawers on the GPU by default (2026-12-13): on once on a board saved before; what is picked after stays
+if (!prefs.gpuOn) {
+  prefs.termGpu = true;
+  prefs.gpuOn = 1;
 }
 
 // what the status bar adds (sbStats, none by default until 2026-10-09, then CPU and memory as barStats): a pick carries
