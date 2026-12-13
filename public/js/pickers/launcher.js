@@ -589,7 +589,7 @@ function launchChoose(item) {
 // A table, a row a line: left as written (2026-11-25)
 // prettier-ignore
 const KEYS = [
-  ['⌥⌘K', 'Go to', 'find — a chat in any project, or a skill, fuzzy: <em>chk rtr</em> finds <em>checkout retry</em>', 'asking, clauding or ready, in the list\'s order · typed, done chats too, and the skills in a section of their own — first when one matches better · / the skills alone · a PR\'s number, its link or a ticket\'s key finds the chat that has it, a PR\'s link or a ticket\'s key every chat whose transcript names it', ['alt:KeyK']],
+  ['⌥⌘K', 'Go to', 'find — a chat in any project, or a skill or agent, fuzzy: <em>chk rtr</em> finds <em>checkout retry</em>', 'asking, clauding or ready, in the list\'s order · typed, done chats too, and the skills and agents in a section of their own — first when one matches better · / those alone · a PR\'s number, its link or a ticket\'s key finds the chat that has it, a PR\'s link or a ticket\'s key every chat whose transcript names it', ['alt:KeyK']],
   ['⌥⌘L', 'Go to', 'anything — chats, projects, skills, PRs, tickets, actions and switches', '> actions and switches, # PRs, @ projects, ! tickets, / skills · empty, a menu: → into a row, ← back', ['alt:KeyL']],
   ['⌥⌘P', 'Go to', 'a project — or a click on the project\'s name atop the list', 'pressed twice: every project, and from there back · ✎ edits a named one, ＋ makes one', ['alt:KeyP']],
   ['⌥⌘F', 'Go to', 'the list\'s own search, fuzzy', 'the best match leads · ↑↓ walk the cards · ⏎ opens one · esc clears it', ['alt:KeyF']],

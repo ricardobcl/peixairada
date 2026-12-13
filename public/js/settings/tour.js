@@ -79,7 +79,7 @@ const TOUR = [
     at: () => onScreen($('#sbFind')),
     title: 'Find a chat',
     text: () =>
-      'The first button hides the list, for the room, and brings it back — <kbd>⌥⌘B</kbd>. The magnifier — <kbd>⌥⌘F</kbd> — searches the list by any letters in order: <em>chk rtr</em> finds <em>checkout retry</em>. The funnel shows only the chats with a new reply. <kbd>⌥⌘P</kbd> narrows the list to a project, <kbd>⌥⌘K</kbd> finds any chat, or a skill.',
+      'The first button hides the list, for the room, and brings it back — <kbd>⌥⌘B</kbd>. The magnifier — <kbd>⌥⌘F</kbd> — searches the list by any letters in order: <em>chk rtr</em> finds <em>checkout retry</em>. The funnel shows only the chats with a new reply. <kbd>⌥⌘P</kbd> narrows the list to a project, <kbd>⌥⌘K</kbd> finds any chat, a skill or an agent.',
   },
   {
     id: 'new',
