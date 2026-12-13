@@ -248,6 +248,13 @@ extension AppDelegate {
       }
       DispatchQueue.main.asyncAfter(deadline: .now() + 2) { pb.releaseGlobally() }   // WebKit may read it after
       reply(said, nil)
+    case "gpu":   // WebKit's GPU process (2026-12-13): its pid, 0 while none runs; `kill` ends it as WebKit's own tests do
+      // (GPUProcess.mm: the pool's private `_gpuProcessIdentifier`, then SIGKILL), which the page meets as a crash
+      guard let pool = web.configuration.value(forKey: "processPool") as? NSObject,
+            pool.responds(to: NSSelectorFromString("_gpuProcessIdentifier")),
+            let pid = (pool.value(forKey: "_gpuProcessIdentifier") as? NSNumber)?.int32Value else { return reply(nil, "no _gpuProcessIdentifier in this WebKit") }
+      if pid > 0, o["kill"] as? Bool == true, kill(pid, SIGKILL) != 0 { return reply(nil, "kill \(pid): errno \(errno)") }
+      reply(Int(pid), nil)
     case "quit": exit(0)
     default: reply(nil, "no such thing to do: \(o["do"] ?? "?")")
     }

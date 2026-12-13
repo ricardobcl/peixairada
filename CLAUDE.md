@@ -385,11 +385,11 @@ node scripts/team-probe.mjs [min]   # a teammate's kind wrong in Space: the spaw
   WebKit's resolves the system's fonts alone. A drawer's socket waits for it (`termFontSoon`), so the PTY is told one
   size. → `fonts.test.mjs`, `term-font-file.mjs`
 * **The GPU draws the column's terminals when `prefs.termGpu` says so** (`wearGpu`; on at first, a board saved before
-  moved once by `gpuOn`; the harness names it, `TERM_GPU`), never the tiles' small ones: WebKit
-  keeps 16 WebGL contexts a page and takes the oldest for good, so `GPU_MAX` is 8. A context lost for good leaves that
-  drawer as text until an attach from `GPU_AGAIN_MS` on, `GPU_TRIES` times (`gpuAgain`); each loss is a line in the
-  server's log (`/api/gpu-lost`). Whoever changes the renderer refits. **A resize draws at once** (`drawNow`), or the canvas shows one
-  empty frame. → `term-gpu.mjs`
+  moved once by `gpuOn`; the harness names it, `TERM_GPU`), never the tiles' small ones: WebKit keeps 16 WebGL contexts
+  a page and takes the oldest for good, so `GPU_MAX` is 8. A context lost for good leaves that drawer as text until an
+  attach from `GPU_AGAIN_MS` on, `GPU_TRIES` times (`gpuAgain`); each loss is a line in the server's log
+  (`/api/gpu-lost`). Whoever changes the renderer refits. **A resize draws at once** (`drawNow`), or the canvas shows
+  one empty frame. → `term-gpu.mjs`, `shell-checks/gpu-crash.mjs` (the probe's `gpu` kills WebKit's GPU process)
 * **Nothing reaches a screen while it refits.** The holder holds PTY output until `refit`'s `done`, one resize at a
   time; the page does the same (`tm.refits`), and draws no frame between a grid's resize and its repaint parsed
   (`holdFrames`: xterm lets a frame through every 12 ms of parsing). → `drawer-repaint.mjs`
