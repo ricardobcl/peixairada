@@ -266,7 +266,7 @@ const prefs = {
     'limit',
   ], // every part but the age and the ✓, which come under the pointer
   prsHeight: null,
-  theme: 'own',
+  theme: 'graphite', // the board's look (2026-12-13; its own, 'own', before)
   themesMade: {}, // the setup's themes as last heard (2026-11-28): a reload's first paint wears yours before the snapshot
   themeEdits: {}, // the setup's edits of the board's themes as last heard (2026-11-28), for the same first paint
   skinFollow: true,

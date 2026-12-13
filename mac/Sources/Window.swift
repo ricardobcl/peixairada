@@ -16,11 +16,12 @@ extension AppDelegate {
     // No flash before the page paints (2026-09-27, night): a WKWebView draws white until the document's CSS lands —
     // in dark mode a flash of the wrong colour at every launch and reload. The view draws no ground of its own and
     // the window's is the page's --frame for the appearance in force (its --bg until 2026-11-01, when the board's own
-    // themes laid the chat in a frame), so what shows first is what the page will show; underPageBackgroundColor is the
-    // same colour for the moments WebKit paints its own ground (an overscroll).
+    // themes laid the chat in a frame) — Graphite's, the default look (2026-12-13; the board's own theme's before) —, so
+    // what shows first is what the page will show; underPageBackgroundColor is the same colour for the moments WebKit
+    // paints its own ground (an overscroll).
     ground = NSColor(name: nil) { $0.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua
-      ? NSColor(srgbRed: 0x28 / 255, green: 0x28 / 255, blue: 0x25 / 255, alpha: 1)
-      : NSColor(srgbRed: 0xde / 255, green: 0xdc / 255, blue: 0xd6 / 255, alpha: 1) }
+      ? NSColor(srgbRed: 0x0b / 255, green: 0x0a / 255, blue: 0x09 / 255, alpha: 1)
+      : NSColor(srgbRed: 0xf1 / 255, green: 0xf0 / 255, blue: 0xec / 255, alpha: 1) }
     web.setValue(false, forKey: "drawsBackground")
     // A file dragged in from the Finder: the page gets its path (a browser page never could) and hands
     // it to the chat as an @-mention; while it hovers, the page marks the chat pane.

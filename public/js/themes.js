@@ -914,7 +914,7 @@ const famOf = skin =>
     ? Object.keys(FAMILIES).find(family => FAMILIES[family].dark === skin || FAMILIES[family].light === skin) || null
     : null;
 
-const halfOf = (family, dark) => (FAMILIES[family] || FAMILIES.own)[dark ? 'dark' : 'light'];
+const halfOf = (family, dark) => (FAMILIES[family] || FAMILIES.graphite)[dark ? 'dark' : 'light'];
 
 const ANSI = [
   'black',
@@ -1352,7 +1352,7 @@ function madeSync(given, heard = true) {
 
   if (!heard) return true;
   prefs.themesMade = themes;
-  if (!FAMILIES[prefs.theme]) prefs.theme = 'own';
+  if (!FAMILIES[prefs.theme]) prefs.theme = 'graphite';
   savePrefs();
   return true;
 }
@@ -1548,7 +1548,7 @@ function revealFrom(pt, change) {
 
 const skinDarkOf = skin => (SKINS[skin] ? SKINS[skin].dark : skin === 'own-dark');
 
-if (!FAMILIES[prefs.theme]) prefs.theme = 'own';
+if (!FAMILIES[prefs.theme]) prefs.theme = 'graphite';
 if (!prefs.skinFollow && prefs.look !== 'dark' && prefs.look !== 'light') prefs.look = sysDark() ? 'dark' : 'light'; // picked, as macOS was
 /** The appearance worn: macOS's while following it, else the one picked (prefs.look). */
 const darkNow = () => (prefs.skinFollow ? sysDark() : prefs.look === 'dark');
@@ -1679,12 +1679,12 @@ function showLook() {
     light: 'Light, whatever macOS shows',
   }[mode];
 
-  // the family worn, else (one of yours before the setup is read) the board's own, till it is
-  const fam = FAMILIES[wornFamily] || FAMILIES.own;
+  // the family worn, else (one of yours before the setup is read) Graphite, the default, till it is
+  const fam = FAMILIES[wornFamily] || FAMILIES.graphite;
   const [darkSwatch, lightSwatch] = [swatchOf(fam.dark), swatchOf(fam.light)];
   const button = $('#themeBtn');
 
-  button.dataset.fam = FAMILIES[wornFamily] ? wornFamily : 'own';
+  button.dataset.fam = FAMILIES[wornFamily] ? wornFamily : 'graphite';
   button.style.cssText = `--db:${darkSwatch.bg};--da:${darkSwatch.accent};--lb:${lightSwatch.bg};--la:${lightSwatch.accent}`;
   button.querySelector('span').textContent = fam.name;
 
@@ -1693,7 +1693,7 @@ function showLook() {
   // own word (Dawn, Day, Latte); the board's own, in a family with no such half, its whole name.
   const halfSay = dark => {
     const look = dark ? 'dark' : 'light';
-    const label = skinLabel(halfOf(FAMILIES[wornFamily] ? wornFamily : 'own', dark));
+    const label = skinLabel(halfOf(FAMILIES[wornFamily] ? wornFamily : 'graphite', dark));
     const rest = label.startsWith(fam.name) ? label.slice(fam.name.length).trim() : label;
 
     return !rest || rest.toLowerCase() === look ? `its ${look} half` : rest;

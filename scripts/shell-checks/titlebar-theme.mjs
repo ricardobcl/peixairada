@@ -35,16 +35,13 @@ export default async function (ctx) {
   await ctx.full();
   ctx.assert.equal((await ctx.win()).webTop, 0, 'the fill: no bar to start under');
   await ctx.full();
-  // Back to the board's own: the bar clear still, the board where it was.
-  await ctx.board({ theme: 'own', skinFollow: false, look: 'light' });
+  // Back to Graphite, the default: the bar clear still, the board where it was.
+  await ctx.board({ theme: 'graphite', skinFollow: false, look: 'light' });
   const own = await ctx.win();
 
-  ctx.assert.ok(
-    own.barClear && own.webTop === win.webTop,
-    `the board's own: the board where it was (${own.webTop} pt down)`,
-  );
+  ctx.assert.ok(own.barClear && own.webTop === win.webTop, `Graphite: the board where it was (${own.webTop} pt down)`);
 
-  ctx.assert.deepEqual([own.ground, own.under], ['dedcd6', 'dedcd6'], "both grounds the board's light --frame again");
+  ctx.assert.deepEqual([own.ground, own.under], ['f1f0ec', 'f1f0ec'], "both grounds Graphite's light frame again");
   ctx.assert.equal(await ctx.js(`return innerHeight`), tall, 'the page the same height under either theme');
-  return { flashbang: { inset: win.inset, webTop: win.webTop }, own: { webTop: own.webTop } };
+  return { flashbang: { inset: win.inset, webTop: win.webTop }, graphite: { webTop: own.webTop } };
 }

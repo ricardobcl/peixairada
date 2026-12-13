@@ -439,7 +439,7 @@ node scripts/team-probe.mjs [min]   # a teammate's kind wrong in Space: the spaw
 * **No in-page toasts.** Alerts are the badge plus a system notification. With notifications off, every alert still
   goes out with `quiet: true`, and all three posters (Notifications.swift, the page's `Notification`, the server's
   osascript) skip it. A new poster reads `quiet`. → `notifications.mjs`
-* **A change to `:root`'s `--frame` changes the two hex pairs in Window.swift's `buildWindow` too.**
+* **A change to Graphite's `crust` (themes.js, the frame) changes the two hex pairs in Window.swift's `buildWindow` too.**
 * macOS has no `timeout(1)`: use `perl -e 'alarm shift; exec @ARGV' 60 <cmd>`. BSD sed has no `\b`.
 * `pkill -f server.mjs` also kills the app's server. Stop test servers **by port**.
 * xterm parses writes on its own schedule. Read or wipe a screen through `write('', cb)`, never right after `write()`.

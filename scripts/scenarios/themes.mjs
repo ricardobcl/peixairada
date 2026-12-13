@@ -12,7 +12,7 @@
 // or a double-click on it (2026-11-29); another theme shown, by a click or an arrow, spreads in a circle from its tile,
 // and wearing it is at once (2026-12-01);
 // a look picked in Settings spreads from where it was. A board saved with the two slots or a frame has them dropped; a
-// theme gone is the board's own.
+// theme gone is Graphite, the default.
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { makeFixture } from '../fixture.mjs';
@@ -679,7 +679,7 @@ export default async function (ctx) {
   await ctx.waitFor(`!document.querySelector('#settings').open`, { what: 'Settings closed' });
 
   // a board from before the families: the slots and Frame dropped, as every key the prefs literal does not declare; a
-  // theme gone is the board's own
+  // theme gone is Graphite
   const saved = async oldPrefs => {
     await ctx.evaluate(
       `(p => { const k = 'peixairada-prefs', o = JSON.parse(localStorage.getItem(k) || '{}'); delete o.theme; delete o.darkFrame; localStorage.setItem(k, JSON.stringify({ ...o, ...p })); })(${JSON.stringify(oldPrefs)})`,
@@ -692,17 +692,25 @@ export default async function (ctx) {
   const gone = { skin: null, skinDark: null, skinLight: null, frame: null };
 
   out.moved = [
-    await saved({ skinFollow: true, skin: 'own-dark', skinDark: 'nord', skinLight: null, look: 'dark', frame: 'ink' }),
+    await saved({
+      skinFollow: true,
+      theme: 'nord',
+      skin: 'own-dark',
+      skinDark: 'nord',
+      skinLight: null,
+      look: 'dark',
+      frame: 'ink',
+    }),
     await saved({ skinFollow: false, theme: 'osaka-jade', look: 'dark' }),
   ];
 
   ctx.assert.deepEqual(
     out.moved,
     [
-      { theme: 'own', look: 'dark', skinFollow: true, darkFrame: false, ...gone },
-      { theme: 'own', look: 'dark', skinFollow: false, darkFrame: false, ...gone },
+      { theme: 'nord', look: 'dark', skinFollow: true, darkFrame: false, ...gone },
+      { theme: 'graphite', look: 'dark', skinFollow: false, darkFrame: false, ...gone },
     ],
-    'the slots and Frame gone; Osaka Jade: the board’s own',
+    'the slots and Frame gone, the theme kept; Osaka Jade, gone: Graphite',
   );
 
   ctx.assert.equal(
