@@ -29,7 +29,7 @@ import {
   worktreesMade,
 } from './state.mjs';
 import { runningTasks } from './tasks.mjs';
-import { agentColor } from './terminals/chat-agents.mjs';
+import { agentColor } from './agents/library.mjs';
 import { NO_TERMS, shellOf, shellsOf, termIndex, termOf, termSummary } from './terminals/terms.mjs';
 import { doingOf, todoOf } from './transcript/fold.mjs';
 import { cut } from './transcript/text.mjs';

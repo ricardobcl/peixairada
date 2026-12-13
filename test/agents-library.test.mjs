@@ -1,0 +1,181 @@
+// The one agent reader: every custom agent a chat can reach — a folder's own and each above it to the repo's root, yours,
+// a plugin's (its subfolder part of the name) —, read three folders deep; who wins a name (the nearest folder, then yours),
+// two files of one folder under one name, Claude Code's own from the chats' listings; what is off in a file (no
+// description, a bad name, a key Claude Code does not read or one mistyped, a colour it does not know, what a plugin's
+// agent may not set); a folder's deny rules and default agent, read; where the board may write.
+import './env.mjs';
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { mkdirSync, realpathSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { tmpDir } from '../lib/testserver.mjs';
+import { agentLibrary, agentsFor, scanSkills } from '../server.mjs';
+import { agentListingLine, makeFixture } from '../scripts/fixture.mjs';
+
+const agent = (file, front, body = 'You do the thing.') => {
+  mkdirSync(join(file, '..'), { recursive: true });
+  writeFileSync(file, `---\n${front}\n---\n\n${body}\n`);
+};
+
+test('the library: where each agent lives, who wins its name, what is off in it, what the folder says', async () => {
+  const claudeDir = process.env.CLAUDE_DIR;
+  const top = realpathSync(tmpDir('peix-agentlib-'));
+  const repo = join(top, 'storefront');
+  const web = join(repo, 'web');
+  const kit = join(top, 'kit');
+
+  mkdirSync(join(repo, '.git'), { recursive: true });
+  agent(join(repo, '.claude', 'agents', 'reviewer.md'), 'name: reviewer\ndescription: Reviews the diff\ncolor: purple');
+  agent(join(web, '.claude', 'agents', 'reviewer.md'), 'name: reviewer\ndescription: Reviews the web part');
+  agent(join(web, '.claude', 'agents', 'deep', 'auditor.md'), 'name: auditor\ndescription: Audits\ntools: Read, Grep');
+  agent(join(web, '.claude', 'agents', 'auditor-copy.md'), 'name: auditor\ndescription: The same name');
+
+  agent(
+    join(web, '.claude', 'agents', 'messy.md'),
+    'name: Messy_One\ndisallowed-tools: Bash\nallowed-tools: Read\ncolour: red\ncolor: teal\nskills:\n  - deploy',
+  );
+
+  agent(join(web, '.claude', 'agents', 'Explore.md'), 'name: Explore\ndescription: My own explorer');
+  writeFileSync(join(web, '.claude', 'agents', 'README.md'), '# What these are\n');
+  agent(join(claudeDir, 'agents', 'reviewer.md'), 'name: reviewer\ndescription: Yours');
+  agent(join(claudeDir, 'agents', 'scout.md'), 'name: scout\ndescription: Reads only');
+
+  agent(
+    join(kit, 'agents', 'review', 'deep.md'),
+    'name: deep\ndescription: Deep review\nhooks:\n  Stop: []\npermissionMode: acceptEdits\nmodel: opus',
+  );
+
+  mkdirSync(join(claudeDir, 'plugins'), { recursive: true });
+
+  writeFileSync(
+    join(claudeDir, 'plugins', 'installed_plugins.json'),
+    JSON.stringify({ version: 2, plugins: { 'kit@acme': [{ scope: 'user', installPath: kit }] } }),
+  );
+
+  writeFileSync(
+    join(claudeDir, 'settings.json'),
+    JSON.stringify({ enabledPlugins: { 'kit@acme': true }, permissions: { deny: ['Agent(scout)'] } }),
+  );
+
+  mkdirSync(join(web, '.claude'), { recursive: true });
+
+  writeFileSync(
+    join(web, '.claude', 'settings.local.json'),
+    JSON.stringify({ agent: 'reviewer', permissions: { deny: ['Task(auditor)', 'Bash(rm *)'] } }),
+  );
+
+  // a chat's listing names Claude Code's own
+  makeFixture(claudeDir, [
+    {
+      cwd: web,
+      title: 'Web',
+      prompt: 'go',
+      reply: 'gone',
+      lines: id => [
+        agentListingLine({
+          id,
+          cwd: web,
+          agents: [
+            ['Explore', 'Read-only search', 'All tools except Edit'],
+            ['general-purpose', 'Researches'],
+            ['claude', 'The chat itself'],
+            ['reviewer', 'Reviews the web part'],
+          ],
+          builtin: ['Explore', 'general-purpose', 'claude'],
+        }),
+      ],
+    },
+  ]);
+
+  await scanSkills();
+  const lib = agentLibrary([web]);
+
+  const by = (scope, call, near = '') =>
+    lib.agents.find(one => one.scope === scope && one.call === call && one.file.includes(near));
+
+  const here = lib.projects[web];
+
+  assert.deepEqual(
+    lib.agents.map(one => `${one.scope}:${one.call}`).sort(),
+    [
+      'personal:reviewer',
+      'personal:scout',
+      'plugin:kit:review:deep',
+      'project:Explore',
+      'project:Messy_One',
+      'project:auditor',
+      'project:auditor',
+      'project:reviewer',
+      'project:reviewer',
+    ],
+    'every source, three folders deep; a plugin’s subfolder in its name; a note with no frontmatter is none',
+  );
+
+  const near = by('project', 'reviewer', '/web/');
+  const above = by('project', 'reviewer', '/storefront/.claude/');
+
+  assert.equal(here.shadowed[above.id], near.id, 'the nearest folder’s wins');
+  assert.equal(here.shadowed[by('personal', 'reviewer').id], near.id, 'a folder’s over yours');
+  assert.equal(Object.keys(here.twins).length, 1, 'two files of one folder under one name');
+  assert.deepEqual([near.description, near.at], ['Reviews the web part', [web]]);
+  assert.deepEqual(by('project', 'auditor', '/deep/').tools, ['Read', 'Grep']);
+  assert.equal(by('project', 'Explore').sameAsBuiltin, true, 'a name Claude Code’s own has too');
+
+  assert.deepEqual(by('project', 'Messy_One').problems, [
+    'no description: Claude has nothing to pick it by',
+    'named Messy_One: a name is lowercase letters, digits and hyphens',
+    'disallowed-tools: Claude Code reads disallowedTools',
+    'allowed-tools: Claude Code reads tools',
+    'colour: not one of the keys Claude Code documents',
+    'colour teal: Claude Code knows red, orange, yellow, green, cyan, blue, purple, pink',
+  ]);
+
+  const deep = by('plugin', 'kit:review:deep');
+
+  assert.deepEqual(
+    deep.problems,
+    ['hooks: Claude Code ignores it in a plugin’s agent', 'permissionMode: Claude Code ignores it in a plugin’s agent'],
+    'what a plugin’s agent may not set',
+  );
+
+  assert.deepEqual([deep.plugin, deep.on, deep.model], ['kit@acme', true, 'opus']);
+
+  assert.deepEqual(
+    here.deny.map(rule => [rule.name, rule.from]),
+    [
+      ['scout', 'yours'],
+      ['auditor', 'local'],
+    ],
+    'Agent(…) and Task(…) deny rules, nothing else',
+  );
+
+  assert.deepEqual([here.setting.name, here.setting.from], ['reviewer', 'local'], 'the default agent');
+
+  assert.deepEqual(
+    lib.builtins.map(builtin => [builtin.name, builtin.words, builtin.tools]),
+    [
+      ['claude', 'The chat itself', '*'],
+      ['Explore', 'Read-only search', 'All tools except Edit'],
+      ['general-purpose', 'Researches', '*'],
+    ],
+    'Claude Code’s own, from the listing',
+  );
+
+  assert.equal(by('personal', 'scout').writeWhy, null, 'yours, in ~/.claude/agents');
+  assert.equal(deep.writeWhy, 'its plugin’s update rewrites it');
+  assert.equal(near.writeWhy, 'not a folder on the board', 'a folder with no chat on the board');
+
+  // the new chat's picker: nearest first, a name once, a plugin's subfolder, Claude Code's own from the listing but `claude`
+  assert.deepEqual(
+    agentsFor(web).agents.map(one => [one.name, one.source]),
+    [
+      ['auditor', 'folder'],
+      ['Explore', 'folder'],
+      ['Messy_One', 'folder'],
+      ['reviewer', 'folder'],
+      ['scout', 'user'],
+      ['kit:review:deep', 'plugin'],
+      ['general-purpose', 'builtin'],
+    ],
+  );
+});

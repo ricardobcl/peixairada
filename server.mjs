@@ -76,7 +76,7 @@ export {
   worktreesMade,
 } from './server/state.mjs';
 export { findTasks, pruneTasks, sweepTasks } from './server/tasks.mjs';
-export { AGENT_NAME, agentFront, agentsFor } from './server/terminals/chat-agents.mjs';
+export { AGENT_NAME, agentFront, agentLibrary, agentsFor } from './server/agents/library.mjs';
 export { TASK_NAME } from './server/terminals/launchers.mjs';
 export { steadyClaude } from './server/terminals/spawn.mjs';
 export { BOARD_ENV, terms, termSummary } from './server/terminals/terms.mjs';

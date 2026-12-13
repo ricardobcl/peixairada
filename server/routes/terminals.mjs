@@ -9,7 +9,7 @@ import { addLink, placeholder } from '../links.mjs';
 import { loadRegistry } from '../registry.mjs';
 import { boardConfig, tildePath } from '../setup.mjs';
 import { putBackOnBoard, removedMarks, removing, sessions } from '../state.mjs';
-import { AGENT_NAME, agentsFor } from '../terminals/chat-agents.mjs';
+import { AGENT_NAME, agentsFor } from '../agents/library.mjs';
 import { claudeTrusts, launchersFor, TASK_NAME, taskfileOf } from '../terminals/launchers.mjs';
 import { killTerm, spawnOnce, spawnTerm } from '../terminals/spawn.mjs';
 import {

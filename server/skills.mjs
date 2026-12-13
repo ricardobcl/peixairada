@@ -25,6 +25,7 @@ import {
 } from 'node:fs';
 import { homedir } from 'node:os';
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
+import { agentsIn } from './agents/library.mjs';
 import { CLAUDE_DIR, inClaudeDir } from './env.mjs';
 import { projectDir } from './sessions.mjs';
 import { boardCwds } from './setup.mjs';
@@ -375,7 +376,7 @@ export function skillSettings(cwd) {
 }
 
 /** The plugins installed, each with where it is and whether a folder's settings have it on. */
-function pluginsFor(settings) {
+export function pluginsFor(settings) {
   const installed = jsonAt(join(CLAUDE_DIR, 'plugins', 'installed_plugins.json'))?.plugins || {};
   const out = [];
 
@@ -513,7 +514,7 @@ export function skillsFor(cwds, { lean = false } = {}) {
       ? []
       : builtinsFrom(new Set([...byId.values()].filter(skill => skill.scope !== 'project').map(skill => skill.call))),
     projects,
-    personal: { dir: join(CLAUDE_DIR, 'skills'), agents: agentsIn(join(CLAUDE_DIR, 'agents'), 'personal') },
+    personal: { dir: join(CLAUDE_DIR, 'skills'), agents: preloaders(agentsIn(join(CLAUDE_DIR, 'agents'), 'personal')) },
     plugins: pluginsFor(anySettings).map(({ key, name, market, version }) => ({ key, name, market, version })),
   };
 }
@@ -554,44 +555,12 @@ function builtinsFrom(reachable) {
   return [...out.values()].sort((left, right) => left.name.localeCompare(right.name));
 }
 
-/** An agent file's name and the skills its `skills:` preloads (code.claude.com/docs/en/sub-agents). */
-function agentsIn(dir, scope, depth = 0) {
-  const out = [];
-  let names;
+/** The agents that preload skills (`skills:`), by name: a folder's, walking up, and yours. */
+const preloaders = agents =>
+  agents.map(({ name, call, file, scope, skills }) => ({ name: call || name, file, scope, skills }));
 
-  try {
-    names = readdirSync(dir, { withFileTypes: true });
-  } catch {
-    return out;
-  }
-
-  for (const entry of names.sort((left, right) => left.name.localeCompare(right.name))) {
-    const path = join(dir, entry.name);
-
-    if (entry.isDirectory() && depth < 3) out.push(...agentsIn(path, scope, depth + 1));
-    if (!entry.isFile() || !entry.name.endsWith('.md')) continue;
-    let fields;
-
-    try {
-      ({ fields } = skillFront(readFileSync(path, 'utf8').slice(0, 65536)));
-    } catch {
-      continue;
-    }
-
-    if (!fields) continue;
-
-    out.push({
-      name: stringOf(fields.name) || entry.name.slice(0, -3),
-      file: path,
-      scope,
-      skills: listOf(fields.skills),
-    });
-  }
-
-  return out;
-}
-
-const agentsReaching = cwd => projectRoots(cwd).flatMap(dir => agentsIn(join(dir, '.claude', 'agents'), 'project'));
+const agentsReaching = cwd =>
+  preloaders(projectRoots(cwd).flatMap(dir => agentsIn(join(dir, '.claude', 'agents'), 'project')));
 
 /** Why the board may not write a skill or a state in `cwd`, or null: a folder on the board (a chat's, a named project's, a
  *  pinned one — or the repo holding a chat's worktree), there, never in CLAUDE_DIR. */

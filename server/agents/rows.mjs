@@ -8,7 +8,7 @@ import { jsonOnce, jsonSeen, mateLast, mateType, rosterOf, SEEN_MAX } from './te
 import { queueNotify } from '../notify.mjs';
 import { pstr } from '../peers.mjs';
 import { TASK_MAX_MS, TASK_NOTE_RE } from '../tasks.mjs';
-import { agentColor } from '../terminals/chat-agents.mjs';
+import { agentColor } from './library.mjs';
 import { readLines } from '../transcript/read.mjs';
 import {
   cleanPrompt,
