@@ -21,7 +21,7 @@ export const pageStamp = html => createHash('sha1').update(html).digest('hex').s
 const PAGE_SCRIPTS = /<script>([\s\S]*?)<\/script>/g;
 const SAFE_HOST = /^[\w.-]+(:\d+)?$|^\[[0-9a-f:.]+\](:\d+)?$/i;
 
-export function pageCsp(html, host) {
+function pageCsp(html, host) {
   const hashes = [...html.matchAll(PAGE_SCRIPTS)].map(
     match => `'sha256-${createHash('sha256').update(match[1]).digest('base64')}'`,
   );

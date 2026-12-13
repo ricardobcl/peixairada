@@ -92,7 +92,7 @@ const TODO_ST = new Map([
   ['completed', 'done'],
 ]);
 
-export function noteTodos(session, input) {
+function noteTodos(session, input) {
   if (!Array.isArray(input?.todos)) return;
 
   session.todos = input.todos
@@ -136,7 +136,7 @@ export const endsTurn = message =>
  *  resets (`why: 'limit'`), an API error Claude Code wrote after its retries — a `<synthetic>` line flagged
  *  `isApiErrorMessage`, its words "API Error: …", `error` a kind (server_error, authentication_failed, invalid_request…)
  *  —, a reply the token limit cut, a refusal. */
-export function stopOf(line, message, text, ts) {
+function stopOf(line, message, text, ts) {
   // a plan limit (2026-11-29): Claude Code's line says which window and when it resets — `quotaLimits` (or
   // apiErrorParams.rate_limit_info) {rateLimitType: five_hour | seven_day…, resetsAt: unix seconds}
   const quota = line.quotaLimits || line.apiErrorParams?.rate_limit_info;

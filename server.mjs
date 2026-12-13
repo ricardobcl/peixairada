@@ -32,39 +32,26 @@ export { emojiChar, picSnippet, pollBody, pollOf, REACTIONS } from './server/cha
 export { picType, picUrl } from './server/chat-pics.mjs';
 export { driftOf, headOf, noteHead, settleDrift } from './server/drift.mjs';
 export { folderBack, putBack } from './server/folders.mjs';
-export { noteTickets, ticketsIn } from './server/jira.mjs';
+export { ticketsIn } from './server/jira.mjs';
 export { handoffText } from './server/links.mjs';
 export { cleanLunch, closedOn, dayKey, dishesOn, lunchPhase, readerArgs, readerDenies } from './server/lunch.mjs';
 export { foreignTo } from './server/origin.mjs';
-export { prActs, prAlertChat, takeActs } from './server/prs/acts.mjs';
-export { ciEvent, logEvents, noteRounds, prEvents, roundsOf } from './server/prs/ledger.mjs';
+export { prActs, prAlertChat } from './server/prs/acts.mjs';
+export { ciEvent, logEvents, noteRounds, prEvents } from './server/prs/ledger.mjs';
 export { notePr, notePrs, unlinkPr } from './server/prs/mentions.mjs';
 export { forgetRef, prTitle } from './server/prs/refs.mjs';
 export { duePrs, prStatus, setPrInfo } from './server/prs/status.mjs';
-export {
-  moveTurn,
-  prChecks,
-  prPeople,
-  prRefs,
-  prReview,
-  prTurn,
-  pruneLogs,
-  unwaiveTurn,
-  waiveTurn,
-} from './server/prs/turn.mjs';
+export { moveTurn, prChecks, prPeople, prRefs, prTurn, pruneLogs, waiveTurn } from './server/prs/turn.mjs';
 export { ghRepoOf } from './server/repos.mjs';
-export { pageCsp } from './server/routes/page.mjs';
 export { newSession, projectDir, projectInput, summary } from './server/sessions.mjs';
 export { cleanSetup } from './server/setup.mjs';
 export { agentUsage, scanSkills } from './server/skills-usage.mjs';
-export { snoozeOf, wakeWhy } from './server/snooze.mjs';
+export { wakeWhy } from './server/snooze.mjs';
 export {
   doneMarks,
-  favChats,
   forGoodMarks,
   isDone,
   mutedChats,
-  priority,
   prLogs,
   prTurns,
   sessions,
@@ -80,8 +67,8 @@ export { AGENT_NAME, agentFront, agentLibrary, agentsFor } from './server/agents
 export { TASK_NAME } from './server/terminals/launchers.mjs';
 export { steadyClaude } from './server/terminals/spawn.mjs';
 export { BOARD_ENV, terms, termSummary } from './server/terminals/terms.mjs';
-export { dayOf, noteSpan } from './server/today.mjs';
-export { doingOf, fold, noteTodos, noticeReset, stopOf, todoOf } from './server/transcript/fold.mjs';
+export { dayOf } from './server/today.mjs';
+export { doingOf, fold, noticeReset, todoOf } from './server/transcript/fold.mjs';
 export { indexFile } from './server/transcript/read.mjs';
 export {
   cleanPrompt,
@@ -115,7 +102,7 @@ export {
   usageWindows,
   windowResetting,
 } from './server/usage.mjs';
-export { cronNext, nextWake, pruneWakes } from './server/wakes.mjs';
+export { cronNext, pruneWakes } from './server/wakes.mjs';
 export { ensureWorktree, linkModules, sweepWorktrees, switchGuard } from './server/worktrees.mjs';
 
 if (isMain) {
