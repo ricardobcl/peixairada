@@ -729,7 +729,10 @@ window.peix = {
     drawn: tour.drawn,
     parts: tour.els.map(el => {
       const card = el.closest('#slist > .card');
-      const cls = [...el.classList].map(className => `.${className}`).join('');
+
+      const cls =
+        [...el.classList].map(className => `.${className}`).join('') +
+        (el.dataset.place ? `[data-place="${el.dataset.place}"]` : ''); // a rail place, among its like
 
       return el.id
         ? `#${el.id}`
