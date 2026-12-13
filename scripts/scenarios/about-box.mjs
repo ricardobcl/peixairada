@@ -66,13 +66,7 @@ export default async function (ctx) {
   await ctx.settle();
   ctx.assert.equal(await ctx.evaluate(STILL), 0, 'shut, nothing of it runs');
 
-  // ---- Graphite: no fish in the status bar, the rail's is the box and the link ----
-  await ctx.evaluate(
-    `(k => localStorage.setItem(k, JSON.stringify({ ...JSON.parse(localStorage.getItem(k) || '{}'), theme: 'graphite' })))('peixairada-prefs')`,
-  );
-
-  await ctx.reload();
-  await ctx.waitFor(`document.documentElement.dataset.skin?.startsWith('graphite')`, { what: 'Graphite worn' });
+  // ---- no fish in the status bar, the rail's is the box and the link ----
 
   const fish = () =>
     ctx.evaluate(

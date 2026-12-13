@@ -125,15 +125,15 @@ export default async function (ctx) {
       await ctx.shot(`look-${look}`, { x: 0, y: 0, width: 440, height: 300 });
     }
 
-    // …and in every theme, each light one in its dark frame too, as the inks' test goes through them
+    // …and in each half, the light one in its dark frame too, as the inks' test goes through them
     out.inkWorst = await ctx.evaluate(`(() => {
       const root = document.documentElement, was = { ...root.dataset }, calm = document.head.appendChild(Object.assign(document.createElement('style'), { textContent: '* { transition: none !important; }' }));
       const w = ${card(chatA.id)}.querySelector('.chip.cmute'), seen = [];
-      for (const [k, dark] of window.peix.skins()) for (const fr of dark ? ['dark'] : ['light', 'dark']) {
-        Object.assign(root.dataset, { skin: k, theme: dark ? 'dark' : 'light', frame: fr });
-        seen.push({ look: k + ' ' + fr, ratio: ${RATIO}(w) });
+      for (const [theme, frame] of [['dark', 'dark'], ['light', 'light'], ['light', 'dark']]) {
+        Object.assign(root.dataset, { theme, frame });
+        seen.push({ look: theme + ' ' + frame, ratio: ${RATIO}(w) });
       }
-      delete root.dataset.skin; Object.assign(root.dataset, was); calm.remove();
+      Object.assign(root.dataset, was); calm.remove();
       return seen.sort((x, y) => x.ratio - y.ratio).slice(0, 3);
     })()`);
 

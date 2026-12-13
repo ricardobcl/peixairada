@@ -4,7 +4,6 @@ const $ = selector => document.querySelector(selector);
 // drawn or held), set here, before any part runs: a function is hoisted, so a part before its own may call it at load,
 // and a line beside it would reset what that call set.
 applyList.top = null;
-applySkin.worn = undefined;
 applySplit.tiled = false;
 chime.at = 0;
 dividersSoon.f = 0;
@@ -44,8 +43,7 @@ tvHint.done = false;
 //   board:drawn                    after every renderBoard
 //   chat:opened (id)               the transcript's box was given another chat
 //   place:changed                  Space, the list or Skills came or went with no draw of the board
-//   skin:changed (worn)            another theme is worn
-const HOOK_NAMES = ['board:drawn', 'chat:opened', 'place:changed', 'skin:changed'];
+const HOOK_NAMES = ['board:drawn', 'chat:opened', 'place:changed'];
 
 const HOOKS = new Map(HOOK_NAMES.map(name => [name, []]));
 

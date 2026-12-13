@@ -1,6 +1,6 @@
 // The appearance (2026-10-12; one look in two halves, Graphite's, since 2026-12-13): Settings › Appearance (Auto · Dark ·
 // Light) picks the half, whatever macOS shows. A project painted blue in the setup and a chat in it. What this checks:
-// Dark wears Graphite's dark half — the root's data-theme and data-skin, its tokens, the frame round the chat its
+// Dark wears Graphite's dark half — the root's data-theme, its tokens (tokens.css's), the frame round the chat its
 // darkest, the drawer's selection the accent as xterm reads one — and the blue project its own blue, as set; Light, picked
 // from Settings, spreads in a circle from its button and stays light in a dark system; a reload keeps it, and the first
 // paint is it (the head's script); Auto follows macOS both ways. Settings has no theme to pick and ⌥⌘Y no grid. A board
@@ -49,8 +49,7 @@ export default async function (ctx) {
   const root = property =>
     ctx.evaluate(`getComputedStyle(document.documentElement).getPropertyValue(${JSON.stringify(property)}).trim()`);
 
-  const worn = () =>
-    ctx.evaluate(`(({ theme, skin, frame }) => [theme, skin || null, frame])(document.documentElement.dataset)`);
+  const worn = () => ctx.evaluate(`(({ theme, frame }) => [theme, frame])(document.documentElement.dataset)`);
 
   const repo = () =>
     ctx.evaluate(
@@ -99,12 +98,12 @@ export default async function (ctx) {
   await ctx.settle();
 
   // Dark: Graphite's dark half, framed in its darkest, the project as set
-  ctx.assert.deepEqual(await worn(), ['dark', 'graphite', 'dark'], 'Graphite, dark');
+  ctx.assert.deepEqual(await worn(), ['dark', 'dark'], 'Graphite, dark');
   ctx.assert.deepEqual([await root('--bg'), await root('--frame')], ['#121110', '#0b0a09'], 'its ground and its frame');
 
   ctx.assert.equal(
     await root('--term-sel'),
-    'rgba(224, 138, 104, .3)',
+    'rgba(224, 138, 104, 0.3)',
     'the drawer’s selection the accent at 30 %, written as xterm reads one: it parses no color-mix(), and drew none',
   );
 
@@ -154,7 +153,7 @@ export default async function (ctx) {
   await ctx.waitFor(`document.documentElement.dataset.theme === 'light'`, { what: 'Light' });
   await ctx.settle();
   ctx.assert.equal(await spreads(), before + 1, 'one spread');
-  ctx.assert.deepEqual(await worn(), ['light', 'graphite-light', 'light'], 'Graphite, light, in a dark system');
+  ctx.assert.deepEqual(await worn(), ['light', 'light'], 'Graphite, light, in a dark system');
   ctx.assert.deepEqual([await root('--bg'), await root('--frame')], ['#fbfaf7', '#f1f0ec'], 'its ground and its frame');
   ctx.assert.deepEqual(await prefs('look', 'skinFollow'), { look: 'light', skinFollow: false });
   out.settings = await ctx.shot('settings-light');
@@ -165,7 +164,7 @@ export default async function (ctx) {
 
   // a reload keeps it, and the head's script paints the first frame in it
   await ctx.reload();
-  ctx.assert.deepEqual(await worn(), ['light', 'graphite-light', 'light'], 'light after a reload');
+  ctx.assert.deepEqual(await worn(), ['light', 'light'], 'light after a reload');
 
   out.head = JSON.parse(
     await ctx.evaluate(`JSON.stringify((src => [[{ look: 'light' }, true], [{ look: 'dark' }, false], [{ skinFollow: true }, true], [{ skinFollow: true }, false], [{}, true]].map(([p, dark]) => {
@@ -186,9 +185,9 @@ export default async function (ctx) {
   await ctx.waitFor(`window.peix.prefs().skinFollow === true`, { what: 'Auto' });
   await ctx.waitFor(`document.documentElement.dataset.theme === 'dark'`, { what: 'macOS’s dark' });
   await media(false);
-  await ctx.waitFor(`document.documentElement.dataset.skin === 'graphite-light'`, { what: 'macOS turned light' });
+  await ctx.waitFor(`document.documentElement.dataset.theme === 'light'`, { what: 'macOS turned light' });
   await media(true);
-  await ctx.waitFor(`document.documentElement.dataset.skin === 'graphite'`, { what: 'and dark again' });
+  await ctx.waitFor(`document.documentElement.dataset.theme === 'dark'`, { what: 'and dark again' });
 
   // a board from before: a theme of the families, the slots, your own themes and edits — dropped, Graphite worn
   await ctx.evaluate(
@@ -196,7 +195,7 @@ export default async function (ctx) {
   );
 
   await ctx.reload();
-  ctx.assert.deepEqual(await worn(), ['dark', 'graphite', 'dark'], 'Graphite, whatever theme was saved');
+  ctx.assert.deepEqual(await worn(), ['dark', 'dark'], 'Graphite, whatever theme was saved');
 
   ctx.assert.deepEqual(
     await ctx.evaluate(

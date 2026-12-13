@@ -1,7 +1,6 @@
-/* ---- the inset (2026-11-01, round XV's T3; every theme's, round XVII's C1): the chat laid in a frame — the window's
-     ground, the wallpaper, the sidebar and the status bar in --frame (the board's own: the window's own ground,
-     Window.swift's; a theme's, its crust) —, the chat a sheet, rounded, 8 px in from the frame's edges, a hairline and a
-     soft shadow round it. ---- */
+/* ---- the inset (2026-11-01, round XV's T3): the chat laid in a frame — the window's ground (Window.swift's too), the
+     wallpaper, the sidebar and the status bar in --frame —, the chat a sheet, rounded, 8 px in from the frame's edges, a
+     hairline and a soft shadow round it. ---- */
 :root {
   --sheet-edge: rgb(0 0 0 / 0.07);
   --sheet-shade: 0 2px 10px -4px rgb(0 0 0 / 0.14);
@@ -36,95 +35,32 @@
 :root[data-layout='sidebar'] main.tiles ~ #sbar {
   border-top: 0;
 }
-/* the board's own dark on its frame (2026-11-01, round XVIII): the inks that fell under 4.5:1 on the lighter grey,
-     lifted for the list and the status bar alone (themeInks' rule, run once) */
-:root[data-theme='dark']:not([data-skin]) #sbar {
-  --needs: #fc6c6b;
-  --idle: #35a360;
-  --pr-merged: #b38bff;
-  --pr-closed: #ff7368;
-  --pr-draft: #a1a19a;
-  --tk-todo: #93a2b3;
-  --tk-doing: #5fa1fe;
+/* a row's ground in the dark half is a step lighter than the frame (2026-11-03, sidebar.css's --step): the inks that fell
+     under 4.5:1 there, lifted for the list alone (a row's ground fitted again, as the page does an accent of yours) */
+:root[data-theme='dark'] #sessions {
+  --pr-merged: #a573f9;
 }
-/* …and the list's a step lighter again (2026-11-03): a card's ground is lighter than the frame (themeInks' rule, run once; a theme's: raisedInks) */
-:root[data-theme='dark']:not([data-skin]) #sessions {
-  --needs: #ff8380;
-  --idle: #43ae6b;
-  --pr-open: #4bc35a;
-  --pr-merged: #bd9dfe;
-  --pr-closed: #ff8c80;
-  --pr-draft: #afafa8;
-  --tk-todo: #a0b0c1;
-  --tk-doing: #76afff;
-}
-/* …and the board's own light (2026-12-13): the list's grey a step darker, 4.5:1 on a row under the pointer or asking
-     (Graphite's washes), and the properties' accent on the frame (themeInks' rule, run once) */
-:root[data-theme='light'][data-frame='light']:not([data-skin]) #sessions {
-  --muted: #57564f;
-}
-:root[data-theme='light'][data-frame='light']:not([data-skin]) #props {
-  --accent: #984529;
-}
-/* The dark frame (Settings › Appearance › Dark frame; T5's Ink, 2026-11-01): a graphite frame round the light chat
-     (Stage, T6's paper frame round a dark one, gone with round XVII). <html data-frame> is the frame's appearance; what
-     sits on it — the list, the status bar, the rail — wears the frame's own tokens here (a theme's, its dark half's: skinCss), and
-     its rules read data-frame, never data-theme (the card's lift, its project's name, the ALL card's ring). A token
-     derived from others is set again beside them. */
+/* The dark frame (Settings › Appearance › Dark frame; T5's Ink, 2026-11-01): the dark half round the light chat (Stage,
+     T6's paper frame round a dark one, gone with round XVII). <html data-frame> is the frame's appearance; what sits on
+     it — the list, the status bar, the rail — wears the dark half's palette (tokens.css), and its rules read
+     data-frame, never data-theme (the card's lift, its project's name, the ALL card's ring). */
 :root[data-theme='light'][data-frame='dark'] {
-  --frame: #1e1e1c;
+  --frame: #121110;
   --sheet-edge: rgb(0 0 0 / 0.3);
   --sheet-shade: 0 2px 14px -4px rgb(0 0 0 / 0.5);
 }
 :root[data-theme='light'][data-frame='dark'] :is(#sessions, #sbar, #rail) {
-  color-scheme: dark;
   /* the text as well as its token (2026-11-29): `color` is computed once, on the body, from the chat's --ink, and
-     comes down as that colour — what inherits it (a card's age) was the light chat's ink on the dark frame. A theme's
-     --ink here (skinCss) is the one this reads, the element's own. */
+     comes down as that colour — what inherits it (a card's age) was the light chat's ink on the dark frame */
   color: var(--ink);
-  --bg: #1e1e1c;
-  --panel: #262624;
-  --ink: #ebe9e2;
-  --muted: #a3a197;
-  --line: #333330;
-  --accent: #e08a68;
-  --user-bg: #2c2c29;
-  --tool-bg: #262624;
-  --inline-bg: rgb(255 255 255 / 0.08);
-  --code-bg: #141413;
-  --code-ink: #e0a284;
-  --snip-claude: #cfcdc3;
-  --nocolor: #6a6a63;
-  --ended: #605f5a;
-  --prg: 44%;
-  --needs: #f96968;
-  --watch: #45c8c8;
-  --working: #d9a82a;
-  --working-ink: #d9a82a;
-  --idle: #32a15d;
-  --you: #4fb8a8;
-  --spend: #f28a3c;
-  --vscode: #4aa5f0;
-  --pr-open: #3fb950;
-  --pr-merged: #b186ff;
-  --pr-closed: #fe6e63;
-  --pr-draft: #9e9e98;
-  --tk-todo: #91a0b0;
-  --tk-doing: #5a9efe;
-  --tk-done: #4bce97;
-}
-:root[data-theme='light'][data-frame='dark'] :is(#sessions, #sbar, #rail) {
   --side: var(--bg);
   --bar: var(--bg);
+  --prg: 44%;
   --ctl: color-mix(in srgb, var(--ink) 7%, transparent);
   --ctl-hi: color-mix(in srgb, var(--ink) 13%, transparent);
 }
 :root[data-theme='light'][data-frame='dark'] #sessions {
-  --needs: #fc6c6a;
-  --idle: #35a45f;
-  --pr-merged: #b48cfe;
-  --pr-closed: #ff756a;
-  --pr-draft: #a2a29c;
-  --tk-todo: #95a4b4;
-  --tk-doing: #5fa1fe;
+  --pr-merged: #ab7bfe;
+  --pr-closed: #fe5d53;
+  --pr-draft: #969690;
 }

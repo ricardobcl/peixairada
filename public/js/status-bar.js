@@ -415,7 +415,7 @@ new MutationObserver(() => {
   if (prefs.laneBed && bed.cols) bedDraw();
 }).observe(document.documentElement, {
   attributes: true,
-  attributeFilter: ['data-theme', 'data-skin', 'data-frame'],
+  attributeFilter: ['data-theme', 'data-frame'],
 });
 
 // It eats (2026-10-11, late night): now and then it blurps a bubble or three out ahead of it and swims after them — its

@@ -177,15 +177,14 @@ function xtTheme() {
   const cs = getComputedStyle(document.documentElement);
   const cssValue = name => cs.getPropertyValue(name).trim();
 
-  const ansi = SKINS[skinOn()]?.ansi; // a theme's sixteen colours (2026-10-10); none, xterm's own
-
   return {
     background: cssValue('--term-bg'),
     foreground: cssValue('--ink'),
     cursor: cssValue('--accent'),
     cursorAccent: cssValue('--term-bg'),
     selectionBackground: cssValue('--term-sel'),
-    ...(ansi ? Object.fromEntries(ANSI.map((name, index) => [name, ansi[index]])) : {}),
+    // the half's sixteen colours (2026-10-10, a theme's; tokens.css's since 2026-12-13); none, xterm's own
+    ...Object.fromEntries(ANSI.map((name, index) => [name, cssValue(`--ansi-${index}`)]).filter(([, value]) => value)),
   };
 }
 

@@ -1,7 +1,7 @@
 // The small inks hold 4.5:1 (2026-11-01, round XV): Graphite's two halves, the light one in its dark frame too (round
 // XVII), each small-text colour measured in the page against the grounds it is set on — the chat's, the header's, a
 // bubble's, a tool row's, the code block's, the sidebar's grey and the status bar's, a chip's wash of itself, the
-// asking red's — fitted by skinCss as it is written.
+// asking red's — fitted once, in tokens.css.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
@@ -32,7 +32,7 @@ test(
       assert.deepEqual(cdp.exceptions, [], 'no exception at load');
       const { looks, worst, checked } = JSON.parse(await cdp.evaluate(INK_CHECK));
 
-      assert.deepEqual(looks, ['graphite', 'graphite-light', 'graphite-light, dark frame'], 'every look');
+      assert.deepEqual(looks, ['dark', 'light', 'light, dark frame'], 'every look');
       assert.ok(checked > 800, `${checked} pairs`);
 
       assert.ok(

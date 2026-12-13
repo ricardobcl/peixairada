@@ -53,7 +53,7 @@ export default async function (ctx) {
 
   const attrs = () =>
     ctx.evaluate(
-      `(({ theme, frame, skin, layout }) => ({ theme, frame, skin: skin || null, layout }))(document.documentElement.dataset)`,
+      `(({ theme, frame, skin, layout }) => ({ theme, frame, skin: skin ?? null, layout }))(document.documentElement.dataset)`,
     );
 
   /** The grounds as drawn: the window's, the list's, the chat's, the status bar's, the rail's; the sheet's shape;
@@ -84,7 +84,7 @@ export default async function (ctx) {
 
   ctx.assert.deepEqual(
     await attrs(),
-    { theme: 'light', frame: 'light', skin: 'graphite-light', layout: 'sidebar' },
+    { theme: 'light', frame: 'light', skin: null, layout: 'sidebar' },
     'Graphite, light',
   );
 
@@ -115,7 +115,7 @@ export default async function (ctx) {
 
   ctx.assert.deepEqual(
     await attrs(),
-    { theme: 'light', frame: 'dark', skin: 'graphite-light', layout: 'sidebar' },
+    { theme: 'light', frame: 'dark', skin: null, layout: 'sidebar' },
     'the frame dark, the chat light',
   );
 
@@ -158,7 +158,7 @@ export default async function (ctx) {
 
   // in dark the switch is off, and says why: the frame Graphite's darkest round the chat
   await appearance('dark');
-  ctx.assert.deepEqual(await attrs(), { theme: 'dark', frame: 'dark', skin: 'graphite', layout: 'sidebar' });
+  ctx.assert.deepEqual(await attrs(), { theme: 'dark', frame: 'dark', skin: null, layout: 'sidebar' });
   seen = await look();
 
   ctx.assert.deepEqual(
@@ -186,11 +186,7 @@ export default async function (ctx) {
       .join('; ')}`,
   );
 
-  ctx.assert.deepEqual(
-    await attrs(),
-    { theme: 'dark', frame: 'dark', skin: 'graphite', layout: 'sidebar' },
-    'put back',
-  );
+  ctx.assert.deepEqual(await attrs(), { theme: 'dark', frame: 'dark', skin: null, layout: 'sidebar' }, 'put back');
 
   out.inks = `${inks.checked} pairs in ${inks.looks.length} looks, the lowest ${inks.worst[0].ratio} (${inks.worst[0].look} · ${inks.worst[0].ink} on ${inks.worst[0].on})`;
   return out;

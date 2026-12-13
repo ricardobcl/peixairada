@@ -225,10 +225,10 @@ node scripts/team-probe.mjs [min]   # a teammate's kind wrong in Space: the spaw
 
 ### Style
 
-* **Graphite is the board's look under every theme** (`graphite.css`, each rule `:root:root:root…`, a theme's
-  weight: a sidebar state rule with more ids still wins, so what must hold adds an id or says `!important`). A theme
-  gives it grounds, inks and the accent (`--g-primary` is the accent's); a theme's small inks are fitted to the list's
-  washes and the frame too (`themeInks`). → `graphite.mjs`, `inks.test.mjs`
+* **Graphite is the board's look** (`graphite.css`, each rule `:root:root:root…`: a sidebar state rule with more ids
+  still wins, so what must hold adds an id or says `!important`). Its grounds, inks and accent are tokens.css's
+  (`--g-primary` is the accent's); the small inks are fitted to the list's washes and the frame too.
+  → `graphite.mjs`, `inks.test.mjs`
 * **Type, corners and motion are tokens** (`--fs-*`, `--r-*`, `--ease-out`, `--spring`). A new rule uses one.
 * **Controls wear a fill, never a grey edge** (`--ctl`, set on `*` so it follows a borrowed `--ink`).
 * **A chat's state glyph comes from one set** (`lanes.css`: `[data-rank]` sets `--gl`, `--glc`; `.newreply` adds the
@@ -241,8 +241,9 @@ node scripts/team-probe.mjs [min]   # a teammate's kind wrong in Space: the spaw
   none on purpose, a title's leading emoji, Icons from titles); the page reads `iconOf`. A project's own places (lane
   heads, project rows) keep `repoColor`. What the page set is held in `lookHeld` until a summary carries it.
   → `chat-look.mjs`, `chat-look.test.mjs`
-* **The appearance is `<html data-theme>`, set before first paint, never `prefers-color-scheme`.** Themes are tokens
-  under `:root:root[data-skin=…]`. Small inks hold 4.5:1 (`themeInks`). → `themes.mjs`, `inks.test.mjs`
+* **The appearance is `<html data-theme>`, set before first paint, never `prefers-color-scheme`.** Each half's
+  palette is tokens.css's; the dark half's also paints the dark frame's list, rail and status bar. Small inks hold
+  4.5:1, fitted there once. → `appearance.mjs`, `dark-frame.mjs`, `inks.test.mjs`
 * **Never transition an inherited registered property**: every element below it is restyled each frame. The chat's
   colour eases through non-inheriting copies (`--hbg-eased`…); a new surface in that colour reads one and joins the
   `:where(.shead)` rule. `--repo` stays unregistered.
@@ -446,7 +447,8 @@ node scripts/team-probe.mjs [min]   # a teammate's kind wrong in Space: the spaw
 * **No in-page toasts.** Alerts are the badge plus a system notification. With notifications off, every alert still
   goes out with `quiet: true`, and all three posters (Notifications.swift, the page's `Notification`, the server's
   osascript) skip it. A new poster reads `quiet`. → `notifications.mjs`
-* **A change to Graphite's `crust` (themes.js, the frame) changes the two hex pairs in Window.swift's `buildWindow` too.**
+* **A change to tokens.css's `--frame` changes the two hex pairs in Window.swift's `buildWindow` too.**
+  → `shell-checks/window-ground.mjs`
 * macOS has no `timeout(1)`: use `perl -e 'alarm shift; exec @ARGV' 60 <cmd>`. BSD sed has no `\b`.
 * `pkill -f server.mjs` also kills the app's server. Stop test servers **by port**.
 * xterm parses writes on its own schedule. Read or wipe a screen through `write('', cb)`, never right after `write()`.

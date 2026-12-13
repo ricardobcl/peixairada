@@ -15,58 +15,118 @@
   --r-4: 10px;
   --r-5: 14px;
 }
-/* The board's own light and dark are round XV's Inset (2026-11-01, T3): a frame — the window's ground, the sidebar, the
-     status bar, the tiles' wallpaper (--frame) — and the chat a sheet laid in it a step lighter; nothing in light above
-     L* 95, the whites gone; in dark the frame Settings' grey, a step lighter than the chat (2026-11-01, round XVIII:
-     near-black before, which left the list and the status bar black). */
-:root {
-  --bg: #f1f0ec;
-  --panel: #f5f4f0;
+/* Graphite's palette (2026-12-11, after Linear's 2026 release; the board's one look since 2026-12-13): four grounds a
+     step apart, hairlines and one accent, in the board's warm grey and terracotta. Its light half here, near-white on a
+     pale frame — the frame (--frame) the window's ground, the list, the rail and the status bar, the chat a sheet in it
+     (round XV's Inset, 2026-11-01) —; its dark half below. Each small ink is fitted once to 4.5:1 on the grounds it is
+     set on, a margin over (test/inks.test.mjs measures them in the page); an accent and a ground of your own are fitted
+     again by the page (themes.js), which reads the half not worn off `.palette-light` and `.palette-dark`, each half's
+     palette alone. What derives from another token is written from it, so each place that sets the palette derives its
+     own. A change to --frame changes the two hex pairs in mac/Sources/Window.swift's buildWindow too. */
+:root,
+.palette-light {
+  --bg: #fbfaf7;
+  --panel: #f6f5f1;
+  --user-bg: #eceae4; /* a ground raised: your words, a tool's row */
+  --frame: #f1f0ec;
+  --crust: #f1f0ec; /* the half's own frame, and the status bar's, kept where the dark frame changes --frame */
+  --bar: #f1f0ec;
   --ink: #21211e;
   --muted: #5c5b54;
-  --line: #d6d5cd;
+  --line: #e2e0d9;
   --accent: #ad5030;
-  --frame: #dedcd6;
-  --bar: var(--frame);
-  --working: #d9a82a;
-  --working-ink: #795b01;
+  --working: #d9a82a; /* a fill; set as text, its ink */
+  --working-ink: #876602;
   --idle: #116e3d;
   --needs: #a61e22;
-  --ended: #a1a19a;
-  --unread: #9c4426; /* --working is a fill; set as text, its ink */
   --watch: #066b6b; /* a monitor or a background command still running: cool, because nothing is waiting on you */
-  --ag-l: 0.7;
-  --ag-c: 0.12; /* an agent's dot (.asdot): its colour's lightness and chroma, the hue Claude Code's name for it */
+  --you: #066b6b;
   --spend: #e8782a; /* the plan usage's bars and rings: what is spent, in orange */
-  --prg: 28%; /* how much of a PR's state colour the header chip's wash starts at — more on the dark panel, where less shows */
-  --user-bg: #e5e3db;
-  --tool-bg: #e9e8e2;
-  --code-bg: #e7e5de;
-  --code-line: #d5d3ca;
-  --code-ink: #9b3d1c;
-  --inline-bg: rgb(40 38 30 / 0.07);
-  --you: #116a60;
-  --snip-claude: #42413b;
-  --vscode: #0060ae;
-  --pr-open: #086231;
-  --pr-merged: #6533bf;
-  --pr-closed: #a31b20;
-  --pr-draft: #55554f;
-  --tk-todo: #4a5566;
-  --tk-doing: #0f51a8;
-  --tk-done: #00613e; /* a Jira ticket's status category (2026-10-08), Jira's own blue and green, a shade deeper */
-  --term-bg: #eae8e2;
-  --term-sel: rgba(173, 80, 48, 0.28); /* the accent, as ::selection is */
-  --nocolor: #b3b3ac; /* light gray: a project without a colour, wherever a colour is needed (the tab, the swatch, the card's edge and wash) */
-  /* Syntax colours, one set per theme — the whole highlight.js palette hangs off these eight. */
+  --code-bg: #f4f3ee;
+  --code-ink: #42413b;
+  --vscode: #0066b8;
+  --pr-open: #1a6c3b;
+  --pr-merged: #6634c0;
+  --pr-closed: #b32d2d;
+  --pr-draft: #5c5c56;
+  --tk-todo: #4f5b6c;
+  --tk-doing: #1556ad;
+  --tk-done: #156b48; /* a Jira ticket's status category (2026-10-08), Jira's own blue and green, a shade deeper */
+  --term-sel: rgba(173, 80, 48, 0.3); /* the accent at 30 %, as xterm reads a colour: it parses no color-mix() */
+  /* Syntax colours — the whole highlight.js palette hangs off these eight. */
   --hl-com: #5f5e57;
   --hl-key: #9c27a0;
-  --hl-str: #36722c;
+  --hl-str: #3c7832;
   --hl-num: #82560f;
   --hl-fn: #2560be;
-  --hl-cls: #855e06;
-  --hl-var: #b5392c;
-  --hl-meta: #536684;
+  --hl-cls: #8a6310;
+  --hl-var: #b83c2e;
+  --hl-meta: #5b6f8d;
+}
+:root[data-theme='dark'],
+:root[data-theme='light'][data-frame='dark'] :is(#sessions, #sbar, #rail),
+.palette-dark {
+  color-scheme: dark;
+  --bg: #121110;
+  --panel: #181715;
+  --user-bg: #201f1c;
+  --frame: #0b0a09;
+  --crust: #0b0a09;
+  --bar: #0b0a09;
+  --ink: #f4f2ec;
+  --muted: #98948b;
+  --line: #262521;
+  --accent: #e08a68;
+  --working: #d9a82a;
+  --working-ink: #d9a82a;
+  --idle: #2f9e5b;
+  --needs: #f36464;
+  --watch: #45c8c8;
+  --you: #45c8c8;
+  --spend: #f28a3c;
+  --code-bg: #181715;
+  --code-ink: #d9d5ca;
+  --vscode: #4aa5f0;
+  --pr-open: #3fb950;
+  --pr-merged: #a472f8;
+  --pr-closed: #f85149;
+  --pr-draft: #8f8f89;
+  --tk-todo: #8c9bab;
+  --tk-doing: #579dff;
+  --tk-done: #4bce97;
+  --term-sel: rgba(224, 138, 104, 0.3);
+  --hl-com: #82827a;
+  --hl-key: #c678dd;
+  --hl-str: #98c379;
+  --hl-num: #d19a66;
+  --hl-fn: #61afef;
+  --hl-cls: #e5c07b;
+  --hl-var: #e06c75;
+  --hl-meta: #8fa6c4;
+}
+/* …and what derives from the palette, wherever a palette is set. The chat header's own (--hd-*) are the chat's. */
+:root,
+:root[data-theme='light'][data-frame='dark'] :is(#sessions, #sbar, #rail) {
+  --unread: var(--accent);
+  --ended: color-mix(in srgb, var(--muted) 70%, var(--bg));
+  --nocolor: var(
+    --muted
+  ); /* a project without a colour, wherever a colour is needed (the tab, the swatch, the row's square) */
+  --tool-bg: color-mix(in srgb, var(--user-bg) 60%, var(--panel));
+  --code-line: var(--line);
+  --inline-bg: color-mix(in srgb, var(--ink) 8%, transparent);
+  --snip-claude: color-mix(in srgb, var(--ink) 82%, var(--panel));
+  --term-bg: var(--code-bg);
+  --hd-ink: var(--ink);
+  --hd-muted: var(--muted);
+  --hd-line: var(--line);
+  --hd-panel: var(--panel);
+  --hd-inline: var(--inline-bg);
+}
+:root {
+  --ag-l: 0.7;
+  --ag-c: 0.12; /* an agent's dot (.asdot): its colour's lightness and chroma, the hue Claude Code's name for it */
+  --prg: 28%; /* how much of a PR's state colour the header chip's wash starts at — more on the dark panel, where less shows */
   /* Motion (2026-10-11): one ease out for what settles, and a spring for what arrives with a touch of overshoot — a
        linear() curve of a damped oscillator (damping .6) sampled at 40 stops; --t-hover the small controls' ease. The
        script reads the spring from here (SPRING), so the curve is written once. */
@@ -121,53 +181,29 @@
   color-scheme: light;
 }
 /* The board's appearance is its own (2026-10-12): data-theme on the root, dark or light — set before the first paint by
-     the head's script and kept by applySkin from the theme worn, which follows macOS only when asked (prefs.skinFollow).
-     Every dark rule reads it; none reads prefers-color-scheme. */
+     the head's script and kept by applySkin, which follows macOS only when asked (prefs.skinFollow). Every dark rule
+     reads it; none reads prefers-color-scheme. The dark half's sixteen terminal colours are here alone: the light
+     half's terminal wears xterm's own (xtTheme). */
 :root[data-theme='dark'] {
-  color-scheme: dark;
-  --bg: #1c1c1a;
-  --panel: #22221f;
-  --ink: #e6e4dc;
-  --muted: #9d9c92;
-  --line: #2e2e2b;
-  --accent: #e08a68;
-  --frame: #282825;
-  --user-bg: #2a2a27;
-  --tool-bg: #242422;
-  --code-bg: #131312;
-  --code-line: #30302c;
-  --ended: #5d5d58;
-  --code-ink: #e0a284;
-  --inline-bg: rgba(255, 255, 255, 0.075);
-  --you: #4fb8a8;
-  --snip-claude: #c9c7bd;
-  --vscode: #4aa5f0;
-  --nocolor: #66665f;
-  --watch: #45c8c8;
-  --spend: #f28a3c;
   --prg: 44%;
-  --pr-open: #3fb950;
-  --pr-merged: #ae81ff;
-  --pr-closed: #ff6258;
-  --needs: #f36464;
-  --pr-draft: #9a9a93;
-  --working-ink: #d9a82a;
-  --idle: #2f9e5b;
-  --tk-todo: #8c9bab;
-  --tk-doing: #579dff;
-  --tk-done: #4bce97;
   --ag-l: 0.74;
   --ag-c: 0.11;
-  --term-bg: #121211;
-  --term-sel: rgba(224, 138, 104, 0.32);
-  --hl-com: #808078;
-  --hl-key: #c678dd;
-  --hl-str: #98c379;
-  --hl-num: #d19a66;
-  --hl-fn: #61afef;
-  --hl-cls: #e5c07b;
-  --hl-var: #e06c75;
-  --hl-meta: #8fa6c4;
+  --ansi-0: #1e1d1a;
+  --ansi-1: #ef6060;
+  --ansi-2: #5fb86a;
+  --ansi-3: #d9a82a;
+  --ansi-4: #5b8def;
+  --ansi-5: #b07ce8;
+  --ansi-6: #45c8c8;
+  --ansi-7: #d9d5ca;
+  --ansi-8: #69665f;
+  --ansi-9: #ff7b7b;
+  --ansi-10: #7fd18a;
+  --ansi-11: #f0c24a;
+  --ansi-12: #7fa8ff;
+  --ansi-13: #c99bf5;
+  --ansi-14: #6fe0e0;
+  --ansi-15: #f4f2ec;
 }
 * {
   box-sizing: border-box;

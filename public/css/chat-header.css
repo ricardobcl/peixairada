@@ -469,7 +469,7 @@
   right: 0;
   left: calc(var(--hsplit, calc(100% + var(--hfade-in))) - var(--hfade-in));
   height: var(--hrow, 100%);
-  background: var(--crust, #000);
+  background: var(--crust);
   z-index: -1;
   pointer-events: none;
   -webkit-mask: linear-gradient(90deg, transparent, #000 var(--hfade-w));
@@ -479,35 +479,20 @@
 main.darkchat .shead::after {
   background: #4a4a45;
 }
-/* In the board's own light theme the black follows the appearance (2026-10-12): it was the heaviest thing on a light
-     page, pulling the eye off the transcript, and a light theme's header (Latte's) showed a light one reads. The panel
-     and the light inks then — but at the notch, where the black is the camera housing's
-     colour and the header's right is the housing's own, it stays. A theme sets its own (below). */
-:root[data-theme='light']:not([data-skin]) main:not(.notch) {
-  --crust: var(--panel);
-  --hd-ink: var(--ink);
-  --hd-muted: var(--muted);
-  --hd-line: var(--line);
-  --hd-panel: var(--panel);
-  --hd-inline: var(--inline-bg);
-}
-:root[data-theme='light']:not([data-skin]) main.darkchat:not(.notch) .shead::after {
-  background: var(--crust);
-}
-/* a theme (2026-10-10) paints this black in its own darkest, --crust, and its inks are the theme's (--hd-*) */
+/* the header's strip in the frame's colour, --crust, and its inks the chat's (--hd-*, tokens.css) */
 .shead > :not(h2, .details) {
-  --ink: var(--hd-ink, #e6e4dc);
-  --muted: var(--hd-muted, #9d9c92);
-  --line: var(--hd-line, #2e2e2b);
-  --rink: var(--hd-ink, #e6e4dc);
-  --panel: var(--hd-panel, #22221f);
-  --inline-bg: var(--hd-inline, rgba(255, 255, 255, 0.075));
+  --ink: var(--hd-ink);
+  --muted: var(--hd-muted);
+  --line: var(--hd-line);
+  --rink: var(--hd-ink);
+  --panel: var(--hd-panel);
+  --inline-bg: var(--hd-inline);
 }
 :where(.shead > :not(h2, .details)) {
   color: var(--ink);
 } /* for what inherits its ink; a control's own rule still wins */
 .shead h2 .t {
-  color: var(--hd-ink, #e6e4dc);
+  color: var(--hd-ink);
 }
 #chat.tinted .shead :is(.status, .path, .chip, a) {
   color: color-mix(in srgb, var(--rink) 78%, transparent);
