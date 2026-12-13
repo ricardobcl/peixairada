@@ -6,8 +6,8 @@ main {
 }
 /* The chat's colour eases from one chat to the next (2026-09-27, night): a switch of chat slides the header from one
      project's colour to the other's over 250 ms rather than cutting. The ink (--rink) still cuts: a grey half-way
-     between white and black reads on neither. tintChat sets the colours — the header's ground and its two veils, the
-     transcript's wash (--hbg, --hveil, --hveil2 on #chat), plain properties.
+     between white and black reads on neither. tintChat sets the colours — the header's ground and its two veils
+     (--hbg, --hveil, --hveil2 on #chat), plain properties.
      The ease is the surfaces' own (2026-10-13): each that draws one eases a registered copy that is not inherited
      (--hbg-eased …). Registered and inherited on #chat and main, as they were, every
      element under them was restyled on every frame of the ease — the whole board for a quarter of a second at each
@@ -32,7 +32,7 @@ main {
 #chat {
   --hbg: var(--nocolor);
 }
-:where(.shead, #log, .gbody) {
+:where(.shead) {
   --hbg-eased: var(--hbg);
   transition: --hbg-eased 0.25s;
 } /* :where — the header's own list below wins */
@@ -349,35 +349,12 @@ main.notch #chat.npad .shead {
   border-top: 1px solid var(--line);
   border-bottom: 1px solid var(--line);
 }
-/* Each half a tile of its own (2026-10-11, the studies' Q7): with tiles and two halves, 8 px round and between them —
-     the divider is the gap — and each bordered as the tiles are, 30 % of the project's colour and whole on the half the
-     keys are in, so the rule under a strip has nothing left to say. */
-main.tiles.split #groups {
-  padding: 8px;
-}
-main.tiles.split #gsplit {
-  width: 8px;
-  border: 0;
-  background: transparent;
-}
+/* Two halves (2026-10-11, the studies' Q7): the divider no border of its own (the sidebar's rules draw the rest) */
+main.tiles.split #gsplit,
 main.tiles.split #groups.stack > #gsplit {
-  width: auto;
-  height: 8px;
   border: 0;
-}
-main.tiles.split #gsplit:is(:hover, .drag) {
-  background: color-mix(in srgb, var(--tile-edge, var(--nocolor)) 40%, transparent);
-}
-main.tiles.split .grp:not([hidden]) {
-  border: 2px solid color-mix(in srgb, var(--tile-edge, var(--nocolor)) 30%, var(--tile-line));
-}
-main.tiles.split .grp.on {
-  border-color: var(--tile-edge, var(--nocolor));
 }
 /* …under the floating header, below it: the halves' tops are the tiles' own, not behind the bar */
-:root[data-head='float'] main.tiles.split #groups {
-  padding-top: calc(var(--float-h, 0px) + 4px);
-}
 :root[data-head='float'] main.tiles.split #groups > .grp {
   padding-top: 0;
 }
@@ -392,17 +369,3 @@ main.tiles.split .grp.on {
   font-size: var(--fs-md);
   line-height: 1.8;
 }
-/* A VS Code chat: read here, continued there. The whole pane says so — an outline, so nothing moves. */
-/* The pane is washed in the project's colour — none for a folder without one (transparent mixed with
-     transparent). Where the chat lives is the header menu's to say (its VS Code row), not a colour, since 2026-09-20. */
-#log {
-  background:
-    var(--grain),
-    linear-gradient(
-      165deg,
-      color-mix(in srgb, var(--hbg-eased) 24%, transparent),
-      color-mix(in srgb, var(--hbg-eased) 6%, transparent) 70%,
-      transparent
-    );
-}
-/* Every other chat is a CLI chat, lived here or in a terminal: the same wash in orange, no outline. */

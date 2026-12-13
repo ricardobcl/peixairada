@@ -56,16 +56,6 @@
 :root[data-head='float'] :is(#groups:not(.stack) > .grp, #groups.stack > .grp:first-child).nostrip > .gbody {
   --fade: linear-gradient(rgb(0 0 0 / 0.33) calc(var(--float-h, 0px) - 18px), #000 calc(var(--float-h, 0px) + 14px));
 }
-:root[data-head='float'] :is(#groups:not(.stack) > .grp, #groups.stack > .grp:first-child).nostrip > .gbody.haslog {
-  background:
-    var(--grain),
-    linear-gradient(
-      165deg,
-      color-mix(in srgb, var(--hbg-eased) 24%, transparent),
-      color-mix(in srgb, var(--hbg-eased) 6%, transparent) 70%,
-      transparent
-    );
-}
 :root[data-head='float']
   :is(#groups:not(.stack) > .grp, #groups.stack > .grp:first-child).nostrip
   > .gbody
@@ -90,7 +80,6 @@
 /* the transcript is zoomed (⌘+ ⌘−), and so is every length on it */
 :root[data-head='float'] :is(#groups:not(.stack) > .grp, #groups.stack > .grp:first-child).nostrip > .gbody > #log {
   --fh: calc(var(--float-h, 0px) / var(--chat-zoom, 1));
-  background: none;
   padding-top: calc(16px + var(--fh));
   scroll-padding-top: var(--fh);
   -webkit-mask-image: linear-gradient(rgb(0 0 0 / 0.33) calc(var(--fh) - 18px), #000 calc(var(--fh) + 14px));

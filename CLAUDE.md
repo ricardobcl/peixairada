@@ -238,7 +238,7 @@ node scripts/team-probe.mjs [min]   # a teammate's kind wrong in Space: the spaw
   under `:root:root[data-skin=…]`. Small inks hold 4.5:1 (`themeInks`). → `themes.mjs`, `inks.test.mjs`
 * **Never transition an inherited registered property**: every element below it is restyled each frame. The chat's
   colour eases through non-inheriting copies (`--hbg-eased`…); a new surface in that colour reads one and joins the
-  `:where(.shead, #log, .gbody)` rule. `--repo` stays unregistered.
+  `:where(.shead)` rule. `--repo` stays unregistered.
 * **Accessibility is kept by rule.** What colour or motion says, hidden words say too (`.vh`). **A new small-text
   colour gets its contrast checked.** A done card dims by `filter: saturate`, never `opacity`.
 * **`small-print.css` holds the shared lists**: tabular figures, the one `:focus-visible` ring,

@@ -93,9 +93,6 @@
   height: var(--lpad, 0px);
   background: inherit;
 } /* stuck under the notch's strip: its ground over the strip too */
-.gsep.lane:first-child {
-  margin-top: 0;
-}
 .gsep.lane > i {
   width: 14px;
   height: 14px;

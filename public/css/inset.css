@@ -110,8 +110,6 @@
   --bar: var(--bg);
   --ctl: color-mix(in srgb, var(--ink) 7%, transparent);
   --ctl-hi: color-mix(in srgb, var(--ink) 13%, transparent);
-  --tile-line: color-mix(in srgb, var(--ink) 16%, var(--bg));
-  --tile-grey: color-mix(in srgb, var(--ink) 74%, var(--bg));
 }
 :root[data-theme='light'][data-frame='dark'] #sessions {
   --needs: #fc6c6a;

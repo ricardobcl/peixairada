@@ -7,24 +7,11 @@
 :root[data-layout='sidebar'] {
   --side: var(--frame);
 }
-/* the panels meet, square at the screen's corners too */
-:root[data-layout='sidebar'] main.tiles {
-  padding: 0;
-}
-:root[data-layout='sidebar'] main.tiles :is(#sessions, #chat) {
-  border: 0;
-}
-:root[data-layout='sidebar'] main.tiles.notch {
-  --screen-r: 0px;
-}
 /* the list and the status bar under it in the sidebar's grey */
 :root[data-layout='sidebar'] #sessions {
   background: var(--side);
 }
 :root[data-layout='sidebar'] main.tiles ~ #sbar {
-  margin: 0;
-  border: 0;
-  border-top: 1px solid var(--line);
   background: var(--side);
 }
 :root[data-layout='sidebar'] .sedge.up {
@@ -71,11 +58,6 @@
   border-color: color-mix(in srgb, var(--tile-edge, var(--nocolor)) 55%, transparent);
   box-shadow: 0 0 0 1px color-mix(in srgb, var(--tile-edge, var(--nocolor)) 55%, transparent);
 } /* 2 px in all (2026-11-25): the second outside the box, a ring — a wider border would shrink the body, and moving the keys resize a terminal */
-/* the transcript on the chat's plain ground */
-:root[data-layout='sidebar'] #log,
-:root[data-layout='sidebar'] #chat #groups .gbody.haslog {
-  background: none;
-}
 /* the header a toolbar: the window's width, an edge at its foot alone, glass of the panel; no black beside the
      project, the theme's own inks. Lowered at the notch by padding, not a margin — the toolbar reaches the top whatever
      it holds. */
@@ -166,7 +148,7 @@
 }
 :root[data-layout='sidebar'] .gsep.lane:first-child {
   margin-top: 0;
-}
+} /* lanes.css's lost to the margin above */
 :root[data-layout='sidebar'] .gsep.lane > i {
   width: 13px;
   height: 13px;
