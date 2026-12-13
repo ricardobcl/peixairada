@@ -45,8 +45,6 @@
     .seg button,
     #ctxm,
     #lookPop :is(.lkseg, .lktone),
-    #thmenu,
-    #themegrid .tmore,
     #hmenu,
     #room .rmbtn,
     #room .rmopt,
@@ -54,9 +52,7 @@
     #room .rmrc,
     #room .rmeb,
     #room .rmrb,
-    .pop .sfam,
-    #tmaker :is(.tmtab, .tmseg button, .tmr, .tmp, .slink),
-    #tpaint .tptabs button
+    .pop .sfam
   ) {
     border: 1px solid color-mix(in srgb, var(--ink) 50%, transparent) !important;
   }
@@ -106,8 +102,7 @@
     .card .trow .drift,
     :is(.card, .shead) .tmx .mxs,
     :is(#rpop, #mxtip) .rsq,
-    #mxtip :is(.mts, .mtck),
-    :is(#tmaker, #tpaint) :is(.tmsw, .tmc, .tmp i, .tmm i, .tmchecks i, .tmsl input, input[type='color'])
+    #mxtip :is(.mts, .mtck)
   ) {
     forced-color-adjust: none;
   }

@@ -1,4 +1,4 @@
-// The setup, the user's CONFIG_FILE (2026-09-28): roots, quick, projects, jira, chat, lunch, themes — read, shaped
+// The setup, the user's CONFIG_FILE (2026-09-28): roots, quick, projects, jira, chat, lunch — read, shaped
 // (cleanSetup), written, read again on a hand edit.
 import {
   chmodSync,
@@ -167,274 +167,7 @@ export function cleanSetup(config, strict = false, toMake = new Set()) {
     }
   }
 
-  if ('themes' in config) {
-    // your themes (2026-11-28), under one key (2026-11-29): `custom`, those made in the board, {id: {name, dark, light,
-    // seed?}}; `edits`, the board's as you changed them, {family: {dark?, light?}}, only the colours changed — either
-    // null or missing, none, and `themes` null, none
-    const themes = config.themes;
-    const isMap = value => !!value && typeof value === 'object' && !Array.isArray(value);
-
-    if (themes === null) out.themes = { custom: {}, edits: {} };
-    else if (!isMap(themes)) {
-      if (strict) return fail('themes: expected {custom, edits}');
-    } else {
-      const { custom, edits } = themes;
-      const stray = Object.keys(themes).find(key => !['custom', 'edits'].includes(key));
-
-      if (strict && stray !== undefined) return fail(`themes.${stray}: not one of themes' keys`);
-      out.themes = { custom: {}, edits: {} };
-
-      if (custom != null && !isMap(custom)) {
-        if (strict) return fail('themes.custom: expected {id: {name, dark, light}}');
-      } else {
-        const all = Object.entries(custom ?? {});
-
-        // over the cap, a PUT is refused rather than cut short (2026-12-02); the file's are read up to it
-        if (strict && all.length > THEMES_MAX) return fail(`themes.custom: ${THEMES_MAX} themes at most`);
-
-        for (const [id, theme] of all.slice(0, THEMES_MAX)) {
-          const cleaned = cleanTheme(id, theme);
-
-          if (cleaned.error) {
-            if (strict) return fail(`themes.custom: ${cleaned.error}`);
-            continue;
-          }
-
-          out.themes.custom[id] = cleaned.theme;
-        }
-      }
-
-      if (edits != null && !isMap(edits)) {
-        if (strict) return fail('themes.edits: expected {theme: {dark, light}}');
-      } else {
-        const all = Object.entries(edits ?? {});
-
-        if (strict && all.length > EDITS_MAX) return fail(`themes.edits: ${EDITS_MAX} at most`);
-
-        for (const [family, edit] of all.slice(0, EDITS_MAX)) {
-          const cleaned = cleanEdit(family, edit);
-
-          if (cleaned.error) {
-            if (strict) return fail(`themes.edits: ${cleaned.error}`);
-            continue;
-          }
-
-          if (cleaned.edit) out.themes.edits[family] = cleaned.edit;
-        }
-      }
-    }
-  }
-
   return { setup: out };
-}
-
-// A theme of your own (2026-11-28): a name, a dark half and a light half — either null, the board's own there —, each
-// every colour a half of the board's themes has (public/js/themes.js's SKINS), and what it was made from (`seed`, the
-// maker's From colours) to open on again. Nothing else is kept: a half's colours are the whole of it.
-export const THEMES_MAX = 40;
-const THEME_NAME_MAX = 40; // a name's letters: the page's THEME_NAME_MAX, as THEMES_MAX is its THEMES_MAX
-const THEME_ID = /^[a-z0-9][a-z0-9-]{0,39}$/;
-const HEX = /^#[0-9a-f]{6}$/;
-
-export const THEME_KEYS = [
-  'bg',
-  'panel',
-  'raise',
-  'crust',
-  'ink',
-  'muted',
-  'line',
-  'accent',
-  'working',
-  'idle',
-  'needs',
-  'watch',
-  'spend',
-  'code',
-];
-const THEME_LISTS = { hl: [8, 8], proj: [1, 12], ansi: [16, 16] };
-const CONTRASTS = ['soft', 'balanced', 'crisp'];
-
-const hexIn = value =>
-  typeof value === 'string' && HEX.test(value.trim().toLowerCase()) ? value.trim().toLowerCase() : null;
-
-function cleanHalf(half, where) {
-  if (half === null || half === undefined) return { half: null };
-  if (typeof half !== 'object' || Array.isArray(half)) return { error: `${where}: expected its colours` };
-  const out = {};
-
-  for (const key of THEME_KEYS) {
-    out[key] = hexIn(half[key]);
-    if (!out[key]) return { error: `${where}.${key}: a colour is #rrggbb` };
-  }
-
-  for (const [key, [least, most]] of Object.entries(THEME_LISTS)) {
-    const list = Array.isArray(half[key]) ? half[key].map(hexIn) : [];
-
-    if (list.length < least || list.length > most || list.includes(null)) {
-      return { error: `${where}.${key}: ${least === most ? least : `${least} to ${most}`} colours, each #rrggbb` };
-    }
-
-    out[key] = list;
-  }
-
-  return { half: out };
-}
-
-/** A theme of the board's as you changed it (2026-11-28): each half only the colours changed — a key of THEME_KEYS, a
- *  list whole — over the board's copy, which the page holds (public/js/themes.js); no half changed, no edit. */
-export const EDITS_MAX = 64;
-
-function cleanEdit(family, edit) {
-  if (!THEME_ID.test(family) || family.startsWith('my-')) return { error: `"${family}" is not a theme of the board's` };
-  if (!edit || typeof edit !== 'object' || Array.isArray(edit)) return { error: `${family}: expected {dark, light}` };
-  const out = {};
-
-  for (const half of ['dark', 'light']) {
-    const part = edit[half];
-
-    if (part === null || part === undefined) continue;
-    if (typeof part !== 'object' || Array.isArray(part)) return { error: `${family}.${half}: expected its colours` };
-    const kept = {};
-
-    for (const [key, value] of Object.entries(part)) {
-      if (THEME_KEYS.includes(key)) {
-        kept[key] = hexIn(value);
-        if (!kept[key]) return { error: `${family}.${half}.${key}: a colour is #rrggbb` };
-      } else if (key in THEME_LISTS) {
-        const [least, most] = THEME_LISTS[key];
-        const list = Array.isArray(value) ? value.map(hexIn) : [];
-
-        if (list.length < least || list.length > most || list.includes(null)) {
-          return {
-            error: `${family}.${half}.${key}: ${least === most ? least : `${least} to ${most}`} colours, each #rrggbb`,
-          };
-        }
-
-        kept[key] = list;
-      } else return { error: `${family}.${half}.${key}: not one of a theme's colours` };
-    }
-
-    if (Object.keys(kept).length) out[half] = kept;
-  }
-
-  return { edit: Object.keys(out).length ? out : null };
-}
-
-function cleanTheme(id, theme) {
-  if (!THEME_ID.test(id)) return { error: `"${id}" is not a theme's id — a-z, 0-9 and -` };
-  const name = typeof theme?.name === 'string' ? theme.name.trim() : '';
-
-  if (!name || name.length > THEME_NAME_MAX) {
-    return { error: `${id}: a theme needs a name, ${THEME_NAME_MAX} letters at most` };
-  }
-
-  const dark = cleanHalf(theme.dark, `${id}.dark`);
-  const light = cleanHalf(theme.light, `${id}.light`);
-  const error = dark.error || light.error || (!dark.half && !light.half && `${id}: a dark half, a light one or both`);
-
-  if (error) return { error };
-  const seed = theme.seed;
-  const out = { name, dark: dark.half, light: light.half };
-
-  if (seed && typeof seed === 'object' && hexIn(seed.ground) && hexIn(seed.accent)) {
-    out.seed = {
-      ground: hexIn(seed.ground),
-      accent: hexIn(seed.accent),
-      accent2: hexIn(seed.accent2) || hexIn(seed.accent),
-      contrast: CONTRASTS.includes(seed.contrast) ? seed.contrast : 'balanced',
-    };
-  }
-
-  return { theme: out };
-}
-
-/** A patch of the themes (2026-12-03; the page sent its whole map, so two pages, or a hand edit between, wrote over each
- *  other): `{custom: {id: theme | null}, edits: {theme: edit | null}}`, each id given its theme or edit, null to delete
- *  it, the rest as the setup holds them. `{themes}` merged, or `{error}`. */
-export function patchThemes(patch) {
-  const isMap = value => !!value && typeof value === 'object' && !Array.isArray(value);
-
-  if (!isMap(patch)) return { error: 'expected {custom, edits}' };
-  const stray = Object.keys(patch).find(key => !['custom', 'edits'].includes(key));
-
-  if (stray !== undefined) return { error: `${stray}: not one of themes' keys` };
-  const custom = { ...setup.themes?.custom };
-  const edits = { ...setup.themes?.edits };
-
-  if (patch.custom != null && !isMap(patch.custom)) return { error: 'custom: expected {id: theme or null}' };
-  if (patch.edits != null && !isMap(patch.edits)) return { error: 'edits: expected {theme: edit or null}' };
-
-  for (const [id, theme] of Object.entries(patch.custom ?? {})) {
-    const cleaned = theme === null ? null : cleanTheme(id, theme);
-
-    if (cleaned?.error) return { error: `themes.custom: ${cleaned.error}` };
-    if (cleaned) custom[id] = cleaned.theme;
-    else delete custom[id];
-  }
-
-  for (const [family, edit] of Object.entries(patch.edits ?? {})) {
-    const cleaned = edit === null ? null : cleanEdit(family, edit);
-
-    if (cleaned?.error) return { error: `themes.edits: ${cleaned.error}` };
-    if (cleaned?.edit) edits[family] = cleaned.edit;
-    else delete edits[family];
-  }
-
-  if (Object.keys(custom).length > THEMES_MAX) return { error: `themes.custom: ${THEMES_MAX} themes at most` };
-  if (Object.keys(edits).length > EDITS_MAX) return { error: `themes.edits: ${EDITS_MAX} at most` };
-  return { themes: { custom, edits } };
-}
-
-// The themes and edits the board holds as it last read or wrote the file (2026-12-03): a save writes over those alone.
-const heldOf = themes => ({
-  custom: new Set(Object.keys(themes?.custom ?? {})),
-  edits: new Set(Object.keys(themes?.edits ?? {})),
-});
-
-let themesHeld = heldOf(null);
-
-/** The themes to write (2026-12-03; 2026-12-02 kept only the ones that did not read): the board's over the file as it
- *  stands. A theme or an edit the board does not hold — one it could not read, one past the cap, one written by hand
- *  since it last read — stays as written; one it held and holds no more is gone; a key it does not know stays, under
- *  `themes`, in a theme and in a half. */
-function themesOut(themes, was) {
-  const isMap = value => !!value && typeof value === 'object' && !Array.isArray(value);
-  const file = isMap(was) ? was : {};
-  const halfKeys = [...THEME_KEYS, ...Object.keys(THEME_LISTS)];
-
-  // what the file has under a key the board does not write, then the board's
-  const over = (written, board, known) =>
-    isMap(written) && isMap(board)
-      ? { ...Object.fromEntries(Object.entries(written).filter(([key]) => !known.includes(key))), ...board }
-      : board;
-
-  const theme = (written, board) => {
-    const out = { ...over(written, board, ['name', 'dark', 'light', 'seed']) };
-
-    for (const half of ['dark', 'light']) out[half] = over(written?.[half], board[half], halfKeys);
-    return out;
-  };
-
-  const merge = (written, board, held, take) => {
-    const out = {};
-
-    for (const [id, value] of Object.entries(isMap(written) ? written : {})) {
-      if (id in board) out[id] = take(value, board[id]);
-      else if (!held.has(id)) out[id] = value;
-    }
-
-    for (const [id, value] of Object.entries(board)) if (!(id in out)) out[id] = value;
-    return out;
-  };
-
-  return {
-    ...file,
-    custom: merge(file.custom, themes.custom ?? {}, themesHeld.custom, theme),
-    edits: merge(file.edits, themes.edits ?? {}, themesHeld.edits, (written, board) =>
-      over(written, board, ['dark', 'light']),
-    ),
-  };
 }
 
 /** A Jira site as its origin — https://acme.atlassian.net — or null; http only on this Mac (a test's fake). */
@@ -473,7 +206,6 @@ export const boardConfig = () => ({
   jira: setup.jira ?? null,
   chat: setup.chat ?? null,
   lunch: setup.lunch ?? null,
-  themes: setup.themes ?? { custom: {}, edits: {} },
   file: CONFIG_FILE,
   error: configError,
   ask: !configError && setup.roots === undefined && !envRoots().length,
@@ -525,7 +257,6 @@ export function saveConfig() {
   if (read.error) return read.error;
   const was = read.setup || {};
 
-  if ('themes' in setup) out.themes = themesOut(setup.themes, was.themes);
   let real = CONFIG_FILE; // a symlink's target, a dangling one's too
 
   try {
@@ -552,7 +283,6 @@ export function saveConfig() {
 
     renameSync(tmp, real);
     configStamp = statSync(CONFIG_FILE).mtimeMs;
-    themesHeld = heldOf(setup.themes);
     return null;
   } catch (error) {
     try {
@@ -572,7 +302,6 @@ export function loadConfig() {
 
   if (read.setup) {
     setup = cleanSetup(read.setup).setup;
-    themesHeld = heldOf(setup.themes);
   } else if (read.error) {
     setup = {};
     configError = read.error;
@@ -611,7 +340,6 @@ export function reloadConfig() {
     configError = read.error;
   } else {
     setup = read.setup ? cleanSetup(read.setup).setup : {};
-    themesHeld = heldOf(setup.themes);
     configError = null;
   }
 

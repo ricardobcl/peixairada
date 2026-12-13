@@ -32,8 +32,6 @@ the repo.
   perf`. A disabled button keeps the system's tooltip (it gets no pointer events).
 
 - (2026-12-05) Opening a long chat for the first time reads its whole transcript; reading the tail first is still to do.
-- (2026-12-03) A theme of your own can't hold the hand-set tokens some built-ins use (Softened, Flashbang, Black), so a
-  duplicate of one loses them.
 - (2026-12-03) Token counts by day or project are shown nowhere (`/api/tokens/days` has no page); the week's split by
   product isn't kept over time.
 - (2026-12-01) Extra usage: a month's first days fill a sliver of the graph; samples with no reset time form a window
@@ -297,8 +295,6 @@ the repo.
 - (2026-11-29) Usage: nothing is estimated (no projections, weighted tokens, per-chat share or dollars); only what the
   endpoint says.
 - (2026-11-29) Cards show output tokens only; the panel shows all four (cache reads are ~98% of tokens).
-- (2026-11-28) Built-in themes are edited as changes over the shipped theme, so they follow later changes, with Reset;
-  a file imported over one is an edit of it.
 - (2026-11-27) Updates follow Releases by default; a release is a minor bump with notes for users, cut only when the
   user asks.
 - (2026-11-25) A server behind its checkout is reported with a Restart button, never restarted by itself.

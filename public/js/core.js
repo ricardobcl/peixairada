@@ -23,7 +23,6 @@ keepTabs.t = null;
 layoutLights.at = null;
 listChanged.queued = false;
 listChanged.other = false;
-makerWear.frame = 0;
 muteSeg.h = null;
 newsDone.asked = 0;
 phaseAnims.queued = false;
@@ -36,7 +35,6 @@ renderBoardSoon.t = 0;
 renderBoardSoon.raf = 0;
 renderSessionList.zone = false;
 rollSoon.f = 0;
-tmImport.timer = 0;
 tvHint.done = false;
 
 // The board's hooks (2026-12-12): what a part hears of the board without the code that tells naming it — Skills, the
@@ -234,8 +232,6 @@ const prefs = {
   ], // every part but the age and the ✓, which come under the pointer
   prsHeight: null,
   theme: 'graphite', // the board's look (2026-12-13; its own, 'own', before)
-  themesMade: {}, // the setup's themes as last heard (2026-11-28): a reload's first paint wears yours before the snapshot
-  themeEdits: {}, // the setup's edits of the board's themes as last heard (2026-11-28), for the same first paint
   skinFollow: true,
   look: null,
   darkFrame: false,

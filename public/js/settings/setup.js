@@ -186,11 +186,6 @@ function jiraSetup(jira, info) {
 
 /** The setup changed — here or anywhere: everything it paints follows. */
 function configChanged() {
-  // your themes, and the board's as you changed them (2026-11-28)
-  const made = !!state.config.themes && madeSync(state.config.themes.custom);
-  const edited = !!state.config.themes && editSync(state.config.themes.edits);
-
-  if (made || edited) reskin();
   renderSetup();
   renderBoard();
   loadFolders();
@@ -202,9 +197,9 @@ function configChanged() {
   if (session) renderHead(session);
 }
 
-async function putConfig(part, anchor, method = 'PUT', url = '/api/config') {
+async function putConfig(part, anchor) {
   try {
-    state.config = (await api(method, url, part)).config;
+    state.config = (await api('PUT', '/api/config', part)).config;
     configChanged();
     return true;
   } catch (error) {
@@ -219,12 +214,6 @@ async function putConfig(part, anchor, method = 'PUT', url = '/api/config') {
     renderSetup(true); // the row as the server has it
     return false;
   }
-}
-
-/** A theme saved, deleted or reset (2026-12-03): the ids given alone, `{custom: {id: theme | null}, edits: {…}}`, merged
- *  into the setup as it stands — the whole map from here wrote over another page's save, or a hand edit. */
-function putThemes(patch, anchor) {
-  return putConfig(patch, anchor, 'POST', '/api/config/themes');
 }
 
 const rootsInBox = () =>

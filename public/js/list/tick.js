@@ -296,7 +296,7 @@ function homeWatch(project) {
 
   if (!homeWatch.idle || document.querySelector('dialog:modal')) return;
   if (document.visibilityState !== 'visible') return;
-  // nor under your hands (2026-12-07): a box with the keys — the people chat's, the theme maker's, neither modal — would
+  // nor under your hands (2026-12-07): a box with the keys — the people chat's, not modal — would
   // lose them to the drawer of the chat that opens; looked at again on the next draw
   if (document.activeElement?.closest?.('input, textarea, select, [contenteditable], .xterm')) return;
   homeWatch.idle = false;

@@ -44,9 +44,7 @@ dialog p.help,
 #rpop,
 #room .rmwho,
 #room .rmopt b,
-#themegrid .tsec .n,
-.skarun :is(.z, .a),
-:is(#tmaker, #tpaint) :is(.tmchip, .tmchecks b, .tmsl output, .tmcount) {
+.skarun :is(.z, .a) {
   font-variant-numeric: tabular-nums;
 }
 ::selection {
@@ -72,8 +70,6 @@ dialog p.help,
 .pop,
 #lookPop .lkgrid,
 #room :is(.rmlog, .rmpeople, .rmemog),
-#tmaker .tmbody,
-#tpaint .tppop,
 #sklist,
 #skpage {
   overscroll-behavior: contain;
