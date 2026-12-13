@@ -165,12 +165,20 @@
   font-size: var(--fs-sm);
   font-weight: 510;
   color: var(--muted);
+  background: none;
+  transition:
+    background-color var(--g-out),
+    color var(--g-out);
+}
+/* no pill at rest (2026-12-13: a filled, edged one read as a stray control beside the title); a fill under the
+     pointer, as the bar's buttons, and ink while the list shows this project alone */
+:root:root[data-skin^='graphite']:root #chat .shead h2 .repo:hover {
+  color: var(--ink);
   background: var(--g-fill);
-  box-shadow: inset 0 0 0 1px var(--g-edge);
+  transition-duration: 0s;
 }
 :root:root[data-skin^='graphite']:root #chat .shead h2 .repo.on {
   color: var(--ink);
-  background: var(--g-fill-hi);
 }
 :root:root[data-skin^='graphite'] #chat .shead h2 .repo::before {
   content: '';
@@ -1352,7 +1360,16 @@
 }
 @media (prefers-contrast: more) {
   :root:root[data-skin^='graphite']
-    :is(#rail button, #gbar .gbb, #gbar .gchip, #props .gpv, #props .gpitem, #slist .gsr, #slist > .gundo button) {
+    :is(
+      #rail button,
+      #gbar .gbb,
+      #gbar .gchip,
+      #chat .shead h2 .repo,
+      #props .gpv,
+      #props .gpitem,
+      #slist .gsr,
+      #slist > .gundo button
+    ) {
     outline: 1px solid color-mix(in srgb, var(--ink) 55%, transparent);
     outline-offset: -1px;
   }
