@@ -49,7 +49,7 @@ export default async function (ctx) {
       'Home',
       'Chats',
       'Skills',
-      'Find a chat',
+      'Find',
       'The chat list',
       'The open chat’s properties',
       'Anything',

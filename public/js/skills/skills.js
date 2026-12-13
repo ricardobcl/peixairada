@@ -58,6 +58,13 @@ function skFolders() {
 const skFolderName = cwd =>
   state.projects.find(project => project.cwds?.length === 1 && project.cwds[0] === cwd)?.name || folderName(cwd);
 
+/** What is on disk for these folders. */
+const skAsk = cwds => {
+  const query = cwds.map(cwd => `cwd=${encodeURIComponent(cwd)}`).join('&');
+
+  return api('GET', `/api/skills${query ? `?${query}` : ''}`);
+};
+
 /** What is on disk for the folders in view, and the uses: one ask at a time, a second caller waits on it. */
 function skLoad() {
   if (sk.loading) return sk.loading;
@@ -66,12 +73,7 @@ function skLoad() {
     const cwds = skFolders();
 
     try {
-      const query = cwds.map(cwd => `cwd=${encodeURIComponent(cwd)}`).join('&');
-
-      const [data, usage] = await Promise.all([
-        api('GET', `/api/skills${query ? `?${query}` : ''}`),
-        api('GET', '/api/skills/usage'),
-      ]);
+      const [data, usage] = await Promise.all([skAsk(cwds), api('GET', '/api/skills/usage')]);
 
       sk.data = data;
       sk.cwds = cwds;
@@ -89,6 +91,39 @@ function skLoad() {
 
   return sk.loading;
 }
+
+// ---- found by Find (⌥⌘K) and the launcher (2026-12-13): the skills Skills would list, by their name and words ------
+/** What the library holds now. */
+const skFindable = () => (sk.data ? [...sk.data.skills, ...skBuiltins()] : []);
+
+const skFields = skill => [skill.call, skill.description || '', skill.when || ''];
+
+/** A find box opening asks again — the list alone, a find needs no uses — and is drawn again with the answer. Skills
+ *  open keeps the list fresh itself. */
+function skFindLoad() {
+  if (sk.on || sk.loading) return;
+  const cwds = skFolders();
+
+  skAsk(cwds).then(
+    data => {
+      if (sk.on || sk.loading) return; // Skills' own ask has it
+      sk.data = data;
+      sk.cwds = cwds;
+      if ($('#pick').open) pickRender(true);
+    },
+    () => {
+      // the box goes on with the skills it had, or none: Skills says what failed when it is opened
+    },
+  );
+}
+
+/** Where a skill lives, in a word or two: its folder's name, yours, claude.ai's, its plugin's, Claude Code's. */
+const skWhere = skill =>
+  skill.scope === 'project'
+    ? skFolderName(skill.at[0] || '')
+    : skill.scope === 'plugin'
+      ? (sk.data?.plugins || []).find(plugin => plugin.key === skill.plugin)?.name || SK_LABEL.plugin
+      : SK_LABEL[skill.scope];
 
 /** The uses again once the server has read the transcripts through: the first read is a few seconds. */
 function skUsageSoon() {

@@ -128,7 +128,7 @@ async function cloneAndStart({ name, root, org }) {
 // its list, which a placeholder cut off at "@ proje".
 const PICK_FOOT = {
   launch:
-    '<kbd>&gt;</kbd> actions and switches <kbd>#</kbd> PRs <kbd>@</kbd> projects <kbd>!</kbd> tickets <s>·</s> <kbd>→</kbd> into a menu',
+    '<kbd>&gt;</kbd> actions and switches <kbd>#</kbd> PRs <kbd>@</kbd> projects <kbd>!</kbd> tickets <kbd>/</kbd> skills <s>·</s> <kbd>→</kbd> into a menu',
   chats: () =>
     atIn() >= 0
       ? '<kbd>⏎</kbd> takes the agent, the chats come back <s>·</s> <kbd>⌫</kbd> on the <kbd>@</kbd> goes back without one'
@@ -186,6 +186,7 @@ function pickOpen(mode = 'project', ctx = {}) {
   pick.agentTouched = false;
   pick.unfold = new Set();
   if (mode === 'new') loadFolders(); // the org's folders, fresh: the rows join the list when the answer lands
+  if (mode === 'chat' || mode === 'launch') skFindLoad(); // both find skills (2026-12-13)
   if (mode === 'chats' || mode === 'new') pickAgents();
   else if (mode === 'launch') launchAgents();
   $('#pickq').value = '';
@@ -246,7 +247,7 @@ function pickRender(keep = false) {
     const raw = $('#pickq').value;
 
     const lq = raw
-      .replace(/^[>#@!]/, '')
+      .replace(/^[>#@!/]/, '')
       .trim()
       .toLowerCase();
 
@@ -268,25 +269,51 @@ function pickRender(keep = false) {
     row = (pr, index) =>
       `<div class="pkrow pr${sel(index)}" data-i="${index}" data-state="${esc(pr.state || '')}" title="${esc(pr.url)}"><span class="st">${esc(pr.state || 'PR')}</span><span class="num">${mark(pr.label)}</span><span class="n${pr.title ? '' : ' pending'}">${pr.title ? mark(pr.title) : 'title on its way from gh…'}${pr.url === (pick.ctx.at || shownPr.url) ? '<span class="cur">current</span>' : ''}</span><span class="t" data-at="${esc(pr.lastAt || '')}"></span></div>`;
   } else if (pick.mode === 'chat') {
+    // Find (2026-12-13): the chats, and once something is typed the skills, in a section of their own — first when the
+    // best of them matches better than the best chat. A leading / is the skills alone, as they are typed in a chat.
     const order = (left, right) => RANK[rankOf(left)] - RANK[rankOf(right)] || byWord(left, right);
+    const slash = query.startsWith('/');
 
-    const found = hunt(
-      [...state.sessions.values()]
-        .filter(session => (visible(session) && (query || bucket(session) !== 'done')) || (query && session.removed))
-        .sort(order),
-      chatFields,
-      session => doneWorth(session, query),
-    );
+    const found = slash
+      ? []
+      : hunt(
+          [...state.sessions.values()]
+            .filter(
+              session => (visible(session) && (query || bucket(session) !== 'done')) || (query && session.removed),
+            )
+            .sort(order),
+          chatFields,
+          session => doneWorth(session, query),
+        );
 
     const named = (pick.named?.ids || [])
       .map(id => state.sessions.get(id))
       .filter(session => session && !found.includes(session))
       .sort(order); // what the chips did not know
 
-    pick.list = [...found, ...named];
+    const skq = slash ? query.slice(1).trim() : query;
+    const skMark = text => markHits(text, skq);
 
-    row = (session, index) =>
-      `<div class="pkrow chat${sel(index)}" data-i="${index}" data-state="${chatState(session)}" style="${repoStyle(chatColor(session))}" title="${esc(session.cwd || '')}"><span class="sq"></span><span class="n">${chatIcon(session)}${ticks(mark(session.title))}${agentTag(session, 'cur runas')}${idsHit(session, query)}${named.includes(session) ? '<span class="cur ids">named in its transcript</span>' : ''}${asleep(session) ? `<span class="cur zzt">${ICON.moon}snoozed ${esc(snoozeSay(session.snooze))}</span>` : ''}${session.removed ? '<span class="cur">deleted from the board</span>' : ''}${session.id === state.current ? '<span class="cur">current</span>' : ''}</span><span class="num">${projIcon(session.project)}${mark(session.project)}</span><span class="st">${chatState(session)}</span><span class="t" data-at="${esc(wordAt(session))}"></span></div>`;
+    const skillHits = !query
+      ? []
+      : skFindable()
+          .map((skill, index) => [fuzzy(skFields(skill), skq)?.score, index, skill])
+          .filter(hit => hit[0] !== undefined)
+          .sort((left, right) => right[0] - left[0] || left[1] - right[1]);
+
+    const skills = skillHits.map(([, , skill]) => ({ kind: 'skill', id: `sk:${skill.id}`, k: skill }));
+    const chats = [...found, ...named];
+    const chatBest = found.length ? fuzzy(chatFields(found[0]), query).score * doneWorth(found[0], query) : -1;
+    const both = !!(skills.length && chats.length);
+
+    pick.list = skillHits.length && skillHits[0][0] > chatBest ? [...skills, ...chats] : [...chats, ...skills];
+
+    const chatsAt = pick.list.indexOf(chats[0]);
+
+    const chatRow = (session, index) =>
+      `${both && index === chatsAt ? '<div class="pkhd">Chats</div>' : ''}<div class="pkrow chat${sel(index)}" data-i="${index}" data-state="${chatState(session)}" style="${repoStyle(chatColor(session))}" title="${esc(session.cwd || '')}"><span class="sq"></span><span class="n">${chatIcon(session)}${ticks(mark(session.title))}${agentTag(session, 'cur runas')}${idsHit(session, query)}${named.includes(session) ? '<span class="cur ids">named in its transcript</span>' : ''}${asleep(session) ? `<span class="cur zzt">${ICON.moon}snoozed ${esc(snoozeSay(session.snooze))}</span>` : ''}${session.removed ? '<span class="cur">deleted from the board</span>' : ''}${session.id === state.current ? '<span class="cur">current</span>' : ''}</span><span class="num">${projIcon(session.project)}${mark(session.project)}</span><span class="st">${chatState(session)}</span><span class="t" data-at="${esc(wordAt(session))}"></span></div>`;
+
+    row = (item, index) => (item.kind === 'skill' ? launchRow(item, index, sel, skMark, both) : chatRow(item, index));
   } else if (pick.mode === 'chatpick') {
     // a chat to send to (2026-10-31): ⌥⌘K's rows, one it cannot go to dimmed and saying why
     // …or several to merge (`many`): ⏎ takes one in or out, ✓ before it; the first row goes on with those taken in
@@ -573,7 +600,8 @@ function pickChoose(index) {
     showPr(item.url);
   } else if (pick.mode === 'chat') {
     dlg.close();
-    openSession(item.id, { locate: true });
+    if (item.kind === 'skill') skillsAt(item.k.id);
+    else openSession(item.id, { locate: true });
   } else if (pick.mode === 'chatpick') {
     const ctx = pick.ctx;
 

@@ -176,7 +176,7 @@ chat that runs `claude plugin install`, so you see it. **＋** makes one: descri
 skill-creator; from a chat, which a new chat reads to draft one (a card's menu and the chat's ··· have *Make a skill
 from it*); or blank, its folder and SKILL.md in the project or in yours, opened to write. A copy or a move home is a
 chat you watch. A skill used shows as a line in the transcript, its page a click away; Graphite's properties list the
-ones a chat used. Esc or ⌥⌘A again gives the chat back.
+ones a chat used. ⌥⌘K finds a skill as it finds a chat, `/` the skills alone. Esc or ⌥⌘A again gives the chat back.
 
 **Edit** — or a double-click on its text — turns the SKILL.md tab into its source, coloured: Tab indents, a list goes
 on at ⏎, ⌘S saves and stays, Save saves and goes back to reading. Over it, its header as a form (name, who calls it,
@@ -284,7 +284,7 @@ in, so a story reaches it through the Slack channel, as a colleague's screenshot
 
 | Key | Does |
 |---|---|
-| ⌥⌘K | jump to any chat; typed, done chats too, and a PR's link or a ticket's key finds every chat that names it |
+| ⌥⌘K | find any chat, or a skill; typed, done chats too, and a PR's link or a ticket's key finds every chat that names it; `/` the skills alone |
 | ⌥⌘N · ⌥⌘O | new chat · new chat in your ⌥⌘O project |
 | ⌥⌘P · ⌥⌘F | pick a project, twice for every project and back · filter the list |
 | ⌥⌘↑ ⌥⌘↓ | previous · next chat |
@@ -297,7 +297,7 @@ in, so a story reaches it through the Slack channel, as a colleague's screenshot
 | ⌘2 · ⌘0 | split · close the other half |
 | ⇧⌘⏎ | the half or tile you are in fills the column, and back |
 | ⌥⌘B | hide the chat list, and show it again |
-| ⌥⌘L | the launcher: chats, projects, PRs, tickets, actions, switches |
+| ⌥⌘L | the launcher: chats, projects, skills, PRs, tickets, actions, switches |
 | ⌥⌘D · ⌥⌘0 | this chat's changes · home |
 | ⌥⌘A | Skills, in the chat list's place: every skill your chats can reach, by where it lives · its page, its state here, the chats that used it · Cost, Gallery, ＋ a new one · esc or again, back to the chat |
 | ⌥⌘X | Space, in the chat list's place: every chat as a node of its agents, filtered by state · ★ in a node's corner (or F) puts it first, with its own chip on top · ✓ in its other corner (or D) ticks it done · a pill on its edge counts its open PRs, pointed at their list, a click opens one beside the chat · ⌘F finds a chat by title, folder, agents or PRs · a node asking you has a pill: its question and answers open from it, a number or a click answers · right-click a node for the card's menu · its title, pointed at, its chat's card · a quiet one fades, its age beside its folder · tied chats joined by a line · State, Project or Last word on top lays the nodes out · in ⌘F, `is:ready`, `pr:changes`, `@security`, `#storefront` are filters · the arrows go by the grid · ⇧-click or ⇧-arrows choose several, a bar ticks, stars or mutes them · the pointer on an agent shows its card · Settings › Space: its switch (it has no button), the sky, its falling stars, planets and comets, the card, the pods · a click opens the chat on the right, its × closes it · ⌘+ ⌘− zoom the nodes · ⌥⌘B back to the list |

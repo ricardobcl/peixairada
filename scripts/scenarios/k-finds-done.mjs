@@ -205,7 +205,7 @@ export default async function (ctx) {
   await ctx.fill('#pickq', 'https://github.com/acme/widgets/pull/999');
   await asked(ctx);
   ctx.assert.deepEqual(await rows(ctx), []);
-  ctx.assert.equal(await said(ctx), 'no chat matches');
+  ctx.assert.equal(await said(ctx), 'no chat or skill matches');
   await ctx.fill('#pickq', 'https://github.com/acme/widgets/pull/9999999999');
   await asked(ctx);
   ctx.assert.match(await said(ctx), /^the transcripts could not be read: /);

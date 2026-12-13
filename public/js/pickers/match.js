@@ -255,7 +255,7 @@ const PICK_HINT = {
   project: 'Project — type to filter · ↑↓ · ⏎ opens · esc',
   pr: ctx =>
     `Pull request — type to filter · ↑↓ · ⏎ opens${ctx.zoom === 'fill' ? ' · ⌥⌘G fills the column' : ctx.zoom === 'back' ? ' · ⌥⌘G gives the column back' : ''} · esc`,
-  chat: "A chat — every project · typed, done chats too · or a PR's link, a ticket's key · ⏎ · esc",
+  chat: "Find — a chat in any project, or a skill · typed, done chats too · / skills alone · a PR's link, a ticket's key · ⏎ · esc",
   new: () =>
     `New chat — a project${folders.roots.length ? `, a folder in ${folders.roots.map(root => homePath(root.dir)).join(' or ')}` : ''}${
       folders.roots.some(root => root.org)
@@ -276,7 +276,7 @@ const PICK_HINT = {
       ? `${ctx.name} — the new chat's branch: type its name · ⏎ · esc`
       : `${ctx.name}${ctx.env ? ` · task ${ctx.env}` : ''} — an open chat, or ＋ a new one · type to filter · ↑↓ · ⏎ · esc`,
   base: ctx => `${ctx.branch} — what it starts from · type to filter · ↑↓ · ⏎ · esc`, // a new worktree's new branch (2026-10-28)
-  launch: 'Anything — chats, projects, PRs, tickets, actions · ⏎ · esc',
+  launch: 'Anything — chats, projects, skills, PRs, tickets, actions · ⏎ · esc',
   toggle: 'Switches — ⏎ flips one, the menu stays · ← back · esc',
   prs: "Pull requests — every chat's · ⏎ opens the chat and the PR · ← back · esc",
   chatpick: ctx =>
@@ -291,7 +291,7 @@ const NO_FOLDER = '＋ new chat — no folder'; // ⌥⌘N's first row (2026-10-
 const PICK_NOUN = {
   pr: 'PR',
   prs: 'PR',
-  chat: 'chat',
+  chat: 'chat or skill',
   chats: 'chat',
   chatpick: 'chat',
   folder: 'folder',

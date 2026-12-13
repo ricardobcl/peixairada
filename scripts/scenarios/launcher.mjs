@@ -71,7 +71,7 @@ export default async function (ctx) {
   ctx.assert.deepEqual(
     menu.map(row => row.text),
     [
-      'Chats',
+      'Find',
       'Projects',
       'New chat',
       'Pull requests',

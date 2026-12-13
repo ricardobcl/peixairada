@@ -64,7 +64,7 @@ const RAIL = [
     'skills',
   ],
   [
-    'Find a chat · ⌥⌘K',
+    'Find — a chat in any project, or a skill · ⌥⌘K',
     '<circle cx="7" cy="7" r="4.300"/><path d="m10.300 10.300 3.200 3.200"/>',
     'KeyK',
     'altcmd',
@@ -76,7 +76,7 @@ const RAIL = [
 // foot's question mark; the settings a cog, the sun that was there read as the theme.
 const RAIL_FOOT = [
   [
-    'Anything — chats, projects, PRs, actions, every key · ⌥⌘L',
+    'Anything — chats, projects, skills, PRs, actions, every key · ⌥⌘L',
     '<circle cx="8" cy="8" r="6"/><path d="M6.200 6.300a1.900 1.900 0 0 1 3.650.750c0 1.250-1.850 1.500-1.850 2.650"/><circle cx="8" cy="11.450" r=".550" fill="currentColor" stroke="none"/>',
     'KeyL',
     'altcmd',

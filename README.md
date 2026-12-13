@@ -97,8 +97,8 @@ over a change a chat made meanwhile. The board edits a project's skills and your
 
 ## ⌨️ Everything a key away
 
-⌥⌘L finds any chat, project, PR, ticket, action or switch by a word; ⌥⌘K jumps to a chat, ⌥⌘N starts one,
-⌥⌘↑ ⌥⌘↓ walk the list. `?` lists every key.
+⌥⌘L finds any chat, project, skill, PR, ticket, action or switch by a word; ⌥⌘K finds a chat or a skill, ⌥⌘N starts
+a chat, ⌥⌘↑ ⌥⌘↓ walk the list. `?` lists every key.
 
 <img src="docs/shots/clip-launcher.webp" alt="⌥⌘L, the launcher: 'node' finds a chat and its PRs, and ⏎ opens the chat">
 

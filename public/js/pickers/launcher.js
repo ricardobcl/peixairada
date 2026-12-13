@@ -1,7 +1,8 @@
 // ---- ⌥⌘L: the launcher, and the sheet of every key (2026-10-10) -------------------------------------------
-// Walker and the Omarchy menu: one box for every chat, project, PR, ticket, action and switch, fuzzy, in sections —
-// `>` narrows it to the actions and switches, `#` to the PRs, `@` to the projects, `!` to the tickets. Empty, it is a
-// menu: → or ⏎ goes into a row with ›, ← (or ⌫ on an empty box) comes back out of one opened from here (ctx.back).
+// Walker and the Omarchy menu: one box for every chat, project, skill, PR, ticket, action and switch, fuzzy, in
+// sections — `>` narrows it to the actions and switches, `#` to the PRs, `@` to the projects, `!` to the tickets, `/`
+// to the skills (2026-12-13). Empty, it is a menu: → or ⏎ goes into a row with ›, ← (or ⌫ on an empty box) comes back
+// out of one opened from here (ctx.back).
 // Toggle holds every switch of the settings, ⏎ flips one and the menu stays. The rows are the pickers' own (#pick).
 const SWITCHES = [
   ['notifyOn', 'Notifications'],
@@ -231,7 +232,7 @@ const LAUNCH_MENU = () => {
   const yours = allPrs().filter(pr => pr.turn?.you).length;
 
   return [
-    { name: 'Chats', hint: '⌥⌘K', icon: ICON.ask, go: () => pickOpen('chat', { back: 'launch' }) },
+    { name: 'Find', hint: '⌥⌘K', icon: ICON.find, go: () => pickOpen('chat', { back: 'launch' }) },
     { name: 'Projects', hint: '⌥⌘P', icon: ICON.folder, go: () => pickOpen('project', { back: 'launch' }) },
     { name: 'New chat', hint: '⌥⌘N', icon: '＋', go: () => pickOpen('new', { back: 'launch' }) },
     {
@@ -330,6 +331,7 @@ const LAUNCH_SECTIONS = {
   project: 'Projects',
   pr: 'Pull requests',
   ticket: 'Tickets',
+  skill: 'Skills',
   action: 'Actions',
   toggle: 'Switches',
   menu: '',
@@ -338,7 +340,7 @@ const LAUNCH_SECTIONS = {
 /** The launcher's rows for a query (none: the menu): each section's best matches, best first, at most six — all of
  *  them under a prefix. */
 function launchRows(raw) {
-  const pre = /^[>#@!]/.exec(raw)?.[0] || '';
+  const pre = /^[>#@!/]/.exec(raw)?.[0] || '';
   const query = raw.slice(pre.length).trim().toLowerCase();
 
   if (!raw.trim()) return LAUNCH_MENU();
@@ -359,7 +361,8 @@ function launchRows(raw) {
   };
 
   const want = kind =>
-    !pre || { '>': ['action', 'toggle'], '#': ['pr'], '@': ['project'], '!': ['ticket'] }[pre].includes(kind);
+    !pre ||
+    { '>': ['action', 'toggle'], '#': ['pr'], '@': ['project'], '!': ['ticket'], '/': ['skill'] }[pre].includes(kind);
 
   const chats = !want('chat')
     ? []
@@ -394,13 +397,17 @@ function launchRows(raw) {
         t: ticket,
       }));
 
+  const skills = !want('skill')
+    ? []
+    : best(skFindable(), skFields).map(skill => ({ kind: 'skill', id: `sk:${skill.id}`, k: skill }));
+
   const agents =
     !want('action') || !query ? [] : best(agentActs(), action => [agentShort(action.agent.name), action.agent.name]); // by an agent's name (2026-11-06)
 
   const actions = !want('action') ? [] : best(actionRows(), action => [action.name, action.sub || '']);
   const toggles = !want('toggle') ? [] : best(toggleRows(), toggle => [toggle.name]);
 
-  return [...chats, ...projects, ...prs, ...tickets, ...agents, ...actions, ...toggles];
+  return [...chats, ...projects, ...skills, ...prs, ...tickets, ...agents, ...actions, ...toggles];
 }
 
 const swHtml = on => `<span class="lsw${on ? ' on' : ''}"><i></i></span>`;
@@ -465,6 +472,19 @@ function launchRow(item, index, sel, mark, heads = pick.mode === 'launch') {
     );
   }
 
+  if (item.kind === 'skill') {
+    const skill = item.k;
+
+    return row(
+      'skill',
+      ICON.book,
+      `${mark(skill.call)}${skill.description ? `<span class="cur">${mark(skill.description)}</span>` : ''}`,
+      esc(skWhere(skill)),
+      '',
+      ` title="${esc(skill.description || skill.call)}"`,
+    );
+  }
+
   if (item.kind === 'action') {
     return row(
       'action',
@@ -525,6 +545,7 @@ function launchChoose(item) {
   dlg.close();
   if (item.kind === 'chat') return openSession(item.id, { locate: true });
   if (item.kind === 'project') return selectProject(item.p.key);
+  if (item.kind === 'skill') return skillsAt(item.k.id);
 
   // the page once its chat is in, and only if that chat is still the one open (2026-10-14): a late answer opened it
   // over whichever chat was open by then
@@ -553,8 +574,8 @@ function launchChoose(item) {
 // A table, a row a line: left as written (2026-11-25)
 // prettier-ignore
 const KEYS = [
-  ['⌥⌘K', 'Go to', 'a chat — every project, fuzzy: <em>chk rtr</em> finds <em>checkout retry</em>', 'asking, clauding or ready, in the list\'s order · typed, done chats too · a PR\'s number, its link or a ticket\'s key finds the chat that has it, a PR\'s link or a ticket\'s key every chat whose transcript names it', ['alt:KeyK']],
-  ['⌥⌘L', 'Go to', 'anything — chats, projects, PRs, tickets, actions and switches', '> actions and switches, # PRs, @ projects, ! tickets · empty, a menu: → into a row, ← back', ['alt:KeyL']],
+  ['⌥⌘K', 'Go to', 'find — a chat in any project, or a skill, fuzzy: <em>chk rtr</em> finds <em>checkout retry</em>', 'asking, clauding or ready, in the list\'s order · typed, done chats too, and the skills in a section of their own — first when one matches better · / the skills alone · a PR\'s number, its link or a ticket\'s key finds the chat that has it, a PR\'s link or a ticket\'s key every chat whose transcript names it', ['alt:KeyK']],
+  ['⌥⌘L', 'Go to', 'anything — chats, projects, skills, PRs, tickets, actions and switches', '> actions and switches, # PRs, @ projects, ! tickets, / skills · empty, a menu: → into a row, ← back', ['alt:KeyL']],
   ['⌥⌘P', 'Go to', 'a project — or a click on the project\'s name atop the list', 'pressed twice: every project, and from there back · ✎ edits a named one, ＋ makes one', ['alt:KeyP']],
   ['⌥⌘F', 'Go to', 'the list\'s own search, fuzzy', 'the best match leads · ↑↓ walk the cards · ⏎ opens one · esc clears it', ['alt:KeyF']],
   ['⌥⌘N', 'Go to', 'a new chat — the project in view first', 'or one in no folder (the first row), a project, a folder of your repos, or ＋ clone one · then its open chats or ＋ a new one — in the folder, or (←→) in a new worktree on a branch of its own · @ or ＋’s chip: an agent to run it (claude --agent) · ✕ takes a row off the board', ['alt:KeyN'], 'newKey'],
@@ -562,7 +583,7 @@ const KEYS = [
   ['⌥⌘↑↓', 'Go to', 'the chat above / below in the list', 'tiled (⌘D, ⇧⌘D or Auto-tiling): the tile above / below', ['alt:ArrowUp', 'alt:ArrowDown']],
   ['⌥⌘U', 'Go to', 'the pinned only, and every chat again', 'the list is the pinned alone, its tab atop it says what is hidden · the rest is quiet as when fishing, its questions still ring · the funnel\'s second row · with the section on', ['alt:KeyU']],
   ['⌥⌘X', 'Go to', 'Space: the board\'s other layout, every chat as a node of its agents', 'in the chat list\'s place, the chats by state, each with a pod per agent type · a click opens the chat on its right, every key as ever, its × or ⌘W closes it · ⌘+ ⌘− zoom the nodes · its agents as lanes under them · again, or ⌥⌘B, back to the list · Settings › Space has its switch', ['alt:KeyX']],
-  ['⌥⌘A', 'Go to', 'Skills: every skill your chats can reach', 'in the chat list\'s place, by where each lives — this project, yours, claude.ai\'s, a plugin\'s, Claude Code\'s own —, the project in view\'s · a skill\'s page in the chat\'s: its SKILL.md, files, the chats that used it, whether Claude picks it, its state here · ⌘F finds one, ↑↓ walk them · Cost, what the listing costs · Gallery, the marketplaces\' plugins · New, described, from a chat or blank · again or esc, back to the chat', ['alt:KeyA']],
+  ['⌥⌘A', 'Go to', 'Skills: every skill your chats can reach', 'in the chat list\'s place, by where each lives — this project, yours, claude.ai\'s, a plugin\'s, Claude Code\'s own —, the project in view\'s · a skill\'s page in the chat\'s: its SKILL.md, files, the chats that used it, whether Claude picks it, its state here · ⌘F finds one, ↑↓ walk them · Cost, what the listing costs · Gallery, the marketplaces\' plugins · ＋, a new one: described, from a chat or blank · again or esc, back to the chat', ['alt:KeyA']],
   ['⌥⌘0', 'Go to', 'home — the board\'s facts and your day', 'no chat open · a row opens its chat', ['alt:Digit0']],
   ['⌥⌘M', 'Go to', 'lunch — today\'s menus, on a chalkboard', 'the places you go, read each morning · Going and In 15 min at lunch time · again closes it · Settings › Lunch sets it up', ['alt:KeyM']],
   ['?', 'Go to', 'this list, on a sheet of its own', 'outside a box or a terminal', []],
