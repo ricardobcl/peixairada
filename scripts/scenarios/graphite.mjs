@@ -6,7 +6,9 @@
 // and its properties; and none of it under another theme. After its reviews, the same day: a muted chat is in no
 // count; Chats is every chat and shows the list; Undo gives back a chat still running, pulls no one back who went
 // elsewhere and has its line when the ticked card stood alone; the glyph is still under reduced motion. A new chat is
-// the bar's +, no place on the rail (2026-12-13).
+// the bar's +, no place on the rail (2026-12-13). The state glyphs one set (2026-12-13): a row's, its lane head's and
+// the properties' alike, 3:1 on the list in both halves, a new reply's pip and bold title till the chat is opened, a
+// checklist's pie inside the whole ring.
 import { randomUUID } from 'node:crypto';
 import { appendFileSync } from 'node:fs';
 import { chat, endBoard, kit, PAGE } from '../readme/board.mjs';
@@ -283,14 +285,112 @@ export default async function (ctx) {
 
     await ctx.settle();
 
-    // reduced motion: the working glyph is still
-    await ctx.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });
+    // the state glyphs (2026-12-13): one set — a row's, its lane head's and the properties' one mask — each colour
+    // 3:1 on the list in both halves; clauding's turns and watching's circles, the heads stand still; a new reply puts a
+    // pip on Ready's glyph and bolds the title till the chat is opened
+    const crash = chat('Crash on first launch');
+    const cache = chat('Cache the search suggestions');
+    const opened = await run(`window.peix.state().current`);
+
+    await ctx.server.post(`/api/sessions/${cache.id}/done`, { done: true });
+    await ctx.waitFor(`document.querySelector('#slist > .gsep.lane.done')`, { what: 'a done lane' });
+
+    const glyphs = () =>
+      run(`JSON.stringify((() => {
+        const cv = document.createElement('canvas'); cv.width = cv.height = 1; const cx = cv.getContext('2d', { willReadFrequently: true });
+        const paint = (...cols) => { cx.clearRect(0, 0, 1, 1); for (const col of cols) { cx.fillStyle = col; cx.fillRect(0, 0, 1, 1); } return [...cx.getImageData(0, 0, 1, 1).data].slice(0, 3); };
+        const lin = v => (v /= 255) <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4, lum = rgb => .2126 * lin(rgb[0]) + .7152 * lin(rgb[1]) + .0722 * lin(rgb[2]);
+        const ratio = (one, two) => { const [hi, lo] = [lum(one), lum(two)].sort((a, b) => b - a); return +((hi + .05) / (lo + .05)).toFixed(2); };
+        const ground = getComputedStyle(document.querySelector('#slist > .gsep.lane')).backgroundColor;
+        return ['asking', 'working', 'watching', 'ready', 'done'].map(rank => {
+          const head = getComputedStyle(document.querySelector('#slist > .gsep.lane > i[data-rank="' + rank + '"]'));
+          const row = document.querySelector('#slist > .card[data-rank="' + rank + '"]:not(.newreply) .trow');
+          const glyph = row && getComputedStyle(row, '::before'), prop = document.querySelector('#props .gpst[data-rank="' + rank + '"]');
+          return { rank, row: glyph ? glyph.maskImage === head.maskImage && glyph.backgroundColor === head.backgroundColor : null,
+            prop: prop ? getComputedStyle(prop).maskImage === head.maskImage : null, turns: glyph ? glyph.animationName + ' ' + glyph.animationDuration : null,
+            still: !document.querySelector('#slist > .gsep.lane > i[data-rank="' + rank + '"]').getAnimations().length,
+            contrast: ratio(paint(ground, head.backgroundColor), paint(ground)) };
+        });
+      })())`).then(JSON.parse);
+
+    for (const dark of [true, false]) {
+      await theme(dark);
+      await ctx.settle();
+      const half = dark ? 'Graphite' : 'Graphite Light';
+      const states = await glyphs();
+
+      for (const glyph of states) {
+        ctx.assert.notEqual(glyph.row, false, `${half}: a ${glyph.rank} row wears its lane head's glyph`);
+        ctx.assert.notEqual(glyph.prop, false, `${half}: and the properties`);
+        ctx.assert.equal(glyph.still, true, `${half}: ${glyph.rank}'s lane head stands still`);
+        ctx.assert.ok(glyph.contrast >= 3, `${half}: ${glyph.rank}'s glyph at ${glyph.contrast}:1 on the list`);
+      }
+
+      const by = Object.fromEntries(states.map(glyph => [glyph.rank, glyph]));
+
+      ctx.assert.deepEqual(
+        [by.working.turns, by.watching.turns, by.ready.turns],
+        ['ring 1.6s', 'ring 6s', 'none 0s'],
+        `${half}: clauding's turns, watching's circles slower, ready's stands`,
+      );
+    }
+
+    await ctx.server.post(`/api/sessions/${crash.id}/seen`, {});
+    await ctx.sleep(1100); // a reply after the look, by the transcript's second
+
+    appendFileSync(
+      crash.file,
+      `${JSON.stringify({
+        type: 'assistant',
+        sessionId: crash.id,
+        cwd: crash.cwd,
+        uuid: randomUUID(),
+        timestamp: new Date().toISOString(),
+        message: {
+          role: 'assistant',
+          stop_reason: 'end_turn',
+          content: [{ type: 'text', text: 'Moved the read after the unlock.' }],
+        },
+      })}\n`,
+    );
+
+    const freshRow = `#slist > .card[data-id="${crash.id}"]`;
+
+    await ctx.waitFor(`document.querySelector(${JSON.stringify(`${freshRow}.newreply`)})`, { what: 'a new reply' });
+
+    ctx.assert.deepEqual(
+      await run(
+        `(card => [card.dataset.rank, getComputedStyle(card.querySelector('.trow'), '::before').maskImage.split('url(').length - 1, getComputedStyle(card.querySelector('.title')).fontWeight, card.querySelector('.top .vh').textContent.startsWith('Ready, a new reply')])(document.querySelector(${JSON.stringify(freshRow)}))`,
+      ),
+      ['ready', 3, '650', true],
+      'a new reply: the pip and its gap over Ready’s glyph, the title bold, and said in words',
+    );
+
+    await ctx.openChat(crash.id);
+
+    await ctx.waitFor(`!document.querySelector(${JSON.stringify(`${freshRow}.newreply`)})`, {
+      what: 'read once opened',
+    });
 
     ctx.assert.equal(
+      await run(`getComputedStyle(document.querySelector(${JSON.stringify(`${freshRow} .title`)})).fontWeight`),
+      '510',
+      'the title as any',
+    );
+
+    await ctx.server.post(`/api/sessions/${cache.id}/done`, { done: false });
+    if (opened) await ctx.openChat(opened);
+    await theme(true);
+    await ctx.settle();
+
+    // reduced motion: the working glyph is still, and the watching one
+    await ctx.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });
+
+    ctx.assert.deepEqual(
       await run(
-        `(row => row ? getComputedStyle(row, '::before').animationName : 'no working chat')(document.querySelector('#slist > .card[data-rank="working"] .trow'))`,
+        `['working', 'watching'].map(rank => (row => row ? getComputedStyle(row, '::before').animationName : 'no ' + rank + ' chat')(document.querySelector('#slist > .card[data-rank="' + rank + '"] .trow')))`,
       ),
-      'none',
+      ['none', 'none'],
     );
 
     await ctx.send('Emulation.setEmulatedMedia', { features: [] });
@@ -356,6 +456,14 @@ export default async function (ctx) {
     ctx.assert.equal(
       await run(`document.querySelector(${JSON.stringify(card)}).style.getPropertyValue('--gp')`),
       '25%',
+    );
+
+    ctx.assert.deepEqual(
+      await run(
+        `(glyph => [glyph.backgroundImage.includes('conic-gradient'), glyph.maskImage.startsWith('url(') && glyph.maskImage.includes('radial-gradient('), glyph.animationName])(getComputedStyle(document.querySelector(${JSON.stringify(`${card} .trow`)}), '::before'))`,
+      ),
+      [true, true, 'none'],
+      'its glyph: the ring whole, the pie its share, still',
     );
 
     await ctx.openChat(retry.id);

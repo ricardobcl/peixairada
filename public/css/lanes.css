@@ -58,14 +58,11 @@
   overflow: hidden;
   user-select: none;
 }
-/* A lane's head (2026-10-09; L1 since 2026-10-31, round XIII — Linear's states): a status glyph in the lane's colour —
-     asking a filled dot with a halo, clauding a half-filled ring, watching a dashed ring round a dot, ready a ring round
-     a dot, idle a dotted ring, done filled —, the name in ink, the count bare. Still glyphs: no lane's mark moves (the
-     clauding one was Claude's in pixels, its name shimmering). Sticky at the list's top while its lane scrolls under
-     it, on the list's own ground, reaching over the list's padding; a later head slides over it. The tiles' in small
-     caps, the sidebar's in sentence case. */
+/* A lane's head (2026-10-09; L1 since 2026-10-31, round XIII — Linear's states): the state's glyph (below), the name
+     in ink, the count bare. Still glyphs: no lane's mark moves (the clauding one was Claude's in pixels, its name
+     shimmering). Sticky at the list's top while its lane scrolls under it, on the list's own ground, reaching over the
+     list's padding; a later head slides over it. The tiles' in small caps, the sidebar's in sentence case. */
 .gsep.lane {
-  --lanec: var(--muted);
   display: flex;
   align-items: center;
   gap: 8px;
@@ -100,13 +97,12 @@
   margin-top: 0;
 }
 .gsep.lane > i {
-  width: 12px;
-  height: 12px;
+  width: 14px;
+  height: 14px;
   flex: none;
-  margin: 0 3px;
-  border-radius: 50%;
-  box-sizing: border-box;
-  border: 1.5px solid var(--lanec);
+  margin: 0 2px;
+  background: var(--glb);
+  mask: var(--glm);
 }
 .gsep.lane b {
   margin-left: auto;
@@ -116,38 +112,53 @@
   letter-spacing: 0;
   line-height: 16px;
 }
-.gsep.lane.asking {
-  --lanec: var(--needs);
+/* The state glyphs (2026-12-13): one set wherever a chat's state is drawn — a lane's head in every theme, Graphite's
+     rows and properties (graphite.css), home's rows (home.css). The pie fills as a chat goes along: clauding half,
+     ready three quarters (Claude's part done, yours left), idle the same faded, done a tick cut from a disc; asking a
+     dot with a halo, watching a dot circling a faint ring, snoozed a crescent moon. Each is a mask over its state's
+     colour, set by data-rank on the glyph or what holds it: a place draws `background: var(--glb); mask: var(--glm)`
+     and never a shape of its own, so the places cannot drift apart. A theme changes a state's colour by --glc. */
+[data-rank] {
+  --glm: var(--gl) center / contain no-repeat;
+  --glb: var(--glc);
 }
-.gsep.lane.working {
-  --lanec: var(--working);
+[data-rank='asking'] {
+  --gl: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14'%3E%3Ccircle cx='7' cy='7' r='7' opacity='.26'/%3E%3Ccircle cx='7' cy='7' r='4'/%3E%3C/svg%3E");
+  --glc: var(--needs);
 }
-.gsep.lane.watching {
-  --lanec: var(--watch);
+[data-rank='working'] {
+  --gl: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14'%3E%3Ccircle cx='7' cy='7' r='6.25' fill='none' stroke='%23000' stroke-width='1.5'/%3E%3Cpath d='M7 3.5a3.5 3.5 0 0 1 0 7z'/%3E%3C/svg%3E");
+  --glc: var(--working);
 }
-.gsep.lane.ready {
-  --lanec: var(--idle);
+[data-rank='watching'] {
+  --gl: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14'%3E%3Ccircle cx='7' cy='7' r='5.3' fill='none' stroke='%23000' stroke-width='1.2' opacity='.4'/%3E%3Ccircle cx='7' cy='1.7' r='1.6'/%3E%3Ccircle cx='7' cy='7' r='1.6'/%3E%3C/svg%3E");
+  --glc: var(--watch);
 }
-.gsep.lane.asking > i {
-  background: var(--lanec);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--lanec) 22%, transparent);
+:is([data-rank='ready'], [data-rank='idle']) {
+  --gl: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14'%3E%3Ccircle cx='7' cy='7' r='6.25' fill='none' stroke='%23000' stroke-width='1.5'/%3E%3Cpath d='M7 3.5a3.5 3.5 0 1 1-3.5 3.5H7z'/%3E%3C/svg%3E");
+  --glc: var(--idle);
 }
-.gsep.lane.working > i {
-  padding: 2px;
-  background: conic-gradient(var(--lanec) 0 50%, transparent 0) content-box;
+[data-rank='idle'] {
+  --glc: color-mix(in srgb, var(--idle) 45%, transparent);
 }
-.gsep.lane.watching > i {
-  border-style: dashed;
-  background: radial-gradient(var(--lanec) 30%, transparent 36%);
+[data-rank='snoozed'] {
+  --gl: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14'%3E%3Cpath d='M6.38 1.44A5.6 5.6 0 1 0 12.57 7.62 4.4 4.4 0 0 1 6.38 1.44z'/%3E%3C/svg%3E");
+  --glc: var(--muted);
 }
-.gsep.lane.ready > i {
-  background: radial-gradient(var(--lanec) 32%, transparent 38%);
+[data-rank='done'] {
+  --gl: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14'%3E%3Cmask id='t'%3E%3Ccircle cx='7' cy='7' r='7' fill='%23fff'/%3E%3Cpath d='M4 7.3 6.1 9.4 10 5' fill='none' stroke='%23000' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/mask%3E%3Ccircle cx='7' cy='7' r='7' mask='url(%23t)'/%3E%3C/svg%3E");
+  --glc: var(--muted);
 }
-.gsep.lane.idle > i {
-  border-style: dotted;
-}
-.gsep.lane.done > i {
-  background: var(--lanec);
+/* a new reply (`replied`, the New replies filter's): Ready's glyph wears an accent pip at its corner, a gap cut round
+     it, till the chat is opened */
+.newreply:is([data-rank='ready'], [data-rank='idle']) {
+  --glm:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14'%3E%3Ccircle cx='11.5' cy='2.5' r='2.5'/%3E%3C/svg%3E")
+      center / contain no-repeat add,
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14'%3E%3Cpath fill-rule='evenodd' d='M0 0h14v14H0zM8.2 2.5a3.3 3.3 0 1 0 6.6 0a3.3 3.3 0 1 0-6.6 0z'/%3E%3C/svg%3E")
+      center / contain no-repeat intersect,
+    var(--gl) center / contain no-repeat;
+  --glb: radial-gradient(circle at 82% 18%, var(--accent) 18%, transparent 0), var(--glc);
 }
 #sbar .seg.ask {
   cursor: pointer;
@@ -258,13 +269,8 @@
 /* Pinned and snooze (2026-11-24, round XXX; Pinned was Top priority till 2026-11-25): the section's head a pin, its
      tally and Clear done; the empty section a place to drop; a card's number in it, ticked there dimmed and struck;
      snoozed, when it wakes; back from one, a tag; and the two marks under the pointer, close by the ✓ (card parts, on) */
-.gsep.lane.prio {
-  --lanec: var(--accent);
-}
 .gsep.lane.prio > i {
-  border: 0;
-  border-radius: 0;
-  background: var(--lanec);
+  background: var(--accent);
   clip-path: polygon(
     30% 2%,
     70% 2%,
@@ -283,10 +289,6 @@
     38% 15%,
     30% 15%
   );
-}
-.gsep.lane.snoozed > i {
-  border: 0;
-  background: radial-gradient(circle at 74% 28%, transparent 40%, var(--lanec) 43%);
 }
 .gsep.lane .tally {
   min-width: 0;

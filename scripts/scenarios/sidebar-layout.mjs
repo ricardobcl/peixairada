@@ -53,7 +53,7 @@ const read = ctx =>
     rgStart: ring ? ring.startTime : null, mask: rg ? getComputedStyle(rg).maskImage.split('linear-gradient').length - 1 : null,
     radius: cs(w).borderTopLeftRadius,
     sonar: cs(a, '::before').animationName, sonarEdge: cs(a, '::before').borderTopWidth, sonarRound: cs(a, '::before').borderTopLeftRadius,
-    pix: cs('.gsep.lane.working > i')?.backgroundImage.includes('conic-gradient'), laneCase: cs('.gsep.lane').textTransform,
+    pix: cs('.gsep.lane.working > i')?.maskImage.startsWith('url('), laneCase: cs('.gsep.lane').textTransform,
     head: [cs('#shead').marginTop, cs('#shead').borderTopLeftRadius, cs('#shead', '::after').display].join(' '), headGlass: cs('#shead').backdropFilter,
   };
 })()`);
@@ -221,7 +221,7 @@ export default async function (ctx) {
       await ctx.evaluate(`(() => { const cs = (sel, pseudo) => getComputedStyle(document.querySelector(sel), pseudo);
       return { readyRg: cs('${READY_CARD} > .rg').display, workRing: cs('${WORKING_CARD} > .rg', '::before').animationName,
         dot: cs('${READY_CARD} .top .repo', '::before').content, tag: [cs('${READY_CARD} .top .repo').backgroundColor, cs('${READY_CARD} .top .repo').paddingLeft], openTag: cs('${WORKING_CARD} .top .repo').backgroundColor,
-        sel: cs('${WORKING_CARD}').backgroundColor, selInk: cs('${WORKING_CARD} .title').color, pix: cs('.gsep.lane.working > i').backgroundImage.includes('conic-gradient') }; })()`);
+        sel: cs('${WORKING_CARD}').backgroundColor, selInk: cs('${WORKING_CARD} .title').color, pix: cs('.gsep.lane.working > i').maskImage.startsWith('url(') }; })()`);
 
     ctx.assert.deepEqual([out.rows.workRing, out.rows.readyRg], ['ring', 'none'], 'the ring, none on a ready row');
 

@@ -64,7 +64,7 @@ const moreHtml = (lane, count) =>
   `<div class="gsep more" data-more="${lane}" role="button" tabindex="0" title="Show the other ${count} ${LANES[lane][1]}"><span class="mn">${count} more ${LANES[lane][0].toLowerCase()} chat${count === 1 ? '' : 's'}</span><span class="ms">+${count}</span></div>`;
 
 const laneHtml = (lane, count, shut = false, still = false, extra = '') =>
-  `<div class="gsep lane ${lane}${shut ? ' shut' : ''}${still ? ' still' : ''}" data-lane="${lane}"${still ? '' : ` role="button" tabindex="0" aria-expanded="${!shut}"`} title="${count} ${LANES[lane][1]}${still ? '' : ` — click to ${shut ? 'show' : 'fold'} them`}"><i aria-hidden="true"></i><span class="ln">${LANES[lane][0]}</span>${extra}<b>${rn(`lane:${lane}`, count)}</b><span class="lc" aria-hidden="true"></span></div>`;
+  `<div class="gsep lane ${lane}${shut ? ' shut' : ''}${still ? ' still' : ''}" data-lane="${lane}"${still ? '' : ` role="button" tabindex="0" aria-expanded="${!shut}"`} title="${count} ${LANES[lane][1]}${still ? '' : ` — click to ${shut ? 'show' : 'fold'} them`}"><i${lane === 'prio' ? '' : ` data-rank="${lane}"`} aria-hidden="true"></i><span class="ln">${LANES[lane][0]}</span>${extra}<b>${rn(`lane:${lane}`, count)}</b><span class="lc" aria-hidden="true"></span></div>`;
 
 // …and when no lane waits on you, a still one that says so (renderSessionList); its mark is the clauding head's at
 // rest. Reached by a tick it earns a moment, once: the mark hops and throws a few sparks (caughtUp).

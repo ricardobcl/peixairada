@@ -85,7 +85,7 @@ const HOME_WHY = {
 };
 
 const homeRow = (session, kind, at, html) =>
-  `<button type="button" class="hitem" data-id="${esc(session.id)}" data-k="${kind}" style="${repoStyle(chatColor(session))}" title="${esc([projSaid(session), session.title].filter(Boolean).join(' · '))} — open it"><i class="hg" aria-hidden="true"></i><span class="ht">${projSaid(session) ? `<b>${projIcon(session.project)}${esc(session.project)}</b>` : ''}${chatIcon(session)}${ticks(esc(session.title))}</span>${at ? `<time data-at="${esc(at)}"></time>` : '<span></span>'}<span class="hw">${html}</span></button>`;
+  `<button type="button" class="hitem" data-id="${esc(session.id)}" data-k="${kind}" style="${repoStyle(chatColor(session))}" title="${esc([projSaid(session), session.title].filter(Boolean).join(' · '))} — open it"><i class="hg${replied(session) ? ' newreply' : ''}"${kind === 'move' ? '' : ` data-rank="${rankOf(session)}"`} aria-hidden="true"></i><span class="ht">${projSaid(session) ? `<b>${projIcon(session.project)}${esc(session.project)}</b>` : ''}${chatIcon(session)}${ticks(esc(session.title))}</span>${at ? `<time data-at="${esc(at)}"></time>` : '<span></span>'}<span class="hw">${html}</span></button>`;
 
 const several = (count, one, many = `${one}s`) => `${count} ${count === 1 ? one : many}`;
 

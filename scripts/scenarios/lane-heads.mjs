@@ -1,6 +1,6 @@
-// The lane heads, L1 (2026-10-31, round XIII — Linear's states): a still glyph a lane in its colour — asking a dot with
-// a halo, clauding a half-filled ring, watching a dashed ring round a dot, ready a ring round a dot, idle a dotted ring,
-// done filled —, the name in ink, the count bare, no pixels and no shimmer; each head sticky at the list's top while its
+// The lane heads, L1 (2026-10-31, round XIII — Linear's states): a still glyph a lane in its colour — the state glyphs'
+// set since 2026-12-13 (lanes.css), each a mask over its state's colour, ready's and idle's one shape, idle's faded —,
+// the name in ink, the count bare, no pixels and no shimmer; each head sticky at the list's top while its
 // lane scrolls under it, on the list's ground. What this checks, in the sidebar (sentence case, each head a band of the
 // list's own ground; tiles' small caps went with them, 2026-11-01): the glyphs and inks; a head stuck over the cards scrolling under it, the
 // ones stuck under it hidden; the list's top end counting the cards under it and its fog below it; at the notch, below
@@ -16,9 +16,11 @@ export const meta = { server: true, fixture: 'auto', prefs: { lanesShut: [] } };
 
 const heads = ctx =>
   ctx.evaluate(`(() => {
-  const ink = getComputedStyle(document.querySelector('#slist > .card .title')).color, muted = getComputedStyle(document.documentElement).getPropertyValue('--muted').trim();
+  const ink = getComputedStyle(document.querySelector('#slist > .card .title')).color;
+  const tok = (el, name) => { const probe = document.createElement('i'); probe.style.color = 'var(--' + name + ')'; el.append(probe); const color = getComputedStyle(probe).color; probe.remove(); return color; };
   return [...document.querySelectorAll('#slist > .gsep.lane[data-lane]')].map(h => { const i = getComputedStyle(h.querySelector(':scope > i')), b = getComputedStyle(h.querySelector('b'));
-    return { lane: h.dataset.lane, name: h.querySelector('.ln').textContent, n: h.querySelector('b').textContent, glyph: [i.borderTopStyle, /conic/.test(i.backgroundImage) ? 'half' : /radial/.test(i.backgroundImage) ? 'dot' : i.backgroundColor !== 'rgba(0, 0, 0, 0)' ? 'filled' : 'ring', i.boxShadow !== 'none' ? 'halo' : ''].filter(Boolean).join(' '),
+    return { lane: h.dataset.lane, name: h.querySelector('.ln').textContent, n: h.querySelector('b').textContent, mask: i.maskImage, fill: i.backgroundColor,
+      ownInk: tok(h, { asking: 'needs', working: 'working', watching: 'watch', ready: 'idle', done: 'muted' }[h.dataset.lane] || 'idle'),
       ink: getComputedStyle(h.querySelector('.ln')).color === ink, bare: b.backgroundColor === 'rgba(0, 0, 0, 0)', pos: getComputedStyle(h).position, caps: getComputedStyle(h).textTransform,
       moving: h.getAnimations({ subtree: true }).length, pix: !!h.querySelector('.pix, .shim') }; });
 })()`);
@@ -156,15 +158,6 @@ export default async function (ctx) {
     await ctx.waitFor(`!document.querySelector('.rn.rolling')`);
 
     // ---- the heads: a glyph a lane, the name in ink, the count bare, nothing moving ----
-    const want = {
-      asking: 'solid filled halo',
-      working: 'solid half',
-      watching: 'dashed dot',
-      ready: 'solid dot',
-      idle: 'dotted ring',
-      done: 'solid filled',
-    };
-
     const check = async (layout, caps) => {
       const laneHeads = await heads(ctx);
 
@@ -174,8 +167,23 @@ export default async function (ctx) {
         `${layout}: the six lanes, Watching after Clauding`,
       );
 
+      const by = Object.fromEntries(laneHeads.map(head => [head.lane, head]));
+
+      ctx.assert.equal(
+        new Set(laneHeads.map(head => head.mask)).size,
+        5,
+        `${layout}: a shape a state, ready's and idle's one`,
+      );
+
+      ctx.assert.equal(by.idle.mask, by.ready.mask, `${layout}: idle is ready's glyph…`);
+      ctx.assert.match(by.idle.fill, /0\.45\)$/, `${layout}: …faded: ${by.idle.fill}`);
+
       for (const head of laneHeads) {
-        ctx.assert.equal(head.glyph, want[head.lane], `${layout}: ${head.lane}'s glyph`);
+        ctx.assert.match(head.mask, /^url\("data:image\/svg\+xml/, `${layout}: ${head.lane}'s glyph is the set's`);
+
+        if (head.lane !== 'idle') {
+          ctx.assert.equal(head.fill, head.ownInk, `${layout}: ${head.lane}'s glyph in its colour`);
+        }
 
         ctx.assert.deepEqual(
           [head.ink, head.bare, head.pos, head.caps, head.moving, head.pix],
@@ -187,7 +195,7 @@ export default async function (ctx) {
       return laneHeads;
     };
 
-    out.heads = await check('sidebar', 'none');
+    out.heads = (await check('sidebar', 'none')).map(({ mask, ...head }) => head);
 
     // ---- scrolled: Ready's head stuck at the top, its cards passing under it ----
     const stuck = async () => {

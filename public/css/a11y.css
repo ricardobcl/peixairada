@@ -99,6 +99,7 @@
   } /* the sidebar's rows */
   :is(
     .gsep.lane > i,
+    .home .hg,
     .ck,
     .tst,
     .pc,

@@ -150,34 +150,20 @@
   box-shadow: none;
 }
 .home .hg {
+  width: 14px;
+  height: 14px;
+  align-self: center;
+  justify-self: center;
+  background: var(--glb);
+  mask: var(--glm);
+} /* the chat's state glyph, the list's own (lanes.css) */
+.home .hitem[data-k='move'] .hg {
   box-sizing: border-box;
   width: 10px;
   height: 10px;
-  border-radius: 50%;
-  align-self: center;
-  justify-self: center;
-}
-.home .hitem[data-k='ask'] .hg {
-  background: var(--needs);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--needs) 25%, transparent);
-}
-.home .hitem[data-k='move'] .hg {
   border: 2px solid var(--working-ink);
   border-radius: 3px;
-}
-.home .hitem[data-k='reply'] .hg {
-  background: var(--accent);
-}
-.home .hitem[data-k='back'] .hg {
-  border: 2px solid var(--watch);
-}
-.home .hitem[data-k='work'] .hg {
-  border: 2px solid var(--working-ink);
-  border-right-color: transparent;
-}
-.home .hitem[data-k='watch'] .hg {
-  border: 2px dotted var(--watch);
-}
+} /* a PR at your move: a PR's square */
 .home .ht {
   min-width: 0;
   overflow: hidden;

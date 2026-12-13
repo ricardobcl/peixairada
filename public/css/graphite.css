@@ -229,50 +229,33 @@
   scrollbar-color: color-mix(in srgb, var(--ink) 16%, transparent) transparent;
 }
 
-/* A row's state is a glyph before its title, the lane head's own (data-rank is the lane): a red dot asks, a yellow pie
-     turns while Claude works, a teal dashed ring watches, a ring is ready, dots idle, a filled tick is done. */
+/* A row's state is a glyph before its title, the lane head's own (lanes.css draws the set: data-rank is the lane).
+     Clauding's turns, and watching's dot circles its ring, slower, on the same clock (`ring` is PHASED). A new reply
+     makes the title bold till the chat is opened, as its glyph's pip says. */
 :root:root[data-skin^='graphite'] #slist .card .trow::before {
   content: '';
   flex: none;
-  box-sizing: border-box;
   width: 14px;
   height: 14px;
   margin: 2px 1px 0 0;
-  border-radius: 50%;
-  border: 1.5px solid var(--muted);
-}
-:root:root[data-skin^='graphite'] #slist .card[data-rank='asking'] .trow::before {
-  width: 8px;
-  height: 8px;
-  margin: 5px 4px 0 3px;
-  border: 0;
-  background: var(--needs);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--needs) 26%, transparent);
+  background: var(--glb);
+  mask: var(--glm);
 }
 :root:root[data-skin^='graphite'] #slist .card[data-rank='working'] .trow::before {
-  padding: 2px;
-  border-color: var(--working);
-  background: conic-gradient(var(--working) 0 50%, transparent 0) content-box;
   animation: ring 1.6s linear infinite;
 }
 :root:root[data-skin^='graphite'] #slist .card[data-rank='watching'] .trow::before {
-  border: 1.5px dashed var(--watch);
-  background: radial-gradient(var(--watch) 30%, transparent 36%);
+  animation: ring 6s linear infinite;
 }
-:root:root[data-skin^='graphite'] #slist .card[data-rank='idle'] .trow::before {
-  border-style: dotted;
-  opacity: 0.7;
+:root:root[data-skin^='graphite'] #slist .card.newreply:is([data-rank='ready'], [data-rank='idle']) .trow .title {
+  font-weight: 650;
 }
-:root:root[data-skin^='graphite'] #slist .card[data-rank='snoozed'] .trow::before {
-  border-style: dashed;
-  opacity: 0.6;
+/* done in the look's terracotta; clauding's yellow deeper in the light half, 4.4:1 on the frame (the token's is 1.9:1) */
+:root:root[data-skin^='graphite'] [data-rank='done'] {
+  --glc: var(--g-primary);
 }
-:root:root[data-skin^='graphite'] #slist .card[data-rank='done'] .trow::before {
-  border: 0;
-  background:
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14'%3E%3Cpath d='M4 7.300 6.100 9.400 10 5' fill='none' stroke='%23fff' stroke-width='1.600' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")
-      center / 14px no-repeat,
-    var(--g-primary);
+:root:root[data-skin='graphite-light'] [data-rank='working'] {
+  --glc: color-mix(in srgb, var(--working) 55%, var(--ink));
 }
 /* the glyph says a chat is at work, so the arc beside its project goes */
 :root:root[data-skin^='graphite']:root #slist .card.working:not(.asking) .top > .wkarc {
@@ -285,24 +268,7 @@
 
 /* the lane heads wear the same glyphs, the count beside the name, the chevron at the edge */
 :root:root[data-skin^='graphite'] .gsep.lane > i {
-  width: 14px;
-  height: 14px;
   margin: 0 3px 0 0;
-}
-:root:root[data-skin^='graphite'] .gsep.lane.asking > i {
-  width: 8px;
-  height: 8px;
-  margin: 0 6px 0 3px;
-}
-:root:root[data-skin^='graphite'] .gsep.lane.ready {
-  --lanec: var(--muted);
-}
-:root:root[data-skin^='graphite'] .gsep.lane.ready > i {
-  background: none;
-}
-:root:root[data-skin^='graphite'] .gsep.lane.done > i {
-  border: 0;
-  background: var(--g-primary);
 }
 :root:root[data-skin^='graphite'] .gsep.lane b {
   margin-left: 6px;
@@ -798,41 +764,13 @@
 /* the state's glyph, the rows' own */
 :root:root[data-skin^='graphite'] .gpst {
   flex: none;
-  box-sizing: border-box;
   width: 14px;
   height: 14px;
-  border-radius: 50%;
-  border: 1.5px solid var(--muted);
+  background: var(--glb);
+  mask: var(--glm);
 }
 :root:root[data-skin^='graphite'] #props .gpitem > .gpst {
   margin-top: 2px;
-}
-:root:root[data-skin^='graphite'] .gpst[data-rank='asking'] {
-  width: 8px;
-  height: 8px;
-  margin: 0 3px;
-  border: 0;
-  background: var(--needs);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--needs) 26%, transparent);
-}
-:root:root[data-skin^='graphite'] .gpst[data-rank='working'] {
-  padding: 2px;
-  border-color: var(--working);
-  background: conic-gradient(var(--working) 0 50%, transparent 0) content-box;
-}
-:root:root[data-skin^='graphite'] .gpst[data-rank='watching'] {
-  border: 1.5px dashed var(--watch);
-  background: radial-gradient(var(--watch) 30%, transparent 36%);
-}
-:root:root[data-skin^='graphite'] .gpst[data-rank='idle'] {
-  border-style: dotted;
-}
-:root:root[data-skin^='graphite'] .gpst[data-rank='snoozed'] {
-  border-style: dashed;
-}
-:root:root[data-skin^='graphite'] .gpst[data-rank='done'] {
-  border: 0;
-  background: var(--g-primary);
 }
 /* they arrive with the rest */
 :root:root[data-skin^='graphite'][data-gin] #rail > * {
@@ -1128,9 +1066,12 @@
   background: var(--g-fill-hi);
 }
 
-/* a chat at work that keeps a checklist: its glyph fills by it, and stands still */
+/* a chat at work that keeps a checklist: its glyph fills by it, and stands still — the ring whole, the pie inside it
+     its share done */
 :root:root[data-skin^='graphite'] #slist .card.plan[data-rank='working'] .trow::before {
-  background: conic-gradient(var(--working) var(--gp, 0%), transparent 0) content-box;
+  background:
+    radial-gradient(circle, transparent 3.5px, var(--glc) 0), conic-gradient(var(--glc) var(--gp, 0%), transparent 0);
+  mask: var(--glm), radial-gradient(circle, #000 3.5px, transparent 0);
   animation: none;
 }
 
@@ -1412,10 +1353,6 @@
 :root:root[data-skin^='graphite'] :is(#slist .card .tmx .mxn, #props h3 i, #slist .card .gsr small) {
   opacity: 1;
   color: color-mix(in srgb, var(--muted) 80%, var(--ink));
-}
-:root:root[data-skin='graphite-light']
-  :is(#slist .card[data-rank='working'] .trow::before, .gpst[data-rank='working']) {
-  --working: color-mix(in srgb, #d9a82a 55%, var(--ink));
 }
 /* a dark frame round the light chat: the properties stand beside the chat, on its ground (the rail is the frame's, and
      wears its inks — themes.js) */
