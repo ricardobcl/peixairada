@@ -4,6 +4,8 @@
 //   npm run scenarios                 all of them
 //   npm run scenarios -- drawer       only the ones whose name contains "drawer"
 //   npm run scenarios -- --no-retry   a failure is a failure, first time
+//   npm run scenarios -- --gpu        and the drawer-* ones again on the GPU, as the app draws them (TERM_GPU=1, a
+//                                     software one here): without it every scenario runs as text (2026-12-13)
 //
 // One at a time on purpose: each starts its own server and its own Chrome, and a Mac running four of those at
 // once is slow enough that a scenario waiting on the machine (lsof over every process, a PTY settling) times out
@@ -26,6 +28,7 @@ const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const DIR = join(ROOT, 'scripts', 'scenarios');
 const args = process.argv.slice(2);
 const retry = !args.includes('--no-retry');
+const gpu = args.includes('--gpu');
 const pats = args.filter(argument => !argument.startsWith('--'));
 
 const all = readdirSync(DIR)
@@ -42,7 +45,13 @@ if (!names.length) {
   process.exit(2);
 }
 
-const run = file =>
+// Each scenario as text, then (--gpu) each drawer's on the GPU
+const jobs = [
+  ...names.map(file => ({ file, onGpu: false })),
+  ...(gpu ? names.filter(file => file.startsWith('drawer-')).map(file => ({ file, onGpu: true })) : []),
+];
+
+const run = ({ file, onGpu }) =>
   new Promise(resolve => {
     const t0 = Date.now();
 
@@ -50,6 +59,7 @@ const run = file =>
     const child = spawn(process.execPath, [join(ROOT, 'scripts', 'scenario.mjs'), join(DIR, file)], {
       stdio: ['ignore', 'pipe', 'pipe'],
       timeout: 180_000,
+      env: onGpu ? { ...process.env, TERM_GPU: '1' } : process.env,
     });
 
     let out = '';
@@ -97,16 +107,16 @@ const secs = ms => `${(ms / 1000).toFixed(1)}s`;
 const SKIP = 77; // scenario.mjs's exit for a scenario this Chrome cannot run
 const results = [];
 
-for (const file of names) {
-  const name = file.replace('.mjs', '');
+for (const job of jobs) {
+  const name = `${job.file.replace('.mjs', '')}${job.onGpu ? ' on the GPU' : ''}`;
 
   process.stdout.write(`${name.padEnd(22)} … `);
-  let result = await run(file);
+  let result = await run(job);
   let flaky = null;
 
   if (result.code !== 0 && result.code !== SKIP && retry) {
     process.stdout.write(`failed — again … `);
-    const again = await run(file);
+    const again = await run(job);
 
     if (again.code === 0) flaky = why(result.out); // what it failed on the first time: a flake nobody can see is no use
     result = { ...again, first: result.out };

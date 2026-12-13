@@ -462,7 +462,8 @@ page (`page-load.test.mjs`); `npm run verify` reads the live one.
   `meta` and a default `async (ctx) => result`. **Without `meta.prefs`, a page starts with every lane open, large
   cards and the tour taken.** Use `ctx.reload()`, never a reload and a sleep. **Read a rectangle only after
   `ctx.settle()`.** `ctx` is listed at the head of `scripts/scenario.mjs`.
-* **`npm run scenarios` retries a failure**: passing then is `FLAKY`, exit 0. `--no-retry` is the gate.
+* **`npm run scenarios` retries a failure**: passing then is `FLAKY`, exit 0. `--no-retry` is the gate; `--gpu` adds
+  the drawer-* ones on the GPU, as the app draws them.
 * **A terminal's text is read through `peix.screen(half)`** (`ctx.screen`, `watchFrames`), never `.xterm-rows`: drawn on
   the GPU, none of it is in the page. `TERM_GPU=1` runs a scenario, or all of them, with the drawers on the GPU.
 * **A scenario's clock reads noon** (an `Etc/GMT±N` zone; `meta.tz` overrides). The harness makes no sound.
