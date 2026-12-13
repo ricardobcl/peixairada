@@ -1,17 +1,18 @@
 // Lanes that fold (2026-10-11, later; three state chips filtered the list before): a lane's head is a toggle — its
-// cards fold away, the head and its count stay — and Done is folded to begin with (the board's own default, asked for
-// here: the harness opens every lane otherwise). A chat ticked done folds into it; a click opens it, another folds the
-// Ready lane; ⏎ on a head does the same; a reload keeps what was folded; a query shows every match, folded or not.
-// And Idle (2026-10-12): a chat untouched for longer than four days is Idle, folded to begin with — on a board saved
-// with Done alone folded too, once. A reply the board has not shown stays where its last word puts it (a lane of its
-// own that morning) and is what the funnel's New replies shows — every match, under heads that do not fold — until the
-// chat is opened, which the server keeps, so a reload does not bring it back.
+// cards fold away, the head and its count stay — and Done, Idle and Snoozed are folded to begin with (the board's own
+// default, asked for here: the harness opens every lane otherwise). A chat ticked done folds into Done; a click opens
+// it, another folds the Ready lane; ⏎ on a head does the same; a reload keeps what was folded; a query shows every
+// match, folded or not. And Idle (2026-10-12): a chat untouched for longer than four days is Idle, folded. A reply the
+// board has not shown stays where its last word puts it (a lane of its own that morning) and is what the funnel's New
+// replies shows — every match, under heads that do not fold — until the chat is opened, which the server keeps, so a
+// reload does not bring it back.
 import { spawn } from 'node:child_process';
 import { appendFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { makeFixture, replyLines, slugOf } from '../fixture.mjs';
 
-export const meta = { server: true, fixture: 'auto', prefs: { lanesShut: ['done'] } };
+// no list of folded lanes: the board's own (core.js gives one that is not a list its default)
+export const meta = { server: true, fixture: 'auto', prefs: { lanesShut: null } };
 
 const lanes = ctx =>
   ctx
@@ -35,7 +36,7 @@ export default async function (ctx) {
   ctx.assert.deepEqual(
     (await ctx.peix('prefs()')).lanesShut,
     ['done', 'idle', 'snoozed'],
-    'Done folded to begin with, Idle once with it, and Snoozed (2026-11-24)',
+    "the board's own: Done, Idle and Snoozed folded to begin with",
   );
 
   // a chat ticked done goes into the folded Done lane: its card folds away, the lane's head counts it
