@@ -3,8 +3,7 @@
 // same, so a change redraws none. A part left out stays on that card, faint, to be clicked back. The age and the ✓ are off by default, and on keep
 // themselves at rest. What this checks: the defaults; the card in the pane is the one real card, its rules a copy that goes with the pane; the PR
 // matrix shown; each click hides its part on every card, no card redrawn; a stand-in of each new part hidden; same height keeps a
-// hidden move's row, and one line gives it to the word; the age and the ✓ at rest; the keyboard reaches a part; the choice outlives a reload;
-// an older prefs' parts stay as they were, the new ones shown; the snooze's mark and the pin on once (2026-11-25), off for good when taken off after.
+// hidden move's row, and one line gives it to the word; the age and the ✓ at rest; the keyboard reaches a part; the choice outlives a reload.
 import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -253,49 +252,6 @@ export default async function (ctx) {
   await ctx.reload();
   await ctx.waitFor(`!!document.querySelector('${card}')`, { what: 'the card again' });
   assert.equal(await ctx.evaluate(`document.querySelector('#sessions').dataset.hide`), hidden, 'kept across a reload');
-
-  // prefs from before: what was chosen stays, the new parts shown, the age and the ✓ not at rest
-  await ctx.evaluate(
-    `(p => { p.cardParts = ['prs', 'agents']; p.cardPartsSeen = 1; localStorage.setItem('peixairada-prefs', JSON.stringify(p)); })(JSON.parse(localStorage.getItem('peixairada-prefs')))`,
-  );
-
-  await ctx.reload();
-  await ctx.waitFor(`!!document.querySelector('${card}')`, { what: 'the card again' });
-
-  assert.equal(
-    await ctx.evaluate(`document.querySelector('#sessions').dataset.hide`),
-    'rounds tickets age tick',
-    'older prefs: their choice, the rest of the parts shown',
-  );
-
-  // prefs from before the snooze's mark and the pin were on (2026-11-25): on, once; taken off after, they stay off
-  const seen = async (parts, partsSeen) => {
-    await ctx.evaluate(
-      `(p => { p.cardParts = ${JSON.stringify(parts)}; p.cardPartsSeen = ${partsSeen}; localStorage.setItem('peixairada-prefs', JSON.stringify(p)); })(JSON.parse(localStorage.getItem('peixairada-prefs')))`,
-    );
-
-    await ctx.reload();
-    await ctx.waitFor(`!!document.querySelector('${card}')`, { what: 'the card again' });
-    return ctx.evaluate(`document.querySelector('#sessions').dataset.hide`);
-  };
-
-  assert.equal(
-    await seen(
-      ['prs', 'rounds', 'tickets', 'agents', 'tab', 'branch', 'where', 'watch', 'fable', 'unread', 'move', 'live'],
-      2,
-    ),
-    'age tick',
-    "the snooze's mark and the pin on, once",
-  );
-
-  assert.equal(
-    await seen(
-      ['prs', 'rounds', 'tickets', 'agents', 'tab', 'branch', 'where', 'watch', 'fable', 'unread', 'move', 'live'],
-      4,
-    ),
-    'age tick pin nap',
-    'taken off since, they stay off',
-  );
 
   return out;
 }

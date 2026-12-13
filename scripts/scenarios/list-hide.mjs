@@ -3,8 +3,7 @@
 // bring them back with the list's scroll as it was; the button's mark and words say which. Hidden, nothing on a card
 // runs (a clauding card's ring is no animation at all, so WebKit has none to keep on the main thread), and shown
 // again the rings turn in step. ⌥⌘↑↓ still walk the chats; what only narrows the list — the magnifier, a filter —
-// shows it. Kept across a reload, and a board saved with the list folded to its rail comes back with it hidden. At the
-// notch the chat's sheet rounds both its top corners.
+// shows it. Kept across a reload. At the notch the chat's sheet rounds both its top corners.
 import { spawn } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -225,25 +224,8 @@ export default async function (ctx) {
       'hidden after a reload',
     );
 
-    // a board saved with the list folded to its rail (sessionsCompact) comes back with it hidden — and one unfolded, shown
-    for (const [compact, hidden] of [
-      [true, true],
-      [false, false],
-    ]) {
-      await ctx.evaluate(
-        `(p => { delete p.listHidden; p.sessionsCompact = ${compact}; localStorage.setItem('peixairada-prefs', JSON.stringify(p)); })(JSON.parse(localStorage.getItem('peixairada-prefs')))`,
-      );
-
-      await ctx.reload();
-
-      const found = await ctx
-        .evaluate(
-          `JSON.stringify({ hidden: document.querySelector('#main').classList.contains('lhide'), compact: 'sessionsCompact' in window.peix.prefs() })`,
-        )
-        .then(JSON.parse);
-
-      ctx.assert.deepEqual(found, { hidden, compact: false }, `folded ${compact} → hidden ${hidden}, the old key gone`);
-    }
+    await ctx.key('KeyB');
+    await ctx.waitFor(`!window.peix.prefs().listHidden`, { what: 'shown again' });
 
     // at the notch: hidden, the chat's tile rounds the screen's top left corner too
     await ctx.key('KeyB');

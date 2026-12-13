@@ -210,15 +210,13 @@ const prefs = {
   skTab: 'skills', // Skills' tab: its skills or its agents, the one used last
   skView: 'write', // the skill editor's Write · Split · Preview (2026-12-12)
   skForm: true, // the skill editor's header as a form, over the text
-  cardPartsSeen: 0,
   mutedAt: 0,
   fishing: null,
   laneSchool: false,
   laneBed: false,
   project: 'all',
   lastProject: null,
-  lanesShut: ['done', 'idle'],
-  lanesIdle: false,
+  lanesShut: ['done', 'idle', 'snoozed'],
   listFilter: null,
   sessionsWidth: 380,
   headDetails: false,
@@ -231,7 +229,6 @@ const prefs = {
   prsGoneOpen: false,
   cards: 'compact',
   cardsByLane: false,
-  cardsMoved: false,
   optMeta: true,
   termFont: null, // the drawers' font (2026-11-28): a family by its name, the board's stack behind it; none, the board's
   termGpu: true, // the drawers drawn on the GPU (2026-12-12, term-gpu.js), on at first (2026-12-13)
@@ -250,9 +247,24 @@ const prefs = {
   editor: 'vscode',
   inEditor: 'vscode',
   pagesOut: true,
-  linksMoved: false,
   boardSites: ['github.com'],
-  cardParts: ['prs', 'rounds', 'tickets', 'faces'],
+  cardParts: [
+    'prs',
+    'rounds',
+    'tickets',
+    'agents',
+    'tab',
+    'branch',
+    'where',
+    'fable',
+    'unread',
+    'move',
+    'live',
+    'pin',
+    'nap',
+    'tokens',
+    'limit',
+  ], // every part but the age and the ✓, which come under the pointer
   prsHeight: null,
   theme: 'own',
   themesMade: {}, // the setup's themes as last heard (2026-11-28): a reload's first paint wears yours before the snapshot
@@ -274,13 +286,15 @@ const prefs = {
   skinTone: 0, // the one skin tone its emoji wear, 0 none to 5 (2026-12-11)
   prAgent: null,
   prio: true,
-  pinned: 0,
   autoTile: false,
   mornings: 9,
-  zzLane: 0,
   focusSince: 0,
   usageView: {}, // a usage graph's view per window kind (2026-12-02): { span: 'far' | 'whole', fit: true | false }
 };
+
+// Only what the literal above declares is kept (2026-12-13): a pref gone, or a key a one-time move once left, is dropped as
+// the saved prefs are read, so nothing reads a key no part of the page sets any more.
+const PREF_KEYS = new Set(Object.keys(prefs));
 
 try {
   Object.assign(prefs, JSON.parse(localStorage.getItem('peixairada-prefs') || '{}'));
@@ -288,132 +302,17 @@ try {
   // none kept, or not JSON, or storage refused: the defaults above
 }
 
-// Compact is the cards' default (2026-10-12; large before), and a board saved with large — the old default — moves to it
-// once; one that chose medium keeps it.
-if (!prefs.cardsMoved) {
-  if (prefs.cards === 'large') prefs.cards = 'compact';
-  prefs.cardsMoved = true;
-}
+const prefsGone = Object.keys(prefs).filter(key => !PREF_KEYS.has(key));
 
-// Pages but GitHub's open in the browser by default (2026-10-21, later; the board's own that morning) — and once on a
-// board saved before, whichever it said; what is picked after stays.
-if (!prefs.linksMoved) {
-  prefs.pagesOut = true;
-  prefs.linksMoved = true;
-}
-
-// Idle folds to begin with (2026-10-12) — and once on a board saved with Done alone folded, the default it had; one
-// that opened Done (the harness opens every lane) keeps what it chose.
-if (!prefs.lanesIdle) {
-  if (Array.isArray(prefs.lanesShut) && prefs.lanesShut.includes('done') && !prefs.lanesShut.includes('idle')) {
-    prefs.lanesShut.push('idle');
-  }
-
-  prefs.lanesIdle = true;
-}
-
-// keys from the lane board (before 2026-09-19): harmless, but no reason to carry them
-for (const key of [
-  'groupByRepo',
-  'compact',
-  'chatVisible',
-  'chatSide',
-  'chatWidth',
-  'collapsed',
-  'repoCollapsed',
-  'tight',
-  'showTools',
-]) {
-  delete prefs[key];
-}
-
-delete prefs.projectsCompact; // the projects column's strip or full width — there is no column since 2026-09-24
-// the switches nothing set since the cog was pared down (2026-09-21): a saved value was the only way to flip them;
-// and the code's fold, the settings' and each chat's, since long code is always folded, and how a date is written,
-// day first again (both 2026-09-28)
-for (const key of ['sound', 'showAll', 'toolsMode', 'foldCode', 'foldBy', 'dates']) delete prefs[key];
-// the one-of-four filter (before 2026-09-20) becomes the set of states shown; 'all' was every state
-// the state chips went (2026-10-11, later) — the lanes fold instead (lanesShut, Done shut to begin with); a filter
-// saved before is dropped, or a state switched off then would be hidden with nothing left to bring it back
-delete prefs.filter;
-delete prefs.filters;
-
-// the list folded to a rail (sessionsCompact) became the list hidden (2026-10-25): a folded one is hidden
-if ('sessionsCompact' in prefs) {
-  prefs.listHidden = !!prefs.sessionsCompact;
-  delete prefs.sessionsCompact;
-}
-
-delete prefs.peopleFold; // the faces folded to a count (2026-10-09, off by default) became peopleCompact (2026-10-11, later): folded by default
-
-// the experimental switches pared (2026-10-14): what they chose is now the only way, or gone
-for (const key of [
-  'simpleColors',
-  'simpleColor',
-  'skinExact',
-  'autoResume',
-  'edgeLight',
-  'ringsInStep',
-  'cardSpot',
-  'tileStack',
-  'wallFollow',
-  'tiles',
-  'headFloat',
-  'statusBar',
-  'layout',
-  'sidebarStyle',
-]) {
-  delete prefs[key];
-} // layout: Tiles · Sidebar, sidebarStyle: Ring · Glass, until 2026-11-01
-
-if (!Array.isArray(prefs.lanesShut)) prefs.lanesShut = ['done', 'idle'];
-prefs.lanesShut = prefs.lanesShut.filter(lane => lane !== 'move' && lane !== 'replied'); // lanes for a morning (2026-10-12), filters since
-if (typeof prefs.listFilter !== 'string' || prefs.listFilter === 'move') prefs.listFilter = null; // 'move' till 2026-11-25; any other key is held against FILTERS when read (listFilter, 2026-12-12)
-
-// the Snoozed lane folded to begin with (2026-11-24, round XXX's W1), as Idle and Done are, on a board that had prefs before it
-if (!prefs.zzLane) {
-  if (!prefs.lanesShut.includes('snoozed')) prefs.lanesShut.push('snoozed');
-  prefs.zzLane = 1;
-}
-
-// Top priority became Pinned, on by default (2026-11-25): on once on a board that had prefs before
-if (!prefs.pinned) {
-  prefs.prio = true;
-  prefs.pinned = 1;
-}
+for (const key of prefsGone) delete prefs[key];
+if (!Array.isArray(prefs.lanesShut)) prefs.lanesShut = ['done', 'idle', 'snoozed'];
+if (typeof prefs.listFilter !== 'string') prefs.listFilter = null; // a key is held against FILTERS when read (listFilter, 2026-12-12)
 
 // The drawers on the GPU by default (2026-12-13): on once on a board saved before; what is picked after stays
 if (!prefs.gpuOn) {
   prefs.termGpu = true;
   prefs.gpuOn = 1;
 }
-
-// what the status bar adds (sbStats, none by default until 2026-10-09, then CPU and memory as barStats): a pick carries
-// over; the empty default every saved prefs held does not, or nobody would see the new one
-if ('sbStats' in prefs) {
-  if (Array.isArray(prefs.sbStats) && prefs.sbStats.length) prefs.barStats = prefs.sbStats;
-  delete prefs.sbStats;
-}
-
-// a card's parts chosen before it had agents to show (2026-11-02), before every part was one (2026-11-03: shown, as they
-// were), before the snooze's mark and the pin were on by default (2026-11-25: on, once), and before the tokens and the
-// limit (2026-11-29: on, once)
-if (Array.isArray(prefs.cardParts)) {
-  if (!prefs.cardPartsSeen) prefs.cardParts.push('agents');
-
-  if (prefs.cardPartsSeen < 2) {
-    prefs.cardParts.push('tab', 'branch', 'where', 'fable', 'unread', 'move', 'live');
-  }
-
-  if (prefs.cardPartsSeen < 3 && !prefs.cardParts.includes('nap')) prefs.cardParts.push('nap');
-  if (prefs.cardPartsSeen < 4 && !prefs.cardParts.includes('pin')) prefs.cardParts.push('pin');
-
-  if (prefs.cardPartsSeen < 5) {
-    for (const part of ['tokens', 'limit']) if (!prefs.cardParts.includes(part)) prefs.cardParts.push(part);
-  } // a chat's output tokens and a plan limit's "back at" (2026-11-29): on, once
-}
-
-prefs.cardPartsSeen = 5;
 
 const savePrefs = () => {
   try {
@@ -422,3 +321,5 @@ const savePrefs = () => {
     // storage refused (full, or a private window): the prefs last as long as the page
   }
 };
+
+if (prefsGone.length) savePrefs(); // and from storage too, once

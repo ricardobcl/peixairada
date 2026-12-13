@@ -12,7 +12,7 @@ import { makeFixture, replyLines } from '../fixture.mjs';
 export const meta = {
   server: true,
   fixture: 'auto',
-  prefs: { cards: 'compact', cardsEven: true, lanesShut: ['done', 'idle'], zzLane: 1 },
+  prefs: { cards: 'compact', cardsEven: true, lanesShut: ['done', 'idle'] },
 };
 
 const SETUP = `window.__posts = []; window.webkit = { messageHandlers: { hub: { postMessage: m => window.__posts.push(m) } } };`;

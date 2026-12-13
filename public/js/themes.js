@@ -1546,29 +1546,7 @@ function revealFrom(pt, change) {
   return vt;
 }
 
-const isSkin = skin => !!SKINS[skin] || skin === 'own-dark' || skin === 'own-light';
 const skinDarkOf = skin => (SKINS[skin] ? SKINS[skin].dark : skin === 'own-dark');
-
-// A board from before the families (2026-11-01): the family of what it wore — following macOS, of the slot it showed,
-// else of the other (a slot left empty was the board's own) —, the board's own for a theme gone (Osaka Jade,
-// Ristretto); picked rather than followed, the appearance of the theme it wore. Frame › Ink became the dark frame,
-// Stage went.
-if (['skin', 'skinDark', 'skinLight', 'frame', 'headMark'].some(key => key in prefs)) {
-  if (['skin', 'skinDark', 'skinLight'].some(key => key in prefs)) {
-    const dark = sysDark();
-
-    const worn = prefs.skinFollow
-      ? [dark ? prefs.skinDark : prefs.skinLight, dark ? prefs.skinLight : prefs.skinDark]
-      : [prefs.skin];
-
-    prefs.theme = worn.map(famOf).find(Boolean) || 'own';
-    if (!prefs.skinFollow && isSkin(prefs.skin)) prefs.look = skinDarkOf(prefs.skin) ? 'dark' : 'light';
-  }
-
-  if ('frame' in prefs) prefs.darkFrame = prefs.frame === 'ink';
-  for (const key of ['skin', 'skinDark', 'skinLight', 'frame', 'headMark']) delete prefs[key]; // headMark: Capsule · Line until 2026-11-01
-  savePrefs(); // once: the head's script reads these
-}
 
 if (!FAMILIES[prefs.theme]) prefs.theme = 'own';
 if (!prefs.skinFollow && prefs.look !== 'dark' && prefs.look !== 'light') prefs.look = sysDark() ? 'dark' : 'light'; // picked, as macOS was

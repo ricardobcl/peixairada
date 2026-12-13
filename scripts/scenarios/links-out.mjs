@@ -1,12 +1,11 @@
 // Where a web page opens in the app (2026-10-21): Settings › General › Links — in the board, a tab of the chat; or in
 // the browser, but for the sites the board keeps (github.com at first, each an address's start) — the default since
-// that evening, and once on a board saved with the other (`linksMoved`). The app's bridge is faked, as in
-// pane-tabs.mjs, so what goes to the browser is a posted `external`. What this checks: the row is the app's alone; by
-// default GitHub's pages stay and the rest go, and a board saved *in the board* is moved there; picked, every page is a
+// that evening. The app's bridge is faked, as in pane-tabs.mjs, so what goes to the browser is a posted `external`.
+// What this checks: the row is the app's alone; by default GitHub's pages stay and the rest go; picked, every page is a
 // tab and the shell keeps every link out; back in the browser, a link in the transcript to another site goes out while a
 // PR stays a tab, the box is the list (whole names: not github.company.com), a new window from a page follows the same
 // rule, and back in the board nothing goes out.
-export const meta = { server: true, fixture: 'auto', prefs: { linksMoved: false } }; // the harness's "in the board", saved before the move
+export const meta = { server: true, fixture: 'auto', prefs: { pagesOut: true } }; // the board's default, not the harness's "in the board"
 
 export default async function (ctx) {
   const [chat] = ctx.fixture.chats; // the one with two PRs

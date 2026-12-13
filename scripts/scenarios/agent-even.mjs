@@ -355,7 +355,7 @@ export default async function (ctx) {
 
     // a card told not to: no rows, the place held
     await ctx.evaluate(
-      `(() => { const k = 'peixairada-prefs', p = JSON.parse(localStorage.getItem(k)); p.cardParts = ['prs', 'rounds', 'tickets', 'faces']; p.cardPartsSeen = 1; localStorage.setItem(k, JSON.stringify(p)); })()`,
+      `(() => { const k = 'peixairada-prefs', p = JSON.parse(localStorage.getItem(k)); p.cardParts = ['prs', 'rounds', 'tickets', 'tab', 'branch', 'where', 'fable', 'unread', 'move', 'live', 'pin', 'nap', 'tokens', 'limit']; localStorage.setItem(k, JSON.stringify(p)); })()`,
     );
 
     await ctx.reload();

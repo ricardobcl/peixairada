@@ -4,10 +4,10 @@
 // the header a toolbar of glass, no black beside the project; no Layout row, no Sidebar style row in the settings —
 // and keeps the signals on the rows: the clauding row's ring is .rg's square turned by a transform under a still mask,
 // in step with the rest (phaseAnims), the card's own pseudo-elements left alone; the asking row's sonar round its
-// rounded outline; the lanes plain. A pref left from Tiles changes nothing; at the notch nothing borders the cut;
-// reduced motion holds the ring still. The open row solid in its project's colour (green here), never the system's
-// blue. The project a corner tab on each row and in the toolbar, its name in its colour on a tint of it (the rest of it in
-// project-tab.mjs) — a board saved with a style gone or the toolbar's Line wears the one style and the tab, the prefs dropped.
+// rounded outline; the lanes plain. A pref left from Tiles changes nothing and goes, with every key the prefs literal
+// does not declare; at the notch nothing borders the cut; reduced motion holds the ring still. The open row solid in its
+// project's colour (green here), never the system's blue. The project a corner tab on each row and in the toolbar, its
+// name in its colour on a tint of it (the rest of it in project-tab.mjs).
 import { spawn } from 'node:child_process';
 import { realpathSync } from 'node:fs';
 import { basename } from 'node:path';
@@ -159,17 +159,20 @@ export default async function (ctx) {
     ctx.assert.match(sb.headGlass, /blur\(18px\)/, 'of glass');
     await ctx.shot('sidebar');
 
-    // a board that had picked Tiles: the pref changes nothing, and goes on load (the prefs literal has no key for it)
+    // a board that had picked Tiles: the pref changes nothing, and goes on load with every key the prefs literal does
+    // not declare, from storage too
     await ctx.evaluate(
-      `localStorage.setItem('peixairada-prefs', JSON.stringify({ ...JSON.parse(localStorage.getItem('peixairada-prefs') || '{}'), layout: 'tiles' }))`,
+      `localStorage.setItem('peixairada-prefs', JSON.stringify({ ...JSON.parse(localStorage.getItem('peixairada-prefs') || '{}'), layout: 'tiles', cardsMoved: true, skinDark: 'nord' }))`,
     );
 
     await ctx.reload();
 
     ctx.assert.deepEqual(
-      await ctx.evaluate(`[document.documentElement.dataset.layout, 'layout' in window.peix.prefs()]`),
-      ['sidebar', false],
-      'Tiles kept in the prefs: still the sidebar, the pref gone',
+      await ctx.evaluate(
+        `[document.documentElement.dataset.layout, ['layout', 'cardsMoved', 'skinDark'].filter(key => key in window.peix.prefs() || key in JSON.parse(localStorage.getItem('peixairada-prefs')))]`,
+      ),
+      ['sidebar', []],
+      'Tiles kept in the prefs: still the sidebar, the keys no part declares gone',
     );
 
     await ctx.openChat(work.id);
@@ -261,25 +264,6 @@ export default async function (ctx) {
       hueOf(out.capsule.capsule) > 120 && hueOf(out.capsule.capsule) < 200,
       `the tab its project’s green: ${out.capsule.capsule}`,
     );
-
-    // a board saved with a style gone and the toolbar's Line: the one style and the tab, both prefs gone
-    await ctx.evaluate(
-      `localStorage.setItem('peixairada-prefs', JSON.stringify({ ...JSON.parse(localStorage.getItem('peixairada-prefs') || '{}'), sidebarStyle: 'glass', headMark: 'line' }))`,
-    );
-
-    await ctx.reload();
-
-    ctx.assert.deepEqual(
-      await ctx.evaluate(
-        `[document.documentElement.dataset.sidebar ?? null, document.documentElement.dataset.hmark ?? null, 'sidebarStyle' in window.peix.prefs(), 'headMark' in window.peix.prefs(), getComputedStyle(document.querySelector('#sessions')).backdropFilter]`,
-      ),
-      [null, null, false, false, 'none'],
-      'Glass and Line saved: neither, the prefs gone',
-    );
-
-    await ctx.openChat(work.id);
-    await ctx.settle();
-    ctx.assert.equal((await ctx.evaluate(head)).round, '0px', 'the tab still');
 
     return out;
   } finally {

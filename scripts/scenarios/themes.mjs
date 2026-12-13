@@ -11,8 +11,8 @@
 // (2026-11-28). A tile clicked is an arrow's move, previewed with the grid still up, and only ⏎ wears it (2026-11-28),
 // or a double-click on it (2026-11-29); another theme shown, by a click or an arrow, spreads in a circle from its tile,
 // and wearing it is at once (2026-12-01);
-// a look picked in Settings spreads from where it was. A board saved with the two slots, a frame or a theme gone comes
-// over to a family.
+// a look picked in Settings spreads from where it was. A board saved with the two slots or a frame has them dropped; a
+// theme gone is the board's own.
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { makeFixture } from '../fixture.mjs';
@@ -678,7 +678,8 @@ export default async function (ctx) {
   await escape();
   await ctx.waitFor(`!document.querySelector('#settings').open`, { what: 'Settings closed' });
 
-  // a board from before the families: the family of what it wore, the slots and Frame gone; a theme gone is the board's own
+  // a board from before the families: the slots and Frame dropped, as every key the prefs literal does not declare; a
+  // theme gone is the board's own
   const saved = async oldPrefs => {
     await ctx.evaluate(
       `(p => { const k = 'peixairada-prefs', o = JSON.parse(localStorage.getItem(k) || '{}'); delete o.theme; delete o.darkFrame; localStorage.setItem(k, JSON.stringify({ ...o, ...p })); })(${JSON.stringify(oldPrefs)})`,
@@ -692,25 +693,16 @@ export default async function (ctx) {
 
   out.moved = [
     await saved({ skinFollow: true, skin: 'own-dark', skinDark: 'nord', skinLight: null, look: 'dark', frame: 'ink' }),
-    await saved({
-      skinFollow: false,
-      skin: 'catppuccin-latte',
-      skinDark: 'gruvbox',
-      skinLight: 'catppuccin-latte',
-      look: 'light',
-      frame: 'stage',
-    }),
-    await saved({ skinFollow: false, skin: 'osaka-jade', skinDark: 'osaka-jade', look: 'dark' }),
+    await saved({ skinFollow: false, theme: 'osaka-jade', look: 'dark' }),
   ];
 
   ctx.assert.deepEqual(
     out.moved,
     [
-      { theme: 'nord', look: 'dark', skinFollow: true, darkFrame: true, ...gone },
-      { theme: 'catppuccin', look: 'light', skinFollow: false, darkFrame: false, ...gone },
+      { theme: 'own', look: 'dark', skinFollow: true, darkFrame: false, ...gone },
       { theme: 'own', look: 'dark', skinFollow: false, darkFrame: false, ...gone },
     ],
-    'Auto with a dark slot: its family; Latte picked: Catppuccin, light; Osaka Jade: the board’s own',
+    'the slots and Frame gone; Osaka Jade: the board’s own',
   );
 
   ctx.assert.equal(

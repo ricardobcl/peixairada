@@ -290,9 +290,7 @@ const PREFS = {
   lanesShut: [],
   skinFollow: true,
   cards: 'large',
-  cardsMoved: true,
   pagesOut: false,
-  linksMoved: true,
   fillHints: 99,
 };
 

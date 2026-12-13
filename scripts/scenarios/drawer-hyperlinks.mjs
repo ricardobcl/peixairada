@@ -28,7 +28,7 @@ export const meta = {
   fake: true,
   fixture: 'auto',
   env: { FAKE_SCREEN: screen },
-  prefs: { pagesOut: true, linksMoved: true, boardSites: ['github.com'] },
+  prefs: { pagesOut: true, boardSites: ['github.com'] },
 };
 
 export default async function (ctx) {

@@ -11,7 +11,7 @@ import { realpathSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { makeFixture, toolLines } from '../fixture.mjs';
 
-export const meta = { server: true, fake: true, fixture: 'auto', prefs: { prio: false, pinned: 1 } };
+export const meta = { server: true, fake: true, fixture: 'auto', prefs: { prio: false } };
 const sid = JSON.stringify;
 
 export default async function (ctx) {
