@@ -17,9 +17,8 @@ the repo.
 - (2026-12-14) Unchecked in the app: tab menus over a web page, a drop's words on a page's strip. A server restart in
   a closed zsh's 10 s brings it back.
 - (2026-12-14) The README's and guide's clips and stills predate PR steps; their words still say *your move*.
-- (2026-12-14) Loops' later recipes, as the proposal's picks left them (artifact 328NYJZXQcpCpFpZqcNdhG): Fix red CI,
-  Review round, Ticket to chat, Flake hunter, Notes drift and Weekly digest, and the events they need (CI went red, a
-  review, a ticket assigned, a merge to main). A loop runs on a cron or, for Asking while you're out, an ask.
+- (2026-12-14) Loops' recipes not built: Ticket to chat, Flake hunter, Notes drift, Weekly digest. Loops with a goal
+  have run on fakes alone: no round yet on the real claude, GitHub or Slack.
 - (2026-12-12) Graphite, the base look since 2026-12-14: saved views kept by the browser and unnamed; an add-ons
   folder and commands for the launcher not built.
 - (2026-12-12) The checklist is read from `TodoWrite` lists alone (`noteTodos`), unproven on real data;
@@ -265,10 +264,11 @@ the repo.
 - (2026-12-14) The people on the chats' PRs are faces in the status bar, folded behind GitHub's mark at first, beside +
   Filter's rows. They are the list's, as its bar is: a face narrows the list alone, and they are away while Space,
   Skills or Loops has its place.
-- (2026-12-14) Loops: a run is a row in its loop and a card only when it needs you; one the Mac slept through runs
-  once, late, and says so; headless, resumable into a drawer; only you write a loop (the composer or the file); two
-  failures in a row tell you once and hold it. A setup that never named loops has the three that cost no tokens
-  (Morning catch, Stale sweep, Asking while you're out), on.
+- (2026-12-14) Loops on a clock: a run is a card only when it needs you; one the Mac slept through runs once, late;
+  only you write a loop; two failures in a row tell you once and hold it. The three that cost no tokens are on.
+- (2026-12-14) Loops with a goal: never merge; ask before anything is posted, sent or pushed, but for a clean
+  environment rebase and a nudge you approved; one chat a PR through every round; drafts and your own PRs passed by; no
+  card, a row a loop.
 - (2026-12-14) A PR lives on one chat, its home: the one that opened it, is on its branch or acted on it (a push, a
   review, a checkout); one you named in a prompt works there only while no other chat owns it. Its move un-ticks,
   raises and alerts the home alone, and a chat that only names it wears a hollow square. A PR nobody owns stays with

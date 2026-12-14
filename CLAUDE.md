@@ -1,15 +1,14 @@
 # peixAIrada — working notes
 
-One board for every Claude Code chat on this Mac. It reads what Claude Code already writes to `~/.claude`. It uses no
-private API and needs nothing from Claude Code itself.
+One board for every Claude Code chat on this Mac. It reads what Claude Code already writes to `~/.claude`, and uses no
+private API.
 
 **Three documents, three jobs.** [README.md](README.md) and [docs/GUIDE.md](docs/GUIDE.md) are for the user. This file
-holds the current invariants: what a session must know to change the code without breaking it. Each bullet gives the
-rule, the names to grep for, and the test that holds it (after →). A bullet is not a story: no history, no dates, no
-who asked. [docs/DECISIONS.md](docs/DECISIONS.md) holds only open items, things decided against (with the reason) and
-standing product decisions, one bullet each, under a 40 000-character budget. **The why of a change goes in its
-commit body**; `git log -S <name>` finds it. The app's shell has its own notes, [mac/CLAUDE.md](mac/CLAUDE.md), loaded
-once a session reads a file under `mac/`.
+holds the invariants: what a session must know to change the code without breaking it. Each bullet gives the rule, the
+names to grep for and the test that holds it (after →), no history, no dates, no who asked.
+[docs/DECISIONS.md](docs/DECISIONS.md) holds only open items, things decided against (with the reason) and standing
+product decisions, one bullet each, under 40 000 characters. **The why of a change goes in its commit body**;
+`git log -S <name>` finds it. The app's shell has its own: [mac/CLAUDE.md](mac/CLAUDE.md).
 
 **Keep this file near 40 000 characters**; `npm run check` fails it over 45 000. When a bullet grows, cut it back to
 its rule. Don't repeat what a file's head comment or a test already says.
@@ -19,7 +18,7 @@ its rule. Don't repeat what a file's head comment or a test already says.
 * **No real names.** Nothing names the real org, its repos or the people on its PRs. Use `acme` and other stand-ins
   in the code, the tests and the docs. Commits carry GitHub's noreply address (this repo's `user.email`).
 * **A commit message is a subject line, a blank line, then the body**, never one long line. The body says why.
-* **A code comment never quotes a person**; the code is shared.
+* **A code comment never quotes a person.**
 * **Run `npm run format` before a commit** (Prettier, then ESLint's fixes). `npm run check` fails what is left.
 * **Plain JS, type-checked** (`tsconfig.json`: checkJs, strict off). Types are JSDoc. The page's script is checked
   whole, as served (`scripts/typecheck-page.mjs`); `public/page.d.ts` declares the vendored globals. No
@@ -29,28 +28,27 @@ its rule. Don't repeat what a file's head comment or a test already says.
   an event or error.
 * **Parallel work goes in a worktree** (`scripts/worktree.sh`). `new <name>` makes `.claude/worktrees/<name>` on a new
   branch from the local main, with no node_modules (Node finds the checkout's). Land it on main by fast-forward, else
-  cherry-pick, then `done <name>`. `done` removes the worktree and its branch only when every commit is on main (by
-  patch), nothing is uncommitted and no process runs inside. `prune` does it for every finished one older than an
-  hour. → `worktree-script.test.mjs`
+  cherry-pick, then `done <name>`: it removes only a finished one (every commit on main, by patch, nothing
+  uncommitted, no process inside). `prune` removes all those older than an hour. → `worktree-script.test.mjs`
 
 ## Run, build, check
 
 ```sh
-make install | update  # npm ci, the login agent, the app; update pulls and rebuilds (scripts/update.mjs)
+make install | update  # npm ci, the login agent, the app; update pulls and rebuilds
 scripts/launchd.sh restart [--after N]  # after a server change; drawers survive (holders); wait N s first
 scripts/worktree.sh new <name> | list | done <name>... | prune  # parallel work beside other sessions
-mac/build.sh install  # the native app into /Applications, after Swift changes
-npm start  # node server.mjs → http://127.0.0.1:7331, by hand
+mac/build.sh install  # the app into /Applications, after Swift changes
+npm start  # http://127.0.0.1:7331, by hand
 npm test  # node:test over test/, drawers end to end too (≈80 s)
-npm run check  # static: lint, format, types, page compiles, test rules, swiftc, doc budgets
-npm run typecheck  # the types alone, the Node side and the page's script
+npm run check  # static: lint, types, the page, test rules, swiftc, doc budgets
+npm run typecheck  # the types alone
 npm run verify -- "<js>"  # one expression on the live board in headless Chrome
-npm run webkit -- "<body>"  # the same in WebKit, the app's engine; --shot is the compositor's frame
-npm run shell  # the real shell on a throwaway server, checked by the window's pixels (≈20 s)
+npm run webkit -- "<body>"  # the same in WebKit; --shot is the compositor's frame
+npm run shell  # the real shell, checked by its window's pixels (≈20 s)
 npm run perf  # the board's cost in WebKit, and the animation rules (≈40 s)
 npm run scenario -- scripts/scenarios/<name>.mjs  # a multi-step browser check on its own server
 npm run scenarios  # all, with a verdict (minutes); `-- drawer` narrows; `--shard i/n`; `-j N`, no gate
-node scripts/team-probe.mjs [min]  # a teammate's kind wrong in Space: its spawn calls and .meta.json, read-only
+node scripts/team-probe.mjs [min]  # a teammate's kind wrong in Space, read-only
 ```
 
 * **The server is a launchd agent run from the repo. The app adopts whatever answers on 7331.** Quitting or
@@ -59,9 +57,9 @@ node scripts/team-probe.mjs [min]  # a teammate's kind wrong in Space: its spawn
 * **Node ≥ 22.13** (global WebSocket, `node:sqlite`); `npm install` first. Every dependency version is exact.
   `public/vendor/` is a byte-for-byte copy of files in `node_modules` (`check.sh` compares). Rebuild the app after
   `npm install` or a Node switch, since it bundles both.
-* **CI runs the full suites after a push** (`.github/workflows/ci.yml`), so a run here stays targeted.
+* **CI runs the full suites after a push** (`ci.yml`), so a run here stays targeted.
 * **A session running in a drawer** finishes its work, notes and recap first, and runs `restart --after 20` last.
-  `scripts/board.sh /api/terminals` lists the chats in drawers. `launchd.sh` and `build.sh` detach themselves when run
+  `scripts/board.sh /api/terminals` lists the drawers. `launchd.sh` and `build.sh` detach themselves when run
   from a drawer (`PEIXAIRADA_DRAWER`).
 
 ## Layout
@@ -75,8 +73,7 @@ node scripts/team-probe.mjs [min]  # a teammate's kind wrong in Space: its spawn
 | `public/index.html`, `lib/page.mjs` | The page's skeleton; `page.mjs` inlines each part as served |
 | `public/css/`, `public/js/` | The page by concern. The script is one IIFE across its parts, in order |
 | `public/vendor/` | marked, DOMPurify, highlight.js, xterm (+ fit, web-links, webgl), UMD builds |
-| `scripts/verify.mjs`, `scenario.mjs`, `scenarios/` | Browser harness |
-| `scripts/webkit.mjs`, `perf.mjs`, `shell.mjs` | WebKit, cost and real-shell checks |
+| `scripts/{verify,scenario,webkit,perf,shell}.mjs`, `scenarios/` | Chrome, WebKit, cost and real-shell checks |
 | `scripts/fixture.mjs`, `scripts/fakes/` | A `~/.claude` look-alike; fakes for every CLI and service (each head lists its knobs) |
 | `scripts/check.sh`, `check-*.mjs`, `lint-page.mjs` | Static checks |
 
@@ -124,7 +121,7 @@ node scripts/team-probe.mjs [min]  # a teammate's kind wrong in Space: its spawn
   → `key.test.mjs`, `key-proof.mjs`
 * **Port first, then boot.** `main()` waits for `listen` before it reads the state file. Importing a module never
   reads or saves state. Every request waits for `booted`. A route writes its head only once its body is ready.
-* **Nothing the server starts or accepts may emit an unhandled `'error'`**: every socket and spawn gets a handler.
+* **Nothing the server starts or accepts may emit an unhandled `'error'`**: each socket and spawn gets a handler.
 * **A chat re-read is silent and keeps what the transcript cannot say** (`indexFile`): `s.silent` stops
   `queueNotify`; `live`, `rivals`, `startedAt`, `headNow` and the like carry over, a tail re-read keeps `prev.tasks`,
   and the replaced object's timers are cleared. → `reindex.test.mjs`
@@ -178,9 +175,13 @@ node scripts/team-probe.mjs [min]  # a teammate's kind wrong in Space: its spawn
 * **Lunch's picture reader (`claude -p`) is not a chat and only reads** (`ownReader`, `readerArgs`: `dontAsk`, writes
   and every allowed MCP server denied). Each picture is read once (`reads.json`). A PR's second opinion (`prs/opinion.mjs`;
   `prs.opinion`, off at first) is one. → `lunch.test.mjs`, `pr-opinion.test.mjs`
-* **Loops are the board's** (`server/loops/`): the setup's `loops` and `loopRules`, run by `loopsTick`, runs in
+* **Loops are the board's** (`server/loops/`): the setup's `loops` and `loopRules`, run by `loopsTick`, kept in
   `<state dir>/loops.json`. A run's claude keeps its chat (`--session-id`; `loopArgs`: `dontAsk`, no MCP, never a
   push), off the list and quiet till it lands as one (`runOfChat`, `hiddenRun`, `ownRun`). → `loops.test.mjs`
+* **A loop with a goal** (`do: 'goal'`, `server/loops/goals/`, its kinds in `kinds.mjs`) works on items, each with one
+  hidden chat resumed every round; a PR is one loop's (`reviewerOf`). **A round never posts, sends or pushes**: it ends
+  in a question (`ask`), the board does what you press. Only a clean environment rebase is pushed unasked, by lease.
+  `lib/loopgate/` holds its limits, not the prompt (`may`). → `goals.test.mjs`, `loopgate.test.mjs`
 
 ## The page
 
@@ -313,9 +314,11 @@ node scripts/team-probe.mjs [min]  # a teammate's kind wrong in Space: its spawn
   highlight.js copy, every metric shared (`.skedstack`), put back after each draw (`skEdAttach`). A save carries the
   hash it opened (a 409 has the text as it is now); an unsaved edit is a draft (`peixairada-skill-drafts`).
   → `skill-edit.mjs`, `skill-files.test.mjs`
-* **⌥⌘Z is Loops** (`lp`, `main.loops`, `loopsOn()`), laid out as Skills: a loop's page, or its composer (`lcDraw`,
-  drawn only on its own changes), in the chat's column. A run lands on Home (`lpHomeBlocks`) or waits on you
-  (`wantsWhy`'s `loop`, counted with the replies). A chat's own loop is Keep it's draft (`keepDraft`). → `loops.mjs`
+* **⌥⌘Z is Loops** (`lp`, `main.loops`, `loopsOn()`), laid out as Skills. It opens on all the goal loops work on
+  (`goals.js`: `lgKids` keeps a node whose markup is the same; what you type is `lp.drafts`'s). A new one is said in
+  the box (`goal-box.js`) or made by hand (`lcDraw`). A loop that asks is one row over the list (`#lpasks`), on Home
+  and in `wanting()`, however many questions; a clock's run lands on Home or asks. → `loops.mjs`,
+  `goal-loops.mjs`
 * **A `title` is said in the board's box** (`#tip`, `tipParts`), off the element only under the pointer (`data-tip`;
   a test reads `dataset.tip ?? title`). → `tips.mjs`
 * **The chat header's row: news, controls (`head-ctl.js`), ···, the properties' switch.** A control is a button,
@@ -394,7 +397,7 @@ node scripts/team-probe.mjs [min]  # a teammate's kind wrong in Space: its spawn
 
 ## The drawer
 
-* **A drawer is a holder** (`lib/termhold.mjs`): a detached process that owns the PTY and the exact screen
+* **A drawer is a holder** (`lib/termhold.mjs`): a detached process with the PTY and the exact screen
   (`@xterm/headless`), listening on `<state dir>/terms/<id>.sock`. **The socket path must stay under 104 bytes.** The
   server proxies pages (`attachTermSocket`) and adopts holders at boot (`adoptHolders`). node-pty's spawn-helper is
   made executable before each spawn (`ptyHelper`). → `terminals.test.mjs`, `pty-helper.test.mjs`
@@ -458,17 +461,17 @@ node scripts/team-probe.mjs [min]  # a teammate's kind wrong in Space: its spawn
   osascript) skip it. A new poster reads `quiet`. → `notifications.mjs`
 * **A change to tokens.css's `--frame` changes the two hex pairs in Window.swift's `buildWindow` too.**
   → `shell-checks/window-ground.mjs`
-* macOS has no `timeout(1)`: use `perl -e 'alarm shift; exec @ARGV' 60 <cmd>`. BSD sed has no `\b`.
+* macOS has no `timeout(1)`: `perl -e 'alarm shift; exec @ARGV' 60 <cmd>`. BSD sed has no `\b`.
 * `pkill -f server.mjs` also kills the app's server. Stop test servers **by port**.
 * xterm parses writes on its own schedule. Read or wipe a screen through `write('', cb)`, never right after `write()`.
 * **`openSession` sets the address before it fetches, and takes only its newest request's answer.**
-* A listener left for a `setTimeout(0)` to remove can outlive the next CDP step; the drag's click swallow is `once`.
+* A listener left for a `setTimeout(0)` to remove can outlive the next CDP step: make it `once`.
 
 ## Verifying changes
 
 **Do not claim a UI change works without loading it in a real browser** and looking at the screenshots.
 `check-page` only compiles the page; a `const` read before its line kills the board at load. `npm test` loads the
-page (`page-load.test.mjs`); `npm run verify` reads the live one.
+page (`page-load.test.mjs`).
 
 * **`npm run verify -- "<js>"`** (`--hash`, `--shot`, `URL=`): never `--dump-dom`, which fires before the SSE snapshot.
 * **What only the app shows is checked in WebKit** (`npm run webkit`); the scenarios run in Chrome. The window must be
@@ -478,7 +481,7 @@ page (`page-load.test.mjs`); `npm run verify` reads the live one.
   runs the same board on another commit beside it.
 * **`npm run scenario -- scripts/scenarios/<name>.mjs`** for anything with more than one step. **Without `meta.prefs`,
   a page starts with every lane open, large cards and the tour taken.** Use `ctx.reload()`, never a reload and a
-  sleep. **Read a rectangle only after `ctx.settle()`.** `ctx` is listed at the head of `scripts/scenario.mjs`.
+  sleep. **Read a rectangle only after `ctx.settle()`.** `ctx` is in the head of `scripts/scenario.mjs`.
 * **`npm run scenarios` retries a failure**: passing then is `FLAKY`, exit 0. `--no-retry` is the gate; `--gpu` adds
   the drawer-* ones on the GPU, as the app draws them.
 * **Scenarios run motion at 10×**; `meta.realMotion` where one measures motion or reads it in flight.
@@ -494,5 +497,4 @@ page (`page-load.test.mjs`); `npm run verify` reads the live one.
 * **Claude Code stops rendering while its terminal reports focus lost** (`launchChrome`'s `focus`). **A re-attach
   that moves the drawer resizes it**: reload, then `openChat`.
 * Read the page's script through `window.peix` (`state()`, `session(id)`, `term()`, `motion()`) or the DOM.
-* The terminals test is the reference for the API and the socket.
 * Logs: `~/Library/Logs/peixairada-app.log` (the app), `peixairada.log` beside it (the agent's server).

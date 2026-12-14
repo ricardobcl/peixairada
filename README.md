@@ -106,12 +106,14 @@ yours, nothing else under `~/.claude`.
 
 ## 🔁 Loops that outlive the chat
 
-A `/loop` or a cron in a chat ends with the chat. ⌥⌘Z lists the board's own loops, which run on its clock while no
-chat does: a brief of what merged and what waits on you before you sit down, a Friday sweep of worktrees and branches
-that could go, one more nudge for a question asked while you were away — and your own, written as a sentence: a
-command, a claude that reads, or one that fixes things in a worktree of its own and asks before anything is pushed.
-A run that found something lands on Home or asks you; one that found nothing stays in its history. Keep it lifts a
-chat's own loop into the board's.
+⌥⌘Z, and say what Claude should keep doing: *review every open PR in widgets until each is ready to approve*, *rebase
+the environment branches each morning*, *tell me what to fix first in the error channel*. It works in rounds, its chats
+off your list, and stops to ask before it posts, sends or pushes (a clean environment rebase aside): one row over the
+list, the exact text, a button. It never merges. What you drop, it remembers.
+
+Others run on a clock: a brief of what merged and what waits on you before you sit down, a Friday sweep of worktrees
+and branches that could go, a command or a claude on a cron of yours. One that found nothing stays in its history. Keep
+it lifts a chat's own `/loop` into the board's.
 
 ## ⌨️ Everything a key away
 

@@ -194,9 +194,9 @@ const TOUR = [
     id: 'loops',
     side: 'right',
     at: () => onScreen($('#rail [data-place="loops"]')) || null,
-    title: 'Loops, on the board’s own clock',
+    title: 'Loops, which keep at it for you',
     text: () =>
-      '<kbd>⌥⌘Z</kbd> lists every loop on this Mac: the board’s own, which run while no chat does — a brief before you sit down, a sweep on Fridays, a reminder of a question while you are away, a command or a claude on a cron of yours —, and the chats’ wake-ups and crons, which end with them. A run that found something lands on Home, or asks you; one that found nothing says so only in its loop’s history.',
+      '<kbd>⌥⌘Z</kbd> is where Claude keeps at something till it is done: a PR until it is ready to approve, every PR of a repo, what people send you on Slack, the environment branches each morning. <b>＋</b>, and say it in your words. Each works in rounds, its chats off your list, and asks before it posts, sends or pushes (a clean rebase aside): a row over the list while it does, and the answer on its page. Those on a clock are there too — a brief before you sit down, a sweep on Fridays, a command on a cron of yours.',
   },
   {
     id: 'bar',
