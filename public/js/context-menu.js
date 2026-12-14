@@ -89,7 +89,7 @@ const moveFocused = session => {
       key,
       isTiled(session) ? gs[(gs.indexOf(homeOf(session, key)) + 1) % gs.length] : placeOf(session)[0] === key ? 1 : 0,
     );
-  } else note($('#shead'), 'The chat stays in its half — pick a tab to move', true);
+  } else note($('#shead'), 'The chat stays in its pane — pick a tab to move', true);
 };
 
 const clearColor = name => {

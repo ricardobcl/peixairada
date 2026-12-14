@@ -61,13 +61,13 @@ the repo.
 - (2026-11-01) Whether the README's screenshots still show Tiles (gone, its CSS too) is unchecked.
 - (2026-11-01) A long lane's "N more" still brings its cards in by enter-and-FLIP; the lane-opening curtain should
   serve it.
-- (2026-11-01) A pane page's bottom corners are square on the chat sheet; rounding them is the shell's job.
+- (2026-11-01) A web page's bottom corners are square on the chat sheet; rounding them is the shell's job.
 - (2026-10-17) The board chat has no anonymous participants. If wanted: a keyed lane (device keypair, room secret in an
   invite link, signed, encrypted messages on free Nostr relays), or a Cloudflare Durable Object for history and bans.
 - (2026-10-15) With the page open for hours, WebKit memory still grows ~6 MB a minute on a busy board; cause unknown.
 - (2026-10-14) Left from the whole-board review: xterm's `onBinary` isn't byte-safe; the drawer snapshot lacks DECSCUSR
-  and the scroll region; the worktree guard and sweep miss trees deleted by hand and editors open on a tree; ⌘R on the
-  pane can reload the wrong page; `drawer-switch` and `pr-turn` are flaky under load.
+  and the scroll region; the worktree guard and sweep miss trees deleted by hand and editors open on a tree; ⌘R on a
+  page can reload the wrong one; `drawer-switch` and `pr-turn` are flaky under load.
 - (2026-10-14) A `Bash(scripts/worktree.sh:*)` allow rule, so worktree cleanup skips the auto-mode classifier, is the
   user's to add.
 - (2026-10-13) The app's Restart Server reloads `/`, so it lands on home instead of the open chat.
@@ -165,10 +165,10 @@ the repo.
 - (2026-10-18) Organizations you only belong to as chat places: an employer's org is no place for your chat.
 - (2026-10-17) Board chat on a git branch (write access is per repo, history public forever); true P2P (no history);
   hosted pub/sub (vendor key in a public repo).
-- (2026-10-17) Auto-opening the timeline with a chat: it moves the halves; opens are for the transcript.
+- (2026-10-17) Auto-opening the timeline with a chat: it moves the panes; opens are for the transcript.
 - (2026-10-16) Chat tabs in localStorage: it would restore tabs over native views that are gone, and every browser tab
   would share it.
-- (2026-10-16) A separate zoom key, or ⌥⌘G cycling PR tabs: either breaks the "same key again" rule.
+- (2026-10-16) ⌥⌘G cycling PR tabs: it breaks the "same key again" rule.
 - (2026-10-16) The board's key as a cookie: cookies are per host, not per port, so every local server would get it.
 - (2026-10-15) A force update or rebase over local work: discarding work is the user's command, never the board's
   click.
@@ -180,7 +180,7 @@ the repo.
 - (2026-10-13) A perf skill: the procedure lives in the script's flags and CLAUDE.md; a skill would be one more copy.
 - (2026-10-13) Swapping done cards' saturate filter for colours (no measured gain); `content-visibility` on resting
   cards (chat opens ~10% slower).
-- (2026-10-13) Zed inside the pane (native app, no web build); installing it by its install.sh (a network script in
+- (2026-10-13) Zed inside the board (native app, no web build); installing it by its install.sh (a network script in
   the board's process).
 - (2026-10-12) "Your move" and "New replies" as lanes: they are filters; the main view stays ordered by state, then last
   update.
@@ -218,7 +218,7 @@ the repo.
 - (2026-09-25) A date axis for the timeline: the list is grouped by state first, so one date could sit in two places.
 - (2026-09-21) Cloning with git instead of gh: gh already talks to GitHub for PRs, knows the account's protocol, and
   says plainly when a repo does not exist.
-- (2026-09-21) A match count in the pane's ⌘F find bar: WebKit only reports whether there is a match, and counting
+- (2026-09-21) A match count in a page's ⌘F find bar: WebKit only reports whether there is a match, and counting
   with injected JavaScript would fight GitHub's CSP. A miss turns the field red instead.
 - (2026-09-21) ⌥⌘O as one flat list of oracle chats: the user picked environment first, then that environment's chats.
 - (2026-09-21) Knowing a chat's environment only while its drawer runs: a stored record, because a cluster is what an
@@ -229,7 +229,7 @@ the repo.
   would be lost, so the board edits the JSONC as text.
 - (2026-09-20) Computing Peacock's `workbench.colorCustomizations` on the board's side: Peacock does it when the colour
   changes.
-- (2026-09-20) One pane web view per chat: several chats in one folder would each load a whole editor workbench, so
+- (2026-09-20) One web view per chat: several chats in one folder would each load a whole editor workbench, so
   views are kept per page.
 - (2026-09-20) Finding node at launch through an interactive login shell: it kept breaking. The app ships the node that
   ran `npm install`, which also matches node-pty's ABI.
@@ -253,6 +253,8 @@ the repo.
   pane, the layout (a picture of each), ✓ Done (*Bring back* when done, greyed at work; no key), ···, and the
   properties' switch (⌥⌘F; over the chat when narrow). ··· holds the rest in three groups, its toggles verbs; the
   settings are the rail's. This reverses 2026-09-24.
+- (2026-12-14) A piece of the chat column is a pane, however many; split makes one, side by side or stacked. Tile is
+  Auto-tiling's word alone, zoom text size's: a pane fills the column.
 - (2026-12-14) Space is experimental and says so: its switch is on the rail, over the list's, marked by a flask and in
   its name; Settings › Space's switch and ⌥⌘X stay.
 - (2026-12-14) The people on the chats' PRs are faces in the status bar (gone for a day, with what the rail and the
@@ -337,13 +339,11 @@ the repo.
 - (2026-12-12) A tick that can be taken back holds its side effects on the server until the hold ends.
 - (2026-12-12) Every `title` is said in the board's own box, not the system's tooltip.
 - (2026-12-12) The rail's fish is About and the link.
-- (2026-12-10) Split, every half and tile shows its tab strip, one tab or many: the tab is the handle to drag it by and
-  says what the tile holds.
+- (2026-12-10) Split, every pane shows its tab strip, one tab or many: its handle, and what it holds.
 - (2026-12-10) A chat folded into another, or merged into a new one, is done for good, its PRs forgotten: its work goes
   on in the other, and a move on one of them brought the old chat back. A merged chat at work stays as it is.
-- (2026-12-10) ⌘D / ⇧⌘D split as in iTerm whatever Auto-tiling says; a chat cut that way is tiled and the tile keys
-  are its own. A split made the classic way (a tab beside the chat, ⌘2) stays two halves: ⌥⌘↑↓ walk the list there.
-  In VS Code Web ⌘D / ⇧⌘D are its own.
+- (2026-12-10) ⌘D / ⇧⌘D split as in iTerm whatever Auto-tiling says, and from then on the chat's ⌥⌘ arrows walk its
+  panes; split by a tab beside the chat or ⌘2, they walk the list. VS Code Web keeps ⌘D / ⇧⌘D.
 - (2026-12-07) Merged and closed PRs leave the squares a day after GitHub's last update, folded at the end of the
   header's list; a chat keeps its newest square.
 - (2026-12-05) Ticking the last chat to do goes home. Home with nothing to do opens the first chat that wants you,
@@ -365,8 +365,8 @@ the repo.
   user asks.
 - (2026-11-25) A server behind its checkout is reported with a Restart button, never restarted by itself.
 - (2026-11-25) Menu bar: chats asking, Show Board, Quit.
-- (2026-11-25) Auto-tiling is off by default, tiles only zsh and vim, splits by the tile's shape, follows i3 for focus
-  and moves, and takes VS Code Web's ⌥⌘⇧←→ and ⌃⌥⌘T only while the chat is tiled.
+- (2026-11-25) Auto-tiling is off by default, tiles only zsh and vim, splits by the pane's shape, follows i3 for focus
+  and moves, and takes VS Code Web's ⌥⌘⇧←→ and ⌃⌥⌘T only while the chat has its pane keys.
 - (2026-11-24) In Space a tick never moves to another chat; Space and the list are never shown together.
 - (2026-11-24) The board types only into its own drawers, never another terminal.
 - (2026-11-23) The board opens no browser window of its own; the lunch reader never logs in to Instagram.
@@ -402,7 +402,7 @@ the repo.
 - (2026-10-18) Lunch reads Instagram stories without registering a view.
 - (2026-10-16) Settings rows are one short line with no tooltips. The README is install plus the main flow, one clip
   per feature.
-- (2026-10-16) A tab's hotkey pressed again zooms its half; pressed once more, it restores both.
+- (2026-10-16) A tab's key pressed again fills the column with its pane; once more, all are back.
 - (2026-10-16) Launchers run only in folders Claude Code trusts. Off loopback the board's key crosses the LAN in clear,
   and that is accepted.
 - (2026-12-11) A chat's own icon and colour live in the state file by its id, so a /clear starts with none. Its colour
@@ -423,7 +423,7 @@ the repo.
   text is English.
 - (2026-10-12) The Dock badge and the menu-bar count are one number: chats asking you plus chats with a new reply.
 - (2026-10-12) Every right-click action can also be reached through the launcher.
-- (2026-10-11) The accent colour means the board is calling you. Tabs and halves wear the chat's colour, never the
+- (2026-10-11) The accent colour means the board is calling you. Tabs and panes wear the chat's colour, never the
   accent.
 - (2026-10-11) The status bar shows only what may want you: since 2026-12-14 on its left (the red asking count, a
   click its list, no Next; one quiet chip), the machine on its right (awake one cup of three). Red is the count's
@@ -447,11 +447,11 @@ the repo.
 - (2026-09-29) Controls use fills, not grey borders.
 - (2026-09-27) Cards sort by the last word from either side. A tool call doesn't count; a PR coming round to you does.
 - (2026-09-27) Idle drawers are ended after 24 h.
-- (2026-09-27) ⌥⌘ chords act on the chat and are taken from the pane. Plain ⌘ acts on the halves. Keys are matched by
+- (2026-09-27) ⌥⌘ chords act on the chat and are taken from a web page. Plain ⌘ acts on the panes. Keys are matched by
   key code.
 - (2026-09-26) Cards are square.
-- (2026-09-22) Splitting the chat column belongs to the chat, not the whole board: a PR beside its terminal is for the
-  review in hand. Only the divider's position is a board preference.
+- (2026-09-22) A split is the chat's, not the board's (a PR beside its terminal is for the review in hand); only the
+  divider's place is a preference.
 - (2026-09-22) A "dialog open" wait (such as `/model`) doesn't count as asking you.
 - (2026-09-22) Hiding a project never hides its chats.
 - (2026-09-20) A chat is done only when the user ticks it. A chat with no live process is still ready: it resumes on

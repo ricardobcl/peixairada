@@ -149,13 +149,13 @@ function detailsText() {
     };
 
     lines.push(
-      `column: ${splitNow() ? (stackNow() ? 'one half over the other' : 'side by side') : 'one half'} · tabs ${place.map(key => (key || 'none').split(':')[0]).join(' | ')} · the keys in half ${focusG + 1}`,
+      `column: ${splitNow() ? (stackNow() ? 'stacked' : 'side by side') : 'one pane'} · tabs ${place.map(key => (key || 'none').split(':')[0]).join(' | ')} · the keys in pane ${focusG + 1}`,
     );
 
     place.forEach((key, half) => {
       if (key && isPaneTab(key)) {
         lines.push(
-          `half ${half + 1} in the page's px: strip ${edgeOf(GEL[half].tabs, 'top')}–${edgeOf(GEL[half].tabs, 'bottom')}, body ${edgeOf(GEL[half].body, 'top')}–${edgeOf(GEL[half].body, 'bottom')}, from x ${edgeOf(GEL[half].body, 'left')}`,
+          `pane ${half + 1} in the page's px: strip ${edgeOf(GEL[half].tabs, 'top')}–${edgeOf(GEL[half].tabs, 'bottom')}, body ${edgeOf(GEL[half].body, 'top')}–${edgeOf(GEL[half].body, 'bottom')}, from x ${edgeOf(GEL[half].body, 'left')}`,
         );
       }
     });

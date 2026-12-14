@@ -32,13 +32,13 @@ function hotUntab() {
   const key = tabOf(session);
   const here = keysIn(session, isSplit(session) ? focusG : 0);
 
-  if (!key || here.length < 2) return note($('#shead'), 'Its only tab — a tile of its own already');
+  if (!key || here.length < 2) return note($('#shead'), 'Its only tab — a pane of its own already');
 
   const at = isSplit(session) ? focusG : 0;
   const direction = tallTile(session, at) ? 'col' : 'row';
   const rest = here.filter(other => other !== key);
 
-  if (!roomFor(session, at, direction)) return note($('#shead'), 'No room for another tile here');
+  if (!roomFor(session, at, direction)) return note($('#shead'), 'No room for another pane here');
 
   if (!isSplit(session)) {
     // one half: the rest stay in the first, it in the second (the chat out on its own: the chat left)
@@ -72,7 +72,7 @@ function hotStripTab(dir) {
   if (!session) return noChat();
   const keys = keysIn(session, focusG);
 
-  if (keys.length < 2) return note($('#shead'), 'One tab here — ⌥⌘← → for the tiles beside it');
+  if (keys.length < 2) return note($('#shead'), 'One tab here — ⌥⌘← → for the panes beside it');
   openTab(session, keys[(keys.indexOf(tabOf(session)) + dir + keys.length) % keys.length]);
 }
 

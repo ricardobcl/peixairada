@@ -350,17 +350,17 @@ node scripts/team-probe.mjs [min]  # a teammate's kind wrong in Space: its spawn
   `postPane` posts only what differs.
 * **The Dock badge and the page title count the chats asking plus new replies** (`wanting()`, `postState`).
 * **The page owns the tabs.** Keys: `chat`, `shell:<id>`, `gh:<url>` (`gh2:`…), `ide:<url>`, `new:<n>`. The shell
-  loads a key's URL past its first colon. In a browser only chat and zsh tabs exist (`inApp`). → `pane-tabs.mjs`
+  loads a key's URL past its first colon. In a browser no web page is a tab (`inApp`). → `pane-tabs.mjs`
 * **The board zooms by the web view's `pageZoom`; never CSS `zoom` on the root.**
 
-## The chat column's two halves
+## The chat column's halves
 
-* **⌘2 splits the column.** Both halves show tabs of the one open chat. The left half keeps the plain ids (`#ptabs`,
-  `#term`, `#termBody`, `#log`) the harness uses. `GEL` maps a half to its elements; `terms[g]` owns its xterm and
-  socket. → `split-halves.mjs`, `split-stacked.mjs`
+* **⌘2 splits the column. On screen a half is a pane** ("tile" is Auto-tiling's, "zoom" text size). The first
+  keeps the plain ids (`#ptabs`, `#term`, `#termBody`, `#log`) the harness uses; `GEL` maps a half to its elements,
+  `terms[g]` owns its xterm and socket. → `split-halves.mjs`, `split-stacked.mjs`
 * **A tab lives in exactly one half**: one transcript element, one xterm per half, one web view per page. `placeOf(s)`
-  is derived from `keysIn(s, g)`, so a gone key falls away. Claude keeps the first half (`splitChat()`).
-* **A closed tab folds as `.ptabgone`, never a `.ptab`**, so tab counts count real ones. It carries a copy of `.paddr`;
+  derives from `keysIn(s, g)`, so a gone key falls away. Claude keeps the first half (`splitChat()`).
+* **A closed tab folds as `.ptabgone`, never a `.ptab`**: tabs counted are real. It carries a copy of `.paddr`;
   a selector never takes `.paddr` alone. A zsh closed by × lingers with `exited` set; wait on that.
 * **Split, every half and tile has its strip**, one tab or many, all one height, so moving the keys resizes no
   terminal (`renderTabs`, `tileSizes`). One half, the strip hides while the chat is its only tab.
@@ -368,8 +368,8 @@ node scripts/team-probe.mjs [min]  # a teammate's kind wrong in Space: its spawn
   hidden body). ⇧⌘⏎ toggles it (`hotZoomPane`); the list stays. → `half-zoom.mjs`, `zoom-key.mjs`
 * **⌘ over ⏎ never reaches a drawer**: xterm sends it as a plain ⏎, a sent draft. A text box outside a terminal keeps
   its ⇧⌘⏎ (`boxKeeps`). → `zoom-key.mjs`
-* **Per-chat maps** (`tabs`, `splits`, `state.paneGh`…) are pruned on each snapshot, carried across a /clear
-  (`carryChat`) and kept across a reload (`keepTabs`). → `tabs-reload.mjs`
+* **Per-chat maps** (`tabs`, `splits`, `state.paneGh`…) are pruned each snapshot, carried over a /clear
+  (`carryChat`), kept over a reload (`keepTabs`). → `tabs-reload.mjs`
 * **The changes tab reads git on a copy of the index** (`indexCopy`). Commit…, Push and PR… type the command into the
   chat's zsh, unrun (`typeInShell`). → `changes.test.mjs`, `changes-tab.mjs`
 * **A PR's diff never touches the folder** (`prRange`): a fetch into the object store alone (`--refmap=`,

@@ -338,7 +338,7 @@ function updSeg() {
       'page',
       ICON.reload,
       'updated · reload the page',
-      `The board's page was updated — it reloads by itself once you leave it be (${{ dialog: 'a dialog is up', typing: 'a box has the keyboard', pane: 'a page of the pane is in front', input: 'you are at it' }[reload.why] || 'any moment'})`,
+      `The board's page was updated — it reloads by itself once you leave it be (${{ dialog: 'a dialog is up', typing: 'a box has the keyboard', pane: 'a web page is in front', input: 'you are at it' }[reload.why] || 'any moment'})`,
     );
   }
 

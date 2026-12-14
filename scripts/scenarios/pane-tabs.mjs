@@ -752,7 +752,7 @@ export default async function (ctx) {
 
   ctx.assert.match(
     await ctx.evaluate(`document.querySelector('.note')?.textContent || ''`),
-    /chat tab stays/,
+    /chat’s tab stays/,
     '⌥⌘W on the chat: a note',
   );
 

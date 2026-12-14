@@ -178,9 +178,11 @@ setup file, and how the pictures are made.
 
 ## Beside a chat
 
-Each is a tab of the chat; the column splits in two halves when there's more than one thing to look at. With the column one pane, **＋** at the right of the chat's header lists them all, each with its key, and a zsh in a new pane beside or below; split, each strip adds its own. Beside it, the layout control's icon is the column's layout, and its list a picture of each — One, Side by side, Stacked, with their keys —, past two panes a grid, with Tidy. When the header is short of room, what gives way first is the PR's reason, where the properties beside the chat say it; then Done's word; then ＋ and the layout, which become rows of ···. The + after a strip's tabs, there while a zsh or a web page is in front, opens another of the same on that strip: a zsh beside the zsh, or a new tab to type an address in beside the page. In a web page, ⌘-click a link to open it on a tab beside the page while you stay where you are, as in a browser; ⇧⌘-click opens it and goes there. To split it yourself, as in iTerm, ⌘D opens a zsh beside the half or tile you are in and ⇧⌘D one under it, whatever its shape; the chat is tiled from then on (in VS Code Web the two keys are its own). With Settings › Terminal › *Auto-tiling* on (it is off at first), every new zsh or vim gets a tile of its own without asking, cut from the one you are in along its longer side — a wide tile side by side, a tall one one over the other, as i3's autotiling does — so every terminal stays in view; ⌘2 or ⌥⌘2 turns a split after. In a tiled chat ⌥⌘↑ and ⌥⌘↓ go to the tile that way, ⌥⌘← and ⌥⌘→ go through the tabs and on into the tile that way at the end of a strip, and ⌥⌘⇧ and an arrow move the tile there. ⌃⌘← and ⌃⌘→ go round the tabs of the half or tile you are in, and ⌥⌘⇧T opens a zsh as one more of them rather than a tile of its own; ⌃⌥⌘T does the opposite, taking the tab in front out into a tile of its own — or drag a tab to the edge of any tile, and it gets a tile of its own on that side (the half it will take lights up as you hold it there). Hold ⌥⌘⇧ and the pointer becomes the move cursor, four arrows: press anywhere on a tile and drag it, onto another tile's middle or its tabs to put all its tabs there, or onto its edge to put it on that side. When the tiles have got out of shape, *Tidy* in the layout control's list (or *Tidy the tiles* in the chat's ···, or a tile's ⋯) puts them back in order: Claude's on the left, then each next one the left or top half of the room left, so the bigger tiles sit left and up, every cut even.
+Each is a tab of the chat. The column is one pane, or splits into panes — side by side or stacked — when there's more than one thing to look at: the first tab beside the chat splits it in two. With the column one pane, **＋** at the right of the chat's header lists every kind of tab, each with its key, and a zsh in a new pane beside or below; split, each pane's strip adds its own. Beside it, the layout control's icon is the column's layout, and its list a picture of each — One, Side by side, Stacked, with their keys —, past two panes a grid, with Tidy. When the header is short of room, what gives way first is the PR's reason, where the properties beside the chat say it; then Done's word; then ＋ and the layout, which become rows of ···. The + after a strip's tabs, there while a zsh or a web page is in front, opens another of the same on that strip: a zsh beside the zsh, or a new tab to type an address in beside the page. In a web page, ⌘-click a link to open it on a tab beside the page while you stay where you are, as in a browser; ⇧⌘-click opens it and goes there.
 
-<img src="shots/chat-dark.webp" alt="A chat with Claude Code resumed in the pane on the left, the PR's state and CI under the header, and the repo open in VS Code Web on the right">
+To split by hand, as in iTerm, ⌘D opens a zsh in a new pane beside the one you are in and ⇧⌘D one below it, whatever its shape; the pane keys below work in the chat from then on (in VS Code Web the two keys are its own). With Settings › Terminal › *Auto-tiling* on (it is off at first), every new zsh or vim gets a pane of its own without asking, split from the one you are in along its longer side — a wide one side by side, a tall one stacked, as i3's autotiling does — so every terminal stays in view; ⌘2 or ⌥⌘2 turns a split after. There ⌥⌘↑ and ⌥⌘↓ go to the pane that way, ⌥⌘← and ⌥⌘→ go through the tabs and on into the pane that way at the end of a strip, and ⌥⌘⇧ and an arrow move the pane there. ⌃⌘← and ⌃⌘→ go round the tabs of the pane you are in, and ⌥⌘⇧T opens a zsh as one more of them rather than a pane of its own; ⌃⌥⌘T does the opposite, taking the tab in front out into a pane of its own — or drag a tab to the edge of any pane, and it gets a pane of its own on that side (the room it will take lights up as you hold it there). Hold ⌥⌘⇧ and the pointer becomes the move cursor, four arrows: press anywhere on a pane and drag it, onto another pane's middle or its tabs to put all its tabs there, or onto its edge to put it on that side. When the panes have got out of shape, *Tidy* in the layout control's list (or *Tidy the panes* in the chat's ···, or a pane's ⋯) puts them back in order: Claude's on the left, then each next one the left or top half of the room left, so the bigger ones sit left and up, every split even.
+
+<img src="shots/chat-dark.webp" alt="A chat with Claude Code resumed in the left pane, the PR's state and CI under the header, and the repo open in VS Code Web on the right">
 
 | Key | Beside the chat |
 |---|---|
@@ -189,8 +191,8 @@ Each is a tab of the chat; the column splits in two halves when there's more tha
 | ⌥⌘G | 🐙 **The PR on GitHub** — its page on a tab (a square in the header opens it too); its state, its CI and what it needs in the properties. With several, ⌥⌘G again from one picks another. |
 | ⌥⌘E · ⌥⌘V | 🧩 **The in-app editor** on the chat's folder, on a tab: VS Code Web, or vim in a terminal (Settings › General › In-app editor) — or ⌥⌘V, the folder in the external editor: VS Code, or Zed (Settings › General › External editor), in its own window. A file path clicked in a chat opens there at its line. |
 | ⌥⌘D | 🔀 **The chat's changes** — this turn's edits, everything uncommitted, the branch against its base, or a PR's, as a diff. Commit… and Push type into its shell; a note on a line goes to Claude. |
-| ⌘2 · ⌥⌘2 | ◫ **Split** the column side by side, or one half over the other; drag a tab across, ⌘0 closes the other half. Press a tab's key again from it (⌥⌘C, ⌥⌘T, ⌥⌘G, ⌥⌘E, ⌥⌘D) and its half fills the column (⌥⌘G with several PRs: their picker first); once more, both are back. |
-| ⇧⌘⏎ | ⛶ **The half or tile you are in fills the column**, as iTerm's Maximize Active Pane: the rest wait behind it and the chat list stays; again, all are back. In a drawer it never sends your draft, and neither does ⌘⏎. |
+| ⌘2 · ⌥⌘2 | ◫ **Split** the column side by side, or stacked; drag a tab across, ⌘0 keeps the pane you are in alone. Press a tab's key again from it (⌥⌘C, ⌥⌘T, ⌥⌘G, ⌥⌘E, ⌥⌘D) and its pane fills the column (⌥⌘G with several PRs: their picker first); once more, all are back. |
+| ⇧⌘⏎ | ⛶ **The pane you are in fills the column**, as iTerm's Maximize Active Pane: the rest wait behind it and the chat list stays; again, all are back. In a drawer it never sends your draft, and neither does ⌘⏎. |
 
 GitHub and VS Code open in the chat in the Mac app; in a browser they open in a tab of their own. In the app GitHub's pages
 open on a tab of the chat and every other page in your browser, a link out of a page to another site too; Settings ›
@@ -384,12 +386,12 @@ in, so a story reaches it through the Slack channel, as a colleague's screenshot
 | ⌥⌘↑ ⌥⌘↓ | previous · next chat |
 | ⌥⌘I · ⌥⌘⇧↑ ⌥⌘⇧↓ | pin this chat or unpin it · its card a place up or down among the pinned |
 | ⌥⌘U · ⌥⌘S | the pinned only (the rail's *Pinned*, + Filter's *Pinned only*), and back · snooze this chat |
-| ⌥⌘C | this chat's Claude, in the pane |
+| ⌥⌘C | this chat's Claude, in its drawer |
 | ⌥⌘T · ⌥⌘E · ⌥⌘G | a shell · the in-app editor (VS Code Web or vim) · the PR |
 | ⌥⌘V | the chat's folder in the external editor (VS Code or Zed), its own window |
 | ⌘T · ⌘W | a new tab — a shell, or a page from a page · close the tab you are in (VS Code Web's editors first, as in VS Code) |
-| ⌘2 · ⌘0 | split · close the other half |
-| ⇧⌘⏎ | the half or tile you are in fills the column, and back |
+| ⌘2 · ⌘0 | split · only the pane you are in |
+| ⇧⌘⏎ | the pane you are in fills the column, and back |
 | ⌥⌘B | hide the chat list, and show it again (the rail's list switch too) |
 | ⌥⌘F | the open chat's properties, shown or hidden (the switch at the header's right end too); in a narrow window, over the chat |
 | ⌥⌘L | the launcher: chats, projects, skills, PRs, tickets, actions, switches |
@@ -400,7 +402,7 @@ in, so a story reaches it through the Slack channel, as a colleague's screenshot
 | ⌥⌘Z | Loops, in the chat list's place: the board's own loops and the chats' wake-ups and crons · a loop's page: Run now, Pause, Edit, its runs and what each found · ＋ a new one, a sentence of menus · esc or again, back to the chat |
 | ⌥⌘X | Space (experimental), in the chat list's place: every chat as a node of its agents, filtered by state · ★ in a node's corner (or F) puts it first, with its own chip on top · ✓ in its other corner (or D) ticks it done · a pill on its edge counts its open PRs, pointed at their list, a click opens one beside the chat · ⌘F finds a chat by title, folder, agents or PRs · a node asking you has a pill: its question and answers open from it, a number or a click answers · right-click a node for the card's menu · its title, pointed at, its chat's card · a quiet one fades, its age beside its folder · tied chats joined by a line · State, Project or Last word on top lays the nodes out · in ⌘F, `is:ready`, `pr:changes`, `@security`, `#storefront` are filters · the arrows go by the grid · ⇧-click or ⇧-arrows choose several, a bar ticks, stars or mutes them · the pointer on an agent shows its card · the rail's switch over the list's, and Settings › Space's · there too the sky, its falling stars, planets and comets, the card, the pods · a click opens the chat on the right, its × closes it · ⌘+ ⌘− zoom the nodes · ⌥⌘B, or a project picked (⌥⌘P), back to the list |
 | ⌥⌘M | lunch: today's menus, on a chalkboard |
-| ⌥⌘R · ⌘R | reload the board · reload the page in the pane (VS Code Web keeps its own ⌘R) |
+| ⌥⌘R · ⌘R | reload the board · reload the page on its tab (VS Code Web keeps its own ⌘R) |
 
 `?` (or *Keyboard shortcuts* in Settings) lists the rest, grouped. A right-click on a card or a PR's square has what ⌥-click and a
 double-click do — rename, tick done, delete from the board, take a PR off, its icon and colour — and the launcher has the same for the open
@@ -479,7 +481,7 @@ and `~/Library/Application Support/peixAIrada` to forget your setup and the boar
 **Something wrong?** About (the fish atop the rail) has *Copy details*: the version, macOS and the shape of the window, for a report, and shown as it is copied.
 No chat, path or address goes with it.
 
-**Settings** — ⌘, or the cog at the rail's foot — is a sidebar of panes with a search box on top (type *dark*, *zoom*
+**Settings** — ⌘, or the cog at the rail's foot — is a sidebar of sections with a search box on top (type *dark*, *zoom*
 or *key* to find a setting wherever it is):
 
 - **General** — notifications and sounds, which editor a file path opens in, and (in the app) which full screen ⌃⌘F is.
@@ -541,7 +543,7 @@ read: keep the server on `127.0.0.1` — past it, the key crosses your network u
 | `NOTIFY` | `native` (`off` with the app) | who posts notifications |
 | `USAGE` | on | `off` hides the plan usage |
 | `JIRA_API_TOKEN` | the keychain's | the Jira token, if you'd rather not keep it in the keychain |
-| `DRAWER_IDLE_MS` | 24 h | an unwatched idle Claude in the pane ends itself; `0` never |
+| `DRAWER_IDLE_MS` | 24 h | an unwatched idle Claude in its drawer ends itself; `0` never |
 | `VSWEB_FRESH_MS` | 1 h | how often VS Code Web's newest build is fetched ahead of time; `0` never |
 | `CLAUDE_BIN` `GH_BIN` `CODE_BIN` `TASK_BIN` | from `PATH` | where the CLIs are |
 | `CHROME` | Google Chrome | the headless Chrome lunch's Instagram looks and the browser checks run — chrome-headless-shell where Google Chrome is blocked |

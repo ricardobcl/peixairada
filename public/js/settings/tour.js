@@ -134,9 +134,9 @@ const TOUR = [
   {
     id: 'split',
     at: () => (state.current ? $('#groups') : null),
-    title: 'Two halves, side by side or stacked',
+    title: 'Two panes, side by side or stacked',
     text: () =>
-      '<kbd>⌘2</kbd> splits the chat column side by side, <kbd>⌥⌘2</kbd> one over the other: the digit is the half, the modifier the layout, so <kbd>⌘1</kbd> <kbd>⌘2</kbd> or <kbd>⌥⌘1</kbd> <kbd>⌥⌘2</kbd> move between the halves, turning the split. A new tab opens in the second half; drag a tab across to move it; <kbd>⌘0</kbd> closes the other half. The layout control at the header’s right has the three, pictured.',
+      '<kbd>⌘2</kbd> splits the chat column side by side, <kbd>⌥⌘2</kbd> stacked: the digit is the pane, the modifier the layout, so <kbd>⌘1</kbd> <kbd>⌘2</kbd> or <kbd>⌥⌘1</kbd> <kbd>⌥⌘2</kbd> move between the panes, turning the split. A new tab opens in the second pane; drag a tab across to move it; <kbd>⌘0</kbd> keeps the pane you are in alone. The layout control at the header’s right has the three, pictured.',
     pic: () =>
       `<div class="tsplit"><figure><div class="w side"><i></i><i class="a">1</i><i class="b">2</i></div><figcaption><kbd>⌘1</kbd> <kbd>⌘2</kbd> side by side</figcaption></figure><figure><div class="w stack"><i></i><i class="a">1</i><i class="b">2</i></div><figcaption><kbd>⌥⌘1</kbd> <kbd>⌥⌘2</kbd> stacked</figcaption></figure></div>`,
   },

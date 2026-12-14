@@ -279,10 +279,7 @@ function tileTerm(session, key, cut) {
 
   if (!roomFor(session, at, direction)) {
     if (cut) {
-      note(
-        $('#shead'),
-        `No room to cut this tile ${cut === 'col' ? 'one over the other' : 'side by side'} — a tab beside it`,
-      );
+      note($('#shead'), `No room to split this pane ${cut === 'col' ? 'stacked' : 'side by side'} — a tab beside it`);
     }
 
     return false;
@@ -581,7 +578,7 @@ function placeLog(session, place) {
     if (want && !had) {
       host.insertAdjacentHTML(
         'beforeend',
-        '<div class="gempty">Nothing in this half.<br>⌥⌘T a zsh · ⌥⌘G its PR · ⌥⌘E the editor<br>— or drag a tab here from the other half</div>',
+        '<div class="gempty">Nothing in this pane.<br>⌥⌘T a zsh · ⌥⌘G its PR · ⌥⌘E the editor<br>— or drag a tab here from another pane</div>',
       );
     } else if (!want && had) had.remove();
   }
@@ -620,7 +617,7 @@ function renderTabs(session, place = placeOf(session)) {
       continue;
     } // nothing drawn, nothing left over to be found
 
-    const tip = two ? ' · drag it to the other half to move it there' : '';
+    const tip = two ? ' · drag it to another pane to move it there' : '';
 
     // each tab with its mark before its name (2026-10-08, as the agent apps' strips have them): Claude's burst, the
     // shell's prompt, a PR's or a page's, VS Code's; its × drawn over the mark, under the pointer (2026-10-11, Q1); the
@@ -653,12 +650,12 @@ function renderTabs(session, place = placeOf(session)) {
     const over = isTiled(session) ? parentOf(trees.get(session.id), group)?.d === 'col' : stackNow(); // tiled: the split this tile is half of
 
     const half = two
-      ? `<button class="gmore" title="This half: turn the split, close it" aria-label="This half’s controls">${ICON.pane}</button><span class="gacts">` +
-        `<button class="nav gturn" data-to="${over ? 'side' : 'over'}" title="${over ? 'The halves side by side · ⌘1 ⌘2' : 'The halves one over the other · ⌥⌘1 ⌥⌘2'}">${over ? ICON.side : ICON.over}</button>${
+      ? `<button class="gmore" title="This pane: side by side or stacked, close it" aria-label="This pane’s controls">${ICON.pane}</button><span class="gacts">` +
+        `<button class="nav gturn" data-to="${over ? 'side' : 'over'}" title="${over ? 'The panes side by side · ⌘1 ⌘2' : 'The panes stacked · ⌥⌘1 ⌥⌘2'}">${over ? ICON.side : ICON.over}</button>${
           tilesOn(session)
-            ? `<button class="nav gtidy" title="Tidy the tiles: Claude's on the left, each next one half of the room left, the bigger ones left and up">${ICON.tidy}</button>`
+            ? `<button class="nav gtidy" title="Tidy the panes: Claude's on the left, the bigger ones left and up">${ICON.tidy}</button>`
             : ''
-        }<button class="nav gclose" title="Close this half — the other one becomes the whole column · ⌘0 from that one">${ICON.close}</button></span>`
+        }<button class="nav gclose" title="Close this pane — its tabs join the pane beside it">${ICON.close}</button></span>`
       : '';
 
     const html = `<div class="ptrack">${keys

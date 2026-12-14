@@ -99,7 +99,7 @@ inEdPick();
 const ZED_GET = 'https://zed.dev/download';
 
 const ZED_NOT =
-  "Zed opens in its own window, outside the board — it has no web version the pane could show. ⌥⌘E is the in-app editor, on a tab here; ⌥⌘V and ··· open the chat's folder in Zed.";
+  "Zed opens in its own window, outside the board — it has no web version a tab here could show. ⌥⌘E is the in-app editor, on a tab here; ⌥⌘V and ··· open the chat's folder in Zed.";
 
 const zedMissing = () => onZed() && !!state.editors?.zed && !state.editors.zed.app;
 

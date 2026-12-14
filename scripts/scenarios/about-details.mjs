@@ -25,7 +25,7 @@ export default async function (ctx) {
   ctx.assert.equal(await ctx.evaluate(`window.__clip[0]`), text, 'what is in sight is what went');
   ctx.assert.match(text, /^peixAIrada /, 'which board');
   ctx.assert.match(text, /^a browser: /m, 'a browser says it is one');
-  ctx.assert.match(text, /^column: one half · tabs chat \| none · the keys in half 1$/m, 'the column');
+  ctx.assert.match(text, /^column: one pane · tabs chat \| none · the keys in pane 1$/m, 'the column');
 
   for (const word of [ctx.url, '/Users', '/private', 'Plain chat', plain.id]) {
     ctx.assert.ok(!text.includes(word), `no address, path or chat: ${word}`);

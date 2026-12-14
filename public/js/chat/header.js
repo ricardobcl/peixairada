@@ -147,10 +147,10 @@ const viewTip = session =>
     : 'Focus view: your prompt, the summary and the reply only, the steps hidden. Click to turn it on (/focus in the terminal)';
 
 const WEB_TIP =
-  'Open this folder in VS Code Web — the editor served locally by `code serve-web`, in the pane here (a separate VS Code: trust the folder once, then Claude Code is in its sidebar) · ⌥⌘E';
+  'Open this folder in VS Code Web — the editor served locally by `code serve-web`, on a tab here (a separate VS Code: trust the folder once, then Claude Code is in its sidebar) · ⌥⌘E';
 
 const ZED_TIP =
-  'Open this folder in Zed — its own window, outside the board: Zed has no web version the pane could show (⌥⌘E is the in-app editor here) · ⌥⌘V';
+  'Open this folder in Zed — its own window, outside the board: Zed has no web version a tab here could show (⌥⌘E is the in-app editor here) · ⌥⌘V';
 
 const VIM_TIP =
   'Open this folder in vim — in a terminal on a tab beside the chat; :q closes it, as does its × (which leaves it up, saying so, over unsaved work) · ⌥⌘E';
@@ -279,7 +279,7 @@ function renderHead(session) {
         : '',
       linkMenuHtml(session), // the chats tied to it: merged, folded, branched (2026-10-31)
       tilesOn(session) && isSplit(session)
-        ? `<button class="hmi" id="tidyBtn" title="Every tile back in order, even cuts: Claude's on the left, each next one the left or top half of the room left, so the bigger tiles sit left and up — each keeps its tabs">${ICON.tidy}<span class="lbl">Tidy the tiles</span><span class="k"></span></button>`
+        ? `<button class="hmi" id="tidyBtn" title="Every pane back in order, even splits: Claude's on the left, the bigger ones left and up — each keeps its tabs">${ICON.tidy}<span class="lbl">Tidy the panes</span><span class="k"></span></button>`
         : '',
       // what a tab's × does, for the tabs that lose their strip alone in a half (2026-09-28) — ⌘W with the keys in it
       shellLive(session)

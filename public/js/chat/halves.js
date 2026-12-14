@@ -129,7 +129,7 @@ function placeDividers() {
   const br = box.getBoundingClientRect();
 
   while (tdivs.length < list.length) {
-    const divider = html2el('<div class="tdiv" role="separator" title="Drag to resize these tiles" hidden></div>');
+    const divider = html2el('<div class="tdiv" role="separator" title="Drag to resize these panes" hidden></div>');
 
     box.append(divider);
     tdivs.push(divider);
@@ -466,7 +466,7 @@ function hotTileGo(dir) {
   const session = state.sessions.get(state.current);
   const to = tileToward(session, trees.get(session.id) || halvesTree(session), focusG, dir);
 
-  if (to === null) return note($('#shead'), `No tile ${TILE_DIRS[dir][2]}`);
+  if (to === null) return note($('#shead'), `No pane ${TILE_DIRS[dir][2]}`);
   focusGroup(to);
   focusBoard();
   focusTerm();
@@ -497,7 +497,7 @@ function hotTileTab(step) {
 
   const there = keysIn(session, to);
 
-  if (to === focusG && keys.length < 2) return note($('#shead'), `No tab or tile ${TILE_DIRS[dir][2]}`);
+  if (to === focusG && keys.length < 2) return note($('#shead'), `No tab or pane ${TILE_DIRS[dir][2]}`);
   if (there.length) return openTab(session, there[step > 0 ? 0 : there.length - 1]);
   focusGroup(to); // an empty half, kept by hand
   focusBoard();
@@ -678,8 +678,8 @@ function hotTidy() {
   const session = state.sessions.get(state.current);
 
   if (!session) return noChat();
-  if (!isSplit(session)) return note($('#shead'), 'One tile — nothing to tidy');
-  if (!tilesOn(session)) return note($('#shead'), 'No tiles — ⌘D or ⇧⌘D cuts one');
+  if (!isSplit(session)) return note($('#shead'), 'One pane — nothing to tidy');
+  if (!tilesOn(session)) return note($('#shead'), 'Nothing to tidy — ⌘D or ⇧⌘D splits a pane');
 
   const rect = $('#groups').getBoundingClientRect();
   const direction = rect.width >= rect.height ? 'row' : 'col';
@@ -701,7 +701,7 @@ function hotTidy() {
   const fg = gs.includes(focusG) && focusG !== cg ? [focusG] : []; // the keys' tile next: the biggest after claude's
   const next = tidyTree([cg, ...fg, ...gs.filter(group => group !== cg && !fg.includes(group))], direction);
 
-  if (!tilesFit(session, next)) return note($('#shead'), `No room to tidy ${gs.length} tiles`);
+  if (!tilesFit(session, next)) return note($('#shead'), `No room to tidy ${gs.length} panes`);
   trees.set(session.id, next);
   zoomed.delete(session.id);
   applySplit();
@@ -1034,7 +1034,10 @@ function hotCloseTab() {
   if (!session) return noChat();
   const key = tabOf(session);
 
-  if (!key || key === 'chat') return note($('#shead'), 'The chat tab stays — ⌘W closes a half, ✓ ends the chat');
+  if (!key || key === 'chat') {
+    return note($('#shead'), 'The chat’s tab stays — ⌘W closes its pane, ✓ Done ends the chat');
+  }
+
   dropTab(session, key);
 }
 
@@ -1065,9 +1068,8 @@ const termTip = session =>
   drawer.err
     ? drawer.err
     : termLive(session)
-      ? (termFor(session.terminal.id)
-          ? 'This chat runs here — the terminal is the pane'
-          : "Show this chat's claude session") + KEY_C
+      ? (termFor(session.terminal.id) ? 'This chat runs here, in its drawer' : "Show this chat's claude session") +
+        KEY_C
       : takeable(session)
         ? takeTip(session) + KEY_C
         : attachable(session)

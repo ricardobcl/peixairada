@@ -218,7 +218,7 @@ export default async function (ctx) {
 
   ctx.assert.match(
     await ctx.evaluate(`document.querySelector('.note')?.textContent || ''`),
-    /chat tab stays/,
+    /chat’s tab stays/,
     'a note says so',
   );
 

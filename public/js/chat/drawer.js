@@ -52,7 +52,7 @@ function ensureGroups(count) {
 
     $('#groups').insertAdjacentHTML(
       'beforeend',
-      `<div class="grp" id="grp${number}" data-g="${group}" hidden><div class="ptabs" id="ptabs${number}" role="tablist" aria-label="Tile ${number}'s tabs"></div><div class="gbody" id="gbody${number}"><div class="gterm" id="term${number}" hidden><div class="tbody" id="termBody${number}"></div></div></div></div>`,
+      `<div class="grp" id="grp${number}" data-g="${group}" hidden><div class="ptabs" id="ptabs${number}" role="tablist" aria-label="Pane ${number}'s tabs"></div><div class="gbody" id="gbody${number}"><div class="gterm" id="term${number}" hidden><div class="tbody" id="termBody${number}"></div></div></div></div>`,
     );
 
     GEL.push({
