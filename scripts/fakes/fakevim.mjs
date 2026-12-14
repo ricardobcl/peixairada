@@ -5,10 +5,10 @@
 const dirty = !!process.env.FAKE_VIM_DIRTY;
 const say = text => process.stdout.write(text);
 
+// raw before its screen, as vim is: a :qa typed once its name shows was read a line, its CR a newline, and never matched
+if (process.stdin.isTTY) process.stdin.setRawMode(true);
 say(`\x1b[2J\x1b[Hfake vim — ${process.cwd()} — ${process.argv.slice(2).join(' ')}\r\n~\r\n~\r\n`);
 let typed = '';
-
-if (process.stdin.isTTY) process.stdin.setRawMode(true);
 
 process.stdin.on('data', chunk => {
   typed += chunk.toString('utf8');
