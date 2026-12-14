@@ -597,10 +597,6 @@ main:is(.space, .skills, .loops) ~ #sbar #sbPeople {
   background: var(--ctl);
   color: var(--ink);
 }
-#sbar .w {
-  color: var(--working-ink);
-  font-weight: 600;
-}
 #sbar em {
   font-style: normal;
   color: var(--needs);
@@ -657,7 +653,8 @@ main:is(.space, .skills, .loops) ~ #sbar #sbPeople {
   overflow: hidden;
   text-overflow: ellipsis;
 }
-/* keeping the Mac awake: the cup in amber, the laptop in red while each holds; a muted mark while off */
+/* keeping the Mac awake: the cup in orange, the laptop in amber while each holds (red is for asking); a muted mark
+     while off */
 #sbar .aw {
   color: var(--spend);
   font-weight: 650;

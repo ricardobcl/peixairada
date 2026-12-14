@@ -1,5 +1,5 @@
 // Keeping the Mac awake (2026-10-08): since 2026-10-09 both switches are buttons of the status bar — the cup, idle sleep
-// held off (amber while on), and the laptop, no sleep even with the lid closed (red while on) — muted marks while off
+// held off (orange while on), and the laptop, no sleep even with the lid closed (amber while on) — muted marks while off
 // (the chat header's cup and a row of ··· while the bar could be off, until 2026-10-14). What this checks, against the
 // test server's fakes (caffeinate, pmset, no Touch ID nor password): the bar's buttons switch and say so; the lid's
 // setting is read from the system, so one changed elsewhere shows by itself; on a charger set never to sleep the cup is
@@ -63,7 +63,7 @@ export default async function (ctx) {
 
   await ctx.openChat(ctx.fixture.chats[0].id);
 
-  // the cup: idle sleep held off, in amber, saying so; the laptop: the system's setting (the fake's file), in red
+  // the cup: idle sleep held off, in orange, saying so; the laptop: the system's setting (the fake's file), in amber
   await ctx.evaluate(`document.querySelector('#sbAwake').click()`);
   await ctx.waitFor(`document.querySelector('#sbAwake')?.textContent === 'awake'`, { what: 'awake' });
   ctx.assert.equal((await server()).awake, true, 'the server holds it');

@@ -893,7 +893,6 @@ async function loadStats() {
 
   bar.busy = false;
   renderBar();
-  homeSoon(); // the home's Mac line (2026-10-10) — after an await, so the block below has run
 }
 
 setInterval(loadStats, 3000);

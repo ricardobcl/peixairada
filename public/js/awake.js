@@ -2,7 +2,7 @@
 // Two switches of the status bar's (renderBar: #sbAwake, #sbLid; the header's cup and a row of ··· while the bar could
 // be off, until 2026-10-14): a muted cup while the Mac may sleep, the cup in amber saying *awake* while the server
 // holds idle sleep off; the lid's setting takes a password, and while it holds — the system's, whoever set it — the
-// laptop is red.
+// laptop is amber (red is for a chat asking).
 /** The cup with nothing to hold off (2026-10-09): the Mac set never to sleep on its own on the power it draws from now
  *  (pmset's `sleep` 0 — on a charger, as System Settings › Battery › Options has it), or the lid's setting keeping it
  *  from sleeping at all. Then it is muted, on or off — on, it still holds idle sleep off the moment that changes. */
