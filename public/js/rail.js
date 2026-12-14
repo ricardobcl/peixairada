@@ -23,7 +23,7 @@ const RAIL = [
     'home',
   ],
   [
-    'Chats — every chat of every project, by state; Space’s nodes when it has the list’s place',
+    'Chats — every chat of every project, by state, and from Home the chat you left; Space’s nodes when it has the list’s place',
     '<path d="M2.500 4h11M2.500 8h11M2.500 12h7"/>',
     '',
     '',
@@ -125,9 +125,10 @@ const viewInitials = name =>
       savePrefs();
     } else if (el.dataset.view) viewGo(prefs.gViews[+el.dataset.view]);
     else if (el.dataset.place === 'chats') {
-      home.chats = true; // lit with home still in the column: the list was beside it already
+      home.chats = true; // lit even with home still in the column: the list was beside it already
       viewGo({});
-    } // every chat: no project, filter or person, the list in sight
+      homeBack();
+    } // every chat: no project, filter or person, the list in sight — and, at home, the chat you left for it
     else runHotkey(el.dataset.code, el.dataset.mods);
 
     drawSides();

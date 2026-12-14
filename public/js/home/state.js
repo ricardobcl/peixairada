@@ -7,7 +7,8 @@
 // (showHome, from leaveChat and the snapshot), ⌥⌘0 from anywhere; the day is asked of the server (GET /api/today) on
 // showing, every minute and when a turn lands, the rest is drawn from what the page holds. `chats`: the rail's Chats
 // was pressed with home in the column, so the rail lights the list beside it, till Home is asked for or a chat is left.
-const home = { day: null, asking: false, timer: 0, soon: 0, out: null, chats: false };
+// `left`: the chat Home was asked for from, which Chats opens again (homeBack).
+const home = { day: null, asking: false, timer: 0, soon: 0, out: null, chats: false, left: null };
 
 const dur = ms => {
   const minutes = Math.round((ms || 0) / 60_000);

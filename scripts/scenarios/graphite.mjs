@@ -5,7 +5,7 @@
 // Display menu by the settings' own setters, Settings saying the same and a switch off where it is off there, staying
 // up; a chat's checklist from its transcript in its glyph
 // and its properties. After its reviews, the same day: a muted chat is in no
-// count; Chats is every chat and shows the list; Undo gives back a chat still running, pulls no one back who went
+// count; Chats is every chat and shows the list, and from Home opens the chat left for it, lit either way; Undo gives back a chat still running, pulls no one back who went
 // elsewhere and has its line when the ticked card stood alone; the glyph is still under reduced motion. A new chat is
 // the bar's +, no place on the rail (2026-12-13). The state glyphs one set (2026-12-13): a row's, its lane head's and
 // the properties' alike, 3:1 on the list in both halves, a new reply's pip and bold title till the chat is opened, a
@@ -150,25 +150,8 @@ export default async function (ctx) {
       'Home is lit and marked, red for the question',
     );
 
-    // Chats pressed at home is lit, home still in the column; the list hidden, or Home again, lights Home
     const lit = () =>
       run(`[...document.querySelectorAll('#rail [data-place].on')].map(button => button.dataset.place).join()`);
-
-    await press('#rail [data-place="chats"]');
-    ctx.assert.equal(await lit(), 'chats', 'Chats is lit, pressed with no chat open');
-    ctx.assert.equal(await count('#home .hitem[data-k="ask"]'), 1, 'and home stays in the column');
-    await ctx.key('KeyB');
-    await ctx.waitFor(`document.querySelector('#main').classList.contains('lhide')`, { what: 'the list hidden' });
-    ctx.assert.equal(await lit(), 'home', 'no list in sight: Home');
-    await ctx.key('KeyB');
-    await ctx.waitFor(`!document.querySelector('#main').classList.contains('lhide')`, { what: 'the list back' });
-    ctx.assert.equal(await lit(), 'chats', 'the list back: Chats');
-    await press('#rail [data-place="home"]');
-    ctx.assert.equal(await lit(), 'home', 'Home pressed');
-    await press('#rail [data-place="chats"]');
-    await ctx.key('Digit0');
-    ctx.assert.equal(await lit(), 'home', 'and by its key');
-    await ctx.settle();
 
     ctx.assert.ok((await run(`window.peix.sea().board.buoys`)) >= 1, 'a buoy on the sea for the question');
 
@@ -191,7 +174,17 @@ export default async function (ctx) {
     await ctx.key('Digit0');
     await ctx.waitFor(`document.querySelector('#home .hhead')`, { what: 'home again' });
     ctx.assert.equal(await count(`#home .hitem[data-id="${asker}"]`), 0, 'and it is off home');
-    await ctx.openChat(asker);
+
+    // Chats, from Home, is back to the chat you left for it
+    await press('#rail [data-place="chats"]');
+
+    await ctx.waitFor(`window.peix.state().current === ${JSON.stringify(asker)} && !document.querySelector('#home')`, {
+      what: 'the chat left for Home, open again',
+    });
+
+    ctx.assert.equal(await count(`#slist > .card.active[data-id="${asker}"]`), 1, 'its card the open one');
+    ctx.assert.equal(await lit(), 'chats');
+    await ctx.settle();
     await press('#props [data-val="status"]');
 
     await run(
@@ -310,6 +303,41 @@ export default async function (ctx) {
     await press('#slist > .gundo button');
     await ctx.waitFor(`window.peix.session(${JSON.stringify(docs.id)}).done === false`, { what: 'back once more' });
     await press('#gbar .gcx[data-x="project"]');
+    await ctx.settle();
+
+    // left for Home and ticked since, a chat is not opened again by Chats; unticked, it is
+    const ticked = done =>
+      ctx.server
+        .post(`/api/sessions/${docs.id}/done`, { done })
+        .then(() =>
+          ctx.waitFor(`window.peix.session(${JSON.stringify(docs.id)}).done === ${done}`, { what: `done: ${done}` }),
+        );
+
+    await ctx.openChat(docs.id);
+    await ctx.key('Digit0');
+    await ctx.waitFor(`document.querySelector('#home .hhead')`, { what: 'home from that chat' });
+    await ticked(true);
+    await press('#rail [data-place="chats"]');
+    ctx.assert.equal(await run(`window.peix.state().current`), null, 'a chat ticked since stays shut');
+
+    // Chats lit all the same, home still in the column; the list hidden, or Home again, lights Home
+    ctx.assert.equal(await lit(), 'chats', 'Chats is lit, pressed with no chat open');
+    ctx.assert.equal(await count('#home .hhead'), 1, 'and home stays in the column');
+    await ctx.key('KeyB');
+    await ctx.waitFor(`document.querySelector('#main').classList.contains('lhide')`, { what: 'the list hidden' });
+    ctx.assert.equal(await lit(), 'home', 'no list in sight: Home');
+    await ctx.key('KeyB');
+    await ctx.waitFor(`!document.querySelector('#main').classList.contains('lhide')`, { what: 'the list back' });
+    ctx.assert.equal(await lit(), 'chats', 'the list back: Chats');
+    await press('#rail [data-place="home"]');
+    ctx.assert.equal(await lit(), 'home', 'Home pressed');
+    await press('#rail [data-place="chats"]');
+    await ctx.key('Digit0');
+    ctx.assert.equal(await lit(), 'home', 'and by its key');
+    await ticked(false);
+    await press('#rail [data-place="chats"]');
+    await ctx.waitFor(`window.peix.state().current === ${JSON.stringify(docs.id)}`, { what: 'unticked, it opens' });
+    await ctx.openChat(live);
     await ctx.settle();
 
     // the state glyphs (2026-12-13): one set — a row's, its lane head's and the properties' one mask — each colour

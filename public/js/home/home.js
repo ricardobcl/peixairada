@@ -46,14 +46,28 @@ function hotHome() {
   if (skillsOn()) skClose();
   if (loopsOn()) lpClose();
   home.chats = false;
+  const session = openChat();
 
-  if (state.current) leaveChat();
-  else {
+  if (state.current) {
+    leaveChat();
+    home.left = session && { id: session.id, away: putAway(session) };
+  } else {
     showHome();
     drawSides(); // Home lit again, if Chats was
   }
 
   focusBoard();
+}
+
+const putAway = session => !!session.done || asleep(session);
+
+/** The rail's Chats at home: the chat Home was asked for from, open again — not one ticked, snoozed or deleted since,
+ *  nor in Space, whose nodes are the chats. */
+function homeBack() {
+  const session = !state.current && !prefs.space && home.left && state.sessions.get(home.left.id);
+
+  if (!session || session.removed || noneLeft(session) || (putAway(session) && !home.left.away)) return;
+  openSession(session.id);
 }
 
 // What wants you, by reason, as home lists it (wantsWhy, the core's: one meaning with the Dock's badge).
