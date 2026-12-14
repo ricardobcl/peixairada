@@ -225,7 +225,7 @@ export default async function (ctx) {
     await scale(1);
     await ctx.send('Page.addScriptToEvaluateOnNewDocument', { source: PAGE });
     await theme(true);
-    await board({ theme: 'graphite', cards: 'compact', cardsEven: true });
+    await board({ cards: 'compact', cardsEven: true });
 
     for (const [name, step] of Object.entries(steps)) {
       if (ONLY.length && !ONLY.includes(name)) continue;
@@ -240,7 +240,7 @@ export default async function (ctx) {
 
     if (process.env.LOOK_LIGHT) {
       await theme(false);
-      await board({ theme: 'graphite', cards: 'compact', cardsEven: true });
+      await board({ cards: 'compact', cardsEven: true });
       await snap('light');
       await ctx.key('Digit0');
       await ctx.waitFor(`document.querySelector('#home .hhead')`, { what: 'home' });
