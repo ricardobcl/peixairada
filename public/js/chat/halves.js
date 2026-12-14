@@ -945,7 +945,8 @@ applySplit();
 // × on a tab: the zsh ends (the server says so, and the tab goes with it); a page is forgotten here — its view
 // lingers in the shell until it needs the room. The tab in front closed, the one beside it comes forward, as in a
 // browser (2026-10-13; the half's first did before): the one to its right, else its left — a zsh's at once, while the
-// server is still ending it.
+// server is still ending it. A zsh can come back (2026-12-14): the server holds its end for a while and hides it
+// (`closing`), its strip saying "zsh closed · Undo" where it was till then (zshClosed, undoClose).
 function closeTab(session, key) {
   // vim is asked to quit (2026-10-21): its tab goes when it does — and stays in front, saying why, over unsaved work
   if (isVimTab(session, key)) {
@@ -955,6 +956,18 @@ function closeTab(session, key) {
 
     return false;
   }
+
+  const home = isSplit(session) ? homeOf(session, key) : 0;
+
+  const gone = {
+    sid: session.id,
+    key,
+    g: home,
+    i: keysIn(session, home).indexOf(key),
+    split: isSplit(session),
+    label: isShellTab(key) ? shLabel(session, key) : '',
+    until: 0,
+  };
 
   const place = placeOf(session);
   const half = place.indexOf(key);
@@ -971,9 +984,15 @@ function closeTab(session, key) {
     const shell = shellOfTab(session, key);
 
     if (shell) {
-      api('DELETE', `/api/terminals/${shell.id}`).catch(error =>
-        note(seen($('#ptabs')), `Could not end the zsh: ${error.message}`, true),
-      );
+      shell.closing = -1; // off the strip at once; the server's answer says till when it can come back, or that it ends
+
+      api('DELETE', `/api/terminals/${shell.id}?undo=1`)
+        .then(result => result?.closing && zshGone({ ...gone, id: shell.id, until: result.closing }))
+        .catch(error => {
+          shell.closing = null;
+          syncTerm(state.sessions.get(session.id) || session);
+          note(seen($('#ptabs')), `Could not end the zsh: ${error.message}`, true);
+        });
     }
 
     syncTerm(session);
@@ -1005,6 +1024,57 @@ function closeTab(session, key) {
   } else if (session.cwd) state.paneIde.delete(session.cwd);
   homes.get(session.id)?.delete(key);
   syncTerm(session);
+}
+
+// The zsh closed last in each chat, while it can come back: { sid, id, key, g, i, split, label, until }.
+const zshClosed = new Map();
+
+/** A zsh closed, held by the server till `until`: its strip says so till then, then it goes (renderTabs). */
+function zshGone(gone) {
+  zshClosed.set(gone.sid, gone);
+
+  setTimeout(
+    () => {
+      if (zshClosed.get(gone.sid) !== gone) return;
+      zshClosed.delete(gone.sid);
+      if (state.current === gone.sid) syncTerm(state.sessions.get(gone.sid) || null);
+    },
+    Math.max(0, gone.until - Date.now()) + 50,
+  );
+
+  if (state.current === gone.sid) syncTerm(state.sessions.get(gone.sid) || null);
+}
+
+/** Undo: the zsh kept, its tab back where it was — its pane, or beside the chat when that pane folded with it. */
+async function undoClose(session) {
+  const gone = zshClosed.get(session.id);
+
+  if (!gone) return;
+  zshClosed.delete(session.id);
+
+  try {
+    await api('POST', `/api/terminals/${gone.id}/keep`);
+  } catch (error) {
+    syncTerm(state.sessions.get(session.id) || session);
+    return note($('#shead'), `Too late — it has ended: ${error.message}`, true);
+  }
+
+  const now = state.sessions.get(session.id);
+  const shell = (now?.shells || []).find(term => term.id === gone.id);
+
+  if (shell) shell.closing = null; // the server's word follows
+  if (!now || state.current !== now.id || !shell) return;
+
+  if (gone.split && isSplit(now) && groupsOf(now).includes(gone.g)) {
+    if (!homes.has(now.id)) homes.set(now.id, new Map());
+    homes.get(now.id).set(gone.key, gone.g);
+    setTab(now, gone.key);
+  } else if (gone.split) openNewTab(now, gone.key);
+  else setTab(now, gone.key);
+
+  syncTerm(now);
+  focusBoard();
+  focusTerm();
 }
 
 /** A tab closed from anywhere but its own × — ⌥⌘W, the ··· menu (2026-09-28): the × is gone from a half the tab

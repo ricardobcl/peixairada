@@ -25,12 +25,16 @@ import { pidAlive, procStarts, squash } from '../registry.mjs';
 export const TERMS_DIR = process.env.TERMS_DIR || join(dirname(STATE_FILE), 'terms');
 export const HOLDER = join(ROOT, 'lib', 'termhold.mjs');
 export const TERM_LINGER_MS = Number(process.env.TERM_LINGER_MS || 5 * 60_000); // an exited holder keeps its last screen this long (the holder's own timer; this one forgets it here)
+export const UNDO_CLOSE_MS = Number(process.env.UNDO_CLOSE_MS ?? 10_000); // a zsh closed from its tab is held this long for its Undo (2026-12-14); 0 ends it at once
 export const HOLDER_START_MS = 15_000;
 export const SOCK_MAX = 103; // bytes in a Unix socket's path: macOS's sun_path holds 104, one kept for its NUL (lib/termhold.mjs has its copy)
 export const terms = new Map(); // id -> { id, sessionId, cwd, pid, holderPid, resume, startedAt, exited, cols, rows, sock, clients, snapQ, lastSnap }
 export const termsAvailable = () => !!nodePty && existsSync(HOLDER);
 
-/** The chat's drawer (`shell` false) or its zsh (true) — a live one over an exited one still lingering in `terms`. The
+/** Whether a terminal is up: not exited, nor closed and held for its Undo (`closing`, 2026-12-14). */
+export const termUp = term => term.exited === null && !term.closing;
+
+/** The chat's drawer (`shell` false) or its zsh (true) — a live one over an exited or closing one still in `terms`. The
  *  same rule as termIndex, for one chat. An editor's tab (`editor`, 2026-10-21) is a shell's kind, and never its zsh. */
 function drawerOf(session, shell) {
   let hit = null;
@@ -40,7 +44,7 @@ function drawerOf(session, shell) {
       term.sessionId === session.id &&
       !!term.shell === shell &&
       !term.editor &&
-      (!hit || (hit.exited !== null && term.exited === null))
+      (!hit || (!termUp(hit) && termUp(term)))
     ) {
       hit = term;
     }
@@ -71,7 +75,7 @@ export function termIndex() {
     if (!entry) bySession.set(term.sessionId, (entry = { term: null, shell: null, shells: [] }));
     const kind = term.shell ? 'shell' : 'term';
 
-    if (!term.editor && (!entry[kind] || (entry[kind].exited !== null && term.exited === null))) entry[kind] = term;
+    if (!term.editor && (!entry[kind] || (!termUp(entry[kind]) && termUp(term)))) entry[kind] = term;
     if (term.shell) entry.shells.push(term);
   }
 
@@ -93,6 +97,7 @@ export function termSummary(term) {
         task: term.task || null,
         startedAt: term.startedAt,
         exited: term.exited,
+        closing: term.closing || null,
         cols: term.cols,
         rows: term.rows,
         clients: term.clients.size,
@@ -131,6 +136,7 @@ export function termEnv() {
 // (2026-12-01, the review — the drawer's own test caught only what the test server sets).
 export const BOARD_ENV = new Set([
   'WT_ASK_MS',
+  'UNDO_CLOSE_MS',
   'PORT',
   'HOST',
   'NOTIFY',

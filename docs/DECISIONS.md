@@ -254,7 +254,8 @@ the repo.
   properties' switch (⌥⌘F; over the chat when narrow). ··· holds the rest in three groups, its toggles verbs; the
   settings are the rail's. This reverses 2026-09-24.
 - (2026-12-14) A piece of the chat column is a pane, however many; split makes one, side by side or stacked. Tile is
-  Auto-tiling's word alone, zoom text size's: a pane fills the column.
+  Auto-tiling's word alone, zoom text size's: a pane fills the column (a tab's key again, ⇧⌘⏎, its strip's button).
+  A closed zsh can come back for 10 s; the server holds its end.
 - (2026-12-14) Space is experimental and says so: its switch is on the rail, over the list's, marked by a flask and in
   its name; Settings › Space's switch and ⌥⌘X stay.
 - (2026-12-14) The people on the chats' PRs are faces in the status bar (gone for a day, with what the rail and the
@@ -402,7 +403,6 @@ the repo.
 - (2026-10-18) Lunch reads Instagram stories without registering a view.
 - (2026-10-16) Settings rows are one short line with no tooltips. The README is install plus the main flow, one clip
   per feature.
-- (2026-10-16) A tab's key pressed again fills the column with its pane; once more, all are back.
 - (2026-10-16) Launchers run only in folders Claude Code trusts. Off loopback the board's key crosses the LAN in clear,
   and that is accepted.
 - (2026-12-11) A chat's own icon and colour live in the state file by its id, so a /clear starts with none. Its colour

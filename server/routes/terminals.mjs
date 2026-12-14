@@ -7,6 +7,7 @@ import { cloneRepo, rootFolders } from '../folders.mjs';
 import { json, jsonBody, NEXT } from '../http.mjs';
 import { addLink, placeholder } from '../links.mjs';
 import { loadRegistry } from '../registry.mjs';
+import { broadcast, schedulePush } from '../sse.mjs';
 import { boardConfig, tildePath } from '../setup.mjs';
 import { putBackOnBoard, removedMarks, removing, sessions } from '../state.mjs';
 import { AGENT_NAME, agentsFor } from '../agents/library.mjs';
@@ -21,7 +22,17 @@ import {
   TERMS_DIR,
   termsAvailable,
   termSummary,
+  termUp,
+  UNDO_CLOSE_MS,
 } from '../terminals/terms.mjs';
+
+/** A terminal changed, told: its own event, and its chat's summary. */
+function termTold(term) {
+  broadcast('terminal', termSummary(term));
+  const session = term.sessionId && sessions.get(term.sessionId);
+
+  if (session) schedulePush(session);
+}
 
 /** ⌥⌘T and ⌘T: a zsh in the chat's folder. */
 export async function shellRoute(req, res, url, path) {
@@ -67,7 +78,7 @@ export async function shellRoute(req, res, url, path) {
 
     const have = shellOf(session);
 
-    if (have && have.exited === null) return json(res, 200, { terminal: termSummary(have) });
+    if (have && termUp(have)) return json(res, 200, { terminal: termSummary(have) });
     const result = await spawnOnce(`${session.id}:shell`, () => spawnTerm(spec));
 
     return json(res, result.code, result);
@@ -337,12 +348,42 @@ export async function terminalRoutes(req, res, url, path) {
     return json(res, 200, { ok: true });
   }
 
+  // A zsh closed from its tab (2026-12-14, `?undo=1`): its end held UNDO_CLOSE_MS for the tab's Undo (…/keep), hidden
+  // meanwhile (`closing`, when it ends), then ended as ever. A claude, a vim, any other DELETE, or a hold of 0, at once.
   if (req.method === 'DELETE' && (match = path.match(/^\/api\/terminals\/([\w-]+)$/))) {
     const term = terms.get(match[1]);
 
     if (!term) return json(res, 404, { error: 'unknown terminal' });
+
+    if (
+      url.searchParams.get('undo') === '1' &&
+      term.shell &&
+      !term.editor &&
+      term.exited === null &&
+      UNDO_CLOSE_MS > 0
+    ) {
+      if (!term.closing) {
+        term.closing = Date.now() + UNDO_CLOSE_MS;
+        term.closeTimer = setTimeout(() => killTerm(term), UNDO_CLOSE_MS); // `closing` kept: it is never up again
+        termTold(term);
+      }
+
+      return json(res, 200, { ok: true, closing: term.closing });
+    }
+
+    clearTimeout(term.closeTimer);
     killTerm(term);
     return json(res, 200, { ok: true });
+  }
+
+  if (req.method === 'POST' && (match = path.match(/^\/api\/terminals\/([\w-]+)\/keep$/))) {
+    const term = terms.get(match[1]);
+
+    if (!term?.closing || term.exited !== null) return json(res, 409, { error: 'it has ended' });
+    clearTimeout(term.closeTimer);
+    term.closing = null;
+    termTold(term);
+    return json(res, 200, { ok: true, terminal: termSummary(term) });
   }
 
   return NEXT;

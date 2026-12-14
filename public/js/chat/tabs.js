@@ -3,7 +3,7 @@ const termLive = session => !!(session?.terminal && session.terminal.exited === 
 /** The chat's zsh tabs (2026-10-13: ⌘T opens another beside the first): every live one, oldest first — the server's
       `shells`, each its tab `shell:<terminal id>`. */
 const shellsOf = session =>
-  (session?.shells || (session?.shell ? [session.shell] : [])).filter(term => term.exited === null);
+  (session?.shells || (session?.shell ? [session.shell] : [])).filter(term => term.exited === null && !term.closing); // a closed one held for its Undo is no tab
 
 // …and a vim of the in-app editor's is one of those tabs (2026-10-21, `editor`), never the chat's zsh
 const zshsOf = session => shellsOf(session).filter(term => !term.editor);
@@ -664,6 +664,10 @@ function renderTabs(session, place = placeOf(session)) {
     if (recent[0] !== focusG) tileSeen.set(session.id, [focusG, ...recent.filter(group => group !== focusG)]);
   } // where the keys are, drawn: the arrows' memory
 
+  // a zsh closed a moment ago (zshClosed): its pane's strip says so where it stood, or the first's when that pane went
+  const gone = session ? zshClosed.get(session.id) : null;
+  const goneAt = !gone ? null : two && groupsOf(session).includes(gone.g) ? gone.g : groupsOf(session)[0];
+
   for (const tm of terms) {
     const group = tm.g;
     const el = $(tm.el.tabs);
@@ -671,7 +675,7 @@ function renderTabs(session, place = placeOf(session)) {
     const keys = session ? keysIn(session, group) : group ? [] : ['chat'];
 
     $(tm.el.grp).classList.toggle('on', group === focusG);
-    el.hidden = group === 0 ? !two && keys.length < 2 : false;
+    el.hidden = group === 0 ? !two && keys.length < 2 && goneAt !== 0 : false; // one pane: shown while a closed zsh can come back
     $(tm.el.grp).classList.toggle('nostrip', el.hidden); // the floating header's rules read it — a class, not :has() (2026-10-13)
 
     if (el.hidden || (session ? !groupsOf(session).includes(group) : group > 0)) {
@@ -726,8 +730,8 @@ function renderTabs(session, place = placeOf(session)) {
       ? `<button class="gmore" aria-haspopup="menu" aria-label="This pane’s menu" title="This pane: its tab in front closed or moved, a split with it, the column filled, one pane again">${ICON.pane}</button>`
       : '';
 
-    const html = `<div class="ptrack">${keys
-      .map(key =>
+    const html = `<div class="ptrack">${withGone(
+      keys.map(key =>
         key === 'chat'
           ? tab(
               key,
@@ -795,10 +799,12 @@ function renderTabs(session, place = placeOf(session)) {
                               ICON.vscode,
                             )
                           : tab(key, 'VS Code', `${session.cwd} in VS Code Web · ⌥⌘E`, 'Close the editor', ICON.vscode),
-      )
-      .join(
-        '',
-      )}${two && !keys.length ? '<span class="pdrop">drop a tab here</span>' : ''}</div>${two ? fillHtml + plusHtml : ''}${half}`;
+      ),
+      goneAt !== group ? null : goneAt === gone.g ? Math.min(gone.i, keys.length) : keys.length, // its own strip: where it stood
+      goneAt === group ? goneHtml(gone) : '',
+    ).join(
+      '',
+    )}${two && !keys.length ? '<span class="pdrop">drop a tab here</span>' : ''}</div>${two ? fillHtml + plusHtml : ''}${half}`;
 
     // the strip moves (2026-10-11): what it held is read before it is drawn anew, for tabMotion — only when it will be
     const prev =
@@ -861,6 +867,13 @@ function renderTabs(session, place = placeOf(session)) {
 
   if (addrEdit && !document.querySelector('.ptabs .ptab.editing')) addrEdit = null; // its tab gone from the front: let go
 }
+
+/** A strip's tabs' markup, with a closed zsh's stand-in at `at` when this strip is where it says so. */
+const withGone = (htmls, at, html) => (at === null ? htmls : [...htmls.slice(0, at), html, ...htmls.slice(at)]);
+
+/** "zsh closed · Undo" (2026-12-14): never a .ptab, so tab counts count real ones. */
+const goneHtml = gone =>
+  `<span class="pundo" role="status"><span>${esc(gone.label)} closed</span><button type="button" class="pundo-b" title="${esc(`Bring the ${gone.label} back as it was : it runs on a few seconds after its close`)}">Undo</button></span>`;
 
 // A strip that changed under the same chat moves rather than jumps (2026-10-11, Linear's and Arc's strips): the
 // highlight slides from the tab that had it to the one that has it (a pill over the strip, the new tab plain until it
@@ -1065,6 +1078,8 @@ $('#groups').addEventListener('click', event => {
     if (!ctxJustShut(`pane${half}`)) ctxUnder(tabRows(session, placeOf(session)[half], half), more, `pane${half}`);
     return;
   } // its rows for the tab in front there
+
+  if (event.target.closest('.pundo-b')) return void undoClose(session); // the zsh closed a moment ago, back
 
   if (event.target.closest('.pfill')) {
     focusGroup(half);

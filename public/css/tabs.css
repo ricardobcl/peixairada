@@ -94,7 +94,7 @@
 }
 /* A tab's × is its mark's place under the pointer, not a glyph at its end — but the tab in front's, which stands at its
      right at rest (2026-12-14); a strip short of room folds the tabs behind the one in front to their marks, the name in
-     the tooltip, and the × is over the mark there too under the pointer. */
+     the tooltip, and the × is a corner of the mark there under the pointer. */
 .ptab > .x {
   position: absolute;
   left: 9px;
@@ -136,10 +136,21 @@
     padding-inline: 6px;
   }
   .ptab:not(.on) > .x {
-    left: 50%;
-    translate: -50% -50%;
+    left: auto;
+    right: 0;
+    top: 1px;
+    translate: none;
+    width: 12px;
+    height: 12px;
   }
-}
+  .ptab:not(.on) > .x .ic.st {
+    width: 8px;
+    height: 8px;
+  }
+  .ptab:not(.on):hover:has(> .x) > .ic {
+    opacity: 0.75;
+  }
+} /* …a corner of it, the mark kept to choose it by and drag it from */
 /* The tabs scroll (2026-10-30, Safari's strip): more than it holds, they run on past its ends in a box of their own
      (.ptrack, the half's ⋯ outside it) — a sideways swipe moves it, a wheel turned over it too (tabsWheel) —, an end
      with more past it fading out (trackEdges, .ofl .ofr). The tab in front is never what gives way: a page's address
@@ -398,6 +409,34 @@
   overflow: hidden;
   white-space: nowrap;
   pointer-events: none;
+}
+/* A zsh closed a moment ago (2026-12-14): where its tab stood, "zsh closed · Undo" while the server holds its end */
+.ptabs .pundo {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 26px;
+  padding: 0 3px 0 10px;
+  border: 1px dashed var(--line);
+  border-radius: var(--r-3);
+  color: var(--muted);
+  font-size: var(--fs-sm);
+  white-space: nowrap;
+}
+.ptabs .pundo-b {
+  height: 20px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: var(--r-2);
+  background: var(--ctl);
+  color: var(--ink);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.ptabs .pundo-b:hover {
+  background: var(--ctl-hi);
 }
 .ptabs .pdrop {
   height: 26px;

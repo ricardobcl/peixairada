@@ -1,6 +1,6 @@
 // Closing a tab by pointer (2026-12-14): the tab in front shows its × at its right at rest, its mark kept; a tab behind
-// shows its × over its mark under the pointer — and so does one a short strip folds to its mark; the chat's own tab has
-// no ×, and its tooltip says why.
+// shows its × over its mark under the pointer — and one a short strip folds to its mark, in a corner of it, the mark
+// kept to choose it by; the chat's own tab has no ×, and its tooltip says why.
 export const meta = { server: true, fixture: 'auto' };
 
 export default async function (ctx) {
@@ -21,6 +21,14 @@ export default async function (ctx) {
     await ctx.settle();
   };
 
+  // a window wide enough that each pane's strip shows its tabs' names
+  await ctx.send('Emulation.setDeviceMetricsOverride', {
+    width: 2600,
+    height: 900,
+    deviceScaleFactor: 1,
+    mobile: false,
+  });
+
   await ctx.openChat(two.id);
   await ctx.key('KeyJ');
   await ctx.waitFor(`window.peix.state().split === true`, { what: 'the timeline beside the chat' });
@@ -40,7 +48,7 @@ export default async function (ctx) {
   await hover('#ptabsB .ptab:not(.on)');
   out.hover = await look('#ptabsB .ptab:not(.on)');
   ctx.assert.deepEqual([out.hover.x, out.hover.mark], [1, 0], 'under the pointer, its × over its mark');
-  await ctx.shot('1-front-and-hover', { x: 900, y: 40, width: 560, height: 60 });
+  await ctx.shot('1-front-and-hover', { x: 1500, y: 40, width: 900, height: 60 });
 
   // the chat's tab: no ×, and its tooltip says why
   out.chat = await ctx.evaluate(
@@ -63,12 +71,8 @@ export default async function (ctx) {
   ctx.assert.ok(out.glyph.w <= 28, `folded to its mark: ${JSON.stringify(out.glyph)}`);
   await hover('#ptabsB .ptab:not(.on)');
   out.glyphHover = await look('#ptabsB .ptab:not(.on)');
-  ctx.assert.deepEqual([out.glyphHover.x, out.glyphHover.mark], [1, 0], 'its × over its mark under the pointer');
-
-  ctx.assert.ok(
-    out.glyphHover.left >= 0 && out.glyphHover.left + 15 <= out.glyph.w + 1,
-    `inside it: ${JSON.stringify(out.glyphHover)}`,
-  );
+  ctx.assert.deepEqual([out.glyphHover.x, out.glyphHover.mark], [1, 0.75], 'its × in a corner, its mark kept');
+  ctx.assert.ok(out.glyphHover.left >= 0 && out.glyphHover.right >= 0, `inside it: ${JSON.stringify(out.glyphHover)}`);
 
   await ctx.shot('2-glyph-hover', { x: 650, y: 40, width: 450, height: 60 });
 

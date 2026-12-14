@@ -354,7 +354,7 @@ node scripts/team-probe.mjs [min]  # a teammate's kind wrong in Space: its spawn
   loads a key's URL past its first colon. In a browser no web page is a tab (`inApp`). → `pane-tabs.mjs`
 * **The board zooms by the web view's `pageZoom`; never CSS `zoom` on the root.**
 
-## The chat column's halves
+## The column's halves
 
 * **⌘2 splits the column. On screen a half is a pane** ("tile" is Auto-tiling's, "zoom" text size). The first
   keeps the plain ids (`#ptabs`, `#term`, `#termBody`, `#log`); `GEL[g]` is a half's elements, `terms[g]` its xterm.
@@ -362,11 +362,12 @@ node scripts/team-probe.mjs [min]  # a teammate's kind wrong in Space: its spawn
 * **A tab lives in exactly one half**: one `#log`, one xterm a half, one web view a page. `placeOf(s)` derives from
   `keysIn(s, g)`, so a gone key falls away. Claude keeps the first half (`splitChat()`).
 * **A closed tab folds as `.ptabgone`, never a `.ptab`**: tabs counted are real. With its copy of `.paddr`, no
-  selector takes `.paddr` alone. A zsh closed by × lingers with `exited` set; wait on that.
+  selector takes `.paddr` alone. A zsh closed by × waits `UNDO_CLOSE_MS` (0 in tests) for Undo, then lingers
+  with `exited` set; wait on that.
 * **Split, every half has its strip**, one tab or many, all one height, so moving the keys resizes no terminal
   (`renderTabs`, `tileSizes`), and a + opening there (`openHere`). One half, none while the chat is its only tab.
-* **A filled half hides the rest without unsplitting** (`zoomed`; ⇧⌘⏎, `.pfill`): no terminal is resized (`fitTerm`
-  reads no size from a hidden body). → `half-zoom.mjs`, `zoom-key.mjs`
+* **A filled half hides the rest without unsplitting** (`zoomed`): no terminal is resized (`fitTerm` reads no size
+  from a hidden body). → `half-zoom.mjs`, `zoom-key.mjs`
 * **⌘ over ⏎ never reaches a drawer** (xterm sends a plain ⏎: a sent draft); a text box outside one keeps its ⇧⌘⏎
   (`boxKeeps`). → `zoom-key.mjs`
 * **Per-chat maps** (`tabs`, `splits`, `state.paneGh`…) are pruned each snapshot, carried over a /clear
