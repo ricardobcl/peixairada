@@ -487,7 +487,11 @@ export default async function (ctx) {
     const firstAsk = await titleOf();
 
     await ctx.evaluate(`document.querySelector('#sbar .seg.ask').click()`);
-    await ctx.sleep(300);
+
+    await ctx.waitFor(
+      `(title => !!title && title !== ${JSON.stringify(firstAsk)})(window.peix.session(window.peix.state().current)?.title)`,
+      { what: 'the next asking chat open from the count' },
+    );
 
     ctx.assert.deepEqual(
       [firstAsk, await titleOf()].sort(),
@@ -570,6 +574,8 @@ export default async function (ctx) {
     out.doing = await ctx.evaluate(nwLive);
     ctx.assert.match(out.doing || '', /^Bash/, `the tool at work: ${out.doing}`);
     const nwc = chat('Normal work');
+    // the motion log keeps every move: the flap this line makes is one past its length now, not the lint call's before it
+    let since = await ctx.evaluate(`window.peix.motion().length`);
 
     appendFileSync(
       nwc.file,
@@ -578,7 +584,7 @@ export default async function (ctx) {
         .join('\n')}\n`,
     );
 
-    await ctx.waitFor(`window.peix.motion().some(m => m.kind === 'flap' && m.id === '${nwc.id}')`, {
+    await ctx.waitFor(`window.peix.motion().slice(${since}).some(m => m.kind === 'flap' && m.id === '${nwc.id}')`, {
       what: 'the line flipping to the next tool',
     });
 
@@ -592,6 +598,7 @@ export default async function (ctx) {
 
     out.live = await ctx.evaluate(live);
     ctx.assert.equal(out.live, 'Build: pass', 'the newest event on the card');
+    since = await ctx.evaluate(`window.peix.motion().length`);
 
     appendFileSync(
       watching.file,
@@ -606,9 +613,12 @@ export default async function (ctx) {
       )}\n`,
     );
 
-    await ctx.waitFor(`window.peix.motion().some(m => m.kind === 'blip' && m.id === '${watching.id}')`, {
-      what: 'the light blipping for the event',
-    });
+    await ctx.waitFor(
+      `window.peix.motion().slice(${since}).some(m => m.kind === 'blip' && m.id === '${watching.id}')`,
+      {
+        what: 'the light blipping for the event',
+      },
+    );
 
     await ctx.settle();
     ctx.assert.equal(await ctx.evaluate(live), 'Tests: 212 passed', 'rolled in');
@@ -641,10 +651,11 @@ export default async function (ctx) {
     // Claude Code rewrites its registry file on every change of state; the transcript is not touched until the
     // prompt is answered. The card has to blink, and the alert go out, on the first alone.
     await ctx.evaluate(
-      `window.__alerts = []; new EventSource('/events?key=' + window.PEIX_KEY).addEventListener('alert', e => window.__alerts.push(JSON.parse(e.data)))`,
+      `window.__alerts = []; window.__heard = new EventSource('/events?key=' + window.PEIX_KEY); window.__heard.addEventListener('alert', e => window.__alerts.push(JSON.parse(e.data)))`,
     );
 
-    await ctx.sleep(300);
+    // open: the server has it among the streams it tells (events.mjs adds it as it writes the head)
+    await ctx.waitFor(`window.__heard.readyState === EventSource.OPEN`, { what: 'the second stream open' });
 
     const nw = chat('Normal work');
     const regFile = join(ctx.fixture.dir, 'sessions', `${nw.pid}.json`);
