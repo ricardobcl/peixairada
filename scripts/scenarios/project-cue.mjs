@@ -84,8 +84,8 @@ export default async function (ctx) {
 
   ctx.assert.deepEqual(
     out.projRow,
-    { top: 0, sides: 0, inRow: true, whole: true, x: true },
-    `the project's chip: atop the list, the name whole, its × in it: ${JSON.stringify(out.projRow)}`,
+    { top: 8, sides: 0, inRow: true, whole: true, x: true },
+    `the project's chip: atop the list, level with the chat's toolbar 8 px down, the name whole, its × in it: ${JSON.stringify(out.projRow)}`,
   );
 
   await ctx.evaluate(`document.querySelector('#gbar .gct[data-bar="project"]').click()`);

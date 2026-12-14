@@ -8,7 +8,8 @@
   grid-column: 1 / -1;
   box-sizing: border-box;
   min-width: 0;
-  height: 44px;
+  height: 42px;
+  margin-top: 8px;
   padding: 0 8px 0 12px;
   font-size: var(--fs-sm);
   white-space: nowrap;
@@ -72,7 +73,7 @@
   display: grid;
   flex: none;
   place-items: center;
-  width: 22px;
+  width: 24px;
   height: 24px;
   padding: 0;
   color: var(--muted);
@@ -100,12 +101,19 @@
   font-weight: 510;
   transition:
     background-color var(--g-out),
-    color var(--g-out);
+    color var(--g-out),
+    scale 0.25s var(--spring);
 }
 #gbar .gbb:hover {
   background: var(--g-fill);
   color: var(--ink);
-  transition-duration: 0s;
+  transition-duration: 0s, 0s, 0.25s;
+}
+/* a press dips, as every small control's (scale: the property, not a transform), and springs back */
+#gbar .gbb:active:not(:disabled) {
+  scale: 0.97;
+  transition-duration: 0s, 0s, 0.06s;
+  transition-timing-function: ease, ease, ease-out;
 }
 main.notch #sessions.npad #gbar {
   margin-top: calc(var(--notch-top, 0px) + 6px);

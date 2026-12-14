@@ -94,8 +94,8 @@ export default async function (ctx) {
 
   ctx.assert.deepEqual(
     [out.on.listPad0, out.on.headPad],
-    [0, 7],
-    "the list's cards and the chat's header at the top, their own padding, the first card flush with the top (2026-09-29)",
+    [8, 7],
+    "the list's bar and the chat's header at the top, their own padding: the bar 8 px down, level with the toolbar in the chat's sheet (2026-12-14)",
   );
 
   ctx.assert.ok(out.on.repoRight < NOTCH.left - 9, `the project's name left of the housing (${out.on.repoRight})`);

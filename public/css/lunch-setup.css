@@ -321,6 +321,7 @@
     transition: none;
   } /* the merged PRs' fold: its chevron turns at once */
   .card:active,
+  #gbar .gbb:active:not(:disabled),
   :is(
     .btn,
     .ptab,
