@@ -110,7 +110,10 @@ new ResizeObserver(() => {
   swim.w = width;
 }).observe($('#sbSwim'));
 
-function swimAt(count) {
+/** The fish at the pace of `working` (chats and their agents at work), or at rest while you are gone fishing (`until`:
+ *  when that ends) — the lane's name saying which, in words, as its tooltip does: the fish itself is hidden from a
+ *  reader. */
+function swimAt(working, until = 0) {
   const lane = $('#sbSwim');
 
   if (!lane) return;
@@ -120,7 +123,17 @@ function swimAt(count) {
     lane.firstChild.addEventListener('pointerenter', pat);
   }
 
-  lane.title = count ? `${count} at work — the fish swims at their pace` : 'nothing at work';
+  const count = until ? 0 : working;
+  const atWork = working ? `${working} at work` : 'Nothing at work';
+
+  const said = until
+    ? `${atWork} — gone fishing till ${hhmm(until)}, so the fish potters at half pace`
+    : working
+      ? `${atWork} — the fish swims at their pace`
+      : `${atWork} — the fish potters at half pace`;
+
+  if ((lane.dataset.tip ?? lane.title) !== said) lane.title = said; // under the pointer the title is the tip's (tip.js)
+  if (lane.getAttribute('aria-label') !== said) lane.setAttribute('aria-label', said);
 
   if (count === swim.n) return;
   swim.n = count;
@@ -744,12 +757,11 @@ function renderBar() {
   setHtml($('#sbLeft'), left.join(''));
 
   swimAt(
-    fishing.until
-      ? 0
-      : all.reduce(
-          (total, session) => total + (session.alive && session.status === 'working' ? 1 + (session.agents || 0) : 0),
-          0,
-        ),
+    all.reduce(
+      (total, session) => total + (session.alive && session.status === 'working' ? 1 + (session.agents || 0) : 0),
+      0,
+    ),
+    fishing.until,
   );
 
   lunchBar();

@@ -1,7 +1,7 @@
-// Gone fishing (2026-11-01, round XIX's M4): a quiet you choose, with a sign in the lane. What this checks: the bar's right-
-// click starts it; replies and PR moves come in without a sound or a banner (quiet to the app), still counted; a question
-// and a branch moved ring as ever; it outlives a reload; the sign's click ends it, and the catch is one line and one
-// banner; and its time running out does the same by itself.
+// Gone fishing (2026-11-01, round XIX's M4): a quiet you choose, with a sign in the lane. What this checks: the bar's
+// right-click starts it, the lane's name saying the fish rests till when; replies and PR moves come in without a sound or
+// a banner (quiet to the app), still counted; a question and a branch moved ring as ever; it outlives a reload; the
+// sign's click ends it, and the catch is one line and one banner; and its time running out does the same by itself.
 import { appendFileSync } from 'node:fs';
 import { replyLines } from '../fixture.mjs';
 
@@ -20,6 +20,9 @@ export default async function (ctx) {
   const sign = () => ctx.evaluate(`document.querySelector('#sbSwim .fsign')?.textContent ?? null`);
 
   ctx.assert.equal(await sign(), null, 'no sign at rest');
+  const laneSaid = () => ctx.evaluate(`document.querySelector('#sbSwim').getAttribute('aria-label')`);
+
+  ctx.assert.match(await laneSaid(), /^(\d+|Nothing) at work — the fish (swims at their pace|potters at half pace)$/);
 
   // the bar's right-click has the row
   await ctx.evaluate(
@@ -42,6 +45,12 @@ export default async function (ctx) {
     await ctx.evaluate(`document.querySelector('#sbSwim').classList.contains('rest')`),
     true,
     'the fish rests',
+  );
+
+  // the lane says so in words, whatever is at work (it said "nothing at work" before, two chats working or not)
+  ctx.assert.match(
+    await laneSaid(),
+    /^(\d+|Nothing) at work — gone fishing till \d\d:\d\d, so the fish potters at half pace$/,
   );
 
   // it holds a reply and a PR's move, and lets a question ring
