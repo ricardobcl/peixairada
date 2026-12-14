@@ -109,7 +109,7 @@ export {
   usageWindows,
   windowResetting,
 } from './server/usage.mjs';
-export { cronNext, pruneWakes } from './server/wakes.mjs';
+export { cronNext, keepDraft, pruneWakes } from './server/wakes.mjs';
 export { ensureWorktree, linkModules, sweepWorktrees, switchGuard } from './server/worktrees.mjs';
 
 if (isMain) {

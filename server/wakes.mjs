@@ -39,7 +39,17 @@ export function startWake(session, res, out, ts) {
     }
 
     if (!(at > from - 60_000)) return false;
-    wakes.set('loop', { kind: 'loop', at, recurring: false, what: snippet(input.reason || '', 90), from });
+
+    wakes.set('loop', {
+      kind: 'loop',
+      at,
+      recurring: false,
+      what: snippet(input.reason || '', 90),
+      from,
+      prompt: String(input.prompt || '').slice(0, 8000), // the /loop's own words: Keep it takes them (2026-12-14)
+      delay: Number(out?.clampedDelaySeconds ?? input.delaySeconds) || 0,
+    });
+
     return true;
   }
 
@@ -60,6 +70,7 @@ export function startWake(session, res, out, ts) {
     cron: input.cron,
     what: snippet(input.prompt || '', 90),
     from,
+    prompt: String(input.prompt || '').slice(0, 8000),
   });
 
   return true;
@@ -160,7 +171,16 @@ export function nextWake(session, now = Date.now()) {
     if (wake.from >= born && now <= wake.at + WAKE_GRACE_MS && (!best || wake.at < best.at)) best = wake;
   }
 
-  return best && { at: new Date(best.at).toISOString(), kind: best.kind, recurring: best.recurring, what: best.what };
+  return (
+    best && {
+      at: new Date(best.at).toISOString(),
+      kind: best.kind,
+      recurring: best.recurring,
+      what: best.what,
+      from: new Date(best.from).toISOString(), // a recurring job ends CRON_MAX_MS on: the card warns the day before
+      ...(best.cron && { cron: best.cron }),
+    }
+  );
 }
 
 /** The poll's half: a wake-up of a claude gone goes with it, one past its grace goes — a recurring one to its next time,
@@ -189,4 +209,32 @@ export function pruneWakes(session, now = Date.now()) {
   }
 
   return moved || session.wakes.size !== sizeBefore;
+}
+
+/** A chat's loop as a board loop's draft (2026-12-14, Keep it): its cron — a /loop's pace as one —, its words, its
+ *  folder; null when it has none. The composer has it, unsaved: what does the work and where it lands are yours. */
+export function keepDraft(session) {
+  const wakes = [...(session.wakes?.values() || [])];
+
+  const wake =
+    wakes.find(one => one.kind === 'cron' && one.recurring) || wakes.find(one => one.kind === 'loop') || wakes[0];
+
+  if (!wake?.prompt) return null;
+  let cron = wake.cron;
+
+  if (!cron) {
+    const minutes = Math.max(1, Math.round((wake.delay || 1200) / 60));
+
+    cron = minutes < 60 ? `*/${minutes} * * * *` : `0 */${Math.min(23, Math.round(minutes / 60))} * * *`;
+  }
+
+  return {
+    name: snippet(wake.prompt.replace(/^\/loop\s+(?:\d+[smhd]\s+)?/, ''), 40), // less the /loop and its interval
+    when: { cron },
+    do: 'read',
+    cwd: session.live?.cwd || session.cwd,
+    land: 'home',
+    prompt: wake.prompt,
+    from: session.id,
+  };
 }

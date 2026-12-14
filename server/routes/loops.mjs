@@ -6,9 +6,10 @@ import { boardConfig, configError, reloadConfig, saveConfig, setSetup, setup, ti
 import { CONFIG_FILE } from '../env.mjs';
 import { broadcast, schedulePush } from '../sse.mjs';
 import { sessions } from '../state.mjs';
-import { cleanLoop, cleanRules } from '../loops/model.mjs';
 import { boardLoops, loopById, loopFresh, loopsSummary, runSaid, sayLoops, startRun } from '../loops/engine.mjs';
-import { forgetLoop, LOOPS_DIR, patchRun, runById, runsOf } from '../loops/store.mjs';
+import { forgetLoop, LOOPS_DIR, patchRun, runById, runsOf, saveStore, store } from '../loops/store.mjs';
+import { cleanLoop, cleanRules, cronWords } from '../loops/model.mjs';
+import { keepDraft } from '../wakes.mjs';
 import { sweepAct } from '../loops/sweep.mjs';
 
 /** The setup's loops or limits replaced, and saved: a file broken by hand is never written over. */
@@ -64,6 +65,41 @@ export async function loopRoutes(req, res, url, path) {
     if (error) return json(res, 400, { error });
     if (loop.do === 'asker') return json(res, 400, { error: 'it runs only when a chat asks while you are away' });
     return json(res, 200, { run: runSaid(startRun(loop, 'try')) });
+  }
+
+  if (req.method === 'GET' && (match = path.match(/^\/api\/loops\/keep\/([\w-]+)$/))) {
+    // Keep it: a chat's own loop as a draft for the composer
+    const session = sessions.get(match[1]);
+    const draft = session && keepDraft(session);
+
+    return draft ? json(res, 200, { draft }) : json(res, 404, { error: 'that chat has no loop of its own now' });
+  }
+
+  if (req.method === 'POST' && path === '/api/loops/offers') {
+    // a chat ticked done with a loop of its own: Home asks, for a day, whether to keep it
+    const body = await jsonBody(req);
+    const session = sessions.get(String(body.session || ''));
+    const draft = session && keepDraft(session);
+
+    if (!draft) return json(res, 404, { error: 'that chat has no loop of its own now' });
+
+    store.offers[session.id] = {
+      at: new Date().toISOString(),
+      title: String(body.title || draft.name).slice(0, 120),
+      words: cronWords(draft.when.cron),
+      draft,
+    };
+
+    saveStore();
+    sayLoops();
+    return json(res, 200, { ok: true });
+  }
+
+  if (req.method === 'DELETE' && (match = path.match(/^\/api\/loops\/offers\/([\w-]+)$/))) {
+    delete store.offers[match[1]];
+    saveStore();
+    sayLoops();
+    return json(res, 200, { ok: true });
   }
 
   if (req.method === 'PUT' && path === '/api/loops/rules') {

@@ -204,9 +204,12 @@ function drawHome() {
       : esc((session.tasks || []).findLast(task => task.last)?.last || 'watching');
 
   // a loop's run that waits on you with no chat of its own (2026-12-14): a row of its own among its loop's
-  const loopRows = lpWaiting()
-    .filter(run => !run.session)
-    .map(lpHomeRow);
+  const loopRows = [
+    ...lpWaiting()
+      .filter(run => !run.session)
+      .map(lpHomeRow),
+    ...lpOfferRows(), // a ticked chat's loop: keep it? (2026-12-14)
+  ];
 
   const list = [
     ...HOME_KINDS.flatMap(([kind, said]) => {

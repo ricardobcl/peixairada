@@ -123,7 +123,7 @@ const lpStrip = loop =>
     ? `<span class="lpstrip" aria-label="${esc(`its last ${loop.strip.length} runs: ${loop.strip.filter(run => run.found).length} found something, ${loop.strip.filter(run => run.ok === false).length} failed`)}">${loop.strip
         .map(
           run =>
-            `<i class="${run.ok === null ? 'run' : !run.ok ? 'fail' : run.found ? 'found' : ''}" title="${esc(`${dayOf(run.at)} ${new Date(run.at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })} — ${run.ok === null ? 'running' : !run.ok ? 'failed' : run.found ? 'found something' : 'found nothing'}${run.late ? ', late' : ''}`)}"></i>`,
+            `<i class="${run.ok === null ? 'run' : !run.ok ? 'fail' : run.found ? 'found' : ''}" title="${esc(`${dayOf(run.at)} ${new Date(run.at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })} — ${run.ok === null ? 'running' : !run.ok ? 'failed' : run.found ? 'found something' : 'found nothing'}${run.late ? ', late' : ''}`)}"></i>`,
         )
         .join('')}</span>`
     : '';
@@ -133,7 +133,7 @@ const lpNext = iso =>
   Date.parse(iso) - Date.now() < 86_400_000
     ? `<span data-in="${esc(iso)}"></span>`
     : esc(
-        `${WEEKDAYS[new Date(iso).getDay()]} ${new Date(iso).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`,
+        `${WEEKDAYS[new Date(iso).getDay()]} ${new Date(iso).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })}`,
       );
 
 /** What a loop's row says under its name: its trigger, then what stands — running, held, holding, or its next run —,
@@ -162,15 +162,53 @@ function lpRowHtml(loop) {
   return `<div class="lprow${loop.id === lp.sel ? ' sel' : ''}${loop.on ? '' : ' off'}" role="option" aria-selected="${loop.id === lp.sel}" data-id="${esc(loop.id)}"><span class="lpg">${lpGlyph(loop)}</span><span class="lpn">${esc(loop.name)}${waits ? '<i class="lpdot" title="A run waits on you" aria-label="a run waits on you"></i>' : ''}</span><span class="lpr">${lpStrip(loop)}<input type="checkbox" class="sw" role="switch" data-switch="${esc(loop.id)}"${loop.on ? ' checked' : ''} aria-label="${esc(`${loop.name} on`)}" title="${loop.on ? 'On — click to turn it off' : 'Off — click to turn it on'}"></span><span class="lpm">${lpMeta(loop)}</span></div>`;
 }
 
+/** The chats' own loops: a wake-up or a cron of each chat running here — Keep it lifts it into the board's before
+ *  the chat ends —, and its monitors, which only end with it. */
+function lpChatRows() {
+  const rows = [];
+
+  for (const session of [...state.sessions.values()].filter(visible).sort(byWord)) {
+    const where = `in “${esc(session.title || 'a chat')}”`;
+
+    if (session.wake) {
+      const cron = session.wake.cron;
+
+      rows.push(
+        `<div class="lprow chat" data-chat="${esc(session.id)}" title="${esc(`${session.wake.what || ''}${cron ? `\ncron ${cron}` : ''}\nIt ends with its chat — Keep it runs it as the board's`)}"><span class="lpg">${LP_GLYPH.loop}</span><span class="lpn">${esc(session.wake.what || (cron ? 'its cron' : 'its /loop'))}</span><span class="lpr"><button type="button" class="lpkeep" data-keep="${esc(session.id)}">Keep it</button></span><span class="lpm">${cron ? `<code>${esc(cron)}</code>` : '/loop'} · ${where} · wakes <span data-in="${esc(session.wake.at)}"></span></span></div>`,
+      );
+    }
+
+    for (const task of (session.tasks || []).filter(one => one.kind === 'monitor')) {
+      rows.push(
+        `<div class="lprow chat" data-chat="${esc(session.id)}" title="${esc(taskLine(task))}"><span class="lpg">${ICON.watch}</span><span class="lpn">${esc(task.what || 'a monitor')}</span><span class="lpr"></span><span class="lpm">monitor · ${where}${task.events ? ` · ${task.events} event${task.events === 1 ? '' : 's'}` : ''}</span></div>`,
+      );
+    }
+  }
+
+  return rows;
+}
+
 function lpListHtml() {
   if (!lp.data) return '<p class="lpempty">Reading the loops…</p>';
   const loops = lp.data.loops;
+  const chats = lpChatRows();
 
   return `<div class="lpg-h"><span>The board’s</span><span class="n">${loops.length}</span></div>${
     loops.length
       ? loops.map(lpRowHtml).join('')
       : '<p class="lpnone">None. <button type="button" class="sklink" data-act="new">Make one</button></p>'
-  }`;
+  }${chats.length ? `<div class="lpg-h"><span>In chats · they end with them</span><span class="n">${chats.length}</span></div>${chats.join('')}` : ''}`;
+}
+
+/** Keep it: a chat's own loop, in the composer, to finish and save as the board's. */
+async function lpKeep(id, el) {
+  try {
+    const { draft } = await api('GET', `/api/loops/keep/${encodeURIComponent(id)}`);
+
+    lpCompose(null, draft);
+  } catch (error) {
+    note(el, error.message, true);
+  }
 }
 
 /** The head's line under the name: every loop paused, or held by the week's plan. */
@@ -276,8 +314,14 @@ async function lpPauseAll(el) {
   }
 }
 
-// what goes to a chat or another place leaves Loops
+// what goes to a chat or another place leaves Loops; a draw of the board draws its chats' loops again
 hear('chat:opened', () => lp.on && lpClose());
+
+hear('board:drawn', () => {
+  if (!lp.on) return;
+  setHtml($('#lplist'), lpListHtml());
+  fillAges($('#lplist'));
+});
 
 hear('place:changed', () => {
   if (lp.on && ($('#main').classList.contains('space') || $('#main').classList.contains('skills'))) lpClose();
@@ -287,9 +331,15 @@ $('#loops').addEventListener('click', event => {
   const toggle = event.target.closest('[data-switch]');
 
   if (toggle) return lpSwitch(toggle.dataset.switch, toggle.checked, toggle);
+  const keep = event.target.closest('[data-keep]');
+
+  if (keep) return lpKeep(keep.dataset.keep, keep);
   const row = event.target.closest('.lprow[data-id]');
 
   if (row) return lpSelect(row.dataset.id);
+  const chat = event.target.closest('.lprow[data-chat]');
+
+  if (chat) return openSession(chat.dataset.chat, { locate: true });
   const act = event.target.closest('[data-act]')?.dataset.act;
 
   if (act === 'unpause' || event.target.closest('#lpPause')) return lpPauseAll(event.target);
@@ -331,6 +381,21 @@ function lpHomeBlocks() {
 
 /** A click in Home's loop parts: open the loop, put the run away, one of a sweep's items, a PR, a chat. */
 async function lpHomeClick(event) {
+  const offer = event.target.closest('#home [data-offer]');
+
+  if (offer) {
+    const go = event.target.closest('[data-go]')?.dataset.go;
+    const draft = lp.data?.offers.find(one => one.id === offer.dataset.offer)?.draft;
+
+    if (go === 'offer-keep' && draft) lpCompose(null, draft);
+
+    if (go === 'offer-keep' || go === 'offer-no') {
+      api('DELETE', `/api/loops/offers/${encodeURIComponent(offer.dataset.offer)}`).catch(() => {});
+    }
+
+    return true;
+  }
+
   const block = event.target.closest('#home [data-run]');
 
   if (!block) return false;
@@ -429,3 +494,38 @@ function lpHoldSeg() {
     `<button class="seg lphold" title="${esc(`Held: ${why} — click for Loops`)}"><svg class="ic st" viewBox="0 0 16 16" aria-hidden="true"><path d="M5.5 3.5v9M10.5 3.5v9"/></svg>${holding.length} loop${holding.length === 1 ? '' : 's'} holding${esc(when)}</button>`,
   ];
 }
+
+// ---- a chat's own loop (2026-12-14): its card, a ticked chat's offer on Home ------------------------------------------
+// a chat a loop started carries a chip naming the loop; a click opens the run on its loop's page
+cardSlot('why', session =>
+  session.runOf
+    ? `<div class="lpchip"><button type="button" data-loop-run="${esc(session.runOf.loop)}:${esc(session.runOf.run)}" title="${esc(`Started by the loop ${session.runOf.name} — its page`)}">${LP_GLYPH.loop}<span>${esc(session.runOf.name)}</span></button></div>`
+    : '',
+);
+
+document.getElementById('slist').addEventListener(
+  'click',
+  event => {
+    const chip = /** @type {Element} */ (event.target).closest('[data-loop-run]');
+
+    if (!chip) return;
+    event.stopImmediatePropagation();
+    event.preventDefault();
+    const [loop, run] = /** @type {HTMLElement} */ (chip).dataset.loopRun.split(':');
+
+    loopsAt(loop, run);
+  },
+  true,
+);
+
+/** A chat ticked done while a loop of its own runs: Home asks, for a day, whether to keep it as the board's. */
+function lpOffer(session) {
+  if (session?.wake) api('POST', '/api/loops/offers', { session: session.id, title: session.title }).catch(() => {});
+}
+
+/** The offers, as rows among Home's loops: Keep it, or ×. */
+const lpOfferRows = () =>
+  (lp.data?.offers || []).map(
+    offer =>
+      `<div class="hitem hoffer" data-offer="${esc(offer.id)}"><i class="hlg" aria-hidden="true">${LP_GLYPH.loop}</i><span class="ht"><b>Keep its loop?</b> ${esc(offer.title)}</span><span class="hofb"><button type="button" class="lpkeep" data-go="offer-keep">Keep it</button><button type="button" class="hx" data-go="offer-no" title="Let it go" aria-label="Let it go">${ICON.close}</button></span><span class="hw">${esc(offer.words)} · ends with its chat, ticked done</span></div>`,
+  );

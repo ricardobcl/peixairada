@@ -3,7 +3,9 @@
 // saved; Run now, its run picked and what it found; landed on Home as a block put away by its ×; a claude that reads
 // and asks you: a row among what wants you, its chat a card, the count in the title; every loop paused from Settings ›
 // Loops, the status bar's chip saying so and opening Loops, resumed from its head. Stills of each.
+import { spawn } from 'node:child_process';
 import { join } from 'node:path';
+import { makeFixture, replyLines, toolLines } from '../fixture.mjs';
 import { ROOT } from '../readme/board.mjs';
 
 export const meta = {
@@ -145,6 +147,77 @@ export default async function (ctx) {
   await ctx.shot('paused');
   await click('#lphold [data-act="unpause"]');
   await ctx.waitFor(`!${sel('#sbar .seg.lphold')}`, { what: 'the chip gone' });
+
+  // the run's chat is a card with a chip naming its loop
+  out.chip = await ctx.evaluate(
+    `[...document.querySelectorAll('#slist > .card .lpchip')].map(chip => chip.textContent)`,
+  );
+
+  assert.deepEqual(out.chip, ['Flaky look']);
+
+  // a chat's own loop: a live chat whose claude set a cron — listed under the board's with Keep it, which opens the
+  // composer with its words and pace; its header's menu has the row; its card's wake line says what ends it
+  const now = Date.now();
+  const sleeper = spawn('sleep', ['300'], { stdio: 'ignore' });
+
+  try {
+    const { chats } = makeFixture(ctx.fixture.dir, [
+      {
+        cwd,
+        title: 'Retry declined payments',
+        prompt: 'retry declined cards',
+        reply: 'Watching the checks.',
+        at: new Date(now - 10 * 60_000),
+        live: { pid: sleeper.pid, startedAt: now - 3600_000 },
+        lines: id => [
+          ...toolLines({
+            id,
+            cwd,
+            name: 'CronCreate',
+            input: { cron: '*/20 * * * *', prompt: 'babysit the PR checks', recurring: true },
+            result: 'Scheduled job job-babysit',
+            toolUseResult: { id: 'job-babysit' },
+            at: new Date(now - 5 * 60_000),
+          }),
+          ...replyLines({ id, cwd, text: 'Every 20 minutes, while this chat runs.', at: new Date(now - 4 * 60_000) }),
+        ],
+      },
+    ]);
+
+    await ctx.waitFor(`!!window.peix.session(${JSON.stringify(chats[0].id)})?.wake`, {
+      what: 'the chat’s cron, as the server read it',
+      timeout: 20000,
+    });
+
+    await ctx.waitFor(`!!${sel('#lplist .lprow.chat [data-keep]')}`, { what: 'the chat’s loop, Keep it' });
+    out.chats = await ctx.evaluate(`[...document.querySelectorAll('#lplist .lprow.chat')].map(row => row.textContent)`);
+    assert.match(out.chats[0], /babysit the PR checks.*Keep it.*\*\/20 \* \* \* \* · in “Retry declined payments”/);
+    await ctx.settle();
+    await ctx.shot('chats');
+    await click('#lplist .lprow.chat [data-keep]');
+    await ctx.waitFor(`!!${sel('#lppage .lccomp')}`, { what: 'the composer, kept' });
+
+    out.kept = await ctx.evaluate(
+      `({ told: ${sel('#lcTold')}.value, when: ${sel('#lcWhen')}.value, cron: ${sel('#lcCron')}?.value })`,
+    );
+
+    assert.deepEqual(out.kept, { told: 'babysit the PR checks', when: 'cron', cron: '*/20 * * * *' });
+    await ctx.settle();
+    await ctx.shot('kept');
+    await click('#lppage [data-lc="cancel"]');
+
+    await ctx.openChat(chats[0].id);
+    out.head = await ctx.evaluate(`!!document.getElementById('keepLoopBtn')`);
+    assert.ok(out.head, 'the header’s row');
+
+    out.wake = await ctx.evaluate(
+      `document.querySelector('#slist > .card[data-id="${chats[0].id}"] .state.live')?.textContent || ''`,
+    );
+
+    assert.match(out.wake, /ends with this chat/);
+  } finally {
+    sleeper.kill();
+  }
 
   return out;
 }

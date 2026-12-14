@@ -138,6 +138,7 @@ test('ScheduleWakeup: a wake-up at its time, until it fires, is stopped or its g
     kind: 'loop',
     recurring: false,
     what: 'the canary needs twenty minutes',
+    from: at(2), // when it was set: a recurring job's seven days run from it (2026-12-14)
   });
 
   // set again: one wake-up a chat, the newer
@@ -225,6 +226,8 @@ test("CronCreate: a job's next run, moved on as it fires, gone with CronDelete",
     kind: 'cron',
     recurring: true,
     what: '/babysit-prs',
+    from: at(1),
+    cron: '*/5 * * * *',
   });
 
   fold(session, {

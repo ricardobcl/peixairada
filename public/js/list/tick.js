@@ -35,6 +35,7 @@ function tickDone(id, done, anchor, mark = null, forGood = false) {
     const hold = done ? undoHold(id, how) : 0;
 
     ticking.set(id, { done, until: Infinity, server: session?.done });
+    if (done) lpOffer(session); // a loop of its own: Home asks for a day whether to keep it (loops.js)
     if (session) session.done = done;
     if (done) tickedAt.set(id, performance.now()); // its new node in an open Done lane dims over the slide (flareLanded)
     if (done && open && !prefs.space) moveOn(id); // Space has no list to move on to: any tick there leaves the chat open (2026-11-23; every one, 2026-11-24)

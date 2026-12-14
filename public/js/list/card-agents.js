@@ -551,12 +551,21 @@ function liveOf(session) {
 
   if (!ev && session.wake) {
     return {
-      html: `${ICON.wake}<span title="${esc(`Claude set itself to wake at ${hhmm(session.wake.at)}${session.wake.recurring ? ', and again after' : ''}${session.wake.what ? ` — ${session.wake.what}` : ''}`)}"><b>wakes</b> at ${hhmm(session.wake.at)} · <span data-in="${esc(session.wake.at)}"></span>${session.wake.recurring ? ' · again after' : ''}</span>`,
+      html: `${ICON.wake}<span title="${esc(`Claude set itself to wake at ${hhmm(session.wake.at)}${session.wake.recurring ? ', and again after' : ''}${session.wake.what ? ` — ${session.wake.what}` : ''}. The loop ends with this chat; Loops (⌥⌘Z) keeps it as the board's`)}"><b>wakes</b> at ${hhmm(session.wake.at)} · <span data-in="${esc(session.wake.at)}"></span>${session.wake.recurring ? ' · again after' : ''}${wakeEnds(session.wake)}</span>`,
       n: events,
     };
   }
 
   return { html: ev ? `${ICON.watch}<span>${esc(ev.last)}</span>` : '', n: events };
+}
+
+/** What ends a chat's loop (2026-12-14): the chat; a recurring cron its seven days too, said the day before. */
+function wakeEnds(wake) {
+  const ends = wake.recurring && wake.kind === 'cron' && wake.from ? Date.parse(wake.from) + 7 * DAY_MS : NaN;
+
+  return ends - Date.now() < DAY_MS
+    ? ` · <em class="wkend">its cron ends <span data-in="${esc(new Date(ends).toISOString())}"></span></em>`
+    : ' · <span class="wkend">ends with this chat</span>';
 }
 
 function fillLive(root) {

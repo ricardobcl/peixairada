@@ -308,7 +308,7 @@ node scripts/team-probe.mjs [min]   # a teammate's kind wrong in Space: the spaw
   → `skill-edit.mjs`, `skill-files.test.mjs`
 * **⌥⌘Z is Loops** (`lp`, `main.loops`, `loopsOn()`), laid out as Skills: a loop's page, or its composer (`lcDraw`,
   drawn only on its own changes), in the chat's column. A run lands on Home (`lpHomeBlocks`) or waits on you
-  (`wantsWhy`'s `loop`, counted with the replies). → `loops.mjs`
+  (`wantsWhy`'s `loop`, counted with the replies). A chat's own loop is Keep it's draft (`keepDraft`). → `loops.mjs`
 * **A `title` is said in the board's box** (`#tip`, `tipParts`), off the element only under the pointer (`data-tip`;
   a test reads `dataset.tip ?? title`). → `tips.mjs`
 * **The chat header's buttons are rows of `#hmenu`**, a non-modal `<dialog>`. They keep their ids for the hotkeys and

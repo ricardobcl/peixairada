@@ -427,6 +427,9 @@ export function loopsSummary(now = Date.now()) {
   });
 
   const out = allRuns().filter(run => run.waits || run.home);
+  const dayAgo = new Date(now - 86_400_000).toISOString();
+
+  for (const [id, offer] of Object.entries(store.offers)) if (offer.at < dayAgo) delete store.offers[id]; // a day, then gone
 
   return {
     loops,
@@ -435,6 +438,7 @@ export function loopsSummary(now = Date.now()) {
     recipes: RECIPES,
     open: out.map(runSaid),
     tries: (store.runs[TRY] || []).slice(-5).map(runSaid),
+    offers: Object.entries(store.offers).map(([id, offer]) => ({ id, ...offer })),
     at: new Date(now).toISOString(),
   };
 }

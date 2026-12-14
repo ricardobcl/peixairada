@@ -25,6 +25,7 @@ const {
   cronWords,
   idleMs,
   inQuiet,
+  keepDraft,
   loadStore,
   loopArgs,
   loopsTick,
@@ -273,6 +274,41 @@ test('away: the Mac idle ten minutes or more, as IOKit says it through ioreg', a
   idleMs(); // asked: the answer comes back on its own
   await waitFor(() => idleMs() === 900_000, { what: 'fifteen minutes idle read' });
   assert.equal(away(), true);
+});
+
+test('keepDraft: a chat’s cron, or its /loop’s pace, with its own words and folder, as a board loop to finish', () => {
+  const at = Date.now();
+
+  const cron = {
+    wakes: new Map([
+      [
+        'cron:a',
+        { kind: 'cron', recurring: true, cron: '*/20 * * * *', prompt: 'babysit the PR checks', from: at, at },
+      ],
+    ]),
+    cwd: '/w',
+  };
+
+  const paced = {
+    wakes: new Map([['loop', { kind: 'loop', delay: 7200, prompt: '/loop watch the deploy', from: at, at }]]),
+    live: { cwd: '/live' },
+    cwd: '/w',
+  };
+
+  assert.deepEqual(keepDraft(cron), {
+    name: 'babysit the PR checks',
+    when: { cron: '*/20 * * * *' },
+    do: 'read',
+    cwd: '/w',
+    land: 'home',
+    prompt: 'babysit the PR checks',
+    from: undefined,
+  });
+
+  assert.equal(keepDraft(paced).when.cron, '0 */2 * * *', 'a two-hour pace');
+  assert.equal(keepDraft(paced).name, 'watch the deploy');
+  assert.equal(keepDraft(paced).cwd, '/live', 'where its claude runs');
+  assert.equal(keepDraft({ wakes: new Map() }), null);
 });
 
 test('staleSweep: a worktree whose work landed and a branch merged two weeks back can go, a button each; one not merged is only counted', async () => {
@@ -537,6 +573,9 @@ test('end to end: the recipes, a command, a claude that reads and one that edits
     assert.equal(config.loopRules.quiet, null);
     assert.equal((await srv.post('api/loops/away-asker/run', {})).status, 400, 'a reminder runs only on its event');
     assert.equal((await srv.post('api/loops/look/resume', {})).status, 200);
+    assert.equal((await srv.api('api/loops/keep/nope')).status, 404, 'no such chat, no loop to keep');
+    assert.equal((await srv.post('api/loops/offers', { session: 'nope' })).status, 404);
+    assert.equal((await srv.api('api/loops/offers/nope', { method: 'DELETE' })).status, 200);
   } finally {
     await srv.stop();
   }

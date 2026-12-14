@@ -681,3 +681,58 @@ main.loops > #lppage {
   stroke-width: 2;
   stroke-linecap: round;
 }
+
+/* a chat a loop started: a chip naming the loop, on its card */
+.card .lpchip {
+  display: flex;
+  margin: 2px 0 0;
+}
+.card .lpchip button {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 1px 7px 1px 5px;
+  border: 0;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+  color: var(--accent);
+  font: inherit;
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  cursor: pointer;
+}
+.card .lpchip .ic {
+  width: 11px;
+  height: 11px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+/* a wake line's end: the chat, or a cron's seven days the day before */
+.card .wkend {
+  color: var(--muted);
+}
+.card em.wkend {
+  color: var(--needs);
+  font-style: normal;
+}
+/* the header's row for it */
+#hmenu #keepLoopBtn .ic {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+/* Home's offer: a ticked chat's loop, keep it? */
+.home .hoffer {
+  cursor: default;
+}
+.home .hoffer .hofb {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  grid-row: span 2;
+}

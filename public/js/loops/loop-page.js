@@ -21,7 +21,8 @@ const lpTook = run => (run.end ? Math.max(0, Date.parse(run.end) - Date.parse(ru
 
 const lpTookWords = ms => (ms == null ? 'running' : ms < 60_000 ? `${Math.max(1, Math.round(ms / 1000))} s` : dur(ms));
 
-const lpAt = iso => `${dayOf(iso)} ${new Date(iso).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`;
+const lpAt = iso =>
+  `${dayOf(iso)} ${new Date(iso).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })}`;
 
 function lpRunsHtml(loop) {
   const runs = [...(lp.runsOf.get(loop.id) || [])].reverse();

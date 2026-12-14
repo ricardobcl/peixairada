@@ -27,6 +27,9 @@ export const store = {
   runs: {},
   /** @type {Record<string, Mark>} */
   marks: {},
+  /** @type {Record<string, { at: string, title: string, words: string, draft: object }>} a chat ticked done with a loop
+   *  of its own: Keep it on Home for a day */
+  offers: {},
   loaded: false,
 };
 
@@ -45,6 +48,7 @@ export function loadStore() {
 
     store.runs = read?.runs && typeof read.runs === 'object' ? read.runs : {};
     store.marks = read?.marks && typeof read.marks === 'object' ? read.marks : {};
+    store.offers = read?.offers && typeof read.offers === 'object' ? read.offers : {};
   } catch (error) {
     if (error.code !== 'ENOENT') console.error(`[peixairada] ${LOOPS_FILE} not read — ${error.message}`);
   }
@@ -77,7 +81,7 @@ function writeStore() {
 
   try {
     privateDir(dirname(LOOPS_FILE));
-    writeFileSync(tmp, JSON.stringify({ runs: store.runs, marks: store.marks }), { mode: 0o600 });
+    writeFileSync(tmp, JSON.stringify({ runs: store.runs, marks: store.marks, offers: store.offers }), { mode: 0o600 });
     renameSync(tmp, LOOPS_FILE);
   } catch (error) {
     rmSync(tmp, { force: true });

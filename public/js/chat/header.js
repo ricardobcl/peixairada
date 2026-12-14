@@ -277,6 +277,11 @@ function renderHead(session) {
     inVsCode(session)
       ? `<div class="hmi info" title="VS Code's chat — its extension ${session.alive ? 'runs' : 'ran'} the Claude behind it; ${session.alive ? 'the Claude here row takes it over' : 'continue it here or there'}">${ICON.vscode}<span>VS Code's chat</span><span></span></div>`
       : '',
+    ...(session.wake
+      ? [
+          `<button class="hmi" id="keepLoopBtn" title="${esc(`This chat loops${session.wake.cron ? ` (cron ${session.wake.cron})` : ' (/loop)'} and the loop ends with it — keep it as one of the board's: its words, folder and pace in the composer`)}">${LP_GLYPH.loop}<span class="lbl">keep its loop on the board</span><span class="k"></span></button>`,
+        ]
+      : []),
     `<button class="hmi${session.muted ? ' on' : ''}" id="muteBtn" aria-pressed="${!!session.muted}" title="No banner, sound or count from this chat, questions too, till you unmute it — its card says so and still shows what it does">${ICON.bellOff}<span>mute notifications</span><span class="k">${session.muted ? 'on' : 'off'}</span></button>`,
     // pinned or not, and a snooze (2026-11-24, round XXX's A4, S4)
     `<button class="hmi${inPrio(session) ? ' on' : ''}" id="prioBtn" aria-pressed="${inPrio(session)}" title="${inPrio(session) ? 'Unpin this chat' : 'Pin this chat — the section atop the list, in your order'}">${ICON.prio}<span>pin this chat</span><span class="k">${inPrio(session) ? 'on' : '⌥⌘I'}</span></button>`,
@@ -495,6 +500,15 @@ function renderHead(session) {
       branchChat(session);
     };
   }
+
+  const klb = $('#keepLoopBtn');
+
+  if (klb) {
+    klb.onclick = () => {
+      menu.close();
+      lpKeep(session.id, $('#shead'));
+    };
+  } // its loop, kept as the board's (loops.js, 2026-12-14)
 
   const skb = $('#skillFromBtn');
 
