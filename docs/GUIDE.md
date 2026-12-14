@@ -50,8 +50,8 @@ setup file, and how the pictures are made.
   *Move up*, *Move down*, *To the top*, *To the bottom*. A chat ticked there stays, dimmed, till the head's *Clear done*.
   With a project in view, the section shows that project's. **⌥⌘U** — + Filter's *Pinned only* — leaves the section
   alone, its chip in the list's bar saying so, and the chip's × (or ⌥⌘U again) is the way back; meanwhile the rest is
-  quiet as when fishing, its questions still ring, and what came in is one line on the way out. Settings › Chat list
-  can switch the section off.
+  quiet as when fishing, its questions still ring, and what came in is one line on the way out. There is no switch for
+  the section: with nothing pinned it is not there, and Display's *The pin* hides the card's pin under the pointer.
 - 🌙 **Snooze** — a card's right-click, ⌥⌘S, ··· or the launcher puts a chat away: in an hour or three, tomorrow morning
   (Settings › Chat list says when mornings start), next week, a time you pick — or until its PR comes round to you, its
   checks finish, Claude replies or its monitor ends; 1 to 9 pick. It waits in *Snoozed*, folded after Done, saying when,

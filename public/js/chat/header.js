@@ -279,9 +279,7 @@ function renderHead(session) {
       : '',
     `<button class="hmi${session.muted ? ' on' : ''}" id="muteBtn" aria-pressed="${!!session.muted}" title="No banner, sound or count from this chat, questions too, till you unmute it — its card says so and still shows what it does">${ICON.bellOff}<span>mute notifications</span><span class="k">${session.muted ? 'on' : 'off'}</span></button>`,
     // pinned or not, and a snooze (2026-11-24, round XXX's A4, S4)
-    prioOn()
-      ? `<button class="hmi${inPrio(session) ? ' on' : ''}" id="prioBtn" aria-pressed="${inPrio(session)}" title="${inPrio(session) ? 'Unpin it' : 'Pin it — the section atop the list, in your order'}">${ICON.prio}<span>pin</span><span class="k">${inPrio(session) ? 'on' : '⌥⌘I'}</span></button>`
-      : '',
+    `<button class="hmi${inPrio(session) ? ' on' : ''}" id="prioBtn" aria-pressed="${inPrio(session)}" title="${inPrio(session) ? 'Unpin it' : 'Pin it — the section atop the list, in your order'}">${ICON.prio}<span>pin</span><span class="k">${inPrio(session) ? 'on' : '⌥⌘I'}</span></button>`,
     asking(session)
       ? ''
       : `<button class="hmi${asleep(session) ? ' on' : ''}" id="zzBtn" title="${asleep(session) ? esc(`Snoozed ${snoozeSay(session.snooze)} — click to wake it now`) : 'Put it away till a time, or till something happens — it comes back at the top of its lane'}">${ICON.moon}<span>${asleep(session) ? 'wake it now' : 'snooze…'}</span><span class="k">${asleep(session) ? 'snoozed' : '⌥⌘S'}</span></button>`,

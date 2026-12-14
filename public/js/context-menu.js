@@ -40,8 +40,6 @@ const clearColor = name => {
 
 /** A card's pin rows: Pin, or Unpin and a place up, down, to the top or the bottom — the way without a drag (WCAG 2.5.7). */
 function prioRows(session, card) {
-  if (!prioOn()) return [];
-
   if (!inPrio(session)) {
     return [
       { hr: true },

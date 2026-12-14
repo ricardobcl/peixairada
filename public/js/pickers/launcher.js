@@ -13,7 +13,6 @@ const SWITCHES = [
   ['autoTile', 'Auto-tiling — every new terminal a tile, as i3'], // 2026-11-26
   ['darkFrame', 'Dark frame round a light chat'],
   ['cardsSnipOne', 'A card’s words on one line'],
-  ['prioOn', 'Pinned section'],
   ['laneSchool', 'A fish per chat in the status bar'],
   ['laneBed', 'The seabed in the status bar'],
   ['skyOn', 'Space’s night sky'],
@@ -145,16 +144,12 @@ const actionRows = () => {
             sub: of,
             fn: () => setMuted(session.id, !session.muted),
           },
-          ...(prioOn()
-            ? [
-                {
-                  name: inPrio(session) ? 'Unpin it' : 'Pin it — the section up top, in your order',
-                  sub: of,
-                  hint: '⌥⌘I',
-                  fn: () => prioPut(session, !inPrio(session), null, $('#shead')),
-                },
-              ]
-            : []), // 2026-11-24, round XXX's A4
+          {
+            name: inPrio(session) ? 'Unpin it' : 'Pin it — the section up top, in your order',
+            sub: of,
+            hint: '⌥⌘I',
+            fn: () => prioPut(session, !inPrio(session), null, $('#shead')),
+          }, // 2026-11-24, round XXX's A4
           ...(session.cwd
             ? [
                 projPinned(projDir(session.cwd))
@@ -591,7 +586,7 @@ const KEYS = [
   ['⌥⌘N', 'Go to', 'a new chat — the project in view first', 'or one in no folder (the first row), a project, a folder of your repos, or ＋ clone one · then its open chats or ＋ a new one — in the folder, or (←→) in a new worktree on a branch of its own · @ or ＋’s chip: an agent to run it (claude --agent) · ✕ takes a row off the board', ['alt:KeyN'], 'newKey'],
   ['⌥⌘O', 'Go to', 'a new chat in the setup\'s quick project', 'its environments first, when its Taskfile has some', ['alt:KeyO'], 'quickKey'],
   ['⌥⌘↑↓', 'Go to', 'the chat above / below in the list', 'tiled (⌘D, ⇧⌘D or Auto-tiling): the tile above / below', ['alt:ArrowUp', 'alt:ArrowDown']],
-  ['⌥⌘U', 'Go to', 'the pinned only, and every chat again', 'the list is the pinned alone, its chip in the list\'s bar says so · the rest is quiet as when fishing, its questions still ring · the list bar\'s Filter has it too · with the section on', ['alt:KeyU']],
+  ['⌥⌘U', 'Go to', 'the pinned only, and every chat again', 'the list is the pinned alone, its chip in the list\'s bar says so · the rest is quiet as when fishing, its questions still ring · the list bar\'s Filter has it too', ['alt:KeyU']],
   ['⌥⌘X', 'Go to', 'Space: the board\'s other layout, every chat as a node of its agents', 'in the chat list\'s place, the chats by state, each with a pod per agent type · a click opens the chat on its right, every key as ever, its × or ⌘W closes it · ⌘+ ⌘− zoom the nodes · its agents as lanes under them · again, or ⌥⌘B, back to the list · Settings › Space has its switch', ['alt:KeyX']],
   ['⌥⌘A', 'Go to', 'Skills: every skill your chats can reach', 'in the chat list\'s place, by where each lives — this project, yours, claude.ai\'s, a plugin\'s, Claude Code\'s own —, the project in view\'s · a skill\'s page in the chat\'s: its SKILL.md, files, the chats that used it, whether Claude picks it, its state here · ⌘F finds one, ↑↓ walk them · Cost, what the listing costs · Gallery, the marketplaces\' plugins · ＋, a new one: described, from a chat or blank · the Agents tab, the same for custom agents · again or esc, back to the chat', ['alt:KeyA']],
   ['⌥⌘0', 'Go to', 'home — what wants you, and why', 'no chat open · a row opens its chat', ['alt:Digit0']],
@@ -606,7 +601,7 @@ const KEYS = [
   ['⌥⌘G', 'This chat', 'its PR on GitHub, on a tab', 'the repo when it has none · a picker with several — from one of them, the next selected, and ⌥⌘G once more fills the column · a tab followed elsewhere leaves it a new one · again from its page: its half fills the column, and back', ['alt:KeyG']],
   ['⌥⌘J', 'This chat', 'its timeline, on a tab — the chat and its PRs in one order', 'your prompts, each of Claude\'s turns as a line, the PRs\' events between them, a lane per PR · the Now bar says each one\'s round · a turn clicked shows it in the transcript · again from it: its half fills the column, and back', ['alt:KeyJ']],
   ['⌥⌘D', 'This chat', 'what it changed, on a tab', 'its last turn\'s edits, the uncommitted tree or the branch against its base · Commit… and Push type into its shell · + on a line sends Claude a note · again from it: its half fills the column, and back', ['alt:KeyD']],
-  ['⌥⌘I', 'This chat', 'pin it, or unpin it', 'the section atop the list, in your order, that nothing moves but you · a card\'s pin, its right-click and the header\'s ··· too · Settings › Chat list can take the section off', ['alt:KeyI']],
+  ['⌥⌘I', 'This chat', 'pin it, or unpin it', 'the section atop the list, in your order, that nothing moves but you · a card\'s pin, its right-click and the header\'s ··· too', ['alt:KeyI']],
   ['⌥⌘⇧↑↓', 'This chat', 'its card a place up / down among the pinned', 'a card\'s right-click: to the top, to the bottom · or drag it between two pinned cards · tiled (⌘D, ⇧⌘D or Auto-tiling): the tile moved up / down', ['shift:ArrowUp', 'shift:ArrowDown']],
   ['⌥⌘S', 'This chat', 'snooze it — till a time, or till something happens', '1–9 pick · it waits in Snoozed, counted nowhere, and comes back at the top of its lane, marked back · a question from it or a word of yours wakes it · Settings › Chat list says when mornings start', ['alt:KeyS']],
   ['⌘W', 'This chat', 'close the tab the keys are in', 'the shell ends, a page goes, VS Code Web once no editor is open in it (its ⌘W closes them first) · on the chat\'s own tab, its half closes — with one half, the window\'s own key · a dialog up closes first', ['cmd:KeyW']],

@@ -247,6 +247,8 @@ the repo.
 
 ## Standing decisions
 
+- (2026-12-14) Pinned has no switch: shown only when something is pinned, Display's *The pin* hiding only the card's
+  hover control; a ticked pinned chat stays in its slot until Clear done.
 - (2026-12-13) A drawer whose GPU context is lost for good is drawn as text and tried on the GPU again by its next attach
   from 30 s on, twice a terminal at most; never at once, since a context WebKit's limit took would take another's and
   three GPU crashes in 30 s end the web process. Every loss is a line in the server's log, given back or not. A crash of
@@ -300,8 +302,6 @@ the repo.
 - (2026-11-27) Updates follow Releases by default; a release is a minor bump with notes for users, cut only when the
   user asks.
 - (2026-11-25) A server behind its checkout is reported with a Restart button, never restarted by itself.
-- (2026-11-25) Pinned is on by default, shown only when something is pinned; a ticked pinned chat stays in its slot
-  until Clear done.
 - (2026-11-25) Menu bar: chats asking, Show Board, Quit. Status bar: the red asking count, no Next. Funnel: Every chat,
   New replies, Pinned only.
 - (2026-11-25) Auto-tiling is off by default, tiles only zsh and vim, splits by the tile's shape, follows i3 for focus

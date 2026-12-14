@@ -13,7 +13,7 @@ function renderSessionList(project) {
   // something else. The project in view's alone (T5); a snoozed one keeps its slot out of sight (X1), in Snoozed.
   const focus = flt === FILTERS.prio;
   const queue = !!flt?.sort; // one queue in the filter's own order, no lanes (2026-12-12)
-  const sec = prioOn() && (!flt || focus);
+  const sec = !flt || focus;
   const pIds = new Set(project.sessions.map(session => session.id));
 
   const secIds = new Set(sec ? state.priority.filter(id => pIds.has(id) && !asleep(state.sessions.get(id))) : []);

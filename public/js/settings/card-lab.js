@@ -386,22 +386,9 @@ $('#prsSettle').addEventListener('change', event => {
   renderHead(state.sessions.get(state.current));
 });
 
-// The pinned section's switch (2026-11-24, round XXX's T7; on since 2026-11-25): the order is the server's and stays,
-// so on again it is as it was; off in focus, the catch is said. When mornings start, for a snooze's Tomorrow morning and Next week (Z3).
-$('#prioOn').checked = !!prefs.prio;
+// When mornings start, for a snooze's Tomorrow morning and Next week (Z3). The pinned section had a switch here till
+// 2026-12-14; pins are always there.
 $('#mornings').value = String(prefs.mornings ?? 9);
-
-$('#prioOn').addEventListener('change', event => {
-  const was = prioFocus();
-
-  prefs.prio = event.target.checked;
-  savePrefs();
-  renderBoard();
-  if (was && !prioFocus()) focusCatch();
-  const cs = state.sessions.get(state.current);
-
-  if (cs) renderHead(cs);
-});
 
 $('#mornings').addEventListener('change', event => {
   prefs.mornings = Number(event.target.value) || 9;

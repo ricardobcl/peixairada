@@ -1,13 +1,13 @@
 // Pinned (2026-11-24, round XXX; Top priority till 2026-11-25). What this checks, on compact cards at same height (the
-// owner's board): on from the start, a board's older prefs too, and no section while none is pinned; a card held brings
+// owner's board): no switch, a board saved with it off too, and no section while none is pinned; a card held brings
 // it up empty, a place to drop, gone again when the card is let go elsewhere; dropped there, a right-click, ⌥⌘I and a
 // card's pin put chats in it, each place said to a reader and no number pushing a title out of line (2026-12-14); the
 // pin, the moon and the ✓ 2 px apart under the pointer; ⌥⌘⇧↑ and the menu's rows move one, each move said to a reader;
 // a reply in one moves nothing in it, while the same reply outside it climbs its lane; a drag between two of its cards
 // places, onto a card's middle it folds, as anywhere; a chat ticked in it stays, dimmed, and Clear done takes it out;
-// ⌥⌘U is the section alone, the list bar's chip saying so, its × the way back; off, no pin, no row, no section; on again
-// it comes back as it was, and a reload keeps it. The head reads as a lane's, its count by its name; on the narrowest
-// list, with a chat asking, one clauding and one ticked, its tally gives way and Clear done stays whole (2026-12-14).
+// ⌥⌘U is the section alone, the list bar's chip saying so, its × the way back; a reload keeps it. The head reads as a
+// lane's, its count by its name; on the narrowest list, with a chat asking, one clauding and one ticked, its tally gives
+// way and Clear done stays whole (2026-12-14).
 import { spawn } from 'node:child_process';
 import { appendFileSync, realpathSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -16,7 +16,8 @@ import { makeFixture, replyLines, toolLines } from '../fixture.mjs';
 export const meta = {
   server: true,
   fixture: 'auto',
-  prefs: { cards: 'compact', cardsEven: true, lanesShut: ['done', 'idle', 'snoozed'] },
+  // a board saved while the section had a switch, and it off
+  prefs: { cards: 'compact', cardsEven: true, lanesShut: ['done', 'idle', 'snoozed'], prio: false },
 };
 
 const SETUP = `window.__posts = []; window.webkit = { messageHandlers: { hub: { postMessage: m => window.__posts.push(m) } } };`;
@@ -111,11 +112,13 @@ export default async function (ctx) {
   const ghost = () => ctx.evaluate(`document.querySelector('#cdghost .cdsay')?.textContent`);
   const head = () => ctx.evaluate(`!!document.querySelector('#slist > .gsep.lane.prio')`);
 
-  // ---- on from the start (the scenario's prefs are a board's from before), and none pinned no section ----
-  ctx.assert.equal(
-    await ctx.evaluate(`window.peix.prefs().prio && document.querySelector('#prioOn').checked`),
-    true,
-    'on',
+  // ---- no switch (2026-12-14): a board saved with it off has pins all the same, the key swept; none pinned no section ----
+  ctx.assert.deepEqual(
+    await ctx.evaluate(
+      `['prio' in window.peix.prefs(), !!document.querySelector('#prioOn'), 'prio' in JSON.parse(localStorage.getItem('peixairada-prefs'))]`,
+    ),
+    [false, false, false],
+    'no switch, and the old key gone from the saved prefs',
   );
 
   ctx.assert.equal(await head(), false, 'none pinned, no section');
@@ -354,25 +357,7 @@ export default async function (ctx) {
     'the chip’s ×: every chat again',
   );
 
-  // ---- off and on again as it was; a reload keeps it ----
-  await ctx.evaluate(`document.querySelector('#prioOn').click()`);
-  await ctx.settle();
-
-  ctx.assert.equal(
-    await ctx.evaluate(
-      `document.querySelectorAll('#slist > .card.inprio').length + document.querySelectorAll('#slist .ax.pin').length`,
-    ),
-    0,
-    'off: no section, no pin',
-  );
-
-  await rightClick(copy);
-  await ctx.waitFor(row('/^Open$/'), { what: "a card's menu" });
-  ctx.assert.equal(await ctx.evaluate(`!!${row('/^(Pin|Unpin)(?! the project)/')}`), false, 'nor a row');
-  await ctx.evaluate(`document.querySelector('#ctxm').close()`);
-  await ctx.evaluate(`document.querySelector('#prioOn').click()`);
-  await ctx.settle();
-  await until(async () => (await sec()).map(slot => slot[0]), [cache, copy], 'on again, as it was');
+  // ---- a reload keeps it ----
   await ctx.reload();
 
   await ctx.waitFor(`document.querySelectorAll('#slist > .card.inprio').length === 2`, {

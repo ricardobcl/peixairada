@@ -14,8 +14,7 @@ const CD_IN_MS = 170;
 const CD_BACK_MS = 180;
 
 const CD_CONTROLS = 'button, a, input, .act, .ctk, .tmx, .tprs, .chip.agents, .agr, .prmove, .prpips, .peerin';
-const CD_HINT = 'Drop it on another chat to fold it in · esc puts it back';
-const CD_HINT_PRIO = 'Drop it on another chat to fold it in, or among the pinned to pin it there · esc puts it back';
+const CD_HINT = 'Drop it on another chat to fold it in, or among the pinned to pin it there · esc puts it back';
 
 const cd = {
   press: null,
@@ -33,12 +32,12 @@ const cd = {
   place: null,
 };
 
-// Top priority's places (2026-11-24, round XXX's A3, R1): with the section on, a card held over the section goes between
+// Top priority's places (2026-11-24, round XXX's A3, R1): a card held over the section goes between
 // two of its cards — a card's top or bottom third, a line saying where — or folds into one, its middle third, as it does
 // anywhere; over the section's head first, over its empty line in. The ghost says which. A chat that cannot be folded
 // comes up for this alone. `cd.place`: where in the section's cards as shown (`k`, the hand's own left out), or null.
 function cdPrioAt(el) {
-  if (!prioOn() || !el || (listFilter() && !prioFocus())) return null;
+  if (!el || (listFilter() && !prioFocus())) return null;
 
   const list = $('#slist');
 
@@ -167,9 +166,7 @@ function cdHit() {
         ? `Not here — ${why}`
         : head
           ? `Hold to open ${LANES[head.dataset.lane][0]}`
-          : prioOn()
-            ? CD_HINT_PRIO
-            : CD_HINT;
+          : CD_HINT;
 
   const ghost = cd.ghost;
 
@@ -246,8 +243,6 @@ function cdLift(press, event) {
   const session = state.sessions.get(press.id);
   const no = foldFromWhy(session);
 
-  if (no && !prioOn()) return note(press.card, `Not folded: ${no}`); // with the pinned on, it comes up to be placed (2026-11-24)
-
   Object.assign(cd, {
     on: true,
     from: press.id,
@@ -260,7 +255,7 @@ function cdLift(press, event) {
   });
 
   // none pinned (2026-11-25): the section comes up empty, a place to drop it, while the card is held
-  if (prioOn() && !listFilter() && !document.querySelector('#slist > .gsep.lane.prio')) {
+  if (!listFilter() && !document.querySelector('#slist > .gsep.lane.prio')) {
     renderSessionList.zone = true;
     renderBoard();
   }

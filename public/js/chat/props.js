@@ -168,9 +168,7 @@ function propsMenu(key, session, anchor) {
       asking(session)
         ? { t: 'Snooze…', sub: 'it is asking you — a question wakes a snooze', off: true }
         : { t: asleep(session) ? 'Snoozed — change it…' : 'Snooze…', n: '⌥⌘S', fn: () => snoozeMenu(session, ...at) },
-      ...(prioOn()
-        ? [{ t: inPrio(session) ? 'Unpin' : 'Pin', n: '⌥⌘I', fn: () => prioPut(session, !inPrio(session), null, card) }]
-        : []),
+      { t: inPrio(session) ? 'Unpin' : 'Pin', n: '⌥⌘I', fn: () => prioPut(session, !inPrio(session), null, card) },
       {
         t: session.muted ? 'Unmute' : 'Mute',
         sub: 'no banner, sound or count',

@@ -245,7 +245,6 @@ const prefs = {
   iconRecent: [], // the icons you gave chats last, newest first (2026-12-11): the icon popover's Recent
   skinTone: 0, // the one skin tone its emoji wear, 0 none to 5 (2026-12-11)
   prAgent: null,
-  prio: true,
   autoTile: false,
   mornings: 9,
   focusSince: 0,

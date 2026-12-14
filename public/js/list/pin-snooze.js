@@ -1,8 +1,9 @@
 // ---- Top priority and snooze, by hand (2026-11-24, round XXX) -------------------------------------------------------
 // The order is the server's, written whole (PUT /api/priority) and drawn at once from the copy here; a move is said to a
 // reader (#prioSay, R5), as GitHub's sortable lists do. What the section shows is the order's chats in view — the project
-// in view's, none snoozed —, so a move is among those, and lands beside them in the whole order.
-async function setPriority(ids, say = '') {
+// in view's, none snoozed —, so a move is among those, and lands beside them in the whole order. A refusal is said where
+// it was asked (`anchor`), else on the list.
+async function setPriority(ids, say = '', anchor = null) {
   const was = state.priority;
 
   state.priority = ids;
@@ -13,7 +14,7 @@ async function setPriority(ids, say = '') {
     state.priority = (await api('PUT', '/api/priority', { ids })).priority || ids;
   } catch (error) {
     state.priority = was;
-    note($('#slist'), `Not pinned: ${error.message}`, true);
+    note(anchor?.isConnected ? anchor : $('#slist'), `Not pinned: ${error.message}`, true);
   }
 
   renderBoard();
@@ -27,15 +28,9 @@ function secList() {
     .filter(session => session && visible(session) && !asleep(session) && (!project || inProject(session, project)));
 }
 
-const prioOff = anchor => (
-  note(anchor || $('#slist'), 'The pinned section is off — Settings › Chat list switches it on', true),
-  false
-);
-
 /** `session` into the order before the chat `before` (null: at its end), or out of it. */
 function prioPut(session, on, before = null, anchor = null) {
   if (!session) return false;
-  if (!prioOn()) return prioOff(anchor);
   const ids = state.priority.filter(id => id !== session.id);
 
   if (on) {
@@ -59,6 +54,7 @@ function prioPut(session, on, before = null, anchor = null) {
   setPriority(
     ids,
     on ? `${session.title}, pinned, ${shown.indexOf(session.id) + 1} of ${shown.length}` : `${session.title}, unpinned`,
+    anchor,
   );
 
   return true;
@@ -66,8 +62,6 @@ function prioPut(session, on, before = null, anchor = null) {
 
 /** One place up or down among the section's cards (step ±1), or to its top or bottom (step ±Infinity). */
 function prioMove(session, step, anchor = null) {
-  if (!prioOn()) return prioOff(anchor);
-
   const list = secList();
   const index = list.indexOf(session);
 
@@ -321,11 +315,6 @@ function hotSnooze() {
 }
 
 function hotFocus() {
-  if (!prioOn()) {
-    prioOff($('#gbar'));
-    return true;
-  }
-
   setFilter(prioFocus() ? null : 'prio');
   return true;
 }
