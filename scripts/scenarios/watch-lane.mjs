@@ -209,12 +209,17 @@ export default async function (ctx) {
 
     ctx.assert.match(
       out.wake.said,
-      new RegExp(`^wakes at ${hm(wakeAt)} · in 5[23] min$`),
-      `when it wakes: ${JSON.stringify(out.wake)}`,
+      new RegExp(`^wakes at ${hm(wakeAt)} · in 5[23] min · ends with this chat$`),
+      `when it wakes, and what ends it: ${JSON.stringify(out.wake)}`,
     );
 
-    ctx.assert.equal(out.wake.due, `wakes at ${hm(dueAt)} · due now`);
-    ctx.assert.equal(out.wake.tip, `Claude set itself to wake at ${hm(wakeAt)} — the canary needs its hour`);
+    ctx.assert.equal(out.wake.due, `wakes at ${hm(dueAt)} · due now · ends with this chat`);
+
+    ctx.assert.equal(
+      out.wake.tip,
+      `Claude set itself to wake at ${hm(wakeAt)} — the canary needs its hour. The loop ends with this chat; Loops (⌥⌘Z) keeps it as the board's`,
+    );
+
     ctx.assert.equal(out.wake.compact, 'grid', 'a compact card shows it: it is why the card is here');
 
     // its Done names it: the wake-up dies with the claude
