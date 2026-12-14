@@ -298,7 +298,7 @@ node scripts/team-probe.mjs [min]  # a teammate's kind wrong in Space, read-only
 * **Hooks and slots are for add-ons** (`hear`, `emit` over `HOOK_NAMES`; `cardSlot`; a filter's `scope`, `why`,
   `sort`); a hearer draws by `renderBoardSoon`. The core calls its own parts, and a hook nothing hears goes. The rail,
   the list's bar and the properties are drawn by `drawSides` (`rail.js`). `wantsWhy` says what wants you;
-  `…/done {hold}` holds off a tick's ends (`undoHold`). → `graphite.mjs`
+  `{hold}` on `…/done`, `…/remove` waits for Undo (`undoHold`). → `graphite.mjs`
 * **With no chat open the column is home: what wants you** (`showHome`, `drawHome`): chats by `wantsWhy`, each row
   saying why (`HOME_WHY`; a PR ready to merge: said, uncounted), then those at work; the sea rests after
   `SEA_REST_MS`, a boat per chat at work, a buoy per question (`seaTell`). Each row is its own child (`setKids`): a redraw keeps a pressed one.

@@ -441,18 +441,29 @@ export const isDone = session => {
 /** Done for good, and still done: its PRs move nothing of the chat's. */
 export const forgotten = session => forGood(session) && isDone(session);
 /** Deleted from the board, and it stands: a word in it ends that, as any tick's, and so does a claude started on it. */
-export const removing = new Set(); // the chats whose claudes are being ended
+export const removing = new Set(); // the chats whose claudes are being ended, or will be once a delete's hold is over
+export const removeHolds = new Map(); // chat → the delete that can still be taken back: its timer, the marks it had before
 export const isRemoved = session =>
   !!removedMarks[session.id] &&
   removedMarks[session.id] === doneMarks[session.id] &&
-  isDone(session) &&
-  (!session.alive || removing.has(session.id));
+  (removing.has(session.id) || (isDone(session) && !session.alive)); // what its claude writes till it ends is no word
 
 export const markRemoved = session => {
   doneMarks[session.id] = forGoodMarks[session.id] = removedMarks[session.id] = new Date().toISOString();
 };
 
+/** A delete's hold let go, the delete standing or not: what it kept, if there was one. */
+export function dropRemoveHold(id) {
+  const held = removeHolds.get(id);
+
+  clearTimeout(held?.timer);
+  removeHolds.delete(id);
+  return held;
+}
+
 export function putBackOnBoard(session) {
+  dropRemoveHold(session.id);
+  removing.delete(session.id);
   delete doneMarks[session.id];
   delete forGoodMarks[session.id];
   delete removedMarks[session.id];

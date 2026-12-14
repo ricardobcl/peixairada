@@ -561,6 +561,7 @@ async function connect() {
   });
 
   es.addEventListener('clone', event => cloneEvent(JSON.parse(event.data)));
+  es.addEventListener('removefail', event => removeFailed(JSON.parse(event.data)));
 
   es.addEventListener('editor', event => {
     state.editors = JSON.parse(event.data);

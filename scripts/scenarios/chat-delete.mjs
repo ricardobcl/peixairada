@@ -1,8 +1,9 @@
 // Delete from the board (2026-11-04), ⌥-click on any card's button. What is checked, on the same-height cards it is used on: ⌥
 // over an idle chat with no PRs turns its ✓ into the ✕, red, and a real ⌥-click draws it, takes the card off and moves the
 // open chat on; a done chat's ↩ the same; a chat asking has no button until ⌥, and its ✕ asks once more, naming what it ends,
-// before it ends the claude; the card's menu and ··· have it. ⌥⌘K, typed, finds a deleted chat and says so, the bar under it
-// puts it back, and a reload keeps one off.
+// before it ends the claude; the card's menu and ··· have it. Where a deleted card stood, Deleted · Undo (2026-12-14): the
+// chat back as it was and open again, its claude never ended; a pinned one's at the end of the pinned ones. ⌥⌘K, typed,
+// finds a deleted chat and says so, the bar under it puts it back, and a reload keeps one off.
 import { execFileSync, spawn } from 'node:child_process';
 import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -99,6 +100,71 @@ export default async function (ctx) {
   await ctx.settle();
   ctx.assert.equal(await ctx.evaluate(`!!${card(idle.id)}`), false, 'its card gone');
   ctx.assert.notEqual(await ctx.evaluate(`window.peix.state().current`), idle.id, 'and the column moved on');
+
+  // ---- where it stood, Deleted · Undo: back, open again, then deleted for good ----
+  const undoLine = () =>
+    ctx
+      .evaluate(
+        `JSON.stringify((line => line && { gone: line.classList.contains('gone'), text: line.querySelector('span').textContent, over: line.previousElementSibling?.dataset.id || null, under: line.nextElementSibling?.dataset.id || line.nextElementSibling?.dataset.lane || null })(document.querySelector('#slist > .gundo')))`,
+      )
+      .then(JSON.parse);
+
+  out.line = await undoLine();
+
+  ctx.assert.deepEqual(
+    [out.line?.gone, out.line?.text, out.line?.under],
+    [true, 'DeletedIdle one', askingChat.id],
+    `its place says so: ${JSON.stringify(out.line)}`,
+  );
+
+  await ctx.shot('1-undo');
+  await ctx.evaluate(`document.querySelector('#slist > .gundo button').click()`);
+
+  await ctx.waitFor(`!!${card(idle.id)} && !document.querySelector('#slist > .gundo')`, {
+    what: 'taken back, its card where the line was',
+  });
+
+  ctx.assert.equal(await ctx.evaluate(`window.peix.state().current`), idle.id, 'and open again');
+  await ctx.settle();
+  const again = await session(idle.id);
+
+  ctx.assert.deepEqual([again.removed, again.done], [false, false], 'with no tick');
+  const back = await move(idle.id, 1);
+
+  await altClick(back.x, back.y);
+  await ctx.waitFor(`window.peix.session(${sid(idle.id)}).removed === true`, { what: 'deleted again' });
+  await ctx.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 800, y: 500, modifiers: 0 });
+
+  const pin = ids =>
+    ctx.server.api('/api/priority', {
+      method: 'PUT',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ ids }),
+    });
+
+  // ---- a pinned one: its line ends the pinned ones, not under the next lane's head ----
+  await pin([doneChat.id, byMenu.id]);
+  await ctx.waitFor(`!!${card(byMenu.id)}?.classList.contains('inprio')`, { what: 'two pinned' });
+  await ctx.settle();
+  const pinnedAt = await move(byMenu.id, 1);
+
+  await altClick(pinnedAt.x, pinnedAt.y);
+
+  await ctx.waitFor(`!!document.querySelector('#slist > .gundo[data-undo=${sid(byMenu.id)}]') && !${card(byMenu.id)}`, {
+    what: 'the pinned one’s line',
+  });
+
+  out.pinnedLine = await ctx.evaluate(
+    `document.querySelector('#slist > .gundo[data-undo=${sid(byMenu.id)}]').previousElementSibling?.dataset.id`,
+  );
+
+  ctx.assert.equal(out.pinnedLine, doneChat.id, 'under the pinned card over it');
+  await ctx.evaluate(`document.querySelector('#slist > .gundo[data-undo=${sid(byMenu.id)}] button').click()`);
+  await ctx.waitFor(`!!${card(byMenu.id)}?.classList.contains('inprio')`, { what: 'back, and pinned still' });
+  await pin([]);
+  await ctx.waitFor(`!document.querySelector('#slist > .card.inprio')`, { what: 'none pinned' });
+  await ctx.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 800, y: 500, modifiers: 0 });
+  await ctx.settle();
 
   // ---- a chat asking: no button until ⌥, and the ✕ asks once more, saying what it ends ----
   const asker = spawn('sleep', ['120'], { stdio: 'ignore' });

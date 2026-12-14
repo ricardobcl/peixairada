@@ -107,24 +107,32 @@ function afterStroke(mark, go) {
   setTimeout(once, TICK_MAX_MS);
 }
 
-// ---- a tick's place says Done · Undo (2026-12-12) -----------------------------------------------------------------
-// The tick is the server's at once, but what it ends — the chat's claude, its drawer — waits out the line (`hold`), so
+// ---- a tick's place says Done · Undo (2026-12-12), a delete's Deleted · Undo (2026-12-14) -------------------------
+// Either is the server's at once, but what it ends — the chat's claude, its drawer — waits out the line (`hold`), so
 // Undo gives back the chat as it was, still running.
 const UNDO_MS = 4000;
 const tickUndos = new Map(); // chat → the cards it stood between, whether it was the open one and what was opened for it, its timer
 
-/** Where a chat being ticked stands, kept for its line; how long the server holds off its ends — none in Space, or for
- *  a pinned card, which stays where it is, dimmed.
- *  @param {string} id @param {{ open: boolean, next: string | null }} how — `next` filled in once the move is made */
+/** Where a chat being ticked or deleted stands, kept for its line; how long the server holds off its ends — none in
+ *  Space, where no card shows it, or for a pinned card ticked, which stays where it is, dimmed.
+ *  @param {string} id
+ *  @param {{ open: boolean, next: string | null, gone?: { done: boolean } }} how — `next` filled in once the move is
+ *    made; `gone`: deleted, and whether it was ticked */
 function undoHold(id, how) {
   if (prefs.space) return 0;
 
   const card = document.querySelector(`#slist > .card[data-id="${CSS.escape(id)}"]`);
 
-  if (!card || card.classList.contains('inprio')) return 0;
+  if (!card || (card.classList.contains('inprio') && !how.gone)) return 0;
+
+  let last = false; // the last of its lane: the next card is another's, under its own head
 
   const near = step => {
-    for (let el = card[step]; el; el = el[step]) if (el.matches('.card[data-id]')) return el.dataset.id;
+    for (let el = card[step]; el; el = el[step]) {
+      if (el.matches('.card[data-id]')) return el.dataset.id;
+      if (step === 'nextElementSibling' && el.matches('.lane')) last = true;
+    }
+
     return null;
   };
 
@@ -133,6 +141,7 @@ function undoHold(id, how) {
   tickUndos.set(id, {
     before: near('nextElementSibling'),
     after: near('previousElementSibling'),
+    last,
     how,
     timer: setTimeout(() => {
       tickUndos.delete(id);
@@ -143,23 +152,28 @@ function undoHold(id, how) {
   return UNDO_MS;
 }
 
-/** The list's items, with a line where each chat just ticked stood — once the server has it done, so never both; where
- *  neither neighbour is left (the only card, a query's one match), at the top. */
+/** The list's items, with a line where each chat just ticked or deleted stood — once the server has it so, never both;
+ *  where neither neighbour is left (the only card, a query's one match), at the top. */
 function undoRows(items) {
   for (const [id, undo] of tickUndos) {
     const session = state.sessions.get(id);
 
-    if (!session?.done) continue;
+    const { gone } = undo.how;
+
+    if (gone ? !session?.removed : !session?.done || session.removed) continue;
 
     const next = items.findIndex(item => item.id === undo.before);
     const prev = items.findIndex(item => item.id === undo.after);
     let index = next >= 0 ? next : prev >= 0 ? prev + 1 : 0;
 
-    if (next >= 0 && items[index - 1]?.key?.startsWith('day:')) index--; // over the next card's day, not under it
+    if (next >= 0 && undo.last) {
+      while (index > 0 && !items[index - 1].id) index--;
+    } // at its own lane's end, not under the next one's head
+    else if (next >= 0 && items[index - 1]?.key?.startsWith('day:')) index--; // over the next card's day, not under it
 
     items.splice(index, 0, {
       key: `undo:${id}`,
-      html: `<div class="gsep gundo" data-undo="${esc(id)}" role="status"><i aria-hidden="true"></i><span><b>Done</b>${esc(session.title || '')}</span><button type="button">Undo</button></div>`,
+      html: `<div class="gsep gundo${gone ? ' gone' : ''}" data-undo="${esc(id)}" role="status"><i aria-hidden="true"></i><span><b>${gone ? 'Deleted' : 'Done'}</b>${esc(session.title || '')}</span><button type="button">Undo</button></div>`,
     });
   }
 }
@@ -175,15 +189,32 @@ $('#slist').addEventListener(
 
     const id = undo.dataset.undo;
     const was = tickUndos.get(id);
+    const reopen = () => was?.how.open && state.current === was.how.next && openSession(id); // back to it, unless you have gone elsewhere since
 
     clearTimeout(was?.timer);
+    if (was?.how.gone) return void undelete(id, was.how.gone, reopen);
     tickUndos.delete(id);
     tickDone(id, false, undo);
-    if (was?.how.open && state.current === was.how.next) openSession(id); // back to it, unless you have gone elsewhere since
+    reopen();
     renderBoard();
   },
   true,
 );
+
+/** A delete taken back: the line stays till the server has put the chat back, and its card comes as the line goes. */
+async function undelete(id, gone, reopen) {
+  const back = await restoreChat(id);
+  const session = state.sessions.get(id);
+
+  tickUndos.delete(id);
+
+  if (back && session) {
+    Object.assign(session, { removed: false, done: gone.done }); // the push that says so is a moment behind
+    reopen();
+  }
+
+  renderBoard();
+}
 
 // Delete from the board (2026-11-04; ⌥-click on any card's button, a card's menu, ···, the launcher): whatever the chat is
 // doing, its claude ended, its transcript left where it is. What it would interrupt asks once more, as a watching chat's ✓
@@ -230,12 +261,18 @@ function removeChat(id, anchor, mark = null) {
   if (!removeGate(id, mark || anchor)) return;
 
   const go = () => {
-    if (id === state.current) {
+    const open = id === state.current;
+    const how = { open, next: null, gone: { done: !!state.sessions.get(id)?.done } };
+    const hold = undoHold(id, how); // asked while its card still stands, as a tick's
+
+    if (open) {
       if (prefs.space) leaveChat();
       else moveOn(id);
     } // Space: nothing to move on to, the chat leaves
 
-    api('POST', `/api/sessions/${id}/remove`, {}).catch(err =>
+    how.next = open ? state.current : null;
+
+    api('POST', `/api/sessions/${id}/remove`, hold ? { hold } : {}).catch(err =>
       note(anchor?.isConnected ? anchor : $('#shead'), `Could not delete it: ${err.message}`, true),
     );
   };
@@ -248,9 +285,18 @@ function removeChat(id, anchor, mark = null) {
   afterStroke(mark, go);
 }
 
+/** A chat whose delete could not end what runs in it, said once its hold was over: it is back on the board. */
+const removeFailed = ({ id, error }) =>
+  note($('#shead'), `Could not delete “${state.sessions.get(id)?.title || 'a chat'}”: ${error}`, true);
+
+/** Whether the server put it back. */
 const restoreChat = id =>
-  api('POST', `/api/sessions/${id}/remove`, { undo: true }).catch(err =>
-    note($('#shead'), `Could not put it back: ${err.message}`, true),
+  api('POST', `/api/sessions/${id}/remove`, { undo: true }).then(
+    () => true,
+    err => {
+      note($('#shead'), `Could not put it back: ${err.message}`, true);
+      return false;
+    },
   );
 
 // ⌥ held (2026-10-11): a card's button under the pointer shows delete's ✕ (2026-11-04). Off the keys, and off the pointer's own

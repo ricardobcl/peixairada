@@ -26,6 +26,7 @@ import {
   chatLooks,
   doneMarks,
   driftAcks,
+  dropRemoveHold,
   favChats,
   forGoodMarks,
   forgotten,
@@ -41,6 +42,7 @@ import {
   prLogs,
   putBackOnBoard,
   removedMarks,
+  removeHolds,
   removing,
   saveState,
   seen,
@@ -185,12 +187,19 @@ function lookIcon(text) {
     : first;
 }
 
-/** What is done to a chat from the board: a file attached, its title, done, deleted, folded, seen, its drift known,
- *  starred, muted, snoozed, a round let go, its PRs' ledgers, a PR taken off. */
-// What a tick ends: the chat's drawers and its claude wherever it lives.
-const DONE_HOLD_MAX = 10_000;
+// A tick or a delete that can be taken back (2026-12-12; a delete too, 2026-12-14): `hold`, ms, is how long what it ends
+// waits for the Undo.
+const HOLD_MAX = 10_000;
+const holdOf = body => Math.min(Math.max(Number(body.hold) || 0, 0), HOLD_MAX);
 const doneHolds = new Map(); // chat → the timer of a tick whose ending is held back
 
+/** A tick's hold let go; whether there was one. */
+function dropDoneHold(id) {
+  clearTimeout(doneHolds.get(id));
+  return doneHolds.delete(id);
+}
+
+/** What a tick ends: the chat's drawers and its claude wherever it lives. */
 function endDone(session) {
   for (const term of terms.values()) if (term.sessionId === session.id && term.exited === null) killTerm(term);
 
@@ -199,6 +208,85 @@ function endDone(session) {
   }
 }
 
+/** A deleted chat's claudes and drawers ended, and its mark again once they have; why it could not be, when it could not. */
+async function endRemoved(session) {
+  const { id } = session;
+  const mine = [...terms.values()].filter(term => term.sessionId === id && term.exited === null);
+
+  for (const term of mine) killTerm(term);
+
+  const ended = session.alive
+    ? await Promise.all([session.live, ...session.rivals].filter(entry => entry?.pid).map(endClaude))
+    : [];
+
+  const vim = mine.filter(term => term.editor);
+
+  for (let attempt = 0; attempt < 20 && vim.some(term => term.exited === null); attempt++) {
+    await new Promise(resolve => setTimeout(resolve, 100));
+  }
+
+  loadRegistry();
+  if (!removing.delete(id)) return null; // put back while it was ending: its card stays
+  const now = sessions.get(id) || session; // a re-read meanwhile replaces it
+
+  const stuck =
+    ended.find(result => !result.ok && result.code !== 409)?.error ||
+    (now.alive && `pid ${now.live?.pid} is still running`) ||
+    (vim.some(term => term.exited === null) && 'vim has unsaved work: save or quit it first');
+
+  if (stuck) {
+    putBackOnBoard(now);
+    return stuck;
+  }
+
+  markRemoved(now);
+
+  if (snoozed[id]) {
+    delete snoozed[id];
+    armSnoozes();
+  } // gone, it is neither put away nor at the top (2026-11-24, round XXX)
+
+  if (priority.includes(id)) {
+    setPriority(priority.filter(other => other !== id));
+    broadcast('priority', { priority });
+  }
+
+  saveState();
+  schedulePush(now);
+  return null;
+}
+
+/** A delete's hold is over: ended now, unless the chat is back, by a tick or an untick (its marks say so) or a word of
+ *  yours in it. Nobody waits for the answer any more, so a failure is every page's to say. */
+async function endHeldRemove(id) {
+  const session = sessions.get(id);
+
+  dropRemoveHold(id);
+
+  if (!session || !removedMarks[id] || removedMarks[id] !== doneMarks[id]) return void removing.delete(id);
+  if (String(session.lastUserAt || '') > removedMarks[id]) return putBackOnBoard(session);
+
+  const stuck = await endRemoved(session);
+
+  if (stuck) broadcast('removefail', { id, error: stuck });
+}
+
+/** A delete taken back. Within its hold the chat is as it was, its ticks too; after it, a chat with no tick. */
+function takeBackRemove(session) {
+  const { id } = session;
+  const was = removeHolds.get(id)?.was;
+
+  if (!removedMarks[id]) return; // on the board already
+  putBackOnBoard(session);
+  if (!was?.done) return;
+  doneMarks[id] = was.done;
+  if (was.forGood) forGoodMarks[id] = was.forGood;
+  saveState();
+  if (was.ending && isDone(session)) endDone(session); // deleted within its tick's hold: that tick stands, and ends it
+}
+
+/** What is done to a chat from the board: a file attached, its title, done, deleted, folded, seen, its drift known,
+ *  starred, muted, snoozed, a round let go, its PRs' ledgers, a PR taken off. */
 export async function chatActionRoutes(req, res, url, path) {
   let match;
 
@@ -366,12 +454,11 @@ export async function chatActionRoutes(req, res, url, path) {
 
       // Done means done: the claude behind it stops too (2026-09-20) — the drawer's, and one live elsewhere (SIGTERM,
       // as closing that terminal would; a VS Code tab goes dead). Not awaited: the registry notices on its own.
-      // A tick that can be taken back (2026-12-12; `hold`, ms, DONE_HOLD_MAX at most): done at once, but nothing is
-      // ended till the hold is over — and not then if it was unticked, ticked again or spoken to meanwhile.
-      const hold = Math.min(Math.max(Number(body.hold) || 0, 0), DONE_HOLD_MAX);
+      // Held (`hold`), it is done at once, but nothing is ended till the hold is over — and not then if it was unticked,
+      // ticked again or spoken to meanwhile.
+      const hold = holdOf(body);
 
-      clearTimeout(doneHolds.get(session.id));
-      doneHolds.delete(session.id);
+      dropDoneHold(session.id);
 
       if (hold) {
         const id = session.id;
@@ -387,8 +474,7 @@ export async function chatActionRoutes(req, res, url, path) {
         );
       } else endDone(session);
     } else {
-      clearTimeout(doneHolds.get(session.id));
-      doneHolds.delete(session.id);
+      dropDoneHold(session.id);
       delete doneMarks[session.id];
       delete forGoodMarks[session.id];
     }
@@ -404,62 +490,46 @@ export async function chatActionRoutes(req, res, url, path) {
   // Delete from the board (2026-11-04; ⌥-click on any card's button, its menus): whatever the chat is doing. Its claudes and
   // drawers end, as Done's do but awaited; the mark again once they have, since what an ending writes is dated before that.
   // The transcript stays, and `{undo}` is the way back. Vim is asked to quit, and with unsaved work the chat stays.
+  // Held (`hold`), it is off the board at once and everything in it runs on till the hold is over.
   if (req.method === 'POST' && (match = path.match(/^\/api\/sessions\/([\w-]+)\/remove$/))) {
     const session = sessions.get(match[1]);
 
     if (!session) return json(res, 404, { error: 'unknown session' });
 
-    if ((await jsonBody(req)).undo === true) {
-      putBackOnBoard(session);
+    const body = await jsonBody(req);
+
+    if (body.undo === true) {
+      takeBackRemove(session);
       return json(res, 200, { ok: true, removed: false });
     }
 
-    markRemoved(session);
-    removing.add(session.id);
-    saveState();
-    schedulePush(session);
-    const mine = [...terms.values()].filter(term => term.sessionId === session.id && term.exited === null);
+    const { id } = session;
 
-    for (const term of mine) killTerm(term);
+    // as it stood, for {undo}: deleted already, the first delete's word for it; a tick's own hold is this one's now
+    const held = dropRemoveHold(id);
 
-    const ended = session.alive
-      ? await Promise.all([session.live, ...session.rivals].filter(entry => entry?.pid).map(endClaude))
-      : [];
-
-    const vim = mine.filter(term => term.editor);
-
-    for (let attempt = 0; attempt < 20 && vim.some(term => term.exited === null); attempt++) {
-      await new Promise(resolve => setTimeout(resolve, 100));
-    }
-
-    loadRegistry();
-    removing.delete(session.id);
-
-    const stuck =
-      ended.find(result => !result.ok && result.code !== 409)?.error ||
-      (session.alive && `pid ${session.live?.pid} is still running`) ||
-      (vim.some(term => term.exited === null) && 'vim has unsaved work: save or quit it first');
-
-    if (stuck) {
-      putBackOnBoard(session);
-      return json(res, 409, { error: stuck });
-    }
+    const was = isRemoved(session)
+      ? held?.was || {}
+      : { done: doneMarks[id], forGood: forGoodMarks[id], ending: dropDoneHold(id) };
 
     markRemoved(session);
-
-    if (snoozed[session.id]) {
-      delete snoozed[session.id];
-      armSnoozes();
-    } // gone, it is neither put away nor at the top (2026-11-24, round XXX)
-
-    if (priority.includes(session.id)) {
-      setPriority(priority.filter(id => id !== session.id));
-      broadcast('priority', { priority });
-    }
-
+    removing.add(id);
     saveState();
     schedulePush(session);
-    return json(res, 200, { ok: true, removed: isRemoved(session) });
+
+    const hold = holdOf(body);
+
+    if (hold) {
+      const end = () =>
+        endHeldRemove(id).catch(error => console.error(`[peixairada] a deleted chat not ended: ${error.message}`));
+
+      removeHolds.set(id, { was, timer: setTimeout(end, hold).unref() });
+      return json(res, 200, { ok: true, removed: true });
+    }
+
+    const stuck = await endRemoved(session);
+
+    return stuck ? json(res, 409, { error: stuck }) : json(res, 200, { ok: true, removed: isRemoved(session) });
   }
 
   if (req.method === 'POST' && (match = path.match(/^\/api\/sessions\/([\w-]+)\/fold$/))) {

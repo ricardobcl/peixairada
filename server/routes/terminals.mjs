@@ -9,7 +9,7 @@ import { addLink, placeholder } from '../links.mjs';
 import { loadRegistry } from '../registry.mjs';
 import { broadcast, schedulePush } from '../sse.mjs';
 import { boardConfig, tildePath } from '../setup.mjs';
-import { putBackOnBoard, removedMarks, removing, sessions } from '../state.mjs';
+import { putBackOnBoard, removedMarks, removeHolds, removing, sessions } from '../state.mjs';
 import { AGENT_NAME, agentsFor } from '../agents/library.mjs';
 import { claudeTrusts, launchersFor, TASK_NAME, taskfileOf } from '../terminals/launchers.mjs';
 import { killTerm, spawnOnce, spawnTerm } from '../terminals/spawn.mjs';
@@ -212,7 +212,7 @@ export async function terminalRoutes(req, res, url, path) {
     const body = await jsonBody(req);
     const prompt = typeof body.prompt === 'string' && body.prompt.trim() ? body.prompt : null;
 
-    if (removedMarks[session.id] && !removing.has(session.id)) putBackOnBoard(session); // resumed from where ⌥⌘K found it (2026-11-04)
+    if (removedMarks[session.id] && (!removing.has(session.id) || removeHolds.has(session.id))) putBackOnBoard(session); // resumed from where ⌥⌘K found it (2026-11-04)
     const have = termOf(session);
 
     if (have && have.exited === null) return json(res, 200, { terminal: termSummary(have), prompted: false });

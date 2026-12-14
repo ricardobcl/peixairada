@@ -292,3 +292,112 @@ test(
     }
   },
 );
+
+test(
+  'held, a delete can be taken back: nothing in it ends till the hold is over, and {undo} gives back the chat as it was',
+  { timeout: 60_000 },
+  async () => {
+    const fx = defaultFixture(tmpDir('peix-fx-'), { cwdA: process.cwd(), cwdB: tmpdir() });
+    const [first, second] = fx.chats;
+    const srv = await startTestServer({ claudeDir: fx.dir, fake: true });
+    const remove = (chat, body) => srv.post(`api/sessions/${chat.id}/remove`, body);
+    const past = ms => new Promise(resolve => setTimeout(resolve, ms));
+
+    const marks = async chat =>
+      (({ removed, done, forGood, alive }) => ({ removed, done, forGood, alive }))(await chatOf(srv, chat.id));
+
+    try {
+      // a chat with its drawer up: off the board at once, its claude running on; taken back, it was never ended
+      assert.equal((await srv.post(`api/sessions/${second.id}/terminal`, { cols: 90, rows: 24 })).status, 201);
+      await waitFor(async () => (await chatOf(srv, second.id))?.alive, { what: 'the drawer up' });
+      const { pid } = (await chatOf(srv, second.id)).live;
+
+      assert.deepEqual((await remove(second, { hold: 1500 })).body, { ok: true, removed: true });
+      assert.deepEqual(await marks(second), { removed: true, done: true, forGood: true, alive: true });
+      await remove(second, { undo: true });
+      assert.deepEqual(await marks(second), { removed: false, done: false, forGood: false, alive: true });
+      await past(2500);
+      assert.ok(process.kill(pid, 0), 'its claude never ended');
+      assert.equal((await chatOf(srv, second.id)).removed, false);
+
+      // what its claude writes in the hold does not bring it back; once over, the claude ends
+      await remove(second, { hold: 1500 });
+
+      appendFileSync(
+        second.file,
+        `${JSON.stringify({
+          parentUuid: null,
+          isSidechain: false,
+          type: 'assistant',
+          uuid: randomUUID(),
+          timestamp: new Date(Date.now() + 500).toISOString(),
+          cwd: second.cwd,
+          sessionId: second.id,
+          message: { role: 'assistant', content: [{ type: 'text', text: 'still at it' }], stop_reason: 'end_turn' },
+        })}\n`,
+      );
+
+      await waitFor(async () => (await chatOf(srv, second.id)).lastReply?.includes('still at it'), {
+        what: 'its last words read',
+      });
+
+      assert.equal((await chatOf(srv, second.id)).removed, true, 'still off the board');
+      await waitFor(async () => !(await chatOf(srv, second.id)).alive, { what: 'its claude ended, the hold over' });
+      assert.equal((await chatOf(srv, second.id)).removed, true);
+      assert.throws(() => process.kill(pid, 0), 'gone');
+
+      // a done chat taken back is done still; past the hold, put back with no tick as ever
+      await srv.post(`api/sessions/${first.id}/done`, { done: true });
+      await remove(first, { hold: 5000 });
+      await remove(first, { undo: true });
+      assert.deepEqual(await marks(first), { removed: false, done: true, forGood: false, alive: false });
+      await remove(first, { undo: true });
+      assert.equal((await chatOf(srv, first.id)).done, true, 'taken back twice, the same');
+
+      // a word in it before the hold is over: back, as any word brings it
+      await remove(first, { hold: 1500 });
+      word(first);
+      await waitFor(async () => !(await chatOf(srv, first.id)).removed, { what: 'a word bringing it back' });
+
+      // resumed within the hold: back at once, and the claude it started is left alone when the hold would have ended
+      await remove(first, { hold: 1500 });
+      assert.equal((await srv.post(`api/sessions/${first.id}/terminal`, { cols: 90, rows: 24 })).status, 201);
+      assert.equal((await chatOf(srv, first.id)).removed, false);
+      await waitFor(async () => (await chatOf(srv, first.id)).alive, { what: 'resumed' });
+      await past(2000);
+      assert.equal((await chatOf(srv, first.id)).alive, true, 'left running');
+    } finally {
+      await srv.stop();
+    }
+  },
+);
+
+test(
+  'held, then vim has unsaved work: the chat is back once the hold is over, and the pages are told why',
+  { timeout: 40_000 },
+  async () => {
+    const fx = defaultFixture(tmpDir('peix-fx-'), { cwdA: process.cwd(), cwdB: tmpdir() });
+    const chat = fx.chats[1];
+    const srv = await startTestServer({ claudeDir: fx.dir, fake: true, env: { FAKE_VIM_DIRTY: '1' } });
+    const stream = new AbortController();
+    let said = '';
+
+    try {
+      const vim = await srv.post(`api/sessions/${chat.id}/shell`, { cols: 90, rows: 24, vim: true, dir: chat.cwd });
+
+      assert.ok(vim.status < 300, JSON.stringify(vim.body));
+      const events = await fetch(`${srv.url}events?key=${srv.key}`, { signal: stream.signal });
+
+      (async () => {
+        for await (const chunk of events.body) said += Buffer.from(chunk).toString();
+      })().catch(() => {}); // aborted below
+
+      assert.equal((await srv.post(`api/sessions/${chat.id}/remove`, { hold: 300 })).status, 200);
+      await waitFor(() => /event: removefail\ndata: .*vim has unsaved work/.test(said), { what: 'the pages told' });
+      assert.equal((await chatOf(srv, chat.id)).removed, false, 'back on the board');
+    } finally {
+      stream.abort();
+      await srv.stop();
+    }
+  },
+);

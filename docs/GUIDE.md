@@ -81,7 +81,7 @@ setup file, and how the pictures are made.
   Its tickets are dots after them, and the git mark beside them says how many PRs there are and shows them in the
   properties (as rows under the header where the properties are put away, or the window has no room for them).
   A day after a PR merges or closes it leaves the squares for the end of that list, folded under *Merged and closed*;
-  a chat with none open keeps its newest square. Settings › Chat list can put them away at once, or keep them. ⌥-click a card's ✓ or ↩ (any card, with ⌥ held at work too) to delete it from the board: its claude ends, the transcript stays, and ⌥⌘K, typed, finds it again. *Done for good* in ··· or its right-click menu keeps a chat in Done with its PRs silent.
+  a chat with none open keeps its newest square. Settings › Chat list can put them away at once, or keep them. ⌥-click a card's ✓ or ↩ (any card, with ⌥ held at work too) to delete it from the board: its claude ends, the transcript stays, and ⌥⌘K, typed, finds it again. Ticked or deleted, its place in the list offers *Undo* for four seconds, and its claude runs on till then. *Done for good* in ··· or its right-click menu keeps a chat in Done with its PRs silent.
   Where you name in one chat a PR another chat
   opened and the chat does nothing to it, the board cannot tell work from a reference and leaves it hollow: Settings ›
   PRs can let Haiku read that message and the reply after it and say which (off until you switch it on; once per chat
