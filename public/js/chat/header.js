@@ -248,6 +248,11 @@ function renderHead(session) {
   // The menu, one row per action: its mark, what it does, and its state or key on the right. The ids are the
   // buttons' own from when they sat in the row — the hotkeys and the harness reach them by those.
   const menuHtml = [
+    // ＋ and the layout, rows here while the row has no room for them (fitHeadPrs, .hfoldrow)
+    isSplit(session)
+      ? ''
+      : `<button class="hmi hfoldrow" id="plusRow" aria-haspopup="menu" title="A new tab — every kind the chat can open, each with its key">${ICON.plus}<span class="lbl">A new tab…</span><span class="k"></span></button>`,
+    `<button class="hmi hfoldrow" id="layRow" aria-haspopup="menu" title="One pane, side by side or stacked">${LAY[layOf(session)]}<span class="lbl">Layout…</span><span class="k"></span></button>`,
     session.cwd && !loud
       ? `${termBtn('hmi')}<span class="lbl">${termWord}</span><span class="k">⌥⌘C</span></button>`
       : '',
@@ -431,6 +436,23 @@ function renderHead(session) {
     savePrefs();
     renderHead(session);
   };
+
+  /** @type {[string, (session: any, anchor: Element) => void][]} */
+  const lists = [
+    ['#plusRow', newTabMenu],
+    ['#layRow', layoutMenu],
+  ];
+
+  for (const [id, open] of lists) {
+    const row = $(id);
+
+    if (row) {
+      row.onclick = () => {
+        menu.close();
+        open(state.sessions.get(session.id) || session, $('#moreBtn'));
+      };
+    }
+  } // ＋'s and the layout's lists, from ··· while the row has no room for them
 
   const wb = $('#webBtn');
   const zb = $('#zedBtn');
@@ -647,13 +669,14 @@ const TITLE_ROOM = 160;
 // it. The chat list's head stays where it is while the list ends short of the housing; the chat header keeps its
 // title left of the housing and its chips and ··· right of it — the h2 given a width that ends NOTCH_PAD short of the
 // housing and a right margin that carries the next item NOTCH_PAD past it — while both sides have the room
-// (NOTCH_TITLE for the name and some title, NOTCH_TAIL for the chips and ···). What has not the room pads down by the
+// (NOTCH_TITLE for the name and some title, NOTCH_TAIL for the chips and the row's controls folded as far as they go:
+// Done's mark, ··· and the properties' switch, 2026-12-14). What has not the room pads down by the
 // strip instead (.npad), so nothing sits under the housing; a header wholly right of it lifts as it is. Run on every
 // header draw and every change of its size, since a resize moves the hole; nothing else on the page knows about the
 // fill.
 const NOTCH_PAD = 10;
 const NOTCH_TITLE = 220;
-const NOTCH_TAIL = 120;
+const NOTCH_TAIL = 200;
 
 // the housing has a tile's border round it, hugging it (tileNotch, 2026-10-11, later; the tiles' gap away before):
 // the row keeps clear of that too

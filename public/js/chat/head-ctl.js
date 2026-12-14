@@ -1,8 +1,9 @@
 // ---- the header's own controls (2026-12-14) ---------------------------------------------------------------------------
 // Every action of the open chat lived under ··· from 2026-09-24; since 2026-12-14 a few fixed ones stand in the row,
-// between its news and ···, in the same order whatever the chat's state: ＋ a new tab while the column is one pane,
-// the layout, ✓ Done; and after ···, last, the properties' switch, over their column. Borderless icons as ··· is; Done alone carries its word while the row has room. In the app
-// the header's bare ground is the title bar (BAR_BARE): each control is a button, so it takes its own press.
+// between its news and ···, in the same order whatever the chat's state: ＋ a new tab while the column is one pane, the
+// layout, ✓ Done; and after ···, last, the properties' switch, over their column. Borderless icons as ··· is; Done alone
+// carries its word while the row has room, and what gives way when it is short is fitHeadPrs's. In the app the
+// header's bare ground is the title bar (BAR_BARE): each control is a button, so it takes its own press.
 
 /** Why the chat cannot be ticked: at work — a turn, or a question to you — or nothing to tick yet; '' when it can. */
 function doneWhy(session) {
@@ -21,7 +22,7 @@ const BACK_GLYPH =
 /** ✓ Done, or ↩ Bring back on a done chat: the card's tick, in the row. Greyed while the chat is at work, saying why. */
 function doneCtl(session) {
   if (session.done) {
-    return `<button type="button" class="hctl hdone back" id="doneBtn" title="${esc(`Bring it back — untick it, as the card's ↩ · ${DONE_ALT}`)}">${BACK_GLYPH}${ICON.forget}<span class="hw">Bring back</span></button>`;
+    return `<button type="button" class="hctl hdone back" id="doneBtn" aria-label="Bring back" title="${esc(`Bring it back — untick it, as the card's ↩ · ${DONE_ALT}`)}">${BACK_GLYPH}${ICON.forget}<span class="hw">Bring back</span></button>`;
   }
 
   const why = doneWhy(session);
@@ -31,7 +32,7 @@ function doneCtl(session) {
     ? `${why} · ${DONE_ALT}`
     : `${ends ? `Tick it done — it ends its watch: ${ends}, so it asks once more` : 'Tick it done — it comes back on new activity'}; the next chat to do opens · ${DONE_ALT}`;
 
-  return `<button type="button" class="hctl hdone${why ? ' off' : ''}" id="doneBtn"${why ? ' aria-disabled="true"' : ''} title="${esc(tip)}">${ICON.tick}${ICON.forget}<span class="hw">Done</span></button>`;
+  return `<button type="button" class="hctl hdone${why ? ' off' : ''}" id="doneBtn" aria-label="Done"${why ? ' aria-disabled="true"' : ''} title="${esc(tip)}">${ICON.tick}${ICON.forget}<span class="hw">Done</span></button>`;
 }
 
 // ---- ＋, a new tab (2026-12-14): one short list of every kind the chat can open ----------------------------------------

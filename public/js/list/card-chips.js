@@ -1,12 +1,13 @@
-/** The chat header's: the step's word as a tag, then the PR that needs it most and why, the others counted — right of
- *  the title. Past HEAD_SQUARES PRs the counts by step say it for all of them (headMatrix), and this goes. */
+/** The chat header's: the step's word as a tag, then the PR that needs it most and why (.hwhy, the first to fold where
+ *  the properties say it: fitHeadPrs), the others counted — right of the title. Past HEAD_SQUARES PRs the counts by step
+ *  say it for all of them (headMatrix), and this goes. */
 function headMove(session) {
   const prs = needing(session);
 
   if (!prs.length || headCounts(session)) return '';
   const kind = stepK(prs[0]);
 
-  return `<span class="hmove" data-step="${kind}" title="${esc(moveTip(prs))}"><b class="ymove">${stepIcon(kind) || ICON.pr}${STEP_SAY[kind].toLowerCase()}</b><span class="q">${prLink(session, prs[0], { plain: true, full: true })} · ${esc(stepWhy(prs[0]))}</span>${prs.length > 1 ? `<span class="n">+${prs.length - 1}</span>` : ''}</span>`;
+  return `<span class="hmove" data-step="${kind}" title="${esc(moveTip(prs))}"><b class="ymove">${stepIcon(kind) || ICON.pr}${STEP_SAY[kind].toLowerCase()}</b><span class="q">${prLink(session, prs[0], { plain: true, full: true })}<span class="hwhy"> · ${esc(stepWhy(prs[0]))}</span></span>${prs.length > 1 ? `<span class="n">+${prs.length - 1}</span>` : ''}</span>`;
 }
 
 /** The branch moved under the chat (2026-10-13; the server's `drift`): the header's chip says what its checkout is on

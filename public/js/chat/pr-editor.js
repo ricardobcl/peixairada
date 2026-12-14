@@ -159,13 +159,19 @@ const TITLE_SHARE = 0.4; // the title keeps 40 % of the row at least (2026-10-12
 const HEAD_COLS = 12;
 const HEAD_ROWS = 3;
 
+// What gives way when the row is short (2026-12-14, the user's order), the title's room kept first as ever: the move's
+// reason, where the properties beside the chat say it; then Done's word; then ＋ and the layout, which become rows of ···
+// (.hctlfold) — no control ever vanishes; then, as before, the squares stack and the move's line, the changes' count
+// and the branch's move fold away. Where the properties do not say it, the reason is cut only once the controls gave
+// their room.
 function fitHeadPrs() {
   // no PRs, the row still folds (2026-10-13): the changes' count and the branch's move have no matrix to give way first
   const head = $('#shead');
   const matrix = head.querySelector(':scope > .tmx');
 
-  if (!matrix && !head.querySelector(':scope > :is(#diffBtn, .hdrift)')) return;
   for (const el of head.querySelectorAll(':scope > .hfold')) el.classList.remove('hfold'); // what the last fit put away
+  head.classList.remove('hnowhy', 'hnoword', 'hctlfold');
+  if (!head.querySelector(':scope > #moreBtn')) return $('#hmenu').classList.remove('ctlfold'); // home: nothing to fit
 
   // Every width in one layout, then the arithmetic (2026-09-27)
   const cs = getComputedStyle(head);
@@ -199,6 +205,19 @@ function fitHeadPrs() {
   const mv = head.querySelector('.hmove');
   const dr = head.querySelector('.hdrift');
   const mins = new Map([mv, dr].filter(Boolean).map(el => [el, shrunk(el)]));
+
+  // the controls' room, and the move's: its PR's label and its reason (its least is its tag and count)
+  const done = head.querySelector('#doneBtn .hw');
+
+  const doneSave = done
+    ? done.getBoundingClientRect().width + (parseFloat(getComputedStyle(done.parentElement).columnGap) || 0)
+    : 0;
+
+  const ctls = [...head.querySelectorAll(':scope > :is(#plusBtn, #layoutBtn)')];
+  const why = mv?.querySelector('.hwhy');
+  const whyWidth = why ? why.getBoundingClientRect().width : 0;
+  const label = mv ? (mv.querySelector('.q')?.scrollWidth || 0) - whyWidth : 0;
+  const beside = propsShown() && propsRoom(); // the properties beside the chat say the reason
 
   const least = el =>
     mins.has(el)
@@ -249,6 +268,17 @@ function fitHeadPrs() {
   // Too full for the number and three columns (2026-10-11): the move's line goes, then the changes' count — the card says the one, ··· has the
   // other — and last the branch's move, which the card's red branch still says (2026-10-13), so the row stays one line, ··· on it, whatever its width.
   const needed = matrix ? before + across(Math.min(3, Math.ceil(count / HEAD_ROWS))) : 0;
+  const inRows = matrix ? before + across(Math.min(HEAD_COLS, Math.ceil(count / HEAD_ROWS))) : 0; // its squares in three rows, none scrolled
+
+  // Short of room for the squares in three rows beside the rest at its least, the controls give way: Done's word, then
+  // ＋ and the layout (rows of ··· meanwhile) — and only then, as before, the news (`off`)
+  const short = () => room < inRows;
+  const noWord = !!done && short();
+
+  if (noWord) room += doneSave;
+  const ctlFold = ctls.length > 0 && short();
+
+  if (ctlFold) room += ctls.reduce((total, el) => total + el.getBoundingClientRect().width + gap, 0);
   const off = [];
 
   for (const el of [mv, head.querySelector('#diffBtn'), dr]) {
@@ -258,14 +288,11 @@ function fitHeadPrs() {
     }
   }
 
-  for (const el of off) el.classList.add('hfold');
-  for (const [el, width] of mins) el.style.setProperty('--hmin', `${Math.ceil(width)}px`);
-  if (!matrix) return;
-
+  // the squares: the fewest rows that fit, a row of HEAD_COLS at most; past that the box scrolls
   let rows = HEAD_ROWS;
   let cols = Math.ceil(count / HEAD_ROWS);
 
-  for (let rowCount = 1; rowCount <= HEAD_ROWS; rowCount++) {
+  for (let rowCount = 1; matrix && rowCount <= HEAD_ROWS; rowCount++) {
     const colCount = Math.ceil(count / rowCount);
 
     if (colCount <= HEAD_COLS && before + across(colCount) <= room) {
@@ -275,11 +302,48 @@ function fitHeadPrs() {
     }
   }
 
+  const scrolls = !!matrix && before + across(cols) > room;
+  const matrixWidth = !matrix ? 0 : scrolls ? Math.max(needed, Math.floor(room)) : before + across(cols);
+
+  // The move's reason where the properties beside the chat say it: folded whole, never cut, the first to give way. Cut is
+  // what flex makes of it: the row's free room shared among what grows — the title from its basis, the move's line and
+  // the rest from their least —, the line wanting its PR's label and its reason past its least.
+  let noWhy = false;
+
+  if (beside && why && mv && row.includes(mv) && !off.includes(mv)) {
+    const shown = row.filter(el => !off.includes(el) && !(ctlFold && ctls.includes(el)));
+    const growers = shown.filter(el => getComputedStyle(el).flexGrow !== '0');
+    const hole = head.classList.contains('hole');
+
+    const fixed =
+      shown.filter(el => !growers.includes(el)).reduce((total, el) => total + el.getBoundingClientRect().width, 0) -
+      (noWord ? doneSave : 0);
+
+    const free =
+      head.clientWidth -
+      parseFloat(cs.paddingLeft) -
+      parseFloat(cs.paddingRight) -
+      gap * (shown.length + (matrix ? 1 : 0)) -
+      (hole || head.classList.contains('tunder') ? title : TITLE_MIN) -
+      fixed -
+      matrixWidth -
+      growers.reduce((total, el) => total + least(el), 0);
+
+    noWhy = label + whyWidth > free / (growers.length + (hole ? 0 : 1));
+  }
+
+  // …then every write
+  for (const el of off) el.classList.add('hfold');
+  for (const [el, width] of mins) el.style.setProperty('--hmin', `${Math.ceil(width)}px`);
+  head.classList.toggle('hnowhy', noWhy);
+  head.classList.toggle('hnoword', noWord);
+  head.classList.toggle('hctlfold', ctlFold);
+  $('#hmenu').classList.toggle('ctlfold', ctlFold); // ＋ and the layout, rows of ··· meanwhile
+  if (!matrix) return;
   matrix.dataset.rows = rows;
   matrix.style.setProperty('--cols', cols);
-  if (before + across(cols) > room) {
-    matrix.style.setProperty('--mxw', `${Math.max(needed, Math.floor(room)) - before}px`);
-  } else matrix.style.removeProperty('--mxw');
+  if (scrolls) matrix.style.setProperty('--mxw', `${matrixWidth - before}px`);
+  else matrix.style.removeProperty('--mxw');
   squares.forEach((el, index) => el.classList.toggle('jw', index % cols === 0)); // a stack's line reaches back along its row, none at a row's start
   box.classList.remove('ovr');
   fadeSoon();

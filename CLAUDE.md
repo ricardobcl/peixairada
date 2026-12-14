@@ -25,7 +25,7 @@ its rule. Don't repeat what a file's head comment or a test already says.
   whole, as served (`scripts/typecheck-page.mjs`); `public/page.d.ts` declares the vendored globals. No
   `@ts-ignore`; `@ts-expect-error` only with its reason.
 * **No empty catch** (ESLint `no-empty`). Handle the error, or say in a comment why letting it go is safe.
-* **No one-letter names** (`_` and `$` aside). In these notes, `s` is a session, `t` a terminal, `g` a half and `e`
+* **No one-letter names** (`_` and `$` aside). Here `s` is a session, `t` a terminal, `g` a half and `e`
   an event or error.
 * **Parallel work goes in a worktree** (`scripts/worktree.sh`). `new <name>` makes `.claude/worktrees/<name>` on a new
   branch from the local main, with no node_modules (Node finds the checkout's). Land it on main by fast-forward, else
@@ -50,7 +50,7 @@ npm run shell  # the real shell on a throwaway server, checked by the window's p
 npm run perf  # the board's cost in WebKit, and the animation rules (≈40 s)
 npm run scenario -- scripts/scenarios/<name>.mjs  # a multi-step browser check on its own server
 npm run scenarios  # all, with a verdict (minutes); `-- drawer` narrows; `--shard i/n`; `-j N`, no gate
-node scripts/team-probe.mjs [min]  # a teammate's kind wrong in Space: the spawn calls and .meta.json there, read-only
+node scripts/team-probe.mjs [min]  # a teammate's kind wrong in Space: its spawn calls and .meta.json, read-only
 ```
 
 * **The server is a launchd agent run from the repo. The app adopts whatever answers on 7331.** Quitting or
@@ -318,10 +318,10 @@ node scripts/team-probe.mjs [min]  # a teammate's kind wrong in Space: the spawn
   (`wantsWhy`'s `loop`, counted with the replies). A chat's own loop is Keep it's draft (`keepDraft`). → `loops.mjs`
 * **A `title` is said in the board's box** (`#tip`, `tipParts`), off the element only under the pointer (`data-tip`;
   a test reads `dataset.tip ?? title`). → `tips.mjs`
-* **The chat header's row: its news, its controls (`head-ctl.js`), ···, the properties' switch.** A control is a
-  button, not bare drag ground (`BAR_BARE`); the rest are rows of `#hmenu`, a non-modal `<dialog>`, each
-  with its id (`.click()` works shut). At the notch all after the title is right of the housing (`layoutNotch`,
-  `NOTCH_TAIL`; a `Range` measures the title). → `head-menu.mjs`, `notch.mjs`
+* **The chat header's row: news, controls (`head-ctl.js`), ···, the properties' switch.** A control is a button,
+  not bare drag ground (`BAR_BARE`), and folds into ··· (`fitHeadPrs`), never away; the rest are rows of `#hmenu`, a
+  non-modal `<dialog>`, each with its id (`.click()` works shut). At the notch all past the title is right of the
+  housing (`layoutNotch`, `NOTCH_TAIL`; the title by a `Range`). → `head-menu.mjs`, `head-narrow.mjs`, `notch.mjs`
 * **A new main part of the page gets a tour step** (`TOUR`). → `tour.mjs`
 * **A settings row** is `.srow.set`; a disabled one is `.off` with the reason, never hidden. `data-kw` feeds search.
   → `settings-panes.mjs`
@@ -345,9 +345,9 @@ node scripts/team-probe.mjs [min]  # a teammate's kind wrong in Space: the spawn
 * **One clone per target folder** (`clones`); a spawn inside one waits until it is done; a failure removes what git
   left. A missing chat folder is cloned before the chat starts (`cloneFor`), and a gone worktree is recreated by its
   resume (`restoreTree`). → `folders.test.mjs`, `worktrees.test.mjs`
-* **In the app the pane is a native view over the chat column**; `installHotkeyForwarder()` brings its keys to the
-  page. **An open dialog lowers the pane** (and `propsOver`): `repostPane()` goes beside every `showModal()` (`npm run
-  check` holds it). `postPane` posts only what differs.
+* **In the app the pane is a native view over the chat column**; `installHotkeyForwarder()` forwards its keys. **An
+  open dialog lowers the pane** (and `propsOver`): `repostPane()` goes beside every `showModal()` (`npm run check`).
+  `postPane` posts only what differs.
 * **The Dock badge and the page title count the chats asking plus new replies** (`wanting()`, `postState`).
 * **The page owns the tabs.** Keys: `chat`, `shell:<id>`, `gh:<url>` (`gh2:`…), `ide:<url>`, `new:<n>`. The shell
   loads a key's URL past its first colon. In a browser only chat and zsh tabs exist (`inApp`). → `pane-tabs.mjs`

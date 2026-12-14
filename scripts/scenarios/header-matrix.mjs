@@ -293,7 +293,18 @@ export default async function (ctx) {
   );
 
   assert.ok(out.sevenNarrow.rows > 1, 'more rows than the wide row asks');
-  assert.ok(out.sevenNarrow.title >= 100, `the title keeps its room: ${JSON.stringify(out.sevenNarrow)}`);
+  // the row's controls folded as far as they go — Done's mark, ···, the properties' switch, never gone (2026-12-14) —
+  // the title keeps what is left, some 80 px of it here
+  assert.ok(out.sevenNarrow.title >= 70, `the title keeps its room: ${JSON.stringify(out.sevenNarrow)}`);
+
+  assert.deepEqual(
+    await ctx.evaluate(
+      `[...document.querySelectorAll('#shead > button')].filter(b => b.getClientRects().length).map(b => b.id + (b.querySelector('.hw')?.getClientRects().length ? '+word' : ''))`,
+    ),
+    ['prToggle', 'doneBtn', 'moreBtn', 'propsBtn'],
+    'narrow: ＋ and the layout in ···, Done its mark alone, every control there',
+  );
+
   await ctx.shot('6-narrow', { x: 380 + rail, y: 0, width: 426, height: 70 });
   await width(1700);
   assert.equal((await look()).rows, 1, 'and wide again');

@@ -50,6 +50,8 @@ export default async function (ctx) {
   ctx.assert.deepEqual(
     out.menu.ids,
     [
+      'plusRow', // ＋ and the layout, shown here only while the row has no room for them (2026-12-14)
+      'layRow',
       'termBtn',
       'chgBtn',
       'tvBtn',
