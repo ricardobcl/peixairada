@@ -5,8 +5,9 @@
 // way; the open chat's card in a shut lane, ticked from its banner, opens the top card to do (2026-12-07); ✓ on the
 // last chat still to do goes home (2026-12-05); the card is Done with the tick, its POST held, before the server
 // knows, a push it sent before undoing nothing (2026-12-05, night); a tick the server refuses puts the card back, the
-// chat opened again from home (both 2026-12-05), a push for it come in between too (2026-12-07); and the ✓ clicked with
-// the pointer resting on it fills green at once, as the hover would otherwise have it (2026-12-05).
+// chat opened again from home (both 2026-12-05), a push for it come in between too (2026-12-07); the ✓ clicked with
+// the pointer resting on it fills green at once, as the hover would otherwise have it (2026-12-05); and the header's
+// ✓ Done moves on as the card's does, and on a done chat says Bring back and brings it back (2026-12-14).
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { makeFixture } from '../fixture.mjs';
@@ -371,6 +372,24 @@ export default async function (ctx) {
     { tk: true, hover: true, green: true, opacity: '1', color: 'rgb(255, 255, 255)' },
     'the ✓ under the pointer fills green, whole',
   );
+
+  // ---- the header's ✓ Done (2026-12-14): the card's tick, so the card below opens; on a done chat, Bring back ----
+  await ctx.server.post(`/api/sessions/${third.id}/done`, { done: false });
+  await ctx.waitFor(`!${byTitle('Third')}.classList.contains('done')`, { what: 'Third back to do' });
+  await ctx.openChat(first.id);
+  await ctx.settle();
+  out.headDone = await ctx.evaluate(`document.querySelector('#doneBtn').textContent`);
+  ctx.assert.equal(out.headDone, 'Done', 'the header says Done');
+  await ctx.evaluate(`document.querySelector('#doneBtn').click()`);
+  await ctx.waitFor(`window.peix.state().current === ${JSON.stringify(third.id)}`, { what: 'Third, below, open' });
+  await ctx.waitFor(`window.peix.session(${JSON.stringify(first.id)}).done`, { what: 'First done from the header' });
+  await ctx.openChat(first.id);
+  await ctx.waitFor(`document.querySelector('#doneBtn').textContent === 'Bring back'`, { what: 'Bring back' });
+  await ctx.shot('head-bring-back', { x: 380, y: 0, width: 1320, height: 60 });
+  await ctx.evaluate(`document.querySelector('#doneBtn').click()`);
+  await ctx.waitFor(`!window.peix.session(${JSON.stringify(first.id)}).done`, { what: 'First brought back' });
+  await ctx.waitFor(`document.querySelector('#doneBtn').textContent === 'Done'`, { what: 'the slot says Done again' });
+  ctx.assert.equal(await current(ctx), first.id, 'bringing it back moves nothing');
 
   return out;
 }

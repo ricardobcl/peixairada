@@ -192,9 +192,75 @@
   color: var(--muted);
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
 }
-/* Everything that was a button at the header's right lives under ··· (2026-09-24): the title, the PRs, a running
-     task's chip and ··· are all the row holds. The one exception is the >_ button while it has something to say — armed
-     to take a chat over ("sure?") or failed — because a warning under a fold is not a warning. */
+/* The row's right end (2026-12-14; everything there lived under ··· from 2026-09-24): the chat's news — its PRs, its
+     changes, a running task — then a few fixed controls, the same in every state, and ···. Borderless icons, as ··· is;
+     Done alone carries its word while there is room. The >_ button comes into the row only while it has something to
+     say — armed to take a chat over ("sure?") or failed — because a warning under a fold is not a warning. */
+.shead .hctl {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 26px;
+  box-sizing: border-box;
+  margin: -2px 0;
+  padding: 0 6px;
+  border: 0;
+  border-radius: var(--r-3);
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  font-size: var(--fs-sm);
+  font-weight: 510;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.shead .hctl:hover,
+.shead .hctl.on {
+  color: var(--ink);
+  background: var(--inline-bg);
+}
+.shead .hctl .ic {
+  width: 15px;
+  height: 15px;
+}
+.shead .hctl .ic:is(.st, .tk) {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.shead .hctl .ic.tk {
+  stroke-width: 1.8;
+}
+/* Done greyed while the chat is at work (aria-disabled, so its tooltip still says why); ⌥ held over it, delete's ✕ and
+     its word, white on red — as the card's button */
+.shead .hctl.off {
+  opacity: 0.45;
+  cursor: default;
+}
+.shead .hctl.off:hover {
+  background: none;
+  color: var(--muted);
+}
+.shead .hdone .fx {
+  display: none;
+}
+:root[data-alt] .shead .hdone:hover {
+  opacity: 1;
+  color: #fff;
+  background: var(--needs);
+}
+:root[data-alt] .shead .hdone:hover .fx {
+  display: block;
+}
+:root[data-alt] .shead .hdone:hover :is(.ic:not(.fx), .hw) {
+  display: none;
+}
+:root[data-alt] .shead .hdone:hover::after {
+  content: 'Delete';
+}
 .shead .hmore {
   flex: none;
   display: inline-flex;

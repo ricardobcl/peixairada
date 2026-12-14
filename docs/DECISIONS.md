@@ -249,8 +249,10 @@ the repo.
 
 ## Standing decisions
 
+- (2026-12-14) Fixed controls stand in the chat header's row before ···, alike in every state: ✓ Done (*Bring back*
+  when done, greyed at work; no key). This reverses 2026-09-24 (all under ···).
 - (2026-12-14) Space is experimental and says so: its switch is on the rail, over the list's, marked by a flask and in
-  its name; Settings › Space's switch and ⌥⌘X stay. (Two days before, a button for it was decided against.)
+  its name; Settings › Space's switch and ⌥⌘X stay.
 - (2026-12-14) The people on the chats' PRs are faces in the status bar (gone for a day, with what the rail and the
   list's bar took over), folded behind GitHub's mark at first, beside + Filter's rows. They are the list's, as its
   bar is: a face narrows the list alone, and they are away while Space, Skills or Loops has its place.
@@ -441,7 +443,7 @@ the repo.
 - (2026-10-08) The Jira token never reaches the page.
 - (2026-10-01) Setup lives in `~/.config/peixairada/config.json`. Usage state stays in Application Support.
 - (2026-10-01) README screenshots come from a made-up board, never real chats.
-- (2026-09-29) Keyboard first: there is no ＋ button. Controls use fills, not grey borders.
+- (2026-09-29) Controls use fills, not grey borders.
 - (2026-09-27) Cards sort by the last word from either side. A tool call doesn't count; a PR coming round to you does.
 - (2026-09-27) Idle drawers are ended after 24 h.
 - (2026-09-27) ⌥⌘ chords act on the chat and are taken from the pane. Plain ⌘ acts on the halves. Keys are matched by

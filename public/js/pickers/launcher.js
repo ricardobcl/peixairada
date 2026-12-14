@@ -147,15 +147,18 @@ const actionRows = () => {
           ...(session.cwd
             ? [{ name: `Its folder in ${editor().name} — its own window`, sub: of, hint: '⌥⌘V', fn: hotEditorApp }]
             : []),
-          ...(canTick(session)
-            ? [
-                {
-                  name: watchEnds(session) ? `Tick it done — ends its watch: ${watchEnds(session)}` : 'Tick it done',
-                  sub: of,
-                  fn: () => tickDone(session.id, true, $('#shead')),
-                },
-              ]
-            : []),
+          // Done and Bring back, the header's slot (2026-12-14), as its words say them
+          ...(session.done
+            ? [{ name: 'Bring it back — untick it', sub: of, fn: () => tickDone(session.id, false, $('#shead')) }]
+            : canTick(session)
+              ? [
+                  {
+                    name: watchEnds(session) ? `Tick it done — ends its watch: ${watchEnds(session)}` : 'Tick it done',
+                    sub: of,
+                    fn: () => tickDone(session.id, true, $('#shead')),
+                  },
+                ]
+              : []),
           ...(canTick(session) && session.prs?.length && !session.forGood
             ? [
                 {

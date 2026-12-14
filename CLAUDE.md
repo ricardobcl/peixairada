@@ -190,9 +190,8 @@ node scripts/team-probe.mjs [min]  # a teammate's kind wrong in Space: the spawn
   whose markup is unchanged. An update that changes nothing touches nothing. A card's DOM edited by hand is lost at
   its next markup change.
 * **Stream updates draw once a frame** (`renderBoardSoon`). A click draws at once (`renderBoard`).
-* **A box redrawn on every update is written only when its markup changed** (`setHtml(el, html)`, `el._drawn`).
-  Anything that edits such a box in place must clear `_drawn`. The chat header works the same way (`renderHead`);
-  an in-place edit resets `drawn.head`.
+* **A box redrawn on every update is written only when its markup changed** (`setHtml(el, html)`, `el._drawn`; the
+  header's `drawn.head`). An edit in place clears it.
 * **Ages are `data-at`, never words in markup.** `fillAges(root)` fills them after each render and on a 30 s tick,
   so the clock never changes a card's html. `dayOf(ts)` is the one way to write a day.
 * **Counts are plain text in `.rn[data-rk]`** (`rn(key, count)`), so `setHtml` compares the same strings while a
@@ -319,8 +318,10 @@ node scripts/team-probe.mjs [min]  # a teammate's kind wrong in Space: the spawn
   (`wantsWhy`'s `loop`, counted with the replies). A chat's own loop is Keep it's draft (`keepDraft`). → `loops.mjs`
 * **A `title` is said in the board's box** (`#tip`, `tipParts`), off the element only under the pointer (`data-tip`;
   a test reads `dataset.tip ?? title`). → `tips.mjs`
-* **The chat header's buttons are rows of `#hmenu`**, a non-modal `<dialog>`. They keep their ids for the hotkeys and
-  the harness; `.click()` works on a closed menu. → `head-menu.mjs`
+* **The chat header's row is its news, its controls (`head-ctl.js`), then ···.** A control is a button, never the
+  app's drag ground (`BAR_BARE`); every other action is a row of `#hmenu`, a non-modal `<dialog>`, keeping its id
+  (`.click()` works shut). At the notch all after the title is right of the housing (`layoutNotch`, `NOTCH_TAIL`; a
+  `Range` measures the title). → `head-menu.mjs`, `notch.mjs`
 * **A new main part of the page gets a tour step** (`TOUR`). → `tour.mjs`
 * **A settings row** is `.srow.set`; a disabled one is `.off` with the reason, never hidden. `data-kw` feeds search.
   → `settings-panes.mjs`
@@ -334,8 +335,6 @@ node scripts/team-probe.mjs [min]  # a teammate's kind wrong in Space: the spawn
 * **A late answer acts on its own chat only.** → `late-answers.mjs`
 * **Plain ⌘ keys are in `CMDKEYS`.** `peixKey(code, mods)` returns whether the key was taken. Keys.swift's `cmdKeys`
   is the forwarder's copy, held by `npm run check`.
-* **`layoutNotch()` lays the top row around the notch.** Measure the title with a `Range`, never `scrollWidth`.
-  → `notch.mjs`
 * **A launcher switch clicks the settings' own checkbox** (`SWITCHES`) so its handler runs. → `launcher.mjs`
 * **Right-click menus never open on a text box, a terminal or the transcript's words.** → `context-menu.mjs`
 * **One press makes one chat**: while a step is answering, the picker ignores further presses (`pick.cloning`).

@@ -1,6 +1,7 @@
-// The chat header's ··· (2026-09-24). What this checks: the header row holds the title, the PR chips and ··· — no
-// button of its own; ··· opens a menu of the actions under it, right-aligned, with the buttons' own ids; a toggle
-// leaves it up with its new state; Esc, a click elsewhere and an action close it; a hotkey is not swallowed by it.
+// The chat header's ··· (2026-09-24). What this checks: the header row holds the title, the PR chips, its own few
+// controls (2026-12-14: Done) and ···; ··· opens a menu of the other actions, right-aligned, with the buttons' own ids;
+// a toggle leaves it up with its new state; Esc, a click elsewhere and an action close it; a hotkey is not swallowed by
+// it.
 export const meta = { server: true, fixture: 'auto' };
 
 export default async function (ctx) {
@@ -22,8 +23,8 @@ export default async function (ctx) {
 
   ctx.assert.deepEqual(
     out.row.buttons,
-    ['prToggle', 'moreBtn'],
-    "the PRs and ··· are the only buttons in the row (keeping the Mac awake is the status bar's, 2026-10-09)",
+    ['prToggle', 'doneBtn', 'moreBtn'],
+    "the PRs, the row's controls and ··· are its buttons (keeping the Mac awake is the status bar's, 2026-10-09)",
   );
 
   ctx.assert.deepEqual(out.row.more, { border: '0px', last: true }, '··· is borderless, and last');

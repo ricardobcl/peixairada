@@ -15,7 +15,7 @@ setup file, and how the pictures are made.
   word — ready, and idle (untouched for more than four days). Each lane's head wears its state's glyph and stays at the
   top while its lane scrolls under it; every row wears it too, and a reply you haven't read puts a dot
   on its corner and the title in bold till you open the chat. A turn that ended on an API error, the token limit or a refusal says *stopped*
-  and why on its card. *Done* is a tick you give — on the chat you have open it opens the next one to do, or the home once none is left — and there, the first chat to want you again opens by itself;
+  and why on its card. *Done* is a tick you give — on its card, or ✓ Done at the top of the open chat (*Bring back* there once it is done; greyed while it is at work) — and on the chat you have open it opens the next one to do, or the home once none is left — and there, the first chat to want you again opens by itself;
   on a watching chat it says what it would end and asks once more;
   Idle and Done start folded, and a click on any lane's head folds or opens it. **+ Filter** in the list's bar shows only
   the chats Claude answered since you last looked (*New replies*), only the pinned (*Pinned only*), or only those whose
