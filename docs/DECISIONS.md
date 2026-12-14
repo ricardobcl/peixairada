@@ -14,6 +14,7 @@ the repo.
 
 ## Open
 
+- (2026-12-14) The README's and guide's clips and stills predate PR steps; their words still say *your move*.
 - (2026-12-14) Loops' later recipes, as the proposal's picks left them (artifact 328NYJZXQcpCpFpZqcNdhG): Fix red CI,
   Review round, Ticket to chat, Flake hunter, Notes drift and Weekly digest, and the events they need (CI went red, a
   review, a ticket assigned, a merge to main). A loop runs on a cron or, for Asking while you're out, an ask.
