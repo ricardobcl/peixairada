@@ -18,40 +18,42 @@ const NEWS_STARS = [
   .map(([left, top]) => `<i class="st" style="left:${left}px;top:${top}px"></i>`)
   .join('');
 
+// Tabs and panes (2026-12-14; Space's four the first time, 2026-11-24): what a pointer can do with a chat's column now —
+// its ＋, its layout, a drag that says where it lands, a tab's menu in words —, each page a picture of the thing at work.
+// The last page's button opens ＋'s list of the chat open (its layout's, split), or closes with none open.
 const NEWS = {
-  id: 'space',
-  name: 'Space',
-  go: () => {
-    if (!prefs.space) spToggle();
-  },
-  goSay: 'Open Space',
+  id: 'panes',
+  name: 'Tabs and panes',
+  go: () => ($('#plusBtn') || $('#layoutBtn'))?.click(),
+  goSay: 'Show me ＋',
   pages: [
     {
-      title: 'Answer without opening the chat',
-      text: '<b>Space</b> (<kbd>⌥⌘X</kbd>) lays every chat out as a node, its agents round it. A node asking you rings red: click its pill and press a number — the answer reaches the chat, and you stay where you were.',
+      title: 'Everything a chat can open, in one list',
+      text: () =>
+        `<b>＋</b> at the right of a chat's header lists every kind of tab — a ${shName()}, its changes, its timeline, and in the app the editor, its PR and a web page —, each with its key, and a ${shName()} in a new pane beside or below. Split, each pane's strip has its own, and what it opens lands there.`,
       pic: () =>
-        `<div class="nn" data-st="ask" style="left:28px;top:64px"><b>Queue for invoice webhooks</b><small>billing-api</small></div><span class="npill q" style="left:46px;top:152px">? 3 answers</span>` +
-        `<div class="nbox" style="left:196px;top:44px;width:244px"><p class="q">Which queue should the invoice webhooks go on?</p><div class="o"><kbd>1</kbd>SQS</div><div class="o on"><kbd>2</kbd>Kafka topic — billing reads it</div><div class="o"><kbd>3</kbd>Postgres and a worker</div></div>`,
+        `<div class="nbar" style="left:236px;top:30px"><span>＋ ⌄</span><span>◫ ⌄</span><span class="go">✓ Done</span></div><div class="nbox" style="left:150px;top:68px;width:210px"><p class="q">A new tab</p><div class="o on"><kbd>⌥⌘T</kbd>A ${esc(shName())}</div><div class="o"><kbd>⌥⌘D</kbd>Changes</div><div class="o"><kbd>⌥⌘J</kbd>Timeline</div><div class="o"><kbd>⌘D</kbd>A ${esc(shName())} in a new pane beside</div></div>`,
     },
     {
-      title: 'Find what needs a look',
-      text: '<kbd>⌘F</kbd> in Space finds a chat by its words, and a word with a colon is a filter: <code>is:asking</code>, <code>pr:changes</code>, <code>@security</code> an agent’s type, <code>#storefront</code> a project.',
+      title: 'A picture of each layout',
+      text: () =>
+        'The layout control beside ＋ is the column as it stands: <b>One</b>, <b>Side by side</b> or <b>Stacked</b>, a click away, each with its key. The pane with the keys has a line in the chat’s colour on its strip; its fill button gives it the whole column, and <b>1 of 3 · Show all</b> brings the rest back.',
       pic: () =>
-        `<div class="nfind"><code>is:asking</code><code>pr:changes</code><span>retry</span><span class="n">1 of 14</span></div><div class="nn" data-st="ask" style="left:170px;top:112px"><b>Retry declined card payments</b><small>storefront</small></div>`,
+        `<div class="npane on" style="left:40px;top:50px;width:190px;height:130px"><div class="ns"><b>claude</b><span class="r">⤢ ＋⌄</span></div></div><div class="npane" style="left:236px;top:50px;width:190px;height:130px"><div class="ns"><b>${esc(shName())}</b><span class="r">⤢ ＋⌄</span></div></div><div class="nbox" style="left:268px;top:48px;width:150px"><p class="q">Layout</p><div class="o"><kbd>⌘0</kbd>One</div><div class="o on"><kbd>⌘2</kbd>Side by side</div><div class="o"><kbd>⌥⌘2</kbd>Stacked</div></div>`,
     },
     {
-      title: 'See where each PR stands',
-      text: 'A node’s PR pill counts its PRs still open. Point at it: each one’s review — <b>changes requested</b>, <b>approved</b>, threads left open — and which are at your move. A row opens the PR beside the chat.',
+      title: 'A tab says where it will land',
+      text: () =>
+        'Drag any tab: held a moment at a pane’s edge it says <b>Split right</b> — or left, above, below —, over another pane <b>Move here</b>. The grip at a strip’s left moves the whole pane. Settings › Terminal turns edge drops off.',
       pic: () =>
-        `<div class="nn" data-st="work" style="left:28px;top:66px"><b>Retry declined card payments</b><small>storefront</small></div><span class="npill" style="left:52px;top:154px">⎇ 2 PRs</span>` +
-        `<div class="nbox" style="left:190px;top:60px;width:256px"><div class="pr"><i></i><span><b>store#11</b> Retry declined cards</span><em class="chg">changes</em></div><div class="pr"><i></i><span><b>store#13</b> Backoff on 429s</span><em class="ok">approved</em></div></div>`,
+        `<div class="npane" style="left:40px;top:50px;width:390px;height:130px"><div class="ns"><b>claude</b><span>timeline</span></div></div><div class="ndrop" style="left:236px;top:77px;width:192px;height:102px">Split right</div><span class="npill" style="left:340px;top:150px">timeline</span>`,
     },
     {
-      title: 'Tidy up in one go',
-      text: '<kbd>⇧</kbd>-click the chats you are finished with — or <kbd>⇧</kbd> and the arrows — and the bar marks them <b>Done</b>, stars or mutes them all at once. <kbd>D</kbd> on one node does the same for it.',
+      title: 'A tab’s menu, in words',
+      text: () =>
+        `A right-click on a tab, or the control at its strip’s end: close it, move it to the other pane, split with it, fill the column, back to one pane — each with its key, and in ⌥⌘L too. A ${shName()} closed by mistake comes back: <b>Undo</b> is in its place for ten seconds.`,
       pic: () =>
-        `<div class="nn on" data-st="ready" style="left:48px;top:44px"><b>Product grid theme</b><small>storefront</small></div><div class="nn on" data-st="ready" style="left:206px;top:44px"><b>Write the retry docs</b><small>docs</small></div>` +
-        `<div class="nbar" style="left:104px;top:146px"><b style="padding:0 4px">2 chosen</b><span class="go">✓ Done</span><span>★</span><span>Mute</span></div>`,
+        `<div class="npane" style="left:40px;top:50px;width:390px;height:130px"><div class="ns"><b>claude</b><span class="nundo">${esc(shName())} closed · <b>Undo</b></span></div></div><div class="nbox" style="left:150px;top:86px;width:200px"><div class="o on">Close this tab<kbd style="margin-left:auto">⌘W</kbd></div><div class="o">Move to the other pane</div><div class="o">Split right with this tab</div><div class="o">Fill the column<kbd style="margin-left:auto">⇧⌘⏎</kbd></div></div>`,
     },
   ],
 };
@@ -186,7 +188,7 @@ function newsShow(pageIndex, keys = true) {
     : `New in ${NEWS.name} · ${news.i + 1} of ${pageCount}`;
 
   $('#newsTitle').textContent = pg.title;
-  $('#newsText').innerHTML = notes ? '' : pg.text;
+  $('#newsText').innerHTML = notes ? '' : typeof pg.text === 'function' ? pg.text() : pg.text;
   $('#newsText').hidden = notes;
   setHtml($('#newsMd'), notes ? md(pg.md).html : '');
   $('#newsMd').hidden = !notes;

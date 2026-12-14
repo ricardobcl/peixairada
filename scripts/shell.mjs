@@ -286,7 +286,7 @@ function startShell(bin, { port, home, space: inSpace }) {
 const PREFS = {
   toured: true,
   tvSeen: true,
-  newsSeen: ['space'],
+  newsSeen: ['space', 'panes'],
   lanesShut: [],
   skinFollow: true,
   cards: 'large',

@@ -504,7 +504,7 @@ or *key* to find a setting wherever it is):
 
 The sidebar's foot has the keyboard shortcuts and the tour.
 
-When the board learns something new, *What's new* shows it once, an example a page — Space's four the first time.
+When the board learns something new, *What's new* shows it once, an example a page — Space's four the first time, then four on tabs and panes.
 *Later* brings it back the next day; ⌥⌘L › What's new and the keys' sheet (?) open it whenever.
 
 The setup is a file of yours, `~/.config/peixairada/config.json` (`$XDG_CONFIG_HOME` moves it) — edit it by hand or

@@ -55,7 +55,7 @@ let seed = """
   window.PEIX_KEY = \((env["WK_KEY"] ?? "").debugDescription);
   window.__wkErrs = []; addEventListener('error', e => __wkErrs.push(String(e.message) + ' @' + e.lineno));
   addEventListener('unhandledrejection', e => __wkErrs.push('unhandled rejection: ' + String(e.reason)));
-  try { const k = 'peixairada-prefs', p = JSON.parse(localStorage.getItem(k) || '{}'); if (!('newsSeen' in p)) p.newsSeen = ['space']; Object.assign(p, \(env["WK_PREFS"] ?? "{}"));
+  try { const k = 'peixairada-prefs', p = JSON.parse(localStorage.getItem(k) || '{}'); if (!('newsSeen' in p)) p.newsSeen = ['space', 'panes']; Object.assign(p, \(env["WK_PREFS"] ?? "{}"));
     localStorage.setItem(k, JSON.stringify(p)); } catch { /* no storage, or prefs that do not read: the page starts from its own defaults */ }
   """
 

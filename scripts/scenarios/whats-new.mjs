@@ -1,5 +1,6 @@
-// What's new (2026-11-24): once the board is quiet, a dialog of four pages — each an example of Space, its picture that
-// example at work —; ← → and the dots move; the last page's button opens Space and the news is seen. Later closes it
+// What's new (2026-11-24; Tabs and panes since 2026-12-14, Space before): once the board is quiet, a dialog of four
+// pages — each an example, its picture that example at work —; ← → and the dots move; the last page's button opens
+// ＋'s list of the chat open, or closes with none, and the news is seen. Later closes it
 // until the next day, once; closed again, seen. The keys' sheet and ⌥⌘L open it again whenever. Opened by itself it
 // waits while a box or a terminal has the keys, and then puts them on the dialog, not on Next (2026-11-24, review).
 export const meta = { server: true, fixture: 'auto', prefs: { newsSeen: [], space: false } };
@@ -25,7 +26,7 @@ export default async function (ctx) {
 
   ctx.assert.deepEqual(
     [out.first.tag, out.first.title, out.first.next, out.first.back, out.first.later, out.first.dots],
-    ['New in Space · 1 of 4', 'Answer without opening the chat', 'Next', false, true, 4],
+    ['New in Tabs and panes · 1 of 4', 'Everything a chat can open, in one list', 'Next', false, true, 4],
   );
 
   ctx.assert.ok(out.first.pic > 7, 'a picture');
@@ -38,15 +39,15 @@ export default async function (ctx) {
 
   await ctx.shot('whats-new-1');
   await key('ArrowRight', 'ArrowRight', 39);
-  ctx.assert.equal((await page()).title, 'Find what needs a look', '→ the next page');
+  ctx.assert.equal((await page()).title, 'A picture of each layout', '→ the next page');
   await ctx.settle();
   await ctx.shot('whats-new-2');
   await ctx.evaluate(`document.querySelector('#newsDots button[data-i="2"]').click()`);
-  ctx.assert.equal((await page()).title, 'See where each PR stands', 'a dot: its page');
+  ctx.assert.equal((await page()).title, 'A tab says where it will land', 'a dot: its page');
   await ctx.settle();
   await ctx.shot('whats-new-3');
   await key('ArrowLeft', 'ArrowLeft', 37);
-  ctx.assert.equal((await page()).tag, 'New in Space · 2 of 4', '← back');
+  ctx.assert.equal((await page()).tag, 'New in Tabs and panes · 2 of 4', '← back');
 
   out.inView = await ctx.evaluate(
     `(r => r.top >= 0 && r.bottom <= innerHeight && r.left >= 0 && r.right <= innerWidth)(document.querySelector('#news').getBoundingClientRect())`,
@@ -81,7 +82,7 @@ export default async function (ctx) {
   ctx.assert.equal(await ctx.evaluate(`document.activeElement.id`), 'news', 'the keys on the dialog again');
   await ctx.evaluate(`document.querySelector('#newsX').click()`);
 
-  await ctx.waitFor(`!document.querySelector('#news').open && peix.prefs().newsSeen.includes('space')`, {
+  await ctx.waitFor(`!document.querySelector('#news').open && peix.prefs().newsSeen.includes('panes')`, {
     what: '×: seen',
   });
 
@@ -89,7 +90,9 @@ export default async function (ctx) {
   await ctx.sleep(2500);
   ctx.assert.equal(await open(), false, 'seen: never by itself again');
 
-  // asked for: from the keys' sheet; the last page opens Space
+  // asked for: from the keys' sheet, a chat open; the last page's button opens ＋'s list
+  await ctx.openChat(ctx.fixture.chats[0].id);
+  await ctx.waitFor(`!!document.querySelector('#plusBtn')`, { what: 'a chat open, its ＋' });
   await ctx.evaluate(`document.querySelector('#ksNews').click()`);
   await ctx.waitFor(`document.querySelector('#news').open`, { what: 'from the keys’ sheet' });
   ctx.assert.equal(await ctx.evaluate(`document.activeElement.id`), 'newsNext', 'asked for: the keys on Next');
@@ -98,7 +101,7 @@ export default async function (ctx) {
 
   ctx.assert.deepEqual(
     [out.last.title, out.last.next, out.last.later, out.last.back],
-    ['Tidy up in one go', 'Open Space', false, true],
+    ['A tab’s menu, in words', 'Show me ＋', false, true],
     'the last page: the thing itself',
   );
 
@@ -107,8 +110,10 @@ export default async function (ctx) {
   await ctx.evaluate(`document.querySelector('#newsNext').click()`);
 
   await ctx.waitFor(
-    `!document.querySelector('#news').open && peix.prefs().space === true && document.querySelector('#space') && getComputedStyle(document.querySelector('#space')).display !== 'none'`,
-    { what: 'Space open' },
+    `!document.querySelector('#news').open && document.querySelector('#ctxm').open && document.querySelector('#ctxm').dataset.from === 'plus'`,
+    {
+      what: '＋’s list open',
+    },
   );
 
   return out;
