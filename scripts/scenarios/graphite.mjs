@@ -41,11 +41,14 @@ export default async function (ctx) {
     }
 
     // the rail (2026-12-12, night, later): no Space, a switch in Settings; at its foot the two side columns' switches,
-    // one the other's mirror, then the launcher's question mark and the settings
+    // one the other's mirror, then the launcher's question mark and the settings. Pinned (Focus, 2026-12-14) is a place
+    // only while something is pinned: none here
     const railNames = () =>
       run(
-        `[...document.querySelectorAll('#rail > button')].map(button => (button.dataset.tip ?? button.title).split(' ·')[0].split(' —')[0])`,
+        `[...document.querySelectorAll('#rail > button:not([hidden])')].map(button => (button.dataset.tip ?? button.title).split(' ·')[0].split(' —')[0])`,
       );
+
+    ctx.assert.equal(await count('#rail > button[data-place="pinned"][hidden]'), 1, 'no Pinned place, none pinned');
 
     ctx.assert.deepEqual(await railNames(), [
       'peixAIrada',

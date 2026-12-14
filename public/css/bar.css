@@ -63,12 +63,24 @@
   overflow: hidden;
   text-overflow: ellipsis;
 } /* a long name ends in … */
+#gbar .gct > .ic {
+  flex: none;
+  width: 13px;
+  height: 13px;
+  margin-right: -2px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  color: var(--muted);
+} /* a filter's mark: Pinned's bell struck through, the others quiet */
 #gbar .gbb[data-bar='save'] {
-  flex: 0 100 auto;
+  flex: 0 100000 auto;
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
-} /* Save view gives way before a chip's name does */
+} /* Save view gives way before a chip's name does: shrink is weighed by width, so a hundred times cut a short name too */
 #gbar .gcx {
   display: grid;
   flex: none;

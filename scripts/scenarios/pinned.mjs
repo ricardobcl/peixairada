@@ -5,9 +5,10 @@
 // saying where and moving it (2026-12-14); the pin, the moon and the ✓ 2 px apart under the pointer; ⌥⌘⇧↑ and the
 // menu's rows move one, each move said to a reader; a reply in one moves nothing in it, while the same reply outside it
 // climbs its lane; a drag between two of its cards places, onto a card's middle it folds, as anywhere; a chat ticked in
-// it stays, dimmed, and Clear done takes it out; ⌥⌘U is the section alone, the list bar's chip saying so, its × the way
-// back; a reload keeps it. The head reads as a lane's, its count by its name; on the narrowest list, with a chat
-// asking, one clauding and one ticked, its tally gives way and Clear done stays whole (2026-12-14).
+// it stays, dimmed, and Clear done takes it out; ⌥⌘U or the rail's Pinned, there while something is, is the section
+// alone, the place pressed and the list bar's chip saying the others are quiet, its × or the place the way back; a
+// reload keeps it. The head reads as a lane's, its count by its name; on the narrowest list, with a chat asking, one
+// clauding and one ticked, its tally gives way and Clear done stays whole (2026-12-14).
 import { spawn } from 'node:child_process';
 import { appendFileSync, realpathSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -122,6 +123,13 @@ export default async function (ctx) {
   );
 
   ctx.assert.equal(await head(), false, 'none pinned, no section');
+
+  const railPin = () =>
+    ctx.evaluate(
+      `(b => ({ hidden: b.hidden, pressed: b.getAttribute('aria-pressed'), lit: getComputedStyle(b).backgroundColor !== 'rgba(0, 0, 0, 0)', name: b.getAttribute('aria-label').split(' ·')[0] }))(document.querySelector('#rail [data-place="pinned"]'))`,
+    );
+
+  ctx.assert.equal((await railPin()).hidden, true, 'nor a Pinned place on the rail');
   await rightClick(notes);
   await ctx.waitFor(row('/^Open$/'), { what: "a card's menu" });
   ctx.assert.equal(await ctx.evaluate(`!!${row('/^Pin(?! the project)/')}`), true, "a Pin row in a card's menu");
@@ -345,18 +353,49 @@ export default async function (ctx) {
 
   ctx.assert.equal(out.heights.length, 1, `every card one height: ${out.heights}`);
 
-  // ---- ⌥⌘U: the section alone, the list bar's chip, its × back ----
+  // ---- Focus: the rail's Pinned, there now, or ⌥⌘U — the section alone, the bar's chip and the place saying so ----
+  out.railOff = await railPin();
+
+  ctx.assert.deepEqual(
+    out.railOff,
+    {
+      hidden: false,
+      pressed: 'false',
+      lit: false,
+      name: 'Pinned — only the chats you pinned, the others quiet but for their questions',
+    },
+    'a place on the rail, not pressed',
+  );
+
   await ctx.key('KeyU');
   await ctx.settle();
 
   out.focus = await ctx.evaluate(
-    `({ cards: [...document.querySelectorAll('#slist > .card')].map(c => c.dataset.id), chip: document.querySelector('#gbar .gct[data-bar="filter"]')?.textContent, n: document.querySelector('#gbar .gbn').textContent.trim() })`,
+    `(c => ({ cards: [...document.querySelectorAll('#slist > .card')].map(c => c.dataset.id), chip: c.textContent, name: c.querySelector('.gcn').textContent, whole: c.querySelector('.gcn').scrollWidth <= c.querySelector('.gcn').clientWidth, bell: !!c.querySelector('svg'), n: document.querySelector('#gbar .gbn').textContent.trim() }))(document.querySelector('#gbar .gct[data-bar="filter"]'))`,
   );
 
-  ctx.assert.deepEqual(out.focus.cards, [cache, copy], 'the section alone');
-  ctx.assert.equal(out.focus.chip, 'Pinned only', 'the list bar’s chip says so');
-  ctx.assert.equal(out.focus.n, '2', 'and how many');
+  ctx.assert.deepEqual(
+    out.focus,
+    { cards: [cache, copy], chip: 'Pinned, the others quiet', name: 'Pinned', whole: true, bell: true, n: '2' },
+    'the section alone, the chip whole, its bell struck through said in words',
+  );
+
+  out.railOn = await railPin();
+  ctx.assert.deepEqual([out.railOn.pressed, out.railOn.lit], ['true', true], 'the rail’s Pinned pressed and lit');
+  ctx.assert.match(out.railOn.name, /^Pinned — on:/, 'and its name says so');
   await ctx.shot('focus', { x: 0, y: 0, width: 460, height: 360 });
+
+  // + Filter's row says the same, and the key
+  await ctx.evaluate(`document.querySelector('#gbar .gbb.add').click()`);
+  await ctx.waitFor(row('/^Pinned only/'), { what: 'the Filter menu' });
+  out.filterRow = await ctx.evaluate(`${row('/^Pinned only/')}.textContent`);
+
+  ctx.assert.equal(
+    out.filterRow,
+    'Pinned only⌥⌘Uonly the chats you pinned, in your order — the others quiet but for their questions',
+  );
+
+  await ctx.evaluate(`document.querySelector('#ctxm').close()`);
 
   // the rest is quiet as when fishing, but a question still rings; the section's own alerts as ever
   const posted = async (sid, kind) => {
@@ -387,16 +426,20 @@ export default async function (ctx) {
     'out of the section held, its questions and the section heard',
   );
 
+  // the rail's Pinned again is every chat; pressed once more it is Focus, and the chip's × lets it go
+  const everyChat = () =>
+    ctx.evaluate(
+      `document.querySelectorAll('#slist > .card').length >= 4 && !document.querySelector('#gbar .gct[data-bar="filter"]') && document.querySelector('#rail [data-place="pinned"]').getAttribute('aria-pressed') === 'false'`,
+    );
+
+  await ctx.evaluate(`document.querySelector('#rail [data-place="pinned"]').click()`);
+  await ctx.settle();
+  ctx.assert.equal(await everyChat(), true, 'the rail’s Pinned again: every chat');
+  await ctx.evaluate(`document.querySelector('#rail [data-place="pinned"]').click()`);
+  await ctx.waitFor(`window.peix.prefs().listFilter === 'prio'`, { what: 'Focus from the rail' });
   await ctx.evaluate(`document.querySelector('#gbar .gcx[data-x="filter"]').click()`);
   await ctx.settle();
-
-  ctx.assert.equal(
-    await ctx.evaluate(
-      `document.querySelectorAll('#slist > .card').length >= 4 && !document.querySelector('#gbar .gct[data-bar="filter"]')`,
-    ),
-    true,
-    'the chip’s ×: every chat again',
-  );
+  ctx.assert.equal(await everyChat(), true, 'the chip’s ×: every chat again');
 
   // ---- a reload keeps it ----
   await ctx.reload();

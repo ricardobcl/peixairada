@@ -247,6 +247,9 @@ the repo.
 
 ## Standing decisions
 
+- (2026-12-14) Focus (the pinned alone, the rest quiet but for questions) is a place on the rail, *Pinned*, there
+  while something is pinned and pressed while on; ⌥⌘U and + Filter's *Pinned only* reach it too. Its chip says
+  *Pinned* beside a bell struck through, never a name cut short.
 - (2026-12-14) The properties say whether a chat is pinned, and where, in a row of its own whose menu is the card's pin
   rows; the Status menu has no pin.
 - (2026-12-14) Pinned has no switch: shown only when something is pinned, Display's *The pin* hiding only the card's
@@ -304,8 +307,7 @@ the repo.
 - (2026-11-27) Updates follow Releases by default; a release is a minor bump with notes for users, cut only when the
   user asks.
 - (2026-11-25) A server behind its checkout is reported with a Restart button, never restarted by itself.
-- (2026-11-25) Menu bar: chats asking, Show Board, Quit. Status bar: the red asking count, no Next. Funnel: Every chat,
-  New replies, Pinned only.
+- (2026-11-25) Menu bar: chats asking, Show Board, Quit. Status bar: the red asking count, no Next.
 - (2026-11-25) Auto-tiling is off by default, tiles only zsh and vim, splits by the tile's shape, follows i3 for focus
   and moves, and takes VS Code Web's ⌥⌘⇧←→ and ⌃⌥⌘T only while the chat is tiled.
 - (2026-11-24) In Space a tick never moves to another chat; Space and the list are never shown together.

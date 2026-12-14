@@ -48,9 +48,10 @@ setup file, and how the pictures are made.
   is no section; hold a card and it comes up empty, to drop the card on. Pin one from its card's right-click, ⌥⌘I, ··· in
   its header or the launcher too; drag one between two others to reorder, or press ⌥⌘⇧↑ ⌥⌘⇧↓, or pick the right-click's
   *Move up*, *Move down*, *To the top*, *To the bottom*. A chat ticked there stays, dimmed, till the head's *Clear done*.
-  With a project in view, the section shows that project's. **⌥⌘U** — + Filter's *Pinned only* — leaves the section
-  alone, its chip in the list's bar saying so, and the chip's × (or ⌥⌘U again) is the way back; meanwhile the rest is
-  quiet as when fishing, its questions still ring, and what came in is one line on the way out. There is no switch for
+  With a project in view, the section shows that project's. **⌥⌘U** — the rail's *Pinned*, there while something is,
+  or + Filter's *Pinned only* — leaves the section alone, the rail's place pressed and the list bar's chip, a bell
+  struck through, saying the others are quiet; the chip's ×, the place or ⌥⌘U again is the way back. Meanwhile the
+  rest is quiet as when fishing, its questions still ring, and what came in is one line on the way out. There is no switch for
   the section: with nothing pinned it is not there, and Display's *The pin* hides the card's pin under the pointer.
 - 🌙 **Snooze** — a card's right-click, ⌥⌘S, ··· or the launcher puts a chat away: in an hour or three, tomorrow morning
   (Settings › Chat list says when mornings start), next week, a time you pick — or until its PR comes round to you, its
@@ -207,8 +208,8 @@ skill. The book on the rail opens the tab you used last.
 ## The rail, the list's bar and the properties
 
 - 🧭 **The rail** — a slim column at the window's left: the fish on top (About; amber and belly-up while the board has
-  lost its server), Home (⌥⌘0, a dot when something wants you), Chats (every chat of every project), Skills (⌥⌘A) and
-  Find (⌥⌘K); your saved views, each a button of its initials (right-click to remove one); the switches for the chat
+  lost its server), Home (⌥⌘0, a dot when something wants you), Chats (every chat of every project), Pinned while
+  something is (⌥⌘U: the pinned alone, the others quiet; pressed while on), Skills (⌥⌘A) and Find (⌥⌘K); your saved views, each a button of its initials (right-click to remove one); the switches for the chat
   list (⌥⌘B) and the properties; at its foot the launcher (⌥⌘L) and the settings (⌘,).
 - 🔖 **The list's bar** — atop the list: its name (*Chats*, or a saved view's) and how many chats it holds; what
   narrows it, a chip each with its × — the project (a click picks another, as ⌥⌘P), a filter, a person on the chats'
@@ -311,7 +312,7 @@ in, so a story reaches it through the Slack channel, as a colleague's screenshot
 | ⌥⌘P | pick a project, twice for every project and back; *pin* on a row pins it |
 | ⌥⌘↑ ⌥⌘↓ | previous · next chat |
 | ⌥⌘I · ⌥⌘⇧↑ ⌥⌘⇧↓ | pin this chat or unpin it · its card a place up or down among the pinned |
-| ⌥⌘U · ⌥⌘S | the pinned only (+ Filter's *Pinned only*), and back · snooze this chat |
+| ⌥⌘U · ⌥⌘S | the pinned only (the rail's *Pinned*, + Filter's *Pinned only*), and back · snooze this chat |
 | ⌥⌘C | this chat's Claude, in the pane |
 | ⌥⌘T · ⌥⌘E · ⌥⌘G | a shell · the in-app editor (VS Code Web or vim) · the PR |
 | ⌥⌘V | the chat's folder in the external editor (VS Code or Zed), its own window |

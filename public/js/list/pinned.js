@@ -184,10 +184,15 @@ const FILTERS = {
     tip: 'chats Claude answered since you last looked',
     test: session => bucket(session) === 'ready' && !asleep(session) && replied(session),
   },
+  // its chip says it short, beside the bell struck through: the others are quiet (2026-12-14, `chip`, `mark`, `said`)
   prio: {
     name: 'Pinned only',
+    chip: 'Pinned',
+    mark: ICON.bellOff,
+    said: 'the others quiet',
+    keys: '⌥⌘U',
     none: 'Nothing pinned',
-    tip: 'the chats you pinned, in your order',
+    tip: 'only the chats you pinned, in your order — the others quiet but for their questions',
     test: session => inPrio(session) && !asleep(session),
   },
 };

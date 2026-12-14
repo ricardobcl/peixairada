@@ -141,7 +141,7 @@ function renderSessionList(project) {
     if (!shut && !pinned) {
       items.push({
         key: 'prio:empty',
-        html: `<div class="gsep pempty" data-pempty>${secZz ? 'Every pinned chat is snoozed: each comes back to its place' : focus ? 'Nothing pinned — Show all, then a card’s pin or ⌥⌘I' : 'Drop a card here to pin it — or click its pin'}</div>`,
+        html: `<div class="gsep pempty" data-pempty>${secZz ? 'Every pinned chat is snoozed: each comes back to its place' : focus ? 'Nothing pinned — ⌥⌘U shows every chat again, then a card’s pin or ⌥⌘I pins one' : 'Drop a card here to pin it — or click its pin'}</div>`,
       });
     }
 

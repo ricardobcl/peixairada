@@ -43,8 +43,8 @@ function viewGo(view) {
 }
 
 // ---- the bar ------------------------------------------------------------------------------------------------------
-const barChip = (kind, label, mark, tip) =>
-  `<span class="gchip"><button type="button" class="gct" data-bar="${kind}" title="${esc(tip)}">${mark}<span class="gcn">${esc(label)}</span></button><button type="button" class="gcx" data-x="${kind}" title="Let it go" aria-label="${esc(`Let go of ${label}`)}">${ICON.close}</button></span>`;
+const barChip = (kind, label, mark, tip, said = '') =>
+  `<span class="gchip"><button type="button" class="gct" data-bar="${kind}" title="${esc(tip)}">${mark}<span class="gcn">${esc(label)}</span>${said ? `<span class="vh">, ${esc(said)}</span>` : ''}</button><button type="button" class="gcx" data-x="${kind}" title="Let it go" aria-label="${esc(`Let go of ${label}`)}">${ICON.close}</button></span>`;
 
 // How many chats the list holds as it is narrowed — folded lanes too, done chats not.
 function barCount() {
@@ -55,6 +55,10 @@ function barCount() {
       !session.done && (!filter || filter.test(session)) && (!prefs.person || hasPerson(session, prefs.person)),
   ).length;
 }
+
+/** A filter's chip: its short name and mark when it has them, and what the mark means in words for a reader. */
+const filterChip = filter =>
+  barChip('filter', filter.chip || filter.name, filter.mark || '', filter.tip, filter.said || '');
 
 function barHtml() {
   const count = barCount();
@@ -78,7 +82,7 @@ function barHtml() {
           'Another project · ⌥⌘P',
         )
       : '') +
-    (view.filter ? barChip('filter', FILTERS[view.filter].name, '', FILTERS[view.filter].tip) : '') +
+    (view.filter ? filterChip(FILTERS[view.filter]) : '') +
     (view.person ? barChip('person', `@${view.person}`, '', 'Chats whose PRs this person had a hand in') : '');
 
   return `<b class="gbt">${saved >= 0 ? esc(prefs.gViews[saved].name) : 'Chats'}</b><span class="gbn">${count}</span><span class="gchips">${chips}<button type="button" class="gbb add" data-bar="add" title="Narrow the list" aria-haspopup="menu">${railIcon(GLYPH.plus)}Filter</button>${chips && saved < 0 ? '<button type="button" class="gbb" data-bar="save" title="Keep these filters as a view on the rail">Save view</button>' : ''}</span><span class="grow"></span>${display}${add}`;
@@ -109,6 +113,7 @@ function filterMenu(anchor) {
         .map(([key, filter]) => ({
           t: filter.name,
           sub: filter.tip,
+          ...(filter.keys ? { n: filter.keys } : {}),
           on: prefs.listFilter === key,
           check: true,
           fn: flip(key),
