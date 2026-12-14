@@ -54,6 +54,7 @@ export default async function (ctx) {
       'peixAIrada',
       'Home',
       'Chats',
+      'PRs', // a place while a chat holds an open PR of yours (2026-12-14): the fixture's does
       'Skills',
       'Loops',
       'Find',

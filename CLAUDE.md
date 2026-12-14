@@ -162,7 +162,7 @@ node scripts/team-probe.mjs [min]  # a teammate's kind wrong in Space: the spawn
 * **The page follows a restart**: `/` carries `<meta name="peix-page">`; a snapshot from a server with another page
   reloads it. **A server older than its checkout says so** (`codeStamp`, `staleParts`). → `restart-page.mjs`,
   `update-stale.test.mjs`
-* **PR polling** (`sweepPrs`, `PR_POLL`) slows with the time since its chat was touched. A failed call changes nothing
+* **PR polling** (`sweepPrs`, `PR_POLL`) slows as its chat goes untouched. A failed call changes nothing
   and backs off; a refused batch is halved (`prSplit`), a refused PR asked without `PR_MORE`. Thread
   authors are a second look (`threadsDue`). → `pr-poll.test.mjs`
 * **A PR's turn** (`prTurn`, pure) is `you` when someone else moved after your last word or review; a bot is nobody,
@@ -279,8 +279,9 @@ node scripts/team-probe.mjs [min]  # a teammate's kind wrong in Space: the spawn
   the server refuses. → `tick-next.mjs`
 * **A PR's step is said in words** (`data-step`, `needsYou`, pr-steps.js): a card's line and counts, the header's
   chip, counts past `HEAD_SQUARES`; the properties by step (`gpPrs`), the header's rows with them away (`prsShow`).
-  Its label is a link (`prLink`, `refLinks`). A first sight of a CI state animates nothing (`prMoments`).
-  → `pr-steps.mjs`, `pr-links.mjs`, `pr-checks.mjs`
+  Its label is a link (`prLink`, `refLinks`). A first sight of a CI state animates nothing (`prMoments`). **The rail's PRs
+  list every chat's PRs of yours by step in the list's place** (`pp`, prs-place.js); `showList` leaves it.
+  → `pr-steps.mjs`, `pr-links.mjs`, `pr-checks.mjs`, `prs-place.mjs`
 * **State lives in five places**: `state.json` (`STATE_FILE`); `db/board.db` (`server/db.mjs`: SQL literal, values
   bound by `?`, held by `check-sql.mjs`); the user's `config.json`; `localStorage` `peixairada-prefs`; `sessionStorage`
   for tabs. **`state`'s and `prefs`' keys are declared in their literals**; unknown prefs are deleted on load
@@ -494,7 +495,3 @@ page (`page-load.test.mjs`); `npm run verify` reads the live one.
 * Read the page's script through `window.peix` (`state()`, `session(id)`, `term()`, `motion()`) or the DOM.
 * The terminals test is the reference for the API and the socket.
 * Logs: `~/Library/Logs/peixairada-app.log` (the app), `peixairada.log` beside it (the agent's server).
-
-## Deliberately not done
-
-*Decided against*, in [docs/DECISIONS.md](docs/DECISIONS.md), with each reason.

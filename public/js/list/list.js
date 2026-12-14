@@ -28,6 +28,10 @@ function setList(show) {
   applyList();
 }
 
+// The PRs place (2026-12-14, prs-place.js): every PR of yours where the chats are listed. Here, since whatever brings
+// the chats back (showList) leaves it.
+const pp = { on: false };
+
 function toggleList() {
   if (prefs.space) return showList(true);
   setList(!!prefs.listHidden);
@@ -36,6 +40,8 @@ function toggleList() {
 /** The list back. In Space (2026-11-18) only when asked for it — the rail's switch, ⌥⌘B, a filter, a project —, which
  *  leaves Space: Space shows every chat, whatever narrows the list. */
 function showList(leave = false) {
+  if (pp.on && leave) ppClose(); // a filter, a project, a view: the chats, not the PRs
+
   if (prefs.space) {
     if (!leave) return;
     prefs.space = false;

@@ -79,7 +79,7 @@ const TOUR = [
     at: () => onScreen($('#rail')),
     title: 'Places, down the left',
     text: () =>
-      '<b>Home</b> — what wants you, a dot on it when something does —, every chat, <b>Pinned</b> while something is (<kbd>⌥⌘U</kbd>: those alone, the others quiet but for their questions), <b>Skills</b>, <b>Loops</b> and <b>Find</b>: <kbd>⌥⌘K</kbd> finds any chat, a skill or an agent, by any letters in order (<em>chk rtr</em> finds <em>checkout retry</em>). Then your saved views, the switches for Space (<kbd>⌥⌘X</kbd>, experimental: every chat as a node of its agents, in the list’s place), the list (<kbd>⌥⌘B</kbd>) and the properties, and at the foot <kbd>⌥⌘L</kbd> and the settings. The fish on top is About, and turns belly-up while the server is not answering.',
+      '<b>Home</b> — what wants you, a dot on it when something does —, every chat, <b>Pinned</b> while something is (<kbd>⌥⌘U</kbd>: those alone, the others quiet but for their questions), <b>PRs</b> while a chat holds one of yours, <b>Skills</b>, <b>Loops</b> and <b>Find</b>: <kbd>⌥⌘K</kbd> finds any chat, a skill or an agent, by any letters in order (<em>chk rtr</em> finds <em>checkout retry</em>). Then your saved views, the switches for Space (<kbd>⌥⌘X</kbd>, experimental: every chat as a node of its agents, in the list’s place), the list (<kbd>⌥⌘B</kbd>) and the properties, and at the foot <kbd>⌥⌘L</kbd> and the settings. The fish on top is About, and turns belly-up while the server is not answering.',
   },
   {
     id: 'find',
@@ -174,6 +174,14 @@ const TOUR = [
       onScreen($('#tv .tvl'))
         ? ''
         : `<div class="tmock"><div class="hd"><kbd>⌥⌘J</kbd> › timeline</div><div class="r"><i style="--c: var(--muted)"></i>You · address joel’s two comments</div><div class="r"><i style="--c: var(--accent)"></i>Claude · worked 17m · pushed #482<small>answers joel</small></div><div class="r on"><i style="--c: var(--pr-open)"></i>#482 · mara commented<small>your move</small></div></div>`,
+  },
+  {
+    id: 'prsplace',
+    side: 'right',
+    at: () => onScreen($('#rail [data-place="prs"]')) || null,
+    title: 'Every PR, by what it needs',
+    text: () =>
+      'The PR mark on the rail lists every PR of yours on this Mac where the chats are — the ones you wrote, reviewed or are asked to review —, a lane a step: <b>Reply</b>, <b>Fix</b>, <b>Review</b>, <b>Merge</b>, then the ones that wait, the drafts and the ones done in the last day. A stack is one block, where its lowest layer with work for you sits. A row opens its home chat with the PR on a tab beside it, and the chat you have open stays open while you look.',
   },
   {
     id: 'skills',

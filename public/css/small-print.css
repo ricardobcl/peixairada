@@ -44,7 +44,8 @@ dialog p.help,
 #rpop,
 #room .rmwho,
 #room .rmopt b,
-.skarun :is(.z, .a) {
+.skarun :is(.z, .a),
+#prsl .pplh i {
   font-variant-numeric: tabular-nums;
 }
 ::selection {
@@ -69,7 +70,8 @@ dialog p.help,
 #lookPop .lkgrid,
 #room :is(.rmlog, .rmpeople, .rmemog),
 #sklist,
-#skpage {
+#skpage,
+#prsl {
   overscroll-behavior: contain;
 }
 /* thin scrollbars in the ink at no weight: a box that hides its scrollbar (the tab strip, a card's PR matrix) keeps it

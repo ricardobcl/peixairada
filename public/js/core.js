@@ -170,6 +170,7 @@ const prefs = {
   agentCards: {},
   gProps: true, // the open chat's properties, a column beside it (2026-12-12, chat/props.js)
   gpDone: false, // …its PRs merged or closed listed, not folded (2026-12-14)
+  ppFold: {}, // the PRs place's lanes folded or not, by step, where not the default (2026-12-14, list/prs-place.js)
   gViews: [], // the list's saved views: a name over a project, a filter and a person (list/bar.js)
   skShut: ['builtin'], // Skills' groups folded (2026-12-12): Claude Code's own at first
   skTab: 'skills', // Skills' tab: its skills or its agents, the one used last

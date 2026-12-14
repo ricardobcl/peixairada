@@ -100,6 +100,7 @@ const actionRows = () => {
     },
     { name: skillsOn() ? 'Leave Skills' : 'Skills — every skill your chats can reach', hint: '⌥⌘A', fn: skillsToggle },
     { name: loopsOn() ? 'Leave Loops' : 'Loops — every loop on this Mac', hint: '⌥⌘Z', fn: loopsToggle },
+    { name: prsOn() ? 'Leave PRs' : 'PRs — every PR of yours, by what it needs', fn: prsToggle },
     { name: 'New loop', sub: ' — a sentence of menus', fn: () => lpCompose(null) },
     { name: 'Home — the day', hint: '⌥⌘0', fn: hotHome },
     { name: 'About peixAIrada', fn: aboutOpen },

@@ -252,7 +252,8 @@ board's state folder.
 
 - 🧭 **The rail** — a slim column at the window's left: the fish on top (About; amber and belly-up while the board has
   lost its server), Home (⌥⌘0, a dot when something wants you), Chats (every chat of every project), Pinned while
-  something is (⌥⌘U: the pinned alone, the others quiet; pressed while on), Skills (⌥⌘A), Loops (⌥⌘Z, a dot when a run
+  something is (⌥⌘U: the pinned alone, the others quiet; pressed while on), PRs while a chat holds an open one of
+  yours (every PR of yours where the chats are listed, by what each needs), Skills (⌥⌘A), Loops (⌥⌘Z, a dot when a run
   waits on you) and Find (⌥⌘K); your saved views, each a button of its initials (right-click to remove one); the switches for Space
   (⌥⌘X, experimental: a flask marks it), the chat list (⌥⌘B) and the properties; at its foot the launcher (⌥⌘L) and the settings (⌘,).
 - 🔖 **The list's bar** — atop the list: its name (*Chats*, or a saved view's) and how many chats it holds; what
@@ -261,6 +262,13 @@ board's state folder.
   in view (the status bar's faces too); **Save view**, which keeps the chips under a name as a button on the rail; **Display**, how a chat is drawn
   — the card size, *Same height*, *Its words on one line*, *Larger when a chat needs you*, and which parts a card
   shows; and **＋**, a new chat in the project in view (⌥⌘N).
+- 🗂️ **Every PR, by what it needs** — the PR mark on the rail (there while a chat holds an open PR of yours)
+  puts every PR of yours where the chats are listed: the ones you wrote, reviewed or are asked to review, each once,
+  on the chat it lives on. A lane a step — *Reply*, *Fix*, *Review*, *Merge*, *Waiting*, then *Drafts* and the ones
+  merged or closed in the last day, folded; a click on a lane's head folds it. A stack is one block, in the lane of
+  its lowest layer with work for you. Each row has the badges the properties show and its home chat's colour, icon
+  and title: the row opens that chat with the PR on a tab beside it, the badge the chat alone, and the PRs stay where
+  they are while you work through them. It lists the PRs your chats hold, not everything GitHub has.
 - 📋 **The properties** — a column at the open chat's right: its status, whether it is pinned and its place
   (*Pinned · 2nd of 4*), project, folder, branch, model, where it runs, when it started and its last word; its
   checklist; its PRs by what each needs — Reply, Fix, Review, Merge, Waiting, Drafts, the done folded —, a stack as

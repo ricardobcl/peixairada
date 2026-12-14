@@ -1,0 +1,176 @@
+/* ---- PRs, a place (2026-12-14, prs-place.js) — every PR of yours where the chats are listed, a lane a step ---------
+     #prsl takes #slist's cell of #sessions while the place is on (#sessions.prs): the list, its timeline and its ends
+     are display: none, so no card animates under it. A lane's head is a step's tag and a count, a row its PR's link
+     with the properties' square and badges (props.css, shared) and its home chat as a button. */
+#prsl {
+  display: none;
+}
+#sessions.prs > :is(#slist, #tline, .tl-glass, .sedge) {
+  display: none;
+}
+#sessions.prs > #prsl {
+  grid-row: 2;
+  grid-column: 1 / -1;
+  display: block;
+  min-width: 0;
+  overflow: hidden auto;
+  padding: 0 6px 12px 2px;
+  scrollbar-width: none;
+}
+#prsl .ppnone {
+  margin: 18px 12px;
+  color: var(--muted);
+  font-size: var(--fs-sm);
+  line-height: 1.5;
+}
+#prsl .pplane + .pplane {
+  margin-top: 6px;
+}
+#prsl .pplh {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  padding: 7px 8px 5px 6px;
+  border: 0;
+  background: var(--side);
+  color: var(--muted);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+#prsl .pplh .chev {
+  width: 10px;
+  color: var(--muted);
+  rotate: 90deg;
+}
+#prsl .pplane.folded .pplh .chev {
+  rotate: 0deg;
+}
+#prsl .pplh i {
+  font-style: normal;
+  font-size: var(--fs-xs);
+}
+#prsl .pplh small {
+  margin-left: auto;
+  font-size: var(--fs-2xs);
+}
+#prsl .pplh:hover .chev {
+  color: var(--ink);
+}
+#prsl .pprow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 1px 8px;
+  align-items: start;
+  padding: 5px 8px 6px;
+  border-radius: var(--r-3);
+}
+#prsl .pprow:hover {
+  background: var(--g-fill);
+}
+#prsl .ppa {
+  display: grid;
+  grid-template-columns: 10px minmax(0, 1fr);
+  gap: 0 8px;
+  min-width: 0;
+  color: var(--ink);
+  font-size: var(--fs-sm);
+  line-height: 1.35;
+  text-decoration: none;
+}
+#prsl .ppa .gpsq {
+  margin-top: 4px;
+}
+#prsl .ppa b {
+  grid-column: 2;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#prsl .ppa .ppt {
+  grid-column: 2;
+  color: var(--muted);
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+#prsl .pprow:hover .ppt {
+  color: var(--ink);
+}
+#prsl .pprow .gpb {
+  grid-column: 1 / -1;
+  margin: 2px 0 0 18px;
+}
+/* its home chat: the chat's colour, its icon and its title — a way to that chat, the PRs staying where they are */
+#prsl .pphome {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  max-width: 132px;
+  min-width: 0;
+  padding: 1px 8px 1px 6px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--g-fill-hi);
+  color: var(--muted);
+  font: inherit;
+  font-size: var(--fs-xs);
+  line-height: 16px;
+  cursor: pointer;
+}
+#prsl .pphome span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#prsl .pphome i {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+  background: var(--lift);
+}
+/* a chat's colour on a badge — here, in the properties and on a square's card: its lightness held where it shows, as
+     a row's project square is (card.css), so a black project reads on the dark and a pale one on the light */
+:is(#prsl .pphome, #props .gphome, #mxtip .mtchat) {
+  --lift: oklch(from var(--repo, var(--nocolor)) min(l, 0.72) c h);
+}
+:root[data-frame='dark'] :is(#prsl .pphome, #props .gphome),
+:root[data-theme='dark'] #mxtip .mtchat {
+  --lift: oklch(from var(--repo, var(--nocolor)) max(l, 0.62) c h);
+}
+#prsl .pphome:hover {
+  color: var(--ink);
+}
+/* a stack: one block, a rule down its side, its layers base first — the one it waits on in ink, the others quieter */
+#prsl .ppstk {
+  margin: 2px 0 4px 10px;
+  padding-left: 2px;
+  border-left: 2px solid var(--g-edge);
+}
+#prsl .ppstkh {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 4px 8px 1px;
+  font-size: var(--fs-xs);
+  color: var(--muted);
+}
+#prsl .ppstkh b {
+  font-weight: 510;
+  color: var(--ink);
+}
+#prsl .pprow.lay {
+  padding-block: 3px 4px;
+}
+#prsl .pprow.lay:not(.now) .ppa b {
+  font-weight: 500;
+}

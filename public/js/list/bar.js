@@ -61,6 +61,11 @@ const filterChip = filter =>
   barChip('filter', filter.chip || filter.name, filter.mark || '', filter.tip, filter.said || '');
 
 function barHtml() {
+  // the PRs place (2026-12-14): its name and how many it lists, and the way back to the chats
+  if (prsOn()) {
+    return `<b class="gbt">Pull requests</b><span class="gbn">${ppCount()}</span><span class="gchips"><button type="button" class="gbb add" data-bar="chats" title="Back to the chats">Chats</button></span>`;
+  }
+
   const count = barCount();
   const display = `<button type="button" class="gbb" data-bar="display" title="Display — how a chat is drawn in the list" aria-label="Display" aria-haspopup="menu">${railIcon(GLYPH.display)}</button>`;
 
@@ -215,7 +220,8 @@ document.getElementById('gbar').addEventListener('click', event => {
     prefs.person = null;
     savePrefs();
     renderBoard();
-  } else if (act === 'project') runHotkey('KeyP', 'altcmd');
+  } else if (act === 'chats') ppClose();
+  else if (act === 'project') runHotkey('KeyP', 'altcmd');
   else if (act === 'new') runHotkey('KeyN', 'altcmd');
   else if (act === 'filter' || act === 'person' || act === 'add') filterMenu(el);
   else if (act === 'save') {

@@ -79,7 +79,8 @@ else it waits. A reply or a review puts its word on the chat and brings a ticked
 (*2 reply · 1 fix · 1 merge*) and the properties list them by step, a stack as one block, **Merge…** typing
 `gh pr merge` into the chat's shell for you to run. A PR lives on the chat that opened it or works on it: a chat that
 only names it wears a hollow square, and is left alone. Nothing to do yet? ⌥-click *reply* to let the round go; the
-next move tells you.
+next move tells you. **PRs** on the rail lists every PR of yours across the chats where the chats were, a lane a step, a stack as
+one block: a row opens its chat with the PR beside it.
 
 <img src="docs/shots/clip-pr-status.webp" alt="The PR rows under the header: a PR at your move and a draft whose CI goes from failing to passed; ⌥-click lets the round go">
 
@@ -113,7 +114,7 @@ chat's own loop into the board's.
 ## ⌨️ Everything a key away
 
 ⌥⌘L finds any chat, project, skill, PR, ticket, action or switch by a word; ⌥⌘K finds a chat, a skill or an agent,
-⌥⌘N starts a chat, ⌥⌘↑ ⌥⌘↓ walk the list. The rail down the window's left has the same places — Home, Chats, Skills,
+⌥⌘N starts a chat, ⌥⌘↑ ⌥⌘↓ walk the list. The rail down the window's left has the same places — Home, Chats, PRs, Skills,
 Loops, Find — and your saved views; the list's bar narrows the list by project, filter or person, and the open chat's
 properties sit at its right. `?` lists every key.
 
