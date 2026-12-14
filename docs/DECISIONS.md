@@ -14,6 +14,9 @@ the repo.
 
 ## Open
 
+- (2026-12-14) The checks take too long: a full `npm run scenarios` ran 20+ minutes under load and `npm test` about
+  2 minutes, and nothing runs them after a push (no GitHub Actions workflow). To do: time each test and scenario, take
+  the quick wins, run the suites in CI. `update-cli` races alone: the first `/api/update` can beat boot's `readCheckout`.
 - (2026-12-12) Graphite, the base look since 2026-12-14: saved views kept by the browser and unnamed; an add-ons
   folder and commands for the launcher not built.
 - (2026-12-12) The checklist is read from `TodoWrite` lists alone (`noteTodos`), unproven on real data;
