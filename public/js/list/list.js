@@ -33,8 +33,8 @@ function toggleList() {
   setList(!!prefs.listHidden);
 }
 
-/** The list back. In Space (2026-11-18) only when asked for it — the rail's switch, ⌥⌘B, a filter —, which leaves
- *  Space; a project or a person picked narrows Space as it does the list. */
+/** The list back. In Space (2026-11-18) only when asked for it — the rail's switch, ⌥⌘B, a filter, a project —, which
+ *  leaves Space: Space shows every chat, whatever narrows the list. */
 function showList(leave = false) {
   if (prefs.space) {
     if (!leave) return;

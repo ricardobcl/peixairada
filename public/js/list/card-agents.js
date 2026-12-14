@@ -655,7 +655,7 @@ function selectProject(key) {
   const session = state.sessions.get(state.current);
 
   if (session) renderHead(session);
-  if (key !== ALL) showList();
+  if (key !== ALL) showList(true); // a project is the list's: picked in Space, it leaves Space for the list
 }
 
 // ⌥⌘P with the picker up (2026-11-04, round XXV): on a project, ALL; on ALL, the project last in view, as cd - goes back.

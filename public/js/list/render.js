@@ -36,7 +36,7 @@ function renderBoard() {
   // a filter over every project's chats (its `scope`, 2026-12-12) is drawn from them all
   renderSessionList((listFilter()?.scope === 'all' && every.find(project => project.key === ALL)) || cur);
   renderHidden();
-  spSoon(); // Space (⌥⌘X) draws what the list draws, the project in view's
+  spSoon(); // Space (⌥⌘X) draws every chat, whatever narrows the list
 
   const wants = wanting();
   const total = wants.needs.length + wants.replied.length; // what wants you, as the Dock counts it (2026-10-12; the alerts this page saw before)

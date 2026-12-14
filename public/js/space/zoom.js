@@ -398,7 +398,7 @@ const spPartial = text => {
 
 /** What a filter's start can be: [token, what it means, how many chats it keeps]. */
 function spTokRows(word) {
-  const pool = projectList().find(project => project.key === prefs.project)?.sessions || [];
+  const pool = spPool();
   const keeps = token => pool.filter(spTokTest(token) || (() => false)).length;
 
   const lw = word.toLowerCase();

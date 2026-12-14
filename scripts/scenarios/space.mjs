@@ -1,5 +1,5 @@
 // Space (⌥⌘X, 2026-11-18): the board's other layout. Off at first; its switch in Settings › Space or ⌥⌘X puts it on: Space on the
-// left, the chat on the right (v3), the header's × or ⌘W closing it; the nodes zoom (−, +, Fit, ⌘+ in Space). Each chat of the project in view a node — its name, its folder, its edge its state — with a pod per
+// left, the chat on the right (v3), the header's × or ⌘W closing it; the nodes zoom (−, +, Fit, ⌘+ in Space). Each chat a node, whatever narrows the list — its name, its folder, its edge its state — with a pod per
 // agent type docked to it, each agent its type's letters in its type's colour (the definition's), its state a badge or a
 // turning arc; the states on top filter it (Idle and Done off at first). No chat open, Space takes the column; a click on
 // a node opens the chat below it, whose agents become lanes on one clock; a lane opens its agent's tab. Every key is the

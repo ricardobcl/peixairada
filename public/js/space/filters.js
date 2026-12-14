@@ -67,6 +67,10 @@ function spTokTest(token) {
   return null;
 }
 
+// Every chat on the board (2026-12-14): the list's bar — its project, its person — narrows the list alone, since Space
+// shows neither to let go of; Space's own #project chip narrows Space.
+const spPool = () => [...state.sessions.values()].filter(visible);
+
 const spOn = () => !!(spQuery() || sp.toks.length);
 const spTokOk = session => sp.toks.every(token => spTokTest(token)?.(session) ?? true);
 
@@ -187,9 +191,7 @@ function renderSpace() {
   sp.raf = 0;
   if (!prefs.space) return;
 
-  // the project's every chat: a person picked narrows the list alone (2026-12-13), the list's bar its chip and its ×,
-  // since Space shows no person to let go of (it narrowed Space too from 2026-12-04, while the status bar's faces said so)
-  const pool = projectList().find(candidate => candidate.key === prefs.project)?.sessions || [];
+  const pool = spPool();
   const list = (sp.list = spChats(pool));
   const off = spOff();
 

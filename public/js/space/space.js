@@ -1,8 +1,8 @@
 // ---- ⌥⌘X: Space, the board's other layout (2026-11-18) ----------------------------------------------------------------
 // The list's and the chat's place, split: Space on the left, the chat itself on the right (v3) — the board's own #chat, so every key,
-// tab, drawer and picker is the same (main.space, a grid). Space or the list, never both: ⌥⌘B, the rail's list switch or a
-// filter leave Space for the list; Space hides it, and its own hidden-or-not is kept for after. Space: a node per chat of the
-// project in view — its name (60 characters at most, wrapped) and its folder, its edge the chat's state — with a pod
+// tab, drawer and picker is the same (main.space, a grid). Space or the list, never both: ⌥⌘B, the rail's list switch, a
+// filter or a project leave Space for the list; Space hides it, and its own hidden-or-not is kept for after. Space: a node
+// per chat on the board (spPool) — its name (60 characters at most, wrapped) and its folder, its edge the chat's state — with a pod
 // per agent type docked to it, each agent its type's two letters in its type's colour (the definition's, else one from
 // its name), its state a badge on the corner, an arc that turns while it works. Filters by state on top (`prefs.spOff`);
 // the open chat's agents as lanes on one clock under the nodes (15 m · 30 m · 1 h, `prefs.spWin`), a lane its agent's tab

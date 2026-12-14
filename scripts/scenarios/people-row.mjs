@@ -295,7 +295,8 @@ export default async function (ctx) {
   );
 
   // Space (2026-12-13): every node, whoever is chosen — the person is the list's, its chip on the list's bar, and Space
-  // shows none — and out of Space the list is still theirs.
+  // shows none; so is the project (2026-12-14), the fixture's two chats elsewhere nodes too — and out of Space the list
+  // is still theirs.
   const nodes = () =>
     ctx
       .evaluate(`JSON.stringify([...document.querySelectorAll('#spgrid .spt')].map(node => node.dataset.id))`)
@@ -311,7 +312,7 @@ export default async function (ctx) {
   await ctx.key('KeyX');
 
   await ctx.waitFor(
-    `document.querySelector('#main').classList.contains('space') && document.querySelectorAll('#spgrid .spt').length === 3`,
+    `document.querySelector('#main').classList.contains('space') && document.querySelectorAll('#spgrid .spt').length === 5`,
     { what: 'Space, every node' },
   );
 

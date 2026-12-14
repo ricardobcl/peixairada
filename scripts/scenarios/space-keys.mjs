@@ -224,6 +224,66 @@ export default async function (ctx) {
   await key('Escape', 'Escape', 27);
   await ctx.waitFor(`document.querySelectorAll('#spgrid .spt').length === 7`, { what: 'all back' });
 
+  // the list's project (2026-12-14) narrows the list alone: Space, which shows no project to let go of, keeps every chat
+  // and every project's # — and ⌥⌘P picked in Space goes to the list, narrowed, as a filter does
+  const pickProject = async name => {
+    await ctx.key('KeyP');
+    await ctx.waitFor(`document.querySelector('#pick').open`, { what: `⌥⌘P for ${name}` });
+
+    await ctx.evaluate(
+      `(q => { q.value = ${JSON.stringify(name)}; q.dispatchEvent(new Event('input')); q.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })); })(document.querySelector('#pickq'))`,
+    );
+
+    await ctx.waitFor(`!document.querySelector('#pick').open`, { what: `${name} picked` });
+  };
+
+  const cards = () => ctx.evaluate(`[...document.querySelectorAll('#slist > .card')].map(c => c.dataset.id).sort()`);
+
+  await ctx.key('KeyX');
+  await ctx.waitFor(`!document.querySelector('#main').classList.contains('space')`, { what: 'the list' });
+  await pickProject('storefront');
+  await ctx.waitFor(`document.querySelectorAll('#slist > .card').length === 2`, { what: 'the list, storefront’s' });
+  ctx.assert.deepEqual(await cards(), [retry.id, grid.id].sort(), 'the list narrowed to storefront');
+  await ctx.key('KeyX');
+  await ctx.waitFor(`document.querySelector('#main').classList.contains('space')`, { what: 'Space again' });
+  await ctx.settle();
+  await ctx.shot('space-every-project');
+  out.listProject = { project: await ctx.peix('prefs().project'), nodes: (await ids()).length };
+  await ctx.evaluate(`document.querySelector('#spq').focus()`);
+  await ctx.send('Input.insertText', { text: '#' });
+  await ctx.waitFor(`!document.querySelector('#spqd').hidden`, { what: '#’s list' });
+  out.listProject.hashes = await ctx.evaluate(`[...document.querySelectorAll('#spqd .dr')].map(r => r.dataset.tok)`);
+
+  ctx.assert.deepEqual(
+    { ...out.listProject, hashes: ['#billing-api', '#mobile-app'].every(tok => out.listProject.hashes.includes(tok)) },
+    { project: join(dir, 'storefront'), nodes: 7, hashes: true },
+    `the list's project does not narrow Space: ${JSON.stringify(out.listProject)}`,
+  );
+
+  await key('Escape', 'Escape', 27);
+  await key('Escape', 'Escape', 27);
+  await ctx.waitFor(`document.querySelector('#spq').value === ''`, { what: 'the box cleared' });
+  await pickProject('mobile-app');
+  await ctx.waitFor(`!document.querySelector('#main').classList.contains('space')`, { what: 'the list, out of Space' });
+  await ctx.settle();
+
+  out.projectPicked = {
+    space: await ctx.peix('prefs().space'),
+    cards: await cards(),
+    chip: await ctx.evaluate(`document.querySelector('#gbar [data-bar="project"]')?.textContent || ''`),
+  };
+
+  ctx.assert.deepEqual(
+    out.projectPicked,
+    { space: false, cards: [bump.id], chip: 'mobile-app' },
+    `a project picked in Space: the list, narrowed, its chip: ${JSON.stringify(out.projectPicked)}`,
+  );
+
+  await ctx.shot('project-picked');
+  await ctx.evaluate(`document.querySelector('#gbar .gcx[data-x="project"]').click()`);
+  await ctx.key('KeyX');
+  await ctx.waitFor(`document.querySelectorAll('#spgrid .spt').length === 7`, { what: 'Space again, every chat' });
+
   // the arrows by the grid: ↓ the nearest a row down, → the next, End and Home the ends
   await ctx.settle();
 
