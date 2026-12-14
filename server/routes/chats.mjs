@@ -8,6 +8,7 @@ import { jiraPauseUntil, queueTicket, ticketWanted } from '../jira.mjs';
 import { addLink, handoffItem, handoffText, linksOf } from '../links.mjs';
 import { iconHints } from '../looks.mjs';
 import { resolvePeers } from '../peers.mjs';
+import { findPeople, iconLogin, personOf } from '../people.mjs';
 import { chatsNaming, chatsNamingTicket, prMatch, TICKET_KEY, unlinkPr } from '../prs/mentions.mjs';
 import { shownPr } from '../prs/refs.mjs';
 import { queueSessionPrs } from '../prs/status.mjs';
@@ -166,6 +167,9 @@ export async function chatReadRoutes(req, res, url, path) {
   return NEXT;
 }
 
+/** Why GitHub gave nobody: its own words, or that it could not be reached. */
+const ghWhy = error => (error.status || /^GitHub: /.test(error.message) ? error.message : 'GitHub did not answer');
+
 const lookColor = text => (/^#[0-9a-f]{6}$/i.test(text) ? text.toLowerCase() : '');
 const GRAPHEMES = new Intl.Segmenter('en', { granularity: 'grapheme' });
 
@@ -260,19 +264,56 @@ export async function chatActionRoutes(req, res, url, path) {
     return json(res, 200, { hints: iconHints(summary(session).title) });
   }
 
+  if (req.method === 'GET' && (match = path.match(/^\/api\/sessions\/([\w-]+)\/people$/))) {
+    // who `?q=` is on GitHub (2026-12-14): the popover's `@…`, for an icon that is a person's face
+    const session = sessions.get(match[1]);
+    const words = cut((url.searchParams.get('q') || '').trim(), 60);
+
+    if (!session) return json(res, 404, { error: 'unknown session' });
+    if (!words) return json(res, 400, { error: 'say who: ?q=' });
+
+    try {
+      return json(res, 200, { people: await findPeople(session, words) });
+    } catch (error) {
+      return json(res, 502, { error: ghWhy(error) });
+    }
+  }
+
   if (req.method === 'PUT' && (match = path.match(/^\/api\/sessions\/([\w-]+)\/look$/))) {
     // its own colour and icon (2026-12-11): a key given sets it; a colour empty or null lets it go; an icon empty is
-    // none on purpose (over its title's and Icons from titles), null lets it go; a key not given stands
+    // none on purpose (over its title's and Icons from titles), null lets it go; a key not given stands. An icon that is
+    // `@login` is that person, their face kept beside it
     const session = sessions.get(match[1]);
 
     if (!session) return json(res, 404, { error: 'unknown session' });
     const body = await jsonBody(req);
+    const login = typeof body.icon === 'string' ? iconLogin(body.icon.trim()) : null;
+    let person = null;
+
+    if (login) {
+      try {
+        person = await personOf(login);
+      } catch (error) {
+        return json(res, 502, { error: ghWhy(error) });
+      }
+
+      if (!person) return json(res, 400, { error: `GitHub knows no @${login}` });
+    }
+
     const look = { ...chatLooks[session.id] };
 
     for (const key of /** @type {const} */ (['color', 'icon'])) {
       if (!(key in body)) continue;
 
       const raw = typeof body[key] === 'string' ? body[key].trim() : body[key];
+
+      if (key === 'icon') delete look.face;
+
+      if (key === 'icon' && person) {
+        look.icon = `@${person.login}`;
+        if (person.face) look.face = person.face;
+        continue;
+      }
 
       if (raw === null || (key === 'color' && raw === '')) {
         delete look[key];
@@ -300,6 +341,7 @@ export async function chatActionRoutes(req, res, url, path) {
       color: sum.color,
       icon: sum.icon,
       iconFrom: sum.iconFrom,
+      face: sum.face,
       title: sum.title,
     });
   }

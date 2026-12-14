@@ -3,12 +3,15 @@
 // never a control or bidi mark; an icon '' is none on purpose, null lets go; each key leaves the other; both kept over a
 // restart. An emoji at a title's start is its icon, off the title. Settings' Icons from titles (PUT /api/auto-icons)
 // gives the rest the one their title's words call for, the words GET …/look lists. Claude Code's /color (an
-// `agent-color` line) is `promptColor`. The icon starts the chat's alerts.
+// `agent-color` line) is `promptColor`. The icon starts the chat's alerts. An icon can be a person, `@login`
+// (server/people.mjs): their face is the server's to find — as the chats' PRs have it, else GitHub's answer —, kept beside
+// it, gone with it; GET …/people finds them by login or name among the repos the chats are about.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { appendFileSync, readFileSync } from 'node:fs';
+import { appendFileSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { startTestServer, tmpDir, waitFor } from '../lib/testserver.mjs';
+import { startFakeGitHub } from '../scripts/fakes/fakegithub.mjs';
 import { makeFixture, replyLines } from '../scripts/fixture.mjs';
 
 const call = (srv, method, path, body) =>
@@ -231,6 +234,132 @@ test(
     }
   },
 );
+
+test("a person's GitHub face as the icon: who they are, found, kept, refused", { timeout: 60_000 }, async () => {
+  const gh = await startFakeGitHub({
+    users: ['me', 'ana', 'rui-lopes', 'eva'],
+    orgs: { acme: ['me'] },
+    repos: { 'acme/app': { perms: { me: 'push', ana: 'push', 'rui-lopes': 'push' } } },
+    names: { 'rui-lopes': 'João Rui Lopes', eva: 'Eva Reis' },
+  });
+
+  const dir = tmpDir('peix-faces-');
+  const prs = join(dir, 'prs.json');
+  const prFace = 'data:image/svg+xml,ana-on-a-pr';
+
+  writeFileSync(
+    prs,
+    JSON.stringify({
+      'acme/app#1': {
+        state: 'OPEN',
+        title: 'One',
+        createdAt: new Date(Date.now() - 3_600_000).toISOString(),
+        headRefOid: 'A',
+        author: { login: 'ana', __typename: 'User', avatarUrl: prFace },
+      },
+    }),
+  );
+
+  const fx = makeFixture(join(dir, 'claude'), [
+    {
+      cwd: '/Users/test/widgets',
+      title: 'One',
+      prompt: 'look at https://github.com/acme/app/pull/1 and https://github.com/acme/secret/pull/2',
+      reply: 'looked',
+    },
+  ]);
+
+  const id = fx.chats[0].id;
+
+  const srv = await startTestServer({
+    claudeDir: fx.dir,
+    env: { GITHUB_API: gh.url, FAKEGH_PRS: prs, FAKEGH_VIEWER: 'me' },
+  });
+
+  const state = () => JSON.parse(readFileSync(join(srv.dir, 'state.json'), 'utf8')).chatLooks;
+  const set = icon => call(srv, 'PUT', `api/sessions/${id}/look`, { icon });
+  const find = async words => await srv.api(`api/sessions/${id}/people?q=${encodeURIComponent(words)}`);
+  const asked = () => gh.calls.filter(line => line.startsWith('POST /graphql')).length;
+
+  try {
+    await waitFor(async () => (await summaryOf(srv, id)).prs.some(pr => pr.people?.length), {
+      what: "the PR's people",
+    });
+
+    // someone on a chat's PR: the face the board has, GitHub not asked
+    assert.deepEqual((await set('@Ana')).body, {
+      ok: true,
+      color: null,
+      icon: '@ana',
+      iconFrom: 'own',
+      face: prFace,
+      title: 'One',
+    });
+
+    assert.equal(asked(), 0);
+    assert.deepEqual(state(), { [id]: { icon: '@ana', face: prFace } });
+
+    // by a part of the login or the name, among the repo's people; the one it cannot read is no failure
+    const rui = { login: 'rui-lopes', name: 'João Rui Lopes', face: gh.user('rui-lopes').avatar_url };
+
+    assert.deepEqual((await find('joão')).body, { people: [rui] });
+    assert.deepEqual((await find('rui-l')).body, { people: [rui] });
+
+    // a whole login finds anyone, an organization too; nobody is an empty answer
+    assert.deepEqual(
+      (await find('EVA')).body.people.map(person => [person.login, person.name]),
+      [['eva', 'Eva Reis']],
+    );
+
+    assert.deepEqual(
+      (await find('acme')).body.people.map(person => person.login),
+      ['acme'],
+    );
+
+    assert.deepEqual((await find('nobody')).body, { people: [] });
+    assert.equal((await find(' ')).status, 400);
+    assert.equal((await srv.api('api/sessions/nobody/people?q=ana')).status, 404);
+
+    // one it found is worn with nothing asked again, and over a restart
+    const before = asked();
+
+    assert.equal((await set('@rui-lopes')).body.face, rui.face);
+    assert.equal(asked(), before);
+    await srv.restart();
+    const worn = await summaryOf(srv, id);
+
+    assert.deepEqual([worn.icon, worn.iconFrom, worn.face], ['@rui-lopes', 'own', rui.face]);
+
+    // one nobody looked for is asked of GitHub; one it has not got is refused, and what was worn stands
+    assert.equal((await set('@eva')).body.face, gh.user('eva').avatar_url);
+    const refused = await set('@no-such');
+
+    assert.deepEqual([refused.status, refused.body], [400, { error: 'GitHub knows no @no-such' }]);
+    assert.equal((await summaryOf(srv, id)).icon, '@eva');
+
+    // an emoji, No icon and letting go each take the face along; an @ alone is a character
+    assert.ok(!('face' in (await set('🐛')).body));
+    assert.deepEqual(state(), { [id]: { icon: '🐛' } });
+    await set('@eva');
+    await set('');
+    assert.deepEqual(state(), { [id]: { icon: '' } });
+    await set('@eva');
+    await set(null);
+    assert.deepEqual(state(), {});
+    assert.equal((await set('@')).body.icon, '@');
+
+    // GitHub out of reach: said so, and what was worn stands
+    await gh.close();
+    const away = await find('someone');
+
+    assert.deepEqual([away.status, away.body], [502, { error: 'GitHub did not answer' }]);
+    assert.equal((await set('@someone')).status, 502);
+    assert.equal((await summaryOf(srv, id)).icon, '@');
+  } finally {
+    await srv.stop();
+    await gh.close().catch(() => {}); // closed already, when it got that far
+  }
+});
 
 test("a chat's icon starts its alerts' title", { timeout: 30_000 }, async () => {
   const fx = makeFixture(tmpDir('peix-fx-'), [

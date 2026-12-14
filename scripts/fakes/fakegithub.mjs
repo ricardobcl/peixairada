@@ -19,6 +19,9 @@
 // `asset(repo, bytes, type)` is a picture dropped on GitHub's page; `assets` holds them all.
 // Edits and emoji (2026-11-25): a comment PATCHed by its author (or a writer), as GitHub allows; GET /emojis a few of
 // GitHub's names, Unicode ones by their code points and one picture of its own (`octocat`), as GitHub answers.
+// People (2026-12-14): POST /graphql answers the one query the board asks over REST's token, who a login is (`who`) and
+// whom a repo's `mentionableUsers` finds, by the variables it sends; `names` gives a login its name, and a repo this
+// login cannot read is null beside an error, as GitHub answers it.
 import { createHash, randomUUID } from 'node:crypto';
 import { createServer } from 'node:http';
 
@@ -35,6 +38,7 @@ export async function startFakeGitHub({
   orgs = {},
   members = {},
   repos = {},
+  names = {},
   since = Date.parse('2026-10-17T09:00:00Z'),
 } = {}) {
   const people = new Map();
@@ -323,6 +327,39 @@ export async function startFakeGitHub({
       }
 
       if (method === 'GET' && path === '/user') return send(200, user(me));
+
+      if (method === 'POST' && path === '/graphql') {
+        const vars = body.variables || {};
+        const person = login => ({ login, name: names[login] || null, avatarUrl: user(login).avatar_url });
+        const known = [...people.keys(), ...orgNames];
+        const same = known.find(login => login.toLowerCase() === vars.login?.toLowerCase());
+        const data = {};
+        const errors = [];
+
+        if (/\bwho: repositoryOwner\b/.test(body.query)) data.who = same ? person(same) : null;
+
+        for (const [, key, index] of body.query.matchAll(/\b(in(\d+)): repository\(/g)) {
+          const full = `${vars[`owner${index}`]}/${vars[`name${index}`]}`;
+          const repository = all.get(full.toLowerCase());
+          const words = String(vars.words).toLowerCase();
+
+          if (!repository || !may(repository, me, 'pull')) {
+            data[key] = null;
+            errors.push({ type: 'NOT_FOUND', path: [key], message: `Could not resolve to a Repository '${full}'.` });
+            continue;
+          }
+
+          data[key] = {
+            mentionableUsers: {
+              nodes: Object.keys(repository.perms)
+                .filter(login => `${login} ${names[login] || ''}`.toLowerCase().includes(words))
+                .map(person),
+            },
+          };
+        }
+
+        return send(200, { data, ...(errors.length && { errors }) });
+      }
 
       if (method === 'GET' && path === '/emojis') {
         const emojiUrl = cp => `https://github.githubassets.com/images/icons/emoji/unicode/${cp}.png?v8`;

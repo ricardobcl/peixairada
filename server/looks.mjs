@@ -3,7 +3,8 @@
 // title (renamed "🐛 Login loop" on the board, or by Claude Code's /rename); else, with Settings' Icons from titles on
 // (autoIcons), the first that a word of its title calls for (WORDS). Its colour: its own, else what Claude Code's /color
 // gave it (an `agent-color` line, folded into `promptColor`; the page holds the eight names' colours), else its
-// project's.
+// project's. An icon of its own can be a person, `@login` (2026-12-14, server/people.mjs): the page draws their GitHub
+// face, `face`; where only words go, an alert's title, it is the `@login`.
 import { autoIcons, chatLooks } from './state.mjs';
 
 /** Claude Code's /color names (2.1.345, measured in a lab): `default` lets go, any other name is refused there. */
@@ -61,11 +62,16 @@ export function iconHints(title, max = 8) {
 /** A chat's title in an alert: its icon first (2026-12-11, round XXXIV's P1), as the board shows it. */
 export const namedTitle = sum => (sum.icon ? `${sum.icon} ${sum.title}` : sum.title);
 
-/** The icon a chat wears, where it came from (own, none, title, auto or null) and its title, less an icon taken off it. */
+/** The icon a chat wears, where it came from (own, none, title, auto or null), the face of a person it is, and its title,
+ *  less an icon taken off it.
+ *  @returns {{ icon: string | null, iconFrom: string | null, face?: string, title: string }} */
 export function lookOf(session, title) {
-  const own = chatLooks[session.id]?.icon;
+  const { icon: own, face } = chatLooks[session.id] || {};
 
-  if (typeof own === 'string') return { icon: own || null, iconFrom: own ? 'own' : 'none', title };
+  if (typeof own === 'string') {
+    return { icon: own || null, iconFrom: own ? 'own' : 'none', ...(face && { face }), title };
+  }
+
   const lead = LEAD.exec(title || '');
 
   if (lead) return { icon: lead[1], iconFrom: 'title', title: title.slice(lead[0].length) };

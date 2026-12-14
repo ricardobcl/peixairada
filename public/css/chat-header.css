@@ -94,6 +94,26 @@
   margin-right: 0.3em;
   font-style: normal;
 }
+/* a person's GitHub face as the icon (2026-12-14): a disc as tall as an emoji, or their initial with none */
+:is(.cic, .sq, .lke).who > :is(img, .face) {
+  display: inline-grid;
+  place-items: center;
+  width: 1.25em;
+  height: 1.25em;
+  border-radius: 50%;
+  background: var(--ctl-hi);
+  color: var(--ink);
+  object-fit: cover;
+  vertical-align: -0.25em;
+}
+:is(.cic, .sq, .lke).who > .face {
+  width: 1.8em;
+  height: 1.8em;
+  font-size: 0.7em;
+  font-weight: 700;
+  line-height: 1;
+  text-transform: uppercase;
+}
 .shead h2 .t {
   flex: 1 1 auto;
   white-space: nowrap;
@@ -178,6 +198,12 @@
   line-height: 24px;
   text-align: center;
   opacity: 1;
+}
+.shead h2 .sq.who > :is(img, .face) {
+  display: grid;
+  width: 22px;
+  height: 22px;
+  margin: 1px;
 }
 .shead h2 .sq.lk:hover {
   transform: translate(calc(-50% + var(--hfade-w) / 2 - 8px), -50%) scale(1.15);

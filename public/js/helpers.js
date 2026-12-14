@@ -229,8 +229,10 @@ const repoStyle = color => (color ? `--repo:${color}` : '');
 // itself is painted — its card, header and tabs, tile, node, fish, rows —, the icon goes before its title. Its colour is
 // its own, else Claude Code's /color for it (one of the eight names, `promptColor`), else its project's; its icon the
 // server's (server/looks.mjs: its own, its title's, or one from its title's words). What the page set and the server has
-// not pushed back yet is held here (setChatLook), the colour panel's preview too; an icon held as '' is none.
-const lookHeld = new Map(); // chat id → { color?, icon? }
+// not pushed back yet is held here (setChatLook), the colour panel's preview too; an icon held as '' is none. An icon can
+// be a person, `@login` (2026-12-14): drawn as their GitHub face, `face` its address, and written as that where only
+// words go — the window's title, an alert's.
+const lookHeld = new Map(); // chat id → { color?, icon?, face? }
 
 const lookOf = (session, key) => {
   const held = lookHeld.get(session?.id);
@@ -258,7 +260,27 @@ const chatColor = session => {
 
 const iconOf = session => lookOf(session, 'icon');
 
-const chatIcon = session => (iconOf(session) ? `<span class="cic">${esc(iconOf(session))}</span>` : ''); // before its title, a space after
+/** The person a chat's icon is, or null: any other icon is an emoji or one character. */
+const iconPerson = session => {
+  const icon = iconOf(session);
+
+  return icon?.[0] === '@' && icon.length > 1 ? { login: icon.slice(1), avatar: lookOf(session, 'face') } : null;
+};
+
+/** The icon drawn. A face is decoded with the frame that shows it, never lazily: a card drawn anew would blink it. */
+const iconHtml = session => {
+  const person = iconPerson(session);
+
+  if (!person) return esc(iconOf(session) || '');
+
+  return person.avatar
+    ? `<img src="${esc(person.avatar)}" alt="${esc(person.login)}" decoding="sync" referrerpolicy="no-referrer">`
+    : faceHtml(person);
+};
+
+// before its title, a space after
+const chatIcon = session =>
+  iconOf(session) ? `<span class="cic${iconPerson(session) ? ' who' : ''}">${iconHtml(session)}</span>` : '';
 
 // The ink that reads on a colour: near-black on a light one, white on a dark one — Peacock's rule (tinycolor's
 // brightness, (299r + 587g + 114b) / 1000, light from 128), so the header agrees with a VS Code title bar Peacock

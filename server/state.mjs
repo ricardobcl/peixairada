@@ -80,9 +80,10 @@ export let projects = {};
 // Titles typed on the board: sessionId -> string. Kept here because the board never writes under
 // ~/.claude; they beat every title the transcript carries (PR, custom-title, ai-title).
 export let titles = {};
-// A chat's own look, set on the board (2026-12-11): sessionId -> { color?: '#rrggbb', icon?: one emoji or character, or
-// '' for none on purpose }. Its colour beats its project's wherever the chat is painted, its icon goes before its title
-// (server/looks.mjs). By the chat's id: a /clear starts a chat with none, as with a title.
+// A chat's own look, set on the board (2026-12-11): sessionId -> { color?: '#rrggbb', icon?: one emoji or character, a
+// person's `@login` with their GitHub avatar's address in `face`, or '' for none on purpose }. Its colour beats its
+// project's wherever the chat is painted, its icon goes before its title (server/looks.mjs). By the chat's id: a /clear
+// starts a chat with none, as with a title.
 export let chatLooks = {};
 // Settings' Icons from titles (2026-12-11, round XXXIV's F5): a chat with no icon of its own wears the one its title's
 // words call for (iconHints). Off until turned on.

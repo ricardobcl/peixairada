@@ -4,8 +4,12 @@
 // chat each time it opens —, Claude Code's eight colours (LOOK_COLORS), ⌀ to let go and ＋ for any (the Mac's panel).
 // Below, every emoji (vendor/emoji-*.json, fetched the first time), the cursor in its search: ⏎ takes the first found,
 // an emoji typed or pasted there — the Mac's own picker types into it — is taken at once. With no search, the ones its
-// title's words call for (GET …/look), the recent ones, then every group. No icon, one skin tone kept, and More… (the
-// Mac's Character Viewer, in the app). A pick lands at once and the popover stays; a click outside or Esc closes it.
+// title's words call for (GET …/look), the people, the recent ones, then every group. No icon, one skin tone kept, and
+// More… (the Mac's Character Viewer, in the app). A pick lands at once and the popover stays; a click outside or Esc
+// closes it.
+// An icon can be a person's GitHub face (2026-12-14), so a chat about someone is found by them: the people on this chat's
+// PRs first, then those other chats wear and those on every chat's PRs. A search finds them by login or name beside the
+// emoji; after an @ it finds people alone, and asks GitHub for the rest (GET …/people).
 // A chat's look is the board's (PUT /api/sessions/:id/look, the state file), never the transcript's.
 
 /** The header's mark: its icon, or a quiet square in its colour; a click opens the popover, ⌥-click lets the colour go. */
@@ -13,7 +17,7 @@ const lookSq = session => {
   const icon = iconOf(session);
   const say = `${icon ? `Its icon, ${icon}, and colour` : 'An icon or a colour for this chat'} — ⌥-click lets its colour go`;
 
-  return `<button type="button" class="sq pick${icon ? ' lk' : ''}" data-id="${esc(session.id)}"${session.cwd ? ` data-name="${esc(colorKey(session.cwd))}"` : ''} aria-haspopup="dialog" aria-label="${esc(say)}" title="${esc(say)}">${icon ? esc(icon) : ''}</button>`;
+  return `<button type="button" class="sq pick${icon ? ' lk' : ''}${iconPerson(session) ? ' who' : ''}" data-id="${esc(session.id)}"${session.cwd ? ` data-name="${esc(colorKey(session.cwd))}"` : ''} aria-haspopup="dialog" aria-label="${esc(say)}" title="${esc(say)}">${iconHtml(session)}</button>`;
 };
 
 /** Where the popover opens from the keyboard: under the header's mark. */
@@ -50,10 +54,15 @@ function lookShow(id, patch) {
   lookDraw();
 }
 
-async function setChatLook(id, patch, anchor = null) {
-  const shown = { ...lookHeld.get(id), ...patch };
+/** `face`: the address of the face, when the icon is a person. */
+async function setChatLook(id, patch, anchor = null, face = null) {
+  const shown = { ...lookHeld.get(id), ...patch, ...('icon' in patch && { face }) };
 
-  if (patch.icon === null) delete shown.icon; // let go: none held, not a held '' from a moment ago
+  if (patch.icon === null) {
+    delete shown.icon; // let go: none held, not a held '' from a moment ago
+    delete shown.face;
+  }
+
   lookHeld.set(id, shown);
   lookDraw();
   const held = shown;
@@ -63,7 +72,13 @@ async function setChatLook(id, patch, anchor = null) {
     const session = state.sessions.get(id);
 
     if (session) {
-      Object.assign(session, { color: look.color, icon: look.icon, iconFrom: look.iconFrom, title: look.title });
+      Object.assign(session, {
+        color: look.color,
+        icon: look.icon,
+        iconFrom: look.iconFrom,
+        face: look.face,
+        title: look.title,
+      });
     }
 
     setTimeout(() => {
@@ -98,7 +113,13 @@ const lk = {
   grid: new Map(), // skin tone → the groups' markup, made once
   from: null, // what had the focus before it opened, given it back — the header's mark drawn anew, its new node
   shut: 0, // when a press outside closed it: the same press on the mark leaves it closed
+  found: new Map(), // a login in lower case → { login, name, avatar }: whom GitHub said, the page's life
+  asked: new Map(), // what was typed after an @, since it opened → the logins GitHub found, null till then, or its error
+  askTimer: 0,
 };
+
+const LK_ASK_MS = 250; // GitHub is asked once the typing rests this long
+const LK_ROWS = 60; // the people an @ lists, at most
 
 const LK_TABS = ['😀', '👋', '🐻', '🍔', '✈️', '⚽', '💡', '🔣', '🏁']; // the groups' own, in the data's order
 const LK_TONES = ['', '\u{1F3FB}', '\u{1F3FC}', '\u{1F3FD}', '\u{1F3FE}', '\u{1F3FF}'];
@@ -180,6 +201,122 @@ function lkFind(query) {
   return [...hits.filter(row => row.name.startsWith(lead)), ...hits.filter(row => !row.name.startsWith(lead))];
 }
 
+// ---- its people ---------------------------------------------------------------------------------------------------
+
+/** Everyone the popover knows, once each: the one it wears, its PRs', those other chats wear, every PR's, GitHub's. */
+function lkPeople(session) {
+  const by = new Map();
+  const chats = [...state.sessions.values()];
+
+  const all = [
+    iconPerson(session),
+    ...peopleOf([session]),
+    ...chats.map(iconPerson),
+    ...peopleOf(chats),
+    ...lk.found.values(),
+  ];
+
+  for (const person of all) {
+    if (!person) continue;
+    const key = person.login.toLowerCase();
+    const had = by.get(key);
+
+    if (!had) by.set(key, { login: person.login, avatar: person.avatar, name: lk.found.get(key)?.name });
+    else had.avatar ||= person.avatar;
+  }
+
+  return [...by.values()];
+}
+
+const lkSaid = person => (person.name ? `${person.name} (@${person.login})` : `@${person.login}`);
+
+const lkFace = person =>
+  `<button type="button" class="lke who" data-icon="@${esc(person.login)}" aria-label="${esc(lkSaid(person))}" title="${esc(lkSaid(person))}">${faceHtml(person)}</button>`;
+
+/** A person as a row, for an @: their face, name and login — two faces can look alike. */
+const lkRow = person =>
+  `<button type="button" class="lke who row" data-icon="@${esc(person.login)}" aria-label="${esc(lkSaid(person))}">${faceHtml(person)}${person.name ? `<span class="lkn">${esc(person.name)}</span>` : ''}<span class="lkat">@${esc(person.login)}</span></button>`;
+
+/** A name as it is searched: no accents, no capitals, a login's parts as words. */
+const lkPlain = text =>
+  ` ${String(text || '')
+    .normalize('NFD')
+    .replace(/\p{M}/gu, '')
+    .toLowerCase()
+    .replace(/[-_.\s]+/g, ' ')
+    .trim()}`;
+
+/** Those a search finds: after an @, any part of a login or name, and whom GitHub found for it; else the start of a
+ *  word, from two letters. The login typed whole first, then those with a word that starts so. */
+function lkFindPeople(session, query) {
+  const at = query[0] === '@';
+  const typed = query.replace(/^@/, '').trim().toLowerCase();
+  const term = lkPlain(typed);
+
+  if (!at && typed.length < 2) return [];
+  const asked = lk.asked.get(typed);
+  const said = new Set(at && Array.isArray(asked) ? asked : []);
+
+  const rank = person =>
+    person.login.toLowerCase() === typed ? 0 : lkPlain(`${person.login} ${person.name || ''}`).includes(term) ? 1 : 2;
+
+  return lkPeople(session)
+    .filter(person => {
+      const words = lkPlain(`${person.login} ${person.name || ''}`);
+
+      return said.has(person.login) || words.includes(at ? term.trim() : term);
+    })
+    .sort((left, right) => rank(left) - rank(right));
+}
+
+/** Ask GitHub who was typed after the @, once the typing rests. */
+function lkAsk(session, typed) {
+  const asked = lk.asked;
+
+  clearTimeout(lk.askTimer);
+  if (typed.length < 2 || asked.has(typed)) return;
+
+  lk.askTimer = setTimeout(async () => {
+    if (!$('#lookPop').open) return;
+    asked.set(typed, null);
+
+    try {
+      const { people } = await api('GET', `/api/sessions/${session.id}/people?q=${encodeURIComponent(typed)}`);
+
+      for (const { login, name, face } of people) lk.found.set(login.toLowerCase(), { login, name, avatar: face });
+
+      asked.set(
+        typed,
+        people.map(person => person.login),
+      );
+    } catch (error) {
+      asked.set(typed, error);
+    }
+
+    if ($('#lookPop').open && lk.id === session.id) lkFill();
+  }, LK_ASK_MS);
+}
+
+/** What an @ found, and what GitHub says of it. */
+function lkPeopleHtml(session, query) {
+  const typed = query.slice(1).trim().toLowerCase();
+  const people = lkFindPeople(session, query);
+  const asked = lk.asked.get(typed);
+
+  const say =
+    typed.length < 2
+      ? 'Type a name, or any GitHub login'
+      : asked instanceof Error
+        ? `Could not look on GitHub: ${asked.message}`
+        : !asked
+          ? 'Looking on GitHub…'
+          : people.length
+            ? ''
+            : `Nobody called “${query.slice(1).trim()}” in your repositories — a GitHub login typed whole finds anyone`;
+
+  return `${people.slice(0, LK_ROWS).map(lkRow).join('')}${say ? `<p class="lknone">${esc(say)}</p>` : ''}`;
+}
+
 function lkGroups(tone) {
   if (!lk.grid.has(tone)) {
     lk.grid.set(
@@ -233,23 +370,30 @@ function lkColours(session) {
 function lkEmoji(session, again = false) {
   const query = $('#lkQ').value.trim();
   const tone = lkTone();
+  const at = query[0] === '@';
+
+  lkAsk(session, at ? query.slice(1).trim().toLowerCase() : '');
 
   $('#lkTabs').hidden = !!query || !lk.data;
   $('#lkTop').hidden = !!query;
 
   if (!query) {
     const worn = [...state.sessions.values()]
-      .filter(chat => chat.id !== session.id && ['own', 'title'].includes(chat.iconFrom))
+      .filter(chat => chat.id !== session.id && ['own', 'title'].includes(chat.iconFrom) && !iconPerson(chat))
       .map(iconOf);
 
     const recent = [...new Set([...lkRecent(), ...worn])].filter(Boolean).slice(0, LK_COLS);
     const hints = lk.hints.map(ch => lkToned(ch, tone));
+    const people = lkPeople(session).slice(0, LK_COLS - 1);
+    const anyone = 'Anyone on GitHub — an @ and their name or login';
 
     setHtml(
       $('#lkTop'),
-      `${hints.length ? `<div class="lkl">For this title</div><div class="lkcells">${hints.map(ch => lkCell(ch)).join('')}</div>` : ''}${recent.length ? `<div class="lkl">Recent</div><div class="lkcells">${recent.map(ch => lkCell(ch)).join('')}</div>` : ''}`,
+      `${hints.length ? `<div class="lkl">For this title</div><div class="lkcells">${hints.map(ch => lkCell(ch)).join('')}</div>` : ''}${people.length ? `<div class="lkl">People</div><div class="lkcells">${people.map(lkFace).join('')}<button type="button" class="lke at" data-at="1" aria-label="${esc(anyone)}" title="${esc(anyone)}">@</button></div>` : ''}${recent.length ? `<div class="lkl">Recent</div><div class="lkcells">${recent.map(ch => lkCell(ch)).join('')}</div>` : ''}`,
     );
   }
+
+  if (at) return void setHtml($('#lkGrid'), lkPeopleHtml(session, query));
 
   if (!lk.data) {
     setHtml($('#lkGrid'), '<p class="lknone">Loading every emoji…</p>');
@@ -258,15 +402,18 @@ function lkEmoji(session, again = false) {
 
   if (query) {
     const found = lkFind(query);
+    const people = lkFindPeople(session, query).slice(0, LK_COLS);
 
     setHtml(
       $('#lkGrid'),
-      found.length
-        ? `<div class="lkcells">${found
-            .slice(0, 360)
-            .map(row => lkCell(row.tone ? lkToned(row.ch, tone) : row.ch, row.name))
-            .join('')}</div>`
-        : `<p class="lknone">No emoji called “${esc(query)}” — type or paste one, or More…</p>`,
+      `${people.length ? `<div class="lkl">People</div><div class="lkcells">${people.map(lkFace).join('')}</div>${found.length ? '<div class="lkl">Emoji</div>' : ''}` : ''}${
+        found.length
+          ? `<div class="lkcells">${found
+              .slice(0, 360)
+              .map(row => lkCell(row.tone ? lkToned(row.ch, tone) : row.ch, row.name))
+              .join('')}</div>`
+          : `<p class="lknone">No emoji called “${esc(query)}” — type or paste one, @ for a person, or More…</p>`
+      }`,
     );
 
     $('#lkGrid').scrollTop = 0;
@@ -329,6 +476,7 @@ function lookOpen(session, at, focus = 'search') {
   lk.id = session.id;
   lk.scope = 'chat';
   lk.hints = [];
+  lk.asked = new Map(); // asked again each time: whom GitHub did not have may be there by now
   $('#lkQ').value = '';
   $('#lkHint').hidden = true;
   lkFill(true);
@@ -376,18 +524,21 @@ function lookClose() {
   back?.focus({ preventScroll: true });
 }
 
-function lkIcon(icon) {
+function lkIcon(icon, face = null) {
   const session = state.sessions.get(lk.id);
 
   if (!session) return;
 
-  if (icon) {
+  if (icon && icon[0] !== '@') {
     prefs.iconRecent = [icon, ...lkRecent().filter(other => other !== icon)].slice(0, 24);
     savePrefs();
   }
 
-  setChatLook(session.id, { icon });
+  setChatLook(session.id, { icon }, null, face);
 }
+
+/** A cell picked: the emoji, or the person with the face it shows. */
+const lkPick = cell => lkIcon(cell.dataset.icon, cell.querySelector('img')?.src);
 
 function lkColour(hex) {
   const session = state.sessions.get(lk.id);
@@ -411,7 +562,14 @@ $('#lookPop').addEventListener('click', event => {
   const session = state.sessions.get(lk.id);
 
   if (!session) return;
-  if (cell) return lkIcon(cell.dataset.icon);
+
+  if (cell?.dataset.at) {
+    $('#lkQ').value = '@';
+    $('#lkQ').focus();
+    return lkFill();
+  }
+
+  if (cell) return lkPick(cell);
 
   if (scope) {
     lk.scope = scope.dataset.scope === 'project' ? 'project' : 'chat';
@@ -487,11 +645,12 @@ $('#lookPop').addEventListener('keydown', event => {
     event.preventDefault();
     const first = /** @type {HTMLElement} */ ($('#lkQ').value.trim() ? $('#lkGrid').querySelector('.lke') : null);
 
-    if (first) lkIcon(first.dataset.icon);
+    if (first) lkPick(first);
     return;
   }
 
-  const step = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -LK_COLS, ArrowDown: LK_COLS }[event.key];
+  const down = document.activeElement.matches('.lke.row') ? 1 : LK_COLS; // a person a row, nine emoji to one
+  const step = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -down, ArrowDown: down }[event.key];
 
   if (!step) return;
   const cells = [...$('#lookPop').querySelectorAll('.lke')].filter(cell => !cell.closest('[hidden]'));

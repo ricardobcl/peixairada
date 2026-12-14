@@ -145,8 +145,8 @@ node scripts/team-probe.mjs [min]  # a teammate's kind wrong in Space: its spawn
   Another `gen` or a gap means a refetch.
 * **The holder socket is `setEncoding('utf8')` on both ends.**
 * **Every CLI goes through `findBin()`**, `git` included: the app's server has a bare PATH. `<NAME>_BIN` overrides.
-  The server's network calls are `gh`, `git` to a checkout's origin, the usage endpoint, Jira, GitHub's REST API for
-  the chat room, Instagram, `claude -p` (lunch, a PR's opinion), VS Code's update service, and Homebrew for Zed.
+  The server's network calls are `gh`, `git` to a checkout's origin, the usage endpoint, Jira, GitHub's API for the
+  chat room and faces, Instagram, `claude -p` (lunch, a PR's opinion), VS Code's update service, and Homebrew for Zed.
 * **The lid switch** runs `pmset -a disablesleep` as root (`lidRuns`). Its setting is the system's: read from
   `pmset -g` (`readPower`), never stored. → `awake.test.mjs`
 * **VS Code Web needs the board's token** (`vsweb-token`). No request carries it unless the listener, checked just
@@ -241,11 +241,11 @@ node scripts/team-probe.mjs [min]  # a teammate's kind wrong in Space: its spawn
 * **Your accent and ground are the setup's `colors`** (prefs a copy): `colorsCss` tints the grounds at their own
   lightness and fits every small ink again, and white's fill (`--g-primary`) always (`fitInk`, held over a range by
   `inks.test.mjs`). → `colors.mjs`
-* **A chat is painted by `chatColor(session)`**: its own colour (`chatLooks`, `PUT /api/sessions/:id/look`) over
-  Claude Code's `/color` (`promptColor`) over its project's. Its icon is the server's (`server/looks.mjs`: its own, `''`
-  none on purpose, a title's leading emoji, Icons from titles); the page reads `iconOf`. A project's own places (lane
-  heads, project rows) keep `repoColor`. What the page set is held in `lookHeld` until a summary carries it.
-  → `chat-look.mjs`, `chat-look.test.mjs`
+* **A chat is painted by `chatColor(session)`**: its own colour (`chatLooks`, `PUT …/look`) over Claude Code's
+  `/color` (`promptColor`) over its project's, whose own places keep `repoColor`. Its icon is the server's
+  (`looks.mjs`: its own, `''` none on purpose, a title's leading emoji, Icons from titles), drawn by `iconHtml`:
+  `@login` is a GitHub face (`people.mjs`). `lookHeld` holds what the page set until a summary carries it.
+  → `chat-look.mjs`, `chat-faces.mjs`, `chat-look.test.mjs`
 * **The appearance is `<html data-theme>`, set before first paint, never `prefers-color-scheme`.** Each half's
   palette is tokens.css's, fitted to 4.5:1; the dark half's also paints the dark frame. → `appearance.mjs`,
   `dark-frame.mjs`, `inks.test.mjs`

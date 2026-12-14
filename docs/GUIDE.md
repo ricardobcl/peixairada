@@ -112,10 +112,12 @@ setup file, and how the pictures are made.
   has one), right-click its card › *Icon and colour…*, or ⌥⌘L › *Icon…* or *Colour…*. One popover: whose colour, this
   chat's or all of its project's, in Claude Code's eight colours or any; then every emoji, the cursor in its search — ⏎
   takes the first found, and an emoji typed or pasted is taken at once. The ones its title calls for and your recent
-  ones come first, one skin tone is kept, *More…* opens the Mac's own picker and *No icon* takes it off. A title that
-  starts with an emoji wears it as its icon, and Claude Code's `/color` colours its chat until you give it another.
-  Settings › Chat list › *Icons from titles* gives every chat with none the one its title calls for. The icon also
-  starts the window's title and the chat's notifications.
+  ones come first, one skin tone is kept, *More…* opens the Mac's own picker and *No icon* takes it off. For a chat
+  about someone, the icon can be their **GitHub face**: the people on its PRs are a row of their own, a search finds
+  them by name beside the emoji, and **@** finds anyone else — by name in your chats' repositories, or by their GitHub
+  login. A title that starts with an emoji wears it as its icon, and Claude Code's `/color` colours its chat until you
+  give it another. Settings › Chat list › *Icons from titles* gives every chat with none the one its title calls for.
+  The icon also starts the window's title and the chat's notifications, a face there as its `@login`.
 - 🏠 **Home** — with no chat open (⌥⌘0, or Home on the rail, marked when something wants you): what wants you, and why.
   Under a band of sea — a boat for each chat at work, a buoy for each question — every project's chats that want you,
   each row saying it (the question itself, every PR that needs you by step — *reply*, *fix*, *review* —, the reply,
