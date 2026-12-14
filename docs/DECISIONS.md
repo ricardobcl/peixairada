@@ -249,8 +249,9 @@ the repo.
 
 ## Standing decisions
 
-- (2026-12-14) Fixed controls stand in the chat header's row before ···, alike in every state: ✓ Done (*Bring back*
-  when done, greyed at work; no key). This reverses 2026-09-24 (all under ···).
+- (2026-12-14) Fixed controls stand in the chat header's row, alike in every state: ✓ Done (*Bring back* when done,
+  greyed at work; no key), ···, and last the properties' switch over their column. This reverses 2026-09-24 (all
+  under ···).
 - (2026-12-14) Space is experimental and says so: its switch is on the rail, over the list's, marked by a flask and in
   its name; Settings › Space's switch and ⌥⌘X stay.
 - (2026-12-14) The people on the chats' PRs are faces in the status bar (gone for a day, with what the rail and the
@@ -325,8 +326,8 @@ the repo.
 - (2026-12-14) What the list's bar holds, its project and its person, narrows the list alone: Space shows every chat,
   as it shows no project or person to let go of, and its own `#project` chip narrows it. A project picked in Space
   leaves it for the list, as a filter does.
-- (2026-12-13) Hooks and slots are for add-ons. The rail, the list's bar and the properties (kept apart
-  from the core before) are core parts the core calls by name; a hook stays only while something hears it.
+- (2026-12-13) Hooks and slots are for add-ons. The rail, the list's bar and the properties are core
+  parts the core calls by name; a hook stays only while something hears it.
 - (2026-12-12) A skill is edited in a text field over a coloured copy, not a code editor, so undo, input methods and
   dictation are the browser's own. A save never goes over a change made since it was opened; untouched, the editor
   takes the new text.

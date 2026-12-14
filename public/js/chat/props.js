@@ -2,8 +2,9 @@
 // #props: state, whether it is pinned and where, project, folder, branch, model, where it runs and its times; its checklist; its PRs by what each
 // needs (gpPrs); tickets, agents, the skills it used and what runs behind the turn — from the summary,
 // by drawProps (from drawSides, rail.js). A row that opens something says so in data-open (openExternal); a value that
-// can change is a button with its own menu (data-val, propsMenu), the context menu's rows. The rail's last switch, or
-// the column's ×, puts it away (prefs.gProps).
+// can change is a button with its own menu (data-val, propsMenu), the context menu's rows. The switch at the chat
+// header's right end, over the column, puts it away and brings it back (prefs.gProps, propsCtl; the rail's foot and
+// the column's own × before 2026-12-14).
 
 // ---- its PRs, by what each needs (2026-12-14) ------------------------------------------------------------------------
 // One flat list before, newest named first: fifteen PRs ran 1 400 px, merged ones between the open, each row saying
@@ -231,7 +232,7 @@ function propsHtml(session) {
   const runs = session.alive ? (session.terminal ? 'in a drawer here' : 'outside the board') : 'not running';
   const pin = pinSaid(session);
 
-  return `<header><b>Properties</b><button type="button" data-act="hide" title="Hide the properties" aria-label="Hide the properties">${ICON.close}</button></header>
+  return `<header><b>Properties</b></header>
     <dl>
       ${gpRow('Status', gpVal('status', 'Status', LANES[rank]?.[0] || rank, `<i class="gpst" data-rank="${esc(rank)}"></i>${esc(LANES[rank]?.[0] || rank)}`, 'Done, snooze, mute'))}
       ${gpRow('Pin', gpVal('pin', 'Pin', pin, `<i class="gppin${inPrio(session) ? ' on' : ''}">${ICON.prio}</i>${esc(pin)}`, 'Pin or unpin it, or move it among the pinned · ⌥⌘I'))}
@@ -373,19 +374,14 @@ function propsMenu(key, session, anchor) {
   if (rows) ctxShow(rows(), ...at, 'props');
 }
 
-/** The open chat's properties, shown while a chat is open, the switch on and Skills away, and its switch on the rail. */
+/** The open chat's properties, shown while a chat is open, the switch on and Skills away, and its switch in the header. */
 function drawProps() {
   const props = document.getElementById('props');
   const session = openChat();
   const show = !!session && !!prefs.gProps && !skillsOn() && !loopsOn(); // Skills or Loops has the chat's column (2026-12-12)
 
   if (props.classList.contains('show') !== show) props.classList.toggle('show', show);
-
-  // pressed is what shows: a window too narrow for the column has it away whatever the switch says
-  document
-    .querySelector('#rail [data-rail="props"]')
-    .setAttribute('aria-pressed', String(show && getComputedStyle(props).display !== 'none'));
-
+  if (session) propsSync(session); // pressed is what shows: a window too narrow has it away whatever the switch says
   if (!show) return;
   setHtml(props, propsHtml(session));
   fillAges(props);
@@ -418,10 +414,7 @@ document.getElementById('props').addEventListener('click', event => {
   if (value && session) return propsMenu(value.dataset.val, session, value);
   if (!act) return;
 
-  if (act === 'hide') {
-    prefs.gProps = false;
-    savePrefs();
-  } else if (act === 'timeline') hotTimeline();
+  if (act === 'timeline') hotTimeline();
   else if (act === 'skills') skOpen('budget');
   else if (act === 'prdone') {
     prefs.gpDone = !prefs.gpDone;

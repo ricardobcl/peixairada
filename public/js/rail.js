@@ -3,7 +3,7 @@
 // something wants you —, Chats, Pinned — Focus, ⌥⌘U: there while something is pinned, pressed while on (2026-12-14) —,
 // PRs — ⌥⌘Y: there while a chat holds an open PR of yours (2026-12-14) —, Skills, Loops and Find; a saved view of the list
 // (list/bar.js) as a button of its initials;
-// Space's switch over the two side columns'; the launcher and the settings. The fish on top is About and the link to
+// Space's switch over the list's; the launcher and the settings. The fish on top is About and the link to
 // the server (railLink). drawSides draws it, the list's bar (list/bar.js) and the open chat's properties
 // (chat/props.js) as the board stands, after every draw of the board and when a place comes or goes; the core calls
 // it when the column is left. The last part of the page before the stream and the boot, so the board's first draw
@@ -87,8 +87,9 @@ const RAIL_FOOT = [
 // flask in its corner.
 const RAIL_SPACE = `<button type="button" data-rail="space" aria-pressed="false" title="Space — experimental: every chat as a node of its agents, in the list’s place · ⌥⌘X" aria-label="Space, experimental">${railIcon('<circle cx="8" cy="8" r="2.400"/><ellipse cx="8" cy="8" rx="6.500" ry="3" transform="rotate(-28 8 8)"/>')}<svg class="rexp" viewBox="0 0 8 8" aria-hidden="true"><path d="M3 .500h2M3.400 .500v2.300L1.200 7a.350.350 0 0 0 .300.500h5a.350.350 0 0 0 .300-.500L4.600 2.800V.500"/></svg></button>`;
 
-// The two side columns' switches, one the other's mirror: the list at the left (⌥⌘B), the open chat's properties at the right.
-const RAIL_SIDES = `${RAIL_SPACE}<button type="button" data-rail="list" aria-pressed="true" title="The chat list — show or hide it · ⌥⌘B" aria-label="The chat list">${railIcon('<rect x="2.500" y="2.500" width="11" height="11" rx="2"/><path d="M6 2.500v11"/>')}</button><button type="button" data-rail="props" aria-pressed="false" title="The open chat’s properties — show or hide them" aria-label="The open chat’s properties">${railIcon('<rect x="2.500" y="2.500" width="11" height="11" rx="2"/><path d="M10 2.500v11"/>')}</button>`;
+// The list's switch (⌥⌘B), the column it shows and hides at the rail's side; the open chat's properties have theirs at
+// the chat header's right end, over their column (propsCtl, 2026-12-14).
+const RAIL_SIDES = `${RAIL_SPACE}<button type="button" data-rail="list" aria-pressed="true" title="The chat list — show or hide it · ⌥⌘B" aria-label="The chat list">${railIcon('<rect x="2.500" y="2.500" width="11" height="11" rx="2"/><path d="M6 2.500v11"/>')}</button>`;
 
 /** A saved view's button says its name's first letters. */
 const viewInitials = name =>
@@ -120,10 +121,7 @@ const viewInitials = name =>
     if (el.classList.contains('rlogo')) aboutOpen();
     else if (el.dataset.rail === 'space') runHotkey('KeyX', 'altcmd');
     else if (el.dataset.rail === 'list') toggleList();
-    else if (el.dataset.rail === 'props') {
-      prefs.gProps = !prefs.gProps;
-      savePrefs();
-    } else if (el.dataset.view) viewGo(prefs.gViews[+el.dataset.view]);
+    else if (el.dataset.view) viewGo(prefs.gViews[+el.dataset.view]);
     else if (el.dataset.place === 'chats') {
       home.chats = true; // lit even with home still in the column: the list was beside it already
       viewGo({});

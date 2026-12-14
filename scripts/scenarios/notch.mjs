@@ -66,7 +66,7 @@ export default async function (ctx) {
       title: h2.querySelector('.t')?.getBoundingClientRect().width | 0, tright: head.classList.contains('tright'), tunder: head.classList.contains('tunder'),
       tLeft: Math.round(h2.querySelector('.t').getBoundingClientRect().left), tRight: Math.round(h2.querySelector('.t').getBoundingClientRect().right),
       repoRight: Math.round(h2.querySelector('.repo').getBoundingClientRect().right), sepRight: Math.round(h2.querySelector('.sep').getBoundingClientRect().right),
-      tailRight: Math.round(head.querySelector('.hmore').getBoundingClientRect().right + parseFloat(getComputedStyle(head.querySelector('.hmore')).marginRight)), headInner: Math.round(head.getBoundingClientRect().right - parseFloat(getComputedStyle(head).paddingRight) - parseFloat(getComputedStyle(head).borderRightWidth)),
+      tailRight: (tail => Math.round(tail.getBoundingClientRect().right + parseFloat(getComputedStyle(tail).marginRight)))([...head.querySelectorAll(':scope > button')].filter(el => el.getClientRects().length).pop()), headInner: Math.round(head.getBoundingClientRect().right - parseFloat(getComputedStyle(head).paddingRight) - parseFloat(getComputedStyle(head).borderRightWidth)),
       oneLine: after ? Math.abs((after.getBoundingClientRect().top + after.getBoundingClientRect().bottom) / 2 - (h2.getBoundingClientRect().top + h2.getBoundingClientRect().bottom) / 2) < 12 : null };
   })())`,
       )

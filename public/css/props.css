@@ -39,30 +39,6 @@
 #props header b {
   font-weight: 510;
 }
-#props header button {
-  display: grid;
-  place-items: center;
-  width: 24px;
-  height: 24px;
-  padding: 0;
-  border: 0;
-  border-radius: 6px;
-  background: none;
-  color: inherit;
-  cursor: pointer;
-}
-#props header button:hover {
-  background: var(--g-fill);
-  color: var(--ink);
-}
-#props header .ic {
-  width: 14px;
-  height: 14px;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.5;
-  stroke-linecap: round;
-}
 #props dl {
   display: grid;
   grid-template-columns: 78px minmax(0, 1fr);

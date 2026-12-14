@@ -109,10 +109,10 @@ const TOUR = [
     id: 'props',
     need: true,
     side: 'left',
-    at: () => (state.current ? onScreen($('#props')) : null),
+    at: () => (state.current ? [onScreen($('#propsBtn')), onScreen($('#props'))].filter(Boolean) : null), // its switch, over it
     title: 'Everything about the chat, beside it',
     text: () =>
-      'Its state, project, folder, branch and model; its PRs with their checks and whose move it is, its tickets, agents, skills and what runs behind the turn. A value with a menu changes it — done, snoozed, pinned, muted —, a PR or a ticket opens. The rail’s last switch puts the column away.',
+      'Its state, project, folder, branch and model; its PRs with their checks and whose move it is, its tickets, agents, skills and what runs behind the turn. A value with a menu changes it — done, snoozed, pinned, muted —, a PR or a ticket opens. The switch at the right end of the chat’s header puts the column away, and brings it back.',
   },
   {
     id: 'open',

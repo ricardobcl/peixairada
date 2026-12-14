@@ -439,7 +439,7 @@ export default async function (ctx) {
   });
 
   // ---- the properties put away: the count unfolds the list under the header
-  await run(`document.querySelector('#props [data-act="hide"]').click()`);
+  await run(`document.querySelector('#propsBtn').click()`);
   await ctx.waitFor(`!document.querySelector('#props').classList.contains('show')`, { what: 'the properties away' });
   await run(`document.querySelector('#prToggle').click()`);
 

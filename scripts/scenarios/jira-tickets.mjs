@@ -192,7 +192,7 @@ export default async function (ctx) {
     });
 
     ctx.assert.equal(await ctx.evaluate(`document.querySelector('#prlist').hidden`), true, 'no rows under the header');
-    await ctx.evaluate(`document.querySelector('#props [data-act="hide"]').click()`);
+    await ctx.evaluate(`document.querySelector('#propsBtn').click()`);
     await ctx.waitFor(`!document.querySelector('#props').classList.contains('show')`, { what: 'the properties away' });
     await ctx.evaluate(`document.querySelector('#prToggle').click()`);
     await ctx.waitFor(`!document.querySelector('#prlist').hidden`, { what: 'the rows' });

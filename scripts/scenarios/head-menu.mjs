@@ -17,17 +17,22 @@ export default async function (ctx) {
   out.row = await ctx
     .evaluate(
       `JSON.stringify({ buttons: [...document.querySelectorAll('#shead > button:not(#diffBtn)')].map(b => b.id),
-    more: (b => ({ border: getComputedStyle(b).borderTopWidth, last: b === [...document.querySelectorAll('#shead > :not(.details)')].pop() }))(document.querySelector('#moreBtn')) })`,
+    more: (b => ({ border: getComputedStyle(b).borderTopWidth, last: b.nextElementSibling === document.querySelector('#propsBtn') && !document.querySelector('#propsBtn').nextElementSibling?.matches(':not(.details)') }))(document.querySelector('#moreBtn')) })`,
     )
     .then(JSON.parse);
 
   ctx.assert.deepEqual(
     out.row.buttons,
-    ['prToggle', 'doneBtn', 'moreBtn'],
+    ['prToggle', 'doneBtn', 'moreBtn', 'propsBtn'],
     "the PRs, the row's controls and ··· are its buttons (keeping the Mac awake is the status bar's, 2026-10-09)",
   );
 
-  ctx.assert.deepEqual(out.row.more, { border: '0px', last: true }, '··· is borderless, and last');
+  ctx.assert.deepEqual(
+    out.row.more,
+    { border: '0px', last: true },
+    '··· is borderless, and last but for the properties’ switch (2026-12-14)',
+  );
+
   await ctx.shot('1-row', { x: 380, y: 0, width: 1320, height: 60 });
 
   // ··· opens the menu under itself, right-aligned
@@ -109,5 +114,29 @@ export default async function (ctx) {
 
   ctx.assert.deepEqual(out.hotkey, { menu: false, pick: true }, 'a hotkey closes the menu and does its own thing');
   await ctx.evaluate(`document.querySelector('#pick').close()`);
+
+  // the properties' switch (2026-12-14): last, beside the column, pressed while it shows; a press puts it away, and back
+  const props = () =>
+    ctx.evaluate(
+      `[document.querySelector('#propsBtn').getAttribute('aria-pressed'), getComputedStyle(document.querySelector('#props')).display !== 'none', Math.round(document.querySelector('#props').getBoundingClientRect().left - document.querySelector('#propsBtn').getBoundingClientRect().right)]`,
+    );
+
+  out.props = await props();
+  ctx.assert.deepEqual(out.props.slice(0, 2), ['true', true], 'pressed, the column shown');
+  ctx.assert.ok(out.props[2] >= 0 && out.props[2] < 40, `the switch just left of its column (${out.props[2]} px)`);
+  await ctx.evaluate(`document.querySelector('#propsBtn').click()`);
+  await ctx.waitFor(`document.querySelector('#propsBtn').getAttribute('aria-pressed') === 'false'`, { what: 'away' });
+  ctx.assert.equal((await props())[1], false, 'the column away');
+
+  ctx.assert.equal(
+    await ctx.evaluate(`document.querySelectorAll('#rail [data-rail="props"]').length`),
+    0,
+    'no rail switch',
+  );
+
+  await ctx.shot('3-props-away', { x: 380, y: 0, width: 1320, height: 60 });
+  await ctx.evaluate(`document.querySelector('#propsBtn').click()`);
+  await ctx.waitFor(`document.querySelector('#propsBtn').getAttribute('aria-pressed') === 'true'`, { what: 'back' });
+  ctx.assert.equal((await props())[1], true, 'the column back');
   return out;
 }

@@ -267,7 +267,7 @@ board's state folder.
   something is (⌥⌘U: the pinned alone, the others quiet; pressed while on), PRs while a chat holds an open one of
   yours (⌥⌘Y: every PR of yours where the chats are listed, by what each needs), Skills (⌥⌘A), Loops (⌥⌘Z, a dot when a run
   waits on you) and Find (⌥⌘K); your saved views, each a button of its initials (right-click to remove one); the switches for Space
-  (⌥⌘X, experimental: a flask marks it), the chat list (⌥⌘B) and the properties; at its foot the launcher (⌥⌘L) and the settings (⌘,).
+  (⌥⌘X, experimental: a flask marks it) and the chat list (⌥⌘B); at its foot the launcher (⌥⌘L) and the settings (⌘,).
 - 🔖 **The list's bar** — atop the list: its name (*Chats*, or a saved view's) and how many chats it holds; what
   narrows it, a chip each with its × — the project (a click picks another, as ⌥⌘P), a filter, a person on the chats'
   PRs; **+ Filter**, a menu of the project picker, the filters (*New replies*, *Pinned only*) and the people on the PRs
@@ -290,8 +290,8 @@ board's state folder.
   which types `gh pr merge` into the chat's shell and runs nothing; its tickets, agents, the skills it used and what runs
   behind the turn. Status, Pin, Project, Folder, Branch and Runs are menus: done, snooze, mute; pin, unpin or move it
   among the pinned; this project alone or every one, pin the project, another; the folder in your editor, a zsh there,
-  its path copied; the branch's changes, its name copied; the drawer, a take-over or a resume (⌥⌘C). The rail's switch
-  or its × puts the column away.
+  its path copied; the branch's changes, its name copied; the drawer, a take-over or a resume (⌥⌘C). The switch at
+  the right end of the chat's header, over the column, puts it away and brings it back.
 
 ## Make it yours
 

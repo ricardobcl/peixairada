@@ -318,10 +318,10 @@ node scripts/team-probe.mjs [min]  # a teammate's kind wrong in Space: the spawn
   (`wantsWhy`'s `loop`, counted with the replies). A chat's own loop is Keep it's draft (`keepDraft`). → `loops.mjs`
 * **A `title` is said in the board's box** (`#tip`, `tipParts`), off the element only under the pointer (`data-tip`;
   a test reads `dataset.tip ?? title`). → `tips.mjs`
-* **The chat header's row is its news, its controls (`head-ctl.js`), then ···.** A control is a button, never the
-  app's drag ground (`BAR_BARE`); every other action is a row of `#hmenu`, a non-modal `<dialog>`, keeping its id
-  (`.click()` works shut). At the notch all after the title is right of the housing (`layoutNotch`, `NOTCH_TAIL`; a
-  `Range` measures the title). → `head-menu.mjs`, `notch.mjs`
+* **The chat header's row: its news, its controls (`head-ctl.js`), ···, the properties' switch.** A control is a
+  button, not bare drag ground (`BAR_BARE`); the rest are rows of `#hmenu`, a non-modal `<dialog>`, each
+  with its id (`.click()` works shut). At the notch all after the title is right of the housing (`layoutNotch`,
+  `NOTCH_TAIL`; a `Range` measures the title). → `head-menu.mjs`, `notch.mjs`
 * **A new main part of the page gets a tour step** (`TOUR`). → `tour.mjs`
 * **A settings row** is `.srow.set`; a disabled one is `.off` with the reason, never hidden. `data-kw` feeds search.
   → `settings-panes.mjs`
