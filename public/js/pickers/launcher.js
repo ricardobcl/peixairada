@@ -14,7 +14,6 @@ const SWITCHES = [
   ['autoTile', 'Auto-tiling — every new terminal a tile, as i3'], // 2026-11-26
   ['darkFrame', 'Dark frame round a light chat'],
   ['cardsSnipOne', 'A card’s words on one line'],
-  ['laneSchool', 'A fish per chat in the status bar'],
   ['laneBed', 'The seabed in the status bar'],
   ['skyOn', 'Space’s night sky'],
   ['agCardOn', 'Space’s agent card'],

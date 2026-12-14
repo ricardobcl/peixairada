@@ -40,8 +40,7 @@ setup file, and how the pictures are made.
   while you were out.
 - 🎣 **Gone fishing** — a quiet you choose, from the status bar's right-click or the launcher: questions still ring, the
   rest waits 25 minutes and arrives as one. Red on the status bar only ever means a chat is asking you, and with
-  notifications off a mark says so. Settings › Appearance has two trials for the fish's lane: a fish per chat, and your
-  day as the seabed.
+  notifications off a mark says so. Settings › Appearance has a trial for the fish's lane: your day as its seabed.
 - 📌 **Pinned** — the pin under the pointer on a card, beside its moon and ✓, puts the chat in a section above every
   lane, in your order, and nothing moves it but you: a reply, a word or a PR coming round leaves each card in its place,
   its edge still saying what it does, the section's head counting who asks and who is clauding. With nothing pinned

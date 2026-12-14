@@ -58,8 +58,7 @@ the repo.
 - (2026-11-05) A drawer resize still shows the old drawing for 30–60 ms.
 - (2026-11-04) A background command started before a `/clear` whose shell outlives it has no line in the new
   transcript.
-- (2026-11-01) With Tiles gone, `public/css/tiles.css` is dead weight under the sidebar: fold the sidebar's rules into
-  the base and drop what nothing reads. Check whether the README's screenshots still show tiles.
+- (2026-11-01) Whether the README's screenshots still show Tiles (gone, its CSS too) is unchecked.
 - (2026-11-01) A long lane's "N more" still brings its cards in by enter-and-FLIP; the lane-opening curtain should
   serve it.
 - (2026-11-01) A pane page's bottom corners are square on the chat sheet; rounding them is the shell's job.
@@ -94,6 +93,8 @@ the repo.
 
 ## Decided against
 
+- (2026-12-14) A fish per chat in the status bar's lane (a trial from 2026-11-01): it repeated the list, Home's boats
+  and Space, and ran into one blob in a narrow lane. The seabed stays a trial.
 - (2026-12-14) Dependency tide (a loop opening a draft PR of safe bumps every Monday): Dependabot and Renovate do it,
   and it is the one recipe that pushes on its own. Cloud routines (`/schedule`) on the board: later, read-only, if
   ever they can be read without touching `~/.claude`.

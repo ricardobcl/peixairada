@@ -5,12 +5,6 @@
 #sbSwim .swimmer {
   z-index: 2;
 }
-#sbSwim.school .swimmer {
-  visibility: hidden;
-}
-#sbSwim.school .swimmer .ft {
-  animation: none;
-}
 #sbSwim canvas.bed {
   position: absolute;
   inset: 0;
@@ -18,101 +12,6 @@
   height: 100%;
   z-index: 0;
   pointer-events: none;
-}
-#sbSwim .schoolbox {
-  position: absolute;
-  inset: 0;
-  z-index: 2;
-}
-#sbSwim .sf {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  width: 32px;
-  margin-left: -16px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 0;
-  border: 0;
-  border-radius: var(--r-2);
-  background: none;
-  cursor: pointer;
-  transition: left 0.45s var(--ease-out);
-}
-#sbSwim .sf:hover {
-  background: var(--ctl);
-}
-#sbSwim .sf .sfw {
-  display: flex;
-  transform: scale(0.72);
-}
-#sbSwim .sf .fw {
-  display: flex;
-}
-#sbSwim .sf :is(.b, .b.m) {
-  fill: var(--c);
-}
-#sbSwim .sf .s {
-  fill: color-mix(in srgb, var(--c) 60%, #000);
-}
-#sbSwim .sf .ft {
-  animation: none;
-}
-#sbSwim .sf.s-work .fw {
-  animation: sfswim 1.7s ease-in-out infinite alternate;
-}
-#sbSwim .sf.s-work .ft {
-  animation: wag 0.26s ease-in-out infinite alternate;
-}
-#sbSwim .sf.s-watch .fw {
-  animation: sfswim 4.6s ease-in-out infinite alternate;
-}
-#sbSwim .sf.s-ready .sfw {
-  opacity: 0.45;
-}
-#sbSwim .sf.s-ask {
-  --c: var(--needs) !important;
-}
-#sbSwim .sf.s-ask::before {
-  content: '';
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  width: 22px;
-  height: 22px;
-  margin: -11px;
-  border-radius: 50%;
-  border: 1.5px solid var(--needs);
-  animation: sfping 1.9s ease-out infinite;
-  pointer-events: none;
-}
-#sbSwim .sfmore {
-  position: absolute;
-  right: 5px;
-  top: 50%;
-  translate: 0 -50%;
-  font-size: var(--fs-2xs);
-  color: var(--muted);
-  font-variant-numeric: tabular-nums;
-}
-@keyframes sfswim {
-  from {
-    transform: translateX(-6px);
-  }
-  to {
-    transform: translateX(6px);
-  }
-}
-@keyframes sfping {
-  from {
-    transform: scale(0.45);
-    opacity: 0.9;
-  }
-  to {
-    transform: scale(1.2);
-    opacity: 0;
-  }
 }
 #sbSwim .lnews {
   position: absolute;

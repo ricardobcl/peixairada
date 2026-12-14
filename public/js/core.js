@@ -178,7 +178,6 @@ const prefs = {
   skForm: true, // the skill editor's header as a form, over the text
   mutedAt: 0,
   fishing: null,
-  laneSchool: false,
   laneBed: false,
   project: 'all',
   lastProject: null,

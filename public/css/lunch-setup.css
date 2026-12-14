@@ -72,14 +72,6 @@
   #sbSwim .lnews {
     animation: none;
   }
-  #sbSwim .sf .fw,
-  #sbSwim .sf .ft,
-  #sbSwim .sf::before {
-    animation: none !important;
-  }
-  #sbSwim .sf {
-    transition: none;
-  }
   #sbSwim .ltick {
     animation: none;
   } /* lunch's dishes stand still in the lane (the sign drops in and turns at once: lunchSign reads REDUCED) */

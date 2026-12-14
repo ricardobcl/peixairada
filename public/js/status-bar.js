@@ -142,122 +142,6 @@ function swimAt(count) {
   noteMotion(null, 'swim', count);
 }
 
-// The lane is the minimap (2026-11-01, round XIX's W1; a switch, off by default): a fish per live chat in its project's
-// colour, each holding its own place, so you learn where a chat lives. At work it swims on the spot, watching slowly, ready
-// it rests dimmed, and asking it stops dead, red, with a ping. A click opens it. Past LANE_MAX the ones that want you stay
-// and a count stands for the rest. Places go by when each chat started, and a fish keeps its node, so nothing restarts.
-const LANE_MAX = 12;
-
-function schoolOf() {
-  const live = [...state.sessions.values()].filter(session => visible(session) && session.alive && !session.done);
-  const rank = session => (asking(session) ? 0 : session.status === 'working' ? 1 : inWatch(session) ? 2 : 3);
-
-  const kept =
-    live.length > LANE_MAX
-      ? [...live].sort((left, right) => rank(left) - rank(right) || byWord(left, right)).slice(0, LANE_MAX - 1)
-      : live;
-
-  return {
-    kept: [...kept].sort(
-      (left, right) => String(left.startedAt).localeCompare(String(right.startedAt)) || left.id.localeCompare(right.id),
-    ),
-    more: live.length - kept.length,
-    rank,
-  };
-}
-
-function schoolBar() {
-  const lane = $('#sbSwim');
-
-  if (!lane?.firstChild) return;
-  const on = !!prefs.laneSchool;
-
-  lane.classList.toggle('school', on);
-  let box = lane.querySelector('.schoolbox');
-
-  if (!on) {
-    if (box) {
-      box.remove();
-      if (!swim.out) swim.anim?.play();
-    }
-
-    return;
-  }
-
-  if (swim.anim?.playState === 'running') swim.anim.pause();
-
-  if (!box) {
-    box = document.createElement('div');
-    box.className = 'schoolbox';
-    lane.append(box);
-
-    box.addEventListener('click', event => {
-      const button = event.target.closest('.sf');
-
-      if (!button) return;
-      event.stopPropagation();
-      openSession(button.dataset.id, { locate: true });
-    });
-  }
-
-  const { kept, more, rank } = schoolOf();
-  const slots = kept.length + (more ? 1 : 0);
-  const have = new Map([...box.querySelectorAll('.sf')].map(button => [button.dataset.id, button]));
-
-  const STATE = ['s-ask', 's-work', 's-watch', 's-ready'];
-  const SAID = ['asking you', 'at work', 'watching', 'ready'];
-
-  kept.forEach((session, index) => {
-    let button = have.get(session.id);
-
-    have.delete(session.id);
-
-    if (!button) {
-      button = document.createElement('button');
-      button.type = 'button';
-      button.dataset.id = session.id;
-      button.innerHTML = SWIM_FISH.replace('"swimmer"', '"sfw"');
-      box.append(button);
-    }
-
-    const tier = rank(session);
-    const said = [projSaid(session), session.title, SAID[tier]].filter(Boolean).join(' · ');
-    const left = `${((index + 0.5) / slots) * 100}%`;
-    const color = chatColor(session) || 'var(--muted)';
-
-    if (button.className !== `sf ${STATE[tier]}`) button.className = `sf ${STATE[tier]}`;
-    if (button.style.left !== left) button.style.left = left;
-    if (button.style.getPropertyValue('--c') !== color) button.style.setProperty('--c', color);
-
-    if (button.title !== said) {
-      button.title = said;
-      button.setAttribute('aria-label', said);
-    }
-  });
-
-  for (const button of have.values()) button.remove();
-  let moreBadge = box.querySelector('.sfmore');
-
-  if (more) {
-    if (!moreBadge) {
-      moreBadge = document.createElement('span');
-      moreBadge.className = 'sfmore';
-      box.append(moreBadge);
-    }
-
-    moreBadge.textContent = `+${more}`;
-    moreBadge.title = `${more} more, ready: a click on the lane shows every agent`;
-  } else moreBadge?.remove();
-}
-
-$('#laneSchool').checked = !!prefs.laneSchool;
-
-$('#laneSchool').addEventListener('change', event => {
-  prefs.laneSchool = event.target.checked;
-  savePrefs();
-  renderBar();
-});
-
 // The seabed (2026-11-01, round XIX's W2; a switch, off by default): the lane's floor is your day, from the first turn to
 // the end of a working day or now. Its height is how many chats were at work in each five minutes, red flecks along the
 // top where one sat waiting on you. Change-blind by design: drawn once a minute, one canvas, nothing moves, and nothing
@@ -445,7 +329,7 @@ const swimPace = () => swimRate(Math.max(0, swim.n)) * (swim.dart ? DART : 1);
 function blurp(count = 1 + Number(Math.random() < 0.35) + Number(Math.random() < 0.12)) {
   const lane = $('#sbSwim');
 
-  if (!swim.anim || swim.food.length || !lane || swim.out || prefs.laneSchool) return false;
+  if (!swim.anim || swim.food.length || !lane || swim.out) return false;
 
   const fish = fishAt();
   const mouth = mouthOf(fish);
@@ -870,7 +754,6 @@ function renderBar() {
 
   lunchBar();
   fishingBar();
-  schoolBar();
   bedLoad();
 
   setHtml($('#sbRight'), right.join(''));
