@@ -259,10 +259,12 @@ export default async function (ctx) {
   out.lone = await look(lone.id);
 
   ctx.assert.deepEqual(
-    [out.lone.num, out.lone.you, out.lone.ink, out.lone.squares],
-    ['#21', false, ink, ['#21:open*']],
-    'a lone PR: its number in the marks’ ink',
+    [out.lone.num, out.lone.you, out.lone.squares],
+    ['#21', true, ['#21:open*']],
+    'a lone PR whose checks fail: the number follows the card’s line, a fix',
   );
+
+  ctx.assert.ok(out.lone.ink !== ink && out.lone.ink !== accent, `in that step’s colour: ${out.lone.ink}`);
 
   out.upd = await look(upd.id);
 

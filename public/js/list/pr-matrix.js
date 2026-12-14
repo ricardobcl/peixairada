@@ -111,10 +111,11 @@ function matrixPrs(session) {
   return { shown: prs.filter(pr => !away.includes(pr)), gone: away };
 }
 
-/** The PR the matrix numbers, of those it shows: the newest move's, else the one updated last (the chat's first of a
- *  tie) — of its own, while it has one: a PR it only names leads nothing. */
+/** The PR the matrix numbers, of those it shows: the one the card's line names (needing: the most pressing step, the
+ *  newest move), else the one updated last (the chat's first of a tie) — of its own, while it has one: a PR it only
+ *  names leads nothing. */
 function mxLead(session, all = session.prs || []) {
-  const move = !session.done && movedPrs(session)[0];
+  const move = needing(session)[0];
 
   if (move) return { pr: move, you: true };
 
@@ -146,7 +147,7 @@ const mxChainCls = (chain, index, groups) =>
   farPr(chain[0]) ? ` far${index && !farPr(groups[index - 1][0]) ? ' gap' : ''}` : '';
 
 const mxNumber = (lead, count, ck = '', gone = 0) =>
-  `<a class="mxn${lead.you ? ' you' : ''}" data-url="${esc(lead.pr.url)}">${esc(prNum(lead.pr))}${ck}<span class="vh">${lead.you ? ', needs you' : ', updated last'} — ${count} PR${count === 1 ? '' : 's'}${gone ? ` (${gone} more merged or closed, in the chat header’s PR list)` : ''}: </span></a>`;
+  `<a class="mxn${lead.you ? ' you' : ''}"${lead.you ? ` data-step="${stepK(lead.pr)}"` : ''} data-url="${esc(lead.pr.url)}">${esc(prNum(lead.pr))}${ck}<span class="vh">${lead.you ? ', needs you' : ', updated last'} — ${count} PR${count === 1 ? '' : 's'}${gone ? ` (${gone} more merged or closed, in the chat header’s PR list)` : ''}: </span></a>`;
 
 function cardMatrix(session) {
   const { shown: prs, gone } = matrixPrs(session);

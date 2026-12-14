@@ -37,6 +37,10 @@
 :is(.card, .shead) .tmx .mxn.you {
   color: var(--mxyou);
 } /* the accent towards the ink, so it reads at 11 px: 4.9:1 at least on the sidebar's light grey (the accent 3.9 on white) */
+/* the number follows the card's line (2026-12-14): a fix's, a review's or a merge's in that step's colour */
+:is(.card, .shead) .tmx .mxn.you:is([data-step='fix'], [data-step='review'], [data-step='merge']) {
+  color: color-mix(in srgb, var(--stp) 70%, var(--ink));
+}
 :is(.card, .shead) .tmx .mxg {
   flex: 0 1 auto;
   min-width: 0;
