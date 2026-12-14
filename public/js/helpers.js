@@ -287,12 +287,10 @@ const nearBlack = color => {
 // A tile's border (2026-10-10): its project's colour, a black one the grey that reads on the ground
 const tileEdge = color => (!color ? 'var(--nocolor)' : nearBlack(color) ? 'var(--tile-grey)' : color);
 
-// The chat pane in its colour: --repo for what wears it (the header's square, the tabs), --tile-edge a tile's border,
-// .tinted while there is one (CSS cannot ask whether --repo is set).
+// The chat pane in its colour: --repo for what wears it (the header's square, the tabs), --tile-edge a tile's border.
 const tintChat = color => {
   const chat = $('#chat');
 
-  chat.classList.toggle('tinted', !!color);
   chat.style.setProperty('--tile-edge', tileEdge(color));
   if (color) chat.style.setProperty('--repo', color);
   else chat.style.removeProperty('--repo');

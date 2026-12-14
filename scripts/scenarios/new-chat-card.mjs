@@ -189,7 +189,7 @@ export default async function (ctx) {
     done: Number(await ctx.evaluate(`document.querySelector('#slist > .gsep.lane.done b')?.textContent || 0`)),
     column: JSON.parse(
       await ctx.evaluate(
-        `JSON.stringify({ current: window.peix.state().current, hash: location.hash, head: document.querySelector('#shead').textContent, log: document.querySelector('#log').textContent, tinted: document.querySelector('#chat').classList.contains('tinted') })`,
+        `JSON.stringify({ current: window.peix.state().current, hash: location.hash, head: document.querySelector('#shead').textContent, log: document.querySelector('#log').textContent })`,
       ),
     ),
   };
