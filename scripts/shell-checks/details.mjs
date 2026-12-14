@@ -47,15 +47,15 @@ export default async function (ctx) {
 
   ctx.assert.match(
     inWindow,
-    /^column: side by side · tabs chat \| gh · the keys in half 2$/m,
+    /^column: side by side · tabs chat \| gh · the keys in pane 2$/m,
     'the column, a page by its kind',
   );
 
   const place = Object.values(win.panes)[0];
-  const body = /^half 2 in the page's px: strip (\d+)–(\d+), body (\d+)–(\d+), from x (\d+)$/m.exec(inWindow);
+  const body = /^pane 2 in the page's px: strip (\d+)–(\d+), body (\d+)–(\d+), from x (\d+)$/m.exec(inWindow);
   const view = /^pages' views in the window's pt: (\d+)×(\d+) at (\d+),(\d+)$/m.exec(inWindow);
 
-  ctx.assert.ok(body && view, "the half in the page's terms, the view in the window's");
+  ctx.assert.ok(body && view, "the pane in the page's terms, the view in the window's");
 
   ctx.assert.deepEqual(
     view.slice(1).map(Number),
