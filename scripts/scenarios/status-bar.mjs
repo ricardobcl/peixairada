@@ -1,6 +1,7 @@
 // The status bar (2026-10-09, the design studies' F — Orca's; always there since 2026-10-14): the machine at the
-// window's foot, under Graphite (the board's look since 2026-12-13) what waits on you and the machine alone — the list's
-// switch, the search, the filter, the faces and the connection's fish are the rail's and the list bar's. What this
+// window's foot, under Graphite (the board's look since 2026-12-13) what waits on you, the faces on the chats' PRs
+// (people-row.mjs) and the machine — the list's switch, the search, the filter and the connection's fish are the rail's
+// and the list bar's. What this
 // checks: it is under the board, once the board has arrived; the plan usage is its meters (a plan with a model's own
 // week, 2026-12-03; the glyph else) and a click shows its panel; the rail's fish says the connection and opens the
 // About box; CPU and memory are in it from the start and the settings add Claude's memory, asked of the server.

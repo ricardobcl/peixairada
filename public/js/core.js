@@ -206,6 +206,7 @@ const prefs = {
   cardsSnipOne: false,
   sounds: false,
   barStats: ['cpu', 'mem'],
+  peopleCompact: true,
   changesScope: 'turn',
   editor: 'vscode',
   inEditor: 'vscode',

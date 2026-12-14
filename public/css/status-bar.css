@@ -485,13 +485,106 @@
   font: inherit;
   color: inherit;
 }
-/* its slots (2026-10-09): the left's segments, the fish's lane, the right's segments */
+/* its slots (2026-10-09): the left's segments, the faces, the fish's lane, the right's segments */
 #sbLeft,
 #sbRight {
   display: flex;
   align-items: stretch;
   flex: none;
   min-width: 0;
+}
+/* the faces (renderPeople): everyone on the PRs of the chats in view, before the fish's lane — GitHub's mark, which
+     folds them, then a face a button: a click narrows the list to that person's chats and rings the face in the accent,
+     the others dimmed; again, every chat. The list's, so away while Space, Skills or Loops has its place */
+#sbPeople {
+  display: flex;
+  align-items: center;
+  flex: 0 1 auto;
+  gap: 4px;
+  min-width: 0;
+  padding: 0 8px;
+  border-right: 1px solid var(--line);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+#sbPeople[hidden],
+main:is(.space, .skills, .loops) ~ #sbar #sbPeople {
+  display: none;
+}
+#sbPeople button {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+}
+#sbPeople :is(img, .face) {
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--ctl-hi);
+  font-size: var(--fs-2xs);
+  font-weight: 700;
+  color: var(--ink);
+  text-transform: uppercase;
+}
+/* GitHub's mark, the fold's button: it stays put as the faces fold and unfold after it */
+#sbPeople button.pgh {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 20px;
+  border-radius: var(--r-1);
+  transition: background-color var(--g-out);
+}
+#sbPeople button.pgh:hover {
+  background: var(--ctl);
+  color: var(--ink);
+}
+#sbPeople button.pgh .ic {
+  width: 14px;
+  height: 14px;
+  fill: currentColor;
+}
+/* folded (prefs.peopleCompact, the default): the mark alone, but for the face the chats are narrowed to; the faces
+     fade and shrink away and back, display held by allow-discrete until the fade is over */
+#sbPeople button:not(.pgh) {
+  transition:
+    opacity 0.15s var(--ease-out),
+    scale 0.15s var(--ease-out),
+    box-shadow 0.12s,
+    display 0.15s allow-discrete;
+}
+#sbPeople button:not(.pgh):hover {
+  scale: 1.12;
+}
+#sbPeople.on button:not(.pgh, [aria-pressed='true']) {
+  opacity: 0.35;
+}
+#sbPeople.on button:not(.pgh, [aria-pressed='true']):hover {
+  opacity: 0.8;
+}
+#sbPeople.compact button:not(.pgh, [aria-pressed='true']) {
+  display: none;
+  opacity: 0;
+  scale: 0.4;
+}
+@starting-style {
+  #sbPeople button:not(.pgh) {
+    opacity: 0;
+    scale: 0.4;
+  }
+}
+#sbPeople button[aria-pressed='true'] {
+  box-shadow:
+    0 0 0 1.5px var(--side),
+    0 0 0 3px var(--accent);
 }
 #sbRight .seg {
   border-right: 0;

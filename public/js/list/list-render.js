@@ -20,10 +20,15 @@ function renderSessionList(project) {
   const secZz = sec ? state.priority.filter(id => pIds.has(id) && asleep(state.sessions.get(id))).length : 0;
   const inView = session => !!flt || !laneShut(secIds.has(session.id) ? 'prio' : rankOf(session));
 
-  // may let go of a person no longer in view — but a filter over every project's chats neither asks nor is narrowed by
-  // one; out of sight under Space, the list keeps the person for when it is back (Space is not narrowed by one)
+  // may let go of a person no longer in view, as it draws the status bar's faces — but a filter over every project's
+  // chats neither asks nor is narrowed by one; out of sight under Space, the list keeps the person for when it is back
+  // (Space is not narrowed by one)
   const who =
-    flt?.scope === 'all' ? null : (prefs.space ? personIn(pool) : personNow(pool.filter(inView))) ? prefs.person : null;
+    flt?.scope === 'all'
+      ? null
+      : (prefs.space ? personIn(pool) : renderPeople(pool.filter(inView)))
+        ? prefs.person
+        : null;
 
   // the person narrows the project's chats, not only the filter's
   const narrow = session => !who || hasPerson(session, who);

@@ -104,7 +104,8 @@ setup file, and how the pictures are made.
   floats belly-up while the board has lost its server. In the app the trackpad bumps as a divider snaps; sounds, if you switch them
   on. All of it stills under the system's *reduce motion*.
 - 📊 **A status bar** — along the window's foot: the chat (if you have one), what asks you, a repo being cloned, the
-  board's own update, the fish's lane, your plan's limits as one glyph (the session a pie inside the ring of the fullest other window —
+  board's own update, the people on the PRs of the chats in view (GitHub's mark unfolds their faces; a face narrows the
+  list to that person's chats, and again lets go), the fish's lane, your plan's limits as one glyph (the session a pie inside the ring of the fullest other window —
   the week, a spend cap) — or, on a plan with a model's own week (Max, Fable's), a meter each: 5H, W, F —, keeping the
   Mac awake (with the lid closed too, by Touch ID where sudo takes it), CPU and memory, and the time. A click on the
   usage opens its panel (a page on a tab steps aside for it): what is so (a limit reached and when it is back, else
@@ -240,7 +241,7 @@ board's state folder.
 - 🔖 **The list's bar** — atop the list: its name (*Chats*, or a saved view's) and how many chats it holds; what
   narrows it, a chip each with its × — the project (a click picks another, as ⌥⌘P), a filter, a person on the chats'
   PRs; **+ Filter**, a menu of the project picker, the filters (*New replies*, *Pinned only*) and the people on the PRs
-  in view; **Save view**, which keeps the chips under a name as a button on the rail; **Display**, how a chat is drawn
+  in view (the status bar's faces too); **Save view**, which keeps the chips under a name as a button on the rail; **Display**, how a chat is drawn
   — the card size, *Same height*, *Its words on one line*, *Larger when a chat needs you*, and which parts a card
   shows; and **＋**, a new chat in the project in view (⌥⌘N).
 - 📋 **The properties** — a column at the open chat's right: its status, whether it is pinned and its place

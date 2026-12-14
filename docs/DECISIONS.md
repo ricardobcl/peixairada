@@ -254,6 +254,9 @@ the repo.
 
 - (2026-12-14) Space is experimental and says so: its switch is on the rail, over the list's, marked by a flask and in
   its name; Settings › Space's switch and ⌥⌘X stay. (Two days before, a button for it was decided against.)
+- (2026-12-14) The people on the chats' PRs are faces in the status bar (gone for a day, with what the rail and the
+  list's bar took over), folded behind GitHub's mark at first, beside + Filter's rows. They are the list's, as its
+  bar is: a face narrows the list alone, and they are away while Space, Skills or Loops has its place.
 - (2026-12-14) Loops (the proposal of 2026-12-12, every suggestion taken): a run is a row in its loop and a card only
   when it needs you; one the Mac slept through runs once, late, and says so; headless, resumable into a drawer; only
   you write a loop (the composer or the file); two failures in a row tell you once and hold it. The setup that never

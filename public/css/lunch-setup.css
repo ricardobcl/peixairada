@@ -253,6 +253,13 @@
   .pop .ssw:hover {
     transform: none;
   }
+  #sbPeople button:not(.pgh),
+  #sbPeople button:not(.pgh):hover {
+    scale: none;
+    transition:
+      opacity 0.12s,
+      box-shadow 0.12s;
+  } /* the status bar's faces fold at once and come back fading, and none grows under the pointer */
   .pop input.sw::after,
   #loops input.sw::after,
   #tline .tl-thumb {

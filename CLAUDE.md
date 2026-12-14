@@ -202,10 +202,11 @@ node scripts/team-probe.mjs [min]   # a teammate's kind wrong in Space: the spaw
 * **The list reads its geometry once a frame** (`listChanged()` → `listGeom()` → `drawEdges(g)`, `drawTimeline(g)`).
   It draws every frame while cards slide or fold (`follow()`); a new animation that moves cards goes through
   `follow`. **A read after a write is a layout**: `listGeom`, `fitHeadPrs` and `layoutNotch` read everything first.
-* **The status bar is what waits on you and the machine** (`#sbLeft`, `#sbRight`, redrawn by `renderBar`); getting
-  around — the list's switch, Find, a filter, a person, the link to the server — is the rail's and the list's bar's
-  (`rail.js`, `list/bar.js`). It never redraws `#sbSwim`: the fish's pace is its animation's length (`swimPaceTo`, never
-  `updatePlaybackRate`); its parts are two svgs, never SVG groups. → `status-bar.mjs`
+* **The status bar is what waits on you, the PRs' faces (`renderPeople`, the list's alone) and the machine**
+  (`#sbLeft`, `#sbRight`, redrawn by `renderBar`); getting around — the list's switch, Find, a filter, the link to the
+  server — is the rail's and the list's bar's (`rail.js`, `list/bar.js`). It never redraws `#sbSwim`: the fish's pace
+  is its animation's length (`swimPaceTo`, never `updatePlaybackRate`); its parts are two svgs, never SVG groups.
+  → `status-bar.mjs`, `people-row.mjs`
 * **Every `pre` in the transcript is inside a `.codebox`** (`md()`). A rule that targets a `pre` goes through the box.
 
 ### Motion

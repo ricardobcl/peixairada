@@ -36,7 +36,7 @@ export default async function (ctx) {
     ctx.assert.equal(await shown('#gbar'), true, 'the list has its bar');
     ctx.assert.equal(await count('#stitle'), 0, 'and no project tab');
 
-    for (const sel of ['#sbList', '#qBtn', '#fBtn', '#sbPeople', '#sbar .seg.conn']) {
+    for (const sel of ['#sbList', '#qBtn', '#fBtn', '#sbar .seg.conn']) {
       ctx.assert.equal(await count(sel), 0, `${sel} gone: the rail’s or the bar’s`);
     }
 
