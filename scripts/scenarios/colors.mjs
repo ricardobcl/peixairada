@@ -4,8 +4,8 @@
 // on Accent previews as it moves and saves at rest into the setup, and the accent is worn in both halves, fitted (a
 // dark one lifted in the dark half), the drawer's selection in it; on Ground every ground takes its hue, as light or
 // as dark as it was, in both halves and the dark frame; the small inks hold 4.5:1 (lib/inkcheck.mjs); a reload wears
-// them from prefs before the snapshot; a hand edit of the setup reaches the board; Reset gives back Graphite's own,
-// one at a time. The screenshots: the dark half, the light half in the dark frame, and Settings.
+// them from prefs before the snapshot; Increase Contrast's muted ink and lines still win over them; a hand edit of the
+// setup reaches the board; Reset gives back Graphite's own, one at a time. The screenshots: the dark half, the light half in the dark frame, and Settings.
 import { INK_CHECK } from '../../lib/inkcheck.mjs';
 import { waitFor } from '../../lib/testserver.mjs';
 
@@ -191,6 +191,29 @@ export default async function (ctx) {
 
   out.inksLight = await inks('both, the light half and its dark frame');
   out.lightFramed = await ctx.shot('light-dark-frame');
+
+  // macOS's Increase Contrast wins over your colours (2026-12-14): the muted ink and the lines nearer the ink, in the
+  // chat and on the dark frame alike, as without them — the sheet came later and outweighed a11y.css's
+  const raised = () =>
+    ctx
+      .evaluate(
+        `JSON.stringify(['body', '#sessions'].map(sel => { const i = document.createElement('i'); document.querySelector(sel).append(i);
+        const of = c => { i.style.color = c; return getComputedStyle(i).color; };
+        const seen = [of('var(--muted)'), of('color-mix(in srgb, var(--ink) 78%, var(--bg))'), of('var(--line)'), of('color-mix(in srgb, var(--ink) 38%, var(--bg))')]; i.remove(); return seen; }))`,
+      )
+      .then(JSON.parse);
+
+  await ctx.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-contrast', value: 'more' }] });
+  await ctx.waitFor(`matchMedia('(prefers-contrast: more)').matches`, { what: 'Increase Contrast' });
+  out.contrast = await raised();
+
+  for (const [index, where] of ['the chat', 'the dark frame'].entries()) {
+    const [muted, wantMuted, line, wantLine] = out.contrast[index];
+
+    ctx.assert.deepEqual([muted, line], [wantMuted, wantLine], `Increase Contrast's muted and line in ${where}`);
+  }
+
+  await ctx.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-contrast', value: 'no-preference' }] });
 
   // a reload: worn from prefs before the snapshot, then the setup's
   await ctx.reload();

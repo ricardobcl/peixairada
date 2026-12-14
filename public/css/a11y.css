@@ -7,11 +7,12 @@
      one. → scripts/scenarios/reduced-motion.mjs */
 /* macOS's Increase Contrast (2026-10-12): the muted ink nearer the ink, the lines and the controls' fills stronger,
      and an edge on every control that is a fill alone — the board's controls have no border, which a fill of 7 % of
-     the ink does not make up for. Three :roots deep, so it beats a theme's and the dark block's tokens. */
+     the ink does not make up for. Important, so it beats every palette: tokens.css's halves and your colours' sheet
+     (#colors), which comes after this one and is as specific (2026-12-14). */
 @media (prefers-contrast: more) {
-  :root:root:root {
-    --muted: color-mix(in srgb, var(--ink) 78%, var(--bg));
-    --line: color-mix(in srgb, var(--ink) 38%, var(--bg));
+  :root {
+    --muted: color-mix(in srgb, var(--ink) 78%, var(--bg)) !important;
+    --line: color-mix(in srgb, var(--ink) 38%, var(--bg)) !important;
   }
   :root,
   .card.black:is(:hover, .active),
@@ -20,8 +21,8 @@
     --ctl-hi: color-mix(in srgb, var(--ink) 24%, transparent);
   }
   :root[data-theme][data-frame] :is(#sessions, #sbar, #rail) {
-    --muted: color-mix(in srgb, var(--ink) 78%, var(--bg));
-    --line: color-mix(in srgb, var(--ink) 38%, var(--bg));
+    --muted: color-mix(in srgb, var(--ink) 78%, var(--bg)) !important;
+    --line: color-mix(in srgb, var(--ink) 38%, var(--bg)) !important;
     --ctl: color-mix(in srgb, var(--ink) 14%, transparent);
     --ctl-hi: color-mix(in srgb, var(--ink) 24%, transparent);
   } /* the frame's own, under the dark frame */
