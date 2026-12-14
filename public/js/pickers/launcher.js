@@ -63,6 +63,9 @@ const actionRows = () => {
       ? { name: 'Come back from fishing', fn: backFromFishing }
       : { name: `Go fishing, ${FISH_MIN} min`, sub: ' — questions still ring, the rest waits', fn: () => goFishing() },
     { name: 'New chat', hint: '⌥⌘N', fn: () => pickOpen('new'), stay: true },
+    ...(askingNow().length
+      ? [{ name: 'Chats asking you', sub: ' — longest wait first', fn: () => pickOpen('asking'), stay: true }]
+      : []), // the status bar's list (2026-12-14)
     { name: 'Send to a chat…', sub: ' — a message of yours, as its prompt', fn: sendPick, stay: true }, // chats that talk (2026-10-31)
     {
       name: 'Merge chats into a new one…',
@@ -243,8 +246,20 @@ const actionRows = () => {
 
 const LAUNCH_MENU = () => {
   const yours = allPrs().filter(needsYou).length; // each PR once, its home's
+  const asks = askingNow().length;
 
   return [
+    // the status bar's list of the chats asking (2026-12-14), while one asks
+    ...(asks
+      ? [
+          {
+            name: 'Asking you',
+            hint: `${asks}, longest wait first`,
+            icon: ICON.ask,
+            go: () => pickOpen('asking', { back: 'launch' }),
+          },
+        ]
+      : []),
     { name: 'Find', hint: '⌥⌘K', icon: ICON.find, go: () => pickOpen('chat', { back: 'launch' }) },
     { name: 'Projects', hint: '⌥⌘P', icon: ICON.folder, go: () => pickOpen('project', { back: 'launch' }) },
     { name: 'New chat', hint: '⌥⌘N', icon: '＋', go: () => pickOpen('new', { back: 'launch' }) },
@@ -441,9 +456,11 @@ function launchRow(item, index, sel, mark, heads = pick.mode === 'launch') {
     return row(
       'chat',
       '<span class="sq"></span>',
-      `${chatIcon(session)}${ticks(mark(session.title))}${session.id === state.current ? '<span class="cur">current</span>' : ''}`,
+      `${chatIcon(session)}${ticks(mark(session.title))}${session.id === state.current ? '<span class="cur">current</span>' : ''}${item.asks ? `<span class="cur">${esc(askWords(session))}</span>` : ''}`,
       projSaid(session) ? `${projIcon(session.project)}${mark(session.project)}` : '',
-      `<span class="st" data-state="${chatState(session)}">${chatState(session)}</span>`,
+      item.asks // the asking list's (2026-12-14): how long it has waited
+        ? `<span class="st" data-state="asking" data-at="${esc(new Date(askedAt(session)).toISOString())}"></span>`
+        : `<span class="st" data-state="${chatState(session)}">${chatState(session)}</span>`,
       ` style="${repoStyle(chatColor(session))}" title="${esc(session.cwd || '')}"`,
     );
   }

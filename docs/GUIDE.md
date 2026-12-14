@@ -36,7 +36,8 @@ setup file, and how the pictures are made.
   banner, sound or count from it, its questions included, until you unmute it. Its card says *muted* beside the project and
   keeps showing what the chat does; a click on the word unmutes it.
 - ❓ **Asking** — while a chat waits on your answer, the status bar says how many and how long the oldest has waited; a
-  click opens them one after another, longest wait first. Back after a while, a line over the fish says what changed
+  click lists them, longest wait first — how long each has waited and what it asks —, and a row opens it. The
+  launcher's *Asking you* lists them too. Back after a while, a line over the fish says what changed
   while you were out.
 - 🎣 **Gone fishing** — a quiet you choose, from the status bar's right-click or the launcher: questions still ring, the
   rest waits 25 minutes and arrives as one. Red on the status bar only ever means a chat is asking you; while you

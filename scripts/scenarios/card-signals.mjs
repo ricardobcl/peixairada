@@ -484,25 +484,28 @@ export default async function (ctx) {
       "the questions first, then the clauding chats by your last touch — work beating a watch —, then the ready one still watching something (2026-10-31), then the ready ones — each group under its lane's head and count (2026-10-09; one divider before), today's cards unlabelled at the top of Ready (2026-10-14)",
     );
 
-    // the status bar's count of them opens them, one after another (2026-10-12)
+    // the status bar's count of them lists them (2026-12-14; it opened them one after another before), a row each
     const titleOf = () => ctx.evaluate(`window.peix.session(window.peix.state().current)?.title || null`);
+    const opened = [];
 
-    await ctx.evaluate(`document.querySelector('#sbar .seg.ask').click()`);
-    await ctx.waitFor(`!!window.peix.state().current`, { what: 'a chat open from the count' });
-    const firstAsk = await titleOf();
+    for (const row of [0, 1]) {
+      await ctx.evaluate(`document.querySelector('#sbar .seg.ask').click()`);
 
-    await ctx.evaluate(`document.querySelector('#sbar .seg.ask').click()`);
+      await ctx.waitFor(`document.querySelectorAll('#sbPanel .sbask').length === 2`, {
+        what: 'the list from the count',
+      });
 
-    await ctx.waitFor(
-      `(title => !!title && title !== ${JSON.stringify(firstAsk)})(window.peix.session(window.peix.state().current)?.title)`,
-      { what: 'the next asking chat open from the count' },
-    );
+      await ctx.evaluate(`document.querySelectorAll('#sbPanel .sbask')[${row}].click()`);
 
-    ctx.assert.deepEqual(
-      [firstAsk, await titleOf()].sort(),
-      ['Blocked on a prompt', 'Waiting on you'],
-      'the two asking chats, one click each',
-    );
+      await ctx.waitFor(
+        `!document.querySelector('#sbPanel .askp') && !!window.peix.state().current && !${JSON.stringify(opened)}.includes(window.peix.session(window.peix.state().current)?.title)`,
+        { what: `row ${row + 1}'s chat open` },
+      );
+
+      opened.push(await titleOf());
+    }
+
+    ctx.assert.deepEqual(opened.sort(), ['Blocked on a prompt', 'Waiting on you'], 'the two asking chats, a row each');
 
     // the clauding lane's head is a half-filled ring, still (2026-10-31, L1 — Linear's states; Claude's mark in pixels
     // and a shimmer on its name before, since 2026-09-27 as the divider between the clauding and the ready cards): the

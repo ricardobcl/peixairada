@@ -71,7 +71,8 @@ dialog p.help,
 #room :is(.rmlog, .rmpeople, .rmemog),
 #sklist,
 #skpage,
-#prsl {
+#prsl,
+#sbar .askp {
   overscroll-behavior: contain;
 }
 /* thin scrollbars in the ink at no weight: a box that hides its scrollbar (the tab strip, a card's PR matrix) keeps it

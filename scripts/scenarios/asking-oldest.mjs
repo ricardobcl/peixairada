@@ -1,7 +1,10 @@
 // Questions go longest wait first, and the bar says how long (2026-11-01, round XIX's S4). Notifications favour whoever
-// pinged last, so the status bar's count walked newest first and an old question sat behind every new one. What this
-// checks: the count reads `3 asking · 1h` off the oldest, a click walks oldest → newest and comes round, and the app's
-// `state` post carries the questions in that order with the moment each began, for the fish's menu to word.
+// pinged last, so the status bar's count walked newest first and an old question sat behind every new one. Its click
+// lists them (2026-12-14; it walked to the next one, round and round, before). What this checks: the count reads
+// `3 asking · 1h` off the oldest; a click lists them oldest first, each with how long and what it asks, the keys in
+// the list and its button saying it is open; a row opens its chat and the list goes; the launcher has the same list,
+// as a row of its menu, whose ⏎ opens one; and the app's `state` post carries the questions in that order with the
+// moment each began, for the fish's menu to word.
 import { spawn } from 'node:child_process';
 import { realpathSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -55,18 +58,78 @@ export default async function (ctx) {
     const said = await ctx.evaluate(`document.querySelector('#sbar .seg.ask em').textContent.trim()`);
 
     ctx.assert.equal(said, '3 asking · 1h', 'the count and the longest wait');
-    const walk = [];
+    // a click lists them, longest wait first
+    await ctx.evaluate(`document.querySelector('#sbar .seg.ask').click()`);
+    await ctx.waitFor(`document.querySelectorAll('#sbPanel .askp .sbask').length === 3`, { what: 'the list' });
 
-    for (let press = 0; press < 4; press++) {
-      await ctx.evaluate(`document.querySelector('#sbar .seg.ask').click()`);
-      await ctx.sleep(250);
-      walk.push(await ctx.evaluate(`window.peix.session(window.peix.state().current)?.title`));
-    }
+    const list = await ctx
+      .evaluate(
+        `JSON.stringify({ rows: [...document.querySelectorAll('#sbPanel .sbask')].map(r => [[...r.querySelector('.t').childNodes].filter(n => n.nodeName !== 'B').map(n => n.textContent).join(''), r.querySelector('time').textContent, r.querySelector('.q').textContent]), keys: !!document.activeElement?.matches('#sbPanel .askp'), expanded: document.querySelector('#sbar .seg.ask').getAttribute('aria-expanded') })`,
+      )
+      .then(JSON.parse);
 
     ctx.assert.deepEqual(
-      walk,
-      ['Waiting ninety minutes', 'Waiting forty minutes', 'Waiting five minutes', 'Waiting ninety minutes'],
-      'longest wait first, and round',
+      list,
+      {
+        rows: [
+          ['Waiting ninety minutes', '1h', 'input needed'],
+          ['Waiting forty minutes', '40m', 'input needed'],
+          ['Waiting five minutes', '5m', 'input needed'],
+        ],
+        keys: true,
+        expanded: 'true',
+      },
+      'longest wait first, each how long and what it waits on; the keys in it',
+    );
+
+    await ctx.settle();
+
+    await ctx.shot('1-list', {
+      ...(await ctx
+        .evaluate(
+          `JSON.stringify((r => ({ x: 0, y: Math.max(0, r.top - 12), width: 700, height: innerHeight - Math.max(0, r.top - 12) }))(document.querySelector('#sbPanel .askp').getBoundingClientRect()))`,
+        )
+        .then(JSON.parse)),
+    });
+
+    // a row opens its chat, and the list goes
+    await ctx.evaluate(`document.querySelectorAll('#sbPanel .sbask')[1].click()`);
+
+    await ctx.waitFor(
+      `window.peix.session(window.peix.state().current)?.title === 'Waiting forty minutes' && !document.querySelector('#sbPanel .askp')`,
+      { what: 'the row’s chat open, the list gone' },
+    );
+
+    // the launcher has the list: a row of its menu while one asks, the same order, ⏎ opening one
+    await ctx.key('KeyL');
+
+    await ctx.waitFor(`document.querySelector('#picklist .pkrow.menu .n')?.textContent === 'Asking you'`, {
+      what: 'the launcher’s Asking you',
+    });
+
+    await ctx.evaluate(
+      `document.querySelector('#pickq').dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }))`,
+    );
+
+    await ctx.waitFor(`document.querySelectorAll('#picklist .pkrow.chat').length === 3`, { what: 'its list' });
+
+    const launched = await ctx.evaluate(
+      `[...document.querySelectorAll('#picklist .pkrow.chat')].map(r => r.querySelector('.n').firstChild.textContent + ' ' + r.querySelector('.st').textContent)`,
+    );
+
+    ctx.assert.deepEqual(
+      launched,
+      ['Waiting ninety minutes 1h', 'Waiting forty minutes 40m', 'Waiting five minutes 5m'],
+      'the launcher’s, in the same order',
+    );
+
+    await ctx.evaluate(
+      `document.querySelector('#pickq').dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }))`,
+    );
+
+    await ctx.waitFor(
+      `!document.querySelector('#pick').open && window.peix.session(window.peix.state().current)?.title === 'Waiting ninety minutes'`,
+      { what: 'the first opened from the launcher' },
     );
 
     const post = await ctx
@@ -85,7 +148,7 @@ export default async function (ctx) {
       'the app hears them in that order, each with its moment',
     );
 
-    return { said, walk };
+    return { said, list, launched };
   } finally {
     for (const child of sleeps) child.kill();
   }

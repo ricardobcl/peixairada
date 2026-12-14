@@ -920,32 +920,7 @@ function uCreditsHtml() {
   return `<div class="ucred"><span>Usage credits ${credits.enabled ? '<b>on</b>' : 'off'}</span><span>${credits.enabled ? (credits.used != null ? `${esc(uMoney(credits.used, credits.currency))} used${credits.limit != null ? ` of ${esc(uMoney(credits.limit, credits.currency))}` : ''}` : '') : 'Claude waits at a limit'}</span></div>`;
 }
 
-/** The panel in its own box (2026-12-01, the review): redrawn when its own markup changes, never with the bar's machine
- *  numbers — and a control of it that had the keys has them again after a redraw. */
-function drawUsagePanel() {
-  const box = $('#sbPanel');
-  const had = box.contains(document.activeElement) ? document.activeElement : null;
-
-  const which =
-    had &&
-    (had.matches('.sbpanel')
-      ? '.sbpanel'
-      : ['data-ug', 'data-ugs', 'data-ugspan', 'data-ugfit', 'data-track', 'data-uopen', 'data-utable']
-          .filter(name => had.hasAttribute(name))
-          .map(name => `[${name}="${CSS.escape(had.getAttribute(name))}"]`)[0]);
-
-  setHtml(box, bar.panel === 'usage' ? usagePanel() : '');
-  if (which && !box.contains(had)) box.querySelector(which)?.focus();
-
-  // the app's pages go down under it, as under a dialog, and back once it is put away (2026-12-03): a page of the pane
-  // is a native view over the chat column, and the panel rises into the column's right end, where a split puts its page
-  if (!!box.firstElementChild !== !!drawUsagePanel.up) {
-    drawUsagePanel.up = !!box.firstElementChild;
-    repostPane();
-  }
-}
-
-/** The status bar's panel. */
+/** The status bar's usage panel (drawBarPanel). */
 function usagePanel() {
   const ws = usage.data?.windows || [];
 

@@ -738,6 +738,11 @@ main:is(.space, .skills, .loops) ~ #sbar #sbPeople {
   border-radius: var(--r-1);
   background: linear-gradient(90deg, var(--accent) calc(var(--p, 0) * 100%), var(--utrack) 0);
 }
+/* a panel takes the keys as it opens (barPanel): the dialog itself holds them, with no ring of its own — its controls
+     wear the one ring */
+#sbar .sbpanel:focus {
+  outline: none;
+}
 #sbar .sbpanel {
   position: absolute;
   bottom: calc(100% + 6px);
@@ -751,4 +756,72 @@ main:is(.space, .skills, .loops) ~ #sbar #sbPeople {
   color: var(--muted);
   font-size: var(--fs-sm);
   white-space: normal;
+}
+/* the chats asking you (2026-12-14, askPanel): over the bar's left end, a row a chat, longest wait first — its glyph,
+     its project and title, how long, and what it asks on a line under them */
+#sbar .sbpanel.left {
+  left: 8px;
+  right: auto;
+}
+#sbar .askp {
+  display: grid;
+  gap: 2px;
+  width: 360px;
+  max-height: calc(100vh - 60px);
+  overflow-y: auto;
+}
+#sbar .askp .uhd {
+  margin-bottom: 4px;
+}
+#sbar .sbask {
+  display: grid;
+  grid-template-columns: 10px minmax(0, 1fr) auto;
+  gap: 1px 8px;
+  align-items: center;
+  width: 100%;
+  padding: 5px 6px;
+  border: 0;
+  border-radius: var(--r-2);
+  background: none;
+  font: inherit;
+  color: var(--muted);
+  text-align: left;
+  cursor: pointer;
+}
+#sbar .sbask:hover {
+  background: var(--ctl);
+}
+#sbar .sbask > i {
+  width: 10px;
+  height: 10px;
+  background: var(--glb);
+  mask: var(--glm);
+}
+#sbar .sbask .t {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--ink);
+  font-weight: 500;
+}
+#sbar .sbask .t b {
+  margin-right: 7px;
+  color: var(--muted);
+  font:
+    600 var(--fs-xs) ui-monospace,
+    SFMono-Regular,
+    Menlo,
+    monospace;
+}
+#sbar .sbask time {
+  font-size: var(--fs-xs);
+}
+#sbar .sbask .q {
+  grid-column: 2 / -1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--fs-xs);
 }

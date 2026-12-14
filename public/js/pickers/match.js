@@ -279,6 +279,7 @@ const PICK_HINT = {
   launch: 'Anything — chats, projects, skills, PRs, tickets, actions · ⏎ · esc',
   toggle: 'Switches — ⏎ flips one, the menu stays · ← back · esc',
   prs: "Pull requests — every chat's · ⏎ opens the chat and the PR · ← back · esc",
+  asking: 'Asking you — longest wait first · ⏎ opens it · ← back · esc', // the status bar's list (2026-12-14)
   chatpick: ctx =>
     ctx.many
       ? `${ctx.ask} — ⏎ takes a chat in or out · ${ctx.picked.length} in · esc`
@@ -291,6 +292,7 @@ const NO_FOLDER = '＋ new chat — no folder'; // ⌥⌘N's first row (2026-10-
 const PICK_NOUN = {
   pr: 'PR',
   prs: 'PR',
+  asking: 'chat',
   chat: 'chat or skill',
   chats: 'chat',
   chatpick: 'chat',

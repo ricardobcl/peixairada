@@ -668,24 +668,62 @@ function quietSeg() {
   ];
 }
 
-// The chats asking you, one after another from the one open, longest wait first (the bar's count, 2026-10-12)
-function nextAsking() {
-  const list = [...state.sessions.values()].filter(session => visible(session) && askingLoud(session)).sort(byWait);
+// The chats asking you, longest wait first (2026-11-01, round XIX's S4): the bar's count and its list, the launcher's
+// too — the ones on the board, as the Dock counts them, so the count and the list cannot disagree.
+const askingNow = () =>
+  [...state.sessions.values()].filter(session => visible(session) && askingLoud(session)).sort(byWait);
 
-  if (!list.length) return;
-  const index = list.findIndex(session => session.id === state.current);
+/** The list a click on the count opens (2026-12-14, the proposal's asking list; it walked to the next before): a row a
+ *  chat, longest wait first — its state's glyph, its project and title, how long, and what it asks where the board
+ *  can read it. A row opens its chat. */
+function askPanel() {
+  const rows = askingNow().map(
+    session =>
+      `<button type="button" class="sbask" data-ask="${esc(session.id)}" style="${repoStyle(chatColor(session))}" title="${esc([projSaid(session), session.title].filter(Boolean).join(' · '))} — open it"><i data-rank="asking" aria-hidden="true"></i><span class="t">${projSaid(session) ? `<b>${projIcon(session.project)}${esc(session.project)}</b>` : ''}${chatIcon(session)}${ticks(esc(session.title))}</span><time data-at="${esc(new Date(askedAt(session)).toISOString())}"></time><span class="q">${esc(askWords(session))}</span></button>`,
+  );
 
-  openSession(list[(index + 1) % list.length].id, { locate: true });
+  return rows.length
+    ? `<div class="sbpanel left askp" role="dialog" aria-label="Asking you" tabindex="-1"><div class="uhd"><span>asking you</span><span>longest wait first</span></div>${rows.join('')}</div>`
+    : '';
+}
+
+/** The bar's panel in its own box (2026-12-01, the review; any panel's since 2026-12-14): redrawn when its own markup
+ *  changes, never with the bar's machine numbers — and a control of it that had the keys has them again after a
+ *  redraw. */
+function drawBarPanel() {
+  const box = $('#sbPanel');
+  const had = box.contains(document.activeElement) ? document.activeElement : null;
+
+  const which =
+    had &&
+    (had.matches('.sbpanel')
+      ? '.sbpanel'
+      : ['data-ug', 'data-ugs', 'data-ugspan', 'data-ugfit', 'data-track', 'data-uopen', 'data-utable', 'data-ask']
+          .filter(name => had.hasAttribute(name))
+          .map(name => `[${name}="${CSS.escape(had.getAttribute(name))}"]`)[0]);
+
+  setHtml(box, bar.panel === 'usage' ? usagePanel() : bar.panel === 'ask' ? askPanel() : '');
+  if (bar.panel === 'ask') fillAges(box);
+  if (which && !box.contains(had)) /** @type {HTMLElement} */ (box.querySelector(which))?.focus();
+
+  // the app's pages go down under it, as under a dialog, and back once it is put away (2026-12-03): a page of the pane
+  // is a native view over the chat column, and the panel rises into the column's right end, where a split puts its page
+  if (!!box.firstElementChild !== !!drawBarPanel.up) {
+    drawBarPanel.up = !!box.firstElementChild;
+    repostPane();
+  }
 }
 
 function renderBar() {
   if (!state.snapshots) return;
 
   const all = [...state.sessions.values()];
-  const countOf = predicate => all.filter(predicate).length;
 
-  const ask = countOf(askingLoud);
-  const askWait = ask ? waitWord(Date.now() - Math.min(...all.filter(askingLoud).map(askedAt))) : ''; // the longest wait (2026-11-01, round XIX's S4)
+  const asks = askingNow();
+  const ask = asks.length;
+  const askWait = ask ? waitWord(Date.now() - askedAt(asks[0])) : ''; // the longest wait (2026-11-01, round XIX's S4)
+
+  if (!ask && bar.panel === 'ask') bar.panel = null; // the last one answered: nothing left to list
 
   // The two sides by scope (2026-12-14, the proposal's sides): on the left what waits on you — the questions first,
   // then the quiet mark, then the chat room —, on the right the machine, its news first — a clone, the board's update,
@@ -698,7 +736,7 @@ function renderBar() {
     // says it.
     ...(ask
       ? [
-          `<button class="seg ask" title="Chats waiting on your answer${askWait ? `, the longest ${askWait}` : ''} — a click opens the next one, longest wait first"><em>${rn('asking', ask)} asking${askWait ? ` · ${askWait}` : ''}</em></button>`,
+          `<button class="seg ask${bar.panel === 'ask' ? ' on' : ''}" data-panel="ask" aria-haspopup="dialog" aria-controls="sbPanel" aria-expanded="${bar.panel === 'ask'}" title="Chats waiting on your answer${askWait ? `, the longest ${askWait}` : ''} — a click lists them, longest wait first"><em>${rn('asking', ask)} asking${askWait ? ` · ${askWait}` : ''}</em></button>`,
         ]
       : []),
     ...quietSeg(),
@@ -798,7 +836,7 @@ function renderBar() {
   bedLoad();
 
   setHtml($('#sbRight'), right.join(''));
-  drawUsagePanel();
+  drawBarPanel();
 
   rollSoon();
 }
@@ -826,7 +864,7 @@ setInterval(loadStats, 3000);
   setTimeout(clockTick, 60_000 - (Date.now() % 60_000) + 50);
 })(); // on the minute, the bar's clock
 
-/** The bar's panel over the board (2026-12-14, the proposal's panel keys): which is open — `usage` —, its button
+/** The bar's panel over the board (2026-12-14, the proposal's panel keys): which is open — `usage`, `ask` —, its button
  *  saying so (aria-expanded), the keys going into it as it opens. Put away by Esc (themes.js), its button again or a
  *  click elsewhere; the keys come back to its button (`keys`) when they were in the bar. */
 function barPanel(which = null, keys = true) {
@@ -910,10 +948,13 @@ $('#sbar').addEventListener('click', event => {
     return;
   } // the quiet it names ends (2026-12-14), as it ends anywhere
 
-  if (event.target.closest('.seg.ask')) {
-    nextAsking();
+  const asked = event.target.closest('.askp [data-ask]');
+
+  if (asked) {
+    barPanel(null, false);
+    openSession(asked.dataset.ask, { locate: true });
     return;
-  } // (2026-10-12) the count opens the chats it counts, one after another
+  } // a row of the asking list: its chat
 
   if (event.target.closest('.seg.lphold')) {
     lpOpen();

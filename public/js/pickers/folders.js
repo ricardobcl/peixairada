@@ -242,8 +242,8 @@ function pickRender(keep = false) {
   const sel = index => (index === pick.sel ? ' sel' : '');
   let row; // each mode fills pick.list and says how a row of it is drawn; the selection is clamped once, below
 
-  if (pick.mode === 'launch' || pick.mode === 'toggle' || pick.mode === 'prs') {
-    // ⌥⌘L (2026-10-10): the launcher, its switches, every chat's PRs
+  if (['launch', 'toggle', 'prs', 'asking'].includes(pick.mode)) {
+    // ⌥⌘L (2026-10-10): the launcher, its switches, every chat's PRs, the chats asking you (2026-12-14)
     const raw = $('#pickq').value;
 
     const lq = raw
@@ -256,11 +256,13 @@ function pickRender(keep = false) {
         ? launchRows(raw)
         : pick.mode === 'toggle'
           ? hunt(toggleRows(), toggle => [toggle.name])
-          : hunt(allPrs(), pr => [pr.label, pr.title || '', pr.chat || '']).map(pr => ({
-              kind: 'pr',
-              id: `pr:${pr.url}`,
-              pr,
-            }));
+          : pick.mode === 'asking'
+            ? hunt(askingNow(), chatFields).map(session => ({ kind: 'chat', id: session.id, s: session, asks: true }))
+            : hunt(allPrs(), pr => [pr.label, pr.title || '', pr.chat || '']).map(pr => ({
+                kind: 'pr',
+                id: `pr:${pr.url}`,
+                pr,
+              }));
 
     row = (item, index) => launchRow(item, index, sel, text => markHits(text, lq));
   } else if (pick.mode === 'pr') {
@@ -587,7 +589,7 @@ function pickChoose(index) {
   const item = pick.list[index];
   const dlg = $('#pick');
 
-  if (['launch', 'toggle', 'prs'].includes(pick.mode)) return launchChoose(item);
+  if (['launch', 'toggle', 'prs', 'asking'].includes(pick.mode)) return launchChoose(item);
 
   if (pick.mode === 'base') {
     // nothing matched: the step stays; ⏎ before the branches are read takes the default once they are

@@ -362,7 +362,7 @@ the repo.
 - (2026-11-27) Updates follow Releases by default; a release is a minor bump with notes for users, cut only when the
   user asks.
 - (2026-11-25) A server behind its checkout is reported with a Restart button, never restarted by itself.
-- (2026-11-25) Menu bar: chats asking, Show Board, Quit. Status bar: the red asking count, no Next.
+- (2026-11-25) Menu bar: chats asking, Show Board, Quit.
 - (2026-11-25) Auto-tiling is off by default, tiles only zsh and vim, splits by the tile's shape, follows i3 for focus
   and moves, and takes VS Code Web's ⌥⌘⇧←→ and ⌃⌥⌘T only while the chat is tiled.
 - (2026-11-24) In Space a tick never moves to another chat; Space and the list are never shown together.
@@ -424,8 +424,8 @@ the repo.
 - (2026-10-12) Every right-click action can also be reached through the launcher.
 - (2026-10-11) The accent colour means the board is calling you. Tabs and halves wear the chat's colour, never the
   accent.
-- (2026-10-11) The status bar shows only what may want you: what waits on you on its left, the machine on its right
-  (2026-12-14), any quiet (notifications off, fishing, Focus) one chip on the left. Its clock is 24-hour always.
+- (2026-10-11) The status bar shows only what may want you (2026-12-14: on its left what waits on you — the red
+  asking count, no Next, a click listing them; any quiet one chip —, the machine on its right). A 24-hour clock.
 - (2026-10-11) A search shows matches in folded lanes too. An active filter is always visible.
 - (2026-10-11) Cards show no +n counts. Only the open card and clauding cards get a coloured edge.
 - (2026-10-11) A PR taken off a chat comes back only when the user names it. "Done for good" is per chat.

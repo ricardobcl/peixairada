@@ -82,16 +82,22 @@ const HOME_KINDS = [
 const HOME_WORK_MAX = 8;
 const HOME_OUT_MS = 15 * 60_000; // how long *while you were out* stays said
 
+/** What a chat asks, in words (2026-12-12): its question, else the tool's ask, else what Claude Code says it waits on.
+ *  Home's rows and the status bar's list of the chats asking (2026-12-14). */
+function askWords(session) {
+  const ask = session.ask || {};
+
+  return ask.tool === 'ExitPlanMode'
+    ? 'Wants its plan approved'
+    : ask.tool === 'PermissionRequest'
+      ? `Wants permission${ask.text ? `: ${ask.text}` : ''}`
+      : ask.text || ask.waitingFor || 'A question';
+}
+
 /** The question itself (2026-12-12), not that there is one: its words, its answers once the transcript has them. */
 function homeAsk(session) {
   const ask = session.ask || {};
-
-  const what =
-    ask.tool === 'ExitPlanMode'
-      ? 'Wants its plan approved'
-      : ask.tool === 'PermissionRequest'
-        ? `Wants permission${ask.text ? `: ${ask.text}` : ''}`
-        : ask.text || ask.waitingFor || 'A question';
+  const what = askWords(session);
 
   const answers = (ask.labels || []).map((label, index) => `${index + 1} ${label}`).join(' · ');
 
