@@ -709,19 +709,13 @@ function renderTabs(session, place = placeOf(session)) {
       return `<button class="ptab${cur === key ? ' on' : ''}${isPaneTab(key) ? ' pane' : ''}" role="tab" aria-selected="${cur === key}" data-tab="${esc(key)}" title="${esc(title + tip)}">${icon}${esc(label)}${close}</button>`;
     };
 
-    // the half's own, ◫ (or ⊟) and ⨯, behind a control at the strip's end (Q5) — a glyph of its own, never ··· (2026-12-14)
-    const over = isTiled(session) ? parentOf(trees.get(session.id), group)?.d === 'col' : stackNow(); // tiled: the split this tile is half of
-
     // split, every pane's own + (2026-12-14): the header's list of kinds, its new tab landing in this pane (openHere)
     const plusHtml = `<button class="pnew" aria-haspopup="menu" aria-label="A new tab in this pane" title="A new tab in this pane — a ${shName()}, the changes, the timeline${inApp ? ', the editor, its PR, a page' : onVim() ? ', vim' : ''}; or a ${shName()} in a new pane beside or below">${ICON.plus}${CHEV}</button>`;
 
+    // the pane's menu at the strip's end (2026-12-14; its ◫ ⨯ unfolded there before, Q5): a tab's right-click's rows for
+    // the tab in front, in words — a glyph of its own, never ··· — and the layout is the header's
     const half = two
-      ? `<button class="gmore" title="This pane: side by side or stacked, close it" aria-label="This pane’s controls">${ICON.pane}</button><span class="gacts">` +
-        `<button class="nav gturn" data-to="${over ? 'side' : 'over'}" title="${over ? 'The panes side by side · ⌘1 ⌘2' : 'The panes stacked · ⌥⌘1 ⌥⌘2'}">${over ? ICON.side : ICON.over}</button>${
-          tilesOn(session)
-            ? `<button class="nav gtidy" title="Tidy the panes: Claude's on the left, the bigger ones left and up">${ICON.tidy}</button>`
-            : ''
-        }<button class="nav gclose" title="Close this pane — its tabs join the pane beside it">${ICON.close}</button></span>`
+      ? `<button class="gmore" aria-haspopup="menu" aria-label="This pane’s menu" title="This pane: its tab in front closed or moved, a split with it, the column filled, one pane again">${ICON.pane}</button>`
       : '';
 
     const html = `<div class="ptrack">${keys
@@ -1054,17 +1048,15 @@ $('#groups').addEventListener('click', event => {
 
   if (!strip) return;
   const half = +strip.closest('.grp').dataset.g;
-
-  if (event.target.closest('.gmore')) return void strip.classList.toggle('gopen');
-  if (event.target.closest('.gclose')) return closeHalf(half);
   const session = state.sessions.get(state.current);
 
   if (!session) return;
+  const more = event.target.closest('.gmore');
 
-  if (event.target.closest('.gtidy')) {
-    focusGroup(half);
-    return hotTidy();
-  } // the tile whose ⋯ it is: the keys' tile, next after claude's
+  if (more) {
+    if (!ctxJustShut(`pane${half}`)) ctxUnder(tabRows(session, placeOf(session)[half], half), more, `pane${half}`);
+    return;
+  } // its rows for the tab in front there
 
   const plus = event.target.closest('.pnew');
 
@@ -1072,12 +1064,6 @@ $('#groups').addEventListener('click', event => {
     if (!ctxJustShut(`plus${half}`)) newTabMenu(session, plus, half);
     return;
   } // a press on it with its list up only shuts the list
-
-  if (event.target.closest('.gturn')) {
-    if (!isTiled(session)) return stackSplit(session, !stacked.has(session.id));
-    focusGroup(half);
-    return stackSplit(session, parentOf(trees.get(session.id), half)?.d !== 'col');
-  }
 
   const cp = event.target.closest('.pcopy');
 
@@ -1109,8 +1095,6 @@ $('#groups').addEventListener('click', event => {
   if (event.target.closest('.x')) return closeTab(session, key);
   openTab(session, key);
 });
-
-onGroup(tm => $(tm.el.tabs).addEventListener('pointerleave', event => event.currentTarget.classList.remove('gopen'))); // ⋯'s ◫ ⨯ fold again
 
 // The tabs past the strip's ends (2026-10-30): a sideways swipe scrolls their box by itself; a wheel turned over the
 // strip, or a swipe down it, scrolls it too — down is further along — rather than nothing. Each strip's own listener,
@@ -1212,6 +1196,116 @@ function openBehind(session, from, url) {
 
   syncTerm(session);
 }
+
+// A tab's menu (2026-12-14): its right-click and its pane's control at the strip's end, one set of rows in words, each
+// with its key — the tab closed, moved to another pane, split off with; the pane filling the column, the column one
+// pane again, the pane closed. The launcher has them for the tab the keys are in (tabActions). `key` null: an empty
+// pane's, the pane's rows alone.
+const FILL_GLYPH =
+  '<svg class="ic st" viewBox="0 0 16 16" aria-hidden="true"><path d="M9.5 2.5h4v4M6.5 13.5h-4v-4M13.5 2.5 9.25 6.75M2.5 13.5l4.25-4.25"/></svg>';
+
+const SHOW_GLYPH =
+  '<svg class="ic st" viewBox="0 0 16 16" aria-hidden="true"><path d="M13.5 6.5h-4v-4M2.5 9.5h4v4M9.5 6.5l4-4M6.5 9.5l-4 4"/></svg>';
+
+const CHAT_STAYS = 'The chat’s tab stays: it has no × — ✓ Done ends the chat';
+
+function tabRows(session, key, group) {
+  const split = isSplit(session);
+  const gs = groupsOf(session);
+  const at = split ? group : 0;
+  const now = () => state.sessions.get(session.id) || session;
+  const rows = [];
+
+  if (key) {
+    rows.push(
+      key === 'chat'
+        ? { t: 'Close this tab', ic: ICON.close, k: '⌘W', off: true, tip: CHAT_STAYS }
+        : { t: 'Close this tab', ic: ICON.close, k: '⌘W', fn: () => dropTab(now(), key) },
+    );
+
+    if (split && key !== 'chat') {
+      const to = gs.length > 2 ? gs[(gs.indexOf(group) + 1) % gs.length] : gs.find(other => other !== group);
+
+      rows.push({
+        t: gs.length > 2 ? 'Move to the next pane' : 'Move to the other pane',
+        ic: ICON.forward,
+        fn: () => {
+          moveTab(now(), key, to);
+          tabLanded(now(), key);
+        },
+      });
+    }
+
+    const alone = keysIn(session, at).length < 2;
+
+    rows.push({ hr: true });
+
+    for (const [side, words, direction, glyph] of [
+      ['right', 'Split right with this tab', 'row', ICON.side],
+      ['bottom', 'Split below with this tab', 'col', ICON.over],
+    ]) {
+      const room = !alone && roomFor(session, at, direction);
+
+      rows.push({
+        t: words,
+        ic: glyph,
+        off: !room,
+        ...(room
+          ? {}
+          : { tip: alone ? 'Its only tab here: a pane of its own already' : 'No room for another pane here' }),
+        fn: () => {
+          tabToSide(now(), key, at, side);
+          tabLanded(now(), key);
+        },
+      });
+    }
+  }
+
+  if (!split) return rows;
+  const filled = zoomed.get(session.id) === group;
+
+  return [
+    ...rows,
+    ...(rows.length ? [{ hr: true }] : []),
+    {
+      t: filled ? 'Show all panes' : 'Fill the column',
+      ic: filled ? SHOW_GLYPH : FILL_GLYPH,
+      k: '⇧⌘⏎',
+      fn: () => {
+        focusGroup(group);
+        toggleZoom(now());
+      },
+    },
+    {
+      t: 'Back to one pane',
+      ic: LAY.one,
+      k: '⌘0',
+      tip: 'This pane alone; the others’ tabs join it',
+      fn: () => {
+        focusGroup(group);
+        hotOnlyHalf();
+      },
+    },
+    { t: 'Close this pane', ic: ICON.close, tip: 'Its tabs join the pane beside it', fn: () => closeHalf(group) },
+  ];
+}
+
+/** A tab moved by a row, or a drag: the column drawn again, the keys with it — a page keeps them, as on its own click. */
+function tabLanded(session, key) {
+  if (isPageTab(key)) shownPr.url = pageUrl(key);
+  syncTerm(session);
+  fitTerm();
+  if (isPageTab(key)) return;
+  renderHead(session);
+  focusBoard();
+  focusTerm();
+}
+
+/** The launcher's rows for the tab the keys are in: its menu's, but the ones it cannot take. */
+const tabActions = (session, of) =>
+  tabRows(session, tabOf(session) || null, focusG)
+    .filter(row => row.fn && !row.off)
+    .map(row => ({ name: row.t, sub: of, ...(row.k ? { hint: row.k } : {}), fn: row.fn }));
 
 // A tab dragged to the other half moves there (2026-09-25) — the strips list only their own tabs now, so this is
 // how one goes across. Pointer events and not HTML drag and drop: the drop can land over the app's pane, a native
@@ -1367,19 +1461,10 @@ function openBehind(session, from, url) {
     if (edge) {
       haptic('generic');
       tabToSide(session, key, edge.g, edge.side);
-      fitTerm();
     } else if (to === null || to === from || !splitNow()) return;
     else moveTab(session, key, to);
 
-    if (isPageTab(key)) {
-      shownPr.url = pageUrl(key);
-      syncTerm(session);
-    } else {
-      syncTerm(session);
-      renderHead(session);
-      focusBoard();
-      focusTerm();
-    }
+    tabLanded(session, key);
   });
 
   window.addEventListener('pointercancel', end);

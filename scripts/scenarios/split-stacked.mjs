@@ -3,7 +3,8 @@
 // it side by side, ⌥⌘1 on a side-by-side one turns it stacked, and neither re-attaches a terminal; the divider lies
 // across and drags up and down into a pref of its own; the layout is the chat's, follows it back, and outlives its
 // split, so a tab opening beside the chat later comes back stacked; ⌘0 and ⌘W close halves the same way either way.
-// Every half has its strip, one tab or many (2026-12-10), ◫ / ⊟ behind its ⋯; the zsh ends by ··· too (or ⌥⌘W).
+// Every half has its strip, one tab or many (2026-12-10); the header's layout control turns it; the zsh ends by ··· too
+// (or ⌥⌘W).
 export const meta = { server: true, fake: true, fixture: 'auto' };
 
 const halves = ctx => ctx.peix('state().halves').then(keys => keys.map(key => key && key.split(':')[0])); // a zsh's tab is shell:<its id>
@@ -18,7 +19,7 @@ const rects = ctx =>
 const layout = ctx =>
   ctx
     .evaluate(
-      `JSON.stringify({ stack: document.querySelector('#groups').classList.contains('stack'), dir: getComputedStyle(document.querySelector('#groups')).flexDirection, cursor: getComputedStyle(document.querySelector('#gsplit')).cursor, turn: document.querySelector('#ptabsB .gturn')?.dataset.to || null })`,
+      `JSON.stringify({ stack: document.querySelector('#groups').classList.contains('stack'), dir: getComputedStyle(document.querySelector('#groups')).flexDirection, cursor: getComputedStyle(document.querySelector('#gsplit')).cursor, turn: document.querySelector('#layoutBtn')?.dataset.lay || null })`,
     )
     .then(JSON.parse);
 
@@ -80,14 +81,25 @@ export default async function (ctx) {
     `the divider is a 5 px rule across the column (${boxes.gsplit.w}×${boxes.gsplit.h})`,
   );
 
-  ctx.assert.equal(shape.turn, 'side', "the empty half's strip offers the side-by-side layout (◫)");
+  ctx.assert.equal(shape.turn, 'over', 'the header’s layout control pictures it stacked');
   await ctx.shot('stacked-empty');
-  // …and turns it: side by side, then stacked again
-  await ctx.evaluate(`document.querySelector('#ptabsB .gturn').click()`);
-  await ctx.waitFor(`window.peix.state().stacked === false`, { what: 'the button turned it side by side' });
-  ctx.assert.equal((await layout(ctx)).turn, 'over', 'and now offers the stack (⊟)');
-  await ctx.evaluate(`document.querySelector('#ptabsB .gturn').click()`);
-  await ctx.waitFor(`window.peix.state().stacked === true`, { what: 'the button stacked it again' });
+
+  // …and turns it from the layout's picker (2026-12-14; a strip's ⋯ held a turn button before): side by side, stacked
+  const lay = async name => {
+    await ctx.evaluate(`document.querySelector('#layoutBtn').click()`);
+    await ctx.waitFor(`document.querySelector('#ctxm').open`, { what: 'the layout’s picker' });
+
+    await ctx.evaluate(
+      `[...document.querySelectorAll('#ctxm button')].find(b => b.querySelector('.cx')?.textContent === ${JSON.stringify(name)}).click()`,
+    );
+  };
+
+  await lay('Side by side');
+  await ctx.waitFor(`window.peix.state().stacked === false`, { what: 'turned side by side' });
+  ctx.assert.equal((await layout(ctx)).turn, 'side', 'and pictured so');
+  await ctx.sleep(450); // past ctxJustShut's moment
+  await lay('Stacked');
+  await ctx.waitFor(`window.peix.state().stacked === true`, { what: 'stacked again' });
 
   // ⌥⌘T puts the zsh in the bottom half: two live terminals, one over the other, each fitted to its own body
   await ctx.key('KeyT');
@@ -133,8 +145,8 @@ export default async function (ctx) {
 
   ctx.assert.deepEqual(
     { dir: shape.dir, cursor: shape.cursor, turn: shape.turn },
-    { dir: 'row', cursor: 'col-resize', turn: 'over' },
-    'a row again, the divider upright — and ⊟ behind the strip’s ⋯ to turn it back',
+    { dir: 'row', cursor: 'col-resize', turn: 'side' },
+    'a row again, the divider upright — and the header’s layout control pictures it so',
   );
 
   ctx.assert.ok(

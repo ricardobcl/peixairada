@@ -336,7 +336,8 @@ node scripts/team-probe.mjs [min]  # a teammate's kind wrong in Space: its spawn
 * **Plain ⌘ keys are in `CMDKEYS`.** `peixKey(code, mods)` returns whether the key was taken. Keys.swift's `cmdKeys`
   is the forwarder's copy, held by `npm run check`.
 * **A launcher switch clicks the settings' own checkbox** (`SWITCHES`) so its handler runs. → `launcher.mjs`
-* **Right-click menus never open on a text box, a terminal or the transcript's words.** → `context-menu.mjs`
+* **Right-click menus never open on a text box, a terminal or the transcript's words.** A tab's is its pane's control's
+  (`tabRows`). → `context-menu.mjs`, `tab-menu.mjs`
 * **One press makes one chat**: while a step is answering, the picker ignores further presses (`pick.cloning`).
   → `new-chat-flow.mjs`
 * **A chat in no folder runs in `<state dir>/no folder`** (`SCRATCH_DIR`), never `$HOME`. Where a project names one
@@ -356,18 +357,18 @@ node scripts/team-probe.mjs [min]  # a teammate's kind wrong in Space: its spawn
 ## The chat column's halves
 
 * **⌘2 splits the column. On screen a half is a pane** ("tile" is Auto-tiling's, "zoom" text size). The first
-  keeps the plain ids (`#ptabs`, `#term`, `#termBody`, `#log`) the harness uses; `GEL` maps a half to its elements,
-  `terms[g]` owns its xterm and socket. → `split-halves.mjs`, `split-stacked.mjs`
+  keeps the plain ids (`#ptabs`, `#term`, `#termBody`, `#log`); `GEL[g]` is a half's elements, `terms[g]` its xterm.
+  → `split-halves.mjs`, `split-stacked.mjs`
 * **A tab lives in exactly one half**: one `#log`, one xterm a half, one web view a page. `placeOf(s)` derives from
   `keysIn(s, g)`, so a gone key falls away. Claude keeps the first half (`splitChat()`).
-* **A closed tab folds as `.ptabgone`, never a `.ptab`**: tabs counted are real. It carries a copy of `.paddr`;
-  a selector never takes `.paddr` alone. A zsh closed by × lingers with `exited` set; wait on that.
+* **A closed tab folds as `.ptabgone`, never a `.ptab`**: tabs counted are real. With its copy of `.paddr`, no
+  selector takes `.paddr` alone. A zsh closed by × lingers with `exited` set; wait on that.
 * **Split, every half has its strip**, one tab or many, all one height, so moving the keys resizes no terminal
-  (`renderTabs`, `tileSizes`), and a + whose tab lands there (`openHere`). One half, none while the chat is its only tab.
+  (`renderTabs`, `tileSizes`), and a + opening there (`openHere`). One half, none while the chat is its only tab.
 * **A zoomed half hides the other without unsplitting**: its terminal is not resized (`fitTerm` reads no size from a
   hidden body). ⇧⌘⏎ toggles it (`hotZoomPane`); the list stays. → `half-zoom.mjs`, `zoom-key.mjs`
-* **⌘ over ⏎ never reaches a drawer**: xterm sends it as a plain ⏎, a sent draft. A text box outside a terminal keeps
-  its ⇧⌘⏎ (`boxKeeps`). → `zoom-key.mjs`
+* **⌘ over ⏎ never reaches a drawer** (xterm sends a plain ⏎: a sent draft); a text box outside one keeps its ⇧⌘⏎
+  (`boxKeeps`). → `zoom-key.mjs`
 * **Per-chat maps** (`tabs`, `splits`, `state.paneGh`…) are pruned each snapshot, carried over a /clear
   (`carryChat`), kept over a reload (`keepTabs`). → `tabs-reload.mjs`
 * **The changes tab reads git on a copy of the index** (`indexCopy`). Commit…, Push and PR… type the command into the

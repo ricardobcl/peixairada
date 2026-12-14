@@ -234,9 +234,7 @@ const actionRows = () => {
             sub: ` — ${pr.title || pr.label}`,
             fn: () => unlinkUrl(session, pr.url),
           })),
-          ...(isSplit(session)
-            ? [{ name: 'Move this tab to the other pane', sub: of, fn: () => moveFocused(session) }]
-            : []),
+          ...tabActions(session, of), // the tab's menu (2026-12-14): its right-click's and its pane's control's rows
           ...(session.cwd && ownColor(session.cwd)
             ? [
                 {

@@ -1035,7 +1035,7 @@ function hotCloseTab() {
   const key = tabOf(session);
 
   if (!key || key === 'chat') {
-    return note($('#shead'), 'The chat’s tab stays — ⌘W closes its pane, ✓ Done ends the chat');
+    return note($('#shead'), `${CHAT_STAYS} · ⌘W closes its pane`);
   }
 
   dropTab(session, key);

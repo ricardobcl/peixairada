@@ -444,24 +444,9 @@ body.tiledrag * {
   outline: 2px dashed var(--accent);
   outline-offset: -4px;
 }
-.ptabs .nav.gclose:hover {
-  color: var(--needs);
-}
-/* …and the half's ◫ ⨯ behind a control at the strip's end (Q5; its own glyph since 2026-12-14, ··· before): a click
-     puts them out beside it, the pointer leaving the strip folds them again (.gopen) */
+/* …and the pane's menu at the strip's end (2026-12-14; its ◫ ⨯ unfolded there before, Q5) */
 .ptabs .gmore {
   margin-left: auto;
-}
-.ptabs .gacts {
-  display: none;
-  gap: 2px;
-}
-.ptabs.gopen .gacts {
-  display: flex;
-}
-.ptabs.gopen .gmore {
-  color: var(--ink);
-  background: var(--ctl);
 }
 /* The address of the page on top (2026-09-21): without its scheme so the tail fits, selectable by hand, and a
      click anywhere on it copies the whole URL. It takes whatever room is left between the tabs and ‹ › ↻ ↗. */

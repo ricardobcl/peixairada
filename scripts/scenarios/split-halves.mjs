@@ -70,10 +70,10 @@ export default async function (ctx) {
 
   ctx.assert.equal(
     await ctx.evaluate(
-      `!!document.querySelector('#ptabsB .pdrop') && !!document.querySelector('#ptabsB .gclose') && !!document.querySelector('#ptabsB .gturn')`,
+      `!!document.querySelector('#ptabsB .pdrop') && !!document.querySelector('#ptabsB .pnew') && !!document.querySelector('#ptabsB .gmore')`,
     ),
     true,
-    'the empty strip: the drop, ⊟ and ⨯',
+    'the empty strip: the drop, its + and its menu',
   );
 
   await ctx.shot('empty');
@@ -82,15 +82,11 @@ export default async function (ctx) {
     ctx
       .evaluate(
         `JSON.stringify((d => ({ h: Math.round(d.getBoundingClientRect().height), r: getComputedStyle(d).borderTopLeftRadius,
-    more: Math.round(document.querySelector('#ptabsB .gmore').getBoundingClientRect().height), shut: !document.querySelector('#ptabsB .gclose').getClientRects().length }))(document.querySelector('#ptabsB .pdrop')))`,
+    more: Math.round(document.querySelector('#ptabsB .gmore').getBoundingClientRect().height) }))(document.querySelector('#ptabsB .pdrop')))`,
       )
       .then(JSON.parse);
 
-  ctx.assert.deepEqual(
-    await family(),
-    { h: 26, r: '6px', more: 26, shut: true },
-    "the strip's family: 26 px, radius 6 — ⊟ ⨯ behind ⋯",
-  );
+  ctx.assert.deepEqual(await family(), { h: 26, r: '6px', more: 26 }, "the strip's family: 26 px, radius 6");
 
   ctx.assert.equal(
     await ctx.evaluate(`document.querySelectorAll('#ptabsB .gmore circle').length`),
@@ -98,10 +94,17 @@ export default async function (ctx) {
     'a glyph of its own, never three dots: ··· is the chat’s menu alone (2026-12-14)',
   );
 
+  // its control opens the pane's menu (2026-12-14; its ⊟ ⨯ unfolded there before): an empty pane's, the pane's rows
   await ctx.evaluate(`document.querySelector('#ptabsB .gmore').click()`);
-  ctx.assert.equal((await family()).shut, false, 'its control puts them out');
-  await ctx.evaluate(`document.querySelector('#ptabsB').dispatchEvent(new PointerEvent('pointerleave'))`);
-  ctx.assert.equal((await family()).shut, true, '…and the pointer leaving the strip folds them');
+  await ctx.waitFor(`document.querySelector('#ctxm').open`, { what: 'the pane’s menu' });
+
+  ctx.assert.deepEqual(
+    await ctx.evaluate(`[...document.querySelectorAll('#ctxm button .cx')].map(el => el.textContent)`),
+    ['Fill the column', 'Back to one pane', 'Close this pane'],
+    'an empty pane’s menu: the pane’s rows',
+  );
+
+  await ctx.evaluate(`document.querySelector('#ctxm').close()`);
   // each half a pane of its own
   await ctx.settle();
 
@@ -296,8 +299,14 @@ export default async function (ctx) {
   );
 
   await ctx.shot('zsh-closed');
-  // …and the ⨯ on that strip closes the half it sits in: the claude drawer is the whole column
-  await ctx.evaluate(`document.querySelector('#ptabsB .gclose').click()`);
+  // …and Close this pane, in that strip's menu, closes the pane it sits in: the claude drawer is the whole column
+  await ctx.evaluate(`document.querySelector('#ptabsB .gmore').click()`);
+  await ctx.waitFor(`document.querySelector('#ctxm').open`, { what: 'the pane’s menu' });
+
+  await ctx.evaluate(
+    `[...document.querySelectorAll('#ctxm button')].find(b => b.textContent === 'Close this pane').click()`,
+  );
+
   await ctx.waitFor(`window.peix.state().split === false`, { what: 'the right half closed' });
   ctx.assert.deepEqual(await halves(ctx), ['chat', null], 'the right ⨯ leaves the chat');
 

@@ -79,19 +79,6 @@ function prMenuRows(session, url, at) {
   ];
 }
 
-const moveFocused = session => {
-  const key = tabOf(session);
-  const gs = groupsOf(session);
-
-  if (key && key !== 'chat') {
-    moveTab(
-      session,
-      key,
-      isTiled(session) ? gs[(gs.indexOf(homeOf(session, key)) + 1) % gs.length] : placeOf(session)[0] === key ? 1 : 0,
-    );
-  } else note($('#shead'), 'The chat stays in its pane — pick a tab to move', true);
-};
-
 const clearColor = name => {
   colorAt = '#shead';
   colorWas.set(name, projCfg(name).color ?? null);
@@ -171,6 +158,17 @@ function ctxRows(event) {
       { hr: true },
       { t: 'Status bar settings…', fn: () => settingsAt('look', '#sbarStats') },
     ];
+  }
+
+  // a tab (2026-12-14), or its strip's bare part for the tab in front there: the tab's menu — not its address, a text
+  const strip = event.target.closest('#groups .ptabs');
+
+  if (strip && !event.target.closest('.purl, .navs, .pnew, .gmore')) {
+    const session = state.sessions.get(state.current);
+    const group = +strip.closest('.grp').dataset.g;
+    const tab = event.target.closest('.ptab[data-tab]');
+
+    return session ? tabRows(session, tab ? tab.dataset.tab : placeOf(session)[group], group) : null;
   }
 
   const tvc = event.target.closest('#tv .tvc[data-url]');
