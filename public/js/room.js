@@ -1038,7 +1038,7 @@ function chatSeg() {
 
   const unread = chat.unread || 0;
 
-  return `<button class="seg chatseg${chat.error ? ' err' : ''}" id="sbChat" title="${esc(chat.error ? `The chat: ${chat.error}` : `The chat in ${chat.repo}${unread ? ` — ${unread} new` : ''} · click to open it`)}">${ICON.chat}chat${unread ? `<b>${rn('chat', unread)}</b>` : ''}</button>`;
+  return `<button class="seg chatseg${chat.error ? ' err' : ''}" id="sbChat" title="${esc(chat.error ? `The chat: ${chat.error}` : `The chat in ${chat.repo}${unread ? ` — ${unread} new` : ''} · click to open it`)}">${ICON.chat}${chat.error ? BANG : ''}chat${unread ? `<b>${rn('chat', unread)}</b>` : ''}</button>`;
 }
 
 function chatSegClick() {

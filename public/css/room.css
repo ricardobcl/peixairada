@@ -75,7 +75,7 @@
   background: var(--ctl);
   color: var(--ink);
 }
-#sbar .chatseg b {
+#sbar .chatseg b:not(.bang) {
   min-width: 16px;
   box-sizing: border-box;
   padding: 0 5px;
@@ -815,8 +815,8 @@
   flex: none;
 }
 #sbar .chatseg.err {
-  color: var(--needs);
-}
+  color: var(--working-ink);
+} /* amber with its ! (BANG): red on the bar is a chat asking alone (2026-12-14) */
 #sbar .chatseg.inv {
   color: var(--accent);
 }

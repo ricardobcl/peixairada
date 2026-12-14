@@ -44,7 +44,7 @@ the repo.
 - (2026-12-01) The usage-tracking switches govern what is stored, not what is shown, and aren't in the launcher's
   toggles.
 - (2026-11-30) The board doesn't say when macOS has refused its notifications; Settings could point to System Settings.
-- (2026-11-29) Not built: an alert when a usage window turns ahead of pace, and home's Plan row showing the verdict.
+- (2026-11-29) Not built: an alert when a usage window turns ahead of pace.
 - (2026-11-27) A browser tab reloaded while another process holds port 7331 loads that page, which can read the key
   from the origin's storage. The app is unaffected.
 - (2026-11-27) Unchecked in the app: dragging and double-clicking the drawn title row, and macOS's own full screen
@@ -423,9 +423,9 @@ the repo.
 - (2026-10-12) Every right-click action can also be reached through the launcher.
 - (2026-10-11) The accent colour means the board is calling you. Tabs and halves wear the chat's colour, never the
   accent.
-- (2026-10-11) The status bar shows only what may want you (2026-12-14: on its left what waits on you — the red
-  asking count, no Next, a click listing them; any quiet one chip —, the machine on its right, keeping the Mac awake
-  one cup of three choices). A 24-hour clock.
+- (2026-10-11) The status bar shows only what may want you. Since 2026-12-14 its left is what waits on you — the red
+  asking count (no Next; a click lists them), any quiet one chip — and its right the machine, keeping awake one cup of
+  three choices. Red is the asking count's alone; a fault is amber with a !. A 24-hour clock.
 - (2026-10-11) A search shows matches in folded lanes too. An active filter is always visible.
 - (2026-10-11) Cards show no +n counts. Only the open card and clauding cards get a coloured edge.
 - (2026-10-11) A PR taken off a chat comes back only when the user names it. "Done for good" is per chat.

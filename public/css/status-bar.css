@@ -766,7 +766,10 @@ main:is(.space, .skills, .loops) ~ #sbar #sbPeople {
   background: linear-gradient(90deg, var(--accent) calc(var(--p, 0) * 100%), var(--utrack) 0);
 }
 #sbar .upg.err {
-  color: var(--needs);
+  color: var(--working-ink);
+} /* amber with its ! (BANG): red on the bar is a chat asking alone (2026-12-14) */
+#sbar .bang {
+  font-weight: 800;
 }
 #sbar .upg.done {
   color: var(--muted);

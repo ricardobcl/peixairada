@@ -304,6 +304,10 @@ const updWord = update =>
                               ? 'Ahead of the remote'
                               : 'Up to date';
 
+/** Something on the status bar gone wrong, said without colour (2026-12-14): a ! before its words, in amber — red on the
+ *  bar is a chat asking alone. A failed update and the chat room's error wear it. */
+const BANG = '<b class="bang" aria-hidden="true">!</b>';
+
 /** The status bar's word on the update (2026-10-12): what it is doing, step by step; a page that waits to be reloaded
  *  (a click reloads it); an update that failed or was held back; new commits not taken, and why; for a minute, what
  *  came. Nothing while it is up to date. A click opens Settings › Updates — but on news *update now* would take, where
@@ -314,7 +318,7 @@ function updSeg() {
   if (!update?.checkout && !reload.want) return ''; // a page wanted after a restart is said off a checkout too (pageFollows)
 
   const seg = (cls, icon, words, tip, progress = null, take = '') =>
-    `<button class="seg upg ${cls}"${take ? ' data-take="1"' : ''} title="${esc(tip)} — click ${cls === 'page' ? 'to reload it now' : take || 'for Settings › Updates'}">${icon}<span>${words}</span>${progress == null ? '' : `<i style="--p:${progress.toFixed(2)}"></i>`}</button>`;
+    `<button class="seg upg ${cls}"${take ? ' data-take="1"' : ''} title="${esc(tip)} — click ${cls === 'page' ? 'to reload it now' : take || 'for Settings › Updates'}">${icon}${cls === 'err' ? BANG : ''}<span>${words}</span>${progress == null ? '' : `<i style="--p:${progress.toFixed(2)}"></i>`}</button>`;
 
   const run = updRun(update);
   const report = updateSay(update);

@@ -40,7 +40,8 @@ setup file, and how the pictures are made.
   launcher's *Asking you* lists them too. Back after a while, a line over the fish says what changed
   while you were out.
 - 🎣 **Gone fishing** — a quiet you choose, from the status bar's right-click or the launcher: questions still ring, the
-  rest waits 25 minutes and arrives as one. Red on the status bar only ever means a chat is asking you; while you
+  rest waits 25 minutes and arrives as one. Red on the status bar only ever means a chat is asking you (a failed
+  update or a chat-room error is amber, with a !); while you
   fish, a chip beside it says till when, as it does for notifications off and Focus, and a click on it ends the quiet
   it names. Settings › Appearance has a trial for the fish's lane: your day as its seabed.
 - 📌 **Pinned** — the pin under the pointer on a card, beside its moon and ✓, puts the chat in a section above every
