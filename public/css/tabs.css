@@ -18,14 +18,15 @@
      below this strip. Shown only while there is more than the chat; with a page's tab on, ‹ › ↻ ↗ at the right
      drive its view through the shell. */
 /* One family of controls (2026-10-11, the studies' Q1): every tab, nav button and field in the strip 26 px high with
-     a 6 px radius, the header's chips with them; no fill at rest, --ctl under the pointer; the tab in front, and the
-     rule of the half with the keys, in the chat's colour lifted to read on the panel (--tablit, as a card's --lift) —
-     never the accent, which is the board's call to you; the glyphs drawn (ICON's strokes). */
+     a 6 px radius, the header's chips with them; no fill at rest, --ctl under the pointer; the pane with the keys —
+     its strip's edge, its front tab's mark — and a drop's target in the chat's colour lifted to read on the panel
+     (--tablit, as a card's --lift; a chat with none the board's grey, --tile-edge's) — never the accent, which is the
+     board's call to you; the glyphs drawn (ICON's strokes). */
 #chat {
-  --tablit: oklch(from var(--repo, var(--accent)) min(l, 0.58) c h);
+  --tablit: oklch(from var(--tile-edge, var(--nocolor)) min(l, 0.58) c h);
 }
 :root[data-theme='dark'] #chat {
-  --tablit: oklch(from var(--repo, var(--accent)) max(l, 0.66) c h);
+  --tablit: oklch(from var(--tile-edge, var(--nocolor)) max(l, 0.66) c h);
 }
 .ptabs {
   display: flex;
@@ -80,8 +81,16 @@
   background: var(--g-fill-hi);
 }
 .ptab.on > .ic:not(.burst) {
-  fill: var(--tablit);
+  color: var(--muted);
   opacity: 1;
+}
+/* …its mark in the chat's colour in the pane with the keys alone (2026-12-14), the other panes' grey */
+.grp.on .ptab.on > .ic:not(.burst) {
+  color: var(--tablit);
+  fill: var(--tablit);
+}
+.grp.on .ptab.on > .ic.st {
+  fill: none;
 }
 /* A tab's × is its mark's place under the pointer, not a glyph at its end; a strip short of room folds the tabs
      behind the one in front to their marks, the name in the tooltip. */

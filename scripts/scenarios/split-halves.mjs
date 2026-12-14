@@ -110,7 +110,7 @@ export default async function (ctx) {
 
   const tiled = await ctx
     .evaluate(
-      `JSON.stringify({ borders: ['#grp', '#grpB'].map(id => getComputedStyle(document.querySelector(id)).borderTopWidth), on: ['#grp', '#grpB'].map(id => getComputedStyle(document.querySelector(id)).borderTopColor),
+      `JSON.stringify({ borders: ['#grp', '#grpB'].map(id => getComputedStyle(document.querySelector(id)).borderTopWidth), on: ['#grp', '#grpB'].map(id => getComputedStyle(document.querySelector(id)).borderTopColor), keys: ['#ptabs', '#ptabsB'].map(id => getComputedStyle(document.querySelector(id)).boxShadow),
     gap: Math.round(document.querySelector('#gsplit').getBoundingClientRect().width), rule: Math.round(document.querySelector('#ptabs').getBoundingClientRect().height) })`,
     )
     .then(JSON.parse);
@@ -121,10 +121,16 @@ export default async function (ctx) {
     `each half a hairline, 5 px between, its strip over each — ${JSON.stringify(tiled)}`,
   );
 
-  ctx.assert.match(tiled.on[0], /\/ 0\.09\)$/, 'the other half’s hairline Graphite’s faint edge (--g-edge)');
+  ctx.assert.match(tiled.on[0], /\/ 0\.09\)$/, 'each pane’s hairline Graphite’s faint edge (--g-edge)');
+  ctx.assert.equal(tiled.on[1], tiled.on[0], 'the pane with the keys too: its mark is its strip’s (2026-12-14)');
+  ctx.assert.equal(tiled.keys[0], 'none', 'the other pane’s strip unmarked');
 
-  ctx.assert.match(tiled.on[1], /^color\(srgb|^rgb/, 'the half with the keys in its colour');
-  ctx.assert.notEqual(tiled.on[0], tiled.on[1], 'the half with the keys whole, the other faint');
+  ctx.assert.match(
+    tiled.keys[1],
+    /inset 0px 2px 0px 0px$|^(rgb|color|oklch)\(.*\) 0px 2px 0px 0px inset$/,
+    'a 2 px edge along the top of the strip with the keys',
+  );
+
   await ctx.shot('tiled');
 
   // an empty pane's button opens its kind in that pane, the keys in the other: the timeline there; ⌥⌘W closes it
@@ -182,9 +188,17 @@ export default async function (ctx) {
     'the right half is the one marked',
   );
 
-  const edge = id => ctx.evaluate(`getComputedStyle(document.querySelector('${id}')).borderTopColor`);
+  const edge = id => ctx.evaluate(`getComputedStyle(document.querySelector('${id}')).boxShadow`);
 
-  ctx.assert.notEqual(await edge('#grpB'), await edge('#grp'), "and its tile's border is whole, the other one's faint");
+  ctx.assert.notEqual(await edge('#ptabsB'), await edge('#ptabs'), 'and its strip is edged, the other one’s not');
+
+  // its front tab's mark in the chat's colour, the edge's
+  out.marks = await ctx.evaluate(
+    `['#ptabsB .ptab.on > .ic', '#ptabsB'].map((sel, index) => (cs => (index ? cs.boxShadow : cs.color))(getComputedStyle(document.querySelector(sel))))`,
+  );
+
+  ctx.assert.ok(out.marks[1].startsWith(out.marks[0]), `its mark in the edge’s colour: ${out.marks}`);
+
   await ctx.shot('split');
 
   // the fit is each half's own: neither terminal runs past its body

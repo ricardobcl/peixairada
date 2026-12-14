@@ -320,7 +320,8 @@ main.notch #chat.npad .shead {
   border-bottom: 1px solid var(--line);
 }
 /* Two halves (2026-10-11, the studies' Q7): they meet at a hairline, the divider no border of its own; each half a
-     hairline round it, the one with the keys a brighter one — not the chat's colour (Graphite's) */
+     hairline round it — and the one with the keys a 2 px edge in the chat's colour along its strip's top (2026-12-14;
+     a brighter hairline before), a shadow inside the strip, so no box changes size as the keys move */
 main.split #groups {
   padding: var(--float-h, 0px) 0 0;
 }
@@ -342,8 +343,11 @@ main.split .grp:not([hidden]) {
   border: 1px solid var(--g-edge);
   border-radius: 10px;
 }
-main.split .grp.on {
-  border-color: color-mix(in srgb, var(--ink) 30%, transparent);
+main.split .grp > .ptabs {
+  border-radius: 9px 9px 0 0;
+}
+main.split .grp.on > .ptabs {
+  box-shadow: inset 0 2px 0 var(--tablit);
 }
 /* …under the floating header, below it: the halves' tops are the tiles' own, not behind the bar */
 main.split :is(#groups:not(.stack) > .grp, #groups.stack > .grp:first-child) {
