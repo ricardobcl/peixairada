@@ -110,7 +110,8 @@ function renderSessionList(project) {
 
   const items = [];
 
-  // the section's head tallies what its cards do, since nothing sorts them by it (T4), and what is ticked in it (D2)
+  // the section's head reads as every lane's, its count beside the name; then a tally of what its cards do, since
+  // nothing sorts them by it (T4), cut short first when the list is narrow, and Clear done, which never is (D2)
   // none pinned (2026-11-25), no section: but in focus, and while a card is held, a place to drop it (zone, cdLift's)
   if (sec && (secCards.length || secZz || focus || renderSessionList.zone)) {
     const pinned = secCards.length;
@@ -123,13 +124,14 @@ function renderSessionList(project) {
     const bits = [
       ask ? `<em>${ask} asking</em>` : '',
       work ? `<u>${work} clauding</u>` : '',
+      done ? `${done} done` : '',
       secZz ? `+${secZz} snoozed` : '',
     ].filter(Boolean);
 
     const extra =
       (bits.length ? `<span class="tally">${bits.join(' · ')}</span>` : '') +
       (done
-        ? `<span class="tally">${done} of ${pinned} done <button type="button" class="clr" title="Unpin the ticked chats">Clear done</button></span>`
+        ? `<button type="button" class="clr" title="${done === 1 ? 'Unpin the ticked chat' : `Unpin the ${done} ticked chats`}">Clear done</button>`
         : '');
 
     const shut = !focus && laneShut('prio');

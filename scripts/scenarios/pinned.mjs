@@ -5,10 +5,13 @@
 // rows move one, each move said to a reader; a reply in one moves nothing in it, while the same reply outside it climbs
 // its lane; a drag between two of its cards places, onto a card's middle it folds, as anywhere; a chat ticked in it
 // stays, dimmed, and Clear done takes it out; ⌥⌘U is the section alone, the list bar's chip saying so, its × the way back;
-// off, no pin, no row, no section; on again it comes back as it was, and a reload keeps it.
+// off, no pin, no row, no section; on again it comes back as it was, and a reload keeps it. The head reads as a lane's,
+// its count by its name; on the narrowest list, with a chat asking, one clauding and one ticked, its tally gives way and
+// Clear done stays whole (2026-12-14).
+import { spawn } from 'node:child_process';
 import { appendFileSync, realpathSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { makeFixture, replyLines } from '../fixture.mjs';
+import { makeFixture, replyLines, toolLines } from '../fixture.mjs';
 
 export const meta = {
   server: true,
@@ -279,7 +282,7 @@ export default async function (ctx) {
     `document.querySelector('#slist > .gsep.lane.prio').textContent.replace(/\\s+/g, ' ').trim()`,
   );
 
-  ctx.assert.match(out.tally, /1 of 3 done Clear done/, 'the head says so');
+  ctx.assert.equal(out.tally, 'Pinned31 doneClear done', 'the head says so, its count beside its name');
   await ctx.shot('done', { x: 0, y: 0, width: 460, height: 460 });
   await ctx.evaluate(`document.querySelector('#slist > .gsep.lane.prio .clr').click()`);
   await until(order, [cache, copy], 'Clear done took it out');
@@ -388,5 +391,77 @@ export default async function (ctx) {
   ctx.assert.match(out.zz, /\+1 snoozed/, 'the head says so');
   await ctx.server.post(`api/sessions/${cache}/snooze`, { undo: true });
   await until(async () => (await sec()).map(slot => slot[0]), [cache, copy], 'awake, back in its slot');
+
+  // ---- a full head on the narrowest list: one asking, one clauding, one ticked — the count beside the name, the
+  // tally cut short first, Clear done whole inside the head's box and on top ----
+  const sleeps = Array.from({ length: 2 }, () => spawn('sleep', ['120'], { stdio: 'ignore' }));
+
+  try {
+    const [asker, worker] = makeFixture(ctx.fixture.dir, [
+      {
+        cwd,
+        title: 'Rotate the signing keys',
+        prompt: 'Rotate them',
+        reply: 'On it.',
+        at: ago(20),
+        live: {
+          pid: sleeps[0].pid,
+          startedAt: Date.now() - 600_000,
+          status: 'waiting',
+          waitingFor: 'permission prompt',
+        },
+      },
+      {
+        cwd,
+        title: 'Run the load test',
+        prompt: 'Go',
+        reply: 'Starting.',
+        at: ago(10),
+        live: { pid: sleeps[1].pid, startedAt: Date.now() - 600_000, status: 'busy' },
+        lines: chatId => toolLines({ id: chatId, cwd, name: 'Bash', input: { command: 'npm run load' }, at: ago(1) }),
+      },
+    ]).chats.map(chat => chat.id);
+
+    await ctx.waitFor(
+      `${card(asker)}?.classList.contains('asking') && ${card(worker)}?.classList.contains('working')`,
+      {
+        what: 'the asking and the clauding cards',
+      },
+    );
+
+    for (const cid of [asker, worker]) await ctx.evaluate(`${card(cid)}.querySelector('.ax.pin').click()`);
+    await until(order, [cache, copy, asker, worker], 'both pinned, at the end');
+    await ctx.server.post(`api/sessions/${copy}/done`, { done: true });
+    await ctx.waitFor(`${card(copy)}?.classList.contains('pdone')`, { what: 'the ticked one in its slot' });
+    await ctx.evaluate(`document.querySelector('#sessions').style.width = '300px'`);
+    await ctx.settle();
+
+    out.head = await ctx
+      .evaluate(
+        `JSON.stringify((h => { const gap = head => head.querySelector('b').getBoundingClientRect().left - head.querySelector('.ln').getBoundingClientRect().right; const box = h.getBoundingClientRect(); const [ln, n, tally, clr] = ['.ln', 'b', '.tally', '.clr'].map(sel => h.querySelector(sel)); const btn = clr.getBoundingClientRect(); const at = document.elementFromPoint(btn.left + btn.width / 2, btn.top + btn.height / 2); return { tally: tally.textContent, cut: tally.scrollWidth > tally.clientWidth, beside: n.previousElementSibling === ln && Math.abs(gap(h) - gap(document.querySelector('#slist > .gsep.lane[data-lane="ready"]'))) < 1, inside: btn.left >= box.left && btn.right <= box.right && btn.top >= box.top && btn.bottom <= box.bottom, whole: clr.scrollWidth <= clr.clientWidth && btn.width > 0, onTop: at === clr || clr.contains(at), text: clr.textContent }; })(document.querySelector('#slist > .gsep.lane.prio')))`,
+      )
+      .then(JSON.parse);
+
+    ctx.assert.deepEqual(
+      out.head,
+      {
+        tally: '1 asking · 1 clauding · 1 done',
+        cut: true,
+        beside: true,
+        inside: true,
+        whole: true,
+        onTop: true,
+        text: 'Clear done',
+      },
+      'the head on a narrow list',
+    );
+
+    await ctx.shot('head-narrow', { x: 0, y: 0, width: 420, height: 380 });
+    await ctx.evaluate(`document.querySelector('#slist > .gsep.lane.prio .clr').click()`);
+    await until(order, [cache, asker, worker], 'Clear done, pressed there');
+  } finally {
+    for (const sleeper of sleeps) sleeper.kill();
+  }
+
   return out;
 }

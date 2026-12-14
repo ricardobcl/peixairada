@@ -277,7 +277,7 @@
   display: none;
 } /* under a filter: every match shown, nothing to fold */
 /* Pinned and snooze (2026-11-24, round XXX; Pinned was Top priority till 2026-11-25): the section's head a pin, its
-     tally and Clear done; the empty section a place to drop; a card's number in it, ticked there dimmed and struck;
+     count by its name as every lane's, a tally and Clear done (2026-12-14); the empty section a place to drop; a card's number in it, ticked there dimmed and struck;
      snoozed, when it wakes; back from one, a tag; and the two marks under the pointer, close by the ✓ (card parts, on) */
 .gsep.lane.prio > i {
   background: var(--accent);
@@ -318,23 +318,26 @@
   text-decoration: none;
   color: var(--working-ink);
 }
-.gsep.lane .ln + .tally::before,
-.gsep.lane .tally + .tally::before {
+.gsep.lane b + .tally::before {
   content: '· ';
 }
+/* Clear done keeps its whole width at the head's end, by the chevron: the tally gives way first */
 .gsep.lane .clr {
+  flex: none;
+  margin-left: auto;
+  padding: 1px 6px;
+  border: 0;
+  border-radius: var(--r-2);
   font: inherit;
   color: var(--ink);
-  background: none;
-  border: 0;
-  padding: 0 2px;
+  background: var(--ctl);
   cursor: pointer;
-  text-decoration: underline;
-  text-decoration-color: var(--muted);
-  text-underline-offset: 2px;
 }
 .gsep.lane .clr:hover {
-  text-decoration-color: currentColor;
+  background: var(--ctl-hi);
+}
+.gsep.lane .clr + .lc {
+  margin-left: 0;
 }
 .gsep.pempty {
   margin: 0 2px 4px;
