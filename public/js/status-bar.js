@@ -1,9 +1,9 @@
 // ---- the status bar: the machine at the window's foot (2026-10-09) ------------------------------------------------
-// The studies' F (Orca's): the connection, the chats live · clauding · asking, the drawers · shells · monitors, and on
-// the right what the settings add — CPU, memory, Claude's memory, asked of the server every 3 s while shown —, the
-// plan usage as small meters (a click: its rows in a panel over the board) and the Mac kept awake. On by default; the
-// settings' switch hides it, and the list's foot gets its usage back. Drawn when its markup changes (setHtml), from
-// renderBoard, the usage, the awake state, the stream's open and error, and each stats answer.
+// The studies' F (Orca's): the open chat, the questions waiting on you, a clone under way and an update to take, the
+// fish's lane, and on the right what the settings add — CPU, memory, Claude's memory, asked of the server every 3 s
+// while shown —, the plan usage as small meters (a click: its rows in a panel over the board), the Mac kept awake and
+// the clock. Always shown. Drawn when its markup changes (setHtml), from renderBoard, the usage, the awake state, the
+// stream's open and error, and each stats answer.
 const bar = { stats: {}, conn: true, lost: false, open: false, busy: false };
 
 const fmtBytes = bytes =>
@@ -17,8 +17,8 @@ const sbMeter = (label, pct, text, color, tip = `${label}: ${text}`, html = null
   `<span class="m" title="${esc(tip)}">${esc(label)}<i style="--p:${Math.max(0, Math.min(100, pct)).toFixed(1)}%;--u:${color}"></i><b>${html ?? esc(text)}</b></span>`;
 
 // The icon, its gradient named for where it is drawn (2026-12-12): a paint server is found by its id in the whole
-// document, the first copy's, and draws nothing from a box that is not drawn — the status bar's fish, which Graphite
-// leaves out, took every other copy's orange with it.
+// document, the first copy's, and draws nothing from a box that is not drawn — a copy left undrawn took every other
+// copy's orange with it.
 const FISH_LOGO = (where = 'lg') =>
   $('#logo').innerHTML.replaceAll('"lg"', `"${where}"`).replaceAll('#lg)', `#${where})`);
 
@@ -41,7 +41,7 @@ const FISH = [
 // its own outside the bar's redrawn slots, the fish an SVG of those pixels — its tail one of its own, wagging. The
 // swim is one animation whose pace follows the count (swimPaceTo keeps its place). It never stops (2026-10-11,
 // later; paused while nothing was at work before): nothing at work, it potters at half the pace; and it swims back
-// and forth, turning at either end (it went off the left and came back on the right before). (A click was the overview, until 2026-12-12.)
+// and forth, turning at either end (it went off the left and came back on the right before).
 // Its lips are a path of their own (m, 2026-10-11, late night): hidden, its mouth is open. The whole fish is a box
 // (.fw) a pat can turn, the swimmer's own transform being the swim's.
 // Boxes, not SVG groups (2026-10-13): the swimmer a span, its body (.fb) and its tail (.ft) an svg each — WebKit never
@@ -702,7 +702,7 @@ setInterval(() => {
 
   if (document.hidden || !lane || REDUCED.matches) return;
   if (Math.random() < (lane.classList.contains('rest') ? 0.5 : 0.35)) blurp();
-}, 2600); // the fish, for the bar's connection: the same mark, belly-up while the stream is down
+}, 2600);
 
 // A mute shows (2026-11-01, round XIX's S7; an inhibit must be unmistakable, as the FAA has it): notifications off is a
 // mark on the bar and a slash through the menu bar's fish, and a click turns them on. It says how long past the first

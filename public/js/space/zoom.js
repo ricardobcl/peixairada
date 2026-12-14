@@ -72,7 +72,7 @@ function applySpace() {
   if (on !== !!sp.fall) spFall();
   if (on !== !!sp.visit) spVisit(); // a falling star now and then while Space is on
   if (on) renderSpace();
-  if (left) renderBoard(); // the status bar's faces are the list's again (2026-12-04): Space drew them from its own chats
+  if (left) renderBoard(); // the list is back in Space's place
   const session = state.sessions.get(state.current);
 
   if (session) {

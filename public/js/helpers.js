@@ -122,7 +122,7 @@ const ICON = {
     '<svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M7.25 1.5h1.5v7.4l2.5-2.5 1.06 1.06L8 11.77 3.69 7.46 4.75 6.4l2.5 2.5Z"/><path d="M1.5 10.5H3v2.5h10v-2.5h1.5v4h-13Z"/></svg>',
   view: '<svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><path fill-rule="evenodd" d="M8 3.6a4.4 4.4 0 1 1 0 8.8 4.4 4.4 0 0 1 0-8.8Zm0 1.5a2.9 2.9 0 1 0 0 5.8 2.9 2.9 0 0 0 0-5.8Z"/><path d="M6.6 8a1.4 1.4 0 1 0 2.8 0 1.4 1.4 0 0 0-2.8 0ZM7.25 0h1.5v2.4h-1.5Zm0 13.6h1.5V16h-1.5ZM0 7.25h2.4v1.5H0Zm13.6 0H16v1.5h-2.4Z"/></svg>',
   more: '<svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><circle cx="3" cy="8" r="1.5"/><circle cx="8" cy="8" r="1.5"/><circle cx="13" cy="8" r="1.5"/></svg>',
-  // GitHub's mark (the octicon), heading the faces of the people on the chats' PRs (2026-10-09; the PR mark before)
+  // GitHub's mark (the octicon)
   github:
     '<svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg>',
   globe:
@@ -318,7 +318,7 @@ const projSaid = session => (noFolder(session.cwd) ? '' : session.project || '')
 // What the cog's setup says of a project, by the name the board shows — so a worktree or a second checkout of it is
 // the same: a short name, a colour. Written into this file for one Mac until 2026-09-28 (PROJECT_ABBR, PROJECT_COLORS).
 const projCfg = name => state.config.projects?.[name] || {};
-// A project's mark, next to its name wherever it is written — the chat list's header, the chat header, the cards, the
+// A project's mark, next to its name wherever it is written — the list bar's chip, the chat header, the cards, the
 // pickers: ⌥⌘O's project wears a crystal ball (2026-09-20, for oracle, the investigations folder that runs claude
 // against the clusters; since 2026-09-28 whichever project the cog names for ⌥⌘O).
 const projIcon = name => (name && name === state.config.quick ? ICON.oracle : '');

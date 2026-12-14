@@ -71,7 +71,7 @@ const tf = {
   loading: /** @type {Promise<void> | null} */ (null), // a font on its way: a drawer attached meanwhile waits for it
 };
 
-// xterm's own colours, which the drawer wears under a theme with no sixteen of its own (the board's own)
+// xterm's own colours, which the drawer wears in a half with no sixteen of its own (Graphite's light one)
 const XT_OWN = {
   red: '#cd3131',
   green: '#0dbc79',
@@ -222,7 +222,7 @@ function termFontSay() {
         ? `Its file is in neither of the Mac’s Fonts folders — the drawer spaces it as its default`
         : '';
 
-  // the theme's own sixteen, else xterm's (the board's own themes leave them to it)
+  // the half's sixteen (Graphite's dark one has them), else xterm's
   const theme = { ...XT_OWN, ...xtTheme() };
   const ink = (colour, text) => `<span style="color:${colour}">${esc(text)}</span>`;
   const prompt = `${ink(theme.blue, '~/peixairada')} $ `;

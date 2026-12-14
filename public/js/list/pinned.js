@@ -3,8 +3,8 @@
 // your order — the one order on the board nothing changes by itself. A word, a reply, a PR come round leave a card in its slot; its edge says what it does. One
 // order for the board, the server's (state.priority, PUT /api/priority, carried to the new id over a /clear), shown for
 // the project in view; the section's switch is this page's (prefs.prio, Settings › Chat list), on since 2026-11-25,
-// none pinned no section. Focus is the funnel's second row (FILTERS.prio, ⌥⌘U): the section alone, the project tab
-// saying so, the rest quiet as when fishing but for questions.
+// none pinned no section. Focus is a filter (FILTERS.prio, ⌥⌘U; the list bar's + Filter): the section alone, the bar's
+// chip saying so, the rest quiet as when fishing but for questions.
 // Snooze: a chat put away till a time or till something happens (the server's `snooze`, which it ends): in the Snoozed
 // lane, folded, counted nowhere; a question from it or a word of yours wakes it. Back by itself it is at the top of its
 // lane (wordAt takes `wokeAt`), marked back and counted a new reply till you open it, with one banner.
@@ -174,7 +174,7 @@ const delArmedOn = id => (delArmed.get(id) || 0) > performance.now(); // …and 
 
 const DEL_TIP = '⌥-click: delete from the board — its claude ends, the transcript stays';
 
-// The list's filters (2026-10-12, prefs.listFilter, the funnel beside the magnifier): the ready chats with a new reply.
+// The list's filters (2026-10-12, prefs.listFilter, the list bar's + Filter): the ready chats with a new reply.
 // Done chats never. A PR at your move was one till 2026-11-25. …and Top priority only (2026-11-24, round XXX's F1), while
 // the section is on (`on`): the list is the section alone. A snoozed chat is in none of them (W4).
 const FILTERS = {

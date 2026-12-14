@@ -1,8 +1,7 @@
-// The About box (2026-09-27; drawn anew 2026-12-12) and the fish that opens it. Under the board's own theme, the status
-// bar's fish: the box up and modal, its sea moving only while it is up, the version and the link as pills, the counts
-// run up to the board's own, every fact by its name, a path copied by a click. Under Graphite the status bar has no
-// fish: the rail's, on top, is the box and the link — amber, belly-up and saying so while the stream is down, itself
-// again once it is back.
+// The About box (2026-09-27; drawn anew 2026-12-12) and the fish that opens it, the rail's, on top: the box up and
+// modal, its sea moving only while it is up, the version and the link as pills, the counts run up to the board's own,
+// every fact by its name, a path copied by a click. The status bar has no fish (2026-12-13): the rail's is the box and
+// the link — amber, belly-up and saying so while the stream is down, itself again once it is back.
 export const meta = { server: true, fixture: 'auto' };
 
 const BOX = `(d => ({
@@ -21,7 +20,7 @@ export default async function (ctx) {
 
   await ctx.waitFor(`document.querySelectorAll('#slist > .card').length === 2`, { what: "the fixture's two chats" });
 
-  // ---- the board's own theme: the status bar's fish ----
+  // ---- the rail's fish: the box ----
   await ctx.evaluate(`document.querySelector('#rail .rlogo').click()`);
   await ctx.waitFor(`document.querySelector('#about').open`, { what: 'About' });
 

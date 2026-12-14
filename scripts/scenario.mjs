@@ -291,7 +291,7 @@ const ctx = {
       `${box}.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', code: 'Enter', keyCode: 13, bubbles: true }))`,
     );
   },
-  /** Put text in a box on the page — the magnifier's, a picker's — and say so (`input`), as typing would. */
+  /** Put text in a box on the page — a picker's, Space's — and say so (`input`), as typing would. */
   fill: (selector, text) =>
     cdp.evaluate(
       `(() => { const q = document.querySelector(${JSON.stringify(selector)}); q.value = ${JSON.stringify(text)}; q.dispatchEvent(new Event('input', { bubbles: true })); })()`,

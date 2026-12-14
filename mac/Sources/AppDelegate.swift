@@ -86,7 +86,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, WKScri
   var tuck: DispatchWorkItem?             // a tuckMenuBar pending after the app came forward or the Space changed
   var dockSide = "bottom"                 // the Dock's edge, read when the fill starts and when the app comes back (dockEdge)
   static let dockHold: TimeInterval = 0.7 // how long the pointer is held at the edge before the Dock comes out
-  static let menuHold: TimeInterval = 1.0 // …and at the top edge before the menu bar does, where the search box sits
+  static let menuHold: TimeInterval = 1.0 // …and at the top edge before the menu bar does, over the head row
   // The fill's lights (2026-10-13): borderless, the window has none of its own; they come down in a title strip under the
   // menu bar, as the system's full screen shows its own (lightsTick)
   var lights: NSVisualEffectView!         // the strip: the lights on the left, the window's title in the middle

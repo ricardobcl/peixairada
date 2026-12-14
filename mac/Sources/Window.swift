@@ -15,9 +15,8 @@ extension AppDelegate {
     web.uiDelegate = self   // an <input type=file> on the board opens the system's panel (2026-11-25: the chat's pictures)
     // No flash before the page paints (2026-09-27, night): a WKWebView draws white until the document's CSS lands —
     // in dark mode a flash of the wrong colour at every launch and reload. The view draws no ground of its own and
-    // the window's is the page's --frame for the appearance in force (its --bg until 2026-11-01, when the board's own
-    // themes laid the chat in a frame) — Graphite's, the default look (2026-12-13; the board's own theme's before) —, so
-    // what shows first is what the page will show; underPageBackgroundColor is the same colour for the moments WebKit
+    // the window's is the page's --frame for the appearance in force (its --bg until 2026-11-01, when the chat came to
+    // lie in a frame), Graphite's, so what shows first is what the page will show; underPageBackgroundColor is the same colour for the moments WebKit
     // paints its own ground (an overscroll).
     ground = NSColor(name: nil) { $0.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua
       ? NSColor(srgbRed: 0x0b / 255, green: 0x0a / 255, blue: 0x09 / 255, alpha: 1)

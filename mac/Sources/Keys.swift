@@ -26,11 +26,11 @@ extension AppDelegate {
       return nil
     }
   }
-  // ⌥⌘ + one of the board's hotkeys (HOTKEYS in index.html — the same list here, kept by hand): the letters, ↑ ↓ for
+  // ⌥⌘ + one of the board's hotkeys (HOTKEYS in pickers/launcher.js — the same list here, kept by hand): the letters, ↑ ↓ for
   // the chat above or below, ← → for the tab beside, 1 and 2 for the top and bottom halves of a stacked chat column
   // (2026-09-27; by key code, since ⌥ composes a symbol over a digit on a Portuguese layout), W to close the tab the
   // keys are in (2026-09-28 — VS Code Web's own ⌥⌘W, whole word in its find, is given up for it), B to hide the chat
-  // list (⌘B until 2026-10-02; VS Code Web's ⌥⌘B, its secondary side bar, is given up for it), Y the themes, L the launcher, D a chat's changes and 0 the home (2026-10-10; A the overview until 2026-12-12, then Skills), R the
+  // list (⌘B until 2026-10-02; VS Code Web's ⌥⌘B, its secondary side bar, is given up for it), L the launcher, D a chat's changes and 0 the home (2026-10-10; A the overview until 2026-12-12, then Skills), R the
   // board reloaded (2026-10-13 — VS Code Web's ⌥⌘R, reveal in Finder, has no Finder to reveal in), V the folder in VS Code's
   // own window (2026-10-14), J the chat's timeline (2026-10-17), M lunch's menus (2026-10-18), X Space (2026-11-18; ⌥⌘S until 2026-11-24),
   // I a chat into Top priority or out, S its snooze, U the section alone (2026-11-24, round XXX — VS Code Web's ⌥⌘S, Save

@@ -2,8 +2,8 @@
 // ⌥⌘G puts the chat's PRs in the same dialog (state · repo#n · title · age, as #prlist lays them out)
 // when it mentions more than one; the box filters by number and title, ⏎ opens the PR as a row click would.
 // ⌥⌘K (2026-09-20) fills it with every chat that is ready or clauding — done ones stay out — across all projects, in
-// the list's own order (clauding first, then by your last touch); the box searches the same words as the list's
-// magnifier (title, project, prompt, branch) but fuzzily, and with something typed the best match leads instead
+// the list's own order (clauding first, then by your last touch); the box searches a chat's title, project, prompt
+// and branch, fuzzily, and with something typed the best match leads instead
 // (2026-09-21); ⏎ opens the chat, switching project when it lives elsewhere.
 // With something typed the done ones are hunted too (2026-11-03), at half their worth (DONE_WORTH), and a PR's link
 // alone in the box asks the server about every transcript (namedAsk), as does a ticket's key or link (2026-12-03).
@@ -200,7 +200,7 @@ function fuzzMarks(text, query) {
 }
 
 /** The text, escaped, with the letters the query landed on in <b> — runs merged, so a word comes out as one <b> and
- *  not one per letter. The pickers' rows, and the cards under the magnifier's query. */
+ *  not one per letter. The pickers' rows, and Space's nodes under its query. */
 function markHits(text, query) {
   text = String(text ?? '');
   const at = query ? fuzzMarks(text, query) : [];

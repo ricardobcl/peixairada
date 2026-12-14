@@ -1,7 +1,7 @@
 // A control's name under the pointer (2026-12-12, night; #tip): whatever carries a `title` — or a button with an
 // `aria-label` and no words of its own — says it in the board's own box instead of the system's yellow one: the
 // name, what it does on a second line (the title's part after its first dash), and its keys as keycaps (the title's
-// last word, when it is a key: `· ⌘,`, `(⌥⌘F)`, `· esc`). The markup keeps writing `title`: it is taken off the
+// last word, when it is a key: `· ⌘,`, `(⌥⌘K)`, `· esc`). The markup keeps writing `title`: it is taken off the
 // element only while the pointer is on it (data-tip; the system's tooltip would come too) and given back as the
 // pointer leaves, so whatever reads a title reads it. It waits TIP_IN the first time and comes at once while one was
 // just up; a press, a key, a scroll put it away till the pointer leaves. A popover, so it stands over a modal dialog;

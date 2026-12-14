@@ -105,7 +105,7 @@ extension AppDelegate {
       barPress(clicks: body["clicks"] as? Int ?? 1)
     case "focus":
       window.makeFirstResponder(web)
-    case "appearance":   // the board's dark or light, whatever macOS shows (2026-10-12); null while its theme follows macOS
+    case "appearance":   // the board's dark or light, whatever macOS shows (2026-10-12); null while Appearance is Auto
       let dark = body["dark"] as? Bool
       window.appearance = dark.flatMap { NSAppearance(named: $0 ? .darkAqua : .aqua) }
       if let dark { UserDefaults.standard.set(dark, forKey: kDarkKey) } else { UserDefaults.standard.removeObject(forKey: kDarkKey) }

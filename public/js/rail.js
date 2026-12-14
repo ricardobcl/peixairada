@@ -44,8 +44,7 @@ const RAIL = [
 ];
 
 // Space is no place on the rail (2026-12-12, night, later): a switch in Settings › Space, and ⌥⌘X. The launcher is the
-// foot's question mark; the settings a cog, the sun that was there read as the theme (the theme's ◐ gone with ⌥⌘Y,
-// 2026-12-13).
+// foot's question mark; the settings a cog.
 const RAIL_FOOT = [
   [
     'Anything — chats, projects, skills, PRs, actions, every key · ⌥⌘L',

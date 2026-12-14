@@ -3,8 +3,7 @@
 // the board wears it whatever macOS shows (2026-10-12; the dark rules read the root's data-theme). Every surface at
 // once — the cards, the transcript, the code, the drawer's sixteen colours, the header and the frame — from one block
 // of tokens per half, tokens.css's. The chat lies in a frame (2026-11-01, round XVII's C1): the window's ground, the
-// list, the rail and the status bar its `--frame`, the chat a sheet in it. Families of themes, the ⌥⌘Y grid, your own
-// themes and edits of the board's (2026-10-10 to 2026-12-13) are gone: Graphite is the board's look.
+// list, the rail and the status bar its `--frame`, the chat a sheet in it.
 
 /** The drawer's sixteen colours by xterm's names: tokens.css's --ansi-0 to --ansi-15 (the dark half's; none in light). */
 const ANSI = [

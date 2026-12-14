@@ -94,7 +94,7 @@ extension AppDelegate {
   /// front, and let out by a hold at the top edge, as the Dock is at its own (dockTick). Its strip is the head row's — on
   /// a screen without a camera housing the row is right under the top edge, beside one the page lays it into the strip
   /// either side of the housing (tellFill) —, and an auto-hidden menu bar slid over it at every touch of the top edge:
-  /// without a housing over the search box and the chat's title ("the menu bar is showing and overlapping the app"),
+  /// without a housing over the list's head and the chat's title ("the menu bar is showing and overlapping the app"),
   /// beside one over the head row's ···, chips and switches, a reach for one that overshot to the edge bringing the bar
   /// and the lights down over it, the click landing on the menu bar. The Dock is hidden too. Run on the fill and on
   /// every change of screen.

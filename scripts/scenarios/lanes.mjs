@@ -115,7 +115,7 @@ export default async function (ctx) {
   await ctx.settle();
   await ctx.shot('lanes', { x: 0, y: 0, width: 420, height: 320 });
 
-  // an old chat is Idle, folded; a reply the board has not shown is Ready as any, and the funnel's New replies
+  // an old chat is Idle, folded; a reply the board has not shown is Ready as any, and the New replies filter's
   const [old] = makeFixture(ctx.fixture.dir, [
     {
       cwd: one.cwd,
