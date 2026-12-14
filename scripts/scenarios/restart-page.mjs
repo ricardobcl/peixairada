@@ -9,7 +9,7 @@ export default async function (ctx) {
   const snaps = () => ctx.evaluate(`window.peix.state().snapshots`);
 
   const seg = () =>
-    ctx.evaluate(`(b => b && { cls: b.className, text: b.textContent })(document.querySelector('#sbLeft .upg'))`);
+    ctx.evaluate(`(b => b && { cls: b.className, text: b.textContent })(document.querySelector('#sbRight .upg'))`);
 
   const restart = async () => {
     const snapshots = await snaps();
@@ -40,7 +40,7 @@ export default async function (ctx) {
 
   await restart();
 
-  await ctx.waitFor(`/\\bpage\\b/.test(document.querySelector('#sbLeft .upg')?.className || '')`, {
+  await ctx.waitFor(`/\\bpage\\b/.test(document.querySelector('#sbRight .upg')?.className || '')`, {
     what: 'the status bar saying a page waits',
   });
 

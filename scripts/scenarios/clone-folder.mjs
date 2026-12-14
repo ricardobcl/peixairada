@@ -1,11 +1,12 @@
 // A chat whose folder is not checked out (2026-10-09): resuming it, or starting a new chat there, clones the repo first
 // and says so while it runs. The folder of repos is the setup's root (ORG_DIR, org acme); gh is the fake, which clones
 // without the network over FAKEGH_CLONE_MS and has no repo named no-such-…. What this checks: the resume bar says
-// beforehand what Resume will do (and the button says *Clone and resume*); clicked, the bar is the clone — its title, git's
-// phase and percent, the line along its top — and the status bar has a segment for it; then the drawer comes up in the
-// cloned folder. A repo GitHub has not got is the bar's error in gh's words, and nothing is left behind. A folder
-// under no root with an org is said to be beyond a clone. And ⌥⌘N's new chat in a folder not checked out shows the
-// clone in the column, then the new chat.
+// beforehand what Resume will do (and the button says *Clone and resume*); clicked, the bar is the clone — its title,
+// git's phase and percent, the line along its top — and the status bar has a segment for it, first on the machine's
+// side (2026-12-14: on the left, among what waits on you, before); then the drawer comes up in the cloned folder. A
+// repo GitHub has not got is the bar's error in gh's words, and nothing is left behind. A folder under no root with an
+// org is said to be beyond a clone. And ⌥⌘N's new chat in a folder not checked out shows the clone in the column, then
+// the new chat.
 import { existsSync, mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpDir } from '../../lib/testserver.mjs';
@@ -99,8 +100,8 @@ export default async function (ctx) {
   ctx.assert.match(out.cloning.go, /^cloning… \d+%$/);
   out.lineScale = Number(out.cloning.line.match(/matrix\(([^,]+)/)?.[1]);
   ctx.assert.ok(out.lineScale > 0 && out.lineScale < 1, `the line along the top part way: ${out.cloning.line}`);
-  out.sbar = await ctx.evaluate(`document.querySelector('#sbar .cl')?.textContent`);
-  ctx.assert.match(out.sbar || '', /^cloning acme\/widgets\d+%$/, 'and in the status bar');
+  out.sbar = await ctx.evaluate(`document.querySelector('#sbRight > .cl:first-child')?.textContent`);
+  ctx.assert.match(out.sbar || '', /^cloning acme\/widgets\d+%$/, "and in the status bar, the machine's news first");
   await ctx.shot('1-cloning', { x: 0, y: 0, width: 1400, height: 1000 });
   await ctx.waitPrompt(30_000);
   ctx.assert.ok(existsSync(join(org, 'widgets', '.git', 'config')), 'cloned into the root');

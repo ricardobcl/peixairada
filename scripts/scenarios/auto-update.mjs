@@ -159,7 +159,7 @@ export default async function (ctx) {
 
   const seg = () =>
     ctx.evaluate(
-      `(b => b && { cls: b.className, text: b.textContent, tip: b.title, p: b.querySelector('i')?.style.getPropertyValue('--p') || null, take: b.dataset.take || null })(document.querySelector('#sbLeft .upg'))`,
+      `(b => b && { cls: b.className, text: b.textContent, tip: b.title, p: b.querySelector('i')?.style.getPropertyValue('--p') || null, take: b.dataset.take || null })(document.querySelector('#sbRight .upg'))`,
     );
 
   const barShot = label =>
@@ -261,7 +261,7 @@ export default async function (ctx) {
     out.offered = await say();
     ctx.assert.match(out.offered, /^1 new commit on origin\/main — Update now takes them/);
 
-    await ctx.waitFor(`document.querySelector('#sbLeft .upg.new')`, {
+    await ctx.waitFor(`document.querySelector('#sbRight .upg.new')`, {
       what: 'the status bar saying a new commit came',
     });
 
@@ -282,7 +282,7 @@ export default async function (ctx) {
     ctx.assert.equal(git(co, 'rev-parse', 'HEAD'), pageCommit, 'pulled');
     out.after = await ctx.evaluate(`window.peix.state().reload`);
     ctx.assert.equal(out.after, null, 'a page loaded after the update wants nothing more');
-    await ctx.waitFor(`document.querySelector('#sbLeft .upg')`, { what: 'the status bar saying it' });
+    await ctx.waitFor(`document.querySelector('#sbRight .upg')`, { what: 'the status bar saying it' });
 
     ctx.assert.deepEqual(
       await seg().then(segment => [segment.cls, segment.text]),
@@ -369,7 +369,7 @@ export default async function (ctx) {
     push({ 'package.json': `{ "name": "tiny", "version": "${++pushCount}.0.0" }\n` });
     await ctx.evaluate(`document.querySelector('#updBtn').click()`);
 
-    await ctx.waitFor(`document.querySelector('#sbLeft .upg.run')?.textContent === 'installing the packages…'`, {
+    await ctx.waitFor(`document.querySelector('#sbRight .upg.run')?.textContent === 'installing the packages…'`, {
       what: 'the packages, being installed',
     });
 
@@ -378,14 +378,14 @@ export default async function (ctx) {
     ctx.assert.match(await say(), /^updating to \w{7} — installing the packages \(2 of 4\)…/);
     await barShot('3-bar-installing');
 
-    await ctx.waitFor(`document.querySelector('#sbLeft .upg.run')?.textContent === 'restarting the server…'`, {
+    await ctx.waitFor(`document.querySelector('#sbRight .upg.run')?.textContent === 'restarting the server…'`, {
       timeout: 10_000,
       what: 'the restart, next',
     });
 
     await ctx.server.restart();
 
-    await ctx.waitFor(`document.querySelector('#sbLeft .upg.done')`, {
+    await ctx.waitFor(`document.querySelector('#sbRight .upg.done')`, {
       timeout: 10_000,
       what: 'done, once the server is back',
     });
@@ -410,7 +410,11 @@ export default async function (ctx) {
     out.off = await say();
     ctx.assert.match(out.off, /^1 new commit on origin\/main — Update now takes them/);
     await ctx.evaluate(`document.querySelector('#settings').close()`);
-    await ctx.waitFor(`document.querySelector('#sbLeft .upg.new')`, { what: 'the status bar saying new commits wait' });
+
+    await ctx.waitFor(`document.querySelector('#sbRight .upg.new')`, {
+      what: 'the status bar saying new commits wait',
+    });
+
     out.offSeg = await seg();
 
     ctx.assert.deepEqual(
@@ -428,7 +432,7 @@ export default async function (ctx) {
     writeFileSync(dirty, `${clean}// mine\n`);
     await ctx.server.post('/api/update', {});
 
-    await ctx.waitFor(`/leaves/.test(document.querySelector('#sbLeft .upg.new')?.title)`, {
+    await ctx.waitFor(`/leaves/.test(document.querySelector('#sbRight .upg.new')?.title)`, {
       what: 'the status bar naming the change it keeps',
     });
 
@@ -453,14 +457,14 @@ export default async function (ctx) {
     writeFileSync(mine, `${theirs}<!-- mine -->\n`);
     await ctx.server.post('/api/update', {});
 
-    await ctx.waitFor(`document.querySelector('#sbLeft .upg.new')?.textContent === '1 new commit · changes here'`, {
+    await ctx.waitFor(`document.querySelector('#sbRight .upg.new')?.textContent === '1 new commit · changes here'`, {
       what: 'the status bar saying why it is not taken',
     });
 
     out.changesSeg = await seg();
     ctx.assert.equal(out.changesSeg.take, null, 'nothing a click could take');
     ctx.assert.match(out.changesSeg.tip, / — click for Settings › Updates$/);
-    await ctx.evaluate(`document.querySelector('#sbLeft .upg').click()`);
+    await ctx.evaluate(`document.querySelector('#sbRight .upg').click()`);
 
     await ctx.waitFor(
       `document.querySelector('#settings').open && document.querySelector('#settings [data-tab="system"]').classList.contains('on') && document.querySelector('#updRow').classList.contains('sflash')`,
@@ -504,14 +508,14 @@ export default async function (ctx) {
     await ctx.server.post('/api/update', {});
 
     await ctx.waitFor(
-      `document.querySelector('#sbLeft .upg.new')?.textContent === '1 new commit · update' && !/discards/.test(document.querySelector('#sbLeft .upg.new').title)`,
+      `document.querySelector('#sbRight .upg.new')?.textContent === '1 new commit · update' && !/discards/.test(document.querySelector('#sbRight .upg.new').title)`,
       { what: 'the commit takeable again' },
     );
 
     const devHead = git(dev, 'rev-parse', 'HEAD');
 
     await mark();
-    await ctx.evaluate(`document.querySelector('#sbLeft .upg').click()`);
+    await ctx.evaluate(`document.querySelector('#sbRight .upg').click()`);
     await reloaded('the page reloaded after a click on the bar');
     ctx.assert.equal(git(co, 'rev-parse', 'HEAD'), devHead, 'pulled by the click');
     ctx.assert.equal(readFileSync(dirty, 'utf8'), `${clean}// mine\n`, 'the change kept');
@@ -538,7 +542,7 @@ export default async function (ctx) {
 
     await ctx.server.post('/api/update', {});
 
-    await ctx.waitFor(`document.querySelector('#sbLeft .upg.new')?.textContent === 'history rewritten · update'`, {
+    await ctx.waitFor(`document.querySelector('#sbRight .upg.new')?.textContent === 'history rewritten · update'`, {
       what: 'the rewritten history, said in the bar',
     });
 
@@ -556,7 +560,7 @@ export default async function (ctx) {
       /^every commit here is one it names as rewritten \(\.github\/rewritten\), so none of them is lost/,
     );
 
-    await ctx.evaluate(`document.querySelector('#sbLeft .upg').click()`);
+    await ctx.evaluate(`document.querySelector('#sbRight .upg').click()`);
 
     await ctx.waitFor(`/up to date/.test(document.querySelector('#updSay').textContent)`, {
       what: 'onto the rewritten history',
@@ -579,7 +583,7 @@ export default async function (ctx) {
     git(co, 'commit', '-q', '-am', 'a change of mine, never pushed');
     await ctx.server.post('/api/update', {});
 
-    await ctx.waitFor(`document.querySelector('#sbLeft .upg.new')`, {
+    await ctx.waitFor(`document.querySelector('#sbRight .upg.new')`, {
       what: 'the status bar saying the app is behind',
     });
 
@@ -610,16 +614,16 @@ export default async function (ctx) {
     );
 
     await ctx.evaluate(`document.querySelector('#settings').close()`);
-    await ctx.evaluate(`document.querySelector('#sbLeft .upg').click()`); // the bar's word, as the button would
+    await ctx.evaluate(`document.querySelector('#sbRight .upg').click()`); // the bar's word, as the button would
 
-    await ctx.waitFor(`document.querySelector('#sbLeft .upg.run')?.textContent === 'rebuilding the app…'`, {
+    await ctx.waitFor(`document.querySelector('#sbRight .upg.run')?.textContent === 'rebuilding the app…'`, {
       what: 'the app, being rebuilt',
     });
 
     ctx.assert.match(await say(), /rebuilding the app…/);
 
     await ctx.waitFor(
-      `!document.querySelector('#sbLeft .upg:is(.new, .run, .err)') && /^[0-9a-f]{7} is 1 commit ahead/.test(document.querySelector('#updSay').textContent) && !/the app/.test(document.querySelector('#updSay').textContent)`,
+      `!document.querySelector('#sbRight .upg:is(.new, .run, .err)') && /^[0-9a-f]{7} is 1 commit ahead/.test(document.querySelector('#updSay').textContent) && !/the app/.test(document.querySelector('#updSay').textContent)`,
       { timeout: 10_000, what: 'the app rebuilt: nothing left to say' },
     );
 
@@ -629,7 +633,7 @@ export default async function (ctx) {
     push();
     await ctx.server.post('/api/update', {});
 
-    await ctx.waitFor(`document.querySelector('#sbLeft .upg.new')?.textContent === '1 new commit · diverged'`, {
+    await ctx.waitFor(`document.querySelector('#sbRight .upg.new')?.textContent === '1 new commit · diverged'`, {
       what: 'the status bar saying the branch diverged',
     });
 

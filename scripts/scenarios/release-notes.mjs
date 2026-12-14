@@ -20,7 +20,7 @@ export default async function (ctx) {
       `({ word: document.querySelector('#updWord').textContent, say: document.querySelector('#updSay').textContent, notes: document.querySelector('#updNotes').hidden ? null : document.querySelector('#updNotes').innerText, follow: [...document.querySelectorAll('#updFollow [aria-checked="true"]')].map(b => b.dataset.ch) })`,
     );
 
-  const seg = () => ctx.evaluate(`document.querySelector('#sbLeft .upg')?.textContent ?? null`);
+  const seg = () => ctx.evaluate(`document.querySelector('#sbRight .upg')?.textContent ?? null`);
 
   const look = async what => {
     await ctx.evaluate(`document.querySelector('#updBtn').click()`);
@@ -68,7 +68,7 @@ export default async function (ctx) {
 
   // taken from the bar: the board moves to the release, and What's new shows its notes once the board is quiet
   await ctx.evaluate(`document.querySelector('#settings').close()`);
-  await ctx.evaluate(`window.__mark = 1; document.querySelector('#sbLeft .upg[data-take]').click()`);
+  await ctx.evaluate(`window.__mark = 1; document.querySelector('#sbRight .upg[data-take]').click()`);
   await ctx.waitFor(`window.peix.update()?.running === '0.2.0'`, { what: 'the board on 0.2' });
   ctx.assert.equal(repo.head(), r2, 'onto the release');
   await ctx.server.restart(); // what launchd.sh restart does: the same port, a new server

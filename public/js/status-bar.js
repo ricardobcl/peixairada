@@ -1,8 +1,9 @@
 // ---- the status bar: the machine at the window's foot (2026-10-09) ------------------------------------------------
-// The studies' F (Orca's): the open chat, the questions waiting on you, a clone under way and an update to take, the
-// fish's lane, and on the right what the settings add — CPU, memory, Claude's memory, asked of the server every 3 s
-// while shown —, the plan usage as small meters (a click: its rows in a panel over the board), the Mac kept awake and
-// the clock. Always shown. Drawn when its markup changes (setHtml), from renderBoard, the usage, the awake state, the
+// The studies' F (Orca's): on the left what waits on you — the questions, the quiet mark, the board's chat room —, the
+// faces on the chats' PRs (people.js), the fish's lane, and on the right the machine — a clone under way, an update to
+// take, loops held back, then what the settings add: CPU, memory, Claude's memory, asked of the server every 3 s while
+// shown —, the plan usage as small meters (a click: its rows in a panel over the board), the Mac kept awake and the
+// clock. Always shown. Drawn when its markup changes (setHtml), from renderBoard, the usage, the awake state, the
 // stream's open and error, and each stats answer.
 const bar = { stats: {}, conn: true, lost: false, open: false, busy: false };
 
@@ -658,7 +659,10 @@ function renderBar() {
   const ask = countOf(askingLoud);
   const askWait = ask ? waitWord(Date.now() - Math.min(...all.filter(askingLoud).map(askedAt))) : ''; // the longest wait (2026-11-01, round XIX's S4)
 
-  // the connection is the rail's fish (rail.js; the bar's first segment until 2026-12-13)
+  // The two sides by scope (2026-12-14, the proposal's sides): on the left what waits on you — the questions first,
+  // then the quiet mark, then the chat room —, on the right the machine, its news first — a clone, the board's update,
+  // the loops held back — where the lane already flexes, then its meters, the plan usage, the cup and the clock. The
+  // connection is the rail's fish (rail.js; the bar's first segment until 2026-12-13).
   const left = [
     // the live chats and the drawers and shells went (2026-10-11, later); what waits on you stays, only while there is
     // one — in the words the lanes use (2026-10-12: *asking* before). Next, which named what to read too, went
@@ -670,24 +674,21 @@ function renderBar() {
         ]
       : []),
     ...muteSeg(),
-    ...lpHoldSeg(), // loops held back (2026-12-14): how many, till when
+    chatSeg(), // the chat (2026-10-17)
   ];
 
-  for (const clone of state.clones.values()) {
-    left.push(
-      `<span class="seg cl" title="gh repo clone ${esc(clone.ref)} into ${esc(homePath(clone.dir))} — ${esc(cloneSays(clone))}">${ICON.download}cloning <b>${esc(clone.ref)}</b><i style="--p:${(clone.percent || 0) / 100}"></i>${clone.percent || 0}%</span>`,
-    );
-  }
-
-  const cs = chatSeg();
-
-  if (cs) left.unshift(cs); // the chat (2026-10-17), first
-  left.push(updSeg());
+  const right = [
+    ...[...state.clones.values()].map(
+      clone =>
+        `<span class="seg cl" title="gh repo clone ${esc(clone.ref)} into ${esc(homePath(clone.dir))} — ${esc(cloneSays(clone))}">${ICON.download}cloning <b>${esc(clone.ref)}</b><i style="--p:${(clone.percent || 0) / 100}"></i>${clone.percent || 0}%</span>`,
+    ),
+    updSeg(),
+    ...lpHoldSeg(), // loops held back (2026-12-14): how many, till when
+  ];
 
   const st = bar.stats;
   const want = prefs.barStats || [];
   const stat = [];
-  const right = [];
 
   if (want.includes('cpu')) {
     stat.push(

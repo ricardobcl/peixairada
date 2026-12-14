@@ -93,8 +93,7 @@ the repo.
 
 ## Decided against
 
-- (2026-12-14) A fish per chat in the status bar's lane (a trial from 2026-11-01): it repeated the list, Home's boats
-  and Space, and ran into one blob in a narrow lane. The seabed stays a trial.
+- (2026-12-14) A fish per chat in the status bar's lane (a trial): it repeated the list, Home's boats and Space.
 - (2026-12-14) Dependency tide (a loop opening a draft PR of safe bumps every Monday): Dependabot and Renovate do it,
   and it is the one recipe that pushes on its own. Cloud routines (`/schedule`) on the board: later, read-only, if
   ever they can be read without touching `~/.claude`.
@@ -425,7 +424,8 @@ the repo.
 - (2026-10-12) Every right-click action can also be reached through the launcher.
 - (2026-10-11) The accent colour means the board is calling you. Tabs and halves wear the chat's colour, never the
   accent.
-- (2026-10-11) The status bar shows only what may want you. Its clock is 24-hour whatever the locale.
+- (2026-10-11) The status bar shows only what may want you: what waits on you on its left, the machine on its right
+  (2026-12-14). Its clock is 24-hour whatever the locale.
 - (2026-10-11) A search shows matches in folded lanes too. An active filter is always visible.
 - (2026-10-11) Cards show no +n counts. Only the open card and clauding cards get a coloured edge.
 - (2026-10-11) A PR taken off a chat comes back only when the user names it. "Done for good" is per chat.

@@ -123,12 +123,13 @@ setup file, and how the pictures are made.
   its newest event; a pixel fish in the status bar swims faster the more agents are at work, and the fish atop the rail
   floats belly-up while the board has lost its server. In the app the trackpad bumps as a divider snaps; sounds, if you switch them
   on. All of it stills under the system's *reduce motion*.
-- 📊 **A status bar** — along the window's foot: the chat (if you have one), what asks you, a repo being cloned, the
-  board's own update, the people on the PRs of the chats in view (GitHub's mark unfolds their faces; a face narrows the
-  list to that person's chats, and again lets go), the fish's lane, your plan's limits as one glyph (the session a pie inside the ring of the fullest other window —
-  the week, a spend cap) — or, on a plan with a model's own week (Max, Fable's), a meter each: 5H, W, F —, keeping the
-  Mac awake (with the lid closed too, by Touch ID where sudo takes it), CPU and memory, and the time. A click on the
-  usage opens its panel (a page on a tab steps aside for it): what is so (a limit reached and when it is back, else
+- 📊 **A status bar** — along the window's foot. On the left what waits on you: what asks you, notifications off, the
+  chat (if you have one); then the people on the PRs of the chats in view (GitHub's mark unfolds their faces; a face
+  narrows the list to that person's chats, and again lets go) and the fish's lane. On the right the machine: a repo
+  being cloned, the board's own update, loops held back, CPU and memory, your plan's limits as one glyph (the session a
+  pie inside the ring of the fullest other window — the week, a spend cap) — or, on a plan with a model's own week
+  (Max, Fable's), a meter each: 5H, W, F —, keeping the Mac awake (with the lid closed too, by Touch ID where sudo
+  takes it), and the time. A click on the usage opens its panel (a page on a tab steps aside for it): what is so (a limit reached and when it is back, else
   the window furthest ahead of its clock), each window's use against an even pace (where it would be by now, spent
   evenly) — in dollars for a cap in money; extra usage on an Enterprise seat by the month Anthropic documents, from
   00:00 UTC on the 1st —, its graph over time — up to now or the whole window, a click on its *now*; to what is in it
