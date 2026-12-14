@@ -730,12 +730,13 @@
   display: grid;
   gap: 1px;
 }
+/* Settings' segments: pills, the one picked on a fill and a hairline (Graphite's) */
 #settings .sseg {
   display: inline-flex;
   gap: 2px;
   padding: 2px;
-  border-radius: var(--r-3);
-  background: var(--ctl);
+  border-radius: 999px;
+  background: var(--g-fill);
 }
 #settings .sseg button {
   font: inherit;
@@ -744,13 +745,13 @@
   background: none;
   color: var(--muted);
   padding: 3px 10px;
-  border-radius: var(--r-2);
+  border-radius: 999px;
   cursor: pointer;
 }
 #settings .sseg button[aria-checked='true'] {
-  background: var(--panel);
+  background: var(--g-fill-hi);
   color: var(--ink);
-  box-shadow: 0 0 0 1px var(--line);
+  box-shadow: inset 0 0 0 1px var(--g-edge);
 }
 #pickfoot {
   margin: 6px 4px 0;
@@ -767,11 +768,10 @@
   display: none;
 } /* (2026-10-28) the flex above beat the attribute: the chats step's foot stayed on under every step after it */
 #pickfoot kbd {
-  font:
-    600 var(--fs-xs)/1 ui-monospace,
-    SFMono-Regular,
-    Menlo,
-    monospace;
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  line-height: 1;
+  font-feature-settings: normal;
   color: var(--ink);
   background: var(--ctl);
   border-radius: var(--r-2);

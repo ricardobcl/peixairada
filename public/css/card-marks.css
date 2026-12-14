@@ -258,9 +258,9 @@
   display: grid;
   gap: 6px;
   padding: 10px 10px 8px;
-  border: 1px solid var(--line);
-  border-radius: var(--r-4);
-  background: color-mix(in srgb, var(--panel) 94%, transparent);
+  border: 1px solid var(--g-edge);
+  border-radius: 10px;
+  background: var(--g-raise);
   -webkit-backdrop-filter: blur(14px);
   backdrop-filter: blur(14px);
   box-shadow: 0 12px 34px rgba(0, 0, 0, 0.35);
@@ -743,9 +743,9 @@
   font-weight: 600;
   line-height: 18px;
 }
-/* Every small control eases its hover (2026-09-27, night): the ink, the edge and the wash, 120 ms — the one rule. */
+/* Every small control eases its hover (2026-09-27, night): the ink, the edge and the wash, 120 ms — the one rule; a
+     .btn its fill alone (buttons.css). */
 :is(
-  .btn,
   .ptab,
   .hmi,
   .hmore,

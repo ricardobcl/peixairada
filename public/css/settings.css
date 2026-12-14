@@ -89,6 +89,7 @@
   background: none;
   font: inherit;
   font-size: var(--fs-md);
+  font-weight: 510;
   color: var(--ink);
   text-align: left;
   white-space: nowrap;
@@ -98,7 +99,8 @@
   background: var(--ctl);
 }
 #settings .stabs button.on {
-  background: color-mix(in srgb, var(--accent) 20%, transparent);
+  background: var(--g-fill-hi);
+  color: var(--ink);
 }
 #settings .stabs .ic {
   flex: none;

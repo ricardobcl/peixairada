@@ -264,7 +264,8 @@
   opacity: 0.45;
   cursor: default;
 }
-/* the right-click menu (2026-10-12): ···'s rows, at the pointer */
+/* the right-click menu (2026-10-12): ···'s rows, at the pointer — a step up from the panel, rows with a fill
+     (Graphite's); a long one scrolls inside the window */
 #ctxm {
   position: fixed;
   inset: auto;
@@ -272,8 +273,11 @@
   z-index: 46;
   min-width: 220px;
   max-width: 320px;
-  padding: 5px;
-  border-radius: var(--r-4);
+  max-height: calc(100vh - 16px);
+  padding: 4px;
+  overflow-y: auto;
+  border-radius: 10px;
+  background: var(--g-raise);
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.22);
 }
 #ctxm button {
@@ -294,8 +298,15 @@
 }
 #ctxm button:hover,
 #ctxm button:focus-visible {
-  background: color-mix(in srgb, var(--accent) 12%, transparent);
   outline: none;
+}
+#ctxm button:is(:hover, :focus-visible):not(:disabled) {
+  background: var(--g-fill-hi);
+}
+/* the keys' row ringed, not only filled as a hovered one is */
+#ctxm button:focus-visible:not(:disabled) {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
 }
 #ctxm button.warn {
   color: var(--needs);
@@ -304,6 +315,7 @@
   border: 0;
   border-top: 1px solid var(--line);
   margin: 4px 2px;
+  background: var(--g-edge);
 }
 /* a menu of choices (the list's filter, 2026-10-12): a tick before the one chosen, a mark and a count per row */
 #ctxm.checks button {

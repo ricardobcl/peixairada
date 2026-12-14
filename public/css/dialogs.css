@@ -1,6 +1,6 @@
 /* ---- project editor ---- */
 dialog {
-  border: 1px solid var(--line);
+  border: 1px solid var(--g-edge);
   border-radius: var(--r-4);
   background: var(--panel);
   color: var(--ink);
@@ -10,31 +10,39 @@ dialog {
 dialog::backdrop {
   background: rgba(0, 0, 0, 0.35);
 }
+/* dialogs and popovers: the one place a shadow stays, on a hairline (Graphite's; an id in the list, so it outweighs a
+     dialog's own edge) */
+:is(dialog, .pop, #ctxm, #mxtip, #rpop) {
+  border-color: var(--g-edge);
+}
+/* the keys in a menu and the pickers in the interface's face */
+:is(#pick, #keysheet, #ctxm) kbd {
+  font-family: inherit;
+}
 /* Dialogs come and go rather than pop (2026-09-27, night): @starting-style gives the open state something to
      transition from, and `display` and `overlay` with allow-discrete hold the element — and its place in the top
-     layer — until the exit has run. In 120 ms with a 4 px rise and a touch of scale, out 140 ms; the backdrop fades
-     with it. The pickers' rows inside stay instant: a keyboard move is never eased. The harness and the Esc handler
-     read the `open` attribute, which flips at once as before. */
+     layer — until the exit has run. In 200 ms, rising 6 px from 97 % on a long tail (Graphite's), out in 100 ms; the
+     backdrop fades with it. The pickers' rows inside stay instant: a keyboard move is never eased. The harness and the
+     Esc handler read the `open` attribute, which flips at once as before. */
 dialog {
   opacity: 1;
   transform: none;
   transition:
-    opacity 0.12s ease-out,
-    transform 0.12s ease-out,
-    overlay 0.12s allow-discrete,
-    display 0.12s allow-discrete;
+    opacity 0.2s var(--g-quint),
+    transform 0.2s var(--g-quint),
+    overlay 0.2s allow-discrete,
+    display 0.2s allow-discrete;
 }
 @starting-style {
   dialog[open] {
     opacity: 0;
-    transform: translateY(4px) scale(0.985);
+    transform: translateY(6px) scale(0.97);
   }
 }
 dialog:not([open]) {
   opacity: 0;
-  transform: translateY(3px);
-  transition-duration: 0.14s;
-  transition-timing-function: ease-in;
+  transform: scale(0.985);
+  transition-duration: 0.1s;
 }
 dialog::backdrop {
   transition:
@@ -366,9 +374,10 @@ dialog:not([open])::backdrop {
   color: var(--muted);
 }
 #keysheet kbd {
-  font:
-    600 var(--fs-xs) ui-monospace,
-    monospace;
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  line-height: normal;
+  font-feature-settings: normal;
   padding: 1px 5px;
   border-radius: var(--r-2);
   background: var(--ctl-hi);

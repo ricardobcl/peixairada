@@ -19,23 +19,6 @@
   letter-spacing: 0;
 }
 
-/* controls: pills, a hairline, instant under the pointer */
-:root:root:root .btn {
-  border-radius: 999px;
-  padding-inline: 12px;
-  font-weight: 510;
-  box-shadow: inset 0 0 0 1px var(--g-edge);
-  transition: background-color var(--g-out);
-}
-:root:root:root .btn:hover {
-  transition-duration: 0s;
-}
-
-/* dialogs and popovers: the one place a shadow stays, on a hairline */
-:root:root:root :is(dialog, .pop, #ctxm, #mxtip, #rpop) {
-  border-color: var(--g-edge);
-}
-
 /* ---- the second pass (2026-12-12): a state glyph on every row, tree lines under a chat at work, the last warm
      colours gone, and the look's own motion ---- */
 :root:root:root {
@@ -58,33 +41,6 @@
   color: var(--muted);
 }
 
-/* a dialog rises a touch further on a longer tail */
-:root:root:root dialog {
-  border-color: var(--g-edge);
-  transition:
-    opacity 0.2s var(--g-quint),
-    transform 0.2s var(--g-quint),
-    overlay 0.2s allow-discrete,
-    display 0.2s allow-discrete;
-}
-@starting-style {
-  :root:root:root dialog[open] {
-    opacity: 0;
-    transform: translateY(6px) scale(0.97);
-  }
-}
-:root:root:root dialog:not([open]) {
-  transform: scale(0.985);
-  transition-duration: 0.1s;
-}
-:root:root:root :is(#hmenu, #hmenu:not([open])) {
-  transform: none;
-}
-@starting-style {
-  :root:root:root #hmenu[open] {
-    transform: none;
-  }
-}
 /* The board arrives (graphite.js sets data-gin for the first moments of a load): the rows fade in turn, the chat rising
      after them. A row only fades: a transform of its own would be read as a move by the list's slide (drawCards
      measures with transforms) when a row is rebuilt in that window — a replayed alert's badge — and the slide's
@@ -741,69 +697,6 @@
   color: var(--muted);
 }
 
-/* the keys in a menu and the pickers in the interface's face */
-:root:root:root :is(#pick, #keysheet, #ctxm) kbd {
-  font-family: inherit;
-}
-
-/* ---- the surfaces not reached before: one pass each ---- */
-/* Settings: the panes rows with a fill, its segments pills */
-:root:root:root #settings .stabs button {
-  border-radius: 6px;
-  font-weight: 510;
-}
-:root:root:root #settings .stabs button.on {
-  background: var(--g-fill-hi);
-  box-shadow: none;
-  color: var(--ink);
-}
-:root:root:root #settings .sseg {
-  padding: 2px;
-  border-radius: 999px;
-  background: var(--g-fill);
-}
-:root:root:root #settings .sseg button {
-  border-radius: 999px;
-}
-:root:root:root #settings .sseg button[aria-checked='true'] {
-  background: var(--g-fill-hi);
-  box-shadow: inset 0 0 0 1px var(--g-edge);
-  color: var(--ink);
-}
-/* menus and hover cards: a step up from the panel, rows with a fill */
-:root:root:root #ctxm {
-  padding: 4px;
-  border-radius: 10px;
-  background: var(--g-raise);
-}
-:root:root:root #ctxm button {
-  border-radius: 6px;
-}
-:root:root:root #ctxm button:is(:hover, :focus-visible):not(:disabled) {
-  background: var(--g-fill-hi);
-  outline: none;
-}
-:root:root:root #ctxm hr {
-  background: var(--g-edge);
-}
-:root:root:root :is(#mxtip, #rpop) {
-  border-radius: 10px;
-  background: var(--g-raise);
-}
-/* a control's name (#tip): the menus' raised ground on a hairline, the look's weights, keycaps in its own face */
-:root:root:root #tip {
-  padding: 4px 8px;
-  border-color: var(--g-edge);
-  border-radius: 6px;
-  background: var(--g-raise);
-  font-size: 12px;
-}
-:root:root:root #tip .tn {
-  font-weight: 510;
-}
-:root:root:root #tip kbd {
-  background: var(--g-fill-hi);
-}
 @media (prefers-reduced-motion: reduce) {
   :root:root:root #log .msg :is(.who > span + span, .turnfoot .tcopy) {
     transition: none;
@@ -814,17 +707,6 @@
 /* an age says "ago" after it (fillAges writes the number, as everywhere) */
 :root:root:root #props time::after {
   content: ' ago';
-}
-/* a long menu scrolls inside the window */
-:root:root:root #ctxm {
-  max-height: calc(100vh - 16px);
-  overflow-y: auto;
-  overscroll-behavior: contain;
-}
-/* the keys' row in a menu is ringed, not only filled as a hovered one is */
-:root:root:root #ctxm button:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: -2px;
 }
 /* small inks at 4.5:1 in the light half too: the accent and the amber darkened towards the ink, nothing dimmed by opacity */
 :root:root:root #props h3 i {

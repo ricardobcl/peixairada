@@ -11,10 +11,10 @@
   width: max-content;
   max-width: min(300px, calc(100vw - 12px));
   box-sizing: border-box;
-  padding: 5px 8px;
-  border: 1px solid var(--line);
-  border-radius: var(--r-3);
-  background: var(--panel);
+  padding: 4px 8px;
+  border: 1px solid var(--g-edge);
+  border-radius: 6px;
+  background: var(--g-raise);
   color: var(--ink);
   box-shadow:
     0 8px 22px rgb(0 0 0 / 0.22),
@@ -72,7 +72,7 @@
   align-items: center;
   gap: 10px;
   justify-content: space-between;
-  font-weight: 600;
+  font-weight: 510;
 }
 #tip .tk {
   display: flex;
@@ -84,7 +84,7 @@
   box-sizing: border-box;
   padding: 0 4px;
   border-radius: var(--r-2);
-  background: var(--ctl-hi);
+  background: var(--g-fill-hi);
   color: var(--muted);
   font: inherit;
   font-size: var(--fs-xs);

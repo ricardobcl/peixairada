@@ -208,9 +208,9 @@
   display: grid;
   gap: 8px;
   padding: 11px 12px 10px;
-  border: 1px solid var(--line);
-  border-radius: var(--r-4);
-  background: var(--panel);
+  border: 1px solid var(--g-edge);
+  border-radius: 10px;
+  background: var(--g-raise);
   color: var(--ink);
   box-shadow:
     0 12px 30px rgb(0 0 0 / 0.26),
