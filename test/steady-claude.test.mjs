@@ -1,6 +1,7 @@
 // A drawer's claude runs from one path whatever its version (2026-12-13, steadyClaude): macOS knows a bare binary by
-// its path, and Claude Code puts each version at its own, so each update was asked again for every folder. A clone at
-// the install's path with `current` for the version; Claude Code reads how it was installed off that path.
+// its path, and Claude Code puts each version at its own, so each update was asked again for every folder. A clone in
+// the install's folders with `current` for the version; Claude Code reads how it was installed off them. Its file is
+// `Claude Code`, the name macOS asks by.
 import './env.mjs'; // first: server.mjs reads where its state lives as it is imported
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -19,7 +20,7 @@ function binary(file, body) {
   return file;
 }
 
-test("a versioned claude is cloned to its install's path with the version as `current`, again for the next", async () => {
+test("a versioned claude is cloned as `Claude Code` in its install's folders, again for the next version", async () => {
   const dir = realpathSync(tmpDir('peix-steady-'));
   const root = join(dir, 'state', 'bin', 'claude');
   const link = join(dir, 'bin', 'claude');
@@ -28,7 +29,12 @@ test("a versioned claude is cloned to its install's path with the version as `cu
   symlinkSync(binary(join(dir, 'Caskroom', 'claude-code', '2.1.311', 'claude'), 'one'), link);
   const out = await steadyClaude(link, root);
 
-  assert.equal(out, join(root, dir, 'Caskroom', 'claude-code', 'current', 'claude'), 'still a Homebrew cask, by path');
+  assert.equal(
+    out,
+    join(root, dir, 'Caskroom', 'claude-code', 'current', 'Claude Code'),
+    'still a Homebrew cask, by path',
+  );
+
   assert.equal(readFileSync(out, 'utf8').slice(4), 'one');
   assert.equal(statSync(out).mode & 0o777, 0o755);
   const first = statSync(out).ino;
@@ -43,10 +49,13 @@ test("a versioned claude is cloned to its install's path with the version as `cu
   assert.equal(readFileSync(out, 'utf8').slice(4), 'two, longer');
   assert.notEqual(statSync(out).ino, first, 'renamed over: a claude running the old one keeps its file');
 
-  // the native installer's file is named by its version
+  // the native installer's file is its version alone, which says nothing in a question of macOS's
   const native = binary(join(dir, '.local', 'share', 'claude', 'versions', '2.1.332'), 'native');
 
-  assert.equal(await steadyClaude(native, root), join(root, dir, '.local', 'share', 'claude', 'versions', 'current'));
+  assert.equal(
+    await steadyClaude(native, root),
+    join(root, dir, '.local', 'share', 'claude', 'versions', 'Claude Code'),
+  );
 });
 
 test('what has no version in its path, is no binary or is not there runs as it is', async () => {

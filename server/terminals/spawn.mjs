@@ -66,8 +66,9 @@ const VIM_BIN = process.env.VIM_BIN || 'vim';
 // A drawer's claude answers to macOS for itself (2026-11-23): the microphone, the camera and Automation are asked of the
 // *responsible* process, and a drawer's was this server's node — launchd's, a hardened binary with no audio-input
 // entitlement —, so tccd refused /voice without asking anyone. Claude Code carries the entitlement and the usage string:
-// through lib/disclaim.c (an exec, the same pid) it is its own, and macOS asks for "claude". Built with cc into the state
-// folder, once per source; no developer tools, none — a drawer starts as before. DISCLAIM=off for none.
+// through lib/disclaim.c (an exec, the same pid) it is its own, and macOS asks for Claude Code (steadyClaude names it).
+// Built with cc into the state folder, once per source; no developer tools, none — a drawer starts as before.
+// DISCLAIM=off for none.
 const DISCLAIM_SRC = join(ROOT, 'lib', 'disclaim.c');
 let disclaimAt = null;
 
@@ -162,9 +163,12 @@ async function buildDisclaim() {
 // ~/.local/share/claude/versions/<version>): each update was a new app to macOS, asked again for every folder, the
 // microphone and whatever its Chromes do. A grant also holds the signer, which every version shares, so a copy of the
 // binary at one path keeps them all. The copy is a clone (APFS: no space, no time), refreshed when the binary changes;
-// a running claude keeps the file it started from. Its path is the install's with `current` for the version, because
-// Claude Code reads how it was installed off its own path: a Homebrew one (`/Caskroom/`) never updates itself.
+// a running claude keeps the file it started from. It lies in the install's folders, with `current` for the version,
+// because Claude Code reads how it was installed off them: a Homebrew one (`/Caskroom/`) never updates itself. The file
+// is `Claude Code`, whatever the install's is: macOS names a bare binary by its file's name, in the question and in
+// System Settings, and the native installer's is the version alone.
 // Only a Mach-O is cloned: a script's grants are its interpreter's, and it needs the files beside it.
+const CLONE_NAME = 'Claude Code';
 const VERSION_PART = /^v?\d+\.\d+(\.\d+)?([-+.][\w.-]*)?$/;
 const MACHO = new Set(['cffaedfe', 'cefaedfe', 'cafebabe', 'bebafeca']);
 let steadying = null;
@@ -180,13 +184,11 @@ export async function steadyClaude(bin, root = join(dirname(STATE_FILE), 'bin', 
     return bin; // not there to clone: the spawn says so
   }
 
-  const steady = real
-    .split('/')
-    .map(part => (VERSION_PART.test(part) ? 'current' : part))
-    .join('/');
+  const parts = real.split('/');
 
-  if (steady === real || !isMachO(real)) return bin; // a path no update changes, or no binary to clone
-  const out = join(root, steady);
+  if (!parts.some(part => VERSION_PART.test(part)) || !isMachO(real)) return bin; // a path no update changes, or no binary to clone
+  const folders = parts.slice(0, -1).map(part => (VERSION_PART.test(part) ? 'current' : part));
+  const out = join(root, ...folders, CLONE_NAME);
 
   try {
     const have = statSync(out);

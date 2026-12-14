@@ -428,8 +428,8 @@ node scripts/team-probe.mjs [min]  # a teammate's kind wrong in Space: its spawn
   drawer is SIGHUP from its holder ending, not a crash.
 * **A drawer's claude is its own responsible process for macOS privacy prompts** (`lib/disclaim.c`, `disclaimBin`);
   never a zsh, vim or launcher. `DISCLAIM=off` turns it off. → `disclaim.test.mjs`. **It runs from one path whatever
-  its version** (`steadyClaude`): macOS keys a bare binary's grants by path, so it is a clone at the install's path with
-  `current` for the version (Claude Code reads its install kind off it). → `steady-claude.test.mjs`
+  its version** (`steadyClaude`): macOS keys a grant by path and asks by file name, so it is a clone, `Claude Code`,
+  in the install's folders, `current` for the version (its install kind). → `steady-claude.test.mjs`
 * **Live chats are never written to** (a second writer on one transcript). Take-over: SIGTERM the other process,
   wait, then spawn. A message for another chat's resume goes after `--` and is never logged. → `handoffs.test.mjs`
 
