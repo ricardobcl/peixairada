@@ -218,54 +218,6 @@
   font-size: var(--fs-xs);
   color: var(--muted);
 }
-#tour .tsplit {
-  display: flex;
-  justify-content: center;
-  gap: 18px;
-}
-#tour .tsplit figure {
-  display: grid;
-  justify-items: center;
-  gap: 6px;
-  margin: 0;
-  font-size: var(--fs-xs);
-  color: var(--muted);
-}
-#tour .tsplit .w {
-  display: grid;
-  gap: 3px;
-  width: 128px;
-  height: 74px;
-  padding: 3px;
-  border-radius: var(--r-2);
-  background: color-mix(in srgb, var(--ink) 9%, transparent);
-}
-#tour .tsplit .w i {
-  display: grid;
-  place-items: center;
-  border-radius: 2px;
-  background: color-mix(in srgb, var(--ink) 14%, transparent);
-  font:
-    700 var(--fs-xs) ui-monospace,
-    monospace;
-  font-style: normal;
-  color: var(--ink);
-}
-#tour .tsplit .w i.a {
-  background: color-mix(in srgb, var(--accent) 45%, transparent);
-}
-#tour .tsplit .w i.b {
-  background: color-mix(in srgb, var(--accent) 22%, transparent);
-}
-#tour .tsplit .side {
-  grid-template: 1fr / 1fr 2fr 2fr;
-}
-#tour .tsplit .stack {
-  grid-template: 1fr 1fr / 1fr 4fr;
-}
-#tour .tsplit .stack i:first-child {
-  grid-row: span 2;
-}
 #tour .tlink {
   display: grid;
   gap: 6px;

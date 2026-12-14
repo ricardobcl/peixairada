@@ -4,8 +4,8 @@
 // its part, the hole round the part (the list, a card, the search, the home column, the status bar); ← steps back;
 // esc leaves it, taken, and a note says where it waits; a reload does not bring it back; it starts again from the
 // launcher's menu, the settings' head, home's keys line, the ? sheet and the About box. The steps without a part of
-// their own — a new chat, the keys to its terminal, GitHub, editor and diff, the split — carry a picture; with a chat
-// open the chat step is its body and its resume bar, its keys point at ···, the split at the column, its PRs and its
+// their own — a new chat, its tabs and panes — carry a picture; with a chat open the chat step is its body and its
+// resume bar, its tabs and panes the header's ＋ and layout (split, the keys' pane's strip and the layout), its PRs and its
 // move at the header's chips and tag (a PR of the fake gh's at your move from the start); none open, at a card's. Done
 // ends it without a note; under reduced motion nothing glides. (With the status bar off its step was left out and the
 // search found at the list's foot, until the bar was always there, 2026-10-14.)
@@ -60,8 +60,7 @@ const STEPS = [
   'find',
   'new',
   'chat',
-  'open',
-  'split',
+  'panes',
   'prs',
   'move',
   'timeline',
@@ -232,13 +231,10 @@ export default async function (ctx) {
   );
 
   ctx.assert.ok(
-    by('open').shut && (by('open').pic.match(/<kbd>⌥⌘[CTGED]<\/kbd>/g) || []).length === 5,
-    'no chat open: the keys to its terminal, GitHub, editor and diff, as rows',
-  );
-
-  ctx.assert.ok(
-    by('split').shut && (by('split').pic.match(/<figure>/g) || []).length === 2,
-    'no chat open: the two splits drawn',
+    by('panes').shut &&
+      (by('panes').pic.match(/<kbd>⌥⌘[CTGED]<\/kbd>/g) || []).length === 5 &&
+      by('panes').pic.includes('<kbd>⇧⌘⏎</kbd>'),
+    'no chat open: the keys to its tabs and its panes, as rows',
   );
 
   ctx.assert.ok(
@@ -337,12 +333,8 @@ export default async function (ctx) {
   ctx.assert.equal(on('chat').title, 'The chat, live');
   ctx.assert.deepEqual(on('chat').parts, ['#groups', '#resume'], 'its body and its resume bar, drawn round as one');
 
-  ctx.assert.ok(
-    on('open').parts[0] === '#moreBtn' && on('open').card.t >= on('open').hole.b,
-    'its keys: ···, the card under it',
-  );
-
-  ctx.assert.ok(on('split').parts[0] === '#groups', 'the split: the column');
+  ctx.assert.deepEqual(on('panes').parts, ['#plusBtn', '#layoutBtn'], 'its tabs and panes: the header’s ＋ and layout');
+  ctx.assert.ok(on('panes').card.t >= on('panes').hole.b, 'the card under them');
 
   ctx.assert.ok(
     on('prs').parts[0] === '#prToggle' && on('prs').card.t >= on('prs').hole.b,
@@ -377,16 +369,16 @@ export default async function (ctx) {
   await ctx.sleep(200);
   ctx.assert.equal(await ctx.evaluate(`!!document.querySelector('.note')`), false, 'Done says nothing');
 
-  // ---- split: the split step is both halves ----
+  // ---- split: the step is the keys' pane's strip, whose + is that pane's, and the layout ----
   await ctx.cmd('Digit2');
   await ctx.waitFor(`window.peix.state().split`, { what: '⌘2 splits' });
   await ctx.settle();
   await ctx.evaluate(`document.querySelector('#tourBtn').click()`);
   await ctx.waitFor(`window.peix.tour().open`, { what: 'the tour, split' });
-  const splitAt = (await tour()).steps.indexOf('split'); // the properties' step there or not, as the split leaves them room
+  const splitAt = (await tour()).steps.indexOf('panes'); // the properties' step there or not, as the split leaves them room
 
   for (let index = 0; index < splitAt; index++) await arrow('ArrowRight');
-  await ctx.waitFor(`window.peix.tour().step === 'split'`, { what: 'the split step, split' });
+  await ctx.waitFor(`window.peix.tour().step === 'panes'`, { what: 'the panes step, split' });
   await ctx.settle();
   out.split = await geom();
   await ctx.shot('split-split');
@@ -397,9 +389,11 @@ export default async function (ctx) {
     )
     .then(JSON.parse);
 
+  ctx.assert.deepEqual(out.split.parts, ['#ptabsB', '#layoutBtn'], 'split: the keys’ pane’s strip and the layout');
+
   ctx.assert.ok(
-    out.split.part && out.split.part.l <= halves[0][0] && out.split.part.r >= halves[1][1],
-    `split: both halves in the hole ${JSON.stringify({ part: out.split.part, halves })}`,
+    out.split.part && out.split.part.r >= halves[1][1] - 2,
+    `split: the strip in the hole ${JSON.stringify({ part: out.split.part, halves })}`,
   );
 
   await ctx.evaluate(`document.querySelector('#tourNext').click()`);

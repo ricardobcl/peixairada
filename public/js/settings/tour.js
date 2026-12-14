@@ -115,12 +115,20 @@ const TOUR = [
       'Its state, project, folder, branch and model; its PRs with their checks and whose move it is, its tickets, agents, skills and what runs behind the turn. A value with a menu changes it — done, snoozed, pinned, muted —, a PR or a ticket opens. The switch at the right end of the chat’s header puts the column away, and brings it back.',
   },
   {
-    id: 'open',
+    // tabs and panes, one step (2026-12-14; the keys to its tabs and the split were two): the header's ＋ and the layout
+    // control with one pane; split, the strip of the pane the keys are in, whose + is that pane's, and the layout
+    id: 'panes',
     side: 'below',
-    at: () => (state.current ? onScreen($('#moreBtn')) : null),
-    title: 'Its terminal, GitHub, editor and diff',
+    at: () =>
+      state.current
+        ? [
+            onScreen($('#plusBtn')) || (splitNow() ? onScreen($(GEL[focusG].tabs)) : null),
+            onScreen($('#layoutBtn')),
+          ].filter(Boolean)
+        : null,
+    title: 'Tabs and panes',
     text: () =>
-      `${state.current ? 'Everything the chat has' : 'Once a chat is open, everything it has'}, a key away — each on a tab beside it, and the same key again fills the column with it.${state.current ? ` Claude, the changes and ${inEdName()} are in <b>···</b> too.` : ''}${inApp ? '' : ' In a browser, GitHub and VS Code Web open in tabs of their own.'}`,
+      `${state.current ? 'Everything the chat has' : 'Once a chat is open, everything it has'} opens on a tab beside it: <b>＋</b> lists each kind with its key, and the layout control splits the column into panes — side by side or stacked — and makes it one again. Split, each pane's strip has its own +; a tab's right-click moves it, splits with it or fills the column with its pane.${inApp ? '' : ' In a browser, GitHub and VS Code Web open in tabs of their own.'}`,
     pic: () =>
       tourKeys([
         ['⌥⌘C', 'its Claude, in a terminal here — or taken over from where it runs'],
@@ -128,17 +136,8 @@ const TOUR = [
         ['⌥⌘G', 'its PR on GitHub, or the repo'],
         ['⌥⌘E', `its folder in ${inEdName()} · <kbd>⌥⌘V</kbd> in ${editor().name} itself`],
         ['⌥⌘D', 'what it changed: the last turn, the uncommitted tree, the branch, a PR'],
-        ['⌥⌘J', 'its timeline: the chat and its PRs in one order'],
+        ['⌘2', 'side by side · <kbd>⌥⌘2</kbd> stacked · <kbd>⌘0</kbd> one pane · <kbd>⇧⌘⏎</kbd> fills the column'],
       ]),
-  },
-  {
-    id: 'split',
-    at: () => (state.current ? $('#groups') : null),
-    title: 'Two panes, side by side or stacked',
-    text: () =>
-      '<kbd>⌘2</kbd> splits the chat column side by side, <kbd>⌥⌘2</kbd> stacked: the digit is the pane, the modifier the layout, so <kbd>⌘1</kbd> <kbd>⌘2</kbd> or <kbd>⌥⌘1</kbd> <kbd>⌥⌘2</kbd> move between the panes, turning the split. A new tab opens in the second pane; drag a tab across to move it; <kbd>⌘0</kbd> keeps the pane you are in alone. The layout control at the header’s right has the three, pictured.',
-    pic: () =>
-      `<div class="tsplit"><figure><div class="w side"><i></i><i class="a">1</i><i class="b">2</i></div><figcaption><kbd>⌘1</kbd> <kbd>⌘2</kbd> side by side</figcaption></figure><figure><div class="w stack"><i></i><i class="a">1</i><i class="b">2</i></div><figcaption><kbd>⌥⌘1</kbd> <kbd>⌥⌘2</kbd> stacked</figcaption></figure></div>`,
   },
   {
     id: 'prs',
