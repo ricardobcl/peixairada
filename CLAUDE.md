@@ -275,7 +275,8 @@ node scripts/team-probe.mjs [min]   # a teammate's kind wrong in Space: the spaw
 * **State lives in five places**: `state.json` (`STATE_FILE`); `db/board.db` (`server/db.mjs`: SQL literal, values
   bound by `?`, held by `check-sql.mjs`); the user's `config.json`; `localStorage` `peixairada-prefs`; `sessionStorage`
   for tabs. **`state`'s and `prefs`' keys are declared in their literals**; unknown prefs are deleted on load
-  (`PREF_KEYS`), so a pref needs no one-time move: a key that changes meaning gets a new name. → `sidebar-layout.mjs`
+  (`PREF_KEYS`), so a pref needs no one-time move: a key that changes meaning gets a new name. → `sidebar-layout.mjs`,
+  `check-page.mjs`
 * **The setup is the user's file; nothing about one Mac is in the code** (`CONFIG_FILE`, beside `STATE_FILE` when
   that is set). It is read at boot, never on import. Writes keep unknown keys. A file that does not parse sets
   `error`: a PUT is a 409 and nothing overwrites it. → `config.test.mjs`

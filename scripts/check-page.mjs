@@ -142,6 +142,29 @@ if (unlowered.length) {
   }
 }
 
+// Every pref the page reads or writes is declared in the prefs literal (core.js): a key it does not declare is dropped
+// as the saved prefs are read, so one written anyway came back missing on every load, and was saved again.
+if (file.endsWith('public/index.html')) {
+  const literal = /^const prefs = \{\n([\s\S]*?)^\};$/m.exec(html)?.[1] || '';
+  const declared = new Set([...literal.matchAll(/^ {2}(\w+):/gm)].map(match => match[1]));
+
+  const loose = [
+    ...new Set(
+      [...html.matchAll(/\bprefs\.(\w+)/g)]
+        .filter(match => !declared.has(match[1]))
+        .map(match => `${match[1]} at ${at(lineAt(match.index))}`),
+    ),
+  ];
+
+  if (!declared.size || loose.length) {
+    console.error(
+      declared.size ? `a pref the prefs literal does not declare: ${loose.join(', ')}` : 'the prefs literal not found',
+    );
+
+    process.exit(1);
+  }
+}
+
 if (file.endsWith('public/index.html')) {
   const keysOf = name => {
     const match = html.match(new RegExp(`const ${name} = \\{([\\s\\S]*?)\\};`));
