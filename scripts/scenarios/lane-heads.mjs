@@ -17,10 +17,13 @@ export const meta = { server: true, fixture: 'auto', prefs: { lanesShut: [] } };
 
 const heads = ctx =>
   ctx.evaluate(`(() => {
-  const tok = (el, name) => { const probe = document.createElement('i'); probe.style.color = 'var(--' + name + ')'; el.append(probe); const color = getComputedStyle(probe).color; probe.remove(); return color; };
+  const paint = (el, color) => { const probe = document.createElement('i'); probe.style.color = color; el.append(probe); const computed = getComputedStyle(probe).color; probe.remove(); return computed; };
+  const tok = (el, name) => paint(el, 'var(--' + name + ')');
+  // clauding's yellow is deeper in the light half (lanes.css), its token too faint on the frame
+  const deep = document.documentElement.dataset.theme === 'light';
   return [...document.querySelectorAll('#slist > .gsep.lane[data-lane]')].map(h => { const i = getComputedStyle(h.querySelector(':scope > i')), b = getComputedStyle(h.querySelector('b'));
     return { lane: h.dataset.lane, name: h.querySelector('.ln').textContent, n: h.querySelector('b').textContent, mask: i.maskImage, fill: i.backgroundColor,
-      ownInk: tok(h, { asking: 'needs', working: 'working', watching: 'watch', ready: 'idle', done: 'g-primary' }[h.dataset.lane] || 'idle'),
+      ownInk: h.dataset.lane === 'working' && deep ? paint(h, 'color-mix(in srgb, var(--working) 55%, var(--ink))') : tok(h, { asking: 'needs', working: 'working', watching: 'watch', ready: 'idle', done: 'g-primary' }[h.dataset.lane] || 'idle'),
       ink: getComputedStyle(h.querySelector('.ln')).color === tok(h, 'muted'), bare: b.backgroundColor === 'rgba(0, 0, 0, 0)', pos: getComputedStyle(h).position, caps: getComputedStyle(h).textTransform,
       moving: h.getAnimations({ subtree: true }).length, pix: !!h.querySelector('.pix, .shim') }; });
 })()`);
