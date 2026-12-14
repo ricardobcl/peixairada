@@ -206,14 +206,14 @@ function drawRail() {
     wants.some(why => why.k === 'ask'),
   );
 
-  // Loops' dot: a run waits on you (2026-12-14)
-  const waiting = lpWaiting();
+  // Loops' dot: a run waits on you, or a loop asks (2026-12-14)
+  const waiting = [...lpWaiting(), ...lgAsking()];
   const loopsEl = /** @type {HTMLElement} */ (document.querySelector('#rail [data-place="loops"]'));
 
   /** @type {HTMLElement} */ (loopsEl.querySelector('.rdot')).hidden = !waiting.length;
 
   loopsEl.title = waiting.length
-    ? `Loops — ${waiting.length === 1 ? 'a run waits' : `${waiting.length} runs wait`} on you · ⌥⌘Z`
+    ? `Loops — ${waiting.length === 1 ? 'one waits' : `${waiting.length} wait`} on you · ⌥⌘Z`
     : RAIL.find(entry => entry[4] === 'loops')[0];
 
   homeEl.title = `Home — ${wants.length ? `${wants.length} want${wants.length === 1 ? 's' : ''} you` : 'nothing wants you'} · ⌥⌘0`;

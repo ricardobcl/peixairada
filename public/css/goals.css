@@ -1,0 +1,641 @@
+/* ---- loops with a goal (2026-12-14; loops/goals.js, goal-box.js, chat/keep-at.js) --------------------------------------
+     Loops' page for what the loops work on: a thing a row — its mark, its name, when, what it says —, a question on a
+     fill of its own under it, its answers the one solid button and quiet ones. The marks: filled it wants you or is
+     done, gold at work, a ring it waits. Over the chat list, a row per loop that asks; under a chat's header, a line. */
+
+/* the one button a question, the box or an offer is about: the accent under white, as a new chat's */
+:is(#lppage, #keepline) .btn.main {
+  background: var(--g-primary);
+  color: #fff;
+  box-shadow: none;
+  font-weight: 590;
+}
+:is(#lppage, #keepline) .btn.main:hover:not(:disabled) {
+  background: var(--g-primary-hi);
+}
+/* a word that does something small: Edit, Drop, what it dropped itself */
+#lppage .lgq2 {
+  padding: 2px 6px;
+  border: 0;
+  border-radius: var(--r-2);
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  font-size: var(--fs-xs);
+  font-weight: 550;
+  cursor: pointer;
+}
+#lppage .lgq2:hover {
+  background: var(--ctl);
+  color: var(--ink);
+}
+
+/* how many questions */
+.lgn {
+  min-width: 18px;
+  box-sizing: border-box;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--needs) 16%, transparent);
+  color: var(--needs);
+  font-size: var(--fs-xs);
+  font-weight: 650;
+  line-height: 1.4;
+  text-align: center;
+}
+
+/* the page's head: the loop's name and buttons, its sentence, what it does and never does */
+#lppage .lgtop {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 16px 20px 4px;
+}
+#lppage .lgtop {
+  row-gap: 6px;
+}
+#lppage .lgtop h2 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: var(--fs-lg);
+  font-weight: 650;
+}
+#lppage .lgtop h2 .ic {
+  width: 17px;
+  height: 17px;
+  color: var(--accent);
+}
+#lppage .lgtop .grow,
+#lppage .lgfoot .grow {
+  flex: 1;
+}
+#lppage .lgtop > :is(p, dl, .lphold) {
+  flex: 1 0 100%;
+  box-sizing: border-box;
+  min-width: 0;
+}
+#lppage .lggoal {
+  margin: 4px 0 2px;
+  font-size: var(--fs-lg);
+  line-height: 1.5;
+}
+#lppage .lgfacts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 10px 20px;
+  margin: 4px 0 0;
+  padding: 12px 0;
+  border-block: 1px solid var(--line);
+  font-size: var(--fs-sm);
+  line-height: 1.45;
+}
+#lppage .lgfacts dt {
+  color: var(--muted);
+}
+#lppage .lgfacts dd {
+  margin: 0;
+}
+#lppage .lglook {
+  margin: 4px 0 0;
+  color: var(--muted);
+  font-size: var(--fs-sm);
+}
+#lppage .lglook .err {
+  color: var(--needs);
+}
+#lppage .lphold:is(.off, .over) {
+  background: var(--ctl);
+}
+
+/* things by where they stand */
+#lppage .lgsh {
+  margin: 16px 20px 4px;
+  color: var(--muted);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+}
+#lppage .lgsh span {
+  font-weight: 450;
+}
+#lppage .lgall {
+  margin: 2px 0 0 42px;
+}
+#lppage .lgnone {
+  margin: 14px 20px;
+}
+#lppage .lgi {
+  display: grid;
+  grid-template-columns: 10px minmax(0, 1fr) auto;
+  gap: 2px 12px;
+  align-items: baseline;
+  margin: 0 20px;
+  padding: 10px 0;
+}
+#lppage .lgi + .lgi {
+  border-top: 1px solid var(--line);
+}
+#lppage .lgd {
+  box-sizing: border-box;
+  width: 10px;
+  height: 10px;
+  border: 2px solid var(--muted);
+  border-radius: 50%;
+}
+#lppage .lgi[data-s='ask'] .lgd {
+  border-color: var(--needs);
+  background: var(--needs);
+}
+#lppage .lgi[data-s='work'] .lgd {
+  border-color: var(--working);
+  background: var(--working);
+}
+#lppage .lgi[data-s='wait'] .lgd {
+  border-color: var(--watch);
+}
+#lppage .lgi[data-s='done'] .lgd {
+  border-color: var(--idle);
+  background: var(--idle);
+}
+#lppage .lgt {
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  font-size: var(--fs-md);
+  text-align: left;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+#lppage .lgt b {
+  font-weight: 600;
+}
+#lppage .lgt span:not(.vh) {
+  color: var(--muted);
+}
+#lppage .lgt:hover b {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+#lppage .lgi time,
+#lppage .lgrs :is(.when, .why) {
+  color: var(--muted);
+  font-size: var(--fs-xs);
+}
+#lppage .lgs {
+  grid-column: 2 / 4;
+  margin: 0;
+  max-width: 80ch;
+  color: var(--muted);
+  font-size: var(--fs-sm);
+  line-height: 1.5;
+}
+#lppage .lgs:empty {
+  display: none;
+}
+
+/* its question: the words that would go, to the letter, then the answers */
+#lppage .lgq {
+  grid-column: 2 / 4;
+  min-width: 0;
+  margin-top: 8px;
+  padding: 12px 14px;
+  border-radius: var(--r-4);
+  background: var(--ctl);
+}
+#lppage .lgqq {
+  margin: 0;
+  font-size: var(--fs-base);
+  font-weight: 600;
+  line-height: 1.45;
+}
+#lppage :is(.lgps, .lgdr, .lgrs),
+#lppage .lgnotes ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+#lppage .lgps {
+  display: grid;
+  gap: 8px;
+  margin-top: 10px;
+}
+#lppage .lgp {
+  padding: 8px 10px;
+  border-radius: var(--r-3);
+  background: var(--bg);
+}
+#lppage .lgph {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 20px;
+}
+#lppage .lgph code {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  color: var(--muted);
+  font:
+    var(--fs-xs) ui-monospace,
+    SFMono-Regular,
+    Menlo,
+    monospace;
+}
+#lppage .lgpt {
+  font-size: var(--fs-sm);
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+#lppage .lgpt.plain {
+  white-space: pre-wrap;
+}
+#lppage .lgpt.text > :first-child,
+#lppage .lgmd > :first-child {
+  margin-top: 0;
+}
+#lppage .lgpt.text > :last-child,
+#lppage .lgmd > :last-child {
+  margin-bottom: 0;
+}
+#lppage .lgp.gone :is(.lgpt, code) {
+  color: var(--muted);
+  text-decoration: line-through;
+}
+#lppage :is(.lgp, .lgbox, .lgnotes li) textarea {
+  width: 100%;
+  box-sizing: border-box;
+  margin-top: 4px;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-3);
+  background: var(--bg);
+  color: var(--ink);
+  font: inherit;
+  font-size: var(--fs-sm);
+  line-height: 1.5;
+  resize: vertical;
+  field-sizing: content;
+}
+#lppage :is(textarea, .lgsay input, .lghand :is(input, select)):focus {
+  outline: none;
+  border-color: var(--accent);
+}
+#lppage .lgx {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 8px 0 0 -6px;
+}
+#lppage .lgmd,
+#lppage .lgdr {
+  margin-top: 6px;
+  padding: 8px 10px;
+  border-radius: var(--r-3);
+  background: var(--bg);
+  font-size: var(--fs-sm);
+  line-height: 1.5;
+}
+#lppage .lgdr li + li {
+  margin-top: 6px;
+}
+#lppage .lgdiff {
+  max-height: 50vh;
+  margin-top: 8px;
+  overflow: auto;
+}
+#lppage .lgdiff .lpdf {
+  background: var(--bg);
+}
+#lppage .lgerr {
+  margin: 8px 0 0;
+  color: var(--needs);
+  font-size: var(--fs-sm);
+}
+#lppage .lgbs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 10px;
+}
+#lppage .lgsay {
+  display: flex;
+  flex: 1 1 220px;
+  min-width: 0;
+}
+#lppage .lgsay input,
+#lppage .lghand :is(input, select) {
+  width: 100%;
+  box-sizing: border-box;
+  min-width: 0;
+  padding: 5px 10px;
+  border: 1px solid transparent;
+  border-radius: var(--r-3);
+  background: var(--bg);
+  color: var(--ink);
+  font: inherit;
+  font-size: var(--fs-sm);
+}
+#lppage :is(.lgmore, .lgnotes) .lgsay input,
+#lppage .lghand :is(input, select) {
+  background: var(--ctl);
+}
+
+/* opened: what you can do with it, and its rounds */
+#lppage .lgmore {
+  grid-column: 2 / 4;
+  min-width: 0;
+}
+#lppage .lgrs {
+  display: grid;
+  gap: 8px;
+  margin-top: 12px;
+}
+#lppage .lgrs li {
+  display: grid;
+  grid-template-columns: auto auto minmax(0, 1fr);
+  gap: 0 10px;
+  align-items: baseline;
+  font-size: var(--fs-sm);
+}
+#lppage .lgrs b {
+  font-weight: 600;
+}
+#lppage .lgrs .said {
+  grid-column: 1 / -1;
+  color: var(--muted);
+  line-height: 1.5;
+}
+#lppage .lgrs .said.err {
+  color: var(--needs);
+}
+
+/* what a loop remembers */
+#lppage .lgnotes {
+  margin: 20px 0 28px;
+  padding: 2px 20px 0;
+  border-top: 1px solid var(--line);
+}
+#lppage .lgnotes .lgsh {
+  margin-inline: 0;
+}
+#lppage .lgnotes li {
+  display: flex;
+  align-items: baseline;
+  gap: 4px;
+  padding: 6px 0;
+  font-size: var(--fs-sm);
+  line-height: 1.5;
+}
+#lppage .lgnotes li > span {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+#lppage .lgnotes li form {
+  display: flex;
+  flex: 1;
+  gap: 8px;
+  align-items: end;
+}
+#lppage .lgnotes > .lgsay {
+  margin-top: 8px;
+}
+
+/* the box a loop is said in */
+#lppage .lgbox {
+  display: grid;
+  gap: 8px;
+  padding: 18px 20px 0;
+}
+#lppage .lgbox label {
+  font-size: var(--fs-lg);
+  font-weight: 650;
+}
+#lppage .lgbox textarea {
+  margin: 0;
+  padding: 12px 14px;
+  border-radius: var(--r-4);
+  font-size: var(--fs-lg);
+}
+#lppage .lgtpls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 10px 20px 0;
+}
+#lppage .lgtpls .btn[aria-pressed='true'] {
+  background: var(--ctl-hi);
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+#lppage .lgread {
+  padding: 6px 20px 0;
+}
+#lppage .lgread .lgsh {
+  margin: 10px 0 6px;
+}
+#lppage .lgread .lpnone {
+  margin: 10px 0;
+}
+#lppage .lgread.stale > :is(.lgunder, .lgmiss, .lghand) {
+  color: var(--muted);
+} /* of words since changed */
+#lppage .lgunder {
+  display: grid;
+  grid-template-columns: 104px minmax(0, 1fr);
+  margin: 0;
+  font-size: var(--fs-md);
+  line-height: 1.5;
+}
+#lppage .lgunder :is(dt, dd) {
+  margin: 0;
+  padding: 6px 0;
+  border-top: 1px solid var(--line);
+}
+#lppage .lgunder dt {
+  color: var(--muted);
+}
+#lppage .lgmiss {
+  margin: 10px 0;
+  padding: 10px 14px;
+  border-radius: var(--r-4);
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+  font-size: var(--fs-md);
+  font-weight: 550;
+}
+#lppage .lghand {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 10px 14px;
+  margin-top: 14px;
+  font-size: var(--fs-sm);
+}
+#lppage .lghand label {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+#lppage .lghand label > span,
+#lppage .lgwho > span:first-child {
+  color: var(--muted);
+}
+#lppage .lghand small {
+  align-self: end;
+  padding-bottom: 6px;
+  color: var(--muted);
+  font-size: var(--fs-xs);
+}
+#lppage .lghand .mono {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+#lppage .lgwho {
+  display: flex;
+  flex-wrap: wrap;
+  grid-column: 1 / -1;
+  align-items: center;
+  gap: 6px;
+}
+#lppage .lgwho small {
+  padding: 0;
+  align-self: center;
+}
+#lppage .lgchip {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px 4px 2px 9px;
+  border-radius: 999px;
+  background: var(--ctl);
+}
+#lppage .lgchip button {
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--muted);
+  cursor: pointer;
+}
+#lppage .lgchip button:hover {
+  background: var(--ctl-hi);
+  color: var(--ink);
+}
+#lppage .lgchip svg {
+  width: 9px;
+  height: 9px;
+}
+#lppage .lgfoot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding: 16px 20px 24px;
+}
+
+/* over the chat list: the loops that ask, a row each */
+#lpasks {
+  display: grid;
+  gap: 1px;
+  padding: 0 6px 8px;
+}
+#lpasks[hidden],
+#keepline[hidden] {
+  display: none;
+}
+#lpasks .lgah {
+  margin: 2px 8px 2px;
+  color: var(--muted);
+  font-size: var(--fs-xs);
+  font-weight: 600;
+}
+#lpasks .lgar {
+  display: grid;
+  grid-template-columns: 16px minmax(0, 1fr) auto;
+  gap: 0 8px;
+  align-items: center;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: var(--r-3);
+  background: color-mix(in srgb, var(--needs) 7%, transparent);
+  color: var(--ink);
+  font: inherit;
+  font-size: var(--fs-sm);
+  text-align: left;
+  cursor: pointer;
+}
+#lpasks .lgar:hover {
+  background: color-mix(in srgb, var(--needs) 13%, transparent);
+}
+#lpasks .lgar .ic {
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: var(--needs);
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+#lpasks .lgar :is(b, small) {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#lpasks .lgar b {
+  font-weight: 600;
+}
+#lpasks .lgar small {
+  grid-column: 2 / 4;
+  color: var(--muted);
+  font-size: var(--fs-xs);
+}
+
+/* under a chat's header: a loop could keep at its PR, takes it as its turn ends, or has it */
+#keepline {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  min-width: 0;
+  padding: 7px 12px;
+  border-bottom: 1px solid var(--line);
+  background: color-mix(in srgb, var(--accent) 9%, var(--panel));
+  font-size: var(--fs-sm);
+  line-height: 1.4;
+}
+#keepline .t {
+  flex: 1 1 280px;
+  min-width: 0;
+}
+#keepline .btn {
+  flex: none;
+  padding: 3px 10px;
+}
+#keepline .hx {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--r-2);
+  background: none;
+  color: var(--muted);
+  cursor: pointer;
+}
+#keepline .hx:hover {
+  background: var(--ctl);
+  color: var(--ink);
+}
+#keepline .hx svg {
+  width: 10px;
+  height: 10px;
+}

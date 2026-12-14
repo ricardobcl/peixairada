@@ -249,6 +249,7 @@ const prefs = {
   iconRecent: [], // the icons you gave chats last, newest first (2026-12-11): the icon popover's Recent
   skinTone: 0, // the one skin tone its emoji wear, 0 none to 5 (2026-12-11)
   prAgent: null,
+  loopNo: [], // the chats whose offer to become a loop you let go, the newest last (2026-12-14)
   autoTile: false,
   edgeDrops: true, // a tab held at a pane's edge splits it there (2026-12-14; Settings › Terminal)
   mornings: 9,

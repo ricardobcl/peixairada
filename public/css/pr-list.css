@@ -17,12 +17,12 @@
      pads only its words and whose drawer is simply taller: both run up behind the header, masked to a third over that
      height, the wash on the half's body so it does not fade with them. */
 #groups {
-  grid-row: 1 / 5;
+  grid-row: 1 / 6;
 }
-:is(#shead, #prlist, #rival, #groups, #resume) {
+:is(#shead, #prlist, #rival, #keepline, #groups, #resume) {
   grid-column: 1;
 } /* overlapping: each placed, or one goes to a column of its own */
-:is(#prlist, #rival) {
+:is(#prlist, #rival, #keepline) {
   position: relative;
   z-index: 3;
 }

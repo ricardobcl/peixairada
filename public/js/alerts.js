@@ -175,7 +175,7 @@ function onAlert(alert) {
         alert.kind === 'pr' && alert.url && alert.sessionId
           ? tvSoloHash(alert.sessionId, alert.url)
           : alert.kind === 'loop' && !alert.sessionId
-            ? `loop:${alert.loop}:${alert.run}` // a loop's run with no chat (2026-12-14): Review opens it (peixLoop)
+            ? `loop:${alert.loop}:${alert.run}:${alert.item || ''}` // a loop's run with no chat, or what a goal loop asks about (2026-12-14): Review opens it (peixLoop)
             : '',
       serverNotify: !!state.serverNotify,
       quiet: !!alert.quiet,
@@ -201,6 +201,7 @@ function onAlert(alert) {
       window.focus();
       if (alert.kind === 'pr' && alert.url && alert.sessionId) location.hash = tvSoloHash(alert.sessionId, alert.url);
       else if (alert.sessionId) openSession(alert.sessionId, { locate: true });
+      else if (alert.kind === 'loop' && alert.item) lgGo(alert.loop, alert.item);
       else if (alert.kind === 'loop') loopsAt(alert.loop, alert.run);
       notification.close();
     }; // a PR's: its timeline, at the move

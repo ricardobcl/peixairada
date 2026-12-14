@@ -38,6 +38,7 @@ function renderBoard() {
   // a filter over every project's chats (its `scope`, 2026-12-12) is drawn from them all
   renderSessionList((listFilter()?.scope === 'all' && every.find(project => project.key === ALL)) || cur);
   renderHidden();
+  lgAsksDraw(); // the loops that ask, over the list (2026-12-14)
   spSoon(); // Space (⌥⌘X) draws every chat, whatever narrows the list
 
   const wants = wanting();
@@ -152,6 +153,7 @@ const wanting = () => {
       ...lpWaiting()
         .filter(run => !run.session)
         .map(run => ({ id: `loop:${run.id}`, project: '', title: run.name })),
+      ...lgAsking().map(loop => ({ id: `goal:${loop.id}`, project: '', title: loop.name })), // once, however many it asks
     ],
   };
 };

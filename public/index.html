@@ -62,6 +62,7 @@
 <!--#include file="css/skills.css" -->
 <!--#include file="css/skill-edit.css" -->
 <!--#include file="css/loops.css" -->
+<!--#include file="css/goals.css" -->
 <!--#include file="css/dialogs.css" -->
 <!--#include file="css/tour.css" -->
 <!--#include file="css/pickers.css" -->
@@ -80,6 +81,7 @@
   <section id="sessions">
     <div id="gbar"></div>
     <div id="tline" aria-label="The list's days — point to read them, drag to scroll, click one to go there"><div class="tl-catch"></div><div class="tl-thumb"></div><div class="tl-labs"></div></div>
+    <div id="lpasks" hidden role="region" aria-label="Your loops that ask you something"></div>
     <div id="slist"></div>
     <div id="prsl" hidden role="region" aria-label="Pull requests — every PR of yours, by what it needs"></div>
     <div class="tl-glass"></div>
@@ -101,7 +103,7 @@
   </section>
   <section id="skpage" hidden aria-label="The skill"></section>
   <section id="loops" hidden aria-label="Loops — every loop on this Mac">
-    <div class="skhd lphd" id="lphd"><h1>Loops</h1><span class="n"></span><span class="grow"></span><button type="button" class="skbtn" id="lpPause" aria-pressed="false" title="Every loop at once: nothing starts while they are paused">Pause all</button><button type="button" class="skbtn icon" id="lpNew" title="New loop — a sentence of menus" aria-label="New loop"><svg class="ic st" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3.5v9M3.5 8h9"/></svg></button></div>
+    <div class="skhd lphd" id="lphd"><h1>Loops</h1><span class="n"></span><span class="grow"></span><button type="button" class="skbtn" id="lpPause" aria-pressed="false" title="Every loop at once: nothing starts while they are paused">Pause all</button><button type="button" class="skbtn icon" id="lpNew" title="New loop — say what it should keep doing" aria-label="New loop"><svg class="ic st" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3.5v9M3.5 8h9"/></svg></button></div>
     <div id="lphold"></div>
     <div class="lplist" id="lplist" role="listbox" tabindex="-1" aria-label="Loops: the board’s, then the chats’ own"></div>
   </section>
@@ -110,6 +112,7 @@
     <div class="shead" id="shead"><h2>Home</h2><button class="hmore" id="noChatMore" title="Settings · ⌘," aria-label="Settings"></button></div>
     <div id="prlist" hidden></div>
     <div id="rival" hidden></div>
+    <div id="keepline" hidden></div>
     <div id="groups">
       <div class="grp on nostrip" id="grp" data-g="0">
         <div class="ptabs" id="ptabs" role="tablist" aria-label="This chat's tabs" hidden></div>
@@ -505,6 +508,8 @@
 <!--#include file="js/loops/loops.js" -->
 <!--#include file="js/loops/loop-page.js" -->
 <!--#include file="js/loops/composer.js" -->
+<!--#include file="js/loops/goals.js" -->
+<!--#include file="js/loops/goal-box.js" -->
 <!--#include file="js/home/state.js" -->
 <!--#include file="js/home/sea-picture.js" -->
 <!--#include file="js/home/sea.js" -->
@@ -518,6 +523,7 @@
 <!--#include file="js/list/card-drag.js" -->
 <!--#include file="js/chat/branch.js" -->
 <!--#include file="js/chat/rival.js" -->
+<!--#include file="js/chat/keep-at.js" -->
 <!--#include file="js/chat/transcript.js" -->
 <!--#include file="js/room.js" -->
 <!--#include file="js/alerts.js" -->

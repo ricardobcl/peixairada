@@ -170,6 +170,8 @@ function lpPageDraw() {
     return;
   } // the composer has the page
 
+  if (lp.box) return lgBoxDraw(); // …or the box a loop is said in
+  if (lp.data && lgDraw()) return; // everything under way, or a loop with a goal (goals.js)
   const loop = lpLoop(lp.sel);
 
   if (!loop) {
@@ -225,9 +227,10 @@ async function lpPageAct(act, el) {
 
       lp.run = run.id;
       lp.view = null;
-    } else if (act === 'onoff') await api('PUT', `/api/loops/${id}`, { on: !loop.on });
+    } else if (act === 'look') await api('POST', `/api/loops/${id}/look`);
+    else if (act === 'onoff') await api('PUT', `/api/loops/${id}`, { on: !loop.on });
     else if (act === 'resume') await api('POST', `/api/loops/${id}/resume`);
-    else if (act === 'edit') return lpCompose(loop);
+    else if (act === 'edit') return isGoal(loop) ? lgBox(loop) : lpCompose(loop);
     else if (act === 'delete') {
       if (lp.delArmed !== loop.id) {
         lp.delArmed = loop.id; // a second press deletes
@@ -244,7 +247,7 @@ async function lpPageAct(act, el) {
 
       lp.delArmed = null;
       await api('DELETE', `/api/loops/${id}`);
-      lp.sel = null;
+      lp.sel = LG_ALL;
     }
   } catch (error) {
     note(el, error.message, true);
@@ -309,7 +312,7 @@ $('#lppage').addEventListener('click', async event => {
     return lpPageDraw();
   }
 
-  const item = event.target.closest('[data-item]');
+  const item = event.target.closest('button[data-item]');
 
   if (item) {
     item.disabled = true;

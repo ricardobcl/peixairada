@@ -271,6 +271,7 @@ function drawHome() {
     ...lpWaiting()
       .filter(run => !run.session)
       .map(lpHomeRow),
+    ...lgHomeRows(), // a loop that asks: one row, however many questions (2026-12-14)
     ...lpOfferRows(), // a ticked chat's loop: keep it? (2026-12-14)
   ];
 

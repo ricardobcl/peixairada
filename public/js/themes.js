@@ -581,7 +581,8 @@ document.addEventListener(
         lp.compose = null;
         $('#lppage')._drawn = null;
         lpPageDraw();
-      } else lpClose();
+      } else if (lp.box) lgBoxClose();
+      else lpClose();
       took = true;
     } // …and Loops (2026-12-14), its composer first
     else if (

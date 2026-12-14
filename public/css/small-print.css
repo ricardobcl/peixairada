@@ -45,7 +45,10 @@ dialog p.help,
 #room .rmwho,
 #room .rmopt b,
 .skarun :is(.z, .a),
-#prsl .pplh i {
+#prsl .pplh i,
+.lgn,
+#lppage :is(.lgsh span, .lgrs, time),
+.lpg-h .n {
   font-variant-numeric: tabular-nums;
 }
 ::selection {
@@ -71,6 +74,8 @@ dialog p.help,
 #room :is(.rmlog, .rmpeople, .rmemog),
 #sklist,
 #skpage,
+#lplist,
+#lppage,
 #prsl,
 #sbar .askp {
   overscroll-behavior: contain;

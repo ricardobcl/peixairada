@@ -34,7 +34,7 @@ main.loops > #lppage {
     0 0 0 1px var(--sheet-edge, var(--line)),
     var(--sheet-shade, none);
 }
-:is(#loops, #lppage) .ic.st {
+:is(#loops, #lppage, #keepline) .ic.st {
   fill: none;
   stroke: currentColor;
   stroke-width: 1.5;
@@ -642,7 +642,7 @@ main.loops > #lppage {
   height: 14px;
 }
 .home .hloop .ic.st,
-.home .hitem .hlg .ic.st {
+.home .hitem :is(.hlg, .hx) .ic.st {
   fill: none;
   stroke: currentColor;
   stroke-width: 1.5;
@@ -718,8 +718,8 @@ main.loops > #lppage {
   color: var(--needs);
   font-style: normal;
 }
-/* the header's row for it */
-#hmenu #keepLoopBtn .ic {
+/* the header's rows for them */
+#hmenu :is(#keepLoopBtn, #keepAtBtn) .ic {
   fill: none;
   stroke: currentColor;
   stroke-width: 1.5;

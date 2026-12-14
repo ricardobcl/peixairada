@@ -15,6 +15,16 @@ const lp = {
   runsOf: new Map(), // a loop's runs as last fetched, oldest first, by its id
   delArmed: null, // the loop whose Delete was pressed once
   compose: null, // the composer, while it has the page: { id: the loop edited or null, draft, tried: a run's id }
+  // the goal loops' (goals.js, goal-box.js)
+  box: null, // the box a loop is said in, while it has the page
+  boxKept: null, // …and what you had typed in it, while you look elsewhere
+  open: new Set(), // what is unfolded: a thing's id, `<id>:diff`, `<id>:more`, `<id>:dropped`, `:done` (a state's rest)
+  rounds: new Map(), // a thing's rounds as last fetched, by its id
+  drafts: new Map(), // what you are writing to each: its question's points as you left them, your words
+  acting: new Map(), // an answer on its way: a thing's id → the choice
+  wrong: new Map(), // what came back wrong of one
+  noteEdit: null, // the note being changed
+  noteDrafts: new Map(),
 };
 
 /** Whether Loops has the columns: read off the page, as skillsOn is. */
@@ -69,7 +79,7 @@ const LP_GLYPH = {
   loop: '<svg class="ic st" viewBox="0 0 16 16" aria-hidden="true"><path d="M13 8a5 5 0 1 1-1.5-3.6"/><path d="M13 2.5v2.8h-2.8"/></svg>',
 };
 
-const lpGlyph = loop => (loop.when?.asking ? LP_GLYPH.event : LP_GLYPH.clock);
+const lpGlyph = loop => (isGoal(loop) ? LP_GLYPH.loop : loop.when?.asking ? LP_GLYPH.event : LP_GLYPH.clock);
 const lpLoop = id => lp.data?.loops.find(loop => loop.id === id) || null;
 
 /** The runs that wait on you, or sit on Home: the server's `open`. */
@@ -101,7 +111,9 @@ function loopsNews(data) {
     }
   }
 
+  lgNews();
   if (lp.on) lpDraw();
+  if (state.sessions.has(state.current)) renderKeep(state.sessions.get(state.current));
   lrDraw(); // Settings › Loops
   renderBoardSoon(); // the counts, the rail's dot
   homeSoon();
@@ -190,13 +202,13 @@ function lpChatRows() {
 
 function lpListHtml() {
   if (!lp.data) return '<p class="lpempty">Reading the loops…</p>';
-  const loops = lp.data.loops;
+  const loops = lp.data.loops.filter(loop => !isGoal(loop));
   const chats = lpChatRows();
 
-  return `<div class="lpg-h"><span>The board’s</span><span class="n">${loops.length}</span></div>${
+  return `${lgListHtml()}<div class="lpg-h"><span>On a clock</span><span class="n">${loops.length}</span></div>${
     loops.length
       ? loops.map(lpRowHtml).join('')
-      : '<p class="lpnone">None. <button type="button" class="sklink" data-act="new">Make one</button></p>'
+      : '<p class="lpnone">None. <button type="button" class="sklink" data-act="by-hand">Make one</button></p>'
   }${chats.length ? `<div class="lpg-h"><span>In chats · they end with them</span><span class="n">${chats.length}</span></div>${chats.join('')}` : ''}`;
 }
 
@@ -240,11 +252,11 @@ function lpDraw() {
   fillAges($('#loops'));
 }
 
-function lpOpen(sel = lp.sel) {
+function lpOpen(sel = null) {
   if (prefs.space) spToggle(); // one place in the list's at a time
   if (sk.on) skClose();
   lp.on = true;
-  lp.sel = sel || lp.sel || lpWaiting()[0]?.loop || lp.data?.loops[0]?.id || null;
+  lp.sel = sel || LG_ALL; // what is under way, over every loop (goals.js)
   $('#main').classList.add('loops');
   $('#loops').hidden = $('#lppage').hidden = false;
   emit('place:changed');
@@ -278,6 +290,8 @@ function loopsToggle() {
 
 /** Loops open on one loop, and one of its runs. */
 function loopsAt(loopId, runId = null) {
+  lgBoxAside();
+  lp.compose = null;
   lp.sel = loopId;
   lp.run = runId;
   lp.view = null;
@@ -293,6 +307,7 @@ function lpSelect(id) {
   }
 
   lp.sel = id;
+  lgBoxAside();
   lpDraw();
 }
 
@@ -343,7 +358,8 @@ $('#loops').addEventListener('click', event => {
   const act = event.target.closest('[data-act]')?.dataset.act;
 
   if (act === 'unpause' || event.target.closest('#lpPause')) return lpPauseAll(event.target);
-  if (act === 'new' || event.target.closest('#lpNew')) return lpCompose(null);
+  if (act === 'by-hand') return lpCompose(null);
+  if (act === 'new' || event.target.closest('#lpNew')) return lgBox();
 });
 
 // ↑↓ walk the rows and open each; esc leaves
@@ -431,9 +447,10 @@ hear('chat:opened', id => {
 
 // the app's notification of a run with no chat of its own: Review opens it on its loop's page (`loop:<loop>:<run>`)
 window.peixLoop = hash => {
-  const [, loop, run] = String(hash).split(':');
+  const [, loop, run, item] = String(hash).split(':');
 
-  if (loop) loopsAt(loop, run || null);
+  if (loop && item) lgGo(loop, item);
+  else if (loop) loopsAt(loop, run || null);
 };
 
 // ---- Settings › Loops (2026-12-14): the limits every loop obeys, the setup's `loopRules` ------------------------------

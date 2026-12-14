@@ -1,6 +1,6 @@
-// Loops (⌥⌘Z, the rail's circling arrow — 2026-12-14): the place in the list's column, the board's recipes listed with
-// their triggers in words and a switch each; New loop's sentence — a command in a folder, its read-out, Run it once —
-// saved; Run now, its run picked and what it found; landed on Home as a block put away by its ×; a claude that reads
+// Loops on a clock (⌥⌘Z, the rail's circling arrow — 2026-12-14; those with a goal: goal-loops.mjs): the place in the
+// list's column, the board's recipes listed with their triggers in words and a switch each; New loop by hand, a sentence
+// of menus — a command in a folder, its read-out, Run it once — saved; Run now, its run picked and what it found; landed on Home as a block put away by its ×; a claude that reads
 // and asks you: a row among what wants you, its chat a card, the count in the title; every loop paused from Settings ›
 // Loops, the status bar's chip saying so and opening Loops, resumed from its head. Stills of each.
 import { spawn } from 'node:child_process';
@@ -31,14 +31,17 @@ export default async function (ctx) {
 
   await ctx.key('KeyZ');
 
-  await ctx.waitFor(`document.querySelectorAll('#lplist .lprow[data-id]').length === 3`, {
+  await ctx.waitFor(`document.querySelectorAll('#lplist .lprow[data-id]:not(.all)').length === 3`, {
     what: 'the recipes listed',
   });
+
+  await click('#lplist .lprow[data-id]:not(.all)');
+  await ctx.waitFor(`!!${sel('#lppage .lpsent')}`, { what: 'the first one’s page' });
 
   out.place = await ctx.evaluate(`({
     main: document.getElementById('main').className,
     rail: ${sel('#rail [data-place="loops"]')}.classList.contains('on'),
-    rows: [...document.querySelectorAll('#lplist .lprow[data-id]')].map(row => row.querySelector('.lpm').textContent),
+    rows: [...document.querySelectorAll('#lplist .lprow[data-id]:not(.all)')].map(row => row.querySelector('.lpm').textContent),
     page: ${sel('#lppage .lpsent')}?.textContent,
   })`);
 
@@ -50,6 +53,7 @@ export default async function (ctx) {
 
   // New loop: a command in the folder, tried once, saved
   await click('#lpNew');
+  await click('#lppage [data-box="hand"]');
   await ctx.waitFor(`!!${sel('#lppage .lccomp')}`, { what: 'the composer' });
 
   await ctx.evaluate(`(() => {

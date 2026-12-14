@@ -300,6 +300,9 @@ function renderHead(session) {
         ? ''
         : `<button class="hmi" id="zzBtn" title="${asleep(session) ? esc(`Snoozed ${snoozeSay(session.snooze)} — click to wake it now`) : 'Put it away till a time, or till something happens — it comes back at the top of its lane'}">${ICON.moon}<span>${asleep(session) ? 'Wake it now' : 'Snooze…'}</span><span class="k">${asleep(session) ? '' : '⌥⌘S'}</span></button>`,
       `<button class="hmi" id="muteBtn" title="${session.muted ? 'Its banners, sounds and counts again' : 'No banner, sound or count from this chat, questions too, till you unmute it — its card says so and still shows what it does'}">${ICON.bellOff}<span>${session.muted ? 'Unmute' : 'Mute'}</span><span class="k"></span></button>`,
+      keepable(session).length && !handing(session)
+        ? `<button class="hmi" id="keepAtBtn" title="Give this chat to a loop: it looks again when the PR moves, asks before anything is posted, and stays off your list until it needs you">${LP_GLYPH.loop}<span class="lbl">Keep going until it’s ready</span><span class="k"></span></button>`
+        : '',
       session.wake
         ? `<button class="hmi" id="keepLoopBtn" title="${esc(`This chat loops${session.wake.cron ? ` (cron ${session.wake.cron})` : ' (/loop)'} and the loop ends with it — keep it as one of the board's: its words, folder and pace in the composer`)}">${LP_GLYPH.loop}<span class="lbl">Keep its loop on the board</span><span class="k"></span></button>`
         : '',
@@ -445,6 +448,7 @@ function renderHead(session) {
 
   renderResume(session);
   renderRival(session);
+  renderKeep(session);
   tvSoon();
   refLinksSoon(session);
 
@@ -579,6 +583,15 @@ function renderHead(session) {
       branchChat(session);
     };
   }
+
+  const kab = $('#keepAtBtn');
+
+  if (kab) {
+    kab.onclick = () => {
+      menu.close();
+      keepAsk(state.sessions.get(session.id) || session, $('#moreBtn'));
+    };
+  } // its PR kept at by a loop (keep-at.js, 2026-12-14)
 
   const klb = $('#keepLoopBtn');
 
@@ -946,7 +959,7 @@ function floatH() {
 
   const bottom = Math.max(
     top,
-    ...['#shead', '#prlist', '#rival']
+    ...['#shead', '#prlist', '#rival', '#keepline']
       .map(id => $(id))
       .filter(el => el.getClientRects().length)
       .map(el => el.getBoundingClientRect().bottom + (parseFloat(getComputedStyle(el).marginBottom) || 0)),
@@ -964,6 +977,7 @@ function floatH() {
 new ResizeObserver(floatH).observe($('#shead'));
 new ResizeObserver(floatH).observe($('#prlist'));
 new ResizeObserver(floatH).observe($('#rival'));
+new ResizeObserver(floatH).observe($('#keepline'));
 
 // A PR taken off the chat (2026-10-11): ⌥-click on its chip in the header or its row under it — one the chat only
 // mentioned in passing. The chip or row folds out where it stands, then the server is told (UNLINK_MS: its answer

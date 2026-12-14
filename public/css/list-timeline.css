@@ -39,7 +39,7 @@
      a blur and a wash of the page over the list's cell, under the labels and the list's ends, so the labels read on
      a frosted list rather than on card text. Lets every pointer event through. */
 .tl-glass {
-  grid-row: 2;
+  grid-row: 3;
   grid-column: 1 / -1;
   z-index: 3;
   pointer-events: none;
@@ -126,7 +126,7 @@
      list's own cell — the list's row, so it neither scrolls with the cards nor takes any room from them. The fog lets
      every click through; only the pill takes one. A dot on it when a card out there is asking you or clauding. */
 .sedge {
-  grid-row: 2;
+  grid-row: 3;
   grid-column: 1 / -1;
   z-index: 4;
   pointer-events: none;

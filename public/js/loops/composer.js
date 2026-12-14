@@ -58,6 +58,8 @@ function lpCompose(loop, draft = null) {
   const cwd =
     from.cwd || (prefs.project !== ALL && prefs.project.startsWith('/') ? prefs.project : lcFolders(null)[0] || '');
 
+  lp.box = null;
+
   lp.compose = {
     id: loop?.id || null,
     name: from.name || '',
@@ -251,7 +253,7 @@ function lcHtml() {
     )
     .join('');
 
-  return `<div class="lpph lccomp"><div class="lpph-top"><h2>${draft.id ? 'Edit loop' : 'New loop'}</h2><span class="grow"></span><input type="text" id="lcName" value="${esc(draft.name)}" placeholder="${esc(lcGuessName(draft))}" aria-label="Its name" maxlength="60"></div>${sentence}${told}<div class="lcreads" aria-live="polite">${lcReadsHtml(draft)}</div><div class="lctried" aria-live="polite"></div><div class="lcfoot"><span class="lcrecipes">${draft.id ? '' : `From a recipe: ${recipes}`}</span><span class="grow"></span>${draft.do === 'asker' ? '' : '<button type="button" class="btn" data-lc="try">Run it once now</button>'}<button type="button" class="btn" data-lc="cancel">Cancel</button><button type="button" class="btn pri" data-lc="save">Save loop</button></div></div>`;
+  return `<div class="lpph lccomp"><div class="lpph-top"><h2>${draft.id ? 'Edit loop' : 'New loop'}</h2><span class="grow"></span><input type="text" id="lcName" value="${esc(draft.name)}" placeholder="${esc(lcGuessName(draft))}" aria-label="Its name" maxlength="60"></div>${sentence}${told}<div class="lcreads" aria-live="polite">${lcReadsHtml(draft)}</div><div class="lctried" aria-live="polite"></div><div class="lcfoot"><span class="lcrecipes">${draft.id ? '' : `<button type="button" class="sklink" data-lc="say">Say it in words</button> or from a recipe: ${recipes}`}</span><span class="grow"></span>${draft.do === 'asker' ? '' : '<button type="button" class="btn" data-lc="try">Run it once now</button>'}<button type="button" class="btn" data-lc="cancel">Cancel</button><button type="button" class="btn pri" data-lc="save">Save loop</button></div></div>`;
 }
 
 /** The blanks as the page has them now, into the draft. */
@@ -286,6 +288,8 @@ function lcRead() {
 async function lcAct(act, el) {
   lcRead();
   const draft = lp.compose;
+
+  if (act === 'say') return lgBox(null, draft.prompt);
 
   if (act === 'cancel') {
     lp.compose = null;

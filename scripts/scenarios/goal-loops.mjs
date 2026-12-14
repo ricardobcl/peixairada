@@ -1,0 +1,364 @@
+// Loops with a goal (2026-12-14): said in words, seen as a whole, answered where they ask. The box — a template's blank
+// typed over, one PR's address read with no claude, a sentence read by one, what is missing asked, its fields by hand —;
+// a loop's page: its sentence, what it never does, a question with its points to the letter, one reworded, one dropped,
+// what is posted; a box keeping its words and the keys through the stream's news; the overview by what each thing needs;
+// one row over the chat list, on Home and in the title however many questions, the chats behind them off the list;
+// what it remembers; a chat begun with "review" and a PR's link: the offer under its header, taken. Stills of each.
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { makeFixture } from '../fixture.mjs';
+import { ROOT } from '../readme/board.mjs';
+import { tmpDir } from '../../lib/testserver.mjs';
+
+const dir = tmpDir('peix-goal-scene-');
+const file = name => join(dir, name);
+const tell = (name, value) => writeFileSync(file(name), JSON.stringify(value));
+const PR = number => `https://github.com/acme/widgets/pull/${number}`;
+
+const pr = (title, author, more = {}) => ({
+  state: 'OPEN',
+  title,
+  author: { login: author },
+  headRefOid: 'aaa1',
+  headRefName: 'a-branch',
+  ...more,
+});
+
+const PRS = {
+  'acme/widgets#12': pr('Retry declined refunds', 'noor'),
+  'acme/widgets#31': pr('Bump the rates client', 'sam'),
+  'acme/widgets#40': pr('Cache the rate table', 'ana'),
+  'acme/widgets#41': pr('New export button', 'ana', { isDraft: true }),
+  'acme/widgets#42': pr('Round the fees once', 'noor'),
+  'acme/widgets#43': pr('Log the rate source', 'sam'),
+  'acme/gears#7': pr('Drop the v1 schema', 'sam'),
+};
+
+const PLAN = [
+  { match: 'watch someone', answer: { kind: 'slack', missing: 'Who is that on Slack?' } },
+  {
+    match: 'sentence',
+    answer: { kind: 'repo', repo: 'acme/widgets', effort: 'high' },
+    ms: 300,
+  },
+  {
+    match: `^Review ${PR(12)}`,
+    answer: {
+      state: 'post',
+      said: 'Round 1: 2 of 7 findings held up.',
+      dropped: ['`refund.ts:80` The mutex is released in a finally, so nothing leaks.'],
+      notes: ['Leave naming alone in this repo.'],
+    },
+    review: {
+      commit_id: 'aaa1',
+      event: 'REQUEST_CHANGES',
+      body: 'Two things on the retry path.',
+      comments: [
+        {
+          path: 'src/refund.ts',
+          line: 112,
+          side: 'RIGHT',
+          body: 'A retry after a timeout refunds twice: the second call has no idempotency key.\n\n```suggestion\nawait refund(id, { key })\n```',
+        },
+        { path: 'src/refund.ts', line: 140, side: 'RIGHT', body: 'A declined card is retried forever.' },
+      ],
+    },
+  },
+  {
+    match: `^Review ${PR(31)}`,
+    answer: { state: 'post', said: 'Round 1: five findings, none held up.' },
+    review: { commit_id: 'aaa1', event: 'APPROVE', body: '' },
+  },
+  {
+    match: `^Review ${PR(40)}`,
+    answer: {
+      state: 'ask',
+      said: 'The table never expires.',
+      question: 'Is a stale rate for up to an hour fine here?',
+      choices: ['Yes, leave it', 'No, ask for an expiry'],
+    },
+  },
+  {
+    match: `^Review ${PR(42)}`,
+    answer: { state: 'post', said: 'Round 1: nothing held up.' },
+    review: { commit_id: 'aaa1', event: 'APPROVE', body: '' },
+  },
+  { match: '^Review https', answer: { state: 'wait', said: 'CI is red. Looks again when that changes.' } },
+  { match: "a loop's", answer: { state: 'wait', said: 'Posted before. Waits for sam to push.' } },
+];
+
+tell('prs.json', PRS);
+tell('plan.json', PLAN);
+tell('runs.json', {});
+
+export const meta = {
+  server: true,
+  fixture: 'auto',
+  env: {
+    LOOP_BIN: join(ROOT, 'scripts', 'fakes', 'fakeloop.mjs'),
+    FAKELOOP_PLAN: file('plan.json'),
+    FAKEGH_PRS: file('prs.json'),
+    FAKEGH_RUNS: file('runs.json'),
+    FAKEGH_POSTED: file('posted'),
+    LOOPS_TICK_MS: '200',
+    LOOP_PR_MS: '300',
+    LOOP_SETTLE_MS: '50',
+    LOOP_LIST_MS: '500',
+  },
+  prefs: { lanesShut: [] },
+};
+
+export default async function (ctx) {
+  const { assert } = ctx;
+  const out = {};
+  const sel = selector => `document.querySelector(${JSON.stringify(selector)})`;
+  const click = selector => ctx.evaluate(`${sel(selector)}.click()`);
+  const type = text => ctx.send('Input.insertText', { text });
+
+  const press = async (code, windowsVirtualKeyCode) => {
+    for (const kind of ['rawKeyDown', 'keyUp']) {
+      await ctx.send('Input.dispatchKeyEvent', { type: kind, key: code, code, windowsVirtualKeyCode });
+    }
+  };
+
+  const textOf = selector => ctx.evaluate(`${sel(selector)}?.textContent || ''`);
+
+  const row = title =>
+    `[...document.querySelectorAll('#lppage .lgi')].find(one => one.querySelector('.lgt b').textContent === ${JSON.stringify(title)})`;
+
+  const inRow = (title, selector) => `${row(title)}?.querySelector(${JSON.stringify(selector)})`;
+
+  const posted = () =>
+    existsSync(file('posted'))
+      ? readFileSync(file('posted'), 'utf8')
+          .trim()
+          .split('\n')
+          .map(line => JSON.parse(line))
+      : [];
+
+  const send = (path, method, body) =>
+    ctx.server.api(path, { method, headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
+
+  await send('api/loops/rules', 'PUT', { quiet: null });
+
+  // Loops opens on everything under way: nothing yet, and the way to say what a loop should do
+  await ctx.key('KeyZ');
+  await ctx.waitFor(`!!${sel('#lppage .lgnone [data-lg="new"]')}`, { what: 'the empty overview' });
+  await ctx.settle();
+  await ctx.shot('empty');
+  await click('#lppage .lgnone [data-lg="new"]');
+  await ctx.waitFor(`document.querySelectorAll('#lppage .lgtpls .btn').length === 8`, { what: 'the templates' });
+
+  // a template's first blank is chosen: a PR's address typed over it is read at once, with no claude
+  await click('#lppage [data-tpl="pr"]');
+
+  out.blank = await ctx.evaluate(
+    `(box => box.value.slice(box.selectionStart, box.selectionEnd))(document.getElementById('lgSay'))`,
+  );
+
+  assert.equal(out.blank, 'a PR');
+  await type(PR(12));
+  await ctx.waitFor(`!!${sel('#lppage .lgunder')}`, { what: 'what was understood' });
+  out.under = await textOf('#lppage .lgunder');
+
+  assert.match(
+    out.under,
+    /^GoalReview widgets#12 at xhigh effort until it’s ready to approve\..*GitHub, when the PR changes.*At xhigh effort.*Before it posts/,
+  );
+
+  assert.equal(await ctx.evaluate(`document.activeElement.id`), 'lgSay', 'the keys stay in the box');
+  await click('#lppage [data-box="hand"]');
+  await ctx.waitFor(`${sel('#lppage [data-h="url"]')}?.value === ${JSON.stringify(PR(12))}`, { what: 'its fields' });
+  await ctx.settle();
+  await ctx.shot('box');
+
+  await ctx.evaluate(
+    `(() => { const pick = ${sel('#lppage [data-h="effort"]')}; pick.value = 'max'; pick.dispatchEvent(new Event('change', { bubbles: true })); })()`,
+  );
+
+  await ctx.waitFor(`/at max effort/.test(document.getElementById('lgSay').value)`, {
+    what: 'the sentence follows its fields',
+  });
+
+  await click('#lppage [data-box="start"]');
+
+  // its page: the sentence, what it never does, the question with its points to the letter
+  await ctx.waitFor(`!!${sel('#lppage .lgq')}`, { what: 'its question', timeout: 15000 });
+  out.page = await textOf('#lppage .lgtop');
+  assert.match(out.page, /widgets#12.*Review widgets#12 at max effort.*NeverMerges, pushes/);
+  out.ask = await textOf('#lppage .lgq');
+
+  assert.match(
+    out.ask,
+    /Post these 2 points and request changes\?[\s\S]*src\/refund\.ts:112[\s\S]*idempotency key[\s\S]*Post all 2/,
+  );
+
+  assert.ok(await ctx.evaluate(`!!${sel('#lppage .lgp .codebox')}`), 'a comment as GitHub would show it');
+  await ctx.settle();
+  await ctx.shot('question');
+
+  // one point reworded, one dropped; the words typed outlive the stream's news, and so do the keys
+  await click('#lppage .lgi [data-lg="edit"][data-point="c0"]');
+  await ctx.waitFor(`document.activeElement.dataset?.f?.startsWith('point:')`, { what: 'the point’s box, focused' });
+  await ctx.evaluate(`document.activeElement.select()`);
+  await type('It refunds twice after a timeout. Pass a key.');
+
+  await send('api/loops/widgets12/notes', 'PUT', {
+    notes: [{ text: 'Leave naming alone in this repo.' }, { text: 'No nits.' }],
+  });
+
+  await ctx.waitFor(`document.querySelectorAll('#lppage .lgnotes li').length === 2`, { what: 'the news drawn' });
+
+  out.typed = await ctx.evaluate(
+    `({ words: document.activeElement.value, at: document.activeElement.dataset.f?.split(':')[0] })`,
+  );
+
+  assert.deepEqual(out.typed, { words: 'It refunds twice after a timeout. Pass a key.', at: 'point' });
+  await click('#lppage .lgi [data-lg="drop"][data-point="c1"]');
+
+  await ctx.waitFor(`${sel('#lppage .lgq .btn.main')}?.textContent === 'Post 1'`, {
+    what: 'the button counts what is left',
+  });
+
+  await click('#lppage [data-lg="dropped"]');
+  await ctx.settle();
+  await ctx.shot('edited');
+
+  // a second loop, by a sentence claude reads: every PR of a repo
+  await send('api/loops', 'POST', { loop: { do: 'goal', goal: 'pr', args: { url: PR(31) } } });
+  await click('#lpNew');
+  await ctx.waitFor(`document.activeElement.id === 'lgSay'`, { what: 'the box' });
+  await type('keep an eye on everything open in widgets');
+  await press('Enter', 13);
+
+  await ctx.waitFor(
+    `/Review every open PR in acme\\/widgets at high effort/.test(${sel('#lppage .lgunder')}?.textContent)`,
+    {
+      what: 'the sentence read',
+    },
+  );
+
+  await ctx.settle();
+  await ctx.shot('read');
+  await click('#lppage [data-box="start"]');
+  await ctx.waitFor(`/every open PR/.test(${sel('#lppage .lgtop h2')}?.textContent)`, { what: 'the repo’s loop' });
+
+  // what is missing is asked, under the words
+  await click('#lpNew');
+  await ctx.waitFor(`document.activeElement.id === 'lgSay'`, { what: 'the box again' });
+  await type('watch someone');
+  await press('Enter', 13);
+  await ctx.waitFor(`/Who is that on Slack/.test(${sel('#lppage .lgmiss')}?.textContent)`, { what: 'the question' });
+  assert.ok(await ctx.evaluate(`!${sel('#lppage [data-box="start"]')}`), 'nothing to start yet');
+  await ctx.settle();
+  await ctx.shot('missing');
+
+  // everything under way, by what it needs
+  await click('#lplist .lprow.all');
+
+  await ctx.waitFor(
+    `document.querySelectorAll('#lppage .lgi[data-s="ask"]').length === 4 && !!${sel('#lppage .lgi[data-s="wait"]')}`,
+    { what: 'four questions and a wait', timeout: 15000 },
+  );
+
+  out.heads = await ctx.evaluate(`[...document.querySelectorAll('#lppage .lgsh')].map(head => head.textContent)`);
+  assert.equal(out.heads[0], 'Asks you 4', 'one chat a PR: what a loop of its own reviews is not the repo’s too');
+
+  assert.ok(
+    out.heads.some(head => /^Left alone 1$/.test(head)),
+    'the draft is left alone till it is up',
+  );
+
+  await ctx.settle();
+  await ctx.shot('overview');
+
+  // out of Loops: the chats behind them are off the list, a row per loop that asks stands over it, and is counted once
+  await ctx.key('KeyZ');
+
+  await ctx.waitFor(
+    `document.querySelectorAll('#lpasks .lgar').length === 3 && document.querySelectorAll('#home .hitem[data-k="loop"]').length === 3`,
+    { what: 'the loops that ask, over the list and on Home' },
+  );
+
+  out.list = await ctx.evaluate(`({
+    asks: [...document.querySelectorAll('#lpasks .lgar b')].map(one => one.textContent).sort(),
+    cards: [...document.querySelectorAll('#slist > .card')].filter(card => /widgets#/.test(card.querySelector('.title')?.textContent)).length,
+    title: document.title,
+    dot: !${sel('#rail [data-place="loops"] .rdot')}.hidden,
+    home: [...document.querySelectorAll('#home .hitem[data-k="loop"] .ht')].map(one => one.textContent).sort(),
+  })`);
+
+  const asking = (await ctx.server.api('api/loops')).body.loops.filter(loop =>
+    loop.work?.items.some(item => item.state === 'ask'),
+  );
+
+  assert.deepEqual(out.list.asks, asking.map(loop => loop.name).sort());
+  assert.deepEqual(out.list.home, out.list.asks);
+  assert.equal(out.list.cards, 0);
+  assert.ok(out.list.title.startsWith(`(${asking.length}) `), out.list.title);
+  assert.ok(out.list.dot);
+  await ctx.settle();
+  await ctx.shot('list');
+
+  // the row goes to the loop's page, what you wrote still there; the answer posts it, and nothing else
+  await ctx.evaluate(`document.querySelector('#lpasks [data-loop="widgets12"]').click()`);
+  await ctx.waitFor(`${sel('#lppage .lgq .btn.main')}?.textContent === 'Post 1'`, { what: 'your draft of it' });
+  await click('#lppage .lgq .btn.main');
+  await ctx.waitFor(`/Posted/.test(${inRow('widgets#12', '.lgs')}?.textContent)`, { what: 'what came of it' });
+
+  const [sent] = posted();
+
+  assert.equal(sent.body.event, 'REQUEST_CHANGES');
+
+  assert.deepEqual(
+    sent.body.comments.map(one => one.body),
+    ['It refunds twice after a timeout. Pass a key.'],
+  );
+
+  // opened: its rounds, its chat
+  await ctx.evaluate(`${inRow('widgets#12', '.lgt')}.click()`);
+  await ctx.waitFor(`/Round 1/.test(${inRow('widgets#12', '.lgrs')}?.textContent)`, { what: 'its rounds' });
+  await ctx.settle();
+  await ctx.shot('rounds');
+  await ctx.evaluate(`${inRow('widgets#12', '[data-lg="chat"]')}.click()`);
+
+  await ctx.waitFor(`/This chat is the loop widgets#12’s/.test(${sel('#keepline')}.textContent)`, {
+    what: 'its chat, saying whose it is',
+  });
+
+  await ctx.settle();
+  await ctx.shot('chat');
+
+  // a chat begun with "review" and a PR's link: an offer under its header, and a row of its menu
+  const { chats } = makeFixture(ctx.fixture.dir, [
+    {
+      cwd: ctx.fixture.chats[0]?.cwd || process.cwd(),
+      prompt: 'review https://github.com/acme/gears/pull/7',
+      reply: 'Two findings, both posted.',
+      at: new Date(Date.now() - 60_000),
+    },
+  ]);
+
+  const { id } = chats[0];
+
+  await ctx.waitFor(`window.peix.session(${JSON.stringify(id)})?.prs?.[0]?.state === 'open'`, {
+    what: 'the chat and its PR',
+    timeout: 20000,
+  });
+
+  await ctx.openChat(id);
+  await ctx.waitFor(`/Keep at gears#7 until it’s ready/.test(${sel('#keepline')}.textContent)`, { what: 'the offer' });
+  assert.ok(await ctx.evaluate(`!!document.getElementById('keepAtBtn')`), 'the menu’s row');
+  await ctx.settle();
+  await ctx.shot('offer');
+  await click('#keepline [data-keep="go"]');
+  await ctx.waitFor(`/gears#7/.test(${sel('#lppage .lgtop h2')}?.textContent)`, { what: 'its loop’s page' });
+
+  await ctx.waitFor(`/Waits for sam/.test(${inRow('gears#7', '.lgs')}?.textContent)`, {
+    what: 'the first round in that chat',
+  });
+
+  assert.ok(await ctx.evaluate(`!document.querySelector('#slist > .card[data-id="${id}"]')`), 'the chat left the list');
+  assert.equal(await ctx.evaluate(`document.querySelectorAll('.note.err').length`), 0, 'nothing was refused');
+  return out;
+}
