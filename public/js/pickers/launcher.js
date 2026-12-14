@@ -1183,6 +1183,7 @@ function hotMove(dir) {
 // would take the mark with it. A quicker ✓ (2026-12-05): the stroke 100 ms (card-marks.css' tkdraw); the wait 125
 // (2026-12-06), the whole ✓ a frame or two before the move.
 const TICK_MS = 125;
+const TICK_MAX_MS = 600; // …and never longer, whatever the stroke (afterStroke)
 const TICK_SPRING_MS = 240; // the mark's dip and spring back, cut where the redraw comes
 // Done for good (2026-10-11; ··· , a card's menu and the launcher): the server forgets the chat's PRs while the tick stands.
 // A watching chat's ✓ asks once more (2026-10-31, round XIII): Done ends the chat's processes, its monitor or command

@@ -79,7 +79,32 @@ function tickDone(id, done, anchor, mark = null, forGood = false) {
   noteMotion(id, 'tick');
   lastTickAt = performance.now();
   mark.animate([{ scale: 0.7 }, { scale: 1 }], { duration: TICK_SPRING_MS, easing: SPRING, id: 'tick' });
-  setTimeout(go, TICK_MS); // the open chat moves on with it: a move first would redraw the card, the mark with it
+  afterStroke(mark, go); // the open chat moves on with it: a move first would redraw the card, the mark with it
+}
+
+// The move waits for the mark's stroke to be whole (2026-12-14), not TICK_MS alone: on a page busy as the click lands
+// the stroke's first frame comes late, and on the timer alone the card folded or moved with its ✓ still undrawn, to be
+// drawn as it folded (tick-motion, on CI's runner and now and then here). TICK_MS at least, as before; TICK_MAX_MS at
+// most, so a stroke that never runs holds nothing up. `go` runs once.
+function afterStroke(mark, go) {
+  let gone = false;
+
+  const once = () => {
+    if (gone) return;
+    gone = true;
+    go();
+  };
+
+  const stroke = mark
+    .getAnimations({ subtree: true })
+    .find(anim => anim instanceof CSSAnimation && anim.animationName === 'tkdraw');
+
+  Promise.all([
+    new Promise(resolve => setTimeout(resolve, TICK_MS)),
+    stroke?.finished.catch(() => null), // cancelled, its node redrawn: nothing left to wait for
+  ]).then(once);
+
+  setTimeout(once, TICK_MAX_MS);
 }
 
 // ---- a tick's place says Done · Undo (2026-12-12) -----------------------------------------------------------------
@@ -220,7 +245,7 @@ function removeChat(id, anchor, mark = null) {
   mark.classList.add('tk', 'fg');
   noteMotion(id, 'delete');
   mark.animate([{ scale: 0.7 }, { scale: 1 }], { duration: TICK_SPRING_MS, easing: SPRING, id: 'tick' });
-  setTimeout(go, TICK_MS);
+  afterStroke(mark, go);
 }
 
 const restoreChat = id =>
