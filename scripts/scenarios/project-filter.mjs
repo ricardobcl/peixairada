@@ -4,7 +4,7 @@
 // row on ALL too, so nothing slides; a chat from elsewhere lets it go; narrow, a long name is cut and the × stays whole;
 // no ground takes its colour; the toolbar's project in ink with the funnel while on, a named project's too; the list ends
 // on what is hidden; ⌥⌘P ⌥⌘P lets go and comes back, a card's menu too, and a card double-clicked; under the housing the
-// bar keeps below its strip. What the cue alone did went with it: how many of how many, a question elsewhere counted on
+// bar keeps below its strip; a reload keeps it, a draw before the snapshot too. What the cue alone did went with it: how many of how many, a question elsewhere counted on
 // its way out, its level with the toolbar and the cards' edges, its flight and its wave, and Show all handing the keys
 // to the list.
 import { spawn } from 'node:child_process';
@@ -381,6 +381,17 @@ export default async function (ctx) {
     ctx.assert.ok(nl.box.t >= 32, `under the housing, under its strip: ${JSON.stringify(nl)}`);
     await ctx.evaluate(`window.peixFill(false, null)`);
     await ctx.settle();
+
+    // a reload keeps it, though the window is shown before the board has heard its chats (2026-12-14): the draw that
+    // visibilitychange makes then, as WebKit sends it at the app's launch, has no project and let the one in view go
+    await ctx.send('Page.addScriptToEvaluateOnNewDocument', {
+      source: `addEventListener('DOMContentLoaded', () => document.dispatchEvent(new Event('visibilitychange')))`,
+    });
+
+    await ctx.reload();
+    await ctx.waitFor(`window.peix.state().snapshots > 0`, { what: 'the snapshot' });
+    await ctx.settle();
+    ctx.assert.deepEqual([await project(), (await cue())?.name], ['shop', 'shop'], 'shop in view after the reload');
     return out;
   } finally {
     sleeper.kill();

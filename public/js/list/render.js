@@ -30,8 +30,10 @@ function renderBoard() {
 
   const every = projectList();
 
-  if (!every.some(project => project.key === prefs.project)) prefs.project = ALL;
-  const cur = every.find(project => project.key === prefs.project);
+  // a project gone from the board lets go — once the board has heard its chats: a draw before the first snapshot (the
+  // window shown, its visibilitychange, as WebKit sends it at the app's launch) has none, and took the one in view
+  if (state.snapshots && !every.some(project => project.key === prefs.project)) prefs.project = ALL;
+  const cur = every.find(project => project.key === prefs.project) || every[0];
 
   // a filter over every project's chats (its `scope`, 2026-12-12) is drawn from them all
   renderSessionList((listFilter()?.scope === 'all' && every.find(project => project.key === ALL)) || cur);
