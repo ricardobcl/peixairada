@@ -110,6 +110,15 @@ export default async function (ctx) {
 
     const even = await cards();
 
+    // the list at rest first, no card's node replaced for longer than the registry's poll: on CI's slower runner the asking
+    // and the watching chats were still coming in when the size changed, and a redraw of theirs read as the size's
+    await ctx.waitFor(
+      `(() => { const now = performance.now(), cards = [...document.querySelectorAll('#slist > .card')];
+        if (!window.__rest || cards.length !== window.__rest.cards.length || cards.some((card, index) => card !== window.__rest.cards[index])) window.__rest = { cards, at: now };
+        return now - window.__rest.at > 1500; })()`,
+      { timeout: 15_000, what: 'the list at rest' },
+    );
+
     await ctx.evaluate(`for (const c of document.querySelectorAll('#slist > .card')) c.__mark = 1`);
     await ctx.evaluate(`document.querySelector('#cardsSize [data-v="3"]').click()`);
     await ctx.settle();
