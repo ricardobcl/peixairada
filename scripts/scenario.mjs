@@ -12,6 +12,9 @@
 // The clock reads noon (2026-10-14): this process, the server and the page run in the Etc/GMT±N zone where it is about
 // noon now, so a fixture minutes to hours old never straddles a midnight (a day line between its chats) nor a DST change;
 // `meta.tz` names another zone, or `false` keeps the Mac's — from the setup on: the module's top level ran at noon.
+// The page's media are the harness's, never the Mac's (2026-12-14, lib/cdp.mjs's MEDIA): light (DARK=1 dark), and no
+// reduced motion, contrast or transparency asked for. A scenario's Emulation.setEmulatedMedia is laid over them; a feature
+// it names with no value, or a call that names none, is back to the harness's.
 // The page's policy holds (2026-11-06): a CSP violation on any document of the run fails it (`meta.csp: false` reads one).
 // `TERM_GPU=1` (2026-12-12) runs any of them with the drawers drawn on the GPU (Settings › Terminal), a software one here;
 // without it, as text. Named either way (2026-12-13), so no scenario rests on the page's own default (on), its one-time
