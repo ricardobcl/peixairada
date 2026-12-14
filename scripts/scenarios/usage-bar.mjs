@@ -154,6 +154,14 @@ export default async function (ctx) {
     'a credit grant in the tooltip, not a meter',
   );
 
+  // each window's reset in the tooltip as the panel and the clock say it (2026-12-14): a time today, else its weekday
+  ctx.assert.match(out.rest.title, /\nsession: 32% used · even pace \d+% by now · resets \d\d:\d\d\n/);
+
+  ctx.assert.match(
+    out.rest.title,
+    /\nweek · all models: 75% used · even pace \d+% by now · resets [A-Z][a-z]{2} \d\d:\d\d\n/,
+  );
+
   ctx.assert.equal(out.rest.open, false, 'the panel out of sight');
 
   // Nothing tracked (2026-12-01, every kind off until turned on): no count on a card, no graph or projects in the panel,

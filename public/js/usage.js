@@ -129,7 +129,7 @@ const untilReset = iso => {
 const uTip = win => {
   const gone = uPace(win);
 
-  return `${win.label}: ${win.percent}% used${win.limit != null ? ` — ${uSpent(win)}` : ''}${gone != null ? ` · even pace ${Math.round(gone * 100)}% by now` : ''}${win.resetsAt ? ` · resets ${new Date(win.resetsAt).toLocaleString()}` : ''}`;
+  return `${win.label}: ${win.percent}% used${win.limit != null ? ` — ${uSpent(win)}` : ''}${gone != null ? ` · even pace ${Math.round(gone * 100)}% by now` : ''}${win.resetsAt ? ` · resets ${whenSay(win.resetsAt)}` : ''}`; // the reset as the panel and the clock say it (2026-12-14): Fri 14:08
 };
 
 // ---- the bar's meters and the panel (2026-11-29): every number the endpoint's or the clock's ---------------------------
