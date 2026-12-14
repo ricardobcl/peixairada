@@ -1,8 +1,7 @@
 // ---- the rail (2026-12-12): a slim column of places at the window's left ------------------------------------------
 // Each place is a key the board already answers (runHotkey), so the rail holds no state of its own: Home — marked when
-// something wants you —, Chats, Pinned — Focus, ⌥⌘U: there while something is pinned, pressed while on (2026-12-14) —,
-// PRs — ⌥⌘Y: there while a chat holds an open PR of yours (2026-12-14) —, Skills, Loops and Find; a saved view of the list
-// (list/bar.js) as a button of its initials;
+// something wants you —, Chats, PRs — ⌥⌘Y: there while a chat holds an open PR of yours (2026-12-14) —, Skills, Loops and
+// Find; a saved view of the list (list/bar.js) as a button of its initials;
 // Space's switch over the list's; the launcher and the settings. The fish on top is About and the link to
 // the server (railLink). drawSides draws it, the list's bar (list/bar.js) and the open chat's properties
 // (chat/props.js) as the board stands, after every draw of the board and when a place comes or goes; the core calls
@@ -28,13 +27,6 @@ const RAIL = [
     '',
     '',
     'chats',
-  ],
-  [
-    'Pinned — only the chats you pinned, the others quiet but for their questions · ⌥⌘U',
-    '<path d="M5.250 2.500h5.500M6.500 2.500v3.750L4.250 9.500h7.500L9.500 6.250V2.500M8 9.500v4.250"/>',
-    'KeyU',
-    'altcmd',
-    'pinned',
   ],
   [
     'PRs — every PR of yours on this Mac, by what it needs · ⌥⌘Y',
@@ -199,20 +191,6 @@ function drawRail() {
   for (const el of document.querySelectorAll('#rail [data-place]')) {
     el.classList.toggle('on', el.dataset.place === place);
   }
-
-  // Pinned is Focus's switch beside the places: there while a chat is pinned (or Focus is on, to leave it), pressed
-  // while on, and its name says which
-  const focus = prioFocus();
-  const pinEl = /** @type {HTMLElement} */ (document.querySelector('#rail [data-place="pinned"]'));
-
-  pinEl.hidden = !focus && !state.priority.some(id => state.sessions.has(id) && visible(state.sessions.get(id)));
-  pinEl.setAttribute('aria-pressed', String(focus));
-
-  pinEl.title = focus
-    ? 'Pinned — on: only the chats you pinned, the others quiet but for their questions; again for every chat · ⌥⌘U'
-    : RAIL.find(entry => entry[4] === 'pinned')[0];
-
-  pinEl.setAttribute('aria-label', pinEl.title);
 
   // PRs: there while a chat holds an open PR of yours, or while it is where you are
   /** @type {HTMLElement} */ (document.querySelector('#rail [data-place="prs"]')).hidden = !prsOn() && !ppAny();

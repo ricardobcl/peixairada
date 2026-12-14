@@ -86,7 +86,7 @@
 }
 #rail button[hidden] {
   display: none;
-} /* Pinned, while nothing is */
+} /* PRs, while no chat holds one of yours */
 /* Space lays the window out as a grid of its own: the rail stands beside it, out of the grid, and the properties wait */
 main.space {
   position: relative;

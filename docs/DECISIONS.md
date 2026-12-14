@@ -309,9 +309,9 @@ the repo.
   never cut), and its rows show no number: the place is in hidden words, so titles line up.
 - (2026-12-14) A chat's pin and its project's sit together, worded alike: *Pin this chat* and its moves, then *Pin
   project <name>*, in the card's menu, the properties and the launcher.
-- (2026-12-14) Focus (the pinned alone, the rest quiet but for questions) is a place on the rail, *Pinned*, there
-  while something is pinned and pressed while on; ⌥⌘U and + Filter's *Pinned only* reach it too. Its chip says
-  *Pinned* beside a bell struck through, never a name cut short.
+- (2026-12-14) Focus (the pinned alone, the rest quiet but for questions) is ⌥⌘U and + Filter's *Pinned only*, with no
+  place on the rail: the list has its Pinned section already. Its chip says *Pinned* beside a bell struck through,
+  never a name cut short.
 - (2026-12-14) The properties say whether a chat is pinned, and where, in a row of its own whose menu is the card's pin
   rows; the Status menu has no pin.
 - (2026-12-14) Pinned has no switch: shown only when something is pinned, Display's *The pin* hiding only the card's

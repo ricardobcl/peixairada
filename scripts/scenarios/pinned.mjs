@@ -5,11 +5,11 @@
 // saying where and moving it, a chat's pin and its project's worded alike side by side (2026-12-14); the pin, the moon
 // and the ✓ 2 px apart under the pointer; ⌥⌘⇧↑ and the menu's rows move one, each move said to a reader; a reply in one
 // moves nothing in it, while the same reply outside it climbs its lane; a drag between two of its cards places, onto a
-// card's middle it folds, as anywhere; a chat ticked in it stays, dimmed, and Clear done takes it out; ⌥⌘U or the
-// rail's Pinned, there while something is, is the section alone, the place pressed and the list bar's chip saying the
-// others are quiet, its × or the place the way back; a reload keeps it. The head reads as a lane's, its count by its
-// name; on the narrowest list, with a chat asking, one clauding and one ticked, its tally gives way and Clear done
-// stays whole (2026-12-14).
+// card's middle it folds, as anywhere; a chat ticked in it stays, dimmed, and Clear done takes it out; ⌥⌘U is the
+// section alone, the list bar's chip saying the others are quiet, its × or ⌥⌘U the way back, and the rail has no place
+// for it; a reload keeps it. The head reads as a lane's, its count by its name; on
+// the narrowest list, with a chat asking, one clauding and one ticked, its tally gives way and Clear done stays whole
+// (2026-12-14).
 import { spawn } from 'node:child_process';
 import { appendFileSync, realpathSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -125,12 +125,6 @@ export default async function (ctx) {
 
   ctx.assert.equal(await head(), false, 'none pinned, no section');
 
-  const railPin = () =>
-    ctx.evaluate(
-      `(b => ({ hidden: b.hidden, pressed: b.getAttribute('aria-pressed'), lit: getComputedStyle(b).backgroundColor !== 'rgba(0, 0, 0, 0)', name: b.getAttribute('aria-label').split(' ·')[0] }))(document.querySelector('#rail [data-place="pinned"]'))`,
-    );
-
-  ctx.assert.equal((await railPin()).hidden, true, 'nor a Pinned place on the rail');
   await rightClick(notes);
   await ctx.waitFor(row('/^Open$/'), { what: "a card's menu" });
   // the chat's pin and its project's read apart, worded alike, side by side (2026-12-14)
@@ -362,19 +356,8 @@ export default async function (ctx) {
 
   ctx.assert.equal(out.heights.length, 1, `every card one height: ${out.heights}`);
 
-  // ---- Focus: the rail's Pinned, there now, or ⌥⌘U — the section alone, the bar's chip and the place saying so ----
-  out.railOff = await railPin();
-
-  ctx.assert.deepEqual(
-    out.railOff,
-    {
-      hidden: false,
-      pressed: 'false',
-      lit: false,
-      name: 'Pinned — only the chats you pinned, the others quiet but for their questions',
-    },
-    'a place on the rail, not pressed',
-  );
+  // ---- Focus: ⌥⌘U — the section alone, the bar's chip saying so; no place on the rail, the list has the section ----
+  ctx.assert.equal(await ctx.evaluate(`document.querySelector('#rail [data-place="pinned"]')`), null);
 
   await ctx.key('KeyU');
   await ctx.settle();
@@ -389,9 +372,6 @@ export default async function (ctx) {
     'the section alone, the chip whole, its bell struck through said in words',
   );
 
-  out.railOn = await railPin();
-  ctx.assert.deepEqual([out.railOn.pressed, out.railOn.lit], ['true', true], 'the rail’s Pinned pressed and lit');
-  ctx.assert.match(out.railOn.name, /^Pinned — on:/, 'and its name says so');
   await ctx.shot('focus', { x: 0, y: 0, width: 460, height: 360 });
 
   // + Filter's row says the same, and the key
@@ -435,17 +415,17 @@ export default async function (ctx) {
     'out of the section held, its questions and the section heard',
   );
 
-  // the rail's Pinned again is every chat; pressed once more it is Focus, and the chip's × lets it go
+  // ⌥⌘U again is every chat; pressed once more it is Focus, and the chip's × lets it go
   const everyChat = () =>
     ctx.evaluate(
-      `document.querySelectorAll('#slist > .card').length >= 4 && !document.querySelector('#gbar .gct[data-bar="filter"]') && document.querySelector('#rail [data-place="pinned"]').getAttribute('aria-pressed') === 'false'`,
+      `document.querySelectorAll('#slist > .card').length >= 4 && !document.querySelector('#gbar .gct[data-bar="filter"]')`,
     );
 
-  await ctx.evaluate(`document.querySelector('#rail [data-place="pinned"]').click()`);
+  await ctx.key('KeyU');
   await ctx.settle();
-  ctx.assert.equal(await everyChat(), true, 'the rail’s Pinned again: every chat');
-  await ctx.evaluate(`document.querySelector('#rail [data-place="pinned"]').click()`);
-  await ctx.waitFor(`window.peix.prefs().listFilter === 'prio'`, { what: 'Focus from the rail' });
+  ctx.assert.equal(await everyChat(), true, '⌥⌘U again: every chat');
+  await ctx.key('KeyU');
+  await ctx.waitFor(`window.peix.prefs().listFilter === 'prio'`, { what: 'Focus again' });
   await ctx.evaluate(`document.querySelector('#gbar .gcx[data-x="filter"]').click()`);
   await ctx.settle();
   ctx.assert.equal(await everyChat(), true, 'the chip’s ×: every chat again');

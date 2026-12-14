@@ -36,8 +36,8 @@ export default async function (ctx) {
 
   ctx.assert.deepEqual(
     [out.rail.hidden, out.rail.on, out.rail.after, out.rail.before],
-    [false, false, 'pinned', 'skills'],
-    `on the rail, between Pinned and Skills, unlit: ${JSON.stringify(out.rail)}`,
+    [false, false, 'chats', 'skills'],
+    `on the rail, between Chats and Skills, unlit: ${JSON.stringify(out.rail)}`,
   );
 
   ctx.assert.match(out.rail.title, /⌥⌘Y$/);

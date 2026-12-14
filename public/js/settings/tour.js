@@ -79,7 +79,7 @@ const TOUR = [
     at: () => onScreen($('#rail')),
     title: 'Places, down the left',
     text: () =>
-      '<b>Home</b> — what wants you, a dot on it when something does —, every chat, <b>Pinned</b> while something is (<kbd>⌥⌘U</kbd>: those alone, the others quiet but for their questions), <b>PRs</b> while a chat holds one of yours (<kbd>⌥⌘Y</kbd>), <b>Skills</b>, <b>Loops</b> and <b>Find</b>: <kbd>⌥⌘K</kbd> finds any chat, a skill or an agent, by any letters in order (<em>chk rtr</em> finds <em>checkout retry</em>). Then your saved views, the switches for Space (<kbd>⌥⌘X</kbd>, experimental: every chat as a node of its agents, in the list’s place), the list (<kbd>⌥⌘B</kbd>) and the properties, and at the foot <kbd>⌥⌘L</kbd> and the settings. The fish on top is About, and turns belly-up while the server is not answering.',
+      '<b>Home</b> — what wants you, a dot on it when something does —, every chat, <b>PRs</b> while a chat holds one of yours (<kbd>⌥⌘Y</kbd>), <b>Skills</b>, <b>Loops</b> and <b>Find</b>: <kbd>⌥⌘K</kbd> finds any chat, a skill or an agent, by any letters in order (<em>chk rtr</em> finds <em>checkout retry</em>). Then your saved views, the switches for Space (<kbd>⌥⌘X</kbd>, experimental: every chat as a node of its agents, in the list’s place), the list (<kbd>⌥⌘B</kbd>) and the properties, and at the foot <kbd>⌥⌘L</kbd> and the settings. The fish on top is About, and turns belly-up while the server is not answering.',
   },
   {
     id: 'find',
@@ -87,7 +87,7 @@ const TOUR = [
     at: () => onScreen($('#gbar')),
     title: 'Narrow the list',
     text: () =>
-      'The bar atop the list says what it shows and how many. <b>Filter</b> narrows it — the chats with a new reply, the pinned alone, a person on their PRs —, a project’s chip is <kbd>⌥⌘P</kbd>’s, and each × lets one go; <b>Save view</b> keeps them as a place on the rail. <b>Display</b> sets how a chat is drawn; <b>＋</b> starts one.',
+      'The bar atop the list says what it shows and how many. <b>Filter</b> narrows it — the chats with a new reply, the pinned alone (<kbd>⌥⌘U</kbd>: the others quiet but for their questions), a person on their PRs —, a project’s chip is <kbd>⌥⌘P</kbd>’s, and each × lets one go; <b>Save view</b> keeps them as a place on the rail. <b>Display</b> sets how a chat is drawn; <b>＋</b> starts one.',
   },
   {
     id: 'new',

@@ -7,7 +7,7 @@
 // a click opens its home chat with the PR on a tab beside it (the links' one handler, rounds.js) — with the
 // properties' badges and its home chat as a button: that chat, opened, the PRs staying where they are. Only the list
 // gives its place: the chat's column stays the chat's, so no pane moves (Skills and Loops take both). It is on the
-// rail while a chat holds an open PR of yours, as Pinned is while something is pinned. State is `pp` (list.js);
+// rail while a chat holds an open PR of yours. State is `pp` (list.js);
 // whatever brings the chats back — a filter, a project, a view, Space, Skills, Loops — leaves it.
 const PP_LANES = ['reply', 'fix', 'review', 'merge', 'wait', 'draft', 'done'];
 const PP_SAY = { ...STEP_SAY, draft: 'Drafts', done: 'Done' };
