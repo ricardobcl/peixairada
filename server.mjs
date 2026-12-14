@@ -47,6 +47,7 @@ export { ciEvent, logEvents, noteRounds, prEvents } from './server/prs/ledger.mj
 export { notePr, notePrs, unlinkPr } from './server/prs/mentions.mjs';
 export { forgetRef, prTitle } from './server/prs/refs.mjs';
 export { duePrs, initPrStore, prStatus, setPrInfo } from './server/prs/status.mjs';
+export { prFacts, prStep, reviewOf, threadsFor } from './server/prs/step.mjs';
 export { dropTies, settleTie, settleTies } from './server/prs/ties.mjs';
 export { moveTurn, prChecks, prPeople, prRefs, prTurn, pruneLogs, waiveTurn } from './server/prs/turn.mjs';
 export { ghRepoOf } from './server/repos.mjs';

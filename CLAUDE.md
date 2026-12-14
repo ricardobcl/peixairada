@@ -163,9 +163,12 @@ node scripts/team-probe.mjs [min]  # a teammate's kind wrong in Space: the spawn
   reloads it. **A server older than its checkout says so** (`codeStamp`, `staleParts`). → `restart-page.mjs`,
   `update-stale.test.mjs`
 * **PR polling** (`sweepPrs`, `PR_POLL`) slows with the time since its chat was touched. A call that fails as a whole
-  changes nothing and backs off; a batch GitHub refuses is split in halves (`prSplit`). → `pr-poll.test.mjs`
-* **A PR's turn** (`prTurn`, pure) is `you` when someone else moved after your last word or review. Bots are nobody.
-  A round let go (`waiveTurn`) holds until the next move. → `pr-turn.test.mjs`, `let-go.mjs`
+  changes nothing and backs off; a refused batch is halved (`prSplit`), a refused PR asked without `PR_MORE`. Who
+  wrote last in a thread is a second look (`threadsDue`). → `pr-poll.test.mjs`
+* **A PR's turn** (`prTurn`, pure) is `you` when someone else moved after your last word or review; bots are nobody,
+  an approval is no move. A round let go (`waiveTurn`) holds until the next. **Its step** (`prStep` over `prFacts`,
+  pure) is the first of reply · fix · review · merge · wait · draft · done that holds.
+  → `pr-turn.test.mjs`, `pr-step.test.mjs`, `let-go.mjs`
 * **A PR lives on one chat, its home** (`pr.home`, `settleTie` in `prs/ties.mjs`): its move un-ticks, raises and
   alerts the home alone (`callsChat`; the page's `callsYou`, `farPr`). A chat done for good is `forgotten(s)`: no
   home. A fold or a merge ticks its chats for good (`foldGo`, `mergedDone`).
@@ -296,10 +299,10 @@ node scripts/team-probe.mjs [min]  # a teammate's kind wrong in Space: the spawn
   `sort`); a hearer draws by `renderBoardSoon`. The core calls its own parts, and a hook nothing hears goes. The rail,
   the list's bar and the properties are drawn by `drawSides` (`rail.js`). `wantsWhy` says what wants you;
   `…/done {hold}` holds off a tick's ends (`undoHold`). → `graphite.mjs`
-* **With no chat open the column is home: what wants you** (`showHome`, `drawHome`): every project's chats by
-  `wantsWhy`, each row saying why (`HOME_WHY`), then those at work; the sea a band at rest after `SEA_REST_MS`, still
-  under reduced motion, a boat per chat at work and a buoy per question (`seaTell`). Each row is its own child
-  (`setKids`), so a redraw keeps a pressed one. → `today.test.mjs`, `home.mjs`, `home-wants-you.mjs`
+* **With no chat open the column is home: what wants you** (`showHome`, `drawHome`): chats by `wantsWhy`, each row
+  saying why (`HOME_WHY`), then those at work; the sea rests after `SEA_REST_MS`, a boat per chat at work and a buoy
+  per question (`seaTell`). Each row is its own child (`setKids`): a redraw keeps a pressed one.
+  → `today.test.mjs`, `home.mjs`, `home-wants-you.mjs`
 * **⌥⌘A is Skills** (`sk`, `main.skills`): the library in the list's place, a skill's page in the chat's. `skillsOn()`
   reads `#main`, since `postPane` asks at load. **The board writes a project's `.claude/` and your skills and agents**
   (`writeWhy`): a state (never over a settings file that does not parse), a blank skill or agent, a copy, a file. A
@@ -495,6 +498,4 @@ page (`page-load.test.mjs`); `npm run verify` reads the live one.
 
 ## Deliberately not done
 
-* **Making VS Code's tab follow a chat continued elsewhere**: the extension watches only `~/.claude/sessions/`.
-* **Attaching to a live session from the board**: its socket cannot answer a permission prompt.
-* **Signing the app for distribution**: it is signed for this machine only.
+*Decided against*, in [docs/DECISIONS.md](docs/DECISIONS.md), with each reason.

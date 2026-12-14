@@ -71,6 +71,7 @@ test("someone else's PR you reviewed: theirs to move until they push, reply, or 
     last: isoAt(10),
     said: isoAt(10),
     key: 'them',
+    r: {},
   });
 
   const pushed = prTurn(pr({ headRefOid: 'B', pushes: { nodes: [commit(11, 'ana')] } }), 'me');
@@ -150,6 +151,7 @@ test('your own PR: yours to move once someone reviews, comments or pushes after 
     last: isoAt(9),
     said: isoAt(9),
     key: 'them',
+    r: {},
   });
 
   const reviewed = prTurn(
@@ -164,7 +166,16 @@ test('your own PR: yours to move once someone reviews, comments or pushes after 
     'me',
   );
 
-  assert.deepEqual([reviewed.you, reviewed.mine, reviewed.why], [true, true, 'approved by ana · changes asked by rui']);
+  assert.deepEqual([reviewed.you, reviewed.mine, reviewed.why], [true, true, 'changes asked by rui']);
+  assert.deepEqual(reviewed.r, { pushed: null, changes: ['rui'], talk: 0, talkBy: [], again: false }, 'for its step');
+
+  // an approval alone waits on no word of yours (2026-12-14): ready to merge, or to fix, is its step's to say
+  const approved = prTurn(
+    mine({ reviews: { nodes: [{ author: user('ana'), state: 'APPROVED', submittedAt: isoAt(12) }] } }),
+    'me',
+  );
+
+  assert.deepEqual([approved.you, approved.why, approved.last], [false, 'waiting on reviews', isoAt(12)]);
 
   // you pushed the fixes after: theirs again
   assert.equal(

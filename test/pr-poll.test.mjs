@@ -376,3 +376,216 @@ test(
     }
   },
 );
+
+// A PR's step, and what blocks its merge (2026-12-14): the look asks GitHub for the merge state, the queue and its own
+// stack with the rest; who wrote last in each open thread is a second look, for a PR of yours with threads open
+test(
+  'a look brings the step, the review, the merge state and the stack; the threads that wait on you come with a second one',
+  { timeout: 60_000 },
+  async () => {
+    const dir = tmpDir('peix-step-');
+    const prs = join(dir, 'prs.json');
+    const gh = join(dir, 'gh.mjs');
+    const calls = join(dir, 'calls');
+    const me = { login: 'me', __typename: 'User' };
+    const mara = { login: 'mara', __typename: 'User' };
+    const at = hour => new Date(Date.UTC(2026, 11, 14, hour)).toISOString().replace('.000', '');
+
+    const mine = fields => ({
+      state: 'OPEN',
+      author: me,
+      createdAt: at(8),
+      updatedAt: at(12),
+      headRefOid: 'A',
+      baseRefName: 'main',
+      ...fields,
+    });
+
+    writeFileSync(
+      prs,
+      JSON.stringify({
+        'acme/widgets#1': mine({
+          title: 'Changes asked',
+          reviewDecision: 'CHANGES_REQUESTED',
+          mergeable: 'MERGEABLE',
+          mergeStateStatus: 'BLOCKED',
+          stack: { number: 9, size: 2 },
+          stackEntry: { position: 1 },
+          reviews: { nodes: [{ author: mara, state: 'CHANGES_REQUESTED', submittedAt: at(11) }] },
+          threads: [
+            { first: 'mara' },
+            { first: 'mara', last: 'me' },
+            { first: 'mara', resolved: true },
+            { first: 'mara', outdated: true },
+          ],
+        }),
+        'acme/widgets#2': mine({
+          title: 'Ready',
+          reviewDecision: 'APPROVED',
+          mergeable: 'MERGEABLE',
+          mergeStateStatus: 'CLEAN',
+          reviews: { nodes: [{ author: mara, state: 'APPROVED', submittedAt: at(11) }] },
+          commits: { nodes: [{ commit: { statusCheckRollup: { state: 'SUCCESS' } } }] },
+        }),
+        'acme/widgets#3': mine({ title: 'Conflicts', mergeable: 'CONFLICTING', mergeStateStatus: 'DIRTY' }),
+        'acme/widgets#4': mine({
+          title: 'Queued',
+          reviewDecision: 'APPROVED',
+          mergeStateStatus: 'CLEAN',
+          isInMergeQueue: true,
+        }),
+      }),
+    );
+
+    // which looks were made: a line a call, `full` for the one that asks the title, `threads` for the narrow one
+    writeFileSync(
+      gh,
+      `#!/usr/bin/env node
+import { appendFileSync } from 'node:fs';
+const q = process.argv.find(a => a.startsWith('query=')) || '';
+const asked = [...q.matchAll(/pullRequest\\(number: (\\d+)\\)/g)].map(m => m[1]);
+if (asked.length) appendFileSync(${JSON.stringify(calls)}, (/ title /.test(q) ? 'full' : 'threads') + ':' + asked.join(',') + '\\n');
+await import(${JSON.stringify(fileURLToPath(new URL('../scripts/fakes/fakegh.mjs', import.meta.url)))});
+`,
+      { mode: 0o755 },
+    );
+
+    const pull = number => `https://github.com/acme/widgets/pull/${number}`;
+
+    const fx = makeFixture(tmpDir('peix-fx-'), [
+      { cwd: '/Users/test/widgets', prompt: `Look at ${[1, 2, 3, 4].map(pull).join(', ')}`, reply: 'ok' },
+    ]);
+
+    const srv = await startTestServer({ claudeDir: fx.dir, env: { GH_BIN: gh, FAKEGH_PRS: prs, FAKEGH_VIEWER: 'me' } });
+
+    try {
+      const seen = async () =>
+        Object.fromEntries((await srv.api('api/sessions')).body.sessions[0].prs.map(pr => [pr.number, pr]));
+
+      await waitFor(async () => (await seen())[1]?.review?.wait === 1, { what: 'the threads’ second look' });
+      const got = await seen();
+
+      assert.deepEqual(got[1].step, { k: 'reply', why: 'changes asked by mara · 1 thread waits on you', yours: true });
+
+      assert.deepEqual(
+        got[1].review,
+        {
+          decision: 'changes',
+          by: ['mara'],
+          open: 3,
+          resolved: 1,
+          outdated: 1,
+          wait: 1,
+          answered: 1,
+          asked: 0,
+          askedOf: [],
+        },
+        'where its review stands, and whose threads wait',
+      );
+
+      assert.deepEqual(got[1].merge, { s: 'blocked', conflict: false, behind: false, queued: false, auto: false });
+      assert.deepEqual(got[1].stack, { n: 9, size: 2, at: 1 }, 'GitHub’s own stack');
+      assert.deepEqual(got[2].step, { k: 'merge', why: 'approved by mara · checks passed', yours: true });
+      assert.equal(got[2].turn.you, false, 'an approval is no move');
+      assert.deepEqual([got[2].review.wait, got[2].stack], [0, null], 'no thread open: none waits, and no second look');
+      assert.deepEqual(got[3].step, { k: 'fix', why: 'conflicts with main', yours: true });
+      assert.deepEqual(got[4].step, { k: 'wait', why: 'in the merge queue', yours: true });
+
+      const looks = readFileSync(calls, 'utf8').trim().split('\n');
+
+      assert.deepEqual(
+        looks.filter(line => line.startsWith('threads:')),
+        ['threads:1'],
+        'one narrow look, for the one PR with threads open',
+      );
+
+      // a round let go is no reply; the conflict next door is still a fix
+      assert.equal((await srv.post(`api/sessions/${fx.chats[0].id}/waive`, { url: pull(1) })).status, 200);
+
+      assert.deepEqual(
+        (await seen())[1].step,
+        { k: 'wait', why: 'waiting on mara', yours: true },
+        'let go: its step waits',
+      );
+
+      assert.equal((await srv.post(`api/sessions/${fx.chats[0].id}/waive`, { url: pull(1), undo: true })).status, 200);
+      assert.equal((await seen())[1].step.k, 'reply', 'taken back: a reply again');
+    } finally {
+      await srv.stop();
+    }
+  },
+);
+
+test(
+  'a GitHub that has not got the merge state or the stack is asked without them, and the steps go by the review and the checks',
+  { timeout: 60_000 },
+  async () => {
+    const dir = tmpDir('peix-old-');
+    const prs = join(dir, 'prs.json');
+    const me = { login: 'me', __typename: 'User' };
+
+    writeFileSync(
+      prs,
+      JSON.stringify({
+        'acme/widgets#1': {
+          state: 'OPEN',
+          title: 'Ready',
+          author: me,
+          createdAt: '2026-12-14T08:00:00Z',
+          reviewDecision: 'APPROVED',
+          reviews: {
+            nodes: [
+              { author: { login: 'mara', __typename: 'User' }, state: 'APPROVED', submittedAt: '2026-12-14T09:00:00Z' },
+            ],
+          },
+        },
+        'acme/widgets#2': {
+          state: 'OPEN',
+          title: 'In review',
+          author: me,
+          createdAt: '2026-12-14T08:00:00Z',
+          reviewDecision: 'REVIEW_REQUIRED',
+        },
+      }),
+    );
+
+    const pull = number => `https://github.com/acme/widgets/pull/${number}`;
+
+    const fx = makeFixture(tmpDir('peix-fx-'), [
+      { cwd: '/Users/test/widgets', prompt: `Look at ${pull(1)} and ${pull(2)}`, reply: 'ok' },
+    ]);
+
+    const srv = await startTestServer({
+      claudeDir: fx.dir,
+      env: {
+        GH_BIN: fileURLToPath(new URL('../scripts/fakes/fakegh.mjs', import.meta.url)),
+        FAKEGH_PRS: prs,
+        FAKEGH_VIEWER: 'me',
+        FAKEGH_NO_FIELDS: 'stack,stackEntry',
+      },
+    });
+
+    try {
+      const seen = async () =>
+        Object.fromEntries((await srv.api('api/sessions')).body.sessions[0].prs.map(pr => [pr.number, pr]));
+
+      await waitFor(async () => (await seen())[1]?.step && (await seen())[2]?.step, {
+        timeout: 30_000,
+        what: 'both PRs answered, without what this GitHub has not got',
+      });
+
+      const got = await seen();
+
+      assert.deepEqual(
+        [got[1].state, got[1].title, got[1].step.k],
+        ['open', 'Ready', 'merge'],
+        'approved: ready, by the review alone',
+      );
+
+      assert.deepEqual([got[2].step.k, got[2].merge.s], ['wait', null]);
+      assert.match(srv.logText(), /asking without the merge state and the stack/, 'said once, in the log');
+    } finally {
+      await srv.stop();
+    }
+  },
+);

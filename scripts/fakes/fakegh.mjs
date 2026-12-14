@@ -9,12 +9,17 @@
 // still passed every test): the answer is the query's own selection, an entry's field it does not name — at any depth —
 // fails the call loudly (stderr, exit 2, nothing on stdout), and a field the entry leaves out is GitHub's empty for it:
 // null, false for a Boolean! (isDraft, isCrossRepository), `{ nodes: [] }` for a connection; a field of an inline fragment
-// only on a node whose __typename is that fragment's. `diff` is the fake's own (below).
+// only on a node whose __typename is that fragment's. `diff` is the fake's own (below), and so is `threads` (2026-12-14):
+// `[{ resolved?, outdated?, first, last? }]`, each review thread once — its `reviewThreads` nodes for the look that asks
+// their state, and with who wrote first and last for the one that asks that (the aliases `first` and `last`).
+// A look that does not ask for the PR's title is a narrow one (the threads'): what it leaves unasked is no mistake.
 // A PR the file does not name is one GitHub has not got: null, a NOT_FOUND in `errors` and a non-zero exit, as the real
 // call answers it (2026-10-06: the board lets a short reference go on that).
 // FAKEGH_FAIL (2026-10-14): the call failing as a whole — offline, rate-limited — its value on stderr, nothing on stdout,
 // exit 1; an absolute path fails it only while that file is there (its text the error), so a test turns it on and off
 // under a running server.
+// FAKEGH_NO_FIELDS (2026-12-14): the fields this GitHub has not got, by name and comma — a look that asks for one is
+// refused whole, as GitHub refuses a query it cannot validate: `errors` with `locations`, no `data`, exit 1.
 //   `repo clone <owner/name> <dir> [-- --progress]` (2026-10-09): no network — the folder made at once, as git makes it,
 // git's progress on stderr over FAKEGH_CLONE_MS (1200 by default), then a `.git/config` naming the origin and a README.
 // A repo named `no-such-…` is one GitHub has not got: gh's error, a non-zero exit, and the folder gone again.
@@ -88,7 +93,7 @@ function selection(tokenList, at) {
   return { sel, end: index + 1 };
 }
 
-const NOT_NULL = new Set(['isDraft', 'isCrossRepository']); // Boolean! in GitHub's schema: false, never null
+const NOT_NULL = new Set(['isDraft', 'isCrossRepository', 'isInMergeQueue', 'isResolved', 'isOutdated']); // Boolean! in GitHub's schema: false, never null
 
 /** GitHub's answer for a field the entry leaves out. */
 const blank = (key, field) =>
@@ -209,6 +214,18 @@ if (cmd === 'repo' && sub === 'clone') {
   }
 
   const query = selection(tokens(arg.slice('query='.length)), 0).sel;
+  const lacks = (process.env.FAKEGH_NO_FIELDS || '').split(',').filter(Boolean);
+  const named = sel => Object.entries(sel || {}).flatMap(([name, field]) => [name, ...named(field.sub)]);
+  const refused = lacks.find(field => named(query).includes(field));
+
+  if (refused) {
+    process.stdout.write(
+      `${JSON.stringify({ errors: [{ message: `Field '${refused}' doesn't exist on type 'PullRequest'`, locations: [{ line: 1, column: 1 }] }] })}\n`,
+    );
+
+    console.error(`gh: Field '${refused}' doesn't exist on type 'PullRequest'`);
+    process.exit(1);
+  }
 
   const data = { viewer: { login: process.env.FAKEGH_VIEWER || 'me' } };
   const errors = [];
@@ -221,9 +238,25 @@ if (cmd === 'repo' && sub === 'clone') {
     const pr = prs[key];
 
     if (pr) {
-      const { diff, ...entry } = pr;
+      const { diff, threads, ...all } = pr;
+      const sel = query[match[1]].sub.pullRequest.sub;
 
-      data[match[1]] = { pullRequest: shape(entry, query[match[1]].sub.pullRequest.sub, key, unasked) };
+      if (threads) {
+        const ends = sel.reviewThreads?.sub?.nodes?.sub || {};
+        const by = login => ({ nodes: login ? [{ author: { login } }] : [] });
+
+        all.reviewThreads = {
+          nodes: threads.map(thread => ({
+            isResolved: !!thread.resolved,
+            isOutdated: !!thread.outdated,
+            ...('first' in ends && { first: by(thread.first) }),
+            ...('last' in ends && { last: by(thread.last ?? thread.first) }),
+          })),
+        };
+      }
+
+      // a narrow look: what the entry holds and it does not ask is not its business, at any depth
+      data[match[1]] = { pullRequest: shape(all, sel, key, 'title' in sel ? unasked : []) };
     } else data[match[1]] = null;
 
     if (!pr) {

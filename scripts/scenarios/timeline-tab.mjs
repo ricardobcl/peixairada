@@ -1,8 +1,8 @@
 // The timeline tab (2026-10-17): one chat and its PRs in one order. A morning of the made-up storefront chat — four
 // prompts, the PRs they opened and answered (gh calls of the chat's own), and GitHub's side from the fake gh, moved
 // step by step so the board sees each round come and go as it would: #482 yours (joel reviewed → the chat commented →
-// mara asked: your move), #479 kenji's (pushed after your changes → the chat approved), #486 yours (priya approved →
-// let go), #470 merged long ago and named once. What this checks: ⌥⌘J opens the tab beside the chat, and again fills
+// mara asked: your move), #479 kenji's (pushed after your changes → the chat approved), #486 yours (priya reviewed with a
+// word → let go), #470 merged long ago and named once. What this checks: ⌥⌘J opens the tab beside the chat, and again fills
 // the column; the rows — your prompts, each turn as one line with what it did to a PR, the PRs' events between them —
 // in order with a lane per PR in play (the merged one only mentioned stays out); the Now bar; a turn clicked shows it
 // in the transcript in the other half.
@@ -216,7 +216,7 @@ function look(step) {
         createdAt: iso(74),
         author: me,
         pushes: { nodes: [push(me, 76)] },
-        reviews: { nodes: [{ author: priya, state: 'APPROVED', submittedAt: iso(40) }] },
+        reviews: { nodes: [{ author: priya, state: 'COMMENTED', submittedAt: iso(40) }] }, // a word: an approval alone is no move
       }),
       'acme/storefront#470': pr({
         state: 'MERGED',

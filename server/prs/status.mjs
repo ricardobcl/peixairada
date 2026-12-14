@@ -7,17 +7,19 @@ import { notifyPr, takeActs } from './acts.mjs';
 import { ciEvent, logEvents, loggedOf, noteRounds, prEvents, roundsOf } from './ledger.mjs';
 import { prMatch } from './mentions.mjs';
 import { forgetRef } from './refs.mjs';
+import { prFacts, prStep, reviewOf, threadsFor } from './step.mjs';
 import { loadTies, settleTie, TIES_STEP } from './ties.mjs';
 import {
   moveTurn,
   PR_FIELDS,
+  PR_MORE,
   prChecks,
   prPeople,
   prRefs,
-  prReview,
   prTurn,
   pruneTurns,
   setTurnsDirty,
+  THREAD_FIELDS,
   turnsDirty,
 } from './turn.mjs';
 import { schedulePush } from '../sse.mjs';
@@ -55,7 +57,7 @@ const PR_TTL_ERROR_MS = 60 * 60_000; // a PR we cannot see (private, deleted, no
 // the force-pushes since gone, no error said — and a call of twenty of the same PRs did not.
 const PR_BATCH = 20;
 
-export const prStatus = new Map(); // url -> { state, title, turn, people, checkedAt }
+export const prStatus = new Map(); // url -> { state, title, turn, step, review, merge, stack, people, checkedAt, … }
 const prQueue = new Set();
 
 let prTimer = null;
@@ -66,6 +68,13 @@ let prSplit = []; // halves of a batch GitHub refused as a whole, asked before t
 
 let prPause = 0;
 let prPauseUntil = 0; // gh failing as a whole (offline, rate-limited): the polls back off, 1 min doubling to 30
+
+let prMore = true; // PR_MORE asked for, until a GitHub that has not got its fields refuses a PR for it (2026-12-14)
+const thQueue = new Set(); // the PRs whose threads' second look is due (threadsDue)
+let thBusy = false;
+let thPauseUntil = 0; // that look failing as a whole: none for a while
+const TH_BATCH = 10;
+const TH_PAUSE_MS = 10 * 60_000;
 
 // ---- a merged PR's last answer, kept through a restart (2026-12-07) ----------------------------------------------------
 // prStatus is memory alone, so every boot asked GitHub again about every PR of every chat — two in three of them merged,
@@ -102,7 +111,7 @@ export function initPrStore(now = Date.now()) {
 /** One look's answer for a merged PR, kept — never at the poll's cost: a failure is logged. */
 function keepMerged(url, info) {
   if (!dbOpen() || info.state !== 'merged' || info.missing) return;
-  const { checkedAt, missing, ...kept } = info;
+  const { checkedAt, missing, facts, threads, ...kept } = info; // the step it kept says done: the facts under it go
 
   try {
     stmt(
@@ -180,7 +189,9 @@ export function queueSessionPrs(session) {
 
 /** What GitHub said of one PR: `found` is prTurn's answer, undefined for a PR it would not show us — `missing`, whose
  *  state and title are what was known before (2026-10-03: they were wiped, and the card's title fell back to Claude's
- *  over an SSO prompt or one field GitHub would not resolve), asked again an hour later. */
+ *  over an SSO prompt or one field GitHub would not resolve), asked again an hour later. `facts`: what the look said
+ *  that the PR's step is read from (prFacts, 2026-12-14) — its review, its merge state and its stack go to the page
+ *  with the step; a look with none keeps what was known. */
 export function setPrInfo(
   url,
   state,
@@ -194,6 +205,7 @@ export function setPrInfo(
   refs = null,
   updated = null,
   review = null,
+  facts = null,
 ) {
   const chats = [...sessions.values()].filter(session => session.prs.some(pr => pr.url === url));
 
@@ -214,17 +226,32 @@ export function setPrInfo(
 
   refs ??= known?.refs ?? null; // a PR we could not see keeps the branches we knew
   updated ??= known?.updated ?? null; // GitHub's updatedAt (2026-11-01): the card's matrix numbers the PR updated last
-  if (missing || !review) review = known?.review ?? null; // where its review stands (2026-11-23), kept through a look that could not see it
+  if (missing || !facts) facts = known?.facts ?? null;
+
+  // the threads' own look, while it is of the PR as it stands (2026-12-14): none left open needs none
+  const threads = !facts ? null : facts.threads.open - facts.threads.outdated > 0 ? (known?.threads ?? null) : null;
+
+  // where its review stands (2026-11-23), kept through a look that could not see it; a caller's own word for it stands
+  review = facts ? reviewOf(facts, threads) : missing || !review ? (known?.review ?? null) : review;
+  const step = facts ? prStep(facts, { waived: !!turn?.waived, threads }) : (known?.step ?? null);
+  const open = facts && (facts.state === 'open' || facts.state === 'draft');
+  const merge = open ? facts.merge : null;
+  const stack = facts ? facts.stack : (known?.stack ?? null);
 
   prStatus.set(url, {
     state,
     title,
     turn,
+    step,
     people,
     checks,
     refs,
     updated,
     review,
+    merge,
+    stack,
+    facts,
+    threads,
     checkedAt: now,
     missing,
     created: created ?? known?.created ?? null,
@@ -235,6 +262,7 @@ export function setPrInfo(
   const rounds = roundsOf(url);
   const logged = loggedOf(url);
   const said = JSON.stringify(review);
+  const stepped = JSON.stringify([step, merge, stack]);
   const same = JSON.stringify(turn);
   const faces = JSON.stringify(people);
   const branches = JSON.stringify(refs);
@@ -253,9 +281,13 @@ export function setPrInfo(
       JSON.stringify(pr.people ?? null) !== faces ||
       JSON.stringify(pr.refs ?? null) !== branches ||
       JSON.stringify(pr.rounds ?? null) !== rs ||
-      JSON.stringify(pr.review ?? null) !== said
+      JSON.stringify(pr.review ?? null) !== said ||
+      JSON.stringify([pr.step ?? null, pr.merge ?? null, pr.stack ?? null]) !== stepped
     ) {
       pr.review = review;
+      pr.step = step;
+      pr.merge = merge;
+      pr.stack = stack;
       pr.state = state;
       pr.title = title;
       pr.turn = turn;
@@ -305,7 +337,7 @@ function drainPrQueue() {
 
     // owner/repo/number came out of PR_RE, so they cannot break out of the query string
     parts.push(
-      `p${batch.length}: repository(owner: "${match[1]}", name: "${match[2]}") { pullRequest(number: ${match[3]}) { ${PR_FIELDS} } }`,
+      `p${batch.length}: repository(owner: "${match[1]}", name: "${match[2]}") { pullRequest(number: ${match[3]}) { ${PR_FIELDS}${prMore ? PR_MORE : ''} } }`,
     );
 
     batch.push(url);
@@ -349,7 +381,14 @@ function drainPrQueue() {
         );
 
         if (batch.length > 1) prSplit.unshift(batch.slice(0, batch.length >> 1), batch.slice(batch.length >> 1));
-        else setPrInfo(batch[0], null, null, undefined, Date.now(), undefined, true);
+        else if (prMore) {
+          // down to one PR and still refused: a GitHub that has not got what PR_MORE asks (an older server) — asked
+          // again without it, and so is every PR from here on (2026-12-14); its steps go by the review and the checks
+          console.error('[peixairada] pr status: asking without the merge state and the stack from here on');
+          prMore = false;
+          prSplit.unshift(batch);
+        } else setPrInfo(batch[0], null, null, undefined, Date.now(), undefined, true);
+
         return drainPrQueue();
       }
 
@@ -411,8 +450,11 @@ function drainPrQueue() {
           prChecks(pr),
           prRefs(pr),
           pr?.updatedAt || null,
-          prReview(pr),
+          null,
+          pr && me ? prFacts(pr, me, turn) : null,
         );
+
+        if (pr && me) threadsDue(url);
       });
 
       if (turnsDirty) {
@@ -422,6 +464,104 @@ function drainPrQueue() {
       }
 
       if (prQueue.size || prSplit.length) drainPrQueue();
+    },
+  );
+}
+
+// ---- …and which review threads wait on you (2026-12-14) -----------------------------------------------------------------
+// The look above says how many threads are open; whether one waits on you is who wrote in it last, a connection a
+// thread — ten points for twenty PRs where the rest costs one. So it is a look of its own (THREAD_FIELDS), and only
+// for an open PR you wrote, reviewed or are asked to review, with a thread neither resolved nor outdated, that GitHub
+// updated since the last such look (`threads.at`). What it answers is the step's too: a thread that waits on you is
+// a reply. A look that fails changes nothing, and is asked again when the PR next moves or is looked at.
+function threadsDue(url) {
+  const known = prStatus.get(url);
+  const facts = known?.facts;
+
+  if (!facts?.yours || known.missing || (facts.state !== 'open' && facts.state !== 'draft')) return;
+  if (facts.threads.open - facts.threads.outdated <= 0 || known.threads?.at === (known.updated || '')) return;
+  thQueue.add(url);
+  setTimeout(drainThreads, 0);
+}
+
+function drainThreads() {
+  if (thBusy || !thQueue.size) return;
+  if (Date.now() < thPauseUntil) return void thQueue.clear();
+  const bin = ghBin();
+
+  if (!bin) return void thQueue.clear();
+
+  const batch = [...thQueue].slice(0, TH_BATCH).filter(url => prMatch(url));
+
+  for (const url of [...thQueue].slice(0, TH_BATCH)) thQueue.delete(url);
+  if (!batch.length) return drainThreads();
+
+  // each PR's updatedAt as it stands now: the look is of that PR, and one that moved meanwhile is due another
+  const at = new Map(batch.map(url => [url, prStatus.get(url)?.updated || '']));
+
+  const parts = batch.map((url, index) => {
+    const match = prMatch(url);
+
+    return `p${index}: repository(owner: "${match[1]}", name: "${match[2]}") { pullRequest(number: ${match[3]}) { ${THREAD_FIELDS} } }`;
+  });
+
+  thBusy = true;
+
+  execFile(
+    bin,
+    ['api', 'graphql', '-f', `query={viewer { login } ${parts.join(' ')}}`],
+    { timeout: 30_000, maxBuffer: 8e6 },
+    (err, stdout) => {
+      thBusy = false;
+      let data = null;
+
+      try {
+        data = JSON.parse(stdout || '{}').data;
+      } catch {
+        // not JSON: gh failed before GitHub answered — nothing learned
+      }
+
+      const me = data?.viewer?.login;
+
+      if (!me) {
+        console.error(
+          `[peixairada] pr threads: ${String(err?.message || 'no data')
+            .split('\n')[0]
+            .slice(0, 200)}`,
+        );
+
+        thPauseUntil = Date.now() + TH_PAUSE_MS;
+        thQueue.clear();
+        return;
+      }
+
+      batch.forEach((url, index) => {
+        const pr = data?.[`p${index}`]?.pullRequest;
+        const known = prStatus.get(url);
+
+        if (!pr || !me || !known?.facts) return;
+
+        const threads = { at: at.get(url), ...threadsFor(pr.reviewThreads?.nodes, me, pr.author?.login === me) };
+
+        if (JSON.stringify(known.threads ?? null) === JSON.stringify(threads)) return;
+
+        const step = prStep(known.facts, { waived: !!known.turn?.waived, threads });
+        const review = reviewOf(known.facts, threads);
+
+        prStatus.set(url, { ...known, threads, step, review });
+
+        for (const session of sessions.values()) {
+          const mine = session.prs.find(entry => entry.url === url);
+
+          if (mine) {
+            mine.step = step;
+            mine.review = review;
+            schedulePush(session);
+          }
+        }
+      });
+
+      if (thQueue.size) drainThreads();
     },
   );
 }

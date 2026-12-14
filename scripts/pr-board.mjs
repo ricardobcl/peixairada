@@ -2,7 +2,9 @@
 // the fake gh answering from a file the scenario may rewrite.
 //   · `ledger` — "Split the ledger out of billing": opened fifteen PRs over two days (`gh pr create`), a stack of five
 //     in billing-api (#101 merged, #102 approved and green, #103 changes asked, #104 failing, #105 a draft), four in
-//     billing-web, two in the sdk, reviewed kenji's infra#91 and opened infra#93, then pushed to #103.
+//     billing-web, two in the sdk, reviewed kenji's infra#91 and opened infra#93, then pushed to #103. By next step:
+//     reply #57 and #103 (a comment after your last word, two threads waiting each), fix #104 and #108 (checks), review
+//     infra#91 (pushed since yours), merge #102 and sdk#12, a draft #105, seven done.
 //   · `emails` — "Invoice emails": named billing-web#57 and billing-api#103 in one prompt, opened billing-web#60.
 //   · `status` — "Monday status for the team": Claude's report listing nine of the ledger chat's PRs.
 // `prBoard()` writes the chats and the PRs and hands back the scenario's `meta`, the chats' ids and folders, `url`
@@ -204,7 +206,14 @@ export function prBoard({ prefs = {}, env = {} } = {}) {
   });
 
   const ci = state => ({ commits: { nodes: [{ commit: { statusCheckRollup: { state } } }] } });
-  const threads = (...resolved) => ({ reviewThreads: { nodes: resolved.map(isResolved => ({ isResolved })) } });
+
+  // a PR's review threads, the fake gh's own way of saying them: who began each and who wrote last, resolved or not
+  const thread = (first, last = first, more = {}) => ({ first, last, ...more });
+  const done = first => thread(first, first, { resolved: true });
+
+  // what stands between it and its merge, and its place in GitHub's own stack
+  const merge = (mergeStateStatus, mergeable = 'MERGEABLE') => ({ mergeStateStatus, mergeable });
+  const layer = position => ({ stack: { number: 102, size: 4 }, stackEntry: { position } });
 
   const push = (who, min) => ({
     __typename: 'PullRequestCommit',
@@ -254,7 +263,9 @@ export function prBoard({ prefs = {}, env = {} } = {}) {
       updatedAt: iso(300),
       reviewDecision: 'APPROVED',
       ...ci('SUCCESS'),
-      ...threads(true, true, true),
+      ...merge('CLEAN'),
+      ...layer(1),
+      threads: [done('mara'), done('mara'), done('mara')],
       pushes: { nodes: [push(me, 2851), push(me, 900)] },
       reviews: { nodes: [review(mara, 'COMMENTED', 1200), review(mara, 'APPROVED', 300)] },
       comments: { nodes: [{ author: me, createdAt: iso(800) }] },
@@ -268,7 +279,9 @@ export function prBoard({ prefs = {}, env = {} } = {}) {
       updatedAt: iso(40),
       reviewDecision: 'CHANGES_REQUESTED',
       ...ci('SUCCESS'),
-      ...threads(false, false, false, true, true),
+      ...merge('BLOCKED'),
+      ...layer(2),
+      threads: [thread('mara'), thread('mara'), thread('mara', 'me'), done('mara'), done('mara')],
       pushes: { nodes: [push(me, 2841), push(me, 70)] },
       reviews: { nodes: [review(mara, 'CHANGES_REQUESTED', 120), review(mara, 'COMMENTED', 40)] },
     }),
@@ -281,6 +294,8 @@ export function prBoard({ prefs = {}, env = {} } = {}) {
       updatedAt: iso(2000),
       reviewDecision: 'REVIEW_REQUIRED',
       ...ci('FAILURE'),
+      ...merge('BLOCKED'),
+      ...layer(3),
       reviewRequests: { nodes: [{ requestedReviewer: { login: 'priya' } }] },
       asks: { nodes: [{ createdAt: iso(2389), requestedReviewer: { __typename: 'User', login: 'priya' } }] },
       pushes: { nodes: [push(me, 2391)] },
@@ -294,6 +309,8 @@ export function prBoard({ prefs = {}, env = {} } = {}) {
       createdAt: iso(2380),
       updatedAt: iso(2370),
       ...ci('PENDING'),
+      ...merge('DRAFT'),
+      ...layer(4),
       pushes: { nodes: [push(me, 2381)] },
     }),
     'acme/billing-api#108': pr({
@@ -305,7 +322,8 @@ export function prBoard({ prefs = {}, env = {} } = {}) {
       updatedAt: iso(200),
       reviewDecision: 'APPROVED',
       ...ci('FAILURE'),
-      ...threads(true),
+      ...merge('UNSTABLE'),
+      threads: [done('joel')],
       reviews: { nodes: [review(joel, 'APPROVED', 200)] },
       pushes: { nodes: [push(me, 591)] },
     }),
@@ -346,7 +364,8 @@ export function prBoard({ prefs = {}, env = {} } = {}) {
       updatedAt: iso(25),
       reviewDecision: 'REVIEW_REQUIRED',
       ...ci('SUCCESS'),
-      ...threads(false, false, true),
+      ...merge('BLOCKED'),
+      threads: [thread('joel'), thread('joel'), done('joel')],
       pushes: { nodes: [push(me, 1981)] },
       reviews: { nodes: [review(joel, 'COMMENTED', 700)] },
       comments: {
@@ -373,6 +392,7 @@ export function prBoard({ prefs = {}, env = {} } = {}) {
       updatedAt: iso(240),
       reviewDecision: 'REVIEW_REQUIRED',
       ...ci('PENDING'),
+      ...merge('BLOCKED'),
       pushes: { nodes: [push(me, 251)] },
     }),
     'acme/infra#91': pr({
@@ -386,7 +406,8 @@ export function prBoard({ prefs = {}, env = {} } = {}) {
       headRefOid: 'B',
       reviewDecision: 'CHANGES_REQUESTED',
       ...ci('SUCCESS'),
-      ...threads(false, true),
+      ...merge('BLOCKED'),
+      threads: [thread('me', 'me'), done('me')],
       viewerLatestReview: { submittedAt: iso(1490), commit: { oid: 'A' } },
       reviews: { nodes: [review(me, 'CHANGES_REQUESTED', 1490), review(priya, 'APPROVED', 1400)] },
       pushes: { nodes: [push(kenji, 1650), push(kenji, 150)] },
@@ -409,7 +430,8 @@ export function prBoard({ prefs = {}, env = {} } = {}) {
       updatedAt: iso(500),
       reviewDecision: 'APPROVED',
       ...ci('SUCCESS'),
-      ...threads(true, true),
+      ...merge('CLEAN'),
+      threads: [done('priya'), done('priya')],
       reviews: { nodes: [review(priya, 'APPROVED', 500)] },
       pushes: { nodes: [push(me, 1091)] },
     }),
@@ -426,7 +448,7 @@ export function prBoard({ prefs = {}, env = {} } = {}) {
 
   /** The PRs as GitHub has them now: `change(prs, kit)` edits them first. */
   const write = change => {
-    change?.(prs, { iso, review, push, ci, threads, people: PEOPLE });
+    change?.(prs, { iso, review, push, ci, thread, merge, people: PEOPLE });
     writeFileSync(file, JSON.stringify(prs));
   };
 

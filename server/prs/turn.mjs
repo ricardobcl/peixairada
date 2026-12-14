@@ -1,6 +1,7 @@
 // Whose move a PR is (prTurn, 2026-09-28), the people with a hand in it, and a round let go.
 import { isoS, LOG_KEEP_MS, logBoard, loggedOf, openRound, roundsOf } from './ledger.mjs';
 import { prStatus } from './status.mjs';
+import { prStep } from './step.mjs';
 import { schedulePush } from '../sse.mjs';
 import { forgotten, indexing, prLogs, prTurns, sessions } from '../state.mjs';
 
@@ -18,7 +19,7 @@ export const PR_FIELDS =
   `title state isDraft createdAt updatedAt headRefOid author { ${WHO} }` + // updatedAt (2026-11-01): a scalar, the card's matrix
   ' headRefName baseRefName baseRefOid isCrossRepository headRepository { nameWithOwner }' + // where its branch is (2026-10-13): scalars, no cost
   ' viewerLatestReview { submittedAt commit { oid } }' +
-  ' reviewRequests(first: 20) { nodes { requestedReviewer { ... on User { login } } } }' +
+  ' reviewRequests(first: 20) { nodes { requestedReviewer { ... on User { login } ... on Team { slug } } } }' +
   ` reviews(last: ${WINDOWS.reviews}) { nodes { author { ${WHO} } state submittedAt url } }` +
   ` comments(last: ${WINDOWS.comments}) { nodes { author { ${WHO} } createdAt url } }` +
   ` pushes: timelineItems(last: ${WINDOWS.pushes}, itemTypes: [PULL_REQUEST_COMMIT, HEAD_REF_FORCE_PUSHED_EVENT]) { nodes { __typename` +
@@ -30,23 +31,25 @@ export const PR_FIELDS =
   ` ... on MergedEvent { createdAt url ${ACTOR} } ... on ClosedEvent { createdAt url ${ACTOR} } ... on ReopenedEvent { createdAt ${ACTOR} }` +
   ` ... on ReadyForReviewEvent { createdAt url ${ACTOR} } } }` +
   ' commits(last: 1) { nodes { commit { statusCheckRollup { state } } } }' + // CI on the head (2026-10-09): the rollup alone, a point's worth
-  ' reviewDecision reviewThreads(last: 50) { nodes { isResolved } }'; // where its review stands (2026-11-23): the decision, the threads left open
+  ' reviewDecision reviewThreads(last: 50) { nodes { isResolved isOutdated } }'; // where its review stands (2026-11-23): the decision, the threads left open — and whose code has moved (2026-12-14)
+
+// What stands between a PR and its merge (2026-12-14, step.mjs): whether GitHub would merge it and why not, the merge
+// queue, auto-merge, and GitHub's own stack. Scalars and two small objects: twenty PRs still cost a point (measured
+// with rateLimit's dry run). Apart from PR_FIELDS, since a GitHub that has not got one of them refuses the whole
+// query: the look then goes without (prMore, status.mjs).
+export const PR_MORE =
+  ' mergeable mergeStateStatus isInMergeQueue autoMergeRequest { enabledAt } stack { number size } stackEntry { position }';
+
+// Who wrote first and last in each review thread (2026-12-14): what says a thread waits on you. A connection a thread,
+// ten points for twenty PRs — so a look of its own, only for a PR of yours with open threads that GitHub updated since
+// the last one (threadsDue, status.mjs).
+export const THREAD_FIELDS =
+  'author { login } reviewThreads(last: 50) { nodes { isResolved isOutdated' +
+  ' first: comments(first: 1) { nodes { author { login } } } last: comments(last: 1) { nodes { author { login } } } } }';
 /** The head commit's checks as the chat header says them: pass · fail · pending, or null for none (2026-10-09). */
 const CHECKS = { SUCCESS: 'pass', FAILURE: 'fail', ERROR: 'fail', PENDING: 'pending', EXPECTED: 'pending' };
 
 export const prChecks = pr => CHECKS[pr?.commits?.nodes?.[0]?.commit?.statusCheckRollup?.state] ?? null;
-/** Where a PR's review stands (pure; 2026-11-23): GitHub's decision (approved · changes · required), the review threads
- *  not resolved, the reviews asked and not given. Null for no answer. */
-const DECISIONS = { APPROVED: 'approved', CHANGES_REQUESTED: 'changes', REVIEW_REQUIRED: 'required' };
-
-export const prReview = pr =>
-  pr
-    ? {
-        decision: DECISIONS[pr.reviewDecision] ?? null,
-        open: (pr.reviewThreads?.nodes || []).filter(thread => thread && !thread.isResolved).length,
-        asked: (pr.reviewRequests?.nodes || []).filter(request => request?.requestedReviewer).length,
-      }
-    : null;
 /** A PR's branches as the changes tab and the editor want them (2026-10-13): its head's name and commit, its base's,
  *  and whether the head lives in a fork — whose branch name means nothing in this checkout. Null for no answer. */
 export const prRefs = pr =>
@@ -77,6 +80,9 @@ const names = ws => [...new Set(ws.map(word => word.by.login))].join(', ');
  *    force-push — anyone's but yours, and not after you approved), when someone else writes after your last word (a
  *    comment, a review, a reply in a thread: every reply is a review), or when your review is asked for again.
  *  · Your own, when someone else writes, or pushes to it, after your last word — your comments, reviews and pushes.
+ * An approval is no word that waits on yours (2026-12-14): approved and green the PR is ready to merge, red it is yours
+ * to fix — its step's to say (step.mjs), no move, no alert, no chat un-ticked. `r` is why it is your move, for the
+ * step: who pushed, who asked for changes, how many comments and whose, your review asked again.
  * Bots are nobody. `key` names what came round, so another push or reply is a new move; `at` is GitHub's time for the
  * newest of it; `last` the newest thing on the PR at all, whoever did it (what PR_WATCH goes by). `said` is your last
  * word, and `before` the last the board knew (2026-10-14): a comment of yours twenty comments back is out of the
@@ -123,7 +129,10 @@ export function prTurn(pr, me, before = '') {
     newest([said, pr.createdAt, ...words.map(word => word.at), ...pushes.map(entry => entry.at), ...asks]) || null;
 
   if (!said) return null;
-  const theirs = words.filter(word => !isBot(word.by) && word.by.login !== me && word.at > said);
+
+  const theirs = words.filter(
+    word => !isBot(word.by) && word.by.login !== me && word.at > said && word.state !== 'APPROVED',
+  );
 
   // a push after you approved is the author getting on with it — unless GitHub dismissed the approval for it
   const verdict = words
@@ -162,6 +171,7 @@ export function prTurn(pr, me, before = '') {
       last,
       said,
       key: 'them',
+      r: {},
     };
   }
 
@@ -169,12 +179,9 @@ export function prTurn(pr, me, before = '') {
 
   if (pushed) why.push(mine ? `${push.by} pushed` : 'pushed since your review');
 
-  const approved = theirs.filter(word => word.state === 'APPROVED');
   const asked = theirs.filter(word => word.state === 'CHANGES_REQUESTED');
+  const talk = theirs.filter(word => word.state !== 'CHANGES_REQUESTED');
 
-  const talk = theirs.filter(word => word.state !== 'APPROVED' && word.state !== 'CHANGES_REQUESTED');
-
-  if (approved.length) why.push(`approved by ${names(approved)}`);
   if (asked.length) why.push(`changes asked by ${names(asked)}`);
   if (talk.length) why.push(`${talk.length} comment${talk.length === 1 ? '' : 's'} from ${names(talk)}`);
   if (again) why.push('your review asked for again');
@@ -188,6 +195,13 @@ export function prTurn(pr, me, before = '') {
     last,
     said,
     key: [pushed ? pr.headRefOid : '', heard, again ? askedAt || 'asked' : ''].join('|'),
+    r: {
+      pushed: pushed ? push.by : null,
+      changes: [...new Set(asked.map(word => word.by.login))],
+      talk: talk.length,
+      talkBy: [...new Set(talk.map(word => word.by.login))],
+      again,
+    },
   };
 }
 
@@ -344,7 +358,7 @@ export function moveTurn(url, found, now = Date.now()) {
     turnsDirty = true;
   } // your last word, for prTurn's next look
 
-  const { key, said, ...turn } = found;
+  const { key, said, r, ...turn } = found; // the key, your last word and the step's reasons stay here
   const shown = { ...turn, movedAt: rec.at };
 
   return {
@@ -371,8 +385,9 @@ export function waiveTurn(url) {
   if (!rec || !known?.turn?.you) return false;
   rec.waived = rec.key;
   const turn = waivedTurn(known.turn);
+  const step = known.facts ? prStep(known.facts, { waived: true, threads: known.threads }) : (known.step ?? null); // no reply, no review: what else GitHub says of it stands
 
-  prStatus.set(url, { ...known, turn });
+  prStatus.set(url, { ...known, turn, step });
   const open = openRound(url);
 
   if (open) open.let = isoS(Date.now());
@@ -383,6 +398,7 @@ export function waiveTurn(url) {
 
     if (pr) {
       pr.turn = turn;
+      pr.step = step;
       pr.rounds = roundsOf(url);
       pr.logged = loggedOf(url);
       schedulePush(session);
@@ -403,8 +419,9 @@ export function unwaiveTurn(url) {
 
   const { waived, ...was } = known.turn;
   const turn = { ...was, you: true };
+  const step = known.facts ? prStep(known.facts, { threads: known.threads }) : (known.step ?? null);
 
-  prStatus.set(url, { ...known, turn });
+  prStatus.set(url, { ...known, turn, step });
   const open = openRound(url);
 
   if (open) delete open.let;
@@ -415,6 +432,7 @@ export function unwaiveTurn(url) {
 
     if (pr) {
       pr.turn = turn;
+      pr.step = step;
       pr.rounds = roundsOf(url);
       pr.logged = loggedOf(url);
       schedulePush(session);

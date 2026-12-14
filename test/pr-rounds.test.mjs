@@ -234,9 +234,9 @@ test('a round let go ends when the next move comes; one whose reason went ends a
   const look = (overrides, hour, minute = 0) =>
     setPrInfo(url, 'open', 'PR', prTurn(mine(overrides), 'me', prTurns[url]?.said), at(hour, minute));
 
-  const approved = { reviews: { nodes: [{ author: user('priya'), state: 'APPROVED', submittedAt: isoAt(9) }] } };
+  const hers = { reviews: { nodes: [{ author: user('priya'), state: 'COMMENTED', submittedAt: isoAt(9) }] } }; // priya's word: an approval alone is no move (2026-12-14)
 
-  look(approved, 9, 5);
+  look(hers, 9, 5);
   assert.equal(waiveTurn(url), true);
   assert.ok(session.prs[0].rounds[0].let, 'the round says when it was let go');
 
@@ -246,12 +246,12 @@ test('a round let go ends when the next move comes; one whose reason went ends a
     'and the ledger, that it was',
   );
 
-  look(approved, 9, 30);
+  look(hers, 9, 30);
   assert.equal(session.prs[0].rounds.length, 1, 'the same round on the next look');
 
   const more = {
     reviews: {
-      nodes: [...approved.reviews.nodes, { author: user('kenji'), state: 'COMMENTED', submittedAt: isoAt(10) }],
+      nodes: [...hers.reviews.nodes, { author: user('kenji'), state: 'COMMENTED', submittedAt: isoAt(10) }],
     },
   };
 

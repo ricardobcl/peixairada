@@ -167,6 +167,9 @@ export function notePr(session, url, ts, by, ref = null) {
       refs: status?.refs ?? null,
       updated: status?.updated ?? null,
       review: status?.review ?? null,
+      step: status?.step ?? null,
+      merge: status?.merge ?? null,
+      stack: status?.stack ?? null,
       rounds: roundsOf(clean),
       logged: loggedOf(clean),
     });

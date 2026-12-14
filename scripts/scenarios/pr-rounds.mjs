@@ -1,5 +1,6 @@
 // A chat's PRs and their rounds (2026-10-15). GitHub is the fake gh, answering from a file the scenario rewrites: two
-// PRs of yours in one chat — #12, ana commented: your move; #13, priya approved: your move. What this checks: each PR's
+// PRs of yours in one chat — #12, ana commented: your move; #13, priya reviewed with a word: your move (an approval
+// alone is none, 2026-12-14). What this checks: each PR's
 // row under the header says its round (since when, unanswered) with Let go and Ask Claude; Let go on #13 lets that one
 // go alone — #12 stays at your move — and Undo takes it back; your word on #12 closes its round: the row says answered,
 // and with nothing left at your move the card says "answered" in the move line's place and marks each PR in play; the
@@ -50,7 +51,7 @@ function write(comments12) {
     JSON.stringify({
       'acme/repo-a#12': mine('Retry declined card payments', { comments: { nodes: comments12 } }),
       'acme/repo-a#13': mine('Email a receipt', {
-        reviews: { nodes: [{ author: user('priya'), state: 'APPROVED', submittedAt: TIMES.priya }] },
+        reviews: { nodes: [{ author: user('priya'), state: 'COMMENTED', submittedAt: TIMES.priya }] },
       }),
     }),
   );
@@ -120,7 +121,7 @@ export default async function (ctx) {
   await press('#prlist .prround[data-url$="/pull/13"] [data-pract="letgo"]');
   await ctx.waitFor(`${row(13)}?.dataset.k === 'let'`, { what: '#13 let go' });
   ctx.assert.equal((await rowSays(12)).k, 'you', '#12 still at your move');
-  ctx.assert.match((await rowSays(13)).say, /^approved by priya · let go .+, nothing since$/);
+  ctx.assert.match((await rowSays(13)).say, /^1 comment from priya · let go .+, nothing since$/);
   await press('#prlist .prround[data-url$="/pull/13"] [data-pract="undo"]');
   await ctx.waitFor(`${row(13)}?.dataset.k === 'you'`, { what: '#13 your move again' });
   await press('#prlist .prround[data-url$="/pull/13"] [data-pract="letgo"]');
@@ -172,7 +173,7 @@ export default async function (ctx) {
 
   ctx.assert.deepEqual(
     out.pop.rows,
-    ['ok #12 you answered', 'let #13 approved by priya'],
+    ['ok #12 you answered', 'let #13 1 comment from priya'],
     "the matrix's order, each its round in words",
   );
 
