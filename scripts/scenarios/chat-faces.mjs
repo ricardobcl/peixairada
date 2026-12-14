@@ -182,10 +182,10 @@ export default async function (ctx) {
     await open(three.id);
     ctx.assert.equal((await ctx.evaluate(people))[0], '@zoe');
 
-    ctx.assert.equal(
-      await ctx.evaluate(`[...document.querySelectorAll('#lkTop .lkl')].map(label => label.textContent).join()`),
-      'People',
-      'no Recent: only faces were picked',
+    // the title's own row comes from the server, after the popover: waited for, or the rows are read before or after it
+    await ctx.waitFor(
+      `[...document.querySelectorAll('#lkTop .lkl')].map(label => label.textContent).join() === 'For this title,People'`,
+      { what: "the title's row and People, no Recent: only faces were picked" },
     );
 
     // 6 · an emoji takes a face's place, the face gone with it
