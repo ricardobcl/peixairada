@@ -117,12 +117,13 @@ export default async function (ctx) {
 
     // the sea: a band round the horizon, as wide as the column, with a boat for the chat at work
     out.sea = await ctx.evaluate(
-      `(cv => ({ ratio: cv.width / cv.height, wide: cv.getBoundingClientRect().width / document.querySelector('#log').clientWidth, board: window.peix.sea().board }))(document.querySelector('#home .hsea'))`,
+      `(cv => ({ ratio: cv.width / cv.height, wide: cv.getBoundingClientRect().width / document.querySelector('#log').clientWidth, board: window.peix.sea().board, hint: cv.title || getComputedStyle(cv).cursor }))(document.querySelector('#home .hsea'))`,
     );
 
     ctx.assert.equal(out.sea.ratio, 5, 'two hundred cells by forty');
     ctx.assert.ok(out.sea.wide > 0.95, `the band spans the column: ${out.sea.wide}`);
     ctx.assert.deepEqual(out.sea.board, { boats: 1, buoys: 0 });
+    ctx.assert.equal(out.sea.hint, 'auto', 'nothing says a click makes the fish leap');
     await ctx.settle();
     await ctx.shot('home');
 
