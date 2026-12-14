@@ -1,13 +1,13 @@
 // Pinned (2026-11-24, round XXX; Top priority till 2026-11-25). What this checks, on compact cards at same height (the
-// owner's board): no switch, a board saved with it off too, and no section while none is pinned; a card held brings
-// it up empty, a place to drop, gone again when the card is let go elsewhere; dropped there, a right-click, ⌥⌘I and a
-// card's pin put chats in it, each place said to a reader and no number pushing a title out of line (2026-12-14); the
-// pin, the moon and the ✓ 2 px apart under the pointer; ⌥⌘⇧↑ and the menu's rows move one, each move said to a reader;
-// a reply in one moves nothing in it, while the same reply outside it climbs its lane; a drag between two of its cards
-// places, onto a card's middle it folds, as anywhere; a chat ticked in it stays, dimmed, and Clear done takes it out;
-// ⌥⌘U is the section alone, the list bar's chip saying so, its × the way back; a reload keeps it. The head reads as a
-// lane's, its count by its name; on the narrowest list, with a chat asking, one clauding and one ticked, its tally gives
-// way and Clear done stays whole (2026-12-14).
+// owner's board): no switch, a board saved with it off too, and no section while none is pinned; a card held brings it
+// up empty, a place to drop, gone again when the card is let go elsewhere; dropped there, a right-click, ⌥⌘I and a
+// card's pin put chats in it, each place said to a reader and no number pushing a title out of line, the properties
+// saying where and moving it (2026-12-14); the pin, the moon and the ✓ 2 px apart under the pointer; ⌥⌘⇧↑ and the
+// menu's rows move one, each move said to a reader; a reply in one moves nothing in it, while the same reply outside it
+// climbs its lane; a drag between two of its cards places, onto a card's middle it folds, as anywhere; a chat ticked in
+// it stays, dimmed, and Clear done takes it out; ⌥⌘U is the section alone, the list bar's chip saying so, its × the way
+// back; a reload keeps it. The head reads as a lane's, its count by its name; on the narrowest list, with a chat
+// asking, one clauding and one ticked, its tally gives way and Clear done stays whole (2026-12-14).
 import { spawn } from 'node:child_process';
 import { appendFileSync, realpathSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -193,8 +193,18 @@ export default async function (ctx) {
   await until(order, [notes], 'again, unpinned');
   await mouse('mouseMoved', 5, 5, 0);
 
-  // ---- ⌥⌘I on the open chat ----
+  // ---- ⌥⌘I on the open chat, its properties saying so ----
+  const pinProp = () => ctx.evaluate(`document.querySelector('#props [data-val="pin"]')?.textContent`);
+
+  const propsMenu = async () => {
+    await ctx.evaluate(`document.querySelector('#props [data-val="pin"]').click()`);
+    await ctx.waitFor(row('/^Unpin|^Pin/'), { what: 'the pin’s menu in the properties' });
+    return ctx.evaluate(`[...document.querySelectorAll('#ctxm button')].map(b => b.textContent)`);
+  };
+
   await ctx.openChat(copy);
+  await ctx.waitFor(`document.querySelector('#props [data-val="pin"]')`, { what: 'the properties' });
+  ctx.assert.equal(await pinProp(), 'Not pinned', 'the properties say it is not pinned');
   await ctx.key('KeyI');
   await until(order, [notes, copy], '⌥⌘I put the open chat in, at the end');
 
@@ -220,6 +230,37 @@ export default async function (ctx) {
   await until(order, [copy, notes], 'a place up');
   out.said = await ctx.evaluate(`document.querySelector('#prioSay').textContent`);
   ctx.assert.equal(out.said, 'Checkout copy for 4.2, pinned, 1 of 2', 'the move said');
+  await until(pinProp, 'Pinned · 1st of 2', 'the properties say where');
+
+  // ---- the properties' pin: the card's rows, a move there; the Status menu has no pin of its own ----
+  out.propsMenu = await propsMenu();
+
+  ctx.assert.match(
+    out.propsMenu.join('|'),
+    /^Unpin.*\|Move up.*\|Move down.*\|To the top.*\|To the bottom/,
+    'the card’s rows',
+  );
+
+  await ctx.evaluate(`${row('/^Move down/')}.click()`);
+  await until(order, [notes, copy], 'moved down from the properties');
+  await until(pinProp, 'Pinned · 2nd of 2', 'and they say so');
+  await propsMenu();
+  await ctx.evaluate(`${row('/^Move up/')}.click()`);
+  await until(order, [copy, notes], 'and up again');
+
+  await ctx.shot(
+    'props',
+    await ctx
+      .evaluate(
+        `JSON.stringify((r => ({ x: r.x, y: r.y, width: r.width, height: 260 }))(document.querySelector('#props').getBoundingClientRect()))`,
+      )
+      .then(JSON.parse),
+  );
+
+  await ctx.evaluate(`document.querySelector('#props [data-val="status"]').click()`);
+  await ctx.waitFor(row('/^Snooze/'), { what: 'the status menu' });
+  ctx.assert.equal(await ctx.evaluate(`!!${row('/^(Pin|Unpin)/')}`), false, 'no pin in the Status menu');
+  await ctx.evaluate(`document.querySelector('#ctxm').close()`);
 
   // ---- a reply moves nothing in it; the same reply outside climbs its lane ----
   const land = (cid, file) =>

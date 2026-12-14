@@ -247,6 +247,8 @@ the repo.
 
 ## Standing decisions
 
+- (2026-12-14) The properties say whether a chat is pinned, and where, in a row of its own whose menu is the card's pin
+  rows; the Status menu has no pin.
 - (2026-12-14) Pinned has no switch: shown only when something is pinned, Display's *The pin* hiding only the card's
   hover control; a ticked pinned chat stays in its slot until Clear done.
 - (2026-12-13) A drawer whose GPU context is lost for good is drawn as text and tried on the GPU again by its next attach

@@ -1,5 +1,5 @@
 // ---- the properties (2026-12-12): the open chat's facts in a column at its right ------------------------------------
-// #props: state, project, folder, branch, model, where it runs and its times; its checklist; its PRs with their checks,
+// #props: state, whether it is pinned and where, project, folder, branch, model, where it runs and its times; its checklist; its PRs with their checks,
 // whose move and their round; tickets, agents, the skills it used and what runs behind the turn — from the summary,
 // by drawProps (from drawSides, rail.js). A row that opens something says so in data-open (openExternal); a value that
 // can change is a button with its own menu (data-val, propsMenu), the context menu's rows. The rail's last switch, or
@@ -32,6 +32,16 @@ const gpRow = (label, value, title = '') =>
 const gpVal = (key, label, said, html, tip) =>
   `<button type="button" class="gpv" data-val="${key}" title="${esc(tip)}" aria-label="${esc(`${label}: ${said}`)}" aria-haspopup="menu">${html}</button>`;
 
+/** Whether the chat is pinned, and its place among the pinned in view, in words (2026-12-14). */
+function pinSaid(session) {
+  if (!inPrio(session)) return 'Not pinned';
+  if (asleep(session)) return 'Pinned · snoozed, its place kept';
+  const list = secList();
+  const at = list.indexOf(session);
+
+  return at < 0 ? 'Pinned' : `Pinned · ${ordinal(at + 1)} of ${list.length}`;
+}
+
 /** @param {string} label @param {number | string} [count] @param {string} [more] */
 const gpHead = (label, count = 0, more = '') => `<h3>${label}${count ? `<i>${count}</i>` : ''}${more}</h3>`;
 
@@ -47,10 +57,12 @@ function propsHtml(session) {
   const folder = (session.cwd || '').split('/').filter(Boolean).slice(-2).join('/');
 
   const runs = session.alive ? (session.terminal ? 'in a drawer here' : 'outside the board') : 'not running';
+  const pin = pinSaid(session);
 
   return `<header><b>Properties</b><button type="button" data-act="hide" title="Hide the properties" aria-label="Hide the properties">${ICON.close}</button></header>
     <dl>
-      ${gpRow('Status', gpVal('status', 'Status', LANES[rank]?.[0] || rank, `<i class="gpst" data-rank="${esc(rank)}"></i>${esc(LANES[rank]?.[0] || rank)}`, 'Done, snooze, pin, mute'))}
+      ${gpRow('Status', gpVal('status', 'Status', LANES[rank]?.[0] || rank, `<i class="gpst" data-rank="${esc(rank)}"></i>${esc(LANES[rank]?.[0] || rank)}`, 'Done, snooze, mute'))}
+      ${gpRow('Pin', gpVal('pin', 'Pin', pin, `<i class="gppin${inPrio(session) ? ' on' : ''}">${ICON.prio}</i>${esc(pin)}`, 'Pin or unpin it, or move it among the pinned · ⌥⌘I'))}
       ${gpRow('Project', gpVal('project', 'Project', session.project || '', `<i class="gppj" style="${repoStyle(color)}"></i>${esc(session.project || '')}`, 'Show only this project’s chats, or every project’s; pin it'))}
       ${gpRow('Folder', gpVal('folder', 'Folder', folder, esc(folder), session.cwd || ''))}
       ${gpRow('Branch', branch && branch !== 'HEAD' ? gpVal('branch', 'Branch', branch, esc(branch), 'Its changes, or copy the name') : '')}
@@ -168,13 +180,13 @@ function propsMenu(key, session, anchor) {
       asking(session)
         ? { t: 'Snooze…', sub: 'it is asking you — a question wakes a snooze', off: true }
         : { t: asleep(session) ? 'Snoozed — change it…' : 'Snooze…', n: '⌥⌘S', fn: () => snoozeMenu(session, ...at) },
-      { t: inPrio(session) ? 'Unpin' : 'Pin', n: '⌥⌘I', fn: () => prioPut(session, !inPrio(session), null, card) },
       {
         t: session.muted ? 'Unmute' : 'Mute',
         sub: 'no banner, sound or count',
         fn: () => setMuted(session.id, !session.muted),
       },
     ],
+    pin: () => prioRows(session, card).filter((row, index) => index || !row.hr), // the card's, its rule off the top
     project: () => [
       mine && prefs.project !== mine.key
         ? { t: `Only ${mine.name}`, sub: 'narrow the list to it', fn: () => selectProject(mine.key) }

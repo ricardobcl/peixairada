@@ -216,12 +216,13 @@ skill. The book on the rail opens the tab you used last.
   in view; **Save view**, which keeps the chips under a name as a button on the rail; **Display**, how a chat is drawn
   — the card size, *Same height*, *Its words on one line*, *Larger when a chat needs you*, and which parts a card
   shows; and **＋**, a new chat in the project in view (⌥⌘N).
-- 📋 **The properties** — a column at the open chat's right: its status, project, folder, branch, model, where it runs,
-  when it started and its last word; its checklist; its PRs with their checks, whose move and the round; its tickets,
-  agents, the skills it used and what runs behind the turn. Status, Project, Folder, Branch and Runs are menus: done,
-  snooze, pin, mute; this project alone or every one, pin the project, another; the folder in your editor, a zsh
-  there, its path copied; the branch's changes, its name copied; the drawer, a take-over or a resume (⌥⌘C). The rail's
-  switch or its × puts the column away.
+- 📋 **The properties** — a column at the open chat's right: its status, whether it is pinned and its place
+  (*Pinned · 2nd of 4*), project, folder, branch, model, where it runs, when it started and its last word; its
+  checklist; its PRs with their checks, whose move and the round; its tickets, agents, the skills it used and what runs
+  behind the turn. Status, Pin, Project, Folder, Branch and Runs are menus: done, snooze, mute; pin, unpin or move it
+  among the pinned; this project alone or every one, pin the project, another; the folder in your editor, a zsh there,
+  its path copied; the branch's changes, its name copied; the drawer, a take-over or a resume (⌥⌘C). The rail's switch
+  or its × puts the column away.
 
 ## Make it yours
 

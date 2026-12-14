@@ -249,6 +249,25 @@ main.space > #props {
 #props .gpv > .gppj {
   vertical-align: 0;
 }
+/* the pin's row: the pin the card and the section head wear, in the accent while pinned — the words say it too */
+#props .gppin {
+  width: 13px;
+  height: 13px;
+  color: var(--muted);
+}
+#props .gppin.on {
+  color: var(--accent);
+}
+#props .gppin .ic {
+  display: block;
+  width: 13px;
+  height: 13px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
 #props h3 .gpmore {
   margin: -3px -6px -3px auto;
   padding: 3px 6px;
