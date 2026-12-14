@@ -3,7 +3,7 @@
 // Dark wears Graphite's dark half — the root's data-theme, its tokens (tokens.css's), the frame round the chat its
 // darkest, the drawer's selection the accent as xterm reads one — and the blue project its own blue, as set; Light, picked
 // from Settings, spreads in a circle from its button and stays light in a dark system; a reload keeps it, and the first
-// paint is it (the head's script); Auto follows macOS both ways. Settings has no theme to pick and ⌥⌘Y no grid. A board
+// paint is it (the head's script); Auto follows macOS both ways. Settings has no theme to pick and ⌥⌘Y, the PRs place's key now, no grid. A board
 // saved with a theme of the families, the slots or your own themes has them dropped, as every key the prefs literal does
 // not declare: Graphite is worn.
 import { mkdirSync } from 'node:fs';
@@ -159,8 +159,24 @@ export default async function (ctx) {
   out.settings = await ctx.shot('settings-light');
   await ctx.evaluate(`document.querySelector('#settings').close()`);
 
-  // ⌥⌘Y is no key of the board's now: no grid, nothing taken
-  ctx.assert.equal(await ctx.evaluate(`window.peixKey('KeyY', 'altcmd')`), false, '⌥⌘Y taken by nothing');
+  // ⌥⌘Y opens no grid of themes: it is the PRs place's key (2026-12-14; nothing's, since the themes went)
+  ctx.assert.equal(await ctx.evaluate(`window.peixKey('KeyY', 'altcmd')`), true, '⌥⌘Y is taken');
+
+  ctx.assert.equal(
+    await ctx.evaluate(
+      `document.querySelector('#sessions').classList.contains('prs') && !document.querySelector('dialog[open]')`,
+    ),
+    true,
+    'by the PRs place, and no dialog opens',
+  );
+
+  await ctx.evaluate(`window.peixKey('KeyY', 'altcmd')`);
+
+  ctx.assert.equal(
+    await ctx.evaluate(`document.querySelector('#sessions').classList.contains('prs')`),
+    false,
+    'and back',
+  );
 
   // a reload keeps it, and the head's script paints the first frame in it
   await ctx.reload();

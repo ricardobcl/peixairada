@@ -61,9 +61,9 @@ const filterChip = filter =>
   barChip('filter', filter.chip || filter.name, filter.mark || '', filter.tip, filter.said || '');
 
 function barHtml() {
-  // the PRs place (2026-12-14): its name and how many it lists, and the way back to the chats
+  // ⌥⌘Y's place (2026-12-14): its name and how many it lists, and the way back to the chats
   if (prsOn()) {
-    return `<b class="gbt">Pull requests</b><span class="gbn">${ppCount()}</span><span class="gchips"><button type="button" class="gbb add" data-bar="chats" title="Back to the chats">Chats</button></span>`;
+    return `<b class="gbt">Pull requests</b><span class="gbn">${ppCount()}</span><span class="gchips"><button type="button" class="gbb add" data-bar="chats" title="Back to the chats · ⌥⌘Y">Chats</button></span>`;
   }
 
   const count = barCount();

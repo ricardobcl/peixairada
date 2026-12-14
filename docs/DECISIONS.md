@@ -282,7 +282,7 @@ the repo.
   still puts one in). A stack is one lane, named base to top. A PR is named with its repo wherever a chat's PRs span
   several — but on the card's own line, which is narrow and sits by squares grouped by repo — and its hue comes from
   its number then its repo, so api#12 and sdk#12 differ. The foot is a line a step.
-- (2026-12-14) PRs is a place on the rail while a chat holds an open PR of yours: every PR the chats hold that
+- (2026-12-14) ⌥⌘Y is PRs, a place on the rail while a chat holds an open PR of yours: every PR the chats hold that
   you wrote, reviewed or are asked to review, once each on its home chat, where the chats are listed — lanes by step,
   Drafts and the ones done in the last day folded, a stack one block in the lane of its lowest layer with work for
   you. Only the list gives its place: the chat's column stays the chat's. A row opens its home chat with the PR on a

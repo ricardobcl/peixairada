@@ -1,12 +1,12 @@
-// The PRs place (2026-12-14), on the made-up board of scripts/pr-board.mjs: fourteen PRs of yours across three
+// ⌥⌘Y, the PRs place (2026-12-14), on the made-up board of scripts/pr-board.mjs: fourteen PRs of yours across three
 // chats — the ledger chat's fifteen less the two done over a day ago, and the emails chat's one. What this checks: the
-// rail has the place while a chat holds an open PR of yours, and its button puts the PRs where the chats are
+// rail has the place while a chat holds an open PR of yours, and ⌥⌘Y or its button puts the PRs where the chats are
 // listed, the chat's column as it was; a lane a step, in order, Drafts and Done folded; a stack one block in the lane
 // of its lowest layer with work for you, its layers base first and its home chat said once; each PR listed once, on
 // its home chat — the one two chats name is the ledger chat's —; a row's badges; a lane folds and unfolds, and the
 // fold outlives a reload's worth of prefs; a row opens its home chat with the PR on a tab beside it, the place
-// staying; its chat's badge opens the chat alone; the list's bar names the place and counts it, and its Chats, the
-// rail's button again, Skills or Chats on the rail each bring the chats back; with no open PR of yours left, the rail has no such
+// staying; its chat's badge opens the chat alone; the list's bar names the place and counts it, and its Chats, ⌥⌘Y
+// again, Skills or Chats on the rail each bring the chats back; with no open PR of yours left, the rail has no such
 // place once you leave it.
 import { prBoard, prUrl } from '../pr-board.mjs';
 
@@ -40,11 +40,12 @@ export default async function (ctx) {
     `on the rail, between Pinned and Skills, unlit: ${JSON.stringify(out.rail)}`,
   );
 
+  ctx.assert.match(out.rail.title, /⌥⌘Y$/);
   ctx.assert.equal(await run(`getComputedStyle(document.querySelector('#prsl')).display`), 'none');
 
-  // ---- its button: the PRs where the chats were, a chat's column as it was
+  // ---- ⌥⌘Y: the PRs where the chats were, a chat's column as it was
   await ctx.openChat(status.id);
-  await run(`document.querySelector('#rail [data-place="prs"]').click()`);
+  await ctx.key('KeyY');
 
   await ctx.waitFor(`!document.querySelector('#prsl').hidden && document.querySelectorAll('#prsl .pprow').length > 3`, {
     what: 'the PRs in the list’s place',
@@ -184,10 +185,10 @@ export default async function (ctx) {
     'its place unlit',
   );
 
-  await run(`document.querySelector('#rail [data-place="prs"]').click()`);
+  await ctx.key('KeyY');
   await ctx.waitFor(`!document.querySelector('#prsl').hidden`, { what: 'the PRs again' });
-  await run(`document.querySelector('#rail [data-place="prs"]').click()`);
-  await ctx.waitFor(`document.querySelector('#prsl').hidden`, { what: 'its button again: the chats' });
+  await ctx.key('KeyY');
+  await ctx.waitFor(`document.querySelector('#prsl').hidden`, { what: 'the key again: the chats' });
   await run(`document.querySelector('#rail [data-place="prs"]').click()`);
   await ctx.waitFor(`!document.querySelector('#prsl').hidden`, { what: 'the PRs by the rail' });
   await ctx.key('KeyA');
@@ -229,7 +230,7 @@ export default async function (ctx) {
     'the place stays on the rail while you are in it',
   );
 
-  await run(`document.querySelector('#rail [data-place="prs"]').click()`);
+  await ctx.key('KeyY');
 
   await ctx.waitFor(`document.querySelector('#rail [data-place="prs"]').hidden`, {
     what: 'left, and the rail has no such place',

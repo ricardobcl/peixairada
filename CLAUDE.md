@@ -279,7 +279,7 @@ node scripts/team-probe.mjs [min]  # a teammate's kind wrong in Space: the spawn
   the server refuses. → `tick-next.mjs`
 * **A PR's step is said in words** (`data-step`, `needsYou`): on a card, in the header (counts past `HEAD_SQUARES`), in
   the properties (`gpPrs`; else the header's rows, `prsShow`). Its label is a link
-  (`prLink`, `refLinks`). A first sight of a CI state animates nothing (`prMoments`). **The rail's PRs list every
+  (`prLink`, `refLinks`). A first sight of a CI state animates nothing (`prMoments`). **⌥⌘Y, the rail's PRs, lists every
   chat's in the list's place** (`pp`, prs-place.js); `showList` leaves it.
   → `pr-steps.mjs`, `pr-links.mjs`, `pr-checks.mjs`, `prs-place.mjs`
 * **State lives in five places**: `state.json` (`STATE_FILE`); `db/board.db` (`server/db.mjs`: SQL literal, values

@@ -1,7 +1,7 @@
 // ---- the rail (2026-12-12): a slim column of places at the window's left ------------------------------------------
 // Each place is a key the board already answers (runHotkey), so the rail holds no state of its own: Home — marked when
 // something wants you —, Chats, Pinned — Focus, ⌥⌘U: there while something is pinned, pressed while on (2026-12-14) —,
-// PRs — there while a chat holds an open PR of yours (2026-12-14) —, Skills, Loops and Find; a saved view of the list
+// PRs — ⌥⌘Y: there while a chat holds an open PR of yours (2026-12-14) —, Skills, Loops and Find; a saved view of the list
 // (list/bar.js) as a button of its initials;
 // Space's switch over the two side columns'; the launcher and the settings. The fish on top is About and the link to
 // the server (railLink). drawSides draws it, the list's bar (list/bar.js) and the open chat's properties
@@ -37,10 +37,10 @@ const RAIL = [
     'pinned',
   ],
   [
-    'PRs — every PR of yours on this Mac, by what it needs',
+    'PRs — every PR of yours on this Mac, by what it needs · ⌥⌘Y',
     '<circle cx="4.500" cy="3.750" r="1.750"/><circle cx="4.500" cy="12.250" r="1.750"/><circle cx="11.500" cy="12.250" r="1.750"/><path d="M4.500 5.500v5M11.500 10.500V7a2 2 0 0 0-2-2H7.500M9 3.200 7.300 5 9 6.800"/>',
-    '',
-    '',
+    'KeyY',
+    'altcmd',
     'prs',
   ],
   [
@@ -127,7 +127,6 @@ const viewInitials = name =>
     else if (el.dataset.place === 'chats') {
       viewGo({});
     } // every chat: no project, filter or person, the list in sight
-    else if (el.dataset.place === 'prs') prsToggle();
     else runHotkey(el.dataset.code, el.dataset.mods);
 
     drawSides();

@@ -257,7 +257,7 @@ board's state folder.
 - 🧭 **The rail** — a slim column at the window's left: the fish on top (About; amber and belly-up while the board has
   lost its server), Home (⌥⌘0, a dot when something wants you), Chats (every chat of every project), Pinned while
   something is (⌥⌘U: the pinned alone, the others quiet; pressed while on), PRs while a chat holds an open one of
-  yours (every PR of yours where the chats are listed, by what each needs), Skills (⌥⌘A), Loops (⌥⌘Z, a dot when a run
+  yours (⌥⌘Y: every PR of yours where the chats are listed, by what each needs), Skills (⌥⌘A), Loops (⌥⌘Z, a dot when a run
   waits on you) and Find (⌥⌘K); your saved views, each a button of its initials (right-click to remove one); the switches for Space
   (⌥⌘X, experimental: a flask marks it), the chat list (⌥⌘B) and the properties; at its foot the launcher (⌥⌘L) and the settings (⌘,).
 - 🔖 **The list's bar** — atop the list: its name (*Chats*, or a saved view's) and how many chats it holds; what
@@ -266,7 +266,7 @@ board's state folder.
   in view (the status bar's faces too); **Save view**, which keeps the chips under a name as a button on the rail; **Display**, how a chat is drawn
   — the card size, *Same height*, *Its words on one line*, *Larger when a chat needs you*, and which parts a card
   shows; and **＋**, a new chat in the project in view (⌥⌘N).
-- 🗂️ **Every PR, by what it needs** — the PR mark on the rail (there while a chat holds an open PR of yours)
+- 🗂️ **Every PR, by what it needs** — ⌥⌘Y, or the PR mark on the rail (there while a chat holds an open PR of yours),
   puts every PR of yours where the chats are listed: the ones you wrote, reviewed or are asked to review, each once,
   on the chat it lives on. A lane a step — *Reply*, *Fix*, *Review*, *Merge*, *Waiting*, then *Drafts* and the ones
   merged or closed in the last day, folded; a click on a lane's head folds it. A stack is one block, in the lane of
@@ -384,6 +384,7 @@ in, so a story reaches it through the Slack channel, as a colleague's screenshot
 | ⌥⌘D · ⌥⌘J | this chat's changes · its timeline, the chat and its PRs in one order: a lane per stack or loose PR, a chip per PR with its step (the ones with nothing to do folded into one, a menu of links), and at its foot what is needed now, a line a step |
 | ⌥⌘0 | home: what wants you, and why |
 | ⌥⌘A | Skills, in the chat list's place: every skill your chats can reach, by where it lives · its page, its state here, the chats that used it · Cost, Gallery, ＋ a new one · the Agents tab beside it, the same for agents · esc or again, back to the chat |
+| ⌥⌘Y | PRs, in the chat list's place, the open chat staying beside them: every PR of yours the chats hold, a lane a step — Reply, Fix, Review, Merge, Waiting, then Drafts and the ones done in the last day, folded · a stack one block · a row opens its home chat with the PR on a tab beside it, its chat's badge the chat alone · again, back to the chats |
 | ⌥⌘Z | Loops, in the chat list's place: the board's own loops and the chats' wake-ups and crons · a loop's page: Run now, Pause, Edit, its runs and what each found · ＋ a new one, a sentence of menus · esc or again, back to the chat |
 | ⌥⌘X | Space (experimental), in the chat list's place: every chat as a node of its agents, filtered by state · ★ in a node's corner (or F) puts it first, with its own chip on top · ✓ in its other corner (or D) ticks it done · a pill on its edge counts its open PRs, pointed at their list, a click opens one beside the chat · ⌘F finds a chat by title, folder, agents or PRs · a node asking you has a pill: its question and answers open from it, a number or a click answers · right-click a node for the card's menu · its title, pointed at, its chat's card · a quiet one fades, its age beside its folder · tied chats joined by a line · State, Project or Last word on top lays the nodes out · in ⌘F, `is:ready`, `pr:changes`, `@security`, `#storefront` are filters · the arrows go by the grid · ⇧-click or ⇧-arrows choose several, a bar ticks, stars or mutes them · the pointer on an agent shows its card · the rail's switch over the list's, and Settings › Space's · there too the sky, its falling stars, planets and comets, the card, the pods · a click opens the chat on the right, its × closes it · ⌘+ ⌘− zoom the nodes · ⌥⌘B, or a project picked (⌥⌘P), back to the list |
 | ⌥⌘M | lunch: today's menus, on a chalkboard |
