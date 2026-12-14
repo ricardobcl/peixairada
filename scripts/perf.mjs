@@ -103,11 +103,13 @@ const ps = (field, pid) =>
     env: { ...env, TZ: 'UTC' },
   }).stdout.trim();
 
+// A process gone, or on its way (STAT Z or E), reads 0:00.00: that is no reading. The web process dies as the harness ends,
+// right after the last phase, and a sample taken then made that phase's CPU a negative (-71 % of a core).
 const cpuTime = pid => {
   // [[dd-]hh:]mm:ss.cc
-  const printed = ps('time', pid);
+  const [stat, printed] = ps('stat=,time', pid).split(/\s+/);
 
-  if (!printed) return null;
+  if (!printed || stat.startsWith('Z') || stat.includes('E')) return null;
 
   const [days, clock] = printed.includes('-') ? printed.split('-') : [0, printed];
   const parts = clock.split(':').map(Number);
@@ -226,7 +228,14 @@ if (APP) {
 
   await sleep(APP * 1000);
 
-  const cpu = ((cpuTime(pid) - cpuBefore) / ((Date.now() - t0) / 1000)) * 100;
+  const cpuAfter = cpuTime(pid);
+
+  if (cpuBefore === null || cpuAfter === null) {
+    console.error(`web process ${pid} gone before its CPU time was read`);
+    process.exit(1);
+  }
+
+  const cpu = ((cpuAfter - cpuBefore) / ((Date.now() - t0) / 1000)) * 100;
   const mb = footprintMb(pid);
 
   const file = join(tmpDir('pxperf-'), 'app.sample.txt');
@@ -622,12 +631,13 @@ async function measure(board, tag) {
   for (const phase of res.phases) {
     const atStart = at(phase.t0);
     const atEnd = at(phase.t1);
+    const spans = atStart && atEnd && atEnd[0] > atStart[0];
+    // a CPU time never goes back: one that did is no number, and is said (`back`) rather than printed as a negative
+    const back = spans && atEnd[1] < atStart[1] ? `${atStart[1].toFixed(2)} → ${atEnd[1].toFixed(2)} s` : null;
 
     phases[phase.name] = {
-      cpu:
-        atStart && atEnd && atEnd[0] > atStart[0]
-          ? ((atEnd[1] - atStart[1]) / ((atEnd[0] - atStart[0]) / 1000)) * 100
-          : NaN,
+      cpu: spans && !back ? ((atEnd[1] - atStart[1]) / ((atEnd[0] - atStart[0]) / 1000)) * 100 : NaN,
+      back,
       dropped: phase.dropped,
       frames: phase.frames,
     };
@@ -723,7 +733,15 @@ console.log(`${col('') + sums.map(result => col(result.label)).join('')}ceiling`
 console.log(col('cards in the list') + sums.map(result => col(fmt(result.cards, 0))).join(''));
 
 for (const phase of PHASES) {
-  if (!sums.some(result => Number.isFinite(result.phases[phase].cpu))) continue;
+  const backs = boards.flatMap(board =>
+    results
+      .get(board)
+      .map(run => run.phases[phase]?.back)
+      .filter(Boolean)
+      .map(back => `${board.label}: ${back}`),
+  );
+
+  if (!backs.length && !sums.some(result => Number.isFinite(result.phases[phase].cpu))) continue;
   if (!(mine.phases[phase].cpu <= CEIL[phase])) over.push(phase);
 
   console.log(
@@ -736,8 +754,10 @@ for (const phase of PHASES) {
         )
         .join('') +
       CEIL[phase] +
-      (over.at(-1) === phase ? '  ← over' : ''),
+      (over.at(-1) !== phase ? '' : Number.isFinite(mine.phases[phase].cpu) ? '  ← over' : '  ← not measured'),
   );
+
+  if (backs.length) console.log(`  the web process's CPU time went back in it, not counted: ${backs.join('; ')}`);
 }
 
 if (!(mine.open <= CEIL.open)) over.push('open');
