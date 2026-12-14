@@ -5,7 +5,7 @@
 // of tokens per half, tokens.css's. The chat lies in a frame (2026-11-01, round XVII's C1): the window's ground, the
 // list, the rail and the status bar its `--frame`, the chat a sheet in it.
 
-/** The drawer's sixteen colours by xterm's names: tokens.css's --ansi-0 to --ansi-15 (the dark half's; none in light). */
+/** The drawer's sixteen colours by xterm's names: tokens.css's --ansi-0 to --ansi-15, each half its own. */
 const ANSI = [
   'black',
   'red',

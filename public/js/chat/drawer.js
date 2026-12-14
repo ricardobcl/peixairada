@@ -183,8 +183,8 @@ function xtTheme() {
     cursor: cssValue('--accent'),
     cursorAccent: cssValue('--term-bg'),
     selectionBackground: cssValue('--term-sel'),
-    // the half's sixteen colours (2026-10-10, a theme's; tokens.css's since 2026-12-13); none, xterm's own
-    ...Object.fromEntries(ANSI.map((name, index) => [name, cssValue(`--ansi-${index}`)]).filter(([, value]) => value)),
+    // the half's sixteen colours (2026-10-10, a theme's; tokens.css's since 2026-12-13, the light half's too since 2026-12-14)
+    ...Object.fromEntries(ANSI.map((name, index) => [name, cssValue(`--ansi-${index}`)])),
   };
 }
 

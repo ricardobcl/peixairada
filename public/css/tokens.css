@@ -196,8 +196,28 @@
 }
 /* The board's appearance is its own (2026-10-12): data-theme on the root, dark or light — set before the first paint by
      the head's script and kept by applySkin, which follows macOS only when asked (prefs.skinFollow). Every dark rule
-     reads it; none reads prefers-color-scheme. The dark half's sixteen terminal colours are here alone: the light
-     half's terminal wears xterm's own (xtTheme). */
+     reads it; none reads prefers-color-scheme. Each half's sixteen terminal colours (xtTheme) hold 4.5:1 on its
+     terminal's ground, as text in them is read there: in the light half the twelve colours, black, bright black and
+     white (a grey, as a light terminal's white is text too), bright white 3:1, the faintest; in the dark half all but
+     black, the ground's own, and bright black 3:1. test/inks.test.mjs measures them. */
+:root {
+  --ansi-0: #2a2926;
+  --ansi-1: #b1232e;
+  --ansi-2: #046b23;
+  --ansi-3: #755700;
+  --ansi-4: #2a57b4;
+  --ansi-5: #7742a9;
+  --ansi-6: #076767;
+  --ansi-7: #6e6a61;
+  --ansi-8: #5c5953;
+  --ansi-9: #bc3f44;
+  --ansi-10: #267a38;
+  --ansi-11: #856601;
+  --ansi-12: #4468ba;
+  --ansi-13: #8457ab;
+  --ansi-14: #057778;
+  --ansi-15: #898782;
+}
 :root[data-theme='dark'] {
   --prg: 44%;
   --ag-l: 0.74;

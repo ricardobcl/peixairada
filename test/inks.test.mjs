@@ -1,8 +1,9 @@
 // The small inks hold 4.5:1 (2026-11-01, round XV): Graphite's two halves, the light one in its dark frame too (round
 // XVII), each small-text colour measured in the page against the grounds it is set on — the chat's, the header's, a
 // bubble's, a tool row's, the code block's, the sidebar's grey and the status bar's, a chip's wash of itself, the
-// asking red's — fitted once, in tokens.css; and again under a range of your accents and grounds (2026-12-13), from
-// black, white and grey to the corners of sRGB, each fitted by the page as it wears them.
+// asking red's, a drawer's sixteen colours on its ground (2026-12-14) — fitted once, in tokens.css; and again under a
+// range of your accents and grounds (2026-12-13), from black, white and grey to the corners of sRGB, each fitted by
+// the page as it wears them.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
@@ -38,11 +39,11 @@ test(
 
       const under = (pairs, what) =>
         pairs
-          .filter(pair => pair.ratio < 4.5)
+          .filter(pair => pair.ratio < (pair.min ?? 4.5))
           .map(pair => `${what}${pair.look} · ${pair.ink} on ${pair.on} ${pair.ratio}`)
           .join('; ');
 
-      assert.ok(worst[0].ratio >= 4.5, `the lowest: ${under(worst, '')}`);
+      assert.ok(worst[0].ratio >= (worst[0].min ?? 4.5), `the lowest: ${under(worst, '')}`);
 
       const accents = ['#ffff00', '#0000ff', '#000000', '#ffffff', '#808080', '#00ff00', '#ff00ff', '#ff3b30', null];
       const grounds = ['#ff0000', '#0000ff', '#00ff00', '#ffff00', '#000000', '#ffffff', '#808080', '#8a2be2', null];
