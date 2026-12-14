@@ -5,7 +5,7 @@
 // shown —, the plan usage as small meters (a click: its rows in a panel over the board), the Mac kept awake and the
 // clock. Always shown. Drawn when its markup changes (setHtml), from renderBoard, the usage, the awake state, the
 // stream's open and error, and each stats answer.
-const bar = { stats: {}, conn: true, lost: false, open: false, busy: false };
+const bar = { stats: {}, conn: true, lost: false, panel: /** @type {string|null} */ (null), busy: false };
 
 const fmtBytes = bytes =>
   bytes >= 2 ** 30 ? `${(bytes / 2 ** 30).toFixed(1)} GB` : `${Math.round(bytes / 2 ** 20)} MB`;
@@ -761,7 +761,7 @@ function renderBar() {
 
     // the session a pie inside the fullest other window's ring, their numbers after it (2026-11-29, round one's A3)
     right.push(
-      `<button class="seg us${bar.open ? ' on' : ''}${usage.err && usage.data ? ' stale' : ''}" title="${esc(`Claude plan usage${usage.err ? ` — ${usage.err}${usage.retryAt ? `, asking again ${uWhenAt(usage.retryAt)}` : ''}${usage.data?.fetchedAt ? `; these from ${hhmm(usage.data.fetchedAt)}` : ''}` : ''}${usage.data?.windows?.length ? `\n${usage.data.windows.map(uTip).join('\n')}` : ''}\nClick for the panel`)}">${ws.length ? usageSeg(ws) : `<span class="unote">usage: ${esc(usage.err || (usage.data ? 'nothing reported' : 'asking…'))}</span>`}</button>`,
+      `<button class="seg us${bar.panel === 'usage' ? ' on' : ''}${usage.err && usage.data ? ' stale' : ''}" data-panel="usage" aria-haspopup="dialog" aria-controls="sbPanel" aria-expanded="${bar.panel === 'usage'}" title="${esc(`Claude plan usage${usage.err ? ` — ${usage.err}${usage.retryAt ? `, asking again ${uWhenAt(usage.retryAt)}` : ''}${usage.data?.fetchedAt ? `; these from ${hhmm(usage.data.fetchedAt)}` : ''}` : ''}${usage.data?.windows?.length ? `\n${usage.data.windows.map(uTip).join('\n')}` : ''}\nClick for the panel`)}">${ws.length ? usageSeg(ws) : `<span class="unote">usage: ${esc(usage.err || (usage.data ? 'nothing reported' : 'asking…'))}</span>`}</button>`,
     );
   }
 
@@ -826,10 +826,29 @@ setInterval(loadStats, 3000);
   setTimeout(clockTick, 60_000 - (Date.now() % 60_000) + 50);
 })(); // on the minute, the bar's clock
 
+/** The bar's panel over the board (2026-12-14, the proposal's panel keys): which is open — `usage` —, its button
+ *  saying so (aria-expanded), the keys going into it as it opens. Put away by Esc (themes.js), its button again or a
+ *  click elsewhere; the keys come back to its button (`keys`) when they were in the bar. */
+function barPanel(which = null, keys = true) {
+  const from = bar.panel;
+  const had = $('#sbar').contains(document.activeElement) || document.activeElement === document.body;
+
+  if (which === from) return;
+  bar.panel = which;
+  renderBar();
+
+  const to = /** @type {HTMLElement} */ (
+    which ? $('#sbPanel > .sbpanel') : keys && had && from ? $(`#sbar [data-panel="${from}"]`) : null
+  );
+
+  to?.focus({ preventScroll: true });
+}
+
 $('#sbar').addEventListener('click', event => {
-  if (event.target.closest('.us')) {
-    bar.open = !bar.open;
-    renderBar();
+  const opener = event.target.closest('[data-panel]');
+
+  if (opener) {
+    barPanel(bar.panel === opener.dataset.panel ? null : opener.dataset.panel);
     return;
   }
 
@@ -843,8 +862,7 @@ $('#sbar').addEventListener('click', event => {
   } // the panel's graph: which window
 
   if (event.target.closest('.upan [data-track]')) {
-    bar.open = false;
-    renderBar();
+    barPanel(null, false);
     settingsAt('usage', '#trackUsage');
     return;
   } // what is not tracked: where to turn it on (2026-12-01)
@@ -924,11 +942,12 @@ $('#sbar').addEventListener('click', event => {
 });
 
 document.addEventListener('click', event => {
-  if (bar.open && !event.composedPath().includes($('#sbar'))) {
-    bar.open = false;
-    renderBar();
-  }
-}); // the path: the button clicked is drawn anew under the click
+  const path = event.composedPath();
+
+  if (!bar.panel || path.includes($('#sbPanel'))) return;
+  if (path.some(el => el instanceof HTMLElement && el.dataset.panel)) return; // its button, drawn anew by now
+  barPanel(null, false);
+}); // a click elsewhere, the bar's other segments too; the path: the button clicked is drawn anew under the click
 
 // What else the bar says (prefs.barStats): Settings › Appearance's checkboxes, or a right-click on the bar (2026-10-16,
 // ctxRows) — the settings' boxes follow either way.

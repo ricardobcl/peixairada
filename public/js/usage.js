@@ -502,7 +502,7 @@ async function loadHistory(key) {
   }
 
   Object.assign(kept, { at: Date.now(), asking: false });
-  if (bar.open) renderBar();
+  if (bar.panel === 'usage') renderBar();
 }
 
 /** The poll nearest the pointer on the panel's graph, said (2026-12-01): its day and minute and its number, a ring on
@@ -711,7 +711,7 @@ async function loadTokens() {
   }
 
   fillTokens();
-  if (bar.open) renderBar();
+  if (bar.panel === 'usage') renderBar();
   if ($('#utable').open) uTableDraw(); // turned off from another page too: nothing the server deleted left in it (2026-12-02)
 }
 
@@ -928,11 +928,13 @@ function drawUsagePanel() {
 
   const which =
     had &&
-    ['data-ug', 'data-ugs', 'data-ugspan', 'data-ugfit', 'data-track', 'data-uopen', 'data-utable']
-      .filter(name => had.hasAttribute(name))
-      .map(name => `[${name}="${CSS.escape(had.getAttribute(name))}"]`)[0];
+    (had.matches('.sbpanel')
+      ? '.sbpanel'
+      : ['data-ug', 'data-ugs', 'data-ugspan', 'data-ugfit', 'data-track', 'data-uopen', 'data-utable']
+          .filter(name => had.hasAttribute(name))
+          .map(name => `[${name}="${CSS.escape(had.getAttribute(name))}"]`)[0]);
 
-  setHtml(box, bar.open ? usagePanel() : '');
+  setHtml(box, bar.panel === 'usage' ? usagePanel() : '');
   if (which && !box.contains(had)) box.querySelector(which)?.focus();
 
   // the app's pages go down under it, as under a dialog, and back once it is put away (2026-12-03): a page of the pane
@@ -956,7 +958,7 @@ function usagePanel() {
 
   const asked = usage.data.fetchedAt ? hhmm(usage.data.fetchedAt) : '';
 
-  return `<div class="sbpanel upan"><div class="uhd"><span>plan usage</span><span>${usage.err ? `kept from ${esc(asked)}` : `asked ${esc(asked)}`}</span></div>${usage.err ? `<div class="uerr">${esc(usage.err)}${usage.retryAt ? ` · asking again ${esc(uWhenAt(usage.retryAt))}` : ''}</div>` : ''}${verdict ? `<div class="uverd"><b>${esc(verdict.head)}</b><span>${esc(verdict.say)}</span></div>` : ''}<div class="uws">${order.map(uRow).join('')}</div>${uTrackHtml()}${uGraphHtml(
+  return `<div class="sbpanel upan" role="dialog" aria-label="Plan usage" tabindex="-1"><div class="uhd"><span>plan usage</span><span>${usage.err ? `kept from ${esc(asked)}` : `asked ${esc(asked)}`}</span></div>${usage.err ? `<div class="uerr">${esc(usage.err)}${usage.retryAt ? ` · asking again ${esc(uWhenAt(usage.retryAt))}` : ''}</div>` : ''}${verdict ? `<div class="uverd"><b>${esc(verdict.head)}</b><span>${esc(verdict.say)}</span></div>` : ''}<div class="uws">${order.map(uRow).join('')}</div>${uTrackHtml()}${uGraphHtml(
     ws.filter(win => !uGrant(win)),
     verdict?.win,
   )}${uProductsHtml()}${uProjectsHtml()}${uCreditsHtml()}</div>`;

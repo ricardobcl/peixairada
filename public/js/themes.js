@@ -562,7 +562,11 @@ document.addEventListener(
     else if (dlg) {
       dlg.close();
       took = true;
-    } else if (
+    } else if (bar.panel && $('#sbar').contains(/** @type {Node} */ (event.target))) {
+      barPanel(null);
+      took = true;
+    } // the status bar's panel, the keys back on its button (2026-12-14)
+    else if (
       skillsOn() &&
       !(/** @type {Element} */ (event.target).closest?.('input, textarea, select, [contenteditable], .tbody'))
     ) {
