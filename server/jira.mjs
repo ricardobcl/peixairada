@@ -124,6 +124,9 @@ export function shownTickets(session) {
 // ticket done is asked an hour apart at most (it can be reopened, a PR merged cannot).
 const TICKET_TTL_MS = Number(process.env.TICKET_TTL_MS || 30_000);
 const ticketQueue = new Set();
+// the keys of the ask in flight: not queued again till it answers (2026-12-14: a poll while it was out asked each twice).
+// A reset starts a new set, so the old site's ask holds back none of the new one's.
+let ticketAsking = new Set();
 
 export let jiraPauseUntil = 0;
 let ticketTimer = null;
@@ -156,7 +159,7 @@ function dueTickets(list, now = Date.now()) {
 }
 
 export function queueTicket(key, ttl = TICKET_TTL_MS) {
-  if (ticketQueue.has(key) || ticketFresh(key, ttl)) return;
+  if (ticketQueue.has(key) || ticketAsking.has(key) || ticketFresh(key, ttl)) return;
   ticketQueue.add(key);
 
   ticketTimer ??= setTimeout(() => {
@@ -350,8 +353,13 @@ const TICKET_CAT = { new: 'todo', indeterminate: 'doing', done: 'done' };
 async function drainTickets() {
   if (ticketBusy || !ticketQueue.size) return;
   const batch = [...ticketQueue].slice(0, 100);
+  const asking = ticketAsking;
 
-  for (const key of batch) ticketQueue.delete(key);
+  for (const key of batch) {
+    ticketQueue.delete(key);
+    asking.add(key);
+  }
+
   ticketBusy = true;
   const gen = jiraGen;
 
@@ -403,6 +411,7 @@ async function drainTickets() {
   } catch (error) {
     if (gen === jiraGen) jiraFailed(error);
   } finally {
+    for (const key of batch) asking.delete(key);
     ticketBusy = false;
     if (ticketQueue.size) drainTickets();
   }
@@ -433,6 +442,7 @@ export function jiraReset() {
   ticketStatus.clear();
   noTicket.clear();
   ticketQueue.clear();
+  ticketAsking = new Set();
   for (const session of sessions.values()) if (session.tickets.length) schedulePush(session);
   if (!indexing) sweepTickets();
 }

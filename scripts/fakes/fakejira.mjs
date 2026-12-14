@@ -58,7 +58,14 @@ export async function startFakeJira({
       raw += chunk;
     });
 
-    req.on('end', () =>
+    req.on('end', () => {
+      const want =
+        req.method === 'POST' && path === '/rest/api/3/issue/bulkfetch'
+          ? (JSON.parse(raw || '{}').issueIdsOrKeys || []).map(String)
+          : null;
+
+      if (want) bulk.push(want); // asked as it comes, its answer held back or not
+
       (delays[path] ? callback => setTimeout(callback, delays[path]) : callback => callback())(() => {
         if (req.method === 'GET' && path === '/rest/api/3/myself') return send(200, me);
 
@@ -66,10 +73,7 @@ export async function startFakeJira({
           return send(200, { isLast: true, values: keys.map(key => ({ key, name: key })) });
         }
 
-        if (req.method === 'POST' && path === '/rest/api/3/issue/bulkfetch') {
-          const want = (JSON.parse(raw || '{}').issueIdsOrKeys || []).map(String);
-
-          bulk.push(want);
+        if (want) {
           const found = want.filter(key => issues[key]);
 
           return send(200, {
@@ -84,8 +88,8 @@ export async function startFakeJira({
         }
 
         send(404, { errorMessages: [`no such call: ${req.method} ${path}`] });
-      }),
-    );
+      });
+    });
   });
 
   await /** @type {Promise<void>} */ (new Promise(res => server.listen(0, '127.0.0.1', res)));

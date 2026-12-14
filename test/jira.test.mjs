@@ -301,10 +301,11 @@ test(
       delays: { '/rest/api/3/issue/bulkfetch': 1500 },
     });
 
+    // the new site's answer held past a registry poll (1.2 s): the poll's look while it is asked asks nothing again
     const now = await startFakeJira({
       projects: ['ACME'],
       issues: { 'ACME-12': { summary: 'From the new site' } },
-      delays: { '/rest/api/3/project/search': 4000 },
+      delays: { '/rest/api/3/project/search': 4000, '/rest/api/3/issue/bulkfetch': 1500 },
     });
 
     const fx = makeFixture(tmpDir('peix-fx-'), [{ cwd: process.cwd(), prompt: 'Pick up ACME-12.', reply: 'ok' }]);
@@ -323,7 +324,8 @@ test(
         what: "the new site's ACME-12",
       });
 
-      assert.deepEqual(now.bulk.flat(), ['ACME-12'], 'the old site\'s "no such issue" kept it from nobody');
+      await sleep(600); // a second ask follows the answer at once: none came
+      assert.deepEqual(now.bulk.flat(), ['ACME-12'], 'the old site\'s "no such issue" kept it from nobody, asked once');
     } finally {
       await srv.stop();
       await old.close();
