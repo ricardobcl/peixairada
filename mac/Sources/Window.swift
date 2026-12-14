@@ -115,7 +115,10 @@ extension AppDelegate {
   }
   /// What a report wants of the window (2026-11-04; the page's detailsText): its shape and where the pages' views really
   /// are, in the window's terms, from its top; never a page's address. Their places hold while a dialog has them hidden.
+  /// Laid out first: a `pane` message sets their constraints, and their frames follow only at the next layout pass —
+  /// About opened as a new tab's strip settled read the place before.
   func tellDetails() {
+    paneOverlay.layoutSubtreeIfNeeded()
     let h = window.frame.height
     var d: [String: Any] = [
       "macos": ProcessInfo.processInfo.operatingSystemVersionString,
