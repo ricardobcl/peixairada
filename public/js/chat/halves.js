@@ -831,7 +831,9 @@ function tileDropTree(tree, group, target, side) {
   $('#groups').addEventListener(
     'pointerdown',
     event => {
-      if (event.button !== 0 || !grabbing(event) || event.target.closest('.tdiv')) return;
+      const grip = !!event.target.closest('.pgrip') && splitNow(); // its strip's grip (2026-12-14): no keys held, any split
+
+      if (event.button !== 0 || (!grip && !grabbing(event)) || event.target.closest('.tdiv')) return;
       const grp = event.target.closest('#groups > .grp');
 
       if (!grp) return;

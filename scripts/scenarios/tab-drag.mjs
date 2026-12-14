@@ -2,7 +2,7 @@
 // outer quarter the edge says "Split right" (left, above, below) and a drop there is a pane of its own — a quick pass
 // over an edge splits nothing —; over another pane it says "Move here" at once, and a drop moves it there. In the app a
 // target whose body a web page covers says it on its strip (the bridge faked here). The targets wear the chat's colour,
-// never the accent.
+// never the accent. A strip's grip lifts its whole pane, no keys held.
 export const meta = { server: true, fixture: 'auto' };
 
 export default async function (ctx) {
@@ -146,6 +146,32 @@ export default async function (ctx) {
   await ctx.shot('3-on-page-strip', { x: 900, y: 40, width: 560, height: 60 });
   await mouse('mouseReleased', await at('#gbodyB'), 0);
   await ctx.waitFor(`window.peix.state().strips[1]?.includes('timeline')`, { what: 'moved beside the page' });
+
+  // the grip at a strip's left lifts the whole pane, no keys held: dropped on the other's foot, it goes under it
+  const foot = await ctx.evaluate(
+    `(r => ({ x: Math.round(r.left + r.width / 2), y: Math.round(r.bottom - 20) }))(document.querySelector('#grp').getBoundingClientRect())`,
+  );
+
+  await carry('#ptabsB .pgrip', foot);
+  out.lift = await zone();
+
+  ctx.assert.deepEqual(
+    [out.lift?.side, out.lift?.said],
+    ['bottom', 'Move below it'],
+    'the pane says where it would go',
+  );
+
+  await ctx.settle();
+  await ctx.shot('4-grip');
+  await mouse('mouseReleased', foot, 0);
+  await ctx.waitFor(`window.peix.state().tiles?.d === 'col'`, { what: 'the pane under the other' });
+
+  ctx.assert.deepEqual(
+    await ctx.peix('state().tiles'),
+    { d: 'col', r: 0.5, a: { g: 0 }, b: { g: 1 } },
+    'one over the other',
+  );
+
   out.tint = await tint();
   return out;
 }

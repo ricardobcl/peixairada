@@ -574,6 +574,30 @@ body.tiledrag * {
     display: none;
   }
 }
+/* A pane's grip at its strip's left (2026-12-14): pressed and dragged, the whole pane moves */
+.ptabs .pgrip {
+  flex: none;
+  align-self: center;
+  width: 12px;
+  height: 26px;
+  margin: 0 -2px 0 -4px;
+  display: grid;
+  place-items: center;
+  border-radius: var(--r-2);
+  color: var(--muted);
+  opacity: 0.6;
+  cursor: grab;
+}
+.ptabs .pgrip:hover {
+  opacity: 1;
+  color: var(--ink);
+  background: var(--ctl);
+}
+.ptabs .pgrip .ic {
+  width: 10px;
+  height: 16px;
+  fill: currentColor;
+}
 /* …and the pane's menu at the strip's end (2026-12-14; its ◫ ⨯ unfolded there before, Q5) */
 .ptabs .gmore {
   margin-left: auto;

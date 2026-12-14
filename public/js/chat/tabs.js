@@ -730,7 +730,7 @@ function renderTabs(session, place = placeOf(session)) {
       ? `<button class="gmore" aria-haspopup="menu" aria-label="This pane’s menu" title="This pane: its tab in front closed or moved, a split with it, the column filled, one pane again">${ICON.pane}</button>`
       : '';
 
-    const html = `<div class="ptrack">${withGone(
+    const html = `${two ? PGRIP : ''}<div class="ptrack">${withGone(
       keys.map(key =>
         key === 'chat'
           ? tab(
@@ -867,6 +867,10 @@ function renderTabs(session, place = placeOf(session)) {
 
   if (addrEdit && !document.querySelector('.ptabs .ptab.editing')) addrEdit = null; // its tab gone from the front: let go
 }
+
+// Split, each strip's grip at its left (2026-12-14): a press there lifts the whole pane, no keys held — the ⌥⌘⇧ drag's
+// (halves.js) — onto another's middle or tabs to join them, its outer quarter to go that side. The keys do the same.
+const PGRIP = `<span class="pgrip" aria-hidden="true" title="Drag to move this pane: onto another pane's edge, or into its tabs · ⌥⌘⇧ and the arrows"><svg class="ic" viewBox="0 0 10 16">${[4, 8, 12].map(row => `<circle cx="3" cy="${row}" r="1.1"/><circle cx="7" cy="${row}" r="1.1"/>`).join('')}</svg></span>`;
 
 /** A strip's tabs' markup, with a closed zsh's stand-in at `at` when this strip is where it says so. */
 const withGone = (htmls, at, html) => (at === null ? htmls : [...htmls.slice(0, at), html, ...htmls.slice(at)]);
