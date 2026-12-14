@@ -622,8 +622,39 @@ export function appWhyNot(asked, apply, pull) {
   return !asked && quietLeft() > 0 ? 'busy' : null;
 }
 
+let firstLook = null; // boot's read of the checkout (lookCheckout), until it is in
+
+/** Where the checkout stands, read at boot; with it the installed app and what a restart would take in (`pending`: a
+ *  server that waited on the port while a pull came). Until it is in, `upd` says nothing of the checkout — no upstream,
+ *  no branch —, so `/api/update` waits for it (`checkoutRead`), and so does checkUpdate, whose own read this older one
+ *  would otherwise land on top of. */
+export function lookCheckout() {
+  firstLook = readCheckout().then(
+    async co => {
+      Object.assign(upd, co);
+
+      if (co.checkout) {
+        upd.app = await readApp().catch(() => null);
+        upd.appWhy = appWhyNot(false, false, false);
+        upd.pending = staleParts();
+      }
+
+      sayUpdate();
+    },
+    error => {
+      upd.error = errText(error);
+    },
+  );
+
+  return firstLook;
+}
+
+/** Boot's read of the checkout, done: at once when none was started (a test's import). */
+export const checkoutRead = () => firstLook;
+
 /** Look for new commits, and take them when nothing says not to. One at a time; the answer is the state after it. */
 export async function checkUpdate({ asked = false, apply = false } = {}) {
+  await firstLook;
   if (upd.busy) return updateState();
   clearTimeout(updRetry);
   updRetry = null;

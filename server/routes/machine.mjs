@@ -22,6 +22,7 @@ import { machineStats } from '../stats.mjs';
 import {
   CHANNELS,
   channelNow,
+  checkoutRead,
   checkUpdate,
   releaseNotes,
   sayUpdate,
@@ -43,7 +44,10 @@ import {
 /** The board's own code, the machine's numbers and fonts, keeping it awake. */
 export async function machineRoutes(req, res, url, path) {
   // The board's own code (2026-10-12, checkUpdate): where it stands; the switch; look now — and, `apply`, update now
-  if (req.method === 'GET' && path === '/api/update') return json(res, 200, updateState());
+  if (req.method === 'GET' && path === '/api/update') {
+    await checkoutRead(); // boot's read of the checkout in: before it, no upstream and no branch to say
+    return json(res, 200, updateState());
+  }
 
   // the notes of the releases after `since`, up to the one on disk (2026-11-27): What's new's, once a board is on a newer one
   if (req.method === 'GET' && path === '/api/update/notes') {

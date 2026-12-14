@@ -38,21 +38,7 @@ import { adoptHolders } from './terminals/spawn.mjs';
 import { terms, TERMS_DIR } from './terminals/terms.mjs';
 import { tailFile } from './transcript/read.mjs';
 import { forgetUsage, initUsageStore, pollUsage } from './usage.mjs';
-import {
-  APP_DIR,
-  APP_LOOK_MS,
-  appWhyNot,
-  checkUpdate,
-  errText,
-  lookApp,
-  readApp,
-  readCheckout,
-  sayUpdate,
-  staleParts,
-  upd,
-  UPDATE_EVERY_MS,
-  watchBuild,
-} from './update.mjs';
+import { APP_DIR, APP_LOOK_MS, checkUpdate, lookApp, lookCheckout, UPDATE_EVERY_MS, watchBuild } from './update.mjs';
 import { endVsWebWithUs, freshenVsWeb, VSWEB_FRESH_MS } from './vsweb.mjs';
 import { pruneWakes } from './wakes.mjs';
 import { sweepWorktrees, WT_SWEEP_MS, wtSweptAt } from './worktrees.mjs';
@@ -206,25 +192,9 @@ export async function main() {
     setInterval(freshenVsWeb, VSWEB_FRESH_MS);
   } // VS Code Web on the newest build, before you open it
 
-  readCheckout().then(
-    async co => {
-      Object.assign(upd, co);
-
-      if (co.checkout) {
-        upd.app = await readApp().catch(() => null);
-        upd.appWhy = appWhyNot(false, false, false);
-        upd.pending = staleParts();
-      }
-
-      sayUpdate();
-    },
-    error => {
-      upd.error = errText(error);
-    },
-  ); // pending: a server that waited on the port while a pull came (2026-11-25)
-
+  lookCheckout(); // where the checkout stands, for the settings, before the first look
   setInterval(lookApp, APP_LOOK_MS);
-  watchBuild(); // an app's rebuild that outlived the restart it came with   // where the checkout stands, for the settings, before the first look
+  watchBuild(); // an app's rebuild that outlived the restart it came with
 
   if (UPDATE_EVERY_MS > 0) {
     setTimeout(checkUpdate, Math.min(60_000, UPDATE_EVERY_MS));
