@@ -204,11 +204,11 @@ node scripts/team-probe.mjs [min]  # a teammate's kind wrong in Space: the spawn
 * **The list reads its geometry once a frame** (`listChanged()` → `listGeom()` → `drawEdges(g)`, `drawTimeline(g)`).
   It draws every frame while cards slide or fold (`follow()`); a new animation that moves cards goes through
   `follow`. **A read after a write is a layout**: `listGeom`, `fitHeadPrs` and `layoutNotch` read everything first.
-* **The status bar's left is what waits on you, its right the machine** (`#sbLeft`, `#sbRight`, by `renderBar`);
-  between them the PRs' faces (`renderPeople`, the list's) and the fish's lane. Narrow, it gives way in `BAR_FIT`'s
-  order (`fitBar`), never the asking count or the clock. It never redraws `#sbSwim`: the fish's pace is its animation's
-  length (`swimPaceTo`, never `updatePlaybackRate`); its parts are two svgs, never SVG groups. → `status-bar.mjs`,
-  `bar-fit.mjs`, `people-row.mjs`
+* **The status bar: left what waits on you, right the machine** (`#sbLeft`, `#sbRight`, `renderBar`); the PRs'
+  faces (`renderPeople`) and the lane between. Narrow, it gives way in `BAR_FIT`'s order (`fitBar`), never the asking
+  count or the clock. It never redraws `#sbSwim`: the fish's pace is its animation's length (`swimPaceTo`, not
+  `updatePlaybackRate`), its parts two svgs, not SVG groups. → `status-bar.mjs`, `bar-fit.mjs`, `people-row.mjs`,
+  `small-motions.mjs`, `compositor-rules.mjs`
 * **Every `pre` in the transcript is inside a `.codebox`** (`md()`). A rule that targets a `pre` goes through the box.
 
 ### Motion

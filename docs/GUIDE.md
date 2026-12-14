@@ -37,13 +37,13 @@ setup file, and how the pictures are made.
   keeps showing what the chat does; a click on the word unmutes it.
 - ❓ **Asking** — while a chat waits on your answer, the status bar says how many and how long the oldest has waited; a
   click lists them, longest wait first — how long each has waited and what it asks —, and a row opens it. The
-  launcher's *Asking you* lists them too. Back after a while, a line over the fish says what changed
-  while you were out.
-- 🎣 **Gone fishing** — a quiet you choose, from the status bar's right-click or the launcher: questions still ring, the
-  rest waits 25 minutes and arrives as one. Red on the status bar only ever means a chat is asking you (a failed
-  update or a chat-room error is amber, with a !); while you
-  fish, a chip beside it says till when, as it does for notifications off and Focus, and a click on it ends the quiet
-  it names. Settings › Appearance has a trial for the fish's lane: your day as its seabed.
+  launcher's *Asking you* lists them too. Back after a while, a line over the fish says what changed while you were
+  out.
+- 🎣 **Gone fishing** — a quiet you choose, from the status bar's right-click or the launcher: questions still ring,
+  the rest waits 25 minutes and arrives as one. Red on the status bar only ever means a chat is asking you (a failed
+  update or a chat-room error is amber, with a !); while you fish, a chip beside it says till when, as it does for
+  notifications off and Focus, and a click on it ends the quiet it names. Settings › Appearance has a trial for the
+  fish's lane: your day as its seabed.
 - 📌 **Pinned** — the pin under the pointer on a card, beside its moon and ✓, puts the chat in a section above every
   lane, in your order, and nothing moves it but you: a reply, a word or a PR coming round leaves each card in its place,
   its edge still saying what it does, the section's head counting who asks and who is clauding. With nothing pinned
@@ -127,21 +127,22 @@ setup file, and how the pictures are made.
   floats belly-up while the board has lost its server. In the app the trackpad bumps as a divider snaps; sounds, if you switch them
   on. All of it stills under the system's *reduce motion*.
 - 📊 **A status bar** — along the window's foot. On the left what waits on you: what asks you, the quiet you are in —
-  notifications off, gone fishing or Focus, one chip whose click ends it —, the chat (if you have one); then the people on the PRs of the chats in view (GitHub's mark unfolds their faces; a face
-  narrows the list to that person's chats, and again lets go) and the fish's lane. On the right the machine: a repo
-  being cloned, the board's own update, loops held back, CPU and memory (a tag and a pie, the figure from 80 % up
-  and under the pointer), your plan's limits, a meter per window, each named — 5h, the week, a model's
-  own week (Fable's, on Max), a cap in money —, keeping the Mac awake — one cup whose word says which
-  of three holds and whose click picks one: sleeps as usual, awake while the board runs, or awake with the lid closed
-  too (by Touch ID where sudo takes it) —, and the time. Narrow, the bar gives way in order — the fish's lane,
-  then words to their glyphs (the faces to GitHub's mark), then the meters' figures, then their names, then the faces —
-  and the asking count and the clock never go. A click on the usage opens its panel (a page on a tab steps aside for it; the keys go into it, and Esc puts it
-  away; the launcher's *Plan usage* opens it too): what is so (a limit reached and when it is back, else
-  the window furthest ahead of its clock), each window's use against an even pace (where it would be by now, spent
-  evenly) — in dollars for a cap in money; extra usage on an Enterprise seat by the month Anthropic documents, from
-  00:00 UTC on the 1st —, its graph over time — up to now or the whole window, a click on its *now*; to what is in it
-  or to the cap, a click on its top — and the windows before it (‹ ›), the week by product, and your chats' tokens by
-  project. Nothing in it is a forecast: every number is the usage call's or the clock's.
+  notifications off, gone fishing or Focus, one chip whose click ends it —, the chat (if you have one); then the
+  people on the PRs of the chats in view (GitHub's mark unfolds their faces; a face narrows the list to that person's
+  chats, and again lets go) and the fish's lane. On the right the machine: a repo being cloned, the board's own
+  update, loops held back, CPU and memory (a tag and a pie, the figure from 80 % up and under the pointer), your
+  plan's limits, a meter per window, each named — 5h, the week, a model's own week (Fable's, on Max), a cap in money
+  —, keeping the Mac awake — one cup whose word says which of three holds and whose click picks one: sleeps as usual,
+  awake while the board runs, or awake with the lid closed too (by Touch ID where sudo takes it) —, and the time.
+  Narrow, the bar gives way in order — the fish's lane, then words to their glyphs (the faces to GitHub's mark), then
+  the meters' figures, then their names, then the faces — and the asking count and the clock never go. A click on the
+  usage opens its panel (a page on a tab steps aside for it; the keys go into it, and Esc puts it away; the launcher's
+  *Plan usage* opens it too): what is so (a limit reached and when it is back, else the window furthest ahead of its
+  clock), each window's use against an even pace (where it would be by now, spent evenly) — in dollars for a cap in
+  money; extra usage on an Enterprise seat by the month Anthropic documents, from 00:00 UTC on the 1st —, its graph
+  over time — up to now or the whole window, a click on its *now*; to what is in it or to the cap, a click on its top
+  — and the windows before it (‹ ›), the week by product, and your chats' tokens by project. Nothing in it is a
+  forecast: every number is the usage call's or the clock's.
 - 🎭 **A new chat as an agent** — ⌥⌘N's *＋ new chat* (and its *new chat — no folder*) ends its line with *as Claude ▾*: click it, or type `@`, for the
   agents a chat there can be — the folder's own (`.claude/agents`), yours, your plugins' and Claude Code's — and ⏎ takes
   one: the chat runs as it from its first word (`claude --agent`), its prompt, tools and model. The next new chat in that
