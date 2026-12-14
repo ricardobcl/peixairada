@@ -240,6 +240,40 @@ export default async function (ctx) {
 
   await ctx.evaluate(`document.querySelector('#settings').close()`);
 
+  // …and the launcher's switches, as every right-click action (2026-12-14)
+  await ctx.key('KeyL');
+  await ctx.waitFor(`document.querySelector('#pick').open`, { what: 'the launcher' });
+  await ctx.fill('#pickq', '>memory in the status bar');
+
+  await ctx.waitFor(`document.querySelector('#picklist .pkrow.sel .n')?.textContent === 'Memory in the status bar'`, {
+    what: 'its switch first',
+  });
+
+  await ctx.evaluate(
+    `document.querySelector('#pickq').dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }))`,
+  );
+
+  await ctx.waitFor(`!/RAM/.test(document.querySelector('#sbRight').textContent)`, { what: 'memory off the bar' });
+
+  ctx.assert.deepEqual(
+    [
+      await ctx.peix('prefs().barStats'),
+      await ctx.evaluate(`document.querySelector('#sbarStats [data-stat="mem"]').checked`),
+    ],
+    [['cpu'], false],
+    'off, and in Settings',
+  );
+
+  await ctx.evaluate(
+    `document.querySelector('#pickq').dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }))`,
+  );
+
+  await ctx.waitFor(`/RAM/.test(document.querySelector('#sbRight').textContent)`, {
+    what: 'and on again, the menu stays',
+  });
+
+  await ctx.evaluate(`document.querySelector('#pick').close()`);
+
   // quiet meters (2026-12-14): CPU's and memory's tag and pie, the figure only from 80 % up and under the pointer — the
   // server's numbers stood in for from here, so they hold still
   await ctx.evaluate(

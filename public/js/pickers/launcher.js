@@ -43,6 +43,19 @@ const toggleRows = () => [
     on: () => $(`#${el}`).checked,
     flip: () => $(`#${el}`).click(),
   })),
+  // what else the status bar says, as its right-click has it (2026-12-14: every right-click action in the launcher)
+  ...BAR_STATS.map(([key, label]) => ({
+    kind: 'toggle',
+    id: `tg:bar:${key}`,
+    name: `${label} in the status bar`,
+    on: () => (prefs.barStats || []).includes(key),
+    flip: () =>
+      setBarStats(
+        (prefs.barStats || []).includes(key)
+          ? prefs.barStats.filter(stat => stat !== key)
+          : [...(prefs.barStats || []), key],
+      ),
+  })),
   {
     kind: 'toggle',
     id: 'tg:skinFollow',
