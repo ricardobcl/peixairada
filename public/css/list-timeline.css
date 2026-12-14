@@ -141,8 +141,8 @@
   align-items: flex-start;
   margin-top: var(--stick, 0px);
   padding-top: 5px;
-  background: linear-gradient(var(--bg) 25%, transparent);
-} /* under the stuck lane head */
+  background: linear-gradient(color-mix(in srgb, var(--side) 85%, transparent) 25%, transparent);
+} /* under the stuck lane head, a fog of the list's ground */
 /* the lower one at the right, on a shorter fog (2026-10-12): centred, it sat on the last card's your-move line — the
      line that card most had to say, and left-aligned, so the right is where a card's last line is most often empty */
 .sedge.down {
@@ -151,7 +151,7 @@
   justify-content: flex-end;
   height: 24px;
   padding: 0 14px 4px 0;
-  background: linear-gradient(transparent, var(--bg) 80%);
+  background: linear-gradient(transparent, color-mix(in srgb, var(--side) 85%, transparent) 80%);
 }
 .sedge.on {
   opacity: 1;

@@ -535,8 +535,7 @@ function watchDpr(tm) {
 // /clear, a /compact. The band between, and a want seen twice ROOM_MS apart, keep it from see-sawing: every change is
 // a resize and a whole repaint, and a repaint read between its clear and its draw is a blank screen. Kept per
 // drawer (`underOf`), so a chat switched back to comes up as it was left; one never seen starts under unless resumed.
-const UNDER_HEAD =
-  ':root[data-head="float"] :is(#groups:not(.stack) > .grp, #groups.stack > .grp:first-child).nostrip > .gbody > .gterm';
+const UNDER_HEAD = ':is(#groups:not(.stack) > .grp, #groups.stack > .grp:first-child).nostrip > .gbody > .gterm';
 
 const ROOM_FULL = 2;
 const ROOM_MORE = 4;

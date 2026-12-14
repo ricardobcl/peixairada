@@ -313,7 +313,8 @@ the repo.
 - (2026-11-02) Mute silences everything, questions too, until unmuted; a word doesn't end it; `/clear` starts unmuted.
 - (2026-11-02) Only your own word scrolls the list to the moved card. A card dropped on another always asks before
   folding.
-- (2026-11-01) The sidebar is the only layout and Ring its only style.
+- (2026-11-01) The sidebar is the only layout, in the base rules since 2026-12-14 (no attribute names it); Ring is
+  gone: a row's state is its glyph, a monitor's the one light round a row.
 - (2026-12-13) Your colours are an accent and a ground, each for both halves: the accent fitted to read in each, the
   ground a tint (its hue, a share of its chroma) at each ground's own lightness, so neither half's contrast moves. In
   the setup (`colors`), so the app and every browser agree; the app's first frame is Graphite's ground until the page

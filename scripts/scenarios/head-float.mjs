@@ -25,7 +25,7 @@ export default async function (ctx) {
 
   ctx.assert.deepEqual(
     [out.float.attr, out.float.radius, out.float.left, out.float.right, out.float.top],
-    ['float', '0px', 0, 0, 0],
+    [null, '0px', 0, 0, 0],
     `the toolbar, flush (${JSON.stringify(out.float)})`,
   );
 

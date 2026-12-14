@@ -10,7 +10,7 @@
 :root body {
   background: var(--frame);
 }
-:root[data-layout='sidebar'] main.tiles > #chat {
+main > #chat {
   margin: 8px 8px 8px 0;
   border-radius: 12px;
   overflow: clip;
@@ -18,23 +18,17 @@
     0 0 0 1px var(--sheet-edge),
     var(--sheet-shade);
 }
-:root[data-layout='sidebar'] main.tiles.lhide > #chat {
+main.lhide > #chat {
   margin-left: 8px;
 } /* the list hidden: the frame on every side */
-:root[data-layout='sidebar'] main.tiles.notch > #chat {
+main.notch > #chat {
   border-top-right-radius: 10px;
 } /* concentric with the screen's corner, as the tiles' are */
-:root[data-layout='sidebar'] main.tiles.notch.lhide > #chat {
+main.notch.lhide > #chat {
   border-top-left-radius: 10px;
 } /* the list hidden: that corner too (2026-11-01) */
-:root[data-layout='sidebar'] #splitter:not(:hover, .drag) {
-  background: transparent;
-} /* the frame between them; its grip stays */
-:root[data-layout='sidebar'] main.tiles ~ #sbar {
-  border-top: 0;
-}
-/* a row's ground in the dark half is a step lighter than the frame (2026-11-03, sidebar.css's --step): the inks that fell
-     under 4.5:1 there, lifted for the list alone (a row's ground fitted again, as the page does an accent of yours) */
+/* a row's grounds in the dark half — its washes under the pointer and asking — are a step lighter than the frame: the
+     inks that fell under 4.5:1 there, lifted for the list alone (a row's ground fitted again, as the page does an accent of yours) */
 :root[data-theme='dark'] #sessions {
   --pr-merged: #a573f9;
 }

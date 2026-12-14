@@ -399,11 +399,11 @@
 #settings .clabs .card .title {
   -webkit-line-clamp: 1;
 }
-:root[data-layout='sidebar'] #settings .clabs .clab .card .trow .time {
+#settings .clabs .clab .card .trow .time {
   display: inline;
   opacity: 0.8;
 }
-:root[data-layout='sidebar'] #settings .clabs .clab .card:not(:hover) .top .act:not(.armed, .tk, :focus-visible) {
+#settings .clabs .clab .card:not(:hover) .top .act:not(.armed, .tk, :focus-visible) {
   width: 22px;
   margin-left: 0;
   opacity: 0.7;

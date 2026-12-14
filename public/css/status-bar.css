@@ -468,13 +468,10 @@
   z-index: 20;
   font-size: var(--fs-xs);
   color: var(--muted);
-  background: var(--bar, var(--panel));
-  border-top: 1px solid var(--line);
+  background: var(--side);
+  border-top: 0;
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
-}
-:root[data-frame='dark'] #sbar {
-  background: var(--bar, #0f0f0e);
 }
 #sbar .seg {
   display: flex;

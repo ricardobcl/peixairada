@@ -115,21 +115,18 @@
   #pickq:disabled ~ #picklist .pkrow {
     transition: none;
   } /* the picker's rows, a step under way */
-  :root[data-layout='sidebar'] #sessions #slist .card {
+  #sessions #slist .card {
     transition: none;
-  }
-  :root[data-layout='sidebar'] #sessions #slist .card:not(.asking):hover {
-    translate: none;
-  } /* the shadow alone says it */
+  } /* a row's fill there at once */
   #slist .card.cdfrom,
-  :root[data-layout='sidebar'] #slist .card.cdover {
+  #slist .card.cdover {
     scale: none;
   }
   #cdghost {
     transition: none;
   } /* a card in the hand: nothing comes up (cdLift and cdEnd read REDUCED) */
-  :root[data-layout='sidebar'] #slist .card.watching:not(.working, .asking) > .rg::before,
-  :root[data-layout='sidebar'] #slist .card.heard.watching:not(.working, .asking) > .rg::before {
+  #slist .card.watching:not(.working, .asking) > .rg::before,
+  #slist .card.heard.watching:not(.working, .asking) > .rg::before {
     animation: none;
     background: var(--watch);
   } /* a monitor's light, still, all round */

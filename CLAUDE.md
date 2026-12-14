@@ -251,8 +251,7 @@ node scripts/team-probe.mjs [min]   # a teammate's kind wrong in Space: the spaw
   colour gets its contrast checked.** A done card dims by `filter: saturate`, never `opacity`.
 * **`small-print.css` holds the shared lists**: tabular figures, the one `:focus-visible` ring,
   `overscroll-behavior: contain`. A new number, list or control joins them.
-* **The sidebar is the only layout**: rules are `:root[data-layout="sidebar"] …` over the tile rules, which stay the
-  base. → `sidebar-layout.mjs`
+* **The sidebar is the only layout**, in the base rules: no attribute or class names it. → `sidebar-layout.mjs`
 * **The header floats over the chat**: every row of `#chat` is placed in column 1, and `#groups` spans the header's
   rows. State goes in classes (`.grp.nostrip`, `.gbody.haslog`), never `:has()`. → `head-float.mjs`
 * **Never name a modifier class after something the page also selects by**: the walkers take `#slist > .card`;

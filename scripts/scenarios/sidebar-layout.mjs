@@ -49,7 +49,7 @@ const read = ctx =>
   const turn = document.getAnimations().find(x => x.animationName === 'ring' && x.effect.target === row && x.effect.pseudoElement === '::before');
   const ground = (() => { const probe = document.createElement('i'); probe.style.color = 'var(--bg)'; document.querySelector('#shead').append(probe); const color = getComputedStyle(probe).color; probe.remove(); return color; })();
   return {
-    layout: document.documentElement.dataset.layout, pad: cs('main').paddingTop, border: cs('#sessions').borderTopWidth,
+    layout: document.documentElement.dataset.layout ?? null, pad: cs('main').paddingTop, border: cs('#sessions').borderTopWidth,
     glass: cs('#sessions').backdropFilter, wall: !!document.querySelector('#wall'), styleAttr: document.documentElement.dataset.sidebar ?? null,
     cardBefore: cs(w, '::before').animationName, rgShown: cs(w + ' > .rg')?.display ?? null,
     glyph: cs(w + ' .trow', '::before')?.animationName, glyphTurn: turn ? turn.effect.getKeyframes().map(k => k.transform).join() : null,
@@ -141,8 +141,8 @@ export default async function (ctx) {
 
     ctx.assert.deepEqual(
       [sb.layout, sb.pad, sb.border, sb.wall, sb.styleAttr, sb.glass],
-      ['sidebar', '0px', '0px', false, null, 'none'],
-      'the sidebar: no gaps, no edges, no wallpaper, one style, the list flat',
+      [null, '0px', '0px', false, null, 'none'],
+      'the sidebar, the one layout (no attribute names it since 2026-12-14): no gaps, no edges, no wallpaper, one style, the list flat',
     );
 
     ctx.assert.equal(sb.cardBefore, 'none', 'the card’s own ring is off');
@@ -174,9 +174,9 @@ export default async function (ctx) {
 
     ctx.assert.deepEqual(
       await ctx.evaluate(
-        `[document.documentElement.dataset.layout, ['layout', 'cardsMoved', 'skinDark'].filter(key => key in window.peix.prefs() || key in JSON.parse(localStorage.getItem('peixairada-prefs')))]`,
+        `[document.documentElement.dataset.layout ?? null, ['layout', 'cardsMoved', 'skinDark'].filter(key => key in window.peix.prefs() || key in JSON.parse(localStorage.getItem('peixairada-prefs')))]`,
       ),
-      ['sidebar', []],
+      [null, []],
       'Tiles kept in the prefs: still the sidebar, the keys no part declares gone',
     );
 

@@ -1,4 +1,11 @@
 /* ---- layout: sessions | splitter | chat (one half or two) ---- */
+/* The Mac's own window (the sidebar layout, 2026-10-30, round X; the one layout since 2026-11-01): no gaps and no edges,
+     the list a sidebar of rows on the frame (--side), the chat a sheet laid in it (inset.css); the project's colour on what
+     marks the half the keys are in (--tile-edge, set by tintChat; a black one --tile-grey) */
+:root {
+  --side: var(--frame);
+  --tile-grey: color-mix(in srgb, var(--ink) 74%, var(--bg));
+}
 main {
   display: flex;
   min-height: 0;
@@ -62,6 +69,12 @@ main {
      over the list's, which only a definite cell allows. */
 #sessions {
   grid-template-columns: minmax(0, 1fr);
+  background: var(--side);
+}
+/* …and at a MacBook's notch — a housing says it is the screen's own, never an external display's — the list clipped,
+     so nothing squares its corner off */
+main.notch > #sessions {
+  overflow: hidden;
 }
 #tline {
   grid-row: 2;
@@ -95,11 +108,21 @@ main.lhide :is(#sessions, #splitter) {
 }
 /* The bar between the list and the chat (2026-09-26): a gap of the tiles', dragged to size the list. It was the open
      chat's colour down to its card, black under it, until tiles were the only layout (2026-10-14). */
+/* the splitter a hairline of the frame, its grip 7 px wide still; the ink's under the pointer and while dragged */
 #splitter {
-  width: 8px;
+  width: 1px;
   flex: none;
   cursor: col-resize;
   position: relative;
+}
+#splitter::before {
+  content: '';
+  position: absolute;
+  inset: 0 -3px;
+  z-index: 5;
+}
+#splitter:is(:hover, .drag) {
+  background: color-mix(in srgb, var(--ink) 25%, transparent);
 }
 main {
   timeline-scope: --log;
@@ -158,6 +181,7 @@ main {
   --repo: initial;
   flex: 1;
   min-width: 320px;
+  background: var(--bg);
   display: grid;
   grid-template-rows: auto auto auto 1fr auto;
   grid-template-columns: minmax(0, 1fr);
@@ -337,35 +361,35 @@ main.notch #chat.npad .shead {
 }
 /* Two halves (2026-10-11, the studies' Q7): they meet at a hairline, the divider no border of its own; each half a
      hairline round it, the one with the keys a brighter one — not the chat's colour (Graphite's) */
-main.tiles.split #groups {
+main.split #groups {
   padding: var(--float-h, 0px) 0 0;
 }
-main.tiles.split #gsplit {
+main.split #gsplit {
   width: 5px;
   border: 0;
   background: linear-gradient(90deg, transparent 2px, var(--line) 2px 3px, transparent 3px);
 }
-main.tiles.split #groups.stack > #gsplit {
+main.split #groups.stack > #gsplit {
   width: auto;
   height: 5px;
   border: 0;
   background: linear-gradient(transparent 2px, var(--line) 2px 3px, transparent 3px);
 }
-main.tiles.split #gsplit:is(:hover, .drag) {
+main.split #gsplit:is(:hover, .drag) {
   background: color-mix(in srgb, var(--tile-edge, var(--nocolor)) 40%, transparent);
 }
-main.tiles.split .grp:not([hidden]) {
+main.split .grp:not([hidden]) {
   border: 1px solid var(--g-edge);
   border-radius: 10px;
 }
-main.tiles.split .grp.on {
+main.split .grp.on {
   border-color: color-mix(in srgb, var(--ink) 30%, transparent);
 }
 /* …under the floating header, below it: the halves' tops are the tiles' own, not behind the bar */
-:root[data-head='float'] main.tiles.split #groups > .grp {
+main.split :is(#groups:not(.stack) > .grp, #groups.stack > .grp:first-child) {
   padding-top: 0;
 }
-:root[data-head='float'] main.tiles.split #groups > #gsplit {
+main.split #groups:not(.stack) > #gsplit {
   margin-top: 0;
 }
 .gempty {

@@ -83,11 +83,6 @@
     backdrop-filter: none !important;
     -webkit-backdrop-filter: none !important;
   }
-  :root[data-layout='sidebar'] #chat > #shead {
-    background: var(--panel) !important;
-    -webkit-backdrop-filter: none !important;
-    backdrop-filter: none !important;
-  } /* the toolbar's glass */
 }
 /* Forced colours (Windows' high contrast, a browser's own): the system's palette, the marks that are colour alone kept */
 @media (forced-colors: active) {
@@ -97,12 +92,6 @@
   .card.active {
     outline: 2px solid Highlight;
   }
-  :root[data-layout='sidebar'] #slist .card {
-    border: 1px solid CanvasText;
-  }
-  :root[data-layout='sidebar'] #slist .card.active {
-    outline: 2px solid Highlight;
-  } /* the sidebar's rows */
   :is(
     .gsep.lane > i,
     .card .trow::before,
@@ -125,7 +114,7 @@
   ) {
     forced-color-adjust: none;
   }
-  :root[data-layout='sidebar'] #slist .card.cdover {
+  #slist .card.cdover {
     outline: 2px solid Highlight;
   }
   #cdghost {
