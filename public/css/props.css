@@ -18,16 +18,29 @@
   font-size: var(--fs-sm);
   line-height: 1.45;
 }
-/* it gives way before the chat does: under 1280 px, and beside a split chat under 1600 */
+/* it gives way before the chat does: under 1280 px, and beside a split chat under 1600 — where its switch lays it over
+     the chat's right side instead, under the header, till a click elsewhere (2026-12-14, .over: placed by propsPlace) */
 @media (max-width: 1279px) {
-  #props.show {
+  #props.show:not(.over) {
     display: none;
   }
 }
 @media (max-width: 1599px) {
-  main.split > #props.show {
+  main.split > #props.show:not(.over) {
     display: none;
   }
+}
+#props.show.over {
+  position: fixed;
+  top: var(--pv-top, 52px);
+  right: var(--pv-right, 8px);
+  bottom: var(--pv-bottom, 8px);
+  z-index: 40;
+  border: solid var(--line);
+  border-width: 0 0 1px 1px;
+  border-radius: 0 0 var(--r-4) var(--r-4);
+  background: var(--panel);
+  box-shadow: -12px 0 28px rgba(0, 0, 0, 0.16);
 }
 #props header {
   display: flex;

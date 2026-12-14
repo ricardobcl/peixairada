@@ -36,15 +36,22 @@ function doneCtl(session) {
 
 // ---- the properties' switch (2026-12-14; the rail's foot had it, the window's other corner) -------------------------
 // Last in the row, beside the column it shows and hides, pressed while it shows. The column gives way to the chat
-// under 1280 px, or 1600 px beside a split chat (props.css): pressed is what shows, whatever prefs.gProps says.
+// under 1280 px, or 1600 px beside a split chat (props.css); there the switch lays it over the chat's right side, under
+// the header, till a click elsewhere (`pover`, page state) — and in the app the native pane goes down meanwhile, as for
+// a dialog (postPane). Pressed is what shows, whatever prefs.gProps says.
 const PROPS_ROOM = matchMedia('(min-width: 1280px)');
 const PROPS_ROOM_SPLIT = matchMedia('(min-width: 1600px)');
+const pover = { on: false }; // the column laid over the chat, in a window with no room for it
 
 /** Whether the window has room for the column beside the chat, as props.css has it. */
 const propsRoom = () => (splitNow() ? PROPS_ROOM_SPLIT : PROPS_ROOM).matches;
 
-/** Whether the open chat's properties show: switched on, room for them, and nothing else in the chat's column. */
-const propsShown = () => !!openChat() && !!prefs.gProps && propsRoom() && !skillsOn() && !loopsOn() && !prefs.space;
+/** Whether the properties lie over the chat now. */
+const propsOver = () => pover.on && !propsRoom();
+
+/** Whether the open chat's properties show — beside it or over it —, nothing else having the chat's column. */
+const propsShown = () =>
+  !!openChat() && (propsRoom() ? !!prefs.gProps : propsOver()) && !skillsOn() && !loopsOn() && !prefs.space;
 
 const PROPS_GLYPH =
   '<svg class="ic st" viewBox="0 0 16 16" aria-hidden="true"><rect x="2.5" y="2.5" width="11" height="11" rx="2"/><path d="M10 2.5v11"/></svg>';
@@ -53,7 +60,7 @@ const PROPS_GLYPH =
 const propsCtl = () =>
   prefs.space
     ? ''
-    : `<button type="button" class="hctl hprops${propsShown() ? ' on' : ''}" id="propsBtn" aria-pressed="${propsShown()}" aria-label="The properties" title="The open chat’s properties — show or hide them">${PROPS_GLYPH}</button>`;
+    : `<button type="button" class="hctl hprops${propsShown() ? ' on' : ''}" id="propsBtn" aria-pressed="${propsShown()}" aria-label="The properties" title="The open chat’s properties — show or hide them${propsRoom() ? '' : ' · over the chat, the window being narrow'}">${PROPS_GLYPH}</button>`;
 
 /** The switch as the column stands: its draw asks, and a header drawn before it changed is drawn again. */
 function propsSync(session) {
@@ -65,13 +72,54 @@ function propsSync(session) {
   }
 }
 
-function propsToggle() {
-  prefs.gProps = !propsShown();
-  savePrefs();
-  drawSides();
+/** Where the column lies over the chat: its right side, under the header, down to the foot's bar (Resume, Take over)
+ *  or the sheet's foot. Every read, then the writes. */
+function propsPlace(props) {
+  const chat = $('#chat').getBoundingClientRect();
+  const head = $('#shead').getBoundingClientRect();
+  const foot = $('#resume').hidden ? null : $('#resume').getBoundingClientRect();
+  const bottom = foot?.height ? foot.top : chat.bottom;
+
+  props.style.setProperty('--pv-top', `${Math.round(head.bottom)}px`);
+  props.style.setProperty('--pv-right', `${Math.round(innerWidth - chat.right)}px`);
+  props.style.setProperty('--pv-bottom', `${Math.round(innerHeight - bottom)}px`);
 }
 
-for (const query of [PROPS_ROOM, PROPS_ROOM_SPLIT]) query.addEventListener('change', () => drawSides()); // room come or gone
+function propsToggle() {
+  if (propsRoom()) {
+    prefs.gProps = !propsShown();
+    savePrefs();
+  } else pover.on = !propsOver();
+
+  drawSides();
+  repostPane(); // over the chat, the pane goes down
+}
+
+/** The column off the chat again: a click elsewhere, room come back. */
+function propsAway() {
+  if (!pover.on) return;
+  pover.on = false;
+  drawSides();
+  repostPane();
+}
+
+for (const query of [PROPS_ROOM, PROPS_ROOM_SPLIT]) {
+  query.addEventListener('change', () => (pover.on ? propsAway() : drawSides()));
+} // room come or gone
+
+// a press anywhere but on the column, its switch or a menu it opened puts it away
+document.addEventListener(
+  'pointerdown',
+  event => {
+    if (!propsOver() || !(event.target instanceof Element)) return;
+    if (!event.target.closest('#props, #propsBtn, dialog[open]')) propsAway();
+  },
+  true,
+);
+
+addEventListener('resize', () => {
+  if (propsOver()) propsPlace($('#props'));
+});
 
 /** The controls' presses, bound on every draw of the header as its other buttons' are: they act on the chat as it is. */
 function wireHeadCtls(session) {

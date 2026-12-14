@@ -345,9 +345,9 @@ node scripts/team-probe.mjs [min]  # a teammate's kind wrong in Space: the spawn
 * **One clone per target folder** (`clones`); a spawn inside one waits until it is done; a failure removes what git
   left. A missing chat folder is cloned before the chat starts (`cloneFor`), and a gone worktree is recreated by its
   resume (`restoreTree`). → `folders.test.mjs`, `worktrees.test.mjs`
-* **In the app the pane is a native view over the chat column**, so a key pressed there never reaches the page;
-  `installHotkeyForwarder()` forwards it. **An open dialog lowers the pane**: `repostPane()` goes beside every
-  `showModal()` (`npm run check` holds it). `postPane` posts only what differs.
+* **In the app the pane is a native view over the chat column**; `installHotkeyForwarder()` brings its keys to the
+  page. **An open dialog lowers the pane** (and `propsOver`): `repostPane()` goes beside every `showModal()` (`npm run
+  check` holds it). `postPane` posts only what differs.
 * **The Dock badge and the page title count the chats asking plus new replies** (`wanting()`, `postState`).
 * **The page owns the tabs.** Keys: `chat`, `shell:<id>`, `gh:<url>` (`gh2:`…), `ide:<url>`, `new:<n>`. The shell
   loads a key's URL past its first colon. In a browser only chat and zsh tabs exist (`inApp`). → `pane-tabs.mjs`

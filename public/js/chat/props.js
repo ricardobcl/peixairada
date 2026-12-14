@@ -378,9 +378,14 @@ function propsMenu(key, session, anchor) {
 function drawProps() {
   const props = document.getElementById('props');
   const session = openChat();
-  const show = !!session && !!prefs.gProps && !skillsOn() && !loopsOn(); // Skills or Loops has the chat's column (2026-12-12)
+
+  if (!session) pover.on = false; // no chat, nothing over it: the next one opens without
+  const over = !!session && propsOver(); // a narrow window's, over the chat (2026-12-14)
+  const show = !!session && (!!prefs.gProps || over) && !skillsOn() && !loopsOn(); // Skills or Loops has the chat's column (2026-12-12)
 
   if (props.classList.contains('show') !== show) props.classList.toggle('show', show);
+  if (props.classList.contains('over') !== over) props.classList.toggle('over', over);
+  if (over) propsPlace(props);
   if (session) propsSync(session); // pressed is what shows: a window too narrow has it away whatever the switch says
   if (!show) return;
   setHtml(props, propsHtml(session));
