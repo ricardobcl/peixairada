@@ -119,11 +119,11 @@ export function project() {
     return script;
   };
 
-  // the app's build as build.sh ends: stamped with the checkout's mac/ and `installed →`, or a compiler's complaint; slow
-  // when asked to (a file says so)
+  // the app's build as build.sh ends: stamped with the checkout's mac/ and `installed →`, or a compiler's complaint; held
+  // while a file says so (30 s at most), so a test lets it end when it has looked, not after a sleep a slow Mac outlasts
   const build = stand(
     'build',
-    `[ -f "${root}/build-slow" ] && sleep 2\n[ -f "${root}/build-fails" ] && { echo "swiftc: error: no such module 'Cocoa'"; exit 1; }\nprintf '<plist><dict><key>PeixSource</key><string>%s</string></dict></plist>\\n' "$(git -C "${co}" rev-parse HEAD:mac)" > "${plist}"\necho "installed → /Applications/peixAIrada.app"\n`,
+    `n=0; while [ -f "${root}/build-held" ] && [ $n -lt 300 ]; do sleep 0.1; n=$((n + 1)); done\n[ -f "${root}/build-fails" ] && { echo "swiftc: error: no such module 'Cocoa'"; exit 1; }\nprintf '<plist><dict><key>PeixSource</key><string>%s</string></dict></plist>\\n' "$(git -C "${co}" rev-parse HEAD:mac)" > "${plist}"\necho "installed → /Applications/peixAIrada.app"\n`,
   );
 
   const env = {

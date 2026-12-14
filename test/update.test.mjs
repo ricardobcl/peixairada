@@ -132,7 +132,7 @@ test(
       );
 
       // a rebuild that outlives the server's restart: followed by the new server, and one that fails is said
-      testProject.flag('build-slow', true);
+      testProject.flag('build-held', true);
       testProject.flag('build-fails', true);
       testProject.push({ 'mac/Sources/main.swift': `${swift}// b2\n` }, 'the app again');
       st = await look();
@@ -140,6 +140,7 @@ test(
       await srv.restart();
       st = (await srv.api('api/update')).body;
       assert.deepEqual([st.building, st.build.done], [true, undefined], 'the new server knows the build still runs');
+      testProject.flag('build-held', false);
 
       st = await waitFor(
         async () => {
@@ -155,7 +156,6 @@ test(
         [false, false, "swiftc: error: no such module 'Cocoa'"],
       );
 
-      testProject.flag('build-slow', false);
       testProject.flag('build-fails', false);
 
       // a server that does not start: undone, and held back until a newer commit comes
