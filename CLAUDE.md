@@ -41,15 +41,15 @@ scripts/launchd.sh restart [--after N]   # after a server change; drawers surviv
 scripts/worktree.sh new <name> | list | done <name>... | prune   # parallel work beside other sessions
 mac/build.sh install                # the native app into /Applications, after Swift changes
 npm start                           # node server.mjs → http://127.0.0.1:7331, by hand
-npm test                            # node:test over test/, drawers end to end too (≈95 s)
+npm test                            # node:test over test/, drawers end to end too (≈80 s)
 npm run check                       # static: lint, format, types, page compiles, test rules, swiftc, doc budgets
-npm run typecheck                   # the types alone: tsc over the Node side, then the page's script as served
+npm run typecheck                   # the types alone, the Node side and the page's script
 npm run verify -- "<js>"            # one expression on the live board in headless Chrome
 npm run webkit -- "<body>"          # the same in WebKit, the app's engine; --shot is the compositor's frame
 npm run shell                       # the real shell on a throwaway server, checked by the window's pixels (≈20 s)
 npm run perf                        # the board's cost in WebKit, and the animation rules (≈40 s)
 npm run scenario -- scripts/scenarios/<name>.mjs   # a multi-step browser check on its own server
-npm run scenarios                   # all of them, one at a time, with a verdict (minutes); `-- drawer` narrows it
+npm run scenarios                   # all, with a verdict (minutes); `-- drawer` narrows; `--shard i/n`; `-j N`, no gate
 node scripts/team-probe.mjs [min]   # a teammate's kind wrong in Space: the spawn calls and .meta.json there, read-only
 ```
 
@@ -59,6 +59,7 @@ node scripts/team-probe.mjs [min]   # a teammate's kind wrong in Space: the spaw
 * **Node ≥ 22.13** (global WebSocket, `node:sqlite`); `npm install` first. Every dependency version is exact.
   `public/vendor/` is a byte-for-byte copy of files in `node_modules` (`check.sh` compares). Rebuild the app after
   `npm install` or a Node switch, since it bundles both.
+* **CI runs the full suites after a push** (`.github/workflows/ci.yml`), so a run here stays targeted.
 * **A session running in a drawer** finishes its work, notes and recap first, and runs `restart --after 20` last.
   `scripts/board.sh /api/terminals` lists the chats in drawers. `launchd.sh` and `build.sh` detach themselves when run
   from a drawer (`PEIXAIRADA_DRAWER`).
@@ -462,32 +463,30 @@ node scripts/team-probe.mjs [min]   # a teammate's kind wrong in Space: the spaw
 `check-page` only compiles the page; a `const` read before its line kills the board at load. `npm test` loads the
 page (`page-load.test.mjs`); `npm run verify` reads the live one.
 
-* **`npm run verify -- "<js>"`** evaluates one expression on the live board (`--hash`, `--shot`, `URL=`). Never
-  `--dump-dom`: it fires before the SSE snapshot.
+* **`npm run verify -- "<js>"`** (`--hash`, `--shot`, `URL=`): never `--dump-dom`, which fires before the SSE snapshot.
 * **What only the app shows is checked in WebKit** (`npm run webkit`); the scenarios run in Chrome. The window must be
   on screen by at least one pixel; a locked screen or sleeping display stops it.
 * **A change to `mac/Sources/` or to what crosses the bridge runs `npm run shell` before it lands.**
 * **A change to motion, the list or the page's structure runs `npm run perf` before it lands.** `--against <ref>`
   runs the same board on another commit beside it.
-* **`npm run scenario -- scripts/scenarios/<name>.mjs`** for anything with more than one step. A scenario exports
-  `meta` and a default `async (ctx) => result`. **Without `meta.prefs`, a page starts with every lane open, large
-  cards and the tour taken.** Use `ctx.reload()`, never a reload and a sleep. **Read a rectangle only after
-  `ctx.settle()`.** `ctx` is listed at the head of `scripts/scenario.mjs`.
+* **`npm run scenario -- scripts/scenarios/<name>.mjs`** for anything with more than one step. **Without `meta.prefs`,
+  a page starts with every lane open, large cards and the tour taken.** Use `ctx.reload()`, never a reload and a
+  sleep. **Read a rectangle only after `ctx.settle()`.** `ctx` is listed at the head of `scripts/scenario.mjs`.
 * **`npm run scenarios` retries a failure**: passing then is `FLAKY`, exit 0. `--no-retry` is the gate; `--gpu` adds
   the drawer-* ones on the GPU, as the app draws them.
+* **Scenarios run motion at 10×**; `meta.realMotion` where one measures motion or reads it in flight.
 * **A terminal's text is read through `peix.screen(half)`** (`ctx.screen`, `watchFrames`), never `.xterm-rows`: drawn on
-  the GPU, none of it is in the page. `TERM_GPU=1` runs a scenario, or all of them, with the drawers on the GPU.
+  the GPU, none of it is in the page. `TERM_GPU=1` puts a scenario's drawers on the GPU.
 * **A scenario's clock reads noon** (an `Etc/GMT±N` zone; `meta.tz` overrides). The harness makes no sound.
-* **Every test server gets fast polls, an empty org dir and nothing of this Mac's** (`lib/testserver.mjs`): its own
+* **Every test server gets fast clocks, an empty org dir and nothing of this Mac's** (`lib/testserver.mjs`): its own
   `CLAUDE_DIR` and `STATE_FILE`, a fake for every CLI, `KEY_MODE=enforce`. Use `waitFor`, `srv.post` and `tmpDir()`;
   a bare `mkdtempSync` fails `npm run check`. A wait's timeout is for what never comes.
 * **Test against the fake claude** (`scripts/fakes/fakeclaude.mjs`, `fake: true`), not real chats. A test against the
   real `~/.claude` names it as `claudeDir`, reads only, uses a stale chat and deletes the terminals it made. The fake
   claude scrolls before it repaints on a shrink (`drawLive`), so a red drawer scenario can be its geometry.
-* **Claude Code stops rendering while the terminal reports focus lost**: headless needs
-  `Emulation.setFocusEmulationEnabled`. **A re-attach that moves the drawer resizes it**: reload, then `openChat`.
-* The page's script is one IIFE. Read it through `window.peix` (`state()`, `session(id)`, `term()`, `motion()`) or
-  the DOM.
+* **Claude Code stops rendering while its terminal reports focus lost** (`launchChrome`'s `focus`). **A re-attach
+  that moves the drawer resizes it**: reload, then `openChat`.
+* Read the page's script through `window.peix` (`state()`, `session(id)`, `term()`, `motion()`) or the DOM.
 * The terminals test is the reference for the API and the socket.
 * Logs: `~/Library/Logs/peixairada-app.log` (the app), `peixairada.log` beside it (the agent's server).
 

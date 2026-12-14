@@ -17,9 +17,6 @@ the repo.
 - (2026-12-14) Loops' later recipes, as the proposal's picks left them (artifact 328NYJZXQcpCpFpZqcNdhG): Fix red CI,
   Review round, Ticket to chat, Flake hunter, Notes drift and Weekly digest, and the events they need (CI went red, a
   review, a ticket assigned, a merge to main). A loop runs on a cron or, for Asking while you're out, an ask.
-- (2026-12-14) The checks take too long: a full `npm run scenarios` ran 20+ minutes under load and `npm test` about
-  2 minutes, and nothing runs them after a push (no GitHub Actions workflow). To do: time each test and scenario, take
-  the quick wins, run the suites in CI. `update-cli` races alone: the first `/api/update` can beat boot's `readCheckout`.
 - (2026-12-12) Graphite, the base look since 2026-12-14: saved views kept by the browser and unnamed; an add-ons
   folder and commands for the launcher not built.
 - (2026-12-12) The checklist is read from `TodoWrite` lists alone (`noteTodos`), unproven on real data;
@@ -102,6 +99,9 @@ the repo.
 - (2026-12-14) Dependency tide (a loop opening a draft PR of safe bumps every Monday): Dependabot and Renovate do it,
   and it is the one recipe that pushes on its own. Cloud routines (`/schedule`) on the board: later, read-only, if
   ever they can be read without touching `~/.claude`.
+- (2026-12-14) Scenarios several at a time by default: `-j 3` ran the suite in 7.4 min of wall against 24 one at a
+  time, but on a busy Mac a scenario waiting on the machine fails on the clock. It stays opt-in; CI's four shards each
+  run one at a time.
 - (2026-12-13) Themes beside Graphite: the families (Tokyo Night to Flashbang), the board's own palette, the ⌥⌘Y grid,
   your own themes and edits of the board's, and a theme's title bar in the app. Riso (2026-10-09; its study in
   `docs/studies/`) is not built either.
