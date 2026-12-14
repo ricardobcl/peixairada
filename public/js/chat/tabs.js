@@ -178,6 +178,13 @@ const tabOf = session => placeOf(session)[focusG];
       There is one transcript, one xterm per half and one web view per page, so a tab lives in exactly one half;
       choosing it never pulls it across (that is a drag, moveTab). */
 function setTab(session, key) {
+  const here = key === 'chat' ? null : hereFor(session, false);
+
+  if (here !== null && homeOf(session, key) !== here) {
+    if (!homes.has(session.id)) homes.set(session.id, new Map());
+    homes.get(session.id).set(key, here);
+  } // asked for from a pane's + (openHere): it comes there
+
   const half = isSplit(session) ? homeOf(session, key) : 0;
   const place = placeOf(session);
 
@@ -196,6 +203,35 @@ function moveTab(session, key, half) {
   setTab(session, key);
 }
 
+// A tab asked for from a pane's own + (2026-12-14, openHere): it lands in that pane, new or not — a new one there as
+// ⌥⌘⇧T's (openNewTab's `here`), one the chat has moved there (setTab). The ask is taken by the first tab it makes: the
+// click's own work at once, else — the editor started, a PR picked, a zsh answered — the next new tab within HERE_MS.
+let tabHere = null; // { sid, g, at, late }
+const HERE_MS = 30_000;
+
+/** `fn`, a kind of tab opened, with its tab put in pane `group`. */
+function openHere(session, group, fn) {
+  focusGroup(group);
+  tabHere = { sid: session.id, g: group, at: performance.now(), late: false };
+
+  try {
+    fn();
+  } finally {
+    if (tabHere) tabHere.late = true; // only a new tab takes it from now on
+  }
+}
+
+/** The pane a tab asked for by a pane's + goes to, taken once — null when none is asked for this chat, or that pane is
+ *  gone. `fresh`: a new tab, which takes a late ask too. */
+function hereFor(session, fresh) {
+  const ask = tabHere;
+
+  if (!ask || !session || ask.sid !== session.id || (ask.late && !fresh)) return null;
+  tabHere = null;
+  if (performance.now() - ask.at > HERE_MS) return null;
+  return isSplit(session) && groupsOf(session).includes(ask.g) ? ask.g : null;
+}
+
 /** A tab that has just come into being — a zsh, a GitHub page, the editor — opens in the *second* half, and
  *  splits the column the first time (2026-09-22): what you open a second tab for is to have it beside the chat, not
  *  instead of it. Only the first one splits; after that a new tab lands wherever the keys are, like everything else.
@@ -204,6 +240,13 @@ function moveTab(session, key, half) {
  *  leaves. Claude keeps the first half (2026-09-25): a split puts the chat on the left whatever the column was
  *  showing, and a new tab goes into the half the chat is not in — so it never takes the chat's place. */
 function openNewTab(session, key, cut) {
+  const here = hereFor(session, true);
+
+  if (here !== null && (!cut || cut === 'here')) {
+    focusG = here;
+    cut = 'here';
+  } // a pane's + asked for it (openHere): there, whatever pane the keys went to meanwhile
+
   if (cut === 'here') {
     // ⌥⌘⇧T: in the keys' strip, as if dragged there; one half stays one
     if (isSplit(session)) {
@@ -649,6 +692,9 @@ function renderTabs(session, place = placeOf(session)) {
     // the half's own, ◫ (or ⊟) and ⨯, behind a control at the strip's end (Q5) — a glyph of its own, never ··· (2026-12-14)
     const over = isTiled(session) ? parentOf(trees.get(session.id), group)?.d === 'col' : stackNow(); // tiled: the split this tile is half of
 
+    // split, every pane's own + (2026-12-14): the header's list of kinds, its new tab landing in this pane (openHere)
+    const plusHtml = `<button class="pnew" aria-haspopup="menu" aria-label="A new tab in this pane" title="A new tab in this pane — a ${shName()}, the changes, the timeline${inApp ? ', the editor, its PR, a page' : onVim() ? ', vim' : ''}; or a ${shName()} in a new pane beside or below">${ICON.plus}${CHEV}</button>`;
+
     const half = two
       ? `<button class="gmore" title="This pane: side by side or stacked, close it" aria-label="This pane’s controls">${ICON.pane}</button><span class="gacts">` +
         `<button class="nav gturn" data-to="${over ? 'side' : 'over'}" title="${over ? 'The panes side by side · ⌘1 ⌘2' : 'The panes stacked · ⌥⌘1 ⌥⌘2'}">${over ? ICON.side : ICON.over}</button>${
@@ -728,13 +774,9 @@ function renderTabs(session, place = placeOf(session)) {
                             )
                           : tab(key, 'VS Code', `${session.cwd} in VS Code Web · ⌥⌘E`, 'Close the editor', ICON.vscode),
       )
-      .join('')}${two && !keys.length ? '<span class="pdrop">drop a tab here</span>' : ''}${
-      plusKind(session, cur) === 'page'
-        ? `<button class="pnew" title="A new tab here — an address, or words to search · ⌘T">${ICON.plus}</button>`
-        : plusKind(session, cur) === 'shell'
-          ? `<button class="pnew" title="Another ${shName()} here, a tab beside this one · ⌘T">${ICON.plus}</button>`
-          : ''
-    }</div>${half}`;
+      .join(
+        '',
+      )}${two && !keys.length ? '<span class="pdrop">drop a tab here</span>' : ''}</div>${two ? plusHtml : ''}${half}`;
 
     // the strip moves (2026-10-11): what it held is read before it is drawn anew, for tabMotion — only when it will be
     const prev =
@@ -1004,7 +1046,12 @@ $('#groups').addEventListener('click', event => {
     return hotTidy();
   } // the tile whose ⋯ it is: the keys' tile, next after claude's
 
-  if (event.target.closest('.pnew')) return plusTab(session, half);
+  const plus = event.target.closest('.pnew');
+
+  if (plus) {
+    if (!ctxJustShut(`plus${half}`)) newTabMenu(session, plus, half);
+    return;
+  } // a press on it with its list up only shuts the list
 
   if (event.target.closest('.gturn')) {
     if (!isTiled(session)) return stackSplit(session, !stacked.has(session.id));

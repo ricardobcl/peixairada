@@ -171,10 +171,10 @@
 }
 /* The page in front is its own address (2026-10-11, the studies' Q5): its tab grows into a field — the mark, where it
      is (the host quieter than the path), and ‹ › ↻ ↗ inside it at its end. 420 px wide however many tabs are beside it
-     (2026-10-30: it shrank to make room for them, down to its buttons), the strip's whole width where that is less;
-     560 with room to spare. */
+     (2026-10-30: it shrank to make room for them, down to its buttons), the tabs' box less its two fades where that is
+     less, so it is in sight whole (revealTab); 560 with room to spare. */
 .ptab.addr {
-  flex: 1 0 min(420px, 100%);
+  flex: 1 0 min(420px, 100% - 48px);
   min-width: 0;
   max-width: 560px;
   padding: 0 3px 0 10px;
@@ -447,11 +447,6 @@ body.tiledrag * {
 .ptabs .nav.gclose:hover {
   color: var(--needs);
 }
-/* A strip's + (2026-12-10), after its last tab: another of the kind in front, a zsh or a page, on that strip */
-.ptabs .pnew .ic {
-  width: 14px;
-  height: 14px;
-}
 /* …and the half's ◫ ⨯ behind a control at the strip's end (Q5; its own glyph since 2026-12-14, ··· before): a click
      puts them out beside it, the pointer leaving the strip folds them again (.gopen) */
 .ptabs .gmore {
@@ -507,6 +502,23 @@ body.tiledrag * {
 .ptabs .gmore .ic {
   width: 14px;
   height: 14px;
+}
+/* A pane's + (2026-12-14; another of the kind in front from 2026-12-10), past its tabs' box so it is always in sight:
+     the list of every kind, a chevron saying so at rest, as the header's ＋ */
+.ptabs .pnew {
+  width: auto;
+  padding: 0 4px 0 6px;
+  display: inline-flex;
+  align-items: center;
+  gap: 1px;
+}
+.ptabs .pnew .ic {
+  width: 14px;
+  height: 14px;
+}
+.ptabs .pnew .ic.chev {
+  width: 9px;
+  height: 9px;
 }
 /* content-box on purpose: the fit addon reads getComputedStyle(parent).height/width and subtracts only the
      terminal element's own padding — under the page's border-box rule that is the padded size, one row or column too

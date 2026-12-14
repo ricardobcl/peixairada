@@ -42,7 +42,7 @@ export default async function (ctx) {
   for (const url of urls) await ctx.evaluate(`window.peixPaneOpen(${JSON.stringify(first)}, ${JSON.stringify(url)})`);
 
   // the box, and the tab in front: its width, where it is in the box, whether it is in sight whole — and what runs on
-  // past the box's end: a tab (`past`), or only the strip's + after the last one (`plus`, 2026-12-10)
+  // past the box's end: a tab (`past`), or the strip's + after the last one (`plus`; outside the box since 2026-12-14)
   const look = () =>
     ctx
       .evaluate(
@@ -78,7 +78,7 @@ export default async function (ctx) {
   ctx.assert.ok(out.newest.over, `more tabs than the strip holds: ${JSON.stringify(out.newest)}`);
 
   ctx.assert.ok(
-    out.newest.addr && out.newest.w >= Math.min(420, out.newest.room) - 1,
+    out.newest.addr && out.newest.w >= Math.min(420, out.newest.room - 48) - 1,
     `the page in front keeps its address's width, not what the others leave it: ${JSON.stringify(out.newest)}`,
   );
 
@@ -96,7 +96,7 @@ export default async function (ctx) {
   out.first = await inSight(first, 'the first tab in sight');
 
   ctx.assert.ok(
-    out.first.addr && out.first.w >= Math.min(420, out.first.room) - 1,
+    out.first.addr && out.first.w >= Math.min(420, out.first.room - 48) - 1,
     `its address at its width: ${JSON.stringify(out.first)}`,
   );
 
@@ -182,7 +182,7 @@ export default async function (ctx) {
   out.walked = await inSight(last, '⌥⌘← again: the last page, in sight');
 
   ctx.assert.ok(
-    out.walked.w >= Math.min(420, out.walked.room) - 1 &&
+    out.walked.w >= Math.min(420, out.walked.room - 48) - 1 &&
       out.walked.left &&
       !out.walked.past &&
       out.walked.right === out.walked.plus,

@@ -36,9 +36,9 @@ function doneCtl(session) {
 }
 
 // ---- ＋, a new tab (2026-12-14): one short list of every kind the chat can open ----------------------------------------
-// In the header while the column is one pane; split, each pane's strip is where a tab is added. The list is #ctxm's (a
-// small non-modal dialog, so in the app it shows over a page of the pane), each kind with its key: the + is where a
-// pointer meets ⌥⌘T. A strip's own + can open the same list for its pane (`group`).
+// In the header while the column is one pane; split, each pane's strip has its own (renderTabs), whose new tab lands in
+// that pane (openHere). The list is #ctxm's (a small non-modal dialog, so in the app it shows over a web page), each
+// kind with its key: the + is where a pointer meets ⌥⌘T.
 const CHEV = '<svg class="ic st chev" viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 6.5 8 10l3.5-3.5"/></svg>';
 
 /** The kinds of tab the chat can open where it runs — a browser has no page, PR or VS Code Web tab (inApp) —, each with
@@ -47,10 +47,7 @@ const CHEV = '<svg class="ic st chev" viewBox="0 0 16 16" aria-hidden="true"><pa
 function newTabRows(session, group = null) {
   const here = group !== null;
 
-  const at = fn => () => {
-    if (here) focusGroup(group);
-    fn();
-  };
+  const at = fn => () => (here ? openHere(session, group, fn) : fn()); // a pane's +: the tab lands in that pane
 
   const zsh = shellLive(session);
   const sh = shName();
@@ -92,7 +89,7 @@ function newTabRows(session, group = null) {
 
 /** The list under `anchor`, its right edge at the anchor's: the header's ＋, or a strip's (with its pane's `group`). */
 function newTabMenu(session, anchor, group = null) {
-  ctxUnder(newTabRows(session, group), anchor, 'plus');
+  ctxUnder(newTabRows(session, group), anchor, group === null ? 'plus' : `plus${group}`);
 }
 
 /** A list of ctxShow's under a control, its right edge at the control's (kept in the window). */
