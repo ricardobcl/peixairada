@@ -2,6 +2,8 @@
 // done. What this checks: a card's menu, the picker of where it can go (not itself), the box with the handoff; Fold opens
 // the other chat, resumes its drawer (it had no claude), types the handoff into its prompt and sends nothing — ⏎ in the
 // drawer sends it —; the first chat is done, both are tied; a chat at work cannot be folded.
+import { basename } from 'node:path';
+
 export const meta = { server: true, fake: true, fixture: 'auto' };
 const sid = JSON.stringify;
 
@@ -50,7 +52,12 @@ export default async function (ctx) {
     `({ title: document.querySelector('#hoTitle').textContent, chats: [...document.querySelectorAll('#hoChats .hochat')].map(e => e.textContent), say: document.querySelector('#hoSay').textContent, go: document.querySelector('#hoGo').textContent })`,
   );
 
-  ctx.assert.deepEqual(out.box.chats, ['repo-aTwo PRs mentionedthen done for good', 'TPlain chatgets it, unsent']);
+  // the plain chat's project is the folder the harness gave it, the temp folder: T on a Mac, another name elsewhere
+  ctx.assert.deepEqual(out.box.chats, [
+    'repo-aTwo PRs mentionedthen done for good',
+    `${basename(plain.cwd)}Plain chatgets it, unsent`,
+  ]);
+
   ctx.assert.match(out.box.say, /not sent: read it there, and ⏎ sends it/);
   await ctx.settle();
   await ctx.shot('1-box');

@@ -10,6 +10,7 @@
 import { spawn } from 'node:child_process';
 import { realpathSync } from 'node:fs';
 import { tmpdir } from 'node:os';
+import { basename } from 'node:path';
 import { makeFixture, toolLines } from '../fixture.mjs';
 
 export const meta = { server: true, fake: true, fixture: 'auto' };
@@ -385,7 +386,12 @@ export default async function (ctx) {
     );
 
     ctx.assert.equal(out.box.title, 'Fold one chat into another?', 'a question');
-    ctx.assert.deepEqual(out.box.chats, ['repo-aTwo PRs mentionedthen done for good', 'TPlain chatgets it, unsent']);
+
+    ctx.assert.deepEqual(out.box.chats, [
+      'repo-aTwo PRs mentionedthen done for good',
+      `${basename(cwd)}Plain chatgets it, unsent`,
+    ]); // the plain chat's project: the temp folder the harness gave it (T on a Mac)
+
     ctx.assert.equal(out.box.off, false, 'Fold, once there is something to confirm');
     await unchanged('the box up');
     await ctx.settle();
