@@ -6,9 +6,22 @@ import { boardConfig, configError, reloadConfig, saveConfig, setSetup, setup, ti
 import { CONFIG_FILE } from '../env.mjs';
 import { broadcast, schedulePush } from '../sse.mjs';
 import { sessions } from '../state.mjs';
-import { boardLoops, loopById, loopFresh, loopsSummary, runSaid, sayLoops, startRun } from '../loops/engine.mjs';
+import {
+  boardLoops,
+  loopById,
+  loopFresh,
+  loopRules,
+  loopsSummary,
+  runSaid,
+  sayLoops,
+  setupLoops,
+  startRun,
+} from '../loops/engine.mjs';
 import { forgetLoop, LOOPS_DIR, patchRun, runById, runsOf, saveStore, store } from '../loops/store.mjs';
-import { cleanLoop, cleanRules, cronWords } from '../loops/model.mjs';
+import { cleanLoop, cleanRules, cronWords, inQuiet, nextDue } from '../loops/model.mjs';
+import { goalRoutes } from './goals.mjs';
+import { lookNow, stopLoop, tryOne } from '../loops/goals/engine.mjs';
+import { endsItself } from '../loops/goals/kinds.mjs';
 import { keepDraft } from '../wakes.mjs';
 import { sweepAct } from '../loops/sweep.mjs';
 
@@ -22,6 +35,18 @@ function saveSetup(patch) {
   broadcast('config', boardConfig());
   sayLoops();
   return failed ? { code: 500, error: `not saved to ${tildePath(CONFIG_FILE)}: ${failed}` } : null;
+}
+
+/** Every loop as it should be: the setup's saved when one of them changed, those that end by themselves kept by the board. */
+export function saveLoops(loops) {
+  const mine = loops.filter(loop => !endsItself(loop));
+  const failed = JSON.stringify(mine) === JSON.stringify(setupLoops()) ? null : saveSetup({ loops: mine });
+
+  if (failed) return failed;
+  store.once = loops.filter(endsItself);
+  saveStore();
+  sayLoops();
+  return null;
 }
 
 const readKept = (runId, ext, max) => {
@@ -43,6 +68,7 @@ export async function loopRoutes(req, res, url, path) {
   if (!path.startsWith('/api/loops')) return NEXT;
   let match;
 
+  if ((await goalRoutes(req, res, url, path)) !== NEXT) return;
   if (req.method === 'GET' && path === '/api/loops') return json(res, 200, loopsSummary());
 
   if (req.method === 'POST' && path === '/api/loops') {
@@ -50,10 +76,24 @@ export async function loopRoutes(req, res, url, path) {
     const { loop, error } = cleanLoop(body.loop, true, new Set(boardLoops().map(one => one.id)));
 
     if (error) return json(res, 400, { error });
-    const failed = saveSetup({ loops: [...boardLoops(), loop] });
+
+    if (loop.do === 'goal') {
+      loop.made = new Date().toISOString();
+
+      // a time of yours in the quiet hours is one you mean: it runs then, and what it asks waits for their end
+      if (loop.when.cron && body.loop.night === undefined && inQuiet(loopRules(), nextDue(loop, Date.now()))) {
+        loop.night = true;
+      }
+
+      if (body.once === true) loop.on = false; // Try one round: kept, off
+    }
+
+    const failed = saveLoops([...boardLoops(), loop]);
 
     if (failed) return json(res, failed.code, { error: failed.error });
     loopFresh(loop.id);
+    if (loop.do === 'goal' && body.once === true) tryOne(loop);
+    else if (loop.do === 'goal' && !loop.when.cron) lookNow(loop); // GitHub's: at once; a clock's, at its time
     return json(res, 200, { ok: true, loop });
   }
 
@@ -64,6 +104,11 @@ export async function loopRoutes(req, res, url, path) {
 
     if (error) return json(res, 400, { error });
     if (loop.do === 'asker') return json(res, 400, { error: 'it runs only when a chat asks while you are away' });
+
+    if (loop.do === 'goal') {
+      return json(res, 400, { error: 'a loop with a goal is tried as itself: {loop, once: true}' });
+    }
+
     return json(res, 200, { run: runSaid(startRun(loop, 'try')) });
   }
 
@@ -189,6 +234,11 @@ export async function loopRoutes(req, res, url, path) {
     if (req.method === 'POST' && what === 'run') {
       if (loop.do === 'asker') return json(res, 400, { error: 'it runs only when a chat asks while you are away' });
 
+      if (loop.do === 'goal') {
+        lookNow(loop);
+        return json(res, 200, { ok: true });
+      }
+
       if (loopsSummary().loops.find(one => one.id === loop.id)?.running) {
         return json(res, 409, { error: 'it is running' });
       }
@@ -212,7 +262,12 @@ export async function loopRoutes(req, res, url, path) {
       const { loop: changed, error } = cleanLoop({ ...loop, ...body, id: loop.id }, true, others);
 
       if (error) return json(res, 400, { error });
-      const failed = saveSetup({ loops: boardLoops().map(one => (one.id === loop.id ? changed : one)) });
+
+      if (changed.do === 'goal' ? changed.goal !== loop.goal : loop.do === 'goal') {
+        return json(res, 400, { error: 'a loop keeps its kind: make another' });
+      }
+
+      const failed = saveLoops(boardLoops().map(one => (one.id === loop.id ? changed : one)));
 
       if (failed) return json(res, failed.code, { error: failed.error });
       if (changed.on && !loop.on) loopFresh(loop.id); // turned on: nothing it missed is owed
@@ -220,9 +275,10 @@ export async function loopRoutes(req, res, url, path) {
     }
 
     if (req.method === 'DELETE' && !what) {
-      const failed = saveSetup({ loops: boardLoops().filter(one => one.id !== loop.id) });
+      const failed = saveLoops(boardLoops().filter(one => one.id !== loop.id));
 
       if (failed) return json(res, failed.code, { error: failed.error });
+      if (loop.do === 'goal') stopLoop(loop);
       forgetLoop(loop.id);
       sayLoops();
       return json(res, 200, { ok: true });

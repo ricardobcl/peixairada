@@ -24,8 +24,10 @@ import {
   nextDue,
   quietEnd,
   RECIPES,
+  SPENDS,
   whenWords,
 } from './model.mjs';
+import { cleanOver, goalSaid, goalTick, stillAsks, templates } from './goals/engine.mjs';
 import { addRun, allRuns, hiddenRun, loadStore, markOf, patchRun, runsOf, saveStore, store } from './store.mjs';
 import { staleSweep } from './sweep.mjs';
 import { runClaude, runCommand } from './work.mjs';
@@ -38,7 +40,9 @@ const TRY = '__try'; // the composer's Run it once: runs of no loop
 const STRIP = 14; // the runs a loop's row shows
 
 /** The setup's loops, or the recipes' for a setup that never named any. */
-export const boardLoops = () => setup.loops ?? DEFAULT_LOOPS;
+export const setupLoops = () => setup.loops ?? DEFAULT_LOOPS;
+/** Every loop: the setup's, and those that end by themselves, the board's to keep. */
+export const boardLoops = () => [...setupLoops(), ...store.once];
 /** The limits, the setup's over the defaults. */
 export const loopRules = () => ({ ...DEFAULT_RULES, ...(setup.loopRules || {}) });
 export const loopById = id => boardLoops().find(loop => loop.id === id) || null;
@@ -50,7 +54,7 @@ const heldAlerts = []; // alerts the quiet hours hold
 
 /** The week's plan as last asked — asked again USAGE_LOOK_MS on, only while a loop that runs a claude is on. */
 function usageWeek(now) {
-  if (!usage.asking && now - usage.at > USAGE_LOOK_MS && boardLoops().some(loop => loop.on && CLAUDE_DO.has(loop.do))) {
+  if (!usage.asking && now - usage.at > USAGE_LOOK_MS && boardLoops().some(loop => loop.on && SPENDS.has(loop.do))) {
     usage.asking = true;
     usage.at = now;
 
@@ -89,21 +93,28 @@ const nextMidnight = now => {
   return new Date(day.getFullYear(), day.getMonth(), day.getDate() + 1).toISOString();
 };
 
-/** Runs started today that did work: every loop's, or one's. Not the composer's tries, nor a reminder's. */
+const YOURS = new Set(['answer', 'hand']);
+
+/** Runs started today that did work: every loop's, or one's. Not the composer's tries, nor a reminder's, nor a goal
+ *  loop's rounds that your own word began. */
 const runsToday = (now, loopId = null) => {
   const today = dayOf(now);
 
   return (loopId ? runsOf(loopId) : allRuns()).filter(
-    run => run.loop !== TRY && run.do !== 'asker' && dayOf(Date.parse(run.at)) === today,
+    run =>
+      run.loop !== TRY &&
+      run.do !== 'asker' &&
+      !(run.item && YOURS.has(run.why)) &&
+      dayOf(Date.parse(run.at)) === today,
   ).length;
 };
 
 /** What holds a loop now, or null. */
-function holdOf(loop, rules, now) {
+export function holdOf(loop, now, rules = loopRules()) {
   if (rules.paused) return { why: 'paused', said: 'every loop is paused' };
   if (markOf(loop.id).held) return { why: 'failures', said: 'held after two failures in a row' };
 
-  if (inQuiet(rules, now)) {
+  if (inQuiet(rules, now) && !loop.night) {
     return { why: 'quiet', until: new Date(quietEnd(rules, now)).toISOString(), said: 'quiet hours' };
   }
 
@@ -115,10 +126,10 @@ function holdOf(loop, rules, now) {
     return { why: 'cap', until: nextMidnight(now), said: `${loop.perDay} runs today, its own cap` };
   }
 
-  return CLAUDE_DO.has(loop.do) ? usageHold(rules, now) : null;
+  return SPENDS.has(loop.do) ? usageHold(rules, now) : null;
 }
 
-const newRunId = () => `r${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
+export const newRunId = () => `r${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
 
 /** A run of `loop` started now, for `why` (clock, late, event, hand, try). */
 export function startRun(loop, why) {
@@ -221,9 +232,9 @@ function sendAlert(evt) {
 }
 
 /** An alert now, or once the quiet hours end. */
-function alertLoop(evt) {
+export function alertLoop(evt) {
   if (inQuiet(loopRules(), Date.now())) heldAlerts.push(evt);
-  else sendAlert(evt);
+  else sendAlert({ ...evt, quiet: !notificationsOn });
 }
 
 /** A run waits on you: one notification, the run's chat to open when it has one. */
@@ -237,7 +248,6 @@ function alertWaits(loop, run) {
     loop: loop.id,
     run: run.id,
     ts: new Date().toISOString(),
-    quiet: !notificationsOn,
   });
 }
 
@@ -253,7 +263,6 @@ function alertHeld(loop, run) {
     loop: loop.id,
     run: run.id,
     ts: new Date().toISOString(),
-    quiet: !notificationsOn,
   });
 }
 
@@ -325,11 +334,18 @@ export function loopsTick(now = Date.now()) {
     for (const evt of heldAlerts.splice(0)) {
       const run = allRuns().find(one => one.id === evt.run);
 
-      if (evt.stopped || run?.waits) sendAlert({ ...evt, quiet: !notificationsOn });
+      if (evt.stopped || run?.waits || stillAsks(evt)) sendAlert({ ...evt, quiet: !notificationsOn });
     }
   }
 
+  changed = cleanOver(now) || changed;
+
   for (const loop of boardLoops()) {
+    if (loop.do === 'goal') {
+      goalTick(loop, now);
+      continue;
+    }
+
     const mark = markOf(loop.id);
 
     if (mark.dueFrom == null) {
@@ -348,7 +364,7 @@ export function loopsTick(now = Date.now()) {
     const due = nextDue(loop, mark.dueFrom);
 
     if (!(due <= now) || running.has(loop.id)) continue;
-    const hold = holdOf(loop, rules, now);
+    const hold = holdOf(loop, now, rules);
 
     if (hold) {
       if (hold.why === 'paused' || hold.why === 'failures') mark.dueFrom = now; // nothing is owed for these
@@ -413,7 +429,7 @@ export function loopsSummary(now = Date.now()) {
         ? null
         : rules.paused
           ? { why: 'paused', said: 'every loop is paused' }
-          : mark.holding || (CLAUDE_DO.has(loop.do) ? usageNow : null),
+          : mark.holding || (SPENDS.has(loop.do) ? usageNow : null),
       last: runs.at(-1) ? runSaid(runs.at(-1)) : null,
       strip: runs.slice(-STRIP).map(past => ({
         id: past.id,
@@ -423,6 +439,7 @@ export function loopsSummary(now = Date.now()) {
         late: !!past.late,
       })),
       count: runs.length,
+      ...(loop.do === 'goal' && { goal: loop.goal, work: goalSaid(loop) }),
     };
   });
 
@@ -436,6 +453,7 @@ export function loopsSummary(now = Date.now()) {
     rules,
     usage: usage.week,
     recipes: RECIPES,
+    templates,
     open: out.map(runSaid),
     tries: (store.runs[TRY] || []).slice(-5).map(runSaid),
     offers: Object.entries(store.offers).map(([id, offer]) => ({ id, ...offer })),

@@ -210,6 +210,11 @@ export const BOARD_ENV = new Set([
   'LOOPS_TICK_MS',
   'LOOP_TIMEOUT_MS',
   'LOOP_BIN',
+  'LOOP_ROUND_MS',
+  'LOOP_AT_ONCE',
+  'LOOP_LIST_MS',
+  'LOOP_PR_MS',
+  'LOOP_SETTLE_MS',
   'AWAY_MS',
   ...[
     'claude',

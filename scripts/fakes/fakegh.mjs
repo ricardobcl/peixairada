@@ -26,8 +26,12 @@
 //   `pr diff <url> [--color never]` (2026-10-13): the PR's entry's `diff`, a unified patch as GitHub's; an entry with none,
 // or no entry, is gh's error and a non-zero exit.
 //   `auth token` (2026-10-17): FAKEGH_TOKEN, else `fake-token-<FAKEGH_VIEWER or me>` — what scripts/fakes/fakegithub.mjs takes.
+//   A goal loop's calls (2026-12-14), from the same file: `pr list -R <repo>`, `pr view <url>` and `search prs` with
+// `--json`, the open ones, `search:-author:@me` and `--author=@me` by the viewer; `run list --branch <name>` from FAKEGH_RUNS,
+// a file of { "<branch>": { status, conclusion, url, createdAt } }; and one call that changes something, a review posted
+// (`api --method POST repos/…/reviews --input -`): its body a line in FAKEGH_POSTED.
 // Anything else asked of it fails, loudly.
-import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { appendFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { isAbsolute, join } from 'node:path';
 
 /** A GraphQL document's tokens: names, punctuation, the spread, strings and numbers (arguments, skipped). */
@@ -117,6 +121,27 @@ function shape(value, sel, path, unasked) {
 
 const [cmd, sub, flag, arg] = process.argv.slice(2);
 
+const readJson = file => {
+  try {
+    return JSON.parse(readFileSync(file, 'utf8'));
+  } catch {
+    return {}; // none given
+  }
+};
+
+/** The PRs of the file as `gh … --json` lists them: their address, title, state, whether a draft, whose. */
+const listed = () =>
+  Object.entries(readJson(process.env.FAKEGH_PRS)).map(([key, pr]) => ({
+    url: `https://github.com/${key.replace('#', '/pull/')}`,
+    title: pr.title || '',
+    state: pr.state || 'OPEN',
+    isDraft: !!pr.isDraft,
+    author: pr.author || { login: 'ana' },
+  }));
+
+const viewer = process.env.FAKEGH_VIEWER || 'me';
+const valueOf = name => process.argv[process.argv.indexOf(name) + 1];
+
 if (cmd === 'repo' && sub === 'clone') {
   const [ref, dir] = [flag, arg];
 
@@ -160,6 +185,40 @@ if (cmd === 'repo' && sub === 'clone') {
       if (progress) process.stderr.write('Resolving deltas: 100% (3/3), done.\n');
     }, ms / steps);
   }
+} else if (cmd === 'pr' && sub === 'list') {
+  const open = listed().filter(
+    pr => pr.state === 'OPEN' && pr.url.startsWith(`https://github.com/${valueOf('-R')}/pull/`),
+  );
+
+  process.stdout.write(JSON.stringify(open.filter(pr => pr.author.login !== viewer)));
+} else if (cmd === 'search' && sub === 'prs') {
+  process.stdout.write(JSON.stringify(listed().filter(pr => pr.state === 'OPEN' && pr.author.login === viewer)));
+} else if (cmd === 'pr' && sub === 'view') {
+  const pr = listed().find(one => one.url === flag);
+
+  if (pr) process.stdout.write(JSON.stringify(pr));
+  else {
+    console.error('GraphQL: Could not resolve to a PullRequest');
+    process.exitCode = 1;
+  }
+} else if (cmd === 'run' && sub === 'list') {
+  const run = readJson(process.env.FAKEGH_RUNS)[valueOf('--branch')];
+
+  process.stdout.write(JSON.stringify(run ? [run] : []));
+} else if (
+  cmd === 'api' &&
+  sub === '--method' &&
+  flag === 'POST' &&
+  /^repos\/[^/]+\/[^/]+\/pulls\/\d+\/reviews$/.test(arg)
+) {
+  const body = readFileSync(0, 'utf8');
+  const [, owner, name, , number] = arg.split('/');
+
+  appendFileSync(process.env.FAKEGH_POSTED, `${JSON.stringify({ path: arg, body: JSON.parse(body) })}\n`);
+
+  process.stdout.write(
+    JSON.stringify({ html_url: `https://github.com/${owner}/${name}/pull/${number}#pullrequestreview-1` }),
+  );
 } else if (cmd === 'auth' && sub === 'token') {
   // the chat's token (2026-10-17): FAKEGH_TOKEN, else one the fake GitHub takes for FAKEGH_VIEWER
   process.stdout.write(`${process.env.FAKEGH_TOKEN || `fake-token-${process.env.FAKEGH_VIEWER || 'me'}`}\n`);

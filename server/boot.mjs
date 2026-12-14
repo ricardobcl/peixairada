@@ -13,6 +13,7 @@ import { KEY_FILE, keyFile, keyRequired, privateDir, requireKey, setBoardKey } f
 import { LUNCH_DIR, LUNCH_TICK_MS, lunchTick } from './lunch.mjs';
 import { LOOPS_TICK_MS, loopsTick } from './loops/engine.mjs';
 import { loadStore } from './loops/store.mjs';
+import { adoptRounds } from './loops/goals/engine.mjs';
 import { initPrStore, sweepPrs } from './prs/status.mjs';
 import { settleTies } from './prs/ties.mjs';
 import { loadRegistry, scanProjects } from './registry.mjs';
@@ -161,6 +162,7 @@ export async function main() {
   setTimeout(scanTokens, 1000); // after the boot's own reading: what was written since, a slice a turn (2026-12-03)
   pollUsage(); // the plan's windows, polled whether or not a page is open, for the panel's graph (2026-11-29)
   await adoptHolders(); // before the registry: a drawer's own process is what makes a chat's live process "mine"
+  adoptRounds(); // the loops' rounds still at work (2026-12-14): known for the board's own before the registry names their claudes
   loadRegistry();
   sweepHeads(Date.now(), true); // the checkouts' branches as they stand, judged in silence: a move from before the restart is no news
 

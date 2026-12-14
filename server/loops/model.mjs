@@ -9,20 +9,25 @@ import { isAbsolute, resolve } from 'node:path';
 import { inClaudeDir } from '../env.mjs';
 import { isDir } from '../folders.mjs';
 import { cronNext } from '../wakes.mjs';
+import { cleanGoal, endsItself, GOALS, goalName } from './goals/kinds.mjs';
 
 /** @typedef {{ id: string, name: string, on: boolean, when: { cron?: string, asking?: number }, do: string,
  *    land: string, recipe?: string, cmd?: string, prompt?: string, allow?: string[], cwd?: string, tree?: string,
- *    perDay?: number }} Loop */
+ *    perDay?: number, goal?: string, say?: string, args?: import('./goals/kinds.mjs').GoalArgs, skill?: string,
+ *    night?: boolean, made?: string }} Loop */
 
 /** What does the work. The board alone: `brief` (Morning catch), `sweep` (Stale sweep), `asker` (a chat asking while
- *  you are away); else `shell` a command, `read` a claude that only reads, `edit` a claude that edits a worktree. */
-export const LOOP_DO = ['brief', 'sweep', 'asker', 'shell', 'read', 'edit'];
+ *  you are away); else `shell` a command, `read` a claude that only reads, `edit` a claude that edits a worktree — and
+ *  `goal`, which keeps at something in rounds until it is done (goals/). */
+export const LOOP_DO = ['brief', 'sweep', 'asker', 'shell', 'read', 'edit', 'goal'];
 export const BOARD_DO = new Set(['brief', 'sweep', 'asker']);
 export const CLAUDE_DO = new Set(['read', 'edit']);
+/** …and every loop that spends your plan: the week's usage line holds these. */
+export const SPENDS = new Set([...CLAUDE_DO, 'goal']);
 /** Where a run that found something lands: Home, a question to you, a card in the list, or its history alone. */
 export const LOOP_LAND = ['home', 'ask', 'card', 'quiet'];
 export const LOOP_ID = /^[a-z0-9][a-z0-9-]{0,39}$/;
-const RESERVED = new Set(['rules', 'try', 'runs', 'keep', 'offers']); // the routes' own words under /api/loops/
+const RESERVED = new Set(['rules', 'try', 'runs', 'keep', 'offers', 'understand', 'handover']); // the routes' own words under /api/loops/
 const LOOPS_MAX = 50;
 
 // The recipes the composer starts from, and the loops a setup that never named any has (DEFAULT_LOOPS): the three
@@ -93,12 +98,26 @@ export function cronWords(cron) {
     if (/^\*\/\d+$/.test(minute) && hour === '*') return `every ${minute.slice(2)} min`;
   }
 
+  // a day's hours, every so many minutes of them (a goal loop's looks at Slack)
+  const hours = /^(\d+)-(\d+)$/.exec(hour);
+  const days = { '*': 'every day', '1-5': 'weekdays' }[weekDay];
+
+  if (monthDay === '*' && month === '*' && hours && days && /^(?:0|\*\/\d+)$/.test(minute)) {
+    const pace = minute === '0' ? 'every hour' : `every ${minute.slice(2)} min`;
+
+    return `${pace}, ${days} ${pad(hours[1])}:00 to ${minute === '0' ? `${pad(hours[2])}:00` : `${pad(+hours[2] + 1)}:00`}`;
+  }
+
   return `cron ${fields.join(' ')}`;
 }
 
 /** What sets a loop off, in words. */
 export const whenWords = loop =>
-  loop.when.asking ? `when a chat has asked ${loop.when.asking} min while you’re away` : cronWords(loop.when.cron);
+  loop.when.asking
+    ? `when a chat has asked ${loop.when.asking} min while you’re away`
+    : loop.when.news
+      ? 'when GitHub has news'
+      : cronWords(loop.when.cron);
 
 /** A run's start after `after` (ms), NaN for a loop with no clock. */
 export const nextDue = (loop, after) => (loop.when.cron ? cronNext(loop.when.cron, after) : NaN);
@@ -130,10 +149,15 @@ export function cleanLoop(raw, strict = false, taken = new Set()) {
   const fail = error => ({ error });
 
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return fail('a loop is {name, when, do, land}');
-  const name = typeof raw.name === 'string' ? raw.name.trim().slice(0, 60) : '';
+  const work = LOOP_DO.includes(raw.do) ? raw.do : null;
+  const aim = work === 'goal' ? cleanGoal(raw) : null;
+
+  if (aim?.error) return fail(aim.error);
+
+  const name =
+    (typeof raw.name === 'string' && raw.name.trim().slice(0, 60)) || (aim ? goalName({ ...aim, cwd: raw.cwd }) : '');
 
   if (!name) return fail('a loop needs a name');
-  const work = LOOP_DO.includes(raw.do) ? raw.do : null;
 
   if (!work) return fail(`${name}: do is one of ${LOOP_DO.join(', ')}`);
   const when = {};
@@ -143,7 +167,9 @@ export function cleanLoop(raw, strict = false, taken = new Set()) {
 
     if (!(minutes >= 5 && minutes <= 240)) return fail(`${name}: asking is minutes, 5 to 240`);
     when.asking = minutes;
-  } else {
+  } else if (work === 'goal' && !GOALS[raw.goal]?.clock) when.news = true;
+  else {
+    if (work === 'goal' && !raw.when?.cron) raw = { ...raw, when: { cron: GOALS[raw.goal].clock } };
     const cron = typeof raw.when?.cron === 'string' ? raw.when.cron.trim().replace(/\s+/g, ' ') : '';
 
     if (!(cronNext(cron, Date.now()) > 0)) return fail(`${name}: "${cron}" is not a cron the board reads`);
@@ -176,14 +202,22 @@ export function cleanLoop(raw, strict = false, taken = new Set()) {
     }
   }
 
-  if (!BOARD_DO.has(work)) {
+  if (aim) {
+    Object.assign(loop, aim, { land: 'ask' });
+    if (typeof raw.say === 'string' && raw.say.trim()) loop.say = raw.say.trim().slice(0, 600);
+    if (raw.night === true && when.cron) loop.night = true; // it runs in the quiet hours; what it asks waits for their end
+    if (typeof raw.skill === 'string' && /^[\w:.-]{1,80}$/.test(raw.skill)) loop.skill = raw.skill;
+    if (typeof raw.made === 'string' && Date.parse(raw.made) > 0) loop.made = raw.made;
+  }
+
+  if (!BOARD_DO.has(work) && (!aim || raw.cwd)) {
     const cwd = typeof raw.cwd === 'string' && isAbsolute(raw.cwd.trim()) ? resolve(raw.cwd.trim()) : '';
 
     if (!cwd) return fail(`${name}: which folder it runs in`);
     if (inClaudeDir(cwd)) return fail(`${name}: a folder in Claude Code's own — the board runs nothing there`);
     if (strict && !isDir(cwd)) return fail(`${name}: ${cwd} is not a folder here`);
     loop.cwd = cwd;
-    loop.tree = work === 'edit' ? 'fresh' : 'folder'; // a loop that edits gets a worktree of its own, always
+    if (!aim) loop.tree = work === 'edit' ? 'fresh' : 'folder'; // a loop that edits gets a worktree of its own, always
   }
 
   if (raw.perDay != null) {
@@ -214,6 +248,8 @@ export function cleanLoops(raw, strict = false) {
 
   for (const one of raw.slice(0, LOOPS_MAX)) {
     const { loop, error } = cleanLoop(one, strict, taken);
+
+    if (loop && endsItself(loop)) continue; // one that ends by itself is the board's to keep (store.once), not the setup's
 
     if (error) {
       if (strict) return { error: `loops: ${error}` };

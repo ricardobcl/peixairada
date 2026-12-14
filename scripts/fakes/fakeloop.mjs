@@ -4,10 +4,15 @@
 // `result` line whose `structured_output` is {found, summary, report}. What it does is in the prompt's words:
 //   FIND        it found something          FAIL      it ends with no answer
 //   WRITE name  it writes that file in its folder (a loop that edits: its worktree), and found something
+// A goal loop's round (2026-12-14) is told by FAKELOOP_PLAN, a JSON file read at each call: [{ match, answer, review, threads,
+// sh, fail, ms }], the first whose `match` (a regex) is in the message. `answer` is its structured output; `review` and
+// `threads` go in the files its note names for them; `sh` is run first, in its folder and environment, ROUND the round's
+// own folder; `ms` is how long it takes. `--resume <id>` goes on in that chat, and fails when there is none, as claude's.
 // Every run is a line in FAKELOOP_LOG: its argv, as JSON. It refuses a CLAUDE_DIR that is not a fixture's.
-import { appendFileSync, mkdirSync, writeFileSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
-import { join, resolve } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 import { randomUUID } from 'node:crypto';
 
 const CLAUDE_DIR = process.env.CLAUDE_DIR;
@@ -18,7 +23,9 @@ if (!CLAUDE_DIR || resolve(CLAUDE_DIR).startsWith(join(homedir(), '.claude'))) {
 }
 
 const args = process.argv.slice(2);
-const sessionId = args[args.indexOf('--session-id') + 1] || randomUUID();
+const flag = name => (args.includes(name) ? args[args.indexOf(name) + 1] : '');
+const sessionId = flag('--session-id') || flag('--resume') || randomUUID();
+const keeps = !args.includes('--no-session-persistence');
 const cwd = process.cwd();
 let raw = '';
 
@@ -30,7 +37,7 @@ process.stdin.on('data', chunk => {
   raw += chunk;
 });
 
-process.stdin.on('end', () => {
+process.stdin.on('end', async () => {
   let text = '';
 
   try {
@@ -49,7 +56,14 @@ process.stdin.on('end', () => {
 
   mkdirSync(dir, { recursive: true });
 
+  if (flag('--resume') && !existsSync(file)) {
+    process.stderr.write(`No conversation found with session ID: ${sessionId}\n`);
+    process.exitCode = 1;
+    return;
+  }
+
   const put = entry =>
+    keeps &&
     appendFileSync(file, `${JSON.stringify({ ...entry, cwd, sessionId, version: 'fake', entrypoint: 'sdk-cli' })}\n`);
 
   put({
@@ -62,7 +76,31 @@ process.stdin.on('end', () => {
     userType: 'external',
   });
 
-  if (text.includes('FAIL')) {
+  const plan = process.env.FAKELOOP_PLAN ? JSON.parse(readFileSync(process.env.FAKELOOP_PLAN, 'utf8')) : [];
+  const step = plan.find(one => new RegExp(one.match).test(text));
+  const note = flag('--append-system-prompt');
+
+  const ROUND = /"(\/[^"]*\/work\/[^"/]+\/r\d+)/.exec(note)?.[1] || '';
+
+  if (step) {
+    if (step.ms) await new Promise(done => setTimeout(done, step.ms));
+
+    if (step.sh) {
+      const ran = spawnSync('/bin/sh', ['-c', step.sh], { env: { ...process.env, ROUND }, encoding: 'utf8' });
+
+      if (process.env.FAKELOOP_LOG) appendFileSync(`${process.env.FAKELOOP_LOG}.sh`, `${ran.stdout}${ran.stderr}`);
+    }
+
+    for (const what of ['review', 'threads']) {
+      const path = new RegExp(`"(/[^"]+\\.${what}\\.json)"`).exec(note)?.[1];
+
+      if (!step[what] || !path) continue;
+      mkdirSync(dirname(path), { recursive: true });
+      writeFileSync(path, JSON.stringify(step[what]));
+    }
+  }
+
+  if (step?.fail || (!step && text.includes('FAIL'))) {
     process.stdout.write(`${JSON.stringify({ type: 'result', is_error: true, result: 'fake failure' })}\n`);
     return;
   }
@@ -72,7 +110,7 @@ process.stdin.on('end', () => {
   if (wrote) writeFileSync(join(cwd, wrote), `written by a loop's run\n`);
   const found = text.includes('FIND') || !!wrote;
 
-  const answer = {
+  const answer = (step?.answer && JSON.parse(JSON.stringify(step.answer).replaceAll('{ROUND}', ROUND))) || {
     found,
     summary: found ? (wrote ? `Wrote ${wrote}` : 'Found one thing') : 'Nothing found',
     report: found ? 'The fake found **one thing**.' : '',
@@ -87,7 +125,7 @@ process.stdin.on('end', () => {
       id: `msg_${user.slice(0, 8)}`,
       type: 'message',
       role: 'assistant',
-      content: [{ type: 'text', text: answer.summary }],
+      content: [{ type: 'text', text: answer.summary || answer.said || 'Done' }],
       stop_reason: 'end_turn',
     },
     uuid: randomUUID(),

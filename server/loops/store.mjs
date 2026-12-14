@@ -4,7 +4,7 @@
 // (`marks`: where its clock last looked, its failures in a row, whether it is held). Written beside itself and renamed
 // over, 0600, as the state file is. A run's diff and a command's output are files of their own in <state dir>/loops/.
 // A claude a run starts is a chat on disk (its transcript is Claude Code's), so the board keeps which chats are runs
-// (`runOfChat`): hidden from the list until the run lands as one or you continue it, and passed over by the registry
+// (`runOfChat`, a goal loop's by its item: `itemChats`): hidden from the list until the run lands as one or you continue it, and passed over by the registry
 // while it runs (`ownRun`).
 import { readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -14,12 +14,14 @@ import { privateDir } from '../key.mjs';
 export const LOOPS_FILE = join(dirname(STATE_FILE), 'loops.json');
 export const LOOPS_DIR = join(dirname(STATE_FILE), 'loops');
 const RUNS_KEPT = 50;
+const ROUNDS_KEPT = 200; // a goal loop's rounds, over every PR of it
 
 /** @typedef {{ id: string, loop: string, name: string, do?: string, at: string, end?: string, why: string, ok?: boolean,
  *    found?: boolean, said?: string, landed?: string, waits?: boolean, home?: boolean, shown?: boolean,
  *    session?: string, cwd?: string, tree?: string, branch?: string, diff?: object, brief?: object, items?: object[],
- *    error?: string, late?: boolean, report?: string, out?: boolean, chat?: string, draft?: object }} Run */
-/** @typedef {{ dueFrom?: number, strikes?: number, held?: string | null, told?: Record<string, number>,
+ *    error?: string, late?: boolean, report?: string, out?: boolean, chat?: string, draft?: object, item?: string,
+ *    round?: number, tell?: string, conflicts?: string[], pid?: number, procStart?: string }} Run */
+/** @typedef {{ dueFrom?: number, strikes?: number, held?: string | null, told?: Record<string, number>, tryOne?: boolean,
  *    holding?: { why: string, until?: string, said: string } | null }} Mark */
 
 export const store = {
@@ -30,11 +32,19 @@ export const store = {
   /** @type {Record<string, { at: string, title: string, words: string, draft: object }>} a chat ticked done with a loop
    *  of its own: Keep it on Home for a day */
   offers: {},
+  /** @type {Record<string, import('./goals/items.mjs').Goal>} a goal loop's id → what it works on, and what it was told */
+  goals: {},
+  /** @type {import('./model.mjs').Loop[]} the goal loops that end by themselves: the board's to keep, not the setup's */
+  once: [],
+  /** @type {Record<string, string>} the chats of loops since let go: still off the list, by the loop's name */
+  gone: {},
   loaded: false,
 };
 
 const byId = new Map(); // run id → run
 const byChat = new Map(); // a run's claude's chat id → run id
+
+export const itemChats = new Map(); // a goal loop's chat → { loop, name, item }: one chat an item, through every round
 
 export const runPids = new Set(); // the claudes and commands a run has going: the registry passes over them
 
@@ -49,17 +59,25 @@ export function loadStore() {
     store.runs = read?.runs && typeof read.runs === 'object' ? read.runs : {};
     store.marks = read?.marks && typeof read.marks === 'object' ? read.marks : {};
     store.offers = read?.offers && typeof read.offers === 'object' ? read.offers : {};
+    store.goals = read?.goals && typeof read.goals === 'object' ? read.goals : {};
+    store.gone = read?.gone && typeof read.gone === 'object' ? read.gone : {};
+    store.once = Array.isArray(read?.once) ? read.once : [];
   } catch (error) {
     if (error.code !== 'ENOENT') console.error(`[peixairada] ${LOOPS_FILE} not read — ${error.message}`);
   }
 
   byId.clear();
   byChat.clear();
+  itemChats.clear();
+
+  for (const [loop, goal] of Object.entries(store.goals)) {
+    for (const item of goal.items || []) if (item.session) itemChats.set(item.session, { loop, item });
+  }
 
   for (const runs of Object.values(store.runs)) {
     for (const run of Array.isArray(runs) ? runs : []) {
-      // a run the board was stopped in the middle of: it did not finish
-      if (!run.end) {
+      // a run the board was stopped in the middle of: it did not finish (a goal loop's round goes on without it: adoptRounds)
+      if (!run.end && !run.item) {
         Object.assign(run, { end: run.at, ok: false, found: false, error: 'the board stopped while it ran' });
       }
 
@@ -71,17 +89,20 @@ export function loadStore() {
 
 /** Written a moment on: a burst of changes is one write. */
 export function saveStore(now = false) {
-  clearTimeout(saveTimer);
   if (now) return writeStore();
-  saveTimer = setTimeout(writeStore, 300);
+  saveTimer ??= setTimeout(writeStore, 300); // never put off by the next change: a loop busy all day is still written
 }
 
 function writeStore() {
+  clearTimeout(saveTimer);
+  saveTimer = null;
   const tmp = `${LOOPS_FILE}.${process.pid}.tmp`;
 
   try {
     privateDir(dirname(LOOPS_FILE));
-    writeFileSync(tmp, JSON.stringify({ runs: store.runs, marks: store.marks, offers: store.offers }), { mode: 0o600 });
+    const { loaded, ...kept } = store;
+
+    writeFileSync(tmp, JSON.stringify(kept), { mode: 0o600 });
     renameSync(tmp, LOOPS_FILE);
   } catch (error) {
     rmSync(tmp, { force: true });
@@ -101,7 +122,7 @@ export function addRun(run) {
   byId.set(run.id, run);
   if (run.session) byChat.set(run.session, run.id);
 
-  while (runs.length > RUNS_KEPT) {
+  while (runs.length > (run.item ? ROUNDS_KEPT : RUNS_KEPT)) {
     const old = runs.shift();
 
     byId.delete(old.id);
@@ -130,29 +151,50 @@ export function forgetLoop(loopId) {
     rmSync(join(LOOPS_DIR, `${run.id}.out`), { force: true });
   }
 
+  for (const item of store.goals[loopId]?.items || []) {
+    rmSync(join(LOOPS_DIR, 'work', item.id), { recursive: true, force: true });
+    if (!item.session || item.shown) continue;
+    store.gone[item.session] = item.title || item.key; // what a loop did out of sight does not come into view as it goes
+    itemChats.delete(item.session);
+  }
+
+  delete store.goals[loopId];
+  store.once = store.once.filter(loop => loop.id !== loopId);
   delete store.runs[loopId];
   delete store.marks[loopId];
   saveStore();
 }
 
-/** The run a chat is, or null: `{ loop, name, run, shown, waits }`. A run's chat is on the list only once it is
- *  shown; while it waits on you it is what wants you, not a reply. */
+/** The run a chat is, or null: `{ loop, name, run, shown, waits }`, and `item` for a goal loop's. A run's chat is on the
+ *  list only once it is shown; while it waits on you it is what wants you, not a reply — a goal loop's never is: its
+ *  question is the loop's own. */
 export function runOfChat(sessionId) {
+  const kept = itemChats.get(sessionId);
+
+  if (kept) {
+    return {
+      loop: kept.loop,
+      name: kept.item.title,
+      run: '',
+      item: kept.item.id,
+      shown: !!kept.item.shown,
+      waits: false,
+    };
+  }
+
+  if (store.gone[sessionId]) return { loop: '', name: store.gone[sessionId], run: '', shown: false, waits: false };
   const run = byChat.has(sessionId) ? byId.get(byChat.get(sessionId)) : null;
 
   return run ? { loop: run.loop, name: run.name, run: run.id, shown: !!run.shown, waits: !!run.waits } : null;
 }
 
 /** A run's chat kept off the list: its alerts call nobody. */
-export const hiddenRun = sessionId => {
-  const run = byChat.has(sessionId) ? byId.get(byChat.get(sessionId)) : null;
+export const hiddenRun = sessionId => runOfChat(sessionId)?.shown === false;
 
-  return !!run && !run.shown;
-};
-
-/** The registry's entry is a run's own claude, at work. */
+/** The registry's entry is a run's own claude, at work. A goal loop's chat is its own only by the process the loop
+ *  started: one you resumed yourself is live like any other, and the loop waits for it. */
 export const ownRun = reg =>
-  runPids.has(reg.pid) || (byChat.has(reg.sessionId) && !byId.get(byChat.get(reg.sessionId))?.shown);
+  runPids.has(reg.pid) || (!itemChats.has(reg.sessionId) && !store.gone[reg.sessionId] && hiddenRun(reg.sessionId));
 
 /** Every run, newest first. */
 export const allRuns = () =>
