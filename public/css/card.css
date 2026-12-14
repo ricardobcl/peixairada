@@ -495,6 +495,17 @@
   height: 18px;
   margin: 0 0 2px;
 }
+/* Compact rows (2026-12-14), one line too: two lines in about 44 px — the project's and the title's with its marks,
+     5 px round them (54 before, twice Linear's height); large and medium keep their room */
+#sessions[data-cards='compact'] .card {
+  padding-block: 5px;
+}
+#sessions[data-cards='compact'] .card .top,
+#sessions[data-cards='compact'] .card .top .repo {
+  min-height: 16px;
+  height: 16px;
+  line-height: 16px;
+}
 .card .trow {
   display: flex;
   align-items: flex-start;
