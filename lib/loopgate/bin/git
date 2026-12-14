@@ -1,0 +1,2 @@
+#!/bin/sh
+exec "${PEIX_NODE:-node}" "$(dirname "$0")/../git.mjs" "$@"
