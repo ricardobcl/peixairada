@@ -32,6 +32,9 @@ export let removedMarks = {};
 // the chat only mentioned in passing — a review's other PR, the one it follows — leaves the chat, and its lines do not
 // bring it back, a re-read included (notePr); a word of yours naming it after does.
 export let unlinked = {};
+// A PR's home made by hand (2026-12-14): PR url -> the chat's id — a square's menu, *Make this chat its home* —, over
+// whatever the chats did to it (server/prs/ties.mjs), while that chat still holds the PR.
+export let prHomes = {};
 // When the board last showed a chat (2026-10-12): sessionId -> ISO time — the page says so when it opens one, and when a
 // reply lands on the chat it shows (POST /api/sessions/:id/seen). A reply after it is a new one: the list's New replies
 // filter. A chat never shown counts from `seenSince`, the moment the board first kept this, so nothing from before it is
@@ -260,6 +263,7 @@ export function loadState() {
     forGoodMarks = st.forGood && typeof st.forGood === 'object' ? st.forGood : {};
     removedMarks = st.removed && typeof st.removed === 'object' ? st.removed : {};
     unlinked = st.unlinked && typeof st.unlinked === 'object' ? st.unlinked : {};
+    prHomes = st.prHomes && typeof st.prHomes === 'object' ? st.prHomes : {};
     seen = st.seen && typeof st.seen === 'object' ? st.seen : {};
     seenSince = typeof st.seenSince === 'string' ? st.seenSince : null;
     driftAcks = st.driftAcks && typeof st.driftAcks === 'object' ? st.driftAcks : {};
@@ -360,6 +364,7 @@ export function saveState() {
         forGood: forGoodMarks,
         removed: removedMarks,
         unlinked,
+        prHomes,
         seen,
         seenSince,
         driftAcks,
@@ -415,8 +420,12 @@ export function saveState() {
 
 // A tick lasts until something newer happens in the chat — or on one of its PRs, once that PR has come round to you
 // (a push since your review, a reply, a review on yours: prTurn), which is what a tick after a review waits for. Not
-// a tick for good: its PRs are forgotten.
+// a tick for good: its PRs are forgotten. Nor a PR whose home is another chat (2026-12-14, `pr.home`, prs/ties.mjs):
+// its move is said there.
 const forGood = session => !!doneMarks[session.id] && forGoodMarks[session.id] === doneMarks[session.id];
+
+/** A PR's move is this chat's to hear: at your move, and the chat its home. */
+export const callsChat = pr => !!pr.turn?.you && !!pr.home;
 
 export const isDone = session => {
   const at = doneMarks[session.id];
@@ -424,7 +433,7 @@ export const isDone = session => {
   return (
     !!at &&
     at >= (session.lastActivity || '') &&
-    (forGood(session) || session.prs.every(pr => !pr.turn?.you || at >= pr.turn.movedAt))
+    (forGood(session) || session.prs.every(pr => !callsChat(pr) || at >= pr.turn.movedAt))
   );
 };
 

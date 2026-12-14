@@ -522,8 +522,9 @@ export function fold(session, line) {
           if (block.name === 'Bash') {
             noteGitCmd(session.gitCmds, block.input?.command, ts, message.id);
             noteActsCalled(session, block, ts, line.gitBranch);
-            noteOpening(session, block, ts);
           }
+
+          noteOpening(session, block, ts); // a `gh pr create`, or a GitHub server's own tool
 
           if (block.name === 'TaskStop' && session.tasks?.size) {
             const inputJson = JSON.stringify(block.input || '');

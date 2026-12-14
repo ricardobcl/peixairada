@@ -456,10 +456,10 @@ function stopHtml(session) {
   return `<div class="state stopped${limit ? ' limit' : ''}" title="${esc(limit ? `Claude Code stopped on a plan limit${session.stopped.text ? `: ${session.stopped.text}` : ''} — ${said}. A word from you carries on` : `Its last turn stopped short, with no answer — ${said}. A word from you carries on`)}">${ICON.stop}<b>stopped</b><span class="q">${esc(said)}</span></div>`;
 }
 
-/** The chat's PRs come round to you, the newest move first. */
+/** The chat's PRs come round to you — those it is the home of (callsYou) —, the newest move first. */
 const movedPrs = session =>
   (session.prs || [])
-    .filter(pr => pr.turn?.you)
+    .filter(callsYou)
     .sort((left, right) => String(right.turn.movedAt).localeCompare(String(left.turn.movedAt)));
 
 const moveTip = prs =>

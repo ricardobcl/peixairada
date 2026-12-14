@@ -11,6 +11,7 @@ import { resolvePeers } from '../peers.mjs';
 import { chatsNaming, chatsNamingTicket, prMatch, TICKET_KEY, unlinkPr } from '../prs/mentions.mjs';
 import { shownPr } from '../prs/refs.mjs';
 import { queueSessionPrs } from '../prs/status.mjs';
+import { homeChat, settleTie } from '../prs/ties.mjs';
 import { unwaiveTurn, waiveTurn } from '../prs/turn.mjs';
 import { applyLiveness, loadRegistry } from '../registry.mjs';
 import { repoUrls } from '../repos.mjs';
@@ -19,6 +20,7 @@ import { armSnoozes, snoozeOf } from '../snooze.mjs';
 import { broadcast, schedulePush } from '../sse.mjs';
 import {
   autoIcons,
+  callsChat,
   chatLooks,
   doneMarks,
   driftAcks,
@@ -33,6 +35,7 @@ import {
   notificationsOn,
   pinned,
   priority,
+  prHomes,
   prLogs,
   putBackOnBoard,
   removedMarks,
@@ -537,7 +540,7 @@ export async function chatActionRoutes(req, res, url, path) {
       return json(res, 200, { ok: true, back: [one] });
     }
 
-    const urls = (one ? [one] : session.prs.filter(pr => pr.turn?.you).map(pr => pr.url)).filter(waiveTurn);
+    const urls = (one ? [one] : session.prs.filter(callsChat).map(pr => pr.url)).filter(waiveTurn);
 
     if (!urls.length) return json(res, 409, { error: 'nothing at your move' });
     saveState();
@@ -577,6 +580,24 @@ export async function chatActionRoutes(req, res, url, path) {
     saveState();
     schedulePush(session);
     return json(res, 200, { ok: true, prs: session.prs.filter(shownPr).length });
+  }
+
+  if (req.method === 'PUT' && (match = path.match(/^\/api\/sessions\/([\w-]+)\/pr-home$/))) {
+    // a PR's home by hand (2026-12-14): { url } makes this chat it, whatever the chats did; { url, clear: true } lets
+    // what they did say again
+    const session = sessions.get(match[1]);
+
+    if (!session) return json(res, 404, { error: 'unknown session' });
+    const body = await jsonBody(req);
+    const url = String(body.url || '');
+
+    if (!session.prs.some(pr => pr.url === url)) return json(res, 404, { error: "not one of this chat's PRs" });
+    if (body.clear) delete prHomes[url];
+    else if (forgotten(session)) return json(res, 409, { error: 'this chat is done for good: its PRs are forgotten' });
+    else prHomes[url] = session.id;
+    settleTie(url);
+    saveState();
+    return json(res, 200, { ok: true, home: homeChat(url)?.id || null });
   }
 
   return NEXT;

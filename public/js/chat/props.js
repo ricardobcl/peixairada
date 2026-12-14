@@ -12,7 +12,7 @@ const gpPrSub = pr =>
     pr.checks && (pr.state === 'open' || pr.state === 'draft')
       ? { pass: 'checks passed', fail: 'checks failing', pending: 'checks running' }[pr.checks]
       : '',
-    pr.turn?.you ? `your move · ${pr.turn.why || ''}` : '',
+    callsYou(pr) ? `your move · ${pr.turn.why || ''}` : '',
   ]
     .filter(Boolean)
     .join(' · ');
@@ -86,7 +86,7 @@ function propsHtml(session) {
         ? `${gpHead('Pull requests', prs.length, '<button type="button" class="gpmore" data-act="timeline" title="The chat and its PRs in one order · ⌥⌘J">Timeline</button>')}<div class="gplist">${prs
             .map(
               pr =>
-                `<button type="button" class="gpitem" data-open="${esc(pr.url)}" title="${esc(pr.url)}"><i class="gpsq" data-state="${esc(pr.state || '')}"></i><span><b>${esc(pr.label || '')}</b> ${esc(pr.title || '')}<small${pr.turn?.you ? ' class="you"' : ''}>${esc(gpPrSub(pr))}</small>${gpRound(pr, session)}</span></button>`,
+                `<button type="button" class="gpitem" data-open="${esc(pr.url)}" title="${esc(pr.url)}"><i class="gpsq" data-state="${esc(pr.state || '')}"></i><span><b>${esc(pr.label || '')}</b> ${esc(pr.title || '')}<small${callsYou(pr) ? ' class="you"' : ''}>${esc(gpPrSub(pr))}</small>${gpRound(pr, session)}</span></button>`,
             )
             .join('')}</div>`
         : ''

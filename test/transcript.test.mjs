@@ -197,23 +197,20 @@ test("PRs Claude only mentioned title nothing, and the cap puts them aside befor
   );
 });
 
-test('a listing of other PRs puts none on the chat; a report on its own, or your list, does', () => {
+test('a listing of other PRs puts none on the chat, however often; its own PRs in it, or your list, count', () => {
   const pulls = (from, count) =>
     Array.from({ length: count }, (_, index) => `https://github.com/acme/r/pull/${from + index}`).join(', ');
 
   const session = newSession('s9', '/x/s9.jsonl');
+  const numbers = () => session.prs.map(pr => pr.number).sort((left, right) => left - right);
 
   fold(session, user('review https://github.com/acme/r/pull/1', { i: 0 }));
   fold(session, assistant([{ type: 'text', text: `Your open PRs: ${pulls(100, 10)}` }], 'end_turn', 1));
-
-  assert.deepEqual(
-    session.prs.map(pr => pr.number),
-    [1],
-    'ten at once, all new: a listing, none taken',
-  );
-
-  fold(session, assistant([{ type: 'text', text: `Related: ${pulls(200, 9)}` }], 'end_turn', 2));
-  assert.equal(session.prs.length, 10, 'nine is no listing');
+  assert.deepEqual(numbers(), [1], 'ten at once, all new: a listing, none taken');
+  fold(session, assistant([{ type: 'text', text: `Related: ${pulls(200, 3)}` }], 'end_turn', 2));
+  assert.deepEqual(numbers(), [1], 'three the chat never touched are one too (2026-12-14: ten, before)');
+  fold(session, assistant([{ type: 'text', text: `Compare ${pulls(200, 2)}` }], 'end_turn', 3));
+  assert.deepEqual(numbers(), [1, 200, 201], 'two are a mention');
 
   fold(
     session,
@@ -221,21 +218,23 @@ test('a listing of other PRs puts none on the chat; a report on its own, or your
       [
         {
           type: 'text',
-          text: `Where they stand: ${pulls(200, 9)} and https://github.com/acme/r/pull/1, https://github.com/acme/r/pull/300`,
+          text: `Where they stand: https://github.com/acme/r/pull/1, ${pulls(200, 2)} and ${pulls(300, 3)}`,
         },
       ],
       'end_turn',
-      3,
+      4,
     ),
   );
 
-  assert.equal(session.prs.length, 11, "eleven, most of them the chat's already: a report, the new one taken");
-  assert.equal(session.prs[0].number, 300);
-  fold(session, user(`these too: ${pulls(400, 12)}`, { i: 4 }));
-  assert.equal(session.prs.length, 23, 'a list of yours is yours');
+  assert.deepEqual(numbers(), [1, 200, 201], 'a report: the three new ones heard, no more');
+  assert.equal(session.prs.find(pr => pr.number === 1).count, 2, 'the chat’s own in it counts as in any text');
   fold(session, assistant([{ type: 'text', text: `Still open: ${pulls(100, 10)}` }], 'end_turn', 5));
-  assert.equal(session.prs.length, 33, "listed again, they are the chat's business: a review's second report");
-  assert.equal(session.prs.find(pr => pr.number === 100).firstAt, ts(1), 'first heard when they were first listed');
+  assert.deepEqual(numbers(), [1, 200, 201], 'listed again, they are still none of the chat’s');
+  fold(session, user(`these too: ${pulls(400, 12)}`, { i: 6 }));
+  assert.equal(session.prs.length, 15, 'a list of yours is yours');
+  fold(session, user('and https://github.com/acme/r/pull/100', { i: 7 }));
+  assert.equal(session.prs[0].number, 100, 'one of a listing, named by you, is the chat’s');
+  assert.equal(session.prs[0].firstAt, ts(1), 'first heard when it was first listed');
 });
 
 test("a gh pr create the chat ran makes what it printed the chat's own, a loop's too; words about it do not", () => {

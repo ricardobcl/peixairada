@@ -118,7 +118,7 @@ function wantsWhy(session) {
 
   const pr = session.forGood
     ? null
-    : (session.prs || []).find(one => one.turn?.you && (one.state === 'open' || one.state === 'draft' || !one.state));
+    : (session.prs || []).find(one => callsYou(one) && (one.state === 'open' || one.state === 'draft' || !one.state));
 
   if (pr) return { k: 'move', rank: 1, at: pr.turn.movedAt || pr.turn.at || '', pr };
   if (back(session)) return { k: 'back', rank: 2, at: session.wokeAt };

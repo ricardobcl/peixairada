@@ -7,6 +7,7 @@
  *  besides —, the number's the PR it names. The pointer at rest on the card shows every PR (#rpop). */
 const MX_PX = { q: 9, c: 4, g: 4 }; // a square, a stack's line, the gap: the CSS's --q --c --g
 const MX_PAD = 3; // the box's padding, a square's lift's room
+const MX_GAP = 5; // before the PRs the chat only names: the CSS's .mxc.gap
 const CK_SAID = { pass: 'checks passed', fail: 'checks failing', pending: 'checks running' };
 const prRepo = pr => (pr.url || '').match(/github\.com\/([^/]+\/[^/]+)\/pull\//)?.[1] || '';
 
@@ -41,10 +42,14 @@ function prChain(prs, pr) {
   return chain;
 }
 
-/** The chat's PRs in the matrix's order: by repo and number, each stack whole where its first PR comes, base first. */
+/** The chat's PRs in the matrix's order: its own first, the ones it only names after them (farPr, 2026-12-14); by repo
+ *  and number, each stack whole where its first PR comes, base first. */
 function prGroups(prs) {
   const sorted = [...prs].sort(
-    (left, right) => prRepo(left).localeCompare(prRepo(right)) || (left.number || 0) - (right.number || 0),
+    (left, right) =>
+      Number(farPr(left)) - Number(farPr(right)) ||
+      prRepo(left).localeCompare(prRepo(right)) ||
+      (left.number || 0) - (right.number || 0),
   );
 
   const placed = new Set();
@@ -54,7 +59,7 @@ function prGroups(prs) {
     if (placed.has(pr)) continue;
 
     const chain = prChain(
-      sorted.filter(other => !placed.has(other)),
+      sorted.filter(other => !placed.has(other) && farPr(other) === farPr(pr)),
       pr,
     );
 
@@ -106,12 +111,14 @@ function matrixPrs(session) {
   return { shown: prs.filter(pr => !away.includes(pr)), gone: away };
 }
 
-/** The PR the matrix numbers, of those it shows: the newest move's, else the one updated last (the chat's first of a tie). */
-function mxLead(session, prs = session.prs || []) {
+/** The PR the matrix numbers, of those it shows: the newest move's, else the one updated last (the chat's first of a
+ *  tie) — of its own, while it has one: a PR it only names leads nothing. */
+function mxLead(session, all = session.prs || []) {
   const move = !session.done && movedPrs(session)[0];
 
   if (move) return { pr: move, you: true };
 
+  const prs = all.some(candidate => !farPr(candidate)) ? all.filter(candidate => !farPr(candidate)) : all;
   let pr = prs[0];
   let at = pr ? prUpdatedAt(pr) : 0;
 
@@ -130,7 +137,11 @@ function mxLead(session, prs = session.prs || []) {
 const prNum = pr => (pr.number != null ? `#${pr.number}` : pr.label);
 
 const mxSquare = (pr, lead, cls = '', attrs = '') =>
-  `<a class="mxs${pr === lead.pr ? ' lead' : ''}${cls}" data-state="${esc(pr.state || '')}" data-turn="${turnOf(pr)}" data-url="${esc(pr.url)}"${attrs}><span class="vh">${esc(prNum(pr))}${pr.title ? ` ${esc(pr.title)}` : ''}, ${esc(pr.state || 'not known yet')}${prCk(pr) ? `, ${CK_SAID[prCk(pr)]}` : ''}${pr.turn?.you ? ', your move' : ''}</span></a>`;
+  `<a class="mxs${pr === lead.pr ? ' lead' : ''}${farPr(pr) ? ' far' : ''}${cls}" data-state="${esc(pr.state || '')}" data-turn="${turnOf(pr)}" data-url="${esc(pr.url)}"${attrs}><span class="vh">${esc(prNum(pr))}${pr.title ? ` ${esc(pr.title)}` : ''}, ${esc(pr.state || 'not known yet')}${prCk(pr) ? `, ${CK_SAID[prCk(pr)]}` : ''}${callsYou(pr) ? ', your move' : ''}${farPr(pr) ? ', only named here' : ''}</span></a>`;
+
+/** A chain's box: `far` for the PRs the chat only names, `gap` on the first of them. */
+const mxChainCls = (chain, index, groups) =>
+  farPr(chain[0]) ? ` far${index && !farPr(groups[index - 1][0]) ? ' gap' : ''}` : '';
 
 const mxNumber = (lead, count, ck = '', gone = 0) =>
   `<a class="mxn${lead.you ? ' you' : ''}" data-url="${esc(lead.pr.url)}">${esc(prNum(lead.pr))}${ck}<span class="vh">${lead.you ? ', your move' : ', updated last'} — ${count} PR${count === 1 ? '' : 's'}${gone ? ` (${gone} more merged or closed, in the chat header’s PR list)` : ''}: </span></a>`;
@@ -146,14 +157,15 @@ function cardMatrix(session) {
 
   const wide =
     groups.reduce((sum, chain) => sum + chain.length * px.q + (chain.length - 1) * px.c, 0) +
-    (groups.length - 1) * px.g; // the squares' own width
+    (groups.length - 1) * px.g +
+    (groups.some((chain, index) => mxChainCls(chain, index, groups).includes('gap')) ? MX_GAP : 0); // the squares' own width
 
   const least = Math.min(wide, 3 * px.q + 2 * px.g) + 2 * MX_PAD;
   const num = prNum(lead.pr);
 
   return (
     `<span class="tmx" style="--nw:${Math.min(num.length, 9)}ch;--mn:${least}px">${mxNumber(lead, prs.length, '', gone.length)}` +
-    `<span class="mxg">${groups.map(chain => `<span class="mxc">${chain.map(pr => mxSquare(pr, lead)).join('<s></s>')}</span>`).join('')}</span></span>`
+    `<span class="mxg">${groups.map((chain, index) => `<span class="mxc${mxChainCls(chain, index, groups)}">${chain.map(pr => mxSquare(pr, lead)).join('<s></s>')}</span>`).join('')}</span></span>`
   );
 }
 
@@ -189,19 +201,25 @@ function headMatrix(session) {
  *  in it (its faces, the newest first) and when GitHub last updated it. */
 const MX_STATE = { open: 'Open', draft: 'Draft', merged: 'Merged', closed: 'Closed' };
 
-function mxCardHtml(pr, chain) {
+function mxCardHtml(pr, chain, session) {
   const ck = prCk(pr);
   const turn = pr.turn;
   const people = (pr.people || []).slice(0, 4);
   const at = pr.updated || '';
+  const home = homeOfPr(pr, session);
 
-  const move = turn?.you
+  // its move where it is said (2026-12-14): here, or on the chat it lives on — named, so the square says where to go
+  const move = callsYou(pr)
     ? `<div class="mtm you">${RTAG.you}<span>${esc(turn.why)}</span></div>`
     : turn?.waived
       ? `<div class="mtm">${RTAG.let}<span>${esc(turn.why)}</span></div>`
       : turn?.why
-        ? `<div class="mtm"><span>${esc(turn.why)}</span></div>`
+        ? `<div class="mtm"><span>${turn.you ? 'your move · ' : ''}${esc(turn.why)}</span></div>`
         : '';
+
+  const lives = home
+    ? `<div class="mtl">${farPr(pr) ? 'only named here — ' : ''}its home: <b>${ticks(esc(home.title))}</b></div>`
+    : '';
 
   const stack =
     chain.length > 1
@@ -218,7 +236,7 @@ function mxCardHtml(pr, chain) {
       ck || stack
         ? `<div class="mtx">${ck ? `<span class="mtck" data-ck="${ck}"><i></i>${CK_SAID[ck]}</span>` : ''}${stack}</div>`
         : ''
-    }${move}${
+    }${move}${lives}${
       who || at
         ? `<div class="mtf">${who}${at ? `<span class="mtu">updated <span data-at="${esc(at)}"></span> ago</span>` : ''}</div>`
         : ''
@@ -274,7 +292,7 @@ function mxtShow() {
       ? inSpace
         ? spCardHtml(ag, session)
         : agCardHtml(ag, session)
-      : mxCardHtml(pr, prGroups(session.prs).find(chain => chain.includes(pr)) || [pr]);
+      : mxCardHtml(pr, prGroups(session.prs).find(chain => chain.includes(pr)) || [pr], session);
 
   if (el._drawn !== html) {
     el.innerHTML = el._drawn = html;

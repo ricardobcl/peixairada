@@ -1,16 +1,30 @@
 // ---- chat header -------------------------------------------------------------------
 // Whose move a PR is at (the server's prTurn, 2026-09-28): `you` — pushed since your review, replied to, reviewed —
 // fills its chip, on the card and in the header, and its row says why; `them` only says so in the tooltip.
-const turnOf = pr => (pr.turn ? (pr.turn.you ? 'you' : 'them') : '');
+// Only on its home (2026-12-14): each PR lives on one chat — the one that opened it, works on it, or said it last (the
+// server's ties, `pr.home`) —, and a chat that names it in passing wears a hollow square and no move (`farPr`).
+const callsYou = pr => !!pr.turn?.you && pr.home !== false;
+const farPr = pr => pr.home === false && (pr.tie === 'named' || pr.tie === 'mentioned');
+const turnOf = pr => (pr.turn ? (callsYou(pr) ? 'you' : 'them') : '');
+
+/** The chat a PR lives on, when it is another than `session`. */
+const homeOfPr = (pr, session) =>
+  pr.home === false
+    ? [...state.sessions.values()].find(
+        other => other.id !== session?.id && (other.prs || []).some(theirs => theirs.url === pr.url && theirs.home),
+      ) || null
+    : null;
 
 const turnTip = pr =>
   !pr.turn
     ? ''
-    : pr.turn.you
+    : callsYou(pr)
       ? `your move — ${pr.turn.why}`
-      : pr.turn.waived
-        ? `your move, let go this round — ${pr.turn.why}; the next move tells you`
-        : pr.turn.why;
+      : pr.turn.you
+        ? `your move, said on its home chat — ${pr.turn.why}`
+        : pr.turn.waived
+          ? `your move, let go this round — ${pr.turn.why}; the next move tells you`
+          : pr.turn.why;
 
 // A PR's CI on its head commit (2026-10-09, the chat header only — the cards have enough to say): GitHub's rollup of
 // its checks, a badge on the header's chip and a word on its row; none for a PR merged or closed.
@@ -39,7 +53,7 @@ const prTip = pr =>
   `${pr.url}\nlast mentioned ${rel(pr.lastAt)} ago · ${pr.count} mention${pr.count === 1 ? '' : 's'}${pr.turn ? `\n${turnTip(pr)}` : ''}\n${UNLINK_TIP}`;
 
 const prRow = pr =>
-  `<a class="prrow" data-state="${esc(pr.state || '')}" data-turn="${turnOf(pr)}" data-url="${esc(pr.url)}" href="${/^https:\/\//.test(pr.url) ? esc(pr.url) : '#'}" target="_blank" rel="noopener"><span class="st">${esc(pr.state || 'PR')}</span><span class="num">${esc(pr.label)}</span><span class="t${pr.title ? '' : ' pending'}">${pr.title ? esc(pr.title) : 'title on its way from gh…'}</span>${COPY_LINK}${pr.turn?.you ? `<span class="why">your move · ${esc(pr.turn.why)}</span>` : pr.turn?.waived ? `<span class="why let">let go · ${esc(pr.turn.why)}</span>` : ''}${prCk(pr) ? `<span class="ckw" data-checks="${prCk(pr)}">${ckHtml(pr, true)}${{ pass: 'passed', fail: 'failing', pending: 'running' }[prCk(pr)]}</span>` : ''}<span class="meta" data-at="${esc(pr.lastAt || '')}"></span></a>`;
+  `<a class="prrow" data-state="${esc(pr.state || '')}" data-turn="${turnOf(pr)}" data-url="${esc(pr.url)}" href="${/^https:\/\//.test(pr.url) ? esc(pr.url) : '#'}" target="_blank" rel="noopener"><span class="st">${esc(pr.state || 'PR')}</span><span class="num">${esc(pr.label)}</span><span class="t${pr.title ? '' : ' pending'}">${pr.title ? esc(pr.title) : 'title on its way from gh…'}</span>${COPY_LINK}${callsYou(pr) ? `<span class="why">your move · ${esc(pr.turn.why)}</span>` : pr.turn?.waived ? `<span class="why let">let go · ${esc(pr.turn.why)}</span>` : ''}${prCk(pr) ? `<span class="ckw" data-checks="${prCk(pr)}">${ckHtml(pr, true)}${{ pass: 'passed', fail: 'failing', pending: 'running' }[prCk(pr)]}</span>` : ''}<span class="meta" data-at="${esc(pr.lastAt || '')}"></span></a>`;
 
 // Where each of a chat's PR branches is checked out (2026-10-13): the checkout's working trees, asked when the PR rows
 // or the changes tab's picker want them and kept a while (GET /api/worktrees) — only for a chat with PRs.

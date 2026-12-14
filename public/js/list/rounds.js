@@ -92,6 +92,7 @@ function inPlay(session) {
   const order = { you: 0, let: 1, ok: 2 };
 
   return (session.prs || [])
+    .filter(pr => pr.home !== false) // a PR whose home is another chat is in play there
     .map(pr => ({ pr, r: roundOf(pr) }))
     .filter(
       ({ r: standing }) =>

@@ -174,6 +174,19 @@ function ctxRows(event) {
           tvOpenOn(session, url);
         },
       },
+      // a PR lives on one chat (2026-12-14, the server's ties): here by your hand, whatever the chats did
+      ...(session.prs?.find(pr => pr.url === url)?.home === false
+        ? [
+            {
+              t: 'Make this chat its home',
+              sub: 'its move, its alert and its row on home come here',
+              fn: () =>
+                api('PUT', `/api/sessions/${session.id}/pr-home`, { url }).catch(err =>
+                  note(chip, `Could not move it: ${err.message}`, true),
+                ),
+            },
+          ]
+        : []),
       { t: 'Take it off this chat', warn: true, fn: () => unlinkUrl(session, url) },
     ];
   }

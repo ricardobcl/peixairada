@@ -4,7 +4,8 @@ import { ACTS_MAX } from './acts.mjs';
 import { isoS, loggedOf, roundsOf } from './ledger.mjs';
 import { noPr, refsIn } from './refs.mjs';
 import { prStatus, queuePr } from './status.mjs';
-import { indexing, sessions, unlinked } from '../state.mjs';
+import { dropTies, tiesSoon } from './ties.mjs';
+import { indexing, prHomes, sessions, unlinked } from '../state.mjs';
 import { plainSnippet, resultText } from '../transcript/text.mjs';
 
 // ---- PRs mentioned in the chat ------------------------------------------------------------
@@ -193,17 +194,23 @@ export function notePr(session, url, ts, by, ref = null) {
     (session.prsGone ||= new Map()).set(out.url, out);
   }
 
+  tiesSoon(); // whose it is may have changed with it (ties.mjs)
   if (!indexing) queuePr(clean); // at boot this would ask GitHub about every PR in every transcript
 }
 
 /** The PRs a Bash call of the chat's opened (2026-10-27): a command that runs `gh pr create` — first in a command, in a
  *  loop over repos, a `$(…)`, a `bash -c` —, and every PR URL its output printed, once it ended without an error, is the
  *  chat's own as a pr-link line makes one: Claude Code writes none for most of a loop's. Only where a command starts: a
- *  script, a grep or a regex with the words in it opened nothing. */
+ *  script, a grep or a regex with the words in it opened nothing. So is the PR a GitHub server's own tool made
+ *  (2026-12-14, `…create_pull_request`): the reply that says so often names three at once, a listing otherwise. */
 const OPENS_RE = /(?:^|[;&|({`\n]|\$\(|\b(?:do|then|else|xargs)\s|-c\s+['"])\s*(?:\w+=\S*\s+)*gh\s+pr\s+create\b/;
+const OPENS_TOOL = /(?:^|_)create_pull_request$/i;
+
+export const opensPr = block =>
+  block.name === 'Bash' ? OPENS_RE.test(block.input?.command || '') : OPENS_TOOL.test(block.name || '');
 
 export function noteOpening(session, block, ts) {
-  if (!block.id || !OPENS_RE.test(block.input?.command || '')) return;
+  if (!block.id || !opensPr(block)) return;
   session.opening.set(block.id, ts);
   if (session.opening.size > ACTS_MAX) session.opening.delete(session.opening.keys().next().value);
 }
@@ -226,18 +233,22 @@ export function unlinkPr(session, url) {
   if (at < 0) return false;
   session.prs.splice(at, 1);
   (unlinked[session.id] ||= {})[url] = new Date().toISOString();
+  if (prHomes[url] === session.id) delete prHomes[url]; // its home by hand no more
+  dropTies(session.id, url);
+  tiesSoon();
   return true;
 }
 
 /** Scan one message, in the order it says things. A PR said twice in it counts once, where first said, and as the
  *  fullest of the ways it was said: a URL, then a short reference with its repo, then a bare `#12`. */
 const SAID_AS = { bare: 1, repo: 2 };
-// A listing (2026-10-27): Claude naming LIST_MIN PRs or more at once, most of them new to the chat — the state of your
+// A listing (2026-10-27): Claude naming LIST_MIN PRs or more at once that the chat never touched — the state of your
 // open PRs, a Slack digest, what a project has open — is an answer about other work, and it put every one of them on the
 // chat: its chips, their turns un-ticking it, their alerts. It touches no PR; its new ones are only heard of
-// (`prsHeard`), so a report on the chat's own PRs — mostly ones it has, or listed before — counts as any text does, the
-// second report of a review that the boot read from its first. So does a list you paste.
-const LIST_MIN = 10;
+// (`prsHeard`), however often they are listed, and the ones the chat has count as in any text. A list you paste is
+// yours. Three since 2026-12-14 (ten, and only when they were most of the reply, before): a Monday status of nine put
+// all nine on its chat. A chat's own PRs are its own before Claude lists them (a pr-link line, noteOpened).
+const LIST_MIN = 3;
 
 export function notePrs(session, text, ts, by) {
   if (!text) return;
@@ -262,13 +273,13 @@ export function notePrs(session, text, ts, by) {
   }
 
   if (by === 'claude' && said.size >= LIST_MIN) {
-    const fresh = [...said.keys()].filter(
-      key => !session.prs.some(pr => pr.url === key) && !session.prsGone?.has(key) && !session.prsHeard.has(key),
-    );
+    const fresh = [...said.keys()].filter(key => !session.prs.some(pr => pr.url === key) && !session.prsGone?.has(key));
 
-    if (fresh.length * 2 > said.size) {
-      for (const key of fresh) session.prsHeard.set(key, ts);
-      return;
+    if (fresh.length >= LIST_MIN) {
+      for (const key of fresh) {
+        if (!session.prsHeard.has(key)) session.prsHeard.set(key, ts);
+        said.delete(key);
+      }
     }
   }
 

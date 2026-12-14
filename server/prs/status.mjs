@@ -7,6 +7,7 @@ import { notifyPr, takeActs } from './acts.mjs';
 import { ciEvent, logEvents, loggedOf, noteRounds, prEvents, roundsOf } from './ledger.mjs';
 import { prMatch } from './mentions.mjs';
 import { forgetRef } from './refs.mjs';
+import { loadTies, settleTie, TIES_STEP } from './ties.mjs';
 import {
   moveTurn,
   PR_FIELDS,
@@ -72,12 +73,17 @@ let prPauseUntil = 0; // gh failing as a whole (offline, rate-limited): the poll
 // prStatus's at the boot, before the transcripts are read: a merged PR is asked about once, ever. A closed one is not
 // kept (it can be reopened), nor one GitHub would not show us. A row KEEP_MERGED_MS old goes at the boot: a chat still
 // naming its PR asks once more, and keeps it again.
-const MERGED_STEPS = ['CREATE TABLE merged_prs (url TEXT PRIMARY KEY, info TEXT NOT NULL, at INTEGER NOT NULL)'];
+const MERGED_STEPS = [
+  'CREATE TABLE merged_prs (url TEXT PRIMARY KEY, info TEXT NOT NULL, at INTEGER NOT NULL)',
+  TIES_STEP, // which chat a PR lives on, as its transcript once said (2026-12-14, ties.mjs)
+];
+
 const KEEP_MERGED_MS = 180 * 24 * 60 * 60_000;
 
 /** The table, and what it keeps into prStatus: from the boot once the database is open, before the transcripts. */
 export function initPrStore(now = Date.now()) {
   if (!migrate('prs', MERGED_STEPS)) return;
+  loadTies();
   stmt('DELETE FROM merged_prs WHERE at < ?').run(now - KEEP_MERGED_MS);
 
   for (const row of stmt('SELECT url, info, at FROM merged_prs').all()) {
@@ -190,6 +196,8 @@ export function setPrInfo(
   review = null,
 ) {
   const chats = [...sessions.values()].filter(session => session.prs.some(pr => pr.url === url));
+
+  settleTie(url, refs ?? undefined); // its home as it stands, with the branches this look brought: the move below is the home's
   const ticked = chats.filter(isDone);
   const { turn, moved, from, released } = moveTurn(url, found, now);
 

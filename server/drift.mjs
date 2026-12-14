@@ -7,6 +7,7 @@ import { execFileSync } from 'node:child_process';
 import { agentsDir } from './agents/subagents.mjs';
 import { findBin } from './bins.mjs';
 import { queueNotify } from './notify.mjs';
+import { tiesSoon } from './prs/ties.mjs';
 import { statusOf } from './sessions.mjs';
 import { schedulePush } from './sse.mjs';
 import { driftAcks, indexing, saveState, sessions } from './state.mjs';
@@ -172,6 +173,7 @@ export function noteBranch(session, line, ts) {
   if (session.branches.at(-1)?.name !== branch) {
     session.branches.push({ name: branch, at: ts });
     if (session.branches.length > BRANCHES_MAX) session.branches.shift();
+    tiesSoon(); // on a PR's head, the chat owns it (prs/ties.mjs)
   }
 
   if (branch === 'HEAD') return; // detached, mostly mid-rebase: where it lands is what counts

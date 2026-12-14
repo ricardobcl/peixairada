@@ -1,0 +1,348 @@
+// Which chat a PR lives on (2026-12-14, server/prs/ties.mjs): each chat's hold on a PR is a tie — owns, works, named,
+// mentioned —, the strongest is its home, and only the home is called by the PR's move. What is checked: the tie each
+// signal gives (a pr-link line, the chat's branch, a push, a checkout, your word, Claude's); `named` is `works` until
+// another chat owns the PR; the home between equals is the one that touched it last, never a chat done for good, yours
+// by hand over all; a move un-ticks the home alone and its alert is the home's; a sole mention is still a home; a
+// strong tie is kept in the database through a restart's shorter read; and a reply of Claude's naming three PRs the
+// chat never touched is a listing, heard only. Then a server on a fixture: the ties as the transcripts give them — a
+// pr-link line, a push to the PR's branch, your word, a report — in each chat's summary, and a home made by hand
+// (PUT /api/sessions/:id/pr-home), taken back, refused for a chat that does not hold the PR.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import './env.mjs';
+import { startTestServer, tmpDir, waitFor } from '../lib/testserver.mjs';
+import { makeFixture, prLinkLine, replyLines, toolLines } from '../scripts/fixture.mjs';
+
+const {
+  dropTies,
+  doneMarks,
+  forGoodMarks,
+  initPrStore,
+  isDone,
+  newSession,
+  notePr,
+  notePrs,
+  openDb,
+  prActs,
+  prAlertChat,
+  prHomes,
+  prTurn,
+  sessions,
+  setPrInfo,
+  settleTie,
+  settleTies,
+  summary,
+  unlinkPr,
+} = await import('../server.mjs');
+
+await openDb(':memory:');
+initPrStore();
+
+const isoAt = (hour, minute = 0) => new Date(Date.UTC(2026, 11, 14, hour, minute)).toISOString().replace('.000', '');
+const user = login => ({ login, __typename: 'User' });
+const pull = number => `https://github.com/acme/ledger/pull/${number}`;
+const REPO = { owner: 'acme', name: 'ledger' };
+const repoOf = () => REPO;
+
+let seq = 0;
+
+/** A chat the board holds, in the ledger's checkout. */
+function chat(name) {
+  const session = newSession(`ties-${++seq}-${name}`, null);
+
+  session.cwd = '/Users/test/ledger';
+  session.lastActivity = isoAt(9);
+  sessions.set(session.id, session);
+  return session;
+}
+
+const tieOf = (session, url) => {
+  const pr = session.prs.find(entry => entry.url === url);
+
+  return pr ? [pr.tie, pr.home] : null;
+};
+
+/** Your own PR as GitHub answers it, `who` having commented at `hour`. */
+const mine = (hour = null, who = 'ana') => ({
+  state: 'OPEN',
+  createdAt: isoAt(8),
+  headRefOid: 'A',
+  author: user('me'),
+  viewerLatestReview: null,
+  reviewRequests: { nodes: [] },
+  reviews: { nodes: [] },
+  comments: { nodes: hour == null ? [] : [{ author: user(who), createdAt: isoAt(hour) }] },
+  pushes: { nodes: [] },
+  asks: { nodes: [] },
+});
+
+const look = (url, hour, pr = mine(hour)) =>
+  setPrInfo(url, 'open', 'A PR', prTurn(pr, 'me'), Date.parse(isoAt(hour ?? 9, 30)));
+
+test('a tie by what the chat did, and one home', () => {
+  const url = pull(1);
+  const opened = chat('opened');
+  const named = chat('named');
+  const said = chat('said');
+
+  notePr(opened, url, isoAt(9), null); // its pr-link line
+  notePr(named, url, isoAt(10), 'user');
+  notePr(said, url, isoAt(11), 'claude');
+  settleTies();
+
+  assert.deepEqual(tieOf(opened, url), ['owns', true], 'the chat that opened it owns it, and is its home');
+  assert.deepEqual(tieOf(named, url), ['named', false], 'named by you where another chat owns it: named, no home');
+  assert.deepEqual(tieOf(said, url), ['mentioned', false], 'said by Claude: mentioned');
+  assert.deepEqual([summary(opened).prs[0].tie, summary(opened).prs[0].home], ['owns', true], 'in the summary too');
+
+  // a move: the home alone is un-ticked
+  look(url, null);
+  for (const session of [opened, named, said]) doneMarks[session.id] = isoAt(11, 30);
+  look(url, 12);
+  assert.equal(opened.prs[0].turn.you, true, 'the PR came round to you');
+
+  assert.deepEqual(
+    [opened, named, said].map(isDone),
+    [false, true, true],
+    'its home is back; the mentions stay ticked',
+  );
+
+  assert.equal(
+    prAlertChat([opened, named, said], url),
+    opened,
+    'and the alert is the home’s, whoever was touched last',
+  );
+});
+
+test('named with no owner works on it; a sole mention is still a home', () => {
+  const lone = chat('lone');
+
+  notePr(lone, pull(2), isoAt(9), 'user');
+  notePr(lone, pull(3), isoAt(9), 'claude');
+  settleTies();
+  assert.deepEqual(tieOf(lone, pull(2)), ['works', true], 'yours to work on: no other chat owns it');
+  assert.deepEqual(tieOf(lone, pull(3)), ['mentioned', true], 'the one chat that holds it is where its move is said');
+});
+
+test('a push, a review, a checkout: works — and between two that work, the last to touch it', () => {
+  const url = pull(4);
+  const author = chat('author');
+  const reviewer = chat('reviewer');
+
+  for (const session of [author, reviewer]) notePr(session, url, isoAt(9), 'claude');
+  author.prActs.push({ x: 'push', url, at: isoAt(10), id: 'a' });
+  reviewer.prActs.push({ x: 'review', url, at: isoAt(11), id: 'b' });
+  settleTies();
+  assert.deepEqual(tieOf(author, url), ['works', false]);
+  assert.deepEqual(tieOf(reviewer, url), ['works', true], 'the one that acted last is the home');
+  author.prActs.push({ x: 'checkout', url, at: isoAt(12), id: 'c' });
+  settleTies();
+  assert.deepEqual([tieOf(author, url)[1], tieOf(reviewer, url)[1]], [true, false], 'a checkout is a hand on it too');
+
+  assert.deepEqual(
+    prActs('gh pr checkout 91 && git switch ledger-3; git checkout -- src/a.ts; git checkout -b new'),
+    [
+      { x: 'checkout', num: 91, repo: null },
+      { x: 'checkout', branch: 'ledger-3' },
+    ],
+    'gh pr checkout and a switch to a branch are read; a file checked out and a branch made are not',
+  );
+});
+
+test('the chat on the PR’s branch owns it, in its own repo', () => {
+  const url = pull(5);
+  const here = chat('on-branch');
+  const there = chat('elsewhere');
+
+  for (const session of [here, there]) notePr(session, url, isoAt(9), 'claude');
+  here.branches.push({ name: 'ledger-5', at: isoAt(9) });
+  there.branches.push({ name: 'main', at: isoAt(9) });
+  const refs = { head: 'ledger-5', base: 'main', fork: false };
+
+  settleTie(url, refs, repoOf);
+  assert.deepEqual(tieOf(here, url), ['owns', true], 'one of its branches is the PR’s head');
+  assert.deepEqual(tieOf(there, url), ['mentioned', false]);
+  dropTies(here.id, url);
+  settleTie(url, { ...refs, fork: true }, repoOf);
+  assert.equal(tieOf(here, url)[0], 'mentioned', 'a fork’s branch name means nothing here');
+  settleTie(url, refs, () => ({ owner: 'acme', name: 'other' }));
+  assert.equal(tieOf(here, url)[0], 'mentioned', 'nor a branch of that name in another repo');
+});
+
+test('a chat done for good is no home; yours by hand is, over all', () => {
+  const url = pull(6);
+  const first = chat('first');
+  const second = chat('second');
+
+  notePr(first, url, isoAt(9), null);
+  notePr(second, url, isoAt(10), 'user');
+  settleTies();
+  assert.deepEqual([tieOf(first, url)[1], tieOf(second, url)[1]], [true, false]);
+
+  doneMarks[first.id] = forGoodMarks[first.id] = isoAt(12);
+  settleTies();
+
+  assert.deepEqual(
+    [tieOf(first, url)[1], tieOf(second, url)[1]],
+    [false, true],
+    'done for good: the next chat is the home',
+  );
+
+  delete doneMarks[first.id];
+  delete forGoodMarks[first.id];
+  settleTies();
+  assert.deepEqual([tieOf(first, url)[1], tieOf(second, url)[1]], [true, false], 'back on the board, it is again');
+
+  prHomes[url] = second.id;
+  settleTies();
+  assert.deepEqual(tieOf(second, url), ['owns', true], 'made its home by hand');
+  assert.equal(tieOf(first, url)[1], false);
+  assert.equal(unlinkPr(second, url), true);
+  settleTies();
+  assert.deepEqual(tieOf(first, url), ['owns', true], 'taken off that chat, the PR goes home');
+  assert.equal(prHomes[url], undefined, 'and the hand-made home is forgotten');
+});
+
+test('a strong tie holds through a shorter read', () => {
+  const url = pull(7);
+  const long = chat('long');
+  const other = chat('other');
+
+  notePr(long, url, isoAt(9), null);
+  notePr(other, url, isoAt(10), 'user');
+  settleTies();
+  assert.deepEqual(tieOf(long, url), ['owns', true]);
+
+  // the board restarts and reads the chat's tail alone: Claude's word, no pr-link line
+  const again = newSession(long.id, null);
+
+  again.cwd = long.cwd;
+  again.lastActivity = long.lastActivity;
+  sessions.set(again.id, again);
+  notePr(again, url, isoAt(9), 'claude');
+  settleTies();
+  assert.deepEqual(tieOf(again, url), ['owns', true], 'what it did before is kept');
+  assert.equal(unlinkPr(again, url), true);
+  assert.equal(unlinkPr(other, url), true);
+  notePr(again, url, new Date(Date.now() + 60_000).toISOString(), 'user'); // named again, after it was taken off
+  settleTies();
+  assert.deepEqual(tieOf(again, url), ['works', true], 'taken off the chat, the kept tie went with it');
+});
+
+test('three PRs the chat never touched, in one reply of Claude’s, are a listing', () => {
+  const report = chat('report');
+  const own = pull(20);
+  const list = [21, 22, 23].map(pull);
+
+  notePr(report, own, isoAt(9), null);
+  notePrs(report, `Open: ${own}, ${list.join(', ')}`, isoAt(10), 'claude');
+
+  assert.deepEqual(
+    report.prs.map(pr => pr.url),
+    [own],
+    'heard only: none of the three is on the chat',
+  );
+
+  notePrs(report, `Still open: ${list.join(' and ')}`, isoAt(11), 'claude');
+
+  assert.deepEqual(
+    report.prs.map(pr => pr.url),
+    [own],
+    'nor the second time they are listed',
+  );
+
+  notePrs(report, `Compare ${list[0]} with ${list[1]}`, isoAt(12), 'claude');
+  assert.deepEqual(report.prs.map(pr => pr.url).sort(), [own, list[0], list[1]].sort(), 'two are a mention');
+  notePrs(report, `${pull(24)} ${pull(25)} ${pull(26)}`, isoAt(13), 'user');
+  assert.equal(report.prs.length, 6, 'and a list you paste is yours');
+});
+
+test('from the transcripts: a home per PR in the summaries, and one made by hand', { timeout: 40_000 }, async () => {
+  const dir = tmpDir('peix-ties-');
+  const cwd = join(dir, 'ledger');
+  const at = new Date(Date.now() - 3600_000);
+  const one = pull(31);
+  const two = pull(32);
+
+  // a checkout of acme/ledger, as the board reads one: its origin in a git config
+  mkdirSync(join(cwd, '.git'), { recursive: true });
+  writeFileSync(join(cwd, '.git', 'config'), '[remote "origin"]\n\turl = https://github.com/acme/ledger.git\n');
+
+  const [opened, named, report] = makeFixture(dir, [
+    {
+      cwd,
+      title: 'Opened it',
+      prompt: 'open the PR',
+      reply: `Opened ${one}.`,
+      at,
+      lines: id => [prLinkLine({ id, url: one, at })],
+    },
+    {
+      cwd,
+      title: 'Named it',
+      prompt: `rebase on ${one} once it lands, and review ${two}`,
+      reply: 'Will do.',
+      at,
+      lines: id => [
+        ...toolLines({
+          id,
+          cwd,
+          name: 'Bash',
+          input: { command: `gh pr review ${two} --approve` },
+          result: 'Approved',
+          at,
+        }),
+        ...replyLines({ id, cwd, text: 'Approved it.', at }),
+      ],
+    },
+    {
+      cwd,
+      title: 'Listed them',
+      prompt: 'what is open?',
+      reply: `Open: ${one}, ${two} and ${pull(33)}.`,
+      at,
+    },
+  ]).chats;
+
+  const srv = await startTestServer({ claudeDir: dir });
+
+  try {
+    const prsOf = async id =>
+      Object.fromEntries(
+        ((await srv.api('api/sessions')).body.sessions.find(session => session.id === id)?.prs || []).map(pr => [
+          pr.url,
+          [pr.tie, pr.home],
+        ]),
+      );
+
+    await waitFor(async () => (await prsOf(named.id))[two]?.[1] === true, { what: 'the ties settled' });
+    assert.deepEqual(await prsOf(opened.id), { [one]: ['owns', true] }, 'its pr-link line: the chat owns it');
+
+    assert.deepEqual(
+      await prsOf(named.id),
+      { [one]: ['named', false], [two]: ['works', true] },
+      'named where another owns it; reviewed from here, it works on the other',
+    );
+
+    assert.deepEqual(await prsOf(report.id), {}, 'a listing of three puts none on its chat');
+
+    const home = (id, body) =>
+      srv.api(`api/sessions/${id}/pr-home`, {
+        method: 'PUT',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify(body),
+      });
+
+    assert.equal((await home(report.id, { url: one })).status, 404, 'no home for a PR the chat does not hold');
+
+    assert.deepEqual((await home(named.id, { url: one })).body, { ok: true, home: named.id });
+    assert.deepEqual((await prsOf(named.id))[one], ['owns', true], 'yours by hand');
+    assert.deepEqual((await prsOf(opened.id))[one], ['owns', false]);
+    assert.deepEqual((await home(named.id, { url: one, clear: true })).body, { ok: true, home: opened.id });
+    assert.deepEqual((await prsOf(named.id))[one], ['named', false], 'taken back: what the chats did says again');
+  } finally {
+    await srv.stop();
+  }
+});

@@ -1,7 +1,7 @@
 // A PR named short (2026-10-06). GitHub is the fake gh; the chat's folder is a checkout of acme/app under the setup's
-// root (ORG_DIR, its org acme), beside one of acme/lib. The prompt asks about `#12`; the reply names `lib#7`,
+// root (ORG_DIR, its org acme), beside one of acme/lib. The prompt asks about `#12` and names `lib#7`,
 // `lib #8 and #9`, `other/thing#3`, `#404` (no PR there), `#5` (merged in 2015: a review's numbered point) and, in code,
-// `#13`. What this checks: the card's stack and the header's rows hold exactly what GitHub found and the chat meant —
+// `#13` — yours to say: so many new to the chat in one reply of Claude's would be a listing (2026-12-14). What this checks: the card's stack and the header's rows hold exactly what GitHub found and the chat meant —
 // app#12, lib#7, lib#8 (old, but named with its repo), lib#9, thing#3 —, each in its state's colour, and the card is
 // titled by the open #12, said first; a `#20` said live comes onto the card once GitHub answers for it.
 import { appendFileSync, mkdirSync, writeFileSync } from 'node:fs';
@@ -59,10 +59,10 @@ export default async function (ctx) {
   } = makeFixture(ctx.fixture.dir, [
     {
       cwd,
-      prompt: 'Is #12 ready to merge?',
+      prompt:
+        'Is #12 ready to merge? It needs lib#7, lib #8 and #9, and other/thing#3. Also #404. Point #5 is a nit; `#13` is in code.',
       at: new Date(now - 60_000),
-      reply:
-        'Almost. It needs lib#7, lib #8 and #9, and other/thing#3. Also #404. Point #5 is a nit; `#13` is in code.',
+      reply: 'Almost.',
     },
   ]);
 

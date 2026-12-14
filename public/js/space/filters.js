@@ -22,7 +22,7 @@ const SP_IS_SAY = {
 };
 
 const SP_PRS = {
-  mine: session => spOpenPrs(session).some(pr => pr.turn?.you),
+  mine: session => spOpenPrs(session).some(callsYou),
   open: session => spOpenPrs(session).length > 0,
   changes: session => spOpenPrs(session).some(pr => pr.review?.decision === 'changes'),
   unresolved: session => spOpenPrs(session).some(pr => pr.review?.open > 0),

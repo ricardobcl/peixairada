@@ -38,7 +38,7 @@ const IDLE_DAYS = 3; // the days before today a chat stays Ready
 
 const yourMove = session =>
   !session.forGood &&
-  (session.prs || []).some(pr => pr.turn?.you && (pr.state === 'open' || pr.state === 'draft' || !pr.state));
+  (session.prs || []).some(pr => callsYou(pr) && (pr.state === 'open' || pr.state === 'draft' || !pr.state));
 
 // a reply after the board last showed the chat (`seenAt`, the server's, kept in its state file)
 // …or back from a snooze since (2026-11-24, round XXX's H2): marked back, and counted as one, till you open it

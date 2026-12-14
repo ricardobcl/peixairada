@@ -94,7 +94,7 @@ node scripts/team-probe.mjs [min]  # a teammate's kind wrong in Space: the spawn
 | Chat copies | Files sharing a first user line uuid: the oldest is the chat, the others `branch` links (`tieCopies`). → `chat-copies.test.mjs` |
 | Chats talking | `origin.kind: "peer"` lines (`peerOf`). Never your word. → `peers.test.mjs` |
 | Title | Board title › `custom-title` › its own PR › `ai-title` › last prompt (`summary()`) |
-| PRs | `pr-link` lines, PR URLs and short refs like `widgets#12` (`refsIn`). Claude's listings don't count (`LIST_MIN`). A short ref shows only once GitHub finds the PR (`shownPr`). → `pr-refs.test.mjs` |
+| PRs | `pr-link` lines, PR URLs and short refs like `widgets#12` (`refsIn`). Three new in one reply of Claude's are a listing (`LIST_MIN`). A short ref shows only once GitHub finds the PR (`shownPr`). → `pr-refs.test.mjs` |
 | Jira tickets | `KEY-123`, browse links, `gitBranch` (`ticketsIn`). A bare key is asked about only when its project is the site's (`jiraProjects`) and shown once Jira answered (`shownTickets`). → `jira.test.mjs` |
 | Branch drift | `gitBranch` and each live checkout's HEAD (`sweepHeads`). A change the chat's own git commands don't explain (`ownMove`) waits `MOVE_SLACK_MS` before it shows (`settleDrift`). → `drift.test.mjs` |
 | Plan usage | `…/api/oauth/usage` with Claude Code's token, never sent to the page. Kept only per Settings › Usage, all off at first (`tracking`). A failure keeps the last numbers. Nothing is estimated. → `tracking.test.mjs`, `usage-ask.test.mjs` |
@@ -165,11 +165,11 @@ node scripts/team-probe.mjs [min]  # a teammate's kind wrong in Space: the spawn
 * **PR polling** (`sweepPrs`, `PR_POLL`) slows with the time since its chat was touched. A call that fails as a whole
   changes nothing and backs off; a batch GitHub refuses is split in halves (`prSplit`). → `pr-poll.test.mjs`
 * **A PR's turn** (`prTurn`, pure) is `you` when someone else moved after your last word or review. Bots are nobody.
-  A move un-ticks every chat that names the PR (`turn.movedAt`) and alerts the chat touched last. A round let go
-  (`waiveTurn`) holds until the next move. A chat done for good is `forgotten(s)`: its PRs never un-tick or alert it.
-  A fold or a merge ticks its chats for good (`foldGo`, `mergedDone`; a fold ticked plainly before, at boot).
-  → `handoffs.test.mjs`, `merge-chats.mjs`
-  → `pr-turn.test.mjs`, `let-go.mjs`
+  A round let go (`waiveTurn`) holds until the next move. → `pr-turn.test.mjs`, `let-go.mjs`
+* **A PR lives on one chat, its home** (`pr.home`, `settleTie` in `prs/ties.mjs`): its move un-ticks, raises and
+  alerts the home alone (`callsChat`; the page's `callsYou`, `farPr`). A chat done for good is `forgotten(s)`: no
+  home. A fold or a merge ticks its chats for good (`foldGo`, `mergedDone`).
+  → `pr-ties.test.mjs`, `pr-home.mjs`, `handoffs.test.mjs`, `merge-chats.mjs`
 * **A PR's history** (`prLogs`) merges events by id; a short or stale look removes nothing. A round closes `answered`
   only by your word after the move. → `pr-rounds.test.mjs`, `pr-ledger.test.mjs`
 * **The chat room (a GitHub issue, `chatTick`) never reaches a drawer, a claude or `md()`.** Its messages render
@@ -277,8 +277,8 @@ node scripts/team-probe.mjs [min]  # a teammate's kind wrong in Space: the spawn
   the server refuses. → `tick-next.mjs`
 * **A PR at your move is said in words** (`data-turn`, `turnOf(pr)`), not only by its square's look. A first sight
   of a CI state animates nothing (`prMoments`). → `pr-rounds.mjs`, `pr-checks.mjs`
-* **A PR's label is a link** (`prLink`): one capture handler opens it beside its chat. A short reference in the
-  transcript is one only where the chat holds that PR (`refLinks`). → `pr-links.mjs`
+* **A PR's label is a link** (`prLink`); a short ref in the transcript only where the chat holds the PR (`refLinks`).
+  → `pr-links.mjs`
 * **State lives in five places**: `state.json` (`STATE_FILE`); `db/board.db` (`server/db.mjs`: SQL literal, values
   bound by `?`, held by `check-sql.mjs`); the user's `config.json`; `localStorage` `peixairada-prefs`; `sessionStorage`
   for tabs. **`state`'s and `prefs`' keys are declared in their literals**; unknown prefs are deleted on load

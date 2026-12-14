@@ -232,7 +232,7 @@ const actionRows = () => {
 };
 
 const LAUNCH_MENU = () => {
-  const yours = allPrs().filter(pr => pr.turn?.you).length;
+  const yours = allPrs().filter(pr => pr.turn?.you).length; // each PR once, its home's
 
   return [
     { name: 'Find', hint: '⌥⌘K', icon: ICON.find, go: () => pickOpen('chat', { back: 'launch' }) },
@@ -264,7 +264,7 @@ function allPrs() {
 
   for (const session of [...state.sessions.values()].filter(visible).sort(byWord)) {
     for (const pr of session.prs || []) {
-      if (!seen.has(pr.url)) seen.set(pr.url, { ...pr, chatId: session.id, chat: session.title });
+      if (!seen.has(pr.url) || pr.home) seen.set(pr.url, { ...pr, chatId: session.id, chat: session.title }); // its home's, over the first to name it
     }
   }
 

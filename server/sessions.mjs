@@ -12,6 +12,7 @@ import { peerInOf, peerQueueOf } from './peers.mjs';
 import { prTitle, shownPr } from './prs/refs.mjs';
 import { expandHome } from './setup.mjs';
 import {
+  callsChat,
   chatLooks,
   doneMarks,
   envs,
@@ -352,14 +353,14 @@ export function summary(session, ti = null) {
 }
 
 /** Newest first by the chat's last word — yours or Claude's reply, whichever came later, or a PR come round to you (its
- *  turn's movedAt; not on a chat done for good) — the board's own order (`byWord` in index.html). Over summaries. */
+ *  turn's movedAt, at its home; not on a chat done for good) — the board's own order (`byWord` in index.html). Over summaries. */
 const wordAt = chat => {
   const userAt = String(chat.lastUserAt || '');
   const replyAt = String(chat.lastReplyAt || '');
 
   const movedAt = chat.forGood
     ? ''
-    : chat.prs.reduce((latest, pr) => (pr.turn?.you && pr.turn.movedAt > latest ? pr.turn.movedAt : latest), '');
+    : chat.prs.reduce((latest, pr) => (callsChat(pr) && pr.turn.movedAt > latest ? pr.turn.movedAt : latest), '');
 
   const said = (userAt > replyAt ? userAt : replyAt) || String(chat.lastActivity || '') || String(chat.startedAt || ''); // an empty chat: its start (the page's copy agrees)
   const wokeAt = String(chat.wokeAt || ''); // a snooze that ended by itself is a word too: back at the top of its lane (2026-11-24, round XXX)

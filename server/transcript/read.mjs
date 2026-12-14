@@ -8,10 +8,11 @@ import { settleDrift } from '../drift.mjs';
 import { noteFirstLine } from '../links.mjs';
 import { queueNotify } from '../notify.mjs';
 import { noteOpened, noteOpening, notePr, notePrs } from '../prs/mentions.mjs';
+import { settleTies } from '../prs/ties.mjs';
 import { applyLiveness } from '../registry.mjs';
 import { newSession } from '../sessions.mjs';
 import { schedulePush } from '../sse.mjs';
-import { fileToSession, sessions } from '../state.mjs';
+import { fileToSession, indexing, sessions } from '../state.mjs';
 import { fold } from './fold.mjs';
 import { cleanPrompt, SYNTHETIC_RE, textOf } from './text.mjs';
 
@@ -187,6 +188,7 @@ export function indexFile(file, { full = false } = {}) {
   delete session.silent;
   sessions.set(id, session);
   fileToSession.set(file, id);
+  if (!indexing) settleTies(); // its PRs' homes at once: a chat read again has none on its new entries (prs/ties.mjs)
 
   if (prev) {
     for (const kind of prev.pendingNotify || []) queueNotify(session, kind);
@@ -224,7 +226,7 @@ function headPrs(session, line) {
   if (line.type === 'assistant') {
     for (const block of blocks) {
       if (block?.type === 'text' && block.text?.trim()) notePrs(session, block.text, ts, 'claude');
-      else if (block?.type === 'tool_use' && block.name === 'Bash') noteOpening(session, block, ts);
+      else if (block?.type === 'tool_use') noteOpening(session, block, ts);
     }
   } else if (!line.isMeta && !line.isCompactSummary) {
     const results = blocks.filter(block => block?.type === 'tool_result');

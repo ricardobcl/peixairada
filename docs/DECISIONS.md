@@ -260,6 +260,12 @@ the repo.
   when it needs you; one the Mac slept through runs once, late, and says so; headless, resumable into a drawer; only
   you write a loop (the composer or the file); two failures in a row tell you once and hold it. The setup that never
   named loops has the three that cost no tokens (Morning catch, Stale sweep, Asking while you're out), on.
+- (2026-12-14) A PR lives on one chat, its home: the one that opened it, is on its branch or acted on it (a push, a
+  review, a checkout); one you named in a prompt works there only while no other chat owns it. Its move un-ticks,
+  raises and alerts the home alone, and a chat that only names it wears a hollow square. A PR nobody owns stays with
+  the chat that said it last, or nothing on the board would say its move. *Make this chat its home* overrides all.
+- (2026-12-14) A reply of Claude's naming three PRs the chat never touched is a listing: heard, on no card (ten, and
+  most of the reply, before). A list you paste is yours.
 - (2026-12-14) The Pinned section's head reads as a lane's (count by the name, then a tally that gives way, Clear done
   never cut), and its rows show no number: the place is in hidden words, so titles line up.
 - (2026-12-14) A chat's pin and its project's sit together, worded alike: *Pin this chat* and its moves, then *Pin

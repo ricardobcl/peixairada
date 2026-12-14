@@ -152,7 +152,7 @@ function homeOut(all) {
   const asked = live.filter(session => asking(session) && askedAt(session) > out.since).length;
 
   const moved = live.filter(session =>
-    (session.prs || []).some(pr => pr.turn?.you && (pr.turn.movedAt || pr.turn.at || '') > iso),
+    (session.prs || []).some(pr => callsYou(pr) && (pr.turn.movedAt || pr.turn.at || '') > iso),
   ).length;
 
   const woke = live.filter(session => (session.wokeAt || '') > iso).length;

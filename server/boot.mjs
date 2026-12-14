@@ -14,6 +14,7 @@ import { LUNCH_DIR, LUNCH_TICK_MS, lunchTick } from './lunch.mjs';
 import { LOOPS_TICK_MS, loopsTick } from './loops/engine.mjs';
 import { loadStore } from './loops/store.mjs';
 import { initPrStore, sweepPrs } from './prs/status.mjs';
+import { settleTies } from './prs/ties.mjs';
 import { loadRegistry, scanProjects } from './registry.mjs';
 import { pollRepos, REPOS_POLL_MS } from './repos.mjs';
 import { CONFIG_POLL_MS, loadConfig, reloadConfig } from './setup.mjs';
@@ -165,6 +166,7 @@ export async function main() {
 
   setIndexing(false);
   if (pruneChatMarks()) saveState(); // the top priority and snoozes of chats the board no longer has (2026-11-24, round XXX)
+  settleTies(); // each PR's home among the chats read (2026-12-14): before the first look at GitHub says a move
   armSnoozes(); // the nearest snooze's time; one that came while the board was down, a moment on
   // Statuses alone could wait for a chat to be opened; titles cannot — they head every card, so the whole
   // board needs them up front. Batched 40 to a GraphQL call, in the background, the recent chats' first.
@@ -249,6 +251,7 @@ export async function main() {
     sweepHeads();
     wakeAll(); // a snooze whose time came while the Mac slept, or whose event no push told of (2026-11-24, round XXX)
     if (Date.now() - wtSweptAt > WT_SWEEP_MS) sweepWorktrees(); // the trees made for a PR since merged or closed
+    settleTies(); // a chat ticked for good, or back from it, since: no hook says so
     sweepPrs();
     sweepTickets();
   }, REGISTRY_POLL_MS);

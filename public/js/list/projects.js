@@ -80,14 +80,14 @@ function visible(session) {
 // card does not climb with every step. A session whose tail held neither (boot reads only the end of a long
 // transcript) falls back to its last activity, not the bottom.
 // A PR come round to you is a word too (2026-09-28): the chat rises to the top of its group, under today's line, from
-// when the board learnt of the move (the server's turn.movedAt) — the server's copy agrees.
+// when the board learnt of the move (the server's turn.movedAt) — the server's copy agrees. At the PR's home alone.
 // Not on a chat done for good (2026-10-11): its PRs are forgotten.
 // A snooze ended by itself is one too (2026-11-24, round XXX's H1: the server's `wokeAt`): back at the top of its lane.
 const movedAt = session =>
   session.forGood
     ? ''
     : (session.prs || []).reduce(
-        (latest, pr) => (pr.turn?.you && pr.turn.movedAt > latest ? pr.turn.movedAt : latest),
+        (latest, pr) => (callsYou(pr) && pr.turn.movedAt > latest ? pr.turn.movedAt : latest),
         '',
       );
 

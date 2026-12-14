@@ -5,6 +5,7 @@ import { alertProject, hushOf, nativeNotify } from '../notify.mjs';
 import { bumpLog, isoS, logEvents, loggedOf, roundsOf } from './ledger.mjs';
 import { PR_RE, prKey, prMatch } from './mentions.mjs';
 import { queuePr, touchedAt } from './status.mjs';
+import { tiesSoon } from './ties.mjs';
 import { ghRepoOf } from '../repos.mjs';
 import { summary } from '../sessions.mjs';
 import { broadcast, schedulePush } from '../sse.mjs';
@@ -22,6 +23,7 @@ import { resultText } from '../transcript/text.mjs';
 const ANSWERS = new Set(['push', 'review', 'comment', 'reply']);
 
 export const ACTS_MAX = 40;
+const LOOSE_MAX = 4;
 const PR_CONFIRM_MS = Number(process.env.PR_CONFIRM_MS || 4000);
 
 /** A command's words, quotes kept together, and the shell's own `&&` `||` `;` `|` and new lines as words of their own. */
@@ -46,6 +48,7 @@ function shellCommands(cmd) {
 
 // the flags of `gh pr <sub>` that take a value; any other flag stands alone
 const GH_PR_VALUES = {
+  checkout: ['-b', '--branch', '-R', '--repo'],
   review: ['-b', '--body', '-F', '--body-file', '-R', '--repo'],
   comment: ['-b', '--body', '-F', '--body-file', '-R', '--repo'],
   merge: [
@@ -115,9 +118,11 @@ const GH_API_PR =
 
 /**
  * What a Bash command did to a PR, as far as its words say (pure): `{ x: push · review · comment · reply · merge ·
- * opened, url? | num? (repo? 'owner/name') | branch? }` — a branch of '' is the one checked out. `git push` names its
- * branches by refspec (`+src:dst`, `HEAD` the current one); `gh pr <sub>` its PR as a URL, a number or a branch, else
- * the current branch's; `gh api` counts only when it writes (a field, `--input`, or `-X POST|PATCH|PUT`).
+ * opened · checkout, url? | num? (repo? 'owner/name') | branch? }` — a branch of '' is the one checked out. `git push`
+ * names its branches by refspec (`+src:dst`, `HEAD` the current one); `gh pr <sub>` its PR as a URL, a number or a
+ * branch, else the current branch's; `gh api` counts only when it writes (a field, `--input`, or `-X POST|PATCH|PUT`).
+ * A checkout (2026-12-14) is `gh pr checkout`, or a `git switch` or `git checkout` to one branch that is there: no
+ * `--`, no path after it, none made (`-c`, `-b`, `--orphan`) — what ties the chat to that PR, no word on it.
  */
 export function prActs(cmd) {
   const acts = [];
@@ -132,6 +137,18 @@ export function prActs(cmd) {
 
       while (index < words.length && words[index].startsWith('-')) {
         index += ['-C', '-c', '--git-dir', '--work-tree', '--namespace'].includes(words[index]) ? 2 : 1;
+      }
+
+      if (words[index] === 'switch' || words[index] === 'checkout') {
+        const rest = words.slice(index + 1);
+        const made = rest.some(arg => /^(?:-[cCbB]|--create|--force-create|--orphan|--detach|-d|--)$/.test(arg));
+        const names = rest.filter(arg => !arg.startsWith('-'));
+
+        if (!made && names.length === 1 && /^\w[\w./-]*$/.test(names[0])) {
+          acts.push({ x: 'checkout', branch: names[0] });
+        }
+
+        continue;
       }
 
       if (words[index] !== 'push') continue;
@@ -204,6 +221,8 @@ export function prActs(cmd) {
       }
 
       const one = ref && prMatch(ref);
+
+      if (act === 'checkout' && !ref) continue; // which PR, it does not say
 
       acts.push(
         one
@@ -291,6 +310,15 @@ export function noteActsDone(session, block) {
     });
   });
 
+  // a checkout of a branch that is no PR's (main, a commit) waits for nothing: the newest few alone are kept
+  const loose = session.prActs.filter(act => act.x === 'checkout' && !act.url);
+
+  if (loose.length > LOOSE_MAX) {
+    const out = new Set(loose.slice(0, loose.length - LOOSE_MAX));
+
+    session.prActs = session.prActs.filter(act => !out.has(act));
+  }
+
   if (session.prActs.length > ACTS_MAX) session.prActs.splice(0, session.prActs.length - ACTS_MAX);
   takeActs(session);
 }
@@ -323,6 +351,8 @@ export function takeActs(session) {
 
     if (!url || (!prTurns[url] && !session.prs.some(pr => pr.url === url))) continue; // a PR of the chat's, or one with a turn: not an issue's number
     act.url = url;
+    tiesSoon(); // a hand on it: the chat works on the PR (ties.mjs)
+    if (act.x === 'checkout') continue; // no event of the PR's: nothing was said on it
 
     const ev = {
       id: `chat:${session.id}:${act.id}`,
@@ -376,9 +406,13 @@ function pushRounds(url) {
   }
 }
 
-/** Who says a PR's alert: the chat touched last of those that mention it, a muted one only when all are (2026-11-02) —
- *  nor a snoozed one (2026-11-24, round XXX): it calls you on nothing. */
-export function prAlertChat(chats) {
+/** Who says a PR's alert: its home (2026-12-14, ties.mjs), whoever was touched last — a muted home says it quietly.
+ *  With no home among them (`url` not given: any of the chats), the chat touched last of those that mention it, a
+ *  muted one only when all are (2026-11-02) — nor a snoozed one (2026-11-24, round XXX): it calls you on nothing. */
+export function prAlertChat(chats, url = null) {
+  const home = url && chats.find(session => session.prs.some(pr => pr.url === url && pr.home));
+
+  if (home) return home;
   const loud = chats.filter(session => !mutedChats[session.id] && !snoozed[session.id]);
 
   return (loud.length ? loud : chats).reduce(
@@ -389,7 +423,7 @@ export function prAlertChat(chats) {
 
 /** A PR come round to you: one alert, on the chat `prAlertChat` picks. */
 export function notifyPr(url, turn, chats) {
-  const session = prAlertChat(chats);
+  const session = prAlertChat(chats, url);
 
   if (!session || indexing) return;
 

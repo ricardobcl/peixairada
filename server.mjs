@@ -46,7 +46,8 @@ export { prActs, prAlertChat } from './server/prs/acts.mjs';
 export { ciEvent, logEvents, noteRounds, prEvents } from './server/prs/ledger.mjs';
 export { notePr, notePrs, unlinkPr } from './server/prs/mentions.mjs';
 export { forgetRef, prTitle } from './server/prs/refs.mjs';
-export { duePrs, prStatus, setPrInfo } from './server/prs/status.mjs';
+export { duePrs, initPrStore, prStatus, setPrInfo } from './server/prs/status.mjs';
+export { dropTies, settleTie, settleTies } from './server/prs/ties.mjs';
 export { moveTurn, prChecks, prPeople, prRefs, prTurn, pruneLogs, waiveTurn } from './server/prs/turn.mjs';
 export { ghRepoOf } from './server/repos.mjs';
 export { newSession, projectDir, projectInput, summary } from './server/sessions.mjs';
@@ -59,6 +60,7 @@ export {
   isDone,
   mutedChats,
   pinned,
+  prHomes,
   prLogs,
   prTurns,
   sessions,

@@ -105,6 +105,15 @@
   background: none;
   box-shadow: inset 0 0 0 1.5px var(--prc);
 }
+/* a PR the chat only names (farPr, 2026-12-14): hollow and faint whatever its state, after a gap on a card — the
+     chat's own are its squares, this one lives elsewhere */
+:is(.card, .shead) .tmx .mxs.far {
+  background: none;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--muted) 75%, transparent);
+}
+.card .tmx .mxc.gap {
+  margin-left: 5px;
+}
 :is(.card, .shead) .tmx .mxs {
   cursor: pointer;
   transition:
@@ -517,6 +526,19 @@
 #mxtip .mtm > span {
   min-width: 0;
   overflow-wrap: anywhere;
+}
+/* where the PR lives, when not on this chat (2026-12-14) */
+#mxtip .mtl {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--fs-xs);
+  color: var(--muted);
+}
+#mxtip .mtl b {
+  font-weight: 600;
+  color: var(--ink);
 }
 #mxtip .mtf {
   display: flex;
