@@ -745,9 +745,14 @@ function tileDropTree(tree, group, target, side) {
   window.addEventListener('blur', () => document.body.classList.remove('tilegrab'));
   let lift = null;
 
-  const zoneEl = () =>
-    $('#tdrop') ||
-    document.body.appendChild(Object.assign(document.createElement('div'), { id: 'tdrop', hidden: true }));
+  const zoneEl = () => dropZone();
+
+  const MOVE_SAID = {
+    left: 'Move left of it',
+    right: 'Move right of it',
+    top: 'Move above it',
+    bottom: 'Move below it',
+  };
 
   /** Where a tile held at (x, y) would go: the tile under it, and a side of it or none (into its tabs); null over its own. */
   const dropAt = (pointerX, pointerY) => {
@@ -800,6 +805,7 @@ function tileDropTree(tree, group, target, side) {
     }
 
     if (into && GEL[zone.t]) $(GEL[zone.t].grp).classList.add('drop');
+    dropSay(zone ? zone.t : null, into ? 'Move here' : zone ? MOVE_SAID[zone.side] : ''); // its words, as a tab's drag says them
     if (!zone || into) return;
 
     Object.assign(el.style, {
@@ -810,6 +816,7 @@ function tileDropTree(tree, group, target, side) {
     });
 
     el.dataset.side = zone.side;
+    el.textContent = MOVE_SAID[zone.side];
   };
 
   const end = () => {
@@ -854,6 +861,7 @@ function tileDropTree(tree, group, target, side) {
       lift.moved = true;
       $(GEL[lift.g].grp).classList.add('lifted');
       document.body.classList.add('tiledrag');
+      zoneEl().style.setProperty('--tablit', getComputedStyle($('#chat')).getPropertyValue('--tablit')); // outside #chat: its colour lent
     }
 
     lift.zone = dropAt(event.clientX, event.clientY);

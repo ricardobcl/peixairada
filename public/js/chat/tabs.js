@@ -1329,14 +1329,19 @@ const tabActions = (session, of) =>
     .filter(row => row.fn && !row.off)
     .map(row => ({ name: row.t, sub: of, ...(row.k ? { hint: row.k } : {}), fn: row.fn }));
 
-// A tab dragged to the other half moves there (2026-09-25) — the strips list only their own tabs now, so this is
-// how one goes across. Pointer events and not HTML drag and drop: the drop can land over the app's pane, a native
-// view the page cannot see, and the board's web view keeps getting the drag's moves (AppKit sends them to the view
-// the press started in) while elementFromPoint still names the half underneath. A press that never travels 5 px
-// is a click, and the click that follows a real drag is swallowed. Only while split: with one half there is
-// nowhere else to go.
+// A tab dragged (2026-09-25): onto another pane it moves there — the strips list only their own tabs, so this is how one
+// goes across —, and held in a pane's outer quarter it is a pane of its own on that side (2026-11-25, with tiles about;
+// any pane, one too, since 2026-12-14). Pointer events and not HTML drag and drop: the drop can land over the app's
+// pane, a native view the page cannot see, and the board's web view keeps getting the drag's moves (AppKit sends them
+// to the view the press started in) while elementFromPoint still names the pane underneath. A press that never travels
+// 5 px is a click, and the click that follows a real drag is swallowed. The target says what a drop does (2026-12-14):
+// "Move here" over another pane at once, "Split right" (left, above, below) at an edge only after EDGE_HOLD_MS there —
+// Chrome's answer to splits made by accident —, on the target's strip too while a web page covers its body in the app;
+// in the chat's colour (--tablit), never the accent.
 {
   let drag = null;
+  const EDGE_HOLD_MS = 450;
+  const SPLIT_SAID = { left: 'Split left', right: 'Split right', top: 'Split above', bottom: 'Split below' };
 
   const halfAt = (clientX, clientY) => {
     const group = document.elementFromPoint(clientX, clientY)?.closest('.grp');
@@ -1348,13 +1353,11 @@ const tabActions = (session, of) =>
     for (const tm of terms) $(tm.el.grp).classList.toggle('drop', half === tm.g && half !== drag?.from);
   };
 
-  // a tile's edge (2026-11-25, the chat's tiles about — tilesOn): the outer quarter of its body that way is a tile of its own
-  // there — shown as the half it would take (#tdrop) —, its middle or its strip the tile as ever. No room: no edge.
+  // a pane's edge: the outer quarter of its body that way is a pane of its own there — shown as the half it would take
+  // (#tdrop) —, its middle or its strip the pane as ever. No room, or the tab alone in its own pane: no edge.
   const EDGE = 0.25;
 
   const edgeAt = (clientX, clientY) => {
-    if (!tilesOn(state.sessions.get(state.current))) return null;
-
     const el = document.elementFromPoint(clientX, clientY);
     const grp = el?.closest('.grp');
 
@@ -1364,7 +1367,7 @@ const tabActions = (session, of) =>
     const session = state.sessions.get(state.current);
 
     if (!session) return null;
-    if (group === drag.from && keysIn(session, isSplit(session) ? group : 0).length < 2) return null; // its only tab: it is a tile of its own
+    if (group === drag.from && keysIn(session, isSplit(session) ? group : 0).length < 2) return null; // its only tab: a pane of its own
 
     const rect = $(GEL[group].body).getBoundingClientRect();
     const fx = (clientX - rect.left) / rect.width;
@@ -1393,32 +1396,45 @@ const tabActions = (session, of) =>
     return { g: group, side, half };
   };
 
-  const zone =
-    $('#tdrop') ||
-    document.body.appendChild(Object.assign(document.createElement('div'), { id: 'tdrop', hidden: true }));
+  const zone = dropZone();
 
   const showZone = edge => {
     zone.hidden = !edge;
     if (drag) drag.zone = edge;
+    if (!edge) return;
 
-    if (edge) {
-      (Object.assign(zone.style, {
-        left: `${edge.half[0]}px`,
-        top: `${edge.half[1]}px`,
-        width: `${edge.half[2]}px`,
-        height: `${edge.half[3]}px`,
-      }),
-        (zone.dataset.side = edge.side));
-    }
+    Object.assign(zone.style, {
+      left: `${edge.half[0]}px`,
+      top: `${edge.half[1]}px`,
+      width: `${edge.half[2]}px`,
+      height: `${edge.half[3]}px`,
+    });
+
+    zone.dataset.side = edge.side;
+    zone.textContent = SPLIT_SAID[edge.side];
+  };
+
+  /** What a drop would do, drawn: the edge once held there, else the pane under the pointer when it is another. */
+  const draw = () => {
+    const edge = drag.edge;
+    const held = !!edge && !!drag.wait && performance.now() - drag.wait.since >= EDGE_HOLD_MS - 5;
+    const over = held || !splitNow() ? null : halfAt(drag.px, drag.py);
+    const target = held ? edge.g : over !== null && over !== drag.from ? over : null;
+
+    showZone(held ? edge : null);
+    lit(over);
+    dropSay(target, held ? SPLIT_SAID[edge.side] : 'Move here');
   };
 
   const end = () => {
     if (!drag) return;
+    clearTimeout(drag.hold);
     drag.ghost?.remove();
     drag.b.classList.remove('dragging');
     document.body.classList.remove('tabdrag');
     lit(null);
     showZone(null);
+    dropSay(null);
     drag = null;
   };
 
@@ -1426,16 +1442,20 @@ const tabActions = (session, of) =>
     const tab = event.target.closest('.ptab');
 
     if (!tab || event.button !== 0 || event.target.closest('.x, .nav, .purl, .paddr, .pedit')) return; // the address and its buttons are not the tab's handle
-    if (!splitNow() && !prefs.autoTile) return; // one half: nowhere to go but a tile's edge
 
     drag = {
       k: tab.dataset.tab,
       from: +tab.closest('.grp').dataset.g,
       x: event.clientX,
       y: event.clientY,
+      px: event.clientX,
+      py: event.clientY,
       b: tab,
       ghost: null,
       zone: null,
+      edge: null,
+      wait: null,
+      hold: 0,
     };
   });
 
@@ -1449,14 +1469,30 @@ const tabActions = (session, of) =>
       drag.ghost.classList.add('ghost');
       drag.b.classList.add('dragging');
       document.body.classList.add('tabdrag');
+      zone.style.setProperty('--tablit', getComputedStyle($('#chat')).getPropertyValue('--tablit')); // outside #chat: its colour lent
     }
 
     drag.ghost.style.left = `${event.clientX}px`;
     drag.ghost.style.top = `${event.clientY}px`;
-    const edge = edgeAt(event.clientX, event.clientY);
+    drag.px = event.clientX;
+    drag.py = event.clientY;
+    drag.edge = edgeAt(event.clientX, event.clientY);
 
-    showZone(edge);
-    lit(edge ? null : splitNow() ? halfAt(event.clientX, event.clientY) : null);
+    const edge = drag.edge;
+
+    if (!edge) drag.wait = null;
+    else if (!drag.wait || drag.wait.g !== edge.g || drag.wait.side !== edge.side) {
+      const wait = { g: edge.g, side: edge.side, since: performance.now() };
+
+      drag.wait = wait;
+      clearTimeout(drag.hold);
+
+      drag.hold = setTimeout(() => {
+        if (drag?.wait === wait) draw();
+      }, EDGE_HOLD_MS); // held there, the pointer still: the edge says so without another move
+    }
+
+    draw();
   });
 
   window.addEventListener('pointerup', event => {
@@ -1491,6 +1527,30 @@ const tabActions = (session, of) =>
 
   window.addEventListener('pointercancel', end);
   window.addEventListener('blur', end);
+}
+
+/** The drop's half (#tdrop), the tabs' and the panes' drags' one: in the body, outside #chat — so it lends its colour. */
+function dropZone() {
+  return (
+    $('#tdrop') ||
+    document.body.appendChild(Object.assign(document.createElement('div'), { id: 'tdrop', hidden: true }))
+  );
+}
+
+/** A drop's words on its target's strip too, while a web page covers that pane's body in the app — the page, a native
+ *  view, is over whatever the page draws there. `group` null: none. */
+function dropSay(group, words = '') {
+  const session = state.sessions.get(state.current);
+  const place = session ? placeOf(session) : [];
+
+  for (const tm of terms) {
+    const strip = $(tm.el.tabs);
+    const want = inApp && group === tm.g && isPaneTab(place[tm.g]);
+
+    strip.classList.toggle('saying', want);
+    if (want) strip.dataset.say = words;
+    else delete strip.dataset.say;
+  }
 }
 
 /** The strip's address, clicked, or its copy button (`button`, 2026-10-20): the whole URL (scheme and all) to the

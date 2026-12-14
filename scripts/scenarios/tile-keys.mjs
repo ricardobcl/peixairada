@@ -244,9 +244,11 @@ export default async function (ctx) {
     )
     .then(JSON.parse);
 
-  const zoneSeen = await ctx.drag(`#groups > .grp[data-g="4"] .ptab[data-tab="${another}"]`, foot, () =>
-    ctx.evaluate(`(z => z && !z.hidden ? z.dataset.side : null)(document.querySelector('#tdrop'))`),
-  );
+  // held there a moment (2026-12-14): an edge says so only after a short hold
+  const zoneSeen = await ctx.drag(`#groups > .grp[data-g="4"] .ptab[data-tab="${another}"]`, foot, async () => {
+    await ctx.sleep(600);
+    return ctx.evaluate(`(z => z && !z.hidden ? z.dataset.side : null)(document.querySelector('#tdrop'))`);
+  });
 
   ctx.assert.equal(zoneSeen, 'bottom', 'the bottom half shown while over the foot');
 

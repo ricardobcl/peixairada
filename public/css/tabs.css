@@ -468,14 +468,20 @@ body.tabdrag * {
   cursor: grabbing !important;
   user-select: none;
 }
-/* a tab over a tile's edge (2026-11-25): the half it would take, a tile of its own */
+/* a tab over a pane's edge (2026-11-25): the half it would take, a pane of its own — saying so, in the chat's colour
+     (2026-12-14; the accent before), lent by the drag since it sits outside #chat */
 #tdrop {
   position: fixed;
   z-index: 60;
   pointer-events: none;
+  display: grid;
+  place-items: center;
   border-radius: var(--r-3);
-  background: color-mix(in srgb, var(--accent) 18%, transparent);
-  box-shadow: inset 0 0 0 2px var(--accent);
+  background: color-mix(in srgb, var(--tablit, var(--nocolor)) 18%, transparent);
+  box-shadow: inset 0 0 0 2px var(--tablit, var(--nocolor));
+  color: var(--ink);
+  font-size: var(--fs-md);
+  font-weight: 600;
 }
 #tdrop[hidden] {
   display: none;
@@ -494,13 +500,44 @@ body.tiledrag * {
 #groups > .grp.lifted {
   opacity: 0.55;
 }
+/* a pane a tab would move to: its strip tinted, its body outlined, "Move here" in its middle — and on its strip too while
+     a web page covers its body in the app (.saying) */
 .grp.drop > .ptabs {
-  background: color-mix(in srgb, var(--accent) 16%, var(--panel));
-  box-shadow: inset 0 0 0 1px var(--accent);
+  background: color-mix(in srgb, var(--tablit) 16%, var(--panel));
+  box-shadow: inset 0 0 0 1px var(--tablit);
 }
 .grp.drop > .gbody {
-  outline: 2px dashed var(--accent);
+  outline: 2px dashed var(--tablit);
   outline-offset: -4px;
+}
+.grp.drop > .gbody::after {
+  content: 'Move here';
+  grid-area: 1 / 1;
+  align-self: start;
+  justify-self: center;
+  margin-top: 28px; /* clear of the pointer and the tab it carries, which a drop over the middle has there */
+  z-index: 10;
+  padding: 6px 14px;
+  border-radius: var(--r-5);
+  background: var(--panel);
+  box-shadow: inset 0 0 0 1px var(--tablit);
+  color: var(--ink);
+  font-size: var(--fs-md);
+  font-weight: 600;
+  pointer-events: none;
+}
+.ptabs.saying::after {
+  content: attr(data-say);
+  position: absolute;
+  inset: 5px 8px;
+  z-index: 3;
+  display: grid;
+  place-items: center;
+  border-radius: var(--r-3);
+  background: color-mix(in srgb, var(--tablit) 22%, var(--panel));
+  color: var(--ink);
+  font-weight: 600;
+  pointer-events: none;
 }
 /* A pane fills the column from its strip (2026-12-14); filled, the button is what says so and brings the rest back:
      "1 of 4 · Show all", its key dropped where the strip is short */
