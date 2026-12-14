@@ -1,0 +1,349 @@
+// A PR's next step on a chat's surfaces (2026-12-14), on the made-up board of scripts/pr-board.mjs: the ledger chat's
+// fifteen PRs are two to reply to, two to fix, one to review, two to merge, a draft and seven done. What this checks:
+// a square wears its step's colour, the four that need you a mark, a draft hollow; the card says the most pressing in
+// its step's word, a link and why, and counts the rest by step under it — a count opens the chat with the properties at
+// that step; past eight PRs the header counts by step and draws no square, and its PR count opens the properties at
+// the PRs; the properties list them a section a step, a stack one block in the section of its lowest layer with work
+// for you, each row's badges saying what stands where, the done folded; a row's ⋯ has what the rows under the header
+// had as buttons; Merge… types the command into the chat's zsh, unrun; a square's card leads with the step, then the
+// review, the threads and what is in the merge's way, and names the chats that hold the PR, each a way there; a chat
+// with few PRs keeps its squares; and with the properties put away the count unfolds the list under the header.
+import { prBoard, prUrl } from '../pr-board.mjs';
+
+const board = prBoard({ fake: true });
+
+export const meta = board.meta;
+
+export default async function (ctx) {
+  const { ledger, emails } = board;
+  const out = {};
+  const run = js => ctx.evaluate(js);
+  const json = js => run(`JSON.stringify(${js})`).then(JSON.parse);
+  const card = id => `#slist > .card[data-id="${id}"]`;
+
+  const centre = sel =>
+    json(
+      `(r => ({ x: r.left + r.width / 2, y: r.top + r.height / 2 }))(document.querySelector(${JSON.stringify(sel)}).getBoundingClientRect())`,
+    );
+
+  await ctx.waitFor(
+    `(window.peix.session('${ledger.id}')?.prs || []).filter(pr => pr.step).length >= 15 && window.peix.session('${ledger.id}').prs.find(pr => pr.number === 57).review?.wait === 2 && window.peix.session('${ledger.id}').prs.find(pr => pr.number === 103).review?.wait === 2`,
+    { timeout: 30_000, what: 'each PR’s step, and its threads’ second look' },
+  );
+
+  await ctx.settle();
+
+  // ---- the squares: a step's colour and mark
+  out.squares = await json(
+    `Object.fromEntries([...document.querySelectorAll(${JSON.stringify(`${card(ledger.id)} .tmx .mxs`)})].map(s => [s.dataset.url.split('/').slice(-3).join('/').replace('/pull/', '#'), [s.dataset.step, getComputedStyle(s).backgroundColor, !!s.querySelector('.mxk')]]))`,
+  );
+
+  const steps = Object.fromEntries(Object.entries(out.squares).map(([label, [step]]) => [label, step]));
+
+  ctx.assert.deepEqual(
+    steps,
+    {
+      'billing-api#102': 'merge',
+      'billing-api#103': 'reply',
+      'billing-api#104': 'fix',
+      'billing-api#105': 'draft',
+      'billing-api#108': 'fix',
+      'billing-api#109': 'done',
+      'billing-web#55': 'done',
+      'billing-web#56': 'done',
+      'billing-web#57': 'reply',
+      'infra#91': 'review',
+      'infra#93': 'done',
+      'sdk#12': 'merge',
+      'sdk#13': 'done',
+    },
+    'each square its PR’s step',
+  );
+
+  const colour = label => out.squares[label][1];
+
+  ctx.assert.equal(
+    new Set(['billing-api#103', 'billing-api#104', 'infra#91', 'sdk#12', 'billing-api#109'].map(colour)).size,
+    5,
+    'a colour a step',
+  );
+
+  ctx.assert.equal(colour('billing-api#103'), colour('billing-web#57'), 'the two to reply to alike');
+  ctx.assert.equal(colour('billing-api#105'), 'rgba(0, 0, 0, 0)', 'a draft hollow');
+
+  ctx.assert.ok(
+    ['billing-api#103', 'billing-api#104', 'infra#91', 'sdk#12'].every(label => out.squares[label][2]),
+    'the four that need you wear a mark',
+  );
+
+  ctx.assert.ok(!out.squares['billing-api#109'][2] && !out.squares['billing-api#105'][2], 'the others none');
+
+  // ---- the card: the most pressing in its step's word, the rest counted
+  out.card = await json(
+    `(c => ({ step: c.querySelector('.state.prmove')?.dataset.step, tag: c.querySelector('.state.prmove .ymove')?.textContent.trim(), q: c.querySelector('.state.prmove .q')?.textContent, link: c.querySelector('.state.prmove .q a.plnk')?.getAttribute('href'), counts: [...c.querySelectorAll('.prpips .stc')].map(b => b.textContent.trim()) }))(document.querySelector(${JSON.stringify(card(ledger.id))}))`,
+  );
+
+  ctx.assert.deepEqual([out.card.step, out.card.tag], ['reply', 'reply'], 'its line says the step');
+  ctx.assert.equal(out.card.link, prUrl('billing-web', 57), 'of the newest of the PRs to reply to');
+  ctx.assert.match(out.card.q, /^#57 · 1 comment from joel · 2 threads wait on you$/, 'and why');
+  ctx.assert.deepEqual(out.card.counts, ['2 reply', '2 fix', '1 review', '2 merge'], 'the counts under it, by step');
+
+  ctx.assert.equal(
+    await run(`document.querySelector(${JSON.stringify(card(emails.id))} + ' .state.prmove') === null`),
+    true,
+    'a chat none of whose PRs needs you has no such line',
+  );
+
+  await ctx.shot('cards');
+
+  // ---- a count opens the chat, with the properties at that step
+  await run(
+    `[...document.querySelectorAll(${JSON.stringify(`${card(ledger.id)} .prpips .stc`)})].find(b => b.dataset.step === 'fix').click()`,
+  );
+
+  await ctx.waitFor(
+    `window.peix.state().current === '${ledger.id}' && !!document.querySelector('#props .gpsec[data-sec="fix"].lit')`,
+    { what: 'the chat open, the properties lit at Fix' },
+  );
+
+  // ---- the header: counts by step, no square
+  out.head = await json(
+    `({ counts: [...document.querySelectorAll('#shead .hsteps .stc')].map(b => [b.dataset.step, b.querySelector('b').textContent]), squares: document.querySelectorAll('#shead .tmx .mxs').length, chip: !!document.querySelector('#shead .hmove'), title: document.querySelector('#shead h2 .t').textContent })`,
+  );
+
+  ctx.assert.deepEqual(
+    out.head.counts,
+    [
+      ['reply', '2'],
+      ['fix', '2'],
+      ['review', '1'],
+      ['merge', '2'],
+    ],
+    'fifteen PRs: the header counts them by step',
+  );
+
+  ctx.assert.deepEqual(
+    [out.head.squares, out.head.chip],
+    [0, false],
+    'and draws no square, nor a chip the counts already say',
+  );
+
+  ctx.assert.equal(out.head.title, 'Split the ledger out of billing', 'the chat’s own title: none of fifteen names it');
+
+  // ---- the properties: a section a step
+  out.props = await json(
+    `({ secs: [...document.querySelectorAll('#props .gpsec')].map(s => [s.dataset.sec, s.querySelector('i').textContent]), stack: [...document.querySelectorAll('#props .gpstk .gprow.lay')].map(r => [r.dataset.url.split('/').pop(), r.dataset.step, r.classList.contains('now')]), stackIn: document.querySelector('#props .gpstk')?.dataset.step, rows: Object.fromEntries([...document.querySelectorAll('#props .gprow:not(.lay)')].map(r => [r.dataset.url.split('/').slice(-3).join('/').replace('/pull/', '#'), [...r.querySelectorAll('.bdg')].map(b => b.textContent)])), done: document.querySelector('#props .gpfold i')?.textContent, merge: [...document.querySelectorAll('#props .gpmerge')].map(b => b.dataset.merge.split('/').slice(-3).join('/').replace('/pull/', '#')), wide: document.querySelector('#props').scrollWidth - document.querySelector('#props').clientWidth })`,
+  );
+
+  ctx.assert.deepEqual(
+    out.props.secs,
+    [
+      ['reply', '2'],
+      ['fix', '1'],
+      ['review', '1'],
+      ['merge', '1'],
+    ],
+    'a section a step, a stack one row of its own',
+  );
+
+  ctx.assert.deepEqual(
+    out.props.stack,
+    [
+      ['102', 'merge', false],
+      ['103', 'reply', true],
+      ['104', 'fix', false],
+      ['105', 'draft', false],
+    ],
+    'the stack’s layers, base first; the lowest with work for you is where it waits',
+  );
+
+  ctx.assert.equal(out.props.stackIn, 'reply', 'so the stack sits under Reply');
+
+  ctx.assert.deepEqual(
+    out.props.rows['billing-web#57'],
+    ['1 comment from joel', '2 threads wait on you', '✓ CI'],
+    'why it is a reply, then its checks',
+  );
+
+  ctx.assert.deepEqual(out.props.rows['billing-api#108'], ['× CI', 'approved · joel'], 'what is to fix first');
+
+  ctx.assert.deepEqual(
+    out.props.rows['infra#91'],
+    ['pushed since your review', 'changes · you', '1 answered', '✓ CI'],
+    'your own verdict said as yours',
+  );
+
+  ctx.assert.deepEqual(out.props.rows['sdk#12'], ['approved · priya', '✓ CI']);
+  ctx.assert.deepEqual(out.props.merge.sort(), ['billing-api#102', 'sdk#12'], 'Merge… on the two that are ready');
+  ctx.assert.equal(out.props.done, '7', 'the seven done folded');
+  ctx.assert.equal(out.props.wide, 0, 'and nothing wider than the column');
+  await ctx.shot('properties');
+
+  await run(`document.querySelector('#props .gpfold').click()`);
+
+  await ctx.waitFor(`document.querySelectorAll('#props .gprow[data-step="done"]').length === 7`, {
+    what: 'the done unfolded',
+  });
+
+  await run(`document.querySelector('#props .gpfold').click()`);
+
+  await ctx.waitFor(`document.querySelectorAll('#props .gprow[data-step="done"]').length === 0`, {
+    what: 'and folded again',
+  });
+
+  // ---- a row's ⋯: what the rows under the header had as buttons
+  await run(`document.querySelector('#props .gprow[data-url$="/billing-web/pull/57"] .gpdo').click()`);
+  await ctx.waitFor(`document.querySelector('#ctxm')?.open`, { what: 'the row’s menu' });
+  out.menu = await json(`[...document.querySelectorAll('#ctxm button')].map(b => b.firstChild.textContent)`);
+
+  for (const want of [
+    'Open the PR',
+    'Its timeline',
+    'Its diff',
+    'Let this round go',
+    'Ask Claude about it',
+    'Take it off this chat',
+  ]) {
+    ctx.assert.ok(
+      out.menu.some(text => text.startsWith(want)),
+      `${want}: ${JSON.stringify(out.menu)}`,
+    );
+  }
+
+  await run(`document.querySelector('#ctxm').close()`);
+
+  // ---- the header's PR count: the properties at the PRs, not a second list
+  await run(`document.querySelector('#prToggle').click()`);
+  await ctx.waitFor(`!!document.querySelector('#props h3.lit')`, { what: 'the properties lit at the PRs' });
+
+  ctx.assert.equal(
+    await run(`document.querySelector('#prlist').hidden`),
+    true,
+    'the list under the header stays folded',
+  );
+
+  // ---- a square's card: the step, the review, the threads, the merge, the chats
+  // the pointer on the card brings its buttons, which move the squares: on the card first, then on the square
+  const sq103 = `${card(ledger.id)} .tmx .mxs[data-url$="/billing-api/pull/103"]`;
+
+  for (let step = 0; step < 2; step++) {
+    await ctx.settle();
+    const at103 = await centre(sq103);
+
+    await ctx.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: at103.x, y: at103.y });
+  }
+
+  await ctx.waitFor(
+    `!!document.querySelector('#mxtip.on .mtm.step') && document.querySelector('#mxtip .mtt b').textContent === '#103'`,
+    { what: 'the square’s card' },
+  );
+
+  await ctx.settle();
+
+  out.tip = await json(
+    `(t => ({ step: t.querySelector('.mtm.step').dataset.step, why: t.querySelector('.mtm.step span').textContent, lines: [...t.querySelectorAll('.mtv')].map(l => l.textContent), x: t.querySelector('.mtx').textContent, chats: [...t.querySelectorAll('.mtchat')].map(b => [b.textContent, b.classList.contains('far')]) }))(document.querySelector('#mxtip'))`,
+  );
+
+  ctx.assert.deepEqual(
+    [out.tip.step, out.tip.why],
+    ['reply', '1 comment from mara · 2 threads wait on you'],
+    'its step leads, and why',
+  );
+
+  ctx.assert.deepEqual(
+    out.tip.lines,
+    ['changes asked by mara', '5 threads · 2 wait on you · 1 answered · 2 resolved'],
+    'then the review and the threads',
+  );
+
+  ctx.assert.match(
+    out.tip.x,
+    /checks passed.*blocked.*2 of 4 in a stack/,
+    `its checks, what is in the merge’s way, its place: ${out.tip.x}`,
+  );
+
+  ctx.assert.deepEqual(
+    out.tip.chats,
+    [['Email the invoice when issued', true]],
+    'and the other chat that holds it, which only names it',
+  );
+
+  await ctx.shot('square');
+
+  // the card is the pointer's: a chat on it is a way there
+  const chatAt = await centre('#mxtip .mtchat');
+
+  await ctx.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: chatAt.x, y: chatAt.y });
+  await ctx.sleep(300);
+
+  ctx.assert.equal(
+    await run(`document.querySelector('#mxtip').classList.contains('on')`),
+    true,
+    'the card stays under the pointer',
+  );
+
+  await run(`document.querySelector('#mxtip .mtchat').click()`);
+  await ctx.waitFor(`window.peix.state().current === '${emails.id}'`, { what: 'the chat named on the card, opened' });
+  await ctx.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 900, y: 700 });
+
+  // ---- a chat with few PRs keeps its squares; the ones it only names say where they live
+  out.few = await json(
+    `({ squares: document.querySelectorAll('#shead .tmx .mxs').length, counts: document.querySelectorAll('#shead .hsteps').length, secs: [...document.querySelectorAll('#props .gpsec')].map(s => [s.dataset.sec, s.querySelector('i').textContent]), homes: [...document.querySelectorAll('#props .gprow.far .gphome')].map(b => b.textContent) })`,
+  );
+
+  ctx.assert.deepEqual([out.few.squares, out.few.counts], [3, 0], 'three PRs: their squares, no counts');
+
+  ctx.assert.deepEqual(
+    out.few.secs,
+    [
+      ['wait', '1'],
+      ['far', '2'],
+    ],
+    'its own waiting, then the two it only names',
+  );
+
+  ctx.assert.deepEqual(
+    out.few.homes,
+    ['Split the ledger out of billing', 'Split the ledger out of billing'],
+    'each with the chat it lives on',
+  );
+
+  // ---- Merge… types the command into the chat's zsh, unrun
+  await ctx.openChat(ledger.id);
+
+  await ctx.waitFor(`!!document.querySelector('#props .gpmerge[data-merge$="/sdk/pull/12"]')`, {
+    what: 'the ledger chat’s properties',
+  });
+
+  await run(`document.querySelector('#props .gpmerge[data-merge$="/sdk/pull/12"]').click()`);
+
+  await ctx.waitFor(
+    `window.peix.state().tabs.some(k => k.startsWith('shell:')) && [0, 1].some(g => (window.peix.screen(g) || []).join('').replace(/\\s/g, '').includes('ghprmerge${prUrl('sdk', 12)}'))`,
+    { timeout: 25_000, what: 'gh pr merge typed in the zsh' },
+  );
+
+  ctx.assert.equal(
+    await run(`window.peix.session('${ledger.id}').prs.find(pr => pr.number === 12).state`),
+    'open',
+    'typed, not run: the PR is as it was',
+  );
+
+  // ---- the properties put away: the count unfolds the list under the header
+  await run(`document.querySelector('#props [data-act="hide"]').click()`);
+  await ctx.waitFor(`!document.querySelector('#props').classList.contains('show')`, { what: 'the properties away' });
+  await run(`document.querySelector('#prToggle').click()`);
+
+  await ctx.waitFor(
+    `!document.querySelector('#prlist').hidden && document.querySelectorAll('#prlist .prrow').length >= 8`,
+    { what: 'the list under the header' },
+  );
+
+  out.rows = await json(`[...document.querySelectorAll('#prlist .prrow .why')].map(w => w.textContent).slice(0, 3)`);
+
+  ctx.assert.ok(
+    out.rows.every(text => /^(reply|fix|review|merge) · /.test(text)),
+    `its rows say the step too: ${JSON.stringify(out.rows)}`,
+  );
+
+  return out;
+}

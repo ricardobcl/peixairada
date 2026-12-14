@@ -32,7 +32,7 @@ export const PEOPLE = {
   kenji: face('kenji', '#e5892a'),
 };
 
-export function prBoard({ prefs = {}, env = {} } = {}) {
+export function prBoard({ prefs = {}, env = {}, fake = false } = {}) {
   const root = tmpDir('peix-prs-');
   const claudeDir = join(root, 'claude');
   const file = join(root, 'prs.json');
@@ -464,6 +464,7 @@ export function prBoard({ prefs = {}, env = {} } = {}) {
     iso,
     meta: {
       server: true,
+      ...(fake && { fake: true }),
       fixture: claudeDir,
       env: {
         GH_BIN: fileURLToPath(new URL('./fakes/fakegh.mjs', import.meta.url)),

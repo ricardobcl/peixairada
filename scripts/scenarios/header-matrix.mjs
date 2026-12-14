@@ -1,8 +1,8 @@
 // The chat header's PRs are the card's matrix (2026-11-03), with a git mark beside it that lists them. GitHub is the fake gh. Chats on one PR, a
-// stack with CI and a move, seven, fourteen, thirty, and tickets alone. What this checks: the squares and the number a card has; one row, then two, then three as the count or
-// the row asks, the toolbar no taller and the row one line, the title keeping its room; past three rows' room the box scrolls, the number
-// put, the numbered square in sight, the end with more faded; a stack's line within a row and none at a row's start; CI (the number's badge, a failing square's ring, a
-// running square's pulse); a square's card under the pointer, below the header; its click its PR; the mark says how many and folds the rows, no chips anywhere; tickets are dots; with a page on a tab under the header, a square's card clear of it.
+// stack with CI and a move, seven, fourteen, thirty, and tickets alone. What this checks: the squares and the number a card has; one row, and more as a narrow
+// row asks, the toolbar no taller and the row one line; past eight PRs no square but a count per step (2026-12-14: fourteen wrapped into two rows said less than
+// "1 to reply, 2 to fix"), a tick where none needs you, the mark still saying how many; a stack's line within a row and none at a row's start; CI (the number's badge, a failing square's ring, a
+// running square's pulse); a square's card under the pointer, below the header; its click its PR; the mark says how many and shows them in the properties (the rows under the header: header-prs.mjs), no chips anywhere; tickets are dots; with a page on a tab under the header, a square's card clear of it.
 // The column's widths are the list's and the rail's (#rail, Graphite's, 2026-12-13) away from the window's edge.
 import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -89,7 +89,17 @@ writeFileSync(
       updatedAt: ago(1),
     }),
     ...Object.fromEntries(range(101, 7).map(number => [`acme/app#${number}`, part(number)])),
-    ...Object.fromEntries(range(201, 14).map(number => [`acme/app#${number}`, part(number)])),
+    // of the fourteen: two whose checks fail, one joel wrote on
+    ...Object.fromEntries(
+      range(201, 14).map(number => [
+        `acme/app#${number}`,
+        {
+          ...part(number),
+          ...(number === 202 || number === 204 ? ci('FAILURE') : {}),
+          ...(number === 205 ? { comments: { nodes: [{ author: face('joel'), createdAt: ago(5) }] } } : {}),
+        },
+      ]),
+    ),
     ...Object.fromEntries(
       range(301, 30).map(number => [`acme/app#${number}`, part(number, number === 330 ? 2 : 1000 - number)]),
     ),
@@ -145,6 +155,16 @@ export default async function (ctx) {
     });
 
     await ctx.openChat(session.id);
+
+    // past eight, counts: wait for GitHub's answer on each
+    if (count > 8) {
+      await ctx.waitFor(
+        `!!document.querySelector('#shead .hsteps') && window.peix.session(${JSON.stringify(session.id)}).prs.filter(pr => pr.step).length === ${count}`,
+        { timeout: 20_000, what: `${count} PRs counted in the header` },
+      );
+
+      return ctx.settle();
+    }
 
     await ctx.waitFor(
       `document.querySelectorAll('#shead > .tmx .mxs[data-state="open"], #shead > .tmx .mxs[data-state="merged"], #shead > .tmx .mxs[data-state="draft"]').length === ${count}`,
@@ -216,30 +236,46 @@ export default async function (ctx) {
   assert.equal(out.seven.rows, 1, 'seven: one row');
   await crop('3-seven');
 
+  const counts = () =>
+    ctx
+      .evaluate(
+        `JSON.stringify((h => ({ counts: [...h.querySelectorAll('.hsteps .stc')].map(b => [b.dataset.step, b.querySelector('b').textContent]), none: !!h.querySelector('.hsteps .hsnone'), squares: h.querySelectorAll(':scope > .tmx .mxs').length, head: Math.round(h.getBoundingClientRect().height) }))(document.querySelector('#shead')))`,
+      )
+      .then(JSON.parse);
+
   await opened(fourteen, 14);
-  out.fourteen = await look();
+  out.fourteen = await counts();
 
   assert.deepEqual(
-    [out.fourteen.rows, out.fourteen.cols, out.fourteen.head, out.fourteen.inHead, out.fourteen.oneLine],
-    [2, 7, 43, true, true],
-    `fourteen: two rows, the toolbar no taller: ${JSON.stringify(out.fourteen)}`,
+    out.fourteen,
+    {
+      counts: [
+        ['reply', '1'],
+        ['fix', '2'],
+      ],
+      none: false,
+      squares: 0,
+      head: 43,
+    },
+    `fourteen: a count per step, no square, the toolbar no taller: ${JSON.stringify(out.fourteen)}`,
   );
 
+  assert.equal(await count(), '14', 'the mark still says how many');
   await crop('4-fourteen');
 
   await opened(thirty, 30);
-  out.thirty = await look();
+  out.thirty = await counts();
 
   assert.deepEqual(
-    [out.thirty.rows, out.thirty.cols, out.thirty.head, out.thirty.inHead, out.thirty.num, out.thirty.scrolls],
-    [3, 10, 43, true, '#330', false],
-    `thirty: three rows, the toolbar no taller: ${JSON.stringify(out.thirty)}`,
+    out.thirty,
+    { counts: [], none: true, squares: 0, head: 43 },
+    `thirty, none needing you: a tick: ${JSON.stringify(out.thirty)}`,
   );
 
   assert.equal(await count(), '30', 'and of thirty');
   await crop('5-thirty');
 
-  // the number's square is in sight; a wide row asks no more rows than the count does, and a narrow one more
+  // a narrow row asks more rows of the squares than the count does
   const width = pixels =>
     ctx
       .send('Emulation.setDeviceMetricsOverride', { width: pixels, height: 900, deviceScaleFactor: 1, mobile: false })
@@ -257,54 +293,10 @@ export default async function (ctx) {
   );
 
   assert.ok(out.sevenNarrow.rows > 1, 'more rows than the wide row asks');
-  await opened(thirty, 30);
-  out.narrow = await look();
-
-  assert.deepEqual(
-    [out.narrow.rows, out.narrow.oneLine, out.narrow.head, out.narrow.inHead],
-    [3, true, 43, true],
-    `thirty, narrow: three rows, one line: ${JSON.stringify(out.narrow)}`,
-  );
-
-  assert.ok(out.narrow.title >= 100, `the title keeps its room: ${JSON.stringify(out.narrow)}`);
+  assert.ok(out.sevenNarrow.title >= 100, `the title keeps its room: ${JSON.stringify(out.sevenNarrow)}`);
   await ctx.shot('6-narrow', { x: 380 + rail, y: 0, width: 426, height: 70 });
-  await width(760 + rail); // narrower than three rows' room: the box scrolls, the number put
-  out.scroll = await look();
-
-  assert.deepEqual(
-    [out.scroll.rows, out.scroll.oneLine, out.scroll.scrolls, out.scroll.head],
-    [3, true, true, 43],
-    `narrower: it scrolls: ${JSON.stringify(out.scroll)}`,
-  );
-
-  out.lead = await ctx
-    .evaluate(
-      `JSON.stringify((() => { const g = document.querySelector('#shead > .tmx .mxg'), l = g.querySelector('.mxs.lead').getBoundingClientRect(), b = g.getBoundingClientRect(); return { inside: l.left >= b.left && l.right <= b.right, edge: g.classList.contains('ofl') || g.classList.contains('ofr') }; })())`,
-    )
-    .then(JSON.parse);
-
-  assert.deepEqual(out.lead, { inside: true, edge: true }, 'the numbered square in sight, an end faded');
-
-  const before = await ctx.evaluate(`document.querySelector('#shead > .tmx .mxg').scrollLeft`);
-
-  const at = await ctx.evaluate(
-    `(r => ({ x: r.left + r.width / 2, y: r.top + r.height / 2 }))(document.querySelector('#shead > .tmx .mxg').getBoundingClientRect())`,
-  );
-
-  await ctx.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: at.x, y: at.y });
-  await ctx.sleep(100);
-  await ctx.send('Input.dispatchMouseEvent', { type: 'mouseWheel', x: at.x, y: at.y, deltaX: 0, deltaY: -40 });
-  await ctx.sleep(200);
-
-  assert.notEqual(
-    await ctx.evaluate(`document.querySelector('#shead > .tmx .mxg').scrollLeft`),
-    before,
-    'a wheel moves the squares',
-  );
-
-  await ctx.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 5, y: 500 });
   await width(1700);
-  assert.equal((await look()).rows, 3, 'and wide again');
+  assert.equal((await look()).rows, 1, 'and wide again');
 
   // a stack's line breaks at a row's start: the fourth of a stack in three columns has none
   await ctx.evaluate(
@@ -371,20 +363,20 @@ export default async function (ctx) {
   assert.deepEqual([out.mark.expanded, out.mark.controls], ['false', 'prlist']);
   assert.match(out.mark.tip, /^4 PRs in this chat: click to list them/);
   await ctx.evaluate(`document.querySelector('#prToggle').click()`);
-  await ctx.waitFor(`!document.querySelector('#prlist').hidden`, { what: 'the rows' });
+  await ctx.waitFor(`!!document.querySelector('#props h3.lit')`, { what: 'the properties lit at the PRs' });
 
-  assert.equal(
-    await ctx.evaluate(
-      `document.querySelector('#prToggle').classList.contains('on') && document.querySelector('#prToggle').getAttribute('aria-expanded')`,
-    ),
-    'true',
-    'lit while they show',
+  assert.deepEqual(
+    await ctx
+      .evaluate(
+        `JSON.stringify([document.querySelector('#prlist').hidden, document.querySelectorAll('#props #gpPrs .gprow').length])`,
+      )
+      .then(JSON.parse),
+    [true, 3],
+    'listed there, the stack’s three a row each (the merged one folded under Done); the rows under the header stay folded',
   );
 
-  assert.equal(await ctx.evaluate(`document.querySelectorAll('#prlist .prrow').length`), 4, 'one row each');
   await ctx.settle();
-  await ctx.shot('8-listed', { x: 380 + rail, y: 0, width: 1320 - rail, height: 190 });
-  await ctx.evaluate(`document.querySelector('#prToggle').click()`);
+  await ctx.shot('8-listed', { x: 380 + rail, y: 0, width: 1320 - rail, height: 400 });
 
   // in the app, with a PR on a tab under the header: its card would be under that native page, so it goes over the list, beside the column, no arrow
   await ctx.send('Page.addScriptToEvaluateOnNewDocument', {

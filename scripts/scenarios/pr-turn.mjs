@@ -71,6 +71,7 @@ export const meta = {
     FAKEGH_VIEWER: 'me',
     PR_WATCH_MS: '500',
   },
+  prefs: { gProps: false }, // the rows under the header: the properties put away (2026-12-14)
 };
 
 export default async function (ctx) {
@@ -159,22 +160,22 @@ export default async function (ctx) {
     out.banners = await ctx.evaluate(`JSON.stringify(window.__banners)`).then(JSON.parse);
     ctx.assert.ok(!out.moved.cls.includes('done'), 'the card is not done any more');
     ctx.assert.match(out.moved.tip12, /pushed since your review/);
-    ctx.assert.equal(out.moved.bg12, out.waiting.bg12, 'the square as it was: the line says which');
+    ctx.assert.notEqual(out.moved.bg12, out.waiting.bg12, 'the square in its step’s colour now: a review, from a wait');
     ctx.assert.equal(out.alerts.length, 1, 'one alert');
 
     ctx.assert.deepEqual(
       [out.alerts[0].kind, out.alerts[0].heading, out.alerts[0].snippet, out.alerts[0].sessionId],
-      ['pr', 'Your move · repo-a#12', 'pushed since your review', two.id],
+      ['pr', 'Review · repo-a#12', 'pushed since your review', two.id],
     );
 
-    ctx.assert.equal(out.banners[0]?.title, 'Your move · repo-a#12', "the banner wears the server's heading");
+    ctx.assert.equal(out.banners[0]?.title, 'Review · repo-a#12', "the banner wears the server's heading");
     ctx.assert.equal(out.moved.badge, '1', 'and the card counts it unread');
     ctx.assert.equal(out.moved.move, '#12 · pushed since your review', 'the card says whose move and why…');
 
     ctx.assert.equal(
       await ctx.evaluate(`${card}.querySelector('.state.prmove .ymove').textContent`),
-      'your move',
-      '…after the tag',
+      'review',
+      '…after its step’s tag',
     );
 
     // the status bar's segments say nothing of it (2026-11-25)
@@ -321,8 +322,15 @@ export default async function (ctx) {
 
     ctx.assert.deepEqual([out.head.chip, out.head.num], ['#12', '#12'], 'its square, and the number follows the move');
     ctx.assert.equal(out.head.move, 'repo-a#12 · pushed since your review', 'the header says whose move and why…');
+
+    ctx.assert.match(
+      await ctx.evaluate(`document.querySelector('#shead .hmove .q a.plnk')?.getAttribute('href') || ''`),
+      /\/pull\/12$/,
+      '…its PR a link, as every label is',
+    );
+
     ctx.assert.equal(out.head.moveNext, 'tmx', '…just before the matrix');
-    ctx.assert.equal(out.head.why, 'your move · pushed since your review');
+    ctx.assert.equal(out.head.why, 'review · pushed since your review');
 
     await ctx.shot(
       '2-header',

@@ -232,7 +232,7 @@ const actionRows = () => {
 };
 
 const LAUNCH_MENU = () => {
-  const yours = allPrs().filter(pr => pr.turn?.you).length; // each PR once, its home's
+  const yours = allPrs().filter(needsYou).length; // each PR once, its home's
 
   return [
     { name: 'Find', hint: '⌥⌘K', icon: ICON.find, go: () => pickOpen('chat', { back: 'launch' }) },
@@ -240,7 +240,7 @@ const LAUNCH_MENU = () => {
     { name: 'New chat', hint: '⌥⌘N', icon: '＋', go: () => pickOpen('new', { back: 'launch' }) },
     {
       name: 'Pull requests',
-      hint: yours ? `${yours} at your move` : 'every chat’s',
+      hint: yours ? `${yours} need${yours === 1 ? 's' : ''} you` : 'every chat’s',
       icon: ICON.pr,
       go: () => pickOpen('prs', { back: 'launch' }),
     },
@@ -456,7 +456,7 @@ function launchRow(item, index, sel, mark, heads = pick.mode === 'launch') {
       'pr',
       `<span class="lpr" data-state="${esc(pr.state || '')}">${esc(pr.label.replace(/^.*?#/, '#'))}</span>`,
       `${pr.title ? mark(pr.title) : esc(pr.label)}<span class="cur">${esc(pr.label.replace(/#\d+$/, ''))}</span>`,
-      pr.turn?.you ? '<b class="ymove">your move</b>' : esc(pr.chat || ''),
+      needsYou(pr) ? stepTag(stepK(pr)) : esc(pr.chat || ''),
       `<span class="st">${esc((pr.state || '').toLowerCase())}</span>${pr.refs ? `<button type="button" class="pkchat" data-url="${esc(pr.url)}" data-chat="${esc(pr.chatId)}" title="A new chat on its branch — in the folder that has it out, else a worktree of its own · ⌥⏎">Chat</button>` : ''}`,
       ` title="${esc(pr.url)}"`,
     );

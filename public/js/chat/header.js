@@ -7,23 +7,15 @@ const callsYou = pr => !!pr.turn?.you && pr.home !== false;
 const farPr = pr => pr.home === false && (pr.tie === 'named' || pr.tie === 'mentioned');
 const turnOf = pr => (pr.turn ? (callsYou(pr) ? 'you' : 'them') : '');
 
-/** The chat a PR lives on, when it is another than `session`. */
-const homeOfPr = (pr, session) =>
-  pr.home === false
-    ? [...state.sessions.values()].find(
-        other => other.id !== session?.id && (other.prs || []).some(theirs => theirs.url === pr.url && theirs.home),
-      ) || null
-    : null;
-
 const turnTip = pr =>
   !pr.turn
     ? ''
     : callsYou(pr)
-      ? `your move — ${pr.turn.why}`
+      ? `to ${stepK(pr)} — ${stepWhy(pr)}`
       : pr.turn.you
-        ? `your move, said on its home chat — ${pr.turn.why}`
+        ? `to ${stepK(pr)}, said on its home chat — ${stepWhy(pr)}`
         : pr.turn.waived
-          ? `your move, let go this round — ${pr.turn.why}; the next move tells you`
+          ? `let go this round — ${pr.turn.why}; the next move tells you`
           : pr.turn.why;
 
 // A PR's CI on its head commit (2026-10-09, the chat header only — the cards have enough to say): GitHub's rollup of
@@ -53,7 +45,7 @@ const prTip = pr =>
   `${pr.url}\nlast mentioned ${rel(pr.lastAt)} ago · ${pr.count} mention${pr.count === 1 ? '' : 's'}${pr.turn ? `\n${turnTip(pr)}` : ''}\n${UNLINK_TIP}`;
 
 const prRow = pr =>
-  `<a class="prrow" data-state="${esc(pr.state || '')}" data-turn="${turnOf(pr)}" data-url="${esc(pr.url)}" href="${/^https:\/\//.test(pr.url) ? esc(pr.url) : '#'}" target="_blank" rel="noopener"><span class="st">${esc(pr.state || 'PR')}</span><span class="num">${esc(pr.label)}</span><span class="t${pr.title ? '' : ' pending'}">${pr.title ? esc(pr.title) : 'title on its way from gh…'}</span>${COPY_LINK}${callsYou(pr) ? `<span class="why">your move · ${esc(pr.turn.why)}</span>` : pr.turn?.waived ? `<span class="why let">let go · ${esc(pr.turn.why)}</span>` : ''}${prCk(pr) ? `<span class="ckw" data-checks="${prCk(pr)}">${ckHtml(pr, true)}${{ pass: 'passed', fail: 'failing', pending: 'running' }[prCk(pr)]}</span>` : ''}<span class="meta" data-at="${esc(pr.lastAt || '')}"></span></a>`;
+  `<a class="prrow" data-state="${esc(pr.state || '')}" data-turn="${turnOf(pr)}" data-url="${esc(pr.url)}" href="${/^https:\/\//.test(pr.url) ? esc(pr.url) : '#'}" target="_blank" rel="noopener"><span class="st">${esc(pr.state || 'PR')}</span><span class="num">${esc(pr.label)}</span><span class="t${pr.title ? '' : ' pending'}">${pr.title ? esc(pr.title) : 'title on its way from gh…'}</span>${COPY_LINK}${needsYou(pr) ? `<span class="why" data-step="${stepK(pr)}">${STEP_SAY[stepK(pr)].toLowerCase()} · ${esc(stepWhy(pr))}</span>` : pr.turn?.waived ? `<span class="why let">let go · ${esc(pr.turn.why)}</span>` : ''}${prCk(pr) ? `<span class="ckw" data-checks="${prCk(pr)}">${ckHtml(pr, true)}${{ pass: 'passed', fail: 'failing', pending: 'running' }[prCk(pr)]}</span>` : ''}<span class="meta" data-at="${esc(pr.lastAt || '')}"></span></a>`;
 
 // Where each of a chat's PR branches is checked out (2026-10-13): the checkout's working trees, asked when the PR rows
 // or the changes tab's picker want them and kept a while (GET /api/worktrees) — only for a chat with PRs.
@@ -227,7 +219,7 @@ function renderHead(session) {
   const hprs =
     !prs.length && !tks.length
       ? ''
-      : `<button class="hgit${prsOpen ? ' on' : ''}" id="prToggle" aria-controls="prlist" aria-expanded="${prsOpen}" aria-label="${said}: ${prsOpen ? 'fold the list' : 'list them'}" title="${said} in this chat: click to ${prsOpen ? 'fold the list' : 'list them, one per row'}${prs.length ? ' · ⌥⌘G opens a PR' : ''}">${ICON.pr}${rn(`hgit:${session.id}`, prs.length + tks.length)}</button>`;
+      : `<button class="hgit${prsOpen ? ' on' : ''}" id="prToggle" aria-controls="prlist" aria-expanded="${prsOpen}" aria-label="${said}: ${prsOpen ? 'fold the list' : 'list them'}" title="${said} in this chat: click to ${prsOpen ? 'fold the list' : 'list them — in the properties, by what each needs'}${prs.length ? ' · ⌥⌘G opens a PR' : ''}">${ICON.pr}${rn(`hgit:${session.id}`, prs.length + tks.length)}</button>`;
 
   const headHtml = `<h2${session.agent ? ' class="ag"' : ''} title="${esc(titleTip(session) || (projSaid(session) ? `${session.project} / ${session.title}` : session.title))}">${projSaid(session) ? `<span class="repo${scopedOn(session) ? ' on' : ''}" title="${scopedOn(session) ? 'Every project again (ALL)' : "Show this folder's chats — click again for every project"}">${projIcon(session.project)}${esc(session.project)}${REPO_FUN}</span>` : ''}<span class="sep">${lookSq(session)}</span><span class="t" title="Double-click to rename${session.boardTitle ? ' (renamed here)' : ''}">${ticks(esc(session.title))}</span>${agentTag(session)}</h2>
       ${driftChip(session)}${diffChip(session)}${headMove(session)}${headMatrix(session)}${hprs}${taskChip(session)}
@@ -372,7 +364,16 @@ function renderHead(session) {
 
   const pt = $('#prToggle');
 
-  if (pt) pt.onclick = event => showPrs(!prefs.prsOpen, event);
+  // the count: the properties at the PRs while the column is in use (2026-12-14) — the list under the header where it
+  // is not: switched off, or a window with no room for it. A list left unfolded there folds once the column has it.
+  if (pt) {
+    pt.onclick = event => {
+      const took = gpShowStep(session);
+
+      if (!took || prefs.prsOpen) showPrs(took ? false : !prefs.prsOpen, event);
+    };
+  }
+
   // a square or the number opens its PR, as a card's does; ⌥ takes it off the chat; a ticket's dot opens the ticket
   const hm = $('#shead > .tmx');
 

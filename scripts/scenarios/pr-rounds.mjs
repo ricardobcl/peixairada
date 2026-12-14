@@ -136,7 +136,7 @@ export default async function (ctx) {
 
   out.card = await ctx
     .evaluate(
-      `JSON.stringify({ line: ${card}.querySelector('.state.prans .q').textContent, move: !!${card}.querySelector('.state.prmove'), pips: [...${card}.querySelectorAll('.prpips .pp')].map(p => p.dataset.k + ' ' + p.textContent) })`,
+      `JSON.stringify({ line: ${card}.querySelector('.state.prans .q').textContent, move: !!${card}.querySelector('.state.prmove'), pips: !!${card}.querySelector('.prpips') })`,
     )
     .then(JSON.parse);
 
@@ -144,7 +144,8 @@ export default async function (ctx) {
 
   ctx.assert.deepEqual(
     { ...out.card, line: null },
-    { line: null, move: false, pips: ['let #13let go', 'ok #12answered'] },
+    { line: null, move: false, pips: false },
+    'no line of what its PRs need, nor counts under it: one let go, one answered',
   );
 
   const even = await ctx.evaluate(
@@ -185,7 +186,7 @@ export default async function (ctx) {
 
   ctx.assert.match(
     out.pop.foot,
-    /click “your move” or a PR’s mark: its timeline, at the move \(⌥⌘J\) · ⌥-click: let every round go/,
+    /a reply or a review: its timeline, at the move \(⌥⌘J\) · a count: the PRs at that step · ⌥-click a reply: let every round go/,
   );
 
   ctx.assert.ok(out.pop.beside, 'beside the card, over the chat');
@@ -227,11 +228,18 @@ export default async function (ctx) {
     what: 'the move line back',
   });
 
-  out.pips = await ctx
-    .evaluate(`JSON.stringify([...${card}.querySelectorAll('.prpips .pp')].map(p => p.dataset.k))`)
+  out.line = await ctx
+    .evaluate(
+      `JSON.stringify([${card}.querySelector('.state.prmove').dataset.step, ${card}.querySelector('.state.prmove .q').textContent, !!${card}.querySelector('.prpips')])`,
+    )
     .then(JSON.parse);
 
-  ctx.assert.deepEqual(out.pips, ['you', 'let'], 'one at your move, one let go: both marked');
+  ctx.assert.deepEqual(
+    out.line,
+    ['reply', '#12 · 1 comment from rui', false],
+    'one to reply to, said on the line; the one let go asks nothing, so no counts',
+  );
+
   await ctx.shot('3-new-round');
   return out;
 }

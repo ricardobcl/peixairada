@@ -141,28 +141,238 @@
 #props .gpitem small.you {
   color: var(--accent);
 } /* the accent as fitted to the frame (fitInk, an accent of yours too), no ink in it */
-/* a PR's square in its state's colour, a draft hollow; a ticket's in its category's */
+/* a PR's square in its step's colour, as on a card (pr-matrix.css sets --prc and the mark); a draft hollow; one GitHub
+     has not answered for the muted ink; a ticket's in its category's */
 #props .gpsq {
+  position: relative;
   flex: none;
   box-sizing: border-box;
   width: 10px;
   height: 10px;
   margin-top: 4px;
   border-radius: 3px;
-  background: var(--muted);
+  background: var(--prc, color-mix(in srgb, var(--muted) 35%, transparent));
 }
-#props .gpsq[data-state='open'] {
-  background: var(--pr-open);
-}
-#props .gpsq[data-state='merged'] {
-  background: var(--pr-merged);
-}
-#props .gpsq[data-state='closed'] {
-  background: var(--pr-closed);
-}
-#props .gpsq[data-state='draft'] {
+#props .gpsq[data-step='draft'] {
   background: none;
   border: 1.5px solid var(--pr-draft);
+}
+/* Its PRs by what each needs (2026-12-14, gpPrs): a section a step — its word as a tag, how many —, each row a button
+     to its PR with its ⋯ (and Merge…) beside it, a stack a block of lines with a rule down its side */
+#props .gplist.prs {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0;
+}
+#props .gpsec {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 8px 3px;
+  border-radius: 6px;
+}
+#props .gpsec:first-child {
+  padding-top: 4px;
+}
+#props .gpsec i {
+  font-style: normal;
+  font-size: var(--fs-xs);
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+/* the section gone to (gpShowStep): lit a moment, as the timeline's row gone to is (tvflash) */
+#props :is(.gpsec, #gpPrs, h3).lit {
+  animation: tvflash 1.4s var(--ease-out);
+}
+#props .gprow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  min-width: 0;
+  border-radius: 6px;
+}
+#props .gprow:hover {
+  background: var(--g-fill);
+}
+#props .gprow .gpitem {
+  flex: 1 1 0;
+  min-width: 0;
+  background: none;
+}
+/* what sits under a row's line, on a line of its own: Merge…, the chat a PR lives on */
+#props .gpunder {
+  flex: 0 0 100%;
+  display: flex;
+  min-width: 0;
+  box-sizing: border-box;
+  padding: 0 8px 6px 26px;
+  margin-top: -2px;
+}
+/* a PR the chat only names: where it lives, under its line */
+#props .gphome {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  max-width: 100%;
+  padding: 1px 8px 1px 6px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--g-fill-hi);
+  color: var(--muted);
+  font: inherit;
+  font-size: var(--fs-xs);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+#props .gphome:hover {
+  color: var(--ink);
+}
+#props .gphome i {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+  background: var(--repo, var(--muted));
+}
+#props .gpb {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px 4px;
+  margin-top: 3px;
+}
+#props .gpb:empty {
+  display: none;
+}
+#props .bdg {
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--g-fill-hi);
+  color: var(--muted);
+  font-size: var(--fs-2xs);
+  font-weight: 510;
+  line-height: 16px;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+#props .bdg.ok {
+  color: var(--idle);
+}
+#props .bdg.bad {
+  color: var(--needs);
+}
+#props .bdg.warn {
+  color: var(--working-ink);
+}
+#props .bdg.you {
+  color: var(--accent);
+}
+#props .gpdo,
+#props .gpmerge {
+  flex: none;
+  margin: 5px 2px 0 0;
+  border: 0;
+  border-radius: 6px;
+  font: inherit;
+  cursor: pointer;
+}
+#props .gpdo {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  background: none;
+  color: var(--muted);
+  opacity: 0;
+}
+#props .gprow:is(:hover, :focus-within) .gpdo {
+  opacity: 1;
+}
+#props .gpdo:hover {
+  background: var(--g-fill-hi);
+  color: var(--ink);
+}
+#props .gpdo .ic {
+  width: 14px;
+  height: 14px;
+}
+#props .gpmerge {
+  margin: 0;
+  padding: 1px 8px;
+  background: color-mix(in srgb, var(--idle) 18%, transparent);
+  color: color-mix(in srgb, var(--idle) 72%, var(--ink));
+  font-size: var(--fs-xs);
+  font-weight: 590;
+  white-space: nowrap;
+}
+#props .gpmerge:hover {
+  background: color-mix(in srgb, var(--idle) 28%, transparent);
+}
+#props .gpstk {
+  margin: 2px 0 2px 12px;
+  padding-left: 4px;
+  border-left: 2px solid var(--g-edge);
+}
+#props .gpstkh {
+  padding: 4px 8px 1px;
+  font-size: var(--fs-xs);
+  color: var(--muted);
+}
+#props .gpstkh b {
+  font-weight: 510;
+  color: var(--ink);
+}
+#props .gprow.lay .gpitem {
+  padding-block: 3px;
+  font-size: var(--fs-xs);
+  color: var(--muted);
+}
+#props .gprow.lay .gpitem span {
+  color: inherit;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#props .gprow.lay.now .gpitem span {
+  color: var(--ink);
+  font-weight: 510;
+}
+#props .gprow.lay .gpsq {
+  width: 8px;
+  height: 8px;
+  margin-top: 5px;
+  border-radius: 2px;
+}
+#props .gpfold {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  margin-top: 6px;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+#props .gpfold:hover {
+  background: var(--g-fill);
+  color: var(--ink);
+}
+#props .gpfold i {
+  font-style: normal;
+  font-variant-numeric: tabular-nums;
+}
+#props .gpfold .chev {
+  display: inline-block;
+  transition: transform var(--g-out);
+}
+#props .gpfold[aria-expanded='true'] .chev {
+  transform: rotate(90deg);
 }
 #props .gpsq.tk {
   border-radius: 50%;

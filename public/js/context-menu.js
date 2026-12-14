@@ -17,6 +17,68 @@ const unlinkUrl = (session, url) => {
   );
 };
 
+/** A PR's rows — a square's menu, a link's, a row of the properties' and its ⋯ (2026-12-14: what the rows under the
+ *  header had as buttons is here too): its page, its link, its timeline and diff, its branch in the editor or a new
+ *  chat on it, its round let go or taken back, a word to Claude, this chat made its home, and off the chat. */
+function prMenuRows(session, url, at) {
+  const pr = (session.prs || []).find(entry => entry.url === url);
+  const here = state.current === session.id;
+  const there = fn => () => (here ? fn() : openSession(session.id).then(() => state.current === session.id && fn()));
+
+  return [
+    { t: 'Open the PR', fn: () => openExternal(url, { s: session }) },
+    {
+      t: 'Copy its link',
+      fn: () => copyText(url).then(ok => note(at, ok ? 'Link copied' : 'Could not copy it', !ok)),
+    },
+    {
+      t: 'Its timeline',
+      sub: 'its events and the turns about it · ⌥⌘J',
+      fn: () => {
+        if (state.current !== session.id) openSession(session.id);
+        tvOpenOn(session, url);
+      },
+    },
+    ...(pr?.number
+      ? [{ t: 'Its diff', sub: 'in the changes tab, read from origin', fn: there(() => openPrDiff(session, url)) }]
+      : []),
+    ...(pr?.number && pr.refs && here
+      ? [
+          { t: 'Its branch in the editor…', fn: () => editorMenu(session, url, at) },
+          { t: 'A new chat on its branch…', fn: () => prChatMenu(session, url, at) },
+        ]
+      : []),
+    ...(pr && callsYou(pr)
+      ? [
+          { hr: true },
+          { t: 'Let this round go', sub: 'the next move tells you', fn: () => roundGo(session, url, false, at) },
+          {
+            t: 'Ask Claude about it',
+            sub: 'typed into this chat, unsent',
+            fn: there(() => askClaude(session, url, at)),
+          },
+        ]
+      : pr?.turn?.waived
+        ? [{ hr: true }, { t: 'Take the let-go back', fn: () => roundGo(session, url, true, at) }]
+        : []),
+    { hr: true },
+    // a PR lives on one chat (2026-12-14, the server's ties): here by your hand, whatever the chats did
+    ...(pr?.home === false
+      ? [
+          {
+            t: 'Make this chat its home',
+            sub: 'its move, its alert and its row on home come here',
+            fn: () =>
+              api('PUT', `/api/sessions/${session.id}/pr-home`, { url }).catch(err =>
+                note(at, `Could not move it: ${err.message}`, true),
+              ),
+          },
+        ]
+      : []),
+    { t: 'Take it off this chat', warn: true, fn: () => unlinkUrl(session, url) },
+  ];
+}
+
 const moveFocused = session => {
   const key = tabOf(session);
   const gs = groupsOf(session);
@@ -153,42 +215,13 @@ function ctxRows(event) {
   }
 
   const card = event.target.closest('#slist > .card');
-  const chip = event.target.closest('.tmx [data-url], .prrow[data-url], a.plnk[data-url]');
+  const chip = event.target.closest('.tmx [data-url], .prrow[data-url], a.plnk[data-url], #props .gprow[data-url]');
 
   if (chip) {
     const session = state.sessions.get(chip.dataset.sid || card?.dataset.id || state.current);
     const url = chip.dataset.url;
 
-    if (!session || !url) return null;
-    return [
-      { t: 'Open the PR', fn: () => openExternal(url, { s: session }) },
-      {
-        t: 'Copy its link',
-        fn: () => copyText(url).then(ok => note(chip, ok ? 'Link copied' : 'Could not copy it', !ok)),
-      },
-      {
-        t: 'Its timeline',
-        sub: 'its events and the turns about it · ⌥⌘J',
-        fn: () => {
-          if (state.current !== session.id) openSession(session.id);
-          tvOpenOn(session, url);
-        },
-      },
-      // a PR lives on one chat (2026-12-14, the server's ties): here by your hand, whatever the chats did
-      ...(session.prs?.find(pr => pr.url === url)?.home === false
-        ? [
-            {
-              t: 'Make this chat its home',
-              sub: 'its move, its alert and its row on home come here',
-              fn: () =>
-                api('PUT', `/api/sessions/${session.id}/pr-home`, { url }).catch(err =>
-                  note(chip, `Could not move it: ${err.message}`, true),
-                ),
-            },
-          ]
-        : []),
-      { t: 'Take it off this chat', warn: true, fn: () => unlinkUrl(session, url) },
-    ];
+    return session && url ? prMenuRows(session, url, chip) : null;
   }
 
   const hm = event.target.closest('#shead .hmove');
@@ -312,7 +345,13 @@ function chatRows(session, card, space = false) {
       fn: () => removeChat(session.id, card),
     },
     ...(movedPrs(session).length
-      ? [{ t: 'Let this round of your move go', fn: () => letGo(session, card.querySelector('.state.prmove')) }]
+      ? [
+          {
+            t: 'Let its PRs’ round go',
+            sub: 'the next move tells you',
+            fn: () => letGo(session, card.querySelector('.state.prmove')),
+          },
+        ]
       : []),
     session.muted
       ? { t: 'Unmute', fn: () => setMuted(session.id, false) }
@@ -573,7 +612,8 @@ function letGo(session, el = null) {
 $('#shead').addEventListener(
   'click',
   event => {
-    // ⌥ on the header's "your move": this round let go — a click, its PR's timeline (2026-10-17)
+    // ⌥ on the header's chip: this round let go — a click, its PR's timeline at the move (2026-10-17), or the
+    // properties at its step where the step has no move: a fix, a merge (2026-12-14)
     const mv = event.target.closest('.hmove');
 
     if (!mv) return;
@@ -581,11 +621,21 @@ $('#shead').addEventListener(
     event.stopPropagation();
     const session = state.sessions.get(state.current);
 
-    if (event.altKey) letGo(session, mv);
-    else tvOpenOn(session, movedPrs(session)[0]?.url);
+    const moved = moveOf(session, mv.dataset.step);
+
+    if (event.altKey && ROUND_STEPS.includes(mv.dataset.step)) letGo(session, mv);
+    else if (moved) tvOpenOn(session, moved.url);
+    else prsShow(session, mv.dataset.step);
   },
   true,
 );
+
+// …and a count of the header's (2026-12-14, past HEAD_SQUARES PRs): the properties at that step
+$('#shead').addEventListener('click', event => {
+  const count = /** @type {HTMLElement} */ (/** @type {Element} */ (event.target).closest('.hsteps .stc[data-step]'));
+
+  if (count) prsShow(state.sessions.get(state.current), count.dataset.step);
+});
 
 // A row's link copied (2026-10-21): its mark next to its name — the link not followed — and said on the mark itself, a
 // ✓ for COPIED_MS; a redraw of the rows takes it with it

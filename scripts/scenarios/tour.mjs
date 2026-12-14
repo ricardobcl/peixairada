@@ -246,8 +246,8 @@ export default async function (ctx) {
   );
 
   ctx.assert.ok(
-    by('move').parts[0]?.endsWith(' .state.prmove') && by('move').pic.includes('ymove'),
-    `the your-move line on its card ${JSON.stringify(by('move').parts)}`,
+    by('move').parts[0]?.endsWith(' .state.prmove') && by('move').pic.includes('stg'),
+    `the line of what a PR needs, on its card ${JSON.stringify(by('move').parts)}`,
   );
 
   ctx.assert.deepEqual([out.first.at(-1).step, out.first.at(-1).skip], ['bye', false], 'the last: Done, no Skip');

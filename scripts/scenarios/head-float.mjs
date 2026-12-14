@@ -3,7 +3,8 @@
 // camera housing, were the tiles'): flush with the column's top and sides, the PR rows under it alike. And it floats
 // (2026-10-11, late morning): the transcript runs up behind it to the column's top, its words starting under it and
 // faint over that height — under the PR rows too when they are open. (At the notch: notch.mjs, sidebar-layout.mjs.)
-export const meta = { server: true, fixture: 'auto' };
+// The rows under the header are where the properties are put away (2026-12-14), so they are here.
+export const meta = { server: true, fixture: 'auto', prefs: { gProps: false } };
 
 export default async function (ctx) {
   const [two] = ctx.fixture.chats;

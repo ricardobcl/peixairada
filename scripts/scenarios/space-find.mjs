@@ -202,7 +202,7 @@ export default async function (ctx) {
     {
       head: '3 open PRs · 1 merged or closed',
       rows: [
-        ['open', 'store#11', 'changes requested2 unresolvedyour move✕'],
+        ['open', 'store#11', 'changes requested2 unresolvedreply✕'],
         ['open', 'store#13', 'awaiting review'],
         ['draft', 'store#12', ''],
       ],

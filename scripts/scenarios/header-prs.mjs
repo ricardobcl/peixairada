@@ -9,7 +9,9 @@
 import { appendFileSync } from 'node:fs';
 import { chatLines, replyLines } from '../fixture.mjs';
 
-export const meta = { server: true, fixture: 'auto' };
+// The properties list the PRs by step (2026-12-14, pr-steps.mjs) and the git mark shows them there; the rows under
+// the header are what it unfolds with the properties put away, as here, or in a window with no room for them.
+export const meta = { server: true, fixture: 'auto', prefs: { gProps: false } };
 
 export default async function (ctx) {
   const [two, plain] = ctx.fixture.chats;

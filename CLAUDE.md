@@ -162,12 +162,12 @@ node scripts/team-probe.mjs [min]  # a teammate's kind wrong in Space: the spawn
 * **The page follows a restart**: `/` carries `<meta name="peix-page">`; a snapshot from a server with another page
   reloads it. **A server older than its checkout says so** (`codeStamp`, `staleParts`). → `restart-page.mjs`,
   `update-stale.test.mjs`
-* **PR polling** (`sweepPrs`, `PR_POLL`) slows with the time since its chat was touched. A call that fails as a whole
-  changes nothing and backs off; a refused batch is halved (`prSplit`), a refused PR asked without `PR_MORE`. Who
+* **PR polling** (`sweepPrs`, `PR_POLL`) slows with the time since its chat was touched. A failed call changes nothing
+  and backs off; a refused batch is halved (`prSplit`), a refused PR asked without `PR_MORE`. Who
   wrote last in a thread is a second look (`threadsDue`). → `pr-poll.test.mjs`
 * **A PR's turn** (`prTurn`, pure) is `you` when someone else moved after your last word or review; bots are nobody,
   an approval is no move. A round let go (`waiveTurn`) holds until the next. **Its step** (`prStep` over `prFacts`,
-  pure) is the first of reply · fix · review · merge · wait · draft · done that holds.
+  pure) is the first of `STEPS` that holds.
   → `pr-turn.test.mjs`, `pr-step.test.mjs`, `let-go.mjs`
 * **A PR lives on one chat, its home** (`pr.home`, `settleTie` in `prs/ties.mjs`): its move un-ticks, raises and
   alerts the home alone (`callsChat`; the page's `callsYou`, `farPr`). A chat done for good is `forgotten(s)`: no
@@ -278,10 +278,10 @@ node scripts/team-probe.mjs [min]  # a teammate's kind wrong in Space: the spawn
   counts it (`hushOf`, `askingLoud`). → `snooze.test.mjs`, `mute-chat.test.mjs`
 * **Ticking the open chat moves on** (`tickDone`, `moveOn`). The page's copy is set first (`heldTick`) and restored if
   the server refuses. → `tick-next.mjs`
-* **A PR at your move is said in words** (`data-turn`, `turnOf(pr)`), not only by its square's look. A first sight
-  of a CI state animates nothing (`prMoments`). → `pr-rounds.mjs`, `pr-checks.mjs`
-* **A PR's label is a link** (`prLink`); in the transcript, a short ref to a PR the chat holds (`refLinks`).
-  → `pr-links.mjs`
+* **A PR's step is said in words** (`data-step`, `needsYou`, pr-steps.js): a card's line and counts, the header's
+  chip, counts past `HEAD_SQUARES`; the properties by step (`gpPrs`), the header's rows with them away (`prsShow`).
+  Its label is a link (`prLink`, `refLinks`). A first sight of a CI state animates nothing (`prMoments`).
+  → `pr-steps.mjs`, `pr-links.mjs`, `pr-checks.mjs`
 * **State lives in five places**: `state.json` (`STATE_FILE`); `db/board.db` (`server/db.mjs`: SQL literal, values
   bound by `?`, held by `check-sql.mjs`); the user's `config.json`; `localStorage` `peixairada-prefs`; `sessionStorage`
   for tabs. **`state`'s and `prefs`' keys are declared in their literals**; unknown prefs are deleted on load

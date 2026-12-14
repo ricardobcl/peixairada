@@ -26,8 +26,8 @@
 .card.active {
   background: var(--g-fill-hi);
 }
-/* the open row's marks in its ink, its words, readings and project muted; your move keeps its accent */
-#slist .card.active :not(.ymove) {
+/* the open row's marks in its ink, its words, readings and project muted; what its PRs need keeps its step's colour */
+#slist .card.active :not(.ymove, .stc, .stc b) {
   color: inherit;
 }
 #slist .card.active :is(.snip, .state.live, .agt, .agn, .agr[data-k^='_'], .time, .top .repo, .trow .chip.agents) {

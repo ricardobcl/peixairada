@@ -249,7 +249,8 @@ export const meta = {
     FAKEGH_VIEWER: 'me',
     PR_WATCH_MS: '500',
   },
-  prefs: { cards: 'compact', tvSeen: false }, // the timeline never seen: its word comes up
+  // the timeline never seen: its word comes up; the properties put away, so the PRs' rows are the header's (2026-12-14)
+  prefs: { cards: 'compact', tvSeen: false, gProps: false },
 };
 
 export default async function (ctx) {

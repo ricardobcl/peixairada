@@ -341,7 +341,7 @@ const spOpenPrs = session => (session.prs || []).filter(pr => pr.state === 'open
 const spPrRow = pr =>
   `<span class="spprr" role="link" data-url="${esc(pr.url)}" data-state="${esc(pr.state)}" title="${esc(`${pr.title || ''}\nOpens on a tab beside the chat`)}"><i class="sq"></i>` +
   `<span class="no">${esc((prRepo(pr).split('/')[1] || '') + prNum(pr))}</span><span class="ti">${esc(pr.title ? (pr.title.length > 72 ? `${pr.title.slice(0, 72).trimEnd()}…` : pr.title) : 'its title on its way…')}</span>` +
-  `<span class="tg">${spStage(pr)}${callsYou(pr) ? '<span class="ym">your move</span>' : ''}${prCk(pr) ? `<span class="ck" data-ck="${prCk(pr)}" title="${CK_SAID[prCk(pr)]}">${SP_CK[prCk(pr)]}</span>` : ''}</span></span>`;
+  `<span class="tg">${spStage(pr)}${needsYou(pr) ? `<span class="ym" data-step="${stepK(pr)}">${STEP_SAY[stepK(pr)].toLowerCase()}</span>` : ''}${prCk(pr) ? `<span class="ck" data-ck="${prCk(pr)}" title="${CK_SAID[prCk(pr)]}">${SP_CK[prCk(pr)]}</span>` : ''}</span></span>`;
 
 // its Jira tickets (2026-11-24): a pill beside the PRs', in the first one's status colour; a click its page beside the chat
 const SP_TK = '<svg viewBox="0 0 10 10" aria-hidden="true"><path d="M5 .8 9.2 5 5 9.2.8 5z"/></svg>';

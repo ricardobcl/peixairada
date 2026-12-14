@@ -268,6 +268,12 @@ the repo.
   said the same on every surface. An approval is no move: it neither alerts nor brings a ticked chat back; approved
   and green the PR is *merge*, red it is *fix*. Fix is for a PR that is no draft. The board says a PR is ready; it
   never merges one.
+- (2026-12-14) A chat's PRs are listed in the properties, a section a step, a stack one block where its lowest layer
+  with work for you sits; the header's PR count shows them there, and the rows under the header are what it unfolds
+  only with the properties put away or in a window with no room for them. Past eight PRs the header counts by step
+  and draws no square. A card says the most pressing PR in its step's word and counts the rest; the line of a reply
+  or a review opens the timeline at the move, as *your move* did, a fix's or a merge's the properties at that step.
+  *Merge…* types `gh pr merge` into the chat's zsh and runs nothing.
 - (2026-12-14) Who wrote last in a review thread is asked in a look of its own, only for a PR of yours with threads
   open that GitHub updated since: ten points for twenty PRs, where the rest of a look costs one.
 - (2026-12-14) A chat is titled by its own PR while it has one or two; with three or more of its own it keeps its own

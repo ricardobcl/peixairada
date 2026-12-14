@@ -157,11 +157,11 @@ const TOUR = [
     id: 'move',
     side: () => (onScreen($('#shead .hmove')) ? 'below' : 'above'),
     at: () => onScreen($('#shead .hmove')) || onScreen($('#slist > .card .prmove')) || onScreen($('#gbar')),
-    title: 'Your move',
+    title: 'What each PR needs',
     text: () =>
-      'A PR you wrote or reviewed has a turn. When someone reviews, comments or pushes after your last word on it — or asks for your review again — it is <b>your move</b>: the card and the header say so, the chat comes back from Done and up the list, and a notification says why. Your review, comment or push answers it; a click on the tag opens the timeline at the move, ⌥-click lets that round go.',
+      'Every PR has one next step: <b>reply</b> when someone wrote or pushed after your last word, <b>fix</b> when its checks fail or it conflicts, <b>review</b> when yours is asked, <b>merge</b> when it is approved and green — else it waits. The card and the header say the most pressing one and count the rest; the properties list them by step. A reply or a review brings the chat back from Done and sends a notification; ⌥-click its tag lets that round go.',
     pic: () =>
-      `<div class="tlink"><span class="tto"><b class="ymove">${ICON.pr}your move</b><span class="tq">#12 · changes asked by alex</span></span></div>`,
+      `<div class="tlink"><span class="tto"><b class="stg" data-step="reply">${stepIcon('reply')}reply</b><span class="tq">#12 · changes asked by alex</span></span><span class="tto"><b class="stg" data-step="fix">${stepIcon('fix')}fix</b><span class="tq">#14 · checks failing</span></span><span class="tto"><b class="stg" data-step="merge">${stepIcon('merge')}merge</b><span class="tq">#9 · approved by sam</span></span></div>`,
   },
   {
     id: 'timeline',

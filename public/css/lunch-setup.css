@@ -84,9 +84,10 @@
     animation: none;
   } /* lunch's dishes stand still in the lane (the sign drops in and turns at once: lunchSign reads REDUCED) */
   #tv .tvr.flash,
-  #log .msg.tvhit {
+  #log .msg.tvhit,
+  #props :is(.gpsec, #gpPrs, h3).lit {
     animation-timing-function: step-end;
-  } /* the timeline's row gone to, the transcript's turn: lit, then not, no fade */
+  } /* the timeline's row gone to, the transcript's turn, the properties' section: lit, then not, no fade */
   #space .spbox::after,
   #space .spa::before {
     animation: none !important;

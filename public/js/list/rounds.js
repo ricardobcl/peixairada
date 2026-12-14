@@ -108,7 +108,6 @@ function inPlay(session) {
     );
 }
 
-const PIP_SAY = { you: 'your move', let: 'let go', ok: 'answered' };
 // A PR's own hue (2026-10-15), so its chip reads the same in the card's marks, the rounds and their events: one of the
 // theme's syntax tokens, by the PR's place among its chat's numbers — a theme reaches it, and no two of a chat's PRs
 // share one (green and red are the answered's and a question's, not a PR's).
@@ -153,21 +152,12 @@ document.addEventListener(
   true,
 );
 
-/** Every PR in play, when the card has one besides the PR its move line names: its chip, a mark and a word each. */
+/** What the chat's PRs need, counted by step, when more than one does (2026-12-14: a chip a PR in play before, cut off
+ *  at the card's edge): "2 reply · 2 fix · 1 review · 2 merge", each a way to those PRs in the properties. */
 function pipsHtml(session) {
-  if (session.done) return '';
+  const prs = needing(session);
 
-  const play = inPlay(session);
-  const lead = movedPrs(session)[0]?.url;
-
-  if (!play.some(entry => entry.pr.url !== lead)) return '';
-  return `<div class="prpips">${play
-    .slice(0, 3)
-    .map(
-      ({ pr, r: standing }) =>
-        `<span class="pp" data-k="${standing.k}" data-url="${esc(pr.url)}">${prLink(session, pr)}<i></i>${PIP_SAY[standing.k]}</span>`,
-    )
-    .join('')}${play.length > 3 ? '<span class="pp more">…</span>' : ''}</div>`;
+  return prs.length > 1 ? `<div class="prpips">${stepCountsHtml(prs)}</div>` : '';
 }
 
 /** Your word just closed a round, and nothing is at your move: the card says so, and how long ago, for ANSWERED_MS. */
@@ -405,7 +395,7 @@ function rpopHtml(session) {
   const named = session.prTitle && session.title === session.prTitle && prs.find(pr => pr.title === session.prTitle);
   const own = named && (session.aiTitle || session.lastPrompt); // titled by its PR: which, and the chat's own (titleTip's)
 
-  return `${named ? `<div class="rtt">titled by ${pchip(session, named)}${own ? ` · the chat’s own: <span>${esc(own)}</span>` : ''}</div>` : ''}<div class="rph">this chat’s PRs · ${prs.length + gone.length}</div><div class="rnow">${now}</div>${lat ? `<div class="rph">latest</div><div class="rlat">${lat}</div>` : ''}<div class="rpf">click a square: its PR · click “your move” or a PR’s mark: its timeline, at the move (⌥⌘J) · ⌥-click: let every round go</div>`;
+  return `${named ? `<div class="rtt">titled by ${pchip(session, named)}${own ? ` · the chat’s own: <span>${esc(own)}</span>` : ''}</div>` : ''}<div class="rph">this chat’s PRs · ${prs.length + gone.length}</div><div class="rnow">${now}</div>${lat ? `<div class="rph">latest</div><div class="rlat">${lat}</div>` : ''}<div class="rpf">click a square: its PR · a reply or a review: its timeline, at the move (⌥⌘J) · a count: the PRs at that step · ⌥-click a reply: let every round go</div>`;
 }
 
 const rpop = { el: null, sid: null, anchor: null, timer: 0 };
@@ -528,10 +518,10 @@ $('#slist').addEventListener('pointermove', event => {
   }, REST_MS);
 });
 
-$('#slist').addEventListener('pointerleave', () => {
+$('#slist').addEventListener('pointerleave', event => {
   restOff();
   rpopHide();
-  mxtHide();
+  if (!(/** @type {Element} */ (event.relatedTarget)?.closest?.('#mxtip'))) mxtHide(); // onto a square's card: its chats are buttons
 });
 
 $('#slist').addEventListener('pointerdown', () => {

@@ -87,7 +87,9 @@ export function prFacts(pr, me, found = null) {
     r: found?.r || null,
     checks: CHECKS[pr.commits?.nodes?.[0]?.commit?.statusCheckRollup?.state] ?? null,
     decision,
-    by: decision === 'changes' ? changers : decision === 'approved' ? approvers : [],
+    by: (decision === 'changes' ? changers : decision === 'approved' ? approvers : []).map(login =>
+      login === me ? 'you' : login,
+    ), // whose standing verdict it is — yours said so
     threads: {
       open: threads.filter(thread => !thread.isResolved).length,
       resolved: threads.filter(thread => thread.isResolved).length,

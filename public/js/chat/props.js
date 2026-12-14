@@ -1,29 +1,201 @@
 // ---- the properties (2026-12-12): the open chat's facts in a column at its right ------------------------------------
-// #props: state, whether it is pinned and where, project, folder, branch, model, where it runs and its times; its checklist; its PRs with their checks,
-// whose move and their round; tickets, agents, the skills it used and what runs behind the turn — from the summary,
+// #props: state, whether it is pinned and where, project, folder, branch, model, where it runs and its times; its checklist; its PRs by what each
+// needs (gpPrs); tickets, agents, the skills it used and what runs behind the turn — from the summary,
 // by drawProps (from drawSides, rail.js). A row that opens something says so in data-open (openExternal); a value that
 // can change is a button with its own menu (data-val, propsMenu), the context menu's rows. The rail's last switch, or
 // the column's ×, puts it away (prefs.gProps).
 
-// What a PR's checks and its turn say in a line under it.
-const gpPrSub = pr =>
-  [
-    pr.state || '',
-    pr.checks && (pr.state === 'open' || pr.state === 'draft')
-      ? { pass: 'checks passed', fail: 'checks failing', pending: 'checks running' }[pr.checks]
-      : '',
-    callsYou(pr) ? `your move · ${pr.turn.why || ''}` : '',
-  ]
-    .filter(Boolean)
-    .join(' · ');
+// ---- its PRs, by what each needs (2026-12-14) ------------------------------------------------------------------------
+// One flat list before, newest named first: fifteen PRs ran 1 400 px, merged ones between the open, each row saying
+// its move twice and nothing of its review. Now a section a step, in the steps' order — Reply, Fix, Review, Merge,
+// Waiting, Draft —, each row its repo#n and title, then what stands where in short words (prBadges); a stack is one
+// block, its layers base first, in the section of its lowest layer that waits on you (gpUnits); the PRs merged or
+// closed fold at the end (prefs.gpDone), and the ones the chat only names come last, each saying where it lives. A row
+// opens its PR; its ⋯, or a right-click, has the rest (prMenuRows); Merge… types the command into the chat's zsh, unrun.
+const GP_STEPS = ['reply', 'fix', 'review', 'merge', 'wait', 'draft'];
+const GP_WORK = ['reply', 'fix', 'review']; // what a stack is placed by: its lowest layer with work for you
 
-/** A PR's round in a line: the one open, else the one before and how it ended. */
-const gpRound = (pr, session) => {
-  const round = roundOf(pr);
-  const said = round?.cur || round?.prev;
+const bdg = (text, cls = '') => `<span class="bdg${cls ? ` ${cls}` : ''}">${esc(text)}</span>`;
 
-  return said ? `<small class="rnd">${esc(prevWords(said, session))}</small>` : '';
-};
+/** Where a PR stands, in short words with a mark: why it is yours to reply to or review, what is in the way of its
+ *  merge, its review and whose, its threads, its checks, its place in a stack — what there is to do first. */
+function prBadges(pr, chain = [pr]) {
+  const kind = stepK(pr);
+  const review = pr.review;
+  const out = [];
+  const why = kind === 'reply' || kind === 'review' ? stepWhy(pr).split(' · ').filter(Boolean) : [];
+  const checks = prCk(pr);
+  const merge = mergeSaid(pr);
+
+  for (const part of why) {
+    out.push(bdg(part.replace(/^changes asked by /, 'changes · '), kind === 'reply' ? 'you' : 'warn'));
+  }
+
+  if (checks === 'fail') out.push(bdg('× CI', 'bad'));
+  if (merge && merge[1] === 'bad') out.push(bdg(merge[0], 'bad'));
+
+  if (review?.decision === 'approved') {
+    out.push(bdg(`approved${review.by?.length ? ` · ${review.by.join(', ')}` : ''}`, 'ok'));
+  } else if (review?.decision === 'changes' && !why.some(part => part.startsWith('changes asked'))) {
+    out.push(bdg(`changes${review.by?.length ? ` · ${review.by.join(', ')}` : ''}`, 'bad'));
+  } else if (review?.asked && kind !== 'done') {
+    out.push(bdg(`asked · ${review.askedOf?.length ? review.askedOf.join(', ') : review.asked}`));
+  }
+
+  if (review && kind !== 'done') {
+    if (review.answered) out.push(bdg(`${review.answered} answered`));
+
+    if (review.wait == null && review.open - (review.outdated || 0) > 0) {
+      out.push(bdg(`${review.open - (review.outdated || 0)} open`));
+    }
+  }
+
+  if (checks === 'pass') out.push(bdg('✓ CI', 'ok'));
+  else if (checks === 'pending') out.push(bdg('CI running', 'warn'));
+  if (merge && !merge[1] && merge[0] !== 'blocked') out.push(bdg(merge[0]));
+  const stack = chain.length === 1 ? stackOf(pr, chain) : null;
+
+  if (stack) out.push(bdg(`stack ${stack.at}/${stack.size}`));
+  return out.join('');
+}
+
+/** The chat's own open PRs as the list's units: each stack one — GitHub's own (`pr.stack`, in one repo) where a repo
+ *  has them, else the chain of their branches (prChain) —, a PR on its own apart; `step` is where a unit goes: a lone
+ *  PR's, a stack's lowest layer with work for you, else its lowest ready to merge, else its base's. */
+function gpUnits(prs) {
+  const placed = new Set();
+  const units = [];
+
+  for (const pr of prs) {
+    if (placed.has(pr)) continue;
+
+    const mates = pr.stack
+      ? prs
+          .filter(other => other.stack?.n === pr.stack.n && prRepo(other) === prRepo(pr))
+          .sort((left, right) => left.stack.at - right.stack.at)
+      : prChain(
+          prs.filter(other => !placed.has(other) && !other.stack),
+          pr,
+        );
+
+    for (const mate of mates) placed.add(mate);
+
+    const lead =
+      mates.find(mate => GP_WORK.includes(stepK(mate))) || mates.find(mate => stepK(mate) === 'merge') || mates[0];
+
+    units.push({ prs: mates, lead, step: stepK(lead) || 'wait' });
+  }
+
+  return units;
+}
+
+const gpMore = (pr, session) =>
+  `<button type="button" class="gpdo" data-prmenu="${esc(pr.url)}" aria-haspopup="menu" aria-label="${esc(`More for ${pr.label}`)}" title="Its timeline, its diff, its branch, a round let go — more">${ICON.more}</button>${
+    stepK(pr) === 'merge' && pr.home !== false && session.cwd
+      ? `<span class="gpunder"><button type="button" class="gpmerge" data-merge="${esc(pr.url)}" title="Type gh pr merge into this chat’s zsh, unrun — ⏎ there merges it">Merge…</button></span>`
+      : ''
+  }`;
+
+/** A PR the chat only names: one line, and the chat it lives on — a way there. */
+function gpFarRow(pr, session) {
+  const home = holdersOf(pr.url).find(
+    holder => holder.id !== session.id && holder.prs.some(entry => entry.url === pr.url && entry.home),
+  );
+
+  return `<div class="gprow far" data-url="${esc(pr.url)}" data-step="${stepK(pr)}"><button type="button" class="gpitem" data-open="${esc(pr.url)}" title="${esc(pr.url)}"><i class="gpsq far" data-state="${esc(pr.state || '')}"></i><span><b>${esc(pr.label || '')}</b> ${esc(pr.title || '')}</span></button>${gpMore(pr, session)}${
+    home
+      ? `<span class="gpunder"><button type="button" class="gphome" data-chat="${esc(home.id)}" style="${repoStyle(chatColor(home))}" title="Its home — open that chat"><i></i>${ticks(esc(home.title))}</button></span>`
+      : ''
+  }</div>`;
+}
+
+/** A PR's row: its square in its step's colour, repo#n and title, its badges — and a round let go, said. */
+const gpPrRow = (pr, session) =>
+  `<div class="gprow" data-url="${esc(pr.url)}" data-step="${stepK(pr)}"><button type="button" class="gpitem" data-open="${esc(pr.url)}" title="${esc(`${pr.url}\n${STEP_SAY[stepK(pr)] || 'Not heard from GitHub yet'}${stepWhy(pr) ? ` — ${stepWhy(pr)}` : ''}`)}"><i class="gpsq${farPr(pr) ? ' far' : ''}" data-state="${esc(pr.state || '')}" data-step="${stepK(pr)}"></i><span><b>${esc(pr.label || '')}</b> ${esc(pr.title || '')}<small class="gpb">${prBadges(pr)}${pr.turn?.waived ? bdg('let go') : ''}</small></span></button>${gpMore(pr, session)}</div>`;
+
+/** A stack's block: its name and size, then a line a layer, base first — the one that waits on you in ink. */
+function gpStack(unit, session) {
+  const repo = unit.prs[0].label.replace(/#.*$/, '');
+
+  const layer = pr => {
+    const kind = stepK(pr);
+    const said = kind === 'merge' ? 'ready to merge' : stepWhy(pr) || (STEP_SAY[kind] || '').toLowerCase();
+
+    return `<div class="gprow lay${pr === unit.lead ? ' now' : ''}" data-url="${esc(pr.url)}" data-step="${kind}"><button type="button" class="gpitem" data-open="${esc(pr.url)}" title="${esc(`${pr.label}${pr.title ? ` — ${pr.title}` : ''}\n${STEP_SAY[kind] || ''}${stepWhy(pr) ? ` — ${stepWhy(pr)}` : ''}`)}"><i class="gpsq" data-state="${esc(pr.state || '')}" data-step="${kind}"></i><span><b>#${pr.number}</b> ${esc(said)}</span></button>${gpMore(pr, session)}</div>`;
+  };
+
+  return `<div class="gpstk" data-step="${unit.step}"><div class="gpstkh"><b>${esc(repo)} stack</b> · ${unit.prs.length} open</div>${unit.prs.map(layer).join('')}</div>`;
+}
+
+function gpPrs(session) {
+  const all = session.prs || [];
+
+  if (!all.length) return '';
+
+  const far = all.filter(farPr);
+  const own = all.filter(pr => !farPr(pr));
+  const done = own.filter(pr => stepK(pr) === 'done').sort((left, right) => prUpdatedAt(right) - prUpdatedAt(left));
+  const units = gpUnits(prGroups(own.filter(pr => stepK(pr) !== 'done')).flat());
+  const open = !!prefs.gpDone;
+
+  const sections = [...GP_STEPS, ''].map(kind => {
+    const mine = units.filter(unit => unit.step === kind);
+
+    return mine.length
+      ? `<div class="gpsec" data-step="${kind}" data-sec="${kind}">${kind ? stepTag(kind) : '<b class="stg">Not heard from GitHub yet</b>'}<i>${mine.length}</i></div>${mine
+          .map(unit => (unit.prs.length > 1 ? gpStack(unit, session) : gpPrRow(unit.prs[0], session)))
+          .join('')}`
+      : '';
+  });
+
+  const away = far.length
+    ? `<div class="gpsec" data-sec="far"><b class="stg">Only named here</b><i>${far.length}</i></div>${far
+        .map(pr => gpFarRow(pr, session))
+        .join('')}`
+    : '';
+
+  const folded = done.length
+    ? `<button type="button" class="gpfold" data-act="prdone" aria-expanded="${open}" title="${open ? 'Fold them away' : 'List them'}"><span class="chev" aria-hidden="true">›</span><span>Done</span><i>${done.length}</i></button>${open ? done.map(pr => gpPrRow(pr, session)).join('') : ''}`
+    : '';
+
+  return `${gpHead('Pull requests', all.length, '<button type="button" class="gpmore" data-act="timeline" title="The chat and its PRs in one order · ⌥⌘J">Timeline</button>')}<div class="gplist prs" id="gpPrs">${sections.join('')}${away}${folded}</div>`;
+}
+
+/** The properties at the PRs, at a step's section when one is named — from a card's count, the header's chip or its PR
+ *  count. True when the column took it: not while it is put away, nor where the window has no room for it — the list
+ *  under the header unfolds then (prsShow). */
+function gpShowStep(session, step = '') {
+  if (!session || !prefs.gProps) return false;
+  drawSides();
+  const props = $('#props');
+
+  if (getComputedStyle(props).display === 'none') return false;
+
+  // a chat with tickets alone: its tickets, which the header's count counts too
+  const at =
+    (step && props.querySelector(`.gpsec[data-sec="${CSS.escape(step)}"]`)) ||
+    props.querySelector('#gpPrs')?.previousElementSibling ||
+    props.querySelector('h3[data-h="tickets"]');
+
+  if (!at) return false;
+  at.scrollIntoView({ block: 'start', behavior: REDUCED.matches ? 'auto' : 'smooth' });
+
+  for (const el of [at, ...(step ? [] : [props.querySelector('#gpPrs')])].filter(Boolean)) {
+    el.classList.remove('lit');
+    void el.offsetWidth;
+    el.classList.add('lit');
+  }
+
+  return true;
+}
+
+/** A chat's PRs shown at a step: the properties, else the list under the header unfolded. */
+function prsShow(session, step = '') {
+  if (!session || gpShowStep(session, step) || prefs.prsOpen) return;
+  prefs.prsOpen = true;
+  savePrefs();
+  renderHead(session);
+}
 
 const gpRow = (label, value, title = '') =>
   value ? `<dt>${label}</dt><dd${title ? ` title="${esc(title)}"` : ''}>${value}</dd>` : '';
@@ -43,13 +215,13 @@ function pinSaid(session) {
 }
 
 /** @param {string} label @param {number | string} [count] @param {string} [more] */
-const gpHead = (label, count = 0, more = '') => `<h3>${label}${count ? `<i>${count}</i>` : ''}${more}</h3>`;
+const gpHead = (label, count = 0, more = '') =>
+  `<h3 data-h="${label.toLowerCase().replace(/\W+/g, '-')}">${label}${count ? `<i>${count}</i>` : ''}${more}</h3>`;
 
 function propsHtml(session) {
   const rank = rankOf(session);
   const color = repoColor(session.cwd);
   const branch = session.worktree?.branch || session.gitBranch || '';
-  const prs = session.prs || [];
   const tickets = session.tickets || [];
   const agents = (session.agentRows || []).filter(row => !row.old);
   const tasks = session.tasks || [];
@@ -81,16 +253,7 @@ function propsHtml(session) {
             .join('')}</div>`
         : ''
     }
-    ${
-      prs.length
-        ? `${gpHead('Pull requests', prs.length, '<button type="button" class="gpmore" data-act="timeline" title="The chat and its PRs in one order · ⌥⌘J">Timeline</button>')}<div class="gplist">${prs
-            .map(
-              pr =>
-                `<button type="button" class="gpitem" data-open="${esc(pr.url)}" title="${esc(pr.url)}"><i class="gpsq" data-state="${esc(pr.state || '')}"></i><span><b>${esc(pr.label || '')}</b> ${esc(pr.title || '')}<small${callsYou(pr) ? ' class="you"' : ''}>${esc(gpPrSub(pr))}</small>${gpRound(pr, session)}</span></button>`,
-            )
-            .join('')}</div>`
-        : ''
-    }
+    ${gpPrs(session)}
     ${
       tickets.length
         ? `${gpHead('Tickets', tickets.length)}<div class="gplist">${tickets
@@ -234,6 +397,20 @@ document.getElementById('props').addEventListener('click', event => {
   const value = /** @type {Element} */ (event.target).closest('[data-val]');
   const act = /** @type {Element} */ (event.target).closest('[data-act]')?.dataset.act;
 
+  const more = /** @type {HTMLElement} */ (/** @type {Element} */ (event.target).closest('[data-prmenu]'));
+  const merge = /** @type {HTMLElement} */ (/** @type {Element} */ (event.target).closest('[data-merge]'));
+
+  if (more && session) {
+    const box = more.getBoundingClientRect();
+
+    return ctxShow(prMenuRows(session, more.dataset.prmenu, more), box.left, box.bottom + 4, 'pr');
+  }
+
+  // the board says a PR is ready; merging it is yours — the command typed into the chat's zsh, ⏎ left to you
+  if (merge && session) return typeInShell(session, `gh pr merge ${merge.dataset.merge}`, merge);
+  const chat = /** @type {HTMLElement} */ (/** @type {Element} */ (event.target).closest('[data-chat]'));
+
+  if (chat) return openSession(chat.dataset.chat, { locate: true });
   if (opens && session) return openExternal(opens.dataset.open, { s: session });
   const skill = /** @type {Element} */ (event.target).closest('[data-skill]');
 
@@ -246,6 +423,10 @@ document.getElementById('props').addEventListener('click', event => {
     savePrefs();
   } else if (act === 'timeline') hotTimeline();
   else if (act === 'skills') skOpen('budget');
+  else if (act === 'prdone') {
+    prefs.gpDone = !prefs.gpDone;
+    savePrefs();
+  }
 
   drawSides();
 });

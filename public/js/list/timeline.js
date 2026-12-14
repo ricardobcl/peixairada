@@ -462,25 +462,32 @@ const movedPrs = session =>
     .filter(callsYou)
     .sort((left, right) => String(right.turn.movedAt).localeCompare(String(left.turn.movedAt)));
 
-const moveTip = prs =>
-  `${prs
-    .map(pr => `${pr.label} — your move: ${pr.turn.why}`)
-    .join('\n')}\nclick: its timeline, at the move (⌥⌘J) · ⌥-click: let this round go — the next move tells you`;
+const moveTip = prs => {
+  const said = prs.map(pr => `${pr.label} — ${STEP_SAY[stepK(pr)].toLowerCase()}: ${stepWhy(pr)}`).join('\n');
 
-/** The card's line for them, after the question's, at every card size: the tag, then the newest move's #n and its
- *  reason, the others counted; none on a ticked card (the tick after the move is "seen"). Under the pointer, how long
- *  ago that move came (2026-10-14, `.mt`): GitHub's time of its newest reason — the push, the word, the ask again —,
- *  else when the board saw it; a `data-at` that fillAges fills, so the clock rebuilds no card. */
+  return `${said}\nclick: ${
+    ROUND_STEPS.includes(stepK(prs[0])) && prs[0].turn?.you
+      ? 'its timeline, at the move (⌥⌘J) · ⌥-click: let this round go — the next move tells you'
+      : 'the PRs at that step, in the properties'
+  }`;
+};
+
+/** The card's line for them, after the question's, at every card size (2026-12-14: "your move", whatever the move was,
+ *  before): the step's word as a tag — reply, fix, review, merge —, then the PR that needs it most, a link, and why;
+ *  the others are the line under it (stepsHtml). None on a ticked card (the tick after the move is "seen"). Under the
+ *  pointer, how long ago a move came (2026-10-14, `.mt`): GitHub's time of its newest reason, else when the board saw
+ *  it; a `data-at` that fillAges fills, so the clock rebuilds no card. */
 function moveHtml(session) {
-  const prs = movedPrs(session);
+  const prs = needing(session);
 
-  if (!prs.length || session.done) return '';
+  if (!prs.length) return '';
 
-  const turn = prs[0].turn;
-  const at = turn.at || turn.movedAt || '';
+  const pr = prs[0];
+  const kind = stepK(pr);
+  const at = pr.turn?.you ? pr.turn.at || pr.turn.movedAt || '' : '';
 
-  return `<div class="state prmove"><b class="ymove">${ICON.pr}your move</b><span class="q">${prLink(session, prs[0], { plain: true })} · ${esc(turn.why)}</span>${at ? `<span class="mt"><span data-at="${esc(at)}"></span> ago</span>` : ''}</div>`; // the others in its tooltip: a card counts nothing (2026-10-11)
+  return `<div class="state prmove" data-step="${kind}"><b class="ymove">${stepIcon(kind) || ICON.pr}${STEP_SAY[kind].toLowerCase()}</b><span class="q">${prLink(session, pr, { plain: true })} · ${esc(stepWhy(pr))}</span>${at ? `<span class="mt"><span data-at="${esc(at)}"></span> ago</span>` : ''}</div>`;
 }
 
 /** A card with no move holds the line's place when compact's same height is on (.moveslot, hidden everywhere else). */
-const MOVE_SLOT = `<div class="state moveslot" aria-hidden="true"><b class="ymove">${ICON.pr}your move</b><span class="q">#0</span></div>`; // the tag and a word: the real line's metrics
+const MOVE_SLOT = `<div class="state moveslot" aria-hidden="true"><b class="ymove">${ICON.pr}reply</b><span class="q">#0</span></div>`; // the tag and a word: the real line's metrics

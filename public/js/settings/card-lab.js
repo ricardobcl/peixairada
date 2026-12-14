@@ -21,8 +21,8 @@ const CARD_PART = {
   unread: ['.trow .badge', 'Unread count'],
   agents: [':is(.trow .chip.agents, .agl)', 'Agents'],
   live: ['.state.live', 'What it is doing'],
-  move: ['.state.prmove', 'Your move'],
-  rounds: ['.prpips', 'Rounds'],
+  move: ['.state.prmove', 'What a PR needs'],
+  rounds: ['.prpips', 'Its PRs, counted by step'],
   pin: ['.top .ax.pin', 'The pin'],
   nap: ['.top .ax.zz', 'The snooze'],
   tokens: ['.trow .otk', 'Tokens this week, in + out'],
@@ -83,7 +83,7 @@ function applyCards() {
     'Your last prompt and Claude’s last reply',
     'The last word, yours or Claude’s',
     'The title, its chips and its PRs',
-    'One height, and a line for the question, your move, what it is doing or the last word',
+    'One height, and a line for the question, what a PR needs, what it is doing or the last word',
   ][sizeIndex];
 
   const offs = cardSwitchesOff();

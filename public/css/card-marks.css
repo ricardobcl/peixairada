@@ -212,6 +212,99 @@
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
+/* A PR's step (2026-12-14, pr-steps.js): one colour a step wherever it is said, each a token of the palette — reply the
+     accent, fix the failure's red, review the working ink, merge the idle green, the rest the muted ink —, set by
+     data-step on whatever says it. A tag (.stg, the move line's .ymove) is a tint of it with words darkened towards
+     the ink, as the move's tag was; a count (.stc) the number in ink and its word in the step's colour. */
+[data-step] {
+  --stp: var(--muted);
+}
+[data-step='reply'] {
+  --stp: var(--accent);
+}
+[data-step='fix'] {
+  --stp: var(--needs);
+}
+[data-step='review'] {
+  --stp: var(--working-ink);
+}
+[data-step='merge'] {
+  --stp: var(--idle);
+}
+[data-step='done'] {
+  --stp: var(--pr-merged);
+}
+.stg {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 0 7px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--stp, var(--muted)) 18%, transparent);
+  color: color-mix(in srgb, var(--stp, var(--muted)) 70%, var(--ink));
+  font-size: var(--fs-2xs);
+  font-weight: 590;
+  line-height: 15px;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.sti {
+  flex: none;
+  width: 10px;
+  height: 10px;
+}
+:is(.prmove, .hmove)[data-step] .ymove {
+  background: color-mix(in srgb, var(--stp) 18%, transparent);
+  color: color-mix(in srgb, var(--stp) 70%, var(--ink));
+}
+.stc {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: color-mix(in srgb, var(--stp) 70%, var(--ink));
+  white-space: nowrap;
+  cursor: pointer;
+}
+.stc b {
+  font-weight: 600;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+.stc:hover {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+/* the header's, past eight PRs: a mark and a number a step, in the squares' place */
+.shead .hsteps {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-size: var(--fs-sm);
+  font-weight: 600;
+}
+.shead .hsteps .stc {
+  gap: 4px;
+}
+.shead .hsteps .sti {
+  width: 12px;
+  height: 12px;
+}
+.shead .hsteps .hsnone {
+  display: inline-flex;
+  color: var(--muted);
+}
+.shead .hsteps .hsnone .ic {
+  width: 12px;
+  height: 12px;
+}
 /* a PR's label as the way to it (prLink, 2026-12-14): the chip, or the label alone in a line of words — the line's
      own ink, an underline under the pointer; in the transcript it is a link as any other there */
 :is(.card, .shead, .home, #tv) a.plnk:not(.pchip) {
@@ -243,32 +336,6 @@ a.pchip.plnk:hover {
   font-weight: 500;
   color: var(--muted);
   white-space: nowrap;
-}
-.card .prpips .pp {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  flex: none;
-}
-.card .prpips .pp i {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--muted);
-}
-.card .prpips .pp[data-k='you'] {
-  color: var(--accent);
-  font-weight: 600;
-}
-.card .prpips .pp[data-k='you'] i {
-  background: var(--accent);
-}
-.card .prpips .pp[data-k='ok'] i {
-  background: var(--pr-open);
-}
-.card .prpips .pp[data-k='let'] i {
-  background: none;
-  box-shadow: inset 0 0 0 1px var(--muted);
 }
 #sessions[data-even] .card .prpips {
   display: none;
@@ -606,19 +673,25 @@ a.pchip.plnk:hover {
 .shead > .hdiff.hfold {
   display: none;
 } /* put away by fitHeadPrs where the row has no room for it — the changes' count's own display, later and as specific, beat it until 2026-10-14 */
-/* ⌥ held over a "your move" — a card's line or the chat header's (2026-10-12): its tag turns red, an ✕ for its PR
-     mark, and ⌥-click lets the round go (letGo): not your move until the next one, which alerts as ever. */
-:root[data-alt] :is(#slist .card .prmove, .shead .hmove):hover {
+/* ⌥ held over a reply or a review — a card's line or the chat header's (2026-10-12; "your move" then): its tag turns
+     red, an ✕ for its mark, and ⌥-click lets the round go (letGo): not yours until the next one, which alerts as ever.
+     A fix or a merge is GitHub's word, not a round: nothing to let go. */
+:root[data-alt] :is(#slist .card .prmove, .shead .hmove):is([data-step='reply'], [data-step='review']):hover {
   cursor: pointer;
 }
-:root[data-alt] :is(#slist .card .prmove, .shead .hmove):hover .ymove {
+:root[data-alt] :is(#slist .card .prmove, .shead .hmove):is([data-step='reply'], [data-step='review']):hover .ymove {
   background: var(--needs);
   color: #fff;
 }
-:root[data-alt] :is(#slist .card .prmove, .shead .hmove):hover .ymove .ic {
+:root[data-alt]
+  :is(#slist .card .prmove, .shead .hmove):is([data-step='reply'], [data-step='review']):hover
+  .ymove
+  .sti {
   display: none;
 }
-:root[data-alt] :is(#slist .card .prmove, .shead .hmove):hover .ymove::before {
+:root[data-alt]
+  :is(#slist .card .prmove, .shead .hmove):is([data-step='reply'], [data-step='review']):hover
+  .ymove::before {
   content: '';
   flex: none;
   width: 10px;

@@ -136,15 +136,17 @@ function mxLead(session, all = session.prs || []) {
 
 const prNum = pr => (pr.number != null ? `#${pr.number}` : pr.label);
 
+// a square in its step's colour, the four that need you with their mark (2026-12-14; its state's colour before): what
+// the colour says, the hidden words say too
 const mxSquare = (pr, lead, cls = '', attrs = '') =>
-  `<a class="mxs${pr === lead.pr ? ' lead' : ''}${farPr(pr) ? ' far' : ''}${cls}" data-state="${esc(pr.state || '')}" data-turn="${turnOf(pr)}" data-url="${esc(pr.url)}"${attrs}><span class="vh">${esc(prNum(pr))}${pr.title ? ` ${esc(pr.title)}` : ''}, ${esc(pr.state || 'not known yet')}${prCk(pr) ? `, ${CK_SAID[prCk(pr)]}` : ''}${callsYou(pr) ? ', your move' : ''}${farPr(pr) ? ', only named here' : ''}</span></a>`;
+  `<a class="mxs${pr === lead.pr ? ' lead' : ''}${farPr(pr) ? ' far' : ''}${cls}" data-state="${esc(pr.state || '')}" data-step="${stepK(pr)}" data-turn="${turnOf(pr)}" data-url="${esc(pr.url)}"${attrs}>${STEP_NEEDS.includes(stepK(pr)) && !farPr(pr) ? '<i class="mxk" aria-hidden="true"></i>' : ''}<span class="vh">${esc(prNum(pr))}${pr.title ? ` ${esc(pr.title)}` : ''}, ${esc(pr.state || 'not known yet')}${prCk(pr) ? `, ${CK_SAID[prCk(pr)]}` : ''}${stepK(pr) && STEP_NEEDS.includes(stepK(pr)) ? `, to ${STEP_SAY[stepK(pr)].toLowerCase()}${stepWhy(pr) ? `: ${esc(stepWhy(pr))}` : ''}` : ''}${farPr(pr) ? ', only named here' : ''}</span></a>`;
 
 /** A chain's box: `far` for the PRs the chat only names, `gap` on the first of them. */
 const mxChainCls = (chain, index, groups) =>
   farPr(chain[0]) ? ` far${index && !farPr(groups[index - 1][0]) ? ' gap' : ''}` : '';
 
 const mxNumber = (lead, count, ck = '', gone = 0) =>
-  `<a class="mxn${lead.you ? ' you' : ''}" data-url="${esc(lead.pr.url)}">${esc(prNum(lead.pr))}${ck}<span class="vh">${lead.you ? ', your move' : ', updated last'} — ${count} PR${count === 1 ? '' : 's'}${gone ? ` (${gone} more merged or closed, in the chat header’s PR list)` : ''}: </span></a>`;
+  `<a class="mxn${lead.you ? ' you' : ''}" data-url="${esc(lead.pr.url)}">${esc(prNum(lead.pr))}${ck}<span class="vh">${lead.you ? ', needs you' : ', updated last'} — ${count} PR${count === 1 ? '' : 's'}${gone ? ` (${gone} more merged or closed, in the chat header’s PR list)` : ''}: </span></a>`;
 
 function cardMatrix(session) {
   const { shown: prs, gone } = matrixPrs(session);
@@ -172,12 +174,16 @@ function cardMatrix(session) {
 /** The chat header's PRs (2026-11-03): the card's matrix, its squares, order and number, in as many rows as fitHeadPrs finds room for; what only
  *  the header says, each PR's CI — the number's badge, data-checks on its square — and the chat's tickets, dots after the squares. A click on
  *  a square opens its PR, its card comes under the pointer, as on a card; the git mark beside it (#prToggle) lists them. */
+// Past HEAD_SQUARES PRs the header counts them by step and draws no square (2026-12-14): fifteen wrapped into two rows
+// beside a chip cut short, and said less than "2 to reply, 2 to fix".
+const HEAD_SQUARES = 8;
+const headCounts = session => matrixPrs(session).shown.length > HEAD_SQUARES;
+
 function headMatrix(session) {
   const { shown: prs, gone } = matrixPrs(session);
   const tks = session.tickets || [];
 
   if (!prs.length && !tks.length) return '';
-  const lead = prs.length ? mxLead(session, prs) : null;
 
   const dots = tks
     .map(
@@ -185,6 +191,15 @@ function headMatrix(session) {
         `<a class="mxs tk" data-cat="${esc(ticket.cat)}" data-key="${esc(ticket.key)}" title="${esc(`${ticketTip(ticket)}\nClick: open it`)}"><span class="vh">${esc(ticket.key)}</span></a>`,
     )
     .join('');
+
+  // the counts, and the tickets' dots as a chat with tickets alone has them
+  if (prs.length > HEAD_SQUARES) {
+    const needs = prs.filter(needsYou);
+
+    return `<span class="hsteps" role="group" aria-label="${esc(`${prs.length} PRs, by what each needs`)}">${needs.length ? stepCountsHtml(needs, true) : `<span class="hsnone" title="None of this chat’s PRs needs you">${ICON.tick}</span>`}</span>${dots ? `<span class="tmx"><span class="mxg">${dots}</span></span>` : ''}`;
+  }
+
+  const lead = prs.length ? mxLead(session, prs) : null;
 
   return `<span class="tmx">${lead ? mxNumber(lead, prs.length, ckHtml(lead.pr), gone.length) : ''}<span class="mxg">${prGroups(
     prs,
@@ -201,42 +216,136 @@ function headMatrix(session) {
  *  in it (its faces, the newest first) and when GitHub last updated it. */
 const MX_STATE = { open: 'Open', draft: 'Draft', merged: 'Merged', closed: 'Closed' };
 
+/** The chats that hold a PR, its home first. */
+const holdersOf = url =>
+  [...state.sessions.values()]
+    .filter(session => (session.prs || []).some(pr => pr.url === url))
+    .sort(
+      (left, right) =>
+        Number(right.prs.find(pr => pr.url === url).home === true) -
+        Number(left.prs.find(pr => pr.url === url).home === true),
+    );
+
+/** Where its review stands, in a line: the decision and whose, the reviews asked and of whom. */
+function reviewSaid(pr) {
+  const review = pr.review;
+
+  if (!review || !(pr.state === 'open' || pr.state === 'draft')) return '';
+  const by = review.by?.length ? ` by ${review.by.join(', ')}` : '';
+
+  return [
+    review.decision === 'changes'
+      ? `<b>changes asked</b>${esc(by)}`
+      : review.decision === 'approved'
+        ? `<b>approved</b>${esc(by)}`
+        : review.decision === 'required'
+          ? 'review required'
+          : '',
+    review.asked ? `asked of ${esc(review.askedOf?.length ? review.askedOf.join(', ') : `${review.asked}`)}` : '',
+  ]
+    .filter(Boolean)
+    .join(' · ');
+}
+
+/** Its review threads, counted three ways once the second look has said who wrote last: waiting on you, answered,
+ *  resolved — and those whose code has moved. */
+function threadsSaid(pr) {
+  const review = pr.review;
+  const total = (review?.open || 0) + (review?.resolved || 0);
+
+  if (!total) return '';
+
+  return [
+    `<b>${total} thread${total === 1 ? '' : 's'}</b>`,
+    review.wait ? `<span class="tw">${review.wait} wait${review.wait === 1 ? 's' : ''} on you</span>` : '',
+    review.answered ? `${review.answered} answered` : '',
+    review.wait == null && review.open - (review.outdated || 0) > 0
+      ? `${review.open - (review.outdated || 0)} open`
+      : '',
+    review.outdated ? `${review.outdated} outdated` : '',
+    review.resolved ? `${review.resolved} resolved` : '',
+  ]
+    .filter(Boolean)
+    .join(' · ');
+}
+
+/** Whether it can merge, in a word: what GitHub says stands in its way. None for a PR merged or closed. */
+const mergeSaid = pr =>
+  !pr.merge
+    ? ''
+    : pr.merge.queued
+      ? ['in the merge queue', '']
+      : pr.merge.auto
+        ? ['merges itself', '']
+        : pr.merge.conflict
+          ? ['conflicts', 'bad']
+          : pr.merge.behind
+            ? ['behind its base', 'bad']
+            : pr.merge.s === 'clean' || pr.merge.s === 'unstable'
+              ? ['mergeable', 'ok']
+              : pr.merge.s === 'blocked'
+                ? ['blocked', '']
+                : '';
+
+/** Its place in a stack: GitHub's own where a repo has them, else the chain of the chat's PRs (prChain). */
+const stackOf = (pr, chain) =>
+  pr.stack
+    ? { at: pr.stack.at, size: pr.stack.size }
+    : chain.length > 1
+      ? { at: chain.indexOf(pr) + 1, size: chain.length }
+      : null;
+
 function mxCardHtml(pr, chain, session) {
   const ck = prCk(pr);
   const turn = pr.turn;
   const people = (pr.people || []).slice(0, 4);
   const at = pr.updated || '';
-  const home = homeOfPr(pr, session);
+  const kind = stepK(pr);
+  const why = stepWhy(pr);
 
-  // its move where it is said (2026-12-14): here, or on the chat it lives on — named, so the square says where to go
-  const move = callsYou(pr)
-    ? `<div class="mtm you">${RTAG.you}<span>${esc(turn.why)}</span></div>`
-    : turn?.waived
-      ? `<div class="mtm">${RTAG.let}<span>${esc(turn.why)}</span></div>`
-      : turn?.why
-        ? `<div class="mtm"><span>${turn.you ? 'your move · ' : ''}${esc(turn.why)}</span></div>`
-        : '';
-
-  const lives = home
-    ? `<div class="mtl">${farPr(pr) ? 'only named here — ' : ''}its home: <b>${ticks(esc(home.title))}</b></div>`
-    : '';
-
-  const stack =
-    chain.length > 1
-      ? `<span class="mtk"><span class="mtc">${chain.map(member => `<i class="rsq${member === pr ? ' on' : ''}" data-state="${esc(member.state || '')}"></i>`).join('<s></s>')}</span>${chain.indexOf(pr) + 1} of ${chain.length} in a stack</span>`
+  // the step first, in its colour, and why (2026-12-14): a round let go says so, a PR the chat only names where its
+  // move is said
+  const move = turn?.waived
+    ? `<div class="mtm">${RTAG.let}<span>${esc(turn.why)}</span></div>`
+    : kind
+      ? `<div class="mtm step" data-step="${kind}">${stepTag(kind)}<span>${esc(why)}</span></div>`
       : '';
+
+  const review = reviewSaid(pr);
+  const threads = threadsSaid(pr);
+  const merge = mergeSaid(pr);
+  const stack = stackOf(pr, chain);
+
+  const stackHtml = stack
+    ? `<span class="mtk">${chain.length > 1 ? `<span class="mtc">${chain.map(member => `<i class="rsq${member === pr ? ' on' : ''}" data-state="${esc(member.state || '')}" data-step="${stepK(member)}"></i>`).join('<s></s>')}</span>` : ''}${stack.at} of ${stack.size} in a stack</span>`
+    : '';
 
   const who = people.length
     ? `<span class="mtp">${people.map(person => faceHtml(person)).join('')}</span><span class="mtw">${esc(people.map(person => person.login).join(', '))}</span>`
     : '';
 
+  // the other chats that hold it, its home first: each a way to that chat (a hollow mark, one that only names it)
+  const others = holdersOf(pr.url).filter(holder => holder.id !== session?.id);
+
+  const chats = others.length
+    ? `<div class="mtl"><span>${farPr(pr) ? 'only named here — its home: ' : pr.home === false ? 'its home: ' : 'also on: '}</span>${others
+        .map(holder => {
+          const theirs = holder.prs.find(entry => entry.url === pr.url);
+
+          return `<button type="button" class="mtchat${theirs.home ? ' home' : ''}${farPr(theirs) ? ' far' : ''}" data-sid="${esc(holder.id)}" style="${repoStyle(chatColor(holder))}" title="${esc(`${theirs.home ? 'Its home' : farPr(theirs) ? 'Only names it' : 'Works on it too'} — open that chat`)}"><i></i>${ticks(esc(holder.title))}</button>`;
+        })
+        .join('')}</div>`
+    : '';
+
   return (
     `<div class="mth"><span class="mtr">${esc(prRepo(pr) || pr.label)}</span><span class="mts" data-state="${esc(pr.state || '')}">${esc(MX_STATE[pr.state] || 'Not heard from GitHub')}</span></div>` +
-    `<div class="mtt"><b>${esc(prNum(pr))}</b>${pr.title ? esc(pr.title) : '<i>its title on its way from GitHub…</i>'}</div>${
-      ck || stack
-        ? `<div class="mtx">${ck ? `<span class="mtck" data-ck="${ck}"><i></i>${CK_SAID[ck]}</span>` : ''}${stack}</div>`
+    `<div class="mtt"><b>${esc(prNum(pr))}</b>${pr.title ? esc(pr.title) : '<i>its title on its way from GitHub…</i>'}</div>${move}${
+      review ? `<div class="mtv">${review}</div>` : ''
+    }${threads ? `<div class="mtv">${threads}</div>` : ''}${
+      ck || merge || stackHtml
+        ? `<div class="mtx">${ck ? `<span class="mtck" data-ck="${ck}"><i></i>${CK_SAID[ck]}</span>` : ''}${merge ? `<span class="mtmg ${merge[1]}">${merge[0]}</span>` : ''}${stackHtml}</div>`
         : ''
-    }${move}${lives}${
+    }${chats}${
       who || at
         ? `<div class="mtf">${who}${at ? `<span class="mtu">updated <span data-at="${esc(at)}"></span> ago</span>` : ''}</div>`
         : ''
@@ -282,7 +391,15 @@ function mxtShow() {
   restOff();
   const el = (mxt.el ||= Object.assign(document.createElement('div'), { id: 'mxtip', role: 'tooltip' }));
 
-  if (!el.isConnected) document.body.append(el);
+  if (!el.isConnected) {
+    document.body.append(el);
+
+    if (!el._own) {
+      el._own = true;
+      mxtOwn(el);
+    }
+  }
+
   if (ag) agInfoSoon(session, ag, anchor);
   if (inSpace && prefs.spCard === false) return mxtHide(); // Settings › Space: no card
 
@@ -296,6 +413,7 @@ function mxtShow() {
 
   if (el._drawn !== html) {
     el.innerHTML = el._drawn = html;
+    el.classList.toggle('links', !!el.querySelector('.mtchat')); // chats to go to: the card takes the pointer
     fillAges(el);
   }
 
@@ -372,6 +490,25 @@ const mxtOut = event => {
   clearTimeout(mxt.timer);
   mxt.out = setTimeout(mxtHide, MXT_OUT);
 };
+
+// The card is the pointer's too (2026-12-14): the chats that hold the PR are buttons on it, so it stays while the
+// pointer is on it — on its way there as well, a moment — and goes when it leaves for anywhere but its square.
+function mxtOwn(el) {
+  el.addEventListener('pointerenter', () => clearTimeout(mxt.out));
+
+  el.addEventListener('pointerleave', event => {
+    if (/** @type {Element} */ (event.relatedTarget)?.closest?.(MX_AT)) return;
+    mxt.out = setTimeout(mxtHide, MXT_OUT);
+  });
+
+  el.addEventListener('click', event => {
+    const chat = /** @type {HTMLElement} */ (/** @type {Element} */ (event.target).closest('.mtchat[data-sid]'));
+
+    if (!chat) return;
+    mxtHide();
+    openSession(chat.dataset.sid, { locate: true });
+  });
+}
 
 for (const box of [$('#slist'), $('#shead'), $('#space')]) {
   box.addEventListener('pointerover', mxtOver);

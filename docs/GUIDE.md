@@ -60,14 +60,25 @@ setup file, and how the pictures are made.
   and nothing counts it; a question from it or a word of yours wakes it. A card's moon under the pointer snoozes it too
   (off in Settings › Chat list's card). Back by itself, it is at the top of its lane, marked *back* and counted a new
   reply till you open it, with one notification. Pinned, a snoozed chat keeps its place, out of sight.
-- 🐙 **PRs** — on a card, a small square for each, in its state's colour (a draft hollow); PRs stacked on each other on
-  GitHub sit together, joined by a line, base first. The number before them is the PR at your move, in the accent —
+- 🐙 **PRs** — on a card, a small square for each, in the colour of **its next step**, the four that need you with a
+  mark of their own: *reply* (someone wrote or pushed after your last word, or a review thread waits on you), *fix*
+  (its checks fail, it conflicts or is behind its base), *review* (yours is asked, or it was pushed since you
+  reviewed) and *merge* (approved, green, nothing in its way). One that waits is grey, a draft hollow, one merged or
+  closed dimmed. An approval alone asks nothing of you: it shows as *merge*, or *fix* when the checks are red. Under
+  the title the card says the most pressing one — `REPLY #57 · 1 comment from joel` — and, when several need you,
+  counts them by step (*2 reply · 2 fix · 1 review · 2 merge*), each count a way to those PRs in the properties.
+  PRs stacked on each other on
+  GitHub sit together, joined by a line, base first. The number before them is the PR that needs you, in the accent —
   else the one updated last. The squares keep their size however many there are; past the row's room they scroll
   under the pointer. Hover a square (or the number) and it lifts, with a card about its PR: the repo and state, its
-  number and title, CI, its place in a stack, whose move and why, who's on it and when it last changed; click it for
+  number and title, its step and why, where its review stands and whose word that is, its threads (how many wait on
+  you, how many you answered, how many are resolved), CI and whether GitHub would merge it, its place in a stack, the
+  other chats that hold it — each a button to that chat —, who's on it and when it last changed; click the square for
   the PR. Rest the pointer anywhere else on the card for every PR the chat has and their latest events. The chat's header has the same squares,
-  in up to three rows when there are many, with its CI on them: a red ring when it fails, a pulse while it runs, and the number's own tick, cross or ring;
-  its tickets are dots after them, and the git mark beside them says how many there are and lists them, one row each.
+  with its CI on them: a red ring when it fails, a pulse while it runs, and the number's own tick, cross or ring;
+  past eight PRs it counts them by step instead (↩ 2 × 2 ◎ 1 ✓ 2), each count a way to that step's PRs.
+  Its tickets are dots after them, and the git mark beside them says how many PRs there are and shows them in the
+  properties (as rows under the header where the properties are put away, or the window has no room for them).
   A day after a PR merges or closes it leaves the squares for the end of that list, folded under *Merged and closed*;
   a chat with none open keeps its newest square. Settings › Chat list can put them away at once, or keep them. ⌥-click a card's ✓ or ↩ (any card, with ⌥ held at work too) to delete it from the board: its claude ends, the transcript stays, and ⌥⌘K, typed, finds it again. *Done for good* in ··· or its right-click menu keeps a chat in Done with its PRs silent.
   Take a PR off a chat from its square's right-click menu (or ⌥-click a square in the header) —
@@ -160,7 +171,7 @@ Each is a tab of the chat; the column splits in two halves when there's more tha
 |---|---|
 | ⌥⌘C | 🖥️ **Claude Code itself** — the real terminal: resume any chat, or take over one running in iTerm or VS Code. One running in a terminal or VS Code says so on a bar under the chat, Take over beside it; one in the background (`/bg`, `/fork`, `claude --bg`) has Attach, which opens it here and leaves it running when the drawer closes. A chat whose Claude has ended resumes on a click (or ⌥⌘C), cloning its repo first when its folder isn't checked out, and making its worktree again when that was removed (on the chat's branch). It survives the board's restarts. `/voice` works in it: the first time you talk, macOS asks for the microphone for *claude* — Claude Code's own, under System Settings › Privacy & Security › Microphone. |
 | ⌥⌘T · ⌘T | 🐚 **A shell** in the chat's folder, on a tab of its own — ⌘T opens another, or on a web page a blank tab, its address ready to type into. ⌘W closes the tab you are in. |
-| ⌥⌘G | 🐙 **The PR on GitHub** — its page on a tab (a square in the header opens it too); its state, its CI and whose move it is under the header. With several, ⌥⌘G again from one picks another. |
+| ⌥⌘G | 🐙 **The PR on GitHub** — its page on a tab (a square in the header opens it too); its state, its CI and what it needs in the properties. With several, ⌥⌘G again from one picks another. |
 | ⌥⌘E · ⌥⌘V | 🧩 **The in-app editor** on the chat's folder, on a tab: VS Code Web, or vim in a terminal (Settings › General › In-app editor) — or ⌥⌘V, the folder in the external editor: VS Code, or Zed (Settings › General › External editor), in its own window. A file path clicked in a chat opens there at its line. |
 | ⌥⌘D | 🔀 **The chat's changes** — this turn's edits, everything uncommitted, the branch against its base, or a PR's, as a diff. Commit… and Push type into its shell; a note on a line goes to Claude. |
 | ⌘2 · ⌥⌘2 | ◫ **Split** the column side by side, or one half over the other; drag a tab across, ⌘0 closes the other half. Press a tab's key again from it (⌥⌘C, ⌥⌘T, ⌥⌘G, ⌥⌘E, ⌥⌘D) and its half fills the column (⌥⌘G with several PRs: their picker first); once more, both are back. |
@@ -251,7 +262,11 @@ board's state folder.
   shows; and **＋**, a new chat in the project in view (⌥⌘N).
 - 📋 **The properties** — a column at the open chat's right: its status, whether it is pinned and its place
   (*Pinned · 2nd of 4*), project, folder, branch, model, where it runs, when it started and its last word; its
-  checklist; its PRs with their checks, whose move and the round; its tickets, agents, the skills it used and what runs
+  checklist; its PRs by what each needs — Reply, Fix, Review, Merge, Waiting, Drafts, the done folded —, a stack as
+  one block where its lowest layer with work for you sits, each row with what stands where in short words
+  (`2 threads wait on you`, `× CI`, `approved · sam`, `conflicts`, `stack 2/4`), a ⋯ with its timeline, its diff, its
+  branch in the editor, a new chat on it, the round let go and *Ask Claude*, and on a PR that is ready **Merge…**,
+  which types `gh pr merge` into the chat's shell and runs nothing; its tickets, agents, the skills it used and what runs
   behind the turn. Status, Pin, Project, Folder, Branch and Runs are menus: done, snooze, mute; pin, unpin or move it
   among the pinned; this project alone or every one, pin the project, another; the folder in your editor, a zsh there,
   its path copied; the branch's changes, its name copied; the drawer, a take-over or a resume (⌥⌘C). The rail's switch

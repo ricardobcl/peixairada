@@ -1034,7 +1034,7 @@ main.notch #space.npad .sphd {
   white-space: nowrap;
 }
 #space .spprr .ym {
-  color: var(--working-ink);
+  color: color-mix(in srgb, var(--stp, var(--working-ink)) 70%, var(--ink));
 }
 /* a question answered from its node (2026-11-24): its pill on the box's edge, left; the panel under it, read off the drawer's screen */
 #space .spask {

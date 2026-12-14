@@ -105,8 +105,9 @@ export default async function (ctx) {
     'Open the PR',
     'Copy its link',
     'Its timelineits events and the turns about it · ⌥⌘J',
+    'Its diffin the changes tab, read from origin',
     'Take it off this chat',
-  ]); // its link (2026-10-21)
+  ]); // its link (2026-10-21); its diff, as a row of the properties has it (2026-12-14)
 
   await ctx.evaluate(
     `[...document.querySelectorAll('#ctxm button')].find(b => b.textContent === 'Take it off this chat').click()`,

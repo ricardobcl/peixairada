@@ -361,10 +361,10 @@ export default async function (ctx) {
       title: '#12The backoff',
       ck: 'checks running',
       stack: '2 of 3 in a stack',
-      move: 'your move1 comment from joel',
+      move: 'Reply1 comment from joel',
       clear: true,
     },
-    'its repo and state, number and title, CI, place in the stack, whose move — over the square or, at the list’s top, under it',
+    'its repo and state, number and title, CI, place in the stack, its step and why — over the square or, at the list’s top, under it',
   );
 
   ctx.assert.deepEqual(

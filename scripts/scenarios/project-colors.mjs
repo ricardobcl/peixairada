@@ -3,7 +3,7 @@
 // one on an open PR with a face and a block of code. What this checks, in Graphite's look (2026-12-13; the rows' tag,
 // the open row and the header wore the colour as a ground before, the ring round a clauding row its light): a row and
 // the open chat's header wear the project's colour in their square alone — the open row lit by a fill, the header on
-// the chat's own ground —, the list ALL's black, a PR chip its state's green, the number and your mark on the open row
+// the chat's own ground —, the list ALL's black, a PR chip its step's colour (a review's; its state's green before 2026-12-14), the number and your mark on the open row
 // the theme's ink (white on the solid row before), off it your mark its colour, the code its syntax colours; the setup
 // shows the colour; the chat header's square writes it there, and ⌥-click takes it off. Black still stands out: an open
 // black row's square is a grey on the dark, black on the light (the card's black ground and its grey glow under the
@@ -45,7 +45,7 @@ writeFileSync(
       comments: { nodes: [] },
       pushes: { nodes: [] },
       asks: { nodes: [] },
-      reviewRequests: { nodes: [] },
+      reviewRequests: { nodes: [{ requestedReviewer: { login: 'me' } }] }, // yours to review: a square in colour
     },
   }),
 );
@@ -224,7 +224,7 @@ export default async function (ctx) {
         )
         .then(JSON.parse);
 
-    // 1 · the folder's colour on its rows' squares and the header's; ALL's black; a green PR chip; no ground in it
+    // 1 · the folder's colour on its rows' squares and the header's; ALL's black; the PR chip its step's; no ground in it
     out.full = await look();
     ctx.assert.deepEqual(out.full.repo, [COLOR, COLOR], "the cards carry the folder's colour");
     ctx.assert.equal(out.full.list, '#000000', 'ALL is black');
@@ -247,9 +247,9 @@ export default async function (ctx) {
       `on the open row, a fill, the number and your mark the theme's ink (white on its solid colour, 2026-11-01): ${JSON.stringify(out.full)}`,
     );
 
-    ctx.assert.ok(out.full.pr > 40, "its square its state's colour there too");
+    ctx.assert.ok(out.full.pr > 40, "its square its step's colour there too");
     await ctx.shot('full');
-    // …and on the row when another chat is open: the square its state's green, your mark its colour
+    // …and on the row when another chat is open: the square its step's colour, your mark its own
     await ctx.openChat(busy.id);
     await ctx.settle();
     out.rest = await look();

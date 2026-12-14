@@ -183,6 +183,17 @@ export default async function (ctx) {
       'the git mark counts tickets too',
     );
 
+    // the mark shows them in the properties (2026-12-14), a chat with tickets alone at its tickets; with the
+    // properties put away, as rows under the header
+    await ctx.evaluate(`document.querySelector('#prToggle').click()`);
+
+    await ctx.waitFor(`!!document.querySelector('#props h3[data-h="tickets"].lit')`, {
+      what: 'the properties at the tickets',
+    });
+
+    ctx.assert.equal(await ctx.evaluate(`document.querySelector('#prlist').hidden`), true, 'no rows under the header');
+    await ctx.evaluate(`document.querySelector('#props [data-act="hide"]').click()`);
+    await ctx.waitFor(`!document.querySelector('#props').classList.contains('show')`, { what: 'the properties away' });
     await ctx.evaluate(`document.querySelector('#prToggle').click()`);
     await ctx.waitFor(`!document.querySelector('#prlist').hidden`, { what: 'the rows' });
 

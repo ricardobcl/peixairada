@@ -1,7 +1,7 @@
 // Every PR label opens its PR (2026-12-14), on the made-up board of scripts/pr-board.mjs: a chat that opened fifteen
 // PRs, one that named two of them, a report that listed nine. What this checks: the PR a row of home names is a link
-// that opens that chat and the PR, the row around it still the chat alone; the card's move line and its marks, the
-// header's move chip, the timeline's rows, its tracks' names, its folded line and its foot each open the PR — not the
+// that opens that chat and the PR, the row around it still the chat alone; the card's line of what its PRs need (the
+// header's chip: pr-turn.mjs), the timeline's rows, its tracks' names, its folded line and its foot each open the PR — not the
 // timeline, not the event's own page —; a short reference in the transcript to a PR the chat holds is a link (#103,
 // billing-api#103), one in code or a numbered point is not; and a link's right-click menu is a square's.
 import { prBoard, prUrl } from '../pr-board.mjs';
@@ -55,36 +55,23 @@ export default async function (ctx) {
   await ctx.key('Digit0');
   await ctx.waitFor(`!window.peix.state().current`, { what: 'home once more' });
 
-  // ---- the card: its move line's PR, and each mark's
+  // ---- the card: the PR its line names
   const card = `#slist > .card[data-id="${ledger.id}"]`;
 
-  out.card = await json(
-    `(c => ({ move: c.querySelector('.state.prmove .q a.plnk')?.getAttribute('href'), pips: [...c.querySelectorAll('.prpips .pp a.plnk')].map(a => a.getAttribute('href')) }))(document.querySelector(${JSON.stringify(card)}))`,
+  out.card = await run(
+    `document.querySelector(${JSON.stringify(card)}).querySelector('.state.prmove .q a.plnk')?.getAttribute('href')`,
   );
 
-  ctx.assert.ok(out.card.move, 'the card’s move line names its PR as a link');
-  ctx.assert.ok(out.card.pips.length >= 2, `and each mark under it is one: ${JSON.stringify(out.card.pips)}`);
-  await click(`${card} .prpips .pp a.plnk`);
+  ctx.assert.ok(out.card, 'the card’s line names its PR as a link');
+  await click(`${card} .state.prmove .q a.plnk`);
 
   await ctx.waitFor(`window.peix.state().current === '${ledger.id}'`, {
-    what: 'the card’s chat opened by a mark’s link',
+    what: 'the card’s chat opened by the line’s link',
   });
 
-  await ctx.waitFor(`(window.__opened || []).includes(${JSON.stringify(out.card.pips[0])})`, { what: 'and its PR' });
+  await ctx.waitFor(`(window.__opened || []).includes(${JSON.stringify(out.card)})`, { what: 'and its PR' });
 
-  ctx.assert.equal(
-    await run(`document.querySelector('#tv').hidden`),
-    true,
-    'a mark’s link is the PR, not the timeline the mark opens',
-  );
-
-  // ---- the header's move chip
-  await run(`window.__opened = []`);
-  out.head = await run(`document.querySelector('#shead .hmove .q a.plnk')?.getAttribute('href')`);
-  ctx.assert.ok(out.head, 'the header’s move chip names its PR as a link');
-  await click('#shead .hmove .q a.plnk');
-  ctx.assert.deepEqual(await opened(), [out.head], 'which opens the PR');
-  ctx.assert.equal(await run(`document.querySelector('#tv').hidden`), true, 'and not the timeline, as the chip does');
+  ctx.assert.equal(await run(`document.querySelector('#tv').hidden`), true, 'the link is the PR, not the timeline');
 
   // ---- the transcript: a short reference to a PR the chat holds
   await ctx.waitFor(`document.querySelectorAll('#log .msg').length > 4`, { what: 'the transcript' });

@@ -167,7 +167,7 @@ function snoozeRows(session) {
       .slice(0, 2)
       .map(pr => ({
         t: `Until ${short(pr)} comes round to you`,
-        sub: 'your move on it brings it back',
+        sub: 'a word or a push after yours brings it back',
         fn: () => snoozeIt(session, { on: 'pr', pr: pr.url }),
       })),
     ...prs

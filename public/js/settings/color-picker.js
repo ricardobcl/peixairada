@@ -375,20 +375,32 @@ $('#sessions').addEventListener('click', event => {
 
   const mv = event.altKey && event.target.closest('.prmove');
 
-  if (mv) {
+  if (mv && ROUND_STEPS.includes(mv.dataset.step)) {
     event.stopPropagation();
     letGo(state.sessions.get(card.dataset.id), mv);
     return;
   } // ⌥ on "your move": this round let go
 
-  // the move line, or a PR's mark beside it: the chat, its timeline on that PR, at the move (2026-10-17)
-  const pm = event.target.closest('.prmove, .prpips .pp[data-url]');
+  // the line of what its PRs need: the chat, its timeline on that PR, at the move (2026-10-17) — or, for a step with no
+  // move (a fix, a merge) and for a count under the line, the properties at that step (2026-12-14)
+  const pm = event.target.closest('.prmove, .prpips .stc[data-step]');
   const cs = pm && state.sessions.get(card.dataset.id);
+  const moved = pm?.classList.contains('prmove') && cs && moveOf(cs, pm.dataset.step);
+
+  if (moved) {
+    event.stopPropagation();
+    openSession(cs.id);
+    tvOpenOn(cs, moved.url);
+    return;
+  }
 
   if (pm && cs) {
     event.stopPropagation();
-    openSession(cs.id);
-    tvOpenOn(cs, pm.dataset.url || movedPrs(cs)[0]?.url);
+
+    openSession(cs.id).then(() => {
+      if (state.current === cs.id) prsShow(state.sessions.get(cs.id) || cs, pm.dataset.step);
+    });
+
     return;
   }
 

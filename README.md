@@ -71,12 +71,15 @@ GitHub's colours, with nothing to set up but `gh`. A chat is named after its PR 
 
 <img src="docs/shots/clip-prs.webp" alt="A question answered, Claude opens a draft PR, and its chip comes in on the card and in the header while the chat takes the PR's title">
 
-## ✅ Whose move it is
+## ✅ What each PR needs
 
-Each PR says its state, its CI and **whose move it is**: a review, a comment or a push on a PR you wrote or reviewed
-puts *your move* on its chat — and brings a ticked chat back. A PR lives on the chat that opened it or works on it:
-a chat that only names it wears a hollow square, and is left alone. The PR's row shows the round: who moved, since
-when, and whether you've answered. Nothing to do yet? ⌥-click *your move* to let the round go; the next move tells you.
+Each PR says its **next step**: *reply* when someone wrote or pushed after your last word or a review thread waits on
+you, *fix* when its checks fail or it conflicts, *review* when yours is asked, *merge* when it is approved and green —
+else it waits. A reply or a review puts its word on the chat and brings a ticked chat back; a card counts the rest
+(*2 reply · 1 fix · 1 merge*) and the properties list them by step, a stack as one block, **Merge…** typing
+`gh pr merge` into the chat's shell for you to run. A PR lives on the chat that opened it or works on it: a chat that
+only names it wears a hollow square, and is left alone. Nothing to do yet? ⌥-click *reply* to let the round go; the
+next move tells you.
 
 <img src="docs/shots/clip-pr-status.webp" alt="The PR rows under the header: a PR at your move and a draft whose CI goes from failing to passed; ⌥-click lets the round go">
 

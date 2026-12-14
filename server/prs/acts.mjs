@@ -428,7 +428,10 @@ export function notifyPr(url, turn, chats) {
   if (!session || indexing) return;
 
   const sum = summary(session);
-  const heading = `Your move · ${session.prs.find(pr => pr.url === url)?.label || url}`;
+  const held = session.prs.find(pr => pr.url === url);
+
+  // the step's word, as the card says it (2026-12-14; "Your move" before): yours to reply to, another's to review
+  const heading = `${(held?.step?.k || (turn.mine ? 'reply' : 'review')) === 'review' ? 'Review' : 'Reply'} · ${held?.label || url}`;
 
   const evt = {
     kind: 'pr',

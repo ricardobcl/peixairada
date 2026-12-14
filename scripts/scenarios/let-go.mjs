@@ -102,7 +102,7 @@ export default async function (ctx) {
     const tag = sel =>
       ctx
         .evaluate(
-          `(t => t && JSON.stringify({ alt: document.documentElement.hasAttribute('data-alt'), bg: getComputedStyle(t).backgroundColor, ic: getComputedStyle(t.querySelector('.ic')).display,
+          `(t => t && JSON.stringify({ alt: document.documentElement.hasAttribute('data-alt'), bg: getComputedStyle(t).backgroundColor, ic: getComputedStyle(t.querySelector('.sti')).display,
       x: getComputedStyle(t, '::before').content, red: (p => { p.style.color = 'var(--needs)'; t.append(p); const c = getComputedStyle(p).color; p.remove(); return c; })(document.createElement('i')) }))(document.querySelector(${JSON.stringify(sel)}))`,
         )
         .then(JSON.parse);
@@ -126,7 +126,7 @@ export default async function (ctx) {
 
     ctx.assert.match(
       await ctx.evaluate(`document.querySelector('#rpop .rpf').textContent`),
-      /click “your move” or a PR’s mark: its timeline, at the move \(⌥⌘J\) · ⌥-click: let every round go/,
+      /a reply or a review: its timeline, at the move \(⌥⌘J\) · a count: the PRs at that step · ⌥-click a reply: let every round go/,
       'the line says so',
     );
 
@@ -216,7 +216,7 @@ export default async function (ctx) {
 
     ctx.assert.deepEqual(
       out.alerts.map(alert => [alert.kind, alert.heading, alert.sessionId]),
-      [['pr', 'Your move · repo-a#12', two.id]],
+      [['pr', 'Review · repo-a#12', two.id]],
       'one alert',
     );
 
@@ -258,7 +258,7 @@ export default async function (ctx) {
     await ctx.waitFor(`document.querySelector('#ctxm').open`, { what: "the card's menu" });
 
     await ctx.evaluate(
-      `[...document.querySelectorAll('#ctxm button')].find(b => b.textContent === 'Let this round of your move go').click()`,
+      `[...document.querySelectorAll('#ctxm button')].find(b => b.firstChild.textContent === 'Let its PRs’ round go').click()`,
     );
 
     await ctx.waitFor(`!${card}.querySelector('.state.prmove')`, { what: 'let go from the menu' });
