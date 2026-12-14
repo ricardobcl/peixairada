@@ -732,7 +732,7 @@ function renderTabs(session, place = placeOf(session)) {
           ? tab(
               key,
               termLive(session) ? 'claude' : 'chat',
-              `${termLive(session) ? 'The claude session' : 'The rendered chat'} · ⌥⌘C`,
+              `${termLive(session) ? 'The claude session' : 'The rendered chat'} · ⌥⌘C · it has no ×: the chat’s tab stays, ✓ Done ends the chat`,
               '',
               ICON.claude,
             )

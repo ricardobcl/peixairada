@@ -92,8 +92,9 @@
 .grp.on .ptab.on > .ic.st {
   fill: none;
 }
-/* A tab's × is its mark's place under the pointer, not a glyph at its end; a strip short of room folds the tabs
-     behind the one in front to their marks, the name in the tooltip. */
+/* A tab's × is its mark's place under the pointer, not a glyph at its end — but the tab in front's, which stands at its
+     right at rest (2026-12-14); a strip short of room folds the tabs behind the one in front to their marks, the name in
+     the tooltip, and the × is over the mark there too under the pointer. */
 .ptab > .x {
   position: absolute;
   left: 9px;
@@ -111,8 +112,19 @@
   opacity: 1;
   background: var(--ctl-hi);
 }
-.ptab:hover:has(> .x) > .ic {
+.ptab:not(.on):hover:has(> .x) > .ic {
   opacity: 0;
+}
+.ptab.on > .x {
+  position: static;
+  translate: none;
+  margin: 0 -5px 0 -2px;
+  opacity: 1;
+  background: none;
+  color: var(--muted);
+}
+.ptab.on > .x:hover {
+  background: var(--ctl-hi);
 }
 .ptab > .x:hover {
   color: var(--needs);
@@ -124,12 +136,10 @@
     padding-inline: 6px;
   }
   .ptab:not(.on) > .x {
-    display: none;
+    left: 50%;
+    translate: -50% -50%;
   }
-  .ptab:not(.on):hover > .ic {
-    opacity: 0.75;
-  }
-} /* a tab that is its mark alone is chosen by it, never closed: ⌥⌘W */
+}
 /* The tabs scroll (2026-10-30, Safari's strip): more than it holds, they run on past its ends in a box of their own
      (.ptrack, the half's ⋯ outside it) — a sideways swipe moves it, a wheel turned over it too (tabsWheel) —, an end
      with more past it fading out (trackEdges, .ofl .ofr). The tab in front is never what gives way: a page's address
