@@ -1,12 +1,11 @@
 #!/bin/sh
-# Static checks, fifteen seconds: every script parses, the code is linted (ESLint, the page's script whole) and formatted
-# (Prettier), the page's inline script compiles, the tests keep to a state and temp dirs of their own and name every route
-# (scripts/check-tests.mjs), the shell scripts parse, the app's Swift type-checks against the deployment target build.sh
-# uses, with the shell's probe too, and the WebKit check's against this Mac. `npm run check`. No network, no server.
+# Static checks, ten seconds: the code is linted (ESLint, which parses every script it lints: no `node --check` of its
+# own) and formatted (Prettier), the page's inline script compiles, the tests keep to a state and temp dirs of their own
+# and name every route (scripts/check-tests.mjs), the shell scripts parse, the app's Swift type-checks against the
+# deployment target build.sh uses, with the shell's probe too, and the WebKit check's against this Mac. `npm run check`.
+# No network, no server.
 set -eu
 cd "$(dirname "$0")/.."
-echo "› node --check"
-for f in server.mjs server/*.mjs server/*/*.mjs lib/*.mjs scripts/*.mjs scripts/fakes/*.mjs scripts/readme/*.mjs scripts/scenarios/*.mjs scripts/shell-checks/*.mjs test/*.mjs; do [ -f "$f" ] && node --check "$f"; done
 # The nearest node_modules up the folders, as Node finds it: a worktree inside the repo has none of its own (2026-10-14).
 NM=$PWD; while [ ! -d "$NM/node_modules" ] && [ "$NM" != / ]; do NM=$(dirname "$NM"); done; NM="$NM/node_modules"
 # The code as one hand wrote it (2026-11-25): ESLint's recommended rules, the page's script linted as it runs, and
