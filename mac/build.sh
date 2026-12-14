@@ -157,11 +157,16 @@ if [ "${1:-build}" = install ]; then
   osascript -e 'quit app "peixAIrada"' 2>/dev/null || true
   for _ in 1 2 3 4 5 6 7 8 9 10; do pgrep -xq peixAIrada || break; sleep 0.5; done   # the copy must not land on a running app (a fixed second did not always cover the quit)
   if pgrep -xq peixAIrada; then echo "peixAIrada is still running after 5 s — quit it and run this again (nothing was replaced)" >&2; exit 1; fi
+  # another icon than the app there has (one from before Assets.car has none): the Dock is told, below
+  NEW_ICON=
+  [ ! -d /Applications/peixAIrada.app ] ||
+    cmp -s /Applications/peixAIrada.app/Contents/Resources/Assets.car "$APP/Contents/Resources/Assets.car" || NEW_ICON=1
   rm -rf /Applications/peixAIrada.app
   cp -R "$APP" /Applications/
   # notifications are tied to the bundle's identity, so register the installed copy explicitly
   /System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister \
     -f /Applications/peixAIrada.app 2>/dev/null || true
+  [ -z "$NEW_ICON" ] || "$DIR/icon/dock.sh" || echo "  the Dock may show the old icon until mac/icon/dock.sh is run" >&2
   open /Applications/peixAIrada.app
   echo "installed → /Applications/peixAIrada.app"
 else

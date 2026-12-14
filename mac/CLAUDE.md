@@ -21,6 +21,8 @@ server/update.mjs, build.sh's `SOURCE`).
   `icon.json`, an SVG a layer), and actool needs the whole Xcode, so build.sh only copies `Assets.car` and
   `AppIcon.icns`. The script also writes the tab's icon and `docs/icon.png`. The page's `#logo` and the menu bar's fish
   (`fishFace`) are the same one drawn by hand: change all three. → `npm run check` compares `AppIcon.sha256` with the source.
+* **The Dock never looks for a new icon by itself** (`icon/dock.sh`): an install that changes `Assets.car` deletes the
+  Dock's own picture cache and restarts the Dock, once, and only with the app in the Dock. → `test/dock-icon.test.mjs`
 * **What the split holds to**: top-level code in `main.swift` alone, and its globals stay there — initialised in order as
   it runs, where another file's are lazy; an extension holds no stored property, so the class's are all in
   `AppDelegate.swift`; a member another file calls is internal, never `private`. build.sh, check.sh and shell.mjs take
