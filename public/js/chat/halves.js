@@ -21,6 +21,9 @@ function applySplit() {
   $('#groups').classList.toggle('stack', stack && zoomedGroup === null); // one half showing is laid out as a column, whichever it is
   $('#groups').classList.toggle('zoomed', zoomedGroup !== null);
   $('#groups').classList.toggle('tiled', !!tree);
+  const open = state.sessions.get(state.current);
+
+  if (open && $('#shead').dataset.lay !== headLay(open)) renderHead(open); // the header's ＋ and layout follow it
 
   if (tree) {
     tileLayout(zoomedGroup !== null ? { g: zoomedGroup } : tree);

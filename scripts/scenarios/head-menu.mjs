@@ -1,7 +1,7 @@
 // The chat header's ··· (2026-09-24). What this checks: the header row holds the title, the PR chips, its own few
-// controls (2026-12-14: Done) and ···; ··· opens a menu of the other actions, right-aligned, with the buttons' own ids;
-// a toggle leaves it up with its new state; Esc, a click elsewhere and an action close it; a hotkey is not swallowed by
-// it.
+// controls (2026-12-14: ＋, Done, the properties' switch) and ···; ··· opens a menu of the other actions,
+// right-aligned, with the buttons' own ids; a toggle leaves it up with its new state; Esc, a click elsewhere and an
+// action close it; a hotkey is not swallowed by it.
 export const meta = { server: true, fixture: 'auto' };
 
 export default async function (ctx) {
@@ -23,7 +23,7 @@ export default async function (ctx) {
 
   ctx.assert.deepEqual(
     out.row.buttons,
-    ['prToggle', 'doneBtn', 'moreBtn', 'propsBtn'],
+    ['prToggle', 'plusBtn', 'doneBtn', 'moreBtn', 'propsBtn'],
     "the PRs, the row's controls and ··· are its buttons (keeping the Mac awake is the status bar's, 2026-10-09)",
   );
 

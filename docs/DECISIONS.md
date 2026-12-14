@@ -249,9 +249,9 @@ the repo.
 
 ## Standing decisions
 
-- (2026-12-14) Fixed controls stand in the chat header's row, alike in every state: ✓ Done (*Bring back* when done,
-  greyed at work; no key), ···, and last the properties' switch (⌥⌘F) over their column (in a narrow window, it lays
-  them over the chat). This reverses 2026-09-24 (all under ···).
+- (2026-12-14) Fixed controls stand in the chat header's row, alike in every state: ＋ (each kind of tab with its key)
+  while the column is one pane, ✓ Done (*Bring back* when done, greyed at work; no key), ···, and last the properties'
+  switch (⌥⌘F), over them or, narrow, laying them over the chat. This reverses 2026-09-24 (all under ···).
 - (2026-12-14) Space is experimental and says so: its switch is on the rail, over the list's, marked by a flask and in
   its name; Settings › Space's switch and ⌥⌘X stay.
 - (2026-12-14) The people on the chats' PRs are faces in the status bar (gone for a day, with what the rail and the
@@ -296,7 +296,7 @@ the repo.
 - (2026-12-14) Who wrote last in a review thread is asked in a look of its own, only for a PR of yours with threads
   open that GitHub updated since: ten points for twenty PRs, where the rest of a look costs one.
 - (2026-12-14) A chat is titled by its own PR while it has one or two; with three or more of its own it keeps its own
-  title (yours, Claude's): the first of a stack of fifteen said nothing of the work.
+  title (yours, Claude's).
 - (2026-12-14) A reply of Claude's naming three PRs the chat never touched is a listing: heard, on no card. A list you
   paste is yours.
 - (2026-12-14) The Pinned section's head reads as a lane's (count by the name, then a tally that gives way, Clear done

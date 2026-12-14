@@ -1,7 +1,7 @@
 // ---- the header's own controls (2026-12-14) ---------------------------------------------------------------------------
 // Every action of the open chat lived under ··· from 2026-09-24; since 2026-12-14 a few fixed ones stand in the row,
-// between its news and ···, in the same order whatever the chat's state: ✓ Done; and after ···, last, the properties'
-// switch, over their column. Borderless icons as ··· is; Done alone carries its word while the row has room. In the app
+// between its news and ···, in the same order whatever the chat's state: ＋ a new tab while the column is one pane,
+// ✓ Done; and after ···, last, the properties' switch, over their column. Borderless icons as ··· is; Done alone carries its word while the row has room. In the app
 // the header's bare ground is the title bar (BAR_BARE): each control is a button, so it takes its own press.
 
 /** Why the chat cannot be ticked: at work — a turn, or a question to you — or nothing to tick yet; '' when it can. */
@@ -33,6 +33,88 @@ function doneCtl(session) {
 
   return `<button type="button" class="hctl hdone${why ? ' off' : ''}" id="doneBtn"${why ? ' aria-disabled="true"' : ''} title="${esc(tip)}">${ICON.tick}${ICON.forget}<span class="hw">Done</span></button>`;
 }
+
+// ---- ＋, a new tab (2026-12-14): one short list of every kind the chat can open ----------------------------------------
+// In the header while the column is one pane; split, each pane's strip is where a tab is added. The list is #ctxm's (a
+// small non-modal dialog, so in the app it shows over a page of the pane), each kind with its key: the + is where a
+// pointer meets ⌥⌘T. A strip's own + can open the same list for its pane (`group`).
+const CHEV = '<svg class="ic st chev" viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 6.5 8 10l3.5-3.5"/></svg>';
+
+/** The kinds of tab the chat can open where it runs — a browser has no page, PR or VS Code Web tab (inApp) —, each with
+ *  its key, then a zsh in a new pane beside or below. `group`: a pane's own +, whose new tab is that pane's; none, each
+ *  row is its key's own path. Rows for ctxShow. */
+function newTabRows(session, group = null) {
+  const here = group !== null;
+
+  const at = fn => () => {
+    if (here) focusGroup(group);
+    fn();
+  };
+
+  const zsh = shellLive(session);
+  const sh = shName();
+  const ed = inApp || onVim();
+  const gh = inApp && (!!session.prs?.length || !!(session.cwd && state.repos[session.cwd]));
+
+  return [
+    { head: here ? 'A new tab in this pane' : 'A new tab' },
+    ...(session.cwd
+      ? [
+          {
+            t: zsh ? `Another ${sh}` : `A ${sh}`,
+            ic: ICON.term,
+            k: here ? '⌥⌘⇧T' : zsh ? '⌘T' : '⌥⌘T',
+            fn: at(() => (here ? startShell(session, true, 'here') : zsh ? startShell(session, true) : hotShell())),
+          },
+          { t: 'Changes', ic: ICON.diff, k: '⌥⌘D', fn: at(hotDiff) },
+        ]
+      : []),
+    { t: 'Timeline', ic: ICON.timeline, k: '⌥⌘J', fn: at(hotTimeline) },
+    ...(ed && session.cwd
+      ? [{ t: inEdName(), ic: onVim() ? ICON.vim : ICON.vscode, k: '⌥⌘E', fn: at(hotVsCode) }]
+      : []),
+    ...(gh
+      ? [{ t: session.prs?.length ? 'Its PR on GitHub' : 'Its repo on GitHub', ic: ICON.pr, k: '⌥⌘G', fn: at(hotGh) }]
+      : []),
+    ...(inApp
+      ? [{ t: 'A web page', ic: ICON.globe, k: '⌘T', fn: at(() => openBlank(session, here ? 'here' : undefined)) }]
+      : []),
+    ...(session.cwd
+      ? [
+          { hr: true },
+          { t: `A ${sh} in a new pane beside`, ic: ICON.side, k: '⌘D', fn: at(() => hotSplitTile('row')) },
+          { t: `A ${sh} in a new pane below`, ic: ICON.over, k: '⇧⌘D', fn: at(() => hotSplitTile('col')) },
+        ]
+      : []),
+  ];
+}
+
+/** The list under `anchor`, its right edge at the anchor's: the header's ＋, or a strip's (with its pane's `group`). */
+function newTabMenu(session, anchor, group = null) {
+  ctxUnder(newTabRows(session, group), anchor, 'plus');
+}
+
+/** A list of ctxShow's under a control, its right edge at the control's (kept in the window). */
+function ctxUnder(rows, anchor, from) {
+  const box = anchor.getBoundingClientRect();
+  const menu = $('#ctxm');
+
+  ctxShow(rows, box.left, box.bottom + 4, from);
+  menu.style.left = `${Math.max(8, Math.round(box.right - menu.offsetWidth))}px`;
+}
+
+/** Whether a press on a control whose list `from` it was would only shut it: the press's pointerdown did already. */
+const ctxJustShut = from => $('#ctxm')._from === from && performance.now() - ($('#ctxm')._shut || 0) < 400;
+
+/** What the row's controls show of the column's layout; the header is drawn again when a split or a turn changes it
+ *  (applySplit, which every one goes through). */
+const headLay = session => String(isSplit(session));
+
+/** ＋ in the row: one pane only — split, the strips add their own tabs. */
+const plusCtl = session =>
+  isSplit(session)
+    ? ''
+    : `<button type="button" class="hctl hplus" id="plusBtn" aria-haspopup="menu" aria-label="A new tab" title="A new tab — a ${shName()}, the changes, the timeline${inApp ? ', the editor, its PR, a page' : onVim() ? ', vim' : ''}; or a ${shName()} in a new pane beside or below">${ICON.plus}${CHEV}</button>`;
 
 // ---- the properties' switch (2026-12-14; the rail's foot had it, the window's other corner) -------------------------
 // Last in the row, beside the column it shows and hides, pressed while it shows. The column gives way to the chat
@@ -134,6 +216,13 @@ function wireHeadCtls(session) {
   const props = $('#propsBtn');
 
   if (props) props.onclick = propsToggle;
+  const plus = $('#plusBtn');
+
+  if (plus) {
+    plus.onclick = () => {
+      if (!ctxJustShut('plus')) newTabMenu(state.sessions.get(session.id) || session, plus);
+    };
+  }
 
   const done = /** @type {HTMLButtonElement} */ ($('#doneBtn'));
 

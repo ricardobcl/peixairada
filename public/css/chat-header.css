@@ -224,6 +224,16 @@
   width: 15px;
   height: 15px;
 }
+/* ＋ and the layout open a list: a small chevron says so, at rest (a split button's arrow, never hidden) */
+.shead .hctl .ic.chev {
+  width: 9px;
+  height: 9px;
+  margin-left: -3px;
+}
+.shead .hctl:is(.hplus, .hlay) {
+  gap: 4px;
+  padding: 0 5px;
+}
 .shead .hctl .ic:is(.st, .tk) {
   fill: none;
   stroke: currentColor;
@@ -467,6 +477,61 @@
 }
 #ctxm.wide {
   max-width: 380px;
+}
+/* a row with a glyph before it and its key at the right (2026-12-14: the header's ＋ and layout lists); a quiet head
+     over a group of rows; a line of words */
+#ctxm button.ik {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+#ctxm .cx {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#ctxm .cgl {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 16px;
+  color: var(--muted);
+}
+#ctxm .cgl .ic {
+  width: 15px;
+  height: 15px;
+}
+#ctxm .cgl .ic.st {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+#ctxm .ckk {
+  flex: none;
+  margin-left: auto;
+  padding-left: 18px;
+  font-size: var(--fs-xs);
+  color: var(--muted);
+}
+#ctxm .chd {
+  padding: 7px 9px 3px;
+  font-size: var(--fs-2xs);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+#ctxm .chd:first-child {
+  padding-top: 4px;
+}
+#ctxm .cinfo {
+  max-width: 260px;
+  margin: 2px 9px 5px;
+  font-size: var(--fs-xs);
+  line-height: 1.4;
+  color: var(--muted);
 }
 #hmenu .hmi .ic {
   width: 15px;

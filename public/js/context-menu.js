@@ -438,13 +438,21 @@ document.addEventListener('contextmenu', event => {
   ctxShow(rows, event.clientX, event.clientY, 'ctx', !!target.closest('#sbar')); // the bar's menu ends at the pointer, above it
 });
 
-// The menu's rows at a point — or ending at it, `above` (a control at the window's foot) — and from what (`m._from`):
-// a row with `on` is a choice, ticked when on; `mark` and `n` a mark before it and a count after.
-// `sub` a second line — where a PR's branch is, why a row is `off` (disabled) — 2026-10-13
-const ctxRow = (row, index) =>
-  row.hr
-    ? '<hr>'
-    : `<button type="button" data-i="${index}"${row.warn || row.sub ? ` class="${row.warn ? 'warn' : ''}${row.warn && row.sub ? ' ' : ''}${row.sub ? 'two' : ''}"` : ''}${row.off ? ' disabled' : ''}${'on' in row ? ` role="${row.check ? 'menuitemcheckbox' : 'menuitemradio'}" aria-checked="${!!row.on}"` : ''}${row.tip ? ` title="${esc(row.tip)}"` : ''}>${row.mark ? `<i class="cmk ${row.mark}"></i>` : ''}${row.sub ? `<span class="ct">${row.key ? `<kbd class="ck">${row.key}</kbd>` : ''}${esc(row.t)}</span>` : `${row.key ? `<kbd class="ck">${row.key}</kbd>` : ''}${esc(row.t)}`}${row.n != null ? `<span class="cn">${esc(String(row.n))}</span>` : ''}${row.sub ? `<span class="csub">${esc(row.sub)}</span>` : ''}</button>`;
+// The menu's rows at a point — or ending at it, `above` (a control at the window's foot) — and from what (`m._from`,
+// and data-from for its look): a row with `on` is a choice, ticked when on; `mark` and `n` a mark before it and a
+// count after. `sub` a second line — where a PR's branch is, why a row is `off` (disabled) — 2026-10-13. `ic` a glyph
+// before it and `k` its key at the right (2026-12-14, the header's ＋ and layout lists); `head` a quiet head over the
+// rows after it, `info` a line of words.
+const ctxRow = (row, index) => {
+  if (row.hr) return '<hr>';
+  if (row.head) return `<div class="chd" role="presentation">${esc(row.head)}</div>`;
+  if (row.info) return `<p class="cinfo">${esc(row.info)}</p>`;
+
+  const cls = [row.warn && 'warn', row.sub && 'two', (row.ic || row.k) && !row.sub && 'ik'].filter(Boolean).join(' ');
+  const words = `${row.key ? `<kbd class="ck">${row.key}</kbd>` : ''}${esc(row.t)}`;
+
+  return `<button type="button" data-i="${index}"${cls ? ` class="${cls}"` : ''}${row.off ? ' disabled' : ''}${'on' in row ? ` role="${row.check ? 'menuitemcheckbox' : 'menuitemradio'}" aria-checked="${!!row.on}"` : ''}${row.tip ? ` title="${esc(row.tip)}"` : ''}>${row.mark ? `<i class="cmk ${row.mark}"></i>` : ''}${row.ic ? `<span class="cgl">${row.ic}</span>` : ''}${row.sub ? `<span class="ct">${words}</span>` : row.ic || row.k ? `<span class="cx">${words}</span>` : words}${row.n != null ? `<span class="cn">${esc(String(row.n))}</span>` : ''}${row.k ? `<span class="ckk">${esc(row.k)}</span>` : ''}${row.sub ? `<span class="csub">${esc(row.sub)}</span>` : ''}</button>`;
+};
 
 function ctxShow(rows, left, top, from, above = false) {
   const menu = $('#ctxm');
@@ -463,6 +471,7 @@ function ctxShow(rows, left, top, from, above = false) {
 
   menu._rows = rows;
   menu._from = from;
+  menu.dataset.from = from;
   menu._at = [left, top, above];
   if (!menu.open) menu.show();
 
