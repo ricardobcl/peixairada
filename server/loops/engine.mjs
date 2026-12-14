@@ -28,6 +28,7 @@ import {
   whenWords,
 } from './model.mjs';
 import { cleanOver, goalSaid, goalTick, stillAsks, templates } from './goals/engine.mjs';
+import { handTick } from './goals/handover.mjs';
 import { addRun, allRuns, hiddenRun, loadStore, markOf, patchRun, runsOf, saveStore, store } from './store.mjs';
 import { staleSweep } from './sweep.mjs';
 import { runClaude, runCommand } from './work.mjs';
@@ -339,6 +340,7 @@ export function loopsTick(now = Date.now()) {
   }
 
   changed = cleanOver(now) || changed;
+  handTick();
 
   for (const loop of boardLoops()) {
     if (loop.do === 'goal') {
@@ -457,6 +459,7 @@ export function loopsSummary(now = Date.now()) {
     open: out.map(runSaid),
     tries: (store.runs[TRY] || []).slice(-5).map(runSaid),
     offers: Object.entries(store.offers).map(([id, offer]) => ({ id, ...offer })),
+    handing: Object.keys(store.handing), // the chats a loop takes as their turn ends
     at: new Date(now).toISOString(),
   };
 }

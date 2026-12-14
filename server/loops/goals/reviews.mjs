@@ -3,11 +3,24 @@
 import { SCRATCH_DIR } from '../../env.mjs';
 import { queuePr } from '../../prs/status.mjs';
 import { checkoutHere } from './folder.mjs';
-import { addDrops, addItem, clearWork, itemByKey, patchItem, queueRound, workDir } from './items.mjs';
-import { prParts } from './kinds.mjs';
+import { boardLoops } from '../engine.mjs';
+import { addDrops, addItem, clearWork, goalOf, itemByKey, patchItem, queueRound, workDir } from './items.mjs';
+import { prParts, reviews } from './kinds.mjs';
 import { ghJson, prItem, prSoon, repoPrs, sawOf, watchPr } from './prs.mjs';
 import { firstTell, newsTell, postReview, reviewAsk, reviewNote, REVIEW_SCHEMA } from './review.mjs';
 import { slackLook } from './slack.mjs';
+
+/** The loop that reviews a PR already, but for `butId`: one chat a PR, whichever loop found it first. One that is off
+ *  holds it only while it asks. */
+export const reviewerOf = (url, butId = '') =>
+  boardLoops().find(
+    loop =>
+      loop.id !== butId &&
+      reviews(loop) &&
+      goalOf(loop.id).items.some(
+        item => item.url === url && !item.left && item.state !== 'done' && (loop.on !== false || item.state === 'ask'),
+      ),
+  );
 
 /** What became of the last question, for the round after it. */
 const sinceTell = item => (item.data?.since ? `${item.data.since}\n\n` : '');
@@ -143,14 +156,14 @@ export const onePr = {
   },
 };
 
-/** PRs found, taken up: a draft waits till it is up for review, one known already is as it was. */
+/** PRs found, taken up: a draft waits till it is up for review, one known already is as it was, another loop's is its. */
 function takeFound(loop, found) {
   let count = 0;
 
   for (const pr of found) {
     const url = prParts(pr.url)?.url;
 
-    if (!url || itemByKey(loop.id, url)) continue;
+    if (!url || itemByKey(loop.id, url) || reviewerOf(url, loop.id)) continue;
     const fields = { sub: pr.title || '', author: pr.author?.login || '' };
 
     if (pr.isDraft) {

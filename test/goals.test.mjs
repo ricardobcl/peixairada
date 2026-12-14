@@ -5,10 +5,11 @@
 // chased; an error channel; a repo's environment branches.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawn } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { startTestServer, tmpDir, waitFor } from '../lib/testserver.mjs';
+import { makeFixture } from '../scripts/fixture.mjs';
 
 const tmp = tmpDir('peix-goals-');
 
@@ -17,7 +18,8 @@ process.env.CLAUDE_DIR = join(tmp, 'claude');
 process.env.USAGE = 'off';
 process.env.NOTIFY = 'off';
 
-const { cleanLoop, cleanLoops, cronWords, newsOf, roundArgs, roundEnv, TEMPLATES } = await import('../server.mjs');
+const { cleanLoop, cleanLoops, cronWords, newsOf, reviewIn, roundArgs, roundEnv, TEMPLATES } =
+  await import('../server.mjs');
 
 const FAKE = join(import.meta.dirname, '..', 'scripts', 'fakes', 'fakeloop.mjs');
 const PR = 'https://github.com/acme/widgets/pull/12';
@@ -515,6 +517,43 @@ test('a repo: every open PR but yours, a draft once it is up, two rounds at a ti
   }
 });
 
+test('a PR one loop reviews is no other’s: a repo’s loop passes it by, and naming it again is refused', async () => {
+  const bd = await board({
+    prs: { 'acme/widgets#1': pr({ title: 'One' }), 'acme/widgets#2': pr({ title: 'Two' }) },
+    plan: [{ match: '^Review https', answer: { state: 'wait', said: 'Nothing to post.' } }],
+  });
+
+  const onePr = number => ({ do: 'goal', goal: 'pr', args: { url: `https://github.com/acme/widgets/pull/${number}` } });
+
+  try {
+    const { id } = (await bd.srv.post('api/loops', { loop: onePr(1) })).body.loop;
+
+    await bd.inState(id, 'wait');
+
+    const repo = (
+      await bd.srv.post('api/loops', { loop: { do: 'goal', goal: 'repo', args: { repo: 'acme/widgets' } } })
+    ).body.loop;
+
+    await bd.inState(repo.id, 'wait');
+
+    assert.deepEqual(
+      (await bd.items(repo.id)).map(item => item.title),
+      ['widgets#2'],
+    );
+
+    const again = await bd.srv.post('api/loops', { loop: onePr(2) });
+
+    assert.equal(again.status, 409);
+    assert.match(again.body.error, /^widgets#2 is widgets, every open PR’s already$/);
+    assert.equal((await bd.send(`api/loops/${id}`, 'DELETE')).status, 200);
+
+    await bd.srv.post(`api/loops/${repo.id}/look`);
+    await bd.inState(repo.id, 'wait', item => item.title === 'widgets#1');
+  } finally {
+    await bd.srv.stop();
+  }
+});
+
 test('Slack: PRs people send, questions they ask answered with your words, and a review chased', async () => {
   const bd = await board({
     prs: {
@@ -933,6 +972,57 @@ test('a chat handed over: the loop goes on in it, off the list; one PR is one lo
     assert.equal((await bd.srv.post('api/loops/handover', { session: id, url: PR })).status, 409);
     assert.equal((await bd.srv.post('api/loops/handover', { session: 'nope', url: PR })).status, 404);
   } finally {
+    await bd.srv.stop();
+  }
+});
+
+test('a chat begun to review a PR says so; one at work is handed over as its turn ends, or kept after all', async () => {
+  assert.equal(reviewIn(`review ${PR}/files please`), PR);
+  assert.equal(reviewIn(`<command-name>/pr-review</command-name><command-args>${PR}</command-args>`), PR);
+  assert.equal(reviewIn(`look at ${PR}`), null);
+  assert.equal(reviewIn(`review ${PR} and https://github.com/acme/widgets/pull/13`), null, 'which one?');
+
+  const dir = tmpDir('peix-goal-busy-');
+  const cwd = realpathSync(tmpDir('peix-goal-cwd-'));
+  const claude = spawn('sleep', ['60']);
+  const registry = join(dir, 'claude', 'sessions', `${claude.pid}.json`);
+
+  const { chats } = makeFixture(join(dir, 'claude'), [
+    { cwd, prompt: `Review ${PR}`, reply: 'Reading it.', at: new Date(), live: { pid: claude.pid, status: 'busy' } },
+  ]);
+
+  const { id } = chats[0];
+  const bd = await board({ dir, keep: true, prs: { 'acme/widgets#12': pr() } });
+  const chat = async () => (await bd.srv.api('api/sessions')).body.sessions.find(one => one.id === id);
+  const handing = async () => (await bd.srv.api('api/loops')).body.handing;
+
+  const busy = status =>
+    writeFileSync(registry, JSON.stringify({ ...JSON.parse(readFileSync(registry, 'utf8')), status }));
+
+  try {
+    assert.equal((await waitFor(async () => (await chat())?.alive && chat(), { what: 'the chat' })).toReview, PR);
+    busy('waiting');
+    await waitFor(async () => (await chat()).status === 'needs-input', { what: 'it asks', timeout: 15_000 });
+    const given = await bd.srv.post('api/loops/handover', { session: id, url: PR });
+
+    assert.equal(given.body.waits, true, JSON.stringify(given.body));
+    assert.deepEqual(await handing(), [id]);
+    assert.equal((await bd.send(`api/loops/handover/${id}`, 'DELETE', {})).status, 200);
+    assert.deepEqual(await handing(), [], 'kept after all');
+    await bd.srv.post('api/loops/handover', { session: id, url: PR });
+    busy('idle');
+
+    const loop = await waitFor(async () => (await bd.srv.api('api/loops')).body.loops.find(one => one.goal === 'pr'), {
+      what: 'the loop made once its turn ended',
+      timeout: 15_000,
+    });
+
+    assert.equal(loop.work.items[0].session, id);
+    assert.deepEqual(await handing(), []);
+    assert.equal((await chat()).runOf.shown, false);
+    await waitFor(() => claude.exitCode !== null || claude.signalCode, { what: 'its claude ended' });
+  } finally {
+    claude.kill();
     await bd.srv.stop();
   }
 });

@@ -38,6 +38,8 @@ export const store = {
   once: [],
   /** @type {Record<string, string>} the chats of loops since let go: still off the list, by the loop's name */
   gone: {},
+  /** @type {Record<string, { url: string, effort?: string }>} a chat at work that a loop takes as its turn ends */
+  handing: {},
   loaded: false,
 };
 
@@ -61,6 +63,7 @@ export function loadStore() {
     store.offers = read?.offers && typeof read.offers === 'object' ? read.offers : {};
     store.goals = read?.goals && typeof read.goals === 'object' ? read.goals : {};
     store.gone = read?.gone && typeof read.gone === 'object' ? read.gone : {};
+    store.handing = read?.handing && typeof read.handing === 'object' ? read.handing : {};
     store.once = Array.isArray(read?.once) ? read.once : [];
   } catch (error) {
     if (error.code !== 'ENOENT') console.error(`[peixairada] ${LOOPS_FILE} not read — ${error.message}`);

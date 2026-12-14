@@ -22,6 +22,7 @@ import { cleanLoop, cleanRules, cronWords, inQuiet, nextDue } from '../loops/mod
 import { goalRoutes } from './goals.mjs';
 import { lookNow, stopLoop, tryOne } from '../loops/goals/engine.mjs';
 import { endsItself } from '../loops/goals/kinds.mjs';
+import { reviewerOf } from '../loops/goals/reviews.mjs';
 import { keepDraft } from '../wakes.mjs';
 import { sweepAct } from '../loops/sweep.mjs';
 
@@ -78,6 +79,9 @@ export async function loopRoutes(req, res, url, path) {
     if (error) return json(res, 400, { error });
 
     if (loop.do === 'goal') {
+      const taken = loop.goal === 'pr' && reviewerOf(loop.args.url);
+
+      if (taken) return json(res, 409, { error: `${loop.name} is ${taken.name}’s already` });
       loop.made = new Date().toISOString();
 
       // a time of yours in the quiet hours is one you mean: it runs then, and what it asks waits for their end

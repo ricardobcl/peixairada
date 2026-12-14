@@ -12,6 +12,7 @@ import { PROMPT_COLORS } from '../looks.mjs';
 import { queueNotify } from '../notify.mjs';
 import { notePeer, notePeerQueue, noteSend, noteSent, peerOf, pstr } from '../peers.mjs';
 import { noteActsCalled, noteActsDone } from '../prs/acts.mjs';
+import { reviewIn } from '../loops/goals/kinds.mjs';
 import { noteOpened, noteOpening, notePr, notePrs } from '../prs/mentions.mjs';
 import { tickCleared } from '../registry.mjs';
 import { noteTaskCall, noteTaskEvent, startTask, TASK_NOTE_RE } from '../tasks.mjs';
@@ -385,6 +386,7 @@ export function fold(session, line) {
       const command = COMMAND_RE.exec(raw);
 
       if (command) session.lastCommand = command[1]; // the name a typed skill was called by (below, its folder's line)
+      if (session.firstPrompt == null) session.toReview ??= reviewIn(raw); // begun to review a PR: a loop is offered (2026-12-14)
 
       if (raw.startsWith('[Request interrupted')) {
         pushEntry(session, { role: 'user', kind: 'interrupt', text: raw, ts });

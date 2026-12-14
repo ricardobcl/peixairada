@@ -101,6 +101,7 @@ export function newSession(id, file) {
     compacting: false, // the turn is a /compact you typed: its compact_boundary ends it (fold)
     clearedAt: null, // the time of the /clear this transcript begins with, if it does (tickCleared)
     firstPrompt: null,
+    toReview: null, // the PR its first words ask to have reviewed
     replyText: null,
     away: null, // a handoff's (2026-10-31): your first words, Claude's last reply whole, Claude Code's recap ({text, at})
     startedAt: null, // when a chat with no transcript yet came to be (loadRegistry) — the card's time and place until a first word lands
@@ -329,6 +330,7 @@ export function summary(session, ti = null) {
     doneAt: doneMarks[session.id] || null,
     forGood: forgotten(session),
     removed: isRemoved(session),
+    toReview: session.truncatedHead ? null : session.toReview, // a chat begun to review one PR: a loop is offered (2026-12-14)
     runOf: runOfChat(session.id), // a loop's run (2026-12-14): off the list till it lands as a card or you continue it
     muted: !!mutedChats[session.id], // no banner, sound or count from it, till you unmute it (2026-11-02)
     fav: !!favChats[session.id], // starred in Space (2026-11-18, v11)

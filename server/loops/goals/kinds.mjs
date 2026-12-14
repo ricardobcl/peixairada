@@ -137,6 +137,18 @@ export function prParts(url) {
     : null;
 }
 
+const PR_IN = /https:\/\/github\.com\/[\w.-]+\/[\w.-]+\/pull\/\d+/g;
+
+/** The PRs a text gives the address of, each once. */
+export const prsIn = text => [...new Set(String(text || '').match(PR_IN) || [])];
+
+/** The one PR a prompt asks to have reviewed, or null: "review", and one address. A typed /pr-review is one too. */
+export function reviewIn(text) {
+  const urls = /\breview\b/i.test(text) ? prsIn(text) : [];
+
+  return urls.length === 1 ? urls[0] : null;
+}
+
 /** @returns {Who[]} */
 const cleanWho = list =>
   (Array.isArray(list) ? list : [])

@@ -487,6 +487,7 @@ export function goalSaid(loop) {
 
   return {
     say: loop.say || goalSentence(loop, when),
+    means: goalSentence(loop, when),
     facts: goalFacts(loop, loop.when.cron ? when : ''),
     items: goal.items.map(({ data, saw, next, news, run, ...item }) => ({
       ...item,
