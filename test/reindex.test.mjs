@@ -3,13 +3,25 @@
 // transcript existed are news. Both through a throwaway server and its SSE stream, no browser.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { appendFileSync, writeFileSync } from 'node:fs';
+import { appendFileSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { startTestServer, tmpDir, waitFor } from '../lib/testserver.mjs';
 import { chatLines, defaultFixture, replyLines, slugOf } from '../scripts/fixture.mjs';
 
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
+
+const asLines = lines => lines.map(line => `${JSON.stringify(line)}\n`).join('');
+
+/** 40 KB of lines that say nothing, for the head of a chat: a read that goes back to its last word is still a tail. */
+const filler = id =>
+  asLines(
+    Array.from({ length: 40 }, (_, index) => ({
+      type: 'data-flow-records',
+      sessionId: id,
+      records: `${index}`.padEnd(1000, 'x'),
+    })),
+  );
 
 /** The `alert` events of the stream, as they come — handed back once the stream's snapshot is in, so an empty list
  *  means a quiet stream, never one that did not connect (2026-10-03). */
@@ -51,8 +63,11 @@ test(
   { timeout: 30_000 },
   async () => {
     const fx = defaultFixture(tmpDir('peix-fx-'));
-    const srv = await startTestServer({ claudeDir: fx.dir, env: { TAIL_BYTES: '64' } });
     const chat = fx.chats[1];
+    const file = join(fx.dir, 'projects', slugOf(chat.cwd), `${chat.id}.jsonl`);
+
+    writeFileSync(file, filler(chat.id) + readFileSync(file, 'utf8'));
+    const srv = await startTestServer({ claudeDir: fx.dir, env: { TAIL_BYTES: '64' } });
 
     try {
       const before = (await srv.api('api/sessions')).body.sessions.find(session => session.id === chat.id);
@@ -68,6 +83,50 @@ test(
       await sleep(900); // the alert debounce is 400 ms
       alertFeed.stop();
       assert.deepEqual(alertFeed.got, [], 'no alert for a reply that happened a day ago');
+    } finally {
+      await srv.stop();
+    }
+  },
+);
+
+test(
+  'a chat compacted at rest keeps its last word and its card, however much the compaction wrote after it',
+  { timeout: 30_000 },
+  async () => {
+    const fx = defaultFixture(tmpDir('peix-fx-'));
+    const chat = fx.chats[1];
+    const file = join(fx.dir, 'projects', slugOf(chat.cwd), `${chat.id}.jsonl`);
+    const dir = tmpDir('peix-');
+    const base = { cwd: chat.cwd, sessionId: chat.id, entrypoint: 'cli', timestamp: new Date().toISOString() };
+
+    const compaction = [
+      { ...base, type: 'system', subtype: 'compact_boundary', uuid: randomUUID() },
+      { type: 'data-flow-records', sessionId: chat.id, records: 'x'.repeat(5000) },
+      {
+        ...base,
+        type: 'user',
+        isCompactSummary: true,
+        uuid: randomUUID(),
+        message: { role: 'user', content: 'The conversation so far, in short.' },
+      },
+      { ...base, type: 'attachment', uuid: randomUUID(), attachment: { type: 'x', text: 'x'.repeat(5000) } },
+      { type: 'last-prompt', sessionId: chat.id, lastPrompt: 'what was asked last' },
+    ];
+
+    writeFileSync(file, filler(chat.id) + readFileSync(file, 'utf8') + asLines(compaction));
+    // ticked done once, and spoken in since
+    writeFileSync(join(dir, 'state.json'), JSON.stringify({ done: { [chat.id]: '2020-01-01T00:00:00.000Z' } }));
+
+    const srv = await startTestServer({ claudeDir: fx.dir, dir, env: { TAIL_BYTES: '4096' } });
+
+    try {
+      const session = (await srv.api('api/sessions')).body.sessions.find(one => one.id === chat.id);
+
+      assert.equal(session.loaded, false, 'still only a tail of it');
+      assert.ok(session.lastActivity, 'its last word is found past the compaction');
+      assert.equal(session.lastReply, 'It is a fixture. No PRs here.');
+      assert.equal(session.doneAt, '2020-01-01T00:00:00.000Z', 'the old tick is known');
+      assert.equal(session.done, false, 'and no longer holds: the chat was spoken in since');
     } finally {
       await srv.stop();
     }

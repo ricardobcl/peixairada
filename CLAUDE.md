@@ -81,7 +81,7 @@ node scripts/team-probe.mjs [min]  # a teammate's kind wrong in Space, read-only
 
 | Signal | Source |
 |---|---|
-| Transcript | `~/.claude/projects/<cwd-slug>/<session-id>.jsonl`. `fs.watch(recursive)` starts before the boot scan; live chats are also stat'ed on the poll. Boot reads the last `TAIL_BYTES` (`headPrs` the first `HEAD_BYTES`). An opened chat is read whole, in chunks (`readLines`) |
+| Transcript | `~/.claude/projects/<cwd-slug>/<session-id>.jsonl`. `fs.watch(recursive)` starts before the boot scan; live chats are also stat'ed on the poll. Boot reads the last `TAIL_BYTES`, or back to a word (`headPrs` the first `HEAD_BYTES`). An opened chat is read whole (`readLines`) |
 | Alive | `~/.claude/sessions/<pid>.json`, `process.kill(pid, 0)`, and the pid's start time against `procStart` (`procAlive`). Watched and polled every 10 s: pids die silently |
 | Where it runs | `entrypoint` (`inVsCode()`). With several processes on one chat, the drawer's is `live`; the rest are `rivals`. A background session (`kind: bg`, `jobOf`) attaches by `claude attach <job>`, ends by `claude stop` |
 | Reply finished | `stop_reason` in `TURN_ENDS`, or the registry's `idle` after your last word (`statusOf`; `/compact` writes no assistant line). Not while a sub-agent works (`scanAgents()`, `AGENT_STALE_MS`) |

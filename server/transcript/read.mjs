@@ -83,8 +83,10 @@ export function readLines(fd, start, end, onLine, dec = new StringDecoder('utf8'
  * *in silence*: every reply in it was alerted about once already (2026-09-27 — opening any chat longer than
  * TAIL_BYTES fired "Claude replied" for its last, old reply, since the full re-read folds every line with `indexing`
  * long over). A chat the registry made a placeholder for has had no transcript read yet: its first lines are news.
+ * A tail nobody speaks in is read again from twice as far back, until someone does: a compaction at rest writes more than
+ * TAIL_BYTES after the last word, and the chat read as an empty one, an old tick as still good, its card gone.
  */
-export function indexFile(file, { full = false } = {}) {
+export function indexFile(file, { full = false, tail = TAIL_BYTES } = {}) {
   let st;
   let fd;
 
@@ -130,7 +132,7 @@ export function indexFile(file, { full = false } = {}) {
     session.silent = !!prev.file;
   }
 
-  const start = full || st.size <= TAIL_BYTES ? 0 : st.size - TAIL_BYTES;
+  const start = full || st.size <= tail ? 0 : st.size - tail;
 
   session.loaded = start === 0 || full;
   session.truncatedHead = start > 0;
@@ -158,6 +160,8 @@ export function indexFile(file, { full = false } = {}) {
     closeSync(fd);
     session.reading = false;
   }
+
+  if (start > 0 && !session.lastActivity) return indexFile(file, { tail: tail * 2 });
 
   session.offset = st.size;
   session.newEntries = []; // initial load: nothing is "new"
