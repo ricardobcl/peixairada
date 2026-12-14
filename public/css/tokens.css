@@ -17,13 +17,16 @@
 }
 /* Graphite's (2026-12-11; the board's look since 2026-12-13): a fill under the pointer and a brighter one for what
      is on, a hairline, a ground a step up for menus and hover cards, the accent at one depth for the
-     one solid button (under white in either half), and its two eases — away in 160 ms, and a long tail for what arrives */
+     one solid button (under white in either half) and a step darker under the pointer — that depth is fitted to white
+     at 4.6:1 (themes.js), so a lighter step fell to 3.7 —, and its two eases — away in 160 ms, and a long tail for
+     what arrives */
 :root {
   --g-fill: color-mix(in srgb, var(--ink) 5%, transparent);
   --g-fill-hi: color-mix(in srgb, var(--ink) 9%, transparent);
   --g-edge: color-mix(in srgb, var(--ink) 9%, transparent);
   --g-raise: color-mix(in srgb, var(--ink) 5%, var(--panel));
   --g-primary: oklch(from var(--accent) 0.58 c h);
+  --g-primary-hi: color-mix(in srgb, var(--g-primary) 88%, #000);
   --g-out: 0.16s cubic-bezier(0.25, 0.46, 0.45, 0.94);
   --g-quint: cubic-bezier(0.23, 1, 0.32, 1);
   --sheet-edge: var(--g-edge);

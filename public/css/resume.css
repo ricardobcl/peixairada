@@ -122,7 +122,7 @@
   box-shadow: none;
 }
 #resume .rgo:hover {
-  background: color-mix(in srgb, var(--g-primary) 88%, #fff);
+  background: var(--g-primary-hi);
 }
 #resume .rgo .ic {
   width: 10px;
@@ -131,7 +131,6 @@
 }
 #resume .rgo .k {
   font-weight: 400;
-  opacity: 0.7;
   font-size: var(--fs-xs);
 }
 #resume .rgo:disabled {
