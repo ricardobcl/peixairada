@@ -3,7 +3,7 @@
 Everything the [README](../README.md) leaves out: every feature, the keys, installing in full, the settings and the
 setup file, and how the pictures are made.
 
-- [The board](#the-board) · [Beside a chat](#beside-a-chat) · [Skills](#skills) ·
+- [The board](#the-board) · [Beside a chat](#beside-a-chat) · [Skills](#skills) · [Loops](#loops) ·
   [The rail, the list's bar and the properties](#the-rail-the-lists-bar-and-the-properties) ·
   [Make it yours](#make-it-yours) · [Keys](#keys)
 - [Install in full](#install-in-full) · [Settings and setup](#settings-and-setup) · [Hacking](#hacking)
@@ -206,11 +206,36 @@ or blank; a copy into a project the board makes itself, a copy home is a chat yo
 listing costs each folder; **Gallery**, the marketplaces' plugins. ⌥⌘K and the launcher find an agent as they find a
 skill. The book on the rail opens the tab you used last.
 
+## Loops
+
+A loop in a chat — a `/loop`, a cron, a monitor — runs while that claude runs and goes with it. ⌥⌘Z (the circling
+arrow on the rail) lists the board's own: they run on the board's clock while no chat does, and hand you a result only
+when there is one. Three come with it and cost no tokens: **Morning catch** (weekdays 08:45: what merged overnight,
+the PRs at your move, the chats asking you, how much of the week's plan is left), **Stale sweep** (Fridays 17:00:
+worktrees whose work landed, merged branches untouched for two weeks, shells idle for days — a button each, nothing
+goes on its own) and **Asking while you're out** (a chat that has waited on you a quarter of an hour while the Mac sat
+idle: one more notification). Each row says its trigger in words (the cron in its tip), when it runs next, its last
+fourteen runs (green found something, red failed, grey found nothing) and a switch.
+
+A loop's page has its sentence, **Run now**, **Pause**, **Edit** and **Delete**, and its runs, newest first; a run
+picked says what it found. **＋** writes a new one as a sentence: *When it is a weekday, 09:00, in widgets, a claude
+reads and reports, and leaves it on Home* — every blank a menu: a command, a claude that only reads, or a claude that
+fixes things in a fresh worktree of its own (never your checkout, never a push); what the claude is told under it, what
+it costs and risks beside it, **Run it once now**, and the recipes to start from. A claude's run is headless and asked
+nothing; its chat stays off the list unless the run lands as one, and its page has the transcript, the diff and
+**Continue in a drawer**.
+
+A run that found something lands where its loop says: on Home (a block, put away by its ×), as a question to you (a row
+among what wants you, a dot on the rail, the Dock's count), as a card, or only in its history. A run the Mac slept
+through runs once when it wakes, and says it ran late. Loops live in the setup file (`loops`); their runs in the
+board's state folder.
+
 ## The rail, the list's bar and the properties
 
 - 🧭 **The rail** — a slim column at the window's left: the fish on top (About; amber and belly-up while the board has
   lost its server), Home (⌥⌘0, a dot when something wants you), Chats (every chat of every project), Pinned while
-  something is (⌥⌘U: the pinned alone, the others quiet; pressed while on), Skills (⌥⌘A) and Find (⌥⌘K); your saved views, each a button of its initials (right-click to remove one); the switches for the chat
+  something is (⌥⌘U: the pinned alone, the others quiet; pressed while on), Skills (⌥⌘A), Loops (⌥⌘Z, a dot when a run
+  waits on you) and Find (⌥⌘K); your saved views, each a button of its initials (right-click to remove one); the switches for the chat
   list (⌥⌘B) and the properties; at its foot the launcher (⌥⌘L) and the settings (⌘,).
 - 🔖 **The list's bar** — atop the list: its name (*Chats*, or a saved view's) and how many chats it holds; what
   narrows it, a chip each with its × — the project (a click picks another, as ⌥⌘P), a filter, a person on the chats'
@@ -325,6 +350,7 @@ in, so a story reaches it through the Slack channel, as a colleague's screenshot
 | ⌥⌘D · ⌥⌘J | this chat's changes · its timeline, the chat and its PRs in one order |
 | ⌥⌘0 | home: what wants you, and why |
 | ⌥⌘A | Skills, in the chat list's place: every skill your chats can reach, by where it lives · its page, its state here, the chats that used it · Cost, Gallery, ＋ a new one · the Agents tab beside it, the same for agents · esc or again, back to the chat |
+| ⌥⌘Z | Loops, in the chat list's place: the board's own loops and the chats' wake-ups and crons · a loop's page: Run now, Pause, Edit, its runs and what each found · ＋ a new one, a sentence of menus · esc or again, back to the chat |
 | ⌥⌘X | Space, in the chat list's place: every chat as a node of its agents, filtered by state · ★ in a node's corner (or F) puts it first, with its own chip on top · ✓ in its other corner (or D) ticks it done · a pill on its edge counts its open PRs, pointed at their list, a click opens one beside the chat · ⌘F finds a chat by title, folder, agents or PRs · a node asking you has a pill: its question and answers open from it, a number or a click answers · right-click a node for the card's menu · its title, pointed at, its chat's card · a quiet one fades, its age beside its folder · tied chats joined by a line · State, Project or Last word on top lays the nodes out · in ⌘F, `is:ready`, `pr:changes`, `@security`, `#storefront` are filters · the arrows go by the grid · ⇧-click or ⇧-arrows choose several, a bar ticks, stars or mutes them · the pointer on an agent shows its card · Settings › Space: its switch (it has no button), the sky, its falling stars, planets and comets, the card, the pods · a click opens the chat on the right, its × closes it · ⌘+ ⌘− zoom the nodes · ⌥⌘B, or a project picked (⌥⌘P), back to the list |
 | ⌥⌘M | lunch: today's menus, on a chalkboard |
 | ⌥⌘R · ⌘R | reload the board · reload the page in the pane (VS Code Web keeps its own ⌘R) |

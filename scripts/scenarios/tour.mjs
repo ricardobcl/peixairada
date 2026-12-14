@@ -66,6 +66,7 @@ const STEPS = [
   'move',
   'timeline',
   'skills',
+  'loops',
   'bar',
   'keys',
   'bye',
@@ -357,14 +358,14 @@ export default async function (ctx) {
     `its timeline, closed: ···, with a picture ${JSON.stringify(on('timeline').parts)}`,
   );
 
-  for (let index = 0; index < 5; index++) {
+  for (let index = 0; index < 6; index++) {
     await arrow('ArrowLeft');
     await ctx.sleep(50);
   }
 
   await ctx.waitFor(`window.peix.tour().step === 'move'`, { what: 'back to the move' });
 
-  for (let index = 0; index < 5; index++) {
+  for (let index = 0; index < 6; index++) {
     await arrow('ArrowRight');
     await ctx.sleep(50);
   }

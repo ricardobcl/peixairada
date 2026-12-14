@@ -151,6 +151,8 @@ export function loopArgs(loop, sessionId) {
     '--verbose',
     '--json-schema',
     JSON.stringify(RUN_SCHEMA),
+    '--append-system-prompt',
+    runNote(loop),
     '--permission-mode',
     'dontAsk',
     '--strict-mcp-config',
@@ -165,13 +167,11 @@ export function loopArgs(loop, sessionId) {
   ];
 }
 
-const askOf = (loop, where) =>
-  `${loop.prompt}
-
----
-You are running unattended, as a loop of the user's board: nobody is there to answer a question, so do not ask one. ${
+/** What a run is told besides its prompt, as its system prompt's tail: the chat keeps the prompt alone, its own words. */
+const runNote = loop =>
+  `You are running unattended, as a loop of the user's board: nobody is there to answer a question, so do not ask one. ${
     loop.do === 'edit'
-      ? `You are in a worktree made for this run (${where}), on a branch of its own: make your changes here. Never push.`
+      ? 'You are in a worktree made for this run, on a branch of its own: make your changes here. Never push.'
       : 'Only read: change no file.'
   } When you are done, answer with whether you found something worth the user's attention, one line saying what, and what you would tell them.`;
 
@@ -207,7 +207,7 @@ export async function runClaude(loop, run, patch) {
 
   const res = await runChild(bin, loopArgs(loop, sessionId), {
     cwd,
-    input: `${JSON.stringify({ type: 'user', message: { role: 'user', content: [{ type: 'text', text: askOf(loop, cwd) }] } })}\n`,
+    input: `${JSON.stringify({ type: 'user', message: { role: 'user', content: [{ type: 'text', text: loop.prompt }] } })}\n`,
     keep: 4e6,
   });
 

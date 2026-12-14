@@ -1,0 +1,133 @@
+// Loops (⌥⌘Z, the rail's circling arrow — 2026-12-14): the place in the list's column, the board's recipes listed with
+// their triggers in words and a switch each; New loop's sentence — a command in a folder, its read-out, Run it once —
+// saved; Run now, its run picked and what it found; landed on Home as a block put away by its ×; a claude that reads
+// and asks you: a row among what wants you, its chat a card, the count in the title; and esc back. Stills of each.
+import { join } from 'node:path';
+import { ROOT } from '../readme/board.mjs';
+
+export const meta = {
+  server: true,
+  fixture: 'auto',
+  env: { LOOP_BIN: join(ROOT, 'scripts', 'fakes', 'fakeloop.mjs'), LOOPS_TICK_MS: '400' },
+  prefs: { lanesShut: [] },
+};
+
+export default async function (ctx) {
+  const { assert } = ctx;
+  const cwd = ctx.fixture.chats[0]?.cwd || process.cwd();
+  const out = {};
+  const sel = selector => `document.querySelector(${JSON.stringify(selector)})`;
+  const click = selector => ctx.evaluate(`${sel(selector)}.click()`);
+
+  // no quiet hours: the scenario's noon is no night, but a rule of the day must not hold its runs
+  await ctx.server.api('api/loops/rules', {
+    method: 'PUT',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ quiet: null }),
+  });
+
+  await ctx.key('KeyZ');
+
+  await ctx.waitFor(`document.querySelectorAll('#lplist .lprow[data-id]').length === 3`, {
+    what: 'the recipes listed',
+  });
+
+  out.place = await ctx.evaluate(`({
+    main: document.getElementById('main').className,
+    rail: ${sel('#rail [data-place="loops"]')}.classList.contains('on'),
+    rows: [...document.querySelectorAll('#lplist .lprow[data-id]')].map(row => row.querySelector('.lpm').textContent),
+    page: ${sel('#lppage .lpsent')}?.textContent,
+  })`);
+
+  assert.ok(out.place.main.includes('loops') && out.place.rail, 'the place, lit on the rail');
+  assert.match(out.place.rows[0], /^weekdays 08:45 · next in /);
+  assert.match(out.place.page, /^When weekdays 08:45, the board writes a brief, and leaves it on Home\.$/);
+  await ctx.settle();
+  await ctx.shot('list');
+
+  // New loop: a command in the folder, tried once, saved
+  await click('#lpNew');
+  await ctx.waitFor(`!!${sel('#lppage .lccomp')}`, { what: 'the composer' });
+
+  await ctx.evaluate(`(() => {
+    const pick = (id, value) => { const el = document.getElementById(id); el.value = value; el.dispatchEvent(new Event('change', { bubbles: true })); };
+    pick('lcDo', 'shell');
+  })()`);
+
+  await ctx.evaluate(`(() => {
+    const pick = (id, value) => { const el = document.getElementById(id); el.value = value; el.dispatchEvent(new Event('change', { bubbles: true })); };
+    pick('lcCwd', ${JSON.stringify(cwd)});
+    pick('lcCmd', 'echo 3 PRs merged overnight');
+    pick('lcName', 'Night count');
+  })()`);
+
+  out.reads = await ctx.evaluate(`${sel('#lppage .lcreads')}.textContent`);
+  assert.match(out.reads, /about 22 runs a month.*no tokens.*runs your command/);
+  await click('#lppage [data-lc="try"]');
+
+  await ctx.waitFor(`/3 PRs merged overnight/.test(${sel('#lppage .lctried')}.textContent)`, {
+    what: 'the try’s result',
+  });
+
+  await ctx.settle();
+  await ctx.shot('composer');
+  await click('#lppage [data-lc="save"]');
+  await ctx.waitFor(`!!${sel('#lplist .lprow.sel[data-id="night-count"]')}`, { what: 'the new loop, picked' });
+
+  // Run now: its run, picked, says what it found
+  await click('#lppage [data-page-act="run"]');
+
+  await ctx.waitFor(`/3 PRs merged overnight/.test(${sel('#lppage .lprd .lpsaid')}?.textContent)`, {
+    what: 'the run’s result',
+  });
+
+  out.run = await ctx.evaluate(`${sel('#lppage .lprunrow.sel')}.textContent`);
+  assert.match(out.run, /by hand.*3 PRs merged overnight.*on Home/);
+  await ctx.settle();
+  await ctx.shot('page');
+
+  // esc gives the column back: Home has the run, put away by its ×
+  await ctx.evaluate(
+    `document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', code: 'Escape', bubbles: true }))`,
+  );
+
+  await ctx.waitFor(`!document.getElementById('main').classList.contains('loops')`, { what: 'Loops gone' });
+  await ctx.waitFor(`!!${sel('#home .hloop[data-loop="night-count"]')}`, { what: 'the run on Home' });
+  await ctx.settle();
+  await ctx.shot('home');
+  await click('#home .hloop [data-go="loop-away"]');
+  await ctx.waitFor(`!${sel('#home .hloop[data-loop="night-count"]')}`, { what: 'put away' });
+
+  // a claude that reads, found something, asks you: a row among what wants you, its chat a card, a count
+  const made = await ctx.server.api('api/loops', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({
+      loop: {
+        name: 'Flaky look',
+        when: { cron: '0 2 * * *' },
+        do: 'read',
+        prompt: 'FIND the flaky test',
+        cwd,
+        land: 'ask',
+      },
+    }),
+  });
+
+  assert.equal(made.status, 200, JSON.stringify(made.body));
+  await ctx.server.api('api/loops/flaky-look/run', { method: 'POST' });
+
+  await ctx.waitFor(
+    `[...document.querySelectorAll('#home .hitem[data-k="loop"]')].some(row => /Flaky look[\\s\\S]*Found one thing/.test(row.textContent))`,
+    { what: 'the waiting run on Home' },
+  );
+
+  out.title = await ctx.evaluate('document.title');
+  assert.match(out.title, /^\(\d+\) /);
+  out.dot = await ctx.evaluate(`!${sel('#rail [data-place="loops"] .rdot')}.hidden`);
+  assert.ok(out.dot, 'the rail’s dot');
+  await ctx.settle();
+  await ctx.shot('waits');
+
+  return out;
+}

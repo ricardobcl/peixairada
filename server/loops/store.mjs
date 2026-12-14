@@ -131,11 +131,12 @@ export function forgetLoop(loopId) {
   saveStore();
 }
 
-/** The run a chat is, or null: `{ loop, name, run, shown }`. A run's chat is on the list only once it is shown. */
+/** The run a chat is, or null: `{ loop, name, run, shown, waits }`. A run's chat is on the list only once it is
+ *  shown; while it waits on you it is what wants you, not a reply. */
 export function runOfChat(sessionId) {
   const run = byChat.has(sessionId) ? byId.get(byChat.get(sessionId)) : null;
 
-  return run ? { loop: run.loop, name: run.name, run: run.id, shown: !!run.shown } : null;
+  return run ? { loop: run.loop, name: run.name, run: run.id, shown: !!run.shown, waits: !!run.waits } : null;
 }
 
 /** A run's chat kept off the list: its alerts call nobody. */

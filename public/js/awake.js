@@ -105,6 +105,7 @@ function leaveChat(head = NO_CHAT.head, log = NO_CHAT.log, color = null) {
 // else nothing (2026-12-10, for the merge's ticks).
 async function newChat(cwd, task = null, more = null) {
   if (skillsOn()) skClose(); // a new chat takes the column back from Skills (2026-12-12)
+  if (loopsOn()) lpClose(); // …or Loops
   if (isHidden(cwd)) showProject(cwd); // working in a folder again is the plainest way of saying it belongs on the board
 
   let started;

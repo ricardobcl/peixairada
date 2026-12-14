@@ -570,6 +570,17 @@ document.addEventListener(
       took = true;
     } // Skills gives the column back (2026-12-12); its box empties first (skills.js), the editor stops first (skill-edit.js)
     else if (
+      loopsOn() &&
+      !(/** @type {Element} */ (event.target).closest?.('input, textarea, select, [contenteditable], .tbody'))
+    ) {
+      if (lp.compose) {
+        lp.compose = null;
+        $('#lppage')._drawn = null;
+        lpPageDraw();
+      } else lpClose();
+      took = true;
+    } // …and Loops (2026-12-14), its composer first
+    else if (
       state.paneVisible &&
       !(/** @type {Element} */ (event.target).closest?.('input, textarea, select, [contenteditable], .tbody'))
     ) {

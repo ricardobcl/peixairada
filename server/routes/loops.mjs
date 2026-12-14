@@ -8,7 +8,7 @@ import { broadcast, schedulePush } from '../sse.mjs';
 import { sessions } from '../state.mjs';
 import { cleanLoop, cleanRules } from '../loops/model.mjs';
 import { boardLoops, loopById, loopFresh, loopsSummary, runSaid, sayLoops, startRun } from '../loops/engine.mjs';
-import { forgetLoop, LOOPS_DIR, patchRun, runById } from '../loops/store.mjs';
+import { forgetLoop, LOOPS_DIR, patchRun, runById, runsOf } from '../loops/store.mjs';
 import { sweepAct } from '../loops/sweep.mjs';
 
 /** The setup's loops or limits replaced, and saved: a file broken by hand is never written over. */
@@ -143,7 +143,7 @@ export async function loopRoutes(req, res, url, path) {
 
   if (
     (match = path.match(/^\/api\/loops\/([a-z0-9-]+)$/)) ||
-    (match = path.match(/^\/api\/loops\/([a-z0-9-]+)\/(run|resume)$/))
+    (match = path.match(/^\/api\/loops\/([a-z0-9-]+)\/(run|resume|runs)$/))
   ) {
     const loop = loopById(match[1]);
 
@@ -159,6 +159,8 @@ export async function loopRoutes(req, res, url, path) {
 
       return json(res, 200, { run: runSaid(startRun(loop, 'hand')) });
     }
+
+    if (req.method === 'GET' && what === 'runs') return json(res, 200, { runs: runsOf(loop.id).map(runSaid) });
 
     if (req.method === 'POST' && what === 'resume') {
       loopFresh(loop.id);

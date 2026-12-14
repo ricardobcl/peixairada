@@ -41,7 +41,7 @@ function renderBoard() {
   spSoon(); // Space (⌥⌘X) draws every chat, whatever narrows the list
 
   const wants = wanting();
-  const total = wants.needs.length + wants.replied.length; // what wants you, as the Dock counts it (2026-10-12; the alerts this page saw before)
+  const total = wants.needs.length + wants.replied.length + wants.loops.length; // what wants you, as the Dock counts it (2026-10-12; the alerts this page saw before)
 
   document.title = `${total ? `(${total}) ` : ''}peixAIrada`;
   if (inApp) postState();
@@ -113,6 +113,7 @@ const quietNow = session => asleep(session) || (prioFocus() && !inPrio(session))
 function wantsWhy(session) {
   if (!session || !visible(session) || session.done || session.muted) return null;
   if (asking(session)) return { k: 'ask', rank: 0, at: new Date(askedAt(session)).toISOString() };
+  if (session.runOf?.waits) return { k: 'loop', rank: 1, at: session.lastReplyAt || '' }; // a loop's run that waits on you (2026-12-14)
   if (quietNow(session)) return null;
 
   const pr = session.forGood
@@ -132,9 +133,18 @@ const wanting = () => {
   return {
     needs: whys.filter(([, why]) => why.k === 'ask').map(([session]) => session),
     replied: whys
-      .filter(([session, why]) => why.k !== 'ask' && replied(session))
+      .filter(([session, why]) => why.k !== 'ask' && why.k !== 'loop' && replied(session))
       .map(([session]) => session)
       .sort(byWord),
+    // a loop's run that waits on you (2026-12-14): its chat's, else the run alone — counted as a reply is, once
+    loops: [
+      ...whys
+        .filter(([, why]) => why.k === 'loop')
+        .map(([session]) => ({ id: session.id, project: projSaid(session), title: session.runOf.name })),
+      ...lpWaiting()
+        .filter(run => !run.session)
+        .map(run => ({ id: `loop:${run.id}`, project: '', title: run.name })),
+    ],
   };
 };
 
@@ -143,7 +153,7 @@ function postState() {
   const brief = session => ({ id: session.id, project: projSaid(session), title: session.title });
 
   const needs = [...wants.needs].sort(byWait).map(session => ({ ...brief(session), since: String(askedAt(session)) }));
-  const replies = wants.replied.map(brief);
+  const replies = [...wants.replied.map(brief), ...wants.loops];
 
   const mutes = [...state.sessions.values()].filter(session => session.muted).map(session => session.id); // the app takes back what it still holds for one (a snooze)
   const sig = JSON.stringify([needs, replies, mutes]);

@@ -302,11 +302,13 @@ node scripts/team-probe.mjs [min]   # a teammate's kind wrong in Space: the spaw
   plugin, a described or learnt one are a chat it starts (`skChat`). → `skills.mjs`, `agents-library.test.mjs`
 * **Agents are Skills' other tab** (`skKind`, `prefs.skTab`, `agents.js`): one selection per tab (`sk.sels`). Agent
   settings are shown, never written. Runs at work are the chats' `agentRows` (`skaNow`). → `agents.mjs`
-* **A skill's or an agent's file is edited in its page** (`skill-edit.js`; what differs by kind is in `ED_KIND`): a
-  text field over its highlight.js copy, every metric shared (`.skedstack`); its node is put back after each draw
-  (`skEdAttach`). A save carries the hash it opened (`PUT /api/skills/file`, `…/agents/file`; a 409 has the text as
-  it is now). An unsaved edit is a draft in `localStorage`
-  (`peixairada-skill-drafts`). → `skill-edit.mjs`, `skill-files.test.mjs`
+* **A skill's or an agent's file is edited in its page** (`skill-edit.js`, `ED_KIND`): a text field over its
+  highlight.js copy, every metric shared (`.skedstack`), put back after each draw (`skEdAttach`). A save carries the
+  hash it opened (a 409 has the text as it is now); an unsaved edit is a draft (`peixairada-skill-drafts`).
+  → `skill-edit.mjs`, `skill-files.test.mjs`
+* **⌥⌘Z is Loops** (`lp`, `main.loops`, `loopsOn()`), laid out as Skills: a loop's page, or its composer (`lcDraw`,
+  drawn only on its own changes), in the chat's column. A run lands on Home (`lpHomeBlocks`) or waits on you
+  (`wantsWhy`'s `loop`, counted with the replies). → `loops.mjs`
 * **A `title` is said in the board's box** (`#tip`, `tipParts`), off the element only under the pointer (`data-tip`;
   a test reads `dataset.tip ?? title`). → `tips.mjs`
 * **The chat header's buttons are rows of `#hmenu`**, a non-modal `<dialog>`. They keep their ids for the hotkeys and

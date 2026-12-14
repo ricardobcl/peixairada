@@ -44,6 +44,7 @@ const homeSoon = (fetch = false) => {
 
 function hotHome() {
   if (skillsOn()) skClose();
+  if (loopsOn()) lpClose();
   if (state.current) leaveChat();
   else showHome();
   focusBoard();
@@ -52,6 +53,7 @@ function hotHome() {
 // What wants you, by reason, as home lists it (wantsWhy, the core's: one meaning with the Dock's badge).
 const HOME_KINDS = [
   ['ask', 'Asking you'],
+  ['loop', 'From your loops'],
   ['move', 'Your move'],
   ['reply', 'New replies'],
   ['back', 'Back'],
@@ -78,6 +80,7 @@ function homeAsk(session) {
 
 const HOME_WHY = {
   ask: homeAsk,
+  loop: session => lpHomeWhy(session),
   move: (session, why) =>
     `<b>${esc(prNum(why.pr))}</b>${why.pr.title && why.pr.title !== session.title ? ` ${esc(why.pr.title)}` : ''}${why.pr.turn.why ? ` · ${esc(why.pr.turn.why)}` : ''}`,
   reply: session => ticks(esc(session.lastReply || 'replied')),
@@ -153,11 +156,17 @@ function homeOut(all) {
 
   const woke = live.filter(session => (session.wokeAt || '') > iso).length;
 
+  // your loops that found something meanwhile (2026-12-14), by name
+  const ran = (lp.data?.loops || [])
+    .filter(loop => loop.last?.found && (loop.last.end || '') > iso)
+    .map(loop => loop.name);
+
   const bits = [
     landed ? `${several(landed, 'reply', 'replies')} landed` : '',
     asked ? `<em>${several(asked, 'question')}</em>` : '',
     moved ? `${several(moved, 'PR')} came round` : '',
     woke ? `${woke} back from a snooze` : '',
+    ran.length ? `${ran.length > 2 ? `${ran.length} loops` : ran.map(esc).join(' and ')} found something` : '',
   ].filter(Boolean);
 
   return bits.length
@@ -179,7 +188,7 @@ function drawHome() {
 
   by.ask.sort(([left], [right]) => byWait(left, right));
 
-  for (const kind of ['move', 'reply', 'back']) {
+  for (const kind of ['loop', 'move', 'reply', 'back']) {
     by[kind].sort(([, left], [, right]) => String(right.at || '').localeCompare(String(left.at || '')));
   }
 
@@ -194,15 +203,23 @@ function drawHome() {
       ? `${session.doing ? `<b>${esc(toolName(session.doing.name))}</b> ${esc(pathTail(session.doing.text, session.cwd))}` : 'thinking'}${session.agents ? ` · ${several(session.agents, 'agent')}` : ''}`
       : esc((session.tasks || []).findLast(task => task.last)?.last || 'watching');
 
+  // a loop's run that waits on you with no chat of its own (2026-12-14): a row of its own among its loop's
+  const loopRows = lpWaiting()
+    .filter(run => !run.session)
+    .map(lpHomeRow);
+
   const list = [
-    ...HOME_KINDS.flatMap(([kind, said]) =>
-      by[kind].length
+    ...HOME_KINDS.flatMap(([kind, said]) => {
+      const more = kind === 'loop' ? loopRows : [];
+
+      return by[kind].length + more.length
         ? [
-            `<div class="hsec" role="heading" aria-level="3">${said} <span>${by[kind].length}</span></div>`,
+            `<div class="hsec" role="heading" aria-level="3">${said} <span>${by[kind].length + more.length}</span></div>`,
             ...by[kind].map(([session, why]) => homeRow(session, kind, why.at, HOME_WHY[kind](session, why))),
+            ...more,
           ]
-        : [],
-    ),
+        : [];
+    }),
     ...(work.length
       ? [
           `<div class="hsec work" role="heading" aria-level="3">At work <span>${work.length}</span></div>`,
@@ -225,7 +242,7 @@ function drawHome() {
   // the sea's canvas outlives every draw: each part is drawn into a box of its own (2026-10-12)
   if (!el.querySelector('.hsea')) {
     el.innerHTML =
-      '<canvas class="hsea" role="img" aria-label="An ASCII sunset at sea: a boat for each chat at work, a buoy for each question" title="Click, and the fish leaps"></canvas><div class="hin"><div class="hbrief"></div><div class="hlist"></div><div class="hlunch"></div><div class="hfoot"></div></div>';
+      '<canvas class="hsea" role="img" aria-label="An ASCII sunset at sea: a boat for each chat at work, a buoy for each question" title="Click, and the fish leaps"></canvas><div class="hin"><div class="hbrief"></div><div class="hloops"></div><div class="hlist"></div><div class="hlunch"></div><div class="hfoot"></div></div>';
   }
 
   seaTell(work.length, by.ask.length);
@@ -236,11 +253,12 @@ function drawHome() {
     el.querySelector('.hbrief'),
     [
       homeOut(all),
-      `<div class="hhead" role="heading" aria-level="2">${wants.length ? `${several(wants.length, 'thing')} ${wants.length === 1 ? 'wants' : 'want'} you` : 'All caught up'}</div>`,
+      `<div class="hhead" role="heading" aria-level="2">${wants.length + loopRows.length ? `${several(wants.length + loopRows.length, 'thing')} ${wants.length + loopRows.length === 1 ? 'wants' : 'want'} you` : 'All caught up'}</div>`,
       `<p class="hsays">${homeSays(by, work)}</p>`,
     ].filter(Boolean),
   );
 
+  setKids(el.querySelector('.hloops'), lpHomeBlocks()); // what your loops found (2026-12-14)
   setKids(el.querySelector('.hlist'), list);
   setHtml(el.querySelector('.hlunch'), lunchHomeHtml());
 
@@ -252,7 +270,8 @@ function drawHome() {
   fillAges(el);
 }
 
-$('#log').addEventListener('click', event => {
+$('#log').addEventListener('click', async event => {
+  if (await lpHomeClick(event)) return; // a loop's run, landed here (loops.js)
   const row = event.target.closest('#home .hitem');
 
   if (row) return openSession(row.dataset.id, { locate: true });

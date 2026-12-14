@@ -64,6 +64,7 @@ function pinProject(key, name, on, anchor = null) {
 // or resume.
 function visible(session) {
   if (session.removed) return false; // deleted from the board (2026-11-04): only ⌥⌘K, typed, finds it
+  if (session.runOf && !session.runOf.shown) return false; // a loop's run (2026-12-14): its loop's page has it
   if (!session.lastActivity) return session.alive && !session.done && !inVsCode(session);
 
   if (!session.alive && !session.done && Date.now() - new Date(session.lastActivity).getTime() > STALE_MAX_AGE_MS) {

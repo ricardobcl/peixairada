@@ -1,0 +1,651 @@
+/* ---- ⌥⌘Z: Loops (2026-12-14) — every loop in the list's place, a loop's page in the chat's -------------------------
+     As Skills lays out (skills.css): the list flat on the sidebar's ground, the page a sheet. Its head is Skills' own
+     (.skhd); the rest is its own, in the board's tokens. */
+#loops,
+#lppage {
+  display: none;
+}
+main.loops {
+  display: flex;
+}
+main.loops > :is(#sessions, #splitter, #space, #spdiv, #chat, #skills, #skpage) {
+  display: none;
+}
+main.loops > #loops {
+  display: grid;
+  grid-template-rows: auto auto minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr);
+  width: 360px;
+  min-width: 300px;
+  flex: none;
+  min-height: 0;
+  background: var(--side, var(--bg));
+}
+main.loops > #lppage {
+  display: block;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  overflow: auto;
+  margin: 8px 8px 8px 0;
+  border-radius: 12px;
+  background: var(--bg);
+  box-shadow:
+    0 0 0 1px var(--sheet-edge, var(--line)),
+    var(--sheet-shade, none);
+}
+:is(#loops, #lppage) .ic.st {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* the head's line: every loop paused, or the claude loops held by the week's plan */
+.lphd-hold {
+  margin: 0 12px 8px 14px;
+  padding: 6px 10px;
+  border-radius: var(--r-3);
+  background: var(--ctl);
+  color: var(--muted);
+  font-size: var(--fs-xs);
+}
+
+/* the list: the board's loops, then the chats' own */
+.lplist {
+  overflow: auto;
+  min-height: 0;
+  padding: 2px 0 12px;
+  outline: none;
+}
+.lpg-h {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  margin: 10px 14px 4px;
+  color: var(--muted);
+  font-size: var(--fs-xs);
+  font-weight: 600;
+}
+.lpg-h .n {
+  font-weight: 450;
+}
+.lprow {
+  display: grid;
+  grid-template-columns: 16px minmax(0, 1fr) auto;
+  gap: 2px 8px;
+  align-items: center;
+  margin: 0 6px;
+  padding: 7px 8px;
+  border-radius: var(--r-3);
+  cursor: pointer;
+}
+.lprow:hover {
+  background: var(--ctl);
+}
+.lprow.sel {
+  background: var(--bg);
+  box-shadow:
+    0 0 0 1px var(--line),
+    0 1px 2px rgb(0 0 0 / 0.05);
+}
+.lprow .lpg {
+  grid-row: span 2;
+  align-self: start;
+  display: grid;
+  color: var(--accent);
+}
+.lprow.chat .lpg {
+  color: var(--watch);
+}
+.lprow .lpg .ic {
+  width: 15px;
+  height: 15px;
+}
+.lprow .lpn {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 600;
+  font-size: var(--fs-sm);
+}
+.lprow.off .lpn {
+  color: var(--muted);
+}
+.lprow .lpr {
+  grid-row: span 2;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.lprow .lpm {
+  grid-column: 2;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--muted);
+  font-size: var(--fs-xs);
+}
+.lpm .warn,
+.lphold .warn {
+  color: var(--needs);
+}
+.lpm .lprunning {
+  color: var(--ink);
+  font-weight: 600;
+}
+.lpdot {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin-left: 6px;
+  border-radius: 50%;
+  background: var(--needs);
+  vertical-align: 1px;
+}
+
+/* a loop's last runs, oldest first: green found something, red failed, grey found nothing */
+.lpstrip {
+  display: flex;
+  gap: 2px;
+}
+.lpstrip i,
+.lpst {
+  width: 4px;
+  height: 12px;
+  border-radius: 1.5px;
+  background: var(--line);
+}
+.lpstrip i.found,
+.lpst.found {
+  background: var(--idle);
+}
+.lpstrip i.fail,
+.lpst.fail {
+  background: var(--needs);
+}
+.lpstrip i.run,
+.lpst.run {
+  background: var(--working);
+}
+
+/* its switch, as the settings' */
+#loops input.sw {
+  flex: none;
+  appearance: none;
+  -webkit-appearance: none;
+  position: relative;
+  margin: 0;
+  width: 26px;
+  height: 15px;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--ink) 22%, transparent);
+  cursor: pointer;
+  transition: background 0.15s;
+}
+#loops input.sw::after {
+  content: '';
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
+  transition: transform 0.15s;
+}
+#loops input.sw:checked {
+  background: var(--accent);
+}
+#loops input.sw:checked::after {
+  transform: translateX(11px);
+}
+#loops input.sw:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.lpkeep {
+  border: 1px solid var(--accent);
+  border-radius: var(--r-2);
+  background: none;
+  color: var(--accent);
+  padding: 2px 7px;
+  font: inherit;
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  cursor: pointer;
+}
+.lpempty,
+.lpnone {
+  margin: 10px 16px;
+  color: var(--muted);
+  font-size: var(--fs-sm);
+}
+
+/* the page: its sentence and buttons, its runs, the run picked */
+.lpph {
+  display: grid;
+  gap: 10px;
+  padding: 16px 20px 14px;
+  border-bottom: 1px solid var(--line);
+}
+.lpph-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.lpph-top h2 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: var(--fs-lg);
+  font-weight: 650;
+}
+.lpph-top h2 .ic {
+  width: 17px;
+  height: 17px;
+  color: var(--accent);
+}
+.lpph-top .grow {
+  flex: 1;
+}
+.lpkind {
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: var(--ctl);
+  color: var(--muted);
+  font-size: var(--fs-xs);
+}
+#lppage .btn.pri {
+  background: color-mix(in srgb, var(--accent) 22%, transparent);
+}
+#lppage .btn.quiet {
+  color: var(--muted);
+}
+#lppage .btn:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.lpsent,
+.lcsent {
+  margin: 0;
+  font-size: var(--fs-md);
+  line-height: 1.9;
+}
+.lpsent b,
+.lcsent b {
+  font-weight: 600;
+  color: var(--accent);
+}
+.lpsent b.k,
+.lcsent b.k {
+  color: var(--watch);
+}
+.lptold,
+.lctold {
+  display: grid;
+  gap: 4px;
+}
+.lptold > span,
+.lctold > span {
+  color: var(--muted);
+  font-size: var(--fs-xs);
+  font-weight: 600;
+}
+.lptold > div,
+.lptold > code {
+  padding: 8px 10px;
+  border-radius: var(--r-3);
+  background: var(--ctl);
+  font-size: var(--fs-sm);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.lpsays {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--fs-sm);
+}
+.lphold {
+  padding: 7px 10px;
+  border-radius: var(--r-3);
+  background: color-mix(in srgb, var(--needs) 12%, transparent);
+  font-size: var(--fs-sm);
+}
+.lpruns {
+  padding: 10px 12px;
+}
+.lph3 {
+  display: flex;
+  gap: 6px;
+  margin: 2px 8px 8px;
+  font-size: var(--fs-sm);
+  font-weight: 650;
+}
+.lph3 .n {
+  color: var(--muted);
+  font-weight: 450;
+}
+.lptable {
+  display: grid;
+}
+.lprunrow {
+  display: grid;
+  grid-template-columns: 4px 128px 72px 60px minmax(0, 1fr) auto;
+  gap: 10px;
+  align-items: center;
+  padding: 5px 8px;
+  border-radius: var(--r-3);
+  font-size: var(--fs-sm);
+  cursor: pointer;
+}
+.lprunrow:hover {
+  background: var(--ctl);
+}
+.lprunrow.sel {
+  background: var(--ctl-hi);
+}
+.lprunrow .why,
+.lprunrow .took,
+.lprunrow .landed {
+  color: var(--muted);
+  font-size: var(--fs-xs);
+}
+.lprunrow .said {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.lprunrow .landed.waits {
+  color: var(--needs);
+  font-weight: 600;
+}
+.lprd {
+  display: grid;
+  gap: 10px;
+  margin: 0 20px 20px;
+  padding: 14px 16px;
+  border-radius: var(--r-4);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+.lprd h3 {
+  margin: 0;
+  font-size: var(--fs-sm);
+}
+.lprd h3 small {
+  color: var(--muted);
+  font-weight: 450;
+}
+.lpsaid {
+  margin: 0;
+  font-size: var(--fs-md);
+}
+.lpsaid.err,
+.lctried .err {
+  color: var(--needs);
+}
+.lpdiffstat {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--fs-sm);
+}
+.lpdiffstat .plus {
+  color: var(--idle);
+}
+.lpdiffstat .minus {
+  color: var(--needs);
+}
+.lpacts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.lpout {
+  margin: 0;
+  max-height: 320px;
+  overflow: auto;
+  padding: 10px 12px;
+  border-radius: var(--r-3);
+  background: var(--code-bg);
+  color: var(--code-ink);
+  font-size: var(--fs-xs);
+  white-space: pre-wrap;
+}
+.lpview {
+  max-height: 60vh;
+  overflow: auto;
+  border-top: 1px solid var(--line);
+  padding-top: 10px;
+}
+.lptx {
+  display: grid;
+  gap: 6px;
+}
+.lpdf {
+  margin-bottom: 10px;
+  border-radius: var(--r-3);
+  box-shadow: inset 0 0 0 1px var(--line);
+  overflow: hidden;
+  font:
+    var(--fs-xs) ui-monospace,
+    monospace;
+}
+.lpdfh {
+  padding: 5px 10px;
+  background: var(--ctl);
+  font-weight: 600;
+}
+.lpdf .dl {
+  padding: 0 10px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.lpdf .dl.add {
+  background: color-mix(in srgb, var(--idle) 14%, transparent);
+}
+.lpdf .dl.del {
+  background: color-mix(in srgb, var(--needs) 14%, transparent);
+}
+.lpdf .dl.hunk {
+  color: var(--muted);
+}
+
+/* Morning catch's brief, and a sweep's items */
+.lpbrief {
+  display: grid;
+  gap: 10px;
+}
+.lpbp h4 {
+  margin: 0 0 4px;
+  color: var(--muted);
+  font-size: var(--fs-xs);
+  font-weight: 600;
+}
+.lpbp ul,
+.lpitems {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 4px;
+  font-size: var(--fs-sm);
+}
+.lpbp small,
+.lpitems small {
+  color: var(--muted);
+}
+.lpusage {
+  margin: 0;
+  font-size: var(--fs-sm);
+}
+.lpitems li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.lpitems .what {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+}
+.lpitems .what b {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 550;
+}
+.lpitems .done {
+  color: var(--idle);
+  font-size: var(--fs-xs);
+}
+
+/* the composer: the sentence, every blank a menu */
+.lccomp #lcName {
+  width: 220px;
+  padding: 4px 8px;
+  border: 0;
+  border-radius: var(--r-2);
+  background: var(--ctl);
+  color: var(--ink);
+  font: inherit;
+  font-size: var(--fs-sm);
+}
+.lcsent select,
+.lcsent input {
+  font: inherit;
+  font-weight: 600;
+  color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+  border: 0;
+  border-radius: var(--r-2);
+  padding: 2px 6px;
+}
+.lcsent select.k {
+  color: var(--watch);
+  background: color-mix(in srgb, var(--watch) 12%, transparent);
+}
+.lcsent input[type='number'] {
+  width: 56px;
+}
+.lcsent input[type='text'] {
+  width: 130px;
+  font-family: ui-monospace, monospace;
+  font-weight: 500;
+}
+.lctold textarea,
+.lctold input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: var(--r-3);
+  background: var(--ctl);
+  color: var(--ink);
+  font: inherit;
+  font-size: var(--fs-sm);
+  resize: vertical;
+}
+.lcreads {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.lcreads span {
+  padding: 4px 9px;
+  border-radius: 999px;
+  background: var(--ctl);
+  color: var(--muted);
+  font-size: var(--fs-xs);
+}
+.lcreads span b {
+  color: var(--ink);
+  font-weight: 600;
+}
+.lcreads span.warn b {
+  color: var(--needs);
+}
+.lctried:empty {
+  display: none;
+}
+.lctried {
+  padding: 8px 10px;
+  border-radius: var(--r-3);
+  box-shadow: inset 0 0 0 1px var(--line);
+  font-size: var(--fs-sm);
+}
+.lcfoot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+}
+.lcfoot .grow {
+  flex: 1;
+}
+.lcrecipes {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  color: var(--muted);
+  font-size: var(--fs-xs);
+}
+
+/* on Home: what a loop found, a block each, put away by its ×; a run that waits on you, a row among what wants you */
+.home .hloops {
+  display: grid;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.home .hloops:empty {
+  display: none;
+}
+.home .hloop {
+  display: grid;
+  gap: 6px;
+  padding: 10px 12px;
+  border-radius: var(--r-4);
+  background: var(--ctl);
+  font-size: var(--fs-sm);
+}
+.home .hlh {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.home .hlh .grow {
+  flex: 1;
+}
+.home .hlh time {
+  color: var(--muted);
+  font-size: var(--fs-xs);
+}
+.home .hls {
+  margin: 0;
+}
+.home :is(.hlh .lpg, .hitem .hlg) {
+  display: grid;
+  align-self: center;
+  justify-self: center;
+  color: var(--accent);
+}
+.home :is(.hlh .lpg, .hitem .hlg) .ic {
+  width: 14px;
+  height: 14px;
+}
+.home .hloop .ic.st,
+.home .hitem .hlg .ic.st {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}

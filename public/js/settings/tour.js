@@ -79,7 +79,7 @@ const TOUR = [
     at: () => onScreen($('#rail')),
     title: 'Places, down the left',
     text: () =>
-      '<b>Home</b> — what wants you, a dot on it when something does —, every chat, <b>Pinned</b> while something is (<kbd>⌥⌘U</kbd>: those alone, the others quiet but for their questions), <b>Skills</b> and <b>Find</b>: <kbd>⌥⌘K</kbd> finds any chat, a skill or an agent, by any letters in order (<em>chk rtr</em> finds <em>checkout retry</em>). Then your saved views, the switches for the list (<kbd>⌥⌘B</kbd>) and the properties, and at the foot <kbd>⌥⌘L</kbd> and the settings. The fish on top is About, and turns belly-up while the server is not answering.',
+      '<b>Home</b> — what wants you, a dot on it when something does —, every chat, <b>Pinned</b> while something is (<kbd>⌥⌘U</kbd>: those alone, the others quiet but for their questions), <b>Skills</b>, <b>Loops</b> and <b>Find</b>: <kbd>⌥⌘K</kbd> finds any chat, a skill or an agent, by any letters in order (<em>chk rtr</em> finds <em>checkout retry</em>). Then your saved views, the switches for the list (<kbd>⌥⌘B</kbd>) and the properties, and at the foot <kbd>⌥⌘L</kbd> and the settings. The fish on top is About, and turns belly-up while the server is not answering.',
   },
   {
     id: 'find',
@@ -182,6 +182,14 @@ const TOUR = [
     title: 'Skills, and agents',
     text: () =>
       '<kbd>⌥⌘A</kbd> puts Skills in the list’s place: every skill your chats can reach — the project’s, yours, claude.ai’s, the plugins’, Claude Code’s own —, how chats used each and what its line in the listing costs. Its <b>Agents</b> tab does the same for agents: where each lives and who wins its name, what is off in its file, every run and the ones at work now. A project’s or yours is edited right on its page; <kbd>⌥⌘K</kbd> finds either.',
+  },
+  {
+    id: 'loops',
+    side: 'right',
+    at: () => onScreen($('#rail [data-place="loops"]')) || null,
+    title: 'Loops, on the board’s own clock',
+    text: () =>
+      '<kbd>⌥⌘Z</kbd> lists every loop on this Mac: the board’s own, which run while no chat does — a brief before you sit down, a sweep on Fridays, a reminder of a question while you are away, a command or a claude on a cron of yours —, and the chats’ wake-ups and crons, which end with them. A run that found something lands on Home, or asks you; one that found nothing says so only in its loop’s history.',
   },
   {
     id: 'bar',

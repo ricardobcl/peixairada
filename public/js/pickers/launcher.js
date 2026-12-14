@@ -94,6 +94,8 @@ const actionRows = () => {
     { name: 'Release notes', sub: ' — what the newest releases brought', fn: relNotesOpen },
     { name: prefs.space ? 'Leave Space' : 'Space — every chat as a node of its agents', hint: '⌥⌘X', fn: spToggle },
     { name: skillsOn() ? 'Leave Skills' : 'Skills — every skill your chats can reach', hint: '⌥⌘A', fn: skillsToggle },
+    { name: loopsOn() ? 'Leave Loops' : 'Loops — every loop on this Mac', hint: '⌥⌘Z', fn: loopsToggle },
+    { name: 'New loop', sub: ' — a sentence of menus', fn: () => lpCompose(null) },
     { name: 'Home — the day', hint: '⌥⌘0', fn: hotHome },
     { name: 'About peixAIrada', fn: aboutOpen },
     ...(state.chat.on ? [{ name: 'The chat', sub: ` — ${state.chat.repo}`, fn: () => chatOpen() }] : []),
@@ -246,6 +248,7 @@ const LAUNCH_MENU = () => {
     { name: 'Home', hint: '⌥⌘0', icon: '⌂', go: hotHome, leaf: true },
     { name: 'Space', hint: '⌥⌘X', icon: '◎', go: spToggle, leaf: true },
     { name: 'Skills', hint: '⌥⌘A', icon: ICON.book, go: skillsToggle, leaf: true },
+    { name: 'Loops', hint: '⌥⌘Z', icon: '↻', go: loopsToggle, leaf: true },
     { name: 'About peixAIrada', icon: '·', go: aboutOpen, leaf: true },
   ].map(item => ({ kind: 'menu', id: `mn:${item.name}`, ...item }));
 };
@@ -578,6 +581,7 @@ const KEYS = [
   ['⌥⌘U', 'Go to', 'the pinned only, and every chat again', 'the list is the pinned alone, the rail\'s Pinned pressed and the list bar\'s chip saying the rest is quiet · quiet as when fishing, its questions still ring · the rail\'s Pinned and the list bar\'s Filter have it too', ['alt:KeyU']],
   ['⌥⌘X', 'Go to', 'Space: the board\'s other layout, every chat as a node of its agents', 'in the chat list\'s place, the chats by state, each with a pod per agent type · a click opens the chat on its right, every key as ever, its × or ⌘W closes it · ⌘+ ⌘− zoom the nodes · its agents as lanes under them · again, or ⌥⌘B, back to the list · Settings › Space has its switch', ['alt:KeyX']],
   ['⌥⌘A', 'Go to', 'Skills: every skill your chats can reach', 'in the chat list\'s place, by where each lives — this project, yours, claude.ai\'s, a plugin\'s, Claude Code\'s own —, the project in view\'s · a skill\'s page in the chat\'s: its SKILL.md, files, the chats that used it, whether Claude picks it, its state here · ⌘F finds one, ↑↓ walk them · Cost, what the listing costs · Gallery, the marketplaces\' plugins · ＋, a new one: described, from a chat or blank · the Agents tab, the same for custom agents · again or esc, back to the chat', ['alt:KeyA']],
+  ['⌥⌘Z', 'Go to', 'Loops: every loop on this Mac', 'in the chat list\'s place: the board\'s own — each with its trigger in words, when it runs next, its last fourteen runs and a switch — and below them the chats\' wake-ups, crons and monitors, which end with their chat, each with Keep it · a loop\'s page in the chat\'s: Run now, Pause, Edit, its runs and what each found · ＋, a new one: a sentence of menus · again or esc, back to the chat', ['alt:KeyZ']],
   ['⌥⌘0', 'Go to', 'home — what wants you, and why', 'no chat open · a row opens its chat', ['alt:Digit0']],
   ['⌥⌘M', 'Go to', 'lunch — today\'s menus, on a chalkboard', 'the places you go, read each morning · Going and In 15 min at lunch time · again closes it · Settings › Lunch sets it up', ['alt:KeyM']],
   ['?', 'Go to', 'this list, on a sheet of its own', 'outside a box or a terminal', []],
@@ -731,6 +735,7 @@ const HOTKEYS = {
   KeyD: hotDiffKey,
   KeyX: spToggle,
   KeyA: skillsToggle,
+  KeyZ: loopsToggle,
   Digit0: hotHome,
   KeyI: hotPrio,
   KeyS: hotSnooze,
@@ -1113,6 +1118,15 @@ function hotEscape() {
     skClose();
     return true;
   } // Skills gives the column back (2026-12-12)
+
+  if (loopsOn()) {
+    if (lp.compose) {
+      lp.compose = null;
+      $('#lppage')._drawn = null;
+      lpPageDraw();
+    } else lpClose();
+    return true;
+  } // …and Loops (2026-12-14): its composer first
 
   const session = state.sessions.get(state.current);
 

@@ -55,6 +55,7 @@ export default async function (ctx) {
       'Home',
       'Chats',
       'Skills',
+      'Loops',
       'Find',
       'The chat list',
       'The open chat’s properties',

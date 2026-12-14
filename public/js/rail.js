@@ -43,6 +43,13 @@ const RAIL = [
     'skills',
   ],
   [
+    'Loops — every loop on this Mac, the board’s and the chats’ own · ⌥⌘Z',
+    '<path d="M13 8a5 5 0 1 1-1.500-3.600"/><path d="M13 2.500v2.800h-2.800"/>',
+    'KeyZ',
+    'altcmd',
+    'loops',
+  ],
+  [
     'Find — a chat in any project, or a skill · ⌥⌘K',
     '<circle cx="7" cy="7" r="4.300"/><path d="m10.300 10.300 3.200 3.200"/>',
     'KeyK',
@@ -83,7 +90,7 @@ const viewInitials = name =>
 
 {
   const button = ([title, paths, code, mods, place]) =>
-    `<button type="button" data-code="${code}" data-mods="${mods}"${place ? ` data-place="${place}"` : ''} title="${title}" aria-label="${title}">${railIcon(paths)}${place === 'home' ? '<i class="rdot" hidden></i>' : ''}</button>`;
+    `<button type="button" data-code="${code}" data-mods="${mods}"${place ? ` data-place="${place}"` : ''} title="${title}" aria-label="${title}">${railIcon(paths)}${place === 'home' || place === 'loops' ? '<i class="rdot" hidden></i>' : ''}</button>`;
 
   const rail = document.getElementById('rail');
 
@@ -95,6 +102,7 @@ const viewInitials = name =>
     if (!el) return;
 
     if (skillsOn() && el.dataset.place && el.dataset.place !== 'skills') skillsToggle(); // another place leaves Skills (2026-12-12)
+    if (loopsOn() && el.dataset.place && el.dataset.place !== 'loops') lpClose(); // …and Loops (2026-12-14)
 
     if (el.classList.contains('rlogo')) aboutOpen();
     else if (el.dataset.rail === 'list') toggleList();
@@ -161,7 +169,16 @@ function drawRail() {
   railLink();
 
   const saved = prefs.listHidden || prefs.space ? -1 : viewAt();
-  const place = skillsOn() ? 'skills' : saved >= 0 ? 'view' : state.current || prefs.space ? 'chats' : 'home';
+
+  const place = skillsOn()
+    ? 'skills'
+    : loopsOn()
+      ? 'loops'
+      : saved >= 0
+        ? 'view'
+        : state.current || prefs.space
+          ? 'chats'
+          : 'home';
 
   for (const el of document.querySelectorAll('#rail [data-place]')) {
     el.classList.toggle('on', el.dataset.place === place);
@@ -191,6 +208,16 @@ function drawRail() {
     'ask',
     wants.some(why => why.k === 'ask'),
   );
+
+  // Loops' dot: a run waits on you (2026-12-14)
+  const waiting = lpWaiting();
+  const loopsEl = /** @type {HTMLElement} */ (document.querySelector('#rail [data-place="loops"]'));
+
+  /** @type {HTMLElement} */ (loopsEl.querySelector('.rdot')).hidden = !waiting.length;
+
+  loopsEl.title = waiting.length
+    ? `Loops — ${waiting.length === 1 ? 'a run waits' : `${waiting.length} runs wait`} on you · ⌥⌘Z`
+    : RAIL.find(entry => entry[4] === 'loops')[0];
 
   homeEl.title = `Home — ${wants.length ? `${wants.length} want${wants.length === 1 ? 's' : ''} you` : 'nothing wants you'} · ⌥⌘0`;
 

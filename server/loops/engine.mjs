@@ -10,7 +10,7 @@ import { alertProject, headed, hushOf, nativeNotify } from '../notify.mjs';
 import { statusOf, summary } from '../sessions.mjs';
 import { setup } from '../setup.mjs';
 import { broadcast, schedulePush } from '../sse.mjs';
-import { isRemoved, notificationsOn, sessions } from '../state.mjs';
+import { isRemoved, notificationsOn, saveState, sessions, titles } from '../state.mjs';
 import { planUsage } from '../usage.mjs';
 import { away } from './away.mjs';
 import { morningBrief } from './brief.mjs';
@@ -200,6 +200,11 @@ function land(loop, run, result) {
         alertHeld(loop, run);
       }
     } else mark.strikes = 0;
+  }
+
+  if (run.session) {
+    titles[run.session] = loop.name; // its chat named for its loop, as one you titled: its prompt is no title
+    saveState();
   }
 
   const session = run.session && sessions.get(run.session);

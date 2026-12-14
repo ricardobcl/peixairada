@@ -97,11 +97,20 @@ over a change a chat made meanwhile. The Agents tab beside it does the same for 
 runs per chat and the ones at work now, edited, made new or copied. The board edits a project's skills and agents and
 yours, nothing else under `~/.claude`.
 
+## 🔁 Loops that outlive the chat
+
+A `/loop` or a cron in a chat ends with the chat. ⌥⌘Z lists the board's own loops, which run on its clock while no
+chat does: a brief of what merged and what waits on you before you sit down, a Friday sweep of worktrees and branches
+that could go, one more nudge for a question asked while you were away — and your own, written as a sentence: a
+command, a claude that reads, or one that fixes things in a worktree of its own and asks before anything is pushed.
+A run that found something lands on Home or asks you; one that found nothing stays in its history. Keep it lifts a
+chat's own loop into the board's.
+
 ## ⌨️ Everything a key away
 
 ⌥⌘L finds any chat, project, skill, PR, ticket, action or switch by a word; ⌥⌘K finds a chat, a skill or an agent,
 ⌥⌘N starts a chat, ⌥⌘↑ ⌥⌘↓ walk the list. The rail down the window's left has the same places — Home, Chats, Skills,
-Find — and your saved views; the list's bar narrows the list by project, filter or person, and the open chat's
+Loops, Find — and your saved views; the list's bar narrows the list by project, filter or person, and the open chat's
 properties sit at its right. `?` lists every key.
 
 <img src="docs/shots/clip-launcher.webp" alt="⌥⌘L, the launcher: 'node' finds a chat and its PRs, and ⏎ opens the chat">

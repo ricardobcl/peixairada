@@ -214,7 +214,7 @@ function propsMenu(key, session, anchor) {
 function drawProps() {
   const props = document.getElementById('props');
   const session = openChat();
-  const show = !!session && !!prefs.gProps && !skillsOn(); // Skills has the chat's column (2026-12-12)
+  const show = !!session && !!prefs.gProps && !skillsOn() && !loopsOn(); // Skills or Loops has the chat's column (2026-12-12)
 
   if (props.classList.contains('show') !== show) props.classList.toggle('show', show);
 

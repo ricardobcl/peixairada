@@ -396,6 +396,8 @@ async function connect() {
       chatChanged();
     }
 
+    if (snapshot.loops) loopsNews(snapshot.loops);
+
     if (snapshot.lunch) {
       state.lunch = snapshot.lunch;
       lunchChanged();
@@ -644,6 +646,8 @@ async function connect() {
     state.chat = JSON.parse(event.data);
     chatChanged();
   });
+
+  es.addEventListener('loops', event => loopsNews(JSON.parse(event.data))); // the loops (2026-12-14): every change
 
   es.addEventListener('lunch', event => {
     state.lunch = JSON.parse(event.data);

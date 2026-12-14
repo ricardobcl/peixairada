@@ -183,6 +183,12 @@ test('loopArgs: a run is asked nothing, reaches no MCP server, reads only the pr
   assert.ok(!val(read, '--tools').includes('Edit'));
   assert.match(val(edit, '--allowedTools'), /Edit,Write/);
   assert.equal(JSON.parse(val(read, '--json-schema')).required.join(), 'found,summary,report');
+
+  assert.match(
+    val(read, '--append-system-prompt'),
+    /nobody is there to answer a question/,
+    'the prompt alone is the chat’s',
+  );
 });
 
 test('the clock: a run due runs; one slept through runs once, late; paused owes nothing; the quiet hours hold it; two failures hold the loop', async () => {
@@ -420,7 +426,7 @@ test('end to end: the recipes, a command, a claude that reads and one that edits
       { what: 'the run’s chat read' },
     );
 
-    assert.deepEqual(chat.runOf, { loop: 'look', name: 'Look', run: look.id, shown: true });
+    assert.deepEqual(chat.runOf, { loop: 'look', name: 'Look', run: look.id, shown: true, waits: true });
 
     // one that finds nothing: its chat stays off the list, its history alone
     await make({
