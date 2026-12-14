@@ -25,7 +25,7 @@
 // rested on its first frame). `meta.realMotion` keeps the real pace, for a scenario that measures motion or reads an
 // animation in flight, held, or phased to the document's clock.
 import assert from 'node:assert/strict';
-import { mkdirSync, mkdtempSync, realpathSync, rmSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { basename, join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -382,7 +382,17 @@ try {
 } catch (error) {
   code = 1;
   console.error(`[${name}] FAILED: ${error.stack || error}`);
-  if (server) console.error(`[${name}] server log tail:\n${server.logText().slice(-1500)}`);
+
+  if (server) {
+    console.error(`[${name}] server log tail:\n${server.logText().slice(-1500)}`);
+
+    // the whole of it beside the failure's screenshot (2026-12-14): what CI keeps of a failed run, the server gone
+    try {
+      writeFileSync(join(shots, `${name}-server.log`), server.logText());
+    } catch (writeError) {
+      log(`the server's log not kept: ${writeError.message}`);
+    }
+  }
 
   try {
     await ctx.shot('failed');

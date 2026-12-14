@@ -225,4 +225,16 @@ console.log(
   }${leaky.length ? ` · left processes running: ${leaky.map(result => result.name).join(', ')}` : ''}`,
 );
 
+// On GitHub Actions (2026-12-14): a scenario that passed only on its second run passes the job, so it is said as a
+// warning on the run's page, with what the first run failed on
+if (process.env.GITHUB_ACTIONS) {
+  const escape = text => String(text).replace(/%/g, '%25').replace(/\r/g, '%0D').replace(/\n/g, '%0A');
+
+  for (const result of flaky) {
+    console.log(
+      `::warning title=Flaky scenario ${result.name}::${escape(`passed on its second run; the first: ${result.flaky}`)}`,
+    );
+  }
+}
+
 process.exit(bad.length ? 1 : 0);
