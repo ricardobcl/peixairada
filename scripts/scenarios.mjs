@@ -141,8 +141,15 @@ for (const job of jobs) {
     );
   }
 
-  await new Promise(res => setTimeout(res, 500)); // a process on its way out is not a leak
-  const leaks = [...(result.first ? leftovers(result.first) : []), ...leftovers(result.out)];
+  // a process on its way out is not a leak: looked at again half a second on, only when one is there (a fixed half
+  // second after every scenario was a minute and a half of the suite)
+  const look = () => [...(result.first ? leftovers(result.first) : []), ...leftovers(result.out)];
+  let leaks = look();
+
+  if (leaks.length) {
+    await new Promise(res => setTimeout(res, 500));
+    leaks = look();
+  }
 
   for (const leak of leaks) console.log(`  LEAK ${leak}`);
   results.push({ name, state, ms: result.ms, flaky, leaks: leaks.length });
