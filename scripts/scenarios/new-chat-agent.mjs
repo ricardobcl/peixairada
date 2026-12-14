@@ -426,6 +426,13 @@ export default async function (ctx) {
   const [h3] = await holderWith(holder => holder.cwd === wt('fix-grid'));
 
   ctx.assert.deepEqual(h3?.args, ['--agent', 'kit:code-reviewer'], JSON.stringify(h3));
+
+  // the column goes to the new chat once it registers: opened before, #14's chat was left for it under the next step
+  await ctx.waitFor(`window.peix.session(window.peix.state().current)?.cwd === ${JSON.stringify(wt('fix-grid'))}`, {
+    what: 'the column on it, registered',
+    timeout: 15000,
+  });
+
   await ctx.openChat(prChat.id);
   await ctx.waitFor(chatBtn, { what: 'Chat ▾ again', timeout: 20000 });
   await evaluate(`${chatBtn}.click()`);
