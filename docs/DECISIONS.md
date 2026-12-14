@@ -54,7 +54,7 @@ the repo.
 - (2026-11-07) The two fixes for the fill taking focus back from a second screen are untested on two screens.
 - (2026-11-06) Six lines of public history still name the real company. The rewrite (filter-repo, every commit signed
   again, `.github/rewritten` listing what it replaces) waits until the other boards run the updater that follows
-  rewrites. Not done yet: there is no `.github/rewritten`.
+  rewrites.
 - (2026-11-05) A drawer resize still shows the old drawing for 30–60 ms.
 - (2026-11-04) A background command started before a `/clear` whose shell outlives it has no line in the new
   transcript.
@@ -63,15 +63,14 @@ the repo.
 - (2026-11-01) A long lane's "N more" still brings its cards in by enter-and-FLIP; the lane-opening curtain should
   serve it.
 - (2026-11-01) A pane page's bottom corners are square on the chat sheet; rounding them is the shell's job.
-- (2026-10-17) The board chat has no anonymous participants. The plan, if wanted: a keyed lane (device keypair, room
-  secret in an invite link, signed and encrypted messages on free Nostr relays), or a Cloudflare Durable Object if
-  guests need history and enforced bans.
+- (2026-10-17) The board chat has no anonymous participants. If wanted: a keyed lane (device keypair, room secret in an
+  invite link, signed, encrypted messages on free Nostr relays), or a Cloudflare Durable Object for history and bans.
 - (2026-10-15) With the page open for hours, WebKit memory still grows ~6 MB a minute on a busy board; cause unknown.
 - (2026-10-14) Left from the whole-board review: xterm's `onBinary` isn't byte-safe; the drawer snapshot lacks DECSCUSR
   and the scroll region; the worktree guard and sweep miss trees deleted by hand and editors open on a tree; ⌘R on the
   pane can reload the wrong page; `drawer-switch` and `pr-turn` are flaky under load.
-- (2026-10-14) The `Bash(scripts/worktree.sh:*)` permissions.allow rule, which lets worktree cleanup skip the auto-mode
-  classifier, is the user's to add.
+- (2026-10-14) A `Bash(scripts/worktree.sh:*)` allow rule, so worktree cleanup skips the auto-mode classifier, is the
+  user's to add.
 - (2026-10-13) The app's Restart Server reloads `/`, so it lands on home instead of the open chat.
 - (2026-10-13) Branch drift is not reported for a chat resumed after its folder moved, or for an outside move within an
   hour of the chat's own branch command.
@@ -88,8 +87,7 @@ the repo.
 - (2026-10-08) Usage for money-capped plans has never been checked on a real enterprise seat.
 - (2026-10-08) Jira tickets don't title cards and have no "your move".
 - (2026-10-03) The menu-bar tuck after a change of desktop hasn't been seen fixing a stuck bar.
-- (2026-10-03) A link clicked inside VS Code Web replaces the editor. Opening it in a new tab is still a design
-  question.
+- (2026-10-03) A link clicked inside VS Code Web replaces the editor; opening it in a new tab is undecided.
 - (2026-10-03) Left from the code review: tint transitions after a chat switch (not measured), an approval older than
   the last twenty reviews is missed, `md()` parses each message three times, and the dark inks are written in four
   places in the CSS.
