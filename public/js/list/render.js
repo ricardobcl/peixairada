@@ -107,8 +107,9 @@ const waitWord = ms => {
 const quietNow = session => asleep(session) || (prioFocus() && !inPrio(session));
 
 /** Why a chat wants you, or null (2026-12-12) — one meaning for the Dock's badge, the page's title and whatever lists
- *  what wants you: `k` is `ask` (a question), `move` (a PR at your move), `back` (from a snooze) or `reply` (one since
- *  you last looked), the first that holds; `rank` their order, `at` since when (ISO), `pr` the move's. Never a chat
+ *  what wants you: `k` is `ask` (a question), `move` (a PR that needs you), `back` (from a snooze) or `reply` (one since
+ *  you last looked), the first that holds; `rank` their order, `at` since when (ISO), `prs` the ones that need you,
+ *  the most pressing first (`pr`). Never a chat
  *  ticked done, muted or out of sight; nor, but for its question, one snoozed or out of focus. */
 function wantsWhy(session) {
   if (!session || !visible(session) || session.done || session.muted) return null;
@@ -116,11 +117,18 @@ function wantsWhy(session) {
   if (session.runOf?.waits) return { k: 'loop', rank: 1, at: session.lastReplyAt || '' }; // a loop's run that waits on you (2026-12-14)
   if (quietNow(session)) return null;
 
-  const pr = session.forGood
-    ? null
-    : (session.prs || []).find(one => callsYou(one) && (one.state === 'open' || one.state === 'draft' || !one.state));
+  // its PRs that need you (2026-12-14, by step; the one at your move before): a reply, a review — and a fix, unless
+  // Claude is at work here, which is likely on it. One ready to merge asks nothing: home's own section says it.
+  const prs = session.forGood
+    ? []
+    : needing(session).filter(pr => stepK(pr) !== 'merge' && (stepK(pr) !== 'fix' || session.status !== 'working'));
 
-  if (pr) return { k: 'move', rank: 1, at: pr.turn.movedAt || pr.turn.at || '', pr };
+  if (prs.length) {
+    const [pr] = prs;
+
+    return { k: 'move', rank: 1, at: pr.turn?.movedAt || pr.turn?.at || pr.updated || '', pr, prs };
+  }
+
   if (back(session)) return { k: 'back', rank: 2, at: session.wokeAt };
   if (replied(session)) return { k: 'reply', rank: 3, at: session.lastReplyAt || '' };
   return null;

@@ -274,6 +274,9 @@ the repo.
   and draws no square. A card says the most pressing PR in its step's word and counts the rest; the line of a reply
   or a review opens the timeline at the move, as *your move* did, a fix's or a merge's the properties at that step.
   *Merge…* types `gh pr merge` into the chat's zsh and runs nothing.
+- (2026-12-14) Home lists every PR that needs you under its home chat, one row a chat, by step; a fix counts while
+  Claude is not at work in that chat. PRs ready to merge are rows of their own after them, a ticked chat's too: said
+  there and on the card, in no badge and no count of what wants you.
 - (2026-12-14) Who wrote last in a review thread is asked in a look of its own, only for a PR of yours with threads
   open that GitHub updated since: ten points for twenty PRs, where the rest of a look costs one.
 - (2026-12-14) A chat is titled by its own PR while it has one or two; with three or more of its own it keeps its own

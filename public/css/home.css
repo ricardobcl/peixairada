@@ -157,13 +157,26 @@
   background: var(--glb);
   mask: var(--glm);
 } /* the chat's state glyph, the list's own (lanes.css) */
-.home .hitem[data-k='move'] .hg {
+.home .hitem:is([data-k='move'], [data-k='merge']) .hg {
   box-sizing: border-box;
   width: 10px;
   height: 10px;
-  border: 2px solid var(--working-ink);
+  border: 2px solid var(--stp, var(--working-ink));
   border-radius: 3px;
-} /* a PR at your move: a PR's square */
+  background: none;
+  mask: none;
+} /* its PRs: a PR's square, in the colour of the step that leads the row */
+/* each step's PRs on a row: its tag, then its PRs, links — the first in full, the others after it */
+.home .hw .hstep {
+  margin-right: 12px;
+}
+.home .hw .hstep .stg {
+  vertical-align: 1px;
+  margin-right: 2px;
+}
+.home .hitem:is([data-k='move'], [data-k='merge']) .hw {
+  -webkit-line-clamp: 3;
+}
 .home .ht {
   min-width: 0;
   overflow: hidden;

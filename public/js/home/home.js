@@ -54,7 +54,7 @@ function hotHome() {
 const HOME_KINDS = [
   ['ask', 'Asking you'],
   ['loop', 'From your loops'],
-  ['move', 'Your move'],
+  ['move', 'PRs that need you'],
   ['reply', 'New replies'],
   ['back', 'Back'],
 ];
@@ -81,22 +81,42 @@ function homeAsk(session) {
 const HOME_WHY = {
   ask: homeAsk,
   loop: session => lpHomeWhy(session),
-  move: (session, why) =>
-    `<b>${prLink(session, why.pr, { plain: true })}</b>${why.pr.title && why.pr.title !== session.title ? ` ${esc(why.pr.title)}` : ''}${why.pr.turn.why ? ` · ${esc(why.pr.turn.why)}` : ''}`,
+  move: (session, why) => homePrs(session, why.prs || [why.pr]),
   reply: session => ticks(esc(session.lastReply || 'replied')),
   back: session => esc(session.wokeWhy || 'back from its snooze'),
 };
 
+/** A chat's PRs on its row (2026-12-14: every one that needs you, not the newest move alone): the most pressing in
+ *  full — its step's word, the PR, its title, why —, the others of its step after it, then the other steps', each PR
+ *  a link. The repo is named where the chat's PRs span several. */
+function homePrs(session, prs) {
+  const [first, ...rest] = prs;
+  const full = new Set((session.prs || []).map(prRepo)).size > 1;
+  const link = pr => prLink(session, pr, { plain: true, full });
+  const links = list => list.map(link).join(', ');
+  const same = rest.filter(pr => stepK(pr) === stepK(first));
+
+  const others = STEP_ORDER.filter(kind => kind !== stepK(first))
+    .map(kind => [kind, rest.filter(pr => stepK(pr) === kind)])
+    .filter(([, list]) => list.length)
+    .map(([kind, list]) => `<span class="hstep">${stepTag(kind)} ${links(list)}</span>`)
+    .join('');
+
+  return `<span class="hstep">${stepTag(stepK(first))} <b>${link(first)}</b>${first.title && first.title !== session.title ? ` ${esc(first.title)}` : ''}${stepWhy(first) ? ` · ${esc(stepWhy(first))}` : ''}${same.length ? ` · and ${links(same)}` : ''}</span>${others}`;
+}
+
 // a row and not a button (2026-12-14): the PR it names is a link of its own in it
-const homeRow = (session, kind, at, html) =>
-  `<div class="hitem" role="button" tabindex="0" data-id="${esc(session.id)}" data-k="${kind}" style="${repoStyle(chatColor(session))}" title="${esc([projSaid(session), session.title].filter(Boolean).join(' · '))} — open it"><i class="hg${replied(session) ? ' newreply' : ''}"${kind === 'move' ? '' : ` data-rank="${rankOf(session)}"`} aria-hidden="true"></i><span class="ht">${projSaid(session) ? `<b>${projIcon(session.project)}${esc(session.project)}</b>` : ''}${chatIcon(session)}${ticks(esc(session.title))}</span>${at ? `<time data-at="${esc(at)}"></time>` : '<span></span>'}<span class="hw">${html}</span></div>`;
+const homeRow = (session, kind, at, html, step = '') =>
+  `<div class="hitem" role="button" tabindex="0" data-id="${esc(session.id)}" data-k="${kind}"${step ? ` data-step="${step}"` : ''} style="${repoStyle(chatColor(session))}" title="${esc([projSaid(session), session.title].filter(Boolean).join(' · '))} — open it"><i class="hg${replied(session) ? ' newreply' : ''}"${kind === 'move' || kind === 'merge' ? '' : ` data-rank="${rankOf(session)}"`} aria-hidden="true"></i><span class="ht">${projSaid(session) ? `<b>${projIcon(session.project)}${esc(session.project)}</b>` : ''}${chatIcon(session)}${ticks(esc(session.title))}</span>${at ? `<time data-at="${esc(at)}"></time>` : '<span></span>'}<span class="hw">${html}</span></div>`;
 
 const several = (count, one, many = `${one}s`) => `${count} ${count === 1 ? one : many}`;
 
 /** The briefing: what wants you and what is at work, as a paragraph. */
-function homeSays(by, work) {
+function homeSays(by, work, ready = []) {
   const out = [];
   const rest = [];
+  const needs = by.move.flatMap(([, why]) => why.prs || [why.pr]);
+  const merges = ready.flatMap(([, prs]) => prs);
 
   if (by.ask.length) {
     out.push(
@@ -104,11 +124,19 @@ function homeSays(by, work) {
     );
   }
 
-  if (by.move.length) {
+  if (needs.length) {
     rest.push(
-      by.move.length === 1
-        ? `<b>${esc(prNum(by.move[0][1].pr))}</b> came round to you`
-        : `<b>${by.move.length} PRs</b> came round to you`,
+      needs.length === 1
+        ? `<b>${esc(prNum(needs[0]))}</b> needs your ${stepK(needs[0])}`
+        : `<b>${needs.length} PRs</b> need you`,
+    );
+  }
+
+  if (merges.length) {
+    rest.push(
+      merges.length === 1
+        ? `<b>${esc(prNum(merges[0]))}</b> is ready to merge`
+        : `${merges.length} PRs are ready to merge`,
     );
   }
 
@@ -195,6 +223,14 @@ function drawHome() {
 
   const wanted = new Set(wants.map(([session]) => session.id));
 
+  // ready to merge (2026-12-14): rows of their own after the ones that need you — said, never counted: an approval
+  // un-ticks no chat and is in no badge, so here is where one that is done with its chat is still seen
+  const ready = all
+    .filter(session => !session.forGood && !session.muted && !asleep(session))
+    .map(session => [session, (session.prs || []).filter(pr => pr.home !== false && stepK(pr) === 'merge')])
+    .filter(([, prs]) => prs.length)
+    .sort(([left], [right]) => byWord(left, right));
+
   const work = all
     .filter(session => !session.done && !wanted.has(session.id) && (session.status === 'working' || inWatch(session)))
     .sort(byWord);
@@ -212,17 +248,29 @@ function drawHome() {
     ...lpOfferRows(), // a ticked chat's loop: keep it? (2026-12-14)
   ];
 
+  const mergeRows = ready.length
+    ? [
+        `<div class="hsec" role="heading" aria-level="3">Ready to merge <span>${ready.reduce((sum, [, prs]) => sum + prs.length, 0)}</span></div>`,
+        ...ready.map(([session, prs]) => homeRow(session, 'merge', '', homePrs(session, prs), 'merge')),
+      ]
+    : [];
+
   const list = [
     ...HOME_KINDS.flatMap(([kind, said]) => {
       const more = kind === 'loop' ? loopRows : [];
 
-      return by[kind].length + more.length
-        ? [
-            `<div class="hsec" role="heading" aria-level="3">${said} <span>${by[kind].length + more.length}</span></div>`,
-            ...by[kind].map(([session, why]) => homeRow(session, kind, why.at, HOME_WHY[kind](session, why))),
-            ...more,
-          ]
-        : [];
+      return [
+        ...(by[kind].length + more.length
+          ? [
+              `<div class="hsec" role="heading" aria-level="3">${said} <span>${kind === 'move' ? by.move.reduce((sum, [, why]) => sum + (why.prs || [why.pr]).length, 0) : by[kind].length + more.length}</span></div>`,
+              ...by[kind].map(([session, why]) =>
+                homeRow(session, kind, why.at, HOME_WHY[kind](session, why), kind === 'move' ? stepK(why.pr) : ''),
+              ),
+              ...more,
+            ]
+          : []),
+        ...(kind === 'move' ? mergeRows : []),
+      ];
     }),
     ...(work.length
       ? [
@@ -258,7 +306,7 @@ function drawHome() {
     [
       homeOut(all),
       `<div class="hhead" role="heading" aria-level="2">${wants.length + loopRows.length ? `${several(wants.length + loopRows.length, 'thing')} ${wants.length + loopRows.length === 1 ? 'wants' : 'want'} you` : 'All caught up'}</div>`,
-      `<p class="hsays">${homeSays(by, work)}</p>`,
+      `<p class="hsays">${homeSays(by, work, ready)}</p>`,
     ].filter(Boolean),
   );
 

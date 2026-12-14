@@ -112,7 +112,8 @@ setup file, and how the pictures are made.
   starts the window's title and the chat's notifications.
 - 🏠 **Home** — with no chat open (⌥⌘0, or Home on the rail, marked when something wants you): what wants you, and why.
   Under a band of sea — a boat for each chat at work, a buoy for each question — every project's chats that want you,
-  each row saying it (the question itself, the PR and its move, the reply, why it is back), then the chats at work
+  each row saying it (the question itself, every PR that needs you by step — *reply*, *fix*, *review* —, the reply,
+  why it is back), the PRs that are ready to merge in rows of their own (said, never counted), then the chats at work
   with what each is doing, lunch, and your day in a sentence. A row opens its chat.
 - 🐟 **It moves when something happens** — counts roll to their new value, a ✓ draws itself, an answered question's
   ring closes in, a PR's CI is drawn in as it lands; a clauding card names the tool it is running, a monitor's card

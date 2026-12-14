@@ -1,5 +1,7 @@
 // A PR's next step on a chat's surfaces (2026-12-14), on the made-up board of scripts/pr-board.mjs: the ledger chat's
 // fifteen PRs are two to reply to, two to fix, one to review, two to merge, a draft and seven done. What this checks:
+// home lists every PR that needs you under its chat, one row, by step, and the ones ready to merge in rows of their
+// own after them, counted in nothing;
 // a square wears its step's colour, the four that need you a mark, a draft hollow; the card says the most pressing in
 // its step's word, a link and why, and counts the rest by step under it — a count opens the chat with the properties at
 // that step; past eight PRs the header counts by step and draws no square, and its PR count opens the properties at
@@ -32,6 +34,38 @@ export default async function (ctx) {
   );
 
   await ctx.settle();
+
+  // ---- home: every PR that needs you under its chat, in one row; the ones ready to merge after them, counted nowhere
+  out.home = await json(
+    `({ head: document.querySelector('#home .hhead').textContent, says: document.querySelector('#home .hsays').textContent, secs: [...document.querySelectorAll('#home .hlist .hsec')].map(s => s.textContent.trim().replace(/\\s+/g, ' ')), rows: [...document.querySelectorAll('#home .hitem')].map(r => ({ k: r.dataset.k, step: r.dataset.step, id: r.dataset.id, tags: [...r.querySelectorAll('.hw .stg')].map(t => t.textContent), links: [...r.querySelectorAll('.hw a.plnk')].map(a => a.textContent) })), dot: !document.querySelector('#rail [data-place="home"] .rdot').hidden, title: document.title })`,
+  );
+
+  ctx.assert.deepEqual(out.home.secs, ['PRs that need you 5', 'Ready to merge 2'], 'two sections, the PRs counted');
+
+  ctx.assert.deepEqual(
+    out.home.rows,
+    [
+      {
+        k: 'move',
+        step: 'reply',
+        id: ledger.id,
+        tags: ['Reply', 'Fix', 'Review'],
+        links: ['billing-web#57', 'billing-api#103', 'billing-api#104', 'billing-api#108', 'infra#91'],
+      },
+      { k: 'merge', step: 'merge', id: ledger.id, tags: ['Merge'], links: ['sdk#12', 'billing-api#102'] },
+    ],
+    'one row for the five that need you, by step, each a link; one for the two that are ready',
+  );
+
+  ctx.assert.equal(out.home.says, '5 PRs need you and 2 PRs are ready to merge. Nothing is at work.');
+  ctx.assert.equal(out.home.head, '1 thing wants you', 'the ready ones are said, not counted');
+
+  ctx.assert.ok(
+    out.home.dot && !/^\(\d/.test(out.home.title),
+    `a dot on home, no count in the title: ${out.home.title}`,
+  );
+
+  await ctx.shot('home');
 
   // ---- the squares: a step's colour and mark
   out.squares = await json(

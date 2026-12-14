@@ -94,7 +94,7 @@ node scripts/team-probe.mjs [min]  # a teammate's kind wrong in Space: the spawn
 | Chat copies | Files sharing a first user line uuid: the oldest is the chat, the others `branch` links (`tieCopies`). → `chat-copies.test.mjs` |
 | Chats talking | `origin.kind: "peer"` lines (`peerOf`). Never your word. → `peers.test.mjs` |
 | Title | Board title › `custom-title` › its own PR, under three › `ai-title` › last prompt (`summary()`) |
-| PRs | `pr-link` lines, PR URLs and short refs like `widgets#12` (`refsIn`). Three new in one reply of Claude's are a listing (`LIST_MIN`). A short ref shows only once GitHub finds the PR (`shownPr`). → `pr-refs.test.mjs` |
+| PRs | `pr-link` lines, PR URLs and short refs like `widgets#12` (`refsIn`). Claude's listings don't count (`LIST_MIN`). A short ref shows only once GitHub finds the PR (`shownPr`). → `pr-refs.test.mjs` |
 | Jira tickets | `KEY-123`, browse links, `gitBranch` (`ticketsIn`). A bare key is asked about only when its project is the site's (`jiraProjects`) and shown once Jira answered (`shownTickets`). → `jira.test.mjs` |
 | Branch drift | `gitBranch` and each live checkout's HEAD (`sweepHeads`). A change the chat's own git commands don't explain (`ownMove`) waits `MOVE_SLACK_MS` before it shows (`settleDrift`). → `drift.test.mjs` |
 | Plan usage | `…/api/oauth/usage` with Claude Code's token, never sent to the page. Kept only per Settings › Usage, all off at first (`tracking`). A failure keeps the last numbers. Nothing is estimated. → `tracking.test.mjs`, `usage-ask.test.mjs` |
@@ -163,14 +163,13 @@ node scripts/team-probe.mjs [min]  # a teammate's kind wrong in Space: the spawn
   reloads it. **A server older than its checkout says so** (`codeStamp`, `staleParts`). → `restart-page.mjs`,
   `update-stale.test.mjs`
 * **PR polling** (`sweepPrs`, `PR_POLL`) slows with the time since its chat was touched. A failed call changes nothing
-  and backs off; a refused batch is halved (`prSplit`), a refused PR asked without `PR_MORE`. Who
-  wrote last in a thread is a second look (`threadsDue`). → `pr-poll.test.mjs`
-* **A PR's turn** (`prTurn`, pure) is `you` when someone else moved after your last word or review; bots are nobody,
-  an approval is no move. A round let go (`waiveTurn`) holds until the next. **Its step** (`prStep` over `prFacts`,
-  pure) is the first of `STEPS` that holds.
-  → `pr-turn.test.mjs`, `pr-step.test.mjs`, `let-go.mjs`
-* **A PR lives on one chat, its home** (`pr.home`, `settleTie` in `prs/ties.mjs`): its move un-ticks, raises and
-  alerts the home alone (`callsChat`; the page's `callsYou`, `farPr`). A chat done for good is `forgotten(s)`: no
+  and backs off; a refused batch is halved (`prSplit`), a refused PR asked without `PR_MORE`. Thread
+  authors are a second look (`threadsDue`). → `pr-poll.test.mjs`
+* **A PR's turn** (`prTurn`, pure) is `you` when someone else moved after your last word or review; a bot is nobody,
+  an approval no move. A round let go (`waiveTurn`) holds until the next. **Its step** (`prStep`, pure) is the first
+  of `STEPS` that holds. → `pr-turn.test.mjs`, `pr-step.test.mjs`, `let-go.mjs`
+* **A PR lives on one chat, its home** (`pr.home`, `settleTie`, `prs/ties.mjs`): its move un-ticks, raises and
+  alerts the home alone (`callsChat`; the page's `callsYou`, `farPr`). A chat done for good (`forgotten(s)`) is no
   home. A fold or a merge ticks its chats for good (`foldGo`, `mergedDone`).
   → `pr-ties.test.mjs`, `pr-home.mjs`, `handoffs.test.mjs`, `merge-chats.mjs`
 * **A PR's history** (`prLogs`) merges events by id; a short or stale look removes nothing. A round closes `answered`
@@ -300,8 +299,8 @@ node scripts/team-probe.mjs [min]  # a teammate's kind wrong in Space: the spawn
   the list's bar and the properties are drawn by `drawSides` (`rail.js`). `wantsWhy` says what wants you;
   `…/done {hold}` holds off a tick's ends (`undoHold`). → `graphite.mjs`
 * **With no chat open the column is home: what wants you** (`showHome`, `drawHome`): chats by `wantsWhy`, each row
-  saying why (`HOME_WHY`), then those at work; the sea rests after `SEA_REST_MS`, a boat per chat at work and a buoy
-  per question (`seaTell`). Each row is its own child (`setKids`): a redraw keeps a pressed one.
+  saying why (`HOME_WHY`; a PR ready to merge is said, never counted), then those at work; the sea rests after
+  `SEA_REST_MS`, a boat per chat at work, a buoy per question (`seaTell`). Each row is its own child (`setKids`): a redraw keeps a pressed one.
   → `today.test.mjs`, `home.mjs`, `home-wants-you.mjs`
 * **⌥⌘A is Skills** (`sk`, `main.skills`): the library in the list's place, a skill's page in the chat's. `skillsOn()`
   reads `#main`, since `postPane` asks at load. **The board writes a project's `.claude/` and your skills and agents**
