@@ -5,7 +5,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { sleep, startTestServer, tmpDir, waitFor } from '../lib/testserver.mjs';
+import { startTestServer, tmpDir, waitFor } from '../lib/testserver.mjs';
 import { PAGE, project } from './update-project.mjs';
 
 test(
@@ -27,16 +27,32 @@ test(
 
       await waitFor(() => testProject.head() === commitA, { timeout: 8000, what: 'the commit taken by the clock' });
 
-      await srv.api('api/notifications', {
-        method: 'PUT',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ on: true }),
-      }); // something done on the board
+      // something done on the board, before the commit and on till the server has said why it waits: the board is never
+      // at rest while the commit is new, however long git, its signing and a look take (on CI's runner a push, and then a
+      // look, each outlasted the quiet, and the board had rightly rested by the time it decided)
+      const touch = on =>
+        srv.api('api/notifications', {
+          method: 'PUT',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ on }),
+        });
 
+      /** the server's verdict on the commit, the board touched meanwhile — kept between looks, so a look under way still
+       *  says it; none, and the commit was taken unheld */
+      const verdict = (on, what) =>
+        waitFor(
+          async () => {
+            await touch(on);
+            const status = (await srv.api('api/update')).body;
+
+            return what(status) && status;
+          },
+          { timeout: 15_000, what: 'a verdict on the commit' },
+        );
+
+      await touch(true);
       const commitB = testProject.push({ 'public/index.html': `${PAGE}<!-- b -->\n` });
-
-      await sleep(1500);
-      const st = (await srv.api('api/update')).body;
+      const st = await verdict(true, status => status.behind === 1 && status.why && status.why !== 'current');
 
       assert.deepEqual(
         [st.why, st.behind, testProject.head()],
@@ -54,18 +70,16 @@ test(
       );
 
       // a commit made here to mac/: the app behind it, rebuilt by the clock as a pull is taken — once the board rests
-      await srv.api('api/notifications', {
-        method: 'PUT',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ on: false }),
-      });
+      await touch(false);
 
       testProject.commit({
         'mac/Sources/main.swift': `${readFileSync(join(testProject.co, 'mac/Sources/main.swift'), 'utf8')}// mine\n`,
       });
 
-      await sleep(1000);
-      const st2 = (await srv.api('api/update')).body;
+      const st2 = await verdict(
+        false,
+        status => status.app?.behind === true && status.appWhy && status.appWhy !== 'none',
+      );
 
       assert.deepEqual(
         [st2.app.behind, st2.appWhy, testProject.builds()],
