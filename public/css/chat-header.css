@@ -201,7 +201,7 @@
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  height: 26px;
+  height: 24px;
   box-sizing: border-box;
   margin: -2px 0;
   padding: 0 6px;
@@ -669,7 +669,9 @@
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  padding: 4px 6px 4px 5px;
+  height: 24px; /* the list's bar's height, as the row's controls (2026-12-14; 23 px before) */
+  box-sizing: border-box;
+  padding: 0 6px 0 5px;
   margin: -2px -2px -2px -3px;
   border: 0;
   border-radius: var(--r-3);

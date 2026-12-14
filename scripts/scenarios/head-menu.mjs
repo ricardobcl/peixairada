@@ -34,6 +34,15 @@ export default async function (ctx) {
     '··· is borderless, and last but for the properties’ switch (2026-12-14)',
   );
 
+  // the PR fold and the controls are the list bar's 24 px (2026-12-14: the fold was 23)
+  ctx.assert.deepEqual(
+    await ctx.evaluate(
+      `[...new Set(['#prToggle', '#plusBtn', '#layoutBtn', '#doneBtn', '#moreBtn', '#propsBtn'].map(sel => Math.round(document.querySelector(sel).getBoundingClientRect().height)))]`,
+    ),
+    [24],
+    'one height: the list bar’s',
+  );
+
   await ctx.shot('1-row', { x: 380, y: 0, width: 1320, height: 60 });
 
   // ··· opens the menu under itself, right-aligned
