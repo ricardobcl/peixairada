@@ -1,8 +1,10 @@
 // ---- keeping the Mac awake (2026-10-08) ----------------------------------------------------------------------------
-// Two switches of the status bar's (renderBar: #sbAwake, #sbLid; the header's cup and a row of ··· while the bar could
-// be off, until 2026-10-14): a muted cup while the Mac may sleep, the cup in amber saying *awake* while the server
-// holds idle sleep off; the lid's setting takes a password, and while it holds — the system's, whoever set it — the
-// laptop is amber (red is for a chat asking).
+// One cup on the status bar (renderBar: #sbAwake; 2026-12-14, the proposal's one cup — a cup and the lid's laptop, two
+// switches, from 2026-10-09; the header's cup and a row of ··· while the bar could be off, until 2026-10-14): its word
+// says which of three holds, and a click opens the three (awakePanel) — sleeps as usual; awake while the board runs,
+// idle sleep held off; awake with the lid closed too, the lid's setting, which takes a password and holds whoever set
+// it. The lid's implies the other, so they are one choice of three. Muted while the Mac sleeps as usual, and while
+// there is nothing for it to hold off (cupMoot); orange while it holds; amber with the lid (red is for a chat asking).
 /** The cup with nothing to hold off (2026-10-09): the Mac set never to sleep on its own on the power it draws from now
  *  (pmset's `sleep` 0 — on a charger, as System Settings › Battery › Options has it), or the lid's setting keeping it
  *  from sleeping at all. Then it is muted, on or off — on, it still holds idle sleep off the moment that changes. */
@@ -10,24 +12,57 @@ function cupMoot(status) {
   return status.lid ? 'lid' : status.idleSleep === 0 ? 'set' : '';
 }
 
-function cupTip(status, more = '') {
-  const moot = cupMoot(status);
+/** Which of the three holds: `lid`, `awake` or `sleep`. */
+const awakeNow = status => (status.lid ? 'lid' : status.awake ? 'awake' : 'sleep');
+
+/** The three, each a word for the cup, a name and a line for the panel. */
+const AWAKE = {
+  sleep: { word: 'sleeps', name: 'Sleeps as usual', say: 'Nothing held off' },
+  awake: {
+    word: 'awake',
+    name: 'Awake while the board runs',
+    say: 'Idle sleep held off; the display may still sleep, and closing the lid still sleeps it',
+  },
+  lid: {
+    word: 'awake, lid closed',
+    name: 'Awake with the lid closed too',
+    say: 'No sleep at all (pmset disablesleep): Touch ID or your password each time; mind the battery and the heat in a bag',
+  },
+};
+
+/** Why the cup has nothing to hold off, in a sentence, or ''. */
+function cupWhy(status) {
   const ac = status.power === 'ac';
 
-  if (!moot) {
-    return status.awake
-      ? 'Keeping this Mac awake while the board runs: idle sleep is held off (the display may still sleep, and closing the lid still sleeps it). Click to let it sleep'
-      : `Keep this Mac awake while the board runs — idle sleep held off; the display may still sleep${more}`;
-  }
+  return cupMoot(status) === 'set'
+    ? `${ac ? 'On power, this Mac' : 'This Mac'} is set never to sleep on its own${ac ? ' (System Settings › Battery › Options; Energy on a desktop)' : ''}, so there is nothing to hold off now — closing the lid still sleeps it${status.awake ? `; it holds idle sleep off ${ac ? 'on battery' : 'should that change'}` : ''}`
+    : '';
+}
 
-  const why =
-    moot === 'lid'
-      ? "The lid's setting keeps this Mac from sleeping at all, so there is nothing for this to hold off"
-      : `${ac ? 'On power, this Mac' : 'This Mac'} is set never to sleep on its own${ac ? ' (System Settings › Battery › Options; Energy on a desktop)' : ''}, so there is nothing to hold off now — closing the lid still sleeps it`;
+function cupTip(status) {
+  const now = AWAKE[awakeNow(status)];
+  const why = cupWhy(status);
 
-  const when = moot === 'lid' ? "once the lid's setting lets go" : ac ? 'on battery' : 'should that change';
+  return `${now.name}: ${now.say.charAt(0).toLowerCase()}${now.say.slice(1)}${why ? `. ${why}` : ''} — click for the three choices`;
+}
 
-  return `${why}. ${status.awake ? `On: it holds idle sleep off ${when}. Click to turn it off` : `Switch it on to hold idle sleep off ${when}`}`;
+/** The cup's panel: the three, the one that holds checked, and why there is nothing to hold off when there is not. */
+function awakePanel() {
+  const status = state.awake;
+  const now = awakeNow(status);
+  const why = cupWhy(status);
+
+  const row = key =>
+    `<button type="button" role="radio" class="awr" data-awake="${key}" aria-checked="${key === now}"${state.lidAsking ? ' disabled' : ''}><i aria-hidden="true"></i><span><b>${AWAKE[key].name}</b><small>${esc(AWAKE[key].say)}</small></span></button>`;
+
+  return `<div class="sbpanel awp" role="dialog" aria-label="Keeping this Mac awake" tabindex="-1"><div class="uhd"><span>this Mac</span><span>${state.lidAsking ? 'Touch ID…' : status.power === 'ac' ? 'on power' : status.power === 'battery' ? 'on battery' : ''}</span></div><div role="radiogroup" aria-label="When this Mac sleeps">${['sleep', 'awake', 'lid'].map(row).join('')}</div>${why ? `<p class="awwhy">${esc(why)}.</p>` : ''}</div>`;
+}
+
+/** One of the three taken: the lid's setting asked only when it changes, as it takes a password. */
+function awakeTo(key, at) {
+  const lid = key === 'lid';
+
+  return setAwake({ awake: key !== 'sleep', ...(lid !== !!state.awake.lid ? { lid } : {}) }, at);
 }
 
 const awakeOf = data => ({

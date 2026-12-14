@@ -21,7 +21,7 @@ export default async function (ctx) {
       .evaluate(
         `JSON.stringify((b => ({ hidden: b.hidden, h: Math.round(b.getBoundingClientRect().height),
     bottom: Math.round(innerHeight - b.getBoundingClientRect().bottom), mainBottom: Math.round(document.querySelector('#main').getBoundingClientRect().bottom - b.getBoundingClientRect().top),
-    segs: [...b.querySelectorAll('#sbLeft .seg:not(.conn), #sbRight .seg:not(#sbAwake):not(#sbLid)')].map(s => s.textContent.trim().replace(/\\s+/g, ' ')) }))(document.querySelector('#sbar')))`,
+    segs: [...b.querySelectorAll('#sbLeft .seg:not(.conn), #sbRight .seg:not(#sbAwake)')].map(s => s.textContent.trim().replace(/\\s+/g, ' ')) }))(document.querySelector('#sbar')))`,
       )
       .then(JSON.parse);
 
@@ -239,7 +239,7 @@ export default async function (ctx) {
 
   await ctx.evaluate(`document.querySelector('#settings').close()`);
 
-  // the Mac kept awake says so here too (its own buttons: keep-awake.mjs), and a click there lets it sleep
+  // the Mac kept awake says so here too (its three: keep-awake.mjs), and one of them lets it sleep
   await ctx.server.api('api/awake', {
     method: 'PUT',
     headers: { 'content-type': 'application/json' },
@@ -249,9 +249,11 @@ export default async function (ctx) {
   await ctx.waitFor(`document.querySelector('#sbAwake')?.textContent === 'awake'`, { what: 'awake in the bar' });
   await ctx.shot('2-full', { x: 0, y: 860, width: 1700, height: 140 });
   await ctx.evaluate(`document.querySelector('#sbAwake').click()`);
+  await ctx.waitFor(`!!document.querySelector('#sbPanel .awp [data-awake="sleep"]')`, { what: 'its three' });
+  await ctx.evaluate(`document.querySelector('#sbPanel .awp [data-awake="sleep"]').click()`);
 
-  await ctx.waitFor(`document.querySelector('#sbAwake')?.classList.contains('off')`, {
-    what: 'awake off from the bar',
+  await ctx.waitFor(`document.querySelector('#sbAwake')?.classList.contains('sleep')`, {
+    what: 'sleeps as usual from the bar',
   });
 
   ctx.assert.equal((await ctx.server.api('api/awake')).body.awake, false);

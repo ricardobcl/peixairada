@@ -698,11 +698,25 @@ function drawBarPanel() {
     had &&
     (had.matches('.sbpanel')
       ? '.sbpanel'
-      : ['data-ug', 'data-ugs', 'data-ugspan', 'data-ugfit', 'data-track', 'data-uopen', 'data-utable', 'data-ask']
+      : [
+          'data-ug',
+          'data-ugs',
+          'data-ugspan',
+          'data-ugfit',
+          'data-track',
+          'data-uopen',
+          'data-utable',
+          'data-ask',
+          'data-awake',
+        ]
           .filter(name => had.hasAttribute(name))
           .map(name => `[${name}="${CSS.escape(had.getAttribute(name))}"]`)[0]);
 
-  setHtml(box, bar.panel === 'usage' ? usagePanel() : bar.panel === 'ask' ? askPanel() : '');
+  setHtml(
+    box,
+    bar.panel === 'usage' ? usagePanel() : bar.panel === 'ask' ? askPanel() : bar.panel === 'awake' ? awakePanel() : '',
+  );
+
   if (bar.panel === 'ask') fillAges(box);
   if (which && !box.contains(had)) /** @type {HTMLElement} */ (box.querySelector(which))?.focus();
 
@@ -803,13 +817,14 @@ function renderBar() {
     );
   }
 
-  // keeping the Mac awake, both switches, always here (2026-10-09): a muted mark while off, and a muted cup while there
-  // is nothing for it to hold off (cupMoot)
+  // keeping the Mac awake, always here (2026-10-09): one cup since 2026-12-14 (with the lid's laptop before), its word
+  // the one of three that holds, a click the three (awakePanel); muted while it sleeps as usual or has nothing to hold
+  // off (cupMoot), orange while it holds idle sleep off, amber with the lid closed too
   const aw = state.awake;
+  const awNow = awakeNow(aw);
 
   right.push(
-    `<button class="seg aw${aw.awake ? '' : ' off'}${cupMoot(aw) ? ' moot' : ''}" id="sbAwake" aria-pressed="${!!aw.awake}" title="${esc(cupTip(aw))}">${ICON.cup}${aw.awake ? '<span>awake</span>' : ''}</button>`,
-    `<button class="seg lidb${aw.lid ? '' : ' off'}" id="sbLid" aria-pressed="${!!aw.lid}" title="${esc(aw.lid ? 'This Mac does not sleep, not even with its lid closed (pmset disablesleep) — mind the battery and the heat in a bag. Click to let it sleep with the lid shut again (Touch ID or your password)' : 'Keep this Mac awake with its lid closed too (pmset disablesleep) — Touch ID or your password each time; mind the battery in a bag')}">${ICON.lid}${state.lidAsking ? '<span>Touch ID…</span>' : aw.lid ? '<span>lid closed</span>' : ''}</button>`,
+    `<button class="seg aw ${awNow}${cupMoot(aw) === 'set' ? ' moot' : ''}${bar.panel === 'awake' ? ' on' : ''}" id="sbAwake" data-panel="awake" aria-haspopup="dialog" aria-controls="sbPanel" aria-expanded="${bar.panel === 'awake'}" title="${esc(cupTip(aw))}">${ICON.cup}<span>${state.lidAsking ? 'Touch ID…' : AWAKE[awNow].word}</span></button>`,
   );
 
   // the clock, far right (2026-10-11, later): the time on a 24-hour clock whatever the locale (2026-10-11, late
@@ -864,7 +879,7 @@ setInterval(loadStats, 3000);
   setTimeout(clockTick, 60_000 - (Date.now() % 60_000) + 50);
 })(); // on the minute, the bar's clock
 
-/** The bar's panel over the board (2026-12-14, the proposal's panel keys): which is open — `usage`, `ask` —, its button
+/** The bar's panel over the board (2026-12-14, the proposal's panel keys): which is open — `usage`, `ask`, `awake` —, its button
  *  saying so (aria-expanded), the keys going into it as it opens. Put away by Esc (themes.js), its button again or a
  *  click elsewhere; the keys come back to its button (`keys`) when they were in the bar. */
 function barPanel(which = null, keys = true) {
@@ -970,16 +985,12 @@ $('#sbar').addEventListener('click', event => {
     return;
   }
 
-  const aw = event.target.closest('#sbAwake');
+  const awake = event.target.closest('.awp [data-awake]');
 
-  if (aw) {
-    setAwake({ awake: !state.awake.awake }, aw);
-    return;
-  }
-
-  const lid = event.target.closest('#sbLid');
-
-  if (lid && !state.lidAsking) setAwake({ lid: !state.awake.lid }, lid);
+  if (awake && !state.lidAsking) {
+    barPanel(null);
+    awakeTo(awake.dataset.awake, $('#sbAwake'));
+  } // one of the cup's three (2026-12-14)
 });
 
 document.addEventListener('click', event => {

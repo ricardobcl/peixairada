@@ -653,28 +653,79 @@ main:is(.space, .skills, .loops) ~ #sbar #sbPeople {
   overflow: hidden;
   text-overflow: ellipsis;
 }
-/* keeping the Mac awake: the cup in orange, the laptop in amber while each holds (red is for asking); a muted mark
-     while off */
+/* keeping the Mac awake (2026-12-14, one cup): muted while it sleeps as usual or has nothing to hold off, orange while
+     it holds idle sleep off, amber with the lid closed too (red is for asking); its word always, a click its three */
 #sbar .aw {
   color: var(--spend);
   font-weight: 650;
 }
-#sbar .lidb {
+#sbar .aw.lid {
   color: var(--working-ink);
-  font-weight: 650;
 }
-#sbar :is(.aw, .lidb) .ic {
+#sbar .aw .ic {
   width: 14px;
   height: 14px;
 }
-#sbar :is(.aw, .lidb).off {
-  color: var(--muted);
-  padding: 0 9px;
-}
-#sbar .aw.moot {
+#sbar .aw:is(.sleep, .moot) {
   color: var(--muted);
   font-weight: inherit;
-} /* nothing to hold off (2026-10-09): on, muted all the same */
+}
+/* its three (awakePanel), a radio each: a fill, the one that holds a dot of the ink */
+#sbar .awp {
+  display: grid;
+  gap: 2px;
+  width: 320px;
+}
+#sbar .awp [role='radiogroup'] {
+  display: grid;
+  gap: 2px;
+}
+#sbar .awr {
+  display: grid;
+  grid-template-columns: 12px minmax(0, 1fr);
+  gap: 9px;
+  align-items: start;
+  width: 100%;
+  padding: 6px;
+  border: 0;
+  border-radius: var(--r-2);
+  background: none;
+  font: inherit;
+  color: var(--muted);
+  text-align: left;
+  cursor: pointer;
+}
+#sbar .awr:hover:not(:disabled) {
+  background: var(--ctl);
+}
+#sbar .awr:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+#sbar .awr i {
+  width: 12px;
+  height: 12px;
+  margin-top: 2px;
+  border-radius: 50%;
+  background: var(--ctl-hi);
+}
+#sbar .awr[aria-checked='true'] i {
+  background: var(--ink);
+  box-shadow: inset 0 0 0 3px var(--ctl-hi);
+}
+#sbar .awr b {
+  display: block;
+  color: var(--ink);
+  font-weight: 600;
+}
+#sbar .awr small {
+  display: block;
+  font-size: var(--fs-xs);
+}
+#sbar .awwhy {
+  margin: 4px 6px 0;
+  font-size: var(--fs-xs);
+}
 #sbar .cl {
   color: var(--accent);
   font-variant-numeric: tabular-nums;

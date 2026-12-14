@@ -1,5 +1,5 @@
 // One red on the status bar (2026-11-01, round XIX's S3): red means a chat is asking you. A meter past 90 % keeps the ink
-// and says so with a ! that reads without colour, the lid's switch is amber, and with nothing asking nothing on the bar is
+// and says so with a ! that reads without colour, the cup with the lid is amber, and with nothing asking nothing on the bar is
 // red; the chat asking is the one thing that is. What this checks: all of that, by computed colour, on a bar made hot.
 export const meta = { server: true, fixture: 'auto' };
 
@@ -26,7 +26,7 @@ export default async function (ctx) {
     const hot = [...document.querySelectorAll('#sbRight .m')].map(m => [m.firstChild.textContent, m.querySelector('i')?.style.getPropertyValue('--u'), m.querySelector('b')?.textContent]);
     const glyph = document.querySelector('#sbar .us svg.ug'), nums = [...document.querySelectorAll('#sbar .us .un > b')].map(b => b.textContent);
     const plan = { ring: glyph?.querySelector('path[stroke]')?.getAttribute('stroke'), pie: [...(glyph?.querySelectorAll('path') || [])].map(path => path.getAttribute('fill')).find(fill => fill && fill !== 'none'), nums };
-    return { reds, hot, plan, lidRed: getComputedStyle(document.querySelector('#sbLid')).color === red };
+    return { reds, hot, plan, lidRed: getComputedStyle(document.querySelector('#sbAwake')).color === red };
   })())`,
       )
       .then(JSON.parse);
@@ -51,7 +51,7 @@ export default async function (ctx) {
     "and the plan usage: the week's ring past 90 % the ink and a !, the session's pie under it its colour and none",
   );
 
-  await ctx.evaluate(`document.querySelector('#sbLid').classList.remove('off')`);
-  ctx.assert.equal((await read()).lidRed, false, "the lid's switch, on, is not red");
+  await ctx.evaluate(`document.querySelector('#sbAwake').classList.replace('sleep', 'lid')`);
+  ctx.assert.equal((await read()).lidRed, false, 'the cup with the lid closed too is not red');
   return out;
 }

@@ -130,8 +130,9 @@ setup file, and how the pictures are made.
   narrows the list to that person's chats, and again lets go) and the fish's lane. On the right the machine: a repo
   being cloned, the board's own update, loops held back, CPU and memory, your plan's limits as one glyph (the session a
   pie inside the ring of the fullest other window — the week, a spend cap) — or, on a plan with a model's own week
-  (Max, Fable's), a meter each: 5H, W, F —, keeping the Mac awake (with the lid closed too, by Touch ID where sudo
-  takes it), and the time. A click on the usage opens its panel (a page on a tab steps aside for it; the keys go into it, and Esc puts it
+  (Max, Fable's), a meter each: 5H, W, F —, keeping the Mac awake — one cup whose word says which
+  of three holds and whose click picks one: sleeps as usual, awake while the board runs, or awake with the lid closed
+  too (by Touch ID where sudo takes it) —, and the time. A click on the usage opens its panel (a page on a tab steps aside for it; the keys go into it, and Esc puts it
   away; the launcher's *Plan usage* opens it too): what is so (a limit reached and when it is back, else
   the window furthest ahead of its clock), each window's use against an even pace (where it would be by now, spent
   evenly) — in dollars for a cap in money; extra usage on an Enterprise seat by the month Anthropic documents, from
