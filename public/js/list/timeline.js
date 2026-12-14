@@ -479,7 +479,7 @@ function moveHtml(session) {
   const turn = prs[0].turn;
   const at = turn.at || turn.movedAt || '';
 
-  return `<div class="state prmove"><b class="ymove">${ICON.pr}your move</b><span class="q">${esc(prs[0].label.replace(/^.*?#/, '#'))} · ${esc(turn.why)}</span>${at ? `<span class="mt"><span data-at="${esc(at)}"></span> ago</span>` : ''}</div>`; // the others in its tooltip: a card counts nothing (2026-10-11)
+  return `<div class="state prmove"><b class="ymove">${ICON.pr}your move</b><span class="q">${prLink(session, prs[0], { plain: true })} · ${esc(turn.why)}</span>${at ? `<span class="mt"><span data-at="${esc(at)}"></span> ago</span>` : ''}</div>`; // the others in its tooltip: a card counts nothing (2026-10-11)
 }
 
 /** A card with no move holds the line's place when compact's same height is on (.moveslot, hidden everywhere else). */

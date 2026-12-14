@@ -36,21 +36,21 @@ its rule. Don't repeat what a file's head comment or a test already says.
 ## Run, build, check
 
 ```sh
-make install | update               # npm ci, the login agent, the app; update pulls and rebuilds (scripts/update.mjs)
-scripts/launchd.sh restart [--after N]   # after a server change; drawers survive (holders); wait N s first
-scripts/worktree.sh new <name> | list | done <name>... | prune   # parallel work beside other sessions
-mac/build.sh install                # the native app into /Applications, after Swift changes
-npm start                           # node server.mjs → http://127.0.0.1:7331, by hand
-npm test                            # node:test over test/, drawers end to end too (≈80 s)
-npm run check                       # static: lint, format, types, page compiles, test rules, swiftc, doc budgets
-npm run typecheck                   # the types alone, the Node side and the page's script
-npm run verify -- "<js>"            # one expression on the live board in headless Chrome
-npm run webkit -- "<body>"          # the same in WebKit, the app's engine; --shot is the compositor's frame
-npm run shell                       # the real shell on a throwaway server, checked by the window's pixels (≈20 s)
-npm run perf                        # the board's cost in WebKit, and the animation rules (≈40 s)
-npm run scenario -- scripts/scenarios/<name>.mjs   # a multi-step browser check on its own server
-npm run scenarios                   # all, with a verdict (minutes); `-- drawer` narrows; `--shard i/n`; `-j N`, no gate
-node scripts/team-probe.mjs [min]   # a teammate's kind wrong in Space: the spawn calls and .meta.json there, read-only
+make install | update  # npm ci, the login agent, the app; update pulls and rebuilds (scripts/update.mjs)
+scripts/launchd.sh restart [--after N]  # after a server change; drawers survive (holders); wait N s first
+scripts/worktree.sh new <name> | list | done <name>... | prune  # parallel work beside other sessions
+mac/build.sh install  # the native app into /Applications, after Swift changes
+npm start  # node server.mjs → http://127.0.0.1:7331, by hand
+npm test  # node:test over test/, drawers end to end too (≈80 s)
+npm run check  # static: lint, format, types, page compiles, test rules, swiftc, doc budgets
+npm run typecheck  # the types alone, the Node side and the page's script
+npm run verify -- "<js>"  # one expression on the live board in headless Chrome
+npm run webkit -- "<body>"  # the same in WebKit, the app's engine; --shot is the compositor's frame
+npm run shell  # the real shell on a throwaway server, checked by the window's pixels (≈20 s)
+npm run perf  # the board's cost in WebKit, and the animation rules (≈40 s)
+npm run scenario -- scripts/scenarios/<name>.mjs  # a multi-step browser check on its own server
+npm run scenarios  # all, with a verdict (minutes); `-- drawer` narrows; `--shard i/n`; `-j N`, no gate
+node scripts/team-probe.mjs [min]  # a teammate's kind wrong in Space: the spawn calls and .meta.json there, read-only
 ```
 
 * **The server is a launchd agent run from the repo. The app adopts whatever answers on 7331.** Quitting or
@@ -277,6 +277,8 @@ node scripts/team-probe.mjs [min]   # a teammate's kind wrong in Space: the spaw
   the server refuses. → `tick-next.mjs`
 * **A PR at your move is said in words** (`data-turn`, `turnOf(pr)`), not only by its square's look. A first sight
   of a CI state animates nothing (`prMoments`). → `pr-rounds.mjs`, `pr-checks.mjs`
+* **A PR's label is a link** (`prLink`): one capture handler opens it beside its chat. A short reference in the
+  transcript is one only where the chat holds that PR (`refLinks`). → `pr-links.mjs`
 * **State lives in five places**: `state.json` (`STATE_FILE`); `db/board.db` (`server/db.mjs`: SQL literal, values
   bound by `?`, held by `check-sql.mjs`); the user's `config.json`; `localStorage` `peixairada-prefs`; `sessionStorage`
   for tabs. **`state`'s and `prefs`' keys are declared in their literals**; unknown prefs are deleted on load

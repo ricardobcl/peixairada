@@ -212,6 +212,27 @@
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
+/* a PR's label as the way to it (prLink, 2026-12-14): the chip, or the label alone in a line of words — the line's
+     own ink, an underline under the pointer; in the transcript it is a link as any other there */
+:is(.card, .shead, .home, #tv) a.plnk:not(.pchip) {
+  color: inherit;
+  text-decoration: none;
+  cursor: pointer;
+}
+:is(.card, .shead, .home, #tv) a.plnk:not(.pchip):hover {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+a.pchip.plnk {
+  color: var(--ink);
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color var(--g-out);
+}
+a.pchip.plnk:hover {
+  background: color-mix(in srgb, var(--h) 40%, transparent);
+  transition-duration: 0s;
+}
 .card .prpips {
   display: flex;
   gap: 12px;

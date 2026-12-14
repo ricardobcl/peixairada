@@ -270,6 +270,79 @@ function linkify(root, cwd) {
   }
 }
 
+// A short reference to one of the chat's PRs (2026-12-14; an open item since 2026-10-06) — #12, widgets#12,
+// acme/widgets#12 — is a link to it in your words and Claude's, where the chat holds that PR: GitHub found one there
+// (the server's shownPr), so a review's numbered point links nothing. A bare #12 is the chat's one PR of that number.
+// Prose only, as the server reads it: no code, no anchor. After linkify, over what a render added — and over the whole
+// transcript again when the chat's PRs changed (refLinksSoon): a reference rendered before GitHub had answered.
+const REF_LINK = /(?<![\w/.&#-])(?:(?:([A-Za-z0-9][\w-]*)\/)?([A-Za-z0-9][\w.-]*))?#([1-9]\d{0,5})(?![\w-])/g;
+
+function refPr(prs, owner, repo, number) {
+  const hits = prs.filter(
+    pr =>
+      pr.number === number &&
+      (!repo || pr.label.toLowerCase() === `${repo}#${number}`.toLowerCase()) &&
+      (!owner || pr.url.toLowerCase().includes(`/${owner}/${repo}/pull/`.toLowerCase())),
+  );
+
+  return hits.length === 1 ? hits[0] : null;
+}
+
+function refLinks(root, session) {
+  const prs = (session?.prs || []).filter(pr => pr.number);
+
+  if (!prs.length) return;
+
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  const nodes = [];
+
+  for (let node; (node = walker.nextNode());) {
+    const parent = node.parentElement;
+
+    if (node.data.includes('#') && parent?.closest('.msg .text') && !parent.closest('a, code, pre, summary')) {
+      nodes.push(node);
+    }
+  }
+
+  for (const node of nodes) {
+    const text = node.data;
+    const frag = document.createDocumentFragment();
+    let at = 0;
+
+    for (const match of text.matchAll(REF_LINK)) {
+      const pr = refPr(prs, match[1], match[2], Number(match[3]));
+
+      if (!pr) continue;
+      frag.append(text.slice(at, match.index));
+      const anchor = document.createElement('a');
+
+      anchor.className = 'plnk';
+      anchor.href = anchor.dataset.url = pr.url;
+      anchor.dataset.sid = session.id;
+      anchor.target = '_blank';
+      anchor.rel = 'noopener';
+      anchor.title = `${pr.label}${pr.title ? ` — ${pr.title}` : ''}`;
+      anchor.textContent = match[0];
+      frag.append(anchor);
+      at = match.index + match[0].length;
+    }
+
+    if (!at) continue;
+    frag.append(text.slice(at));
+    node.replaceWith(frag);
+  }
+}
+
+let refSig = '';
+
+function refLinksSoon(session) {
+  const sig = `${session.id} ${(session.prs || []).map(pr => pr.url).join(' ')}`;
+
+  if (sig === refSig) return;
+  refSig = sig;
+  refLinks($('#log'), session);
+}
+
 /** The paths on one line of a drawer, as xterm links: the line read back to its cells (a wide cell holds one
       character and takes two cells), each path a range that opens the way the transcript's does. */
 function termLinks(tm, row) {

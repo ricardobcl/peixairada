@@ -71,7 +71,8 @@ setup file, and how the pictures are made.
   A day after a PR merges or closes it leaves the squares for the end of that list, folded under *Merged and closed*;
   a chat with none open keeps its newest square. Settings › Chat list can put them away at once, or keep them. ⌥-click a card's ✓ or ↩ (any card, with ⌥ held at work too) to delete it from the board: its claude ends, the transcript stays, and ⌥⌘K, typed, finds it again. *Done for good* in ··· or its right-click menu keeps a chat in Done with its PRs silent.
   Take a PR off a chat from its square's right-click menu (or ⌥-click a square in the header) —
-  until you name it there yourself.
+  until you name it there yourself. Wherever a PR is named — a card's lines, a row of home, the timeline — its label is a
+  link to it, with a square's menu; `#12` or `widgets#12` in the transcript is one too, when the chat holds that PR.
 - 💬 **Chats that talk** — when one chat messages another (Claude Code's SendMessage), the card that got it says
   *← from* the chat that sent it, and its transcript shows the message where it arrived — or *queued*, while the chat
   is at work —, the sender a click away; the sender's SendMessage links back. A message is never counted as yours.

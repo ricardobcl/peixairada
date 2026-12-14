@@ -204,7 +204,7 @@ function tvFoldWords(session, model, items) {
   return [...by]
     .map(
       ([url, counts]) =>
-        `${pchip(session, model.byUrl.get(url))} ${esc([...counts].map(([who, count]) => (count > 1 ? `${who} ×${count}` : who)).join(', '))}`,
+        `${prLink(session, model.byUrl.get(url))} ${esc([...counts].map(([who, count]) => (count > 1 ? `${who} ×${count}` : who)).join(', '))}`,
     )
     .join(' · ');
 }
@@ -311,7 +311,7 @@ function tvText(session, text, max) {
   return ticks(esc(line)).replace(/(^|[\s(])([\w.-]+)?#(\d+)\b/g, (whole, pre, repo, number) => {
     const pr = repo ? byLabel.get(`${repo}#${number}`.toLowerCase()) : nums.get(number);
 
-    return pr ? pre + pchip(session, pr) : whole;
+    return pr ? pre + prLink(session, pr) : whole;
   });
 }
 
@@ -353,7 +353,7 @@ function tvTurnSum(session, model, turn) {
     if (!pr) continue;
 
     parts.push(
-      `${esc(EV_SAY(act).replace(/ it$/, ''))} ${pchip(session, pr)}${mk.k === 'close' ? ` <span class="ok">✓ answers ${esc(mk.r.why)}</span>` : ''}`,
+      `${esc(EV_SAY(act).replace(/ it$/, ''))} ${prLink(session, pr)}${mk.k === 'close' ? ` <span class="ok">✓ answers ${esc(mk.r.why)}</span>` : ''}`,
     );
   }
 
@@ -412,7 +412,7 @@ function tvRowHtml(session, model, sc, row, lanes, faces) {
           ? RTAG.let
           : '';
 
-  return `<div class="tvr ev${mk.live ? ' live' : ''}" data-ms="${row.ms}" data-id="${esc(event.id)}" data-url="${esc(event.url)}"${event.u ? ` data-u="${esc(event.u)}" title="Open it on GitHub"` : ''}>${tm}<div class="ct">${evMark(event, faces)}${pchip(session, pr)}<span class="w${mk.k === 'bad' ? ' bad' : ''}">${tvWho(session, event)}${esc(event.w === null ? EV_SAY(event).replace(/ it$/, '') : EV_SAY(event))}${tvFrom(session, event)}${row.from ? ` <span class="span">${esc(tvHm(row.from))}–${esc(tvHm(row.ms))}</span>` : ''}</span>${tag}</div></div>`;
+  return `<div class="tvr ev${mk.live ? ' live' : ''}" data-ms="${row.ms}" data-id="${esc(event.id)}" data-url="${esc(event.url)}"${event.u ? ` data-u="${esc(event.u)}" title="Open it on GitHub"` : ''}>${tm}<div class="ct">${evMark(event, faces)}${prLink(session, pr)}<span class="w${mk.k === 'bad' ? ' bad' : ''}">${tvWho(session, event)}${esc(event.w === null ? EV_SAY(event).replace(/ it$/, '') : EV_SAY(event))}${tvFrom(session, event)}${row.from ? ` <span class="span">${esc(tvHm(row.from))}–${esc(tvHm(row.ms))}</span>` : ''}</span>${tag}</div></div>`;
 }
 
 /** The foot: where each PR shown stands — its round now, the one before, and a way to it. */
@@ -423,7 +423,7 @@ function tvNowHtml(session, model, sc) {
     .filter(entry => entry.r && (entry.r.k !== 'them' || entry.r.prev));
 
   return rows.length
-    ? `<div class="tvnow">${rows.map(({ pr, r: round }) => `<div class="tvnr" data-k="${round.k}" data-url="${esc(pr.url)}">${pchip(session, pr)}${RTAG[round.k] || ''}<span class="say">${roundSay(session, pr, round)}</span>${round.prev ? `<span class="was">before: ${esc(prevWords(round.prev, session))}</span>` : ''}${round.k === 'them' ? '' : `<button type="button" class="tvgo" data-go="${esc(pr.url)}">${round.k === 'you' ? 'to the move' : 'show'}</button>`}</div>`).join('')}</div>`
+    ? `<div class="tvnow">${rows.map(({ pr, r: round }) => `<div class="tvnr" data-k="${round.k}" data-url="${esc(pr.url)}">${prLink(session, pr)}${RTAG[round.k] || ''}<span class="say">${roundSay(session, pr, round)}</span>${round.prev ? `<span class="was">before: ${esc(prevWords(round.prev, session))}</span>` : ''}${round.k === 'them' ? '' : `<button type="button" class="tvgo" data-go="${esc(pr.url)}">${round.k === 'you' ? 'to the move' : 'show'}</button>`}</div>`).join('')}</div>`
     : '';
 }
 
@@ -444,7 +444,7 @@ function tvTracksHtml(session, model, sc) {
     firsts.push(model.turns[0].ms);
 
     rows.push(
-      `<div class="tk3" data-row="chat"><span class="tl3">${sc.you && sc.claude ? 'Chat' : sc.you ? 'You' : 'Claude'}</span><span class="tp3">${model.turns.map(turn => `${!sc.claude ? '' : `<i class="tw" data-a="${esc(turn.at)}" data-b="${esc(turn.end || '')}" data-say="Claude at work"></i>`}${sc.you && turn.you ? `<i class="ty" data-a="${esc(turn.at)}" data-say="${esc(`you: ${String(turn.you).replace(/\s+/g, ' ').slice(0, 80)}`)}"></i>` : ''}`).join('')}</span></div>`,
+      `<div class="tk3" data-row="chat"><span class="tl3">${sc.you && sc.claude ? 'Chat' : sc.you ? 'You' : 'Claude'}</span><span class="tp3" aria-hidden="true">${model.turns.map(turn => `${!sc.claude ? '' : `<i class="tw" data-a="${esc(turn.at)}" data-b="${esc(turn.end || '')}" data-say="Claude at work"></i>`}${sc.you && turn.you ? `<i class="ty" data-a="${esc(turn.at)}" data-say="${esc(`you: ${String(turn.you).replace(/\s+/g, ' ').slice(0, 80)}`)}"></i>` : ''}`).join('')}</span></div>`,
     );
   }
 
@@ -477,14 +477,15 @@ function tvTracksHtml(session, model, sc) {
       .join('');
 
     rows.push(
-      `<div class="tk3" data-row="${esc(pr.url)}" data-name="${esc(pr.label.replace(/^.*?#/, '#'))}"><span class="tl3">${pchip(session, pr)}</span><span class="tp3" style="--h:${prHue(session, pr)}">${bars}${dots}</span></div>`,
+      `<div class="tk3" data-row="${esc(pr.url)}" data-name="${esc(pr.label.replace(/^.*?#/, '#'))}"><span class="tl3">${prLink(session, pr)}</span><span class="tp3" aria-hidden="true" style="--h:${prHue(session, pr)}">${bars}${dots}</span></div>`,
     );
   }
 
   if (!rows.length || !firsts.length) return '';
   const from = new Date(model.turns[0]?.ms || Math.min(...firsts)).toISOString();
 
-  return `<div class="tvtrk3" data-from="${from}" aria-hidden="true">${rows.join('')}<span class="tnf" hidden></span><span class="tax"></span><i class="txh" hidden></i></div><div class="tsay" aria-hidden="true">the pointer over the rows says what happened when · a click keeps it</div>`;
+  // the plots are a picture, said in the list below; the names beside them are links (2026-12-14)
+  return `<div class="tvtrk3" data-from="${from}" data-sid="${esc(session.id)}">${rows.join('')}<span class="tnf" hidden></span><span class="tax" aria-hidden="true"></span><i class="txh" aria-hidden="true" hidden></i></div><div class="tsay" aria-hidden="true">the pointer over the rows says what happened when · a click keeps it</div>`;
 }
 
 const TRACK_MS = 6 * 3600_000;
@@ -525,13 +526,17 @@ function fillTracks(el) {
     }
 
     if (row.hidden === any) row.hidden = !any; // a row with nothing in the window folds
-    if (!any && row.dataset.name) gone.push(row.dataset.name);
+    if (!any && row.dataset.name) gone.push(row);
   }
 
+  // …named in one line, each still the way to its PR (2026-12-14: plain text before)
   const nf = el.querySelector('.tnf');
-  const say = gone.length ? `${gone.join(' ')} — nothing in the last ${Math.round(span / 3600_000)} h` : '';
 
-  if (nf.textContent !== say) nf.textContent = say;
+  const say = gone.length
+    ? `${gone.map(row => `<a class="plnk" href="${esc(row.dataset.row)}" data-url="${esc(row.dataset.row)}" data-sid="${esc(el.dataset.sid || '')}" target="_blank" rel="noopener">${esc(row.dataset.name)}</a>`).join(' ')} — nothing in the last ${Math.round(span / 3600_000)} h`
+    : '';
+
+  if (nf._h !== say) nf.innerHTML = nf._h = say;
   nf.hidden = !say;
   const step = span <= 2 * 3600_000 ? 1800_000 : span <= 4 * 3600_000 ? 3600_000 : 7200_000;
   let html = '';

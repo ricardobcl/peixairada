@@ -408,6 +408,7 @@ function renderHead(session) {
   renderResume(session);
   renderRival(session);
   tvSoon();
+  refLinksSoon(session);
 
   $('#detailsBtn').onclick = () => {
     prefs.headDetails = !prefs.headDetails;

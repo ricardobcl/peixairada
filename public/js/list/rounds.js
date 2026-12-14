@@ -124,6 +124,34 @@ const prHue = (session, pr) =>
 const pchip = (session, pr) =>
   `<span class="pchip" style="--h:${prHue(session, pr)}">${esc(pr.label.replace(/^.*?#/, '#'))}</span>`;
 
+/** A PR's label as the way to it (2026-12-14): its chip a link — its page on a tab beside its chat, as a square's
+ *  click; its menu a square's (context-menu.js). `plain`: the label alone, no chip, in a line that names it in words;
+ *  `full`: its repo before the number. */
+const prLink = (session, pr, { plain = false, full = false } = {}) =>
+  `<a class="${plain ? 'plnk' : 'pchip plnk'}" href="${esc(pr.url)}" data-url="${esc(pr.url)}" data-sid="${esc(session.id)}" target="_blank" rel="noopener"${plain ? '' : ` style="--h:${prHue(session, pr)}"`} title="${esc(`${pr.label}${pr.title ? ` — ${pr.title}` : ''}\nclick: open it · right-click: more`)}">${esc(full ? pr.label : pr.label.replace(/^.*?#/, '#'))}</a>`;
+
+// Every such link opens the same way (2026-12-14), before whatever row or card it sits in takes the click as its own:
+// the chat it is of opened first, when another is — a card's, a row of home's —, then the PR. ⌘-click is the browser's.
+document.addEventListener(
+  'click',
+  event => {
+    const link = /** @type {Element} */ (event.target).closest?.('a.plnk[data-url]');
+
+    if (!link || event.metaKey || event.ctrlKey || event.shiftKey || event.button) return;
+    event.preventDefault();
+    event.stopPropagation();
+
+    const id = link.dataset.sid;
+
+    if (!id || id === state.current || !state.sessions.has(id)) return showPr(link.dataset.url);
+
+    openSession(id).then(() => {
+      if (state.current === id) showPr(link.dataset.url);
+    });
+  },
+  true,
+);
+
 /** Every PR in play, when the card has one besides the PR its move line names: its chip, a mark and a word each. */
 function pipsHtml(session) {
   if (session.done) return '';
@@ -136,7 +164,7 @@ function pipsHtml(session) {
     .slice(0, 3)
     .map(
       ({ pr, r: standing }) =>
-        `<span class="pp" data-k="${standing.k}" data-url="${esc(pr.url)}">${pchip(session, pr)}<i></i>${PIP_SAY[standing.k]}</span>`,
+        `<span class="pp" data-k="${standing.k}" data-url="${esc(pr.url)}">${prLink(session, pr)}<i></i>${PIP_SAY[standing.k]}</span>`,
     )
     .join('')}${play.length > 3 ? '<span class="pp more">…</span>' : ''}</div>`;
 }
@@ -153,7 +181,7 @@ function answeredHtml(session) {
     .sort((left, right) => right.r.cur.end.localeCompare(left.r.cur.end))[0];
 
   if (!hit) return '';
-  return `<div class="state prans"><b class="rtag ok">answered</b><span class="q">${esc(hit.pr.label.replace(/^.*?#/, '#'))} · ${esc(byWords(hit.r.cur, session))}, <span data-at="${esc(hit.r.cur.end)}"></span> ago</span></div>`;
+  return `<div class="state prans"><b class="rtag ok">answered</b><span class="q">${prLink(session, hit.pr, { plain: true })} · ${esc(byWords(hit.r.cur, session))}, <span data-at="${esc(hit.r.cur.end)}"></span> ago</span></div>`;
 }
 
 // The rounds under the pointer (2026-10-15): resting on a card's PRs — its chips, its move line, its "answered", its

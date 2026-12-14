@@ -82,13 +82,14 @@ const HOME_WHY = {
   ask: homeAsk,
   loop: session => lpHomeWhy(session),
   move: (session, why) =>
-    `<b>${esc(prNum(why.pr))}</b>${why.pr.title && why.pr.title !== session.title ? ` ${esc(why.pr.title)}` : ''}${why.pr.turn.why ? ` · ${esc(why.pr.turn.why)}` : ''}`,
+    `<b>${prLink(session, why.pr, { plain: true })}</b>${why.pr.title && why.pr.title !== session.title ? ` ${esc(why.pr.title)}` : ''}${why.pr.turn.why ? ` · ${esc(why.pr.turn.why)}` : ''}`,
   reply: session => ticks(esc(session.lastReply || 'replied')),
   back: session => esc(session.wokeWhy || 'back from its snooze'),
 };
 
+// a row and not a button (2026-12-14): the PR it names is a link of its own in it
 const homeRow = (session, kind, at, html) =>
-  `<button type="button" class="hitem" data-id="${esc(session.id)}" data-k="${kind}" style="${repoStyle(chatColor(session))}" title="${esc([projSaid(session), session.title].filter(Boolean).join(' · '))} — open it"><i class="hg${replied(session) ? ' newreply' : ''}"${kind === 'move' ? '' : ` data-rank="${rankOf(session)}"`} aria-hidden="true"></i><span class="ht">${projSaid(session) ? `<b>${projIcon(session.project)}${esc(session.project)}</b>` : ''}${chatIcon(session)}${ticks(esc(session.title))}</span>${at ? `<time data-at="${esc(at)}"></time>` : '<span></span>'}<span class="hw">${html}</span></button>`;
+  `<div class="hitem" role="button" tabindex="0" data-id="${esc(session.id)}" data-k="${kind}" style="${repoStyle(chatColor(session))}" title="${esc([projSaid(session), session.title].filter(Boolean).join(' · '))} — open it"><i class="hg${replied(session) ? ' newreply' : ''}"${kind === 'move' ? '' : ` data-rank="${rankOf(session)}"`} aria-hidden="true"></i><span class="ht">${projSaid(session) ? `<b>${projIcon(session.project)}${esc(session.project)}</b>` : ''}${chatIcon(session)}${ticks(esc(session.title))}</span>${at ? `<time data-at="${esc(at)}"></time>` : '<span></span>'}<span class="hw">${html}</span></div>`;
 
 const several = (count, one, many = `${one}s`) => `${count} ${count === 1 ? one : many}`;
 
@@ -290,5 +291,13 @@ $('#log').addEventListener('click', async event => {
   else if (go === 'out') {
     home.out = null;
     drawHome();
+  }
+});
+
+// a row is pressed as a button is: ⏎ or the space bar on it, not on the link inside it
+$('#log').addEventListener('keydown', event => {
+  if ((event.key === 'Enter' || event.key === ' ') && event.target.matches?.('#home .hitem')) {
+    event.preventDefault();
+    event.target.click();
   }
 });

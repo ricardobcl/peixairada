@@ -3,7 +3,7 @@ function headMove(session) {
   const prs = movedPrs(session);
 
   if (!prs.length) return '';
-  return `<span class="hmove" title="${esc(moveTip(prs))}"><b class="ymove">${ICON.pr}your move</b><span class="q">${esc(prs[0].label)} · ${esc(prs[0].turn.why)}</span>${prs.length > 1 ? `<span class="n">+${prs.length - 1}</span>` : ''}</span>`;
+  return `<span class="hmove" title="${esc(moveTip(prs))}"><b class="ymove">${ICON.pr}your move</b><span class="q">${prLink(session, prs[0], { plain: true, full: true })} · ${esc(prs[0].turn.why)}</span>${prs.length > 1 ? `<span class="n">+${prs.length - 1}</span>` : ''}</span>`;
 }
 
 /** The branch moved under the chat (2026-10-13; the server's `drift`): the header's chip says what its checkout is on

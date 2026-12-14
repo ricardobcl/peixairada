@@ -86,7 +86,6 @@ the repo.
 - (2026-10-09) The Touch ID sudo prompt for keeping the Mac awake with the lid closed has never been tried live.
 - (2026-10-08) Usage for money-capped plans has never been checked on a real enterprise seat.
 - (2026-10-08) Jira tickets don't title cards and have no "your move".
-- (2026-10-06) A short PR reference (`#12`, `repo#12`) in the transcript is plain text, not a link.
 - (2026-10-03) The menu-bar tuck after a change of desktop hasn't been seen fixing a stuck bar.
 - (2026-10-03) A link clicked inside VS Code Web replaces the editor. Opening it in a new tab is still a design
   question.

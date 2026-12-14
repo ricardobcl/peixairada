@@ -153,10 +153,10 @@ function ctxRows(event) {
   }
 
   const card = event.target.closest('#slist > .card');
-  const chip = event.target.closest('.tmx [data-url], .prrow[data-url]');
+  const chip = event.target.closest('.tmx [data-url], .prrow[data-url], a.plnk[data-url]');
 
   if (chip) {
-    const session = state.sessions.get(card?.dataset.id || state.current);
+    const session = state.sessions.get(chip.dataset.sid || card?.dataset.id || state.current);
     const url = chip.dataset.url;
 
     if (!session || !url) return null;

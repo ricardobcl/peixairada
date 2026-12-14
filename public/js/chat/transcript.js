@@ -344,6 +344,7 @@ const htmlNodes = (html, cwd) => {
 
   template.innerHTML = html;
   linkify(template.content, cwd);
+  refLinks(template.content, state.sessions.get(state.current));
   return template.content;
 };
 
