@@ -62,11 +62,12 @@ export default async function (ctx) {
         'Chat',
         'Lunch',
         'Usage',
+        'Loops',
         'Updates & access',
       ],
       ['setup'],
     ],
-    "a modal of eleven panes (the chat's since 2026-10-17, lunch's since 2026-10-18, Space's since 2026-11-18, Usage's), the setup in front",
+    "a modal of twelve panes (the chat's since 2026-10-17, lunch's since 2026-10-18, Space's since 2026-11-18, Usage's, Loops'), the setup in front",
   );
 
   ctx.assert.ok(
