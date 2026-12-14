@@ -57,7 +57,7 @@ export default async function (ctx) {
 
   // on, from the pane
   await ctx.openChat(long.id);
-  await ctx.evaluate(`document.querySelector('#settingsBtn').click()`);
+  await ctx.evaluate(`document.querySelector('#rail [data-code="Comma"]').click()`);
   await ctx.waitFor(`document.querySelector('#settings').open`, { what: 'the settings' });
   await ctx.evaluate(`document.querySelector('#settings .stabs [data-tab="list"]').click()`);
   await ctx.waitFor(`document.querySelectorAll('#cardLab .card').length === 1`, { what: 'the card in the pane' });

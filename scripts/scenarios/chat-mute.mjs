@@ -156,19 +156,16 @@ export default async function (ctx) {
     await ctx.shot('open', { x: 0, y: 0, width: 440, height: 300 });
 
     // ---- the header's menu: a toggle, which leaves the menu up ----
-    const hrow = () =>
-      ctx.evaluate(
-        `(b => ({ pressed: b.getAttribute('aria-pressed'), k: b.querySelector('.k').textContent, on: b.classList.contains('on') }))(document.querySelector('#muteBtn'))`,
-      );
+    const hrow = () => ctx.evaluate(`document.querySelector('#muteBtn').textContent`);
 
-    ctx.assert.deepEqual(await hrow(), { pressed: 'true', k: 'on', on: true }, 'the row says it is on');
+    ctx.assert.equal(await hrow(), 'Unmute', 'the row says what a click does (2026-12-14: its state, before)');
     await ctx.evaluate(`document.querySelector('#moreBtn').click()`);
     await ctx.waitFor(`document.querySelector('#hmenu').open`, { what: 'the menu' });
     await ctx.settle();
     await ctx.shot('menu');
     await ctx.evaluate(`document.querySelector('#muteBtn').click()`);
     await ctx.waitFor(`!${card(chatA.id)}.querySelector('.chip.cmute')`, { what: 'the word gone' });
-    ctx.assert.deepEqual(await hrow(), { pressed: 'false', k: 'off', on: false }, 'the row follows');
+    ctx.assert.equal(await hrow(), 'Mute', 'the row follows');
     ctx.assert.equal(await ctx.evaluate(`document.querySelector('#hmenu').open`), true, 'and the menu stays up');
     await ctx.evaluate(`document.querySelector('#muteBtn').click()`);
     await ctx.waitFor(`${card(chatA.id)}.querySelector('.chip.cmute')`, { what: 'muted again' });

@@ -665,7 +665,7 @@ const KEYS = [
   ['⌥⌘F', 'Layout', 'the open chat\'s properties, shown or hidden', 'the switch at the header\'s right end too, over the column · in a window too narrow for it, laid over the chat till a click elsewhere', ['alt:KeyF']],
   ['⌃⌘F', 'Layout', 'full screen, in the app — up to the notch, or in a Space of its own', 'Settings › General picks which · the green button too · up to the notch, ⌥-click zooms, and the lights come down with the menu bar after a hold at the top edge · remembered across launches', []],
   ['⌥⌘R', 'Look', 'reload the board', 'the chat you are on kept · ⇧⌘R restarts the server too, in the app · ⌘R is the page\'s in the pane', ['alt:KeyR']],
-  ['⌘,', 'Look', 'the settings', 'the chat header\'s ··· has them too', ['cmd:Comma']],
+  ['⌘,', 'Look', 'the settings', 'the rail\'s cog too', ['cmd:Comma']],
   ['⌘+ ⌘−', 'In the drawer', 'the chat\'s and the drawer\'s size', '', []],
   ['⌘K', 'In the drawer', 'clear the drawer', 'on the server\'s copy of its screen too, so it stays clear', []],
   ['⇧⏎', 'In the drawer', 'a newline in the prompt', '', []],

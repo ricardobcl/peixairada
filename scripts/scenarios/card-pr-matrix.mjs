@@ -490,7 +490,7 @@ export default async function (ctx) {
   await ctx.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 5, y: 5 });
 
   // with no PRs on cards, the matrix hidden
-  await ctx.evaluate(`document.querySelector('#settingsBtn').click()`);
+  await ctx.evaluate(`document.querySelector('#rail [data-code="Comma"]').click()`);
   await ctx.waitFor(`document.querySelector('#settings').open`, { what: 'the settings' });
   await ctx.evaluate(`document.querySelector('#settings .stabs [data-tab="list"]').click()`);
   await ctx.waitFor(`document.querySelector('#cardLab [data-part="prs"]')`, { what: 'the card in the pane' });

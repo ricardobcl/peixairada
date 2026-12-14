@@ -445,7 +445,7 @@ export default async function (ctx) {
 
     ctx.assert.equal(
       await ctx.evaluate(`document.querySelector('#hmenu #forGoodBtn')?.textContent`),
-      'done for good',
+      'Done for good',
       'and ··· has done for good as a row',
     );
 

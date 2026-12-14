@@ -224,7 +224,7 @@ function renderHead(session) {
   const headHtml = `<h2${session.agent ? ' class="ag"' : ''} title="${esc(titleTip(session) || (projSaid(session) ? `${session.project} / ${session.title}` : session.title))}">${projSaid(session) ? `<span class="repo${scopedOn(session) ? ' on' : ''}" title="${scopedOn(session) ? 'Every project again (ALL)' : "Show this folder's chats — click again for every project"}">${projIcon(session.project)}${esc(session.project)}${REPO_FUN}</span>` : ''}<span class="sep">${lookSq(session)}</span><span class="t" title="Double-click to rename${session.boardTitle ? ' (renamed here)' : ''}">${ticks(esc(session.title))}</span>${agentTag(session)}</h2>
       ${driftChip(session)}${diffChip(session)}${headMove(session)}${headMatrix(session)}${hprs}${taskChip(session)}
       ${session.cwd && loud ? `${termBtn('btn icon')}<span class="lbl">${termWord}</span></button>` : ''}${plusCtl(session)}${layCtl(session)}${doneCtl(session)}
-      <button class="hmore" id="moreBtn" aria-haspopup="dialog" aria-expanded="false" title="This chat: Claude in its drawer, a shell, ${inEdName()}${onZed() ? ', its folder in Zed' : ''}, its changes, focus view, path and branch — and the settings">${ICON.more}</button>${propsCtl()}${prefs.space ? '<button type="button" class="hspx" id="spClose" aria-label="Close the chat — Claude keeps running" title="Close the chat — Claude keeps running (⌘W)"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M2.5 2.5l7 7M9.5 2.5l-7 7"/></svg></button>' : ''}
+      <button class="hmore" id="moreBtn" aria-haspopup="dialog" aria-expanded="false" title="${esc(`This chat’s menu: open its Claude, a ${shName()}, the changes, the timeline, ${inEdName()} or its folder in ${editor().name}; mark it done, pin, snooze or mute it; branch it or make a skill from it`)}" aria-label="This chat’s menu">${ICON.more}</button>${propsCtl()}${prefs.space ? '<button type="button" class="hspx" id="spClose" aria-label="Close the chat — Claude keeps running" title="Close the chat — Claude keeps running (⌘W)"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M2.5 2.5l7 7M9.5 2.5l-7 7"/></svg></button>' : ''}
       <div class="details"${prefs.headDetails ? '' : ' hidden'}>
         <span class="path">${esc(session.cwd || '')}${session.gitBranch && session.gitBranch !== 'HEAD' ? ` @ ${esc(session.gitBranch)}` : ''}</span>
         ${session.live ? `<span class="chip">${entryLabel(session)}</span>` : ''}${session.live?.name ? `<span class="chip" title="session name">${esc(session.live.name)}</span>` : ''}${
@@ -245,72 +245,87 @@ function renderHead(session) {
   fillAges($('#shead'));
   $('#shead').dataset.lay = headLay(session); // the layout its controls show (applySplit)
 
-  // The menu, one row per action: its mark, what it does, and its state or key on the right. The ids are the
-  // buttons' own from when they sat in the row — the hotkeys and the harness reach them by those.
+  // The menu, one row per action: its mark, what it does, and its key or state on the right; in three quiet groups
+  // (2026-12-14) — Open, This chat, Make —, a toggle saying what a click does (Mute, Unmute), then the chat's state.
+  // The ids are the buttons' own from when they sat in the row — the hotkeys and the harness reach them by those.
+  const sh = shName();
+
+  const group = (name, rows) =>
+    rows.join('') ? `<div class="hmh" role="presentation">${name}</div>${rows.join('')}` : '';
+
   const menuHtml = [
-    // ＋ and the layout, rows here while the row has no room for them (fitHeadPrs, .hfoldrow)
-    isSplit(session)
-      ? ''
-      : `<button class="hmi hfoldrow" id="plusRow" aria-haspopup="menu" title="A new tab — every kind the chat can open, each with its key">${ICON.plus}<span class="lbl">A new tab…</span><span class="k"></span></button>`,
-    `<button class="hmi hfoldrow" id="layRow" aria-haspopup="menu" title="One pane, side by side or stacked">${LAY[layOf(session)]}<span class="lbl">Layout…</span><span class="k"></span></button>`,
-    session.cwd && !loud
-      ? `${termBtn('hmi')}<span class="lbl">${termWord}</span><span class="k">⌥⌘C</span></button>`
-      : '',
-    termLive(session)
-      ? `<button class="hmi${focusOn(session.id) ? ' on' : ''}" id="viewBtn" aria-pressed="${focusOn(session.id)}" title="${esc(viewTip(session))}">${ICON.view}<span>focus view</span><span class="k">${focusOn(session.id) ? 'on' : 'off'}</span></button>`
-      : '',
-    session.cwd
-      ? `<button class="hmi" id="chgBtn" title="What this chat changed in its folder — the diff, by turn, uncommitted or the branch">${ICON.diff}<span class="lbl">changes</span><span class="k">⌥⌘D</span></button>`
-      : '',
-    `<button class="hmi" id="tvBtn" title="This chat and its PRs in one order: your prompts, Claude's turns, the PRs' events between them">${ICON.timeline}<span class="lbl">timeline</span><span class="k">⌥⌘J</span></button>`,
-    session.file
-      ? `<button class="hmi" id="branchBtn" title="A copy of this chat in a drawer of its own — claude --resume --fork-session; this one goes on as it is">${ICON.branch}<span class="lbl">branch from here</span><span class="k"></span></button>`
-      : '',
-    session.file
-      ? `<button class="hmi" id="skillFromBtn" title="A new chat reads this one and drafts a skill of what worked — you see it before anything is written">${ICON.book}<span class="lbl">make a skill from it</span><span class="k"></span></button>`
-      : '',
-    linkMenuHtml(session), // the chats tied to it: merged, folded, branched (2026-10-31)
-    session.cwd
-      ? `<button class="hmi" id="webBtn" title="${onVim() ? VIM_TIP : WEB_TIP}">${onVim() ? ICON.vim : ICON.vscode}<span class="lbl">${inEdName()}</span><span class="k">⌥⌘E</span></button>`
-      : '',
-    session.cwd && onZed()
-      ? `<button class="hmi" id="zedBtn" title="${ZED_TIP}">${ICON.zed}<span class="lbl">its folder in Zed</span><span class="k">⌥⌘V</span></button>`
-      : '',
-    tilesOn(session) && isSplit(session)
-      ? `<button class="hmi" id="tidyBtn" title="Every tile back in order, even cuts: Claude's on the left, each next one the left or top half of the room left, so the bigger tiles sit left and up — each keeps its tabs">${ICON.tidy}<span class="lbl">tidy the tiles</span><span class="k"></span></button>`
-      : '',
-    // what a tab's × does, for the tabs that lose their strip alone in a half (2026-09-28) — ⌘W with the keys in it
-    shellLive(session)
-      ? `<button class="hmi" id="shellEndBtn" title="End this chat's ${shName()}${zshsOf(session).length > 1 ? ' the keys are in, else its first,' : ''} and close its tab — exit in it does the same · ⌘W with the keys in it"><span class="gl">×</span><span>end the ${shName()}</span><span class="k"></span></button>`
-      : '',
-    ideKey(session)
-      ? `<button class="hmi" id="ideCloseBtn" title="Close VS Code Web's tab — ⌥⌘E opens it again · ⌘W in it once no editor is open, ⌥⌘W any time"><span class="gl">×</span><span>close VS Code Web</span><span class="k"></span></button>`
-      : '',
-    inVsCode(session)
-      ? `<div class="hmi info" title="VS Code's chat — its extension ${session.alive ? 'runs' : 'ran'} the Claude behind it; ${session.alive ? 'the Claude here row takes it over' : 'continue it here or there'}">${ICON.vscode}<span>VS Code's chat</span><span></span></div>`
-      : '',
-    ...(session.wake
-      ? [
-          `<button class="hmi" id="keepLoopBtn" title="${esc(`This chat loops${session.wake.cron ? ` (cron ${session.wake.cron})` : ' (/loop)'} and the loop ends with it — keep it as one of the board's: its words, folder and pace in the composer`)}">${LP_GLYPH.loop}<span class="lbl">keep its loop on the board</span><span class="k"></span></button>`,
-        ]
-      : []),
-    `<button class="hmi${session.muted ? ' on' : ''}" id="muteBtn" aria-pressed="${!!session.muted}" title="No banner, sound or count from this chat, questions too, till you unmute it — its card says so and still shows what it does">${ICON.bellOff}<span>mute notifications</span><span class="k">${session.muted ? 'on' : 'off'}</span></button>`,
-    // pinned or not, and a snooze (2026-11-24, round XXX's A4, S4)
-    `<button class="hmi${inPrio(session) ? ' on' : ''}" id="prioBtn" aria-pressed="${inPrio(session)}" title="${inPrio(session) ? 'Unpin this chat' : 'Pin this chat — the section atop the list, in your order'}">${ICON.prio}<span>pin this chat</span><span class="k">${inPrio(session) ? 'on' : '⌥⌘I'}</span></button>`,
-    asking(session)
-      ? ''
-      : `<button class="hmi${asleep(session) ? ' on' : ''}" id="zzBtn" title="${asleep(session) ? esc(`Snoozed ${snoozeSay(session.snooze)} — click to wake it now`) : 'Put it away till a time, or till something happens — it comes back at the top of its lane'}">${ICON.moon}<span>${asleep(session) ? 'wake it now' : 'snooze…'}</span><span class="k">${asleep(session) ? 'snoozed' : '⌥⌘S'}</span></button>`,
-    canTick(session) && session.prs?.length && !session.forGood
-      ? `<button class="hmi" id="forGoodBtn" title="Tick it done and forget its PRs: a push, a review or a reply on one no longer brings it back, moves it up or alerts you — a word in it, or ↩, ends that">${ICON.tick}<span>done for good</span><span class="k"></span></button>`
-      : '',
-    session.removed
-      ? `<button class="hmi" id="undelBtn" title="Its card back on the list">${ICON.tick}<span>put it back on the board</span><span class="k"></span></button>`
-      : `<button class="hmi" id="delBtn" title="Off the list and every count, whatever it is doing: its claude ends, the transcript stays. ⌥⌘K, typed, finds it">${ICON.forget}<span>delete from the board</span><span class="k">⌥-click ✓</span></button>`,
+    group('Open', [
+      // ＋ and the layout, rows here while the row has no room for them (fitHeadPrs, .hfoldrow)
+      isSplit(session)
+        ? ''
+        : `<button class="hmi hfoldrow" id="plusRow" aria-haspopup="menu" title="A new tab — every kind the chat can open, each with its key">${ICON.plus}<span class="lbl">A new tab…</span><span class="k"></span></button>`,
+      `<button class="hmi hfoldrow" id="layRow" aria-haspopup="menu" title="One pane, side by side or stacked">${LAY[layOf(session)]}<span class="lbl">Layout…</span><span class="k"></span></button>`,
+      session.cwd && !loud
+        ? `${termBtn('hmi')}<span class="lbl">${termWord}</span><span class="k">⌥⌘C</span></button>`
+        : '',
+      session.cwd
+        ? `<button class="hmi" id="zshBtn" title="A ${sh} in its folder, on a tab — its own when it has one · ⌘T another">${ICON.term}<span class="lbl">A ${sh}</span><span class="k">⌥⌘T</span></button>`
+        : '',
+      session.cwd
+        ? `<button class="hmi" id="chgBtn" title="What this chat changed in its folder — the diff, by turn, uncommitted or the branch">${ICON.diff}<span class="lbl">Changes</span><span class="k">⌥⌘D</span></button>`
+        : '',
+      `<button class="hmi" id="tvBtn" title="This chat and its PRs in one order: your prompts, Claude's turns, the PRs' events between them">${ICON.timeline}<span class="lbl">Timeline</span><span class="k">⌥⌘J</span></button>`,
+      session.cwd
+        ? `<button class="hmi" id="webBtn" title="${onVim() ? VIM_TIP : WEB_TIP}">${onVim() ? ICON.vim : ICON.vscode}<span class="lbl">${inEdName()}</span><span class="k">⌥⌘E</span></button>`
+        : '',
+      // the external editor, whichever it is (2026-12-14; Zed's alone before)
+      session.cwd
+        ? `<button class="hmi" id="edAppBtn" title="${onZed() ? ZED_TIP : `Open this folder in ${editor().name} — its own window, outside the board (⌥⌘E is the in-app editor here) · ⌥⌘V`}">${onZed() ? ICON.zed : ICON.vscode}<span class="lbl">Its folder in ${editor().name}</span><span class="k">⌥⌘V</span></button>`
+        : '',
+      linkMenuHtml(session), // the chats tied to it: merged, folded, branched (2026-10-31)
+      tilesOn(session) && isSplit(session)
+        ? `<button class="hmi" id="tidyBtn" title="Every tile back in order, even cuts: Claude's on the left, each next one the left or top half of the room left, so the bigger tiles sit left and up — each keeps its tabs">${ICON.tidy}<span class="lbl">Tidy the tiles</span><span class="k"></span></button>`
+        : '',
+      // what a tab's × does, for the tabs that lose their strip alone in a half (2026-09-28) — ⌘W with the keys in it
+      shellLive(session)
+        ? `<button class="hmi" id="shellEndBtn" title="End this chat's ${sh}${zshsOf(session).length > 1 ? ' the keys are in, else its first,' : ''} and close its tab — exit in it does the same · ⌘W with the keys in it"><span class="gl">×</span><span>End the ${sh}</span><span class="k"></span></button>`
+        : '',
+      ideKey(session)
+        ? `<button class="hmi" id="ideCloseBtn" title="Close VS Code Web's tab — ⌥⌘E opens it again · ⌘W in it once no editor is open, ⌥⌘W any time"><span class="gl">×</span><span>Close VS Code Web</span><span class="k"></span></button>`
+        : '',
+    ]),
+    group('This chat', [
+      // Done and Bring back, the row's slot's (2026-12-14): here too, for a row with no room for its word
+      session.done
+        ? `<button class="hmi" id="markBtn" title="Bring it back — untick it">${BACK_GLYPH}<span class="lbl">Bring back</span><span class="k"></span></button>`
+        : `<button class="hmi" id="markBtn"${doneWhy(session) ? ` disabled title="${esc(doneWhy(session))}"` : ' title="Tick it done — the next chat to do opens"'}>${ICON.tick}<span class="lbl">Mark done</span><span class="k"></span></button>`,
+      // pinned or not, and a snooze (2026-11-24, round XXX's A4, S4)
+      `<button class="hmi" id="prioBtn" title="${inPrio(session) ? 'Unpin it — off the section atop the list' : 'Pin it — the section atop the list, in your order'}">${ICON.prio}<span>${inPrio(session) ? 'Unpin this chat' : 'Pin this chat'}</span><span class="k">⌥⌘I</span></button>`,
+      asking(session)
+        ? ''
+        : `<button class="hmi" id="zzBtn" title="${asleep(session) ? esc(`Snoozed ${snoozeSay(session.snooze)} — click to wake it now`) : 'Put it away till a time, or till something happens — it comes back at the top of its lane'}">${ICON.moon}<span>${asleep(session) ? 'Wake it now' : 'Snooze…'}</span><span class="k">${asleep(session) ? '' : '⌥⌘S'}</span></button>`,
+      `<button class="hmi" id="muteBtn" title="${session.muted ? 'Its banners, sounds and counts again' : 'No banner, sound or count from this chat, questions too, till you unmute it — its card says so and still shows what it does'}">${ICON.bellOff}<span>${session.muted ? 'Unmute' : 'Mute'}</span><span class="k"></span></button>`,
+      session.wake
+        ? `<button class="hmi" id="keepLoopBtn" title="${esc(`This chat loops${session.wake.cron ? ` (cron ${session.wake.cron})` : ' (/loop)'} and the loop ends with it — keep it as one of the board's: its words, folder and pace in the composer`)}">${LP_GLYPH.loop}<span class="lbl">Keep its loop on the board</span><span class="k"></span></button>`
+        : '',
+      canTick(session) && session.prs?.length && !session.forGood
+        ? `<button class="hmi" id="forGoodBtn" title="Tick it done and forget its PRs: a push, a review or a reply on one no longer brings it back, moves it up or alerts you — a word in it, or ↩, ends that">${ICON.tick}<span>Done for good</span><span class="k"></span></button>`
+        : '',
+      session.removed
+        ? `<button class="hmi" id="undelBtn" title="Its card back on the list">${ICON.tick}<span>Put it back on the board</span><span class="k"></span></button>`
+        : `<button class="hmi" id="delBtn" title="Off the list and every count, whatever it is doing: its claude ends, the transcript stays. ⌥⌘K, typed, finds it">${ICON.forget}<span>Delete from the board</span><span class="k">⌥-click ✓</span></button>`,
+      inVsCode(session)
+        ? `<div class="hmi info" title="VS Code's chat — its extension ${session.alive ? 'runs' : 'ran'} the Claude behind it; ${session.alive ? 'the Claude here row takes it over' : 'continue it here or there'}">${ICON.vscode}<span>VS Code's chat</span><span></span></div>`
+        : '',
+    ]),
+    group('Make', [
+      session.file
+        ? `<button class="hmi" id="branchBtn" title="A copy of this chat in a drawer of its own — claude --resume --fork-session; this one goes on as it is">${ICON.branch}<span class="lbl">Branch from here</span><span class="k"></span></button>`
+        : '',
+      session.file
+        ? `<button class="hmi" id="skillFromBtn" title="A new chat reads this one and drafts a skill of what worked — you see it before anything is written">${ICON.book}<span class="lbl">Make a skill from it</span><span class="k"></span></button>`
+        : '',
+    ]),
     '<div class="sep"></div>',
     `<button class="hmi${prefs.headDetails ? ' on' : ''}" id="detailsBtn" aria-expanded="${!!prefs.headDetails}" title="${esc(statusLabel[session.status] || session.status)} · click to ${prefs.headDetails ? 'hide' : 'show'} path, branch and session details under the title"><span class="dot ${session.status}"></span><span>${esc((statusLabel[session.status] || session.status || '').split(' — ')[0])}${session.statusSince ? ` · <span data-at="${esc(session.statusSince)}"></span>` : ''}</span><span class="k">${prefs.headDetails ? 'hide' : 'show'} path</span></button>`,
-    '<div class="sep"></div>',
-    '<div class="sep"></div>',
-    `<button class="hmi" id="settingsBtn" title="The board's settings, its setup and its keys">${ICON.cog}<span>settings</span><span class="k">⌘,</span></button>`,
+    termLive(session)
+      ? `<button class="hmi${focusOn(session.id) ? ' on' : ''}" id="viewBtn" title="${esc(viewTip(session))}">${ICON.view}<span>${focusOn(session.id) ? 'Turn off focus view' : 'Turn on focus view'}</span><span class="k"></span></button>`
+      : '',
   ].join('');
 
   if (menuHtml !== drawn.menu) {
@@ -455,7 +470,7 @@ function renderHead(session) {
   } // ＋'s and the layout's lists, from ··· while the row has no room for them
 
   const wb = $('#webBtn');
-  const zb = $('#zedBtn');
+  const zb = $('#edAppBtn');
 
   if (zb) {
     zb.onclick = () => {
@@ -463,7 +478,30 @@ function renderHead(session) {
       if (zedMissing()) zedNote(seen(zb));
       else openExternal(fileUrl(session.cwd));
     };
-  } // Zed's own window: nothing to start, no tab
+  } // the external editor's own window: nothing to start, no tab
+
+  const zsh = $('#zshBtn');
+
+  if (zsh) {
+    zsh.onclick = () => {
+      menu.close();
+      hotShell();
+    };
+  }
+
+  const mark = $('#markBtn');
+
+  if (mark) {
+    mark.onclick = () => {
+      const cur = state.sessions.get(session.id) || session;
+
+      menu.close();
+      tickDone(cur.id, !cur.done, $('#shead'));
+      const now = state.sessions.get(session.id);
+
+      if (now && state.current === now.id) renderHead(now); // brought back: still open, its slot says so
+    };
+  } // the row's Done, as its slot's
 
   if (wb) {
     wb.onclick = async () => {
@@ -608,8 +646,6 @@ function renderHead(session) {
       restoreChat(session.id);
     };
   }
-
-  $('#settingsBtn').onclick = () => settingsOpen(true);
 
   $('#moreBtn').onclick = event => {
     event.stopPropagation();

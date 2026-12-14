@@ -59,7 +59,7 @@ export default async function (ctx) {
   const before = await fits('the default');
 
   // Settings › Terminal: the list, found on this computer
-  await ctx.evaluate(`document.querySelector('#settingsBtn').click()`);
+  await ctx.evaluate(`document.querySelector('#rail [data-code="Comma"]').click()`);
 
   await ctx.waitFor(`document.querySelector('#settings').open && !document.querySelector('#spTerm').hidden`, {
     what: 'Settings on its Terminal pane',

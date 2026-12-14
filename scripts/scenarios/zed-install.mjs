@@ -5,7 +5,7 @@
 // words go — what Zed is not (in the pane) stays — and the row opens the folder in Zed.
 export const meta = { server: true, fake: true, fixture: 'auto', env: { FAKE_BREW_MS: '700' } };
 
-const CLICK_ZED = `document.querySelector('#zedBtn').click()`;
+const CLICK_ZED = `document.querySelector('#edAppBtn').click()`;
 
 // ··· 's folder in Zed with the browser's ways out caught: what it would have opened
 const opened = `(() => {
@@ -29,7 +29,7 @@ export default async function (ctx) {
     'no Zed among the apps, brew there to install it',
   );
 
-  await ctx.evaluate(`document.querySelector('#settingsBtn').click()`);
+  await ctx.evaluate(`document.querySelector('#rail [data-code="Comma"]').click()`);
   await ctx.evaluate(`document.querySelector('#edPick [data-ed="zed"]').click()`);
 
   await ctx.waitFor(

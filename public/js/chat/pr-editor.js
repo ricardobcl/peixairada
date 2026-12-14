@@ -398,6 +398,17 @@ $('#hmenu').addEventListener('close', () => {
   if (!document.activeElement || document.activeElement === document.body) focusTerm(); // the keys back where they were
 });
 
+// ↑ ↓ walk its rows, as every menu of the board does (2026-12-14; Tab alone before): the ones in sight, round.
+$('#hmenu').addEventListener('keydown', event => {
+  if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
+  event.preventDefault();
+
+  const rows = [...$('#hmenu').querySelectorAll('button:not(:disabled)')].filter(row => row.getClientRects().length);
+  const at = rows.indexOf(/** @type {HTMLButtonElement} */ (document.activeElement));
+
+  rows[(at + (event.key === 'ArrowDown' ? 1 : rows.length - 1)) % rows.length]?.focus();
+});
+
 // The path, not the target: a toggle redraws the menu under the click, and the button it landed on is detached by
 // the time the click gets here — closest() from it finds no menu, and the menu would shut on every toggle.
 document.addEventListener('click', event => {

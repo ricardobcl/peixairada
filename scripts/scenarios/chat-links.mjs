@@ -72,7 +72,7 @@ export default async function (ctx) {
     pref: window.peix.prefs().editor,
     checked: [...document.querySelectorAll('#edPick [data-ed]')].map(b => b.dataset.ed + ':' + b.getAttribute('aria-checked')),
     anchors: [...document.querySelectorAll('#log a[href]')].map(a => [a.textContent, a.getAttribute('href'), a.title]),
-    rows: ['#webBtn', '#zedBtn'].map(q => document.querySelector(q + ' .lbl')?.textContent),
+    rows: ['#webBtn', '#edAppBtn'].map(q => document.querySelector(q + ' .lbl')?.textContent),
     said: document.querySelector('#edSay .edwhy')?.textContent || '',
   })`,
     )
@@ -92,7 +92,7 @@ export default async function (ctx) {
 
   ctx.assert.deepEqual(
     out.zed.rows,
-    ['VS Code Web', 'its folder in Zed'],
+    ['VS Code Web', 'Its folder in Zed'],
     '··· keeps VS Code Web and adds the folder in Zed',
   );
 
@@ -112,7 +112,7 @@ export default async function (ctx) {
     window.open = u => { seen.push('window.open ' + u); };
     window.fetch = (u, o) => String(u).endsWith('/api/vscode-web') ? Promise.resolve(new Response('{"url":"http://127.0.0.1:1/"}', { headers: { 'content-type': 'application/json' } })) : f(u, o);
     try {
-      document.querySelector('#zedBtn').click();
+      document.querySelector('#edAppBtn').click();
       document.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyV', key: '◊', metaKey: true, altKey: true, bubbles: true, cancelable: true }));
       document.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyE', key: 'π', metaKey: true, altKey: true, bubbles: true, cancelable: true }));
       await new Promise(r => setTimeout(r, 300));

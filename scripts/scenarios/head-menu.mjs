@@ -1,7 +1,8 @@
 // The chat header's ··· (2026-09-24). What this checks: the header row holds the title, the PR chips, its own few
 // controls (2026-12-14: ＋, the layout, Done, the properties' switch) and ···; ··· opens a menu of the other actions,
-// right-aligned, with the buttons' own ids; a toggle leaves it up with its new state; Esc, a click elsewhere and an
-// action close it; a hotkey is not swallowed by it.
+// right-aligned, with the buttons' own ids, in three groups whose rows say what a click does (2026-12-14), ↑ ↓ walking
+// them; its tooltip says what is in it; a toggle leaves it up with its new state; Esc, a click elsewhere and an action
+// close it; a hotkey is not swallowed by it.
 export const meta = { server: true, fixture: 'auto' };
 
 export default async function (ctx) {
@@ -42,6 +43,9 @@ export default async function (ctx) {
   out.menu = await ctx
     .evaluate(
       `JSON.stringify({ ids: [...document.querySelectorAll('#hmenu button')].map(b => b.id),
+    heads: [...document.querySelectorAll('#hmenu .hmh')].map(h => h.textContent),
+    words: [...document.querySelectorAll('#hmenu button')].filter(b => b.getClientRects().length).map(b => b.textContent.trim()),
+    tip: document.querySelector('#moreBtn').dataset.tip ?? document.querySelector('#moreBtn').title,
     right: Math.round(document.querySelector('#moreBtn').getBoundingClientRect().right - document.querySelector('#hmenu').getBoundingClientRect().right),
     below: Math.round(document.querySelector('#hmenu').getBoundingClientRect().top - document.querySelector('#moreBtn').getBoundingClientRect().bottom) })`,
     )
@@ -53,20 +57,50 @@ export default async function (ctx) {
       'plusRow', // ＋ and the layout, shown here only while the row has no room for them (2026-12-14)
       'layRow',
       'termBtn',
+      'zshBtn', // a zsh and the external editor, whichever it is (2026-12-14)
       'chgBtn',
       'tvBtn',
-      'branchBtn',
-      'skillFromBtn',
       'webBtn',
-      'muteBtn',
+      'edAppBtn',
+      'markBtn', // Mark done, Bring back on a done chat (2026-12-14)
       'prioBtn',
       'zzBtn',
+      'muteBtn',
       'forGoodBtn',
       'delBtn',
+      'branchBtn',
+      'skillFromBtn',
       'detailsBtn',
-      'settingsBtn',
     ],
-    "the actions, by their own ids — the pin (2026-11-25), the snooze (2026-11-24), the changes (2026-10-10), the timeline (2026-10-17), branch from here (2026-10-31), a skill from it (2026-12-12), the mute (2026-11-02), done for good on a chat with PRs (2026-10-11), the lid's row is the status bar's while it is on (2026-10-09), the settings last, no { } since long code is always folded (2026-09-28), no open in VS Code (2026-09-29)",
+    "the actions, by their own ids, in three groups (2026-12-14) — the pin (2026-11-25), the snooze (2026-11-24), the changes (2026-10-10), the timeline (2026-10-17), branch from here (2026-10-31), a skill from it (2026-12-12), the mute (2026-11-02), done for good on a chat with PRs (2026-10-11), the lid's row is the status bar's while it is on (2026-10-09), no settings: the rail's cog is always in sight (2026-12-14), no { } since long code is always folded (2026-09-28)",
+  );
+
+  ctx.assert.deepEqual(out.menu.heads, ['Open', 'This chat', 'Make'], 'three quiet heads');
+
+  ctx.assert.deepEqual(
+    out.menu.words.slice(0, 13),
+    [
+      'Claude here⌥⌘C',
+      'A zsh⌥⌘T',
+      'Changes⌥⌘D',
+      'Timeline⌥⌘J',
+      'VS Code Web⌥⌘E',
+      'Its folder in VS Code⌥⌘V',
+      'Mark done',
+      'Pin this chat⌥⌘I',
+      'Snooze…⌥⌘S',
+      'Mute',
+      'Done for good',
+      'Delete from the board⌥-click ✓',
+      'Branch from here',
+    ],
+    'each row says what a click does, its key at the right',
+  );
+
+  ctx.assert.match(
+    out.menu.tip,
+    /^This chat’s menu: open its Claude, a zsh, the changes/,
+    'its tooltip says what is in it',
   );
 
   ctx.assert.ok(
@@ -74,7 +108,24 @@ export default async function (ctx) {
     `right-aligned, just under ···: ${JSON.stringify(out.menu)}`,
   );
 
-  await ctx.shot('2-menu', { x: 1100, y: 0, width: 600, height: 300 });
+  // ↑ ↓ walk its rows, round, the ones in sight
+  const arrow = key =>
+    ctx.send('Input.dispatchKeyEvent', {
+      type: 'keyDown',
+      key,
+      code: key,
+      windowsVirtualKeyCode: key === 'ArrowDown' ? 40 : 38,
+    });
+
+  await ctx.evaluate(`document.querySelector('#termBtn').focus()`);
+  await arrow('ArrowDown');
+  out.down = await ctx.evaluate(`document.activeElement.id`);
+  await arrow('ArrowUp');
+  await arrow('ArrowUp');
+  out.up = await ctx.evaluate(`document.activeElement.id`);
+  ctx.assert.deepEqual([out.down, out.up], ['zshBtn', 'detailsBtn'], '↓ the next row, ↑ round to the last');
+
+  await ctx.shot('2-menu', { x: 1100, y: 0, width: 600, height: 640 });
 
   // a toggle keeps it up, with the new state on its row
   const details = () => ctx.evaluate(`document.querySelector('#detailsBtn .k').textContent`);

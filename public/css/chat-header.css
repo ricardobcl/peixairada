@@ -610,6 +610,18 @@
 #hmenu .hmi.info:hover {
   background: none;
 }
+/* a group's quiet head (2026-12-14): Open, This chat, Make */
+#hmenu .hmh {
+  padding: 7px 8px 3px;
+  font-size: var(--fs-2xs);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+#hmenu .hmh:first-child {
+  padding-top: 3px;
+}
 #hmenu .sep {
   height: 1px;
   margin: 4px 6px;

@@ -249,9 +249,10 @@ the repo.
 
 ## Standing decisions
 
-- (2026-12-14) Fixed controls stand in the chat header's row, alike in every state: ＋ (each kind of tab, with its
-  key) while one pane, the layout (a picture of each), ✓ Done (*Bring back* when done, greyed at work; no key), ···, and
-  the properties' switch (⌥⌘F), over them or, narrow, laying them over the chat. This reverses 2026-09-24.
+- (2026-12-14) Fixed controls stand in the chat header's row, alike in every state: ＋ (every kind of tab) while one
+  pane, the layout (a picture of each), ✓ Done (*Bring back* when done, greyed at work; no key), ···, and the
+  properties' switch (⌥⌘F; over the chat when narrow). ··· holds the rest in three groups, its toggles verbs; the
+  settings are the rail's. This reverses 2026-09-24.
 - (2026-12-14) Space is experimental and says so: its switch is on the rail, over the list's, marked by a flask and in
   its name; Settings › Space's switch and ⌥⌘X stay.
 - (2026-12-14) The people on the chats' PRs are faces in the status bar (gone for a day, with what the rail and the
@@ -382,9 +383,8 @@ the repo.
   ground a tint (its hue, a share of its chroma) at each ground's own lightness, so neither half's contrast moves. In
   the setup (`colors`), so the app and every browser agree; the app's first frame is Graphite's ground until the page
   paints, as nothing tells the shell.
-- (2026-12-13) One look, Graphite, with a dark and a light half; Appearance (Auto/Dark/Light) picks the half (a
-  theme was a family of two halves from 2026-11-01). The chat is framed: the frame changes colour, never the window's
-  shape.
+- (2026-12-13) One look, Graphite, with a dark and a light half; Appearance (Auto/Dark/Light) picks the half. The
+  chat is framed: the frame changes colour, never the window's shape.
 - (2026-11-01) Hover shows one thing at a time: a PR square shows its PR card; the chat's popover waits for the pointer
   to rest.
 - (2026-11-01) In the fill the menu bar stays hidden on every screen until a 1 s hold at the top edge.

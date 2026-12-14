@@ -165,17 +165,20 @@ export default async function (ctx) {
   ctx.assert.equal(await ctx.evaluate(`document.querySelector('#settings').open`), false, '× closes it');
   await ctx.openChat(ctx.fixture.chats[0].id);
   await ctx.evaluate(`document.querySelector('#moreBtn').click()`);
+  await ctx.waitFor(`document.querySelector('#hmenu').open`, { what: "the chat header's ···" });
 
-  await ctx.waitFor(`document.querySelector('#hmenu').open && !!document.querySelector('#hmenu #settingsBtn')`, {
-    what: "the chat header's ··· with its settings row",
-  });
+  ctx.assert.equal(
+    await ctx.evaluate(`!!document.querySelector('#hmenu #settingsBtn')`),
+    false,
+    'no settings row in the chat’s menu: the rail’s cog is always in sight (2026-12-14)',
+  );
 
-  await ctx.evaluate(`document.querySelector('#settingsBtn').click()`);
+  await ctx.evaluate(`document.querySelector('#rail [data-code="Comma"]').click()`);
 
   ctx.assert.deepEqual(
     await ctx.evaluate(`[document.querySelector('#hmenu').open, document.querySelector('#settings').open]`),
     [false, true],
-    'the row closes the menu and opens the settings',
+    'the rail’s cog closes the menu and opens the settings',
   );
 
   await ctx.cmd('Comma');
