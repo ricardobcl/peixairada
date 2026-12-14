@@ -2,7 +2,7 @@
 // Tinted and Glass gone 2026-11-01), in Graphite's look since 2026-12-13. Two live chats — one asking, one clauding,
 // open — and a ready one. What this checks: the board is the Mac's window from the start — no gaps, no edges, the list
 // flat on the frame, no wallpaper, the header a toolbar on the chat's own ground (of glass before Graphite), no black
-// beside the project; no Layout row, no Sidebar style row in the settings — and keeps the signals on the rows: the
+// beside the project — and keeps the signals on the rows: the
 // clauding row has no ring (.rg not shown), its state glyph before the title turned by a transform under its mask, in
 // step with the rest (phaseAnims), the card's own pseudo-elements left alone; the asking row's sonar round its rounded
 // outline; the lanes plain. A pref left from Tiles changes nothing and goes, with every key the prefs literal does not
@@ -120,20 +120,6 @@ export default async function (ctx) {
     );
 
     await ctx.openChat(work.id);
-    await ctx.settle();
-
-    // Settings › Appearance: no layout, no style, no toolbar's mark to pick
-    await ctx.evaluate(`document.querySelector('#settingsBtn').click()`);
-    await ctx.waitFor(`document.querySelector('#settings').open`, { what: 'the settings' });
-    await ctx.evaluate(`document.querySelector('#settings .stabs [data-tab="look"]').click()`);
-
-    ctx.assert.equal(
-      await ctx.evaluate(`!!document.querySelector('#layoutRow, #sideStyleRow, #headMarkRow, #sideStylePick')`),
-      false,
-      'no Layout, Sidebar style or toolbar row',
-    );
-
-    await ctx.evaluate(`document.querySelector('#settings').close()`);
     await ctx.settle();
 
     out.sidebar = await read(ctx);

@@ -259,7 +259,7 @@ the repo.
   settings file there. A move or copy home and a plugin install are a chat you watch.
 - (2026-12-13) A person picked on the list's bar narrows the list alone, not Space, which shows no person to let
   go of.
-- (2026-12-13) Hooks and slots are for add-ons. The rail, the list's bar and the properties (graphite.js, kept apart
+- (2026-12-13) Hooks and slots are for add-ons. The rail, the list's bar and the properties (kept apart
   from the core before) are core parts the core calls by name; a hook stays only while something hears it.
 - (2026-12-12) A skill is edited in a text field over a coloured copy, not a code editor, so undo, input methods and
   dictation are the browser's own. A save never goes over a change made since it was opened; untouched, the editor

@@ -410,7 +410,7 @@ $('#mornings').addEventListener('change', event => {
 
 applyCards();
 
-// A theme's colours are drawn again on the list and the open chat's header.
+// A change of half, or of your colours, drawn again on the list and the open chat's header.
 const redrawColors = () => {
   renderBoard();
   const session = state.sessions.get(state.current);

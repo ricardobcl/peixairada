@@ -71,7 +71,6 @@ const drawerOf = session =>
   session.terminal && session.terminal.exited === null && !session.terminal.shell ? session.terminal : null;
 
 // ---- tiles: the board's panels (2026-10-10) ------------------------------------------------------------------------
-// The only layout since 2026-10-14.
 
 // At the notch (2026-10-10): a panel the camera housing reaches is cut round it — the panel's clip-path the hole, the
 // housing's own shape, no gap (2026-10-11, later), so the floating header has the room. Its lower corners are round, the

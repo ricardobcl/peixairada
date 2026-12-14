@@ -291,7 +291,7 @@ function halfWith(colors, dark) {
   return { ...half, ...Object.fromEntries(INKS.map(token => [token, fitInk(half[token], on(token), dark)])) };
 }
 
-/** A row's inks on a ground a step towards the ink from `side` (sidebar.css's --step in the dark): fitted again. */
+/** A row's inks on a ground a step towards the ink from `side` (the dark half's raised row): fitted again, though no rule paints that ground since the fold */
 const raisedOn = (half, side) => {
   const step = mixOf(rgbOf(half.ink), side, 0.06);
 

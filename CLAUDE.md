@@ -229,7 +229,7 @@ node scripts/team-probe.mjs [min]   # a teammate's kind wrong in Space: the spaw
 * **Type, corners and motion are tokens** (`--fs-*`, `--r-*`, `--ease-out`, `--spring`). A new rule uses one.
 * **Controls wear a fill, never a grey edge** (`--ctl`, set on `*` so it follows a borrowed `--ink`).
 * **A chat's state glyph comes from one set** (`lanes.css`: `[data-rank]` sets `--gl`, `--glc`; `.newreply` adds the
-  pip). A place draws `background: var(--glb); mask: var(--glm)`, never a shape of its own; a theme changes only
+  pip). A place draws `background: var(--glb); mask: var(--glm)`, never a shape of its own; a half changes only
   `--glc`. → `graphite.mjs`, `lane-heads.mjs`
 * **Colour comes from tokens or `repoColor`, never a hex**, or a half and your colours cannot reach it.
   → `project-colors.mjs`
