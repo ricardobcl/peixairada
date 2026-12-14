@@ -648,6 +648,7 @@ export default async function (ctx) {
       what: 'the monitor gone when it reported its end',
     });
 
+    await ctx.settle(); // the chat's state is ahead of its card by a frame (renderBoardSoon)
     out.afterEnd = (await cards(ctx)).find(entry => entry.title === 'Watching CI');
     ctx.assert.deepEqual(out.afterEnd.cls, ['idle'], 'the ring goes with it');
     ctx.assert.deepEqual(out.afterEnd.chips, [], '…and so does the chip');
