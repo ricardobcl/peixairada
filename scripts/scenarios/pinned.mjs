@@ -1,13 +1,13 @@
 // Pinned (2026-11-24, round XXX; Top priority till 2026-11-25). What this checks, on compact cards at same height (the
 // owner's board): on from the start, a board's older prefs too, and no section while none is pinned; a card held brings
 // it up empty, a place to drop, gone again when the card is let go elsewhere; dropped there, a right-click, ⌥⌘I and a
-// card's pin put chats in it, numbered; the pin, the moon and the ✓ 2 px apart under the pointer; ⌥⌘⇧↑ and the menu's
-// rows move one, each move said to a reader; a reply in one moves nothing in it, while the same reply outside it climbs
-// its lane; a drag between two of its cards places, onto a card's middle it folds, as anywhere; a chat ticked in it
-// stays, dimmed, and Clear done takes it out; ⌥⌘U is the section alone, the list bar's chip saying so, its × the way back;
-// off, no pin, no row, no section; on again it comes back as it was, and a reload keeps it. The head reads as a lane's,
-// its count by its name; on the narrowest list, with a chat asking, one clauding and one ticked, its tally gives way and
-// Clear done stays whole (2026-12-14).
+// card's pin put chats in it, each place said to a reader and no number pushing a title out of line (2026-12-14); the
+// pin, the moon and the ✓ 2 px apart under the pointer; ⌥⌘⇧↑ and the menu's rows move one, each move said to a reader;
+// a reply in one moves nothing in it, while the same reply outside it climbs its lane; a drag between two of its cards
+// places, onto a card's middle it folds, as anywhere; a chat ticked in it stays, dimmed, and Clear done takes it out;
+// ⌥⌘U is the section alone, the list bar's chip saying so, its × the way back; off, no pin, no row, no section; on again
+// it comes back as it was, and a reload keeps it. The head reads as a lane's, its count by its name; on the narrowest
+// list, with a chat asking, one clauding and one ticked, its tally gives way and Clear done stays whole (2026-12-14).
 import { spawn } from 'node:child_process';
 import { appendFileSync, realpathSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -57,10 +57,11 @@ export default async function (ctx) {
 
   const card = cid => `document.querySelector('#slist > .card[data-id="${cid}"]')`;
 
+  // the section's rows in the order they stand, each with what a reader hears of its place (no number shows)
   const sec = () =>
     ctx
       .evaluate(
-        `JSON.stringify([...document.querySelectorAll('#slist > .card.inprio')].map(c => [c.dataset.id, c.querySelector('.pn')?.textContent]))`,
+        `JSON.stringify([...document.querySelectorAll('#slist > .card.inprio')].map(c => [c.dataset.id, c.querySelector('.top .vh')?.textContent.split(':')[0]]))`,
       )
       .then(JSON.parse);
 
@@ -197,11 +198,17 @@ export default async function (ctx) {
   await until(
     sec,
     [
-      [notes, '1'],
-      [copy, '2'],
+      [notes, 'Pinned, 1st of 2'],
+      [copy, 'Pinned, 2nd of 2'],
     ],
-    'numbered, in that order, in the section',
+    'in that order in the section, each place said to a reader',
   );
+
+  out.titles = await ctx.evaluate(
+    `[${card(notes)}, ${card(cache)}].map(c => Math.round(c.querySelector('.title').getBoundingClientRect().left))`,
+  );
+
+  ctx.assert.equal(out.titles[0], out.titles[1], 'a pinned title in line with every other row’s');
 
   ctx.assert.deepEqual(await server(), [notes, copy], 'the server keeps the order');
 

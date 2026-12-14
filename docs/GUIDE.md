@@ -43,7 +43,7 @@ setup file, and how the pictures are made.
   notifications off a mark says so. Settings › Appearance has two trials for the fish's lane: a fish per chat, and your
   day as the seabed.
 - 📌 **Pinned** — the pin under the pointer on a card, beside its moon and ✓, puts the chat in a section above every lane,
-  in your order, and nothing moves it but you: a reply, a word or a PR coming round leaves each card in its numbered place,
+  in your order, and nothing moves it but you: a reply, a word or a PR coming round leaves each card in its place,
   its edge still saying what it does, the section's head counting who asks and who is clauding. With nothing pinned there
   is no section; hold a card and it comes up empty, to drop the card on. Pin one from its card's right-click, ⌥⌘I, ··· in
   its header or the launcher too; drag one between two others to reorder, or press ⌥⌘⇧↑ ⌥⌘⇧↓, or pick the right-click's

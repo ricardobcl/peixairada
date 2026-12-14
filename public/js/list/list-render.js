@@ -146,7 +146,9 @@ function renderSessionList(project) {
     }
 
     if (!shut) {
-      secCards.forEach((session, index) => items.push({ id: session.id, html: cardHtml(session, index) }));
+      secCards.forEach((session, index) =>
+        items.push({ id: session.id, html: cardHtml(session, index, null, secCards.length) }),
+      );
     }
   }
 

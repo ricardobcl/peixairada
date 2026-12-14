@@ -277,8 +277,9 @@
   display: none;
 } /* under a filter: every match shown, nothing to fold */
 /* Pinned and snooze (2026-11-24, round XXX; Pinned was Top priority till 2026-11-25): the section's head a pin, its
-     count by its name as every lane's, a tally and Clear done (2026-12-14); the empty section a place to drop; a card's number in it, ticked there dimmed and struck;
-     snoozed, when it wakes; back from one, a tag; and the two marks under the pointer, close by the ✓ (card parts, on) */
+     count by its name as every lane's, a tally and Clear done (2026-12-14); the empty section a place to drop; a card
+     ticked in it dimmed and struck; snoozed, when it wakes; back from one, a tag; and the two marks under the pointer,
+     close by the ✓ (card parts, on) */
 .gsep.lane.prio > i {
   background: var(--accent);
   clip-path: polygon(
@@ -356,21 +357,6 @@
 .gsep.pempty.cdin {
   border-color: var(--accent);
   color: var(--ink);
-}
-.card .trow .pn {
-  flex: none;
-  align-self: flex-start;
-  min-width: 1.1em;
-  margin-right: 2px;
-  font:
-    700 var(--fs-xs)/18px ui-monospace,
-    SFMono-Regular,
-    Menlo,
-    monospace;
-  color: var(--muted);
-} /* the accent is no small ink on the list's grounds: 3.8:1 in the light half */
-.card.active .trow .pn {
-  color: inherit;
 }
 .card.pdone {
   filter: saturate(0.2);
