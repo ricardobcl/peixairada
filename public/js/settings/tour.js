@@ -79,7 +79,7 @@ const TOUR = [
     at: () => onScreen($('#rail')),
     title: 'Places, down the left',
     text: () =>
-      '<b>Home</b> — what wants you, a dot on it when something does —, every chat, <b>Skills</b> and <b>Find</b>: <kbd>⌥⌘K</kbd> finds any chat, a skill or an agent, by any letters in order (<em>chk rtr</em> finds <em>checkout retry</em>). Then your saved views, the switches for the list (<kbd>⌥⌘B</kbd>) and the properties, and at the foot <kbd>⌥⌘L</kbd>, the theme and the settings. The fish on top is About, and turns belly-up while the server is not answering.',
+      '<b>Home</b> — what wants you, a dot on it when something does —, every chat, <b>Skills</b> and <b>Find</b>: <kbd>⌥⌘K</kbd> finds any chat, a skill or an agent, by any letters in order (<em>chk rtr</em> finds <em>checkout retry</em>). Then your saved views, the switches for the list (<kbd>⌥⌘B</kbd>) and the properties, and at the foot <kbd>⌥⌘L</kbd> and the settings. The fish on top is About, and turns belly-up while the server is not answering.',
   },
   {
     id: 'find',
@@ -204,7 +204,7 @@ const TOUR = [
     mid: true,
     title: 'That’s the board',
     text: () =>
-      '<kbd>⌘,</kbd> has the settings — the themes, card sizes and where your repos live. The tour is there too, in <kbd>⌥⌘L</kbd> and on home, whenever you want it again.',
+      '<kbd>⌘,</kbd> has the settings — light or dark, card sizes and where your repos live. The tour is there too, in <kbd>⌥⌘L</kbd> and on home, whenever you want it again.',
   },
 ];
 

@@ -90,11 +90,9 @@ server/update.mjs, build.sh's `SOURCE`).
   page staying in front, ⇧⌘ in front (2026-12-10, `PaneDelegate.behind`); a link to another host the page's to judge
   (`PaneDelegate.linkOut` → `peixLinkOut`). → `shell-checks/pane-place.mjs`, `pane-cmd-click.mjs` (the probe's `policy`).
 * **The board starts at the window's top** (2026-11-27; under the bar 2026-11-16 till then), a window's bar clear over
-  it. **A theme's bar** (Flashbang; the page's `{type: 'titlebar', color}`, `wearBar`): that colour the
-  window's ground and WebKit's; null puts back `ground`. Kept as `peixairada.titlebar` beside `peixairada.dark`, worn
-  in `buildWindow` before the window shows, a light launch only (2026-11-24); opaque in macOS's full screen, where the bar
-  slides down over the head row (`wearBar(full:)` from the full-screen delegate calls). → `shell-checks/titlebar-theme.mjs`,
-  `titlebar-full-screen.mjs` (`--space`), `scenarios/titlebar-posts.mjs`.
+  it, the window's ground and WebKit's `ground`, Graphite's frame (`wearBar`; a theme's bar, Flashbang's, until
+  2026-12-13); opaque in macOS's full screen, where the bar slides down over the head row (`wearBar(full:)` from the
+  full-screen delegate calls). → `shell-checks/window-ground.mjs`, `titlebar-full-screen.mjs` (`--space`).
 * **A banner is the app's own or none** (2026-11-30; `notify`): the permission read as each alert comes
   (`getNotificationSettings` → `useUN`), so one given in System Settings needs no relaunch; refused, nothing is posted
   (logged `notify: none`). osascript's — Script Editor's icon and click — only for an app the system cannot post for.

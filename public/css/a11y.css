@@ -51,8 +51,7 @@
     #room .rmpic,
     #room .rmrc,
     #room .rmeb,
-    #room .rmrb,
-    .pop .sfam
+    #room .rmrb
   ) {
     border: 1px solid color-mix(in srgb, var(--ink) 50%, transparent) !important;
   }

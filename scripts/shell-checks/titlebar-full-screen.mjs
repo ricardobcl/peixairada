@@ -1,4 +1,4 @@
-// A theme's title bar in macOS's own full screen (2026-11-24): there the bar slides down over the head row when the
+// The title bar in macOS's own full screen (2026-11-24): there the bar slides down over the head row when the
 // pointer reaches the top, so it is opaque — a clear one leaves the lights and the title over the toolbar's controls —,
 // its title shown, and the page keeps no room for the lights (2026-11-27); clear again once the window is back, the
 // title hidden, the lights on the page's top row. Only with `npm run shell -- --space`: it takes a Space of its own for some
@@ -19,15 +19,15 @@ export default async function (ctx) {
     return win;
   };
 
-  await ctx.board({ theme: 'flashbang', skinFollow: false, look: 'light', fullSpace: true });
-  await ctx.until(`document.documentElement.dataset.skin === 'flashbang'`, 'Flashbang worn');
+  await ctx.board({ skinFollow: false, look: 'light', fullSpace: true });
+  await ctx.until(`document.documentElement.dataset.theme === 'light'`, 'the light half');
   ctx.assert.ok((await ctx.win()).barClear, 'a window: the bar clear');
   await ctx.full();
   const full = await settled(true, "macOS's full screen");
 
   ctx.assert.ok(!full.barClear && full.lights.title, 'full screen: the bar opaque, its title shown');
   await ctx.until(`peix.state().lights === null`, 'the page keeping no room for the lights');
-  ctx.assert.equal(full.ground, 'ffffff', "the ground still the theme's white");
+  ctx.assert.equal(full.ground, 'f1f0ec', "the ground still Graphite's light frame");
   await ctx.full();
   const back = await settled(false, 'a window again');
 

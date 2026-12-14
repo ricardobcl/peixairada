@@ -220,12 +220,12 @@ function lkColours(session) {
 
   const swatches = Object.entries(LOOK_COLORS).map(
     ([word, hex]) =>
-      `<button type="button" class="lksw" data-color="${hex}" style="--s:${skinColor(hex)}" aria-pressed="${on === hex}" aria-label="${word}" title="${word}"></button>`,
+      `<button type="button" class="lksw" data-color="${hex}" style="--s:${hex}" aria-pressed="${on === hex}" aria-label="${word}" title="${word}"></button>`,
   );
 
   setHtml(
     $('#lkSw'),
-    `<button type="button" class="lksw none" data-color="" aria-pressed="${!on}" aria-label="${esc(none)}" title="${esc(none)}"></button>${swatches.join('')}<button type="button" class="lksw any${other ? ' own' : ''}" data-any="1"${other ? ` style="--s:${skinColor(on)}"` : ''} aria-pressed="${other}" aria-label="Any colour…" title="Any colour — the colour panel"></button>`,
+    `<button type="button" class="lksw none" data-color="" aria-pressed="${!on}" aria-label="${esc(none)}" title="${esc(none)}"></button>${swatches.join('')}<button type="button" class="lksw any${other ? ' own' : ''}" data-any="1"${other ? ` style="--s:${on}"` : ''} aria-pressed="${other}" aria-label="Any colour…" title="Any colour — the colour panel"></button>`,
   );
 }
 

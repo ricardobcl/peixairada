@@ -167,7 +167,7 @@ export default async function (ctx) {
     await scale(1);
     await ctx.send('Page.addScriptToEvaluateOnNewDocument', { source: PAGE });
     await theme(false);
-    await board({ theme: 'graphite', cards: 'compact', cardsEven: true });
+    await board({ cards: 'compact', cardsEven: true });
     await press('#shead h2 .repo'); // the list narrowed to storefront: the library follows the project in view
     await ctx.waitFor(`window.peix.prefs().project === ${JSON.stringify(SF)}`, { what: 'storefront in view' });
 
@@ -523,25 +523,25 @@ export default async function (ctx) {
 
     ctx.assert.ok(started, 'a claude started in the project');
 
-    // ---- under another theme: the rail as ever (Graphite is the board's look), and the key opens it ----
+    // ---- on a board reloaded with every project: the rail as ever, and the key opens it ----
     // The new chat's drawer attached and its size told first: its first fit saves the page's prefs whole, and a save
-    // landing between board()'s write to storage and its reload put the project and the theme back (one run in three)
+    // landing between board()'s write to storage and its reload put the project back (one run in three)
     await ctx.waitFor(
       `(term => term.ws === 1 && (prefs => prefs.termSize?.cols === term.cols && prefs.termSize?.rows === term.rows)(window.peix.prefs()))(window.peix.term())`,
       { what: 'the new chat’s drawer attached, its size told' },
     );
 
     await ctx.settle();
-    await board({ theme: 'own', project: 'all' }, null);
+    await board({ project: 'all' }, null);
     await ctx.key('KeyA');
 
     await ctx.waitFor(
       `document.querySelector('#main').classList.contains('skills') && document.querySelector('#sklist .skrow')`,
-      { what: 'Skills under the board’s own theme' },
+      { what: 'Skills after the reload' },
     );
 
     ctx.assert.equal(await shown('#rail'), true, 'the rail there too');
-    await snap('own');
+    await snap('reloaded');
     await ctx.key('KeyA');
 
     return { ok: true, groups };

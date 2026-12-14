@@ -217,9 +217,9 @@ const colorKey = cwd => folderName(projDir(cwd)); // the setup's name for a fold
 const ownColor = cwds =>
   (Array.isArray(cwds) ? cwds : [cwds]).map(cwd => cwd && projCfg(colorKey(cwd)).color).find(Boolean) || null;
 
-// What the board paints with. The setup and the header's square read ownColor: they are where a project's colour is
-// set, so they show it.
-const repoColor = cwds => skinColor(ownColor(cwds)); // a theme moves it to its own hue (2026-10-10)
+// What the board paints with: the colour as set (2026-12-13; a theme moved it to its own nearest hue from 2026-10-10).
+// The setup and the header's square read ownColor: they are where a project's colour is set, so they show it.
+const repoColor = cwds => ownColor(cwds);
 const projColor = project => (project.key === ALL ? BLACK : repoColor(project.cwds));
 const repoStyle = color => (color ? `--repo:${color}` : '');
 
@@ -236,8 +236,7 @@ const lookOf = (session, key) => {
   return (held && key in held ? held[key] : session?.[key]) || null;
 };
 
-// Claude Code's eight names (its /color, --agent-color), the popover's swatches: written as these, fitted to a theme as
-// a project's colour is
+// Claude Code's eight names (its /color, --agent-color), the popover's swatches: written as these
 const LOOK_COLORS = {
   red: '#e0533f',
   orange: '#e5892a',
@@ -252,7 +251,7 @@ const LOOK_COLORS = {
 const chatColor = session => {
   const own = lookOf(session, 'color') || LOOK_COLORS[session?.promptColor];
 
-  return own ? skinColor(own) : repoColor(session?.cwd);
+  return own || repoColor(session?.cwd);
 };
 
 const iconOf = session => lookOf(session, 'icon');

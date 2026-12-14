@@ -4,7 +4,7 @@
 // to a chip, kept as a view on the rail; a tick's place saying Done · Undo, and Undo bringing the chat back; the
 // Display menu by the settings' own setters, Settings saying the same and a switch off where it is off there, staying
 // up; a chat's checklist from its transcript in its glyph
-// and its properties; and all of it under another theme too, Graphite being the board's look. After its reviews, the same day: a muted chat is in no
+// and its properties. After its reviews, the same day: a muted chat is in no
 // count; Chats is every chat and shows the list; Undo gives back a chat still running, pulls no one back who went
 // elsewhere and has its line when the ticked card stood alone; the glyph is still under reduced motion. A new chat is
 // the bar's +, no place on the rail (2026-12-13). The state glyphs one set (2026-12-13): a row's, its lane head's and
@@ -30,7 +30,7 @@ export default async function (ctx) {
     await scale(1);
     await ctx.send('Page.addScriptToEvaluateOnNewDocument', { source: PAGE });
     await theme(true);
-    await board({ theme: 'graphite', cards: 'compact', cardsEven: true });
+    await board({ cards: 'compact', cardsEven: true });
 
     // the bar and the rail are the ways round
     ctx.assert.equal(await shown('#gbar'), true, 'the list has its bar');
@@ -41,7 +41,7 @@ export default async function (ctx) {
     }
 
     // the rail (2026-12-12, night, later): no Space, a switch in Settings; at its foot the two side columns' switches,
-    // one the other's mirror, then the launcher's question mark, the theme and the settings
+    // one the other's mirror, then the launcher's question mark and the settings
     const railNames = () =>
       run(
         `[...document.querySelectorAll('#rail > button')].map(button => (button.dataset.tip ?? button.title).split(' ·')[0].split(' —')[0])`,
@@ -56,7 +56,6 @@ export default async function (ctx) {
       'The chat list',
       'The open chat’s properties',
       'Anything',
-      'Theme',
       'Settings',
     ]);
 
@@ -511,15 +510,10 @@ export default async function (ctx) {
       what: 'the plan in its properties',
     });
 
-    // another theme: all of it, in that theme's colours (Graphite is the board's look, 2026-12-13)
-    await board({ theme: 'own' });
-    for (const sel of ['#gbar', '#rail']) ctx.assert.equal(await shown(sel), true, `${sel} under any theme`);
-    ctx.assert.ok((await count('#slist > .gsep.lane')) > 0, 'the lanes as ever');
-
     ctx.assert.equal(
       await run(`document.querySelector(${JSON.stringify(card)}).classList.contains('plan')`),
       true,
-      'and a plan in a card’s markup',
+      'a plan in a card’s markup',
     );
 
     return { ok: true, home: rows };

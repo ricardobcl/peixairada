@@ -100,25 +100,7 @@ export default async function (ctx) {
     await ctx.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: WIDTH - 5, y: HEIGHT / 2 });
     await ctx.waitFor(`!window.peix.state().timeline.shown`, { what: 'the timeline gone again' });
 
-    // 6 · the ways it can look, smaller: each a switch or a key, the board reloaded on it
-    await scale(1);
-
-    const looks = [
-      ['look-tokyo', { cards: 'large', cardsEven: false, theme: 'tokyo-night' }, true],
-      ['look-latte', { theme: 'catppuccin' }, false],
-    ];
-
-    for (const [name, prefs, dark] of looks) {
-      await theme(dark);
-      await board(prefs);
-      await top();
-      await ctx.sleep(500);
-      await snap(name);
-    }
-
-    await scale(2);
-    await theme(true);
-    await board({ theme: 'own' });
+    await board();
     await top();
 
     // 7 · home, ⌥⌘0: what wants you, and why

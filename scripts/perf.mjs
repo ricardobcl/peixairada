@@ -475,7 +475,6 @@ const prefs = {
   cardsEven: true,
   skinFollow: false,
   look: 'dark',
-  theme: 'graphite',
 };
 
 if (PREFS) {

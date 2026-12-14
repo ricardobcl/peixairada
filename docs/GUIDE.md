@@ -193,15 +193,10 @@ them. Your own editor is on ···.
 ## Make it yours
 
 Every look is in Settings › Appearance and Chat list (⌘,), or a key: the chat list hidden and the chat the whole width
-(⌥⌘B, or the first button in the status bar, whose mark says which). A theme comes in two halves, dark and light, and
-*Appearance* — Auto (following macOS), Dark or Light — picks the half: pick Tokyo Night and it is Night after dark and
-Day by day. Beside the board's own are Tokyo Night, Catppuccin, Gruvbox, Rosé Pine, Everforest, Kanagawa, Flexoki and
-Nord, each with both halves, and four with one — Black, the board's own colours on true black; Matte Black;
-Softened, the board's light with no white in it; and Flashbang, every ground white, the drawer in iTerm's Light colours —, the board's own wearing the other half (⌥⌘Y shows them all on the
-board as you move, by an arrow or a click, and ⏎ or a double-click wears one). Every theme lays the chat in a frame — the window, the list and the status bar — a step apart from it (in
-peixAIrada's dark, the grey of the settings' own sidebar; in Flashbang level with it, white too),
-and *Dark frame* makes that frame the theme's dark half round a light chat. Your projects keep their hue in the
-theme's shades, and in every theme the small text reads at 4.5:1 or better. The board is a Mac window: the chats a
+(⌥⌘B, or the first button in the status bar, whose mark says which). The board wears one look, Graphite, in a dark half and a light one, and *Appearance* — Auto (following macOS), Dark or
+Light — picks the half. It lays the chat in a frame — the window, the list, the rail and the status bar — a step apart
+from it, and *Dark frame* makes that frame the dark half round a light chat. Your projects keep the colours you gave
+them, and the small text reads at 4.5:1 or better. The board is a Mac window: the chats a
 sidebar of rows, a ring of light round a chat at work and sonar round a question, the open chat solid in its
 project's colour. Each row names its project on a tab of its colour in its top-left corner, and the toolbar on the same tab in its own.
 Narrow the list to one project (⌥⌘P, a click on the toolbar's tab, or a card's right-click menu) and that tab grows to the head of the list and
@@ -209,17 +204,6 @@ says how many of how many, and *Show all* lets go; opening a chat from another p
 The projects you go to most can be pinned: *Pin the project* in a card's right-click menu, *pin* beside a name in ⌥⌘P
 (on the selected row), or ⌥⌘L's *Pin its project*. A pinned project leads ⌥⌘P's and ⌥⌘N's lists, in the order you pinned
 them, says *pinned* there, and stays listed with no chat on the board; the same places unpin it.
-
-<table>
-  <tr>
-    <td><img width="420" src="shots/look-tokyo.webp" alt="The Tokyo Night theme"></td>
-    <td><img width="420" src="shots/look-latte.webp" alt="The Catppuccin Latte theme, in light mode"></td>
-  </tr>
-  <tr>
-    <td align="center"><sub><b>⌥⌘Y</b> — a dark theme (Tokyo Night)…</sub></td>
-    <td align="center"><sub>…or a light one (Catppuccin Latte), whatever macOS shows</sub></td>
-  </tr>
-</table>
 
 ## Chat with the people you share it with
 
@@ -303,7 +287,6 @@ in, so a story reaches it through the Slack channel, as a colleague's screenshot
 | ⌥⌘A | Skills, in the chat list's place: every skill your chats can reach, by where it lives · its page, its state here, the chats that used it · Cost, Gallery, ＋ a new one · esc or again, back to the chat |
 | ⌥⌘X | Space, in the chat list's place: every chat as a node of its agents, filtered by state · ★ in a node's corner (or F) puts it first, with its own chip on top · ✓ in its other corner (or D) ticks it done · a pill on its edge counts its open PRs, pointed at their list, a click opens one beside the chat · ⌘F finds a chat by title, folder, agents or PRs · a node asking you has a pill: its question and answers open from it, a number or a click answers · right-click a node for the card's menu · its title, pointed at, its chat's card · a quiet one fades, its age beside its folder · tied chats joined by a line · State, Project or Last word on top lays the nodes out · in ⌘F, `is:ready`, `pr:changes`, `@security`, `#storefront` are filters · the arrows go by the grid · ⇧-click or ⇧-arrows choose several, a bar ticks, stars or mutes them · the pointer on an agent shows its card · Settings › Space: its switch (it has no button), the sky, its falling stars, planets and comets, the card, the pods · a click opens the chat on the right, its × closes it · ⌘+ ⌘− zoom the nodes · ⌥⌘B back to the list |
 | ⌥⌘M | lunch: today's menus, on a chalkboard |
-| ⌥⌘Y | the theme |
 | ⌥⌘R · ⌘R | reload the board · reload the page in the pane (VS Code Web keeps its own ⌘R) |
 
 `?` (or *Keyboard shortcuts* in Settings) lists the rest, grouped. A right-click on a card or a PR's square has what ⌥-click and a
@@ -380,16 +363,14 @@ and `~/Library/Application Support/peixAIrada` to forget your setup and the boar
 
 ## Settings and setup
 
-**Something wrong?** About (the fish atop the rail under Graphite, at the far left of the status bar under the other
-themes) has *Copy details*: the version, macOS and the shape of the window, for a report, and shown as it is copied.
+**Something wrong?** About (the fish atop the rail) has *Copy details*: the version, macOS and the shape of the window, for a report, and shown as it is copied.
 No chat, path or address goes with it.
 
 **Settings** — ⌘, or ··· in the chat's header — is a sidebar of panes with a search box on top (type *dark*, *zoom*
 or *key* to find a setting wherever it is):
 
 - **General** — notifications and sounds, which editor a file path opens in, and (in the app) which full screen ⌃⌘F is.
-- **Appearance** — Auto, Dark or Light (Auto follows macOS), the theme worn — a click on it opens
-  ⌥⌘Y's grid of every theme, and Settings comes back once you are done —, a dark frame round the light chat, the text size, and what else the status
+- **Appearance** — Auto, Dark or Light (Auto follows macOS), a dark frame round the light chat, the text size, and what else the status
   bar shows (a right-click on the bar picks that too).
 - **Chat list** — a card you click to choose its parts; the card size (*One line* keeps every card one height, with a line for the question, your move, what it is doing or the last word; or larger only where a chat needs you); *Its words on one line*, for the last word at Medium, and the prompt and reply at Large.
 - **Terminal** — the drawers' font, ⌥ as Meta, and a screen reader in the drawer (on by itself while VoiceOver runs). A font you installed yourself, a Nerd Font say, is read from your Fonts folders (`~/Library/Fonts`, `/Library/Fonts`), so it is spaced as its maker drew it. **Draw on the GPU** (on at first) is lighter on the Mac while Claude writes and joins the lines of its boxes, for some 40 MB more a terminal; at most eight terminals are drawn that way, and one the GPU lets go of is drawn as before, then on the GPU again when it next comes up half a minute on (twice at most). Turn it off for a font whose file is in neither Fonts folder (the GPU draws a stand-in, and its icons blank), to save that memory, or if a drawer tears.

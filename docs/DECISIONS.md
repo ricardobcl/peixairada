@@ -14,9 +14,8 @@ the repo.
 
 ## Open
 
-- (2026-12-12) Graphite is a theme family, not yet the base look: its structure out of the theme with every family's
-  palette on it, saved views kept by the browser and unnamed, rows twice Linear's height; an add-ons folder and
-  commands for the launcher not built.
+- (2026-12-12) Graphite is a theme family, not yet the base look: its structure out of the theme, saved views kept by
+  the browser and unnamed, rows twice Linear's height; an add-ons folder and commands for the launcher not built.
 - (2026-12-12) The checklist is read from `TodoWrite` lists alone (`noteTodos`), unproven on real data;
   `TaskCreate`/`TaskUpdate` are not read. A server stopped inside a tick's hold leaves that claude running under a done
   chat.
@@ -78,8 +77,6 @@ the repo.
 - (2026-10-12) Not picked from the UI/UX review, still open: a motion budget, keyboard-reachable cards, pickers a
   screen reader can use, and type-to-resume.
 - (2026-10-11) Orphaned VS Code Web servers from old builds are never cleaned up.
-- (2026-10-09) Riso, a light theme in two inks, is deferred, not dropped. The study (intent, palette, shapes,
-  screenshot) is in `docs/studies/`. Built, it becomes a theme you can pick.
 - (2026-10-09) ⌘Z as Claude Code's undo in the drawer. The Edit menu owns ⌘Z, so it would have to ask the board first,
   as it does for ⌘W.
 - (2026-10-09) There is no alert when a PR's CI fails.
@@ -96,6 +93,9 @@ the repo.
 
 ## Decided against
 
+- (2026-12-13) Themes beside Graphite: the families (Tokyo Night to Flashbang), the board's own palette, the ⌥⌘Y grid,
+  your own themes and edits of the board's, and a theme's title bar in the app. Riso (2026-10-09; its study in
+  `docs/studies/`) is not built either.
 - (2026-12-12) The overview (⌥⌘A): taken out. Home says what wants you and Space shows every chat; ⌥⌘A is Skills.
 - (2026-12-12) A chip on the card and a count on the status bar for what runs behind the turn: the card's light says it.
 - (2026-12-12) A button for Space: Settings › Space's switch and ⌥⌘X are enough.
@@ -190,7 +190,6 @@ the repo.
 - (2026-10-11) Having the fish follow the pointer: steering would take the swim off the compositor.
 - (2026-10-11) A PR-wide mute for "done for good": it would silence chats where the review is still going on.
 - (2026-10-11) Telling a rebase-only force-push from a real change: it costs a call per PR per push.
-- (2026-10-10) Forcing light or dark per theme: a browser can't, so the app and the browser would disagree.
 - (2026-10-10) A repo snapshot at each prompt for "this turn" diffs: `git stash create` writes objects into the user's
   repo.
 - (2026-10-10) Interactive tiles: resizing the PTY makes Claude Code repaint on every promotion.
@@ -269,7 +268,7 @@ the repo.
   hidden chat.
 - (2026-12-12) A tick that can be taken back holds its side effects on the server until the hold ends.
 - (2026-12-12) Every `title` is said in the board's own box, not the system's tooltip.
-- (2026-12-12) Under Graphite the rail's fish is About and the link; themes without a rail keep the status bar's fish.
+- (2026-12-12) The rail's fish is About and the link.
 - (2026-12-10) Split, every half and tile shows its tab strip, one tab or many: the tab is the handle to drag it by and
   says what the tile holds.
 - (2026-12-10) A chat folded into another, or merged into a new one, is done for good, its PRs forgotten: its work goes
@@ -315,8 +314,9 @@ the repo.
 - (2026-11-02) Only your own word scrolls the list to the moved card. A card dropped on another always asks before
   folding.
 - (2026-11-01) The sidebar is the only layout and Ring its only style.
-- (2026-11-01) A theme is a family with a dark and a light half; Appearance (Auto/Dark/Light) picks the half. Every
-  theme is framed: it changes colours, never the window's shape.
+- (2026-12-13) One look, Graphite, with a dark and a light half; Appearance (Auto/Dark/Light) picks the half (a
+  theme was a family of two halves from 2026-11-01). The chat is framed: the frame changes colour, never the window's
+  shape.
 - (2026-11-01) Hover shows one thing at a time: a PR square shows its PR card; the chat's popover waits for the pointer
   to rest.
 - (2026-11-01) In the fill the menu bar stays hidden on every screen until a 1 s hold at the top edge.

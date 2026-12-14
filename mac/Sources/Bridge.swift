@@ -110,12 +110,6 @@ extension AppDelegate {
       window.appearance = dark.flatMap { NSAppearance(named: $0 ? .darkAqua : .aqua) }
       if let dark { UserDefaults.standard.set(dark, forKey: kDarkKey) } else { UserDefaults.standard.removeObject(forKey: kDarkKey) }
       logLine("appearance: \(dark.map { $0 ? "dark" : "light" } ?? "macOS's")")
-    case "titlebar":   // a theme's title bar in its frame (2026-11-16, Flashbang): the bar clear over that ground; null, macOS's own
-      let hex = body["color"] as? String
-      barColor = hexColor(hex)
-      if barColor != nil { UserDefaults.standard.set(hex, forKey: kBarKey) } else { UserDefaults.standard.removeObject(forKey: kBarKey) }
-      wearBar()
-      logLine("titlebar: \(hex ?? "macOS's")")
     case "emoji":   // the chat's icon popover's More… (2026-12-11, round XXXIV's E3): the Mac's own emoji, into its search box
       NSApp.orderFrontCharacterPalette(nil)
     case "haptic":   // a bump on the trackpad (2026-10-11): a divider at a stop, a tab dropped, a run of days crossed

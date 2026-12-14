@@ -176,7 +176,7 @@ export default async function (ctx) {
     await scale(1);
     await ctx.send('Page.addScriptToEvaluateOnNewDocument', { source: PAGE });
     await theme(false);
-    await board({ theme: 'graphite', cards: 'compact', cardsEven: true });
+    await board({ cards: 'compact', cardsEven: true });
     await press('#shead h2 .repo'); // the list narrowed to storefront: the library follows the project in view
     await ctx.waitFor(`window.peix.prefs().project === ${JSON.stringify(SF)}`, { what: 'storefront in view' });
 

@@ -32,12 +32,6 @@ let kFrameName = "peixairada.main"   // the window's frame in the defaults — o
 let kFillKey = "peixairada.fill"      // whether the board was full screen (either kind) when it was last up: a relaunch comes back so
 let kSpaceKey = "peixairada.space"    // ⌃⌘F is the system's full screen, in a Space of its own, not the fill (2026-10-14, Settings › Look)
 let kDarkKey = "peixairada.dark"      // the board's own appearance when it last said one (none: it follows macOS), for the next launch
-let kBarKey = "peixairada.titlebar"   // a theme's title bar colour when the page last said one (none: macOS's bar), for the next launch (2026-11-24)
-/// "#rrggbb" in sRGB, else nil.
-func hexColor(_ s: String?) -> NSColor? {
-  guard let s, s.count == 7, s.hasPrefix("#"), let v = UInt32(s.dropFirst(), radix: 16) else { return nil }
-  return NSColor(srgbRed: CGFloat(v >> 16 & 255) / 255, green: CGFloat(v >> 8 & 255) / 255, blue: CGFloat(v & 255) / 255, alpha: 1)
-}
 /// The board's key (2026-10-16): a file beside the server's state, this user's alone, made at the server's first boot.
 /// The app's page gets it from a script of the app's own before the page's runs (`giveKey`), and the probe sends it.
 let kKeyFile = FileManager.default.homeDirectoryForCurrentUser

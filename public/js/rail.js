@@ -1,7 +1,7 @@
 // ---- the rail (2026-12-12): a slim column of places at the window's left ------------------------------------------
 // Each place is a key the board already answers (runHotkey), so the rail holds no state of its own: Home — marked when
 // something wants you —, Chats, Skills and Find; a saved view of the list (list/bar.js) as a button of its initials;
-// the two side columns' switches; the launcher, the theme and the settings. The fish on top is About and the link to
+// the two side columns' switches; the launcher and the settings. The fish on top is About and the link to
 // the server (railLink). drawSides draws it, the list's bar (list/bar.js) and the open chat's properties
 // (chat/props.js) as the board stands, after every draw of the board and when a place comes or goes; the core calls
 // it when the column is left. The last part of the page before the stream and the boot, so the board's first draw
@@ -44,18 +44,13 @@ const RAIL = [
 ];
 
 // Space is no place on the rail (2026-12-12, night, later): a switch in Settings › Space, and ⌥⌘X. The launcher is the
-// foot's question mark; the settings a cog, the sun that was there read as the theme.
+// foot's question mark; the settings a cog, the sun that was there read as the theme (the theme's ◐ gone with ⌥⌘Y,
+// 2026-12-13).
 const RAIL_FOOT = [
   [
     'Anything — chats, projects, skills, PRs, actions, every key · ⌥⌘L',
     '<circle cx="8" cy="8" r="6"/><path d="M6.200 6.300a1.900 1.900 0 0 1 3.650.750c0 1.250-1.850 1.500-1.850 2.650"/><circle cx="8" cy="11.450" r=".550" fill="currentColor" stroke="none"/>',
     'KeyL',
-    'altcmd',
-  ],
-  [
-    'Theme · ⌥⌘Y',
-    '<circle cx="8" cy="8" r="5.500"/><path d="M8 2.500v11" /><path d="M8 2.500a5.500 5.500 0 0 1 0 11Z" fill="currentColor" stroke="none"/>',
-    'KeyY',
     'altcmd',
   ],
   [

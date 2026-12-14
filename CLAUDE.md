@@ -234,7 +234,7 @@ node scripts/team-probe.mjs [min]   # a teammate's kind wrong in Space: the spaw
 * **A chat's state glyph comes from one set** (`lanes.css`: `[data-rank]` sets `--gl`, `--glc`; `.newreply` adds the
   pip). A place draws `background: var(--glb); mask: var(--glm)`, never a shape of its own; a theme changes only
   `--glc`. → `graphite.mjs`, `lane-heads.mjs`
-* **Colour comes from tokens or `repoColor`, never a hex or `ownColor`**, or a theme cannot reach it.
+* **Colour comes from tokens or `repoColor`, never a hex**, or the other half cannot reach it.
   → `project-colors.mjs`
 * **A chat is painted by `chatColor(session)`**: its own colour (`chatLooks`, `PUT /api/sessions/:id/look`) over
   Claude Code's `/color` (`promptColor`) over its project's. Its icon is the server's (`server/looks.mjs`: its own, `''`

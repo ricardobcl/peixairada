@@ -1,4 +1,4 @@
-// The board's window: built, its title bar clear over the board's own top row, a theme's ground, About's details.
+// The board's window: built, its title bar clear over the board's own top row, Graphite's ground, About's details.
 import Cocoa
 import WebKit
 
@@ -58,11 +58,7 @@ extension AppDelegate {
     // The board's appearance is its own (2026-10-12): it says which (`appearance`), and the window wears it — the
     // ground above, the pane's pages, the find bar. As it was last said until the page says again.
     if let dark = UserDefaults.standard.object(forKey: kDarkKey) as? Bool { window.appearance = NSAppearance(named: dark ? .darkAqua : .aqua) }
-    // What shows until the page paints, and behind a web view that draws none (above): `ground`, or the theme's bar as the
-    // page last said it (2026-11-24), so a theme with one opens on it rather than turning it once the page has run. A bar
-    // is a light frame's (applySkin), so not in a dark launch: macOS gone dark under Auto opens on the dark ground.
-    let light = window.effectiveAppearance.bestMatch(from: [.aqua, .darkAqua]) == .aqua
-    barColor = light ? hexColor(UserDefaults.standard.string(forKey: kBarKey)) : nil
+    // What shows until the page paints, and behind a web view that draws none (above): `ground`.
     wearBar()
     lookObs = window.observe(\.effectiveAppearance) { [weak self] _, _ in self?.wearBar() }
     // The board and the pane start at the window's top, under the clear title bar, whose lights sit on the board's own top
@@ -136,12 +132,12 @@ extension AppDelegate {
   /// The title bar clear and its title hidden (2026-11-27): the board's top row is the bar, the lights on it (placeRowLights).
   /// Opaque, its title shown, in macOS's full screen (2026-11-24): there the bar slides down over the head row, and a clear
   /// one left the lights and the title over its controls with nothing behind them. `full` while AppKit is between the two.
-  /// The window's ground is a theme's bar colour (2026-11-16, Flashbang), else `ground`: what shows before the page paints.
+  /// The window's ground is `ground`: what shows before the page paints.
   func wearBar(full: Bool? = nil) {
     let full = full ?? window.styleMask.contains(.fullScreen)
     window.titlebarAppearsTransparent = !full
     window.titleVisibility = full ? .visible : .hidden
-    window.backgroundColor = barColor ?? ground
+    window.backgroundColor = ground
     // WebKit's own ground, the strip under the bar included: it takes a colour as it resolves when set, under macOS's
     // appearance, so `ground` is resolved under the window's here, and again on every change of it (lookObs; 2026-11-24).
     window.effectiveAppearance.performAsCurrentDrawingAppearance {

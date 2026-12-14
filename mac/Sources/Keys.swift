@@ -41,7 +41,7 @@ extension AppDelegate {
   // over the other (2026-11-25, iTerm's; VS Code Web's ⌘D, the next match, and ⇧⌘D, Run and Debug, given up). Pressed while the pane has the keyboard: its web views are not the board's, so the page
   // would never hear it. Forwarded through peixKey as the page's e.code and which map it belongs to; the page asks
   // for the keyboard back ({type: "focus"}) only when it opens a dialog, or a page's address is edited (2026-10-27).
-  static let boardKeys: Set<String> = ["t", "e", "v", "g", "c", "w", "o", "p", "k", "n", "b", "y", "l", "d", "a", "r", "j", "m", "x", "i", "s", "u"]
+  static let boardKeys: Set<String> = ["t", "e", "v", "g", "c", "w", "o", "p", "k", "n", "b", "l", "d", "a", "r", "j", "m", "x", "i", "s", "u"]
   static let cmdKeys: Set<String> = ["0", "1", "2", "t", "d"]
   static let cmdShiftKeys: Set<String> = ["d"]
   // ⌘D ⇧⌘D are iTerm's split (2026-12-10), the board's whatever Auto-tiling says — but from VS Code Web (`editor`, an
