@@ -127,6 +127,14 @@ export default async function (ctx) {
 
   await ctx.shot('2-menu', { x: 1100, y: 0, width: 600, height: 640 });
 
+  // the state row says the Status word, with its glyph, as the properties do (2026-12-14: a watching chat read "ready")
+  out.state = await ctx.evaluate(
+    `[document.querySelector('#detailsBtn .gpst')?.dataset.rank, document.querySelector('#detailsBtn span').textContent.split(' · ')[0], document.querySelector('#props [data-val="status"]').textContent]`,
+  );
+
+  ctx.assert.deepEqual(out.state.slice(1), [out.state[2], out.state[2]], `the Status word: ${out.state}`);
+  ctx.assert.ok(out.state[0], 'and its glyph');
+
   // a toggle keeps it up, with the new state on its row
   const details = () => ctx.evaluate(`document.querySelector('#detailsBtn .k').textContent`);
   const was = await details();

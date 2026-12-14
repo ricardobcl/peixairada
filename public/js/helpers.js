@@ -71,14 +71,6 @@ function titleTip(session) {
   return `${pr ? `${pr.label} — ` : ''}${session.prTitle}${own ? `\n\nChat: ${own}` : ''}`;
 }
 
-const statusLabel = {
-  working: 'clauding…',
-  idle: 'ready',
-  'needs-input': 'asking you',
-  stale: 'ready — Claude isn’t running; resume it to carry on',
-  unknown: '',
-}; // one word per state (2026-10-12): *your move* is a PR's
-
 // Inline SVG, not emoji: these sit at ~11px inside muted snippet text, where emoji come with their
 // own colours and weight and stop reading as part of the sentence. `currentColor` keeps them typographic.
 const ICON = {

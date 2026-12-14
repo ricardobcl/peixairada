@@ -584,7 +584,7 @@
   stroke-linecap: round;
   stroke-linejoin: round;
 } /* done for good's ✓, a stroke as on the card */
-#hmenu .hmi .dot {
+#hmenu .hmi :is(.dot, .gpst) {
   justify-self: center;
 }
 #hmenu .hmi .gl {

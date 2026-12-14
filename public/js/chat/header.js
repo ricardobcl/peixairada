@@ -322,7 +322,9 @@ function renderHead(session) {
         : '',
     ]),
     '<div class="sep"></div>',
-    `<button class="hmi${prefs.headDetails ? ' on' : ''}" id="detailsBtn" aria-expanded="${!!prefs.headDetails}" title="${esc(statusLabel[session.status] || session.status)} · click to ${prefs.headDetails ? 'hide' : 'show'} path, branch and session details under the title"><span class="dot ${session.status}"></span><span>${esc((statusLabel[session.status] || session.status || '').split(' — ')[0])}${session.statusSince ? ` · <span data-at="${esc(session.statusSince)}"></span>` : ''}</span><span class="k">${prefs.headDetails ? 'hide' : 'show'} path</span></button>`,
+    // the chat's state in the Status word and glyph the list and the properties use (2026-12-14; the registry's word
+    // before: a watching chat read "ready · 6m")
+    `<button class="hmi${prefs.headDetails ? ' on' : ''}" id="detailsBtn" aria-expanded="${!!prefs.headDetails}" title="${esc(LANES[rankOf(session)]?.[0] || '')} · click to ${prefs.headDetails ? 'hide' : 'show'} path, branch and session details under the title"><i class="gpst" data-rank="${esc(rankOf(session))}"></i><span>${esc(LANES[rankOf(session)]?.[0] || '')}${session.statusSince ? ` · <span data-at="${esc(session.statusSince)}"></span>` : ''}</span><span class="k">${prefs.headDetails ? 'hide' : 'show'} path</span></button>`,
     termLive(session)
       ? `<button class="hmi${focusOn(session.id) ? ' on' : ''}" id="viewBtn" title="${esc(viewTip(session))}">${ICON.view}<span>${focusOn(session.id) ? 'Turn off focus view' : 'Turn on focus view'}</span><span class="k"></span></button>`
       : '',
