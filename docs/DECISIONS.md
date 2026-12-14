@@ -97,10 +97,9 @@ the repo.
 - (2026-12-14) Dependency tide (a loop opening a draft PR of safe bumps every Monday): Dependabot and Renovate do it,
   and it is the one recipe that pushes on its own. Cloud routines (`/schedule`) on the board: later, read-only, if
   ever they can be read without touching `~/.claude`.
-- (2026-12-14) Scenarios several at a time by default: `-j 3` ran the suite in 7.4 min of wall against 24 one at a
-  time, but on a busy Mac a scenario waiting on the machine fails on the clock. It stays opt-in; CI's four shards each
-  run one at a time.
-- (2026-12-13) Themes beside Graphite: the families (Tokyo Night to Flashbang), the board's own palette, the ⌥⌘Y grid,
+- (2026-12-14) Scenarios several at a time by default: `-j 3` took 7.4 min against 24, but on a busy Mac a scenario
+  waiting on the machine fails on the clock. Opt-in; CI's four shards run one at a time each.
+- (2026-12-13) Themes beside Graphite: the families (Tokyo Night to Flashbang), the board's own palette, the theme grid,
   your own themes and edits of the board's, and a theme's title bar in the app. Riso (2026-10-09; its study in
   `docs/studies/`) is not built either.
 - (2026-12-12) The overview (⌥⌘A): taken out. Home says what wants you and Space shows every chat; ⌥⌘A is Skills.
@@ -109,7 +108,7 @@ the repo.
   bar and About have the facts.
 - (2026-12-12) Asking before leaving an unsaved skill edit: it is kept as a draft in this browser instead.
 - (2026-12-12) CodeMirror 6 or Monaco for the skill editor: one needs a bundler, the other is several MB.
-- (2026-12-11) A game on the board (⌥⌘Z's Zé, and his walk along All caught up): taken out to keep the board simple.
+- (2026-12-11) A game on the board (Zé, and his walk along All caught up): taken out to keep the board simple.
 - (2026-12-07) A per-chat toggle for merged PRs: only chats that pile PRs up need it. Unlinking merged PRs: a
   reviewer's chat would lose its record.
 - (2026-12-06) Claude's mark drawn by hand, or in the brand's orange: it is Simple Icons' path, replaced whole, in the
@@ -238,8 +237,8 @@ the repo.
   `~/.claude/sessions/`. The dead tab is an accepted cost of the takeover.
 - (2026-09-20) Emoji for card glyphs: at small sizes they bring their own colours and weight. Glyphs are inline SVG in
   `currentColor`.
-- (2026-09-19) Rewriting the app in Go or Rust: the hard parts are reading Claude Code's files and driving a PTY, which
-  Node does well; a rewrite would redo the transcript parser for nothing.
+- (2026-09-19) Rewriting the app in Go or Rust: Node reads Claude Code's files and drives a PTY well; a rewrite would
+  redo the transcript parser for nothing.
 - (2026-09-19) Chatting through the Agent SDK instead of the real `claude` in a PTY: the TUI gives permission prompts,
   plan mode, slash commands and questions for free.
 - (2026-09-19) Attaching to a live session through its own socket: it cannot answer a pending permission prompt, the
@@ -255,10 +254,10 @@ the repo.
 - (2026-12-14) The people on the chats' PRs are faces in the status bar (gone for a day, with what the rail and the
   list's bar took over), folded behind GitHub's mark at first, beside + Filter's rows. They are the list's, as its
   bar is: a face narrows the list alone, and they are away while Space, Skills or Loops has its place.
-- (2026-12-14) Loops (the proposal of 2026-12-12, every suggestion taken): a run is a row in its loop and a card only
-  when it needs you; one the Mac slept through runs once, late, and says so; headless, resumable into a drawer; only
-  you write a loop (the composer or the file); two failures in a row tell you once and hold it. The setup that never
-  named loops has the three that cost no tokens (Morning catch, Stale sweep, Asking while you're out), on.
+- (2026-12-14) Loops: a run is a row in its loop and a card only when it needs you; one the Mac slept through runs
+  once, late, and says so; headless, resumable into a drawer; only you write a loop (the composer or the file); two
+  failures in a row tell you once and hold it. A setup that never named loops has the three that cost no tokens
+  (Morning catch, Stale sweep, Asking while you're out), on.
 - (2026-12-14) A PR lives on one chat, its home: the one that opened it, is on its branch or acted on it (a push, a
   review, a checkout); one you named in a prompt works there only while no other chat owns it. Its move un-ticks,
   raises and alerts the home alone, and a chat that only names it wears a hollow square. A PR nobody owns stays with
