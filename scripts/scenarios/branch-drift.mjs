@@ -270,13 +270,17 @@ export default async function (ctx) {
 
     out.px = await ctx.evaluate(`(() => {
       const cv = document.createElement('canvas'), g = cv.getContext('2d'), rgb = css => { g.clearRect(0, 0, 1, 1); g.fillStyle = '#000'; g.fillStyle = css; g.fillRect(0, 0, 1, 1); return 'rgb(' + [...g.getImageData(0, 0, 1, 1).data].slice(0, 3).join(',') + ')'; };
-      const b = document.querySelector('#driftBtn'), st = getComputedStyle(b), under = getComputedStyle(document.querySelector('#shead'), '::after').backgroundColor;
-      return { ink: rgb(st.color), tint: st.backgroundColor, under: rgb(under) };
+      const b = document.querySelector('#driftBtn'), st = getComputedStyle(b), clear = css => /^(transparent|rgba\\(0, 0, 0, 0\\))$|\\/ 0\\)$/.test(css);
+      let el = b.parentElement;
+      while (el && clear(getComputedStyle(el).backgroundColor)) el = el.parentElement;
+      return { ink: rgb(st.color), tint: st.backgroundColor, under: rgb(getComputedStyle(el || document.body).backgroundColor), on: el?.id || el?.tagName };
     })()`);
 
     out.markOpen = await ctx.evaluate(markPx);
 
-    // the tint is the red at 16 % over the header's black or panel, composited by hand — `color(srgb r g b / a)` in 0–1
+    // the tint is the red at 16 % over what is drawn under the chip — the nearest ground among its boxes, the header's
+    // today (its ::after, which the floating header drew before Graphite, draws nothing) —, composited by hand:
+    // `color(srgb r g b / a)` in 0–1
     const mix = (fg, bg) => {
       const fgChannels = fg.match(/[\d.]+/g).map(Number);
       const unit = /^color\(/.test(fg) ? 255 : 1;
