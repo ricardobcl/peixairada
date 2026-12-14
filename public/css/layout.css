@@ -376,3 +376,82 @@ main.tiles.split .grp.on {
   font-size: var(--fs-md);
   line-height: 1.8;
 }
+/* The board arrives (arrive.js sets data-gin for the first moments of a load): the rows fade in turn, the chat rising
+     after them. A row only fades: a transform of its own would be read as a move by the list's slide (drawCards
+     measures with transforms) when a row is rebuilt in that window — a replayed alert's badge — and the slide's
+     transform, over the rise's, grew a step with each rebuild. */
+@keyframes g-rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+@keyframes g-fade {
+  from {
+    opacity: 0;
+  }
+}
+:root[data-gin] #slist > :is(.card, .gsep) {
+  animation: g-fade 0.55s var(--g-quint) backwards;
+  animation-delay: 0.34s;
+}
+:root[data-gin] :is(#shead, #log, #home, #resume) {
+  animation: g-rise 0.6s var(--g-quint) 0.1s backwards;
+}
+:root[data-gin] #sbar {
+  animation: g-rise 0.6s var(--g-quint) 0.2s backwards;
+}
+:root[data-gin] #slist > :nth-child(1) {
+  animation-delay: 0s;
+}
+:root[data-gin] #slist > :nth-child(2) {
+  animation-delay: 0.02s;
+}
+:root[data-gin] #slist > :nth-child(3) {
+  animation-delay: 0.04s;
+}
+:root[data-gin] #slist > :nth-child(4) {
+  animation-delay: 0.06s;
+}
+:root[data-gin] #slist > :nth-child(5) {
+  animation-delay: 0.08s;
+}
+:root[data-gin] #slist > :nth-child(6) {
+  animation-delay: 0.1s;
+}
+:root[data-gin] #slist > :nth-child(7) {
+  animation-delay: 0.12s;
+}
+:root[data-gin] #slist > :nth-child(8) {
+  animation-delay: 0.14s;
+}
+:root[data-gin] #slist > :nth-child(9) {
+  animation-delay: 0.16s;
+}
+:root[data-gin] #slist > :nth-child(10) {
+  animation-delay: 0.18s;
+}
+:root[data-gin] #slist > :nth-child(11) {
+  animation-delay: 0.2s;
+}
+:root[data-gin] #slist > :nth-child(12) {
+  animation-delay: 0.22s;
+}
+:root[data-gin] #slist > :nth-child(13) {
+  animation-delay: 0.24s;
+}
+:root[data-gin] #slist > :nth-child(14) {
+  animation-delay: 0.26s;
+}
+:root[data-gin] #slist > :nth-child(15) {
+  animation-delay: 0.28s;
+}
+:root[data-gin] #slist > :nth-child(16) {
+  animation-delay: 0.3s;
+}
+:root[data-gin] #rail > * {
+  animation: g-rise 0.5s var(--g-quint) backwards;
+}
+:root[data-gin] #props {
+  animation: g-rise 0.6s var(--g-quint) 0.16s backwards;
+}

@@ -511,7 +511,7 @@
   font-weight: 500;
 }
 /* The branch moved under the chat (2026-10-13): a tint of the failure red, its words in that red pulled towards the
-     header's ink — so they read on the header's black and on the light theme's panel alike; it gives way as the move's
+     header's ink — so they read on either half's ground; it gives way as the move's
      line does (--hmin, fitHeadPrs), to the branch now, and folds last. The card's mark is the red branch alone. */
 .shead .hdrift {
   --dr: color-mix(in oklab, var(--needs) 70%, var(--ink));

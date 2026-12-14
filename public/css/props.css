@@ -1,0 +1,303 @@
+/* ---- the properties (Graphite's, 2026-12-12; chat/props.js): the open chat's facts in a column at the window's right,
+     on the frame — what it is, its PRs and tickets, its agents and its plan; a value that can change opens its menu ---- */
+/* the properties: out of the layout till there is a chat to show (.show, drawProps) */
+#props {
+  display: none;
+}
+#props.show {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 14px;
+  width: 256px;
+  box-sizing: border-box;
+  padding: 12px 14px 14px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: var(--frame);
+  font-size: var(--fs-sm);
+  line-height: 1.45;
+}
+/* it gives way before the chat does: under 1280 px, and beside a split chat under 1600 */
+@media (max-width: 1279px) {
+  #props.show {
+    display: none;
+  }
+}
+@media (max-width: 1599px) {
+  main.split > #props.show {
+    display: none;
+  }
+}
+#props header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 26px;
+  color: var(--muted);
+}
+#props header b {
+  font-weight: 510;
+}
+#props header button {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+}
+#props header button:hover {
+  background: var(--g-fill);
+  color: var(--ink);
+}
+#props header .ic {
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+}
+#props dl {
+  display: grid;
+  grid-template-columns: 78px minmax(0, 1fr);
+  gap: 8px 8px;
+  margin: 0;
+}
+#props dt {
+  color: var(--muted);
+}
+#props dd {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  margin: 0;
+  font-weight: 510;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-variant-numeric: tabular-nums;
+}
+#props h3 {
+  display: flex;
+  gap: 6px;
+  margin: 0 0 -6px;
+  padding-top: 13px;
+  border-top: 1px solid var(--g-edge);
+  font-size: var(--fs-sm);
+  font-weight: 510;
+  color: var(--muted);
+}
+#props h3 i {
+  font-style: normal;
+  font-weight: 400;
+}
+#props .gplist {
+  display: grid;
+  gap: 1px;
+  margin-inline: -8px;
+}
+#props .gpitem {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  min-width: 0;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  transition: background-color var(--g-out);
+}
+#props button.gpitem {
+  cursor: pointer;
+}
+#props button.gpitem:hover {
+  background: var(--g-fill);
+  transition-duration: 0s;
+}
+#props .gpitem span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  color: color-mix(in srgb, var(--ink) 82%, transparent);
+}
+#props .gpitem b {
+  font-weight: 510;
+  color: var(--ink);
+}
+#props .gpitem small {
+  display: block;
+  font-size: var(--fs-xs);
+  color: var(--muted);
+}
+#props .gpitem small.you {
+  color: var(--accent);
+} /* the accent as fitted to the frame (fitInk, an accent of yours too), no ink in it */
+/* a PR's square in its state's colour, a draft hollow; a ticket's in its category's */
+#props .gpsq {
+  flex: none;
+  box-sizing: border-box;
+  width: 10px;
+  height: 10px;
+  margin-top: 4px;
+  border-radius: 3px;
+  background: var(--muted);
+}
+#props .gpsq[data-state='open'] {
+  background: var(--pr-open);
+}
+#props .gpsq[data-state='merged'] {
+  background: var(--pr-merged);
+}
+#props .gpsq[data-state='closed'] {
+  background: var(--pr-closed);
+}
+#props .gpsq[data-state='draft'] {
+  background: none;
+  border: 1.5px solid var(--pr-draft);
+}
+#props .gpsq.tk {
+  border-radius: 50%;
+  background: var(--tk-todo);
+}
+#props .gpsq.tk[data-cat='indeterminate'] {
+  background: var(--tk-doing);
+}
+#props .gpsq.tk[data-cat='done'] {
+  background: var(--tk-done);
+}
+.gppj {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 2.5px;
+  background: var(--repo, var(--nocolor));
+}
+/* its agents on a tree line, as on the row */
+#props .gplist.tree {
+  margin-left: 4px;
+  border-left: 1px solid color-mix(in srgb, var(--ink) 16%, transparent);
+}
+#props .gplist.tree .gpitem {
+  position: relative;
+  padding-left: 16px;
+}
+#props .gplist.tree .gpitem::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 15px;
+  width: 10px;
+  border-top: 1px solid color-mix(in srgb, var(--ink) 16%, transparent);
+}
+#props .gpitem[data-st='fail'] small {
+  color: var(--needs);
+}
+/* the state's glyph, the rows' own */
+.gpst {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  background: var(--glb);
+  mask: var(--glm);
+}
+#props .gpitem > .gpst {
+  margin-top: 2px;
+}
+main.space > #props {
+  display: none;
+}
+/* the properties: a value that can change is a button, its menu under it */
+#props dd:has(> .gpv) {
+  overflow: visible;
+}
+#props .gpv {
+  display: block;
+  max-width: calc(100% + 7px);
+  margin: -3px 0 -3px -7px;
+  padding: 3px 7px;
+  overflow: hidden;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  font: inherit;
+  font-weight: 510;
+  color: inherit;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color var(--g-out);
+}
+#props .gpv:hover {
+  background: var(--g-fill-hi);
+  transition-duration: 0s;
+}
+#props .gpv > i {
+  display: inline-block;
+  margin-right: 7px;
+  vertical-align: -2px;
+}
+#props .gpv > .gppj {
+  vertical-align: 0;
+}
+#props h3 .gpmore {
+  margin: -3px -6px -3px auto;
+  padding: 3px 6px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  font: inherit;
+  font-weight: 510;
+  color: var(--muted);
+  cursor: pointer;
+}
+#props h3 .gpmore:hover {
+  background: var(--g-fill);
+  color: var(--ink);
+}
+#props .gptd {
+  flex: none;
+  box-sizing: border-box;
+  width: 12px;
+  height: 12px;
+  margin-top: 3px;
+  border: 1.5px solid var(--muted);
+  border-radius: 50%;
+}
+#props .gpitem[data-st='doing'] .gptd {
+  border-color: var(--working);
+  background: radial-gradient(var(--working) 36%, transparent 42%);
+}
+#props .gpitem[data-st='done'] .gptd {
+  border: 0;
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14'%3E%3Cpath d='M4 7.300 6.100 9.400 10 5' fill='none' stroke='%23fff' stroke-width='1.600' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")
+      center / 12px no-repeat,
+    var(--g-primary);
+}
+#props .gplist.plan .gpitem[data-st='done'] span {
+  color: var(--muted);
+}
+/* an age says "ago" after it (fillAges writes the number, as everywhere) */
+#props time::after {
+  content: ' ago';
+}
+/* a count in the marks' ink, 4.5:1 in the light half too: nothing dimmed by opacity */
+#props h3 i {
+  opacity: 1;
+  color: color-mix(in srgb, var(--muted) 80%, var(--ink));
+}
+/* a dark frame round the light chat: the properties stand beside the chat, on its ground (the rail is the frame's, and
+     wears its inks — inset.css) */
+:root[data-theme='light'][data-frame='dark'] #props {
+  background: var(--panel);
+}

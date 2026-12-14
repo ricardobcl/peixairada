@@ -224,9 +224,8 @@ node scripts/team-probe.mjs [min]   # a teammate's kind wrong in Space: the spaw
 
 ### Style
 
-* **Graphite is the board's look** (`graphite.css`, each rule `:root:root:root…`: a sidebar state rule with more ids
-  still wins, so what must hold adds an id or says `!important`). Its palette is tokens.css's (`--g-primary` the
-  accent's). → `graphite.mjs`
+* **Graphite is the look, in the base rules**: tokens.css holds its palette and `--g-*`; the rail, the list's bar and
+  the properties are `rail.css`, `bar.css`, `props.css`. → `graphite.mjs`
 * **Type, corners and motion are tokens** (`--fs-*`, `--r-*`, `--ease-out`, `--spring`). A new rule uses one.
 * **Controls wear a fill, never a grey edge** (`--ctl`, set on `*` so it follows a borrowed `--ink`).
 * **A chat's state glyph comes from one set** (`lanes.css`: `[data-rank]` sets `--gl`, `--glc`; `.newreply` adds the

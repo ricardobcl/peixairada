@@ -211,7 +211,7 @@ export default async function (ctx) {
       )
       .then(JSON.parse);
 
-  // the list's marks in one ink, your move alone the accent (graphite.css): the accent towards the ink, 4.5:1 in either
+  // the list's marks in one ink, your move alone the accent (card-marks.css): the accent towards the ink, 4.5:1 in either
   // half; any other number a step from the muted towards the ink
   const tone = css =>
     ctx.evaluate(

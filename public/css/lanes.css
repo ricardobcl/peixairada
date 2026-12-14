@@ -118,12 +118,12 @@
   letter-spacing: 0;
   line-height: 16px;
 }
-/* The state glyphs (2026-12-13): one set wherever a chat's state is drawn — a lane's head in every theme, Graphite's
-     rows and properties (graphite.css), home's rows (home.css). The pie fills as a chat goes along: clauding half,
+/* The state glyphs (2026-12-13): one set wherever a chat's state is drawn — a lane's head, a row (card.css), the
+     properties (props.css), home's rows (home.css). The pie fills as a chat goes along: clauding half,
      ready three quarters (Claude's part done, yours left), idle the same faded, done a tick cut from a disc; asking a
      dot with a halo, watching a dot circling a faint ring, snoozed a crescent moon. Each is a mask over its state's
      colour, set by data-rank on the glyph or what holds it: a place draws `background: var(--glb); mask: var(--glm)`
-     and never a shape of its own, so the places cannot drift apart. A theme changes a state's colour by --glc. */
+     and never a shape of its own, so the places cannot drift apart. A state's colour is --glc. */
 [data-rank] {
   --glm: var(--gl) center / contain no-repeat;
   --glb: var(--glc);
@@ -365,7 +365,7 @@
     Menlo,
     monospace;
   color: var(--muted);
-} /* the accent is no small ink on the list's grounds: 3.8:1 in the light themes */
+} /* the accent is no small ink on the list's grounds: 3.8:1 in the light half */
 .card.active .trow .pn {
   color: inherit;
 }

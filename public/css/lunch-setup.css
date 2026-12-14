@@ -166,6 +166,18 @@
   .pix svg {
     animation: none;
   }
+  .card[data-rank] .trow::before {
+    animation: none;
+  } /* a row's state glyph stands still: its shape says it */
+  :root[data-gin] :is(#slist > *, #shead, #log, #home, #resume, #sbar, #rail > *, #props) {
+    animation: none;
+  } /* the board is there at once */
+  #rail .rlogo svg {
+    transition: none;
+  } /* the fish turns belly-up at once */
+  #log .msg :is(.who > span + span, .turnfoot .tcopy) {
+    transition: none;
+  } /* a turn's time and copy there at once under the pointer */
   #sbar .upg.run .ic {
     animation: none;
   } /* the update under way: its words and its bar say it */
@@ -218,6 +230,9 @@
   .note.out {
     transform: none;
   }
+  :is(dialog, dialog[open], dialog:not([open])) {
+    transition: none;
+  } /* a dialog there and gone at once */
   @starting-style {
     dialog[open],
     .pop:not([hidden]),

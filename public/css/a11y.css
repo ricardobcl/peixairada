@@ -62,6 +62,19 @@
   .card .state.live {
     color: var(--ink);
   }
+  :is(
+    #rail button,
+    #gbar .gbb,
+    #gbar .gchip,
+    #chat .shead h2 .repo,
+    #props .gpv,
+    #props .gpitem,
+    #slist .gsr,
+    #slist > .gundo button
+  ) {
+    outline: 1px solid color-mix(in srgb, var(--ink) 55%, transparent);
+    outline-offset: -1px;
+  } /* Graphite's fills alone: an edge where a fill is the whole control */
 }
 /* Reduce transparency: the blurs behind the list's ends go solid */
 @media (prefers-reduced-transparency: reduce) {
@@ -92,6 +105,12 @@
   } /* the sidebar's rows */
   :is(
     .gsep.lane > i,
+    .card .trow::before,
+    .gpst,
+    .gppj,
+    .gpsq,
+    .gptd,
+    #rail .rdot,
     .home .hg,
     .ck,
     .tst,

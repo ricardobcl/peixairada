@@ -1,0 +1,124 @@
+/* ---- the rail (Graphite's, 2026-12-12; rail.js): places down the window's left edge, on the frame — the
+     fish, Home, Chats, Skills and the saved views; the side columns' switches apart from them, Settings at its foot ---- */
+#rail {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  width: 44px;
+  padding: 10px 0 8px;
+  background: var(--frame);
+  color: var(--muted);
+}
+#rail svg {
+  width: 16px;
+  height: 16px;
+}
+#rail .rlogo {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  margin-bottom: 6px;
+  color: var(--accent);
+}
+#rail .rlogo svg {
+  width: 20px;
+  height: 20px;
+  transition: scale 0.3s var(--g-quint);
+}
+/* the fish is the About box, and the link to the server (railLink) */
+#rail .rlogo:hover {
+  color: var(--accent);
+}
+#rail .rlogo[data-link='off'] {
+  color: var(--working-ink);
+}
+#rail .rlogo[data-link='off'] svg {
+  scale: 1 -1;
+} /* belly-up, as the bar's */
+#rail .rlogo[data-link='lost'] {
+  color: var(--needs);
+}
+#rail .rgrow {
+  flex: 1;
+}
+/* the two side columns' switches, apart from the foot's */
+#rail .rsep {
+  width: 16px;
+  height: 1px;
+  margin: 4px 0;
+  background: var(--g-edge);
+}
+#rail button {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+  transition:
+    background-color var(--g-out),
+    color var(--g-out);
+}
+#rail button:hover {
+  background: var(--g-fill);
+  color: var(--ink);
+  transition-duration: 0s;
+}
+#rail button:is(.on, [aria-pressed='true']) {
+  background: var(--g-fill-hi);
+  color: var(--ink);
+}
+#rail button:active {
+  scale: 0.94;
+}
+/* Space lays the window out as a grid of its own: the rail stands beside it, out of the grid, and the properties wait */
+main.space {
+  position: relative;
+  padding-left: 44px;
+}
+main.space > #rail {
+  position: absolute;
+  inset: 0 auto 0 0;
+}
+/* the rail's Home says when something wants you — red for a question —, and a saved view is its initials */
+#rail .rdot {
+  position: absolute;
+  top: 5px;
+  right: 5px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 0 2px var(--frame);
+}
+#rail .rdot.ask {
+  background: var(--needs);
+}
+#gviews {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  margin-top: 8px;
+}
+#gviews:empty {
+  display: none;
+}
+#rail .rview {
+  width: 26px;
+  height: 26px;
+  border-radius: 7px;
+  box-shadow: inset 0 0 0 1px var(--g-edge);
+  font-family: inherit;
+  font-size: 10px;
+  font-weight: 590;
+  letter-spacing: 0.02em;
+}

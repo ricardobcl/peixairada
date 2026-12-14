@@ -75,6 +75,12 @@ dialog p.help,
 #skpage {
   overscroll-behavior: contain;
 }
+/* thin scrollbars in the ink at no weight: a box that hides its scrollbar (the tab strip, a card's PR matrix) keeps it
+     hidden */
+:where(:root) * {
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--ink) 16%, transparent) transparent;
+}
 .card .top .tprs,
 :is(.card, .shead) .tmx .mxg,
 .ptrack {

@@ -2,13 +2,11 @@
      wallpaper, the sidebar and the status bar in --frame —, the chat a sheet, rounded, 8 px in from the frame's edges, a
      hairline and a soft shadow round it. ---- */
 :root {
-  --sheet-edge: rgb(0 0 0 / 0.07);
   --sheet-shade: 0 2px 10px -4px rgb(0 0 0 / 0.14);
 }
 :root[data-theme='dark'] {
-  --sheet-edge: rgb(255 255 255 / 0.06);
   --sheet-shade: 0 2px 14px -4px rgb(0 0 0 / 0.7);
-}
+} /* the hairline is Graphite's (--sheet-edge, tokens.css) */
 :root body {
   background: var(--frame);
 }
@@ -59,6 +57,9 @@
   --ctl: color-mix(in srgb, var(--ink) 7%, transparent);
   --ctl-hi: color-mix(in srgb, var(--ink) 13%, transparent);
 }
+:root[data-theme='light'][data-frame='dark'] #sbar {
+  color: var(--muted);
+} /* the status bar's words muted, as on the board's own frame */
 :root[data-theme='light'][data-frame='dark'] #sessions {
   --pr-merged: #ab7bfe;
   --pr-closed: #fe5d53;
