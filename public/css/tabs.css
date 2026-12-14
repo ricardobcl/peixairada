@@ -444,6 +444,41 @@ body.tiledrag * {
   outline: 2px dashed var(--accent);
   outline-offset: -4px;
 }
+/* A pane fills the column from its strip (2026-12-14); filled, the button is what says so and brings the rest back:
+     "1 of 4 · Show all", its key dropped where the strip is short */
+.ptabs .pfill .ic {
+  width: 14px;
+  height: 14px;
+}
+.ptabs .pfill.on {
+  width: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0 9px;
+  background: var(--ctl);
+  color: var(--ink);
+  font: inherit;
+  font-size: var(--fs-sm);
+  white-space: nowrap;
+}
+.ptabs .pfill.on:hover {
+  background: var(--ctl-hi);
+}
+.ptabs .pfill.on b {
+  font-weight: 600;
+}
+.ptabs .pfill kbd {
+  margin-left: 4px;
+  font: inherit;
+  font-size: var(--fs-xs);
+  color: var(--muted);
+}
+@container (max-width: 640px) {
+  .ptabs .pfill kbd {
+    display: none;
+  }
+}
 /* …and the pane's menu at the strip's end (2026-12-14; its ◫ ⨯ unfolded there before, Q5) */
 .ptabs .gmore {
   margin-left: auto;
@@ -467,7 +502,7 @@ body.tiledrag * {
   display: flex;
   gap: 2px;
 }
-.ptabs :is(.nav, .gmore, .pnew) {
+.ptabs :is(.nav, .gmore, .pnew, .pfill) {
   flex: none;
   width: 26px;
   height: 26px;
@@ -480,7 +515,7 @@ body.tiledrag * {
   color: var(--muted);
   cursor: pointer;
 }
-.ptabs :is(.nav, .gmore, .pnew):hover {
+.ptabs :is(.nav, .gmore, .pnew, .pfill):hover {
   color: var(--ink);
   background: var(--ctl);
 }

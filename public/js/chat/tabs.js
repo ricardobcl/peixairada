@@ -712,6 +712,14 @@ function renderTabs(session, place = placeOf(session)) {
     // split, every pane's own + (2026-12-14): the header's list of kinds, its new tab landing in this pane (openHere)
     const plusHtml = `<button class="pnew" aria-haspopup="menu" aria-label="A new tab in this pane" title="A new tab in this pane — a ${shName()}, the changes, the timeline${inApp ? ', the editor, its PR, a page' : onVim() ? ', vim' : ''}; or a ${shName()} in a new pane beside or below">${ICON.plus}${CHEV}</button>`;
 
+    // split, a pane fills the column from its own strip (2026-12-14, ⇧⌘⏎'s); filled, its strip says so and is the way back
+    const panes = session ? groupsOf(session).length : 1;
+
+    const fillHtml =
+      session && zoomed.get(session.id) === group
+        ? `<button class="pfill on" aria-label="Show all ${panes} panes" title="This pane fills the column, ${panes - 1} more behind it — a click shows them all · ⇧⌘⏎"><b>1 of ${panes}</b> · Show all<kbd>⇧⌘⏎</kbd></button>`
+        : `<button class="pfill" aria-label="Fill the column" title="Fill the column with this pane, the rest kept behind it · ⇧⌘⏎">${ICON.fill}</button>`;
+
     // the pane's menu at the strip's end (2026-12-14; its ◫ ⨯ unfolded there before, Q5): a tab's right-click's rows for
     // the tab in front, in words — a glyph of its own, never ··· — and the layout is the header's
     const half = two
@@ -790,7 +798,7 @@ function renderTabs(session, place = placeOf(session)) {
       )
       .join(
         '',
-      )}${two && !keys.length ? '<span class="pdrop">drop a tab here</span>' : ''}</div>${two ? plusHtml : ''}${half}`;
+      )}${two && !keys.length ? '<span class="pdrop">drop a tab here</span>' : ''}</div>${two ? fillHtml + plusHtml : ''}${half}`;
 
     // the strip moves (2026-10-11): what it held is read before it is drawn anew, for tabMotion — only when it will be
     const prev =
@@ -1058,6 +1066,11 @@ $('#groups').addEventListener('click', event => {
     return;
   } // its rows for the tab in front there
 
+  if (event.target.closest('.pfill')) {
+    focusGroup(half);
+    return void toggleZoom(session);
+  } // fill the column, or show them all
+
   const plus = event.target.closest('.pnew');
 
   if (plus) {
@@ -1201,12 +1214,6 @@ function openBehind(session, from, url) {
 // with its key — the tab closed, moved to another pane, split off with; the pane filling the column, the column one
 // pane again, the pane closed. The launcher has them for the tab the keys are in (tabActions). `key` null: an empty
 // pane's, the pane's rows alone.
-const FILL_GLYPH =
-  '<svg class="ic st" viewBox="0 0 16 16" aria-hidden="true"><path d="M9.5 2.5h4v4M6.5 13.5h-4v-4M13.5 2.5 9.25 6.75M2.5 13.5l4.25-4.25"/></svg>';
-
-const SHOW_GLYPH =
-  '<svg class="ic st" viewBox="0 0 16 16" aria-hidden="true"><path d="M13.5 6.5h-4v-4M2.5 9.5h4v4M9.5 6.5l4-4M6.5 9.5l-4 4"/></svg>';
-
 const CHAT_STAYS = 'The chat’s tab stays: it has no × — ✓ Done ends the chat';
 
 function tabRows(session, key, group) {
@@ -1269,7 +1276,7 @@ function tabRows(session, key, group) {
     ...(rows.length ? [{ hr: true }] : []),
     {
       t: filled ? 'Show all panes' : 'Fill the column',
-      ic: filled ? SHOW_GLYPH : FILL_GLYPH,
+      ic: filled ? ICON.unfill : ICON.fill,
       k: '⇧⌘⏎',
       fn: () => {
         focusGroup(group);

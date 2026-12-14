@@ -365,8 +365,8 @@ node scripts/team-probe.mjs [min]  # a teammate's kind wrong in Space: its spawn
   selector takes `.paddr` alone. A zsh closed by × lingers with `exited` set; wait on that.
 * **Split, every half has its strip**, one tab or many, all one height, so moving the keys resizes no terminal
   (`renderTabs`, `tileSizes`), and a + opening there (`openHere`). One half, none while the chat is its only tab.
-* **A zoomed half hides the other without unsplitting**: its terminal is not resized (`fitTerm` reads no size from a
-  hidden body). ⇧⌘⏎ toggles it (`hotZoomPane`); the list stays. → `half-zoom.mjs`, `zoom-key.mjs`
+* **A filled half hides the rest without unsplitting** (`zoomed`; ⇧⌘⏎, `.pfill`): no terminal is resized (`fitTerm`
+  reads no size from a hidden body). → `half-zoom.mjs`, `zoom-key.mjs`
 * **⌘ over ⏎ never reaches a drawer** (xterm sends a plain ⏎: a sent draft); a text box outside one keeps its ⇧⌘⏎
   (`boxKeeps`). → `zoom-key.mjs`
 * **Per-chat maps** (`tabs`, `splits`, `state.paneGh`…) are pruned each snapshot, carried over a /clear

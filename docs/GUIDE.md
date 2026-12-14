@@ -192,7 +192,7 @@ To split by hand, as in iTerm, ⌘D opens a zsh in a new pane beside the one you
 | ⌥⌘E · ⌥⌘V | 🧩 **The in-app editor** on the chat's folder, on a tab: VS Code Web, or vim in a terminal (Settings › General › In-app editor) — or ⌥⌘V, the folder in the external editor: VS Code, or Zed (Settings › General › External editor), in its own window. A file path clicked in a chat opens there at its line. |
 | ⌥⌘D | 🔀 **The chat's changes** — this turn's edits, everything uncommitted, the branch against its base, or a PR's, as a diff. Commit… and Push type into its shell; a note on a line goes to Claude. |
 | ⌘2 · ⌥⌘2 | ◫ **Split** the column side by side, or stacked; drag a tab across, ⌘0 keeps the pane you are in alone. Press a tab's key again from it (⌥⌘C, ⌥⌘T, ⌥⌘G, ⌥⌘E, ⌥⌘D) and its pane fills the column (⌥⌘G with several PRs: their picker first); once more, all are back. |
-| ⇧⌘⏎ | ⛶ **The pane you are in fills the column**, as iTerm's Maximize Active Pane: the rest wait behind it and the chat list stays; again, all are back. In a drawer it never sends your draft, and neither does ⌘⏎. |
+| ⇧⌘⏎ | ⛶ **The pane you are in fills the column**, as iTerm's Maximize Active Pane: the rest wait behind it and the chat list stays; again, all are back. Split, each strip has a fill button too; a pane filling the column says *1 of 3 · Show all* on its strip, and a click there brings the rest back. In a drawer it never sends your draft, and neither does ⌘⏎. |
 
 GitHub and VS Code open in the chat in the Mac app; in a browser they open in a tab of their own. In the app GitHub's pages
 open on a tab of the chat and every other page in your browser, a link out of a page to another site too; Settings ›

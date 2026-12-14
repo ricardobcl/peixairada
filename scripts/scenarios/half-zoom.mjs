@@ -91,6 +91,9 @@ export default async function (ctx) {
     'the keys still in the zsh',
   );
 
+  // its strip says so, and is the way back (2026-12-14): how many, and Show all
+  out.chip = await ctx.evaluate(`document.querySelector('#ptabsB .pfill.on')?.textContent || null`);
+  ctx.assert.equal(out.chip, '1 of 2 · Show all⇧⌘⏎', 'filled: its strip says it, with the way back');
   await ctx.shot('zsh-zoomed');
   // …and again: the two halves back, as they were
   await ctx.key('KeyT');
@@ -102,6 +105,31 @@ export default async function (ctx) {
   await ctx.settle();
   await ctx.sleep(600);
   ctx.assert.equal((await cols()).zsh, out.two.cols.zsh, "the zsh its half's size again");
+
+  // the same by pointer (2026-12-14): a strip's fill button, then its Show all
+  ctx.assert.equal(
+    await ctx.evaluate(`document.querySelectorAll('.ptabs .pfill:not(.on)').length`),
+    2,
+    'a fill button on each strip',
+  );
+
+  await ctx.evaluate(`document.querySelector('#ptabs .pfill').click()`);
+
+  await ctx.waitFor(`window.peix.state().zoomed === 0 && document.querySelector('#grpB').hidden`, {
+    what: 'claude’s pane fills it',
+  });
+
+  ctx.assert.equal(await ctx.peix('state().focusG'), 0, 'the keys in the pane that fills it');
+  await ctx.evaluate(`document.querySelector('#ptabs .pfill.on').click()`);
+
+  await ctx.waitFor(`window.peix.state().zoomed === null && !document.querySelector('#grpB').hidden`, {
+    what: 'Show all',
+  });
+
+  await ctx.settle();
+  await ctx.sleep(600);
+  ctx.assert.equal((await cols()).zsh, out.two.cols.zsh, 'and the zsh its size again');
+  await ctx.cmd('Digit2'); // the keys back on the zsh
 
   // ⌥⌘C goes to claude without filling anything; again, its half fills the column; ⌥⌘T from there — a tab of the half
   // behind — brings both back, the keys on the zsh
