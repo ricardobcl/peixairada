@@ -233,6 +233,9 @@ export default async function (ctx) {
   // foot of claude's, which is cut one over the other, the zsh under it; in flight, the half it would take
   await shift('KeyT');
   await ctx.waitFor(`window.peix.state().strips[4]?.length === 2`, { what: 'a second tab in the new tile' });
+  // grown in before its middle is read: measured mid-grow, the press lands on its × (drawn over its mark), no drag
+  // starts, and the release's click closes the tab
+  await ctx.settle();
   const another = (await ctx.peix('state().strips[4]'))[1];
 
   const foot = await ctx
@@ -448,7 +451,9 @@ export default async function (ctx) {
 
   ctx.assert.equal(await ctx.peix('state().stacked'), true, '⇧⌘D: one over the other');
   ctx.assert.ok(below(await box(ctx, 0), await box(ctx, 1)), 'the zsh under the chat');
-  // tidied (2026-11-25): two halves on a wide column go side by side, claude's on the left — no tree made
+  // tidied (2026-11-25): two halves on a wide column go side by side, claude's on the left — no tree made. The button
+  // is the header's once it is drawn for the split, a frame after it
+  await ctx.waitFor(`document.querySelector('#tidyBtn')`, { what: 'the header’s tidy button' });
   await ctx.evaluate(`document.querySelector('#tidyBtn').click()`);
   await ctx.waitFor(`window.peix.state().stacked === false`, { what: 'the halves side by side' });
   ctx.assert.equal(await ctx.peix('state().tiles'), null, 'still two halves');
