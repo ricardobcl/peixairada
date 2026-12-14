@@ -817,6 +817,7 @@ test('an error channel: one list a day, a fix started, a ticket made as you left
         answer: { said: 'A bug.', project: 'SHOP', type: 'Bug', summary: 'Login fails', description: 'It fails.' },
       },
       { match: 'createJiraIssue', answer: { sent: true, link: 'https://acme.atlassian.net/browse/SHOP-9' } },
+      { match: 'any of the user’s repos', answer: { said: 'One.', errors: [{ ...error('login', 3), repo: 'far' }] } },
       {
         match: 'the user ignores it',
         answer: { said: 'Two again.', errors: [error('login', 4), error('cart', 5), error('mail', 1)] },
@@ -877,6 +878,20 @@ test('an error channel: one list a day, a fix started, a ticket made as you left
     assert.equal(again.sub, '4 times, was 3');
     assert.equal((await bd.items(id)).find(named('cart')).state, 'off', 'ignored, and not five times worse');
     assert.notEqual(val(reads()[0], '--session-id'), val(reads()[1], '--session-id'), 'a chat a day');
+
+    // no repo named: each error is looked for among yours, and one whose code is not here has no fix to start
+    const wide = (await bd.srv.post('api/loops', { loop: { ...loop, cwd: undefined, name: 'Wide' } })).body.loop;
+
+    assert.equal(wide.cwd, undefined);
+    await bd.srv.post(`api/loops/${wide.id}/look`);
+    const lost = await bd.inState(wide.id, 'ask', named('login'));
+
+    assert.deepEqual(
+      lost.ask.choices.map(one => one.t),
+      ['Make a ticket', 'Ignore it'],
+    );
+
+    assert.match(lost.said, /^`far\/a\.js:1` · /, 'its repo said, since the loop names none');
   } finally {
     await bd.srv.stop();
   }

@@ -4,6 +4,9 @@ import { checkoutOf, rootFolders } from '../../folders.mjs';
 import { ghRepoOf } from '../../repos.mjs';
 import { boardCwds } from '../../setup.mjs';
 
+/** Every checkout under the board's roots, by its folder's name. */
+export const checkouts = () => new Map(rootFolders().map(folder => [folder.cwd.split('/').at(-1), folder.cwd]));
+
 /** The checkout of `{ owner, name }` here, or null. A worktree's own folder is its repo's, never the tree's. */
 export function checkoutHere({ owner, name }) {
   const named = rootFolders().filter(folder => folder.cwd.endsWith(`/${name}`)); // no chat in it yet

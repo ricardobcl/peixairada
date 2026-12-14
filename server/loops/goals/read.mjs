@@ -1,12 +1,11 @@
 // A sentence read into a loop (2026-12-14): a small claude says which kind it is, which repo, who on Slack, when — or
 // what is missing. The board checks every word of it as it checks a loop typed by hand, and nothing starts by it: you
 // see what it understood first.
-import { rootFolders } from '../../folders.mjs';
 import { ghRepoOf } from '../../repos.mjs';
 import { setup } from '../../setup.mjs';
 import { cronNext } from '../../wakes.mjs';
 import { cleanLoop, cronWords, DEFAULT_RULES, inQuiet, whenWords } from '../model.mjs';
-import { checkoutHere } from './folder.mjs';
+import { checkoutHere, checkouts } from './folder.mjs';
 import { EFFORTS, GOAL_KINDS, goalFacts, GOALS, goalSentence, prParts, prsIn } from './kinds.mjs';
 import { smallAsk } from './slack.mjs';
 
@@ -52,9 +51,6 @@ const kindsSaid = () =>
     id =>
       `- ${id}: “${GOALS[id].say}” It needs ${GOALS[id].needs.map(need => ({ url: 'a PR', repo: 'a repo', who: 'people or channels on Slack', cwd: 'a repo' })[need]).join(' and ') || 'nothing more'}.`,
   ).join('\n');
-
-/** Every checkout under the board's roots, by its folder's name. */
-const checkouts = () => new Map(rootFolders().map(folder => [folder.cwd.split('/').at(-1), folder.cwd]));
 
 /** Where a repo is here, and what GitHub calls it: from a name of the list, or owner/name. */
 function repoOf(said) {
@@ -151,7 +147,7 @@ export async function understand(say) {
     }
 
     if (read.kind === 'repo' || read.kind === 'mine') args.repo = found.repo;
-    if (GOALS[read.kind].needs.includes('cwd') || read.kind === 'threads') raw.cwd = found.cwd;
+    if (GOALS[read.kind].needs.includes('cwd') || ['errors', 'threads'].includes(read.kind)) raw.cwd = found.cwd;
 
     if (GOALS[read.kind].needs.includes('cwd') && !found.cwd) {
       return {

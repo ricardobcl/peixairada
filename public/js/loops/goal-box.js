@@ -98,7 +98,7 @@ function lgHandHtml(box) {
       ),
     cwd: () =>
       lgPick('cwd', 'Folder', draft.cwd || '', [
-        ...(draft.cwd && draft.goal !== 'threads' ? [] : [['', 'none']]),
+        ...(draft.cwd && draft.goal === 'env' ? [] : [['', 'none']]),
         ...folders,
       ]),
     cron: () =>

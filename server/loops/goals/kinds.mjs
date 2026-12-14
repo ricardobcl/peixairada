@@ -68,7 +68,7 @@ export const GOALS = {
   errors: {
     name: 'Error channel triage',
     say: 'Every [morning], read what’s new in [a channel] and tell me what to fix first.',
-    needs: ['who', 'cwd'],
+    needs: ['who'], // a repo when you name one; none, and each error's is found among yours
     clock: '0 9 * * 1-5',
     looks: 'Slack, since the last read',
     round: 'groups repeats, finds each in the code, ranks by count, age and size of fix',
@@ -254,7 +254,7 @@ export function goalSentence(loop, when = '') {
     repo: `Review every open PR in ${repo} at ${args.effort} effort until each is ready to approve.`,
     slack: `Watch ${who} on Slack and review any PR they send me, at ${args.effort} effort.`,
     env: `Rebase the environment branches of ${repo}: ${when}.`,
-    errors: `Read what’s new in ${who} and tell me what to fix first: ${when}.`,
+    errors: `Read what’s new in ${who}${repo ? `, in the code of ${repo},` : ''} and tell me what to fix first: ${when}.`,
     chase: `Ping ${who} on Slack every ${args.every === 60 ? 'hour' : `${args.every} min`} until ${prParts(args.url)?.label} is reviewed.`,
     mine: `Look after my open PRs${args.repo ? ` in ${repo}` : ''} until they merge.`,
     threads: `When ${who} ask me something, look into it and draft an answer.`,

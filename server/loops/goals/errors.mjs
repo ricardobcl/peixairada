@@ -9,9 +9,11 @@ import { spawnTerm } from '../../terminals/spawn.mjs';
 import { addItem, addNotes, itemByKey, patchItem, queueRound, workDir } from './items.mjs';
 import { whoWords } from './kinds.mjs';
 import { roundNote } from './review.mjs';
+import { checkouts } from './folder.mjs';
 import { callOnce } from './slack.mjs';
 
 const READ = 'read'; // the item that is the day's read itself
+const REPOS_MAX = 400;
 
 const READ_SCHEMA = {
   type: 'object',
@@ -31,6 +33,7 @@ const READ_SCHEMA = {
           },
           title: { type: 'string', description: 'The error in under eight plain words' },
           count: { type: 'number', description: 'How many times since the last read' },
+          repo: { type: 'string', description: 'The repo it comes from, as the list names it, when there is a list' },
           where: { type: 'string', description: 'path:line in the code where it comes from, when found' },
           said: { type: 'string', description: 'One or two sentences: since when, the likely cause, who it hurts' },
           size: { type: 'string', enum: ['small', 'medium', 'large'], description: 'How big the fix is' },
@@ -70,6 +73,13 @@ const knownWords = goal =>
     )
     .join('\n');
 
+/** Your repos, for a loop that names none: a channel carries many services' errors. */
+const reposTell = () =>
+  `\n\nThe errors may come from any of the user’s repos. Their checkouts here:\n${[...checkouts()]
+    .slice(0, REPOS_MAX)
+    .map(([name, cwd]) => `- ${name}: ${cwd}`)
+    .join('\n')}`;
+
 /** @type {import('./engine.mjs').Kind & { again: (item: any) => string }} */
 export const errors = {
   again: () => 'Read what is new in the channel.',
@@ -90,7 +100,7 @@ export const errors = {
       loop.id,
       item,
       'new',
-      `Read the messages in ${who} (channel_id ${loop.args.who[0].id}) since ${since}, the \`oldest\` of slack_read_channel, all pages of them.\n\nErrors known already:\n${knownWords(goal) || 'none'}`,
+      `Read the messages in ${who} (channel_id ${loop.args.who[0].id}) since ${since}, the \`oldest\` of slack_read_channel, all pages of them.\n\nErrors known already:\n${knownWords(goal) || 'none'}${loop.cwd ? '' : reposTell()}`,
       'Next in line.',
     );
 
@@ -102,14 +112,14 @@ export const errors = {
 
     return {
       session: !ticket && item.next?.why === 'new' ? null : undefined, // a chat a day: what it must know is in its words
-      cwd: loop.cwd || SCRATCH_DIR,
+      cwd: item.data?.cwd || loop.cwd || SCRATCH_DIR,
       tell: item.next?.tell || errors.again(item),
       note: roundNote(
         loop,
         goal,
         ticket
           ? `You write a Jira ticket for an error the user wants fixed. Find the project this repo's tickets go to and what its types are called. Say what happens, how often, where it comes from in the code and what the fix likely is. The user sees it before it is made.`
-          : `Your goal: what is new in ${whoWords(loop.args.who)}, and what of it the user should fix first. Group what repeats: one error is one item however many times it came. Find where each comes from in the code here. Rank by how often, how new and how small the fix. Raise only what is worth a decision today, rarely more than three. You read: no fix is started, nothing is answered in the channel.`,
+          : `Your goal: what is new in ${whoWords(loop.args.who)}, and what of it the user should fix first. Group what repeats: one error is one item however many times it came. Find where each comes from in the code${loop.cwd ? ' here' : ', in whichever repo it is'}. Rank by how often, how new and how small the fix. Raise only what is worth a decision today, rarely more than three. You read: no fix is started, nothing is answered in the channel.`,
       ),
       may: { code: true, docs: true, slack: loop.args.who.map(one => one.id), write: [workDir(item)] },
       schema: ticket ? TICKET_SCHEMA : READ_SCHEMA,
@@ -150,13 +160,23 @@ export const errors = {
       const count = Math.max(0, Math.round(Number(one.count) || 0));
       const sub = `${timesWords(count)}${was != null && was !== count ? `, was ${was}` : known ? '' : ', new'}`;
 
-      const said = [one.where && `\`${one.where}\``, String(one.said), one.size && `A ${one.size} fix.`]
+      const cwd =
+        loop.cwd ||
+        checkouts().get(
+          String(one.repo || '')
+            .split('/')
+            .at(-1),
+        );
+
+      const where = one.where && (loop.cwd || !one.repo ? one.where : `${one.repo}/${one.where}`);
+
+      const said = [where && `\`${where}\``, String(one.said), one.size && `A ${one.size} fix.`]
         .filter(Boolean)
         .join(' · ');
 
       const error = known || addItem(loop.id, { key, title: String(one.title).slice(0, 90), state: 'off', data: {} });
 
-      error.data = { ...error.data, count, where: one.where || '', said: String(one.said) };
+      error.data = { ...error.data, count, where: where || '', cwd, said: String(one.said) };
       if (error.state === 'work' || error.state === 'ask') continue; // your word on it is out, or it is being carried out
       const raise = one.raise && (!error.left || count > 5 * Math.max(1, was || 0));
 
@@ -180,8 +200,8 @@ export const errors = {
           kind: 'error',
           q: 'Fix this one?',
           choices: [
-            { k: 'fix', t: 'Start a fix', main: true },
-            { k: 'ticket', t: 'Make a ticket' },
+            ...(cwd ? [{ k: 'fix', t: 'Start a fix', main: true }] : []), // none without its code here
+            { k: 'ticket', t: 'Make a ticket', main: !cwd },
             { k: 'ignore', t: 'Ignore it' },
           ],
         },
@@ -212,12 +232,13 @@ export const errors = {
 
     if (choice === 'fix') {
       const id = randomUUID();
+      const cwd = item.data?.cwd || loop.cwd;
 
-      placeholder(id, loop.cwd);
+      placeholder(id, cwd);
       titles[id] = `Fix: ${item.title}`;
 
       const started = await spawnTerm({
-        cwd: loop.cwd,
+        cwd,
         newId: id,
         prompt: `Find the cause of this error from ${whoWords(loop.args.who)} and fix it: ${about}\n\nThe location and the cause are a first guess: check them. Show me the fix before you commit or push.`,
       });
