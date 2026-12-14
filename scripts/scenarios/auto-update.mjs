@@ -309,8 +309,9 @@ export default async function (ctx) {
     out.pageSeg = await seg();
     ctx.assert.deepEqual([out.pageSeg.cls, out.pageSeg.text], ['seg upg page', 'updated · reload the page']);
     ctx.assert.match(out.pageSeg.tip, /once you leave it be \(a dialog is up\) — click to reload it now/);
-    await ctx.evaluate(`document.querySelector('#settings').close()`);
 
+    // a key a second, the first before the dialog goes: a test server's page waits 3 s left be (RELOAD_IDLE_MS, short
+    // in lib/testserver.mjs), less than the dialog was up
     for (let press = 0; press < 4; press++) {
       await ctx.send('Input.dispatchKeyEvent', {
         type: 'keyDown',
@@ -326,7 +327,8 @@ export default async function (ctx) {
         windowsVirtualKeyCode: 16,
       });
 
-      await ctx.sleep(1000);
+      if (!press) await ctx.evaluate(`document.querySelector('#settings').close()`);
+      if (press < 3) await ctx.sleep(1000); // the last read at once, the bar's picture with it, well within the wait
     }
 
     out.waiting = await ctx.evaluate(`window.peix?.state().reload`);

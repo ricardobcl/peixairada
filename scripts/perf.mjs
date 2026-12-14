@@ -427,6 +427,7 @@ async function startBoard(root, label) {
       FAKEGH_VIEWER: 'me',
       REGISTRY_POLL_MS: '10000',
       TASK_GRACE_MS: '3000',
+      SEA_REST_MS: '60000', // home's phase measures the sea moving
     },
   });
 

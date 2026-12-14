@@ -30,7 +30,10 @@ const SEA_BUOY = '#ff5a4f'; // a question's buoy: a colour of its own past the p
 // a boat, a chat at work: hull, mast and two sails, dark against the glow
 const BOAT = ['...#...', '...##..', '..###..', '..####.', '.#####.', '...#...', '######.', '.####..'];
 const LEAP_MS = 1700;
-const SEA_REST_MS = 60_000;
+
+// a minute alone and the sea rests; a test server's is seconds (PAGE_CLOCKS, served in the head)
+const SEA_REST_MS =
+  Number(document.querySelector('meta[name="peix-clocks"]')?.getAttribute('data-sea-rest-ms')) || 60_000;
 
 const seaStir = () => {
   sea.stirAt = performance.now();

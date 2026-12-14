@@ -4,7 +4,10 @@
 // pressed for RELOAD_IDLE_MS (hidden, none of that matters). Never before the server is back from its own restart: a
 // page loaded from one about to go is half a page.
 const LOADED_AT = Date.now();
-const RELOAD_IDLE_MS = 15_000;
+
+// a test server's is seconds (PAGE_CLOCKS, served in the head)
+const RELOAD_IDLE_MS =
+  Number(document.querySelector('meta[name="peix-clocks"]')?.getAttribute('data-reload-idle-ms')) || 15_000;
 
 let inputAt = Date.now();
 let updAsked = 0;

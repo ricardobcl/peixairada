@@ -86,6 +86,7 @@ export function startTask(session, res, ts) {
  * to lsof.
  */
 const TASK_GRACE_MS = Number(process.env.TASK_GRACE_MS || 20_000);
+const TASK_ASK_MAX_MS = Number(process.env.TASK_ASK_MAX_MS || 60_000); // the longest between two asks (sweepTasks); a test server's is 2 s
 
 const realPath = file => {
   try {
@@ -127,7 +128,8 @@ function heldFiles(files) {
 
 /** The poll's half of the pruning, for every chat at once: the commands whose output file nobody holds are let go.
  *  One lsof at a time — it can outlast the poll — and a command asked about less often the longer it has run, up to
- *  once a minute (2026-10-03: a dev server left running cost an lsof every ten seconds, 0.4 s of CPU each, for hours). */
+ *  once a minute, TASK_ASK_MAX_MS (2026-10-03: a dev server left running cost an lsof every ten seconds, 0.4 s of CPU
+ *  each, for hours). */
 let sweeping = false;
 
 export async function sweepTasks() {
@@ -142,7 +144,7 @@ export async function sweepTasks() {
     for (const [id, task] of session.tasks) {
       const age = now - (Date.parse(task.at) || 0);
 
-      if (!task.out || age < TASK_GRACE_MS || now - (task.askedAt || 0) < Math.min(60_000, age / 10)) continue;
+      if (!task.out || age < TASK_GRACE_MS || now - (task.askedAt || 0) < Math.min(TASK_ASK_MAX_MS, age / 10)) continue;
       task.askedAt = now;
       if (existsSync(task.out)) due.push({ s: session, id, t: task }); // not written yet, or cleaned up: no verdict
     }

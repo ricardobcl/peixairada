@@ -32,10 +32,11 @@ export default async function (ctx) {
   ctx.assert.equal(await ctx.evaluate(`window.__mark`), 1, 'the same page: not reloaded');
   ctx.assert.equal(await seg(), null, 'the same page: nothing said');
 
-  // another page on disk: said, then reloaded once left be
+  // another page on disk: said, then reloaded once left be — a key pressed every half second while the server restarts,
+  // since a test server's page waits only 3 s left be (RELOAD_IDLE_MS), and a restart can take longer
   await ctx.evaluate(
-    `document.querySelector('meta[name="peix-page"]').content = 'stale0000000'; dispatchEvent(new KeyboardEvent('keydown'))`,
-  ); // a key just pressed: the reload waits
+    `document.querySelector('meta[name="peix-page"]').content = 'stale0000000'; dispatchEvent(new KeyboardEvent('keydown')); window.__keys = setInterval(() => dispatchEvent(new KeyboardEvent('keydown')), 500)`,
+  );
 
   await restart();
 
@@ -46,6 +47,7 @@ export default async function (ctx) {
   out.waiting = await seg();
   ctx.assert.equal(out.waiting.text, 'updated · reload the page');
   ctx.assert.equal(await ctx.evaluate(`window.__mark`), 1, 'not at once while a key was just pressed');
+  await ctx.evaluate(`clearInterval(window.__keys)`);
 
   await ctx.waitFor(`!window.__mark && window.peix?.state().snapshots > 0`, {
     timeout: 25_000,

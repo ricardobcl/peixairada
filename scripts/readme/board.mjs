@@ -834,6 +834,7 @@ export const meta = {
     VSWEB_PORT: String(VS.port),
     FAKE_TUI: 'fullscreen',
     FAKE_SCREEN: screenFile,
+    SEA_REST_MS: '60000', // the home's sea moving, as the app's does
     ZDOTDIR: zdot,
   },
   prefs: { lanesShut: ['done'], changesScope: 'uncommitted' },

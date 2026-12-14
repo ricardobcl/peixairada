@@ -176,13 +176,15 @@ export default async function (ctx) {
     await ctx.waitFor(`!document.querySelector('#home .hout')`, { what: 'the line put away' });
 
     // the sea rests after a minute with nothing from the pointer, the keys or the wheel (2026-10-15), on the frame it drew
-    // last, and a move of the pointer starts it again
+    // last, and a move of the pointer starts it again. A test server's minute is SEA_REST_MS, 3 s (lib/testserver.mjs):
+    // the pointer moves first, so the sea is seen running before it rests
+    await mouse('mouseMoved', 320, 320);
     await ctx.waitFor(`window.peix.sea().running && window.peix.sea().frames > 0`, { what: 'the sea running' });
 
     await ctx.waitFor(`window.peix.sea().resting && !window.peix.sea().running`, {
-      what: 'the sea at rest after a minute alone',
+      what: 'the sea at rest after its time alone',
       timeout: 75_000,
-      every: 1000,
+      every: 250,
     });
 
     out.still = await ctx.evaluate(`window.peix.sea().frames`);

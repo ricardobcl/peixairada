@@ -4,7 +4,7 @@ import { createHash } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { readPage } from '../../lib/page.mjs';
-import { ROOT, SINCE } from '../env.mjs';
+import { PAGE_CLOCKS, ROOT, SINCE } from '../env.mjs';
 import { json, NEXT } from '../http.mjs';
 
 // The page follows a restart (2026-10-13): it is served with a stamp of itself and the boot of the server serving it
@@ -13,6 +13,13 @@ import { json, NEXT } from '../http.mjs';
 // index.html): a restart by hand after a pull brings the page along. Put together from its parts each time, as it is
 // served (lib/page.mjs): the agent serves the working tree's.
 export const pageStamp = html => createHash('sha1').update(html).digest('hex').slice(0, 12);
+// the page's clocks the environment set (PAGE_CLOCKS), a meta of their own after the stamp's: none on a live board
+const clocks = Object.entries(PAGE_CLOCKS).filter(([, ms]) => ms > 0);
+
+const clockMeta = clocks.length
+  ? `\n<meta name="peix-clocks" ${clocks.map(([name, ms]) => `data-${name}="${ms}"`).join(' ')}>`
+  : '';
+
 // The page's policy (2026-11-06): its script is its own two inline blocks — by their hashes, worked out from the page as
 // it is served, so an edit needs nothing here — and the vendored files; its connections this server alone, its pictures
 // its own, data: and GitHub's faces; no plugin, frame, form target or <base>. It stands behind the sanitiser (md()): a
@@ -52,7 +59,7 @@ export async function pageRoute(req, res, url, path) {
 
     const body = html.replace(
       '<meta name="peix-page" content="">',
-      `<meta name="peix-page" content="${pageStamp(html)}" data-since="${SINCE}">`,
+      `<meta name="peix-page" content="${pageStamp(html)}" data-since="${SINCE}">${clockMeta}`,
     );
 
     res.writeHead(200, {
