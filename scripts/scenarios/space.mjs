@@ -1,4 +1,4 @@
-// Space (⌥⌘X, 2026-11-18): the board's other layout. Off at first; its switch in Settings › Space or ⌥⌘X puts it on: Space on the
+// Space (⌥⌘X, 2026-11-18): the board's other layout. Off at first; its switch on the rail or in Settings › Space, or ⌥⌘X, puts it on: Space on the
 // left, the chat on the right (v3), the header's × or ⌘W closing it; the nodes zoom (−, +, Fit, ⌘+ in Space). Each chat a node, whatever narrows the list — its name, its folder, its edge its state — with a pod per
 // agent type docked to it, each agent its type's letters in its type's colour (the definition's), its state a badge or a
 // turning arc; the states on top filter it (Idle and Done off at first). No chat open, Space takes the column; a click on
@@ -229,10 +229,10 @@ export default async function (ctx) {
 
     ctx.assert.deepEqual(
       await ctx.evaluate(
-        `[getComputedStyle(document.querySelector('#sessions')).display, document.querySelector('#rail [data-rail="list"]').getAttribute('aria-pressed')]`,
+        `[getComputedStyle(document.querySelector('#sessions')).display, document.querySelector('#rail [data-rail="list"]').getAttribute('aria-pressed'), document.querySelector('#rail [data-rail="space"]').getAttribute('aria-pressed')]`,
       ),
-      ['none', 'false'],
-      'Space or the list, never both: the list gone, its button off',
+      ['none', 'false', 'true'],
+      'Space or the list, never both: the list gone, its button off, Space’s on',
     );
 
     out.nodes = await nodes();
@@ -942,7 +942,7 @@ export default async function (ctx) {
       'its zoom kept',
     );
 
-    // the rail's list switch leaves Space for the list; ⌥⌘X takes its place again
+    // the rail's list switch leaves Space for the list; Space's switch over it (2026-12-14) takes its place again
     await ctx.evaluate(`document.querySelector('#rail [data-rail="list"]').click()`);
 
     await ctx.waitFor(
@@ -952,17 +952,61 @@ export default async function (ctx) {
 
     ctx.assert.deepEqual(
       await ctx.evaluate(
-        `[document.querySelector('#rail [data-rail="list"]').getAttribute('aria-pressed'), document.querySelector('#spaceOn').checked, peix.prefs().space]`,
+        `[document.querySelector('#rail [data-rail="list"]').getAttribute('aria-pressed'), document.querySelector('#rail [data-rail="space"]').getAttribute('aria-pressed'), document.querySelector('#spaceOn').checked, peix.prefs().space]`,
       ),
-      ['true', false, false],
-      'the list’s button and Space’s switch say which',
+      ['true', 'false', false, false],
+      'the list’s button and Space’s two switches say which',
     );
 
-    await ctx.key('KeyX');
+    // Space's switch on the rail: right over the list's, and it says it is experimental — in its name, to a reader and
+    // by the flask in its corner
+    out.railSwitch = await ctx.evaluate(
+      `(([space, list]) => ({ over: space.nextElementSibling === list && space.getBoundingClientRect().bottom <= list.getBoundingClientRect().top, said: space.dataset.tip ?? space.title, label: space.getAttribute('aria-label'), flask: (mark => !!mark && mark.getBoundingClientRect().width > 0 && getComputedStyle(mark).stroke !== 'none')(space.querySelector('.rexp')) }))([document.querySelector('#rail [data-rail="space"]'), document.querySelector('#rail [data-rail="list"]')])`,
+    );
+
+    ctx.assert.deepEqual(
+      out.railSwitch,
+      {
+        over: true,
+        said: 'Space — experimental: every chat as a node of its agents, in the list’s place · ⌥⌘X',
+        label: 'Space, experimental',
+        flask: true,
+      },
+      `Space’s switch over the list’s, marked experimental: ${JSON.stringify(out.railSwitch)}`,
+    );
+
+    await ctx.shot('rail-switch', { x: 0, y: 560, width: 240, height: 340 });
+    await ctx.evaluate(`document.querySelector('#rail [data-rail="space"]').click()`);
 
     await ctx.waitFor(
       `document.querySelector('#main').classList.contains('space') && getComputedStyle(document.querySelector('#sessions')).display === 'none'`,
       { what: 'Space in the list\u2019s place again' },
+    );
+
+    ctx.assert.deepEqual(
+      await ctx.evaluate(
+        `[document.querySelector('#rail [data-rail="space"]').getAttribute('aria-pressed'), document.querySelector('#rail [data-rail="list"]').getAttribute('aria-pressed'), document.querySelector('#spaceOn').checked]`,
+      ),
+      ['true', 'false', true],
+      'its switch pressed, the list’s not',
+    );
+
+    // the same switch again is the list back, as it was shown; and once more, Space
+    await ctx.evaluate(`document.querySelector('#rail [data-rail="space"]').click()`);
+
+    await ctx.waitFor(
+      `!document.querySelector('#main').classList.contains('space') && getComputedStyle(document.querySelector('#sessions')).display !== 'none' && document.querySelector('#rail [data-rail="list"]').getAttribute('aria-pressed') === 'true'`,
+      { what: 'the switch again: the list' },
+    );
+
+    // from Skills, which has the list's place too, the switch is Space alone: one place there at a time
+    await ctx.key('KeyA');
+    await ctx.waitFor(`document.querySelector('#main').classList.contains('skills')`, { what: 'Skills' });
+    await ctx.evaluate(`document.querySelector('#rail [data-rail="space"]').click()`);
+
+    await ctx.waitFor(
+      `document.querySelector('#main').classList.contains('space') && !document.querySelector('#main').classList.contains('skills') && document.querySelector('#skills').hidden && getComputedStyle(document.querySelector('#sessions')).display === 'none'`,
+      { what: 'Space once more, Skills gone' },
     );
 
     // ⌥⌘X leaves it: the board as it was

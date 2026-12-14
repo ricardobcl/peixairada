@@ -110,6 +110,19 @@ main.space > #rail {
 #rail .rdot.ask {
   background: var(--needs);
 }
+/* Space's switch says it is experimental: a flask in its corner, in the ink of work under way */
+#rail .rexp {
+  position: absolute;
+  top: 1px;
+  right: 1px;
+  width: 9px;
+  height: 9px;
+  fill: none;
+  stroke: var(--working-ink);
+  stroke-width: 1;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
 #gviews {
   display: flex;
   flex-direction: column;

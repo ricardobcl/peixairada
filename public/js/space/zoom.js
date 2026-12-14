@@ -84,6 +84,11 @@ function applySpace() {
 }
 
 function spToggle() {
+  if (!prefs.space) {
+    if (sk.on) skClose(); // one place in the list's at a time
+    if (lp.on) lpClose();
+  }
+
   prefs.space = !prefs.space;
   savePrefs();
   applySpace();
@@ -308,7 +313,7 @@ function spVisit(now = false) {
   spVisit();
 }
 
-// Space has no button (2026-12-12, night, later): Settings › Space's first switch, or ⌥⌘X
+// Settings › Space's first switch; the rail's (rail.js) and ⌥⌘X are the others
 $('#spaceOn').addEventListener('change', event => {
   if (event.target.checked !== !!prefs.space) spToggle();
 });

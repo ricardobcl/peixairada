@@ -8,7 +8,7 @@
 // the open chat's agents as lanes on one clock under the nodes (15 m · 30 m · 1 h, `prefs.spWin`), a lane its agent's tab
 // (agOpen). A click on a node opens the chat on the right, its header's × closes it; none open, Space takes the width. Read from the summaries alone,
 // drawn with the board (renderBoard → spSoon) and every 5 s for the clock while on (`prefs.space`: Settings › Space's
-// #spaceOn, ⌥⌘X — a status bar button until 2026-12-12); the divider's place `prefs.spaceAt`.
+// #spaceOn, the rail's switch over the list's, ⌥⌘X); the divider's place `prefs.spaceAt`.
 const sp = {
   raf: 0,
   timer: 0,

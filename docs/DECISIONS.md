@@ -107,7 +107,6 @@ the repo.
   `docs/studies/`) is not built either.
 - (2026-12-12) The overview (⌥⌘A): taken out. Home says what wants you and Space shows every chat; ⌥⌘A is Skills.
 - (2026-12-12) A chip on the card and a count on the status bar for what runs behind the turn: the card's light says it.
-- (2026-12-12) A button for Space: Settings › Space's switch and ⌥⌘X are enough.
 - (2026-12-12) An inbox filter, and home's facts (version, counts, plan, Mac, theme): home is the inbox, and the status
   bar and About have the facts.
 - (2026-12-12) Asking before leaving an unsaved skill edit: it is kept as a draft in this browser instead.
@@ -253,6 +252,8 @@ the repo.
 
 ## Standing decisions
 
+- (2026-12-14) Space is experimental and says so: its switch is on the rail, over the list's, marked by a flask and in
+  its name; Settings › Space's switch and ⌥⌘X stay. (Two days before, a button for it was decided against.)
 - (2026-12-14) Loops (the proposal of 2026-12-12, every suggestion taken): a run is a row in its loop and a card only
   when it needs you; one the Mac slept through runs once, late, and says so; headless, resumable into a drawer; only
   you write a loop (the composer or the file); two failures in a row tell you once and hold it. The setup that never

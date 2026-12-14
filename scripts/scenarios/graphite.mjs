@@ -40,9 +40,9 @@ export default async function (ctx) {
       ctx.assert.equal(await count(sel), 0, `${sel} gone: the rail’s or the bar’s`);
     }
 
-    // the rail (2026-12-12, night, later): no Space, a switch in Settings; at its foot the two side columns' switches,
-    // one the other's mirror, then the launcher's question mark and the settings. Pinned (Focus, 2026-12-14) is a place
-    // only while something is pinned: none here
+    // the rail: at its foot Space's switch (2026-12-14, experimental) over the two side columns', one the other's
+    // mirror, then the launcher's question mark and the settings. Pinned (Focus, 2026-12-14) is a place only while
+    // something is pinned: none here
     const railNames = () =>
       run(
         `[...document.querySelectorAll('#rail > button:not([hidden])')].map(button => (button.dataset.tip ?? button.title).split(' ·')[0].split(' —')[0])`,
@@ -57,6 +57,7 @@ export default async function (ctx) {
       'Skills',
       'Loops',
       'Find',
+      'Space',
       'The chat list',
       'The open chat’s properties',
       'Anything',
