@@ -110,11 +110,13 @@ function renderResume(session) {
           ? `Its worktree, ${where}, is gone — resuming makes it again${session.gitBranch && session.gitBranch !== 'HEAD' ? `, on <code>${esc(session.gitBranch)}</code>` : ''}.`
           : session.folderMissing && session.back?.near
             ? `Its folder, ${where}, is gone — resuming starts it in <code>${esc(homePath(session.back.near))}</code>, the nearest folder left.`
-            : session.folderMissing
-              ? `Its folder, ${where}, is not there, and no folder of repos with an org holds it to clone from. Put it back, then resume.`
-              : inVsCode(session)
-                ? 'Last used in VS Code. Resuming moves it here; the tab there will not follow.'
-                : '';
+            : session.folderMissing && session.back?.home
+              ? `Its folder, ${where}, is gone — resuming starts it in <code>${esc(homePath(session.back.home))}</code>, where it began.`
+              : session.folderMissing
+                ? `Its folder, ${where}, is not there, and no folder of repos with an org holds it to clone from. Put it back, then resume.`
+                : inVsCode(session)
+                  ? 'Last used in VS Code. Resuming moves it here; the tab there will not follow.'
+                  : '';
 
   const off = session.removed && !err; // found by ⌥⌘K, deleted from the board (2026-11-04): either button brings its card back
 

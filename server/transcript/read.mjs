@@ -13,7 +13,7 @@ import { applyLiveness } from '../registry.mjs';
 import { newSession } from '../sessions.mjs';
 import { schedulePush } from '../sse.mjs';
 import { fileToSession, indexing, sessions } from '../state.mjs';
-import { fold } from './fold.mjs';
+import { fold, noteStart } from './fold.mjs';
 import { cleanPrompt, SYNTHETIC_RE, textOf } from './text.mjs';
 
 /** A line that throws in the folding is that line lost, never the file (2026-10-14): one malformed tool call threw
@@ -221,6 +221,7 @@ function headPrs(session, line) {
   } // the chat's first line: the tail has it again only after a resume
 
   if ((line.type !== 'user' && line.type !== 'assistant') || line.isSidechain) return;
+  noteStart(session, line.cwd);
   if (line.cwd) session.cwd = line.cwd; // a short reference is the folder's repo's; the tail's lines have the last word
 
   if (line.type === 'assistant') {

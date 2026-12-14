@@ -187,9 +187,12 @@ export const rootFolders = () =>
 /** The repo a chat's folder was a checkout of, when that folder is not there (2026-10-09): under one of the setup's roots
  *  with an org, the folder right under the root names it — `<root>/<name>[/…]` is `<org>/<name>`, cloned to
  *  `<root>/<name>`. Null for a folder that is there, one under no such root, and one inside a repo folder that is there
- *  (a worktree since removed, a folder since deleted: no clone brings those back). A clone under way counts as not there. */
-export function cloneFor(cwd) {
+ *  (a worktree since removed, a folder since deleted: no clone brings those back), and for a chat whose claude started in
+ *  another folder that is there (`startedIn`): it resumes in that one, and the name may be no repo's — a worktree beside
+ *  its repo, `<root>/<repo>-<branch>`. A clone under way counts as not there. */
+export function cloneFor(cwd, startedIn = null) {
   if (!cwd || (existsSync(cwd) && !cloneUnder(cwd))) return null;
+  if (startedIn && startedIn !== cwd && existsSync(startedIn)) return null;
 
   for (const root of boardConfig().roots) {
     const rel = root.org ? relative(root.dir, cwd) : '';
@@ -210,8 +213,9 @@ export function cloneFor(cwd) {
  *  there — `<repo>/.claude/worktrees/<name>`, the board's, worktree.sh's and Claude Code's --worktree's — is made again
  *  at its path (`tree`, restoreTree); any other folder inside a checkout that is there resumes in the nearest folder of
  *  it left (`near`) — Claude Code finds a chat by its id whichever folder it starts in, and writes on in its transcript.
- *  Null for a folder that is there, and one in no checkout that is. */
-export function folderBack(cwd) {
+ *  A folder in no checkout that is there resumes where the chat's claude started (`home`), if that is another and there:
+ *  a `cd` took it to the one that is gone. Null for a folder that is there, and one with none of these. */
+export function folderBack(cwd, startedIn = null) {
   if (!cwd?.startsWith('/') || existsSync(cwd)) return null;
 
   const match = WT_IN.exec(cwd);
@@ -222,17 +226,18 @@ export function folderBack(cwd) {
   let dir = dirname(cwd);
 
   while (dir !== '/' && !existsSync(dir)) dir = dirname(dir);
-  return gitTopOf(dir) ? { near: dir } : null;
+  if (gitTopOf(dir)) return { near: dir };
+  return startedIn && startedIn !== cwd && existsSync(startedIn) ? { home: startedIn } : null;
 }
 
 /** A chat's folder gone from a repo that is there, put back for its resume or its zsh (2026-10-19): its worktree made
  *  again, and the folder it was in inside it (else the nearest one of it there); a worktree that cannot be made is the
  *  repo's own folder, and why. `cwd` is where the chat starts; null where folderBack has nowhere. */
 export async function putBack(cwd, session) {
-  const back = folderBack(cwd);
+  const back = folderBack(cwd, session?.startedIn);
 
   if (!back) return null;
-  if (!back.tree) return { cwd: back.near };
+  if (!back.tree) return { cwd: back.near || back.home };
   const restored = await restoreTree(back.tree, session?.gitBranch);
 
   if (!restored.path) return { cwd: back.repo, why: restored.error };

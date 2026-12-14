@@ -342,9 +342,9 @@ node scripts/team-probe.mjs [min]  # a teammate's kind wrong in Space: its spawn
 * **A chat in no folder runs in `<state dir>/no folder`** (`SCRATCH_DIR`), never `$HOME`. Where a project names one
   chat (card, header, alert, row) it names none (`projSaid`, `alertProject`); `no folder` names their group.
   → `new-chat-nofolder.mjs`
-* **One clone per target folder** (`clones`); a spawn inside one waits until it is done; a failure removes what git
-  left. A missing chat folder is cloned before the chat starts (`cloneFor`), and a gone worktree is recreated by its
-  resume (`restoreTree`). → `folders.test.mjs`, `worktrees.test.mjs`
+* **One clone per target folder** (`clones`); a spawn inside one waits for it; a failure leaves nothing. A
+  missing chat folder is cloned first (`cloneFor`), unless where its claude started is there (`startedIn`). A gone
+  worktree is remade (`restoreTree`). → `folders.test.mjs`, `worktrees.test.mjs`
 * **In the app the pane is a native view over the chat column**; `installHotkeyForwarder()` forwards its keys. **An
   open dialog lowers the pane** (and `propsOver`): `repostPane()` goes beside every `showModal()` (`npm run check`).
   `postPane` posts only what differs.

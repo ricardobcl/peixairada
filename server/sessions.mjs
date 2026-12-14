@@ -77,6 +77,7 @@ export function newSession(id, file) {
     gen: ++sessionGen,
     slug: file ? basename(dirname(file)) : null,
     cwd: null,
+    startedIn: null, // the folder its claude started in (noteStart): `cwd` is its shell's, which a `cd` moves
     gitBranch: null,
     model: null,
     agent: null, // agent: what its transcript says it runs as (2026-11-06)
@@ -347,7 +348,11 @@ export function summary(session, ti = null) {
     // the resume clones it), or the worktree a resume makes again, the folder it starts in (2026-10-19, `back`) — asked
     // of a chat with no claude only: one running has its folder
     ...(!session.alive && session.cwd && !existsSync(session.cwd)
-      ? { folderMissing: true, cloneRef: cloneFor(session.cwd)?.ref || null, back: folderBack(session.cwd) }
+      ? {
+          folderMissing: true,
+          cloneRef: cloneFor(session.cwd, session.startedIn)?.ref || null,
+          back: folderBack(session.cwd, session.startedIn),
+        }
       : {}),
   };
 }

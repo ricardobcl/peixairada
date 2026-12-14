@@ -33,6 +33,14 @@ import { noteWakeCall, startWake, WAKE_TOOLS, wakeFired } from '../wakes.mjs';
 const SKILL_BASE_RE = /^Base directory for this skill:\s*(\S[^\n]*)/; // a skill's SKILL.md as it comes into the chat
 const COMMAND_RE = /<command-name>\/([^<\s]+)<\/command-name>/;
 
+const slugged = path => path.replace(/[^a-zA-Z0-9]/g, '-');
+
+/** The folder a chat's claude started in: Claude Code names the transcript's own folder after it. A line's `cwd` is the
+ *  shell's, which a `cd` moves, so the first one that gives that name is it. */
+export function noteStart(session, cwd) {
+  if (!session.startedIn && cwd && session.slug && slugged(cwd) === slugged(session.slug)) session.startedIn = cwd;
+}
+
 function setStatus(session, status, ts) {
   if (session.status !== status) {
     session.status = status;
@@ -280,6 +288,7 @@ export function fold(session, line) {
     case 'user': {
       if (line.isSidechain) return false;
       if (!session.truncatedHead) noteFirstLine(session, line); // a tail's first is not the chat's: headPrs read that
+      noteStart(session, line.cwd);
       if (line.cwd) session.cwd = line.cwd;
 
       if (line.entrypoint) {
@@ -455,6 +464,7 @@ export function fold(session, line) {
         return false;
       } // a sub-agent's git is the chat's own
 
+      noteStart(session, line.cwd);
       if (line.cwd) session.cwd = line.cwd;
 
       if (line.entrypoint) {

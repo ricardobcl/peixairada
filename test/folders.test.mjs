@@ -6,10 +6,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
+import { randomUUID } from 'node:crypto';
 import { existsSync, mkdirSync, readdirSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { sleep, startTestServer, tmpDir, waitFor } from '../lib/testserver.mjs';
-import { makeFixture, slugOf } from '../scripts/fixture.mjs';
+import { chatLines, makeFixture, slugOf } from '../scripts/fixture.mjs';
 
 test('the org folders are listed, and a clone is refused a name that is not one', { timeout: 60_000 }, async () => {
   const root = tmpDir('peix-org-');
@@ -233,6 +234,77 @@ test(
 // before): the resume makes the tree again at its path, on the chat's branch, and the chat runs there; a folder gone
 // inside a checkout resumes in the nearest folder left, writing on in the transcript it has. The fake claude finds a
 // transcript by its id in any project folder, as Claude Code does.
+test(
+  'a worktree beside its repo gone, a chat that went into it by cd: resumed where it started, nothing cloned',
+  { timeout: 60_000 },
+  async () => {
+    const root = realpathSync(tmpDir('peix-org-'));
+    const repo = join(root, 'widgets');
+    const beside = join(root, 'widgets-lunch'); // `git worktree add ../widgets-lunch`, removed since: no repo of that name
+
+    mkdirSync(join(repo, '.git'), { recursive: true });
+
+    const moved = randomUUID();
+    const long = randomUUID();
+    const there = (id, pad = '') => chatLines({ id, cwd: beside, prompt: `go on there${pad}`, reply: 'Done there.' });
+
+    const fx = makeFixture(tmpDir('peix-fx-'), [
+      { id: moved, cwd: root, prompt: 'the lunch menus', reply: 'On it.', lines: there(moved) },
+      // longer than the tail the boot reads: where it started is in its head alone
+      { id: long, cwd: root, prompt: 'the dinner menus', reply: 'On it.', lines: there(long, ' please'.repeat(2000)) },
+      { cwd: beside, title: 'Started there', prompt: 'and here?', reply: 'Here too.' },
+    ]);
+
+    const srv = await startTestServer({
+      claudeDir: fx.dir,
+      fake: true,
+      env: { ORG_DIR: root, ORG: 'acme', TAIL_BYTES: '4096' },
+    });
+
+    const made = [];
+
+    try {
+      const sum = async id => (await srv.api('api/sessions')).body.sessions.find(session => session.id === id);
+
+      for (const id of [moved, long]) {
+        const { cwd, folderMissing, cloneRef, back } = await sum(id);
+
+        assert.deepEqual(
+          { cwd, folderMissing, cloneRef, back },
+          { cwd: beside, folderMissing: true, cloneRef: null, back: { home: root } },
+        );
+      }
+
+      assert.deepEqual(
+        [(await sum(fx.chats[2].id)).cloneRef, (await sum(fx.chats[2].id)).back],
+        ['acme/widgets-lunch', null],
+        'one that started in the folder that is gone has no other: a clone is offered',
+      );
+
+      const resumed = await srv.post(`api/sessions/${moved}/terminal`, { cols: 100, rows: 30 });
+
+      assert.equal(resumed.status, 201, JSON.stringify(resumed.body));
+      made.push(resumed.body.terminal.id);
+      assert.deepEqual(resumed.body.back, { from: beside, cwd: root });
+
+      await waitFor(
+        async () => {
+          const session = await sum(moved);
+
+          return session.alive && session.live?.cwd === root;
+        },
+        { what: 'the chat resumed where it started' },
+      );
+
+      assert.ok(!existsSync(beside), 'nothing cloned, no tree made');
+    } finally {
+      for (const id of made) await srv.api(`api/terminals/${id}`, { method: 'DELETE' }).catch(() => {});
+      await srv.stop();
+      rmSync(root, { recursive: true, force: true });
+    }
+  },
+);
+
 test(
   "a chat's worktree gone: resumed where it was, its tree made again; a folder gone in a checkout: resumed in what is left",
   { timeout: 60_000 },

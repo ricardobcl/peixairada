@@ -330,8 +330,10 @@ async function startTerm({
   // a chat's own folder gone from a repo that is there is put back, or the chat starts in what is left of it (2026-10-19)
   let back = null;
 
-  if (sessionId && !existsSync(cwd) && !cloneUnder(cwd) && !cloneFor(cwd)) {
-    back = await putBack(cwd, sessions.get(sessionId));
+  const chat = sessionId && sessions.get(sessionId);
+
+  if (sessionId && !existsSync(cwd) && !cloneUnder(cwd) && !cloneFor(cwd, chat?.startedIn)) {
+    back = await putBack(cwd, chat);
 
     if (back) {
       console.log(
