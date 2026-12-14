@@ -3,7 +3,9 @@
 Everything the [README](../README.md) leaves out: every feature, the keys, installing in full, the settings and the
 setup file, and how the pictures are made.
 
-- [The board](#the-board) · [Beside a chat](#beside-a-chat) · [Make it yours](#make-it-yours) · [Keys](#keys)
+- [The board](#the-board) · [Beside a chat](#beside-a-chat) · [Skills](#skills) ·
+  [The rail, the list's bar and the properties](#the-rail-the-lists-bar-and-the-properties) ·
+  [Make it yours](#make-it-yours) · [Keys](#keys)
 - [Install in full](#install-in-full) · [Settings and setup](#settings-and-setup) · [Hacking](#hacking)
 
 ## The board
@@ -11,24 +13,23 @@ setup file, and how the pictures are made.
 - 🚦 **Sorted by who owes whom** — in lanes: asking you, clauding, watching (Claude will come back by itself: a
   monitor or a command still running, or a wake-up it set — *wakes at 14:30 · in 52 min*), then the rest by their last
   word — ready, and idle (untouched for more than four days). Each lane's head wears its state's glyph and stays at the
-  top while its lane scrolls under it; under Graphite every row wears it too, and a reply you haven't read puts a dot
+  top while its lane scrolls under it; every row wears it too, and a reply you haven't read puts a dot
   on its corner and the title in bold till you open the chat. A turn that ended on an API error, the token limit or a refusal says *stopped*
   and why on its card. *Done* is a tick you give — on the chat you have open it opens the next one to do, or the home once none is left — and there, the first chat to want you again opens by itself;
   on a watching chat it says what it would end and asks once more;
-  Idle and Done start folded, and a click on any lane's head folds or opens it. **The funnel** beside the search shows only the chats Claude
-  answered since you last looked, or only the pinned. Cards are compact unless you'd rather — or large only for the chats that want
-  you.
-- 💡 **The card's edge tells you why it's busy** — each card a lit edge in its project's colour; a light runs round it
-  while Claude works, one per sub-agent, slower for a monitor; a question pings out in red. Settings › Chat list can
-  make the light an arc beside the project, or a still edge.
+  Idle and Done start folded, and a click on any lane's head folds or opens it. **+ Filter** in the list's bar shows only
+  the chats Claude answered since you last looked (*New replies*), only the pinned (*Pinned only*), or only those whose
+  PRs a person had a hand in. Cards are compact unless you'd rather — or large only for the chats that want you.
+- 💡 **A row tells you why it's busy** — its state's glyph turns while Claude works, slower for a monitor, whose row
+  keeps a light round it; a question is a red edge round the row.
 - 🔔 **Alerts** — a notification when a chat finishes or needs you, answered where it shows in the app: *Reply…*
   (straight into the chat's Claude, when it runs here), *Done*, or *In an hour*, which snoozes the chat (a question's keeps
   *In 15 minutes*: a question wakes a snooze). The Dock badge counts the chats asking
   you and those with a new reply. The fish in the menu bar is dim when nothing wants you and full when something does, and
   its number is the questions alone; it floats belly-up if the server dies. Its menu lists the chats asking you, then
   *Show Board* and *Quit*.
-- 🚥 **No title bar** (the app, in a window) — the window's three lights sit on the board's own top row, at the list's
-  top left level with the chat's toolbar (in the toolbar with the list hidden), as Chrome keeps them in its tab strip.
+- 🚥 **No title bar** (the app, in a window) — the window's three lights sit on the board's own top row, in the list's
+  bar level with the chat's toolbar (in the toolbar with the list hidden), as Chrome keeps them in its tab strip.
   Drag the window by any empty part of that row; a double-click on it does what your Mac's title bars do. Full screen,
   they come down with the menu bar as before.
 - 🔕 **A chat muted** — its card's right-click, ··· in its header, the launcher, or *Mute this chat* on its notification: no
@@ -47,9 +48,10 @@ setup file, and how the pictures are made.
   is no section; hold a card and it comes up empty, to drop the card on. Pin one from its card's right-click, ⌥⌘I, ··· in
   its header or the launcher too; drag one between two others to reorder, or press ⌥⌘⇧↑ ⌥⌘⇧↓, or pick the right-click's
   *Move up*, *Move down*, *To the top*, *To the bottom*. A chat ticked there stays, dimmed, till the head's *Clear done*.
-  With a project in view, the section shows that project's. **⌥⌘U** — the funnel's *Pinned only* — leaves the section
-  alone under a tab that says so, and *Show all* is the way back; meanwhile the rest is quiet as when fishing, its
-  questions still ring, and what came in is one line on the way out. Settings › Chat list can switch the section off.
+  With a project in view, the section shows that project's. **⌥⌘U** — + Filter's *Pinned only* — leaves the section
+  alone, its chip in the list's bar saying so, and the chip's × (or ⌥⌘U again) is the way back; meanwhile the rest is
+  quiet as when fishing, its questions still ring, and what came in is one line on the way out. Settings › Chat list
+  can switch the section off.
 - 🌙 **Snooze** — a card's right-click, ⌥⌘S, ··· or the launcher puts a chat away: in an hour or three, tomorrow morning
   (Settings › Chat list says when mornings start), next week, a time you pick — or until its PR comes round to you, its
   checks finish, Claude replies or its monitor ends; 1 to 9 pick. It waits in *Snoozed*, folded after Done, saying when,
@@ -90,16 +92,17 @@ setup file, and how the pictures are made.
   starts with an emoji wears it as its icon, and Claude Code's `/color` colours its chat until you give it another.
   Settings › Chat list › *Icons from titles* gives every chat with none the one its title calls for. The icon also
   starts the window's title and the chat's notifications.
-- 🏠 **Home** — with no chat open (⌥⌘0): an ASCII sunset at sea with our fish leaping across the sun (click it), the
-  board at a glance — each count a way to what it counts — and your day, every chat's turns and how long each waited
-  on you.
+- 🏠 **Home** — with no chat open (⌥⌘0, or Home on the rail, marked when something wants you): what wants you, and why.
+  Under a band of sea — a boat for each chat at work, a buoy for each question — every project's chats that want you,
+  each row saying it (the question itself, the PR and its move, the reply, why it is back), then the chats at work
+  with what each is doing, lunch, and your day in a sentence. A row opens its chat.
 - 🐟 **It moves when something happens** — counts roll to their new value, a ✓ draws itself, an answered question's
   ring closes in, a PR's CI is drawn in as it lands; a clauding card names the tool it is running, a monitor's card
-  its newest event; a pixel fish in the status bar swims faster the more agents are at work, and floats belly-up
-  while the board has lost its server. In the app the trackpad bumps as a divider snaps; sounds, if you switch them
+  its newest event; a pixel fish in the status bar swims faster the more agents are at work, and the fish atop the rail
+  floats belly-up while the board has lost its server. In the app the trackpad bumps as a divider snaps; sounds, if you switch them
   on. All of it stills under the system's *reduce motion*.
-- 📊 **A status bar** — along the window's foot: the search, the connection, what asks you, the board's own update, the
-  faces on your PRs, your plan's limits as one glyph (the session a pie inside the ring of the fullest other window —
+- 📊 **A status bar** — along the window's foot: the chat (if you have one), what asks you, a repo being cloned, the
+  board's own update, the fish's lane, your plan's limits as one glyph (the session a pie inside the ring of the fullest other window —
   the week, a spend cap) — or, on a plan with a model's own week (Max, Fable's), a meter each: 5H, W, F —, keeping the
   Mac awake (with the lid closed too, by Touch ID where sudo takes it), CPU and memory, and the time. A click on the
   usage opens its panel (a page on a tab steps aside for it): what is so (a limit reached and when it is back, else
@@ -165,7 +168,7 @@ and a click on one flips it. The PR list under the header is as tall as you drag
 
 ## Skills
 
-⌥⌘A (the book on Graphite's rail) puts every skill your chats can reach in the chat list's place: this project's,
+⌥⌘A (the book on the rail) puts every skill your chats can reach in the chat list's place: this project's,
 yours (`~/.claude/skills`), claude.ai's, your plugins', and Claude Code's own — folded, since it is there for every
 chat. A name yours takes from the project's is struck through. Each row's dot is its state here; a line of bars is when it
 was used. A skill's page has its SKILL.md, its files (a script says so), the chats that used it — each opens at the
@@ -176,8 +179,8 @@ Claude Code's budget; **Gallery**, what the marketplaces you added offer, with w
 chat that runs `claude plugin install`, so you see it. **＋** makes one: described, and a chat writes it with
 skill-creator; from a chat, which a new chat reads to draft one (a card's menu and the chat's ··· have *Make a skill
 from it*); or blank, its folder and SKILL.md in the project or in yours, opened to write. A copy or a move home is a
-chat you watch. A skill used shows as a line in the transcript, its page a click away; Graphite's properties list the
-ones a chat used. ⌥⌘K finds a skill as it finds a chat, `/` the skills alone. Esc or ⌥⌘A again gives the chat back.
+chat you watch. A skill used shows as a line in the transcript, its page a click away; the chat's properties list the
+ones it used. ⌥⌘K finds a skill as it finds a chat, `/` the skills alone. Esc or ⌥⌘A again gives the chat back.
 
 **Edit** — or a double-click on its text — turns the SKILL.md tab into its source, coloured: Tab indents, a list goes
 on at ⏎, ⌘S saves and stays, Save saves and goes back to reading. Over it, its header as a form (name, who calls it,
@@ -186,26 +189,57 @@ its share of the 1,536 characters. Write · Split · Preview; ⌘F finds and rep
 read-only, and Edit makes it writable. A save never goes over a change made since you opened the file — a chat's, a
 pull —: the editor shows it, and you take theirs or keep yours; if you had typed nothing, it takes the new text. An
 unsaved edit stays in this browser, a dot on its row, till you save it or Cancel. Select a passage, then *Ask
-Claude…*: a chat starts in the project with it and your words. The board edits a project's skills and yours in
-`~/.claude/skills`, nothing else under `~/.claude`; claude.ai's and a plugin's are read-only, since their sync rewrites
-them. Your own editor is on ···.
+Claude…*: a chat starts in the project with it and your words. The board edits a project's skills and agents and
+yours in `~/.claude/skills` and `~/.claude/agents`, nothing else under `~/.claude`; claude.ai's and a plugin's are
+read-only, since their sync rewrites them. Your own editor is on ···.
+
+**Agents** — the switch in Skills' head — lists the custom agents a chat can run as or hand work to, grouped as the
+skills are: the project's (`.claude/agents`, from its folder up), yours (`~/.claude/agents`), your plugins', and
+Claude Code's own as your chats name them; a name another takes is struck through, and a deny rule or a folder's
+default agent is said on its row. An agent's page has its description, its line as the model is told it, its prompt
+and its facts (tools, model, effort, colour, the skills it preloads, where it lives), every run per chat with its
+tokens and time, and the runs at work now — a click opens that agent's tab beside its chat. **Edit** works as for a
+skill. **New agent** is described (a chat writes it), learnt from a chat (*Make an agent from it…* on a card's menu),
+or blank; a copy into a project the board makes itself, a copy home is a chat you watch. **Cost** is what the agents'
+listing costs each folder; **Gallery**, the marketplaces' plugins. ⌥⌘K and the launcher find an agent as they find a
+skill. The book on the rail opens the tab you used last.
+
+## The rail, the list's bar and the properties
+
+- 🧭 **The rail** — a slim column at the window's left: the fish on top (About; amber and belly-up while the board has
+  lost its server), Home (⌥⌘0, a dot when something wants you), Chats (every chat of every project), Skills (⌥⌘A) and
+  Find (⌥⌘K); your saved views, each a button of its initials (right-click to remove one); the switches for the chat
+  list (⌥⌘B) and the properties; at its foot the launcher (⌥⌘L) and the settings (⌘,).
+- 🔖 **The list's bar** — atop the list: its name (*Chats*, or a saved view's) and how many chats it holds; what
+  narrows it, a chip each with its × — the project (a click picks another, as ⌥⌘P), a filter, a person on the chats'
+  PRs; **+ Filter**, a menu of the project picker, the filters (*New replies*, *Pinned only*) and the people on the PRs
+  in view; **Save view**, which keeps the chips under a name as a button on the rail; **Display**, how a chat is drawn
+  — the card size, *Same height*, *Its words on one line*, *Larger when a chat needs you*, and which parts a card
+  shows; and **＋**, a new chat in the project in view (⌥⌘N).
+- 📋 **The properties** — a column at the open chat's right: its status, project, folder, branch, model, where it runs,
+  when it started and its last word; its checklist; its PRs with their checks, whose move and the round; its tickets,
+  agents, the skills it used and what runs behind the turn. Status, Project, Folder, Branch and Runs are menus: done,
+  snooze, pin, mute; this project alone or every one, pin the project, another; the folder in your editor, a zsh
+  there, its path copied; the branch's changes, its name copied; the drawer, a take-over or a resume (⌥⌘C). The rail's
+  switch or its × puts the column away.
 
 ## Make it yours
 
-Every look is in Settings › Appearance and Chat list (⌘,), or a key: the chat list hidden and the chat the whole width
-(⌥⌘B, or the first button in the status bar, whose mark says which). The board wears one look, Graphite, in a dark half and a light one, and *Appearance* — Auto (following macOS), Dark or
-Light — picks the half. It lays the chat in a frame — the window, the list, the rail and the status bar — a step apart
-from it, and *Dark frame* makes that frame the dark half round a light chat. *Accent* and *Ground* put colours of
-yours on it, in both halves at once: the accent fitted to read in each, the ground a tint over the greys, each as light
-or as dark as it was; *Reset* gives back Graphite's own. Your projects keep the colours you gave them, and the small
-text reads at 4.5:1 or better, whatever colours you pick. The board is a Mac window: the chats a
-sidebar of rows, a ring of light round a chat at work and sonar round a question, the open chat solid in its
-project's colour. Each row names its project on a tab of its colour in its top-left corner, and the toolbar on the same tab in its own.
-Narrow the list to one project (⌥⌘P, a click on the toolbar's tab, or a card's right-click menu) and that tab grows to the head of the list and
-says how many of how many, and *Show all* lets go; opening a chat from another project lets go too.
-The projects you go to most can be pinned: *Pin the project* in a card's right-click menu, *pin* beside a name in ⌥⌘P
-(on the selected row), or ⌥⌘L's *Pin its project*. A pinned project leads ⌥⌘P's and ⌥⌘N's lists, in the order you pinned
-them, says *pinned* there, and stays listed with no chat on the board; the same places unpin it.
+Every look is in Settings › Appearance and Chat list (⌘,) — the list bar's Display has the card's — or a key: the
+chat list hidden and the chat the whole width (⌥⌘B, or the list's switch on the rail). The board wears one look,
+Graphite, in a dark half and a light one, and *Appearance* — Auto (following macOS), Dark or Light — picks the half.
+It lays the chat in a frame — the window, the list, the rail and the status bar — a step apart from it, and *Dark
+frame* makes that frame the dark half round a light chat. *Accent* and *Ground* put colours of yours on it, in both
+halves at once: the accent fitted to read in each, the ground a tint over the greys, each as light or as dark as it
+was; *Reset* gives back Graphite's own. Your projects keep the colours you gave them, and the small text reads at
+4.5:1 or better, whatever colours you pick. The board is a Mac window: the rail, the chats a sidebar of rows, the open
+chat, and its properties at its right. Each row names its project beside a square of its colour. Narrow the list to
+one project (⌥⌘P, + Filter's *Project…*, the properties' Project, or a card's right-click menu) and the list's bar
+says it in a chip, its × letting go; opening a chat from another project lets go too.
+The projects you go to most can be pinned: *Pin the project* in a card's right-click menu or in the properties'
+Project menu, *pin* beside a name in ⌥⌘P (on the selected row), or ⌥⌘L's *Pin its project*. A pinned project leads
+⌥⌘P's and ⌥⌘N's lists, in the order you pinned them, says *pinned* there, and stays listed with no chat on the board;
+the same places unpin it.
 
 ## Chat with the people you share it with
 
@@ -271,22 +305,23 @@ in, so a story reaches it through the Slack channel, as a colleague's screenshot
 
 | Key | Does |
 |---|---|
-| ⌥⌘K | find any chat, or a skill; typed, done chats too, and a PR's link or a ticket's key finds every chat that names it; `/` the skills alone |
+| ⌥⌘K | find any chat, or a skill or agent; typed, done chats too, and a PR's link or a ticket's key finds every chat that names it; `/` the skills and agents alone |
 | ⌥⌘N · ⌥⌘O | new chat · new chat in your ⌥⌘O project |
-| ⌥⌘P · ⌥⌘F | pick a project, twice for every project and back · filter the list |
+| ⌥⌘P | pick a project, twice for every project and back; *pin* on a row pins it |
 | ⌥⌘↑ ⌥⌘↓ | previous · next chat |
 | ⌥⌘I · ⌥⌘⇧↑ ⌥⌘⇧↓ | pin this chat or unpin it · its card a place up or down among the pinned |
-| ⌥⌘U · ⌥⌘S | the pinned only, and back · snooze this chat |
+| ⌥⌘U · ⌥⌘S | the pinned only (+ Filter's *Pinned only*), and back · snooze this chat |
 | ⌥⌘C | this chat's Claude, in the pane |
 | ⌥⌘T · ⌥⌘E · ⌥⌘G | a shell · the in-app editor (VS Code Web or vim) · the PR |
 | ⌥⌘V | the chat's folder in the external editor (VS Code or Zed), its own window |
 | ⌘T · ⌘W | a new tab — a shell, or a page from a page · close the tab you are in (VS Code Web's editors first, as in VS Code) |
 | ⌘2 · ⌘0 | split · close the other half |
 | ⇧⌘⏎ | the half or tile you are in fills the column, and back |
-| ⌥⌘B | hide the chat list, and show it again |
+| ⌥⌘B | hide the chat list, and show it again (the rail's list switch too) |
 | ⌥⌘L | the launcher: chats, projects, skills, PRs, tickets, actions, switches |
-| ⌥⌘D · ⌥⌘0 | this chat's changes · home |
-| ⌥⌘A | Skills, in the chat list's place: every skill your chats can reach, by where it lives · its page, its state here, the chats that used it · Cost, Gallery, ＋ a new one · esc or again, back to the chat |
+| ⌥⌘D · ⌥⌘J | this chat's changes · its timeline, the chat and its PRs in one order |
+| ⌥⌘0 | home: what wants you, and why |
+| ⌥⌘A | Skills, in the chat list's place: every skill your chats can reach, by where it lives · its page, its state here, the chats that used it · Cost, Gallery, ＋ a new one · the Agents tab beside it, the same for agents · esc or again, back to the chat |
 | ⌥⌘X | Space, in the chat list's place: every chat as a node of its agents, filtered by state · ★ in a node's corner (or F) puts it first, with its own chip on top · ✓ in its other corner (or D) ticks it done · a pill on its edge counts its open PRs, pointed at their list, a click opens one beside the chat · ⌘F finds a chat by title, folder, agents or PRs · a node asking you has a pill: its question and answers open from it, a number or a click answers · right-click a node for the card's menu · its title, pointed at, its chat's card · a quiet one fades, its age beside its folder · tied chats joined by a line · State, Project or Last word on top lays the nodes out · in ⌘F, `is:ready`, `pr:changes`, `@security`, `#storefront` are filters · the arrows go by the grid · ⇧-click or ⇧-arrows choose several, a bar ticks, stars or mutes them · the pointer on an agent shows its card · Settings › Space: its switch (it has no button), the sky, its falling stars, planets and comets, the card, the pods · a click opens the chat on the right, its × closes it · ⌘+ ⌘− zoom the nodes · ⌥⌘B back to the list |
 | ⌥⌘M | lunch: today's menus, on a chalkboard |
 | ⌥⌘R · ⌘R | reload the board · reload the page in the pane (VS Code Web keeps its own ⌘R) |
@@ -295,7 +330,7 @@ in, so a story reaches it through the Slack channel, as a colleague's screenshot
 double-click do — rename, tick done, delete from the board, take a PR off, its icon and colour — and the launcher has the same for the open
 chat.
 
-<p align="center"><img src="shots/launcher-dark.webp" alt="⌥⌘L, the launcher: chats, projects, a new chat, PRs, every switch, the theme, settings, keys" width="560"></p>
+<p align="center"><img src="shots/launcher-dark.webp" alt="⌥⌘L, the launcher: chats, projects, a new chat, PRs, every switch, settings, keys" width="560"></p>
 
 ## Install in full
 
@@ -316,7 +351,7 @@ the *Claude Code-credentials* keychain item (your plan usage — *Always Allow*)
 
 | | Adds | Install |
 |---|---|---|
-| [GitHub CLI](https://cli.github.com), signed in | PRs — their state, CI, faces and whose move — and cloning repos | `brew install gh && gh auth login` |
+| [GitHub CLI](https://cli.github.com), signed in | PRs — their state, CI, who's on them and whose move — and cloning repos | `brew install gh && gh auth login` |
 | VS Code | ⌥⌘E (VS Code Web beside the chat) and file links | [code.visualstudio.com](https://code.visualstudio.com) |
 | [Zed](https://zed.dev) | file links in Zed instead (Settings › General) | none: picking it installs it |
 | [Task](https://taskfile.dev) | new chats in folders whose Taskfile starts Claude (folders Claude Code trusts) | `brew install go-task` |
@@ -368,13 +403,13 @@ and `~/Library/Application Support/peixAIrada` to forget your setup and the boar
 **Something wrong?** About (the fish atop the rail) has *Copy details*: the version, macOS and the shape of the window, for a report, and shown as it is copied.
 No chat, path or address goes with it.
 
-**Settings** — ⌘, or ··· in the chat's header — is a sidebar of panes with a search box on top (type *dark*, *zoom*
+**Settings** — ⌘, the cog at the rail's foot, or ··· in the chat's header — is a sidebar of panes with a search box on top (type *dark*, *zoom*
 or *key* to find a setting wherever it is):
 
 - **General** — notifications and sounds, which editor a file path opens in, and (in the app) which full screen ⌃⌘F is.
 - **Appearance** — Auto, Dark or Light (Auto follows macOS), your accent and ground, a dark frame round the light chat, the text size, and what else the status
   bar shows (a right-click on the bar picks that too).
-- **Chat list** — a card you click to choose its parts; the card size (*One line* keeps every card one height, with a line for the question, your move, what it is doing or the last word; or larger only where a chat needs you); *Its words on one line*, for the last word at Medium, and the prompt and reply at Large.
+- **Chat list** — a card you click to choose its parts (the list bar's Display has them too); the card size (*One line* keeps every card one height, with a line for the question, your move, what it is doing or the last word; or larger only where a chat needs you); *Its words on one line*, for the last word at Medium, and the prompt and reply at Large.
 - **Terminal** — the drawers' font, ⌥ as Meta, and a screen reader in the drawer (on by itself while VoiceOver runs). A font you installed yourself, a Nerd Font say, is read from your Fonts folders (`~/Library/Fonts`, `/Library/Fonts`), so it is spaced as its maker drew it. **Draw on the GPU** (on at first) is lighter on the Mac while Claude writes and joins the lines of its boxes, for some 40 MB more a terminal; at most eight terminals are drawn that way, and one the GPU lets go of is drawn as before, then on the GPU again when it next comes up half a minute on (twice at most). Turn it off for a font whose file is in neither Fonts folder (the GPU draws a stand-in, and its icons blank), to save that memory, or if a drawer tears.
 - **Usage** — what the board keeps of your usage, each off until you turn it on: your plan's limits over time (the
   panel's graph — the board then asks for them on its own, a page open or not, every 2 minutes or as often as you pick

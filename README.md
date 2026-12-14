@@ -19,7 +19,7 @@
 
 Each chat is a card, sorted by who owes whom. Open one and everything it needs is beside it — Claude Code itself, a
 shell, its PR, its editor, its changes. It reads what Claude Code already writes to `~/.claude`: no plugin, nothing to
-set up in Claude Code, and it never writes there.
+set up in Claude Code, and it writes nothing there but the skills and agents you edit.
 
 ## 🚀 Install
 
@@ -43,7 +43,7 @@ couple of minutes. Updating, removing, the optional extras and every setting: **
 ## 🚦 One board for every chat
 
 Every chat on the Mac — run from the board, iTerm or VS Code — is a card tagged in its project's colour, in lanes:
-**asking you** (a red ping and the question on the card), **clauding** (a light runs round it, one per sub-agent),
+**asking you** (a red edge and the question on the card), **clauding** (its glyph turns, a row for each sub-agent),
 then the rest by their last word. A chat that lands moves up to Ready; tick it ✓ when it's done and it folds away
 until something new happens in it. The Dock badge and a notification say when one needs you.
 
@@ -93,12 +93,16 @@ Zed, in its own window — and a file path in the chat opens there at its line.
 with the chats that used each, whether Claude picked it or you typed it, and what its line costs in every chat's
 context. Turn one off or down for a project, see what a marketplace's plugins bring, or start a new one: described, learnt
 from a chat, or blank. Edit a skill right on its page — coloured, with what Claude will see of it as you type, and never
-over a change a chat made meanwhile. The board edits a project's skills and yours, nothing else under `~/.claude`.
+over a change a chat made meanwhile. The Agents tab beside it does the same for custom agents: where each lives, its
+runs per chat and the ones at work now, edited, made new or copied. The board edits a project's skills and agents and
+yours, nothing else under `~/.claude`.
 
 ## ⌨️ Everything a key away
 
-⌥⌘L finds any chat, project, skill, PR, ticket, action or switch by a word; ⌥⌘K finds a chat or a skill, ⌥⌘N starts
-a chat, ⌥⌘↑ ⌥⌘↓ walk the list. `?` lists every key.
+⌥⌘L finds any chat, project, skill, PR, ticket, action or switch by a word; ⌥⌘K finds a chat, a skill or an agent,
+⌥⌘N starts a chat, ⌥⌘↑ ⌥⌘↓ walk the list. The rail down the window's left has the same places — Home, Chats, Skills,
+Find — and your saved views; the list's bar narrows the list by project, filter or person, and the open chat's
+properties sit at its right. `?` lists every key.
 
 <img src="docs/shots/clip-launcher.webp" alt="⌥⌘L, the launcher: 'node' finds a chat and its PRs, and ⏎ opens the chat">
 
@@ -106,7 +110,7 @@ a chat, ⌥⌘↑ ⌥⌘↓ walk the list. `?` lists every key.
 
 ⌥⌘X (or the first switch in Settings › Space) swaps the chat list for Space: every chat as a node with its name and folder,
 its agents docked to it in a pod per type — each agent its type's two letters in its colour, its state on the corner —,
-filtered by state on top, your starred chats first, ⌘F to find one, a ✓ to tick one done, a question answered from its node, chats tied together joined by a line, laid out by state, project or last word, its open PRs counted on its edge, zoomed in or out to fit, over a night sky on a dark theme. Point at an agent for its card: its type, how
+filtered by state on top, your starred chats first, ⌘F to find one, a ✓ to tick one done, a question answered from its node, chats tied together joined by a line, laid out by state, project or last word, its open PRs counted on its edge, zoomed in or out to fit, over a night sky in the dark. Point at an agent for its card: its type, how
 long it has been at it, what it was asked and is doing now, its model and effort. Click a node and the chat opens on the right, every key working as
 ever, a × to close it; its agents line up on one clock under the nodes.
 
@@ -121,7 +125,7 @@ click to answer, everyone's votes shown by name. See [the guide](docs/GUIDE.md#c
 
 - The server listens on `127.0.0.1` only and answers nothing but its own page without the board's key — a file
   only you can read; the app has it, a browser gets it once from `scripts/launchd.sh open`. Keep it on `127.0.0.1`.
-- It reads `~/.claude` and never writes there; the chats' peer keys, your shell snapshots and your prompt history
+- It reads `~/.claude` and writes there only the skills and agents you edit; the chats' peer keys, your shell snapshots and your prompt history
   it never opens. A chat running elsewhere is never written to: take it over, or continue it where it is.
 - Only `gh`, your plan-usage numbers, Jira and the chat (if you set them up) and the board's own update check leave your machine.
 
