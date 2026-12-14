@@ -5,22 +5,58 @@
 // ends on, every frame — and the screen is whole after.
 export const meta = { realMotion: true, server: true, fixture: 'auto', fake: true };
 
+// Each drawer is its own chat's, each line answered before the next, and a drawer left only once its claude is done and
+// its place settled (2026-12-14). Typed on a timer, the lines went to the drawer before (its ❯ answered the wait) or
+// into a turn still going, and a drawer left mid-answer came back to a screen that had filled meanwhile, and rightly ran
+// up from under the header (checkRoom, three rows) in the very frames this reads — on a Mac as slow as CI's runner,
+// every time. The place is settled once `under` has held for a second: a change wants the same want twice, 200 ms apart.
+const SETTLED_MS = 1000;
+
 export default async function (ctx) {
   const [two, plain] = ctx.fixture.chats;
   const out = {};
 
+  const settled = async id => {
+    await ctx.waitFor(
+      `(chat => chat && chat.status !== 'working' && chat.live?.status !== 'busy')(window.peix.session(${JSON.stringify(id)}))`,
+      { timeout: 20_000, what: `chat ${id.slice(0, 4)}'s turns done` },
+    );
+
+    await ctx.waitFor(
+      `(() => { const on = document.querySelector('#term').classList.contains('under'), now = performance.now();
+        if (window.__under?.on !== on) window.__under = { on, at: now };
+        return now - window.__under.at > ${SETTLED_MS}; })()`,
+      { what: "the drawer's place, settled" },
+    );
+  };
+
   for (const id of [plain.id, two.id]) {
     await ctx.openChat(id);
     await ctx.key('KeyC'); // ⌥⌘C: its claude in the drawer
+
+    // its own: the fake's status line names its chat, and the drawer before it had a ❯ too
+    await ctx.waitFor(`window.peix.screen(0).some(row => row.includes('🆔 ${id.slice(0, 8)}'))`, {
+      timeout: 15_000,
+      what: `chat ${id.slice(0, 4)}'s drawer`,
+    });
+
     await ctx.waitPrompt(15000);
 
     for (let index = 0; index < 3; index++) {
-      await ctx.type(`line ${index} of ${id.slice(0, 4)}\r`);
-      await ctx.sleep(400);
+      const line = `line ${index} of ${id.slice(0, 4)}`;
+
+      await ctx.type(`${line}\r`);
+
+      // answered: the fake's ✻ Done under its answer, which it draws once idle again (a line typed sooner is lost)
+      await ctx.waitFor(
+        `(rows => rows.findLastIndex(row => row.includes('✻ Done in')) > rows.findLastIndex(row => row.includes('echo "${line}"')) && rows.some(row => row.includes('echo "${line}"')))(window.peix.screen(0))`,
+        { what: `${line}, answered` },
+      );
     }
+
+    await settled(id);
   }
 
-  await ctx.sleep(1200);
   await ctx.settle();
 
   // per frame: which row holds the screen's last words, for 1.5 s from the click
