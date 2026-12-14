@@ -181,6 +181,10 @@
   width: 13px;
   height: 13px;
 }
+#sbar .seg.mute s {
+  text-decoration: none;
+  font-weight: 500;
+} /* the other quiets that hold (2026-12-14): counted, named in the tooltip */
 /* A lane's head folds its lane (2026-10-11, later; laneShut): the whole head a toggle, a chevron at its end turned
      down while open, the head dimmed while folded; the count stays, so a folded lane still says how much is in it. */
 .gsep.lane[data-lane] {

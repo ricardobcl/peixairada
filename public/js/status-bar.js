@@ -602,28 +602,52 @@ setInterval(() => {
   if (Math.random() < (lane.classList.contains('rest') ? 0.5 : 0.35)) blurp();
 }, 2600);
 
-// A mute shows (2026-11-01, round XIX's S7; an inhibit must be unmistakable, as the FAA has it): notifications off is a
-// mark on the bar and a slash through the menu bar's fish, and a click turns them on. It says how long past the first
-// hour and nods once as each hour turns, so one left on by accident gets noticed.
-function muteSeg() {
+// A mute shows (2026-11-01, round XIX's S7; an inhibit must be unmistakable, as the FAA has it), and every quiet with it
+// (2026-12-14, the proposal's quiet): one chip, right after the questions, for whatever keeps the board from calling you
+// — notifications off (a slash through the menu bar's fish too), gone fishing (its sign stays in the lane), Focus —,
+// the strongest named, the others counted and in its tooltip. A click ends the one it names, as each ends anywhere.
+// Notifications off says how long past the first hour and nods once as each hour turns, so one left on by accident
+// gets noticed.
+const QUIET = {
+  notify: hours => ({
+    said: `notifications off${hours ? ` · ${hours}h` : ''}`,
+    tip: `Notifications are off${hours ? ` for ${hours} h` : ''}: chats still count here, no banner comes`,
+    end: 'to turn them on',
+  }),
+  fishing: () => ({
+    said: `quiet till ${hhmm(fishing.until)}`,
+    tip: `Gone fishing till ${hhmm(fishing.until)}: questions still ring, the rest waits and arrives as one`,
+    end: 'to come back now',
+  }),
+  focus: () => ({
+    said: 'Focus: pinned only',
+    tip: 'Focus: only the chats you pinned call you, the others quiet but for their questions',
+    end: 'for every chat · ⌥⌘U',
+  }),
+};
+
+function quietSeg() {
   if (state.notifications) {
     if (prefs.mutedAt) {
       delete prefs.mutedAt;
       savePrefs();
     }
 
-    muteSeg.h = 0;
-    return [];
-  }
-
-  if (!prefs.mutedAt) {
+    quietSeg.h = 0;
+  } else if (!prefs.mutedAt) {
     prefs.mutedAt = Date.now();
     savePrefs();
   }
 
-  const hours = Math.floor((Date.now() - prefs.mutedAt) / 3600e3);
+  const hours = state.notifications ? 0 : Math.floor((Date.now() - prefs.mutedAt) / 3600e3);
 
-  if (hours > (muteSeg.h ?? hours) && !REDUCED.matches) {
+  const whys = /** @type {(keyof typeof QUIET)[]} */ (
+    [!state.notifications && 'notify', fishing.until && 'fishing', prioFocus() && 'focus'].filter(Boolean)
+  );
+
+  if (!whys.length) return [];
+
+  if (!state.notifications && hours > (quietSeg.h ?? hours) && !REDUCED.matches) {
     requestAnimationFrame(() => {
       noteMotion(null, 'mute:remind', hours);
 
@@ -634,9 +658,13 @@ function muteSeg() {
     });
   }
 
-  muteSeg.h = hours;
+  if (!state.notifications) quietSeg.h = hours;
+  const [first, ...more] = whys.map(why => QUIET[why](hours));
+
+  const tip = `${first.tip} — click ${first.end}${more.map(one => `. Also ${one.tip.charAt(0).toLowerCase()}${one.tip.slice(1)}`).join('')}`;
+
   return [
-    `<button class="seg mute" title="Notifications are off${hours ? ` for ${hours} h` : ''}: chats still count here, no banner comes. Click to turn them on">${ICON.bellOff}muted${hours ? ` · ${hours}h` : ''}</button>`,
+    `<button class="seg mute" data-quiet="${whys[0]}" title="${esc(tip)}">${ICON.bellOff}<span>${esc(first.said)}</span>${more.length ? `<s>+${more.length}</s>` : ''}</button>`,
   ];
 }
 
@@ -673,7 +701,7 @@ function renderBar() {
           `<button class="seg ask" title="Chats waiting on your answer${askWait ? `, the longest ${askWait}` : ''} — a click opens the next one, longest wait first"><em>${rn('asking', ask)} asking${askWait ? ` · ${askWait}` : ''}</em></button>`,
         ]
       : []),
-    ...muteSeg(),
+    ...quietSeg(),
     chatSeg(), // the chat (2026-10-17)
   ];
 
@@ -853,10 +881,16 @@ $('#sbar').addEventListener('click', event => {
     return;
   }
 
-  if (event.target.closest('.seg.mute')) {
-    setNotify(true);
+  const quiet = event.target.closest('.seg.mute');
+
+  if (quiet) {
+    const why = quiet.dataset.quiet;
+
+    if (why === 'notify') setNotify(true);
+    else if (why === 'fishing') backFromFishing();
+    else if (why === 'focus') setFilter(null);
     return;
-  }
+  } // the quiet it names ends (2026-12-14), as it ends anywhere
 
   if (event.target.closest('.seg.ask')) {
     nextAsking();

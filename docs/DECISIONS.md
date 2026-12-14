@@ -425,7 +425,7 @@ the repo.
 - (2026-10-11) The accent colour means the board is calling you. Tabs and halves wear the chat's colour, never the
   accent.
 - (2026-10-11) The status bar shows only what may want you: what waits on you on its left, the machine on its right
-  (2026-12-14). Its clock is 24-hour whatever the locale.
+  (2026-12-14), any quiet (notifications off, fishing, Focus) one chip on the left. Its clock is 24-hour always.
 - (2026-10-11) A search shows matches in folded lanes too. An active filter is always visible.
 - (2026-10-11) Cards show no +n counts. Only the open card and clauding cards get a coloured edge.
 - (2026-10-11) A PR taken off a chat comes back only when the user names it. "Done for good" is per chat.

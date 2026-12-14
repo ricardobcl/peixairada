@@ -39,8 +39,9 @@ setup file, and how the pictures are made.
   click opens them one after another, longest wait first. Back after a while, a line over the fish says what changed
   while you were out.
 - 🎣 **Gone fishing** — a quiet you choose, from the status bar's right-click or the launcher: questions still ring, the
-  rest waits 25 minutes and arrives as one. Red on the status bar only ever means a chat is asking you, and with
-  notifications off a mark says so. Settings › Appearance has a trial for the fish's lane: your day as its seabed.
+  rest waits 25 minutes and arrives as one. Red on the status bar only ever means a chat is asking you; while you
+  fish, a chip beside it says till when, as it does for notifications off and Focus, and a click on it ends the quiet
+  it names. Settings › Appearance has a trial for the fish's lane: your day as its seabed.
 - 📌 **Pinned** — the pin under the pointer on a card, beside its moon and ✓, puts the chat in a section above every
   lane, in your order, and nothing moves it but you: a reply, a word or a PR coming round leaves each card in its place,
   its edge still saying what it does, the section's head counting who asks and who is clauding. With nothing pinned
@@ -123,8 +124,8 @@ setup file, and how the pictures are made.
   its newest event; a pixel fish in the status bar swims faster the more agents are at work, and the fish atop the rail
   floats belly-up while the board has lost its server. In the app the trackpad bumps as a divider snaps; sounds, if you switch them
   on. All of it stills under the system's *reduce motion*.
-- 📊 **A status bar** — along the window's foot. On the left what waits on you: what asks you, notifications off, the
-  chat (if you have one); then the people on the PRs of the chats in view (GitHub's mark unfolds their faces; a face
+- 📊 **A status bar** — along the window's foot. On the left what waits on you: what asks you, the quiet you are in —
+  notifications off, gone fishing or Focus, one chip whose click ends it —, the chat (if you have one); then the people on the PRs of the chats in view (GitHub's mark unfolds their faces; a face
   narrows the list to that person's chats, and again lets go) and the fish's lane. On the right the machine: a repo
   being cloned, the board's own update, loops held back, CPU and memory, your plan's limits as one glyph (the session a
   pie inside the ring of the fullest other window — the week, a spend cap) — or, on a plan with a model's own week
