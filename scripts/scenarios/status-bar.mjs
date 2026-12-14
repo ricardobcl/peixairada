@@ -4,7 +4,8 @@
 // and the list bar's. What this
 // checks: it is under the board, once the board has arrived; the plan usage is its meters (a plan with a model's own
 // week, 2026-12-03; the glyph else) and a click shows its panel, the keys in it, Esc putting it away, the launcher's Plan usage opening it too; the rail's fish says the connection and opens the
-// About box; CPU and memory are in it from the start and the settings add Claude's memory, asked of the server.
+// About box; CPU and memory are in it from the start and the settings add Claude's memory, asked of the server; CPU and
+// memory are quiet — tag and pie, the figure from 80 % up and under the pointer.
 // Keeping the Mac awake is keep-awake.mjs's.
 export const meta = { server: true, fixture: 'auto' };
 
@@ -238,6 +239,81 @@ export default async function (ctx) {
   );
 
   await ctx.evaluate(`document.querySelector('#settings').close()`);
+
+  // quiet meters (2026-12-14): CPU's and memory's tag and pie, the figure only from 80 % up and under the pointer — the
+  // server's numbers stood in for from here, so they hold still
+  await ctx.evaluate(
+    `(() => { window.__stats = { cpu: 23, mem: { used: 76, total: 100 } }; const real = window.fetch; window.fetch = (u, o) => String(u).includes('/api/stats') ? Promise.resolve(new Response(JSON.stringify(window.__stats), { status: 200, headers: { 'content-type': 'application/json' } })) : real(u, o); })()`,
+  );
+
+  const figures = () =>
+    ctx
+      .evaluate(
+        `JSON.stringify([...document.querySelectorAll('#sbRight .m')].filter(m => /^(CPU|RAM)/.test(m.firstChild.textContent)).map(m => [m.firstChild.textContent, getComputedStyle(m.querySelector('b')).display === 'none' ? null : m.querySelector('b').textContent]))`,
+      )
+      .then(JSON.parse);
+
+  await ctx.waitFor(
+    `document.querySelectorAll('#sbRight .m.q').length === 2 && [...document.querySelectorAll('#sbRight .m.q b')].map(b => b.textContent).join() === '23%,76%'`,
+    { what: 'two quiet meters', timeout: 8000 },
+  );
+
+  await ctx.settle();
+  out.quiet = await figures();
+
+  ctx.assert.deepEqual(
+    out.quiet,
+    [
+      ['CPU', null],
+      ['RAM', null],
+    ],
+    'tag and pie, no figure, under 80 %',
+  );
+
+  const at = await ctx
+    .evaluate(
+      `JSON.stringify((r => ({ x: r.left + r.width / 2, y: r.top + r.height / 2 }))([...document.querySelectorAll('#sbRight .m')].find(m => m.firstChild.textContent === 'CPU').getBoundingClientRect()))`,
+    )
+    .then(JSON.parse);
+
+  await ctx.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: at.x, y: at.y });
+  await ctx.waitFor(`!!document.querySelector('#sbRight .m.q:hover')`, { what: 'the pointer on CPU' });
+
+  ctx.assert.deepEqual(
+    await figures(),
+    [
+      ['CPU', '23%'],
+      ['RAM', null],
+    ],
+    'its figure under the pointer',
+  );
+
+  await ctx.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 5, y: 5 });
+  await ctx.evaluate(`window.__stats = { cpu: 85, mem: { used: 76, total: 100 } }`);
+
+  await ctx.waitFor(`document.querySelectorAll('#sbRight .m.q').length === 1`, {
+    what: 'CPU past 80 %',
+    timeout: 8000,
+  });
+
+  await ctx.settle();
+
+  ctx.assert.deepEqual(
+    await figures(),
+    [
+      ['CPU', '85%'],
+      ['RAM', null],
+    ],
+    'from 80 % its figure shows',
+  );
+
+  await ctx.shot('4-meters', {
+    ...(await ctx
+      .evaluate(
+        `JSON.stringify((r => ({ x: r.right - 800, y: r.top - 10, width: 800, height: r.height + 20 }))(document.querySelector('#sbar').getBoundingClientRect()))`,
+      )
+      .then(JSON.parse)),
+  });
 
   // the Mac kept awake says so here too (its three: keep-awake.mjs), and one of them lets it sleep
   await ctx.server.api('api/awake', {

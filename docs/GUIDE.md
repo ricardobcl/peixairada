@@ -128,7 +128,8 @@ setup file, and how the pictures are made.
 - 📊 **A status bar** — along the window's foot. On the left what waits on you: what asks you, the quiet you are in —
   notifications off, gone fishing or Focus, one chip whose click ends it —, the chat (if you have one); then the people on the PRs of the chats in view (GitHub's mark unfolds their faces; a face
   narrows the list to that person's chats, and again lets go) and the fish's lane. On the right the machine: a repo
-  being cloned, the board's own update, loops held back, CPU and memory, your plan's limits as one glyph (the session a
+  being cloned, the board's own update, loops held back, CPU and memory (a tag and a pie, the figure from 80 % up
+  and under the pointer), your plan's limits as one glyph (the session a
   pie inside the ring of the fullest other window — the week, a spend cap) — or, on a plan with a model's own week
   (Max, Fable's), a meter each: 5H, W, F —, keeping the Mac awake — one cup whose word says which
   of three holds and whose click picks one: sleeps as usual, awake while the board runs, or awake with the lid closed

@@ -614,6 +614,10 @@ main:is(.space, .skills, .loops) ~ #sbar #sbPeople {
   color: var(--ink);
   font-weight: 650;
 }
+/* a quiet meter (sbMeter): its figure under the pointer only, below QUIET_FROM */
+#sbar .m.q:not(:hover) b {
+  display: none;
+}
 /* a meter is a pie (2026-10-11, later; a 40 px bar before): what is spent in its colour, from twelve o'clock, on the
      track — the label, the pie, the percent, as concise as the menu bar's own */
 #sbar .m i {
