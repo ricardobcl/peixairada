@@ -4,8 +4,13 @@
 // ＋ while its list is up shuts it; a row opens its kind as its key does (the timeline: a tab beside the chat, the
 // column split), and split, the header has no ＋ (the strips add tabs). In the app the list adds the editor, the PR and
 // a web page.
+import { userInfo } from 'node:os';
+import { basename } from 'node:path';
+
 export const meta = { server: true, fixture: 'auto' };
 
+// a tab is the login shell, as the server reads it (LOGIN_SHELL): zsh on a Mac as it comes, bash for a runner's account
+const LOGIN = basename(userInfo().shell || 'zsh');
 const rows = `[...document.querySelectorAll('#ctxm > *')].map(el => el.matches('hr') ? '—' : el.matches('.chd') ? '# ' + el.textContent : el.querySelector('.cx').textContent + ' ' + (el.querySelector('.ckk')?.textContent || ''))`;
 
 export default async function (ctx) {
@@ -27,12 +32,12 @@ export default async function (ctx) {
     out.browser,
     [
       '# A new tab',
-      'A zsh ⌥⌘T',
+      `A ${LOGIN} ⌥⌘T`,
       'Changes ⌥⌘D',
       'Timeline ⌥⌘J',
       '—',
-      'A zsh in a new pane beside ⌘D',
-      'A zsh in a new pane below ⇧⌘D',
+      `A ${LOGIN} in a new pane beside ⌘D`,
+      `A ${LOGIN} in a new pane below ⇧⌘D`,
     ],
     'in a browser: the kinds a browser has, each with its key',
   );
@@ -47,7 +52,7 @@ export default async function (ctx) {
   // ↑ ↓ walk it, as every menu of the board
   const focused = () => ctx.evaluate(`document.activeElement.querySelector('.cx')?.textContent`);
 
-  ctx.assert.equal(await focused(), 'A zsh', 'the first row has the keys');
+  ctx.assert.equal(await focused(), `A ${LOGIN}`, 'the first row has the keys');
 
   await ctx.send('Input.dispatchKeyEvent', {
     type: 'keyDown',

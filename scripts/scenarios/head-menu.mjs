@@ -3,7 +3,13 @@
 // right-aligned, with the buttons' own ids, in three groups whose rows say what a click does (2026-12-14), ↑ ↓ walking
 // them; its tooltip says what is in it; a toggle leaves it up with its new state; Esc, a click elsewhere and an action
 // close it; a hotkey is not swallowed by it.
+import { userInfo } from 'node:os';
+import { basename } from 'node:path';
+
 export const meta = { server: true, fixture: 'auto' };
+
+// a tab is the login shell, as the server reads it (LOGIN_SHELL): zsh on a Mac as it comes, bash for a runner's account
+const LOGIN = basename(userInfo().shell || 'zsh');
 
 export default async function (ctx) {
   const [two] = ctx.fixture.chats;
@@ -90,7 +96,7 @@ export default async function (ctx) {
     out.menu.words.slice(0, 13),
     [
       'Claude here⌥⌘C',
-      'A zsh⌥⌘T',
+      `A ${LOGIN}⌥⌘T`,
       'Changes⌥⌘D',
       'Timeline⌥⌘J',
       'VS Code Web⌥⌘E',
@@ -108,7 +114,7 @@ export default async function (ctx) {
 
   ctx.assert.match(
     out.menu.tip,
-    /^This chat’s menu: open its Claude, a zsh, the changes/,
+    new RegExp(`^This chat’s menu: open its Claude, a ${LOGIN}, the changes`),
     'its tooltip says what is in it',
   );
 
