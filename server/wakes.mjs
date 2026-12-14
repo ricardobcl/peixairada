@@ -184,17 +184,19 @@ export function nextWake(session, now = Date.now()) {
 }
 
 /** The poll's half: a wake-up of a claude gone goes with it, one past its grace goes — a recurring one to its next time,
- *  till it expires. True when any changed. */
+ *  till it expires. True when any changed. Gone is seen and gone, as for tasks (pruneTasks): a chat whose registry entry
+ *  is not read yet keeps its wake-ups, not shown (nextWake), till one is. */
 export function pruneWakes(session, now = Date.now()) {
   if (!session.wakes?.size) return false;
 
   const sizeBefore = session.wakes.size;
   const born = Number(session.live?.startedAt) || 0;
+  const gone = !session.alive && !!session.live;
 
   let moved = false;
 
   for (const [key, wake] of session.wakes) {
-    if (!session.alive || wake.from < born) {
+    if (gone || wake.from < born) {
       session.wakes.delete(key);
       continue;
     }

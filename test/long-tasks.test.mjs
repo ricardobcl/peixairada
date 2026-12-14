@@ -156,6 +156,24 @@ test('a command nobody holds goes, in silence when it was never shown; one with 
   leave(gone);
 });
 
+test("a chat's tasks wait for its claude to be seen, and go once it is seen gone", () => {
+  // the registry entry not read yet (its folder's watch waits 100 ms; the transcript is read at once)
+  const unseen = indexFile(write('unseen', started('unseenrun', 60_000, output('unseenrun'))));
+
+  assert.equal(unseen.alive, false);
+  assert.equal(pruneTasks(unseen), false, 'no claude seen yet: no verdict');
+  assert.deepEqual(ids(unseen), [], 'and none shown meanwhile');
+
+  unseen.alive = true;
+  unseen.live = { pid: process.pid, startedAt: Date.now() - 8 * HOUR, status: 'idle' };
+  assert.deepEqual(ids(unseen), ['unseenrun'], 'its claude read: running');
+
+  unseen.alive = false;
+  assert.equal(pruneTasks(unseen), true, 'seen and gone: the tasks with it');
+  assert.equal(unseen.tasks.size, 0);
+  leave(unseen);
+});
+
 test('the registry says shell and the tail names no task: the chat is read whole, once', async () => {
   const padding = Array.from({ length: 20 }, (_, index) => ({
     type: 'system',

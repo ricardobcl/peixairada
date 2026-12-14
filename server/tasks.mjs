@@ -254,15 +254,19 @@ export function runningTasks(session) {
 
 /** The pruning: a dead claude takes its tasks with it, an expired one goes — one overdue only once lsof has had its look,
  *  which a line read anew (the boot, a chat read whole) has not: till then it is kept, and not shown (runningTasks). True
- *  when any went. */
+ *  when any went. Dead is a claude seen and gone (`live`), never one not seen yet (2026-12-14): a transcript is read as
+ *  it is written and the registry entry that makes its chat live once the sessions folder has been still for 100 ms, so
+ *  a poll in between let a live chat's monitors go for good. Kept meanwhile, and not shown; a claude that starts after
+ *  them ends them (taskDead). */
 export function pruneTasks(session) {
   if (!session.tasks?.size) return false;
 
   const before = session.tasks.size;
   const now = Date.now();
+  const gone = !session.alive && !!session.live;
 
   for (const [id, task] of session.tasks) {
-    if (!session.alive || taskDead(session, task, now) || (taskOverdue(task, now) && (!task.out || task.askedAt))) {
+    if (gone || taskDead(session, task, now) || (taskOverdue(task, now) && (!task.out || task.askedAt))) {
       letTaskGo(session, id);
     }
   }

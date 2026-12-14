@@ -203,6 +203,24 @@ test('ScheduleWakeup: a wake-up at its time, until it fires, is stopped or its g
   fold(s3, result('sw', 'Scheduled.', 1, { scheduledFor: Date.now() - 60_000 }));
   assert.equal(pruneWakes(s3, Date.now() + 10 * 60_000), true);
   assert.equal(s3.wakes.size, 0);
+
+  // a chat whose registry entry is not read yet keeps its wake-up, not shown; one whose claude is seen and gone, not
+  const s4 = live('w2d');
+
+  fold(s4, call('sw', 'ScheduleWakeup', { delaySeconds: 1200, prompt: 'p', reason: 'r' }, 0));
+  fold(s4, result('sw', 'Scheduled.', 1, { scheduledFor: Date.now() + 20 * 60_000 }));
+  s4.alive = false;
+  const seen = s4.live;
+
+  s4.live = undefined;
+  assert.equal(pruneWakes(s4), false, 'no claude seen yet: no verdict');
+  assert.equal(summary(s4).wake, null, 'and none shown meanwhile');
+  s4.alive = true;
+  s4.live = seen;
+  assert.ok(summary(s4).wake, 'its claude read: there');
+  s4.alive = false;
+  assert.equal(pruneWakes(s4), true, 'seen and gone: the wake-up with it');
+  assert.equal(s4.wakes.size, 0);
 });
 
 test("CronCreate: a job's next run, moved on as it fires, gone with CronDelete", () => {
