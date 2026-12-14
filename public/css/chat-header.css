@@ -130,7 +130,6 @@
      place — since 2026-10-11 (late night) the room the header's black fades in (--hfade-w, below), less 8 px a side. */
 .shead {
   --hfade-w: 24px;
-  --hfade-in: calc(var(--hfade-w) - 8px);
   --rink: var(--ink);
   --hd-ink: var(--ink);
   --hd-muted: var(--muted);

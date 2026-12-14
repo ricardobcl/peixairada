@@ -905,8 +905,7 @@ window.peixFill = (on, notch) => {
   state.fill = !!on;
   state.notch = on && notch && notch.top > 0 ? notch : null;
   layoutNotch();
-  fitHeadPrs();
-  paintHeadSplit(); // renderHead's order: the chips fold for the new geometry
+  fitHeadPrs(); // renderHead's order: the chips fold for the new geometry
   if (on && !was && heard) fillHint();
   else if (!on) $('#fillHint')?.remove();
 };

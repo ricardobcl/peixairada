@@ -137,12 +137,24 @@ const INK_MIN = 4.6;
 const TINT_SHARE = 0.12; // a ground's chroma: this share of the colour picked's…
 const TINT_MAX = 0.024; // …and at most this, in OKLCH
 
-/** What a ground is in each half, and the inks fitted to them; the rows' inks, lifted again (inset.css's). */
+/** What a ground is in each half, and the inks fitted to them. */
 const GROUNDS = ['bg', 'panel', 'user-bg', 'frame', 'crust', 'bar', 'line', 'code-bg'];
 const STATES = ['pr-open', 'pr-merged', 'pr-closed', 'pr-draft', 'tk-todo', 'tk-doing', 'tk-done'];
 const HL = ['hl-com', 'hl-key', 'hl-str', 'hl-num', 'hl-fn', 'hl-cls', 'hl-var', 'hl-meta'];
-const RAISED = ['muted', 'needs', 'watch', 'idle', 'you', 'working-ink', ...STATES];
-const INKS = [...RAISED, 'accent', 'code-ink', 'vscode', ...HL];
+
+const INKS = [
+  'muted',
+  'needs',
+  'watch',
+  'idle',
+  'you',
+  'working-ink',
+  ...STATES,
+  'accent',
+  'code-ink',
+  'vscode',
+  ...HL,
+];
 
 const rgbOf = hex => {
   const packed = parseInt(hex.slice(1), 16);
@@ -291,29 +303,6 @@ function halfWith(colors, dark) {
   return { ...half, ...Object.fromEntries(INKS.map(token => [token, fitInk(half[token], on(token), dark)])) };
 }
 
-/** A row's inks on a ground a step towards the ink from `side` (the dark half's raised row): fitted again, though no rule paints that ground since the fold */
-const raisedOn = (half, side) => {
-  const step = mixOf(rgbOf(half.ink), side, 0.06);
-
-  return Object.fromEntries(
-    RAISED.map(token => [
-      token,
-      fitInk(
-        half[token],
-        [
-          step,
-          ...(STATES.includes(token)
-            ? [{ tint: 0.12, over: step }]
-            : token === 'needs'
-              ? [{ tint: 0.09, over: step }]
-              : []),
-        ],
-        true,
-      ),
-    ]),
-  );
-};
-
 const declsOf = tokens =>
   Object.entries(tokens)
     .map(([token, value]) => `--${token}: ${value};`)
@@ -328,9 +317,8 @@ const primaryOf = accent => {
   return fitInk(hexOf(fromOklch(0.58, chroma, hue)), [[255, 255, 255]], false);
 };
 
-/** The sheet for your colours: each half's palette over tokens.css's, the dark half on the dark frame too, the rows'
- *  inks lifted; what derives from the palette follows it there (tokens.css). Yours or none, the accent's fill for
- *  white text, fitted. */
+/** The sheet for your colours: each half's palette over tokens.css's, the dark half on the dark frame too; what
+ *  derives from the palette follows it there (tokens.css). Yours or none, the accent's fill for white text, fitted. */
 function colorsCss(colors) {
   const yours = !!(colors.accent || colors.ground);
   const [dark, light] = [true, false].map(isDark => (yours ? halfWith(colors, isDark) : paletteOf(isDark)));
@@ -350,11 +338,9 @@ function colorsCss(colors) {
 
   return [
     `${at('dark')} { ${palette(dark)} }`,
-    `${at('dark', ' #sessions')} { ${declsOf(raisedOn(dark, rgbOf(dark.frame)))} }`,
     `${at('light')} { ${palette(light)} }`,
     `${at('light', framed)} { --frame: ${dark.bg}; }`,
     `${at('light', `${framed} :is(#sessions, #sbar, #rail)`)} { ${palette(dark)} --side: var(--bg); --bar: var(--bg); }`,
-    `${at('light', `${framed} #sessions`)} { ${declsOf(raisedOn(dark, rgbOf(dark.bg)))} }`,
     ...fills,
   ].join('\n');
 }

@@ -395,16 +395,8 @@ function agDraw(box, items, soft) {
   return made;
 }
 
-/** The chip, the lights and the rows of one card, as its plan says. True when a row was made. */
+/** The chip and the rows of one card, as its plan says. True when a row was made. */
 function agPaint(card, session, plan, soft) {
-  const count = Math.min(5, session.agents || 0);
-  const lights = count ? String(count) : '';
-
-  if (card.style.getPropertyValue('--lights') !== lights) {
-    if (count) card.style.setProperty('--lights', lights);
-    else card.style.removeProperty('--lights');
-  }
-
   const chip = card.querySelector('.trow .chip.agents');
 
   if (chip) {
@@ -425,7 +417,7 @@ function agPaint(card, session, plan, soft) {
     if (chip.hidden === show) chip.hidden = !show;
     chip.classList.toggle('bad', plan.fails > 0);
     chip.classList.toggle('on', !plan.folded);
-    const tip = `Sub-agents at work: the chat stays clauding until they are done, and the card runs a light for each. Click to ${plan.folded ? 'show' : 'fold'} them`;
+    const tip = `Sub-agents at work: the chat stays clauding until they are done. Click to ${plan.folded ? 'show' : 'fold'} them`;
 
     if (chip.title !== tip) {
       chip.title = tip;

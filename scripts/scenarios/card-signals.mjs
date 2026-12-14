@@ -2,8 +2,8 @@
 // at work, and a question waiting on you — which is the registry's word, `status: "waiting"`, since the transcript
 // only hears of a question with its answer and never of a permission prompt (2026-09-22). Each is a chat in the fixture with a live pid (a `sleep` of its own —
 // the server only asks whether the pid is there), and what is checked is the server's word (tasks, ask, agents)
-// and the card the page builds from it: the classes that drive its state glyph (and a question's ring), how many
-// lights it carries, the chips and the question line. Since 2026-12-13 (Graphite, the board's look) a row at work has
+// and the card the page builds from it: the classes that drive its state glyph (and a question's ring), the chips and
+// the question line. Since 2026-12-13 (Graphite, the board's look) a row at work has
 // no ring: its glyph turns, phased to the document clock as the ring was; a monitor keeps its light round the row.
 import { spawn } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
@@ -22,7 +22,6 @@ const cards = ctx =>
   ctx.evaluate(`[...document.querySelectorAll('#slist .card')].map(c => ({
   title: c.querySelector('.title')?.textContent || '',
   cls: [...c.classList].filter(x => ['working', 'watching', 'asking', 'idle', 'needs-input'].includes(x)).sort(),
-  lights: c.style.getPropertyValue('--lights') || '',
   chips: [...c.querySelectorAll('.trow .chip')].map(x => x.textContent.trim()),
   state: c.querySelector('.state')?.textContent.trim() || '',
   active: c.classList.contains('active'),
@@ -276,8 +275,7 @@ export default async function (ctx) {
     await ctx.evaluate(`delete document.documentElement.dataset.theme`);
     const card = title => out.cards.find(entry => entry.title === title);
 
-    ctx.assert.deepEqual(card('Normal work').cls, ['working'], 'plain work: the clauding ring, nothing else');
-    ctx.assert.equal(card('Normal work').lights, '', '…one light (the default)');
+    ctx.assert.deepEqual(card('Normal work').cls, ['working'], 'plain work: the clauding glyph, nothing else');
 
     // a row at work says it by its glyph alone (2026-12-13; a ring round it before): no light, no line round it
     ctx.assert.deepEqual(
@@ -302,7 +300,6 @@ export default async function (ctx) {
 
     ctx.assert.equal(card('Watching CI').light, 'ring 6s', '…a light going round the row, a lap in 6 s');
 
-    ctx.assert.equal(card('Three agents out').lights, '3', 'one light per sub-agent');
     ctx.assert.deepEqual(card('Three agents out').chips, ['3 agents']);
     ctx.assert.deepEqual(card('Waiting on you').cls, ['asking', 'needs-input'], 'the question stops the card');
     ctx.assert.deepEqual(card('Blocked on a prompt').cls, ['asking', 'needs-input'], 'and so does a permission prompt');
@@ -710,8 +707,7 @@ export default async function (ctx) {
       ctx
         .evaluate(
           `JSON.stringify((c => ({ anim: getComputedStyle(c.querySelector('.trow'), '::before').animationName,
-      ring: getComputedStyle(c.querySelector(':scope > .rg')).display,
-      lights: c.style.getPropertyValue('--lights') || '1' }))([...document.querySelectorAll('#slist > .card')].find(c => c.querySelector('.title')?.textContent === ${JSON.stringify(title)})))`,
+      ring: getComputedStyle(c.querySelector(':scope > .rg')).display }))([...document.querySelectorAll('#slist > .card')].find(c => c.querySelector('.title')?.textContent === ${JSON.stringify(title)})))`,
         )
         .then(JSON.parse);
 
@@ -723,7 +719,6 @@ export default async function (ctx) {
       `its glyph turning, no ring: ${JSON.stringify(out.ring)}`,
     );
 
-    ctx.assert.equal((await look('Three agents out')).lights, '3', 'a light per agent');
     return out;
   } finally {
     for (const child of [...sleeps, holder]) {

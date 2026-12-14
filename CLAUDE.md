@@ -191,9 +191,8 @@ node scripts/team-probe.mjs [min]   # a teammate's kind wrong in Space: the spaw
   so the clock never changes a card's html. `dayOf(ts)` is the one way to write a day.
 * **Counts are plain text in `.rn[data-rk]`** (`rn(key, count)`), so `setHtml` compares the same strings while a
   count rolls.
-* **The live line is a slot filled after render** (`fillLive`), so a tool call keeps the card's node. Agent rows and
-  `--lights` are also out of the markup; a new node is filled before `drawCards` measures (`agFresh`).
-  → `agent-rows.mjs`
+* **The live line is a slot filled after render** (`fillLive`), so a tool call keeps the card's node. Agent rows are
+  too; a new node is filled before `drawCards` measures (`agFresh`). → `agent-rows.mjs`
 * **Card size and parts are CSS only.** `cardHtml` writes every part; `#sessions[data-cards]` and `[data-hide]`
   (`CARD_PART`) hide them, so changing them re-renders nothing. → `card-sizes.mjs`, `card-parts.mjs`
 * **The list reads its geometry once a frame** (`listChanged()` → `listGeom()` → `drawEdges(g)`, `drawTimeline(g)`).
@@ -244,9 +243,8 @@ node scripts/team-probe.mjs [min]   # a teammate's kind wrong in Space: the spaw
 * **The appearance is `<html data-theme>`, set before first paint, never `prefers-color-scheme`.** Each half's
   palette is tokens.css's, fitted to 4.5:1; the dark half's also paints the dark frame. → `appearance.mjs`,
   `dark-frame.mjs`, `inks.test.mjs`
-* **Never transition an inherited registered property**: every element below it is restyled each frame. The chat's
-  colour eases through non-inheriting copies (`--hbg-eased`…); a new surface in that colour reads one and joins the
-  `:where(.shead)` rule. `--repo` stays unregistered.
+* **Never transition an inherited registered property**: every element below it is restyled each frame. `--repo`
+  stays unregistered.
 * **Accessibility is kept by rule.** What colour or motion says, hidden words say too (`.vh`). **A new small-text
   colour gets its contrast checked.** A done card dims by `filter: saturate`, never `opacity`.
 * **`small-print.css` holds the shared lists**: tabular figures, the one `:focus-visible` ring,

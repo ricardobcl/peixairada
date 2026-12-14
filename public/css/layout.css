@@ -11,46 +11,6 @@ main {
   min-height: 0;
   min-width: 0;
 }
-/* The chat's colour eases from one chat to the next (2026-09-27, night): a switch of chat slides the header from one
-     project's colour to the other's over 250 ms rather than cutting. The ink (--rink) still cuts: a grey half-way
-     between white and black reads on neither. tintChat sets the colours — the header's ground and its two veils
-     (--hbg, --hveil, --hveil2 on #chat), plain properties.
-     The ease is the surfaces' own (2026-10-13): each that draws one eases a registered copy that is not inherited
-     (--hbg-eased …). Registered and inherited on #chat and main, as they were, every
-     element under them was restyled on every frame of the ease — the whole board for a quarter of a second at each
-     switch, and in WebKit a walk of every layer after each: a clauding chat took 450–600 ms to open, 220–275 without
-     it. A new surface in the chat's colour reads --hbg-eased and joins the rule below. --repo itself cannot be
-     registered: its fallback to --nocolor is what a colourless card relies on. */
-@property --hbg-eased {
-  syntax: '<color>';
-  inherits: false;
-  initial-value: transparent;
-}
-@property --hveil-eased {
-  syntax: '<color>';
-  inherits: false;
-  initial-value: transparent;
-}
-@property --hveil2-eased {
-  syntax: '<color>';
-  inherits: false;
-  initial-value: transparent;
-}
-#chat {
-  --hbg: var(--nocolor);
-}
-:where(.shead) {
-  --hbg-eased: var(--hbg);
-  transition: --hbg-eased 0.25s;
-} /* :where — the header's own list below wins */
-.shead {
-  --hveil-eased: var(--hveil);
-  --hveil2-eased: var(--hveil2);
-  transition:
-    --hbg-eased 0.25s,
-    --hveil-eased 0.25s,
-    --hveil2-eased 0.25s;
-}
 /* 300 px at the narrowest (260 until the head became one row: below 300 the project's name had no room left) */
 #sessions {
   width: 380px;

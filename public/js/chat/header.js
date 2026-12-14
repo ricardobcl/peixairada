@@ -392,7 +392,6 @@ function renderHead(session) {
     if (mxt.a && !mxt.a.isConnected) mxtHide();
     layoutNotch();
     fitHeadPrs();
-    paintHeadSplit();
     postChat(session);
 
     if (menu.open) {
@@ -872,31 +871,6 @@ function floatH() {
 new ResizeObserver(floatH).observe($('#shead'));
 new ResizeObserver(floatH).observe($('#prlist'));
 new ResizeObserver(floatH).observe($('#rival'));
-
-/** Where the header's black starts (after the project's name, at the separator's right edge) and how far down it goes
- *  (the first row: the details under it keep the header's ground) — read once the row is laid out: after the notch
- *  and the chips' fold. */
-function paintHeadSplit() {
-  const head = $('#shead');
-  const sep = head.querySelector('h2 .sep');
-
-  if (!sep) {
-    head.style.removeProperty('--hsplit');
-    head.style.removeProperty('--hrow');
-    return;
-  } // no chat: no project to keep in colour
-
-  const hr = head.getBoundingClientRect();
-  const right = sep.getBoundingClientRect().right;
-  const details = head.querySelector('.details:not([hidden])');
-
-  head.style.setProperty('--hsplit', `${Math.round(right - hr.left)}px`);
-
-  head.style.setProperty(
-    '--hrow',
-    details ? `${Math.round(details.getBoundingClientRect().top - hr.top - 3)}px` : '100%',
-  );
-}
 
 // A PR taken off the chat (2026-10-11): ⌥-click on its chip in the header or its row under it — one the chat only
 // mentioned in passing. The chip or row folds out where it stands, then the server is told (UNLINK_MS: its answer

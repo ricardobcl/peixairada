@@ -158,12 +158,6 @@ export default async function (ctx) {
     ctx.assert.match(rows[0].t, /at work, 9m/, 'its age, and its state in words');
     ctx.assert.equal(await chip(lead.id), '3 agents');
 
-    ctx.assert.equal(
-      await ctx.evaluate(`document.querySelector('${card(lead.id)}').style.getPropertyValue('--lights')`),
-      '3',
-      'a light each',
-    );
-
     ctx.assert.equal(await chip(other.id), undefined, 'a chat with no agents has no chip');
     await ctx.shot('agent-rows-dark');
 

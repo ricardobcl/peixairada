@@ -294,7 +294,6 @@ new ResizeObserver(() => {
   fitHeadPrs.w = width;
   if (state.notch) layoutNotch();
   fitHeadPrs();
-  paintHeadSplit();
   fadeOver();
 }).observe($('#shead'));
 

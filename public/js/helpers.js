@@ -277,9 +277,7 @@ const inkOn = color => {
   return level === null ? 'var(--ink)' : level >= 128 ? '#1c1c1a' : '#ffffff';
 };
 
-// A colour too close to the board's black to be told from it (2026-10-01): the black beside it — the chat header's
-// right of the project (main.darkchat) — turns grey. (The dark theme's ground
-// behind a list of such cards did too, until the ink cards of 2026-10-09 made every card the panel.)
+// A colour too close to the board's black to be told from it (2026-10-01): a tile's border in it turns grey.
 const nearBlack = color => {
   const level = brightness(color);
 
@@ -289,25 +287,15 @@ const nearBlack = color => {
 // A tile's border (2026-10-10): its project's colour, a black one the grey that reads on the ground
 const tileEdge = color => (!color ? 'var(--nocolor)' : nearBlack(color) ? 'var(--tile-grey)' : color);
 
-// The chat pane in a project's colour: --repo for the header and the transcript's wash, --rink for what reads
-// on the header, --hveil and --hveil2 the veils its gradient ends in, across and down (away from the ink: black
-// under white ink, white under dark), .tinted while there is one (CSS cannot ask whether --repo is set).
+// The chat pane in its colour: --repo for what wears it (the header's square, the tabs), --tile-edge a tile's border,
+// .tinted while there is one (CSS cannot ask whether --repo is set).
 const tintChat = color => {
   const chat = $('#chat');
 
   chat.classList.toggle('tinted', !!color);
-  $('#main').classList.toggle('darkchat', nearBlack(color));
   chat.style.setProperty('--tile-edge', tileEdge(color));
-  chat.style.setProperty('--hbg', color || 'var(--nocolor)'); // the header's ground and the transcript's wash, eased
-  if (color) {
-    const ink = inkOn(color);
-    const veil = alpha => (ink === '#ffffff' ? `rgb(0 0 0 / ${alpha})` : `rgb(255 255 255 / ${alpha + 0.08})`);
-
-    chat.style.setProperty('--repo', color);
-    chat.style.setProperty('--rink', ink);
-    chat.style.setProperty('--hveil', veil(0.26));
-    chat.style.setProperty('--hveil2', veil(0.16));
-  } else for (const property of ['--repo', '--rink', '--hveil', '--hveil2']) chat.style.removeProperty(property);
+  if (color) chat.style.setProperty('--repo', color);
+  else chat.style.removeProperty('--repo');
 };
 
 const folderName = cwd => (cwd ? cwd.split('/').filter(Boolean).pop() || cwd : '(no folder)');

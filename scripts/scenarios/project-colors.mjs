@@ -282,8 +282,8 @@ export default async function (ctx) {
     await ctx.cmd('Comma');
     await ctx.waitFor(`!document.querySelector('#settings').open`, { what: 'the settings closed' });
 
-    // 3 · black, picked at the chat header's square: written into the setup, and what was black beside it is grey, in
-    // both themes
+    // 3 · black, picked at the chat header's square: written into the setup, and the open row's square reads in both
+    // themes
     const scheme = dark =>
       ctx.send('Emulation.setEmulatedMedia', {
         features: [{ name: 'prefers-color-scheme', value: dark ? 'dark' : 'light' }],
@@ -293,19 +293,10 @@ export default async function (ctx) {
     const frame = () =>
       ctx
         .evaluate(
-          `JSON.stringify({ dark: document.querySelector('#main').classList.contains('darkchat'),
-      lift: (c => { const p = document.createElement('i'); p.style.color = 'var(--lift)'; c.append(p); const v = getComputedStyle(p).color; p.remove(); return v.replace(/\\bnone\\b/g, '0'); })(document.querySelector('#slist > .card.active')),
+          `JSON.stringify({ lift: (c => { const p = document.createElement('i'); p.style.color = 'var(--lift)'; c.append(p); const v = getComputedStyle(p).color; p.remove(); return v.replace(/\\bnone\\b/g, '0'); })(document.querySelector('#slist > .card.active')),
       square: getComputedStyle(document.querySelector('#slist > .card.active .top .repo'), '::before').backgroundColor.replace(/\\bnone\\b/g, '0') })`,
         )
         .then(JSON.parse);
-
-    out.mid = await frame();
-
-    ctx.assert.equal(
-      out.mid.dark,
-      false,
-      `a colour that is not black is not the black chat: ${JSON.stringify(out.mid)}`,
-    );
 
     // the mark's popover (2026-12-11): All of the project, then any colour
     await ctx.evaluate(`document.querySelector('#shead .sq.pick').click()`);
@@ -319,7 +310,7 @@ export default async function (ctx) {
       `(i => { i.value = '#000000'; i.dispatchEvent(new Event('input', { bubbles: true })); i.dispatchEvent(new Event('change', { bubbles: true })); })(document.querySelector('#colorInput'))`,
     );
 
-    await ctx.waitFor(`document.querySelector('#main').classList.contains('darkchat')`, {
+    await ctx.waitFor(`document.querySelector('#chat').style.getPropertyValue('--repo') === '#000000'`, {
       what: 'the open chat in black',
     });
 
@@ -364,7 +355,9 @@ export default async function (ctx) {
       'the short name kept',
     );
 
-    await ctx.waitFor(`!document.querySelector('#main').classList.contains('darkchat')`, { what: 'no black any more' });
+    await ctx.waitFor(`!document.querySelector('#chat').style.getPropertyValue('--repo')`, {
+      what: 'no black any more',
+    });
 
     out.none = await ctx.evaluate(
       `document.querySelector('#slist > .card[data-id="${busy.id}"]').style.getPropertyValue('--repo')`,
