@@ -22,7 +22,8 @@ process.stdin.on('end', () => {
   })();
 
   if (process.env.FAKE_OPEN_LOG) {
-    appendFileSync(process.env.FAKE_OPEN_LOG, `${url}\n`);
+    // its arguments first: the URL is the line a test waits on, and a test reads them once it is there
     appendFileSync(`${process.env.FAKE_OPEN_LOG}.argv`, `${JSON.stringify(process.argv.slice(2))}\n`);
+    appendFileSync(process.env.FAKE_OPEN_LOG, `${url}\n`);
   }
 });
