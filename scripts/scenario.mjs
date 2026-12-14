@@ -18,6 +18,12 @@
 // move to it (`gpuOn`) taken; a `meta.prefs` of its own wins, and a key set to undefined there is not named at all.
 // `meta.newHeadless` (2026-11-23): Chrome's new headless only — under chrome-headless-shell (lib/cdp.mjs) the scenario is
 // skipped, said so, exit 77: scenarios.mjs's SKIP, neither a pass nor a failure.
+// Motion at ten times its pace (2026-12-14): the page's timelines run at MOTION_RATE (Animation.setPlaybackRate, which
+// holds across a reload), so a slide, a fade or a dialog's rise is over in a tenth of its time, and settle() waits that
+// much less. Timers keep the clock, and so does requestAnimationFrame: Chrome hands its callbacks the timeline's time,
+// ten times as fast, so the harness hands them performance.now() (the home's sea, measuring one against the other,
+// rested on its first frame). `meta.realMotion` keeps the real pace, for a scenario that measures motion or reads an
+// animation in flight, held, or phased to the document's clock.
 import assert from 'node:assert/strict';
 import { mkdirSync, mkdtempSync, realpathSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -149,6 +155,7 @@ for (const ev of ['uncaughtException', 'unhandledRejection']) {
 }
 
 const onGpu = !!process.env.TERM_GPU;
+const MOTION_RATE = 10;
 
 const bail = setTimeout(() => {
   log(`timed out after ${timeout} ms`);
@@ -206,6 +213,16 @@ try {
 
   cleanups.push(() => cdp.close());
   log(`chrome profile ${cdp.profile}`); // what scripts/scenarios.mjs looks for leftovers by, with the server's state dir
+
+  if (!meta.realMotion) {
+    const fast = await cdp.send('Animation.setPlaybackRate', { playbackRate: MOTION_RATE });
+
+    if (fast.error) throw new Error(`motion at ${MOTION_RATE}×: ${fast.error.message}`);
+
+    await cdp.send('Page.addScriptToEvaluateOnNewDocument', {
+      source: `{ const raf = window.requestAnimationFrame.bind(window); window.requestAnimationFrame = callback => raf(() => callback(performance.now())); }`,
+    });
+  }
 
   // the page's policy holds every scenario (2026-11-06): a violation is a console line, and the run fails on one
   await cdp.send('Page.addScriptToEvaluateOnNewDocument', {

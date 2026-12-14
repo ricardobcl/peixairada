@@ -9,7 +9,7 @@ import { labChat, realLab } from '../../lib/reallab.mjs';
 const lab = realLab();
 const id = lab.bin ? labChat(lab, 25) : null;
 
-export const meta = { server: true, env: lab.env, prefs: { cards: 'medium' } };
+export const meta = { realMotion: true, server: true, env: lab.env, prefs: { cards: 'medium' } };
 
 const CHANGES = [
   ['split ⌘2', 'cmd', 'Digit2'],

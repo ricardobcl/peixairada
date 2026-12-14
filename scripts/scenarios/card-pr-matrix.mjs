@@ -135,6 +135,7 @@ writeFileSync(
 );
 
 export const meta = {
+  realMotion: true,
   server: true,
   fixture: 'auto',
   prefs: { sessionsWidth: 320 },

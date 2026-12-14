@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { makeFixture } from '../fixture.mjs';
 
-export const meta = { server: true, fixture: 'auto', prefs: { lanesShut: ['idle', 'done'] } };
+export const meta = { realMotion: true, server: true, fixture: 'auto', prefs: { lanesShut: ['idle', 'done'] } };
 
 const card = title =>
   `[...document.querySelectorAll('#slist > .card')].find(el => el.querySelector('.title')?.textContent.includes(${JSON.stringify(title)}))`;

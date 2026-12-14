@@ -7,6 +7,7 @@
 import { frameTrouble, holderRows } from '../../lib/framewatch.mjs';
 
 export const meta = {
+  realMotion: true,
   server: true,
   fake: true,
   fixture: 'auto',

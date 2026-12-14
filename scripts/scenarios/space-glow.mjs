@@ -7,6 +7,7 @@ import { tmpDir } from '../../lib/testserver.mjs';
 import { makeFixture, toolLines } from '../fixture.mjs';
 
 export const meta = {
+  realMotion: true,
   server: true,
   fixture: 'auto',
   prefs: { space: true, spOff: [], cards: 'compact', spVisits: false, skinFollow: false, look: 'dark' },

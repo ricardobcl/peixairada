@@ -820,6 +820,7 @@ writeFileSync(join(zdot, '.zshrc'), "PROMPT='%F{green}ada@studio%f %F{blue}%1~%f
 // the board as it starts — the app's own defaults: the sidebar, the status bar, Done folded (the
 // harness opens every lane unless told)
 export const meta = {
+  realMotion: true, // the README's pictures move as the app does
   server: true,
   fake: true,
   fixture: claudeDir,

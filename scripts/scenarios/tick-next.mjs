@@ -12,7 +12,7 @@ import { tmpdir } from 'node:os';
 import { makeFixture } from '../fixture.mjs';
 import { waitFor as until } from '../../lib/testserver.mjs';
 
-export const meta = { server: true, fixture: 'auto' };
+export const meta = { realMotion: true, server: true, fixture: 'auto' };
 
 const byTitle = title =>
   `[...document.querySelectorAll('#slist > .card')].find(c => c.querySelector('.title').textContent === ${JSON.stringify(title)})`;

@@ -14,7 +14,7 @@ import { basename } from 'node:path';
 import { makeFixture } from '../fixture.mjs';
 import { tmpDir } from '../../lib/testserver.mjs';
 
-export const meta = { server: true, fixture: 'auto', prefs: { lanesShut: [] } };
+export const meta = { realMotion: true, server: true, fixture: 'auto', prefs: { lanesShut: [] } };
 
 const IDS = `['fold', 'enter', 'open', 'leave', 'flip']`;
 

@@ -4,7 +4,7 @@
 // off its timeline a few seconds after its end (WebKit keeps any animation with a timeline alive, its element with it),
 // one that fills forwards once its element has left the page, one its own code cancelled likewise, and one that fills
 // forwards on an element still there keeps its last frame. Every `animate()` on the page goes through it.
-export const meta = { server: true, fixture: 'auto' };
+export const meta = { realMotion: true, server: true, fixture: 'auto' };
 
 export default async function (ctx) {
   const out = {};

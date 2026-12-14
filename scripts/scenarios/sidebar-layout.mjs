@@ -16,7 +16,7 @@ import { basename } from 'node:path';
 import { makeFixture, toolLines } from '../fixture.mjs';
 import { tmpDir } from '../../lib/testserver.mjs';
 
-export const meta = { server: true, fixture: 'auto' };
+export const meta = { realMotion: true, server: true, fixture: 'auto' };
 
 const GREEN = '#2e9e6a';
 

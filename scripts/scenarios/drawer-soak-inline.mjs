@@ -2,6 +2,7 @@
 // and in the holder alike. What is above the region is compared by neither: their reflows of it differ, before 2026-11-05 too.
 export { default } from './drawer-soak.mjs';
 export const meta = {
+  realMotion: true,
   server: true,
   fake: true,
   fixture: 'auto',

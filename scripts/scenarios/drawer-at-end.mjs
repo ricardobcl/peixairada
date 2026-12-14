@@ -6,7 +6,7 @@
 // scroller is put at 0 and the browser says so with its own scroll event, as WebKit's comes. Each switch must end at
 // the bottom, the prompt on screen, and new output followed; a scroll after the drawer has settled is the hand's, and
 // stays.
-export const meta = { server: true, fixture: 'auto', fake: true };
+export const meta = { realMotion: true, server: true, fixture: 'auto', fake: true };
 
 export default async function (ctx) {
   const [chatA, chatB] = ctx.fixture.chats;

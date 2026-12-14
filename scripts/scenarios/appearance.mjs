@@ -18,7 +18,7 @@ const BLUE = '#3b7ddd';
 
 mkdirSync(cwd, { recursive: true });
 
-export const meta = { server: true, fixture: 'auto', prefs: { skinFollow: false, look: 'dark' } }; // Dark: the harness follows the system
+export const meta = { realMotion: true, server: true, fixture: 'auto', prefs: { skinFollow: false, look: 'dark' } }; // Dark: the harness follows the system
 
 export default async function (ctx) {
   const out = {};

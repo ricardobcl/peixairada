@@ -4,7 +4,7 @@
 // Graphite's parts since 2026-12-13, the status bar's magnifier, connection fish and the list's search box being out: a
 // control pressed is a lane's head and the rail's Find; the fish that goes belly-up is the rail's (a turn of its scale,
 // not the bar's bellyup and bellyback, which no part draws now); the list is emptied by the bar's Filter, not a search.
-export const meta = { server: true, fixture: 'auto' };
+export const meta = { realMotion: true, server: true, fixture: 'auto' };
 
 const at = sel =>
   `(r => ({ x: Math.round(r.left + r.width / 2), y: Math.round(r.top + r.height / 2) }))(document.querySelector(${JSON.stringify(sel)}).getBoundingClientRect())`;

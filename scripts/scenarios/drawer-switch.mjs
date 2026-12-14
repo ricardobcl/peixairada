@@ -3,7 +3,7 @@
 // screen a row high for 150 ms before it dropped into place (its prompt is pinned to the bottom of the size it is
 // told). What is checked, frame by frame from the click: the screen's last line, once there is one, is on the row it
 // ends on, every frame — and the screen is whole after.
-export const meta = { server: true, fixture: 'auto', fake: true };
+export const meta = { realMotion: true, server: true, fixture: 'auto', fake: true };
 
 export default async function (ctx) {
   const [two, plain] = ctx.fixture.chats;

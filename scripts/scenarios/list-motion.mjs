@@ -12,7 +12,7 @@ import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { makeFixture, replyLines, toolLines } from '../fixture.mjs';
 
-export const meta = { server: true, fixture: 'auto' };
+export const meta = { realMotion: true, server: true, fixture: 'auto' };
 
 const motion = ctx => ctx.peix('motion()');
 

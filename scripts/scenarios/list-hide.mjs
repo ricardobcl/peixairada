@@ -10,7 +10,7 @@ import { join } from 'node:path';
 import { ANIM_RULES } from '../../lib/animcheck.mjs';
 import { makeFixture, toolLines } from '../fixture.mjs';
 
-export const meta = { server: true, fixture: 'auto' };
+export const meta = { realMotion: true, server: true, fixture: 'auto' };
 
 // the list's switch on the rail
 const SWITCH = '#rail [data-rail="list"]';

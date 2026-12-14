@@ -13,7 +13,7 @@ import { agentFiles, agentNoteLine, makeFixture } from '../fixture.mjs';
 import { tmpDir } from '../../lib/testserver.mjs';
 import { ANIM_RULES } from '../../lib/animcheck.mjs';
 
-export const meta = { server: true, fixture: 'auto', prefs: { cards: 'compact', lanesShut: [] } };
+export const meta = { realMotion: true, server: true, fixture: 'auto', prefs: { cards: 'compact', lanesShut: [] } };
 const MIN = 60_000;
 
 export default async function (ctx) {
