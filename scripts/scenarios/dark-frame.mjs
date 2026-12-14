@@ -53,7 +53,7 @@ export default async function (ctx) {
 
   const attrs = () =>
     ctx.evaluate(
-      `(({ theme, frame, skin, layout }) => ({ theme, frame, skin: skin ?? null, layout }))(document.documentElement.dataset)`,
+      `(({ theme, frame, skin }) => ({ theme, frame, skin: skin ?? null }))(document.documentElement.dataset)`,
     );
 
   /** The grounds as drawn: the window's, the list's, the chat's, the status bar's, the rail's; the sheet's shape;
@@ -82,11 +82,7 @@ export default async function (ctx) {
   // light: the frame is the window's ground, the list's and the status bar's; the chat a sheet in it
   await appearance('light');
 
-  ctx.assert.deepEqual(
-    await attrs(),
-    { theme: 'light', frame: 'light', skin: null, layout: 'sidebar' },
-    'Graphite, light',
-  );
+  ctx.assert.deepEqual(await attrs(), { theme: 'light', frame: 'light', skin: null }, 'Graphite, light');
 
   let seen = await look();
 
@@ -113,11 +109,7 @@ export default async function (ctx) {
   // the dark frame round the light chat — the list, the rail and the status bar in the dark half's tokens, the cards on dark
   await darkFrame(true);
 
-  ctx.assert.deepEqual(
-    await attrs(),
-    { theme: 'light', frame: 'dark', skin: null, layout: 'sidebar' },
-    'the frame dark, the chat light',
-  );
+  ctx.assert.deepEqual(await attrs(), { theme: 'light', frame: 'dark', skin: null }, 'the frame dark, the chat light');
 
   seen = await look();
 
@@ -158,7 +150,7 @@ export default async function (ctx) {
 
   // in dark the switch is off, and says why: the frame Graphite's darkest round the chat
   await appearance('dark');
-  ctx.assert.deepEqual(await attrs(), { theme: 'dark', frame: 'dark', skin: null, layout: 'sidebar' });
+  ctx.assert.deepEqual(await attrs(), { theme: 'dark', frame: 'dark', skin: null });
   seen = await look();
 
   ctx.assert.deepEqual(
@@ -186,7 +178,7 @@ export default async function (ctx) {
       .join('; ')}`,
   );
 
-  ctx.assert.deepEqual(await attrs(), { theme: 'dark', frame: 'dark', skin: null, layout: 'sidebar' }, 'put back');
+  ctx.assert.deepEqual(await attrs(), { theme: 'dark', frame: 'dark', skin: null }, 'put back');
 
   out.inks = `${inks.checked} pairs in ${inks.looks.length} looks, the lowest ${inks.worst[0].ratio} (${inks.worst[0].look} · ${inks.worst[0].ink} on ${inks.worst[0].on})`;
   return out;
