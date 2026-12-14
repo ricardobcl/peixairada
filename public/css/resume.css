@@ -57,7 +57,7 @@
 #resume {
   position: relative;
   border-top: 1px solid var(--line);
-  background: var(--panel);
+  background: var(--bg);
   padding: 10px 12px;
   display: flex;
   flex-wrap: wrap;
@@ -114,13 +114,15 @@
   gap: 6px;
   padding: 6px 12px;
 }
+/* the one solid button, in the accent at one depth (--g-primary), under white in either half */
 #resume .rgo {
-  background: var(--accent);
-  color: var(--bg);
+  background: var(--g-primary);
+  color: #fff;
   font-weight: 600;
+  box-shadow: none;
 }
 #resume .rgo:hover {
-  background: color-mix(in srgb, var(--accent) 85%, var(--ink));
+  background: color-mix(in srgb, var(--g-primary) 88%, #fff);
 }
 #resume .rgo .ic {
   width: 10px;

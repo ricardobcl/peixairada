@@ -17,10 +17,9 @@
   max-width: min(82%, 760px);
   min-width: 0;
   background: var(--user-bg);
-  border-radius: 14px 14px 4px 14px;
+  border-radius: 12px;
   padding: 9px 15px;
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 22%, transparent);
-}
+} /* your words a plain fill */
 .msg.assistant.cont {
   margin-top: -6px;
 }
@@ -41,7 +40,6 @@
   align-items: center;
   gap: 4px;
   padding: 2px 5px;
-  margin-left: -5px;
   border: 0;
   border-radius: var(--r-2);
   background: none;
@@ -616,4 +614,40 @@
   text-align: center;
   margin-top: 30vh;
   padding: 0 20px;
+}
+/* A quieter transcript (Graphite's, 2026-12-12): code and a code fold on hairlines, the headings and the strong words
+     a weight between; a run of tool calls one muted line, no box; the time and copy only under the pointer, how long it
+     worked standing first and copy beside it. */
+#log :is(.codebox, details.codefold) {
+  border-color: var(--g-edge);
+}
+#log :is(h1, h2, h3, h4, strong, b) {
+  font-weight: 590;
+}
+#log .codefold > summary {
+  background: none;
+  box-shadow: inset 0 0 0 1px var(--g-edge);
+}
+#log .msg .who {
+  font-weight: 510;
+}
+#log .toolgroup > summary {
+  padding-left: 2px;
+  background: none;
+  box-shadow: none;
+}
+#log .toolgroup > summary:hover {
+  color: var(--ink);
+}
+#log .msg .turnfoot .tcopy {
+  order: 1;
+}
+#log .msg :is(.who > span + span, .turnfoot .tcopy) {
+  opacity: 0;
+  transition: opacity var(--g-out);
+}
+#log .msg:hover :is(.who > span + span, .turnfoot .tcopy),
+#log .msg .turnfoot .tcopy:is(:focus-visible, .did) {
+  opacity: 1;
+  transition-duration: 0s;
 }

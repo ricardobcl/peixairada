@@ -57,7 +57,7 @@ const read = ctx =>
     radius: cs(w).borderTopLeftRadius,
     sonar: cs(a, '::before').animationName, sonarEdge: cs(a, '::before').borderTopWidth, sonarRound: cs(a, '::before').borderTopLeftRadius,
     pix: cs('.gsep.lane.working > i')?.maskImage.startsWith('url('), laneCase: cs('.gsep.lane').textTransform,
-    head: [cs('#shead').marginTop, cs('#shead').borderTopLeftRadius, cs('#shead', '::after').display].join(' '), headGlass: cs('#shead').backdropFilter,
+    head: [cs('#shead').marginTop, cs('#shead').borderTopLeftRadius, cs('#shead', '::after').content].join(' '), headGlass: cs('#shead').backdropFilter,
     headGround: cs('#shead').backgroundColor === ground,
   };
 })()`);

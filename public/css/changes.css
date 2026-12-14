@@ -61,34 +61,33 @@
   gap: 6px;
   flex: none;
 }
+/* buttons pills on a hairline, the one solid in the accent at one depth; the scope's segments pills (Graphite's) */
 #chg .cbtn {
   font: inherit;
   font-size: var(--fs-sm);
-  font-weight: 600;
+  font-weight: 510;
   padding: 3px 10px;
   border: 1px solid transparent;
-  border-radius: var(--r-3);
-  background: var(--ctl);
+  border-radius: 999px;
+  background: none;
+  box-shadow: inset 0 0 0 1px var(--g-edge);
   color: var(--ink);
   cursor: pointer;
   white-space: nowrap;
 }
 #chg .cbtn:hover {
-  background: var(--ctl-hi);
-}
-#chg .cbtn.pr {
-  background: color-mix(in srgb, var(--pr-open) 22%, transparent);
-  color: var(--pr-open);
+  background: var(--g-fill);
 }
 #chg .cbtn.pri {
-  background: var(--accent);
-  color: var(--bg);
+  background: var(--g-primary);
+  box-shadow: none;
+  color: #fff;
 }
 #chg .cseg {
   display: inline-flex;
   padding: 2px;
-  border-radius: var(--r-3);
-  background: var(--ctl);
+  border-radius: 999px;
+  background: var(--g-fill);
   flex: none;
 }
 #chg .cseg button {
@@ -96,15 +95,15 @@
   font-size: var(--fs-sm);
   padding: 2px 10px;
   border: 0;
-  border-radius: var(--r-2);
+  border-radius: 999px;
   background: none;
   color: var(--muted);
   cursor: pointer;
 }
 #chg .cseg button.on {
-  background: var(--panel);
+  background: var(--g-fill-hi);
   color: var(--ink);
-  box-shadow: 0 1px 2px rgb(0 0 0 / 0.3);
+  box-shadow: inset 0 0 0 1px var(--g-edge);
 }
 #chg .sum {
   color: var(--muted);
@@ -173,7 +172,7 @@
   background: var(--ctl);
 }
 #chg .cf.on {
-  background: color-mix(in srgb, var(--accent) 16%, transparent);
+  background: var(--g-fill-hi);
   box-shadow: inset 2px 0 var(--accent);
 }
 #chg .cf b {

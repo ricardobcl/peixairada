@@ -19,52 +19,6 @@
   letter-spacing: 0;
 }
 
-/* the toolbar: the chat's own ground, a hairline; the project as on a row */
-:root:root:root #chat > #shead {
-  background: var(--bg);
-  -webkit-backdrop-filter: none;
-  backdrop-filter: none;
-}
-:root:root:root:root #chat .shead h2 .repo,
-:root:root:root:root #chat .shead h2 .repo.on {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  align-self: center;
-  margin: 0 4px 0 0;
-  padding: 3px 9px;
-  border-radius: 999px;
-  font-size: var(--fs-sm);
-  font-weight: 510;
-  color: var(--muted);
-  background: none;
-  transition:
-    background-color var(--g-out),
-    color var(--g-out);
-}
-/* no pill at rest (2026-12-13: a filled, edged one read as a stray control beside the title); a fill under the
-     pointer, as the bar's buttons, and ink while the list shows this project alone */
-:root:root:root:root #chat .shead h2 .repo:hover {
-  color: var(--ink);
-  background: var(--g-fill);
-  transition-duration: 0s;
-}
-:root:root:root:root #chat .shead h2 .repo.on {
-  color: var(--ink);
-}
-:root:root:root #chat .shead h2 .repo::before {
-  content: '';
-  flex: none;
-  width: 8px;
-  height: 8px;
-  border-radius: 2.5px;
-  background: var(--repo, var(--nocolor));
-}
-:root:root:root #chat .shead h2 {
-  font-weight: 590;
-  letter-spacing: -0.012em;
-}
-
 /* controls: pills, a hairline, instant under the pointer */
 :root:root:root .btn {
   border-radius: 999px;
@@ -75,18 +29,6 @@
 }
 :root:root:root .btn:hover {
   transition-duration: 0s;
-}
-
-/* the transcript: your words a plain fill, code and tool rows on hairlines */
-:root:root:root .msg.user .bubble {
-  border-radius: 12px;
-  box-shadow: none;
-}
-:root:root:root #log :is(.codebox, details.codefold) {
-  border-color: var(--g-edge);
-}
-:root:root:root #log :is(h1, h2, h3, h4, strong, b) {
-  font-weight: 590;
 }
 
 /* dialogs and popovers: the one place a shadow stays, on a hairline */
@@ -111,24 +53,6 @@
   scrollbar-color: color-mix(in srgb, var(--ink) 16%, transparent) transparent;
 } /* no weight: a box that hides its scrollbar (the tab strip, a card's PR matrix) keeps it hidden */
 
-:root:root:root #resume {
-  background: var(--bg);
-}
-:root:root:root #resume .rgo {
-  background: var(--g-primary);
-  color: #fff;
-  box-shadow: none;
-}
-:root:root:root #resume .rgo:hover {
-  background: color-mix(in srgb, var(--g-primary) 88%, #fff);
-}
-:root:root:root #log .codefold > summary {
-  background: none;
-  box-shadow: inset 0 0 0 1px var(--g-edge);
-}
-:root:root:root #log .msg .who {
-  font-weight: 510;
-}
 :root:root:root main.tiles ~ #sbar {
   border-top-color: var(--g-edge);
   color: var(--muted);
@@ -822,30 +746,6 @@
   font-family: inherit;
 }
 
-/* a quieter transcript: a run of tool calls one muted line, no box; the time and copy only under the pointer */
-:root:root:root #log .toolgroup > summary {
-  padding-left: 2px;
-  background: none;
-  box-shadow: none;
-}
-/* …so how long it worked stands first, and copy comes beside it */
-:root:root:root #log .msg .turnfoot .tcopy {
-  order: 1;
-  margin-left: 0;
-}
-:root:root:root #log .toolgroup > summary:hover {
-  color: var(--ink);
-}
-:root:root:root #log .msg :is(.who > span + span, .turnfoot .tcopy) {
-  opacity: 0;
-  transition: opacity var(--g-out);
-}
-:root:root:root #log .msg:hover :is(.who > span + span, .turnfoot .tcopy),
-:root:root:root #log .msg .turnfoot .tcopy:is(:focus-visible, .did) {
-  opacity: 1;
-  transition-duration: 0s;
-}
-
 /* ---- the surfaces not reached before: one pass each ---- */
 /* Settings: the panes rows with a fill, its segments pills */
 :root:root:root #settings .stabs button {
@@ -902,57 +802,6 @@
   font-weight: 510;
 }
 :root:root:root #tip kbd {
-  background: var(--g-fill-hi);
-}
-/* a split's halves: a hairline each, the one with the keys a brighter one — not the project's colour */
-:root:root:root main.tiles.split .grp:not([hidden]) {
-  border: 1px solid var(--g-edge);
-  border-radius: 10px;
-}
-:root:root:root main.tiles.split .grp.on {
-  border-color: color-mix(in srgb, var(--ink) 30%, transparent);
-  box-shadow: none;
-}
-:root:root:root .ptab.on {
-  background: var(--g-fill-hi);
-  box-shadow: none;
-}
-/* the changes and timeline tabs, the PR list: buttons pills on a hairline, segments as the settings' */
-:root:root:root :is(#chg .cbtn, #prlist .pract, #tv .tvc, #tv .tvscope) {
-  border-radius: 999px;
-  background: none;
-  box-shadow: inset 0 0 0 1px var(--g-edge);
-  font-weight: 510;
-}
-:root:root:root :is(#chg .cbtn, #prlist .pract, #tv .tvc, #tv .tvscope):hover {
-  background: var(--g-fill);
-}
-:root:root:root #chg .cbtn.pr {
-  color: var(--ink);
-}
-:root:root:root #chg .cbtn.pri {
-  background: var(--g-primary);
-  box-shadow: none;
-  color: #fff;
-}
-:root:root:root :is(#prlist .pract.on, #tv .tvc.on) {
-  border-color: transparent;
-  background: var(--g-fill-hi);
-  color: var(--ink);
-}
-:root:root:root :is(#chg .cseg, #tv .tvseg) {
-  border-radius: 999px;
-  background: var(--g-fill);
-}
-:root:root:root :is(#chg .cseg, #tv .tvseg) button {
-  border-radius: 999px;
-}
-:root:root:root :is(#chg .cseg button.on, #tv .tvseg button[aria-pressed='true']) {
-  background: var(--g-fill-hi);
-  box-shadow: inset 0 0 0 1px var(--g-edge);
-  color: var(--ink);
-}
-:root:root:root #chg .cf.on {
   background: var(--g-fill-hi);
 }
 @media (prefers-reduced-motion: reduce) {

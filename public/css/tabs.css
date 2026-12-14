@@ -77,8 +77,7 @@
 }
 .ptab.on {
   color: var(--ink);
-  background: color-mix(in srgb, var(--tablit) 16%, transparent);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tablit) 42%, transparent);
+  background: var(--g-fill-hi);
 }
 .ptab.on > .ic:not(.burst) {
   fill: var(--tablit);
@@ -369,8 +368,7 @@
   top: 6px;
   height: 26px;
   border-radius: var(--r-3);
-  background: color-mix(in srgb, var(--tablit) 16%, transparent);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tablit) 42%, transparent);
+  background: var(--g-fill-hi);
   pointer-events: none;
 }
 .ptab.on.slid {

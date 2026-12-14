@@ -83,13 +83,9 @@ main {
 #space.lpad .sphd {
   padding-left: var(--lights-room);
 }
-/* the toolbar's words and its project's corner tab reach 12 px back into its padding (sidebar.css): past the lights,
-     the tab no longer in the sheet's corner, rounded at both its feet */
+/* the toolbar's words reach 12 px back into its padding: past the lights */
 :root[data-lights] #chat.lpad > #shead {
   padding-left: calc(var(--lights-room) + 12px);
-}
-:root[data-lights] #chat.lpad > #shead h2 .repo {
-  border-bottom-left-radius: 8px;
 }
 /* The list hidden (⌥⌘B, the status bar's first button — 2026-10-25; folded to a rail of squares from 2026-09-22):
      it and its splitter out of the layout, the chat the whole width. display: none, so nothing on a card is drawn or
@@ -339,10 +335,31 @@ main.notch #chat.npad .shead {
   border-top: 1px solid var(--line);
   border-bottom: 1px solid var(--line);
 }
-/* Two halves (2026-10-11, the studies' Q7): the divider no border of its own (the sidebar's rules draw the rest) */
-main.tiles.split #gsplit,
-main.tiles.split #groups.stack > #gsplit {
+/* Two halves (2026-10-11, the studies' Q7): they meet at a hairline, the divider no border of its own; each half a
+     hairline round it, the one with the keys a brighter one — not the chat's colour (Graphite's) */
+main.tiles.split #groups {
+  padding: var(--float-h, 0px) 0 0;
+}
+main.tiles.split #gsplit {
+  width: 5px;
   border: 0;
+  background: linear-gradient(90deg, transparent 2px, var(--line) 2px 3px, transparent 3px);
+}
+main.tiles.split #groups.stack > #gsplit {
+  width: auto;
+  height: 5px;
+  border: 0;
+  background: linear-gradient(transparent 2px, var(--line) 2px 3px, transparent 3px);
+}
+main.tiles.split #gsplit:is(:hover, .drag) {
+  background: color-mix(in srgb, var(--tile-edge, var(--nocolor)) 40%, transparent);
+}
+main.tiles.split .grp:not([hidden]) {
+  border: 1px solid var(--g-edge);
+  border-radius: 10px;
+}
+main.tiles.split .grp.on {
+  border-color: color-mix(in srgb, var(--ink) 30%, transparent);
 }
 /* …under the floating header, below it: the halves' tops are the tiles' own, not behind the bar */
 :root[data-head='float'] main.tiles.split #groups > .grp {

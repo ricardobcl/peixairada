@@ -1,9 +1,13 @@
 /* ---- chat pane ---- */
+/* The header a toolbar (the sidebar's, 2026-10-30; Graphite's ground, 2026-12-11): the window's width on the chat's own
+     ground, a hairline at its foot. Lowered at the notch by padding, not a margin — the toolbar reaches the top whatever
+     it holds (--hdrop, layoutNotch). */
 .shead {
+  --htop: calc(7px + var(--hdrop, 0px));
   position: relative;
-  padding: 7px 12px;
+  padding: var(--htop) 12px 7px;
   border-bottom: 1px solid var(--line);
-  background: var(--panel);
+  background: var(--bg);
   display: flex;
   gap: 6px 9px;
   align-items: center;
@@ -14,25 +18,60 @@
 /* The title takes what is left and truncates. flex-basis must NOT be auto: a long title would then
      exceed the line on its own and push the status, buttons and every chip onto the next one. */
 .shead h2 {
-  margin: 0;
+  align-self: stretch;
+  margin: calc(-1 * var(--htop)) 0 -7px -12px;
+  padding: var(--htop) 0 7px 12px;
   font-size: var(--fs-base);
+  font-weight: 590;
+  letter-spacing: -0.012em;
   flex: 1 1 170px;
   min-width: 0;
   display: flex;
   gap: 12px;
   align-items: center;
   overflow: hidden;
-} /* 12: the header's padding, so the name has the same room either side (2026-09-26) */
+} /* 12: the header's padding, so the name has the same room either side (2026-09-26). The h2 reaches the toolbar's
+     edges by its padding, so what it clips stands where it stood. */
 /* The repo is the identifier you navigate by, so it does not shrink — the title absorbs the
-     truncation instead, and only past 60% does the repo start to ellipsise too. */
+     truncation instead, and only past 60% does the repo start to ellipsise too. As on a row (Graphite's, 2026-12-11): a
+     square of its colour and its name, quiet; no pill at rest (2026-12-13: a filled, edged one read as a stray control
+     beside the title), a fill under the pointer, as the bar's buttons, and ink while the list shows this project alone. */
 .shead h2 .repo {
-  font-weight: 800;
+  display: inline-flex;
   flex: 0 0 auto;
+  align-items: center;
+  align-self: center;
+  gap: 7px;
   max-width: 60%;
+  margin: 0 4px 0 0;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: var(--fs-sm);
+  font-weight: 510;
+  color: var(--muted);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
   cursor: pointer;
+  transition:
+    background-color var(--g-out),
+    color var(--g-out);
+}
+.shead h2 .repo:hover {
+  color: var(--ink);
+  background: var(--g-fill);
+  transition-duration: 0s;
+}
+.shead h2 .repo.on {
+  color: var(--ink);
+}
+.shead h2 .repo::before {
+  content: '';
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 2.5px;
+  background: var(--repo, var(--nocolor));
 }
 /* The tab is the filter's toggle, and says so (2026-11-04, round XXV): the funnel's own glyph under the pointer, kept while the list shows this project alone */
 .shead h2 .repo .fun {
@@ -90,9 +129,15 @@
 /* The bar itself went on 2026-09-28; the span stays, the room between the name and the title and the colour square's
      place — since 2026-10-11 (late night) the room the header's black fades in (--hfade-w, below), less 8 px a side. */
 .shead {
-  --hfade-w: 48px;
+  --hfade-w: 24px;
   --hfade-in: calc(var(--hfade-w) - 8px);
-}
+  --rink: var(--ink);
+  --hd-ink: var(--ink);
+  --hd-muted: var(--muted);
+  --hd-line: var(--line);
+  --hd-panel: var(--panel);
+  --hd-inline: var(--inline-bg);
+} /* the theme's own inks, whatever the chat's colour (tintChat's --rink) or a theme's black once beside the title */
 .shead h2 .sep {
   flex: none;
   width: calc(var(--hfade-w) - 16px);
@@ -438,48 +483,11 @@
 .shead .details[hidden] {
   display: none;
 }
-/* The header in the project's colour, as Peacock painted VS Code's title bar (2026-09-20). #chat.tinted while the
-     chat's project has one; --rink is the ink that reads on it (white or near-black by the colour's luminance, set beside
-     --repo by tintChat), and every control in the header is redrawn in it. An armed or failed button keeps its warning
-     colour on a panel-coloured pill, so it reads on any project. */
-/* A gradient, not a block (2026-09-20): the colour
-     itself at the top left, and towards the right — and, more lightly, down the header — a veil that pulls it *away*
-     from the ink: darker under white ink, lighter under dark ink (--hveil across, --hveil2 down, set by tintChat; eased by the header, so a chat switch eases), so
-     the buttons at the far end keep their contrast whichever ink the colour chose; the bottom-right corner is deepest. */
-#chat.tinted .shead {
-  background:
-    var(--grain), linear-gradient(180deg, transparent 15%, var(--hveil2-eased)),
-    linear-gradient(100deg, transparent 8%, var(--hveil-eased)), var(--hbg-eased);
-  color: var(--rink);
-  border-bottom-color: color-mix(in srgb, var(--rink) 20%, var(--hbg-eased));
-}
-/* Right of the project's name the header is black (2026-09-28): the camera housing's colour, so at the notch the
-     housing is part of it. Painted by ::after from --hsplit (the separator's right edge) down to --hrow (the first row;
-     the details under it keep the header's ground), both set by paintHeadSplit; the title and what follows it borrow
-     the dark theme's inks, as a black card does. It fades in (2026-10-11, late night; a hard edge before, a pixel dissolve
-     for an hour): the black's first --hfade-w is masked by a plain gradient, from 8 px after the name to 8 px past
-     --hsplit, where the title's room starts — no --hsplit, no black, as before. */
+/* the header's own stacking context: what it lifts over the transcript stays its own */
 .shead {
   isolation: isolate;
 }
-.shead::after {
-  content: '';
-  position: absolute;
-  top: 0;
-  right: 0;
-  left: calc(var(--hsplit, calc(100% + var(--hfade-in))) - var(--hfade-in));
-  height: var(--hrow, 100%);
-  background: var(--crust);
-  z-index: -1;
-  pointer-events: none;
-  -webkit-mask: linear-gradient(90deg, transparent, #000 var(--hfade-w));
-  mask: linear-gradient(90deg, transparent, #000 var(--hfade-w));
-}
-/* (2026-10-01) The open chat's colour as dark as that black (nearBlack, tintChat): the black beside it is a grey, so the project's box and the card still stand out of it. */
-main.darkchat .shead::after {
-  background: #4a4a45;
-}
-/* the header's strip in the frame's colour, --crust, and its inks the chat's (--hd-*, tokens.css) */
+/* the toolbar's inks the chat's (--hd-*: the theme's own, whatever the chat's colour) */
 .shead > :not(h2, .details) {
   --ink: var(--hd-ink);
   --muted: var(--hd-muted);
@@ -557,6 +565,9 @@ main.darkchat .shead::after {
   border-radius: 50%;
   background: var(--bg);
   vertical-align: -2px;
+}
+.shead .tmx .ck {
+  background: transparent;
 }
 :is(.shead .tmx, .prrow) .ck[data-checks='fail'] {
   --ckc: var(--pr-closed);

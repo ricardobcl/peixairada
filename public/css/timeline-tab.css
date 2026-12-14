@@ -99,15 +99,17 @@
   gap: 6px;
   min-width: 0;
 }
+/* pills on a hairline, the one in view on a fill; the switches as the settings' segments (Graphite's) */
 #tv :is(.tvc, .tvscope) {
   font: inherit;
   font-size: var(--fs-sm);
-  font-weight: 600;
+  font-weight: 510;
   line-height: 22px;
   padding: 0 8px;
   border: 1px solid transparent;
-  border-radius: var(--r-3);
-  background: var(--ctl);
+  border-radius: 999px;
+  background: none;
+  box-shadow: inset 0 0 0 1px var(--g-edge);
   color: var(--muted);
   display: inline-flex;
   align-items: center;
@@ -116,7 +118,7 @@
   white-space: nowrap;
 }
 #tv :is(.tvc, .tvscope):hover {
-  background: var(--ctl-hi);
+  background: var(--g-fill);
 }
 #tv .tvc > i {
   width: 8px;
@@ -127,8 +129,8 @@
 }
 #tv .tvc.on {
   color: var(--ink);
-  background: color-mix(in srgb, var(--h, var(--ink)) 18%, transparent);
-  border-color: color-mix(in srgb, var(--h, var(--ink)) 40%, transparent);
+  background: var(--g-fill-hi);
+  border-color: transparent;
 }
 #tv .tvc.on > i {
   background: var(--h, var(--muted));
@@ -152,8 +154,8 @@
 #tv .tvseg {
   display: inline-flex;
   padding: 2px;
-  border-radius: var(--r-3);
-  background: var(--ctl);
+  border-radius: 999px;
+  background: var(--g-fill);
   flex: none;
 }
 #tv .tvseg button {
@@ -161,16 +163,16 @@
   font-size: var(--fs-sm);
   padding: 1px 9px;
   border: 0;
-  border-radius: var(--r-2);
+  border-radius: 999px;
   background: none;
   color: var(--muted);
   cursor: pointer;
   white-space: nowrap;
 }
 #tv .tvseg button[aria-pressed='true'] {
-  background: var(--panel);
+  background: var(--g-fill-hi);
   color: var(--ink);
-  box-shadow: 0 1px 2px rgb(0 0 0 / 0.3);
+  box-shadow: inset 0 0 0 1px var(--g-edge);
 }
 @container tv (max-width: 460px) {
   #tv .tvchips {
