@@ -6,11 +6,15 @@
 //   npm run scenarios -- --no-retry   a failure is a failure, first time
 //   npm run scenarios -- --gpu        and the drawer-* ones again on the GPU, as the app draws them (TERM_GPU=1, a
 //                                     software one here): without it every scenario runs as text (2026-12-13)
+//   npm run scenarios -- --shard 2/4  every fourth of them in name order, from the second on: one of CI's four runners
+//                                     (2026-12-14; round robin, so the drawer-* run, the slowest, is spread out)
+//   npm run scenarios -- -j 3         three at a time (2026-12-14), each line said as its scenario ends
 //
 // One at a time on purpose: each starts its own server and its own Chrome, and a Mac running four of those at
 // once is slow enough that a scenario waiting on the machine (lsof over every process, a PTY settling) times out
 // on the clock rather than on the board. That is what makes a suite that "sometimes fails", which is worse than
-// one that takes four minutes.
+// one that takes four minutes. `-j` is for a quick look at the whole suite on a quiet Mac, never the gate: a
+// scenario that fails there is run again alone before anything is believed of it.
 //
 // A scenario that fails is run **once more**, and if it passes then it is reported FLAKY rather than quietly
 // forgiven: the suite still exits 0 — a browser scenario that passes on the second go is usually the machine,
@@ -27,6 +31,24 @@ import { join } from 'node:path';
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const DIR = join(ROOT, 'scripts', 'scenarios');
 const args = process.argv.slice(2);
+
+/** A flag's value, taken out of the arguments with it (so it is no pattern); null when the flag is not there. */
+const take = flag => {
+  const at = args.indexOf(flag);
+
+  return at < 0 ? null : (args.splice(at, 2)[1] ?? '');
+};
+
+const shardArg = take('--shard');
+const jobsArg = take('-j');
+const [shard, shards] = shardArg === null ? [1, 1] : (/^(\d+)\/(\d+)$/.exec(shardArg) || []).slice(1).map(Number);
+const parallel = jobsArg === null ? 1 : Number(jobsArg);
+
+if (!(shards >= 1 && shard >= 1 && shard <= shards) || !(Number.isInteger(parallel) && parallel >= 1)) {
+  console.error('usage: npm run scenarios -- [pattern…] [--no-retry] [--gpu] [--shard i/n] [-j N]');
+  process.exit(2);
+}
+
 const retry = !args.includes('--no-retry');
 const gpu = args.includes('--gpu');
 const pats = args.filter(argument => !argument.startsWith('--'));
@@ -35,14 +57,21 @@ const all = readdirSync(DIR)
   .filter(file => file.endsWith('.mjs'))
   .sort();
 
-const names = all.filter(file => !pats.length || pats.some(pattern => file.includes(pattern)));
+const matching = all.filter(file => !pats.length || pats.some(pattern => file.includes(pattern)));
 
-if (!names.length) {
+if (!matching.length) {
   console.error(
     `no scenario matches ${pats.join(' ')} — have: ${all.map(file => file.replace('.mjs', '')).join(', ')}`,
   );
 
   process.exit(2);
+}
+
+const names = matching.filter((_, index) => index % shards === shard - 1);
+
+if (!names.length) {
+  console.log(`shard ${shard}/${shards} has none of the ${matching.length} scenarios`);
+  process.exit(0);
 }
 
 // Each scenario as text, then (--gpu) each drawer's on the GPU
@@ -105,17 +134,25 @@ const leftovers = out => {
 
 const secs = ms => `${(ms / 1000).toFixed(1)}s`;
 const SKIP = 77; // scenario.mjs's exit for a scenario this Chrome cannot run
-const results = [];
+const t0 = Date.now();
 
-for (const job of jobs) {
+/** One scenario, again once if it failed: its line said as it goes when one runs at a time, at its end when several do
+ *  (whole, so two scenarios' lines never interleave). */
+async function runOne(job) {
   const name = `${job.file.replace('.mjs', '')}${job.onGpu ? ' on the GPU' : ''}`;
+  let said = '';
 
-  process.stdout.write(`${name.padEnd(22)} … `);
+  const say = text => {
+    if (parallel === 1) process.stdout.write(text);
+    else said += text;
+  };
+
+  say(`${name.padEnd(22)} … `);
   let result = await run(job);
   let flaky = null;
 
   if (result.code !== 0 && result.code !== SKIP && retry) {
-    process.stdout.write(`failed — again … `);
+    say(`failed — again … `);
     const again = await run(job);
 
     if (again.code === 0) flaky = why(result.out); // what it failed on the first time: a flake nobody can see is no use
@@ -124,20 +161,20 @@ for (const job of jobs) {
 
   const state = result.code === SKIP ? 'SKIP' : result.code !== 0 ? 'FAIL' : flaky ? 'FLAKY' : 'ok';
 
-  console.log(
-    `${state} ${secs(result.ms)}${result.code !== 0 ? ` — ${why(result.out)}` : flaky ? ` — first run: ${flaky}` : ''}`,
+  say(
+    `${state} ${secs(result.ms)}${result.code !== 0 ? ` — ${why(result.out)}` : flaky ? ` — first run: ${flaky}` : ''}\n`,
   );
 
   if (state === 'FAIL') {
-    console.log(
-      result.out
+    say(
+      `${result.out
         .split('\n')
         .filter(line => !/^\[peixairada\]/.test(line))
         .join('\n')
         .trimEnd()
         .split('\n')
         .slice(-25)
-        .join('\n'),
+        .join('\n')}\n`,
     );
   }
 
@@ -151,9 +188,24 @@ for (const job of jobs) {
     leaks = look();
   }
 
-  for (const leak of leaks) console.log(`  LEAK ${leak}`);
-  results.push({ name, state, ms: result.ms, flaky, leaks: leaks.length });
+  for (const leak of leaks) say(`  LEAK ${leak}\n`);
+  if (said) process.stdout.write(said);
+  return { name, state, ms: result.ms, flaky, leaks: leaks.length };
 }
+
+// `parallel` runners, each taking the next scenario as it is done with one; the verdict in the scenarios' order
+const results = new Array(jobs.length);
+let next = 0;
+
+await Promise.all(
+  Array.from({ length: Math.min(parallel, jobs.length) }, async () => {
+    while (next < jobs.length) {
+      const at = next++;
+
+      results[at] = await runOne(jobs[at]);
+    }
+  }),
+);
 
 const bad = results.filter(result => result.state === 'FAIL');
 const flaky = results.filter(result => result.state === 'FLAKY');
@@ -163,6 +215,8 @@ const total = results.reduce((sum, result) => sum + result.ms, 0);
 
 console.log(
   `\n${results.length - skipped.length - bad.length}/${results.length - skipped.length} passed in ${secs(total)}${
+    parallel > 1 ? ` (${secs(Date.now() - t0)} of wall, ${parallel} at a time)` : ''
+  }${
     skipped.length
       ? ` · skipped (need Chrome's newer headless mode, CHROME is chrome-headless-shell): ${skipped.map(result => result.name).join(', ')}`
       : ''
