@@ -423,9 +423,10 @@ the repo.
 - (2026-10-12) Every right-click action can also be reached through the launcher.
 - (2026-10-11) The accent colour means the board is calling you. Tabs and halves wear the chat's colour, never the
   accent.
-- (2026-10-11) The status bar shows only what may want you. Since 2026-12-14 its left is what waits on you — the red
-  asking count (no Next; a click lists them), any quiet one chip — and its right the machine, keeping awake one cup of
-  three choices. Red is the asking count's alone; a fault is amber with a !. A 24-hour clock.
+- (2026-10-11) The status bar shows only what may want you: since 2026-12-14 on its left (the red asking count, a
+  click its list, no Next; one quiet chip), the machine on its right (awake one cup of three). Red is the count's
+  alone, a fault amber with a !. Narrow it gives way in order (lane, words, figures, tags, faces), never the count or
+  the 24-hour clock.
 - (2026-10-11) A search shows matches in folded lanes too. An active filter is always visible.
 - (2026-10-11) Cards show no +n counts. Only the open card and clauding cards get a coloured edge.
 - (2026-10-11) A PR taken off a chat comes back only when the user names it. "Done for good" is per chat.

@@ -491,7 +491,7 @@ function lpHoldSeg() {
     : '';
 
   return [
-    `<button class="seg lphold" title="${esc(`Held: ${why} — click for Loops`)}"><svg class="ic st" viewBox="0 0 16 16" aria-hidden="true"><path d="M5.5 3.5v9M10.5 3.5v9"/></svg>${holding.length} loop${holding.length === 1 ? '' : 's'} holding${esc(when)}</button>`,
+    `<button class="seg lphold" title="${esc(`Held: ${why} — click for Loops`)}"><svg class="ic st" viewBox="0 0 16 16" aria-hidden="true"><path d="M5.5 3.5v9M10.5 3.5v9"/></svg>${holding.length}<span class="wd"> loop${holding.length === 1 ? '' : 's'} holding${esc(when)}</span></button>`,
   ];
 }
 

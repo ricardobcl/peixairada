@@ -20,7 +20,7 @@ const hotMark = percent => (percent >= 90 ? '!' : '');
 const QUIET_FROM = 80;
 
 const sbMeter = (label, pct, text, color, tip = `${label}: ${text}`, html = null, quiet = false) =>
-  `<span class="m${quiet && !(pct >= QUIET_FROM) ? ' q' : ''}" title="${esc(tip)}">${esc(label)}<i style="--p:${Math.max(0, Math.min(100, pct)).toFixed(1)}%;--u:${color}"></i><b>${html ?? esc(text)}</b></span>`;
+  `<span class="m${quiet && !(pct >= QUIET_FROM) ? ' q' : ''}" title="${esc(tip)}"><span class="mtg">${esc(label)}</span><i style="--p:${Math.max(0, Math.min(100, pct)).toFixed(1)}%;--u:${color}"></i><b>${html ?? esc(text)}</b></span>`;
 
 // The icon, its gradient named for where it is drawn (2026-12-12): a paint server is found by its id in the whole
 // document, the first copy's, and draws nothing from a box that is not drawn — a copy left undrawn took every other
@@ -669,7 +669,7 @@ function quietSeg() {
   const tip = `${first.tip} — click ${first.end}${more.map(one => `. Also ${one.tip.charAt(0).toLowerCase()}${one.tip.slice(1)}`).join('')}`;
 
   return [
-    `<button class="seg mute" data-quiet="${whys[0]}" title="${esc(tip)}">${ICON.bellOff}<span>${esc(first.said)}</span>${more.length ? `<s>+${more.length}</s>` : ''}</button>`,
+    `<button class="seg mute" data-quiet="${whys[0]}" title="${esc(tip)}">${ICON.bellOff}<span class="wd">${esc(first.said)}</span>${more.length ? `<s>+${more.length}</s>` : ''}</button>`,
   ];
 }
 
@@ -765,7 +765,7 @@ function renderBar() {
   const right = [
     ...[...state.clones.values()].map(
       clone =>
-        `<span class="seg cl" title="gh repo clone ${esc(clone.ref)} into ${esc(homePath(clone.dir))} — ${esc(cloneSays(clone))}">${ICON.download}cloning <b>${esc(clone.ref)}</b><i style="--p:${(clone.percent || 0) / 100}"></i>${clone.percent || 0}%</span>`,
+        `<span class="seg cl" title="gh repo clone ${esc(clone.ref)} into ${esc(homePath(clone.dir))} — ${esc(cloneSays(clone))}">${ICON.download}<span class="wd">cloning <b>${esc(clone.ref)}</b></span><i style="--p:${(clone.percent || 0) / 100}"></i>${clone.percent || 0}%</span>`,
     ),
     updSeg(),
     ...lpHoldSeg(), // loops held back (2026-12-14): how many, till when
@@ -809,7 +809,7 @@ function renderBar() {
 
   if (want.includes('claude')) {
     stat.push(
-      `<span class="m" title="what the Claude processes running hold in memory (their children aside)">Claude <b>${st.claude?.rss != null ? fmtBytes(st.claude.rss) : '…'}</b>${st.claude?.n ? ` · ${st.claude.n}` : ''}</span>`,
+      `<span class="m cm" title="what the Claude processes running hold in memory (their children aside)"><span class="mtg">Claude</span><b>${st.claude?.rss != null ? fmtBytes(st.claude.rss) : '…'}</b>${st.claude?.n ? ` · ${st.claude.n}` : ''}</span>`,
     );
   }
 
@@ -831,7 +831,7 @@ function renderBar() {
   const awNow = awakeNow(aw);
 
   right.push(
-    `<button class="seg aw ${awNow}${cupMoot(aw) === 'set' ? ' moot' : ''}${bar.panel === 'awake' ? ' on' : ''}" id="sbAwake" data-panel="awake" aria-haspopup="dialog" aria-controls="sbPanel" aria-expanded="${bar.panel === 'awake'}" title="${esc(cupTip(aw))}">${ICON.cup}<span>${state.lidAsking ? 'Touch ID…' : AWAKE[awNow].word}</span></button>`,
+    `<button class="seg aw ${awNow}${cupMoot(aw) === 'set' ? ' moot' : ''}${bar.panel === 'awake' ? ' on' : ''}" id="sbAwake" data-panel="awake" aria-haspopup="dialog" aria-controls="sbPanel" aria-expanded="${bar.panel === 'awake'}" title="${esc(cupTip(aw))}">${ICON.cup}<span class="wd">${state.lidAsking ? 'Touch ID…' : AWAKE[awNow].word}</span></button>`,
   );
 
   // the clock, far right (2026-10-11, later): the time on a 24-hour clock whatever the locale (2026-10-11, late
@@ -859,9 +859,78 @@ function renderBar() {
 
   setHtml($('#sbRight'), right.join(''));
   drawBarPanel();
+  fitBar();
 
   rollSoon();
 }
+
+// A full bar gives way (2026-12-14, the proposal's fit; the right side fell off a narrow window before, the clock first):
+// in a declared order, never by position — the lane down to nothing; then words to their glyphs, the faces down to
+// GitHub's mark; then the meters' figures (Claude's memory, which has no pie, with them); then the meters' tags, pies
+// alone; then the faces. The asking count and the clock never go. `#sbar[data-fit]` names the steps taken (the CSS);
+// `fitBar` takes them all back for one layout — nothing given way, no paint between —, reads every width at once, and
+// writes the fewest steps whose room covers what is over. A step only hides or narrows: none of what it touches has a
+// transition, so taking it back for a read starts nothing. Again when the bar's markup, the faces or the place change,
+// and on a resize.
+const BAR_FIT = ['lane', 'words', 'figures', 'tags', 'faces'];
+
+function fitBar(force = false) {
+  const sbar = $('#sbar');
+  const left = $('#sbLeft');
+  const people = $('#sbPeople');
+  const right = $('#sbRight');
+
+  const key = [left._drawn, people._drawn, people.className, people.hidden, right._drawn, $('#main').className].join(
+    '|',
+  );
+
+  if (!force && key === fitBar.key) return;
+  fitBar.key = key;
+  if (sbar.dataset.fit) delete sbar.dataset.fit;
+
+  const lane = $('#sbSwim');
+  const shown = el => el.getClientRects().length > 0;
+  const width = el => (shown(el) ? el.getBoundingClientRect().width : 0);
+  const px = (el, prop) => parseFloat(getComputedStyle(el)[prop]) || 0;
+
+  /** what the elements a step hides take, the gap or margin each leaves behind with it */
+  const room = (sel, apart) =>
+    [...sbar.querySelectorAll(sel)].filter(shown).reduce((total, el) => total + width(el) + apart(el), 0);
+
+  const gap = el => px(el.parentElement, 'columnGap');
+  const faces = width(people);
+  const fold = width(people.querySelector('.pgh') || people); // folded, the box shows GitHub's mark alone
+
+  // …its padding and edge round it
+  const mark = faces && fold + px(people, 'paddingLeft') + px(people, 'paddingRight') + px(people, 'borderRightWidth');
+
+  const laneLeast = px(lane, 'minWidth');
+  const over = width(left) + faces + laneLeast + width(right) - (sbar.clientWidth - px(sbar, 'paddingLeft') * 2);
+
+  const saves = {
+    lane: laneLeast,
+    words: room('#sbLeft .wd, #sbRight .wd', gap) + faces - mark,
+    figures: room('#sbRight .m:not(.cm) > b', gap) + room('#sbRight .m.cm', el => px(el, 'marginLeft')),
+    tags: room('#sbRight .m:not(.cm) > .mtg', gap),
+    faces: mark,
+  };
+
+  const steps = [];
+  let short = over;
+
+  for (const step of BAR_FIT) {
+    if (short <= 0.5) break;
+    steps.push(step);
+    short -= saves[step];
+  }
+
+  const folded = `${Math.ceil(mark)}px`;
+
+  if (people.style.getPropertyValue('--sbfold') !== folded) people.style.setProperty('--sbfold', folded); // its own: none below it restyled
+  if (steps.length) sbar.dataset.fit = steps.join(' ');
+}
+
+new ResizeObserver(() => fitBar(true)).observe($('#sbar')); // a new width: the window's, the app's minimum 760 px
 
 async function loadStats() {
   const want = prefs.barStats || [];

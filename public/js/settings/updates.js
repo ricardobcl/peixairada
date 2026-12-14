@@ -318,7 +318,7 @@ function updSeg() {
   if (!update?.checkout && !reload.want) return ''; // a page wanted after a restart is said off a checkout too (pageFollows)
 
   const seg = (cls, icon, words, tip, progress = null, take = '') =>
-    `<button class="seg upg ${cls}"${take ? ' data-take="1"' : ''} title="${esc(tip)} — click ${cls === 'page' ? 'to reload it now' : take || 'for Settings › Updates'}">${icon}${cls === 'err' ? BANG : ''}<span>${words}</span>${progress == null ? '' : `<i style="--p:${progress.toFixed(2)}"></i>`}</button>`;
+    `<button class="seg upg ${cls}"${take ? ' data-take="1"' : ''} title="${esc(tip)} — click ${cls === 'page' ? 'to reload it now' : take || 'for Settings › Updates'}">${icon}${cls === 'err' ? BANG : ''}<span class="wd">${words}</span>${progress == null ? '' : `<i style="--p:${progress.toFixed(2)}"></i>`}</button>`;
 
   const run = updRun(update);
   const report = updateSay(update);

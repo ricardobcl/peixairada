@@ -14,6 +14,7 @@ drawCards.opening = null;
 drawEdges.stick = null;
 fadeSoon.f = 0;
 fillAgents.t = 0;
+fitBar.key = '';
 fitHeadPrs.w = null;
 followCard.id = null;
 headDrop.c = null;

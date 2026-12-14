@@ -1032,13 +1032,13 @@ function chatSeg() {
 
   if (!chat.on) {
     return chat.invites?.length
-      ? `<button class="seg chatseg inv" id="sbChat" title="${esc(`${chat.invites[0].by || 'Someone'} invited you to the chat in ${chat.invites[0].repo} — click to join it`)}">${ICON.chat}invited</button>`
+      ? `<button class="seg chatseg inv" id="sbChat" title="${esc(`${chat.invites[0].by || 'Someone'} invited you to the chat in ${chat.invites[0].repo} — click to join it`)}">${ICON.chat}<span class="wd">invited</span></button>`
       : '';
   }
 
   const unread = chat.unread || 0;
 
-  return `<button class="seg chatseg${chat.error ? ' err' : ''}" id="sbChat" title="${esc(chat.error ? `The chat: ${chat.error}` : `The chat in ${chat.repo}${unread ? ` — ${unread} new` : ''} · click to open it`)}">${ICON.chat}${chat.error ? BANG : ''}chat${unread ? `<b>${rn('chat', unread)}</b>` : ''}</button>`;
+  return `<button class="seg chatseg${chat.error ? ' err' : ''}" id="sbChat" title="${esc(chat.error ? `The chat: ${chat.error}` : `The chat in ${chat.repo}${unread ? ` — ${unread} new` : ''} · click to open it`)}">${ICON.chat}${chat.error ? BANG : ''}<span class="wd">chat</span>${unread ? `<b>${rn('chat', unread)}</b>` : ''}</button>`;
 }
 
 function chatSegClick() {

@@ -71,6 +71,16 @@
   cursor: pointer;
   transform-origin: 50% 0;
 }
+/* a sign whole or not at all (laneSignsFit): out of sight in a lane too narrow for it; fishing's also once the bar has
+     given way at all (fitBar), the quiet chip saying it — lunch's has nothing else on the bar to say it. The dishes, the
+     same in a lane narrower than their widest, their scroll paused */
+#sbSwim :is(.fsign, .lsign, .ltick).unfit,
+#sbar[data-fit] #sbSwim .fsign {
+  visibility: hidden;
+}
+#sbSwim .ltick.unfit {
+  animation-play-state: paused;
+}
 #sbSwim .lsign {
   position: absolute;
   top: 0;

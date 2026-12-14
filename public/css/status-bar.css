@@ -499,7 +499,7 @@
 #sbPeople {
   display: flex;
   align-items: center;
-  flex: 0 1 auto;
+  flex: none;
   gap: 4px;
   min-width: 0;
   padding: 0 8px;
@@ -868,4 +868,33 @@ main:is(.space, .skills, .loops) ~ #sbar #sbPeople {
   text-overflow: ellipsis;
   white-space: nowrap;
   font-size: var(--fs-xs);
+}
+/* a full bar gives way (fitBar, 2026-12-14): each step on top of the ones before — the lane down to nothing; words to
+     their glyphs and the faces to GitHub's mark (--sbfold); the meters' figures, Claude's memory with them; the meters'
+     tags; the faces. Nothing here has a transition: fitBar takes the steps back for a read */
+#sbar[data-fit~='lane'] #sbSwim {
+  min-width: 0;
+}
+#sbar[data-fit] #sbRight .m.q > b {
+  display: none;
+} /* given way at all, a quiet meter's figure stays in its tooltip: under the pointer it would push the clock off */
+#sbar[data-fit~='words'] .wd {
+  display: none;
+}
+#sbar[data-fit~='words'] #sbPeople {
+  max-width: var(--sbfold);
+}
+#sbar[data-fit~='words'] #sbPeople button:not(.pgh) {
+  visibility: hidden;
+} /* not display: a face shown again would rise in from its @starting-style */
+#sbar[data-fit~='figures'] #sbRight :is(.m > b, .m.cm) {
+  display: none;
+}
+#sbar[data-fit~='tags'] #sbRight .m > .mtg {
+  display: none;
+}
+#sbar[data-fit~='faces'] #sbPeople {
+  max-width: 0;
+  padding: 0;
+  border: 0;
 }

@@ -122,6 +122,7 @@ function fishingBar() {
     });
 
     lane.append(el);
+    laneSignsFit();
     noteMotion(null, 'fishing:sign', 'on');
 
     if (!REDUCED.matches) {
@@ -131,6 +132,32 @@ function fishingBar() {
 
   el.title = `Quiet till ${back}: questions still ring, the rest waits and arrives as one. A click comes back now`;
 }
+
+/** The lane's words whole or not at all (2026-12-14): a lane narrower than a sign — fishing's, lunch's — would cut its
+ *  word, and one narrower than lunch's widest dish would show the dishes as fragments over the fish; either is put out
+ *  of sight (`unfit`; visibility, so it is still measured), the dishes' scroll paused. Wide enough, the dishes run as
+ *  ever, their ends clipped as they scroll. The quiet chip on the bar's left says the fishing; lunch's sign and dishes
+ *  come back once there is room. On a sign's or the dishes' arrival, a new word of lunch's, and every new width of the
+ *  lane. */
+function laneSignsFit() {
+  const lane = $('#sbSwim');
+
+  if (!lane) return;
+  const room = lane.clientWidth;
+
+  const unfit = (/** @type {HTMLElement} */ el) =>
+    el.classList.contains('ltick')
+      ? room < Math.max(0, ...[...el.children].map(item => /** @type {HTMLElement} */ (item).offsetWidth)) // a place's dish whole
+      : el.offsetLeft + el.offsetWidth > room;
+
+  for (const el of /** @type {NodeListOf<HTMLElement>} */ (lane.querySelectorAll('.fsign, .lsign, .ltick'))) {
+    const out = unfit(el);
+
+    if (el.classList.contains('unfit') !== out) el.classList.toggle('unfit', out);
+  }
+}
+
+new ResizeObserver(laneSignsFit).observe($('#sbSwim'));
 
 window.peixFishing = (on, min) => {
   if (on) goFishing(min);

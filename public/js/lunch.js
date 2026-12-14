@@ -157,6 +157,7 @@ function lunchSign(lane, word) {
     el.innerHTML = '<span class="lswing"><b></b></span>';
     el.querySelector('b').textContent = word;
     lane.append(el);
+    laneSignsFit();
     if (REDUCED.matches) return;
     el.animate([{ transform: 'translateY(-28px)' }, { transform: 'none' }], { duration: 650, easing: SPRING });
 
@@ -178,12 +179,14 @@ function lunchSign(lane, word) {
 
   if (REDUCED.matches) {
     label.textContent = word;
+    laneSignsFit(); // another word, another width
     return;
   }
 
   label.animate([{ transform: 'none' }, { transform: 'scaleX(0)' }], { duration: 140, easing: 'ease-in' }).onfinish =
     () => {
       label.textContent = word;
+      laneSignsFit();
       label.animate([{ transform: 'scaleX(0)' }, { transform: 'none' }], { duration: 220, easing: EASE_OUT });
     };
 }
@@ -206,6 +209,7 @@ function lunchTicker(lane, have) {
   el.innerHTML = items + items;
   lane.append(el);
   el.style.setProperty('--dur', `${Math.max(12, el.scrollWidth / 2 / 28).toFixed(1)}s`); // 28 px a second, whatever the words
+  laneSignsFit(); // a lane too narrow for a dish whole: none
   noteMotion(null, 'lunch:dishes', have.length);
 }
 

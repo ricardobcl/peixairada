@@ -133,7 +133,9 @@ setup file, and how the pictures are made.
   and under the pointer), your plan's limits, a meter per window, each named — 5h, the week, a model's
   own week (Fable's, on Max), a cap in money —, keeping the Mac awake — one cup whose word says which
   of three holds and whose click picks one: sleeps as usual, awake while the board runs, or awake with the lid closed
-  too (by Touch ID where sudo takes it) —, and the time. A click on the usage opens its panel (a page on a tab steps aside for it; the keys go into it, and Esc puts it
+  too (by Touch ID where sudo takes it) —, and the time. Narrow, the bar gives way in order — the fish's lane,
+  then words to their glyphs (the faces to GitHub's mark), then the meters' figures, then their names, then the faces —
+  and the asking count and the clock never go. A click on the usage opens its panel (a page on a tab steps aside for it; the keys go into it, and Esc puts it
   away; the launcher's *Plan usage* opens it too): what is so (a limit reached and when it is back, else
   the window furthest ahead of its clock), each window's use against an even pace (where it would be by now, spent
   evenly) — in dollars for a cap in money; extra usage on an Enterprise seat by the month Anthropic documents, from
