@@ -66,12 +66,6 @@ SOURCE=$( { cd "$ROOT" && export GIT_INDEX_FILE="$IDX" && git read-tree HEAD && 
   && git ls-files -z -- 'mac/*.md' | git update-index --force-remove -z --stdin && git write-tree --prefix=mac/; } 2>/dev/null ) || SOURCE=
 rm -f "$IDX" "$IDX.lock"
 
-echo "› icon"
-cd "$DIR/icon"
-swiftc -swift-version 5 -O -target "$TARGET" MakeIcon.swift -o makeicon
-./makeicon . >/dev/null
-iconutil -c icns peixAIrada.iconset -o peixAIrada.icns
-
 echo "› compile"
 rm -rf "$BUILD"; mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 # Every file in Sources (2026-11-25: main.swift alone before), in C's order, the one shell.mjs and check.sh take them in;
@@ -80,7 +74,9 @@ cd "$DIR/Sources"
 swiftc -swift-version 5 -O -wmo -target "$TARGET" $(printf '%s\n' *.swift | LC_ALL=C sort) -o "$APP/Contents/MacOS/peixAIrada"
 
 echo "› bundle"
-cp "$DIR/icon/peixAIrada.icns" "$APP/Contents/Resources/AppIcon.icns"
+# The icon, compiled beforehand and committed (mac/icon/compile.sh): actool comes with the whole Xcode alone. Assets.car has
+# its layers, light, dark and clear (CFBundleIconName); the .icns is the flat one for what reads no catalog (CFBundleIconFile).
+cp "$DIR/icon/Assets.car" "$DIR/icon/AppIcon.icns" "$APP/Contents/Resources/"
 cp "$ROOT/server.mjs" "$APP/Contents/Resources/server.mjs"
 cp -R "$ROOT/server" "$APP/Contents/Resources/server"   # its modules (2026-11-25)
 cp -R "$ROOT/lib" "$APP/Contents/Resources/lib"   # the terminal holder and the plumbing the server imports
@@ -120,6 +116,7 @@ cat > "$APP/Contents/Info.plist" <<PLIST
   <key>CFBundleExecutable</key><string>peixAIrada</string>
   <key>CFBundleIdentifier</key><string>net.peixairada.app</string>
   <key>CFBundleIconFile</key><string>AppIcon</string>
+  <key>CFBundleIconName</key><string>AppIcon</string>
   <key>CFBundlePackageType</key><string>APPL</string>
   <key>CFBundleShortVersionString</key><string>$VERSION</string>
   <key>CFBundleVersion</key><string>$VERSION</string>

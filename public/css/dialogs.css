@@ -547,17 +547,17 @@ dialog:not([open])::backdrop {
 }
 #about .abubs i:nth-child(-n + 4) {
   bottom: 70px;
-  left: calc(50% + 46px);
+  left: calc(50% - 51px);
   width: 5px;
   height: 5px;
 }
 #about .abubs i:nth-child(2) {
-  left: calc(50% + 50px);
+  left: calc(50% - 54px);
   width: 4px;
   height: 4px;
 }
 #about .abubs i:nth-child(4) {
-  left: calc(50% + 43px);
+  left: calc(50% - 49px);
   width: 6px;
   height: 6px;
 }
@@ -876,7 +876,7 @@ dialog:not([open])::backdrop {
     opacity: 0.95;
   }
   100% {
-    transform: translate(10px, -96px) scale(1.15);
+    transform: translate(-10px, -96px) scale(1.15);
     opacity: 0;
   }
 }

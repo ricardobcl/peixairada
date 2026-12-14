@@ -1,11 +1,3 @@
-/* the fish's own (2026-10-11): turned about its middle, its sparks fading */
-.logo .fishg {
-  transform-box: view-box;
-  transform-origin: 512px 512px;
-}
-.logo .stars {
-  transition: opacity 0.4s;
-}
 #sbar .clock {
   border-right: 0;
   color: var(--ink);

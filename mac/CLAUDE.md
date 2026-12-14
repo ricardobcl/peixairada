@@ -17,6 +17,10 @@ server/update.mjs, build.sh's `SOURCE`).
   (the key monitors, `boardKeys`, `hotkeyCode`, `KeyboardMap`); `Bridge.swift` (`toBoard`, the hub's messages);
   `BoardView.swift` (the board's view: its load, key and navigation, `BoardWebView`); `StatusItem.swift` (the fish, its menu, the badge);
   `Menus.swift`; `Notifications.swift`.
+* **The icon is compiled by hand and committed** (`icon/compile.sh`): `icon/AppIcon.icon` is the source (Icon Composer's
+  `icon.json`, an SVG a layer), and actool needs the whole Xcode, so build.sh only copies `Assets.car` and
+  `AppIcon.icns`. The script also writes the tab's icon and `docs/icon.png`. The page's `#logo` is the same fish drawn by
+  hand: change both. → `npm run check` compares `AppIcon.sha256` with the source.
 * **What the split holds to**: top-level code in `main.swift` alone, and its globals stay there — initialised in order as
   it runs, where another file's are lazy; an extension holds no stored property, so the class's are all in
   `AppDelegate.swift`; a member another file calls is internal, never `private`. build.sh, check.sh and shell.mjs take

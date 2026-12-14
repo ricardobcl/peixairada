@@ -251,18 +251,20 @@ the repo.
 
 ## Standing decisions
 
+- (2026-12-14) The app's icon is the rail's fish, filled, on terracotta; unseen on macOS 13 to 26. Coral on graphite
+  sat too near Claude's.
 - (2026-12-14) Fixed controls stand in the chat header's row, alike in every state: ＋ (every kind of tab) while one
   pane, the layout (a picture of each), ✓ Done (*Bring back* when done, greyed at work; no key), ···, and the
   properties' switch (⌥⌘F; over the chat when narrow). ··· holds the rest in three groups, its toggles verbs; the
   settings are the rail's. This reverses 2026-09-24.
 - (2026-12-14) A piece of the chat column is a pane, however many, each with its strip; split makes one, side by side or
   stacked. Tile is Auto-tiling's word alone, zoom text size's: a pane fills the column. A closed zsh can come back for
-  10 s (the server holds its end); a tab's edge drop splits only after a hold, and can be turned off.
+  10 s; a tab's edge drop splits only after a hold, and can be turned off.
 - (2026-12-14) Space is experimental and says so: its switch is on the rail, over the list's, marked by a flask and in
   its name; Settings › Space's switch and ⌥⌘X stay.
-- (2026-12-14) The people on the chats' PRs are faces in the status bar (gone for a day, with what the rail and the
-  list's bar took over), folded behind GitHub's mark at first, beside + Filter's rows. They are the list's, as its
-  bar is: a face narrows the list alone, and they are away while Space, Skills or Loops has its place.
+- (2026-12-14) The people on the chats' PRs are faces in the status bar, folded behind GitHub's mark at first, beside +
+  Filter's rows. They are the list's, as its bar is: a face narrows the list alone, and they are away while Space,
+  Skills or Loops has its place.
 - (2026-12-14) Loops: a run is a row in its loop and a card only when it needs you; one the Mac slept through runs
   once, late, and says so; headless, resumable into a drawer; only you write a loop (the composer or the file); two
   failures in a row tell you once and hold it. A setup that never named loops has the three that cost no tokens
@@ -410,7 +412,7 @@ the repo.
   beats Claude Code's /color, which beats its project's, wherever the chat itself is painted. No icon is kept on
   purpose and beats a title's emoji and Icons from titles (off by default). The icons a title calls for come from a
   table of work words: emojilib's keywords guessed wrong half the time. A card's right-click keeps its menu, with Icon
-  and colour… in it (round XXXIV's W1). An icon can be a GitHub face (2026-12-14): `@login` in words.
+  and colour… in it. An icon can be a GitHub face (2026-12-14): `@login` in words.
 - (2026-10-15) A project's colour lives only in the setup file.
 - (2026-10-15) A poll missing a PR event takes nothing back, because GitHub can answer stale.
 - (2026-10-13) The board never switches a shared checkout's branch and never force-removes a worktree. PR worktrees

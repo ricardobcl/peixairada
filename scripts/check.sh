@@ -41,9 +41,15 @@ for p in @xterm/xterm/lib/xterm.js:xterm.js @xterm/xterm/css/xterm.css:xterm.css
   [ -f "$NM/${p%%:*}" ] || { echo "$NM/${p%%:*} is missing — npm install" >&2; exit 1; }
   cmp -s "$NM/${p%%:*}" "public/vendor/${p##*:}" || { echo "public/vendor/${p##*:} differs from $NM/${p%%:*}" >&2; exit 1; }
 done
+# The app's icon is compiled by hand (mac/icon/compile.sh), since actool needs the whole Xcode: a source changed without it
+# would ship the old icon.
+echo "› the app's icon is compiled from its source"
+[ "$(cat mac/icon/AppIcon.icon/icon.json mac/icon/AppIcon.icon/Assets/* | shasum -a 256 | cut -d' ' -f1)" = "$(cat mac/icon/AppIcon.sha256)" ] ||
+  { echo "mac/icon/AppIcon.icon has changed since it was compiled: run mac/icon/compile.sh" >&2; exit 1; }
 echo "› shell"
 for f in scripts/launchd.sh scripts/check.sh scripts/worktree.sh scripts/board.sh scripts/fakes/fakepmset.mjs scripts/fakes/fakecaffeinate.mjs; do [ -f "$f" ] && sh -n "$f"; done   # the two fakes are sh in a file node reads too
 bash -n mac/build.sh
+sh -n mac/icon/compile.sh
 # The notes' budgets, in characters as Claude Code counts them. CLAUDE.md is loaded into every session in this repo;
 # mac/CLAUDE.md once a session reads a file under mac/. Over budget, a bullet has grown past its rule: the why of a
 # change goes in its commit body, not in the notes. docs/DECISIONS.md holds only open items, things decided against and
