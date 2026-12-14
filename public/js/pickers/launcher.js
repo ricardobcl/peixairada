@@ -144,27 +144,16 @@ const actionRows = () => {
             sub: of,
             fn: () => setMuted(session.id, !session.muted),
           },
+          // the chat's pin and its project's, together and worded as the card's menu words them (2026-12-14)
           {
-            name: inPrio(session) ? 'Unpin it' : 'Pin it — the section up top, in your order',
+            name: inPrio(session) ? 'Unpin this chat' : 'Pin this chat — the section atop the list, in your order',
             sub: of,
             hint: '⌥⌘I',
             fn: () => prioPut(session, !inPrio(session), null, $('#shead')),
           }, // 2026-11-24, round XXX's A4
-          ...(session.cwd
-            ? [
-                projPinned(projDir(session.cwd))
-                  ? {
-                      name: 'Unpin its project — back among the rest in ⌥⌘P and ⌥⌘N',
-                      sub: ` — ${session.project}`,
-                      fn: () => pinProject(projDir(session.cwd), session.project, false, $('#shead')),
-                    }
-                  : {
-                      name: 'Pin its project — first in ⌥⌘P and ⌥⌘N',
-                      sub: ` — ${session.project}`,
-                      fn: () => pinProject(projDir(session.cwd), session.project, true, $('#shead')),
-                    },
-              ]
-            : []),
+          ...[projPinRow(session, $('#shead'))]
+            .filter(Boolean)
+            .map(row => ({ name: `${row.t} — ${row.sub}`, fn: row.fn })),
           ...(asking(session)
             ? []
             : [

@@ -186,27 +186,14 @@ function propsMenu(key, session, anchor) {
         fn: () => setMuted(session.id, !session.muted),
       },
     ],
-    pin: () => prioRows(session, card).filter((row, index) => index || !row.hr), // the card's, its rule off the top
+    // the card's, its rule off the top: the chat's pin, its moves, its project's pin
+    pin: () => prioRows(session, card).filter((row, index) => index || !row.hr),
     project: () => [
       mine && prefs.project !== mine.key
         ? { t: `Only ${mine.name}`, sub: 'narrow the list to it', fn: () => selectProject(mine.key) }
         : { t: 'Every project', sub: 'the list as a whole', off: prefs.project === ALL, fn: () => selectProject(ALL) },
-      // its folder's pin, as the card's menu and the launcher have it (2026-12-13)
-      ...(session.cwd
-        ? [
-            projPinned(projDir(session.cwd))
-              ? {
-                  t: 'Unpin the project',
-                  sub: 'back among the rest in ⌥⌘P and ⌥⌘N',
-                  fn: () => pinProject(projDir(session.cwd), session.project, false, anchor),
-                }
-              : {
-                  t: 'Pin the project',
-                  sub: 'first in ⌥⌘P and ⌥⌘N, in the order pinned',
-                  fn: () => pinProject(projDir(session.cwd), session.project, true, anchor),
-                },
-          ]
-        : []),
+      // its folder's pin, worded as the card's menu and the launcher word it (2026-12-13)
+      ...[projPinRow(session, anchor)].filter(Boolean),
       { t: 'Another project…', n: '⌥⌘P', fn: () => runHotkey('KeyP', 'altcmd') },
     ],
     folder: () => [

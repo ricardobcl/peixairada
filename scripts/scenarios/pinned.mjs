@@ -2,13 +2,14 @@
 // owner's board): no switch, a board saved with it off too, and no section while none is pinned; a card held brings it
 // up empty, a place to drop, gone again when the card is let go elsewhere; dropped there, a right-click, ⌥⌘I and a
 // card's pin put chats in it, each place said to a reader and no number pushing a title out of line, the properties
-// saying where and moving it (2026-12-14); the pin, the moon and the ✓ 2 px apart under the pointer; ⌥⌘⇧↑ and the
-// menu's rows move one, each move said to a reader; a reply in one moves nothing in it, while the same reply outside it
-// climbs its lane; a drag between two of its cards places, onto a card's middle it folds, as anywhere; a chat ticked in
-// it stays, dimmed, and Clear done takes it out; ⌥⌘U or the rail's Pinned, there while something is, is the section
-// alone, the place pressed and the list bar's chip saying the others are quiet, its × or the place the way back; a
-// reload keeps it. The head reads as a lane's, its count by its name; on the narrowest list, with a chat asking, one
-// clauding and one ticked, its tally gives way and Clear done stays whole (2026-12-14).
+// saying where and moving it, a chat's pin and its project's worded alike side by side (2026-12-14); the pin, the moon
+// and the ✓ 2 px apart under the pointer; ⌥⌘⇧↑ and the menu's rows move one, each move said to a reader; a reply in one
+// moves nothing in it, while the same reply outside it climbs its lane; a drag between two of its cards places, onto a
+// card's middle it folds, as anywhere; a chat ticked in it stays, dimmed, and Clear done takes it out; ⌥⌘U or the
+// rail's Pinned, there while something is, is the section alone, the place pressed and the list bar's chip saying the
+// others are quiet, its × or the place the way back; a reload keeps it. The head reads as a lane's, its count by its
+// name; on the narrowest list, with a chat asking, one clauding and one ticked, its tally gives way and Clear done
+// stays whole (2026-12-14).
 import { spawn } from 'node:child_process';
 import { appendFileSync, realpathSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -132,7 +133,15 @@ export default async function (ctx) {
   ctx.assert.equal((await railPin()).hidden, true, 'nor a Pinned place on the rail');
   await rightClick(notes);
   await ctx.waitFor(row('/^Open$/'), { what: "a card's menu" });
-  ctx.assert.equal(await ctx.evaluate(`!!${row('/^Pin(?! the project)/')}`), true, "a Pin row in a card's menu");
+  // the chat's pin and its project's read apart, worded alike, side by side (2026-12-14)
+  out.cardMenu = await ctx.evaluate(`[...document.querySelectorAll('#ctxm button')].map(b => b.textContent)`);
+  const pinAt = out.cardMenu.findIndex(text => text.startsWith('Pin this chat'));
+
+  ctx.assert.ok(
+    pinAt >= 0 && out.cardMenu[pinAt + 1].startsWith('Pin project '),
+    `a card's menu: Pin this chat, then Pin project …: ${JSON.stringify(out.cardMenu)}`,
+  );
+
   await ctx.evaluate(`document.querySelector('#ctxm').close()`);
 
   // ---- a card held: the section comes up empty, a place to drop; let go elsewhere, it goes ----
@@ -245,8 +254,8 @@ export default async function (ctx) {
 
   ctx.assert.match(
     out.propsMenu.join('|'),
-    /^Unpin.*\|Move up.*\|Move down.*\|To the top.*\|To the bottom/,
-    'the card’s rows',
+    /^Unpin this chat.*\|Move up.*\|Move down.*\|To the top.*\|To the bottom[^|]*\|Pin project /,
+    'the card’s rows: the chat’s pin, its moves, its project’s pin',
   );
 
   await ctx.evaluate(`${row('/^Move down/')}.click()`);

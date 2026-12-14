@@ -38,12 +38,38 @@ const clearColor = name => {
   setColor(name, null);
 };
 
-/** A card's pin rows: Pin, or Unpin and a place up, down, to the top or the bottom — the way without a drag (WCAG 2.5.7). */
+// The chat's pin and its project's, worded alike so they read apart (2026-12-14): "Pin this chat", "Pin project acme".
+// The project's is null for a chat in no folder.
+const projPinRow = (session, anchor) =>
+  !session.cwd
+    ? null
+    : projPinned(projDir(session.cwd))
+      ? {
+          t: `Unpin project ${session.project}`,
+          sub: 'back among the rest in ⌥⌘P and ⌥⌘N',
+          fn: () => pinProject(projDir(session.cwd), session.project, false, anchor),
+        }
+      : {
+          t: `Pin project ${session.project}`,
+          sub: 'first in ⌥⌘P and ⌥⌘N, in the order pinned',
+          fn: () => pinProject(projDir(session.cwd), session.project, true, anchor),
+        };
+
+/** A card's pin rows: Pin this chat, or Unpin it and a place up, down, to the top or the bottom — the way without a
+ *  drag (WCAG 2.5.7) —, then its project's pin, so the two sit together. */
 function prioRows(session, card) {
+  const project = projPinRow(session, card);
+  const tail = project ? [project] : [];
+
   if (!inPrio(session)) {
     return [
       { hr: true },
-      { t: 'Pin', sub: 'the section up top, in your order · ⌥⌘I', fn: () => prioPut(session, true, null, card) },
+      {
+        t: 'Pin this chat',
+        sub: 'the section atop the list, in your order · ⌥⌘I',
+        fn: () => prioPut(session, true, null, card),
+      },
+      ...tail,
     ];
   }
 
@@ -53,11 +79,12 @@ function prioRows(session, card) {
 
   return [
     { hr: true },
-    { t: 'Unpin', n: '⌥⌘I', fn: () => prioPut(session, false, null, card) },
+    { t: 'Unpin this chat', n: '⌥⌘I', fn: () => prioPut(session, false, null, card) },
     { t: 'Move up', n: '⌥⌘⇧↑', off: index <= 0, fn: () => prioMove(session, -1, card) },
     { t: 'Move down', n: '⌥⌘⇧↓', off: index < 0 || index >= count - 1, fn: () => prioMove(session, 1, card) },
     { t: 'To the top', off: index <= 0, fn: () => prioMove(session, -Infinity, card) },
     { t: 'To the bottom', off: index < 0 || index >= count - 1, fn: () => prioMove(session, Infinity, card) },
+    ...tail,
   ];
 }
 
@@ -233,22 +260,11 @@ function chatRows(session, card, space = false) {
                 sub: 'narrow the list to it · a double-click on the card',
                 fn: () => selectProject(projDir(session.cwd)),
               },
-          projPinned(projDir(session.cwd))
-            ? {
-                t: `Unpin the project ${session.project}`,
-                sub: 'back among the rest in ⌥⌘P and ⌥⌘N',
-                fn: () => pinProject(projDir(session.cwd), session.project, false, card),
-              }
-            : {
-                t: `Pin the project ${session.project}`,
-                sub: 'first in ⌥⌘P and ⌥⌘N, in the order pinned',
-                fn: () => pinProject(projDir(session.cwd), session.project, true, card),
-              },
         ]
       : []),
     ...talkRows(session), // chats that talk (2026-10-31): what goes from this chat to another, and the chats tied to it
     ...skillFromRows(session), // a skill learnt from it (2026-12-12): a new chat drafts it
-    ...prioRows(session, card), // Top priority, in or out, and its place (2026-11-24, round XXX's A1, R4)
+    ...prioRows(session, card), // pinned, in or out, and its place (2026-11-24, round XXX's A1, R4); its project's pin
     asleep(session)
       ? {
           t: 'Wake it now',

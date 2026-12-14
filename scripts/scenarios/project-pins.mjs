@@ -3,7 +3,8 @@
 // of ⌥⌘P under ALL saying `pinned` and leads ⌥⌘N's projects too; the pin outlives a reload (the server's list); the card's
 // menu then unpins it and the order is the chats' again; ⌥⌘P's own switch, `pin` on the selected row only, pins and
 // unpins with the picker up; the launcher pins the open chat's project, and its properties' project menu unpins and
-// pins it again (2026-12-13).
+// pins it again (2026-12-13). Everywhere it reads "Pin project <name>", beside the chat's own "Pin this chat"
+// (2026-12-14).
 import { realpathSync } from 'node:fs';
 import { join } from 'node:path';
 import { makeFixture } from '../fixture.mjs';
@@ -90,11 +91,11 @@ export default async function (ctx) {
   out.menu = await menuOf(alpha.id);
 
   ctx.assert.ok(
-    out.menu.includes('Pin the project alphafirst in ⌥⌘P and ⌥⌘N, in the order pinned'),
+    out.menu.includes('Pin project alphafirst in ⌥⌘P and ⌥⌘N, in the order pinned'),
     JSON.stringify(out.menu),
   );
 
-  await press('Pin the project alpha');
+  await press('Pin project alpha');
   await ctx.waitFor(`window.peix.state().pins.includes(${JSON.stringify(folder('alpha'))})`, { what: 'alpha pinned' });
 
   ctx.assert.match(
@@ -169,11 +170,11 @@ export default async function (ctx) {
   out.menuPinned = await menuOf(alpha.id);
 
   ctx.assert.ok(
-    out.menuPinned.some(text => text.startsWith('Unpin the project alpha')),
+    out.menuPinned.some(text => text.startsWith('Unpin project alpha')),
     JSON.stringify(out.menuPinned),
   );
 
-  await press('Unpin the project alpha');
+  await press('Unpin project alpha');
   await ctx.waitFor(`!window.peix.state().pins.length`, { what: 'alpha unpinned' });
   await openPicker();
   out.unpinned = ours(await rows());
@@ -246,13 +247,13 @@ export default async function (ctx) {
   await ctx.settle();
   await ctx.key('KeyL');
   await ctx.waitFor(`document.querySelector('#pick').open`, { what: 'the launcher' });
-  await ctx.fill('#pickq', '>pin its project');
+  await ctx.fill('#pickq', '>pin project');
   await ctx.settle();
   out.launcher = await ctx.evaluate(`[...document.querySelectorAll('#picklist .pkrow')].map(r => r.textContent)`);
 
   ctx.assert.match(
     out.launcher[0] || '',
-    /^>?Pin its project — first in ⌥⌘P and ⌥⌘N — gamma$/,
+    /^>?Pin project gamma — first in ⌥⌘P and ⌥⌘N, in the order pinned$/,
     JSON.stringify(out.launcher),
   );
 
@@ -273,8 +274,8 @@ export default async function (ctx) {
   };
 
   out.props = await projectMenu();
-  ctx.assert.ok(out.props.includes('Unpin the projectback among the rest in ⌥⌘P and ⌥⌘N'), JSON.stringify(out.props));
-  await press('Unpin the project');
+  ctx.assert.ok(out.props.includes('Unpin project gammaback among the rest in ⌥⌘P and ⌥⌘N'), JSON.stringify(out.props));
+  await press('Unpin project');
   await ctx.waitFor(`!window.peix.state().pins.length`, { what: 'gamma unpinned from its properties' });
 
   ctx.assert.equal(
@@ -287,11 +288,11 @@ export default async function (ctx) {
   await ctx.shot('props-project-menu');
 
   ctx.assert.ok(
-    out.propsAgain.includes('Pin the projectfirst in ⌥⌘P and ⌥⌘N, in the order pinned'),
+    out.propsAgain.includes('Pin project gammafirst in ⌥⌘P and ⌥⌘N, in the order pinned'),
     JSON.stringify(out.propsAgain),
   );
 
-  await press('Pin the project');
+  await press('Pin project');
 
   await ctx.waitFor(`window.peix.state().pins.includes(${JSON.stringify(folder('gamma'))})`, {
     what: 'gamma pinned from its properties',

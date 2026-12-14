@@ -42,17 +42,18 @@ setup file, and how the pictures are made.
   rest waits 25 minutes and arrives as one. Red on the status bar only ever means a chat is asking you, and with
   notifications off a mark says so. Settings › Appearance has two trials for the fish's lane: a fish per chat, and your
   day as the seabed.
-- 📌 **Pinned** — the pin under the pointer on a card, beside its moon and ✓, puts the chat in a section above every lane,
-  in your order, and nothing moves it but you: a reply, a word or a PR coming round leaves each card in its place,
-  its edge still saying what it does, the section's head counting who asks and who is clauding. With nothing pinned there
-  is no section; hold a card and it comes up empty, to drop the card on. Pin one from its card's right-click, ⌥⌘I, ··· in
-  its header or the launcher too; drag one between two others to reorder, or press ⌥⌘⇧↑ ⌥⌘⇧↓, or pick the right-click's
-  *Move up*, *Move down*, *To the top*, *To the bottom*. A chat ticked there stays, dimmed, till the head's *Clear done*.
-  With a project in view, the section shows that project's. **⌥⌘U** — the rail's *Pinned*, there while something is,
-  or + Filter's *Pinned only* — leaves the section alone, the rail's place pressed and the list bar's chip, a bell
-  struck through, saying the others are quiet; the chip's ×, the place or ⌥⌘U again is the way back. Meanwhile the
-  rest is quiet as when fishing, its questions still ring, and what came in is one line on the way out. There is no switch for
-  the section: with nothing pinned it is not there, and Display's *The pin* hides the card's pin under the pointer.
+- 📌 **Pinned** — the pin under the pointer on a card, beside its moon and ✓, puts the chat in a section above every
+  lane, in your order, and nothing moves it but you: a reply, a word or a PR coming round leaves each card in its place,
+  its edge still saying what it does, the section's head counting who asks and who is clauding. With nothing pinned
+  there is no section; hold a card and it comes up empty, to drop the card on. Pin one from its card's right-click (*Pin
+  this chat*), ⌥⌘I, ··· in its header, the properties' Pin or the launcher too; drag one between two others to reorder,
+  or press ⌥⌘⇧↑ ⌥⌘⇧↓, or pick the right-click's *Move up*, *Move down*, *To the top*, *To the bottom*. A chat ticked
+  there stays, dimmed, till the head's *Clear done*. With a project in view, the section shows that project's. **⌥⌘U** —
+  the rail's *Pinned*, there while something is, or + Filter's *Pinned only* — leaves the section alone, the rail's
+  place pressed and the list bar's chip, a bell struck through, saying the others are quiet; the chip's ×, the place or
+  ⌥⌘U again is the way back. Meanwhile the rest is quiet as when fishing, its questions still ring, and what came in is
+  one line on the way out. There is no switch for the section: with nothing pinned it is not there, and Display's *The
+  pin* hides the card's pin under the pointer.
 - 🌙 **Snooze** — a card's right-click, ⌥⌘S, ··· or the launcher puts a chat away: in an hour or three, tomorrow morning
   (Settings › Chat list says when mornings start), next week, a time you pick — or until its PR comes round to you, its
   checks finish, Claude replies or its monitor ends; 1 to 9 pick. It waits in *Snoozed*, folded after Done, saying when,
@@ -238,10 +239,10 @@ was; *Reset* gives back Graphite's own. Your projects keep the colours you gave 
 chat, and its properties at its right. Each row names its project beside a square of its colour. Narrow the list to
 one project (⌥⌘P, + Filter's *Project…*, the properties' Project, or a card's right-click menu) and the list's bar
 says it in a chip, its × letting go; opening a chat from another project lets go too.
-The projects you go to most can be pinned: *Pin the project* in a card's right-click menu or in the properties'
-Project menu, *pin* beside a name in ⌥⌘P (on the selected row), or ⌥⌘L's *Pin its project*. A pinned project leads
-⌥⌘P's and ⌥⌘N's lists, in the order you pinned them, says *pinned* there, and stays listed with no chat on the board;
-the same places unpin it.
+The projects you go to most can be pinned: *Pin project <name>* in a card's right-click menu, beside the chat's own
+*Pin this chat*, in the properties' Pin and Project menus and in ⌥⌘L, or *pin* beside a name in ⌥⌘P (on the
+selected row). A pinned project leads ⌥⌘P's and ⌥⌘N's lists, in the order you pinned them, says *pinned* there, and
+stays listed with no chat on the board; the same places unpin it.
 
 ## Chat with the people you share it with
 

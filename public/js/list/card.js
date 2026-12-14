@@ -96,7 +96,7 @@ function cardHtml(session, slot = null, why = null, of = 0) {
       ? `<span class="lback" title="${esc(`Back from a snooze${session.wokeWhy ? `: ${session.wokeWhy}` : ''} — till you open it`)}">back</span>`
       : '');
 
-  const marks = `<button type="button" class="ax pin${inPrio(session) ? ' on' : ''}" title="${inPrio(session) ? 'Unpin it' : 'Pin it — the section up top, in your order'} · ⌥⌘I">${ICON.prio}</button>${
+  const marks = `<button type="button" class="ax pin${inPrio(session) ? ' on' : ''}" title="${inPrio(session) ? 'Unpin this chat' : 'Pin this chat — the section atop the list, in your order'} · ⌥⌘I">${ICON.prio}</button>${
     asking(session)
       ? ''
       : `<button type="button" class="ax zz${slept ? ' on' : ''}" title="${slept ? 'Wake it now' : 'Snooze it… · ⌥⌘S'}">${ICON.moon}</button>`
