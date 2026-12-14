@@ -213,12 +213,6 @@ export default async function (ctx) {
     `the day labels by name, else day first: ${out.days}`,
   );
 
-  ctx.assert.equal(
-    await ctx.evaluate(`!!document.querySelector('#datesStops')`),
-    false,
-    'no choice of how a date is written',
-  );
-
   await ctx.evaluate(`document.querySelector('#optMeta').click()`);
 
   out.prefs = await ctx

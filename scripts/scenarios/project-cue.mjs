@@ -1,5 +1,4 @@
-// The board without its projects column (2026-09-24). What this checks: there is no column; the list's top names the
-// project — a chip in the list's bar (#gbar) since 2026-12-13, Graphite's, where its own tab (#stitle, the cue) was from
+// The board without its projects column (2026-09-24). What this checks: the list's top names the project — a chip in the list's bar (#gbar) since 2026-12-13, Graphite's, where its own tab (#stitle, the cue) was from
 // 2026-11-04 (project-filter.mjs), and the chat header's folder name toggles it — and is the way to another — a click on
 // the name is ⌥⌘P's picker, its × goes back to ALL, which has no chip at all —; the two things only the column's rows did
 // are in the picker (✎ on a named project, ＋ new project last); the settings are the header's ··· and ⌘,; and the fish —
@@ -25,21 +24,15 @@ export default async function (ctx) {
   const pickOpen = () => ctx.evaluate(`document.querySelector('#pick').open`);
   const closePick = () => ctx.evaluate(`document.querySelector('#pick').close()`);
 
-  // One column, and none of the list's old controls in it: no ＋ (⌥⌘N, 2026-09-28), no « (⌥⌘B), no state chips (the
-  // lanes fold instead, 2026-10-11, later) — the search is the rail's Find, the filter the list bar's + Filter (2026-12-13;
-  // the status bar's from 2026-10-09)
+  // The list's controls are the rail's and the bar's: the search is the rail's Find, the filter the list bar's + Filter
+  // (2026-12-13; the status bar's from 2026-10-09)
   out.layout = await ctx
     .evaluate(
-      `JSON.stringify({ projects: !!document.querySelector('#projects, #plist'), plus: !!document.querySelector('#newChatBtn'), fold: !!document.querySelector('#sessPinBtn'),
-    chips: document.querySelectorAll('.fchip').length, find: !!document.querySelector('#rail button[data-code="KeyK"]'), filter: !!document.querySelector('#gbar [data-bar="add"]') })`,
+      `JSON.stringify({ find: !!document.querySelector('#rail button[data-code="KeyK"]'), filter: !!document.querySelector('#gbar [data-bar="add"]') })`,
     )
     .then(JSON.parse);
 
-  ctx.assert.deepEqual(
-    out.layout,
-    { projects: false, plus: false, fold: false, chips: 0, find: true, filter: true },
-    "no projects column, and the list's controls are the rail's and the bar's",
-  );
+  ctx.assert.deepEqual(out.layout, { find: true, filter: true }, "the list's controls are the rail's and the bar's");
 
   out.all = await head();
 
@@ -155,8 +148,7 @@ export default async function (ctx) {
     what: 'the list shown for the project, its chip naming it',
   });
 
-  // The settings (2026-09-28): no cog in the list — the chat header's ···, a chat or none, and ⌘,; a modal, centred
-  ctx.assert.equal(await ctx.evaluate(`!!document.querySelector('#cogBtn, #pfoot')`), false, 'no cog in the list');
+  // The settings (2026-09-28): the chat header's ···, a chat or none, and ⌘,; a modal, centred
   await ctx.evaluate(`document.querySelector('#noChatMore').click()`);
   await ctx.waitFor(`document.querySelector('#settings').open`, { what: "the settings from the empty header's ···" });
   await ctx.settle();

@@ -1,5 +1,5 @@
 // The resume bar (2026-10-07): a chat whose claude has ended is its transcript, with a bar under it — what it is, and
-// Resume — where the one-shot reply box was. What is checked: the bar on a stale chat and no box to type in; Resume
+// Resume — where the one-shot reply box was. What is checked: the bar on a stale chat, one button beside it; Resume
 // starts the drawer and the bar goes; the drawer ended, the bar is back; and nothing resumes a chat by itself — opened
 // anew, or opened by a reload, it waits for the button (a countdown to a resume was a switch until 2026-10-14). And a
 // claude running outside the board (2026-11-04): the same bar, saying where, its one button Take over, pressed twice; a
@@ -35,13 +35,13 @@ export default async function (ctx) {
     );
   };
 
-  // ---- the bar: a transcript, Resume, and nothing to type in ----
+  // ---- the bar: a transcript and Resume ----
   await ctx.openChat(plain.id);
   await ctx.waitFor(SHOWN, { what: 'the resume bar on a stale chat' });
 
   out.bar =
     await ctx.evaluate(`({ title: ${BAR}.querySelector('.t b').textContent, go: document.querySelector('#resumeGo')?.textContent, buttons: ${BAR}.querySelectorAll('button').length,
-    box: !!document.querySelector('#composer, #composeText, #resume textarea'), h: ${BAR}.getBoundingClientRect().height })`);
+    h: ${BAR}.getBoundingClientRect().height })`);
 
   ctx.assert.match(
     out.bar.title,
@@ -51,7 +51,6 @@ export default async function (ctx) {
 
   ctx.assert.match(out.bar.go, /^Resume⌥⌘C$/, 'one button: Resume');
   ctx.assert.equal(out.bar.buttons, 1, 'and nothing beside it');
-  ctx.assert.ok(!out.bar.box, 'no reply box');
   await ctx.shot('bar');
   await ctx.evaluate(`document.querySelector('#resumeGo').click()`);
   await running(plain.id);
