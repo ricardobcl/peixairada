@@ -14,6 +14,8 @@ the repo.
 
 ## Open
 
+- (2026-12-14) Unchecked in the app: tab menus over a web page, a drop's words on a page's strip. A server restart in
+  a closed zsh's 10 s brings it back.
 - (2026-12-14) The README's and guide's clips and stills predate PR steps; their words still say *your move*.
 - (2026-12-14) Loops' later recipes, as the proposal's picks left them (artifact 328NYJZXQcpCpFpZqcNdhG): Fix red CI,
   Review round, Ticket to chat, Flake hunter, Notes drift and Weekly digest, and the events they need (CI went red, a
@@ -253,9 +255,9 @@ the repo.
   pane, the layout (a picture of each), ✓ Done (*Bring back* when done, greyed at work; no key), ···, and the
   properties' switch (⌥⌘F; over the chat when narrow). ··· holds the rest in three groups, its toggles verbs; the
   settings are the rail's. This reverses 2026-09-24.
-- (2026-12-14) A piece of the chat column is a pane, however many; split makes one, side by side or stacked, and each
-  has its strip (since 12-10). Tile is Auto-tiling's word alone, zoom text size's: a pane fills the column. A closed zsh
-  can come back for 10 s (the server holds its end); a tab's edge drop splits only after a hold, and can be turned off.
+- (2026-12-14) A piece of the chat column is a pane, however many, each with its strip; split makes one, side by side or
+  stacked. Tile is Auto-tiling's word alone, zoom text size's: a pane fills the column. A closed zsh can come back for
+  10 s (the server holds its end); a tab's edge drop splits only after a hold, and can be turned off.
 - (2026-12-14) Space is experimental and says so: its switch is on the rail, over the list's, marked by a flask and in
   its name; Settings › Space's switch and ⌥⌘X stay.
 - (2026-12-14) The people on the chats' PRs are faces in the status bar (gone for a day, with what the rail and the
@@ -342,8 +344,8 @@ the repo.
 - (2026-12-12) The rail's fish is About and the link.
 - (2026-12-10) A chat folded into another, or merged into a new one, is done for good, its PRs forgotten: its work goes
   on in the other, and a move on one of them brought the old chat back. A merged chat at work stays as it is.
-- (2026-12-10) ⌘D / ⇧⌘D split as in iTerm whatever Auto-tiling says, and from then on the chat's ⌥⌘ arrows walk its
-  panes; split by a tab beside the chat or ⌘2, they walk the list. VS Code Web keeps ⌘D / ⇧⌘D.
+- (2026-12-10) ⌘D / ⇧⌘D split as iTerm's whatever Auto-tiling says, and the chat's ⌥⌘ arrows walk its panes from then
+  on (split by a tab or ⌘2: the list). VS Code Web keeps them.
 - (2026-12-07) Merged and closed PRs leave the squares a day after GitHub's last update, folded at the end of the
   header's list; a chat keeps its newest square.
 - (2026-12-05) Ticking the last chat to do goes home. Home with nothing to do opens the first chat that wants you,
@@ -366,7 +368,7 @@ the repo.
 - (2026-11-25) A server behind its checkout is reported with a Restart button, never restarted by itself.
 - (2026-11-25) Menu bar: chats asking, Show Board, Quit.
 - (2026-11-25) Auto-tiling is off by default, tiles only zsh and vim, splits by the pane's shape, follows i3 for focus
-  and moves, and takes VS Code Web's ⌥⌘⇧←→ and ⌃⌥⌘T only while the chat has its pane keys.
+  and moves, and takes VS Code Web's ⌥⌘⇧←→ and ⌃⌥⌘T only in a chat with pane keys.
 - (2026-11-24) In Space a tick never moves to another chat; Space and the list are never shown together.
 - (2026-11-24) The board types only into its own drawers, never another terminal.
 - (2026-11-23) The board opens no browser window of its own; the lunch reader never logs in to Instagram.
@@ -449,8 +451,7 @@ the repo.
 - (2026-09-27) ⌥⌘ chords act on the chat and are taken from a web page. Plain ⌘ acts on the panes. Keys are matched by
   key code.
 - (2026-09-26) Cards are square.
-- (2026-09-22) A split is the chat's, not the board's (a PR beside its terminal is for the review in hand); only the
-  divider's place is a preference.
+- (2026-09-22) A split is the chat's, not the board's; only the divider's place is a preference.
 - (2026-09-22) A "dialog open" wait (such as `/model`) doesn't count as asking you.
 - (2026-09-22) Hiding a project never hides its chats.
 - (2026-09-20) A chat is done only when the user ticks it. A chat with no live process is still ready: it resumes on
