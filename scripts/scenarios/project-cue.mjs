@@ -148,9 +148,18 @@ export default async function (ctx) {
     what: 'the list shown for the project, its chip naming it',
   });
 
-  // The settings (2026-09-28): the chat header's ···, a chat or none, and ⌘,; a modal, centred
+  // The settings (2026-09-28): home's header (a cog since 2026-12-14, ··· before: the chat's ··· is the only three
+  // dots), the rail's cog and ⌘,; a modal, centred
+  ctx.assert.deepEqual(
+    await ctx.evaluate(
+      `(b => [b.getAttribute('aria-label'), !!b.querySelector('circle')])(document.querySelector('#noChatMore'))`,
+    ),
+    ['Settings', false],
+    'home’s header has a cog, not three dots',
+  );
+
   await ctx.evaluate(`document.querySelector('#noChatMore').click()`);
-  await ctx.waitFor(`document.querySelector('#settings').open`, { what: "the settings from the empty header's ···" });
+  await ctx.waitFor(`document.querySelector('#settings').open`, { what: "the settings from home's cog" });
   await ctx.settle();
 
   const dlg = await ctx
