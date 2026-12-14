@@ -42,9 +42,9 @@ function doneCtl(session) {
 const CHEV = '<svg class="ic st chev" viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 6.5 8 10l3.5-3.5"/></svg>';
 
 /** The kinds of tab the chat can open where it runs — a browser has no page, PR or VS Code Web tab (inApp) —, each with
- *  its key, then a zsh in a new pane beside or below. `group`: a pane's own +, whose new tab is that pane's; none, each
- *  row is its key's own path. Rows for ctxShow. */
-function newTabRows(session, group = null) {
+ *  its key. `group`: a pane's own (its + or an empty pane's buttons), whose new tab is that pane's; none, each row is
+ *  its key's own path. Rows for ctxShow. */
+function tabKinds(session, group = null) {
   const here = group !== null;
 
   const at = fn => () => (here ? openHere(session, group, fn) : fn()); // a pane's +: the tab lands in that pane
@@ -55,7 +55,6 @@ function newTabRows(session, group = null) {
   const gh = inApp && (!!session.prs?.length || !!(session.cwd && state.repos[session.cwd]));
 
   return [
-    { head: here ? 'A new tab in this pane' : 'A new tab' },
     ...(session.cwd
       ? [
           {
@@ -77,6 +76,17 @@ function newTabRows(session, group = null) {
     ...(inApp
       ? [{ t: 'A web page', ic: ICON.globe, k: '⌘T', fn: at(() => openBlank(session, here ? 'here' : undefined)) }]
       : []),
+  ];
+}
+
+/** ＋'s list: the kinds, then a zsh in a new pane beside or below. */
+function newTabRows(session, group = null) {
+  const at = fn => () => (group !== null ? openHere(session, group, fn) : fn());
+  const sh = shName();
+
+  return [
+    { head: group !== null ? 'A new tab in this pane' : 'A new tab' },
+    ...tabKinds(session, group),
     ...(session.cwd
       ? [
           { hr: true },

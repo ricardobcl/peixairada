@@ -8,7 +8,12 @@
 // Q1/Q5/Q7): its controls 26 px, radius 6; the half's ⊟ ⨯ out beside ⋯ on a click, folded as the pointer leaves; and
 // each half a pane of its own — a hairline round each, the project's colour on the half with the keys, a 5 px rule
 // between them (the sidebar's; the tiles' 8 px gap and 2 px borders until 2026-11-01).
+import { userInfo } from 'node:os';
+import { basename } from 'node:path';
+
 export const meta = { server: true, fake: true, fixture: 'auto' };
+
+const LOGIN = basename(userInfo().shell || 'zsh'); // the login shell the server names a tab by (LOGIN_SHELL): never "zsh" here
 
 const halves = ctx => ctx.peix('state().halves').then(keys => keys.map(key => key && key.split(':')[0])); // a zsh's tab is shell:<its id>
 
@@ -36,6 +41,7 @@ const shown = ctx =>
 
 export default async function (ctx) {
   const chat = ctx.fixture.chats[1];
+  const out = {};
 
   await ctx.openChat(chat.id);
 
@@ -52,6 +58,14 @@ export default async function (ctx) {
   ctx.assert.equal(await ctx.peix('state().focusG'), 1, '⌘2 put the keys in the right half');
   ctx.assert.deepEqual(await halves(ctx), ['chat', null], 'the chat stayed on the left');
   ctx.assert.ok((await shown(ctx)).empty, 'the empty half says what would fill it');
+
+  // …as buttons, the kinds its + lists (2026-12-14), and a drag
+  out.kinds = await ctx.evaluate(
+    `[...document.querySelectorAll('#gbodyB .gempty .gkinds button')].map(b => b.textContent + ' ' + b.title.split(' · ')[1])`,
+  );
+
+  ctx.assert.deepEqual(out.kinds, [`A ${LOGIN} ⌥⌘⇧T`, 'Changes ⌥⌘D', 'Timeline ⌥⌘J'], 'the kinds, each with its key');
+  ctx.assert.match(await ctx.evaluate(`document.querySelector('#gbodyB .gempty').textContent`), /or drag a tab here$/);
   ctx.assert.deepEqual(await rules(ctx), [38, 38], 'claude alone has its strip, the empty half too');
 
   ctx.assert.equal(
@@ -109,6 +123,20 @@ export default async function (ctx) {
   ctx.assert.match(tiled.on[1], /^color\(srgb|^rgb/, 'the half with the keys in its colour');
   ctx.assert.notEqual(tiled.on[0], tiled.on[1], 'the half with the keys whole, the other faint');
   await ctx.shot('tiled');
+
+  // an empty pane's button opens its kind in that pane, the keys in the other: the timeline there; ⌥⌘W closes it
+  await ctx.cmd('Digit1');
+
+  await ctx.evaluate(
+    `[...document.querySelectorAll('#gbodyB .gkinds button')].find(b => b.textContent === 'Timeline').click()`,
+  );
+
+  await ctx.waitFor(`window.peix.state().strips[1]?.[0] === 'timeline'`, { what: 'the timeline in the empty pane' });
+  ctx.assert.deepEqual(await halves(ctx), ['chat', 'timeline'], 'in the pane whose button it was');
+  ctx.assert.equal(await ctx.peix('state().focusG'), 1, 'the keys with it');
+  ctx.assert.equal((await shown(ctx)).empty, false, 'the pane is no longer empty');
+  await ctx.key('KeyW');
+  await ctx.waitFor(`window.peix.state().strips[1]?.length === 0`, { what: 'the timeline closed' });
 
   // ⌥⌘T opens the zsh in the half the keys are in: two live terminals, side by side, each under its strip
   await ctx.key('KeyT');
@@ -315,5 +343,5 @@ export default async function (ctx) {
   ctx.assert.equal(await ctx.evaluate(`window.peixKey('Digit0', 'cmd')`), true, '⌘0 is taken with one half too');
   ctx.assert.equal((await ctx.peix('prefs()')).chatZoom, 1, '…and there it is the size going back to normal');
 
-  return { split: two, after: end };
+  return { ...out, split: two, after: end };
 }

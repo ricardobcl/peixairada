@@ -615,17 +615,37 @@ function placeLog(session, place) {
 
   for (const tm of terms) {
     const host = $(tm.el.body);
-    const had = host.querySelector('.gempty');
+    const had = /** @type {HTMLElement & { _rows?: { fn: () => void }[] }} */ (host.querySelector('.gempty'));
     const want = isSplit(session) && !place[tm.g] && groupsOf(session).includes(tm.g);
 
-    if (want && !had) {
-      host.insertAdjacentHTML(
-        'beforeend',
-        '<div class="gempty">Nothing in this pane.<br>⌥⌘T a zsh · ⌥⌘G its PR · ⌥⌘E the editor<br>— or drag a tab here from another pane</div>',
-      );
-    } else if (!want && had) had.remove();
+    if (!want) {
+      had?.remove();
+      continue;
+    }
+
+    // the kinds a pane's + lists, as buttons, each landing here (2026-12-14; three keys named before)
+    const kinds = tabKinds(session, tm.g);
+
+    const html = `<p>Nothing in this pane yet</p><div class="gkinds">${kinds
+      .map(
+        (row, index) =>
+          `<button type="button" data-i="${index}" title="${esc(`${row.t} — a tab in this pane · ${row.k}`)}">${row.ic}<span>${esc(row.t)}</span></button>`,
+      )
+      .join('')}</div><p class="mu">or drag a tab here</p>`;
+
+    const el = had || host.appendChild(Object.assign(document.createElement('div'), { className: 'gempty' }));
+
+    setHtml(el, html);
+    el._rows = kinds;
   }
 }
+
+// an empty pane's button: its kind, in that pane
+$('#groups').addEventListener('click', event => {
+  const button = event.target.closest?.('.gempty button[data-i]');
+
+  if (button) button.closest('.gempty')._rows?.[+button.dataset.i]?.fn();
+});
 
 // A half's strip lists its own tabs — [claude|chat], [zsh ×], a [repo#n ×] per GitHub page, [VS Code ×] — the
 // one on show marked `on`: with one half that is every tab the chat has, with two it is that half's (keysIn), and
