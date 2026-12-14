@@ -125,6 +125,7 @@ const viewInitials = name =>
       savePrefs();
     } else if (el.dataset.view) viewGo(prefs.gViews[+el.dataset.view]);
     else if (el.dataset.place === 'chats') {
+      home.chats = true; // lit with home still in the column: the list was beside it already
       viewGo({});
     } // every chat: no project, filter or person, the list in sight
     else runHotkey(el.dataset.code, el.dataset.mods);
@@ -192,7 +193,7 @@ function drawRail() {
         ? 'prs'
         : saved >= 0
           ? 'view'
-          : state.current || prefs.space
+          : state.current || prefs.space || (home.chats && !prefs.listHidden)
             ? 'chats'
             : 'home';
 

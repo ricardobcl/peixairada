@@ -150,6 +150,26 @@ export default async function (ctx) {
       'Home is lit and marked, red for the question',
     );
 
+    // Chats pressed at home is lit, home still in the column; the list hidden, or Home again, lights Home
+    const lit = () =>
+      run(`[...document.querySelectorAll('#rail [data-place].on')].map(button => button.dataset.place).join()`);
+
+    await press('#rail [data-place="chats"]');
+    ctx.assert.equal(await lit(), 'chats', 'Chats is lit, pressed with no chat open');
+    ctx.assert.equal(await count('#home .hitem[data-k="ask"]'), 1, 'and home stays in the column');
+    await ctx.key('KeyB');
+    await ctx.waitFor(`document.querySelector('#main').classList.contains('lhide')`, { what: 'the list hidden' });
+    ctx.assert.equal(await lit(), 'home', 'no list in sight: Home');
+    await ctx.key('KeyB');
+    await ctx.waitFor(`!document.querySelector('#main').classList.contains('lhide')`, { what: 'the list back' });
+    ctx.assert.equal(await lit(), 'chats', 'the list back: Chats');
+    await press('#rail [data-place="home"]');
+    ctx.assert.equal(await lit(), 'home', 'Home pressed');
+    await press('#rail [data-place="chats"]');
+    await ctx.key('Digit0');
+    ctx.assert.equal(await lit(), 'home', 'and by its key');
+    await ctx.settle();
+
     ctx.assert.ok((await run(`window.peix.sea().board.buoys`)) >= 1, 'a buoy on the sea for the question');
 
     // a muted chat calls no one: off home and out of the mark's count

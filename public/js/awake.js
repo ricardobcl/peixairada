@@ -76,6 +76,7 @@ const leaveEmpty = session => {
 
 function leaveChat(head = NO_CHAT.head, log = NO_CHAT.log, color = null) {
   state.current = null;
+  home.chats = false;
   state.entries = [];
   Object.assign(logOf, { id: null, gen: null, upto: null, waiting: false, pending: [] });
   history.replaceState(null, '', location.pathname);

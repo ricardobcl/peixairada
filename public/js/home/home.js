@@ -45,8 +45,14 @@ const homeSoon = (fetch = false) => {
 function hotHome() {
   if (skillsOn()) skClose();
   if (loopsOn()) lpClose();
+  home.chats = false;
+
   if (state.current) leaveChat();
-  else showHome();
+  else {
+    showHome();
+    drawSides(); // Home lit again, if Chats was
+  }
+
   focusBoard();
 }
 

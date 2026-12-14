@@ -5,8 +5,9 @@
 // with what each is doing, lunch, and the day in a sentence. A row opens its chat. After the window was away its first
 // line is what came meanwhile (`home.out`, the lane's cameBack). Shown wherever the column would say "Pick a chat"
 // (showHome, from leaveChat and the snapshot), ⌥⌘0 from anywhere; the day is asked of the server (GET /api/today) on
-// showing, every minute and when a turn lands, the rest is drawn from what the page holds.
-const home = { day: null, asking: false, timer: 0, soon: 0, out: null };
+// showing, every minute and when a turn lands, the rest is drawn from what the page holds. `chats`: the rail's Chats
+// was pressed with home in the column, so the rail lights the list beside it, till Home is asked for or a chat is left.
+const home = { day: null, asking: false, timer: 0, soon: 0, out: null, chats: false };
 
 const dur = ms => {
   const minutes = Math.round((ms || 0) / 60_000);
