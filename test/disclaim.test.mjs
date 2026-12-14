@@ -151,3 +151,52 @@ test(
     }
   },
 );
+
+test(
+  'a server stopped while it builds the launcher leaves no compiler running',
+  { skip: process.platform !== 'darwin' && 'macOS only', timeout: 30_000 },
+  async () => {
+    const dir = tmpDir('peix-slowcc-');
+    const pids = join(dir, 'pids');
+    const cc = join(dir, 'cc');
+
+    // a compiler that takes its time, with a child of its own as clang has its linker: each says its pid
+    writeFileSync(cc, `#!/bin/sh\necho $$ >> '${pids}'\nsleep 30 &\necho $! >> '${pids}'\nwait\n`, { mode: 0o755 });
+
+    const fx = defaultFixture(tmpDir('peix-fx-'), { cwdA: process.cwd(), cwdB: tmpdir() });
+    const srv = await startTestServer({ claudeDir: fx.dir, fake: true, env: { CC_BIN: cc } });
+
+    const alive = pid => {
+      try {
+        process.kill(pid, 0);
+        return true;
+      } catch {
+        return false;
+      }
+    };
+
+    let started = [];
+
+    try {
+      // the drawer waits on the build, so this is never answered: the server stops under it
+      srv.post(`api/sessions/${fx.chats[1].id}/terminal`, { cols: 100, rows: 30 }).catch(() => null);
+
+      started = await waitFor(
+        () => {
+          const said = existsSync(pids) ? readFileSync(pids, 'utf8').split('\n').filter(Boolean).map(Number) : [];
+
+          return said.length === 2 && said;
+        },
+        { what: 'the build under way' },
+      );
+    } finally {
+      await srv.stop();
+    }
+
+    try {
+      await waitFor(() => !started.some(alive), { timeout: 3000, what: 'the compiler and its child, ended with it' });
+    } finally {
+      for (const pid of started.filter(alive)) process.kill(pid, 'SIGKILL');
+    }
+  },
+);

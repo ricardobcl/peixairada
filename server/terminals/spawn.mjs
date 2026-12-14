@@ -103,7 +103,43 @@ async function buildDisclaim() {
 
     const tmp = `${out}.${process.pid}`;
 
-    await execFileP(cc, ['-O2', '-o', tmp, DISCLAIM_SRC], { timeout: 120_000 });
+    // in a process group of its own, ended with this server: one stopped mid-build (a cold Mac's first cc takes
+    // seconds) left the compiler and its linker running behind it, writing into a state folder nobody would use.
+    // spawn, not execFile, which has no `detached`
+    const build = spawn(cc, ['-O2', '-o', tmp, DISCLAIM_SRC], {
+      detached: true,
+      stdio: ['ignore', 'ignore', 'pipe'],
+      timeout: 120_000,
+    });
+
+    let said = '';
+
+    build.stderr?.setEncoding('utf8').on('data', chunk => (said += chunk));
+
+    const end = () => {
+      try {
+        process.kill(-build.pid, 'SIGTERM');
+      } catch {
+        // the build ended already
+      }
+    };
+
+    process.once('exit', end);
+
+    try {
+      await new Promise((resolve, reject) => {
+        build.on('error', reject); // every one heard, the timeout's kill's too
+
+        build.once('close', (code, signal) =>
+          code === 0
+            ? resolve(null)
+            : reject(new Error(`cc ${signal || `exited ${code}`}: ${said.trim().slice(-300)}`)),
+        );
+      });
+    } finally {
+      process.off('exit', end);
+    }
+
     renameSync(tmp, out);
   }
 
