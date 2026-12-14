@@ -78,8 +78,14 @@ export default async function (ctx) {
     "the strip's family: 26 px, radius 6 — ⊟ ⨯ behind ⋯",
   );
 
+  ctx.assert.equal(
+    await ctx.evaluate(`document.querySelectorAll('#ptabsB .gmore circle').length`),
+    0,
+    'a glyph of its own, never three dots: ··· is the chat’s menu alone (2026-12-14)',
+  );
+
   await ctx.evaluate(`document.querySelector('#ptabsB .gmore').click()`);
-  ctx.assert.equal((await family()).shut, false, '⋯ puts them out');
+  ctx.assert.equal((await family()).shut, false, 'its control puts them out');
   await ctx.evaluate(`document.querySelector('#ptabsB').dispatchEvent(new PointerEvent('pointerleave'))`);
   ctx.assert.equal((await family()).shut, true, '…and the pointer leaving the strip folds them');
   // each half a pane of its own

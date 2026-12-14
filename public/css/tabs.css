@@ -452,8 +452,8 @@ body.tiledrag * {
   width: 14px;
   height: 14px;
 }
-/* …and the half's ◫ ⨯ behind a ⋯ at the strip's end (Q5): a click puts them out beside it, the pointer leaving the
-     strip folds them again (.gopen) */
+/* …and the half's ◫ ⨯ behind a control at the strip's end (Q5; its own glyph since 2026-12-14, ··· before): a click
+     puts them out beside it, the pointer leaving the strip folds them again (.gopen) */
 .ptabs .gmore {
   margin-left: auto;
 }
@@ -507,7 +507,6 @@ body.tiledrag * {
 .ptabs .gmore .ic {
   width: 14px;
   height: 14px;
-  fill: currentColor;
 }
 /* content-box on purpose: the fit addon reads getComputedStyle(parent).height/width and subtracts only the
      terminal element's own padding — under the page's border-box rule that is the padded size, one row or column too

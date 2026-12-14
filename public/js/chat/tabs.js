@@ -649,11 +649,11 @@ function renderTabs(session, place = placeOf(session)) {
       return `<button class="ptab${cur === key ? ' on' : ''}${isPaneTab(key) ? ' pane' : ''}" role="tab" aria-selected="${cur === key}" data-tab="${esc(key)}" title="${esc(title + tip)}">${icon}${esc(label)}${close}</button>`;
     };
 
-    // the half's own, ◫ (or ⊟) and ⨯, behind a ⋯ at the strip's end (Q5)
+    // the half's own, ◫ (or ⊟) and ⨯, behind a control at the strip's end (Q5) — a glyph of its own, never ··· (2026-12-14)
     const over = isTiled(session) ? parentOf(trees.get(session.id), group)?.d === 'col' : stackNow(); // tiled: the split this tile is half of
 
     const half = two
-      ? `<button class="gmore" title="This half: turn the split, close it">${ICON.more}</button><span class="gacts">` +
+      ? `<button class="gmore" title="This half: turn the split, close it" aria-label="This half’s controls">${ICON.pane}</button><span class="gacts">` +
         `<button class="nav gturn" data-to="${over ? 'side' : 'over'}" title="${over ? 'The halves side by side · ⌘1 ⌘2' : 'The halves one over the other · ⌥⌘1 ⌥⌘2'}">${over ? ICON.side : ICON.over}</button>${
           tilesOn(session)
             ? `<button class="nav gtidy" title="Tidy the tiles: Claude's on the left, each next one half of the room left, the bigger ones left and up">${ICON.tidy}</button>`
