@@ -6,6 +6,7 @@ import { namedTitle } from './looks.mjs';
 import { statusOf, summary } from './sessions.mjs';
 import { broadcast } from './sse.mjs';
 import { indexing, isRemoved, mutedChats, notificationsOn, snoozed } from './state.mjs';
+import { hiddenRun } from './loops/store.mjs';
 
 /** What an alert names a chat's project by: nothing for a chat in no folder (2026-12-13), as its card and header do —
  *  `no folder` is the name of a group of them, not of one. */
@@ -43,7 +44,7 @@ export const hushOf = session => ({
 });
 
 export function queueNotify(session, kind) {
-  if (indexing || session.silent || isRemoved(session)) return; // the boot's scan, or a chat being re-read (indexFile): nothing in it is news; one deleted from the board calls nobody
+  if (indexing || session.silent || isRemoved(session) || hiddenRun(session.id)) return; // the boot's scan, or a chat being re-read (indexFile): nothing in it is news; one deleted from the board, or a loop's run off the list, calls nobody
   if (session.forkAt && String(session.lastActivity || '') < session.forkAt) return; // a branch's copied past, however its lines come in (2026-10-31)
   (session.pendingNotify ||= new Set()).add(kind); // one of each kind (2026-10-14): a branch's move and a reply in one window were one alert, the other lost — and a move is said once
   clearTimeout(session.notifyTimer);

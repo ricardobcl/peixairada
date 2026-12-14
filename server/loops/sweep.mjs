@@ -1,0 +1,170 @@
+// Stale sweep (2026-12-14): what could go, a button each — nothing goes on its own. The board alone, with git.
+import { existsSync } from 'node:fs';
+import { basename } from 'node:path';
+import { gitOr, gitOut, worktreesFor } from '../changes.mjs';
+import { prStatus } from '../prs/status.mjs';
+import { boardCwds, tildePath } from '../setup.mjs';
+import { saveState, sessions, worktreesMade } from '../state.mjs';
+import { killTerm } from '../terminals/spawn.mjs';
+import { terms } from '../terminals/terms.mjs';
+
+const DAY_MS = 86_400_000;
+const BRANCH_DAYS = 14; // a branch nobody committed to for this long
+const SHELL_DAYS = 2; // a zsh up this long with no page on it
+const REPOS_MAX = 40;
+
+const inside = (cwd, path) => !!cwd && (cwd === path || cwd.startsWith(`${path}/`));
+
+const liveIn = path =>
+  [...sessions.values()].some(session => session.alive && inside(session.live?.cwd || session.cwd, path));
+
+/** Whether `ref` is in origin's default branch as this checkout last heard it. */
+const landedIn = async (main, ref, dflt) => {
+  const base = (await gitOr(main, ['rev-parse', '--verify', '--quiet', `refs/remotes/origin/${dflt}`]))
+    ? `refs/remotes/origin/${dflt}`
+    : `refs/heads/${dflt}`;
+
+  return (await gitOr(main, ['merge-base', '--is-ancestor', `refs/heads/${ref}`, base], false)) !== false;
+};
+
+/** The PR GitHub says has this branch as its head, merged or closed. */
+const prDone = (repo, branch) => {
+  for (const [url, info] of prStatus) {
+    if (info.refs?.head === branch && (!repo || url.toLowerCase().includes(`/${repo.toLowerCase()}/pull/`))) {
+      if (info.state === 'merged' || info.state === 'closed') return { url, state: info.state };
+    }
+  }
+
+  return null;
+};
+
+/**
+ * Every repo the board knows: its worktrees whose branch landed or whose PR is done, clean and with no chat at work in
+ * them; its branches merged and untouched for BRANCH_DAYS (those not merged only counted); and every zsh up for
+ * SHELL_DAYS with no page on it.
+ */
+export async function staleSweep(now = Date.now()) {
+  const mains = new Map();
+
+  for (const cwd of boardCwds()) {
+    if (mains.size >= REPOS_MAX) break;
+    if (!existsSync(cwd)) continue;
+    const trees = /** @type {any} */ (await worktreesFor(cwd).catch(() => ({ error: 'unread' })));
+
+    if (!trees.error && !mains.has(trees.main)) mains.set(trees.main, trees);
+  }
+
+  const items = [];
+  let unmerged = 0;
+
+  for (const [main, trees] of mains) {
+    const repo = trees.repo?.split('/')[1] || basename(main);
+    const out = new Set(trees.worktrees.map(tree => tree.branch).filter(Boolean));
+
+    for (const tree of trees.worktrees) {
+      if (tree.path === main || tree.detached || !tree.branch || liveIn(tree.path)) continue;
+      const pr = prDone(trees.repo?.split('/')[1], tree.branch);
+      const landed = !pr && (await landedIn(main, tree.branch, trees.dflt));
+
+      if (!pr && !landed) continue;
+      if ((await gitOr(tree.path, ['status', '--porcelain'], 'dirty')) !== '') continue;
+
+      items.push({
+        kind: 'tree',
+        repo,
+        main,
+        path: tree.path,
+        branch: tree.branch,
+        why: pr ? `its PR is ${pr.state}` : `its commits are on ${trees.dflt}`,
+        said: `${tildePath(tree.path)} · ${tree.branch}`,
+      });
+    }
+
+    const refs = await gitOr(
+      main,
+      ['for-each-ref', '--format=%(refname:short)%09%(committerdate:unix)', 'refs/heads'],
+      '',
+    );
+
+    for (const line of (refs || '').split('\n').filter(Boolean)) {
+      const [name, unix] = line.split('\t');
+      const days = Math.floor((now - Number(unix) * 1000) / DAY_MS);
+
+      if (!name || name === trees.dflt || out.has(name) || !(days >= BRANCH_DAYS)) continue;
+
+      if (await landedIn(main, name, trees.dflt)) {
+        items.push({
+          kind: 'branch',
+          repo,
+          main,
+          name,
+          days,
+          said: `${repo} · ${name}`,
+          why: `merged, untouched ${days} days`,
+        });
+      } else unmerged++;
+    }
+  }
+
+  for (const term of terms.values()) {
+    if (!term.shell || term.exited !== null || term.clients?.size) continue;
+    const days = Math.floor((now - Date.parse(term.startedAt)) / DAY_MS);
+
+    if (days >= SHELL_DAYS) {
+      items.push({
+        kind: 'shell',
+        term: term.id,
+        said: `zsh in ${tildePath(term.cwd || '~')}`,
+        why: `up ${days} days, no page on it`,
+      });
+    }
+  }
+
+  const count = kind => items.filter(item => item.kind === kind).length;
+
+  const bits = [
+    count('tree') ? `${count('tree')} worktree${count('tree') === 1 ? '' : 's'} can go` : '',
+    count('branch') ? `${count('branch')} merged branch${count('branch') === 1 ? '' : 'es'}` : '',
+    count('shell') ? `${count('shell')} idle shell${count('shell') === 1 ? '' : 's'}` : '',
+  ].filter(Boolean);
+
+  return {
+    found: items.length > 0,
+    said: bits.length
+      ? `${bits.join(', ')}.${unmerged ? ` ${unmerged} older branch${unmerged === 1 ? '' : 'es'} not merged, kept.` : ''}`
+      : `Nothing to sweep.${unmerged ? ` ${unmerged} older branch${unmerged === 1 ? '' : 'es'} not merged, kept.` : ''}`,
+    items,
+  };
+}
+
+/** One of a sweep's items done, by your hand: git's own checks stand — never --force, never -D. */
+export async function sweepAct(item) {
+  if (item.kind === 'tree') {
+    if (liveIn(item.path)) throw new Error('a chat is at work in it now');
+    if ((await gitOr(item.path, ['status', '--porcelain'], 'dirty')) !== '') throw new Error('it has changes now');
+    await gitOut(item.main, ['worktree', 'remove', item.path]);
+
+    if (worktreesMade[item.path]) {
+      delete worktreesMade[item.path];
+      saveState();
+    }
+
+    return 'removed';
+  }
+
+  if (item.kind === 'branch') {
+    await gitOut(item.main, ['branch', '-d', '--', item.name]);
+    return 'deleted';
+  }
+
+  if (item.kind === 'shell') {
+    const term = terms.get(item.term);
+
+    if (!term || term.exited !== null) return 'gone already';
+    if (term.clients?.size) throw new Error('a page has it open now');
+    killTerm(term);
+    return 'ended';
+  }
+
+  throw new Error('not an item of a sweep');
+}

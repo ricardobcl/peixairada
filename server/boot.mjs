@@ -11,6 +11,8 @@ import { booted, server } from './http.mjs';
 import { sweepTickets } from './jira.mjs';
 import { KEY_FILE, keyFile, keyRequired, privateDir, requireKey, setBoardKey } from './key.mjs';
 import { LUNCH_DIR, LUNCH_TICK_MS, lunchTick } from './lunch.mjs';
+import { LOOPS_TICK_MS, loopsTick } from './loops/engine.mjs';
+import { loadStore } from './loops/store.mjs';
 import { initPrStore, sweepPrs } from './prs/status.mjs';
 import { loadRegistry, scanProjects } from './registry.mjs';
 import { pollRepos, REPOS_POLL_MS } from './repos.mjs';
@@ -105,6 +107,7 @@ export async function main() {
   } // a reply before the board kept what it showed is no new one (2026-10-12)
 
   loadConfig();
+  loadStore(); // the loops' runs (2026-12-14): before the transcripts, so a run's chat is known for one as it is read
   rmSync(join(LUNCH_DIR, 'chrome'), { recursive: true, force: true }); // lunch's Instagram login, a Chrome profile, gone with the login (2026-11-23)
   // The transcripts are watched before they are read (2026-10-14): FSEvents tells only of what comes after the watch
   // starts, and a reply written while the scan or the adoption ran stayed unread until the file's next line.
@@ -185,6 +188,8 @@ export async function main() {
   setInterval(pollRepos, REPOS_POLL_MS);
   setInterval(reloadConfig, CONFIG_POLL_MS);
   setInterval(lunchTick, LUNCH_TICK_MS);
+  setInterval(loopsTick, LOOPS_TICK_MS);
+  setTimeout(loopsTick, Math.min(5000, LOOPS_TICK_MS)); // the loops' clock (2026-12-14): a run due, and one the Mac slept through
   setTimeout(lunchTick, Math.min(5000, LUNCH_TICK_MS)); // lunch's clock (2026-10-18): the morning's looks, the reminder   // a stat against the board's own record of it: a save-by-rename, a file not there yet, one made and gone between two looks
 
   if (VSWEB_FRESH_MS > 0) {

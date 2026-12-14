@@ -35,6 +35,12 @@ export { folderBack, putBack } from './server/folders.mjs';
 export { ticketsIn } from './server/jira.mjs';
 export { handoffText } from './server/links.mjs';
 export { cleanLunch, closedOn, dayKey, dishesOn, lunchPhase, readerArgs, readerDenies } from './server/lunch.mjs';
+export { away, idleMs } from './server/loops/away.mjs';
+export { loopRules, loopsSummary, loopsTick, startRun } from './server/loops/engine.mjs';
+export { cleanLoop, cleanLoops, cleanRules, cronWords, inQuiet, quietEnd } from './server/loops/model.mjs';
+export { loadStore, markOf, runsOf } from './server/loops/store.mjs';
+export { staleSweep, sweepAct } from './server/loops/sweep.mjs';
+export { loopArgs } from './server/loops/work.mjs';
 export { foreignTo } from './server/origin.mjs';
 export { prActs, prAlertChat } from './server/prs/acts.mjs';
 export { ciEvent, logEvents, noteRounds, prEvents } from './server/prs/ledger.mjs';
@@ -44,7 +50,7 @@ export { duePrs, prStatus, setPrInfo } from './server/prs/status.mjs';
 export { moveTurn, prChecks, prPeople, prRefs, prTurn, pruneLogs, waiveTurn } from './server/prs/turn.mjs';
 export { ghRepoOf } from './server/repos.mjs';
 export { newSession, projectDir, projectInput, summary } from './server/sessions.mjs';
-export { cleanSetup } from './server/setup.mjs';
+export { cleanSetup, setSetup } from './server/setup.mjs';
 export { agentUsage, scanSkills } from './server/skills-usage.mjs';
 export { wakeWhy } from './server/snooze.mjs';
 export {
@@ -52,6 +58,7 @@ export {
   forGoodMarks,
   isDone,
   mutedChats,
+  pinned,
   prLogs,
   prTurns,
   sessions,

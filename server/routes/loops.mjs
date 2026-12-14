@@ -1,0 +1,197 @@
+// Routes: the loops (2026-12-14) — the list, a loop made, changed, run or let go, a run's own, and the limits.
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { json, jsonBody, NEXT } from '../http.mjs';
+import { boardConfig, configError, reloadConfig, saveConfig, setSetup, setup, tildePath } from '../setup.mjs';
+import { CONFIG_FILE } from '../env.mjs';
+import { broadcast, schedulePush } from '../sse.mjs';
+import { sessions } from '../state.mjs';
+import { cleanLoop, cleanRules } from '../loops/model.mjs';
+import { boardLoops, loopById, loopFresh, loopsSummary, runSaid, sayLoops, startRun } from '../loops/engine.mjs';
+import { forgetLoop, LOOPS_DIR, patchRun, runById } from '../loops/store.mjs';
+import { sweepAct } from '../loops/sweep.mjs';
+
+/** The setup's loops or limits replaced, and saved: a file broken by hand is never written over. */
+function saveSetup(patch) {
+  reloadConfig(); // a hand edit since the last poll first: merged into, not saved over
+  if (configError) return { code: 409, error: `${configError} — fix it by hand, or delete it to start over` };
+  setSetup({ ...setup, ...patch });
+  const failed = saveConfig();
+
+  broadcast('config', boardConfig());
+  sayLoops();
+  return failed ? { code: 500, error: `not saved to ${tildePath(CONFIG_FILE)}: ${failed}` } : null;
+}
+
+const readKept = (runId, ext, max) => {
+  try {
+    return readFileSync(join(LOOPS_DIR, `${runId}.${ext}`), 'utf8').slice(-max);
+  } catch {
+    return null; // none kept: a run that wrote nothing, or one let go
+  }
+};
+
+/** A run's chat said again to every page: on the list now, or off it. */
+const pushChat = run => {
+  const session = run.session && sessions.get(run.session);
+
+  if (session) schedulePush(session);
+};
+
+export async function loopRoutes(req, res, url, path) {
+  if (!path.startsWith('/api/loops')) return NEXT;
+  let match;
+
+  if (req.method === 'GET' && path === '/api/loops') return json(res, 200, loopsSummary());
+
+  if (req.method === 'POST' && path === '/api/loops') {
+    const body = await jsonBody(req);
+    const { loop, error } = cleanLoop(body.loop, true, new Set(boardLoops().map(one => one.id)));
+
+    if (error) return json(res, 400, { error });
+    const failed = saveSetup({ loops: [...boardLoops(), loop] });
+
+    if (failed) return json(res, failed.code, { error: failed.error });
+    loopFresh(loop.id);
+    return json(res, 200, { ok: true, loop });
+  }
+
+  if (req.method === 'POST' && path === '/api/loops/try') {
+    // the composer's Run it once now: the loop as drawn, saved nowhere
+    const body = await jsonBody(req);
+    const { loop, error } = cleanLoop({ ...body.loop, id: undefined }, true);
+
+    if (error) return json(res, 400, { error });
+    if (loop.do === 'asker') return json(res, 400, { error: 'it runs only when a chat asks while you are away' });
+    return json(res, 200, { run: runSaid(startRun(loop, 'try')) });
+  }
+
+  if (req.method === 'PUT' && path === '/api/loops/rules') {
+    const { rules, error } = cleanRules(await jsonBody(req), true);
+
+    if (error) return json(res, 400, { error });
+    const failed = saveSetup({ loopRules: { ...(setup.loopRules || {}), ...rules } });
+
+    return failed ? json(res, failed.code, { error: failed.error }) : json(res, 200, loopsSummary());
+  }
+
+  if (
+    (match = path.match(/^\/api\/loops\/runs\/(r[a-z0-9]+)$/)) ||
+    (match = path.match(/^\/api\/loops\/runs\/(r[a-z0-9]+)\/(diff|seen|show|act)$/))
+  ) {
+    const run = runById(match[1]);
+
+    if (!run) return json(res, 404, { error: 'no such run' });
+    const what = match[2];
+
+    if (req.method === 'GET' && !what) {
+      return json(res, 200, { run: runSaid(run), out: run.out ? readKept(run.id, 'out', 64 * 1024) : null });
+    }
+
+    if (req.method === 'GET' && what === 'diff') return json(res, 200, { diff: readKept(run.id, 'diff', 2e6) || '' });
+
+    if (req.method === 'POST' && what === 'seen') {
+      // put away: no longer waiting on you, off Home — or both
+      const body = await jsonBody(req);
+
+      patchRun(run, {
+        ...(body.waits === false && { waits: false }),
+        ...(body.home === false && { home: false }),
+        ...(body.waits === undefined && body.home === undefined && { waits: false, home: false }),
+      });
+
+      pushChat(run);
+      sayLoops();
+      return json(res, 200, { run: runSaid(run) });
+    }
+
+    if (req.method === 'POST' && what === 'show') {
+      // Continue in a drawer: the run's chat on the list, for its resume
+      if (!run.session) return json(res, 409, { error: 'this run started no claude' });
+      if (!run.end) return json(res, 409, { error: 'it is still running' });
+      patchRun(run, { shown: true, waits: false });
+      pushChat(run);
+      sayLoops();
+      return json(res, 200, { session: run.session, cwd: run.cwd || null });
+    }
+
+    if (req.method === 'POST' && what === 'act') {
+      // one of a sweep's items done, by your hand
+      const body = await jsonBody(req);
+      const item = Array.isArray(run.items) ? run.items[Number(body.item)] : null;
+
+      if (!item) return json(res, 400, { error: 'expected {item}: one of the run’s' });
+      if (item.done) return json(res, 409, { error: `${item.done} already` });
+
+      try {
+        item.done = await sweepAct(item);
+      } catch (error) {
+        return json(res, 409, {
+          error: String(error.stderr || error.message)
+            .trim()
+            .split('\n')[0],
+        });
+      }
+
+      patchRun(run, { items: run.items });
+      sayLoops();
+      return json(res, 200, { run: runSaid(run) });
+    }
+
+    return json(res, 405, { error: 'not this way' });
+  }
+
+  if (
+    (match = path.match(/^\/api\/loops\/([a-z0-9-]+)$/)) ||
+    (match = path.match(/^\/api\/loops\/([a-z0-9-]+)\/(run|resume)$/))
+  ) {
+    const loop = loopById(match[1]);
+
+    if (!loop) return json(res, 404, { error: 'no such loop' });
+    const what = match[2];
+
+    if (req.method === 'POST' && what === 'run') {
+      if (loop.do === 'asker') return json(res, 400, { error: 'it runs only when a chat asks while you are away' });
+
+      if (loopsSummary().loops.find(one => one.id === loop.id)?.running) {
+        return json(res, 409, { error: 'it is running' });
+      }
+
+      return json(res, 200, { run: runSaid(startRun(loop, 'hand')) });
+    }
+
+    if (req.method === 'POST' && what === 'resume') {
+      loopFresh(loop.id);
+      sayLoops();
+      return json(res, 200, { ok: true });
+    }
+
+    if (req.method === 'PUT' && !what) {
+      const body = await jsonBody(req);
+      const others = new Set(boardLoops().map(one => one.id));
+
+      others.delete(loop.id);
+      const { loop: changed, error } = cleanLoop({ ...loop, ...body, id: loop.id }, true, others);
+
+      if (error) return json(res, 400, { error });
+      const failed = saveSetup({ loops: boardLoops().map(one => (one.id === loop.id ? changed : one)) });
+
+      if (failed) return json(res, failed.code, { error: failed.error });
+      if (changed.on && !loop.on) loopFresh(loop.id); // turned on: nothing it missed is owed
+      return json(res, 200, { ok: true, loop: changed });
+    }
+
+    if (req.method === 'DELETE' && !what) {
+      const failed = saveSetup({ loops: boardLoops().filter(one => one.id !== loop.id) });
+
+      if (failed) return json(res, failed.code, { error: failed.error });
+      forgetLoop(loop.id);
+      sayLoops();
+      return json(res, 200, { ok: true });
+    }
+
+    return json(res, 405, { error: 'not this way' });
+  }
+
+  return NEXT;
+}

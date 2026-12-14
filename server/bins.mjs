@@ -10,6 +10,9 @@ const BIN_FALLBACKS = {
   gh: ['/opt/homebrew/bin/gh', '/usr/local/bin/gh', join(homedir(), '.local', 'bin', 'gh')],
   // who still holds a background command's output file open — the one honest answer to "is it still running"
   lsof: ['/usr/sbin/lsof', '/usr/bin/lsof'],
+  // the Mac's idle time, for whether you are away (loops/away.mjs); a loop's command runs through zsh
+  ioreg: ['/usr/sbin/ioreg'],
+  zsh: ['/bin/zsh'],
   // brew's or the Command Line Tools' — /usr/bin/git is only a shim that asks to install them when they are not there
   git: [
     '/opt/homebrew/bin/git',

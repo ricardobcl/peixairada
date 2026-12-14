@@ -7,6 +7,7 @@ import { cloneFor, folderBack } from './folders.mjs';
 import { shownTickets } from './jira.mjs';
 import { forkTitle, linksShown } from './links.mjs';
 import { lookOf } from './looks.mjs';
+import { runOfChat } from './loops/store.mjs';
 import { peerInOf, peerQueueOf } from './peers.mjs';
 import { prTitle, shownPr } from './prs/refs.mjs';
 import { expandHome } from './setup.mjs';
@@ -326,6 +327,7 @@ export function summary(session, ti = null) {
     doneAt: doneMarks[session.id] || null,
     forGood: forgotten(session),
     removed: isRemoved(session),
+    runOf: runOfChat(session.id), // a loop's run (2026-12-14): off the list till it lands as a card or you continue it
     muted: !!mutedChats[session.id], // no banner, sound or count from it, till you unmute it (2026-11-02)
     fav: !!favChats[session.id], // starred in Space (2026-11-18, v11)
     // put away till a time or an event (2026-11-24, round XXX), and the last time a snooze ended by itself, and why

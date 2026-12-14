@@ -1,4 +1,4 @@
-// The setup, the user's CONFIG_FILE (2026-09-28): roots, quick, projects, jira, chat, lunch, colors — read, shaped
+// The setup, the user's CONFIG_FILE (2026-09-28): roots, quick, projects, jira, chat, lunch, colors, loops — read, shaped
 // (cleanSetup), written, read again on a hand edit.
 import {
   chmodSync,
@@ -18,6 +18,7 @@ import { chatReset } from './chat.mjs';
 import { folderCache, isDir } from './folders.mjs';
 import { jiraReset } from './jira.mjs';
 import { cleanLunch, lunchSetupChanged } from './lunch.mjs';
+import { cleanLoops, cleanRules, DEFAULT_RULES } from './loops/model.mjs';
 import { broadcast } from './sse.mjs';
 import { pinned, projects, sessions } from './state.mjs';
 
@@ -193,6 +194,25 @@ export function cleanSetup(config, strict = false, toMake = new Set()) {
     }
   }
 
+  if ('loops' in config) {
+    // the board's loops (2026-12-14): a list of {name, when, do, land, …} (server/loops/model.mjs) — or null, the recipes'
+    if (config.loops === null) out.loops = null;
+    else {
+      const cleaned = cleanLoops(config.loops, strict);
+
+      if (cleaned.error) return fail(cleaned.error);
+      out.loops = cleaned.loops;
+    }
+  }
+
+  if ('loopRules' in config) {
+    // the limits every loop obeys (2026-12-14): paused, usageLine, quiet, perDay
+    const cleaned = cleanRules(config.loopRules, strict);
+
+    if (cleaned.error) return fail(cleaned.error);
+    out.loopRules = cleaned.rules;
+  }
+
   return { setup: out };
 }
 
@@ -235,6 +255,8 @@ export const boardConfig = () => ({
   chat: setup.chat ?? null,
   lunch: setup.lunch ?? null,
   colors: setup.colors ?? null,
+  loops: setup.loops ?? null, // null: never named, the recipes' (loops/engine.mjs boardLoops)
+  loopRules: { ...DEFAULT_RULES, ...(setup.loopRules || {}) },
   file: CONFIG_FILE,
   error: configError,
   ask: !configError && setup.roots === undefined && !envRoots().length,
@@ -281,6 +303,8 @@ export function saveConfig() {
   if ('chat' in setup) out.chat = setup.chat;
   if ('lunch' in setup) out.lunch = setup.lunch;
   if ('colors' in setup) out.colors = setup.colors;
+  if ('loops' in setup) out.loops = setup.loops;
+  if ('loopRules' in setup) out.loopRules = setup.loopRules;
   const read = readConfigFile();
 
   // a file that broke since it was read (a hand edit) is never written over (2026-11-27): its keys would go with it

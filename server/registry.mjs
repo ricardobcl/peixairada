@@ -5,6 +5,7 @@ import { join } from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { PROJECTS_DIR, SESSIONS_DIR } from './env.mjs';
 import { ownReader } from './lunch.mjs';
+import { ownRun } from './loops/store.mjs';
 import { queueNotify } from './notify.mjs';
 import { peerNames, pstr } from './peers.mjs';
 import { newSession, waitingOn } from './sessions.mjs';
@@ -177,7 +178,7 @@ export function loadRegistry() {
 
     // its pid a process's own, and its file's (2026-11-27): a signal may follow it (endClaude), and -1 is every process
     if (!Number.isInteger(reg.pid) || reg.pid <= 1 || (Number.isInteger(named) && reg.pid !== named)) continue;
-    if (!reg.sessionId || reg.spare || ownReader(reg)) continue; // a lunch menu's reader (2026-10-18): the board's own claude, no chat; a spare (2026-11-04): the daemon's, waiting to be given one
+    if (!reg.sessionId || reg.spare || ownReader(reg) || ownRun(reg)) continue; // a lunch menu's reader (2026-10-18) or a loop's run (2026-12-14): the board's own claude, no chat; a spare (2026-11-04): the daemon's, waiting to be given one
     if (!found.has(reg.sessionId)) found.set(reg.sessionId, []);
 
     found.get(reg.sessionId).push({

@@ -198,6 +198,10 @@ export const BOARD_ENV = new Set([
   'PIC_KEEP_MAX',
   'GITHUB_UPLOADS',
   'PTY_HELPER',
+  'LOOPS_TICK_MS',
+  'LOOP_TIMEOUT_MS',
+  'LOOP_BIN',
+  'AWAY_MS',
   ...[
     'claude',
     'gh',
@@ -213,6 +217,8 @@ export const BOARD_ENV = new Set([
     'ps',
     'osascript',
     'cc',
+    'ioreg',
+    'zsh',
   ].map(name => `${name.toUpperCase()}_BIN`),
 ]); // findBin's
 

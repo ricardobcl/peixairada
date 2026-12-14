@@ -1,0 +1,443 @@
+// The loops' clock (2026-12-14): every LOOPS_TICK_MS, each loop that is due runs — unless a limit holds it —, and what
+// it found lands where the loop says. The board's own, so it runs while no chat does and is there when you are back.
+//
+// Due: a loop's cron says a time after where its clock last looked (`dueFrom`). One missed while the Mac slept or the
+// board was down runs once, late, and says so — never once per time missed. Held: paused (nothing owed), two failures
+// in a row (nothing owed till you resume it), the quiet hours, the day's cap of runs, or — for a loop that runs a
+// claude — the week's plan past the usage line; a held run is owed, and runs late once the hold lifts. One run per loop
+// and per folder at a time.
+import { alertProject, headed, hushOf, nativeNotify } from '../notify.mjs';
+import { statusOf, summary } from '../sessions.mjs';
+import { setup } from '../setup.mjs';
+import { broadcast, schedulePush } from '../sse.mjs';
+import { isRemoved, notificationsOn, sessions } from '../state.mjs';
+import { planUsage } from '../usage.mjs';
+import { away } from './away.mjs';
+import { morningBrief } from './brief.mjs';
+import {
+  BOARD_DO,
+  CLAUDE_DO,
+  dayOf,
+  DEFAULT_LOOPS,
+  DEFAULT_RULES,
+  inQuiet,
+  nextDue,
+  quietEnd,
+  RECIPES,
+  whenWords,
+} from './model.mjs';
+import { addRun, allRuns, hiddenRun, loadStore, markOf, patchRun, runsOf, saveStore, store } from './store.mjs';
+import { staleSweep } from './sweep.mjs';
+import { runClaude, runCommand } from './work.mjs';
+
+export const LOOPS_TICK_MS = Number(process.env.LOOPS_TICK_MS || 30_000);
+const LATE_MS = 5 * 60_000; // a run started this long after its time ran late
+const STRIKES = 2; // failures in a row that hold a loop
+const USAGE_LOOK_MS = 5 * 60_000;
+const TRY = '__try'; // the composer's Run it once: runs of no loop
+const STRIP = 14; // the runs a loop's row shows
+
+/** The setup's loops, or the recipes' for a setup that never named any. */
+export const boardLoops = () => setup.loops ?? DEFAULT_LOOPS;
+/** The limits, the setup's over the defaults. */
+export const loopRules = () => ({ ...DEFAULT_RULES, ...(setup.loopRules || {}) });
+export const loopById = id => boardLoops().find(loop => loop.id === id) || null;
+
+const running = new Map(); // loop id → its run
+const folderBusy = new Map(); // a folder → the run in it
+const usage = { at: 0, week: null, asking: false };
+const heldAlerts = []; // alerts the quiet hours hold
+
+/** The week's plan as last asked — asked again USAGE_LOOK_MS on, only while a loop that runs a claude is on. */
+function usageWeek(now) {
+  if (!usage.asking && now - usage.at > USAGE_LOOK_MS && boardLoops().some(loop => loop.on && CLAUDE_DO.has(loop.do))) {
+    usage.asking = true;
+    usage.at = now;
+
+    planUsage()
+      .then(({ code, body }) => {
+        const week = code === 200 ? body.windows?.find(win => win.key === 'seven_day') : null;
+
+        usage.week = week ? { percent: week.percent, resetsAt: week.resetsAt || null } : null;
+        sayLoops();
+      })
+      .catch(() => {})
+      .finally(() => {
+        usage.asking = false;
+      });
+  }
+
+  return usage.week;
+}
+
+/** The usage guard: the week's plan past your line holds every loop that runs a claude till the window resets. */
+function usageHold(rules, now) {
+  const week = rules.usageLine == null ? null : usageWeek(now);
+
+  return week && week.percent >= rules.usageLine
+    ? {
+        why: 'usage',
+        until: week.resetsAt,
+        said: `the week’s plan at ${week.percent}%, past your ${rules.usageLine}% line`,
+      }
+    : null;
+}
+
+const nextMidnight = now => {
+  const day = new Date(now);
+
+  return new Date(day.getFullYear(), day.getMonth(), day.getDate() + 1).toISOString();
+};
+
+/** Runs started today that did work: every loop's, or one's. Not the composer's tries, nor a reminder's. */
+const runsToday = (now, loopId = null) => {
+  const today = dayOf(now);
+
+  return (loopId ? runsOf(loopId) : allRuns()).filter(
+    run => run.loop !== TRY && run.do !== 'asker' && dayOf(Date.parse(run.at)) === today,
+  ).length;
+};
+
+/** What holds a loop now, or null. */
+function holdOf(loop, rules, now) {
+  if (rules.paused) return { why: 'paused', said: 'every loop is paused' };
+  if (markOf(loop.id).held) return { why: 'failures', said: 'held after two failures in a row' };
+
+  if (inQuiet(rules, now)) {
+    return { why: 'quiet', until: new Date(quietEnd(rules, now)).toISOString(), said: 'quiet hours' };
+  }
+
+  if (rules.perDay != null && runsToday(now) >= rules.perDay) {
+    return { why: 'cap', until: nextMidnight(now), said: `${rules.perDay} runs today, the day’s cap` };
+  }
+
+  if (loop.perDay && runsToday(now, loop.id) >= loop.perDay) {
+    return { why: 'cap', until: nextMidnight(now), said: `${loop.perDay} runs today, its own cap` };
+  }
+
+  return CLAUDE_DO.has(loop.do) ? usageHold(rules, now) : null;
+}
+
+const newRunId = () => `r${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
+
+/** A run of `loop` started now, for `why` (clock, late, event, hand, try). */
+export function startRun(loop, why) {
+  const run = addRun({
+    id: newRunId(),
+    loop: why === 'try' ? TRY : loop.id,
+    name: loop.name,
+    do: loop.do,
+    at: new Date().toISOString(),
+    why,
+    ...(why === 'try' && { draft: loop }),
+  });
+
+  running.set(run.loop === TRY ? run.id : loop.id, run);
+  if (loop.cwd) folderBusy.set(loop.cwd, run.id);
+  sayLoops();
+
+  work(loop, run)
+    .then(
+      result => land(loop, run, result),
+      error => land(loop, run, { ok: false, found: false, error: error.message }),
+    )
+    .finally(() => {
+      running.delete(run.loop === TRY ? run.id : loop.id);
+      if (loop.cwd && folderBusy.get(loop.cwd) === run.id) folderBusy.delete(loop.cwd);
+      sayLoops();
+    });
+
+  return run;
+}
+
+function work(loop, run) {
+  if (loop.do === 'brief') {
+    const last = runsOf(loop.id).findLast(past => past.ok && past.id !== run.id);
+
+    return morningBrief(last ? Date.parse(last.at) : undefined);
+  }
+
+  if (loop.do === 'sweep') return staleSweep();
+  if (loop.do === 'shell') return runCommand(loop, run);
+  if (CLAUDE_DO.has(loop.do)) return runClaude(loop, run, patch => patchRun(run, patch));
+  return Promise.resolve({ ok: false, found: false, error: `${loop.do} is not run by hand` });
+}
+
+/** Where a finished run's result goes: nothing found, or failed, its history alone; else where the loop says. */
+function land(loop, run, result) {
+  const ok = !!result.ok;
+  const found = ok && !!result.found;
+  const tried = run.loop === TRY;
+  let landed = tried ? 'try' : !ok ? 'failed' : !found ? 'nothing' : loop.land;
+
+  if (landed === 'card' && !run.session) landed = 'home'; // nothing to put on the list: Home has it
+
+  patchRun(run, {
+    end: new Date().toISOString(),
+    ok,
+    found,
+    said: result.said || result.error || '',
+    ...(result.error && { error: result.error }),
+    ...(result.report && { report: result.report }),
+    ...(result.brief && { brief: result.brief }),
+    ...(result.items && { items: result.items }),
+    ...(result.diff && { diff: result.diff }),
+    ...(result.out && { out: true }),
+    landed,
+    home: landed === 'home',
+    waits: landed === 'ask',
+    shown: !!run.session && (landed === 'card' || landed === 'ask'),
+  });
+
+  if (!tried) {
+    const mark = markOf(loop.id);
+
+    if (!ok) {
+      mark.strikes = (mark.strikes || 0) + 1;
+
+      if (mark.strikes >= STRIKES && !mark.held) {
+        mark.held = 'failures';
+        alertHeld(loop, run);
+      }
+    } else mark.strikes = 0;
+  }
+
+  const session = run.session && sessions.get(run.session);
+
+  if (session) schedulePush(session); // on the list now, or kept off it
+  if (landed === 'ask') alertWaits(loop, run);
+  saveStore();
+  sayLoops();
+}
+
+function sendAlert(evt) {
+  broadcast('alert', evt);
+  if (!evt.quiet) nativeNotify(evt.heading, evt.title, evt.snippet);
+}
+
+/** An alert now, or once the quiet hours end. */
+function alertLoop(evt) {
+  if (inQuiet(loopRules(), Date.now())) heldAlerts.push(evt);
+  else sendAlert(evt);
+}
+
+/** A run waits on you: one notification, the run's chat to open when it has one. */
+function alertWaits(loop, run) {
+  alertLoop({
+    kind: 'loop',
+    sessionId: run.session || '',
+    heading: `${loop.name} · waits on you`,
+    title: run.said || 'It found something',
+    snippet: run.session ? 'Its chat has what it did' : 'On Home',
+    loop: loop.id,
+    run: run.id,
+    ts: new Date().toISOString(),
+    quiet: !notificationsOn,
+  });
+}
+
+/** Two failures in a row: said once, and the loop holds till you resume it. */
+function alertHeld(loop, run) {
+  alertLoop({
+    kind: 'loop',
+    sessionId: '',
+    heading: `${loop.name} · held`,
+    title: 'It failed twice in a row, and holds till you resume it',
+    snippet: run.error || '',
+    stopped: true,
+    loop: loop.id,
+    run: run.id,
+    ts: new Date().toISOString(),
+    quiet: !notificationsOn,
+  });
+}
+
+/** When a chat began waiting on you, as the page's askedAt reads it. */
+const askedAt = session =>
+  (session.live?.status === 'waiting' && session.live.statusAt) || Date.parse(session.statusSince || '') || NaN;
+
+/** Asking while you're out: a chat that has waited `asking` minutes on you while you are away gets one more
+ *  notification, once per question. */
+function askerTick(loop, rules, now) {
+  const mark = markOf(loop.id);
+
+  if (rules.paused || mark.held || inQuiet(rules, now) || !away(now)) return;
+  const told = (mark.told ||= {});
+
+  for (const session of sessions.values()) {
+    if (!session.alive || isRemoved(session) || hiddenRun(session.id) || statusOf(session) !== 'needs-input') continue;
+    const hush = hushOf(session);
+    const since = askedAt(session);
+
+    if (hush.muted || hush.snoozed || !(since <= now - loop.when.asking * 60_000) || told[session.id] === since) {
+      continue;
+    }
+
+    told[session.id] = since;
+
+    const sum = summary(session);
+    const minutes = Math.round((now - since) / 60_000);
+
+    const run = addRun({
+      id: newRunId(),
+      loop: loop.id,
+      name: loop.name,
+      do: loop.do,
+      at: new Date(now).toISOString(),
+      end: new Date(now).toISOString(),
+      why: 'event',
+      ok: true,
+      found: true,
+      chat: session.id,
+      said: `${sum.title || 'A chat'} has asked for ${minutes} min`,
+      landed: 'told',
+    });
+
+    sendAlert({
+      kind: 'needs-input',
+      sessionId: session.id,
+      heading: headed(`Still asking you, ${minutes} min`, alertProject(sum)),
+      project: alertProject(sum),
+      title: sum.title || '',
+      snippet: sum.ask?.text || 'Waiting for your answer',
+      ts: run.at,
+      ...hush,
+    });
+  }
+
+  for (const id of Object.keys(told)) {
+    if (!sessions.get(id) || statusOf(sessions.get(id)) !== 'needs-input') delete told[id];
+  }
+}
+
+/** The clock's look: every loop due runs, the held alerts go once the quiet hours are over. */
+export function loopsTick(now = Date.now()) {
+  if (!store.loaded) loadStore();
+  const rules = loopRules();
+  let changed = false;
+
+  if (heldAlerts.length && !inQuiet(rules, now)) {
+    for (const evt of heldAlerts.splice(0)) {
+      const run = allRuns().find(one => one.id === evt.run);
+
+      if (evt.stopped || run?.waits) sendAlert({ ...evt, quiet: !notificationsOn });
+    }
+  }
+
+  for (const loop of boardLoops()) {
+    const mark = markOf(loop.id);
+
+    if (mark.dueFrom == null) {
+      mark.dueFrom = now; // a loop new to the board: its clock starts now
+      changed = true;
+      continue;
+    }
+
+    if (!loop.on) continue;
+
+    if (loop.do === 'asker') {
+      askerTick(loop, rules, now);
+      continue;
+    }
+
+    const due = nextDue(loop, mark.dueFrom);
+
+    if (!(due <= now) || running.has(loop.id)) continue;
+    const hold = holdOf(loop, rules, now);
+
+    if (hold) {
+      if (hold.why === 'paused' || hold.why === 'failures') mark.dueFrom = now; // nothing is owed for these
+      if (mark.holding?.why !== hold.why) changed = true;
+      mark.holding = hold.why === 'paused' || hold.why === 'failures' ? null : hold;
+      continue;
+    }
+
+    if (loop.cwd && folderBusy.has(loop.cwd)) continue; // its folder's run first
+
+    mark.dueFrom = now;
+    mark.holding = null;
+    startRun(loop, now - due > LATE_MS ? 'late' : 'clock');
+    changed = true;
+  }
+
+  if (changed) {
+    saveStore();
+    sayLoops();
+  }
+}
+
+/** A loop turned on, made or resumed: nothing it missed is owed. */
+export function loopFresh(loopId, now = Date.now()) {
+  const mark = markOf(loopId);
+
+  mark.dueFrom = now;
+  mark.holding = null;
+  mark.strikes = 0;
+  mark.held = null;
+  saveStore();
+}
+
+/** What a run says on the page: the run less what only the server needs. */
+export const runSaid = run => {
+  const { draft, ...said } = run;
+
+  return said;
+};
+
+/** Every loop as the page lists it, the runs waiting on you or on Home, the holds and the limits. */
+export function loopsSummary(now = Date.now()) {
+  if (!store.loaded) loadStore();
+  const rules = loopRules();
+  const usageNow = usageHold(rules, now);
+
+  const loops = boardLoops().map(loop => {
+    const mark = markOf(loop.id);
+    const runs = runsOf(loop.id);
+    const run = running.get(loop.id);
+    const next = loop.when.cron && loop.on ? nextDue(loop, Math.max(mark.dueFrom || now, now - 60_000)) : NaN;
+
+    return {
+      ...loop,
+      words: whenWords(loop),
+      board: BOARD_DO.has(loop.do),
+      next: next > 0 ? new Date(next).toISOString() : null,
+      running: run ? run.id : null,
+      held: mark.held || null,
+      strikes: mark.strikes || 0,
+      holding: !loop.on
+        ? null
+        : rules.paused
+          ? { why: 'paused', said: 'every loop is paused' }
+          : mark.holding || (CLAUDE_DO.has(loop.do) ? usageNow : null),
+      last: runs.at(-1) ? runSaid(runs.at(-1)) : null,
+      strip: runs.slice(-STRIP).map(past => ({
+        id: past.id,
+        at: past.at,
+        ok: past.end ? !!past.ok : null,
+        found: !!past.found,
+        late: !!past.late,
+      })),
+      count: runs.length,
+    };
+  });
+
+  const out = allRuns().filter(run => run.waits || run.home);
+
+  return {
+    loops,
+    rules,
+    usage: usage.week,
+    recipes: RECIPES,
+    open: out.map(runSaid),
+    tries: (store.runs[TRY] || []).slice(-5).map(runSaid),
+    at: new Date(now).toISOString(),
+  };
+}
+
+let sayTimer = null;
+
+/** Every page told, a moment on: a burst of changes is one event. */
+export function sayLoops() {
+  clearTimeout(sayTimer);
+  sayTimer = setTimeout(() => broadcast('loops', loopsSummary()), 150);
+}

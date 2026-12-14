@@ -14,6 +14,9 @@ the repo.
 
 ## Open
 
+- (2026-12-14) Loops' later recipes, as the proposal's picks left them (artifact 328NYJZXQcpCpFpZqcNdhG): Fix red CI,
+  Review round, Ticket to chat, Flake hunter, Notes drift and Weekly digest, and the events they need (CI went red, a
+  review, a ticket assigned, a merge to main). A loop runs on a cron or, for Asking while you're out, an ask.
 - (2026-12-14) The checks take too long: a full `npm run scenarios` ran 20+ minutes under load and `npm test` about
   2 minutes, and nothing runs them after a push (no GitHub Actions workflow). To do: time each test and scenario, take
   the quick wins, run the suites in CI. `update-cli` races alone: the first `/api/update` can beat boot's `readCheckout`.
@@ -96,6 +99,9 @@ the repo.
 
 ## Decided against
 
+- (2026-12-14) Dependency tide (a loop opening a draft PR of safe bumps every Monday): Dependabot and Renovate do it,
+  and it is the one recipe that pushes on its own. Cloud routines (`/schedule`) on the board: later, read-only, if
+  ever they can be read without touching `~/.claude`.
 - (2026-12-13) Themes beside Graphite: the families (Tokyo Night to Flashbang), the board's own palette, the ⌥⌘Y grid,
   your own themes and edits of the board's, and a theme's title bar in the app. Riso (2026-10-09; its study in
   `docs/studies/`) is not built either.
@@ -247,6 +253,10 @@ the repo.
 
 ## Standing decisions
 
+- (2026-12-14) Loops (the proposal of 2026-12-12, every suggestion taken): a run is a row in its loop and a card only
+  when it needs you; one the Mac slept through runs once, late, and says so; headless, resumable into a drawer; only
+  you write a loop (the composer or the file); two failures in a row tell you once and hold it. The setup that never
+  named loops has the three that cost no tokens (Morning catch, Stale sweep, Asking while you're out), on.
 - (2026-12-14) The Pinned section's head reads as a lane's (count by the name, then a tally that gives way, Clear done
   never cut), and its rows show no number: the place is in hidden words, so titles line up.
 - (2026-12-14) A chat's pin and its project's sit together, worded alike: *Pin this chat* and its moves, then *Pin

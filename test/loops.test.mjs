@@ -1,0 +1,537 @@
+// Loops (2026-12-14): a loop as the setup keeps it (cleanLoop, cleanRules), said in words (cronWords), the quiet hours,
+// a claude run's argv (loopArgs), the clock — a run due, one the Mac slept through run once and late, the holds and
+// two failures in a row — and end to end against the fakes: the recipes a setup never naming any has, a command, a
+// claude that reads (its chat off the list till it lands as one), one that edits in a worktree of its own (the diff
+// kept, an empty tree let go), the composer's Run it once, a loop turned off, changed and deleted, and the limits.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+import { existsSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { startTestServer, tmpDir, waitFor } from '../lib/testserver.mjs';
+
+const tmp = tmpDir('peix-loops-');
+
+process.env.STATE_FILE = join(tmp, 'state.json');
+process.env.CLAUDE_DIR = join(tmp, 'claude');
+process.env.USAGE = 'off';
+process.env.NOTIFY = 'off';
+
+const {
+  away,
+  cleanLoop,
+  cleanLoops,
+  cleanRules,
+  cronWords,
+  idleMs,
+  inQuiet,
+  loadStore,
+  loopArgs,
+  loopsTick,
+  markOf,
+  pinned,
+  quietEnd,
+  runsOf,
+  setSetup,
+  staleSweep,
+  startRun,
+  sweepAct,
+} = await import('../server.mjs');
+
+const FAKE = join(import.meta.dirname, '..', 'scripts', 'fakes', 'fakeloop.mjs');
+const val = (args, flag) => args[args.indexOf(flag) + 1];
+
+test('cleanLoop: a loop as the board runs it, and what is wrong with one said', () => {
+  const folder = tmpDir('peix-loop-cwd-');
+
+  mkdirSync(join(tmp, 'claude'), { recursive: true });
+
+  const { loop } = cleanLoop(
+    {
+      name: ' Fix lint ',
+      when: { cron: '0  2 * * *' },
+      do: 'edit',
+      cwd: folder,
+      prompt: 'go',
+      land: 'ask',
+      allow: ['Bash(npm test:*)', 7],
+    },
+    true,
+  );
+
+  assert.deepEqual(
+    loop,
+    {
+      id: 'fix-lint',
+      name: 'Fix lint',
+      on: true,
+      when: { cron: '0 2 * * *' },
+      do: 'edit',
+      land: 'ask',
+      prompt: 'go',
+      allow: ['Bash(npm test:*)'],
+      cwd: folder,
+      tree: 'fresh',
+    },
+    'one that edits gets a worktree of its own, always',
+  );
+
+  assert.equal(
+    cleanLoop({ name: 'Read', when: { cron: '* * * * *' }, do: 'read', cwd: folder, prompt: 'x' }).loop.tree,
+    'folder',
+  );
+
+  assert.equal(
+    cleanLoop({ name: 'Brief', when: { cron: '45 8 * * 1-5' }, do: 'brief', cwd: folder }).loop.cwd,
+    undefined,
+    'the board alone runs in no folder',
+  );
+
+  assert.match(cleanLoop({ name: 'x', when: { cron: 'nope' }, do: 'brief' }, true).error, /not a cron/);
+
+  assert.match(
+    cleanLoop({ name: 'x', when: { cron: '* * * * *' }, do: 'shell', cwd: folder }, true).error,
+    /a command/,
+  );
+
+  assert.match(
+    cleanLoop({ name: 'x', when: { cron: '* * * * *' }, do: 'read', cwd: '/nowhere/at/all', prompt: 'x' }, true).error,
+    /not a folder here/,
+  );
+
+  assert.match(
+    cleanLoop({ name: 'x', when: { cron: '* * * * *' }, do: 'read', cwd: join(tmp, 'claude'), prompt: 'x' }, true)
+      .error,
+    /Claude Code's own/,
+  );
+
+  assert.match(cleanLoop({ name: 'x', when: { asking: 2 }, do: 'asker' }, true).error, /5 to 240/);
+
+  assert.equal(
+    cleanLoop({ name: 'Rules', when: { cron: '* * * * *' }, do: 'brief' }).loop.id,
+    'rules-2',
+    'the routes’ own words are no id',
+  );
+
+  const { loops } = cleanLoops([
+    { name: 'Same', when: { cron: '* * * * *' }, do: 'brief' },
+    { name: 'Same', when: { cron: '* * * * *' }, do: 'sweep' },
+    { name: 'broken' },
+  ]);
+
+  assert.deepEqual(
+    loops.map(one => one.id),
+    ['same', 'same-2'],
+    'one id each; a broken one dropped from the file',
+  );
+
+  assert.match(cleanLoops([{ name: 'broken' }], true).error, /do is one of/);
+});
+
+test('cleanRules, cronWords and the quiet hours', () => {
+  assert.deepEqual(
+    cleanRules({ paused: true, usageLine: 90, quiet: { from: '23:00', to: '07:30' }, perDay: 5 }).rules,
+    {
+      paused: true,
+      usageLine: 90,
+      quiet: { from: '23:00', to: '07:30' },
+      perDay: 5,
+    },
+  );
+
+  assert.deepEqual(cleanRules({ usageLine: null, quiet: null }).rules, { usageLine: null, quiet: null });
+  assert.match(cleanRules({ quiet: { from: '25:00', to: '07:00' } }, true).error, /HH:MM/);
+  assert.match(cleanRules({ usageLine: 5 }, true).error, /10 to 100/);
+
+  for (const [cron, words] of [
+    ['45 8 * * 1-5', 'weekdays 08:45'],
+    ['0 17 * * 5', 'Fridays 17:00'],
+    ['30 7 * * *', 'every day 07:30'],
+    ['0 9 * * 0,6', 'weekends 09:00'],
+    ['0 */2 * * *', 'every 2 h'],
+    ['*/20 * * * *', 'every 20 min'],
+    ['5 * * * *', 'every hour'],
+    ['0 9 1 * *', 'cron 0 9 1 * *'],
+  ]) {
+    assert.equal(cronWords(cron), words, cron);
+  }
+
+  const rules = { quiet: { from: '22:00', to: '08:00' } };
+  const at = (hours, minutes = 0) => new Date(2026, 11, 14, hours, minutes).getTime();
+
+  assert.ok(inQuiet(rules, at(23)) && inQuiet(rules, at(3)) && !inQuiet(rules, at(8)) && !inQuiet(rules, at(12)));
+  assert.equal(quietEnd(rules, at(23)), new Date(2026, 11, 15, 8, 0).getTime(), 'across midnight');
+  assert.equal(quietEnd(rules, at(3)), at(8));
+  assert.ok(!inQuiet({ quiet: null }, at(23)));
+});
+
+test('loopArgs: a run is asked nothing, reaches no MCP server, reads only the project’s settings, and never pushes', () => {
+  const read = loopArgs({ do: 'read', allow: ['Bash(npm test:*)'] }, 'abc');
+  const edit = loopArgs({ do: 'edit' }, 'abc');
+
+  for (const args of [read, edit]) {
+    assert.equal(val(args, '--permission-mode'), 'dontAsk');
+    assert.equal(val(args, '--session-id'), 'abc', 'its chat kept under the id given, for a drawer to resume');
+    assert.equal(val(args, '--setting-sources'), 'project');
+    assert.ok(args.includes('--strict-mcp-config') && !args.includes('--no-session-persistence'));
+    assert.match(val(args, '--disallowedTools'), /Bash\(git push:\*\)/);
+    assert.match(val(args, '--disallowedTools'), /WebFetch/);
+  }
+
+  assert.match(val(read, '--disallowedTools'), /Edit,Write$/, 'a reading run edits nothing');
+  assert.match(val(read, '--allowedTools'), /Bash\(npm test:\*\)/, 'the loop’s own rules');
+  assert.ok(!val(read, '--tools').includes('Edit'));
+  assert.match(val(edit, '--allowedTools'), /Edit,Write/);
+  assert.equal(JSON.parse(val(read, '--json-schema')).required.join(), 'found,summary,report');
+});
+
+test('the clock: a run due runs; one slept through runs once, late; paused owes nothing; the quiet hours hold it; two failures hold the loop', async () => {
+  loadStore();
+  const folder = tmpDir('peix-loop-clock-');
+
+  const loop = {
+    id: 'tick',
+    name: 'Tick',
+    on: true,
+    when: { cron: '* * * * *' },
+    do: 'shell',
+    cmd: 'echo found it',
+    cwd: folder,
+    land: 'home',
+  };
+
+  const rules = { quiet: null, perDay: null, usageLine: null };
+
+  const ended = count =>
+    waitFor(() => runsOf('tick').length === count && runsOf('tick').every(run => run.end), {
+      what: `${count} runs ended`,
+    });
+
+  setSetup({ loops: [loop], loopRules: rules });
+  const now = Date.now();
+
+  loopsTick(now); // new to the board: its clock starts now, nothing owed
+  assert.equal(runsOf('tick').length, 0);
+
+  markOf('tick').dueFrom = now - 3 * 3600_000; // the Mac asleep three hours
+  loopsTick(now);
+  await ended(1);
+  loopsTick(now);
+  assert.equal(runsOf('tick').length, 1, 'once, not once per minute missed');
+
+  const [late] = runsOf('tick');
+
+  assert.equal(late.why, 'late');
+  assert.equal(late.ok, true);
+  assert.equal(late.said, 'found it');
+  assert.equal(late.landed, 'home');
+  assert.equal(late.home, true);
+
+  setSetup({ loops: [loop], loopRules: { ...rules, paused: true } });
+  markOf('tick').dueFrom = now - 120_000;
+  loopsTick(now);
+  setSetup({ loops: [loop], loopRules: rules });
+  loopsTick(now);
+  assert.equal(runsOf('tick').length, 1, 'paused, nothing owed after');
+
+  const night = new Date(now);
+
+  night.setHours(23, 30, 0, 0);
+  setSetup({ loops: [loop], loopRules: { ...rules, quiet: { from: '22:00', to: '08:00' } } });
+  markOf('tick').dueFrom = night.getTime() - 120_000;
+  loopsTick(night.getTime());
+  assert.equal(runsOf('tick').length, 1, 'held by the quiet hours');
+  assert.equal(markOf('tick').holding.why, 'quiet');
+  loopsTick(night.getTime() + 9 * 3600_000); // 08:30
+  await ended(2);
+  assert.equal(runsOf('tick')[1].why, 'late', 'owed, and run once they end');
+
+  setSetup({ loops: [{ ...loop, cmd: 'echo broke; exit 3' }], loopRules: rules });
+  startRun({ ...loop, cmd: 'echo broke; exit 3' }, 'hand');
+  await ended(3);
+  assert.equal(runsOf('tick')[2].error, 'exited 3 — broke');
+  assert.equal(markOf('tick').held, undefined);
+  startRun({ ...loop, cmd: 'exit 3' }, 'hand');
+  await ended(4);
+  assert.equal(markOf('tick').held, 'failures', 'two in a row');
+  markOf('tick').dueFrom = Date.now() - 120_000;
+  loopsTick(Date.now());
+  assert.equal(runsOf('tick').length, 4, 'held: nothing runs till you resume it');
+});
+
+test('away: the Mac idle ten minutes or more, as IOKit says it through ioreg', async () => {
+  const bin = join(tmpDir('peix-ioreg-'), 'ioreg');
+
+  writeFileSync(bin, '#!/bin/sh\necho \'  |   "HIDIdleTime" = 900000000000\'\n', { mode: 0o755 });
+  process.env.IOREG_BIN = bin;
+  idleMs(); // asked: the answer comes back on its own
+  await waitFor(() => idleMs() === 900_000, { what: 'fifteen minutes idle read' });
+  assert.equal(away(), true);
+});
+
+test('staleSweep: a worktree whose work landed and a branch merged two weeks back can go, a button each; one not merged is only counted', async () => {
+  const env = {
+    ...process.env,
+    GIT_AUTHOR_NAME: 't',
+    GIT_AUTHOR_EMAIL: 't@t',
+    GIT_COMMITTER_NAME: 't',
+    GIT_COMMITTER_EMAIL: 't@t',
+    GIT_CONFIG_GLOBAL: '/dev/null',
+  };
+
+  const root = realpathSync(tmpDir('peix-sweep-'));
+  const origin = join(root, 'origin.git');
+  const co = join(root, 'widgets');
+
+  const git = (cwd, ...args) =>
+    execFileSync('git', ['-C', cwd, ...args], { stdio: 'pipe', env })
+      .toString()
+      .trim();
+
+  const old = { ...env, GIT_COMMITTER_DATE: '2026-11-01T10:00:00', GIT_AUTHOR_DATE: '2026-11-01T10:00:00' };
+
+  execFileSync('git', ['init', '-q', '--bare', '-b', 'main', origin], { env });
+  execFileSync('git', ['clone', '-q', origin, co], { env, stdio: 'pipe' });
+  writeFileSync(join(co, 'a.js'), 'a\n');
+  git(co, 'add', '.');
+  git(co, 'commit', '-qm', 'base');
+  git(co, 'push', '-q', 'origin', 'main');
+
+  // done: merged into main, a tree out on it, and an old merged branch; not done: an old branch never merged
+  git(co, 'branch', 'landed');
+  git(co, 'worktree', 'add', '-q', join(co, '.claude', 'worktrees', 'landed'), 'landed');
+  execFileSync('git', ['-C', co, 'checkout', '-q', '-b', 'stale'], { env: old });
+  writeFileSync(join(co, 'b.js'), 'b\n');
+  execFileSync('git', ['-C', co, 'add', '.'], { env: old });
+  execFileSync('git', ['-C', co, 'commit', '-qm', 'stale work'], { env: old });
+  git(co, 'checkout', '-q', 'main');
+  git(co, 'merge', '-q', '--ff-only', 'stale');
+  git(co, 'push', '-q', 'origin', 'main');
+  execFileSync('git', ['-C', co, 'checkout', '-q', '-b', 'never', 'HEAD~1'], { env: old });
+  writeFileSync(join(co, 'c.js'), 'c\n');
+  execFileSync('git', ['-C', co, 'add', '.'], { env: old });
+  execFileSync('git', ['-C', co, 'commit', '-qm', 'never merged'], { env: old });
+  git(co, 'checkout', '-q', 'main');
+  git(co, 'fetch', '-q', 'origin');
+
+  pinned.push(co);
+
+  try {
+    const swept = await staleSweep();
+
+    assert.deepEqual(
+      swept.items.map(item => [item.kind, item.branch || item.name]),
+      [
+        ['tree', 'landed'],
+        ['branch', 'stale'],
+      ],
+    );
+
+    assert.match(swept.said, /1 worktree can go, 1 merged branch\. 1 older branch not merged, kept\./);
+    assert.equal(await sweepAct(swept.items[0]), 'removed');
+    assert.ok(!existsSync(join(co, '.claude', 'worktrees', 'landed')));
+    assert.equal(await sweepAct(swept.items[1]), 'deleted');
+    assert.ok(git(co, 'branch', '--list', 'never'), 'not merged: kept');
+    assert.equal(git(co, 'branch', '--list', 'stale'), '');
+  } finally {
+    pinned.splice(pinned.indexOf(co), 1);
+  }
+});
+
+test('end to end: the recipes, a command, a claude that reads and one that edits, Run it once, on and off, the limits', async () => {
+  const log = join(tmp, 'fakeloop.log');
+  const srv = await startTestServer({ env: { LOOP_BIN: FAKE, FAKELOOP_LOG: log, LOOPS_TICK_MS: '300' } });
+
+  try {
+    const loops = async () => (await srv.api('api/loops')).body;
+    const runOf = async id => (await srv.api(`api/loops/runs/${id}`)).body.run;
+    const ended = id => waitFor(async () => (await runOf(id))?.end && runOf(id), { what: `run ${id} ended` });
+
+    const put = (path, body) =>
+      srv.api(path, { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
+
+    const first = await loops();
+
+    assert.deepEqual(
+      first.loops.map(loop => [loop.id, loop.words, loop.on]),
+      [
+        ['morning-catch', 'weekdays 08:45', true],
+        ['stale-sweep', 'Fridays 17:00', true],
+        ['away-asker', 'when a chat has asked 15 min while you’re away', true],
+      ],
+      'a setup that never named loops has the recipes',
+    );
+
+    assert.equal((await put('api/loops/rules', { quiet: null, usageLine: 101 })).status, 400);
+    assert.equal((await put('api/loops/rules', { quiet: null })).status, 200);
+
+    const folder = realpathSync(tmpDir('peix-loop-e2e-'));
+    const make = async loop => (await srv.post('api/loops', { loop })).body;
+
+    // a command, by hand: found something, on Home
+    const shell = await make({
+      name: 'Disk',
+      when: { cron: '0 9 * * *' },
+      do: 'shell',
+      cmd: 'echo 12G free',
+      cwd: folder,
+      land: 'home',
+    });
+
+    assert.equal(shell.loop.id, 'disk');
+    const ran = (await srv.post('api/loops/disk/run', {})).body.run;
+    const done = await ended(ran.id);
+
+    assert.equal(done.said, '12G free');
+    assert.equal(done.home, true);
+    assert.equal((await srv.api(`api/loops/runs/${ran.id}`)).body.out, '12G free');
+
+    assert.ok(
+      (await loops()).open.some(run => run.id === ran.id),
+      'Home has it',
+    );
+
+    assert.equal((await srv.post(`api/loops/runs/${ran.id}/act`, { item: 0 })).status, 400, 'no sweep, no item');
+    await srv.post(`api/loops/runs/${ran.id}/seen`, { home: false });
+    assert.ok(!(await loops()).open.some(run => run.id === ran.id), 'put away');
+
+    // a claude that reads and finds something: it waits on you, its chat on the list
+    await make({
+      name: 'Look',
+      when: { cron: '0 9 * * *' },
+      do: 'read',
+      prompt: 'FIND the flaky test',
+      cwd: folder,
+      land: 'ask',
+    });
+
+    const look = await ended((await srv.post('api/loops/look/run', {})).body.run.id);
+
+    assert.equal(look.found, true);
+    assert.equal(look.waits, true);
+    assert.equal(look.said, 'Found one thing');
+    assert.equal(look.report, 'The fake found **one thing**.');
+    const argv = JSON.parse(readFileSync(log, 'utf8').trim().split('\n').at(-1));
+
+    assert.equal(val(argv, '--session-id'), look.session);
+
+    const chat = await waitFor(
+      async () => (await srv.api('api/sessions')).body.sessions.find(sum => sum.id === look.session),
+      { what: 'the run’s chat read' },
+    );
+
+    assert.deepEqual(chat.runOf, { loop: 'look', name: 'Look', run: look.id, shown: true });
+
+    // one that finds nothing: its chat stays off the list, its history alone
+    await make({
+      name: 'Quiet look',
+      when: { cron: '0 9 * * *' },
+      do: 'read',
+      prompt: 'look around',
+      cwd: folder,
+      land: 'ask',
+    });
+
+    const none = await ended((await srv.post('api/loops/quiet-look/run', {})).body.run.id);
+
+    assert.equal(none.landed, 'nothing');
+    assert.equal(none.waits, false);
+
+    const hidden = await waitFor(
+      async () => (await srv.api('api/sessions')).body.sessions.find(sum => sum.id === none.session),
+      { what: 'the quiet run’s chat read' },
+    );
+
+    assert.equal(hidden.runOf.shown, false);
+
+    assert.equal(
+      (await srv.post(`api/loops/runs/${none.id}/show`, {})).body.session,
+      none.session,
+      'Continue in a drawer',
+    );
+
+    await waitFor(
+      async () => (await srv.api('api/sessions')).body.sessions.find(sum => sum.id === none.session)?.runOf.shown,
+      { what: 'shown' },
+    );
+
+    // a claude that edits: in a worktree of its own, the diff kept; one that changes nothing leaves no tree
+    const repo = join(folder, 'widgets');
+
+    const git = (...args) =>
+      execFileSync('git', ['-C', repo, ...args], {
+        stdio: 'pipe',
+        env: {
+          ...process.env,
+          GIT_AUTHOR_NAME: 't',
+          GIT_AUTHOR_EMAIL: 't@t',
+          GIT_COMMITTER_NAME: 't',
+          GIT_COMMITTER_EMAIL: 't@t',
+        },
+      }).toString();
+
+    mkdirSync(repo);
+    execFileSync('git', ['init', '-q', '-b', 'main', repo]);
+    writeFileSync(join(repo, 'a.js'), 'a\n');
+    git('add', '.');
+    git('commit', '-qm', 'base');
+
+    await make({
+      name: 'Fixer',
+      when: { cron: '0 2 * * *' },
+      do: 'edit',
+      prompt: 'WRITE fixed.txt',
+      cwd: repo,
+      land: 'ask',
+    });
+
+    const fix = await ended((await srv.post('api/loops/fixer/run', {})).body.run.id);
+
+    assert.equal(fix.ok, true);
+    assert.ok(fix.tree.startsWith(join(repo, '.claude', 'worktrees', 'loops-fixer-')), fix.tree);
+
+    assert.ok(
+      existsSync(join(fix.tree, 'fixed.txt')) && !existsSync(join(repo, 'fixed.txt')),
+      'never the checkout itself',
+    );
+
+    assert.deepEqual(fix.diff, { files: 1, plus: 1, minus: 0 });
+    assert.match((await srv.api(`api/loops/runs/${fix.id}/diff`)).body.diff, /\+written by a loop's run/);
+
+    await put('api/loops/fixer', { prompt: 'look, change nothing' });
+    const empty = await ended((await srv.post('api/loops/fixer/run', {})).body.run.id);
+
+    assert.equal(empty.diff?.gone, true, JSON.stringify(empty));
+    assert.ok(!existsSync(empty.tree), 'an empty tree let go');
+
+    // the composer's Run it once: no loop of the setup's
+    const tried = await ended(
+      (
+        await srv.post('api/loops/try', {
+          loop: { name: 'Draft', when: { cron: '0 9 * * *' }, do: 'shell', cmd: 'echo hi', cwd: folder, land: 'ask' },
+        })
+      ).body.run.id,
+    );
+
+    assert.equal(tried.landed, 'try');
+    assert.ok(!(await loops()).loops.some(loop => loop.name === 'Draft'));
+
+    // off, changed, deleted — the setup's file says so
+    assert.equal((await put('api/loops/disk', { on: false })).status, 200);
+    assert.equal((await loops()).loops.find(loop => loop.id === 'disk').on, false);
+    assert.equal((await put('api/loops/disk', { when: { cron: 'nope' } })).status, 400);
+    assert.equal((await srv.api('api/loops/disk', { method: 'DELETE' })).status, 200);
+    const config = JSON.parse(readFileSync(join(srv.dir, 'config.json'), 'utf8'));
+
+    assert.deepEqual(
+      config.loops.map(loop => loop.id),
+      ['morning-catch', 'stale-sweep', 'away-asker', 'look', 'quiet-look', 'fixer'],
+    );
+
+    assert.equal(config.loopRules.quiet, null);
+    assert.equal((await srv.post('api/loops/away-asker/run', {})).status, 400, 'a reminder runs only on its event');
+    assert.equal((await srv.post('api/loops/look/resume', {})).status, 200);
+  } finally {
+    await srv.stop();
+  }
+});

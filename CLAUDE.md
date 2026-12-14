@@ -155,9 +155,8 @@ node scripts/team-probe.mjs [min]   # a teammate's kind wrong in Space: the spaw
   `.github/allowed_signers`** (`signedBy`), even for *update now*. A rewritten history is followed only through
   `.github/rewritten` (`reset --keep`). It never updates over a tracked change or a diverged branch. **Preflight
   first**: the new page must compile and the new server start on a spare port, else `git reset --keep` undoes it
-  (`preflight`, `updateHeld`). Packages install with `npm ci --ignore-scripts`. The app is rebuilt when its
-  `PeixSource` stamp is not HEAD's (`macSource`). A release is the newest commit that sets `package.json`'s version
-  (`newestRelease`). → `update.test.mjs`, `update-release.test.mjs`, `auto-update.mjs`
+  (`preflight`, `updateHeld`). Packages install with `npm ci --ignore-scripts`; the app is rebuilt when its
+  `PeixSource` stamp is not HEAD's (`macSource`). → `update.test.mjs`, `update-release.test.mjs`, `auto-update.mjs`
 * **The page follows a restart**: `/` carries `<meta name="peix-page">`; a snapshot from a server with another page
   reloads it. **A server older than its checkout says so** (`codeStamp`, `staleParts`). → `restart-page.mjs`,
   `update-stale.test.mjs`
@@ -175,6 +174,9 @@ node scripts/team-probe.mjs [min]   # a teammate's kind wrong in Space: the spaw
   through `chatMd` only. → `chat.test.mjs`
 * **Lunch's picture reader (`claude -p`) is not a chat and only reads** (`ownReader`, `readerArgs`: `dontAsk`, writes
   and every allowed MCP server denied). Each picture is read once (`reads.json`). → `lunch.test.mjs`
+* **Loops are the board's** (`server/loops/`): the setup's `loops` and `loopRules`, run by `loopsTick`, runs in
+  `<state dir>/loops.json`. A run's claude keeps its chat (`--session-id`; `loopArgs`: `dontAsk`, no MCP, never a
+  push), off the list and quiet till it lands as one (`runOfChat`, `hiddenRun`, `ownRun`). → `loops.test.mjs`
 
 ## The page
 
@@ -391,12 +393,10 @@ node scripts/team-probe.mjs [min]   # a teammate's kind wrong in Space: the spaw
 * **A picked font is a web font on the page** (`loadTermFont`, `/api/font`): xterm measures its cell on a canvas, and
   WebKit's resolves the system's fonts alone. A drawer's socket waits for it (`termFontSoon`), so the PTY is told one
   size. → `fonts.test.mjs`, `term-font-file.mjs`
-* **The GPU draws the column's terminals when `prefs.termGpu` says so** (`wearGpu`; on at first, a board saved before
-  moved once by `gpuOn`; the harness names it, `TERM_GPU`), never the tiles' small ones: WebKit keeps 16 WebGL contexts
-  a page and takes the oldest for good, so `GPU_MAX` is 8. A context lost for good leaves that drawer as text until an
-  attach from `GPU_AGAIN_MS` on, `GPU_TRIES` times (`gpuAgain`); each loss is a line in the server's log
-  (`/api/gpu-lost`). Whoever changes the renderer refits. **A resize draws at once** (`drawNow`), or the canvas shows
-  one empty frame. → `term-gpu.mjs`, `shell-checks/gpu-crash.mjs` (the probe's `gpu` kills WebKit's GPU process)
+* **The GPU draws the column's terminals when `prefs.termGpu` says so** (`wearGpu`, `gpuOn`; `TERM_GPU`), never the
+  tiles': WebKit keeps 16 WebGL contexts a page and takes the oldest for good, so `GPU_MAX` is 8. A context lost for
+  good leaves that drawer as text till a later attach (`gpuAgain`); each loss is logged (`/api/gpu-lost`). Whoever
+  changes the renderer refits. **A resize draws at once** (`drawNow`). → `term-gpu.mjs`, `shell-checks/gpu-crash.mjs`
 * **Nothing reaches a screen while it refits.** The holder holds PTY output until `refit`'s `done`, one resize at a
   time; the page does the same (`tm.refits`), and draws no frame between a grid's resize and its repaint parsed
   (`holdFrames`: xterm lets a frame through every 12 ms of parsing). → `drawer-repaint.mjs`
