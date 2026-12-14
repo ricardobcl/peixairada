@@ -1,6 +1,6 @@
-// The plan usage (2026-09-24; the status bar's since 2026-10-09; the glyph and the panel 2026-11-29, round one's A3 and
-// B1): in the bar one glyph — the session a pie inside the fullest other window's ring — and their two numbers, or on a
-// plan with a model's own week a meter per window, 5H, W and F (2026-12-03); over it, on a click — the app's pages down under it —, the panel:
+// The plan usage (2026-09-24; the status bar's since 2026-10-09; the panel 2026-11-29, round one's B1): in the bar a
+// meter per window, each named — 5h, week, Fable, spend — on every plan (2026-12-14; a glyph of the session and the
+// fullest other window on most from 2026-11-29); over it, on a click — the app's pages down under it —, the panel:
 // what is so (a limit reached, else the window furthest ahead of its clock, else the one in force), a row per window
 // with its bar, the tick of its clock, when it resets and how much of it is gone, a window's polled samples against its
 // clock (a gap in the polls a gap in the line), the week by product, this machine's chats' four token counts by
@@ -55,7 +55,7 @@ const STUB = chatId => `(() => {
       { key: 'extra_usage', label: 'extra usage · this month', percent: 1, resetsAt: null, period: 'monthly', used: 2.85, limit: 500, currency: 'USD' },
     ], other: [], products: null, credits: null, fetchedAt: new Date().toISOString(),
     samples: { extra_usage: [[ago(32), 0, 0, 0.93, 500], [ago(24), 0, 1, 1.4, 500], [ago(14), 0, 1, 2.42, 500], [ago(2), 1, 1, 2.85, 500]] } });
-    // a plan with no model's own week (2026-12-03): the glyph, the session's number and the week's
+    // a plan with no model's own week: a meter for the session and one for the week (2026-12-14; a glyph before)
     if (sessionStorage.getItem('usageMode') === 'pro') return answer({ windows: [
       { key: 'five_hour', label: 'session', percent: 32, resetsAt: soon(1), severity: 'normal', active: false },
       { key: 'seven_day', label: 'week · all models', percent: 75, resetsAt: soon(84), severity: 'normal', active: true },
@@ -98,8 +98,7 @@ const bar = ctx =>
       `JSON.stringify((() => {
   const u = document.querySelector('#sbar .us'), panel = document.querySelector('#sbar .sbpanel');
   return { shown: !!u, stale: !!u?.classList.contains('stale'), open: !!panel, title: u?.title || '', note: u?.querySelector('.unote')?.textContent || null,
-    glyph: !!u?.querySelector('svg.ug'), nums: u ? [...u.querySelectorAll('.un > b')].map(b => b.textContent) : [],
-    meters: u ? [...u.querySelectorAll('.m')].map(m => m.textContent) : [], said: u?.querySelector('.vh')?.textContent || null,
+    meters: u ? [...u.querySelectorAll('.m')].map(m => m.textContent) : [],
     head: panel?.querySelector('.uhd span:last-child')?.textContent || null, err: panel?.querySelector('.uerr')?.textContent || null,
     verdict: panel ? [panel.querySelector('.uverd b')?.textContent || null, panel.querySelector('.uverd span')?.textContent || null] : null,
     rows: [...(panel?.querySelectorAll('.uw') || [])].map(row => { const bar = row.querySelector('.ubar'), tick = bar.querySelector('b');
@@ -132,8 +131,7 @@ export default async function (ctx) {
   await ctx.sleep(300);
   ctx.assert.equal((await bar(ctx)).shown, false, 'no usage in the bar');
 
-  // Numbers, from the stub: a plan with a model's own week, a meter per window (2026-12-03; the glyph is the other
-  // plans', below and in bar-one-red.mjs)
+  // Numbers, from the stub: a plan with a model's own week, a meter per window, each named (2026-12-14)
   await ctx.send('Page.addScriptToEvaluateOnNewDocument', { source: STUB(ctx.fixture.chats[0].id) });
   await ctx.reload();
   await board();
@@ -143,18 +141,17 @@ export default async function (ctx) {
   });
 
   out.rest = await bar(ctx);
-  ctx.assert.equal(out.rest.glyph, false, 'no glyph');
 
   ctx.assert.deepEqual(
     out.rest.meters,
-    ['5H32%', 'W75%', 'F!95%'],
-    "the session's, the week's and Fable's own week's, at the ink's !",
+    ['5h32%', 'week75%', 'Fable!95%'],
+    "the session's, the week's and Fable's own week's, each named, at the ink's !",
   );
 
   ctx.assert.match(
     out.rest.title,
     /Claude Code & Cowork credit: 12% used/,
-    'a credit grant in the tooltip, not the glyph',
+    'a credit grant in the tooltip, not a meter',
   );
 
   ctx.assert.equal(out.rest.open, false, 'the panel out of sight');
@@ -736,9 +733,10 @@ export default async function (ctx) {
   await ctx.reload();
   await board();
 
-  await ctx.waitFor(`[...document.querySelectorAll('#sbar .us .un > b')].map(b => b.textContent).join() === '45'`, {
-    what: 'the cap in the bar',
-  });
+  await ctx.waitFor(
+    `[...document.querySelectorAll('#sbar .us .m')].map(m => m.textContent).join() === 'spend45%,Team credit40%'`,
+    { what: 'the cap in the bar, and the grant in dollars' },
+  );
 
   await click();
 
@@ -1206,7 +1204,7 @@ export default async function (ctx) {
 
   await click();
   out.stale = await bar(ctx);
-  ctx.assert.deepEqual(out.stale.meters, ['5H32%', 'W75%', 'F!95%'], 'the last numbers stay');
+  ctx.assert.deepEqual(out.stale.meters, ['5h32%', 'week75%', 'Fable!95%'], 'the last numbers stay');
   ctx.assert.match(out.stale.title, /keychain access refused/, 'the error on hover');
   ctx.assert.match(out.stale.head, /^kept from \d\d:\d\d$/);
   ctx.assert.match(out.stale.err, /keychain access refused/, 'and said in the panel');
@@ -1242,7 +1240,7 @@ export default async function (ctx) {
 
   await click();
   out.limited = await bar(ctx);
-  ctx.assert.deepEqual(out.limited.meters, ['5H32%', 'W75%', 'F!95%'], 'the numbers, not a sentence');
+  ctx.assert.deepEqual(out.limited.meters, ['5h32%', 'week75%', 'Fable!95%'], 'the numbers, not a sentence');
 
   ctx.assert.match(
     out.limited.title,
@@ -1261,22 +1259,18 @@ export default async function (ctx) {
 
   await click();
 
-  // A plan with no model's own week (2026-12-03): the glyph, the session's pie in the week's ring, their two numbers
+  // A plan with no model's own week (2026-12-14): a meter each, named, as any plan's — a glyph of the session's pie in
+  // the week's ring, and their two bare numbers, before
   await ctx.evaluate(`sessionStorage.setItem('usageMode', 'pro')`);
   await ctx.reload();
   await board();
 
-  await ctx.waitFor(`document.querySelectorAll('#sbar .us .un > b').length === 2`, {
-    what: 'the glyph and its numbers',
+  await ctx.waitFor(`document.querySelectorAll('#sbar .us .m').length === 2`, {
+    what: 'the two meters',
   });
 
   out.pro = await bar(ctx);
-
-  ctx.assert.deepEqual(
-    [out.pro.glyph, out.pro.nums, out.pro.meters, out.pro.said],
-    [true, ['32', '75'], [], 'session 32%, week · all models 75%'],
-    "the glyph, the session's number and the ring's, and in words out of sight",
-  );
+  ctx.assert.deepEqual(out.pro.meters, ['5h32%', 'week75%'], 'the session and the week, named');
 
   // A Max plan between sessions (2026-12-03): no session, the week's meter and Fable's — the glyph's ring alone had said
   // 38%, and Fable's week only on hover
@@ -1284,12 +1278,12 @@ export default async function (ctx) {
   await ctx.reload();
   await board();
 
-  await ctx.waitFor(`[...document.querySelectorAll('#sbar .us .m')].map(m => m.textContent).join() === 'W38%,F23%'`, {
-    what: "the week's meter and Fable's",
-  });
+  await ctx.waitFor(
+    `[...document.querySelectorAll('#sbar .us .m')].map(m => m.textContent).join() === 'week38%,Fable23%'`,
+    { what: "the week's meter and Fable's" },
+  );
 
   out.max = await bar(ctx);
-  ctx.assert.equal(out.max.glyph, false);
 
   await ctx.shot(
     '3-max',

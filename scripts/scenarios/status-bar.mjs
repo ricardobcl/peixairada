@@ -2,8 +2,8 @@
 // window's foot, under Graphite (the board's look since 2026-12-13) what waits on you, the faces on the chats' PRs
 // (people-row.mjs) and the machine — the list's switch, the search, the filter and the connection's fish are the rail's
 // and the list bar's. What this
-// checks: it is under the board, once the board has arrived; the plan usage is its meters (a plan with a model's own
-// week, 2026-12-03; the glyph else) and a click shows its panel, the keys in it, Esc putting it away, the launcher's Plan usage opening it too; the rail's fish says the connection and opens the
+// checks: it is under the board, once the board has arrived; the plan usage is its meters, each named (2026-12-14), and a
+// click shows its panel, the keys in it, Esc putting it away, the launcher's Plan usage opening it too; the rail's fish says the connection and opens the
 // About box; CPU and memory are in it from the start and the settings add Claude's memory, asked of the server; CPU and
 // memory are quiet — tag and pie, the figure from 80 % up and under the pointer.
 // Keeping the Mac awake is keep-awake.mjs's.
@@ -90,8 +90,8 @@ export default async function (ctx) {
   await ctx.evaluate(`document.querySelector('#about').close()`);
 
   ctx.assert.ok(
-    out.rest.segs.at(-2) === 'W!93%F42%',
-    `the plan usage, a meter for the week and one for Fable's own week (2026-12-03), before the clock: ${out.rest.segs.at(-2)}`,
+    out.rest.segs.at(-2) === 'week!93%Fable42%',
+    `the plan usage, a meter for the week and one for Fable's own week, each named (2026-12-14), before the clock: ${out.rest.segs.at(-2)}`,
   );
 
   ctx.assert.equal(
@@ -163,7 +163,7 @@ export default async function (ctx) {
   // CPU and memory from the start (2026-10-09), Claude's memory a box in the settings away: the server's numbers
   ctx.assert.deepEqual(await ctx.peix('prefs().barStats'), ['cpu', 'mem'], 'CPU and memory on by default');
   // as pies since 2026-10-11, later: the label, a round pie of what is spent, the percent
-  await ctx.waitFor(`document.querySelectorAll('#sbar .m i').length >= 2`, { what: 'the pies', timeout: 8000 }); // CPU and memory: the plan usage is its glyph (2026-11-29)
+  await ctx.waitFor(`document.querySelectorAll('#sbar .m i').length >= 2`, { what: 'the pies', timeout: 8000 });
 
   out.pie = await ctx.evaluate(
     `(i => ({ w: i.offsetWidth, h: i.offsetHeight, round: getComputedStyle(i).borderRadius, bg: getComputedStyle(i).backgroundImage.slice(0, 14) }))(document.querySelector('#sbar .m i'))`,

@@ -638,20 +638,6 @@ main:is(.space, .skills, .loops) ~ #sbar #sbPeople {
 #sbar .us.stale {
   opacity: 0.55;
 }
-/* the glyph (2026-11-29): the session a pie inside the fullest other window's ring, the two numbers after it */
-#sbar .us .ug {
-  display: block;
-  flex: none;
-}
-#sbar .us .un b {
-  color: var(--ink);
-  font-weight: 650;
-}
-#sbar .us .un s {
-  text-decoration: none;
-  opacity: 0.6;
-  margin: 0 4px;
-}
 #sbar .us .unote {
   max-width: 220px;
   overflow: hidden;

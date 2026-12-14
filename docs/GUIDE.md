@@ -129,9 +129,8 @@ setup file, and how the pictures are made.
   notifications off, gone fishing or Focus, one chip whose click ends it —, the chat (if you have one); then the people on the PRs of the chats in view (GitHub's mark unfolds their faces; a face
   narrows the list to that person's chats, and again lets go) and the fish's lane. On the right the machine: a repo
   being cloned, the board's own update, loops held back, CPU and memory (a tag and a pie, the figure from 80 % up
-  and under the pointer), your plan's limits as one glyph (the session a
-  pie inside the ring of the fullest other window — the week, a spend cap) — or, on a plan with a model's own week
-  (Max, Fable's), a meter each: 5H, W, F —, keeping the Mac awake — one cup whose word says which
+  and under the pointer), your plan's limits, a meter per window, each named — 5h, the week, a model's
+  own week (Fable's, on Max), a cap in money —, keeping the Mac awake — one cup whose word says which
   of three holds and whose click picks one: sleeps as usual, awake while the board runs, or awake with the lid closed
   too (by Touch ID where sudo takes it) —, and the time. A click on the usage opens its panel (a page on a tab steps aside for it; the keys go into it, and Esc puts it
   away; the launcher's *Plan usage* opens it too): what is so (a limit reached and when it is back, else
