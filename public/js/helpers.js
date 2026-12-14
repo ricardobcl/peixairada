@@ -190,6 +190,15 @@ const entryLabel = session =>
             ? 'a terminal elsewhere'
             : 'elsewhere'; // the words, not the entrypoint's (2026-10-12; CLI, live, stale before)
 
+/** Where it runs, in the one wording the header's details and the properties share (2026-12-14): entryLabel's finer
+ *  place (VS Code, a terminal, the background) is the outside one's tooltip. */
+const runsSaid = session =>
+  session.terminal && session.terminal.exited === null
+    ? 'in a drawer here'
+    : session.alive
+      ? 'outside the board'
+      : 'not running';
+
 // Lives in VS Code (the server's rule: the registry while it runs, else the transcript's last line).
 // Such a chat wears a blue border and can be taken over like a CLI chat (2026-09-20) — the cost is the
 // tab in VS Code, which goes dead and does not follow; every button and hint that offers it says so.

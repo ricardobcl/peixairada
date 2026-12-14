@@ -229,7 +229,7 @@ function propsHtml(session) {
   const plan = session.todo;
   const folder = (session.cwd || '').split('/').filter(Boolean).slice(-2).join('/');
 
-  const runs = session.alive ? (session.terminal ? 'in a drawer here' : 'outside the board') : 'not running';
+  const runs = runsSaid(session);
   const pin = pinSaid(session);
 
   return `<header><b>Properties</b></header>
@@ -240,7 +240,7 @@ function propsHtml(session) {
       ${gpRow('Folder', gpVal('folder', 'Folder', folder, esc(folder), session.cwd || ''))}
       ${gpRow('Branch', branch && branch !== 'HEAD' ? gpVal('branch', 'Branch', branch, esc(branch), 'Its changes, or copy the name') : '')}
       ${gpRow('Model', esc((session.model || '').replace(/^claude-/, '')))}
-      ${gpRow('Runs', gpVal('runs', 'Runs', runs, runs, session.alive && session.terminal ? 'Go to its drawer · ⌥⌘C' : session.alive ? 'Take it over here · ⌥⌘C' : 'Resume it here · ⌥⌘C'))}
+      ${gpRow('Runs', gpVal('runs', 'Runs', runs, runs, runs === 'in a drawer here' ? 'Go to its drawer · ⌥⌘C' : session.alive ? `${entryLabel(session)} — take it over here · ⌥⌘C` : 'Resume it here · ⌥⌘C'))}
       ${gpRow('Started', session.startedAt ? `<time data-at="${esc(session.startedAt)}"></time>` : '')}
       ${gpRow('Last word', session.lastActivity ? `<time data-at="${esc(session.lastActivity)}"></time>` : '')}
     </dl>

@@ -4,6 +4,7 @@
 // 2026-09-22 a second tab splits the column, so that holder is attached in the half next door; it is the chat's
 // session the button acts on, not the tab's. And a /focus typed in the drawer by hand is picked up by the next
 // attach, which reads the newest such line off the screen. The fake claude answers /focus with the real one's line.
+// Where it runs is said alike in the header's details and the properties (2026-12-14).
 export const meta = { server: true, fake: true, fixture: 'auto' };
 
 export default async function (ctx) {
@@ -24,6 +25,21 @@ export default async function (ctx) {
   await ctx.waitFor(`!!document.querySelector('#viewBtn')`, { what: 'the focus-view button, once a claude runs here' });
   out.startsUnlit = await lit();
   ctx.assert.equal(out.startsUnlit, false, 'the board claims nothing until the session says something');
+
+  // where it runs, one wording (2026-12-14): the header's details and the properties' Runs say it alike
+  await ctx.evaluate(`document.querySelector('#detailsBtn').click()`);
+
+  await ctx.waitFor(`document.querySelector('#shead .details .chip')?.textContent === 'in a drawer here'`, {
+    what: 'the details: in a drawer here',
+  });
+
+  ctx.assert.equal(
+    await ctx.evaluate(`document.querySelector('#props [data-val="runs"]').textContent`),
+    'in a drawer here',
+    'the properties: the same words',
+  );
+
+  await ctx.evaluate(`document.querySelector('#detailsBtn').click()`);
 
   await ctx.evaluate(`document.querySelector('#viewBtn').click()`);
   await noted('/Focus view on/');

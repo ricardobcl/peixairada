@@ -227,7 +227,7 @@ function renderHead(session) {
       <button class="hmore" id="moreBtn" aria-haspopup="dialog" aria-expanded="false" title="${esc(`This chat’s menu: open its Claude, a ${shName()}, the changes, the timeline, ${inEdName()} or its folder in ${editor().name}; mark it done, pin, snooze or mute it; branch it or make a skill from it`)}" aria-label="This chat’s menu">${ICON.more}</button>${propsCtl()}${prefs.space ? '<button type="button" class="hspx" id="spClose" aria-label="Close the chat — Claude keeps running" title="Close the chat — Claude keeps running (⌘W)"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M2.5 2.5l7 7M9.5 2.5l-7 7"/></svg></button>' : ''}
       <div class="details"${prefs.headDetails ? '' : ' hidden'}>
         <span class="path">${esc(session.cwd || '')}${session.gitBranch && session.gitBranch !== 'HEAD' ? ` @ ${esc(session.gitBranch)}` : ''}</span>
-        ${session.live ? `<span class="chip">${entryLabel(session)}</span>` : ''}${session.live?.name ? `<span class="chip" title="session name">${esc(session.live.name)}</span>` : ''}${
+        ${session.live ? `<span class="chip"${runsSaid(session) === 'outside the board' ? ` title="${esc(entryLabel(session))}"` : ''}>${runsSaid(session)}</span>` : ''}${session.live?.name ? `<span class="chip" title="session name">${esc(session.live.name)}</span>` : ''}${
           session.model ? `<span class="chip">${esc(session.model)}</span>` : ''
         }${session.alive && session.live?.pid ? `<span class="chip">pid ${session.live.pid}</span>` : ''}
       </div>`;
