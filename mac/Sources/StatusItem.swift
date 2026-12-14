@@ -11,22 +11,38 @@ extension AppDelegate {
     rebuildStatusMenu()
   }
 
-  /// The fish as drawn: the system's, a template. Belly-up it hangs under a line, the water's surface: `fish.fill` has a fin
-  /// above and below, so turned over alone it reads as the same fish at this size (rendered and looked at, 2026-11-01).
-  private func fishFace(bellyUp: Bool) -> NSImage? {
-    guard let sym = NSImage(systemSymbolName: "fish.fill", accessibilityDescription: "peixAIrada") else { return nil }
-    guard bellyUp else { sym.isTemplate = true; return sym }
-    let img = NSImage(size: NSSize(width: 22, height: 17), flipped: false) { r in
+  /// The app icon's fish, by the numbers of icon/AppIcon.icon's fish.svg, as a template: its eye and its gill are holes.
+  /// Belly-up it hangs under a line, the water's surface, which says more than the turn: over, it is nearly the same fish.
+  private func fishFace(bellyUp: Bool) -> NSImage {
+    let img = NSImage(size: NSSize(width: bellyUp ? 22 : 20, height: bellyUp ? 17 : 14), flipped: !bellyUp) { r in
       guard let g = NSGraphicsContext.current?.cgContext else { return false }
-      NSColor.black.set()
-      let water = NSBezierPath(); water.move(to: NSPoint(x: 0.5, y: r.maxY - 1)); water.line(to: NSPoint(x: r.maxX - 0.5, y: r.maxY - 1)); water.lineWidth = 1.2; water.stroke()
-      let k = (r.height - 3) / sym.size.height, w = sym.size.width * k
-      g.translateBy(x: 0, y: r.height - 2.5); g.scaleBy(x: 1, y: -1)
-      sym.draw(in: NSRect(x: r.midX - w / 2, y: 0, width: w, height: r.height - 3))
+      let p = { (x: CGFloat, y: CGFloat) in CGPoint(x: x, y: y) }
+      if bellyUp {
+        g.setLineWidth(1.2); g.move(to: p(0.5, r.maxY - 1)); g.addLine(to: p(r.maxX - 0.5, r.maxY - 1)); g.strokePath()
+      }
+      // the fish is 756 × 521 of the icon's 1024, about (525, 512)
+      let k = (bellyUp ? 19 : 20) / CGFloat(756)
+      g.translateBy(x: r.midX, y: bellyUp ? 521 * k / 2 + 0.6 : r.midY); g.scaleBy(x: k, y: k); g.translateBy(x: -525, y: -512)
+      g.beginTransparencyLayer(auxiliaryInfo: nil)   // a layer of its own, so the holes go through the fish alone
+      g.move(to: p(169.5, 512))
+      g.addCurve(to: p(535.2, 273.5), control1: p(275.5, 353), control2: p(402.7, 273.5))
+      g.addCurve(to: p(768.4, 400.7), control1: p(641.2, 273.5), control2: p(715.4, 315.9))
+      g.addLine(to: p(879.7, 278.8))
+      g.addQuadCurve(to: p(879.7, 745.2), control: p(832, 512))
+      g.addLine(to: p(768.4, 623.3))
+      g.addCurve(to: p(535.2, 750.5), control1: p(715.4, 708.1), control2: p(641.2, 750.5))
+      g.addCurve(to: p(169.5, 512), control1: p(402.7, 750.5), control2: p(275.5, 671))
+      g.closePath()
+      g.setLineWidth(44); g.setLineJoin(.round); g.setLineCap(.round)
+      g.drawPath(using: .fillStroke)
+      g.setBlendMode(.clear)
+      g.fillEllipse(in: CGRect(x: 291.8, y: 414.3, width: 100, height: 100))
+      g.move(to: p(466.3, 358.3)); g.addQuadCurve(to: p(466.3, 665.7), control: p(561.7, 512)); g.setLineWidth(42); g.strokePath()
+      g.endTransparencyLayer()
       return true
     }
     img.isTemplate = true
-    img.accessibilityDescription = "peixAIrada, its server gone"
+    img.accessibilityDescription = bellyUp ? "peixAIrada, its server gone" : "peixAIrada"
     return img
   }
 
