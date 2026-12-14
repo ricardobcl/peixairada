@@ -87,6 +87,15 @@ const actionRows = () => {
         ]
       : []),
     { name: prefs.listHidden ? 'Show the chat list' : 'Hide the chat list', hint: '⌥⌘B', fn: toggleList },
+    ...(usage.off
+      ? []
+      : [
+          {
+            name: 'Plan usage',
+            sub: ' — the status bar’s panel: each window, its pace, its graph',
+            fn: () => setTimeout(() => barPanel('usage'), 0), // after the launcher's click, which would put it away
+          },
+        ]),
     { name: 'Settings', hint: '⌘,', fn: () => settingsOpen(true) },
     { name: 'Every key', hint: '?', fn: keysOpen },
     { name: 'Take the tour', sub: ' — the board’s main parts, one at a time', fn: tourStart },

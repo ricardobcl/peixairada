@@ -131,7 +131,7 @@ setup file, and how the pictures are made.
   pie inside the ring of the fullest other window — the week, a spend cap) — or, on a plan with a model's own week
   (Max, Fable's), a meter each: 5H, W, F —, keeping the Mac awake (with the lid closed too, by Touch ID where sudo
   takes it), and the time. A click on the usage opens its panel (a page on a tab steps aside for it; the keys go into it, and Esc puts it
-  away): what is so (a limit reached and when it is back, else
+  away; the launcher's *Plan usage* opens it too): what is so (a limit reached and when it is back, else
   the window furthest ahead of its clock), each window's use against an even pace (where it would be by now, spent
   evenly) — in dollars for a cap in money; extra usage on an Enterprise seat by the month Anthropic documents, from
   00:00 UTC on the 1st —, its graph over time — up to now or the whole window, a click on its *now*; to what is in it
