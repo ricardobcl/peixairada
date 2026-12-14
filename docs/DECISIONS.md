@@ -247,6 +247,8 @@ the repo.
 
 ## Standing decisions
 
+- (2026-12-14) The Pinned section's head reads as a lane's (count by the name, then a tally that gives way, Clear done
+  never cut), and its rows show no number: the place is in hidden words, so titles line up.
 - (2026-12-14) A chat's pin and its project's sit together, worded alike: *Pin this chat* and its moves, then *Pin
   project <name>*, in the card's menu, the properties and the launcher.
 - (2026-12-14) Focus (the pinned alone, the rest quiet but for questions) is a place on the rail, *Pinned*, there
