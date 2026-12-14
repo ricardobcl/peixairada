@@ -4,6 +4,7 @@ import { ACTS_MAX } from './acts.mjs';
 import { isoS, loggedOf, roundsOf } from './ledger.mjs';
 import { noPr, refsIn } from './refs.mjs';
 import { prStatus, queuePr } from './status.mjs';
+import { noteNamed, noteReply } from './opinion.mjs';
 import { dropTies, tiesSoon } from './ties.mjs';
 import { indexing, prHomes, sessions, unlinked } from '../state.mjs';
 import { plainSnippet, resultText } from '../transcript/text.mjs';
@@ -256,6 +257,7 @@ const LIST_MIN = 3;
 export function notePrs(session, text, ts, by) {
   if (!text) return;
   text = String(text);
+  if (by === 'claude') noteReply(session, text, ts); // the reply after your words that named a PR (opinion.mjs)
   const said = new Map();
 
   const urls = text.includes('/pull/')
@@ -290,6 +292,8 @@ export function notePrs(session, text, ts, by) {
 
   // your words that name its PRs, for their history beside GitHub's (2026-10-15: the pointer on a card's PRs)
   if (by === 'user' && said.size && ts) {
+    noteNamed(session, said.keys(), text, ts); // …in full, with the reply after them, for a second opinion (opinion.mjs)
+
     (session.prSaid ||= []).push({
       a: isoS(Date.parse(ts) || Date.now()),
       text: plainSnippet(text, 160),

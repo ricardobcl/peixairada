@@ -8,6 +8,7 @@ import { ciEvent, logEvents, loggedOf, noteRounds, prEvents, roundsOf } from './
 import { prMatch } from './mentions.mjs';
 import { forgetRef } from './refs.mjs';
 import { prFacts, prStep, reviewOf, threadsFor } from './step.mjs';
+import { loadOpinions, OPINIONS_STEP } from './opinion.mjs';
 import { loadTies, settleTie, TIES_STEP } from './ties.mjs';
 import {
   moveTurn,
@@ -85,6 +86,7 @@ const TH_PAUSE_MS = 10 * 60_000;
 const MERGED_STEPS = [
   'CREATE TABLE merged_prs (url TEXT PRIMARY KEY, info TEXT NOT NULL, at INTEGER NOT NULL)',
   TIES_STEP, // which chat a PR lives on, as its transcript once said (2026-12-14, ties.mjs)
+  OPINIONS_STEP, // what a reader said of a chat and a PR the rules could not place (2026-12-14, opinion.mjs)
 ];
 
 const KEEP_MERGED_MS = 180 * 24 * 60 * 60_000;
@@ -93,6 +95,7 @@ const KEEP_MERGED_MS = 180 * 24 * 60 * 60_000;
 export function initPrStore(now = Date.now()) {
   if (!migrate('prs', MERGED_STEPS)) return;
   loadTies();
+  loadOpinions();
   stmt('DELETE FROM merged_prs WHERE at < ?').run(now - KEEP_MERGED_MS);
 
   for (const row of stmt('SELECT url, info, at FROM merged_prs').all()) {

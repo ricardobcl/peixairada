@@ -47,6 +47,7 @@ const setupByName = () =>
   );
 
 function renderSetup(force = false) {
+  prSetDraw(); // Settings › PRs: its switch as the setup has it
   const box = $('#setup');
   const config = state.config;
   const roots = config.roots || [];
@@ -185,6 +186,17 @@ function jiraSetup(jira, info) {
 }
 
 /** The setup changed — here or anywhere: everything it paints follows. */
+// ---- Settings › PRs (2026-12-14): the setup's `prs` — whether Haiku is asked where the rules cannot place a PR -----
+function prSetDraw() {
+  $('#prOpinionOn').checked = state.config?.prs?.opinion === true;
+}
+
+$('#prOpinionOn').addEventListener('change', event => {
+  const box = /** @type {HTMLInputElement} */ (event.target);
+
+  putConfig({ prs: { ...(state.config?.prs || {}), opinion: box.checked } }, box).then(prSetDraw);
+});
+
 function configChanged() {
   if (colorsSync(state.config.colors)) retheme(); // your accent and ground (2026-12-13)
   renderSetup();

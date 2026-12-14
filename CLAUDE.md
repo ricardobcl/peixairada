@@ -146,7 +146,7 @@ node scripts/team-probe.mjs [min]  # a teammate's kind wrong in Space: the spawn
 * **The holder socket is `setEncoding('utf8')` on both ends.**
 * **Every CLI goes through `findBin()`**, `git` included: the app's server has a bare PATH. `<NAME>_BIN` overrides.
   The server's network calls are `gh`, `git` to a checkout's origin, the usage endpoint, Jira, GitHub's REST API for
-  the chat room, Instagram and `claude -p` for lunch, VS Code's update service, and Homebrew for Zed.
+  the chat room, Instagram, `claude -p` (lunch, a PR's opinion), VS Code's update service, and Homebrew for Zed.
 * **The lid switch** runs `pmset -a disablesleep` as root (`lidRuns`). Its setting is the system's: read from
   `pmset -g` (`readPower`), never stored. → `awake.test.mjs`
 * **VS Code Web needs the board's token** (`vsweb-token`). No request carries it unless the listener, checked just
@@ -162,9 +162,8 @@ node scripts/team-probe.mjs [min]  # a teammate's kind wrong in Space: the spawn
 * **The page follows a restart**: `/` carries `<meta name="peix-page">`; a snapshot from a server with another page
   reloads it. **A server older than its checkout says so** (`codeStamp`, `staleParts`). → `restart-page.mjs`,
   `update-stale.test.mjs`
-* **PR polling** (`sweepPrs`, `PR_POLL`) slows as its chat goes untouched. A failed call changes nothing
-  and backs off; a refused batch is halved (`prSplit`), a refused PR asked without `PR_MORE`. Thread
-  authors are a second look (`threadsDue`). → `pr-poll.test.mjs`
+* **PR polling** (`sweepPrs`, `PR_POLL`) slows as its chat goes untouched. A failed call changes nothing and backs
+  off; a refused batch is halved (`prSplit`), a refused PR asked without `PR_MORE`. → `pr-poll.test.mjs`
 * **A PR's turn** (`prTurn`, pure) is `you` when someone else moved after your last word or review; a bot is nobody,
   an approval no move. A round let go (`waiveTurn`) holds until the next. **Its step** (`prStep`, pure) is the first
   of `STEPS` that holds. → `pr-turn.test.mjs`, `pr-step.test.mjs`, `let-go.mjs`
@@ -177,7 +176,8 @@ node scripts/team-probe.mjs [min]  # a teammate's kind wrong in Space: the spawn
 * **The chat room (a GitHub issue, `chatTick`) never reaches a drawer, a claude or `md()`.** Its messages render
   through `chatMd` only. → `chat.test.mjs`
 * **Lunch's picture reader (`claude -p`) is not a chat and only reads** (`ownReader`, `readerArgs`: `dontAsk`, writes
-  and every allowed MCP server denied). Each picture is read once (`reads.json`). → `lunch.test.mjs`
+  and every allowed MCP server denied). Each picture is read once (`reads.json`). A PR's second opinion (`prs/opinion.mjs`;
+  `prs.opinion`, off at first) is one. → `lunch.test.mjs`, `pr-opinion.test.mjs`
 * **Loops are the board's** (`server/loops/`): the setup's `loops` and `loopRules`, run by `loopsTick`, runs in
   `<state dir>/loops.json`. A run's claude keeps its chat (`--session-id`; `loopArgs`: `dontAsk`, no MCP, never a
   push), off the list and quiet till it lands as one (`runOfChat`, `hiddenRun`, `ownRun`). → `loops.test.mjs`
@@ -277,10 +277,10 @@ node scripts/team-probe.mjs [min]  # a teammate's kind wrong in Space: the spawn
   counts it (`hushOf`, `askingLoud`). → `snooze.test.mjs`, `mute-chat.test.mjs`
 * **Ticking the open chat moves on** (`tickDone`, `moveOn`). The page's copy is set first (`heldTick`) and restored if
   the server refuses. → `tick-next.mjs`
-* **A PR's step is said in words** (`data-step`, `needsYou`, pr-steps.js): a card's line and counts, the header's
-  chip, counts past `HEAD_SQUARES`; the properties by step (`gpPrs`), the header's rows with them away (`prsShow`).
-  Its label is a link (`prLink`, `refLinks`). A first sight of a CI state animates nothing (`prMoments`). **The rail's PRs
-  list every chat's PRs of yours by step in the list's place** (`pp`, prs-place.js); `showList` leaves it.
+* **A PR's step is said in words** (`data-step`, `needsYou`): on a card, in the header (counts past `HEAD_SQUARES`), in
+  the properties (`gpPrs`; else the header's rows, `prsShow`). Its label is a link
+  (`prLink`, `refLinks`). A first sight of a CI state animates nothing (`prMoments`). **The rail's PRs list every
+  chat's in the list's place** (`pp`, prs-place.js); `showList` leaves it.
   → `pr-steps.mjs`, `pr-links.mjs`, `pr-checks.mjs`, `prs-place.mjs`
 * **State lives in five places**: `state.json` (`STATE_FILE`); `db/board.db` (`server/db.mjs`: SQL literal, values
   bound by `?`, held by `check-sql.mjs`); the user's `config.json`; `localStorage` `peixairada-prefs`; `sessionStorage`
@@ -300,7 +300,7 @@ node scripts/team-probe.mjs [min]  # a teammate's kind wrong in Space: the spawn
   the list's bar and the properties are drawn by `drawSides` (`rail.js`). `wantsWhy` says what wants you;
   `…/done {hold}` holds off a tick's ends (`undoHold`). → `graphite.mjs`
 * **With no chat open the column is home: what wants you** (`showHome`, `drawHome`): chats by `wantsWhy`, each row
-  saying why (`HOME_WHY`; a PR ready to merge is said, never counted), then those at work; the sea rests after
+  saying why (`HOME_WHY`; a PR ready to merge: said, uncounted), then those at work; the sea rests after
   `SEA_REST_MS`, a boat per chat at work, a buoy per question (`seaTell`). Each row is its own child (`setKids`): a redraw keeps a pressed one.
   → `today.test.mjs`, `home.mjs`, `home-wants-you.mjs`
 * **⌥⌘A is Skills** (`sk`, `main.skills`): the library in the list's place, a skill's page in the chat's. `skillsOn()`

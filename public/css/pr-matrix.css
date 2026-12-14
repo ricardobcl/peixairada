@@ -647,6 +647,38 @@
   background: none;
   box-shadow: inset 0 0 0 1px var(--muted);
 }
+/* what a reader said of this chat and the PR, and the way back (2026-12-14) */
+#mxtip .mto {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+  font-size: var(--fs-xs);
+  color: var(--muted);
+}
+#mxtip .mto span {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+#mxtip .mto b {
+  font-weight: 600;
+  color: var(--ink);
+}
+#mxtip .mtundo {
+  flex: none;
+  padding: 1px 8px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--ctl);
+  color: var(--ink);
+  font: inherit;
+  font-weight: 510;
+  cursor: pointer;
+}
+#mxtip .mtundo:hover {
+  background: var(--ctl-hi);
+}
 #mxtip .mtf {
   display: flex;
   align-items: center;

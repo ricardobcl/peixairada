@@ -1,5 +1,6 @@
 // Which chat a PR lives on (2026-12-14): each chat's hold on a PR is a tie, the strongest is the PR's home.
 import { dbOpen, stmt } from '../db.mjs';
+import { askOpinion, dropOpinions, opinionChats, opinionOf } from './opinion.mjs';
 import { shownPr } from './refs.mjs';
 import { ghRepoOf } from '../repos.mjs';
 import { schedulePush } from '../sse.mjs';
@@ -13,7 +14,8 @@ import { forgotten, indexing, prHomes, sessions } from '../state.mjs';
 //               the PR's head in the chat's own repo, or you made it the PR's home by hand;
 //   works     — it pushed to it, reviewed, commented, merged it or checked it out (prActs), or you named it in a
 //               prompt and no other chat owns it;
-//   named     — you named it in a prompt, and another chat owns it;
+//   named     — you named it in a prompt, and another chat owns it — unless a reader, where you let one be asked, says
+//               the chat is to work on it (opinion.mjs): `works` then, marked as its opinion;
 //   mentioned — Claude said it, nothing else.
 // The strongest tie among the chats not done for good is the PR's **home**, the one that touched it last between
 // equals: the home is the chat a move un-ticks, raises, alerts and titles (isDone, wordAt, notifyPr, prTitle), and the
@@ -129,7 +131,18 @@ export function settleTie(url, refs = undefined, repoOf = ghRepoOf) {
   }
 
   for (const hold of holds) {
-    if (hold.tie === 'named' && !holds.some(other => other !== hold && other.tie === 'owns')) hold.tie = 'works';
+    if (hold.tie !== 'named') continue;
+    const owner = holds.find(other => other !== hold && other.tie === 'owns');
+
+    if (!owner) {
+      hold.tie = 'works';
+      continue;
+    }
+
+    // another chat owns it: work, or a reference? A reader's opinion, where one may be asked for — once (opinion.mjs)
+    hold.opinion = opinionOf(hold.session.id, url);
+    if (hold.opinion?.verdict === 'works' && !hold.opinion.undone) hold.tie = 'works';
+    else if (!hold.opinion) askOpinion(hold.session, hold.pr, owner.session, tiesSoon);
   }
 
   const able = holds.filter(hold => hold.can);
@@ -152,9 +165,18 @@ export function settleTie(url, refs = undefined, repoOf = ghRepoOf) {
     const isHome = hold === home;
     const tie = isHome && hold.session.id === prHomes[url] ? 'owns' : hold.tie;
 
-    if (hold.pr.tie !== tie || hold.pr.home !== isHome) {
+    // what a reader said of it, for the square's card: its verdict and why, and whether you undid it
+    const said = hold.opinion
+      ? { verdict: hold.opinion.verdict, why: hold.opinion.why, undone: hold.opinion.undone }
+      : null;
+
+    const news = JSON.stringify(hold.pr.opinion ?? null) !== JSON.stringify(said);
+
+    if (hold.pr.tie !== tie || hold.pr.home !== isHome || news) {
       hold.pr.tie = tie;
       hold.pr.home = isHome;
+      if (said) hold.pr.opinion = said;
+      else delete hold.pr.opinion;
       changed = true;
       schedulePush(hold.session);
     }
@@ -178,6 +200,8 @@ export function settleTies() {
   for (const id of new Set([...kept.keys()].map(key => key.slice(0, key.indexOf('\n'))))) {
     if (!sessions.has(id)) dropTies(id); // a chat the board no longer has
   }
+
+  for (const id of opinionChats()) if (!sessions.has(id)) dropOpinions(id);
 }
 
 let soon = null;

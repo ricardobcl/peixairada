@@ -205,6 +205,23 @@ export function cleanSetup(config, strict = false, toMake = new Set()) {
     }
   }
 
+  if ('prs' in config) {
+    // PRs (2026-12-14): whether a reader is asked where the rules cannot place a PR on a chat (prs/opinion.mjs), and
+    // which model reads — {opinion, model} — or null, never asked
+    const prs = config.prs;
+
+    if (prs === null) out.prs = null;
+    else if (!prs || typeof prs !== 'object' || Array.isArray(prs)) {
+      if (strict) return fail('prs: expected {opinion, model}');
+    } else {
+      const model = typeof prs.model === 'string' ? prs.model.trim() : '';
+
+      if (model && !/^[\w.[\]-]{1,60}$/.test(model)) {
+        if (strict) return fail(`prs.model: "${model}" is not a model — haiku, sonnet`);
+      } else out.prs = { opinion: prs.opinion === true, ...(model && { model }) };
+    }
+  }
+
   if ('loopRules' in config) {
     // the limits every loop obeys (2026-12-14): paused, usageLine, quiet, perDay
     const cleaned = cleanRules(config.loopRules, strict);
@@ -257,6 +274,7 @@ export const boardConfig = () => ({
   colors: setup.colors ?? null,
   loops: setup.loops ?? null, // null: never named, the recipes' (loops/engine.mjs boardLoops)
   loopRules: { ...DEFAULT_RULES, ...(setup.loopRules || {}) },
+  prs: setup.prs ?? null, // null: Haiku is never asked about a PR (prs/opinion.mjs)
   file: CONFIG_FILE,
   error: configError,
   ask: !configError && setup.roots === undefined && !envRoots().length,
@@ -305,6 +323,7 @@ export function saveConfig() {
   if ('colors' in setup) out.colors = setup.colors;
   if ('loops' in setup) out.loops = setup.loops;
   if ('loopRules' in setup) out.loopRules = setup.loopRules;
+  if ('prs' in setup) out.prs = setup.prs;
   const read = readConfigFile();
 
   // a file that broke since it was read (a hand edit) is never written over (2026-11-27): its keys would go with it

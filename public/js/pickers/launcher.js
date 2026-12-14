@@ -6,6 +6,7 @@
 // Toggle holds every switch of the settings, ⏎ flips one and the menu stays. The rows are the pickers' own (#pick).
 const SWITCHES = [
   ['notifyOn', 'Notifications'],
+  ['prOpinionOn', 'Haiku’s second opinion on a PR a chat names'],
   ['autoUpdate', 'Update itself'],
   ['soundsOn', 'Sounds'],
   ['optMeta', '⌥ is Meta in the terminal'],

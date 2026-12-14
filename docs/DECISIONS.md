@@ -287,6 +287,11 @@ the repo.
   Drafts and the ones done in the last day folded, a stack one block in the lane of its lowest layer with work for
   you. Only the list gives its place: the chat's column stays the chat's. A row opens its home chat with the PR on a
   tab beside it. It lists what the chats hold, not what GitHub has: a PR no chat names is not on it.
+- (2026-12-14) Haiku's second opinion is off until Settings › PRs switches it on. It is asked only where the rules
+  cannot tell: a PR you named in a chat that did nothing to it, while another chat owns it. Once per chat and PR, it
+  reads the message that named the PR and the reply after it, both chats' titles and the PR's title, author and
+  branches, and says *works* or *reference*. *Works* makes the PR one of the chat's own; it moves no home, so no
+  alert changes hands on a model's say. The square's card says whose reading it is, and Undo keeps the rules' own.
 - (2026-12-14) Who wrote last in a review thread is asked in a look of its own, only for a PR of yours with threads
   open that GitHub updated since: ten points for twenty PRs, where the rest of a look costs one.
 - (2026-12-14) A chat is titled by its own PR while it has one or two; with three or more of its own it keeps its own

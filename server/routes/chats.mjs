@@ -11,6 +11,7 @@ import { resolvePeers } from '../peers.mjs';
 import { chatsNaming, chatsNamingTicket, prMatch, TICKET_KEY, unlinkPr } from '../prs/mentions.mjs';
 import { shownPr } from '../prs/refs.mjs';
 import { queueSessionPrs } from '../prs/status.mjs';
+import { undoOpinion } from '../prs/opinion.mjs';
 import { homeChat, settleTie } from '../prs/ties.mjs';
 import { unwaiveTurn, waiveTurn } from '../prs/turn.mjs';
 import { applyLiveness, loadRegistry } from '../registry.mjs';
@@ -598,6 +599,23 @@ export async function chatActionRoutes(req, res, url, path) {
     settleTie(url);
     saveState();
     return json(res, 200, { ok: true, home: homeChat(url)?.id || null });
+  }
+
+  if (req.method === 'PUT' && (match = path.match(/^\/api\/sessions\/([\w-]+)\/pr-opinion$/))) {
+    // a reader's opinion of this chat and a PR (2026-12-14, prs/opinion.mjs), undone: { url } — the rules' own tie
+    // again, the verdict kept so it is not asked for twice; { url, undo: false } takes the undo back
+    const session = sessions.get(match[1]);
+
+    if (!session) return json(res, 404, { error: 'unknown session' });
+    const body = await jsonBody(req);
+    const url = String(body.url || '');
+
+    if (!undoOpinion(session.id, url, body.undo !== false)) {
+      return json(res, 404, { error: 'no opinion of that PR here' });
+    }
+
+    settleTie(url);
+    return json(res, 200, { ok: true, opinion: session.prs.find(pr => pr.url === url)?.opinion || null });
   }
 
   return NEXT;

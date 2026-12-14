@@ -338,6 +338,14 @@ function mxCardHtml(pr, chain, session) {
         .join('')}</div>`
     : '';
 
+  // what a reader said of this chat and the PR, where you let one be asked (2026-12-14, the server's opinion.mjs):
+  // its verdict and why — and, where it made the chat's tie, the way back
+  const said = pr.opinion;
+
+  const opinion = said
+    ? `<div class="mto"><span>${said.undone ? 'Haiku read it as work on this PR — undone' : said.verdict === 'works' ? '<b>Works on it</b> — by Haiku' : '<b>Only refers to it</b> — by Haiku'}${said.why ? `: ${esc(said.why)}` : ''}</span>${said.verdict === 'works' && session ? `<button type="button" class="mtundo" data-sid="${esc(session.id)}" data-url="${esc(pr.url)}" data-undo="${!said.undone}" title="${said.undone ? 'Take Haiku’s reading after all' : 'The rules’ own reading again: only named here'}">${said.undone ? 'Redo' : 'Undo'}</button>` : ''}</div>`
+    : '';
+
   return (
     `<div class="mth"><span class="mtr">${esc(prRepo(pr) || pr.label)}</span><span class="mts" data-state="${esc(pr.state || '')}">${esc(MX_STATE[pr.state] || 'Not heard from GitHub')}</span></div>` +
     `<div class="mtt"><b>${esc(prNum(pr))}</b>${pr.title ? esc(pr.title) : '<i>its title on its way from GitHub…</i>'}</div>${move}${
@@ -346,7 +354,7 @@ function mxCardHtml(pr, chain, session) {
       ck || merge || stackHtml
         ? `<div class="mtx">${ck ? `<span class="mtck" data-ck="${ck}"><i></i>${CK_SAID[ck]}</span>` : ''}${merge ? `<span class="mtmg ${merge[1]}">${merge[0]}</span>` : ''}${stackHtml}</div>`
         : ''
-    }${chats}${
+    }${chats}${opinion}${
       who || at
         ? `<div class="mtf">${who}${at ? `<span class="mtu">updated <span data-at="${esc(at)}"></span> ago</span>` : ''}</div>`
         : ''
@@ -414,7 +422,7 @@ function mxtShow() {
 
   if (el._drawn !== html) {
     el.innerHTML = el._drawn = html;
-    el.classList.toggle('links', !!el.querySelector('.mtchat')); // chats to go to: the card takes the pointer
+    el.classList.toggle('links', !!el.querySelector('.mtchat, .mtundo')); // chats to go to, a reading to undo: the card takes the pointer
     fillAges(el);
   }
 
@@ -503,7 +511,20 @@ function mxtOwn(el) {
   });
 
   el.addEventListener('click', event => {
-    const chat = /** @type {HTMLElement} */ (/** @type {Element} */ (event.target).closest('.mtchat[data-sid]'));
+    const target = /** @type {Element} */ (event.target);
+    const undo = /** @type {HTMLElement} */ (target.closest('.mtundo[data-sid]'));
+
+    // Haiku's reading undone, or taken after all: the server settles the tie, and the card goes with the square's look
+    if (undo) {
+      api('PUT', `/api/sessions/${undo.dataset.sid}/pr-opinion`, {
+        url: undo.dataset.url,
+        undo: undo.dataset.undo === 'true',
+      }).catch(error => note(undo, `Not changed: ${error.message}`, true));
+
+      return mxtHide();
+    }
+
+    const chat = /** @type {HTMLElement} */ (target.closest('.mtchat[data-sid]'));
 
     if (!chat) return;
     mxtHide();
