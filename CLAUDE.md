@@ -156,7 +156,8 @@ node scripts/team-probe.mjs [min]   # a teammate's kind wrong in Space: the spaw
   `.github/rewritten` (`reset --keep`). It never updates over a tracked change or a diverged branch. **Preflight
   first**: the new page must compile and the new server start on a spare port, else `git reset --keep` undoes it
   (`preflight`, `updateHeld`). Packages install with `npm ci --ignore-scripts`; the app is rebuilt when its
-  `PeixSource` stamp is not HEAD's (`macSource`). → `update.test.mjs`, `update-release.test.mjs`, `auto-update.mjs`
+  `PeixSource` stamp is not HEAD's (`macSource`). → `update.test.mjs`, `update-signed.test.mjs`,
+  `update-release.test.mjs`, `auto-update.mjs`
 * **The page follows a restart**: `/` carries `<meta name="peix-page">`; a snapshot from a server with another page
   reloads it. **A server older than its checkout says so** (`codeStamp`, `staleParts`). → `restart-page.mjs`,
   `update-stale.test.mjs`
