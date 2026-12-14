@@ -524,13 +524,6 @@ export default async function (ctx) {
     ctx.assert.ok(started, 'a claude started in the project');
 
     // ---- on a board reloaded with every project: the rail as ever, and the key opens it ----
-    // The new chat's drawer attached and its size told first: its first fit saves the page's prefs whole, and a save
-    // landing between board()'s write to storage and its reload put the project back (one run in three)
-    await ctx.waitFor(
-      `(term => term.ws === 1 && (prefs => prefs.termSize?.cols === term.cols && prefs.termSize?.rows === term.rows)(window.peix.prefs()))(window.peix.term())`,
-      { what: 'the new chat’s drawer attached, its size told' },
-    );
-
     await ctx.settle();
     await board({ project: 'all' }, null);
     await ctx.key('KeyA');

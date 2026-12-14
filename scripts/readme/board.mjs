@@ -927,8 +927,10 @@ export function kit(ctx) {
   const grid = chat('Dark mode for the product grid');
 
   const board = async (prefs = {}, open = grid.id) => {
+    // over what the page saved last, and again as it goes: the old page runs on until the reload commits, and a save of
+    // its own meanwhile (a drawer's fit, the release notes heard) put its prefs back over these
     await ctx.evaluate(
-      `(p => { const k = 'peixairada-prefs'; localStorage.setItem(k, JSON.stringify({ ...JSON.parse(localStorage.getItem(k) || '{}'), ...p })); })(${JSON.stringify(prefs)})`,
+      `(p => { const k = 'peixairada-prefs', put = () => localStorage.setItem(k, JSON.stringify({ ...JSON.parse(localStorage.getItem(k) || '{}'), ...p })); put(); addEventListener('pagehide', put); })(${JSON.stringify(prefs)})`,
     );
 
     await ctx.reload();

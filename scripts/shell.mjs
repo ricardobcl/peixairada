@@ -368,8 +368,10 @@ async function runCheck(file, bin) {
       board: async (prefs = {}) => {
         await ctx.until(`!!window.peix && peix.state().snapshots > 0`, "the board in the shell's web view", 30_000);
 
+        // written again as the page goes: the old page runs on until the reload commits, and a save of its own meanwhile
+        // (the release notes heard, a drawer's fit) put its prefs back over these
         await ctx.js(
-          `window.__before = true; localStorage.setItem('peixairada-prefs', ${JSON.stringify(JSON.stringify({ ...PREFS, ...prefs }))}); setTimeout(() => location.reload(), 0); return true`,
+          `window.__before = true; const put = () => localStorage.setItem('peixairada-prefs', ${JSON.stringify(JSON.stringify({ ...PREFS, ...prefs }))}); put(); addEventListener('pagehide', put); setTimeout(() => location.reload(), 0); return true`,
         );
 
         await ctx.until(
