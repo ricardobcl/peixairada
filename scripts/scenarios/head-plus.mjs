@@ -1,8 +1,9 @@
 // The header's ＋ (2026-12-14): with the column one pane, a new tab is a press away. What this checks: ＋ stands in the
-// row before Done; a press lists every kind the chat can open where it runs, each with its key — in a browser a zsh, the
-// changes and the timeline, then a zsh in a new pane beside or below; ↑ ↓ walk the rows; a press on ＋ while its list
-// is up shuts it; a row opens its kind as its key does (the timeline: a tab beside the chat, the column split), and
-// split, the header has no ＋ (the strips add tabs). In the app the list adds the editor, the PR and a web page.
+// row before the layout and Done; a press lists every kind the chat can open where it runs, each with its key — in a
+// browser a zsh, the changes and the timeline, then a zsh in a new pane beside or below; ↑ ↓ walk the rows; a press on
+// ＋ while its list is up shuts it; a row opens its kind as its key does (the timeline: a tab beside the chat, the
+// column split), and split, the header has no ＋ (the strips add tabs). In the app the list adds the editor, the PR and
+// a web page.
 export const meta = { server: true, fixture: 'auto' };
 
 const rows = `[...document.querySelectorAll('#ctxm > *')].map(el => el.matches('hr') ? '—' : el.matches('.chd') ? '# ' + el.textContent : el.querySelector('.cx').textContent + ' ' + (el.querySelector('.ckk')?.textContent || ''))`;
@@ -15,7 +16,7 @@ export default async function (ctx) {
   await ctx.waitFor(`!!document.querySelector('#plusBtn')`, { what: 'the ＋' });
 
   out.row = await ctx.evaluate(`[...document.querySelectorAll('#shead > button')].map(b => b.id).filter(Boolean)`);
-  ctx.assert.ok(out.row.indexOf('plusBtn') === out.row.indexOf('doneBtn') - 1, `＋ just before Done: ${out.row}`);
+  ctx.assert.ok(out.row.join().includes('plusBtn,layoutBtn,doneBtn'), `＋, then the layout and Done: ${out.row}`);
 
   await ctx.evaluate(`document.querySelector('#plusBtn').click()`);
   await ctx.waitFor(`document.querySelector('#ctxm').open`, { what: 'its list' });

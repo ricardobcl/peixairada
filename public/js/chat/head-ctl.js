@@ -1,7 +1,7 @@
 // ---- the header's own controls (2026-12-14) ---------------------------------------------------------------------------
 // Every action of the open chat lived under ··· from 2026-09-24; since 2026-12-14 a few fixed ones stand in the row,
 // between its news and ···, in the same order whatever the chat's state: ＋ a new tab while the column is one pane,
-// ✓ Done; and after ···, last, the properties' switch, over their column. Borderless icons as ··· is; Done alone carries its word while the row has room. In the app
+// the layout, ✓ Done; and after ···, last, the properties' switch, over their column. Borderless icons as ··· is; Done alone carries its word while the row has room. In the app
 // the header's bare ground is the title bar (BAR_BARE): each control is a button, so it takes its own press.
 
 /** Why the chat cannot be ticked: at work — a turn, or a question to you — or nothing to tick yet; '' when it can. */
@@ -108,7 +108,70 @@ const ctxJustShut = from => $('#ctxm')._from === from && performance.now() - ($(
 
 /** What the row's controls show of the column's layout; the header is drawn again when a split or a turn changes it
  *  (applySplit, which every one goes through). */
-const headLay = session => String(isSplit(session));
+const headLay = session =>
+  `${isSplit(session)} ${stacked.has(session.id)} ${groupsOf(session).length} ${session.id === state.current && tileKeysOn()}`;
+
+// ---- the layout (2026-12-14): one control whose icon is the column's layout, its list a picture of each ------------------
+// One, Side by side, Stacked — the current one ticked, each with its key; past two panes its icon a grid, Tidy in the
+// list and a line saying the arrows walk the panes here (tileKeysOn). Every change is one step, no pane's size eased.
+const LAY = {
+  one: '<svg class="ic st" viewBox="0 0 16 16" aria-hidden="true"><rect x="2.5" y="2.5" width="11" height="11" rx="2"/></svg>',
+  side: ICON.side,
+  over: ICON.over,
+  grid: '<svg class="ic st" viewBox="0 0 16 16" aria-hidden="true"><rect x="2.5" y="2.5" width="11" height="11" rx="2"/><path d="M8 2.5v11M2.5 8h11"/></svg>',
+};
+
+/** The column's layout: one pane, two side by side or stacked, or a grid of more. */
+const layOf = session =>
+  !isSplit(session) ? 'one' : groupsOf(session).length > 2 ? 'grid' : stacked.has(session.id) ? 'over' : 'side';
+
+const LAY_SAID = { one: 'one pane', side: 'two panes side by side', over: 'two panes, stacked', grid: 'panes' };
+
+const layCtl = session => {
+  const lay = layOf(session);
+  const said = lay === 'grid' ? `${groupsOf(session).length} panes` : LAY_SAID[lay];
+
+  return `<button type="button" class="hctl hlay" id="layoutBtn" data-lay="${lay}" aria-haspopup="menu" aria-label="Layout: ${said}" title="Layout — ${said} now: one, side by side or stacked · ⌘0 ⌘2 ⌥⌘2">${LAY[lay]}${CHEV}</button>`;
+};
+
+/** The picker's rows: the three layouts with their keys, the current one ticked; past two panes, Tidy and the arrows. */
+function layRows(session) {
+  const lay = layOf(session);
+  const panes = groupsOf(session).length;
+
+  // a layout picked: one pane keeps the one the keys are in (⌘0); two of either kind turn into the other (⌘2, ⌥⌘2)
+  const pick = stack => () => {
+    const now = state.sessions.get(session.id) || session;
+
+    if (!isSplit(now)) return splitOn(stack);
+    if (stacked.has(now.id) !== stack || isTiled(now)) stackSplit(now, stack);
+    focusBoard();
+    focusTerm();
+  };
+
+  return [
+    { head: lay === 'grid' ? `Layout · ${panes} panes` : 'Layout' },
+    { t: 'One', ic: LAY.one, k: '⌘0', on: lay === 'one', fn: () => (lay === 'one' ? null : hotOnlyHalf()) },
+    { t: 'Side by side', ic: LAY.side, k: '⌘2', on: lay === 'side', fn: pick(false) },
+    { t: 'Stacked', ic: LAY.over, k: '⌥⌘2', on: lay === 'over', fn: pick(true) },
+    ...(lay === 'grid'
+      ? [
+          {
+            t: 'Tidy',
+            ic: ICON.tidy,
+            tip: 'Every pane back in order: Claude’s on the left, the bigger ones left and up',
+            fn: hotTidy,
+          },
+        ]
+      : []),
+    ...(session.id === state.current && tileKeysOn()
+      ? [{ info: '⌥⌘ and the arrows go between the panes in this chat' }]
+      : []),
+  ];
+}
+
+/** The layout's picker under `anchor`. */
+const layoutMenu = (session, anchor) => ctxUnder(layRows(session), anchor, 'layout');
 
 /** ＋ in the row: one pane only — split, the strips add their own tabs. */
 const plusCtl = session =>
@@ -216,6 +279,14 @@ function wireHeadCtls(session) {
   const props = $('#propsBtn');
 
   if (props) props.onclick = propsToggle;
+  const lay = $('#layoutBtn');
+
+  if (lay) {
+    lay.onclick = () => {
+      if (!ctxJustShut('layout')) layoutMenu(state.sessions.get(session.id) || session, lay);
+    };
+  }
+
   const plus = $('#plusBtn');
 
   if (plus) {

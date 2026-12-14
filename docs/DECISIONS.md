@@ -249,9 +249,9 @@ the repo.
 
 ## Standing decisions
 
-- (2026-12-14) Fixed controls stand in the chat header's row, alike in every state: ＋ (each kind of tab with its key)
-  while the column is one pane, ✓ Done (*Bring back* when done, greyed at work; no key), ···, and last the properties'
-  switch (⌥⌘F), over them or, narrow, laying them over the chat. This reverses 2026-09-24 (all under ···).
+- (2026-12-14) Fixed controls stand in the chat header's row, alike in every state: ＋ (each kind of tab, with its
+  key) while one pane, the layout (a picture of each), ✓ Done (*Bring back* when done, greyed at work; no key), ···, and
+  the properties' switch (⌥⌘F), over them or, narrow, laying them over the chat. This reverses 2026-09-24.
 - (2026-12-14) Space is experimental and says so: its switch is on the rail, over the list's, marked by a flask and in
   its name; Settings › Space's switch and ⌥⌘X stay.
 - (2026-12-14) The people on the chats' PRs are faces in the status bar (gone for a day, with what the rail and the

@@ -508,6 +508,15 @@
   stroke-linecap: round;
   stroke-linejoin: round;
 }
+/* the layout's picker: a picture of each layout, larger */
+#ctxm[data-from='layout'] .cgl {
+  width: 22px;
+}
+#ctxm[data-from='layout'] .cgl .ic {
+  width: 20px;
+  height: 20px;
+  stroke-width: 1.3;
+}
 #ctxm .ckk {
   flex: none;
   margin-left: auto;
