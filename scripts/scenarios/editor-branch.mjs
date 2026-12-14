@@ -9,7 +9,8 @@
 // external editor is a row beside the tree's own, and Vim picked opens the tree in vim on a tab (2026-10-21).
 import { execFileSync } from 'node:child_process';
 import { existsSync, lstatSync, mkdirSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { userInfo } from 'node:os';
+import { basename, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { makeFixture } from '../fixture.mjs';
 import { tmpDir, waitFor } from '../../lib/testserver.mjs';
@@ -84,6 +85,7 @@ mkdirSync(join(repo, 'node_modules', 'left-pad'), { recursive: true });
 put(repo, 'README.md', '# widgets\n\nnot committed\n');
 
 const real = realpathSync(repo);
+const LOGIN = basename(userInfo().shell || 'zsh'); // the shell a tab is, as the server reads it (LOGIN_SHELL)
 const wt = name => join(real, '.claude', 'worktrees', name);
 
 const prsFile = join(root, 'prs.json');
@@ -321,7 +323,8 @@ export default async function (ctx) {
     JSON.stringify(out.menu16),
   );
 
-  ctx.assert.equal(out.menu16[2][1], 'git switch fix/empty-cart typed into its zsh, not run');
+  // a tab is the login shell (zsh on a Mac as it comes; a runner's account is bash's)
+  ctx.assert.equal(out.menu16[2][1], `git switch fix/empty-cart typed into its ${LOGIN}, not run`);
   await pick('Switch this folder');
 
   await ctx.waitFor(
