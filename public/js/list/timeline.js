@@ -486,7 +486,7 @@ function moveHtml(session) {
   const kind = stepK(pr);
   const at = pr.turn?.you ? pr.turn.at || pr.turn.movedAt || '' : '';
 
-  return `<div class="state prmove" data-step="${kind}"><b class="ymove">${stepIcon(kind) || ICON.pr}${STEP_SAY[kind].toLowerCase()}</b><span class="q">${prLink(session, pr, { plain: true })} · ${esc(stepWhy(pr))}</span>${at ? `<span class="mt"><span data-at="${esc(at)}"></span> ago</span>` : ''}</div>`;
+  return `<div class="state prmove" data-step="${kind}"><b class="ymove">${stepIcon(kind) || ICON.pr}${STEP_SAY[kind].toLowerCase()}</b><span class="q">${prLink(session, pr, { plain: true, full: false })} · ${esc(stepWhy(pr))}</span>${at ? `<span class="mt"><span data-at="${esc(at)}"></span> ago</span>` : ''}</div>`;
 }
 
 /** A card with no move holds the line's place when compact's same height is on (.moveslot, hidden everywhere else). */

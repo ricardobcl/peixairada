@@ -186,7 +186,7 @@
   white-space: nowrap;
 }
 .rtag.move {
-  background: color-mix(in srgb, var(--accent) 82%, var(--ink));
+  background: color-mix(in srgb, var(--stp, var(--accent)) 82%, var(--ink));
   color: var(--bg);
 }
 .rtag.ok {

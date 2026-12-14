@@ -239,12 +239,17 @@ function tvMark(model, event) {
   return event.k === 'ci' && event.s === 'fail' ? { k: 'bad' } : {};
 }
 
-/** The PRs in play: at your move, let go, answered in the last PIP_OK_MS, or acted on from this chat — else those
- *  that ever came round to you, else the open ones. */
+/** The PRs in play: the ones that need you (2026-12-14: a fix and a merge too), at your move, let go, answered in the
+ *  last PIP_OK_MS, or acted on from this chat and still open (one merged or closed is done: quiet, 2026-12-14) — else
+ *  those that ever came round to you, else the open ones. */
 function tvInPlay(session, model) {
-  const play = new Set(inPlay(session).map(entry => entry.pr.url));
+  const play = new Set([...needing(session), ...inPlay(session).map(entry => entry.pr)].map(pr => pr.url));
+  const open = url => ['open', 'draft'].includes(model.byUrl.get(url)?.state);
 
-  for (const event of model.evs) if (event.k === 'chat' && event.c === session.id) play.add(event.url);
+  for (const event of model.evs) {
+    if (event.k === 'chat' && event.c === session.id && open(event.url)) play.add(event.url);
+  }
+
   if (!play.size) for (const pr of model.prs) if (model.roundsOf(pr.url).length) play.add(pr.url);
   if (!play.size) for (const pr of model.prs) if (pr.state === 'open' || pr.state === 'draft') play.add(pr.url);
   return play;

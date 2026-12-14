@@ -9,7 +9,9 @@
 // for you, each row's badges saying what stands where, the done folded; a row's ⋯ has what the rows under the header
 // had as buttons; Merge… types the command into the chat's zsh, unrun; a square's card leads with the step, then the
 // review, the threads and what is in the merge's way, and names the chats that hold the PR, each a way there; a chat
-// with few PRs keeps its squares; and with the properties put away the count unfolds the list under the header.
+// with few PRs keeps its squares; the timeline names a chip's repo and its step, folds the done into one chip that is
+// a menu of links, draws a stack as one lane and says at its foot what is needed, a line a step; and with the
+// properties put away the count unfolds the list under the header.
 import { prBoard, prUrl } from '../pr-board.mjs';
 
 const board = prBoard({ fake: true });
@@ -361,6 +363,80 @@ export default async function (ctx) {
     'open',
     'typed, not run: the PR is as it was',
   );
+
+  // ---- the timeline (⌥⌘J): a chip names its repo, since the chat's PRs span four, and says its step; the seven done
+  // are one chip, a menu of links; a lane a stack or a loose PR; the foot a line a step
+  await ctx.key('KeyJ');
+
+  await ctx.waitFor(
+    `!document.querySelector('#tv').hidden && document.querySelectorAll('#tv .tvnow .tvnr.step').length === 4 && document.querySelectorAll('#tv .tvtrk3 .tk3[data-row]:not([hidden])').length > 1`,
+    { what: 'the timeline, its tracks placed and its foot' },
+  );
+
+  await ctx.settle();
+
+  out.tv = await json(
+    `({ chips: [...document.querySelectorAll('#tv .tvchips .tvc[data-url]')].map(c => c.textContent.trim()).sort(), quiet: document.querySelector('#tv .tvc.more')?.textContent.trim(), tracks: [...document.querySelectorAll('#tv .tvtrk3 .tk3[data-row]')].filter(r => !r.hidden).map(r => r.querySelector('.tl3').textContent), gone: document.querySelector('#tv .tnf').textContent, now: [...document.querySelectorAll('#tv .tvnow .tvnr.step')].map(r => [r.dataset.step, [...r.querySelectorAll('a.plnk')].map(a => a.textContent).sort(), r.querySelectorAll('.tvgo').length]), wide: document.querySelector('#tv').scrollWidth - document.querySelector('#tv').clientWidth })`,
+  );
+
+  ctx.assert.deepEqual(
+    out.tv.chips,
+    [
+      'billing-api#102merge',
+      'billing-api#103reply',
+      'billing-api#104fix',
+      'billing-api#105draft',
+      'billing-api#108fix',
+      'billing-web#57reply',
+      'infra#91review',
+      'sdk#12merge',
+    ],
+    'a chip for each PR still open, with its repo and its step',
+  );
+
+  ctx.assert.equal(out.tv.quiet, '7 quiet ▾', 'the seven done in one');
+
+  ctx.assert.deepEqual(
+    out.tv.tracks,
+    ['Chat', 'billing-api#102–#105', 'billing-api#108', 'billing-web#57', 'infra#91'],
+    'the stack one lane, base to top; the loose PRs one each',
+  );
+
+  ctx.assert.match(out.tv.gone, /^sdk#12 — nothing in the last \d+ h$/, 'the one with nothing in the window, named');
+
+  ctx.assert.deepEqual(
+    out.tv.now,
+    [
+      ['reply', ['billing-api#103', 'billing-web#57'], 2],
+      ['fix', ['billing-api#104', 'billing-api#108'], 0],
+      ['review', ['infra#91'], 1],
+      ['merge', ['billing-api#102', 'sdk#12'], 0],
+    ],
+    'the foot: a line a step, its PRs links; a way to the move where a move opened it',
+  );
+
+  ctx.assert.equal(out.tv.wide, 0, 'and the tab no wider for the longer names');
+  await ctx.shot('timeline');
+  await run(`document.querySelector('#tv .tvc.more').click()`);
+  await ctx.waitFor(`document.querySelector('#ctxm')?.open`, { what: 'the quiet PRs’ menu' });
+
+  out.quiet = await json(`[...document.querySelectorAll('#ctxm button')].map(b => b.firstChild.textContent)`);
+  ctx.assert.equal(out.quiet.length, 7, `each a row: ${JSON.stringify(out.quiet)}`);
+
+  ctx.assert.ok(
+    out.quiet.some(text => text.startsWith('billing-api#101 ')),
+    'named as the chips are',
+  );
+
+  await run(`window.open = url => { (window.__opened ||= []).push(url); return null; }`);
+
+  await run(
+    `[...document.querySelectorAll('#ctxm button')].find(b => b.firstChild.textContent.startsWith('billing-api#101 ')).click()`,
+  );
+
+  await ctx.waitFor(`(window.__opened || []).includes(${JSON.stringify(prUrl('billing-api', 101))})`, {
+    what: 'a row of it opening its PR',
+  });
 
   // ---- the properties put away: the count unfolds the list under the header
   await run(`document.querySelector('#props [data-act="hide"]').click()`);

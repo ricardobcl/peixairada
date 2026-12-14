@@ -51,10 +51,18 @@ const prevWords = (round, session) =>
   `${round.why} ${when(round.from)}${round.end ? ` → ${howWords(round, session)} ${when(round.end)}` : ''}`;
 
 const RTAG = {
-  you: '<b class="rtag move">your move</b>',
   let: '<b class="rtag let">let go</b>',
   ok: '<b class="rtag ok">answered</b>',
   them: '',
+};
+
+/** A round's tag: let go, answered — and at your move its step's word (2026-12-14; "your move", whatever it was,
+ *  before): reply, or review on someone else's PR pushed since yours. */
+const roundTag = (pr, kind) => {
+  if (kind !== 'you') return RTAG[kind] || '';
+  const step = ROUND_STEPS.includes(stepK(pr)) ? stepK(pr) : 'reply';
+
+  return `<b class="rtag move" data-step="${step}">${step}</b>`;
 };
 
 /** A round in words: since when and how long unanswered, let go, or how your word answered it — a row's and the timeline's. */
@@ -83,7 +91,7 @@ function roundLine(session, pr) {
         ? `<button type="button" class="pract" data-pract="undo" data-url="${esc(pr.url)}" title="Your move again, as it was">Undo</button>`
         : '';
 
-  return `<div class="prround" data-k="${standing.k}" data-url="${esc(pr.url)}">${RTAG[standing.k]}<span class="say">${say}${standing.prev ? `<span class="was"> · before: ${esc(prevWords(standing.prev, session))}</span>` : ''}</span>${acts ? `<span class="practs">${acts}</span>` : ''}</div>`;
+  return `<div class="prround" data-k="${standing.k}" data-url="${esc(pr.url)}">${roundTag(pr, standing.k)}<span class="say">${say}${standing.prev ? `<span class="was"> · before: ${esc(prevWords(standing.prev, session))}</span>` : ''}</span>${acts ? `<span class="practs">${acts}</span>` : ''}</div>`;
 }
 
 /** The chat's PRs in play — at your move, let go, answered within PIP_OK_MS —, the newest move first. */
@@ -109,26 +117,38 @@ function inPlay(session) {
 }
 
 // A PR's own hue (2026-10-15), so its chip reads the same in the card's marks, the rounds and their events: one of the
-// theme's syntax tokens, by the PR's place among its chat's numbers — a theme reaches it, and no two of a chat's PRs
-// share one (green and red are the answered's and a question's, not a PR's).
+// theme's syntax tokens, by the PR's place among its chat's PRs — by number, then repo (2026-12-14: by number alone
+// before, so api#12 and sdk#12 on one chat wore one hue) — a theme reaches it, and a chat's PRs share one only past
+// six (green and red are the answered's and a question's, not a PR's).
 const PR_HUES = ['--you', '--hl-key', '--hl-cls', '--hl-fn', '--hl-meta', '--hl-num'];
 const hueAt = index => `var(${PR_HUES[Math.abs(index) % PR_HUES.length]})`;
+const hueKey = pr => `${String(pr.number || 0).padStart(9, '0')} ${prRepo(pr)}`;
 
-const prHue = (session, pr) =>
-  hueAt(
-    [...new Set((session.prs || []).map(other => other.number || 0))]
-      .sort((left, right) => left - right)
-      .indexOf(pr.number || 0),
-  );
+const prHue = (session, pr) => hueAt([...new Set((session.prs || []).map(hueKey))].sort().indexOf(hueKey(pr)));
+
+/** Whether a chat's PRs span several repos: its labels name the repo then (billing-web#57), else the number alone.
+ *  Kept per list of PRs, as needing is: every chip and link of a draw asks. */
+const spanKept = new WeakMap();
+
+function prSpans(session) {
+  if (!session.prs?.length) return false;
+  let kept = spanKept.get(session.prs);
+
+  if (kept === undefined) spanKept.set(session.prs, (kept = new Set(session.prs.map(prRepo)).size > 1));
+  return kept;
+}
+
+/** A PR's name on its chat: #57 — or billing-web#57 where the chat holds PRs of several repos (2026-12-14). */
+const prShort = (session, pr, full = prSpans(session)) => (full ? pr.label : pr.label.replace(/^.*?#/, '#'));
 
 const pchip = (session, pr) =>
-  `<span class="pchip" style="--h:${prHue(session, pr)}">${esc(pr.label.replace(/^.*?#/, '#'))}</span>`;
+  `<span class="pchip" style="--h:${prHue(session, pr)}">${esc(prShort(session, pr))}</span>`;
 
 /** A PR's label as the way to it (2026-12-14): its chip a link — its page on a tab beside its chat, as a square's
  *  click; its menu a square's (context-menu.js). `plain`: the label alone, no chip, in a line that names it in words;
- *  `full`: its repo before the number. */
-const prLink = (session, pr, { plain = false, full = false } = {}) =>
-  `<a class="${plain ? 'plnk' : 'pchip plnk'}" href="${esc(pr.url)}" data-url="${esc(pr.url)}" data-sid="${esc(session.id)}" target="_blank" rel="noopener"${plain ? '' : ` style="--h:${prHue(session, pr)}"`} title="${esc(`${pr.label}${pr.title ? ` — ${pr.title}` : ''}\nclick: open it · right-click: more`)}">${esc(full ? pr.label : pr.label.replace(/^.*?#/, '#'))}</a>`;
+ *  `full`: its repo before the number — by default where the chat's PRs span several repos. */
+const prLink = (session, pr, { plain = false, full = prSpans(session) } = {}) =>
+  `<a class="${plain ? 'plnk' : 'pchip plnk'}" href="${esc(pr.url)}" data-url="${esc(pr.url)}" data-sid="${esc(session.id)}" target="_blank" rel="noopener"${plain ? '' : ` style="--h:${prHue(session, pr)}"`} title="${esc(`${pr.label}${pr.title ? ` — ${pr.title}` : ''}\nclick: open it · right-click: more`)}">${esc(prShort(session, pr, full))}</a>`;
 
 // Every such link opens the same way (2026-12-14), before whatever row or card it sits in takes the click as its own:
 // the chat it is of opened first, when another is — a card's, a row of home's —, then the PR. ⌘-click is the browser's.
@@ -172,7 +192,7 @@ function answeredHtml(session) {
     .sort((left, right) => right.r.cur.end.localeCompare(left.r.cur.end))[0];
 
   if (!hit) return '';
-  return `<div class="state prans"><b class="rtag ok">answered</b><span class="q">${prLink(session, hit.pr, { plain: true })} · ${esc(byWords(hit.r.cur, session))}, <span data-at="${esc(hit.r.cur.end)}"></span> ago</span></div>`;
+  return `<div class="state prans"><b class="rtag ok">answered</b><span class="q">${prLink(session, hit.pr, { plain: true, full: false })} · ${esc(byWords(hit.r.cur, session))}, <span data-at="${esc(hit.r.cur.end)}"></span> ago</span></div>`;
 }
 
 // The rounds under the pointer (2026-10-15): resting on a card's PRs — its chips, its move line, its "answered", its
@@ -304,7 +324,7 @@ function rpopHtml(session) {
     return (
       `<div class="rpr mx" data-k="${standing?.k || ''}"><i class="rsq" data-state="${esc(pr.state || '')}"></i>${pchip(session, pr)}<span class="h${pr.title ? '' : ' pending'}">${pr.title ? esc(pr.title) : 'title on its way from gh…'}</span>` +
       `<span class="s"><span class="st" data-state="${esc(pr.state || '')}">${esc(pr.state || 'not heard from GitHub yet')}</span>${ck ? ` · ${CK_SAID[ck]}` : ''}` +
-      `${standing ? `<br>${RTAG[standing.k] || ''}<b class="rh">${esc(said.head)}</b>${said.sub ? ` · ${said.sub}` : ''}${standing.prev ? `<br>round before: ${esc(prevWords(standing.prev, session))}` : ''}` : ''}</span></div>`
+      `${standing ? `<br>${roundTag(pr, standing.k)}<b class="rh">${esc(said.head)}</b>${said.sub ? ` · ${said.sub}` : ''}${standing.prev ? `<br>round before: ${esc(prevWords(standing.prev, session))}` : ''}` : ''}</span></div>`
     );
   };
 

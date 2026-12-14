@@ -326,8 +326,8 @@ export default async function (ctx) {
   );
 
   assert.ok(
-    evs.some(row => /#482 mara commented.*your move/i.test(row.t) && row.k.includes('live')),
-    "mara's comment: the move at your move now",
+    evs.some(row => /#482 mara commented.*reply/i.test(row.t) && row.k.includes('live')),
+    "mara's comment: the move still open, tagged with its step",
   );
 
   assert.ok(
@@ -388,7 +388,7 @@ export default async function (ctx) {
   const run = out.folded.find(row => /#479 kenji pushed 4 commits \d+:\d\d\s?[AP]?M?–\d+:\d\d/.test(row.t));
 
   assert.ok(
-    run && run.em.includes('move') && /YOUR MOVE/i.test(run.t),
+    run && run.em.includes('move') && /came round/i.test(run.t),
     `a run is one line, its move kept: ${out.folded.filter(row => /kenji/.test(row.t)).map(row => row.t)}`,
   );
 
@@ -538,7 +538,7 @@ export default async function (ctx) {
 
   assert.deepEqual(
     out.chips,
-    ['+You', '+Claude', '-#470merged', '+#479answered', '+#482your move', '+#486let go'],
+    ['+You', '+Claude', '-#470merged', '+#479answered', '+#482reply', '+#486let go'],
     `the chips: ${out.chips}`,
   );
 

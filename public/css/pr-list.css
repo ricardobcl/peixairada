@@ -296,7 +296,7 @@
 .tvtrk3 {
   position: relative;
   display: grid;
-  grid-template-columns: 58px minmax(0, 1fr);
+  grid-template-columns: var(--tlw, 58px) minmax(0, 1fr); /* --tlw: the longest name's room, where names carry a repo */
   row-gap: 3px;
   column-gap: 8px;
   padding: 8px 12px 2px;
@@ -413,8 +413,11 @@
   pointer-events: none;
 }
 .tsay {
+  box-sizing: border-box;
+  width: 0;
+  min-width: 100%; /* as wide as the tab, and asking no width of it: its one line is cut, never the tab widened */
   min-height: 18px;
-  padding: 0 12px 6px 78px;
+  padding: 0 12px 6px calc(var(--tlw, 58px) + 20px);
   font-size: var(--fs-xs);
   color: var(--muted);
   white-space: nowrap;

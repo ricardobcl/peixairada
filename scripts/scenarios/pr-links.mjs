@@ -133,7 +133,7 @@ export default async function (ctx) {
   );
 
   ctx.assert.ok(out.tv.track && out.tv.now, `a track’s name and the foot’s rows are links: ${JSON.stringify(out.tv)}`);
-  ctx.assert.ok(out.tv.folded.length >= 5, 'the PRs with nothing in the window are links in their line');
+  ctx.assert.ok(out.tv.folded.length >= 1, 'a PR with nothing in the window is a link in its line');
   ctx.assert.equal(out.tv.hidden, null, 'the tracks’ names are read, their plots alone a picture');
 
   for (const [what, sel, want] of [

@@ -169,7 +169,7 @@ const TOUR = [
     at: () => onScreen($('#tv .tvl')) || (state.current && onScreen($('#moreBtn'))) || null,
     title: 'The chat and its PRs, in one order',
     text: () =>
-      '<kbd>⌥⌘J</kbd> opens its timeline on a tab: your prompts, each of Claude’s turns as one line, and every PR’s reviews, comments, pushes and CI between them, a lane per PR. The chips at its head narrow it — you, Claude, each PR; ⌥-click one for it alone. A click on a <b>your move</b>, or its notification, lands on that PR’s move.',
+      '<kbd>⌥⌘J</kbd> opens its timeline on a tab: your prompts, each of Claude’s turns as one line, and every PR’s reviews, comments, pushes and CI between them, a lane per stack or loose PR. The chips at its head narrow it — you, Claude, each PR with its step, the ones with nothing to do folded into one; ⌥-click one for it alone. Its foot says what is needed now, a line a step. A click on a <b>reply</b> or a <b>review</b>, or its notification, lands on that PR’s move.',
     pic: () =>
       onScreen($('#tv .tvl'))
         ? ''

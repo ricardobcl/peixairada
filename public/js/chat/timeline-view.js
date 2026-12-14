@@ -1,24 +1,35 @@
-/** A PR's chip says where it stands, as its row does. */
+/** A PR's chip says where it stands: a round let go or answered, else its step's word — reply, fix, review, merge,
+ *  waiting, draft — and merged or closed once done (2026-12-14; whose move it was, before). */
 const tvState = pr => {
   const round = roundOf(pr);
+  const kind = stepK(pr);
 
-  return round
-    ? [round.k, { you: 'your move', let: 'let go', ok: 'answered', them: 'their move' }[round.k]]
-    : [pr.state || 'open', pr.state || 'open'];
+  if (round?.k === 'let' || round?.k === 'ok') return [round.k, { let: 'let go', ok: 'answered' }[round.k]];
+  if (!kind || kind === 'done') return [pr.state || 'open', pr.state || 'open'];
+  return [kind, STEP_SAY[kind].toLowerCase()];
 };
+
+/** The chat's PRs with nothing to do and nothing shown of them (2026-12-14): none in play, none switched on. Two or
+ *  more fold into one chip, a menu of links; one alone keeps its chip. */
+function tvQuietPrs(model, sc) {
+  const quiet = model.prs.filter(pr => !sc.play.has(pr.url) && !sc.on.has(pr.url));
+
+  return quiet.length > 1 ? quiet : [];
+}
 
 function tvChip(session, sc, pr) {
   const on = sc.on.has(pr.url);
   const [kind, say] = tvState(pr);
 
-  return `<button type="button" class="tvc${on ? ' on' : ''}" data-url="${esc(pr.url)}" aria-pressed="${on}" style="--h:${prHue(session, pr)}" title="${esc(`${pr.label}${pr.title ? ` — ${pr.title}` : ''}\nclick: ${on ? 'out of' : 'into'} the timeline · ⌥-click: ${sc.solo === pr.url && sc.n.on ? 'everything in play again' : 'it alone'} · right-click: more`)}"><i></i>${esc(pr.label.replace(/^.*?#/, '#'))}<span class="st" data-k="${esc(kind)}">${esc(say)}</span></button>`;
+  return `<button type="button" class="tvc${on ? ' on' : ''}" data-url="${esc(pr.url)}" aria-pressed="${on}" style="--h:${prHue(session, pr)}" title="${esc(`${pr.label}${pr.title ? ` — ${pr.title}` : ''}\nclick: ${on ? 'out of' : 'into'} the timeline · ⌥-click: ${sc.solo === pr.url && sc.n.on ? 'everything in play again' : 'it alone'} · right-click: more`)}"><i></i>${esc(prShort(session, pr))}<span class="st" data-k="${esc(kind)}">${esc(say)}</span></button>`;
 }
 
 function tvBarHtml(session, model, sc) {
-  // every PR a chip while they are few; past that the ones in play and those switched on, the rest behind +n
-  const few = model.prs.length <= TV_LANES;
-  const shown = few ? model.prs : model.prs.filter(pr => sc.play.has(pr.url) || sc.on.has(pr.url));
-  const rest = model.prs.length - shown.length;
+  // a chip for each PR in play or switched on; the quiet rest in one chip, a menu of links (2026-12-14: every PR a
+  // chip while they were five or fewer, before — fifteen made five rows of chips over the timeline)
+  const quiet = tvQuietPrs(model, sc);
+  const shown = model.prs.filter(pr => !quiet.includes(pr));
+  const rest = quiet.length;
 
   const all = 2 + model.prs.length;
   const nOn = sc.you + sc.claude + sc.on.size;
@@ -30,14 +41,31 @@ function tvBarHtml(session, model, sc) {
     `<button type="button" data-${key}="${value}" aria-pressed="${sc[key] === value}">${label}</button>`;
 
   return (
-    `<span class="tvchips" role="group" aria-label="What the timeline shows">${who('you', 'You', 'Your prompts')}${who('claude', 'Claude', 'Claude’s turns', '--accent')}${shown.map(pr => tvChip(session, sc, pr)).join('')}${rest ? `<button type="button" class="tvc more" data-k="more" aria-haspopup="menu" title="The chat's other PRs">+${rest} ▾</button>` : ''}</span>` +
+    `<span class="tvchips" role="group" aria-label="What the timeline shows">${who('you', 'You', 'Your prompts')}${who('claude', 'Claude', 'Claude’s turns', '--accent')}${shown.map(pr => tvChip(session, sc, pr)).join('')}${rest ? `<button type="button" class="tvc more" data-k="more" aria-haspopup="menu" title="${esc(`${rest} of the chat’s PRs with nothing to do, and none of them shown here: ${quiet.map(pr => prShort(session, pr)).join(' ')}\nclick: each one, a way to it — Scope ▾ puts one into the timeline`)}">${rest} quiet ▾</button>` : ''}</span>` +
     `<button type="button" class="tvscope" aria-haspopup="menu" title="What the timeline shows">Scope ▾ ${nOn} of ${all}</button><span class="tvgap"></span>` +
     `<span class="tvseg" role="group" aria-label="Which turns">${seg('turns', 'all', 'All turns')}${seg('turns', 'about', 'About these')}</span>` +
     `<span class="tvseg" role="group" aria-label="How much">${seg('dens', 'fold', 'Folded')}${seg('dens', 'all', 'Everything')}</span>`
   );
 }
 
-/** The chat's PRs as a menu of switches: in play, the others, the ones only mentioned — the chips' overflow, and all of them on a narrow tab. */
+/** The quiet PRs' chip: each one a link — its page on a tab beside the chat —, with where it stands. */
+function tvQuietMenu(session, at) {
+  const model = tvModel(session);
+  const rect = at.getBoundingClientRect();
+
+  ctxShow(
+    tvQuietPrs(model, tvScope(session, model)).map(pr => ({
+      t: `${prShort(session, pr)}${pr.title ? ` ${pr.title}` : ''}`,
+      sub: tvState(pr)[1],
+      fn: () => showPr(pr.url),
+    })),
+    rect.left,
+    rect.bottom + 4,
+    'tvquiet',
+  );
+}
+
+/** The chat's PRs as a menu of switches: in play, the others, the ones only mentioned — Scope ▾, and all of them on a narrow tab. */
 function tvMenu(session, at, withChat) {
   const model = tvModel(session);
   const sc = tvScope(session, model);
@@ -231,21 +259,39 @@ function tvMarkOn(row, has) {
   return act ? (row.t.closes?.has(act) ? 'close' : 'dot') : null;
 }
 
-function tvLanes(session, model, sc, rows) {
-  const urls = model.prs
-    .map(pr => pr.url)
-    .filter(url => sc.on.has(url) && rows.some(row => tvMarkOn(row, other => other === url)));
+/** The PRs shown, as the lanes they take (2026-12-14: a lane a PR, before): a stack's layers share one, a loose PR
+ *  has its own — [[pr…]…] in the squares' order, each stack base first, of the PRs `urls` holds. */
+const tvUnits = (model, urls) =>
+  prGroups(model.prs)
+    .map(chain => chain.filter(pr => urls.has(pr.url)))
+    .filter(chain => chain.length);
 
+/** The PR a lane wears the hue of: its lowest layer that needs you, else its base. */
+const tvLead = unit => unit.find(needsYou) || unit[0];
+
+function tvLanes(session, model, sc, rows) {
+  const units = tvUnits(
+    model,
+    new Set(
+      model.prs
+        .map(pr => pr.url)
+        .filter(url => sc.on.has(url) && rows.some(row => tvMarkOn(row, other => other === url))),
+    ),
+  );
+
+  const urlsOf = list => new Set(list.flat().map(pr => pr.url));
+
+  /** @type {{ c: string, chat?: boolean, urls?: Set<string>, more?: Set<string> }[]} */
   const lanes = [
     ...(rows.some(row => row.k === 'you' || row.k === 'cl') ? [{ chat: true, c: 'var(--muted)' }] : []),
-    ...urls.slice(0, TV_LANES).map(url => ({ url, c: prHue(session, model.byUrl.get(url)) })),
-    ...(urls.length > TV_LANES ? [{ more: new Set(urls.slice(TV_LANES)), c: 'var(--muted)' }] : []),
+    ...units.slice(0, TV_LANES).map(unit => ({ urls: urlsOf(unit), c: prHue(session, tvLead(unit)) })),
+    ...(units.length > TV_LANES ? [{ more: urlsOf(units.slice(TV_LANES)), c: 'var(--muted)' }] : []),
   ];
 
   const cells = rows.map(() => []);
 
   lanes.forEach((lane, li) => {
-    const has = lane.url ? url => url === lane.url : lane.more ? url => lane.more.has(url) : null;
+    const has = lane.urls ? url => lane.urls.has(url) : lane.more ? url => lane.more.has(url) : null;
 
     const marks = rows.map(row =>
       lane.chat ? (row.k === 'you' ? 'you' : row.k === 'cl' ? 'cl' : null) : tvMarkOn(row, has),
@@ -255,11 +301,17 @@ function tvLanes(session, model, sc, rows) {
 
     if (!idx.length) return;
 
-    const open = !!lane.url && ['open', 'draft'].includes(model.byUrl.get(lane.url)?.state);
+    const mine = [...(lane.urls || [])];
+    const open = mine.some(url => ['open', 'draft'].includes(model.byUrl.get(url)?.state));
     const first = idx[0];
     const last = open ? rows.length - 1 : idx.at(-1);
 
-    const st = ms => (lane.url ? tvStyle(model.roundsOf(lane.url), ms) : 'line');
+    // a stack's lane is as thick as its busiest layer: at your move over let go over quiet
+    const st = ms => {
+      const styles = mine.map(url => tvStyle(model.roundsOf(url), ms));
+
+      return styles.includes('thick') ? 'thick' : styles.includes('dash') ? 'dash' : 'line';
+    };
 
     for (let index = first; index <= last; index++) {
       cells[index][li] = {
@@ -403,9 +455,13 @@ function tvRowHtml(session, model, sc, row, lanes, faces) {
   const pr = model.byUrl.get(event.url);
   const mk = row.mk;
 
+  // a move still open says its step — reply, review —; one long answered, that it came round (2026-12-14: both said
+  // "your move" before)
   const tag =
     mk.k === 'move'
-      ? RTAG.you
+      ? mk.live
+        ? roundTag(pr, 'you')
+        : '<b class="rtag let">came round</b>'
       : mk.k === 'close'
         ? `<span class="ok">✓ answers ${esc(mk.r.why)}</span>`
         : mk.k === 'let'
@@ -415,16 +471,36 @@ function tvRowHtml(session, model, sc, row, lanes, faces) {
   return `<div class="tvr ev${mk.live ? ' live' : ''}" data-ms="${row.ms}" data-id="${esc(event.id)}" data-url="${esc(event.url)}"${event.u ? ` data-u="${esc(event.u)}" title="Open it on GitHub"` : ''}>${tm}<div class="ct">${evMark(event, faces)}${prLink(session, pr)}<span class="w${mk.k === 'bad' ? ' bad' : ''}">${tvWho(session, event)}${esc(event.w === null ? EV_SAY(event).replace(/ it$/, '') : EV_SAY(event))}${tvFrom(session, event)}${row.from ? ` <span class="span">${esc(tvHm(row.from))}–${esc(tvHm(row.ms))}</span>` : ''}</span>${tag}</div></div>`;
 }
 
-/** The foot: where each PR shown stands — its round now, the one before, and a way to it. */
+/** The foot: what the PRs shown need now, a line a step (2026-12-14; a row a PR at your move, before) — its word, then
+ *  its PRs, each a link with why and, where a move opened it, a way to that move — and after them the rounds no
+ *  longer yours: let go, answered, with the one before. */
 function tvNowHtml(session, model, sc) {
-  const rows = model.prs
-    .filter(pr => sc.on.has(pr.url))
-    .map(pr => ({ pr, r: roundOf(pr) }))
-    .filter(entry => entry.r && (entry.r.k !== 'them' || entry.r.prev));
+  const on = model.prs.filter(pr => sc.on.has(pr.url));
+  const needs = on.filter(needsYou).sort(byStep);
 
-  return rows.length
-    ? `<div class="tvnow">${rows.map(({ pr, r: round }) => `<div class="tvnr" data-k="${round.k}" data-url="${esc(pr.url)}">${prLink(session, pr)}${RTAG[round.k] || ''}<span class="say">${roundSay(session, pr, round)}</span>${round.prev ? `<span class="was">before: ${esc(prevWords(round.prev, session))}</span>` : ''}${round.k === 'them' ? '' : `<button type="button" class="tvgo" data-go="${esc(pr.url)}">${round.k === 'you' ? 'to the move' : 'show'}</button>`}</div>`).join('')}</div>`
-    : '';
+  const item = pr => {
+    const round = roundOf(pr);
+
+    return `<span class="tvni" data-url="${esc(pr.url)}">${prLink(session, pr)}<span class="say">${round?.k === 'you' ? roundSay(session, pr, round) : esc(stepWhy(pr))}</span>${round?.k === 'you' ? `<button type="button" class="tvgo" data-go="${esc(pr.url)}">to the move</button>` : ''}</span>`;
+  };
+
+  const steps = STEP_NEEDS.map(kind => [kind, needs.filter(pr => stepK(pr) === kind)])
+    .filter(([, prs]) => prs.length)
+    .map(
+      ([kind, prs]) =>
+        `<div class="tvnr step" data-step="${kind}" data-k="${ROUND_STEPS.includes(kind) ? 'you' : kind}">${stepTag(kind)}${prs.map(item).join('')}</div>`,
+    );
+
+  const rounds = on
+    .filter(pr => !needs.includes(pr))
+    .map(pr => ({ pr, r: roundOf(pr) }))
+    .filter(entry => entry.r && entry.r.k !== 'you' && (entry.r.k !== 'them' || entry.r.prev))
+    .map(
+      ({ pr, r: round }) =>
+        `<div class="tvnr" data-k="${round.k}" data-url="${esc(pr.url)}">${prLink(session, pr)}${roundTag(pr, round.k)}<span class="say">${roundSay(session, pr, round)}</span>${round.prev ? `<span class="was">before: ${esc(prevWords(round.prev, session))}</span>` : ''}${round.k === 'them' ? '' : `<button type="button" class="tvgo" data-go="${esc(pr.url)}">show</button>`}</div>`,
+    );
+
+  return steps.length + rounds.length ? `<div class="tvnow">${steps.join('')}${rounds.join('')}</div>` : '';
 }
 
 // The tracks (2026-10-17, the study's T3; DevTools' tracks on one clock, Honeycomb's markers): the chat as a row — your
@@ -436,9 +512,10 @@ function tvNowHtml(session, model, sc) {
 function tvTracksHtml(session, model, sc) {
   const rows = [];
   const firsts = [];
+  let longest = 0;
 
   const sayOf = (event, pr) =>
-    `${pr.label.replace(/^.*?#/, '#')} ${event.k === 'chat' || event.k === 'board' || event.w === '' ? 'you ' : event.w ? `${event.w} ` : ''}${event.w === null ? EV_SAY(event).replace(/ it$/, '') : EV_SAY(event)}`;
+    `${prShort(session, pr)} ${event.k === 'chat' || event.k === 'board' || event.w === '' ? 'you ' : event.w ? `${event.w} ` : ''}${event.w === null ? EV_SAY(event).replace(/ it$/, '') : EV_SAY(event)}`;
 
   if ((sc.you || sc.claude) && model.turns.length) {
     firsts.push(model.turns[0].ms);
@@ -448,36 +525,53 @@ function tvTracksHtml(session, model, sc) {
     );
   }
 
-  for (const pr of model.prs.filter(candidate => sc.on.has(candidate.url))) {
-    const evs = model.evs.filter(
-      event => event.url === pr.url && (sc.dens === 'all' || event.k !== 'ci' || event.s === 'fail'),
+  // a row a stack or a loose PR (2026-12-14: a row a PR, before): a stack's layers on one line, named base to top
+  for (const unit of tvUnits(model, sc.on)) {
+    const marks = unit
+      .map(pr => {
+        const evs = model.evs.filter(
+          event => event.url === pr.url && (sc.dens === 'all' || event.k !== 'ci' || event.s === 'fail'),
+        );
+
+        const rs = model.roundsOf(pr.url);
+
+        firsts.push(...evs.map(event => event.ms), ...rs.map(round => Date.parse(round.from)));
+
+        const bars = rs
+          .map(round => {
+            const end = esc(round.end || '');
+            const kind = round.how === 'answered' ? 'ok' : round.how === 'let go' ? 'let' : !round.end ? 'you' : 'gone';
+
+            return round.let
+              ? `<i class="tb you" data-a="${esc(round.from)}" data-b="${esc(round.let)}"></i><i class="tb let" data-a="${esc(round.let)}" data-b="${end}"></i>`
+              : `<i class="tb ${kind}" data-a="${esc(round.from)}" data-b="${end}"></i>`;
+          })
+          .join('');
+
+        const dots = evs
+          .map(event => {
+            const mk = tvMark(model, event);
+
+            return `<i class="td${mk.k === 'move' ? ' mv' : ''}${event.k === 'ci' ? (event.s === 'fail' ? ' bad' : ' au') : ''}" data-a="${esc(event.a)}" data-say="${esc(sayOf(event, pr))}"></i>`;
+          })
+          .join('');
+
+        return bars + dots;
+      })
+      .join('');
+
+    const [base] = unit;
+    const top = unit.at(-1);
+
+    longest = Math.max(
+      longest,
+      prShort(session, base).length + (unit.length > 1 ? prShort(session, top, false).length + 1 : 0),
     );
 
-    const rs = model.roundsOf(pr.url);
-
-    firsts.push(...evs.map(event => event.ms), ...rs.map(round => Date.parse(round.from)));
-
-    const bars = rs
-      .map(round => {
-        const end = esc(round.end || '');
-        const kind = round.how === 'answered' ? 'ok' : round.how === 'let go' ? 'let' : !round.end ? 'you' : 'gone';
-
-        return round.let
-          ? `<i class="tb you" data-a="${esc(round.from)}" data-b="${esc(round.let)}"></i><i class="tb let" data-a="${esc(round.let)}" data-b="${end}"></i>`
-          : `<i class="tb ${kind}" data-a="${esc(round.from)}" data-b="${end}"></i>`;
-      })
-      .join('');
-
-    const dots = evs
-      .map(event => {
-        const mk = tvMark(model, event);
-
-        return `<i class="td${mk.k === 'move' ? ' mv' : ''}${event.k === 'ci' ? (event.s === 'fail' ? ' bad' : ' au') : ''}" data-a="${esc(event.a)}" data-say="${esc(sayOf(event, pr))}"></i>`;
-      })
-      .join('');
+    const name = unit.length > 1 ? `${prShort(session, base)}–${prShort(session, top, false)}` : prShort(session, base);
 
     rows.push(
-      `<div class="tk3" data-row="${esc(pr.url)}" data-name="${esc(pr.label.replace(/^.*?#/, '#'))}"><span class="tl3">${prLink(session, pr)}</span><span class="tp3" aria-hidden="true" style="--h:${prHue(session, pr)}">${bars}${dots}</span></div>`,
+      `<div class="tk3${unit.length > 1 ? ' stk' : ''}" data-row="${esc(base.url)}" data-name="${esc(name)}"><span class="tl3">${prLink(session, base)}${unit.length > 1 ? `<span class="tl3to" title="${esc(`A stack of ${unit.length}: ${unit.map(pr => prShort(session, pr)).join(' ← ')}`)}">–${prLink(session, top, { plain: true, full: false })}</span>` : ''}</span><span class="tp3" aria-hidden="true" style="--h:${prHue(session, tvLead(unit))}">${marks}</span></div>`,
     );
   }
 
@@ -485,7 +579,10 @@ function tvTracksHtml(session, model, sc) {
   const from = new Date(model.turns[0]?.ms || Math.min(...firsts)).toISOString();
 
   // the plots are a picture, said in the list below; the names beside them are links (2026-12-14)
-  return `<div class="tvtrk3" data-from="${from}" data-sid="${esc(session.id)}">${rows.join('')}<span class="tnf" hidden></span><span class="tax" aria-hidden="true"></span><i class="txh" aria-hidden="true" hidden></i></div><div class="tsay" aria-hidden="true">the pointer over the rows says what happened when · a click keeps it</div>`;
+  // the names' column, as wide as the longest asks where they carry a repo (58 px, a number's room, else)
+  const wide = prSpans(session) ? Math.min(172, Math.max(58, Math.round(longest * 6.6 + 22))) : 58;
+
+  return `<div class="tvtrk3" data-from="${from}" data-sid="${esc(session.id)}" style="--tlw:${wide}px">${rows.join('')}<span class="tnf" hidden></span><span class="tax" aria-hidden="true"></span><i class="txh" aria-hidden="true" hidden></i></div><div class="tsay" aria-hidden="true" style="--tlw:${wide}px">the pointer over the rows says what happened when · a click keeps it</div>`;
 }
 
 const TRACK_MS = 6 * 3600_000;
@@ -802,8 +899,10 @@ $('#tv').addEventListener('click', event => {
   if (chip?.dataset.url) return event.altKey ? tvSolo(session, chip.dataset.url) : tvToggle(session, chip.dataset.url);
   if (TV_WHO[chip?.dataset.k]) return event.altKey ? tvSolo(session, chip.dataset.k) : tvSide(session, chip.dataset.k);
 
-  if (chip?.dataset.k === 'more' || event.target.closest('.tvscope')) {
-    return tvMenu(session, chip || event.target.closest('.tvscope'), !chip);
+  if (chip?.dataset.k === 'more') return tvQuietMenu(session, chip);
+
+  if (event.target.closest('.tvscope')) {
+    return tvMenu(session, event.target.closest('.tvscope'), true);
   }
 
   const sg = event.target.closest('.tvseg button');

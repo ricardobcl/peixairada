@@ -277,6 +277,11 @@ the repo.
 - (2026-12-14) Home lists every PR that needs you under its home chat, one row a chat, by step; a fix counts while
   Claude is not at work in that chat. PRs ready to merge are rows of their own after them, a ticked chat's too: said
   there and on the card, in no badge and no count of what wants you.
+- (2026-12-14) The timeline shows by default the PRs that need you or are in a round, and the ones this chat acted
+  on while they are open; one merged or closed is quiet. Two or more quiet PRs are one chip, a menu of links (Scope ▾
+  still puts one in). A stack is one lane, named base to top. A PR is named with its repo wherever a chat's PRs span
+  several — but on the card's own line, which is narrow and sits by squares grouped by repo — and its hue comes from
+  its number then its repo, so api#12 and sdk#12 differ. The foot is a line a step.
 - (2026-12-14) Who wrote last in a review thread is asked in a look of its own, only for a PR of yours with threads
   open that GitHub updated since: ten points for twenty PRs, where the rest of a look costs one.
 - (2026-12-14) A chat is titled by its own PR while it has one or two; with three or more of its own it keeps its own

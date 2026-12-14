@@ -140,8 +140,9 @@
   font-size: var(--fs-xs);
   color: var(--muted);
 }
-#tv .tvc .st[data-k='you'] {
-  color: var(--accent);
+/* what needs you, in its step's colour (2026-12-14; "your move" in the accent, before) */
+#tv .tvc .st:is([data-k='reply'], [data-k='fix'], [data-k='review'], [data-k='merge']) {
+  color: color-mix(in srgb, var(--stp) 70%, var(--ink));
   font-weight: 700;
 }
 #tv .tvscope {
@@ -450,6 +451,28 @@
   min-width: 0;
 }
 #tv .tvnr .was {
+  color: var(--muted);
+}
+/* a line a step: its tag, then its PRs, each with why and its way to the move */
+#tv .tvnr.step {
+  gap: 4px 14px;
+}
+#tv .tvni {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 6px;
+  min-width: 0;
+  max-width: 100%;
+}
+#tv .tvni .say {
+  color: var(--muted);
+}
+#tv .tvnr.step .tvgo {
+  margin-left: 0;
+}
+/* a stack's row: its base, then its top */
+#tv .tl3to {
   color: var(--muted);
 }
 #tv .tvgo {

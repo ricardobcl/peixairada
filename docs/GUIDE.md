@@ -369,7 +369,7 @@ in, so a story reaches it through the Slack channel, as a colleague's screenshot
 | ⇧⌘⏎ | the half or tile you are in fills the column, and back |
 | ⌥⌘B | hide the chat list, and show it again (the rail's list switch too) |
 | ⌥⌘L | the launcher: chats, projects, skills, PRs, tickets, actions, switches |
-| ⌥⌘D · ⌥⌘J | this chat's changes · its timeline, the chat and its PRs in one order |
+| ⌥⌘D · ⌥⌘J | this chat's changes · its timeline, the chat and its PRs in one order: a lane per stack or loose PR, a chip per PR with its step (the ones with nothing to do folded into one, a menu of links), and at its foot what is needed now, a line a step |
 | ⌥⌘0 | home: what wants you, and why |
 | ⌥⌘A | Skills, in the chat list's place: every skill your chats can reach, by where it lives · its page, its state here, the chats that used it · Cost, Gallery, ＋ a new one · the Agents tab beside it, the same for agents · esc or again, back to the chat |
 | ⌥⌘Z | Loops, in the chat list's place: the board's own loops and the chats' wake-ups and crons · a loop's page: Run now, Pause, Edit, its runs and what each found · ＋ a new one, a sentence of menus · esc or again, back to the chat |

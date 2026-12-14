@@ -470,12 +470,12 @@ export default async function (ctx) {
   ctx.assert.deepEqual(
     out.pop.rows,
     [
-      '#11 The client · open',
-      '#12 The backoff · open · your move',
-      '#13 The error page · draft',
-      '#5 Document the retries · merged',
+      'app#11 The client · open',
+      'app#12 The backoff · open · your move',
+      'app#13 The error page · draft',
+      'docs#5 Document the retries · merged',
     ],
-    'every PR, numbered and titled, in the matrix’s order',
+    'every PR, named with its repo since the chat’s span two, and titled, in the matrix’s order',
   );
 
   ctx.assert.deepEqual([out.pop.stack, out.pop.head], [3, 'this chat’s PRs · 4'], 'the stack’s three together');
