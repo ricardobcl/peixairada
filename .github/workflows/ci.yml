@@ -41,8 +41,11 @@ jobs:
         run: sudo xcode-select -s "$(ls -d /Applications/Xcode_*.app | sort -V | tail -1)" && xcrun swiftc --version
       - name: a git identity, for the commits the tests make
         run: git config --global user.name ci && git config --global user.email ci@example.invalid
-      # the runner's own temp folder: short (a drawer's socket path stays under 104 bytes), and known to the upload
-      - run: echo "TMPDIR=$RUNNER_TEMP" >> "$GITHUB_ENV"
+      # a Mac's own temp folder (/var/folders/…/T), as on the Macs the tests are written on: short (a drawer's socket path
+      # stays under 104 bytes), and outside the home folder — the runner's ($RUNNER_TEMP) is in it, and the board says
+      # such a path as ~/…, where a test reads a temp folder's path as it is
+      - name: a Mac's temp folder
+        run: dir=$(getconf DARWIN_USER_TEMP_DIR) && echo "TMPDIR=${dir%/}" >> "$GITHUB_ENV"
       - run: npm ci
       - run: npm run check
       - run: npm test
@@ -65,7 +68,8 @@ jobs:
           cache: npm
       - name: a git identity, for the commits the scenarios make
         run: git config --global user.name ci && git config --global user.email ci@example.invalid
-      - run: echo "TMPDIR=$RUNNER_TEMP" >> "$GITHUB_ENV"
+      - name: a Mac's temp folder
+        run: dir=$(getconf DARWIN_USER_TEMP_DIR) && echo "TMPDIR=${dir%/}" >> "$GITHUB_ENV"
       - run: npm ci
       # Chrome is the runner's own (/Applications/Google Chrome.app, lib/cdp.mjs's default). A scenario that passes only
       # on its second run passes the job, with a warning on the run's page (scripts/scenarios.mjs writes it).
@@ -77,7 +81,7 @@ jobs:
         with:
           name: scenarios-${{ matrix.shard }}-failed
           path: |
-            ${{ runner.temp }}/peixairada-shots/*-failed.png
-            ${{ runner.temp }}/peixairada-shots/*-server.log
+            ${{ env.TMPDIR }}/peixairada-shots/*-failed.png
+            ${{ env.TMPDIR }}/peixairada-shots/*-server.log
           if-no-files-found: ignore
           retention-days: 7
