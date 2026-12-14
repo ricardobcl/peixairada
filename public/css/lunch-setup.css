@@ -254,6 +254,7 @@
     transform: none;
   }
   .pop input.sw::after,
+  #loops input.sw::after,
   #tline .tl-thumb {
     transition: none;
   }

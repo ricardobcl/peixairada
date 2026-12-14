@@ -97,8 +97,8 @@ export default async function (ctx) {
 
   ctx.assert.deepEqual(
     [out.notif.title, out.notif.panes, out.notif.rows],
-    ['Results for “notif”', ['general', 'lunch'], ['Notifications', 'Lunch']],
-    "lunch's row says it notifies (2026-10-18)",
+    ['Results for “notif”', ['general', 'lunch', 'loops'], ['Notifications', 'Lunch', 'Quiet hours']],
+    "lunch's row says it notifies (2026-10-18), and the loops' quiet hours (2026-12-14)",
   );
 
   ctx.assert.deepEqual(
@@ -114,6 +114,7 @@ export default async function (ctx) {
       chat: '-',
       lunch: '1',
       usage: '-',
+      loops: '1',
       system: '-',
     },
     'counted, the rest dimmed',

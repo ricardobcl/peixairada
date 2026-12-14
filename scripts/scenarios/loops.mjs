@@ -1,7 +1,8 @@
 // Loops (⌥⌘Z, the rail's circling arrow — 2026-12-14): the place in the list's column, the board's recipes listed with
 // their triggers in words and a switch each; New loop's sentence — a command in a folder, its read-out, Run it once —
 // saved; Run now, its run picked and what it found; landed on Home as a block put away by its ×; a claude that reads
-// and asks you: a row among what wants you, its chat a card, the count in the title; and esc back. Stills of each.
+// and asks you: a row among what wants you, its chat a card, the count in the title; every loop paused from Settings ›
+// Loops, the status bar's chip saying so and opening Loops, resumed from its head. Stills of each.
 import { join } from 'node:path';
 import { ROOT } from '../readme/board.mjs';
 
@@ -128,6 +129,22 @@ export default async function (ctx) {
   assert.ok(out.dot, 'the rail’s dot');
   await ctx.settle();
   await ctx.shot('waits');
+
+  // Settings › Loops: every loop paused — the status bar's chip says so, and a click on it opens Loops
+  await ctx.evaluate(
+    `(() => { const box = document.getElementById('lrPause'); box.checked = true; box.dispatchEvent(new Event('change', { bubbles: true })); })()`,
+  );
+
+  await ctx.waitFor(`/\\d+ loops holding/.test(${sel('#sbar .seg.lphold')}?.textContent)`, { what: 'the hold chip' });
+  out.chip = await ctx.evaluate(`${sel('#sbar .seg.lphold')}.textContent`);
+  await click('#sbar .seg.lphold');
+  await ctx.waitFor(`document.getElementById('main').classList.contains('loops')`, { what: 'Loops from the chip' });
+  out.paused = await ctx.evaluate(`${sel('#lphold')}.textContent`);
+  assert.match(out.paused, /Every loop is paused/);
+  await ctx.settle();
+  await ctx.shot('paused');
+  await click('#lphold [data-act="unpause"]');
+  await ctx.waitFor(`!${sel('#sbar .seg.lphold')}`, { what: 'the chip gone' });
 
   return out;
 }

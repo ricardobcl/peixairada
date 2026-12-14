@@ -773,6 +773,7 @@ function renderBar() {
         ]
       : []),
     ...muteSeg(),
+    ...lpHoldSeg(), // loops held back (2026-12-14): how many, till when
   ];
 
   for (const clone of state.clones.values()) {
@@ -966,6 +967,11 @@ $('#sbar').addEventListener('click', event => {
     nextAsking();
     return;
   } // (2026-10-12) the count opens the chats it counts, one after another
+
+  if (event.target.closest('.seg.lphold')) {
+    lpOpen();
+    return;
+  } // loops held: Loops says why
 
   const upg = event.target.closest('.seg.upg');
 

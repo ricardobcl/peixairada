@@ -649,3 +649,35 @@ main.loops > #lppage {
   stroke-linecap: round;
   stroke-linejoin: round;
 }
+
+/* Settings › Loops: the quiet hours' two times */
+.pop .lrhours {
+  display: flex;
+  gap: 4px;
+}
+.pop .lrhours input {
+  padding: 3px 6px;
+  border: 0;
+  border-radius: var(--r-2);
+  background: var(--ctl);
+  color: var(--ink);
+  font: inherit;
+  font-size: var(--fs-sm);
+}
+.pop .lrhours input:disabled {
+  opacity: 0.45;
+}
+
+/* the status bar's chip while loops hold */
+#sbar .seg.lphold {
+  color: var(--accent);
+}
+#sbar .seg.lphold .ic {
+  width: 11px;
+  height: 11px;
+  margin-right: 4px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+}

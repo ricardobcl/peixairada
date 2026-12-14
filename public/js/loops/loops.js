@@ -80,13 +80,29 @@ const lpWaiting = () => lpOpenRuns().filter(run => run.waits);
 function loopsNews(data) {
   lp.data = data;
 
+  const out = new Set(data.open.map(run => run.id));
+
   for (const run of [...data.open, ...data.tries]) {
     const had = lp.runs.get(run.id);
 
     if (had && JSON.stringify(had.run) !== JSON.stringify(run)) lp.runs.set(run.id, { ...had, run });
   }
 
+  // a run put away elsewhere (Home's ×, its chat opened) is out no longer, here too
+  for (const [id, had] of lp.runs) {
+    if ((had.run.home || had.run.waits) && !out.has(id)) {
+      lp.runs.set(id, { ...had, run: { ...had.run, home: false, waits: false } });
+    }
+  }
+
+  for (const runs of lp.runsOf.values()) {
+    for (const run of runs) {
+      if ((run.home || run.waits) && !out.has(run.id)) Object.assign(run, { home: false, waits: false });
+    }
+  }
+
   if (lp.on) lpDraw();
+  lrDraw(); // Settings › Loops
   renderBoardSoon(); // the counts, the rail's dot
   homeSoon();
 }
@@ -354,3 +370,62 @@ window.peixLoop = hash => {
 
   if (loop) loopsAt(loop, run || null);
 };
+
+// ---- Settings › Loops (2026-12-14): the limits every loop obeys, the setup's `loopRules` ------------------------------
+/** The pane as the rules are now. */
+function lrDraw() {
+  const rules = lp.data?.rules || state.config?.loopRules;
+
+  if (!rules) return;
+  $('#lrPause').checked = !!rules.paused;
+  $('#lrLine').value = rules.usageLine == null ? '' : String(rules.usageLine);
+  $('#lrQuiet').checked = !!rules.quiet;
+  $('#lrFrom').value = rules.quiet?.from || '22:00';
+  $('#lrTo').value = rules.quiet?.to || '08:00';
+  $('#lrFrom').disabled = $('#lrTo').disabled = !rules.quiet;
+  $('#lrCap').value = rules.perDay == null ? '' : String(rules.perDay);
+}
+
+async function lrSave(event) {
+  const patch = {
+    paused: $('#lrPause').checked,
+    usageLine: $('#lrLine').value ? Number($('#lrLine').value) : null,
+    quiet: $('#lrQuiet').checked ? { from: $('#lrFrom').value || '22:00', to: $('#lrTo').value || '08:00' } : null,
+    perDay: $('#lrCap').value ? Number($('#lrCap').value) : null,
+  };
+
+  try {
+    loopsNews(await api('PUT', '/api/loops/rules', patch));
+  } catch (error) {
+    note(event.target, `Not saved: ${error.message}`, true);
+  }
+
+  lrDraw();
+}
+
+for (const id of ['lrPause', 'lrLine', 'lrQuiet', 'lrFrom', 'lrTo', 'lrCap']) {
+  $(`#${id}`).addEventListener('change', lrSave);
+}
+
+// ---- the status bar's chip (2026-12-14): while loops hold — paused, the quiet hours, the day's cap, the usage line ----
+/** How many loops hold and till when, as a segment; nothing while none does. A loop simply running adds nothing. */
+function lpHoldSeg() {
+  const holding = (lp.data?.loops || []).filter(loop => loop.on && (loop.holding || loop.held));
+
+  if (!holding.length) return [];
+
+  const until = holding
+    .map(loop => loop.holding?.until)
+    .filter(Boolean)
+    .sort()[0];
+
+  const why = [...new Set(holding.map(loop => (loop.held ? 'two failures' : loop.holding.said)))].join('; ');
+
+  const when = until
+    ? ` till ${WEEKDAYS[new Date(until).getDay()].slice(0, 3)} ${new Date(until).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })}`
+    : '';
+
+  return [
+    `<button class="seg lphold" title="${esc(`Held: ${why} — click for Loops`)}"><svg class="ic st" viewBox="0 0 16 16" aria-hidden="true"><path d="M5.5 3.5v9M10.5 3.5v9"/></svg>${holding.length} loop${holding.length === 1 ? '' : 's'} holding${esc(when)}</button>`,
+  ];
+}
