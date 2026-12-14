@@ -93,7 +93,7 @@ node scripts/team-probe.mjs [min]  # a teammate's kind wrong in Space: the spawn
 | Background tasks | `Monitor`, `run_in_background`, `<task-notification>` → `s.tasks` (`pruneTasks`, `taskOverdue`). A completion delivered mid-turn never becomes a line, so `sweepTasks` runs one `lsof` per poll over the output files and does nothing when lsof fails. The registry's `shell` status means a task runs (`findTasks`). → `long-tasks.test.mjs`, `watch-lane.test.mjs` |
 | Chat copies | Files sharing a first user line uuid: the oldest is the chat, the others `branch` links (`tieCopies`). → `chat-copies.test.mjs` |
 | Chats talking | `origin.kind: "peer"` lines (`peerOf`). Never your word. → `peers.test.mjs` |
-| Title | Board title › `custom-title` › its own PR › `ai-title` › last prompt (`summary()`) |
+| Title | Board title › `custom-title` › its own PR, under three › `ai-title` › last prompt (`summary()`) |
 | PRs | `pr-link` lines, PR URLs and short refs like `widgets#12` (`refsIn`). Three new in one reply of Claude's are a listing (`LIST_MIN`). A short ref shows only once GitHub finds the PR (`shownPr`). → `pr-refs.test.mjs` |
 | Jira tickets | `KEY-123`, browse links, `gitBranch` (`ticketsIn`). A bare key is asked about only when its project is the site's (`jiraProjects`) and shown once Jira answered (`shownTickets`). → `jira.test.mjs` |
 | Branch drift | `gitBranch` and each live checkout's HEAD (`sweepHeads`). A change the chat's own git commands don't explain (`ownMove`) waits `MOVE_SLACK_MS` before it shows (`settleDrift`). → `drift.test.mjs` |
@@ -277,7 +277,7 @@ node scripts/team-probe.mjs [min]  # a teammate's kind wrong in Space: the spawn
   the server refuses. → `tick-next.mjs`
 * **A PR at your move is said in words** (`data-turn`, `turnOf(pr)`), not only by its square's look. A first sight
   of a CI state animates nothing (`prMoments`). → `pr-rounds.mjs`, `pr-checks.mjs`
-* **A PR's label is a link** (`prLink`); a short ref in the transcript only where the chat holds the PR (`refLinks`).
+* **A PR's label is a link** (`prLink`); in the transcript, a short ref to a PR the chat holds (`refLinks`).
   → `pr-links.mjs`
 * **State lives in five places**: `state.json` (`STATE_FILE`); `db/board.db` (`server/db.mjs`: SQL literal, values
   bound by `?`, held by `check-sql.mjs`); the user's `config.json`; `localStorage` `peixairada-prefs`; `sessionStorage`

@@ -264,6 +264,8 @@ the repo.
   review, a checkout); one you named in a prompt works there only while no other chat owns it. Its move un-ticks,
   raises and alerts the home alone, and a chat that only names it wears a hollow square. A PR nobody owns stays with
   the chat that said it last, or nothing on the board would say its move. *Make this chat its home* overrides all.
+- (2026-12-14) A chat is titled by its own PR while it has one or two; with three or more of its own it keeps its own
+  title (yours, Claude's): the first of a stack of fifteen said nothing of the work.
 - (2026-12-14) A reply of Claude's naming three PRs the chat never touched is a listing: heard, on no card (ten, and
   most of the reply, before). A list you paste is yours.
 - (2026-12-14) The Pinned section's head reads as a lane's (count by the name, then a tally that gives way, Clear done

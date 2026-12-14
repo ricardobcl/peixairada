@@ -6,7 +6,8 @@
 // strong tie is kept in the database through a restart's shorter read; and a reply of Claude's naming three PRs the
 // chat never touched is a listing, heard only. Then a server on a fixture: the ties as the transcripts give them — a
 // pr-link line, a push to the PR's branch, your word, a report — in each chat's summary, and a home made by hand
-// (PUT /api/sessions/:id/pr-home), taken back, refused for a chat that does not hold the PR.
+// (PUT /api/sessions/:id/pr-home), taken back, refused for a chat that does not hold the PR. And which PR titles a
+// chat: its own, while it has fewer than three.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdirSync, writeFileSync } from 'node:fs';
@@ -16,6 +17,7 @@ import { startTestServer, tmpDir, waitFor } from '../lib/testserver.mjs';
 import { makeFixture, prLinkLine, replyLines, toolLines } from '../scripts/fixture.mjs';
 
 const {
+  prTitle,
   dropTies,
   doneMarks,
   forGoodMarks,
@@ -257,6 +259,25 @@ test('three PRs the chat never touched, in one reply of Claude’s, are a listin
   assert.deepEqual(report.prs.map(pr => pr.url).sort(), [own, list[0], list[1]].sort(), 'two are a mention');
   notePrs(report, `${pull(24)} ${pull(25)} ${pull(26)}`, isoAt(13), 'user');
   assert.equal(report.prs.length, 6, 'and a list you paste is yours');
+});
+
+test('a chat with three PRs of its own keeps its own title', () => {
+  const stack = chat('stack');
+  const title = (url, text) => setPrInfo(url, 'open', text, undefined, Date.parse(isoAt(9)));
+
+  notePr(stack, pull(41), isoAt(9), null);
+  notePr(stack, pull(42), isoAt(10), null);
+  settleTies();
+  title(pull(41), 'The first layer');
+  title(pull(42), 'The second layer');
+  assert.equal(prTitle(stack), 'The first layer', 'two PRs: the first it opened names it');
+  notePr(stack, pull(43), isoAt(11), 'claude');
+  settleTies();
+  assert.equal(prTitle(stack), 'The first layer', 'one Claude only mentioned is none of its own');
+  notePr(stack, pull(44), isoAt(12), 'user');
+  settleTies();
+  assert.equal(prTitle(stack), null, 'a third of its own: the chat’s own title says what the work is');
+  assert.equal(summary(stack).prTitle, null);
 });
 
 test('from the transcripts: a home per PR in the summaries, and one made by hand', { timeout: 40_000 }, async () => {

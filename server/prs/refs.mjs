@@ -156,9 +156,22 @@ export function forgetRef(url) {
  * nothing, and the AI's title stands: the oldest PR still open did, so a chat whose PR merged took the title of any open
  * one it had brought up, and one that listed your open PRs the title of whichever came first. Titles arrive from `gh`
  * with the state, so this is null until that lands — for that PR, not the next. Nor a PR you named whose home is
- * another chat's work (2026-12-14, `pr.tie`: named, ties.mjs).
+ * another chat's work (2026-12-14, `pr.tie`: named, ties.mjs). And none past two of its own (OWN_TITLE): a chat that
+ * shipped a stack of fifteen was titled by the first, merged days before — its own title says what the work is.
  */
+const OWN_TITLE = 3;
+
 export function prTitle(session) {
+  const own = session.prs.filter(
+    pr =>
+      (pr.linked != null || pr.named != null || pr.tie === 'works') &&
+      pr.tie !== 'named' &&
+      shownPr(pr) &&
+      !pastRef(pr),
+  );
+
+  if (own.length >= OWN_TITLE) return null;
+
   const first = field =>
     session.prs.reduce(
       (best, pr) =>
