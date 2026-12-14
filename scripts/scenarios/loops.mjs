@@ -4,14 +4,13 @@
 // and asks you: a row among what wants you, its chat a card, the count in the title; every loop paused from Settings ›
 // Loops, the status bar's chip saying so and opening Loops, resumed from its head. Stills of each.
 import { spawn } from 'node:child_process';
-import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { makeFixture, replyLines, toolLines } from '../fixture.mjs';
-import { ROOT } from '../readme/board.mjs';
 
 export const meta = {
   server: true,
   fixture: 'auto',
-  env: { LOOP_BIN: join(ROOT, 'scripts', 'fakes', 'fakeloop.mjs'), LOOPS_TICK_MS: '400' },
+  env: { LOOP_BIN: fileURLToPath(new URL('../fakes/fakeloop.mjs', import.meta.url)), LOOPS_TICK_MS: '400' },
   prefs: { lanesShut: [] },
 };
 

@@ -6,8 +6,8 @@
 // what it remembers; a chat begun with "review" and a PR's link: the offer under its header, taken. Stills of each.
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { makeFixture } from '../fixture.mjs';
-import { ROOT } from '../readme/board.mjs';
 import { tmpDir } from '../../lib/testserver.mjs';
 
 const dir = tmpDir('peix-goal-scene-');
@@ -95,7 +95,7 @@ export const meta = {
   server: true,
   fixture: 'auto',
   env: {
-    LOOP_BIN: join(ROOT, 'scripts', 'fakes', 'fakeloop.mjs'),
+    LOOP_BIN: fileURLToPath(new URL('../fakes/fakeloop.mjs', import.meta.url)),
     FAKELOOP_PLAN: file('plan.json'),
     FAKEGH_PRS: file('prs.json'),
     FAKEGH_RUNS: file('runs.json'),
