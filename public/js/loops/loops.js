@@ -347,3 +347,10 @@ hear('chat:opened', id => {
 
   if (run?.waits) api('POST', `/api/loops/runs/${run.run}/seen`, { waits: false }).catch(() => {});
 });
+
+// the app's notification of a run with no chat of its own: Review opens it on its loop's page (`loop:<loop>:<run>`)
+window.peixLoop = hash => {
+  const [, loop, run] = String(hash).split(':');
+
+  if (loop) loopsAt(loop, run || null);
+};

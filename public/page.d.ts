@@ -88,6 +88,7 @@ interface Window {
   peixSnooze: (id: string) => void;
   peixAway: (away: boolean) => void;
   peixLunch: (act: string) => void;
+  peixLoop: (hash: string) => void; // a loop's run, from its banner (2026-12-14)
   peixKey: (code: string, mods?: string) => void;
   peixPane: (visible: boolean, left: number) => void;
   peixFill: (on: boolean, notch: Notch | null) => void;

@@ -171,7 +171,12 @@ function onAlert(alert) {
       title: alert.title || '',
       snippet: alert.snippet || '',
       sessionId: alert.sessionId || '',
-      hash: alert.kind === 'pr' && alert.url && alert.sessionId ? tvSoloHash(alert.sessionId, alert.url) : '',
+      hash:
+        alert.kind === 'pr' && alert.url && alert.sessionId
+          ? tvSoloHash(alert.sessionId, alert.url)
+          : alert.kind === 'loop' && !alert.sessionId
+            ? `loop:${alert.loop}:${alert.run}` // a loop's run with no chat (2026-12-14): Review opens it (peixLoop)
+            : '',
       serverNotify: !!state.serverNotify,
       quiet: !!alert.quiet,
       at: alert.ts || '', // a reply from its banner is for this turn alone (peixReply)
@@ -196,6 +201,7 @@ function onAlert(alert) {
       window.focus();
       if (alert.kind === 'pr' && alert.url && alert.sessionId) location.hash = tvSoloHash(alert.sessionId, alert.url);
       else if (alert.sessionId) openSession(alert.sessionId, { locate: true });
+      else if (alert.kind === 'loop') loopsAt(alert.loop, alert.run);
       notification.close();
     }; // a PR's: its timeline, at the move
   }

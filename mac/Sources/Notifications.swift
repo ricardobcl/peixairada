@@ -30,6 +30,11 @@ extension AppDelegate {
       UNNotificationCategory(identifier: "hour", actions: [hour, mute], intentIdentifiers: [], options: []),
       // lunch time (2026-10-18): the menus (the board in front, ⌥⌘M's chalkboard), Going, or the reminder again in 15
       // minutes — the server's In 15 min, so every page's sign agrees, and its alert comes back by itself
+      // a loop's run that waits on you (2026-12-14): Review — its chat, or its loop's page —, or the banner again in an hour
+      UNNotificationCategory(identifier: "loop", actions: [
+        UNNotificationAction(identifier: "loop-review", title: "Review", options: [.foreground]),
+        UNNotificationAction(identifier: "loop-later", title: "Later", options: []),
+      ], intentIdentifiers: [], options: []),
       UNNotificationCategory(identifier: "lunch", actions: [
         UNNotificationAction(identifier: "lunch-menus", title: "Menus", options: [.foreground]),
         UNNotificationAction(identifier: "lunch-going", title: "Going", options: []),
@@ -73,7 +78,7 @@ extension AppDelegate {
         content.sound = .default
         content.userInfo = ["sessionId": sessionId, "hash": hash, "kind": kind, "at": at]
         // a reply the page refused (`unsent`, 2026-11-27) takes the banner's place, with nothing to answer it with
-        content.categoryIdentifier = kind == "lunch" ? "lunch" : sessionId.isEmpty || kind == "unsent" ? "" : kind == "reply" || kind == "back" ? (drawer ? "reply-drawer" : "reply") : kind == "needs-input" ? "later" : "hour"
+        content.categoryIdentifier = kind == "lunch" ? "lunch" : kind == "loop" ? "loop" : sessionId.isEmpty || kind == "unsent" ? "" : kind == "reply" || kind == "back" ? (drawer ? "reply-drawer" : "reply") : kind == "needs-input" ? "later" : "hour"
         let req = UNNotificationRequest(identifier: kind == "lunch" ? "lunch" : sessionId.isEmpty ? UUID().uuidString : sessionId,
                                         content: content, trigger: nil)
         UNUserNotificationCenter.current().add(req) { [weak self] err in
@@ -110,6 +115,12 @@ extension AppDelegate {
       showWindow(nil); toBoard("window.peixLunch?.('menus')", completionHandler: nil)
     case _ where kind == "lunch":   // the banner itself: the menus
       showWindow(nil); toBoard("window.peixLunch?.('menus')", completionHandler: nil)
+    case "loop-later":   // a loop's run: the banner again in an hour
+      let again = UNNotificationRequest(identifier: UUID().uuidString, content: response.notification.request.content,
+                                        trigger: UNTimeIntervalNotificationTrigger(timeInterval: 60 * 60, repeats: false))
+      UNUserNotificationCenter.current().add(again) { err in logLine("notify: loop later \(err.map { "failed: \($0.localizedDescription)" } ?? "in an hour")") }
+    case _ where kind == "loop" && id.isEmpty:   // Review, or the banner: the run on its loop's page
+      showWindow(nil); toBoard("window.peixLoop?.(\(jsLit(hash)))", completionHandler: nil)
     case "reply" where !id.isEmpty:   // into the chat's Claude, by the page (peixReply): the drawer's socket is the page's to speak
       let text = (response as? UNTextInputNotificationResponse)?.userText ?? ""
       logLine("notify: reply to \(id.prefix(8)) (\(text.count) chars)")

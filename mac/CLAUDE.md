@@ -96,6 +96,8 @@ server/update.mjs, build.sh's `SOURCE`).
 * **A banner is the app's own or none** (2026-11-30; `notify`): the permission read as each alert comes
   (`getNotificationSettings` → `useUN`), so one given in System Settings needs no relaunch; refused, nothing is posted
   (logged `notify: none`). osascript's — Script Editor's icon and click — only for an app the system cannot post for.
+* **A loop's run that waits on you is a `loop` banner** (2026-12-14): Review opens its chat, or with none its loop's
+  page (`peixLoop`, its `hash` `loop:<loop>:<run>`); Later posts it again an hour on.
 * **The badge and the Dock**: the page's `{type: 'state'}` is their number; `refreshBadges` redraws only on a change
   (`badged`); a newly asking chat, the app behind, bounces the Dock once.
 * **The fish in the menu bar** (2026-11-01, round XIX; `drawFish`, `fishFace`): dim, nothing wants you (`appearsDisabled`);
