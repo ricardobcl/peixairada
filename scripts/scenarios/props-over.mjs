@@ -2,7 +2,8 @@
 // at the header's right end lays it over the chat's right side instead of doing nothing. What this checks: at 1100 px
 // the column is away and the switch unpressed; a press lays it over the chat — inside the chat's sheet, under the
 // header, at its right edge — pressed; a press in it (a value's menu) keeps it; a press elsewhere puts it away; the
-// window grown wide again it is the column beside the chat, as its pref says, and nothing lies over anything.
+// window grown wide again it is the column beside the chat, as its pref says, and nothing lies over anything. ⌥⌘F is
+// the switch's press (2026-12-14), wide and narrow.
 export const meta = { server: true, fixture: 'auto' };
 
 export default async function (ctx) {
@@ -90,6 +91,19 @@ export default async function (ctx) {
     ['true', true, false],
     `wide again: the column beside the chat, nothing over it: ${JSON.stringify(out.wide)}`,
   );
+
+  // ⌥⌘F: the switch's press, from anywhere
+  await ctx.key('KeyF');
+  await ctx.settle();
+  ctx.assert.deepEqual((await read()).pressed, 'false', '⌥⌘F puts the column away');
+  ctx.assert.equal(await ctx.evaluate(`peix.prefs().gProps`), false, '…and says so in the pref');
+  await ctx.key('KeyF');
+  await ctx.settle();
+  ctx.assert.deepEqual((await read()).shown, true, 'and again brings it back');
+  await size(1100);
+  await ctx.key('KeyF');
+  await ctx.settle();
+  ctx.assert.equal((await read()).over, true, 'narrow, over the chat');
 
   return out;
 }

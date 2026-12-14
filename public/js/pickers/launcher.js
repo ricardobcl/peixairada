@@ -103,6 +103,9 @@ const actionRows = () => {
         ]
       : []),
     { name: prefs.listHidden ? 'Show the chat list' : 'Hide the chat list', hint: '⌥⌘B', fn: toggleList },
+    ...(session && !prefs.space
+      ? [{ name: propsShown() ? 'Hide the properties' : 'Show the properties', hint: '⌥⌘F', fn: hotProps }]
+      : []),
     ...(usage.off
       ? []
       : [
@@ -659,6 +662,7 @@ const KEYS = [
   ['⌘0', 'Layout', 'only this half — the other closes', 'with one half, the chat\'s size back to normal', ['cmd:Digit0']],
   ['⇧⌘⏎', 'Layout', 'the half or tile the keys are in fills the column, and back', 'as iTerm\'s Maximize Active Pane: the rest kept behind it, the list where it is · again, all back · in a drawer it is never a ⏎ · a text box keeps it, as does VS Code Web', ['cmdshift:Enter']],
   ['⌥⌘B', 'Layout', 'hide the chat list, and show it again', 'the chat takes the whole width · the rail\'s list switch too', ['alt:KeyB']],
+  ['⌥⌘F', 'Layout', 'the open chat\'s properties, shown or hidden', 'the switch at the header\'s right end too, over the column · in a window too narrow for it, laid over the chat till a click elsewhere', ['alt:KeyF']],
   ['⌃⌘F', 'Layout', 'full screen, in the app — up to the notch, or in a Space of its own', 'Settings › General picks which · the green button too · up to the notch, ⌥-click zooms, and the lights come down with the menu bar after a hold at the top edge · remembered across launches', []],
   ['⌥⌘R', 'Look', 'reload the board', 'the chat you are on kept · ⇧⌘R restarts the server too, in the app · ⌘R is the page\'s in the pane', ['alt:KeyR']],
   ['⌘,', 'Look', 'the settings', 'the chat header\'s ··· has them too', ['cmd:Comma']],
@@ -780,6 +784,7 @@ const HOTKEYS = {
   KeyK: () => pickOpen('chat'),
   KeyN: () => pickOpen('new'),
   KeyB: toggleList,
+  KeyF: hotProps,
   KeyL: () => pickOpen('launch'),
   KeyD: hotDiffKey,
   KeyX: spToggle,

@@ -250,7 +250,7 @@ the repo.
 ## Standing decisions
 
 - (2026-12-14) Fixed controls stand in the chat header's row, alike in every state: ✓ Done (*Bring back* when done,
-  greyed at work; no key), ···, and last the properties' switch over their column (in a narrow window, it lays
+  greyed at work; no key), ···, and last the properties' switch (⌥⌘F) over their column (in a narrow window, it lays
   them over the chat). This reverses 2026-09-24 (all under ···).
 - (2026-12-14) Space is experimental and says so: its switch is on the rail, over the list's, marked by a flask and in
   its name; Settings › Space's switch and ⌥⌘X stay.

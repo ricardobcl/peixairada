@@ -60,7 +60,7 @@ const PROPS_GLYPH =
 const propsCtl = () =>
   prefs.space
     ? ''
-    : `<button type="button" class="hctl hprops${propsShown() ? ' on' : ''}" id="propsBtn" aria-pressed="${propsShown()}" aria-label="The properties" title="The open chat’s properties — show or hide them${propsRoom() ? '' : ' · over the chat, the window being narrow'}">${PROPS_GLYPH}</button>`;
+    : `<button type="button" class="hctl hprops${propsShown() ? ' on' : ''}" id="propsBtn" aria-pressed="${propsShown()}" aria-label="The properties" title="The open chat’s properties — show or hide them${propsRoom() ? '' : ', over the chat: the window is narrow'} · ⌥⌘F">${PROPS_GLYPH}</button>`;
 
 /** The switch as the column stands: its draw asks, and a header drawn before it changed is drawn again. */
 function propsSync(session) {
@@ -83,6 +83,14 @@ function propsPlace(props) {
   props.style.setProperty('--pv-top', `${Math.round(head.bottom)}px`);
   props.style.setProperty('--pv-right', `${Math.round(innerWidth - chat.right)}px`);
   props.style.setProperty('--pv-bottom', `${Math.round(innerHeight - bottom)}px`);
+}
+
+/** ⌥⌘F (2026-12-14): the switch's press, from anywhere. */
+function hotProps() {
+  if (!openChat()) return noChat();
+  if (prefs.space) return note($('#shead'), 'Space has no properties');
+  propsToggle();
+  return true;
 }
 
 function propsToggle() {

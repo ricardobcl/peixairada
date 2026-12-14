@@ -291,8 +291,8 @@ board's state folder.
   behind the turn. Status, Pin, Project, Folder, Branch and Runs are menus: done, snooze, mute; pin, unpin or move it
   among the pinned; this project alone or every one, pin the project, another; the folder in your editor, a zsh there,
   its path copied; the branch's changes, its name copied; the drawer, a take-over or a resume (⌥⌘C). The switch at
-  the right end of the chat's header, over the column, puts it away and brings it back; in a window too narrow for
-  the column it lays it over the chat's right side, till a click elsewhere.
+  the right end of the chat's header, over the column, puts it away and brings it back (⌥⌘F); in a window too narrow
+  for the column it lays it over the chat's right side, till a click elsewhere.
 
 ## Make it yours
 
@@ -389,6 +389,7 @@ in, so a story reaches it through the Slack channel, as a colleague's screenshot
 | ⌘2 · ⌘0 | split · close the other half |
 | ⇧⌘⏎ | the half or tile you are in fills the column, and back |
 | ⌥⌘B | hide the chat list, and show it again (the rail's list switch too) |
+| ⌥⌘F | the open chat's properties, shown or hidden (the switch at the header's right end too); in a narrow window, over the chat |
 | ⌥⌘L | the launcher: chats, projects, skills, PRs, tickets, actions, switches |
 | ⌥⌘D · ⌥⌘J | this chat's changes · its timeline, the chat and its PRs in one order: a lane per stack or loose PR, a chip per PR with its step (the ones with nothing to do folded into one, a menu of links), and at its foot what is needed now, a line a step |
 | ⌥⌘0 | home: what wants you, and why |
