@@ -2,7 +2,7 @@
 // outer quarter the edge says "Split right" (left, above, below) and a drop there is a pane of its own — a quick pass
 // over an edge splits nothing —; over another pane it says "Move here" at once, and a drop moves it there. In the app a
 // target whose body a web page covers says it on its strip (the bridge faked here). The targets wear the chat's colour,
-// never the accent. A strip's grip lifts its whole pane, no keys held.
+// never the accent. A strip's grip lifts its whole pane, no keys held. Settings › Terminal turns edge drops off.
 export const meta = { server: true, fixture: 'auto' };
 
 export default async function (ctx) {
@@ -172,6 +172,20 @@ export default async function (ctx) {
     'one over the other',
   );
 
+  // Settings › Terminal turns edge drops off: held at an edge, a tab says nothing there, and a drop only moves it
+  await ctx.evaluate(`document.querySelector('#edgeDrops').click()`);
+  ctx.assert.equal(await ctx.peix('prefs().edgeDrops'), false, 'the switch off');
+
+  const edge = await ctx.evaluate(
+    `(r => ({ x: Math.round(r.right - 20), y: Math.round(r.top + r.height / 2) }))(document.querySelector('#gbody').getBoundingClientRect())`,
+  );
+
+  await carry('#ptabsB .ptab[data-tab="timeline"]', edge);
+  await ctx.sleep(600);
+  ctx.assert.equal(await zone(), null, 'off: no edge, however long it is held');
+  await mouse('mouseReleased', edge, 0);
+  await ctx.waitFor(`window.peix.state().strips[0]?.includes('timeline')`, { what: 'moved, not split' });
+  ctx.assert.equal(JSON.stringify(await ctx.peix('state().tiles')).match(/"g"/g).length, 2, 'still two panes');
   out.tint = await tint();
   return out;
 }

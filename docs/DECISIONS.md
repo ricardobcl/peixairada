@@ -253,9 +253,9 @@ the repo.
   pane, the layout (a picture of each), ✓ Done (*Bring back* when done, greyed at work; no key), ···, and the
   properties' switch (⌥⌘F; over the chat when narrow). ··· holds the rest in three groups, its toggles verbs; the
   settings are the rail's. This reverses 2026-09-24.
-- (2026-12-14) A piece of the chat column is a pane, however many; split makes one, side by side or stacked. Tile is
-  Auto-tiling's word alone, zoom text size's: a pane fills the column (a tab's key again, ⇧⌘⏎, its strip's button).
-  A closed zsh can come back for 10 s; the server holds its end.
+- (2026-12-14) A piece of the chat column is a pane, however many; split makes one, side by side or stacked, and each
+  has its strip (since 12-10). Tile is Auto-tiling's word alone, zoom text size's: a pane fills the column. A closed zsh
+  can come back for 10 s (the server holds its end); a tab's edge drop splits only after a hold, and can be turned off.
 - (2026-12-14) Space is experimental and says so: its switch is on the rail, over the list's, marked by a flask and in
   its name; Settings › Space's switch and ⌥⌘X stay.
 - (2026-12-14) The people on the chats' PRs are faces in the status bar (gone for a day, with what the rail and the
@@ -340,7 +340,6 @@ the repo.
 - (2026-12-12) A tick that can be taken back holds its side effects on the server until the hold ends.
 - (2026-12-12) Every `title` is said in the board's own box, not the system's tooltip.
 - (2026-12-12) The rail's fish is About and the link.
-- (2026-12-10) Split, every pane shows its tab strip, one tab or many: its handle, and what it holds.
 - (2026-12-10) A chat folded into another, or merged into a new one, is done for good, its PRs forgotten: its work goes
   on in the other, and a move on one of them brought the old chat back. A merged chat at work stays as it is.
 - (2026-12-10) ⌘D / ⇧⌘D split as in iTerm whatever Auto-tiling says, and from then on the chat's ⌥⌘ arrows walk its

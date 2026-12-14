@@ -1362,6 +1362,8 @@ const tabActions = (session, of) =>
   const EDGE = 0.25;
 
   const edgeAt = (clientX, clientY) => {
+    if (prefs.edgeDrops === false) return null; // turned off in Settings › Terminal: a drop moves a tab, never splits
+
     const el = document.elementFromPoint(clientX, clientY);
     const grp = el?.closest('.grp');
 

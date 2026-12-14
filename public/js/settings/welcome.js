@@ -146,6 +146,12 @@ const optMetaSay = () => {
 $('#optMeta').checked = prefs.optMeta !== false;
 optMetaSay();
 $('#autoTile').checked = !!prefs.autoTile;
+$('#edgeDrops').checked = prefs.edgeDrops !== false;
+
+$('#edgeDrops').addEventListener('change', event => {
+  prefs.edgeDrops = event.target.checked;
+  savePrefs();
+}); // off, a dragged tab moves between panes only
 
 $('#autoTile').addEventListener('change', event => {
   prefs.autoTile = event.target.checked;

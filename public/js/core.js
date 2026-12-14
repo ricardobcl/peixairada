@@ -250,6 +250,7 @@ const prefs = {
   skinTone: 0, // the one skin tone its emoji wear, 0 none to 5 (2026-12-11)
   prAgent: null,
   autoTile: false,
+  edgeDrops: true, // a tab held at a pane's edge splits it there (2026-12-14; Settings › Terminal)
   mornings: 9,
   focusSince: 0,
   usageView: {}, // a usage graph's view per window kind (2026-12-02): { span: 'far' | 'whole', fit: true | false }
