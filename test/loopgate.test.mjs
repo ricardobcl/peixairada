@@ -5,10 +5,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
-import { readFileSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpDir } from '../lib/testserver.mjs';
 import { bashWhy, ghWhy, gitParts, isTheCall, judged, pushWhy, readsOnly, toolWhy } from '../lib/loopgate/rules.mjs';
+import { realBin } from '../server/bins.mjs';
 
 const GATE = join(import.meta.dirname, '..', 'lib', 'loopgate');
 const b64 = may => Buffer.from(JSON.stringify(may)).toString('base64');
@@ -346,4 +347,87 @@ test('bin/git and bin/gh, end to end: a push goes where the loop may push, a con
   assert.equal(merge.status, 1);
   assert.match(merge.stderr, /the board does what you approve/);
   assert.equal(readFileSync(said, 'utf8'), '/real/gh pr view 1\n');
+});
+
+test('a shim that looks gh or git up on the PATH again never finds the round’s own: no chain of them', () => {
+  const root = tmpDir('peix-gate-shim-');
+  const shims = join(root, 'shims');
+  const real = join(root, 'real');
+  const starts = join(root, 'starts');
+
+  mkdirSync(shims);
+  mkdirSync(real);
+
+  // what mise's shim does for a tool it has but does not use here: the next of that name on the PATH
+  for (const name of ['gh', 'git']) {
+    writeFileSync(join(shims, name), `#!/bin/sh\nexec ${name} "$@"\n`, { mode: 0o755 });
+    writeFileSync(join(real, name), `#!/bin/sh\necho "real ${name} $*"\n`, { mode: 0o755 });
+  }
+
+  // every start of the round's gh or git counted, and the fifth stopped: a chain is a failure here, not a fork bomb
+  const node = join(root, 'node');
+
+  writeFileSync(
+    node,
+    `#!/bin/sh\necho x >> '${starts}'\n[ "$(wc -l < '${starts}')" -gt 4 ] && exit 99\nexec '${process.execPath}' "$@"\n`,
+    { mode: 0o755 },
+  );
+
+  const run = (name, args, bin) => {
+    writeFileSync(starts, '');
+
+    const res = spawnSync(join(GATE, 'bin', name), args, {
+      encoding: 'utf8',
+      timeout: 20_000,
+      env: {
+        PATH: `${join(GATE, 'bin')}:${real}:/usr/bin:/bin`,
+        PEIX_NODE: node,
+        [name === 'gh' ? 'PEIX_GH' : 'PEIX_GIT']: bin,
+      },
+    });
+
+    return { ...res, starts: readFileSync(starts, 'utf8').split('\n').filter(Boolean).length };
+  };
+
+  /** @type {[string, string[]][]} */
+  const calls = [
+    ['gh', ['pr', 'view', '12']],
+    ['git', ['status']],
+  ];
+
+  for (const [name, args] of calls) {
+    const through = run(name, args, join(shims, name));
+
+    assert.equal(through.stdout, `real ${name} ${args.join(' ')}\n`, through.stderr);
+    assert.equal(through.starts, 1, 'the shim found the real one');
+
+    const itself = run(name, args, join(GATE, 'bin', name));
+
+    assert.equal(itself.status, 1);
+    assert.match(itself.stderr, /run again from under the real one/);
+    assert.equal(itself.starts, 2, 'once, and refused at once');
+  }
+});
+
+test('a round runs the real gh and git, past mise’s and asdf’s shims and its own', () => {
+  const root = tmpDir('peix-gate-bins-');
+  const [mise, asdf, own, brew] = ['mise', 'asdf/shims', 'lib/loopgate/bin', 'brew'].map(dir => join(root, dir));
+  const had = process.env.GH_BIN;
+
+  for (const dir of [mise, asdf, own, brew]) mkdirSync(dir, { recursive: true });
+  writeFileSync(join(root, 'mise-bin'), '#!/bin/sh\n', { mode: 0o755 });
+  symlinkSync(join(root, 'mise-bin'), join(mise, 'gh'));
+  writeFileSync(join(asdf, 'gh'), '#!/bin/sh\n', { mode: 0o755 });
+  writeFileSync(join(own, 'gh'), '#!/bin/sh\n', { mode: 0o755 });
+  writeFileSync(join(brew, 'gh'), '#!/bin/sh\n', { mode: 0o755 });
+
+  try {
+    process.env.GH_BIN = join(own, 'gh');
+    assert.equal(realBin('gh', [mise, asdf, own, brew].join(':')), join(brew, 'gh'));
+    delete process.env.GH_BIN;
+    assert.equal(realBin('gh', [mise, asdf].join(':'))?.startsWith(root), false, 'none of those');
+  } finally {
+    if (had === undefined) delete process.env.GH_BIN;
+    else process.env.GH_BIN = had;
+  }
 });

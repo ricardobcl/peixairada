@@ -1,6 +1,6 @@
 // The CLIs the server runs, found on a bare PATH too (findBin): git, gh, claude, code, …
-import { accessSync, constants as fsc, statSync } from 'node:fs';
-import { join } from 'node:path';
+import { accessSync, constants as fsc, realpathSync, statSync } from 'node:fs';
+import { basename, join } from 'node:path';
 import { homedir } from 'node:os';
 
 // launchd and the Mac app hand the server almost no PATH, so the CLIs we shell out to are resolved
@@ -77,6 +77,35 @@ export function findBin(name, missingNote) {
   if (!path && !hit) console.error(`[peixairada] ${name} not found — ${missingNote}`);
   binCache.set(name, { path, at: Date.now() });
   return path;
+}
+
+/** A shim, by its real path: another program (mise's shims are links to mise), a `shims` folder's (asdf's are scripts),
+ *  or a loop round's own gh and git. Run in a round's place, it found the round's gh on the PATH and ran it again. */
+const isShim = file => {
+  try {
+    const real = realpathSync(file);
+
+    return basename(real) !== basename(file) || [file, real].some(one => /\/shims\/|\/lib\/loopgate\//.test(one));
+  } catch {
+    return true; // gone since canRun saw it
+  }
+};
+
+/** The program itself, past every shim (2026-12-15): what a loop's round runs for the real gh and git. Asked anew each
+ *  time, no cache: a round begins seldom. */
+export function realBin(name, path = process.env.PATH || '') {
+  const env = process.env[`${name.toUpperCase()}_BIN`];
+
+  return (
+    [
+      ...(env ? [env] : []),
+      ...path
+        .split(':')
+        .filter(Boolean)
+        .map(dir => join(dir, name)),
+      ...(BIN_FALLBACKS[name] || []),
+    ].find(file => canRun(file) && !isShim(file)) || null
+  );
 }
 
 // Declarations, not arrows: the PR-status code above calls ghBin().

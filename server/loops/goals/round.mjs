@@ -7,7 +7,7 @@
 import { spawn } from 'node:child_process';
 import { closeSync, mkdirSync, openSync, readFileSync, readSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { claudeBin, findBin, ghBin } from '../../bins.mjs';
+import { claudeBin, realBin } from '../../bins.mjs';
 import { ROOT } from '../../env.mjs';
 import { privateDir } from '../../key.mjs';
 import { pidAlive, procStarts } from '../../registry.mjs';
@@ -87,8 +87,8 @@ export function roundEnv(may, runId) {
 
   Object.assign(env, {
     PEIX_NODE: process.execPath,
-    PEIX_GH: ghBin() || '',
-    PEIX_GIT: findBin('git', 'a loop’s round has no git') || '/usr/bin/git',
+    PEIX_GH: realBin('gh') || '', // none, and the round's gh says gh is not installed
+    PEIX_GIT: realBin('git') || '/usr/bin/git',
     PEIX_GH_DIR: env.GH_CONFIG_DIR || '',
     PEIX_GH_TOKEN: env.GH_TOKEN || env.GITHUB_TOKEN || '',
     PEIX_MAY: base64(may),
