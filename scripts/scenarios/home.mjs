@@ -4,7 +4,9 @@
 // each chat that does and for each at work, and the day in a sentence (one question, the longest wait its chat's); a
 // row keeps its node through a redraw and opens its chat, and ⌥⌘0 comes back home from it; back after the window was
 // away, the first line says what came meanwhile, and a click puts it away; and the sea rests after a minute alone
-// (2026-10-15), until the pointer moves.
+// (2026-10-15), until the pointer moves. The sea's light is the hour's where the time zone's city is (2026-12-15):
+// noon is day, each hour of today drawn and shot, and a scene set while home shows gives way only as the page comes
+// back.
 import { spawn } from 'node:child_process';
 import { makeFixture, replyLines, toolLines } from '../fixture.mjs';
 
@@ -127,6 +129,50 @@ export default async function (ctx) {
     await ctx.settle();
     await ctx.shot('home');
 
+    // the hour's light: a scenario's clock reads noon, so the sun is high wherever its zone is
+    ctx.assert.equal(await ctx.evaluate('window.peix.sea().scene'), 'day');
+
+    const when = (at, place = '') => ctx.evaluate(`window.peix.seaWhen(${at}${place})`);
+    const lisbon = ', 38.7, -9.1'; // 15 December 2026 there: sunrise 07:48, sunset 17:15
+
+    for (const [hour, name] of [
+      ['07:00', 'night'],
+      ['07:30', 'dawn'],
+      ['12:30', 'day'],
+      ['17:30', 'dusk'],
+      ['22:00', 'night'],
+    ]) {
+      ctx.assert.equal((await when(Date.parse(`2026-12-15T${hour}:00Z`), lisbon)).name, name, `${hour} in Lisbon`);
+    }
+
+    // the moon's age: full on 23 April 2024 at 23:49, new at the eclipse of 8 April 2024, 18:21 (night in Tokyo)
+    ctx.assert.ok(Math.abs((await when(Date.UTC(2024, 3, 23, 23, 49), lisbon)).phase - 0.5) < 0.02, 'full');
+    const dark = (await when(Date.UTC(2024, 3, 8, 18, 21), ', 35.7, 139.7')).phase;
+
+    ctx.assert.ok(Math.min(dark, 1 - dark) < 0.02, `new: ${dark}`);
+
+    // each hour of today here, drawn as home would take it, its words said to a screen reader
+    out.hours = await ctx.evaluate(`(() => {
+      const day = new Date().setHours(0, 0, 0, 0);
+      const first = {};
+      for (let minute = 0; minute < 1440; minute += 5) first[window.peix.seaWhen(day + minute * 60_000).name] ??= day + minute * 60_000;
+      return first;
+    })()`);
+
+    ctx.assert.deepEqual(Object.keys(out.hours).sort(), ['dawn', 'day', 'dusk', 'night']);
+
+    for (const name of ['dawn', 'dusk', 'night']) {
+      ctx.assert.match(await ctx.evaluate(`window.peix.seaAt(${out.hours[name] + 600_000})`), new RegExp(`^${name}`));
+      ctx.assert.match(await ctx.evaluate(`document.querySelector('#home .hsea').ariaLabel`), /^An ASCII .*: a boat/);
+      await ctx.settle();
+      await ctx.shot(`sea-${name}`);
+    }
+
+    // never under your eyes: home drawn again (⌥⌘0 on it) keeps the night it shows
+    await ctx.key('Digit0');
+    await ctx.settle();
+    ctx.assert.match(await ctx.evaluate('window.peix.sea().scene'), /^night/, 'home redrawn, the night stays');
+
     // the home is drawn again as the board moves, but what is clicked keeps its node (2026-10-14): a row pressed
     // through a redraw still opens its chat
     out.nodes = await ctx.evaluate(
@@ -161,8 +207,11 @@ export default async function (ctx) {
       what: 'home after the press',
     });
 
-    // back after three quarters of an hour away: what landed meanwhile is said first, and a click puts it away
+    // back after three quarters of an hour away: what landed meanwhile is said first, and a click puts it away; the
+    // sea takes the hour's light as it comes back
+    await ctx.evaluate(`window.peix.seaAt(${out.hours.night + 600_000})`);
     await ctx.evaluate(`(window.peixFront(false, Date.now() - 45 * 60_000), window.peixFront(true))`);
+    ctx.assert.equal(await ctx.evaluate('window.peix.sea().scene'), 'day', 'the page back, the hour now');
     await ctx.waitFor(`document.querySelector('#home .hout')`, { what: 'while you were out' });
     out.out = await ctx.evaluate(`document.querySelector('#home .hout').textContent`);
     ctx.assert.match(out.out, /While you were out.*\d+ repl(y|ies) landed/);

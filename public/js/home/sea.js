@@ -14,6 +14,9 @@ const sea = {
   rested: false,
   board: null,
   still: null,
+  key: '', // the scene's: its look, and at night the moon's age
+  night: false,
+  alpha: null,
 };
 
 const SEA_W = 200;
@@ -25,7 +28,12 @@ const SEA_TOP = 38;
 const SEA_ROWS = 40;
 const SEA_BOATS = 6;
 const SEA_BUOYS = 5;
-const SEA_BUOY = '#ff5a4f'; // a question's buoy: a colour of its own past the picture's palette, which never picks it
+// the board's own lights, inks past the picture's, which never picks them: a question's buoy; at night a boat's
+// masthead light and its glow on the water, the fish's spray, the lighthouse's beam
+const SEA_LAMPS = { buoy: '#ff5a4f', lantern: '#ffd27e', lanternDim: '#b8873e', spray: '#86f0d2', beam: '#fff2c8' };
+const seaLamp = name => sea.s.look.palette.length + Object.keys(SEA_LAMPS).indexOf(name);
+// the lighthouse on the point at night: its lamp's cell, the tower under it to the headland
+const SEA_LAMP_AT = [47, 46];
 
 // a boat, a chat at work: hull, mast and two sails, dark against the glow
 const BOAT = ['...#...', '...##..', '..###..', '..####.', '.#####.', '...#...', '######.', '.####..'];
@@ -87,7 +95,7 @@ function seaFish(lvl, col, progress, lp) {
   ]) {
     if (splash < 0 || splash > 1) continue;
 
-    for (let drop = 0; drop < 9; drop++) {
+    for (let drop = 0; drop < (lp.glow ? 14 : 9); drop++) {
       const sx = Math.round(xe + (((drop * 37) % 9) - 4) * (0.6 + splash));
       const sy = Math.round(lp.y0 - 1 - ((drop * 53) % 5) * Math.sin(splash * Math.PI));
 
@@ -96,14 +104,31 @@ function seaFish(lvl, col, progress, lp) {
         col[sy * SEA_W + sx] = lp.foam;
       }
     }
+
+    // at night the water lights where it broke, a ring going out
+    for (let cell = -6; lp.glow && cell <= 6; cell++) {
+      const sx = Math.round(xe) + cell;
+
+      if (sx >= 0 && sx < SEA_W && sea.s.hash(cell + 7, Math.floor(splash * 12)) < 0.5 * (1 - splash)) {
+        lvl[(lp.y0 + 1) * SEA_W + sx] = 1;
+        col[(lp.y0 + 1) * SEA_W + sx] = lp.foam;
+      }
+    }
   }
 }
 
 /** The board on the sea (2026-12-12): a boat per chat at work, left of the sun, and a buoy per question right of it,
- *  its light blinking. `sea.board` is home's word (drawHome). */
+ *  its light blinking. `sea.board` is home's word (drawHome). At night a dark boat is lost on a dark sea, so each
+ *  shows its masthead light and that light broken on the water under it, and a buoy's light, when on, a red streak. */
 function seaBoard(lvl, col, seconds) {
   const { boats = 0, buoys = 0 } = sea.board || {};
   const dark = sea.s.nearest(0.035, 0.025, 0.08);
+  const { hash } = sea.s;
+
+  const put = (cell, level, ink) => {
+    lvl[cell] = level;
+    col[cell] = ink;
+  };
 
   for (let boat = 0; boat < Math.min(boats, SEA_BOATS); boat++) {
     const left = 64 + boat * 10; // between the headland and the sun's glitter
@@ -111,11 +136,22 @@ function seaBoard(lvl, col, seconds) {
 
     BOAT.forEach((line, row) => {
       for (let cell = 0; cell < line.length; cell++) {
-        if (line[cell] !== '#') continue;
-        lvl[(top + row) * SEA_W + left + cell] = 3;
-        col[(top + row) * SEA_W + left + cell] = dark;
+        if (line[cell] === '#') put((top + row) * SEA_W + left + cell, 3, dark);
       }
     });
+
+    if (!sea.night) continue;
+    put((top - 1) * SEA_W + left + 3, 3, seaLamp('lantern'));
+    put((top - 1) * SEA_W + left + 2, 1, seaLamp('lanternDim'));
+    put((top - 1) * SEA_W + left + 4, 1, seaLamp('lanternDim'));
+
+    for (let down = 9; down < 16; down++) {
+      const wobble = Math.round(Math.sin(seconds * 2.3 + down * 1.7 + boat) * 0.8);
+
+      if (hash(down + boat * 31, Math.floor(seconds * 6)) < 0.75 - down * 0.035) {
+        put((top + down) * SEA_W + left + 3 + wobble, down < 11 ? 2 : 1, seaLamp(down < 12 ? 'lantern' : 'lanternDim'));
+      }
+    }
   }
 
   for (let buoy = 0; buoy < Math.min(buoys, SEA_BUOYS); buoy++) {
@@ -132,8 +168,80 @@ function seaBoard(lvl, col, seconds) {
       [at + 2 * SEA_W, 2],
       [at + 2 * SEA_W + 1, 2],
     ]) {
-      lvl[cell] = level;
-      col[cell] = SEA_PALETTE.length;
+      put(cell, level, seaLamp('buoy'));
+    }
+
+    for (let down = 3; sea.night && lit && down < 9; down++) {
+      const wobble = Math.round(Math.sin(seconds * 3 + down * 1.3 + buoy) * 0.7);
+
+      if (hash(down + buoy * 17, Math.floor(seconds * 6)) < 0.85 - down * 0.08) {
+        put(at + down * SEA_W + wobble, 1, seaLamp('buoy'));
+      }
+    }
+  }
+}
+
+/** The lighthouse on the point, at night: its beam sweeps the sky, turning faster and reaching further while a
+ *  question waits. */
+function seaLighthouse(lvl, col, seconds) {
+  const [lampX, lampY] = SEA_LAMP_AT;
+  const { hash, nearest } = sea.s;
+  const tower = nearest(0.5, 0.52, 0.6);
+  const band = nearest(0.42, 0.12, 0.12);
+  const beam = seaLamp('beam');
+  const asking = (sea.board?.buoys || 0) > 0;
+
+  const put = (cell, level, ink) => {
+    lvl[cell] = level;
+    col[cell] = ink;
+  };
+
+  for (let row = lampY + 1; row <= 53; row++) {
+    put(row * SEA_W + lampX, 3, row % 3 === 0 ? band : tower);
+    put(row * SEA_W + lampX + 1, row >= 51 ? 3 : 2, row % 3 === 0 ? band : tower);
+  }
+
+  const turn = seconds * (asking ? 0.9 : 0.45);
+  const toward = Math.cos(turn);
+  const side = Math.sin(turn);
+  // the lamp flashes as the beam faces us
+  const flash = Math.max(0, toward) ** 6;
+
+  put(lampY * SEA_W + lampX, 3, beam);
+  put(lampY * SEA_W + lampX + 1, flash > 0.3 ? 3 : 2, beam);
+
+  for (const [dx, dy] of flash > 0.5
+    ? [
+        [-1, 0],
+        [2, 0],
+        [0, -1],
+        [1, -1],
+      ]
+    : []) {
+    put((lampY + dy) * SEA_W + lampX + dx, 1, beam);
+  }
+
+  // the beam across the sky, fainter as it turns away
+  const reach = 110 * Math.abs(side) * (asking ? 1 : 0.6);
+  const strength = (0.35 + 0.65 * Math.max(0, toward)) * (asking ? 1 : 0.55);
+  const way = side >= 0 ? 1 : -1;
+
+  for (let step = 3; step < reach; step++) {
+    const column = lampX + way * step;
+
+    if (column < 0 || column >= SEA_W) break;
+
+    const spread = 0.4 + step * 0.045;
+    const middle = lampY - step * 0.06;
+
+    for (let row = Math.max(SEA_TOP, Math.floor(middle - spread)); row <= Math.ceil(middle + spread); row++) {
+      const cell = row * SEA_W + column;
+
+      if (row >= SEA_HZ || lvl[cell] >= 3) continue;
+
+      const lift = (1 - step / reach) * (1 - Math.abs(row + 0.5 - middle) / (spread + 0.5)) * strength;
+
+      if (hash(cell, Math.floor(seconds * 8)) < lift * 0.9) put(cell, Math.min(3, lvl[cell] + 1), beam);
     }
   }
 }
@@ -154,17 +262,20 @@ function seaLeap(now) {
   sea.leap = {
     at: now,
     dir,
-    x0: 134 - dir * 22 + Math.round((Math.random() - 0.5) * 20),
+    x0: sea.s.look.at[0] - dir * 22 + Math.round((Math.random() - 0.5) * 20), // out of the light's path
     y0: SEA_HZ + 12 + Math.round(Math.random() * 6),
     dark: sea.s.nearest(0.035, 0.025, 0.08),
     eye: sea.s.nearest(1, 0.85, 0.6),
-    foam: sea.s.nearest(1, 0.87, 0.75),
+    foam: sea.night ? seaLamp('spray') : sea.s.nearest(1, 0.87, 0.75),
+    glow: sea.night,
   };
 
   sea.next = now + LEAP_MS + 16_000 + Math.random() * 24_000;
 }
 
 function seaPaint(seconds, now) {
+  if (!sea.lut) seaInks();
+
   const { s: scene, img, lut, masks, cell } = sea;
   const d32 = new Uint32Array(img.data.buffer);
   const n2 = cell * cell;
@@ -179,6 +290,7 @@ function seaPaint(seconds, now) {
     else seaFish(scene.lvl, scene.col, Math.min(1, progress), sea.leap);
   }
 
+  if (sea.night) seaLighthouse(scene.lvl, scene.col, seconds);
   seaBoard(scene.lvl, scene.col, seconds);
   d32.fill(0); // no ground of its own: the page's shows between the dots
 
@@ -201,6 +313,57 @@ function seaPaint(seconds, now) {
   sea.frames = (sea.frames || 0) + 1;
 }
 
+/** The hour's scene (2026-12-15), picked only as home comes up, never under your eyes: a home drawn anew, or the page
+ *  shown again (seaBack). Whether it changed. `at` is the harness's clock. */
+function seaHour(at = Date.now()) {
+  const { name, phase } = seaWhen(at);
+  const key = name === 'night' ? `night ${phase.toFixed(2)}` : name;
+
+  sea.cv?.setAttribute('aria-label', `${SEA_SAYS[name]}: a boat for each chat at work, a buoy for each question`);
+  if (sea.s && sea.key === key) return false;
+  sea.key = key;
+  sea.night = name === 'night';
+  sea.s = makeSea({ ...SEA_LOOKS[name], phase });
+  sea.lut = null; // its inks
+  sea.leap = null; // the fish's were the last scene's
+  return true;
+}
+
+/** The page shown again: home's sea takes the hour's scene before it is seen. */
+function seaBack(at) {
+  if (!sea.img || !sea.cv?.isConnected || state.current || !seaHour(at)) return;
+  if (!sea.raf) seaPaint(sea.still ?? (performance.now() - sea.t0) / 1000, performance.now());
+}
+
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible') seaBack();
+});
+
+// each ink at each dot size, as the pixels it covers: the scene's palette, then the board's lamps
+function seaInks() {
+  const { alpha, cell } = sea;
+  const hexRgb = hex => [1, 3, 5].map(offset => parseInt(hex.slice(offset, offset + 2), 16));
+  /** @param {number[]} rgb red, green, blue @param {number} cover how much of the dot it covers, its alpha */
+  const pack = ([red, g2, blue], cover) => ((Math.round(cover * 255) << 24) | (blue << 16) | (g2 << 8) | red) >>> 0;
+  const n2 = cell * cell;
+  const inks = [...sea.s.look.palette, ...Object.values(SEA_LAMPS)];
+  const px = new Uint32Array(inks.length * 3 * n2);
+
+  inks.forEach((color, ci) => {
+    const rgb = hexRgb(color);
+
+    for (let level = 0; level < 3; level++) {
+      for (let pixel = 0; pixel < n2; pixel++) {
+        const coverage = alpha[level][pixel];
+
+        px[(ci * 3 + level) * n2 + pixel] = pack(rgb, coverage);
+      }
+    }
+  });
+
+  sea.lut = { px };
+}
+
 function seaMount(cv) {
   // a dot as wide as the band makes it (the column's width over the grid's), 10 device px at most: past that the
   // canvas is stretched, which a halftone forgives
@@ -211,9 +374,11 @@ function seaMount(cv) {
     return;
   } // home drawn again (every few seconds): a sea at rest stays so
 
+  const anew = sea.cv !== cv;
+
   sea.cv = cv;
   sea.cell = cell;
-  sea.s ||= makeSea();
+  if (anew || !sea.s) seaHour();
   sea.stirAt = performance.now(); // home come up: a minute before it rests
   cv.width = SEA_W * cell;
   cv.height = SEA_ROWS * cell;
@@ -247,26 +412,8 @@ function seaMount(cv) {
     return mask;
   });
 
-  const hexRgb = hex => [1, 3, 5].map(offset => parseInt(hex.slice(offset, offset + 2), 16));
-  /** @param {number[]} rgb red, green, blue @param {number} cover how much of the dot it covers, its alpha */
-  const pack = ([red, g2, blue], cover) => ((Math.round(cover * 255) << 24) | (blue << 16) | (g2 << 8) | red) >>> 0;
-  const n2 = cell * cell;
-  const inks = [...SEA_PALETTE, SEA_BUOY];
-  const px = new Uint32Array(inks.length * 3 * n2);
-
-  inks.forEach((color, ci) => {
-    const rgb = hexRgb(color);
-
-    for (let level = 0; level < 3; level++) {
-      for (let pixel = 0; pixel < n2; pixel++) {
-        const coverage = alpha[level][pixel];
-
-        px[(ci * 3 + level) * n2 + pixel] = pack(rgb, coverage);
-      }
-    }
-  });
-
-  sea.lut = { px };
+  sea.alpha = alpha;
+  sea.lut = null;
   sea.t0 = performance.now();
   sea.next = sea.t0 + 5000;
 

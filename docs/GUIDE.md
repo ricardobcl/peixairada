@@ -118,7 +118,9 @@ setup file, and how the pictures are made.
   give it another. Settings › Chat list › *Icons from titles* gives every chat with none the one its title calls for.
   The icon also starts the window's title and the chat's notifications, a face there as its `@login`.
 - 🏠 **Home** — with no chat open (⌥⌘0, or Home on the rail, marked when something wants you): what wants you, and why.
-  Under a band of sea — a boat for each chat at work, a buoy for each question — every project's chats that want you,
+  Under a band of sea — a boat for each chat at work, a buoy for each question, in the light of the hour where your
+  time zone's city is: dawn, day, dusk, or night under tonight's moon, the boats and buoys lit and a lighthouse on the
+  point; it changes only when home comes back, never while you look — every project's chats that want you,
   each row saying it (the question itself, every PR that needs you by step — *reply*, *fix*, *review* —, the reply,
   why it is back), the PRs that are ready to merge in rows of their own (said, never counted), then the chats at work
   with what each is doing, lunch, and your day in a sentence. A row opens its chat.
@@ -596,5 +598,5 @@ runs). The API from a terminal wants the key too: `scripts/board.sh /api/termina
 `npm run webkit` hand the page the live board's (`KEY=` for another). [CLAUDE.md](../CLAUDE.md) holds the working
 notes, [DECISIONS.md](DECISIONS.md) what is open, decided against and decided.
 
-Home's sunset is [*ocean sunset*](https://ascii.rest/ocean-sunset/) by [bas3line](https://github.com/bas3line/ascii)
-(MIT), ported as it stands; the leaping fish is ours.
+Home's sea is [*ocean sunset*](https://ascii.rest/ocean-sunset/) by [bas3line](https://github.com/bas3line/ascii)
+(MIT), ported as it stands for dusk; the other hours, the moon, the lights and the leaping fish are ours.

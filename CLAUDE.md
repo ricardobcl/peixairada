@@ -300,8 +300,9 @@ node scripts/team-probe.mjs [min]  # a teammate's kind wrong in Space, read-only
   the list's bar and the properties are drawn by `drawSides` (`rail.js`). `wantsWhy` says what wants you;
   `{hold}` on `…/done`, `…/remove` waits for Undo (`undoHold`). → `graphite.mjs`
 * **With no chat open the column is home: what wants you** (`showHome`, `drawHome`): chats by `wantsWhy`, each row
-  saying why (`HOME_WHY`; a PR ready to merge: said, uncounted), then those at work; the sea rests after
-  `SEA_REST_MS`, a boat per chat at work, a buoy per question (`seaTell`). Each row is its own child (`setKids`): a redraw keeps a pressed one.
+  saying why (`HOME_WHY`; a PR ready to merge: said, uncounted), then those at work; the sea (`seaTell`) rests
+  after `SEA_REST_MS`, its hour picked only as home comes up (`seaHour`). A row is its own child (`setKids`), kept
+  through a redraw.
   → `today.test.mjs`, `home.mjs`, `home-wants-you.mjs`
 * **⌥⌘A is Skills** (`sk`, `main.skills`): the library in the list's place, a skill's page in the chat's. `skillsOn()`
   reads `#main`, since `postPane` asks at load. **The board writes a project's `.claude/` and your skills and agents**

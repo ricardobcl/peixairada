@@ -24,8 +24,7 @@ the repo.
 - (2026-12-12) The checklist is read from `TodoWrite` lists alone (`noteTodos`), unproven on real data;
   `TaskCreate`/`TaskUpdate` are not read. A server stopped inside a tick's hold leaves that claude running under a done
   chat.
-- (2026-12-12) Home's sea: its sun stays where the piece set it; its rows have no keys; the light half's band is a
-  dusk strip, judged by eye. `docs/shots/home-dark.webp` is the old home.
+- (2026-12-12) Home's rows have no keys. `docs/shots/home-dark.webp` is the old home.
 - (2026-12-13) Agents: which file Claude Code takes when two in one folder share a name, and whether a custom agent
   named as a built-in (`Explore`) replaces it, are undocumented and untried here; the page says so rather than guess.
   `npm run perf` does not open Skills, so the Agents tab's cost is unmeasured; nor was it looked at in the app.
@@ -250,6 +249,8 @@ the repo.
 
 ## Standing decisions
 
+- (2026-12-15) Home's sea is the hour's at the time zone's city: dawn, day, dusk or night (the real moon, boats and
+  buoys lit). It changes only as home comes back, never in view. No switch.
 - (2026-12-14) The app's icon is the rail's fish, filled, on terracotta; unseen on macOS 13 to 26. Coral on graphite
   sat too near Claude's.
 - (2026-12-14) Fixed controls stand in the chat header's row, alike in every state: ＋ (every kind of tab) while one

@@ -627,7 +627,10 @@ window.peix = {
     resting: sea.rested,
     cell: sea.cell,
     board: sea.board,
+    scene: sea.key, // its hour's (2026-12-15): dawn, day, dusk, or night and the moon's age
   }), // home's sea (2026-10-12)
+  seaAt: at => (seaBack(at), sea.key), // home's sea at another moment, as the page coming back would take it
+  seaWhen: (at, lat, lon) => seaWhen(at, lat == null ? undefined : { lat, lon }), // the scene then, there or here
   tip: () => ({ on: !!tip.el?.matches(':popover-open'), text: tip.text, side: tip.side, ...tipParts(tip.text) }), // a control's name under the pointer (2026-12-12)
   tipParts, // a title in its parts, for the harness
   // `rendering`: a draw still to come — the list's (renderBoardSoon) and the frames queued after one (2026-10-14: the

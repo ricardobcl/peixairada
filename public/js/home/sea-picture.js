@@ -2,7 +2,8 @@
 // Asked for as "a cool ascii art … like this one: ascii.rest/ocean-sunset". The scene is that piece's, ported from
 // its TypeScript as it stands — the sun on the horizon past a pine headland, heaped cloud lit from below, a glitter
 // path, swells rolling in (its sloop went on 2026-12-12: a boat on this sea is a chat at work, seaBoard) — shaded per cell on a 200 × 100 grid and drawn as a halftone of · • ● (a dot's
-// size its brightness), each in the palette colour nearest its hue. What is the board's: the fish, from FISH, leaps
+// size its brightness), each in the palette colour nearest its hue. Since 2026-12-15 the light is a look: the piece's
+// own, every number as it set them, is dusk (SEA_DUSK); sea-hours.js holds the other hours', and which one shows. What is the board's: the fish, from FISH, leaps
 // out of the glitter now and then — and on a click — dark against the sun; and the drawing: each glyph drawn once
 // into a mask, and every frame blitted into one ImageData, at 15 frames a second while home is on screen and the
 // page in view; one still frame, the fish at the top of its leap, under reduced motion. At rest after a minute with
@@ -66,13 +67,79 @@ const SEA_PALETTE = [
   '#de8bb5',
 ];
 
+// The piece's light as it set it: dusk. Every look is this with some of it replaced (SEA_LOOKS, sea-hours.js).
+const SEA_DUSK = {
+  body: 'sun', // or 'moon', lit by `phase`: 0 new, .5 full
+  phase: 0.5,
+  at: [134, 51.5], // the light's centre, four and a half rows over the horizon
+  radius: 8.5,
+  // the sky's gradient, top to horizon, as [stop, r, g, b]
+  stops: [
+    [0, 0.08, 0.1, 0.3],
+    [0.3, 0.15, 0.1, 0.34],
+    [0.52, 0.4, 0.15, 0.4],
+    [0.72, 0.68, 0.27, 0.4],
+    [0.88, 0.8, 0.32, 0.4],
+    [1, 0.88, 0.4, 0.4],
+  ],
+  warm: [1, 0.64, 0.3], // the low sky toward the light
+  warmth: 0.9,
+  warmWidth: 36,
+  nearTint: [0.85, 0.15, 0.65, 0.35, 1.1, -0.2], // each channel's share far from the light, and what it gains near it
+  glow: [1, 0.7, 0.3],
+  glowWide: 0.15,
+  glowNear: 0.1,
+  disc: [1, 0.95, 0.78],
+  rimShift: [0, -0.2, -0.38], // redder at the rim
+  deckFrom: 0.56, // the heaped cloud's density where it starts and where it is whole
+  deckTo: 0.68,
+  litAway: [1, 0.45, 0.52], // its lit undersides, away from the light and toward it
+  litToward: [1, 0.72, 0.38],
+  shadeTop: [0.1, 0.065, 0.23], // its shaded cores, high and low
+  shadeLow: [0.2, 0.07, 0.27],
+  barFrom: 0.58, // the low bars, as the deck
+  barTo: 0.66,
+  barBase: [0.3, 0.09, 0.24],
+  barRim: [0.7, 0.55, 0.18],
+  starRows: 22, // stars above this row, one cell in (1 - starCut)
+  starCut: 0.993,
+  starLight: 0.75,
+  star: [0.95, 0.85, 1],
+  rock: [0.06, 0.042, 0.15],
+  rockLit: [0.95, 0.38, 0.3],
+  pine: [0.045, 0.03, 0.1],
+  pineLit: [0.85, 0.3, 0.3],
+  seaGain: [0.8, 0.75, 1], // how much of the sky the water gives back, over its own colour
+  seaBase: [0.03, 0.022, 0.095],
+  seaDepth: [-0.01, 0, 0.03],
+  soft: [0.2, 0.1, 0.04], // the path's soft light
+  glint: [1.1, 0.55, 0.2], // a facet catching the light, more of it near the light and where it turns white
+  glintHot: [0, 0.3, 0.25],
+  glintWhite: [0, 0.35, 0.45],
+  hotAt: 0, // rows under the horizon where the glitter is hottest
+  pathW: 1, // the glitter path's width, as a share of the piece's
+  crestFar: [0.95, 0.3, 0.5], // the crests, out to the sides and in the path
+  crestNear: [0.95, 0.7, 0.3],
+  column: [1, 0.8, 0.45], // the light's own column of dashes under it
+  colAt: 0,
+  keepDisc: 0.75, // how much of the disc the water does not mirror
+  foam: [0.5, 0.3, 0.35],
+  reflGain: [0.8, 0.7, 0.85], // the headland in the water
+  reflAdd: [0.02, 0.015, 0.05],
+  horizon: 0.55, // the dark line the light sits on
+  mist: 0, // a veil low over the water and the sky's foot, in mistColor
+  mistColor: [0, 0, 0],
+  mistSky: 12,
+  mistReach: 5,
+  gain: 1,
+  palette: SEA_PALETTE,
+};
+
 const makeSea = (() => {
   const WIDTH = 200;
   const HEIGHT = 100;
 
   const HZ = 56; // the horizon
-  const SUN = [134, HZ - 4.5];
-  const SR = 8.5; // the sun's radius
 
   // wind chop on the swell: [dir x, dir z, wavenumber, slope, speed, offset]
   const CHOP = [
@@ -163,31 +230,6 @@ const makeSea = (() => {
   const mix = (from, to, amount) => from + (to - from) * amount;
   const hex = color => [1, 3, 5].map(offset => parseInt(color.slice(offset, offset + 2), 16) / 255);
 
-  // The sky's gradient, top to horizon, as [stop, r, g, b].
-  const STOPS = [
-    [0, 0.08, 0.1, 0.3],
-    [0.3, 0.15, 0.1, 0.34],
-    [0.52, 0.4, 0.15, 0.4],
-    [0.72, 0.68, 0.27, 0.4],
-    [0.88, 0.8, 0.32, 0.4],
-    [1, 0.88, 0.4, 0.4],
-  ];
-
-  function gradient(position, out) {
-    let stop = 1;
-
-    while (stop < STOPS.length - 1 && position > STOPS[stop][0]) stop++;
-
-    const before = STOPS[stop - 1];
-    const after = STOPS[stop];
-
-    const amount = clamp((position - before[0]) / (after[0] - before[0]));
-
-    ((out[0] = mix(before[1], after[1], amount)),
-      (out[1] = mix(before[2], after[2], amount)),
-      (out[2] = mix(before[3], after[3], amount)));
-  }
-
   // The headland: its skyline row at x, and the row where its foot meets the sea.
   const ridge = posX =>
     HZ +
@@ -202,8 +244,77 @@ const makeSea = (() => {
   const stack = posX =>
     posX > 52 && posX < 58 ? HZ - 3.5 - 1.6 * fbm(posX * 0.6, 8.1, 2, 0) + 2.5 * ((posX - 55) / 3) ** 4 : 1e9;
 
-  function makeSea() {
-    const PALETTE = SEA_PALETTE.map(hex);
+  // --- the cloud deck, its thinning and the low bars: the same shapes under every light, built once -----------
+  const DECK_U = 640;
+  const DECK_V = 128;
+  const CW = 720;
+  let shapes = null;
+
+  function cloudShapes() {
+    if (shapes) return shapes;
+
+    // a sheet of heaped cloud seen from below, laid out on its own plane so it shrinks and flattens toward the horizon
+    const deck = new Float32Array(DECK_U * DECK_V);
+    const deckLit = new Float32Array(DECK_U * DECK_V);
+
+    const deckAt = (posU, posV) => {
+      const warp = fbm(posU * 0.0125, posV * 0.06, 2, 8);
+      const patch = fbm(posU * 0.00625, posV * 0.03 + 7, 2, 4);
+
+      return fbm(posU * 0.040625 + warp * 1.6, posV * 0.3, 5, 26) + 0.25 * (patch - 0.5);
+    };
+
+    for (let deckRow = 0; deckRow < DECK_V; deckRow++) {
+      for (let deckCol = 0; deckCol < DECK_U; deckCol++) {
+        const density = deckAt(deckCol, deckRow);
+
+        deck[deckRow * DECK_U + deckCol] = density;
+        // the side of each heap that faces the horizon, and the sun, is lit
+        deckLit[deckRow * DECK_U + deckCol] = clamp(0.5 + (density - deckAt(deckCol, deckRow + 2.5)) * 9);
+      }
+    }
+
+    // thinning toward the zenith, ragged rather than a ruled line
+    const thinTop = new Float32Array(WIDTH * HZ);
+
+    for (let row = 0; row < HZ; row++) {
+      for (let column = 0; column < WIDTH; column++) {
+        thinTop[row * WIDTH + column] = fbm(column * 0.05 + 11, row * 0.15, 2, 0);
+      }
+    }
+
+    // low bars over the horizon: a wrapping field that drifts; its cover is each look's
+    const loField = new Float32Array(CW * HZ);
+    const loLit = new Float32Array(CW * HZ);
+
+    const lower = (posX, posY) => {
+      // long thin bars low over the horizon
+      const bars = fbm(posX / 40, posY * 0.3, 4, CW / 40);
+      const gaps = fbm(posX / 120, 5, 2, CW / 120);
+
+      return (
+        bars + 0.01 + 0.5 * (gaps - 0.5) - 0.35 * smooth(HZ - 14, HZ - 20, posY) - 0.25 * smooth(HZ - 4, HZ - 1, posY)
+      );
+    };
+
+    for (let row = 0; row < HZ; row++) {
+      for (let column = 0; column < CW; column++) {
+        const posY = row + 0.5;
+        const index = row * CW + column;
+        const dl = lower(column, posY);
+
+        loField[index] = dl;
+        loLit[index] = clamp(0.5 + (dl - lower(column, posY + 1.2)) * 6);
+      }
+    }
+
+    return (shapes = { deck, deckLit, thinTop, loField, loLit });
+  }
+
+  /** The scene under one light. @param {Partial<typeof SEA_DUSK>} [given] what it changes of the piece's dusk */
+  function makeSea(given = {}) {
+    const look = { ...SEA_DUSK, ...given };
+    const PALETTE = look.palette.map(hex);
     const CELLS = WIDTH * HEIGHT;
 
     const lvl = new Uint8Array(CELLS);
@@ -235,23 +346,47 @@ const makeSea = (() => {
       return (lut[slot] = best);
     };
 
+    const { gain } = look;
+
     // dot and colour for one shaded cell
-    const halftone = (index, row, column, cr, cg, cb, floor, fade, color) => {
+    const halftone = (index, row, column, red, green, blue, floor, fade) => {
+      const cr = red * gain;
+      const cg = green * gain;
+      const cb = blue * gain;
+
       const peak = Math.max(cr, cg, cb, 1e-4);
       const level = clamp(floor + (1 - floor) * peak ** 0.85 * 0.95) * fade;
       const step = Math.max(0, Math.min(3, Math.round(level * 3 + BAYER[(row & 3) * 4 + (column & 3)])));
 
       lvl[index] = step;
 
-      if (color) {
-        // small dots are drawn brighter to make up their size, but the darkest
-        // cells keep a dim colour, so the shadows stay deep instead of glittering
-        const want = step ? Math.min(1, (level + 0.06) / COVER[step]) : 0;
-        const scale = ((0.3 + 0.7 * want) * (0.4 + 0.6 * smooth(0.14, 0.5, level))) / peak;
+      // small dots are drawn brighter to make up their size, but the darkest
+      // cells keep a dim colour, so the shadows stay deep instead of glittering
+      const want = step ? Math.min(1, (level + 0.06) / COVER[step]) : 0;
+      const scale = ((0.3 + 0.7 * want) * (0.4 + 0.6 * smooth(0.14, 0.5, level))) / peak;
 
-        color[index] = nearest(clamp(cr * scale), clamp(cg * scale), clamp(cb * scale));
-      }
+      col[index] = nearest(clamp(cr * scale), clamp(cg * scale), clamp(cb * scale));
     };
+
+    const [SX, SY] = look.at;
+    const SR = look.radius;
+    const moon = look.body === 'moon';
+    const { stops: STOPS, nearTint: NT, mistColor: MC } = look;
+
+    function gradient(position, out) {
+      let stop = 1;
+
+      while (stop < STOPS.length - 1 && position > STOPS[stop][0]) stop++;
+
+      const before = STOPS[stop - 1];
+      const after = STOPS[stop];
+
+      const amount = clamp((position - before[0]) / (after[0] - before[0]));
+
+      ((out[0] = mix(before[1], after[1], amount)),
+        (out[1] = mix(before[2], after[2], amount)),
+        (out[2] = mix(before[3], after[3], amount)));
+    }
 
     // --- the clear sky, built once ------------------------------------------
     const sky = new Float32Array(HZ * WIDTH * 3);
@@ -261,8 +396,8 @@ const makeSea = (() => {
       for (let column = 0; column < WIDTH; column++) {
         const posY = row + 0.5;
 
-        const dx = column + 0.5 - SUN[0];
-        const dy = (posY - SUN[1]) * 1.6;
+        const dx = column + 0.5 - SX;
+        const dy = (posY - SY) * 1.6;
 
         const distance = Math.sqrt(dx * dx + dy * dy);
         // rose and violet everywhere, burning gold only toward the sun
@@ -270,22 +405,22 @@ const makeSea = (() => {
         const depth = posY / HZ;
 
         gradient(depth ** (1.0 + 0.12 * (1 - near)), rgb);
-        const warm = Math.exp(-Math.abs(dx) / 36) * smooth(0.45, 1, depth) * 0.9;
+        const warm = Math.exp(-Math.abs(dx) / look.warmWidth) * smooth(0.45, 1, depth) * look.warmth;
 
-        ((rgb[0] = mix(rgb[0], 1.0 * mix(0.6, 1, depth), warm)),
-          (rgb[1] = mix(rgb[1], 0.64 * mix(0.6, 1, depth), warm)),
-          (rgb[2] = mix(rgb[2], 0.3, warm)));
+        ((rgb[0] = mix(rgb[0], look.warm[0] * mix(0.6, 1, depth), warm)),
+          (rgb[1] = mix(rgb[1], look.warm[1] * mix(0.6, 1, depth), warm)),
+          (rgb[2] = mix(rgb[2], look.warm[2], warm)));
 
         const fall = mix(1, 0.86 + 0.14 * near, smooth(0.6, 1, depth));
-        const glow = Math.exp(-distance / 40) * 0.15 + Math.exp(-distance / 9) * 0.1;
+        const glow = Math.exp(-distance / 40) * look.glowWide + Math.exp(-distance / 9) * look.glowNear;
         // high haze in long thin bands, so no stretch of sky is one flat tone
         const haze = 0.82 + 0.36 * fbm(column * 0.03, posY * 0.12, 3, 0);
         const index = (row * WIDTH + column) * 3;
         const vig = (1 - 0.08 * (Math.abs(column + 0.5 - 100) / 100) ** 2) * haze * fall;
 
-        sky[index] = rgb[0] * (0.85 + 0.15 * near) * vig + glow;
-        sky[index + 1] = rgb[1] * (0.65 + 0.35 * near) * vig + glow * 0.7;
-        sky[index + 2] = rgb[2] * (1.1 - 0.2 * near) * vig + glow * 0.3;
+        sky[index] = rgb[0] * (NT[0] + NT[1] * near) * vig + glow * look.glow[0];
+        sky[index + 1] = rgb[1] * (NT[2] + NT[3] * near) * vig + glow * look.glow[1];
+        sky[index + 2] = rgb[2] * (NT[4] + NT[5] * near) * vig + glow * look.glow[2];
       }
     }
 
@@ -310,6 +445,8 @@ const makeSea = (() => {
       }
     }
 
+    const { rock, rockLit, pine, pineLit } = look;
+
     for (let row = 0; row < LANDH; row++) {
       const posY = row + 0.5;
 
@@ -328,14 +465,14 @@ const makeSea = (() => {
           land[index] = 1;
           const isStack = !(posY >= t0 && posY < shore(xc));
           const top = isStack ? st : t0;
-          // dark violet rock in rough strata
+          // dark rock in rough strata
           const shade = 0.6 + 0.8 * fbm(column * 0.22, posY * 0.7, 3, 0);
 
-          ((cr = 0.06 * shade), (cg = 0.042 * shade), (cb = 0.15 * shade));
-          // the sun is low and to the right: slopes that drop toward it catch it
+          ((cr = rock[0] * shade), (cg = rock[1] * shade), (cb = rock[2] * shade));
+          // the light is low and to the right: slopes that drop toward it catch it
           const facing = clamp(0.4 + (isStack ? 0.5 : (ridge(xc + 1.2) - ridge(xc - 1.2)) * 0.45));
           const rim = smooth(top + 2.4, top + 0.4, posY) * facing;
-          // the cliff face, warm where it turns to the sun, broken by crags
+          // the cliff face, lit where it turns to the light, broken by crags
           const crag = smooth(0.35, 0.75, fbm(column * 0.4 + 3, posY * 0.5, 3, 0));
 
           const face = isStack
@@ -346,7 +483,9 @@ const makeSea = (() => {
 
           const lit = clamp(Math.max(rim * 0.9, face * (0.3 + 0.7 * crag) * 0.75));
 
-          ((cr = mix(cr, 0.95, lit)), (cg = mix(cg, 0.38, lit * 0.95)), (cb = mix(cb, 0.3, lit * 0.9)));
+          ((cr = mix(cr, rockLit[0], lit)),
+            (cg = mix(cg, rockLit[1], lit * 0.95)),
+            (cb = mix(cb, rockLit[2], lit * 0.9)));
         }
 
         for (const [tx, th, tw] of PINES) {
@@ -361,11 +500,11 @@ const makeSea = (() => {
             land[index] = 2;
             const shade = 0.7 + 0.6 * hash(column * 13 + row, 5);
 
-            ((cr = 0.045 * shade), (cg = 0.03 * shade), (cb = 0.1 * shade));
-            // the right flank faces the sun
+            ((cr = pine[0] * shade), (cg = pine[1] * shade), (cb = pine[2] * shade));
+            // the right flank faces the light
             const flank = ex > 0 && ex > half - 1.1 ? 0.3 + 0.3 * smooth(th, 0, dy) : 0;
 
-            ((cr = mix(cr, 0.85, flank)), (cg = mix(cg, 0.3, flank)), (cb = mix(cb, 0.3, flank)));
+            ((cr = mix(cr, pineLit[0], flank)), (cg = mix(cg, pineLit[1], flank)), (cb = mix(cb, pineLit[2], flank)));
           }
         }
 
@@ -373,73 +512,19 @@ const makeSea = (() => {
       }
     }
 
-    // --- the cloud deck: a sheet of heaped cloud seen from below, laid out on
-    // its own plane so it shrinks and flattens toward the horizon -------------
-    const DECK_U = 640;
-    const DECK_V = 128;
-
-    const deck = new Float32Array(DECK_U * DECK_V);
-    const deckLit = new Float32Array(DECK_U * DECK_V);
-
-    const deckAt = (posU, posV) => {
-      const warp = fbm(posU * 0.0125, posV * 0.06, 2, 8);
-      const patch = fbm(posU * 0.00625, posV * 0.03 + 7, 2, 4);
-
-      return fbm(posU * 0.040625 + warp * 1.6, posV * 0.3, 5, 26) + 0.25 * (patch - 0.5);
-    };
-
-    for (let deckRow = 0; deckRow < DECK_V; deckRow++) {
-      for (let deckCol = 0; deckCol < DECK_U; deckCol++) {
-        const density = deckAt(deckCol, deckRow);
-
-        deck[deckRow * DECK_U + deckCol] = density;
-        // the side of each heap that faces the horizon, and the sun, is lit
-        deckLit[deckRow * DECK_U + deckCol] = clamp(0.5 + (density - deckAt(deckCol, deckRow + 2.5)) * 9);
-      }
-    }
-
-    // thinning toward the zenith, ragged rather than a ruled line
-    const thinTop = new Float32Array(WIDTH * HZ);
-
-    for (let row = 0; row < HZ; row++) {
-      for (let column = 0; column < WIDTH; column++) {
-        thinTop[row * WIDTH + column] = fbm(column * 0.05 + 11, row * 0.15, 2, 0);
-      }
-    }
-
-    // --- low bars over the horizon: a wrapping field that drifts -------------
-    const CW = 720;
-
+    const { deck, deckLit, thinTop, loField, loLit } = cloudShapes();
     const loCover = new Float32Array(CW * HZ);
-    const loLit = new Float32Array(CW * HZ);
 
-    const lower = (posX, posY) => {
-      // long thin bars low over the horizon
-      const bars = fbm(posX / 40, posY * 0.3, 4, CW / 40);
-      const gaps = fbm(posX / 120, 5, 2, CW / 120);
-
-      return (
-        bars + 0.01 + 0.5 * (gaps - 0.5) - 0.35 * smooth(HZ - 14, HZ - 20, posY) - 0.25 * smooth(HZ - 4, HZ - 1, posY)
-      );
-    };
-
-    for (let row = 0; row < HZ; row++) {
-      for (let column = 0; column < CW; column++) {
-        const posY = row + 0.5;
-        const index = row * CW + column;
-        const dl = lower(column, posY);
-
-        loCover[index] = smooth(0.58, 0.66, dl);
-        loLit[index] = clamp(0.5 + (dl - lower(column, posY + 1.2)) * 6);
-      }
+    for (let index = 0; index < loCover.length; index++) {
+      loCover[index] = smooth(look.barFrom, look.barTo, loField[index]);
     }
+
+    const { litAway, litToward, shadeTop, shadeLow, barBase, barRim } = look;
 
     // this frame's sky, finished, for the sea to mirror
     const SKR = new Float32Array(HZ * WIDTH);
     const SKG = new Float32Array(HZ * WIDTH);
     const SKB = new Float32Array(HZ * WIDTH);
-
-    const color = col;
 
     const frame = seconds => {
       const dUp = seconds * 0.9;
@@ -456,21 +541,37 @@ const makeSea = (() => {
           let cg = sky[skyIndex + 1];
           let cb = sky[skyIndex + 2];
 
-          const dx = column + 0.5 - SUN[0];
-          const dy = posY - SUN[1];
+          const dx = column + 0.5 - SX;
+          const dy = posY - SY;
           let disc = 0;
           const ds = Math.sqrt(dx * dx + (dy / 0.9) ** 2);
 
           if (ds < SR + 0.6) {
-            // the disc, a little flattened, hot at the core and redder at the rim
             const radial = ds / SR;
 
             disc = smooth(SR + 0.45, SR - 0.45, ds);
-            const e4 = radial * radial * radial * radial;
 
-            cr = mix(cr, 1.0, disc);
-            cg = mix(cg, 0.95 - 0.2 * e4, disc);
-            cb = mix(cb, 0.78 - 0.38 * e4, disc);
+            if (moon) {
+              // the moon: lit as far as its phase says, the rest earthshine; its seas a shade darker
+              const unitX = dx / SR;
+              const unitY = dy / 0.9 / SR;
+              const turn = Math.cos(2 * Math.PI * look.phase) * Math.sqrt(Math.max(0, 1 - unitY * unitY));
+              const lit = smooth(-0.12, 0.12, look.phase <= 0.5 ? unitX - turn : -turn - unitX);
+              const maria = 1 - 0.22 * smooth(0.45, 0.62, fbm(unitX * 2.2 + 5, unitY * 2.2 + 9, 3, 0));
+              const shine = lit * maria * (1 - 0.18 * radial ** 4);
+
+              cr = mix(cr, mix(0.09, look.disc[0], shine), disc);
+              cg = mix(cg, mix(0.1, look.disc[1], shine), disc);
+              cb = mix(cb, mix(0.15, look.disc[2], shine), disc);
+              disc *= 0.15 + 0.85 * lit; // the water mirrors what is lit
+            } else {
+              // the disc, a little flattened, hot at the core and redder at the rim
+              const e4 = radial * radial * radial * radial;
+
+              cr = mix(cr, look.disc[0] + look.rimShift[0] * e4, disc);
+              cg = mix(cg, look.disc[1] + look.rimShift[1] * e4, disc);
+              cb = mix(cb, look.disc[2] + look.rimShift[2] * e4, disc);
+            }
           }
 
           const near = Math.exp(-Math.sqrt(dx * dx + dy * dy * 2.5) / 45);
@@ -500,15 +601,15 @@ const makeSea = (() => {
             const d0 = deck[a0 + iu] + (deck[a0 + iu1] - deck[a0 + iu]) * fu;
             const d1 = deck[a1 + iu] + (deck[a1 + iu1] - deck[a1 + iu]) * fu;
             const dd = d0 + (d1 - d0) * fv - 0.22 * (1 - far) * thinTop[index];
-            const deckCover = smooth(0.56, 0.68, dd) * Math.sqrt(far);
+            const deckCover = smooth(look.deckFrom, look.deckTo, dd) * Math.sqrt(far);
 
             if (deckCover > 0.01) {
               cloud = deckCover;
               const l0 = deckLit[a0 + iu] + (deckLit[a0 + iu1] - deckLit[a0 + iu]) * fu;
               const l1 = deckLit[a1 + iu] + (deckLit[a1 + iu1] - deckLit[a1 + iu]) * fu;
               const light = l0 + (l1 - l0) * fv;
-              // undersides glow gold toward the sun and rose away from it, and
-              // more the lower they sit; thick cores stay dusk violet
+              // undersides glow toward the light and otherwise away from it, and
+              // more the lower they sit; thick cores stay in shade
               const az = Math.exp(-Math.abs(dx) / 60);
               const low = depth * depth;
               const thin = 1 - smooth(0.6, 0.76, dd);
@@ -519,13 +620,13 @@ const makeSea = (() => {
 
               const warm = clamp(az * (0.1 + 1.2 * low));
 
-              const hr = 1.0;
-              const hg = mix(0.45, 0.72, warm);
-              const hb = mix(0.52, 0.38, warm);
+              const hr = mix(litAway[0], litToward[0], warm);
+              const hg = mix(litAway[1], litToward[1], warm);
+              const hb = mix(litAway[2], litToward[2], warm);
 
-              const sr = mix(0.1, 0.2, depth);
-              const sg = mix(0.065, 0.07, depth);
-              const sb = mix(0.23, 0.27, depth);
+              const sr = mix(shadeTop[0], shadeLow[0], depth);
+              const sg = mix(shadeTop[1], shadeLow[1], depth);
+              const sb = mix(shadeTop[2], shadeLow[2], depth);
 
               cr = mix(cr, mix(sr, hr, bright), deckCover);
               cg = mix(cg, mix(sg, hg, bright), deckCover);
@@ -533,7 +634,7 @@ const makeSea = (() => {
             }
           }
 
-          // the low bars, dark against the glow with burning edges
+          // the low bars, dark against the glow with lit edges
           const sx = column + dLo;
           const ix = Math.floor(sx);
           const fx = sx - ix;
@@ -541,7 +642,7 @@ const makeSea = (() => {
           const i0 = row * CW + (ix % CW);
           const i1 = row * CW + ((ix + 1) % CW);
 
-          // thinned over the sun and kept off the sky behind the headland
+          // thinned over the light and kept off the sky behind the headland
           const barCover =
             (loCover[i0] + (loCover[i1] - loCover[i0]) * fx) *
             (1 - 0.75 * Math.exp(-((dx / 13) ** 2))) *
@@ -553,29 +654,38 @@ const makeSea = (() => {
             const rim = light ** 2 * (0.35 + 0.9 * near);
             const alpha = Math.min(1, barCover * 1.2) * 0.92;
 
-            cr = mix(cr, 0.3 + 0.7 * rim, alpha);
-            cg = mix(cg, 0.09 + 0.55 * rim, alpha);
-            cb = mix(cb, 0.24 + 0.18 * rim, alpha);
+            cr = mix(cr, barBase[0] + barRim[0] * rim, alpha);
+            cg = mix(cg, barBase[1] + barRim[1] * rim, alpha);
+            cb = mix(cb, barBase[2] + barRim[2] * rim, alpha);
           }
 
-          // the first stars, high up where the sky has gone to indigo
-          if (row < 22 && cloud < 0.05 && hash(column, row * 5 + 3) > 0.993) {
+          // stars where the sky is clear: the first, high up at dusk; down to the horizon at night
+          if (row < look.starRows && cloud < 0.05 && disc < 0.01 && hash(column, row * 5 + 3) > look.starCut) {
             const tw = 0.55 + 0.45 * Math.sin(seconds * (0.8 + hash(row, column) * 1.6) + hash(column, row) * 6.28);
-            const st = tw * smooth(22, 4, row) * 0.75;
+            const st = tw * smooth(look.starRows, look.starRows - 18, row) * look.starLight;
 
-            ((cr = Math.max(cr, st * 0.95)), (cg = Math.max(cg, st * 0.85)), (cb = Math.max(cb, st)));
+            cr = Math.max(cr, st * look.star[0]);
+            cg = Math.max(cg, st * look.star[1]);
+            cb = Math.max(cb, st * look.star[2]);
+          }
+
+          if (look.mist) {
+            const veil = look.mist * smooth(HZ - look.mistSky, HZ, posY);
+
+            ((cr = mix(cr, MC[0], veil)), (cg = mix(cg, MC[1], veil)), (cb = mix(cb, MC[2], veil)));
           }
 
           // the sea is too rough to mirror the disc whole: it gives back glitter
-          const keep = 1 - 0.75 * disc;
+          const keep = 1 - look.keepDisc * disc;
 
           ((SKR[index] = cr * keep), (SKG[index] = cg * keep), (SKB[index] = cb * keep));
-          if (land[index]) {
-            ((cr = LR[index]), (cg = LG[index]), (cb = LB[index]));
-            halftone(index, row, column, cr, cg, cb, 0.02, 1, color);
-          } else halftone(index, row, column, cr, cg, cb, 0.05, 1, color);
+          if (land[index]) halftone(index, row, column, LR[index], LG[index], LB[index], 0.02, 1);
+          else halftone(index, row, column, cr, cg, cb, 0.05, 1);
         }
       }
+
+      const { seaGain, seaBase, seaDepth, soft: softLight, glint: glintBase, glintHot, glintWhite } = look;
+      const { crestFar, crestNear, column: columnLight, foam: foamLight, reflGain, reflAdd } = look;
 
       for (let row = HZ; row < HEIGHT; row++) {
         const posY = row + 0.5;
@@ -585,8 +695,8 @@ const makeSea = (() => {
         const worldZ = 36 / dz; // distance out
         const rows = 36 / (dz * dz); // how much sea one row spans
         const swellAmt = smooth(8, 26, dz);
-        const hot = Math.exp(-dz / 9);
-        const pw = 3 + dz * 0.8; // the glitter path, wider as it comes toward us
+        const hot = Math.exp(-Math.abs(dz - look.hotAt) / 9);
+        const pw = (3 + dz * 0.8) * look.pathW; // the glitter path, wider as it comes toward us
 
         const fx = (0.9 / (1 + dz * 0.06)) * 0.35;
         const fy = 1.6 / (1 + dz * 0.05);
@@ -594,16 +704,17 @@ const makeSea = (() => {
         const fres = 0.24 + 0.46 * Math.exp(-dz / 8);
         const depth = smooth(HZ, HEIGHT, posY);
         const fade = smooth(HEIGHT + 6, HEIGHT - 4, posY);
+        const veil = look.mist ? look.mist * Math.exp(-dz / look.mistReach) : 0;
 
         for (let column = 0; column < WIDTH; column++) {
           const index = row * WIDTH + column;
 
           if (land[index]) {
-            halftone(index, row, column, LR[index], LG[index], LB[index], 0.02, 1, color);
+            halftone(index, row, column, LR[index], LG[index], LB[index], 0.02, 1);
             continue;
           }
 
-          const dx = column + 0.5 - SUN[0];
+          const dx = column + 0.5 - SX;
           const worldX = (column + 0.5 - 100) / dz;
 
           // the long swell rolls toward us; shorter chop rides on it
@@ -631,17 +742,16 @@ const makeSea = (() => {
 
           rx = rx < 0 ? 0 : rx > WIDTH - 1 ? WIDTH - 1 : rx;
           const mirrorIndex = ry * WIDTH + rx;
-          // violet near the horizon, deepening to indigo toward us
           // broken into long horizontal ripples, each giving back a little more
           // or less of the sky
           const rip = noise(column * fx * 1.4 + 13 - seconds * 0.15, posY * fy * 1.1 + seconds * 0.25, 0);
           const rf = fres * (0.5 + 1.1 * rip * rip);
-          let cr = SKR[mirrorIndex] * rf * 0.8 + 0.03 - 0.01 * depth;
-          let cg = SKG[mirrorIndex] * rf * 0.75 + 0.022;
-          let cb = SKB[mirrorIndex] * rf + 0.095 + 0.03 * depth;
+          let cr = SKR[mirrorIndex] * rf * seaGain[0] + seaBase[0] + seaDepth[0] * depth;
+          let cg = SKG[mirrorIndex] * rf * seaGain[1] + seaBase[1] + seaDepth[1] * depth;
+          let cb = SKB[mirrorIndex] * rf * seaGain[2] + seaBase[2] + seaDepth[2] * depth;
 
-          // ripple facets that catch the sun: short dashes far out, longer
-          // close in, each turning toward the sun and away again
+          // ripple facets that catch the light: short dashes far out, longer
+          // close in, each turning toward it and away again
           const facets =
             0.55 * noise(column * fx + seconds * 0.3, posY * fy * 1.3 - seconds * 0.4, 0) +
             0.45 * noise(column * fx * 1.7 - seconds * 0.4, posY * fy * 2 + seconds * 0.3 + 40, 0);
@@ -662,24 +772,29 @@ const makeSea = (() => {
           const glint = smooth(th, th + 0.08, facets) * (0.25 + 0.75 * path) * soft;
           const white = path * path * smooth(th + 0.04, th + 0.2, facets);
 
-          cr += 0.2 * soft * (0.4 + hot) + glint * 1.1;
-          cg += 0.1 * soft * (0.4 + hot) + glint * (0.55 + 0.3 * hot + 0.35 * white);
-          cb += 0.04 * soft + glint * (0.2 + 0.25 * hot + 0.45 * white);
-          // the crests catch it: gold in the path, rose out to the sides
+          cr += softLight[0] * soft * (0.4 + hot) + glint * (glintBase[0] + glintHot[0] * hot + glintWhite[0] * white);
+          cg += softLight[1] * soft * (0.4 + hot) + glint * (glintBase[1] + glintHot[1] * hot + glintWhite[1] * white);
+          cb += softLight[2] * soft + glint * (glintBase[2] + glintHot[2] * hot + glintWhite[2] * white);
+          // the crests catch it: in the path, and out to the sides
           const catchL = crest * (0.15 + 0.85 * soft) * (0.6 + 0.6 * facets);
 
-          ((cr += catchL * 0.95), (cg += catchL * mix(0.3, 0.7, soft)), (cb += catchL * mix(0.5, 0.3, soft)));
-          // the sun's own column: a gap under the disc, then broken dashes
+          ((cr += catchL * mix(crestFar[0], crestNear[0], soft)),
+            (cg += catchL * mix(crestFar[1], crestNear[1], soft)),
+            (cb += catchL * mix(crestFar[2], crestNear[2], soft)));
+
+          // the light's own column: a gap under the disc, then broken dashes
           const dash = smooth(0.4, 0.7, noise(column * 0.18 + seconds * 0.25, posY * 0.9 - seconds * 0.5, 0));
 
-          const col =
+          const lightColumn =
             Math.exp(-((dx / (1.0 + dz * 0.22)) ** 2)) *
-            Math.exp(-dz / 5) *
+            Math.exp(-Math.abs(dz - look.colAt) / 5) *
             (0.6 + 0.4 * facets) *
             smooth(0, 3, dz) *
             dash;
 
-          ((cr += col), (cg += col * 0.8), (cb += col * 0.45));
+          ((cr += lightColumn * columnLight[0]),
+            (cg += lightColumn * columnLight[1]),
+            (cb += lightColumn * columnLight[2]));
 
           // the headland upside down in the water, broken by ripples
           if (column < LANDW + 4 && dz < 26) {
@@ -696,9 +811,9 @@ const makeSea = (() => {
                 if (land[landIndex]) {
                   const alpha = 0.8 * smooth(ft + 24, ft + 4, posY);
 
-                  ((cr = mix(cr, LR[landIndex] * 0.8 + 0.02, alpha)),
-                    (cg = mix(cg, LG[landIndex] * 0.7 + 0.015, alpha)),
-                    (cb = mix(cb, LB[landIndex] * 0.85 + 0.05, alpha)));
+                  ((cr = mix(cr, LR[landIndex] * reflGain[0] + reflAdd[0], alpha)),
+                    (cg = mix(cg, LG[landIndex] * reflGain[1] + reflAdd[1], alpha)),
+                    (cb = mix(cb, LB[landIndex] * reflGain[2] + reflAdd[2], alpha)));
                 }
               }
 
@@ -707,18 +822,19 @@ const makeSea = (() => {
                 smooth(ft + 1.6, ft + 0.3, posY) *
                 smooth(0.45, 0.8, noise(column * 0.5 - seconds * 0.4, seconds * 0.3, 0));
 
-              ((cr += 0.5 * foam), (cg += 0.3 * foam), (cb += 0.35 * foam));
+              ((cr += foamLight[0] * foam), (cg += foamLight[1] * foam), (cb += foamLight[2] * foam));
             }
           }
 
-          // a crisp dark line at the horizon for the sun to sit on
-          if (dz < 1.5) ((cr *= 0.55), (cg *= 0.55), (cb *= 0.55));
-          halftone(index, row, column, cr, cg, cb, 0.18, fade, color);
+          if (veil) ((cr = mix(cr, MC[0], veil)), (cg = mix(cg, MC[1], veil)), (cb = mix(cb, MC[2], veil)));
+          // a crisp dark line at the horizon for the light to sit on
+          if (dz < 1.5) ((cr *= look.horizon), (cg *= look.horizon), (cb *= look.horizon));
+          halftone(index, row, column, cr, cg, cb, 0.18, fade);
         }
       }
     };
 
-    return { frame, lvl, col, land, nearest };
+    return { frame, lvl, col, land, nearest, hash, look };
   }
 
   return makeSea;

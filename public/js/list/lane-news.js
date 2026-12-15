@@ -173,6 +173,8 @@ function wentOut(at = Date.now()) {
 function cameBack() {
   const since = outUi.at;
 
+  seaBack(); // home's sea takes the hour's light, before it is seen
+
   outUi.at = 0;
   if (!since || Date.now() - since < OUT_MS) return;
   home.out = { since, at: Date.now() }; // home says it first, while it is news (2026-12-12)
