@@ -120,9 +120,6 @@ function onAlert(alert) {
   if (fishing.until && (alert.kind === 'reply' || alert.kind === 'pr' || alert.kind === 'back')) {
     alert = { ...alert, quiet: true, held: true };
   } // gone fishing (M4): it counts, and says nothing yet
-  else if (prioFocus() && as && !inPrio(as) && alert.kind !== 'needs-input') {
-    alert = { ...alert, quiet: true, held: true };
-  } // in focus, the rest says nothing yet but its questions (2026-11-24, round XXX's F3)
 
   if (
     !viewing &&

@@ -1,15 +1,14 @@
-// Pinned (2026-11-24, round XXX; Top priority till 2026-11-25). What this checks, on compact cards at same height (the
-// owner's board): no switch, a board saved with it off too, and no section while none is pinned; a card held brings it
-// up empty, a place to drop, gone again when the card is let go elsewhere; dropped there, a right-click, ⌥⌘I and a
-// card's pin put chats in it, each place said to a reader and no number pushing a title out of line, the properties
-// saying where and moving it, a chat's pin and its project's worded alike side by side (2026-12-14); the pin, the moon
-// and the ✓ 2 px apart under the pointer; ⌥⌘⇧↑ and the menu's rows move one, each move said to a reader; a reply in one
-// moves nothing in it, while the same reply outside it climbs its lane; a drag between two of its cards places, onto a
-// card's middle it folds, as anywhere; a chat ticked in it stays, dimmed, and Clear done takes it out; ⌥⌘U is the
-// section alone, the list bar's chip saying the others are quiet, its × or ⌥⌘U the way back, and the rail has no place
-// for it; a reload keeps it. The head reads as a lane's, its count by its name; on
-// the narrowest list, with a chat asking, one clauding and one ticked, its tally gives way and Clear done stays whole
-// (2026-12-14).
+// Pinned (2026-11-24, round XXX; Top priority till 2026-11-25; a filter, never a section of the list, since
+// 2026-12-16). What this checks, on compact cards at same height (the owner's board): no switch, a board saved with it
+// off and with Focus's old key too, both swept; none pinned, no section and no pin on the list bar, and a card held
+// brings none up; a right-click, ⌥⌘I and a card's pin pin a chat, its pin staying on its card at rest and the card in its
+// lane, a reply in it climbing that lane as any; the properties saying where and moving it, a chat's pin and its
+// project's worded alike side by side; the pin, the moon and the ✓ 2 px apart under the pointer; ⌥⌘⇧↑ and the menu's rows
+// move one, each move said to a reader. The list bar's pin and count, ⌥⌘U and + Filter's Pinned only show the pinned
+// alone in your order, the pin pressed, no chip, nothing held: there a drag between two cards places, onto a card's
+// middle it folds, as anywhere; a chat ticked stays, dimmed, and Clear done takes it out; a snoozed one keeps its slot,
+// the head saying so; none pinned, it says how to pin one. A reload keeps them. On the narrowest list, with a chat
+// asking, one clauding and one ticked, the head's tally gives way and Clear done stays whole (2026-12-14).
 import { spawn } from 'node:child_process';
 import { appendFileSync, realpathSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -18,8 +17,8 @@ import { makeFixture, replyLines, toolLines } from '../fixture.mjs';
 export const meta = {
   server: true,
   fixture: 'auto',
-  // a board saved while the section had a switch, and it off
-  prefs: { cards: 'compact', cardsEven: true, lanesShut: ['done', 'idle', 'snoozed'], prio: false },
+  // a board saved while the section had a switch, and it off, and while Pinned only held the others (Focus)
+  prefs: { cards: 'compact', cardsEven: true, lanesShut: ['done', 'idle', 'snoozed'], prio: false, focusSince: 1 },
 };
 
 const SETUP = `window.__posts = []; window.webkit = { messageHandlers: { hub: { postMessage: m => window.__posts.push(m) } } };`;
@@ -114,16 +113,34 @@ export default async function (ctx) {
   const ghost = () => ctx.evaluate(`document.querySelector('#cdghost .cdsay')?.textContent`);
   const head = () => ctx.evaluate(`!!document.querySelector('#slist > .gsep.lane.prio')`);
 
-  // ---- no switch (2026-12-14): a board saved with it off has pins all the same, the key swept; none pinned no section ----
+  const bar = () =>
+    ctx.evaluate(
+      `(b => b && { n: b.textContent.trim(), on: b.classList.contains('on'), pressed: b.getAttribute('aria-pressed') })(document.querySelector('#gbar .gpin'))`,
+    );
+
+  // the pin on a card at rest: shown, the pointer elsewhere
+  const pinAtRest = cid =>
+    ctx.evaluate(`(p => !!p && getComputedStyle(p).display !== 'none')(${card(cid)}?.querySelector('.top .ax.pin'))`);
+
+  const onlyOn = async on => {
+    await ctx.waitFor(`window.peix.prefs().listFilter === ${on ? "'prio'" : 'null'}`, {
+      what: on ? 'the pinned alone' : 'every chat',
+    });
+
+    await ctx.settle();
+  };
+
+  // ---- no switch (2026-12-14), no Focus (2026-12-16): the old keys swept; none pinned, no section, no pin on the bar ----
   ctx.assert.deepEqual(
     await ctx.evaluate(
-      `['prio' in window.peix.prefs(), !!document.querySelector('#prioOn'), 'prio' in JSON.parse(localStorage.getItem('peixairada-prefs'))]`,
+      `(saved => ['prio' in window.peix.prefs(), !!document.querySelector('#prioOn'), 'prio' in saved, 'focusSince' in saved])(JSON.parse(localStorage.getItem('peixairada-prefs')))`,
     ),
-    [false, false, false],
-    'no switch, and the old key gone from the saved prefs',
+    [false, false, false, false],
+    'no switch, and the old keys gone from the saved prefs',
   );
 
   ctx.assert.equal(await head(), false, 'none pinned, no section');
+  ctx.assert.equal(await bar(), null, 'none pinned, no pin on the list bar');
 
   await rightClick(notes);
   await ctx.waitFor(row('/^Open$/'), { what: "a card's menu" });
@@ -138,9 +155,18 @@ export default async function (ctx) {
 
   await ctx.evaluate(`document.querySelector('#ctxm').close()`);
 
-  // ---- a card held: the section comes up empty, a place to drop; let go elsewhere, it goes ----
+  // ---- a card held on the list brings no section up: nowhere to pin it there, only chats to fold into ----
+  await ctx.settle();
   await lift(cache);
-  await ctx.waitFor(`document.querySelector('#slist > .gsep.pempty')`, { what: 'the empty section, a card held' });
+  await ctx.waitFor(`document.querySelector('#cdghost')`, { what: 'the ghost' });
+  await ctx.sleep(200);
+  out.held = { section: await head(), say: await ghost() };
+
+  ctx.assert.deepEqual(
+    out.held,
+    { section: false, say: 'Drop it on another chat to fold it in · esc puts it back' },
+    'no section comes up, and the ghost says only what there is',
+  );
 
   const far = await ctx
     .evaluate(
@@ -149,43 +175,15 @@ export default async function (ctx) {
     .then(JSON.parse);
 
   await mouse('mouseMoved', ...far);
-  await mouse('mouseReleased', ...far, 0); // out of the list, on the chat's column
-
-  await ctx.waitFor(`!document.querySelector('#slist > .gsep.lane.prio, #cdghost')`, {
-    what: 'let go elsewhere, the section gone',
-  });
-
+  await mouse('mouseReleased', ...far, 0);
+  await ctx.waitFor(`!document.querySelector('#cdghost')`, { what: 'let go' });
   await ctx.settle();
-  await lift(notes);
-  await ctx.waitFor(`document.querySelector('#slist > .gsep.pempty')`, { what: 'the empty section again' });
-  await ctx.sleep(400);
 
-  const emptyRect = await ctx
-    .evaluate(`JSON.stringify(document.querySelector('#slist > .gsep.pempty').getBoundingClientRect())`)
-    .then(JSON.parse);
-
-  await mouse('mouseMoved', emptyRect.x + emptyRect.width / 2, emptyRect.y + emptyRect.height / 2);
-  await ctx.sleep(80);
-
-  out.empty = await ctx.evaluate(
-    `(l => ({ first: l.firstElementChild?.matches('.gsep.lane.prio'), drop: l.querySelector('.gsep.pempty')?.textContent }))(document.querySelector('#slist'))`,
-  );
-
-  out.empty.say = await ghost();
-
-  ctx.assert.deepEqual(
-    out.empty,
-    { first: true, drop: 'Drop a card here to pin it — or click its pin', say: 'Pin it, 1st' },
-    'the section heads the list, empty, and takes the drop',
-  );
-
-  await ctx.shot('empty', { x: 0, y: 0, width: 460, height: 420 });
-  await mouse('mouseReleased', emptyRect.x + emptyRect.width / 2, emptyRect.y + emptyRect.height / 2, 0);
-  await until(order, [notes], 'dropped there, pinned');
-  await ctx.waitFor(`!document.querySelector('#slist > .gsep.pempty, #cdghost')`, { what: 'the empty line gone' });
-
-  // ---- the card's pin: under the pointer beside the moon and the ✓, 2 px apart; a click pins, again unpins ----
+  // ---- the card's pin: under the pointer beside the moon and the ✓, 2 px apart; a click pins, the card in its lane,
+  // the pin on it at rest, the list bar's pin counting it; again unpins ----
+  const place = cid => ctx.evaluate(`[...document.querySelectorAll('#slist > .card')].indexOf(${card(cid)})`);
   const c0 = await rect(cache);
+  const before = await place(cache);
 
   await mouse('mouseMoved', c0.x + c0.width / 2, c0.y + c0.height / 2, 0);
   await ctx.settle();
@@ -199,12 +197,33 @@ export default async function (ctx) {
   ctx.assert.deepEqual(out.marks, { seen: true, gaps: [2, 2] }, 'the three marks close together');
   await ctx.shot('marks', { x: 0, y: Math.max(0, c0.y - 10), width: 460, height: c0.height + 20 });
   await ctx.evaluate(`${card(cache)}.querySelector('.ax.pin').click()`);
-  await until(order, [notes, cache], 'its pin pinned it');
-  await ctx.evaluate(`${card(cache)}.querySelector('.ax.pin').click()`);
-  await until(order, [notes], 'again, unpinned');
+  await until(order, [cache], 'its pin pinned it');
   await mouse('mouseMoved', 5, 5, 0);
+  await ctx.settle();
 
-  // ---- ⌥⌘I on the open chat, its properties saying so ----
+  out.pinned = {
+    place: (await place(cache)) === before,
+    section: await head(),
+    rest: await pinAtRest(cache),
+    other: await pinAtRest(notes),
+    bar: await bar(),
+  };
+
+  ctx.assert.deepEqual(
+    out.pinned,
+    { place: true, section: false, rest: true, other: false, bar: { n: '1', on: false, pressed: 'false' } },
+    'pinned: its card where it was, the pin on it at rest and on no other, the bar counting it',
+  );
+
+  await ctx.shot('pinned-at-rest', { x: 0, y: 0, width: 460, height: 420 });
+  await ctx.evaluate(`${card(cache)}.querySelector('.ax.pin').click()`);
+  await until(order, [], 'again, unpinned');
+  await ctx.waitFor(`!document.querySelector('#gbar .gpin')`, { what: 'the bar’s pin gone' });
+
+  // ---- a right-click pins; ⌥⌘I on the open chat, its properties saying so ----
+  await menuRow(notes, '/^Pin this chat/');
+  await until(order, [notes], 'the menu pinned it');
+
   const pinProp = () => ctx.evaluate(`document.querySelector('#props [data-val="pin"]')?.textContent`);
 
   const propsMenu = async () => {
@@ -218,25 +237,16 @@ export default async function (ctx) {
   ctx.assert.equal(await pinProp(), 'Not pinned', 'the properties say it is not pinned');
   await ctx.key('KeyI');
   await until(order, [notes, copy], '⌥⌘I put the open chat in, at the end');
-
-  await until(
-    sec,
-    [
-      [notes, 'Pinned, 1st of 2'],
-      [copy, 'Pinned, 2nd of 2'],
-    ],
-    'in that order in the section, each place said to a reader',
-  );
+  await until(pinProp, 'Pinned · 2nd of 2', 'the properties say where');
 
   out.titles = await ctx.evaluate(
     `[${card(notes)}, ${card(cache)}].map(c => Math.round(c.querySelector('.title').getBoundingClientRect().left))`,
   );
 
   ctx.assert.equal(out.titles[0], out.titles[1], 'a pinned title in line with every other row’s');
-
   ctx.assert.deepEqual(await server(), [notes, copy], 'the server keeps the order');
 
-  // ---- ⌥⌘⇧↑ moves the open chat's card up, said to a reader ----
+  // ---- ⌥⌘⇧↑ moves the open chat a place up, said to a reader ----
   await shiftKey('ArrowUp');
   await until(order, [copy, notes], 'a place up');
   out.said = await ctx.evaluate(`document.querySelector('#prioSay').textContent`);
@@ -273,7 +283,7 @@ export default async function (ctx) {
   ctx.assert.equal(await ctx.evaluate(`!!${row('/^(Pin|Unpin)/')}`), false, 'no pin in the Status menu');
   await ctx.evaluate(`document.querySelector('#ctxm').close()`);
 
-  // ---- a reply moves nothing in it; the same reply outside climbs its lane ----
+  // ---- on the list a reply in a pinned chat climbs its lane as any ----
   const land = (cid, file) =>
     appendFileSync(
       file,
@@ -286,27 +296,61 @@ export default async function (ctx) {
 
   land(notes, await file(notes));
 
-  await ctx.waitFor(
-    `window.peix.session(${JSON.stringify(notes)}).lastReplyAt > new Date(Date.now() - 10000).toISOString()`,
-    { what: 'the reply in the section heard' },
-  );
+  await ctx.waitFor(`${card(notes)} && document.querySelector('#slist > .card') === ${card(notes)}`, {
+    what: 'the reply in a pinned chat at the top of its lane',
+  });
 
-  await ctx.settle();
+  // ---- the list bar's pin: the pinned alone, in your order, the pin pressed, no chip, nothing held ----
+  await ctx.evaluate(`${card(cache)}.querySelector('.ax.pin').click()`);
+  await until(order, [copy, notes, cache], 'a third pinned, at the end');
+  await ctx.evaluate(`document.querySelector('#gbar .gpin').click()`);
+  await onlyOn(true);
+
+  out.only = await ctx.evaluate(
+    `({ cards: [...document.querySelectorAll('#slist > .card')].map(c => c.dataset.id), chip: !!document.querySelector('#gbar .gct[data-bar="filter"]'), n: document.querySelector('#gbar .gbn').textContent.trim(), quiet: !!document.querySelector('#sbLeft .mute') })`,
+  );
 
   ctx.assert.deepEqual(
-    (await sec()).map(slot => slot[0]),
-    [copy, notes],
-    'its slot holds',
+    { ...out.only, bar: await bar() },
+    { cards: [copy, notes, cache], chip: false, n: '3', quiet: false, bar: { n: '3', on: true, pressed: 'true' } },
+    'the pinned alone in your order, the bar’s pin pressed, no chip, no quiet on the status bar',
   );
 
-  land(cache, await file(cache));
-
-  await ctx.waitFor(
-    `${card(cache)} && [...document.querySelectorAll('#slist > .card:not(.inprio)')][0] === ${card(cache)}`,
-    { what: 'the reply outside it at the top of its lane' },
+  await until(
+    sec,
+    [
+      [copy, 'Pinned, 1st of 3'],
+      [notes, 'Pinned, 2nd of 3'],
+      [cache, 'Pinned, 3rd of 3'],
+    ],
+    'each place said to a reader',
   );
 
-  // ---- a drag: between two of its cards places; onto one's middle is Fold into… ----
+  await ctx.shot('only', { x: 0, y: 0, width: 460, height: 360 });
+
+  // + Filter's row says the same, and the key
+  await ctx.evaluate(`document.querySelector('#gbar .gbb.add').click()`);
+  await ctx.waitFor(row('/^Pinned only/'), { what: 'the Filter menu' });
+  out.filterRow = await ctx.evaluate(`${row('/^Pinned only/')}.textContent`);
+  ctx.assert.equal(out.filterRow, 'Pinned only⌥⌘Uonly the chats you pinned, in your order');
+  await ctx.evaluate(`document.querySelector('#ctxm').close()`);
+
+  // it only filters: another chat's reply is heard as ever
+  const posted = async (sid, kind) => {
+    await ctx.evaluate(
+      `window.peix.alert({ kind: '${kind}', sessionId: ${JSON.stringify(sid)}, project: 'x', title: 't', snippet: '' })`,
+    );
+
+    return ctx.evaluate(
+      `(m => m && { quiet: m.quiet, kind: m.kind })(window.__posts.filter(m => m.type === 'alert').pop())`,
+    );
+  };
+
+  const plain = ctx.fixture.chats[1].id;
+
+  ctx.assert.deepEqual(await posted(plain, 'reply'), { quiet: false, kind: 'reply' }, 'nothing held');
+
+  // ---- there, a drag: between two of its cards places; onto one's middle is Fold into… ----
   await lift(cache);
   const [r1, r2] = [await rect(copy), await rect(notes)];
 
@@ -317,7 +361,7 @@ export default async function (ctx) {
   await mouse('mouseMoved', r1.x + r1.width / 2, (r1.bottom + r2.top) / 2);
   await ctx.sleep(80);
   out.between = await ghost();
-  ctx.assert.equal(out.between, 'Pin it, 2nd', 'between two cards places it');
+  ctx.assert.equal(out.between, 'To 2nd of 3 pinned', 'between two cards places it');
   ctx.assert.equal(await ctx.evaluate(`!!document.querySelector('#cdgap')`), true, 'a line says where');
   await ctx.shot('drag-between', { x: 0, y: 0, width: 460, height: 460 });
   await mouse('mouseReleased', r1.x + r1.width / 2, (r1.bottom + r2.top) / 2, 0);
@@ -330,7 +374,7 @@ export default async function (ctx) {
   await menuRow(copy, '/^Move up/');
   await until(order, [cache, copy, notes], 'a place up');
 
-  // ---- ticked in it: it stays, dimmed, the head counts it, Clear done takes it out ----
+  // ---- ticked there: it stays, dimmed, the head counts it, Clear done takes it out ----
   await ctx.server.post(`api/sessions/${notes}/done`, { done: true });
   await ctx.waitFor(`${card(notes)}?.classList.contains('pdone')`, { what: 'the ticked card dimmed in its slot' });
 
@@ -349,103 +393,40 @@ export default async function (ctx) {
   await ctx.evaluate(`document.querySelector('#slist > .gsep.lane.prio .clr').click()`);
   await until(order, [cache, copy], 'Clear done took it out');
 
-  // ---- same height: a card in the section is as tall as one outside ----
+  // ---- same height: every card there one height ----
   out.heights = await ctx.evaluate(
     `[...new Set([...document.querySelectorAll('#slist > .card:not(.asking)')].map(c => Math.round(c.getBoundingClientRect().height)))]`,
   );
 
   ctx.assert.equal(out.heights.length, 1, `every card one height: ${out.heights}`);
 
-  // ---- Focus: ⌥⌘U — the section alone, the bar's chip saying so; no place on the rail, the list has the section ----
-  ctx.assert.equal(await ctx.evaluate(`document.querySelector('#rail [data-place="pinned"]')`), null);
-
+  // ---- the bar's pin again is every chat; ⌥⌘U the same, both ways ----
+  await ctx.evaluate(`document.querySelector('#gbar .gpin').click()`);
+  await onlyOn(false);
+  ctx.assert.equal(await ctx.evaluate(`document.querySelectorAll('#slist > .card').length >= 4`), true, 'every chat');
   await ctx.key('KeyU');
-  await ctx.settle();
-
-  out.focus = await ctx.evaluate(
-    `(c => ({ cards: [...document.querySelectorAll('#slist > .card')].map(c => c.dataset.id), chip: c.textContent, name: c.querySelector('.gcn').textContent, whole: c.querySelector('.gcn').scrollWidth <= c.querySelector('.gcn').clientWidth, bell: !!c.querySelector('svg'), n: document.querySelector('#gbar .gbn').textContent.trim() }))(document.querySelector('#gbar .gct[data-bar="filter"]'))`,
-  );
-
-  ctx.assert.deepEqual(
-    out.focus,
-    { cards: [cache, copy], chip: 'Pinned, the others quiet', name: 'Pinned', whole: true, bell: true, n: '2' },
-    'the section alone, the chip whole, its bell struck through said in words',
-  );
-
-  await ctx.shot('focus', { x: 0, y: 0, width: 460, height: 360 });
-
-  // + Filter's row says the same, and the key
-  await ctx.evaluate(`document.querySelector('#gbar .gbb.add').click()`);
-  await ctx.waitFor(row('/^Pinned only/'), { what: 'the Filter menu' });
-  out.filterRow = await ctx.evaluate(`${row('/^Pinned only/')}.textContent`);
-
-  ctx.assert.equal(
-    out.filterRow,
-    'Pinned only⌥⌘Uonly the chats you pinned, in your order — the others quiet but for their questions',
-  );
-
-  await ctx.evaluate(`document.querySelector('#ctxm').close()`);
-
-  // the rest is quiet as when fishing, but a question still rings; the section's own alerts as ever
-  const posted = async (sid, kind) => {
-    await ctx.evaluate(
-      `window.peix.alert({ kind: '${kind}', sessionId: ${JSON.stringify(sid)}, project: 'x', title: 't', snippet: '' })`,
-    );
-
-    return ctx.evaluate(
-      `(m => m && { quiet: m.quiet, kind: m.kind })(window.__posts.filter(m => m.type === 'alert').pop())`,
-    );
-  };
-
-  const plain = ctx.fixture.chats[1].id;
-
-  out.hush = {
-    out: await posted(plain, 'reply'),
-    ask: await posted(plain, 'needs-input'),
-    in: await posted(cache, 'reply'),
-  };
-
-  ctx.assert.deepEqual(
-    out.hush,
-    {
-      out: { quiet: true, kind: 'reply' },
-      ask: { quiet: false, kind: 'needs-input' },
-      in: { quiet: false, kind: 'reply' },
-    },
-    'out of the section held, its questions and the section heard',
-  );
-
-  // ⌥⌘U again is every chat; pressed once more it is Focus, and the chip's × lets it go
-  const everyChat = () =>
-    ctx.evaluate(
-      `document.querySelectorAll('#slist > .card').length >= 4 && !document.querySelector('#gbar .gct[data-bar="filter"]')`,
-    );
-
+  await onlyOn(true);
   await ctx.key('KeyU');
-  await ctx.settle();
-  ctx.assert.equal(await everyChat(), true, '⌥⌘U again: every chat');
-  await ctx.key('KeyU');
-  await ctx.waitFor(`window.peix.prefs().listFilter === 'prio'`, { what: 'Focus again' });
-  await ctx.evaluate(`document.querySelector('#gbar .gcx[data-x="filter"]').click()`);
-  await ctx.settle();
-  ctx.assert.equal(await everyChat(), true, 'the chip’s ×: every chat again');
+  await onlyOn(false);
 
-  // ---- a reload keeps it ----
+  // ---- a reload keeps them, each pin on its card ----
   await ctx.reload();
 
-  await ctx.waitFor(`document.querySelectorAll('#slist > .card.inprio').length === 2`, {
-    what: 'the section after a reload',
-  });
-
-  ctx.assert.deepEqual(
-    (await sec()).map(slot => slot[0]),
-    [cache, copy],
-    'a reload keeps it',
+  await ctx.waitFor(
+    `${card(cache)} && ${card(copy)} && document.querySelector('#gbar .gpin')?.textContent.trim() === '2'`,
+    {
+      what: 'the pins after a reload',
+    },
   );
 
+  await ctx.settle();
+  ctx.assert.deepEqual(await order(), [cache, copy], 'a reload keeps the order');
+  ctx.assert.deepEqual([await pinAtRest(cache), await pinAtRest(copy)], [true, true], 'and the pins on the cards');
   await ctx.shot('kept', { x: 0, y: 0, width: 460, height: 460 });
 
   // ---- snoozed, a chat keeps its slot out of sight, the head saying so; awake, it is back in it ----
+  await ctx.key('KeyU');
+  await onlyOn(true);
   await ctx.server.post(`api/sessions/${cache}/snooze`, { until: new Date(Date.now() + 3_600_000).toISOString() });
   await until(async () => (await sec()).map(slot => slot[0]), [copy], 'snoozed, out of sight');
 
@@ -456,6 +437,8 @@ export default async function (ctx) {
   ctx.assert.match(out.zz, /\+1 snoozed/, 'the head says so');
   await ctx.server.post(`api/sessions/${cache}/snooze`, { undo: true });
   await until(async () => (await sec()).map(slot => slot[0]), [cache, copy], 'awake, back in its slot');
+  await ctx.key('KeyU');
+  await onlyOn(false);
 
   // ---- a full head on the narrowest list: one asking, one clauding, one ticked — the count beside the name, the
   // tally cut short first, Clear done whole inside the head's box and on top ----
@@ -496,6 +479,14 @@ export default async function (ctx) {
 
     for (const cid of [asker, worker]) await ctx.evaluate(`${card(cid)}.querySelector('.ax.pin').click()`);
     await until(order, [cache, copy, asker, worker], 'both pinned, at the end');
+
+    // a lane's head on the whole list, to hold the section's against
+    const laneGap = await ctx.evaluate(
+      `(h => h.querySelector('b').getBoundingClientRect().left - h.querySelector('.ln').getBoundingClientRect().right)(document.querySelector('#slist > .gsep.lane[data-lane="ready"]'))`,
+    );
+
+    await ctx.key('KeyU');
+    await onlyOn(true);
     await ctx.server.post(`api/sessions/${copy}/done`, { done: true });
     await ctx.waitFor(`${card(copy)}?.classList.contains('pdone')`, { what: 'the ticked one in its slot' });
     await ctx.evaluate(`document.querySelector('#sessions').style.width = '300px'`);
@@ -503,7 +494,7 @@ export default async function (ctx) {
 
     out.head = await ctx
       .evaluate(
-        `JSON.stringify((h => { const gap = head => head.querySelector('b').getBoundingClientRect().left - head.querySelector('.ln').getBoundingClientRect().right; const box = h.getBoundingClientRect(); const [ln, n, tally, clr] = ['.ln', 'b', '.tally', '.clr'].map(sel => h.querySelector(sel)); const btn = clr.getBoundingClientRect(); const at = document.elementFromPoint(btn.left + btn.width / 2, btn.top + btn.height / 2); return { tally: tally.textContent, cut: tally.scrollWidth > tally.clientWidth, beside: n.previousElementSibling === ln && Math.abs(gap(h) - gap(document.querySelector('#slist > .gsep.lane[data-lane="ready"]'))) < 1, inside: btn.left >= box.left && btn.right <= box.right && btn.top >= box.top && btn.bottom <= box.bottom, whole: clr.scrollWidth <= clr.clientWidth && btn.width > 0, onTop: at === clr || clr.contains(at), text: clr.textContent }; })(document.querySelector('#slist > .gsep.lane.prio')))`,
+        `JSON.stringify((h => { const gap = head => head.querySelector('b').getBoundingClientRect().left - head.querySelector('.ln').getBoundingClientRect().right; const box = h.getBoundingClientRect(); const [ln, n, tally, clr] = ['.ln', 'b', '.tally', '.clr'].map(sel => h.querySelector(sel)); const btn = clr.getBoundingClientRect(); const at = document.elementFromPoint(btn.left + btn.width / 2, btn.top + btn.height / 2); return { tally: tally.textContent, cut: tally.scrollWidth > tally.clientWidth, beside: n.previousElementSibling === ln && Math.abs(gap(h) - ${laneGap}) < 1, inside: btn.left >= box.left && btn.right <= box.right && btn.top >= box.top && btn.bottom <= box.bottom, whole: clr.scrollWidth <= clr.clientWidth && btn.width > 0, onTop: at === clr || clr.contains(at), text: clr.textContent }; })(document.querySelector('#slist > .gsep.lane.prio')))`,
       )
       .then(JSON.parse);
 
@@ -524,6 +515,20 @@ export default async function (ctx) {
     await ctx.shot('head-narrow', { x: 0, y: 0, width: 420, height: 380 });
     await ctx.evaluate(`document.querySelector('#slist > .gsep.lane.prio .clr').click()`);
     await until(order, [cache, asker, worker], 'Clear done, pressed there');
+
+    // ---- none pinned: the pinned alone says so, and how to pin one ----
+    await ctx.server.api('api/priority', {
+      method: 'PUT',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ ids: [] }),
+    });
+
+    await ctx.waitFor(`document.querySelector('#slist > .gsep.pempty')`, { what: 'the empty place' });
+
+    ctx.assert.equal(
+      await ctx.evaluate(`document.querySelector('#slist > .gsep.pempty').textContent`),
+      'Nothing pinned — ⌥⌘U shows every chat again, then a card’s pin or ⌥⌘I pins one',
+    );
   } finally {
     for (const sleeper of sleeps) sleeper.kill();
   }

@@ -249,6 +249,10 @@ the repo.
 
 ## Standing decisions
 
+- (2026-12-16) Pinned is a filter, never a section of the list: one order for the list, its lanes'. A pinned chat is in
+  its lane as any, its pin on its card at rest; the list bar's pin and count, ⌥⌘U and + Filter's *Pinned only* show the
+  pinned alone, in your order, and only filter (nothing held). Picked over the section under the live lanes, whose
+  cards moved twice a turn. Its head reads as a lane's, its rows show no number.
 - (2026-12-16) The rail's fish is Home, not About, and has no dot.
 - (2026-12-15) Home's sea is the hour's at the time zone's city: dawn, day, dusk or night (the real moon, boats and
   buoys lit). It changes only as home comes back, never in view. No switch.
@@ -309,17 +313,10 @@ the repo.
   title (yours, Claude's).
 - (2026-12-14) A reply of Claude's naming three PRs the chat never touched is a listing: heard, on no card. A list you
   paste is yours.
-- (2026-12-14) The Pinned section's head reads as a lane's (count by the name, then a tally that gives way, Clear done
-  never cut), and its rows show no number: the place is in hidden words, so titles line up.
 - (2026-12-14) A chat's pin and its project's sit together, worded alike: *Pin this chat* and its moves, then *Pin
   project <name>*, in the card's menu, the properties and the launcher.
-- (2026-12-14) Focus (the pinned alone, the rest quiet but for questions) is ⌥⌘U and + Filter's *Pinned only*, with no
-  place on the rail: the list has its Pinned section already. Its chip says *Pinned* beside a bell struck through,
-  never a name cut short.
 - (2026-12-14) The properties say whether a chat is pinned, and where, in a row of its own whose menu is the card's pin
   rows; the Status menu has no pin.
-- (2026-12-14) Pinned has no switch: shown only when something is pinned, Display's *The pin* hiding only the card's
-  hover control; a ticked pinned chat stays in its slot until Clear done.
 - (2026-12-13) A drawer whose GPU context is lost for good is drawn as text and tried on the GPU again by its next attach
   from 30 s on, twice a terminal at most; never at once, since a context WebKit's limit took would take another's and
   three GPU crashes in 30 s end the web process. Every loss is a line in the server's log, given back or not. A crash of

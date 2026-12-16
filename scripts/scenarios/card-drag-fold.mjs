@@ -4,9 +4,8 @@
 // would do, or why not; Esc, its own card and nothing all put it back, and the release's click opens nothing; the list
 // stands still under the hand and draws what came on the way out; a chat at work does not come up; the ends scroll and a
 // shut lane's head held on opens; letting go asks (the box, its Fold grey until the handoff is in) and Cancel changes
-// nothing; Fold then does what the menu's does. Reduced motion: no scale, no flight. A chat is pinned beforehand, so the
-// section is up from the start and no lift brings an empty one up (pinned.mjs holds that); a chat at work comes up, to be
-// pinned, and over another chat says why it folds into none (2026-12-14: pins have no switch to turn them off).
+// nothing; Fold then does what the menu's does. Reduced motion: no scale, no flight. A chat at work comes up too (among
+// the pinned alone it can be placed, pinned.mjs holds that), and over another chat says why it folds into none.
 import { spawn } from 'node:child_process';
 import { realpathSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -93,22 +92,6 @@ export default async function (ctx) {
     };
 
     await ctx.waitFor(`!!${card(chatA.id)} && !!${card(chatB.id)}`, { what: 'both cards' });
-
-    // a chat pinned beforehand: the section is up, so a lift changes nothing under the hand
-    const [pinned] = makeFixture(ctx.fixture.dir, [
-      { cwd, title: 'Pinned beforehand', prompt: 'go', reply: 'done', at: new Date(Date.now() - 3 * 3600_000) },
-    ]).chats;
-
-    await ctx.waitFor(`!!${card(pinned.id)}`, { what: 'the chat to pin' });
-
-    await ctx.server.api('api/priority', {
-      method: 'PUT',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ ids: [pinned.id] }),
-    });
-
-    await ctx.waitFor(`${card(pinned.id)}?.classList.contains('inprio')`, { what: 'the section, one chat in it' });
-    await ctx.settle();
 
     // ---- a press that barely moves is a click: no ghost ----
     let point = await title(chatB.id);
@@ -237,7 +220,7 @@ export default async function (ctx) {
     await ctx.waitFor(`${card(chatB.id)}?.dataset.rank !== 'done'`, { what: 'the chat back' });
     await ctx.settle();
 
-    // ---- a chat asking cannot take it, and says why; one at work comes up only to be pinned ----
+    // ---- a chat asking cannot take it, and says why; one at work comes up, and folds into none ----
     const ago = minutes => Date.now() - minutes * 60_000;
 
     const [asker, worker] = makeFixture(ctx.fixture.dir, [
@@ -289,7 +272,7 @@ export default async function (ctx) {
     point = await title(worker.id);
     dropPoint = await title(chatB.id);
     await lift(point);
-    ctx.assert.match((await ghost())?.say || '', /^Drop it on another chat/, 'a chat at work comes up, to be pinned');
+    ctx.assert.match((await ghost())?.say || '', /^Drop it on another chat/, 'a chat at work comes up');
     await move(dropPoint);
     out.atWork = await ghost();
     ctx.assert.match(out.atWork.say, /^Not here — it is at work/, 'but folds into none, and says why');

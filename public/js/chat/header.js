@@ -295,7 +295,7 @@ function renderHead(session) {
         ? `<button class="hmi" id="markBtn" title="Bring it back — untick it">${BACK_GLYPH}<span class="lbl">Bring back</span><span class="k"></span></button>`
         : `<button class="hmi" id="markBtn"${doneWhy(session) ? ` disabled title="${esc(doneWhy(session))}"` : ' title="Tick it done — the next chat to do opens"'}>${ICON.tick}<span class="lbl">Mark done</span><span class="k"></span></button>`,
       // pinned or not, and a snooze (2026-11-24, round XXX's A4, S4)
-      `<button class="hmi" id="prioBtn" title="${inPrio(session) ? 'Unpin it — off the section atop the list' : 'Pin it — the section atop the list, in your order'}">${ICON.prio}<span>${inPrio(session) ? 'Unpin this chat' : 'Pin this chat'}</span><span class="k">⌥⌘I</span></button>`,
+      `<button class="hmi" id="prioBtn" title="${inPrio(session) ? 'Unpin it' : 'Pin it — the list bar’s pin shows the pinned alone, in your order'}">${ICON.prio}<span>${inPrio(session) ? 'Unpin this chat' : 'Pin this chat'}</span><span class="k">⌥⌘I</span></button>`,
       asking(session)
         ? ''
         : `<button class="hmi" id="zzBtn" title="${asleep(session) ? esc(`Snoozed ${snoozeSay(session.snooze)} — click to wake it now`) : 'Put it away till a time, or till something happens — it comes back at the top of its lane'}">${ICON.moon}<span>${asleep(session) ? 'Wake it now' : 'Snooze…'}</span><span class="k">${asleep(session) ? '' : '⌥⌘S'}</span></button>`,

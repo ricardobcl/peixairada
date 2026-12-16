@@ -2,7 +2,7 @@
 // over an idle chat with no PRs turns its ✓ into the ✕, red, and a real ⌥-click draws it, takes the card off and moves the
 // open chat on; a done chat's ↩ the same; a chat asking has no button until ⌥, and its ✕ asks once more, naming what it ends,
 // before it ends the claude; the card's menu and ··· have it. Where a deleted card stood, Deleted · Undo (2026-12-14): the
-// chat back as it was and open again, its claude never ended; a pinned one's at the end of the pinned ones. ⌥⌘K, typed,
+// chat back as it was and open again, its claude never ended; a pinned one's, the pinned alone, at the end of them. ⌥⌘K, typed,
 // finds a deleted chat and says so, the bar under it puts it back, and a reload keeps one off.
 import { execFileSync, spawn } from 'node:child_process';
 import { writeFileSync } from 'node:fs';
@@ -142,8 +142,9 @@ export default async function (ctx) {
       body: JSON.stringify({ ids }),
     });
 
-  // ---- a pinned one: its line ends the pinned ones, not under the next lane's head ----
+  // ---- a pinned one, the pinned alone (⌥⌘U): its line ends the pinned ones, not under the next lane's head ----
   await pin([doneChat.id, byMenu.id]);
+  await ctx.key('KeyU');
   await ctx.waitFor(`!!${card(byMenu.id)}?.classList.contains('inprio')`, { what: 'two pinned' });
   await ctx.settle();
   const pinnedAt = await move(byMenu.id, 1);
@@ -163,6 +164,8 @@ export default async function (ctx) {
   await ctx.waitFor(`!!${card(byMenu.id)}?.classList.contains('inprio')`, { what: 'back, and pinned still' });
   await pin([]);
   await ctx.waitFor(`!document.querySelector('#slist > .card.inprio')`, { what: 'none pinned' });
+  await ctx.key('KeyU');
+  await ctx.waitFor(`window.peix.prefs().listFilter === null`, { what: 'every chat again' });
   await ctx.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 800, y: 500, modifiers: 0 });
   await ctx.settle();
 

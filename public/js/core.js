@@ -33,7 +33,6 @@ renderBoard.held = false;
 renderBoard.owed = false;
 renderBoardSoon.t = 0;
 renderBoardSoon.raf = 0;
-renderSessionList.zone = false;
 rollSoon.f = 0;
 tvHint.done = false;
 
@@ -254,7 +253,6 @@ const prefs = {
   autoTile: false,
   edgeDrops: true, // a tab held at a pane's edge splits it there (2026-12-14; Settings › Terminal)
   mornings: 9,
-  focusSince: 0,
   usageView: {}, // a usage graph's view per window kind (2026-12-02): { span: 'far' | 'whole', fit: true | false }
 };
 

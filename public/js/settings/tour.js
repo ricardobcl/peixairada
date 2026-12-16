@@ -87,7 +87,7 @@ const TOUR = [
     at: () => onScreen($('#gbar')),
     title: 'Narrow the list',
     text: () =>
-      'The bar atop the list says what it shows and how many. <b>Filter</b> narrows it — the chats with a new reply, the pinned alone (<kbd>⌥⌘U</kbd>: the others quiet but for their questions), a person on their PRs —, a project’s chip is <kbd>⌥⌘P</kbd>’s, and each × lets one go; <b>Save view</b> keeps them as a place on the rail. <b>Display</b> sets how a chat is drawn; <b>＋</b> starts one.',
+      'The bar atop the list says what it shows and how many. <b>Filter</b> narrows it — the chats with a new reply, the pinned alone in your order (its pin and count on the bar too, <kbd>⌥⌘U</kbd>), a person on their PRs —, a project’s chip is <kbd>⌥⌘P</kbd>’s, and each × lets one go; <b>Save view</b> keeps them as a place on the rail. <b>Display</b> sets how a chat is drawn; <b>＋</b> starts one.',
   },
   {
     id: 'new',

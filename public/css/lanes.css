@@ -444,6 +444,7 @@
   margin-right: -5px;
 } /* the pin, the moon and the ✓ 2 px apart, not the row's 7 (2026-11-25) */
 #sessions:not([data-hide~='pin']) #slist .card:hover .top .ax.pin,
+#sessions:not([data-hide~='pin']) #slist .card .top .ax.pin.on,
 #sessions:not([data-hide~='nap']) #slist .card:hover .top .ax.zz,
 .ax:focus-visible {
   display: inline-grid;

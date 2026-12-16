@@ -267,7 +267,7 @@ node scripts/team-probe.mjs [min]  # a teammate's kind wrong in Space, read-only
 
 * **A chat is ready, clauding or done** (`bucket()`); every count goes through `bucket()`.
 * **The list's order** (`RANK`, `rankOf`) sorts within each lane by last word (`wordAt`). `wordAt` and `movedAt` exist
-  on both server and page; change both. New replies is a filter (`FILTERS`), never a lane. → `lanes.mjs`,
+  on both server and page; change both. New replies and Pinned are filters (`FILTERS`), never lanes. → `lanes.mjs`,
   `seen.test.mjs`
 * **A new chat has a card before its first word** (`visible()`, `startedAt`). Empty means no word, not no file:
   `/clear` writes lines. Test `!s.lastActivity`. → `new-chat-card.mjs`

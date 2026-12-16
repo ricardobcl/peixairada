@@ -115,7 +115,7 @@ function prioRows(session, card) {
       { hr: true },
       {
         t: 'Pin this chat',
-        sub: 'the section atop the list, in your order · ⌥⌘I',
+        sub: 'its pin on its card; the list bar’s pin shows them, in your order · ⌥⌘I',
         fn: () => prioPut(session, true, null, card),
       },
       ...tail,
@@ -533,27 +533,11 @@ document.addEventListener(
 // The list's filter (2026-10-12): every chat, or only the ones with a new reply, or the pinned — picked in the list's
 // bar (list/bar.js; the status bar's funnel until 2026-12-13), ⌥⌘U and the launcher.
 function setFilter(key) {
-  const was = prioFocus();
-
   prefs.listFilter = FILTERS[key] ? key : null;
-  if (prioFocus() && !was) prefs.focusSince = Date.now(); // focus (2026-11-24, round XXX): from when its catch counts
   savePrefs();
   if (prefs.listFilter) showList(true);
   renderBoard();
   $('#slist').scrollTop = 0;
-  if (was && !prioFocus()) focusCatch();
-}
-
-/** Out of focus: what came meanwhile in one line, as fishing's catch (F3) — unless fishing, whose catch will say it. */
-function focusCatch() {
-  const since = prefs.focusSince;
-
-  prefs.focusSince = 0;
-  savePrefs();
-  if (!since || fishing.until) return;
-  const line = outLine(since);
-
-  if (line) laneNews(`<b>While in focus:</b>${line}`);
 }
 
 $('#ctxm').addEventListener('close', () => repostPane()); // an arrow: repostPane is a const further down

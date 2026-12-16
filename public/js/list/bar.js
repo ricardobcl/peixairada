@@ -87,10 +87,19 @@ function barHtml() {
           'Another project · ⌥⌘P',
         )
       : '') +
-    (view.filter ? filterChip(FILTERS[view.filter]) : '') +
+    (view.filter && view.filter !== 'prio' ? filterChip(FILTERS[view.filter]) : '') +
     (view.person ? barChip('person', `@${view.person}`, '', 'Chats whose PRs this person had a hand in') : '');
 
-  return `<b class="gbt">${saved >= 0 ? esc(prefs.gViews[saved].name) : 'Chats'}</b><span class="gbn">${count}</span><span class="gchips">${chips}<button type="button" class="gbb add" data-bar="add" title="Narrow the list" aria-haspopup="menu">${railIcon(GLYPH.plus)}Filter</button>${chips && saved < 0 ? '<button type="button" class="gbb" data-bar="save" title="Keep these filters as a view on the rail">Save view</button>' : ''}</span><span class="grow"></span>${display}${add}`;
+  // the pinned, one click away (2026-12-16): the pin and how many, pressed while the list is them alone — the filter's chip
+  const pinsOn = prioFocus();
+  const pinned = secList().length;
+
+  const pins =
+    pinned || pinsOn
+      ? `<button type="button" class="gbb gpin${pinsOn ? ' on' : ''}" data-bar="pins" aria-pressed="${pinsOn}" title="${pinsOn ? 'Every chat again' : 'Only the chats you pinned, in your order'} · ⌥⌘U">${ICON.prio}<span>${pinned}</span></button>`
+      : '';
+
+  return `<b class="gbt">${saved >= 0 ? esc(prefs.gViews[saved].name) : 'Chats'}</b><span class="gbn">${count}</span><span class="gchips">${pins}${chips}<button type="button" class="gbb add" data-bar="add" title="Narrow the list" aria-haspopup="menu">${railIcon(GLYPH.plus)}Filter</button>${chips && saved < 0 ? '<button type="button" class="gbb" data-bar="save" title="Keep these filters as a view on the rail">Save view</button>' : ''}</span><span class="grow"></span>${display}${add}`;
 }
 
 const drawListBar = () => setHtml(document.getElementById('gbar'), barHtml());
@@ -220,7 +229,8 @@ document.getElementById('gbar').addEventListener('click', event => {
     prefs.person = null;
     savePrefs();
     renderBoard();
-  } else if (act === 'chats') ppClose();
+  } else if (act === 'pins') setFilter(prioFocus() ? null : 'prio');
+  else if (act === 'chats') ppClose();
   else if (act === 'project') runHotkey('KeyP', 'altcmd');
   else if (act === 'new') runHotkey('KeyN', 'altcmd');
   else if (act === 'filter' || act === 'person' || act === 'add') filterMenu(el);

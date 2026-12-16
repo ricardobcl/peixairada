@@ -8,17 +8,17 @@ function renderSessionList(project) {
   const flt = listFilter();
   const pool = flt ? project.sessions.filter(flt.test) : project.sessions;
 
-  // Top priority (2026-11-24, round XXX): its chats in your order, above every lane and out of them — on the list as it
-  // stands and in focus (FILTERS.prio, the section alone), never under another filter, which orders by
-  // something else. The project in view's alone (T5); a snoozed one keeps its slot out of sight (X1), in Snoozed.
+  // Pinned (2026-11-24, round XXX): under its filter (FILTERS.prio), its chats as a section in your order; the list as
+  // it stands has none since 2026-12-16, a pinned chat in its lane as any. The project in view's alone (T5); a snoozed
+  // one keeps its slot out of sight (X1), in Snoozed.
   const focus = flt === FILTERS.prio;
   const queue = !!flt?.sort; // one queue in the filter's own order, no lanes (2026-12-12)
-  const sec = !flt || focus;
+  const sec = focus;
   const pIds = new Set(project.sessions.map(session => session.id));
 
   const secIds = new Set(sec ? state.priority.filter(id => pIds.has(id) && !asleep(state.sessions.get(id))) : []);
   const secZz = sec ? state.priority.filter(id => pIds.has(id) && asleep(state.sessions.get(id))).length : 0;
-  const inView = session => !!flt || !laneShut(secIds.has(session.id) ? 'prio' : rankOf(session));
+  const inView = session => !!flt || !laneShut(rankOf(session));
 
   // may let go of a person no longer in view, as it draws the status bar's faces — but a filter over every project's
   // chats neither asks nor is narrowed by one; out of sight under Space, the list keeps the person for when it is back
@@ -87,7 +87,7 @@ function renderSessionList(project) {
   for (const lane of every) inLane[lane] = (inLane[lane] || 0) + 1;
   // the timeline's runs: the cards of one day *and* one state group in a row
   tl.runs = [];
-  const secOpen = sec && (focus || !laneShut('prio')) && secCards.length; // the section's cards come first in the list: one run of their own
+  const secOpen = sec && secCards.length; // the section's cards come first in the list: one run of their own
 
   if (secOpen) tl.runs.push({ g: 'prio', day: '', at: wordAt(secCards[0]), i: 0, n: secCards.length });
   const k0 = secOpen ? secCards.length : 0;
@@ -117,8 +117,8 @@ function renderSessionList(project) {
 
   // the section's head reads as every lane's, its count beside the name; then a tally of what its cards do, since
   // nothing sorts them by it (T4), cut short first when the list is narrow, and Clear done, which never is (D2)
-  // none pinned (2026-11-25), no section: but in focus, and while a card is held, a place to drop it (zone, cdLift's)
-  if (sec && (secCards.length || secZz || focus || renderSessionList.zone)) {
+  // none pinned, its filter says so
+  if (sec) {
     const pinned = secCards.length;
     const done = secCards.filter(session => session.done).length;
     const live = secCards.filter(session => !session.done);
@@ -139,22 +139,18 @@ function renderSessionList(project) {
         ? `<button type="button" class="clr" title="${done === 1 ? 'Unpin the ticked chat' : `Unpin the ${done} ticked chats`}">Clear done</button>`
         : '');
 
-    const shut = !focus && laneShut('prio');
+    items.push({ key: 'lane:prio', html: laneHtml('prio', pinned, false, true, extra) });
 
-    items.push({ key: 'lane:prio', html: laneHtml('prio', pinned, shut, focus, extra) });
-
-    if (!shut && !pinned) {
+    if (!pinned) {
       items.push({
         key: 'prio:empty',
-        html: `<div class="gsep pempty" data-pempty>${secZz ? 'Every pinned chat is snoozed: each comes back to its place' : focus ? 'Nothing pinned — ⌥⌘U shows every chat again, then a card’s pin or ⌥⌘I pins one' : 'Drop a card here to pin it — or click its pin'}</div>`,
+        html: `<div class="gsep pempty" data-pempty>${secZz ? 'Every pinned chat is snoozed: each comes back to its place' : 'Nothing pinned — ⌥⌘U shows every chat again, then a card’s pin or ⌥⌘I pins one'}</div>`,
       });
     }
 
-    if (!shut) {
-      secCards.forEach((session, index) =>
-        items.push({ id: session.id, html: cardHtml(session, index, null, secCards.length) }),
-      );
-    }
+    secCards.forEach((session, index) =>
+      items.push({ id: session.id, html: cardHtml(session, index, null, secCards.length) }),
+    );
   }
 
   const why = session => flt?.why?.(session) || null; // what the filter says of a chat, on its card

@@ -42,19 +42,17 @@ setup file, and how the pictures are made.
 - 🎣 **Gone fishing** — a quiet you choose, from the status bar's right-click or the launcher: questions still ring,
   the rest waits 25 minutes and arrives as one. Red on the status bar only ever means a chat is asking you (a failed
   update or a chat-room error is amber, with a !); while you fish, a chip beside it says till when, as it does for
-  notifications off and Focus, and a click on it ends the quiet it names. Settings › Appearance has a trial for the
+  notifications off, and a click on it ends the quiet it names. Settings › Appearance has a trial for the
   fish's lane: your day as its seabed.
-- 📌 **Pinned** — the pin under the pointer on a card, beside its moon and ✓, puts the chat in a section above every
-  lane, in your order, and nothing moves it but you: a reply, a word or a PR coming round leaves each card in its place,
-  its edge still saying what it does, the section's head counting who asks and who is clauding. With nothing pinned
-  there is no section; hold a card and it comes up empty, to drop the card on. Pin one from its card's right-click (*Pin
-  this chat*), ⌥⌘I, ··· in its header, the properties' Pin or the launcher too; drag one between two others to reorder,
-  or press ⌥⌘⇧↑ ⌥⌘⇧↓, or pick the right-click's *Move up*, *Move down*, *To the top*, *To the bottom*. A chat ticked
-  there stays, dimmed, till the head's *Clear done*. With a project in view, the section shows that project's. **⌥⌘U**,
-  or + Filter's *Pinned only*, leaves the section alone, the list bar's chip, a bell struck through, saying the others
-  are quiet; the chip's × or ⌥⌘U again is the way back. Meanwhile the rest is quiet as when fishing, its questions
-  still ring, and what came in is one line on the way out. There is no switch for the section: with nothing pinned it is
-  not there, and Display's *The pin* hides the card's pin under the pointer.
+- 📌 **Pinned** — the pin under the pointer on a card, beside its moon and ✓, pins the chat; from then on the pin
+  stays on its card. On the list a pinned chat is in its lane as any other — asking, clauding, ready by its last word.
+  The list bar's pin and count (📌 7, beside *Chats*), **⌥⌘U** or + Filter's *Pinned only* show the pinned alone, in
+  your order, under a head counting who asks and who is clauding; the pin again, or ⌥⌘U, is every chat. There, drag
+  one between two others to reorder, or drop a card on the empty place when none is pinned; ⌥⌘⇧↑ ⌥⌘⇧↓ and the
+  right-click's *Move up*, *Move down*, *To the top*, *To the bottom* work anywhere. A chat ticked there stays, dimmed,
+  till the head's *Clear done*. Pin one from its card's right-click (*Pin this chat*), ⌥⌘I, ··· in its header, the
+  properties' Pin or the launcher too. With a project in view, the pinned are that project's. It only filters: the
+  other chats' alerts come as ever. Display's *The pin* hides the card's pin.
 - 🌙 **Snooze** — a card's right-click, ⌥⌘S, ··· or the launcher puts a chat away: in an hour or three, tomorrow morning
   (Settings › Chat list says when mornings start), next week, a time you pick — or until its PR comes round to you, its
   checks finish, Claude replies or its monitor ends; 1 to 9 pick. It waits in *Snoozed*, folded after Done, saying when,
@@ -130,7 +128,7 @@ setup file, and how the pictures are made.
   floats belly-up while the board has lost its server. In the app the trackpad bumps as a divider snaps; sounds, if you switch them
   on. All of it stills under the system's *reduce motion*.
 - 📊 **A status bar** — along the window's foot. On the left what waits on you: what asks you, the quiet you are in —
-  notifications off, gone fishing or Focus, one chip whose click ends it —, the chat (if you have one); then the
+  notifications off or gone fishing, one chip whose click ends it —, the chat (if you have one); then the
   people on the PRs of the chats in view (GitHub's mark unfolds their faces; a face narrows the list to that person's
   chats, and again lets go) and the fish's lane. On the right the machine: a repo being cloned, the board's own
   update, loops held back, Ronaldo's goat — the goals still to go for 1,000, read from Wikipedia, its click the
@@ -422,7 +420,7 @@ in, so a story reaches it through the Slack channel, as a colleague's screenshot
 | ⌥⌘P | pick a project, twice for every project and back; *pin* on a row pins it |
 | ⌥⌘↑ ⌥⌘↓ | previous · next chat |
 | ⌥⌘I · ⌥⌘⇧↑ ⌥⌘⇧↓ | pin this chat or unpin it · its card a place up or down among the pinned |
-| ⌥⌘U · ⌥⌘S | the pinned only (+ Filter's *Pinned only*), and back · snooze this chat |
+| ⌥⌘U · ⌥⌘S | the pinned only, in your order (the list bar's pin, + Filter's *Pinned only*), and back · snooze this chat |
 | ⌥⌘C | this chat's Claude, in its drawer |
 | ⌥⌘T · ⌥⌘E · ⌥⌘G | a shell · the in-app editor (VS Code Web or vim) · the PR |
 | ⌥⌘V | the chat's folder in the external editor (VS Code or Zed), its own window |

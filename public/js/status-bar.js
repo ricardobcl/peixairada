@@ -624,11 +624,6 @@ const QUIET = {
     tip: `Gone fishing till ${hhmm(fishing.until)}: questions still ring, the rest waits and arrives as one`,
     end: 'to come back now',
   }),
-  focus: () => ({
-    said: 'Focus: pinned only',
-    tip: 'Focus: only the chats you pinned call you, the others quiet but for their questions',
-    end: 'for every chat · ⌥⌘U',
-  }),
 };
 
 function quietSeg() {
@@ -647,7 +642,7 @@ function quietSeg() {
   const hours = state.notifications ? 0 : Math.floor((Date.now() - prefs.mutedAt) / 3600e3);
 
   const whys = /** @type {(keyof typeof QUIET)[]} */ (
-    [!state.notifications && 'notify', fishing.until && 'fishing', prioFocus() && 'focus'].filter(Boolean)
+    [!state.notifications && 'notify', fishing.until && 'fishing'].filter(Boolean)
   );
 
   if (!whys.length) return [];
@@ -1037,7 +1032,6 @@ $('#sbar').addEventListener('click', event => {
 
     if (why === 'notify') setNotify(true);
     else if (why === 'fishing') backFromFishing();
-    else if (why === 'focus') setFilter(null);
     return;
   } // the quiet it names ends (2026-12-14), as it ends anywhere
 

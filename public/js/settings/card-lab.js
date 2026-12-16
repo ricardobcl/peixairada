@@ -386,8 +386,7 @@ $('#prsSettle').addEventListener('change', event => {
   renderHead(state.sessions.get(state.current));
 });
 
-// When mornings start, for a snooze's Tomorrow morning and Next week (Z3). The pinned section had a switch here till
-// 2026-12-14; pins are always there.
+// When mornings start, for a snooze's Tomorrow morning and Next week (Z3).
 $('#mornings').value = String(prefs.mornings ?? 9);
 
 $('#mornings').addEventListener('change', event => {

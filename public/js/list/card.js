@@ -81,9 +81,10 @@ function cardHtml(session, slot = null, why = null, of = 0) {
 
   const moveLine = moveHtml(session) || answeredHtml(session);
 
-  // Top priority and snooze (2026-11-24, round XXX): its place in the section in words for a reader, its title in line
-  // with every other row's (2026-12-14: a number before it pushed it out), ticked there it stays dimmed (D2);
-  // snoozed, when it wakes (W1); back from one, till opened (H2); and the two marks under the pointer, card parts (A5, S5)
+  // Pinned and snooze (2026-11-24, round XXX): pinned, said to a reader, and its place in Pinned only's section, its
+  // title in line with every other row's (2026-12-14: a number before it pushed it out), ticked there it stays dimmed
+  // (D2); snoozed, when it wakes (W1); back from one, till opened (H2); and the two marks, card parts (A5, S5): the pin
+  // at rest on a pinned card (2026-12-16), else both under the pointer
   const inSec = slot != null;
   const slept = asleep(session);
   const fresh = replied(session) && ['ready', 'idle'].includes(rankOf(session)); // the glyph's pip says it, the words too
@@ -96,14 +97,14 @@ function cardHtml(session, slot = null, why = null, of = 0) {
       ? `<span class="lback" title="${esc(`Back from a snooze${session.wokeWhy ? `: ${session.wokeWhy}` : ''} — till you open it`)}">back</span>`
       : '');
 
-  const marks = `<button type="button" class="ax pin${inPrio(session) ? ' on' : ''}" title="${inPrio(session) ? 'Unpin this chat' : 'Pin this chat — the section atop the list, in your order'} · ⌥⌘I">${ICON.prio}</button>${
+  const marks = `<button type="button" class="ax pin${inPrio(session) ? ' on' : ''}" title="${inPrio(session) ? 'Unpin this chat' : 'Pin this chat — the list bar’s pin shows the pinned alone, in your order'} · ⌥⌘I">${ICON.prio}</button>${
     asking(session)
       ? ''
       : `<button type="button" class="ax zz${slept ? ' on' : ''}" title="${slept ? 'Wake it now' : 'Snooze it… · ⌥⌘S'}">${ICON.moon}</button>`
   }`;
 
   return `<div class="card ${session.status} ${roomy(session) ? 'roomy' : ''} ${watching(session) ? 'watching' : ''} ${asking(session) ? 'asking' : ''} ${moveLine ? 'rowmove' : ''} ${session.done ? `done${session.forGood ? ' forgood' : ''}` : !session.alive ? 'gone' : ''} ${session.id === state.current ? 'active' : ''} ${color === BLACK ? 'black' : ''}${inSec ? ` inprio${session.done ? ' pdone' : ''}` : ''}${slept ? ' slept' : ''}${fresh ? ' newreply' : ''}${slotHtml('class', session, view)}" data-id="${esc(session.id)}" data-rank="${rankOf(session)}" style="${repoStyle(color)}${slotHtml('style', session, view)}">
-      <div class="top"><span class="vh">${inSec ? `Pinned, ${ordinal(slot + 1)} of ${of || slot + 1}: ` : ''}${esc(LANES[rankOf(session)]?.[0] || '')}${fresh ? ', a new reply' : ''}${watching(session) && rankOf(session) !== 'watching' ? ', watching' : ''}${stoppedSaid(session) ? `, stopped: ${esc(stoppedSaid(session))}` : ''} — </span>${projSaid(session) ? `<span class="repo" title="${esc(session.cwd || '')}">${projIcon(session.project)}${esc(session.project)}</span>` : ''}${agentTag(session, 'chip runas')}${muteChip(session)}${session.env ? `<span class="chip env" title="started with \`task ${esc(session.env)}\` in ${esc(session.cwd || 'its folder')} — ⌥⌘O lists this chat under it">${esc(session.env)}</span>` : ''}${session.worktree ? `<span class="chip wtb" title="${esc(`in the worktree ${session.worktree.name} of ${session.project}${session.worktree.branch ? `, on ${session.worktree.branch}` : ''}`)}">${ICON.branch}${esc(session.worktree.branch || session.worktree.name)}</span>` : ''}${linkChip(session)}${peerMark(session)}<span class="grow"></span>${where}${marks}${act}${cardTickets(session)}${cardMatrix(session)}</div>
+      <div class="top"><span class="vh">${inSec ? `Pinned, ${ordinal(slot + 1)} of ${of || slot + 1}: ` : inPrio(session) ? 'Pinned: ' : ''}${esc(LANES[rankOf(session)]?.[0] || '')}${fresh ? ', a new reply' : ''}${watching(session) && rankOf(session) !== 'watching' ? ', watching' : ''}${stoppedSaid(session) ? `, stopped: ${esc(stoppedSaid(session))}` : ''} — </span>${projSaid(session) ? `<span class="repo" title="${esc(session.cwd || '')}">${projIcon(session.project)}${esc(session.project)}</span>` : ''}${agentTag(session, 'chip runas')}${muteChip(session)}${session.env ? `<span class="chip env" title="started with \`task ${esc(session.env)}\` in ${esc(session.cwd || 'its folder')} — ⌥⌘O lists this chat under it">${esc(session.env)}</span>` : ''}${session.worktree ? `<span class="chip wtb" title="${esc(`in the worktree ${session.worktree.name} of ${session.project}${session.worktree.branch ? `, on ${session.worktree.branch}` : ''}`)}">${ICON.branch}${esc(session.worktree.branch || session.worktree.name)}</span>` : ''}${linkChip(session)}${peerMark(session)}<span class="grow"></span>${where}${marks}${act}${cardTickets(session)}${cardMatrix(session)}</div>
       <div class="trow"><div class="title">${chatIcon(session)}${ticks(esc(session.title))}</div>${zz}${agOn(session) ? '<button type="button" class="chip agents" hidden></button>' : ''}${driftMark(session)}<span class="otk"></span>${session.lastActivity || session.startedAt ? '<span class="time"></span>' : ''}${fable}${un ? `<span class="badge" aria-label="${un} unread">${rn(`un:${session.id}`, un)}</span>` : ''}</div>
       ${slotHtml('why', session, view)}${liveSlot(session)}${agOn(session) ? '<div class="agl" hidden></div>' : ''}${slotHtml('under', session, view)}
       ${session.lastPrompt ? `<div class="snip you${older('you')}"><b title="You">${ICON.you}</b>${ticks(esc(session.lastPrompt))}</div>` : ''}

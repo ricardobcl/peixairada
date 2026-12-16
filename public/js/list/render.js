@@ -104,8 +104,8 @@ const waitWord = ms => {
   return minutes < 1 ? '' : minutes < 60 ? `${minutes}m` : `${Math.floor(minutes / 60)}h`;
 };
 
-// Neither a snoozed chat (2026-11-24, round XXX's W4) nor, in focus, a chat out of Top priority but for its question (F3).
-const quietNow = session => asleep(session) || (prioFocus() && !inPrio(session));
+// Not a snoozed chat (2026-11-24, round XXX's W4). Pinned only held the rest but its questions till 2026-12-16.
+const quietNow = session => asleep(session);
 
 /** Why a chat wants you, or null (2026-12-12) — one meaning for the Dock's badge, the page's title and whatever lists
  *  what wants you: `k` is `ask` (a question), `move` (a PR that needs you), `back` (from a snooze) or `reply` (one since

@@ -14,7 +14,8 @@ const CD_IN_MS = 170;
 const CD_BACK_MS = 180;
 
 const CD_CONTROLS = 'button, a, input, .act, .ctk, .tmx, .tprs, .chip.agents, .agr, .prmove, .prpips, .peerin';
-const CD_HINT = 'Drop it on another chat to fold it in, or among the pinned to pin it there · esc puts it back';
+const CD_HINT = 'Drop it on another chat to fold it in · esc puts it back';
+const CD_HINT_PINNED = 'Drop it on another chat to fold it in, or among the pinned to pin it there · esc puts it back';
 
 const cd = {
   press: null,
@@ -32,12 +33,12 @@ const cd = {
   place: null,
 };
 
-// Top priority's places (2026-11-24, round XXX's A3, R1): a card held over the section goes between
+// Pinned's places (2026-11-24, round XXX's A3, R1; Pinned only's since 2026-12-16): a card held over the section goes between
 // two of its cards — a card's top or bottom third, a line saying where — or folds into one, its middle third, as it does
 // anywhere; over the section's head first, over its empty line in. The ghost says which. A chat that cannot be folded
 // comes up for this alone. `cd.place`: where in the section's cards as shown (`k`, the hand's own left out), or null.
 function cdPrioAt(el) {
-  if (!el || (listFilter() && !prioFocus())) return null;
+  if (!el || !prioFocus()) return null;
 
   const list = $('#slist');
 
@@ -166,7 +167,9 @@ function cdHit() {
         ? `Not here — ${why}`
         : head
           ? `Hold to open ${LANES[head.dataset.lane][0]}`
-          : CD_HINT;
+          : prioFocus()
+            ? CD_HINT_PINNED
+            : CD_HINT;
 
   const ghost = cd.ghost;
 
@@ -254,12 +257,6 @@ function cdLift(press, event) {
     place: null,
   });
 
-  // none pinned (2026-11-25): the section comes up empty, a place to drop it, while the card is held
-  if (!listFilter() && !document.querySelector('#slist > .gsep.lane.prio')) {
-    renderSessionList.zone = true;
-    renderBoard();
-  }
-
   renderBoard.held = true;
   renderBoard.owed = false;
   getSelection()?.removeAllRanges();
@@ -320,11 +317,6 @@ function cdEnd(drop) {
   for (const node of cardNodes.values()) node.el.classList.remove('cdfrom', 'cdoff', 'cdover');
   document.body.classList.remove('carddrag', 'cdno');
 
-  if (renderSessionList.zone) {
-    renderSessionList.zone = false;
-    renderBoard.owed = true;
-  } // the empty section goes with the hand
-
   renderBoard.held = false;
 
   if (renderBoard.owed) {
@@ -383,7 +375,6 @@ function cdPlaceEnd(pl) {
   document.body.classList.remove('carddrag', 'cdno');
   renderBoard.held = false;
   renderBoard.owed = false;
-  renderSessionList.zone = false;
   noteMotion(from, 'cardplace');
   haptic('levelChange');
   if (was?.isConnected) was.focus({ preventScroll: true });

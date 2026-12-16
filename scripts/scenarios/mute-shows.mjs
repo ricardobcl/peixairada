@@ -1,9 +1,9 @@
-// A mute shows (2026-11-01, round XIX's S7), and every quiet in one chip (2026-12-14): notifications off, gone fishing and
-// Focus are one chip on the status bar's left, the strongest named, the others counted, and a click ends the one it
-// names. What this checks: notifications off is the chip, and past the first hour it says how long (and nods as the
+// A mute shows (2026-11-01, round XIX's S7), and every quiet in one chip (2026-12-14): notifications off and gone fishing
+// are one chip on the status bar's left, the strongest named, the other counted, and a click ends the one it names
+// (Focus was one too till Pinned only stopped holding the others, 2026-12-16). What this checks: notifications off is the chip, and past the first hour it says how long (and nods as the
 // hour turns); fishing too counts beside it and is in its tooltip; a click turns notifications on, the server hearing
 // it, and the chip is the fishing's, till when; a click on it comes back from fishing, the lane's sign going with it;
-// Focus is the chip too, and a click on it is every chat again.
+// the pinned alone is no quiet: no chip.
 export const meta = { server: true, fixture: 'auto' };
 
 export default async function (ctx) {
@@ -79,12 +79,12 @@ export default async function (ctx) {
   await ctx.reload();
   ctx.assert.equal(await chip(), null, 'the server kept notifications on');
 
-  // Focus: the chip says so, and a click on it is every chat again
+  // the pinned alone (2026-12-16) only filters: no quiet, no chip
   await ctx.key('KeyU');
-  await ctx.waitFor(`document.querySelector('#sbLeft .mute')?.dataset.quiet === 'focus'`, { what: 'Focus on the bar' });
-  ctx.assert.equal((await chip()).said, 'Focus: pinned only');
-  await ctx.evaluate(`document.querySelector('#sbLeft .mute').click()`);
-  await ctx.waitFor(`!document.querySelector('#sbLeft .mute')`, { what: 'Focus off from the chip' });
-  ctx.assert.equal(await ctx.peix('prefs().listFilter'), null, 'every chat again');
+  await ctx.waitFor(`window.peix.prefs().listFilter === 'prio'`, { what: 'the pinned alone' });
+  await ctx.settle();
+  ctx.assert.equal(await chip(), null, 'no chip for it');
+  await ctx.key('KeyU');
+  await ctx.waitFor(`window.peix.prefs().listFilter === null`, { what: 'every chat again' });
   return 'ok';
 }
