@@ -1,4 +1,4 @@
-// About's Copy details from the real shell (2026-11-04): its word on the window, the views where they really are, and the
+// About's Copy details from the real shell (2026-11-04; Settings › About since 2026-12-16): its word on the window, the views where they really are, and the
 // clipboard left alone. A report used to be a commit hash, and whether it was a normal window was a guess.
 export const meta = {};
 
@@ -16,17 +16,19 @@ export default async function (ctx) {
   );
 
   const about = async () => {
-    await ctx.js(`document.querySelector('#rail .rlogo').click(); return true`);
+    await ctx.js(
+      `document.querySelector('#rail [data-code="Comma"]').click(); document.querySelector('#stAbout').click(); return true`,
+    );
 
     await ctx.until(
-      `document.querySelector('#about').open && /^window: /m.test(peix.details())`,
+      `document.querySelector('#settings').open && !document.querySelector('#spAbout').hidden && /^window: /m.test(peix.details())`,
       "About, and the shell's word",
     );
 
     return ctx.js(`return peix.details()`);
   };
 
-  const close = () => ctx.js(`document.querySelector('#about').close(); return true`);
+  const close = () => ctx.js(`document.querySelector('#settings').close(); return true`);
   const inWindow = await about();
 
   ctx.assert.ok(

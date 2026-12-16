@@ -294,12 +294,13 @@
       transform: none;
     }
   } /* a control's name fades in where it stands */
-  #about[open] :is(.ray, .caus, .afish, .abob, .abubs i, .abody > *),
-  #about[open] .ahero::before,
-  #about[open] .ahero::after,
-  #about[open] .alink::after {
+  #settings[open]:not(.finding) #spAbout:not([hidden]) :is(.ray, .caus, .afish, .abob, .abubs i, .abody > *),
+  #settings[open]:not(.finding) #spAbout:not([hidden]) .ahero::before,
+  #settings[open]:not(.finding) #spAbout:not([hidden]) .ahero::after,
+  #settings[open]:not(.finding) #spAbout:not([hidden]) .alink:not(.lost)::after {
     animation: none;
-  } /* About's sea holds still and its parts are there at once; the counts show their number (aboutOpen) */
+  } /* About's sea holds still and its parts are there at once; the counts show their number (aboutDraw). The link's
+       ring is named as its ping is, or the ping would outweigh this */
   .skgt .chev,
   #log .skcall {
     transition: none;

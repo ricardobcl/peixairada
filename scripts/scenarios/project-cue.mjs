@@ -230,15 +230,25 @@ export default async function (ctx) {
     '…and again lets go: ALL',
   );
 
-  // The fish, clicked, is the About box (2026-09-27): modal, centred, saying the package's version and what the
-  // board touches; Esc closes it
-  await ctx.evaluate(`document.querySelector('#rail .rlogo').click()`);
+  // About (2026-09-27), the launcher's *About peixAIrada*: Settings on its last pane (2026-12-16; the fish's box until
+  // then), modal, centred, saying the package's version and what the board touches; Esc closes it
+  await ctx.key('KeyL');
+  await ctx.waitFor(`document.querySelector('#pick').open`, { what: '⌥⌘L' });
+
+  await ctx.evaluate(
+    `[...document.querySelectorAll('#picklist .pkrow.menu')].find(r => r.querySelector('.n').textContent === 'About peixAIrada').click()`,
+  );
+
+  await ctx.waitFor(`document.querySelector('#settings').open && !document.querySelector('#spAbout').hidden`, {
+    what: 'Settings on About',
+  });
+
   await ctx.settle(); // a dialog rises as it opens (2026-09-27, night): centred once it has
 
   out.about = await ctx
     .evaluate(
       `JSON.stringify((d => { const r = d.getBoundingClientRect(); return { open: d.open, modal: d.matches(':modal'),
-    centred: Math.abs((r.left + r.width / 2) - innerWidth / 2) < 2 && Math.abs((r.top + r.height / 2) - innerHeight / 2) < 2, text: d.textContent.replace(/\\s+/g, ' ') }; })(document.querySelector('#about')))`,
+    centred: Math.abs((r.left + r.width / 2) - innerWidth / 2) < 2 && Math.abs((r.top + r.height / 2) - innerHeight / 2) < 2, text: document.querySelector('#spAbout').textContent.replace(/\\s+/g, ' ') }; })(document.querySelector('#settings')))`,
     )
     .then(JSON.parse);
 
@@ -247,7 +257,7 @@ export default async function (ctx) {
   ctx.assert.deepEqual(
     [out.about.open, out.about.modal, out.about.centred],
     [true, true, true],
-    `the About box is up, modal and centred`,
+    `the settings are up, modal and centred`,
   );
 
   ctx.assert.ok(
@@ -265,6 +275,6 @@ export default async function (ctx) {
   });
 
   await ctx.send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 });
-  await ctx.waitFor(`!document.querySelector('#about').open`, { what: 'Esc closing About' });
+  await ctx.waitFor(`!document.querySelector('#settings').open`, { what: 'Esc closing them' });
   return out;
 }

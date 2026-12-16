@@ -31,7 +31,7 @@ the repo.
 - (2026-12-12) Skills: whether a running chat takes a `skillOverrides` change without a restart is untested; a plugin
   installed through Claude's Bash may want `-y`. The skill editor's typing in WebKit (an input method, dictation) is
   untested; only the two layers' fit was checked there.
-- (2026-12-12) Graphite, the board's tooltip box, About and Skills were not looked at in the app, nor by `npm run
+- (2026-12-12) Graphite, the board's tooltip box and Skills were not looked at in the app, nor by `npm run
   perf`. A disabled button keeps the system's tooltip (it gets no pointer events).
 
 - (2026-12-05) Opening a long chat for the first time reads its whole transcript; reading the tail first is still to do.
@@ -249,6 +249,7 @@ the repo.
 
 ## Standing decisions
 
+- (2026-12-16) The rail's fish is Home; About is in Settings.
 - (2026-12-15) Home's sea is the hour's at the time zone's city: dawn, day, dusk or night (the real moon, boats and
   buoys lit). It changes only as home comes back, never in view. No switch.
 - (2026-12-14) The app's icon is the rail's fish, filled, on terracotta; unseen on macOS 13 to 26. Coral on graphite
@@ -344,7 +345,6 @@ the repo.
   hidden chat.
 - (2026-12-12) A tick that can be taken back holds its side effects on the server until the hold ends.
 - (2026-12-12) Every `title` is said in the board's own box, not the system's tooltip.
-- (2026-12-12) The rail's fish is About and the link.
 - (2026-12-10) A chat folded into another, or merged into a new one, is done for good, its PRs forgotten: its work goes
   on in the other, and a move on one of them brought the old chat back. A merged chat at work stays as it is.
 - (2026-12-10) ⌘D / ⇧⌘D split as iTerm's whatever Auto-tiling says, and the chat's ⌥⌘ arrows walk its panes from then

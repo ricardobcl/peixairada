@@ -1,6 +1,11 @@
-// About's Copy details (2026-11-04): what the page knows, in a browser and over the bridge. The shell's own word is
+// About's Copy details (2026-11-04; Settings › About since 2026-12-16): what the page knows, in a browser and over the
+// bridge. The shell's own word is
 // shell-checks/details.mjs's; here an app that says nothing, older than the page, says that much.
 export const meta = { server: true, fixture: 'auto' };
+
+// Settings, on About: the cog, then its tab (the pane last shown, after the first time)
+const ABOUT = `document.querySelector('#rail [data-code="Comma"]').click(); document.querySelector('#stAbout').click()`;
+const UP = `document.querySelector('#settings').open && !document.querySelector('#spAbout').hidden`;
 
 export default async function (ctx) {
   const [, plain] = ctx.fixture.chats;
@@ -9,8 +14,8 @@ export default async function (ctx) {
   const clip = `window.__clip = []; navigator.clipboard.writeText = t => { window.__clip.push(t); return Promise.resolve(); }`;
 
   await ctx.evaluate(clip);
-  await ctx.evaluate(`document.querySelector('#rail .rlogo').click()`);
-  await ctx.waitFor(`document.querySelector('#about').open`, { what: 'About' });
+  await ctx.evaluate(ABOUT);
+  await ctx.waitFor(UP, { what: 'About' });
 
   ctx.assert.equal(
     await ctx.evaluate(`document.querySelector('#aboutDetails').hidden`),
@@ -32,14 +37,14 @@ export default async function (ctx) {
   }
 
   await ctx.shot('about');
-  await ctx.evaluate(`document.querySelector('#about').close()`);
+  await ctx.evaluate(`document.querySelector('#settings').close()`);
 
   // The clipboard saying no: selected, for ⌘C, and the button says that.
   await ctx.evaluate(
-    `navigator.clipboard.writeText = () => Promise.reject(new Error('no')); document.execCommand = () => false; document.querySelector('#rail .rlogo').click()`,
+    `navigator.clipboard.writeText = () => Promise.reject(new Error('no')); document.execCommand = () => false; ${ABOUT}`,
   );
 
-  await ctx.waitFor(`document.querySelector('#about').open`, { what: 'About again' });
+  await ctx.waitFor(UP, { what: 'About again' });
   await ctx.evaluate(`document.querySelector('#aboutCopy').click()`);
 
   await ctx.waitFor(`document.querySelector('#aboutCopy').textContent === 'Select it and ⌘C'`, {
@@ -52,7 +57,7 @@ export default async function (ctx) {
     'and it is selected',
   );
 
-  await ctx.evaluate(`document.querySelector('#about').close()`);
+  await ctx.evaluate(`document.querySelector('#settings').close()`);
 
   // In the app, an app older than the page: nothing comes back, and that is said; a page tab is its kind alone.
   await ctx.send('Page.addScriptToEvaluateOnNewDocument', {
@@ -61,9 +66,9 @@ export default async function (ctx) {
 
   await ctx.reload();
   await ctx.openChat(plain.id);
-  await ctx.evaluate(`document.querySelector('#rail .rlogo').click()`);
+  await ctx.evaluate(ABOUT);
 
-  await ctx.waitFor(`document.querySelector('#about').open && window.__posts.some(m => m.type === 'details')`, {
+  await ctx.waitFor(`${UP} && window.__posts.some(m => m.type === 'details')`, {
     what: 'the shell asked',
   });
 
@@ -81,6 +86,6 @@ export default async function (ctx) {
 
   ctx.assert.match(told, /^window: a normal window, 1440×900, the page 32 pt down, zoom 1$/m, 'its word');
   ctx.assert.match(told, /^screen: 1728×1117 @2×, a camera housing, 2 in all$/m, 'its screen');
-  await ctx.evaluate(`document.querySelector('#about').close()`);
+  await ctx.evaluate(`document.querySelector('#settings').close()`);
   return { text };
 }

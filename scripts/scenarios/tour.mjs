@@ -264,7 +264,7 @@ export default async function (ctx) {
   await ctx.sleep(600);
   ctx.assert.equal((await tour()).open, false, 'not again after a reload');
 
-  // ---- again whenever asked: the launcher, the settings, home, the ? sheet, About ----
+  // ---- again whenever asked: the launcher, the settings, home, the ? sheet ----
   const again = async (label, how) => {
     await how();
 
@@ -306,12 +306,6 @@ export default async function (ctx) {
 
     await ctx.waitFor(`document.querySelector('#keysheet').open`, { what: '?' });
     await ctx.evaluate(`document.querySelector('#ksTour').click()`);
-  });
-
-  await again('About', async () => {
-    await ctx.evaluate(`document.querySelector('#rail .rlogo').click()`);
-    await ctx.waitFor(`document.querySelector('#about').open`, { what: 'About' });
-    await ctx.evaluate(`document.querySelector('#aboutTour').click()`);
   });
 
   // ---- a chat open: its body, its ···, its column, its PRs and its move in the header; Done ends it with no note ----

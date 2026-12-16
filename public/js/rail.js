@@ -1,9 +1,8 @@
 // ---- the rail (2026-12-12): a slim column of places at the window's left ------------------------------------------
-// Each place is a key the board already answers (runHotkey), so the rail holds no state of its own: Home — marked when
-// something wants you —, Chats, PRs — ⌥⌘Y: there while a chat holds an open PR of yours (2026-12-14) —, Skills, Loops and
-// Find; a saved view of the list (list/bar.js) as a button of its initials;
-// Space's switch over the list's; the launcher and the settings. The fish on top is About and the link to
-// the server (railLink). drawSides draws it, the list's bar (list/bar.js) and the open chat's properties
+// Each place is a key the board already answers (runHotkey), so the rail holds no state of its own: Home, the fish on
+// top — marked when something wants you, and the link to the server (railLink) —, Chats, PRs — ⌥⌘Y: there while a chat
+// holds an open PR of yours (2026-12-14) —, Skills, Loops and Find; a saved view of the list (list/bar.js) as a button
+// of its initials; Space's switch over the list's; the launcher and the settings. drawSides draws it, the list's bar (list/bar.js) and the open chat's properties
 // (chat/props.js) as the board stands, after every draw of the board and when a place comes or goes; the core calls
 // it when the column is left. The last part of the page before the stream and the boot, so the board's first draw
 // finds all three parts read.
@@ -12,15 +11,8 @@
 const railIcon = paths =>
   `<svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">${paths}</svg>`;
 
-// [what it is, its glyph, the key it presses (code, map), the place it lights for]
+// [what it is, its glyph, the key it presses (code, map), the place it lights for]; Home is the fish, apart
 const RAIL = [
-  [
-    'Home — what wants you, and why · ⌥⌘0',
-    '<path d="M2.5 7.2 8 2.6l5.500 4.600v6.300h-11z"/><path d="M6.500 13.500v-3.500h3v3.500"/>',
-    'Digit0',
-    'altcmd',
-    'home',
-  ],
   [
     'Chats — every chat of every project, by state, and from Home the chat you left; Space’s nodes when it has the list’s place',
     '<path d="M2.500 4h11M2.500 8h11M2.500 12h7"/>',
@@ -95,11 +87,11 @@ const viewInitials = name =>
 
 {
   const button = ([title, paths, code, mods, place]) =>
-    `<button type="button" data-code="${code}" data-mods="${mods}"${place ? ` data-place="${place}"` : ''} title="${title}" aria-label="${title}">${railIcon(paths)}${place === 'home' || place === 'loops' ? '<i class="rdot" hidden></i>' : ''}</button>`;
+    `<button type="button" data-code="${code}" data-mods="${mods}"${place ? ` data-place="${place}"` : ''} title="${title}" aria-label="${title}">${railIcon(paths)}${place === 'loops' ? '<i class="rdot" hidden></i>' : ''}</button>`;
 
   const rail = document.getElementById('rail');
 
-  rail.innerHTML = `<button type="button" class="rlogo" aria-label="About peixAIrada">${railIcon('<path d="M1.500 8c2-3 4.400-4.500 6.900-4.500 2 0 3.600.9 4.600 2.400L14.500 4v8L13 10.100c-1 1.500-2.600 2.400-4.600 2.400-2.500 0-4.900-1.500-6.900-4.500Z"/><circle cx="5.600" cy="7.300" r=".5" fill="currentColor"/>')}</button>${RAIL.map(button).join('')}<span id="gviews"></span><span class="rgrow"></span>${RAIL_SIDES}<i class="rsep"></i>${RAIL_FOOT.map(button).join('')}`;
+  rail.innerHTML = `<button type="button" class="rlogo" data-code="Digit0" data-mods="altcmd" data-place="home" aria-label="Home">${railIcon('<path d="M1.500 8c2-3 4.400-4.500 6.900-4.500 2 0 3.600.9 4.600 2.400L14.500 4v8L13 10.100c-1 1.500-2.600 2.400-4.600 2.400-2.500 0-4.900-1.500-6.900-4.500Z"/><circle cx="5.600" cy="7.300" r=".5" fill="currentColor"/>')}<i class="rdot" hidden></i></button>${RAIL.map(button).join('')}<span id="gviews"></span><span class="rgrow"></span>${RAIL_SIDES}<i class="rsep"></i>${RAIL_FOOT.map(button).join('')}`;
 
   rail.addEventListener('click', event => {
     const el = /** @type {Element} */ (event.target).closest('button');
@@ -110,8 +102,7 @@ const viewInitials = name =>
     if (loopsOn() && el.dataset.place && el.dataset.place !== 'loops') lpClose(); // …and Loops (2026-12-14)
     if (prsOn() && (el.dataset.view || (el.dataset.place && el.dataset.place !== 'prs'))) ppClose(); // …and PRs
 
-    if (el.classList.contains('rlogo')) aboutOpen();
-    else if (el.dataset.rail === 'space') runHotkey('KeyX', 'altcmd');
+    if (el.dataset.rail === 'space') runHotkey('KeyX', 'altcmd');
     else if (el.dataset.rail === 'list') toggleList();
     else if (el.dataset.view) viewGo(prefs.gViews[+el.dataset.view]);
     else if (el.dataset.place === 'chats') {
@@ -151,29 +142,26 @@ const viewInitials = name =>
   });
 }
 
-// The fish on top is the board's own (2026-12-12, later): the About box, and the link to the server the status bar's
-// fish said — the status bar has none since. Amber and belly-up while it tries again, red when the server turned it
-// away (its CSS), and said in its name. The stream calls it as it opens or drops (sse.js).
-function railLink() {
+// The fish on top is Home (2026-12-16; About until then, Settings' last pane since): what wants you, the dot on it when
+// something does — and the link to the server the status bar's fish said (2026-12-12). Amber and belly-up while it
+// tries again, red when the server turned it away (its CSS), and said in its name. The stream calls it as it opens or
+// drops (sse.js), the rail's draw with what wants you.
+function railLink(wants = [...state.sessions.values()].filter(wantsWhy).length) {
   const fish = /** @type {HTMLElement} */ (document.querySelector('#rail .rlogo'));
   const link = bar.conn ? 'on' : bar.lost ? 'lost' : 'off';
 
-  if (fish.dataset.link === link) return;
-  fish.dataset.link = link;
+  const said = {
+    on: wants ? `${wants} want${wants === 1 ? 's' : ''} you` : 'nothing wants you',
+    off: 'its server is not answering, reconnecting',
+    lost: 'its server turned the stream away',
+  }[link];
 
-  fish.title = `peixAIrada — about the board; ${
-    {
-      on: 'connected to its server',
-      off: 'its server is not answering, reconnecting',
-      lost: 'its server turned the stream away',
-    }[link]
-  }`;
+  if (fish.dataset.link !== link) fish.dataset.link = link;
+  fish.title = `Home — ${said} · ⌥⌘0`;
 }
 
 /** The rail's lit place, its views, Home's mark and Space's and the list's switches, as the board stands. */
 function drawRail() {
-  railLink();
-
   const saved = prefs.listHidden || prefs.space ? -1 : viewAt();
 
   const place = skillsOn()
@@ -196,8 +184,9 @@ function drawRail() {
   /** @type {HTMLElement} */ (document.querySelector('#rail [data-place="prs"]')).hidden = !prsOn() && !ppAny();
 
   const wants = [...state.sessions.values()].map(wantsWhy).filter(Boolean);
-  const homeEl = /** @type {HTMLElement} */ (document.querySelector('#rail [data-place="home"]'));
-  const dot = /** @type {HTMLElement} */ (homeEl.querySelector('.rdot'));
+  const dot = /** @type {HTMLElement} */ (document.querySelector('#rail .rlogo .rdot'));
+
+  railLink(wants.length);
 
   dot.hidden = !wants.length;
 
@@ -215,8 +204,6 @@ function drawRail() {
   loopsEl.title = waiting.length
     ? `Loops — ${waiting.length === 1 ? 'one waits' : `${waiting.length} wait`} on you · ⌥⌘Z`
     : RAIL.find(entry => entry[4] === 'loops')[0];
-
-  homeEl.title = `Home — ${wants.length ? `${wants.length} want${wants.length === 1 ? 's' : ''} you` : 'nothing wants you'} · ⌥⌘0`;
 
   setHtml(
     document.getElementById('gviews'),

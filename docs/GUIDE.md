@@ -302,8 +302,8 @@ its **Edit** — and the next waits for tomorrow; what you answer still goes. Lo
 
 ## The rail, the list's bar and the properties
 
-- 🧭 **The rail** — a slim column at the window's left: the fish on top (About; amber and belly-up while the board has
-  lost its server), Home (⌥⌘0, a dot when something wants you), Chats (every chat of every project; from Home, back to the chat you left), PRs while a chat holds an open one of
+- 🧭 **The rail** — a slim column at the window's left: the fish on top is Home (⌥⌘0, a dot when something wants you;
+  amber and belly-up while the board has lost its server), Chats (every chat of every project; from Home, back to the chat you left), PRs while a chat holds an open one of
   yours (⌥⌘Y: every PR of yours where the chats are listed, by what each needs), Skills (⌥⌘A), Loops (⌥⌘Z, a dot when a run
   waits on you) and Find (⌥⌘K); your saved views, each a button of its initials (right-click to remove one); the switches for Space
   (⌥⌘X, experimental: a flask marks it) and the chat list (⌥⌘B); at its foot the launcher (⌥⌘L) and the settings (⌘,).
@@ -513,7 +513,7 @@ and `~/Library/Application Support/peixAIrada` to forget your setup and the boar
 
 ## Settings and setup
 
-**Something wrong?** About (the fish atop the rail) has *Copy details*: the version, macOS and the shape of the window, for a report, and shown as it is copied.
+**Something wrong?** Settings › About has *Copy details*: the version, macOS and the shape of the window, for a report, and shown as it is copied.
 No chat, path or address goes with it.
 
 **Settings** — ⌘, or the cog at the rail's foot — is a sidebar of sections with a search box on top (type *dark*, *zoom*

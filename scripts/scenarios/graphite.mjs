@@ -49,8 +49,7 @@ export default async function (ctx) {
       );
 
     ctx.assert.deepEqual(await railNames(), [
-      'peixAIrada',
-      'Home',
+      'Home', // the fish on top (2026-12-16; About until then)
       'Chats',
       'PRs', // a place while a chat holds an open PR of yours (2026-12-14): the fixture's does
       'Skills',

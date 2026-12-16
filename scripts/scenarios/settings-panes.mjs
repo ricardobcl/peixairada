@@ -62,7 +62,7 @@ export default async function (ctx) {
   // each pane alone, named in the head; ↓ from a tab walks to the next
   out.panes = {};
 
-  for (const tab of ['look', 'list', 'space', 'term', 'setup', 'jira', 'system']) {
+  for (const tab of ['look', 'list', 'space', 'term', 'setup', 'jira', 'system', 'about']) {
     await ctx.evaluate(`document.querySelector('#settings .stabs [data-tab="${tab}"]').click()`);
     const view = await look();
 
@@ -72,7 +72,7 @@ export default async function (ctx) {
 
   ctx.assert.deepEqual(
     Object.values(out.panes).map(pane => pane.title),
-    ['Appearance', 'Chat list', 'Space', 'Terminal', 'Projects', 'Jira', 'Updates & access'],
+    ['Appearance', 'Chat list', 'Space', 'Terminal', 'Projects', 'Jira', 'Updates & access', 'About'], // About the last (2026-12-16)
   );
 
   await ctx.evaluate(`document.querySelector('#settings .stabs [data-tab="list"]').focus()`);
@@ -117,6 +117,7 @@ export default async function (ctx) {
       usage: '-',
       loops: '1',
       system: '-',
+      about: '-',
     },
     'counted, the rest dimmed',
   );

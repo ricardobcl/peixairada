@@ -1,0 +1,481 @@
+/* ---- About (2026-09-27; drawn anew 2026-12-12; Settings' last pane since 2026-12-16, a modal box the rail's fish
+     opened until then; settings/about.js) ---- Its facts come with the snapshot (state.about). On top, the icon afloat
+     in a sea of its own — light from the surface, a shimmer, bubbles, a swell along its foot —; under it the name, the
+     version and the link as pills, the chats counted, the facts each by its glyph; then the pane's rows. The sea is a
+     picture, the same in every theme. Everything that moves is a transform or an opacity, and is declared only while
+     the pane is in front, no search over it: a pane not drawn keeps no animation running (WebKit would, on a
+     pseudo-element that is not drawn). */
+#about {
+  display: grid;
+  gap: 14px;
+}
+#settings.finding #about {
+  display: none;
+} /* a search shows the pane's rows alone */
+#about .ahero {
+  position: relative;
+  display: grid;
+  place-items: center;
+  height: 164px;
+  overflow: hidden;
+  border-radius: var(--r-4);
+  isolation: isolate;
+  background:
+    radial-gradient(90% 60% at 50% -8%, rgb(150 222 238 / 0.55), transparent 70%),
+    radial-gradient(60% 50% at 50% 62%, rgb(239 146 103 / 0.22), transparent 70%),
+    linear-gradient(180deg, #2a7f9e 0%, #17587a 34%, #0d3550 68%, #08202f 100%);
+}
+#about .ahero > i {
+  position: absolute;
+  pointer-events: none;
+}
+/* light from the surface: three beams fanned from above, each fading down */
+#about .ray {
+  top: -30px;
+  width: 46px;
+  height: 230px;
+  background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.2), transparent);
+  mask-image: linear-gradient(180deg, #000 10%, transparent 85%);
+  transform-origin: 50% 0;
+}
+#about .ray:nth-child(1) {
+  left: 18%;
+  rotate: 22deg;
+}
+#about .ray:nth-child(2) {
+  left: 46%;
+  width: 70px;
+  rotate: 4deg;
+  opacity: 0.8;
+}
+#about .ray:nth-child(3) {
+  left: 70%;
+  rotate: -18deg;
+  opacity: 0.7;
+}
+/* the shimmer under the surface: a sheet of soft spots a tile wider than the sea, drifting a tile by its transform */
+#about .caus {
+  top: 0;
+  left: 0;
+  width: calc(100% + 120px);
+  height: 70px;
+  opacity: 0.22;
+  background:
+    radial-gradient(22px 7px at 18% 30%, #fff, transparent 70%) 0 0 / 120px 46px,
+    radial-gradient(30px 9px at 52% 60%, #fff, transparent 70%) 0 0 / 120px 46px,
+    radial-gradient(18px 6px at 84% 22%, #fff, transparent 70%) 0 0 / 120px 46px;
+  mask-image: linear-gradient(180deg, #000, transparent);
+}
+#about .afish {
+  position: relative;
+  z-index: 1;
+  width: 84px;
+  height: 84px;
+  margin-top: -10px;
+}
+#about .abob,
+#about .abob .logo {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+#about .abob .logo {
+  filter: drop-shadow(0 12px 16px rgb(2 14 24 / 0.45));
+}
+/* bubbles: four by the fish's head, three from the floor */
+#about .abubs {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+}
+#about .abubs i {
+  position: absolute;
+  bottom: -10px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  border: 1px solid rgb(255 255 255 / 0.6);
+  background: radial-gradient(circle at 32% 30%, rgb(255 255 255 / 0.75), rgb(255 255 255 / 0.06) 62%);
+  opacity: 0;
+}
+#about .abubs i:nth-child(-n + 4) {
+  bottom: 70px;
+  left: calc(50% - 51px);
+  width: 5px;
+  height: 5px;
+}
+#about .abubs i:nth-child(2) {
+  left: calc(50% - 54px);
+  width: 4px;
+  height: 4px;
+}
+#about .abubs i:nth-child(4) {
+  left: calc(50% - 49px);
+  width: 6px;
+  height: 6px;
+}
+#about .abubs i:nth-child(5) {
+  left: 14%;
+  width: 9px;
+  height: 9px;
+}
+#about .abubs i:nth-child(6) {
+  left: 27%;
+}
+#about .abubs i:nth-child(7) {
+  left: 81%;
+  width: 6px;
+  height: 6px;
+}
+/* the swell along the foot: two bands of the panel's colour cut in a wave, drifting apart */
+#about .ahero::before,
+#about .ahero::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  bottom: -1px;
+  z-index: 2;
+  width: calc(100% + 160px);
+  height: 14px;
+  background: var(--panel);
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='14'%3E%3Cpath d='M0 7C20 0 60 0 80 7S140 14 160 7V14H0Z'/%3E%3C/svg%3E")
+    0 100% / 160px 14px repeat-x;
+}
+#about .ahero::before {
+  bottom: 4px;
+  opacity: 0.35;
+  translate: -80px 0;
+}
+
+#about .abody {
+  display: grid;
+  gap: 14px;
+  justify-self: center;
+  width: min(100%, 440px);
+  padding: 4px 0 6px;
+  text-align: center;
+}
+#about h3 {
+  margin: 0;
+  font-size: 27px;
+  font-weight: 750;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+}
+#about h3 em {
+  font-style: normal;
+  background: linear-gradient(135deg, #ef9267, #b44f2f);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+} /* the icon's own orange */
+#about .tag {
+  margin: -9px 0 0;
+  font-size: var(--fs-md);
+  color: var(--muted);
+}
+#about .apills {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+}
+#about .apill {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 9px;
+  border-radius: 99px;
+  background: var(--ctl);
+  color: var(--muted);
+  font-size: var(--fs-xs);
+  font-weight: 600;
+}
+#about .apill b {
+  color: var(--ink);
+  font-weight: 600;
+}
+/* the link: a dot in the state's colour — the ready green, amber trying again, red turned away — and a ring off it */
+#about .alink {
+  --dot: var(--idle);
+}
+#about .alink.off {
+  --dot: var(--working);
+}
+#about .alink.lost {
+  --dot: var(--needs);
+}
+#about .alink::before,
+#about .alink::after {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--dot);
+}
+#about .alink::after {
+  position: absolute;
+  left: 9px;
+  top: calc(50% - 3px);
+  opacity: 0;
+}
+#about .anums {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+}
+#about .anums > div {
+  display: grid;
+  gap: 3px;
+  padding: 10px 4px 8px;
+  border-radius: var(--r-3);
+  background: var(--ctl);
+}
+#about .anums b {
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--ink);
+}
+#about .anums span {
+  font-size: var(--fs-2xs);
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+#about .afacts {
+  margin: 0;
+  display: grid;
+  border-top: 1px solid var(--line);
+  text-align: left;
+  font-size: var(--fs-sm);
+}
+#about .afacts > div {
+  display: grid;
+  grid-template-columns: 78px minmax(0, 1fr);
+  gap: 10px;
+  align-items: baseline;
+  padding: 7px 2px;
+  border-bottom: 1px solid var(--line);
+}
+#about .afacts dt {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--muted);
+  font-weight: 600;
+}
+#about .afacts dt .ic {
+  width: 13px;
+  height: 13px;
+  opacity: 0.85;
+}
+#about .afacts dd {
+  margin: 0;
+  min-width: 0;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+#about .afacts dd > span {
+  color: var(--muted);
+}
+/* a path is a button that copies it */
+#about .apath {
+  margin: -1px -5px;
+  padding: 1px 5px;
+  border: 0;
+  border-radius: var(--r-2);
+  background: none;
+  color: inherit;
+  font:
+    var(--fs-xs) / 1.5 ui-monospace,
+    monospace;
+  text-align: left;
+  overflow-wrap: anywhere;
+  cursor: copy;
+}
+#about .apath:hover {
+  background: var(--ctl-hi);
+}
+/* what moves, only while it is in sight */
+#settings[open]:not(.finding) #spAbout:not([hidden]) .ray {
+  animation: about-ray 9s ease-in-out infinite alternate;
+}
+#settings[open]:not(.finding) #spAbout:not([hidden]) .ray:nth-child(2) {
+  animation-duration: 12s;
+  animation-delay: -4s;
+}
+#settings[open]:not(.finding) #spAbout:not([hidden]) .ray:nth-child(3) {
+  animation-duration: 10s;
+  animation-delay: -7s;
+}
+@keyframes about-ray {
+  from {
+    transform: rotate(-4deg);
+    opacity: 0.55;
+  }
+  to {
+    transform: rotate(5deg);
+    opacity: 1;
+  }
+}
+#settings[open]:not(.finding) #spAbout:not([hidden]) .caus {
+  animation: about-drift 7s linear infinite;
+}
+@keyframes about-drift {
+  to {
+    transform: translateX(-120px);
+  }
+}
+#settings[open]:not(.finding) #spAbout:not([hidden]) .afish {
+  animation: about-rise 0.8s var(--spring) both;
+}
+@keyframes about-rise {
+  from {
+    transform: translateY(26px) scale(0.86);
+    opacity: 0;
+  }
+}
+#settings[open]:not(.finding) #spAbout:not([hidden]) .abob {
+  animation: about-bob 5.2s ease-in-out infinite alternate;
+}
+@keyframes about-bob {
+  from {
+    transform: translateY(-4px) rotate(-2.5deg);
+  }
+  to {
+    transform: translateY(5px) rotate(2deg);
+  }
+}
+#settings[open]:not(.finding) #spAbout:not([hidden]) .abubs i {
+  animation: about-bubble 6s linear infinite;
+}
+#settings[open]:not(.finding) #spAbout:not([hidden]) .abubs i:nth-child(-n + 4) {
+  animation-name: about-breath;
+  animation-duration: 3.6s;
+}
+#settings[open]:not(.finding) #spAbout:not([hidden]) .abubs i:nth-child(2) {
+  animation-delay: -0.9s;
+}
+#settings[open]:not(.finding) #spAbout:not([hidden]) .abubs i:nth-child(3) {
+  animation-delay: -1.8s;
+}
+#settings[open]:not(.finding) #spAbout:not([hidden]) .abubs i:nth-child(4) {
+  animation-delay: -2.7s;
+}
+#settings[open]:not(.finding) #spAbout:not([hidden]) .abubs i:nth-child(5) {
+  animation-duration: 7.5s;
+  animation-delay: -2s;
+}
+#settings[open]:not(.finding) #spAbout:not([hidden]) .abubs i:nth-child(6) {
+  animation-duration: 5.4s;
+  animation-delay: -4.5s;
+}
+#settings[open]:not(.finding) #spAbout:not([hidden]) .abubs i:nth-child(7) {
+  animation-duration: 6.6s;
+  animation-delay: -1s;
+}
+@keyframes about-bubble {
+  0% {
+    transform: translate(0, 0);
+    opacity: 0;
+  }
+  12% {
+    opacity: 0.9;
+  }
+  50% {
+    transform: translate(7px, -90px);
+  }
+  88% {
+    opacity: 0.7;
+  }
+  100% {
+    transform: translate(-3px, -180px);
+    opacity: 0;
+  }
+}
+@keyframes about-breath {
+  0% {
+    transform: translate(0, 0) scale(0.6);
+    opacity: 0;
+  }
+  15% {
+    opacity: 0.95;
+  }
+  100% {
+    transform: translate(-10px, -96px) scale(1.15);
+    opacity: 0;
+  }
+}
+#settings[open]:not(.finding) #spAbout:not([hidden]) .ahero::after {
+  animation: about-swell 9s linear infinite;
+}
+#settings[open]:not(.finding) #spAbout:not([hidden]) .ahero::before {
+  animation: about-swell 13s linear infinite reverse;
+}
+@keyframes about-swell {
+  from {
+    transform: translateX(-160px);
+  }
+  to {
+    transform: none;
+  }
+}
+#settings[open]:not(.finding) #spAbout:not([hidden]) .alink:not(.lost)::after {
+  animation: about-ping 2.4s ease-out infinite;
+}
+@keyframes about-ping {
+  from {
+    transform: scale(1);
+    opacity: 0.7;
+  }
+  to {
+    transform: scale(3.4);
+    opacity: 0;
+  }
+}
+/* the rest comes up in order under the fish */
+#settings[open]:not(.finding) #spAbout:not([hidden]) .abody > * {
+  animation: about-in 0.46s var(--ease-out) both;
+}
+#settings[open]:not(.finding) #spAbout:not([hidden]) .abody > :nth-child(2) {
+  animation-delay: 40ms;
+}
+#settings[open]:not(.finding) #spAbout:not([hidden]) .abody > :nth-child(3) {
+  animation-delay: 80ms;
+}
+#settings[open]:not(.finding) #spAbout:not([hidden]) .abody > :nth-child(4) {
+  animation-delay: 120ms;
+}
+#settings[open]:not(.finding) #spAbout:not([hidden]) .abody > :nth-child(5) {
+  animation-delay: 160ms;
+}
+#settings[open]:not(.finding) #spAbout:not([hidden]) .abody > :nth-child(n + 6) {
+  animation-delay: 200ms;
+}
+@keyframes about-in {
+  from {
+    transform: translateY(8px);
+    opacity: 0;
+  }
+}
+#spAbout #aboutDetails {
+  grid-column: 1 / -1;
+  margin: 0;
+  padding: 8px 10px;
+  max-height: 230px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  text-align: left;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font:
+    var(--fs-2xs) / 1.5 ui-monospace,
+    monospace;
+  color: var(--muted);
+  background: var(--ctl);
+  border-radius: var(--r-3);
+}

@@ -3,8 +3,8 @@
 // (people-row.mjs) and the machine — the list's switch, the search, the filter and the connection's fish are the rail's
 // and the list bar's. What this
 // checks: it is under the board, once the board has arrived; the plan usage is its meters, each named (2026-12-14), and a
-// click shows its panel, the keys in it, Esc putting it away, the launcher's Plan usage opening it too; the rail's fish says the connection and opens the
-// About box; CPU and memory are in it from the start and the settings add Claude's memory, asked of the server; CPU and
+// click shows its panel, the keys in it, Esc putting it away, the launcher's Plan usage opening it too; the rail's fish says the connection and is
+// Home; CPU and memory are in it from the start and the settings add Claude's memory, asked of the server; CPU and
 // memory are quiet — tag and pie, the figure from 80 % up and under the pointer.
 // Keeping the Mac awake is keep-awake.mjs's.
 export const meta = { server: true, fixture: 'auto' };
@@ -51,10 +51,10 @@ export default async function (ctx) {
   // the connection is the rail's fish (railLink): on the stream, its name says so
   ctx.assert.deepEqual(
     await ctx.evaluate(
-      `(f => [f.dataset.link, /connected to its server/.test(f.dataset.tip ?? f.title)])(document.querySelector('#rail .rlogo'))`,
+      `(f => [f.dataset.link, /^Home — .* · ⌥⌘0$/.test(f.dataset.tip ?? f.title)])(document.querySelector('#rail .rlogo'))`,
     ),
     ['on', true],
-    'the rail’s fish says the connection',
+    'the rail’s fish says the connection, and is Home',
   );
 
   ctx.assert.ok(
@@ -84,10 +84,15 @@ export default async function (ctx) {
     'no state chips in the bar',
   );
 
-  // the connection's fish opens the About box
+  // the connection's fish is Home (2026-12-16; About until then)
   await ctx.evaluate(`document.querySelector('#rail .rlogo').click()`);
-  await ctx.waitFor(`document.querySelector('#about').open`, { what: 'the About box from the rail' });
-  await ctx.evaluate(`document.querySelector('#about').close()`);
+
+  await ctx.waitFor(
+    `document.querySelector('#home') && document.querySelector('#rail .rlogo').classList.contains('on')`,
+    {
+      what: 'home from the rail’s fish',
+    },
+  );
 
   ctx.assert.ok(
     out.rest.segs.at(-2) === 'week!93%Fable42%',

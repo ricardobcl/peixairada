@@ -1,5 +1,5 @@
 /* ---- the rail (Graphite's, 2026-12-12; rail.js): places down the window's left edge, on the frame — the
-     fish, Home, Chats, Skills and the saved views; the side columns' switches apart from them, Settings at its foot ---- */
+     fish (Home), Chats, Skills and the saved views; the side columns' switches apart from them, Settings at its foot ---- */
 #rail {
   display: flex;
   flex: none;
@@ -33,8 +33,8 @@
   height: 20px;
   transition: scale 0.3s var(--g-quint);
 }
-/* the fish is the About box, and the link to the server (railLink) */
-#rail .rlogo:hover {
+/* the fish is Home, and the link to the server (railLink): the board's colour, lit or not */
+#rail .rlogo:is(:hover, .on) {
   color: var(--accent);
 }
 #rail .rlogo[data-link='off'] {
@@ -96,7 +96,7 @@ main.space > #rail {
   position: absolute;
   inset: 0 auto 0 0;
 }
-/* the rail's Home says when something wants you — red for a question —, and a saved view is its initials */
+/* the rail's Home, the fish, says when something wants you — red for a question —, and a saved view is its initials */
 #rail .rdot {
   position: absolute;
   top: 5px;
@@ -110,6 +110,10 @@ main.space > #rail {
 #rail .rdot.ask {
   background: var(--needs);
 }
+#rail .rlogo .rdot {
+  top: 3px;
+  right: 3px;
+} /* in the corner, off the bigger glyph's tail as much as it can */
 /* Space's switch says it is experimental: a flask in its corner, in the ink of work under way */
 #rail .rexp {
   position: absolute;
