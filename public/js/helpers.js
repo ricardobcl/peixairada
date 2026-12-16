@@ -132,6 +132,9 @@ const ICON = {
   key: '<svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><path fill-rule="evenodd" d="M5.5 4a3.5 3.5 0 1 1-.01 7A3.5 3.5 0 0 1 5.5 4Zm0 1.5a2 2 0 1 0 0 4 2 2 0 0 0 0-4ZM8.6 6.8H15v1.5h-1.3V10h-1.5V8.3H11V10H9.5V8.3h-.9Z"/></svg>',
   // keeping the Mac awake (2026-10-08): a cup, its three choices (an open laptop for the lid's until 2026-12-14)
   cup: '<svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" d="M2.6 6h8.6v3.4a3.4 3.4 0 0 1-3.4 3.4H6a3.4 3.4 0 0 1-3.4-3.4ZM11.2 7.2h.9a1.6 1.6 0 0 1 0 3.2h-1.1"/><path fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" d="M5.3 1.6c-.5.6.5 1.2 0 2.2M8.3 1.6c-.5.6.5 1.2 0 2.2M1.8 14.6h10.4"/></svg>',
+  // a goat, facing the fish's lane (2026-12-16): Ronaldo's road to 1,000 goals on the status bar (goat.js); its horn, an
+  // ear and its tail strokes, its eye a hole
+  goat: '<svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><path fill-rule="evenodd" d="M1.5 6.4 3.1 3.9C3.6 3.3 4.5 3.3 5 3.9L6.3 6.1H12.1C13.3 6.1 14.2 6.9 14.2 8V10C14.2 10.4 13.9 10.7 13.5 10.8V14.5H12.3V11H11.7V14.5H10.5V11H7.6V14.5H6.4V11H5.8V14.5H4.6V10.5C4.6 9.5 4.3 8.6 3.8 7.8H3.5L3 9.4 2.4 7.7C1.7 7.6 1.3 7 1.5 6.4ZM3.6 5.2A.45.45 0 1 0 3.6 6.1.45.45 0 1 0 3.6 5.2Z"/><path fill="none" stroke="currentColor" stroke-width="1.15" stroke-linecap="round" d="M3.7 3.8C3.8 2.3 5.1 1.3 6.8 1.8M13.9 6.6 14.7 5.5M5 4.6 6.4 4.9"/></svg>',
   // a radar: something of this chat's is still running and will report back (monitors, background commands)
   watch:
     '<svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 6.4a1.6 1.6 0 1 0 0 3.2 1.6 1.6 0 0 0 0-3.2Z"/><path fill-rule="evenodd" d="M8 3.2A4.8 4.8 0 0 1 12.8 8h-1.5A3.3 3.3 0 0 0 8 4.7Zm0-3.2A8 8 0 0 1 16 8h-1.5A6.5 6.5 0 0 0 8 1.5Z"/></svg>',

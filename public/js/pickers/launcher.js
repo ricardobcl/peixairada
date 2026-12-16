@@ -49,13 +49,8 @@ const toggleRows = () => [
     kind: 'toggle',
     id: `tg:bar:${key}`,
     name: `${label} in the status bar`,
-    on: () => (prefs.barStats || []).includes(key),
-    flip: () =>
-      setBarStats(
-        (prefs.barStats || []).includes(key)
-          ? prefs.barStats.filter(stat => stat !== key)
-          : [...(prefs.barStats || []), key],
-      ),
+    on: () => barShows().includes(key),
+    flip: () => setBarStats(barShows().includes(key) ? barShows().filter(stat => stat !== key) : [...barShows(), key]),
   })),
   {
     kind: 'toggle',

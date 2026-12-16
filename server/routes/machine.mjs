@@ -1,8 +1,9 @@
-// Routes: the board's own code, the machine and its fonts, keeping it awake, the plan's usage.
+// Routes: the board's own code, the machine and its fonts, keeping it awake, the plan's usage, the goat.
 import { homedir } from 'node:os';
 import { dirname } from 'node:path';
 import { awakeState, keepAwake, readPower, setLid } from '../awake.mjs';
 import { fontBytes, fontFaces } from '../fonts.mjs';
+import { goatNow } from '../goat.mjs';
 import { json, jsonBody, NEXT } from '../http.mjs';
 import {
   autoUpdate,
@@ -41,7 +42,7 @@ import {
   usageSamples,
 } from '../usage.mjs';
 
-/** The board's own code, the machine's numbers and fonts, keeping it awake. */
+/** The board's own code, the machine's numbers and fonts, keeping it awake, the goat. */
 export async function machineRoutes(req, res, url, path) {
   // The board's own code (2026-10-12, checkUpdate): where it stands; the switch; look now — and, `apply`, update now
   if (req.method === 'GET' && path === '/api/update') {
@@ -81,6 +82,9 @@ export async function machineRoutes(req, res, url, path) {
   if (req.method === 'GET' && path === '/api/stats') {
     return json(res, 200, await machineStats(new Set((url.searchParams.get('want') || '').split(',').filter(Boolean))));
   }
+
+  // the goat (2026-12-16, goat.mjs): Ronaldo's official goals as Wikipedia last said them, read again when due
+  if (req.method === 'GET' && path === '/api/goat') return json(res, 200, await goatNow());
 
   // a font's faces by its family (2026-12-12, fonts.mjs), and one of them's bytes: ?family=, then &face= its place in the list
   if (req.method === 'GET' && path === '/api/font') {

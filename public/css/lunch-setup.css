@@ -171,6 +171,9 @@
   #sbar .upg.run .ic {
     animation: none;
   } /* the update under way: its words and its bar say it */
+  #sbar .goat .ic {
+    transition: none;
+  } /* the goat lowers its horns at once (a goal's hop: goatHop reads REDUCED) */
   #sbSwim .ft,
   #sbSwim.rest .swimmer,
   #sbSwim .food {

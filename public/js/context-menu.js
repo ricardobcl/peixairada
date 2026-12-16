@@ -141,15 +141,14 @@ function ctxRows(event) {
   // the status bar: what else it says, ticked, and its settings (2026-10-16 — as the menu bar's and the Dock's are set
   // from a right-click on them)
   if (event.target.closest('#sbar')) {
-    const has = key => (prefs.barStats || []).includes(key);
+    const has = key => barShows().includes(key);
 
     return [
       ...BAR_STATS.map(([key, label]) => ({
         t: label,
         on: has(key),
         check: true,
-        fn: () =>
-          setBarStats(has(key) ? prefs.barStats.filter(stat => stat !== key) : [...(prefs.barStats || []), key]),
+        fn: () => setBarStats(has(key) ? barShows().filter(stat => stat !== key) : [...barShows(), key]),
       })),
       { hr: true },
       fishing.until

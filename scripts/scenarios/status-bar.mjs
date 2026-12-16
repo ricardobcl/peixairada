@@ -210,6 +210,7 @@ export default async function (ctx) {
     '✓ CPU',
     '✓ Memory',
     '✓ Claude’s memory',
+    '✓ Ronaldo’s goat',
     'Go fishing, 25 minQuestions still ring, the rest waits',
     'Status bar settings…',
   ]);

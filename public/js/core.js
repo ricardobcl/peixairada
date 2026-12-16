@@ -208,6 +208,7 @@ const prefs = {
   cardsSnipOne: false,
   sounds: false,
   barStats: ['cpu', 'mem'],
+  goat: true, // Ronaldo's goals to go on the status bar (2026-12-16, goat.js)
   peopleCompact: true,
   changesScope: 'turn',
   editor: 'vscode',

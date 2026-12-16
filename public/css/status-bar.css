@@ -660,6 +660,25 @@ main:is(.space, .skills, .loops) ~ #sbar #sbPeople {
   color: var(--muted);
   font-weight: inherit;
 }
+/* the goat (2026-12-16, goat.js): Ronaldo's goals to go — the goat facing the fish's lane, the count in the ink; from
+     1,000 on, all of it in the accent. Under the pointer it lowers its horns, rocking on its hooves */
+#sbar .goat .ic {
+  width: 15px;
+  height: 15px;
+  transform-origin: 50% 90%;
+  transition: rotate 0.3s var(--spring);
+}
+#sbar .goat:hover .ic {
+  rotate: -12deg;
+}
+#sbar .goat b {
+  color: var(--ink);
+  font-weight: 650;
+}
+#sbar .goat.won,
+#sbar .goat.won b {
+  color: var(--accent);
+}
 /* its three (awakePanel), a radio each: a fill, the one that holds a dot of the ink */
 #sbar .awp {
   display: grid;
