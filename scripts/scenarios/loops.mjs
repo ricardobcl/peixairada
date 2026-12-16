@@ -71,6 +71,24 @@ export default async function (ctx) {
     pick('lcDo', 'shell');
   })()`);
 
+  // a clock due more than once a day has a runs a day of its own to set, else Settings' (2026-12-16)
+  const capOf = () =>
+    ctx.evaluate(`(box => box && [...box.options].map(one => one.text))(document.getElementById('lcCap'))`);
+
+  const when = form =>
+    ctx.evaluate(
+      `(() => { const box = document.getElementById('lcWhen'); box.value = '${form}'; box.dispatchEvent(new Event('change', { bubbles: true })); })()`,
+    );
+
+  assert.equal(await capOf(), null, 'a weekday’s clock: none to set');
+  await when('hours');
+  await ctx.waitFor(`!!document.getElementById('lcCap')`, { what: 'its runs a day' });
+  assert.deepEqual((await capOf()).slice(0, 2), ['at most 20 runs a day, as every loop', 'at most 5 runs a day']);
+  await ctx.settle();
+  await ctx.shot('composer-cap');
+  await when('weekdays');
+  await ctx.waitFor(`!document.getElementById('lcCap')`, { what: 'a weekday’s again' });
+
   await ctx.evaluate(`(() => {
     const pick = (id, value) => { const el = document.getElementById(id); el.value = value; el.dispatchEvent(new Event('change', { bubbles: true })); };
     pick('lcCwd', ${JSON.stringify(cwd)});

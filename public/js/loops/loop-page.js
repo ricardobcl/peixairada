@@ -203,7 +203,7 @@ function lpPageDraw() {
   const hold = loop.held
     ? '<div class="lphold">Held after two failures in a row. <button type="button" class="btn" data-page-act="resume">Resume it</button></div>'
     : loop.holding
-      ? `<div class="lphold">Holding: ${esc(loop.holding.said)}${loop.holding.until ? `, till <span data-in="${esc(loop.holding.until)}"></span>` : ''}.</div>`
+      ? `<div class="lphold">Holding: ${esc(loop.holding.said)}${loop.holding.until ? `, till <span data-in="${esc(loop.holding.until)}"></span>` : ''}.${lpCapButton(loop)}</div>`
       : '';
 
   setHtml(
@@ -213,6 +213,23 @@ function lpPageDraw() {
 
   fillAges(page);
   if (run) highlight(page);
+}
+
+/** Runs a day, in words: its own, else every loop's (Settings), else none. */
+function lpCapWords(loop) {
+  const every = lp.data?.rules?.perDay;
+
+  return loop.perDay ? `At most ${loop.perDay}, its own` : every ? `At most ${every}, as every loop` : 'No cap';
+}
+
+/** A loop held by its cap: the way to its own, where its edit has one (a goal loop's, a clock due more than daily). */
+function lpCapButton(loop) {
+  if (loop.holding?.why !== 'cap') return '';
+  const form = isGoal(loop) ? '' : lcWhen(loop.when).form;
+
+  return isGoal(loop) || form === 'hours' || form === 'cron'
+    ? ' <button type="button" class="btn" data-page-act="cap">Change its cap</button>'
+    : '';
 }
 
 async function lpPageAct(act, el) {
@@ -231,7 +248,11 @@ async function lpPageAct(act, el) {
     else if (act === 'onoff') await api('PUT', `/api/loops/${id}`, { on: !loop.on });
     else if (act === 'resume') await api('POST', `/api/loops/${id}/resume`);
     else if (act === 'edit') return isGoal(loop) ? lgBox(loop) : lpCompose(loop);
-    else if (act === 'delete') {
+    else if (act === 'cap') {
+      if (isGoal(loop)) lgBox(loop);
+      else lpCompose(loop);
+      return $('#lppage [data-h="perDay"], #lcCap')?.focus();
+    } else if (act === 'delete') {
       if (lp.delArmed !== loop.id) {
         lp.delArmed = loop.id; // a second press deletes
 

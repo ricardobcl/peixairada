@@ -23,6 +23,7 @@ const {
   cleanLoops,
   cleanRules,
   cronWords,
+  holdOf,
   idleMs,
   inQuiet,
   keepDraft,
@@ -264,6 +265,17 @@ test('the clock: a run due runs; one slept through runs once, late; paused owes 
   markOf('tick').dueFrom = Date.now() - 120_000;
   loopsTick(Date.now());
   assert.equal(runsOf('tick').length, 4, 'held: nothing runs till you resume it');
+
+  // a day's runs are each loop's (2026-12-16): Settings' number, or its own over it; another loop's count for nothing
+  markOf('tick').held = undefined;
+  const today = Date.now();
+
+  assert.equal(holdOf(loop, today, { perDay: 4 })?.said, '4 runs today, the cap for each loop');
+  assert.equal(holdOf(loop, today, { perDay: 5 }), null, 'under the cap');
+  assert.equal(holdOf({ ...loop, perDay: 10 }, today, { perDay: 4 }), null, 'its own, over Settings’');
+  assert.equal(holdOf({ ...loop, perDay: 2 }, today, { perDay: 50 })?.said, '2 runs today, its own cap');
+  assert.equal(holdOf({ ...loop, id: 'tock' }, today, { perDay: 4 }), null, 'another loop’s runs are not its own');
+  assert.equal(holdOf(loop, today, { perDay: null }), null, 'no cap');
 });
 
 test('away: the Mac idle ten minutes or more, as IOKit says it through ioreg', async () => {

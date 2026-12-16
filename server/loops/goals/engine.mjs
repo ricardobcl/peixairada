@@ -175,17 +175,15 @@ function startWaiting(loop, goal, now) {
 
     if (!yours && !trying) {
       const hold = holdOf(loop, now);
+      const mark = markOf(loop.id);
 
-      if (hold) {
-        const mark = markOf(loop.id);
-
-        if (mark.holding?.why !== hold.why) {
-          mark.holding = hold;
-          sayLoops();
-        }
-
-        return;
+      // said again when it changes, and let go once it lifts (a cap raised, the quiet hours over), not when the line is
+      if ((mark.holding?.said ?? null) !== (hold?.said ?? null)) {
+        mark.holding = hold;
+        sayLoops();
       }
+
+      if (hold) return;
     }
 
     if (working.size >= AT_ONCE && !yours) return;

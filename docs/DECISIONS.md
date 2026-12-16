@@ -267,6 +267,7 @@ the repo.
   Skills or Loops has its place.
 - (2026-12-14) Loops on a clock: a run is a card only when it needs you; one the Mac slept through runs once, late;
   only you write a loop; two failures in a row tell you once and hold it. The three that cost no tokens start off.
+  Runs a day are each loop's, Settings' or its own (2026-12-16).
 - (2026-12-14) Loops with a goal: never merge; nothing posted, sent or pushed unasked but a clean environment rebase,
   a nudge you approved and a review you let post (2026-12-16); one chat a PR through every round; drafts and your own
   PRs passed by; no card, a row a loop.
@@ -299,8 +300,7 @@ the repo.
   tab beside it. It lists what the chats hold, not what GitHub has: a PR no chat names is not on it.
 - (2026-12-14) Haiku's second opinion is off until Settings › PRs switches it on. It is asked only where the rules
   cannot tell: a PR you named in a chat that did nothing to it, while another chat owns it. Once per chat and PR, it
-  reads the message that named the PR and the reply after it, both chats' titles and the PR's title, author and
-  branches, and says *works* or *reference*. *Works* makes the PR one of the chat's own; it moves no home, so no
+  reads what named the PR (`prs/opinion.mjs` says what) and says *works* or *reference*. *Works* makes the PR one of the chat's own; it moves no home, so no
   alert changes hands on a model's say. The square's card says whose reading it is, and Undo keeps the rules' own.
 - (2026-12-14) Who wrote last in a review thread is asked in a look of its own, only for a PR of yours with threads
   open that GitHub updated since: ten points for twenty PRs, where the rest of a look costs one.

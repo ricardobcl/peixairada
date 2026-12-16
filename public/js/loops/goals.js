@@ -434,7 +434,7 @@ function lgHoldHtml(loop) {
   return loop.held
     ? '<div class="lphold">Held after two failures in a row. <button type="button" class="btn" data-page-act="resume">Resume it</button></div>'
     : loop.holding
-      ? `<div class="lphold">Holding: ${esc(loop.holding.said)}${loop.holding.until ? `, till <span data-in="${esc(loop.holding.until)}"></span>` : ''}. What you answer still goes.</div>`
+      ? `<div class="lphold">Holding: ${esc(loop.holding.said)}${loop.holding.until ? `, till <span data-in="${esc(loop.holding.until)}"></span>` : ''}. What you answer still goes.${lpCapButton(loop)}</div>`
       : '';
 }
 
@@ -459,7 +459,7 @@ function lgPage(loop) {
 
   const fact = (name, text) => `<div><dt>${name}</dt><dd>${esc(text)}</dd></div>`;
 
-  const top = `<header class="lgtop"><h2>${LP_GLYPH.loop}${esc(loop.name)}</h2><span class="lpkind">${esc(facts.kind)}</span><span class="grow"></span>${loop.work.ended ? '' : `<button type="button" class="btn" data-page-act="look"${loop.work.looking ? ' disabled' : ''}>${loop.work.looking ? 'Looking…' : 'Look now'}</button><button type="button" class="btn" data-page-act="onoff">${loop.on ? 'Pause' : 'Turn on'}</button><button type="button" class="btn" data-page-act="edit">Edit</button>`}<button type="button" class="btn quiet" data-page-act="delete">${lp.delArmed === loop.id ? 'Delete it?' : 'Delete'}</button><p class="lggoal">${esc(say)}</p><dl class="lgfacts">${fact('Looks', facts.looks)}${fact('Each round', facts.round)}${fact('Asks you', facts.asks)}${fact('Alone', facts.alone)}${fact('Never', facts.never)}${fact('Ends', facts.ends)}</dl>${lgLookHtml(loop)}${lgHoldHtml(loop)}</header>`;
+  const top = `<header class="lgtop"><h2>${LP_GLYPH.loop}${esc(loop.name)}</h2><span class="lpkind">${esc(facts.kind)}</span><span class="grow"></span>${loop.work.ended ? '' : `<button type="button" class="btn" data-page-act="look"${loop.work.looking ? ' disabled' : ''}>${loop.work.looking ? 'Looking…' : 'Look now'}</button><button type="button" class="btn" data-page-act="onoff">${loop.on ? 'Pause' : 'Turn on'}</button><button type="button" class="btn" data-page-act="edit">Edit</button>`}<button type="button" class="btn quiet" data-page-act="delete">${lp.delArmed === loop.id ? 'Delete it?' : 'Delete'}</button><p class="lggoal">${esc(say)}</p><dl class="lgfacts">${fact('Looks', facts.looks)}${fact('Each round', facts.round)}${fact('Asks you', facts.asks)}${fact('Alone', facts.alone)}${fact('Never', facts.never)}${fact('Ends', facts.ends)}${fact('Runs a day', lpCapWords(loop))}</dl>${lgLookHtml(loop)}${lgHoldHtml(loop)}</header>`;
 
   return [
     { key: `top:${loop.id}`, html: top },

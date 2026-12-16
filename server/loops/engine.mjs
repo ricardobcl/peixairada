@@ -3,7 +3,7 @@
 //
 // Due: a loop's cron says a time after where its clock last looked (`dueFrom`). One missed while the Mac slept or the
 // board was down runs once, late, and says so — never once per time missed. Held: paused (nothing owed), two failures
-// in a row (nothing owed till you resume it), the quiet hours, the day's cap of runs, or — for a loop that runs a
+// in a row (nothing owed till you resume it), the quiet hours, its cap of runs a day, or — for a loop that runs a
 // claude — the week's plan past the usage line; a held run is owed, and runs late once the hold lifts. One run per loop
 // and per folder at a time.
 import { alertProject, headed, hushOf, nativeNotify } from '../notify.mjs';
@@ -96,12 +96,12 @@ const nextMidnight = now => {
 
 const YOURS = new Set(['answer', 'hand']);
 
-/** Runs started today that did work: every loop's, or one's. Not the composer's tries, nor a reminder's, nor a goal
- *  loop's rounds that your own word began. */
-const runsToday = (now, loopId = null) => {
+/** A loop's runs started today that did work. Not the composer's tries, nor a reminder's, nor a goal loop's rounds
+ *  that your own word began. */
+const runsToday = (now, loopId) => {
   const today = dayOf(now);
 
-  return (loopId ? runsOf(loopId) : allRuns()).filter(
+  return runsOf(loopId).filter(
     run =>
       run.loop !== TRY &&
       run.do !== 'asker' &&
@@ -119,12 +119,15 @@ export function holdOf(loop, now, rules = loopRules()) {
     return { why: 'quiet', until: new Date(quietEnd(rules, now)).toISOString(), said: 'quiet hours' };
   }
 
-  if (rules.perDay != null && runsToday(now) >= rules.perDay) {
-    return { why: 'cap', until: nextMidnight(now), said: `${rules.perDay} runs today, the day’s cap` };
-  }
+  // the cap is each loop's (2026-12-16): its own, else Settings' — one busy loop no longer holds the others
+  const cap = loop.perDay || rules.perDay;
 
-  if (loop.perDay && runsToday(now, loop.id) >= loop.perDay) {
-    return { why: 'cap', until: nextMidnight(now), said: `${loop.perDay} runs today, its own cap` };
+  if (cap != null && runsToday(now, loop.id) >= cap) {
+    return {
+      why: 'cap',
+      until: nextMidnight(now),
+      said: `${cap} run${cap === 1 ? '' : 's'} today, ${loop.perDay ? 'its own cap' : 'the cap for each loop'}`,
+    };
   }
 
   return SPENDS.has(loop.do) ? usageHold(rules, now) : null;
@@ -370,7 +373,7 @@ export function loopsTick(now = Date.now()) {
 
     if (hold) {
       if (hold.why === 'paused' || hold.why === 'failures') mark.dueFrom = now; // nothing is owed for these
-      if (mark.holding?.why !== hold.why) changed = true;
+      if (mark.holding?.said !== hold.said) changed = true;
       mark.holding = hold.why === 'paused' || hold.why === 'failures' ? null : hold;
       continue;
     }

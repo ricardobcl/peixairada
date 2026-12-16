@@ -264,7 +264,8 @@ export function cleanLoops(raw, strict = false) {
 }
 
 /** The limits every loop obeys, as given: `paused`, `usageLine` (a percent of the week's plan, null for none),
- *  `quiet` ({from, to}, HH:MM, null for none), `perDay` (runs a day across every loop, null for no cap). */
+ *  `quiet` ({from, to}, HH:MM, null for none), `perDay` (runs a day for each loop that sets none of its own,
+ *  null for no cap). */
 export function cleanRules(raw, strict = false) {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
     return strict ? { error: 'loopRules: expected {paused, usageLine, quiet, perDay}' } : { rules: {} };

@@ -8,7 +8,7 @@ const LG_PR = /https:\/\/github\.com\/[\w.-]+\/[\w.-]+\/pull\/\d+/g;
 
 /** Open the box: new, or a goal loop of yours to change. */
 function lgBox(loop = null, say = '') {
-  const { id, name, goal, args, cwd, when, night, say: yours } = loop || {};
+  const { id, name, goal, args, cwd, when, night, perDay, say: yours } = loop || {};
 
   lp.compose = null;
 
@@ -19,7 +19,7 @@ function lgBox(loop = null, say = '') {
     blanks: [],
     read: loop
       ? {
-          draft: { name, do: 'goal', goal, args, cwd, when, night, say: yours },
+          draft: { name, do: 'goal', goal, args, cwd, when, night, perDay, say: yours },
           facts: loop.work.facts,
           means: loop.work.means,
           words: when?.cron ? loop.words : '',
@@ -32,6 +32,7 @@ function lgBox(loop = null, say = '') {
     hand: !!loop,
     busy: '',
     error: '',
+    handRead: null, // a field's read under way (lgHandChanged)
   };
 
   lp.boxKept = null;
@@ -112,12 +113,20 @@ function lgHandHtml(box) {
     cron: () =>
       `${lgInput('cron', 'Cron', draft.when?.cron, ' class="mono" placeholder="0 9 * * 1-5"')}${words ? `<small>${esc(words)}</small>` : ''}`,
     every: () => lgInput('every', 'Minutes between', args.every || 60, ' type="number" min="15" max="1440"'),
+    // its own cap, else Settings' (2026-12-16): every kind has one
+    perDay: () =>
+      lgInput(
+        'perDay',
+        'Runs a day',
+        draft.perDay || '',
+        ` type="number" min="1" max="100" placeholder="${lp.data?.rules?.perDay ? `${lp.data.rules.perDay}, as every loop` : 'no cap'}"`,
+      ),
     most: () => lgInput('most', 'Times at most', args.most || 5, ' type="number" min="1" max="5"'),
     who: () =>
       `<div class="lgwho"><span>On Slack</span>${(args.who || []).map(one => `<span class="lgchip">${esc(one.kind === 'channel' ? `#${one.name.replace(/^#/, '')}` : one.name)}<button type="button" data-who="${esc(one.id)}" title="Let it go" aria-label="${esc(`Let go of ${one.name}`)}">${ICON.close}</button></span>`).join('')}<small>To add someone, name them in the sentence</small></div>`,
   };
 
-  return `<div class="lghand">${lgInput('name', 'Name', draft.name, ' maxlength="60"')}${(LG_HAND[draft.goal] || []).map(key => field[key]()).join('')}</div>`;
+  return `<div class="lghand">${lgInput('name', 'Name', draft.name, ' maxlength="60"')}${[...(LG_HAND[draft.goal] || []), 'perDay'].map(key => field[key]()).join('')}</div>`;
 }
 
 /** What Claude understood of the words, or what it still needs. */
@@ -247,7 +256,7 @@ async function lgRead(draft = null, typing = false) {
 }
 
 /** A field changed by hand: the loop read again from them all, no claude asked. Its sentence follows the fields, but
- *  for its name's and what it asks, which are in no sentence. */
+ *  for its name, what it asks and its runs a day, which it keeps. */
 function lgHandChanged(key = '') {
   const { draft } = lp.box.read;
   const value = key => /** @type {HTMLInputElement} */ ($(`#lppage [data-h="${key}"]`))?.value.trim();
@@ -260,20 +269,25 @@ function lgHandChanged(key = '') {
   const said = {
     ...draft,
     args,
-    say: key === 'name' || key === 'asks' ? draft.say || lp.box.say : undefined,
+    say: ['name', 'asks', 'perDay'].includes(key) ? draft.say || lp.box.say : undefined,
     night: undefined,
     name: value('name') || '',
   };
 
   if (value('cwd') !== undefined) said.cwd = value('cwd') || undefined;
+  if (value('perDay') !== undefined) said.perDay = Number(value('perDay')) || undefined;
   if (value('cron')) said.when = { cron: value('cron') };
-  return lgRead(said);
+  return (lp.box.handRead = lgRead(said));
 }
 
 async function lgStart(once, el) {
   const box = lp.box;
+
+  await box.handRead; // a field typed in and Save pressed: its change comes on that press's blur, so its read first
+  if (lp.box !== box) return;
   const { draft } = box.read;
-  const loop = { ...draft, say: draft.say || '', night: box.read.night || undefined };
+  // no runs a day of its own: null, so an edit lets go of the one it had (a change is merged into the loop)
+  const loop = { ...draft, say: draft.say || '', night: box.read.night || undefined, perDay: draft.perDay || null };
 
   box.busy = once ? 'once' : 'start';
   lpPageDraw();

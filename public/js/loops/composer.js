@@ -70,6 +70,7 @@ function lpCompose(loop, draft = null) {
     prompt: from.prompt || '',
     cmd: from.cmd || '',
     recipe: from.recipe || null,
+    perDay: from.perDay || null,
     from: draft?.from || null,
     tried: null,
   };
@@ -116,7 +117,21 @@ function lcLoop() {
     ...(!board && { cwd: draft.cwd }),
     ...(draft.do === 'shell' && { cmd: draft.cmd }),
     ...((draft.do === 'read' || draft.do === 'edit') && { prompt: draft.prompt }),
+    perDay: draft.perDay || null, // none: Settings' cap, and an edit lets go of its own (a change is merged in)
   };
+}
+
+const LC_CAPS = [5, 10, 20, 50, 100];
+
+/** Its runs a day, for a clock that can be due more than once a day: its own, else Settings' (2026-12-16). */
+function lcCapHtml(draft) {
+  const every = lp.data?.rules?.perDay;
+  const caps = [...new Set([...LC_CAPS, ...(draft.perDay ? [draft.perDay] : [])])].sort((left, right) => left - right);
+
+  return `, ${lcSelect('lcCap', draft.perDay || '', [
+    ['', every ? `at most ${every} runs a day, as every loop` : 'as many runs a day as it is due'],
+    ...caps.map(cap => [cap, `at most ${cap} run${cap === 1 ? '' : 's'} a day`]),
+  ])}`;
 }
 
 const lcGuessName = draft =>
@@ -237,7 +252,7 @@ function lcHtml() {
     ['home', 'leaves it on Home'],
     ['card', 'gives me a card'],
     ['quiet', 'tells nobody'],
-  ])}.</p>`;
+  ])}${draft.do !== 'asker' && (blanks.form === 'hours' || blanks.form === 'cron') ? lcCapHtml(draft) : ''}.</p>`;
 
   const told =
     draft.do === 'read' || draft.do === 'edit'
@@ -268,6 +283,7 @@ function lcRead() {
   draft.cwd = val('lcCwd') ?? draft.cwd;
   draft.prompt = val('lcTold') ?? draft.prompt;
   draft.cmd = val('lcCmd') ?? draft.cmd;
+  if (val('lcCap') != null) draft.perDay = Number(val('lcCap')) || null;
 
   const form = val('lcWhen');
 

@@ -297,7 +297,8 @@ lands where its loop says: on Home (a block, put away by its ×), as a question 
 history. One the Mac slept through runs once when it wakes, and says it ran late.
 
 Claude's loops hold in the quiet hours and once the week's plan is mostly used (Settings › Loops); a time you set
-inside the quiet hours still runs. Loops live in the setup file (`loops`); what they did, in the board's state folder.
+inside the quiet hours still runs. Each loop also runs at most so many times a day — Settings' number, or its own in
+its **Edit** — and the next waits for tomorrow; what you answer still goes. Loops live in the setup file (`loops`); what they did, in the board's state folder.
 
 ## The rail, the list's bar and the properties
 

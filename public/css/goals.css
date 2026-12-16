@@ -84,7 +84,7 @@
 }
 #lppage .lgfacts {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); /* its seven facts in one row on a wide page */
   gap: 10px 20px;
   margin: 4px 0 0;
   padding: 12px 0;
