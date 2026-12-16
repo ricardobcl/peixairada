@@ -249,7 +249,7 @@ the repo.
 
 ## Standing decisions
 
-- (2026-12-16) The rail's fish is Home; About is in Settings.
+- (2026-12-16) The rail's fish is Home, not About, and has no dot.
 - (2026-12-15) Home's sea is the hour's at the time zone's city: dawn, day, dusk or night (the real moon, boats and
   buoys lit). It changes only as home comes back, never in view. No switch.
 - (2026-12-14) The app's icon is the rail's fish, filled, on terracotta; unseen on macOS 13 to 26. Coral on graphite

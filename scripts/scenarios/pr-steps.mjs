@@ -39,7 +39,7 @@ export default async function (ctx) {
 
   // ---- home: every PR that needs you under its chat, in one row; the ones ready to merge after them, counted nowhere
   out.home = await json(
-    `({ head: document.querySelector('#home .hhead').textContent, says: document.querySelector('#home .hsays').textContent, secs: [...document.querySelectorAll('#home .hlist .hsec')].map(s => s.textContent.trim().replace(/\\s+/g, ' ')), rows: [...document.querySelectorAll('#home .hitem')].map(r => ({ k: r.dataset.k, step: r.dataset.step, id: r.dataset.id, tags: [...r.querySelectorAll('.hw .stg')].map(t => t.textContent), links: [...r.querySelectorAll('.hw a.plnk')].map(a => a.textContent) })), dot: !document.querySelector('#rail [data-place="home"] .rdot').hidden, title: document.title })`,
+    `({ head: document.querySelector('#home .hhead').textContent, says: document.querySelector('#home .hsays').textContent, secs: [...document.querySelectorAll('#home .hlist .hsec')].map(s => s.textContent.trim().replace(/\\s+/g, ' ')), rows: [...document.querySelectorAll('#home .hitem')].map(r => ({ k: r.dataset.k, step: r.dataset.step, id: r.dataset.id, tags: [...r.querySelectorAll('.hw .stg')].map(t => t.textContent), links: [...r.querySelectorAll('.hw a.plnk')].map(a => a.textContent) })), fish: (f => f.dataset.tip ?? f.title)(document.querySelector('#rail [data-place="home"]')), title: document.title })`,
   );
 
   ctx.assert.deepEqual(out.home.secs, ['PRs that need you 5', 'Ready to merge 2'], 'two sections, the PRs counted');
@@ -63,8 +63,8 @@ export default async function (ctx) {
   ctx.assert.equal(out.home.head, '1 thing wants you', 'the ready ones are said, not counted');
 
   ctx.assert.ok(
-    out.home.dot && !/^\(\d/.test(out.home.title),
-    `a dot on home, no count in the title: ${out.home.title}`,
+    /^Home — \d+ wants? you · ⌥⌘0$/.test(out.home.fish) && !/^\(\d/.test(out.home.title),
+    `home's fish says what wants you, no count in the title: ${out.home.fish} / ${out.home.title}`,
   );
 
   await ctx.shot('home');

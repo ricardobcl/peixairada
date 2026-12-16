@@ -96,7 +96,8 @@ main.space > #rail {
   position: absolute;
   inset: 0 auto 0 0;
 }
-/* the rail's Home, the fish, says when something wants you — red for a question —, and a saved view is its initials */
+/* Loops' dot says a run or a loop waits on you (Home has none: something nearly always wants you), and a saved view
+     is its initials */
 #rail .rdot {
   position: absolute;
   top: 5px;
@@ -107,13 +108,6 @@ main.space > #rail {
   background: var(--accent);
   box-shadow: 0 0 0 2px var(--frame);
 }
-#rail .rdot.ask {
-  background: var(--needs);
-}
-#rail .rlogo .rdot {
-  top: 3px;
-  right: 3px;
-} /* in the corner, off the bigger glyph's tail as much as it can */
 /* Space's switch says it is experimental: a flask in its corner, in the ink of work under way */
 #rail .rexp {
   position: absolute;

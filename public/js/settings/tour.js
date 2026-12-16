@@ -79,7 +79,7 @@ const TOUR = [
     at: () => onScreen($('#rail')),
     title: 'Places, down the left',
     text: () =>
-      'The fish on top is <b>Home</b> — what wants you, a dot on it when something does; it turns belly-up while the server is not answering —, then every chat, <b>PRs</b> while a chat holds one of yours (<kbd>⌥⌘Y</kbd>), <b>Skills</b>, <b>Loops</b> and <b>Find</b>: <kbd>⌥⌘K</kbd> finds any chat, a skill or an agent, by any letters in order (<em>chk rtr</em> finds <em>checkout retry</em>). Then your saved views, the switches for Space (<kbd>⌥⌘X</kbd>, experimental: every chat as a node of its agents, in the list’s place), the list (<kbd>⌥⌘B</kbd>) and the properties, and at the foot <kbd>⌥⌘L</kbd> and the settings, About their last part.',
+      'The fish on top is <b>Home</b> — what wants you; it turns belly-up while the server is not answering —, then every chat, <b>PRs</b> while a chat holds one of yours (<kbd>⌥⌘Y</kbd>), <b>Skills</b>, <b>Loops</b> and <b>Find</b>: <kbd>⌥⌘K</kbd> finds any chat, a skill or an agent, by any letters in order (<em>chk rtr</em> finds <em>checkout retry</em>). Then your saved views, the switches for Space (<kbd>⌥⌘X</kbd>, experimental: every chat as a node of its agents, in the list’s place), the list (<kbd>⌥⌘B</kbd>) and the properties, and at the foot <kbd>⌥⌘L</kbd> and the settings, About their last part.',
   },
   {
     id: 'find',

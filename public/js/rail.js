@@ -1,6 +1,6 @@
 // ---- the rail (2026-12-12): a slim column of places at the window's left ------------------------------------------
 // Each place is a key the board already answers (runHotkey), so the rail holds no state of its own: Home, the fish on
-// top — marked when something wants you, and the link to the server (railLink) —, Chats, PRs — ⌥⌘Y: there while a chat
+// top — and the link to the server (railLink) —, Chats, PRs — ⌥⌘Y: there while a chat
 // holds an open PR of yours (2026-12-14) —, Skills, Loops and Find; a saved view of the list (list/bar.js) as a button
 // of its initials; Space's switch over the list's; the launcher and the settings. drawSides draws it, the list's bar (list/bar.js) and the open chat's properties
 // (chat/props.js) as the board stands, after every draw of the board and when a place comes or goes; the core calls
@@ -91,7 +91,7 @@ const viewInitials = name =>
 
   const rail = document.getElementById('rail');
 
-  rail.innerHTML = `<button type="button" class="rlogo" data-code="Digit0" data-mods="altcmd" data-place="home" aria-label="Home">${railIcon('<path d="M1.500 8c2-3 4.400-4.500 6.900-4.500 2 0 3.600.9 4.600 2.400L14.500 4v8L13 10.100c-1 1.500-2.600 2.400-4.600 2.400-2.500 0-4.900-1.500-6.900-4.500Z"/><circle cx="5.600" cy="7.300" r=".5" fill="currentColor"/>')}<i class="rdot" hidden></i></button>${RAIL.map(button).join('')}<span id="gviews"></span><span class="rgrow"></span>${RAIL_SIDES}<i class="rsep"></i>${RAIL_FOOT.map(button).join('')}`;
+  rail.innerHTML = `<button type="button" class="rlogo" data-code="Digit0" data-mods="altcmd" data-place="home" aria-label="Home">${railIcon('<path d="M1.500 8c2-3 4.400-4.500 6.900-4.500 2 0 3.600.9 4.600 2.400L14.500 4v8L13 10.100c-1 1.500-2.600 2.400-4.600 2.400-2.500 0-4.900-1.500-6.900-4.500Z"/><circle cx="5.600" cy="7.300" r=".5" fill="currentColor"/>')}</button>${RAIL.map(button).join('')}<span id="gviews"></span><span class="rgrow"></span>${RAIL_SIDES}<i class="rsep"></i>${RAIL_FOOT.map(button).join('')}`;
 
   rail.addEventListener('click', event => {
     const el = /** @type {Element} */ (event.target).closest('button');
@@ -142,8 +142,9 @@ const viewInitials = name =>
   });
 }
 
-// The fish on top is Home (2026-12-16; About until then, Settings' last pane since): what wants you, the dot on it when
-// something does — and the link to the server the status bar's fish said (2026-12-12). Amber and belly-up while it
+// The fish on top is Home (2026-12-16; About until then, Settings' last pane since): what wants you, said in its name
+// and with no dot, since something nearly always does — and the link to the server the status bar's fish said
+// (2026-12-12). Amber and belly-up while it
 // tries again, red when the server turned it away (its CSS), and said in its name. The stream calls it as it opens or
 // drops (sse.js), the rail's draw with what wants you.
 function railLink(wants = [...state.sessions.values()].filter(wantsWhy).length) {
@@ -160,7 +161,7 @@ function railLink(wants = [...state.sessions.values()].filter(wantsWhy).length) 
   fish.title = `Home — ${said} · ⌥⌘0`;
 }
 
-/** The rail's lit place, its views, Home's mark and Space's and the list's switches, as the board stands. */
+/** The rail's lit place, its views, Loops' mark and Space's and the list's switches, as the board stands. */
 function drawRail() {
   const saved = prefs.listHidden || prefs.space ? -1 : viewAt();
 
@@ -183,17 +184,7 @@ function drawRail() {
   // PRs: there while a chat holds an open PR of yours, or while it is where you are
   /** @type {HTMLElement} */ (document.querySelector('#rail [data-place="prs"]')).hidden = !prsOn() && !ppAny();
 
-  const wants = [...state.sessions.values()].map(wantsWhy).filter(Boolean);
-  const dot = /** @type {HTMLElement} */ (document.querySelector('#rail .rlogo .rdot'));
-
-  railLink(wants.length);
-
-  dot.hidden = !wants.length;
-
-  dot.classList.toggle(
-    'ask',
-    wants.some(why => why.k === 'ask'),
-  );
+  railLink();
 
   // Loops' dot: a run waits on you, or a loop asks (2026-12-14)
   const waiting = [...lpWaiting(), ...lgAsking()];

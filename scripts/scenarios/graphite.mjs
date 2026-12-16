@@ -140,10 +140,10 @@ export default async function (ctx) {
 
     ctx.assert.deepEqual(
       await run(
-        `(home => [home.classList.contains('on'), home.querySelector('.rdot').hidden, home.querySelector('.rdot').classList.contains('ask')])(document.querySelector('#rail [data-place="home"]'))`,
+        `(home => [home.classList.contains('on'), !!home.querySelector('.rdot'), /^Home — \\d+ wants? you · ⌥⌘0$/.test(home.dataset.tip ?? home.title)])(document.querySelector('#rail [data-place="home"]'))`,
       ),
       [true, false, true],
-      'Home is lit and marked, red for the question',
+      'Home is lit and names what wants you, with no dot (2026-12-16: something nearly always does)',
     );
 
     const lit = () =>
