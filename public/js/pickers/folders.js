@@ -161,6 +161,36 @@ const pickHint = () => {
   if (html && $('#pickfoot').innerHTML !== html) $('#pickfoot').innerHTML = html;
 };
 
+// Find's scope: Chats | Skills at the box's end. Skills is the / typed in front of the words, so a click teaches the
+// key; Chats takes it off. ⇥ flips it from the keys. The switch only says what the box holds.
+const scopeSkills = () => $('#pickq').value.trim().startsWith('/');
+
+const pickScope = () => {
+  const on = pick.mode === 'chat';
+  const skills = on && scopeSkills();
+
+  $('#pick').classList.toggle('scoped', on);
+  $('#pickscope').hidden = !on;
+
+  for (const button of document.querySelectorAll('#pickscope button')) {
+    const checked = String((button.dataset.sk === '1') === skills);
+
+    if (button.getAttribute('aria-checked') !== checked) button.setAttribute('aria-checked', checked);
+  }
+};
+
+const findTo = skills => {
+  const box = $('#pickq');
+
+  box.focus();
+  if (skills === scopeSkills()) return;
+  const words = box.value.trim().replace(/^\/\s*/, '');
+
+  box.value = skills ? `/${words}` : words;
+  box.setSelectionRange(box.value.length, box.value.length);
+  box.dispatchEvent(new Event('input'));
+};
+
 function pickOpen(mode = 'project', ctx = {}) {
   const dlg = $('#pick');
 
@@ -219,6 +249,7 @@ function pickOpen(mode = 'project', ctx = {}) {
  *  moved it; a chat that left gives its place to the one that slid up into it. */
 function pickRender(keep = false) {
   if (pick.cloning) return; // the box says what is happening until the clone answers
+  pickScope();
   const was = keep ? pick.list[pick.sel] : null;
   const query = $('#pickq').value.trim().toLowerCase();
   const mark = text => markHits(text, query);
@@ -786,7 +817,10 @@ const caretAt = end => {
 };
 
 $('#pickq').addEventListener('keydown', event => {
-  if (event.key === 'ArrowDown') {
+  if (event.key === 'Tab' && pick.mode === 'chat' && !(event.altKey || event.metaKey || event.ctrlKey)) {
+    event.preventDefault();
+    findTo(!scopeSkills());
+  } else if (event.key === 'ArrowDown') {
     event.preventDefault();
     pick.sel++;
     pickRender();
@@ -919,6 +953,14 @@ $('#picklist').addEventListener('click', event => {
 $('#pick').addEventListener('click', event => {
   if (event.target === event.currentTarget) event.currentTarget.close();
 }); // a click on the backdrop
+
+$('#pickscope').addEventListener('mousedown', event => event.preventDefault()); // the box keeps the caret
+
+$('#pickscope').addEventListener('click', event => {
+  const button = event.target.closest('button');
+
+  if (button) findTo(button.dataset.sk === '1');
+});
 
 $('#pick').addEventListener('close', () => {
   pick.gen++;

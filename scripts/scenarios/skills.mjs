@@ -387,7 +387,8 @@ export default async function (ctx) {
       what: '⌥⌘A back to the chat',
     });
 
-    // ---- Find (⌥⌘K): the chats alone, even typed; / the skills instead; the launcher's / too ----
+    // ---- Find (⌥⌘K): the chats alone, even typed; / the skills instead, typed by the box's switch or ⇥ too; the
+    // launcher's / as well ----
     const found = () =>
       run(
         `[...document.querySelectorAll('#picklist .pkhd, #picklist .pkrow')].map(el => el.classList.contains('pkhd') ? '# ' + el.textContent : (el.classList.contains('skill') ? 'skill ' : 'chat ') + [...el.querySelector('.n').childNodes].filter(node => !node.classList?.contains('cur')).map(node => node.textContent).join(''))`,
@@ -396,12 +397,62 @@ export default async function (ctx) {
     await ctx.key('KeyK');
     await ctx.waitFor(`document.querySelector('#pick').open`, { what: 'Find' });
 
-    ctx.assert.match(
-      await run(`document.querySelector('#pickq').placeholder`),
-      /^Find — a chat in any project ·.* \/ a skill or agent/,
-    );
-
+    ctx.assert.match(await run(`document.querySelector('#pickq').placeholder`), /^Find — a chat in any project ·/);
     ctx.assert.equal(await count('#picklist .pkrow.skill'), 0, 'the box empty, the chats alone');
+    await ctx.settle();
+
+    const scope = () =>
+      run(
+        `[document.querySelector('#pickq').value, document.querySelector('#pickscope [aria-checked="true"]')?.textContent, document.activeElement?.id]`,
+      );
+
+    ctx.assert.deepEqual(await scope(), ['', 'Chats', 'pickq'], 'the switch says Chats');
+
+    // over the box's end, centred on it, and the words stop before it
+    const fit = await run(`(() => {
+      const box = document.querySelector('#pickq').getBoundingClientRect();
+      const sw = document.querySelector('#pickscope .pkmode').getBoundingClientRect();
+      const words = box.right - parseFloat(getComputedStyle(document.querySelector('#pickq')).paddingRight);
+      return { off: Math.abs((sw.top + sw.bottom) / 2 - (box.top + box.bottom) / 2), inside: sw.right < box.right && sw.top > box.top && sw.bottom < box.bottom, clear: sw.left - words };
+    })()`);
+
+    ctx.assert.ok(fit.off <= 1 && fit.inside && fit.clear >= 4, `the switch sits in the box: ${JSON.stringify(fit)}`);
+
+    const clickOn = async sel => {
+      const [left, top] = await run(
+        `(r => [r.left + r.width / 2, r.top + r.height / 2])(document.querySelector(${JSON.stringify(sel)}).getBoundingClientRect())`,
+      );
+
+      for (const type of ['mousePressed', 'mouseReleased']) {
+        await ctx.send('Input.dispatchMouseEvent', { type, x: left, y: top, button: 'left', clickCount: 1 });
+      }
+    };
+
+    const tab = async () => {
+      for (const type of ['keyDown', 'keyUp']) {
+        await ctx.send('Input.dispatchKeyEvent', { type, key: 'Tab', code: 'Tab', windowsVirtualKeyCode: 9 });
+      }
+    };
+
+    await ctx.fill('#pickq', 'release');
+    await clickOn('#pickscope [data-sk="1"]');
+    await ctx.waitFor(`document.querySelector('#picklist .pkrow.skill')`, { what: 'Skills, clicked' });
+    ctx.assert.deepEqual(await scope(), ['/release', 'Skills', 'pickq'], 'a click types the /, the box keeps the keys');
+    ctx.assert.equal(await count('#picklist .pkrow.chat'), 0, 'and the chats go');
+    await snap('find-switch');
+    await tab();
+    await ctx.waitFor(`!document.querySelector('#pickq').value.startsWith('/')`, { what: '⇥ back to the chats' });
+    ctx.assert.deepEqual(await scope(), ['release', 'Chats', 'pickq'], '⇥ takes the / off');
+    await tab();
+    await ctx.waitFor(`document.querySelector('#pickq').value === '/release'`, { what: '⇥ to the skills again' });
+    await clickOn('#pickscope [data-sk="0"]');
+    await ctx.waitFor(`document.querySelector('#pickq').value === 'release'`, { what: 'Chats, clicked' });
+    await ctx.fill('#pickq', '/rel');
+
+    await ctx.waitFor(`document.querySelector('#pickscope [data-sk="1"]').getAttribute('aria-checked') === 'true'`, {
+      what: 'a typed / sets the switch',
+    });
+
     await ctx.fill('#pickq', 'review');
     await ctx.waitFor(`document.querySelector('#picklist .pkrow.chat')`, { what: 'the chats, typed' });
     ctx.assert.equal(await count('#picklist .pkrow.skill'), 0, 'typed, still no skill');
@@ -438,6 +489,7 @@ export default async function (ctx) {
     await ctx.waitFor(`!document.querySelector('#main').classList.contains('skills')`, { what: 'back to the chat' });
     await ctx.key('KeyL');
     await ctx.waitFor(`document.querySelector('#pick').open`, { what: 'the launcher' });
+    ctx.assert.equal(await run(`document.querySelector('#pickscope').hidden`), true, 'no switch in the launcher');
     await ctx.fill('#pickq', '/pr-rev');
 
     await ctx.waitFor(`document.querySelector('#picklist .pkhd')?.textContent === 'Skills'`, {

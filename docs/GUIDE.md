@@ -217,7 +217,7 @@ chat that runs `claude plugin install`, so you see it. **＋** makes one: descri
 skill-creator; from a chat, which a new chat reads to draft one (a card's menu and the chat's ··· have *Make a skill
 from it*); or blank, its folder and SKILL.md in the project or in yours, opened to write. A copy or a move home is a
 chat you watch. A skill used shows as a line in the transcript, its page a click away; the chat's properties list the
-ones it used. ⌥⌘K finds one after a `/`, as it is typed in a chat. Esc or ⌥⌘A again gives the chat back.
+ones it used. ⌥⌘K finds one after a `/`, as it is typed in a chat (its box's Skills, or ⇥, types it). Esc or ⌥⌘A again gives the chat back.
 
 **Edit** — or a double-click on its text — turns the SKILL.md tab into its source, coloured: Tab indents, a list goes
 on at ⏎, ⌘S saves and stays, Save saves and goes back to reading. Over it, its header as a form (name, who calls it,
@@ -409,7 +409,7 @@ in, so a story reaches it through the Slack channel, as a colleague's screenshot
 
 | Key | Does |
 |---|---|
-| ⌥⌘K | find any chat; typed, done chats too, and a PR's link or a ticket's key finds every chat that names it; `/` a skill or agent instead |
+| ⌥⌘K | find any chat; typed, done chats too, and a PR's link or a ticket's key finds every chat that names it; `/`, the box's Skills or ⇥ a skill or agent instead |
 | ⌥⌘N · ⌥⌘O | new chat · new chat in your ⌥⌘O project |
 | ⌥⌘P | pick a project, twice for every project and back; *pin* on a row pins it |
 | ⌥⌘↑ ⌥⌘↓ | previous · next chat |

@@ -255,7 +255,7 @@ const PICK_HINT = {
   project: 'Project — type to filter · ↑↓ · ⏎ opens · esc',
   pr: ctx =>
     `Pull request — type to filter · ↑↓ · ⏎ opens${ctx.zoom === 'fill' ? ' · ⌥⌘G fills the column' : ctx.zoom === 'back' ? ' · ⌥⌘G gives the column back' : ''} · esc`,
-  chat: "Find — a chat in any project · typed, done chats too · a PR's link, a ticket's key · / a skill or agent · ⏎ · esc",
+  chat: "Find — a chat in any project · typed, done chats too · a PR's link, a ticket's key · ⏎ · esc",
   new: () =>
     `New chat — a project${folders.roots.length ? `, a folder in ${folders.roots.map(root => homePath(root.dir)).join(' or ')}` : ''}${
       folders.roots.some(root => root.org)

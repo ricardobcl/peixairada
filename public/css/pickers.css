@@ -43,14 +43,14 @@
 .pkline > .cur:empty {
   display: none;
 }
-.pkrow .pkmode {
+#pick .pkmode {
   display: inline-flex;
   gap: 2px;
   padding: 2px;
   border-radius: var(--r-3);
   background: var(--ctl);
 }
-.pkrow .pkmode button {
+#pick .pkmode button {
   font: inherit;
   font-size: var(--fs-xs);
   border: 0;
@@ -60,10 +60,35 @@
   border-radius: var(--r-2);
   cursor: pointer;
 }
-.pkrow .pkmode button[aria-checked='true'] {
+#pick .pkmode button[aria-checked='true'] {
   background: var(--panel);
   color: var(--ink);
   box-shadow: 0 0 0 1px var(--line);
+}
+/* Find's scope (⌥⌘K): Chats | Skills at the box's end, the same switch. It sits over the box, one line of the box's
+     own text tall with the box's padding and edge, so it is centred on it at any text size; the switch inside gives
+     back what it is taller than that line. */
+#pickscope {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  display: flex;
+  align-items: center;
+  padding: 8px 5px;
+  border: 1px solid transparent;
+  font-size: var(--fs-base);
+}
+#pickscope::before {
+  content: '\200b';
+}
+#pickscope[hidden] {
+  display: none;
+}
+#pickscope .pkmode {
+  margin-block: -8px;
+}
+#pick.scoped #pickq {
+  padding-right: 9em;
 }
 .pkline > .cur:is(.bad, .warn) {
   color: var(--needs);
