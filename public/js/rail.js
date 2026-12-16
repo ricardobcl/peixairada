@@ -50,7 +50,7 @@ const RAIL = [
     'loops',
   ],
   [
-    'Find — a chat in any project, or a skill · ⌥⌘K',
+    'Find — a chat in any project · ⌥⌘K',
     '<circle cx="7" cy="7" r="4.300"/><path d="m10.300 10.300 3.200 3.200"/>',
     'KeyK',
     'altcmd',

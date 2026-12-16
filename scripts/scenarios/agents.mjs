@@ -3,7 +3,7 @@
 // takes from yours struck through; an agent's page — its words, its facts, its line in the listing, its runs per chat —;
 // the run at work now opening its agent's tab; its file edited in the page; a new one begun blank, from a card's menu, and described;
 // what is off in a file said; the off switch read from the settings; what the agents' listing costs; the tab
-// remembered when Skills opens again; Find (⌥⌘K) finding an agent and opening its page. Stills to LOOK_OUT when set.
+// remembered when Skills opens again; Find (⌥⌘K, after a /) finding an agent and opening its page. Stills to LOOK_OUT when set.
 import { appendFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { chat, chats, endBoard, kit, PAGE, SF } from '../readme/board.mjs';
@@ -372,10 +372,10 @@ export default async function (ctx) {
     await ctx.key('KeyA');
     await ctx.waitFor(`!document.querySelector('#main').classList.contains('skills')`, { what: 'the chat again' });
 
-    // ---- Find (⌥⌘K): an agent beside the skills and chats, ⏎ its page ----
+    // ---- Find (⌥⌘K): after a /, an agent beside the skills, ⏎ its page ----
     await ctx.key('KeyK');
     await ctx.waitFor(`document.querySelector('#pick').open`, { what: 'Find' });
-    await ctx.fill('#pickq', 'a11y-aud');
+    await ctx.fill('#pickq', '/a11y-aud');
     await ctx.waitFor(`document.querySelector('#picklist .pkrow.sel.skill')`, { what: 'the agent, found' });
     ctx.assert.match(await text('#picklist .pkrow.sel.skill'), /a11y-auditor.*agent · storefront/);
 

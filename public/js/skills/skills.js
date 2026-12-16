@@ -108,7 +108,7 @@ function skLoad() {
   return sk.loading;
 }
 
-// ---- found by Find (⌥⌘K) and the launcher (2026-12-13): the skills Skills would list, by their name and words ------
+// ---- found by Find (⌥⌘K, after a /) and the launcher (2026-12-13): the skills Skills would list, by their name and words ------
 /** What the library holds now: the skills, then the agents. */
 const skFindable = () => [...(sk.data ? [...sk.data.skills, ...skBuiltins()] : []), ...(ska.data ? skaAll() : [])];
 

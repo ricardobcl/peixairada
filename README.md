@@ -117,7 +117,7 @@ it lifts a chat's own `/loop` into the board's.
 
 ## ⌨️ Everything a key away
 
-⌥⌘L finds any chat, project, skill, PR, ticket, action or switch by a word; ⌥⌘K finds a chat, a skill or an agent,
+⌥⌘L finds any chat, project, skill, PR, ticket, action or switch by a word; ⌥⌘K finds a chat (`/`, a skill or an agent),
 ⌥⌘N starts a chat, ⌥⌘↑ ⌥⌘↓ walk the list. The rail down the window's left has the same places — Home, Chats, PRs, Skills,
 Loops, Find — and your saved views; the list's bar narrows the list by project, filter or person, and the open chat's
 properties sit at its right. `?` lists every key.

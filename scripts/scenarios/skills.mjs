@@ -4,7 +4,7 @@
 // files (a script said so), the chats that used it, the agent that preloads it —; its state set in the project's
 // settings.local.json and back; what the listing costs; the gallery, narrowed by a word; a skill begun blank, in the editor; the
 // transcript's line for a use opening its page, and the chat's properties naming it; esc and the key back to the chat;
-// "make a skill from it" on a card's menu; Find (⌥⌘K) and the launcher finding one. Stills of each to LOOK_OUT when it
+// "make a skill from it" on a card's menu; Find (⌥⌘K, after a /) and the launcher finding one. Stills of each to LOOK_OUT when it
 // is set.
 import { appendFileSync, chmodSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -387,7 +387,7 @@ export default async function (ctx) {
       what: '⌥⌘A back to the chat',
     });
 
-    // ---- Find (⌥⌘K, 2026-12-13): the skills beside the chats; / the skills alone; the launcher's / too ----
+    // ---- Find (⌥⌘K): the chats alone, even typed; / the skills instead; the launcher's / too ----
     const found = () =>
       run(
         `[...document.querySelectorAll('#picklist .pkhd, #picklist .pkrow')].map(el => el.classList.contains('pkhd') ? '# ' + el.textContent : (el.classList.contains('skill') ? 'skill ' : 'chat ') + [...el.querySelector('.n').childNodes].filter(node => !node.classList?.contains('cur')).map(node => node.textContent).join(''))`,
@@ -398,33 +398,32 @@ export default async function (ctx) {
 
     ctx.assert.match(
       await run(`document.querySelector('#pickq').placeholder`),
-      /^Find — a chat in any project, or a skill/,
+      /^Find — a chat in any project ·.* \/ a skill or agent/,
     );
 
     ctx.assert.equal(await count('#picklist .pkrow.skill'), 0, 'the box empty, the chats alone');
     await ctx.fill('#pickq', 'review');
-    await ctx.waitFor(`document.querySelector('#picklist .pkrow.skill')`, { what: 'the skills, typed' });
-    const mixed = await found();
+    await ctx.waitFor(`document.querySelector('#picklist .pkrow.chat')`, { what: 'the chats, typed' });
+    ctx.assert.equal(await count('#picklist .pkrow.skill'), 0, 'typed, still no skill');
+    await ctx.fill('#pickq', 'release-notes');
+    await ctx.waitFor(`document.querySelector('#picklist .none')`, { what: 'no chat by that name' });
 
-    ctx.assert.ok(
-      mixed.includes('# Chats') && mixed.includes('# Skills') && mixed.includes('skill pr-review'),
-      `a section each: ${mixed}`,
+    ctx.assert.equal(
+      await run(`document.querySelector('#picklist .none').textContent`),
+      'no chat matches · / finds a skill or agent',
+      'it says where the skill is',
     );
 
-    await snap('find');
+    await snap('find-none');
 
-    await ctx.fill('#pickq', 'release-notes');
-
-    await ctx.waitFor(`document.querySelector('#picklist .pkrow')?.classList.contains('skill')`, {
-      what: 'the skill first',
-    });
-
-    ctx.assert.equal((await found())[0], 'skill release-notes', 'the best match leads');
     await ctx.fill('#pickq', '/');
     await ctx.waitFor(`document.querySelectorAll('#picklist .pkrow.skill').length >= 6`, { what: '/ the skills' });
     ctx.assert.equal(await count('#picklist .pkrow.chat'), 0, 'and no chat');
-    await ctx.fill('#pickq', 'release-notes');
+    ctx.assert.equal(await count('#picklist .pkhd'), 0, 'and no section heads');
+    await ctx.fill('#pickq', '/release-notes');
     await ctx.waitFor(`document.querySelector('#picklist .pkrow.sel.skill')`, { what: 'the skill selected' });
+    ctx.assert.equal((await found())[0], 'skill release-notes', 'the best match leads');
+    await snap('find');
 
     await run(
       `document.querySelector('#pickq').dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }))`,

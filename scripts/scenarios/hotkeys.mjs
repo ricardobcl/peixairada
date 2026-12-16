@@ -238,7 +238,7 @@ export default async function (ctx) {
 
   ctx.assert.equal(out.chatPicker.open, true);
   ctx.assert.equal(out.chatPicker.rows, 2, 'both fixture chats are ready');
-  ctx.assert.match(out.chatPicker.placeholder, /^Find — a chat in any project, or a skill/);
+  ctx.assert.match(out.chatPicker.placeholder, /^Find — a chat in any project ·.* \/ a skill or agent/);
   ctx.assert.match(out.chatPicker.current, /Two PRs/);
   ctx.assert.deepEqual(out.chatPicker.states, ['ready', 'ready']);
   await ctx.shot('chat-picker');
