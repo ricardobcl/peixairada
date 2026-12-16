@@ -216,6 +216,9 @@ export const BOARD_ENV = new Set([
   'LOOP_PR_MS',
   'LOOP_SETTLE_MS',
   'AWAY_MS',
+  'GOAT_API',
+  'GOAT_EVERY_MS',
+  'GOAT_RETRY_MS',
   ...[
     'claude',
     'gh',
