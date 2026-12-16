@@ -266,7 +266,7 @@ the repo.
   Filter's rows. They are the list's, as its bar is: a face narrows the list alone, and they are away while Space,
   Skills or Loops has its place.
 - (2026-12-14) Loops on a clock: a run is a card only when it needs you; one the Mac slept through runs once, late;
-  only you write a loop; two failures in a row tell you once and hold it. The three that cost no tokens are on.
+  only you write a loop; two failures in a row tell you once and hold it. The three that cost no tokens start off.
 - (2026-12-14) Loops with a goal: never merge; ask before anything is posted, sent or pushed, but for a clean
   environment rebase and a nudge you approved; one chat a PR through every round; drafts and your own PRs passed by; no
   card, a row a loop.

@@ -1,5 +1,5 @@
 // Loops on a clock (⌥⌘Z, the rail's circling arrow — 2026-12-14; those with a goal: goal-loops.mjs): the place in the
-// list's column, the board's recipes listed with their triggers in words and a switch each; New loop by hand, a sentence
+// list's column, the board's recipes listed with their triggers in words and a switch each, off till turned on; New loop by hand, a sentence
 // of menus — a command in a folder, its read-out, Run it once — saved; Run now, its run picked and what it found; landed on Home as a block put away by its ×; a claude that reads
 // and asks you: a row among what wants you, its chat a card, the count in the title; every loop paused from Settings ›
 // Loops, the status bar's chip saying so and opening Loops, resumed from its head. Stills of each.
@@ -45,7 +45,18 @@ export default async function (ctx) {
   })`);
 
   assert.ok(out.place.main.includes('loops') && out.place.rail, 'the place, lit on the rail');
-  assert.match(out.place.rows[0], /^weekdays 08:45 · next in /);
+  assert.match(out.place.rows[0], /^weekdays 08:45 · off$/, 'the recipes start off (2026-12-16)');
+
+  // its switch: on, and when it runs next
+  await click('#lplist .lprow[data-id="morning-catch"] input.sw');
+
+  await ctx.waitFor(
+    `/^weekdays 08:45 · next in /.test(${sel('#lplist .lprow[data-id="morning-catch"] .lpm')}?.textContent)`,
+    {
+      what: 'it runs next',
+    },
+  );
+
   assert.match(out.place.page, /^When weekdays 08:45, the board writes a brief, and leaves it on Home\.$/);
   await ctx.settle();
   await ctx.shot('list');

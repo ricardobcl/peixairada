@@ -397,11 +397,11 @@ test('end to end: the recipes, a command, a claude that reads and one that edits
     assert.deepEqual(
       first.loops.map(loop => [loop.id, loop.words, loop.on]),
       [
-        ['morning-catch', 'weekdays 08:45', true],
-        ['stale-sweep', 'Fridays 17:00', true],
-        ['away-asker', 'when a chat has asked 15 min while you’re away', true],
+        ['morning-catch', 'weekdays 08:45', false],
+        ['stale-sweep', 'Fridays 17:00', false],
+        ['away-asker', 'when a chat has asked 15 min while you’re away', false],
       ],
-      'a setup that never named loops has the recipes',
+      'a setup that never named loops has the recipes, off',
     );
 
     assert.equal((await put('api/loops/rules', { quiet: null, usageLine: 101 })).status, 400);

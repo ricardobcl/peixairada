@@ -276,7 +276,8 @@ A chat can become a loop: **Keep going until it's ready** in its header's menu (
 "review" and a PR's link offers it under its header. The loop goes on in that same chat, as soon as its turn ends.
 
 **On a clock.** A loop in a chat — a `/loop`, a cron, a monitor — runs while that claude runs and goes with it; the
-board's run while no chat does, and hand you a result only when there is one. Three come with it and cost no tokens:
+board's run while no chat does, and hand you a result only when there is one. Three come with it, off until you switch
+one on, and cost no tokens:
 **Morning catch** (weekdays 08:45: what merged overnight, the PRs at your move, the chats asking you, how much of the
 week's plan is left), **Stale sweep** (Fridays 17:00: worktrees whose work landed, merged branches untouched for two
 weeks, shells idle for days — a button each, nothing goes on its own) and **Asking while you're out** (a chat that has
