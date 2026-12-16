@@ -332,7 +332,7 @@ $('#lppage').addEventListener('click', async event => {
 
   const url = event.target.closest('[data-url]')?.dataset.url;
 
-  if (url) return openExternal(url);
+  if (url) return lpOpenPage(url);
   const chat = event.target.closest('[data-chat]')?.dataset.chat;
 
   if (chat) openSession(chat, { locate: true });

@@ -1015,27 +1015,37 @@ const groupRect = half => {
 // dialog belongs — the middle of the window, over a dimmed board — and hands the keyboard back on the way down.
 // Nothing reloads: the shell only hides the web view, and the tab comes back with the dialog's close — the settings
 // are a dialog too since 2026-09-28; the status bar's usage panel, which rises into the column, too (2026-12-03); and the
-// properties laid over the chat in a narrow window (2026-12-14, propsOver).
+// properties laid over the chat in a narrow window (2026-12-14, propsOver). Skills or Loops has the chat's column
+// (2026-12-12): no page of the chat's over it — but Loops' own page in front, on its tab (2026-12-16, lpPanes).
 function postPane(session, place = placeOf(session)) {
   if (!inApp) return;
-  const shut = !!document.querySelector('dialog[open], #sbPanel > *, #props.over') || skillsOn() || loopsOn(); // Skills or Loops has the chat's column (2026-12-12): no page over it
+  const lowered = !!document.querySelector('dialog[open], #sbPanel > *, #props.over');
+  const loops = loopsOn();
+  const shut = lowered || skillsOn() || loops;
 
-  const panes = shut
-    ? []
-    : place
-        .map((key, half) => (isPaneTab(key) && !$(GEL[half].grp).hidden ? { key, ...groupRect(half) } : null))
-        .filter(Boolean); // not behind a half filling the column
+  const panes = loops
+    ? lowered
+      ? []
+      : lpPanes()
+    : shut
+      ? []
+      : place
+          .map((key, half) => (isPaneTab(key) && !$(GEL[half].grp).hidden ? { key, ...groupRect(half) } : null))
+          .filter(Boolean); // not behind a half filling the column
 
   // the page with the keys, or null when they are the board's — claude, a zsh, the changes — with a page beside them
   // (2026-10-14): the first page stood in for them, so the shell gave that page the keys on its next change, and as
   // the message did not change between the two, a move from claude back to the page was never posted
-  const focus =
-    !shut && isPaneTab(place[focusG]) && panes.some(pane => pane.key === place[focusG]) ? place[focusG] : null;
+  const focus = loops
+    ? panes[0]?.key || null
+    : !shut && isPaneTab(place[focusG]) && panes.some(pane => pane.key === place[focusG])
+      ? place[focusG]
+      : null;
 
   const msg = {
     type: 'pane',
     id: session?.id || null,
-    keys: paneKeys(session),
+    keys: [...paneKeys(session), ...(loops ? lp.pages.map(page => page.key) : [])], // kept, never let go of
     panes,
     focus,
     show: focus || panes[0]?.key || null,
@@ -1202,6 +1212,11 @@ window.peixPaneClose = key => {
 // which stays in front, as a browser's; ⇧⌘ brings it forward as any new window. A site the board does not keep goes
 // to the browser either way.
 window.peixPaneOpen = (key, url, behind = false) => {
+  if (loopsOn() && IN_PANE.test(url) && lp.pages.some(page => page.key === key)) {
+    lpOpenPage(url);
+    return true;
+  } // a page of Loops' (2026-12-16): a tab of its own there
+
   const session = state.sessions.get(state.current);
 
   if (!session || !IN_PANE.test(url) || !paneKeys(session).includes(key)) return false;

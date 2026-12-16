@@ -633,6 +633,7 @@ window.peix = {
   seaWhen: (at, lat, lon) => seaWhen(at, lat == null ? undefined : { lat, lon }), // the scene then, there or here
   tip: () => ({ on: !!tip.el?.matches(':popover-open'), text: tip.text, side: tip.side, ...tipParts(tip.text) }), // a control's name under the pointer (2026-12-12)
   tipParts, // a title in its parts, for the harness
+  loopPage: url => (lpOpenPage(url), lp.page), // a page opened from Loops as a thing's Open it on GitHub opens it (2026-12-16)
   // `rendering`: a draw still to come — the list's (renderBoardSoon) and the frames queued after one (2026-10-14: the
   // counts' roll, the fades, the list's ends and timeline, the rings' phase), which ctx.settle() missed
   state: () => ({

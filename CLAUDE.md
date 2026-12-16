@@ -28,8 +28,8 @@ its rule. Don't repeat what a file's head comment or a test already says.
   an event or error.
 * **Parallel work goes in a worktree** (`scripts/worktree.sh`). `new <name>` makes `.claude/worktrees/<name>` on a new
   branch from the local main, with no node_modules (Node finds the checkout's). Land it on main by fast-forward, else
-  cherry-pick, then `done <name>`: it removes only a finished one (every commit on main, by patch, nothing
-  uncommitted, no process inside). `prune` removes all those older than an hour. → `worktree-script.test.mjs`
+  cherry-pick, then `done <name>`: it removes only a finished one, as the script's head says, and so does `prune`.
+  → `worktree-script.test.mjs`
 
 ## Run, build, check
 
@@ -352,7 +352,7 @@ node scripts/team-probe.mjs [min]  # a teammate's kind wrong in Space, read-only
   worktree is remade (`restoreTree`). → `folders.test.mjs`, `worktrees.test.mjs`
 * **In the app the pane is a native view over the chat column**; `installHotkeyForwarder()` forwards its keys. **An
   open dialog lowers the pane** (and `propsOver`): `repostPane()` goes beside every `showModal()` (`npm run check`).
-  `postPane` posts only what differs.
+  `postPane` posts only what differs; in Loops, its tabs' pages (`lpPanes`). → `loops-page.mjs`
 * **The Dock badge and the page title count the chats asking plus new replies** (`wanting()`, `postState`).
 * **The page owns the tabs.** Keys: `chat`, `shell:<id>`, `gh:<url>` (`gh2:`…), `ide:<url>`, `new:<n>`. The shell
   loads a key's URL past its first colon. In a browser no web page is a tab (`inApp`). → `pane-tabs.mjs`

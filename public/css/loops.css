@@ -2,7 +2,7 @@
      As Skills lays out (skills.css): the list flat on the sidebar's ground, the page a sheet. Its head is Skills' own
      (.skhd); the rest is its own, in the board's tokens. */
 #loops,
-#lppage {
+#lpcol {
   display: none;
 }
 main.loops {
@@ -21,18 +21,35 @@ main.loops > #loops {
   min-height: 0;
   background: var(--side, var(--bg));
 }
-main.loops > #lppage {
-  display: block;
+/* The column: a sheet holding the loop's page, and over it the pages opened from it (2026-12-16) — their strip on top
+     while there is one, a page in front the pane's web view laid over #lpweb (lpPanes). Each row placed by hand. */
+main.loops > #lpcol {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr);
   flex: 1;
   min-width: 0;
   min-height: 0;
-  overflow: auto;
+  overflow: hidden;
   margin: 8px 8px 8px 0;
   border-radius: 12px;
   background: var(--bg);
   box-shadow:
     0 0 0 1px var(--sheet-edge, var(--line)),
     var(--sheet-shade, none);
+}
+#lpcol > #lptabs {
+  grid-row: 1;
+}
+#lpcol > :is(#lppage, #lpweb) {
+  grid-row: 2;
+  min-height: 0;
+}
+#lpcol > #lppage {
+  overflow: auto;
+}
+#lpcol > :is(#lppage, #lpweb)[hidden] {
+  display: none;
 }
 :is(#loops, #lppage, #keepline) .ic.st {
   fill: none;

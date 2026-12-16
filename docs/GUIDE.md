@@ -269,7 +269,8 @@ Dock's count say it too. Answer where you read it: the exact text is there, each
 or your own words instead. Nothing is posted, sent or pushed before that, but for the two in the table: a clean
 environment rebase, and a nudge you approved. No loop ever merges. Those limits hold outside the prompt: a round has a
 `gh` that only reads and a `git` with nowhere to push, and the board does what you press. What you drop and say, it notes under **What it remembers**, which you can edit; every round reads it first. A
-thing's name opens its rounds and its chat.
+thing's name opens its rounds and its chat; in the app, **Open it on GitHub** puts the PR on a tab beside the loop's
+page, as a chat's PR opens — esc or the first tab is the loop again, ⌘W closes it.
 
 A chat can become a loop: **Keep going until it's ready** in its header's menu (⌥⌘L has it too), and a chat begun with
 "review" and a PR's link offers it under its header. The loop goes on in that same chat, as soon as its turn ends.

@@ -328,6 +328,12 @@ function hotClose() {
     return true;
   }
 
+  if (loopsOn()) {
+    if (!lp.page) return false;
+    lpClosePage(lp.page);
+    return true;
+  } // Loops (2026-12-16): its page in front goes, never a tab of the chat behind it; none, the window's key
+
   const session = state.sessions.get(state.current);
   const key = session && tabOf(session);
 

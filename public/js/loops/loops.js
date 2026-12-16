@@ -25,6 +25,9 @@ const lp = {
   wrong: new Map(), // what came back wrong of one
   noteEdit: null, // the note being changed
   noteDrafts: new Map(),
+  // the pages opened beside them, in the app (lpOpenPage)
+  pages: [], // { key: `lp:<url>`, label }, in the order opened
+  page: null, // the one in front, or null: the loop's own page
 };
 
 /** Whether Loops has the columns: read off the page, as skillsOn is. */
@@ -249,16 +252,106 @@ function lpDraw() {
   setHtml($('#lphold'), lpHoldHtml());
   setHtml($('#lplist'), lpListHtml());
   lpPageDraw();
+  lpTabsDraw();
   fillAges($('#loops'));
 }
+
+// ---- a page beside the loops (2026-12-16): a PR a loop works on, on a tab of the loop's column -----------------------
+// In the app a page opened in Loops — a thing's Open it on GitHub, Read it first, a run's link — is a tab of the loop's
+// column, as a chat's pages are of the chat's: the pane's web view over #lpweb (lpPanes, which postPane asks while
+// Loops is up), its address and ‹ › ↻ ↗ in the strip, ⌘W and its × closing it, esc and the first tab back to the loop's
+// page. Opened before, it is the same tab. In a browser, and for a site the board leaves to the browser, the browser's.
+// The tabs are the page's alone: a reload of the board lets them go.
+
+/** A page opened from Loops: on a tab of the column in the app, else where the board sends pages. */
+function lpOpenPage(url, label = '') {
+  if (!inApp || !IN_PANE.test(String(url || '')) || !inBoard(url)) return openExternal(url, { s: null });
+  const key = `lp:${url}`;
+
+  if (!lp.pages.some(page => page.key === key)) lp.pages.push({ key, label: label || bareUrl(url) });
+  lpShowPage(key);
+}
+
+/** The tab in front: a page's key, or null for the loop's own page. */
+function lpShowPage(key) {
+  lp.page = lp.pages.some(page => page.key === key) ? key : null;
+  lpTabsDraw();
+  repostPane();
+}
+
+function lpClosePage(key) {
+  lp.pages = lp.pages.filter(page => page.key !== key);
+  lpShowPage(lp.page === key ? null : lp.page);
+}
+
+/** The strip, while a page is open: the loop's page first, then each page; the one in front its address. Its parts
+ *  are a chat's strip's, and so is their look. */
+function lpTabsDraw() {
+  const strip = $('#lptabs');
+  const front = lp.page;
+
+  strip.hidden = !lp.pages.length;
+  $('#lppage').hidden = !!front;
+  $('#lpweb').hidden = !front;
+  if (!lp.pages.length) return setHtml(strip, '');
+  const loop = lpLoop(lp.sel);
+
+  const own = `<button type="button" class="ptab${front ? '' : ' on'}" role="tab" aria-selected="${!front}" data-lptab="" title="${front ? 'Back to the loop’s page · esc' : 'The loop’s page'}">${LP_GLYPH.loop}${esc(loop?.name || 'Everything under way')}</button>`;
+
+  const tabs = lp.pages.map(({ key, label }) => {
+    const icon = GH_PR.test(pageUrl(key)) ? ICON.pr : ICON.globe;
+    const close = `<span class="x" title="Close this page · ⌘W">${ICON.close}</span>`;
+
+    if (key !== front) {
+      return `<button type="button" class="ptab pane" role="tab" aria-selected="false" data-lptab="${esc(key)}" title="${esc(paneUrl(key))}">${icon}${esc(label)}${close}</button>`;
+    }
+
+    return `<div class="ptab on pane addr" role="tab" aria-selected="true" data-lptab="${esc(key)}" title="${esc(label)}">${icon}<span class="purl" data-key="${esc(key)}" data-url="${esc(paneUrl(key))}" title="${esc(`${paneUrl(key)} — click to copy`)}">${urlHtml(paneUrl(key))}</span><span class="navs"><button type="button" class="nav" data-nav="back" title="Back">${ICON.back}</button><button type="button" class="nav" data-nav="forward" title="Forward">${ICON.forward}</button><button type="button" class="nav" data-nav="reload" title="Reload">${ICON.reload}</button><button type="button" class="nav" data-nav="external" title="Open this page in your browser">${ICON.external}</button></span>${close}</div>`;
+  });
+
+  setHtml(strip, `<div class="ptrack">${own}${tabs.join('')}</div>`);
+}
+
+/** The page in front over the column, where postPane puts it: none while the loop's own page is in front. */
+function lpPanes() {
+  if (!lp.page) return [];
+  const rect = $('#lpweb').getBoundingClientRect();
+
+  return [
+    {
+      key: lp.page,
+      left: Math.round(rect.left),
+      top: Math.round(rect.top),
+      width: Math.round(rect.width),
+      height: Math.round(rect.height),
+    },
+  ];
+}
+
+$('#lptabs').addEventListener('click', event => {
+  const nav = event.target.closest('.nav');
+
+  if (nav) return post({ type: 'nav', what: nav.dataset.nav });
+  const url = event.target.closest('.purl');
+
+  if (url) return copyPaneUrl(url);
+  const tab = event.target.closest('[data-lptab]');
+
+  if (!tab) return;
+  if (event.target.closest('.x')) return lpClosePage(tab.dataset.lptab);
+  lpShowPage(tab.dataset.lptab || null);
+});
+
+if (inApp) new ResizeObserver(() => loopsOn() && lp.page && repostPane()).observe($('#lpweb')); // the page follows its place
 
 function lpOpen(sel = null) {
   if (prefs.space) spToggle(); // one place in the list's at a time
   if (sk.on) skClose();
   lp.on = true;
   lp.sel = sel || LG_ALL; // what is under way, over every loop (goals.js)
+  lp.page = null; // the loop's own page first; its pages are on their tabs
   $('#main').classList.add('loops');
-  $('#loops').hidden = $('#lppage').hidden = false;
+  $('#loops').hidden = $('#lpcol').hidden = false;
   emit('place:changed');
   lpDraw();
   lpLoad();
@@ -270,7 +363,7 @@ function lpClose() {
   if (!lp.on) return;
   lp.on = false;
   $('#main').classList.remove('loops');
-  $('#loops').hidden = $('#lppage').hidden = true;
+  $('#loops').hidden = $('#lpcol').hidden = true;
   emit('place:changed');
   const session = state.sessions.get(state.current);
 
@@ -295,6 +388,7 @@ function loopsAt(loopId, runId = null) {
   lp.sel = loopId;
   lp.run = runId;
   lp.view = null;
+  lp.page = null;
   if (!lp.on) lpOpen(loopId);
   else lpDraw();
   $(`#lplist .lprow[data-id="${CSS.escape(loopId)}"]`)?.scrollIntoView({ block: 'nearest' });
@@ -307,6 +401,7 @@ function lpSelect(id) {
   }
 
   lp.sel = id;
+  lp.page = null; // a loop picked is its page, in front
   lgBoxAside();
   lpDraw();
 }

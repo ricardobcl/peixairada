@@ -551,7 +551,7 @@ async function lgAnswer(loopId, item, body) {
 function lgChoose(loopId, item, choice) {
   const draft = lgDraft(item);
 
-  if (choice === 'read') return openExternal(item.url);
+  if (choice === 'read') return lpOpenPage(item.url, item.title);
   if (choice === 'diff') return lgDiff(loopId, item);
 
   const points = (item.ask.points || [])
@@ -656,7 +656,7 @@ $('#lppage').addEventListener('click', event => {
   }
 
   if (act === 'more' || act === 'dropped') return lgToggle(`${item.id}:${act}`);
-  if (act === 'link') return openExternal(item.url);
+  if (act === 'link') return lpOpenPage(item.url, item.title);
   if (act === 'chat') return lgOpenChat(row.dataset.loop, item, button);
   if (act === 'leave' || act === 'back' || act === 'stop') return lgAnswer(row.dataset.loop, item, { choice: act });
 
