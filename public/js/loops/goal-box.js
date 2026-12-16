@@ -63,9 +63,9 @@ const lgFree = say => {
 };
 
 const LG_HAND = {
-  pr: ['url', 'effort'],
-  repo: ['repo', 'effort'],
-  slack: ['who', 'effort', 'cron'],
+  pr: ['url', 'effort', 'asks'],
+  repo: ['repo', 'effort', 'asks'],
+  slack: ['who', 'effort', 'asks', 'cron'],
   env: ['cwd', 'cron'],
   errors: ['who', 'cwd', 'cron'],
   chase: ['url', 'who', 'every', 'most'],
@@ -95,6 +95,14 @@ function lgHandHtml(box) {
         'Effort',
         args.effort || 'xhigh',
         ['low', 'medium', 'high', 'xhigh', 'max'].map(one => [one, one]),
+      ),
+    // a review's: before it posts, or only before it approves, or only when it needs you — the server's words for each
+    asks: () =>
+      lgPick(
+        'asks',
+        'Asks you',
+        args.asks || 'post',
+        lp.data?.templates.find(one => one.id === draft.goal)?.asks || [['post', 'Before it posts']],
       ),
     cwd: () =>
       lgPick('cwd', 'Folder', draft.cwd || '', [
@@ -239,20 +247,20 @@ async function lgRead(draft = null, typing = false) {
 }
 
 /** A field changed by hand: the loop read again from them all, no claude asked. Its sentence follows the fields, but
- *  for its name's, which is in no sentence. */
+ *  for its name's and what it asks, which are in no sentence. */
 function lgHandChanged(key = '') {
   const { draft } = lp.box.read;
   const value = key => /** @type {HTMLInputElement} */ ($(`#lppage [data-h="${key}"]`))?.value.trim();
   const args = { ...(draft.args || {}) };
 
-  for (const field of ['url', 'repo', 'effort', 'every', 'most']) {
+  for (const field of ['url', 'repo', 'effort', 'asks', 'every', 'most']) {
     if (value(field) !== undefined) args[field] = value(field) || undefined;
   }
 
   const said = {
     ...draft,
     args,
-    say: key === 'name' ? draft.say || lp.box.say : undefined,
+    say: key === 'name' || key === 'asks' ? draft.say || lp.box.say : undefined,
     night: undefined,
     name: value('name') || '',
   };

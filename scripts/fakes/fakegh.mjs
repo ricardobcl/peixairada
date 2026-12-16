@@ -29,7 +29,8 @@
 //   A goal loop's calls (2026-12-14), from the same file: `pr list -R <repo>`, `pr view <url>` and `search prs` with
 // `--json`, the open ones, `search:-author:@me` and `--author=@me` by the viewer; `run list --branch <name>` from FAKEGH_RUNS,
 // a file of { "<branch>": { status, conclusion, url, createdAt } }; and one call that changes something, a review posted
-// (`api --method POST repos/…/reviews --input -`): its body a line in FAKEGH_POSTED.
+// (`api --method POST repos/…/reviews --input -`): its body a line in FAKEGH_POSTED — refused while the file FAKEGH_POST_FAIL
+// names is there (2026-12-16), its text GitHub's error.
 // Anything else asked of it fails, loudly.
 import { appendFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { isAbsolute, join } from 'node:path';
@@ -213,6 +214,12 @@ if (cmd === 'repo' && sub === 'clone') {
 ) {
   const body = readFileSync(0, 'utf8');
   const [, owner, name, , number] = arg.split('/');
+  const refused = process.env.FAKEGH_POST_FAIL;
+
+  if (refused && existsSync(refused)) {
+    console.error(readFileSync(refused, 'utf8').trim() || 'HTTP 422: Unprocessable Entity');
+    process.exit(1);
+  }
 
   appendFileSync(process.env.FAKEGH_POSTED, `${JSON.stringify({ path: arg, body: JSON.parse(body) })}\n`);
 

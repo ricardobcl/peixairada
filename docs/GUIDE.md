@@ -254,7 +254,7 @@ off; **Edit by hand** shows its fields. When something is missing, such as which
 
 | Template | What it keeps doing | What it asks |
 |---|---|---|
-| One PR until it's ready | reviews it, then again when its author pushes or answers | before it posts, and when it's ready to approve |
+| One PR until it's ready | reviews it, then again when its author pushes or answers | before it posts, and when it's ready to approve (or as you set it, below) |
 | Every PR in a repo | the same for each open PR but yours; a draft once it is up | the same |
 | PRs sent on Slack | the same for each PR the people or channels you name send, from now on | the same |
 | Env branches on master | rebases the repo's environment branches at your time, and watches their builds | when it settled a conflict by judgement, or a branch looks abandoned. A clean rebase it pushes itself |
@@ -266,9 +266,12 @@ off; **Edit by hand** shows its fields. When something is missing, such as which
 A loop works in rounds, one chat a PR, branch or thread through all of them, and those chats stay off the list. When
 it has a question, one row stands over the chat list, however many questions it has; Home, the rail's dot and the
 Dock's count say it too. Answer where you read it: the exact text is there, each point to edit or drop, then a button,
-or your own words instead. Nothing is posted, sent or pushed before that, but for the two in the table: a clean
-environment rebase, and a nudge you approved. No loop ever merges. Those limits hold outside the prompt: a round has a
-`gh` that only reads and a `git` with nowhere to push, and the board does what you press. What you drop and say, it notes under **What it remembers**, which you can edit; every round reads it first. A
+or your own words instead. Nothing is posted, sent or pushed before that, but for the two in the table — a clean
+environment rebase, and a nudge you approved — and a review you let go on alone. A review's **Asks you** is yours to set,
+in its **Edit** or in the sentence: before it posts (the default); only before it approves, its reviews and replies
+posted as written the moment a round ends; or only when it needs you, approving too. A post GitHub refuses is a
+question again. No loop ever merges. Those limits hold outside the prompt: a round has a
+`gh` that only reads and a `git` with nowhere to push, and the board does what you press, or let it do. What you drop and say, it notes under **What it remembers**, which you can edit; every round reads it first. A
 thing's name opens its rounds and its chat; in the app, **Open it on GitHub** puts the PR on a tab beside the loop's
 page, as a chat's PR opens — esc or the first tab is the loop again, ⌘W closes it.
 

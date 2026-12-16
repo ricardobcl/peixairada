@@ -180,6 +180,33 @@ export default async function (ctx) {
     what: 'the sentence follows its fields',
   });
 
+  // what it asks you is a field of a review's (2026-12-16): the sentence stays as it is, what it understood follows
+  const asks = value =>
+    ctx.evaluate(
+      `(() => { const pick = ${sel('#lppage [data-h="asks"]')}; pick.value = ${JSON.stringify(value)}; pick.dispatchEvent(new Event('change', { bubbles: true })); })()`,
+    );
+
+  out.asks = await ctx.evaluate(
+    `[...${sel('#lppage [data-h="asks"]')}.options].map(one => one.value + ': ' + one.text)`,
+  );
+
+  assert.deepEqual(out.asks, [
+    'post: Before it posts, and when it’s ready',
+    'approve: Only before it approves, or when it needs you',
+    'need: Only when it needs you',
+  ]);
+
+  const said = await ctx.evaluate(`document.getElementById('lgSay').value`);
+
+  await asks('need');
+  await ctx.waitFor(`/Only when it needs you/.test(${sel('#lppage .lgunder')}?.textContent)`, { what: 'it asks less' });
+  assert.equal(await ctx.evaluate(`document.getElementById('lgSay').value`), said, 'the sentence as it was');
+  assert.match(await textOf('#lppage .lgunder'), /Alone.*posts its reviews and replies, and approves/);
+  await ctx.settle();
+  await ctx.shot('box-asks');
+  await asks('post');
+  await ctx.waitFor(`/Before it posts/.test(${sel('#lppage .lgunder')}?.textContent)`, { what: 'as it was' });
+
   await click('#lppage [data-box="start"]');
 
   // its page: the sentence, what it never does, the question with its points to the letter

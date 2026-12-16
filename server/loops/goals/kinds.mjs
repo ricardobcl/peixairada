@@ -4,9 +4,11 @@
 // one kept chat, and asks you at a round's end. Eight kinds, each a sentence with blanks you may write any way you like
 // (read.mjs has Claude read it). Three differ only in where a PR comes from — one you name, a repo's, Slack's — and are
 // the same review. What a kind may do on its own is in `alone`, `asks` and `never`, said on its page as it is enforced
-// (lib/loopgate/rules.mjs).
+// (lib/loopgate/rules.mjs). A review's `asks` is yours to set (REVIEW_ASKS): the board posts what a round wrote without
+// asking, and approves too, when you let it; the round itself posts nothing either way.
 /** @typedef {{ id: string, name: string, kind: 'person' | 'channel' }} Who a Slack conversation: a person's is your DM */
-/** @typedef {{ url?: string, repo?: string, effort?: string, who?: Who[], every?: number, most?: number }} GoalArgs */
+/** @typedef {{ url?: string, repo?: string, effort?: string, who?: Who[], every?: number, most?: number,
+ *    asks?: 'approve' | 'need' }} GoalArgs `asks` a review's, when not before it posts */
 
 export const EFFORTS = ['low', 'medium', 'high', 'xhigh', 'max'];
 const PR_URL = /^https:\/\/github\.com\/([\w.-]+)\/([\w.-]+)\/pull\/([1-9]\d{0,9})(?:[/?#].*)?$/;
@@ -20,6 +22,23 @@ const REVIEW = {
   alone: 'Reads the PR, the code, CI and docs',
   never: 'Merges, pushes',
 };
+
+/** What a review asks you, as you set it: before it posts (none set), only before it approves, or only when it needs
+ *  you. Each with what it then does alone. */
+export const REVIEW_ASKS = {
+  post: { asks: REVIEW.asks, alone: REVIEW.alone },
+  approve: {
+    asks: 'Only before it approves, or when it needs you',
+    alone: 'Reads the PR, the code, CI and docs; posts its reviews and replies',
+  },
+  need: {
+    asks: 'Only when it needs you',
+    alone: 'Reads the PR, the code, CI and docs; posts its reviews and replies, and approves',
+  },
+};
+
+/** A review loop's `asks`: `post` unless you set another. */
+export const asksOf = loop => (Object.hasOwn(REVIEW_ASKS, loop.args?.asks ?? '') ? loop.args.asks : 'post');
 
 /** Each kind: its name, its sentence with the blanks in brackets, what it needs, and what it says of itself. `once`
  *  ends by itself and is no setup of yours to keep; `clock` the cron it has unless you say another. */
@@ -207,6 +226,10 @@ export function cleanGoal(raw) {
   if (given.who) args.who = cleanWho(given.who);
   if (REVIEWS.has(raw.goal)) args.effort = EFFORTS.includes(given.effort) ? given.effort : 'xhigh';
 
+  if (REVIEWS.has(raw.goal) && given.asks !== 'post' && Object.hasOwn(REVIEW_ASKS, given.asks ?? '')) {
+    args.asks = given.asks;
+  }
+
   if (raw.goal === 'chase') {
     const every = Math.round(Number(given.every));
     const most = Math.round(Number(given.most));
@@ -263,7 +286,7 @@ export function goalSentence(loop, when = '') {
 
 /** What a goal loop says of itself: what it looks at, what a round does, what it asks, what it never does. */
 export function goalFacts(loop, when = '') {
-  const spec = GOALS[loop.goal];
+  const spec = { ...GOALS[loop.goal], ...(reviews(loop) && REVIEW_ASKS[asksOf(loop)]) };
 
   return {
     kind: spec.name,
@@ -278,5 +301,10 @@ export function goalFacts(loop, when = '') {
   };
 }
 
-/** The templates, as the box offers them. */
-export const TEMPLATES = GOAL_KINDS.map(id => ({ id, name: GOALS[id].name, say: GOALS[id].say }));
+/** The templates, as the box offers them; a review's with what it may ask, for its field. */
+export const TEMPLATES = GOAL_KINDS.map(id => ({
+  id,
+  name: GOALS[id].name,
+  say: GOALS[id].say,
+  ...(REVIEWS.has(id) && { asks: Object.entries(REVIEW_ASKS).map(([key, one]) => [key, one.asks]) }),
+}));

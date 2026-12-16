@@ -35,6 +35,12 @@ const READ_SCHEMA = {
       description: 'The people and channels it names, each found on Slack',
     },
     effort: { type: 'string', enum: EFFORTS, description: 'Only when the sentence says one' },
+    asks: {
+      type: 'string',
+      enum: ['approve', 'need'],
+      description:
+        'For a review, only when the sentence says so: approve, it posts without asking and asks before approving; need, it approves without asking too',
+    },
     cron: { type: 'string', description: 'Only when it says when: five fields, local time' },
     every: { type: 'number', description: 'For chase: minutes between pings' },
     most: { type: 'number', description: 'For chase: pings at most, when it says' },
@@ -128,7 +134,7 @@ export async function understand(say) {
     };
   }
 
-  const args = { effort: read.effort, who: read.who, every: read.every, most: read.most };
+  const args = { effort: read.effort, who: read.who, every: read.every, most: read.most, asks: read.asks };
   /** @type {Record<string, any>} */
   const raw = { goal: read.kind, say: text, args, ...(read.cron && { when: { cron: read.cron } }) };
 

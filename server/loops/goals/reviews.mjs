@@ -1,11 +1,14 @@
 // The three loops that review PRs (2026-12-14): one you name, a repo's, and those people send you on Slack. The same
-// rounds, the same question, the same posting (review.mjs); what differs is where a PR comes from.
+// rounds, the same question, the same posting (review.mjs); what differs is where a PR comes from. What a round wrote is
+// a question to you, or posted at once when the loop's `asks` lets the board post it alone (`postsAlone`); a post that
+// fails is the question after all.
 import { SCRATCH_DIR } from '../../env.mjs';
 import { queuePr } from '../../prs/status.mjs';
 import { checkoutHere } from './folder.mjs';
 import { boardLoops } from '../engine.mjs';
+import { patchRun } from '../store.mjs';
 import { addDrops, addItem, clearWork, goalOf, itemByKey, patchItem, queueRound, workDir } from './items.mjs';
-import { prParts, reviews } from './kinds.mjs';
+import { asksOf, prParts, reviews } from './kinds.mjs';
 import { ghJson, prItem, prSoon, repoPrs, sawOf, watchPr } from './prs.mjs';
 import { firstTell, newsTell, postReview, reviewAsk, reviewNote, REVIEW_SCHEMA } from './review.mjs';
 import { slackLook } from './slack.mjs';
@@ -26,6 +29,89 @@ export const reviewerOf = (url, butId = '') =>
 const sinceTell = item => (item.data?.since ? `${item.data.since}\n\n` : '');
 
 const tellOf = (item, why) => (why ? `${sinceTell(item)}${newsTell(item, why)}` : firstTell(item));
+
+/** Whether the board posts a review of this event without asking: an approval only when you let it approve too. */
+const postsAlone = (loop, event) => (event === 'APPROVE' ? asksOf(loop) === 'need' : asksOf(loop) !== 'post');
+
+/**
+ * What a round wrote, posted: on your word (`said`: what you dropped and reworded), or on the loop's own (`alone`, with
+ * `found`, what the round said it found): what went, or null when the PR moved since and nothing did — the next round
+ * checks the new commits. Throws what GitHub or the checks said.
+ * @param {any} loop @param {any} item @param {{ points?: any[], body?: string | null }} said
+ * @param {{ alone?: boolean, found?: string }} [how]
+ */
+async function post(loop, item, said, { alone = false, found = '' } = {}) {
+  let posted;
+
+  try {
+    posted = await postReview(item, said);
+  } catch (error) {
+    // the PR moved between the round and the post: what it wrote is about code that is gone
+    if (!/\bhead\b/i.test(error.message)) throw error;
+
+    queueRound(
+      loop.id,
+      item,
+      'answer',
+      alone
+        ? 'The PR moved before your review was posted, and nothing was. Check the new commits and write it again.'
+        : `The user approved your review, but the PR has moved since and nothing was posted. Check the new commits and write it again.`,
+      'The PR moved before it was posted. Checking the new commits first.',
+    );
+
+    return null;
+  }
+
+  if (posted.dropped.length) {
+    addDrops(
+      loop.id,
+      posted.dropped.map(text => `${item.title}: ${text}`),
+    );
+  }
+
+  const about = [
+    posted.url
+      ? alone
+        ? `Your last review was posted as you wrote it: ${posted.url}.`
+        : `The user posted your last review: ${posted.url}.`
+      : posted.event
+        ? alone
+          ? 'Your thread actions were done as you wrote them.'
+          : 'The user had your thread actions done.'
+        : alone
+          ? 'Your last review said nothing, so nothing was posted.'
+          : 'The user dropped all of your last review: nothing was posted.',
+    posted.dropped.length ? `They dropped: ${posted.dropped.join(' | ')}.` : '',
+    posted.edited.length ? `They changed: ${posted.edited.join(' | ')}.` : '',
+  ];
+
+  item.data = { ...item.data, ci: false, since: about.filter(Boolean).join(' ') };
+  queuePr(item.url, 0); // a word is on it now: whose move it is, asked at once
+
+  if (posted.event === 'APPROVE') {
+    clearWork(item);
+
+    patchItem(loop.id, item, {
+      state: 'done',
+      said: alone ? 'Approved, as you let it. Merging is its author’s.' : 'Approved by you. Merging is its author’s.',
+    });
+
+    return posted;
+  }
+
+  const author = item.author || 'the author';
+
+  patchItem(loop.id, item, {
+    state: 'wait',
+    said: alone
+      ? `${found ? `${found.replace(/\.?$/, '.')} ` : ''}${posted.event ? 'Posted without asking' : 'Nothing to post'}. Waits for ${author}.`
+      : posted.event
+        ? `Posted. Waits for ${author}.`
+        : `Nothing posted. Waits for ${author}.`,
+  });
+
+  return posted;
+}
 
 /** An item's chat started over a PR taken up: its first round next in line. */
 export function takePr(loop, url, fields = {}, said = 'Next in line.') {
@@ -57,7 +143,7 @@ const rounds = {
     };
   },
 
-  land(loop, goal, item, answer) {
+  async land(loop, goal, item, answer, run) {
     item.data = { ...item.data, since: '', ci: answer.state === 'wait' };
 
     if (answer.state === 'ask' && answer.question) {
@@ -78,7 +164,21 @@ const rounds = {
       };
 
       if (error) throw new Error(error);
-      return void patchItem(loop.id, item, { state: 'ask', said: String(answer.said), ask });
+
+      if (!postsAlone(loop, ask.event)) {
+        return void patchItem(loop.id, item, { state: 'ask', said: String(answer.said), ask });
+      }
+
+      try {
+        const posted = await post(loop, item, {}, { alone: true, found: String(answer.said || '') });
+
+        if (posted?.event) patchRun(run, { said: `${run.said} Posted without asking.`.trim() });
+      } catch (error) {
+        // posted nothing, or not all of it: yours to post again, as it would have asked
+        patchItem(loop.id, item, { state: 'ask', said: `It could not post: ${error.message}`, ask });
+      }
+
+      return;
     }
 
     patchItem(loop.id, item, { state: 'wait', said: String(answer.said) });
@@ -91,54 +191,7 @@ const rounds = {
     }
 
     if (said.choice !== 'post') throw new Error('not one of its answers');
-    let posted;
-
-    try {
-      posted = await postReview(item, said);
-    } catch (error) {
-      // the PR moved between the round and your word: what it wrote is about code that is gone
-      if (!/\bhead\b/i.test(error.message)) throw error;
-
-      return void queueRound(
-        loop.id,
-        item,
-        'answer',
-        `The user approved your review, but the PR has moved since and nothing was posted. Check the new commits and write it again.`,
-        'The PR moved before it was posted. Checking the new commits first.',
-      );
-    }
-
-    if (posted.dropped.length) {
-      addDrops(
-        loop.id,
-        posted.dropped.map(text => `${item.title}: ${text}`),
-      );
-    }
-
-    const about = [
-      posted.url
-        ? `The user posted your last review: ${posted.url}.`
-        : posted.event
-          ? 'The user had your thread actions done.'
-          : 'The user dropped all of your last review: nothing was posted.',
-      posted.dropped.length ? `They dropped: ${posted.dropped.join(' | ')}.` : '',
-      posted.edited.length ? `They changed: ${posted.edited.join(' | ')}.` : '',
-    ];
-
-    item.data = { ...item.data, ci: false, since: about.filter(Boolean).join(' ') };
-    queuePr(item.url, 0); // your word is on it now: whose move it is, asked at once
-
-    if (posted.event === 'APPROVE') {
-      clearWork(item);
-      return void patchItem(loop.id, item, { state: 'done', said: 'Approved by you. Merging is its author’s.' });
-    }
-
-    patchItem(loop.id, item, {
-      state: 'wait',
-      said: posted.event
-        ? `Posted. Waits for ${item.author || 'the author'}.`
-        : `Nothing posted. Waits for ${item.author || 'the author'}.`,
-    });
+    await post(loop, item, said);
   },
 };
 

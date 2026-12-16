@@ -6,7 +6,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync, spawn } from 'node:child_process';
-import { existsSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { startTestServer, tmpDir, waitFor } from '../lib/testserver.mjs';
 import { makeFixture } from '../scripts/fixture.mjs';
@@ -302,6 +302,101 @@ test('one PR until it’s ready: rounds in one hidden chat, your question, what 
   } finally {
     await bd.srv.stop();
   }
+});
+
+test('a review you let go on alone: its findings posted without asking, a failed post asked after all, an approval as you set it', async () => {
+  const refuse = join(tmpDir('peix-goal-refuse-'), 'refuse');
+
+  const bd = await board({
+    prs: { 'acme/widgets#12': pr() },
+    env: { FAKEGH_POST_FAIL: refuse },
+    plan: [
+      {
+        match: 'What is new: the author pushed',
+        answer: { state: 'post', said: 'Both fixed.' },
+        review: { commit_id: 'aaa2', event: 'APPROVE', body: '' },
+      },
+      { match: '^Review https', answer: { state: 'post', said: 'Two findings held up' }, review: REVIEW },
+    ],
+  });
+
+  try {
+    const made = await bd.srv.post('api/loops', {
+      loop: { do: 'goal', goal: 'pr', args: { url: PR, asks: 'approve' } },
+    });
+
+    assert.equal(made.status, 200, JSON.stringify(made.body));
+    const { id, args } = made.body.loop;
+
+    assert.equal(args.asks, 'approve');
+    assert.equal((await bd.loop(id)).work.facts.asks, 'Only before it approves, or when it needs you');
+
+    // its findings: posted as written once the round ends, no question
+    const waits = await bd.inState(id, 'wait');
+
+    assert.match(waits.said, /^Two findings held up\. Posted without asking\. Waits for ana/);
+    assert.equal(bd.posted().length, 1);
+    assert.equal(bd.posted()[0].body.event, 'REQUEST_CHANGES');
+    assert.deepEqual(bd.posted()[0].body.comments, REVIEW.comments);
+
+    assert.match(
+      val(bd.rounds()[0], '--append-system-prompt'),
+      /posts them as written as soon as the round ends, without showing the user; an approval waits for their word/,
+    );
+
+    const [round] = (await bd.srv.api(`api/loops/${id}/items/${waits.id}`)).body.rounds;
+
+    assert.match(round.said, /Posted without asking\.$/);
+
+    // ready: an approval is still asked, and GitHub refusing it leaves nothing done
+    bd.tell('prs', { 'acme/widgets#12': pr({ headRefOid: 'aaa2' }) });
+    const ready = await bd.inState(id, 'ask');
+
+    assert.equal(ready.ask.q, 'It’s ready. Approve it?');
+    assert.equal(bd.posted().length, 1, 'no approval before your word');
+
+    writeFileSync(refuse, 'HTTP 422: Review cannot be submitted');
+    assert.equal((await bd.answer(id, ready, { choice: 'post' })).status, 409);
+    assert.equal((await bd.items(id))[0].state, 'ask', 'still yours to press');
+
+    // let approve too: the same round again approves without asking — and a failed post would have asked
+    assert.equal((await bd.send(`api/loops/${id}`, 'PUT', { args: { url: PR, asks: 'need' } })).status, 200);
+    assert.equal((await bd.loop(id)).work.facts.asks, 'Only when it needs you');
+    assert.equal((await bd.answer(id, ready, { choice: 'again' })).status, 200);
+    const failed = await bd.inState(id, 'ask', item => /could not post/.test(item.said));
+
+    assert.match(failed.said, /^It could not post: .*Review cannot be submitted/);
+    assert.equal(failed.ask.q, 'It’s ready. Approve it?');
+
+    rmSync(refuse);
+    assert.equal((await bd.answer(id, failed, { choice: 'again' })).status, 200);
+    assert.match((await bd.inState(id, 'done')).said, /^Approved, as you let it/);
+    assert.equal(bd.posted().at(-1).body.event, 'APPROVE');
+
+    assert.match(
+      val(bd.rounds().at(-1), '--append-system-prompt'),
+      /Approving is yours once it is[\s\S]*without showing the user, an approval too/,
+    );
+  } finally {
+    await bd.srv.stop();
+  }
+});
+
+test('a review’s asks: set by hand or by the sentence, kept only for a review, before it posts unless said', () => {
+  const pr = args => cleanLoop({ do: 'goal', goal: 'pr', args: { url: PR, ...args } }, true).loop;
+
+  assert.equal(pr({}).args.asks, undefined);
+  assert.equal(pr({ asks: 'post' }).args.asks, undefined);
+  assert.equal(pr({ asks: 'need' }).args.asks, 'need');
+  assert.equal(pr({ asks: 'constructor' }).args.asks, undefined, 'only its own words');
+  assert.equal(cleanLoop({ do: 'goal', goal: 'mine', args: { asks: 'need' } }, true).loop.args.asks, undefined);
+
+  assert.deepEqual(
+    TEMPLATES.find(one => one.id === 'repo').asks.map(([key]) => key),
+    ['post', 'approve', 'need'],
+  );
+
+  assert.equal(TEMPLATES.find(one => one.id === 'mine').asks, undefined);
 });
 
 const git = (cwd, ...args) =>

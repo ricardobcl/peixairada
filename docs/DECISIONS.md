@@ -17,8 +17,8 @@ the repo.
 - (2026-12-14) Unchecked in the app: tab menus over a web page, a drop's words on a page's strip. A server restart in
   a closed zsh's 10 s brings it back.
 - (2026-12-14) The README's and guide's clips and stills predate PR steps; their words still say *your move*.
-- (2026-12-14) Loops' recipes not built: Ticket to chat, Flake hunter, Notes drift, Weekly digest. Loops with a goal
-  have run on fakes alone: no round yet on the real claude, GitHub or Slack.
+- (2026-12-14) Loops' recipes not built: Ticket to chat, Flake hunter, Notes drift, Weekly digest. Slack's goal loops
+  and a review posted unasked ran on fakes alone.
 - (2026-12-12) Graphite, the base look since 2026-12-14: saved views kept by the browser and unnamed; an add-ons
   folder and commands for the launcher not built.
 - (2026-12-12) The checklist is read from `TodoWrite` lists alone (`noteTodos`), unproven on real data;
@@ -267,9 +267,9 @@ the repo.
   Skills or Loops has its place.
 - (2026-12-14) Loops on a clock: a run is a card only when it needs you; one the Mac slept through runs once, late;
   only you write a loop; two failures in a row tell you once and hold it. The three that cost no tokens start off.
-- (2026-12-14) Loops with a goal: never merge; ask before anything is posted, sent or pushed, but for a clean
-  environment rebase and a nudge you approved; one chat a PR through every round; drafts and your own PRs passed by; no
-  card, a row a loop.
+- (2026-12-14) Loops with a goal: never merge; nothing posted, sent or pushed unasked but a clean environment rebase,
+  a nudge you approved and a review you let post (2026-12-16); one chat a PR through every round; drafts and your own
+  PRs passed by; no card, a row a loop.
 - (2026-12-14) A PR lives on one chat, its home: the one that opened it, is on its branch or acted on it (a push, a
   review, a checkout); one you named in a prompt works there only while no other chat owns it. Its move un-ticks,
   raises and alerts the home alone, and a chat that only names it wears a hollow square. A PR nobody owns stays with

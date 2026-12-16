@@ -175,13 +175,14 @@ node scripts/team-probe.mjs [min]  # a teammate's kind wrong in Space, read-only
 * **Lunch's picture reader (`claude -p`) is not a chat and only reads** (`ownReader`, `readerArgs`: `dontAsk`, writes
   and every allowed MCP server denied). Each picture is read once (`reads.json`). A PR's second opinion (`prs/opinion.mjs`;
   `prs.opinion`, off at first) is one. → `lunch.test.mjs`, `pr-opinion.test.mjs`
-* **Loops are the board's** (`server/loops/`): the setup's `loops` and `loopRules`, run by `loopsTick`, kept in
-  `<state dir>/loops.json`. A run's claude keeps its chat (`--session-id`; `loopArgs`: `dontAsk`, no MCP, never a
+* **Loops are the board's** (`server/loops/`): the setup's `loops` and `loopRules`, run by `loopsTick`, kept in the
+  state dir's `loops.json`. A run's claude keeps its chat (`--session-id`; `loopArgs`: `dontAsk`, no MCP, never a
   push), off the list and quiet till it lands as one (`runOfChat`, `hiddenRun`, `ownRun`). → `loops.test.mjs`
-* **A loop with a goal** (`do: 'goal'`, `server/loops/goals/`, its kinds in `kinds.mjs`) works on items, each with one
-  hidden chat resumed every round; a PR is one loop's (`reviewerOf`). **A round never posts, sends or pushes**: it ends
-  in a question (`ask`), the board does what you press. Only a clean environment rebase is pushed unasked, by lease.
-  `lib/loopgate/` holds its limits, not the prompt (`may`). → `goals.test.mjs`, `loopgate.test.mjs`
+* **A loop with a goal** (`do: 'goal'`, `server/loops/goals/`, its kinds in `kinds.mjs`) works on items, one hidden
+  chat each, resumed every round; a PR is one loop's (`reviewerOf`). **A round never posts, sends or pushes**: it ends
+  in a question (`ask`), the board does what you press or a review's `asks` lets it (`postsAlone`). Only a clean
+  environment rebase is pushed unasked, by lease. `lib/loopgate/` holds its limits, not the prompt (`may`).
+  → `goals.test.mjs`, `loopgate.test.mjs`
 
 ## The page
 
@@ -315,11 +316,10 @@ node scripts/team-probe.mjs [min]  # a teammate's kind wrong in Space, read-only
   highlight.js copy, every metric shared (`.skedstack`), put back after each draw (`skEdAttach`). A save carries the
   hash it opened (a 409 has the text as it is now); an unsaved edit is a draft (`peixairada-skill-drafts`).
   → `skill-edit.mjs`, `skill-files.test.mjs`
-* **⌥⌘Z is Loops** (`lp`, `main.loops`, `loopsOn()`), laid out as Skills. It opens on all the goal loops work on
-  (`goals.js`: `lgKids` keeps a node whose markup is the same; what you type is `lp.drafts`'s). A new one is said in
-  the box (`goal-box.js`) or made by hand (`lcDraw`). A loop that asks is one row over the list (`#lpasks`), on Home
-  and in `wanting()`, however many questions; a clock's run lands on Home or asks. → `loops.mjs`,
-  `goal-loops.mjs`
+* **⌥⌘Z is Loops** (`lp`, `main.loops`, `loopsOn()`), laid out as Skills. It opens on what goal loops work on
+  (`goals.js`; `lgKids` keeps a node of unchanged markup, typing in `lp.drafts`). A new one is said in the box
+  (`goal-box.js`) or made by hand (`lcDraw`). A loop that asks is one row over the list (`#lpasks`), on Home and in
+  `wanting()`; a clock's run lands on Home or asks. → `loops.mjs`, `goal-loops.mjs`
 * **A `title` is said in the board's box** (`#tip`, `tipParts`), off the element only under the pointer (`data-tip`;
   a test reads `dataset.tip ?? title`). → `tips.mjs`
 * **The chat header's row: news, controls (`head-ctl.js`), ···, the properties' switch.** A control is a button,

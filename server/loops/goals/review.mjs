@@ -1,5 +1,6 @@
 // Reviewing a PR until it is ready (2026-12-14): the round's words, what it wrote read into a question with the exact
-// text, and what you approved posted — by the board, never by the round.
+// text, and what you approved posted — by the board, never by the round; or, when the loop's `asks` lets it, posted as
+// written once the round ends (reviews.mjs).
 //
 // A round writes what it would post as files, in the shape your `pr-review` skill already uses: `review.json`, the body
 // of GitHub's own "create a review" call, and `threads.json`, replies and resolves on threads. The board shows those
@@ -11,7 +12,7 @@ import { join } from 'node:path';
 import { findBin, ghBin } from '../../bins.mjs';
 import { CLAUDE_DIR } from '../../env.mjs';
 import { drawerEnv } from '../../terminals/terms.mjs';
-import { prParts } from './kinds.mjs';
+import { asksOf, prParts } from './kinds.mjs';
 import { workDir } from './items.mjs';
 import { readIf, writeFor } from './round.mjs';
 
@@ -31,7 +32,7 @@ export const REVIEW_SCHEMA = {
       type: 'string',
       enum: ['post', 'wait', 'ask'],
       description:
-        'post: the payload files are written and wait for the user’s word. wait: nothing to post now, the author or CI is next. ask: a question only the user can answer',
+        'post: the payload files are written, for the board to post. wait: nothing to post now, the author or CI is next. ask: a question only the user can answer',
     },
     said: {
       type: 'string',
@@ -88,26 +89,40 @@ export const roundNote = (loop, goal, more) =>
     .filter(Boolean)
     .join('\n\n');
 
+/** What the board does with a round's payloads, by the loop's `asks`: shows them to the user first, or posts them. */
+const POSTS = {
+  post: 'the board shows the user their exact text and posts it on their word.',
+  approve:
+    'the board posts them as written as soon as the round ends, without showing the user; an approval waits for their word.',
+  need: 'the board posts them as written as soon as the round ends, without showing the user, an approval too.',
+};
+
 /** A review round's note: where its files go and what is not its to do. */
 export function reviewNote(loop, goal, item) {
   const pr = prParts(item.url);
   const { review, threads } = payloads(item);
   const skill = loop.skill || (skillDir('pr-review') ? 'pr-review' : null);
+  const asks = asksOf(loop);
 
   return roundNote(
     loop,
     goal,
     [
-      `Your goal: ${pr.url} reviewed until it is ready to approve. Approving is the user's, merging is its author's.`,
+      `Your goal: ${pr.url} reviewed until it is ready to approve. ${asks === 'need' ? 'Approving is yours once it is' : "Approving is the user's"}, merging is its author's.`,
       skill
-        ? `Use the \`${skill}\` skill for every round. Where it names its scratchpad, use "${roundDir(item)}" (the path has spaces: quote it). Where it says to show the user and wait for their word, write the payloads, check them, and end the round instead: the board shows the user their exact text and posts it.`
-        : `Read the PR, its code and its discussion. Then have a second agent try to disprove each finding, and keep only what it could not, and the author would act on.`,
+        ? `Use the \`${skill}\` skill for every round. Where it names its scratchpad, use "${roundDir(item)}" (the path has spaces: quote it). Where it says to show the user and wait for their word, write the payloads, check them, and end the round instead: ${POSTS[asks]}`
+        : `Read the PR, its code and its discussion. Then have a second agent try to disprove each finding, and keep only what it could not, and the author would act on. What you write to post, ${POSTS[asks]}`,
+      asks === 'post'
+        ? ''
+        : `The user set this loop to go on without them: write only what you would post yourself, and ask only what you cannot judge alone.`,
       `What you would post goes in "${review}": {"commit_id": "<head sha>", "event": "COMMENT" | "REQUEST_CHANGES" | "APPROVE", "body": "...", "comments": [{"path": "...", "line": 12, "side": "RIGHT", "body": "..."}]}.${
         skill ? ` Replies and resolves on threads go in "${threads}", as the skill describes.` : ''
       } Write it only when there is something worth posting, or when the PR is ready: then the event is APPROVE.`,
       `Do not call it ready while CI is red or still running, unless what is red is not the PR's own: answer \`wait\` and say so. The board wakes you when the author pushes or answers, or CI changes.`,
       `Take your worktrees away at the end of the round.`,
-    ].join('\n'),
+    ]
+      .filter(Boolean)
+      .join('\n'),
   );
 }
 
