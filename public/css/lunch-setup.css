@@ -148,6 +148,9 @@
     animation: none;
     content: none;
   } /* no wash */
+  .card.landed.newreply:is([data-rank='ready'], [data-rank='idle'])::after {
+    animation: none;
+  } /* a new reply's edge simply there */
   .dot.working,
   .dot.needs-input {
     animation: none;

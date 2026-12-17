@@ -133,16 +133,15 @@ function flareLanded() {
     el.classList.add('landed');
     el.style.animationDelay = `-${Math.max(1, Math.round(gone))}ms`; // never -0ms, which reads back as 0ms
 
-    el.addEventListener(
-      'animationend',
-      event => {
-        if (event.animationName === 'landed') {
-          el.classList.remove('landed');
-          el.style.animationDelay = '';
-        }
-      },
-      { once: true },
-    );
+    // not `once`: what ends first inside the card (its edge's pop, a count's roll, the badge's) would take it
+    const ended = event => {
+      if (event.animationName !== 'landed') return;
+      el.removeEventListener('animationend', ended);
+      el.classList.remove('landed');
+      el.style.animationDelay = '';
+    };
+
+    el.addEventListener('animationend', ended);
   }
 }
 

@@ -4,8 +4,8 @@
 // in the act): nothing on the first draw; a chat ticked done slides down and the cards under it slide up; a chat
 // written into the fixture while the board is up fades in; the done chip switched off folds the done card, which
 // takes no click meanwhile and is gone after; and the reply landing — a live chat mid tool call whose end_turn is
-// written in — flares the card once (`landed`) and pops the unread badge that the alert brings. The list is narrowed
-// to the scenario's folder with ⌥⌘P so nothing else moves.
+// written in — flares the card once (`landed`), its new reply's edge popping in, and pops the unread badge that the
+// alert brings. The list is narrowed to the scenario's folder with ⌥⌘P so nothing else moves.
 import { spawn } from 'node:child_process';
 import { appendFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -203,7 +203,7 @@ export default async function (ctx) {
 
     out.landed = await ctx
       .evaluate(
-        `JSON.stringify((c => ({ cls: [...c.classList].filter(x => ['working', 'idle', 'landed'].includes(x)), anim: getComputedStyle(c).animationName, delay: c.style.animationDelay, wash: getComputedStyle(c, '::before').animationName }))(document.querySelector('#slist > .card[data-id=${JSON.stringify(landing.id)}]')))`,
+        `JSON.stringify((c => ({ cls: [...c.classList].filter(x => ['working', 'idle', 'landed', 'newreply'].includes(x)), anim: getComputedStyle(c).animationName, delay: c.style.animationDelay, wash: getComputedStyle(c, '::before').animationName, edge: getComputedStyle(c, '::after').animationName }))(document.querySelector('#slist > .card[data-id=${JSON.stringify(landing.id)}]')))`,
       )
       .then(JSON.parse);
 
@@ -212,10 +212,12 @@ export default async function (ctx) {
       ctx.assert.equal(out.landed.anim, 'landed', 'the flare is the landed animation');
       ctx.assert.match(out.landed.delay, /^-\d+ms$/, 'run from where the landing was, not from its start');
       ctx.assert.equal(out.landed.wash, 'wash', 'and a wash spreads from the ✓ corner with it (2026-10-09)');
+      ctx.assert.equal(out.landed.edge, 'edgepop', 'and the new reply’s edge pops in (2026-12-17)');
       await ctx.shot('landed');
     }
 
     ctx.assert.ok(!out.landed.cls.includes('working'), 'and the chat is ready');
+    ctx.assert.ok(out.landed.cls.includes('newreply'), 'with a new reply');
 
     await ctx.waitFor(
       `window.peix.motion().slice(${n0}).some(m => m.id === ${JSON.stringify(landing.id)} && m.kind === 'pop')`,
@@ -227,6 +229,12 @@ export default async function (ctx) {
     );
 
     ctx.assert.equal(out.pop, '1', 'one unread on the card');
+
+    // the flare's own end takes the class, though the edge's pop and the badge's end inside the card before it
+    await ctx.waitFor(
+      `!document.querySelector('#slist > .card[data-id=${JSON.stringify(landing.id)}]').classList.contains('landed')`,
+      { what: 'the flare over', timeout: 4000 },
+    );
   } finally {
     sleeper.kill();
   }
