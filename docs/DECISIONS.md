@@ -251,7 +251,7 @@ the repo.
 
 - (2026-12-17) A new reply marks the card's edge, never its glyph: a pip on the pie was too small to read.
 - (2026-12-16) Pinned is a filter, never a section of the list: one order for the list, its lanes'. A pinned chat leads
-  its lane, the pinned in your order (2026-12-17), its pin filled over its glyph at rest, a hairline under the run; the list bar's pin and count, ⌥⌘U and + Filter's *Pinned only* show the
+  its lane, the pinned in your order (2026-12-17), its pin filled over its glyph at rest, no line under the run (a hairline, tried: the pins say it); the list bar's pin and count, ⌥⌘U and + Filter's *Pinned only* show the
   pinned alone, in your order, and only filter (nothing held). Picked over the section under the live lanes, whose
   cards moved twice a turn. Its head reads as a lane's, its rows show no number.
 - (2026-12-16) The rail's fish is Home, not About, and has no dot.

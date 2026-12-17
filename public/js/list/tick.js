@@ -172,7 +172,6 @@ function undoRows(items) {
     else if (next >= 0 && items[index - 1]?.key?.startsWith('day:')) {
       index--;
     } // over the next card's day, not under it
-    else if (next >= 0 && items[index - 1]?.key?.startsWith('pend:') && inPrio(session)) index--; // a pinned one's over the pinned's end
 
     items.splice(index, 0, {
       key: `undo:${id}`,

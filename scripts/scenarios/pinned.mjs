@@ -3,7 +3,7 @@
 // off and with Focus's old key too, both swept; none pinned, no section and no pin on the list bar, and a card held
 // brings none up; a right-click, ⌥⌘I and a card's pin pin a chat, its pin staying on its card at rest and the card at the
 // top of its lane, the pinned there in your order, a reply moving none of them and an unpinned one's landing under them,
-// a hairline between (2026-12-17); the properties saying where and moving it, a chat's pin and its project's worded
+// no line between: their pins say it (a hairline for a day, 2026-12-17); the properties saying where and moving it, a chat's pin and its project's worded
 // alike side by side; the pin over the state glyph, filled when pinned, faint under the pointer, the moon and the ✓ 2 px
 // apart; ⌥⌘⇧↑ and the menu's rows
 // move one, each move said to a reader. The list bar's pin and count, ⌥⌘U and + Filter's Pinned only show the pinned
@@ -132,10 +132,10 @@ export default async function (ctx) {
       )
       .then(JSON.parse);
 
-  // the lines in the Ready lane, in order: each card's id, a hairline as '—'
+  // the lines in the Ready lane, in order: each card's id, else its class
   const readyRows = () =>
     ctx.evaluate(
-      `(head => { const rows = []; for (let el = head?.nextElementSibling; el && !el.matches('.gsep.lane'); el = el.nextElementSibling) rows.push(el.matches('.card') ? el.dataset.id : el.matches('.gsep.pend') ? '—' : el.className); return rows; })(document.querySelector('#slist > .gsep.lane[data-lane="ready"]'))`,
+      `(head => { const rows = []; for (let el = head?.nextElementSibling; el && !el.matches('.gsep.lane'); el = el.nextElementSibling) rows.push(el.matches('.card') ? el.dataset.id : el.className); return rows; })(document.querySelector('#slist > .gsep.lane[data-lane="ready"]'))`,
     );
 
   const onlyOn = async on => {
@@ -349,8 +349,13 @@ export default async function (ctx) {
   await until(async () => (await ready()).slice(0, 3), [copy, notes, cache], 'an unpinned reply lands under them');
   await ctx.settle();
   out.readyRows = await readyRows();
-  ctx.assert.deepEqual(out.readyRows.slice(0, 4), [copy, notes, '—', cache], 'a hairline where the pinned end');
-  ctx.assert.equal(out.readyRows.filter(one => one === '—').length, 1, 'one hairline in the lane');
+
+  ctx.assert.deepEqual(
+    out.readyRows.slice(0, 3),
+    [copy, notes, cache],
+    'no line where the pinned end: their pins say it',
+  );
+
   await ctx.shot('pinned-end', { x: 0, y: 0, width: 460, height: 420 });
 
   // ---- the list bar's pin: the pinned alone, in your order, the pin pressed, no chip, nothing held ----
@@ -367,12 +372,6 @@ export default async function (ctx) {
     { ...out.only, bar: await bar() },
     { cards: [copy, notes, cache], chip: false, n: '3', quiet: false, bar: { n: '3', on: true, pressed: 'true' } },
     'the pinned alone in your order, the bar’s pin pressed, no chip, no quiet on the status bar',
-  );
-
-  ctx.assert.equal(
-    await ctx.evaluate(`!!document.querySelector('#slist > .gsep.pend')`),
-    false,
-    'there all are pinned: no hairline',
   );
 
   await until(

@@ -199,10 +199,7 @@ function renderSessionList(project) {
         shown.forEach((session, index) => {
           if (ranks[index] !== lane) return;
           const dayLine = dayBefore(index);
-          const pinEnd = index > 0 && ranks[index - 1] === lane && pinned(shown[index - 1]) && !pinned(session);
 
-          // under the lane's last pinned a hairline, unless the rest start under a day line, which draws its own
-          if (pinEnd && !dayLine) items.push({ key: `pend:${lane}`, html: PEND_HTML });
           if (dayLine) items.push({ key: `day:${lane}:${days[index]}`, html: dayLine });
           items.push({ id: session.id, html: cardHtml(session) });
         });

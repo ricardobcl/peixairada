@@ -47,7 +47,7 @@ setup file, and how the pictures are made.
   fish's lane: your day as its seabed.
 - 📌 **Pinned** — the pin under the pointer on a card, faint over its state's circle, pins the chat; from then on the
   pin stays there, filled. On the list a pinned chat leads its lane — asking, clauding, ready or done, as it does — the
-  pinned in your order and a reply moving none of them, then a hairline, the rest under it by last word. The list bar's pin and count (📌 7, beside *Chats*), **⌥⌘U** or + Filter's *Pinned only* show the pinned alone, in
+  pinned in your order and a reply moving none of them, the rest under them by last word. The list bar's pin and count (📌 7, beside *Chats*), **⌥⌘U** or + Filter's *Pinned only* show the pinned alone, in
   your order, under a head counting who asks and who is clauding; the pin again, or ⌥⌘U, is every chat. There, drag
   one between two others to reorder; ⌥⌘⇧↑ ⌥⌘⇧↓ and the
   right-click's *Move up*, *Move down*, *To the top*, *To the bottom* work anywhere. A chat ticked there stays, dimmed,

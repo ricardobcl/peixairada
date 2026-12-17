@@ -716,12 +716,6 @@
   height: 1px;
   background: var(--g-edge);
 }
-/* where a lane's pinned end (2026-12-17): the day line's hairline alone (PEND_HTML) */
-.gsep.pend {
-  height: 1px;
-  margin: 3px 12px 2px;
-  background: var(--g-edge);
-}
 /* A chat just ticked (graphiteTicked): its place says so for a moment, with the way back */
 #slist > .gundo {
   display: flex;
