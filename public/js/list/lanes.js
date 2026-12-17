@@ -223,3 +223,6 @@ function fillAges(root = document) {
 
 const dayHtml = day =>
   `<div class="gsep day" title="below: the chats you were in ${day === 'Yesterday' ? 'yesterday' : `on ${day}`}"><b>${day}</b></div>`;
+
+// where a lane's pinned end (2026-12-17): a day line's hairline, no day — the cards say they are pinned, each by its pin
+const PEND_HTML = '<div class="gsep pend" aria-hidden="true"></div>';

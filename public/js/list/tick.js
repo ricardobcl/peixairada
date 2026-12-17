@@ -169,7 +169,10 @@ function undoRows(items) {
     if (next >= 0 && undo.last) {
       while (index > 0 && !items[index - 1].id) index--;
     } // at its own lane's end, not under the next one's head
-    else if (next >= 0 && items[index - 1]?.key?.startsWith('day:')) index--; // over the next card's day, not under it
+    else if (next >= 0 && items[index - 1]?.key?.startsWith('day:')) {
+      index--;
+    } // over the next card's day, not under it
+    else if (next >= 0 && items[index - 1]?.key?.startsWith('pend:') && inPrio(session)) index--; // a pinned one's over the pinned's end
 
     items.splice(index, 0, {
       key: `undo:${id}`,

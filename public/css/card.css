@@ -464,9 +464,10 @@
   filter: grayscale(1);
 }
 /* no live process: still ready, but a resume is coming — what is on the row dims, not its project, which read under
-     4.5:1 dimmed (INK_CHECK); your word too on one line, where dimmed it read 3.4:1 */
+     4.5:1 dimmed (INK_CHECK), nor its pin, which keeps its own (2026-12-17); your word too on one line, where dimmed it
+     read 3.4:1 */
 #slist .card.gone:not(.active) > :not(.top, .rg),
-#slist .card.gone:not(.active) > .top > :not(.repo, .act, .vh, .grow) {
+#slist .card.gone:not(.active) > .top > :not(.repo, .act, .vh, .grow, .ax.pin) {
   opacity: 0.8;
 }
 #sessions[data-line] #slist .card.gone:not(.active) > .snip {
@@ -483,6 +484,7 @@
   flex: none;
 } /* never squashed as the box closes */
 .card .top {
+  position: relative;
   display: flex;
   align-items: center;
   gap: 7px;

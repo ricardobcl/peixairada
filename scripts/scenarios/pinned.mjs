@@ -2,9 +2,10 @@
 // 2026-12-16). What this checks, on compact cards at same height (the owner's board): no switch, a board saved with it
 // off and with Focus's old key too, both swept; none pinned, no section and no pin on the list bar, and a card held
 // brings none up; a right-click, ⌥⌘I and a card's pin pin a chat, its pin staying on its card at rest and the card at the
-// top of its lane, the pinned there in your order, a reply moving none of them and an unpinned one's landing under them
-// (2026-12-17); the properties saying where and moving it, a chat's pin and its
-// project's worded alike side by side; the pin, the moon and the ✓ 2 px apart under the pointer; ⌥⌘⇧↑ and the menu's rows
+// top of its lane, the pinned there in your order, a reply moving none of them and an unpinned one's landing under them,
+// a hairline between (2026-12-17); the properties saying where and moving it, a chat's pin and its project's worded
+// alike side by side; the pin over the state glyph, filled when pinned, faint under the pointer, the moon and the ✓ 2 px
+// apart; ⌥⌘⇧↑ and the menu's rows
 // move one, each move said to a reader. The list bar's pin and count, ⌥⌘U and + Filter's Pinned only show the pinned
 // alone in your order, the pin pressed, no chip, nothing held: there a drag between two cards places, onto a card's
 // middle it folds, as anywhere; a chat ticked stays, dimmed, and Clear done takes it out; a snoozed one keeps its slot,
@@ -123,6 +124,20 @@ export default async function (ctx) {
   const pinAtRest = cid =>
     ctx.evaluate(`(p => !!p && getComputedStyle(p).display !== 'none')(${card(cid)}?.querySelector('.top .ax.pin'))`);
 
+  // the pin's place (2026-12-17): its middle over the state glyph's (the title row's first 14 px), on the project's line
+  const pinPlace = cid =>
+    ctx
+      .evaluate(
+        `JSON.stringify((c => { const p = c.querySelector('.top .ax.pin'), b = p.getBoundingClientRect(), g = c.querySelector('.trow').getBoundingClientRect(), r = c.querySelector('.top .repo').getBoundingClientRect(), st = getComputedStyle(p); return { over: Math.abs((b.left + b.right) / 2 - (g.left + 7)) < 0.6, line: Math.abs((b.top + b.bottom) / 2 - (r.top + r.bottom) / 2) < 1, filled: getComputedStyle(p.querySelector('.ic')).fill !== 'none', opacity: st.opacity }; })(${card(cid)}))`,
+      )
+      .then(JSON.parse);
+
+  // the lines in the Ready lane, in order: each card's id, a hairline as '—'
+  const readyRows = () =>
+    ctx.evaluate(
+      `(head => { const rows = []; for (let el = head?.nextElementSibling; el && !el.matches('.gsep.lane'); el = el.nextElementSibling) rows.push(el.matches('.card') ? el.dataset.id : el.matches('.gsep.pend') ? '—' : el.className); return rows; })(document.querySelector('#slist > .gsep.lane[data-lane="ready"]'))`,
+    );
+
   const onlyOn = async on => {
     await ctx.waitFor(`window.peix.prefs().listFilter === ${on ? "'prio'" : 'null'}`, {
       what: on ? 'the pinned alone' : 'every chat',
@@ -180,8 +195,9 @@ export default async function (ctx) {
   await ctx.waitFor(`!document.querySelector('#cdghost')`, { what: 'let go' });
   await ctx.settle();
 
-  // ---- the card's pin: under the pointer beside the moon and the ✓, 2 px apart; a click pins, the card to the top of
-  // its lane, the pin on it at rest, the list bar's pin counting it; again unpins, the card back in its place ----
+  // ---- the card's pin: under the pointer over the state glyph, faint, the moon and the ✓ 2 px apart; a click pins, the
+  // card to the top of its lane, the pin on it at rest, filled, the list bar's pin counting it; again unpins, the card
+  // back in its place ----
   const place = cid => ctx.evaluate(`[...document.querySelectorAll('#slist > .card')].indexOf(${card(cid)})`);
 
   // the Ready lane's cards as they stand, the lane's head first
@@ -200,11 +216,18 @@ export default async function (ctx) {
 
   out.marks = await ctx
     .evaluate(
-      `JSON.stringify((c => { const [p, z, a] = ['.ax.pin', '.ax.zz', '.act'].map(x => c.querySelector('.top ' + x).getBoundingClientRect()); return { seen: p.width > 0 && z.width > 0 && a.width > 0, gaps: [Math.round(z.left - p.right), Math.round(a.left - z.right)] }; })(${card(cache)}))`,
+      `JSON.stringify((c => { const [p, z, a] = ['.ax.pin', '.ax.zz', '.act'].map(x => c.querySelector('.top ' + x).getBoundingClientRect()); return { seen: p.width > 0 && z.width > 0 && a.width > 0, gap: Math.round(a.left - z.right) }; })(${card(cache)}))`,
     )
     .then(JSON.parse);
 
-  ctx.assert.deepEqual(out.marks, { seen: true, gaps: [2, 2] }, 'the three marks close together');
+  ctx.assert.deepEqual(out.marks, { seen: true, gap: 2 }, 'the moon and the ✓ close together');
+
+  ctx.assert.deepEqual(
+    await pinPlace(cache),
+    { over: true, line: true, filled: false, opacity: '0.5' },
+    'the pin over the glyph, on the project’s line, a faint outline',
+  );
+
   await ctx.shot('marks', { x: 0, y: Math.max(0, c0.y - 10), width: 460, height: c0.height + 20 });
   await ctx.evaluate(`${card(cache)}.querySelector('.ax.pin').click()`);
   await until(order, [cache], 'its pin pinned it');
@@ -223,6 +246,12 @@ export default async function (ctx) {
     out.pinned,
     { top: true, section: false, rest: true, other: false, bar: { n: '1', on: false, pressed: 'false' } },
     'pinned: its card atop its lane, the pin on it at rest and on no other, the bar counting it',
+  );
+
+  ctx.assert.deepEqual(
+    await pinPlace(cache),
+    { over: true, line: true, filled: true, opacity: '1' },
+    'its pin at rest over the glyph, filled',
   );
 
   await ctx.shot('pinned-at-rest', { x: 0, y: 0, width: 460, height: 420 });
@@ -318,6 +347,11 @@ export default async function (ctx) {
   ctx.assert.deepEqual((await ready()).slice(0, 2), [copy, notes], 'a reply moves no pinned card');
   land(cache, await file(cache));
   await until(async () => (await ready()).slice(0, 3), [copy, notes, cache], 'an unpinned reply lands under them');
+  await ctx.settle();
+  out.readyRows = await readyRows();
+  ctx.assert.deepEqual(out.readyRows.slice(0, 4), [copy, notes, '—', cache], 'a hairline where the pinned end');
+  ctx.assert.equal(out.readyRows.filter(one => one === '—').length, 1, 'one hairline in the lane');
+  await ctx.shot('pinned-end', { x: 0, y: 0, width: 460, height: 420 });
 
   // ---- the list bar's pin: the pinned alone, in your order, the pin pressed, no chip, nothing held ----
   await ctx.evaluate(`${card(cache)}.querySelector('.ax.pin').click()`);
@@ -333,6 +367,12 @@ export default async function (ctx) {
     { ...out.only, bar: await bar() },
     { cards: [copy, notes, cache], chip: false, n: '3', quiet: false, bar: { n: '3', on: true, pressed: 'true' } },
     'the pinned alone in your order, the bar’s pin pressed, no chip, no quiet on the status bar',
+  );
+
+  ctx.assert.equal(
+    await ctx.evaluate(`!!document.querySelector('#slist > .gsep.pend')`),
+    false,
+    'there all are pinned: no hairline',
   );
 
   await until(

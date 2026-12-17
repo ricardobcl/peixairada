@@ -442,7 +442,32 @@
   width: 20px;
   height: 18px;
   margin-right: -5px;
-} /* the pin, the moon and the ✓ 2 px apart, not the row's 7 (2026-11-25) */
+} /* the moon and the ✓ 2 px apart, not the row's 7 (2026-11-25) */
+/* The pin (2026-12-17): the top line's first, out of its flow, in the gutter over the state glyph, so a pinned chat
+     says so before its title and nothing on the line moves when it comes; filled when pinned, in the accent, the open
+     row's too, and an unpinned one's outline faint under the pointer where its pin would sit */
+.card .top .ax.pin {
+  position: absolute;
+  top: calc(50% - 9px);
+  left: -3px;
+  margin: 0;
+}
+.card .top .ax.pin.on {
+  opacity: 1;
+}
+.card .top .ax.pin:not(.on, :hover) {
+  opacity: 0.5;
+}
+:is(#slist, .clab) .card .top .ax.pin .ic {
+  width: 13px;
+  height: 13px;
+}
+:is(#slist, .clab) .card .top .ax.pin.on .ic {
+  fill: currentColor;
+}
+#slist .card.active .top .ax.pin.on {
+  color: var(--accent);
+}
 #sessions:not([data-hide~='pin']) #slist .card:hover .top .ax.pin,
 #sessions:not([data-hide~='pin']) #slist .card .top .ax.pin.on,
 #sessions:not([data-hide~='nap']) #slist .card:hover .top .ax.zz,
@@ -677,6 +702,12 @@
   content: '';
   flex: 1;
   height: 1px;
+  background: var(--g-edge);
+}
+/* where a lane's pinned end (2026-12-17): the day line's hairline alone (PEND_HTML) */
+.gsep.pend {
+  height: 1px;
+  margin: 3px 12px 2px;
   background: var(--g-edge);
 }
 /* A chat just ticked (graphiteTicked): its place says so for a moment, with the way back */
