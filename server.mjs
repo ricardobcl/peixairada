@@ -41,6 +41,7 @@ export { cleanLoop, cleanLoops, cleanRules, cronWords, inQuiet, quietEnd } from 
 export { loadStore, markOf, runsOf } from './server/loops/store.mjs';
 export { goalSentence, reviewIn, TEMPLATES } from './server/loops/goals/kinds.mjs';
 export { newsOf } from './server/loops/goals/prs.mjs';
+export { freshFiles, scratchDir } from './server/loops/goals/review.mjs';
 export { roundArgs, roundEnv } from './server/loops/goals/round.mjs';
 export { staleSweep, sweepAct } from './server/loops/sweep.mjs';
 export { loopArgs } from './server/loops/work.mjs';

@@ -7,7 +7,8 @@
 // A goal loop's round (2026-12-14) is told by FAKELOOP_PLAN, a JSON file read at each call: [{ match, answer, review, threads,
 // sh, fail, ms }], the first whose `match` (a regex) is in the message. `answer` is its structured output; `review` and
 // `threads` go in the files its note names for them; `sh` is run first, in its folder and environment, ROUND the round's
-// own folder; `ms` is how long it takes. `--resume <id>` goes on in that chat, and fails when there is none, as claude's.
+// own folder (a review's: the one for all its rounds); `ms` is how long it takes. `--resume <id>` goes on in that chat,
+// and fails when there is none, as claude's.
 // Every run is a line in FAKELOOP_LOG: its argv, as JSON. It refuses a CLAUDE_DIR that is not a fixture's.
 import { spawnSync } from 'node:child_process';
 import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -80,7 +81,7 @@ process.stdin.on('end', async () => {
   const step = plan.find(one => new RegExp(one.match).test(text));
   const note = flag('--append-system-prompt');
 
-  const ROUND = /"(\/[^"]*\/work\/[^"/]+\/r\d+)/.exec(note)?.[1] || '';
+  const ROUND = /"(\/[^"]*\/work\/[^"/]+\/(?:r\d+|scratch))"/.exec(note)?.[1] || '';
 
   if (step) {
     if (step.ms) await new Promise(done => setTimeout(done, step.ms));

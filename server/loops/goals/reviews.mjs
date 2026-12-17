@@ -10,7 +10,7 @@ import { patchRun } from '../store.mjs';
 import { addDrops, addItem, clearWork, goalOf, itemByKey, patchItem, queueRound, workDir } from './items.mjs';
 import { asksOf, prParts, reviews } from './kinds.mjs';
 import { ghJson, prItem, prSoon, repoPrs, sawOf, watchPr } from './prs.mjs';
-import { firstTell, newsTell, postReview, reviewAsk, reviewNote, REVIEW_SCHEMA } from './review.mjs';
+import { firstTell, freshFiles, newsTell, postReview, reviewAsk, reviewNote, REVIEW_SCHEMA } from './review.mjs';
 import { slackLook } from './slack.mjs';
 
 /** The loop that reviews a PR already, but for `butId`: one chat a PR, whichever loop found it first. One that is off
@@ -131,10 +131,11 @@ const rounds = {
 
     if (now?.missing) throw new Error('GitHub does not show this PR to you');
     if (now) patchItem(loop.id, item, { sub: now.title || item.sub, author: now.author || item.author });
+    const moved = freshFiles(item);
 
     return {
       cwd: item.cwd || checkoutHere(pr) || SCRATCH_DIR,
-      tell: item.next?.tell || firstTell(item),
+      tell: [item.next?.tell || firstTell(item), moved].filter(Boolean).join('\n\n'),
       note: reviewNote(loop, goal, item),
       may: { code: true, web: true, docs: true, write: [workDir(item)] },
       schema: REVIEW_SCHEMA,

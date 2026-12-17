@@ -18,7 +18,7 @@ process.env.CLAUDE_DIR = join(tmp, 'claude');
 process.env.USAGE = 'off';
 process.env.NOTIFY = 'off';
 
-const { cleanLoop, cleanLoops, cronWords, newsOf, reviewIn, roundArgs, roundEnv, TEMPLATES } =
+const { cleanLoop, cleanLoops, cronWords, freshFiles, newsOf, reviewIn, roundArgs, roundEnv, scratchDir, TEMPLATES } =
   await import('../server.mjs');
 
 const FAKE = join(import.meta.dirname, '..', 'scripts', 'fakes', 'fakeloop.mjs');
@@ -156,6 +156,42 @@ test('news on a PR: a push, a word, a review asked again; CI only when the round
   assert.deepEqual(newsOf(saw, { head: 'a', checks: 'pass', key: 'a|t1|' }, false), []);
   assert.deepEqual(newsOf(saw, { head: 'a', checks: 'pass', key: 'a|t1|' }, true), ['CI is green']);
   assert.deepEqual(newsOf(saw, { head: 'b', checks: 'fail', key: 'b|t1|' }, false), ['the author pushed', 'CI is red']);
+});
+
+test('a review’s files as a round begins: what the board reads emptied, the notes kept, a chat told of the move once', () => {
+  const item = { id: 'ifresh', url: PR, round: 3, data: { begun: true } };
+  const scratch = scratchDir(item);
+  const older = join(scratch, '..', 'r1');
+  const payload = dir => join(dir, 'review', 'payloads', 'widgets-12.review.json');
+
+  for (const dir of [older, scratch]) {
+    mkdirSync(join(dir, 'review', 'payloads'), { recursive: true });
+    mkdirSync(join(dir, 'approved', 'posted'), { recursive: true });
+    writeFileSync(payload(dir), '{}');
+    writeFileSync(join(dir, 'review', 'widgets-12.verified.md'), 'kept');
+  }
+
+  assert.match(freshFiles(item), /go in ".*\/ifresh\/scratch" from now on, the same folder every round/);
+
+  for (const dir of [older, scratch]) {
+    assert.equal(existsSync(payload(dir)), false, 'what it would post, emptied');
+    assert.equal(existsSync(join(dir, 'approved')), false, 'what was posted, emptied');
+    assert.equal(readFileSync(join(dir, 'review', 'widgets-12.verified.md'), 'utf8'), 'kept');
+  }
+
+  // the same round again, cut short and gone on with: what it wrote stays
+  mkdirSync(join(scratch, 'review', 'payloads'), { recursive: true });
+  writeFileSync(payload(scratch), '{}');
+  assert.equal(freshFiles(item), '');
+  assert.ok(existsSync(payload(scratch)));
+
+  // the next: emptied, and its chat was told already
+  item.round = 4;
+  assert.equal(freshFiles(item), '');
+  assert.equal(existsSync(payload(scratch)), false);
+
+  // a chat never told a folder a round (one handed over) hears nothing of it
+  assert.equal(freshFiles({ id: 'ihanded', url: PR, round: 1, data: { begun: true } }), '');
 });
 
 test('a round’s argv and environment: one chat, the gate before every tool, signed in nowhere, no push address', () => {
@@ -377,6 +413,45 @@ test('a review you let go on alone: its findings posted without asking, a failed
       val(bd.rounds().at(-1), '--append-system-prompt'),
       /Approving is yours once it is[\s\S]*without showing the user, an approval too/,
     );
+  } finally {
+    await bd.srv.stop();
+  }
+});
+
+test('a review’s rounds write in one folder, the path its chat knows; a round that posts writes again', async () => {
+  const bd = await board({
+    prs: { 'acme/widgets#12': pr() },
+    plan: [
+      { match: 'What is new: the author pushed', answer: { state: 'post', said: 'The same two still hold.' } },
+      { match: '^Review https', answer: { state: 'post', said: 'Two findings held up' }, review: REVIEW },
+    ],
+  });
+
+  try {
+    const made = await bd.srv.post('api/loops', {
+      loop: { do: 'goal', goal: 'pr', args: { url: PR, asks: 'approve' } },
+    });
+
+    assert.equal(made.status, 200, JSON.stringify(made.body));
+    const { id } = made.body.loop;
+
+    await bd.inState(id, 'wait');
+    assert.equal(bd.posted().length, 1);
+
+    // the author pushes; the next round says post and writes nothing: the last review is not posted again
+    bd.tell('prs', { 'acme/widgets#12': pr({ headRefOid: 'aaa2' }) });
+    const failed = await bd.inState(id, 'ask');
+
+    assert.match(failed.ask.q, /wrote nothing/);
+    assert.equal(bd.posted().length, 1, 'nothing posted twice');
+
+    const told = bd.rounds().map(args => val(args, '--append-system-prompt'));
+    const paths = told.map(note => /"(\/[^"]+\.review\.json)"/.exec(note)?.[1]);
+
+    assert.equal(paths.length, 2);
+    assert.match(paths[0], /\/scratch\/review\/payloads\/widgets-12\.review\.json$/);
+    assert.equal(paths[1], paths[0], 'one path for every round');
+    assert.match(told[1], /empties it as each round begins, so a round that answers `post` writes it again/);
   } finally {
     await bd.srv.stop();
   }

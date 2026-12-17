@@ -6,6 +6,10 @@
 // of GitHub's own "create a review" call, and `threads.json`, replies and resolves on threads. The board shows those
 // files, not the round's account of them. Posting goes through the skill's own script when you have the skill (it checks
 // the lines, the head and the words again, and never posts the same thing twice); else the review alone goes by `gh`.
+//
+// The files go in one folder for all of a PR's rounds (2026-12-17), `scratchDir`: a round's chat goes by the path in its
+// own history, so a new folder each round was never written to, and the board read an empty one. What the board reads is
+// emptied as each round begins instead (`freshFiles`).
 import { execFile } from 'node:child_process';
 import { existsSync, readdirSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
@@ -32,7 +36,7 @@ export const REVIEW_SCHEMA = {
       type: 'string',
       enum: ['post', 'wait', 'ask'],
       description:
-        'post: the payload files are written, for the board to post. wait: nothing to post now, the author or CI is next. ask: a question only the user can answer',
+        'post: this round wrote the payload files, for the board to post. wait: nothing to post now, the author or CI is next. ask: a question only the user can answer',
     },
     said: {
       type: 'string',
@@ -56,12 +60,15 @@ export const REVIEW_SCHEMA = {
   required: ['state', 'said'],
 };
 
-/** This round's files: `<work>/r<N>`, what a skill calls its scratchpad. */
+/** This round's files: `<work>/r<N>`, what a skill calls its scratchpad (an environment branch's). */
 export const roundDir = item => join(workDir(item), `r${item.round}`);
+
+/** A review's files, the same for every round of its PR: what a skill calls its scratchpad. */
+export const scratchDir = item => join(workDir(item), 'scratch');
 
 const payloads = item => {
   const pr = prParts(item.url);
-  const dir = join(roundDir(item), 'review', 'payloads');
+  const dir = join(scratchDir(item), 'review', 'payloads');
 
   return {
     dir,
@@ -69,6 +76,31 @@ const payloads = item => {
     threads: join(dir, `${pr.name}-${pr.number}.threads.json`),
   };
 };
+
+/**
+ * As a review's round begins: what the board reads and posts emptied — in every folder of its item, an older round's
+ * `r<N>` too —, so what it finds at the end is this round's. The skill's notes stay. A round cut short and gone on with
+ * keeps its own (`data.emptied`, the round they were emptied for). Answers what its chat must be told: once, when it was
+ * told a folder a round before.
+ */
+export function freshFiles(item) {
+  if (item.data?.emptied === item.round) return '';
+  const work = workDir(item);
+  const dirs = existsSync(work) ? readdirSync(work, { withFileTypes: true }).filter(entry => entry.isDirectory()) : [];
+
+  for (const { name } of dirs) {
+    rmSync(join(work, name, 'review', 'payloads'), { recursive: true, force: true });
+    rmSync(join(work, name, 'approved'), { recursive: true, force: true });
+  }
+
+  const moved = item.data?.begun && item.data.emptied === undefined && dirs.some(({ name }) => /^r\d+$/.test(name));
+
+  item.data = { ...item.data, emptied: item.round };
+
+  return moved
+    ? `Your files for this PR go in "${scratchDir(item)}" from now on, the same folder every round: not in r1 or another round's folder. The board reads only that one.`
+    : '';
+}
 
 /** What every goal loop's round is told besides its work: as the system prompt's tail. */
 export const roundNote = (loop, goal, more) =>
@@ -110,14 +142,14 @@ export function reviewNote(loop, goal, item) {
     [
       `Your goal: ${pr.url} reviewed until it is ready to approve. ${asks === 'need' ? 'Approving is yours once it is' : "Approving is the user's"}, merging is its author's.`,
       skill
-        ? `Use the \`${skill}\` skill for every round. Where it names its scratchpad, use "${roundDir(item)}" (the path has spaces: quote it). Where it says to show the user and wait for their word, write the payloads, check them, and end the round instead: ${POSTS[asks]}`
+        ? `Use the \`${skill}\` skill for every round. Where it names its scratchpad, use "${scratchDir(item)}", the same for every round of this PR (the path has spaces: quote it). Where it says to show the user and wait for their word, write the payloads, check them, and end the round instead: ${POSTS[asks]}`
         : `Read the PR, its code and its discussion. Then have a second agent try to disprove each finding, and keep only what it could not, and the author would act on. What you write to post, ${POSTS[asks]}`,
       asks === 'post'
         ? ''
         : `The user set this loop to go on without them: write only what you would post yourself, and ask only what you cannot judge alone.`,
       `What you would post goes in "${review}": {"commit_id": "<head sha>", "event": "COMMENT" | "REQUEST_CHANGES" | "APPROVE", "body": "...", "comments": [{"path": "...", "line": 12, "side": "RIGHT", "body": "..."}]}.${
         skill ? ` Replies and resolves on threads go in "${threads}", as the skill describes.` : ''
-      } Write it only when there is something worth posting, or when the PR is ready: then the event is APPROVE.`,
+      } Write it only when there is something worth posting, or when the PR is ready: then the event is APPROVE. The board empties ${skill ? 'both files' : 'it'} as each round begins, so a round that answers \`post\` writes ${skill ? 'them' : 'it'} again, even to say what an earlier round's said.`,
       `Do not call it ready while CI is red or still running, unless what is red is not the PR's own: answer \`wait\` and say so. The board wakes you when the author pushes or answers, or CI changes.`,
       `Take your worktrees away at the end of the round.`,
     ]
@@ -272,7 +304,7 @@ export async function postReview(item, { points = [], body = null } = {}) {
   const says = send && (send.event === 'APPROVE' || comments.length || words);
 
   if (!says && !threads.length) return { url: null, event: null, dropped, edited };
-  const out = join(roundDir(item), 'approved');
+  const out = join(scratchDir(item), 'approved');
   const name = `${pr.name}-${pr.number}`;
 
   if (!existsSync(join(out, 'posted'))) rmSync(out, { recursive: true, force: true }); // nothing of it is out yet: as you approve it now
