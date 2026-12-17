@@ -274,6 +274,11 @@ $('#sessions').addEventListener('click', event => {
     return;
   } // the ticked pinned chats unpinned (2026-11-24, round XXX's D2)
 
+  if (event.target.closest('#slist > .gsep.lane .lnew')) {
+    setFilter('replied');
+    return;
+  } // a lane's new replies, alone (2026-12-17): the head does not fold
+
   const lane = event.target.closest('#slist > .gsep.lane[data-lane]');
 
   if (lane) return foldLane(lane.dataset.lane);

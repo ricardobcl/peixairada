@@ -8,8 +8,8 @@
 // count; Chats is every chat and shows the list, and from Home opens the chat left for it, lit either way; Undo gives back a chat still running, pulls no one back who went
 // elsewhere and has its line when the ticked card stood alone; the glyph is still under reduced motion. A new chat is
 // the bar's +, no place on the rail (2026-12-13). The state glyphs one set (2026-12-13): a row's, its lane head's and
-// the properties' alike, 3:1 on the list in both halves, a new reply's edge and bold title till the chat is opened, a
-// checklist's pie inside the whole ring.
+// the properties' alike, 3:1 on the list in both halves, a new reply's edge, bold title and its lane head's
+// count till the chat is opened, a checklist's pie inside the whole ring.
 import { randomUUID } from 'node:crypto';
 import { appendFileSync } from 'node:fs';
 import { chat, endBoard, kit, PAGE } from '../readme/board.mjs';
@@ -416,6 +416,23 @@ export default async function (ctx) {
       ['ready', 1, '3px', true, 14, '650', true],
       'a new reply: Ready’s glyph as any, the card’s edge a bar of the unread colour top to bottom, the title bold, and said in words',
     );
+
+    // its lane's head counts the new ones, and a click on the count shows them alone, folding nothing
+    const [said, fresh] = await run(
+      `[document.querySelector('#slist > .gsep.lane[data-lane="ready"] .lnew')?.textContent, document.querySelectorAll('#slist > .card.newreply[data-rank="ready"]').length]`,
+    );
+
+    ctx.assert.ok(
+      fresh > 0 && said === `${fresh} new`,
+      `Ready’s head: how many of its chats hold a new reply (${said})`,
+    );
+
+    await press('#slist > .gsep.lane[data-lane="ready"] .lnew');
+    await ctx.waitFor(`window.peix.prefs().listFilter === 'replied'`, { what: 'the New replies filter' });
+    ctx.assert.equal(await count('#slist > .gsep.lane .lnew'), 0, 'under the filter every card is a new one: no count');
+    await press('#gbar .gcx[data-x="filter"]');
+    await ctx.waitFor(`window.peix.prefs().listFilter === null`, { what: 'every chat again' });
+    ctx.assert.equal(await count('#slist > .gsep.lane.ready.shut'), 0, 'Ready still open');
 
     await ctx.openChat(crash.id);
 

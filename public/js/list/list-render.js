@@ -89,6 +89,17 @@ function renderSessionList(project) {
   const inLane = {};
 
   for (const lane of every) inLane[lane] = (inLane[lane] || 0) + 1;
+
+  // how many of a lane's chats hold a new reply, folded or not (2026-12-17, the new-reply study's X1): said on its head,
+  // and a click there shows them alone; never under a filter, whose list is its own
+  const freshIn = {};
+
+  if (!flt) {
+    for (const session of ordered) {
+      if (freshReply(session)) freshIn[rankOf(session)] = (freshIn[rankOf(session)] || 0) + 1;
+    }
+  }
+
   // the timeline's runs: the cards of one day *and* one state group in a row
   tl.runs = [];
   const secOpen = sec && secCards.length; // the section's cards come first in the list: one run of their own
@@ -173,7 +184,16 @@ function renderSessionList(project) {
       }
 
       // a lane's lines keyed by the lane (2026-11-01): its head one node, folded or not, and a day's line the lane's own
-      items.push({ key: `lane:${lane}`, html: laneHtml(lane, inLane[lane], !flt && laneShut(lane), !!flt) });
+      items.push({
+        key: `lane:${lane}`,
+        html: laneHtml(
+          lane,
+          inLane[lane],
+          !flt && laneShut(lane),
+          !!flt,
+          freshIn[lane] ? newHtml(freshIn[lane], lane) : '',
+        ),
+      });
 
       if (flt || !laneShut(lane)) {
         shown.forEach((session, index) => {

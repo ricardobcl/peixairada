@@ -315,6 +315,29 @@
 .gsep.lane b + .tally::before {
   content: '· ';
 }
+/* a lane's new replies (2026-12-17, newHtml): a dot and how many, in the unread colour, as the cards' edges; a press
+     shows them alone, so it lights under the pointer as a control */
+.gsep.lane .lnew {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 5px;
+  margin: 0 0 0 -2px;
+  padding: 0 6px;
+  border-radius: var(--r-2);
+  color: var(--unread);
+  font-weight: 600;
+}
+.gsep.lane .lnew::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.gsep.lane .lnew:hover {
+  background: var(--ctl);
+}
 /* Clear done keeps its whole width at the head's end, by the chevron: the tally gives way first */
 .gsep.lane .clr {
   flex: none;

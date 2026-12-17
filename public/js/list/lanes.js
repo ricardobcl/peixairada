@@ -66,6 +66,10 @@ const moreHtml = (lane, count) =>
 const laneHtml = (lane, count, shut = false, still = false, extra = '') =>
   `<div class="gsep lane ${lane}${shut ? ' shut' : ''}${still ? ' still' : ''}" data-lane="${lane}"${still ? '' : ` role="button" tabindex="0" aria-expanded="${!shut}"`} title="${count} ${LANES[lane][1]}${still ? '' : ` — click to ${shut ? 'show' : 'fold'} them`}"><i${lane === 'prio' ? '' : ` data-rank="${lane}"`} aria-hidden="true"></i><span class="ln">${LANES[lane][0]}</span><b>${rn(`lane:${lane}`, count)}</b>${extra}<span class="lc" aria-hidden="true"></span></div>`;
 
+// …and how many of its chats hold a new reply, in the unread colour after its count; a click shows only those (setFilter)
+const newHtml = (count, lane) =>
+  `<span class="lnew" title="${count} with a new reply — click to show only the chats with one">${rn(`new:${lane}`, count)} new</span>`;
+
 // …and when no lane waits on you, a still one that says so (renderSessionList); its mark is the clauding head's at
 // rest. Reached by a tick it earns a moment, once: the mark hops and throws a few sparks (caughtUp).
 const ZERO_HTML = `<div class="gsep lane zero" title="Nothing waits on you — no question, no chat ready">${PIX}<span class="ln">All caught up</span></div>`;
