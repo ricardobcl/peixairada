@@ -63,7 +63,7 @@ function tlDay(iso) {
           : fmtDate(date);
 }
 
-const tlText = run => `${esc(tlDay(run.at))} <i>· ${run.n} ${TL_WORD[run.g] || run.g}</i>`;
+const tlText = run => `${run.pin ? 'pinned' : esc(tlDay(run.at))} <i>· ${run.n} ${TL_WORD[run.g] || run.g}</i>`;
 /** The rail's geometry now — listGeom, read off the cards, so it is the layout as drawn (the card sizes, the width,
       the divider and the day lines all count); the pointer handlers read it themselves, the frame's drawing is handed it. */
 const tlGeom = listGeom;

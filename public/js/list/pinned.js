@@ -1,8 +1,8 @@
 // ---- Pinned and snooze (2026-11-24, round XXX) -----------------------------------------------------------------------
 // Pinned (Top priority till 2026-11-25; `prio` in the code): the chats you pin, in your order — the server's
 // (state.priority, PUT /api/priority, carried to the new id over a /clear), shown for the project in view. A filter since
-// 2026-12-16, never a section of the list (one order for the list, its lanes'): on the list a pinned chat is in its lane
-// as any, its pin on its card at rest; the list bar's pin and count, ⌥⌘U and + Filter's Pinned only show the pinned
+// 2026-12-16, never a section of the list (one order for the list, its lanes'): on the list a pinned chat leads its lane,
+// the pinned in your order (2026-12-17), its pin on its card at rest; the list bar's pin and count, ⌥⌘U and + Filter's Pinned only show the pinned
 // alone, in your order (FILTERS.prio), where they are dragged, moved and cleared. It only filters: nothing is held.
 // Snooze: a chat put away till a time or till something happens (the server's `snooze`, which it ends): in the Snoozed
 // lane, folded, counted nowhere; a question from it or a word of yours wakes it. Back by itself it is at the top of its

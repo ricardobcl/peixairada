@@ -45,10 +45,10 @@ setup file, and how the pictures are made.
   notifications off, and a click on it ends the quiet it names. Settings › Appearance has a trial for the
   fish's lane: your day as its seabed.
 - 📌 **Pinned** — the pin under the pointer on a card, beside its moon and ✓, pins the chat; from then on the pin
-  stays on its card. On the list a pinned chat is in its lane as any other — asking, clauding, ready by its last word.
-  The list bar's pin and count (📌 7, beside *Chats*), **⌥⌘U** or + Filter's *Pinned only* show the pinned alone, in
+  stays on its card. On the list a pinned chat leads its lane — asking, clauding, ready or done, as it does — the
+  pinned in your order and a reply moving none of them, the rest under them by last word. The list bar's pin and count (📌 7, beside *Chats*), **⌥⌘U** or + Filter's *Pinned only* show the pinned alone, in
   your order, under a head counting who asks and who is clauding; the pin again, or ⌥⌘U, is every chat. There, drag
-  one between two others to reorder, or drop a card on the empty place when none is pinned; ⌥⌘⇧↑ ⌥⌘⇧↓ and the
+  one between two others to reorder; ⌥⌘⇧↑ ⌥⌘⇧↓ and the
   right-click's *Move up*, *Move down*, *To the top*, *To the bottom* work anywhere. A chat ticked there stays, dimmed,
   till the head's *Clear done*. Pin one from its card's right-click (*Pin this chat*), ⌥⌘I, ··· in its header, the
   properties' Pin or the launcher too. With a project in view, the pinned are that project's. It only filters: the

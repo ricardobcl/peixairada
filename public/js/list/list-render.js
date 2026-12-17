@@ -9,13 +9,15 @@ function renderSessionList(project) {
   const pool = flt ? project.sessions.filter(flt.test) : project.sessions;
 
   // Pinned (2026-11-24, round XXX): under its filter (FILTERS.prio), its chats as a section in your order; the list as
-  // it stands has none since 2026-12-16, a pinned chat in its lane as any. The project in view's alone (T5); a snoozed
-  // one keeps its slot out of sight (X1), in Snoozed.
+  // it stands has none since 2026-12-16. There a pinned chat leads its lane, the pinned in your order (2026-12-17). The
+  // project in view's alone (T5); a snoozed one keeps its slot out of sight (X1), in Snoozed.
   const focus = flt === FILTERS.prio;
   const queue = !!flt?.sort; // one queue in the filter's own order, no lanes (2026-12-12)
   const sec = focus;
   const pIds = new Set(project.sessions.map(session => session.id));
 
+  const pinAt = new Map(state.priority.map((id, at) => [id, at]));
+  const pinned = session => pinAt.has(session.id);
   const secIds = new Set(sec ? state.priority.filter(id => pIds.has(id) && !asleep(state.sessions.get(id))) : []);
   const secZz = sec ? state.priority.filter(id => pIds.has(id) && asleep(state.sessions.get(id))).length : 0;
   const inView = session => !!flt || !laneShut(rankOf(session));
@@ -46,15 +48,17 @@ function renderSessionList(project) {
 
   // clauding on top, then ready, done last (2026-09-20: one rule between the live cards and the ready ones, which
   // needs a group above it); inside each group your last touch, newest first. A finished job moves its card
-  // into the ready group, where its last prompt puts it.
+  // into the ready group, where its last prompt puts it. The pinned lead each group, in your order (2026-12-17).
   // Snoozed by when each wakes, the soonest first, one waiting on something after (2026-11-24, round XXX's W1)
   const wakeOrder = (left, right) =>
     rankOf(left) !== 'snoozed'
       ? 0
       : String(left.snooze?.until || '~').localeCompare(String(right.snooze?.until || '~'));
 
+  const byPin = (left, right) => (pinAt.get(left.id) ?? Infinity) - (pinAt.get(right.id) ?? Infinity) || 0; // NaN: neither
+
   const board = (left, right) =>
-    RANK[rankOf(left)] - RANK[rankOf(right)] || wakeOrder(left, right) || byWord(left, right);
+    RANK[rankOf(left)] - RANK[rankOf(right)] || byPin(left, right) || wakeOrder(left, right) || byWord(left, right);
 
   const ordered = rest.slice().sort(board);
 
@@ -80,8 +84,8 @@ function renderSessionList(project) {
   // …and a day's label over every run of cards from one day in a lane (2026-10-12; under it before, where it read as
   // the next run's): the lane's first card, and every card whose day is not the one before it — but never today's
   // (2026-10-14; a lane all today had none before): a lane's cards are newest first, so the cards over its first label
-  // are today's, and the line it took is a card's room.
-  const days = shown.map(dayName);
+  // are today's, and the line it took is a card's room. A lane's pinned cards, over its days, have none.
+  const days = shown.map(session => (pinned(session) ? '' : dayName(session)));
   const inLane = {};
 
   for (const lane of every) inLane[lane] = (inLane[lane] || 0) + 1;
@@ -95,9 +99,10 @@ function renderSessionList(project) {
   if (!focus && !queue) {
     shown.forEach((session, index) => {
       const run = tl.runs[tl.runs.length - 1];
+      const pin = pinned(session); // a lane's pinned, one run of their own
 
-      if (run && run.g === ranks[index] && run.day === days[index]) run.n++;
-      else tl.runs.push({ g: ranks[index], day: days[index], at: wordAt(session), i: index + k0, n: 1 });
+      if (run && run.g === ranks[index] && run.day === days[index] && run.pin === pin) run.n++;
+      else tl.runs.push({ g: ranks[index], day: days[index], at: wordAt(session), i: index + k0, n: 1, pin });
     });
   }
 
