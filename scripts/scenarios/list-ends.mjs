@@ -1,9 +1,12 @@
 // The chat list's two ends (2026-09-25): a pill at the top and one at the bottom counting the cards more than half
-// out of sight that way, with a dot when one of them is asking you (red) or clauding (the working colour). What
-// this checks is the counts against the cards' own rectangles at the top, in the middle and at the end of the list,
-// the dot, a click on a pill scrolling a screenful, and the counts following the cog's card size without a scroll.
+// out of sight that way, with a dot when one of them is asking you (red) or clauding (the working colour), and how
+// many hold a new reply (2026-12-17). What this checks is the counts against the cards' own rectangles at the top, in
+// the middle and at the end of the list, the dot, a click on a pill scrolling a screenful, a new reply out of sight
+// above, and the counts following the cog's card size without a scroll.
 // The list is narrowed to the scenario's folder with ⌥⌘P.
 import { spawn } from 'node:child_process';
+import { randomUUID } from 'node:crypto';
+import { appendFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { makeFixture, toolLines } from '../fixture.mjs';
@@ -48,7 +51,7 @@ export default async function (ctx) {
 
   const now = Date.now();
 
-  makeFixture(ctx.fixture.dir, [
+  const made = makeFixture(ctx.fixture.dir, [
     // asking and clauding sort to the top of the list, so they are out of sight above once it is scrolled down
     {
       cwd,
@@ -163,6 +166,44 @@ export default async function (ctx) {
     out.end = await ends(ctx);
     ctx.assert.equal(out.end.down.on, false, 'nothing is out of sight below the end');
     ctx.assert.equal(out.end.up.n, out.end.want[0], 'the top counts all of it');
+
+    // a new reply out of sight says so on its end: how many, in the unread colour, and its dot after the asking one
+    const oldest = made.chats.find(chat => chat.title === 'Ready chat 22');
+
+    await ctx.server.post(`/api/sessions/${oldest.id}/seen`, {});
+    await ctx.sleep(1100); // a reply after the look, by the transcript's second
+
+    appendFileSync(
+      oldest.file,
+      `${JSON.stringify({
+        type: 'assistant',
+        sessionId: oldest.id,
+        cwd,
+        uuid: randomUUID(),
+        timestamp: new Date().toISOString(),
+        message: { role: 'assistant', stop_reason: 'end_turn', content: [{ type: 'text', text: 'Done, and pushed.' }] },
+      })}\n`,
+    );
+
+    await ctx.waitFor(`document.querySelector('#slist > .card.newreply[data-id="${oldest.id}"]')`, {
+      what: 'the reply, new',
+    });
+
+    await settle(ctx);
+    out.fresh = await ends(ctx);
+    ctx.assert.match(out.fresh.up.text, /^↑ \d+ more · 1 new$/, `the top says it: ${out.fresh.up.text}`);
+
+    ctx.assert.deepEqual(
+      await ctx.evaluate(`[...document.querySelectorAll('#sup button i')].map(dot => dot.className)`),
+      ['ask', 'new'],
+      'the asking dot, then the new one',
+    );
+
+    ctx.assert.match(
+      await ctx.evaluate(`document.querySelector('#sup button').title`),
+      /1 with a new reply/,
+      'and the tooltip',
+    );
 
     // compact cards (Settings › Chat list): shorter cards under the same scroll position, and the counts follow without a scroll
     await scrollTo(ctx, 700);

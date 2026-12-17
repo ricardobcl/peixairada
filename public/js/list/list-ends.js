@@ -110,8 +110,8 @@ function drawEdges(geom) {
   const under = geom.top > 0 ? geom.stick : 0;
 
   const out = [
-    { n: 0, ask: 0, work: 0 },
-    { n: 0, ask: 0, work: 0 },
+    { n: 0, ask: 0, work: 0, fresh: 0 },
+    { n: 0, ask: 0, work: 0, fresh: 0 },
   ];
 
   for (const { el: card, top, h: height } of geom.cards) {
@@ -122,12 +122,13 @@ function drawEdges(geom) {
     tally.n++;
     if (card.classList.contains('asking')) tally.ask++;
     else if (card.classList.contains('working') && !card.classList.contains('done')) tally.work++;
+    if (card.classList.contains('newreply')) tally.fresh++;
   }
 
   out.forEach((tally, down) => {
     const el = $(down ? '#sdown' : '#sup');
     const button = el.firstElementChild;
-    const key = `${tally.n}/${tally.ask}/${tally.work}`;
+    const key = `${tally.n}/${tally.ask}/${tally.work}/${tally.fresh}`;
 
     el.classList.toggle('on', tally.n > 0);
     if (button.dataset.key === key) return;
@@ -137,8 +138,17 @@ function drawEdges(geom) {
     const way = down ? 'below' : 'above';
     const dot = tally.ask ? 'ask' : tally.work ? 'work' : '';
 
-    button.innerHTML = `${down ? '↓' : '↑'} <b>${tally.n}</b><span class="w"> more</span>${dot ? `<i class="${dot}"></i>` : ''}`;
-    button.title = `${tally.n} chat${tally.n === 1 ? '' : 's'} ${way}${tally.ask ? ` — ${tally.ask} asking you` : ''}${tally.work ? `${tally.ask ? ',' : ' —'} ${tally.work} clauding` : ''} · click for a screenful ${down ? 'down' : 'up'}`;
+    // …and how many of them hold a new reply (2026-12-17, the new-reply study's X4), in the unread colour, with its dot
+    const fresh = tally.fresh ? `<span class="nw"> · ${tally.fresh} new</span><i class="new"></i>` : '';
+
+    const said = [
+      tally.ask ? `${tally.ask} asking you` : '',
+      tally.work ? `${tally.work} clauding` : '',
+      tally.fresh ? `${tally.fresh} with a new reply` : '',
+    ].filter(Boolean);
+
+    button.innerHTML = `${down ? '↓' : '↑'} <b>${tally.n}</b><span class="w"> more</span>${dot ? `<i class="${dot}"></i>` : ''}${fresh}`;
+    button.title = `${tally.n} chat${tally.n === 1 ? '' : 's'} ${way}${said.length ? ` — ${said.join(', ')}` : ''} · click for a screenful ${down ? 'down' : 'up'}`;
   });
 }
 

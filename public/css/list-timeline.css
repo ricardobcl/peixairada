@@ -197,3 +197,10 @@
 .sedge i.work {
   background: var(--working);
 }
+.sedge .nw {
+  color: color-mix(in srgb, var(--unread) 70%, var(--ink));
+  font-weight: 650;
+} /* towards the ink, as a PR step's count: the pill's ground is a step off the frame (light 5.8:1, dark 7.0:1) */
+.sedge i.new {
+  background: var(--unread);
+}
