@@ -159,17 +159,6 @@
 :root[data-theme='light'] [data-rank='working'] {
   --glc: color-mix(in srgb, var(--working) 55%, var(--ink));
 }
-/* a new reply (`replied`, the New replies filter's): Ready's glyph wears an accent pip at its corner, a gap cut round
-     it, till the chat is opened */
-.newreply:is([data-rank='ready'], [data-rank='idle']) {
-  --glm:
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14'%3E%3Ccircle cx='11.5' cy='2.5' r='2.5'/%3E%3C/svg%3E")
-      center / contain no-repeat add,
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14'%3E%3Cpath fill-rule='evenodd' d='M0 0h14v14H0zM8.2 2.5a3.3 3.3 0 1 0 6.6 0a3.3 3.3 0 1 0-6.6 0z'/%3E%3C/svg%3E")
-      center / contain no-repeat intersect,
-    var(--gl) center / contain no-repeat;
-  --glb: radial-gradient(circle at 82% 18%, var(--accent) 18%, transparent 0), var(--glc);
-}
 #sbar .seg.ask {
   cursor: pointer;
 }

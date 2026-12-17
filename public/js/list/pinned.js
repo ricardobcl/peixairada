@@ -47,6 +47,9 @@ const replied = session =>
     session.lastReplyAt >= (session.lastUserAt || '') &&
     session.lastReplyAt > session.seenAt);
 
+// …and the card that says so, a ready or idle one: its edge and its bold title, its lane head's count, the list's ends
+const freshReply = session => replied(session) && ['ready', 'idle'].includes(rankOf(session));
+
 const idleSince = () => {
   const date = new Date();
 

@@ -133,7 +133,7 @@ function homePrs(session, prs) {
 
 // a row and not a button (2026-12-14): the PR it names is a link of its own in it
 const homeRow = (session, kind, at, html, step = '') =>
-  `<div class="hitem" role="button" tabindex="0" data-id="${esc(session.id)}" data-k="${kind}"${step ? ` data-step="${step}"` : ''} style="${repoStyle(chatColor(session))}" title="${esc([projSaid(session), session.title].filter(Boolean).join(' · '))} — open it"><i class="hg${replied(session) ? ' newreply' : ''}"${kind === 'move' || kind === 'merge' ? '' : ` data-rank="${rankOf(session)}"`} aria-hidden="true"></i><span class="ht">${projSaid(session) ? `<b>${projIcon(session.project)}${esc(session.project)}</b>` : ''}${chatIcon(session)}${ticks(esc(session.title))}</span>${at ? `<time data-at="${esc(at)}"></time>` : '<span></span>'}<span class="hw">${html}</span></div>`;
+  `<div class="hitem" role="button" tabindex="0" data-id="${esc(session.id)}" data-k="${kind}"${step ? ` data-step="${step}"` : ''} style="${repoStyle(chatColor(session))}" title="${esc([projSaid(session), session.title].filter(Boolean).join(' · '))} — open it"><i class="hg"${kind === 'move' || kind === 'merge' ? '' : ` data-rank="${rankOf(session)}"`} aria-hidden="true"></i><span class="ht">${projSaid(session) ? `<b>${projIcon(session.project)}${esc(session.project)}</b>` : ''}${chatIcon(session)}${ticks(esc(session.title))}</span>${at ? `<time data-at="${esc(at)}"></time>` : '<span></span>'}<span class="hw">${html}</span></div>`;
 
 const several = (count, one, many = `${one}s`) => `${count} ${count === 1 ? one : many}`;
 

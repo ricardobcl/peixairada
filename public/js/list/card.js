@@ -88,7 +88,7 @@ function cardHtml(session, slot = null, why = null, of = 0) {
   // gutter over the state glyph (2026-12-17); the moon stays with the ✓
   const inSec = slot != null;
   const slept = asleep(session);
-  const fresh = replied(session) && ['ready', 'idle'].includes(rankOf(session)); // the glyph's pip says it, the words too
+  const fresh = freshReply(session); // its edge says it, the words too
 
   const zz =
     (slept

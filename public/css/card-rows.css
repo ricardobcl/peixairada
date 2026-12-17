@@ -77,7 +77,20 @@
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
-/* a new reply makes the title bold till the chat is opened, as its glyph's pip says */
+/* A new reply (`freshReply`, the New replies filter's; 2026-12-17, the new-reply study's N6): the card's left edge is a
+     bar of --unread from top to bottom, and the title bold, till the chat is opened. Off the glyph, the pin and the
+     words, the bars make a column down the list's edge. The glyph stays Ready's. */
+.card.newreply:is([data-rank='ready'], [data-rank='idle'])::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 7px;
+  bottom: 7px;
+  width: 3px;
+  border-radius: 0 var(--r-1) var(--r-1) 0;
+  background: var(--unread);
+  pointer-events: none;
+}
 .card.newreply:is([data-rank='ready'], [data-rank='idle']) .trow .title {
   font-weight: 650;
 }

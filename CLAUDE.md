@@ -235,9 +235,9 @@ node scripts/team-probe.mjs [min]  # a teammate's kind wrong in Space, read-only
   the properties are `rail.css`, `bar.css`, `props.css`. → `graphite.mjs`
 * **Type, corners and motion are tokens** (`--fs-*`, `--r-*`, `--ease-out`, `--spring`). A new rule uses one.
 * **Controls wear a fill, never a grey edge** (`--ctl`, set on `*` so it follows a borrowed `--ink`).
-* **A chat's state glyph comes from one set** (`lanes.css`: `[data-rank]` sets `--gl`, `--glc`; `.newreply` adds the
-  pip). A place draws `background: var(--glb); mask: var(--glm)`, never a shape of its own; a half changes only
-  `--glc`. → `graphite.mjs`, `lane-heads.mjs`
+* **A chat's state glyph comes from one set** (`lanes.css`: `[data-rank]` sets `--gl`, `--glc`). A place draws
+  `background: var(--glb); mask: var(--glm)`, never a shape of its own; a half changes only `--glc`. → `graphite.mjs`,
+  `lane-heads.mjs`
 * **Colour comes from tokens or `repoColor`, never a hex**, or a half and your colours cannot reach it.
   → `project-colors.mjs`
 * **Your accent and ground are the setup's `colors`** (prefs a copy): `colorsCss` tints the grounds at their own

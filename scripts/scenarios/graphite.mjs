@@ -8,7 +8,7 @@
 // count; Chats is every chat and shows the list, and from Home opens the chat left for it, lit either way; Undo gives back a chat still running, pulls no one back who went
 // elsewhere and has its line when the ticked card stood alone; the glyph is still under reduced motion. A new chat is
 // the bar's +, no place on the rail (2026-12-13). The state glyphs one set (2026-12-13): a row's, its lane head's and
-// the properties' alike, 3:1 on the list in both halves, a new reply's pip and bold title till the chat is opened, a
+// the properties' alike, 3:1 on the list in both halves, a new reply's edge and bold title till the chat is opened, a
 // checklist's pie inside the whole ring.
 import { randomUUID } from 'node:crypto';
 import { appendFileSync } from 'node:fs';
@@ -411,10 +411,10 @@ export default async function (ctx) {
 
     ctx.assert.deepEqual(
       await run(
-        `(card => [card.dataset.rank, getComputedStyle(card.querySelector('.trow'), '::before').maskImage.split('url(').length - 1, getComputedStyle(card.querySelector('.title')).fontWeight, card.querySelector('.top .vh').textContent.startsWith('Ready, a new reply')])(document.querySelector(${JSON.stringify(freshRow)}))`,
+        `(card => { const edge = getComputedStyle(card, '::after'), probe = document.createElement('i'); probe.style.color = 'var(--unread)'; card.append(probe); const unread = getComputedStyle(probe).color; probe.remove(); return [card.dataset.rank, getComputedStyle(card.querySelector('.trow'), '::before').maskImage.split('url(').length - 1, edge.width, edge.backgroundColor === unread, Math.round(card.getBoundingClientRect().height - parseFloat(edge.height)), getComputedStyle(card.querySelector('.title')).fontWeight, card.querySelector('.top .vh').textContent.startsWith('Ready, a new reply')]; })(document.querySelector(${JSON.stringify(freshRow)}))`,
       ),
-      ['ready', 3, '650', true],
-      'a new reply: the pip and its gap over Ready’s glyph, the title bold, and said in words',
+      ['ready', 1, '3px', true, 14, '650', true],
+      'a new reply: Ready’s glyph as any, the card’s edge a bar of the unread colour top to bottom, the title bold, and said in words',
     );
 
     await ctx.openChat(crash.id);
@@ -427,6 +427,12 @@ export default async function (ctx) {
       await run(`getComputedStyle(document.querySelector(${JSON.stringify(`${freshRow} .title`)})).fontWeight`),
       '510',
       'the title as any',
+    );
+
+    ctx.assert.equal(
+      await run(`getComputedStyle(document.querySelector(${JSON.stringify(freshRow)}), '::after').content`),
+      'none',
+      'and no edge',
     );
 
     await ctx.server.post(`/api/sessions/${cache.id}/done`, { done: false });
