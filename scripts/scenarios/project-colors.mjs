@@ -212,7 +212,7 @@ export default async function (ctx) {
       return {
         repo: [${JSON.stringify(busy.id)}, ${JSON.stringify(onPr.id)}].map(id => card(id).style.getPropertyValue('--repo')),
         list: document.querySelector('#sessions').style.getPropertyValue('--repo'),
-        card: __chroma(cs(card(${JSON.stringify(asking.id)}).querySelector('.top .repo'), 'background-color', '::before')),   // a row's project square (its tag till 2026-12-13)
+        card: __chroma(cs(card(${JSON.stringify(asking.id)}).querySelector('.top .repo .psq'), 'background-color')),   // a row's project square (its tag till 2026-12-13)
         open: __chroma(cs(plain, 'background-color')), head: __chroma(cs(document.querySelector('.shead h2 .repo'), 'background-color', '::before')),   // the header's project square
         ground: __chroma(cs(document.querySelector('.shead'), 'background-color')),   // the header's own (its eased copy of the colour till 2026-12-13)
         pr: __chroma(cs(plain.querySelector('.mxs[data-state="open"]'), 'background-color')), num: __chroma(cs(plain.querySelector('.mxn'), 'color')), hpr: __chroma(cs(document.querySelector('.shead .tmx .mxs[data-state="open"]'), 'background-color')),
@@ -294,7 +294,7 @@ export default async function (ctx) {
       ctx
         .evaluate(
           `JSON.stringify({ lift: (c => { const p = document.createElement('i'); p.style.color = 'var(--lift)'; c.append(p); const v = getComputedStyle(p).color; p.remove(); return v.replace(/\\bnone\\b/g, '0'); })(document.querySelector('#slist > .card.active')),
-      square: getComputedStyle(document.querySelector('#slist > .card.active .top .repo'), '::before').backgroundColor.replace(/\\bnone\\b/g, '0') })`,
+      square: getComputedStyle(document.querySelector('#slist > .card.active .top .repo .psq')).backgroundColor.replace(/\\bnone\\b/g, '0') })`,
         )
         .then(JSON.parse);
 

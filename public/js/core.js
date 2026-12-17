@@ -231,6 +231,7 @@ const prefs = {
     'tokens',
     'limit',
   ], // every part but the age and the ✓, which come under the pointer
+  cardSquare: true, // the project's square on a card (2026-12-17), a part of its own switch: a cardParts saved before never names it
   prsHeight: null,
   colors: null, // the setup's accent and ground as last heard (2026-12-13): a reload's first paint wears them
   skinFollow: true,

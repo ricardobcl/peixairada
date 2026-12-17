@@ -563,6 +563,7 @@ code.icode {
 }
 /* …and the rest of it (2026-11-03, round XXII; a click on the card in Settings › Chat list). Same height keeps a hidden move's row. */
 #sessions[data-hide~='tab'] .card .top .repo,
+#sessions[data-hide~='square'] .card .top .repo .psq,
 #sessions[data-hide~='branch'] .card .top .chip.wtb,
 #sessions[data-hide~='where'] .card .top .chip:is(.elsewhere, .vsc, .rival),
 #sessions[data-hide~='fable'] .card .trow .fable,

@@ -51,7 +51,8 @@
 :root[data-frame='dark'] .card {
   --lift: oklch(from var(--repo, var(--nocolor)) max(l, 0.62) c h);
 }
-/* the project: a square of its colour and its name, quiet, on the title's edge — the glyph alone in the gutter */
+/* the project: a square of its colour and its name, quiet, on the title's edge — the glyph alone in the gutter. The square
+     is a part of its own (.psq, 2026-12-17): left out, the name starts where the title does */
 .card .top .repo {
   display: inline-flex;
   flex: 0 1 auto;
@@ -69,8 +70,7 @@
   white-space: nowrap;
   text-overflow: ellipsis;
 }
-.card .top .repo::before {
-  content: '';
+.card .top .repo .psq {
   flex: none;
   width: 8px;
   height: 8px;

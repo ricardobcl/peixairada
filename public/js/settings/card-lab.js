@@ -11,6 +11,7 @@ const CARD_SIZES = ['large', 'medium', 'compact', 'line'];
 // under the pointer when left out. On this list, what the card in Settings › Chat list says of each: where it is, its name, what off means.
 const CARD_PART = {
   tab: ['.top .repo', 'The project'],
+  square: ['.top .repo .psq', 'The project’s colour'],
   branch: ['.top .chip.wtb', 'Its branch'],
   where: ['.top .chip.elsewhere', 'Running elsewhere'],
   tick: ['.top .act', '✓', 'only under the pointer'],
@@ -35,6 +36,7 @@ const CARD_PARTS = [
   'tickets',
   'agents',
   'tab',
+  'square',
   'branch',
   'where',
   'fable',
@@ -51,6 +53,16 @@ const CARD_PARTS = [
 
 const clab = { on: false, made: false };
 
+// The parts shown: prefs.cardParts, and the project's square by its own switch (prefs.cardSquare, 2026-12-17), on at
+// first, for a list saved before it came never names it and would leave it out
+const cardPartsOn = () => [
+  ...(Array.isArray(prefs.cardParts)
+    ? prefs.cardParts
+    : CARD_PARTS.filter(part => !['age', 'tick'].includes(part))
+  ).filter(part => part !== 'square'),
+  ...(prefs.cardSquare ? ['square'] : []),
+];
+
 function applyCards() {
   if (!CARD_SIZES.includes(prefs.cards)) prefs.cards = 'compact';
 
@@ -65,9 +77,7 @@ function applyCards() {
 
   // what a card shows besides its words (2026-10-21, prefs.cardParts): what is left out is hidden by CSS, the markup
   // the same, so a change redraws no card
-  const parts = Array.isArray(prefs.cardParts)
-    ? prefs.cardParts
-    : CARD_PARTS.filter(part => !['age', 'tick'].includes(part));
+  const parts = cardPartsOn();
 
   $('#sessions').dataset.hide = CARD_PARTS.filter(part => !parts.includes(part)).join(' ');
   $('#cardsEven').checked = !!prefs.cardsEven;
@@ -138,7 +148,8 @@ function setCardSwitch(key, on) {
 function flipCardPart(part) {
   const on = Array.isArray(prefs.cardParts) ? prefs.cardParts : [];
 
-  prefs.cardParts = on.includes(part) ? on.filter(other => other !== part) : [...on, part];
+  if (part === 'square') prefs.cardSquare = !prefs.cardSquare;
+  else prefs.cardParts = on.includes(part) ? on.filter(other => other !== part) : [...on, part];
   savePrefs();
   applyCards();
 }
@@ -277,7 +288,7 @@ function cardLabMake() {
 
 function cardLabDraw() {
   const box = $('#cardLab');
-  const on = Array.isArray(prefs.cardParts) ? prefs.cardParts : [];
+  const on = cardPartsOn();
 
   box.toggleAttribute('data-snipone', !!prefs.cardsSnipOne);
 

@@ -219,7 +219,7 @@ export default async function (ctx) {
       await ctx.evaluate(`(() => { const cs = (sel, pseudo) => getComputedStyle(document.querySelector(sel), pseudo);
       return { readyRg: cs('${READY_CARD} > .rg').display, readyGlyph: cs('${READY_CARD} .trow', '::before').animationName,
         workGlyph: cs('${WORKING_CARD} .trow', '::before').animationName,
-        square: [cs('${READY_CARD} .top .repo', '::before').content, cs('${READY_CARD} .top .repo', '::before').backgroundColor],
+        square: [cs('${READY_CARD} .top .repo .psq').display, cs('${READY_CARD} .top .repo .psq').backgroundColor],
         tag: [cs('${READY_CARD} .top .repo').backgroundColor, cs('${READY_CARD} .top .repo').paddingLeft], openTag: cs('${WORKING_CARD} .top .repo').backgroundColor,
         sel: cs('${WORKING_CARD}').backgroundColor, selInk: cs('${WORKING_CARD} .title').color, fill: ${token('var(--g-fill-hi)')}, ink: ${token('var(--ink)')},
         pix: cs('.gsep.lane.working > i').maskImage.startsWith('url(') }; })()`);
@@ -240,7 +240,7 @@ export default async function (ctx) {
 
     ctx.assert.deepEqual(
       [out.rows.pix, out.rows.square[0], out.rows.tag[0], out.rows.tag[1]],
-      [true, '""', 'rgba(0, 0, 0, 0)', '0px'],
+      [true, 'block', 'rgba(0, 0, 0, 0)', '0px'],
       'the lanes’ glyphs; the project a square and its name, no tab',
     );
 

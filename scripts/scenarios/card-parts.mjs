@@ -2,8 +2,9 @@
 // every part on it, and a click on a part leaves it out of every card: left out is hidden by CSS (`#sessions[data-hide]`), the cards' markup the
 // same, so a change redraws none. A part left out stays on that card, faint, to be clicked back. The age and the ✓ are off by default, and on keep
 // themselves at rest. What this checks: the defaults; the card in the pane is the one real card, its rules a copy that goes with the pane; the PR
-// matrix shown; each click hides its part on every card, no card redrawn; a stand-in of each new part hidden; same height keeps a
-// hidden move's row, and one line gives it to the word; the age and the ✓ at rest; the keyboard reaches a part; the choice outlives a reload.
+// matrix shown; each click hides its part on every card, no card redrawn; a stand-in of each new part hidden; the project's square alone, its
+// name then under the title's start; same height keeps a hidden move's row, and one line gives it to the word; the age and the ✓ at rest; the
+// keyboard reaches a part; the choice outlives a reload.
 import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -75,7 +76,7 @@ export default async function (ctx) {
 
   assert.equal(
     parts,
-    'age agents branch fable limit live move nap pin prs rounds tab tick tickets tokens unread where', // the tokens and the limit 2026-11-29
+    'age agents branch fable limit live move nap pin prs rounds square tab tick tickets tokens unread where', // the tokens and the limit 2026-11-29, the square 2026-12-17
     'every part on it',
   );
 
@@ -148,6 +149,47 @@ export default async function (ctx) {
     assert.equal(await shown(), 'none', `${part}: left out`);
     await flip(part);
   }
+
+  // the project's square alone (2026-12-17, its own switch: prefs.cardSquare): the name stays and starts where the title
+  // does, the card's node kept
+  const square = () =>
+    ctx
+      .evaluate(
+        `JSON.stringify((c => { const name = c.querySelector('.top .repo'), range = document.createRange(); range.selectNodeContents(name);
+    const text = [...range.getClientRects()].filter(r => r.width).pop();
+    return { square: getComputedStyle(name.querySelector('.psq')).display, name: getComputedStyle(name).display, at: Math.round(text.left - c.querySelector('.trow .title').getBoundingClientRect().left), node: c === window.__card }; })(document.querySelector('${card}')))`,
+      )
+      .then(JSON.parse);
+
+  const squareOn = await square();
+
+  assert.deepEqual(
+    [squareOn.square, squareOn.name, squareOn.at > 8],
+    ['block', 'flex', true],
+    'the square before the name',
+  );
+
+  await flip('square');
+  out.square = await square();
+
+  assert.deepEqual(
+    [out.square.square, out.square.name, out.square.at, out.square.node],
+    ['none', 'flex', 0, true],
+    'the square gone, the name under the title’s start, no card redrawn',
+  );
+
+  assert.match(
+    await ctx.evaluate(`document.querySelector('#cardLabSay').textContent`),
+    /Hidden: PRs, The project’s colour\./,
+    'named under the card in the pane',
+  );
+
+  await ctx.shot(
+    '2-no-square',
+    await ctx.evaluate(
+      `(r => ({ x: r.left, y: r.top, width: r.width, height: r.height }))(document.querySelector('${card}').getBoundingClientRect())`,
+    ),
+  );
 
   // same height holds a hidden move's row; one line gives the row to the word
   const moved = () =>
@@ -250,7 +292,7 @@ export default async function (ctx) {
   // a pref: the same after a reload
   const hidden = await ctx.evaluate(`document.querySelector('#sessions').dataset.hide`);
 
-  assert.equal(hidden, 'prs', 'the age and the ✓ kept, the PRs left out');
+  assert.equal(hidden, 'prs square', 'the age and the ✓ kept, the PRs and the square left out');
   await ctx.reload();
   await ctx.waitFor(`!!document.querySelector('${card}')`, { what: 'the card again' });
   assert.equal(await ctx.evaluate(`document.querySelector('#sessions').dataset.hide`), hidden, 'kept across a reload');

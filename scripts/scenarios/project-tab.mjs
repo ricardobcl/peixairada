@@ -76,7 +76,7 @@ export default async function (ctx) {
   const read = id =>
     ctx.evaluate(`(c => {
     const box = s => { const e = s ? c.querySelector(s) : c; if (!e || !e.getClientRects().length) return null; const b = e.getBoundingClientRect(), st = getComputedStyle(e); return { l: b.left, r: b.right, t: b.top, b: b.bottom, h: b.height, w: b.width, mid: (b.top + b.bottom) / 2, op: st.opacity, round: st.borderRadius }; };
-    const words = s => { const r = document.createRange(); r.selectNodeContents(c.querySelector(s)); return r.getBoundingClientRect().left; };
+    const words = s => { const e = c.querySelector(s), r = document.createRange(), square = e.querySelector('.psq'); r.selectNodeContents(e); if (square) r.setStartAfter(square); return r.getBoundingClientRect().left; };
     const squares = c.querySelectorAll('.tmx .mxs'), last = squares[squares.length - 1]?.getBoundingClientRect();
     return { card: box(), top: box('.top'), tab: box('.top .repo'), tabWords: c.querySelector('.top .repo') && words('.top .repo'), titleWords: words('.title'), title: box('.title'), trow: box('.trow'), titleRoom: parseFloat(getComputedStyle(c.querySelector('.title')).marginRight),
       act: box('.act'), pin: box('.top .ax.pin'), zz: box('.top .ax.zz'), time: box('.time'), where: box('.chip.elsewhere'), tmx: box('.tmx'), lastSquare: last ? last.right : null, ymove: box('.ymove'), trowEnd: [...c.querySelectorAll('.trow > *')].filter(e => e.getClientRects().length).pop().getBoundingClientRect().right };
