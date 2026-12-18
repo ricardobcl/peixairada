@@ -1,8 +1,8 @@
 // Merge with… (2026-10-31, round XIV's I4): two or more chats into a new one. What this checks: a card's menu opens the
 // picker with that chat taken in, ⏎ takes another in, the first row goes on; the box holds the handoff the server wrote
 // from both transcripts, the folder the first chat's; your words added to it, ⌘⏎ starts a new chat in a drawer with it
-// as its first prompt — the column on it at once —; the old chats stay as they were, each tied to the new one: the
-// cards say so, and the new chat's ··· lists where it came from.
+// as its first prompt — the column on it at once —; the old chats stay as they were, each tied to the new one (no word
+// on a card since 2026-12-18), and the new chat's ··· lists where it came from.
 export const meta = { server: true, fake: true, fixture: 'auto' };
 const sid = JSON.stringify;
 
@@ -105,13 +105,13 @@ export default async function (ctx) {
 
   await ctx.settle();
 
-  out.cards = await ctx.evaluate(
-    `Object.fromEntries([${sid(fresh)}, ${sid(plain.id)}, ${sid(twoPrs.id)}].map(id => [id.slice(0, 8), document.querySelector('#slist > .card[data-id="' + id + '"] .chip.lnk')?.textContent || null]))`,
+  out.ties = await ctx.evaluate(
+    `Object.fromEntries([${sid(fresh)}, ${sid(plain.id)}, ${sid(twoPrs.id)}].map(id => [id.slice(0, 8), (window.peix.session(id).links || []).map(link => link.k + ':' + link.dir).join(' ')]))`,
   );
 
-  ctx.assert.equal(out.cards[fresh.slice(0, 8)], 'merge of 2', JSON.stringify(out.cards));
-  ctx.assert.equal(out.cards[plain.id.slice(0, 8)], 'merged');
-  ctx.assert.equal(out.cards[twoPrs.id.slice(0, 8)], 'merged');
+  ctx.assert.equal(out.ties[fresh.slice(0, 8)], 'merge:in merge:in', JSON.stringify(out.ties));
+  ctx.assert.equal(out.ties[plain.id.slice(0, 8)], 'merge:out');
+  ctx.assert.equal(out.ties[twoPrs.id.slice(0, 8)], 'merge:out');
 
   await ctx.waitFor(`[${sid(plain.id)}, ${sid(twoPrs.id)}].every(id => window.peix.session(id)?.forGood)`, {
     what: 'the old chats done for good, as the server says',

@@ -60,7 +60,7 @@ function peerMark(session) {
 
   const who = peerWho(peer.id, peer.name);
 
-  return `<span class="chip peerin"${peer.id ? ` data-sid="${esc(peer.id)}"` : ''} title="${esc(`${peer.queued ? 'A message waiting for this chat, from' : 'A message came from'} ${who}${peer.mode ? ` (${peer.mode})` : ''}${peer.id ? ' — click: open that chat' : ''}`)}"><span class="vh">, a message </span><span aria-hidden="true">←</span><span class="pn">from ${esc(who)}</span>${peer.queued ? '<span class="vh">, queued</span>' : ''}</span>`;
+  return `<span class="chip peerin"${peer.id ? ` data-sid="${esc(peer.id)}"` : ''} title="${esc(`${peer.queued ? 'A message waiting for this chat, from' : 'A message came from'} ${who}${peer.mode ? ` (${peer.mode})` : ''}${peer.id ? ' — click: open that chat' : ''}`)}"><span class="vh">, a message </span><span aria-hidden="true">←</span><span class="pfrom">from ${esc(who)}</span>${peer.queued ? '<span class="vh">, queued</span>' : ''}</span>`;
 }
 
 /** The card's PR chips, last in its top row — the F's place, the F left of them (2026-09-28) —: every PR the chat

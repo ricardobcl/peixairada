@@ -2,7 +2,8 @@
 // every part on it, and a click on a part leaves it out of every card: left out is hidden by CSS (`#sessions[data-hide]`), the cards' markup the
 // same, so a change redraws none. A part left out stays on that card, faint, to be clicked back. The age and the ✓ are off by default, and on keep
 // themselves at rest. What this checks: the defaults; the card in the pane is the one real card, its rules a copy that goes with the pane; the PR
-// matrix shown; each click hides its part on every card, no card redrawn; a stand-in of each new part hidden; the project's square alone, its
+// matrix shown; each click hides its part on every card, no card redrawn; a stand-in of each new part hidden (every label
+// beside the name one since 2026-12-18); the project's square alone, its
 // name then under the title's start; same height keeps a hidden move's row, and one line gives it to the word; the age and the ✓ at rest; the
 // keyboard reaches a part; the choice outlives a reload.
 import { writeFileSync } from 'node:fs';
@@ -65,7 +66,8 @@ export default async function (ctx) {
 
   await ctx.evaluate(`window.__card = document.querySelector('${card}')`);
 
-  // by default all but the age and the ✓ at rest (the pin and the snooze's mark on, 2026-11-25);
+  // by default all but the age and the ✓ at rest (the pin and the snooze's mark on, 2026-11-25), the parts that came
+  // after a saved list too, which never names them (the square, the labels beside the name: CARD_PARTS_LATE);
   // the card in the pane has every part, and its rules are a copy that goes with the pane
   out.on = await look();
   assert.deepEqual(out.on, { hide: 'age tick', prs: true, node: true }, 'everything shown by default');
@@ -76,7 +78,7 @@ export default async function (ctx) {
 
   assert.equal(
     parts,
-    'age agents branch fable limit live move nap pin prs rounds square tab tick tickets tokens unread where', // the tokens and the limit 2026-11-29, the square 2026-12-17
+    'age agent agents branch fable launcher limit live message move mute nap pin prs rounds square tab tick tickets tokens unread where', // the tokens and the limit 2026-11-29, the square 2026-12-17, the labels beside the name 2026-12-18
     'every part on it',
   );
 
@@ -131,6 +133,10 @@ export default async function (ctx) {
     rounds: ['', 'div', 'prpips'],
     tab: ['.top', 'span', 'repo'],
     branch: ['.top', 'span', 'chip wtb'],
+    launcher: ['.top', 'span', 'chip env'],
+    agent: ['.top', 'span', 'chip runas'],
+    mute: ['.top', 'button', 'chip cmute'],
+    message: ['.top', 'span', 'chip peerin'],
     where: ['.top', 'span', 'chip elsewhere'],
     fable: ['.trow', 'span', 'fable'],
     unread: ['.trow', 'span', 'badge'],

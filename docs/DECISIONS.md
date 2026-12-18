@@ -25,12 +25,12 @@ the repo.
   `TaskCreate`/`TaskUpdate` are not read. A server stopped inside a tick's hold leaves that claude running under a done
   chat.
 - (2026-12-12) Home's rows have no keys. `docs/shots/home-dark.webp` is the old home.
-- (2026-12-13) Agents: which file Claude Code takes when two in one folder share a name, and whether a custom agent
-  named as a built-in (`Explore`) replaces it, are undocumented and untried here; the page says so rather than guess.
-  `npm run perf` does not open Skills, so the Agents tab's cost is unmeasured; nor was it looked at in the app.
+- (2026-12-13) Agents: which of two same-named files in a folder Claude Code takes, and whether a custom agent named as
+  a built-in (`Explore`) replaces it, are undocumented and untried; the page says so. The Agents tab's cost is
+  unmeasured (`npm run perf` doesn't open Skills), and it wasn't looked at in the app.
 - (2026-12-12) Skills: whether a running chat takes a `skillOverrides` change without a restart is untested; a plugin
   installed through Claude's Bash may want `-y`. The skill editor's typing in WebKit (an input method, dictation) is
-  untested; only the two layers' fit was checked there.
+  untested; only its layers' fit was checked.
 - (2026-12-12) Graphite, the board's tooltip box and Skills were not looked at in the app, nor by `npm run
   perf`. A disabled button keeps the system's tooltip (it gets no pointer events).
 
@@ -95,18 +95,18 @@ the repo.
 
 - (2026-12-14) A fish per chat in the status bar's lane (a trial): it repeated the list, Home's boats and Space.
 - (2026-12-14) Dependency tide (a loop opening a draft PR of safe bumps every Monday): Dependabot and Renovate do it,
-  and it is the one recipe that pushes on its own. Cloud routines (`/schedule`) on the board: later, read-only, if
+  and it alone would push on its own. Cloud routines (`/schedule`) on the board: later, read-only, if
   ever they can be read without touching `~/.claude`.
 - (2026-12-14) Scenarios several at a time by default: `-j 3` took 7.4 min against 24, but on a busy Mac a scenario
   waiting on the machine fails on the clock. Opt-in; CI's four shards run one at a time each.
 - (2026-12-13) Themes beside Graphite: the families (Tokyo Night to Flashbang), the board's own palette, the theme grid,
-  your own themes and edits of the board's, and a theme's title bar in the app. Riso (2026-10-09; its study in
-  `docs/studies/`) is not built either.
+  your own themes and edits of the board's, and a theme's title bar in the app. Riso (2026-10-09, `docs/studies/`)
+  neither.
 - (2026-12-12) The overview (⌥⌘A): taken out. Home says what wants you and Space shows every chat; ⌥⌘A is Skills.
 - (2026-12-12) A chip on the card and a count on the status bar for what runs behind the turn: the card's light says it.
 - (2026-12-12) An inbox filter, and home's facts (version, counts, plan, Mac, theme): home is the inbox, and the status
   bar and About have the facts.
-- (2026-12-12) Asking before leaving an unsaved skill edit: it is kept as a draft in this browser instead.
+- (2026-12-12) Asking before leaving an unsaved skill edit: it is kept as a draft in this browser.
 - (2026-12-12) CodeMirror 6 or Monaco for the skill editor: one needs a bundler, the other is several MB.
 - (2026-12-11) A game on the board (Zé, and his walk along All caught up): taken out to keep the board simple.
 - (2026-12-07) A per-chat toggle for merged PRs: only chats that pile PRs up need it. Unlinking merged PRs: a
@@ -128,9 +128,9 @@ the repo.
 - (2026-11-27) `--setting-sources project` for the Slack reader: it drops the user's MCP servers and maybe the Slack
   connector; named servers are denied instead.
 - (2026-11-27) `make update` pulling by itself: it would take a tip nobody signed.
-- (2026-11-25) ES modules or a build step for the page: a rewrite (imports per part, setters for shared `let`s, about
-  100 requests). Measured again on 2026-12-07: ~2 700 imports, 98 of 101 parts in one cycle, ~440 reads at load time
-  that module order could break. Still not worth it; the page's script is type-checked whole instead.
+- (2026-11-25) ES modules or a build step for the page: a rewrite (imports per part, setters for shared `let`s; on
+  2026-12-07 ~2 700 imports, 98 of 101 parts in one cycle, ~440 load-time reads module order could break). The page's
+  script is type-checked whole instead.
 - (2026-11-25) Write access to the chat repo for every member: anyone could delete others' words; pictures go to a
   private files repo.
 - (2026-11-25) Auto-tiling: direction from the chat's split switch (every cut went one way); tidy as a spiral; an 80×15
@@ -249,13 +249,15 @@ the repo.
 
 ## Standing decisions
 
+- (2026-12-18) Beside a card's project, words with no box, each a card part: a launcher's first word, a worktree's
+  mark, the agent, a mute, a message. A tie to another chat has no word on the card (its menu, ···, rows).
 - (2026-12-18) A card draws four PR squares at most, then +N, and numbers only a lone PR its line doesn't name. A
   merged or closed PR leaves them a day after GitHub's last update (2026-12-07); a chat keeps its newest.
 - (2026-12-17) A new reply marks the card's edge, never its glyph: a pip on the pie was too small to read.
 - (2026-12-16) Pinned is a filter, never a section of the list: one order for the list, its lanes'. A pinned chat leads
-  its lane, the pinned in your order (2026-12-17), its pin filled over its glyph at rest, no line under the run (a hairline, tried: the pins say it); the list bar's pin and count, ⌥⌘U and + Filter's *Pinned only* show the
-  pinned alone, in your order, and only filter (nothing held). Picked over the section under the live lanes, whose
-  cards moved twice a turn. Its head reads as a lane's, its rows show no number.
+  its lane in your order (2026-12-17), its pin filled over its glyph, no line under the run (tried); the list bar's pin,
+  ⌥⌘U and + Filter's *Pinned only* show the pinned alone, in your order, holding nothing. Picked over a section under
+  the live lanes, whose cards moved twice a turn. Its head reads as a lane's, its rows show no number.
 - (2026-12-16) The rail's fish is Home, not About, and has no dot.
 - (2026-12-15) Home's sea is the hour's at the time zone's city: dawn, day, dusk or night (the real moon, boats and
   buoys lit). It changes only as home comes back, never in view. No switch.

@@ -12,7 +12,11 @@ const CARD_SIZES = ['large', 'medium', 'compact', 'line'];
 const CARD_PART = {
   tab: ['.top .repo', 'The project'],
   square: ['.top .repo .psq', 'The project’s colour'],
-  branch: ['.top .chip.wtb', 'Its branch'],
+  branch: ['.top .chip.wtb', 'Its worktree'],
+  launcher: ['.top .chip.env', 'The launcher it was started with'],
+  agent: ['.top .chip.runas', 'The agent it runs as'],
+  mute: ['.top .chip.cmute', 'Muted'],
+  message: ['.top .chip.peerin', 'A message from another chat'],
   where: ['.top .chip.elsewhere', 'Running elsewhere'],
   tick: ['.top .act', '✓', 'only under the pointer'],
   tickets: ['.top .ttks', 'Tickets'],
@@ -28,7 +32,8 @@ const CARD_PART = {
   nap: ['.top .ax.zz', 'The snooze'],
   tokens: ['.trow .otk', 'Tokens this week, in + out'],
   limit: ['.state.stopped.limit', 'A plan limit, and when it is back'],
-}; // 2026-11-24, round XXX's A5 and S5: on since 2026-11-25, under the pointer as the ✓; the tokens and the limit 2026-11-29
+}; // 2026-11-24, round XXX's A5 and S5: on since 2026-11-25, under the pointer as the ✓; the tokens and the limit 2026-11-29;
+// the launcher, the agent, the mute and a message 2026-12-18 (Card labels, trimmed), every label beside the name a part
 
 const CARD_PARTS = [
   'prs',
@@ -38,6 +43,10 @@ const CARD_PARTS = [
   'tab',
   'square',
   'branch',
+  'launcher',
+  'agent',
+  'mute',
+  'message',
   'where',
   'fable',
   'unread',
@@ -53,14 +62,18 @@ const CARD_PARTS = [
 
 const clab = { on: false, made: false };
 
-// The parts shown: prefs.cardParts, and the project's square by its own switch (prefs.cardSquare, 2026-12-17), on at
-// first, for a list saved before it came never names it and would leave it out
+// The parts shown: prefs.cardParts, and those that came after it was first saved by their own pref, on at first, for a
+// list saved before one came never names it and would leave it out: the project's square (prefs.cardSquare,
+// 2026-12-17), and since 2026-12-18 the labels beside the name, unless prefs.cardPartsOff names them
+const CARD_PARTS_LATE = ['square', 'launcher', 'agent', 'mute', 'message'];
+
 const cardPartsOn = () => [
   ...(Array.isArray(prefs.cardParts)
     ? prefs.cardParts
     : CARD_PARTS.filter(part => !['age', 'tick'].includes(part))
-  ).filter(part => part !== 'square'),
+  ).filter(part => !CARD_PARTS_LATE.includes(part)),
   ...(prefs.cardSquare ? ['square'] : []),
+  ...CARD_PARTS_LATE.filter(part => part !== 'square' && !prefs.cardPartsOff.includes(part)),
 ];
 
 function applyCards() {
@@ -148,8 +161,12 @@ function setCardSwitch(key, on) {
 function flipCardPart(part) {
   const on = Array.isArray(prefs.cardParts) ? prefs.cardParts : [];
 
+  const off = prefs.cardPartsOff;
+
   if (part === 'square') prefs.cardSquare = !prefs.cardSquare;
-  else prefs.cardParts = on.includes(part) ? on.filter(other => other !== part) : [...on, part];
+  else if (CARD_PARTS_LATE.includes(part)) {
+    prefs.cardPartsOff = off.includes(part) ? off.filter(other => other !== part) : [...off, part];
+  } else prefs.cardParts = on.includes(part) ? on.filter(other => other !== part) : [...on, part];
   savePrefs();
   applyCards();
 }
@@ -245,6 +262,10 @@ function cardLabMake() {
     lastReply: 'The last word, as much of it as the size lets through',
     lastReplyAt: at,
     worktree: { name: 'branch', branch: 'branch' },
+    env: 'prod',
+    agent: 'agent',
+    muted: true,
+    peerIn: { name: 'a chat', at, queued: true },
     tasks: [{ kind: 'monitor', what: 'what it watches' }],
     tickets: [{ key: 'KEY-1', cat: 'doing', url: 'https://example.invalid/' }],
     prs: [pr(1, 'why it is your move'), pr(2, 'and this one')],

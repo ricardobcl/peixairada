@@ -840,23 +840,6 @@ dialog textarea {
   color: var(--accent);
   font-weight: 700;
 }
-/* the chats a link ties this one to (2026-10-31): merged, folded, branched — a word beside its project, as a worktree's */
-.card .top .chip.lnk {
-  display: inline-flex;
-  align-items: center;
-  gap: 3px;
-  flex: none;
-  color: var(--muted);
-  background: none;
-  padding-left: 0;
-  font-weight: 600;
-}
-.card .top .chip.lnk .ic {
-  width: 10px;
-  height: 10px;
-  fill: currentColor;
-  flex: none;
-}
 
 /* A count that rolls (rollIn, 2026-10-11): while it rolls, each digit a window one line tall onto a strip of 0–9 —
      a transform on the spring; plain text again once it has landed. */

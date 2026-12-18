@@ -1,7 +1,8 @@
 // A chat twice (2026-11-04), as the list and the column say it. What /bg leaves — the chat ended, a `continued-in` line in its
 // transcript, a new id in a process of kind bg with nothing but a title in its file — and a copy of another chat under a new id
-// with the same uuids. What is checked: the first chat ticked done, each card's word for the tie; opened, it says where it went on,
-// and that is its first button; the second has Attach; and a copy wears `branch`, its chat `1 branch`.
+// with the same uuids. What is checked: the first chat ticked done, the two tied (a row under the first's card, no word on
+// either since 2026-12-18); opened, it says where it went on, and that is its first button; the second has Attach; and a
+// copy tied to its chat as its branch.
 import { execFileSync, spawn } from 'node:child_process';
 import { appendFileSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -77,13 +78,13 @@ export default async function (ctx) {
 
     out.cards = await ctx
       .evaluate(
-        `JSON.stringify([${sid(chat.id)}, ${sid(to)}].map(id => { const c = document.querySelector('#slist > .card[data-id="' + id + '"]'); return { title: c.querySelector('.title').textContent, chip: c.querySelector('.chip.lnk')?.textContent, done: c.classList.contains('done') }; }))`,
+        `JSON.stringify([${sid(chat.id)}, ${sid(to)}].map(id => { const c = document.querySelector('#slist > .card[data-id="' + id + '"]'); return { title: c.querySelector('.title').textContent, ties: (window.peix.session(id).links || []).map(link => link.k + ':' + link.dir).join(' '), row: c.querySelector('.gsub .gsr')?.dataset.chat || null, done: c.classList.contains('done') }; }))`,
       )
       .then(JSON.parse);
 
     ctx.assert.deepEqual(out.cards, [
-      { title: 'Plain chat', chip: 'went on', done: true },
-      { title: 'Plain chat', chip: 'went on from a chat', done: false },
+      { title: 'Plain chat', ties: 'continued:out', row: to, done: true },
+      { title: 'Plain chat', ties: 'continued:in', row: null, done: false },
     ]);
 
     await ctx.shot('1-cards');
@@ -143,15 +144,16 @@ export default async function (ctx) {
       .join(''),
   );
 
+  const ties = id => `(window.peix.session(${sid(id)})?.links || []).map(link => link.k + ':' + link.dir).join(' ')`;
+
   await ctx.waitFor(
-    `document.querySelector('#slist > .card[data-id=${sid(copy)}] .chip.lnk')?.textContent === 'branch'`,
-    { what: 'the copy wearing its word' },
+    `!!document.querySelector('#slist > .card[data-id=${sid(copy)}]') && ${ties(copy)} === 'branch:in'`,
+    {
+      what: 'the copy, tied as a branch',
+    },
   );
 
-  ctx.assert.equal(
-    await ctx.evaluate(`document.querySelector('#slist > .card[data-id=${sid(other.id)}] .chip.lnk')?.textContent`),
-    '1 branch',
-  );
+  ctx.assert.equal(await ctx.evaluate(ties(other.id)), 'branch:out');
 
   return out;
 }

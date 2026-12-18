@@ -159,10 +159,10 @@ export default async function (ctx) {
     out.cards,
     [
       ['read the Taskfile', null],
-      ['replay a batch', 'sandbox-workload'],
-      ['ledger sweep', 'production-workload'],
+      ['replay a batch', 'sandbox'],
+      ['ledger sweep', 'production'],
     ],
-    'each launcher-started card says its environment, the bare one nothing',
+    'each launcher-started card says its environment by its first word, the bare one nothing',
   );
 
   // The other environment lists the other chat, and nothing of the bare one.

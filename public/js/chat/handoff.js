@@ -65,9 +65,10 @@ function talkRows(session) {
 }
 
 // ---- merged, folded, branched: the chats tied to one, by your hand (2026-10-31) -----------------------------------
-// The server keeps the ties (its `links`, from the merge's, the fold's or the branch's own route); a card says it has
-// some by a word beside its project — `branch`, `merged`, `merge of 2` — its tooltip saying with which; the header's ···
-// and the card's right-click menu list them, each a row that opens its chat.
+// The server keeps the ties (its `links`, from the merge's, the fold's or the branch's own route); the header's ··· and
+// the card's right-click menu list them, each a row that opens its chat, and a card's branches and where it went on are
+// rows under it (card-subs.js). A card said it had some by a word beside its project until 2026-12-18 — `branch`,
+// `merged`, `3 folded in` —, each tie said at both ends, a branch twice at one.
 /** A tie in words: what it is, and the chat at its other end — “Merged into ‘Queue for invoice webhooks’”. */
 function linkSay(link) {
   const say = {
@@ -82,28 +83,6 @@ function linkSay(link) {
   }[`${link.k}:${link.dir}`];
 
   return `${say} “${state.sessions.get(link.id)?.title || 'a chat no longer on the board'}”`;
-}
-
-function linkChip(session) {
-  const ls = session.links || [];
-
-  if (!ls.length) return '';
-  const countOf = kind => ls.filter(link => `${link.k}:${link.dir}` === kind).length;
-
-  const words = /** @type {[string, (count: number) => string][]} */ ([
-    ['branch:in', () => 'branch'],
-    ['branch:out', count => `${count} branch${count > 1 ? 'es' : ''}`],
-    ['merge:in', count => `merge of ${count}`],
-    ['merge:out', () => 'merged'],
-    ['fold:in', count => `${count} folded in`],
-    ['fold:out', () => 'folded'],
-    ['continued:in', () => 'went on from a chat'],
-    ['continued:out', () => 'went on'],
-  ])
-    .filter(([kind]) => countOf(kind))
-    .map(([kind, say]) => say(countOf(kind)));
-
-  return `<span class="chip lnk" title="${esc(ls.map(linkSay).join('\n'))}">${ls.some(link => link.k === 'branch' || link.k === 'continued') ? ICON.branch : ICON.prMerged}${esc(words.slice(0, 2).join(' · '))}</span>`;
 }
 
 function linkMenuHtml(session) {

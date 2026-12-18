@@ -1,8 +1,8 @@
 // Branch from here (2026-10-31, round XIV's I6): a copy of a chat in a drawer of its own. What this checks: the header's
 // ··· and a card's menu have it; Branch opens the column on the copy — a new id, its drawer attached, the fake started
-// as `--resume <id> --fork-session --session-id <new>` —, the chat it copied not resumed nor written to; the copy's card
-// says *branch* and the first one's *1 branch*, each ··· naming the other; a word typed in the copy is its own; one closed
-// before a word leaves no card and no word on the first, and the column goes back to it.
+// as `--resume <id> --fork-session --session-id <new>` —, the chat it copied not resumed nor written to; the two tied both
+// ways, the copy a row under the first one's card, each ··· naming the other; a word typed in the copy is its own; one
+// closed before a word leaves no card and no row or tie on the first, and the column goes back to it.
 export const meta = { server: true, fake: true, fixture: 'auto' };
 const sid = JSON.stringify;
 
@@ -62,14 +62,23 @@ export default async function (ctx) {
 
   ctx.assert.deepEqual(out.orig, { alive: false, terminal: null }, 'the chat it copied is not resumed');
 
-  // ---- tied both ways: the cards, each ··· ----
+  // ---- tied both ways: the chats, the row under the card it copied, each ··· (no word on a card since 2026-12-18) ----
   await ctx.settle();
 
-  out.chips = await ctx.evaluate(
-    `[${sid(copy)}, ${sid(plain.id)}].map(id => document.querySelector('#slist > .card[data-id="' + id + '"] .chip.lnk')?.textContent || null)`,
+  out.ties = await ctx.evaluate(
+    `[${sid(copy)}, ${sid(plain.id)}].map(id => (window.peix.session(id).links || []).map(link => link.k + ':' + link.dir).join(' '))`,
   );
 
-  ctx.assert.deepEqual(out.chips, ['branch', '1 branch']);
+  ctx.assert.deepEqual(out.ties, ['branch:in', 'branch:out']);
+
+  ctx.assert.equal(
+    await ctx.evaluate(
+      `document.querySelector('#slist > .card[data-id=${sid(plain.id)}] .gsub .gsr')?.dataset.chat || null`,
+    ),
+    copy,
+    'the copy a row under the card it copied',
+  );
+
   await ctx.evaluate(`document.querySelector('#moreBtn').click()`);
   out.copyMenu = await ctx.evaluate(`[...document.querySelectorAll('#hmenu [data-lnk]')].map(b => b.textContent)`);
   ctx.assert.deepEqual(out.copyMenu, ['Branched from “Plain chat”']);
@@ -135,11 +144,16 @@ export default async function (ctx) {
 
   out.gone = await ctx
     .evaluate(
-      `JSON.stringify({ card: !!document.querySelector('#slist > .card[data-id=${sid(empty)}]'), chip: document.querySelector('#slist > .card[data-id=${sid(twoPrs.id)}] .chip.lnk')?.textContent ?? null })`,
+      `JSON.stringify({ card: !!document.querySelector('#slist > .card[data-id=${sid(empty)}]'), row: !!document.querySelector('#slist > .card[data-id=${sid(twoPrs.id)}] .gsr'), ties: (window.peix.session(${sid(twoPrs.id)}).links || []).length })`,
     )
     .then(JSON.parse);
 
-  ctx.assert.deepEqual(out.gone, { card: false, chip: null }, 'no card of it, and no word of it on the other');
+  ctx.assert.deepEqual(
+    out.gone,
+    { card: false, row: false, ties: 0 },
+    'no card of it, and no row or tie of it on the other',
+  );
+
   await ctx.evaluate(`history.replaceState(null, '', '#${empty}')`);
   await ctx.reload();
 

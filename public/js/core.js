@@ -232,6 +232,7 @@ const prefs = {
     'limit',
   ], // every part but the age and the ✓, which come under the pointer
   cardSquare: true, // the project's square on a card (2026-12-17), a part of its own switch: a cardParts saved before never names it
+  cardPartsOff: [], // the labels beside the name left out (2026-12-18): the launcher, the agent, the mute, a message (CARD_PARTS_LATE)
   prsHeight: null,
   colors: null, // the setup's accent and ground as last heard (2026-12-13): a reload's first paint wears them
   skinFollow: true,
@@ -271,6 +272,7 @@ const prefsGone = Object.keys(prefs).filter(key => !PREF_KEYS.has(key));
 
 for (const key of prefsGone) delete prefs[key];
 if (!Array.isArray(prefs.lanesShut)) prefs.lanesShut = ['done', 'idle', 'snoozed'];
+if (!Array.isArray(prefs.cardPartsOff)) prefs.cardPartsOff = [];
 if (typeof prefs.listFilter !== 'string') prefs.listFilter = null; // a key is held against FILTERS when read (listFilter, 2026-12-12)
 
 // The drawers on the GPU by default (2026-12-13): on once on a board saved before; what is picked after stays

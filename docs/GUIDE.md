@@ -156,14 +156,15 @@ setup file, and how the pictures are made.
   with no Claude running resumes in a drawer with them); ⌥⌘L's *Send to a chat…* picks one. A chat running in iTerm or
   VS Code is out of reach, and says so. *Merge with…* takes two or more chats into a new one: the board writes where
   each stands — Claude Code's own recap where it has one —, you read and change it, pick the folder, and Start opens
-  the new chat with it as its first prompt; the old ones are then done for good, each marked *merged* (one at work stays
+  the new chat with it as its first prompt; the old ones are then done for good, each tied to it (one at work stays
   as it is). *Fold into…* types one chat's
   handoff into another's Claude — not sent, for you to read and send — and ticks the first one done for good, so a move on
   its PRs, which go on in the other, never brings it back; or drag its card
   onto the other: the chat it would go into lights, Esc puts it back, and letting go asks before anything happens. *Branch from
   here* (a card's menu, or the chat's ···) opens a copy of the chat in a drawer of its own, to try another way while
-  the first goes on as it was. A copy Claude Code made itself (`/branch`, `/fork`) wears the same *branch* word, and one `/bg` sent off says *went on*:
-  the chat it left is ticked done, and its bar opens where it went.
+  the first goes on as it was. A copy Claude Code made itself (`/branch`, `/fork`) is tied the same way, and one `/bg` sent off goes on:
+  the chat it left is ticked done, and its bar opens where it went. A card says no word of its ties: its right-click
+  menu and the chat's ··· list them, each opening its chat, and a card's branches are rows under it.
 
 <table>
   <tr>
@@ -200,7 +201,9 @@ GitHub and VS Code open in the chat in the Mac app; in a browser they open in a 
 open on a tab of the chat and every other page in your browser, a link out of a page to another site too; Settings ›
 General › Links keeps more sites in the board (an address's start each, like `github.com/acme` or `localhost:3000`), or
 every page. Any part of a card can be left out, or the age and the ✓ kept at rest: Settings › Chat list holds a card with every part on it,
-and a click on one flips it. The PR list under the header is as tall as you drag its foot.
+and a click on one flips it. The words beside the project are parts too: the launcher a chat was started with, by its
+first word (`production` for `task production-workload`, whole in its tooltip), a worktree's mark (its branch in the
+tooltip), the agent it runs as, *muted* and a message from another chat. The PR list under the header is as tall as you drag its foot.
 
 <p align="center"><img width="420" src="shots/changes-dark.webp" alt="The chat's changes beside Claude: the uncommitted diff of the file it edited, Commit… and Push above it"><br><sub>⌥⌘D — the diff of what Claude just did, the list hidden for the room (⌥⌘B)</sub></p>
 

@@ -1,7 +1,7 @@
 // Chats in worktrees (2026-10-13). A chat in a checkout of acme/widgets names PR #14, whose branch is checked out
 // nowhere; another chat is in another folder. What this checks: the PR row's Chat ▾ makes a worktree inside the repo for
-// the branch and starts a chat there (the fake claude); that chat is the repo's — its card says widgets and wears the
-// branch, the project pickers list widgets once and never the worktree, the header's folder narrows the list to both
+// the branch and starts a chat there (the fake claude); that chat is the repo's — its card says widgets and wears a
+// worktree's mark, the branch in its tooltip, the project pickers list widgets once and never the worktree, the header's folder narrows the list to both
 // widgets chats; the launcher's PR row has Chat too; and ⌥⌘N's chats step gives ＋ a switch — this folder or a new
 // worktree (←→, a click) — whose row says what the branch typed would do, in red where it would share a tree; a new
 // name asks what it starts from (2026-10-28: origin's main selected, typing filters, ← back to the name) and ⏎ makes a
@@ -174,17 +174,28 @@ export default async function (ctx) {
   const card = `[...document.querySelectorAll('#slist > .card')].find(c => window.peix.session(c.dataset.id)?.cwd?.includes('/.claude/worktrees/feat-tax-rounding'))`;
 
   await ctx.waitFor(`${card}?.querySelector('.chip.wtb')`, {
-    what: 'the new chat’s card, with its branch',
+    what: 'the new chat’s card, with its worktree’s mark',
     timeout: 20000,
   });
 
   out.card = await ctx
     .evaluate(
-      `JSON.stringify((c => ({ repo: c.querySelector('.repo')?.textContent || null, chip: c.querySelector('.chip.wtb').textContent, project: window.peix.session(c.dataset.id).project }))(${card}))`,
+      `JSON.stringify((c => { const chip = c.querySelector('.chip.wtb'); return { repo: c.querySelector('.repo')?.textContent || null, chip: chip.textContent, tip: chip.title, wide: Math.round(chip.getBoundingClientRect().width), project: window.peix.session(c.dataset.id).project }; })(${card}))`,
     )
     .then(JSON.parse);
 
-  ctx.assert.deepEqual([out.card.chip, out.card.project], ['feat/tax-rounding', 'widgets'], JSON.stringify(out.card));
+  // the worktree's mark alone (2026-12-18): the branch said to a reader and in the tooltip
+  ctx.assert.deepEqual(
+    [out.card.chip, out.card.tip, out.card.wide <= 14, out.card.project],
+    [
+      'in a worktree, on feat/tax-rounding',
+      'in the worktree feat-tax-rounding of widgets, on feat/tax-rounding',
+      true,
+      'widgets',
+    ],
+    JSON.stringify(out.card),
+  );
+
   await ctx.settle();
   await ctx.shot('1-worktree-chat');
 

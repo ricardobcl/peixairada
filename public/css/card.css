@@ -363,29 +363,33 @@
     opacity: 0;
   }
 }
-/* A chip on a row (Graphite's): a hairline, no tint of its own — a PR's or a ticket's square says its state. The
-     environment a chat was started in (`task production-workload`…, 2026-09-21), its branch in a worktree, the agent it
-     runs as, a mute: words beside the project's name. */
+/* A chip on a row (Graphite's): a hairline, no tint of its own — a PR's or a ticket's square says its state. */
 .card .chip:not(.agents) {
   background: none;
   box-shadow: inset 0 0 0 1px var(--g-edge);
   color: var(--muted);
 }
-.card .top .chip.env {
-  padding-left: 0;
-  font-weight: 600;
-}
-/* a chat in a worktree of its project's repo (2026-10-13): its branch, beside the project's name */
-.card .top .chip.wtb {
+/* The labels beside the project's name (2026-12-18, card.js's launcherWord): the launcher a chat was started with
+     (`task production-workload`, 2026-09-21) by its first word, a worktree by its mark (2026-10-13), the agent it runs
+     as (2026-11-06, round XXVIII) and a mute (2026-11-02, a click unmutes). Words on the name's line, no box: a dot
+     before each that follows the name or another label. */
+.card .top .chip:is(.env, .wtb, .runas, .cmute) {
   display: inline-flex;
   align-items: center;
   gap: 3px;
-  min-width: 0;
-  max-width: 45%;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  padding-left: 0;
+  flex: none;
+  padding: 0;
+  font-weight: 500;
+  box-shadow: none;
+}
+.card .top :is(.repo, .chip:is(.env, .wtb, .runas, .cmute)) ~ .chip:is(.env, .runas, .cmute)::before {
+  content: '·';
+  margin-right: 2px; /* and the gap's 3px: the study's 5 */
+  color: var(--muted);
   font-weight: 600;
+}
+#sessions[data-hide~='tab'] .card .top .repo + .chip::before {
+  content: none;
 }
 .card .top .chip.wtb .ic {
   width: 10px;
@@ -393,32 +397,20 @@
   fill: currentColor;
   flex: none;
 }
-/* the agent it runs as (2026-11-06, round XXVIII): @name and its dot, after the project, as quiet as the branch */
-.card .top .chip.runas {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
+.card .top .chip:is(.runas, .env) {
+  flex: 0 1 auto;
   min-width: 0;
   max-width: 40%;
   overflow: hidden;
   text-overflow: ellipsis;
-  padding-left: 0;
-  font-weight: 600;
 }
 .card .top .chip.runas .asdot {
   width: 6px;
   height: 6px;
 }
-/* a chat muted (2026-11-02, muteChip): the word on the top row, whatever the card's size; a click unmutes */
 .card .top .chip.cmute {
-  display: inline-flex;
-  align-items: center;
-  gap: 3px;
-  flex: none;
   max-width: none;
-  padding: 0 5px 0 3px;
   font-family: inherit;
-  font-weight: 600;
   cursor: pointer;
 }
 .card .top .chip.cmute .ic {
