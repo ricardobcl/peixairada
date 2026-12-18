@@ -84,6 +84,7 @@ export default async function (ctx) {
           const gh = document.querySelector('#prGone');
           return {
             card: nums(card?.querySelectorAll('.tmx .mxs') || []),
+            more: card?.querySelector('.tmx .mxmore')?.firstChild.textContent ?? null,
             head: head ? nums(head.querySelectorAll(':scope > .tmx .mxs[data-url]')) : null,
             rows: nums(document.querySelectorAll('#prScroll > .prline .prrow')),
             gone: nums(document.querySelectorAll('#prGoneRows .prrow')),
@@ -196,7 +197,12 @@ export default async function (ctx) {
   await pick('never');
   await ctx.waitFor(`document.querySelectorAll('#shead > .tmx .mxs[data-url]').length === 6`, { what: 'six squares' });
   out.never = await look(reviews.id);
-  assert.deepEqual([out.never.card.length, out.never.rows.length, out.never.fold], [6, 6, null], 'kept: every one');
+
+  assert.deepEqual(
+    [out.never.card.length, out.never.more, out.never.rows.length, out.never.fold],
+    [4, '+2', 6, null],
+    'kept: every one, four squares on the card and the rest counted',
+  );
 
   out.say = await ctx.evaluate(`document.querySelector('#prsSettleSay').textContent`);
   assert.match(out.say, /keeps its square/, 'the pick says what it does');

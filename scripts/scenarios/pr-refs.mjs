@@ -2,8 +2,9 @@
 // root (ORG_DIR, its org acme), beside one of acme/lib. The prompt asks about `#12`, with `#404` (no PR there), `#5`
 // (merged in 2015: a review's numbered point) and, in code, `#13`; the reply names `lib#7` and `other/thing#3`, and a
 // second one `lib #8 and #9` — two new to the chat at a time: three in one reply of Claude's are a listing
-// (2026-12-14). What this checks: the card's stack and the header's rows hold exactly what GitHub found and the chat
-// meant — app#12, lib#7, lib#8 (old, but named with its repo), lib#9, thing#3 —, each in its state's colour, and the
+// (2026-12-14). What this checks: the chat's PRs (four squares on the card, the fifth counted) and the header's rows
+// hold exactly what GitHub found and the chat meant — app#12, lib#7, lib#8 (old, but named with its repo), lib#9,
+// thing#3 —, each in its state, and the
 // card is titled by the open #12, the one PR of its own; a `#20` said live comes onto the card once GitHub answers.
 import { appendFileSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -69,10 +70,18 @@ export default async function (ctx) {
 
   const card = `document.querySelector('#slist > .card[data-id="${chat.id}"]')`;
 
+  // the chat's PRs, each in its state; the card draws four and counts the rest (2026-12-18)
   const chips = () =>
     ctx
       .evaluate(
-        `JSON.stringify([...(${card}?.querySelectorAll('.tmx .mxs') || [])].map(e => [e.dataset.url, e.dataset.state, e.textContent]))`,
+        `JSON.stringify((window.peix.session('${chat.id}')?.prs || []).filter(pr => pr.state).map(pr => [pr.url, pr.state]))`,
+      )
+      .then(JSON.parse);
+
+  const drawn = () =>
+    ctx
+      .evaluate(
+        `JSON.stringify({ squares: ${card}?.querySelectorAll('.tmx .mxs[data-state]:not([data-state=""])').length, more: ${card}?.querySelector('.tmx .mxmore')?.firstChild.textContent ?? null })`,
       )
       .then(JSON.parse);
 
@@ -86,10 +95,10 @@ export default async function (ctx) {
 
   const sorted = list => list.map(([url, st]) => `${url} ${st}`).sort();
 
-  await ctx.waitFor(`${card}?.querySelectorAll('.tmx .mxs').length === ${want.length}`, {
-    timeout: 20_000,
-    what: 'the short references GitHub found, on the card',
-  });
+  await ctx.waitFor(
+    `${card}?.querySelectorAll('.tmx .mxs[data-state]:not([data-state=""])').length === 4 && ${card}.querySelector('.tmx .mxmore')?.firstChild.textContent === '+${want.length - 4}'`,
+    { timeout: 20_000, what: 'the short references GitHub found, on the card' },
+  );
 
   await ctx.sleep(1500); // and nothing more after: #404, #5 and #13 have been asked about (or never were) by now
   out.card = await chips();
@@ -150,6 +159,7 @@ export default async function (ctx) {
 
   out.live = await chips();
   ctx.assert.equal(out.live.length, want.length + 1, 'one more');
+  ctx.assert.deepEqual(await drawn(), { squares: 4, more: `+${want.length - 3}` }, 'four squares, one more counted');
 
   ctx.assert.equal(
     await ctx.evaluate(`window.peix.session('${chat.id}').prs[0].url`),

@@ -2,9 +2,10 @@
 // fifteen PRs are two to reply to, two to fix, one to review, two to merge, a draft and seven done. What this checks:
 // home lists every PR that needs you under its chat, one row, by step, and the ones ready to merge in rows of their
 // own after them, counted in nothing;
-// a square wears its step's colour, the four that need you a mark, a draft hollow; the card says the most pressing in
-// its step's word, a link and why, and counts the rest by step under it — a count opens the chat with the properties at
-// that step; past eight PRs the header counts by step and draws no square, and its PR count opens the properties at
+// a square wears its step's colour, the four that need you a mark; of thirteen the card draws the four most pressing
+// and counts the rest, saying what they hold under the pointer (2026-12-18); the card says the most pressing in its
+// step's word, a link and why, and counts the rest by step under it — a count, and the squares', opens the chat with
+// the properties at that step; past eight PRs the header counts by step and draws no square, and its PR count opens the properties at
 // the PRs; the properties list them a section a step, a stack one block in the section of its lowest layer with work
 // for you, each row's badges saying what stands where, the done folded; a row's ⋯ has what the rows under the header
 // had as buttons; Merge… types the command into the chat's zsh, unrun; a square's card leads with the step, then the
@@ -69,50 +70,44 @@ export default async function (ctx) {
 
   await ctx.shot('home');
 
-  // ---- the squares: a step's colour and mark
+  // ---- the squares: the four most pressing in their step's colour and mark, the rest counted
   out.squares = await json(
-    `Object.fromEntries([...document.querySelectorAll(${JSON.stringify(`${card(ledger.id)} .tmx .mxs`)})].map(s => [s.dataset.url.split('/').slice(-3).join('/').replace('/pull/', '#'), [s.dataset.step, getComputedStyle(s).backgroundColor, !!s.querySelector('.mxk')]]))`,
+    `[...document.querySelectorAll(${JSON.stringify(`${card(ledger.id)} .tmx .mxs`)})].map(s => [s.dataset.url.split('/').slice(-3).join('/').replace('/pull/', '#'), s.dataset.step, getComputedStyle(s).backgroundColor, !!s.querySelector('.mxk')])`,
   );
-
-  const steps = Object.fromEntries(Object.entries(out.squares).map(([label, [step]]) => [label, step]));
 
   ctx.assert.deepEqual(
-    steps,
-    {
-      'billing-api#102': 'merge',
-      'billing-api#103': 'reply',
-      'billing-api#104': 'fix',
-      'billing-api#105': 'draft',
-      'billing-api#108': 'fix',
-      'billing-api#109': 'done',
-      'billing-web#55': 'done',
-      'billing-web#56': 'done',
-      'billing-web#57': 'reply',
-      'infra#91': 'review',
-      'infra#93': 'done',
-      'sdk#12': 'merge',
-      'sdk#13': 'done',
-    },
-    'each square its PR’s step',
+    out.squares.map(([label, step]) => [label, step]),
+    [
+      ['billing-web#57', 'reply'],
+      ['billing-api#103', 'reply'],
+      ['billing-api#104', 'fix'],
+      ['billing-api#108', 'fix'],
+    ],
+    'thirteen PRs: four squares, the most pressing, in home’s order',
   );
 
-  const colour = label => out.squares[label][1];
-
-  ctx.assert.equal(
-    new Set(['billing-api#103', 'billing-api#104', 'infra#91', 'sdk#12', 'billing-api#109'].map(colour)).size,
-    5,
-    'a colour a step',
-  );
-
-  ctx.assert.equal(colour('billing-api#103'), colour('billing-web#57'), 'the two to reply to alike');
-  ctx.assert.equal(colour('billing-api#105'), 'rgba(0, 0, 0, 0)', 'a draft hollow');
+  ctx.assert.equal(out.squares[0][2], out.squares[1][2], 'the two to reply to alike');
+  ctx.assert.notEqual(out.squares[1][2], out.squares[2][2], 'a fix another colour');
 
   ctx.assert.ok(
-    ['billing-api#103', 'billing-api#104', 'infra#91', 'sdk#12'].every(label => out.squares[label][2]),
-    'the four that need you wear a mark',
+    out.squares.every(square => square[3]),
+    'each needs you, each wears a mark',
   );
 
-  ctx.assert.ok(!out.squares['billing-api#109'][2] && !out.squares['billing-api#105'][2], 'the others none');
+  out.more = await json(
+    `(b => b && { text: b.firstChild.textContent, step: b.dataset.step, says: b.dataset.tip ?? b.title, number: !!b.closest('.tmx').querySelector('.mxn') })(document.querySelector(${JSON.stringify(`${card(ledger.id)} .tmx .mxmore`)}))`,
+  );
+
+  ctx.assert.deepEqual(
+    out.more,
+    {
+      text: '+9',
+      step: 'review',
+      says: '9 more PRs — 1 to review, 2 to merge, 1 draft, 5 done\nclick: list them',
+      number: false,
+    },
+    'the nine others counted, what they hold under the pointer; no number on a card of many',
+  );
 
   // ---- the card: the most pressing in its step's word, the rest counted
   out.card = await json(
@@ -141,6 +136,14 @@ export default async function (ctx) {
     `window.peix.state().current === '${ledger.id}' && !!document.querySelector('#props .gpsec[data-sec="fix"].lit')`,
     { what: 'the chat open, the properties lit at Fix' },
   );
+
+  // ---- the squares' count does the same, at the step of the first it holds
+  await run(`document.querySelector('#props .gpsec.lit')?.classList.remove('lit')`);
+  await run(`document.querySelector(${JSON.stringify(`${card(ledger.id)} .tmx .mxmore`)}).click()`);
+
+  await ctx.waitFor(`!!document.querySelector('#props .gpsec[data-sec="review"].lit')`, {
+    what: 'the properties lit at Review',
+  });
 
   // ---- the header: counts by step, no square
   out.head = await json(
@@ -220,6 +223,14 @@ export default async function (ctx) {
   await ctx.waitFor(`document.querySelectorAll('#props .gprow[data-step="done"]').length === 7`, {
     what: 'the done unfolded',
   });
+
+  // a colour a step, the properties' squares wearing the card's
+  out.colours = await json(
+    `Object.fromEntries(['reply', 'fix', 'review', 'merge', 'done'].map(step => [step, getComputedStyle(document.querySelector('#props .gprow:not(.far) .gpsq[data-step="' + step + '"]')).backgroundColor]))`,
+  );
+
+  ctx.assert.equal(new Set(Object.values(out.colours)).size, 5, `a colour a step: ${JSON.stringify(out.colours)}`);
+  ctx.assert.equal(out.colours.reply, out.squares[0][2], 'the card’s reply colour');
 
   await run(`document.querySelector('#props .gpfold').click()`);
 

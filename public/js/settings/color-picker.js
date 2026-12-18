@@ -163,8 +163,9 @@ $('#slist').addEventListener('pointerover', event => {
   fan.addEventListener('pointerleave', fanLeave);
 });
 
-// …and a PR matrix past its row's room (2026-11-01) the same way, over its squares or its number: down is further
-// along, rightwards. It stays where it was taken (fadeOver brings the ringed square into sight on a new draw only).
+// …and the header's PR matrix past its row's room (2026-11-01) the same way, over its squares or its number: down is
+// further along, rightwards. It stays where it was taken (fadeOver brings the ringed square into sight on a new draw
+// only). A card's four squares never run past theirs (2026-12-18).
 const mxWheel = event => {
   const scroller = event.currentTarget.querySelector('.mxg');
 
@@ -176,26 +177,24 @@ const mxWheel = event => {
   scroller.scrollLeft += event.deltaY * (event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? scroller.clientWidth : 1);
 };
 
-for (const box of [$('#slist'), $('#shead')]) {
-  box.addEventListener('pointerover', event => {
-    const matrix = event.target.closest('.tmx');
+$('#shead').addEventListener('pointerover', event => {
+  const matrix = event.target.closest('.tmx');
 
-    if (!matrix || matrix._wheel) return;
-    matrix._wheel = true;
-    matrix.addEventListener('wheel', mxWheel, { passive: false });
-  });
+  if (!matrix || matrix._wheel) return;
+  matrix._wheel = true;
+  matrix.addEventListener('wheel', mxWheel, { passive: false });
+});
 
-  box.addEventListener(
-    'scroll',
-    event => {
-      if (event.target.classList?.contains('mxg')) {
-        mxEdges(event.target);
-        mxtHide();
-      }
-    },
-    { capture: true, passive: true },
-  );
-}
+$('#shead').addEventListener(
+  'scroll',
+  event => {
+    if (event.target.classList?.contains('mxg')) {
+      mxEdges(event.target);
+      mxtHide();
+    }
+  },
+  { capture: true, passive: true },
+);
 
 // a lane's head, clicked or ⏎/space on it (2026-10-11, later): its lane folds or opens — in one motion since
 // 2026-11-01, the head staying put and the list under it sliding over the lane's cards or off them (foldRun, openRun)
@@ -387,8 +386,9 @@ $('#sessions').addEventListener('click', event => {
   } // ⌥ on "your move": this round let go
 
   // the line of what its PRs need: the chat, its timeline on that PR, at the move (2026-10-17) — or, for a step with no
-  // move (a fix, a merge) and for a count under the line, the properties at that step (2026-12-14)
-  const pm = event.target.closest('.prmove, .prpips .stc[data-step]');
+  // move (a fix, a merge), for a count under the line and for the squares' +N (2026-12-18), the properties at that step
+  // (2026-12-14)
+  const pm = event.target.closest('.prmove, .prpips .stc[data-step], .tmx .mxmore[data-step]');
   const cs = pm && state.sessions.get(card.dataset.id);
   const moved = pm?.classList.contains('prmove') && cs && moveOf(cs, pm.dataset.step);
 

@@ -1,13 +1,12 @@
 /** The card's PRs as a matrix (2026-11-01, round XVI's M5; the one way since 2026-11-03): a square a PR in its state's colour, in stack order — the PRs that chain base to head in
  *  one repo (GitHub's stacks, read off each PR's refs) together, base first, joined by a line; a PR on its own apart.
- *  Before them one number: the newest move's PR, in the accent, when one waits on you — else the one GitHub updated
- *  last, in ink. One size however many (2026-11-01, later); past the row's room they scroll in their box, the number
- *  put, its square brought into sight (fadeOver). Each square is a link to its PR, as a chip is (its click, its
- *  right-click menu); under the pointer it springs up and its PR's card comes (#mxtip) — no tooltip of the system's
- *  besides —, the number's the PR it names. The pointer at rest on the card shows every PR (#rpop). */
+ *  Up to MX_SQUARES; past them the most pressing four and how many more (2026-12-18). Before them a number only
+ *  where it is news: a chat with one PR, which its line does not already name. Each square is a link to its PR, as a
+ *  chip is (its click, its right-click menu); under the pointer it springs up and its PR's card comes (#mxtip) — no
+ *  tooltip of the system's besides —, the number's the PR it names. The pointer at rest on the card shows every PR
+ *  (#rpop). */
 const MX_PX = { q: 9, c: 4, g: 4 }; // a square, a stack's line, the gap: the CSS's --q --c --g
 const MX_PAD = 3; // the box's padding, a square's lift's room
-const MX_GAP = 5; // before the PRs the chat only names: the CSS's .mxc.gap
 const CK_SAID = { pass: 'checks passed', fail: 'checks failing', pending: 'checks running' };
 const prRepo = pr => (pr.url || '').match(/github\.com\/([^/]+\/[^/]+)\/pull\//)?.[1] || '';
 
@@ -146,29 +145,50 @@ const mxSquare = (pr, lead, cls = '', attrs = '') =>
 const mxChainCls = (chain, index, groups) =>
   farPr(chain[0]) ? ` far${index && !farPr(groups[index - 1][0]) ? ' gap' : ''}` : '';
 
-const mxNumber = (lead, count, ck = '', gone = 0) =>
-  `<a class="mxn${lead.you ? ' you' : ''}"${lead.you ? ` data-step="${stepK(lead.pr)}"` : ''} data-url="${esc(lead.pr.url)}">${esc(prNum(lead.pr))}${ck}<span class="vh">${lead.you ? ', needs you' : ', updated last'} — ${count} PR${count === 1 ? '' : 's'}${gone ? ` (${gone} more merged or closed, in the chat header’s PR list)` : ''}: </span></a>`;
+// `cls` ' said' (2026-12-18): a card's one PR that its line names, the number hidden while that line is a card part
+const mxNumber = (lead, count, ck = '', gone = 0, cls = '') =>
+  `<a class="mxn${lead.you ? ' you' : ''}${cls}"${lead.you ? ` data-step="${stepK(lead.pr)}"` : ''} data-url="${esc(lead.pr.url)}">${esc(prNum(lead.pr))}${ck}<span class="vh">${lead.you ? ', needs you' : ', updated last'} — ${count} PR${count === 1 ? '' : 's'}${gone ? ` (${gone} more merged or closed, in the chat header’s PR list)` : ''}: </span></a>`;
+
+// Past four PRs a card draws the four most pressing and counts the rest (2026-12-18, "card PRs, summed up"; picked as
+// N3 G5 T4): four squares are seen at a glance, past that each one is counted, and twelve ran past the row behind a
+// fade. The number went where it said nothing new: the PR the card's line already names (hidden by CSS while the line
+// is a card part, .mxn.said), or one of several that GitHub happened to update last. The count (.mxmore) says what it
+// stands for under the pointer, and a click lists them in the properties, at the step of the first it holds.
+const MX_SQUARES = 4;
+
+/** A card's PRs, the most pressing first: the chat's own before those it only names, each lot by step. */
+const mxPressing = prs =>
+  [...prs].sort((left, right) => Number(farPr(left)) - Number(farPr(right)) || byStep(left, right));
+
+/** The count past the four, and what it holds by step under the pointer: the chat's own, then those it only names. */
+function mxMore(prs) {
+  const own = prs.filter(pr => !farPr(pr));
+  const named = prs.length - own.length;
+
+  const held = [
+    ...stepCounts(own).map(
+      ([kind, count]) => `${count} ${STEP_NEEDS.includes(kind) ? 'to ' : ''}${STEP_SAY[kind].toLowerCase()}`,
+    ),
+    ...(named ? [`${named} only named here`] : []),
+  ];
+
+  return `<button type="button" class="mxmore" data-step="${stepK(prs[0])}" title="${esc(`${prs.length} more PR${prs.length === 1 ? '' : 's'} — ${held.join(', ')}\nclick: list them`)}">+${prs.length}<span class="vh"> more</span></button>`;
+}
 
 function cardMatrix(session) {
   const { shown: prs, gone } = matrixPrs(session);
 
   if (!prs.length) return '';
 
-  const groups = prGroups(prs);
   const lead = mxLead(session, prs);
-  const px = MX_PX;
-
-  const wide =
-    groups.reduce((sum, chain) => sum + chain.length * px.q + (chain.length - 1) * px.c, 0) +
-    (groups.length - 1) * px.g +
-    (groups.some((chain, index) => mxChainCls(chain, index, groups).includes('gap')) ? MX_GAP : 0); // the squares' own width
-
-  const least = Math.min(wide, 3 * px.q + 2 * px.g) + 2 * MX_PAD;
-  const num = prNum(lead.pr);
+  const pressing = prs.length > MX_SQUARES ? mxPressing(prs) : null;
+  const groups = pressing ? pressing.slice(0, MX_SQUARES).map(pr => [pr]) : prGroups(prs);
+  const said = `${prs.length} PR${prs.length === 1 ? '' : 's'}${gone.length ? ` (${gone.length} more merged or closed, in the chat header’s PR list)` : ''}: `;
 
   return (
-    `<span class="tmx" style="--nw:${Math.min(num.length, 9)}ch;--mn:${least}px">${mxNumber(lead, prs.length, '', gone.length)}` +
-    `<span class="mxg">${groups.map((chain, index) => `<span class="mxc${mxChainCls(chain, index, groups)}">${chain.map(pr => mxSquare(pr, lead)).join('<s></s>')}</span>`).join('')}</span></span>`
+    `<span class="tmx">${prs.length === 1 ? mxNumber(lead, prs.length, '', gone.length, lead.you ? ' said' : '') : `<span class="vh">${said}</span>`}` +
+    `<span class="mxg">${groups.map((chain, index) => `<span class="mxc${mxChainCls(chain, index, groups)}">${chain.map(pr => mxSquare(pr, lead)).join('<s></s>')}</span>`).join('')}</span>` +
+    `${pressing ? mxMore(pressing.slice(MX_SQUARES)) : ''}</span>`
   );
 }
 

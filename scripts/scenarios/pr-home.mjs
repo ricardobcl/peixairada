@@ -64,7 +64,7 @@ export default async function (ctx) {
     'its own PR first, then the two it only names, hollow',
   );
 
-  ctx.assert.equal(out.cards[emails.id].lead, '#60', 'and its own PR is the one it numbers');
+  ctx.assert.equal(out.cards[emails.id].lead, null, 'three PRs: no number');
 
   out.far = await json(
     `(c => { const far = c.querySelector('.tmx .mxs.far'), own = c.querySelector('.tmx .mxs:not(.far)'); const gap = c.querySelector('.tmx .mxc.gap'); return { bg: getComputedStyle(far).backgroundColor, own: getComputedStyle(own).backgroundColor, gap: gap ? parseFloat(getComputedStyle(gap).marginLeft) : 0 }; })(document.querySelector(${JSON.stringify(card(emails.id))}))`,

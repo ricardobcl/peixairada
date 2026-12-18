@@ -22,9 +22,10 @@ function fadeSoon() {
   }
 }
 
-// …and a card's PR matrix (2026-11-01): `.over` where its squares run past their box, the end with more past it faded
-// (.ofl .ofr, mxEdges — again on a scroll of it); a box drawn anew is scrolled the least that brings its numbered
-// square clear of the fade (MX_FADE, the CSS's --fl), its lift's room (MX_LIFT) with it. A box read before keeps its scroll.
+// …and the chat header's PR matrix (2026-11-01; a card's too till its squares stopped at four, 2026-12-18): `.over`
+// where its squares run past their box, the end with more past it faded (.ofl .ofr, mxEdges — again on a scroll of
+// it); a box drawn anew is scrolled the least that brings its numbered square clear of the fade (MX_FADE, the CSS's
+// --fl), its lift's room (MX_LIFT) with it. A box read before keeps its scroll.
 const MX_FADE = 12;
 const MX_LIFT = 3;
 
@@ -33,7 +34,7 @@ function fadeOver(all = false) {
     ...document.querySelectorAll(`#shead h2 .t, .ptabs .purl, #slist > .card .title${all ? '' : ':not(.ovr)'}`),
   ]; // the header's and the strip's are few: read every time
 
-  const mxs = [...document.querySelectorAll(`#shead > .tmx .mxg, #slist > .card .tmx .mxg${all ? '' : ':not(.ovr)'}`)]; // the header's is one, and fitHeadPrs moves its box
+  const mxs = [...document.querySelectorAll('#shead > .tmx .mxg')]; // one, and fitHeadPrs moves its box: read every time
 
   const over = els.map(element =>
     element.classList.contains('title')
@@ -62,7 +63,7 @@ function fadeOver(all = false) {
     const metrics = mx[index];
     let scroll = metrics.x;
 
-    if (!metrics.w) return; // not laid out (the PRs left off the cards, the list hidden): read once it is
+    if (!metrics.w) return; // not laid out (the header hidden): read once it is
 
     if (metrics.l >= 0 && metrics.sw > metrics.w) {
       const lo = metrics.l - MX_LIFT - MX_FADE;

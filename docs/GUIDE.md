@@ -68,9 +68,9 @@ setup file, and how the pictures are made.
   the title the card says the most pressing one — `REPLY #57 · 1 comment from joel` — and, when several need you,
   counts them by step (*2 reply · 2 fix · 1 review · 2 merge*), each count a way to those PRs in the properties.
   PRs stacked on each other on
-  GitHub sit together, joined by a line, base first. The number before them is the PR that needs you, in the accent —
-  else the one updated last. The squares keep their size however many there are; past the row's room they scroll
-  under the pointer. Hover a square (or the number) and it lifts, with a card about its PR: the repo and state, its
+  GitHub sit together, joined by a line, base first. Past four PRs the card shows the four most pressing and how many
+  more (*+8*): hover it for what they are, click it for the list in the properties. A card with one PR names it
+  before its square, unless the line under the title already does. Hover a square (or the number) and it lifts, with a card about its PR: the repo and state, its
   number and title, its step and why, where its review stands and whose word that is, its threads (how many wait on
   you, how many you answered, how many are resolved), CI and whether GitHub would merge it, its place in a stack, the
   other chats that hold it — each a button to that chat —, who's on it and when it last changed; click the square for

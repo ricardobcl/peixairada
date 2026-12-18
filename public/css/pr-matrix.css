@@ -1,12 +1,10 @@
 /* The card's PRs as a matrix (2026-11-01, round XVI's M5; cardMatrix): a square a PR in its state's colour, a draft
      hollow, one GitHub has not answered for a faint grey; a stack's squares joined by a line (<s>), base first. One size
-     however many, nothing round them (2026-11-01, later: 9 px). The number before them stays put while the squares
-     scroll in their own box (.mxg) — past the row's room, its ends with more past them faded (.ofl .ofr, fadeOver and
-     mxEdges). Its padding (3 px) holds a square's lift, which a scroll box would cut; the box hangs that much past the
-     row's end, so the last square is flush with it. The matrix gives way first (a shrink of 999), down to the number and
-     three squares (--nw, --mn: cardMatrix's), so the project's name keeps its room. Each square's hit area reaches into
-     the gaps round it (::after). Under the pointer a square springs up, and its PR's card comes (#mxtip, mxtShow); the
-     number lifts the square it names (.hot). */
+     however many, nothing round them (2026-11-01, later: 9 px). Four at most on a card (2026-12-18): past four the most
+     pressing four and a count of the rest (.mxmore), so the matrix keeps its own width and gives none away — the
+     project's name does (it ends in an ellipsis). Before them the number, on a card with one PR. Each square's hit area
+     reaches into the gaps round it (::after). Under the pointer a square springs up, and its PR's card comes (#mxtip,
+     mxtShow); the number lifts the square it names (.hot). The header's box still scrolls past its rows (below). */
 .card .top .tmx {
   --q: 9px;
   --c: 4px;
@@ -15,8 +13,7 @@
   display: flex;
   align-items: center;
   gap: 2px;
-  flex: 0 999 auto;
-  min-width: calc(var(--nw) + 2px + var(--mn));
+  flex: none;
   margin-right: -3px;
   font:
     600 var(--fs-xs)/1 ui-monospace,
@@ -54,6 +51,29 @@
   scrollbar-width: none;
   --fl: 0px;
   --fr: 0px;
+}
+.card .top .tmx .mxg {
+  flex: none;
+}
+#sessions:not([data-hide~='move']) .card .tmx .mxn.said {
+  display: none;
+} /* the line under the title names it (cardMatrix) */
+/* how many more past the four (2026-12-18): the number's type, quieter; under the pointer what it holds, by step (its
+     title, in the board's box); a click lists them in the properties */
+.card .tmx .mxmore {
+  flex: none;
+  margin-right: 3px;
+  padding: 0 1px;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: var(--muted);
+  cursor: pointer;
+}
+.card .tmx .mxmore:hover {
+  color: var(--ink);
+  text-decoration: underline;
+  text-underline-offset: 2px;
 }
 :is(.card, .shead) .tmx .mxg::-webkit-scrollbar {
   display: none;

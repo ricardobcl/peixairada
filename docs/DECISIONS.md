@@ -249,6 +249,8 @@ the repo.
 
 ## Standing decisions
 
+- (2026-12-18) A card draws four PR squares at most, then +N, and numbers only a lone PR its line doesn't name. A
+  merged or closed PR leaves them a day after GitHub's last update (2026-12-07); a chat keeps its newest.
 - (2026-12-17) A new reply marks the card's edge, never its glyph: a pip on the pie was too small to read.
 - (2026-12-16) Pinned is a filter, never a section of the list: one order for the list, its lanes'. A pinned chat leads
   its lane, the pinned in your order (2026-12-17), its pin filled over its glyph at rest, no line under the run (a hairline, tried: the pins say it); the list bar's pin and count, ⌥⌘U and + Filter's *Pinned only* show the
@@ -286,8 +288,8 @@ the repo.
   and green the PR is *merge*, red it is *fix*. Fix is for a PR that is no draft. The board says a PR is ready; it
   never merges one.
 - (2026-12-14) A chat's PRs are listed in the properties, a section a step, a stack one block where its lowest layer
-  with work for you sits; the header's PR count shows them there, and the rows under the header are what it unfolds
-  only with the properties put away or in a window with no room for them. Past eight PRs the header counts by step
+  with work for you sits; the header's PR count shows them there, or unfolds the rows under the header with the
+  properties put away or out of room. Past eight PRs the header counts by step
   and draws no square. A card says the most pressing PR in its step's word and counts the rest; the line of a reply
   or a review opens the timeline at the move, as *your move* did, a fix's or a merge's the properties at that step.
   *Merge…* types `gh pr merge` into the chat's zsh and runs nothing.
@@ -347,8 +349,6 @@ the repo.
   on in the other, and a move on one of them brought the old chat back. A merged chat at work stays as it is.
 - (2026-12-10) ⌘D / ⇧⌘D split as iTerm's whatever Auto-tiling says, and the chat's ⌥⌘ arrows walk its panes from then
   on (split by a tab or ⌘2: the list). VS Code Web keeps them.
-- (2026-12-07) Merged and closed PRs leave the squares a day after GitHub's last update, folded at the end of the
-  header's list; a chat keeps its newest square.
 - (2026-12-05) Ticking the last chat to do goes home. Home with nothing to do opens the first chat that wants you,
   never in Space, under a search, behind a dialog, while typing, or with the window hidden.
 - (2026-12-03) At least two minutes between usage polls: every board shares Claude Code's endpoint.

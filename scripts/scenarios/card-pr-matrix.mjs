@@ -1,16 +1,15 @@
 // A card's PRs as a matrix (2026-11-01, round XVI's M5; the one way since 2026-11-03). GitHub
-// is the fake gh. Four chats: one on a stack of three PRs in one repo (#11 › #12 › #13, each based on the one before) and
-// a merged PR elsewhere that GitHub updated last, #12 at your move; one on a lone open PR; one on a merged, a closed and
-// an open PR named in another order than GitHub updated them; one on thirty. What this checks: a square a PR in its
-// state's colour, a draft hollow, in stack order, a stack's joined by a line and a PR on its own apart, 9 px however
-// many and nothing round any (2026-11-01, later); the number the PR at your move's in the accent — else the one GitHub
-// updated last's (updatedAt) in the ink the list's marks share; past the row's room the squares scrolling in their
-// box — the numbered one in sight, the end with more faded, a wheel moving them and not the number, the project's name
-// whole; no tooltip of the system's, but a square's card under the pointer (its repo and state, number and title, CI,
-// place in the stack, whose move), coming on a spring with the square lifted, going from square to square, the
-// number's its PR's; a square's click (its PR) and its right-click menu; the pointer at rest on the card bringing up
-// every PR with its title, a stack's rows together — not at once, and gone for a square's card. And none with the PRs
-// left off the cards.
+// is the fake gh. Five chats: one on a stack of three PRs in one repo (#11 › #12 › #13, each based on the one before) and
+// a merged PR elsewhere that GitHub updated last, #12 at your move; one on a lone PR whose checks fail; one on a lone PR
+// that waits on others; one on a merged, a closed and an open PR named in another order than GitHub updated them; one
+// on thirty. What this checks: a square a PR in its state's colour, a draft hollow, in stack order, a stack's joined by
+// a line and a PR on its own apart, 9 px however many and nothing round any (2026-11-01, later); a number only on a
+// card of one PR, hidden while the card's line names it (2026-12-18), in the ink the list's marks share; past four
+// PRs the four most pressing and a count of the rest, nothing scrolling, the project's name whole; no tooltip of the
+// system's, but a square's card under the pointer (its repo and state, number and title, CI, place in the stack, whose
+// move), coming on a spring with the square lifted, going from square to square, the number's its PR's; a square's
+// click (its PR) and its right-click menu; the pointer at rest on the card bringing up every PR with its title, a
+// stack's rows together — not at once, and gone for a square's card. And none with the PRs left off the cards.
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -93,6 +92,15 @@ writeFileSync(
       updatedAt: ago(40),
       ...ci('FAILURE'),
     }),
+    'acme/app#22': pr({
+      state: 'OPEN',
+      title: 'Waiting',
+      baseRefName: 'main',
+      headRefName: 'waiting',
+      createdAt: ago(60),
+      updatedAt: ago(30),
+      ...ci('SUCCESS'),
+    }),
     'acme/app#31': pr({
       state: 'MERGED',
       title: 'Shipped',
@@ -154,7 +162,7 @@ export default async function (ctx) {
   const now = Date.now();
 
   const {
-    chats: [stack, lone, upd, many],
+    chats: [stack, lone, waits, upd, many],
   } = makeFixture(ctx.fixture.dir, [
     {
       cwd,
@@ -164,6 +172,7 @@ export default async function (ctx) {
       at: new Date(now - 60_000),
     },
     { cwd, title: 'On one', prompt: `look at ${pull('app', 21)}`, reply: 'looked', at: new Date(now - 120_000) },
+    { cwd, title: 'On one more', prompt: `look at ${pull('app', 22)}`, reply: 'looked', at: new Date(now - 150_000) },
     {
       cwd,
       title: 'On three',
@@ -183,8 +192,8 @@ export default async function (ctx) {
   const card = id => `document.querySelector('#slist > .card[data-id="${id}"]')`;
 
   await ctx.waitFor(
-    `${card(stack.id)}?.querySelector('.tmx .mxn.you') && ${card(stack.id)}.querySelectorAll('.mxs[data-state="open"]').length === 2 && ${card(lone.id)}?.querySelector('.mxs[data-state="open"]')` +
-      ` && ${card(upd.id)}?.querySelector('.mxs[data-state="closed"]') && ${card(many.id)}?.querySelectorAll('.mxs[data-state="open"]').length > 20`,
+    `${card(stack.id)}?.querySelector('.mxs[data-step="reply"]') && ${card(stack.id)}.querySelectorAll('.mxs[data-state="open"]').length === 2 && ${card(lone.id)}?.querySelector('.mxs[data-step="fix"]')` +
+      ` && ${card(waits.id)}?.querySelector('.mxs[data-step="wait"]') && ${card(upd.id)}?.querySelector('.mxs[data-state="closed"]') && ${card(many.id)}?.querySelector('.mxmore')?.textContent.startsWith('+26')`,
     { timeout: 30_000, what: 'the PR states and branches from the fake gh' },
   );
 
@@ -197,7 +206,9 @@ export default async function (ctx) {
       .evaluate(
         `JSON.stringify((c => { const m = c.querySelector('.tmx'), n = m?.querySelector('.mxn'), g = m?.querySelector('.mxg'), lead = m?.querySelector('.mxs.lead');
     const num = a => a.dataset.url.split('/').pop(), cs = e => getComputedStyle(e), rect = e => e.getBoundingClientRect();
-    return { num: n?.textContent.replace(/[,—].*$/s, '').trim(), you: n?.classList.contains('you'), ink: n && cs(n).color,
+    return { num: n?.textContent.replace(/[,—].*$/s, '').trim(), you: n?.classList.contains('you'), ink: n && cs(n).color, hidden: n && cs(n).display === 'none',
+      said: m?.querySelector(':scope > .vh')?.textContent, more: (b => b && { text: b.firstChild.textContent, step: b.dataset.step, says: b.dataset.tip ?? b.title })(m?.querySelector('.mxmore')),
+      line: c.querySelector('.state.prmove .q')?.textContent || null,
       squares: [...(m?.querySelectorAll('.mxs') || [])].map(a => '#' + num(a) + ':' + a.dataset.state + (a.classList.contains('lead') ? '*' : '')),
       stacks: [...(m?.querySelectorAll('.mxc') || [])].map(x => x.querySelectorAll('.mxs').length + '/' + x.querySelectorAll('s').length),
       round: [...(m?.querySelectorAll('.mxs:not([data-state="draft"])') || [])].map(q => cs(q).outlineStyle + ' ' + cs(q).boxShadow).filter(x => x !== 'none none'),
@@ -239,9 +250,9 @@ export default async function (ctx) {
   );
 
   ctx.assert.deepEqual(
-    [out.stack.num, out.stack.you, out.stack.ink],
-    ['#12', true, accent],
-    'the number follows your move, in the accent — not #5, which GitHub updated last',
+    [out.stack.num, out.stack.said, out.stack.more],
+    [undefined, '4 PRs: ', null],
+    'four PRs: no number, the hidden words count them; four squares, none counted',
   );
 
   ctx.assert.deepEqual(
@@ -259,19 +270,26 @@ export default async function (ctx) {
   out.lone = await look(lone.id);
 
   ctx.assert.deepEqual(
-    [out.lone.num, out.lone.you, out.lone.squares],
-    ['#21', true, ['#21:open*']],
-    'a lone PR whose checks fail: the number follows the card’s line, a fix',
+    [out.lone.num, out.lone.you, out.lone.squares, out.lone.hidden, out.lone.line?.split(' ')[0]],
+    ['#21', true, ['#21:open*'], true, '#21'],
+    'a lone PR whose checks fail: the card’s line names it, a fix, so its number is hidden',
   );
 
   ctx.assert.ok(out.lone.ink !== ink && out.lone.ink !== accent, `in that step’s colour: ${out.lone.ink}`);
+  out.waits = await look(waits.id);
+
+  ctx.assert.deepEqual(
+    [out.waits.num, out.waits.you, out.waits.hidden, out.waits.ink, out.waits.line],
+    ['#22', false, false, ink, null],
+    'a lone PR that waits on others: its number, in the marks’ ink, the one place the card names it',
+  );
 
   out.upd = await look(upd.id);
 
   ctx.assert.deepEqual(
     [out.upd.num, out.upd.squares],
-    ['#32', ['#31:merged', '#32:closed*', '#33:open']],
-    'no move: the one GitHub updated last, whatever order the chat named them in',
+    [undefined, ['#31:merged', '#32:closed*', '#33:open']],
+    'three PRs, no number; the one GitHub updated last its card’s, whatever order the chat named them in',
   );
 
   ctx.assert.equal(
@@ -283,49 +301,30 @@ export default async function (ctx) {
   out.many = await look(many.id);
 
   ctx.assert.deepEqual(
-    [out.many.size, out.many.squares.length, out.many.num],
-    [9, 30, '#70'],
-    'thirty the same size; the number the newest',
+    [out.many.size, out.many.squares, out.many.num, out.many.more],
+    [
+      9,
+      ['#69:open', '#68:open', '#67:open', '#66:open'],
+      undefined,
+      { text: '+26', step: 'wait', says: '26 more PRs — 21 waiting, 5 done\nclick: list them' },
+    ],
+    'thirty: the four most pressing, the newest first, then how many more and, under the pointer, what they hold',
   );
 
-  ctx.assert.ok(out.many.box.sw > out.many.box.w, `thirty run past the row's room: ${JSON.stringify(out.many.box)}`);
-
   ctx.assert.ok(
-    out.many.leadIn &&
-      out.many.box.x > 0 &&
-      out.many.box.ofl &&
-      !out.many.box.ofr &&
-      /gradient/.test(out.many.box.mask),
-    `the numbered square, the last, scrolled into sight; the start faded: ${JSON.stringify(out.many.box)}`,
+    out.many.box.sw <= out.many.box.w + 1 && !out.many.box.ofl && !out.many.box.ofr,
+    `nothing scrolls: ${JSON.stringify(out.many.box)}`,
   );
 
   ctx.assert.ok(out.many.repo.sw <= out.many.repo.w + 1, `the project's name whole: ${JSON.stringify(out.many.repo)}`);
   await ctx.shot('matrix');
 
-  // a wheel over it moves the squares, not the number
-  const mc = await ctx.evaluate(
-    `(r => ({ x: r.left + r.width / 2, y: r.top + r.height / 2 }))(${card(many.id)}.querySelector('.mxg').getBoundingClientRect())`,
-  );
+  // the count: the chat, its properties at the step of the first it holds
+  await ctx.evaluate(`${card(many.id)}.querySelector('.mxmore').click()`);
 
-  await ctx.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: mc.x, y: mc.y });
-  await ctx.sleep(100);
-  const under = await look(many.id); // the pointer brings the ✓, which takes its room from the squares' (2026-11-03)
-
-  await ctx.send('Input.dispatchMouseEvent', { type: 'mouseWheel', x: mc.x, y: mc.y, deltaX: 0, deltaY: -120 });
-
-  await ctx.waitFor(`${card(many.id)}.querySelector('.mxg').scrollLeft < ${under.box.x}`, {
-    what: 'the squares scrolled back by the wheel',
-  });
-
-  await ctx.sleep(100);
-  out.wheeled = await look(many.id);
-  ctx.assert.equal(out.wheeled.nx, under.nx, 'the number stays put');
-  ctx.assert.ok(out.wheeled.box.ofr, `more past the end now, faded: ${JSON.stringify(out.wheeled.box)}`);
-
-  ctx.assert.equal(
-    await ctx.evaluate(`document.scrollingElement.scrollTop + document.querySelector('#slist').scrollTop`),
-    0,
-    'the list did not scroll',
+  await ctx.waitFor(
+    `window.peix.state().current === ${JSON.stringify(many.id)} && (!!document.querySelector('#props .gpsec[data-sec="wait"].lit') || !document.querySelector('#prlist').hidden)`,
+    { what: 'the chat open, its PRs listed at Waiting' },
   );
 
   // a square: its card under the pointer — on a spring, the square lifted —, from square to square, the number's
@@ -394,23 +393,24 @@ export default async function (ctx) {
     'a merged one on its own says so',
   );
 
-  const atN = await centre(`${card(stack.id)}.querySelector('.mxn')`);
+  const sq22 = `${card(waits.id)}.querySelector('.mxs')`;
+  const atN = await centre(`${card(waits.id)}.querySelector('.mxn')`);
 
   await ctx.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: atN.x, y: atN.y });
 
-  await ctx.waitFor(`document.querySelector('#mxtip.on .mtt')?.textContent.startsWith('#12')`, {
+  await ctx.waitFor(`document.querySelector('#mxtip.on .mtt')?.textContent.startsWith('#22')`, {
     what: 'the number’s card',
   });
 
   ctx.assert.deepEqual(
-    await ctx.evaluate(`[${sq(12)}.classList.contains('hot'), ${sq(5)}.classList.contains('hot')]`),
+    await ctx.evaluate(`[${sq22}.classList.contains('hot'), ${sq(5)}.classList.contains('hot')]`),
     [true, false],
     'the number lifts the square it names',
   );
 
   await ctx.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 5, y: 5 });
 
-  await ctx.waitFor(`!document.querySelector('#mxtip.on') && !${sq(12)}.classList.contains('hot')`, {
+  await ctx.waitFor(`!document.querySelector('#mxtip.on') && !${sq22}.classList.contains('hot')`, {
     what: 'the card gone with the pointer',
   });
 
@@ -494,6 +494,12 @@ export default async function (ctx) {
   await ctx.waitFor(`document.querySelector('#settings').open`, { what: 'the settings' });
   await ctx.evaluate(`document.querySelector('#settings .stabs [data-tab="list"]').click()`);
   await ctx.waitFor(`document.querySelector('#cardLab [data-part="prs"]')`, { what: 'the card in the pane' });
+
+  // with the line left off the cards, a lone PR's number says it again
+  await ctx.evaluate(`document.querySelector('#cardLab [data-part="move"]').click()`);
+  await ctx.settle();
+  out.lineless = await look(lone.id);
+  ctx.assert.deepEqual([out.lineless.num, out.lineless.hidden], ['#21', false], 'no line, the number shown');
   await ctx.evaluate(`document.querySelector('#cardLab [data-part="prs"]').click()`);
   await ctx.evaluate(`document.querySelector('#settings').close()`);
   await ctx.settle();
