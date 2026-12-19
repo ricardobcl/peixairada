@@ -65,9 +65,9 @@ the repo.
 - (2026-10-17) The board chat has no anonymous participants. If wanted: a keyed lane (device keypair, room secret in an
   invite link, signed, encrypted messages on free Nostr relays), or a Cloudflare Durable Object for history and bans.
 - (2026-10-15) With the page open for hours, WebKit memory still grows ~6 MB a minute on a busy board; cause unknown.
-- (2026-10-14) Left from the whole-board review: xterm's `onBinary` isn't byte-safe; the drawer snapshot lacks DECSCUSR
-  and the scroll region; the worktree guard and sweep miss trees deleted by hand and editors open on a tree; ⌘R on a
-  page can reload the wrong one; `drawer-switch` and `pr-turn` are flaky under load.
+- (2026-10-14) Left from the whole-board review: xterm's `onBinary` isn't byte-safe; the drawer snapshot lacks DECSCUSR;
+  the worktree guard and sweep miss trees deleted by hand and editors open on a tree; ⌘R on a page can reload the wrong
+  one; `drawer-switch` and `pr-turn` are flaky under load.
 - (2026-10-14) A `Bash(scripts/worktree.sh:*)` allow rule, so worktree cleanup skips the auto-mode classifier, is the
   user's to add.
 - (2026-10-13) The app's Restart Server reloads `/`, so it lands on home instead of the open chat.

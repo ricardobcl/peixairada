@@ -398,13 +398,14 @@ node scripts/team-probe.mjs [min]  # a teammate's kind wrong in Space, read-only
 
 ## The drawer
 
-* **A drawer is a holder** (`lib/termhold.mjs`): a detached process with the PTY and the exact screen
-  (`@xterm/headless`), listening on `<state dir>/terms/<id>.sock`. **The socket path must stay under 104 bytes.** The
-  server proxies pages (`attachTermSocket`) and adopts holders at boot (`adoptHolders`). node-pty's spawn-helper is
-  made executable before each spawn (`ptyHelper`). → `terminals.test.mjs`, `pty-helper.test.mjs`
+* **A drawer is a holder** (`lib/termhold.mjs`): a detached process owning the PTY and screen (`holdscreen.mjs`:
+  Ghostty, else xterm) on `<state dir>/terms/<id>.sock` (**< 104 bytes**). The server proxies pages
+  (`attachTermSocket`), adopts either engine's (`adoptHolders`); node-pty's spawn-helper made executable first
+  (`ptyHelper`). → `terminals.test.mjs`, `pty-helper.test.mjs`
 * **The drawer is automatic**: it shows while the chat runs here and goes when the process exits. An idle drawer
   ends itself (`sweepDrawers`, `DRAWER_IDLE_MS`), never while asking. → `idle-drawer.test.mjs`
-* **A page that attaches gets the serialized screen, then only what followed** (`ws.hold`, drop `seq ≤ upto`).
+* **A page that attaches gets the save, then only what followed** (`xtermSave`, `ws.hold`, drop `seq ≤ upto`).
+  → `holdscreen.test.mjs`
 * **A picked font is a web font on the page** (`loadTermFont`, `/api/font`): xterm measures its cell on a canvas, and
   WebKit's resolves the system's fonts alone. A drawer's socket waits for it (`termFontSoon`), so the PTY is told one
   size. → `fonts.test.mjs`, `term-font-file.mjs`
@@ -415,8 +416,8 @@ node scripts/team-probe.mjs [min]  # a teammate's kind wrong in Space, read-only
 * **Nothing reaches a screen while it refits.** The holder holds PTY output until `refit`'s `done`, one resize at a
   time; the page does the same (`tm.refits`), and draws no frame between a grid's resize and its repaint parsed
   (`holdFrames`: xterm lets a frame through every 12 ms of parsing). → `drawer-repaint.mjs`
-* **A growing terminal must pull its scrollback down** (`lib/refit.mjs` and the page's `refitTerm`): xterm only does
-  it when the cursor is on the last line. → `refit.test.mjs`
+* **Resizes are xterm's, both ends**: a grow pulls history down (`refit.mjs`, `refitTerm`: neither does off the last
+  row), a shrink drops rows under the cursor (`dropBelow`). → `refit.test.mjs`
 * **`nudgeTerm()` follows every attach** so Claude repaints over the snapshot; output is held until that repaint is in.
   → `drawer-switch.mjs`
 * **A TUI's grid waits for its repaint** (`paintsItself`, `tm.hold`). → `drawer-repaint*.mjs`, `drawer-soak*.mjs`

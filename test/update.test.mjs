@@ -214,6 +214,26 @@ test(
       st = await look();
       assert.deepEqual([st.why, st.held], ['current', null]);
 
+      // a drawers' screen that does not load (2026-12-19): held back the same way, though a holder would fall back
+      const pageFixed = testProject.head();
+
+      const brokenEngine = testProject.push(
+        { 'lib/ghostty-vt.mjs': "export async function selfCheck() { throw new Error('boom: no engine'); }\n" },
+        'a broken engine',
+      );
+
+      st = await look();
+      assert.match(st.error, /was not kept: its drawers' screen does not load \(boom: no engine\)/);
+      assert.deepEqual([testProject.head(), st.held.to], [pageFixed, brokenEngine]);
+
+      testProject.push(
+        { 'lib/ghostty-vt.mjs': "export async function selfCheck() { return '1.1.0'; }\n" },
+        'the engine fixed',
+      );
+
+      st = await look();
+      assert.deepEqual([st.why, st.held], ['current', null]);
+
       // the packages: npm install, then the server
       testProject.push({ 'package.json': '{ "name": "tiny", "version": "2.0.0" }\n' }, 'a package');
       st = await look();

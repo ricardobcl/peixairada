@@ -68,6 +68,7 @@ export function connectHolder(term) {
             resume: !!message.resume,
             startedAt: message.startedAt,
             sessionId: term.sessionId ?? message.sessionId ?? null,
+            engine: message.engine ?? 'xterm', // a holder from before 2026-12-19 says none: xterm's, all it had
           });
 
           resolve(message);

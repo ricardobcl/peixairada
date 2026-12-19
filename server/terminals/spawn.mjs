@@ -474,6 +474,7 @@ async function startTerm({
     clients: new Set(),
     snapQ: [],
     lastSnap: null,
+    engine: null, // the holder's hello says it
   };
 
   const t0 = Date.now();
@@ -516,7 +517,7 @@ async function startTerm({
   terms.set(id, term);
 
   console.log(
-    `[peixairada] terminal ${id}: ${editor || (shell ? basename(LOGIN_SHELL) : task ? `task ${task}` : `claude${said ? ` ${said}` : ''}${args.includes('--') ? ' -- <a prompt of yours>' : ''}`)} in ${cwd} (pid ${term.pid}, holder ${term.holderPid})`,
+    `[peixairada] terminal ${id}: ${editor || (shell ? basename(LOGIN_SHELL) : task ? `task ${task}` : `claude${said ? ` ${said}` : ''}${args.includes('--') ? ' -- <a prompt of yours>' : ''}`)} in ${cwd} (pid ${term.pid}, holder ${term.holderPid}, ${term.engine})`,
   );
 
   broadcast('terminal', termSummary(term));
@@ -583,6 +584,7 @@ async function adoptHolder(file) {
     clients: new Set(),
     snapQ: [],
     lastSnap: null,
+    engine: null, // the holder's hello says it
   };
 
   try {
@@ -597,7 +599,7 @@ async function adoptHolder(file) {
     }
 
     console.log(
-      `[peixairada] terminal ${id}: adopted — pid ${term.pid}, holder ${term.holderPid}${term.exited !== null ? `, exited ${term.exited}` : ''}${term.sessionId ? `, chat ${term.sessionId}` : ''}`,
+      `[peixairada] terminal ${id}: adopted — pid ${term.pid}, holder ${term.holderPid}${term.exited !== null ? `, exited ${term.exited}` : ''}${term.sessionId ? `, chat ${term.sessionId}` : ''} (${term.engine})`,
     );
   } catch (error) {
     if (meta.holderPid && pidAlive(meta.holderPid)) {

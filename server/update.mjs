@@ -1058,6 +1058,18 @@ async function preflight(parts, to, step = () => {}) {
   } finally {
     await srv.stop();
   }
+
+  // the drawers' screen (2026-12-19): the new checkout's libghostty-vt loads, its bytes the ones it names, and parses. A
+  // holder would fall back to xterm's without it; the commit that broke it is held back instead.
+  const engine = join(UPDATE_DIR, 'lib', 'ghostty-vt.mjs');
+
+  if (existsSync(engine)) {
+    await import(`${pathToFileURL(engine).href}?${to}`)
+      .then(module => module.selfCheck())
+      .catch(error => {
+        throw new Error(`its drawers' screen does not load (${errText(error).slice(0, 200)})`);
+      });
+  }
 }
 
 /** Run what restarts or rebuilds, cut loose: its own process group (the agent's restart ends this process, and launchd

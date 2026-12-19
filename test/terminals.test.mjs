@@ -207,6 +207,71 @@ test(
   },
 );
 
+test(
+  'holders of both engines side by side: an xterm one from before an update and a Ghostty one, adopted by the next server (2026-12-19)',
+  { timeout: 60_000 },
+  async () => {
+    const fx = defaultFixture(tmpDir('peix-fx-'), { cwdA: process.cwd(), cwdB: tmpdir() });
+    const [one, two] = fx.chats;
+    // holders outlive the server for days: the first drawer opens under a server whose holders keep xterm's screen, as
+    // every holder before 2026-12-19 did, and stays through the restarts that follow
+    const srv = await startTestServer({ claudeDir: fx.dir, fake: true, env: { TERM_ENGINE: 'xterm' } });
+    const engineOf = id => JSON.parse(readFileSync(join(srv.dir, 'terms', `${id}.json`), 'utf8')).engine;
+
+    try {
+      const old = (await srv.post(`api/sessions/${one.id}/terminal`, { cols: 100, rows: 30 })).body.terminal;
+
+      assert.equal(engineOf(old.id), 'xterm');
+      assert.match(srv.logText(), new RegExp(`terminal ${old.id}: claude .*, xterm\\)`));
+      delete srv.env.TERM_ENGINE;
+      await srv.restart();
+
+      const neu = (await srv.post(`api/sessions/${two.id}/terminal`, { cols: 100, rows: 30 })).body.terminal;
+
+      assert.equal(engineOf(neu.id), 'ghostty');
+
+      assert.match(
+        srv.logText(),
+        new RegExp(`terminal ${old.id}: adopted — pid \\d+, holder \\d+, chat \\S+ \\(xterm\\)`),
+      );
+
+      await srv.restart();
+
+      for (const [term, engine] of [
+        [old, 'xterm'],
+        [neu, 'ghostty'],
+      ]) {
+        assert.match(
+          srv.logText(),
+          new RegExp(`terminal ${term.id}: adopted — pid \\d+, holder \\d+, chat \\S+ \\(${engine}\\)`),
+        );
+
+        const shown = await waitFor(
+          async () => {
+            const output = await attach(srv, term.id, { until: 'fake mode on', timeout: 1500 });
+
+            return output.first?.includes('fake mode on') && output;
+          },
+          { what: `the ${engine} holder's screen` },
+        );
+
+        assert.ok(
+          shown.first.includes('❯') && shown.first.includes('\x1b[?2004h'),
+          `${engine}: the screen and its modes`,
+        );
+
+        const typed = attach(srv, term.id, { until: `You said: to ${engine}`, timeout: 8000 });
+
+        await typed.opened;
+        typed.ws.send2({ t: 'in', d: `to ${engine}\r` });
+        assert.ok((await typed).all.includes(`You said: to ${engine}`), `${engine}: input reaches its PTY`);
+      }
+    } finally {
+      await srv.stop();
+    }
+  },
+);
+
 test('a new chat in a folder is tied to its session by pid when the fake registers', { timeout: 30_000 }, async () => {
   const fx = defaultFixture(tmpDir('peix-fx-'), { cwdA: process.cwd(), cwdB: tmpdir() });
   const srv = await startTestServer({ claudeDir: fx.dir, fake: true });

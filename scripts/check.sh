@@ -42,6 +42,13 @@ for p in @xterm/xterm/lib/xterm.js:xterm.js @xterm/xterm/css/xterm.css:xterm.css
   [ -f "$NM/${p%%:*}" ] || { echo "$NM/${p%%:*} is missing — npm install" >&2; exit 1; }
   cmp -s "$NM/${p%%:*}" "public/vendor/${p##*:}" || { echo "public/vendor/${p##*:} differs from $NM/${p%%:*}" >&2; exit 1; }
 done
+# The drawers' terminal engine (2026-12-19): libghostty-vt's official WebAssembly, held to the SHA-256 its binding names
+# (lib/ghostty-vt.mjs, where its source and signature are said), as every load holds it.
+echo "› lib/vendor = its SHA-256"
+for f in lib/vendor/ghostty-vt-*.wasm; do
+  sum=$(shasum -a 256 "$f" | cut -d' ' -f1)
+  grep -q "GHOSTTY_VT_SHA256 = '$sum'" lib/ghostty-vt.mjs || { echo "$f is not the build lib/ghostty-vt.mjs names (SHA-256 $sum)" >&2; exit 1; }
+done
 # The app's icon is compiled by hand (mac/icon/compile.sh), since actool needs the whole Xcode: a source changed without it
 # would ship the old icon.
 echo "› the app's icon is compiled from its source"

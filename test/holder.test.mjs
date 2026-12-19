@@ -121,24 +121,30 @@ async function attached(holder, what) {
   return page;
 }
 
-test('a character takes as many cells in a drawer as Claude Code counts for it, in the holder and the page alike (2026-12-19)', async () => {
-  // string-width's counts, which Claude Code lays its screen out by: an emoji, a VS16 heart, a skin tone, a ZWJ family
-  // and a CJK ideograph are 2 cells each, ⏺ one. Then a write by column, as Claude Code's redraws are: Z over the D at
-  // 16. A holder on xterm's own Unicode 6 table had that D at 15 and the Z after it, and so had every page that attached
-  // to it, whatever its own table.
-  const line = 'A😀B❤️C👍🏽D👨‍👩‍👧E中⏺D';
-  const holder = await loneHolder(`printf '%s\\r\\033[16CZ' '${line}'; exec sleep 30`);
+for (const engine of ['ghostty', 'xterm']) {
+  test(`a character takes as many cells in a drawer as Claude Code counts for it, in the holder and the page alike: ${engine} (2026-12-19)`, async () => {
+    // string-width's counts, which Claude Code lays its screen out by: an emoji, a VS16 heart, a skin tone, a ZWJ family
+    // and a CJK ideograph are 2 cells each, ⏺ one. Then a write by column, as Claude Code's redraws are: Z over the D at
+    // 16. A holder on xterm's own Unicode 6 table had that D at 15, and the Z after it, on every page that attached to it.
+    const line = 'A😀B❤️C👍🏽D👨‍👩‍👧E中⏺D';
 
-  try {
-    const page = await attached(holder, 'Z');
-    const buffer = page.buffer.active;
-    const row = buffer.getLine(buffer.cursorY);
+    const holder = await loneHolder(`printf '%s\\r\\033[16CZ' '${line}'; exec sleep 30`, {
+      env: { TERM_ENGINE: engine },
+    });
 
-    assert.equal(row?.translateToString(true), 'A😀B❤️C👍🏽D👨‍👩‍👧E中⏺Z');
-    assert.equal(buffer.cursorX, 17, 'the cursor after the Z, where Claude Code has it');
-    assert.equal(row?.getCell(10)?.getChars(), '👨‍👩‍👧', 'the family in one cell, two wide');
-    assert.equal(row?.getCell(10)?.getWidth(), 2);
-  } finally {
-    await holder.end();
-  }
-});
+    try {
+      assert.equal(holder.hello.engine, engine, 'the holder says which engine keeps its screen');
+      if (engine === 'xterm') assert.match(holder.log(), /the screen is xterm's: TERM_ENGINE=xterm/);
+      const page = await attached(holder, 'Z');
+      const buffer = page.buffer.active;
+      const row = buffer.getLine(buffer.cursorY);
+
+      assert.equal(row?.translateToString(true), 'A😀B❤️C👍🏽D👨‍👩‍👧E中⏺Z');
+      assert.equal(buffer.cursorX, 17, 'the cursor after the Z, where Claude Code has it');
+      assert.equal(row?.getCell(10)?.getChars(), '👨‍👩‍👧', 'the family in one cell, two wide');
+      assert.equal(row?.getCell(10)?.getWidth(), 2);
+    } finally {
+      await holder.end();
+    }
+  });
+}
