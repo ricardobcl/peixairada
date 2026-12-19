@@ -444,7 +444,7 @@ function skDraw() {
 }
 
 function skOpen(sel = sk.sel) {
-  if (prefs.space) spToggle(); // Skills or Space in the list's place, never both
+  placeShut('skills'); // one place at a time
   sk.on = true;
   sk.sel = sel;
   skp.tab = 'md';
@@ -529,11 +529,21 @@ function skSelect(id) {
   skDraw();
 }
 
-// what goes to a chat or another place leaves Skills; the list's project changing asks again
+// what goes to a chat leaves Skills, as another place does (placeShut); the list's project changing asks again
 hear('chat:opened', () => sk.on && skClose());
 
-hear('place:changed', () => {
-  if (sk.on && $('#main').classList.contains('space')) skClose();
+place({
+  id: 'skills',
+  area: 'main',
+  on: skillsOn,
+  shut: skClose,
+  back: skEdEscape, // its box empties first, the editor stops first (skill-edit.js)
+  rail: {
+    tip: 'Skills — every skill your chats can reach, by where it lives · ⌥⌘A',
+    icon: '<path d="M8 4.200C6.600 3.100 4.600 2.800 2.500 3.100v9.400c2.100-.300 4.100 0 5.500 1.100 1.400-1.100 3.400-1.400 5.500-1.100V3.100c-2.100-.300-4.100 0-5.500 1.100Z"/><path d="M8 4.200v9.400"/>',
+    code: 'KeyA',
+    mods: 'altcmd',
+  },
 });
 
 hear('board:drawn', () => {

@@ -40,7 +40,7 @@ function toggleList() {
 /** The list back. In Space (2026-11-18) only when asked for it — the rail's switch, ⌥⌘B, a filter, a project —, which
  *  leaves Space: Space shows every chat, whatever narrows the list. */
 function showList(leave = false) {
-  if (pp.on && leave) ppClose(); // a filter, a project, a view: the chats, not the PRs
+  if (leave) placeBar()?.shut(); // a filter, a project, a view: the chats, not the PRs or a plugin's place
 
   if (prefs.space) {
     if (!leave) return;

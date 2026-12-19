@@ -345,8 +345,7 @@ $('#lptabs').addEventListener('click', event => {
 if (inApp) new ResizeObserver(() => loopsOn() && lp.page && repostPane()).observe($('#lpweb')); // the page follows its place
 
 function lpOpen(sel = null) {
-  if (prefs.space) spToggle(); // one place in the list's at a time
-  if (sk.on) skClose();
+  placeShut('loops'); // one place at a time
   lp.on = true;
   lp.sel = sel || LG_ALL; // what is under way, over every loop (goals.js)
   lp.page = null; // the loop's own page first; its pages are on their tabs
@@ -424,7 +423,7 @@ async function lpPauseAll(el) {
   }
 }
 
-// what goes to a chat or another place leaves Loops; a draw of the board draws its chats' loops again
+// what goes to a chat leaves Loops, as another place does (placeShut); a draw of the board draws its chats' loops again
 hear('chat:opened', () => lp.on && lpClose());
 
 hear('board:drawn', () => {
@@ -433,8 +432,40 @@ hear('board:drawn', () => {
   fillAges($('#lplist'));
 });
 
-hear('place:changed', () => {
-  if (lp.on && ($('#main').classList.contains('space') || $('#main').classList.contains('skills'))) lpClose();
+/** Esc in Loops: a page in front goes first, then the composer, then a goal's box; nothing left, Loops goes. */
+function lpBack() {
+  if (lp.page) lpShowPage(null);
+  else if (lp.compose) {
+    lp.compose = null;
+    $('#lppage')._drawn = null;
+    lpPageDraw();
+  } else if (lp.box) lgBoxClose();
+  else return false;
+  return true;
+}
+
+/** Loops' dot: a run waits on you, or a loop asks (2026-12-14). */
+function lpMark() {
+  const waiting = lpWaiting().length + lgAsking().length;
+
+  return waiting
+    ? { n: null, asks: false, tip: `Loops — ${waiting === 1 ? 'one waits' : `${waiting} wait`} on you · ⌥⌘Z` }
+    : null;
+}
+
+place({
+  id: 'loops',
+  area: 'main',
+  on: loopsOn,
+  shut: lpClose,
+  back: lpBack,
+  mark: lpMark,
+  rail: {
+    tip: 'Loops — every loop on this Mac, the board’s and the chats’ own · ⌥⌘Z',
+    icon: '<path d="M13 8a5 5 0 1 1-1.500-3.600"/><path d="M13 2.500v2.800h-2.800"/>',
+    code: 'KeyZ',
+    mods: 'altcmd',
+  },
 });
 
 $('#loops').addEventListener('click', event => {

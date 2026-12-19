@@ -567,24 +567,11 @@ document.addEventListener(
       took = true;
     } // the status bar's panel, the keys back on its button (2026-12-14)
     else if (
-      skillsOn() &&
+      placeOpen('main') &&
       !(/** @type {Element} */ (event.target).closest?.('input, textarea, select, [contenteditable], .tbody'))
     ) {
-      if (!skEdEscape()) skClose();
-      took = true;
-    } // Skills gives the column back (2026-12-12); its box empties first (skills.js), the editor stops first (skill-edit.js)
-    else if (
-      loopsOn() &&
-      !(/** @type {Element} */ (event.target).closest?.('input, textarea, select, [contenteditable], .tbody'))
-    ) {
-      if (lp.compose) {
-        lp.compose = null;
-        $('#lppage')._drawn = null;
-        lpPageDraw();
-      } else if (lp.box) lgBoxClose();
-      else lpClose();
-      took = true;
-    } // …and Loops (2026-12-14), its composer first
+      took = placeBack();
+    } // Skills, Loops or a plugin's place gives the column back, a step within it first (placeBack)
     else if (
       state.paneVisible &&
       !(/** @type {Element} */ (event.target).closest?.('input, textarea, select, [contenteditable], .tbody'))

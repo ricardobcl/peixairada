@@ -381,7 +381,7 @@ function drawProps() {
 
   if (!session) pover.on = false; // no chat, nothing over it: the next one opens without
   const over = !!session && propsOver(); // a narrow window's, over the chat (2026-12-14)
-  const show = !!session && (!!prefs.gProps || over) && !skillsOn() && !loopsOn(); // Skills or Loops has the chat's column (2026-12-12)
+  const show = !!session && (!!prefs.gProps || over) && !placeOpen('main'); // a place has the chat's column
 
   if (props.classList.contains('show') !== show) props.classList.toggle('show', show);
   if (props.classList.contains('over') !== over) props.classList.toggle('over', over);

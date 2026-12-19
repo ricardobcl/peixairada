@@ -1,8 +1,8 @@
 // ---- the rail (2026-12-12): a slim column of places at the window's left ------------------------------------------
-// Each place is a key the board already answers (runHotkey), so the rail holds no state of its own: Home, the fish on
-// top — and the link to the server (railLink) —, Chats, PRs — ⌥⌘Y: there while a chat
-// holds an open PR of yours (2026-12-14) —, Skills, Loops and Find; a saved view of the list (list/bar.js) as a button
-// of its initials; Space's switch over the list's; the launcher and the settings. drawSides draws it, the list's bar (list/bar.js) and the open chat's properties
+// The rail holds no state of its own: Home, the fish on top — and the link to the server (railLink) —, Chats, the
+// places (core.js' PLACES, 2026-12-19: PRs — there while a chat holds an open PR of yours —, Skills, Loops, a
+// plugin's), each a key the board already answers (runHotkey) or its own open, and Find; a saved view of the list
+// (list/bar.js) as a button of its initials; Space's switch over the list's; the launcher and the settings. drawSides draws it, the list's bar (list/bar.js) and the open chat's properties
 // (chat/props.js) as the board stands, after every draw of the board and when a place comes or goes; the core calls
 // it when the column is left. The last part of the page before the stream and the boot, so the board's first draw
 // finds all three parts read.
@@ -11,7 +11,8 @@
 const railIcon = paths =>
   `<svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">${paths}</svg>`;
 
-// [what it is, its glyph, the key it presses (code, map), the place it lights for]; Home is the fish, apart
+// [what it is, its glyph, the key it presses (code, map), what it lights for]; Home is the fish, apart. The places
+// (PLACES: PRs, Skills, Loops, a plugin's) come between Chats and Find, in the order they registered (railPlaces).
 const RAIL = [
   [
     'Chats — every chat of every project, by state, and from Home the chat you left; Space’s nodes when it has the list’s place',
@@ -19,27 +20,6 @@ const RAIL = [
     '',
     '',
     'chats',
-  ],
-  [
-    'PRs — every PR of yours on this Mac, by what it needs · ⌥⌘Y',
-    '<circle cx="4.500" cy="3.750" r="1.750"/><circle cx="4.500" cy="12.250" r="1.750"/><circle cx="11.500" cy="12.250" r="1.750"/><path d="M4.500 5.500v5M11.500 10.500V7a2 2 0 0 0-2-2H7.500M9 3.200 7.300 5 9 6.800"/>',
-    'KeyY',
-    'altcmd',
-    'prs',
-  ],
-  [
-    'Skills — every skill your chats can reach, by where it lives · ⌥⌘A',
-    '<path d="M8 4.200C6.600 3.100 4.600 2.800 2.500 3.100v9.400c2.100-.300 4.100 0 5.500 1.100 1.400-1.100 3.400-1.400 5.500-1.100V3.100c-2.100-.300-4.100 0-5.500 1.100Z"/><path d="M8 4.200v9.400"/>',
-    'KeyA',
-    'altcmd',
-    'skills',
-  ],
-  [
-    'Loops — every loop on this Mac, the board’s and the chats’ own · ⌥⌘Z',
-    '<path d="M13 8a5 5 0 1 1-1.500-3.600"/><path d="M13 2.500v2.800h-2.800"/>',
-    'KeyZ',
-    'altcmd',
-    'loops',
   ],
   [
     'Find — a chat in any project · ⌥⌘K',
@@ -85,22 +65,39 @@ const viewInitials = name =>
     .map(word => word[0].toUpperCase())
     .join('');
 
-{
-  const button = ([title, paths, code, mods, place]) =>
-    `<button type="button" data-code="${code}" data-mods="${mods}"${place ? ` data-place="${place}"` : ''} title="${title}" aria-label="${title}">${railIcon(paths)}${place === 'loops' ? '<i class="rdot" hidden></i>' : ''}</button>`;
+const railButton = ([title, paths, code, mods, place]) =>
+  `<button type="button" data-code="${code}" data-mods="${mods}"${place ? ` data-place="${place}"` : ''} title="${esc(title)}" aria-label="${esc(title)}">${railIcon(paths)}</button>`;
 
+/** The places' buttons, each with the mark it may carry (mark: a dot, or a count). */
+const railPlaces = () =>
+  PLACES.filter(spec => spec.rail)
+    .map(
+      spec =>
+        `<button type="button" data-code="${spec.rail.code || ''}" data-mods="${spec.rail.mods || ''}" data-place="${esc(spec.id)}" title="${esc(spec.rail.tip)}" aria-label="${esc(spec.rail.tip)}">${railIcon(spec.rail.icon)}${spec.mark ? '<i class="rdot" hidden></i>' : ''}</button>`,
+    )
+    .join('');
+
+/** The rail's buttons, as the places stand: at load, and again when a plugin's place comes or goes. */
+function railBuild() {
+  const [chats, find] = RAIL.map(railButton);
+
+  document.getElementById('rail').innerHTML =
+    `<button type="button" class="rlogo" data-code="Digit0" data-mods="altcmd" data-place="home" aria-label="Home">${railIcon('<path d="M1.500 8c2-3 4.400-4.500 6.900-4.500 2 0 3.600.9 4.600 2.400L14.500 4v8L13 10.100c-1 1.500-2.600 2.400-4.600 2.400-2.500 0-4.900-1.500-6.900-4.500Z"/><circle cx="5.600" cy="7.300" r=".5" fill="currentColor"/>')}</button>${chats}${railPlaces()}${find}<span id="gviews"></span><span class="rgrow"></span>${RAIL_SIDES}<i class="rsep"></i>${RAIL_FOOT.map(railButton).join('')}`;
+}
+
+{
   const rail = document.getElementById('rail');
 
-  rail.innerHTML = `<button type="button" class="rlogo" data-code="Digit0" data-mods="altcmd" data-place="home" aria-label="Home">${railIcon('<path d="M1.500 8c2-3 4.400-4.500 6.900-4.500 2 0 3.600.9 4.600 2.400L14.500 4v8L13 10.100c-1 1.500-2.600 2.400-4.600 2.400-2.500 0-4.900-1.500-6.900-4.500Z"/><circle cx="5.600" cy="7.300" r=".5" fill="currentColor"/>')}</button>${RAIL.map(button).join('')}<span id="gviews"></span><span class="rgrow"></span>${RAIL_SIDES}<i class="rsep"></i>${RAIL_FOOT.map(button).join('')}`;
+  railBuild();
 
   rail.addEventListener('click', event => {
-    const el = /** @type {Element} */ (event.target).closest('button');
+    const el = /** @type {HTMLElement} */ (/** @type {Element} */ (event.target).closest('button'));
 
     if (!el) return;
+    const spec = PLACES.find(entry => entry.rail && entry.id === el.dataset.place);
 
-    if (skillsOn() && el.dataset.place && el.dataset.place !== 'skills') skillsToggle(); // another place leaves Skills (2026-12-12)
-    if (loopsOn() && el.dataset.place && el.dataset.place !== 'loops') lpClose(); // …and Loops (2026-12-14)
-    if (prsOn() && (el.dataset.view || (el.dataset.place && el.dataset.place !== 'prs'))) ppClose(); // …and PRs
+    // another place, Chats or a saved view leaves the open one (Space's is its own switch, below)
+    if (el.dataset.view || (el.dataset.place && !spec?.on())) placeShut('space');
 
     if (el.dataset.rail === 'space') runHotkey('KeyX', 'altcmd');
     else if (el.dataset.rail === 'list') toggleList();
@@ -110,6 +107,7 @@ const viewInitials = name =>
       viewGo({});
       homeBack();
     } // every chat: no project, filter or person, the list in sight — and, at home, the chat you left for it
+    else if (spec && !spec.rail.code) spec.on() ? spec.shut() : spec.open();
     else runHotkey(el.dataset.code, el.dataset.mods);
 
     drawSides();
@@ -161,40 +159,43 @@ function railLink(wants = [...state.sessions.values()].filter(wantsWhy).length) 
   fish.title = `Home — ${said} · ⌥⌘0`;
 }
 
-/** The rail's lit place, its views, Loops' mark and Space's and the list's switches, as the board stands. */
+/** The rail's lit place, its views, the places' marks and Space's and the list's switches, as the board stands. */
 function drawRail() {
   const saved = prefs.listHidden || prefs.space ? -1 : viewAt();
+  const open = PLACES.find(spec => spec.rail && spec.on() && (spec.area === 'main' || !prefs.listHidden));
 
-  const place = skillsOn()
-    ? 'skills'
-    : loopsOn()
-      ? 'loops'
-      : prsOn() && !prefs.listHidden
-        ? 'prs'
-        : saved >= 0
-          ? 'view'
-          : state.current || prefs.space || (home.chats && !prefs.listHidden)
-            ? 'chats'
-            : 'home';
+  const place = open
+    ? open.id
+    : saved >= 0
+      ? 'view'
+      : state.current || prefs.space || (home.chats && !prefs.listHidden)
+        ? 'chats'
+        : 'home';
 
   for (const el of document.querySelectorAll('#rail [data-place]')) {
     el.classList.toggle('on', el.dataset.place === place);
   }
 
-  // PRs: there while a chat holds an open PR of yours, or while it is where you are
-  /** @type {HTMLElement} */ (document.querySelector('#rail [data-place="prs"]')).hidden = !prsOn() && !ppAny();
-
   railLink();
 
-  // Loops' dot: a run waits on you, or a loop asks (2026-12-14)
-  const waiting = [...lpWaiting(), ...lgAsking()];
-  const loopsEl = /** @type {HTMLElement} */ (document.querySelector('#rail [data-place="loops"]'));
+  // a place there only now and then (PRs: while a chat holds an open PR of yours, or while it is where you are), and
+  // its mark: Loops' dot when a run waits on you or a loop asks, a plugin's count
+  for (const spec of PLACES) {
+    const el = /** @type {HTMLElement} */ (document.querySelector(`#rail [data-place="${CSS.escape(spec.id)}"]`));
 
-  /** @type {HTMLElement} */ (loopsEl.querySelector('.rdot')).hidden = !waiting.length;
+    if (!el) continue;
+    el.hidden = !!spec.shown && !spec.on() && !spec.shown();
+    if (!spec.mark) continue;
+    const mark = spec.mark();
+    const dot = /** @type {HTMLElement} */ (el.querySelector('.rdot'));
+    const said = mark?.n ? String(mark.n > 99 ? '99+' : mark.n) : '';
 
-  loopsEl.title = waiting.length
-    ? `Loops — ${waiting.length === 1 ? 'one waits' : `${waiting.length} wait`} on you · ⌥⌘Z`
-    : RAIL.find(entry => entry[4] === 'loops')[0];
+    dot.hidden = !mark;
+    if (dot.textContent !== said) dot.textContent = said;
+    dot.classList.toggle('n', !!said);
+    dot.classList.toggle('asks', !!mark?.asks);
+    el.title = mark?.tip || spec.rail.tip;
+  }
 
   setHtml(
     document.getElementById('gviews'),

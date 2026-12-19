@@ -204,7 +204,7 @@ const propsOver = () => pover.on && !propsRoom();
 
 /** Whether the open chat's properties show — beside it or over it —, nothing else having the chat's column. */
 const propsShown = () =>
-  !!openChat() && (propsRoom() ? !!prefs.gProps : propsOver()) && !skillsOn() && !loopsOn() && !prefs.space;
+  !!openChat() && (propsRoom() ? !!prefs.gProps : propsOver()) && !placeOpen('main') && !prefs.space;
 
 const PROPS_GLYPH =
   '<svg class="ic st" viewBox="0 0 16 16" aria-hidden="true"><rect x="2.5" y="2.5" width="11" height="11" rx="2"/><path d="M10 2.5v11"/></svg>';

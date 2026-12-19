@@ -1174,22 +1174,7 @@ function hotEscape() {
     return true;
   }
 
-  if (skillsOn()) {
-    skClose();
-    return true;
-  } // Skills gives the column back (2026-12-12)
-
-  if (loopsOn()) {
-    if (lp.page) {
-      lpShowPage(null);
-    } // a page in front: the loop's own page again
-    else if (lp.compose) {
-      lp.compose = null;
-      $('#lppage')._drawn = null;
-      lpPageDraw();
-    } else lpClose();
-    return true;
-  } // …and Loops (2026-12-14): a page in front first, then its composer
+  if (placeBack()) return true; // Skills, Loops or a plugin's place gives the column back, a step within it first
 
   const session = state.sessions.get(state.current);
 

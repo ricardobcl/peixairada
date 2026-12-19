@@ -62,6 +62,39 @@ function emit(name, ...args) {
   }
 }
 
+// The places (2026-12-19): what has the list's column (`list`: PRs, Space) or the list's and the chat's (`main`:
+// Skills, Loops) in turn — and a plugin's. Each registers as its part loads; opening one shuts whichever else is open
+// (placeShut, from its own open), so no place names another; the rail draws a button for each with a `rail` (rail.js).
+//   {id, area, on(), shut(), open?() (a rail button with no key), rail?: {tip, icon, code?, mods?}, shown?(),
+//    mark?() → {n, asks, tip} | null, back?() → true when it stepped back within itself (Esc),
+//    bar?() → {title, count, key?} (the list's bar names it)}
+/** @type {any[]} */
+const PLACES = [];
+
+function place(spec) {
+  PLACES.push(spec);
+}
+
+/** The open place, of `area` when given; null for none. */
+const placeOpen = (area = null) => PLACES.find(spec => (!area || spec.area === area) && spec.on()) || null;
+
+/** Every open place shut but `keep`, those of `area` alone when given. */
+function placeShut(keep = null, area = null) {
+  for (const spec of PLACES) if (spec.id !== keep && (!area || spec.area === area) && spec.on()) spec.shut();
+}
+
+/** Esc on the open place that has both columns: a step back within it, else out of it. */
+function placeBack() {
+  const spec = placeOpen('main');
+
+  if (!spec) return false;
+  if (!spec.back?.()) spec.shut();
+  return true;
+}
+
+/** The open place the list's bar names, in the list's column. */
+const placeBar = () => PLACES.find(spec => spec.bar && spec.on()) || null;
+
 // A script animation is let go of once it is done (2026-10-15). WebKit keeps every animation `animate()` made after it
 // ends on the document timeline, which walks the finished ones on every frame (removeReplacedAnimations, the
 // timeline's tick), and keeps any animation with a timeline alive, cancelled or not, its element with it, out of the

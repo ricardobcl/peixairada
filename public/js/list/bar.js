@@ -61,9 +61,13 @@ const filterChip = filter =>
   barChip('filter', filter.chip || filter.name, filter.mark || '', filter.tip, filter.said || '');
 
 function barHtml() {
-  // ⌥⌘Y's place (2026-12-14): its name and how many it lists, and the way back to the chats
-  if (prsOn()) {
-    return `<b class="gbt">Pull requests</b><span class="gbn">${ppCount()}</span><span class="gchips"><button type="button" class="gbb add" data-bar="chats" title="Back to the chats · ⌥⌘Y">Chats</button></span>`;
+  // a place in the list's column (2026-12-14, PRs': ⌥⌘Y): its name and how many it lists, and the way back to the chats
+  const at = placeBar();
+
+  if (at) {
+    const { title, count, key } = at.bar();
+
+    return `<b class="gbt">${esc(title)}</b>${count == null ? '' : `<span class="gbn">${count}</span>`}<span class="gchips"><button type="button" class="gbb add" data-bar="chats" title="Back to the chats${key ? ` · ${key}` : ''}">Chats</button></span>`;
   }
 
   const count = barCount();
@@ -230,7 +234,7 @@ document.getElementById('gbar').addEventListener('click', event => {
     savePrefs();
     renderBoard();
   } else if (act === 'pins') setFilter(prioFocus() ? null : 'prio');
-  else if (act === 'chats') ppClose();
+  else if (act === 'chats') placeBar()?.shut();
   else if (act === 'project') runHotkey('KeyP', 'altcmd');
   else if (act === 'new') runHotkey('KeyN', 'altcmd');
   else if (act === 'filter' || act === 'person' || act === 'add') filterMenu(el);

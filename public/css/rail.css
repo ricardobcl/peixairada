@@ -108,6 +108,27 @@ main.space > #rail {
   background: var(--accent);
   box-shadow: 0 0 0 2px var(--frame);
 }
+/* a plugin's place says how many it holds (2026-12-19), red only when one of them asks you (the board's rule for red) */
+#rail .rdot.n {
+  top: 1px;
+  right: 0;
+  width: auto;
+  min-width: 14px;
+  height: 14px;
+  padding: 0 3px;
+  border-radius: 7px;
+  background: var(--g-fill-hi);
+  color: var(--ink);
+  font-size: var(--fs-2xs);
+  font-style: normal;
+  font-weight: 650;
+  line-height: 14px;
+  text-align: center;
+}
+#rail .rdot.asks {
+  background: var(--needs);
+  color: var(--bg);
+}
 /* Space's switch says it is experimental: a flask in its corner, in the ink of work under way */
 #rail .rexp {
   position: absolute;

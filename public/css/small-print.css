@@ -27,6 +27,7 @@ dialog p.help,
 }
 .badge,
 .chip,
+#rail .rdot.n,
 .shead .hgit,
 :is(.card, .shead) .tmx :is(.mxn, .mxmore),
 #mxtip,

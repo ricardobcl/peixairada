@@ -712,7 +712,7 @@ $('#lppage').addEventListener('submit', event => {
 /** The loops that ask, over the list: one row each, however many questions. No card, no lane: their chats are out of
  *  sight, and this is what stands for them. */
 function lgAsksDraw() {
-  const asking = prsOn() ? [] : lgAsking();
+  const asking = placeBar() ? [] : lgAsking();
   const box = /** @type {HTMLElement} */ ($('#lpasks'));
 
   box.hidden = !asking.length;

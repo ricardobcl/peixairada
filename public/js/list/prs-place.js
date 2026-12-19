@@ -8,7 +8,7 @@
 // properties' badges and its home chat as a button: that chat, opened, the PRs staying where they are. Only the list
 // gives its place: the chat's column stays the chat's, so no pane moves (Skills and Loops take both). It is on the
 // rail while a chat holds an open PR of yours. State is `pp` (list.js);
-// whatever brings the chats back — a filter, a project, a view, Space, Skills, Loops — leaves it.
+// whatever brings the chats back — a filter, a project, a view, another place (placeShut) — leaves it.
 const PP_LANES = ['reply', 'fix', 'review', 'merge', 'wait', 'draft', 'done'];
 const PP_SAY = { ...STEP_SAY, draft: 'Drafts', done: 'Done' };
 const PP_DAY_MS = 86_400_000; // how long one merged or closed stays listed: a day, as its square stays on a card
@@ -104,9 +104,8 @@ function ppDraw() {
 
 function ppOpen() {
   if (pp.on) return;
-  if (skillsOn()) skClose(); // one place at a time
-  if (loopsOn()) lpClose();
-  showList(true); // the list's column in sight, out of Space
+  placeShut('prs'); // one place at a time
+  showList(true); // the list's column in sight
   pp.on = true;
   $('#sessions').classList.add('prs');
   $('#prsl').hidden = false;
@@ -145,9 +144,20 @@ $('#prsl').addEventListener('click', event => {
   if (chat) openSession(chat.dataset.chat, { locate: true });
 });
 
-// the board drawn again: the PRs with it — and Space, Skills or Loops come: theirs is the place
+// the board drawn again: the PRs with it
 hear('board:drawn', ppDraw);
 
-hear('place:changed', () => {
-  if (pp.on && (prefs.space || skillsOn() || loopsOn())) ppClose();
+place({
+  id: 'prs',
+  area: 'list',
+  on: prsOn,
+  shut: ppClose,
+  shown: ppAny, // on the rail while a chat holds an open PR of yours, or while it is where you are
+  bar: () => ({ title: 'Pull requests', count: ppCount(), key: '⌥⌘Y' }),
+  rail: {
+    tip: 'PRs — every PR of yours on this Mac, by what it needs · ⌥⌘Y',
+    icon: '<circle cx="4.500" cy="3.750" r="1.750"/><circle cx="4.500" cy="12.250" r="1.750"/><circle cx="11.500" cy="12.250" r="1.750"/><path d="M4.500 5.500v5M11.500 10.500V7a2 2 0 0 0-2-2H7.500M9 3.200 7.300 5 9 6.800"/>',
+    code: 'KeyY',
+    mods: 'altcmd',
+  },
 });

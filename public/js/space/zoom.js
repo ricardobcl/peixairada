@@ -84,15 +84,14 @@ function applySpace() {
 }
 
 function spToggle() {
-  if (!prefs.space) {
-    if (sk.on) skClose(); // one place in the list's at a time
-    if (lp.on) lpClose();
-  }
+  if (!prefs.space) placeShut('space'); // one place at a time
 
   prefs.space = !prefs.space;
   savePrefs();
   applySpace();
 }
+
+place({ id: 'space', area: 'list', on: () => !!prefs.space, shut: spToggle }); // its switch is the rail's own (rail.js)
 
 // Settings › Space (2026-11-18, v5): the sky, its twinkle and its falling stars; the agent card, the pods' agents and
 // names, the lanes' span. What only looks is a class or an attribute on #space (spLook); what is drawn, a redraw.

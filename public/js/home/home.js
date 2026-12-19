@@ -43,8 +43,7 @@ const homeSoon = (fetch = false) => {
 };
 
 function hotHome() {
-  if (skillsOn()) skClose();
-  if (loopsOn()) lpClose();
+  placeShut(null, 'main');
   home.chats = false;
   const session = openChat();
 
