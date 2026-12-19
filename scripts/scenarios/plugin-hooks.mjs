@@ -1,0 +1,119 @@
+// What a plugin adds to what the board has (2026-12-19, plugins.js): a line under a card's title; a section of the
+// open chat's properties, a row with an address and one that acts; rows in the chat header's ···, one typing a command
+// into the chat's zsh, unrun; and a segment on the status bar, in its tone, never red.
+import { mkdirSync, realpathSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { tmpDir, waitFor } from '../../lib/testserver.mjs';
+import { makeFixture } from '../fixture.mjs';
+
+const box = realpathSync(tmpDir('peix-plhook-'));
+const work = join(box, 'acme');
+const dir = join(box, 'plugins', 'deploy');
+const config = join(box, 'config.json');
+
+mkdirSync(work);
+mkdirSync(dir, { recursive: true });
+
+writeFileSync(
+  join(dir, 'plugin.json'),
+  JSON.stringify({ name: 'deploy', api: 3, server: 'server.mjs', page: 'page.js' }),
+);
+
+writeFileSync(
+  join(dir, 'server.mjs'),
+  `let last = null;
+export const start = ctx => {
+  ctx.onAlert(press => { last = press; });
+  ctx.route(({ path, query }) => {
+    if (path === '/alert') {
+      ctx.alert({ id: 'd1', title: 'Deployed', body: 'acme-dev took it', chat: query.chat, actions: [{ id: 'undo', title: 'Undo' }] });
+      return { body: { sent: true } };
+    }
+    if (path === '/last') return { body: last };
+  });
+};\n`,
+);
+
+writeFileSync(
+  join(dir, 'page.js'),
+  `(() => {
+  const deploy = window.peix.ext.register('deploy', {
+    under: chat => (chat.title === 'A chat' ? { text: '▸ on acme-dev', tip: 'where its branch runs' } : null),
+    props: () => ({
+      title: 'Deploy',
+      items: [
+        { t: 'acme-dev', sub: 'its branch, 3 min ago', href: 'https://deploy.example/acme-dev' },
+        { t: 'Roll it back', fn: () => { window.acmeRolled = true; } },
+      ],
+    }),
+    rows: (chat, where) => (where === 'head' ? [{ t: 'Deploy it', fn: () => deploy.typeInShell(chat.id, 'task deploy') }] : []),
+    bar: () => [{ text: 'acme-dev ✓', tone: 'ok', tip: 'acme-dev is up', fn: () => { window.acmeBar = true; } }],
+  });
+})();\n`,
+);
+
+writeFileSync(config, JSON.stringify({ roots: [{ dir: box, org: 'acme' }], plugins: [join(box, 'plugins')] }));
+const fixture = makeFixture(join(box, 'claude'), [{ cwd: work, title: 'A chat', prompt: 'hi', reply: 'Hi.' }]);
+
+export const meta = { server: true, fixture: fixture.dir, env: { CONFIG_FILE: config } };
+
+export default async function (ctx) {
+  const out = {};
+  const [chat] = fixture.chats;
+
+  // under the card's title
+  out.under = await ctx.waitFor(`document.querySelector('#slist > .card .xund')?.textContent`, { what: 'its line' });
+  ctx.assert.equal(out.under, '▸ on acme-dev');
+
+  // the status bar: its words, in its tone, and its press
+  out.bar = await ctx.evaluate(
+    `(seg => [seg.textContent, seg.classList.contains('ok'), getComputedStyle(seg).color !== getComputedStyle(document.querySelector('#sbar')).color])(document.querySelector('#sbar .xseg'))`,
+  );
+
+  ctx.assert.deepEqual(out.bar, ['acme-dev ✓', true, true]);
+  await ctx.evaluate(`document.querySelector('#sbar .xseg').click()`);
+  ctx.assert.equal(await ctx.evaluate(`window.acmeBar`), true);
+
+  // the properties: its section, a row that opens, a row that acts
+  await ctx.openChat(chat.id);
+
+  await ctx.evaluate(
+    `document.querySelector('#propsBtn')?.getAttribute('aria-pressed') === 'true' || document.querySelector('#propsBtn')?.click()`,
+  );
+
+  await ctx.waitFor(`[...document.querySelectorAll('#props h3')].some(el => el.textContent.startsWith('Deploy'))`, {
+    what: 'its section',
+  });
+
+  out.props = await ctx.evaluate(
+    `[...document.querySelectorAll('#props .gpitem')].filter(el => /acme-dev|Roll it back/.test(el.textContent)).map(el => [el.textContent, el.dataset.open || null, !!el.dataset.xfn])`,
+  );
+
+  ctx.assert.deepEqual(out.props, [
+    ['acme-devits branch, 3 min ago', 'https://deploy.example/acme-dev', false],
+    ['Roll it back', null, true],
+  ]);
+
+  await ctx.evaluate(`document.querySelector('#props [data-xfn]').click()`);
+  ctx.assert.equal(await ctx.evaluate(`window.acmeRolled`), true);
+  await ctx.settle();
+  await ctx.shot('props');
+
+  // the header's ···: its row types into the chat's zsh, never runs it
+  await ctx.evaluate(`document.querySelector('#moreBtn').click()`);
+
+  await ctx.waitFor(`document.querySelector('#hmenu').open && document.querySelector('#hmenu [data-xrow]')`, {
+    what: 'its row in ···',
+  });
+
+  out.head = await ctx.evaluate(`document.querySelector('#hmenu [data-xrow]').textContent`);
+  ctx.assert.equal(out.head, 'Deploy it');
+  await ctx.evaluate(`document.querySelector('#hmenu [data-xrow]').click()`);
+
+  out.typed = await waitFor(
+    async () => [...(await ctx.screen(0)), ...(await ctx.screen(1))].find(line => line.includes('task deploy')) || null,
+    { what: 'the command typed', timeout: 20_000 },
+  );
+
+  return out;
+}

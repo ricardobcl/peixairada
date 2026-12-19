@@ -5,7 +5,14 @@
 // shown —, the plan usage as small meters (a click: its rows in a panel over the board), the Mac kept awake and the
 // clock. Always shown. Drawn when its markup changes (setHtml), from renderBoard, the usage, the awake state, the
 // stream's open and error, and each stats answer.
-const bar = { stats: {}, conn: true, lost: false, panel: /** @type {string|null} */ (null), busy: false };
+const bar = {
+  stats: {},
+  conn: true,
+  lost: false,
+  panel: /** @type {string|null} */ (null),
+  busy: false,
+  xsegs: [], // the bar slot's segments, as last drawn (barSlots)
+};
 
 const fmtBytes = bytes =>
   bytes >= 2 ** 30 ? `${(bytes / 2 ** 30).toFixed(1)} GB` : `${Math.round(bytes / 2 ** 20)} MB`;
@@ -764,6 +771,7 @@ function renderBar() {
     updSeg(),
     ...lpHoldSeg(), // loops held back (2026-12-14): how many, till when
     ...goatSeg(), // Ronaldo's goals to go (2026-12-16, goat.js), by the fish's lane
+    ...barSlots(), // a plugin's (2026-12-19)
   ];
 
   const st = bar.stats;
@@ -860,6 +868,17 @@ function renderBar() {
   rollSoon();
 }
 
+/** What parts outside the core put on the bar (the bar slot: a plugin's), after the board's news: words, never red —
+ *  red is a chat asking —, amber where one warns. */
+function barSlots() {
+  bar.xsegs = fill('bar');
+
+  return bar.xsegs.map(
+    (seg, index) =>
+      `<button type="button" class="seg xseg${seg.tone === 'warn' || seg.tone === 'ok' ? ` ${seg.tone}` : ''}" data-xseg="${index}"${seg.tip ? ` title="${esc(seg.tip)}"` : ''}><span>${esc(seg.text)}</span></button>`,
+  );
+}
+
 // A full bar gives way (2026-12-14, the proposal's fit; the right side fell off a narrow window before, the clock first):
 // in a declared order, never by position — the lane down to nothing; then words to their glyphs, the faces down to
 // GitHub's mark; then the meters' figures (Claude's memory, which has no pie, with them); then the meters' tags, pies
@@ -868,7 +887,7 @@ function renderBar() {
 // writes the fewest steps whose room covers what is over. A step only hides or narrows: none of what it touches has a
 // transition, so taking it back for a read starts nothing. Again when the bar's markup, the faces or the place change,
 // and on a resize.
-const BAR_FIT = ['lane', 'words', 'figures', 'tags', 'faces'];
+const BAR_FIT = ['plugins', 'lane', 'words', 'figures', 'tags', 'faces']; // a plugin's segments first (2026-12-19), when there are any
 
 function fitBar(force = false) {
   const sbar = $('#sbar');
@@ -904,6 +923,7 @@ function fitBar(force = false) {
   const over = width(left) + faces + laneLeast + width(right) - (sbar.clientWidth - px(sbar, 'paddingLeft') * 2);
 
   const saves = {
+    plugins: room('#sbRight .xseg', gap),
     lane: laneLeast,
     words: room('#sbLeft .wd, #sbRight .wd', gap) + faces - mark,
     figures: room('#sbRight .m:not(.cm) > b', gap) + room('#sbRight .m.cm', el => px(el, 'marginLeft')),
@@ -916,6 +936,7 @@ function fitBar(force = false) {
 
   for (const step of BAR_FIT) {
     if (short <= 0.5) break;
+    if (step === 'plugins' && !saves.plugins) continue; // none on the bar
     steps.push(step);
     short -= saves[step];
   }
@@ -971,6 +992,9 @@ function barPanel(which = null, keys = true) {
 
 $('#sbar').addEventListener('click', event => {
   const opener = event.target.closest('[data-panel]');
+  const slotted = event.target.closest('[data-xseg]');
+
+  if (slotted) return bar.xsegs[+slotted.dataset.xseg]?.fn?.(); // a part's own (barSlots)
 
   if (opener) {
     barPanel(bar.panel === opener.dataset.panel ? null : opener.dataset.panel);

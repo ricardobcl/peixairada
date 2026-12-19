@@ -250,6 +250,8 @@ function renderHead(session) {
   // The ids are the buttons' own from when they sat in the row — the hotkeys and the harness reach them by those.
   const sh = shName();
 
+  const headRows = fill('chat:rows', session, 'head');
+
   const group = (name, rows) =>
     rows.join('') ? `<div class="hmh" role="presentation">${name}</div>${rows.join('')}` : '';
 
@@ -316,6 +318,14 @@ function renderHead(session) {
         ? `<div class="hmi info" title="VS Code's chat — its extension ${session.alive ? 'runs' : 'ran'} the Claude behind it; ${session.alive ? 'the Claude here row takes it over' : 'continue it here or there'}">${ICON.vscode}<span>VS Code's chat</span><span></span></div>`
         : '',
     ]),
+    group(
+      'Plugins',
+      headRows.map((row, index) =>
+        row.hr
+          ? ''
+          : `<button class="hmi" id="xRow${index}" data-xrow="${index}"${row.off ? ' disabled' : ''} title="${esc(row.sub || row.t)}">${row.ic || ''}<span class="lbl">${esc(row.t)}</span><span class="k"></span></button>`,
+      ),
+    ), // a plugin's rows (2026-12-19, the chat:rows slot's `head`)
     group('Make', [
       session.file
         ? `<button class="hmi" id="branchBtn" title="A copy of this chat in a drawer of its own — claude --resume --fork-session; this one goes on as it is">${ICON.branch}<span class="lbl">Branch from here</span><span class="k"></span></button>`
@@ -485,6 +495,13 @@ function renderHead(session) {
       else openExternal(fileUrl(session.cwd));
     };
   } // the external editor's own window: nothing to start, no tab
+
+  for (const row of menu.querySelectorAll('[data-xrow]')) {
+    /** @type {HTMLElement} */ (row).onclick = () => {
+      menu.close();
+      headRows[+(/** @type {HTMLElement} */ (row).dataset.xrow)]?.fn();
+    };
+  }
 
   const zsh = $('#zshBtn');
 

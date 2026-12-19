@@ -35,6 +35,9 @@ function extRowsOf(name, given, at) {
             ...(row.sub ? { sub: String(row.sub) } : {}),
             off: !!row.off || typeof row.fn !== 'function',
             warn: !!row.warn,
+            ...(row.icon
+              ? { ic: `<svg class="ic st" viewBox="0 0 16 16" aria-hidden="true">${extIcon(row.icon)}</svg>` }
+              : {}),
             fn: () => {
               try {
                 row.fn({ at: at() });
@@ -63,6 +66,67 @@ slot('chat:rows', (session, where) => {
 
   return rows;
 });
+
+/** Each plugin's hook of that name, called with `args`: what it gave, by plugin — a throw said, and left out. */
+function extEach(hook, ...args) {
+  const out = [];
+
+  for (const [name, ext] of exts) {
+    if (typeof ext.hooks[hook] !== 'function') continue;
+    const given = extCall(name, hook, () => ext.hooks[hook](...args));
+
+    if (given != null && given !== false && given !== '') out.push([name, given]);
+  }
+
+  return out;
+}
+
+const extText = (value, most) => String(value ?? '').slice(0, most);
+
+// a line under a card's title (the card's `under` slot): `under(chat)` → its words, or {text, tip}; plain, so the
+// card's markup moves only when they do
+cardSlot('under', session =>
+  extEach('under', session)
+    .map(([name, given]) => {
+      const text = extText(typeof given === 'object' ? given.text : given, 120);
+      const tip = typeof given === 'object' && given.tip ? extText(given.tip, 400) : `the ${name} plugin’s`;
+
+      return text ? `<div class="xund" title="${esc(tip)}">${esc(text)}</div>` : '';
+    })
+    .join(''),
+);
+
+// a section of the open chat's properties: `props(chat)` → {title?, items: [{t, sub?, href?, tip?, fn?}]} or the items
+slot('chat:props', session =>
+  extEach('props', session).map(([name, given]) => ({
+    title: extText(given.title || name, 60),
+    items: (Array.isArray(given) ? given : given.items || [])
+      .filter(item => item && item.t != null)
+      .slice(0, 20)
+      .map(item => ({
+        t: extText(item.t, 120),
+        sub: extText(item.sub, 200),
+        tip: extText(item.tip, 400),
+        href: typeof item.href === 'string' && /^https?:\/\//i.test(item.href) ? item.href : null,
+        fn: typeof item.fn === 'function' ? () => extCall(name, `${item.t}`, () => item.fn()) : null,
+      })),
+  })),
+);
+
+// a segment on the status bar's right: `bar()` → [{text, tip?, tone?, fn?}]
+slot('bar', () =>
+  extEach('bar').flatMap(([name, given]) =>
+    (Array.isArray(given) ? given : [given])
+      .filter(seg => seg && seg.text != null)
+      .slice(0, 3)
+      .map(seg => ({
+        text: extText(seg.text, 40),
+        tip: extText(seg.tip || `the ${name} plugin’s`, 400),
+        tone: seg.tone === 'warn' || seg.tone === 'ok' ? seg.tone : null,
+        fn: typeof seg.fn === 'function' ? () => extCall(name, `bar ${seg.text}`, () => seg.fn()) : null,
+      })),
+  ),
+);
 
 // the transcript's links: each plugin's matchers over a run of text, http(s) alone
 slot('chat:links', text => {
@@ -215,6 +279,14 @@ function extRegister(name, hooks = {}) {
     /** One of its places opened, or the open one shut. */
     openPlace: id => PLACES.find(spec => spec.id === `x:${name}:${id}`)?.open(),
     closePlace: () => xp.on?.startsWith(`x:${name}:`) && placeShut(),
+    /** A command typed into a chat's zsh — its tab opened or shown —, never run: ⏎ is yours. */
+    typeInShell: async (id, cmd) => {
+      const session = state.sessions.get(id);
+
+      if (!session?.cwd) return note($('#shead'), `${name}: no chat with a folder to type into`, true);
+      if (state.current !== id) await openSession(id);
+      return typeInShell(state.sessions.get(id) || session, String(cmd), $('#shead'));
+    },
     /** One of its tab kinds opened on a chat (its argument, when the kind takes one), or put on show. */
     openTab: (id, kind, arg = null) => {
       const session = state.sessions.get(id);

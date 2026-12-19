@@ -285,7 +285,37 @@ function propsHtml(session) {
             )
             .join('')}</div>`
         : ''
-    }`;
+    }
+    ${gpSlots(session)}`;
+}
+
+const gpFns = []; // the slot's rows that do something, by their place in the last draw
+
+/** What parts outside the core say of the chat (the chat:props slot: a plugin's), a section each: a row with an
+ *  address opens it, one with a `fn` does it, the rest are words. */
+function gpSlots(session) {
+  gpFns.length = 0;
+
+  return fill('chat:props', session)
+    .map(
+      section =>
+        `${gpHead(esc(section.title), section.items.length)}<div class="gplist">${section.items
+          .map(item => {
+            const words = `<span><b>${esc(item.t)}</b>${item.sub ? `<small>${esc(item.sub)}</small>` : ''}</span>`;
+
+            if (item.href) {
+              return `<button type="button" class="gpitem" data-open="${esc(item.href)}" title="${esc(item.tip || item.href)}">${words}</button>`;
+            }
+
+            if (item.fn) {
+              return `<button type="button" class="gpitem" data-xfn="${gpFns.push(item.fn) - 1}"${item.tip ? ` title="${esc(item.tip)}"` : ''}>${words}</button>`;
+            }
+
+            return `<div class="gpitem"${item.tip ? ` title="${esc(item.tip)}"` : ''}>${words}</div>`;
+          })
+          .join('')}</div>`,
+    )
+    .join('');
 }
 
 /** The skills this chat used, and how many its listing had (2026-12-12): each opens its page in Skills. */
@@ -400,6 +430,9 @@ document.getElementById('props').addEventListener('click', event => {
 
   const more = /** @type {HTMLElement} */ (/** @type {Element} */ (event.target).closest('[data-prmenu]'));
   const merge = /** @type {HTMLElement} */ (/** @type {Element} */ (event.target).closest('[data-merge]'));
+  const slotted = /** @type {HTMLElement} */ (/** @type {Element} */ (event.target).closest('[data-xfn]'));
+
+  if (slotted) return gpFns[+slotted.dataset.xfn]?.(); // a part's own row (gpSlots)
 
   if (more && session) {
     const box = more.getBoundingClientRect();

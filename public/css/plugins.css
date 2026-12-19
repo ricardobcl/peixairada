@@ -102,3 +102,14 @@ main.xmain > #xmain {
   color: var(--muted);
   font-size: var(--fs-sm);
 }
+/* a plugin's line under a card (2026-12-19, the card's `under` slot): quiet words on the branches' tree line */
+.card .xund {
+  margin: 3px 0 0 6px;
+  padding-left: 9px;
+  border-left: 1px solid color-mix(in srgb, var(--ink) 16%, transparent);
+  overflow: hidden;
+  color: var(--muted);
+  font-size: var(--fs-xs);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}

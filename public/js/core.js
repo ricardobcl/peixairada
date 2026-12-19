@@ -65,10 +65,13 @@ function emit(name, ...args) {
 // The board's slots (2026-12-19): where a part outside the core adds to what the core draws, as cardSlot does to a card
 // (list/card.js). Each is a function of what is drawn that returns a list; one that throws is logged, and the rest
 // are drawn. A slot is declared here or `slot` throws.
-//   chat:rows (chat, where)        a chat's menu rows, {t, sub?, off?, warn?, fn} or {hr}: `where` is `card` (its
-//                                  right-click), `launcher` (the open chat's actions)
+//   chat:rows (chat, where)        a chat's menu rows, {t, sub?, off?, warn?, ic?, fn} or {hr}: `where` is `card`
+//                                  (its right-click), `launcher` (the open chat's actions), `head` (the header's ···)
 //   chat:links (text)              links in a run of the transcript's text, {start, end, href, title?}: http(s) alone
-const SLOT_NAMES = ['chat:rows', 'chat:links'];
+//   chat:props (chat)              sections of the open chat's properties, {title, items: [{t, sub?, href?, fn?}]}
+//   bar ()                         segments on the status bar's right, {text, tip?, tone?: 'warn' | 'ok', fn?}: never
+//                                  red, which is a chat asking; the first to give way when the bar is narrow
+const SLOT_NAMES = ['chat:rows', 'chat:links', 'chat:props', 'bar'];
 
 const SLOTS = new Map(SLOT_NAMES.map(name => [name, []]));
 
