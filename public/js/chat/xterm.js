@@ -86,8 +86,9 @@ function ensureXterm(tm) {
   // A drawer attached anew comes up at its end (2026-10-29): the attach's reset shrinks xterm's scroll area, and WebKit
   // clamps the old drawer's scroll position to 0 and says so a frame later — once the snapshot is parsed, before xterm
   // has moved its scrollbar to the end — so xterm took that 0 for a hand scrolling to the top, and stayed there. While
-  // it settles (`settleUntil`, until the nudge lets go), a scroll that leaves the end is put back; xterm's own listener
-  // ran first, this one undoes it in the same event, before a frame is drawn.
+  // it settles (`settleUntil`, until the nudge lets go and SETTLE_MIN_MS past the snapshot at the least), a scroll that
+  // leaves the end is put back; xterm's own listener ran first, this one undoes it in the same event, before a frame is
+  // drawn.
   $(tm.el.tbody)
     .querySelector('.xterm-viewport')
     .addEventListener('scroll', () => {
@@ -834,15 +835,29 @@ const termSize = () => {
 // 1.2 KB cap). A resize makes it repaint the whole screen — ⌘+ did that by hand — so every attach ends with one: a
 // row less, then the real size. Only the PTY is resized, xterm here is not; the repaint lands over the replay. The
 // socket replays before it reads anything from us, so the order on the wire is replay, then the repaint.
-// Two steps with a pause: a resize handler that debounces and compares sizes would see the same size twice
-// if both arrived together, and repaint nothing. The second send re-reads the size, in case the layout moved.
+// Two steps, the second once the first is answered: a resize handler that debounces and compares sizes would see the
+// same size twice if both arrived together, and repaint nothing. An answer to the row short — REPAINT_BYTES since it
+// went, then REPAINT_QUIET_MS with nothing — is the claude having read that size, its repaint being drawn for it, so
+// the true size is a change to whatever it compares. With no answer the true size goes NUDGE_GAP_MS after it. The
+// second send re-reads the size, in case the layout moved.
 // The row-short repaint is never shown (2026-10-11, late afternoon): a chat switched to drew its drawer a row high
 // for 150 ms, then dropped it — Claude Code pins its prompt to the bottom of the size it is told. The nudge starts
 // once the snapshot is on screen (its first frame, attachTerm), and what the socket brings from then until the true
-// size's repaint has come — NUDGE_QUIET_MS with nothing, NUDGE_MAX_MS at most — is held (toXt) and written at once,
-// so the xterm parses both repaints together and paints the second.
+// size's repaint has come is held (toXt) and written at once, so the xterm parses both repaints together and paints
+// the second. That repaint is known as the first was, but not before NUDGE_BACK_MS after the true size went, nor before
+// twice the time the first answer took: what comes sooner may be the row short's repaint come late, or a turn's output
+// (the real one answers in 6-23 ms). Till it has come, the hold waits as it always did, NUDGE_QUIET_MS with nothing and
+// NUDGE_FLOOR_MS at the least, or twice the first answer's time if that is longer (a claude that took 100 ms to answer
+// showed its row-short screen when let go at 80), and NUDGE_MAX_MS at most. Keys typed meanwhile echo when it lets go:
+// on a fixed 150 ms pause and that wait, 225-306 ms after a chat was switched to (2026-12-19). The attach stays settling
+// (settleUntil) SETTLE_MIN_MS past the snapshot all the same, the hold's least length before: WebKit's late scroll event,
+// two frames on and more on a busy page, comes after a hold this short (drawer-at-end).
+const NUDGE_GAP_MS = 150;
+const NUDGE_BACK_MS = 40;
+const NUDGE_FLOOR_MS = 80;
 const NUDGE_QUIET_MS = 60;
 const NUDGE_MAX_MS = 600;
+const SETTLE_MIN_MS = 250;
 const SETTLE_MAX_MS = 2000;
 
 function nudgeTerm(tm) {
@@ -850,37 +865,75 @@ function nudgeTerm(tm) {
 
   const ws = tm.ws;
   const { cols, rows } = tm.sent || tm.xt; // the size the PTY was told: the grid may be waiting for its repaint (2026-11-05)
+  const start = performance.now();
 
-  tm.refits = (tm.refits || 0) + 1;
-  tm.held ||= [];
+  let got = 0; // bytes since the last size went
+  let lastAt = tm.outAt || 0;
+  let answeredIn = null; // how long the row short's answer took to come; null while none has
+  let back = 0; // when the true size went
+  let answerBy = 0; // with that size's answer in, the hold lets go no sooner
+  let noneBy = 0; // without it, no sooner either
+  let timer = 0;
+  let cap = 0;
 
-  let poll = 0;
-  let back = 0;
-  let done = false;
+  const wait = (due, then) => {
+    clearTimeout(timer);
+    timer = setTimeout(then, Math.max(0, due - performance.now()));
+  };
+
+  const stop = () => {
+    clearTimeout(timer);
+    clearTimeout(cap);
+    return tm.nudges.delete(nudge);
+  };
 
   const release = () => {
-    if (done) return;
-    done = true;
-    clearInterval(poll);
-    if (tm.ws === ws) tm.settleUntil = 0;
+    if (!stop()) return;
+    if (tm.ws === ws) tm.settleUntil = Math.min(tm.settleUntil, start + SETTLE_MIN_MS);
     unhold(tm);
   };
 
-  ws.send(JSON.stringify({ t: 'resize', cols, rows: Math.max(5, rows - 1) }));
-
-  setTimeout(() => {
+  const sendBack = () => {
+    clearTimeout(timer);
+    clearTimeout(cap);
     if (tm.ws !== ws || ws.readyState !== 1) return release();
     const size = tm.sent || tm.xt;
 
     ws.send(JSON.stringify({ t: 'resize', cols: size.cols, rows: size.rows }));
     back = performance.now();
+    got = 0;
+    answerBy = back + Math.max(NUDGE_BACK_MS, 2 * (answeredIn ?? 0));
+    noneBy = back + Math.max(NUDGE_FLOOR_MS, 2 * (answeredIn ?? 0));
+    cap = setTimeout(release, NUDGE_MAX_MS);
+    wait(Math.max(noneBy, lastAt + NUDGE_QUIET_MS), release);
+  };
 
-    poll = setInterval(() => {
+  const nudge = {
+    /** The socket's bytes, as they come (openTermSocket). */
+    heard: bytes => {
       const now = performance.now();
 
-      if (now - back > NUDGE_MAX_MS || (now - back > 80 && now - (tm.outAt || 0) > NUDGE_QUIET_MS)) release();
-    }, 20);
-  }, 150);
+      got += bytes;
+      lastAt = now;
+
+      if (!back) {
+        if (got < REPAINT_BYTES) return;
+        answeredIn ??= now - start;
+        wait(now + REPAINT_QUIET_MS, sendBack);
+      } else if (answeredIn !== null && got >= REPAINT_BYTES) wait(Math.max(answerBy, now + REPAINT_QUIET_MS), release);
+      else wait(Math.max(noneBy, now + NUDGE_QUIET_MS), release);
+    },
+    /** Gone with its drawer (detachTerm): what it held is no screen's now, and is not written. */
+    drop: () => {
+      if (stop()) tm.refits = Math.max(0, tm.refits - 1);
+    },
+  };
+
+  tm.refits = (tm.refits || 0) + 1;
+  tm.held ||= [];
+  (tm.nudges ||= new Set()).add(nudge);
+  ws.send(JSON.stringify({ t: 'resize', cols, rows: Math.max(5, rows - 1) }));
+  cap = setTimeout(sendBack, NUDGE_GAP_MS);
 }
 
 // The drawer is its half's whole body whenever it shows — the transcript hides under it (placeLog).
@@ -947,6 +1000,7 @@ function openTermSocket(tm, term) {
       if (tm.hold && (tm.hold.got += data.length) >= REPAINT_BYTES && !tm.sizeTimer) tm.hold.arm(REPAINT_QUIET_MS); // it is coming: until it stops
       if (tm.refits) tm.held.push(data);
       else tm.xt.write(data);
+      for (const nudge of tm.nudges || []) nudge.heard(data.length);
 
       if (!tm.snapped) {
         tm.snapped = true;
@@ -989,6 +1043,7 @@ function openTermSocket(tm, term) {
 
 function detachTerm(tm) {
   dropHold(tm);
+  for (const nudge of tm.nudges || []) nudge.drop();
   tm.still?.go(); // what it held drawn, before another drawer's screen
   clearTimeout(tm.sizeTimer);
   tm.sizeTimer = 0;

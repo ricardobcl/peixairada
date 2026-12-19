@@ -2,7 +2,10 @@
 // re-attach's nudge — the PTY a row short, then its size again, so Claude Code repaints over the snapshot — drew the
 // screen a row high for 150 ms before it dropped into place (its prompt is pinned to the bottom of the size it is
 // told). What is checked, frame by frame from the click: the screen's last line, once there is one, is on the row it
-// ends on, every frame — and the screen is whole after.
+// ends on, every frame — and the screen is whole after. Then again with both claudes answering a resize as the real one
+// does but late (the fake's `slow 100`: its modes at once, its whole screen 100 ms on, in chunks): the nudge's true size
+// goes once the row short is answered, and the hold lets go once the true size's answer is in (2026-12-19), so a hold
+// let go sooner shows the row short's screen for 100 ms, which no frame can miss.
 export const meta = { realMotion: true, server: true, fixture: 'auto', fake: true };
 
 // Each drawer is its own chat's, each line answered before the next, and a drawer left only once its claude is done and
@@ -30,30 +33,31 @@ export default async function (ctx) {
     );
   };
 
-  for (const id of [plain.id, two.id]) {
-    await ctx.openChat(id);
-    await ctx.key('KeyC'); // ⌥⌘C: its claude in the drawer
-
-    // its own: the fake's status line names its chat, and the drawer before it had a ❯ too
+  // its own: the fake's status line names its chat, and the drawer before it had a ❯ too
+  const itsDrawer = async id => {
     await ctx.waitFor(`window.peix.screen(0).some(row => row.includes('🆔 ${id.slice(0, 8)}'))`, {
       timeout: 15_000,
       what: `chat ${id.slice(0, 4)}'s drawer`,
     });
 
     await ctx.waitPrompt(15000);
+  };
 
-    for (let index = 0; index < 3; index++) {
-      const line = `line ${index} of ${id.slice(0, 4)}`;
+  // answered: the fake's ✻ Done under its answer, which it draws once idle again (a line typed sooner is lost)
+  const say = async line => {
+    await ctx.type(`${line}\r`);
 
-      await ctx.type(`${line}\r`);
+    await ctx.waitFor(
+      `(rows => rows.findLastIndex(row => row.includes('✻ Done in')) > rows.findLastIndex(row => row.includes('echo "${line}"')) && rows.some(row => row.includes('echo "${line}"')))(window.peix.screen(0))`,
+      { what: `${line}, answered` },
+    );
+  };
 
-      // answered: the fake's ✻ Done under its answer, which it draws once idle again (a line typed sooner is lost)
-      await ctx.waitFor(
-        `(rows => rows.findLastIndex(row => row.includes('✻ Done in')) > rows.findLastIndex(row => row.includes('echo "${line}"')) && rows.some(row => row.includes('echo "${line}"')))(window.peix.screen(0))`,
-        { what: `${line}, answered` },
-      );
-    }
-
+  for (const id of [plain.id, two.id]) {
+    await ctx.openChat(id);
+    await ctx.key('KeyC'); // ⌥⌘C: its claude in the drawer
+    await itsDrawer(id);
+    for (let index = 0; index < 3; index++) await say(`line ${index} of ${id.slice(0, 4)}`);
     await settled(id);
   }
 
@@ -70,36 +74,51 @@ export default async function (ctx) {
       )
       .then(JSON.parse);
 
-  for (const [label, to] of [
-    ['plain', plain],
-    ['two', two],
-    ['plain again', plain],
-  ]) {
-    const seen = frames();
+  const click = id => ctx.evaluate(`document.querySelector('#slist > .card[data-id="${id}"] .title').click()`);
 
-    await ctx.evaluate(`document.querySelector('#slist > .card[data-id="${to.id}"] .title').click()`);
-    const drawn = (await seen).filter(frame => frame.sid === to.id && frame.last >= 0);
+  const switches = async how => {
+    for (const [label, to] of [
+      [`plain${how}`, plain],
+      [`two${how}`, two],
+      [`plain again${how}`, plain],
+    ]) {
+      const seen = frames();
 
-    ctx.assert.ok(drawn.length > 10, `${label}: the drawer drew (${drawn.length} frames)`);
+      await click(to.id);
+      const drawn = (await seen).filter(frame => frame.sid === to.id && frame.last >= 0);
 
-    const end = drawn.at(-1).last;
-    const off = drawn.filter(frame => frame.last !== end);
+      ctx.assert.ok(drawn.length > 10, `${label}: the drawer drew (${drawn.length} frames)`);
 
-    (out.switches ||= []).push({ label, end, rows: [...new Set(drawn.map(frame => frame.last))] });
+      const end = drawn.at(-1).last;
+      const off = drawn.filter(frame => frame.last !== end);
 
-    ctx.assert.deepEqual(
-      off,
-      [],
-      `${label}: every frame on the row it ends on (${end}) — ${JSON.stringify(off.slice(0, 4))}`,
+      (out.switches ||= []).push({ label, end, rows: [...new Set(drawn.map(frame => frame.last))] });
+
+      ctx.assert.deepEqual(
+        off,
+        [],
+        `${label}: every frame on the row it ends on (${end}) — ${JSON.stringify(off.slice(0, 4))}`,
+      );
+    }
+
+    const screen = await ctx.screen();
+
+    ctx.assert.ok(
+      screen.some(row => /^❯/.test(row)) && screen.some(row => /fake mode on/.test(row)),
+      `the prompt and the status bar, whole${how}`,
     );
-  }
+  };
 
-  const screen = await ctx.screen();
+  await switches('');
 
-  ctx.assert.ok(
-    screen.some(row => /^❯/.test(row)) && screen.some(row => /fake mode on/.test(row)),
-    'the prompt and the status bar, whole',
-  );
-
+  // each claude told to answer late, from plain (open after the switches) to two
+  await say('fake slow 100');
+  await settled(plain.id);
+  await click(two.id);
+  await itsDrawer(two.id);
+  await say('fake slow 100');
+  await settled(two.id);
+  await ctx.settle();
+  await switches(', answered late');
   return out;
 }
