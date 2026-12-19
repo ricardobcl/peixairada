@@ -111,6 +111,7 @@ export default async function (ctx) {
     await ctx.settle();
 
     // ---- a press on a control lifts nothing ----
+    await move(await title(chatA.id), false); // the ✓ keeps no room till its card is under the pointer
     point = await at(`${card(chatA.id)}.querySelector('.act')`);
     await move(point, false);
     await press(point);
