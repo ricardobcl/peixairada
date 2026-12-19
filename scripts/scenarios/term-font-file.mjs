@@ -67,10 +67,16 @@ export default async function (ctx) {
     'nothing to say of it',
   );
 
-  // a page that loads with it: the PTY told its size and no other
+  // a page that loads with it: the PTY told its size and no other. Attached is the holder's screen in and nothing held,
+  // not a count of sizes: a screen saved at the size the page tells is not nudged, so that one size is all that goes
   await ctx.reload();
   await ctx.openChat(chat.id);
-  await ctx.waitFor(`window.__sizes.length > 2`, { what: 'the zsh attached and sized' });
+
+  await ctx.waitFor(
+    `window.__sizes.length > 0 && window.peix.fits(1).some(note => note.ev === 'snap') && !window.peix.grid(1).refits`,
+    { what: 'the zsh attached and sized' },
+  );
+
   const again = await cell();
 
   ctx.assert.equal(again.cols, worn.cols, 'the same grid after a reload');
