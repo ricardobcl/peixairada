@@ -242,8 +242,8 @@ real one (by device and inode), and `inClaudeDir` refuses a chat folder inside i
   `/api/page-error`), as the server's lines: no control character, no key. → `page-error.test.mjs`
 * **A drawer drawn small never sends a resize** (`mountMini`), nor does a reply from a notification
   (`window.peixReply`). → `space-answer.mjs`, `notify-actions.mjs`
-* **Hooks, slots and places are for plugins** (`hear`, `emit` over `HOOK_NAMES`; `slot`, `fill` over `SLOT_NAMES`;
-  `cardSlot`; `place`); a hearer draws by `renderBoardSoon`. The core calls its own parts, and a hook nothing hears
+* **Hooks, slots, places and tab kinds are for plugins** (`hear`, `emit` over `HOOK_NAMES`; `slot`, `fill` over
+  `SLOT_NAMES`; `cardSlot`; `place`; `tabKind`); a hearer draws by `renderBoardSoon`. The core calls its own parts, and a hook nothing hears
   goes. **No place names another**: opening one shuts the open one (`placeShut`). → `plugins.mjs`
 * **The board writes only a project's `.claude/` and your skills and agents** (`writeWhy`), never over a settings file
   that does not parse. An agent's settings are shown, never written; a plugin's agent that sets what a plugin's may not
@@ -273,8 +273,8 @@ real one (by device and inode), and `inClaudeDir` refuses a chat folder inside i
 * **In the app the pane is a native view over the chat column. An open dialog lowers it**: `repostPane()` goes beside
   every `showModal()` (`npm run check`). `postPane` posts only what differs.
 * **The Dock badge and the page title count the chats asking plus new replies** (`wanting()`).
-* **The page owns the tabs.** Keys: `chat`, `shell:<id>`, `gh:<url>`, `ide:<url>`, `new:<n>`; the shell loads a key's
-  URL past its first colon. → `pane-tabs.mjs`
+* **The page owns the tabs.** Keys: `chat`, `shell:<id>`, `gh:<url>`, `ide:<url>`, `new:<n>`, a plugin's
+  `x:<plugin>:<kind>` (`xTabs`); the shell loads a key's URL past its first colon. → `pane-tabs.mjs`, `plugin-tabs.mjs`
 * **The board zooms by the web view's `pageZoom`, never CSS `zoom` on the root.**
 
 ## The column's halves
