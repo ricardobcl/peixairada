@@ -1,6 +1,7 @@
 // What a plugin adds to what the board has (2026-12-19, plugins.js): a line under a card's title; a section of the
 // open chat's properties, a row with an address and one that acts; rows in the chat header's ···, one typing a command
-// into the chat's zsh, unrun; and a segment on the status bar, in its tone, never red.
+// into the chat's zsh, unrun; a segment on the status bar, in its tone, never red; and a notification of its server
+// part's with a button, the chat counting it, the press told back to the plugin.
 import { mkdirSync, realpathSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpDir, waitFor } from '../../lib/testserver.mjs';
@@ -115,5 +116,14 @@ export default async function (ctx) {
     { what: 'the command typed', timeout: 20_000 },
   );
 
+  // its notification: counted on its chat, its button's press told back
+  await ctx.server.api(`api/x/deploy/alert?chat=${chat.id}`);
+  await ctx.evaluate(`window.peixPluginAct('deploy:d1', 'undo', ${JSON.stringify(chat.id)})`);
+
+  out.press = await waitFor(async () => (await ctx.server.api('api/x/deploy/last')).body, {
+    what: 'the press told to the plugin',
+  });
+
+  ctx.assert.deepEqual(out.press, { id: 'd1', action: 'undo', chat: chat.id });
   return out;
 }

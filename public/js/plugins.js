@@ -607,6 +607,60 @@ tabKind({
     ),
 });
 
+// ---- a plugin's notifications (2026-12-19) --------------------------------------------------------------------------
+// Its server part's `ctx.alert`, as the board's own alerts come: its chat counted, heard in front, a banner behind —
+// the app's with its buttons (a category made of them, Notifications.swift), a browser's without. A press goes back to
+// the plugin (`ctx.onAlert`), the Mac unlocked first; a click opens its chat.
+function pluginAlert(alert) {
+  const viewing = alert.sessionId === state.current && document.visibilityState === 'visible' && document.hasFocus();
+
+  if (!alert.quiet && document.visibilityState === 'visible' && document.hasFocus()) chime('reply');
+  if (alert.sessionId && !viewing) state.unread.set(alert.sessionId, (state.unread.get(alert.sessionId) || 0) + 1);
+  renderBoard();
+
+  if (inApp) {
+    post({
+      type: 'alert',
+      kind: 'plugin',
+      heading: alert.heading || '',
+      project: '',
+      title: alert.title || '',
+      snippet: alert.snippet || '',
+      sessionId: alert.sessionId || '',
+      hash: `${alert.plugin}:${alert.id}`,
+      actions: alert.actions || [],
+      serverNotify: !!state.serverNotify,
+      quiet: !!alert.quiet,
+      drawer: false,
+    });
+  }
+
+  if (alert.quiet || viewing || !('Notification' in window) || Notification.permission !== 'granted') return;
+
+  const notification = new Notification(alert.heading, {
+    body: [alert.title, alert.snippet].filter(Boolean).join('\n'),
+    tag: `${alert.plugin}:${alert.id}`,
+  });
+
+  notification.onclick = () => {
+    window.focus();
+    if (alert.sessionId) openSession(alert.sessionId, { locate: true });
+    notification.close();
+  };
+}
+
+/** A button of a plugin's banner, pressed (the app's peixPluginAct): told to the plugin. */
+window.peixPluginAct = (hash, action, chat = '') => {
+  const at = String(hash).indexOf(':');
+
+  api('POST', '/api/plugins/pressed', {
+    plugin: String(hash).slice(0, at),
+    id: String(hash).slice(at + 1),
+    action: String(action),
+    chat,
+  }).catch(error => console.error('[peixairada] a plugin’s button:', error));
+};
+
 // a main place gives the chat's column back when a chat opens, as Skills does
 hear('chat:opened', () => {
   if (xp.on && placeOpen('main')?.id === xp.on) placeShut();

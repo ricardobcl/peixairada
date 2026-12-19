@@ -69,7 +69,8 @@ extension AppDelegate {
                sessionId: body["sessionId"] as? String ?? "",
                drawer: body["drawer"] as? Bool ?? false,
                hash: body["hash"] as? String ?? "",
-               at: body["at"] as? String ?? "")
+               at: body["at"] as? String ?? "",
+               actions: body["actions"] as? [[String: Any]] ?? [])
       }
     case "pane":
       let places: [PanePlace] = (body["panes"] as? [[String: Any]] ?? []).compactMap { r in

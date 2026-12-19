@@ -12,7 +12,7 @@ import {
   updateEntry,
 } from '../plugin-sources.mjs';
 import { SOCKET_PATH, socketRoute } from '../plugin-socket.mjs';
-import { pluginRoute, pluginState, restartPlugin } from '../plugins.mjs';
+import { alertPressed, pluginRoute, pluginState, restartPlugin } from '../plugins.mjs';
 import { expandHome } from '../setup.mjs';
 
 const PLUGIN_PATH = /^\/api\/x\/([a-z][a-z0-9-]{0,31})(\/.*)?$/;
@@ -54,6 +54,10 @@ export async function pluginRoutes(req, res, url, path) {
           return answer(res, await updateEntry(id));
         case '/api/plugins/back':
           return answer(res, await backEntry(id));
+        case '/api/plugins/pressed':
+          return alertPressed(String(body.plugin || ''), body.id, body.action, body.chat)
+            ? json(res, 200, { told: true })
+            : json(res, 404, { error: `no plugin ${body.plugin} running` });
         case '/api/plugins/restart':
           await restartPlugin(expandHome(String(body.dir || '')));
           return json(res, 200, pluginState());

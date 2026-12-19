@@ -24,9 +24,10 @@ import { findBin } from './bins.mjs';
 import { json, jsonBody } from './http.mjs';
 import { summary } from './sessions.mjs';
 import { privateDir } from './key.mjs';
+import { nativeNotify } from './notify.mjs';
 import { boardConfig, expandHome, setup, tildePath } from './setup.mjs';
 import { broadcast, schedulePush } from './sse.mjs';
-import { sessions } from './state.mjs';
+import { mutedChats, notificationsOn, sessions, snoozed } from './state.mjs';
 import { launchersFor } from './terminals/launchers.mjs';
 import { drawerEnv } from './terminals/terms.mjs';
 
@@ -564,6 +565,8 @@ function fromHost(plugin, message) {
 
     case 'event':
       return broadcast('x', { plugin: plugin.name, event: String(message.event), data: message.data });
+    case 'alert':
+      return pluginAlert(plugin, message.alert);
     case 'slip':
       plugin.errors += message.count;
       if (message.error) console.error(`[peixairada] plugin ${plugin.name} — ${message.what}:`, message.error);
@@ -579,6 +582,49 @@ function fromHost(plugin, message) {
           error => tell(plugin, { t: 'back', n: message.n, error: String(error?.message || error) }),
         );
   }
+}
+
+const ALERT_ID = /^[\w.:-]{1,64}$/;
+
+/** A plugin's notification (2026-12-19), said to every page as the board's alerts are, quiet when they are off or its
+ *  chat is muted or snoozed: its words plain and short, three buttons at most, each by an id of its own. */
+function pluginAlert(plugin, given) {
+  if (!given || typeof given !== 'object' || !given.title) {
+    return slip(plugin, 'alert', new Error('an alert wants a title'));
+  }
+
+  const chat = typeof given.chat === 'string' && sessions.has(given.chat) ? given.chat : '';
+  const session = chat && sessions.get(chat);
+
+  const actions = (Array.isArray(given.actions) ? given.actions : [])
+    .filter(act => act && ALERT_ID.test(String(act.id)) && act.title)
+    .slice(0, 3)
+    .map(act => ({ id: String(act.id), title: String(act.title).slice(0, 32) }));
+
+  const evt = {
+    kind: 'plugin',
+    plugin: plugin.name,
+    id: ALERT_ID.test(String(given.id)) ? String(given.id) : String(Date.now()),
+    heading: String(given.title).slice(0, 120),
+    title: session ? session.title || '' : '',
+    snippet: String(given.body || '').slice(0, 400),
+    sessionId: chat,
+    actions,
+    ts: new Date().toISOString(),
+    quiet: !notificationsOn || !!(chat && (mutedChats[chat] || snoozed[chat])),
+  };
+
+  broadcast('alert', evt);
+  if (!evt.quiet) nativeNotify(evt.heading, evt.title, evt.snippet);
+}
+
+/** A button of a plugin's alert pressed, on a banner or a page: told to its server part. */
+export function alertPressed(name, id, action, chat) {
+  const plugin = plugins.find(candidate => candidate.ok && candidate.name === name);
+
+  if (!plugin?.child) return false;
+  tell(plugin, { t: 'pressed', id: String(id), action: String(action), chat: typeof chat === 'string' ? chat : null });
+  return true;
 }
 
 let beating = null;

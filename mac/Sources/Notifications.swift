@@ -55,7 +55,8 @@ extension AppDelegate {
   /// `heading` is the server's own when it has one (a PR come round to you: "Your move · repo#n"), else the kind's.
   /// `hash` is where a click lands when it is not the chat alone — a PR's alert, its timeline on that PR (2026-10-17).
   /// `at` is the alert's time: a reply from its banner is for that turn alone (2026-11-27, `peixReply`).
-  func notify(kind: String, heading given: String, project: String, title: String, snippet: String, sessionId: String, drawer: Bool = false, hash: String = "", at: String = "") {
+  /// `actions` are a plugin's buttons (2026-12-19, kind `plugin`, its `hash` `<plugin>:<id>`): {id, title}, three at most.
+  func notify(kind: String, heading given: String, project: String, title: String, snippet: String, sessionId: String, drawer: Bool = false, hash: String = "", at: String = "", actions: [[String: Any]] = []) {
     let heading = !given.isEmpty ? given : (kind == "reply" ? "Claude replied" : "Claude is asking you") + (project.isEmpty ? "" : " · \(project)")
     let body = [title, snippet].filter { !$0.isEmpty }.joined(separator: "\n")
     // The permission is read as each alert comes (2026-11-30), not at launch alone: allowed in System Settings, the next
@@ -78,14 +79,37 @@ extension AppDelegate {
         content.sound = .default
         content.userInfo = ["sessionId": sessionId, "hash": hash, "kind": kind, "at": at]
         // a reply the page refused (`unsent`, 2026-11-27) takes the banner's place, with nothing to answer it with
-        content.categoryIdentifier = kind == "lunch" ? "lunch" : kind == "loop" ? "loop" : sessionId.isEmpty || kind == "unsent" ? "" : kind == "reply" || kind == "back" ? (drawer ? "reply-drawer" : "reply") : kind == "needs-input" ? "later" : "hour"
-        let req = UNNotificationRequest(identifier: kind == "lunch" ? "lunch" : sessionId.isEmpty ? UUID().uuidString : sessionId,
+        let buttons: [(String, String)] = kind == "plugin" ? Array(actions.compactMap { act in
+          guard let id = act["id"] as? String, let name = act["title"] as? String, !id.isEmpty, !name.isEmpty else { return nil }
+          return (id, name)
+        }.prefix(3)) : []
+        content.categoryIdentifier = kind == "plugin" ? (buttons.isEmpty ? "" : "plugin:" + buttons.map { $0.0 }.joined(separator: ",") + ":" + buttons.map { $0.1 }.joined(separator: ",")) : kind == "lunch" ? "lunch" : kind == "loop" ? "loop" : sessionId.isEmpty || kind == "unsent" ? "" : kind == "reply" || kind == "back" ? (drawer ? "reply-drawer" : "reply") : kind == "needs-input" ? "later" : "hour"
+        let req = UNNotificationRequest(identifier: kind == "lunch" ? "lunch" : kind == "plugin" || sessionId.isEmpty ? UUID().uuidString : sessionId,
                                         content: content, trigger: nil)
-        UNUserNotificationCenter.current().add(req) { [weak self] err in
-          logLine("notify: UN add \(err.map { "failed: \($0.localizedDescription)" } ?? "ok")")
-          if err != nil { DispatchQueue.main.async { self?.notifyViaAppleScript(heading, title, snippet) } }
+        let post = { [weak self] in
+          UNUserNotificationCenter.current().add(req) { [weak self] err in
+            logLine("notify: UN add \(err.map { "failed: \($0.localizedDescription)" } ?? "ok")")
+            if err != nil { DispatchQueue.main.async { self?.notifyViaAppleScript(heading, title, snippet) } }
+          }
         }
+        if buttons.isEmpty { post() } else { self.pluginCategory(content.categoryIdentifier, buttons, then: post) }
       }
+    }
+  }
+
+  /// A plugin's buttons (2026-12-19): a category made of them the first time that set comes, beside the app's own —
+  /// which every launch sets afresh. A press asks for the Mac unlocked, as Done does, and goes back to the page
+  /// (`peixPluginAct`), which tells the plugin.
+  func pluginCategory(_ id: String, _ buttons: [(String, String)], then post: @escaping () -> Void) {
+    let center = UNUserNotificationCenter.current()
+    center.getNotificationCategories { have in
+      if !have.contains(where: { $0.identifier == id }) {
+        let made = UNNotificationCategory(identifier: id, actions: buttons.map {
+          UNNotificationAction(identifier: "x-act:\($0.0)", title: $0.1, options: [.authenticationRequired])
+        }, intentIdentifiers: [], options: [])
+        center.setNotificationCategories(have.union([made]))
+      }
+      DispatchQueue.main.async(execute: post)
     }
   }
 
@@ -108,6 +132,11 @@ extension AppDelegate {
     let kind = response.notification.request.content.userInfo["kind"] as? String ?? ""
     let at = response.notification.request.content.userInfo["at"] as? String ?? ""
     switch response.actionIdentifier {
+    case let act where act.hasPrefix("x-act:"):   // a plugin's button (2026-12-19): to the page, which tells the plugin
+      logLine("notify: plugin \(hash) \(act.dropFirst(6))")
+      toBoard("window.peixPluginAct?.(\(jsLit(hash)), \(jsLit(String(act.dropFirst(6)))), \(jsLit(id)))", completionHandler: nil)
+    case _ where kind == "plugin":   // the banner itself: its chat, else the board
+      if !id.isEmpty { open(sessionId: id, hash: "") } else { showWindow(nil) }
     case "lunch-going", "lunch-snooze":
       logLine("notify: lunch \(response.actionIdentifier)")
       toBoard("window.peixLunch?.(\(jsLit(response.actionIdentifier == "lunch-going" ? "going" : "snooze")))", completionHandler: nil)

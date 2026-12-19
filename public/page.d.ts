@@ -96,6 +96,7 @@ interface Window {
   peixAway: (away: boolean) => void;
   peixLunch: (act: string) => void;
   peixLoop: (hash: string) => void; // a loop's run, from its banner (2026-12-14)
+  peixPluginAct: (hash: string, action: string, chat?: string) => void; // a plugin's banner's button (2026-12-19)
   peixKey: (code: string, mods?: string) => void;
   peixPane: (visible: boolean, left: number) => void;
   peixFill: (on: boolean, notch: Notch | null) => void;
