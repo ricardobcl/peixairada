@@ -1,12 +1,12 @@
 // ---- the page's errors, in the server's log (2026-12-19) ------------------------------------------------------------
 // A throw nothing caught was seen by no one: the app's web view has no inspector, and the console goes with the page. A
-// half's drawers went blank for good once (2026-12-19), and nothing said why. So each goes to the server's log
+// half's drawers went blank for good once (term-heal.js), and nothing said why. So each goes to the server's log
 // (/api/page-error) with the column's drawers as they stood (termSaid): the same one once, and PAGE_SAYS_MAX a page at
 // most, as a throw in a loop is the one thing again and again.
 const PAGE_SAYS_MAX = 20;
 const pageSaid = new Set();
 
-/** One thing for the server's log: an `error` thrown, a `rejection` nobody caught. */
+/** One thing for the server's log: an `error` thrown, a `rejection` nobody caught, a `drawer` put right. */
 function pageSay(kind, message, where = '', stack = '') {
   const once = `${kind} ${message} ${where}`;
 

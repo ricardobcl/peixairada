@@ -27,7 +27,7 @@ import {
   UNDO_CLOSE_MS,
 } from '../terminals/terms.mjs';
 
-const PAGE_SAYS = ['error', 'rejection'];
+const PAGE_SAYS = ['error', 'rejection', 'drawer'];
 
 /** The page's own words, for one line of the log: no key, no control or format character, `max` long at most. */
 function pageWords(value, max) {
@@ -365,9 +365,9 @@ export async function terminalRoutes(req, res, url, path) {
     return json(res, 200, { ok: true });
   }
 
-  // The page's word for the log (2026-12-19, page-errors.js): a throw nobody caught, a promise nobody caught. The app's
-  // web view has no inspector, so this is all there is of them. The page's own words, so every line is the server's, a
-  // field a line: no control character in them (a line's end among them), no key.
+  // The page's word for the log (2026-12-19, page-errors.js): a throw nobody caught, a promise nobody caught, a drawer put
+  // right (term-heal.js). The app's web view has no inspector, so this is all there is of them. The page's own words, so
+  // every line is the server's, a field a line: no control character in them (a line's end among them), no key.
   if (req.method === 'POST' && path === '/api/page-error') {
     const body = await jsonBody(req);
     const kind = PAGE_SAYS.includes(body.kind) ? body.kind : '?';

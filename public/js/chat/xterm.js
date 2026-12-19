@@ -112,6 +112,9 @@ function ensureXterm(tm) {
     roomSoon(tm); // under the floating header or behind it (checkRoom)
   });
 
+  // The rest is the half's, not its xterm's: once, whatever xterm a stuck one is replaced by (rebuildTerm).
+  if (tm.hooked) return;
+  tm.hooked = true;
   $(tm.el.tbody).addEventListener('mousedown', () => focusGroup(tm.g)); // typing in a half is being in it
   new ResizeObserver(() => fitTerm(tm)).observe($(tm.el.tbody));
   // The observer sees the body change size — not xterm's cell change size under it. On a display-scale change
@@ -828,7 +831,8 @@ window.peixDebug = (half = focusG) => {
   };
 };
 
-// A half as the server's log has it when something goes wrong (page-errors.js): its last FITS_SAID fits among the rest.
+// A half as the server's log has it when something goes wrong (page-errors.js, term-heal.js): its last FITS_SAID fits
+// among the rest.
 const FITS_SAID = 12;
 
 /** A half in a line, for the server's log: its drawer, what its screen waits on, and its last fits (fitNote). */
@@ -1009,8 +1013,15 @@ function showDrawer(tm, on) {
 
 function attachTerm(tm, term) {
   detachTerm(tm);
+
+  if (heldForNothing(tm)) {
+    termHealSay(tm, 'its screen was held for nothing at an attach: let go');
+    tm.refits = 0; // what it held was the last drawer's, dropped below
+  }
+
   ensureXterm(tm);
   tm.xt.reset();
+  watchQueue(tm); // a queue that stopped keeps its head through the reset
   gpuAgain(tm); // given up on a while ago: the GPU again, refitted with the rest of the attach
   tm.held = []; // what the last socket had waiting behind a refit is that drawer's
 
@@ -1064,8 +1075,10 @@ function openTermSocket(tm, term) {
 
       tm.outAt = performance.now();
       if (tm.hold && (tm.hold.got += data.length) >= REPAINT_BYTES && !tm.sizeTimer) tm.hold.arm(REPAINT_QUIET_MS); // it is coming: until it stops
+      if (tm.refits && heldForNothing(tm)) letGoHeld(tm);
       if (tm.refits) tm.held.push(data);
       else tm.xt.write(data);
+      watchQueue(tm);
       for (const nudge of tm.nudges || []) nudge.heard(data.length);
 
       // the screen as the holder has it is up: as it stands, or the repaint, unseen, behind it

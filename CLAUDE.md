@@ -315,6 +315,9 @@ real one (by device and inode), and `inClaudeDir` refuses a chat folder inside i
 * **Nothing reaches a screen while it refits**: the holder holds PTY output until `refit`'s `done`, and the page draws
   no frame between a resize and its repaint (`holdFrames`); a TUI's grid waits for its repaint (`paintsItself`).
   → `drawer-repaint.mjs`
+* **A half's xterm that stops drawing is put right** (`term-heal.js`): one whose write queue stopped is replaced and its
+  drawer attached again (`rebuildTerm`); a hold nothing is left to end is let go (`heldForNothing`). Every wait that
+  adds to `refits` takes its own off, or leaves a hold, a nudge or a queued write that will. → `drawer-stuck.mjs`
 * **Resizes are xterm's, both ends** (`refit.mjs`, `refitTerm`, `dropBelow`). → `refit.test.mjs`
 * **An attach nudges only a snapshot that cannot stand** (`snapStands`, `nudgeTerm()`). → `drawer-switch.mjs`
 * **Drawer geometry**: `grid-template-columns: minmax(0, 1fr)` on `#term` and `#chat`; `min-width: 0;
