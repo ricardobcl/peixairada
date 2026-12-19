@@ -1,17 +1,21 @@
-// Plugins (2026-11-27): code the board loads from folders the setup file names, for what has no place in its own repo —
-// a workplace's tools, kept in a private repo of their own. A plugin is a folder with a `plugin.json` — {name, api,
-// version?, description?, server?, page?, css?} —; a folder without one holds plugins one level down (a repo of several).
-// Its server module's `start(ctx)` is handed the narrow context of lib/pluginhost.mjs and nothing else of the board's; its
-// page script runs after the page's own and registers through `window.peix.ext` (public/js/plugins.js); its CSS follows
-// the page's. Listed in the setup file alone (`plugins`, never a PUT: loading code is the file's owner's doing), loaded
-// once, at boot, before the transcripts are read, so their text hooks see every line; a list changed since is said
-// (`pending`) and takes a restart. Every folder and file it loads is this user's and no one else's to write.
+// Plugins (2026-11-27): code the board loads from the folders the setup file names, for what has no place in its own
+// repo — a workplace's tools, kept in a private repo of their own. A plugin is a folder with a `plugin.json` — {name,
+// api, version?, description?, server?, page?, css?} —; a folder without one holds plugins one level down (a repo of
+// several). Its server module's `start(ctx)` is handed the narrow context of lib/pluginhost.mjs and nothing else of the
+// board's; its page script runs after the page's own and registers through `window.peix.ext` (public/js/plugins.js);
+// its CSS follows the page's. Every folder and file it loads is this user's and no one else's to write.
+// **The setup file's `plugins` is the list** (2026-12-19): each a folder, or one cloned from GitHub into the state folder
+// (server/plugin-sources.mjs), on or off, written by Settings › Plugins only once the Mac's own dialog said yes, or by
+// hand. It is followed live: a plugin turned on, installed, updated or edited in the file starts at once and one off
+// or gone ends (syncPlugins); its page part comes with the page's next load. A folder's may be watched while you build
+// it: a file saved there starts it again and reloads every page.
 // **Its server part runs in a process of its own** (2026-12-02; lib/pluginhost.mjs, its head the channel's words): this one
 // imports none of it. One that fails — its manifest, its import or start (PLUGIN_START_MS for both), a throw nobody
-// caught, its thread held past PLUGIN_BEATS beats — is ended and off till a restart, said in Settings › Plugins and in
-// the log, and the board goes on without it.
+// caught, its thread held past PLUGIN_BEATS beats — is ended and off till it is started again by hand (Settings ›
+// Plugins), said there and in the log, and the board goes on without it.
 import { fork } from 'node:child_process';
-import { readdirSync, readFileSync, statSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { readdirSync, readFileSync, statSync, watch } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { createInterface } from 'node:readline';
 import { readPage } from '../lib/page.mjs';
@@ -19,7 +23,7 @@ import { ROOT, STATE_FILE } from './env.mjs';
 import { findBin } from './bins.mjs';
 import { json, jsonBody } from './http.mjs';
 import { summary } from './sessions.mjs';
-import { boardConfig, setup, tildePath } from './setup.mjs';
+import { boardConfig, expandHome, setup, tildePath } from './setup.mjs';
 import { broadcast, schedulePush } from './sse.mjs';
 import { sessions } from './state.mjs';
 import { launchersFor } from './terminals/launchers.mjs';
@@ -27,23 +31,67 @@ import { drawerEnv } from './terminals/terms.mjs';
 
 export const PLUGIN_API = 3; // what a plugin's `api` must say: a change to the context or the page's hooks moves it
 export const PLUGIN_NAME = /^[a-z][a-z0-9-]{0,31}$/;
+export const PLUGINS_MAX = 20; // entries in the setup's list
 const HOST = join(ROOT, 'lib', 'pluginhost.mjs');
 const START_MS = Number(process.env.PLUGIN_START_MS || 10_000); // its process, import and start, together, on a Mac still logging in: the boot waits no longer
 const BEAT_MS = Number(process.env.PLUGIN_BEAT_MS || 5000);
 const PLUGIN_BEATS = 3; // beats with no answer, and its process is ended
 const ROUTE_MS = Number(process.env.PLUGIN_ROUTE_MS || 30_000);
+const STOP_MS = 2000; // a process asked to go, then ended
+const WATCH_MS = Number(process.env.PLUGIN_WATCH_MS || 400); // a watched folder's saves, taken together
 const WORDS_MAX = 200; // a batch of words: so many, or so long
 const WORDS_LONG = 1 << 18;
+const KEPT_WORDS = 120; // a chat's last words, kept for a plugin started after them: so many…
+const KEPT_LONG = 1 << 16; // …or so long
 const SLIPS_SAID = 3; // a page part's errors logged, per plugin and kind; the rest only counted
 
 export const plugins = []; // in the order the setup names them
-let loadedKey = null; // the folders asked for at boot: the list since is `pending` when it differs
+let booted = false;
 
-/** The folders the setup file names, each a plugin or a folder of them, as given. */
-const wantedDirs = () => (Array.isArray(setup.plugins) ? setup.plugins : []);
+// ---- the setup's list -----------------------------------------------------------------------------------------------
+const GH_REPO = /^[\w.-]{1,100}\/[\w.-]{1,100}$/;
+const SUB_PATH = /^(?!.*(?:^|\/)\.\.?(?:\/|$))[\w.@ -]{1,100}(?:\/[\w.@ -]{1,100}){0,7}$/;
+const GIT_REF = /^(?!-)(?!.*\.\.)[\w./-]{1,100}$/;
+const SHA = /^[0-9a-f]{40}$/;
 
+/** An entry of the setup's `plugins`, as read: a folder (a path, `~/…` too, or {dir}), on unless `off`, watched with
+ *  `watch`; one from GitHub says where — `github` (owner/repo), `path` in it, `ref` —, its clone, the commit it is at
+ *  and the one before. Anything else is dropped. */
+export function cleanPluginEntry(entry) {
+  const raw = typeof entry === 'string' ? { dir: entry } : entry;
+
+  if (!raw || typeof raw !== 'object' || typeof raw.dir !== 'string' || !raw.dir.trim()) return null;
+  const out = { dir: resolve(expandHome(raw.dir)) };
+
+  if (raw.off === true) out.off = true;
+
+  if (typeof raw.github === 'string' && GH_REPO.test(raw.github) && typeof raw.clone === 'string') {
+    out.github = raw.github;
+    out.clone = resolve(expandHome(raw.clone));
+    if (typeof raw.path === 'string' && SUB_PATH.test(raw.path)) out.path = raw.path;
+    if (typeof raw.ref === 'string' && GIT_REF.test(raw.ref)) out.ref = raw.ref;
+    if (typeof raw.commit === 'string' && SHA.test(raw.commit)) out.commit = raw.commit;
+    if (typeof raw.prev === 'string' && SHA.test(raw.prev)) out.prev = raw.prev;
+  } else if (raw.watch === true) out.watch = true; // a folder's alone: a clone changes by an update
+
+  return out;
+}
+
+/** An entry as the file keeps it: a bare folder as its path, the rest with their homes as `~`. */
+export const savedEntry = entry =>
+  Object.keys(entry).length === 1
+    ? tildePath(entry.dir)
+    : { ...entry, dir: tildePath(entry.dir), ...(entry.clone ? { clone: tildePath(entry.clone) } : {}) };
+
+/** The setup's list. */
+export const pluginEntries = () => (Array.isArray(setup.plugins) ? setup.plugins : []);
+
+/** An entry's id, as Settings › Plugins names it: its source. */
+export const entryId = entry => (entry.github ? `gh:${entry.github}${entry.path ? `/${entry.path}` : ''}` : entry.dir);
+
+// ---- loading --------------------------------------------------------------------------------------------------------
 /** `path` this user's and no one else's to write — or why not. */
-function ownWhy(path) {
+export function ownWhy(path) {
   let st;
 
   try {
@@ -57,8 +105,8 @@ function ownWhy(path) {
   return null;
 }
 
-/** The plugin folders under one the setup names: itself when it has a plugin.json, else its folders that do. */
-function pluginFolders(dir) {
+/** The plugin folders under one: itself when it has a plugin.json, else its folders that do. */
+export function pluginFolders(dir) {
   const why = ownWhy(dir);
 
   if (why) return [{ dir, error: why }];
@@ -95,99 +143,201 @@ function pluginFolders(dir) {
 }
 
 /** A manifest's file, inside its folder and this user's alone — or a throw that says why. */
-function partFile(plugin, field, value) {
+function partFile(dir, field, value) {
   if (value == null) return null;
   if (typeof value !== 'string' || !value) throw new Error(`plugin.json: ${field} is not a file name`);
-  const file = resolve(plugin.dir, value);
+  const file = resolve(dir, value);
 
-  if (!file.startsWith(`${plugin.dir}/`)) throw new Error(`plugin.json: ${field} is outside its folder`);
+  if (!file.startsWith(`${dir}/`)) throw new Error(`plugin.json: ${field} is outside its folder`);
   const why = ownWhy(file);
 
   if (why) throw new Error(why);
   return file;
 }
 
-/** Every plugin the setup names, loaded: its manifest read, its parts checked, its server's process started — side by
- *  side, so the boot waits START_MS for all of them at the most. At boot, once. */
-export async function loadPlugins() {
-  loadedKey = JSON.stringify(wantedDirs());
+/** A plugin folder's manifest, read and checked: what it is and the files it runs — or a throw that says why. */
+export function readManifest(dir) {
+  const why = ownWhy(dir) || ownWhy(join(dir, 'plugin.json')); // the folder too: one others can write to is theirs
 
-  for (const { dir, error } of wantedDirs().flatMap(pluginFolders)) {
-    const plugin = {
-      name: null,
-      dir,
-      version: null,
-      description: null,
-      ok: false,
-      error: error || null,
-      errors: 0,
-      slips: {},
-      server: null,
-      page: null,
-      css: null,
-      child: null, // its server's process, while it runs
-      texts: false, // whether it reads the chats' words
-      words: [], // …those it has not been sent
-      busy: false, // …and a batch is out
-      said: new Map(), // a chat → what its summary carries of it
-      asks: new Map(), // a request → what waits for its answer
-      setup: null, // its settings and the roots, as last told
-      missed: 0,
-    };
+  if (why) throw new Error(why);
+  const manifest = JSON.parse(readFileSync(join(dir, 'plugin.json'), 'utf8'));
 
-    plugins.push(plugin);
-    if (error) continue;
+  if (!manifest || typeof manifest !== 'object') throw new Error('plugin.json is not an object');
+  if (!PLUGIN_NAME.test(manifest.name || '')) throw new Error('plugin.json: name must be a-z, 0-9 and -');
 
-    try {
-      const why = ownWhy(dir) || ownWhy(join(dir, 'plugin.json')); // the folder too: one others can write to is theirs
+  const out = {
+    name: manifest.name,
+    version: typeof manifest.version === 'string' ? manifest.version.slice(0, 40) : null,
+    description: typeof manifest.description === 'string' ? manifest.description.slice(0, 200) : null,
+    api: manifest.api ?? null,
+  };
 
-      if (why) throw new Error(why);
-      const manifest = JSON.parse(readFileSync(join(dir, 'plugin.json'), 'utf8'));
-
-      if (!manifest || typeof manifest !== 'object') throw new Error('plugin.json is not an object');
-      if (!PLUGIN_NAME.test(manifest.name || '')) throw new Error('plugin.json: name must be a-z, 0-9 and -');
-
-      if (plugins.some(other => other !== plugin && other.name === manifest.name)) {
-        throw new Error(`another plugin is named ${manifest.name}`);
-      }
-
-      plugin.name = manifest.name;
-      plugin.version = typeof manifest.version === 'string' ? manifest.version.slice(0, 40) : null;
-      plugin.description = typeof manifest.description === 'string' ? manifest.description.slice(0, 200) : null;
-
-      if (manifest.api !== PLUGIN_API) {
-        throw new Error(`written for the plugin API ${manifest.api ?? '(none)'}, this board's is ${PLUGIN_API}`);
-      }
-
-      plugin.server = partFile(plugin, 'server', manifest.server);
-      plugin.page = partFile(plugin, 'page', manifest.page);
-      plugin.css = partFile(plugin, 'css', manifest.css);
-    } catch (thrown) {
-      refuse(plugin, thrown);
-    }
+  if (manifest.api !== PLUGIN_API) {
+    throw Object.assign(
+      new Error(`written for the plugin API ${manifest.api ?? '(none)'}, this board's is ${PLUGIN_API}`),
+      { manifest: out },
+    );
   }
 
-  await Promise.all(
-    plugins
-      .filter(plugin => !plugin.error)
-      .map(async plugin => {
-        try {
-          if (plugin.server) await startHost(plugin);
-          plugin.ok = true;
-
-          console.log(
-            `[peixairada] plugin ${plugin.name}${plugin.version ? ` ${plugin.version}` : ''} from ${tildePath(plugin.dir)}`,
-          );
-        } catch (thrown) {
-          refuse(plugin, thrown);
-        }
-      }),
-  );
-
-  if (plugins.some(plugin => plugin.child)) setInterval(beat, BEAT_MS);
+  return {
+    ...out,
+    server: partFile(dir, 'server', manifest.server),
+    page: partFile(dir, 'page', manifest.page),
+    css: partFile(dir, 'css', manifest.css),
+  };
 }
 
+const plainPlugin = (dir, entry) => ({
+  name: null,
+  dir,
+  entry: entryId(entry),
+  at: entry.commit || null, // the commit it was loaded at, for a GitHub one: another is another start
+  version: null,
+  description: null,
+  ok: false,
+  error: null,
+  errors: 0,
+  slips: {},
+  server: null,
+  page: null,
+  css: null,
+  child: null, // its server's process, while it runs
+  texts: false, // whether it reads the chats' words
+  words: [], // …those it has not been sent
+  busy: false, // …and a batch is out
+  said: new Map(), // a chat → what its summary carries of it
+  asks: new Map(), // a request → what waits for its answer
+  setup: null, // its settings and the roots, as last told
+  missed: 0,
+  why: null,
+});
+
+/** The plugins the setup names, as they should run: each on entry's folders, by folder and commit. */
+function wanted() {
+  const out = [];
+
+  for (const entry of pluginEntries()) {
+    if (entry.off) continue;
+    for (const folder of pluginFolders(entry.dir)) out.push({ ...folder, entry });
+  }
+
+  return out;
+}
+
+const keyOf = (dir, at) => `${dir}@${at || ''}`;
+
+/** One plugin's folder read and its server part started: resolved either way, its error said on it. */
+async function startPlugin(plugin) {
+  try {
+    const manifest = readManifest(plugin.dir);
+
+    if (plugins.some(other => other !== plugin && other.name === manifest.name && !other.error)) {
+      throw Object.assign(new Error(`another plugin is named ${manifest.name}`), { manifest });
+    }
+
+    Object.assign(plugin, manifest);
+    if (plugin.server) await startHost(plugin);
+    plugin.ok = true;
+
+    console.log(
+      `[peixairada] plugin ${plugin.name}${plugin.version ? ` ${plugin.version}` : ''} from ${tildePath(plugin.dir)}`,
+    );
+
+    if (plugin.texts && booted) replayWords(plugin);
+  } catch (thrown) {
+    if (thrown?.manifest) Object.assign(plugin, thrown.manifest, { server: null, page: null, css: null });
+    refuse(plugin, thrown);
+  }
+}
+
+/** A plugin's process asked to go, and ended if it does not; nothing of it left standing. */
+function stopPlugin(plugin, why = 'turned off') {
+  const child = plugin.child;
+
+  plugin.ok = false;
+  plugin.child = null;
+  plugin.texts = false;
+  plugin.words = [];
+  for (const ask of plugin.asks.values()) ask.settle({ error: why });
+  const chats = [...plugin.said.keys()];
+
+  plugin.said.clear();
+  for (const id of chats) if (sessions.has(id)) schedulePush(sessions.get(id));
+  if (!child) return;
+
+  if (child.connected) {
+    child.disconnect();
+  } // its host's end (lib/pluginhost.mjs)
+  else child.kill('SIGTERM');
+  setTimeout(() => child.exitCode === null && child.signalCode === null && child.kill('SIGKILL'), STOP_MS).unref();
+}
+
+let syncing = Promise.resolve();
+
+/** The plugins running as the setup's list says: those gone, off or at another commit ended, the new started — side by
+ *  side, so the boot waits START_MS for all of them at the most. One that failed stays as it is until its entry
+ *  changes or it is started again by hand (restartPlugin). One sync at a time. */
+export function syncPlugins() {
+  syncing = syncing.then(async () => {
+    const want = wanted();
+    const keys = new Set(want.map(folder => keyOf(folder.dir, folder.entry.commit)));
+
+    for (const plugin of [...plugins]) {
+      if (keys.has(keyOf(plugin.dir, plugin.at))) continue;
+      stopPlugin(plugin);
+      plugins.splice(plugins.indexOf(plugin), 1);
+    }
+
+    const fresh = [];
+
+    for (const folder of want) {
+      if (plugins.some(plugin => keyOf(plugin.dir, plugin.at) === keyOf(folder.dir, folder.entry.commit))) continue;
+      const plugin = plainPlugin(folder.dir, folder.entry);
+
+      plugins.push(plugin);
+      if (folder.error) refuse(plugin, new Error(folder.error));
+      else fresh.push(plugin);
+    }
+
+    // in the setup's order, so Settings, the rail and the menus keep it
+    const order = want.map(folder => keyOf(folder.dir, folder.entry.commit));
+
+    plugins.sort((left, right) => order.indexOf(keyOf(left.dir, left.at)) - order.indexOf(keyOf(right.dir, right.at)));
+    await Promise.all(fresh.map(startPlugin));
+    watchFolders();
+    if (plugins.some(plugin => plugin.child)) beatSoon();
+    broadcast('plugins', pluginState());
+  });
+
+  return syncing;
+}
+
+/** At boot, once: before the transcripts are read, so their text hooks see every line. */
+export async function loadPlugins() {
+  await syncPlugins();
+  booted = true;
+}
+
+/** A plugin started again: what it read of the chats handed to it again (replayWords). */
+export function restartPlugin(dir) {
+  syncing = syncing.then(async () => {
+    const plugin = plugins.find(candidate => candidate.dir === dir);
+
+    if (!plugin) return;
+    stopPlugin(plugin, 'started again');
+    Object.assign(plugin, plainPlugin(plugin.dir, entryOf(plugin)));
+    await startPlugin(plugin);
+    if (plugin.child) beatSoon();
+    broadcast('plugins', pluginState());
+  });
+
+  return syncing;
+}
+
+const entryOf = plugin => pluginEntries().find(entry => entryId(entry) === plugin.entry) || { dir: plugin.dir };
+
 function refuse(plugin, thrown) {
+  plugin.ok = false;
   plugin.error = String(thrown?.message || thrown);
   console.error(`[peixairada] plugin ${plugin.name || tildePath(plugin.dir)} not loaded: ${plugin.error}`);
 }
@@ -200,6 +350,58 @@ function slip(plugin, what, error) {
   if (plugin.slips[what] <= SLIPS_SAID) {
     console.error(`[peixairada] plugin ${plugin.name} — ${what}:`, error?.stack || error);
   }
+}
+
+// ---- a folder watched while you build it ----------------------------------------------------------------------------
+const watchers = new Map(); // a folder → its watcher
+
+/** The folders whose entries say `watch`, watched; the rest let go. A save there starts its plugins again and reloads
+ *  every page (`pluginReload`). */
+function watchFolders() {
+  const want = new Set(
+    pluginEntries()
+      .filter(entry => entry.watch && !entry.off && !entry.github)
+      .map(entry => entry.dir),
+  );
+
+  for (const [dir, watcher] of watchers) {
+    if (want.has(dir)) continue;
+    watcher.close();
+    watchers.delete(dir);
+  }
+
+  for (const dir of want) {
+    if (watchers.has(dir)) continue;
+    let timer = null;
+
+    try {
+      const watcher = watch(dir, { recursive: true }, (event, file) => {
+        if (
+          String(file || '')
+            .split('/')
+            .some(part => part.startsWith('.') || part === 'node_modules')
+        ) {
+          return;
+        }
+
+        clearTimeout(timer);
+        timer = setTimeout(() => saved(dir), WATCH_MS);
+      });
+
+      watcher.on('error', error => console.error(`[peixairada] plugin watch ${tildePath(dir)}: ${error.message}`));
+      watchers.set(dir, watcher);
+    } catch (error) {
+      console.error(`[peixairada] plugin watch ${tildePath(dir)}: ${error.message}`);
+    }
+  }
+}
+
+async function saved(dir) {
+  for (const plugin of plugins.filter(candidate => candidate.dir === dir || candidate.dir.startsWith(`${dir}/`))) {
+    await restartPlugin(plugin.dir);
+  }
+
+  broadcast('pluginReload', { dir: tildePath(dir) });
 }
 
 // ---- its server's process (lib/pluginhost.mjs) ----------------------------------------------------------------------
@@ -225,6 +427,7 @@ function startHost(plugin) {
     }, START_MS);
 
     plugin.child = child;
+    plugin.why = null;
 
     for (const { stream, say } of [
       { stream: child.stdout, say: console.log },
@@ -236,12 +439,12 @@ function startHost(plugin) {
 
     const gone = (code, signal) => {
       clearTimeout(timer);
-      if (plugin.child !== child) return;
-      why ||= plugin.why || `its process ended (${signal || `code ${code}`})`;
-      plugin.child = null;
+      const mine = plugin.child === child; // not, when it was stopped on purpose (stopPlugin)
 
+      why ||= plugin.why || `its process ended (${signal || `code ${code}`})`;
+      if (mine) plugin.child = null;
       if (!started) return down(new Error(why));
-      ended(plugin, why);
+      if (mine) ended(plugin, why);
     };
 
     child.on('error', error => {
@@ -285,20 +488,11 @@ function startHost(plugin) {
   });
 }
 
-/** A plugin whose process ended after its start: off till a restart, and nothing of it left standing. */
+/** A plugin whose process ended after its start: off till it is started again, and nothing of it left standing. */
 function ended(plugin, why) {
-  plugin.ok = false;
-  plugin.error = `${why} — restart the board to start it again`;
-  plugin.texts = false;
-  plugin.words = [];
+  stopPlugin(plugin, why);
+  plugin.error = `${why} — start it again in Settings › Plugins`;
   console.error(`[peixairada] plugin ${plugin.name} is off: ${why}`);
-
-  for (const ask of plugin.asks.values()) ask.settle({ error: why });
-  const chats = [...plugin.said.keys()];
-
-  plugin.said.clear();
-
-  for (const id of chats) if (sessions.has(id)) schedulePush(sessions.get(id));
   broadcast('plugins', pluginState());
 }
 
@@ -370,6 +564,12 @@ function fromHost(plugin, message) {
   }
 }
 
+let beating = null;
+
+const beatSoon = () => {
+  beating ||= setInterval(beat, BEAT_MS);
+};
+
 /** Every plugin's process asked for a word: one that gave none for PLUGIN_BEATS beats holds its thread, and is ended. By
  *  beats, not by a clock: a board that slept or was busy itself counts one, and reads what waited before the next. */
 function beat() {
@@ -388,18 +588,42 @@ function beat() {
 }
 
 // ---- the chats' words -----------------------------------------------------------------------------------------------
-let anyText = false; // a quick no for the transcript's every line on a board with no text hook
+const kept = new Map(); // a chat → its last words, [text, ts, by], for a plugin started after them
 
 /** Every word of a chat's, to the plugins that read them (beside noteTickets): from the transcript's fold. A null text
- *  is the chat read whole again, whatever was in it (indexFile). */
+ *  is the chat read whole again, whatever was in it (indexFile). With a plugin named, a chat's last words are kept too,
+ *  for one that starts later (replayWords). */
 export function noteText(session, text, ts, by) {
-  if (!anyText && !(anyText = plugins.some(plugin => plugin.texts))) return;
+  if (!pluginEntries().length) return;
+
+  if (text === null) kept.delete(session.id);
+  else {
+    const list = kept.get(session.id) || [];
+
+    list.push([text, ts, by]);
+    let long = list.reduce((sum, [said]) => sum + said.length, 0);
+
+    while (list.length > KEPT_WORDS || (long > KEPT_LONG && list.length > 1)) long -= list.shift()[0].length;
+    kept.set(session.id, list);
+  }
 
   for (const plugin of plugins) {
     if (!plugin.texts) continue;
     plugin.words.push([session.id, session.gen, text, ts, by]);
     if (plugin.words.length === 1 && !plugin.busy) setImmediate(sendWords, plugin);
   }
+}
+
+/** A plugin started after the transcripts were read: each chat's last words, as if it had been there. */
+function replayWords(plugin) {
+  for (const [id, list] of kept) {
+    const session = sessions.get(id);
+
+    if (!session) continue;
+    plugin.words.push([id, session.gen, null], ...list.map(([text, ts, by]) => [id, session.gen, text, ts, by]));
+  }
+
+  sendWords(plugin);
 }
 
 /** The words waiting, a batch at a time: the next goes once the one before was read (`said`). */
@@ -433,36 +657,67 @@ export function pluginSummary(session) {
   return out;
 }
 
-/** The plugins as Settings › Plugins says them, and whether the setup names other folders since the boot. */
+// ---- what Settings › Plugins says -----------------------------------------------------------------------------------
+let news = new Map(); // an entry → what its upstream has past it (server/plugin-sources.mjs)
+let asking = null; // what the Mac's dialog asks now
+
+export const setPluginNews = value => {
+  news = value;
+};
+
+export const setAsking = value => {
+  asking = value;
+};
+
+/** The setup's list and what runs of each: Settings › Plugins, the snapshot's `plugins`. */
 export const pluginState = () => ({
   api: PLUGIN_API,
-  pending: loadedKey !== null && JSON.stringify(wantedDirs()) !== loadedKey,
-  plugins: plugins.map(plugin => ({
-    name: plugin.name,
-    dir: tildePath(plugin.dir),
-    version: plugin.version,
-    description: plugin.description,
-    ok: plugin.ok,
-    error: plugin.error,
-    errors: plugin.errors,
-    pid: plugin.child?.pid ?? null,
-    server: !!plugin.server,
-    page: !!plugin.page,
-    css: !!plugin.css,
+  asking,
+  entries: pluginEntries().map(entry => ({
+    id: entryId(entry),
+    kind: entry.github ? 'github' : 'folder',
+    source: entry.github
+      ? `${entry.github}${entry.path ? `/${entry.path}` : ''}${entry.ref ? `@${entry.ref}` : ''}`
+      : tildePath(entry.dir),
+    dir: tildePath(entry.dir),
+    off: !!entry.off,
+    watch: !!entry.watch,
+    commit: entry.commit || null,
+    prev: entry.prev || null,
+    news: news.get(entryId(entry)) || null,
+    plugins: plugins
+      .filter(plugin => plugin.entry === entryId(entry))
+      .map(plugin => ({
+        name: plugin.name,
+        dir: tildePath(plugin.dir),
+        version: plugin.version,
+        description: plugin.description,
+        ok: plugin.ok,
+        error: plugin.error,
+        errors: plugin.errors,
+        pid: plugin.child?.pid ?? null,
+        server: !!plugin.server,
+        page: !!plugin.page,
+        css: !!plugin.css,
+        stamp: plugin.ok ? partsStamp(plugin) : '',
+      })),
   })),
 });
 
-/** The setup file was read again: a list of plugins changed is said, for a restart to take. */
+export const sayPlugins = () => broadcast('plugins', pluginState());
+
+/** The setup file was read again: its list followed. */
 export function pluginsHeard() {
-  if (loadedKey !== null) broadcast('plugins', pluginState());
+  if (booted) syncPlugins();
 }
 
 // ---- the page: the board's, then each plugin's CSS and script -------------------------------------------------------
 // Put in as the page is served, read again only when a file changed (as lib/page.mjs does the page's parts); each script
 // its own inline block — hashed into the page's policy as the rest are (pageCsp) — after the page's, so a plugin that
-// throws stops at its own block. A part that would end its block early is not put in, and said.
+// throws stops at its own block. A part that would end its block early is not put in, and said. The page is told which
+// plugins' parts it was served with (`peix-plugins`), so Settings says which want a reload.
 const BAD_PART = { css: /<\/style/i, page: /<\/script/i };
-let partsMemo = { key: null, css: '', js: '' };
+const texts = new Map(); // a file → {stamp, text}
 
 const stampOf = file => {
   try {
@@ -474,54 +729,68 @@ const stampOf = file => {
   }
 };
 
-function pageParts() {
-  const live = plugins.filter(plugin => plugin.ok && (plugin.page || plugin.css));
-  const key = live.map(plugin => `${stampOf(plugin.page)};${stampOf(plugin.css)}`).join('|');
+/** A part's text, read again only when its file changed; null for one that cannot be put in. */
+function partText(plugin, kind) {
+  const file = plugin[kind];
+  const stamp = stampOf(file);
+  const memo = texts.get(file);
 
-  if (key === partsMemo.key) return partsMemo;
-  let css = '';
-  let js = '';
+  if (memo?.stamp === stamp) return memo.text;
+  let text;
 
-  for (const plugin of live) {
-    for (const kind of ['css', 'page']) {
-      if (!plugin[kind]) continue;
-      let text;
-
-      try {
-        text = readFileSync(plugin[kind], 'utf8');
-      } catch (error) {
-        slip(plugin, kind, error);
-        continue;
-      }
-
-      if (BAD_PART[kind].test(text)) {
-        slip(plugin, kind, new Error(`its ${kind} closes its own block — left out`));
-        continue;
-      }
-
-      if (kind === 'css') css += `<style data-plugin="${plugin.name}">\n${text}\n</style>\n`;
-      else js += `<script>\n// the ${plugin.name} plugin's page\n${text}\n</script>\n`;
-    }
+  try {
+    text = readFileSync(file, 'utf8');
+  } catch (error) {
+    slip(plugin, kind, error);
+    text = null;
   }
 
-  return (partsMemo = { key, css, js });
+  if (text !== null && BAD_PART[kind].test(text)) {
+    slip(plugin, kind, new Error(`its ${kind} closes its own block — left out`));
+    text = null;
+  }
+
+  texts.set(file, { stamp, text });
+  return text;
+}
+
+/** What a plugin's page parts are now, in a word: another one wants a reload. */
+function partsStamp(plugin) {
+  if (!plugin.page && !plugin.css) return '';
+  const hash = createHash('sha1');
+
+  for (const kind of ['css', 'page']) if (plugin[kind]) hash.update(`${kind}\0${partText(plugin, kind) ?? ''}\0`);
+  return hash.digest('hex').slice(0, 12);
 }
 
 /** The page as it is served: the board's own, then the plugins'. */
 export function boardPage() {
   const html = readPage();
-
-  if (!plugins.some(plugin => plugin.ok && (plugin.page || plugin.css))) return html;
-  const { css, js } = pageParts();
+  const live = plugins.filter(plugin => plugin.ok && (plugin.page || plugin.css));
   const head = html.indexOf('</head>');
   const body = html.lastIndexOf('</body>');
 
-  if (head < 0 || body < 0) return html;
-  return `${html.slice(0, head)}${css}${html.slice(head, body)}${js}${html.slice(body)}`;
+  if (!live.length || head < 0 || body < 0) return html;
+  let css = '';
+  let js = '';
+
+  for (const plugin of live) {
+    const style = plugin.css && partText(plugin, 'css');
+    const script = plugin.page && partText(plugin, 'page');
+
+    if (style) css += `<style data-plugin="${plugin.name}">\n${style}\n</style>\n`;
+    if (script) js += `<script>\n// the ${plugin.name} plugin's page\n${script}\n</script>\n`;
+  }
+
+  const served = Object.fromEntries(live.map(plugin => [plugin.name, partsStamp(plugin)]));
+  const meta = `<meta name="peix-plugins" content="${JSON.stringify(served).replaceAll('"', '&quot;')}">\n`;
+
+  return `${html.slice(0, head)}${meta}${css}${html.slice(head, body)}${js}${html.slice(body)}`;
 }
 
-/** A request under `/api/x/<name>/`, answered by that plugin's process: what was asked and the JSON with it, never the
- *  request itself nor the board's key. */
+// ---- a request under /api/x/<name>/ ---------------------------------------------------------------------------------
+/** Answered by that plugin's process: what was asked and the JSON with it, never the request itself nor the board's
+ *  key. */
 export async function pluginRoute(name, sub, req, res, url) {
   const plugin = plugins.find(candidate => candidate.ok && candidate.name === name);
 

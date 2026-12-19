@@ -19,8 +19,8 @@ the repo.
 - (2026-12-14) The README's and guide's clips and stills predate PR steps; their words still say *your move*.
 - (2026-12-14) Loops' recipes not built: Ticket to chat, Flake hunter, Notes drift, Weekly digest. Slack's goal loops
   and a review posted unasked ran on fakes alone.
-- (2026-12-12) Graphite, the base look since 2026-12-14: saved views kept by the browser and unnamed; an add-ons
-  folder and commands for the launcher not built.
+- (2026-12-12) Graphite, the base look since 2026-12-14: saved views are the browser's and unnamed; no launcher
+  commands.
 - (2026-12-12) The checklist is read from `TodoWrite` lists alone (`noteTodos`), unproven on real data;
   `TaskCreate`/`TaskUpdate` are not read. A server stopped inside a tick's hold leaves that claude running under a done
   chat.
@@ -249,6 +249,8 @@ the repo.
 
 ## Standing decisions
 
+- (2026-12-19) A workplace's tools are a plugin in a repo of its own. Settings installs, updates or takes one back
+  only on a yes in the Mac's dialog; no sandbox, said each time. Hooks, slots and places are for plugins.
 - (2026-12-18) Beside a card's project, words with no box, each a card part: a launcher's first word, a worktree's
   mark, the agent, a mute, a message. A tie to another chat has no word on the card (its menu, ···, rows).
 - (2026-12-18) A card draws four PR squares at most, then +N, and numbers only a lone PR its line doesn't name. A
@@ -338,8 +340,6 @@ the repo.
 - (2026-12-14) What the list's bar holds, its project and its person, narrows the list alone: Space shows every chat,
   as it shows no project or person to let go of, and its own `#project` chip narrows it. A project picked in Space
   leaves it for the list, as a filter does.
-- (2026-12-13) Hooks and slots are for add-ons. The rail, the list's bar and the properties are core
-  parts the core calls by name; a hook stays only while something hears it.
 - (2026-12-12) A skill is edited in a text field over a coloured copy, not a code editor, so undo, input methods and
   dictation are the browser's own. A save never goes over a change made since it was opened; untouched, the editor
   takes the new text.

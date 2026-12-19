@@ -1,13 +1,69 @@
-// Routes: the plugins (2026-11-27) — what loaded and what did not, and each one's own under /api/x/<name>/, keyed as
-// every route is (none of them in KEY_OPEN).
-import { json, NEXT } from '../http.mjs';
-import { pluginRoute, pluginState } from '../plugins.mjs';
+// Routes: the plugins (2026-11-27) — what the setup lists and what runs of it, Settings › Plugins' looks, installs,
+// switches, updates (2026-12-19, server/plugin-sources.mjs), and each one's own under /api/x/<name>/, keyed as every
+// route is (none of them in KEY_OPEN).
+import { json, jsonBody, NEXT } from '../http.mjs';
+import {
+  backEntry,
+  checkPlugins,
+  installLook,
+  lookAt,
+  removeEntry,
+  setEntry,
+  updateEntry,
+} from '../plugin-sources.mjs';
+import { pluginRoute, pluginState, restartPlugin } from '../plugins.mjs';
+import { expandHome } from '../setup.mjs';
 
 const PLUGIN_PATH = /^\/api\/x\/([a-z][a-z0-9-]{0,31})(\/.*)?$/;
 
-/** The plugins' state, and their own routes. */
+/** What a source's call answered — `{status, body}` or `{status, error}` — as the response. */
+const answer = (res, done) =>
+  done.error
+    ? json(res, done.status, { error: done.error })
+    : json(res, done.status, { ...done.body, ...pluginState() });
+
+const failed = (res, error) => json(res, error?.code === 409 ? 409 : 500, { error: String(error?.message || error) });
+
+/** The plugins' state, Settings' acts on the list, and the plugins' own routes. */
 export async function pluginRoutes(req, res, url, path) {
   if (req.method === 'GET' && path === '/api/plugins') return json(res, 200, pluginState());
+
+  if (req.method === 'POST' && path.startsWith('/api/plugins/')) {
+    const body = await jsonBody(req);
+    const id = typeof body.id === 'string' ? body.id : '';
+
+    try {
+      switch (path) {
+        case '/api/plugins/look': {
+          const found = await lookAt(body.source);
+
+          return found.error ? json(res, 400, { error: found.error }) : json(res, 200, found);
+        }
+
+        case '/api/plugins/install':
+          return answer(res, await installLook(String(body.look || '')));
+        case '/api/plugins/set':
+          return answer(res, await setEntry(id, { on: body.on, watch: body.watch }));
+        case '/api/plugins/remove':
+          return answer(res, await removeEntry(id));
+        case '/api/plugins/check':
+          await checkPlugins();
+          return json(res, 200, pluginState());
+        case '/api/plugins/update':
+          return answer(res, await updateEntry(id));
+        case '/api/plugins/back':
+          return answer(res, await backEntry(id));
+        case '/api/plugins/restart':
+          await restartPlugin(expandHome(String(body.dir || '')));
+          return json(res, 200, pluginState());
+      }
+    } catch (error) {
+      return failed(res, error);
+    }
+
+    return NEXT;
+  }
+
   const match = PLUGIN_PATH.exec(path);
 
   if (!match) return NEXT;

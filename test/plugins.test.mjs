@@ -2,7 +2,7 @@
 // what is refused and why (an API of another number, a start that throws, a folder others can write to), that the board
 // serves on without them; a plugin's routes under /api/x/<name>/, keyed; its settings from the file's `x.<name>`; its
 // words read off the transcript and carried on the chat's summary; its page parts in the page and their hashes in the
-// page's policy; its events on the stream; that a PUT cannot name a plugin; that a list edited since is `pending`; and
+// page's policy; its events on the stream; that a PUT cannot name a plugin; and
 // (2026-12-02) its process: its environment, the ways it ends — an import or a start that never does, a late throw, a
 // rejection, a held thread — each that plugin's alone, and none left when the board goes.
 import { test } from 'node:test';
@@ -82,10 +82,10 @@ test('plugins: loaded or refused, their routes, words, page parts and events', {
 
   try {
     const { body: state } = await srv.api('api/plugins');
-    const by = Object.fromEntries(state.plugins.map(entry => [entry.name || entry.dir, entry]));
+    const loaded = state.entries.flatMap(entry => entry.plugins);
+    const by = Object.fromEntries(loaded.map(entry => [entry.name || entry.dir, entry]));
 
     assert.equal(state.api, 3);
-    assert.equal(state.pending, false);
     assert.equal(by.hello.ok, true, 'hello loads');
     assert.equal(by.hello.version, '0.1.0');
     assert.deepEqual([by.hello.server, by.hello.page, by.hello.css], [true, true, true]);
@@ -95,7 +95,7 @@ test('plugins: loaded or refused, their routes, words, page parts and events', {
     assert.match(by.older.error, /API 99, this board's is 3/);
 
     assert.match(
-      state.plugins.find(entry => entry.dir.endsWith('/loose')).error,
+      loaded.find(entry => entry.dir.endsWith('/loose')).error,
       /can be written by others/,
       'a folder others can write to: not even read',
     );
@@ -197,7 +197,7 @@ test('plugins: loaded or refused, their routes, words, page parts and events', {
     assert.match(heard, /event: x\ndata: \{"plugin":"hello","event":"shout","data":\{"word":"olá"\}\}/);
     reader.cancel().catch(() => {});
 
-    // a PUT never names a plugin; the file is the place, and a list edited there is pending till a restart
+    // a PUT never names a plugin (test/plugin-sources.test.mjs has Settings' own way)
     const put = await srv.api('api/config', {
       method: 'PUT',
       headers: { 'content-type': 'application/json' },
@@ -205,10 +205,8 @@ test('plugins: loaded or refused, their routes, words, page parts and events', {
     });
 
     assert.equal(put.status, 400);
-    assert.match(put.body.error, /the setup file’s alone/);
+    assert.match(put.body.error, /not by a PUT/);
     assert.deepEqual(JSON.parse(readFileSync(join(dir, 'config.json'), 'utf8')).plugins, [plugs], 'the file as it was');
-    writeFileSync(join(dir, 'config.json'), JSON.stringify({ ...config, plugins: [plugs, join(plugs, 'hello')] }));
-    await waitFor(async () => (await srv.api('api/plugins')).body.pending, { what: 'the list pending' });
   } finally {
     await srv.stop();
   }
@@ -247,10 +245,10 @@ test('plugins: what fails in its own process leaves the board up', { timeout: 60
   const pids = [];
 
   const look = async () => {
-    const { plugins } = (await srv.api('api/plugins')).body;
+    const loaded = (await srv.api('api/plugins')).body.entries.flatMap(entry => entry.plugins);
 
-    for (const entry of plugins) if (entry.pid) pids.push(entry.pid);
-    return Object.fromEntries(plugins.map(entry => [entry.name, entry]));
+    for (const entry of loaded) if (entry.pid) pids.push(entry.pid);
+    return Object.fromEntries(loaded.map(entry => [entry.name, entry]));
   };
 
   try {
@@ -274,7 +272,7 @@ test('plugins: what fails in its own process leaves the board up', { timeout: 60
 
     assert.match(
       (await waitFor(() => off('late'), { what: 'the late throw' })).error,
-      /late throw — restart the board/,
+      /late throw — start it again in Settings › Plugins/,
     );
 
     assert.match((await waitFor(() => off('reject'), { what: 'the rejection' })).error, /unheard/);
@@ -314,7 +312,7 @@ test('plugins: a thread held goes with a board that was killed', { timeout: 30_0
   const srv = await startTestServer({ dir, env: { PLUGIN_BEAT_MS: '60000' } });
 
   try {
-    const [{ pid }] = (await srv.api('api/plugins')).body.plugins;
+    const [{ pid }] = (await srv.api('api/plugins')).body.entries[0].plugins;
 
     srv.api('api/x/stuck/').catch(() => {});
     await sleep(400); // its thread held by now
@@ -330,11 +328,12 @@ test('plugins: none named, none loaded and nothing in the page', { timeout: 30_0
   const srv = await startTestServer();
 
   try {
-    assert.deepEqual((await srv.api('api/plugins')).body, { api: 3, pending: false, plugins: [] });
+    assert.deepEqual((await srv.api('api/plugins')).body, { api: 3, asking: null, entries: [] });
     const html = await (await fetch(srv.url, { headers: { 'x-peix-key': srv.key } })).text();
 
     assert.ok(!html.includes('<style data-plugin='));
     assert.ok(!html.includes('plugin’s page'));
+    assert.ok(!html.includes('<meta name="peix-plugins"'));
   } finally {
     await srv.stop();
   }

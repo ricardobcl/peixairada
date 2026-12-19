@@ -222,6 +222,8 @@ export const BOARD_ENV = new Set([
   'PLUGIN_START_MS',
   'PLUGIN_BEAT_MS',
   'PLUGIN_ROUTE_MS',
+  'PLUGIN_WATCH_MS',
+  'PLUGIN_GITHUB',
   ...[
     'claude',
     'gh',

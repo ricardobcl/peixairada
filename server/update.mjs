@@ -190,7 +190,7 @@ export const sayUpdate = () => broadcast('update', updateState());
 
 /** The environment of what an update runs: the server's, minus the nesting markers and the agent's own name, with the
  *  running node first on PATH (npm and build.sh want a node, and the agent's PATH may have none), and git never asking. */
-function updateEnv() {
+export function updateEnv() {
   /** @type {Record<string, string>} */
   const env = {
     ...cleanEnv(),
@@ -466,7 +466,11 @@ const SIGNERS = '.github/allowed_signers';
 const COMMITS_SAID = 20; // the new commits named to the page, newest first
 const SSH_KEYGEN = '/usr/bin/ssh-keygen';
 
-async function signedBy(sha) {
+const signedBy = sha => signedIn(UPDATE_DIR, sha);
+
+/** Whether `sha` of the checkout at `dir` is signed by a key the list at `listAt` names — HEAD's, as the board's own
+ *  updates have it; a plugin's first commit, its own (2026-12-19, server/plugin-sources.mjs). */
+export async function signedIn(dir, sha, listAt = 'HEAD') {
   const git = findBin('git', 'the board does not update itself');
   const keygen = canRun(SSH_KEYGEN) ? SSH_KEYGEN : null;
 
@@ -474,14 +478,20 @@ async function signedBy(sha) {
     return { sha, ok: false, why: `cannot be checked: ${git ? 'ssh-keygen' : 'git'} is not installed` };
   }
 
-  const list = await gitIn(['show', `HEAD:${SIGNERS}`]).catch(() => '');
+  const list = await execFileP(git, ['--no-optional-locks', '-C', dir, 'show', `${listAt}:${SIGNERS}`], {
+    env: updateEnv(),
+    timeout: 30_000,
+  }).then(
+    result => result.stdout.trim(),
+    () => '',
+  );
 
   if (!list.trim()) {
     return { sha, ok: false, why: `cannot be checked: this checkout names no key to trust (${SIGNERS})` };
   }
 
-  const dir = mkdtempSync(join(tmpdir(), 'peixairada-signers-'));
-  const file = join(dir, 'allowed_signers');
+  const box = mkdtempSync(join(tmpdir(), 'peixairada-signers-'));
+  const file = join(box, 'allowed_signers');
 
   try {
     writeFileSync(file, `${list}\n`, { mode: 0o600, flag: 'wx' });
@@ -491,7 +501,7 @@ async function signedBy(sha) {
       [
         '--no-optional-locks',
         '-C',
-        UPDATE_DIR,
+        dir,
         '-c',
         `gpg.ssh.allowedSignersFile=${file}`,
         '-c',
@@ -522,7 +532,7 @@ async function signedBy(sha) {
             : errText(error),
     };
   } finally {
-    rmSync(dir, { recursive: true, force: true });
+    rmSync(box, { recursive: true, force: true });
   }
 }
 

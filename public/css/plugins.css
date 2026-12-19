@@ -25,3 +25,27 @@
 .pop #plugSet small code {
   font-size: inherit;
 }
+/* the box a source is typed into, and what a look found: its plugins, its commit, the install's button (2026-12-19) */
+.pop .srow.plugadd {
+  grid-template-columns: 22px minmax(0, 1fr) auto;
+}
+.pop #plugLook .xfound {
+  display: grid;
+  gap: 2px;
+}
+.pop #plugSet .xacts {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 6px;
+}
+.pop #plugSet .xnews {
+  margin: 4px 0 0;
+  padding-left: 16px;
+  color: var(--muted);
+  font-size: var(--fs-xs);
+}
+.pop #plugSet .xask {
+  color: var(--working-ink);
+}

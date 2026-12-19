@@ -18,6 +18,7 @@ import { initPrStore, sweepPrs } from './prs/status.mjs';
 import { settleTies } from './prs/ties.mjs';
 import { loadRegistry, scanProjects } from './registry.mjs';
 import { loadPlugins } from './plugins.mjs';
+import { checkPlugins } from './plugin-sources.mjs';
 import { pollRepos, REPOS_POLL_MS } from './repos.mjs';
 import { CONFIG_POLL_MS, loadConfig, reloadConfig } from './setup.mjs';
 import { armSnoozes, wakeAll } from './snooze.mjs';
@@ -210,7 +211,8 @@ export async function main() {
   if (UPDATE_EVERY_MS > 0) {
     setTimeout(checkUpdate, Math.min(60_000, UPDATE_EVERY_MS));
     setInterval(checkUpdate, UPDATE_EVERY_MS);
-  } // the board's own new commits (checkUpdate)
+    setInterval(checkPlugins, UPDATE_EVERY_MS);
+  } // the board's own new commits (checkUpdate), and the plugins' from GitHub along with them, taken when you say
 
   for (const session of sessions.values()) if (session.alive) scanAgents(session); // the past agents of the chats with no claude: the poll's, a few at a time (pastSweep)
 

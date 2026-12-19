@@ -19,7 +19,7 @@ import { folderCache, isDir } from './folders.mjs';
 import { jiraReset } from './jira.mjs';
 import { cleanLunch, lunchSetupChanged } from './lunch.mjs';
 import { cleanLoops, cleanRules, DEFAULT_RULES } from './loops/model.mjs';
-import { PLUGIN_NAME, pluginsHeard } from './plugins.mjs';
+import { cleanPluginEntry, PLUGIN_NAME, PLUGINS_MAX, pluginsHeard, savedEntry } from './plugins.mjs';
 import { broadcast } from './sse.mjs';
 import { pinned, projects, sessions } from './state.mjs';
 
@@ -231,16 +231,16 @@ export function cleanSetup(config, strict = false, toMake = new Set()) {
     out.loopRules = cleaned.rules;
   }
 
-  // The plugins (2026-11-27): the folders whose code the board loads — the file's alone, never a PUT's: what runs as this
-  // user is written there by this user, by hand (server/plugins.mjs). Each a path, `~/…` too, or {dir}.
+  // The plugins (2026-11-27): the folders whose code the board loads — never a PUT's: what runs as this user is written
+  // there by hand, or by Settings › Plugins once the Mac's own dialog said yes (server/plugin-sources.mjs). Each a path,
+  // `~/…` too, or {dir, …} (cleanPluginEntry).
   if ('plugins' in config) {
-    if (strict) return fail('plugins: the setup file’s alone — add a folder there by hand, then restart the board');
+    if (strict) return fail('plugins: not by a PUT — Settings › Plugins installs one, or the setup file by hand');
 
     out.plugins = (Array.isArray(config.plugins) ? config.plugins : [])
-      .map(entry => (typeof entry === 'string' ? entry : entry?.dir))
-      .filter(dir => typeof dir === 'string' && dir.trim())
-      .slice(0, 20)
-      .map(dir => resolve(expandHome(dir)));
+      .map(cleanPluginEntry)
+      .filter(Boolean)
+      .slice(0, PLUGINS_MAX);
   }
 
   // …and each plugin's own settings, `x.<name>`: an object each, the whole under 64 KB
@@ -341,7 +341,7 @@ function readConfigFile() {
   return { error: `${tildePath(CONFIG_FILE)} is not a JSON object` };
 }
 
-export function saveConfig() {
+export function saveConfig({ plugins = false } = {}) {
   const out = {};
 
   if (setup.roots) out.roots = setup.roots.map(root => ({ dir: tildePath(root.dir), org: root.org }));
@@ -354,7 +354,8 @@ export function saveConfig() {
   if ('loops' in setup) out.loops = setup.loops;
   if ('loopRules' in setup) out.loopRules = setup.loopRules;
   if ('prs' in setup) out.prs = setup.prs;
-  if ('x' in setup) out.x = setup.x; // `plugins` never: the file's own, kept as it stands
+  if ('x' in setup) out.x = setup.x;
+  if (plugins) out.plugins = (setup.plugins || []).map(savedEntry); // only the plugins' own sources write their list
   const read = readConfigFile();
 
   // a file that broke since it was read (a hand edit) is never written over (2026-11-27): its keys would go with it

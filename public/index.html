@@ -305,7 +305,14 @@
       </div>
       <div class="spane" data-tab="plugins" hidden role="tabpanel" id="spPlugins" aria-labelledby="stPlugins">
         <h5 class="sph">Plugins</h5>
-        <div id="plugSet" class="setup"></div>
+        <div id="plugSet" class="setup">
+          <section class="sgrp" data-kw="plugins plugin install add github repo private folder"><h6 class="sgh" id="sgPlugAdd">Add one</h6><div class="slist" role="group" aria-labelledby="sgPlugAdd">
+            <div class="srow plugadd"><span class="sic"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M7.25 2h1.5v5.25H14v1.5H8.75V14h-1.5V8.75H2v-1.5h5.25Z"/></svg></span><input type="text" id="plugSrc" spellcheck="false" autocomplete="off" autocapitalize="off" placeholder="owner/repo, owner/repo/folder@branch, or ~/a/folder" aria-label="Where the plugin is: a GitHub repo or a folder"><button type="button" class="btn" id="plugLookBtn">Look</button></div>
+          </div><p class="sgf">From GitHub — a private repo through your gh login —, cloned into the board’s own folder; or a folder on this Mac, used where it is. Nothing runs until the Mac asks you, in a dialog of its own.</p></section>
+          <div id="plugLook"></div>
+          <div id="plugList"></div>
+          <div id="plugOwn"></div>
+        </div>
       </div>
       <div class="spane" data-tab="system" hidden role="tabpanel" id="spSystem" aria-labelledby="stSystem">
         <h5 class="sph">Updates &amp; access</h5>

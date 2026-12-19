@@ -449,6 +449,7 @@ async function connect() {
   es.addEventListener('chatmsgs', event => chatMsgs(JSON.parse(event.data)));
   es.addEventListener('plugins', event => pluginsNews(JSON.parse(event.data)));
   es.addEventListener('x', event => pluginEvent(JSON.parse(event.data))); // a plugin's own
+  es.addEventListener('pluginReload', pluginReload); // a watched plugin's file saved
 }
 
 connect(); // a ticket in the address first, and the server proven: the stream wants the key

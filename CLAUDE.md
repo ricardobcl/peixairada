@@ -140,11 +140,12 @@ real one (by device and inode), and `inClaudeDir` refuses a chat folder inside i
   is raised (`callsChat`). A failed poll changes nothing (`sweepPrs`). → `pr-turn.test.mjs`, `pr-ties.test.mjs`
 * **The chat room (a GitHub issue) never reaches a drawer, a claude or `md()`**: it renders through `chatMd` only.
   → `chat.test.mjs`
-* **Plugins** are folders the setup file's `plugins` names (`server/plugins.mjs`, `public/js/plugins.js`), this
-  user's alone to write (`ownWhy`). **The server imports none of their code**: a server part runs in a process of its
-  own (`lib/pluginhost.mjs`, its `ctx`), ended when its start is slow or its thread is held. It is no sandbox. **A
-  change to `ctx` or `peix.ext` moves `PLUGIN_API`.** Nothing of a workplace goes in this repo: a plugin that needs
-  more gets a generic hook. → `plugins.test.mjs`
+* **Plugins** are the setup file's `plugins`, followed live (`syncPlugins`), folders this user's alone to write
+  (`ownWhy`). **Settings writes that list only on a yes in the Mac's own dialog** (`askMac`), never a PUT; from GitHub
+  only a tip signed where the repo names keys (`signedIn`). **The server imports none of their code**: a server part
+  runs in a process of its own (`lib/pluginhost.mjs`, its `ctx`), ended when slow to start or its thread is held. No
+  sandbox. **A change to `ctx` or `peix.ext` moves `PLUGIN_API`.** Nothing of a workplace goes in this repo: a plugin
+  that needs more gets a generic hook. → `plugins.test.mjs`, `plugin-sources.test.mjs`
 * **A `claude -p` reader only reads** (`ownReader`, `readerArgs`: `dontAsk`, writes and every MCP server denied):
   lunch's pictures, a PR's second opinion. → `lunch.test.mjs`, `pr-opinion.test.mjs`
 * **Loops are the board's** (`server/loops/`, `loopsTick`). A run's claude keeps its own hidden chat (`loopArgs`:
