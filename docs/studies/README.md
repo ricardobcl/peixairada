@@ -69,3 +69,11 @@ measured against xterm.js on this Mac. The holder moves first: libghostty-vt's o
 same attach protocol, with the page still on xterm.js (phase 1, built). The page is phase 2, kept here
 as a plan: ghostty-web behind a setting with fixes sent upstream, or a thin terminal of the board's own over the same
 WebAssembly file; the steps, what the board takes from xterm.js today, and the open questions.
+
+## The server on Bun — study, 2026-12-18
+
+[`bun.md`](bun.md): Bun 1.5.0 and `bun compile` measured against Node 26.13.1 on this Mac, on the real chats. Held off:
+Bun saves memory (about 30 MB on the server, 20 MB a drawer) and a tenth of a second on a huge chat's first open, and
+nothing else a person waits on; the price is two runtimes for good and a move across the update path. What broke
+(node-pty), what a port would take, the update traps, and when to look again. The spike's code and measuring scripts are on the branch
+`bun-spike`.
