@@ -5,6 +5,7 @@ import { isAbsolute } from 'node:path';
 import { SCRATCH_DIR } from '../env.mjs';
 import { cloneRepo, rootFolders } from '../folders.mjs';
 import { json, jsonBody, NEXT } from '../http.mjs';
+import { boardKey } from '../key.mjs';
 import { addLink, placeholder } from '../links.mjs';
 import { loadRegistry } from '../registry.mjs';
 import { broadcast, schedulePush } from '../sse.mjs';
@@ -25,6 +26,22 @@ import {
   termUp,
   UNDO_CLOSE_MS,
 } from '../terminals/terms.mjs';
+
+const PAGE_SAYS = ['error', 'rejection'];
+
+/** The page's own words, for one line of the log: no key, no control or format character, `max` long at most. */
+function pageWords(value, max) {
+  let text = typeof value === 'string' ? value : '';
+
+  if (boardKey) text = text.replaceAll(boardKey, '…');
+
+  text = text
+    .replace(/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]+/gu, ' ')
+    .replace(/(key|tkn|ticket)=[^\s&#'"]*/gi, '$1 …')
+    .trim();
+
+  return text.length > max ? `${text.slice(0, max)}…` : text;
+}
 
 /** A terminal changed, told: its own event, and its chat's summary. */
 function termTold(term) {
@@ -345,6 +362,25 @@ export async function terminalRoutes(req, res, url, path) {
       }`,
     );
 
+    return json(res, 200, { ok: true });
+  }
+
+  // The page's word for the log (2026-12-19, page-errors.js): a throw nobody caught, a promise nobody caught. The app's
+  // web view has no inspector, so this is all there is of them. The page's own words, so every line is the server's, a
+  // field a line: no control character in them (a line's end among them), no key.
+  if (req.method === 'POST' && path === '/api/page-error') {
+    const body = await jsonBody(req);
+    const kind = PAGE_SAYS.includes(body.kind) ? body.kind : '?';
+    const where = pageWords(body.where, 300);
+    const stack = pageWords(body.stack, 2000);
+    const drawers = Array.isArray(body.drawers) ? body.drawers.slice(0, 8).map(line => pageWords(line, 2000)) : [];
+
+    console.log(
+      `[peixairada] the page (${kind}): ${pageWords(body.message, 500) || '?'}${where ? ` at ${where}` : ''}`,
+    );
+
+    if (stack) console.log(`[peixairada]   stack: ${stack}`);
+    for (const line of drawers.filter(Boolean)) console.log(`[peixairada]   ${line}`);
     return json(res, 200, { ok: true });
   }
 

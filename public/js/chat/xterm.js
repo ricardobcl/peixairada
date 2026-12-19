@@ -106,7 +106,12 @@ function ensureXterm(tm) {
     });
 
   tm.xt.onData(data => termSend(tm, data));
-  tm.xt.onWriteParsed(() => roomSoon(tm)); // under the floating header or behind it (checkRoom)
+
+  tm.xt.onWriteParsed(() => {
+    tm.parsedAt = performance.now(); // for the log, should it stop (termSaid)
+    roomSoon(tm); // under the floating header or behind it (checkRoom)
+  });
+
   $(tm.el.tbody).addEventListener('mousedown', () => focusGroup(tm.g)); // typing in a half is being in it
   new ResizeObserver(() => fitTerm(tm)).observe($(tm.el.tbody));
   // The observer sees the body change size — not xterm's cell change size under it. On a display-scale change
@@ -822,6 +827,41 @@ window.peixDebug = (half = focusG) => {
     split: splitNow(),
   };
 };
+
+// A half as the server's log has it when something goes wrong (page-errors.js): its last FITS_SAID fits among the rest.
+const FITS_SAID = 12;
+
+/** A half in a line, for the server's log: its drawer, what its screen waits on, and its last fits (fitNote). */
+function termSaid(tm) {
+  const xt = tm.xt;
+  const queue = xt?._core?._writeBuffer;
+  const now = performance.now();
+
+  const fits = (tm.fitLog || [])
+    .slice(-FITS_SAID)
+    .map(({ t, ev, grid, ...more }) =>
+      [`-${Math.round(now - t)}ms`, ev, grid, ...Object.entries(more).map(([name, value]) => `${name}=${value}`)].join(
+        ' ',
+      ),
+    );
+
+  return [
+    `half ${tm.g}: ${tm.id ? `drawer ${tm.id} (${tm.kind})` : 'no drawer'}`,
+    xt ? `grid ${xt.cols}x${xt.rows}` : 'no xterm',
+    `refits ${tm.refits || 0} (${tm.held?.length || 0} held, ${tm.hold ? `a repaint at ${tm.hold.cols}x${tm.hold.rows}` : 'no repaint'} awaited, ${tm.nudges?.size || 0} nudges)`,
+    queue &&
+      `queue ${queue._writeBuffer.length - queue._bufferOffset} writes, ${queue._pendingData} bytes, parsed ${tm.parsedAt ? `${Math.round(now - tm.parsedAt)} ms ago` : 'never'}`,
+    `frames ${tm.still ? 'held' : xt?._core?._renderService?._isPaused ? 'paused' : 'free'}`,
+    tm.gpu ? 'on the GPU' : 'as text',
+    `socket ${['connecting', 'open', 'closing', 'closed'][tm.ws?.readyState] ?? 'none'}`,
+    `fits: ${fits.join(' | ') || 'none'}`,
+  ]
+    .filter(Boolean)
+    .join(', ');
+}
+
+/** The column's halves that have had a drawer, a line each. */
+const termsSaid = () => terms.filter(tm => tm.xt || tm.id).map(termSaid);
 
 // The size a new drawer is started at. No xterm yet (the first ⌥⌘C after a reload) means no measurement, so
 // the last one this browser fitted is the guess — a far better one than a fixed 120×30, which every drawer then

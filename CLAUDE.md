@@ -232,7 +232,8 @@ real one (by device and inode), and `inClaudeDir` refuses a chat folder inside i
 * **The setup is the user's file; nothing about one Mac is in the code** (`CONFIG_FILE`). It is read at boot, never on
   import; writes keep unknown keys; one that does not parse refuses every PUT (409). → `config.test.mjs`
 * **The page calls the server through `api(method, url, body)`**; a throw carries the server's `error`. Every caller
-  reports a failure where it happens or catches on purpose.
+  reports a failure where it happens or catches on purpose. What nothing catches goes to the server's log (`pageSay`,
+  `/api/page-error`), as the server's lines: no control character, no key. → `page-error.test.mjs`
 * **A drawer drawn small never sends a resize** (`mountMini`), nor does a reply from a notification
   (`window.peixReply`). → `space-answer.mjs`, `notify-actions.mjs`
 * **Hooks and slots are for add-ons** (`hear`, `emit` over `HOOK_NAMES`; `cardSlot`); a hearer draws by
