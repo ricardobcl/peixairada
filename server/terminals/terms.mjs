@@ -219,6 +219,9 @@ export const BOARD_ENV = new Set([
   'GOAT_API',
   'GOAT_EVERY_MS',
   'GOAT_RETRY_MS',
+  'PLUGIN_START_MS',
+  'PLUGIN_BEAT_MS',
+  'PLUGIN_ROUTE_MS',
   ...[
     'claude',
     'gh',

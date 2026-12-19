@@ -9,6 +9,7 @@ import { forkTitle, linksShown } from './links.mjs';
 import { lookOf } from './looks.mjs';
 import { runOfChat } from './loops/store.mjs';
 import { peerInOf, peerQueueOf } from './peers.mjs';
+import { pluginSummary } from './plugins.mjs';
 import { prTitle, shownPr } from './prs/refs.mjs';
 import { expandHome } from './setup.mjs';
 import {
@@ -356,6 +357,7 @@ export function summary(session, ti = null) {
           back: folderBack(session.cwd, session.startedIn),
         }
       : {}),
+    ...(said => said && { x: said })(pluginSummary(session)), // what the plugins say of it, `{<name>: …}` (2026-11-27)
   };
 }
 

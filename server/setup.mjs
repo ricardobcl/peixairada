@@ -1,5 +1,5 @@
-// The setup, the user's CONFIG_FILE (2026-09-28): roots, quick, projects, jira, chat, lunch, colors, loops — read, shaped
-// (cleanSetup), written, read again on a hand edit.
+// The setup, the user's CONFIG_FILE (2026-09-28): roots, quick, projects, jira, chat, lunch, colors, loops, plugins and
+// their settings (x) — read, shaped (cleanSetup), written, read again on a hand edit.
 import {
   chmodSync,
   mkdirSync,
@@ -19,6 +19,7 @@ import { folderCache, isDir } from './folders.mjs';
 import { jiraReset } from './jira.mjs';
 import { cleanLunch, lunchSetupChanged } from './lunch.mjs';
 import { cleanLoops, cleanRules, DEFAULT_RULES } from './loops/model.mjs';
+import { PLUGIN_NAME, pluginsHeard } from './plugins.mjs';
 import { broadcast } from './sse.mjs';
 import { pinned, projects, sessions } from './state.mjs';
 
@@ -230,6 +231,35 @@ export function cleanSetup(config, strict = false, toMake = new Set()) {
     out.loopRules = cleaned.rules;
   }
 
+  // The plugins (2026-11-27): the folders whose code the board loads — the file's alone, never a PUT's: what runs as this
+  // user is written there by this user, by hand (server/plugins.mjs). Each a path, `~/…` too, or {dir}.
+  if ('plugins' in config) {
+    if (strict) return fail('plugins: the setup file’s alone — add a folder there by hand, then restart the board');
+
+    out.plugins = (Array.isArray(config.plugins) ? config.plugins : [])
+      .map(entry => (typeof entry === 'string' ? entry : entry?.dir))
+      .filter(dir => typeof dir === 'string' && dir.trim())
+      .slice(0, 20)
+      .map(dir => resolve(expandHome(dir)));
+  }
+
+  // …and each plugin's own settings, `x.<name>`: an object each, the whole under 64 KB
+  if ('x' in config) {
+    const own = config.x;
+
+    const fits =
+      own &&
+      typeof own === 'object' &&
+      !Array.isArray(own) &&
+      Object.entries(own).every(
+        ([name, value]) => PLUGIN_NAME.test(name) && value && typeof value === 'object' && !Array.isArray(value),
+      ) &&
+      JSON.stringify(own).length <= 65_536;
+
+    if (fits) out.x = own;
+    else if (strict) return fail('x: expected {<plugin>: {…}}, 64 KB at most');
+  }
+
   return { setup: out };
 }
 
@@ -324,6 +354,7 @@ export function saveConfig() {
   if ('loops' in setup) out.loops = setup.loops;
   if ('loopRules' in setup) out.loopRules = setup.loopRules;
   if ('prs' in setup) out.prs = setup.prs;
+  if ('x' in setup) out.x = setup.x; // `plugins` never: the file's own, kept as it stands
   const read = readConfigFile();
 
   // a file that broke since it was read (a hand edit) is never written over (2026-11-27): its keys would go with it
@@ -406,6 +437,7 @@ export function reloadConfig() {
   const jiraWas = JSON.stringify(setup.jira ?? null);
   const chatWas = setup.chat?.repo ?? null;
   const lunchWas = JSON.stringify(setup.lunch ?? null);
+  const pluginsWas = JSON.stringify(setup.plugins ?? null);
   const read = readConfigFile();
 
   if (read.error) {
@@ -424,6 +456,7 @@ export function reloadConfig() {
   if (JSON.stringify(setup.jira ?? null) !== jiraWas) jiraReset(); // a root or a colour is no new site (2026-10-14)
   if ((setup.chat?.repo ?? null) !== chatWas) chatReset();
   if (JSON.stringify(setup.lunch ?? null) !== lunchWas) lunchSetupChanged(lunchWas);
+  if (JSON.stringify(setup.plugins ?? null) !== pluginsWas) pluginsHeard(); // loaded at boot: the list says a restart is wanted
 }
 
 /** Every folder the board knows: its chats', its named projects' and its pinned ones. */

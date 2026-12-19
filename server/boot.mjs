@@ -17,6 +17,7 @@ import { adoptRounds } from './loops/goals/engine.mjs';
 import { initPrStore, sweepPrs } from './prs/status.mjs';
 import { settleTies } from './prs/ties.mjs';
 import { loadRegistry, scanProjects } from './registry.mjs';
+import { loadPlugins } from './plugins.mjs';
 import { pollRepos, REPOS_POLL_MS } from './repos.mjs';
 import { CONFIG_POLL_MS, loadConfig, reloadConfig } from './setup.mjs';
 import { armSnoozes, wakeAll } from './snooze.mjs';
@@ -110,6 +111,7 @@ export async function main() {
 
   loadConfig();
   loadStore(); // the loops' runs (2026-12-14): before the transcripts, so a run's chat is known for one as it is read
+  await loadPlugins(); // the setup names them (2026-11-27): before the transcripts are read, so their text hooks see every line
   rmSync(join(LUNCH_DIR, 'chrome'), { recursive: true, force: true }); // lunch's Instagram login, a Chrome profile, gone with the login (2026-11-23)
   // The transcripts are watched before they are read (2026-10-14): FSEvents tells only of what comes after the watch
   // starts, and a reply written while the scan or the adoption ran stayed unread until the file's next line.

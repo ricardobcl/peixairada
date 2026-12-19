@@ -11,6 +11,7 @@ import { HANDOFF_TEXT, noteContinued, noteFirstLine } from '../links.mjs';
 import { PROMPT_COLORS } from '../looks.mjs';
 import { queueNotify } from '../notify.mjs';
 import { notePeer, notePeerQueue, noteSend, noteSent, peerOf, pstr } from '../peers.mjs';
+import { noteText } from '../plugins.mjs';
 import { noteActsCalled, noteActsDone } from '../prs/acts.mjs';
 import { reviewIn } from '../loops/goals/kinds.mjs';
 import { noteOpened, noteOpening, notePr, notePrs } from '../prs/mentions.mjs';
@@ -433,6 +434,7 @@ export function fold(session, line) {
       pushEntry(session, { role: 'user', kind: 'text', text, ts, uuid: line.uuid });
       notePrs(session, text, ts, 'user');
       noteTickets(session, text, ts, 'user');
+      noteText(session, text, ts, 'user'); // the plugins' (2026-11-27)
       session.lastPrompt = plainSnippet(text, 200);
       session.firstPrompt ??= plainSnippet(text, 400);
       branchHeard(session);
@@ -489,6 +491,7 @@ export function fold(session, line) {
           pushEntry(session, (said = { role: 'assistant', kind: 'text', text: block.text, ts, msgId: message.id }));
           notePrs(session, block.text, ts, 'claude');
           noteTickets(session, block.text, ts, 'claude');
+          noteText(session, block.text, ts, 'claude');
         } else if (block.type === 'tool_use') {
           const entry = {
             role: 'assistant',
