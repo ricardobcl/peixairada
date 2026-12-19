@@ -944,7 +944,7 @@ async function prChatMenu(session, url, at) {
       })),
       {
         t: '…as another agent…',
-        sub: 'the folder’s, yours, the plugins’, Claude Code’s',
+        sub: 'the folder’s, yours, the Claude Code plugins’, Claude Code’s',
         fn: () =>
           pickOpen('agent', {
             cwd: session.cwd,

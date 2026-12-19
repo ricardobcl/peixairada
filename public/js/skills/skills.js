@@ -23,7 +23,7 @@ const SK_LABEL = {
   project: 'This project',
   personal: 'Yours',
   synced: 'From claude.ai',
-  plugin: 'From plugins',
+  plugin: 'From Claude Code plugins',
   builtin: 'Built into Claude Code',
 };
 
@@ -33,7 +33,7 @@ const SK_STATE = {
   'user-invocable-only': ['/ only', 'only when you type it: Claude never picks it'],
   off: ['Off', 'not listed, not typed: as if it were not there'],
   denied: ['Denied', 'a permission rule in the settings refuses it'],
-  plugoff: ['Plugin off', 'its plugin is off for this folder'],
+  plugoff: ['Plugin off', 'its Claude Code plugin is off for this folder'],
 };
 
 /** Whether Skills has the columns: read off the page, so a part loaded before this one may ask (postPane does, at load). */
@@ -318,7 +318,12 @@ function skGroups() {
     const own = skills.filter(skill => skill.scope === 'plugin' && skill.plugin === plugin.key && keep(skill));
 
     if (own.length) {
-      groups.push({ key: `plugin:${plugin.key}`, label: plugin.name, path: `plugin · ${plugin.market}`, skills: own });
+      groups.push({
+        key: `plugin:${plugin.key}`,
+        label: plugin.name,
+        path: `Claude Code plugin · ${plugin.market}`,
+        skills: own,
+      });
     }
   }
 

@@ -42,7 +42,7 @@ function skStateHtml(skill) {
   if (skill.scope === 'plugin') {
     const on = sk.data?.projects?.[cwd]?.plugins?.[skill.plugin];
 
-    return `<span class="skstate none" title="A plugin’s skills follow their plugin: /plugin turns it on or off">plugin ${on === false ? 'off' : 'on'} in ${esc(skFolderName(cwd))}</span>`;
+    return `<span class="skstate none" title="A Claude Code plugin’s skills follow it: /plugin turns it on or off">Claude Code plugin ${on === false ? 'off' : 'on'} in ${esc(skFolderName(cwd))}</span>`;
   }
 
   const state = skStateIn(skill, cwd);
@@ -361,7 +361,7 @@ function skGalleryHtml() {
 
   const query = skp.gq.trim();
 
-  return `<div class="skover"><h2>${ICON.book}<span>Gallery</span></h2><p class="skmute">What the marketplaces you added offer, read from their copies on this Mac — as fresh as Claude Code last made them. Installing is a chat that runs <code>claude plugin install</code>, so you see and approve it there.</p>
+  return `<div class="skover"><h2>${ICON.book}<span>Gallery</span></h2><p class="skmute">The Claude Code plugins the marketplaces you added offer, read from their copies on this Mac — as fresh as Claude Code last made them. Installing is a chat that runs <code>claude plugin install</code>, so you see and approve it there.</p>
     <div class="skfind gq"><svg class="ic st" viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="4.3"/><path d="m10.3 10.3 3.2 3.2"/></svg><input id="skgq" type="search" placeholder="name, words, category" autocomplete="off" spellcheck="false" value="${esc(skp.gq)}"></div>
     ${gallery.markets
       .map(market => {

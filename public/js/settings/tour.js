@@ -188,7 +188,7 @@ const TOUR = [
     at: () => onScreen($('#rail [data-place="skills"]')) || null,
     title: 'Skills, and agents',
     text: () =>
-      '<kbd>⌥⌘A</kbd> puts Skills in the list’s place: every skill your chats can reach — the project’s, yours, claude.ai’s, the plugins’, Claude Code’s own —, how chats used each and what its line in the listing costs. Its <b>Agents</b> tab does the same for agents: where each lives and who wins its name, what is off in its file, every run and the ones at work now. A project’s or yours is edited right on its page; <kbd>⌥⌘K</kbd> finds either.',
+      '<kbd>⌥⌘A</kbd> puts Skills in the list’s place: every skill your chats can reach — the project’s, yours, claude.ai’s, the Claude Code plugins’, Claude Code’s own —, how chats used each and what its line in the listing costs. Its <b>Agents</b> tab does the same for agents: where each lives and who wins its name, what is off in its file, every run and the ones at work now. A project’s or yours is edited right on its page; <kbd>⌥⌘K</kbd> finds either.',
   },
   {
     id: 'loops',

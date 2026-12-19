@@ -20,7 +20,7 @@ const ska = {
 const SKA_LABEL = {
   project: 'This project',
   personal: 'Yours',
-  plugin: 'From plugins',
+  plugin: 'From Claude Code plugins',
   builtin: 'Built into Claude Code',
 };
 
@@ -142,7 +142,7 @@ function skaHealth(agent, runs = skaRunsOf(agent)) {
   if (denied) out.push(`a deny rule refuses it: ${denied.rule}, in ${SETTING_FILE[denied.from]}`);
 
   if (agent.scope === 'plugin' && project?.plugins?.[agent.plugin] === false) {
-    out.push('its plugin is off in this folder');
+    out.push('its Claude Code plugin is off in this folder');
   }
 
   if (agent.scope !== 'builtin' && !runs.length && days >= 3 && !ska.usage?.scanning) {
@@ -197,7 +197,7 @@ function skaGroups() {
       groups.push({
         key: `a-plugin:${plugin.key}`,
         label: plugin.name,
-        path: `plugin · ${plugin.market}`,
+        path: `Claude Code plugin · ${plugin.market}`,
         agents: own,
       });
     }
