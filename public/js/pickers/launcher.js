@@ -125,6 +125,11 @@ const actionRows = () => {
     { name: skillsOn() ? 'Leave Skills' : 'Skills — every skill your chats can reach', hint: '⌥⌘A', fn: skillsToggle },
     { name: loopsOn() ? 'Leave Loops' : 'Loops — every loop on this Mac', hint: '⌥⌘Z', fn: loopsToggle },
     { name: prsOn() ? 'Leave PRs' : 'PRs — every PR of yours, by what it needs', hint: '⌥⌘Y', fn: prsToggle },
+    ...PLACES.filter(spec => spec.launcher).map(spec => ({
+      name: spec.on() ? `Leave ${spec.title}` : spec.title,
+      sub: ' — a plugin’s place',
+      fn: () => (spec.on() ? spec.shut() : spec.open()),
+    })), // a plugin's places (2026-12-19)
     { name: 'New loop', sub: ' — say what it should keep doing', fn: () => lgBox() },
     { name: 'Home — the day', hint: '⌥⌘0', fn: hotHome },
     { name: 'About peixAIrada', fn: aboutOpen },
@@ -306,6 +311,13 @@ const LAUNCH_MENU = () => {
     { name: 'Space', hint: '⌥⌘X', icon: '◎', go: spToggle, leaf: true },
     { name: 'Skills', hint: '⌥⌘A', icon: ICON.book, go: skillsToggle, leaf: true },
     { name: 'Loops', hint: '⌥⌘Z', icon: '↻', go: loopsToggle, leaf: true },
+    ...PLACES.filter(spec => spec.launcher).map(spec => ({
+      name: spec.title,
+      hint: 'a plugin’s',
+      icon: '◇',
+      go: () => (spec.on() ? spec.shut() : spec.open()),
+      leaf: true,
+    })),
     { name: 'About peixAIrada', icon: '·', go: aboutOpen, leaf: true },
   ].map(item => ({ kind: 'menu', id: `mn:${item.name}`, ...item }));
 };

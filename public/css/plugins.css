@@ -49,3 +49,42 @@
 .pop #plugSet .xask {
   color: var(--working-ink);
 }
+/* a plugin's place (2026-12-19, plugins.js): its box in the list's place (#xlist, as PRs' #prsl), or in both columns
+     (#xmain, a sheet as Skills' page); the plugin draws what is in it */
+#xlist,
+#xmain {
+  display: none;
+}
+#sessions.xlist > :is(#slist, #tline, .tl-glass, .sedge) {
+  display: none;
+}
+#sessions.xlist > #xlist {
+  grid-row: 3;
+  grid-column: 1 / -1;
+  display: block;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  padding: 0 6px 12px 2px;
+}
+main.xmain {
+  display: flex;
+}
+main.xmain > :is(#sessions, #splitter, #space, #spdiv, #chat) {
+  display: none;
+}
+main.xmain > #xmain {
+  display: block;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  margin: 8px 8px 8px 0;
+  border-radius: 12px;
+  background: var(--bg);
+  box-shadow:
+    0 0 0 1px var(--sheet-edge, var(--line)),
+    var(--sheet-shade, none);
+}

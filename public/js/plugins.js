@@ -175,12 +175,11 @@ function extRegister(name, hooks = {}) {
       re: link.re.flags.includes('g') ? link.re : new RegExp(link.re.source, `${link.re.flags}g`),
     }));
 
-  const ext = { hooks, links, on: new Map() };
+  const ext = { hooks, links, on: new Map(), handle: null };
 
   exts.set(name, ext);
-  plugDraw();
 
-  return Object.freeze({
+  ext.handle = Object.freeze({
     name,
     api: extApi(name),
     on: (event, fn) => {
@@ -211,10 +210,167 @@ function extRegister(name, hooks = {}) {
     },
     config: () => ({ roots: (state.config.roots || []).map(root => ({ ...root })) }),
     esc,
+    /** What it draws on the board — its places' counts, a card's line, its rows — changed: the board drawn again. */
+    redraw: () => renderBoardSoon(),
+    /** One of its places opened, or the open one shut. */
+    openPlace: id => PLACES.find(spec => spec.id === `x:${name}:${id}`)?.open(),
+    closePlace: () => xp.on?.startsWith(`x:${name}:`) && placeShut(),
   });
+
+  extPlaces(name, ext);
+  plugDraw();
+  return ext.handle;
 }
 
 window.peix.ext = Object.freeze({ register: extRegister, api: EXT_API });
+
+// ---- a plugin's places (2026-12-19): a button on the rail, the list's column or both --------------------------------
+// `places: [{id, title, icon, area, open(box, handle), close?(), count?(), asks?(), shown?()}]`: each joins the board's
+// places (core.js' PLACES) as `x:<plugin>:<id>`, after the board's own on the rail, and in the launcher. `area` is
+// `list` — the list's column, as PRs, the list's bar naming it and its count, the open chat beside it — or `main`, both
+// columns, as Skills, a sheet. Its box (#xlist, #xmain) is the plugin's to draw while it is open; it is emptied when it
+// shuts. `icon` is a 16 px stroke drawing as the rail's own, SVG shapes alone. Its count is on its button; red only
+// when `asks` says it asks you, the board's rule for red.
+const xp = { on: null }; // the plugin's place open, its id
+const EXT_PLACE = /^[a-z][a-z0-9-]{0,31}$/;
+const EXT_SHAPES = new Set(['path', 'circle', 'ellipse', 'rect', 'line', 'polyline', 'polygon', 'g']);
+
+const EXT_SHAPE_ATTRS = new Set([
+  'd',
+  'cx',
+  'cy',
+  'r',
+  'rx',
+  'ry',
+  'x',
+  'y',
+  'width',
+  'height',
+  'x1',
+  'y1',
+  'x2',
+  'y2',
+  'points',
+  'transform',
+  'fill',
+  'stroke',
+  'stroke-width',
+  'opacity',
+]);
+
+/** A plugin's glyph: its SVG shapes and their geometry, nothing else; a square when none is left. */
+function extIcon(markup) {
+  const doc = new DOMParser().parseFromString(
+    `<svg xmlns="http://www.w3.org/2000/svg">${String(markup || '')}</svg>`,
+    'image/svg+xml',
+  );
+
+  const walk = node =>
+    [...node.children]
+      .filter(el => EXT_SHAPES.has(el.localName))
+      .map(
+        el =>
+          `<${el.localName}${[...el.attributes]
+            .filter(attr => EXT_SHAPE_ATTRS.has(attr.name) && !/[<>"&]/.test(attr.value))
+            .map(attr => ` ${attr.name}="${attr.value}"`)
+            .join('')}>${walk(el)}</${el.localName}>`,
+      )
+      .join('');
+
+  return (
+    (doc.querySelector('parsererror') ? '' : walk(doc.documentElement)) ||
+    '<rect x="3" y="3" width="10" height="10" rx="2"/>'
+  );
+}
+
+/** A plugin place's own call: its throw said, the board going on. */
+function extCall(name, what, fn, fallback = null) {
+  try {
+    return fn();
+  } catch (error) {
+    extSlip(name, what, error);
+    return fallback;
+  }
+}
+
+function extPlaces(name, ext) {
+  for (const given of Array.isArray(ext.hooks.places) ? ext.hooks.places : []) {
+    if (!EXT_PLACE.test(String(given?.id)) || typeof given.open !== 'function') continue;
+    const id = `x:${name}:${given.id}`;
+    const area = given.area === 'main' ? 'main' : 'list';
+    const title = String(given.title || given.id);
+    const box = () => /** @type {HTMLElement} */ ($(area === 'main' ? '#xmain' : '#xlist'));
+
+    const extCount = () =>
+      typeof given.count === 'function' ? Number(extCall(name, `${given.id}: count`, () => given.count(), 0)) || 0 : 0;
+
+    const spec = {
+      id,
+      area,
+      title,
+      launcher: true,
+      on: () => xp.on === id,
+      open: () => {
+        if (xp.on === id) return;
+        placeShut(id); // one place at a time
+        if (area === 'list') showList(true); // the list's column in sight
+        xp.on = id;
+        $(area === 'main' ? '#main' : '#sessions').classList.add(area === 'main' ? 'xmain' : 'xlist');
+        box().hidden = false;
+        box().dataset.place = id;
+        box().setAttribute('aria-label', title);
+        emit('place:changed');
+        extCall(name, `${given.id}: open`, () => given.open(box(), ext.handle));
+        if (area === 'main') repostPane(); // the chat's pages go: its column is the place's now
+        drawSides();
+      },
+      shut: () => {
+        if (xp.on !== id) return;
+        if (typeof given.close === 'function') extCall(name, `${given.id}: close`, () => given.close());
+        xp.on = null;
+        $(area === 'main' ? '#main' : '#sessions').classList.remove(area === 'main' ? 'xmain' : 'xlist');
+        box().hidden = true;
+        box().replaceChildren();
+        delete box().dataset.place;
+        emit('place:changed');
+        const session = state.sessions.get(state.current);
+
+        if (area === 'main' && session) {
+          drawn.head = null;
+          renderHead(session);
+          syncTerm(session);
+        } else if (area === 'main') repostPane();
+      },
+      shown:
+        typeof given.shown === 'function' ? () => !!extCall(name, `${given.id}: shown`, () => given.shown()) : null,
+      mark: () => {
+        const count = extCount();
+        const asks = typeof given.asks === 'function' && !!extCall(name, `${given.id}: asks`, () => given.asks());
+
+        if (!count && !asks) return null;
+        return {
+          n: count || null,
+          asks,
+          tip: `${title} — ${[count && `${count}`, asks && 'asks you'].filter(Boolean).join(', ')}`,
+        };
+      },
+      bar: area === 'list' ? () => ({ title, count: typeof given.count === 'function' ? extCount() : null }) : null,
+      rail: { tip: `${title} — the ${name} plugin’s`, icon: extIcon(given.icon) },
+    };
+
+    if (!spec.shown) delete spec.shown;
+    if (!spec.bar) delete spec.bar;
+    place(spec);
+  }
+
+  railBuild();
+  drawSides();
+}
+
+// a main place gives the chat's column back when a chat opens, as Skills does
+hear('chat:opened', () => {
+  if (xp.on && placeOpen('main')?.id === xp.on) placeShut();
+});
 
 // ---- Settings › Plugins (2026-11-27; installed from here since 2026-12-19) ------------------------------------------
 // A source typed and looked at (nothing loaded), installed once the Mac's own dialog says yes (server/plugin-sources.mjs);
