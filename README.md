@@ -18,8 +18,8 @@
 </picture>
 
 Each chat is a card, sorted by who owes whom. Open one and everything it needs is beside it — Claude Code itself, a
-shell, its PR, its editor, its changes. It reads what Claude Code already writes to `~/.claude`: no plugin, nothing to
-set up in Claude Code, and it writes nothing there but the skills and agents you edit.
+shell, its PR, its editor, its changes. It reads what Claude Code already writes to `~/.claude`: no Claude Code plugin,
+nothing to set up in Claude Code, and it writes nothing there but the skills and agents you edit.
 
 ## 🚀 Install
 
@@ -96,9 +96,9 @@ Zed, in its own window — and a file path in the chat opens there at its line.
 
 ## 📚 Every skill, and whether Claude picks it
 
-⌥⌘A lists every skill your chats can reach — the project's, yours, claude.ai's, your plugins', Claude Code's own —
+⌥⌘A lists every skill your chats can reach — the project's, yours, claude.ai's, your Claude Code plugins', Claude Code's own —
 with the chats that used each, whether Claude picked it or you typed it, and what its line costs in every chat's
-context. Turn one off or down for a project, see what a marketplace's plugins bring, or start a new one: described, learnt
+context. Turn one off or down for a project, see what a marketplace's Claude Code plugins bring, or start a new one: described, learnt
 from a chat, or blank. Edit a skill right on its page — coloured, with what Claude will see of it as you type, and never
 over a change a chat made meanwhile. The Agents tab beside it does the same for custom agents: where each lives, its
 runs per chat and the ones at work now, edited, made new or copied. The board edits a project's skills and agents and

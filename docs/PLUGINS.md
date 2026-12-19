@@ -1,0 +1,168 @@
+# Writing a plugin
+
+A plugin is a folder with a `plugin.json`. The board loads it from the setup file's `plugins` list, which *Settings ›
+Plugins* writes when you install one (from GitHub or a folder, on a yes in the Mac's own dialog) — see the user's side
+in [GUIDE.md](GUIDE.md#plugins). This page is the author's: the manifest, the two parts, every hook, and how to try
+one. [`examples/plugin`](../examples/plugin) uses all of it and is loaded by the board's own checks
+(`scripts/scenarios/plugin-example.mjs`); [`lib/plugin-api.d.ts`](../lib/plugin-api.d.ts) types it for your editor:
+
+```js
+/** @param {import('<the board>/lib/plugin-api').PluginContext} ctx */
+export function start(ctx) {}
+```
+
+A folder without a `plugin.json` is read as a folder of plugins, one level down: a repo can hold several.
+
+## The manifest
+
+```json
+{
+  "name": "acme-deploys",
+  "api": 3,
+  "version": "1.0.0",
+  "description": "Where each chat's branch is deployed",
+  "server": "server.mjs",
+  "page": "page.js",
+  "css": "page.css"
+}
+```
+
+- `name`: a-z, 0-9 and `-`, 32 at most. It names its routes (`/api/x/<name>/`), its socket (`/x/<name>/`), its settings
+  in the setup file (`x.<name>`), its tabs' keys and its places'.
+- `api`: the plugin API it was written for. The board loads only its own, exactly (3 since 2026-12-19); Settings says
+  which a refused one wanted.
+- `server`, `page`, `css`: files inside the folder, each optional. The folder and its files must be yours and no one
+  else's to write (`chmod -R go-w`).
+
+## The server part
+
+An ES module whose `start(ctx)` runs in a process of its own, forked by the board: a throw nobody caught, a rejection
+nobody heard, a start slower than 10 s or a thread held 15 s ends that process alone, and the plugin is off until
+*Start again*. It gets none of the board's environment and none of its code: only `ctx`.
+
+| `ctx.` | |
+|---|---|
+| `name`, `dir`, `api` | its name, its folder, the API |
+| `config()` | its settings, the setup file's `x.<name>`: a copy |
+| `roots()`, `home(path)` | the setup's roots; a path with `~` as the home folder |
+| `findBin(name)` | where a command is, as the board finds its own (the app's server has a bare `PATH`) |
+| `launchers(cwd)` | a folder's Taskfile tasks that launch claude |
+| `chat(id)` | a chat as the page sees it |
+| `route(fn)` | its JSON calls, `/api/x/<name>/…`: `fn({method, path, query, body})` → `{status?, body}`, nothing for none of its own; 30 s to answer |
+| `onText(fn)`, `summarize(fn)` | every word of yours and Claude's, `fn(bag, text, {ts, by})`, `bag` its own per chat; what a chat's summary carries as `x.<name>`, small and plain |
+| `every(ms, fn)` | `fn` every `ms`, a second at least |
+| `broadcast(event, data)` | an event to every page (`handle.on`) |
+| `socketPath` | where it may serve HTTP of its own (below) |
+| `alert({id, title, body, chat, actions})`, `onAlert(fn)` | a notification, buttons and all (below) |
+| `readState()`, `writeState(value)` | its own file in the board's state folder |
+| `log(...)` | the board's log, under its name |
+
+What it asks of the board is a promise; a route returns plain JSON. It is **no sandbox**: the process runs as you, and
+may run anything. It ends when the plugin is turned off, removed or updated, and when the board stops; a process it
+started is its own to end.
+
+### Its own socket
+
+For what JSON within 30 s cannot carry — a live screen, a log's tail — the server part may serve HTTP on
+`ctx.socketPath`, a Unix socket:
+
+```js
+import { createServer } from 'node:http';
+
+export const start = ctx =>
+  new Promise(up => createServer((req, res) => res.end('hello')).listen(ctx.socketPath, up));
+```
+
+The page reaches it under `/x/<name>/…`: the handle's `url(sub)` and `wsUrl(sub)` give the address with the board's
+key, for an `<img>`, an `EventSource`, a `fetch` or a `WebSocket`. Only the board's own page gets there; the key, the
+page's cookies and the board's headers never reach the plugin, and a cookie it sets never comes back.
+
+### Notifications
+
+```js
+ctx.alert({ id: 'd42', title: 'Deployed', body: 'acme-api on staging', chat, actions: [{ id: 'undo', title: 'Roll back' }] });
+ctx.onAlert(({ id, action, chat }) => {});
+```
+
+As the board's own: quiet when notifications are off or the chat is muted or snoozed, counted on its chat, a banner
+while the board is behind. Three buttons at most, each asking for the Mac unlocked; a click on the banner opens its chat.
+A browser's notification has no buttons.
+
+## The page part
+
+A script run in the board's page after its own, in a block of its own: what it throws stops at its block. It registers
+once and gets its handle back:
+
+```js
+const acme = window.peix.ext.register('acme-deploys', { /* hooks */ });
+```
+
+**The plugin gives plain fields; the board draws them**, escaped, in its own classes — but for the boxes it hands over
+(a place's, a tab's, its settings section), which are the plugin's to draw. A hook that throws is the plugin's: said
+in the console, and the rest is drawn.
+
+| Hook | |
+|---|---|
+| `rows(chat, where)` | rows in a chat's menus: `card` (its right-click), `launcher` (⌥⌘L's actions for the open chat), `head` (the chat header's ···) — `[{t, sub, off, warn, icon, fn({at})}]` or `{hr: true}` |
+| `links` | `[{re, href(match), title(match)}]`: links in the transcript, http(s) alone, never over the board's own |
+| `under(chat)` | a line under a card's title: words, or `{text, tip}`. Part of the card's markup: nothing that ticks |
+| `props(chat)` | a section of the open chat's properties: `{title, items: [{t, sub, tip, href, fn}]}` |
+| `bar()` | segments on the status bar's right: `[{text, tip, tone, fn}]`, `tone` `warn` (amber) or `ok`. Never red: red is a chat asking. They give way first when the bar is narrow |
+| `places` | places on the rail (below) |
+| `tabs` | tab kinds in a chat (below) |
+| `settings(box, handle)` | its section of *Settings › Plugins*, drawn into `box` |
+
+| `handle.` | |
+|---|---|
+| `api(method, sub, body)` | its JSON calls |
+| `on(event, fn)` | its server part's events |
+| `url(sub)`, `wsUrl(sub)` | its socket's addresses, keyed |
+| `menu(rows, at)`, `note(text, bad)` | a menu of its own; a word under the chat header |
+| `store.get(field)`, `store.set(field, value)` | its corner of the browser's storage |
+| `chat(id)`, `chats()`, `current()`, `open(id)` | the chats as the page has them (a chat's `x.<name>` is what its server part said of it) |
+| `startChat({cwd, task, prompt, send})` | a new chat, through a launcher when `task`; its words typed once its claude is up, sent only with `send` |
+| `typeInShell(chat, command)` | a command typed into the chat's zsh, its tab opened — **never run**: ⏎ is yours |
+| `openTab(chat, kind, arg)`, `openPlace(id)`, `closePlace()` | its tab on a chat, its place |
+| `redraw()` | what it draws on the board changed (a count, a line): the board drawn again |
+| `relink()`, `config()`, `esc(text)` | the transcript's links again; the setup's roots; escaping |
+
+### A place
+
+```js
+places: [{ id: 'devices', title: 'Simulators', icon: '<rect x="4.5" y="1.5" width="7" height="13" rx="1.8"/>',
+  area: 'list', open: (box, handle) => {}, close: () => {}, count: () => 2, asks: () => false }]
+```
+
+A button on the rail after the board's places, a row in the launcher. `area` is `list` — the list's column, as PRs,
+the list's bar naming it with its count and the way back to the chats — or `main`, both columns as a sheet, as Skills,
+Esc and a chat opened giving them back. Its box is the plugin's while it is open, emptied when it shuts; one place is
+open at a time, the board's or a plugin's. `icon` is a 16 px stroke drawing, SVG shapes alone. Its count is on its
+button, red only while `asks` says something asks you.
+
+### A tab
+
+```js
+tabs: [{ kind: 'screen', title: 'Simulator', icon: '…', plus: chat => !!chat.cwd,
+  mount: (box, { key, arg, chat, handle }) => ({ show() {}, hide() {}, resize({ width, height }) {}, close() {} }) }]
+```
+
+A tab of the chat's as its zsh is: its key `x:<name>:<kind>[:<arg>]`, kept over a reload, moved between panes, closed
+by its ×. ＋ lists the kind unless `plus` says not for that chat; `handle.openTab` opens it from anywhere. Its box is
+mounted the first time it shows, with whose chat it is (`id`, `cwd`, `branch`, `title`); `show` and `hide` say when
+it is on screen — a stream should rest while it is hidden —, `resize` its size, `close` its end.
+
+## Trying one
+
+- Install your folder from *Settings › Plugins* and switch on **Watch it while you build it**: each file you save
+  starts its server part again and reloads the board. The server part's output is in the board's log
+  (`~/Library/Logs/peixairada.log`), under its name.
+- A second board beside the daily one keeps experiments off it: `PORT`, `STATE_FILE`, `CONFIG_FILE`, `NOTIFY=off` and
+  `USAGE=off` in a clean environment.
+- The board's scenario harness runs a plugin against a throwaway server and fake CLIs:
+  `npm run scenario -- <your repo>/scenarios/<name>.mjs` from the board's checkout, the scenario writing a setup file
+  that names the plugin's folder and passing it as `meta.env.CONFIG_FILE` (as `scripts/scenarios/plugin-example.mjs`).
+
+## The API's version
+
+Every hook added, changed or removed moves `PLUGIN_API` (`server/plugins.mjs`) and `EXT_API` (`public/js/plugins.js`),
+and the board loads only its own. A plugin says the one it was written for, and moves with the board.

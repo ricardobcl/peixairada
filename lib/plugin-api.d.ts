@@ -1,0 +1,181 @@
+// The plugin API, 3 (2026-12-19): what a plugin's two parts are handed — its server part's `ctx` (lib/pluginhost.mjs)
+// and its page part's `window.peix.ext` (public/js/plugins.js) — for a plugin author's editor to complete. A change
+// here is a change there, and moves PLUGIN_API. docs/PLUGINS.md says the rest; examples/plugin uses all of it.
+
+/** plugin.json */
+export interface PluginManifest {
+  /** a-z, 0-9 and -, 32 at most: its routes, its settings (`x.<name>`), its tabs' keys */
+  name: string;
+  /** the plugin API it was written for: the board's, exactly */
+  api: 3;
+  version?: string;
+  description?: string;
+  /** an ES module whose `start(ctx)` runs in a process of its own */
+  server?: string;
+  /** a script run in the board's page, after the page's own */
+  page?: string;
+  /** a stylesheet after the page's */
+  css?: string;
+}
+
+// ---- the server part -----------------------------------------------------------------------------------------------
+
+export interface PluginRequest {
+  method: string;
+  /** past /api/x/<name> */
+  path: string;
+  query: Record<string, string>;
+  body: any;
+}
+
+export interface PluginChatRef {
+  id: string;
+  cwd: string | null;
+}
+
+export interface PluginContext {
+  readonly name: string;
+  /** its folder */
+  readonly dir: string;
+  readonly api: number;
+  /** where it may serve HTTP of its own — the page reaches it under /x/<name>/, streams and WebSockets too — or null */
+  readonly socketPath: string | null;
+  /** the board's log, under its name */
+  log(...args: unknown[]): void;
+  /** its part of the setup file, `x.<name>`: a copy */
+  config(): Record<string, any>;
+  /** the setup's roots */
+  roots(): { dir: string; org: string }[];
+  /** a path, `~` as the home folder */
+  home(path: string): string;
+  /** where a command is, as the board finds its own */
+  findBin(name: string): Promise<string | null>;
+  /** a folder's Taskfile tasks that launch claude */
+  launchers(cwd: string): Promise<{ name: string; desc?: string }[]>;
+  /** a chat as the page sees it */
+  chat(id: string): Promise<Record<string, any> | null>;
+  /** its JSON calls, /api/x/<name>/…: `{status?, body}`, or nothing for one not its own */
+  route(fn: (request: PluginRequest) => { status?: number; body?: any } | null | undefined | Promise<{ status?: number; body?: any } | null | undefined>): void;
+  /** every word of yours and Claude's: `bag` its own per chat, begun again when the chat is read again */
+  onText(fn: (bag: Record<string, any>, text: string, at: { ts: string; by: 'user' | 'claude' }) => void): void;
+  /** what a chat's summary carries as `x.<name>`, small and plain; null for nothing */
+  summarize(fn: (bag: Record<string, any>, chat: PluginChatRef) => unknown): void;
+  /** `fn` every `ms`, a second at least; a stop back */
+  every(ms: number, fn: () => unknown): () => void;
+  /** an event to every page, heard by the handle's `on(event)` */
+  broadcast(event: string, data?: unknown): void;
+  /** a notification, as the board's are; a press of one of its buttons comes to `onAlert` */
+  alert(alert: { id?: string; title: string; body?: string; chat?: string; actions?: { id: string; title: string }[] }): void;
+  onAlert(fn: (press: { id: string; action: string; chat: string | null }) => unknown): void;
+  /** its own file in the board's state folder */
+  readState(): any;
+  writeState(value: unknown): void;
+}
+
+// ---- the page part -------------------------------------------------------------------------------------------------
+
+/** A chat as the page has it: its id, title, folder, branch, PRs, tickets, `x.<name>` — the board's summary. */
+export type PageChat = Record<string, any> & { id: string; title: string; cwd?: string; gitBranch?: string };
+
+export interface PluginRow {
+  t: string;
+  sub?: string;
+  off?: boolean;
+  warn?: boolean;
+  /** a 16 px stroke drawing, SVG shapes alone */
+  icon?: string;
+  fn: (at: { at?: [number, number] }) => unknown;
+}
+
+export interface PluginPlace {
+  id: string;
+  title: string;
+  icon: string;
+  /** the list's column (as PRs), or both columns (as Skills) */
+  area: 'list' | 'main';
+  open(box: HTMLElement, handle: PluginHandle): void;
+  close?(): void;
+  /** on its rail button; red only while `asks` */
+  count?(): number;
+  asks?(): boolean;
+  /** whether the rail shows it */
+  shown?(): boolean;
+}
+
+export interface PluginTabLife {
+  show?(): void;
+  hide?(): void;
+  resize?(size: { width: number; height: number }): void;
+  close?(): void;
+}
+
+export interface PluginTab {
+  key: string;
+  arg: string | null;
+  chat: { id: string; cwd: string | null; branch: string | null; title: string };
+  handle: PluginHandle;
+}
+
+export interface PluginTabKind {
+  kind: string;
+  title: string;
+  icon?: string;
+  /** its tab's name for a chat, the title else */
+  label?(chat: PluginTab['chat'], arg: string | null): string;
+  /** whether ＋ lists it for this chat */
+  plus?(chat: PluginTab['chat']): boolean;
+  mount(box: HTMLElement, tab: PluginTab): PluginTabLife | void;
+}
+
+export interface PluginHooks {
+  /** a chat's menus: `card`, its right-click; `launcher`, ⌥⌘L's actions; `head`, the chat header's ··· */
+  rows?(chat: PageChat, where: 'card' | 'launcher' | 'head'): (PluginRow | { hr: true })[];
+  /** links in the transcript, http(s) alone */
+  links?: { re: RegExp; href(match: RegExpMatchArray): string | null; title?(match: RegExpMatchArray): string }[];
+  /** its section of Settings › Plugins: drawn into `box`, or its markup returned */
+  settings?(box: HTMLElement, handle: { name: string; api: PluginHandle['api']; esc(text: string): string }): void | string | Promise<void | string>;
+  places?: PluginPlace[];
+  tabs?: PluginTabKind[];
+  /** a line under a card's title */
+  under?(chat: PageChat): string | { text: string; tip?: string } | null;
+  /** a section of the open chat's properties */
+  props?(chat: PageChat): { title?: string; items: { t: string; sub?: string; tip?: string; href?: string; fn?(): unknown }[] } | null;
+  /** segments on the status bar: never red */
+  bar?(): { text: string; tip?: string; tone?: 'warn' | 'ok'; fn?(): unknown }[];
+}
+
+export interface PluginHandle {
+  readonly name: string;
+  /** its JSON calls: /api/x/<name>/<sub> */
+  api(method: string, sub?: string, body?: unknown): Promise<any>;
+  /** its server part's events (ctx.broadcast) */
+  on(event: string, fn: (data: any) => void): void;
+  menu(rows: (PluginRow | { hr: true })[], at?: [number, number]): void;
+  note(text: string, bad?: boolean): void;
+  store: { get(field: string, fallback?: unknown): any; set(field: string, value: unknown): void };
+  /** a new chat in a folder, through a launcher when `task`, its words typed in once its claude is up */
+  startChat(options: { cwd: string; task?: string | null; prompt?: string; send?: boolean }): Promise<any>;
+  open(id: string): void;
+  chat(id: string): PageChat | null;
+  chats(): PageChat[];
+  current(): string | null;
+  /** the transcript drawn again: its links as they are now */
+  relink(): void;
+  config(): { roots: { dir: string; org: string }[] };
+  esc(text: string): string;
+  /** what it draws on the board changed: the board drawn again */
+  redraw(): void;
+  openPlace(id: string): void;
+  closePlace(): void;
+  /** a command typed into a chat's zsh, never run */
+  typeInShell(chatId: string, command: string): Promise<void>;
+  openTab(chatId: string, kind: string, arg?: string | null): void;
+  /** its own server's address under /x/<name>/, keyed: a picture, a stream, a fetch */
+  url(sub?: string): string;
+  wsUrl(sub?: string): string;
+}
+
+export interface PluginPage {
+  register(name: string, hooks?: PluginHooks): PluginHandle;
+  api: number;
+}

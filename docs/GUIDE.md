@@ -148,7 +148,7 @@ setup file, and how the pictures are made.
   — and the windows before it (‹ ›), the week by product, and your chats' tokens by project. Nothing in it is a
   forecast: every number is the usage call's or the clock's.
 - 🎭 **A new chat as an agent** — ⌥⌘N's *＋ new chat* (and its *new chat — no folder*) ends its line with *as Claude ▾*: click it, or type `@`, for the
-  agents a chat there can be — the folder's own (`.claude/agents`), yours, your plugins' and Claude Code's — and ⏎ takes
+  agents a chat there can be — the folder's own (`.claude/agents`), yours, your Claude Code plugins' and Claude Code's — and ⏎ takes
   one: the chat runs as it from its first word (`claude --agent`), its prompt, tools and model. The next new chat in that
   project starts on the agent you took. A PR's *Chat ▾* and ⌥⌘L by an agent's name start one too; the chat wears `@name`
   on its card and in its header, and a resume brings it back as that agent.
@@ -210,13 +210,13 @@ tooltip), the agent it runs as, *muted* and a message from another chat. The PR 
 ## Skills
 
 ⌥⌘A (the book on the rail) puts every skill your chats can reach in the chat list's place: this project's,
-yours (`~/.claude/skills`), claude.ai's, your plugins', and Claude Code's own — folded, since it is there for every
+yours (`~/.claude/skills`), claude.ai's, your Claude Code plugins', and Claude Code's own — folded, since it is there for every
 chat. A name yours takes from the project's is struck through. Each row's dot is its state here; a line of bars is when it
 was used. A skill's page has its SKILL.md, its files (a script says so), the chats that used it — each opens at the
 turn —, whether Claude picks it or only you type it, the agents that preload it and what its line costs in every
 chat's context; the four states (on, name only, `/` only, off) set it for the project, in its
 `.claude/settings.local.json` — the file Claude Code's `/skills` writes. **Cost** shows each folder's listing against
-Claude Code's budget; **Gallery**, what the marketplaces you added offer, with what each plugin brings — installing is a
+Claude Code's budget; **Gallery**, what the marketplaces you added offer, with what each Claude Code plugin brings — installing is a
 chat that runs `claude plugin install`, so you see it. **＋** makes one: described, and a chat writes it with
 skill-creator; from a chat, which a new chat reads to draft one (a card's menu and the chat's ··· have *Make a skill
 from it*); or blank, its folder and SKILL.md in the project or in yours, opened to write. A copy or a move home is a
@@ -231,18 +231,18 @@ read-only, and Edit makes it writable. A save never goes over a change made sinc
 pull —: the editor shows it, and you take theirs or keep yours; if you had typed nothing, it takes the new text. An
 unsaved edit stays in this browser, a dot on its row, till you save it or Cancel. Select a passage, then *Ask
 Claude…*: a chat starts in the project with it and your words. The board edits a project's skills and agents and
-yours in `~/.claude/skills` and `~/.claude/agents`, nothing else under `~/.claude`; claude.ai's and a plugin's are
+yours in `~/.claude/skills` and `~/.claude/agents`, nothing else under `~/.claude`; claude.ai's and a Claude Code plugin's are
 read-only, since their sync rewrites them. Your own editor is on ···.
 
 **Agents** — the switch in Skills' head — lists the custom agents a chat can run as or hand work to, grouped as the
-skills are: the project's (`.claude/agents`, from its folder up), yours (`~/.claude/agents`), your plugins', and
+skills are: the project's (`.claude/agents`, from its folder up), yours (`~/.claude/agents`), your Claude Code plugins', and
 Claude Code's own as your chats name them; a name another takes is struck through, and a deny rule or a folder's
 default agent is said on its row. An agent's page has its description, its line as the model is told it, its prompt
 and its facts (tools, model, effort, colour, the skills it preloads, where it lives), every run per chat with its
 tokens and time, and the runs at work now — a click opens that agent's tab beside its chat. **Edit** works as for a
 skill. **New agent** is described (a chat writes it), learnt from a chat (*Make an agent from it…* on a card's menu),
 or blank; a copy into a project the board makes itself, a copy home is a chat you watch. **Cost** is what the agents'
-listing costs each folder; **Gallery**, the marketplaces' plugins. The launcher, and ⌥⌘K after a `/`, find an agent
+listing costs each folder; **Gallery**, the marketplaces' Claude Code plugins. The launcher, and ⌥⌘K after a `/`, find an agent
 as they find a skill. The book on the rail opens the tab you used last.
 
 ## Loops
@@ -415,6 +415,33 @@ turns it on. Give it a time (the reminder's), the days, and each place with its 
 Most places post the day's menu only as a story, and Instagram shows a story to no one logged out: the board never logs
 in, so a story reaches it through the Slack channel, as a colleague's screenshot. A place whose story went up says so.
 
+## Plugins
+
+A plugin adds to the board what has no place in it — your workplace's tools, a device simulator —, from a repo or a
+folder of its own. It can put a place on the rail, a kind of tab in a chat (＋ lists it), rows in a chat's menus and
+the chat header's ···, a line under a card's title, a section in the properties, a segment on the status bar, links
+in a transcript, notifications with buttons, and a section of its own in *Settings › Plugins*.
+
+*Settings › Plugins* installs one. Type where it is and press **Look**:
+
+- **A GitHub repo**: `owner/repo`, a folder in it (`owner/repo/path`), a branch or tag (`owner/repo@v2`), or its
+  address on github.com. A private one is cloned with your `gh` login. The clone goes in the board's own folder.
+- **A folder on this Mac**: `~/code/my-plugin`, used where it is and never copied.
+
+Look says what it holds and, from GitHub, the commit; nothing runs yet. **Install…** asks the Mac once more, in a dialog
+of its own outside the page: a plugin runs as you, with your files and your logins, so install one only from a source
+you trust. It starts at once; its part in the page comes with the board's next reload, and the pane says so.
+
+Each one installed has a switch (off takes it off at once), **Remove**, and, from GitHub, what is new since its commit:
+the board looks along with its own update check, or when you press **Look for updates**; **Update…** goes through the
+Mac's dialog again, and **Back…** returns to the commit before. A repo that names its keys in `.github/allowed_signers`
+gives only a commit one of them signed. A folder can be **watched while you build it**: each file you save starts it
+again and reloads the board. A plugin whose server part crashes is off until you press **Start again**; the board goes
+on without it.
+
+The list is the setup file's `plugins`, and each one's settings are its `x.<name>` there. Writing a plugin:
+[PLUGINS.md](PLUGINS.md).
+
 ## Keys
 
 | Key | Does |
@@ -569,8 +596,9 @@ that does not own it, the reply after it, both chats' titles and the PR's title,
 any of your chats' words go), the
 chat's GitHub calls (once you join one — with none, a look for an invitation every ten minutes) and, for a GIF a
 message links, its host's (Giphy, Tenor, Imgur), a `git
-fetch` of the board's own checkout every half hour (its updates) and, with VS Code installed, an hourly look at VS
-Code's update service (so VS Code Web has its newest build before you open it). Transcripts hold everything Claude
+fetch` of the board's own checkout every half hour (its updates) and of each plugin cloned from GitHub, and, with VS Code installed, an hourly look at VS
+Code's update service (so VS Code Web has its newest build before you open it). A plugin you install reaches what it
+likes, as you. Transcripts hold everything Claude
 read: keep the server on `127.0.0.1` — past it, the key crosses your network unencrypted.
 
 <details>

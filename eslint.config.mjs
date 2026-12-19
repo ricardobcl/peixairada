@@ -78,4 +78,9 @@ export default [
     files: ['public/page.js'],
     languageOptions: { sourceType: 'script', globals: pageGlobals },
   },
+  // a plugin's page part (2026-12-19): a script in the board's page, as its own is
+  {
+    files: ['examples/*/page.js'],
+    languageOptions: { sourceType: 'script', globals: globals.browser },
+  },
 ];

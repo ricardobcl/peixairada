@@ -1,0 +1,26 @@
+/* The example plugin's look: its own class names, the board's tokens */
+.xexample {
+  padding: 12px 14px;
+  font-size: var(--fs-sm);
+}
+.xexample h2 {
+  margin: 0 0 8px;
+  font-size: var(--fs-md);
+}
+.xexample button {
+  display: block;
+  width: 100%;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: var(--r-3);
+  background: none;
+  color: var(--ink);
+  text-align: left;
+  cursor: pointer;
+}
+.xexample button:hover {
+  background: var(--g-fill);
+}
+.xexample .xclock {
+  font-variant-numeric: tabular-nums;
+}
