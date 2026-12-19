@@ -12,7 +12,8 @@ import { setLastTouchAt } from '../update.mjs';
 // One WebSocket per attached page. Binary frames carry output — first the screen as it stands (the holder's
 // headless terminal serialized: scrollback, cells, cursor, modes), then the PTY's bytes as they come; text frames
 // are JSON in both directions: {t:'in', d}, {t:'type', d, send, n}, {t:'resize', cols, rows} and {t:'clear'} up,
-// {t:'clear'}, {t:'typed', n, why} and {t:'exit', code} down. Output that arrives while the snapshot is on its way waits in `ws.hold` and follows it,
+// {t:'snap', cols, rows, exact} (just before the snapshot: Ghostty's save is `exact`), {t:'clear'}, {t:'typed', n, why}
+// and {t:'exit', code} down. Output that arrives while the snapshot is on its way waits in `ws.hold` and follows it,
 // minus what the snapshot already contains (`upto`), so the page sees the screen and then, in order, only what
 // came after it. A clear rides in that same queue — it is numbered like output, and wipes the page in its place.
 const wss = new WebSocketServer({ noServer: true, maxPayload: 8 << 20 }); // a page sends keys, a paste at most
@@ -91,7 +92,13 @@ export function attachTermSocket(req, socket, head) {
 
     requestSnap(term).then(snap => {
       if (ws.readyState !== 1) return;
-      if (snap?.d) ws.send(Buffer.from(snap.d, 'utf8'));
+
+      // its size and whether it is the screen drawn, so the page nudges a repaint only when it is not (snapStands)
+      if (snap?.d) {
+        ws.send(JSON.stringify({ t: 'snap', cols: snap.cols, rows: snap.rows, exact: term.engine === 'ghostty' }));
+        ws.send(Buffer.from(snap.d, 'utf8'));
+      }
+
       for (const held of ws.hold) if (!snap || held.seq > snap.upto) ws.send(held.buf);
       ws.hold = null;
       if (term.exited !== null) ws.send(JSON.stringify({ t: 'exit', code: term.exited }));

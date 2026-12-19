@@ -2,10 +2,14 @@
 // re-attach's nudge — the PTY a row short, then its size again, so Claude Code repaints over the snapshot — drew the
 // screen a row high for 150 ms before it dropped into place (its prompt is pinned to the bottom of the size it is
 // told). What is checked, frame by frame from the click: the screen's last line, once there is one, is on the row it
-// ends on, every frame — and the screen is whole after. Then again with both claudes answering a resize as the real one
-// does but late (the fake's `slow 100`: its modes at once, its whole screen 100 ms on, in chunks): the nudge's true size
-// goes once the row short is answered, and the hold lets go once the true size's answer is in (2026-12-19), so a hold
-// let go sooner shows the row short's screen for 100 ms, which no frame can miss.
+// ends on, every frame — and the screen is whole after. A switch between drawers of the page's size sends no nudge at
+// all (2026-12-19: Ghostty's save is the screen drawn, snapStands). Then again with both claudes answering a resize as
+// the real one does but late (the fake's `slow 100`: its modes at once, its whole screen 100 ms on, in chunks), and each
+// drawer sized by another page first, so the switch to it is nudged: the nudge's true size goes once the row short is
+// answered, and the hold lets go once the true size's answer is in (2026-12-19), so a hold let go sooner shows the row
+// short's screen for 100 ms, which no frame can miss.
+import { waitFor } from '../../lib/testserver.mjs';
+
 export const meta = { realMotion: true, server: true, fixture: 'auto', fake: true };
 
 // Each drawer is its own chat's, each line answered before the next, and a drawer left only once its claude is done and
@@ -76,16 +80,48 @@ export default async function (ctx) {
 
   const click = id => ctx.evaluate(`document.querySelector('#slist > .card[data-id="${id}"] .title').click()`);
 
-  const switches = async how => {
+  // the sizes the page tells its drawers, from now on
+  await ctx.evaluate(`(() => { const send = WebSocket.prototype.send; window.__sizes = [];
+    WebSocket.prototype.send = function (data) { try { const m = JSON.parse(data); if (m.t === 'resize') window.__sizes.push(m); } catch { /* keys */ } return send.call(this, data); }; })()`);
+
+  // another page on the drawer (a second window) sizes its PTY three rows short of this page's grid
+  const sizeElsewhere = async chatId => {
+    const grid = await ctx.peix('grid(0)');
+    const term = (await ctx.server.terminals()).find(entry => entry.sessionId === chatId);
+    const other = new WebSocket(ctx.server.ws(`api/terminals/${term.id}/ws`));
+
+    await new Promise(resolve => other.addEventListener('open', resolve, { once: true }));
+    other.send(JSON.stringify({ t: 'resize', cols: grid.cols, rows: grid.rows - 3 }));
+
+    await waitFor(
+      async () => (await ctx.server.terminals()).find(entry => entry.id === term.id).rows === grid.rows - 3,
+      { what: "the other page's size on the PTY" },
+    );
+
+    await ctx.sleep(400); // its repaint in, before the switch's snapshot
+    other.close();
+  };
+
+  const switches = async (how, elsewhere = false) => {
     for (const [label, to] of [
       [`plain${how}`, plain],
       [`two${how}`, two],
       [`plain again${how}`, plain],
     ]) {
+      if (elsewhere) await sizeElsewhere(to.id);
+      await ctx.evaluate('window.__sizes.length = 0');
       const seen = frames();
 
       await click(to.id);
       const drawn = (await seen).filter(frame => frame.sid === to.id && frame.last >= 0);
+      const grid = await ctx.peix('grid(0)');
+      const nudged = (await ctx.evaluate('window.__sizes')).some(size => size.rows === grid.rows - 1);
+
+      ctx.assert.equal(
+        nudged,
+        elsewhere,
+        `${label}: ${elsewhere ? 'nudged, sized elsewhere' : 'no nudge at its own size'}`,
+      );
 
       ctx.assert.ok(drawn.length > 10, `${label}: the drawer drew (${drawn.length} frames)`);
 
@@ -119,6 +155,6 @@ export default async function (ctx) {
   await say('fake slow 100');
   await settled(two.id);
   await ctx.settle();
-  await switches(', answered late');
+  await switches(', answered late, sized elsewhere', true);
   return out;
 }

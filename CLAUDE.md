@@ -418,8 +418,8 @@ node scripts/team-probe.mjs [min]  # a teammate's kind wrong in Space, read-only
   (`holdFrames`: xterm lets a frame through every 12 ms of parsing). → `drawer-repaint.mjs`
 * **Resizes are xterm's, both ends**: a grow pulls history down (`refit.mjs`, `refitTerm`: neither does off the last
   row), a shrink drops rows under the cursor (`dropBelow`). → `refit.test.mjs`
-* **`nudgeTerm()` follows every attach** so Claude repaints over the snapshot; output is held until that repaint is in.
-  → `drawer-switch.mjs`
+* **An attach nudges only a snapshot that cannot stand** (`snapStands`): `nudgeTerm()` has Claude repaint over it,
+  output held till then. → `drawer-switch.mjs`
 * **A TUI's grid waits for its repaint** (`paintsItself`, `tm.hold`). → `drawer-repaint*.mjs`, `drawer-soak*.mjs`
 * **Drawer geometry**: `grid-template-columns: minmax(0, 1fr)` on `#term` and `#chat`; `min-width: 0; overflow:
   hidden` and `box-sizing: content-box` on `.tbody`. → `drawer-fit.mjs`

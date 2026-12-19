@@ -90,7 +90,7 @@ function ensureXterm(tm) {
   // A drawer attached anew comes up at its end (2026-10-29): the attach's reset shrinks xterm's scroll area, and WebKit
   // clamps the old drawer's scroll position to 0 and says so a frame later — once the snapshot is parsed, before xterm
   // has moved its scrollbar to the end — so xterm took that 0 for a hand scrolling to the top, and stayed there. While
-  // it settles (`settleUntil`, until the nudge lets go and SETTLE_MIN_MS past the snapshot at the least), a scroll that
+  // it settles (`settleUntil`, until a nudge lets go and SETTLE_MIN_MS past the snapshot at the least), a scroll that
   // leaves the end is put back; xterm's own listener ran first, this one undoes it in the same event, before a frame is
   // drawn.
   $(tm.el.tbody)
@@ -832,13 +832,18 @@ const termSize = () => {
   return xt ? { cols: xt.cols, rows: xt.rows } : { cols: 120, rows: 30, ...(prefs.termSize || {}) };
 };
 
-// What the socket replays on attach is the server's byte buffer — capped, cut at a chunk, so it starts wherever the
-// drop landed, even inside an escape sequence. Claude Code paints its prompt box and status bar once and then
-// rewrites only the cells that change, so a replay that starts after that paint gives blank rules and a status line
-// of lone digits (2026-09-20: the 'visual bug after some time', every chat switch re-attaches; reproduced with a
-// 1.2 KB cap). A resize makes it repaint the whole screen — ⌘+ did that by hand — so every attach ends with one: a
-// row less, then the real size. Only the PTY is resized, xterm here is not; the repaint lands over the replay. The
-// socket replays before it reads anything from us, so the order on the wire is replay, then the repaint.
+// A nudge makes whatever runs in a drawer repaint its whole screen: the PTY a row less, then the real size. Only the PTY
+// is resized, xterm here is not; the repaint lands over what is on screen. Claude Code paints its screen once and then
+// rewrites only the cells that change, so a page must start from the screen it drew. An attach is nudged only when the
+// screen it was sent cannot be that one (`snapStands`): saved by xterm (a holder from before 2026-12-19, or the
+// fallback: Unicode 6 widths, a sequence cut in half dropped), or at another size than this page's. Ghostty's save at
+// the page's size is that screen, cell for cell: the real CLI in the lab (lib/reallab.mjs), 31 changes of its screen in
+// each renderer, the save against a page that never left, the same every time (2026-12-19). A nudge there repainted only
+// what Claude Code had not drawn yet (an Escape it answers late, a hint run out), which a page that never left does not
+// show either. So a switch between drawers of one size sends nothing and holds nothing, and keys typed straight away
+// echo at once. ⌘K's clear nudges always (clearTerm): the screen is empty, and whatever runs draws it again.
+// Every attach was nudged from 2026-09-20, when it replayed a byte buffer cut mid-stream (blank rules, a status line of
+// lone digits), through xterm's snapshot that replaced it (166dac38), to 2026-12-19.
 // Two steps, the second once the first is answered: a resize handler that debounces and compares sizes would see the
 // same size twice if both arrived together, and repaint nothing. An answer to the row short — REPAINT_BYTES since it
 // went, then REPAINT_QUIET_MS with nothing — is the claude having read that size, its repaint being drawn for it, so
@@ -863,6 +868,22 @@ const NUDGE_QUIET_MS = 60;
 const NUDGE_MAX_MS = 600;
 const SETTLE_MIN_MS = 250;
 const SETTLE_MAX_MS = 2000;
+
+/** The screen an attach was sent is the one drawn, on a grid of its size: Ghostty's save (the server's `exact`), at the
+ *  size this page told the PTY. */
+const snapStands = tm => {
+  const said = tm.snapSaid;
+  const told = tm.sent;
+
+  return !!(
+    said?.exact &&
+    told &&
+    said.cols === told.cols &&
+    said.rows === told.rows &&
+    tm.xt.cols === told.cols &&
+    tm.xt.rows === told.rows
+  );
+};
 
 function nudgeTerm(tm) {
   if (!tm.xt || tm.ws?.readyState !== 1) return;
@@ -989,6 +1010,7 @@ function openTermSocket(tm, term) {
   ws.onopen = () => {
     tm.retry = 0;
     tm.snapped = false;
+    tm.snapSaid = null;
     fitTerm(tm, true);
     if (tm.g === focusG) tm.xt.focus();
     readFocusFromScreen(tm);
@@ -1006,17 +1028,22 @@ function openTermSocket(tm, term) {
       else tm.xt.write(data);
       for (const nudge of tm.nudges || []) nudge.heard(data.length);
 
+      // the screen as the holder has it is up: as it stands, or the repaint, unseen, behind it
       if (!tm.snapped) {
         tm.snapped = true;
-        nudgeTerm(tm);
-      } // the screen as the holder has it is up: the repaint, unseen, behind it
+        fitNote(tm, 'snap', { d: tm.snapSaid && `${tm.snapSaid.cols}x${tm.snapSaid.rows}`, stands: snapStands(tm) });
+        if (snapStands(tm)) tm.settleUntil = Math.min(tm.settleUntil, performance.now() + SETTLE_MIN_MS);
+        else nudgeTerm(tm);
+      }
 
       return;
     }
 
     const message = JSON.parse(event.data);
 
-    if (message.t === 'exit') termEnded(tm, message.code);
+    // `snap`: the screen that follows, its size and whether it is the one drawn
+    if (message.t === 'snap') tm.snapSaid = message;
+    else if (message.t === 'exit') termEnded(tm, message.code);
     else if (message.t === 'clear') toXt(tm, () => tm.xt.write('', () => tm.xt.clear())); // after what is already queued, or it repaints over the clear (see termhold)
   };
 

@@ -21,8 +21,9 @@ import { chatLines, defaultFixture, slugOf } from '../scripts/fixture.mjs';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 
-/** Attach like the page does: the first binary frame is the snapshot; `until` stops when a text is seen. `attached.opened`
- *  is the socket open — a send before it throws — and `attached.text()` what has come so far. */
+/** Attach like the page does: the first binary frame is the snapshot, `said` the server's word on it just before; `until`
+ *  stops when a text is seen. `attached.opened` is the socket open — a send before it throws — and `attached.text()` what
+ *  has come so far. */
 function attach(srv, id, { until = null, timeout = 8000 } = {}) {
   const ws = /** @type {WebSocket & { send2: (message: object) => void }} */ (
     new WebSocket(srv.ws(`api/terminals/${id}/ws`))
@@ -32,6 +33,7 @@ function attach(srv, id, { until = null, timeout = 8000 } = {}) {
   ws.send2 = message => ws.send(JSON.stringify(message));
 
   let first = null;
+  let said = null;
   let all = '';
   let exit = null;
 
@@ -47,7 +49,7 @@ function attach(srv, id, { until = null, timeout = 8000 } = {}) {
         // closed already
       }
 
-      res({ first, all, exit });
+      res({ first, all, exit, said });
     };
 
     const timer = setTimeout(finish, timeout);
@@ -57,6 +59,7 @@ function attach(srv, id, { until = null, timeout = 8000 } = {}) {
         const message = JSON.parse(event.data);
 
         if (message.t === 'exit') exit = message.code;
+        else if (message.t === 'snap' && first === null) said = message;
         return;
       }
 
@@ -144,6 +147,13 @@ test(
       );
 
       assert.ok(a1.first.includes('\x1b[?2004h'), 'the snapshot carries the modes the program set');
+
+      assert.deepEqual(
+        a1.said,
+        { t: 'snap', cols: 100, rows: 30, exact: true },
+        "the snapshot's size and Ghostty's word go first: the page nudges nothing at that size",
+      );
+
       const snapLog = srv.logText().match(/screen snapshot (\d+) chars, (\d+)×(\d+)/);
 
       assert.ok(
@@ -259,6 +269,8 @@ test(
           shown.first.includes('❯') && shown.first.includes('\x1b[?2004h'),
           `${engine}: the screen and its modes`,
         );
+
+        assert.equal(shown.said?.exact, engine === 'ghostty', `${engine}: an exact save only from Ghostty's holder`);
 
         const typed = attach(srv, term.id, { until: `You said: to ${engine}`, timeout: 8000 });
 

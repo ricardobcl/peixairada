@@ -101,19 +101,28 @@ screens of each, came back cell for cell through Ghostty's save. Three things we
 - Ghostty prunes history a page at a time, so a 5000-row cap keeps 4452 to 5000 rows at 80 columns. The holder's cap
   is 6000, at least 5000 from 60 columns up; the save carries the extra rows and the page drops them.
 
-**Next, once phase 1 has landed: the attach's nudge only when it is needed.** Every attach ends with `nudgeTerm`: the
-PTY a row short, then its true size, so Claude Code repaints over the snapshot, and the drawer's output is held until it
-has. The nudge came on 2026-09-20 with the snapshot itself (`166dac38`), which replaced a cut byte replay. It stayed as
-a safety net, because xterm's snapshot can differ from what Claude Code believes is on screen: widths (Unicode 6
-against current ones), the cursor's shape, the bytes of a sequence cut in half. Phase 1 removes the last and most of
-the first; the cursor's shape is still unsaved (DECSCUSR, which Ghostty's render state has). Then:
+**Then the attach's nudge, only when it is needed (built).** Every attach ended with `nudgeTerm`: the PTY a row short,
+then its true size, so Claude Code repainted over the snapshot, and the drawer's output was held until it had. The
+nudge came on 2026-09-20 with the snapshot itself (`166dac38`), which replaced a cut byte replay. It stayed as a safety
+net, because xterm's snapshot could differ from what Claude Code had drawn: widths (Unicode 6 against current ones),
+the bytes of a sequence cut in half. Now the server says, just before the snapshot, its size and whether Ghostty saved
+it, and the page nudges only when the save is xterm's or the size is not the page's (`snapStands`). A switch between
+drawers of one size sends nothing and holds nothing.
 
-- On each attach, compare the snapshot with Claude Code's own repaint, cell by cell. Do it on the fake claude and on
-  recorded real sessions.
-- If they agree whenever the page's size is the PTY's, send the nudge only when the size differs. Keys typed just
-  after a switch then show at a settled drawer's speed (about 50–70 ms, against about 100 with the shorter hold of
-  2026-12-19), and most of the hold's logic can go.
-- The comment above `nudgeTerm` still describes the byte replay of before 2026-09-20. Rewrite it.
+Checked on the real CLI in the lab (`lib/reallab.mjs`: 2.1.311, its own HOME, no API), in both renderers, through 31
+changes of its screen each: words, emoji, flags and ZWJ families typed, the cursor moved through them, lines cleared,
+the slash menu, `?`, the wheel and Page Up through a transcript of flags, CJK, combining marks and a table, `/model`,
+⌃O, Esc Esc. After each, the holder's save written into the page's xterm, against a page that never left (the same
+stream into the page's xterm): the same 62 times of 62. Then a nudge, and the save once its repaint was in, against the
+one before:
+
+- Fullscreen: the same 31 of 31, given 3 s after each key. Given 0.7 s, four differed, each where Claude Code had not
+  drawn yet: an Escape it answers late (three times), a hint run out (once). A page that never left shows those too.
+- Inline (`tui: default`; with no setting at all 2.1.311 is fullscreen): the same 17 of 31. A resize there reprints the
+  transcript, so rows the renderer had left in place (a prompt box shrunk, a menu closed) move by a row or more. Nothing
+  the snapshot got wrong either.
+
+The cursor's shape is still unsaved (DECSCUSR, which Ghostty's render state has).
 
 ## Phase 2, the page
 
