@@ -452,7 +452,10 @@ async function startTerm({
     writeFileSync(join(TERMS_DIR, `${id}.json`), JSON.stringify(spec));
     const log = openSync(logFile, 'a');
 
-    child = spawn(process.execPath, [HOLDER, TERMS_DIR, id], {
+    // SPIKE: a compiled server's execPath is itself; HOLDER_BIN is the compiled holder
+    const holderBin = process.env.HOLDER_BIN;
+
+    child = spawn(holderBin || process.execPath, holderBin ? [TERMS_DIR, id] : [HOLDER, TERMS_DIR, id], {
       cwd,
       env: drawerEnv(),
       detached: true,
