@@ -47,11 +47,12 @@ export default async function (ctx) {
   assert.ok(out.place.main.includes('loops') && out.place.rail, 'the place, lit on the rail');
   assert.match(out.place.rows[0], /^weekdays 08:45 · off$/, 'the recipes start off (2026-12-16)');
 
-  // its switch: on, and when it runs next
+  // its switch: on, and when it runs next: in so long within a day, else its day (a Friday's or Saturday's noon)
   await click('#lplist .lprow[data-id="morning-catch"] input.sw');
+  const next = [5, 6].includes(new Date().getDay()) ? 'Monday 08:45$' : 'in ';
 
   await ctx.waitFor(
-    `/^weekdays 08:45 · next in /.test(${sel('#lplist .lprow[data-id="morning-catch"] .lpm')}?.textContent)`,
+    `/^weekdays 08:45 · next ${next}/.test(${sel('#lplist .lprow[data-id="morning-catch"] .lpm')}?.textContent)`,
     {
       what: 'it runs next',
     },
