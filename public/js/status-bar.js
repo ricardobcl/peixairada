@@ -10,9 +10,8 @@ const bar = { stats: {}, conn: true, lost: false, panel: /** @type {string|null}
 const fmtBytes = bytes =>
   bytes >= 2 ** 30 ? `${(bytes / 2 ** 30).toFixed(1)} GB` : `${Math.round(bytes / 2 ** 20)} MB`;
 
-// A meter past 90 % (2026-11-01, round XIX's S3): the ink and a ! that reads without colour, never the red that means asking
-const hotInk = percent => (percent >= 90 ? 'var(--ink)' : 'var(--watch)');
-const hotMark = percent => (percent >= 90 ? '!' : '');
+// A meter past 90 % is red, as the plan usage's (2026-12-19; the ink and a ! before): its figure says it without colour
+const hotInk = percent => (percent >= 90 ? 'var(--needs)' : 'var(--watch)');
 
 // A quiet meter (2026-12-14, the proposal's quiet meters — CPU's and memory's): its tag and pie, its figure from
 // QUIET_FROM % up and under the pointer. The figure is in the markup either way, shown by the class, so a number that
@@ -779,7 +778,7 @@ function renderBar() {
         st.cpu == null ? '…' : `${st.cpu}%`,
         hotInk(st.cpu),
         `${st.cpu == null ? 'CPU' : `CPU ${st.cpu}%`} — every core's time spent busy, the last 3 s`, // its figure said, shown or not
-        st.cpu == null ? null : `${hotMark(st.cpu)}${rn('cpu', st.cpu)}%`,
+        st.cpu == null ? null : `${rn('cpu', st.cpu)}%`,
         true,
       ),
     );
@@ -796,7 +795,7 @@ function renderBar() {
             `${pct}%`,
             hotInk(pct),
             `RAM ${pct}% — memory used, as Activity Monitor counts it: ${fmtBytes(st.mem.used)} of ${fmtBytes(st.mem.total)}`,
-            `${hotMark(pct)}${rn('mem', pct)}%`,
+            `${rn('mem', pct)}%`,
             true,
           )
         : sbMeter('RAM', 0, '…', 'var(--watch)', undefined, null, true),

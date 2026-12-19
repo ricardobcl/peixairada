@@ -1,8 +1,7 @@
-// One red on the status bar (2026-11-01, round XIX's S3): red means a chat is asking you. A meter past 90 % keeps the ink
-// and says so with a ! that reads without colour, the cup with the lid is amber, a failed update and the chat room's
-// error are amber with a ! (2026-12-14; red before), and with nothing asking nothing on the bar is red; the chat asking
-// is the one thing that is. What this checks: all of that, by computed colour, on a bar made hot — the update and the
-// chat room's word brought by the stream as the server would send them.
+// Red on the status bar (2026-11-01, round XIX's S3): no word on it is red but the asking count. A meter past 90 % is a
+// red pie beside its figure (2026-12-19; the ink and a ! before), the cup with the lid is amber, a failed update and the
+// chat room's error are amber with a ! (2026-12-14; red before). What this checks: all of that, by computed colour, on a
+// bar made hot — the update and the chat room's word brought by the stream as the server would send them.
 export const meta = { server: true, fixture: 'auto' };
 
 const HOT = `(() => { const RealSource = window.EventSource; window.EventSource = class extends RealSource { constructor(...args) { super(...args); window.__stream = this; } };
@@ -15,8 +14,8 @@ export default async function (ctx) {
   await ctx.reload();
 
   await ctx.waitFor(
-    `/!96%/.test(document.querySelector('#sbRight').textContent) && /!93%/.test(document.querySelector('#sbRight').textContent)`,
-    { what: 'the meters past 90 % with their !' },
+    `/96%/.test(document.querySelector('#sbRight').textContent) && /93%/.test(document.querySelector('#sbRight').textContent)`,
+    { what: 'the meters past 90 %' },
   );
 
   const read = () =>
@@ -45,7 +44,7 @@ export default async function (ctx) {
 
   const out = await read();
 
-  ctx.assert.deepEqual(out.reds, [], `nothing on the bar is red while nothing asks: ${JSON.stringify(out.reds)}`);
+  ctx.assert.deepEqual(out.reds, [], `no word on the bar is red while nothing asks: ${JSON.stringify(out.reds)}`);
 
   ctx.assert.deepEqual(
     out.broken,
@@ -67,12 +66,12 @@ export default async function (ctx) {
   });
 
   ctx.assert.ok(
-    out.hot.some(([label, color, text]) => label === 'CPU' && color === 'var(--ink)' && text === '!96%'),
-    `CPU past 90 %: the ink and a !: ${JSON.stringify(out.hot)}`,
+    out.hot.some(([label, color, text]) => label === 'CPU' && color === 'var(--needs)' && text === '96%'),
+    `CPU past 90 %: a red pie, no !: ${JSON.stringify(out.hot)}`,
   );
 
   ctx.assert.ok(
-    out.hot.some(([label, color, text]) => label === 'RAM' && color === 'var(--ink)' && text === '!95%'),
+    out.hot.some(([label, color, text]) => label === 'RAM' && color === 'var(--needs)' && text === '95%'),
     'RAM likewise',
   );
 
@@ -80,9 +79,9 @@ export default async function (ctx) {
     out.plan,
     [
       ['5h', 'var(--spend)', '42%'],
-      ['week', 'var(--ink)', '!93%'],
+      ['week', 'var(--needs)', '93%'],
     ],
-    "and the plan usage: the week's meter past 90 % the ink and a !, the session's its colour and none",
+    "and the plan usage: the week's meter past 90 % red, the session's its colour",
   );
 
   await ctx.evaluate(`document.querySelector('#sbAwake').classList.replace('sleep', 'lid')`);

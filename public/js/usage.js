@@ -60,12 +60,12 @@ const uGrant = win => !win.resetsAt && win.limit == null && !uNamed(win);
 
 // Orange for what is spent, red once a window is nearly gone (2026-09-24 — it was green, amber from 70 %, red from 90
 // %; amber under orange would have read as a step down).
-// The usage's colour steps (2026-12-02, one table): the spend's orange, the ink from 90 % — red is for a chat asking you
-// alone (2026-11-01, round XIX's S3). A row's bar and a meter by their percent, the graph's line by each its height.
+// The usage's colour steps (2026-12-02, one table): the spend's orange, red from 90 % (2026-12-19; the ink and a ! from
+// 2026-11-01). A row's bar and a meter by their percent, the graph's line by each its height.
 /** @type {[number, string][]} from what percent, the colour */
 const U_STEPS = [
   [0, 'var(--spend)'],
-  [90, 'var(--ink)'],
+  [90, 'var(--needs)'],
 ];
 
 const uColor = percent => (U_STEPS.filter(([from]) => percent >= from).at(-1) || U_STEPS[0])[1];
@@ -155,7 +155,7 @@ function usageSeg(ws) {
         `${win.percent}%`,
         uColor(win.percent),
         uTip(win),
-        `${hotMark(win.percent)}${rn(`bu:${win.key}`, win.percent)}%`,
+        `${rn(`bu:${win.key}`, win.percent)}%`,
       ),
     )
     .join('');
@@ -225,7 +225,7 @@ function uVerdict(ws) {
 const uRow = win => {
   const gone = uPace(win);
 
-  return `<div class="uw" title="${esc(uTip(win))}"><div class="l1"><span class="n">${esc(win.label)}</span><span class="p">${hotMark(win.percent)}${win.percent}%</span></div><span class="ubar"><i style="width:${Math.min(100, win.percent)}%;--u:${uColor(win.percent)}"></i>${gone != null ? `<b style="left:${(gone * 100).toFixed(1)}%"></b>` : ''}</span><div class="l3"><span>${win.limit != null ? `${esc(uSpent(win))} · ` : ''}${win.resetsAt ? `resets ${esc(whenSay(win.resetsAt))} · in ${untilReset(win.resetsAt)}` : uNamed(win) ? 'not started' : 'runs out, no reset'}</span><span>${gone != null ? `<i class="upk"></i>even pace ${Math.round(gone * 100)}%` : ''}</span></div></div>`;
+  return `<div class="uw" title="${esc(uTip(win))}"><div class="l1"><span class="n">${esc(win.label)}</span><span class="p">${win.percent}%</span></div><span class="ubar"><i style="width:${Math.min(100, win.percent)}%;--u:${uColor(win.percent)}"></i>${gone != null ? `<b style="left:${(gone * 100).toFixed(1)}%"></b>` : ''}</span><div class="l3"><span>${win.limit != null ? `${esc(uSpent(win))} · ` : ''}${win.resetsAt ? `resets ${esc(whenSay(win.resetsAt))} · in ${untilReset(win.resetsAt)}` : uNamed(win) ? 'not started' : 'runs out, no reset'}</span><span>${gone != null ? `<i class="upk"></i>even pace ${Math.round(gone * 100)}%` : ''}</span></div></div>`;
 };
 
 /** A round top for a graph: 1, 2 or 5 of a power of ten, at or over `most`. */
@@ -340,7 +340,7 @@ function uGraph(win, points = [], { live = false } = {}) {
 
   const now = Math.round(xAt(Date.now())); // a whole pixel: the panel's markup moves only when the line does
   // the line's colour by its height, as a row's bar by its percent (2026-12-02): a gradient up the graph, stepping where
-  // each step's height is, so a week that went past 90 % is orange to there and the ink after; a dot, its own
+  // each step's height is, so a week that went past 90 % is orange to there and red after; a dot, its own
   const ink = point => `--u:${uColor(share(point))}`;
   const steps = U_STEPS.map(([from]) => from).filter(from => from > 0 && from < top);
   const stop = (at, percent) => `<stop offset="${at}" style="stop-color:${uColor(percent)}"/>`;

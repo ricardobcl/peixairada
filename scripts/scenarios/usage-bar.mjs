@@ -144,8 +144,8 @@ export default async function (ctx) {
 
   ctx.assert.deepEqual(
     out.rest.meters,
-    ['5h32%', 'week75%', 'Fable!95%'],
-    "the session's, the week's and Fable's own week's, each named, at the ink's !",
+    ['5h32%', 'week75%', 'Fable95%'],
+    "the session's, the week's and Fable's own week's, each named",
   );
 
   ctx.assert.match(
@@ -455,7 +455,7 @@ export default async function (ctx) {
     [
       ['session', '32%'],
       ['week · all models', '75%'],
-      ['week · Fable', '!95%'],
+      ['week · Fable', '95%'],
       ['Claude Code & Cowork credit', '12%'],
     ],
     'the session first, a grant last',
@@ -463,8 +463,8 @@ export default async function (ctx) {
 
   ctx.assert.deepEqual(
     out.panel.rows.map(row => row.colour),
-    ['var(--spend)', 'var(--spend)', 'var(--ink)', 'var(--spend)'],
-    "orange, the ink from 90: red is for asking (round XIX's S3)",
+    ['var(--spend)', 'var(--spend)', 'var(--needs)', 'var(--spend)'],
+    'orange, red from 90',
   );
 
   // 1 h left of five, 84 h of seven days: the clocks at 80 % and half way; a credit grant has no clock
@@ -598,7 +598,7 @@ export default async function (ctx) {
   await ctx.waitFor(`document.querySelector('#sbar .upan .ugn .ugw')?.textContent === 'now'`, { what: 'now again' });
 
   // The line's colour by its height (2026-12-02), as a row's bar by its percent: Fable's week went from 60 % past 90 %,
-  // so its line steps from the spend's orange to the ink at the 90 % height; its last poll, at 95 %, a dot in the ink
+  // so its line steps from the spend's orange to red at the 90 % height; its last poll, at 95 %, a red dot
   await ctx.evaluate(`document.querySelector('#sbar .upan [data-ug="limits:weekly_scoped:Fable"]').click()`);
 
   await ctx.waitFor(
@@ -618,18 +618,18 @@ export default async function (ctx) {
   ctx.assert.deepEqual(
     out.inks.stops,
     [
-      ['0', 'var(--ink)'],
-      ['0.1000', 'var(--ink)'],
+      ['0', 'var(--needs)'],
+      ['0.1000', 'var(--needs)'],
       ['0.1000', 'var(--spend)'],
       ['1', 'var(--spend)'],
     ],
-    'the ink above the 90 % height, the orange below',
+    'red above the 90 % height, the orange below',
   );
 
   ctx.assert.deepEqual(
     [out.inks.line, out.inks.end, out.inks.bar],
-    ['--u:url(#ugk)', '--u:var(--ink)', 'var(--ink)'],
-    "the line by its height; its last poll and the row's bar, at 95 %, in the ink",
+    ['--u:url(#ugk)', '--u:var(--needs)', 'var(--needs)'],
+    "the line by its height; its last poll and the row's bar, at 95 %, red",
   );
 
   await ctx.shot(
@@ -1212,7 +1212,7 @@ export default async function (ctx) {
 
   await click();
   out.stale = await bar(ctx);
-  ctx.assert.deepEqual(out.stale.meters, ['5h32%', 'week75%', 'Fable!95%'], 'the last numbers stay');
+  ctx.assert.deepEqual(out.stale.meters, ['5h32%', 'week75%', 'Fable95%'], 'the last numbers stay');
   ctx.assert.match(out.stale.title, /keychain access refused/, 'the error on hover');
   ctx.assert.match(out.stale.head, /^kept from \d\d:\d\d$/);
   ctx.assert.match(out.stale.err, /keychain access refused/, 'and said in the panel');
@@ -1248,7 +1248,7 @@ export default async function (ctx) {
 
   await click();
   out.limited = await bar(ctx);
-  ctx.assert.deepEqual(out.limited.meters, ['5h32%', 'week75%', 'Fable!95%'], 'the numbers, not a sentence');
+  ctx.assert.deepEqual(out.limited.meters, ['5h32%', 'week75%', 'Fable95%'], 'the numbers, not a sentence');
 
   ctx.assert.match(
     out.limited.title,
