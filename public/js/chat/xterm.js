@@ -17,6 +17,7 @@ function ensureXterm(tm) {
     // before the web-links addon, has nothing but confirm() and window.open() without a handler: in the app's view both
     // are a no, and no click on a link in a drawer opened anything (2026-11-25). http(s) only, as xterm's default.
     linkHandler: { activate: termWebLink },
+    allowProposedApi: true, // xterm 5.5 keeps `unicode`, which the widths' add-on registers with, behind it
   });
 
   // ⌘+ / ⌘- / ⌘0 are the chat's size, not keys for claude; handled here, and the document handler skips them.
@@ -74,6 +75,9 @@ function ensureXterm(tm) {
     return !(event.type === 'keydown' && chatZoomKey(event));
   });
 
+  // A character's width as Claude Code counts it (2026-12-19): xterm's own table is Unicode 6's, where an emoji is one
+  // cell and a ZWJ family three, so Claude Code's columns and the drawer's parted after one. The holder loads the same.
+  tm.xt.loadAddon(new UnicodeGraphemesAddon.UnicodeGraphemesAddon());
   tm.fit = new FitAddon.FitAddon();
   tm.xt.loadAddon(tm.fit);
   exactFit(tm);

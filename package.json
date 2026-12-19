@@ -24,6 +24,7 @@
   },
   "dependencies": {
     "@xterm/addon-serialize": "0.13.0",
+    "@xterm/addon-unicode-graphemes": "0.4.0",
     "@xterm/headless": "5.5.0",
     "node-pty": "1.1.0",
     "ws": "8.23.1"

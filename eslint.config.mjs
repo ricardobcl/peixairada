@@ -18,6 +18,7 @@ const pageGlobals = {
   FitAddon: 'readonly',
   WebLinksAddon: 'readonly',
   WebglAddon: 'readonly',
+  UnicodeGraphemesAddon: 'readonly',
 };
 
 /** A statement that runs over more than one line: a function, a class, a block, a declaration of one. */

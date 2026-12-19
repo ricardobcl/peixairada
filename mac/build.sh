@@ -104,8 +104,8 @@ cp "$ROOT/package-lock.json" "$APP/Contents/Resources/package-lock.json"
 (cd "$APP/Contents/Resources" && npm prune --omit=dev --offline --ignore-scripts --no-audit --no-fund --loglevel=error) || echo "  (dev packages not pruned — the app carries them)"
 rm -f "$APP/Contents/Resources/package-lock.json"
 find "$APP/Contents/Resources/node_modules" -maxdepth 2 -type d -empty -delete
-# The xterm *client* packages are dev-only sources for public/vendor; @xterm/headless and addon-serialize are the
-# server's (the screen snapshot on attach) and stay.
+# The xterm *client* packages are dev-only sources for public/vendor; @xterm/headless, addon-serialize and
+# addon-unicode-graphemes are the server's (the screen snapshot on attach) and stay.
 rm -rf "$APP/Contents/Resources/node_modules/@xterm/xterm" "$APP/Contents/Resources/node_modules/@xterm/addon-fit" "$APP/Contents/Resources/node_modules/@xterm/addon-web-links"
 cat > "$APP/Contents/Info.plist" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>

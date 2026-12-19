@@ -9,6 +9,7 @@ declare const Terminal: typeof import('@xterm/xterm').Terminal; // xterm's build
 declare const FitAddon: typeof import('@xterm/addon-fit');
 declare const WebLinksAddon: typeof import('@xterm/addon-web-links');
 declare const WebglAddon: typeof import('@xterm/addon-webgl');
+declare const UnicodeGraphemesAddon: typeof import('@xterm/addon-unicode-graphemes');
 
 /** highlight.js as the page calls it: its CDN build ships no types. */
 interface HighlightResult {

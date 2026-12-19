@@ -35,6 +35,7 @@ node scripts/check-sql.mjs
 # Every emoji and their words too (2026-12-11), fetched by the chat's icon popover the first time it opens.
 echo "› vendored libraries = node_modules"
 for p in @xterm/xterm/lib/xterm.js:xterm.js @xterm/xterm/css/xterm.css:xterm.css @xterm/addon-fit/lib/addon-fit.js:xterm-addon-fit.js @xterm/addon-web-links/lib/addon-web-links.js:xterm-addon-web-links.js @xterm/addon-webgl/lib/addon-webgl.js:xterm-addon-webgl.js \
+    @xterm/addon-unicode-graphemes/lib/addon-unicode-graphemes.js:xterm-addon-unicode-graphemes.js \
     dompurify/dist/purify.min.js:purify.min.js marked/lib/marked.umd.js:marked.min.js @highlightjs/cdn-assets/highlight.min.js:highlight.min.js \
     unicode-emoji-json/data-by-group.json:emoji-groups.json emojilib/dist/emoji-en-US.json:emoji-words.json \
     @fontsource-variable/inter/files/inter-latin-wght-normal.woff2:inter-latin-wght-normal.woff2; do

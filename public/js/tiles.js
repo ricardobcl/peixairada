@@ -22,8 +22,11 @@ function mountMini(reg, host, term) {
       cursorBlink: false,
       disableStdin: true,
       theme: xtTheme(),
+      allowProposedApi: true, // for the widths' add-on, as the drawer's own (ensureXterm)
     });
 
+    // the drawer's widths (ensureXterm), or a question read off this one is askew past an emoji
+    xt.loadAddon(new UnicodeGraphemesAddon.UnicodeGraphemesAddon());
     xt.open(el);
     exactGlyphs(xt);
     const ws = new WebSocket(keyed(`${location.origin.replace(/^http/, 'ws')}/api/terminals/${term.id}/ws`));
