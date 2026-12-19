@@ -140,6 +140,11 @@ real one (by device and inode), and `inClaudeDir` refuses a chat folder inside i
   is raised (`callsChat`). A failed poll changes nothing (`sweepPrs`). → `pr-turn.test.mjs`, `pr-ties.test.mjs`
 * **The chat room (a GitHub issue) never reaches a drawer, a claude or `md()`**: it renders through `chatMd` only.
   → `chat.test.mjs`
+* **Plugins** are folders the setup file's `plugins` names (`server/plugins.mjs`, `public/js/plugins.js`), this
+  user's alone to write (`ownWhy`). **The server imports none of their code**: a server part runs in a process of its
+  own (`lib/pluginhost.mjs`, its `ctx`), ended when its start is slow or its thread is held. It is no sandbox. **A
+  change to `ctx` or `peix.ext` moves `PLUGIN_API`.** Nothing of a workplace goes in this repo: a plugin that needs
+  more gets a generic hook. → `plugins.test.mjs`
 * **A `claude -p` reader only reads** (`ownReader`, `readerArgs`: `dontAsk`, writes and every MCP server denied):
   lunch's pictures, a PR's second opinion. → `lunch.test.mjs`, `pr-opinion.test.mjs`
 * **Loops are the board's** (`server/loops/`, `loopsTick`). A run's claude keeps its own hidden chat (`loopArgs`:
@@ -236,8 +241,9 @@ real one (by device and inode), and `inClaudeDir` refuses a chat folder inside i
   `/api/page-error`), as the server's lines: no control character, no key. → `page-error.test.mjs`
 * **A drawer drawn small never sends a resize** (`mountMini`), nor does a reply from a notification
   (`window.peixReply`). → `space-answer.mjs`, `notify-actions.mjs`
-* **Hooks and slots are for add-ons** (`hear`, `emit` over `HOOK_NAMES`; `cardSlot`); a hearer draws by
-  `renderBoardSoon`. The core calls its own parts, and a hook nothing hears goes.
+* **Hooks, slots and places are for plugins** (`hear`, `emit` over `HOOK_NAMES`; `slot`, `fill` over `SLOT_NAMES`;
+  `cardSlot`; `place`); a hearer draws by `renderBoardSoon`. The core calls its own parts, and a hook nothing hears
+  goes. **No place names another**: opening one shuts the open one (`placeShut`). → `plugins.mjs`
 * **The board writes only a project's `.claude/` and your skills and agents** (`writeWhy`), never over a settings file
   that does not parse. An agent's settings are shown, never written; a plugin's agent that sets what a plugin's may not
   is never copied into a project (`copyAgent`). A file's save carries the hash it opened (a 409 has the text as it is

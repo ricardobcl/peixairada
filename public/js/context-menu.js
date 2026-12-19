@@ -362,6 +362,7 @@ function chatRows(session, card, space = false) {
           })),
         ]
       : []),
+    ...(more => (more.length ? [{ hr: true }, ...more] : []))(fill('chat:rows', session, 'card')),
     { hr: true },
     {
       t: 'Copy its link',

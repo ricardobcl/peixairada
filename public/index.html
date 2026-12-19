@@ -72,6 +72,7 @@
 <!--#include file="css/a11y.css" -->
 <!--#include file="css/lunch.css" -->
 <!--#include file="css/lunch-setup.css" -->
+<!--#include file="css/plugins.css" -->
 <!--#include file="css/highlight.css" -->
 </style>
 </head>
@@ -155,6 +156,7 @@
       <button role="tab" data-tab="lunch" aria-selected="false" aria-controls="spLunch" id="stLunch" tabindex="-1" style="--sic: var(--working)"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M3.6 1.5v4.2c0 .9.6 1.6 1.4 1.8v7h1.4v-7c.8-.2 1.4-.9 1.4-1.8V1.5H6.7v3.8h-.6V1.5H5.3v3.8h-.6V1.5Zm7.9 0C10 2.1 9.2 3.8 9.2 6v3h1.6v5.5h1.4v-13Z"/></svg><span>Lunch</span><b class="sn"></b></button>
       <button role="tab" data-tab="usage" aria-selected="false" aria-controls="spUsage" id="stUsage" tabindex="-1" style="--sic: var(--spend)"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 13.5h12V15H2Zm1-4h2.4V12H3Zm3.8-3h2.4V12H6.8Zm3.8-4H13V12h-2.4Z"/></svg><span>Usage</span><b class="sn"></b></button>
       <button role="tab" data-tab="loops" aria-selected="false" aria-controls="spLoops" id="stLoops" tabindex="-1" style="--sic: var(--accent)"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" d="M13 8a5 5 0 1 1-1.5-3.6M13 2.5v2.8h-2.8"/></svg><span>Loops</span><b class="sn"></b></button>
+      <button role="tab" data-tab="plugins" aria-selected="false" aria-controls="spPlugins" id="stPlugins" tabindex="-1" style="--sic: var(--watch)"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 1.5h1.5v2.25h1V1.5H10v2.25h1.25c.55 0 1 .45 1 1V8a4.25 4.25 0 0 1-3.5 4.18V14.5h-1.5v-2.32A4.25 4.25 0 0 1 3.75 8V4.75c0-.55.45-1 1-1H6Z"/></svg><span>Plugins</span><b class="sn"></b></button>
       <button role="tab" data-tab="system" aria-selected="false" aria-controls="spSystem" id="stSystem" tabindex="-1" style="--sic: var(--idle)"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><path fill-rule="evenodd" d="M8 .8 14 3v4.6c0 3.5-2.5 6.1-6 7.6-3.5-1.5-6-4.1-6-7.6V3Zm2.7 4.6L7.2 9 5.4 7.2 4.3 8.3l2.9 2.9 4.6-4.7Z"/></svg><span>Updates &amp; access</span><b class="sn"></b></button>
       <button role="tab" data-tab="about" aria-selected="false" aria-controls="spAbout" id="stAbout" tabindex="-1" style="--sic: var(--accent)"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" d="M1.5 8c2-3 4.4-4.5 6.9-4.5 2 0 3.6.9 4.6 2.4L14.5 4v8L13 10.1c-1 1.5-2.6 2.4-4.6 2.4-2.5 0-4.9-1.5-6.9-4.5Z"/><circle cx="5.6" cy="7.3" r=".8"/></svg><span>About</span><b class="sn"></b></button>
     </nav>
@@ -300,6 +302,10 @@
           <div class="srow set" data-kw="loops quiet hours night sleep notify hold"><label class="sl" for="lrQuiet"><b>Quiet hours</b><small id="lrQuietSay">No run starts and nothing notifies; what was due runs once they end</small></label><span class="ssel lrhours"><input type="time" id="lrFrom" aria-label="From"><input type="time" id="lrTo" aria-label="To"></span><input type="checkbox" class="sw" role="switch" id="lrQuiet"></div>
           <div class="srow set" data-kw="loops runs day cap limit most"><label class="sl" for="lrCap"><b>Runs a day</b><small>Each loop’s, unless its Edit sets its own; the next waits for tomorrow</small></label><span class="ssel"><select id="lrCap"><option value="">No cap</option><option value="5">5</option><option value="10">10</option><option value="20">20</option><option value="50">50</option><option value="100">100</option></select></span></div>
         </div></section>
+      </div>
+      <div class="spane" data-tab="plugins" hidden role="tabpanel" id="spPlugins" aria-labelledby="stPlugins">
+        <h5 class="sph">Plugins</h5>
+        <div id="plugSet" class="setup"></div>
       </div>
       <div class="spane" data-tab="system" hidden role="tabpanel" id="spSystem" aria-labelledby="stSystem">
         <h5 class="sph">Updates &amp; access</h5>
@@ -547,6 +553,7 @@
 <!--#include file="js/arrive.js" -->
 <!--#include file="js/rail.js" -->
 <!--#include file="js/tabs-reload.js" -->
+<!--#include file="js/plugins.js" -->
 <!--#include file="js/sse.js" -->
 <!--#include file="js/boot.js" -->
 })();

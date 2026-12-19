@@ -187,6 +187,7 @@ async function connect() {
     }
 
     if (snapshot.loops) loopsNews(snapshot.loops);
+    if (snapshot.plugins) pluginsNews(snapshot.plugins);
 
     if (snapshot.lunch) {
       state.lunch = snapshot.lunch;
@@ -446,6 +447,8 @@ async function connect() {
   });
 
   es.addEventListener('chatmsgs', event => chatMsgs(JSON.parse(event.data)));
+  es.addEventListener('plugins', event => pluginsNews(JSON.parse(event.data)));
+  es.addEventListener('x', event => pluginEvent(JSON.parse(event.data))); // a plugin's own
 }
 
 connect(); // a ticket in the address first, and the server proven: the stream wants the key

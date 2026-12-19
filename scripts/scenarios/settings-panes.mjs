@@ -116,6 +116,7 @@ export default async function (ctx) {
       lunch: '1',
       usage: '-',
       loops: '1',
+      plugins: '-',
       system: '-',
       about: '-',
     },

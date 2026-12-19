@@ -205,8 +205,9 @@ function normPath(path) {
   return `/${out.join('/')}`;
 }
 
-/** Where the links are in a run of text: [{ start, end, href, web }], the pages first and no path inside one. */
-function chatLinks(text, cwd) {
+/** Where the links are in a run of text: [{ start, end, href, web }], the pages first and no path inside one, then the
+ *  slot's (`more`, chat:links) where neither is. */
+function chatLinks(text, cwd, more = []) {
   const out = [];
 
   for (const match of text.matchAll(URL_RE)) {
@@ -231,6 +232,10 @@ function chatLinks(text, cwd) {
     if (href) out.push({ start, end, href, web: false });
   }
 
+  for (const link of more) {
+    if (!out.some(other => link.start < other.end && link.end > other.start)) out.push({ ...link, web: true });
+  }
+
   return out.sort((left, right) => left.start - right.start);
 }
 
@@ -238,14 +243,18 @@ function chatLinks(text, cwd) {
 function linkify(root, cwd) {
   const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
   const nodes = [];
+  const slotted = SLOTS.get('chat:links').length > 0;
 
   for (let node; (node = walker.nextNode());) {
-    if (/[/:]/.test(node.data) && !node.parentElement.closest('a, summary, .who, .agcall, .skcall')) nodes.push(node);
+    if (node.parentElement.closest('a, summary, .who, .agcall, .skcall')) continue;
+    const more = slotted ? fill('chat:links', node.data) : [];
+
+    if (/[/:]/.test(node.data) || more.length) nodes.push([node, more]);
   }
 
-  for (const node of nodes) {
+  for (const [node, more] of nodes) {
     const text = node.data;
-    const links = chatLinks(text, cwd);
+    const links = chatLinks(text, cwd, more);
 
     if (!links.length) continue;
     const frag = document.createDocumentFragment();
@@ -260,6 +269,7 @@ function linkify(root, cwd) {
       if (link.web) {
         anchor.target = '_blank';
         anchor.rel = 'noopener';
+        if (link.title) anchor.title = link.title;
       } else anchor.title = `Open ${filePath(link.href)} in ${editor().name}`;
       frag.append(anchor);
       at = link.end;

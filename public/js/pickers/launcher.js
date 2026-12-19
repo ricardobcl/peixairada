@@ -264,6 +264,9 @@ const actionRows = () => {
                 },
               ]
             : []),
+          ...fill('chat:rows', session, 'launcher')
+            .filter(row => !row.hr && !row.off)
+            .map(row => ({ name: row.t, sub: row.sub ? ` — ${row.sub}` : '', fn: row.fn })),
         ]),
   ].map(action => ({ kind: 'action', id: `ac:${action.name}`, ...action }));
 };

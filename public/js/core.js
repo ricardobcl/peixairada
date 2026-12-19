@@ -62,6 +62,33 @@ function emit(name, ...args) {
   }
 }
 
+// The board's slots (2026-12-19): where a part outside the core adds to what the core draws, as cardSlot does to a card
+// (list/card.js). Each is a function of what is drawn that returns a list; one that throws is logged, and the rest
+// are drawn. A slot is declared here or `slot` throws.
+//   chat:rows (chat, where)        a chat's menu rows, {t, sub?, off?, warn?, fn} or {hr}: `where` is `card` (its
+//                                  right-click), `launcher` (the open chat's actions)
+//   chat:links (text)              links in a run of the transcript's text, {start, end, href, title?}: http(s) alone
+const SLOT_NAMES = ['chat:rows', 'chat:links'];
+
+const SLOTS = new Map(SLOT_NAMES.map(name => [name, []]));
+
+function slot(name, fn) {
+  if (!SLOTS.has(name)) throw new Error(`no such slot: ${name}`);
+  SLOTS.get(name).push(fn);
+}
+
+/** What every part put in a slot, as one list. */
+function fill(name, ...args) {
+  return SLOTS.get(name).flatMap(fn => {
+    try {
+      return fn(...args) || [];
+    } catch (error) {
+      console.error(`slot ${name}`, error);
+      return [];
+    }
+  });
+}
+
 // The places (2026-12-19): what has the list's column (`list`: PRs, Space) or the list's and the chat's (`main`:
 // Skills, Loops) in turn — and a plugin's. Each registers as its part loads; opening one shuts whichever else is open
 // (placeShut, from its own open), so no place names another; the rail draws a button for each with a `rail` (rail.js).
