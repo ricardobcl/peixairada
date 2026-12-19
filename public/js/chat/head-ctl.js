@@ -76,6 +76,7 @@ function tabKinds(session, group = null) {
     ...(inApp
       ? [{ t: 'A web page', ic: ICON.globe, k: '⌘T', fn: at(() => openBlank(session, here ? 'here' : undefined)) }]
       : []),
+    ...TAB_KINDS.flatMap(spec => spec.plus(session)).map(row => ({ ...row, k: row.k || '', fn: at(row.fn) })), // a plugin's (2026-12-19)
   ];
 }
 

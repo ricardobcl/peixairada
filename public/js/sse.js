@@ -159,6 +159,7 @@ async function connect() {
       diffStats,
       reviews,
       agentTabs,
+      xTabs,
     ]) {
       for (const id of [...map.keys()]) if (!state.sessions.has(id)) map.delete(id);
     }
@@ -411,6 +412,7 @@ async function connect() {
       tvNarrow,
       reviews,
       agentTabs,
+      xTabs,
     ];
 
     const sets = [splits, autoSplit, stacked, changesOpen, timelineOpen];

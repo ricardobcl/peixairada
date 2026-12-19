@@ -28,6 +28,7 @@ function keepTabs() {
     changes: [...changesOpen],
     timeline: [...timelineOpen],
     agents: [...agentTabs],
+    xtabs: [...xTabs],
     narrow: [...tvNarrow],
     prs: [...changes.pr],
     blanks: [...blanks],
@@ -68,6 +69,7 @@ try {
       [tvNarrow, kept.narrow],
       [reviews, kept.reviews],
       [agentTabs, kept.agents],
+      [xTabs, kept.xtabs],
     ]) {
       for (const [key, value] of entries || []) map.set(key, value);
     }

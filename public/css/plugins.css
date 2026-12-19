@@ -88,3 +88,17 @@ main.xmain > #xmain {
     0 0 0 1px var(--sheet-edge, var(--line)),
     var(--sheet-shade, none);
 }
+/* a plugin's tab (2026-12-19, plugins.js): its box in a pane's body, stacked there as the agent's tab is (.gbody > *);
+     the plugin draws what is in it */
+.xtab {
+  min-width: 0;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  background: var(--panel);
+}
+.xtab .xnone {
+  margin: 18px;
+  color: var(--muted);
+  font-size: var(--fs-sm);
+}

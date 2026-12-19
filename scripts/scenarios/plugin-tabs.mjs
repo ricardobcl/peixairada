@@ -1,0 +1,113 @@
+// A plugin's tab in a chat (2026-12-19, plugins.js): a made-up plugin's kind listed in the header's ＋ after the board's
+// own; picked, a tab beside the chat — `x:<plugin>:<kind>`, its name and glyph on the strip — whose box the plugin
+// mounts once, told whose chat it is, when it shows and hides and its size; kept over a reload; its × closes it, and
+// the plugin is told. A kind that says not for a chat is not listed there.
+import { mkdirSync, realpathSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { tmpDir } from '../../lib/testserver.mjs';
+import { makeFixture } from '../fixture.mjs';
+
+const box = realpathSync(tmpDir('peix-pltab-'));
+const work = join(box, 'acme');
+const dir = join(box, 'plugins', 'screen');
+const config = join(box, 'config.json');
+
+mkdirSync(work);
+mkdirSync(dir, { recursive: true });
+writeFileSync(join(dir, 'plugin.json'), JSON.stringify({ name: 'screen', api: 3, page: 'page.js' }));
+
+writeFileSync(
+  join(dir, 'page.js'),
+  `(() => {
+  const said = window.acmeScreen = { mounts: 0, shows: 0, hides: 0, closes: 0, size: null, chat: null };
+  window.peix.ext.register('screen', {
+    tabs: [
+      {
+        kind: 'screen',
+        title: 'Screen',
+        icon: '<rect x="4.5" y="1.5" width="7" height="13" rx="1.8"/>',
+        mount: (box, tab) => {
+          said.mounts++;
+          said.chat = tab.chat;
+          box.innerHTML = '<div class="acme-screen">a live screen</div>';
+          return {
+            show: () => said.shows++,
+            hide: () => said.hides++,
+            resize: size => { said.size = size; },
+            close: () => said.closes++,
+          };
+        },
+      },
+      { kind: 'never', title: 'Never here', plus: () => false, mount: () => ({}) },
+    ],
+  });
+})();\n`,
+);
+
+writeFileSync(config, JSON.stringify({ roots: [{ dir: box, org: 'acme' }], plugins: [join(box, 'plugins')] }));
+
+const fixture = makeFixture(join(box, 'claude'), [
+  { cwd: work, title: 'A chat', prompt: 'hi', reply: 'Hi.', branch: 'main' },
+]);
+
+export const meta = { server: true, fixture: fixture.dir, env: { CONFIG_FILE: config } };
+
+export default async function (ctx) {
+  const out = {};
+  const [chat] = fixture.chats;
+
+  await ctx.openChat(chat.id);
+  await ctx.evaluate(`document.querySelector('#plusBtn').click()`);
+  await ctx.waitFor(`document.querySelector('#ctxm[open] button')`, { what: '＋’s list' });
+  out.plus = await ctx.evaluate(`[...document.querySelectorAll('#ctxm button')].map(row => row.textContent.trim())`);
+
+  ctx.assert.ok(
+    out.plus.some(text => text.startsWith('Screen')),
+    'listed',
+  );
+
+  ctx.assert.ok(!out.plus.some(text => text.startsWith('Never here')), 'not for this chat');
+
+  await ctx.evaluate(
+    `[...document.querySelectorAll('#ctxm button')].find(row => row.textContent.trim().startsWith('Screen')).click()`,
+  );
+
+  await ctx.waitFor(`document.querySelector('.xtab:not([hidden]) .acme-screen')`, { what: 'its box' });
+  await ctx.waitFor(`window.acmeScreen.size`, { what: 'its size told' });
+  await ctx.settle();
+  await ctx.shot('tab');
+
+  out.tab = await ctx.evaluate(`({
+    strip: [...document.querySelectorAll('.ptab[data-tab]')].map(tab => tab.dataset.tab),
+    label: document.querySelector('.ptab[data-tab="x:screen:screen"]').textContent.trim(),
+    half: document.querySelector('.xtab').parentElement.id,
+    said: { ...window.acmeScreen, size: !!window.acmeScreen.size },
+  })`);
+
+  ctx.assert.deepEqual(out.tab.strip, ['chat', 'x:screen:screen']);
+  ctx.assert.equal(out.tab.label, 'Screen');
+  ctx.assert.equal(out.tab.half, 'gbodyB', 'beside the chat');
+
+  ctx.assert.deepEqual(out.tab.said, {
+    mounts: 1,
+    shows: 1,
+    hides: 0,
+    closes: 0,
+    size: true,
+    chat: { id: chat.id, cwd: work, branch: 'main', title: 'A chat' },
+  });
+
+  // kept over a reload, mounted again there
+  await ctx.reload();
+  await ctx.openChat(chat.id);
+  await ctx.waitFor(`document.querySelector('.ptab[data-tab="x:screen:screen"]')`, { what: 'the tab, after a reload' });
+  await ctx.evaluate(`document.querySelector('.ptab[data-tab="x:screen:screen"]').click()`);
+  await ctx.waitFor(`document.querySelector('.xtab:not([hidden]) .acme-screen')`, { what: 'its box, again' });
+
+  // its × closes it, and says so
+  await ctx.evaluate(`document.querySelector('.ptab[data-tab="x:screen:screen"] .x').click()`);
+  await ctx.waitFor(`!document.querySelector('.ptab[data-tab="x:screen:screen"]')`, { what: 'closed' });
+  out.closed = await ctx.evaluate(`[window.acmeScreen.closes, document.querySelectorAll('.xtab').length]`);
+  ctx.assert.deepEqual(out.closed, [1, 0]);
+  return out;
+}

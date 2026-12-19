@@ -1022,6 +1022,12 @@ function closeTab(session, key) {
 
     if (remaining.length) agentTabs.set(session.id, remaining);
     else agentTabs.delete(session.id);
+  } else if (kindOf(key)) {
+    const remaining = (xTabs.get(session.id) || []).filter(other => other !== key);
+
+    if (remaining.length) xTabs.set(session.id, remaining);
+    else xTabs.delete(session.id);
+    kindOf(key).close(session, key);
   } else if (isPageTab(key)) {
     state.paneGh.set(
       session.id,

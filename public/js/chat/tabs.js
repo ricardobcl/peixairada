@@ -162,12 +162,32 @@ const isBlankTab = key => /^new:/.test(key || '');
 const blankOf = (session, key) =>
   ((session && blanks.get(session.id)) || []).find(blank => `new:${blank.n}` === key) || null;
 
+// A part's tabs (2026-12-19, TAB_KINDS: a plugin's, `x:<plugin>:<kind>[:<arg>]`): which a chat has, by key, in the
+// order opened, kept as the other tabs are (keepTabs, carryChat, the snapshot's prune); what each is, its kind's.
+const xTabs = new Map(); // chat id → [key]
+
+/** A part's tab, opened on the chat, or put on show where it is. */
+function openXTab(session, key) {
+  if (!kindOf(key)) return;
+  if (state.current !== session.id) openSession(session.id);
+  const list = xTabs.get(session.id) || [];
+
+  if (list.includes(key)) setTab(session, key);
+  else {
+    xTabs.set(session.id, [...list, key]);
+    openNewTab(session, key);
+  }
+
+  syncTerm(session);
+}
+
 const tabKeys = session => [
   'chat',
   ...shellsOf(session).map(term => `shell:${term.id}`),
   ...(session && changesOpen.has(session.id) ? ['changes'] : []),
   ...(session && timelineOpen.has(session.id) ? ['timeline'] : []),
   ...(session ? (agentTabs.get(session.id) || []).map(agent => `agent:${agent.id}`) : []),
+  ...(session ? xTabs.get(session.id) || [] : []),
   ...paneKeys(session),
   ...((session && blanks.get(session.id)) || []).map(blank => `new:${blank.n}`),
 ];
@@ -584,6 +604,7 @@ function syncTerm(session) {
   placeChanges(session, place);
   placeTimeline(session, place);
   placeAgent(session, place);
+  for (const spec of TAB_KINDS) spec.place(session, place);
   renderTabs(session, place);
   placeBlanks(session, place);
   postPane(session, place);
@@ -780,25 +801,33 @@ function renderTabs(session, place = placeOf(session)) {
                         'Close this tab — the agent carries on',
                         ICON.lock,
                       )
-                    : isPageTab(key)
-                      ? tab(
-                          key,
-                          paneLabel(paneUrl(key)),
-                          GH_PR.test(paneUrl(key)) ? `${paneUrl(key)} · ⌥⌘G` : paneUrl(key),
-                          'Close this page',
-                          GH_PR.test(paneUrl(key)) ? ICON.pr : ICON.globe,
-                        )
-                      : isBlankTab(key)
-                        ? tab(key, 'New tab', 'A new tab, nothing on it yet · ⌘T', 'Close this tab', ICON.globe)
-                        : ideLabel(key)
-                          ? tab(
-                              key,
-                              ideLabel(key),
-                              `${ideName(pageUrl(key))} — a worktree — in VS Code Web`,
-                              'Close the editor',
-                              ICON.vscode,
-                            )
-                          : tab(key, 'VS Code', `${session.cwd} in VS Code Web · ⌥⌘E`, 'Close the editor', ICON.vscode),
+                    : kindOf(key)
+                      ? (said => tab(key, said.t, said.tip, said.close, said.icon))(kindOf(key).label(session, key))
+                      : isPageTab(key)
+                        ? tab(
+                            key,
+                            paneLabel(paneUrl(key)),
+                            GH_PR.test(paneUrl(key)) ? `${paneUrl(key)} · ⌥⌘G` : paneUrl(key),
+                            'Close this page',
+                            GH_PR.test(paneUrl(key)) ? ICON.pr : ICON.globe,
+                          )
+                        : isBlankTab(key)
+                          ? tab(key, 'New tab', 'A new tab, nothing on it yet · ⌘T', 'Close this tab', ICON.globe)
+                          : ideLabel(key)
+                            ? tab(
+                                key,
+                                ideLabel(key),
+                                `${ideName(pageUrl(key))} — a worktree — in VS Code Web`,
+                                'Close the editor',
+                                ICON.vscode,
+                              )
+                            : tab(
+                                key,
+                                'VS Code',
+                                `${session.cwd} in VS Code Web · ⌥⌘E`,
+                                'Close the editor',
+                                ICON.vscode,
+                              ),
       ),
       goneAt !== group ? null : goneAt === gone.g ? Math.min(gone.i, keys.length) : keys.length, // its own strip: where it stood
       goneAt === group ? goneHtml(gone) : '',

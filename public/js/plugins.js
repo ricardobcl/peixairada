@@ -10,7 +10,7 @@
 // chat(id), chats(), current(), relink() — the transcript drawn again, its links as they are now —, config(), esc.
 // The plugins' scripts run after this page's, each its own block (server/plugins.mjs); a hook that throws is the
 // plugin's, said in the console, and the menu, the transcript or the pane goes on without it.
-const exts = new Map(); // name → {hooks, links, on: Map(event → [fn])}
+const exts = new Map(); // name → {hooks, links, on: Map(event → [fn]), handle, kinds: Map(kind → its tab kind)}
 const EXT_NAME = /^[a-z][a-z0-9-]{0,31}$/;
 const EXT_API = 3; // the server's PLUGIN_API
 const extSlip = (name, what, error) => console.error(`[peixairada] the ${name} plugin — ${what}:`, error);
@@ -175,7 +175,7 @@ function extRegister(name, hooks = {}) {
       re: link.re.flags.includes('g') ? link.re : new RegExp(link.re.source, `${link.re.flags}g`),
     }));
 
-  const ext = { hooks, links, on: new Map(), handle: null };
+  const ext = { hooks, links, on: new Map(), handle: null, kinds: extKinds(hooks) };
 
   exts.set(name, ext);
 
@@ -215,6 +215,17 @@ function extRegister(name, hooks = {}) {
     /** One of its places opened, or the open one shut. */
     openPlace: id => PLACES.find(spec => spec.id === `x:${name}:${id}`)?.open(),
     closePlace: () => xp.on?.startsWith(`x:${name}:`) && placeShut(),
+    /** One of its tab kinds opened on a chat (its argument, when the kind takes one), or put on show. */
+    openTab: (id, kind, arg = null) => {
+      const session = state.sessions.get(id);
+
+      if (session && ext.kinds.has(kind)) openXTab(session, xKey(name, kind, arg));
+    },
+    /** An address of its own server's, under /x/<name>/, with the board's key: for a picture, a stream, a fetch. */
+    url: (sub = '/') => keyed(`/x/${name}${String(sub).startsWith('/') ? sub : `/${sub}`}`),
+    /** …the same for a WebSocket. */
+    wsUrl: (sub = '/') =>
+      keyed(`${location.origin.replace(/^http/, 'ws')}/x/${name}${String(sub).startsWith('/') ? sub : `/${sub}`}`),
   });
 
   extPlaces(name, ext);
@@ -366,6 +377,163 @@ function extPlaces(name, ext) {
   railBuild();
   drawSides();
 }
+
+// ---- a plugin's tabs in a chat (2026-12-19) -------------------------------------------------------------------------
+// `tabs: [{kind, title, icon, label?(chat, arg), plus?(chat), mount(box, tab) → {show?, hide?, resize?, close?}}]`: a
+// tab of the chat's as its zsh tabs are — its key `x:<plugin>:<kind>[:<arg>]`, kept over a reload, moved between panes,
+// closed by its × —, listed in ＋ (unless `plus` says not for that chat) and opened by the handle's openTab. Its box is
+// the plugin's to draw: mounted once, the first time it shows, with `tab` = {key, arg, chat: {id, cwd, branch, title},
+// handle}; told when it shows, hides, changes size ({width, height}) and closes. Each chat's tab its own box.
+const EXT_KIND = /^[a-z][a-z0-9-]{0,31}$/;
+const xKey = (name, kind, arg) => `x:${name}:${kind}${arg == null || arg === '' ? '' : `:${arg}`}`;
+
+/** A key's parts: its plugin, its kind and its argument. */
+function xParts(key) {
+  const [, name, kind, ...rest] = String(key).split(':');
+
+  return { name, kind, arg: rest.length ? rest.join(':') : null };
+}
+
+function extKinds(hooks) {
+  const kinds = new Map();
+
+  for (const given of Array.isArray(hooks.tabs) ? hooks.tabs : []) {
+    if (EXT_KIND.test(String(given?.kind)) && typeof given.mount === 'function') kinds.set(given.kind, given);
+  }
+
+  return kinds;
+}
+
+const xBoxes = new Map(); // `<chat id> <key>` → {box, life, shown, size, ro}
+
+const xChatOf = session => ({
+  id: session.id,
+  cwd: session.cwd || null,
+  branch: session.gitBranch || null,
+  title: session.title || '',
+});
+
+/** A box's own call into its plugin's lifecycle: its throw said, the tab going on. */
+function xLife(name, entry, what, ...args) {
+  if (typeof entry.life?.[what] === 'function') extCall(name, `tab ${what}`, () => entry.life[what](...args));
+}
+
+/** The tab's box, mounted the first time it is wanted. */
+function xBox(session, key) {
+  const id = `${session.id} ${key}`;
+
+  if (xBoxes.has(id)) return xBoxes.get(id);
+  const { name, kind, arg } = xParts(key);
+  const ext = exts.get(name);
+  const given = ext?.kinds.get(kind);
+  const box = Object.assign(document.createElement('div'), { className: 'xtab', hidden: true });
+
+  box.dataset.tab = key;
+  const entry = { box, life: null, shown: false, size: '', ro: null };
+
+  xBoxes.set(id, entry);
+
+  if (!given) {
+    box.innerHTML = `<p class="xnone">${esc(`The ${name} plugin is not on the board — Settings › Plugins`)}</p>`;
+    return entry;
+  }
+
+  entry.life = extCall(name, `${kind}: mount`, () =>
+    given.mount(box, Object.freeze({ key, arg, chat: xChatOf(session), handle: ext.handle })),
+  );
+
+  entry.ro = new ResizeObserver(() => {
+    if (!entry.shown) return;
+    const size = { width: box.clientWidth, height: box.clientHeight };
+
+    if (`${size.width}x${size.height}` === entry.size) return;
+    entry.size = `${size.width}x${size.height}`;
+    xLife(name, entry, 'resize', size);
+  });
+
+  entry.ro.observe(box);
+  return entry;
+}
+
+function xDrop(id) {
+  const entry = xBoxes.get(id);
+
+  if (!entry) return;
+  xBoxes.delete(id);
+  entry.ro?.disconnect();
+  xLife(xParts(id.slice(id.indexOf(' ') + 1)).name, entry, 'close');
+  entry.box.remove();
+}
+
+tabKind({
+  prefix: 'x:',
+  label: (session, key) => {
+    const { name, kind, arg } = xParts(key);
+    const given = exts.get(name)?.kinds.get(kind);
+    const title = given ? String(given.title || kind) : kind;
+
+    const said =
+      given && typeof given.label === 'function'
+        ? extCall(name, `${kind}: label`, () => given.label(xChatOf(session), arg))
+        : null;
+
+    return {
+      t: String(said || title),
+      tip: given
+        ? `${title}${arg ? ` · ${arg}` : ''} — the ${name} plugin’s`
+        : `The ${name} plugin is not on the board`,
+      close: 'Close this tab',
+      icon: `<svg class="ic st" viewBox="0 0 16 16" aria-hidden="true">${extIcon(given?.icon)}</svg>`,
+    };
+  },
+  // each half showing one of them gets its box, moved there; the rest hide — those of no chat's tabs now are let go
+  place: (session, place) => {
+    const want = new Set([...xTabs].flatMap(([id, keys]) => keys.map(key => `${id} ${key}`)));
+
+    for (const id of [...xBoxes.keys()]) if (!want.has(id)) xDrop(id);
+    const showing = new Map();
+
+    place.forEach((key, half) => {
+      if (session && key && kindOf(key) && GEL[half]) showing.set(`${session.id} ${key}`, half);
+    });
+
+    for (const [id, half] of showing) {
+      const entry = xBox(session, id.slice(id.indexOf(' ') + 1));
+      const host = $(GEL[half].body);
+
+      if (entry.box.parentElement !== host) host.insertBefore(entry.box, host.firstChild);
+      entry.box.hidden = false;
+
+      if (!entry.shown) {
+        entry.shown = true;
+        entry.size = '';
+        xLife(xParts(id.slice(id.indexOf(' ') + 1)).name, entry, 'show');
+      }
+    }
+
+    for (const [id, entry] of xBoxes) {
+      if (showing.has(id) || !entry.shown) continue;
+      entry.shown = false;
+      entry.box.hidden = true;
+      xLife(xParts(id.slice(id.indexOf(' ') + 1)).name, entry, 'hide');
+    }
+  },
+  close: (session, key) => xDrop(`${session.id} ${key}`),
+  plus: session =>
+    [...exts].flatMap(([name, ext]) =>
+      [...ext.kinds.values()]
+        .filter(
+          given =>
+            typeof given.plus !== 'function' ||
+            extCall(name, `${given.kind}: plus`, () => given.plus(xChatOf(session)), false),
+        )
+        .map(given => ({
+          t: String(given.title || given.kind),
+          ic: `<svg class="ic st" viewBox="0 0 16 16" aria-hidden="true">${extIcon(given.icon)}</svg>`,
+          fn: () => openXTab(session, xKey(name, given.kind, null)),
+        })),
+    ),
+});
 
 // a main place gives the chat's column back when a chat opens, as Skills does
 hear('chat:opened', () => {

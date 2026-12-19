@@ -89,6 +89,19 @@ function fill(name, ...args) {
   });
 }
 
+// The tab kinds a part outside the core adds to a chat (2026-12-19, a plugin's: plugins.js), each by its keys' prefix.
+// Which of them a chat has is the core's, kept as its other tabs are (xTabs, tabs.js); what one is, the kind's:
+//   {prefix, label(chat, key) → {t, tip, icon, close}, place(chat, place) (after every syncTerm), close(chat, key),
+//    plus(chat) → ＋'s rows, {t, ic, fn}}
+const TAB_KINDS = [];
+
+function tabKind(spec) {
+  TAB_KINDS.push(spec);
+}
+
+/** The kind a tab's key is of, when a part added it. */
+const kindOf = key => (key ? TAB_KINDS.find(spec => key.startsWith(spec.prefix)) : null) || null;
+
 // The places (2026-12-19): what has the list's column (`list`: PRs, Space) or the list's and the chat's (`main`:
 // Skills, Loops) in turn — and a plugin's. Each registers as its part loads; opening one shuts whichever else is open
 // (placeShut, from its own open), so no place names another; the rail draws a button for each with a `rail` (rail.js).
