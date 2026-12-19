@@ -9,6 +9,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { appendFileSync, chmodSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
+import { connect } from 'node:net';
 import { join } from 'node:path';
 import { chatLines, makeFixture } from '../scripts/fixture.mjs';
 import { alive, sleep, startTestServer, tmpDir, waitFor } from '../lib/testserver.mjs';
@@ -334,6 +335,82 @@ test('plugins: none named, none loaded and nothing in the page', { timeout: 30_0
     assert.ok(!html.includes('<style data-plugin='));
     assert.ok(!html.includes('plugin’s page'));
     assert.ok(!html.includes('<meta name="peix-plugins"'));
+  } finally {
+    await srv.stop();
+  }
+});
+
+test('plugins: its own socket, a stream and an upgrade passed through, keyed', { timeout: 30_000 }, async () => {
+  const plugs = realpathSync(tmpDir('peix-plugs-'));
+
+  plugin(
+    join(plugs, 'own'),
+    { name: 'own', api: 3, server: 'server.mjs' },
+    {
+      'server.mjs': `import { createServer } from 'node:http';
+export const start = ctx => new Promise(up => {
+  const server = createServer((req, res) => {
+    if (req.url.startsWith('/stream')) {
+      res.writeHead(200, { 'content-type': 'text/plain', 'set-cookie': 'a=b' });
+      res.write('one ');
+      setTimeout(() => res.end('two ' + JSON.stringify([req.url, req.headers['x-peix-key'] ?? null, req.headers.cookie ?? null])), 200);
+      return;
+    }
+    res.writeHead(404).end();
+  });
+  server.on('upgrade', (req, socket) => {
+    socket.write('HTTP/1.1 101 Switching Protocols\\r\\nUpgrade: echo\\r\\nConnection: Upgrade\\r\\n\\r\\n');
+    socket.write(req.url + '|');
+    socket.on('data', data => socket.write(data));
+  });
+  server.listen(ctx.socketPath, up);
+});\n`,
+    },
+  );
+
+  const dir = tmpDir('peix-');
+
+  writeFileSync(join(dir, 'config.json'), JSON.stringify({ plugins: [plugs] }));
+  const srv = await startTestServer({ dir });
+
+  try {
+    const res = await fetch(`${srv.url}x/own/stream?n=1&key=${srv.key}`, { headers: { cookie: 'mine=1' } });
+
+    assert.equal(res.status, 200);
+    assert.equal(res.headers.get('set-cookie'), null, 'no cookie of its own comes back');
+
+    assert.equal(
+      await res.text(),
+      'one two ["/stream?n=1",null,null]',
+      'streamed, its query without the key, nothing of the board’s',
+    );
+
+    assert.equal((await fetch(`${srv.url}x/own/stream`)).status, 401, 'no key, no answer');
+    assert.equal((await srv.api('x/nobody/stream')).status, 404);
+
+    // an upgrade: piped both ways, keyed
+    const said = await new Promise((done, fail) => {
+      const port = Number(new URL(srv.url).port);
+      const sock = connect(port, '127.0.0.1');
+      let got = '';
+
+      sock.on('error', fail);
+
+      sock.on('data', data => {
+        got += data;
+        if (got.includes('ping')) {
+          sock.destroy();
+          done(got);
+        } else if (got.includes('|')) sock.write('ping');
+      });
+
+      sock.write(
+        `GET /x/own/live?key=${srv.key} HTTP/1.1\r\nHost: 127.0.0.1:${port}\r\nConnection: Upgrade\r\nUpgrade: echo\r\n\r\n`,
+      );
+    });
+
+    assert.match(said, /^HTTP\/1\.1 101 Switching Protocols/);
+    assert.match(said, /\/live\|ping$/);
   } finally {
     await srv.stop();
   }

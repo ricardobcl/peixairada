@@ -11,6 +11,7 @@ import {
   setEntry,
   updateEntry,
 } from '../plugin-sources.mjs';
+import { SOCKET_PATH, socketRoute } from '../plugin-socket.mjs';
 import { pluginRoute, pluginState, restartPlugin } from '../plugins.mjs';
 import { expandHome } from '../setup.mjs';
 
@@ -64,6 +65,9 @@ export async function pluginRoutes(req, res, url, path) {
     return NEXT;
   }
 
+  const own = SOCKET_PATH.exec(path); // its own socket's, streamed
+
+  if (own) return socketRoute(own[1], own[2] || '/', req, res, url);
   const match = PLUGIN_PATH.exec(path);
 
   if (!match) return NEXT;

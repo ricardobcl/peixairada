@@ -1,5 +1,5 @@
 // HTTP: the server, who may ask and with what key, and the routes (server/routes/), tried in order; a WebSocket's
-// upgrade to a drawer.
+// upgrade to a drawer, or to a plugin's own socket.
 import { createServer } from 'node:http';
 import { readRaw } from './attach.mjs';
 import { KEY_OPEN, keyWant } from './key.mjs';
@@ -12,6 +12,7 @@ import { changeRoutes } from './routes/git.mjs';
 import { keyRoutes } from './routes/key.mjs';
 import { machineRoutes, usageRoute } from './routes/machine.mjs';
 import { pageRoute, vendorRoute } from './routes/page.mjs';
+import { socketUpgrade } from './plugin-socket.mjs';
 import { pluginRoutes } from './routes/plugins.mjs';
 import { setupRoutes } from './routes/setup.mjs';
 import { loopRoutes } from './routes/loops.mjs';
@@ -110,7 +111,7 @@ server.on('upgrade', (req, socket, head) => {
   socket.on('error', () => socket.destroy());
 
   booted.promise
-    .then(() => attachTermSocket(req, socket, head))
+    .then(() => (/^\/x\//.test(req.url || '') ? socketUpgrade(req, socket, head) : attachTermSocket(req, socket, head))) // a plugin's own (2026-12-19)
     .catch(error => {
       console.error('[peixairada] upgrade:', error);
       socket.destroy();

@@ -15,7 +15,7 @@
 // Plugins), said there and in the log, and the board goes on without it.
 import { fork } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { readdirSync, readFileSync, statSync, watch } from 'node:fs';
+import { readdirSync, readFileSync, rmSync, statSync, watch } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { createInterface } from 'node:readline';
 import { readPage } from '../lib/page.mjs';
@@ -23,6 +23,7 @@ import { ROOT, STATE_FILE } from './env.mjs';
 import { findBin } from './bins.mjs';
 import { json, jsonBody } from './http.mjs';
 import { summary } from './sessions.mjs';
+import { privateDir } from './key.mjs';
 import { boardConfig, expandHome, setup, tildePath } from './setup.mjs';
 import { broadcast, schedulePush } from './sse.mjs';
 import { sessions } from './state.mjs';
@@ -44,6 +45,7 @@ const WORDS_LONG = 1 << 18;
 const KEPT_WORDS = 120; // a chat's last words, kept for a plugin started after them: so many…
 const KEPT_LONG = 1 << 16; // …or so long
 const SLIPS_SAID = 3; // a page part's errors logged, per plugin and kind; the rest only counted
+const SOCKS_DIR = join(dirname(STATE_FILE), 'xs'); // each plugin's own socket, short: macOS caps a socket's path at 104 bytes
 
 export const plugins = []; // in the order the setup names them
 let booted = false;
@@ -210,6 +212,7 @@ const plainPlugin = (dir, entry) => ({
   setup: null, // its settings and the roots, as last told
   missed: 0,
   why: null,
+  socket: null, // where its server part may serve its own HTTP (server/plugin-socket.mjs)
 });
 
 /** The plugins the setup names, as they should run: each on entry's folders, by folder and commit. */
@@ -263,6 +266,8 @@ function stopPlugin(plugin, why = 'turned off') {
 
   plugin.said.clear();
   for (const id of chats) if (sessions.has(id)) schedulePush(sessions.get(id));
+  if (plugin.socket) rmSync(plugin.socket, { force: true });
+  plugin.socket = null;
   if (!child) return;
 
   if (child.connected) {
@@ -476,6 +481,7 @@ function startHost(plugin) {
     });
 
     plugin.setup = JSON.stringify(setupFor(plugin));
+    plugin.socket = socketFor(plugin);
 
     tell(plugin, {
       t: 'init',
@@ -483,9 +489,20 @@ function startHost(plugin) {
       file: plugin.server,
       api: PLUGIN_API,
       stateFile: join(dirname(STATE_FILE), 'plugins', `${plugin.name}.json`),
+      socket: plugin.socket,
       setup: setupFor(plugin),
     });
   });
+}
+
+/** Its own socket's path, the one before gone — null where the state folder's path is too long for one. */
+function socketFor(plugin) {
+  const path = join(SOCKS_DIR, `${plugin.name}.sock`);
+
+  if (Buffer.byteLength(path) > 103) return null;
+  privateDir(SOCKS_DIR);
+  rmSync(path, { force: true });
+  return path;
 }
 
 /** A plugin whose process ended after its start: off till it is started again, and nothing of it left standing. */
