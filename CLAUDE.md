@@ -4,63 +4,58 @@ One board for every Claude Code chat on this Mac. It reads what Claude Code alre
 private API.
 
 **Three documents, three jobs.** [README.md](README.md) and [docs/GUIDE.md](docs/GUIDE.md) are for the user. This file
-holds the invariants: what a session must know to change the code without breaking it. Each bullet gives the rule, the
-names to grep for and the test that holds it (after →), no history, no dates, no who asked.
-[docs/DECISIONS.md](docs/DECISIONS.md) holds only open items, things decided against (with the reason) and standing
-product decisions, one bullet each, under 40 000 characters. **The why of a change goes in its commit body**;
-`git log -S <name>` finds it. The app's shell has its own: [mac/CLAUDE.md](mac/CLAUDE.md).
+holds the invariants: what a session must know to change the code without breaking it. Each bullet is the rule, the
+names to grep for and the test that holds it (after →): no history, no dates, nothing a head comment or a test already
+says. [docs/DECISIONS.md](docs/DECISIONS.md) holds open items, things decided against and standing product decisions.
+**The why of a change goes in its commit body** (`git log -S <name>`). The app's shell has its own:
+[mac/CLAUDE.md](mac/CLAUDE.md).
 
-**Keep this file near 40 000 characters**; `npm run check` fails it over 45 000. When a bullet grows, cut it back to
-its rule. Don't repeat what a file's head comment or a test already says.
+**Keep this file near 32 000 characters**; `npm run check` fails it over 36 000. A bullet that grows is cut back to
+its rule, a feature's description goes to its file's head.
 
 ## Repo rules
 
-* **No real names.** Nothing names the real org, its repos or the people on its PRs. Use `acme` and other stand-ins
-  in the code, the tests and the docs. Commits carry GitHub's noreply address (this repo's `user.email`).
+* **No real names.** Nothing names the real org, its repos or the people on its PRs: use `acme` and other stand-ins.
+  Commits carry GitHub's noreply address (this repo's `user.email`).
 * **A commit message is a subject line, a blank line, then the body**, never one long line. The body says why.
 * **A code comment never quotes a person.**
 * **Run `npm run format` before a commit** (Prettier, then ESLint's fixes). `npm run check` fails what is left.
-* **Plain JS, type-checked** (`tsconfig.json`: checkJs, strict off). Types are JSDoc. The page's script is checked
-  whole, as served (`scripts/typecheck-page.mjs`); `public/page.d.ts` declares the vendored globals. No
-  `@ts-ignore`; `@ts-expect-error` only with its reason.
-* **No empty catch** (ESLint `no-empty`). Handle the error, or say in a comment why letting it go is safe.
-* **No one-letter names** (`_` and `$` aside). Here `s` is a session, `t` a terminal, `g` a half and `e`
-  an event or error.
-* **Parallel work goes in a worktree** (`scripts/worktree.sh`). `new <name>` makes `.claude/worktrees/<name>` on a new
-  branch from the local main, with no node_modules (Node finds the checkout's). Land it on main by fast-forward, else
-  cherry-pick, then `done <name>`: it removes only a finished one, as the script's head says, and so does `prune`.
-  → `worktree-script.test.mjs`
+* **Plain JS, type-checked** (checkJs, strict off; types are JSDoc). The page's script is checked whole, as served
+  (`scripts/typecheck-page.mjs`; `public/page.d.ts` declares the vendored globals). No `@ts-ignore`;
+  `@ts-expect-error` only with its reason.
+* **No empty catch.** Handle the error, or say in a comment why letting it go is safe.
+* **No one-letter names** (`_` and `$` aside). Below, `s` is a session, `g` a half and `e` an event or error.
+* **Parallel work goes in a worktree** (`scripts/worktree.sh new <name>`; its head says the rest). Land it on main by
+  fast-forward, else cherry-pick, then `done <name>`. → `worktree-script.test.mjs`
 
 ## Run, build, check
 
 ```sh
 make install | update  # npm ci, the login agent, the app; update pulls and rebuilds
-scripts/launchd.sh restart [--after N]  # after a server change; drawers survive (holders); wait N s first
-scripts/worktree.sh new <name> | list | done <name>... | prune  # parallel work beside other sessions
+scripts/launchd.sh restart [--after N]  # after a server change; drawers survive; wait N s first
+scripts/worktree.sh new <name> | list | done <name>... | prune
 mac/build.sh install  # the app into /Applications, after Swift changes
 npm start  # http://127.0.0.1:7331, by hand
 npm test  # node:test over test/, drawers end to end too (≈80 s)
 npm run check  # static: lint, types, the page, test rules, swiftc, doc budgets
-npm run typecheck  # the types alone
 npm run verify -- "<js>"  # one expression on the live board in headless Chrome
 npm run webkit -- "<body>"  # the same in WebKit; --shot is the compositor's frame
 npm run shell  # the real shell, checked by its window's pixels (≈20 s)
 npm run perf  # the board's cost in WebKit, and the animation rules (≈40 s)
 npm run scenario -- scripts/scenarios/<name>.mjs  # a multi-step browser check on its own server
-npm run scenarios  # all, with a verdict (minutes); `-- drawer` narrows; `--shard i/n`; `-j N`, no gate
-node scripts/team-probe.mjs [min]  # a teammate's kind wrong in Space, read-only
+npm run scenarios  # all (minutes); `-- drawer` narrows; `--shard i/n`; `-j N`
 ```
 
-* **The server is a launchd agent run from the repo. The app adopts whatever answers on 7331.** Quitting or
-  rebuilding the app touches no chat. A page change is live on reload (the agent serves the working tree's
-  `public/`). A change to `server/` or `lib/` needs `restart`. The app's bundled server is only a fallback.
-* **Node ≥ 22.13** (global WebSocket, `node:sqlite`); `npm install` first. Every dependency version is exact.
-  `public/vendor/` is a byte-for-byte copy of files in `node_modules` (`check.sh` compares). Rebuild the app after
-  `npm install` or a Node switch, since it bundles both.
+* **The server is a launchd agent run from the repo; the app adopts whatever answers on 7331.** A page change is live
+  on reload (the agent serves the working tree's `public/`); a change to `server/` or `lib/` needs `restart`.
+  Quitting or rebuilding the app touches no chat.
+* **Node ≥ 22.13** (global WebSocket, `node:sqlite`). Every dependency version is exact. `public/vendor/` is a
+  byte-for-byte copy of files in `node_modules` (`check.sh` compares). Rebuild the app after `npm install` or a Node
+  switch: it bundles both.
 * **CI runs the full suites after a push** (`ci.yml`), so a run here stays targeted.
 * **A session running in a drawer** finishes its work, notes and recap first, and runs `restart --after 20` last.
-  `scripts/board.sh /api/terminals` lists the drawers. `launchd.sh` and `build.sh` detach themselves when run
-  from a drawer (`PEIXAIRADA_DRAWER`).
+  `launchd.sh` and `build.sh` detach themselves from a drawer (`PEIXAIRADA_DRAWER`). `scripts/board.sh /api/terminals`
+  lists the drawers.
 
 ## Layout
 
@@ -69,434 +64,327 @@ node scripts/team-probe.mjs [min]  # a teammate's kind wrong in Space, read-only
 | `server.mjs`, `server/` | Entry (run: boots; imported: the tests' parts) and the backend, one module per concern |
 | `lib/termhold.mjs` | The holder: one process per drawer, owning the PTY, the exact screen and a Unix socket |
 | `lib/disclaim.c` | Launcher that makes a drawer's claude its own responsible process; built by the server |
-| `lib/cdp.mjs`, `lib/testserver.mjs` | Harness: Chrome over CDP; a throwaway server (`waitFor`, `post`) |
+| `lib/cdp.mjs`, `lib/testserver.mjs` | Harness: Chrome over CDP; a throwaway server |
 | `public/index.html`, `lib/page.mjs` | The page's skeleton; `page.mjs` inlines each part as served |
 | `public/css/`, `public/js/` | The page by concern. The script is one IIFE across its parts, in order |
-| `public/vendor/` | marked, DOMPurify, highlight.js, xterm (+ fit, web-links, webgl), UMD builds |
+| `public/vendor/` | marked, DOMPurify, highlight.js, xterm and its addons, UMD builds |
 | `scripts/{verify,scenario,webkit,perf,shell}.mjs`, `scenarios/` | Chrome, WebKit, cost and real-shell checks |
-| `scripts/fixture.mjs`, `scripts/fakes/` | A `~/.claude` look-alike; fakes for every CLI and service (each head lists its knobs) |
+| `scripts/fixture.mjs`, `scripts/fakes/` | A `~/.claude` look-alike; a fake for every CLI and service (each head lists its knobs) |
 | `scripts/check.sh`, `check-*.mjs`, `lint-page.mjs` | Static checks |
 
 ## How it reads Claude Code
 
 | Signal | Source |
 |---|---|
-| Transcript | `~/.claude/projects/<cwd-slug>/<session-id>.jsonl`. `fs.watch(recursive)` starts before the boot scan; live chats are also stat'ed on the poll. Boot reads the last `TAIL_BYTES`, or back to a word (`headPrs` the first `HEAD_BYTES`). An opened chat is read whole (`readLines`) |
-| Alive | `~/.claude/sessions/<pid>.json`, `process.kill(pid, 0)`, and the pid's start time against `procStart` (`procAlive`). Watched and polled every 10 s: pids die silently |
-| Where it runs | `entrypoint` (`inVsCode()`). With several processes on one chat, the drawer's is `live`; the rest are `rivals`. A background session (`kind: bg`, `jobOf`) attaches by `claude attach <job>`, ends by `claude stop` |
-| Reply finished | `stop_reason` in `TURN_ENDS`, or the registry's `idle` after your last word (`statusOf`; `/compact` writes no assistant line). Not while a sub-agent works (`scanAgents()`, `AGENT_STALE_MS`) |
-| Waiting on you | **The registry's `status: "waiting"`** (`waitingOn()`). `dialog open` is not asking (`NOT_ASKING`). The transcript cannot tell (the question is written with its answer), so `s.ask` is only a fallback. The flip raises the `needs-input` alert (`loadRegistry`) |
-| Sub-agents | `.meta.json` and the agent transcript's first and last lines → `s.agentRows` (`noteAgents`). → `agent-rows.test.mjs`, `team.test.mjs` |
-| Background tasks | `Monitor`, `run_in_background`, `<task-notification>` → `s.tasks` (`pruneTasks`, `taskOverdue`). A completion delivered mid-turn never becomes a line, so `sweepTasks` runs one `lsof` per poll over the output files and does nothing when lsof fails. The registry's `shell` status means a task runs (`findTasks`). → `long-tasks.test.mjs`, `watch-lane.test.mjs` |
+| Transcript | `~/.claude/projects/<cwd-slug>/<session-id>.jsonl`: `fs.watch(recursive)` from before the boot scan, live chats also stat'ed on the poll. Boot reads the last `TAIL_BYTES` (`headPrs` the first `HEAD_BYTES`); an opened chat is read whole (`readLines`) |
+| Alive | `~/.claude/sessions/<pid>.json`, `process.kill(pid, 0)` and the pid's start time (`procAlive`). Polled every 10 s: pids die silently |
+| Where it runs | `entrypoint` (`inVsCode()`). With several processes on one chat, the drawer's is `live`, the rest `rivals`. A background session (`kind: bg`, `jobOf`) attaches by `claude attach <job>`, ends by `claude stop` |
+| Reply finished | `stop_reason` in `TURN_ENDS`, or the registry's `idle` after your last word (`statusOf`), never while a sub-agent works (`AGENT_STALE_MS`) |
+| Waiting on you | **The registry's `status: "waiting"`** (`waitingOn()`), not `dialog open` (`NOT_ASKING`); the transcript's `s.ask` is only a fallback. The flip raises `needs-input` |
+| Sub-agents | `.meta.json` and the agent transcript's first and last lines → `s.agentRows` (`noteAgents`). → `agent-rows.test.mjs` |
+| Background tasks | `Monitor`, `run_in_background`, `<task-notification>` → `s.tasks` (`pruneTasks`); a completion delivered mid-turn is found by `sweepTasks`' `lsof`. → `long-tasks.test.mjs` |
 | Chat copies | Files sharing a first user line uuid: the oldest is the chat, the others `branch` links (`tieCopies`). → `chat-copies.test.mjs` |
-| Chats talking | `origin.kind: "peer"` lines (`peerOf`). Never your word. → `peers.test.mjs` |
+| Chats talking | `origin.kind: "peer"` lines (`peerOf`), never your word. → `peers.test.mjs` |
 | Title | Board title › `custom-title` › its own PR, under three › `ai-title` › last prompt (`summary()`) |
-| PRs | `pr-link` lines, PR URLs and short refs like `widgets#12` (`refsIn`). Claude's listings don't count (`LIST_MIN`). A short ref shows only once GitHub finds the PR (`shownPr`). → `pr-refs.test.mjs` |
-| Jira tickets | `KEY-123`, browse links, `gitBranch` (`ticketsIn`). A bare key is asked about only when its project is the site's (`jiraProjects`) and shown once Jira answered (`shownTickets`). → `jira.test.mjs` |
-| Branch drift | `gitBranch` and each live checkout's HEAD (`sweepHeads`). A change the chat's own git commands don't explain (`ownMove`) waits `MOVE_SLACK_MS` before it shows (`settleDrift`). → `drift.test.mjs` |
-| Plan usage | `…/api/oauth/usage` with Claude Code's token, never sent to the page. Kept only per Settings › Usage, all off at first (`tracking`). A failure keeps the last numbers. Nothing is estimated. → `tracking.test.mjs`, `usage-ask.test.mjs` |
-| Skills | Where Claude Code reads them (`server/skills.mjs`: `projectRoots`, `synced/`, plugins', `commands/`); who wins a name (`shadowed`); a state is a `skillOverrides` key. Uses are a `Skill` call or a typed `/name`; a chat's `skill_listing` names Claude Code's own (`builtinsFrom`, `skills-usage.mjs`). → `skills.test.mjs` |
-| Agents | One reader (`server/agents/library.mjs`): folders walking up, yours, plugins', three deep; the nearest wins (`shadowed`). Runs are `Agent` calls, totals from the result, the notice or the agent's lines; `agent_listing_delta` names Claude Code's own (`agentUsage`). → `agents-library.test.mjs`, `agent-usage.test.mjs` |
-| Drawer chats | A holder runs `claude --resume <id>` or `claude` through `RUN_SHELL`. A Taskfile that launches claude is used only where Claude Code trusts the folder (`claudeTrusts`). claude is found under the PTY's pid (`linkTermToRegistry`), which also follows `/clear` and `/resume` to the new session id. → `clear-done.test.mjs` |
+| PRs | `pr-link` lines, PR URLs and short refs like `widgets#12` (`refsIn`), not Claude's listings (`LIST_MIN`); a short ref shows once GitHub finds it (`shownPr`). → `pr-refs.test.mjs` |
+| Jira tickets | `KEY-123`, browse links, `gitBranch` (`ticketsIn`); a bare key only in the site's projects, shown once Jira answers (`shownTickets`). → `jira.test.mjs` |
+| Branch drift | `gitBranch` against each live checkout's HEAD (`sweepHeads`); a move the chat's own git doesn't explain (`ownMove`) waits `MOVE_SLACK_MS`. → `drift.test.mjs` |
+| Plan usage | `…/api/oauth/usage` with Claude Code's token, never sent to the page; kept only per Settings › Usage, all off at first (`tracking`). Nothing is estimated. → `tracking.test.mjs` |
+| Skills, agents | Read where Claude Code reads them (`server/skills.mjs`, `server/agents/library.mjs`); who wins a name (`shadowed`). Uses are `Skill` and `Agent` calls or a typed `/name`. → `skills.test.mjs`, `agents-library.test.mjs` |
+| Drawer chats | A holder runs `claude --resume <id>` or `claude` through `RUN_SHELL` (a Taskfile's launcher only where Claude Code trusts the folder, `claudeTrusts`). claude is found under the PTY's pid (`linkTermToRegistry`), following `/clear` and `/resume`. → `clear-done.test.mjs` |
 
-**Nothing is ever written under `~/.claude`** but your own skills and agents, `skills/<name>/` and `agents/` (`writeWhy`). The fake claude refuses the real one too (by device and inode).
-`inClaudeDir` refuses a chat folder inside it. **Never opened:** `sessions/*.key`, `shell-snapshots/`,
-`history.jsonl`, team `inboxes/`. → `peer-keys.test.mjs`
+**Nothing is ever written under `~/.claude`** but your own skills and agents (`writeWhy`); the fake claude refuses the
+real one (by device and inode), and `inClaudeDir` refuses a chat folder inside it. **Never opened:** `sessions/*.key`,
+`shell-snapshots/`, `history.jsonl`, team `inboxes/`. → `peer-keys.test.mjs`
 
 ## The server
 
 * **One module per concern.** `server/env.mjs` imports nothing and loads first. No module reads another's binding at
-  load time; another module's `let` is set through its `setX`. A route joins its group in `server/routes/` (`ROUTES`
-  sets the order).
-* **Only the board's own page may call it.** Every route and the terminal upgrade refuse an Origin that is not this
-  server's, or a Host that is not a loopback name at its port (`foreign()`). No Origin passes (curl, the app, tests);
-  `null` is refused. With no Origin, `Sec-Fetch-Site` must be `same-origin` or `none` when sent. `/` is served under
-  `pageCsp`; a new remote host must be added there, and a CSP violation fails a scenario. → `origin.test.mjs`,
-  `page-load.test.mjs`
-* **Every route except the page and its icon needs the board's key** (`keyWant`, `KEY_OPEN`): `<state dir>/key`, 0600,
-  sent as `x-peix-key` or `?key=`. The app injects it (`PEIX_KEY`). A browser gets it by trading a ticket on a tab
-  the server opens (`keyTicket`) and keeps it in `localStorage`, never a cookie. The page sends nothing keyed until
-  `/api/alive` has proven the server holds the key (`aliveProof`, `keySafe`). **A new route is keyed unless listed in
-  `KEY_OPEN`. A new client sends the key** (`keyed()`, `keyHeaders()`; in tests `srv.api`, `srv.ws`).
+  load time; another module's `let` is set through its `setX`. A route joins its group in `server/routes/` (`ROUTES`).
+* **Only the board's own page may call it** (`foreign()`): an Origin not this server's, `null`, or a Host not a
+  loopback name at its port is refused; with no Origin, `Sec-Fetch-Site` must be `same-origin` or `none` when sent.
+  `/` is served under `pageCsp`: a new remote host goes there. → `origin.test.mjs`, `page-load.test.mjs`
+* **Every route not in `KEY_OPEN` needs the board's key** (`<state dir>/key`, as `x-peix-key` or `?key=`). The app
+  injects it; a browser trades a ticket for it (`keyTicket`), keeps it in `localStorage`, never a cookie, and sends
+  nothing keyed until `/api/alive` proves the server holds it (`aliveProof`). **A new route is keyed; a new client
+  sends the key** (`keyed()`, `keyHeaders()`; tests `srv.api`, `srv.ws`).
   → `key.test.mjs`, `key-proof.mjs`
-* **Port first, then boot.** `main()` waits for `listen` before it reads the state file. Importing a module never
-  reads or saves state. Every request waits for `booted`. A route writes its head only once its body is ready.
-* **Nothing the server starts or accepts may emit an unhandled `'error'`**: each socket and spawn gets a handler.
-* **A chat re-read is silent and keeps what the transcript cannot say** (`indexFile`): `s.silent` stops
-  `queueNotify`; `live`, `rivals`, `startedAt`, `headNow` and the like carry over, a tail re-read keeps `prev.tasks`,
-  and the replaced object's timers are cleared. → `reindex.test.mjs`
-* **`summary()` only reads.** `pruneTasks` (on the poll) deletes expired tasks.
-* **Bodies go through `jsonBody(req)`**: anything bad reads as `{}`. An oversized body is drained, not destroyed, so
-  the 413 reaches the client. → `body.test.mjs`
-* **The state file is written beside itself and renamed over** (`saveState`, 0600). One that does not parse is kept
-  as `state.json.bad-<ms>`, never overwritten. The state folder is 0700 and must be this user's (`privateDir`).
-  → `state.test.mjs`
-* **No secret rides argv** (`ps` shows it): the ticket goes on osascript's stdin, board.sh's key by `curl -K -`,
-  Jira's by `security -i`. No chat id, task or agent name may start with `-` (`spawnTerm`, `TASK_NAME`); osascript's
-  words follow `--`. The Jira token goes only to its own site (`jiraTokenSite`). The log never writes `key=`, `tkn=`
-  or `ticket=`.
+* **Port first, then boot.** `main()` waits for `listen` before it reads state; importing a module never reads or saves
+  state; every request waits for `booted`; a route writes its head only once its body is ready.
+* **Nothing the server starts or accepts may emit an unhandled `'error'`.**
+* **A chat re-read is silent and keeps what the transcript cannot say** (`indexFile`: `s.silent`; `live`, `rivals`,
+  `startedAt`, `prev.tasks` carry over; the replaced object's timers are cleared). → `reindex.test.mjs`
+* **`summary()` only reads**; `pruneTasks`, on the poll, deletes.
+* **Bodies go through `jsonBody(req)`**: anything bad reads as `{}`; an oversized one is drained, so the 413 arrives.
+  → `body.test.mjs`
+* **The state file is written beside itself and renamed over** (`saveState`, 0600); one that does not parse is kept as
+  `state.json.bad-<ms>`. The state folder is 0700 and this user's (`privateDir`). → `state.test.mjs`
+* **No secret rides argv**: the ticket goes on osascript's stdin, board.sh's key by `curl -K -`, Jira's by
+  `security -i`. No chat id, task or agent name may start with `-` (`spawnTerm`, `TASK_NAME`). The Jira token goes
+  only to its own site (`jiraTokenSite`). The log never writes `key=`, `tkn=` or `ticket=`.
 * **One spawn per chat and kind at a time** (`spawnOnce`). **Only the registry's own process is signalled**:
-  `endClaude(entry)` compares `procStart` with `ps -o lstart=` in UTC (`sameProcess`), again before SIGKILL, because a
-  dead claude's file lingers and its pid can be reused. → `terminals.test.mjs`, `chat-remove.test.mjs`
-* **The open chat's entries are numbered on the wire**: `gen` and `upto` on `/messages` and every `entries` event.
-  Another `gen` or a gap means a refetch.
+  `endClaude(entry)` checks its start time (`sameProcess`), again before SIGKILL, since a pid can be reused.
+  → `terminals.test.mjs`, `chat-remove.test.mjs`
+* **The open chat's entries are numbered on the wire** (`gen`, `upto`): another `gen` or a gap means a refetch.
 * **The holder socket is `setEncoding('utf8')` on both ends.**
-* **Every CLI goes through `findBin()`**, `git` included: the app's server has a bare PATH. `<NAME>_BIN` overrides.
-  The server's network calls are `gh`, `git` to a checkout's origin, the usage endpoint, Jira, GitHub's API (chat room,
-  faces), Instagram, `claude -p` (lunch, a PR's opinion), Wikipedia (the goat), VS Code's updates, Homebrew for Zed.
-* **The lid switch** runs `pmset -a disablesleep` as root (`lidRuns`). Its setting is the system's: read from
-  `pmset -g` (`readPower`), never stored. → `awake.test.mjs`
-* **VS Code Web needs the board's token** (`vsweb-token`). No request carries it unless the listener, checked just
-  before, is the serve-web this server started or this user's VS Code (`vswebWhyNot`). A new build is asked for by
-  name, `/<quality>-<commit>/`, never serve-web's root, which starts a server. → `vsweb.test.mjs`
-* **Self-update** (`checkUpdate`) is off by default. It fast-forwards **only to a tip signed by a key in
-  `.github/allowed_signers`** (`signedBy`), even for *update now*. A rewritten history is followed only through
-  `.github/rewritten` (`reset --keep`). It never updates over a tracked change or a diverged branch. **Preflight
-  first**: the new page must compile and the new server start on a spare port, else `git reset --keep` undoes it
-  (`preflight`, `updateHeld`). Packages install with `npm ci --ignore-scripts`; the app is rebuilt when its
-  `PeixSource` stamp is not HEAD's (`macSource`). → `update.test.mjs`, `update-signed.test.mjs`,
-  `update-release.test.mjs`, `auto-update.mjs`
-* **The page follows a restart**: `/` carries `<meta name="peix-page">`; a snapshot from a server with another page
-  reloads it. **A server older than its checkout says so** (`codeStamp`, `staleParts`). → `restart-page.mjs`,
-  `update-stale.test.mjs`
-* **PR polling** (`sweepPrs`, `PR_POLL`) slows as its chat goes untouched. A failed call changes nothing and backs
-  off; a refused batch is halved (`prSplit`), a refused PR asked without `PR_MORE`. → `pr-poll.test.mjs`
-* **A PR's turn** (`prTurn`, pure) is `you` when someone else moved after your last word or review; a bot is nobody,
-  an approval no move. A round let go (`waiveTurn`) holds until the next. **Its step** (`prStep`, pure) is the first
-  of `STEPS` that holds. → `pr-turn.test.mjs`, `pr-step.test.mjs`, `let-go.mjs`
-* **A PR lives on one chat, its home** (`pr.home`, `settleTie`, `prs/ties.mjs`): its move un-ticks, raises and
-  alerts the home alone (`callsChat`; the page's `callsYou`, `farPr`). A chat done for good (`forgotten(s)`) is no
-  home. A fold or a merge ticks its chats for good (`foldGo`, `mergedDone`).
-  → `pr-ties.test.mjs`, `pr-home.mjs`, `handoffs.test.mjs`, `merge-chats.mjs`
-* **A PR's history** (`prLogs`) merges events by id; a short or stale look removes nothing. A round closes `answered`
-  only by your word after the move. → `pr-rounds.test.mjs`, `pr-ledger.test.mjs`
-* **The chat room (a GitHub issue, `chatTick`) never reaches a drawer, a claude or `md()`.** Its messages render
-  through `chatMd` only. → `chat.test.mjs`
-* **Lunch's picture reader (`claude -p`) is not a chat and only reads** (`ownReader`, `readerArgs`: `dontAsk`, writes
-  and every allowed MCP server denied). Each picture is read once (`reads.json`). A PR's second opinion (`prs/opinion.mjs`;
-  `prs.opinion`, off at first) is one. → `lunch.test.mjs`, `pr-opinion.test.mjs`
-* **Loops are the board's** (`server/loops/`): the setup's `loops` and `loopRules`, run by `loopsTick`, kept in the
-  state dir's `loops.json`. A run's claude keeps its chat (`--session-id`; `loopArgs`: `dontAsk`, no MCP, never a
-  push), off the list and quiet till it lands as one (`runOfChat`, `hiddenRun`, `ownRun`). → `loops.test.mjs`
-* **A loop with a goal** (`do: 'goal'`, `server/loops/goals/`, its kinds in `kinds.mjs`) works on items, one hidden
-  chat each, resumed every round; a PR is one loop's (`reviewerOf`). **A round never posts, sends or pushes**: it ends
-  in a question (`ask`), the board does what you press or a review's `asks` lets it (`postsAlone`). Only a clean
-  environment rebase is pushed unasked, by lease. `lib/loopgate/` holds its limits, not the prompt (`may`).
-  → `goals.test.mjs`, `loopgate.test.mjs`
+* **Every CLI goes through `findBin()`**, `git` included: the app's server has a bare PATH (`<NAME>_BIN` overrides).
+  The network calls are `gh`, `git` to a checkout's origin, the usage endpoint, Jira, GitHub's API, Instagram,
+  `claude -p`, Wikipedia, VS Code's updates and Homebrew.
+* **VS Code Web's token goes only to the serve-web this server started or this user's VS Code** (`vswebWhyNot`); a
+  build is asked for by name, never serve-web's root. → `vsweb.test.mjs`
+* **Self-update** (`checkUpdate`, off at first) fast-forwards **only to a tip signed by a key in
+  `.github/allowed_signers`** (`signedBy`), follows a rewrite only through `.github/rewritten`, and never moves over a
+  tracked change or a diverged branch. The new page must compile and the new server start first (`preflight`), else
+  `git reset --keep`. Packages install with `--ignore-scripts`. → `update.test.mjs`, `update-signed.test.mjs`
+* **A PR's turn and step are pure** (`prTurn`, `prStep`). A PR lives on one chat, its home (`pr.home`): only the home
+  is raised (`callsChat`). A failed poll changes nothing (`sweepPrs`). → `pr-turn.test.mjs`, `pr-ties.test.mjs`
+* **The chat room (a GitHub issue) never reaches a drawer, a claude or `md()`**: it renders through `chatMd` only.
+  → `chat.test.mjs`
+* **A `claude -p` reader only reads** (`ownReader`, `readerArgs`: `dontAsk`, writes and every MCP server denied):
+  lunch's pictures, a PR's second opinion. → `lunch.test.mjs`, `pr-opinion.test.mjs`
+* **Loops are the board's** (`server/loops/`, `loopsTick`). A run's claude keeps its own hidden chat (`loopArgs`:
+  `dontAsk`, no MCP, never a push). **A goal's round never posts, sends or pushes**: it ends in a question (`ask`), and
+  the board does what you press or what a review's `asks` let it (`postsAlone`); only a clean environment rebase is
+  pushed unasked, by lease. The limits are `lib/loopgate/`'s (`may`), not the prompt's. → `loops.test.mjs`,
+  `goals.test.mjs`, `loopgate.test.mjs`
 
 ## The page
 
 ### Drawing
 
-* **Cards are reconciled, not rebuilt.** `renderSessionList` builds `{id, html}` items; `drawCards` keeps each node
-  whose markup is unchanged. An update that changes nothing touches nothing. A card's DOM edited by hand is lost at
-  its next markup change.
-* **Stream updates draw once a frame** (`renderBoardSoon`). A click draws at once (`renderBoard`).
-* **A box redrawn on every update is written only when its markup changed** (`setHtml(el, html)`, `el._drawn`; the
-  header's `drawn.head`). An edit in place clears it.
-* **Ages are `data-at`, never words in markup.** `fillAges(root)` fills them after each render and on a 30 s tick,
-  so the clock never changes a card's html. `dayOf(ts)` is the one way to write a day.
-* **Counts are plain text in `.rn[data-rk]`** (`rn(key, count)`), so `setHtml` compares the same strings while a
-  count rolls.
-* **The live line is a slot filled after render** (`fillLive`), so a tool call keeps the card's node. Agent rows are
-  too; a new node is filled before `drawCards` measures (`agFresh`). → `agent-rows.mjs`
-* **Card size and parts are CSS only.** `cardHtml` writes every part; `#sessions[data-cards]` and `[data-hide]`
-  (`CARD_PART`) hide them, so changing them re-renders nothing. → `card-sizes.mjs`, `card-parts.mjs`
-* **The list reads its geometry once a frame** (`listChanged()` → `listGeom()` → `drawEdges(g)`, `drawTimeline(g)`).
-  It draws every frame while cards slide or fold (`follow()`); a new animation that moves cards goes through
-  `follow`. **A read after a write is a layout**: `listGeom`, `fitHeadPrs` and `layoutNotch` read everything first.
-* **The status bar: left what waits on you, right the machine** (`#sbLeft`, `#sbRight`, `renderBar`); the PRs'
-  faces (`renderPeople`) and the lane between. Narrow, it gives way in `BAR_FIT`'s order (`fitBar`), never the asking
-  count or the clock. It never redraws `#sbSwim`: the fish's pace is its animation's length (`swimPaceTo`, not
-  `updatePlaybackRate`), its parts two svgs, not SVG groups. → `status-bar.mjs`, `bar-fit.mjs`, `people-row.mjs`,
-  `small-motions.mjs`, `compositor-rules.mjs`
-* **Every `pre` in the transcript is inside a `.codebox`** (`md()`). A rule that targets a `pre` goes through the box.
+* **Cards are reconciled, not rebuilt** (`renderSessionList` → `drawCards` keeps each node whose markup is unchanged).
+  A card's DOM edited by hand is lost at its next markup change.
+* **Stream updates draw once a frame** (`renderBoardSoon`); a click draws at once (`renderBoard`).
+* **A box redrawn on every update is written only when its markup changed** (`setHtml(el, html)`); an edit in place
+  clears `el._drawn`.
+* **Nothing that ticks is in the markup**: ages are `data-at` (`fillAges`; `dayOf(ts)` writes a day), counts
+  `.rn[data-rk]` (`rn(key, count)`), the live line and agent rows slots filled after render (`fillLive`, `agFresh`).
+  → `agent-rows.mjs`
+* **Card size and parts are CSS only** (`#sessions[data-cards]`, `[data-hide]`, `CARD_PART`). → `card-sizes.mjs`,
+  `card-parts.mjs`
+* **The list reads its geometry once a frame** (`listChanged()` → `listGeom()` → `drawEdges`, `drawTimeline`), and
+  every frame while cards move (`follow()`: a new animation that moves cards goes through it). **A read after a write
+  is a layout**: read everything first.
+* **The status bar: left what waits on you, right the machine** (`renderBar`). Narrow, it gives way in `BAR_FIT`'s
+  order, never the asking count or the clock. It never redraws `#sbSwim`. → `status-bar.mjs`, `bar-fit.mjs`
+* **Every `pre` in the transcript is inside a `.codebox`** (`md()`): a rule that targets a `pre` goes through the box.
 
 ### Motion
 
-* **Only `transform` and `opacity` run off the main thread, and a CSS animation restarts on a rebuilt node.** Anything
-  that moves on a card is phased to the document clock after render (`phaseAnims()`; a new animation joins
-  `PHASED`). Nothing continuous animates a custom property, a gradient or a colour, or eases by `steps()`.
-* **A folding card is wrapped in `div.leaving` without its `data-id`**, so `#slist > .card` never sees it. List motion
-  never runs on the first draw or under reduced motion, and a row's own animation moves no transform (`g-fade`): the
-  slide measures with transforms. → `list-motion.mjs`, `tick-motion.mjs`
-* **A press dips by the `scale` property**; `transform` belongs to the list's FLIP and the ring. → `small-motions.mjs`
-* **A closed dialog stays `display: block` for 140 ms** (`@starting-style`) with `open` already off: read `open`,
-  never `display`.
-* **Every animation has a line in the one `@media (prefers-reduced-motion: reduce)` block** at the end of the CSS,
-  and in `reduced-motion.mjs` if it shows a state.
-* **A monitor's light is the one ring** (`.card.watching > .rg`, a conic `::before` turned by `transform`); a row at
-  work says it by its glyph. → `card-signals.mjs`, `card-ring.mjs`
-* **A hidden list is `display: none`**, so no card animates. Whatever narrows the list shows it (`showList`).
+* **Only `transform` and `opacity` run off the main thread, and a CSS animation restarts on a rebuilt node.** What
+  moves on a card is phased to the document clock after render (`phaseAnims()`, `PHASED`). Nothing continuous animates
+  a custom property, a gradient or a colour, or eases by `steps()`.
+* **A folding card is a `div.leaving` without its `data-id`**, so `#slist > .card` never sees it. List motion never
+  runs on the first draw or under reduced motion, and a row's own animation moves no transform. → `list-motion.mjs`
+* **A press dips by the `scale` property**; `transform` belongs to the list's FLIP and the ring.
+* **A closed dialog stays `display: block` for 140 ms** with `open` already off: read `open`, never `display`.
+* **Every animation has a line in the one `prefers-reduced-motion` block** at the end of the CSS, and in
+  `reduced-motion.mjs` if it shows a state.
+* **A monitor's light is the one ring** (`.card.watching > .rg`). → `card-ring.mjs`
+* **A hidden list is `display: none`**; whatever narrows the list shows it (`showList`).
 
 ### Style
 
-* **Graphite is the look, in the base rules**: tokens.css holds its palette and `--g-*`; the rail, the list's bar and
-  the properties are `rail.css`, `bar.css`, `props.css`. → `graphite.mjs`
-* **Type, corners and motion are tokens** (`--fs-*`, `--r-*`, `--ease-out`, `--spring`). A new rule uses one.
-* **Controls wear a fill, never a grey edge** (`--ctl`, set on `*` so it follows a borrowed `--ink`).
-* **A chat's state glyph comes from one set** (`lanes.css`: `[data-rank]` sets `--gl`, `--glc`). A place draws
-  `background: var(--glb); mask: var(--glm)`, never a shape of its own; a half changes only `--glc`. → `graphite.mjs`,
-  `lane-heads.mjs`
-* **Colour comes from tokens or `repoColor`, never a hex**, or a half and your colours cannot reach it.
-  → `project-colors.mjs`
-* **Your accent and ground are the setup's `colors`** (prefs a copy): `colorsCss` tints the grounds at their own
-  lightness and fits every small ink again, and white's fill (`--g-primary`) always (`fitInk`, held over a range by
-  `inks.test.mjs`). → `colors.mjs`
-* **A chat is painted by `chatColor(session)`**: its own colour (`chatLooks`, `PUT …/look`) over Claude Code's
-  `/color` (`promptColor`) over its project's, whose own places keep `repoColor`. Its icon is the server's
-  (`looks.mjs`: its own, `''` none on purpose, a title's leading emoji, Icons from titles), drawn by `iconHtml`:
-  `@login` is a GitHub face (`people.mjs`). `lookHeld` holds what the page set until a summary carries it.
-  → `chat-look.mjs`, `chat-faces.mjs`, `chat-look.test.mjs`
-* **The appearance is `<html data-theme>`, set before first paint, never `prefers-color-scheme`.** Each half's
-  palette is tokens.css's, fitted to 4.5:1; the dark half's also paints the dark frame. → `appearance.mjs`,
-  `dark-frame.mjs`, `inks.test.mjs`
-* **Never transition an inherited registered property**: every element below it is restyled each frame. `--repo`
-  stays unregistered.
-* **Accessibility is kept by rule.** What colour or motion says, hidden words say too (`.vh`). **A new small-text
-  colour gets its contrast checked.** A done card dims by `filter: saturate`, never `opacity`.
-* **`small-print.css` holds the shared lists**: tabular figures, the one `:focus-visible` ring,
-  `overscroll-behavior: contain`. A new number, list or control joins them.
-* **The sidebar is the only layout**, in the base rules: no attribute or class names it. → `sidebar-layout.mjs`
-* **The header floats over the chat**: every row of `#chat` is placed in column 1, and `#groups` spans the header's
-  rows. State goes in classes (`.grp.nostrip`, `.gbody.haslog`), never `:has()`. → `head-float.mjs`
+* **Graphite is the look, in the base rules** (tokens.css: its palette and `--g-*`). → `graphite.mjs`
+* **Type, corners, motion and colour are tokens** (`--fs-*`, `--r-*`, `--ease-out`, `--spring`): a colour is a token
+  or `repoColor`, never a hex. → `project-colors.mjs`
+* **Controls wear a fill, never a grey edge** (`--ctl`).
+* **A chat's state glyph comes from one set** (`lanes.css`: `[data-rank]` sets `--gl`, `--glc`); a place draws
+  `background: var(--glb); mask: var(--glm)`, never a shape of its own. → `lane-heads.mjs`
+* **Your accent and ground are the setup's `colors`**: `colorsCss` tints the grounds and refits every small ink
+  (`fitInk`). → `colors.mjs`, `inks.test.mjs`
+* **A chat is painted by `chatColor(session)`** (its own › Claude Code's `/color` › its project's); its icon is the
+  server's (`looks.mjs`), drawn by `iconHtml`. → `chat-look.mjs`, `chat-look.test.mjs`
+* **The appearance is `<html data-theme>`, set before first paint, never `prefers-color-scheme`**; each half's palette
+  is fitted to 4.5:1. → `appearance.mjs`, `dark-frame.mjs`
+* **Never transition an inherited registered property**: every element below it restyles each frame. `--repo` stays
+  unregistered.
+* **What colour or motion says, hidden words say too** (`.vh`). A new small-text colour gets its contrast checked. A
+  done card dims by `filter: saturate`, never `opacity`.
+* **`small-print.css` holds the shared lists** (tabular figures, the one `:focus-visible` ring,
+  `overscroll-behavior: contain`): a new number, list or control joins them.
+* **The sidebar is the only layout**: no attribute or class names it. → `sidebar-layout.mjs`
+* **The header floats over the chat**: every row of `#chat` is in column 1, `#groups` spans the header's rows. State
+  goes in classes, never `:has()`. → `head-float.mjs`
 * **Never name a modifier class after something the page also selects by**: the walkers take `#slist > .card`;
   `.note` is `note()`'s popup.
 
 ### Behaviour
 
 * **A chat is ready, clauding or done** (`bucket()`); every count goes through `bucket()`.
-* **The list's order** (`RANK`, `rankOf`) sorts each lane: pinned first, then by last word (`wordAt`). `wordAt`,
-  `movedAt` are on server and page: change both. New replies and Pinned are filters (`FILTERS`), never lanes.
-  → `lanes.mjs`, `seen.test.mjs`
-* **A new chat has a card before its first word** (`visible()`, `startedAt`). Empty means no word, not no file:
-  `/clear` writes lines. Test `!s.lastActivity`. → `new-chat-card.mjs`
-* **A project is a folder** (the registry's `cwd`, never the transcript's) **or a named set of folders**. A chat in
-  `<repo>/.claude/worktrees/<name>` belongs to the repo (`projDir`). A pinned one leads ⌥⌘P's and ⌥⌘N's lists in
-  pinned order, saying `pinned` (`state.pins`, `projectList`, `pinProject`). → `project-pins.mjs`
-* **A snoozed chat is counted nowhere** (`asleep`). A muted chat's alerts go out `quiet`, and nothing that calls you
-  counts it (`hushOf`, `askingLoud`). → `snooze.test.mjs`, `mute-chat.test.mjs`
-* **Ticking the open chat moves on** (`tickDone`, `moveOn`). The page's copy is set first (`heldTick`) and restored if
-  the server refuses. → `tick-next.mjs`
-* **A PR's step is said in words** (`data-step`, `needsYou`): on a card, in the header (counts past `HEAD_SQUARES`), in
-  the properties (`gpPrs`; else the header's rows, `prsShow`). Its label is a link
-  (`prLink`, `refLinks`). A first sight of a CI state animates nothing (`prMoments`). **⌥⌘Y, the rail's PRs, lists every
-  chat's in the list's place** (`pp`, prs-place.js); `showList` leaves it.
-  → `pr-steps.mjs`, `pr-links.mjs`, `pr-checks.mjs`, `prs-place.mjs`
-* **State lives in five places**: `state.json` (`STATE_FILE`); `db/board.db` (`server/db.mjs`: SQL literal, values
-  bound by `?`, held by `check-sql.mjs`); the user's `config.json`; `localStorage` `peixairada-prefs`; `sessionStorage`
-  for tabs. **`state`'s and `prefs`' keys are declared in their literals**; unknown prefs are deleted on load
-  (`PREF_KEYS`), so a pref needs no one-time move: a key that changes meaning gets a new name. → `sidebar-layout.mjs`,
-  `check-page.mjs`
-* **The setup is the user's file; nothing about one Mac is in the code** (`CONFIG_FILE`, beside `STATE_FILE` when
-  that is set). It is read at boot, never on import. Writes keep unknown keys. A file that does not parse sets
-  `error`: a PUT is a 409 and nothing overwrites it. → `config.test.mjs`
-* **The page calls the server through `api(method, url, body)`**; a throw carries the server's `error` (`e.status`).
-  Every caller reports a failure where it happens or catches on purpose.
-* **A drawer drawn small never sends a resize** (`mountMini`, Space's hidden mini): the PTY keeps the chat's size.
-  Neither does a reply from a notification (`window.peixReply`). A clicked answer types its digit; ⏎ only onto its own
-  ring (`spEnter`). → `space-answer.mjs`, `notify-actions.mjs`
-* **Hooks and slots are for add-ons** (`hear`, `emit` over `HOOK_NAMES`; `cardSlot`; a filter's `scope`, `why`,
-  `sort`); a hearer draws by `renderBoardSoon`. The core calls its own parts, and a hook nothing hears goes. The rail,
-  the list's bar and the properties are drawn by `drawSides` (`rail.js`). `wantsWhy` says what wants you;
-  `{hold}` on `…/done`, `…/remove` waits for Undo (`undoHold`). → `graphite.mjs`
-* **With no chat open the column is home: what wants you** (`showHome`, `drawHome`): chats by `wantsWhy`, each row
-  saying why (`HOME_WHY`; a PR ready to merge: said, uncounted), then those at work; the sea (`seaTell`) rests
-  after `SEA_REST_MS`, its hour picked only as home comes up (`seaHour`). A row is its own child (`setKids`), kept
-  through a redraw.
-  → `today.test.mjs`, `home.mjs`, `home-wants-you.mjs`
-* **⌥⌘A is Skills** (`sk`, `main.skills`): the library in the list's place, a skill's page in the chat's. `skillsOn()`
-  reads `#main`, since `postPane` asks at load. **The board writes a project's `.claude/` and your skills and agents**
-  (`writeWhy`): a state (never over a settings file that does not parse), a blank skill or agent, a copy, a file. A
-  plugin's agent that sets what a plugin's may not is never copied into a project (`copyAgent`). A move or copy home, a
-  plugin, a described or learnt one are a chat it starts (`skChat`). → `skills.mjs`, `agents-library.test.mjs`
-* **Agents are Skills' other tab** (`skKind`, `prefs.skTab`, `agents.js`): one selection per tab (`sk.sels`). Agent
-  settings are shown, never written. Runs at work are the chats' `agentRows` (`skaNow`). → `agents.mjs`
-* **A skill's or an agent's file is edited in its page** (`skill-edit.js`, `ED_KIND`): a text field over its
-  highlight.js copy, every metric shared (`.skedstack`), put back after each draw (`skEdAttach`). A save carries the
-  hash it opened (a 409 has the text as it is now); an unsaved edit is a draft (`peixairada-skill-drafts`).
-  → `skill-edit.mjs`, `skill-files.test.mjs`
-* **⌥⌘Z is Loops** (`lp`, `main.loops`, `loopsOn()`), laid out as Skills. It opens on what goal loops work on
-  (`goals.js`; `lgKids` keeps a node of unchanged markup, typing in `lp.drafts`). A new one is said in the box
-  (`goal-box.js`) or made by hand (`lcDraw`). A loop that asks is one row over the list (`#lpasks`), on Home and in
-  `wanting()`; a clock's run lands on Home or asks. → `loops.mjs`, `goal-loops.mjs`
-* **A `title` is said in the board's box** (`#tip`, `tipParts`), off the element only under the pointer (`data-tip`;
-  a test reads `dataset.tip ?? title`). → `tips.mjs`
-* **The chat header's row: news, controls (`head-ctl.js`), ···, the properties' switch.** A control is a button,
-  not bare drag ground (`BAR_BARE`), and folds into ··· (`fitHeadPrs`), never away; the rest are rows of `#hmenu`, a
-  non-modal `<dialog>`, each with its id (`.click()` works shut). At the notch all past the title is right of the
-  housing (`layoutNotch`, `NOTCH_TAIL`; the title by a `Range`). → `head-menu.mjs`, `head-narrow.mjs`, `notch.mjs`
+* **The list's order** (`RANK`, `rankOf`): pinned first, then by last word (`wordAt`). `wordAt` and `movedAt` are on
+  server and page: change both. New replies and Pinned are filters (`FILTERS`), never lanes. → `lanes.mjs`,
+  `seen.test.mjs`
+* **A new chat has a card before its first word** (`visible()`, `startedAt`). Empty means no word, not no file
+  (`/clear` writes lines): test `!s.lastActivity`. → `new-chat-card.mjs`
+* **A project is a folder** (the registry's `cwd`, never the transcript's) **or a named set of folders**; a chat in
+  `<repo>/.claude/worktrees/<name>` belongs to the repo (`projDir`). → `project-pins.mjs`
+* **A snoozed chat is counted nowhere** (`asleep`); a muted one's alerts go out `quiet` and nothing that calls you
+  counts it (`hushOf`). → `snooze.test.mjs`, `mute-chat.test.mjs`
+* **Ticking the open chat moves on** (`tickDone`, `moveOn`); the page's copy is set first and restored if the server
+  refuses (`heldTick`). → `tick-next.mjs`
+* **A PR's step is said in words** (`data-step`, `needsYou`) wherever it shows, its label a link (`prLink`). A first
+  sight of a CI state animates nothing (`prMoments`). → `pr-steps.mjs`, `prs-place.mjs`
+* **State lives in five places**: `state.json`; `db/board.db` (`server/db.mjs`: SQL literal, values bound by `?`,
+  held by `check-sql.mjs`); the setup's `config.json`; `localStorage` `peixairada-prefs`; `sessionStorage` for tabs.
+  **`state`'s and `prefs`' keys are declared in their literals**; unknown prefs are deleted on load (`PREF_KEYS`), so
+  a key that changes meaning gets a new name.
+* **The setup is the user's file; nothing about one Mac is in the code** (`CONFIG_FILE`). It is read at boot, never on
+  import; writes keep unknown keys; one that does not parse refuses every PUT (409). → `config.test.mjs`
+* **The page calls the server through `api(method, url, body)`**; a throw carries the server's `error`. Every caller
+  reports a failure where it happens or catches on purpose.
+* **A drawer drawn small never sends a resize** (`mountMini`), nor does a reply from a notification
+  (`window.peixReply`). → `space-answer.mjs`, `notify-actions.mjs`
+* **Hooks and slots are for add-ons** (`hear`, `emit` over `HOOK_NAMES`; `cardSlot`); a hearer draws by
+  `renderBoardSoon`. The core calls its own parts, and a hook nothing hears goes.
+* **The board writes only a project's `.claude/` and your skills and agents** (`writeWhy`), never over a settings file
+  that does not parse. An agent's settings are shown, never written; a plugin's agent that sets what a plugin's may not
+  is never copied into a project (`copyAgent`). A file's save carries the hash it opened (a 409 has the text as it is
+  now). → `skills.mjs`, `agents-library.test.mjs`, `skill-files.test.mjs`
+* **A `title` is said in the board's box** (`#tip`, off `data-tip`; a test reads `dataset.tip ?? title`). → `tips.mjs`
+* **A header control folds into ··· (`fitHeadPrs`), never away**; `#hmenu`'s rows each have an id, so `.click()`
+  works shut. At the notch, all past the title is right of the housing (`layoutNotch`). → `head-menu.mjs`
 * **A new main part of the page gets a tour step** (`TOUR`). → `tour.mjs`
-* **A settings row** is `.srow.set`; a disabled one is `.off` with the reason, never hidden. `data-kw` feeds search.
+* **A settings row is `.srow.set`**; a disabled one is `.off` with the reason, never hidden. `data-kw` feeds search.
   → `settings-panes.mjs`
 
 ## Hotkeys and the pane
 
-* **`HOTKEYS` is the ⌥⌘ family; every key is a row of `KEYS`** with its codes in `KEYMAPS`. `check-page.mjs` fails a
-  code with no row, a row no map answers, or a ⌥⌘ key Keys.swift's `boardKeys` does not forward. Handlers are
-  `hot…`. Capture phase, by `e.code` (with ⌥ held, `e.key` is a symbol). A `dialog[open]` swallows them. A held key
-  is one press. → `hotkeys.mjs`
+* **Every key is a row of `KEYS`**, its codes in `KEYMAPS`: `HOTKEYS` the ⌥⌘ family, `CMDKEYS` plain ⌘.
+  `check-page.mjs` holds them against Keys.swift's `boardKeys` and `cmdKeys`. Handlers are `hot…`, in the capture
+  phase, by `e.code` (with ⌥ held, `e.key` is a symbol). A `dialog[open]` swallows them; a held key is one press.
+  → `hotkeys.mjs`
 * **A late answer acts on its own chat only.** → `late-answers.mjs`
-* **Plain ⌘ keys are in `CMDKEYS`.** `peixKey(code, mods)` returns whether the key was taken. Keys.swift's `cmdKeys`
-  is the forwarder's copy, held by `npm run check`.
-* **A launcher switch clicks the settings' own checkbox** (`SWITCHES`) so its handler runs. → `launcher.mjs`
-* **Right-click menus never open on a text box, a terminal or the transcript's words.** A tab's is its pane's control's
-  (`tabRows`). → `context-menu.mjs`, `tab-menu.mjs`
-* **One press makes one chat**: while a step is answering, the picker ignores further presses (`pick.cloning`).
-  → `new-chat-flow.mjs`
-* **A chat in no folder runs in `<state dir>/no folder`** (`SCRATCH_DIR`), never `$HOME`. Where a project names one
-  chat (card, header, alert, row) it names none (`projSaid`, `alertProject`); `no folder` names their group.
-  → `new-chat-nofolder.mjs`
-* **One clone per target folder** (`clones`); a spawn inside one waits for it; a failure leaves nothing. A
-  missing chat folder is cloned first (`cloneFor`), unless where its claude started is there (`startedIn`). A gone
-  worktree is remade (`restoreTree`). → `folders.test.mjs`, `worktrees.test.mjs`
-* **In the app the pane is a native view over the chat column**; `installHotkeyForwarder()` forwards its keys. **An
-  open dialog lowers the pane** (and `propsOver`): `repostPane()` goes beside every `showModal()` (`npm run check`).
-  `postPane` posts only what differs; in Loops, its tabs' pages (`lpPanes`). → `loops-page.mjs`
-* **The Dock badge and the page title count the chats asking plus new replies** (`wanting()`, `postState`).
-* **The page owns the tabs.** Keys: `chat`, `shell:<id>`, `gh:<url>` (`gh2:`…), `ide:<url>`, `new:<n>`. The shell
-  loads a key's URL past its first colon. In a browser no web page is a tab (`inApp`). → `pane-tabs.mjs`
-* **The board zooms by the web view's `pageZoom`; never CSS `zoom` on the root.**
+* **A launcher switch clicks the settings' own checkbox** (`SWITCHES`), so its handler runs. → `launcher.mjs`
+* **Right-click menus never open on a text box, a terminal or the transcript's words.** → `context-menu.mjs`
+* **One press makes one chat** (`pick.cloning`). → `new-chat-flow.mjs`
+* **A chat in no folder runs in `<state dir>/no folder`** (`SCRATCH_DIR`), never `$HOME`, and names no project
+  (`projSaid`). → `new-chat-nofolder.mjs`
+* **One clone per target folder** (`clones`); a failure leaves nothing. A missing chat folder is cloned first
+  (`cloneFor`), a gone worktree remade (`restoreTree`). → `folders.test.mjs`, `worktrees.test.mjs`
+* **In the app the pane is a native view over the chat column. An open dialog lowers it**: `repostPane()` goes beside
+  every `showModal()` (`npm run check`). `postPane` posts only what differs.
+* **The Dock badge and the page title count the chats asking plus new replies** (`wanting()`).
+* **The page owns the tabs.** Keys: `chat`, `shell:<id>`, `gh:<url>`, `ide:<url>`, `new:<n>`; the shell loads a key's
+  URL past its first colon. → `pane-tabs.mjs`
+* **The board zooms by the web view's `pageZoom`, never CSS `zoom` on the root.**
 
 ## The column's halves
 
-* **⌘2 splits the column. On screen a half is a pane** ("tile" is Auto-tiling's, "zoom" text size). The first
-  keeps the plain ids (`#ptabs`, `#term`, `#termBody`, `#log`); `GEL[g]` is a half's elements, `terms[g]` its xterm.
-  → `split-halves.mjs`, `split-stacked.mjs`
-* **A tab lives in exactly one half**: one `#log`, one xterm a half, one web view a page. `placeOf(s)` derives from
-  `keysIn(s, g)`, so a gone key falls away. Claude keeps the first half (`splitChat()`).
-* **A closed tab folds as `.ptabgone`, never a `.ptab`**: tabs counted are real. With its copy of `.paddr`, no
-  selector takes `.paddr` alone. A zsh closed by × waits `UNDO_CLOSE_MS` (0 in tests) for Undo, then lingers
-  with `exited` set; wait on that.
-* **Split, every half has its strip**, one tab or many, all one height, so moving the keys resizes no terminal
-  (`renderTabs`, `tileSizes`), and a + opening there (`openHere`). One half, none while the chat is its only tab.
-* **A filled half hides the rest without unsplitting** (`zoomed`): no terminal is resized (`fitTerm` reads no size
-  from a hidden body). → `half-zoom.mjs`, `zoom-key.mjs`
-* **⌘ over ⏎ never reaches a drawer** (xterm sends a plain ⏎: a sent draft); a text box outside one keeps its ⇧⌘⏎
-  (`boxKeeps`). → `zoom-key.mjs`
-* **Per-chat maps** (`tabs`, `splits`, `state.paneGh`…) are pruned each snapshot, carried over a /clear
-  (`carryChat`), kept over a reload (`keepTabs`). → `tabs-reload.mjs`
-* **The changes tab reads git on a copy of the index** (`indexCopy`). Commit…, Push and PR… type the command into the
-  chat's zsh, unrun (`typeInShell`). → `changes.test.mjs`, `changes-tab.mjs`
-* **A PR's diff never touches the folder** (`prRange`): a fetch into the object store alone (`--refmap=`,
-  `--no-write-fetch-head`), else `gh pr diff`. → `changes-pr.mjs`
-* **A PR's branch in the editor is a worktree, never the folder switched** (`ensureWorktree`). Nothing is installed.
-  **Only trees the board made are removed** (`worktreesMade`), only when clean and landed, never with `--force`.
-  → `worktrees.test.mjs`, `editor-branch.mjs`
+* **⌘2 splits the column; on screen a half is a pane.** The first keeps the plain ids (`#ptabs`, `#term`,
+  `#termBody`, `#log`); `GEL[g]` is a half's elements, `terms[g]` its xterm. → `split-halves.mjs`
+* **A tab lives in exactly one half** (`placeOf(s)` from `keysIn(s, g)`); Claude keeps the first.
+* **A closed tab folds as `.ptabgone`, never a `.ptab`**, and no selector takes `.paddr` alone. A zsh closed by ×
+  waits `UNDO_CLOSE_MS` (0 in tests), then lingers with `exited` set: wait on that.
+* **Split, every half has its strip, all one height**, so moving keys resizes no terminal (`tileSizes`). A filled half
+  hides the rest without unsplitting (`zoomed`). → `half-zoom.mjs`
+* **⌘⏎ never reaches a drawer** (xterm sends a plain ⏎: a sent draft). → `zoom-key.mjs`
+* **Per-chat maps** (`tabs`, `splits`, …) are pruned each snapshot, carried over a /clear (`carryChat`), kept over a
+  reload (`keepTabs`). → `tabs-reload.mjs`
+* **Git from the page never moves your folder**: the changes tab reads a copy of the index (`indexCopy`); Commit…,
+  Push and PR… are typed into the chat's zsh, unrun (`typeInShell`); a PR's diff fetches into the object store alone
+  (`prRange`); a PR's branch in the editor is a worktree (`ensureWorktree`), and only trees the board made are
+  removed, clean and landed, never with `--force` (`worktreesMade`). → `changes.test.mjs`, `changes-pr.mjs`,
+  `worktrees.test.mjs`
 
 ### The transcript
 
-* **One `#log`, moved, never copied**: `placeLog()` reparents it and carries its scroll by hand. **It is appended
-  to, not rebuilt** (`renderLog`, `logView`). **Fetch and stream are reconciled** (`takeEntries`, `mergeEntries`):
-  while a fetch is out, stream entries wait; only those past `upto` are taken. `#log` has no `scroll-behavior`.
-* **Anything appended goes before the presence line and the new-reply pill.** "The last message" is
+* **One `#log`, moved, never copied** (`placeLog()` carries its scroll), **appended to, not rebuilt** (`renderLog`).
+  **Fetch and stream are reconciled** (`takeEntries`, `mergeEntries`): only entries past `upto` are taken. `#log` has
+  no `scroll-behavior`.
+* **Anything appended goes before the presence line and the new-reply pill**; the last message is
   `:scope > .msg:last-of-type`. → `transcript-live.mjs`
-* **Nothing in the transcript fetches from elsewhere**: images only from `data:`. DOMPurify (`MD_PURIFY`) also strips
-  any id, name, class (a code's `language-*` aside), `data-*` and `style`. → `transcript-markup.mjs`
-* **`openExternal` opens only `OUT_OK` schemes.** The external editor opens `<scheme>://file/<path>:<line>:<col>`,
-  never `window.open`. → `chat-links.mjs`, `editors.test.mjs`
+* **Nothing in the transcript fetches from elsewhere**: images only from `data:`; DOMPurify (`MD_PURIFY`) strips any
+  id, name, class (a code's `language-*` aside), `data-*` and `style`. → `transcript-markup.mjs`
+* **`openExternal` opens only `OUT_OK` schemes**; the editor opens `<scheme>://file/<path>:<line>:<col>`, never
+  `window.open`. → `chat-links.mjs`, `editors.test.mjs`
 
 ## The drawer
 
-* **A drawer is a holder** (`lib/termhold.mjs`): a detached process owning the PTY and screen (`holdscreen.mjs`:
-  Ghostty, else xterm) on `<state dir>/terms/<id>.sock` (**< 104 bytes**). The server proxies pages
-  (`attachTermSocket`), adopts either engine's (`adoptHolders`); node-pty's spawn-helper made executable first
-  (`ptyHelper`). → `terminals.test.mjs`, `pty-helper.test.mjs`
-* **The drawer is automatic**: it shows while the chat runs here and goes when the process exits. An idle drawer
-  ends itself (`sweepDrawers`, `DRAWER_IDLE_MS`), never while asking. → `idle-drawer.test.mjs`
-* **A page that attaches gets the save, then only what followed** (`xtermSave`, `ws.hold`, drop `seq ≤ upto`).
-  → `holdscreen.test.mjs`
-* **A picked font is a web font on the page** (`loadTermFont`, `/api/font`): xterm measures its cell on a canvas, and
-  WebKit's resolves the system's fonts alone. A drawer's socket waits for it (`termFontSoon`), so the PTY is told one
-  size. → `fonts.test.mjs`, `term-font-file.mjs`
-* **The GPU draws the column's terminals when `prefs.termGpu` says so** (`wearGpu`, `gpuOn`; `TERM_GPU`), never the
-  tiles': WebKit keeps 16 WebGL contexts a page and takes the oldest for good, so `GPU_MAX` is 8. A context lost for
-  good leaves that drawer as text till a later attach (`gpuAgain`); each loss is logged (`/api/gpu-lost`). Whoever
-  changes the renderer refits. **A resize draws at once** (`drawNow`). → `term-gpu.mjs`, `shell-checks/gpu-crash.mjs`
-* **Nothing reaches a screen while it refits.** The holder holds PTY output until `refit`'s `done`, one resize at a
-  time; the page does the same (`tm.refits`), and draws no frame between a grid's resize and its repaint parsed
-  (`holdFrames`: xterm lets a frame through every 12 ms of parsing). → `drawer-repaint.mjs`
-* **Resizes are xterm's, both ends**: a grow pulls history down (`refit.mjs`, `refitTerm`: neither does off the last
-  row), a shrink drops rows under the cursor (`dropBelow`). → `refit.test.mjs`
-* **An attach nudges only a snapshot that cannot stand** (`snapStands`): `nudgeTerm()` has Claude repaint over it,
-  output held till then. → `drawer-switch.mjs`
-* **A TUI's grid waits for its repaint** (`paintsItself`, `tm.hold`). → `drawer-repaint*.mjs`, `drawer-soak*.mjs`
-* **Drawer geometry**: `grid-template-columns: minmax(0, 1fr)` on `#term` and `#chat`; `min-width: 0; overflow:
-  hidden` and `box-sizing: content-box` on `.tbody`. → `drawer-fit.mjs`
-* **What the board types is text, never keys** (`typable`, `forClaude`, `forShell`): control and bidi characters are
-  dropped. **Never typed into a dialog**: `typeIn` types only while the claude's registry file says it waits on
-  nothing. → `typed-text.mjs`
-* **Shift+Enter sends `ESC CR`. ⌘K clears via the holder** (`clearTerm()`), so every attached page agrees. Mac
-  line-editing keys are in `MAC_EDIT`. → `drawer-mackeys.mjs`, `drawer-altkeys.mjs`
-* **`termEnv()` strips `CLAUDECODE` and `CLAUDE_CODE_*`** (the CLI refuses to nest) and keeps `CLAUDE_DIR`.
-  `drawerEnv()` also drops every name the server reads (`BOARD_ENV`). → `board-env.test.mjs`. Exit code 129 in a
-  drawer is SIGHUP from its holder ending, not a crash.
-* **A drawer's claude is its own responsible process for macOS privacy prompts** (`lib/disclaim.c`, `disclaimBin`);
-  never a zsh, vim or launcher. `DISCLAIM=off` turns it off. → `disclaim.test.mjs`. **It runs from one path whatever
-  its version** (`steadyClaude`): macOS keys a grant by path and asks by file name, so it is a clone, `Claude Code`,
-  in the install's folders, `current` for the version (its install kind). → `steady-claude.test.mjs`
-* **Live chats are never written to** (a second writer on one transcript). Take-over: SIGTERM the other process,
-  wait, then spawn. A message for another chat's resume goes after `--` and is never logged. → `handoffs.test.mjs`
+* **A drawer is a holder** (`lib/termhold.mjs`): a detached process owning the PTY and the screen (`holdscreen.mjs`) on
+  `<state dir>/terms/<id>.sock` (**< 104 bytes**). The server proxies pages to it (`attachTermSocket`) and adopts
+  holders at boot (`adoptHolders`). → `terminals.test.mjs`
+* **A drawer shows while the chat runs here** and goes when the process exits; an idle one ends itself
+  (`DRAWER_IDLE_MS`), never while asking. → `idle-drawer.test.mjs`
+* **A page that attaches gets the save, then only what followed** (`seq ≤ upto` dropped). → `holdscreen.test.mjs`
+* **A picked font is a web font on the page** (`/api/font`): xterm measures its cell on a canvas. A drawer's socket
+  waits for it (`termFontSoon`), so the PTY is told one size. → `fonts.test.mjs`
+* **The GPU draws the column's terminals when `prefs.termGpu` says so, never the tiles'**: WebKit keeps 16 WebGL
+  contexts a page and takes the oldest for good (`GPU_MAX` is 8). A resize draws at once (`drawNow`). → `term-gpu.mjs`
+* **Nothing reaches a screen while it refits**: the holder holds PTY output until `refit`'s `done`, and the page draws
+  no frame between a resize and its repaint (`holdFrames`); a TUI's grid waits for its repaint (`paintsItself`).
+  → `drawer-repaint.mjs`
+* **Resizes are xterm's, both ends** (`refit.mjs`, `refitTerm`, `dropBelow`). → `refit.test.mjs`
+* **An attach nudges only a snapshot that cannot stand** (`snapStands`, `nudgeTerm()`). → `drawer-switch.mjs`
+* **Drawer geometry**: `grid-template-columns: minmax(0, 1fr)` on `#term` and `#chat`; `min-width: 0;
+  overflow: hidden` and `box-sizing: content-box` on `.tbody`. → `drawer-fit.mjs`
+* **What the board types is text, never keys** (`typable`, `forClaude`, `forShell`), **and never into a dialog**
+  (`typeIn` types only while the registry says claude waits on nothing). → `typed-text.mjs`
+* **Shift+Enter sends `ESC CR`; ⌘K clears via the holder** (`clearTerm()`); Mac line-editing keys are `MAC_EDIT`.
+  → `drawer-mackeys.mjs`
+* **`termEnv()` strips `CLAUDECODE` and `CLAUDE_CODE_*`** (claude refuses to nest) and keeps `CLAUDE_DIR`;
+  `drawerEnv()` drops every name the server reads (`BOARD_ENV`). → `board-env.test.mjs`. Exit 129 in a drawer is
+  SIGHUP from its holder ending, not a crash.
+* **A drawer's claude is its own responsible process for privacy prompts** (`lib/disclaim.c`; `DISCLAIM=off`), **run
+  from one path whatever its version** (`steadyClaude`): macOS keys a grant by path. → `disclaim.test.mjs`,
+  `steady-claude.test.mjs`
+* **Live chats are never written to** (one writer a transcript). Take-over: SIGTERM the other process, wait, then
+  spawn. A message for another chat's resume goes after `--` and is never logged. → `handoffs.test.mjs`
 
 ## Traps
 
-* Transcript line types are undocumented. Ignore unknown ones. Drop `isSidechain`, `isMeta`, `isCompactSummary`,
+* Transcript line types are undocumented: ignore unknown ones. Drop `isSidechain`, `isMeta`, `isCompactSummary`,
   `<local-command…>` lines and `<system-reminder>` blocks; strip reminders first, since a prompt can follow one.
-* `.cards > * { flex: none }` is load-bearing. So are `.card { --repo: initial }` (custom properties inherit) and
-  `.card { isolation: isolate }`: the ring sits at z-index -1 under the card's background only inside its own
-  stacking context. `#slist { isolation: isolate }` too, as for any new scroller of positioned boxes.
-* `.shead { min-width: 0 }` and a fixed `flex-basis` on `.shead h2`.
+* Load-bearing CSS: `.cards > * { flex: none }`; `.card { --repo: initial }` (custom properties inherit);
+  `.card { isolation: isolate }` (the ring sits at z-index -1 under the card's background), as on `#slist` and any new
+  scroller of positioned boxes; `.shead { min-width: 0 }` and a fixed `flex-basis` on `.shead h2`.
 * **A gradient is the document's first of its id**, and paints nothing from a box not drawn: one per place,
   `FISH_LOGO(where)`.
-* **Every grid row in the chat column is placed by hand**: `#chat`'s, each half's, and `#sessions`'. A hidden block is
-  `display: none`, which slides its siblings up a row. A new block needs placing.
-* **Move a running animation by its `currentTime`, never `startTime` alone.** WebKit's compositor never sees a start
-  set later; Chrome does.
+* **Every grid row in the chat column is placed by hand** (`#chat`'s, each half's, `#sessions`'): a hidden block is
+  `display: none`, which slides its siblings up a row, and a new block needs placing.
+* **Move a running animation by its `currentTime`, never `startTime` alone**: WebKit's compositor never sees a later
+  start.
 * **In WebKit, one main-thread animation makes every frame a style pass and a walk of every layer.** Measure the web
   process (`sample <WebContent pid>`), never Chrome.
-* **WebKit keeps every `animate()` that has a timeline.** `letGoEnded` cancels each one when done.
+* **WebKit keeps every `animate()` that has a timeline**: `letGoEnded` cancels each when done.
   → `animations-let-go.mjs`
-* **The small controls' hover ease is an `:is()` containing ids**, so it weighs an id. A `.btn` or `.act` with its own
-  `transition` needs an id in its selector or it silently loses.
-* **No in-page toasts.** Alerts are the badge plus a system notification. With notifications off, every alert still
-  goes out with `quiet: true`, and all three posters (Notifications.swift, the page's `Notification`, the server's
-  osascript) skip it. A new poster reads `quiet`. → `notifications.mjs`
-* **A change to tokens.css's `--frame` changes the two hex pairs in Window.swift's `buildWindow` too.**
+* **The small controls' hover ease is an `:is()` containing ids**: a `.btn` or `.act` with its own `transition` needs
+  an id in its selector or it silently loses.
+* **No in-page toasts.** Alerts are the badge plus a system notification; with notifications off they go out
+  `quiet: true` and every poster skips them. A new poster reads `quiet`. → `notifications.mjs`
+* **A change to tokens.css's `--frame` changes the hex pairs in Window.swift's `buildWindow` too.**
   → `shell-checks/window-ground.mjs`
 * macOS has no `timeout(1)`: `perl -e 'alarm shift; exec @ARGV' 60 <cmd>`. BSD sed has no `\b`.
-* `pkill -f server.mjs` also kills the app's server. Stop test servers **by port**.
-* xterm parses writes on its own schedule. Read or wipe a screen through `write('', cb)`, never right after `write()`.
+* `pkill -f server.mjs` also kills the app's server: stop test servers **by port**.
+* xterm parses writes on its own schedule: read or wipe a screen through `write('', cb)`, never right after `write()`.
 * **`openSession` sets the address before it fetches, and takes only its newest request's answer.**
 * A listener left for a `setTimeout(0)` to remove can outlive the next CDP step: make it `once`.
 
 ## Verifying changes
 
 **Do not claim a UI change works without loading it in a real browser** and looking at the screenshots.
-`check-page` only compiles the page; a `const` read before its line kills the board at load. `npm test` loads the
-page (`page-load.test.mjs`).
+`check-page` only compiles the page (a `const` read before its line kills the board at load); `npm test` loads it
+(`page-load.test.mjs`).
 
-* **`npm run verify -- "<js>"`** (`--hash`, `--shot`, `URL=`): never `--dump-dom`, which fires before the SSE snapshot.
-* **What only the app shows is checked in WebKit** (`npm run webkit`); the scenarios run in Chrome. The window must be
-  on screen by at least one pixel; a locked screen or sleeping display stops it.
-* **A change to `mac/Sources/` or to what crosses the bridge runs `npm run shell` before it lands.**
-* **A change to motion, the list or the page's structure runs `npm run perf` before it lands.** `--against <ref>`
-  runs the same board on another commit beside it.
-* **`npm run scenario -- scripts/scenarios/<name>.mjs`** for anything with more than one step. **Without `meta.prefs`,
-  a page starts with every lane open, large cards and the tour taken.** Use `ctx.reload()`, never a reload and a
-  sleep. **Read a rectangle only after `ctx.settle()`.** `ctx` is in the head of `scripts/scenario.mjs`.
-* **`npm run scenarios` retries a failure**: passing then is `FLAKY`, exit 0. `--no-retry` is the gate; `--gpu` adds
-  the drawer-* ones on the GPU, as the app draws them.
-* **Scenarios run motion at 10×**; `meta.realMotion` where one measures motion or reads it in flight.
-* **A terminal's text is read through `peix.screen(half)`** (`ctx.screen`, `watchFrames`), never `.xterm-rows`: drawn on
-  the GPU, none of it is in the page. `TERM_GPU=1` puts a scenario's drawers on the GPU.
-* **A scenario's clock reads noon** (an `Etc/GMT±N` zone; `meta.tz` overrides). The harness makes no sound.
-* **Every test server gets fast clocks, an empty org dir and nothing of this Mac's** (`lib/testserver.mjs`): its own
-  `CLAUDE_DIR` and `STATE_FILE`, a fake for every CLI, `KEY_MODE=enforce`. Use `waitFor`, `srv.post` and `tmpDir()`;
-  a bare `mkdtempSync` fails `npm run check`. A wait's timeout is for what never comes.
-* **Test against the fake claude** (`scripts/fakes/fakeclaude.mjs`, `fake: true`), not real chats. A test against the
-  real `~/.claude` names it as `claudeDir`, reads only, uses a stale chat and deletes the terminals it made. The fake
-  claude scrolls before it repaints on a shrink (`drawLive`), so a red drawer scenario can be its geometry.
-* **Claude Code stops rendering while its terminal reports focus lost** (`launchChrome`'s `focus`). **A re-attach
-  that moves the drawer resizes it**: reload, then `openChat`.
+* **`npm run verify -- "<js>"`** (`--hash`, `--shot`, `URL=`), never `--dump-dom`: it fires before the SSE snapshot.
+* **What only the app shows is checked in WebKit** (`npm run webkit`); its window must be on screen by a pixel, and a
+  locked screen or sleeping display stops it. **A change to `mac/Sources/` or the bridge runs `npm run shell`, one to
+  motion, the list or the page's structure `npm run perf` (`--against <ref>`), before it lands.**
+* **`npm run scenario`** for anything with more than one step (`ctx` is in `scripts/scenario.mjs`'s head). Without
+  `meta.prefs` a page starts with every lane open, large cards and the tour taken. Use `ctx.reload()`, never a reload
+  and a sleep; read a rectangle only after `ctx.settle()`. Motion runs at 10× (`meta.realMotion` to measure it); the
+  clock reads noon (`meta.tz`).
+* **`npm run scenarios` retries a failure** (`FLAKY`, exit 0); `--no-retry` is the gate, `--gpu` adds the drawer ones
+  on the GPU.
+* **A terminal's text is read through `peix.screen(half)`** (`ctx.screen`), never `.xterm-rows`: on the GPU none of
+  it is in the page. `TERM_GPU=1` puts a scenario's drawers on the GPU.
+* **Every test server has nothing of this Mac's** (`lib/testserver.mjs`: its own `CLAUDE_DIR` and `STATE_FILE`, a
+  fake for every CLI, fast clocks, `KEY_MODE=enforce`). Use `waitFor`, `srv.post` and `tmpDir()` (a bare
+  `mkdtempSync` fails the check); a wait's timeout is for what never comes.
+* **Test against the fake claude** (`scripts/fakes/fakeclaude.mjs`, `fake: true`). A test against the real `~/.claude`
+  names it as `claudeDir`, only reads, uses a stale chat and deletes the terminals it made. The fake scrolls before it
+  repaints on a shrink (`drawLive`): a red drawer scenario can be its geometry.
+* **Claude Code stops rendering while its terminal reports focus lost** (`launchChrome`'s `focus`). **A re-attach that
+  moves the drawer resizes it**: reload, then `openChat`.
 * Read the page's script through `window.peix` (`state()`, `session(id)`, `term()`, `motion()`) or the DOM.
 * Logs: `~/Library/Logs/peixairada-app.log` (the app), `peixairada.log` beside it (the agent's server).

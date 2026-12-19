@@ -64,7 +64,7 @@ sh -n mac/icon/dock.sh
 # change goes in its commit body, not in the notes. docs/DECISIONS.md holds only open items, things decided against and
 # standing decisions, one bullet each.
 echo "› notes size"
-node -e 'for (const [f, max] of [["CLAUDE.md", 45000], ["mac/CLAUDE.md", 20000], ["docs/DECISIONS.md", 40000]]) { const n = require("fs").readFileSync(f, "utf8").length;
+node -e 'for (const [f, max] of [["CLAUDE.md", 36000], ["mac/CLAUDE.md", 20000], ["docs/DECISIONS.md", 40000]]) { const n = require("fs").readFileSync(f, "utf8").length;
 if (n > max) { console.error(`${f} is ${n} characters, over its ${max}: cut each bullet back to its rule; the why of a change goes in its commit body`); process.exit(1); } }'
 # the drawers' launcher (2026-11-23): the server builds it as it runs, where an error is only a drawer with no microphone
 if [ -d "$(xcode-select -p 2>/dev/null)" ]; then echo "› cc lib/disclaim.c"; cc -fsyntax-only -Wall -Wextra -Werror lib/disclaim.c; fi
