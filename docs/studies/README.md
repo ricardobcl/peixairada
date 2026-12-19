@@ -61,3 +61,11 @@ who its people are, signed in or not. Its first half is built (a private repo's 
 2026-10-17); its second is kept for later: **anonymous guests** on a keyed lane (a device keypair, the room's secret in
 an invite link, messages sealed to a room key and signed — free Nostr relays carry it), and a Cloudflare Durable
 Object as the upgrade if guests need history and bans the server enforces.
+
+## The drawer on Ghostty — study, 2026-12-19
+
+[`ghostty.md`](ghostty.md): libghostty-vt (Ghostty's terminal core, a stable C ABI since 1.0) and Coder's ghostty-web,
+measured against xterm.js on this Mac. The holder moves first: libghostty-vt's official WebAssembly build behind the
+same attach protocol, with the page still on xterm.js (phase 1, built). The page is phase 2, kept here
+as a plan: ghostty-web behind a setting with fixes sent upstream, or a thin terminal of the board's own over the same
+WebAssembly file; the steps, what the board takes from xterm.js today, and the open questions.
