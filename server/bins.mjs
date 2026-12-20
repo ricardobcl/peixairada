@@ -58,8 +58,11 @@ export const canRun = file => {
   }
 };
 
-export function findBin(name, missingNote) {
-  const hit = binCache.get(name);
+/** @param {string} name @param {string} missingNote @param {string} [morePath] a PATH searched after the board's own:
+ *  your login shell's, for a plugin (plugins.mjs), kept apart in the cache so the board's own finds are unchanged */
+export function findBin(name, missingNote, morePath = '') {
+  const key = morePath ? `login:${name}` : name;
+  const hit = binCache.get(key);
 
   if (hit && (hit.path || Date.now() - hit.at < BIN_RETRY_MS)) return hit.path;
   const env = process.env[`${name.toUpperCase()}_BIN`];
@@ -67,7 +70,7 @@ export function findBin(name, missingNote) {
   const path =
     [
       ...(env ? [env] : []),
-      ...(process.env.PATH || '')
+      ...`${process.env.PATH || ''}:${morePath}`
         .split(':')
         .filter(Boolean)
         .map(dir => join(dir, name)),
@@ -75,7 +78,7 @@ export function findBin(name, missingNote) {
     ].find(canRun) || null;
 
   if (!path && !hit) console.error(`[peixairada] ${name} not found — ${missingNote}`);
-  binCache.set(name, { path, at: Date.now() });
+  binCache.set(key, { path, at: Date.now() });
   return path;
 }
 

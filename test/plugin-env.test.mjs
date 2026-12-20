@@ -122,3 +122,42 @@ test(
     }
   },
 );
+
+test(
+  'plugins: ctx.findBin looks on your login shell’s PATH too, as the plugin’s process has it',
+  { timeout: 30_000 },
+  async () => {
+    const bins = realpathSync(tmpDir('peix-bins-'));
+
+    writeFileSync(join(bins, 'acme-cli'), '#!/bin/sh\n', { mode: 0o755 });
+    const plugs = realpathSync(tmpDir('peix-plugs-'));
+
+    mkdirSync(join(plugs, 'acme-bin'));
+
+    writeFileSync(
+      join(plugs, 'acme-bin', 'plugin.json'),
+      JSON.stringify({ name: 'acme-bin', api: 4, server: 'server.mjs' }),
+    );
+
+    writeFileSync(
+      join(plugs, 'acme-bin', 'server.mjs'),
+      `export function start(ctx) {
+  ctx.route(async () => ({ body: { cli: await ctx.findBin('acme-cli'), none: await ctx.findBin('acme-none') } }));
+}
+`,
+    );
+
+    const dir = realpathSync(tmpDir('peix-'));
+
+    writeFileSync(join(dir, 'config.json'), JSON.stringify({ plugins: [plugs] }));
+    writeFileSync(join(dir, 'shell.json'), JSON.stringify({ exports: { PATH: `/acme/nowhere:${bins}` } }));
+    const srv = await startTestServer({ dir });
+
+    try {
+      assert.deepEqual((await srv.api('api/x/acme-bin/find')).body, { cli: join(bins, 'acme-cli'), none: null });
+      assert.match(srv.logText(), /acme-none not found — the acme-bin plugin wants it/);
+    } finally {
+      await srv.stop();
+    }
+  },
+);

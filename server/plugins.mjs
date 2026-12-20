@@ -576,7 +576,12 @@ function tell(plugin, message) {
 
 // What a plugin may ask of the board, over its `ctx`.
 const CALLS = {
-  findBin: (plugin, name) => (/^[\w.-]{1,64}$/.test(name) ? findBin(name, `the ${plugin.name} plugin wants it`) : null),
+  // The board's PATH, then your login shell's: launchd's is bare, and what mise or Homebrew add is only a shell's, as
+  // the plugin's own process has it (hostEnv)
+  findBin: async (plugin, name) =>
+    /^[\w.-]{1,64}$/.test(name)
+      ? findBin(name, `the ${plugin.name} plugin wants it`, (await loginEnv()).PATH || '')
+      : null,
   launchers: (plugin, cwd) => launchersFor(cwd),
   chat: (plugin, id) => (sessions.has(id) ? summary(sessions.get(id)) : null),
   // At once, with what is read so far: a plugin starts before the chats are read, and the boot waits for its start
