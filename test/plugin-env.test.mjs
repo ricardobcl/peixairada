@@ -32,6 +32,17 @@ function acmeBoard(shell) {
 }
 
 const SECRET = 'acme-login-shell-7f3a';
+
+function alive(pid) {
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch (error) {
+    if (error.code !== 'ESRCH') throw error;
+    return false;
+  }
+}
+
 const runs = dir => readFileSync(join(dir, 'shell.json.runs'), 'utf8').trim().split('\n');
 
 test(
@@ -98,9 +109,12 @@ test(
       assert.equal((await env()).ACME_MARK, null, 'started all the same');
       assert.match(srv.logText(), /your login shell's environment was not read \(it ended with code 3\)/);
 
-      writeFileSync(join(dir, 'shell.json'), JSON.stringify({ hang: true }));
+      writeFileSync(join(dir, 'shell.json'), JSON.stringify({ hang: true, child: true }));
       await srv.post('api/plugins/restart', { dir: join(plugs, 'acme-env') });
       await waitFor(() => /not read \(it took over 600 ms\)/.test(srv.logText()), { what: 'the hang said' });
+      const hung = Number(readFileSync(join(dir, 'shell.json.child'), 'utf8'));
+
+      await waitFor(() => !alive(hung), { what: 'what its rc left hanging, ended with it', timeout: 5000 });
       assert.equal((await env()).ACME_MARK, null);
       assert.doesNotMatch(srv.logText(), new RegExp(SECRET));
     } finally {

@@ -64,7 +64,21 @@ function readShell() {
     const child = spawn(shell, ['-ilc', `echo ${marker}; exec /usr/bin/env -0`], {
       env: drawerEnv(),
       stdio: ['ignore', 'pipe', 'ignore'], // an rc's complaints are its own, and may name what it read
+      detached: true, // a session of its own: no terminal's foreground under `npm start`, and a group to end (endShell)
     });
+
+    // The shell and whatever its rc started, hung with it: the group, while the shell is not yet reaped and its pid,
+    // the group's id, still its own.
+    const endShell = () => {
+      if (child.exitCode !== null || child.signalCode !== null) return;
+
+      try {
+        process.kill(-child.pid, 'SIGKILL');
+      } catch (error) {
+        if (error.code !== 'ESRCH') throw error;
+        child.kill('SIGKILL'); // no group of its: it never got as far as its own
+      }
+    };
 
     const chunks = [];
     let size = 0;
@@ -84,7 +98,7 @@ function readShell() {
     };
 
     const timer = setTimeout(() => {
-      child.kill('SIGKILL');
+      endShell();
       finish(`it took over ${SHELL_MS} ms`);
     }, SHELL_MS);
 
@@ -92,7 +106,7 @@ function readShell() {
       size += chunk.length;
 
       if (size > OUT_MAX) {
-        child.kill('SIGKILL');
+        endShell();
         return finish(`it printed over ${OUT_MAX} bytes`);
       }
 
