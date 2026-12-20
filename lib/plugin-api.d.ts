@@ -263,6 +263,10 @@ export interface PluginHandle {
   /** words typed into a chat's claude in its drawer here, never sent: text, not keys (a CR is a line break), only while
    *  Claude Code waits on nothing (never into a dialog); rejects saying why when nothing took them */
   typeInChat(chatId: string, text: string): Promise<void>;
+  /** a chat that runs nowhere resumed in a drawer here, as the board's Resume does it — nothing sent, the chat not
+   *  opened —: resolved once its claude is up and waits on nothing (`resumed` false for one already in a drawer here),
+   *  so typeInChat can type into it; rejected saying why (it asks you, runs elsewhere, has nothing to resume) */
+  resumeChat(chatId: string): Promise<{ terminal: string; resumed: boolean }>;
   /** a tab of its own `kind`, or of another plugin on the board as `<plugin>:<kind>`, opened or shown: its key, or a
    *  rejection saying why not */
   openTab(chatId: string, kind: string, arg?: string | null): Promise<string>;

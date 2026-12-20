@@ -11,7 +11,7 @@
 // menu(rows, at), note(text, bad), store (its corner of localStorage), startChat({cwd, task, prompt, send}), open(id),
 // chat(id), chats(), current(), relink() — the transcript drawn again, its links as they are now —, config(), esc,
 // openPage(chatId, url, {title, cookies}) — a web page on a tab of the chat's, logged in (below) —, typeInShell(chatId,
-// cmd) and typeInChat(chatId, text) — typed, never sent.
+// cmd) and typeInChat(chatId, text) — typed, never sent —, resumeChat(chatId) — a drawer here (API 6, below).
 // The plugins' scripts run after this page's, each its own block (server/plugins.mjs); a hook that throws is the
 // plugin's, said in the console, and the menu, the transcript or the pane goes on without it.
 const exts = new Map(); // name → {hooks, links, on: Map(event → [fn]), handle, kinds: Map(kind → its tab kind)}
@@ -280,6 +280,59 @@ async function extStartChat(name, { cwd, task = null, prompt = '', send = false 
   return { ...started, sessionId: chat.id };
 }
 
+// A chat resumed here for a plugin (2026-12-20, API 6: handle.resumeChat(chatId)): one that runs nowhere gets a drawer as
+// the board's Resume starts it (resumeDrawer: its folder cloned or put back first), and the promise waits for its claude
+// to be up and waiting on nothing, so the plugin's typeInChat can type into it next; one already in a drawer here is
+// waited for the same way. Nothing is sent and the chat is not opened. Refused, saying why: a chat not on the board, one
+// asking you, one running elsewhere (VS Code, another terminal, the background: a take-over or an attach is yours to
+// choose, on the board), one with nothing to resume (the server's word).
+const RESUME_UP_MS = 60_000;
+
+async function extResumeChat(id) {
+  const session = state.sessions.get(id);
+
+  if (!session) throw new Error('resumeChat: it is not on the board');
+  if (asking(session)) throw new Error(`resumeChat: ${ASKS_FIRST}`);
+  let termId = drawerOf(session)?.id || null;
+  const resumed = !termId;
+
+  if (resumed && session.alive) {
+    const where = inVsCode(session)
+      ? 'in VS Code'
+      : inBackground(session)
+        ? 'in the background'
+        : 'in another terminal';
+
+    throw new Error(`resumeChat: it runs ${where} — take it over or attach it on the board`);
+  }
+
+  if (resumed) {
+    try {
+      const result = await resumeDrawer(session);
+
+      termId = result.terminal.id;
+      if (state.current === id) saidBack(result.back);
+    } catch (error) {
+      throw new Error(`resumeChat: ${error.message}`, { cause: error });
+    }
+  }
+
+  const until = Date.now() + RESUME_UP_MS;
+
+  for (;;) {
+    const now = state.sessions.get(id);
+
+    if (!now || (now.terminal?.id === termId && now.terminal.exited != null)) {
+      throw new Error('resumeChat: its claude has ended');
+    }
+
+    if (asking(now)) throw new Error(`resumeChat: ${ASKS_FIRST}`);
+    if (now.alive && drawerOf(now)?.id === termId) return { terminal: termId, resumed };
+    if (Date.now() > until) throw new Error('resumeChat: its claude did not come up in a minute');
+    await extSleep(300);
+  }
+}
+
 /** A plugin's corner of localStorage: `peixairada-x-<name>`, a JSON object; none to be had is the default. */
 function extStore(name) {
   const key = `peixairada-x-${name}`;
@@ -534,6 +587,11 @@ function extRegister(name, hooks = {}) {
 
       if (why) throw new Error(`typeInChat: ${why}`);
     },
+    /** A chat that runs nowhere resumed in a drawer here, as the board's Resume does it (API 6) — never sent, not
+     *  opened —: `{terminal, resumed}` once its claude is up and waits on nothing (`resumed` false for one already
+     *  here), so typeInChat can type into it; a rejection saying why (it asks you, runs elsewhere, has nothing to
+     *  resume). */
+    resumeChat: id => extResumeChat(String(id)),
     /** A web page on a tab of the chat's, logged in by the cookies given (in a browser, a window without them). */
     openPage: (id, url, opts) => extOpenPage(id, url, opts),
     /** A tab kind opened on a chat — its own `kind`, or `<plugin>:<kind>` of another plugin's (its argument, when the
