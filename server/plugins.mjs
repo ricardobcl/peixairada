@@ -578,15 +578,19 @@ const CALLS = {
   findBin: (plugin, name) => (/^[\w.-]{1,64}$/.test(name) ? findBin(name, `the ${plugin.name} plugin wants it`) : null),
   launchers: (plugin, cwd) => launchersFor(cwd),
   chat: (plugin, id) => (sessions.has(id) ? summary(sessions.get(id)) : null),
-  chats: async plugin => {
-    await boardBooted.promise; // a plugin starts before the chats are read
-    return allBriefs(plugin);
-  },
-  follow: async plugin => {
-    await boardBooted.promise;
+  // At once, with what is read so far: a plugin starts before the chats are read, and the boot waits for its start
+  // (loadPlugins), so a start that waited for the boot would hold it for START_MS and be ended. Followed, the rest are
+  // told once the boot has read them (chatsAll).
+  chats: plugin => allBriefs(plugin),
+  follow: plugin => {
     plugin.follows = true;
     overhear.add(chatsHeard);
     for (const brief of allBriefs(plugin)) plugin.briefs.set(brief.id, JSON.stringify(brief));
+
+    boardBooted.promise
+      .then(() => chatsAll(plugin))
+      .catch(error => console.error(`[peixairada] plugin ${plugin.name}: its chats: ${error.message}`));
+
     return [...plugin.briefs.values()].map(text => JSON.parse(text));
   },
 };
@@ -637,6 +641,19 @@ function chatsHeard(event, said) {
     plugin.owed.set(said.id, brief);
     chatsSoon(plugin);
   }
+}
+
+/** Every chat against what a follower was told: what the boot read after it began to follow, owed. */
+function chatsAll(plugin) {
+  if (!plugin.follows) return;
+
+  for (const brief of allBriefs(plugin)) {
+    if (JSON.stringify(brief) === plugin.briefs.get(brief.id)) continue;
+    plugin.owed.set(brief.id, brief);
+    chatsSoon(plugin);
+  }
+
+  chatsGone(plugin);
 }
 
 /** Chats gone from the board, owed as gone: looked for on the beat. */

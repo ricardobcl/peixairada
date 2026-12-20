@@ -70,7 +70,10 @@ test('plugins: the chats for its server part, briefly, asked for and followed', 
 
   try {
     const seen = async () => (await srv.api('api/x/acme-data/chats')).body;
-    const first = await waitFor(async () => (await seen()).heard[0], { what: 'the chats, followed' });
+
+    const first = await waitFor(async () => (await seen()).heard.find(told => told.changed.includes(chat.id)), {
+      what: 'the chats, followed',
+    });
 
     assert.deepEqual(first.changed, [chat.id]);
     const [brief] = first.chats;
@@ -111,6 +114,50 @@ test('plugins: the chats for its server part, briefly, asked for and followed', 
 
     assert.deepEqual(later.changed, [chat.id]);
     assert.deepEqual(later.gone, []);
+  } finally {
+    await srv.stop();
+  }
+});
+
+test('plugins: a start that asks for the chats does not hold the boot', { timeout: 30_000 }, async () => {
+  const plugs = realpathSync(tmpDir('peix-plugs-'));
+  const folder = join(plugs, 'acme-early');
+
+  mkdirSync(folder, { recursive: true, mode: 0o755 });
+  writeFileSync(join(folder, 'plugin.json'), JSON.stringify({ name: 'acme-early', api: 4, server: 'server.mjs' }));
+
+  writeFileSync(
+    join(folder, 'server.mjs'),
+    `export async function start(ctx) {
+  const first = await ctx.chats();
+  const heard = [];
+  ctx.onChats(chats => heard.push(chats.map(chat => chat.id)));
+  ctx.route(() => ({ body: { first: first.length, heard } }));
+}
+`,
+  );
+
+  const dir = realpathSync(tmpDir('peix-'));
+  const claudeDir = tmpDir('peix-plugfix-');
+
+  const {
+    chats: [chat],
+  } = makeFixture(claudeDir, [{ cwd: realpathSync(tmpDir('peix-plugcwd-')), prompt: 'hi', reply: 'Hi.' }]);
+
+  writeFileSync(join(dir, 'config.json'), JSON.stringify({ plugins: [plugs] }));
+  const started = Date.now();
+  const srv = await startTestServer({ dir, claudeDir, env: { PLUGIN_START_MS: '4000' } });
+
+  try {
+    const { status, body } = await srv.api('api/x/acme-early/state');
+
+    assert.equal(status, 200, 'started: its start answered');
+    assert.ok(Date.now() - started < 4000, 'the boot not held for the start’s whole allowance');
+    assert.ok(body.first <= 1, 'what was read so far');
+
+    await waitFor(async () => (await srv.api('api/x/acme-early/state')).body.heard.some(ids => ids.includes(chat.id)), {
+      what: 'the rest, followed',
+    });
   } finally {
     await srv.stop();
   }

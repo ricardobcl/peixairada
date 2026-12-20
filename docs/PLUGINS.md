@@ -65,8 +65,9 @@ Code's own; a shell that fails or takes over 5 s leaves it the board's, said in 
 
 A chat, briefly, is `{id, cwd, project, branch, title, status, asking, alive, done, muted, snoozed, lastActivity, prs,
 tickets, x}` — `prs` their URLs, `tickets` their keys, `x` what its own `summarize` said of it — and nothing of the
-transcript but its title. Followed, a change is told within half a second; the first call comes once the board has
-read every chat.
+transcript but its title. Both answer at once: asked while the board boots — from `start`, which the boot waits for —
+they hold what it has read so far, and `onChats` tells the rest as they are read. Followed, a change is told within
+half a second.
 
 What it asks of the board is a promise; a route returns plain JSON. It is **no sandbox**: the process runs as you, and
 may run anything. It ends when the plugin is turned off, removed or updated, and when the board stops; a process it
