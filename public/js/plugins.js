@@ -558,12 +558,11 @@ const EXT_SHAPE_ATTRS = new Set([
   'opacity',
 ]);
 
-/** A plugin's glyph: its SVG shapes and their geometry, nothing else; a square when none is left. */
+/** A plugin's glyph: its SVG shapes and their geometry, nothing else; a square when none is left. Read as plain XML,
+ *  in no namespace: an SVG element parsed with an `onclick` is held against the page's policy as it is made — refused,
+ *  and reported as a violation — where one in no namespace has no handlers to refuse. */
 function extIcon(markup) {
-  const doc = new DOMParser().parseFromString(
-    `<svg xmlns="http://www.w3.org/2000/svg">${String(markup || '')}</svg>`,
-    'image/svg+xml',
-  );
+  const doc = new DOMParser().parseFromString(`<svg>${String(markup || '')}</svg>`, 'application/xml');
 
   const walk = node =>
     [...node.children]
