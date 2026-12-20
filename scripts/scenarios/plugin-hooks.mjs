@@ -1,8 +1,8 @@
 // What a plugin adds to what the board has (2026-12-19, plugins.js): a line under a card's title; a section of the
 // open chat's properties, a row with an address and one that acts; rows in the chat header's ···, one typing a command
 // into the chat's zsh, unrun; a segment on the status bar, in its tone, never red, a press told where it is (API 4)
-// for its menu above it; and a notification of its server
-// part's with a button, the chat counting it, the press told back to the plugin.
+// for its menu above it; and a notification of its server part's with a button, the chat counting it, the press told
+// back to the plugin; one of no chat's whose banner opens one of its places (API 4).
 import { mkdirSync, realpathSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpDir, waitFor } from '../../lib/testserver.mjs';
@@ -31,6 +31,10 @@ export const start = ctx => {
       ctx.alert({ id: 'd1', title: 'Deployed', body: 'acme-dev took it', chat: query.chat, actions: [{ id: 'undo', title: 'Undo' }] });
       return { body: { sent: true } };
     }
+    if (path === '/alert-place') {
+      ctx.alert({ id: 'd2', title: 'acme-dev is down', open: { place: 'envs' } });
+      return { body: { sent: true } };
+    }
     if (path === '/last') return { body: last };
   });
 };\n`,
@@ -49,6 +53,7 @@ writeFileSync(
       ],
     }),
     rows: (chat, where) => (where === 'head' ? [{ t: 'Deploy it', fn: () => deploy.typeInShell(chat.id, 'task deploy') }] : []),
+    places: [{ id: 'envs', title: 'Envs', icon: '<circle cx="8" cy="8" r="5"/>', area: 'main', open: box => { box.innerHTML = '<p class="acme-envs">envs</p>'; } }],
     bar: () => [{ text: 'acme-dev ✓', tone: 'ok', tip: 'acme-dev is up', fn: ({ at, rect }) => { window.acmeBar = rect; deploy.menu([{ t: 'Restart acme-dev', fn() {} }], at); } }],
   });
 })();\n`,
@@ -145,5 +150,18 @@ export default async function (ctx) {
   });
 
   ctx.assert.deepEqual(out.press, { id: 'd1', action: 'undo', chat: chat.id });
+
+  // a notification of no chat's that opens one of its places (API 4): its banner clicked, the place open
+  ctx.assert.equal(await ctx.evaluate(`window.peixPluginOpen('deploy:d2')`), false, 'nothing before it came');
+  await ctx.server.api('api/x/deploy/alert-place');
+  await ctx.waitFor(`window.peixPluginOpen('deploy:d2')`, { what: 'the banner opening its place' });
+  await ctx.waitFor(`document.querySelector('#main.xmain .acme-envs')`, { what: 'the place open' });
+
+  ctx.assert.equal(
+    await ctx.evaluate(`window.peixPluginOpen('deploy:d1', ${JSON.stringify(chat.id)})`),
+    false,
+    'one that says nothing: its chat, as before',
+  );
+
   return out;
 }

@@ -135,8 +135,11 @@ extension AppDelegate {
     case let act where act.hasPrefix("x-act:"):   // a plugin's button (2026-12-19): to the page, which tells the plugin
       logLine("notify: plugin \(hash) \(act.dropFirst(6))")
       toBoard("window.peixPluginAct?.(\(jsLit(hash)), \(jsLit(String(act.dropFirst(6)))), \(jsLit(id)))", completionHandler: nil)
-    case _ where kind == "plugin":   // the banner itself: its chat, else the board
-      if !id.isEmpty { open(sessionId: id, hash: "") } else { showWindow(nil) }
+    case _ where kind == "plugin":   // the banner itself: what its alert said to open (2026-12-20, `peixPluginOpen`), else its chat
+      showWindow(nil)
+      toBoard("window.peixPluginOpen?.(\(jsLit(hash)), \(jsLit(id))) ?? false") { [weak self] said, _ in
+        if (said as? Bool) != true, !id.isEmpty { self?.open(sessionId: id, hash: "") }
+      }
     case "lunch-going", "lunch-snooze":
       logLine("notify: lunch \(response.actionIdentifier)")
       toBoard("window.peixLunch?.(\(jsLit(response.actionIdentifier == "lunch-going" ? "going" : "snooze")))", completionHandler: nil)

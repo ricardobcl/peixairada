@@ -54,7 +54,7 @@ nobody heard, a start slower than 10 s or a thread held 15 s ends that process a
 | `every(ms, fn)` | `fn` every `ms`, a second at least |
 | `broadcast(event, data)` | an event to every page (`handle.on`) |
 | `socketPath` | where it may serve HTTP of its own (below) |
-| `alert({id, title, body, chat, actions})`, `onAlert(fn)` | a notification, buttons and all (below) |
+| `alert({id, title, body, chat, actions, open})`, `onAlert(fn)` | a notification, buttons and all (below) |
 | `readState()`, `writeState(value)` | its own file in the board's state folder |
 | `dataDir` | a folder of its own there, for a cache, a database, a clone: made the first time it is read, 0700, yours alone |
 | `log(...)` | the board's log, under its name |
@@ -92,8 +92,9 @@ ctx.onAlert(({ id, action, chat }) => {});
 ```
 
 As the board's own: quiet when notifications are off or the chat is muted or snoozed, counted on its chat, a banner
-while the board is behind. Three buttons at most, each asking for the Mac unlocked; a click on the banner opens its chat.
-A browser's notification has no buttons.
+while the board is behind. Three buttons at most, each asking for the Mac unlocked; a click on the banner opens its chat
+— or what its `open` says: `{place: 'devices'}`, one of its places, chat or none, or `{tab: 'screen', arg}`, a tab on
+its chat (another plugin's as `<plugin>:<kind>`). A browser's notification has no buttons.
 
 ## The page part
 

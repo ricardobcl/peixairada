@@ -683,6 +683,20 @@ function fromHost(plugin, message) {
 }
 
 const ALERT_ID = /^[\w.:-]{1,64}$/;
+const ALERT_TAB = /^(?:[a-z][a-z0-9-]{0,31}:)?[a-z][a-z0-9-]{0,31}$/; // a tab kind, its own or `<plugin>:<kind>`
+
+/** What a click on a plugin's banner opens (2026-12-20, API 4): one of its places, or a tab on its chat; else nothing,
+ *  and the click opens its chat, as before. */
+function alertOpen(given, chat) {
+  if (!given || typeof given !== 'object') return null;
+  if (typeof given.place === 'string' && PLUGIN_NAME.test(given.place)) return { place: given.place };
+
+  if (chat && typeof given.tab === 'string' && ALERT_TAB.test(given.tab)) {
+    return { tab: given.tab, arg: given.arg == null ? null : String(given.arg).slice(0, 200) };
+  }
+
+  return null;
+}
 
 /** A plugin's notification (2026-12-19), said to every page as the board's alerts are, quiet when they are off or its
  *  chat is muted or snoozed: its words plain and short, three buttons at most, each by an id of its own. */
@@ -708,6 +722,7 @@ function pluginAlert(plugin, given) {
     snippet: String(given.body || '').slice(0, 400),
     sessionId: chat,
     actions,
+    open: alertOpen(given.open, chat),
     ts: new Date().toISOString(),
     quiet: !notificationsOn || !!(chat && (mutedChats[chat] || snoozed[chat])),
   };

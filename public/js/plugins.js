@@ -765,13 +765,44 @@ tabKind({
 // ---- a plugin's notifications (2026-12-19) --------------------------------------------------------------------------
 // Its server part's `ctx.alert`, as the board's own alerts come: its chat counted, heard in front, a banner behind —
 // the app's with its buttons (a category made of them, Notifications.swift), a browser's without. A press goes back to
-// the plugin (`ctx.onAlert`), the Mac unlocked first; a click opens its chat.
+// the plugin (`ctx.onAlert`), the Mac unlocked first; a click opens its chat — or, the alert saying so (API 4, `open`),
+// one of the plugin's places, or a tab of its chat's (peixPluginOpen, kept by the banner's `hash` for a while).
+const alertOpens = new Map(); // `<plugin>:<id>` → {place} | {tab, arg}, the last ALERT_OPENS
+const ALERT_OPENS = 50;
+
+/** A click on a plugin's banner: what its alert said to open, opened, the chat it is on first; false for nothing. */
+function alertOpened(hash, chat) {
+  const open = alertOpens.get(hash);
+  const name = String(hash).slice(0, String(hash).indexOf(':'));
+
+  if (!open || !exts.has(name)) return false;
+
+  if (open.place) {
+    const spec = PLACES.find(candidate => candidate.id === `x:${name}:${open.place}`);
+
+    if (!spec) return false;
+    spec.open();
+    return true;
+  }
+
+  extOpenTab(name, chat, open.tab, open.arg).catch(error => extSlip(name, 'its banner', error));
+  return true;
+}
+
+window.peixPluginOpen = (hash, chat = '') => alertOpened(String(hash), String(chat));
+
 function pluginAlert(alert) {
   const viewing = alert.sessionId === state.current && document.visibilityState === 'visible' && document.hasFocus();
 
   if (!alert.quiet && document.visibilityState === 'visible' && document.hasFocus()) chime('reply');
   if (alert.sessionId && !viewing) state.unread.set(alert.sessionId, (state.unread.get(alert.sessionId) || 0) + 1);
   renderBoard();
+
+  if (alert.open) {
+    alertOpens.delete(`${alert.plugin}:${alert.id}`);
+    alertOpens.set(`${alert.plugin}:${alert.id}`, alert.open);
+    if (alertOpens.size > ALERT_OPENS) alertOpens.delete(alertOpens.keys().next().value);
+  }
 
   if (inApp) {
     post({
@@ -799,7 +830,11 @@ function pluginAlert(alert) {
 
   notification.onclick = () => {
     window.focus();
-    if (alert.sessionId) openSession(alert.sessionId, { locate: true });
+
+    if (!alertOpened(`${alert.plugin}:${alert.id}`, alert.sessionId) && alert.sessionId) {
+      openSession(alert.sessionId, { locate: true });
+    }
+
     notification.close();
   };
 }

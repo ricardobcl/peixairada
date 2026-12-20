@@ -91,6 +91,7 @@ interface Window {
   peixPaneClose: (key: string) => void;
   peixPaneOpen: (key: string, url: string) => boolean;
   peixPageReady: (seq: number, error: string | null) => void;
+  peixPluginOpen: (hash: string, chat?: string) => boolean;
   peixFishing: (on: boolean, min?: number) => void;
   peixFront: (on: boolean, at?: number) => void;
   peixSnooze: (id: string) => void;

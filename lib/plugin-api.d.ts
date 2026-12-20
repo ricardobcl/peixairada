@@ -92,7 +92,15 @@ export interface PluginContext {
   /** an event to every page, heard by the handle's `on(event)` */
   broadcast(event: string, data?: unknown): void;
   /** a notification, as the board's are; a press of one of its buttons comes to `onAlert` */
-  alert(alert: { id?: string; title: string; body?: string; chat?: string; actions?: { id: string; title: string }[] }): void;
+  alert(alert: {
+    id?: string;
+    title: string;
+    body?: string;
+    chat?: string;
+    actions?: { id: string; title: string }[];
+    /** what a click on the banner opens instead of its chat: one of its places, or a tab on its chat */
+    open?: { place: string } | { tab: string; arg?: string | null };
+  }): void;
   onAlert(fn: (press: { id: string; action: string; chat: string | null }) => unknown): void;
   /** its own file in the board's state folder */
   readState(): any;
