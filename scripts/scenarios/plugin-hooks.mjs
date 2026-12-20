@@ -1,6 +1,7 @@
 // What a plugin adds to what the board has (2026-12-19, plugins.js): a line under a card's title; a section of the
 // open chat's properties, a row with an address and one that acts; rows in the chat header's ···, one typing a command
-// into the chat's zsh, unrun; a segment on the status bar, in its tone, never red; and a notification of its server
+// into the chat's zsh, unrun; a segment on the status bar, in its tone, never red, a press told where it is (API 4)
+// for its menu above it; and a notification of its server
 // part's with a button, the chat counting it, the press told back to the plugin.
 import { mkdirSync, realpathSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -48,7 +49,7 @@ writeFileSync(
       ],
     }),
     rows: (chat, where) => (where === 'head' ? [{ t: 'Deploy it', fn: () => deploy.typeInShell(chat.id, 'task deploy') }] : []),
-    bar: () => [{ text: 'acme-dev ✓', tone: 'ok', tip: 'acme-dev is up', fn: () => { window.acmeBar = true; } }],
+    bar: () => [{ text: 'acme-dev ✓', tone: 'ok', tip: 'acme-dev is up', fn: ({ at, rect }) => { window.acmeBar = rect; deploy.menu([{ t: 'Restart acme-dev', fn() {} }], at); } }],
   });
 })();\n`,
 );
@@ -73,7 +74,26 @@ export default async function (ctx) {
 
   ctx.assert.deepEqual(out.bar, ['acme-dev ✓', true, true]);
   await ctx.evaluate(`document.querySelector('#sbar .xseg').click()`);
-  ctx.assert.equal(await ctx.evaluate(`window.acmeBar`), true);
+
+  // …told where it is, its menu above it (API 4)
+  await ctx.waitFor(`document.querySelector('#ctxm[open] button')`, { what: "the segment's menu" });
+  await ctx.settle();
+
+  out.barMenu = await ctx.evaluate(`(() => {
+    const seg = document.querySelector('#sbar .xseg').getBoundingClientRect();
+    const menu = document.querySelector('#ctxm').getBoundingClientRect();
+    const told = window.acmeBar;
+    return { told: [told.left, told.top, told.width] .map(Math.round), seg: [seg.left, seg.top, seg.width].map(Math.round), menu: [menu.left, menu.top, menu.bottom].map(Math.round), above: menu.bottom <= seg.top + 1, near: menu.left < seg.right && menu.right > seg.left };
+  })()`);
+
+  ctx.assert.deepEqual(out.barMenu.told, out.barMenu.seg, "the segment's rect");
+  ctx.assert.ok(out.barMenu.above && out.barMenu.near, `the menu above the segment: ${JSON.stringify(out.barMenu)}`);
+
+  await ctx.evaluate(
+    `document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', code: 'Escape', bubbles: true }))`,
+  );
+
+  await ctx.waitFor(`!document.querySelector('#ctxm[open]')`, { what: 'the menu put away' });
 
   // the properties: its section, a row that opens, a row that acts
   await ctx.openChat(chat.id);

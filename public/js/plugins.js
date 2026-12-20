@@ -114,7 +114,8 @@ slot('chat:props', session =>
   })),
 );
 
-// a segment on the status bar's right: `bar()` → [{text, tip?, tone?, fn?}]
+// a segment on the status bar's right: `bar()` → [{text, tip?, tone?, fn?}]; a press is `fn({at, rect})`, `rect` the
+// segment's and `at` where the handle's menu goes for it — above it, the bar being the window's foot (2026-12-20)
 slot('bar', () =>
   extEach('bar').flatMap(([name, given]) =>
     (Array.isArray(given) ? given : [given])
@@ -124,7 +125,16 @@ slot('bar', () =>
         text: extText(seg.text, 40),
         tip: extText(seg.tip || `the ${name} plugin’s`, 400),
         tone: seg.tone === 'warn' || seg.tone === 'ok' ? seg.tone : null,
-        fn: typeof seg.fn === 'function' ? () => extCall(name, `bar ${seg.text}`, () => seg.fn()) : null,
+        fn:
+          typeof seg.fn === 'function'
+            ? (/** @type {DOMRect} */ box) =>
+                extCall(name, `bar ${seg.text}`, () =>
+                  seg.fn({
+                    at: [box.left, box.top - 4, true],
+                    rect: { left: box.left, top: box.top, width: box.width, height: box.height },
+                  }),
+                )
+            : null,
       })),
   ),
 );
@@ -396,13 +406,14 @@ function extRegister(name, hooks = {}) {
       ext.on.set(String(event), [...(ext.on.get(String(event)) || []), fn]);
     },
     menu: (rows, at) => {
-      const [left, top] = Array.isArray(at) && at.length >= 2 ? at : extHeadAt();
+      const [left, top, above = false] = Array.isArray(at) && at.length >= 2 ? at : extHeadAt();
 
       ctxShow(
         extRowsOf(name, rows, () => [left, top]),
         left,
         top,
         null,
+        above === true,
       );
     },
     note: (text, bad = false) => note($('#shead'), String(text), bad),

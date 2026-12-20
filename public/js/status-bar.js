@@ -994,7 +994,7 @@ $('#sbar').addEventListener('click', event => {
   const opener = event.target.closest('[data-panel]');
   const slotted = event.target.closest('[data-xseg]');
 
-  if (slotted) return bar.xsegs[+slotted.dataset.xseg]?.fn?.(); // a part's own (barSlots)
+  if (slotted) return bar.xsegs[+slotted.dataset.xseg]?.fn?.(slotted.getBoundingClientRect()); // a part's own (barSlots), where it is
 
   if (opener) {
     barPanel(bar.panel === opener.dataset.panel ? null : opener.dataset.panel);

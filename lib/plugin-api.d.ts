@@ -171,7 +171,13 @@ export interface PluginHooks {
   /** a section of the open chat's properties */
   props?(chat: PageChat): { title?: string; items: { t: string; sub?: string; tip?: string; href?: string; fn?(): unknown }[] } | null;
   /** segments on the status bar: never red */
-  bar?(): { text: string; tip?: string; tone?: 'warn' | 'ok'; fn?(): unknown }[];
+  bar?(): {
+    text: string;
+    tip?: string;
+    tone?: 'warn' | 'ok';
+    /** pressed: the segment's rect, and where `handle.menu` puts a menu above it */
+    fn?(where: { at: [number, number, true]; rect: { left: number; top: number; width: number; height: number } }): unknown;
+  }[];
 }
 
 /** A cookie a page is opened with: its URL's host's alone (no Domain), held in memory by the app, never on disk. */
@@ -196,7 +202,8 @@ export interface PluginHandle {
   api(method: string, sub?: string, body?: unknown): Promise<any>;
   /** its server part's events (ctx.broadcast) */
   on(event: string, fn: (data: any) => void): void;
-  menu(rows: (PluginRow | { hr: true })[], at?: [number, number]): void;
+  /** at [left, top], or above [left, bottom, true]; under the chat header when not said */
+  menu(rows: (PluginRow | { hr: true })[], at?: [number, number] | [number, number, boolean]): void;
   note(text: string, bad?: boolean): void;
   store: { get(field: string, fallback?: unknown): any; set(field: string, value: unknown): void };
   /** a new chat in a folder, through a launcher when `task`, its words typed in once its claude is up */

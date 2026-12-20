@@ -114,7 +114,7 @@ in the console, and the rest is drawn.
 | `links` | `[{re, href(match), title(match)}]`: links in the transcript, http(s) alone, never over the board's own |
 | `under(chat)` | a line under a card's title: words, or `{text, tip}`. Part of the card's markup: nothing that ticks |
 | `props(chat)` | a section of the open chat's properties: `{title, items: [{t, sub, tip, href, fn}]}` |
-| `bar()` | segments on the status bar's right: `[{text, tip, tone, fn}]`, `tone` `warn` (amber) or `ok`. Never red: red is a chat asking. They give way first when the bar is narrow |
+| `bar()` | segments on the status bar's right: `[{text, tip, tone, fn}]`, `tone` `warn` (amber) or `ok`. Never red: red is a chat asking. They give way first when the bar is narrow. A press is `fn({at, rect})`: the segment's `rect`, and `at` for `handle.menu(rows, at)`, a menu above it |
 | `places` | places on the rail (below) |
 | `tabs` | tab kinds in a chat (below) |
 | `settings(box, handle)` | its section of *Settings › Plugins*, drawn into `box` |
@@ -124,7 +124,7 @@ in the console, and the rest is drawn.
 | `api(method, sub, body)` | its JSON calls |
 | `on(event, fn)` | its server part's events |
 | `url(sub)`, `wsUrl(sub)` | its socket's addresses, keyed |
-| `menu(rows, at)`, `note(text, bad)` | a menu of its own; a word under the chat header |
+| `menu(rows, at)`, `note(text, bad)` | a menu of its own at `[left, top]` (`[left, bottom, true]` above that point); a word under the chat header |
 | `store.get(field)`, `store.set(field, value)` | its corner of the browser's storage |
 | `chat(id)`, `chats()`, `current()`, `open(id)` | the chats as the page has them (a chat's `x.<name>` is what its server part said of it) |
 | `startChat({cwd, task, prompt, send})` | a new chat, through a launcher when `task`; its words typed once its claude is up, sent only with `send` |
