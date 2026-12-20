@@ -110,6 +110,8 @@ const leaveEmpty = session => {
 };
 
 function leaveChat(head = NO_CHAT.head, log = NO_CHAT.log, color = null) {
+  const was = state.current;
+
   state.current = null;
   home.chats = false;
   home.left = null;
@@ -133,6 +135,7 @@ function leaveChat(head = NO_CHAT.head, log = NO_CHAT.log, color = null) {
   renderResume(null);
   if (log === NO_CHAT.log) showHome(); // nothing open: the home (2026-10-10)
   drawSides(); // the rail's place, the properties gone (rail.js)
+  if (was !== null) emit('chat:current', null);
 }
 
 // A new chat has no session until claude registers; the server ties the two by pid and says so

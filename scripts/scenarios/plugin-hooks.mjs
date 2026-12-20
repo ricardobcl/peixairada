@@ -2,7 +2,8 @@
 // open chat's properties, a row with an address and one that acts; rows in the chat header's ···, one typing a command
 // into the chat's zsh, unrun; a segment on the status bar, in its tone, never red, a press told where it is (API 4)
 // for its menu above it; and a notification of its server part's with a button, the chat counting it, the press told
-// back to the plugin; one of no chat's whose banner opens one of its places (API 4).
+// back to the plugin; one of no chat's whose banner opens one of its places (API 4); its `current` told each time the
+// open chat changes, to none too (API 5).
 import { mkdirSync, realpathSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpDir, waitFor } from '../../lib/testserver.mjs';
@@ -48,6 +49,7 @@ writeFileSync(
   join(dir, 'page.js'),
   `(() => {
   const deploy = window.peix.ext.register('deploy', {
+    current: chat => { (window.acmeCurrent ||= []).push(chat && chat.id); },
     under: chat => (chat.title === 'A chat' ? { text: '▸ on acme-dev', tip: 'where its branch runs', key: 'dev' } : null),
     props: () => ({
       title: 'Deploy',
@@ -112,6 +114,7 @@ export default async function (ctx) {
 
   // the properties: its section, a row that opens, a row that acts
   await ctx.openChat(chat.id);
+  ctx.assert.deepEqual(await ctx.evaluate(`window.acmeCurrent`), [chat.id], 'told the chat that opened');
 
   await ctx.evaluate(
     `document.querySelector('#propsBtn')?.getAttribute('aria-pressed') === 'true' || document.querySelector('#propsBtn')?.click()`,
@@ -229,7 +232,12 @@ export default async function (ctx) {
 
   ctx.assert.equal(out.warnInk.row, out.warnInk.amber, 'amber');
   ctx.assert.notEqual(out.warnInk.row, out.warnInk.red, 'not red');
-  await ctx.key('Escape');
+
+  await ctx.evaluate(
+    `document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', code: 'Escape', bubbles: true }))`,
+  );
+
+  await ctx.waitFor(`!document.querySelector('#ctxm[open]')`, { what: 'the menu put away' });
 
   // the same id again, saying nothing to open: the earlier one's place is not its
   await ctx.server.api('api/x/deploy/alert-plain');
@@ -239,5 +247,14 @@ export default async function (ctx) {
     timeout: 5000,
   });
 
+  // the open chat changed (API 5): none, then the chat again — each change told once
+  const told = (await ctx.evaluate(`window.acmeCurrent.length`)) || 0;
+
+  await ctx.evaluate(`document.querySelector('#rail [data-place="home"]').click()`);
+  await ctx.waitFor(`window.acmeCurrent.at(-1) === null`, { what: 'told none is open' });
+  await ctx.openChat(chat.id);
+  await ctx.waitFor(`window.acmeCurrent.at(-1) === ${JSON.stringify(chat.id)}`, { what: 'told the chat again' });
+  out.current = await ctx.evaluate(`window.acmeCurrent`);
+  ctx.assert.deepEqual(out.current.slice(told - 1), [chat.id, null, chat.id], 'each change once');
   return out;
 }

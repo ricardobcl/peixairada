@@ -799,8 +799,11 @@ function markSeen(id) {
 }
 
 async function openSession(id, { locate = false } = {}) {
-  if (id !== state.current) drawer.err = null; // a failure to start a drawer is the chat's it happened on (2026-10-07)
+  const was = state.current;
+
+  if (id !== was) drawer.err = null; // a failure to start a drawer is the chat's it happened on (2026-10-07)
   state.current = id;
+  if (id !== was) emit('chat:current', id);
   state.unread.delete(id);
   hidePr();
   markSeen(id);

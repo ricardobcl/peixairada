@@ -42,8 +42,9 @@ tvHint.done = false;
 // a draw); one that throws is logged and the rest still hear. A part of the core that one place calls is called there.
 //   board:drawn                    after every renderBoard
 //   chat:opened (id)               the transcript's box was given another chat
+//   chat:current (id | null)       the open chat is another, or none (state.current), before its transcript comes
 //   place:changed                  Space, the list or Skills came or went with no draw of the board
-const HOOK_NAMES = ['board:drawn', 'chat:opened', 'place:changed'];
+const HOOK_NAMES = ['board:drawn', 'chat:opened', 'chat:current', 'place:changed'];
 
 const HOOKS = new Map(HOOK_NAMES.map(name => [name, []]));
 

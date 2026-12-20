@@ -181,6 +181,8 @@ export interface PluginHooks {
   schemes?: { scheme: string; open(url: string, at: { chat: PluginTab['chat'] | null }): unknown }[];
   /** its section of Settings › Plugins: drawn into `box`, or its markup returned */
   settings?(box: HTMLElement, handle: { name: string; api: PluginHandle['api']; esc(text: string): string }): void | string | Promise<void | string>;
+  /** the open chat changed: it, or null when none is; not called at register (read `handle.current()` then) */
+  current?(chat: PageChat | null, handle: PluginHandle): void;
   places?: PluginPlace[];
   tabs?: PluginTabKind[];
   /** a line under a card's title: a `.xund` with `data-plugin`, and `data-key` from `key` (named as a tab kind is) */

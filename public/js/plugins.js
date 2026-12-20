@@ -6,6 +6,7 @@
 //   links                    [{re, href(match), title?(match)}]: links in the transcript, http(s) or a scheme it
 //                            claims (`schemes`, below)
 //   settings(box, handle)    its section of Settings › Plugins, drawn into `box` (or its markup, returned)
+//   current(chat, handle)    the open chat changed: it, or null when none is (API 5); not called at register
 // The handle: api(method, sub, body) — its own routes, /api/x/<name>/… —, on(event, fn) — its server part's events —,
 // menu(rows, at), note(text, bad), store (its corner of localStorage), startChat({cwd, task, prompt, send}), open(id),
 // chat(id), chats(), current(), relink() — the transcript drawn again, its links as they are now —, config(), esc,
@@ -945,6 +946,22 @@ window.peixPluginAct = (hash, action, chat = '') => {
     chat,
   }).catch(error => console.error('[peixairada] a plugin’s button:', error));
 };
+
+// the open chat changed (API 5): each plugin's `current(chat, handle)`, the chat as the page has it or null, so a bar
+// segment or a place need not look on every draw; it draws by its handle's redraw
+hear('chat:current', id => {
+  const chat = (id && state.sessions.get(id)) || null;
+
+  for (const [name, ext] of exts) {
+    if (typeof ext.hooks.current !== 'function') continue;
+
+    try {
+      ext.hooks.current(chat, ext.handle);
+    } catch (error) {
+      extSlip(name, 'current', error);
+    }
+  }
+});
 
 // a main place gives the chat's column back when a chat opens, as Skills does
 hear('chat:opened', () => {
