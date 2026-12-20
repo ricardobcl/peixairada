@@ -240,7 +240,8 @@ export interface PluginHandle {
   esc(text: string): string;
   /** what it draws on the board changed: the board drawn again */
   redraw(): void;
-  openPlace(id: string): void;
+  /** one of its places, or another plugin's as `<plugin>:<id>`, opened (the open place shut): whether there was one */
+  openPlace(id: string): boolean;
   closePlace(): void;
   /** a command typed into a chat's zsh, never run: on a line of its own, a fresh zsh when that one's is taken; rejects
    *  when nothing took it */

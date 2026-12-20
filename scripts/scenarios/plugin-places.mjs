@@ -1,7 +1,8 @@
 // A plugin's places (2026-12-19, plugins.js): two of a made-up plugin's on the rail, after the board's own and before
 // Find, each with its glyph; one in the list's column — the list's bar naming it and its count, its count on its
 // button, red once it asks — and one in both columns, a sheet, Esc giving them back; opening Skills shuts a plugin's
-// place as it shuts PRs; the launcher lists both.
+// place as it shuts PRs; the launcher lists both. Another plugin opens them by `<plugin>:<id>` (API 5), each opening
+// shutting the one open.
 import { mkdirSync, realpathSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpDir } from '../../lib/testserver.mjs';
@@ -154,5 +155,18 @@ export default async function (ctx) {
   await ctx.evaluate(`document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))`);
   await ctx.waitFor(`!document.querySelector('#main').classList.contains('xmain')`, { what: 'Esc gave it back' });
   ctx.assert.equal(await ctx.evaluate(`document.querySelector('#xmain').children.length`), 0);
+
+  // another plugin's handle opens them (API 5): the list, then the sheet over it, the list shut as it opens
+  await ctx.evaluate(`window.acmeSims = window.peix.ext.register('acme-sims', {})`);
+  ctx.assert.equal(await ctx.evaluate(`window.acmeSims.openPlace('devices:list')`), true);
+  await ctx.waitFor(`document.querySelector('#xlist .acme-dev')`, { what: 'its list, opened by another plugin' });
+  ctx.assert.equal(await ctx.evaluate(`window.acmeSims.openPlace('devices:room')`), true);
+  await ctx.waitFor(`document.querySelector('#xmain .acme-room')`, { what: 'its sheet, opened by another plugin' });
+
+  out.across = await ctx.evaluate(
+    `[document.querySelector('#xlist').children.length, window.acmeDevices.closed(), window.acmeSims.openPlace('nobody:room'), window.acmeSims.openPlace('room')]`,
+  );
+
+  ctx.assert.deepEqual(out.across, [0, 2, false, false], 'the list shut as the sheet opened; no such place, nothing');
   return out;
 }

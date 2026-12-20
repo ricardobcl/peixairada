@@ -138,7 +138,7 @@ in the console, and the rest is drawn.
 | `startChat({cwd, task, prompt, send})` | a new chat, through a launcher when `task`; its words typed once its claude is up, sent only with `send` |
 | `typeInShell(chat, command)` | a command typed into the chat's zsh, its tab opened — **never run**: ⏎ is yours; a fresh zsh when that one's line has keys typed unrun or a program running (the board sees keys, not zsh's line: a continuation prompt, `pipe>` or `dquote>`, after a ⏎ counts as free); a rejection when nothing took it |
 | `typeInChat(chat, text)` | words typed into the chat's claude in its drawer here — **never sent**: the board's own typing, text and never keys (a CR a line break, a control character gone), only while Claude Code says it waits on nothing, so never into a dialog; the chat is not opened; a rejection saying why when nothing took them (no drawer here, it asks you) |
-| `openTab(chat, kind, arg)`, `openPlace(id)`, `closePlace()` | a tab on a chat — its own `kind`, or another plugin's as `<plugin>:<kind>` —, its place |
+| `openTab(chat, kind, arg)`, `openPlace(id)`, `closePlace()` | a tab on a chat — its own `kind`, or another plugin's as `<plugin>:<kind>` —; a place, its own `id` or another plugin's as `<plugin>:<id>` (whether there was one: the open place shut, as any opening shuts it); its own place shut |
 | `openPage(chat, url, {title, cookies})` | a web page on a tab of the chat's, logged in (below) |
 | `redraw()` | what it draws on the board changed (a count, a line): the board drawn again |
 | `relink()`, `config()`, `esc(text)` | the transcript's links again; the setup's roots; escaping |

@@ -503,8 +503,15 @@ function extRegister(name, hooks = {}) {
     esc,
     /** What it draws on the board — its places' counts, a card's line, its rows — changed: the board drawn again. */
     redraw: () => renderBoardSoon(),
-    /** One of its places opened, or the open one shut. */
-    openPlace: id => PLACES.find(spec => spec.id === `x:${name}:${id}`)?.open(),
+    /** One of its places opened — its `id`, or another plugin's as `<plugin>:<id>` (API 5), the open place shut as any
+     *  opening shuts it — or the open one shut: whether there was such a place. */
+    openPlace: id => {
+      const [owner, own] = String(id).includes(':') ? String(id).split(':', 2) : [name, String(id)];
+      const spec = PLACES.find(place => place.id === `x:${owner}:${own}`);
+
+      spec?.open();
+      return !!spec;
+    },
     closePlace: () => xp.on?.startsWith(`x:${name}:`) && placeShut(),
     /** A command typed into a chat's zsh — its tab opened or shown, a fresh one when that one's line is not free —,
      *  never run: ⏎ is yours. A rejection when nothing took it. */
