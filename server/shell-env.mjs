@@ -5,7 +5,7 @@
 // builds. A drawer gets a real login shell; a forked process gets this instead: `$SHELL -ilc`, run from the drawers'
 // environment, printing a marker of its own and then `env -0` (an rc's own output comes before the marker), within
 // PLUGIN_SHELL_MS. What it prints is kept minus every name the board reads (BOARD_ENV), Claude Code's own and the shell's
-// bookkeeping (SHELL_OWN). Read once, again when asked for afresh (`loginEnv(true)`); a shell that fails, takes too long
+// bookkeeping, NODE_OPTIONS (SHELL_OWN). Read once, again when asked for afresh (`loginEnv(true)`); a shell that fails, takes too long
 // or prints no marker leaves the drawers' environment, said in the log by its reason alone. **Nothing of it is logged
 // or sent to a page**: it can hold a token.
 import { spawn } from 'node:child_process';
@@ -16,7 +16,8 @@ import { LOGIN_SHELL } from './terminals/spawn.mjs';
 const SHELL_MS = Number(process.env.PLUGIN_SHELL_MS || 5000); // an rc that loads nvm or a prompt's daemon takes a second or two
 const OUT_MAX = 1 << 20;
 const AFTER_EXIT_MS = 250; // a daemon the rc started can hold the pipe open after the shell is gone
-const SHELL_OWN = new Set(['_', 'PWD', 'OLDPWD', 'SHLVL']);
+// NODE_OPTIONS too, as the app drops it for the server it bundles: a `--require` or an inspector of yours in every part
+const SHELL_OWN = new Set(['_', 'PWD', 'OLDPWD', 'SHLVL', 'NODE_OPTIONS']);
 const NAME = /^[A-Za-z_][A-Za-z0-9_]*$/;
 
 /** @type {Promise<Record<string, string>> | null} */

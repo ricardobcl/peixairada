@@ -41,8 +41,8 @@ nobody heard, a start slower than 10 s or a thread held 15 s ends that process a
 *Start again*. It gets none of the board's code, only `ctx`, and none of its configuration. **It sees your shell's
 variables**: it starts with your login shell's environment, what `$SHELL -ilc` exports as a terminal of yours has it
 (`NODE_EXTRA_CA_CERTS`, `KUBECONFIG`, the `PATH` your tools are on), not the board's bare one from launchd. That is read
-when the board starts, again once the setup changes and on *Start again*, minus every name the board reads and Claude
-Code's own; a shell that fails or takes over 5 s leaves it the board's, said in the log.
+when the board starts, again once the setup changes and on *Start again*, minus every name the board reads, Claude
+Code's own and `NODE_OPTIONS`; a shell that fails or takes over 5 s leaves it the board's, said in the log.
 
 | `ctx.` | |
 |---|---|
@@ -135,7 +135,7 @@ in the console, and the rest is drawn.
 | `store.get(field)`, `store.set(field, value)` | its corner of the browser's storage |
 | `chat(id)`, `chats()`, `current()`, `open(id)` | the chats as the page has them (a chat's `x.<name>` is what its server part said of it) |
 | `startChat({cwd, task, prompt, send})` | a new chat, through a launcher when `task`; its words typed once its claude is up, sent only with `send` |
-| `typeInShell(chat, command)` | a command typed into the chat's zsh, its tab opened — **never run**: ⏎ is yours; a fresh zsh when that one's line has keys typed unrun or a program running; a rejection when nothing took it |
+| `typeInShell(chat, command)` | a command typed into the chat's zsh, its tab opened — **never run**: ⏎ is yours; a fresh zsh when that one's line has keys typed unrun or a program running (the board sees keys, not zsh's line: a continuation prompt, `pipe>` or `dquote>`, after a ⏎ counts as free); a rejection when nothing took it |
 | `openTab(chat, kind, arg)`, `openPlace(id)`, `closePlace()` | a tab on a chat — its own `kind`, or another plugin's as `<plugin>:<kind>` —, its place |
 | `openPage(chat, url, {title, cookies})` | a web page on a tab of the chat's, logged in (below) |
 | `redraw()` | what it draws on the board changed (a count, a line): the board drawn again |

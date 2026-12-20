@@ -315,8 +315,9 @@ function hostEnv() {
 }
 
 /** The plugins running as the setup's list says: those gone, off or at another commit ended, the new started — side by
- *  side, so the boot waits START_MS for all of them at the most. One that failed stays as it is until its entry
- *  changes or it is started again by hand (restartPlugin). One sync at a time. */
+ *  side, so the boot waits for all of them PLUGIN_SHELL_MS (your login shell read, shell-env.mjs) and START_MS at the
+ *  most. One that failed stays as it is until its entry changes or it is started again by hand (restartPlugin). One
+ *  sync at a time. */
 export function syncPlugins() {
   syncing = syncing.then(async () => {
     envStale = true;
