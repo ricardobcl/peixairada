@@ -55,6 +55,7 @@ nobody heard, a start slower than 10 s or a thread held 15 s ends that process a
 | `socketPath` | where it may serve HTTP of its own (below) |
 | `alert({id, title, body, chat, actions})`, `onAlert(fn)` | a notification, buttons and all (below) |
 | `readState()`, `writeState(value)` | its own file in the board's state folder |
+| `dataDir` | a folder of its own there, for a cache, a database, a clone: made the first time it is read, 0700, yours alone |
 | `log(...)` | the board's log, under its name |
 
 What it asks of the board is a promise; a route returns plain JSON. It is **no sandbox**: the process runs as you, and

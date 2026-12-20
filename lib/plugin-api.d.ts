@@ -70,6 +70,9 @@ export interface PluginContext {
   /** its own file in the board's state folder */
   readState(): any;
   writeState(value: unknown): void;
+  /** a folder of its own in the board's state folder — a cache, a database —, made the first time it is read: 0700,
+   *  this user's alone. Its code's folder is `dir` */
+  readonly dataDir: string;
 }
 
 // ---- the page part -------------------------------------------------------------------------------------------------

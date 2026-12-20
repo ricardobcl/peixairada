@@ -490,6 +490,7 @@ function startHost(plugin) {
       file: plugin.server,
       api: PLUGIN_API,
       stateFile: join(dirname(STATE_FILE), 'plugins', `${plugin.name}.json`),
+      dataDir: join(dirname(STATE_FILE), 'plugin-data', plugin.name),
       socket: plugin.socket,
       setup: setupFor(plugin),
     });
