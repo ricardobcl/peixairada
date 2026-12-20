@@ -245,6 +245,9 @@ export interface PluginHandle {
   /** a command typed into a chat's zsh, never run: on a line of its own, a fresh zsh when that one's is taken; rejects
    *  when nothing took it */
   typeInShell(chatId: string, command: string): Promise<void>;
+  /** words typed into a chat's claude in its drawer here, never sent: text, not keys (a CR is a line break), only while
+   *  Claude Code waits on nothing (never into a dialog); rejects saying why when nothing took them */
+  typeInChat(chatId: string, text: string): Promise<void>;
   /** a tab of its own `kind`, or of another plugin on the board as `<plugin>:<kind>`, opened or shown: its key, or a
    *  rejection saying why not */
   openTab(chatId: string, kind: string, arg?: string | null): Promise<string>;

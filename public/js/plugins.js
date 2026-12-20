@@ -9,7 +9,8 @@
 // The handle: api(method, sub, body) — its own routes, /api/x/<name>/… —, on(event, fn) — its server part's events —,
 // menu(rows, at), note(text, bad), store (its corner of localStorage), startChat({cwd, task, prompt, send}), open(id),
 // chat(id), chats(), current(), relink() — the transcript drawn again, its links as they are now —, config(), esc,
-// openPage(chatId, url, {title, cookies}) — a web page on a tab of the chat's, logged in (below).
+// openPage(chatId, url, {title, cookies}) — a web page on a tab of the chat's, logged in (below) —, typeInShell(chatId,
+// cmd) and typeInChat(chatId, text) — typed, never sent.
 // The plugins' scripts run after this page's, each its own block (server/plugins.mjs); a hook that throws is the
 // plugin's, said in the console, and the menu, the transcript or the pane goes on without it.
 const exts = new Map(); // name → {hooks, links, on: Map(event → [fn]), handle, kinds: Map(kind → its tab kind)}
@@ -515,6 +516,15 @@ function extRegister(name, hooks = {}) {
       const why = await typeInShell(state.sessions.get(id) || session, String(cmd), $('#shead'));
 
       if (why) throw new Error(`typeInShell: ${why}`);
+    },
+    /** Words typed into a chat's claude in its drawer here, unsent (API 5): the board's own typing (drawerType) — text,
+     *  never keys (forClaude); never while the registry says it waits on you, so never into a dialog. The chat is not
+     *  opened. A rejection when nothing took them. */
+    typeInChat: async (id, text) => {
+      const session = state.sessions.get(id);
+      const why = session ? await drawerType(session, String(text ?? ''), false) : 'it is not on the board';
+
+      if (why) throw new Error(`typeInChat: ${why}`);
     },
     /** A web page on a tab of the chat's, logged in by the cookies given (in a browser, a window without them). */
     openPage: (id, url, opts) => extOpenPage(id, url, opts),
