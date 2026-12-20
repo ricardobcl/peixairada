@@ -309,7 +309,8 @@ its **Edit** — and the next waits for tomorrow; what you answer still goes. Lo
 - 🧭 **The rail** — a slim column at the window's left: the fish on top is Home (⌥⌘0; amber and
   belly-up while the board has lost its server), Chats (every chat of every project; from Home, back to the chat you left), PRs while a chat holds an open one of
   yours (⌥⌘Y: every PR of yours where the chats are listed, by what each needs), Skills (⌥⌘A), Loops (⌥⌘Z, a dot when a run
-  waits on you) and Find (⌥⌘K); your saved views, each a button of its initials (right-click to remove one); the switches for Space
+  waits on you) and Find (⌥⌘K); your saved views, each a button of its initials (right-click to remove one); your plugins' places,
+  a group of their own between hairlines in its middle (it scrolls when the window is short); the switches for Space
   (⌥⌘X, experimental: a flask marks it) and the chat list (⌥⌘B); at its foot the launcher (⌥⌘L) and the settings (⌘,).
 - 🔖 **The list's bar** — atop the list: its name (*Chats*, or a saved view's) and how many chats it holds; what
   narrows it, a chip each with its × — the project (a click picks another, as ⌥⌘P), a filter, a person on the chats'

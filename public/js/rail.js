@@ -1,8 +1,9 @@
 // ---- the rail (2026-12-12): a slim column of places at the window's left ------------------------------------------
 // The rail holds no state of its own: Home, the fish on top — and the link to the server (railLink) —, Chats, the
-// places (core.js' PLACES, 2026-12-19: PRs — there while a chat holds an open PR of yours —, Skills, Loops, a
-// plugin's), each a key the board already answers (runHotkey) or its own open, and Find; a saved view of the list
-// (list/bar.js) as a button of its initials; Space's switch over the list's; the launcher and the settings. drawSides draws it, the list's bar (list/bar.js) and the open chat's properties
+// board's places (core.js' PLACES, 2026-12-19: PRs — there while a chat holds an open PR of yours —, Skills, Loops),
+// each a key the board already answers (runHotkey) or its own open, and Find; a saved view of the list (list/bar.js)
+// as a button of its initials; the plugins' places, a group of their own in the rail's middle (#rplugs, 2026-12-20);
+// Space's switch over the list's; the launcher and the settings. drawSides draws it, the list's bar (list/bar.js) and the open chat's properties
 // (chat/props.js) as the board stands, after every draw of the board and when a place comes or goes; the core calls
 // it when the column is left. The last part of the page before the stream and the boot, so the board's first draw
 // finds all three parts read.
@@ -11,8 +12,8 @@
 const railIcon = paths =>
   `<svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">${paths}</svg>`;
 
-// [what it is, its glyph, the key it presses (code, map), what it lights for]; Home is the fish, apart. The places
-// (PLACES: PRs, Skills, Loops, a plugin's) come between Chats and Find, in the order they registered (railPlaces).
+// [what it is, its glyph, the key it presses (code, map), what it lights for]; Home is the fish, apart. The board's
+// places (PLACES: PRs, Skills, Loops) come between Chats and Find, in the order they registered (railPlaces).
 const RAIL = [
   [
     'Chats — every chat of every project, by state, and from Home the chat you left; Space’s nodes when it has the list’s place',
@@ -68,21 +69,26 @@ const viewInitials = name =>
 const railButton = ([title, paths, code, mods, place]) =>
   `<button type="button" data-code="${code}" data-mods="${mods}"${place ? ` data-place="${place}"` : ''} title="${esc(title)}" aria-label="${esc(title)}">${railIcon(paths)}</button>`;
 
-/** The places' buttons, each with the mark it may carry (mark: a dot, or a count). */
-const railPlaces = () =>
-  PLACES.filter(spec => spec.rail)
+/** A plugin's place, `x:<plugin>:<id>` (plugins.js): on the rail apart from the board's own. */
+const railPlugin = spec => spec.id.startsWith('x:');
+
+/** The board's places' buttons, or the plugins' (`plugins`), each with the mark it may carry (a dot, or a count). */
+const railPlaces = (plugins = false) =>
+  PLACES.filter(spec => spec.rail && railPlugin(spec) === plugins)
     .map(
       spec =>
         `<button type="button" data-code="${spec.rail.code || ''}" data-mods="${spec.rail.mods || ''}" data-place="${esc(spec.id)}" title="${esc(spec.rail.tip)}" aria-label="${esc(spec.rail.tip)}">${railIcon(spec.rail.icon)}${spec.mark ? '<i class="rdot" hidden></i>' : ''}</button>`,
     )
     .join('');
 
-/** The rail's buttons, as the places stand: at load, and again when a plugin's place comes or goes. */
+/** The rail's buttons, as the places stand: at load, and again when a plugin's place comes or goes. The plugins' are a
+ *  group of their own, between hairlines in the middle of the room the rail has left, so the board's places stay where
+ *  they are however many come; short of room, the group scrolls and the foot stays in sight (2026-12-20). */
 function railBuild() {
   const [chats, find] = RAIL.map(railButton);
 
   document.getElementById('rail').innerHTML =
-    `<button type="button" class="rlogo" data-code="Digit0" data-mods="altcmd" data-place="home" aria-label="Home">${railIcon('<path d="M1.500 8c2-3 4.400-4.500 6.900-4.500 2 0 3.600.9 4.600 2.400L14.500 4v8L13 10.100c-1 1.500-2.600 2.400-4.600 2.400-2.500 0-4.900-1.500-6.900-4.500Z"/><circle cx="5.600" cy="7.300" r=".5" fill="currentColor"/>')}</button>${chats}${railPlaces()}${find}<span id="gviews"></span><span class="rgrow"></span>${RAIL_SIDES}<i class="rsep"></i>${RAIL_FOOT.map(railButton).join('')}`;
+    `<button type="button" class="rlogo" data-code="Digit0" data-mods="altcmd" data-place="home" aria-label="Home">${railIcon('<path d="M1.500 8c2-3 4.400-4.500 6.900-4.500 2 0 3.600.9 4.600 2.400L14.500 4v8L13 10.100c-1 1.500-2.600 2.400-4.600 2.400-2.500 0-4.900-1.500-6.900-4.500Z"/><circle cx="5.600" cy="7.300" r=".5" fill="currentColor"/>')}</button>${chats}${railPlaces()}${find}<span id="gviews"></span><span class="rgrow"></span><span id="rplugs" role="group" aria-label="The plugins’ places" hidden><i class="rsep"></i><span class="rplist">${railPlaces(true)}</span><i class="rsep"></i></span><span class="rgrow"></span>${RAIL_SIDES}<i class="rsep"></i>${RAIL_FOOT.map(railButton).join('')}`;
 }
 
 {
@@ -181,7 +187,9 @@ function drawRail() {
   // a place there only now and then (PRs: while a chat holds an open PR of yours, or while it is where you are), and
   // its mark: Loops' dot when a run waits on you or a loop asks, a plugin's count. A plugin's place kept off the rail
   // (Settings › Plugins, prefs.railOff) is on it while it is open, and while it asks you: its red count is a question,
-  // and a question is never hidden
+  // and a question is never hidden. The plugins' group, hairlines and all, goes while none of theirs is on the rail
+  let plugins = 0;
+
   for (const spec of PLACES) {
     const el = /** @type {HTMLElement} */ (document.querySelector(`#rail [data-place="${CSS.escape(spec.id)}"]`));
 
@@ -190,6 +198,7 @@ function drawRail() {
     const off = prefs.railOff.includes(spec.id) && !mark?.asks;
 
     el.hidden = !spec.on() && (off || (!!spec.shown && !spec.shown()));
+    if (railPlugin(spec) && !el.hidden) plugins++;
     if (!spec.mark) continue;
     const dot = /** @type {HTMLElement} */ (el.querySelector('.rdot'));
     const said = mark?.n ? String(mark.n > 99 ? '99+' : mark.n) : '';
@@ -200,6 +209,8 @@ function drawRail() {
     dot.classList.toggle('asks', !!mark?.asks);
     el.title = mark?.tip || spec.rail.tip;
   }
+
+  document.getElementById('rplugs').hidden = !plugins;
 
   setHtml(
     document.getElementById('gviews'),

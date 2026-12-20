@@ -1,5 +1,6 @@
-// A plugin's places (2026-12-19, plugins.js): two of a made-up plugin's on the rail, after the board's own and before
-// Find, each with its glyph; one in the list's column — the list's bar naming it and its count, its count on its
+// A plugin's places (2026-12-19, plugins.js): two of a made-up plugin's on the rail, each with its glyph, a group of
+// their own after the board's own and Find, between hairlines in the middle of the room left (2026-12-20) — short of
+// room, the group scrolls and the rail's foot stays in sight; one in the list's column — the list's bar naming it and its count, its count on its
 // button, red once it asks — and one in both columns, a sheet, Esc giving them back; opening Skills shuts a plugin's
 // place as it shuts PRs; the launcher lists both. Another plugin opens them by `<plugin>:<id>` (API 5), each opening
 // shutting the one open.
@@ -69,10 +70,66 @@ export default async function (ctx) {
     'prs',
     'skills',
     'loops',
+    'find',
     'x:devices:list',
     'x:devices:room',
-    'find',
   ]);
+
+  // the plugins' group: both in it, hairlines at its ends, as far from the board's places above as from the switches
+  // below
+  await ctx.settle();
+
+  out.group = await ctx.evaluate(`(() => {
+    const group = document.getElementById('rplugs');
+    const box = el => el.getBoundingClientRect();
+    const above = [...document.querySelectorAll('#rail > :is(button, #gviews)')].filter(el => el.offsetParent && box(el).bottom < box(group).top);
+    return {
+      shown: !group.hidden,
+      places: [...group.querySelectorAll('button')].map(b => b.dataset.place),
+      ends: [group.firstElementChild.className, group.lastElementChild.className],
+      above: Math.round(box(group).top - Math.max(...above.map(el => box(el).bottom))),
+      below: Math.round(box(document.querySelector('#rail [data-rail="space"]')).top - box(group).bottom),
+    };
+  })()`);
+
+  ctx.assert.deepEqual(
+    [out.group.shown, out.group.places, out.group.ends],
+    [true, ['x:devices:list', 'x:devices:room'], ['rsep', 'rsep']],
+  );
+
+  ctx.assert.ok(out.group.above > 40, `room above the group: ${JSON.stringify(out.group)}`);
+  ctx.assert.ok(Math.abs(out.group.above - out.group.below) <= 1, `in the middle: ${JSON.stringify(out.group)}`);
+  await ctx.shot('rail-group');
+
+  // a short window, room for the board's own and part of the group: the group's list scrolls, the foot's cog still on
+  // the rail
+  await ctx.send('Emulation.setDeviceMetricsOverride', {
+    width: 1280,
+    height: 420,
+    deviceScaleFactor: 1,
+    mobile: false,
+  });
+
+  await ctx.waitFor('innerHeight === 420', { what: '420 px' });
+  await ctx.settle();
+
+  out.short = await ctx.evaluate(`(list => ({
+    list: [list.clientHeight, list.scrollHeight],
+    cog: Math.round(document.querySelector('#rail [data-code="Comma"]').getBoundingClientRect().bottom),
+    rail: Math.round(document.getElementById('rail').getBoundingClientRect().bottom),
+    chats: Math.round(document.querySelector('#rail [data-place="chats"]').getBoundingClientRect().height),
+  }))(document.querySelector('#rplugs .rplist'))`);
+
+  ctx.assert.ok(
+    out.short.list[0] >= 30 && out.short.list[1] > out.short.list[0],
+    `scrolls: ${JSON.stringify(out.short)}`,
+  );
+
+  ctx.assert.ok(out.short.cog <= out.short.rail, `the cog on the rail: ${JSON.stringify(out.short)}`);
+  ctx.assert.equal(out.short.chats, 30, 'the board’s buttons keep their size');
+  await ctx.shot('rail-short');
+  await ctx.send('Emulation.clearDeviceMetricsOverride');
+  await ctx.waitFor('innerHeight !== 420', { what: 'the window as it was' });
 
   out.glyph = await ctx.evaluate(`${button('list')}.querySelector('svg').innerHTML`);
   ctx.assert.ok(!/onclick|image/.test(out.glyph), 'shapes and their geometry alone');

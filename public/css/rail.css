@@ -49,7 +49,37 @@
 #rail .rgrow {
   flex: 1;
 }
-/* the two side columns' switches, apart from the foot's */
+/* nothing on the rail gives way but the plugins' list (a flex item would shrink to its glyph) */
+#rail > :not(.rgrow, #rplugs),
+#rplugs > .rsep,
+#rail .rplist > * {
+  flex: none;
+}
+/* the plugins' places (2026-12-20): a group of their own between hairlines, in the middle of the room the rail has
+     left (a grow on each side); short of room, its list scrolls, so the foot stays in sight */
+#rplugs {
+  display: flex;
+  flex: 0 1 auto;
+  flex-direction: column;
+  align-items: center;
+  align-self: stretch;
+  min-height: 0;
+}
+#rplugs[hidden] {
+  display: none;
+}
+#rail .rplist {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  align-self: stretch;
+  gap: 2px;
+  min-height: 0;
+  padding: 3px 0; /* the focus ring's, inside the scroller */
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+/* the two side columns' switches, apart from the foot's; the plugins' places, apart from the board's */
 #rail .rsep {
   width: 16px;
   height: 1px;

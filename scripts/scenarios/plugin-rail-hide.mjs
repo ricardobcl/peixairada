@@ -84,6 +84,16 @@ export default async function (ctx) {
   ]);
 
   ctx.assert.equal(await onRail('room'), true, 'the other place stays');
+
+  // both off: the plugins' group goes from the rail, hairlines and all; one back, and so is the group
+  await ctx.evaluate(`${railSwitch('room')}.click()`);
+  await ctx.waitFor(`document.getElementById('rplugs').hidden`, { what: 'the group gone with its last place' });
+  await ctx.evaluate(`${railSwitch('room')}.click()`);
+
+  await ctx.waitFor(`!document.getElementById('rplugs').hidden && !${button('room')}.hidden`, {
+    what: 'the group back with its place',
+  });
+
   await ctx.evaluate(`document.querySelector('#settings').close()`);
   await ctx.waitFor(`!document.querySelector('#settings').open`, { what: 'the settings shut' });
   await ctx.settle();

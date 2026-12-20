@@ -613,9 +613,9 @@ window.peix.ext = Object.freeze({ register: extRegister, api: EXT_API });
 
 // ---- a plugin's places (2026-12-19): a button on the rail, the list's column or both --------------------------------
 // `places: [{id, title, icon, area, open(box, handle), close?(), count?(), asks?(), shown?()}]`: each joins the board's
-// places (core.js' PLACES) as `x:<plugin>:<id>`, after the board's own on the rail, and in the launcher. `area` is
-// `list` — the list's column, as PRs, the list's bar naming it and its count, the open chat beside it — or `main`, both
-// columns, as Skills, a sheet. Its box (#xlist, #xmain) is the plugin's to draw while it is open; it is emptied when it
+// places (core.js' PLACES) as `x:<plugin>:<id>`, on the rail in the plugins' group (rail.js), and in the launcher.
+// `area` is `list` — the list's column, as PRs, the list's bar naming it and its count, the open chat beside it — or
+// `main`, both columns, as Skills, a sheet. Its box (#xlist, #xmain) is the plugin's to draw while it is open; it is emptied when it
 // shuts. `icon` is a 16 px stroke drawing as the rail's own, SVG shapes alone. Its count is on its button; red only
 // when `asks` says it asks you, the board's rule for red.
 const xp = { on: null }; // the plugin's place open, its id
