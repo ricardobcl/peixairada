@@ -873,8 +873,9 @@ function pluginAlert(alert) {
   if (alert.sessionId && !viewing) state.unread.set(alert.sessionId, (state.unread.get(alert.sessionId) || 0) + 1);
   renderBoard();
 
+  alertOpens.delete(`${alert.plugin}:${alert.id}`); // an earlier one of its id's is not this one's to open
+
   if (alert.open) {
-    alertOpens.delete(`${alert.plugin}:${alert.id}`);
     alertOpens.set(`${alert.plugin}:${alert.id}`, alert.open);
     if (alertOpens.size > ALERT_OPENS) alertOpens.delete(alertOpens.keys().next().value);
   }

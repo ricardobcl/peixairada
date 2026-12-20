@@ -35,6 +35,10 @@ export const start = ctx => {
       ctx.alert({ id: 'd2', title: 'acme-dev is down', open: { place: 'envs' } });
       return { body: { sent: true } };
     }
+    if (path === '/alert-plain') {
+      ctx.alert({ id: 'd2', title: 'acme-dev is up again' });
+      return { body: { sent: true } };
+    }
     if (path === '/last') return { body: last };
   });
 };\n`,
@@ -179,6 +183,14 @@ export default async function (ctx) {
     false,
     'one that says nothing: its chat, as before',
   );
+
+  // the same id again, saying nothing to open: the earlier one's place is not its
+  await ctx.server.api('api/x/deploy/alert-plain');
+
+  await ctx.waitFor(`window.peixPluginOpen('deploy:d2') === false`, {
+    what: 'its banner opening nothing',
+    timeout: 5000,
+  });
 
   return out;
 }
