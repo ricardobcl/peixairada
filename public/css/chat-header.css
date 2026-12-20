@@ -499,6 +499,27 @@
   font-size: var(--fs-xs);
   color: var(--muted);
 }
+/* …with a glyph or a mark before it (2026-12-20, a plugin's menu): the glyph in a column of its own, the words beside
+     it, the second line under the words and aligned with them, never under the glyph */
+#ctxm button.two.twog {
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  column-gap: 9px;
+}
+#ctxm button.twog > :is(.cgl, .cmk) {
+  grid-row: 1;
+  grid-column: 1;
+  align-self: center;
+  margin-right: 0;
+}
+#ctxm button.twog > .ct {
+  grid-column: 2;
+}
+#ctxm button.twog > .cn {
+  grid-column: 3;
+}
+#ctxm button.twog > .csub {
+  grid-column: 2 / -1;
+}
 #ctxm button:disabled {
   cursor: default;
   color: var(--muted);

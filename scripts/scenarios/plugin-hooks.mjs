@@ -184,6 +184,37 @@ export default async function (ctx) {
     'one that says nothing: its chat, as before',
   );
 
+  // a menu row with a glyph and a second line: the glyph a column of its own, the words beside it, the second line
+  // under the words and aligned with them (2026-12-20: the glyph took the wide column, the words pushed right)
+  await ctx.evaluate(
+    `window.peix.ext.register('acme-tunnels', {}).menu([{ t: 'database · db', sub: 'nats · localhost:32598 · just now', icon: '<path d="M4.5 4.5l7 7M11.5 4.5l-7 7"/>', fn() {} }, { t: 'Close every tunnel', fn() {} }], [240, 220])`,
+  );
+
+  await ctx.waitFor(`document.querySelector('#ctxm button.twog')`, { what: 'the menu' });
+  await ctx.settle();
+  await ctx.shot('menu-glyph-sub');
+
+  out.glyphRow = await ctx.evaluate(`(row => {
+    const at = sel => row.querySelector(sel).getBoundingClientRect();
+    const [glyph, words, sub] = [at('.cgl'), at('.ct'), at('.csub')];
+    return { glyphRight: Math.round(glyph.right), wordsLeft: Math.round(words.left), subLeft: Math.round(sub.left), rowLeft: Math.round(row.getBoundingClientRect().left), glyphLeft: Math.round(glyph.left), wordsWidth: Math.round(words.width), textWidth: Math.round(row.querySelector('.ct').scrollWidth) };
+  })(document.querySelector('#ctxm button.twog'))`);
+
+  const glyphRow = out.glyphRow;
+
+  ctx.assert.ok(
+    glyphRow.glyphLeft - glyphRow.rowLeft < 20,
+    `the glyph at the row's start: ${JSON.stringify(glyphRow)}`,
+  );
+
+  ctx.assert.ok(
+    glyphRow.wordsLeft > glyphRow.glyphRight && glyphRow.wordsLeft - glyphRow.glyphRight < 14,
+    'the words right after it',
+  );
+
+  ctx.assert.equal(glyphRow.subLeft, glyphRow.wordsLeft, 'the second line under the words');
+  await ctx.key('Escape');
+
   // the same id again, saying nothing to open: the earlier one's place is not its
   await ctx.server.api('api/x/deploy/alert-plain');
 

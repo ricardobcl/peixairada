@@ -446,7 +446,15 @@ const ctxRow = (row, index) => {
   if (row.head) return `<div class="chd" role="presentation">${esc(row.head)}</div>`;
   if (row.info) return `<p class="cinfo">${esc(row.info)}</p>`;
 
-  const cls = [row.warn && 'warn', row.sub && 'two', (row.ic || row.k) && !row.sub && 'ik'].filter(Boolean).join(' ');
+  const cls = [
+    row.warn && 'warn',
+    row.sub && 'two',
+    row.sub && (row.ic || row.mark) && 'twog', // its glyph or mark a column of its own (chat-header.css)
+    (row.ic || row.k) && !row.sub && 'ik',
+  ]
+    .filter(Boolean)
+    .join(' ');
+
   const words = `${row.key ? `<kbd class="ck">${row.key}</kbd>` : ''}${esc(row.t)}`;
 
   return `<button type="button" data-i="${index}"${cls ? ` class="${cls}"` : ''}${row.off ? ' disabled' : ''}${'on' in row ? ` role="${row.check ? 'menuitemcheckbox' : 'menuitemradio'}" aria-checked="${!!row.on}"` : ''}${row.tip ? ` title="${esc(row.tip)}"` : ''}>${row.mark ? `<i class="cmk ${row.mark}"></i>` : ''}${row.ic ? `<span class="cgl">${row.ic}</span>` : ''}${row.sub ? `<span class="ct">${words}</span>` : row.ic || row.k ? `<span class="cx">${words}</span>` : words}${row.n != null ? `<span class="cn">${esc(String(row.n))}</span>` : ''}${row.k ? `<span class="ckk">${esc(row.k)}</span>` : ''}${row.sub ? `<span class="csub">${esc(row.sub)}</span>` : ''}</button>`;
