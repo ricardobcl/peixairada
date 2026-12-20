@@ -185,7 +185,9 @@ export interface PluginHandle {
   closePlace(): void;
   /** a command typed into a chat's zsh, never run */
   typeInShell(chatId: string, command: string): Promise<void>;
-  openTab(chatId: string, kind: string, arg?: string | null): void;
+  /** a tab of its own `kind`, or of another plugin on the board as `<plugin>:<kind>`, opened or shown: its key, or a
+   *  rejection saying why not */
+  openTab(chatId: string, kind: string, arg?: string | null): Promise<string>;
   /** a web page on a tab of the chat's, its cookies set for the URL's host first (the app); a browser opens a window
    *  without them. https, or http on localhost, 127.0.0.1, [::1]; rejected with the reason else */
   openPage(chatId: string, url: string, opts?: { title?: string; cookies?: PageCookie[] }): Promise<{ shown: 'tab' | 'window' }>;

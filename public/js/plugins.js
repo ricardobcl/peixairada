@@ -347,6 +347,27 @@ function extOpenPage(id, url, opts = {}) {
   });
 }
 
+/** handle.openTab (API 4): a kind of its own, or of another plugin on the board (2026-12-20) — a plugin of simulators
+ *  opening its screen beside another's environments. */
+function extOpenTab(name, id, kind, arg) {
+  const session = state.sessions.get(id);
+  const parts = String(kind).split(':');
+  const [owner, own] = parts.length === 2 ? parts : [name, parts[0]];
+
+  if (!session) return Promise.reject(new Error(`openTab: no chat ${id}`));
+  if (parts.length > 2 || !EXT_KIND.test(own)) return Promise.reject(new Error(`openTab: "${kind}" is not a tab kind`));
+  if (!exts.has(owner)) return Promise.reject(new Error(`openTab: the ${owner} plugin is not on the board`));
+
+  if (!exts.get(owner).kinds.has(own)) {
+    return Promise.reject(new Error(`openTab: the ${owner} plugin has no tab ${own}`));
+  }
+
+  const key = xKey(owner, own, arg);
+
+  openXTab(session, key);
+  return Promise.resolve(key);
+}
+
 const extApi =
   name =>
   (method, sub = '/', body) =>
@@ -413,12 +434,9 @@ function extRegister(name, hooks = {}) {
     },
     /** A web page on a tab of the chat's, logged in by the cookies given (in a browser, a window without them). */
     openPage: (id, url, opts) => extOpenPage(id, url, opts),
-    /** One of its tab kinds opened on a chat (its argument, when the kind takes one), or put on show. */
-    openTab: (id, kind, arg = null) => {
-      const session = state.sessions.get(id);
-
-      if (session && ext.kinds.has(kind)) openXTab(session, xKey(name, kind, arg));
-    },
+    /** A tab kind opened on a chat — its own `kind`, or `<plugin>:<kind>` of another plugin's (its argument, when the
+     *  kind takes one) —, or put on show: its key, or a rejection saying why not. */
+    openTab: (id, kind, arg = null) => extOpenTab(name, id, kind, arg),
     /** An address of its own server's, under /x/<name>/, with the board's key: for a picture, a stream, a fetch. */
     url: (sub = '/') => keyed(`/x/${name}${String(sub).startsWith('/') ? sub : `/${sub}`}`),
     /** …the same for a WebSocket. */

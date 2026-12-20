@@ -122,7 +122,7 @@ in the console, and the rest is drawn.
 | `chat(id)`, `chats()`, `current()`, `open(id)` | the chats as the page has them (a chat's `x.<name>` is what its server part said of it) |
 | `startChat({cwd, task, prompt, send})` | a new chat, through a launcher when `task`; its words typed once its claude is up, sent only with `send` |
 | `typeInShell(chat, command)` | a command typed into the chat's zsh, its tab opened — **never run**: ⏎ is yours |
-| `openTab(chat, kind, arg)`, `openPlace(id)`, `closePlace()` | its tab on a chat, its place |
+| `openTab(chat, kind, arg)`, `openPlace(id)`, `closePlace()` | a tab on a chat — its own `kind`, or another plugin's as `<plugin>:<kind>` —, its place |
 | `openPage(chat, url, {title, cookies})` | a web page on a tab of the chat's, logged in (below) |
 | `redraw()` | what it draws on the board changed (a count, a line): the board drawn again |
 | `relink()`, `config()`, `esc(text)` | the transcript's links again; the setup's roots; escaping |
@@ -148,7 +148,9 @@ tabs: [{ kind: 'screen', title: 'Simulator', icon: '…', plus: chat => !!chat.c
 ```
 
 A tab of the chat's as its zsh is: its key `x:<name>:<kind>[:<arg>]`, kept over a reload, moved between panes, closed
-by its ×. ＋ lists the kind unless `plus` says not for that chat; `handle.openTab` opens it from anywhere. Its box is
+by its ×. ＋ lists the kind unless `plus` says not for that chat; `handle.openTab` opens it from anywhere — another
+plugin's too, as `<plugin>:<kind>` —, the chat opened: a promise of the tab's key, refused with why (no
+such chat, that plugin not on the board, no such kind). Its box is
 mounted the first time it shows, with whose chat it is (`id`, `cwd`, `branch`, `title`); `show` and `hide` say when
 it is on screen — a stream should rest while it is hidden —, `resize` its size, `close` its end.
 

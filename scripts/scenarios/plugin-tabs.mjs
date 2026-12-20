@@ -1,7 +1,8 @@
 // A plugin's tab in a chat (2026-12-19, plugins.js): a made-up plugin's kind listed in the header's ＋ after the board's
 // own; picked, a tab beside the chat — `x:<plugin>:<kind>`, its name and glyph on the strip — whose box the plugin
 // mounts once, told whose chat it is, when it shows and hides and its size; kept over a reload; its × closes it, and
-// the plugin is told. A kind that says not for a chat is not listed there.
+// the plugin is told. A kind that says not for a chat is not listed there. Another plugin opens it (API 4) by
+// `<plugin>:<kind>`, its key back; a plugin not on the board, a kind it has not: refused, saying so.
 import { mkdirSync, realpathSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpDir } from '../../lib/testserver.mjs';
@@ -109,5 +110,23 @@ export default async function (ctx) {
   await ctx.waitFor(`!document.querySelector('.ptab[data-tab="x:screen:screen"]')`, { what: 'closed' });
   out.closed = await ctx.evaluate(`[window.acmeScreen.closes, document.querySelectorAll('.xtab').length]`);
   ctx.assert.deepEqual(out.closed, [1, 0]);
+
+  // another plugin's kind (API 4): its key back, or why not
+  const id = JSON.stringify(chat.id);
+
+  await ctx.evaluate(`window.__envs = window.peix.ext.register('acme-envs', {})`);
+
+  out.refused = await ctx.evaluate(
+    `Promise.all(['nobody:screen', 'screen:nope', 'a:b:c'].map(kind => window.__envs.openTab(${id}, kind).then(() => 'opened', e => e.message)))`,
+  );
+
+  ctx.assert.deepEqual(out.refused, [
+    'openTab: the nobody plugin is not on the board',
+    'openTab: the screen plugin has no tab nope',
+    'openTab: "a:b:c" is not a tab kind',
+  ]);
+
+  ctx.assert.equal(await ctx.evaluate(`window.__envs.openTab(${id}, 'screen:screen')`), 'x:screen:screen');
+  await ctx.waitFor(`document.querySelector('.xtab:not([hidden]) .acme-screen')`, { what: "the other plugin's tab" });
   return out;
 }
