@@ -134,7 +134,7 @@ in the console, and the rest is drawn.
 | `store.get(field)`, `store.set(field, value)` | its corner of the browser's storage |
 | `chat(id)`, `chats()`, `current()`, `open(id)` | the chats as the page has them (a chat's `x.<name>` is what its server part said of it) |
 | `startChat({cwd, task, prompt, send})` | a new chat, through a launcher when `task`; its words typed once its claude is up, sent only with `send` |
-| `typeInShell(chat, command)` | a command typed into the chat's zsh, its tab opened — **never run**: ⏎ is yours |
+| `typeInShell(chat, command)` | a command typed into the chat's zsh, its tab opened — **never run**: ⏎ is yours; a fresh zsh when that one's line has keys typed unrun or a program running; a rejection when nothing took it |
 | `openTab(chat, kind, arg)`, `openPlace(id)`, `closePlace()` | a tab on a chat — its own `kind`, or another plugin's as `<plugin>:<kind>` —, its place |
 | `openPage(chat, url, {title, cookies})` | a web page on a tab of the chat's, logged in (below) |
 | `redraw()` | what it draws on the board changed (a count, a line): the board drawn again |

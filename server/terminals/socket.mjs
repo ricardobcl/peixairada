@@ -5,7 +5,7 @@ import { WebSocketServer } from 'ws';
 import { SESSIONS_DIR } from '../env.mjs';
 import { keyWant } from '../key.mjs';
 import { foreign } from '../origin.mjs';
-import { holderSend, requestSnap } from './holder.mjs';
+import { holderSend, requestLine, requestSnap } from './holder.mjs';
 import { terms } from './terms.mjs';
 import { setLastTouchAt } from '../update.mjs';
 
@@ -22,7 +22,7 @@ const wss = new WebSocketServer({ noServer: true, maxPayload: 8 << 20 }); // a p
 // its registry file read at that moment, not the last poll's. A permission dialog takes keys as its answer — ⏎ the
 // highlighted Yes, a digit its option — so a stale banner's *thanks* ran the tool call it was asking about. A dialog
 // up (`waiting`, `dialog open` too) refuses the words; one come up between them and the ⏎ leaves them typed, unsent.
-// `typed` says which, by the page's `n`. Your own keys stay `in`.
+// `typed` says which, by the page's `n`. Your own keys stay `in`. Into a zsh, only onto a line of its own (requestLine).
 const TYPE_GAP_MS = 60;
 const ASKS = 'it is asking you something — answer it first';
 
@@ -43,20 +43,26 @@ function claudeWaits(term) {
   return true;
 }
 
-function typeInto(term, ws, { d: text, send, n: serial }) {
+async function typeInto(term, ws, { d: text, send, n: serial }) {
   const say = why => ws.readyState === 1 && ws.send(JSON.stringify({ t: 'typed', n: serial, why }));
 
   if (claudeWaits(term)) return say(ASKS);
+
+  // a zsh's line (2026-12-20): a command typed after one unrun, or into what runs there, would join it
+  if (term.shell) {
+    const busy = await requestLine(term);
+
+    if (busy) return say(busy);
+  }
+
   holderSend(term, { t: 'in', d: text });
   setLastTouchAt(Date.now());
   if (!send) return say(null);
-
-  setTimeout(() => {
-    if (term.exited !== null) return say('its claude has ended — typed, not sent');
-    if (claudeWaits(term)) return say(`${ASKS} — typed, not sent`);
-    holderSend(term, { t: 'in', d: '\r' });
-    say(null);
-  }, TYPE_GAP_MS);
+  await new Promise(resolve => setTimeout(resolve, TYPE_GAP_MS));
+  if (term.exited !== null) return say('its claude has ended — typed, not sent');
+  if (claudeWaits(term)) return say(`${ASKS} — typed, not sent`);
+  holderSend(term, { t: 'in', d: '\r' });
+  say(null);
 }
 
 export function attachTermSocket(req, socket, head) {
@@ -124,8 +130,12 @@ export function attachTermSocket(req, socket, head) {
         holderSend(term, { t: 'in', d: msg.d });
         setLastTouchAt(Date.now());
       } // typing: no update until it rests
-      else if (msg.t === 'type' && typeof msg.d === 'string') typeInto(term, ws, msg);
-      else if (msg.t === 'resize' && msg.cols > 0 && msg.rows > 0) {
+      else if (msg.t === 'type' && typeof msg.d === 'string') {
+        // one at a time: two asked at once would both find the line free
+        term.typing = (term.typing || Promise.resolve())
+          .then(() => typeInto(term, ws, msg))
+          .catch(error => console.error(`[peixairada] terminal ${term.id}: typing: ${error.message}`));
+      } else if (msg.t === 'resize' && msg.cols > 0 && msg.rows > 0) {
         const cols = Math.min(500, msg.cols | 0);
         const rows = Math.min(200, msg.rows | 0);
 

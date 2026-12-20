@@ -497,13 +497,16 @@ function extRegister(name, hooks = {}) {
     /** One of its places opened, or the open one shut. */
     openPlace: id => PLACES.find(spec => spec.id === `x:${name}:${id}`)?.open(),
     closePlace: () => xp.on?.startsWith(`x:${name}:`) && placeShut(),
-    /** A command typed into a chat's zsh — its tab opened or shown —, never run: ⏎ is yours. */
+    /** A command typed into a chat's zsh — its tab opened or shown, a fresh one when that one's line is not free —,
+     *  never run: ⏎ is yours. A rejection when nothing took it. */
     typeInShell: async (id, cmd) => {
       const session = state.sessions.get(id);
 
       if (!session?.cwd) return note($('#shead'), `${name}: no chat with a folder to type into`, true);
       if (state.current !== id) await openSession(id);
-      return typeInShell(state.sessions.get(id) || session, String(cmd), $('#shead'));
+      const why = await typeInShell(state.sessions.get(id) || session, String(cmd), $('#shead'));
+
+      if (why) throw new Error(`typeInShell: ${why}`);
     },
     /** A web page on a tab of the chat's, logged in by the cookies given (in a browser, a window without them). */
     openPage: (id, url, opts) => extOpenPage(id, url, opts),

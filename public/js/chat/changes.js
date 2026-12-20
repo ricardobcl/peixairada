@@ -460,26 +460,51 @@ async function sendToClaude(session, text, at) {
   return true;
 }
 
-/** A command typed into the chat's zsh, unrun: the tab opened or shown, then the text once its socket is up. */
+const FRESH_SHELL_MS = 5000; // a new zsh's rc running in its foreground
+
+/** A command typed into the chat's zsh, unrun: the tab opened or shown, then the text once its socket is up — on a line
+ *  of its own (2026-12-20). Typed after a command left unrun, two joined into one. The board cannot read zsh's line,
+ *  only what its holder saw (lib/termhold.mjs, lineBusy): a key since the last ⏎, or a program in its foreground. Then
+ *  the text goes to a fresh zsh beside it, as ⌘T would, never onto what is yours there: clearing the line takes keys and
+ *  loses your words, and a refusal would leave every caller a failure the board can solve itself. Null once typed, else
+ *  why not, said where it was asked. */
 async function typeInShell(session, cmd, at) {
-  const sh = await hotShell();
+  const text = forShell(cmd);
+  let sh = await hotShell();
+  let why = sh ? await typeOnShell(sh, text, 0) : 'no zsh came up';
 
-  if (!sh) return;
+  if (sh && why) {
+    sh = await startShell(session, true);
+    why = sh ? await typeOnShell(sh, text, FRESH_SHELL_MS) : 'no zsh came up';
+  }
 
-  for (let attempt = 0; attempt < 60; attempt++) {
-    const tm = termFor(sh.id);
+  if (why) {
+    note(at, `Not typed: ${why}`, true);
+    return why;
+  }
 
-    if (tm?.ws?.readyState === 1) {
-      await new Promise(resolve => setTimeout(resolve, 350));
-      termSend(tm, forShell(cmd));
-      focusTerm();
-      return;
-    }
+  focusTerm();
+  return null;
+}
 
+/** `text` typed into the zsh `sh` once its socket is up, asked again while its line is busy for `patience` ms. */
+async function typeOnShell(sh, text, patience) {
+  for (let attempt = 0; attempt < 60 && termFor(sh.id)?.ws?.readyState !== 1; attempt++) {
     await new Promise(resolve => setTimeout(resolve, 100));
   }
 
-  note(at, `The ${shName()} did not come up — ⌥⌘T`, true);
+  const tm = termFor(sh.id);
+
+  if (tm?.ws?.readyState !== 1) return `the ${shName()} did not come up — ⌥⌘T`;
+  await new Promise(resolve => setTimeout(resolve, 350));
+  const until = Date.now() + patience;
+
+  for (;;) {
+    const why = await typeIn(tm.ws, text, false);
+
+    if (!why || Date.now() >= until) return why;
+    await new Promise(resolve => setTimeout(resolve, 250));
+  }
 }
 
 $('#chg').addEventListener('click', event => {

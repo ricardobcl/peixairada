@@ -21,6 +21,27 @@ export const requestSnap = term =>
     if (!holderSend(term, { t: 'snap' })) return res(null);
     term.snapQ.push(res);
   });
+const LINE_MS = 1000;
+let lineN = 0;
+
+/** Whether a shell's line is free for a command the board types (the holder's lineBusy): null, or why not. A holder
+ *  that does not answer — one older than the question — is taken as busy. */
+export const requestLine = term =>
+  new Promise(res => {
+    const serial = ++lineN;
+    const asks = (term.lineAsks ||= new Map());
+
+    const done = why => {
+      clearTimeout(timer);
+      asks.delete(serial);
+      res(why);
+    };
+
+    const timer = setTimeout(() => done('its holder did not say what is on its line'), LINE_MS);
+
+    asks.set(serial, done);
+    if (!holderSend(term, { t: 'line', n: serial })) done('its holder is gone');
+  });
 const HELLO_MS = 5000;
 
 /** The holder's socket, once it has said hello — which a stopped or wedged holder never does, though the kernel still
@@ -116,7 +137,8 @@ function onHolderMsg(term, message) {
 
     term.lastSnap = message.d.length;
     if (waiter) waiter(message);
-  } else if (message.t === 'exit') termExited(term, message.code);
+  } else if (message.t === 'line') term.lineAsks?.get(message.n)?.(message.busy ?? null);
+  else if (message.t === 'exit') termExited(term, message.code);
 }
 
 function termExited(term, code) {
@@ -141,6 +163,7 @@ function termExited(term, code) {
 /** The socket closed: the holder ended (after its linger, or killed). A live PTY dies with its holder — its master closed — so 129. */
 function onHolderGone(term) {
   for (const waiter of term.snapQ.splice(0)) waiter(null);
+  for (const done of [...(term.lineAsks?.values() || [])]) done('its holder is gone');
   if (term.exited === null) termExited(term, 129);
   else terms.delete(term.id);
 }

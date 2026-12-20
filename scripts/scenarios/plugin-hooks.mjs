@@ -141,6 +141,23 @@ export default async function (ctx) {
     { what: 'the command typed', timeout: 20_000 },
   );
 
+  // again, the first still unrun: a fresh zsh, never two commands joined on one line (2026-12-20)
+  await ctx.evaluate(`document.querySelector('#hmenu [data-xrow]').click()`);
+
+  out.again = await waitFor(
+    async () =>
+      (await ctx.evaluate(`(window.peix.session(${JSON.stringify(chat.id)}).shells || []).length`)) === 2 &&
+      (await ctx.screen(0)).concat(await ctx.screen(1)).some(line => line.includes('task deploy'))
+        ? await ctx.evaluate(`window.peix.session(${JSON.stringify(chat.id)}).shells.length`)
+        : null,
+    { what: 'a second zsh, the command typed there', timeout: 20_000 },
+  );
+
+  ctx.assert.ok(
+    !(await ctx.screen(0)).concat(await ctx.screen(1)).some(line => /task deploy.*task deploy/.test(line)),
+    'never joined',
+  );
+
   // its notification: counted on its chat, its button's press told back
   await ctx.server.api(`api/x/deploy/alert?chat=${chat.id}`);
   await ctx.evaluate(`window.peixPluginAct('deploy:d1', 'undo', ${JSON.stringify(chat.id)})`);

@@ -293,10 +293,10 @@ real one (by device and inode), and `inClaudeDir` refuses a chat folder inside i
 * **Per-chat maps** (`tabs`, `splits`, …) are pruned each snapshot, carried over a /clear (`carryChat`), kept over a
   reload (`keepTabs`). → `tabs-reload.mjs`
 * **Git from the page never moves your folder**: the changes tab reads a copy of the index (`indexCopy`); Commit…,
-  Push and PR… are typed into the chat's zsh, unrun (`typeInShell`); a PR's diff fetches into the object store alone
-  (`prRange`); a PR's branch in the editor is a worktree (`ensureWorktree`), and only trees the board made are
-  removed, clean and landed, never with `--force` (`worktreesMade`). → `changes.test.mjs`, `changes-pr.mjs`,
-  `worktrees.test.mjs`
+  Push and PR… are typed into the chat's zsh, unrun, on a line of its own, else a fresh zsh (`typeInShell`,
+  `lineBusy`); a PR's diff fetches into the object store alone (`prRange`); a PR's branch in the editor is a worktree
+  (`ensureWorktree`), and only trees the board made are removed, clean and landed, never with `--force`
+  (`worktreesMade`). → `changes.test.mjs`, `changes-pr.mjs`, `worktrees.test.mjs`, `shell-line.test.mjs`
 
 ### The transcript
 

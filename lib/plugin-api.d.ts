@@ -231,7 +231,8 @@ export interface PluginHandle {
   redraw(): void;
   openPlace(id: string): void;
   closePlace(): void;
-  /** a command typed into a chat's zsh, never run */
+  /** a command typed into a chat's zsh, never run: on a line of its own, a fresh zsh when that one's is taken; rejects
+   *  when nothing took it */
   typeInShell(chatId: string, command: string): Promise<void>;
   /** a tab of its own `kind`, or of another plugin on the board as `<plugin>:<kind>`, opened or shown: its key, or a
    *  rejection saying why not */
