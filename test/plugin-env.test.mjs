@@ -20,7 +20,7 @@ function acmeBoard(shell) {
 
   for (const name of ['acme-env', 'acme-env-too']) {
     mkdirSync(join(plugs, name));
-    writeFileSync(join(plugs, name, 'plugin.json'), JSON.stringify({ name, api: 5, server: 'server.mjs' }));
+    writeFileSync(join(plugs, name, 'plugin.json'), JSON.stringify({ name, api: 6, server: 'server.mjs' }));
     writeFileSync(join(plugs, name, 'server.mjs'), SERVER);
   }
 
@@ -136,7 +136,7 @@ test(
 
     writeFileSync(
       join(plugs, 'acme-bin', 'plugin.json'),
-      JSON.stringify({ name: 'acme-bin', api: 5, server: 'server.mjs' }),
+      JSON.stringify({ name: 'acme-bin', api: 6, server: 'server.mjs' }),
     );
 
     writeFileSync(

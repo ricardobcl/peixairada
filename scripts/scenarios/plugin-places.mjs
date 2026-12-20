@@ -15,7 +15,7 @@ const config = join(box, 'config.json');
 
 mkdirSync(work);
 mkdirSync(dir, { recursive: true });
-writeFileSync(join(dir, 'plugin.json'), JSON.stringify({ name: 'devices', api: 5, page: 'page.js' }));
+writeFileSync(join(dir, 'plugin.json'), JSON.stringify({ name: 'devices', api: 6, page: 'page.js' }));
 
 writeFileSync(
   join(dir, 'page.js'),

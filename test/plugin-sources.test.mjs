@@ -110,9 +110,9 @@ test('plugins: installed from GitHub or a folder, live, on the Mac’s word alon
   const dir = tmpDir('peix-');
 
   const tools = repoOf(join(github, 'acme'), 'tools', {
-    'hello/plugin.json': JSON.stringify({ name: 'hello', api: 5, version: '1.0.0', server: 'server.mjs' }),
+    'hello/plugin.json': JSON.stringify({ name: 'hello', api: 6, version: '1.0.0', server: 'server.mjs' }),
     'hello/server.mjs': SERVER('olá'),
-    'bye/plugin.json': JSON.stringify({ name: 'bye', api: 5, server: 'server.mjs' }),
+    'bye/plugin.json': JSON.stringify({ name: 'bye', api: 6, server: 'server.mjs' }),
     'bye/server.mjs': SERVER('adeus'),
   });
 
@@ -218,7 +218,7 @@ test('plugins: installed from GitHub or a folder, live, on the Mac’s word alon
     // a folder: used where it is, watched while you build it
     const folder = realpathSync(tmpDir('peix-plugdir-'));
 
-    writeFileSync(join(folder, 'plugin.json'), JSON.stringify({ name: 'mine', api: 5, server: 'server.mjs' }));
+    writeFileSync(join(folder, 'plugin.json'), JSON.stringify({ name: 'mine', api: 6, server: 'server.mjs' }));
     writeFileSync(join(folder, 'server.mjs'), SERVER('first'));
     const own = (await srv.post('api/plugins/look', { source: folder })).body.look;
 

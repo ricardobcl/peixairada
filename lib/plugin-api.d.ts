@@ -1,4 +1,4 @@
-// The plugin API, 4 (2026-12-20): what a plugin's two parts are handed — its server part's `ctx` (lib/pluginhost.mjs)
+// The plugin API, 6 (2026-12-20): what a plugin's two parts are handed — its server part's `ctx` (lib/pluginhost.mjs)
 // and its page part's `window.peix.ext` (public/js/plugins.js) — for a plugin author's editor to complete. A change
 // here is a change there, and moves PLUGIN_API. docs/PLUGINS.md says the rest; examples/plugin uses all of it.
 
@@ -7,7 +7,7 @@ export interface PluginManifest {
   /** a-z, 0-9 and -, 32 at most: its routes, its settings (`x.<name>`), its tabs' keys */
   name: string;
   /** the plugin API it was written for: the board's, exactly */
-  api: 5;
+  api: 6;
   version?: string;
   description?: string;
   /** an ES module whose `start(ctx)` runs in a process of its own */

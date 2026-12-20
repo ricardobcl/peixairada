@@ -36,7 +36,7 @@ test('plugins: what a server part started ends with it, but for what it detached
   const folder = join(plugs, 'acme-tunnels');
 
   mkdirSync(folder);
-  writeFileSync(join(folder, 'plugin.json'), JSON.stringify({ name: 'acme-tunnels', api: 5, server: 'server.mjs' }));
+  writeFileSync(join(folder, 'plugin.json'), JSON.stringify({ name: 'acme-tunnels', api: 6, server: 'server.mjs' }));
   writeFileSync(join(folder, 'server.mjs'), SERVER);
   const dir = realpathSync(tmpDir('peix-'));
 

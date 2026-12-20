@@ -16,7 +16,7 @@
 // plugin's, said in the console, and the menu, the transcript or the pane goes on without it.
 const exts = new Map(); // name → {hooks, links, on: Map(event → [fn]), handle, kinds: Map(kind → its tab kind)}
 const EXT_NAME = /^[a-z][a-z0-9-]{0,31}$/;
-const EXT_API = 5; // the server's PLUGIN_API
+const EXT_API = 6; // the server's PLUGIN_API
 const extSlip = (name, what, error) => console.error(`[peixairada] the ${name} plugin — ${what}:`, error);
 const extSleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 

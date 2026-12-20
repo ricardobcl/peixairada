@@ -28,7 +28,7 @@ function acmePlugin() {
   const folder = join(plugs, 'acme-data');
 
   mkdirSync(folder, { recursive: true, mode: 0o755 });
-  writeFileSync(join(folder, 'plugin.json'), JSON.stringify({ name: 'acme-data', api: 5, server: 'server.mjs' }));
+  writeFileSync(join(folder, 'plugin.json'), JSON.stringify({ name: 'acme-data', api: 6, server: 'server.mjs' }));
   writeFileSync(join(folder, 'server.mjs'), SERVER);
 
   const dir = realpathSync(tmpDir('peix-'));
@@ -124,7 +124,7 @@ test('plugins: a start that asks for the chats does not hold the boot', { timeou
   const folder = join(plugs, 'acme-early');
 
   mkdirSync(folder, { recursive: true, mode: 0o755 });
-  writeFileSync(join(folder, 'plugin.json'), JSON.stringify({ name: 'acme-early', api: 5, server: 'server.mjs' }));
+  writeFileSync(join(folder, 'plugin.json'), JSON.stringify({ name: 'acme-early', api: 6, server: 'server.mjs' }));
 
   writeFileSync(
     join(folder, 'server.mjs'),
@@ -168,7 +168,7 @@ test('plugins: ctx.tell sets a chat’s x.<name> at any time (API 5)', { timeout
   const folder = join(plugs, 'acme-envs');
 
   mkdirSync(folder, { recursive: true, mode: 0o755 });
-  writeFileSync(join(folder, 'plugin.json'), JSON.stringify({ name: 'acme-envs', api: 5, server: 'server.mjs' }));
+  writeFileSync(join(folder, 'plugin.json'), JSON.stringify({ name: 'acme-envs', api: 6, server: 'server.mjs' }));
 
   writeFileSync(
     join(folder, 'server.mjs'),

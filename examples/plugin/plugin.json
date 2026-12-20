@@ -1,6 +1,6 @@
 {
   "name": "example",
-  "api": 5,
+  "api": 6,
   "version": "1.0.0",
   "description": "The plugin API's example: a place, a tab with a live stream, a menu row, a line under a card",
   "server": "server.mjs",
