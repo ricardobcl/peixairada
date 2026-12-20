@@ -112,8 +112,9 @@ in the console, and the rest is drawn.
 | Hook | |
 |---|---|
 | `rows(chat, where)` | rows in a chat's menus: `card` (its right-click), `launcher` (⌥⌘L's actions for the open chat), `head` (the chat header's ···) — `[{t, sub, off, warn, icon, fn({at})}]` or `{hr: true}` |
-| `links` | `[{re, href(match), title(match)}]`: links in the transcript, http(s) alone, never over the board's own |
-| `under(chat)` | a line under a card's title: words, or `{text, tip}`. Part of the card's markup: nothing that ticks |
+| `links` | `[{re, href(match), title(match)}]`: links in the transcript, http(s) or a scheme of its own, never over the board's own |
+| `schemes` | `[{scheme, open(url, {chat})}]`: links it claims (below) |
+| `under(chat)` | a line under a card's title: words, or `{text, tip, href}`, `href` a link it opens. Part of the card's markup: nothing that ticks |
 | `props(chat)` | a section of the open chat's properties: `{title, items: [{t, sub, tip, href, fn}]}` |
 | `bar()` | segments on the status bar's right: `[{text, tip, tone, fn}]`, `tone` `warn` (amber) or `ok`. Never red: red is a chat asking. They give way first when the bar is narrow. A press is `fn({at, rect})`: the segment's `rect`, and `at` for `handle.menu(rows, at)`, a menu above it |
 | `places` | places on the rail (below) |
@@ -134,6 +135,17 @@ in the console, and the rest is drawn.
 | `openPage(chat, url, {title, cookies})` | a web page on a tab of the chat's, logged in (below) |
 | `redraw()` | what it draws on the board changed (a count, a line): the board drawn again |
 | `relink()`, `config()`, `esc(text)` | the transcript's links again; the setup's roots; escaping |
+
+### Links of its own
+
+```js
+schemes: [{ scheme: 'acmeapp', open: (url, { chat }) => acme.openPlace('envs') }]
+```
+
+A link `acmeapp:…` — a reply's own, one its `links` matcher makes, its card line's `href` — is kept in the transcript,
+and a click on it is the plugin's `open`, with the chat it was in, never the system's or the browser's. A scheme is one
+plugin's, the first to claim it; the web's, mail, files, a script's and the editors' cannot be claimed. A scheme no
+plugin claims loses its link. The transcript is drawn as the plugin finds it: `relink()` draws it again.
 
 ### A place
 

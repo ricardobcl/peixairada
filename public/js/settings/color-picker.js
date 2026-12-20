@@ -336,6 +336,16 @@ $('#sessions').addEventListener('click', event => {
     return;
   } // that chat, with that PR open
 
+  const xund = /** @type {HTMLElement} */ (event.target.closest('.xund[data-href]'));
+
+  if (xund) {
+    event.stopPropagation();
+    if (openClaimed(xund.dataset.href, state.sessions.get(card.dataset.id))) return;
+    openSession(card.dataset.id);
+    openExternal(xund.dataset.href, { s: state.sessions.get(card.dataset.id) });
+    return;
+  } // a plugin's line, a link: its scheme's plugin, else as a ticket's
+
   const ctk = event.target.closest('.ctk');
 
   if (ctk) {

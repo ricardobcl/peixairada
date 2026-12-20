@@ -108,6 +108,29 @@ const MD_PURIFY = {
   ALLOWED_URI_REGEXP: MD_URI,
 };
 
+/** MD_PURIFY, with the schemes plugins claim kept on links too (CLAIMS): made again when they change. */
+const mdPurified = { schemes: '', config: MD_PURIFY };
+
+function mdPurify() {
+  const schemes = [...CLAIMS.keys()].sort().join('|');
+
+  if (mdPurified.schemes !== schemes) {
+    mdPurified.schemes = schemes;
+
+    mdPurified.config = schemes
+      ? {
+          ...MD_PURIFY,
+          ALLOWED_URI_REGEXP: new RegExp(
+            MD_URI.source.replace('(?:https?|mailto):', `(?:https?|mailto|${schemes.replace(/[+.]/g, '\\$&')}):`),
+            'i',
+          ),
+        }
+      : MD_PURIFY;
+  }
+
+  return mdPurified.config;
+}
+
 // Full GFM via marked, sanitised by DOMPurify (replies may contain raw HTML). Relative links —
 // Claude writes [file.ts:42](src/file.ts#L42) — are resolved against the session cwd and opened in the editor.
 function md(text, cwd) {
@@ -118,7 +141,7 @@ function md(text, cwd) {
   // covered the whole board while the chat was open. Task lists keep their (disabled) checkboxes. Nor anything else
   // that fetches on sight (2026-10-14): DOMPurify keeps media, a srcset, a poster, a background, an SVG <image>.
   try {
-    html = DOMPurify.sanitize(/** @type {string} */ (marked.parse(String(text ?? ''))), MD_PURIFY); // no extension makes it async
+    html = DOMPurify.sanitize(/** @type {string} */ (marked.parse(String(text ?? ''))), mdPurify()); // no extension makes it async
   } catch {
     return { html: mdFallback(text), cls: '' };
   }

@@ -168,14 +168,16 @@ export interface PluginTabKind {
 export interface PluginHooks {
   /** a chat's menus: `card`, its right-click; `launcher`, ⌥⌘L's actions; `head`, the chat header's ··· */
   rows?(chat: PageChat, where: 'card' | 'launcher' | 'head'): (PluginRow | { hr: true })[];
-  /** links in the transcript, http(s) alone */
+  /** links in the transcript, http(s) or a scheme of its own */
   links?: { re: RegExp; href(match: RegExpMatchArray): string | null; title?(match: RegExpMatchArray): string }[];
+  /** links it claims, `acmeapp:…`: clicked in the transcript or on its card line, its `open` */
+  schemes?: { scheme: string; open(url: string, at: { chat: PluginTab['chat'] | null }): unknown }[];
   /** its section of Settings › Plugins: drawn into `box`, or its markup returned */
   settings?(box: HTMLElement, handle: { name: string; api: PluginHandle['api']; esc(text: string): string }): void | string | Promise<void | string>;
   places?: PluginPlace[];
   tabs?: PluginTabKind[];
   /** a line under a card's title */
-  under?(chat: PageChat): string | { text: string; tip?: string } | null;
+  under?(chat: PageChat): string | { text: string; tip?: string; href?: string } | null;
   /** a section of the open chat's properties */
   props?(chat: PageChat): { title?: string; items: { t: string; sub?: string; tip?: string; href?: string; fn?(): unknown }[] } | null;
   /** segments on the status bar: never red */

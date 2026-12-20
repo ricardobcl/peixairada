@@ -105,6 +105,17 @@ function tabKind(spec) {
 /** The kind a tab's key is of, when a part added it. */
 const kindOf = key => (key ? TAB_KINDS.find(spec => key.startsWith(spec.prefix)) : null) || null;
 
+// The schemes parts claim (2026-12-20, a plugin's `schemes`): a link of one — in a transcript, on a card — is its part's
+// to open (openClaimed), kept by the transcript's sanitiser (mdPurify), and never handed to the system.
+const CLAIMS = new Map(); // scheme → {name, open(url, {chat})}
+
+/** The claim a link's scheme is under, or null. */
+const claimOf = href => {
+  const match = /^([a-z][a-z0-9+.-]*):/i.exec(String(href ?? ''));
+
+  return (match && CLAIMS.get(match[1].toLowerCase())) || null;
+};
+
 // The places (2026-12-19): what has the list's column (`list`: PRs, Space) or the list's and the chat's (`main`:
 // Skills, Loops) in turn — and a plugin's. Each registers as its part loads; opening one shuts whichever else is open
 // (placeShut, from its own open), so no place names another; the rail draws a button for each with a `rail` (rail.js).

@@ -3,7 +3,8 @@
 // slots (core.js) and hands back a handle bound to its name, and nothing else of this function's. API 4:
 //   rows(chat, where)        [{t, sub?, off?, warn?, fn({at})} | {hr: true}]: a chat's menus — `card`, its
 //                            right-click; `launcher`, the open chat's actions (`at`: where a menu of its own goes)
-//   links                    [{re, href(match), title?(match)}]: links in the transcript, http(s) alone
+//   links                    [{re, href(match), title?(match)}]: links in the transcript, http(s) or a scheme it
+//                            claims (`schemes`, below)
 //   settings(box, handle)    its section of Settings › Plugins, drawn into `box` (or its markup, returned)
 // The handle: api(method, sub, body) — its own routes, /api/x/<name>/… —, on(event, fn) — its server part's events —,
 // menu(rows, at), note(text, bad), store (its corner of localStorage), startChat({cwd, task, prompt, send}), open(id),
@@ -84,15 +85,74 @@ function extEach(hook, ...args) {
 
 const extText = (value, most) => String(value ?? '').slice(0, most);
 
-// a line under a card's title (the card's `under` slot): `under(chat)` → its words, or {text, tip}; plain, so the
-// card's markup moves only when they do
+// ---- links a plugin claims (2026-12-20, API 4: `schemes: [{scheme, open(url, {chat})}]`) ----------------------------
+// `acmeapp:` links in the transcript (a reply's own, or its `links` matchers'), on its card lines: kept by the sanitiser,
+// and a click is its `open`, never the system's. Not the web's, mail, files, a script's or an editor's; one plugin a
+// scheme, the first to claim it.
+const SCHEME_NAME = /^[a-z][a-z0-9+.-]{1,31}$/;
+
+const SCHEMES_KEPT = new Set([
+  'http',
+  'https',
+  'mailto',
+  'file',
+  'javascript',
+  'data',
+  'blob',
+  'about',
+  'vbscript',
+  'ws',
+  'wss',
+  'ftp',
+  'tel',
+  'sms',
+  'vscode',
+  'vscode-insiders',
+  'zed',
+  'x-github-client',
+]);
+
+function extSchemes(name, hooks) {
+  for (const given of Array.isArray(hooks.schemes) ? hooks.schemes : []) {
+    const scheme = String(given?.scheme ?? '').toLowerCase();
+
+    if (!SCHEME_NAME.test(scheme) || SCHEMES_KEPT.has(scheme) || typeof given.open !== 'function') {
+      extSlip(name, 'schemes', new Error(`"${scheme}:" is not a scheme a plugin may claim`));
+    } else if (CLAIMS.has(scheme) && CLAIMS.get(scheme).name !== name) {
+      extSlip(name, 'schemes', new Error(`"${scheme}:" is the ${CLAIMS.get(scheme).name} plugin's`));
+    } else CLAIMS.set(scheme, { name, open: given.open });
+  }
+}
+
+/** A link a plugin gives: a web page, or a scheme it claims itself; else null. */
+const extHref = (name, href) =>
+  /^https?:\/\//i.test(href) || claimOf(href)?.name === name ? String(href).slice(0, 2000) : null;
+
+/** A link clicked, if its scheme is claimed: its plugin's to open, with the chat it was in. True when it was one. */
+function openClaimed(href, session) {
+  const claim = claimOf(href);
+
+  if (!claim) return false;
+
+  extCall(claim.name, `${String(href).split(':')[0]}: open`, () =>
+    claim.open(String(href), { chat: session ? xChatOf(session) : null }),
+  );
+
+  return true;
+}
+
+// a line under a card's title (the card's `under` slot): `under(chat)` → its words, or {text, tip, href}; plain, so the
+// card's markup moves only when they do; `href` a web page or a scheme the plugin claims (API 4), opened on a click
 cardSlot('under', session =>
   extEach('under', session)
     .map(([name, given]) => {
       const text = extText(typeof given === 'object' ? given.text : given, 120);
       const tip = typeof given === 'object' && given.tip ? extText(given.tip, 400) : `the ${name} plugin’s`;
+      const href = typeof given === 'object' && typeof given.href === 'string' ? extHref(name, given.href) : null;
 
-      return text ? `<div class="xund" title="${esc(tip)}">${esc(text)}</div>` : '';
+      return text
+        ? `<div class="xund${href ? ' xlink' : ''}" title="${esc(tip)}"${href ? ` data-href="${esc(href)}"` : ''}>${esc(text)}</div>`
+        : '';
     })
     .join(''),
 );
@@ -147,9 +207,10 @@ slot('chat:links', text => {
     for (const link of ext.links) {
       try {
         for (const match of text.matchAll(link.re)) {
-          const href = link.href(match);
+          const given = link.href(match);
+          const href = typeof given === 'string' ? extHref(name, given) : null;
 
-          if (typeof href !== 'string' || !/^https?:\/\//i.test(href)) continue;
+          if (!href) continue;
 
           out.push({
             start: match.index,
@@ -397,6 +458,7 @@ function extRegister(name, hooks = {}) {
   const ext = { hooks, links, on: new Map(), handle: null, kinds: extKinds(hooks) };
 
   exts.set(name, ext);
+  extSchemes(name, hooks);
 
   ext.handle = Object.freeze({
     name,

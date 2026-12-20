@@ -13,7 +13,9 @@ const CD_SPRING_MS = 600;
 const CD_IN_MS = 170;
 const CD_BACK_MS = 180;
 
-const CD_CONTROLS = 'button, a, input, .act, .ctk, .tmx, .tprs, .chip.agents, .agr, .prmove, .prpips, .peerin';
+const CD_CONTROLS =
+  'button, a, input, .act, .ctk, .xund[data-href], .tmx, .tprs, .chip.agents, .agr, .prmove, .prpips, .peerin';
+
 const CD_HINT = 'Drop it on another chat to fold it in · esc puts it back';
 const CD_HINT_PINNED = 'Drop it on another chat to fold it in, or among the pinned to pin it there · esc puts it back';
 

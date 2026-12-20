@@ -336,6 +336,11 @@ $('#chat').addEventListener('click', event => {
   if (!anchor) return;
   const href = anchor.getAttribute('href') || '';
 
+  if (openClaimed(href, state.sessions.get(state.current))) {
+    event.preventDefault();
+    return;
+  } // a scheme a plugin claims: its own to open
+
   if (href.startsWith('zed:') && zedMissing()) {
     event.preventDefault();
     zedNote(anchor);

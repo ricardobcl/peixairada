@@ -308,6 +308,8 @@ real one (by device and inode), and `inClaudeDir` refuses a chat folder inside i
   id, name, class (a code's `language-*` aside), `data-*` and `style`. → `transcript-markup.mjs`
 * **`openExternal` opens only `OUT_OK` schemes**; the editor opens `<scheme>://file/<path>:<line>:<col>`, never
   `window.open`. → `chat-links.mjs`, `editors.test.mjs`
+* **A scheme a plugin claims is its alone to open** (`CLAIMS`, `openClaimed`; kept by `mdPurify`), never one of
+  `SCHEMES_KEPT`. → `plugin-schemes.mjs`
 
 ## The drawer
 
