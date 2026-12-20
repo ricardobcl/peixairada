@@ -53,7 +53,7 @@ Code's own and `NODE_OPTIONS`; a shell that fails or takes over 5 s leaves it th
 | `launchers(cwd)` | a folder's Taskfile tasks that launch claude |
 | `chat(id)` | a chat as the page sees it |
 | `chats()`, `onChats(fn)` | every chat, briefly (below); `fn(chats, {changed, gone})` with all of them, again on each change, no page open |
-| `route(fn)` | its JSON calls, `/api/x/<name>/…`: `fn({method, path, query, body})` → `{status?, body}`, nothing for none of its own; 30 s to answer |
+| `route(fn)` | its JSON calls, `/api/x/<name>/…`: `fn({method, path, query, body})` → `{status?, body}`, nothing for none of its own; 75 s to answer |
 | `onText(fn)`, `summarize(fn)` | every word of yours and Claude's, `fn(bag, text, {ts, by})`, `bag` its own per chat; what a chat's summary carries as `x.<name>`, small and plain |
 | `every(ms, fn)` | `fn` every `ms`, a second at least |
 | `broadcast(event, data)` | an event to every page (`handle.on`) |
@@ -75,7 +75,7 @@ started is its own to end.
 
 ### Its own socket
 
-For what JSON within 30 s cannot carry — a live screen, a log's tail — the server part may serve HTTP on
+For what JSON within 75 s cannot carry — a live screen, a log's tail — the server part may serve HTTP on
 `ctx.socketPath`, a Unix socket:
 
 ```js
