@@ -67,7 +67,8 @@ function emit(name, ...args) {
 // are drawn. A slot is declared here or `slot` throws.
 //   chat:rows (chat, where)        a chat's menu rows, {t, sub?, off?, caution?, ic?, fn} or {hr}: `where` is `card`
 //                                  (its right-click), `launcher` (the open chat's actions), `head` (the header's ···)
-//   chat:links (text)              links in a run of the transcript's text, {start, end, href, title?}: http(s) alone
+//   chat:links (text)              links in a run of the transcript's text, {start, end, href, title?}: http(s) alone;
+//                                  one over the whole of a board link wins it (chatLinks)
 //   chat:props (chat)              sections of the open chat's properties, {title, items: [{t, sub?, href?, fn?}]}
 //   bar ()                         segments on the status bar's right, {text, tip?, tone?: 'warn' | 'ok', fn?}: never
 //                                  red, which is a chat asking; the first to give way when the bar is narrow

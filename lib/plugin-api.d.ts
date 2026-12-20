@@ -174,7 +174,8 @@ export interface PluginTabKind {
 export interface PluginHooks {
   /** a chat's menus: `card`, its right-click; `launcher`, ⌥⌘L's actions; `head`, the chat header's ··· */
   rows?(chat: PageChat, where: 'card' | 'launcher' | 'head'): (PluginRow | { hr: true })[];
-  /** links in the transcript, http(s) or a scheme of its own */
+  /** links in the transcript, http(s) or a scheme of its own; one over the whole of a board link wins it, one that cuts
+   *  into a board link or meets a plugin link found before it is no link */
   links?: { re: RegExp; href(match: RegExpMatchArray): string | null; title?(match: RegExpMatchArray): string }[];
   /** links it claims, `acmeapp:…`: clicked in the transcript or on its card line, its `open` */
   schemes?: { scheme: string; open(url: string, at: { chat: PluginTab['chat'] | null }): unknown }[];

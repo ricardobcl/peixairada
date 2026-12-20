@@ -1,7 +1,8 @@
 // Links a plugin claims (2026-12-20, API 4: plugins.js's `schemes`): `acmeapp:` links in a reply — its own markdown, and
 // what the plugin's `links` matcher makes of words — survive the sanitiser and, clicked, are the plugin's `open`, told
 // the chat; so is its card line with an `href`. A scheme no one claims loses its link, as before; the web's, an editor's
-// or one claimed already cannot be claimed.
+// or one claimed already cannot be claimed. A plugin's link over the whole of one of the board's — a path, a page the
+// markdown made a link of — wins it (API 5); one inside a board link does not.
 import { mkdirSync, realpathSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpDir } from '../../lib/testserver.mjs';
@@ -25,7 +26,12 @@ writeFileSync(
       { scheme: 'acmeapp', open: (url, { chat }) => window.acmeOpened.push([url, chat && chat.id]) },
       { scheme: 'vscode', open: () => window.acmeOpened.push(['stolen']) },
     ],
-    links: [{ re: /ENV-(\\d+)/g, href: match => 'acmeapp://env/' + match[1], title: () => 'its environment' }],
+    links: [
+      { re: /ENV-(\\d+)/g, href: match => 'acmeapp://env/' + match[1], title: () => 'its environment' },
+      { re: /acme-api:([\\w/.-]+:\\d+)/g, href: match => 'acmeapp://code/' + match[1] },
+      { re: /https:\\/\\/acme\\.slack\\.com\\/archives\\/\\S+/g, href: match => 'acmeapp://slack/' + encodeURIComponent(match[0]) },
+      { re: /run\\.js/g, href: () => 'acmeapp://inside' },
+    ],
     under: () => ({ text: '▸ acme-dev', href: 'acmeapp://env/dev' }),
   });
   window.peix.ext.register('rival', { schemes: [{ scheme: 'acmeapp', open: () => window.acmeOpened.push(['rival']) }] });
@@ -39,7 +45,8 @@ const fixture = makeFixture(join(box, 'claude'), [
     cwd: work,
     title: 'A chat',
     prompt: 'where does it run?',
-    reply: 'On [acme-dev](acmeapp://env/7), see ENV-9; not [this](otherapp://x) nor [that](javascript:alert(1)).',
+    reply:
+      'On [acme-dev](acmeapp://env/7), see ENV-9; not [this](otherapp://x) nor [that](javascript:alert(1)). It broke in acme-api:src/app.js:12, said https://acme.slack.com/archives/C01/p123 and lib/run.js:3 too.',
   },
 ]);
 
@@ -61,7 +68,17 @@ export default async function (ctx) {
     ['ENV-9', 'acmeapp://env/9'],
     ['this', null],
     ['that', null],
+    // a plugin's link over the whole of the board's wins it (API 5): a path inside its own reference, a page; one
+    // inside the board's, or across its edge, does not
+    ['acme-api:src/app.js:12', 'acmeapp://code/src/app.js:12'],
+    [
+      'https://acme.slack.com/archives/C01/p123',
+      `acmeapp://slack/${encodeURIComponent('https://acme.slack.com/archives/C01/p123')}`,
+    ],
+    ['lib/run.js:3', out.links.at(-1)?.[1]],
   ]);
+
+  ctx.assert.match(out.links.at(-1)[1], /^vscode:/, 'a plugin link inside a board link loses');
 
   await ctx.evaluate(`document.querySelector('#log a[href="acmeapp://env/7"]').click()`);
   await ctx.evaluate(`document.querySelector('#log a[href="acmeapp://env/9"]').click()`);

@@ -206,7 +206,9 @@ function normPath(path) {
 }
 
 /** Where the links are in a run of text: [{ start, end, href, web }], the pages first and no path inside one, then the
- *  slot's (`more`, chat:links) where neither is. */
+ *  slot's (`more`, chat:links, a plugin's) where neither is — or over the whole of those it meets (2026-12-20): a
+ *  plugin's `repo:path:line` over the path inside it, its Slack address over the page. One that meets a plugin link
+ *  found before it, or reaches into a board link but not over all of it, is not a link. */
 function chatLinks(text, cwd, more = []) {
   const out = [];
 
@@ -233,7 +235,11 @@ function chatLinks(text, cwd, more = []) {
   }
 
   for (const link of more) {
-    if (!out.some(other => link.start < other.end && link.end > other.start)) out.push({ ...link, web: true });
+    const meets = out.filter(other => link.start < other.end && link.end > other.start);
+
+    if (meets.some(other => other.slot || other.start < link.start || other.end > link.end)) continue;
+    for (const other of meets) out.splice(out.indexOf(other), 1);
+    out.push({ ...link, web: true, slot: true });
   }
 
   return out.sort((left, right) => left.start - right.start);
@@ -244,6 +250,19 @@ function linkify(root, cwd) {
   const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
   const nodes = [];
   const slotted = SLOTS.get('chat:links').length > 0;
+
+  // an address the markdown made a link of (its words the address): a plugin's link over all of it wins it, as over a
+  // page of the text's own (chatLinks)
+  for (const anchor of slotted ? root.querySelectorAll('a[href]') : []) {
+    const text = anchor.textContent;
+
+    if (anchor.getAttribute('href') !== text || anchor.closest('summary, .who, .agcall, .skcall')) continue;
+    const over = fill('chat:links', text).find(link => link.start === 0 && link.end === text.length);
+
+    if (!over) continue;
+    anchor.href = over.href;
+    if (over.title) anchor.title = over.title;
+  }
 
   for (let node; (node = walker.nextNode());) {
     if (node.parentElement.closest('a, summary, .who, .agcall, .skcall')) continue;
