@@ -51,7 +51,17 @@ function termTold(term) {
   if (session) schedulePush(session);
 }
 
-/** ⌥⌘T and ⌘T: a zsh in the chat's folder. */
+const RUN_MAX = 8000; // a run's command, in characters
+const RUN_TITLE_MAX = 60;
+
+/** A run's command as given, its words alone: a tab and a newline kept, every other control character gone. */
+const runWords = text =>
+  String(text)
+    .replace(/\r\n?/g, '\n')
+    .replace(/[\x00-\x08\x0b-\x1f\x7f-\x9f]/g, '')
+    .trim();
+
+/** ⌥⌘T and ⌘T: a zsh in the chat's folder; a plugin's run in a tab of its own. */
 export async function shellRoute(req, res, url, path) {
   let match;
 
@@ -83,6 +93,35 @@ export async function shellRoute(req, res, url, path) {
       }
 
       const spawned = await spawnOnce(`${session.id}:vim:${spec.cwd}`, () => spawnTerm({ ...spec, editor: 'vim' }));
+
+      return json(res, spawned.code, spawned);
+    }
+
+    // a plugin's run (runInTab, 2026-12-20): its command in a tab of its own, through the shell a drawer's claude goes
+    // through (lib/termhold.mjs RUN_SH) — the one running with that title and command shown, never a second beside it
+    if (body.run !== undefined) {
+      const command = typeof body.run === 'string' ? runWords(body.run) : '';
+      const title = (typeof body.title === 'string' ? runWords(body.title).replace(/\s+/g, ' ') : '') || 'run';
+
+      if (!command) return json(res, 400, { error: 'run: a command to run' });
+      if (command.length > RUN_MAX) return json(res, 413, { error: `run: a command of ${RUN_MAX} characters at most` });
+
+      const run = { command, title: title.slice(0, RUN_TITLE_MAX) };
+
+      const have = [...terms.values()].find(
+        term =>
+          term.sessionId === session.id &&
+          termUp(term) &&
+          term.ran == null &&
+          term.run?.command === run.command &&
+          term.run.title === run.title,
+      );
+
+      if (have) return json(res, 200, { terminal: termSummary(have), again: true });
+
+      const spawned = await spawnOnce(`${session.id}:run:${run.title}:${run.command}`, () =>
+        spawnTerm({ ...spec, run }),
+      );
 
       return json(res, spawned.code, spawned);
     }

@@ -18,7 +18,7 @@ A folder without a `plugin.json` is read as a folder of plugins, one level down:
 ```json
 {
   "name": "acme-deploys",
-  "api": 6,
+  "api": 7,
   "version": "1.0.0",
   "description": "Where each chat's branch is deployed",
   "server": "server.mjs",
@@ -29,7 +29,7 @@ A folder without a `plugin.json` is read as a folder of plugins, one level down:
 
 - `name`: a-z, 0-9 and `-`, 32 at most. It names its routes (`/api/x/<name>/`), its socket (`/x/<name>/`), its settings
   in the setup file (`x.<name>`), its tabs' keys and its places'.
-- `api`: the plugin API it was written for. The board loads only its own, exactly (6 since 2026-12-20); Settings says
+- `api`: the plugin API it was written for. The board loads only its own, exactly (7 since 2026-12-20); Settings says
   which a refused one wanted.
 - `server`, `page`, `css`: files inside the folder, each optional. The folder and its files must be yours and no one
   else's to write (`chmod -R go-w`).
@@ -139,6 +139,7 @@ in the console, and the rest is drawn.
 | `chat(id)`, `chats()`, `current()`, `open(id)` | the chats as the page has them (a chat's `x.<name>` is what its server part said of it) |
 | `startChat({cwd, task, prompt, send})` | a new chat, through a launcher when `task`; its words typed once its claude is up, sent only with `send` |
 | `typeInShell(chat, command)` | a command typed into the chat's zsh, its tab opened — **never run**: ⏎ is yours; a fresh zsh when that one's line has keys typed unrun or a program running (the board sees keys, not zsh's line: a continuation prompt, `pipe>` or `dquote>`, after a ⏎ counts as free); a rejection when nothing took it |
+| `runInTab(chat, command, {title})` | a command **run** in a tab of its own on the chat, in front, its title the tab's: the press that asked for it is the go, so keep `typeInShell` for what a person should read before ⏎. Through the shell a drawer's claude goes through (your login shell's PATH), the command in its environment, never its argv. A promise of `{code}` once it ends: 0, or 130 for ⌃C, and its tab goes with it; any other, and a zsh stays on its output, yours, the code on its tab; `null` when the tab was closed first. The same title and command while it runs are shown, never started twice; a rejection when it could not start |
 | `typeInChat(chat, text)` | words typed into the chat's claude in its drawer here — **never sent**: the board's own typing, text and never keys (a CR a line break, a control character gone), only while Claude Code says it waits on nothing, so never into a dialog; the chat is not opened; a rejection saying why when nothing took them (no drawer here, it asks you) |
 | `resumeChat(chat)` | a chat that runs nowhere resumed in a drawer here, as the board's own Resume does it (its folder cloned or put back first) — **nothing sent**, the chat not opened —: a promise of `{terminal, resumed}` once its claude is up and waits on nothing (`resumed` false for one already in a drawer here), so `typeInChat` can type into it next; a rejection saying why: it asks you, runs elsewhere (VS Code, another terminal, the background: taking it over is yours), has nothing to resume, did not come up in a minute |
 | `openTab(chat, kind, arg)`, `openPlace(id)`, `closePlace()` | a tab on a chat — its own `kind`, or another plugin's as `<plugin>:<kind>` —; a place, its own `id` or another plugin's as `<plugin>:<id>` (whether there was one: the open place shut, as any opening shuts it); its own place shut |

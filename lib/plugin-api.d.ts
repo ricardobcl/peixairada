@@ -1,4 +1,4 @@
-// The plugin API, 6 (2026-12-20): what a plugin's two parts are handed — its server part's `ctx` (lib/pluginhost.mjs)
+// The plugin API, 7 (2026-12-20): what a plugin's two parts are handed — its server part's `ctx` (lib/pluginhost.mjs)
 // and its page part's `window.peix.ext` (public/js/plugins.js) — for a plugin author's editor to complete. A change
 // here is a change there, and moves PLUGIN_API. docs/PLUGINS.md says the rest; examples/plugin uses all of it.
 
@@ -7,7 +7,7 @@ export interface PluginManifest {
   /** a-z, 0-9 and -, 32 at most: its routes, its settings (`x.<name>`), its tabs' keys */
   name: string;
   /** the plugin API it was written for: the board's, exactly */
-  api: 6;
+  api: 7;
   version?: string;
   description?: string;
   /** an ES module whose `start(ctx)` runs in a process of its own */
@@ -267,6 +267,11 @@ export interface PluginHandle {
    *  opened —: resolved once its claude is up and waits on nothing (`resumed` false for one already in a drawer here),
    *  so typeInChat can type into it; rejected saying why (it asks you, runs elsewhere, has nothing to resume) */
   resumeChat(chatId: string): Promise<{ terminal: string; resumed: boolean }>;
+  /** a command run in a tab of its own on the chat, in front, titled — run, not typed: the press was the go —, through
+   *  the shell a drawer's claude goes through (your login shell's PATH), the command never in its argv: `code` once it
+   *  ends, 0 or 130 (⌃C) and its tab gone with it, another and a zsh stays on its output, null when the tab was closed
+   *  first; the same run while it runs shown and waited for, never started twice; rejects when it could not start */
+  runInTab(chatId: string, command: string, options?: { title?: string }): Promise<{ code: number | null }>;
   /** a tab of its own `kind`, or of another plugin on the board as `<plugin>:<kind>`, opened or shown: its key, or a
    *  rejection saying why not */
   openTab(chatId: string, kind: string, arg?: string | null): Promise<string>;

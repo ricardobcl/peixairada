@@ -83,6 +83,7 @@ export function connectHolder(term) {
             pid: message.pid,
             holderPid: message.holderPid,
             exited: message.exited,
+            ran: message.ran ?? null, // a run's command's end (lib/termhold.mjs RUN_SH)
             cols: message.cols,
             rows: message.rows,
             cwd: message.cwd,
@@ -138,7 +139,18 @@ function onHolderMsg(term, message) {
     term.lastSnap = message.d.length;
     if (waiter) waiter(message);
   } else if (message.t === 'line') term.lineAsks?.get(message.n)?.(message.busy ?? null);
+  else if (message.t === 'ran') termRan(term, message.code);
   else if (message.t === 'exit') termExited(term, message.code);
+}
+
+/** A run's command ended, its shell maybe still up (a failed one's stays, yours): said with the code. */
+function termRan(term, code) {
+  if (term.ran != null) return;
+  term.ran = Number.isInteger(code) ? code : 1;
+  broadcast('terminal', termSummary(term));
+  const session = term.sessionId && sessions.get(term.sessionId);
+
+  if (session) schedulePush(session);
 }
 
 function termExited(term, code) {

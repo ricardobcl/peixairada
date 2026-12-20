@@ -337,6 +337,8 @@ real one (by device and inode), and `inClaudeDir` refuses a chat folder inside i
   overflow: hidden` and `box-sizing: content-box` on `.tbody`. → `drawer-fit.mjs`
 * **What the board types is text, never keys** (`typable`, `forClaude`, `forShell`), **and never into a dialog**
   (`typeIn` types only while the registry says claude waits on nothing). → `typed-text.mjs`
+* **A plugin's run is a shell tab of its own** (`spec.run`, `RUN_SH`): its command in the shell's environment, never
+  argv; its end said as `ran`; never the chat's zsh (`drawerOf`, `zshsOf`). → `shell-run.test.mjs`, `plugin-run.mjs`
 * **Shift+Enter sends `ESC CR`; ⌘K clears via the holder** (`clearTerm()`); Mac line-editing keys are `MAC_EDIT`.
   → `drawer-mackeys.mjs`
 * **`termEnv()` strips `CLAUDECODE` and `CLAUDE_CODE_*`** (claude refuses to nest) and keeps `CLAUDE_DIR`;

@@ -35,7 +35,8 @@ export const termsAvailable = () => !!nodePty && existsSync(HOLDER);
 export const termUp = term => term.exited === null && !term.closing;
 
 /** The chat's drawer (`shell` false) or its zsh (true) — a live one over an exited or closing one still in `terms`. The
- *  same rule as termIndex, for one chat. An editor's tab (`editor`, 2026-10-21) is a shell's kind, and never its zsh. */
+ *  same rule as termIndex, for one chat. An editor's tab (`editor`, 2026-10-21) is a shell's kind, and never its zsh;
+ *  nor is a run's (`run`, 2026-12-20). */
 function drawerOf(session, shell) {
   let hit = null;
 
@@ -44,6 +45,7 @@ function drawerOf(session, shell) {
       term.sessionId === session.id &&
       !!term.shell === shell &&
       !term.editor &&
+      !term.run &&
       (!hit || (!termUp(hit) && termUp(term)))
     ) {
       hit = term;
@@ -75,7 +77,7 @@ export function termIndex() {
     if (!entry) bySession.set(term.sessionId, (entry = { term: null, shell: null, shells: [] }));
     const kind = term.shell ? 'shell' : 'term';
 
-    if (!term.editor && (!entry[kind] || (!termUp(entry[kind]) && termUp(term)))) entry[kind] = term;
+    if (!term.editor && !term.run && (!entry[kind] || (!termUp(entry[kind]) && termUp(term)))) entry[kind] = term;
     if (term.shell) entry.shells.push(term);
   }
 
@@ -94,6 +96,8 @@ export function termSummary(term) {
         resume: term.resume,
         shell: !!term.shell,
         editor: term.editor || null,
+        run: term.run?.title ?? null, // a run's title, never its command
+        ran: term.run ? (term.ran ?? null) : null,
         task: term.task || null,
         startedAt: term.startedAt,
         exited: term.exited,

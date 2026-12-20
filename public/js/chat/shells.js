@@ -87,7 +87,8 @@ async function hotShell() {
     return null;
   }
 
-  const on = (isVimTab(session, tabOf(session)) ? null : shellOfTab(session, tabOf(session))) || zshsOf(session)[0];
+  const front = shellOfTab(session, tabOf(session));
+  const on = (front && !front.editor && !front.run ? front : null) || zshsOf(session)[0]; // a vim or a run is no zsh
 
   if (!on) return startShell(session, false);
   setTab(session, `shell:${on.id}`);
@@ -98,25 +99,34 @@ async function hotShell() {
 }
 
 /** A zsh started in the chat's folder, on a new tab: the chat's first (⌥⌘T), or `fresh` another beside the ones it has
-      (⌘T); `cut` the direction ⌘D / ⇧⌘D asked its tile in, or `here`: a tab where the keys are (⌥⌘⇧T). Answers it, or null. */
-async function startShell(session, fresh, cut) {
+      (⌘T); `cut` the direction ⌘D / ⇧⌘D asked its tile in, or `here`: a tab where the keys are (⌥⌘⇧T). Answers it, or null.
+      `run` ({command, title}): a plugin's command in it instead (extRunInTab), a failure thrown. */
+async function startShell(session, fresh, cut, run = null) {
   if (!session.cwd) {
     note($('#shead'), 'No folder known for this chat', true);
     return null;
   }
 
   let shell;
+  let again;
 
   try {
     const result = await withCheckout(
       `shell:${session.id}`,
-      () => api('POST', `/api/sessions/${session.id}/shell`, { ...termSize(), fresh }),
+      () =>
+        api('POST', `/api/sessions/${session.id}/shell`, {
+          ...termSize(),
+          fresh,
+          ...(run && { run: run.command, title: run.title }),
+        }),
       clone => note($('#shead'), `Its folder is not checked out — cloning ${clone.ref} first, then the ${shName()}`),
     );
 
     shell = result.terminal;
+    again = !!result.again; // a run already running: its tab shown, where it is
     saidBack(result.back);
   } catch (error) {
+    if (run) throw error; // a plugin's run: said where it was asked (extRunInTab)
     note($('#shead'), error.message, true);
     return null;
   }
@@ -124,9 +134,10 @@ async function startShell(session, fresh, cut) {
   const now = state.sessions.get(session.id) || session; // the SSE update says the same a moment later — or said it already
 
   if (!(now.shells || []).some(known => known.id === shell.id)) now.shells = [...(now.shells || []), shell];
-  if (!now.shell || now.shell.exited !== null) now.shell = shell;
+  if (!run && (!now.shell || now.shell.exited !== null)) now.shell = shell; // a run is never the chat's zsh
   if (state.current !== session.id) return shell; // another chat by now: its tab waits on this one, not over that
-  openNewTab(now, `shell:${shell.id}`, cut);
+  if (again) setTab(now, `shell:${shell.id}`);
+  else openNewTab(now, `shell:${shell.id}`, cut);
   syncTerm(now);
   focusBoard();
   focusTerm();
@@ -136,6 +147,8 @@ async function startShell(session, fresh, cut) {
 /** A zsh tab's name: the shell's, and its place among the chat's when it has several — zsh, zsh 2, zsh 3. */
 const shLabel = (session, key) => {
   const shell = shellOfTab(session, key);
+
+  if (shell?.run) return shell.ran ? `${shell.run} · exit ${shell.ran}` : shell.run; // a run: its title, and a failure's code
   const like = shellsOf(session).filter(candidate => !candidate.editor === !shell?.editor);
   const index = like.findIndex(candidate => `shell:${candidate.id}` === key);
 

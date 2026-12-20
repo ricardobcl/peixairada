@@ -5,8 +5,9 @@ const termLive = session => !!(session?.terminal && session.terminal.exited === 
 const shellsOf = session =>
   (session?.shells || (session?.shell ? [session.shell] : [])).filter(term => term.exited === null && !term.closing); // a closed one held for its Undo is no tab
 
-// …and a vim of the in-app editor's is one of those tabs (2026-10-21, `editor`), never the chat's zsh
-const zshsOf = session => shellsOf(session).filter(term => !term.editor);
+// …and a vim of the in-app editor's is one of those tabs (2026-10-21, `editor`), never the chat's zsh; nor is a run's
+// (`run`, 2026-12-20: a plugin's command, runInTab)
+const zshsOf = session => shellsOf(session).filter(term => !term.editor && !term.run);
 const shellLive = session => zshsOf(session).length > 0;
 const isShellTab = key => /^shell:/.test(key || '');
 const shellOfTab = (session, key) => shellsOf(session).find(term => `shell:${term.id}` === key) || null;
@@ -802,7 +803,9 @@ function renderTabs(session, place = placeOf(session)) {
               ? tab(
                   key,
                   shLabel(session, key),
-                  `A ${shName()} in ${session.cwd || 'its folder'} · ⌥⌘T · ⌘T another`,
+                  shellOfTab(session, key)?.run
+                    ? `${shellOfTab(session, key).run}, run in ${session.cwd || 'its folder'}: its tab goes when it ends well, and a ${shName()} stays when it fails`
+                    : `A ${shName()} in ${session.cwd || 'its folder'} · ⌥⌘T · ⌘T another`,
                   'End this shell',
                   ICON.term,
                 )

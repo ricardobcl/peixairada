@@ -11,12 +11,13 @@
 // menu(rows, at), note(text, bad), store (its corner of localStorage), startChat({cwd, task, prompt, send}), open(id),
 // chat(id), chats(), current(), relink() — the transcript drawn again, its links as they are now —, config(), esc,
 // openPage(chatId, url, {title, cookies}) — a web page on a tab of the chat's, logged in (below) —, typeInShell(chatId,
-// cmd) and typeInChat(chatId, text) — typed, never sent —, resumeChat(chatId) — a drawer here (API 6, below).
+// cmd) and typeInChat(chatId, text) — typed, never sent —, resumeChat(chatId) — a drawer here (API 6, below) —,
+// runInTab(chatId, cmd, {title}) — run, in a tab of its own (API 7, below).
 // The plugins' scripts run after this page's, each its own block (server/plugins.mjs); a hook that throws is the
 // plugin's, said in the console, and the menu, the transcript or the pane goes on without it.
 const exts = new Map(); // name → {hooks, links, on: Map(event → [fn]), handle, kinds: Map(kind → its tab kind)}
 const EXT_NAME = /^[a-z][a-z0-9-]{0,31}$/;
-const EXT_API = 6; // the server's PLUGIN_API
+const EXT_API = 7; // the server's PLUGIN_API
 const extSlip = (name, what, error) => console.error(`[peixairada] the ${name} plugin — ${what}:`, error);
 const extSleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 
@@ -333,6 +334,45 @@ async function extResumeChat(id) {
   }
 }
 
+// A run (API 7, runInTab, 2026-12-20): a plugin's command in a tab of its own on the chat, in front — run, not typed: the
+// press that asked for it was the go. Through the shell a drawer's claude goes through, so with your login shell's PATH;
+// the command in that shell's environment, never its argv (lib/termhold.mjs RUN_SH). Its end is the server's word
+// (`ran`) or the shell's exit, read off the chat's shells as the snapshots bring them, so a reload loses the promise
+// alone. `{code}`: 0, or 130 for ⌃C, and the tab went with it; another code, and a zsh stays on its output; null when the
+// tab was closed first. The same run while it runs is shown again and waited for, never started twice.
+const RUN_SEEN_MS = 10_000; // a run's tab not yet in the chat's snapshot: waited for this long
+
+async function extRunInTab(id, command, options) {
+  const session = state.sessions.get(id);
+
+  if (!session?.cwd) throw new Error('runInTab: no chat with a folder to run in');
+  if (typeof command !== 'string' || !command.trim()) throw new Error('runInTab: a command to run');
+  const title = typeof options?.title === 'string' ? options.title : '';
+
+  if (state.current !== id) await openSession(id);
+  let shell;
+
+  try {
+    shell = await startShell(state.sessions.get(id) || session, true, undefined, { command, title });
+  } catch (error) {
+    throw new Error(`runInTab: ${error.message}`, { cause: error });
+  }
+
+  if (!shell) throw new Error('runInTab: its tab did not start');
+  const until = Date.now() + RUN_SEEN_MS;
+  let seen = false;
+
+  for (;;) {
+    const term = (state.sessions.get(id)?.shells || []).find(one => one.id === shell.id);
+
+    if (term?.ran != null) return { code: term.ran };
+    if (term?.exited != null) return { code: term.closing ? null : term.exited };
+    if (term) seen = true;
+    else if (seen || Date.now() > until) return { code: null };
+    await extSleep(1000);
+  }
+}
+
 /** A plugin's corner of localStorage: `peixairada-x-<name>`, a JSON object; none to be had is the default. */
 function extStore(name) {
   const key = `peixairada-x-${name}`;
@@ -592,6 +632,8 @@ function extRegister(name, hooks = {}) {
      *  here), so typeInChat can type into it; a rejection saying why (it asks you, runs elsewhere, has nothing to
      *  resume). */
     resumeChat: id => extResumeChat(String(id)),
+    /** A command run in a tab of its own on the chat, in front, titled (API 7): `{code}` once it ends (extRunInTab). */
+    runInTab: (id, cmd, options) => extRunInTab(String(id), cmd, options),
     /** A web page on a tab of the chat's, logged in by the cookies given (in a browser, a window without them). */
     openPage: (id, url, opts) => extOpenPage(id, url, opts),
     /** A tab kind opened on a chat — its own `kind`, or `<plugin>:<kind>` of another plugin's (its argument, when the

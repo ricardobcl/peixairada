@@ -31,7 +31,7 @@ const git = (...args) =>
 const put = (file, text) => writeFileSync(join(dev, 'hello', file), text);
 
 mkdirSync(join(dev, 'hello'), { recursive: true });
-put('plugin.json', JSON.stringify({ name: 'hello', api: 6, version: '1.0.0', page: 'page.js' }));
+put('plugin.json', JSON.stringify({ name: 'hello', api: 7, version: '1.0.0', page: 'page.js' }));
 put('page.js', "window.peix.ext.register('hello', {});\n");
 git('init', '-q', '-b', 'main');
 git('add', '-A');

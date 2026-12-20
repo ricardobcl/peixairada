@@ -283,6 +283,7 @@ async function startTerm({
   rows = 30,
   shell = false,
   editor = null,
+  run = null,
   task = null,
   prompt = null,
   newId = null,
@@ -434,7 +435,8 @@ async function startTerm({
     args,
     shell,
     editor,
-    sh: shell && !editor ? LOGIN_SHELL : RUN_SHELL,
+    ...(run && { run }), // a run's command and title (lib/termhold.mjs RUN_SH): the shell claude goes through runs it
+    sh: shell && !editor && !run ? LOGIN_SHELL : RUN_SHELL,
     task,
     cols: Math.min(500, Math.max(20, cols | 0)),
     rows: Math.min(200, Math.max(5, rows | 0)),
@@ -517,7 +519,7 @@ async function startTerm({
   terms.set(id, term);
 
   console.log(
-    `[peixairada] terminal ${id}: ${editor || (shell ? basename(LOGIN_SHELL) : task ? `task ${task}` : `claude${said ? ` ${said}` : ''}${args.includes('--') ? ' -- <a prompt of yours>' : ''}`)} in ${cwd} (pid ${term.pid}, holder ${term.holderPid}, ${term.engine})`,
+    `[peixairada] terminal ${id}: ${editor || (run ? `a run, “${run.title}”` : shell ? basename(LOGIN_SHELL) : task ? `task ${task}` : `claude${said ? ` ${said}` : ''}${args.includes('--') ? ' -- <a prompt of yours>' : ''}`)} in ${cwd} (pid ${term.pid}, holder ${term.holderPid}, ${term.engine})`,
   );
 
   broadcast('terminal', termSummary(term));
@@ -569,6 +571,8 @@ async function adoptHolder(file) {
     args: meta.args,
     shell: !!meta.shell,
     editor: meta.editor ?? null,
+    run: meta.run ?? null,
+    ran: meta.ran ?? null,
     task: meta.task ?? null,
     fork: meta.fork ?? null,
     attach: meta.attach ?? null,
