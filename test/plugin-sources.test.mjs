@@ -196,6 +196,7 @@ test('plugins: installed from GitHub or a folder, live, on the Mac’s word alon
     assert.match(dialogs().at(-1), /Update acme\/tools — 1 new commit\? .*say it again/);
     assert.equal((await word('hello')).word, 'olá outra vez');
     assert.equal(listed()[0].prev, entry.commit);
+    assert.deepEqual((await state()).entries[0].news, { count: 0, at: news.at }, 'up to date, as of that look');
     await srv.post('api/plugins/back', { id });
     assert.equal((await word('hello')).word, 'olá');
     assert.equal(listed()[0].commit, entry.commit);

@@ -494,12 +494,20 @@ export async function updateEntry(id) {
   if (!entry?.github) return { status: 404, error: 'no such plugin from GitHub in the list' };
   if (!found?.tip || !found.count) return { status: 409, error: 'nothing new — look for updates first' };
   if (found.why) return { status: 409, error: found.why };
-  return moveTo(
+
+  const moved = await moveTo(
     entry,
     found.tip,
     `Update ${entry.github}${entry.path ? `/${entry.path}` : ''} — ${found.count} new commit${found.count === 1 ? '' : 's'}?`,
     'Update',
   );
+
+  if (moved.status === 200) {
+    news.set(id, { count: 0, at: found.at }); // at the tip that look found: up to date, as of it
+    sayPlugins();
+  }
+
+  return moved;
 }
 
 /** Back to the commit it was at before. */
