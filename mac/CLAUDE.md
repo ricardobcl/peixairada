@@ -141,6 +141,11 @@ server/update.mjs, build.sh's `SOURCE`).
   press or key of yours in that view (`gestureAt`, `PaneDelegate.gestured`: WebKit calls a script's `click()`
   `.linkActivated`), and after a sheet naming the app and the link (`askOut`, 2026-11-27). The hub checks the origin's
   scheme too. → `scheme-out.mjs`, `pane-gesture.mjs`, `pane-ask-out.mjs` (the probe's `gesture`).
+* **A plugin's page is logged in only in a store of its own** (2026-12-20; `pageCookies`, `pageStores`): `nonPersistent()`,
+  kept while the app runs, so a cookie (it has no port) for 127.0.0.1 never rides the board's or another page's
+  requests; host-only (the domain the host, no dot); the view made, or loaded again, only once every `setCookie` is done;
+  a new window of its host in it too (`storeOpened`); checked again here (`pageCookie`), logged by count alone.
+  → `shell-checks/page-cookies.mjs`.
 * **Hardened runtime, no entitlements** (`build.sh`'s codesign; the bundled node keeps its own signature).
   `PEIXAIRADA_PORT` and `PEIXAIRADA_NODE` only under `PEIX_PROBE`; the bundled server's environment drops `DYLD_*` and
   `NODE_OPTIONS`. Reply…, Done and Mute are `.authenticationRequired`; a reply is for its banner's turn (`at`), and a

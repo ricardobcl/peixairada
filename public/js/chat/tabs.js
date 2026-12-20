@@ -181,6 +181,27 @@ function openXTab(session, key) {
   syncTerm(session);
 }
 
+// A plugin's page (2026-12-20, handle.openPage): named as the plugin says, by key, while a chat has it on a tab
+// (keepTabs keeps those alone); on the tab of the chat's at that page, else a new one, and the chat opened. Its cookies
+// are set first, by the shell (plugins.js's extOpenPage); it may have let the page's view go, for one in their store,
+// so the pane is posted again whatever it was, for the view to be made again.
+const pageTitles = new Map(); // key → its name
+
+function openPageTab(session, key) {
+  const pages = state.paneGh.get(session.id) || [];
+
+  if (state.current !== session.id) openSession(session.id);
+
+  if (pages.includes(key)) setTab(session, key);
+  else {
+    state.paneGh.set(session.id, [...pages, key]);
+    openNewTab(session, key);
+  }
+
+  postPane.last = null;
+  syncTerm(session);
+}
+
 const tabKeys = session => [
   'chat',
   ...shellsOf(session).map(term => `shell:${term.id}`),
@@ -806,7 +827,7 @@ function renderTabs(session, place = placeOf(session)) {
                       : isPageTab(key)
                         ? tab(
                             key,
-                            paneLabel(paneUrl(key)),
+                            pageTitles.get(key) || paneLabel(paneUrl(key)),
                             GH_PR.test(paneUrl(key)) ? `${paneUrl(key)} · ⌥⌘G` : paneUrl(key),
                             'Close this page',
                             GH_PR.test(paneUrl(key)) ? ICON.pr : ICON.globe,

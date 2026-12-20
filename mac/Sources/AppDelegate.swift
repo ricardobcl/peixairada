@@ -31,6 +31,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, WKScri
   /// drawer beside a page (2026-10-14).
   var paneTarget: String? { paneFocus ?? paneShownKeys.first }
   static let paneViewsMax = 8
+  // A plugin's page opened with cookies (2026-12-20, the page's `openPage`): the store its view is made in, by key — in
+  // memory, for the app's life, so a view let go of comes back logged in — and a new window from it, to its own host,
+  // in the same store (`storeOpened`, by the address the board makes its tab's key of).
+  var pageStores: [String: WKWebsiteDataStore] = [:]
+  var storeOpened: [String: WKWebsiteDataStore] = [:]
   // The tiles' keys (2026-11-25) — ⌥⌘⇧←→, ⌃⌥⌘T — forwarded (Keys.swift) only while the page says the chat's tiles are
   // about (`tiles`: Auto-tiling on, or the chat cut by ⌘D / ⇧⌘D, 2026-12-10): else a page keeps them. ⌥⌘⇧←→ only while
   // they move a tile, the column split too (2026-11-26, `arrows`): one half, they are VS Code's column-select. ⌘D ⇧⌘D

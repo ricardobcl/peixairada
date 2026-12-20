@@ -1,18 +1,19 @@
 // ---- plugins, the page's half (2026-11-27; on the board's slots since 2026-12-19) ------------------------------------
 // What a plugin's page script reaches is `window.peix.ext`: `register(name, hooks)`, which puts its hooks in the board's
-// slots (core.js) and hands back a handle bound to its name, and nothing else of this function's. API 3:
+// slots (core.js) and hands back a handle bound to its name, and nothing else of this function's. API 4:
 //   rows(chat, where)        [{t, sub?, off?, warn?, fn({at})} | {hr: true}]: a chat's menus — `card`, its
 //                            right-click; `launcher`, the open chat's actions (`at`: where a menu of its own goes)
 //   links                    [{re, href(match), title?(match)}]: links in the transcript, http(s) alone
 //   settings(box, handle)    its section of Settings › Plugins, drawn into `box` (or its markup, returned)
 // The handle: api(method, sub, body) — its own routes, /api/x/<name>/… —, on(event, fn) — its server part's events —,
 // menu(rows, at), note(text, bad), store (its corner of localStorage), startChat({cwd, task, prompt, send}), open(id),
-// chat(id), chats(), current(), relink() — the transcript drawn again, its links as they are now —, config(), esc.
+// chat(id), chats(), current(), relink() — the transcript drawn again, its links as they are now —, config(), esc,
+// openPage(chatId, url, {title, cookies}) — a web page on a tab of the chat's, logged in (below).
 // The plugins' scripts run after this page's, each its own block (server/plugins.mjs); a hook that throws is the
 // plugin's, said in the console, and the menu, the transcript or the pane goes on without it.
 const exts = new Map(); // name → {hooks, links, on: Map(event → [fn]), handle, kinds: Map(kind → its tab kind)}
 const EXT_NAME = /^[a-z][a-z0-9-]{0,31}$/;
-const EXT_API = 3; // the server's PLUGIN_API
+const EXT_API = 4; // the server's PLUGIN_API
 const extSlip = (name, what, error) => console.error(`[peixairada] the ${name} plugin — ${what}:`, error);
 const extSleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 
@@ -223,6 +224,129 @@ function extStore(name) {
   });
 }
 
+// A plugin's page, opened logged in (2026-12-20, API 4: handle.openPage(chatId, url, {title, cookies})). In the app, a
+// page tab of that chat's, as a PR's is, its cookies set by the shell in the page's own store — for the URL's host alone,
+// in memory — before it loads (Pane.swift's pageCookies, which checks them again); in a browser, which cannot set another
+// site's cookies, a new window without them. An https address, or http on this Mac's own names. A cookie's value goes
+// to the shell alone: never into a key, the page's storage, a log or an error (which say a cookie by its place).
+const PAGE_HTTP = new Set(['localhost', '127.0.0.1', '[::1]']);
+const PAGE_COOKIES_MAX = 20; // the shell's pageCookiesMax
+const COOKIE_NAME = /^[!#$%&'*+.^_`|~0-9A-Za-z-]+$/; // a token
+const COOKIE_VALUE = /^[\x20-\x3a\x3c-\x7e]*$/; // printable ASCII but `;`
+const COOKIE_PATH = /^\/[\x21-\x3a\x3c-\x7e]{0,1023}$/;
+const SAME_SITE = ['Lax', 'Strict', 'None'];
+const PAGE_WAIT_MS = 10_000;
+const pageWaits = new Map(); // seq → what the shell's answer settles
+let pageSeq = 0;
+
+/** The address a plugin's page is opened at, as the URL parser writes it, or a throw saying why not. */
+function extPageUrl(url) {
+  let parsed;
+
+  try {
+    parsed = new URL(String(url));
+  } catch {
+    throw new Error('openPage: not an address');
+  }
+
+  if (parsed.username || parsed.password) throw new Error('openPage: an address with a login in it');
+  if (parsed.protocol === 'https:' || (parsed.protocol === 'http:' && PAGE_HTTP.has(parsed.hostname))) return parsed;
+  throw new Error('openPage: https, or http on localhost, 127.0.0.1 or [::1] alone');
+}
+
+/** The cookies as the shell takes them, every field said, `secure` the address's https unless given — or a throw
+ *  naming the cookie by its place, never its value. */
+function extCookies(given, secureAt) {
+  if (given == null) return [];
+  if (!Array.isArray(given)) throw new Error('openPage: cookies is a list');
+  if (given.length > PAGE_COOKIES_MAX) throw new Error(`openPage: ${PAGE_COOKIES_MAX} cookies at most`);
+
+  return given.map((cookie, at) => {
+    const wrong = what => new Error(`openPage: cookie ${at + 1}: ${what}`);
+
+    if (!cookie || typeof cookie !== 'object') throw wrong('not a cookie');
+    const { name, value, path = '/', secure = secureAt, httpOnly = false, sameSite = null, expires = null } = cookie;
+
+    if (typeof name !== 'string' || !COOKIE_NAME.test(name)) throw wrong('its name is not a cookie name');
+
+    if (typeof value !== 'string' || !COOKIE_VALUE.test(value)) {
+      throw wrong('its value has a character a cookie cannot carry');
+    }
+
+    if (name.length + value.length > 4096) throw wrong('over 4096 characters, name and value');
+    if (typeof path !== 'string' || !COOKIE_PATH.test(path)) throw wrong('its path is not one');
+
+    if (typeof secure !== 'boolean' || typeof httpOnly !== 'boolean') {
+      throw wrong('secure and httpOnly are true or false');
+    }
+
+    if (sameSite !== null && !SAME_SITE.includes(sameSite)) throw wrong('sameSite is Lax, Strict or None');
+    if (expires !== null && !(Number.isFinite(expires) && expires > 0)) throw wrong('expires is a time, in ms');
+    return { name, value, path, secure, httpOnly, sameSite, expires };
+  });
+}
+
+/** The shell's word that a page's cookies are set (Pane.swift's pageCookies), or why not. */
+window.peixPageReady = (seq, error) => pageWaits.get(seq)?.(error);
+
+/** The cookies to the shell, for the store of the page `key` names: settled once it has set them all. */
+function shellSetsCookies(key, url, cookies) {
+  const seq = ++pageSeq;
+
+  return /** @type {Promise<void>} */ (
+    new Promise((resolve, reject) => {
+      const timer = setTimeout(() => {
+        pageWaits.delete(seq);
+        reject(new Error('openPage: the app set no cookies — an app older than the board: update it'));
+      }, PAGE_WAIT_MS);
+
+      pageWaits.set(seq, error => {
+        clearTimeout(timer);
+        pageWaits.delete(seq);
+        if (error) reject(new Error(`openPage: ${error}`));
+        else resolve();
+      });
+
+      post({ type: 'pageCookies', seq, key, url, cookies });
+    })
+  );
+}
+
+/** handle.openPage: no await before the window a browser opens, so a click's leave to open one holds. */
+function extOpenPage(id, url, opts = {}) {
+  const session = state.sessions.get(id);
+
+  if (!session) return Promise.reject(new Error(`openPage: no chat ${id}`));
+
+  let parsed;
+  let cookies;
+
+  try {
+    parsed = extPageUrl(url);
+    cookies = extCookies(opts?.cookies, parsed.protocol === 'https:');
+  } catch (error) {
+    return Promise.reject(error);
+  }
+
+  const title = String(opts?.title ?? '')
+    .replace(/[\x00-\x1f\x7f]/g, ' ')
+    .trim()
+    .slice(0, 80);
+
+  if (!inApp) {
+    window.open(parsed.href, '_blank', 'noopener');
+    return Promise.resolve({ shown: 'window' });
+  }
+
+  const key = pageTab(session, parsed.href) || pageKey(session, parsed.href);
+
+  return (cookies.length ? shellSetsCookies(key, parsed.href, cookies) : Promise.resolve()).then(() => {
+    if (title) pageTitles.set(key, title);
+    openPageTab(state.sessions.get(id) || session, key);
+    return { shown: 'tab' };
+  });
+}
+
 const extApi =
   name =>
   (method, sub = '/', body) =>
@@ -287,6 +411,8 @@ function extRegister(name, hooks = {}) {
       if (state.current !== id) await openSession(id);
       return typeInShell(state.sessions.get(id) || session, String(cmd), $('#shead'));
     },
+    /** A web page on a tab of the chat's, logged in by the cookies given (in a browser, a window without them). */
+    openPage: (id, url, opts) => extOpenPage(id, url, opts),
     /** One of its tab kinds opened on a chat (its argument, when the kind takes one), or put on show. */
     openTab: (id, kind, arg = null) => {
       const session = state.sessions.get(id);

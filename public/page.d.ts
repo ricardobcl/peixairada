@@ -90,6 +90,7 @@ interface Window {
   peixPaneFocus: (key: string) => void;
   peixPaneClose: (key: string) => void;
   peixPaneOpen: (key: string, url: string) => boolean;
+  peixPageReady: (seq: number, error: string | null) => void;
   peixFishing: (on: boolean, min?: number) => void;
   peixFront: (on: boolean, at?: number) => void;
   peixSnooze: (id: string) => void;

@@ -1,4 +1,4 @@
-// The plugin API, 3 (2026-12-19): what a plugin's two parts are handed — its server part's `ctx` (lib/pluginhost.mjs)
+// The plugin API, 4 (2026-12-20): what a plugin's two parts are handed — its server part's `ctx` (lib/pluginhost.mjs)
 // and its page part's `window.peix.ext` (public/js/plugins.js) — for a plugin author's editor to complete. A change
 // here is a change there, and moves PLUGIN_API. docs/PLUGINS.md says the rest; examples/plugin uses all of it.
 
@@ -7,7 +7,7 @@ export interface PluginManifest {
   /** a-z, 0-9 and -, 32 at most: its routes, its settings (`x.<name>`), its tabs' keys */
   name: string;
   /** the plugin API it was written for: the board's, exactly */
-  api: 3;
+  api: 4;
   version?: string;
   description?: string;
   /** an ES module whose `start(ctx)` runs in a process of its own */
@@ -144,6 +144,22 @@ export interface PluginHooks {
   bar?(): { text: string; tip?: string; tone?: 'warn' | 'ok'; fn?(): unknown }[];
 }
 
+/** A cookie a page is opened with: its URL's host's alone (no Domain), held in memory by the app, never on disk. */
+export interface PageCookie {
+  /** a token: letters, digits, !#$%&'*+-.^_`|~ */
+  name: string;
+  /** printable ASCII but `;`; name and value 4096 characters at most, 20 cookies */
+  value: string;
+  /** `/` unless said */
+  path?: string;
+  /** the URL's https unless said */
+  secure?: boolean;
+  httpOnly?: boolean;
+  sameSite?: 'Lax' | 'Strict' | 'None';
+  /** epoch ms; none, a session's */
+  expires?: number;
+}
+
 export interface PluginHandle {
   readonly name: string;
   /** its JSON calls: /api/x/<name>/<sub> */
@@ -170,6 +186,9 @@ export interface PluginHandle {
   /** a command typed into a chat's zsh, never run */
   typeInShell(chatId: string, command: string): Promise<void>;
   openTab(chatId: string, kind: string, arg?: string | null): void;
+  /** a web page on a tab of the chat's, its cookies set for the URL's host first (the app); a browser opens a window
+   *  without them. https, or http on localhost, 127.0.0.1, [::1]; rejected with the reason else */
+  openPage(chatId: string, url: string, opts?: { title?: string; cookies?: PageCookie[] }): Promise<{ shown: 'tab' | 'window' }>;
   /** its own server's address under /x/<name>/, keyed: a picture, a stream, a fetch */
   url(sub?: string): string;
   wsUrl(sub?: string): string;

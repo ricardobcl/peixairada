@@ -30,6 +30,9 @@ extension AppDelegate {
   /// front (2026-12-10).
   private func paneOpen(_ w: WKWebView, _ url: URL, behind: Bool) {
     guard let key = paneViews.first(where: { $0.value === w })?.key else { w.load(URLRequest(url: url)); return }
+    if let store = pageStores[key], let host = url.host?.lowercased(), host == AppDelegate.pageURL(of: key)?.host?.lowercased() {
+      storeOpened[url.absoluteString] = store   // the same site's new window, logged in as its opener: its tab's view in that store
+    }
     toBoard("window.peixPaneOpen ? !!window.peixPaneOpen(\(jsLit(key)), \(jsLit(url.absoluteString)), \(behind)) : false") { [weak w] v, _ in
       let taken = (v as? Bool) == true
       logLine("pane: a new \(behind ? "tab behind" : "window") from \(key) — \(url.host ?? "?") \(taken ? "on a tab of its own" : "loaded where it was asked")")
@@ -45,7 +48,11 @@ extension AppDelegate {
   /// and lets the oldest go once there are too many — never one of the current chat's.
   private func paneView(for key: String) -> (WKWebView, Bool) {
     if let w = paneViews[key] { paneOrder.removeAll { $0 == key }; paneOrder.append(key); return (w, false) }
-    let w = WKWebView(frame: .zero, configuration: WKWebViewConfiguration())
+    let config = WKWebViewConfiguration()   // the default store, persistent: GitHub's login survives a relaunch
+    if let page = AppDelegate.pageURL(of: key), let store = pageStores[key] ?? storeOpened.removeValue(forKey: page.absoluteString) {
+      config.websiteDataStore = store; pageStores[key] = store   // a plugin's page with its cookies, or a new window of its
+    }
+    let w = WKWebView(frame: .zero, configuration: config)
     w.navigationDelegate = paneDelegate
     w.uiDelegate = paneDelegate
     w.allowsBackForwardNavigationGestures = true
@@ -69,13 +76,76 @@ extension AppDelegate {
     // Every navigation, a link followed or a pushState inside GitHub included: the strip shows where the view is.
     paneObs[key] = w.observe(\.url) { [weak self] v, _ in self?.tellPaneUrl(key, v.url?.absoluteString) }
     while paneViews.count > AppDelegate.paneViewsMax, let old = paneOrder.first(where: { !paneKeys.contains($0) && $0 != key }) {
-      if let v = paneViews[old] { gestureAt[ObjectIdentifier(v)] = nil }
-      paneViews[old]?.removeFromSuperview(); paneViews[old] = nil; paneOrder.removeAll { $0 == old }
-      paneObs[old]?.invalidate(); paneObs[old] = nil
-      paneFrameC[old] = nil; paneRects[old] = nil
+      letGoOfPane(old)
       logLine("pane: let go of \(old)")
     }
     return (w, true)
+  }
+  /// A page's view gone — its place, its watch, its press —, made again the next time the page is shown. Its store, if
+  /// it had one of its own, is kept (`pageStores`).
+  func letGoOfPane(_ key: String) {
+    if let view = paneViews[key] { gestureAt[ObjectIdentifier(view)] = nil; view.removeFromSuperview() }
+    paneViews[key] = nil; paneOrder.removeAll { $0 == key }; paneShownKeys.removeAll { $0 == key }
+    paneObs[key]?.invalidate(); paneObs[key] = nil
+    paneFrameC[key] = nil; paneRects[key] = nil
+  }
+  /// The page a pane key names, past its `gh:`, `gh2:`, `ide:`.
+  static func pageURL(of key: String) -> URL? { URL(string: String(key.drop(while: { $0 != ":" }).dropFirst())) }
+  /// A plugin's page opened logged in (2026-12-20, the page's `openPage`, `{type: 'pageCookies', seq, key, url, cookies}`):
+  /// the cookies set in a store of the page's own, and only once that store says they are all set is the page told
+  /// (`peixPageReady(seq, error)`), which then opens the tab — its view made then, in that store, and loaded; one already
+  /// in it is loaded again. A view in another store is let go of first, to be made again in this one. The store is
+  /// `nonPersistent()`: the cookies never reach the disk, nor the default store every other page and the board share — a
+  /// cookie has no port, so one for 127.0.0.1 there would ride every local page's requests —, and they go with the app.
+  /// Each cookie is the URL's host's alone: its domain the host, no leading dot, which Foundation reads as host-only.
+  func pageCookies(_ seq: Int, key: String, url: String, cookies: [[String: Any]]) {
+    let answer: (String?) -> Void = { [weak self] error in
+      self?.toBoard("window.peixPageReady && window.peixPageReady(\(seq), \(error.map { jsLit($0) } ?? "null"))", completionHandler: nil)
+    }
+    guard key.range(of: #"^gh\d*:"#, options: .regularExpression) != nil, let page = AppDelegate.pageURL(of: key),
+          page.absoluteString == url, let host = page.host?.lowercased(), !host.isEmpty,
+          page.scheme?.lowercased() == "https" || (page.scheme?.lowercased() == "http" && ["localhost", "127.0.0.1", "::1", "[::1]"].contains(host))
+    else { logLine("pane: cookies refused — not a page's key, or not https"); return answer("not a page the app opens with cookies") }
+    guard cookies.count <= AppDelegate.pageCookiesMax else { return answer("more than \(AppDelegate.pageCookiesMax) cookies") }
+    var made: [HTTPCookie] = []
+    for (at, given) in cookies.enumerated() {
+      guard let cookie = AppDelegate.pageCookie(given, page: page, host: host) else { return answer("cookie \(at + 1): not one the app makes") }
+      made.append(cookie)
+    }
+    let store = pageStores[key] ?? WKWebsiteDataStore.nonPersistent()
+    pageStores[key] = store
+    if let view = paneViews[key], view.configuration.websiteDataStore !== store { letGoOfPane(key) }
+    let all = DispatchGroup()
+    for cookie in made { all.enter(); store.httpCookieStore.setCookie(cookie) { all.leave() } }
+    all.notify(queue: .main) { [weak self] in
+      guard let self else { return }
+      logLine("pane: \(made.count) cookie\(made.count == 1 ? "" : "s") set for \(host), then \(key) loads")
+      if let view = self.paneViews[key] { view.load(URLRequest(url: page)) }
+      answer(nil)
+    }
+  }
+  static let pageCookiesMax = 20
+  /// A cookie as the page checked it (plugins.js's `extCookies`), checked again: a token's name, a value of printable
+  /// ASCII but `;`, 4096 bytes the two, a path from `/`; `secure`, `httpOnly`, `sameSite`, `expires` (epoch ms) as given.
+  static func pageCookie(_ given: [String: Any], page: URL, host: String) -> HTTPCookie? {
+    let token = Set("!#$%&'*+-.^_`|~0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz".unicodeScalars)
+    let printable = { (text: String, space: Bool) in
+      text.unicodeScalars.allSatisfy { ($0.value > 0x20 || (space && $0.value == 0x20)) && $0.value < 0x7f && $0 != ";" }
+    }
+    guard let name = given["name"] as? String, let value = given["value"] as? String, let path = given["path"] as? String,
+          !name.isEmpty, name.unicodeScalars.allSatisfy({ token.contains($0) }), printable(value, true),
+          name.utf8.count + value.utf8.count <= 4096, path.hasPrefix("/"), path.utf8.count <= 1024, printable(path, false)
+    else { return nil }
+    var props: [HTTPCookiePropertyKey: Any] = [.name: name, .value: value, .path: path, .domain: host, .originURL: page]
+    if given["secure"] as? Bool == true { props[.secure] = "TRUE" }   // present is set, whatever it says: only when asked
+    if given["httpOnly"] as? Bool == true { props[HTTPCookiePropertyKey("HttpOnly")] = "TRUE" }
+    switch given["sameSite"] as? String {
+    case "Lax": props[.sameSitePolicy] = HTTPCookieStringPolicy.sameSiteLax.rawValue
+    case "Strict": props[.sameSitePolicy] = HTTPCookieStringPolicy.sameSiteStrict.rawValue
+    default: break   // None, or not said: no policy
+    }
+    if let ms = (given["expires"] as? NSNumber)?.doubleValue, ms.isFinite, ms > 0 { props[.expires] = Date(timeIntervalSince1970: ms / 1000) }
+    return HTTPCookie(properties: props)
   }
   /// The page's word on the pane: the open chat's pages, which of them are up and where, and which has the keys.
   /// A page shown for the first time loads then; a switch between loaded pages loads nothing. Nothing up hides the

@@ -272,6 +272,8 @@ real one (by device and inode), and `inClaudeDir` refuses a chat folder inside i
   (`cloneFor`), a gone worktree remade (`restoreTree`). → `folders.test.mjs`, `worktrees.test.mjs`
 * **In the app the pane is a native view over the chat column. An open dialog lowers it**: `repostPane()` goes beside
   every `showModal()` (`npm run check`). `postPane` posts only what differs.
+* **A plugin page's cookies (`openPage`) go to the shell alone** (`pageCookies`), into that page's own store before it
+  loads: never a key, storage, a log or an error. → `plugin-page.mjs`, `shell-checks/page-cookies.mjs`
 * **The Dock badge and the page title count the chats asking plus new replies** (`wanting()`).
 * **The page owns the tabs.** Keys: `chat`, `shell:<id>`, `gh:<url>`, `ide:<url>`, `new:<n>`, a plugin's
   `x:<plugin>:<kind>` (`xTabs`); the shell loads a key's URL past its first colon. → `pane-tabs.mjs`, `plugin-tabs.mjs`

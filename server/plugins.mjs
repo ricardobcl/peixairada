@@ -31,7 +31,7 @@ import { mutedChats, notificationsOn, sessions, snoozed } from './state.mjs';
 import { launchersFor } from './terminals/launchers.mjs';
 import { drawerEnv } from './terminals/terms.mjs';
 
-export const PLUGIN_API = 3; // what a plugin's `api` must say: a change to the context or the page's hooks moves it
+export const PLUGIN_API = 4; // what a plugin's `api` must say: a change to the context or the page's hooks moves it
 export const PLUGIN_NAME = /^[a-z][a-z0-9-]{0,31}$/;
 export const PLUGINS_MAX = 20; // entries in the setup's list
 const HOST = join(ROOT, 'lib', 'pluginhost.mjs');

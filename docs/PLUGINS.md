@@ -18,7 +18,7 @@ A folder without a `plugin.json` is read as a folder of plugins, one level down:
 ```json
 {
   "name": "acme-deploys",
-  "api": 3,
+  "api": 4,
   "version": "1.0.0",
   "description": "Where each chat's branch is deployed",
   "server": "server.mjs",
@@ -29,7 +29,7 @@ A folder without a `plugin.json` is read as a folder of plugins, one level down:
 
 - `name`: a-z, 0-9 and `-`, 32 at most. It names its routes (`/api/x/<name>/`), its socket (`/x/<name>/`), its settings
   in the setup file (`x.<name>`), its tabs' keys and its places'.
-- `api`: the plugin API it was written for. The board loads only its own, exactly (3 since 2026-12-19); Settings says
+- `api`: the plugin API it was written for. The board loads only its own, exactly (4 since 2026-12-20); Settings says
   which a refused one wanted.
 - `server`, `page`, `css`: files inside the folder, each optional. The folder and its files must be yours and no one
   else's to write (`chmod -R go-w`).
@@ -123,6 +123,7 @@ in the console, and the rest is drawn.
 | `startChat({cwd, task, prompt, send})` | a new chat, through a launcher when `task`; its words typed once its claude is up, sent only with `send` |
 | `typeInShell(chat, command)` | a command typed into the chat's zsh, its tab opened — **never run**: ⏎ is yours |
 | `openTab(chat, kind, arg)`, `openPlace(id)`, `closePlace()` | its tab on a chat, its place |
+| `openPage(chat, url, {title, cookies})` | a web page on a tab of the chat's, logged in (below) |
 | `redraw()` | what it draws on the board changed (a count, a line): the board drawn again |
 | `relink()`, `config()`, `esc(text)` | the transcript's links again; the setup's roots; escaping |
 
@@ -150,6 +151,27 @@ A tab of the chat's as its zsh is: its key `x:<name>:<kind>[:<arg>]`, kept over 
 by its ×. ＋ lists the kind unless `plus` says not for that chat; `handle.openTab` opens it from anywhere. Its box is
 mounted the first time it shows, with whose chat it is (`id`, `cwd`, `branch`, `title`); `show` and `hide` say when
 it is on screen — a stream should rest while it is hidden —, `resize` its size, `close` its end.
+
+### A page, logged in
+
+```js
+const { shown } = await acme.openPage(chat.id, 'https://admin.acme.dev/', {
+  title: 'Admin',
+  cookies: [{ name: 'acme_session', value: token, httpOnly: true, sameSite: 'Lax' }],
+});
+```
+
+In the app, a page tab of the chat's, as a PR's is — the one it has at that page, else a new one —, the chat opened;
+`shown` is `tab`. The cookies are set first, in a store of that page's own, and it loads only once they are: for the
+URL's host alone (no Domain, never a parent's), kept in memory while the app runs, never on disk, seen by no other
+page. A link of the page's own site that opens a new tab shares them; any other page does not. Opened again with new
+cookies, the page loads again with them. In a browser, which cannot set another site's cookies, the URL opens in a new
+window without them, and `shown` is `window`.
+
+The URL is https, or http on `localhost`, `127.0.0.1` or `[::1]`. Up to 20 cookies: a name a token, a value
+printable ASCII but `;`, 4096 characters the two; `path` `/`, `secure` the URL's https and `expires` (epoch ms) a
+session's unless said. Anything else is a rejection that says why, naming a cookie by its place, never its value. An
+app older than the board answers nothing: rejected after 10 s.
 
 ## Trying one
 
