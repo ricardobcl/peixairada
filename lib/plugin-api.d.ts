@@ -133,7 +133,7 @@ export interface PluginPlace {
   area: 'list' | 'main';
   open(box: HTMLElement, handle: PluginHandle): void;
   close?(): void;
-  /** on its rail button; red only while `asks` */
+  /** on its rail button and the list's bar; red only while `asks`; anything but a positive whole number is none */
   count?(): number;
   asks?(): boolean;
   /** whether the rail shows it */

@@ -103,6 +103,21 @@ export default async function (ctx) {
     { what: 'its count, asking' },
   );
 
+  // a count of 0, or of anything but a positive whole number, is no count: no figure on its button or the list's bar
+  out.none = [];
+
+  for (const none of [0, -1, 2.5, '4']) {
+    await ctx.evaluate(`window.acmeDevices.set(${JSON.stringify(none)}, false)`);
+
+    await ctx.waitFor(`${button('list')}.querySelector('.rdot').hidden`, {
+      what: `no badge for ${JSON.stringify(none)}`,
+    });
+
+    out.none.push(await ctx.evaluate(`document.querySelector('#gbar').textContent`));
+  }
+
+  ctx.assert.deepEqual(out.none, ['DevicesChats', 'DevicesChats', 'DevicesChats', 'DevicesChats']);
+
   // Skills shuts it, as it shuts PRs
   await ctx.evaluate(`document.querySelector('#rail [data-place="skills"]').click()`);
   await ctx.waitFor(`document.querySelector('#main').classList.contains('skills')`, { what: 'Skills' });

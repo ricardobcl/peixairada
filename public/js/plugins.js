@@ -608,8 +608,13 @@ function extPlaces(name, ext) {
     const title = String(given.title || given.id);
     const box = () => /** @type {HTMLElement} */ ($(area === 'main' ? '#xmain' : '#xlist'));
 
-    const extCount = () =>
-      typeof given.count === 'function' ? Number(extCall(name, `${given.id}: count`, () => given.count(), 0)) || 0 : 0;
+    /** its count: a positive whole number, or none — 0, a fraction, a negative or not a number draws no figure */
+    const extCount = () => {
+      const said =
+        typeof given.count === 'function' ? extCall(name, `${given.id}: count`, () => given.count(), null) : null;
+
+      return Number.isInteger(said) && said > 0 ? said : null;
+    };
 
     const spec = {
       id,
@@ -661,7 +666,7 @@ function extPlaces(name, ext) {
           tip: `${title} — ${[count && `${count}`, asks && 'asks you'].filter(Boolean).join(', ')}`,
         };
       },
-      bar: area === 'list' ? () => ({ title, count: typeof given.count === 'function' ? extCount() : null }) : null,
+      bar: area === 'list' ? () => ({ title, count: extCount() }) : null,
       rail: { tip: `${title} — the ${name} plugin’s`, icon: extIcon(given.icon) },
     };
 
