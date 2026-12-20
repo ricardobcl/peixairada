@@ -149,7 +149,7 @@ tabs: [{ kind: 'screen', title: 'Simulator', icon: '…', plus: chat => !!chat.c
 
 A tab of the chat's as its zsh is: its key `x:<name>:<kind>[:<arg>]`, kept over a reload, moved between panes, closed
 by its ×. ＋ lists the kind unless `plus` says not for that chat; `handle.openTab` opens it from anywhere — another
-plugin's too, as `<plugin>:<kind>` —, the chat opened: a promise of the tab's key, refused with why (no
+plugin's too, as `<plugin>:<kind>` —, the chat opened and the tab in sight: a promise of the tab's key, refused with why (no
 such chat, that plugin not on the board, no such kind). Its box is
 mounted the first time it shows, with whose chat it is (`id`, `cwd`, `branch`, `title`); `show` and `hide` say when
 it is on screen — a stream should rest while it is hidden —, `resize` its size, `close` its end.

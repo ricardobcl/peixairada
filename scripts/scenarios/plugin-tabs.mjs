@@ -2,7 +2,8 @@
 // own; picked, a tab beside the chat — `x:<plugin>:<kind>`, its name and glyph on the strip — whose box the plugin
 // mounts once, told whose chat it is, when it shows and hides and its size; kept over a reload; its × closes it, and
 // the plugin is told. A kind that says not for a chat is not listed there. Another plugin opens it (API 4) by
-// `<plugin>:<kind>`, its key back; a plugin not on the board, a kind it has not: refused, saying so.
+// `<plugin>:<kind>`, its key back; a plugin not on the board, a kind it has not: refused, saying so. Opened with a
+// place over both columns up, the place gives the column back.
 import { mkdirSync, realpathSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpDir } from '../../lib/testserver.mjs';
@@ -128,5 +129,22 @@ export default async function (ctx) {
 
   ctx.assert.equal(await ctx.evaluate(`window.__envs.openTab(${id}, 'screen:screen')`), 'x:screen:screen');
   await ctx.waitFor(`document.querySelector('.xtab:not([hidden]) .acme-screen')`, { what: "the other plugin's tab" });
+
+  // a place over both columns up, on the chat already open (2026-12-20): the place gives the column back, the tab in
+  // sight — it stayed up over the tab, as no chat was opened to shut it
+  await ctx.evaluate(
+    `window.__envs = window.peix.ext.register('acme-envs', { places: [{ id: 'envs', title: 'Envs', icon: '<circle cx="8" cy="8" r="5"/>', area: 'main', open: box => { box.innerHTML = '<p class="acme-envs">envs</p>'; } }] })`,
+  );
+
+  await ctx.evaluate(`document.querySelector('.ptab[data-tab="chat"]').click()`);
+  await ctx.evaluate(`window.__envs.openPlace('envs')`);
+  await ctx.waitFor(`document.querySelector('#main.xmain .acme-envs')`, { what: 'the place over both columns' });
+  ctx.assert.equal(await ctx.evaluate(`window.__envs.openTab(${id}, 'screen:screen')`), 'x:screen:screen');
+
+  await ctx.waitFor(
+    `!document.querySelector('#main.xmain') && document.querySelector('.xtab:not([hidden]) .acme-screen')?.offsetWidth > 0`,
+    { what: 'the tab in sight, the place shut', timeout: 3000 },
+  );
+
   return out;
 }

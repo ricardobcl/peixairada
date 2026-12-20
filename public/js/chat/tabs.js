@@ -166,10 +166,12 @@ const blankOf = (session, key) =>
 // order opened, kept as the other tabs are (keepTabs, carryChat, the snapshot's prune); what each is, its kind's.
 const xTabs = new Map(); // chat id → [key]
 
-/** A part's tab, opened on the chat, or put on show where it is. */
+/** A part's tab, opened on the chat, or put on show where it is — in sight: a place over both columns gives the
+ *  column back, as a chat opened does (2026-12-20; the chat already open, it stayed up over the tab). */
 function openXTab(session, key) {
   if (!kindOf(key)) return;
   if (state.current !== session.id) openSession(session.id);
+  placeShut(null, 'main');
   const list = xTabs.get(session.id) || [];
 
   if (list.includes(key)) setTab(session, key);
@@ -191,6 +193,7 @@ function openPageTab(session, key) {
   const pages = state.paneGh.get(session.id) || [];
 
   if (state.current !== session.id) openSession(session.id);
+  placeShut(null, 'main'); // in sight, as openXTab's
 
   if (pages.includes(key)) setTab(session, key);
   else {
