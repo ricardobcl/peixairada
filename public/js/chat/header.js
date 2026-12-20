@@ -323,7 +323,7 @@ function renderHead(session) {
       headRows.map((row, index) =>
         row.hr
           ? ''
-          : `<button class="hmi" id="xRow${index}" data-xrow="${index}"${row.off ? ' disabled' : ''} title="${esc(row.sub || row.t)}">${row.ic || ''}<span class="lbl">${esc(row.t)}</span><span class="k"></span></button>`,
+          : `<button class="hmi${row.caution ? ' caution' : ''}" id="xRow${index}" data-xrow="${index}"${row.off ? ' disabled' : ''} title="${esc(row.sub || row.t)}">${row.ic || ''}<span class="lbl">${esc(row.t)}</span><span class="k"></span></button>`,
       ),
     ), // a plugin's rows (2026-12-19, the chat:rows slot's `head`)
     group('Make', [

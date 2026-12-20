@@ -363,6 +363,9 @@
   opacity: 0.45;
   cursor: default;
 }
+#hmenu .hmi.caution {
+  color: var(--working-ink);
+} /* a plugin's row that warns: amber, as in the right-click menu */
 /* the right-click menu (2026-10-12): ···'s rows, at the pointer — a step up from the panel, rows with a fill
      (Graphite's); a long one scrolls inside the window */
 #ctxm {
@@ -410,6 +413,9 @@
 #ctxm button.warn {
   color: var(--needs);
 }
+#ctxm button.caution {
+  color: var(--working-ink);
+} /* a plugin's row that warns (2026-12-20): amber, as its bar segment; red stays the board's own, for what ends something */
 #ctxm hr {
   border: 0;
   border-top: 1px solid var(--line);

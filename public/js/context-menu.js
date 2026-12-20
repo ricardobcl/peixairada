@@ -448,6 +448,7 @@ const ctxRow = (row, index) => {
 
   const cls = [
     row.warn && 'warn',
+    row.caution && 'caution', // a plugin's warning (plugins.js): amber — red is the board's, a row that ends something
     row.sub && 'two',
     row.sub && (row.ic || row.mark) && 'twog', // its glyph or mark a column of its own (chat-header.css)
     (row.ic || row.k) && !row.sub && 'ik',

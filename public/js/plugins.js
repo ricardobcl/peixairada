@@ -1,7 +1,7 @@
 // ---- plugins, the page's half (2026-11-27; on the board's slots since 2026-12-19) ------------------------------------
 // What a plugin's page script reaches is `window.peix.ext`: `register(name, hooks)`, which puts its hooks in the board's
 // slots (core.js) and hands back a handle bound to its name, and nothing else of this function's. API 5:
-//   rows(chat, where)        [{t, sub?, off?, warn?, fn({at})} | {hr: true}]: a chat's menus — `card`, its
+//   rows(chat, where)        [{t, sub?, off?, tone?, fn({at})} | {hr: true}]: a chat's menus — `card`, its
 //                            right-click; `launcher`, the open chat's actions (`at`: where a menu of its own goes)
 //   links                    [{re, href(match), title?(match)}]: links in the transcript, http(s) or a scheme it
 //                            claims (`schemes`, below)
@@ -36,7 +36,7 @@ function extRowsOf(name, given, at) {
             t: row.t,
             ...(row.sub ? { sub: String(row.sub) } : {}),
             off: !!row.off || typeof row.fn !== 'function',
-            warn: !!row.warn,
+            caution: !!row.warn || row.tone === 'warn', // amber, never the board's red (API 5)
             ...(row.icon
               ? { ic: `<svg class="ic st" viewBox="0 0 16 16" aria-hidden="true">${extIcon(row.icon)}</svg>` }
               : {}),

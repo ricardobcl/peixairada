@@ -122,6 +122,9 @@ export interface PluginRow {
   t: string;
   sub?: string;
   off?: boolean;
+  /** amber, the board's working ink; never red, which is the board's own (`warn: true` is the same) */
+  tone?: 'warn';
+  /** @deprecated `tone: 'warn'` */
   warn?: boolean;
   /** a 16 px stroke drawing, SVG shapes alone */
   icon?: string;

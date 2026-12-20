@@ -117,7 +117,7 @@ in the console, and the rest is drawn.
 
 | Hook | |
 |---|---|
-| `rows(chat, where)` | rows in a chat's menus: `card` (its right-click), `launcher` (⌥⌘L's actions for the open chat), `head` (the chat header's ···) — `[{t, sub, off, warn, icon, fn({at})}]` or `{hr: true}` |
+| `rows(chat, where)` | rows in a chat's menus: `card` (its right-click), `launcher` (⌥⌘L's actions for the open chat), `head` (the chat header's ···) — `[{t, sub, off, tone, icon, fn({at})}]` or `{hr: true}`; `tone: 'warn'` (or `warn: true`) draws it amber, never red: red is the board's, for what ends something |
 | `links` | `[{re, href(match), title(match)}]`: links in the transcript, http(s) or a scheme of its own, never over the board's own |
 | `schemes` | `[{scheme, open(url, {chat})}]`: links it claims (below) |
 | `under(chat)` | a line under a card's title: words, or `{text, tip, href, key}`, `href` a link it opens. Part of the card's markup: nothing that ticks. A `.xund` with `data-plugin="<name>"`, and `data-key="<key>"` when it gives a `key` (named as a tab kind is), for your CSS to style |

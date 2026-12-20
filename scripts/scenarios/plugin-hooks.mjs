@@ -193,7 +193,7 @@ export default async function (ctx) {
   // a menu row with a glyph and a second line: the glyph a column of its own, the words beside it, the second line
   // under the words and aligned with them (2026-12-20: the glyph took the wide column, the words pushed right)
   await ctx.evaluate(
-    `window.peix.ext.register('acme-tunnels', {}).menu([{ t: 'database · db', sub: 'nats · localhost:32598 · just now', icon: '<path d="M4.5 4.5l7 7M11.5 4.5l-7 7"/>', fn() {} }, { t: 'Close every tunnel', fn() {} }], [240, 220])`,
+    `window.peix.ext.register('acme-tunnels', {}).menu([{ t: 'database · db', sub: 'nats · localhost:32598 · just now', icon: '<path d="M4.5 4.5l7 7M11.5 4.5l-7 7"/>', fn() {} }, { t: 'Close every tunnel', tone: 'warn', fn() {} }], [240, 220])`,
   );
 
   await ctx.waitFor(`document.querySelector('#ctxm button.twog')`, { what: 'the menu' });
@@ -219,6 +219,16 @@ export default async function (ctx) {
   );
 
   ctx.assert.equal(glyphRow.subLeft, glyphRow.wordsLeft, 'the second line under the words');
+
+  // its warning amber, the board's working ink — never red, the board's own (API 5)
+  out.warnInk = await ctx.evaluate(`(() => {
+    const ink = name => { const probe = document.body.appendChild(document.createElement('span')); probe.style.color = 'var(' + name + ')'; const said = getComputedStyle(probe).color; probe.remove(); return said; };
+    const row = [...document.querySelectorAll('#ctxm button')].find(button => button.textContent === 'Close every tunnel');
+    return { row: getComputedStyle(row).color, amber: ink('--working-ink'), red: ink('--needs') };
+  })()`);
+
+  ctx.assert.equal(out.warnInk.row, out.warnInk.amber, 'amber');
+  ctx.assert.notEqual(out.warnInk.row, out.warnInk.red, 'not red');
   await ctx.key('Escape');
 
   // the same id again, saying nothing to open: the earlier one's place is not its
