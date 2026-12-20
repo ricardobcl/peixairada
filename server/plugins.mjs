@@ -283,8 +283,23 @@ function stopPlugin(plugin, why = 'turned off') {
   if (child.connected) {
     child.disconnect();
   } // its host's end (lib/pluginhost.mjs)
-  else child.kill('SIGTERM');
-  setTimeout(() => child.exitCode === null && child.signalCode === null && child.kill('SIGKILL'), STOP_MS).unref();
+  else endHost(child, 'SIGTERM');
+  setTimeout(() => endHost(child, 'SIGKILL'), STOP_MS).unref();
+}
+
+/** A plugin's process ended by the board, and what it started with it: it leads a process group of its own (startHost's
+ *  `detached`), and the group is signalled — only while the process is not yet reaped, when its pid, and so the group's
+ *  id, cannot be anyone else's (what sameProcess checks of a registry's pid). A process the plugin put in a session of
+ *  its own is in no group of its, and lives on. */
+function endHost(child, signal) {
+  if (child.exitCode !== null || child.signalCode !== null) return;
+
+  try {
+    process.kill(-child.pid, signal);
+  } catch (error) {
+    if (error.code !== 'ESRCH') throw error;
+    child.kill(signal); // no group of its: not started as its leader
+  }
 }
 
 let syncing = Promise.resolve();
@@ -441,6 +456,7 @@ function startHost(plugin, env) {
     const child = fork(HOST, [plugin.name], {
       cwd: plugin.dir,
       env, // your login shell's, none of the board's own configuration among it: its port and its key's folder
+      detached: true, // the leader of a group of its own, so that what it starts ends with it (endHost)
       execArgv: [],
       serialization: 'json',
       stdio: ['ignore', 'pipe', 'pipe', 'ipc'],
@@ -451,7 +467,7 @@ function startHost(plugin, env) {
 
     const timer = setTimeout(() => {
       why = `its start took over ${START_MS} ms`;
-      child.kill('SIGKILL');
+      endHost(child, 'SIGKILL');
       down(new Error(why)); // now: the boot waits for no one's death
     }, START_MS);
 
@@ -769,7 +785,7 @@ function beat() {
 
     if (plugin.missed >= PLUGIN_BEATS) {
       plugin.why = `it answered nothing for ${Math.round((PLUGIN_BEATS * BEAT_MS) / 1000)} s`;
-      plugin.child.kill('SIGKILL');
+      endHost(plugin.child, 'SIGKILL');
       continue;
     }
 
