@@ -174,8 +174,10 @@ slot('chat:props', session =>
   })),
 );
 
-// a segment on the status bar's right: `bar()` → [{text, tip?, tone?, fn?}]; a press is `fn({at, rect})`, `rect` the
-// segment's and `at` where the handle's menu goes for it — above it, the bar being the window's foot (2026-12-20)
+// a segment on the status bar's right: `bar()` → [{text, tip?, tone?, key?, keep?, fn?}]; a press is `fn({at, rect})`,
+// `rect` the segment's and `at` where the handle's menu goes for it — above it, the bar being the window's foot
+// (2026-12-20). Each carries its plugin's name and its `key` (a tab kind's kind of name) for the plugin's CSS to style
+// by, and `keep` gives way last, as a warning does, in no colour of its own.
 slot('bar', () =>
   extEach('bar').flatMap(([name, given]) =>
     (Array.isArray(given) ? given : [given])
@@ -185,6 +187,9 @@ slot('bar', () =>
         text: extText(seg.text, 40),
         tip: extText(seg.tip || `the ${name} plugin’s`, 400),
         tone: seg.tone === 'warn' || seg.tone === 'ok' ? seg.tone : null,
+        plugin: name,
+        key: EXT_KIND.test(String(seg.key)) ? seg.key : null,
+        kept: seg.keep === true || seg.tone === 'warn',
         fn:
           typeof seg.fn === 'function'
             ? (/** @type {DOMRect} */ box) =>

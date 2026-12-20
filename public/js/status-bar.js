@@ -875,7 +875,7 @@ function barSlots() {
 
   return bar.xsegs.map(
     (seg, index) =>
-      `<button type="button" class="seg xseg${seg.tone === 'warn' || seg.tone === 'ok' ? ` ${seg.tone}` : ''}" data-xseg="${index}"${seg.tip ? ` title="${esc(seg.tip)}"` : ''}><span>${esc(seg.text)}</span></button>`,
+      `<button type="button" class="seg xseg${seg.tone ? ` ${seg.tone}` : ''}${seg.kept ? ' kept' : ''}" data-xseg="${index}" data-plugin="${esc(seg.plugin)}"${seg.key ? ` data-key="${esc(seg.key)}"` : ''}${seg.tip ? ` title="${esc(seg.tip)}"` : ''}><span>${esc(seg.text)}</span></button>`,
   );
 }
 
@@ -887,9 +887,10 @@ function barSlots() {
 // writes the fewest steps whose room covers what is over. A step only hides or narrows: none of what it touches has a
 // transition, so taking it back for a read starts nothing. Again when the bar's markup, the faces or the place change,
 // and on a resize.
-// A plugin's segments go first (2026-12-19), when there are any — but for those that warn (`tone: 'warn'`, 2026-12-20),
-// which go last, after the board's own meters and faces: an environment down is worth more than a figure.
-const BAR_FIT = ['plugins', 'lane', 'words', 'figures', 'tags', 'faces', 'warns'];
+// A plugin's segments go first (2026-12-19), when there are any — but for those it keeps (`keep`, and every `tone:
+// 'warn'`, 2026-12-20), which go last, after the board's own meters and faces: an environment down is worth more than
+// a figure.
+const BAR_FIT = ['plugins', 'lane', 'words', 'figures', 'tags', 'faces', 'kept'];
 
 function fitBar(force = false) {
   const sbar = $('#sbar');
@@ -925,8 +926,8 @@ function fitBar(force = false) {
   const over = width(left) + faces + laneLeast + width(right) - (sbar.clientWidth - px(sbar, 'paddingLeft') * 2);
 
   const saves = {
-    plugins: room('#sbRight .xseg:not(.warn)', gap),
-    warns: room('#sbRight .xseg.warn', gap),
+    plugins: room('#sbRight .xseg:not(.kept)', gap),
+    kept: room('#sbRight .xseg.kept', gap),
     lane: laneLeast,
     words: room('#sbLeft .wd, #sbRight .wd', gap) + faces - mark,
     figures: room('#sbRight .m:not(.cm) > b', gap) + room('#sbRight .m.cm', el => px(el, 'marginLeft')),

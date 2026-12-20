@@ -186,6 +186,10 @@ export interface PluginHooks {
     tip?: string;
     /** amber or green; a `warn` gives way last on a narrow bar, after the board's own parts */
     tone?: 'warn' | 'ok';
+    /** its `data-key`, beside `data-plugin`, for the plugin's CSS: named as a tab kind is (lower case, digits, `-`) */
+    key?: string;
+    /** gives way last, as a `warn` does, in no colour of its own */
+    keep?: boolean;
     /** pressed: the segment's rect, and where `handle.menu` puts a menu above it */
     fn?(where: { at: [number, number, true]; rect: { left: number; top: number; width: number; height: number } }): unknown;
   }[];
