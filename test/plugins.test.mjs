@@ -52,20 +52,20 @@ test('plugins: loaded or refused, their routes, words, page parts and events', {
 
   plugin(
     join(plugs, 'hello'),
-    { name: 'hello', api: 4, version: '0.1.0', server: 'server.mjs', page: 'page.js', css: 'page.css' },
+    { name: 'hello', api: 5, version: '0.1.0', server: 'server.mjs', page: 'page.js', css: 'page.css' },
     { 'server.mjs': HELLO_SERVER, 'page.js': HELLO_PAGE, 'page.css': '.hello-mark { color: red; }\n' },
   );
 
   plugin(
     join(plugs, 'broken'),
-    { name: 'broken', api: 4, server: 'server.mjs' },
+    { name: 'broken', api: 5, server: 'server.mjs' },
     {
       'server.mjs': "export function start(ctx) { ctx.route(() => null); throw new Error('no start for me'); }\n",
     },
   );
 
   plugin(join(plugs, 'older'), { name: 'older', api: 99 });
-  plugin(join(plugs, 'loose'), { name: 'loose', api: 4 });
+  plugin(join(plugs, 'loose'), { name: 'loose', api: 5 });
   chmodSync(join(plugs, 'loose'), 0o775); // others may write to it: refused
 
   const claudeDir = tmpDir('peix-plugfix-');
@@ -86,14 +86,14 @@ test('plugins: loaded or refused, their routes, words, page parts and events', {
     const loaded = state.entries.flatMap(entry => entry.plugins);
     const by = Object.fromEntries(loaded.map(entry => [entry.name || entry.dir, entry]));
 
-    assert.equal(state.api, 4);
+    assert.equal(state.api, 5);
     assert.equal(by.hello.ok, true, 'hello loads');
     assert.equal(by.hello.version, '0.1.0');
     assert.deepEqual([by.hello.server, by.hello.page, by.hello.css], [true, true, true]);
     assert.equal(by.broken.ok, false, 'a start that throws: not loaded');
     assert.match(by.broken.error, /no start for me/);
     assert.equal(by.older.ok, false, 'another API: not loaded');
-    assert.match(by.older.error, /API 99, this board's is 4/);
+    assert.match(by.older.error, /API 99, this board's is 5/);
 
     assert.match(
       loaded.find(entry => entry.dir.endsWith('/loose')).error,
@@ -182,7 +182,7 @@ test('plugins: loaded or refused, their routes, words, page parts and events', {
       return heard.includes('event: snapshot');
     });
 
-    assert.match(heard, /"plugins":\{"api":4/, 'the snapshot says the plugins');
+    assert.match(heard, /"plugins":\{"api":5/, 'the snapshot says the plugins');
     await srv.post('api/x/hello/shout', { word: 'olá' });
 
     await waitFor(
@@ -217,7 +217,7 @@ test('plugins: what fails in its own process leaves the board up', { timeout: 60
   const plugs = realpathSync(tmpDir('peix-plugs-'));
 
   const named = (name, server) =>
-    plugin(join(plugs, name), { name, api: 4, server: 'server.mjs' }, { 'server.mjs': server });
+    plugin(join(plugs, name), { name, api: 5, server: 'server.mjs' }, { 'server.mjs': server });
 
   named('late', "export const start = () => setTimeout(() => { throw new Error('late throw'); }, 1500);\n");
   named('reject', "export const start = () => setTimeout(() => Promise.reject(new Error('unheard')), 1500);\n");
@@ -301,7 +301,7 @@ test('plugins: a thread held goes with a board that was killed', { timeout: 30_0
 
   plugin(
     join(plugs, 'stuck'),
-    { name: 'stuck', api: 4, server: 'server.mjs' },
+    { name: 'stuck', api: 5, server: 'server.mjs' },
     {
       'server.mjs': 'export const start = ctx => ctx.route(() => { for (;;); });\n',
     },
@@ -329,7 +329,7 @@ test('plugins: none named, none loaded and nothing in the page', { timeout: 30_0
   const srv = await startTestServer();
 
   try {
-    assert.deepEqual((await srv.api('api/plugins')).body, { api: 4, asking: null, entries: [] });
+    assert.deepEqual((await srv.api('api/plugins')).body, { api: 5, asking: null, entries: [] });
     const html = await (await fetch(srv.url, { headers: { 'x-peix-key': srv.key } })).text();
 
     assert.ok(!html.includes('<style data-plugin='));
@@ -345,7 +345,7 @@ test('plugins: its own socket, a stream and an upgrade passed through, keyed', {
 
   plugin(
     join(plugs, 'own'),
-    { name: 'own', api: 4, server: 'server.mjs' },
+    { name: 'own', api: 5, server: 'server.mjs' },
     {
       'server.mjs': `import { createServer } from 'node:http';
 export const start = ctx => new Promise(up => {

@@ -18,7 +18,7 @@ A folder without a `plugin.json` is read as a folder of plugins, one level down:
 ```json
 {
   "name": "acme-deploys",
-  "api": 4,
+  "api": 5,
   "version": "1.0.0",
   "description": "Where each chat's branch is deployed",
   "server": "server.mjs",
@@ -29,7 +29,7 @@ A folder without a `plugin.json` is read as a folder of plugins, one level down:
 
 - `name`: a-z, 0-9 and `-`, 32 at most. It names its routes (`/api/x/<name>/`), its socket (`/x/<name>/`), its settings
   in the setup file (`x.<name>`), its tabs' keys and its places'.
-- `api`: the plugin API it was written for. The board loads only its own, exactly (4 since 2026-12-20); Settings says
+- `api`: the plugin API it was written for. The board loads only its own, exactly (5 since 2026-12-20); Settings says
   which a refused one wanted.
 - `server`, `page`, `css`: files inside the folder, each optional. The folder and its files must be yours and no one
   else's to write (`chmod -R go-w`).
@@ -55,6 +55,7 @@ Code's own and `NODE_OPTIONS`; a shell that fails or takes over 5 s leaves it th
 | `chats()`, `onChats(fn)` | every chat, briefly (below); `fn(chats, {changed, gone})` with all of them, again on each change, no page open |
 | `route(fn)` | its JSON calls, `/api/x/<name>/…`: `fn({method, path, query, body})` → `{status?, body}`, nothing for none of its own; 75 s to answer |
 | `onText(fn)`, `summarize(fn)` | every word of yours and Claude's, `fn(bag, text, {ts, by})`, `bag` its own per chat; what a chat's summary carries as `x.<name>`, small and plain |
+| `tell(chat, value)` | a chat's `x.<name>` set now, from a poll or a socket, not only from its words: small and plain, null for nothing; the later of it and `summarize` wins. Every plugin's page reads it on the chat (`chat.x.<name>`) |
 | `every(ms, fn)` | `fn` every `ms`, a second at least |
 | `broadcast(event, data)` | an event to every page (`handle.on`) |
 | `socketPath` | where it may serve HTTP of its own (below) |

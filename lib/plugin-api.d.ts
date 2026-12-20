@@ -7,7 +7,7 @@ export interface PluginManifest {
   /** a-z, 0-9 and -, 32 at most: its routes, its settings (`x.<name>`), its tabs' keys */
   name: string;
   /** the plugin API it was written for: the board's, exactly */
-  api: 4;
+  api: 5;
   version?: string;
   description?: string;
   /** an ES module whose `start(ctx)` runs in a process of its own */
@@ -87,6 +87,9 @@ export interface PluginContext {
   onText(fn: (bag: Record<string, any>, text: string, at: { ts: string; by: 'user' | 'claude' }) => void): void;
   /** what a chat's summary carries as `x.<name>`, small and plain; null for nothing */
   summarize(fn: (bag: Record<string, any>, chat: PluginChatRef) => unknown): void;
+  /** a chat's `x.<name>` set now (API 5): small, plain JSON, null for nothing; a chat not on the board is ignored. The
+   *  later of this and `summarize` wins */
+  tell(chatId: string, value: unknown): void;
   /** `fn` every `ms`, a second at least; a stop back */
   every(ms: number, fn: () => unknown): () => void;
   /** an event to every page, heard by the handle's `on(event)` */

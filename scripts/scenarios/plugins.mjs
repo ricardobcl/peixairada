@@ -23,7 +23,7 @@ const plugin = (name, files) => {
 mkdirSync(work);
 
 plugin('hello', {
-  'plugin.json': JSON.stringify({ name: 'hello', api: 4, version: '1.0.0', server: 'server.mjs', page: 'page.js' }),
+  'plugin.json': JSON.stringify({ name: 'hello', api: 5, version: '1.0.0', server: 'server.mjs', page: 'page.js' }),
   'server.mjs': `export const start = ctx => {
     ctx.route(({ path }) => {
       if (path === '/fall') setTimeout(() => { throw new Error('fell over'); }, 50);
@@ -45,7 +45,7 @@ plugin('older', { 'plugin.json': JSON.stringify({ name: 'older', api: 2 }) });
 const mine = join(box, 'mine');
 
 mkdirSync(mine);
-writeFileSync(join(mine, 'plugin.json'), JSON.stringify({ name: 'mine', api: 4, version: '0.1.0', page: 'page.js' }));
+writeFileSync(join(mine, 'plugin.json'), JSON.stringify({ name: 'mine', api: 5, version: '0.1.0', page: 'page.js' }));
 
 writeFileSync(
   join(mine, 'page.js'),
@@ -76,7 +76,7 @@ export default async function (ctx) {
   out.pane = await pane();
   await ctx.shot('plugins-pane');
   ctx.assert.match(out.pane[0], /^hello 1\.0\.0: on/);
-  ctx.assert.match(out.pane[1], /^older: not loaded — written for the plugin API 2, this board's is 4/);
+  ctx.assert.match(out.pane[1], /^older: not loaded — written for the plugin API 2, this board's is 5/);
   await ctx.evaluate(`document.querySelector('#settings').close()`);
 
   // its link in the transcript, as it matched the words

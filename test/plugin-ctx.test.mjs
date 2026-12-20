@@ -28,7 +28,7 @@ function acmePlugin() {
   const folder = join(plugs, 'acme-data');
 
   mkdirSync(folder, { recursive: true, mode: 0o755 });
-  writeFileSync(join(folder, 'plugin.json'), JSON.stringify({ name: 'acme-data', api: 4, server: 'server.mjs' }));
+  writeFileSync(join(folder, 'plugin.json'), JSON.stringify({ name: 'acme-data', api: 5, server: 'server.mjs' }));
   writeFileSync(join(folder, 'server.mjs'), SERVER);
 
   const dir = realpathSync(tmpDir('peix-'));
@@ -124,7 +124,7 @@ test('plugins: a start that asks for the chats does not hold the boot', { timeou
   const folder = join(plugs, 'acme-early');
 
   mkdirSync(folder, { recursive: true, mode: 0o755 });
-  writeFileSync(join(folder, 'plugin.json'), JSON.stringify({ name: 'acme-early', api: 4, server: 'server.mjs' }));
+  writeFileSync(join(folder, 'plugin.json'), JSON.stringify({ name: 'acme-early', api: 5, server: 'server.mjs' }));
 
   writeFileSync(
     join(folder, 'server.mjs'),
@@ -158,6 +158,56 @@ test('plugins: a start that asks for the chats does not hold the boot', { timeou
     await waitFor(async () => (await srv.api('api/x/acme-early/state')).body.heard.some(ids => ids.includes(chat.id)), {
       what: 'the rest, followed',
     });
+  } finally {
+    await srv.stop();
+  }
+});
+
+test('plugins: ctx.tell sets a chat’s x.<name> at any time (API 5)', { timeout: 30_000 }, async () => {
+  const plugs = realpathSync(tmpDir('peix-plugs-'));
+  const folder = join(plugs, 'acme-envs');
+
+  mkdirSync(folder, { recursive: true, mode: 0o755 });
+  writeFileSync(join(folder, 'plugin.json'), JSON.stringify({ name: 'acme-envs', api: 5, server: 'server.mjs' }));
+
+  writeFileSync(
+    join(folder, 'server.mjs'),
+    `export function start(ctx) {
+  ctx.route(({ body }) => {
+    try {
+      ctx.tell(body.chat, body.value);
+      return { body: { told: true } };
+    } catch (error) {
+      return { status: 400, body: { error: error.message } };
+    }
+  });
+}
+`,
+  );
+
+  const dir = realpathSync(tmpDir('peix-'));
+  const claudeDir = tmpDir('peix-plugfix-');
+
+  const {
+    chats: [chat],
+  } = makeFixture(claudeDir, [{ cwd: realpathSync(tmpDir('peix-plugcwd-')), prompt: 'hi', reply: 'Hi.' }]);
+
+  writeFileSync(join(dir, 'config.json'), JSON.stringify({ plugins: [plugs] }));
+  const srv = await startTestServer({ dir, claudeDir });
+
+  try {
+    const xOf = async () =>
+      (await srv.api('api/sessions')).body.sessions.find(entry => entry.id === chat.id)?.x ?? null;
+
+    const tell = (chatId, value) => srv.post('api/x/acme-envs/tell', { chat: chatId, value });
+
+    await waitFor(async () => (await srv.api('api/sessions')).body.sessions?.length || null, { what: 'the chat' });
+    assert.equal((await tell(chat.id, { envs: ['acme-dev'] })).status, 200);
+    await waitFor(async () => (await xOf())?.['acme-envs']?.envs?.[0] === 'acme-dev', { what: 'its x, told' });
+    assert.equal((await tell('no-such-chat', { envs: [] })).status, 200, 'a chat not on the board: nothing, no throw');
+    assert.match((await tell(chat.id, 'x'.repeat(9000))).body.error, /characters long/);
+    await tell(chat.id, null);
+    await waitFor(async () => !(await xOf())?.['acme-envs'], { what: 'null: nothing' });
   } finally {
     await srv.stop();
   }

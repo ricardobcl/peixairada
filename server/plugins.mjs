@@ -31,7 +31,7 @@ import { broadcast, overhear, schedulePush } from './sse.mjs';
 import { mutedChats, notificationsOn, sessions, snoozed } from './state.mjs';
 import { launchersFor } from './terminals/launchers.mjs';
 
-export const PLUGIN_API = 4; // what a plugin's `api` must say: a change to the context or the page's hooks moves it
+export const PLUGIN_API = 5; // what a plugin's `api` must say: a change to the context or the page's hooks moves it
 export const PLUGIN_NAME = /^[a-z][a-z0-9-]{0,31}$/;
 export const PLUGINS_MAX = 20; // entries in the setup's list
 const HOST = join(ROOT, 'lib', 'pluginhost.mjs');
@@ -707,6 +707,12 @@ function fromHost(plugin, message) {
       }
 
       return sendWords(plugin);
+
+    case 'tell': // a chat's x.<name> set when the plugin says (ctx.tell, API 5), not from a batch of its words
+      if (typeof message.id !== 'string' || !sessions.has(message.id)) return;
+      if (message.value == null) plugin.said.delete(message.id);
+      else plugin.said.set(message.id, message.value);
+      return schedulePush(sessions.get(message.id));
 
     case 'answer': {
       const ask = plugin.asks.get(message.n);

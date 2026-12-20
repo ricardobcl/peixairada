@@ -1,6 +1,6 @@
 // ---- plugins, the page's half (2026-11-27; on the board's slots since 2026-12-19) ------------------------------------
 // What a plugin's page script reaches is `window.peix.ext`: `register(name, hooks)`, which puts its hooks in the board's
-// slots (core.js) and hands back a handle bound to its name, and nothing else of this function's. API 4:
+// slots (core.js) and hands back a handle bound to its name, and nothing else of this function's. API 5:
 //   rows(chat, where)        [{t, sub?, off?, warn?, fn({at})} | {hr: true}]: a chat's menus — `card`, its
 //                            right-click; `launcher`, the open chat's actions (`at`: where a menu of its own goes)
 //   links                    [{re, href(match), title?(match)}]: links in the transcript, http(s) or a scheme it
@@ -14,7 +14,7 @@
 // plugin's, said in the console, and the menu, the transcript or the pane goes on without it.
 const exts = new Map(); // name → {hooks, links, on: Map(event → [fn]), handle, kinds: Map(kind → its tab kind)}
 const EXT_NAME = /^[a-z][a-z0-9-]{0,31}$/;
-const EXT_API = 4; // the server's PLUGIN_API
+const EXT_API = 5; // the server's PLUGIN_API
 const extSlip = (name, what, error) => console.error(`[peixairada] the ${name} plugin — ${what}:`, error);
 const extSleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 
