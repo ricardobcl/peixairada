@@ -38,7 +38,11 @@ A folder without a `plugin.json` is read as a folder of plugins, one level down:
 
 An ES module whose `start(ctx)` runs in a process of its own, forked by the board: a throw nobody caught, a rejection
 nobody heard, a start slower than 10 s or a thread held 15 s ends that process alone, and the plugin is off until
-*Start again*. It gets none of the board's environment and none of its code: only `ctx`.
+*Start again*. It gets none of the board's code, only `ctx`, and none of its configuration. **It sees your shell's
+variables**: it starts with your login shell's environment, what `$SHELL -ilc` exports as a terminal of yours has it
+(`NODE_EXTRA_CA_CERTS`, `KUBECONFIG`, the `PATH` your tools are on), not the board's bare one from launchd. That is read
+when the board starts, again once the setup changes and on *Start again*, minus every name the board reads and Claude
+Code's own; a shell that fails or takes over 5 s leaves it the board's, said in the log.
 
 | `ctx.` | |
 |---|---|

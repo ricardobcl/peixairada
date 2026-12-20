@@ -26,10 +26,10 @@ import { summary } from './sessions.mjs';
 import { privateDir } from './key.mjs';
 import { nativeNotify } from './notify.mjs';
 import { boardConfig, expandHome, setup, tildePath } from './setup.mjs';
+import { loginEnv } from './shell-env.mjs';
 import { broadcast, overhear, schedulePush } from './sse.mjs';
 import { mutedChats, notificationsOn, sessions, snoozed } from './state.mjs';
 import { launchersFor } from './terminals/launchers.mjs';
-import { drawerEnv } from './terminals/terms.mjs';
 
 export const PLUGIN_API = 4; // what a plugin's `api` must say: a change to the context or the page's hooks moves it
 export const PLUGIN_NAME = /^[a-z][a-z0-9-]{0,31}$/;
@@ -244,7 +244,7 @@ async function startPlugin(plugin) {
     }
 
     Object.assign(plugin, manifest);
-    if (plugin.server) await startHost(plugin);
+    if (plugin.server) await startHost(plugin, await hostEnv());
     plugin.ok = true;
 
     console.log(
@@ -288,12 +288,23 @@ function stopPlugin(plugin, why = 'turned off') {
 }
 
 let syncing = Promise.resolve();
+// Your login shell's environment is read again for the next server part to start once the setup changed, or once one
+// is started again by hand (shell-env.mjs) — not for each file a watched folder saves.
+let envStale = true;
+
+function hostEnv() {
+  const env = loginEnv(envStale);
+
+  envStale = false;
+  return env;
+}
 
 /** The plugins running as the setup's list says: those gone, off or at another commit ended, the new started — side by
  *  side, so the boot waits START_MS for all of them at the most. One that failed stays as it is until its entry
  *  changes or it is started again by hand (restartPlugin). One sync at a time. */
 export function syncPlugins() {
   syncing = syncing.then(async () => {
+    envStale = true;
     const want = wanted();
     const keys = new Set(want.map(folder => keyOf(folder.dir, folder.entry.commit)));
 
@@ -333,12 +344,14 @@ export async function loadPlugins() {
   booted = true;
 }
 
-/** A plugin started again: what it read of the chats handed to it again (replayWords). */
-export function restartPlugin(dir) {
+/** A plugin started again: what it read of the chats handed to it again (replayWords); by hand (`afresh`), with your
+ *  login shell read again. */
+export function restartPlugin(dir, afresh = false) {
   syncing = syncing.then(async () => {
     const plugin = plugins.find(candidate => candidate.dir === dir);
 
     if (!plugin) return;
+    if (afresh) envStale = true;
     stopPlugin(plugin, 'started again');
     Object.assign(plugin, plainPlugin(plugin.dir, entryOf(plugin)));
     await startPlugin(plugin);
@@ -421,12 +434,13 @@ async function saved(dir) {
 
 // ---- its server's process (lib/pluginhost.mjs) ----------------------------------------------------------------------
 /** A plugin's server part started: resolved once it is up, a throw when it is not — and then its process is gone.
+ *  @param {Record<string, string>} env what it starts with (loginEnv)
  *  @returns {Promise<void>} */
-function startHost(plugin) {
+function startHost(plugin, env) {
   return new Promise((up, down) => {
     const child = fork(HOST, [plugin.name], {
       cwd: plugin.dir,
-      env: drawerEnv(), // none of the board's own configuration, its port and its key's folder among it
+      env, // your login shell's, none of the board's own configuration among it: its port and its key's folder
       execArgv: [],
       serialization: 'json',
       stdio: ['ignore', 'pipe', 'pipe', 'ipc'],

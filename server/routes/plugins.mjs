@@ -59,7 +59,7 @@ export async function pluginRoutes(req, res, url, path) {
             ? json(res, 200, { told: true })
             : json(res, 404, { error: `no plugin ${body.plugin} running` });
         case '/api/plugins/restart':
-          await restartPlugin(expandHome(String(body.dir || '')));
+          await restartPlugin(expandHome(String(body.dir || '')), true);
           return json(res, 200, pluginState());
       }
     } catch (error) {
