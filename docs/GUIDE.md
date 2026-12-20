@@ -433,9 +433,9 @@ Look says what it holds and, from GitHub, the commit; nothing runs yet. **Instal
 of its own outside the page: a plugin runs as you, with your files and your logins, so install one only from a source
 you trust. It starts at once; its part in the page comes with the board's next reload, and the pane says so.
 
-Each one installed has a switch (off takes it off at once), **Remove**, and, from GitHub, what is new since its commit:
-the board looks along with its own update check, or when you press **Look for updates**; **Update…** goes through the
-Mac's dialog again, and **Back…** returns to the commit before. A repo that names its keys in `.github/allowed_signers`
+Each one installed has a switch (off takes it off at once) and **Remove**. What those from GitHub have new since their
+commit heads the pane, and **Updates & access** too: the board looks along with its own update check, or when you press
+**Look for updates**; **Update…** goes through the Mac's dialog again, and **Back…** returns to the commit before. A repo that names its keys in `.github/allowed_signers`
 gives only a commit one of them signed. A folder can be **watched while you build it**: each file you save starts it
 again and reloads the board. A plugin whose server part crashes is off until you press **Start again**; the board goes
 on without it. Each place a plugin puts on the rail has a switch too, **on the rail**: off, it is still in ⌥⌘L, and its

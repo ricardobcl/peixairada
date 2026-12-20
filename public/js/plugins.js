@@ -1029,8 +1029,9 @@ hear('chat:opened', () => {
 // ---- Settings › Plugins (2026-11-27; installed from here since 2026-12-19) ------------------------------------------
 // A source typed and looked at (nothing loaded), installed once the Mac's own dialog says yes (server/plugin-sources.mjs);
 // then each entry of the setup's list: its plugins — what loaded, what did not and why —, its switch, a folder's watch,
-// a GitHub one's news and Update…, the commit before, Remove; then each plugin's own section. A plugin whose page part
-// is not the one this page was served with (`peix-plugins`) wants a reload, and says so.
+// the commit before, Remove; then each plugin's own section. What the GitHub ones have new, and their Update…, head the
+// pane, and Updates & access too (plugUpdHtml). A plugin whose page part is not the one this page was served with
+// (`peix-plugins`) wants a reload, and says so.
 const plug = { api: EXT_API, asking: null, entries: [], look: null, looking: false, checking: false }; // the server's (pluginState), and this pane's
 
 /** The page parts this page was served with: a plugin's name → their stamp. */
@@ -1085,26 +1086,47 @@ function plugRow(plugin, stale) {
   return `<div class="srow set stat" data-kw="plugin ${esc(plugin.name || '')}"><span class="sl"><b>${esc(plugin.name || 'A plugin')}${plugin.version ? ` <span class="xver">${esc(plugin.version)}</span>` : ''}</b><small>${say}</small></span><span class="xacts">${acts}<span class="xstat${plugin.ok && !plugin.errors ? ' ok' : ' bad'}">${stat}</span></span></div>`;
 }
 
-/** What an entry from GitHub has past its commit, and the way to take it. */
-function plugNewsRow(entry) {
-  const news = entry.news;
+/** Every entry from GitHub, what its last look found and its Update…, with Look for updates: at the top of the pane and
+ *  in Updates & access beside the board's own (2026-12-20), where a dozen plugins' rows would bury them. */
+function plugUpdHtml(heading) {
+  const github = plug.entries.filter(entry => entry.kind === 'github');
 
-  if (entry.kind !== 'github' || !news) return '';
+  if (!github.length) return '';
 
-  if (news.error) {
-    return `<div class="srow set"><span class="sl"><b>Updates</b><small class="serr">${esc(news.error)}</small></span></div>`;
-  }
+  const rows = github
+    .map(entry => {
+      const news = entry.news;
 
-  if (!news.count) {
-    return `<div class="srow set"><span class="sl"><b>Up to date</b><small>Looked at ${esc(new Date(news.at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }))}</small></span></div>`;
-  }
+      const looked = news
+        ? ` · looked at ${esc(new Date(news.at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }))}`
+        : '';
 
-  const list = (news.commits || [])
-    .slice(0, 6)
-    .map(commit => `<li><code>${esc(commit.sha.slice(0, 7))}</code> ${esc(commit.subject)}</li>`)
+      const word = !news
+        ? 'Not looked at yet'
+        : news.error
+          ? 'Could not look'
+          : news.count
+            ? `${news.count} new commit${news.count === 1 ? '' : 's'}`
+            : 'Up to date';
+
+      const trouble = news?.error || news?.why;
+
+      const say = trouble
+        ? `${esc(entry.source)} — <span class="serr">${esc(trouble)}</span>`
+        : `${esc(entry.source)}${news?.count ? (news.signed?.ok ? `, signed by ${esc(news.signed.by)}` : ', its repo asks for no signature') : ''}${looked}`;
+
+      const list = (news?.commits || [])
+        .slice(0, 6)
+        .map(commit => `<li><code>${esc(commit.sha.slice(0, 7))}</code> ${esc(commit.subject)}</li>`)
+        .join('');
+
+      return `<div class="srow set stat" data-id="${esc(entry.id)}" data-kw="plugins plugin updates update new commits ${esc(entry.source)}"><span class="sl"><b>${word}</b><small>${say}</small>${list ? `<ul class="xnews">${list}</ul>` : ''}</span><span class="xacts">${news?.count && !news.why ? plugBtn('update', 'Update…') : ''}</span></div>`;
+    })
     .join('');
 
-  return `<div class="srow set"><span class="sl"><b>${news.count} new commit${news.count === 1 ? '' : 's'}</b><small${news.why ? ' class="serr"' : ''}>${news.why ? esc(news.why) : news.signed?.ok ? `signed by ${esc(news.signed.by)}` : 'its repo asks for no signature'}</small><ul class="xnews">${list}</ul></span><span class="xacts">${news.why ? '' : plugBtn('update', 'Update…')}</span></div>`;
+  const look = plugBtn('check', plug.checking ? 'Looking…' : 'Look for updates', plug.checking ? ' disabled' : '');
+
+  return `<section class="sgrp" data-kw="plugins plugin updates update look check new commits"><h6 class="sgh">${heading}</h6><div class="slist">${rows}</div><p class="sgf">Looked for along with the board’s own updates; each is taken only when you say, through the Mac’s dialog. ${look}</p></section>`;
 }
 
 /** A plugin's places, each with its switch for the rail (prefs.railOff, 2026-12-20): twelve plugins' buttons crowd it.
@@ -1117,7 +1139,7 @@ const plugPlaceRows = plugin =>
     )
     .join('');
 
-/** An entry of the list: its source and switch, its plugins, its news, its watch, the commit before, Remove. */
+/** An entry of the list: its source and switch, its plugins, its watch, the commit before, Remove. */
 function plugEntry(entry, stale) {
   const at = entry.commit ? ` <code>${esc(entry.commit.slice(0, 7))}</code>` : '';
   const off = entry.off ? 'Off — nothing of it runs, and its page part goes with the next reload' : '';
@@ -1125,7 +1147,6 @@ function plugEntry(entry, stale) {
   return `<section class="sgrp xent" data-id="${esc(entry.id)}" data-kw="plugins plugin ${esc(entry.source)} ${esc(entry.plugins.map(plugin => plugin.name || '').join(' '))}"><h6 class="sgh">${esc(entry.source)}${at}</h6><div class="slist">
     <div class="srow set"><label class="sl" for="plugOn-${esc(entry.id)}"><b>${entry.kind === 'github' ? 'From GitHub' : 'A folder of yours'}</b><small>${off || (entry.kind === 'github' ? `Cloned in ${esc(entry.dir)}` : 'Used where it is')}</small></label><input type="checkbox" class="sw" role="switch" id="plugOn-${esc(entry.id)}" data-xact="on"${entry.off ? '' : ' checked'}></div>
     ${entry.off ? '' : entry.plugins.map(plugin => plugRow(plugin, stale) + plugPlaceRows(plugin)).join('')}
-    ${plugNewsRow(entry)}
     ${entry.kind === 'folder' ? `<div class="srow set"><label class="sl" for="plugWatch-${esc(entry.id)}"><b>Watch it while you build it</b><small>A file saved there starts it again and reloads the board</small></label><input type="checkbox" class="sw" role="switch" id="plugWatch-${esc(entry.id)}" data-xact="watch"${entry.watch ? ' checked' : ''}></div>` : ''}
     <div class="srow set"><span class="sl"><b>${entry.prev ? 'The commit before, or none of it' : 'None of it'}</b><small>${entry.prev ? `Back to <code>${esc(entry.prev.slice(0, 7))}</code>, through the Mac’s dialog; or off the list${entry.kind === 'github' ? ', its clone deleted' : ''}` : `Off the list${entry.kind === 'github' ? ', its clone deleted' : ', the folder left as it is'}`}</small></span><span class="xacts">${entry.prev ? plugBtn('back', 'Back…') : ''}${plugBtn('remove', 'Remove', ' data-warn="1"')}</span></div>
   </div></section>`;
@@ -1160,8 +1181,9 @@ function plugLookHtml() {
 
 function plugDraw() {
   const stale = plugStale();
-  const github = plug.entries.some(entry => entry.kind === 'github');
 
+  setHtml($('#plugUpd'), plugUpdHtml('Updates'));
+  setHtml($('#updPlug'), plugUpdHtml('Plugins'));
   setHtml($('#plugLook'), plugLookHtml());
 
   setHtml(
@@ -1172,7 +1194,7 @@ function plugDraw() {
         : ''
     }${plug.entries.map(entry => plugEntry(entry, stale)).join('')}${
       plug.entries.length
-        ? `<p class="sgf">The list is the setup file’s <code>plugins</code>; each one’s settings are its <code>x.&lt;name&gt;</code> there.${github ? ` ${plugBtn('check', plug.checking ? 'Looking…' : 'Look for updates', plug.checking ? ' disabled' : '')}` : ''}</p>`
+        ? '<p class="sgf">The list is the setup file’s <code>plugins</code>; each one’s settings are its <code>x.&lt;name&gt;</code> there.</p>'
         : '<p class="sgf">None installed.</p>'
     }`,
   );
@@ -1246,7 +1268,8 @@ $('#plugSrc').addEventListener('keydown', event => {
   plugLook();
 });
 
-$('#plugSet').addEventListener('click', async event => {
+/** A button of the pane's pressed, or of its updates' copy in Updates & access. */
+async function plugClick(event) {
   const el = /** @type {HTMLElement} */ (/** @type {Element} */ (event.target).closest('button[data-xact]'));
 
   if (!el) return;
@@ -1275,7 +1298,10 @@ $('#plugSet').addEventListener('click', async event => {
 
   if (act === 'restart') return plugCall('restart', { dir: el.dataset.dir }, el);
   if (act === 'update' || act === 'back' || act === 'remove') return plugCall(act, { id }, el);
-});
+}
+
+$('#plugSet').addEventListener('click', plugClick);
+$('#updPlug').addEventListener('click', plugClick);
 
 $('#plugSet').addEventListener('change', event => {
   const box = /** @type {HTMLInputElement} */ (event.target);

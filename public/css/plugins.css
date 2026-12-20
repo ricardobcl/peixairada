@@ -22,7 +22,7 @@
   color: var(--needs);
   background: color-mix(in oklch, var(--needs) 14%, transparent);
 }
-.pop #plugSet small code {
+.pop :is(#plugSet, #updPlug) small code {
   font-size: inherit;
 }
 /* the box a source is typed into, and what a look found: its plugins, its commit, the install's button (2026-12-19) */
@@ -33,14 +33,14 @@
   display: grid;
   gap: 2px;
 }
-.pop #plugSet .xacts {
+.pop :is(#plugSet, #updPlug) .xacts {
   display: flex;
   flex: none;
   flex-wrap: wrap;
   justify-content: flex-end;
   gap: 6px;
 }
-.pop #plugSet .xnews {
+.pop :is(#plugSet, #updPlug) .xnews {
   margin: 4px 0 0;
   padding-left: 16px;
   color: var(--muted);
