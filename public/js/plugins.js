@@ -414,7 +414,8 @@ function extOpenPage(id, url, opts = {}) {
     return Promise.resolve({ shown: 'window' });
   }
 
-  const key = pageTab(session, parsed.href) || pageKey(session, parsed.href);
+  const logged = cookies.length > 0; // a tab of its own kind, ghk: (tabs.js isLoggedTab)
+  const key = pageTab(session, parsed.href, logged) || pageKey(session, parsed.href, logged);
 
   return (cookies.length ? shellSetsCookies(key, parsed.href, cookies) : Promise.resolve()).then(() => {
     if (title) pageTitles.set(key, title);

@@ -37,8 +37,11 @@ const homeOf = (session, key) => {
 const keysIn = (session, half) =>
   !isSplit(session) ? (half ? [] : tabKeys(session)) : tabKeys(session).filter(key => homeOf(session, key) === half);
 
-const isPaneTab = key => /^(gh\d*|ide):/.test(key || '');
-const isPageTab = key => /^gh\d*:/.test(key || ''); // a web page's: gh:<url>, or gh2:<url>… for the same page again
+const isPaneTab = key => /^(ghk?\d*|ide):/.test(key || '');
+const isPageTab = key => /^ghk?\d*:/.test(key || ''); // a web page's: gh:<url>, or gh2:<url>… for the same page again
+// a plugin's page logged in (2026-12-20, openPage): ghk:<url>, ghk2:<url>…, a store of its own in the shell — a plain
+// open of the same page never reuses one, nor a logged-in one a plain tab
+const isLoggedTab = key => /^ghk\d*:/.test(key || '');
 
 /** What each half is showing, read against the tabs it actually has now: a key that is gone falls away, and a
       half whose tab went shows the first of its own that is left — or nothing, which is what an emptied half says. */
@@ -95,7 +98,7 @@ const addrHtml = (key, url) =>
     : urlHtml(url);
 
 const pageUrl = key => key.slice(key.indexOf(':') + 1); // where a tab was opened — all the shell reads of its key
-const purlTip = (key, url) => `${url} — ${/^gh\d*:/.test(key) ? 'click to change it' : 'click to copy'}`; // a page's address is edited, the editor's copied (2026-10-27)
+const purlTip = (key, url) => `${url} — ${isPageTab(key) ? 'click to change it' : 'click to copy'}`; // a page's address is edited, the editor's copied (2026-10-27)
 const paneUrl = key => paneUrls.get(key) || pageUrl(key);
 
 /** An address at a page: the page, or further into it — a PR's files, a comment on it, its checks. */
@@ -107,19 +110,21 @@ const atPage = (addr, url) => {
 
 /** The chat's tab for a page (2026-10-13): the one opened at it while it is still there, else any that is there now.
  *  A tab followed somewhere else is that somewhere's — opening the page again gives it a tab of its own. */
-const pageTab = (session, url) => {
-  const at = (state.paneGh.get(session.id) || []).filter(key => atPage(paneUrl(key), url));
+const pageTab = (session, url, logged = false) => {
+  const at = (state.paneGh.get(session.id) || []).filter(
+    key => isLoggedTab(key) === logged && atPage(paneUrl(key), url),
+  );
 
   return at.find(key => pageUrl(key) === url) || at[0] || null;
 };
 
 /** A new tab's key for a page: gh:<url>, else gh2:<url>, gh3:<url>… — none a tab of the chat has, nor one whose view
  *  the shell keeps somewhere else (a closed tab's lingers where it was left, and a key is shown as its view stands). */
-function pageKey(session, url) {
+function pageKey(session, url, logged = false) {
   const had = new Set(state.paneGh.get(session.id) || []);
 
   for (let copy = 1; ; copy++) {
-    const key = `gh${copy > 1 ? copy : ''}:${url}`;
+    const key = `gh${logged ? 'k' : ''}${copy > 1 ? copy : ''}:${url}`;
 
     if (!had.has(key) && (!paneUrls.has(key) || atPage(paneUrls.get(key), url))) return key;
   }
@@ -1274,16 +1279,19 @@ window.peixPaneOpen = (key, url, behind = false) => {
 
   if (!session || !IN_PANE.test(url) || !paneKeys(session).includes(key)) return false;
   if (behind && inBoard(url)) openBehind(session, key, url);
+  else if (isLoggedTab(key)) openPageTab(session, pageTab(session, url, true) || pageKey(session, url, true));
   else openExternal(url, { s: session });
   return true;
-};
+}; // a logged-in page's new window, logged in as it is: a tab of the same kind, in its store (the shell's storeOpened)
 
 /** A page on a tab of its own right after tab `from`, on its strip, and nothing else moved: the tab in front stays,
  *  the keys too, and its view is made when it is first shown. A page on a tab already: that tab, left as it is. */
 function openBehind(session, from, url) {
-  if (pageTab(session, url)) return;
+  const logged = isLoggedTab(from); // a logged-in page's, logged in too
 
-  const key = pageKey(session, url);
+  if (pageTab(session, url, logged)) return;
+
+  const key = pageKey(session, url, logged);
   const pages = state.paneGh.get(session.id) || [];
   const at = pages.indexOf(from);
 

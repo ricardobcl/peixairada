@@ -276,8 +276,9 @@ real one (by device and inode), and `inClaudeDir` refuses a chat folder inside i
 * **A plugin page's cookies (`openPage`) go to the shell alone** (`pageCookies`), into that page's own store before it
   loads: never a key, storage, a log or an error. → `plugin-page.mjs`, `shell-checks/page-cookies.mjs`
 * **The Dock badge and the page title count the chats asking plus new replies** (`wanting()`).
-* **The page owns the tabs.** Keys: `chat`, `shell:<id>`, `gh:<url>`, `ide:<url>`, `new:<n>`, a plugin's
-  `x:<plugin>:<kind>` (`xTabs`); the shell loads a key's URL past its first colon. → `pane-tabs.mjs`, `plugin-tabs.mjs`
+* **The page owns the tabs.** Keys: `chat`, `shell:<id>`, `gh:<url>`, `ghk:<url>` (logged in, a store of its own,
+  never a plain open's), `ide:<url>`, `new:<n>`, a plugin's `x:<plugin>:<kind>` (`xTabs`); the shell loads a key's URL
+  past its first colon. → `pane-tabs.mjs`, `plugin-tabs.mjs`, `plugin-page.mjs`
 * **The board zooms by the web view's `pageZoom`, never CSS `zoom` on the root.**
 
 ## The column's halves

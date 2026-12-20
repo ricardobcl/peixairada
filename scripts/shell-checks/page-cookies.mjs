@@ -47,7 +47,7 @@ export default async function (ctx) {
     ctx.assert.match(app.cookie, /(^|; )acme_session=one(;|$)/, `its first request, logged in: ${app.cookie}`);
     ctx.assert.match(app.cookie, /(^|; )acme_seen=yes(;|$)/);
     ctx.assert.equal(await loaded(key), 'acme_seen=yes', "the HttpOnly one is not the page's script's");
-    ctx.assert.match(ctx.appLog(), /pane: 2 cookies set for 127\.0\.0\.1, then gh:\S+\/app loads/);
+    ctx.assert.match(ctx.appLog(), /pane: 2 cookies set for 127\.0\.0\.1, then ghk:\S+\/app loads/);
     ctx.assert.ok(!ctx.appLog().includes('acme_session'), 'no cookie in the log');
 
     ctx.assert.ok(
@@ -66,7 +66,7 @@ export default async function (ctx) {
     await ctx.openChat(plain.id);
 
     await ctx.js(
-      `return window.__acme.openPage(${JSON.stringify(plain.id)}, ${JSON.stringify(page)}).then(() => true)`,
+      `return window.__acme.openPage(${JSON.stringify(plain.id)}, ${JSON.stringify(page)}, { cookies: [{ name: 'acme_session', value: 'one', httpOnly: true }] }).then(() => true)`,
     );
 
     await ctx.halfOf(page);

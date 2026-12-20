@@ -33,10 +33,10 @@ extension AppDelegate {
     if let store = pageStores[key], let host = url.host?.lowercased(), host == AppDelegate.pageURL(of: key)?.host?.lowercased() {
       storeOpened[url.absoluteString] = store   // the same site's new window, logged in as its opener: its tab's view in that store
     }
-    toBoard("window.peixPaneOpen ? !!window.peixPaneOpen(\(jsLit(key)), \(jsLit(url.absoluteString)), \(behind)) : false") { [weak w] v, _ in
+    toBoard("window.peixPaneOpen ? !!window.peixPaneOpen(\(jsLit(key)), \(jsLit(url.absoluteString)), \(behind)) : false") { [weak self, weak w] v, _ in
       let taken = (v as? Bool) == true
       logLine("pane: a new \(behind ? "tab behind" : "window") from \(key) — \(url.host ?? "?") \(taken ? "on a tab of its own" : "loaded where it was asked")")
-      if !taken { w?.load(URLRequest(url: url)) }
+      if !taken { self?.storeOpened.removeValue(forKey: url.absoluteString); w?.load(URLRequest(url: url)) }   // no tab to take it
     }
   }
   /// Whether a link out of a page goes to the browser (2026-10-21): the board's rule (`peixLinkOut`, its Links setting).
@@ -49,8 +49,11 @@ extension AppDelegate {
   private func paneView(for key: String) -> (WKWebView, Bool) {
     if let w = paneViews[key] { paneOrder.removeAll { $0 == key }; paneOrder.append(key); return (w, false) }
     let config = WKWebViewConfiguration()   // the default store, persistent: GitHub's login survives a relaunch
-    if let page = AppDelegate.pageURL(of: key), let store = pageStores[key] ?? storeOpened.removeValue(forKey: page.absoluteString) {
-      config.websiteDataStore = store; pageStores[key] = store   // a plugin's page with its cookies, or a new window of its
+    // A logged-in page's (`ghk:`), never a plain one's: the store its cookies were set in, a new window of one's, or one
+    // of its own that holds nothing yet (after a relaunch: its cookies went with the app) — never the default store.
+    if AppDelegate.isLoggedKey(key), let page = AppDelegate.pageURL(of: key) {
+      let store = pageStores[key] ?? storeOpened.removeValue(forKey: page.absoluteString) ?? WKWebsiteDataStore.nonPersistent()
+      config.websiteDataStore = store; pageStores[key] = store
     }
     let w = WKWebView(frame: .zero, configuration: config)
     w.navigationDelegate = paneDelegate
@@ -89,8 +92,11 @@ extension AppDelegate {
     paneObs[key]?.invalidate(); paneObs[key] = nil
     paneFrameC[key] = nil; paneRects[key] = nil
   }
-  /// The page a pane key names, past its `gh:`, `gh2:`, `ide:`.
+  /// The page a pane key names, past its `gh:`, `gh2:`, `ghk:`, `ide:`.
   static func pageURL(of key: String) -> URL? { URL(string: String(key.drop(while: { $0 != ":" }).dropFirst())) }
+  /// A logged-in page's key (`ghk:<url>`, `ghk2:<url>`…): a plugin's, with a store of its own. A plain open of the same
+  /// page is a `gh:` key, so it never lands in that store, nor a logged-in page in a plain view.
+  static func isLoggedKey(_ key: String) -> Bool { key.range(of: #"^ghk\d*:"#, options: .regularExpression) != nil }
   /// A plugin's page opened logged in (2026-12-20, the page's `openPage`, `{type: 'pageCookies', seq, key, url, cookies}`):
   /// the cookies set in a store of the page's own, and only once that store says they are all set is the page told
   /// (`peixPageReady(seq, error)`), which then opens the tab — its view made then, in that store, and loaded; one already
@@ -102,7 +108,7 @@ extension AppDelegate {
     let answer: (String?) -> Void = { [weak self] error in
       self?.toBoard("window.peixPageReady && window.peixPageReady(\(seq), \(error.map { jsLit($0) } ?? "null"))", completionHandler: nil)
     }
-    guard key.range(of: #"^gh\d*:"#, options: .regularExpression) != nil, let page = AppDelegate.pageURL(of: key),
+    guard AppDelegate.isLoggedKey(key), let page = AppDelegate.pageURL(of: key),
           page.absoluteString == url, let host = page.host?.lowercased(), !host.isEmpty,
           page.scheme?.lowercased() == "https" || (page.scheme?.lowercased() == "http" && ["localhost", "127.0.0.1", "::1", "[::1]"].contains(host))
     else { logLine("pane: cookies refused — not a page's key, or not https"); return answer("not a page the app opens with cookies") }

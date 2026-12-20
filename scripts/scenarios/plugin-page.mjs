@@ -4,7 +4,9 @@
 // reload too —; the shell's refusal is the promise's; the page opened again is the same tab, its cookies sent again.
 // An address not https (nor http on this Mac's own names), a cookie that cannot be one, a chat not there: refused, the
 // reason never the value. The value is nowhere but the message to the shell: no storage, no server log.
-// The shell's half — the store, the load after — is scripts/shell-checks/page-cookies.mjs.
+// A logged-in page's tab key is `ghk:<url>`, a plain one's `gh:<url>`: the shell keeps a store per logged-in key, so a
+// plain open of the same page never lands in it, nor a logged-in one in a plain view. The shell's half — the store, the
+// load after — is scripts/shell-checks/page-cookies.mjs.
 export const meta = { server: true, fixture: 'auto' };
 
 const SECRET = 'acme-s3cret-value';
@@ -90,7 +92,7 @@ export default async function (ctx) {
   await ctx.openChat(chat.id);
   await ctx.evaluate(register);
   const page = 'https://admin.acme.dev/home';
-  const key = `gh:${page}`;
+  const key = `ghk:${page}`; // a logged-in page's key: never a plain tab's, nor the other way
   const posts = type => ctx.evaluate(`window.__posts.filter(m => m.type === ${JSON.stringify(type)})`);
   const tabsOn = () => ctx.evaluate(`[...document.querySelectorAll('.ptab')].map(tab => tab.dataset.tab)`);
   const paneKeysPosted = () => posts('pane').then(all => all.flatMap(post => post.keys));
@@ -180,6 +182,12 @@ export default async function (ctx) {
   });
 
   ctx.assert.equal((await tabsOn()).filter(tab => tab === key).length, 1, 'one tab still');
+
+  // the same page opened plain, as a link would: a tab of its own, never the logged-in one (its view, its store)
+  ctx.assert.deepEqual(await open(page, {}), { shown: 'tab' });
+  out.plain = await ctx.evaluate(`window.peix.state().halves`);
+  ctx.assert.ok(out.plain.includes(`gh:${page}`), `a plain key in front: ${out.plain}`);
+  ctx.assert.deepEqual((await tabsOn()).filter(tab => tab.endsWith(page)).sort(), [`gh:${page}`, key].sort(), 'both');
 
   // the value: nowhere but the message to the shell
   const stored = await ctx.evaluate(`JSON.stringify([{ ...localStorage }, { ...sessionStorage }, location.href])`);
