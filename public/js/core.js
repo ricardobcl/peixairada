@@ -343,6 +343,7 @@ const prefs = {
   loopNo: [], // the chats whose offer to become a loop you let go, the newest last (2026-12-14)
   autoTile: false,
   edgeDrops: true, // a tab held at a pane's edge splits it there (2026-12-14; Settings › Terminal)
+  railOff: [], // the plugins' places kept off the rail, by id, `x:<plugin>:<id>` (2026-12-20; Settings › Plugins)
   mornings: 9,
   usageView: {}, // a usage graph's view per window kind (2026-12-02): { span: 'far' | 'whole', fit: true | false }
 };
@@ -362,6 +363,7 @@ const prefsGone = Object.keys(prefs).filter(key => !PREF_KEYS.has(key));
 for (const key of prefsGone) delete prefs[key];
 if (!Array.isArray(prefs.lanesShut)) prefs.lanesShut = ['done', 'idle', 'snoozed'];
 if (!Array.isArray(prefs.cardPartsOff)) prefs.cardPartsOff = [];
+if (!Array.isArray(prefs.railOff)) prefs.railOff = [];
 if (typeof prefs.listFilter !== 'string') prefs.listFilter = null; // a key is held against FILTERS when read (listFilter, 2026-12-12)
 
 // The drawers on the GPU by default (2026-12-13): on once on a board saved before; what is picked after stays

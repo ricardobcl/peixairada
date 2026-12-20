@@ -1049,6 +1049,16 @@ function plugNewsRow(entry) {
   return `<div class="srow set"><span class="sl"><b>${news.count} new commit${news.count === 1 ? '' : 's'}</b><small${news.why ? ' class="serr"' : ''}>${news.why ? esc(news.why) : news.signed?.ok ? `signed by ${esc(news.signed.by)}` : 'its repo asks for no signature'}</small><ul class="xnews">${list}</ul></span><span class="xacts">${news.why ? '' : plugBtn('update', 'Update…')}</span></div>`;
 }
 
+/** A plugin's places, each with its switch for the rail (prefs.railOff, 2026-12-20): twelve plugins' buttons crowd it.
+ *  One kept off is still in the launcher and opened by a plugin, and on the rail while it is open or asks you. */
+const plugPlaceRows = plugin =>
+  PLACES.filter(spec => spec.id.startsWith(`x:${plugin.name}:`))
+    .map(
+      spec =>
+        `<div class="srow set xplace" data-kw="rail place ${esc(plugin.name)} ${esc(spec.title)}"><label class="sl" for="plugRail-${esc(spec.id)}"><b>${railIcon(spec.rail.icon)}${esc(spec.title)} on the rail</b><small>Off, it is still in ⌥⌘L, and on the rail while it is open or asks you</small></label><input type="checkbox" class="sw" role="switch" id="plugRail-${esc(spec.id)}" data-xact="rail" data-xplace="${esc(spec.id)}"${prefs.railOff.includes(spec.id) ? '' : ' checked'}></div>`,
+    )
+    .join('');
+
 /** An entry of the list: its source and switch, its plugins, its news, its watch, the commit before, Remove. */
 function plugEntry(entry, stale) {
   const at = entry.commit ? ` <code>${esc(entry.commit.slice(0, 7))}</code>` : '';
@@ -1056,7 +1066,7 @@ function plugEntry(entry, stale) {
 
   return `<section class="sgrp xent" data-id="${esc(entry.id)}" data-kw="plugins plugin ${esc(entry.source)} ${esc(entry.plugins.map(plugin => plugin.name || '').join(' '))}"><h6 class="sgh">${esc(entry.source)}${at}</h6><div class="slist">
     <div class="srow set"><label class="sl" for="plugOn-${esc(entry.id)}"><b>${entry.kind === 'github' ? 'From GitHub' : 'A folder of yours'}</b><small>${off || (entry.kind === 'github' ? `Cloned in ${esc(entry.dir)}` : 'Used where it is')}</small></label><input type="checkbox" class="sw" role="switch" id="plugOn-${esc(entry.id)}" data-xact="on"${entry.off ? '' : ' checked'}></div>
-    ${entry.off ? '' : entry.plugins.map(plugin => plugRow(plugin, stale)).join('')}
+    ${entry.off ? '' : entry.plugins.map(plugin => plugRow(plugin, stale) + plugPlaceRows(plugin)).join('')}
     ${plugNewsRow(entry)}
     ${entry.kind === 'folder' ? `<div class="srow set"><label class="sl" for="plugWatch-${esc(entry.id)}"><b>Watch it while you build it</b><small>A file saved there starts it again and reloads the board</small></label><input type="checkbox" class="sw" role="switch" id="plugWatch-${esc(entry.id)}" data-xact="watch"${entry.watch ? ' checked' : ''}></div>` : ''}
     <div class="srow set"><span class="sl"><b>${entry.prev ? 'The commit before, or none of it' : 'None of it'}</b><small>${entry.prev ? `Back to <code>${esc(entry.prev.slice(0, 7))}</code>, through the Mac’s dialog; or off the list${entry.kind === 'github' ? ', its clone deleted' : ''}` : `Off the list${entry.kind === 'github' ? ', its clone deleted' : ', the folder left as it is'}`}</small></span><span class="xacts">${entry.prev ? plugBtn('back', 'Back…') : ''}${plugBtn('remove', 'Remove', ' data-warn="1"')}</span></div>
@@ -1215,6 +1225,16 @@ $('#plugSet').addEventListener('change', event => {
 
   if (box.dataset.xact === 'on') plugCall('set', { id, on: box.checked }, box);
   else if (box.dataset.xact === 'watch') plugCall('set', { id, watch: box.checked }, box);
+  else if (box.dataset.xact === 'rail') {
+    const place = box.dataset.xplace;
+
+    prefs.railOff = box.checked
+      ? prefs.railOff.filter(kept => kept !== place)
+      : [...new Set([...prefs.railOff, place])];
+
+    savePrefs();
+    drawSides();
+  }
 });
 
 /** A watched folder's file saved: the board again, with it. */

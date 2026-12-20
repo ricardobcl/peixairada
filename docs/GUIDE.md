@@ -437,7 +437,8 @@ the board looks along with its own update check, or when you press **Look for up
 Mac's dialog again, and **Back…** returns to the commit before. A repo that names its keys in `.github/allowed_signers`
 gives only a commit one of them signed. A folder can be **watched while you build it**: each file you save starts it
 again and reloads the board. A plugin whose server part crashes is off until you press **Start again**; the board goes
-on without it.
+on without it. Each place a plugin puts on the rail has a switch too, **on the rail**: off, it is still in ⌥⌘L, and its
+button comes back while it is open or while it asks you something.
 
 The list is the setup file's `plugins`, and each one's settings are its `x.<name>` there. Writing a plugin:
 [PLUGINS.md](PLUGINS.md).

@@ -49,6 +49,19 @@
 .pop #plugSet .xask {
   color: var(--working-ink);
 }
+/* a plugin's place and its switch for the rail (2026-12-20): its glyph before its name, as the rail draws it */
+.pop #plugSet .xplace .sl b {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 500;
+}
+.pop #plugSet .xplace .sl b svg {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  color: var(--muted);
+}
 /* a plugin's place (2026-12-19, plugins.js): its box in the list's place (#xlist, as PRs' #prsl), or in both columns
      (#xmain, a sheet as Skills' page); the plugin draws what is in it */
 #xlist,

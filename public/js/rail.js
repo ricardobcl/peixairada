@@ -179,14 +179,18 @@ function drawRail() {
   railLink();
 
   // a place there only now and then (PRs: while a chat holds an open PR of yours, or while it is where you are), and
-  // its mark: Loops' dot when a run waits on you or a loop asks, a plugin's count
+  // its mark: Loops' dot when a run waits on you or a loop asks, a plugin's count. A plugin's place kept off the rail
+  // (Settings › Plugins, prefs.railOff) is on it while it is open, and while it asks you: its red count is a question,
+  // and a question is never hidden
   for (const spec of PLACES) {
     const el = /** @type {HTMLElement} */ (document.querySelector(`#rail [data-place="${CSS.escape(spec.id)}"]`));
 
     if (!el) continue;
-    el.hidden = !!spec.shown && !spec.on() && !spec.shown();
+    const mark = spec.mark ? spec.mark() : null;
+    const off = prefs.railOff.includes(spec.id) && !mark?.asks;
+
+    el.hidden = !spec.on() && (off || (!!spec.shown && !spec.shown()));
     if (!spec.mark) continue;
-    const mark = spec.mark();
     const dot = /** @type {HTMLElement} */ (el.querySelector('.rdot'));
     const said = mark?.n ? String(mark.n > 99 ? '99+' : mark.n) : '';
 
