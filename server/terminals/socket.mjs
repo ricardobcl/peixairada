@@ -43,26 +43,32 @@ function claudeWaits(term) {
   return true;
 }
 
-async function typeInto(term, ws, { d: text, send, n: serial }) {
-  const say = why => ws.readyState === 1 && ws.send(JSON.stringify({ t: 'typed', n: serial, why }));
-
-  if (claudeWaits(term)) return say(ASKS);
+/** Text, already made typable, typed into a drawer, then ⏎ when `send`: never while its claude asks, into a zsh only
+ *  onto a line of its own. Null once typed, else why not. The page's `type` and a plugin's startChat (plugins.mjs). */
+export async function typeTerm(term, text, send) {
+  if (claudeWaits(term)) return ASKS;
 
   // a zsh's line (2026-12-20): a command typed after one unrun, or into what runs there, would join it
   if (term.shell) {
     const busy = await requestLine(term);
 
-    if (busy) return say(busy);
+    if (busy) return busy;
   }
 
   holderSend(term, { t: 'in', d: text });
   setLastTouchAt(Date.now());
-  if (!send) return say(null);
+  if (!send) return null;
   await new Promise(resolve => setTimeout(resolve, TYPE_GAP_MS));
-  if (term.exited !== null) return say('its claude has ended — typed, not sent');
-  if (claudeWaits(term)) return say(`${ASKS} — typed, not sent`);
+  if (term.exited !== null) return 'its claude has ended — typed, not sent';
+  if (claudeWaits(term)) return `${ASKS} — typed, not sent`;
   holderSend(term, { t: 'in', d: '\r' });
-  say(null);
+  return null;
+}
+
+async function typeInto(term, ws, { d: text, send, n: serial }) {
+  const why = await typeTerm(term, text, send);
+
+  if (ws.readyState === 1) ws.send(JSON.stringify({ t: 'typed', n: serial, why }));
 }
 
 export function attachTermSocket(req, socket, head) {

@@ -15,11 +15,11 @@
 // Plugins), said there and in the log, and the board goes on without it.
 import { fork } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { readdirSync, readFileSync, rmSync, statSync, watch } from 'node:fs';
+import { readdirSync, readFileSync, realpathSync, rmSync, statSync, watch } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { createInterface } from 'node:readline';
 import { readPage } from '../lib/page.mjs';
-import { ROOT, STATE_FILE } from './env.mjs';
+import { inClaudeDir, ROOT, STATE_FILE } from './env.mjs';
 import { findBin } from './bins.mjs';
 import { booted as boardBooted, json, jsonBody } from './http.mjs';
 import { summary } from './sessions.mjs';
@@ -30,6 +30,10 @@ import { loginEnv } from './shell-env.mjs';
 import { broadcast, overhear, schedulePush } from './sse.mjs';
 import { mutedChats, notificationsOn, sessions, snoozed } from './state.mjs';
 import { launchersFor } from './terminals/launchers.mjs';
+import { typeTerm } from './terminals/socket.mjs';
+import { spawnTerm } from './terminals/spawn.mjs';
+import { terms } from './terminals/terms.mjs';
+import { forClaude } from './terminals/typable.mjs';
 
 export const PLUGIN_API = 5; // what a plugin's `api` must say: a change to the context or the page's hooks moves it
 export const PLUGIN_NAME = /^[a-z][a-z0-9-]{0,31}$/;
@@ -218,6 +222,7 @@ const plainPlugin = (dir, entry) => ({
   briefs: new Map(), // …a chat → what it was last told of it, as JSON
   owed: new Map(), // …and what it is owed: a chat → its brief, null for gone
   chatsTimer: null,
+  press: 0, // when a button of one of its alerts was last pressed, 0 once a chat was started on it (startChat)
 });
 
 /** The plugins the setup names, as they should run: each on entry's folders, by folder and commit. */
@@ -599,7 +604,93 @@ const CALLS = {
 
     return [...plugin.briefs.values()].map(text => JSON.parse(text));
   },
+  startChat: (plugin, arg) => startChat(plugin, arg),
 };
+
+// ---- a chat started by a server part (2026-12-20, API 5: ctx.startChat) ---------------------------------------------
+// For an alert's button pressed with no page to start the chat: plain claude in a folder, its words typed once it is up
+// and waiting on nothing — never sent, as the page's new-chat flow types them. A server part runs as you already (no
+// sandbox), so this hands it nothing the Mac would not; what it borrows is the board's drawer — words in a prompt you
+// read as the board's, a ⏎ away — and a claude a call. So it is bounded: only in answer to a press of one of its own
+// alerts, within PRESS_MS, one chat a press (a second call is refused, as the page's one press makes one chat); in a
+// folder that is there, under one of the setup's roots and not in CLAUDE_DIR (no clone, no launcher, no agent, no first
+// prompt); the words typable text (typable.mjs), START_TEXT_MAX at most, typed through the drawer's own guard
+// (typeTerm: never while it asks). Its claude given START_UP_MS to come up, inside a call's ROUTE_MS; then the chat
+// stands with nothing typed, and the answer says so.
+const PRESS_MS = 60_000;
+const START_TEXT_MAX = 4000;
+const START_UP_MS = 60_000;
+
+/** Whether `dir` is a folder under one of the setup's roots, as the disk has it (links followed). */
+function underRoot(dir) {
+  let real;
+
+  try {
+    real = realpathSync(dir);
+    if (!statSync(real).isDirectory()) return false;
+  } catch {
+    return false; // not there: no folder of the setup's
+  }
+
+  return (boardConfig().roots || []).some(root => {
+    try {
+      const top = realpathSync(root.dir);
+
+      return real === top || real.startsWith(`${top}/`);
+    } catch {
+      return false; // a root not on this Mac holds nothing
+    }
+  });
+}
+
+async function startChat(plugin, arg) {
+  const cwd = typeof arg?.cwd === 'string' ? resolve(expandHome(arg.cwd)) : '';
+  const text = typeof arg?.text === 'string' ? arg.text : '';
+
+  if (!plugin.press || Date.now() - plugin.press > PRESS_MS) {
+    throw new Error('startChat: only in answer to a press of one of its alerts, once a press');
+  }
+
+  if (!cwd || !underRoot(cwd) || inClaudeDir(cwd)) {
+    throw new Error(`startChat: ${cwd ? tildePath(cwd) : 'no folder'} is no folder under the setup's roots`);
+  }
+
+  if (text.length > START_TEXT_MAX) {
+    throw new Error(`startChat: ${text.length} characters to type, ${START_TEXT_MAX} at most`);
+  }
+
+  plugin.press = 0; // one press, one chat
+  const started = await spawnTerm({ cwd });
+
+  if (started.code !== 201 || !('terminal' in started)) {
+    throw new Error(`startChat: ${started.error || 'its claude did not start'}`);
+  }
+
+  const id = started.terminal.id;
+  const words = forClaude(text);
+  const until = Date.now() + START_UP_MS;
+  let term = terms.get(id);
+
+  while (Date.now() < until && !(term?.sessionId && sessions.get(term.sessionId)?.alive)) {
+    if (term?.exited != null) break;
+    await new Promise(resolveWait => setTimeout(resolveWait, 300));
+    term = terms.get(id);
+  }
+
+  const sessionId = term?.sessionId || null;
+
+  console.log(`[peixairada] plugin ${plugin.name}: a chat started in ${tildePath(cwd)} on a press of its alert`);
+  if (!sessionId) return { terminal: id, sessionId, typed: false, why: 'its claude did not come up in time' };
+  if (!words.trim()) return { terminal: id, sessionId, typed: false, why: null };
+
+  for (;;) {
+    await new Promise(resolveWait => setTimeout(resolveWait, 400)); // its prompt drawn before the words come
+    const why = term.exited === null ? await typeTerm(term, words, false) : 'its claude has ended';
+
+    if (!why) return { terminal: id, sessionId, typed: true, why: null };
+    if (Date.now() >= until) return { terminal: id, sessionId, typed: false, why };
+  }
+}
 
 // ---- the chats, for a server part (2026-12-20, API 4: ctx.chats, ctx.onChats) ----------------------------------------
 // What the page's handle gives of a chat, less every word of its transcript: where it is, what it is called, how it
@@ -795,6 +886,7 @@ export function alertPressed(name, id, action, chat) {
   const plugin = plugins.find(candidate => candidate.ok && candidate.name === name);
 
   if (!plugin?.child) return false;
+  plugin.press = Date.now(); // what lets its server part start one chat (startChat)
   tell(plugin, { t: 'pressed', id: String(id), action: String(action), chat: typeof chat === 'string' ? chat : null });
   return true;
 }
