@@ -184,6 +184,7 @@ export interface PluginHooks {
   bar?(): {
     text: string;
     tip?: string;
+    /** amber or green; a `warn` gives way last on a narrow bar, after the board's own parts */
     tone?: 'warn' | 'ok';
     /** pressed: the segment's rect, and where `handle.menu` puts a menu above it */
     fn?(where: { at: [number, number, true]; rect: { left: number; top: number; width: number; height: number } }): unknown;

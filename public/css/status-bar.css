@@ -891,9 +891,10 @@ main:is(.space, .skills, .loops) ~ #sbar #sbPeople {
 /* a full bar gives way (fitBar, 2026-12-14): each step on top of the ones before — the lane down to nothing; words to
      their glyphs and the faces to GitHub's mark (--sbfold); the meters' figures, Claude's memory with them; the meters'
      tags; the faces. Nothing here has a transition: fitBar takes the steps back for a read */
-#sbar[data-fit~='plugins'] .xseg {
+#sbar[data-fit~='plugins'] .xseg:not(.warn),
+#sbar[data-fit~='warns'] .xseg.warn {
   display: none;
-} /* a plugin's segments go first (2026-12-19) */
+} /* a plugin's segments go first (2026-12-19), but for those that warn, which go last (2026-12-20) */
 #sbar[data-fit~='lane'] #sbSwim {
   min-width: 0;
 }

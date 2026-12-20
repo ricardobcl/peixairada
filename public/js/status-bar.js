@@ -887,7 +887,9 @@ function barSlots() {
 // writes the fewest steps whose room covers what is over. A step only hides or narrows: none of what it touches has a
 // transition, so taking it back for a read starts nothing. Again when the bar's markup, the faces or the place change,
 // and on a resize.
-const BAR_FIT = ['plugins', 'lane', 'words', 'figures', 'tags', 'faces']; // a plugin's segments first (2026-12-19), when there are any
+// A plugin's segments go first (2026-12-19), when there are any — but for those that warn (`tone: 'warn'`, 2026-12-20),
+// which go last, after the board's own meters and faces: an environment down is worth more than a figure.
+const BAR_FIT = ['plugins', 'lane', 'words', 'figures', 'tags', 'faces', 'warns'];
 
 function fitBar(force = false) {
   const sbar = $('#sbar');
@@ -923,7 +925,8 @@ function fitBar(force = false) {
   const over = width(left) + faces + laneLeast + width(right) - (sbar.clientWidth - px(sbar, 'paddingLeft') * 2);
 
   const saves = {
-    plugins: room('#sbRight .xseg', gap),
+    plugins: room('#sbRight .xseg:not(.warn)', gap),
+    warns: room('#sbRight .xseg.warn', gap),
     lane: laneLeast,
     words: room('#sbLeft .wd, #sbRight .wd', gap) + faces - mark,
     figures: room('#sbRight .m:not(.cm) > b', gap) + room('#sbRight .m.cm', el => px(el, 'marginLeft')),
@@ -936,7 +939,7 @@ function fitBar(force = false) {
 
   for (const step of BAR_FIT) {
     if (short <= 0.5) break;
-    if (step === 'plugins' && !saves.plugins) continue; // none on the bar
+    if ((step === 'plugins' || step === 'warns') && !saves[step]) continue; // none on the bar
     steps.push(step);
     short -= saves[step];
   }
