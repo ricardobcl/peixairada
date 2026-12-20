@@ -48,7 +48,7 @@ writeFileSync(
   join(dir, 'page.js'),
   `(() => {
   const deploy = window.peix.ext.register('deploy', {
-    under: chat => (chat.title === 'A chat' ? { text: '▸ on acme-dev', tip: 'where its branch runs' } : null),
+    under: chat => (chat.title === 'A chat' ? { text: '▸ on acme-dev', tip: 'where its branch runs', key: 'dev' } : null),
     props: () => ({
       title: 'Deploy',
       items: [
@@ -75,6 +75,12 @@ export default async function (ctx) {
   // under the card's title
   out.under = await ctx.waitFor(`document.querySelector('#slist > .card .xund')?.textContent`, { what: 'its line' });
   ctx.assert.equal(out.under, '▸ on acme-dev');
+
+  out.underNamed = await ctx.evaluate(
+    `(line => [line.dataset.plugin, line.dataset.key])(document.querySelector('#slist > .card .xund'))`,
+  );
+
+  ctx.assert.deepEqual(out.underNamed, ['deploy', 'dev'], 'its plugin and key, for its CSS');
 
   // the status bar: its words, in its tone, and its press
   out.bar = await ctx.evaluate(

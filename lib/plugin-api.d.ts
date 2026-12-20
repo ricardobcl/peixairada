@@ -179,8 +179,8 @@ export interface PluginHooks {
   settings?(box: HTMLElement, handle: { name: string; api: PluginHandle['api']; esc(text: string): string }): void | string | Promise<void | string>;
   places?: PluginPlace[];
   tabs?: PluginTabKind[];
-  /** a line under a card's title */
-  under?(chat: PageChat): string | { text: string; tip?: string; href?: string } | null;
+  /** a line under a card's title: a `.xund` with `data-plugin`, and `data-key` from `key` (named as a tab kind is) */
+  under?(chat: PageChat): string | { text: string; tip?: string; href?: string; key?: string } | null;
   /** a section of the open chat's properties */
   props?(chat: PageChat): { title?: string; items: { t: string; sub?: string; tip?: string; href?: string; fn?(): unknown }[] } | null;
   /** segments on the status bar: never red */

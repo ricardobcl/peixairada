@@ -120,7 +120,7 @@ in the console, and the rest is drawn.
 | `rows(chat, where)` | rows in a chat's menus: `card` (its right-click), `launcher` (⌥⌘L's actions for the open chat), `head` (the chat header's ···) — `[{t, sub, off, warn, icon, fn({at})}]` or `{hr: true}` |
 | `links` | `[{re, href(match), title(match)}]`: links in the transcript, http(s) or a scheme of its own, never over the board's own |
 | `schemes` | `[{scheme, open(url, {chat})}]`: links it claims (below) |
-| `under(chat)` | a line under a card's title: words, or `{text, tip, href}`, `href` a link it opens. Part of the card's markup: nothing that ticks |
+| `under(chat)` | a line under a card's title: words, or `{text, tip, href, key}`, `href` a link it opens. Part of the card's markup: nothing that ticks. A `.xund` with `data-plugin="<name>"`, and `data-key="<key>"` when it gives a `key` (named as a tab kind is), for your CSS to style |
 | `props(chat)` | a section of the open chat's properties: `{title, items: [{t, sub, tip, href, fn}]}` |
 | `bar()` | segments on the status bar's right: `[{text, tip, tone, key, keep, fn}]`, `tone` `warn` (amber) or `ok`. Never red: red is a chat asking. They give way first when the bar is narrow, but for a `warn`'s and a `keep: true`'s, which go last, after the board's own; `keep` has no colour of its own. Each is a `.xseg` with `data-plugin="<name>"`, and `data-key="<key>"` when it gives a `key` (named as a tab kind is), for your CSS to style. A press is `fn({at, rect})`: the segment's `rect`, and `at` for `handle.menu(rows, at)`, a menu above it |
 | `places` | places on the rail (below) |
