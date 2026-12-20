@@ -35,8 +35,19 @@ export function schedulePush(session) {
   }, 80);
 }
 
+/** Who else hears what the pages are told, on this side (2026-12-20): the plugins' chats (server/plugins.mjs). */
+export const overhear = new Set();
+
 export function broadcast(event, data) {
   const payload = `event: ${event}\ndata: ${JSON.stringify(data)}\n\n`;
 
   for (const res of sseClients) res.write(payload);
+
+  for (const fn of overhear) {
+    try {
+      fn(event, data);
+    } catch (error) {
+      console.error(`[peixairada] what heard ${event} threw:`, error); // the pages were told; this one's alone
+    }
+  }
 }

@@ -33,6 +33,29 @@ export interface PluginChatRef {
   cwd: string | null;
 }
 
+/** A chat as a server part is told it: nothing of its transcript but its title. */
+export interface ChatBrief {
+  id: string;
+  cwd: string | null;
+  project: string | null;
+  branch: string | null;
+  title: string;
+  status: string;
+  /** a question of Claude's waits on you */
+  asking: boolean;
+  alive: boolean;
+  done: boolean;
+  muted: boolean;
+  snoozed: boolean;
+  lastActivity: string | null;
+  /** its PRs' URLs */
+  prs: string[];
+  /** its Jira tickets' keys */
+  tickets: string[];
+  /** what this plugin's `summarize` said of it */
+  x: unknown;
+}
+
 export interface PluginContext {
   readonly name: string;
   /** its folder */
@@ -54,6 +77,10 @@ export interface PluginContext {
   launchers(cwd: string): Promise<{ name: string; desc?: string }[]>;
   /** a chat as the page sees it */
   chat(id: string): Promise<Record<string, any> | null>;
+  /** every chat on the board, briefly */
+  chats(): Promise<ChatBrief[]>;
+  /** every chat, and again each time one changes or goes (their ids), no page open */
+  onChats(fn: (chats: ChatBrief[], news: { changed: string[]; gone: string[] }) => unknown): void;
   /** its JSON calls, /api/x/<name>/…: `{status?, body}`, or nothing for one not its own */
   route(fn: (request: PluginRequest) => { status?: number; body?: any } | null | undefined | Promise<{ status?: number; body?: any } | null | undefined>): void;
   /** every word of yours and Claude's: `bag` its own per chat, begun again when the chat is read again */

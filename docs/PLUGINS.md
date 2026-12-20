@@ -48,6 +48,7 @@ nobody heard, a start slower than 10 s or a thread held 15 s ends that process a
 | `findBin(name)` | where a command is, as the board finds its own (the app's server has a bare `PATH`) |
 | `launchers(cwd)` | a folder's Taskfile tasks that launch claude |
 | `chat(id)` | a chat as the page sees it |
+| `chats()`, `onChats(fn)` | every chat, briefly (below); `fn(chats, {changed, gone})` with all of them, again on each change, no page open |
 | `route(fn)` | its JSON calls, `/api/x/<name>/…`: `fn({method, path, query, body})` → `{status?, body}`, nothing for none of its own; 30 s to answer |
 | `onText(fn)`, `summarize(fn)` | every word of yours and Claude's, `fn(bag, text, {ts, by})`, `bag` its own per chat; what a chat's summary carries as `x.<name>`, small and plain |
 | `every(ms, fn)` | `fn` every `ms`, a second at least |
@@ -57,6 +58,11 @@ nobody heard, a start slower than 10 s or a thread held 15 s ends that process a
 | `readState()`, `writeState(value)` | its own file in the board's state folder |
 | `dataDir` | a folder of its own there, for a cache, a database, a clone: made the first time it is read, 0700, yours alone |
 | `log(...)` | the board's log, under its name |
+
+A chat, briefly, is `{id, cwd, project, branch, title, status, asking, alive, done, muted, snoozed, lastActivity, prs,
+tickets, x}` — `prs` their URLs, `tickets` their keys, `x` what its own `summarize` said of it — and nothing of the
+transcript but its title. Followed, a change is told within half a second; the first call comes once the board has
+read every chat.
 
 What it asks of the board is a promise; a route returns plain JSON. It is **no sandbox**: the process runs as you, and
 may run anything. It ends when the plugin is turned off, removed or updated, and when the board stops; a process it

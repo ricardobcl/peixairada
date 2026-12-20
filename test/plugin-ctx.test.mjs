@@ -1,15 +1,20 @@
 // What a plugin's server part is handed beyond its words and routes (API 4, lib/pluginhost.mjs): a folder of its own in
-// the board's state folder, made the first time it is read, this user's alone.
+// the board's state folder, made the first time it is read, this user's alone; the chats, briefly — nothing of a
+// transcript but its title —, asked for and followed, a change told without a page open.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdirSync, readFileSync, realpathSync, statSync, writeFileSync } from 'node:fs';
+import { appendFileSync, mkdirSync, readFileSync, realpathSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { startTestServer, tmpDir } from '../lib/testserver.mjs';
+import { makeFixture } from '../scripts/fixture.mjs';
+import { startTestServer, tmpDir, waitFor } from '../lib/testserver.mjs';
 
 const SERVER = `import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 export function start(ctx) {
-  ctx.route(({ path }) => {
+  const heard = [];
+  ctx.onChats((chats, { changed, gone }) => heard.push({ chats, changed, gone }));
+  ctx.route(async ({ path }) => {
+    if (path === '/chats') return { body: { heard, listed: await ctx.chats() } };
     if (path !== '/keep') return null;
     const file = join(ctx.dataDir, 'kept.txt');
     writeFileSync(file, 'acme');
@@ -18,7 +23,7 @@ export function start(ctx) {
 }
 `;
 
-test('plugins: a folder of its own for its server part, made on first use', { timeout: 30_000 }, async () => {
+function acmePlugin() {
   const plugs = realpathSync(tmpDir('peix-plugs-'));
   const folder = join(plugs, 'acme-data');
 
@@ -29,6 +34,11 @@ test('plugins: a folder of its own for its server part, made on first use', { ti
   const dir = realpathSync(tmpDir('peix-'));
 
   writeFileSync(join(dir, 'config.json'), JSON.stringify({ plugins: [plugs] }));
+  return dir;
+}
+
+test('plugins: a folder of its own for its server part, made on first use', { timeout: 30_000 }, async () => {
+  const dir = acmePlugin();
   const srv = await startTestServer({ dir });
 
   try {
@@ -42,6 +52,65 @@ test('plugins: a folder of its own for its server part, made on first use', { ti
     assert.equal(readFileSync(body.file, 'utf8'), 'acme');
     assert.equal(statSync(data).mode & 0o777, 0o700, 'its own alone');
     assert.equal(statSync(join(dir, 'plugin-data')).mode & 0o777, 0o700, 'and the folder it is in');
+  } finally {
+    await srv.stop();
+  }
+});
+
+test('plugins: the chats for its server part, briefly, asked for and followed', { timeout: 30_000 }, async () => {
+  const dir = acmePlugin();
+  const claudeDir = tmpDir('peix-plugfix-');
+  const cwd = realpathSync(tmpDir('peix-plugcwd-'));
+
+  const {
+    chats: [chat],
+  } = makeFixture(claudeDir, [{ cwd, prompt: 'deploy acme-api', reply: 'ACME-REPLY-WORDS', branch: 'main' }]);
+
+  const srv = await startTestServer({ dir, claudeDir });
+
+  try {
+    const seen = async () => (await srv.api('api/x/acme-data/chats')).body;
+    const first = await waitFor(async () => (await seen()).heard[0], { what: 'the chats, followed' });
+
+    assert.deepEqual(first.changed, [chat.id]);
+    const [brief] = first.chats;
+
+    assert.deepEqual(Object.keys(brief).sort(), [
+      'alive',
+      'asking',
+      'branch',
+      'cwd',
+      'done',
+      'id',
+      'lastActivity',
+      'muted',
+      'project',
+      'prs',
+      'snoozed',
+      'status',
+      'tickets',
+      'title',
+      'x',
+    ]);
+
+    assert.equal(brief.cwd, cwd);
+    assert.equal(brief.branch, 'main');
+    assert.ok(!JSON.stringify(first).includes('ACME-REPLY-WORDS'), 'nothing of the transcript but its title');
+    assert.deepEqual((await seen()).listed, first.chats, 'asked for, the same');
+
+    // a chat changed: told, with none of the board's pages open
+    appendFileSync(
+      chat.file,
+      `${JSON.stringify({ type: 'custom-title', customTitle: 'Acme deploys', sessionId: chat.id })}\n`,
+    );
+
+    const later = await waitFor(
+      async () => (await seen()).heard.find(told => told.chats[0]?.title === 'Acme deploys'),
+      { what: 'the new title, followed' },
+    );
+
+    assert.deepEqual(later.changed, [chat.id]);
+    assert.deepEqual(later.gone, []);
   } finally {
     await srv.stop();
   }

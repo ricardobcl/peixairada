@@ -21,12 +21,12 @@ import { createInterface } from 'node:readline';
 import { readPage } from '../lib/page.mjs';
 import { ROOT, STATE_FILE } from './env.mjs';
 import { findBin } from './bins.mjs';
-import { json, jsonBody } from './http.mjs';
+import { booted as boardBooted, json, jsonBody } from './http.mjs';
 import { summary } from './sessions.mjs';
 import { privateDir } from './key.mjs';
 import { nativeNotify } from './notify.mjs';
 import { boardConfig, expandHome, setup, tildePath } from './setup.mjs';
-import { broadcast, schedulePush } from './sse.mjs';
+import { broadcast, overhear, schedulePush } from './sse.mjs';
 import { mutedChats, notificationsOn, sessions, snoozed } from './state.mjs';
 import { launchersFor } from './terminals/launchers.mjs';
 import { drawerEnv } from './terminals/terms.mjs';
@@ -214,6 +214,10 @@ const plainPlugin = (dir, entry) => ({
   missed: 0,
   why: null,
   socket: null, // where its server part may serve its own HTTP (server/plugin-socket.mjs)
+  follows: false, // whether it follows the chats (ctx.onChats)
+  briefs: new Map(), // …a chat → what it was last told of it, as JSON
+  owed: new Map(), // …and what it is owed: a chat → its brief, null for gone
+  chatsTimer: null,
 });
 
 /** The plugins the setup names, as they should run: each on entry's folders, by folder and commit. */
@@ -262,6 +266,11 @@ function stopPlugin(plugin, why = 'turned off') {
   plugin.child = null;
   plugin.texts = false;
   plugin.words = [];
+  plugin.follows = false;
+  plugin.briefs.clear();
+  plugin.owed.clear();
+  clearTimeout(plugin.chatsTimer);
+  plugin.chatsTimer = null;
   for (const ask of plugin.asks.values()) ask.settle({ error: why });
   const chats = [...plugin.said.keys()];
 
@@ -539,7 +548,95 @@ const CALLS = {
   findBin: (plugin, name) => (/^[\w.-]{1,64}$/.test(name) ? findBin(name, `the ${plugin.name} plugin wants it`) : null),
   launchers: (plugin, cwd) => launchersFor(cwd),
   chat: (plugin, id) => (sessions.has(id) ? summary(sessions.get(id)) : null),
+  chats: async plugin => {
+    await boardBooted.promise; // a plugin starts before the chats are read
+    return allBriefs(plugin);
+  },
+  follow: async plugin => {
+    await boardBooted.promise;
+    plugin.follows = true;
+    overhear.add(chatsHeard);
+    for (const brief of allBriefs(plugin)) plugin.briefs.set(brief.id, JSON.stringify(brief));
+    return [...plugin.briefs.values()].map(text => JSON.parse(text));
+  },
 };
+
+// ---- the chats, for a server part (2026-12-20, API 4: ctx.chats, ctx.onChats) ----------------------------------------
+// What the page's handle gives of a chat, less every word of its transcript: where it is, what it is called, how it
+// stands, its PRs and tickets, what this plugin's summary says of it. Followed, a change is told within CHATS_MS, a
+// chat gone too; only what changed.
+const CHATS_MS = 500;
+
+/** A chat as a server part is told it, from its summary: no prompt, no reply, nothing of the transcript but its title. */
+const briefOf = (plugin, said) => ({
+  id: said.id,
+  cwd: said.cwd || null,
+  project: said.project || null,
+  branch: said.gitBranch || null,
+  title: said.title || '',
+  status: said.status || 'unknown',
+  asking: !!said.ask || said.status === 'waiting',
+  alive: !!said.alive,
+  done: !!said.done,
+  muted: !!said.muted,
+  snoozed: !!said.snooze,
+  lastActivity: said.lastActivity || null,
+  prs: (said.prs || []).map(pr => pr.url).filter(url => typeof url === 'string'),
+  tickets: (said.tickets || []).map(ticket => ticket.key).filter(Boolean),
+  x: said.x?.[plugin.name] ?? null,
+});
+
+const shownChat = said => !said.removed;
+
+function allBriefs(plugin) {
+  return [...sessions.values()]
+    .map(session => summary(session))
+    .filter(shownChat)
+    .map(said => briefOf(plugin, said));
+}
+
+/** A chat's summary, as the pages are told it: owed to each plugin that follows, if what it is told changed. */
+function chatsHeard(event, said) {
+  if (event !== 'session' || !said?.id) return;
+
+  for (const plugin of plugins) {
+    if (!plugin.follows) continue;
+    const brief = shownChat(said) ? briefOf(plugin, said) : null;
+
+    if ((brief ? JSON.stringify(brief) : null) === (plugin.briefs.get(said.id) ?? null)) continue;
+    plugin.owed.set(said.id, brief);
+    chatsSoon(plugin);
+  }
+}
+
+/** Chats gone from the board, owed as gone: looked for on the beat. */
+function chatsGone(plugin) {
+  for (const id of plugin.briefs.keys()) {
+    if (!sessions.has(id) && !plugin.owed.has(id)) {
+      plugin.owed.set(id, null);
+      chatsSoon(plugin);
+    }
+  }
+}
+
+function chatsSoon(plugin) {
+  plugin.chatsTimer ||= setTimeout(() => {
+    plugin.chatsTimer = null;
+    if (!plugin.follows || !plugin.owed.size) return;
+    const put = [];
+    const gone = [];
+
+    for (const [id, brief] of plugin.owed) {
+      if (brief) {
+        plugin.briefs.set(id, JSON.stringify(brief));
+        put.push(brief);
+      } else if (plugin.briefs.delete(id)) gone.push(id);
+    }
+
+    plugin.owed.clear();
+    if (put.length || gone.length) tell(plugin, { t: 'chats', put, gone });
+  }, CHATS_MS);
+}
 
 function fromHost(plugin, message) {
   switch (message?.t) {
@@ -639,6 +736,7 @@ const beatSoon = () => {
 function beat() {
   for (const plugin of plugins) {
     if (!plugin.child || !plugin.ok) continue;
+    if (plugin.follows) chatsGone(plugin);
 
     if (plugin.missed >= PLUGIN_BEATS) {
       plugin.why = `it answered nothing for ${Math.round((PLUGIN_BEATS * BEAT_MS) / 1000)} s`;
