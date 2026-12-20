@@ -12,7 +12,7 @@ import { broadcast, schedulePush } from '../sse.mjs';
 import { boardConfig, tildePath } from '../setup.mjs';
 import { putBackOnBoard, removedMarks, removeHolds, removing, sessions } from '../state.mjs';
 import { AGENT_NAME, agentsFor } from '../agents/library.mjs';
-import { claudeTrusts, launchersFor, TASK_NAME, taskfileOf } from '../terminals/launchers.mjs';
+import { claudeTrusts, launchersFor, launcherWhy, taskfileOf } from '../terminals/launchers.mjs';
 import { killTerm, spawnOnce, spawnTerm } from '../terminals/spawn.mjs';
 import {
   endClaude,
@@ -166,11 +166,9 @@ export async function terminalRoutes(req, res, url, path) {
     const cwd = typeof body.cwd === 'string' ? body.cwd : null;
     const task = typeof body.task === 'string' && body.task ? body.task : null;
 
-    if (task && !(TASK_NAME.test(task) && (await launchersFor(cwd)).some(launcher => launcher.name === task))) {
-      return json(res, 400, {
-        error: `no launcher named ${task} in ${cwd || '(no folder)'} — its Taskfile has ${(await launchersFor(cwd)).map(launcher => launcher.name).join(', ') || 'none'}${cwd && !claudeTrusts(cwd) ? ' asked of it: Claude Code has not trusted the folder' : ''}`,
-      });
-    }
+    const notLaunched = task && (await launcherWhy(cwd, task));
+
+    if (notLaunched) return json(res, 400, { error: notLaunched });
 
     // a merge (2026-10-31): the handoff you read and started as the new chat's first prompt, under an id the board picks,
     // so the chats it came from are tied to it at once (addLink)

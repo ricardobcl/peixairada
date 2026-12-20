@@ -29,7 +29,7 @@ import { boardConfig, expandHome, setup, tildePath } from './setup.mjs';
 import { loginEnv } from './shell-env.mjs';
 import { broadcast, overhear, schedulePush } from './sse.mjs';
 import { mutedChats, notificationsOn, sessions, snoozed } from './state.mjs';
-import { launchersFor } from './terminals/launchers.mjs';
+import { launchersFor, launcherWhy } from './terminals/launchers.mjs';
 import { typeTerm } from './terminals/socket.mjs';
 import { spawnTerm } from './terminals/spawn.mjs';
 import { terms } from './terminals/terms.mjs';
@@ -608,15 +608,18 @@ const CALLS = {
 };
 
 // ---- a chat started by a server part (2026-12-20, API 5: ctx.startChat) ---------------------------------------------
-// For an alert's button pressed with no page to start the chat: plain claude in a folder, its words typed once it is up
-// and waiting on nothing — never sent, as the page's new-chat flow types them. A server part runs as you already (no
+// For an alert's button pressed with no page to start the chat: claude in a folder, its words typed once it is up and
+// waiting on nothing — never sent, as the page's new-chat flow types them. A server part runs as you already (no
 // sandbox), so this hands it nothing the Mac would not; what it borrows is the board's drawer — words in a prompt you
 // read as the board's, a ⏎ away — and a claude a call. So it is bounded: only in answer to a press of one of its own
 // alerts, within PRESS_MS, one chat a press (a second call is refused, as the page's one press makes one chat); in a
-// folder that is there, under one of the setup's roots and not in CLAUDE_DIR (no clone, no launcher, no agent, no first
-// prompt); the words typable text (typable.mjs), START_TEXT_MAX at most, typed through the drawer's own guard
-// (typeTerm: never while it asks). Its claude given START_UP_MS to come up, inside a call's ROUTE_MS; then the chat
-// stands with nothing typed, and the answer says so.
+// folder that is there, under one of the setup's roots and not in CLAUDE_DIR (no clone, no agent, no first prompt);
+// the words typable text (typable.mjs), START_TEXT_MAX at most, typed through the drawer's own guard (typeTerm: never
+// while it asks). Its claude given START_UP_MS to come up, inside a call's ROUTE_MS; then the chat stands with nothing
+// typed, and the answer says so.
+// `task` (API 6): through one of the folder's launchers, as the page's new chat starts one — what such a task sets up
+// (a cluster's credentials) is what the work wants — on the new-chat route's own terms (launcherWhy: a task its
+// Taskfile lists, which it lists only where Claude Code trusts the folder; no name task would read as an option).
 const PRESS_MS = 60_000;
 const START_TEXT_MAX = 4000;
 const START_UP_MS = 60_000;
@@ -643,13 +646,15 @@ function underRoot(dir) {
   });
 }
 
+const ONCE_A_PRESS = 'startChat: only in answer to a press of one of its alerts, once a press';
+
 async function startChat(plugin, arg) {
   const cwd = typeof arg?.cwd === 'string' ? resolve(expandHome(arg.cwd)) : '';
   const text = typeof arg?.text === 'string' ? arg.text : '';
+  const task = typeof arg?.task === 'string' && arg.task ? arg.task : null;
+  const press = plugin.press;
 
-  if (!plugin.press || Date.now() - plugin.press > PRESS_MS) {
-    throw new Error('startChat: only in answer to a press of one of its alerts, once a press');
-  }
+  if (!press || Date.now() - press > PRESS_MS) throw new Error(ONCE_A_PRESS);
 
   if (!cwd || !underRoot(cwd) || inClaudeDir(cwd)) {
     throw new Error(`startChat: ${cwd ? tildePath(cwd) : 'no folder'} is no folder under the setup's roots`);
@@ -659,8 +664,12 @@ async function startChat(plugin, arg) {
     throw new Error(`startChat: ${text.length} characters to type, ${START_TEXT_MAX} at most`);
   }
 
+  const notLaunched = task && (await launcherWhy(cwd, task));
+
+  if (notLaunched) throw new Error(`startChat: ${notLaunched}`);
+  if (plugin.press !== press) throw new Error(ONCE_A_PRESS); // another call took the press while the launchers were asked
   plugin.press = 0; // one press, one chat
-  const started = await spawnTerm({ cwd });
+  const started = await spawnTerm({ cwd, task });
 
   if (started.code !== 201 || !('terminal' in started)) {
     throw new Error(`startChat: ${started.error || 'its claude did not start'}`);
@@ -679,7 +688,10 @@ async function startChat(plugin, arg) {
 
   const sessionId = term?.sessionId || null;
 
-  console.log(`[peixairada] plugin ${plugin.name}: a chat started in ${tildePath(cwd)} on a press of its alert`);
+  console.log(
+    `[peixairada] plugin ${plugin.name}: a chat started in ${tildePath(cwd)}${task ? ` by task ${task}` : ''} on a press of its alert`,
+  );
+
   if (!sessionId) return { terminal: id, sessionId, typed: false, why: 'its claude did not come up in time' };
   if (!words.trim()) return { terminal: id, sessionId, typed: false, why: null };
 

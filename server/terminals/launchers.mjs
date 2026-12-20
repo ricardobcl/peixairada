@@ -161,3 +161,19 @@ export function launchersFor(cwd) {
   launcherCache.set(cwd, { mtime, asking });
   return asking;
 }
+
+/** Why `task` cannot start a chat in `cwd`, null when it can: a name task would not read as an option (TASK_NAME), one of
+ *  the launchers its Taskfile lists, which it lists only where Claude Code trusts the folder (launchersFor). A new
+ *  chat's (POST /api/terminals) and a plugin's (ctx.startChat). */
+export async function launcherWhy(cwd, task) {
+  if (typeof task !== 'string' || !TASK_NAME.test(task)) return `${JSON.stringify(task)} is no task's name`;
+  const launchers = await launchersFor(cwd);
+
+  if (launchers.some(launcher => launcher.name === task)) return null;
+
+  return `no launcher named ${task} in ${cwd || '(no folder)'} — ${
+    cwd && taskfileOf(cwd) && !claudeTrusts(cwd)
+      ? 'its Taskfile not asked: Claude Code has not trusted the folder'
+      : `its Taskfile has ${launchers.map(launcher => launcher.name).join(', ') || 'none'}`
+  }`;
+}

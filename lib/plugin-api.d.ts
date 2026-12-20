@@ -105,9 +105,10 @@ export interface PluginContext {
     open?: { place: string } | { tab: string; arg?: string | null };
   }): void;
   onAlert(fn: (press: { id: string; action: string; chat: string | null }) => unknown): void;
-  /** a new chat in `cwd`, a folder under the setup's roots, its `text` typed once its claude is up, never sent: only
-   *  within a minute of a press of one of its alerts, one chat a press */
-  startChat(options: { cwd: string; text?: string }): Promise<{
+  /** a new chat in `cwd`, a folder under the setup's roots, through `task` when it names one of `launchers(cwd)`, its
+   *  `text` typed once its claude is up, never sent: only within a minute of a press of one of its alerts, one chat a
+   *  press. A task the folder does not list (none where Claude Code has not trusted it) is a rejection saying so */
+  startChat(options: { cwd: string; text?: string; task?: string | null }): Promise<{
     terminal: string;
     sessionId: string | null;
     typed: boolean;
