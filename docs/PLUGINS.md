@@ -47,7 +47,7 @@ Code's own and `NODE_OPTIONS`; a shell that fails or takes over 5 s leaves it th
 | `ctx.` | |
 |---|---|
 | `name`, `dir`, `api` | its name, its folder, the API |
-| `config()` | its settings, the setup file's `x.<name>`: a copy |
+| `config()`, `onConfig(fn)` | its settings, the setup file's `x.<name>`: a copy, current — told as the setup changes, its file edited or the board saving it, no page open —; `fn(config)` with the new one each time a change touched it, not for one elsewhere in the setup (`roots()` is current too) |
 | `roots()`, `home(path)` | the setup's roots; a path with `~` as the home folder |
 | `findBin(name)` | where a command is, as the board finds its own (the app's server has a bare `PATH`) |
 | `launchers(cwd)` | a folder's Taskfile tasks that launch claude |

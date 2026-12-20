@@ -19,7 +19,7 @@ import { folderCache, isDir } from './folders.mjs';
 import { jiraReset } from './jira.mjs';
 import { cleanLunch, lunchSetupChanged } from './lunch.mjs';
 import { cleanLoops, cleanRules, DEFAULT_RULES } from './loops/model.mjs';
-import { cleanPluginEntry, PLUGIN_NAME, PLUGINS_MAX, pluginsHeard, savedEntry } from './plugins.mjs';
+import { cleanPluginEntry, PLUGIN_NAME, PLUGINS_MAX, pluginsHeard, pluginsSetup, savedEntry } from './plugins.mjs';
 import { broadcast } from './sse.mjs';
 import { pinned, projects, sessions } from './state.mjs';
 
@@ -29,6 +29,7 @@ export let setup = {};
 
 export function setSetup(value) {
   setup = value;
+  pluginsSetup(); // each server part's part of it, told at once
 } // for the modules that write it: an import is read-only
 
 // ---- the board's setup: CONFIG_FILE, the settings' Setup ------------------------------------------------------------
@@ -458,6 +459,7 @@ export function reloadConfig() {
   if ((setup.chat?.repo ?? null) !== chatWas) chatReset();
   if (JSON.stringify(setup.lunch ?? null) !== lunchWas) lunchSetupChanged(lunchWas);
   if (JSON.stringify(setup.plugins ?? null) !== pluginsWas) pluginsHeard(); // loaded at boot: the list says a restart is wanted
+  pluginsSetup(); // each server part's part of it, told at once: x.<name> and the roots
 }
 
 /** Every folder the board knows: its chats', its named projects' and its pinned ones. */

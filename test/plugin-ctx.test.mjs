@@ -1,6 +1,7 @@
 // What a plugin's server part is handed beyond its words and routes (API 4, lib/pluginhost.mjs): a folder of its own in
 // the board's state folder, made the first time it is read, this user's alone; the chats, briefly — nothing of a
-// transcript but its title —, asked for and followed, a change told without a page open.
+// transcript but its title —, asked for and followed, a change told without a page open; its part of the setup, told as
+// it changes (API 6, ctx.onConfig).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { appendFileSync, mkdirSync, readFileSync, realpathSync, statSync, writeFileSync } from 'node:fs';
@@ -212,3 +213,61 @@ test('plugins: ctx.tell sets a chat’s x.<name> at any time (API 5)', { timeout
     await srv.stop();
   }
 });
+
+test(
+  'plugins: the setup told to its server part as it changes, ctx.onConfig (API 6)',
+  { timeout: 30_000 },
+  async () => {
+    const plugs = realpathSync(tmpDir('peix-plugs-'));
+    const folder = join(plugs, 'acme-conf');
+
+    mkdirSync(folder, { recursive: true, mode: 0o755 });
+    writeFileSync(join(folder, 'plugin.json'), JSON.stringify({ name: 'acme-conf', api: 6, server: 'server.mjs' }));
+
+    // what it heard said in the log by itself, never in answer to a message of the board's: a message would carry the
+    // setup with it, as before
+    writeFileSync(
+      join(folder, 'server.mjs'),
+      `export function start(ctx) {
+  ctx.onConfig(config => ctx.log('heard ' + JSON.stringify(config) + ' now ' + JSON.stringify(ctx.config())));
+  ctx.every(1000, () => ctx.log('roots ' + ctx.roots().map(root => root.dir).join(',')));
+  ctx.route(() => ({ body: ctx.config() }));
+}
+`,
+    );
+
+    const dir = realpathSync(tmpDir('peix-'));
+    const root = realpathSync(tmpDir('peix-root-'));
+    const file = join(dir, 'config.json');
+    const write = setup => writeFileSync(file, JSON.stringify({ plugins: [plugs], ...setup }));
+
+    write({ x: { 'acme-conf': { env: 'acme-dev' } } });
+    const srv = await startTestServer({ dir, env: { PLUGIN_BEAT_MS: '60000' } }); // no ping to carry the setup meanwhile
+    const heard = () => srv.logText().match(/acme-conf: heard .*/g) || [];
+
+    try {
+      assert.deepEqual((await srv.api('api/x/acme-conf/')).body, { env: 'acme-dev' }, 'its part, at its start');
+
+      write({ x: { 'acme-conf': { env: 'acme-staging' } } }); // the file edited by hand
+      await waitFor(() => heard().length === 1, { what: 'the change heard, with no message of the board’s' });
+      assert.equal(heard()[0], 'acme-conf: heard {"env":"acme-staging"} now {"env":"acme-staging"}');
+
+      // another plugin's part, and the roots: its ctx.roots() current, its onConfig not called
+      write({ x: { 'acme-conf': { env: 'acme-staging' }, 'acme-other': { on: true } }, roots: [{ dir: root }] });
+      await waitFor(() => srv.logText().includes(`acme-conf: roots ${root}`), { what: 'the roots, told at once' });
+
+      // Settings saving it: told as well
+      const put = await srv.api('api/config', {
+        method: 'PUT',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ x: { 'acme-conf': { env: 'acme-prod' } } }),
+      });
+
+      assert.equal(put.status, 200, JSON.stringify(put.body));
+      await waitFor(() => heard().length === 2, { what: 'the board’s own save heard' });
+      assert.deepEqual(heard(), [heard()[0], 'acme-conf: heard {"env":"acme-prod"} now {"env":"acme-prod"}'], 'twice');
+    } finally {
+      await srv.stop();
+    }
+  },
+);

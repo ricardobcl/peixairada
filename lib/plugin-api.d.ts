@@ -65,8 +65,11 @@ export interface PluginContext {
   readonly socketPath: string | null;
   /** the board's log, under its name */
   log(...args: unknown[]): void;
-  /** its part of the setup file, `x.<name>`: a copy */
+  /** its part of the setup file, `x.<name>`: a copy, current as the setup changes */
   config(): Record<string, any>;
+  /** `fn(config)` with its new `x.<name>` (a copy) each time a change of the setup changed it — the file edited, or the
+   *  board saving it —, not for a change elsewhere in it; `config()` and `roots()` say the new setup by then */
+  onConfig(fn: (config: Record<string, any>) => unknown): void;
   /** the setup's roots */
   roots(): { dir: string; org: string }[];
   /** a path, `~` as the home folder */

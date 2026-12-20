@@ -565,18 +565,28 @@ const setupFor = plugin => ({
   roots: boardConfig().roots.map(root => ({ ...root })),
 });
 
-/** A message to its process, its settings first when they changed since the last one. */
-function tell(plugin, message) {
-  if (!plugin.child?.connected) return;
+/** Its settings and the roots told to its process, if they changed since it was last told them. */
+function sendSetup(plugin) {
   const now = setupFor(plugin);
   const key = JSON.stringify(now);
 
-  if (key !== plugin.setup) {
-    plugin.setup = key;
-    plugin.child.send({ t: 'setup', setup: now }, () => {});
-  }
+  if (key === plugin.setup) return;
+  plugin.setup = key;
+  plugin.child.send({ t: 'setup', setup: now }, () => {}); // a channel gone is the exit's to say
+}
 
+/** A message to its process, its settings first when they changed since the last one. */
+function tell(plugin, message) {
+  if (!plugin.child?.connected) return;
+  sendSetup(plugin);
   plugin.child.send(message, () => {}); // a channel gone is the exit's to say
+}
+
+/** The setup changed — its file edited, or the board saved it —: each server part told its part of it and the roots at
+ *  once (API 6), not with its next message, so its `config()` is current and its `onConfig` hears it. One whose part
+ *  and roots are as they were is told nothing. */
+export function pluginsSetup() {
+  for (const plugin of plugins) if (plugin.child?.connected) sendSetup(plugin);
 }
 
 // What a plugin may ask of the board, over its `ctx`.
