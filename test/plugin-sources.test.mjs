@@ -227,11 +227,21 @@ test('plugins: installed from GitHub or a folder, live, on the Mac’s word alon
     assert.equal((await srv.post('api/plugins/install', { look: own.id })).status, 200);
     assert.equal((await word('mine')).word, 'first');
     await srv.post('api/plugins/set', { id: folder, watch: true });
-    writeFileSync(join(folder, 'server.mjs'), SERVER('saved'));
+    // saved again every 3 s until it is heard (2026-12-21): macOS starts a watch on its own time, and a save in its first
+    // few ms is told to nobody
+    let savedAt = 0;
 
-    await waitFor(async () => (await srv.api('api/x/mine/')).body?.word === 'saved', {
-      what: 'a save started it again',
-    });
+    await waitFor(
+      async () => {
+        if (Date.now() - savedAt > 3000) {
+          writeFileSync(join(folder, 'server.mjs'), SERVER('saved'));
+          savedAt = Date.now();
+        }
+
+        return (await srv.api('api/x/mine/')).body?.word === 'saved';
+      },
+      { what: 'a save started it again' },
+    );
 
     assert.equal(existsSync(join(folder, 'plugin.json')), true);
 
