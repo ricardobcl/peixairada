@@ -262,9 +262,9 @@ function paletteOf(dark) {
 }
 
 /** A half with your colours: its grounds tinted, its own lightness each, the accent yours, every ink fitted again — on
- *  the chat, the header and the list's grey (flat); muted on a bubble, a tool row and a row under the pointer or
- *  asking too; inline code on its wash; a PR's or a ticket's state and the asking red on their chips' wash too; syntax
- *  on the code block. */
+ *  the chat, the header and the list's grey (flat); muted on a bubble, a tool row, a row under the pointer and one
+ *  asking under it too; inline code on its wash; a PR's or a ticket's state and the asking red on their washes too;
+ *  syntax on the code block. */
 function halfWith(colors, dark) {
   const half = { ...paletteOf(dark) };
 
@@ -284,8 +284,8 @@ function halfWith(colors, dark) {
 
   const flat = [bg, panel, side];
   const washed = tint => [...flat, ...flat.map(over => ({ tint, over }))];
-  const red = rgbOf(fitInk(half.needs, washed(0.09), dark));
-  const rows = [mixOf(ink, side, 0.06), mixOf(red, side, 0.09)];
+  const red = rgbOf(fitInk(half.needs, washed(0.15), dark));
+  const rows = [mixOf(ink, side, 0.06), mixOf(red, side, 0.15)];
 
   const on = token =>
     token === 'muted'
@@ -297,7 +297,7 @@ function halfWith(colors, dark) {
           : STATES.includes(token)
             ? washed(0.12)
             : token === 'needs'
-              ? washed(0.09)
+              ? washed(0.15)
               : flat;
 
   return { ...half, ...Object.fromEntries(INKS.map(token => [token, fitInk(half[token], on(token), dark)])) };

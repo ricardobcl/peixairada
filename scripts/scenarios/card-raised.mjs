@@ -2,7 +2,7 @@
 // H1, to then). What this checks, in both themes: a row at rest has no ground, no hairline, no shadow and no rise, so
 // its --side, for its chips, is the frame it sits on; under the pointer it is lit by a fill at once, and still nothing
 // moves; the open row is a deeper fill, its title in the theme's ink, never its project's colour; a question keeps its
-// red edge and wash, and keeps still under the pointer. Shots dark and light, and under the pointer.
+// red edge, its wash deeper under the pointer (2026-12-21; the same before), and keeps still. Shots dark and light, and under the pointer.
 import { spawn } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -132,7 +132,13 @@ export default async function (ctx) {
       await hover('Asking you');
       out[name] = await look('Asking you');
       assert.equal(out[name].tr, 'none', `${name}: a question keeps still`);
-      assert.equal(out[name].bg, asks.bg, `${name}: and keeps its wash`);
+      assert.equal(out[name].shadow, asks.shadow, `${name}: and keeps its edge`);
+
+      assert.equal(
+        out[name].bg,
+        await token('Asking you', 'backgroundColor', 'color-mix(in srgb, var(--needs) 14%, transparent)'),
+        `${name}: its wash deeper, at once`,
+      );
     }
 
     await away();
