@@ -441,19 +441,21 @@ export default async function (ctx) {
     });
 
     ctx.assert.equal(
-      await run(`getComputedStyle(document.querySelector(${JSON.stringify(`${freshRow} .title`)})).fontWeight`),
-      '510',
-      'the title as any',
-    );
-
-    ctx.assert.equal(
       await run(`getComputedStyle(document.querySelector(${JSON.stringify(freshRow)}), '::after').content`),
       'none',
       'and no edge',
     );
 
     await ctx.server.post(`/api/sessions/${cache.id}/done`, { done: false });
-    if (opened) await ctx.openChat(opened);
+    await ctx.openChat(opened || live);
+
+    // the open row's title is bold too (2026-12-21)
+    ctx.assert.equal(
+      await run(`getComputedStyle(document.querySelector(${JSON.stringify(`${freshRow} .title`)})).fontWeight`),
+      '510',
+      'another chat open, its title as any',
+    );
+
     await theme(true);
     await ctx.settle();
 

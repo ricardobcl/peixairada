@@ -1,7 +1,7 @@
 // A row is flat (2026-12-13: Graphite, the board's look since; a card was raised from 2026-11-03, round XXII's E4 and
 // H1, to then). What this checks, in both themes: a row at rest has no ground, no hairline, no shadow and no rise, so
 // its --side, for its chips, is the frame it sits on; under the pointer it is lit by a fill at once, and still nothing
-// moves; the open row is a deeper fill, its title in the theme's ink, never its project's colour; a question keeps its
+// moves; the open row is a deeper fill, its title in the theme's ink and bold (2026-12-21), never its project's colour; a question keeps its
 // red edge, its wash deeper under the pointer (2026-12-21; the same before), and keeps still. Shots dark and light, and under the pointer.
 import { spawn } from 'node:child_process';
 import { tmpdir } from 'node:os';
@@ -57,7 +57,7 @@ export default async function (ctx) {
     const look = title =>
       ctx
         .evaluate(
-          `JSON.stringify((c => { const s = getComputedStyle(c); return { bg: s.backgroundColor, shadow: s.boxShadow, tr: s.translate, title: getComputedStyle(c.querySelector('.title')).color, side: s.getPropertyValue('--side').trim(), frame: s.getPropertyValue('--frame').trim() }; })(${card(title)}))`,
+          `JSON.stringify((c => { const s = getComputedStyle(c); return { bg: s.backgroundColor, shadow: s.boxShadow, tr: s.translate, title: getComputedStyle(c.querySelector('.title')).color, weight: getComputedStyle(c.querySelector('.title')).fontWeight, tall: c.offsetHeight, side: s.getPropertyValue('--side').trim(), frame: s.getPropertyValue('--frame').trim() }; })(${card(title)}))`,
         )
         .then(JSON.parse);
 
@@ -96,7 +96,7 @@ export default async function (ctx) {
 
       assert.equal(
         open.bg,
-        await token('The open one', 'backgroundColor', 'var(--g-fill-hi)'),
+        await token('The open one', 'backgroundColor', 'color-mix(in srgb, var(--ink) 16%, transparent)'),
         `${name}: the open row's fill`,
       );
 
@@ -107,6 +107,9 @@ export default async function (ctx) {
         await token('The open one', 'color', 'var(--ink)'),
         `${name}: the open row's title in the ink`,
       );
+
+      assert.ok(+open.weight > +rest.weight, `${name}: and bold, ${open.weight} by ${rest.weight}`);
+      assert.equal(open.tall, rest.tall, `${name}: its row no taller for it`);
 
       // a question: its red edge and its wash
       const asks = await look('Asking you');

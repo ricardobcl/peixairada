@@ -17,21 +17,27 @@
   cursor: pointer;
   transition: background-color var(--g-out);
 }
-/* under the pointer at once, and away in 160 ms; the open row a step brighter; a question its red line and a wash of
-     it, over either */
+/* under the pointer at once, and away in 160 ms; the open row well past it and its title bold, so it is found at a
+     glance (2026-12-21; 9 % of the ink before, the rest as they are) — its small inks nearer the ink, to hold 4.5:1 on
+     that; a question its red line and a wash of it, over either */
 .card:hover {
   background: var(--g-fill);
   transition-duration: 0s;
 }
 .card.active {
-  background: var(--g-fill-hi);
+  --open-muted: color-mix(in srgb, var(--muted) 60%, var(--ink));
+  --stp-mix: 45%;
+  background: color-mix(in srgb, var(--ink) 16%, transparent);
+}
+.card.active .trow .title {
+  font-weight: 650;
 }
 /* the open row's marks in its ink, its words, readings and project muted; what its PRs need keeps its step's colour */
 #slist .card.active :not(.ymove, .stc, .stc b) {
   color: inherit;
 }
 #slist .card.active :is(.snip, .state.live, .agt, .agn, .agr[data-k^='_'], .time, .top .repo, .trow .chip.agents) {
-  color: var(--open-muted, var(--muted));
+  color: var(--open-muted);
 }
 .card.asking {
   background: color-mix(in srgb, var(--needs) 8%, transparent);
@@ -42,10 +48,8 @@
   background: color-mix(in srgb, var(--needs) 14%, transparent);
 }
 /* the open row, asking: the same red deeper and its line twice as thick, so it is told from the others that ask
-     (2026-12-21; the wash alone beat the open row's fill) — its small inks nearer the ink, to hold 4.5:1 on it */
+     (2026-12-21; the wash alone beat the open row's fill) */
 .card.active.asking {
-  --open-muted: color-mix(in srgb, var(--muted) 60%, var(--ink));
-  --stp-mix: 45%;
   background: color-mix(in srgb, var(--needs) 24%, transparent);
   box-shadow: inset 0 0 0 2px var(--needs);
 }

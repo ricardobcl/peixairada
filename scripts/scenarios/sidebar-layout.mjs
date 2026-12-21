@@ -221,7 +221,7 @@ export default async function (ctx) {
         workGlyph: cs('${WORKING_CARD} .trow', '::before').animationName,
         square: [cs('${READY_CARD} .top .repo .psq').display, cs('${READY_CARD} .top .repo .psq').backgroundColor],
         tag: [cs('${READY_CARD} .top .repo').backgroundColor, cs('${READY_CARD} .top .repo').paddingLeft], openTag: cs('${WORKING_CARD} .top .repo').backgroundColor,
-        sel: cs('${WORKING_CARD}').backgroundColor, selInk: cs('${WORKING_CARD} .title').color, fill: ${token('var(--g-fill-hi)')}, ink: ${token('var(--ink)')},
+        sel: cs('${WORKING_CARD}').backgroundColor, selInk: cs('${WORKING_CARD} .title').color, fill: ${token('color-mix(in srgb, var(--ink) 16%, transparent)')}, ink: ${token('var(--ink)')},
         pix: cs('.gsep.lane.working > i').maskImage.startsWith('url(') }; })()`);
 
     ctx.assert.deepEqual(
