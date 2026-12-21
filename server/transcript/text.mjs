@@ -30,6 +30,11 @@ export function snippet(text, max = 240) {
   return oneLine.length > max ? `${cut(oneLine, max - 1)}…` : oneLine;
 }
 
+/** Text as ⌘F compares it (2026-12-21), the page's own rule (find/words.js: change both): lower case, no accents, any
+ *  space a space, and as long as it was. */
+export const foldText = text =>
+  text.replace(/[^ -~]/g, char => (/\s/.test(char) ? ' ' : char.normalize('NFD')[0].toLowerCase()[0])).toLowerCase();
+
 /** Markdown as a sentence (2026-10-12): a card, a picker and an alert show the start of a prompt or a reply, and the
  *  syntax was drawn as it stood — `[a link](https://…)`, `## a heading`, `- an item`, a PR's whole URL over three lines.
  *  A link is its words, a heading or a quote loses its marker, an item starts with ·, a table's cells are put in a row,

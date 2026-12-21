@@ -9,7 +9,8 @@
 //    hits?(word), light?(), go?(hit): its own, for what is no element (a terminal),
 //    newest: read from the end, the newest match first and the next one older; who: it can be narrowed by who said it,
 //    open?(), shut?(): the place made ready, and put back; run?(): its own narrowing, instead of matches;
-//    count?() → the words by the box; key?(event) → true when it took the key; step?(dir) → true when it did the step}
+//    count?() → the words by the box; key?(event) → true when it took the key; step?(dir) → true when it did the step,
+//    more?() → how many matches are past what is on the page; ran?(word): the word was looked for}
 const FIND_WHO = { all: 'Everyone', you: 'You', claude: 'Claude', tools: 'Tools' };
 
 const find = {
@@ -262,7 +263,7 @@ function findShut({ keys = true } = {}) {
 
 // ---- the matches --------------------------------------------------------------------------------------------------
 const kindHits = (kind, word) =>
-  kind.hits ? kind.hits(word) : findIn(kind.root(), word, kind.take ? el => kind.take(el) : null);
+  kind.hits ? kind.hits(word) : findIn(kind.root(), word, kind.take ? el => kind.take(el) : null, kind.newest);
 
 /** The word looked for again: from the first match when it is `fresh` — another word, another place —, else from the
  *  one you are on, what is drawn having changed under it. */

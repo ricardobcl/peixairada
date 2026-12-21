@@ -35,6 +35,95 @@ function findStrip(session) {
   );
 }
 
+// ---- a chat longer than the page has of it (the board keeps the last 800 entries of one): the server says how many
+// matches stand before the oldest entry here (server/transcript/whole.mjs), and stepping past the oldest one brings the
+// part they are in, the chat drawn on upwards.
+const OLDER_ROOM = 12; // entries over the match, so it does not come up as the first thing there is
+const OLDER_LEAST = 150; // …and at least so many, or a common word is a fetch a match
+const OLDER_DRAW = 600; // drawn at a time, a frame between
+const OLDER_WAIT = 160; // ms a word waits before the server is asked, one typed on asked once
+
+const older = { key: '', before: 0, hits: [], timer: 0 };
+
+/** The number of the oldest entry on the page, in the chat's whole count. */
+const logFrom = () => (logOf.upto == null || logOf.waiting ? 0 : Math.max(0, logOf.upto - state.entries.length));
+const olderKey = word => [find.sid, logOf.gen, find.who, word].join('\n');
+
+/** What the server found that is still not on the page: `[entry, times]`, the newest first. */
+const olderHits = () =>
+  older.key === olderKey(foldWord(find.word)) ? older.hits.filter(([entry]) => entry < logFrom()) : [];
+
+function olderAsk(word) {
+  const key = olderKey(word);
+  const before = logFrom();
+
+  if (older.key === key && older.before >= before) return;
+  clearTimeout(older.timer);
+  Object.assign(older, { key, before, hits: [] });
+  if (!word || !before) return;
+
+  older.timer = setTimeout(async () => {
+    try {
+      const said = await api(
+        'GET',
+        `/api/sessions/${find.sid}/find?q=${encodeURIComponent(word)}&who=${find.who}&before=${before}`,
+      );
+
+      if (older.key !== key || older.before !== before || !find.on) return;
+      older.hits = said.hits;
+      if (!find.hits.length && said.hits.length) {
+        olderStep();
+      } // nowhere in what is here: the newest one is up there
+      else findSay();
+    } catch (error) {
+      if (older.key !== key) return;
+      older.key = ''; // asked again with the next look
+      pageSay(`find in a chat's older part: ${error.message}`);
+    }
+  }, OLDER_WAIT);
+}
+
+/** The older part in, up to the next match in it, and that match the one you are on. */
+async function olderStep() {
+  const { key } = older;
+  const entries = state.entries;
+  const still = () => find.on && older.key === key && state.entries === entries;
+
+  find.busy = true;
+  findSay();
+
+  try {
+    for (let left = olderHits(); left.length && still(); left = olderHits()) {
+      const to = logFrom();
+      const from = Math.max(0, Math.min(left[0][0] - OLDER_ROOM, to - OLDER_LEAST));
+      const said = await api('GET', `/api/sessions/${find.sid}/entries?from=${from}&to=${to}`);
+
+      if (!still() || logFrom() !== to || said.gen !== logOf.gen) return;
+
+      for (let end = said.entries.length; end > 0 && still(); end -= OLDER_DRAW) {
+        logOlder(said.entries.slice(Math.max(0, end - OLDER_DRAW), end));
+        await new Promise(resolve => requestAnimationFrame(resolve));
+      }
+
+      if (!still()) return;
+      const had = find.at >= 0;
+
+      findRun(); // the one you are on kept, those before it found
+      if (had && find.at < 1) continue; // the page reads none there after all: what the server took for one is no word as drawn
+      if (find.at < 0) continue;
+      if (had) find.at--;
+      findLight();
+      findGo();
+      return;
+    }
+  } catch (error) {
+    pageSay(`find: a chat's older part did not come: ${error.message}`);
+  } finally {
+    find.busy = false;
+    if (find.on) findSay();
+  }
+}
+
 findKind({
   id: 'log',
   hint: 'In this chat',
@@ -46,6 +135,15 @@ findKind({
   over: findOver,
   take: el => find.who === 'all' || !!el.closest(LOG_WHO[find.who]),
   slow: () => state.entries.length > 400,
+  more: () => olderHits().reduce((sum, [, times]) => sum + times, 0),
+  ran: olderAsk,
+
+  step(dir) {
+    if (!olderHits().length) return false;
+    if (dir > 0 && find.at <= 0) olderStep();
+    else if (dir > 0 || find.at < find.hits.length - 1) return false;
+    return true; // the newest one: round to the oldest is past what is here
+  },
 
   open() {
     syncTerm(openChat()); // the drawer steps aside

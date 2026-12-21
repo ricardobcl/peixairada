@@ -218,8 +218,8 @@ the repo.
 - (2026-09-25) A date axis for the timeline: the list is grouped by state first, so one date could sit in two places.
 - (2026-09-21) Cloning with git instead of gh: gh already talks to GitHub for PRs, knows the account's protocol, and
   says plainly when a repo does not exist.
-- (2026-09-21) A match count in a page's ⌘F find bar: WebKit only reports whether there is a match, and counting
-  with injected JavaScript would fight GitHub's CSP. A miss turns the field red instead.
+- (2026-09-21) A match count in a page's ⌘F find bar: WebKit only reports whether there is a match, and counting with
+  injected JavaScript would fight GitHub's CSP. A miss turns the field red instead.
 - (2026-09-21) ⌥⌘O as one flat list of oracle chats: the user picked environment first, then that environment's chats.
 - (2026-09-21) Knowing a chat's environment only while its drawer runs: a stored record, because a cluster is what an
   oracle chat is about long after its drawer has gone.
@@ -250,9 +250,9 @@ the repo.
 ## Standing decisions
 
 - (2026-12-21) ⌘F has one box and one word for the whole board, and searches where the keys are. A chat and a terminal
-  are read from the end: the newest match first, ⏎ to an older one. A chat Claude runs in here is searched in its
-  transcript, the tab turned to it while the box is open: a full-screen terminal holds one screen of the talk, and
-  Claude Code's own search is in it already (⌃O, then /). Opening a chat takes ⌘F to that chat, its card clicked or not.
+  are read from the end: ⏎ goes to an older match. A chat Claude runs in here is searched in its transcript, the tab
+  turned to it while the box is open: a full-screen terminal holds one screen of the talk, and Claude Code's own
+  search is in it already (⌃O, then /).
 - (2026-12-19) A workplace's tools are a plugin in a repo of its own. Settings installs, updates or takes one back
   only on a yes in the Mac's dialog; no sandbox, said each time. Hooks, slots and places are for plugins.
 - (2026-12-18) Beside a card's project, words with no box, each a card part: a launcher's first word, a worktree's
@@ -295,25 +295,21 @@ the repo.
   said the same on every surface. An approval is no move: it neither alerts nor brings a ticked chat back; approved
   and green the PR is *merge*, red it is *fix*. Fix is for a PR that is no draft. The board says a PR is ready; it
   never merges one.
-- (2026-12-14) A chat's PRs are listed in the properties, a section a step, a stack one block where its lowest layer
-  with work for you sits; the header's PR count shows them there, or unfolds the rows under the header with the
-  properties put away or out of room. Past eight PRs the header counts by step
-  and draws no square. A card says the most pressing PR in its step's word and counts the rest; the line of a reply
-  or a review opens the timeline at the move, as *your move* did, a fix's or a merge's the properties at that step.
-  *Merge…* types `gh pr merge` into the chat's zsh and runs nothing.
+- (2026-12-14) A chat's PRs are listed in the properties, a section a step, a stack one block; the header's PR count
+  shows them there, or unfolds the rows under the header with the properties put away or out of room. Past eight PRs
+  the header counts by step and draws no square. A card says the most pressing PR in its step's word and counts the
+  rest. *Merge…* types `gh pr merge` into the chat's zsh and runs nothing.
 - (2026-12-14) Home lists every PR that needs you under its home chat, one row a chat, by step; a fix counts while
   Claude is not at work in that chat. PRs ready to merge are rows of their own after them, a ticked chat's too: said
   there and on the card, in no badge and no count of what wants you.
-- (2026-12-14) The timeline shows by default the PRs that need you or are in a round, and the ones this chat acted
-  on while they are open; one merged or closed is quiet. Two or more quiet PRs are one chip, a menu of links (Scope ▾
-  still puts one in). A stack is one lane, named base to top. A PR is named with its repo wherever a chat's PRs span
-  several — but on the card's own line, which is narrow and sits by squares grouped by repo — and its hue comes from
-  its number then its repo, so api#12 and sdk#12 differ. The foot is a line a step.
+- (2026-12-14) The timeline shows by default the PRs that need you or are in a round, and the ones this chat acted on
+  while they are open; two or more quiet PRs are one chip, a menu of links. A stack is one lane, named base to top. A
+  PR is named with its repo wherever a chat's PRs span several, but on the card's own narrow line; its hue comes from
+  its number then its repo, so api#12 and sdk#12 differ.
 - (2026-12-14) ⌥⌘Y is PRs, a place on the rail while a chat holds an open PR of yours: every PR the chats hold that
-  you wrote, reviewed or are asked to review, once each on its home chat, where the chats are listed — lanes by step,
-  Drafts and the ones done in the last day folded, a stack one block in the lane of its lowest layer with work for
-  you. Only the list gives its place: the chat's column stays the chat's. A row opens its home chat with the PR on a
-  tab beside it. It lists what the chats hold, not what GitHub has: a PR no chat names is not on it.
+  you wrote, reviewed or are asked to review, once each on its home chat — lanes by step, Drafts and the ones done in
+  the last day folded, a stack one block in the lane of its lowest layer with work for you. Only the list gives its
+  place: the chat's column stays the chat's. It lists what the chats hold, not what GitHub has.
 - (2026-12-14) Haiku's second opinion is off until Settings › PRs switches it on. It is asked only where the rules
   cannot tell: a PR you named in a chat that did nothing to it, while another chat owns it. Once per chat and PR, it
   reads what named the PR (`prs/opinion.mjs` says what) and says *works* or *reference*. *Works* makes the PR one of the chat's own; it moves no home, so no

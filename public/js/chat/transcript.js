@@ -336,7 +336,18 @@ function agCallTie(el, entry) {
 // tool calls still growing at the end has its new rows appended and its summary written again (2026-10-03; the whole
 // <details> was drawn again on every push before, a turn's worth of rows parsed and linkified per push), its open
 // state kept. Another chat, or another list (a fetch hands the page a new array), starts the log over.
-const logView = { arr: null, n: 0, run: [], group: null, drawnRun: 0, agCalls: new Map(), skCalls: new Map() };
+const logView = {
+  arr: null,
+  n: 0,
+  run: [],
+  group: null,
+  drawnRun: 0,
+  agCalls: new Map(),
+  skCalls: new Map(),
+  lastWho: null,
+  dayKey: '',
+};
+
 const REVEAL_GAP = 45;
 
 function reveal(msg) {
@@ -370,6 +381,115 @@ const htmlNodes = (html, cwd) => {
   refLinks(template.content, state.sessions.get(state.current));
   return template.content;
 };
+
+/** Entries drawn after the ones before them — what of those a new one can join is logView's: the run of tool calls at
+ *  the end, the agent and skill calls waiting on a result, the day, who spoke last. Each node goes to `add`. Says how
+ *  many replies of Claude's were among them. */
+function drawEntries(entries, add, cwd) {
+  let replies = 0;
+
+  const group = () => {
+    // the trailing run of tool calls: its <details> made, or its new rows added and its summary redone
+    const run = logView.run;
+
+    if (!run.length || logView.drawnRun === run.length) return;
+
+    if (!logView.group) {
+      const frag = htmlNodes(toolGroupHtml(run), cwd);
+
+      logView.group = frag.firstElementChild;
+      add(frag);
+    } else {
+      logView.group.append(
+        htmlNodes(
+          run
+            .slice(logView.drawnRun)
+            .map(entry => entryHtml(entry))
+            .join(''),
+          cwd,
+        ),
+      );
+
+      logView.group.querySelector(':scope > summary').innerHTML = toolSummaryHtml(run);
+    }
+
+    logView.drawnRun = run.length;
+  };
+
+  const runEnds = () => {
+    group();
+    logView.run = [];
+    logView.group = null;
+    logView.drawnRun = 0;
+  };
+
+  for (const entry of entries) {
+    // a skill used (2026-12-12): Claude's call or your /name, a line of its own — its page a click away (skill-new.js)
+    if ((entry.kind === 'tool_use' && entry.name === 'Skill') || entry.kind === 'skill') {
+      runEnds();
+      if (entry.toolUseId) logView.skCalls.set(entry.toolUseId, entry.args || '');
+      add(htmlNodes(skCallHtml(entry), cwd));
+      continue;
+    }
+
+    if (entry.kind === 'tool_result' && logView.skCalls.has(entry.toolUseId) && !entry.agent) continue; // its "Launching skill" says nothing the line does not
+
+    if (entry.kind === 'tool_use' && entry.name === 'Agent') {
+      runEnds();
+      const fragment = htmlNodes(agCallHtml(entry, entry.text), cwd);
+
+      logView.agCalls.set(entry.toolUseId, fragment.firstElementChild);
+      add(fragment);
+      continue;
+    }
+
+    const call = entry.kind === 'tool_result' && logView.agCalls.get(entry.toolUseId);
+
+    if (call) {
+      agCallTie(call, entry);
+      continue;
+    }
+
+    if (entry.kind === 'tool_result' && entry.agent) {
+      const said =
+        logView.run.find(earlier => earlier.toolUseId === entry.toolUseId)?.args ??
+        logView.skCalls.get(entry.toolUseId); // a forked skill's words: its call is a line of its own
+
+      runEnds();
+      add(htmlNodes(agCallHtml(entry, said), cwd));
+      continue;
+    }
+
+    if (entry.kind === 'tool_use' || entry.kind === 'tool_result') {
+      logView.run.push(entry);
+      continue;
+    }
+
+    runEnds();
+
+    // a line where the day changes, as the list has (2026-09-27, night): none for today's messages at the top, a
+    // date where the transcript goes to another day, "today" where it comes back — by the date itself (2026-10-03: by
+    // its label, and a chat open across midnight had no line between yesterday's words and today's)
+    if ((entry.kind === 'text' || entry.kind === 'peer') && entry.ts) {
+      const dayKey = new Date(entry.ts).toDateString();
+
+      if (dayKey !== 'Invalid Date' && dayKey !== logView.dayKey) {
+        logView.dayKey = dayKey;
+        add(htmlNodes(`<div class="sysline day"><b>${dayOf(entry.ts)}</b></div>`, cwd));
+      }
+    }
+
+    const cont = entry.kind === 'text' && entry.role === 'assistant' && logView.lastWho === 'assistant';
+
+    add(htmlNodes(entryHtml(entry, cont), cwd));
+    if (entry.kind === 'text') logView.lastWho = entry.turnEnd ? null : entry.role;
+    else if (entry.kind === 'interrupt' || entry.kind === 'compact' || entry.kind === 'peer') logView.lastWho = null; // a turn's end: the next word is a new turn's
+    if (entry.kind === 'text' && entry.role === 'assistant') replies++;
+  }
+
+  group();
+  return replies;
+}
 
 function renderLog() {
   const log = $('#log');
@@ -455,106 +575,7 @@ function renderLog() {
     if (stick) for (const child of kids) if (child.matches('.msg.assistant')) reveal(child);
   };
 
-  const group = () => {
-    // the trailing run of tool calls: its <details> made, or its new rows added and its summary redone
-    const run = logView.run;
-
-    if (!run.length || logView.drawnRun === run.length) return;
-
-    if (!logView.group) {
-      const frag = htmlNodes(toolGroupHtml(run), cwd);
-
-      logView.group = frag.firstElementChild;
-      add(frag);
-    } else {
-      logView.group.append(
-        htmlNodes(
-          run
-            .slice(logView.drawnRun)
-            .map(entry => entryHtml(entry))
-            .join(''),
-          cwd,
-        ),
-      );
-
-      logView.group.querySelector(':scope > summary').innerHTML = toolSummaryHtml(run);
-    }
-
-    logView.drawnRun = run.length;
-  };
-
-  const runEnds = () => {
-    group();
-    logView.run = [];
-    logView.group = null;
-    logView.drawnRun = 0;
-  };
-
-  for (const entry of state.entries.slice(logView.n)) {
-    // a skill used (2026-12-12): Claude's call or your /name, a line of its own — its page a click away (skill-new.js)
-    if ((entry.kind === 'tool_use' && entry.name === 'Skill') || entry.kind === 'skill') {
-      runEnds();
-      if (entry.toolUseId) logView.skCalls.set(entry.toolUseId, entry.args || '');
-      add(htmlNodes(skCallHtml(entry), cwd));
-      continue;
-    }
-
-    if (entry.kind === 'tool_result' && logView.skCalls.has(entry.toolUseId) && !entry.agent) continue; // its "Launching skill" says nothing the line does not
-
-    if (entry.kind === 'tool_use' && entry.name === 'Agent') {
-      runEnds();
-      const fragment = htmlNodes(agCallHtml(entry, entry.text), cwd);
-
-      logView.agCalls.set(entry.toolUseId, fragment.firstElementChild);
-      add(fragment);
-      continue;
-    }
-
-    const call = entry.kind === 'tool_result' && logView.agCalls.get(entry.toolUseId);
-
-    if (call) {
-      agCallTie(call, entry);
-      continue;
-    }
-
-    if (entry.kind === 'tool_result' && entry.agent) {
-      const said =
-        logView.run.find(earlier => earlier.toolUseId === entry.toolUseId)?.args ??
-        logView.skCalls.get(entry.toolUseId); // a forked skill's words: its call is a line of its own
-
-      runEnds();
-      add(htmlNodes(agCallHtml(entry, said), cwd));
-      continue;
-    }
-
-    if (entry.kind === 'tool_use' || entry.kind === 'tool_result') {
-      logView.run.push(entry);
-      continue;
-    }
-
-    runEnds();
-
-    // a line where the day changes, as the list has (2026-09-27, night): none for today's messages at the top, a
-    // date where the transcript goes to another day, "today" where it comes back — by the date itself (2026-10-03: by
-    // its label, and a chat open across midnight had no line between yesterday's words and today's)
-    if ((entry.kind === 'text' || entry.kind === 'peer') && entry.ts) {
-      const dayKey = new Date(entry.ts).toDateString();
-
-      if (dayKey !== 'Invalid Date' && dayKey !== logView.dayKey) {
-        logView.dayKey = dayKey;
-        add(htmlNodes(`<div class="sysline day"><b>${dayOf(entry.ts)}</b></div>`, cwd));
-      }
-    }
-
-    const cont = entry.kind === 'text' && entry.role === 'assistant' && logView.lastWho === 'assistant';
-
-    add(htmlNodes(entryHtml(entry, cont), cwd));
-    if (entry.kind === 'text') logView.lastWho = entry.turnEnd ? null : entry.role;
-    else if (entry.kind === 'interrupt' || entry.kind === 'compact' || entry.kind === 'peer') logView.lastWho = null; // a turn's end: the next word is a new turn's
-    if (entry.kind === 'text' && entry.role === 'assistant') replies++;
-  }
-
-  group();
+  replies += drawEntries(state.entries.slice(logView.n), add, cwd);
   logView.n = state.entries.length;
   if (live && arrived) noteMotion(state.current, 'msg', arrived);
   log.querySelector(':scope > .empty')?.remove();
@@ -576,6 +597,39 @@ function renderLog() {
 
   if (finding) findAgain();
   tvSoon(); // the timeline reads the same entries
+}
+
+/** The entries before the oldest one drawn, put on top (2026-12-21, find/chat.js): what is in sight stays where it is. */
+function logOlder(entries) {
+  const log = $('#log');
+  const cwd = state.sessions.get(state.current)?.cwd;
+  const first = log.firstElementChild;
+  const tail = { ...logView };
+  const keep = log.scrollHeight - log.scrollTop;
+  const today = new Date().toDateString();
+  const dated = state.entries.find(entry => (entry.kind === 'text' || entry.kind === 'peer') && entry.ts);
+  const day = dated ? new Date(dated.ts).toDateString() : today;
+  const dayLine = day === today ? null : log.querySelector(':scope > .sysline.day'); // the top's: today's words had none
+
+  for (const entry of entries) {
+    if (entry.kind === 'tool_result' && entry.toolUseId) toolRes.set(entry.toolUseId, !!entry.isError);
+  }
+
+  Object.assign(logView, { run: [], group: null, drawnRun: 0, lastWho: null, dayKey: today });
+  drawEntries(entries, frag => log.insertBefore(frag, first), cwd);
+
+  // where the two meet, the day said once
+  if (day === logView.dayKey) dayLine?.remove();
+  else if (dated && !dayLine) {
+    log.insertBefore(htmlNodes(`<div class="sysline day"><b>${dayOf(dated.ts)}</b></div>`, cwd), first);
+  }
+
+  const { run, group, drawnRun, lastWho, dayKey } = tail;
+
+  state.entries.unshift(...entries);
+  Object.assign(logView, { run, group, drawnRun, lastWho, dayKey, n: logView.n + entries.length });
+  log.scrollTop = log.scrollHeight - keep;
+  tvSoon();
 }
 
 // The pill at the log's foot (2026-09-27, night): what came while you were scrolled up — "new reply", "3 new

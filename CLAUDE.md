@@ -243,7 +243,8 @@ real one (by device and inode), and `inClaudeDir` refuses a chat folder inside i
   `/api/page-error`), as the server's lines: no control character, no key. → `page-error.test.mjs`
 * **⌘F searches where the keys are, in one box** (`find/`: `findKind`, a place's `find`). A match is a highlight over the
   text as drawn (`findIn`, `foldText`), never markup. A chat Claude runs in here shows `#log` over its drawer meanwhile
-  (`findsLog`), the drawer unseen at its size. → `find-chat.mjs`
+  (`findsLog`), the drawer unseen at its size. What a page has of a long chat ends at `logFrom()`; past it the server
+  finds (`whole.mjs`) and `logOlder` draws on top. → `find-chat.mjs`, `find-older.mjs`, `find.test.mjs`
 * **A drawer drawn small never sends a resize** (`mountMini`), nor does a reply from a notification
   (`window.peixReply`). → `space-answer.mjs`, `notify-actions.mjs`
 * **Hooks, slots, places and tab kinds are for plugins** (`hear`, `emit` over `HOOK_NAMES`; `slot`, `fill` over

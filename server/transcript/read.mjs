@@ -22,7 +22,7 @@ import { cleanPrompt, SYNTHETIC_RE, textOf } from './text.mjs';
  *  read and the chat's /messages answered 500. Said once per file. */
 const badFiles = new Set();
 
-function parseLine(raw, onLine, file) {
+export function parseLine(raw, onLine, file) {
   if (!raw) return;
   let line;
 

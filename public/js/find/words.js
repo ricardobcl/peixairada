@@ -41,13 +41,15 @@ function foldedNode(node) {
 }
 
 /**
- * Every place `word` (folded) stands in `root`, in the page's order, FIND_MAX at the most. `take` turns an element down.
+ * Every place `word` (folded) stands in `root`, in the page's order, FIND_MAX at the most: the first of them, or the last
+ * when `end`. `take` turns an element down.
  * @param {Element | null} root
  * @param {string} word
  * @param {((el: Element) => boolean) | null} [take]
+ * @param {boolean} [end]
  * @returns {StaticRange[]}
  */
-function findIn(root, word, take = null) {
+function findIn(root, word, take = null, end = false) {
   const out = [];
 
   if (!root || !word) return out;
@@ -59,11 +61,7 @@ function findIn(root, word, take = null) {
   const flush = () => {
     let part = 0;
 
-    for (
-      let from = text.indexOf(word);
-      from >= 0 && out.length < FIND_MAX;
-      from = text.indexOf(word, from + word.length)
-    ) {
+    for (let from = text.indexOf(word); from >= 0; from = text.indexOf(word, from + word.length)) {
       const to = from + word.length;
 
       while (parts[part + 1]?.at <= from) part++;
@@ -71,14 +69,12 @@ function findIn(root, word, take = null) {
 
       while (parts[last + 1]?.at < to) last++;
 
-      out.push(
-        new StaticRange({
-          startContainer: parts[part].node,
-          startOffset: from - parts[part].at,
-          endContainer: parts[last].node,
-          endOffset: to - parts[last].at,
-        }),
-      );
+      out.push({
+        startContainer: parts[part].node,
+        startOffset: from - parts[part].at,
+        endContainer: parts[last].node,
+        endOffset: to - parts[last].at,
+      });
     }
 
     parts = [];
@@ -87,7 +83,7 @@ function findIn(root, word, take = null) {
 
   const walk = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
 
-  while (walk.nextNode() && out.length < FIND_MAX) {
+  while (walk.nextNode() && (end || out.length < FIND_MAX)) {
     const node = /** @type {Text} */ (walk.currentNode);
     const said = foldedNode(node);
 
@@ -102,7 +98,7 @@ function findIn(root, word, take = null) {
   }
 
   flush();
-  return out;
+  return (end ? out.slice(-FIND_MAX) : out.slice(0, FIND_MAX)).map(at => new StaticRange(at));
 }
 
 const sameHit = (left, right) =>

@@ -944,7 +944,7 @@ const kept = new Map(); // a chat → its last words, [text, ts, by], for a plug
  *  is the chat read whole again, whatever was in it (indexFile). With a plugin named, a chat's last words are kept too,
  *  for one that starts later (replayWords). */
 export function noteText(session, text, ts, by) {
-  if (!pluginEntries().length) return;
+  if (!pluginEntries().length || session.aside) return; // `aside`: words they have had (transcript/whole.mjs)
 
   if (text === null) kept.delete(session.id);
   else {

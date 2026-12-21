@@ -124,6 +124,7 @@ export function pushEntry(session, entry) {
   noteRecent(session, entry);
   if (!session.loaded) return;
   session.entries.push(entry);
+  if (session.aside) return; // read beside the board's own for the whole of it (whole.mjs)
   if (session.entries.length > MAX_ENTRIES) session.entries.splice(0, session.entries.length - MAX_ENTRIES);
   if (!session.reading) session.newEntries.push(entry); // a whole read is nothing new — every entry of it was kept twice until its end
 }

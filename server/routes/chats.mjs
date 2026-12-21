@@ -58,6 +58,7 @@ import { endClaude, terms } from '../terminals/terms.mjs';
 import { dayOf } from '../today.mjs';
 import { indexFile } from '../transcript/read.mjs';
 import { cut } from '../transcript/text.mjs';
+import { findOlder, olderEntries } from '../transcript/whole.mjs';
 
 /** The chats as the pages read them: the list, a chat's entries and agents, the day, a handoff, the chats naming a
  *  PR. */
@@ -100,6 +101,33 @@ export async function chatReadRoutes(req, res, url, path) {
     } // …and its tickets
 
     return json(res, 200, { session: summary(cur), entries: cur.entries, gen: cur.gen, upto: cur.entryCount }); // the entries end at upto
+  }
+
+  // ⌘F in a chat longer than what a page is given (2026-12-21): where a word stands before the entry it has, and those
+  if (req.method === 'GET' && (match = path.match(/^\/api\/sessions\/([\w-]+)\/(find|entries)$/))) {
+    const session = sessions.get(match[1]);
+    const at = name => Math.max(0, Math.trunc(Number(url.searchParams.get(name))) || 0);
+
+    if (!session?.file) return json(res, 404, { error: 'unknown session' });
+
+    if (match[2] === 'entries') {
+      const entries = await olderEntries(session, at('from'), Math.min(at('to'), session.entryCount));
+
+      resolvePeers(session, entries);
+      return json(res, 200, { gen: session.gen, entries });
+    }
+
+    const who = url.searchParams.get('who');
+
+    return json(res, 200, {
+      gen: session.gen,
+      ...(await findOlder(
+        session,
+        url.searchParams.get('q') || '',
+        who === 'all' ? '' : who,
+        Math.min(at('before'), session.entryCount),
+      )),
+    });
   }
 
   // one agent of a chat's (2026-11-02): the hover card's totals; `after`, its transcript's entries past that many
