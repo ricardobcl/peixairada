@@ -1,16 +1,20 @@
 #!/usr/bin/env node
-// The tab's icon from the app's (2026-12-01): public/favicon.ico, the .icns's own images at 16, 32, 128 and 256 px, the
-// sizes actool draws. An .ico of PNG payloads: a header, an entry of 16 bytes per image, then the images. Run by
-// mac/icon/compile.sh after the icon changes:
-//   node scripts/favicon.mjs [path/to.icns]   (mac/icon/AppIcon.icns)
+// The tab's icon from one of the app's (2026-12-01): public/icon/<name>.ico, the .icns's own images at 16, 32, 128 and
+// 256 px, the sizes actool draws. An .ico of PNG payloads: a header, an entry of 16 bytes per image, then the images. Run
+// by mac/icon/compile.sh after an icon changes:
+//   node scripts/favicon.mjs <name>
 import { execFileSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { APP_ICONS } from '../lib/app-icon.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
-const source = process.argv[2] || join(ROOT, 'mac', 'icon', 'AppIcon.icns');
+const name = process.argv[2];
+
+if (!APP_ICONS.includes(name)) throw new Error(`which icon? ${APP_ICONS.join(', ')}`);
+const source = join(ROOT, 'mac', 'icon', name, 'AppIcon.icns');
 
 const SIZES = {
   16: 'icon_16x16.png',
@@ -26,9 +30,9 @@ try {
 
   execFileSync('/usr/bin/iconutil', ['-c', 'iconset', source, '-o', iconset]);
 
-  const images = Object.entries(SIZES).map(([size, name]) => ({
+  const images = Object.entries(SIZES).map(([size, file]) => ({
     size: Number(size),
-    data: readFileSync(join(iconset, name)),
+    data: readFileSync(join(iconset, file)),
   }));
 
   const head = Buffer.alloc(6 + 16 * images.length);
@@ -49,8 +53,9 @@ try {
     offset += data.length;
   });
 
-  const out = join(ROOT, 'public', 'favicon.ico');
+  const out = join(ROOT, 'public', 'icon', `${name}.ico`);
 
+  mkdirSync(dirname(out), { recursive: true });
   writeFileSync(out, Buffer.concat([head, ...images.map(image => image.data)]));
   console.log(`${out}: ${images.length} images from ${source}`);
 } finally {

@@ -265,8 +265,8 @@ the repo.
 - (2026-12-16) The rail's fish is Home, not About, and has no dot.
 - (2026-12-15) Home's sea is the hour's at the time zone's city: dawn, day, dusk or night (the real moon, boats and
   buoys lit). It changes only as home comes back, never in view. No switch.
-- (2026-12-14) The app's icon is the rail's fish, filled, on terracotta; unseen on macOS 13 to 26. Coral on graphite
-  sat too near Claude's.
+- (2026-12-21) The app's icon is Breath, terracotta by day and on graphite at night, as Claude's switches; Surface and
+  Spinnaker are Settings › Appearance's. The menu bar's fish is the plain one under all three. Unseen on macOS 13 to 26.
 - (2026-12-14) Fixed controls stand in the chat header's row, alike in every state: ＋ (every kind of tab) while one
   pane, the layout (a picture of each), ✓ Done (*Bring back* when done, greyed at work; no key), ···, and the
   properties' switch (⌥⌘F; over the chat when narrow). ··· holds the rest in three groups, its toggles verbs; the

@@ -168,6 +168,7 @@ async function connect() {
     state.about = snapshot.about || {};
     if (snapshot.config) state.config = snapshot.config;
     if (colorsSync(state.config.colors)) retheme(); // your accent and ground (2026-12-13)
+    iconSync();
     renderSetup();
     state.notifications = snapshot.notifications !== false;
     showNotify();

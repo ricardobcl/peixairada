@@ -11,7 +11,7 @@ extension AppDelegate {
     rebuildStatusMenu()
   }
 
-  /// The app icon's fish, by the numbers of icon/AppIcon.icon's fish.svg, as a template: its eye and its gill are holes.
+  /// The app icon's fish, by the numbers of icon/breath's fish.svg, as a template: its eye and its gill are holes.
   /// Belly-up it hangs under a line, the water's surface, which says more than the turn: over, it is nearly the same fish.
   private func fishFace(bellyUp: Bool) -> NSImage {
     let img = NSImage(size: NSSize(width: bellyUp ? 22 : 20, height: bellyUp ? 17 : 14), flipped: !bellyUp) { r in

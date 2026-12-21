@@ -71,7 +71,7 @@ function aboutDraw() {
   ];
 
   $('#about').innerHTML =
-    `<div class="ahero" aria-hidden="true"><i class="ray"></i><i class="ray"></i><i class="ray"></i><i class="caus"></i><span class="afish"><span class="abob">${FISH_LOGO('about-lg')}</span></span><span class="abubs">${'<i></i>'.repeat(7)}</span></div>` +
+    `<div class="ahero" aria-hidden="true"><i class="ray"></i><i class="ray"></i><i class="ray"></i><i class="caus"></i><span class="afish"><span class="abob">${appIcon('about')}</span></span><span class="abubs">${'<i></i>'.repeat(7)}</span></div>` +
     `<div class="abody"><h3>peix<em>AI</em>rada</h3><p class="tag">One board for every Claude Code chat on this Mac.</p>` +
     `<div class="apills"><span class="apill">version <b>${esc(update.version || about.version || '?')}</b></span>${aboutLink()}</div>` +
     `<div class="anums">${counts.map(([count, label]) => `<div><b data-n="${count}">${count}</b><span>${label}</span></div>`).join('')}</div>` +

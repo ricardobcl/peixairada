@@ -1,4 +1,4 @@
-// The setup, the user's CONFIG_FILE (2026-09-28): roots, quick, projects, jira, chat, lunch, colors, loops, plugins and
+// The setup, the user's CONFIG_FILE (2026-09-28): roots, quick, projects, jira, chat, lunch, colors, icon, loops, plugins and
 // their settings (x) — read, shaped (cleanSetup), written, read again on a hand edit.
 import {
   chmodSync,
@@ -13,6 +13,7 @@ import {
 } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { homedir } from 'node:os';
+import { APP_ICONS, iconOf } from '../lib/app-icon.mjs';
 import { CONFIG_FILE } from './env.mjs';
 import { chatReset } from './chat.mjs';
 import { folderCache, isDir } from './folders.mjs';
@@ -22,6 +23,7 @@ import { cleanLoops, cleanRules, DEFAULT_RULES } from './loops/model.mjs';
 import { cleanPluginEntry, PLUGIN_NAME, PLUGINS_MAX, pluginsHeard, pluginsSetup, savedEntry } from './plugins.mjs';
 import { broadcast } from './sse.mjs';
 import { pinned, projects, sessions } from './state.mjs';
+import { wearIcon } from './update.mjs';
 
 // The board's setup — the settings' Setup (2026-09-28), see cleanSetup below. What was set and nothing else: a key never
 // set is the default, worked out when asked (boardConfig). Kept in CONFIG_FILE.
@@ -196,6 +198,12 @@ export function cleanSetup(config, strict = false, toMake = new Set()) {
     }
   }
 
+  if ('icon' in config) {
+    // the app's icon (2026-12-21): one of lib/app-icon.mjs's — or null, the first
+    if (config.icon === null || APP_ICONS.includes(config.icon)) out.icon = config.icon;
+    else if (strict) return fail(`icon: one of ${APP_ICONS.join(', ')}`);
+  }
+
   if ('loops' in config) {
     // the board's loops (2026-12-14): a list of {name, when, do, land, …} (server/loops/model.mjs) — or null, the recipes'
     if (config.loops === null) out.loops = null;
@@ -303,6 +311,7 @@ export const boardConfig = () => ({
   chat: setup.chat ?? null,
   lunch: setup.lunch ?? null,
   colors: setup.colors ?? null,
+  icon: iconOf(setup.icon),
   loops: setup.loops ?? null, // null: never named, the recipes' (loops/engine.mjs boardLoops)
   loopRules: { ...DEFAULT_RULES, ...(setup.loopRules || {}) },
   prs: setup.prs ?? null, // null: Haiku is never asked about a PR (prs/opinion.mjs)
@@ -352,6 +361,7 @@ export function saveConfig({ plugins = false } = {}) {
   if ('chat' in setup) out.chat = setup.chat;
   if ('lunch' in setup) out.lunch = setup.lunch;
   if ('colors' in setup) out.colors = setup.colors;
+  if ('icon' in setup) out.icon = setup.icon;
   if ('loops' in setup) out.loops = setup.loops;
   if ('loopRules' in setup) out.loopRules = setup.loopRules;
   if ('prs' in setup) out.prs = setup.prs;
@@ -439,6 +449,7 @@ export function reloadConfig() {
   const jiraWas = JSON.stringify(setup.jira ?? null);
   const chatWas = setup.chat?.repo ?? null;
   const lunchWas = JSON.stringify(setup.lunch ?? null);
+  const iconWas = iconOf(setup.icon);
   const pluginsWas = JSON.stringify(setup.plugins ?? null);
   const read = readConfigFile();
 
@@ -458,6 +469,7 @@ export function reloadConfig() {
   if (JSON.stringify(setup.jira ?? null) !== jiraWas) jiraReset(); // a root or a colour is no new site (2026-10-14)
   if ((setup.chat?.repo ?? null) !== chatWas) chatReset();
   if (JSON.stringify(setup.lunch ?? null) !== lunchWas) lunchSetupChanged(lunchWas);
+  if (iconOf(setup.icon) !== iconWas) wearIcon();
   if (JSON.stringify(setup.plugins ?? null) !== pluginsWas) pluginsHeard(); // loaded at boot: the list says a restart is wanted
   pluginsSetup(); // each server part's part of it, told at once: x.<name> and the roots
 }

@@ -49,11 +49,13 @@ for f in lib/vendor/ghostty-vt-*.wasm; do
   sum=$(shasum -a 256 "$f" | cut -d' ' -f1)
   grep -q "GHOSTTY_VT_SHA256 = '$sum'" lib/ghostty-vt.mjs || { echo "$f is not the build lib/ghostty-vt.mjs names (SHA-256 $sum)" >&2; exit 1; }
 done
-# The app's icon is compiled by hand (mac/icon/compile.sh), since actool needs the whole Xcode: a source changed without it
+# The app's icons are compiled by hand (mac/icon/compile.sh), since actool needs the whole Xcode: a source changed without it
 # would ship the old icon.
-echo "› the app's icon is compiled from its source"
-[ "$(cat mac/icon/AppIcon.icon/icon.json mac/icon/AppIcon.icon/Assets/* | shasum -a 256 | cut -d' ' -f1)" = "$(cat mac/icon/AppIcon.sha256)" ] ||
-  { echo "mac/icon/AppIcon.icon has changed since it was compiled: run mac/icon/compile.sh" >&2; exit 1; }
+echo "› the app's icons are compiled from their sources"
+for name in $(node lib/app-icon.mjs --all); do
+  [ "$(cat "mac/icon/$name/AppIcon.icon/icon.json" "mac/icon/$name"/AppIcon.icon/Assets/* | shasum -a 256 | cut -d' ' -f1)" = "$(cat "mac/icon/$name/AppIcon.sha256")" ] ||
+    { echo "mac/icon/$name/AppIcon.icon has changed since it was compiled: run mac/icon/compile.sh $name" >&2; exit 1; }
+done
 echo "› shell"
 for f in scripts/launchd.sh scripts/check.sh scripts/worktree.sh scripts/board.sh scripts/fakes/fakepmset.mjs scripts/fakes/fakecaffeinate.mjs; do [ -f "$f" ] && sh -n "$f"; done   # the two fakes are sh in a file node reads too
 bash -n mac/build.sh

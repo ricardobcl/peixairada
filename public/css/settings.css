@@ -3,7 +3,7 @@
      2026-09-24) and is a light, not a button (it goes dim when the SSE stream drops); everything the board has to
      say for itself is in the one popover at the bottom left, behind the cog: the notifications switch and the keys.
      The fish and the plan usage are the status bar's since 2026-10-09 (the list's foot row's until it was the only way,
-     2026-10-14); the logo is a template (#logo) the bar, the About box and the welcome draw. */
+     2026-10-14). */
 /* The settings (2026-09-28; a popover off the cog at the list's foot before): a modal dialog, centred, from
      the chat header's ··· or ⌘, — the dialog rules give it the fade, the backdrop, Esc and the pane going down.
      A sidebar and search since 2026-10-16 (the settings study, direction B — macOS System Settings' shape): the search
@@ -474,6 +474,37 @@
 }
 .pop .sswatch:hover {
   box-shadow: 0 0 0 1px color-mix(in srgb, var(--ink) 34%, transparent);
+}
+/* the app's icons (settings/app-icon.js), each over its name: the one picked on a segment's fill */
+.pop .sicons {
+  display: inline-flex;
+  gap: 4px;
+}
+.pop .sicons button {
+  display: grid;
+  justify-items: center;
+  gap: 3px;
+  width: 74px;
+  padding: 6px 4px 5px;
+  border: 0;
+  border-radius: var(--r-4);
+  background: none;
+  font: inherit;
+  font-size: var(--fs-xs);
+  color: var(--muted);
+  cursor: pointer;
+}
+.pop .sicons button:hover {
+  background: var(--g-fill);
+}
+.pop .sicons button[aria-checked='true'] {
+  background: var(--g-fill-hi);
+  color: var(--ink);
+  box-shadow: inset 0 0 0 1px var(--g-edge);
+}
+.pop .sicons .logo {
+  width: 54px;
+  height: 54px;
 }
 .pop .schecks {
   display: flex;

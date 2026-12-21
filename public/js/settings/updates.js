@@ -34,6 +34,7 @@ const UPD_STEPS = {
   server: 'trying the new server',
   restart: 'restarting the server',
   build: 'rebuilding the app',
+  icon: 'giving the app its icon',
 };
 
 const many = (count, word) => `${count} ${word}${count === 1 ? '' : 's'}`;
@@ -85,7 +86,7 @@ function updRun(update) {
   const fresh = [update.last?.at, update.restartAt].some(stamp => stamp && Date.now() - Date.parse(stamp) < 60_000); // restartAt: a restart for the code on disk (2026-11-25)
 
   if ((update.restarting || reload.why === 'server') && fresh) return { say: UPD_STEPS.restart, p: at('restart') };
-  if (update.building) return { say: UPD_STEPS.build, p: null };
+  if (update.building) return { say: UPD_STEPS[update.build?.what] || UPD_STEPS.build, p: null };
   return null;
 }
 
@@ -458,6 +459,7 @@ function takeUpdate(update) {
   state.update = update;
   if (update.running !== was) newsSoon(); // on another release: its notes, once the board is quiet (2026-11-27)
   showUpdate();
+  showAppIcon(); // the app's part in it
 
   if (!reload.want && update.last?.parts?.includes('page') && Date.parse(update.last.at) > LOADED_AT) {
     reload.want = update.last.to;

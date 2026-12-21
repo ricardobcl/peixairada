@@ -24,7 +24,7 @@ import { versionFrom } from '../lib/version.mjs';
 import { execFileP, PKG, ROOT, STATE_FILE } from './env.mjs';
 import { canRun, findBin } from './bins.mjs';
 import { pidAlive } from './registry.mjs';
-import { tildePath } from './setup.mjs';
+import { boardConfig, tildePath } from './setup.mjs';
 import { broadcast } from './sse.mjs';
 import {
   appBuild,
@@ -180,11 +180,12 @@ export const updateState = () => {
     dir: tildePath(UPDATE_DIR),
     restart: !!restartBin,
     ...shown,
+    icon: { worn: appWears(), can: !!buildBin },
     last: updateLast,
     held: updateHeld,
     build: appBuild,
   };
-}; // dir: the settings' commands cd there (2026-10-15); restart: this server restarts itself, as the agent does, for `pending` (2026-11-25)
+}; // dir: the settings' commands cd there (2026-10-15); icon: the one the installed app wears, and whether this server gives it another (wearIcon); restart: this server restarts itself, as the agent does, for `pending` (2026-11-25)
 
 export const sayUpdate = () => broadcast('update', updateState());
 
@@ -559,6 +560,17 @@ async function macSource() {
   }
 }
 
+/** A key of the installed app's Info.plist, as build.sh writes it; null for none, or no app that reads. */
+function appStamp(key, value) {
+  try {
+    const plist = readFileSync(join(APP_DIR, 'Contents', 'Info.plist'), 'utf8');
+
+    return new RegExp(`<key>${key}</key>\\s*<string>(${value})</string>`).exec(plist)?.[1] || null;
+  } catch {
+    return null; // no app installed, or one whose Info.plist does not read
+  }
+}
+
 /** The installed app against the checkout (2026-10-14): build.sh stamps the app with the tree of mac/ it was built from
  *  (`PeixSource` in its Info.plist), and an app whose stamp is not HEAD's mac/ (`macSource`) is `behind` — one from
  *  before the stamp too. `changes`: uncommitted work in mac/ but its notes, which a build would take in. Null: no app
@@ -568,16 +580,7 @@ export async function readApp() {
   const source = await macSource().catch(() => '');
 
   if (!source) return null;
-  let built = null;
-
-  try {
-    built =
-      /<key>PeixSource<\/key>\s*<string>([0-9a-f]{40,64})<\/string>/.exec(
-        readFileSync(join(APP_DIR, 'Contents', 'Info.plist'), 'utf8'),
-      )?.[1] || null;
-  } catch {
-    // no Info.plist that reads: the source it was built from is unknown
-  }
+  const built = appStamp('PeixSource', '[0-9a-f]{40,64}');
 
   if (built === source) return { built, source, behind: false, changes: 0 };
   return {
@@ -885,12 +888,21 @@ function mergeRefused(error) {
 
 /** The app's rebuild, followed to its end: by its exit while this server is its parent, else — after the restart that
  *  usually comes with it — by its pid every few seconds and its log's last word (build.sh says `installed →`). Kept as
- *  `appBuild` ({pid, at, source, done, ok, why}), so the settings and the status bar say how it went. */
+ *  `appBuild` ({pid, at, source, done, ok, why}), so the settings and the status bar say how it went. Its icon alone
+ *  (`what: 'icon'`, wearIcon) goes the same way, with no `source`: it rebuilds nothing. `icon`: the one picked as it
+ *  started. */
 const BUILD_LOG = join(dirname(STATE_FILE), 'app-build.log');
 
-function startBuild() {
+function startBuild(what = 'install') {
   const at = new Date().toISOString();
-  const source = upd.app?.source || null;
+  const alone = what === 'icon';
+
+  const build = {
+    at,
+    source: (!alone && upd.app?.source) || null,
+    icon: boardConfig().icon,
+    ...(alone && { what }),
+  };
 
   try {
     writeFileSync(BUILD_LOG, '');
@@ -898,16 +910,19 @@ function startBuild() {
     // no folder yet, or not writable: detach makes the one and says the other
   }
 
-  const child = detach(buildBin, ['install', '--detached'], BUILD_LOG);
+  const child = detach(buildBin, [what, '--detached'], BUILD_LOG);
 
   if (!child?.pid) {
-    setAppBuild({ at, source, done: at, ok: false, why: `${basename(buildBin)} did not start` });
+    setAppBuild({ ...build, done: at, ok: false, why: `${basename(buildBin)} did not start` });
     saveState();
     return;
   }
 
-  console.log('[peixairada] update: rebuilding the app — it quits and opens again');
-  setAppBuild({ pid: child.pid, at, source });
+  console.log(
+    `[peixairada] update: ${alone ? `giving the app its ${build.icon} icon` : 'rebuilding the app'} — it quits and opens again`,
+  );
+
+  setAppBuild({ pid: child.pid, ...build });
   saveState();
   upd.building = true;
   upd.appWhy = 'building';
@@ -938,8 +953,25 @@ function buildEnded(code = null) {
   upd.building = false;
   saveState();
   sayUpdate();
-  console.log(`[peixairada] update: the app ${ok ? 'rebuilt' : `was not rebuilt — ${appBuild.why}`}`);
+  const [did, not] = build.what === 'icon' ? ['has its icon', 'kept its icon'] : ['rebuilt', 'was not rebuilt'];
+
+  console.log(`[peixairada] update: the app ${ok ? did : `${not} — ${appBuild.why}`}`);
+  if (ok && build.icon && build.icon !== boardConfig().icon) wearIcon(); // another was picked meanwhile
   lookApp(); // its stamp now
+}
+
+/** The icon the installed app wears (build.sh's `PeixIcon`): '' for one from before there were others, null for no app. */
+const appWears = () => (existsSync(APP_DIR) ? appStamp('PeixIcon', '[a-z]+') || '' : null);
+
+/** The installed app given the icon the setup picks (2026-12-21; Settings › Appearance): `build.sh icon`, which compiles
+ *  nothing and is followed as a rebuild is. A build under way reads the setup as it ends, so a pick made during one is
+ *  taken up then (buildEnded). Where this server does not rebuild the app, the next install by hand does it. */
+export function wearIcon() {
+  const worn = appWears();
+
+  if (!buildBin || upd.building || worn === null || worn === boardConfig().icon) return;
+  startBuild('icon');
+  sayUpdate();
 }
 
 /** The installed app held against the checkout again (every APP_LOOK_MS, and as a build ends) — a commit made here, a

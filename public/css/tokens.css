@@ -289,3 +289,26 @@ body {
 :is(pre, code, .term, .xterm, .state.live, .tool) {
   letter-spacing: 0;
 }
+/* The app's icon as the page draws it (2026-12-21, settings/app-icon.js): the fills of mac/icon's icon.json, each a
+     gradient's top and foot (`-lo`): a pale fish on terracotta by day, and at night the fish in the tile's terracotta on
+     graphite, the tile's edge lit as macOS lights it */
+:root {
+  --icon-tile: #f0966f;
+  --icon-tile-lo: #b24e2d;
+  --icon-mark: #fffdf8;
+  --icon-mark-lo: #f5e6da;
+  --icon-air: #fdf3eb;
+  --icon-wave: #c4603b;
+  --icon-wave-lo: #8f3b20;
+  --icon-rim: rgb(255 255 255 / 0.2);
+}
+:root[data-theme='dark'] {
+  --icon-tile: #35332f;
+  --icon-tile-lo: #171614;
+  --icon-mark: #f0966f;
+  --icon-mark-lo: #b24e2d;
+  --icon-air: #eb9f7e;
+  --icon-wave: #4d4943;
+  --icon-wave-lo: #2e2c28;
+  --icon-rim: rgb(255 255 255 / 0.16);
+}

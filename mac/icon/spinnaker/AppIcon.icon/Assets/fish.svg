@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <!-- Four sails that make a fish, its eye cut through the first. -->
+  <mask id="cuts">
+    <rect width="1024" height="1024" fill="#fff"/>
+    <circle cx="30" cy="52" r="4.7" transform="translate(41.67 70) scale(9.4066)"/>
+  </mask>
+  <g mask="url(#cuts)">
+    <path transform="translate(41.67 70) scale(9.4066)" d="M12 54 35 31 46 53 41 76ZM42 29 64 15 57 36 66 44 52 50ZM53 57 67 51 67 61 48 77ZM74 46 87 32 84 54 87 73 74 61Z" stroke="#000" stroke-width="2.6" stroke-linejoin="round"/>
+  </g>
+</svg>

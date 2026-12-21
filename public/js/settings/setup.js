@@ -199,6 +199,7 @@ $('#prOpinionOn').addEventListener('change', event => {
 
 function configChanged() {
   if (colorsSync(state.config.colors)) retheme(); // your accent and ground (2026-12-13)
+  iconSync();
   renderSetup();
   renderBoard();
   loadFolders();

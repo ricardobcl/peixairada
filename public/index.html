@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="peix-page" content="">
 <title>peixAIrada</title>
-<!-- The tab’s icon (2026-12-01): the app’s own images, a file the browser keeps (scripts/favicon.mjs; KEY_OPEN). -->
+<!-- The tab’s icon (2026-12-01): the app’s own images, a file the browser keeps (scripts/favicon.mjs; KEY_OPEN); by the name of the one picked once the setup is in (iconSync). -->
 <link rel="icon" href="/favicon.ico" sizes="any">
 <script>
   // The board's appearance before its first paint (2026-10-12): the one picked (prefs.look), unless it follows macOS —
@@ -78,7 +78,6 @@
 </style>
 </head>
 <body>
-<template id="logo"><svg class="logo" viewBox="0 0 1024 1024" aria-hidden="true"><defs><linearGradient id="lg" x1="0" y1="100" x2="0" y2="924" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#F0966F"/><stop offset="1" stop-color="#B24E2D"/></linearGradient></defs><rect x="100" y="100" width="824" height="824" rx="190" fill="url(#lg)"/><g transform="translate(100 100) scale(.8047)"><path fill="#FDF6EC" stroke="#FDF6EC" stroke-width="44" stroke-linejoin="round" d="M169.5 512C275.5 353 402.7 273.5 535.2 273.5C641.2 273.5 715.4 315.9 768.4 400.7L879.7 278.8Q832 512 879.7 745.2L768.4 623.3C715.4 708.1 641.2 750.5 535.2 750.5C402.7 750.5 275.5 671 169.5 512Z"/><circle cx="341.8" cy="464.3" r="50" fill="url(#lg)"/><path d="M466.3 358.3Q561.7 512 466.3 665.7" fill="none" stroke="url(#lg)" stroke-width="38" stroke-linecap="round"/></g></svg></template>
 <main id="main">
   <nav id="rail" aria-label="Places"></nav>
   <section id="sessions">
@@ -200,6 +199,9 @@
           <div class="srow set" data-kw="accent colour color highlight link selection primary"><span class="sl" id="slAccent"><b>Accent</b><small id="accentSay"></small></span><span class="scolor"><button type="button" class="sswatch" id="accentPick" aria-describedby="slAccent" title="The accent — the colour panel"></button><button type="button" class="btn" id="accentReset" title="Graphite’s accent again">Reset</button></span></div>
           <div class="srow set" data-kw="ground background colour color tint hue grey gray frame"><span class="sl" id="slGround"><b>Ground</b><small id="groundSay"></small></span><span class="scolor"><button type="button" class="sswatch" id="groundPick" aria-describedby="slGround" title="A tint over the greys — the colour panel"></button><button type="button" class="btn" id="groundReset" title="Graphite’s greys again">Reset</button></span></div>
           <div class="srow set" id="frameRow" data-kw="dark frame ink graphite inset sheet window ground sidebar list status bar contrast"><label class="sl" for="darkFrame"><b>Dark frame</b><small data-d="A dark frame round the light chat: the list, the rail and the status bar in the dark half" data-off="Only in light: in dark the frame is dark already"></small></label><input type="checkbox" class="sw" role="switch" id="darkFrame"></div>
+        </div></section>
+        <section class="sgrp"><div class="slist" role="group" aria-label="App icon">
+          <div class="srow set" id="iconRow" data-kw="app icon dock finder tab favicon logo fish breath surface spinnaker dark graphite terracotta"><span class="sl" id="slIcon"><b>App icon</b><small id="iconSay"></small></span><span class="sicons" role="radiogroup" aria-labelledby="slIcon" id="iconPick"></span></div>
         </div></section>
         <section class="sgrp"><div class="slist" role="group" aria-label="Text size">
           <div class="srow set" data-kw="text size zoom scale font bigger smaller"><label class="sl" for="zoomPick"><b>Text size</b><small class="zhint">Your browser’s View › Zoom</small></label><span class="ssel"><select id="zoomPick"><option value="0.9">90 %</option><option value="1">100 %</option><option value="1.1">110 %</option><option value="1.25">125 %</option><option value="1.4">140 %</option></select></span></div>
@@ -465,6 +467,7 @@
 <!--#include file="js/settings/settings.js" -->
 <!--#include file="js/settings/about.js" -->
 <!--#include file="js/settings/updates.js" -->
+<!--#include file="js/settings/app-icon.js" -->
 <!--#include file="js/settings/tracking.js" -->
 <!--#include file="js/settings/key.js" -->
 <!--#include file="js/settings/card-lab.js" -->

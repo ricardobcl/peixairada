@@ -137,7 +137,7 @@ function keyLock(why) {
   const dlg = $('#lock');
 
   if (dlg.open) return;
-  $('#lock .wlogo').innerHTML = FISH_LOGO('lock-lg');
+  $('#lock .wlogo').innerHTML = appIcon('lock');
 
   $('#lockWhy').textContent =
     why === 'wrong'

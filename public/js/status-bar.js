@@ -28,12 +28,6 @@ const QUIET_FROM = 80;
 const sbMeter = (label, pct, text, color, tip = `${label}: ${text}`, html = null, quiet = false) =>
   `<span class="m${quiet && !(pct >= QUIET_FROM) ? ' q' : ''}" title="${esc(tip)}"><span class="mtg">${esc(label)}</span><i style="--p:${Math.max(0, Math.min(100, pct)).toFixed(1)}%;--u:${color}"></i><b>${html ?? esc(text)}</b></span>`;
 
-// The icon, its gradient named for where it is drawn (2026-12-12): a paint server is found by its id in the whole
-// document, the first copy's, and draws nothing from a box that is not drawn — a copy left undrawn took every other
-// copy's orange with it.
-const FISH_LOGO = (where = 'lg') =>
-  $('#logo').innerHTML.replaceAll('"lg"', `"${where}"`).replaceAll('#lg)', `#${where})`);
-
 // The pixel fish (the home's, 2026-10-10), 26 × 11, head to the left: # its body, = its scales, o its eye.
 const FISH = [
   '..........######..........',

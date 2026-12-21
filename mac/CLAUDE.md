@@ -17,10 +17,14 @@ server/update.mjs, build.sh's `SOURCE`).
   (the key monitors, `boardKeys`, `hotkeyCode`, `KeyboardMap`); `Bridge.swift` (`toBoard`, the hub's messages);
   `BoardView.swift` (the board's view: its load, key and navigation, `BoardWebView`); `StatusItem.swift` (the fish, its menu, the badge);
   `Menus.swift`; `Notifications.swift`.
-* **The icon is compiled by hand and committed** (`icon/compile.sh`): `icon/AppIcon.icon` is the source (Icon Composer's
-  `icon.json`, an SVG a layer), and actool needs the whole Xcode, so build.sh only copies `Assets.car` and
-  `AppIcon.icns`. The script also writes the tab's icon and `docs/icon.png`. The page's `#logo` and the menu bar's fish
-  (`fishFace`) are the same one drawn by hand: change all three. → `npm run check` compares `AppIcon.sha256` with the source.
+* **The icons are compiled by hand and committed** (`icon/compile.sh`): `icon/<name>/AppIcon.icon` is a source (Icon
+  Composer's `icon.json`, an SVG a layer), and actool needs the whole Xcode, so build.sh only copies the picked one's
+  `Assets.car` and `AppIcon.icns`. The script also writes the tab's (`public/icon/`) and `docs/icon.png`. The page draws
+  them by hand (`APP_ICONS`), the menu bar only the plain fish (`fishFace`). → `npm run check` compares each
+  `AppIcon.sha256` with its source; `test/app-icon.test.mjs` the page's drawings.
+* **Which icon is the setup's `icon`** (`lib/app-icon.mjs`, the first by default), read by every build. A pick in Settings
+  runs `build.sh icon`: the installed app copied, its icon and `PeixIcon` replaced, signed and put back, nothing compiled
+  (`wearIcon` in server/update.mjs). → `test/app-icon.test.mjs`, `app-icon.mjs`
 * **The Dock never looks for a new icon by itself** (`icon/dock.sh`): an install that changes `Assets.car` deletes the
   Dock's own picture cache and restarts the Dock, once, and only with the app in the Dock. → `test/dock-icon.test.mjs`
 * **What the split holds to**: top-level code in `main.swift` alone, and its globals stay there — initialised in order as

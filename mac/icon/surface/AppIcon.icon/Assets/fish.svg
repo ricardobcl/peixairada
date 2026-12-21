@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <!-- The rail's fish, filled: the eye and the gill are cut through, so the tile shows in them. -->
+  <mask id="cuts">
+    <rect x="-600" y="-600" width="2400" height="2400" fill="#fff"/>
+    <circle cx="341.8" cy="464.3" r="50"/>
+    <path d="M466.3 358.3Q561.7 512 466.3 665.7" fill="none" stroke="#000" stroke-width="38" stroke-linecap="round"/>
+  </mask>
+  <g transform="translate(500 520) rotate(19) scale(.84) translate(-524.6 -512)">
+    <path mask="url(#cuts)" d="M169.5 512C275.5 353 402.7 273.5 535.2 273.5C641.2 273.5 715.4 315.9 768.4 400.7L879.7 278.8Q832 512 879.7 745.2L768.4 623.3C715.4 708.1 641.2 750.5 535.2 750.5C402.7 750.5 275.5 671 169.5 512Z" stroke="#000" stroke-width="44" stroke-linejoin="round"/>
+  </g>
+</svg>

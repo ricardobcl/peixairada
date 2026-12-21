@@ -22,6 +22,7 @@ import {
   tildePath,
 } from '../setup.mjs';
 import { broadcast } from '../sse.mjs';
+import { wearIcon } from '../update.mjs';
 
 /** The setup and what hangs off it: the config, the first run's guess, Jira and its token, the chat, lunch. */
 export async function setupRoutes(req, res, url, path) {
@@ -106,6 +107,7 @@ export async function setupRoutes(req, res, url, path) {
     const failed = saveConfig();
 
     broadcast('config', boardConfig());
+    if ('icon' in result.setup && !failed) wearIcon(); // build.sh reads the file; the one worn picked again tries again
     return failed
       ? json(res, 500, { error: `not saved to ${tildePath(CONFIG_FILE)}: ${failed}` })
       : json(res, 200, { ok: true, config: boardConfig() });

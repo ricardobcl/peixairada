@@ -181,7 +181,7 @@ export function setAwakeOn(value) {
 // The board's own code, kept up to date from its checkout (2026-10-12; see checkUpdate): the switch (off: the new commits
 // are said, not taken — 2026-10-13), the last update made (`updated`: {at, from, to, count, parts}), a commit held back
 // because it did not start here ({to, why, at}) and the app's last rebuild by the board (`appBuild`: {pid, at, source,
-// done, ok, why} — 2026-10-14, the update's own `build` before); and what it follows (2026-11-27, `updateChannel`):
+// icon, what, done, ok, why} — 2026-10-14, the update's own `build` before); and what it follows (2026-11-27, `updateChannel`):
 // `releases` or `main`, every commit — null, never picked, the server's default (UPDATE_CHANNEL, else releases).
 export let autoUpdate = false;
 export let updateLast = null;

@@ -6,6 +6,7 @@ import { join } from 'node:path';
 import { PAGE_CLOCKS, ROOT, SINCE } from '../env.mjs';
 import { json, NEXT } from '../http.mjs';
 import { boardPage } from '../plugins.mjs';
+import { boardConfig } from '../setup.mjs';
 
 // The page follows a restart (2026-10-13): it is served with a stamp of itself and the boot of the server serving it
 // (`SINCE`) in its head's meta, and every snapshot says which page is on disk now (`page`) — so a page that hears a
@@ -72,10 +73,11 @@ export async function pageRoute(req, res, url, path) {
     return res.end(body);
   }
 
-  // The tab's icon (2026-12-01): the app's own images (scripts/favicon.mjs), a file the browser keeps — open without
-  // the key (KEY_OPEN), as a favicon's fetch carries none.
+  // The tab's icon (2026-12-01): the images of the app's icon the setup picks (scripts/favicon.mjs), a file the browser
+  // keeps — open without the key (KEY_OPEN), as a favicon's fetch carries none. The page asks for it by the icon's name
+  // (iconSync), so another pick is another address.
   if (req.method === 'GET' && path === '/favicon.ico') {
-    const icon = readFileSync(join(ROOT, 'public', 'favicon.ico')); // the body in hand before the head (2026-12-03)
+    const icon = readFileSync(join(ROOT, 'public', 'icon', `${boardConfig().icon}.ico`)); // the body in hand before the head (2026-12-03)
 
     res.writeHead(200, { 'content-type': 'image/x-icon', 'cache-control': 'public, max-age=86400' });
     return res.end(icon);

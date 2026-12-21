@@ -2,6 +2,7 @@
 # Build peixAIrada.app — a native WKWebView shell that bundles the board and its server.
 #   mac/build.sh            build mac/build/peixAIrada.app
 #   mac/build.sh install    build, then move it into /Applications and open it
+#   mac/build.sh icon       give the installed app the icon the setup picks, nothing compiled: it quits and opens again
 #   mac/build.sh clean      remove build artefacts
 # Requires the Xcode command line tools (swiftc) and node: the node that runs this is bundled, with node_modules.
 set -eu
@@ -20,10 +21,11 @@ TARGET="$(uname -m)-apple-macosx$MIN_OS"
 case "${1:-build}" in
   clean) rm -rf "$BUILD" "$DIR/icon/makeicon" "$DIR/icon/peixAIrada.iconset" "$DIR/icon/peixAIrada.icns" "$DIR"/icon/preview-*.png; echo "cleaned"; exit 0;;
   build|install) ;;
-  *) sed -n '2,6p' "$0"; exit 1;;
+  icon) [ -d /Applications/peixAIrada.app ] || { echo "peixAIrada is not in /Applications: mac/build.sh install puts it there, in its icon" >&2; exit 1; };;
+  *) sed -n '2,7p' "$0"; exit 1;;
 esac
 
-command -v swiftc >/dev/null || { echo "swiftc not found — install the Xcode command line tools (xcode-select --install)" >&2; exit 1; }
+[ "${1:-build}" = icon ] || command -v swiftc >/dev/null || { echo "swiftc not found — install the Xcode command line tools (xcode-select --install)" >&2; exit 1; }
 
 # Run from a terminal drawer *inside* the app, the install would kill itself: quitting the app ends its
 # server, the server owns the drawer's PTY, and the signal lands on this script somewhere between the
@@ -38,11 +40,11 @@ command -v swiftc >/dev/null || { echo "swiftc not found — install the Xcode c
 MINE=$(getconf DARWIN_USER_TEMP_DIR 2>/dev/null) || MINE=
 [ -n "$MINE" ] && [ -d "$MINE" ] && [ -O "$MINE" ] || { MINE="$HOME/Library/Caches/peixairada"; mkdir -p -m 700 "$MINE"; }
 MINE="${MINE%/}"
-if [ "${1:-build}" = install ] && [ "${2:-}" != --detached ] && [ "${__CFBundleIdentifier:-}" = net.peixairada.app ]; then
+if [ "${1:-build}" != build ] && [ "${2:-}" != --detached ] && [ "${__CFBundleIdentifier:-}" = net.peixairada.app ]; then
   LOG="$MINE/peixairada-build.log"
   echo "› this terminal lives in a peixAIrada drawer, which dies with the app: rebuilding detached instead"
   echo "  log: $LOG — this chat ends when the app quits; resume it from the board once it is back"
-  nohup "$0" install --detached >"$LOG" 2>&1 </dev/null &
+  nohup "$0" "$1" --detached >"$LOG" 2>&1 </dev/null &
   exit 0
 fi
 
@@ -56,6 +58,24 @@ if ! mkdir "$LOCK" 2>/dev/null; then
 fi
 echo $$ > "$LOCK/pid"
 trap 'rm -rf "$LOCK"' EXIT
+
+# The icon the setup picks (Settings › Appearance; the first of lib/app-icon.mjs's unless it says), compiled beforehand and
+# committed (mac/icon/compile.sh): actool comes with the whole Xcode alone. Assets.car has its layers, light, dark and clear
+# (CFBundleIconName); the .icns is the flat one for what reads no catalog (CFBundleIconFile). PeixIcon in Info.plist says
+# which the app wears.
+ICON=$(node "$ROOT/lib/app-icon.mjs")
+
+if [ "${1:-build}" = icon ]; then
+  # The app there as it is, its icon aside: the stamp of what it was built from stays, so one behind is still said to be.
+  echo "› the $ICON icon"
+  rm -rf "$BUILD"; mkdir -p "$BUILD"
+  cp -cR /Applications/peixAIrada.app "$APP" 2>/dev/null || { rm -rf "$APP"; cp -R /Applications/peixAIrada.app "$APP"; }   # an APFS clone where it can be
+  cp "$DIR/icon/$ICON/Assets.car" "$DIR/icon/$ICON/AppIcon.icns" "$APP/Contents/Resources/"
+  # the first two for an app from before the layered icon, which names none
+  for key in CFBundleIconFile=AppIcon CFBundleIconName=AppIcon "PeixIcon=$ICON"; do
+    plutil -replace "${key%%=*}" -string "${key#*=}" "$APP/Contents/Info.plist"
+  done
+else   # built whole, down to its Info.plist
 
 # What it is built from (2026-10-14), stamped into Info.plist as PeixSource: mac/'s tree as it stands, uncommitted changes
 # in, through an index of its own (the checkout's is not touched). The board compares it with HEAD's mac/ (readApp in
@@ -74,9 +94,7 @@ cd "$DIR/Sources"
 swiftc -swift-version 5 -O -wmo -target "$TARGET" $(printf '%s\n' *.swift | LC_ALL=C sort) -o "$APP/Contents/MacOS/peixAIrada"
 
 echo "› bundle"
-# The icon, compiled beforehand and committed (mac/icon/compile.sh): actool comes with the whole Xcode alone. Assets.car has
-# its layers, light, dark and clear (CFBundleIconName); the .icns is the flat one for what reads no catalog (CFBundleIconFile).
-cp "$DIR/icon/Assets.car" "$DIR/icon/AppIcon.icns" "$APP/Contents/Resources/"
+cp "$DIR/icon/$ICON/Assets.car" "$DIR/icon/$ICON/AppIcon.icns" "$APP/Contents/Resources/"
 cp "$ROOT/server.mjs" "$APP/Contents/Resources/server.mjs"
 cp -R "$ROOT/server" "$APP/Contents/Resources/server"   # its modules (2026-11-25)
 cp -R "$ROOT/lib" "$APP/Contents/Resources/lib"   # the terminal holder and the plumbing the server imports
@@ -121,6 +139,7 @@ cat > "$APP/Contents/Info.plist" <<PLIST
   <key>CFBundleShortVersionString</key><string>$VERSION</string>
   <key>CFBundleVersion</key><string>$VERSION</string>
   <key>PeixSource</key><string>$SOURCE</string>
+  <key>PeixIcon</key><string>$ICON</string>
   <key>LSMinimumSystemVersion</key><string>$MIN_OS</string>
   <key>NSHighResolutionCapable</key><true/>
   <!-- ⌃⌘F fills the screen up to the camera housing: never the shrunken compatibility mode for a window behind it -->
@@ -129,6 +148,7 @@ cat > "$APP/Contents/Info.plist" <<PLIST
   <key>NSAppTransportSecurity</key><dict><key>NSAllowsLocalNetworking</key><true/></dict>
 </dict></plist>
 PLIST
+fi
 plutil -lint "$APP/Contents/Info.plist" >/dev/null
 
 # Signing. An ad-hoc signature is a new identity every build, and macOS keys its privacy grants (App
@@ -152,7 +172,7 @@ codesign --force --deep --options runtime -s "$ID" "$APP"   # the hardened runti
 codesign --verify --deep "$APP" || { echo "the signature does not verify — not installing" >&2; exit 1; }
 echo "  signature OK"
 
-if [ "${1:-build}" = install ]; then
+if [ "${1:-build}" != build ]; then
   echo "› install"
   osascript -e 'quit app "peixAIrada"' 2>/dev/null || true
   for _ in 1 2 3 4 5 6 7 8 9 10; do pgrep -xq peixAIrada || break; sleep 0.5; done   # the copy must not land on a running app (a fixed second did not always cover the quit)
