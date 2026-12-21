@@ -375,7 +375,8 @@ function renderLog() {
   const log = $('#log');
   const cwd = state.sessions.get(state.current)?.cwd;
 
-  const stick = log.scrollHeight - log.scrollTop - log.clientHeight < 80;
+  const finding = findsLog(state.sessions.get(state.current)); // a match in sight stays there (2026-12-21)
+  const stick = !finding && log.scrollHeight - log.scrollTop - log.clientHeight < 80;
   const resetting = logView.arr !== state.entries || logView.n > state.entries.length;
 
   // The same chat drawn again (a reconnect's fetch) keeps your place in it, and lights no pill for what you had read
@@ -573,6 +574,7 @@ function renderLog() {
     logNew(logView.fresh, arrived);
   }
 
+  if (finding) findAgain();
   tvSoon(); // the timeline reads the same entries
 }
 

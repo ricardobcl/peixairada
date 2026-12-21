@@ -506,7 +506,7 @@ export default async function (ctx) {
   await ctx.evaluate(`document.querySelector('#keysheet').close()`);
   ctx.assert.deepEqual(out.groups, ['Go to', 'This chat', 'Layout', 'Look', 'In the drawer', 'In a page']);
 
-  ctx.assert.deepEqual(out.cog.slice(0, 23), [
+  ctx.assert.deepEqual(out.cog.slice(0, 25), [
     '⌥⌘K',
     '⌥⌘L',
     '⌥⌘P',
@@ -520,6 +520,8 @@ export default async function (ctx) {
     '⌥⌘Y', // PRs (2026-12-14)
     '⌥⌘0',
     '⌥⌘M',
+    '⌘F',
+    '⌘G ⇧⌘G',
     '?',
     '⌥⌘C',
     '⌘T',

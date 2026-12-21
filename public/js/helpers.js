@@ -81,6 +81,7 @@ const ICON = {
   back: '<svg class="ic st" viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3.5 5.5 8 10 12.5"/></svg>',
   forward: '<svg class="ic st" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3.5 10.5 8 6 12.5"/></svg>',
   up: '<svg class="ic st" viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 10.25 8 5.75 12.5 10.25"/></svg>',
+  down: '<svg class="ic st" viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 5.75 8 10.25 12.5 5.75"/></svg>',
   prio: '<svg class="ic st" viewBox="0 0 16 16" aria-hidden="true"><path d="M5.25 2.5h5.5M6.5 2.5v3.75L4.25 9.5h7.5L9.5 6.25V2.5M8 9.5v4.25"/></svg>', // Pinned (2026-11-24; a pin since 2026-11-25)
   moon: '<svg class="ic st" viewBox="0 0 16 16" aria-hidden="true"><path d="M12.9 10.1A5.25 5.25 0 0 1 5.9 3.1a5.25 5.25 0 1 0 7 7Z"/></svg>', // a snooze (2026-11-24)   // the PR list's foot: fold it (2026-10-13)
   reload:

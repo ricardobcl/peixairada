@@ -363,33 +363,16 @@ $('#spgrid').addEventListener('keydown', event => {
   else spTick(node.dataset.id, node.querySelector('.spdone'));
 });
 
-// ⌘F with the keys in Space — not in the chat beside it, whose find stays its own — is its box (2026-11-23)
-addEventListener(
-  'keydown',
-  event => {
-    if (
-      !prefs.space ||
-      event.code !== 'KeyF' ||
-      !event.metaKey ||
-      event.altKey ||
-      event.ctrlKey ||
-      event.shiftKey ||
-      $('#space').hidden ||
-      document.querySelector('dialog[open]')
-    ) {
-      return;
-    }
-
-    if (/** @type {Element} */ (event.target).closest?.('#chat, #sessions')) return;
-    event.preventDefault();
-    event.stopPropagation();
+// ⌘F with the keys in Space — not in the chat beside it, whose find stays its own — is its box (2026-11-23; findWhere)
+const SPACE_FIND = {
+  id: 'space',
+  own() {
     const box = $('#spq');
 
     box.focus();
     box.select();
   },
-  true,
-);
+};
 
 const spRing = () => $('#spgrid .spt.hit')?.scrollIntoView({ block: 'nearest' });
 

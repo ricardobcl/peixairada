@@ -1,0 +1,190 @@
+/* ---- find (2026-12-21, find/find.js) — one box for every place ⌘F searches: over the top right of the pane it
+     searches, or in the list's column under its bar. The matches are the browser's own highlights over the text. ---- */
+:root {
+  --find-hit: color-mix(in srgb, var(--working) 42%, transparent);
+}
+::highlight(find) {
+  background-color: var(--find-hit);
+  color: inherit;
+}
+::highlight(findnow) {
+  background-color: var(--g-primary);
+  color: #fff;
+}
+/* over a pane's body, in its one cell: the box at the right, a strip beside it while the transcript is up in the place
+     of Claude's drawer; what is under stays the pane's to click */
+.fhost {
+  z-index: 4;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: flex-end;
+  align-self: start;
+  gap: 8px;
+  min-width: 0;
+  padding: 8px 14px 0 12px;
+  pointer-events: none;
+}
+.fhost > * {
+  pointer-events: auto;
+}
+.fbox {
+  display: flex;
+  flex: 0 1 320px;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px;
+  box-sizing: border-box;
+  min-width: 0;
+  padding: 4px 4px 4px 10px;
+  border-radius: var(--r-4);
+  background: var(--g-raise);
+  box-shadow:
+    inset 0 0 0 1px var(--g-edge),
+    0 8px 24px -10px rgb(0 0 0 / 0.45);
+  color: var(--muted);
+  font-size: var(--fs-md);
+}
+.fbox > .ic {
+  flex: none;
+  width: 13px;
+  height: 13px;
+  margin-right: 5px;
+  fill: currentColor;
+}
+.fbox .ic.st {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.fbox input {
+  flex: 1 1 90px;
+  width: 90px;
+  min-width: 0;
+  height: 26px;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+}
+.fbox input::placeholder {
+  color: var(--muted);
+}
+.fbox output {
+  padding: 0 6px;
+  font-size: var(--fs-sm);
+  white-space: nowrap;
+}
+.fbox output.none {
+  color: var(--needs);
+}
+.fbox button {
+  display: grid;
+  flex: none;
+  place-items: center;
+  min-width: 26px;
+  height: 26px;
+  padding: 0 7px;
+  border: 0;
+  border-radius: var(--r-3);
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.fbox button:is(:hover, [aria-pressed='true']) {
+  background: var(--g-fill-hi);
+  color: var(--ink);
+}
+.fbox button:disabled {
+  opacity: 0.45;
+  pointer-events: none;
+}
+.fbox button .ic {
+  width: 14px;
+  height: 14px;
+}
+.fbox :is(.fup, .fdown, .fx) {
+  padding: 0;
+}
+.fchips {
+  display: flex;
+  flex: 1 0 100%;
+  gap: 2px;
+  margin-left: -6px;
+  font-size: var(--fs-sm);
+}
+.fchips button {
+  height: 24px;
+}
+.fchips[hidden],
+.fstrip[hidden] {
+  display: none;
+}
+/* the transcript over the drawer it turned from: the drawer keeps its size and its place, unseen */
+.gbody.finding > .gterm {
+  visibility: hidden;
+}
+.gbody.finding > #log {
+  z-index: 2;
+  background: var(--bg);
+}
+.fstrip {
+  flex: 1 1 200px;
+  box-sizing: border-box;
+  min-width: 0;
+  margin: 0;
+  padding: 8px 12px;
+  border-radius: var(--r-4);
+  background: var(--g-raise);
+  box-shadow: inset 0 0 0 1px var(--g-edge);
+  color: var(--muted);
+  font-size: var(--fs-sm);
+  line-height: 1.5;
+}
+.fstrip b {
+  color: var(--working-ink);
+  font-weight: 590;
+}
+.fstrip.asks b {
+  color: var(--needs);
+}
+.fstrip .fback {
+  margin-left: 4px;
+  padding: 2px 9px;
+  border: 0;
+  border-radius: var(--r-3);
+  background: var(--g-primary);
+  color: #fff;
+  font: inherit;
+  cursor: pointer;
+}
+/* a mark a match down the pane's edge */
+.fticks {
+  z-index: 3;
+  position: relative;
+  justify-self: end;
+  align-self: stretch;
+  width: 9px;
+  margin-bottom: 4px;
+  pointer-events: none;
+}
+.fticks i {
+  position: absolute;
+  right: 2px;
+  width: 6px;
+  height: 3px;
+  border-radius: 1px;
+  background: var(--working);
+}
+.fticks i.now {
+  z-index: 1;
+  right: 0;
+  width: 9px;
+  height: 4px;
+  background: var(--accent);
+}

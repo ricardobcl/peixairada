@@ -543,6 +543,15 @@ place({
   on: skillsOn,
   shut: skClose,
   back: skEdEscape, // its box empties first, the editor stops first (skill-edit.js)
+  find: {
+    id: 'skills',
+    // its box; with a file open in the editor, the editor's find (skill-edit.js)
+    own() {
+      if (skEdFindKey()) return;
+      $('#skq').focus();
+      $('#skq').select();
+    },
+  },
   rail: {
     tip: 'Skills — every skill your chats can reach, by where it lives · ⌥⌘A',
     icon: '<path d="M8 4.200C6.600 3.100 4.600 2.800 2.500 3.100v9.400c2.100-.300 4.100 0 5.500 1.100 1.400-1.100 3.400-1.400 5.500-1.100V3.100c-2.100-.300-4.100 0-5.500 1.100Z"/><path d="M8 4.200v9.400"/>',
@@ -631,30 +640,6 @@ $('#skills').addEventListener('keydown', event => {
     } else skClose();
   }
 });
-
-// ⌘F in Skills is its box, as in Space — the editor's find while a file is open in it
-document.addEventListener(
-  'keydown',
-  event => {
-    if (
-      !sk.on ||
-      !event.metaKey ||
-      event.altKey ||
-      event.ctrlKey ||
-      event.code !== 'KeyF' ||
-      document.querySelector('dialog[open]')
-    ) {
-      return;
-    }
-
-    event.preventDefault();
-    event.stopPropagation();
-    if (skEdFindKey()) return; // a file open in the editor: its own find (skill-edit.js)
-    $('#skq').focus();
-    $('#skq').select();
-  },
-  true,
-);
 
 /** A chat's own skills, for its properties (chat/props.js): what it called and the listing it had, asked again a minute on. */
 function skillsOfChat(id, then) {

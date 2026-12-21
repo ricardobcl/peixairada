@@ -271,7 +271,10 @@ if (file.endsWith('public/index.html')) {
         }
       }
 
-      for (const code of cmd.filter(entry => /^(Key[A-Z]|Digit\d)$/.test(entry) && entry !== 'KeyW')) {
+      // ⌘W is the Window menu's, ⌘F ⌘G ⇧⌘G the Edit menu's (2026-12-21): on a page in the pane they are that page's
+      const menus = ['KeyW', 'KeyF', 'KeyG'];
+
+      for (const code of cmd.filter(entry => /^(Key[A-Z]|Digit\d)$/.test(entry) && !menus.includes(entry))) {
         if (!cmdFwd.includes(code.slice(-1).toLowerCase())) {
           fail(`⌘${code.slice(-1)} is the board's, but the app does not forward it from the pane (cmdKeys)`);
         }
@@ -294,7 +297,7 @@ if (file.endsWith('public/index.html')) {
       // ⇧⌘ letters (2026-11-25): forwarded both ways, as cmdKeys are; ⇧⌘⏎ by its key code, below
       const csFwd = set('cmdShiftKeys') || [];
 
-      for (const code of cmdShift.filter(entry => /^Key[A-Z]$/.test(entry))) {
+      for (const code of cmdShift.filter(entry => /^Key[A-Z]$/.test(entry) && entry !== 'KeyG')) {
         if (!csFwd.includes(code.slice(-1).toLowerCase())) {
           fail(`⇧⌘${code.slice(-1)} is the board's, but the app does not forward it from the pane (cmdShiftKeys)`);
         }

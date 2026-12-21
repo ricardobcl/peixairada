@@ -123,7 +123,7 @@ const claimOf = href => {
 // (placeShut, from its own open), so no place names another; the rail draws a button for each with a `rail` (rail.js).
 //   {id, area, on(), shut(), open?() (a rail button with no key), rail?: {tip, icon, code?, mods?}, shown?(),
 //    mark?() → {n, asks, tip} | null, back?() → true when it stepped back within itself (Esc),
-//    bar?() → {title, count, key?} (the list's bar names it)}
+//    bar?() → {title, count, key?} (the list's bar names it), find?: how ⌘F searches it (find/find.js)}
 /** @type {any[]} */
 const PLACES = [];
 

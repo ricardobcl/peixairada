@@ -207,6 +207,18 @@ tooltip), the agent it runs as, *muted* and a message from another chat. The PR 
 
 <p align="center"><img width="420" src="shots/changes-dark.webp" alt="The chat's changes beside Claude: the uncommitted diff of the file it edited, Commit… and Push above it"><br><sub>⌥⌘D — the diff of what Claude just did, the list hidden for the room (⌥⌘B)</sub></p>
 
+## Find
+
+⌘F searches what you last clicked or typed in, and the box sits there, so where it is says what it searches. ⏎ goes to
+the next match and ⇧⏎ to the one before; ⌘G and ⇧⌘G do the same with the box closed. Capitals and accents don't count
+(*sao* finds *São*), and the last word is there again, selected, wherever you press ⌘F next. Esc closes it. In a browser,
+⌘F again is the browser's own.
+
+- **A chat** is read from its end: the newest match first, ⏎ up to older ones, a mark down the edge for each. Everyone ·
+  You · Claude · Tools narrows it by who said it. While Claude runs here, its tab turns to the transcript for as long as
+  the box is open, Claude working on, and Esc brings the terminal back as it was; a question it asks meanwhile shows on
+  the strip above.
+
 ## Skills
 
 ⌥⌘A (the book on the rail) puts every skill your chats can reach in the chat list's place: this project's,
@@ -450,6 +462,7 @@ The list is the setup file's `plugins`, and each one's settings are its `x.<name
 | Key | Does |
 |---|---|
 | ⌥⌘K | find any chat; typed, done chats too, and a PR's link or a ticket's key finds every chat that names it; `/`, the box's Skills or ⇥ a skill or agent instead |
+| ⌘F · ⌘G ⇧⌘G | find in what you last clicked or typed in · the next match, the one before ([Find](#find)) |
 | ⌥⌘N · ⌥⌘O | new chat · new chat in your ⌥⌘O project |
 | ⌥⌘P | pick a project, twice for every project and back; *pin* on a row pins it |
 | ⌥⌘↑ ⌥⌘↓ | previous · next chat |

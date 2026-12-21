@@ -656,6 +656,8 @@ const KEYS = [
   ['⌥⌘Y', 'Go to', 'PRs: every PR of yours on this Mac, by what it needs', 'in the chat list\'s place, the chat staying open beside it: a lane a step — Reply, Fix, Review, Merge, Waiting, then Drafts and the ones done in the last day, folded · a stack one block, where its lowest layer with work for you sits · a row opens its home chat with the PR on a tab beside it; its chat\'s badge opens the chat alone · again, back to the chats', ['alt:KeyY']],
   ['⌥⌘0', 'Go to', 'home — what wants you, and why', 'no chat open · a row opens its chat', ['alt:Digit0']],
   ['⌥⌘M', 'Go to', 'lunch — today\'s menus, on a chalkboard', 'the places you go, read each morning · Going and In 15 min at lunch time · again closes it · Settings › Lunch sets it up', ['alt:KeyM']],
+  ['⌘F', 'Go to', 'find in what you last clicked or typed in', 'the open chat, a terminal, its changes, the list: the box sits where it searches · ⏎ steps to the next match, ⇧⏎ back; a chat and a terminal are read from the end, so the next one is older · capitals and accents don\'t count · esc closes it · a chat Claude runs in here turns to its transcript meanwhile, Claude working on · in a browser a second ⌘F is the browser\'s own', ['cmd:KeyF']],
+  ['⌘G ⇧⌘G', 'Go to', 'the next match, the one before', 'with the box open or closed — closed, it opens on the last word and leaves the keys where they are', ['cmd:KeyG', 'cmdshift:KeyG']],
   ['?', 'Go to', 'this list, on a sheet of its own', 'outside a box or a terminal', []],
   ['⌥⌘C', 'This chat', 'its Claude, in its drawer', 'starts it, or takes over one running elsewhere · again from it: its pane fills the column, and back', ['alt:KeyC']],
   ['⌘T', 'This chat', 'a new tab — another shell, or from a web page a blank one', 'from claude\'s drawer, a shell, the transcript or the changes, a shell in its folder · from a GitHub page or VS Code Web, a blank tab with the keys in its address — type one, or words to search · it opens beside the chat', ['cmd:KeyT']],
@@ -836,12 +838,14 @@ const CMDKEYS = {
   KeyT: hotNewTab,
   KeyW: hotClose,
   KeyD: () => hotSplitTile('row'),
+  KeyF: hotFind,
+  KeyG: () => hotFindStep(1),
   Comma: settingsToggle,
 };
 
 // ⇧⌘ (2026-11-25): ⇧⌘D, ⌘D's other way — one over the other. ⇧⌘⏎ (2026-12-11), iTerm's too: the half or tile the
 // keys are in fills the column, and back.
-const CMDSHIFTKEYS = { KeyD: () => hotSplitTile('col'), Enter: hotZoomPane };
+const CMDSHIFTKEYS = { KeyD: () => hotSplitTile('col'), KeyG: () => hotFindStep(-1), Enter: hotZoomPane };
 // ⌥⌘⇧ (2026-11-24, round XXX's R3): the open chat's card a place up or down in Top priority — ⌥⌘↑↓ walk the cards.
 // Tiled (2026-11-25, tileKeysOn): the tile the keys are in moved that way, ←→ too. ⌥⌘⇧T: a zsh on a tab in the half or
 // tile the keys are in — never a new tile, never a split.
@@ -923,7 +927,7 @@ const runHotkey = (code, mods = 'altcmd') => {
 
   if (
     fn !== hotClose &&
-    !(fn === settingsToggle && $('#settings').open) &&
+    !((fn === settingsToggle || fn === hotFind) && $('#settings').open) &&
     !(fn === lunchToggle && $('#lunchd').open) &&
     document.querySelector('dialog[open]')
   ) {
@@ -954,10 +958,14 @@ document.addEventListener(
     if (event.code === 'Enter' && boxKeeps(event.target)) return; // a box's own ⇧⌘⏎: the changes' note sent alone
     event.stopPropagation();
     if (event.repeat && !event.code.startsWith('Arrow')) return event.preventDefault(); // a key held down is one press — the arrows walk on
+
     // ⌘W the board did not take — one half, on the chat's tab, nothing up — is left alone (2026-10-14): in the app the
     // web view hands an unprevented key equivalent on to the Window menu, whose Close asks again and closes the window
-    // (closeHalfOrWindow); prevented, it was spent and the window stayed
-    if (runHotkey(event.code, mods) !== false || mods !== 'cmd' || event.code !== 'KeyW') event.preventDefault();
+    // (closeHalfOrWindow); prevented, it was spent and the window stayed. ⌘F and ⌘G the same (2026-12-21): a page's
+    // find in the app, the browser's own in a tab
+    if (runHotkey(event.code, mods) !== false || mods !== 'cmd' || !['KeyW', 'KeyF', 'KeyG'].includes(event.code)) {
+      event.preventDefault();
+    }
   },
   true,
 );

@@ -638,6 +638,7 @@ function syncTerm(session) {
   renderTabs(session, place);
   placeBlanks(session, place);
   postPane(session, place);
+  findKeep(session); // ⌘F's box goes with its tab (2026-12-21)
   keepTabsSoon(); // the tabs as they stand outlive a reload (2026-10-16)
 }
 
@@ -660,7 +661,10 @@ function placeLog(session, place) {
 
   const was = el.hidden;
 
-  el.hidden = at < 0 || !!terms[half].id;
+  const over = at >= 0 && !!terms[half].id && findsLog(session); // searched, over the drawer it turned from (2026-12-21)
+
+  el.hidden = at < 0 || (!!terms[half].id && !over);
+  for (const tm of terms) $(tm.el.body).classList.toggle('finding', over && tm.g === half);
   for (const tm of terms) $(tm.el.body).classList.toggle('haslog', !el.hidden && el.parentElement === $(tm.el.body)); // as .nostrip
   if (was && !el.hidden) el.scrollTop = el.scrollHeight; // out from under the drawer: what came while it was hidden was never scrolled to
 
