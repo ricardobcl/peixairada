@@ -67,7 +67,7 @@ const viewInitials = name =>
     .join('');
 
 const railButton = ([title, paths, code, mods, place]) =>
-  `<button type="button" data-code="${code}" data-mods="${mods}"${place ? ` data-place="${place}"` : ''} title="${esc(title)}" aria-label="${esc(title)}">${railIcon(paths)}</button>`;
+  `<button type="button" data-code="${code}" data-mods="${mods}"${place ? ` data-place="${place}"` : ''} title="${esc(title)}" aria-label="${esc(title)}">${railIcon(paths)}${place === 'chats' ? '<i class="rdot" hidden></i>' : ''}</button>`;
 
 /** A plugin's place, `x:<plugin>:<id>` (plugins.js): on the rail apart from the board's own. */
 const railPlugin = spec => spec.id.startsWith('x:');
@@ -165,6 +165,33 @@ function railLink(wants = [...state.sessions.values()].filter(wantsWhy).length) 
   fish.title = `Home — ${said} · ⌥⌘0`;
 }
 
+/** A button's mark, or none: a dot, a count, red while it asks (`asks`), in the unread colour for new replies (`fresh`);
+ *  what it counts is said in the button's name. */
+function railMark(el, mark, tip) {
+  const dot = /** @type {HTMLElement} */ (el.querySelector('.rdot'));
+  const said = mark?.n ? String(mark.n > 99 ? '99+' : mark.n) : '';
+
+  dot.hidden = !mark;
+  if (dot.textContent !== said) dot.textContent = said;
+  dot.classList.toggle('n', !!said);
+  dot.classList.toggle('asks', !!mark?.asks);
+  dot.classList.toggle('fresh', !!mark?.fresh);
+  el.title = mark?.tip || tip;
+  if (el.getAttribute('aria-label') !== (mark?.tip || tip)) el.setAttribute('aria-label', mark?.tip || tip);
+}
+
+/** Chats' count (2026-12-21): the chats with a new reply, in every project, whatever narrows the list — the ones whose
+ *  card has the unread edge (`freshReply`), folded lanes' too, but a muted one's, which calls you nowhere. */
+function railNew() {
+  const count = [...state.sessions.values()].filter(
+    session => !session.muted && visible(session) && freshReply(session),
+  ).length;
+
+  const [tip] = RAIL[0];
+
+  return count ? { n: count, fresh: true, tip: tip.replace(' — ', ` — ${count} with a new reply · `) } : null;
+}
+
 /** The rail's lit place, its views, the places' marks and Space's and the list's switches, as the board stands. */
 function drawRail() {
   const saved = prefs.listHidden || prefs.space ? -1 : viewAt();
@@ -183,6 +210,7 @@ function drawRail() {
   }
 
   railLink();
+  railMark(document.querySelector('#rail [data-place="chats"]'), railNew(), RAIL[0][0]);
 
   // a place there only now and then (PRs: while a chat holds an open PR of yours, or while it is where you are), and
   // its mark: Loops' dot when a run waits on you or a loop asks, a plugin's count. A plugin's place kept off the rail
@@ -199,15 +227,7 @@ function drawRail() {
 
     el.hidden = !spec.on() && (off || (!!spec.shown && !spec.shown()));
     if (railPlugin(spec) && !el.hidden) plugins++;
-    if (!spec.mark) continue;
-    const dot = /** @type {HTMLElement} */ (el.querySelector('.rdot'));
-    const said = mark?.n ? String(mark.n > 99 ? '99+' : mark.n) : '';
-
-    dot.hidden = !mark;
-    if (dot.textContent !== said) dot.textContent = said;
-    dot.classList.toggle('n', !!said);
-    dot.classList.toggle('asks', !!mark?.asks);
-    el.title = mark?.tip || spec.rail.tip;
+    if (spec.mark) railMark(el, mark, spec.rail.tip);
   }
 
   document.getElementById('rplugs').hidden = !plugins;

@@ -199,6 +199,13 @@ export default async function (ctx) {
     );
 
     ctx.assert.doesNotMatch(await ctx.evaluate(`document.title`), /^\(/, 'nor in the title');
+
+    ctx.assert.equal(
+      await ctx.evaluate(`document.querySelector('#rail [data-place="chats"] .rdot').hidden`),
+      true,
+      "nor on the rail's Chats",
+    );
+
     // …and another chat's does, on the same stream
     await ctx.openChat(chatA.id);
     landed(chatB);

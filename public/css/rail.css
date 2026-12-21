@@ -159,6 +159,11 @@ main.space > #rail {
   background: var(--needs);
   color: var(--bg);
 }
+/* Chats': the chats with a new reply, in the colour of their cards' edge (2026-12-21) */
+#rail .rdot.fresh {
+  background: var(--unread);
+  color: var(--bg);
+}
 /* Space's switch says it is experimental: a flask in its corner, in the ink of work under way */
 #rail .rexp {
   position: absolute;

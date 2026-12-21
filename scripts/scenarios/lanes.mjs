@@ -4,7 +4,7 @@
 // it, another folds the Ready lane; ⏎ on a head does the same; a reload keeps what was folded. And Idle (2026-10-12):
 // a chat untouched for longer than four days is Idle, folded. A reply the board has not shown stays where its last word
 // puts it (a lane of its own that morning) and is what the list bar's New replies filter shows — every match, under heads that do not fold — until the chat is opened, which the server keeps, so a
-// reload does not bring it back.
+// reload does not bring it back. The rail's Chats counts those replies (2026-12-21), whatever narrows the list.
 import { spawn } from 'node:child_process';
 import { appendFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -158,6 +158,17 @@ export default async function (ctx) {
     'no lane of its own: Ready, by its last word',
   );
 
+  const rail = () =>
+    ctx
+      .evaluate(
+        `JSON.stringify((button => [button.querySelector('.rdot:not([hidden])')?.textContent ?? '', /^Chats — 1 with a new reply · every chat/.test(button.dataset.tip ?? button.title), /new reply/.test(button.getAttribute('aria-label'))])(document.querySelector('#rail [data-place="chats"]')))`,
+      )
+      .then(JSON.parse);
+
+  out.rail = await rail();
+  ctx.assert.deepEqual(out.rail, ['1', true, true], "the rail's Chats counts it, and says so");
+  await ctx.shot('rail-new', { x: 0, y: 0, width: 420, height: 320 });
+
   const menu = () =>
     ctx
       .evaluate(
@@ -213,6 +224,8 @@ export default async function (ctx) {
     `document.querySelectorAll('#slist > .card').length === 0 && document.querySelector('#slist .none b')?.textContent === 'No new replies'`,
     { what: 'opened, it is no new reply' },
   );
+
+  ctx.assert.deepEqual(await rail(), ['', false, false], 'nor on the rail');
 
   await ctx.reload();
 
