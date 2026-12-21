@@ -69,7 +69,7 @@ test(
 
     mkdirSync(work);
     mkdirSync(folder, { recursive: true, mode: 0o755 });
-    writeFileSync(join(folder, 'plugin.json'), JSON.stringify({ name: 'acme-envs', api: 7, server: 'server.mjs' }));
+    writeFileSync(join(folder, 'plugin.json'), JSON.stringify({ name: 'acme-envs', api: 8, server: 'server.mjs' }));
     writeFileSync(join(folder, 'server.mjs'), SERVER);
     writeFileSync(join(dir, 'config.json'), JSON.stringify({ roots: [{ dir: box, org: 'acme' }], plugins: [plugs] }));
     const srv = await startTestServer({ dir, fake: true });
@@ -156,7 +156,7 @@ test(
     mkdirSync(work);
     writeFileSync(join(work, 'Taskfile.yml'), 'version: "3"\n'); // the fake task never reads it; the server looks for it
     mkdirSync(folder, { recursive: true, mode: 0o755 });
-    writeFileSync(join(folder, 'plugin.json'), JSON.stringify({ name: 'acme-envs', api: 7, server: 'server.mjs' }));
+    writeFileSync(join(folder, 'plugin.json'), JSON.stringify({ name: 'acme-envs', api: 8, server: 'server.mjs' }));
     writeFileSync(join(folder, 'server.mjs'), LAUNCHING);
     writeFileSync(join(dir, 'config.json'), JSON.stringify({ roots: [{ dir: box, org: 'acme' }], plugins: [plugs] }));
     const srv = await startTestServer({ dir, fake: true, env: { FAKE_TASK_LOG: ran } });

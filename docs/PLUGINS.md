@@ -18,7 +18,7 @@ A folder without a `plugin.json` is read as a folder of plugins, one level down:
 ```json
 {
   "name": "acme-deploys",
-  "api": 7,
+  "api": 8,
   "version": "1.0.0",
   "description": "Where each chat's branch is deployed",
   "server": "server.mjs",
@@ -29,7 +29,7 @@ A folder without a `plugin.json` is read as a folder of plugins, one level down:
 
 - `name`: a-z, 0-9 and `-`, 32 at most. It names its routes (`/api/x/<name>/`), its socket (`/x/<name>/`), its settings
   in the setup file (`x.<name>`), its tabs' keys and its places'.
-- `api`: the plugin API it was written for. The board loads only its own, exactly (7 since 2026-12-20); Settings says
+- `api`: the plugin API it was written for. The board loads only its own, exactly (8 since 2026-12-21); Settings says
   which a refused one wanted.
 - `server`, `page`, `css`: files inside the folder, each optional. The folder and its files must be yours and no one
   else's to write (`chmod -R go-w`).
@@ -144,6 +144,7 @@ in the console, and the rest is drawn.
 | `resumeChat(chat)` | a chat that runs nowhere resumed in a drawer here, as the board's own Resume does it (its folder cloned or put back first) — **nothing sent**, the chat not opened —: a promise of `{terminal, resumed}` once its claude is up and waits on nothing (`resumed` false for one already in a drawer here), so `typeInChat` can type into it next; a rejection saying why: it asks you, runs elsewhere (VS Code, another terminal, the background: taking it over is yours), has nothing to resume, did not come up in a minute |
 | `openTab(chat, kind, arg)`, `openPlace(id)`, `closePlace()` | a tab on a chat — its own `kind`, or another plugin's as `<plugin>:<kind>` —; a place, its own `id` or another plugin's as `<plugin>:<id>` (whether there was one: the open place shut, as any opening shuts it); its own place shut |
 | `openPage(chat, url, {title, cookies})` | a web page on a tab of the chat's, logged in (below) |
+| `pageIn(box, url, {cookies, onUrl})` | a web page inside its open place, over a box of it, logged in (below) |
 | `redraw()` | what it draws on the board changed (a count, a line): the board drawn again |
 | `relink()`, `config()`, `esc(text)` | the transcript's links again; the setup's roots; escaping |
 
@@ -162,12 +163,13 @@ plugin claims loses its link. The transcript is drawn as the plugin finds it: `r
 
 ```js
 places: [{ id: 'devices', title: 'Simulators', icon: '<rect x="4.5" y="1.5" width="7" height="13" rx="1.8"/>',
-  area: 'list', open: (box, handle) => {}, close: () => {}, count: () => 2, asks: () => false }]
+  area: 'list', open: (box, handle) => {}, close: () => {}, back: () => false, count: () => 2, asks: () => false }]
 ```
 
 A button on the rail after the board's places, a row in the launcher. `area` is `list` — the list's column, as PRs,
 the list's bar naming it with its count and the way back to the chats — or `main`, both columns as a sheet, as Skills,
-Esc and a chat opened giving them back. Its box is the plugin's while it is open, emptied when it shuts; one place is
+Esc and a chat opened giving them back; `back` is asked first on Esc, and `true` says it stepped back within itself. Its
+box is the plugin's while it is open, emptied when it shuts; one place is
 open at a time, the board's or a plugin's. `icon` is a 16 px stroke drawing, SVG shapes alone. Its count is on its
 button, red only while `asks` says something asks you; a count that is not a positive whole number (0 among them)
 is none, and draws no figure. *Settings › Plugins* has a switch a place for its button: one kept off the rail is still
@@ -202,6 +204,20 @@ URL's host alone (no Domain, never a parent's), kept in memory while the app run
 page. A link of the page's own site that opens a new tab shares them; any other page does not. Opened again with new
 cookies, the page loads again with them. In a browser, which cannot set another site's cookies, the URL opens in a new
 window without them, and `shown` is `window`.
+
+`pageIn` is the same page with no chat, inside a `main` place of its own:
+
+```js
+const page = await acme.pageIn(box.querySelector('.web'), 'https://admin.acme.dev/', { cookies });
+```
+
+In the app it is a view over that box, wherever the box is drawn and for as long as it shows: hidden, or the place shut,
+the page is out of sight and stays loaded. Each call is a page of its own in a store of its own, so a new login never
+meets what an older one left: `close()` the old one (four at once at most). `page.put(box)` moves it, and is what to call
+when its box moved with no change of size or was drawn again; `page.nav('back' | 'forward' | 'reload' | 'external')`,
+`page.go(url)` (the same host, the same login), `page.url()`, and `onUrl(url)` as it moves. A menu or a dialog of the
+board's puts the page down while it is up; nothing of yours is drawn over it. The page has the keys once it is clicked,
+Esc giving them back. In a browser, `shown` is `window` and the rest does nothing.
 
 The URL is https, or http on `localhost`, `127.0.0.1` or `[::1]`. Up to 20 cookies: a name a token, a value
 printable ASCII but `;`, 4096 characters the two; `path` `/`, `secure` the URL's https and `expires` (epoch ms) a

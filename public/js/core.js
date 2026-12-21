@@ -131,6 +131,10 @@ function place(spec) {
   PLACES.push(spec);
 }
 
+// The web pages plugins' places hold (2026-12-21, plugins.js's pageIn): key → {name, box, onUrl}. Here, not there: in the
+// app the pane is posted while the page's script still loads (applySpace), and it says every key it keeps.
+const xPages = new Map();
+
 /** The open place, of `area` when given; null for none. */
 const placeOpen = (area = null) => PLACES.find(spec => (!area || spec.area === area) && spec.on()) || null;
 

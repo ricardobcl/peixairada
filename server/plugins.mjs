@@ -35,7 +35,7 @@ import { spawnTerm } from './terminals/spawn.mjs';
 import { terms } from './terminals/terms.mjs';
 import { forClaude } from './terminals/typable.mjs';
 
-export const PLUGIN_API = 7; // what a plugin's `api` must say: a change to the context or the page's hooks moves it
+export const PLUGIN_API = 8; // what a plugin's `api` must say: a change to the context or the page's hooks moves it
 export const PLUGIN_NAME = /^[a-z][a-z0-9-]{0,31}$/;
 export const PLUGINS_MAX = 20; // entries in the setup's list
 const HOST = join(ROOT, 'lib', 'pluginhost.mjs');

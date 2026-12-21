@@ -19,7 +19,7 @@ mkdirSync(dir, { recursive: true });
 
 writeFileSync(
   join(dir, 'plugin.json'),
-  JSON.stringify({ name: 'deploy', api: 7, server: 'server.mjs', page: 'page.js' }),
+  JSON.stringify({ name: 'deploy', api: 8, server: 'server.mjs', page: 'page.js' }),
 );
 
 writeFileSync(

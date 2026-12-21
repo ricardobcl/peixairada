@@ -12,12 +12,13 @@
 // chat(id), chats(), current(), relink() — the transcript drawn again, its links as they are now —, config(), esc,
 // openPage(chatId, url, {title, cookies}) — a web page on a tab of the chat's, logged in (below) —, typeInShell(chatId,
 // cmd) and typeInChat(chatId, text) — typed, never sent —, resumeChat(chatId) — a drawer here (API 6, below) —,
-// runInTab(chatId, cmd, {title}) — run, in a tab of its own (API 7, below).
+// runInTab(chatId, cmd, {title}) — run, in a tab of its own (API 7, below) —, pageIn(box, url, {title, cookies}) — a web
+// page in its open place, over a box of it, logged in (API 8, below).
 // The plugins' scripts run after this page's, each its own block (server/plugins.mjs); a hook that throws is the
 // plugin's, said in the console, and the menu, the transcript or the pane goes on without it.
 const exts = new Map(); // name → {hooks, links, on: Map(event → [fn]), handle, kinds: Map(kind → its tab kind)}
 const EXT_NAME = /^[a-z][a-z0-9-]{0,31}$/;
-const EXT_API = 7; // the server's PLUGIN_API
+const EXT_API = 8; // the server's PLUGIN_API
 const extSlip = (name, what, error) => console.error(`[peixairada] the ${name} plugin — ${what}:`, error);
 const extSleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 
@@ -521,6 +522,121 @@ function extOpenPage(id, url, opts = {}) {
   });
 }
 
+// A web page inside a plugin's place (API 8, 2026-12-21: handle.pageIn(box, url, {title, cookies})): over `box`, an
+// element of its `main` place, wherever that is drawn, for as long as it shows — the app's own web view, as Loops' page
+// is over its column, so no chat has it on a tab. Each call is a page of its own, in a store of its own with these cookies
+// alone (a key never used before): a login never meets what an older one left. It stays loaded while the place is shut or
+// its box is hidden, up again when the box is; `put(box)` moves it, or says its box moved without a change of size;
+// `nav` is a browser's buttons, `go(url)` another address of the same site in it, `close()` its end. In a browser, a
+// window without the cookies, as openPage.
+// `xPages` (core.js) has them, key → {name, box, onUrl}.
+const XPAGES_MAX = 4; // a plugin's at once: each is a web view kept alive
+let xPageSeq = Date.now(); // never a key the shell has a store for, the board reloaded or not
+
+const xPageSight = 'ResizeObserver' in window ? new ResizeObserver(() => repostPane()) : null;
+
+/** The open plugin place's pages, each where its box is: what postPane asks while a plugin's place has both columns. */
+function xPanes() {
+  const out = [];
+
+  for (const [key, page] of xPages) {
+    if (!xp.on?.startsWith(`x:${page.name}:`) || !page.box.isConnected || !$('#xmain').contains(page.box)) continue;
+    const rect = page.box.getBoundingClientRect();
+
+    if (rect.width < 1 || rect.height < 1) continue; // hidden: kept loaded, not shown
+
+    out.push({
+      key,
+      left: Math.round(rect.left),
+      top: Math.round(rect.top),
+      width: Math.round(rect.width),
+      height: Math.round(rect.height),
+    });
+  }
+
+  return out;
+}
+
+/** Whose the keys are while a plugin's place is open: one of its pages', clicked (the shell says so), or the board's. */
+function xPageKeys(key) {
+  if (xp.keys === key) return;
+  xp.keys = key;
+  repostPane();
+}
+
+document.addEventListener('pointerdown', () => xp.keys && xPageKeys(null), true); // a click on the board is the board's
+
+/** handle.pageIn: no await before the window a browser opens, as openPage's. */
+function extPageIn(name, box, url, opts = {}) {
+  let parsed;
+  let cookies;
+
+  try {
+    if (!(box instanceof HTMLElement)) throw new Error('openPage: a box of its place');
+    parsed = extPageUrl(url);
+    cookies = extCookies(opts?.cookies, parsed.protocol === 'https:');
+
+    if ([...xPages.values()].filter(page => page.name === name).length >= XPAGES_MAX) {
+      throw new Error(`openPage: ${XPAGES_MAX} pages at once: close one`);
+    }
+  } catch (error) {
+    return Promise.reject(new Error(error.message.replace(/^openPage/, 'pageIn')));
+  }
+
+  if (!inApp) {
+    window.open(parsed.href, '_blank', 'noopener');
+
+    return Promise.resolve(
+      Object.freeze({ shown: 'window', url: () => parsed.href, put() {}, nav() {}, go() {}, close() {} }),
+    );
+  }
+
+  const key = `ghk${++xPageSeq}:${parsed.href}`;
+
+  return shellSetsCookies(key, parsed.href, cookies).then(
+    () => {
+      const page = { name, box, onUrl: typeof opts?.onUrl === 'function' ? opts.onUrl : null };
+
+      xPages.set(key, page);
+      xPageSight?.observe(box);
+      repostPane();
+
+      return Object.freeze({
+        shown: 'place',
+        url: () => paneUrl(key),
+        put: next => {
+          if (!xPages.has(key) || !(next instanceof HTMLElement)) return;
+          if (next !== page.box) xPageSight?.unobserve(page.box);
+          page.box = next;
+          xPageSight?.observe(next);
+          repostPane();
+        },
+        nav: what => {
+          if (xPages.has(key) && ['back', 'forward', 'reload', 'external'].includes(what)) {
+            post({ type: 'nav', what, key });
+          }
+        },
+        go: next => {
+          const to = extPageUrl(next);
+
+          if (to.host !== parsed.host) throw new Error('pageIn: go is for its own site — another is a page of its own');
+          if (xPages.has(key)) post({ type: 'nav', what: 'go', key, url: to.href });
+        },
+        close: () => {
+          if (!xPages.delete(key)) return;
+          xPageSight?.unobserve(page.box);
+          paneUrls.delete(key);
+          if (xp.keys === key) xp.keys = null;
+          repostPane();
+        },
+      });
+    },
+    error => {
+      throw new Error(error.message.replace(/^openPage/, 'pageIn'));
+    },
+  );
+}
+
 /** handle.openTab (API 4): a kind of its own, or of another plugin on the board (2026-12-20) — a plugin of simulators
  *  opening its screen beside another's environments. */
 function extOpenTab(name, id, kind, arg) {
@@ -636,6 +752,9 @@ function extRegister(name, hooks = {}) {
     runInTab: (id, cmd, options) => extRunInTab(String(id), cmd, options),
     /** A web page on a tab of the chat's, logged in by the cookies given (in a browser, a window without them). */
     openPage: (id, url, opts) => extOpenPage(id, url, opts),
+    /** A web page in its open place, over a box of it, logged in by the cookies given (API 8): `{shown, url, put, nav,
+     *  close}`, `shown` `window` in a browser, which opens one without them. */
+    pageIn: (box, url, opts) => extPageIn(name, box, url, opts),
     /** A tab kind opened on a chat — its own `kind`, or `<plugin>:<kind>` of another plugin's (its argument, when the
      *  kind takes one) —, or put on show: its key, or a rejection saying why not. */
     openTab: (id, kind, arg = null) => extOpenTab(name, id, kind, arg),
@@ -654,13 +773,14 @@ function extRegister(name, hooks = {}) {
 window.peix.ext = Object.freeze({ register: extRegister, api: EXT_API });
 
 // ---- a plugin's places (2026-12-19): a button on the rail, the list's column or both --------------------------------
-// `places: [{id, title, icon, area, open(box, handle), close?(), count?(), asks?(), shown?()}]`: each joins the board's
+// `places: [{id, title, icon, area, open(box, handle), close?(), back?(), count?(), asks?(), shown?()}]`: each joins the board's
 // places (core.js' PLACES) as `x:<plugin>:<id>`, on the rail in the plugins' group (rail.js), and in the launcher.
 // `area` is `list` — the list's column, as PRs, the list's bar naming it and its count, the open chat beside it — or
 // `main`, both columns, as Skills, a sheet. Its box (#xlist, #xmain) is the plugin's to draw while it is open; it is emptied when it
 // shuts. `icon` is a 16 px stroke drawing as the rail's own, SVG shapes alone. Its count is on its button; red only
-// when `asks` says it asks you, the board's rule for red.
-const xp = { on: null }; // the plugin's place open, its id
+// when `asks` says it asks you, the board's rule for red. Esc in a `main` one gives the keys back from a page of its own
+// (pageIn), then is its `back`'s to step back within it (true when it did, API 8), then shuts it.
+const xp = { on: null, keys: null }; // the plugin's place open, its id; the page of its own with the keys
 const EXT_PLACE = /^[a-z][a-z0-9-]{0,31}$/;
 const EXT_SHAPES = new Set(['path', 'circle', 'ellipse', 'rect', 'line', 'polyline', 'polygon', 'g']);
 
@@ -760,7 +880,7 @@ function extPlaces(name, ext) {
       shut: () => {
         if (xp.on !== id) return;
         if (typeof given.close === 'function') extCall(name, `${given.id}: close`, () => given.close());
-        xp.on = null;
+        xp.on = xp.keys = null;
         $(area === 'main' ? '#main' : '#sessions').classList.remove(area === 'main' ? 'xmain' : 'xlist');
         box().hidden = true;
         box().replaceChildren();
@@ -773,6 +893,14 @@ function extPlaces(name, ext) {
           renderHead(session);
           syncTerm(session);
         } else if (area === 'main') repostPane();
+      },
+      back: () => {
+        if (xp.keys) {
+          xPageKeys(null);
+          return true;
+        }
+
+        return typeof given.back === 'function' && !!extCall(name, `${given.id}: back`, () => given.back());
       },
       shown:
         typeof given.shown === 'function' ? () => !!extCall(name, `${given.id}: shown`, () => given.shown()) : null,

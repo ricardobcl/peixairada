@@ -1,4 +1,4 @@
-// The plugin API, 7 (2026-12-20): what a plugin's two parts are handed — its server part's `ctx` (lib/pluginhost.mjs)
+// The plugin API, 8 (2026-12-21): what a plugin's two parts are handed — its server part's `ctx` (lib/pluginhost.mjs)
 // and its page part's `window.peix.ext` (public/js/plugins.js) — for a plugin author's editor to complete. A change
 // here is a change there, and moves PLUGIN_API. docs/PLUGINS.md says the rest; examples/plugin uses all of it.
 
@@ -7,7 +7,7 @@ export interface PluginManifest {
   /** a-z, 0-9 and -, 32 at most: its routes, its settings (`x.<name>`), its tabs' keys */
   name: string;
   /** the plugin API it was written for: the board's, exactly */
-  api: 7;
+  api: 8;
   version?: string;
   description?: string;
   /** an ES module whose `start(ctx)` runs in a process of its own */
@@ -151,6 +151,8 @@ export interface PluginPlace {
   area: 'list' | 'main';
   open(box: HTMLElement, handle: PluginHandle): void;
   close?(): void;
+  /** Esc in a `main` place: true when it stepped back within itself, else the place shuts (API 8) */
+  back?(): boolean;
   /** on its rail button and the list's bar; red only while `asks`; anything but a positive whole number is none */
   count?(): number;
   asks?(): boolean;
@@ -232,6 +234,21 @@ export interface PageCookie {
   expires?: number;
 }
 
+/** A web page of a place's own (pageIn): over its box while the place is open and the box shows, kept loaded else. */
+export interface PlacePage {
+  /** `window`: a browser's, where the rest does nothing */
+  readonly shown: 'place' | 'window';
+  /** where it is now */
+  url(): string;
+  /** over another box, or its own again after it moved with no change of size */
+  put(box: HTMLElement): void;
+  /** a browser's buttons; `external` its address in your browser */
+  nav(what: 'back' | 'forward' | 'reload' | 'external'): void;
+  /** another address of the same host, in the same login; throws for another host */
+  go(url: string): void;
+  close(): void;
+}
+
 export interface PluginHandle {
   readonly name: string;
   /** its JSON calls: /api/x/<name>/<sub> */
@@ -278,6 +295,14 @@ export interface PluginHandle {
   /** a web page on a tab of the chat's, its cookies set for the URL's host first (the app); a browser opens a window
    *  without them. https, or http on localhost, 127.0.0.1, [::1]; rejected with the reason else */
   openPage(chatId: string, url: string, opts?: { title?: string; cookies?: PageCookie[] }): Promise<{ shown: 'tab' | 'window' }>;
+  /** a web page inside its open `main` place, over `box`, an element of it, its cookies set for the URL's host first
+   *  (the app), in a store of its own, never one an earlier call used; a browser opens a window without them. The same
+   *  addresses as openPage's; four at once at most (API 8) */
+  pageIn(
+    box: HTMLElement,
+    url: string,
+    opts?: { title?: string; cookies?: PageCookie[]; onUrl?(url: string): unknown },
+  ): Promise<PlacePage>;
   /** its own server's address under /x/<name>/, keyed: a picture, a stream, a fetch */
   url(sub?: string): string;
   wsUrl(sub?: string): string;
