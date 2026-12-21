@@ -218,6 +218,7 @@ the next match and ⇧⏎ to the one before; ⌘G and ⇧⌘G do the same with t
   You · Claude · Tools narrows it by who said it. While Claude runs here, its tab turns to the transcript for as long as
   the box is open, Claude working on, and Esc brings the terminal back as it was; a question it asks meanwhile shows on
   the strip above. The count is the whole chat's however long it is; its older part comes in as you step into it.
+- **A shell** is searched through all 5,000 lines it keeps, from the newest up. What you had typed at its prompt stays.
 
 ## Skills
 

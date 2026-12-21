@@ -110,7 +110,10 @@ function ensureXterm(tm) {
   tm.xt.onWriteParsed(() => {
     tm.parsedAt = performance.now(); // for the log, should it stop (termSaid)
     roomSoon(tm); // under the floating header or behind it (checkRoom)
+    termWrote(tm); // ⌘F's box open on it (find/term.js)
   });
+
+  tm.xt.onResize(() => termWrote(tm));
 
   // The rest is the half's, not its xterm's: once, whatever xterm a stuck one is replaced by (rebuildTerm).
   if (tm.hooked) return;
