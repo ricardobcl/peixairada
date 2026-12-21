@@ -3,6 +3,7 @@ import { CLAUDE_DIR, NOTIFY } from '../env.mjs';
 import { agentLog } from '../agents/rows.mjs';
 import { ATTACH_MAX, readRaw, saveAttachment } from '../attach.mjs';
 import { driftKey, rawDrift } from '../drift.mjs';
+import { findBack, findDropped, findSaid } from '../find/index.mjs';
 import { json, jsonBody, NEXT } from '../http.mjs';
 import { jiraPauseUntil, queueTicket, ticketWanted } from '../jira.mjs';
 import { addLink, handoffItem, handoffText, linksOf } from '../links.mjs';
@@ -111,7 +112,7 @@ export async function chatReadRoutes(req, res, url, path) {
     if (!session?.file) return json(res, 404, { error: 'unknown session' });
 
     if (match[2] === 'entries') {
-      const entries = await olderEntries(session, at('from'), Math.min(at('to'), session.entryCount));
+      const entries = await olderEntries(session, at('from'), Math.min(at('to'), session.entryCount), at('since'));
 
       resolvePeers(session, entries);
       return json(res, 200, { gen: session.gen, entries });
@@ -128,6 +129,23 @@ export async function chatReadRoutes(req, res, url, path) {
         Math.min(at('before'), session.entryCount),
       )),
     });
+  }
+
+  // ⇧⌘F (2026-12-21): every chat a word was said in, the board's own copy of the words read (server/find/)
+  if (req.method === 'POST' && path === '/api/find') {
+    const { q, who, since, ids, count } = await jsonBody(req);
+
+    return json(
+      res,
+      200,
+      await findSaid({
+        q: String(q || '').slice(0, 200),
+        who: who === 'you' ? 1 : who === 'claude' ? 2 : 0,
+        since: Number(since) || 0,
+        ids: Array.isArray(ids) ? ids.filter(id => typeof id === 'string') : null,
+        count: count === true,
+      }),
+    );
   }
 
   // one agent of a chat's (2026-11-02): the hover card's totals; `after`, its transcript's entries past that many
@@ -268,6 +286,7 @@ async function endRemoved(session) {
   }
 
   markRemoved(now);
+  findDropped(id);
 
   if (snoozed[id]) {
     delete snoozed[id];
@@ -306,6 +325,7 @@ function takeBackRemove(session) {
 
   if (!removedMarks[id]) return; // on the board already
   putBackOnBoard(session);
+  findBack(session.id);
   if (!was?.done) return;
   doneMarks[id] = was.done;
   if (was.forGood) forGoodMarks[id] = was.forGood;

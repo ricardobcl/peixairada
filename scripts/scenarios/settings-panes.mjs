@@ -53,7 +53,7 @@ export default async function (ctx) {
 
   ctx.assert.deepEqual(
     out.opened.rows,
-    ['Notifications', 'Sounds', 'In-app editor', 'External editor'],
+    ['Notifications', 'Sounds', 'Search every chat', 'In-app editor', 'External editor'],
     "General's rows (full screen and links are the app's)",
   );
 

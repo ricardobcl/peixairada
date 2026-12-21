@@ -17,6 +17,15 @@ const findOver = () => {
   return host && pane ? Math.max(0, host.bottom - pane.top) : 0;
 };
 
+/** Room for the box over a transcript's first words, or none again: what is in sight stays where it is. */
+function findRoom(root, on) {
+  if (!root || root.classList.contains('froom') === on) return;
+  const { scrollTop, scrollHeight } = root;
+
+  root.classList.toggle('froom', on);
+  if (scrollTop > 0) root.scrollTop = scrollTop + root.scrollHeight - scrollHeight;
+}
+
 function findStrip(session) {
   const el = find.box.querySelector('.fstrip');
   const under = findsLog(session) && termLive(session);
@@ -100,12 +109,7 @@ async function olderStep() {
 
       if (!still() || logFrom() !== to || said.gen !== logOf.gen) return;
 
-      for (let end = said.entries.length; end > 0 && still(); end -= OLDER_DRAW) {
-        logOlder(said.entries.slice(Math.max(0, end - OLDER_DRAW), end));
-        await new Promise(resolve => requestAnimationFrame(resolve));
-      }
-
-      if (!still()) return;
+      if (!(await olderDraw(said.entries, still))) return;
       const had = find.at >= 0;
 
       findRun(); // the one you are on kept, those before it found
@@ -124,7 +128,50 @@ async function olderStep() {
   }
 }
 
-findKind({
+/** Entries put over the oldest on the page, the last of them first, a frame between; false once `still` says no. */
+async function olderDraw(entries, still) {
+  for (let end = entries.length; end > 0 && still(); end -= OLDER_DRAW) {
+    logOlder(entries.slice(Math.max(0, end - OLDER_DRAW), end));
+    await new Promise(resolve => requestAnimationFrame(resolve));
+  }
+
+  return still();
+}
+
+/** The older part in, down to what was said `at` that time. */
+async function olderTo(at) {
+  const { current: id, entries } = state;
+  const oldest = entries.find(entry => entry.ts);
+  const to = logFrom();
+
+  if (!to || !oldest || Date.parse(oldest.ts) <= at) return;
+
+  try {
+    const said = await api('GET', `/api/sessions/${id}/entries?since=${at}&to=${to}`);
+    const still = () => state.current === id && state.entries === entries;
+
+    if (still() && logFrom() === to && said.gen === logOf.gen) await olderDraw(said.entries, still);
+  } catch (error) {
+    pageSay(`find: a chat's older part did not come: ${error.message}`);
+  }
+}
+
+/** The box, open on the chat, on the match in what was said `at` that time; that message in sight when it has none. */
+function findAt(at) {
+  const said = [...document.querySelectorAll('#log > .msg[data-ts]')].filter(
+    el => Date.parse(/** @type {HTMLElement} */ (el).dataset.ts) === at,
+  );
+
+  const place = find.hits.findIndex(hit => said.some(el => el.contains(hit.startContainer)));
+
+  if (place < 0) return said[0]?.scrollIntoView({ block: 'center' });
+  find.at = place;
+  findLight();
+  findGo();
+  findSay();
+}
+
+const LOG_FIND = findKind({
   id: 'log',
   hint: 'In this chat',
   newest: true,
@@ -147,12 +194,15 @@ findKind({
 
   open() {
     syncTerm(openChat()); // the drawer steps aside
+    findRoom($('#log'), true);
   },
 
   kept: findStrip,
 
   shut() {
     const session = openChat();
+
+    findRoom($('#log'), false);
 
     if (session) syncTerm(session); // …and is back: the box is no longer on this chat (findsLog)
   },
@@ -167,4 +217,6 @@ findKind({
   host: findPane,
   root: () => $('#agv .agvlog'),
   over: findOver,
+  open: () => findRoom($('#agv .agvlog'), true),
+  shut: () => findRoom($('#agv .agvlog'), false),
 });

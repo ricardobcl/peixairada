@@ -6,7 +6,7 @@ import { StringDecoder } from 'node:string_decoder';
 import { newSession } from '../sessions.mjs';
 import { fold } from './fold.mjs';
 import { parseLine, readLines } from './read.mjs';
-import { foldText } from './text.mjs';
+import { drawnText, foldText } from './text.mjs';
 
 const HOLD_MS = 10 * 60_000;
 const SLICE = 4 << 20; // read this much at a time, the server answering between: a transcript can be 90 MB
@@ -90,13 +90,6 @@ async function wholeOf(session, upTo) {
   }
 }
 
-/** Markdown's marks that a match may stand across, taken out: what is left reads as the page draws it. */
-const drawn = text =>
-  text
-    .replace(/!?\[([^\]\n]*)\]\((?:[^()\s]|\([^()\s]*\))+\)/g, '$1')
-    .replace(/\*\*|`/g, '')
-    .replace(/(^|[\s(])\*(?=[^\s*])([^*\n]*?[^\s*])\*(?=[\s).,;:!?]|$)/gm, '$1$2');
-
 /** Whose words an entry is, as the box narrows by it: you, claude or tools — '' for what is nobody's. */
 const sayer = entry =>
   entry.kind === 'text'
@@ -136,7 +129,7 @@ export async function findOlder(session, word, who, before) {
     texts[index] ??= foldText(
       sayer(entry) === 'tools' || entry.kind === 'skill'
         ? `${entry.name || ''} ${entry.text || ''}`
-        : drawn(entry.text || ''),
+        : drawnText(entry.text || ''),
     );
 
     const times = timesIn(texts[index], looked);
@@ -149,9 +142,12 @@ export async function findOlder(session, word, who, before) {
   return { hits, total };
 }
 
-/** The chat's entries from one number up to another. */
-export async function olderEntries(session, from, to) {
-  const { entries } = await wholeOf(session, to);
+const SINCE_ROOM = 12; // entries over the one asked for by its time
 
-  return entries.slice(from, to);
+/** The chat's entries from one number up to another, or from what was said `since` that time (ms) up to it. */
+export async function olderEntries(session, from, to, since = 0) {
+  const { entries } = await wholeOf(session, to);
+  const first = since ? entries.findIndex(entry => entry.ts && Date.parse(entry.ts) >= since) : -1;
+
+  return entries.slice(first < 0 ? from : Math.max(0, first - SINCE_ROOM), to);
 }

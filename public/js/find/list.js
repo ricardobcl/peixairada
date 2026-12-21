@@ -87,6 +87,7 @@ const LIST_FIND = findKind({
     renderBoard();
     drawCards.still = false;
     if (fresh) $('#slist').scrollTop = 0;
+    saidAsk();
   },
 
   light() {

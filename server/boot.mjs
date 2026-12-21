@@ -1,5 +1,6 @@
 // The boot, only when run as the program: the port first, then the state, the transcripts, the holders, the
 // registry — and the polls.
+import { findTouched, startFind } from './find/index.mjs';
 import { existsSync, rmSync, watch } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { CLAUDE_DIR, HOST, NOTIFY, PORT, PROJECTS_DIR, REGISTRY_POLL_MS, SESSIONS_DIR, STATE_FILE } from './env.mjs';
@@ -120,6 +121,7 @@ export async function main() {
 
   function onFsEvent(_ev, rel) {
     if (!rel) return;
+    findTouched(String(rel)); // its words, for ⇧⌘F (2026-12-21)
     tokensTouched(rel); // a chat's or its agent's replies, for their token counts (2026-11-29)
     const parts = String(rel).split('/');
 
@@ -163,6 +165,7 @@ export async function main() {
   watchProjects();
   scanProjects();
   setTimeout(scanTokens, 1000); // after the boot's own reading: what was written since, a slice a turn (2026-12-03)
+  setTimeout(startFind, 2000); // the words of every chat (2026-12-21), on a thread of its own
   pollUsage(); // the plan's windows, polled whether or not a page is open, for the panel's graph (2026-11-29)
   await adoptHolders(); // before the registry: a drawer's own process is what makes a chat's live process "mine"
   adoptRounds(); // the loops' rounds still at work (2026-12-14): known for the board's own before the registry names their claudes

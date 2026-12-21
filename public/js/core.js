@@ -218,6 +218,7 @@ const state = {
   unread: new Map(),
   entries: [],
   notifications: true,
+  findIndex: { on: true, left: null, bytes: 0, failed: '' }, // ⇧⌘F's index, the server's (2026-12-21)
   autoIcons: false, // Settings' Icons from titles, the server's (2026-12-11)
   tracking: {}, // what is tracked of your usage, the server's (2026-12-01)
   usagePoll: 2, // how often the board asks Claude for it, minutes (2026-12-01)

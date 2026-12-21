@@ -97,7 +97,9 @@ export default async function (ctx) {
   );
 
   ctx.assert.equal((await look()).count, null, 'shut');
-  ctx.assert.equal((await look()).lit.length, 0, 'nothing left lit');
+
+  // a frame on: the terminal draws its rows again without them
+  await ctx.waitFor(`!document.querySelector('#termBodyB .xterm-decoration-top')`, { what: 'nothing left lit' });
   ctx.assert.equal(await ctx.evaluate(`!!document.activeElement.closest('#termBodyB')`), true, 'the keys back in it');
   return out;
 }

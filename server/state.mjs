@@ -93,6 +93,14 @@ export function setAutoIcons(value) {
   autoIcons = value;
 }
 
+// Settings' Search every chat (2026-12-21): whether the board keeps an index of what was said in its chats, for ⇧⌘F
+// (server/find/index.mjs); turned off, the index is deleted.
+export let findIndex = true;
+
+export function setFindIndex(value) {
+  findIndex = value;
+}
+
 // Pinned projects, in the order they sit at the top of the column: folder cwds and `c:<id>` keys. A
 // `colors` key (board-set project colours, 2026-09-20 only) is ignored and dropped on the next save.
 export let pinned = [];
@@ -291,6 +299,7 @@ export function loadState() {
     titles = st.titles || {};
     chatLooks = st.chatLooks && typeof st.chatLooks === 'object' ? st.chatLooks : {};
     autoIcons = st.autoIcons === true;
+    findIndex = st.findIndex !== false;
     pinned = Array.isArray(st.pinned) ? st.pinned.filter(key => typeof key === 'string') : [];
     hiddenProjects = Array.isArray(st.hidden) ? st.hidden.filter(key => typeof key === 'string') : [];
     envs = st.envs || {};
@@ -378,6 +387,7 @@ export function saveState() {
         titles,
         chatLooks,
         autoIcons,
+        findIndex,
         pinned,
         hidden: hiddenProjects,
         envs,

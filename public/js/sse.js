@@ -171,6 +171,7 @@ async function connect() {
     renderSetup();
     state.notifications = snapshot.notifications !== false;
     showNotify();
+    takeFindIndex(snapshot.findIndex || state.findIndex);
     state.autoIcons = snapshot.autoIcons === true;
     showAutoIcons();
     state.tracking = snapshot.tracking || {};
@@ -318,6 +319,8 @@ async function connect() {
     state.notifications = JSON.parse(event.data).on !== false;
     showNotify();
   });
+
+  es.addEventListener('findIndex', event => takeFindIndex(JSON.parse(event.data)));
 
   es.addEventListener('autoIcons', event => {
     state.autoIcons = JSON.parse(event.data).on === true;

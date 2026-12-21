@@ -1,0 +1,123 @@
+// ⇧⌘F's index (server/find/): where a word was said in any chat, the chat said in last first; what is written while the
+// board runs is found, a chat taken off the board is not, and Settings' switch turned off deletes the file.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { appendFileSync, existsSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { startTestServer, tmpDir, waitFor } from '../lib/testserver.mjs';
+import { chatLines, makeFixture, replyLines, toolLines } from '../scripts/fixture.mjs';
+
+const HOUR = 3_600_000;
+const ago = hours => new Date(Date.now() - hours * HOUR);
+const cwd = '/Users/test/repo-a';
+
+const fixture = () =>
+  makeFixture(tmpDir('peix-fx-'), [
+    {
+      cwd,
+      title: 'Payments',
+      prompt: 'Does São Paulo wait for the retry worker?',
+      reply: 'It does: with a **retry** policy per order.',
+      at: ago(30),
+      lines: id => [
+        ...toolLines({
+          id,
+          cwd,
+          name: 'Bash',
+          input: { command: 'grep retry', description: 'Look for the retry' },
+          result: 'retry()',
+          at: ago(29),
+        }),
+        ...chatLines({ id, cwd, at: ago(28), prompt: 'And then?', reply: 'Then nothing.' }),
+      ],
+    },
+    { cwd, title: 'Ledger', prompt: 'One retry more', reply: 'Added.', at: ago(3) },
+    { cwd, title: 'Nothing', prompt: 'Hello', reply: 'Hello.', at: ago(1) },
+  ]);
+
+test('a word is found in every chat it was said in, and nowhere once it is let go', { timeout: 30_000 }, async () => {
+  const fx = fixture();
+  const [payments, ledger, nothing] = fx.chats;
+  const srv = await startTestServer({ claudeDir: fx.dir });
+
+  try {
+    const find = async search => {
+      const answer = await srv.post('/api/find', search);
+
+      assert.equal(answer.status, 200, JSON.stringify(answer.body));
+      return answer.body;
+    };
+
+    const all = await waitFor(async () => {
+      const found = await find({ q: 'RETRY' });
+
+      return found.total === 3 && found;
+    });
+
+    assert.deepEqual(
+      all.chats.map(chat => [chat.id, chat.total]),
+      [
+        [ledger.id, 1],
+        [payments.id, 2],
+      ],
+      'the chat said in last first, a tool’s own words in none',
+    );
+
+    assert.deepEqual(
+      all.chats[1].hits.map(({ who, before, hit, after }) => [who, before, hit, after]),
+      [
+        ['claude', 'It does: with a ', 'retry', ' policy per order.'],
+        ['you', 'Does São Paulo wait for the ', 'retry', ' worker?'],
+      ],
+    );
+
+    assert.equal((await find({ q: 'retry', who: 'you' })).total, 2);
+    assert.equal((await find({ q: 'retry', since: ago(10).getTime() })).total, 1);
+    assert.equal((await find({ q: 'retry', ids: [payments.id] })).total, 2);
+    assert.equal((await find({ q: 'sao paulo' })).total, 1, 'accents aside');
+    assert.equal((await find({ q: 'a retry policy' })).total, 1, 'a phrase across a bold');
+    assert.equal((await find({ q: '"retry" OR hello' })).total, 0, 'a word is a word, never a query');
+    assert.equal((await find({ q: 're' })).short, true, 'three letters at least');
+    assert.equal((await find({ q: 'retry', count: true })).chats[0].hits.length, 0);
+
+    // said while the board runs, its last line in two writes
+    const [line] = replyLines({ id: nothing.id, cwd, text: 'A retry, just now.', at: new Date() }).map(
+      one => `${JSON.stringify(one)}\n`,
+    );
+
+    appendFileSync(nothing.file, line.slice(0, 40));
+    await new Promise(resolve => setTimeout(resolve, 100));
+    appendFileSync(nothing.file, line.slice(40));
+
+    await waitFor(async () => (await find({ q: 'retry' })).chats[0]?.id === nothing.id, { timeout: 10_000 });
+
+    // off the board, and back on it
+    await srv.post(`/api/sessions/${payments.id}/remove`, {});
+    await waitFor(async () => !(await find({ q: 'retry' })).chats.some(chat => chat.id === payments.id));
+    await srv.post(`/api/sessions/${payments.id}/remove`, { undo: true });
+    await waitFor(async () => (await find({ q: 'retry' })).chats.some(chat => chat.id === payments.id));
+
+    // Settings' switch
+    const file = join(dirname(srv.env.STATE_FILE), 'db', 'find.db');
+
+    const put = on =>
+      srv.api('/api/find-index', {
+        method: 'PUT',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ on }),
+      });
+
+    assert.equal(existsSync(file), true);
+    const off = (await put(false)).body;
+
+    assert.deepEqual([off.on, off.bytes, off.failed], [false, 0, '']);
+    assert.equal(existsSync(file) || existsSync(`${file}-wal`), false, 'the copy is deleted');
+    assert.deepEqual(await find({ q: 'retry' }), { off: true, chats: [], total: 0 });
+    assert.equal((await put('no')).status, 400);
+    assert.equal((await put(true)).body.on, true);
+    await waitFor(async () => (await find({ q: 'retry' })).total === 4);
+    assert.equal((await srv.api('/api/find-index')).body.left, 0);
+  } finally {
+    await srv.stop();
+  }
+});

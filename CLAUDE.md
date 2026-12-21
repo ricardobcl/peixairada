@@ -232,8 +232,8 @@ real one (by device and inode), and `inClaudeDir` refuses a chat folder inside i
   refuses (`heldTick`). → `tick-next.mjs`
 * **A PR's step is said in words** (`data-step`, `needsYou`) wherever it shows, its label a link (`prLink`). A first
   sight of a CI state animates nothing (`prMoments`). → `pr-steps.mjs`, `prs-place.mjs`
-* **State lives in five places**: `state.json`; `db/board.db` (`server/db.mjs`: SQL literal, values bound by `?`,
-  held by `check-sql.mjs`); the setup's `config.json`; `localStorage` `peixairada-prefs`; `sessionStorage` for tabs.
+* **State lives in six places**: `state.json`; `db/board.db` (`server/db.mjs`: SQL literal, values bound by `?`,
+  held by `check-sql.mjs`); `db/find.db`; the setup's `config.json`; `localStorage` `peixairada-prefs`; `sessionStorage` for tabs.
   **`state`'s and `prefs`' keys are declared in their literals**; unknown prefs are deleted on load (`PREF_KEYS`), so
   a key that changes meaning gets a new name.
 * **The setup is the user's file; nothing about one Mac is in the code** (`CONFIG_FILE`). It is read at boot, never on
@@ -243,10 +243,11 @@ real one (by device and inode), and `inClaudeDir` refuses a chat folder inside i
   `/api/page-error`), as the server's lines: no control character, no key. → `page-error.test.mjs`
 * **⌘F searches where the keys are, in one box** (`find/`: `findKind`, a place's `find`). A match is a highlight over the
   text as drawn (`findIn`, `foldText`), never markup. A chat Claude runs in here shows `#log` over its drawer meanwhile
-  (`findsLog`), the drawer unseen at its size. What a page has of a long chat ends at `logFrom()`; past it the server
-  finds (`whole.mjs`) and `logOlder` draws on top. A shell's are xterm decorations (`termHits`), nothing written to it. The list narrows on top of its
-  filter (`listFound`), its cards without a move. → `find-chat.mjs`, `find-older.mjs`, `find-term.mjs`, `find-list.mjs`,
-  `find.test.mjs`
+  (`findsLog`), the drawer unseen at its size. A page has a long chat from `logFrom()` on; before it the server finds
+  (`whole.mjs`) and `logOlder` draws on top. A shell's are xterm decorations (`termHits`), nothing written to it. The
+  list narrows on top of its filter (`listFound`), its cards without a move. → `find-*.mjs`, `find.test.mjs`
+* **⇧⌘F asks the server's index** (`server/find/`): a thread of its own reads the transcripts and holds `db/find.db`; the
+  switch off deletes it. Only what you and Claude said goes in. → `find-index.test.mjs`, `find-every.mjs`
 * **A drawer drawn small never sends a resize** (`mountMini`), nor does a reply from a notification
   (`window.peixReply`). → `space-answer.mjs`, `notify-actions.mjs`
 * **Hooks, slots, places and tab kinds are for plugins** (`hear`, `emit` over `HOOK_NAMES`; `slot`, `fill` over

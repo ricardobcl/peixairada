@@ -1,5 +1,6 @@
 // Routes: the board's own lists — pinned and hidden projects, Pinned chats, named projects — and its switches,
 // notifications and icons from titles.
+import { findState, switchFind } from '../find/index.mjs';
 import { json, jsonBody, NEXT } from '../http.mjs';
 import { projectInput, projectList } from '../sessions.mjs';
 import { broadcast, schedulePush } from '../sse.mjs';
@@ -91,6 +92,18 @@ export async function boardRoutes(req, res, url, path) {
     saveState();
     broadcast('notifications', { on: notificationsOn });
     return json(res, 200, { ok: true, on: notificationsOn });
+  }
+
+  // Settings' Search every chat (2026-12-21): the index of what was said, kept or deleted; and how it stands
+  if (path === '/api/find-index' && (req.method === 'PUT' || req.method === 'GET')) {
+    if (req.method === 'PUT') {
+      const body = await jsonBody(req);
+
+      if (typeof body.on !== 'boolean') return json(res, 400, { error: 'expected {on: true|false}' });
+      if (body.on !== findState().on) await switchFind(body.on);
+    }
+
+    return json(res, 200, findState());
   }
 
   if (req.method === 'PUT' && path === '/api/auto-icons') {

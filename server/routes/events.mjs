@@ -1,4 +1,5 @@
 // Routes: the stream every page listens to and its snapshot, and a test notification.
+import { findState } from '../find/index.mjs';
 import { basename } from 'node:path';
 import { hostname, userInfo } from 'node:os';
 import { CLAUDE_DIR, CONFIG_FILE, NOTIFY, PKG, PORT, SCRATCH_DIR, SINCE, STATE_FILE } from '../env.mjs';
@@ -65,6 +66,7 @@ export async function eventRoutes(req, res, url, path) {
       notify: NOTIFY,
       notifications: notificationsOn,
       autoIcons,
+      findIndex: findState(),
       tracking,
       usagePoll: usagePollMin,
       config: boardConfig(),

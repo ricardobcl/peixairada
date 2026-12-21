@@ -219,6 +219,10 @@ function renderSessionList(project) {
     if (othersLine) items.push({ key: 'others', html: othersLine });
   }
 
+  const saidLine = found && saidHtml(new Set(list.map(session => session.id))); // the word in what was said (every.js)
+
+  if (saidLine) items.push({ key: 'said', html: saidLine });
+
   // An empty list (2026-10-11) is the home's fish, resting, over what is empty and the key that fills it — a bubble
   // now and then (the bar's own interval), nothing else moving.
   const [none, how] = found

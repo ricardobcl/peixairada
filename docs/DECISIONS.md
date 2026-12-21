@@ -249,10 +249,10 @@ the repo.
 
 ## Standing decisions
 
-- (2026-12-21) ⌘F has one box and one word for the whole board, and searches where the keys are. A chat and a terminal
-  are read from the end: ⏎ goes to an older match. A chat Claude runs in here is searched in its transcript, the tab
-  turned to it while the box is open: a full-screen terminal holds one screen of the talk, and Claude Code's own
-  search is in it already (⌃O, then /).
+- (2026-12-21) ⌘F has one box and one word for the whole board, and searches where the keys are; a chat and a terminal
+  from the end. A chat Claude runs in here is searched in its transcript, its tab turned to it meanwhile: a full-screen
+  terminal holds one screen of the talk. ⇧⌘F's index is a second copy of what was said, so it is a file of its own
+  (`db/find.db`), and its switch deletes it.
 - (2026-12-19) A workplace's tools are a plugin in a repo of its own. Settings installs, updates or takes one back
   only on a yes in the Mac's dialog; no sandbox, said each time. Hooks, slots and places are for plugins.
 - (2026-12-18) Beside a card's project, words with no box, each a card part: a launcher's first word, a worktree's

@@ -88,6 +88,7 @@
     <div id="flist"></div>
     <div id="slist"></div>
     <div id="prsl" hidden role="region" aria-label="Pull requests — every PR of yours, by what it needs"></div>
+    <div id="saidl" hidden role="region" aria-label="Every chat a word was said in"></div>
     <div id="xlist" hidden role="region" aria-label="A plugin’s place"></div>
     <div class="tl-glass"></div>
     <div class="sedge up" id="sup"><button data-dir="-1"></button></div>
@@ -175,6 +176,9 @@
         <section class="sgrp"><h6 class="sgh" id="sgAlerts">Alerts</h6><div class="slist" role="group" aria-labelledby="sgAlerts">
           <div class="srow set" data-kw="banner alert notify notification macos quiet"><label class="sl" for="notifyOn"><b>Notifications</b><small>When a chat finishes or asks you, while the board is in the back</small></label><input type="checkbox" class="sw" role="switch" id="notifyOn" checked></div>
           <div class="srow set" data-kw="audio chime sound tick"><label class="sl" for="soundsOn"><b>Sounds</b><small>A tick for a reply, two notes for a question, while it is in front</small></label><input type="checkbox" class="sw" role="switch" id="soundsOn"></div>
+        </div></section>
+        <section class="sgrp"><h6 class="sgh" id="sgFind">Search</h6><div class="slist" role="group" aria-labelledby="sgFind">
+          <div class="srow set" id="findRow" data-kw="search find every chat words said index copy history transcript privacy delete"><label class="sl" for="findIndex"><b>Search every chat</b><small id="findSay"></small></label><input type="checkbox" class="sw" role="switch" id="findIndex"></div>
         </div></section>
         <section class="sgrp"><h6 class="sgh" id="sgFiles">Files</h6><div class="slist" role="group" aria-labelledby="sgFiles">
           <div class="srow set" data-kw="in-app editor vscode web vim tab board folder"><span class="sl" id="slInEd"><b>In-app editor</b><small>⌥⌘E, the chat's folder on a tab beside it</small></span><span class="sseg" role="radiogroup" aria-labelledby="slInEd" id="inEdPick"><button type="button" role="radio" data-ined="vscode">VS Code Web</button><button type="button" role="radio" data-ined="vim">Vim</button></span></div>
@@ -565,6 +569,7 @@
 <!--#include file="js/find/chat.js" -->
 <!--#include file="js/find/term.js" -->
 <!--#include file="js/find/list.js" -->
+<!--#include file="js/find/every.js" -->
 <!--#include file="js/room.js" -->
 <!--#include file="js/alerts.js" -->
 <!--#include file="js/lunch.js" -->

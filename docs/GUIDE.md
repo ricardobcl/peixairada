@@ -223,6 +223,12 @@ the next match and ⇧⏎ to the one before; ⌘G and ⇧⌘G do the same with t
   the strip above. The count is the whole chat's however long it is; its older part comes in as you step into it.
 - **A shell** is searched through all 5,000 lines it keeps, from the newest up. What you had typed at its prompt stays.
 
+**⇧⌘F searches every chat**: what you and Claude said in all of them, done ones too, listed in the chat list's place, the
+chat it was said in last first. It takes the word ⌘F's box has, and the list's own ⌘F ends in a row for it, *Said inside
+12 more chats*. By who, by the last week or month, or the project in view alone narrows it. ↑ ↓ and ⏎, or a click, open a
+chat at that message, its own box on the word, and the matches stay for the next one. Esc gives the list back. It works
+from an index, a copy of those words on this Mac: Settings › General › *Search every chat* off deletes it.
+
 ## Skills
 
 ⌥⌘A (the book on the rail) puts every skill your chats can reach in the chat list's place: this project's,
@@ -467,6 +473,7 @@ The list is the setup file's `plugins`, and each one's settings are its `x.<name
 |---|---|
 | ⌥⌘K | find any chat; typed, done chats too, and a PR's link or a ticket's key finds every chat that names it; `/`, the box's Skills or ⇥ a skill or agent instead |
 | ⌘F · ⌘G ⇧⌘G | find in what you last clicked or typed in · the next match, the one before ([Find](#find)) |
+| ⇧⌘F | find what was said in every chat, done ones too; a match opens its chat there |
 | ⌥⌘N · ⌥⌘O | new chat · new chat in your ⌥⌘O project |
 | ⌥⌘P | pick a project, twice for every project and back; *pin* on a row pins it |
 | ⌥⌘↑ ⌥⌘↓ | previous · next chat |
@@ -570,7 +577,7 @@ No chat, path or address goes with it.
 **Settings** — ⌘, or the cog at the rail's foot — is a sidebar of sections with a search box on top (type *dark*, *zoom*
 or *key* to find a setting wherever it is):
 
-- **General** — notifications and sounds, which editor a file path opens in, and (in the app) which full screen ⌃⌘F is.
+- **General** — notifications and sounds, whether every chat is indexed for ⇧⌘F, which editor a file path opens in, and (in the app) which full screen ⌃⌘F is.
 - **Appearance** — Auto, Dark or Light (Auto follows macOS), your accent and ground, a dark frame round the light chat, the text size, and what else the status
   bar shows (a right-click on the bar picks that too).
 - **Chat list** — a card you click to choose its parts, down to the square of the project's colour (the list bar's Display has them too); the card size (*One line* keeps every card one height, with a line for the question, a PR that needs you, what it is doing or the last word; or larger only where a chat needs you); *Its words on one line*, for the last word at Medium, and the prompt and reply at Large.

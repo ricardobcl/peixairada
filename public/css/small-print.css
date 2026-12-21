@@ -48,6 +48,8 @@ dialog p.help,
 #room .rmopt b,
 .skarun :is(.z, .a),
 #prsl .pplh i,
+#saidl,
+.fnum,
 .lgn,
 #lppage :is(.lgsh span, .lgrs, time),
 .lpg-h .n {
@@ -79,6 +81,7 @@ dialog p.help,
 #lplist,
 #lppage,
 #prsl,
+#saidl,
 #sbar .askp,
 #rail .rplist {
   overscroll-behavior: contain;

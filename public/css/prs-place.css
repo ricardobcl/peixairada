@@ -139,10 +139,10 @@
 }
 /* a chat's colour on a badge — here, in the properties and on a square's card: its lightness held where it shows, as
      a row's project square is (card.css), so a black project reads on the dark and a pale one on the light */
-:is(#prsl .pphome, #props .gphome, #mxtip .mtchat) {
+:is(#prsl .pphome, #props .gphome, #mxtip .mtchat, #saidl .evg) {
   --lift: oklch(from var(--repo, var(--nocolor)) min(l, 0.72) c h);
 }
-:root[data-frame='dark'] :is(#prsl .pphome, #props .gphome),
+:root[data-frame='dark'] :is(#prsl .pphome, #props .gphome, #saidl .evg),
 :root[data-theme='dark'] #mxtip .mtchat {
   --lift: oklch(from var(--repo, var(--nocolor)) max(l, 0.62) c h);
 }

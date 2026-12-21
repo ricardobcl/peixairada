@@ -125,6 +125,13 @@
 .fstrip[hidden] {
   display: none;
 }
+/* a transcript's first words clear of the box, its strip and its chips */
+.froom::before {
+  content: '';
+  display: block;
+  flex: none;
+  height: 72px;
+}
 /* the transcript over the drawer it turned from: the drawer keeps its size and its place, unseen */
 .gbody.finding > .gterm {
   visibility: hidden;
@@ -228,4 +235,179 @@
   width: 9px;
   height: 4px;
   background: var(--accent);
+}
+/* every chat (find/every.js): what ⇧⌘F found, in the list's place, a chat a group under its title */
+#saidl {
+  display: none;
+}
+#sessions.said > :is(#slist, #tline, .tl-glass, .sedge, #lpasks) {
+  display: none;
+}
+#sessions.said > #saidl {
+  grid-row: 3;
+  grid-column: 1 / -1;
+  display: block;
+  min-width: 0;
+  overflow: hidden auto;
+  padding: 0 6px 12px;
+  scrollbar-width: none;
+}
+#everybox .fbox {
+  flex-wrap: wrap;
+}
+#everybox .fchips {
+  flex-wrap: wrap;
+  gap: 0 8px;
+}
+.fchips > span {
+  display: flex;
+  gap: 2px;
+}
+#saidl button:where(:not(.btn)) {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+#saidl .evh {
+  position: sticky;
+  z-index: 1;
+  top: 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 8px 5px;
+  background: var(--side);
+  font-size: var(--fs-sm);
+}
+#saidl .evh i {
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-radius: 2px;
+  background: var(--lift);
+}
+#saidl .evh b {
+  overflow: hidden;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#saidl .evh small {
+  flex: none;
+  max-width: 40%;
+  margin-left: auto;
+  overflow: hidden;
+  color: var(--muted);
+  font-size: var(--fs-xs);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#saidl .evg.done :is(.evh i, .cic, mark) {
+  filter: saturate(0.25);
+}
+#saidl .evg.done :is(.evh b, .evhit) {
+  color: var(--muted);
+}
+#saidl .evhit {
+  padding: 4px 8px 6px;
+  border-radius: var(--r-3);
+  font-size: var(--fs-sm);
+  line-height: 1.4;
+}
+#saidl .evhit small {
+  display: block;
+  color: var(--muted);
+  font-size: var(--fs-xs);
+}
+#saidl .evhit span {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow-wrap: anywhere;
+}
+#saidl .evhit mark {
+  border-radius: 2px;
+  background: var(--find-hit);
+  color: var(--ink);
+}
+#saidl :is(.evhit, .evmore, .evh):hover,
+#saidl .evhit.now {
+  background: var(--g-fill);
+}
+#saidl .evh:hover {
+  background: var(--side);
+}
+#saidl .evh:hover b {
+  text-decoration: underline;
+}
+#saidl .evhit.now {
+  box-shadow: inset 0 0 0 1.5px var(--accent);
+}
+#saidl .evmore {
+  padding: 3px 8px 5px;
+  border-radius: var(--r-3);
+  color: var(--muted);
+  font-size: var(--fs-xs);
+}
+.evnone {
+  display: grid;
+  justify-items: start;
+  gap: 4px;
+  margin: 18px 12px;
+  color: var(--muted);
+  font-size: var(--fs-sm);
+  line-height: 1.5;
+}
+.evnone b {
+  color: var(--ink);
+  font-weight: 600;
+}
+.evread {
+  margin: 4px 8px;
+  color: var(--muted);
+  font-size: var(--fs-xs);
+}
+/* the list's last row, while it is searched: the same word in what was said */
+.gsep.fsaid {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  box-sizing: border-box;
+  width: 100%;
+  margin: 8px 0 0;
+  padding: 7px 10px;
+  border: 0;
+  border-radius: var(--r-3);
+  background: var(--g-fill);
+  color: var(--muted);
+  font: inherit;
+  font-size: var(--fs-sm);
+  letter-spacing: normal;
+  text-align: left;
+  cursor: pointer;
+}
+.gsep.fsaid:hover {
+  background: var(--g-fill-hi);
+  color: var(--ink);
+}
+.gsep.fsaid .ic {
+  flex: none;
+  width: 13px;
+  height: 13px;
+  fill: currentColor;
+}
+.gsep.fsaid b {
+  color: var(--ink);
+}
+.gsep.fsaid kbd {
+  margin-left: auto;
+  font: inherit;
+  font-size: var(--fs-xs);
 }
