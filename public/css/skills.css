@@ -166,17 +166,18 @@ main.skills > #skpage {
   display: flex;
   align-items: center;
   gap: 6px;
-  margin: 0 10px 6px;
-  height: 28px;
-  padding: 0 8px;
-  border: 1px solid var(--line);
-  border-radius: var(--r-3);
-  background: var(--bg);
+  box-sizing: border-box;
+  margin: 0 10px 8px;
+  height: 34px;
+  padding: 0 10px;
+  border-radius: var(--r-4);
+  background: var(--g-fill);
+  box-shadow: inset 0 0 0 1px var(--g-edge);
   color: var(--muted);
 }
 .skfind .ic {
-  width: 14px;
-  height: 14px;
+  width: 13px;
+  height: 13px;
   flex: none;
 }
 .skfind input {

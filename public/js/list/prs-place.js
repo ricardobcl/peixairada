@@ -24,6 +24,12 @@ const ppAny = () =>
     session => visible(session) && (session.prs || []).some(pr => ['open', 'draft'].includes(pr.state) && ppYours(pr)),
   );
 
+/** What a PR is found by beside its name: who is on it, and its home chat. */
+const ppSaid = pr => [
+  ...(pr.people || []).flatMap(person => [person.login, person.name]),
+  state.sessions.get(pr.chatId)?.title,
+];
+
 /** The PRs listed, each once, on its home chat: yours, open — or done within the day. */
 function ppPrs(now = Date.now()) {
   return allPrs().filter(pr => {
@@ -38,7 +44,7 @@ function ppPrs(now = Date.now()) {
  * @returns {[string, { prs: any[], lead: any, step: string }[]][]}
  */
 function ppLanes() {
-  const prs = ppPrs();
+  const prs = ppPrs().filter(pr => narrowed('prs', pr.label, pr.title, ppSaid(pr))); // ⌘F's word (2026-12-21, find/narrow.js)
   const open = prs.filter(pr => stepK(pr) !== 'done').sort(byStep);
 
   const units = [
@@ -52,7 +58,7 @@ function ppLanes() {
   return PP_LANES.map(kind => /** @type {[string, any[]]} */ ([kind, units.filter(unit => unit.step === kind)]));
 }
 
-const ppFolded = kind => prefs.ppFold?.[kind] ?? (kind === 'draft' || kind === 'done');
+const ppFolded = kind => !narrowing('prs') && (prefs.ppFold?.[kind] ?? (kind === 'draft' || kind === 'done'));
 
 /** A PR's home chat as a button: its colour, its icon, its title. */
 function ppHome(id) {
@@ -81,6 +87,10 @@ function ppUnit(unit) {
 function ppHtml() {
   const lanes = ppLanes().filter(([, units]) => units.length);
 
+  if (!lanes.length && narrowing('prs')) {
+    return '<p class="ppnone">No PR matches: by its title, number, repository, people or chat.</p>';
+  }
+
   if (!lanes.length) {
     return '<p class="ppnone">No PR of yours on a chat. One a chat opens, pushes to or reviews is listed here, by what it needs.</p>';
   }
@@ -100,6 +110,7 @@ const ppCount = () => ppPrs().length;
 function ppDraw() {
   if (!pp.on) return;
   setHtml($('#prsl'), ppHtml());
+  findDrawn('prs');
 }
 
 function ppOpen() {
@@ -154,6 +165,7 @@ place({
   shut: ppClose,
   shown: ppAny, // on the rail while a chat holds an open PR of yours, or while it is where you are
   bar: () => ({ title: 'Pull requests', count: ppCount(), key: '⌥⌘Y' }),
+  find: PRS_FIND,
   rail: {
     tip: 'PRs — every PR of yours on this Mac, by what it needs · ⌥⌘Y',
     icon: '<circle cx="4.500" cy="3.750" r="1.750"/><circle cx="4.500" cy="12.250" r="1.750"/><circle cx="11.500" cy="12.250" r="1.750"/><path d="M4.500 5.500v5M11.500 10.500V7a2 2 0 0 0-2-2H7.500M9 3.200 7.300 5 9 6.800"/>',

@@ -245,7 +245,7 @@ real one (by device and inode), and `inClaudeDir` refuses a chat folder inside i
   text as drawn (`findIn`, `foldText`), never markup. A chat Claude runs in here shows `#log` over its drawer meanwhile
   (`findsLog`), the drawer unseen at its size. A page has a long chat from `logFrom()` on; before it the server finds
   (`whole.mjs`) and `logOlder` draws on top. A shell's are xterm decorations (`termHits`), nothing written to it. The
-  list narrows on top of its filter (`listFound`), its cards without a move. What draws a
+  list narrows on top of its filter (`listFound`), its cards without a move; PRs and Loops by `narrowed`. What draws a
   searched place again calls `findDrawn`. → `find-*.mjs`, `find.test.mjs`
 * **⇧⌘F asks the server's index** (`server/find/`): a thread of its own reads the transcripts and holds `db/find.db`; the
   switch off deletes it. Only what you and Claude said goes in. → `find-index.test.mjs`, `find-every.mjs`

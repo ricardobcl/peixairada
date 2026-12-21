@@ -61,6 +61,10 @@ function barCount() {
 const filterChip = filter =>
   barChip('filter', filter.chip || filter.name, filter.mark || '', filter.tip, filter.said || '');
 
+/** The magnifier of what the list's column shows. */
+const barFind = kind =>
+  `<button type="button" class="gbb" data-bar="find" title="${esc(kind.hint)} · ⌘F" aria-label="${esc(kind.hint)}" aria-pressed="${find.on && find.kind === kind}">${railIcon(GLYPH.find)}</button>`;
+
 function barHtml() {
   // a place in the list's column (2026-12-14, PRs': ⌥⌘Y): its name and how many it lists, and the way back to the chats
   const at = placeBar();
@@ -68,13 +72,11 @@ function barHtml() {
   if (at) {
     const { title, count, key } = at.bar();
 
-    return `<b class="gbt">${esc(title)}</b>${count == null ? '' : `<span class="gbn">${count}</span>`}<span class="gchips"><button type="button" class="gbb add" data-bar="chats" title="Back to the chats${key ? ` · ${key}` : ''}">Chats</button></span>`;
+    return `<b class="gbt">${esc(title)}</b>${count == null ? '' : `<span class="gbn">${count}</span>`}<span class="gchips"><button type="button" class="gbb add" data-bar="chats" title="Back to the chats${key ? ` · ${key}` : ''}">Chats</button></span>${at.find && !at.find.own ? `<span class="grow"></span>${barFind(at.find)}` : ''}`;
   }
 
   const count = barCount();
   const display = `<button type="button" class="gbb" data-bar="display" title="Display — how a chat is drawn in the list" aria-label="Display" aria-haspopup="menu">${railIcon(GLYPH.display)}</button>`;
-
-  const finds = `<button type="button" class="gbb" data-bar="find" title="Find a chat in the list · ⌘F" aria-label="Find a chat" aria-pressed="${find.on && find.kind === LIST_FIND}">${railIcon(GLYPH.find)}</button>`;
 
   // a new chat is the list's, as a new skill is Skills' (2026-12-13: it was a place on the rail); quiet as Display
   // beside it, since a filled one drew the eye on every glance at the list
@@ -106,7 +108,7 @@ function barHtml() {
       ? `<button type="button" class="gbb gpin${pinsOn ? ' on' : ''}" data-bar="pins" aria-pressed="${pinsOn}" title="${pinsOn ? 'Every chat again' : 'Only the chats you pinned, in your order'} · ⌥⌘U">${ICON.prio}<span>${pinned}</span></button>`
       : '';
 
-  return `<b class="gbt">${saved >= 0 ? esc(prefs.gViews[saved].name) : 'Chats'}</b><span class="gbn">${count}</span><span class="gchips">${pins}${chips}<button type="button" class="gbb add" data-bar="add" title="Narrow the list" aria-haspopup="menu">${railIcon(GLYPH.plus)}Filter</button>${chips && saved < 0 ? '<button type="button" class="gbb" data-bar="save" title="Keep these filters as a view on the rail">Save view</button>' : ''}</span><span class="grow"></span>${finds}${display}${add}`;
+  return `<b class="gbt">${saved >= 0 ? esc(prefs.gViews[saved].name) : 'Chats'}</b><span class="gbn">${count}</span><span class="gchips">${pins}${chips}<button type="button" class="gbb add" data-bar="add" title="Narrow the list" aria-haspopup="menu">${railIcon(GLYPH.plus)}Filter</button>${chips && saved < 0 ? '<button type="button" class="gbb" data-bar="save" title="Keep these filters as a view on the rail">Save view</button>' : ''}</span><span class="grow"></span>${barFind(LIST_FIND)}${display}${add}`;
 }
 
 const drawListBar = () => setHtml(document.getElementById('gbar'), barHtml());
@@ -239,8 +241,8 @@ document.getElementById('gbar').addEventListener('click', event => {
   } else if (act === 'pins') setFilter(prioFocus() ? null : 'prio');
   else if (act === 'chats') placeBar()?.shut();
   else if (act === 'find') {
-    if (find.on && find.kind === LIST_FIND) findShut();
-    else findOpen(LIST_FIND);
+    if (find.on && find.kind === findPlaceKind()) findShut();
+    else findOpen(findPlaceKind());
   } else if (act === 'project') runHotkey('KeyP', 'altcmd');
   else if (act === 'new') runHotkey('KeyN', 'altcmd');
   else if (act === 'filter' || act === 'person' || act === 'add') filterMenu(el);

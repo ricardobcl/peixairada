@@ -205,8 +205,20 @@ function lpChatRows() {
 
 function lpListHtml() {
   if (!lp.data) return '<p class="lpempty">Reading the loops…</p>';
-  const loops = lp.data.loops.filter(loop => !isGoal(loop));
-  const chats = lpChatRows();
+  const finding = narrowing('loops'); // ⌘F's word (2026-12-21, find/narrow.js): the rows it is in, no empty group
+
+  const loops = lp.data.loops.filter(
+    loop => !isGoal(loop) && narrowed('loops', loop.name, loop.words, loop.prompt, loop.cwd),
+  );
+
+  const chats = lpChatRows().filter(row => narrowed('loops', bareText(row)));
+
+  if (finding && !loops.length) {
+    return (
+      lgListHtml() + (chats.length ? `<div class="lpg-h"><span>In chats</span></div>${chats.join('')}` : '') ||
+      '<p class="lpempty">No loop matches: by its name, what it does, its folder or its chat.</p>'
+    );
+  }
 
   return `${lgListHtml()}<div class="lpg-h"><span>On a clock</span><span class="n">${loops.length}</span></div>${
     loops.length
@@ -254,6 +266,7 @@ function lpDraw() {
   lpPageDraw();
   lpTabsDraw();
   fillAges($('#loops'));
+  findDrawn('loops');
 }
 
 // ---- a page beside the loops (2026-12-16): a PR a loop works on, on a tab of the loop's column -----------------------
@@ -430,6 +443,7 @@ hear('board:drawn', () => {
   if (!lp.on) return;
   setHtml($('#lplist'), lpListHtml());
   fillAges($('#lplist'));
+  findDrawn('loops');
 });
 
 /** Esc in Loops: a page in front goes first, then the composer, then a goal's box; nothing left, Loops goes. */
@@ -460,6 +474,7 @@ place({
   shut: lpClose,
   back: lpBack,
   mark: lpMark,
+  find: LOOPS_FIND,
   rail: {
     tip: 'Loops — every loop on this Mac, the board’s and the chats’ own · ⌥⌘Z',
     icon: '<path d="M13 8a5 5 0 1 1-1.500-3.600"/><path d="M13 2.500v2.800h-2.800"/>',
@@ -485,6 +500,12 @@ $('#loops').addEventListener('click', event => {
 
   if (act === 'unpause' || event.target.closest('#lpPause')) return lpPauseAll(event.target);
   if (act === 'by-hand') return lpCompose(null);
+
+  if (event.target.closest('#lpFind')) {
+    if (find.on && find.kind === LOOPS_FIND) return findShut();
+    return findOpen(LOOPS_FIND);
+  }
+
   if (act === 'new' || event.target.closest('#lpNew')) return lgBox();
 });
 

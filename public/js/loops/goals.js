@@ -78,11 +78,31 @@ function lgListHtml() {
     count('wait') && `${count('wait')} waiting on others`,
   ].filter(Boolean);
 
-  const live = loops.filter(loop => !loop.work.ended);
-  const over = loops.filter(loop => loop.work.ended);
+  const finding = narrowing('loops'); // ⌘F's word: by its name, its goal, what it works on
+
+  const shown = loops.filter(loop =>
+    narrowed(
+      'loops',
+      loop.name,
+      loop.prompt,
+      loop.work.items.map(item => [item.title, item.url]),
+    ),
+  );
+
+  const live = shown.filter(loop => !loop.work.ended);
+  const over = shown.filter(loop => loop.work.ended);
   const sel = lp.sel === LG_ALL && !lp.box;
 
-  return `<div class="lprow all${sel ? ' sel' : ''}" role="option" aria-selected="${sel}" data-id="${LG_ALL}"><span class="lpg"><svg class="ic st" viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 4h11M2.5 8h11M2.5 12h7"/></svg></span><span class="lpn">Everything under way</span><span class="lpr"></span><span class="lpm">${says.join(', ') || 'nothing yet'}</span></div><div class="lpg-h"><span>With a goal</span><span class="n">${live.length}</span></div>${live.length ? live.map(lgRowHtml).join('') : '<p class="lpnone">None. <button type="button" class="sklink" data-act="new">Say what one should do</button></p>'}${over.length ? `<div class="lpg-h"><span>Over</span><span class="n">${over.length}</span></div>${over.map(lgRowHtml).join('')}` : ''}`;
+  const first = finding
+    ? ''
+    : `<div class="lprow all${sel ? ' sel' : ''}" role="option" aria-selected="${sel}" data-id="${LG_ALL}"><span class="lpg"><svg class="ic st" viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 4h11M2.5 8h11M2.5 12h7"/></svg></span><span class="lpn">Everything under way</span><span class="lpr"></span><span class="lpm">${says.join(', ') || 'nothing yet'}</span></div>`;
+
+  const goals =
+    finding && !live.length
+      ? ''
+      : `<div class="lpg-h"><span>With a goal</span><span class="n">${live.length}</span></div>${live.length ? live.map(lgRowHtml).join('') : '<p class="lpnone">None. <button type="button" class="sklink" data-act="new">Say what one should do</button></p>'}`;
+
+  return `${first}${goals}${over.length ? `<div class="lpg-h"><span>Over</span><span class="n">${over.length}</span></div>${over.map(lgRowHtml).join('')}` : ''}`;
 }
 
 // ---- what you are writing ---------------------------------------------------------------------------------------------

@@ -109,8 +109,9 @@
   </section>
   <section id="skpage" hidden aria-label="The skill"></section>
   <section id="loops" hidden aria-label="Loops — every loop on this Mac">
-    <div class="skhd lphd" id="lphd"><h1>Loops</h1><span class="n"></span><span class="grow"></span><button type="button" class="skbtn" id="lpPause" aria-pressed="false" title="Every loop at once: nothing starts while they are paused">Pause all</button><button type="button" class="skbtn icon" id="lpNew" title="New loop — say what it should keep doing" aria-label="New loop"><svg class="ic st" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3.5v9M3.5 8h9"/></svg></button></div>
+    <div class="skhd lphd" id="lphd"><h1>Loops</h1><span class="n"></span><span class="grow"></span><button type="button" class="skbtn" id="lpPause" aria-pressed="false" title="Every loop at once: nothing starts while they are paused">Pause all</button><button type="button" class="skbtn icon" id="lpFind" title="Find a loop · ⌘F" aria-label="Find a loop"><svg class="ic st" viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="4.3"/><path d="m10.3 10.3 3.2 3.2"/></svg></button><button type="button" class="skbtn icon" id="lpNew" title="New loop — say what it should keep doing" aria-label="New loop"><svg class="ic st" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3.5v9M3.5 8h9"/></svg></button></div>
     <div id="lphold"></div>
+    <div id="lpfind"></div>
     <div class="lplist" id="lplist" role="listbox" tabindex="-1" aria-label="Loops: the board’s, then the chats’ own"></div>
   </section>
   <div id="lpcol" hidden><div class="ptabs" id="lptabs" role="tablist" aria-label="The loop’s pages" hidden></div><section id="lppage" aria-label="The loop"></section><div id="lpweb" hidden></div></div>
@@ -472,6 +473,7 @@
 <!--#include file="js/helpers.js" -->
 <!--#include file="js/find/words.js" -->
 <!--#include file="js/find/find.js" -->
+<!--#include file="js/find/narrow.js" -->
 <!--#include file="js/small-motions.js" -->
 <!--#include file="js/status-bar.js" -->
 <!--#include file="js/usage.js" -->
