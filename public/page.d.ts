@@ -102,6 +102,8 @@ interface Window {
   peixKey: (code: string, mods?: string) => void;
   peixPane: (visible: boolean, left: number) => void;
   peixFill: (on: boolean, notch: Notch | null) => void;
+  peixFindBar: () => { word: string; dark: boolean } & Record<'raise' | 'edge' | 'ink' | 'muted' | 'miss', number[]>;
+  peixFindWord: (word: string) => void;
   peixFolder: (path: string) => void;
   peixVoiceOver: (on: boolean) => void;
   peixDetails: (details: ShellDetails) => void;

@@ -255,6 +255,23 @@ extension AppDelegate {
             let pid = (pool.value(forKey: "_gpuProcessIdentifier") as? NSNumber)?.int32Value else { return reply(nil, "no _gpuProcessIdentifier in this WebKit") }
       if pid > 0, o["kill"] as? Bool == true, kill(pid, SIGKILL) != 0 { return reply(nil, "kill \(pid): errno \(errno)") }
       reply(Int(pid), nil)
+    case "find":   // ⌘F's bar over a page (2026-12-21): the menu's own actions, a word typed, the keys given to a page — then what it says
+      switch o["act"] as? String ?? "" {
+      case "open": findInPage(nil)
+      case "next": findNext(nil)
+      case "previous": findPrevious(nil)
+      case "done": findDone(nil)
+      case "type":
+        findField.stringValue = o["word"] as? String ?? ""
+        controlTextDidChange(Notification(name: NSControl.textDidChangeNotification, object: findField))
+      case "keys": window.makeFirstResponder((o["key"] as? String).flatMap { paneViews[$0] } ?? web)
+      default: break
+      }
+      let bar = findBar.convert(findBar.bounds, to: nil), page = paneTarget.flatMap { paneViews[$0] }.map { $0.convert($0.bounds, to: nil) } ?? .zero
+      reply(["on": findOn, "word": findField.stringValue, "count": findCount.stringValue, "typing": findField.currentEditor() != nil,
+             "onPage": keysOnPage, "right": page.maxX - bar.maxX, "top": page.maxY - bar.maxY, "wide": bar.width, "high": bar.height,
+             "ink": probeHex(findField.textColor ?? .clear), "ground": probeHex(findBar.layer?.backgroundColor.flatMap { NSColor(cgColor: $0) } ?? .clear),
+             "said": probeHex(findCount.textColor ?? .clear)], nil)
     case "quit": exit(0)
     default: reply(nil, "no such thing to do: \(o["do"] ?? "?")")
     }

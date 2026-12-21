@@ -29,8 +29,7 @@ extension AppDelegate {
     edit.addItem(withTitle: "Paste", action: #selector(NSText.paste(_:)), keyEquivalent: "v")
     edit.addItem(withTitle: "Select All", action: #selector(NSText.selectAll(_:)), keyEquivalent: "a")
     edit.addItem(.separator())
-    // Find is the pane's: it searches the page in front of you (GitHub, the editor), the one thing in this window
-    // that is a real web page. The board has its own filter boxes and pickers, and the items grey out for it.
+    // Find is wherever the keys are: a page in the pane has the app's bar, the board its own box (2026-12-21).
     edit.addItem(withTitle: "Find…", action: #selector(findInPage(_:)), keyEquivalent: "f").target = self
     edit.addItem(withTitle: "Find Next", action: #selector(findNext(_:)), keyEquivalent: "g").target = self
     edit.addItem(withTitle: "Find Previous", action: #selector(findPrevious(_:)), keyEquivalent: "G").target = self
@@ -82,9 +81,8 @@ extension AppDelegate {
     if item.action == #selector(toggleFull(_:)) {
       item.title = isFull ? "Exit Full Screen" : "Enter Full Screen"
     }
-    if item.action == #selector(findInPage(_:)) { return paneUp }
-    if item.action == #selector(findNext(_:)) || item.action == #selector(findPrevious(_:)) {
-      return paneUp && !findQuery.isEmpty
+    if [#selector(findInPage(_:)), #selector(findNext(_:)), #selector(findPrevious(_:))].contains(item.action) {
+      return !(keysOnPage && paneTarget?.hasPrefix("ide:") == true)   // VS Code Web's own, while it has the keys
     }
     return true
   }

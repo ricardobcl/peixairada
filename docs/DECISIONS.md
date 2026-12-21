@@ -218,8 +218,6 @@ the repo.
 - (2026-09-25) A date axis for the timeline: the list is grouped by state first, so one date could sit in two places.
 - (2026-09-21) Cloning with git instead of gh: gh already talks to GitHub for PRs, knows the account's protocol, and
   says plainly when a repo does not exist.
-- (2026-09-21) A match count in a page's ⌘F find bar: WebKit only reports whether there is a match, and counting with
-  injected JavaScript would fight GitHub's CSP. A miss turns the field red instead.
 - (2026-09-21) ⌥⌘O as one flat list of oracle chats: the user picked environment first, then that environment's chats.
 - (2026-09-21) Knowing a chat's environment only while its drawer runs: a stored record, because a cluster is what an
   oracle chat is about long after its drawer has gone.

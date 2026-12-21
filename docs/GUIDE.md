@@ -226,6 +226,7 @@ the next match and ⇧⏎ to the one before; ⌘G and ⇧⌘G do the same with t
 - **The timeline** is read from its end, nothing folded while the box is open.
 - **PRs** and **Loops** narrow as the list does: a PR by its title, number, repository, people or chat, a loop by its
   name, what it does, its folder or what it works on. Skills and Space have boxes of their own, and ⌘F goes to them.
+- **A page** beside the chat has the same box in the app, on the same word. VS Code keeps its own ⌘F.
 
 **⇧⌘F searches every chat**: what you and Claude said in all of them, done ones too, listed in the chat list's place, the
 chat it was said in last first. It takes the word ⌘F's box has, and the list's own ⌘F ends in a row for it, *Said inside

@@ -59,6 +59,50 @@ func isCancelled(_ error: Error) -> Bool {
 /// The find bar's highlight *is* the page's selection: this is how it is taken away again.
 let kDropSelection = "window.getSelection && window.getSelection().removeAllRanges()"
 
+/// How many times `q` stands on a page, and which of them is the one WebKit's find has just selected (2026-12-21):
+/// `[at, total]`, `at` 0 when it is none of them — one in a frame, or in what the page draws its own way. Read as the
+/// board reads a match (words.js): capitals and accents aside, a block's text as one, what does not show left out.
+/// Run in a world of its own (`findWorld`): it only reads, the page's script cannot see it nor its CSP stop it.
+let kFindMax = 2000
+let kFindCount = #"""
+  const fold = text => text
+    .replace(/[^ -~]/g, char => (/\s/.test(char) ? ' ' : char.normalize('NFD')[0].toLowerCase()[0])).toLowerCase();
+  const word = fold(q).trim().split(/\s+/).map(part => part.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('\\s+');
+  if (!word || !document.body) return [0, 0];
+  const looked = new RegExp(word, 'g');
+  const blocks = 'p,li,pre,td,th,h1,h2,h3,h4,h5,h6,blockquote,summary,dt,dd,button,figcaption,label,div,section,article,main,nav,header,footer,aside,body';
+  const selection = getSelection();
+  const range = selection && selection.rangeCount ? selection.getRangeAt(0) : null;
+  const about = new Map();
+  let block = null, parts = [], text = '', total = 0, at = 0;
+  const flush = () => {
+    let part = 0;
+    for (const hit of text.matchAll(looked)) {
+      if (++total >= max) break;
+      if (at || !range) continue;
+      while (parts[part + 1]?.at <= hit.index) part++;
+      if (range.comparePoint(parts[part].node, hit.index - parts[part].at) === 0) at = total;
+    }
+    parts = [];
+    text = '';
+  };
+  const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  while (walk.nextNode() && total < max) {
+    const node = walk.currentNode, el = node.parentElement;
+    if (!el) continue;
+    if (!about.has(el)) {
+      about.set(el, [el.closest(blocks), !/^(SCRIPT|STYLE|NOSCRIPT|TEMPLATE)$/.test(el.tagName) && (el.checkVisibility?.({ visibilityProperty: true }) ?? true)]);
+    }
+    const [inside, shows] = about.get(el);
+    if (!shows) continue;
+    if (inside !== block) { flush(); block = inside; }
+    parts.push({ node, at: text.length });
+    text += fold(node.data);
+  }
+  flush();
+  return [at, total];
+  """#
+
 /// A file opened for appending — every write lands at the end, whoever else writes it (the agent's server and the
 /// app's own share peixairada.log) — or nil.
 func appendHandle(_ url: URL) -> FileHandle? {

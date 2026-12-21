@@ -434,6 +434,8 @@ function hotFind() {
     return true;
   }
 
+  if (document.querySelector('dialog[open]')) return false; // the menu's Find…, over a dialog
+
   const kind = findWhere();
   const again = !!findInput() && document.activeElement === findInput();
 

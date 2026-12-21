@@ -48,10 +48,11 @@ server/update.mjs, build.sh's `SOURCE`).
   menu's takes the key first — VS Code Web's ⌘R is its own, and with no page up ⌘R goes on to whatever has the keys;
   the View menu's *Reload Page* carries none, *Reload Board* is ⌥⌘R (`reloadBoard`). Pinch zooms a page
   (`allowsMagnification`); each navigation is observed (KVO, `paneObs`) and told the page as `peixPaneUrl(key, url)`.
-* **⌘F finds on that page**: the Edit menu's *Find… · Find Next · Find Previous*, greyed with the pane down; a native
-  bar (`buildFindBar`, the pane's top right) over WKWebView's `find(_:configuration:)` — no count, the match is the
-  page's selection, dropped on close (`kDropSelection`); typing searches from the top (`runFind(fromTop:)`). A pane
-  change closes it; `findQuery` outlives it.
+* **⌘F is the page's while it has the keys (`keysOnPage`), else the board's box** (`orBoard`: the board is asked first
+  and says whether it took it); VS Code Web keeps its own. The bar (`buildFindBar`) is the box over a page: its place,
+  the board's colours and its one word (`peixFindBar`, `peixFindWord`). WebKit's `find(_:configuration:)` steps, the
+  match the page's selection, dropped on close (`kDropSelection`); how many is `kFindCount`, read-only and in a world of
+  its own, and says nothing where it cannot see the match. A pane change closes it. → `shell-checks/page-find.mjs`.
 * **VS Code Web is told the Mac's keyboard layout** (2026-10-14, `KeyboardMap`, `ide:` views only): WebKit has no
   `navigator.keyboard`; a user script gives it Chrome's `getLayoutMap()` (`KeyboardMap.current()` over the
   `peixKeyboard` handler) and a `layoutchange` on a new input source (`layoutChanged`). Portugal's: Spanish ISO, as in

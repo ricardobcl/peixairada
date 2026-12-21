@@ -695,7 +695,7 @@ const KEYS = [
   ['⌘← ⌘→', 'In the drawer', 'the line\'s start / end, as in iTerm', '⌥← ⌥→ a word · ⌘⌫ ⌘⌦ delete to the start / end · ⌥⌫ ⌥⌦ a word', []],
   ['esc', 'In a page', 'back to the chat from a page\'s tab', 'closes a picker or a popover first', []],
   ['⌘R', 'In a page', 'reload the page on the tab', 'VS Code Web hears its own ⌘R · ⌥⌘R reloads the board', []],
-  ['⌘F · ⌘G', 'In a page', 'find on the page', '⏎ ⇧⏎ or ⌘G ⇧⌘G step the matches · esc closes the bar · in the app', []],
+  ['⌘F · ⌘G', 'In a page', 'find on the page', 'the same box and the same word, with how many there are · ⏎ ⇧⏎ or ⌘G ⇧⌘G step the matches · esc closes it · VS Code Web has its own · in the app', []],
   ['pinch', 'In a page', 'zoom a page, as in Safari', 'its address sits in the strip: a click edits it, the copy button beside it copies it', []],
 ];
 

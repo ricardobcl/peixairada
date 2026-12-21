@@ -45,10 +45,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, WKScri
   // A press or a key of the user's in a page (2026-11-06): what a page may hand to another app follows one (PaneDelegate's
   // `gestured`). A script's click() arrives as a link clicked in the main frame — WebKit cannot tell them apart.
   var gestureAt: [ObjectIdentifier: Date] = [:]
-  var findBar: NSVisualEffectView!             // ⌘F's bar, over the focused page's top right corner; hidden until asked for
+  var findBar: NSView!                         // ⌘F's bar, over the focused page's top right corner; hidden until asked for
   var findRightC: NSLayoutConstraint!         // …placed from that page's rect, so it follows the keys between halves
   var findTopC: NSLayoutConstraint!
-  var findField: NSSearchField!
+  var findField: NSTextField!
+  var findCount: NSTextField!                  // `3 of 8`, or None
+  var findButtons: [NSView] = []               // the glyphs, in the quieter ink
+  var findMiss = NSColor.systemRed             // …and what a miss is said in: the board's (`peixFindBar`)
+  var findMuted = NSColor.secondaryLabelColor
+  var findAsked = 0                            // the last search asked for: an earlier one's count is not said
+  var findWide: NSLayoutConstraint!
   var findQuery = ""                           // what was last searched for — ⌘G carries on with it after the bar closes
   let paneDelegate = PaneDelegate()
   let keyboardMap = KeyboardMap()                // the Mac's layout for VS Code Web's pages (2026-10-14)
