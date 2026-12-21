@@ -1081,12 +1081,8 @@ export function pluginSummary(session) {
 }
 
 // ---- what Settings › Plugins says -----------------------------------------------------------------------------------
-let news = new Map(); // an entry → what its upstream has past it (server/plugin-sources.mjs)
+export const pluginNews = new Map(); // an entry → what its upstream has past it (server/plugin-updates.mjs)
 let asking = null; // what the Mac's dialog asks now
-
-export const setPluginNews = value => {
-  news = value;
-};
 
 export const setAsking = value => {
   asking = value;
@@ -1107,7 +1103,7 @@ export const pluginState = () => ({
     watch: !!entry.watch,
     commit: entry.commit || null,
     prev: entry.prev || null,
-    news: news.get(entryId(entry)) || null,
+    news: pluginNews.get(entryId(entry)) || null,
     plugins: plugins
       .filter(plugin => plugin.entry === entryId(entry))
       .map(plugin => ({

@@ -1,17 +1,10 @@
 // Routes: the plugins (2026-11-27) — what the setup lists and what runs of it, Settings › Plugins' looks, installs,
-// switches, updates (2026-12-19, server/plugin-sources.mjs), and each one's own under /api/x/<name>/, keyed as every
-// route is (none of them in KEY_OPEN).
+// switches (2026-12-19, server/plugin-sources.mjs) and updates (plugin-updates.mjs), and each one's own under
+// /api/x/<name>/, keyed as every route is (none of them in KEY_OPEN).
 import { json, jsonBody, NEXT } from '../http.mjs';
-import {
-  backEntry,
-  checkPlugins,
-  installLook,
-  lookAt,
-  removeEntry,
-  setEntry,
-  updateEntry,
-} from '../plugin-sources.mjs';
+import { installLook, lookAt, removeEntry, setEntry } from '../plugin-sources.mjs';
 import { SOCKET_PATH, socketRoute } from '../plugin-socket.mjs';
+import { backEntry, checkPlugins, updateEntry } from '../plugin-updates.mjs';
 import { alertPressed, pluginRoute, pluginState, restartPlugin } from '../plugins.mjs';
 import { expandHome } from '../setup.mjs';
 

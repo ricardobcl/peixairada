@@ -3,38 +3,36 @@
 // folder (plugin-repos/) at a commit; or from a folder on this Mac, used where it is, never copied. Look reads what a
 // source holds (its plugins, its commit) without loading anything. **Nothing is loaded and the setup's list is not
 // written until the Mac's own dialog says yes** (askMac: osascript's, outside the page, as the key's ticket is), naming
-// the source and the commit and saying it runs as you: a script in the page can never load code by itself. One from
-// GitHub is looked at for updates along with the board's own check (checkPlugins), taken when you say, through the same
-// dialog; a repo that names keys (`.github/allowed_signers`) gives only a tip signed by one, checked as the board's own
-// updates are (signedIn), and never over a change made in its clone. The commit before is kept: one press goes back.
+// the source and the commit and saying it runs as you: a script in the page can never load code by itself. A repo that
+// names keys (`.github/allowed_signers`) gives only a tip signed by one, checked as the board's own updates are
+// (signedIn). What one from GitHub has new is server/plugin-updates.mjs'.
 import { execFile } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
 import { existsSync, mkdirSync, renameSync, rmSync, statSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
-import { execFileP, STATE_FILE } from './env.mjs';
+import { STATE_FILE } from './env.mjs';
 import { findBin } from './bins.mjs';
 import { privateDir } from './key.mjs';
+import { commitOf, git, signedOf } from './plugin-git.mjs';
 import {
   entryId,
   inTurn,
   PLUGINS_MAX,
   pluginEntries,
   pluginFolders,
+  pluginNews,
   readManifest,
   sayPlugins,
   setAsking,
-  setPluginNews,
   syncPlugins,
 } from './plugins.mjs';
 import { expandHome, saveConfig, setup, tildePath } from './setup.mjs';
-import { errText, signedIn, updateEnv } from './update.mjs';
+import { errText } from './update.mjs';
 
 const GITHUB = (process.env.PLUGIN_GITHUB || 'https://github.com').replace(/\/+$/, ''); // a test's: a folder of bare repos
 const REPOS_DIR = join(dirname(STATE_FILE), 'plugin-repos');
 const LOOK_MS = 15 * 60_000; // a look's clone, kept for its install
 const ASK_S = 180; // the Mac's dialog, given up on
-const COMMITS_SAID = 20;
-const SIGNERS = '.github/allowed_signers';
 
 // ---- a source, as typed --------------------------------------------------------------------------------------------
 const PART = /^(?!\.\.?$)[\w.-]{1,100}$/;
@@ -72,42 +70,6 @@ export function parseSource(text) {
   const [owner, repo, ...path] = parts;
 
   return { kind: 'github', repo: `${owner}/${repo.replace(/\.git$/, '')}`, path: path.join('/') || null, ref };
-}
-
-// ---- git, with your gh login for a private repo --------------------------------------------------------------------
-function git(args, { cwd = null, timeout = 120_000 } = {}) {
-  const bin = findBin('git', 'a plugin cannot come from GitHub');
-
-  if (!bin) return Promise.reject(new Error('git is not installed'));
-  const gh = findBin('gh', 'a private repo is cloned with your gh login');
-
-  // gh's login answers git's ask for a password — the clone's alone, never the global config
-  const auth = gh
-    ? ['-c', 'credential.helper=', '-c', `credential.helper=!${JSON.stringify(gh)} auth git-credential`]
-    : [];
-
-  return execFileP(bin, [...auth, ...(cwd ? ['-C', cwd] : []), ...args], {
-    env: updateEnv(),
-    timeout,
-    maxBuffer: 8 << 20,
-  }).then(result => result.stdout.trim());
-}
-
-/** A commit of a clone: its sha, subject and date. */
-async function commitOf(clone, ref = 'HEAD') {
-  const [sha, subject, at] = (await git(['log', '-1', '--format=%H%x00%s%x00%cI', ref], { cwd: clone })).split('\0');
-
-  return { sha, subject, at };
-}
-
-/** Whether the commit asks to be signed — its repo names keys — and by whom it is: null where it does not ask. */
-async function signedOf(clone, sha, listAt) {
-  const named = await git(['cat-file', '-e', `${listAt}:${SIGNERS}`], { cwd: clone }).then(
-    () => true,
-    () => false,
-  );
-
-  return named ? signedIn(clone, sha, listAt) : null;
 }
 
 // ---- look: what a source holds, nothing loaded ----------------------------------------------------------------------
@@ -287,9 +249,9 @@ export async function askMac(lines, ok) {
   }
 }
 
-const RUNS_AS_YOU = 'It runs as you, with your files and your logins: install it only from a source you trust.';
+export const RUNS_AS_YOU = 'It runs as you, with your files and your logins: install it only from a source you trust.';
 
-const commitLine = (commit, signed) =>
+export const commitLine = (commit, signed) =>
   commit
     ? `Commit ${commit.sha.slice(0, 7)} — ${commit.subject} (${commit.at.slice(0, 10)})${signed ? (signed.ok ? `, signed by ${signed.by}` : '') : ', not signed'}`
     : null;
@@ -298,7 +260,7 @@ const commitLine = (commit, signed) =>
 // Every change of the list has its turn (inTurn, server/plugins.mjs) and is made to the entry as it is then, found by
 // its id: the Mac's dialog may be up for minutes, and a switch pressed or the file edited meanwhile makes another object
 // of the same entry (2026-12-21: an update was lost that way, its clone moved and the list still on the commit before).
-const entryById = id => pluginEntries().find(entry => entryId(entry) === id) || null;
+export const entryById = id => pluginEntries().find(entry => entryId(entry) === id) || null;
 
 /** The list written — or a throw, the list as it was. At once: nothing else is done between its read and its write. */
 function writeList(entries) {
@@ -313,7 +275,7 @@ function writeList(entries) {
 }
 
 /** The entry `id` changed to what `change` makes of it, as it is now; null where it is no longer in the list. */
-function rewriteEntry(id, change) {
+export function rewriteEntry(id, change) {
   const entry = entryById(id);
 
   if (!entry) return null;
@@ -427,168 +389,8 @@ export async function removeEntry(id) {
   });
 
   if (!gone) return { status: 404, error: 'no such plugin in the list' };
-  news.delete(id);
+  pluginNews.delete(id);
   await syncPlugins(); // its processes ended before their folder goes
   if (gone.clone && dirname(gone.clone) === REPOS_DIR) rmSync(gone.clone, { recursive: true, force: true });
   return { status: 200, body: { removed: id } };
-}
-
-// ---- updates --------------------------------------------------------------------------------------------------------
-const news = new Map(); // an entry → what its upstream has past it
-
-/** Each plugin from GitHub fetched, and what is new past its commit said: how many, their subjects, whether it can be
- *  taken (a fast-forward, signed where its repo asks). Along with the board's own check, and when asked. */
-export async function checkPlugins() {
-  for (const entry of pluginEntries().filter(candidate => candidate.github && candidate.commit)) {
-    const id = entryId(entry);
-
-    try {
-      await git(['fetch', '--quiet', '--no-tags', 'origin', entry.ref || 'HEAD'], { cwd: entry.clone });
-      const tip = await git(['rev-parse', 'FETCH_HEAD'], { cwd: entry.clone });
-
-      if (tip === entry.commit) {
-        news.set(id, { count: 0, at: new Date().toISOString() });
-        continue;
-      }
-
-      const ahead = await git(['merge-base', '--is-ancestor', entry.commit, tip], { cwd: entry.clone }).then(
-        () => true,
-        () => false,
-      );
-
-      const log = await git(['log', `-${COMMITS_SAID}`, '--format=%H%x00%s%x00%cI', `${entry.commit}..${tip}`], {
-        cwd: entry.clone,
-      });
-
-      const count = Number(await git(['rev-list', '--count', `${entry.commit}..${tip}`], { cwd: entry.clone }));
-      const signed = await signedOf(entry.clone, tip, entry.commit); // the list as the commit it is at has it
-
-      news.set(id, {
-        count,
-        tip,
-        at: new Date().toISOString(),
-        commits: log
-          .split('\n')
-          .filter(Boolean)
-          .map(line => {
-            const [sha, subject, at] = line.split('\0');
-
-            return { sha, subject, at };
-          }),
-        why: !ahead
-          ? 'its history was rewritten: remove it and install it again'
-          : signed && !signed.ok
-            ? `its repo names the keys it signs with, and the new tip ${signed.why}`
-            : null,
-        signed: signed && { ok: signed.ok, by: signed.by || null },
-      });
-    } catch (error) {
-      news.set(id, { count: 0, at: new Date().toISOString(), error: errText(error) });
-    }
-  }
-
-  setPluginNews(news);
-  sayPlugins();
-}
-
-/** A refusal, thrown: the route's 409. */
-const refused = why => Object.assign(new Error(why), { code: 409 });
-
-const dirtyWhy = async entry =>
-  (await git(['status', '--porcelain', '--untracked-files=no'], { cwd: entry.clone }))
-    ? `its clone has changes of its own (${tildePath(entry.clone)}): nothing moved`
-    : null;
-
-/** The clone at another commit, once the Mac's dialog said yes: never over a change made in it, and the clone and the
- *  list together or neither — the entry must be where it was when the Mac was asked, and a list that cannot be written
- *  puts the clone back. */
-async function moveTo(entry, to, ask, ok) {
-  const id = entryId(entry);
-  const dirty = await dirtyWhy(entry);
-
-  if (dirty) return { status: 409, error: dirty };
-  const commit = await commitOf(entry.clone, to);
-  const signed = await signedOf(entry.clone, to, entry.commit);
-
-  if (signed && !signed.ok) return { status: 409, error: `that commit ${signed.why}` };
-
-  const yes = await askMac(
-    [
-      ask,
-      '',
-      `From GitHub, ${entry.github}${entry.path ? `/${entry.path}` : ''}`,
-      commitLine(commit, signed),
-      '',
-      RUNS_AS_YOU,
-    ],
-    ok,
-  );
-
-  if (!yes) return { status: 409, error: 'not moved: the Mac’s dialog said no' };
-
-  const moved = await inTurn(async () => {
-    const sameStill = () => {
-      const now = entryById(id);
-
-      if (now?.commit === entry.commit && now.clone === entry.clone) return;
-      throw refused(`${entry.github} changed in the list while the Mac asked: nothing moved — look for updates again`);
-    };
-
-    sameStill();
-    const since = await dirtyWhy(entry);
-
-    if (since) throw refused(since);
-    await git(['checkout', '--quiet', '--detach', to], { cwd: entry.clone });
-
-    try {
-      sameStill(); // the file may have been edited during the checkout
-      rewriteEntry(id, now => ({ ...now, commit: commit.sha, prev: entry.commit }));
-    } catch (error) {
-      await git(['checkout', '--quiet', '--detach', entry.commit], { cwd: entry.clone });
-      throw error;
-    }
-
-    return { status: 200, body: { id, commit: commit.sha } };
-  });
-
-  news.delete(id);
-  await syncPlugins();
-  return moved;
-}
-
-/** What the last look found past an entry's commit, taken. */
-export async function updateEntry(id) {
-  const entry = entryById(id);
-  const found = news.get(id);
-
-  if (!entry?.github) return { status: 404, error: 'no such plugin from GitHub in the list' };
-  if (!found?.tip || !found.count) return { status: 409, error: 'nothing new — look for updates first' };
-  if (found.why) return { status: 409, error: found.why };
-
-  const moved = await moveTo(
-    entry,
-    found.tip,
-    `Update ${entry.github}${entry.path ? `/${entry.path}` : ''} — ${found.count} new commit${found.count === 1 ? '' : 's'}?`,
-    'Update',
-  );
-
-  if (moved.status === 200) {
-    news.set(id, { count: 0, at: found.at }); // at the tip that look found: up to date, as of it
-    sayPlugins();
-  }
-
-  return moved;
-}
-
-/** Back to the commit it was at before. */
-export async function backEntry(id) {
-  const entry = entryById(id);
-
-  if (!entry?.github || !entry.prev) return { status: 409, error: 'no commit before to go back to' };
-  return moveTo(
-    entry,
-    entry.prev,
-    `Take ${entry.github}${entry.path ? `/${entry.path}` : ''} back to the commit it was at before?`,
-    'Go back',
-  );
 }

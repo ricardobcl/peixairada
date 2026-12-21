@@ -19,7 +19,7 @@ import { initPrStore, sweepPrs } from './prs/status.mjs';
 import { settleTies } from './prs/ties.mjs';
 import { loadRegistry, scanProjects } from './registry.mjs';
 import { loadPlugins } from './plugins.mjs';
-import { checkPlugins } from './plugin-sources.mjs';
+import { checkPlugins } from './plugin-updates.mjs';
 import { pollRepos, REPOS_POLL_MS } from './repos.mjs';
 import { CONFIG_POLL_MS, loadConfig, reloadConfig } from './setup.mjs';
 import { armSnoozes, wakeAll } from './snooze.mjs';
