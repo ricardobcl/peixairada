@@ -222,6 +222,8 @@ the next match and ⇧⏎ to the one before; ⌘G and ⇧⌘G do the same with t
   the box is open, Claude working on, and Esc brings the terminal back as it was; a question it asks meanwhile shows on
   the strip above. The count is the whole chat's however long it is; its older part comes in as you step into it.
 - **A shell** is searched through all 5,000 lines it keeps, from the newest up. What you had typed at its prompt stays.
+- **The changes** are searched across every file, their names too, with a count on each file's head and in the list.
+- **The timeline** is read from its end, nothing folded while the box is open.
 
 **⇧⌘F searches every chat**: what you and Claude said in all of them, done ones too, listed in the chat list's place, the
 chat it was said in last first. It takes the word ⌘F's box has, and the list's own ⌘F ends in a row for it, *Said inside

@@ -365,6 +365,8 @@ function renderChanges(session) {
     box.focus({ preventScroll: true });
     box.setSelectionRange(typing.from, typing.to);
   }
+
+  findDrawn('changes');
 }
 
 /** git's patch cut at each file: [{path, text}] — the server's splitPatch, diffPath and unquoteGit, kept by hand: a

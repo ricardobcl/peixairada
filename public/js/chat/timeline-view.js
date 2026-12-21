@@ -809,6 +809,7 @@ function renderTimeline(session) {
   }
 
   list._sid = session.id;
+  findDrawn('timeline');
 
   // the move gone to once the ledgers and the chat's own entries are both in (2026-10-17): from a card, the chat's
   // transcript lands after the ledger, and its turns, drawn in, pushed the move out of sight

@@ -401,6 +401,11 @@ function findAgain() {
 
 findAgain.due = 0;
 
+/** A place or a tab drawn again: looked at again when it is the one searched. */
+const findDrawn = id => {
+  if (find.on && find.kind.id === id && !find.kind.drawing) findAgain();
+};
+
 /** The open chat's panes drawn again (syncTerm): the box goes with its tab, or shuts when that has gone. */
 function findKeep(session) {
   if (!find.on || !find.key) return;

@@ -411,3 +411,38 @@
   font: inherit;
   font-size: var(--fs-xs);
 }
+/* the changes (find/panes.js): a file's matches on its head and in the list; the marks down the diff's own edge */
+#chg .cbody > .cfiles {
+  grid-area: 1 / 1;
+}
+#chg .cbody > :is(.cdiff, .fticks) {
+  grid-area: 1 / 2;
+}
+#chg .fh[data-found]::before,
+#chg .cf[data-found]::after {
+  content: attr(data-found);
+  flex: none;
+  min-width: 10px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: var(--find-hit);
+  color: var(--ink);
+  font-size: var(--fs-xs);
+  font-weight: 590;
+  line-height: 16px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+#chg .fh[data-found] {
+  align-items: center;
+}
+#tv > .tvbar {
+  grid-row: 1;
+}
+#tv > .tvtrk {
+  grid-row: 2;
+}
+#tv > :is(.tvl, .fticks) {
+  grid-row: 3;
+  grid-column: 1;
+}

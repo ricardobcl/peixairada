@@ -278,7 +278,7 @@ function tvScope(session, model) {
     you: narrow.you !== false,
     claude: narrow.claude !== false,
     turns: narrow.turns || (fewer && on.size ? 'about' : 'all'),
-    dens: narrow.dens || 'fold',
+    dens: findsTimeline() ? 'all' : narrow.dens || 'fold',
     solo: on.size === 1 ? [...on][0] : null,
     n: narrow,
   };

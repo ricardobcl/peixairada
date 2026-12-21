@@ -176,7 +176,7 @@ function showHit(root, hit, over = 0) {
     if (root.scrollTop === was) break;
   }
 
-  const wide = hit.startContainer.parentElement?.closest('pre');
+  const wide = hit.startContainer.parentElement?.closest('pre, .cdiff');
 
   if (wide && wide.scrollWidth > wide.clientWidth) {
     const at = range.getBoundingClientRect();
