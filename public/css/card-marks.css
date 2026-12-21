@@ -98,7 +98,7 @@
   padding: 0 7px;
   border-radius: 999px;
   background: color-mix(in srgb, var(--accent) 18%, transparent);
-  color: color-mix(in srgb, var(--accent) 70%, var(--ink));
+  color: color-mix(in srgb, var(--accent) var(--stp-mix, 70%), var(--ink));
   font-size: var(--fs-2xs);
   font-weight: 590;
   line-height: 15px;
@@ -257,7 +257,7 @@
 }
 :is(.prmove, .hmove)[data-step] .ymove {
   background: color-mix(in srgb, var(--stp) 18%, transparent);
-  color: color-mix(in srgb, var(--stp) 70%, var(--ink));
+  color: color-mix(in srgb, var(--stp) var(--stp-mix, 70%), var(--ink));
 }
 .stc {
   flex: none;
@@ -268,7 +268,7 @@
   border: 0;
   background: none;
   font: inherit;
-  color: color-mix(in srgb, var(--stp) 70%, var(--ink));
+  color: color-mix(in srgb, var(--stp) var(--stp-mix, 70%), var(--ink));
   white-space: nowrap;
   cursor: pointer;
 }
