@@ -223,7 +223,7 @@ function drawCards(items, empty) {
   const lines = new Map();
   const seen = new Map();
 
-  const move = !!drawCards.drawn && !REDUCED.matches && !prefs.listHidden; // hidden, nothing to see move
+  const move = !!drawCards.drawn && !REDUCED.matches && !prefs.listHidden && !drawCards.still; // hidden, nothing to see move; ⌘F's letters move nothing
   const lane = move ? drawCards.lane : null;
 
   drawCards.lane = null; // a lane folded or opened by its head (foldLane)
@@ -416,6 +416,8 @@ function drawCards(items, empty) {
 
   return true;
 }
+
+drawCards.still = false; // a draw whose cards take their places without a move: ⌘F's (find/list.js)
 
 // Your word takes the list to the card (2026-11-02): a word in the open chat moves its card up its lane, or up to
 // Clauding from far down the list, and the list went on showing where it had been. The session handler marks it and

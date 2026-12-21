@@ -103,7 +103,7 @@
   mask: var(--glm), radial-gradient(circle, #000 3.5px, transparent 0);
   animation: none;
 }
-.card > :is(.snip, .state, .agl, .ask, .prmove, .moveslot, .prpips, .stop) {
+.card > :is(.snip, .fwhy, .state, .agl, .ask, .prmove, .moveslot, .prpips, .stop) {
   margin-left: 22px;
 }
 /* a chat's branches hang off it on the agents' tree line, each a row that opens it */

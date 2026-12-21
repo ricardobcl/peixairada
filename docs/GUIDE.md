@@ -214,6 +214,9 @@ the next match and ⇧⏎ to the one before; ⌘G and ⇧⌘G do the same with t
 (*sao* finds *São*), and the last word is there again, selected, wherever you press ⌘F next. Esc closes it. In a browser,
 ⌘F again is the browser's own.
 
+- **The list** narrows as you type, in its lanes and its order, done, idle and snoozed chats too: by title, project,
+  branch, PRs, tickets and your last words. A card that matches on something it doesn't show says what on its last line.
+  ↑ ↓ go from one to the next, ⏎ opens it, Esc brings the rest back. The list bar's magnifier opens it too.
 - **A chat** is read from its end: the newest match first, ⏎ up to older ones, a mark down the edge for each. Everyone ·
   You · Claude · Tools narrows it by who said it. While Claude runs here, its tab turns to the transcript for as long as
   the box is open, Claude working on, and Esc brings the terminal back as it was; a question it asks meanwhile shows on

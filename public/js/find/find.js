@@ -73,9 +73,7 @@ function findWhere() {
   const session = openChat();
 
   if (!session || (find.side === 'list' && !prefs.listHidden && !prefs.space)) {
-    const at = placeBar();
-
-    return at ? at.find || null : null;
+    return prefs.listHidden || prefs.space ? null : findPlaceKind();
   }
 
   const key = placeOf(session)[focusG];

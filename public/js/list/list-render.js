@@ -7,6 +7,8 @@ function renderSessionList(project) {
   // a filter (FILTERS) narrows the list before anything else counts it, and shows every match, folded or not
   const flt = listFilter();
   const pool = flt ? project.sessions.filter(flt.test) : project.sessions;
+  const found = listFound(); // ⌘F's word (2026-12-21, find/list.js) narrows what there is, a filter's own or all
+  const every = !!(flt || found); // …and both show every match, whatever is folded
 
   // Pinned (2026-11-24, round XXX): under its filter (FILTERS.prio), its chats as a section in your order; the list as
   // it stands has none since 2026-12-16. There a pinned chat leads its lane, the pinned in your order (2026-12-17). The
@@ -20,7 +22,7 @@ function renderSessionList(project) {
   const pinned = session => pinAt.has(session.id);
   const secIds = new Set(sec ? state.priority.filter(id => pIds.has(id) && !asleep(state.sessions.get(id))) : []);
   const secZz = sec ? state.priority.filter(id => pIds.has(id) && asleep(state.sessions.get(id))).length : 0;
-  const inView = session => !!flt || !laneShut(rankOf(session));
+  const inView = session => every || !laneShut(rankOf(session));
 
   // may let go of a person no longer in view, as it draws the status bar's faces — but a filter over every project's
   // chats neither asks nor is narrowed by one; out of sight under Space, the list keeps the person for when it is back
@@ -35,11 +37,11 @@ function renderSessionList(project) {
   // the person narrows the project's chats, not only the filter's
   const narrow = session => !who || hasPerson(session, who);
 
-  const list = pool.filter(narrow);
+  const list = pool.filter(session => narrow(session) && (!found || found.test(session)));
 
   const secCards = state.priority
     .map(id => secIds.has(id) && state.sessions.get(id))
-    .filter(session => session && narrow(session));
+    .filter(session => session && narrow(session) && (!found || found.test(session)));
 
   const rest = secIds.size ? list.filter(session => !secIds.has(session.id)) : list;
   const counts = {};
@@ -69,7 +71,7 @@ function renderSessionList(project) {
     // a filter shows every match, folded or not
     const lane = rankOf(session);
 
-    if (flt || !CAPPED.has(lane) || laneMore.has(lane)) return true;
+    if (every || !CAPPED.has(lane) || laneMore.has(lane)) return true;
     seen[lane] = (seen[lane] || 0) + 1;
     if (seen[lane] <= LANE_CAP || session.id === state.current) return true;
     held[lane] = (held[lane] || 0) + 1;
@@ -79,7 +81,7 @@ function renderSessionList(project) {
   // No ＋ since 2026-09-28: ⌥⌘N, which opens on
   // the project in view.
   const ranks = shown.map(rankOf);
-  const every = ordered.map(rankOf); // a lane's head over each group (laneHtml), folded or not
+  const lanes = ordered.map(rankOf); // a lane's head over each group (laneHtml), folded or not
 
   // …and a day's label over every run of cards from one day in a lane (2026-10-12; under it before, where it read as
   // the next run's): the lane's first card, and every card whose day is not the one before it — but never today's
@@ -88,13 +90,13 @@ function renderSessionList(project) {
   const days = shown.map(session => (pinned(session) ? '' : dayName(session)));
   const inLane = {};
 
-  for (const lane of every) inLane[lane] = (inLane[lane] || 0) + 1;
+  for (const lane of lanes) inLane[lane] = (inLane[lane] || 0) + 1;
 
   // how many of a lane's chats hold a new reply, folded or not (2026-12-17, the new-reply study's X1): said on its head,
   // and a click there shows them alone; never under a filter, whose list is its own
   const freshIn = {};
 
-  if (!flt) {
+  if (!every) {
     for (const session of ordered) {
       if (freshReply(session)) freshIn[rankOf(session)] = (freshIn[rankOf(session)] || 0) + 1;
     }
@@ -127,7 +129,7 @@ function renderSessionList(project) {
   // All caught up (2026-10-11): nothing in the project waits on you — no question and no ready chat — while the list
   // still holds something (the clauding, the idle, the done): a still head where the Ready lane goes, before the idle
   // and done lanes. Not under a filter, which is about something else.
-  const zero = !flt && !list.some(session => ['asking', 'ready'].includes(rankOf(session))) && list.length > 0;
+  const zero = !every && !list.some(session => ['asking', 'ready'].includes(rankOf(session))) && list.length > 0;
 
   const items = [];
 
@@ -155,9 +157,9 @@ function renderSessionList(project) {
         ? `<button type="button" class="clr" title="${done === 1 ? 'Unpin the ticked chat' : `Unpin the ${done} ticked chats`}">Clear done</button>`
         : '');
 
-    items.push({ key: 'lane:prio', html: laneHtml('prio', pinned, false, true, extra) });
+    if (pinned || !found) items.push({ key: 'lane:prio', html: laneHtml('prio', pinned, false, true, extra) });
 
-    if (!pinned) {
+    if (!pinned && !found) {
       items.push({
         key: 'prio:empty',
         html: `<div class="gsep pempty" data-pempty>${secZz ? 'Every pinned chat is snoozed: each comes back to its place' : 'Nothing pinned — ⌥⌘U shows every chat again, then a card’s pin or ⌥⌘I pins one'}</div>`,
@@ -165,7 +167,7 @@ function renderSessionList(project) {
     }
 
     secCards.forEach((session, index) =>
-      items.push({ id: session.id, html: cardHtml(session, index, null, secCards.length) }),
+      items.push({ id: session.id, html: cardHtml(session, index, null, secCards.length, found) }),
     );
   }
 
@@ -175,9 +177,9 @@ function renderSessionList(project) {
     shown
       .map(session => [session, why(session)])
       .sort(flt.sort)
-      .forEach(([session, said]) => items.push({ id: session.id, html: cardHtml(session, null, said) }));
+      .forEach(([session, said]) => items.push({ id: session.id, html: cardHtml(session, null, said, 0, found) }));
   } else if (!focus) {
-    for (const lane of new Set(every)) {
+    for (const lane of new Set(lanes)) {
       // the lanes present, in rank order: each its head, then its cards unless folded
       if (zero && (lane === 'idle' || lane === 'done') && !items.some(item => item.html === ZERO_HTML)) {
         items.push({ html: ZERO_HTML });
@@ -189,19 +191,19 @@ function renderSessionList(project) {
         html: laneHtml(
           lane,
           inLane[lane],
-          !flt && laneShut(lane),
-          !!flt,
+          !every && laneShut(lane),
+          every,
           freshIn[lane] ? newHtml(freshIn[lane], lane) : '',
         ),
       });
 
-      if (flt || !laneShut(lane)) {
+      if (every || !laneShut(lane)) {
         shown.forEach((session, index) => {
           if (ranks[index] !== lane) return;
           const dayLine = dayBefore(index);
 
           if (dayLine) items.push({ key: `day:${lane}:${days[index]}`, html: dayLine });
-          items.push({ id: session.id, html: cardHtml(session) });
+          items.push({ id: session.id, html: cardHtml(session, null, null, 0, found) });
         });
       }
 
@@ -211,7 +213,7 @@ function renderSessionList(project) {
 
   if (zero && !items.some(item => item.html === ZERO_HTML)) items.push({ html: ZERO_HTML });
 
-  if (project.key !== ALL && items.length) {
+  if (project.key !== ALL && items.length && !found) {
     const othersLine = othersHtml(project);
 
     if (othersLine) items.push({ key: 'others', html: othersLine });
@@ -219,11 +221,13 @@ function renderSessionList(project) {
 
   // An empty list (2026-10-11) is the home's fish, resting, over what is empty and the key that fills it — a bubble
   // now and then (the bar's own interval), nothing else moving.
-  const [none, how] = flt
-    ? [flt.none, flt.how || 'the bar’s × shows every chat again']
-    : project.key !== ALL
-      ? ['No chats in this project', 'the bar’s × shows every project, or ⌥⌘N starts one']
-      : ['No chats yet', '⌥⌘N starts one'];
+  const [none, how] = found
+    ? ['No chat matches', 'by its title, project, branch, PRs, tickets or your last words · esc shows every chat again']
+    : flt
+      ? [flt.none, flt.how || 'the bar’s × shows every chat again']
+      : project.key !== ALL
+        ? ['No chats in this project', 'the bar’s × shows every project, or ⌥⌘N starts one']
+        : ['No chats yet', '⌥⌘N starts one'];
 
   undoRows(items); // where a chat just ticked stood, its Done · Undo (tick.js)
 
@@ -243,5 +247,6 @@ function renderSessionList(project) {
   if (opening) openRun($('#slist'), opening.g, opening.lr, opening.gap); // a lane opened, its cards filled in
   caughtUp(zero);
   if (drawn) phaseAnims();
+  listFindDrawn();
   listChanged();
 }
