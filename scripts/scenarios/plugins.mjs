@@ -129,7 +129,7 @@ export default async function (ctx) {
   await ctx.evaluate(`document.querySelector('#plugSet [data-xact="restart"]').click()`);
   await ctx.waitFor(`document.querySelector('#plugSet .xstat').textContent === 'on'`, { what: 'started again' });
 
-  // one of yours, installed from the pane: looked at, the Mac's dialog, running at once, its page part on a reload
+  // one of yours, installed from the pane: looked at, the Mac's dialog, running at once, the page loaded again
   await ctx.cmd('Comma');
   await ctx.waitFor(`document.querySelector('#settings').open`, { what: 'the settings again' });
   await ctx.evaluate(`document.querySelector('#stPlugins').click()`);
@@ -143,21 +143,13 @@ export default async function (ctx) {
   ctx.assert.match(out.look, /mine 0\.1\.0[\s\S]*Install it\?[\s\S]*It runs as you/);
   await ctx.evaluate(`document.querySelector('#plugLook [data-xact="install"]').click()`);
 
+  // the page loaded again by itself, asked for here: its part in it, the settings gone with the page before
   await ctx.waitFor(
-    `[...document.querySelectorAll('#plugList .xent')].some(el => el.dataset.id === ${JSON.stringify(mine)})`,
-    {
-      what: 'installed',
-    },
+    `!document.querySelector('#settings').open && [...document.querySelectorAll('#plugList .xent')].some(el => el.dataset.id === ${JSON.stringify(mine)})`,
+    { what: 'installed, the page loaded again' },
   );
 
-  out.reload = await ctx.waitFor(`document.querySelector('#plugList [data-xact="reload"]')?.textContent`, {
-    what: 'a reload asked for',
-  });
-
-  await ctx.settle();
-  await ctx.shot('plugins-installed');
-  await ctx.evaluate(`document.querySelector('#settings').close()`);
-  await ctx.reload();
+  await ctx.waitFor(`document.querySelector('#slist > .card')`, { what: 'the chats' });
 
   await ctx.evaluate(
     `(el => { const r = el.getBoundingClientRect(); el.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: r.left + 30, clientY: r.top + 12 })); })(document.querySelector('#slist > .card'))`,
@@ -165,7 +157,7 @@ export default async function (ctx) {
 
   await ctx.waitFor(
     `[...document.querySelectorAll('#ctxm[open] button')].some(row => row.textContent.includes('Mine too'))`,
-    { what: 'its row, after the reload' },
+    { what: 'its row' },
   );
 
   return out;

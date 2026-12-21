@@ -251,8 +251,9 @@ the repo.
   from the end. A chat Claude runs in here is searched in its transcript, its tab turned to it meanwhile: a full-screen
   terminal holds one screen of the talk. ⇧⌘F's index is a second copy of what was said, so it is a file of its own
   (`db/find.db`), and its switch deletes it.
-- (2026-12-19) A workplace's tools are a plugin in a repo of its own. Settings installs, updates or takes one back
-  only on a yes in the Mac's dialog; no sandbox, said each time. Hooks, slots and places are for plugins.
+- (2026-12-19) A workplace's tools are a plugin in a repo of its own; no sandbox, said as one is installed. The Mac's
+  dialog is a yes to a source and its keys, not to each commit (2026-12-21): it asks to install, go back, take an
+  unsigned update or one that changes the keys. Hooks, slots and places are for plugins.
 - (2026-12-18) Beside a card's project, words with no box, each a card part: a launcher's first word, a worktree's
   mark, the agent, a mute, a message. A tie to another chat has no word on the card (its menu, ···, rows).
 - (2026-12-18) A card draws four PR squares at most, then +N, and numbers only a lone PR its line doesn't name. A

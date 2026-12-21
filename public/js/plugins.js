@@ -1201,8 +1201,8 @@ hear('chat:opened', () => {
 // then each entry of the setup's list: its plugins — what loaded, what did not and why —, its switch, a folder's watch,
 // the commit before, Remove; then each plugin's own section. What the GitHub ones have new, and their Update…, head the
 // pane, and Updates & access too (plugUpdHtml). A plugin whose page part is not the one this page was served with
-// (`peix-plugins`) wants a reload, and says so.
-const plug = { api: EXT_API, asking: null, entries: [], look: null, looking: false, checking: false }; // the server's (pluginState), and this pane's
+// (`peix-plugins`) wants a reload: the page takes it by itself, as it does the board's own (plugReload).
+const plug = { api: EXT_API, asking: null, entries: [], look: null, looking: false, checking: false, moving: null }; // the server's (pluginState), and this pane's
 
 /** The page parts this page was served with: a plugin's name → their stamp. */
 const PLUG_SERVED = (() => {
@@ -1217,18 +1217,45 @@ const PLUG_SERVED = (() => {
 function pluginsNews(data) {
   Object.assign(plug, data);
   plugDraw();
+  plugReload();
 }
 
-/** The plugins whose page parts this page does not have as they are now: new, changed, or gone and still here. */
+/** The plugins whose page parts this page does not have as they are now: new, changed, or turned off or gone and still
+ *  here. One that failed is none of them: its part is what is on disk, and what it wants is a start. */
 function plugStale() {
-  const now = new Map(
-    plug.entries
-      .flatMap(entry => entry.plugins)
-      .filter(plugin => plugin.ok && plugin.stamp)
-      .map(plugin => [plugin.name, plugin.stamp]),
-  );
+  const listed = plug.entries.flatMap(entry => entry.plugins);
+  const now = new Map(listed.filter(plugin => plugin.ok && plugin.stamp).map(plugin => [plugin.name, plugin.stamp]));
+  const failed = new Set(listed.filter(plugin => !plugin.ok).map(plugin => plugin.name));
 
-  return [...new Set([...now.keys(), ...Object.keys(PLUG_SERVED)])].filter(name => now.get(name) !== PLUG_SERVED[name]);
+  return [...new Set([...now.keys(), ...Object.keys(PLUG_SERVED)])]
+    .filter(name => now.get(name) !== PLUG_SERVED[name] && !failed.has(name))
+    .map(name => ({ name, stamp: now.get(name) || null }));
+}
+
+// The page loaded again for its plugins' parts (2026-12-21), by the board's own way (reloadSoon): at once when the update
+// was asked for here, else once the page is left be. It was a button — and until it was pressed the page went on with the
+// old part, talking to the new server's. Once for each change: a page still without it after that says so and stays.
+const PLUG_RELOADED = 'peix-plug-reloaded';
+
+function plugReload() {
+  if (plug.moving) return; // the answer is on its way, and the sync's end told before it
+  const stale = plugStale();
+  const kept = reload.want === 'plugins';
+
+  if (!stale.length) {
+    sessionStorage.removeItem(PLUG_RELOADED);
+    if (!kept) return;
+    clearTimeout(reload.t);
+    Object.assign(reload, { want: null, why: null });
+    return renderBar();
+  }
+
+  const change = JSON.stringify(stale);
+
+  if ((reload.want && !kept) || sessionStorage.getItem(PLUG_RELOADED) === change) return;
+  if (!kept) reload.since = Date.now();
+  reload.want = 'plugins';
+  reloadSoon(() => sessionStorage.setItem(PLUG_RELOADED, change));
 }
 
 const plugBtn = (act, label, more = '') =>
@@ -1249,7 +1276,7 @@ function plugRow(plugin, stale) {
       : 'on';
 
   const acts = [
-    stale.includes(plugin.name) ? plugBtn('reload', 'Reload to use it') : '',
+    stale.some(other => other.name === plugin.name) ? plugBtn('reload', 'Reload to use it') : '',
     !plugin.ok && plugin.server ? plugBtn('restart', 'Start again', ` data-dir="${esc(plugin.dir)}"`) : '', // what its manifest refused, a start does not mend
   ].join('');
 
@@ -1283,20 +1310,20 @@ function plugUpdHtml(heading) {
 
       const say = trouble
         ? `${esc(entry.source)} — <span class="serr">${esc(trouble)}</span>`
-        : `${esc(entry.source)}${news?.count ? (news.signed?.ok ? `, signed by ${esc(news.signed.by)}` : ', its repo asks for no signature') : ''}${looked}`;
+        : `${esc(entry.source)}${news?.count ? (news.signed?.ok ? `, signed by ${esc(news.signed.by)}` : '') + (news.held ? ', the one you went back from' : '') + (news.asks ? ` — the Mac asks first: ${esc(news.asks)}` : '') : ''}${looked}`;
 
       const list = (news?.commits || [])
         .slice(0, 6)
         .map(commit => `<li><code>${esc(commit.sha.slice(0, 7))}</code> ${esc(commit.subject)}</li>`)
         .join('');
 
-      return `<div class="srow set stat" data-id="${esc(entry.id)}" data-kw="plugins plugin updates update new commits ${esc(entry.source)}"><span class="sl"><b>${word}</b><small>${say}</small>${list ? `<ul class="xnews">${list}</ul>` : ''}</span><span class="xacts">${news?.count && !news.why ? plugBtn('update', 'Update…') : ''}</span></div>`;
+      return `<div class="srow set stat" data-id="${esc(entry.id)}" data-kw="plugins plugin updates update new commits ${esc(entry.source)}"><span class="sl"><b>${word}</b><small>${say}</small>${list ? `<ul class="xnews">${list}</ul>` : ''}</span><span class="xacts">${news?.count && !news.why ? (plug.moving === entry.id ? plugBtn('update', 'Updating…', ' disabled') : plugBtn('update', news.asks ? 'Update…' : 'Update')) : ''}</span></div>`;
     })
     .join('');
 
   const look = plugBtn('check', plug.checking ? 'Looking…' : 'Look for updates', plug.checking ? ' disabled' : '');
 
-  return `<section class="sgrp" data-kw="plugins plugin updates update look check new commits"><h6 class="sgh">${heading}</h6><div class="slist">${rows}</div><p class="sgf">Looked for along with the board’s own updates; each is taken only when you say, through the Mac’s dialog. ${look}</p></section>`;
+  return `<section class="sgrp" data-kw="plugins plugin updates update look check new commits"><h6 class="sgh">${heading}</h6><div class="slist">${rows}</div><p class="sgf">Looked for along with the board’s own updates, each taken when you say. ${look}</p></section>`;
 }
 
 /** A plugin's places, each with its switch for the rail (prefs.railOff, 2026-12-20): twelve plugins' buttons crowd it.
@@ -1360,7 +1387,7 @@ function plugDraw() {
     $('#plugList'),
     `${
       stale.length
-        ? `<section class="sgrp"><div class="slist"><div class="srow set"><span class="sl"><b>Reload to use the change</b><small>${esc(stale.join(', '))}: the page has ${stale.length === 1 ? 'its' : 'their'} page part as it was when it loaded</small></span><span class="xacts">${plugBtn('reload', 'Reload')}</span></div></div></section>`
+        ? `<section class="sgrp"><div class="slist"><div class="srow set"><span class="sl"><b>Reload to use the change</b><small>${esc(stale.map(plugin => plugin.name).join(', '))}: the page has ${stale.length === 1 ? 'its' : 'their'} page part as it was when it loaded</small></span><span class="xacts">${plugBtn('reload', 'Reload')}</span></div></div></section>`
         : ''
     }${plug.entries.map(entry => plugEntry(entry, stale)).join('')}${
       plug.entries.length
@@ -1453,6 +1480,7 @@ async function plugClick(event) {
       plug.look = null;
       /** @type {HTMLInputElement} */ ($('#plugSrc')).value = '';
       plugDraw();
+      plugReloadNow();
     }
 
     return;
@@ -1467,7 +1495,28 @@ async function plugClick(event) {
   }
 
   if (act === 'restart') return plugCall('restart', { dir: el.dataset.dir }, el);
-  if (act === 'update' || act === 'back' || act === 'remove') return plugCall(act, { id }, el);
+  if (act === 'remove') return plugCall(act, { id }, el);
+  if (act === 'update' || act === 'back') return plugMove(act, id, el);
+}
+
+/** A clone moved, as asked for here: the page loaded again at once when a part of it changed, as an update of the
+ *  board's own asked for here does (updAsked). */
+async function plugMove(act, id, el) {
+  if (plug.moving) return;
+  plug.moving = id;
+  plugDraw();
+  const moved = await plugCall(act, { id }, el);
+
+  plug.moving = null;
+  plugDraw();
+  if (moved) plugReloadNow();
+  else plugReload();
+}
+
+/** The page's own reload for something asked for here: at once, the settings open or not. */
+function plugReloadNow() {
+  if (plugStale().length) updAsked = Date.now();
+  plugReload();
 }
 
 $('#plugSet').addEventListener('click', plugClick);

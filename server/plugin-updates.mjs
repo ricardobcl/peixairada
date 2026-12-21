@@ -1,7 +1,9 @@
 // Updates for the plugins from GitHub (2026-12-19; a module of its own since 2026-12-21): what each one's upstream has
-// past its commit, looked for along with the board's own check; taken when you say, through the Mac's dialog, only a
-// fast-forward, only a tip signed by a key its repo named when you last said yes to its keys, and only one this board
-// can run: the tip's manifests are read before it is offered. And one press back to the commit before.
+// past its commit, looked for along with the board's own check; taken when you say, only a fast-forward, only a tip
+// signed by a key its repo named when you last said yes to its keys, and only one this board can run: the tip's manifests
+// are read before it is offered. **One press takes a signed one** (2026-12-21): the yes you gave the Mac was to the source
+// and its keys, and the key vouches for each commit since. The Mac asks again where that yes does not reach (asksOf): a
+// repo that names no keys, a tip that changes them, and going back to the commit before — which holds the one it left.
 import { apiWhy, PLUGIN_API } from '../lib/plugin-range.mjs';
 import { askMac, commitLine, entryById, rewriteEntry, RUNS_AS_YOU } from './plugin-sources.mjs';
 import { commitOf, filesBetween, git, keysAt, keysChange, pluginsAt } from './plugin-git.mjs';
@@ -127,6 +129,7 @@ async function weigh(entry, tip) {
         : apiHold(was, will),
     signed: signed && { ok: signed.ok, by: signed.by || null },
     asks: asksOf(signed, change),
+    held: tip === entry.held, // the one you went back from: there to be taken again, by you alone
     keys: change,
   };
 }
@@ -193,7 +196,7 @@ async function moveTo(entry, to, check, change) {
       const now = entryById(id);
 
       if (now?.commit === entry.commit && now.clone === entry.clone) return;
-      throw refused(`${entry.github} changed in the list while the Mac asked: nothing moved — look for updates again`);
+      throw refused(`${entry.github} changed in the list meanwhile: nothing moved — look for updates again`);
     };
 
     sameStill();
@@ -235,18 +238,20 @@ export async function updateEntry(id) {
 
   if (tip.why) return { status: 409, error: tip.why };
 
-  const yes = await askMac(
-    [
-      `Update ${sourceOf(entry)} — ${tip.count} new commit${tip.count === 1 ? '' : 's'}?`,
-      '',
-      `From GitHub, ${sourceOf(entry)}`,
-      commitLine(await commitOf(entry.clone, tip.tip), tip.signed),
-      ...keyLines(tip.keys),
-      '',
-      RUNS_AS_YOU,
-    ],
-    'Update',
-  );
+  const yes =
+    !tip.asks ||
+    (await askMac(
+      [
+        `Update ${sourceOf(entry)} — ${tip.count} new commit${tip.count === 1 ? '' : 's'}?`,
+        '',
+        `From GitHub, ${sourceOf(entry)}`,
+        commitLine(await commitOf(entry.clone, tip.tip), tip.signed),
+        ...keyLines(tip.keys),
+        '',
+        RUNS_AS_YOU,
+      ],
+      'Update',
+    ));
 
   if (!yes) return { status: 409, error: 'not moved: the Mac’s dialog said no' };
 
@@ -255,12 +260,16 @@ export async function updateEntry(id) {
     const now = await weigh(entry, tip.tip);
 
     if (now.why) throw refused(now.why);
-    if (JSON.stringify(now.keys) !== JSON.stringify(tip.keys)) throw refused('its keys are not those the Mac named');
+
+    // immutable commits weighed twice: another answer is an entry read anew, not one to go on with
+    if (now.asks !== tip.asks || JSON.stringify(now.keys) !== JSON.stringify(tip.keys)) {
+      throw refused('its keys are not what they were when it was looked at: look for updates again');
+    }
   };
 
   const named = tip.keys ? !tip.keys.none : !!tip.signed; // whether the tip has a list to pin
 
-  const moved = await moveTo(entry, tip.tip, again, ({ keys, ...now }) => ({
+  const moved = await moveTo(entry, tip.tip, again, ({ keys, held, ...now }) => ({
     ...now,
     prev: entry.commit,
     ...(named ? { keys: tip.tip } : {}),
@@ -272,7 +281,8 @@ export async function updateEntry(id) {
 }
 
 /** Back to the commit it was at before, through the Mac's dialog: one that ran here, so its signature is said and not
- *  asked for — a repo that has named its keys since would never go back past it. The keys its updates are held to stay. */
+ *  asked for — a repo that has named its keys since would never go back past it. The keys its updates are held to stay, and the
+ *  commit it left is `held`: news still, never taken by itself. */
 export async function backEntry(id) {
   const entry = entryById(id);
 
@@ -304,7 +314,7 @@ export async function backEntry(id) {
     entry,
     prev,
     () => clean(entry),
-    ({ prev: left, ...now }) => (pin.keys ? { ...now, keys: pin.at } : now),
+    ({ prev: gone, ...now }) => ({ ...now, held: commit, ...(pin.keys ? { keys: pin.at } : {}) }),
   );
 
   pluginNews.delete(id);

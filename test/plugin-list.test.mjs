@@ -76,7 +76,7 @@ test('plugins: an update and the list move together, whatever happens while the 
     const gone = await updateWhile('five', () => post('remove'));
 
     assert.equal(gone.answered.status, 409);
-    assert.match(gone.answered.body.error, /changed in the list while the Mac asked/);
+    assert.match(gone.answered.body.error, /changed in the list meanwhile/);
     assert.equal(await entry(), undefined);
   } finally {
     answer('OK');

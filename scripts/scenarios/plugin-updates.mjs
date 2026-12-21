@@ -1,9 +1,11 @@
-// Plugins' updates, where they are seen (2026-12-20): one installed from GitHub (here a folder of bare repos,
-// PLUGIN_GITHUB) and a commit pushed past it. Look for updates heads Settings › Plugins, above Add one, and says it
-// with its subject and Update…, which the list below no longer repeats; Updates & access says the same beside the
-// board's own, and its Update… takes it through the Mac's dialog (the fake osascript's yes): up to date, as of the look.
+// Plugins' updates, where they are seen and taken (2026-12-20; one press since 2026-12-21): one installed from GitHub
+// (here a folder of bare repos, PLUGIN_GITHUB) that names its keys, and signed commits pushed past it. Look for updates
+// heads Settings › Plugins, above Add one, and says what came with its signer; Updates & access says the same beside the
+// board's own. Update takes it with no dialog of the Mac's, and the page loads again by itself, at once, its new part in
+// it; one taken elsewhere waits for the page to be left be, the settings open. One that changes the keys says the Mac asks
+// first, and does; and going back holds what it left.
 import { execFileSync } from 'node:child_process';
-import { mkdirSync, realpathSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpDir } from '../../lib/testserver.mjs';
 import { makeFixture } from '../fixture.mjs';
@@ -13,6 +15,7 @@ const dev = join(box, 'dev');
 const github = join(box, 'github');
 const origin = join(github, 'acme', 'tools.git');
 const config = join(box, 'config.json');
+const dialogs = join(box, 'dialogs');
 
 const gitEnv = {
   ...process.env,
@@ -22,20 +25,41 @@ const gitEnv = {
   GIT_COMMITTER_EMAIL: 't@example.com',
 };
 
+const keyOf = who => {
+  const key = join(box, who);
+
+  if (!existsSync(key)) execFileSync('ssh-keygen', ['-q', '-t', 'ed25519', '-N', '', '-C', who, '-f', key]);
+  return `${who}@example.com namespaces="git" ${readFileSync(`${key}.pub`, 'utf8').trim().split(' ').slice(0, 2).join(' ')}\n`;
+};
+
+const signers = (...who) => who.map(keyOf).join('');
+
 const git = (...args) =>
-  execFileSync('git', ['-c', 'commit.gpgsign=false', '-c', 'core.hooksPath=/dev/null', '-C', dev, ...args], {
-    encoding: 'utf8',
-    env: gitEnv,
-  }).trim();
+  execFileSync(
+    'git',
+    [
+      ...['-c', 'gpg.format=ssh', '-c', `user.signingkey=${join(box, 'ana')}`, '-c', 'commit.gpgsign=true'],
+      ...['-c', 'core.hooksPath=/dev/null', '-C', dev, ...args],
+    ],
+    { encoding: 'utf8', env: gitEnv },
+  ).trim();
 
-const put = (file, text) => writeFileSync(join(dev, 'hello', file), text);
+const put = (file, text) => {
+  mkdirSync(join(dev, file, '..'), { recursive: true });
+  writeFileSync(join(dev, file), text);
+};
 
-mkdirSync(join(dev, 'hello'), { recursive: true });
-put('plugin.json', JSON.stringify({ name: 'hello', api: 8, version: '1.0.0', page: 'page.js' }));
-put('page.js', "window.peix.ext.register('hello', {});\n");
+const version = (now, words) => {
+  put('hello/plugin.json', JSON.stringify({ name: 'hello', api: 8, version: now, page: 'page.js' }));
+  put('hello/page.js', `window.hello = '${now}'; window.peix.ext.register('hello', {});\n`);
+  git('add', '-A');
+  git('commit', '-q', '-m', words);
+};
+
+mkdirSync(dev);
+put('.github/allowed_signers', signers('ana'));
 git('init', '-q', '-b', 'main');
-git('add', '-A');
-git('commit', '-q', '-m', 'first');
+version('1.0.0', 'first');
 mkdirSync(join(github, 'acme'), { recursive: true });
 execFileSync('git', ['clone', '-q', '--bare', dev, origin]);
 git('remote', 'add', 'origin', origin);
@@ -43,22 +67,39 @@ writeFileSync(config, '{}');
 
 const fixture = makeFixture(join(box, 'claude'), [{ cwd: box, title: 'A chat', prompt: 'hi', reply: 'hello' }]);
 
-export const meta = { server: true, fixture: fixture.dir, env: { CONFIG_FILE: config, PLUGIN_GITHUB: github } };
+export const meta = {
+  server: true,
+  fixture: fixture.dir,
+  env: { CONFIG_FILE: config, PLUGIN_GITHUB: github, FAKE_OPEN_LOG: dialogs },
+};
 
 export default async function (ctx) {
   const out = {};
+
+  const asked = () =>
+    (existsSync(`${dialogs}.dialogs`) ? readFileSync(`${dialogs}.dialogs`, 'utf8').trim() : '').split('\n');
+
   const look = (await ctx.server.post('api/plugins/look', { source: 'acme/tools' })).body.look;
 
   ctx.assert.equal((await ctx.server.post('api/plugins/install', { look: look.id })).status, 200);
-  put('page.js', "window.peix.ext.register('hello', { rows: () => [] });\n");
-  git('commit', '-q', '-am', 'hello, with rows');
-  git('push', '-q', 'origin', 'main');
+  await ctx.waitFor(`window.hello === '1.0.0'`, { what: 'the page loaded again by itself, the plugin in it' });
+
+  const push = (now, words) => {
+    version(now, words);
+    git('push', '-q', 'origin', 'main');
+  };
+
+  const plugins = async () => {
+    await ctx.cmd('Comma');
+    await ctx.waitFor(`document.querySelector('#settings').open`, { what: 'the settings' });
+    await ctx.evaluate(`document.querySelector('#stPlugins').click()`);
+  };
 
   const row = where => `document.querySelector('${where} .srow')?.textContent`;
+  const button = act => `document.querySelector('#plugSet [data-xact="${act}"]')`;
 
-  await ctx.cmd('Comma');
-  await ctx.waitFor(`document.querySelector('#settings').open`, { what: 'the settings' });
-  await ctx.evaluate(`document.querySelector('#stPlugins').click()`);
+  push('1.1.0', 'hello, with rows');
+  await plugins();
   out.before = await ctx.waitFor(row('#plugUpd'), { what: 'the updates, at the top' });
   ctx.assert.match(out.before, /^Not looked at yet/);
 
@@ -69,10 +110,9 @@ export default async function (ctx) {
     'above Add one',
   );
 
-  await ctx.evaluate(`document.querySelector('#plugUpd [data-xact="check"]').click()`);
+  await ctx.evaluate(`${button('check')}.click()`);
   out.found = await ctx.waitFor(`(text => /new commit/.test(text) && text)(${row('#plugUpd')})`, { what: 'the look' });
-  ctx.assert.match(out.found, /^1 new commit.*acme\/tools.*hello, with rows/);
-  ctx.assert.ok(await ctx.evaluate(`!!document.querySelector('#plugUpd [data-xact="update"]')`));
+  ctx.assert.match(out.found, /^1 new commit.*acme\/tools.*signed by ana@example\.com.*hello, with rows.*Update$/);
 
   ctx.assert.equal(
     await ctx.evaluate(`document.querySelectorAll('#plugList :is([data-xact="check"], [data-xact="update"])').length`),
@@ -83,20 +123,56 @@ export default async function (ctx) {
   await ctx.settle();
   await ctx.shot('plugins-top');
 
-  // Updates & access: the same, beside the board's own, and taken from there
+  // Updates & access: the same, beside the board's own, and taken from there: one press, the Mac not asked, and the page
+  // loaded again with it though the settings are open
   await ctx.evaluate(`document.querySelector('#stSystem').click()`);
   out.system = await ctx.waitFor(row('#updPlug'), { what: 'the updates in Updates & access' });
   ctx.assert.equal(out.system, out.found);
   await ctx.settle();
   await ctx.shot('updates-access');
-  await ctx.evaluate(`document.querySelector('#updPlug [data-xact="update"]').click()`);
+  const before = asked().length;
 
-  out.after = await ctx.waitFor(`(text => /^Up to date/.test(text) && text)(${row('#updPlug')})`, {
-    what: 'taken, through the dialog',
+  await ctx.evaluate(`document.querySelector('#updPlug [data-xact="update"]').click()`);
+  await ctx.waitFor(`window.hello === '1.1.0'`, { what: 'taken, and the page loaded again with it' });
+  ctx.assert.equal(asked().length, before, 'the Mac asked nothing');
+  ctx.assert.equal((await ctx.server.api('api/plugins')).body.entries[0].commit, git('rev-parse', 'HEAD'));
+
+  // taken elsewhere: this page waits, its settings open, and says so; closed and left be, it loads again
+  push('1.2.0', 'hello, elsewhere');
+  await plugins();
+  const [{ id }] = (await ctx.server.post('api/plugins/check', {})).body.entries;
+
+  ctx.assert.equal((await ctx.server.post('api/plugins/update', { id })).status, 200);
+
+  out.waits = await ctx.waitFor(`document.querySelector('#sbar .upg.page')?.textContent`, {
+    what: 'the page wanting it',
   });
 
-  ctx.assert.match(out.after, /^Up to date.*acme\/tools@main · looked at/);
-  ctx.assert.equal((await ctx.server.api('api/plugins')).body.entries[0].commit, git('rev-parse', 'HEAD'));
-  ctx.assert.match(await ctx.evaluate(row('#plugUpd')), /^Up to date/);
+  ctx.assert.match(out.waits, /plugins changed · reload the page/);
+  ctx.assert.equal(await ctx.evaluate('window.hello'), '1.1.0', 'not under an open dialog');
+  await ctx.evaluate(`document.querySelector('#settings').close()`);
+  await ctx.waitFor(`window.hello === '1.2.0'`, { what: 'loaded again once left be', timeout: 40_000 });
+
+  // the keys changed: the Mac is said to ask first, and does
+  put('.github/allowed_signers', signers('ana', 'rui'));
+  push('1.3.0', 'and Rui');
+  await plugins();
+  await ctx.evaluate(`${button('check')}.click()`);
+
+  out.keys = await ctx.waitFor(`(text => /new commit/.test(text) && text)(${row('#plugUpd')})`, { what: 'the look' });
+  ctx.assert.match(out.keys, /the Mac asks first: the keys its updates are signed with change.*Update…$/);
+  await ctx.evaluate(`${button('update')}.click()`);
+  await ctx.waitFor(`window.hello === '1.3.0'`, { what: 'taken, through the dialog' });
+  ctx.assert.match(asked().at(-1), /changes the keys .* \+ rui@example\.com/);
+
+  // back, through the dialog: the page follows, and what it left is said as such
+  await plugins();
+  await ctx.waitFor(button('back'), { what: 'Back…' });
+  await ctx.evaluate(`${button('back')}.click()`);
+  await ctx.waitFor(`window.hello === '1.2.0'`, { what: 'the commit before' });
+  await plugins();
+  await ctx.evaluate(`${button('check')}.click()`);
+  out.held = await ctx.waitFor(`(text => /new commit/.test(text) && text)(${row('#plugUpd')})`, { what: 'the look' });
+  ctx.assert.match(out.held, /the one you went back from/);
   return out;
 }

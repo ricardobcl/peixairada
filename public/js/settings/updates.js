@@ -348,8 +348,8 @@ function updSeg() {
     return seg(
       'page',
       ICON.reload,
-      'updated · reload the page',
-      `The board's page was updated — it reloads by itself once you leave it be (${{ dialog: 'a dialog is up', typing: 'a box has the keyboard', pane: 'a web page is in front', input: 'you are at it' }[reload.why] || 'any moment'})`,
+      reload.want === 'plugins' ? 'plugins changed · reload the page' : 'updated · reload the page',
+      `${reload.want === 'plugins' ? 'Your plugins’ part of the page' : "The board's page"} was updated — it reloads by itself once you leave it be (${{ dialog: 'a dialog is up', typing: 'a box has the keyboard', pane: 'a web page is in front', input: 'you are at it' }[reload.why] || 'any moment'})`,
     );
   }
 
@@ -461,6 +461,9 @@ function showUpdate() {
   button.disabled = !!(update?.busy || report.none);
 }
 
+/** Whether the board's own page is waited for already — not its plugins' parts alone, which may be taken back (plugReload). */
+const pageWanted = () => !!reload.want && reload.want !== 'plugins';
+
 /** The server's word on the update — the snapshot's, an `update` event's, an answer's. A newer page is wanted once an
  *  update that changed the page came after this one was loaded. */
 function takeUpdate(update) {
@@ -472,7 +475,7 @@ function takeUpdate(update) {
   showUpdate();
   showAppIcon(); // the app's part in it
 
-  if (!reload.want && update.last?.parts?.includes('page') && Date.parse(update.last.at) > LOADED_AT) {
+  if (!pageWanted() && update.last?.parts?.includes('page') && Date.parse(update.last.at) > LOADED_AT) {
     reload.want = update.last.to;
     reload.since = Date.now();
     reloadSoon();
@@ -495,7 +498,7 @@ function pageFollows(snapshot) {
   const restarted = since !== pageSince;
 
   pageSince = since;
-  if (!restarted || reload.want || !meta?.content || !snapshot.page || snapshot.page === meta.content) return;
+  if (!restarted || pageWanted() || !meta?.content || !snapshot.page || snapshot.page === meta.content) return;
   reload.want = snapshot.page;
   reload.since = Date.now();
   reloadSoon();
@@ -522,7 +525,8 @@ function reloadBusy() {
   return null;
 }
 
-function reloadSoon() {
+/** The page loaded again as soon as it may be; `before`, told just as it goes. */
+function reloadSoon(before = null) {
   clearTimeout(reload.t);
   if (!reload.want) return;
   const was = reload.why;
@@ -530,12 +534,13 @@ function reloadSoon() {
   reload.why = reloadBusy();
 
   if (!reload.why) {
+    before?.();
     location.reload();
     return;
   }
 
   if (was !== reload.why) renderBar();
-  reload.t = setTimeout(reloadSoon, 1000);
+  reload.t = setTimeout(reloadSoon, 1000, before);
 }
 
 // Follow (2026-11-27): the server's, as the switch is; the checkout looked at again against it

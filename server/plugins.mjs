@@ -62,12 +62,12 @@ const GIT_REF = /^(?!-)(?!.*\.\.)[\w./-]{1,100}$/;
 const SHA = /^[0-9a-f]{40}$/;
 
 /** @typedef {{dir: string, off?: boolean, watch?: boolean, github?: string, clone?: string, path?: string, ref?: string,
- *    commit?: string, prev?: string, keys?: string}} PluginEntry */
+ *    commit?: string, prev?: string, keys?: string, held?: string}} PluginEntry */
 
 /** An entry of the setup's `plugins`, as read: a folder (a path, `~/…` too, or {dir}), on unless `off`, watched with
  *  `watch`; one from GitHub says where — `github` (owner/repo), `path` in it, `ref` —, its clone, the commit it is at,
- *  the one before, and `keys`, the commit whose list of keys its updates must be signed by one of. Anything else is
- *  dropped. */
+ *  the one before, `keys`, the commit whose list of keys its updates must be signed by one of, and `held`, the one you
+ *  went back from. Anything else is dropped. */
 export function cleanPluginEntry(entry) {
   const raw = typeof entry === 'string' ? { dir: entry } : entry;
 
@@ -84,6 +84,7 @@ export function cleanPluginEntry(entry) {
     if (typeof raw.commit === 'string' && SHA.test(raw.commit)) out.commit = raw.commit;
     if (typeof raw.prev === 'string' && SHA.test(raw.prev)) out.prev = raw.prev;
     if (typeof raw.keys === 'string' && SHA.test(raw.keys)) out.keys = raw.keys;
+    if (typeof raw.held === 'string' && SHA.test(raw.held)) out.held = raw.held;
   } else if (raw.watch === true) out.watch = true; // a folder's alone: a clone changes by an update
 
   return out;
