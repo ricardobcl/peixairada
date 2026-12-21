@@ -1,15 +1,17 @@
 // Updates for the plugins from GitHub (2026-12-19; a module of its own since 2026-12-21): what each one's upstream has
 // past its commit, looked for along with the board's own check; taken when you say, through the Mac's dialog, only a
-// fast-forward, only a tip signed by a key the repo names, where it names any, and only one this board can run: the
-// tip's manifests are read before it is offered. And one press back to the commit before.
+// fast-forward, only a tip signed by a key its repo named when you last said yes to its keys, and only one this board
+// can run: the tip's manifests are read before it is offered. And one press back to the commit before.
 import { apiWhy, PLUGIN_API } from '../lib/plugin-range.mjs';
 import { askMac, commitLine, entryById, rewriteEntry, RUNS_AS_YOU } from './plugin-sources.mjs';
-import { commitOf, filesBetween, git, pluginsAt, signedOf } from './plugin-git.mjs';
+import { commitOf, filesBetween, git, keysAt, keysChange, pluginsAt } from './plugin-git.mjs';
 import { entryId, inTurn, pluginEntries, pluginNews, sayPlugins, syncPlugins } from './plugins.mjs';
 import { tildePath } from './setup.mjs';
-import { errText } from './update.mjs';
+import { errText, signedIn } from './update.mjs';
 
 const COMMITS_SAID = 20;
+
+/** @typedef {import('./plugins.mjs').PluginEntry} Entry */
 
 // ---- what a commit would bring ---------------------------------------------------------------------------------------
 const NO_CODE = /\.md$|^\.github\/|(?:^|\/)LICENSE$/; // a change to these alone changes no plugin
@@ -59,6 +61,28 @@ function apiHold(was, will) {
   return `needs a newer board: ${names} ask${lost.length === 1 ? 's' : ''} for the plugin API ${most}, this one has ${PLUGIN_API} — update the board first`;
 }
 
+// The keys an entry's updates are held to are pinned (2026-12-21): `entry.keys`, the commit whose list was last taken with
+// your yes — the installed one's, for an entry from before the pin that names any. They were whatever the installed
+// commit had, and a signed commit that dropped the list, or a git that failed as it was read, left every later one free
+// of a signature. A tip that changes the list is as signed as any, and still asks you, naming the keys.
+const PIN_REF = 'refs/board/keys'; // the pinned commit kept from git's own clearing, going back having left it
+
+/** The commit whose keys this entry's updates must be signed by, and those keys: {at, keys}, `keys` null for a repo that
+ *  never named any. */
+async function pinOf(entry) {
+  const at = entry.keys || entry.commit;
+  const keys = await keysAt(entry.clone, at);
+
+  if (!keys && entry.keys) throw refused('the keys its updates are held to are not there any more: install it again');
+  return { at, keys };
+}
+
+const NAMES_NONE = 'its repo names no keys to sign with';
+
+/** Why the Mac asks before a tip is taken, or null: nobody vouches for it, or the keys that vouch for the next change. */
+const asksOf = (signed, change) =>
+  !signed ? NAMES_NONE : change ? 'the keys its updates are signed with change' : null;
+
 /** What moving an entry's clone on to `tip` would bring, and `why` it cannot be taken, or null: a fast-forward alone,
  *  signed where its repo asks, that this board can run. Read from the clone, nothing moved. */
 async function weigh(entry, tip) {
@@ -69,15 +93,19 @@ async function weigh(entry, tip) {
     () => false,
   );
 
-  const [count, log, signed, was, will, files] = await Promise.all([
+  const pin = await pinOf(entry);
+
+  const [count, log, signed, keys, was, will, files] = await Promise.all([
     git(['rev-list', '--count', `${commit}..${tip}`], { cwd: clone }).then(Number),
     git(['log', `-${COMMITS_SAID}`, '--format=%H%x00%s%x00%cI', `${commit}..${tip}`], { cwd: clone }),
-    signedOf(clone, tip, commit), // the list as the commit it is at has it
+    pin.keys && signedIn(clone, tip, pin.at),
+    keysAt(clone, tip),
     pluginsAt(clone, commit, path),
     pluginsAt(clone, tip, path),
     filesBetween(clone, commit, tip),
   ]);
 
+  const change = keysChange(pin.keys, keys);
   const under = files.filter(file => !path || file.startsWith(`${path}/`));
 
   return {
@@ -98,6 +126,8 @@ async function weigh(entry, tip) {
         ? `its repo names the keys it signs with, and the new tip ${signed.why}`
         : apiHold(was, will),
     signed: signed && { ok: signed.ok, by: signed.by || null },
+    asks: asksOf(signed, change),
+    keys: change,
   };
 }
 
@@ -131,34 +161,34 @@ const dirtyWhy = async entry =>
     ? `its clone has changes of its own (${tildePath(entry.clone)}): nothing moved`
     : null;
 
-/** The clone at another commit, once the Mac's dialog said yes: never over a change made in it, and the clone and the
- *  list together or neither — the entry must be where it was when the Mac was asked, and a list that cannot be written
- *  puts the clone back. */
-async function moveTo(entry, to, ask, ok) {
+const sourceOf = entry => `${entry.github}${entry.path ? `/${entry.path}` : ''}`;
+
+/** The keys' change, as the Mac's dialog says it: a line each. */
+const keyLines = change =>
+  change
+    ? [
+        '',
+        change.none
+          ? 'It takes away the list of keys its updates must be signed with: after it, whoever can push to the repo can bring you code.'
+          : change.first
+            ? 'It names the keys its updates must be signed with from here on:'
+            : 'It changes the keys its updates must be signed with:',
+        ...change.added.map(key => `+ ${key}`),
+        ...change.gone.map(key => `− ${key}`),
+      ]
+    : [];
+
+/** The clone at another commit and the list with it, together or neither: never over a change made in the clone; the
+ *  entry where it was when the Mac was asked, `check` passed again just before the files move; and a list that cannot
+ *  be written puts the clone back.
+ *  @param {Entry} entry
+ *  @param {string} to
+ *  @param {() => Promise<void>} check throws what stands in the way
+ *  @param {(now: Entry) => Entry} change the entry as it is then, at the other commit */
+async function moveTo(entry, to, check, change) {
   const id = entryId(entry);
-  const dirty = await dirtyWhy(entry);
 
-  if (dirty) return { status: 409, error: dirty };
-  const commit = await commitOf(entry.clone, to);
-  const signed = await signedOf(entry.clone, to, entry.commit);
-
-  if (signed && !signed.ok) return { status: 409, error: `that commit ${signed.why}` };
-
-  const yes = await askMac(
-    [
-      ask,
-      '',
-      `From GitHub, ${entry.github}${entry.path ? `/${entry.path}` : ''}`,
-      commitLine(commit, signed),
-      '',
-      RUNS_AS_YOU,
-    ],
-    ok,
-  );
-
-  if (!yes) return { status: 409, error: 'not moved: the Mac’s dialog said no' };
-
-  const moved = await inTurn(async () => {
+  await inTurn(async () => {
     const sameStill = () => {
       const now = entryById(id);
 
@@ -167,60 +197,117 @@ async function moveTo(entry, to, ask, ok) {
     };
 
     sameStill();
-    const since = await dirtyWhy(entry);
+    await check();
+    const { keys } = change(entry);
 
-    if (since) throw refused(since);
+    if (keys) await git(['update-ref', PIN_REF, keys], { cwd: entry.clone });
     await git(['checkout', '--quiet', '--detach', to], { cwd: entry.clone });
 
     try {
       sameStill(); // the file may have been edited during the checkout
-      rewriteEntry(id, now => ({ ...now, commit: commit.sha, prev: entry.commit }));
+      rewriteEntry(id, now => ({ ...change(now), commit: to }));
     } catch (error) {
       await git(['checkout', '--quiet', '--detach', entry.commit], { cwd: entry.clone });
       throw error;
     }
-
-    return { status: 200, body: { id, commit: commit.sha } };
   });
 
-  pluginNews.delete(id);
   await syncPlugins();
-  return moved;
+  return { status: 200, body: { id, commit: to } };
 }
 
-/** What the last look found past an entry's commit, taken. */
+/** What stands in the way of a clone's files moving, thrown. */
+async function clean(entry) {
+  const dirty = await dirtyWhy(entry);
+
+  if (dirty) throw refused(dirty);
+}
+
+/** What the last look found past an entry's commit, taken: weighed again now, and again as the files move. */
 export async function updateEntry(id) {
   const entry = entryById(id);
   const found = pluginNews.get(id);
 
   if (!entry?.github) return { status: 404, error: 'no such plugin from GitHub in the list' };
   if (!found?.tip || !found.count) return { status: 409, error: 'nothing new — look for updates first' };
-  if (found.why) return { status: 409, error: found.why };
+  await clean(entry);
+  const tip = await weigh(entry, found.tip);
 
-  const moved = await moveTo(
-    entry,
-    found.tip,
-    `Update ${entry.github}${entry.path ? `/${entry.path}` : ''} — ${found.count} new commit${found.count === 1 ? '' : 's'}?`,
+  if (tip.why) return { status: 409, error: tip.why };
+
+  const yes = await askMac(
+    [
+      `Update ${sourceOf(entry)} — ${tip.count} new commit${tip.count === 1 ? '' : 's'}?`,
+      '',
+      `From GitHub, ${sourceOf(entry)}`,
+      commitLine(await commitOf(entry.clone, tip.tip), tip.signed),
+      ...keyLines(tip.keys),
+      '',
+      RUNS_AS_YOU,
+    ],
     'Update',
   );
 
-  if (moved.status === 200) {
-    pluginNews.set(id, { count: 0, at: found.at }); // at the tip that look found: up to date, as of it
-    sayPlugins();
-  }
+  if (!yes) return { status: 409, error: 'not moved: the Mac’s dialog said no' };
 
+  const again = async () => {
+    await clean(entry);
+    const now = await weigh(entry, tip.tip);
+
+    if (now.why) throw refused(now.why);
+    if (JSON.stringify(now.keys) !== JSON.stringify(tip.keys)) throw refused('its keys are not those the Mac named');
+  };
+
+  const named = tip.keys ? !tip.keys.none : !!tip.signed; // whether the tip has a list to pin
+
+  const moved = await moveTo(entry, tip.tip, again, ({ keys, ...now }) => ({
+    ...now,
+    prev: entry.commit,
+    ...(named ? { keys: tip.tip } : {}),
+  }));
+
+  pluginNews.set(id, { count: 0, at: found.at }); // at the tip that look found: up to date, as of it
+  sayPlugins();
   return moved;
 }
 
-/** Back to the commit it was at before. */
+/** Back to the commit it was at before, through the Mac's dialog: one that ran here, so its signature is said and not
+ *  asked for — a repo that has named its keys since would never go back past it. The keys its updates are held to stay. */
 export async function backEntry(id) {
   const entry = entryById(id);
 
   if (!entry?.github || !entry.prev) return { status: 409, error: 'no commit before to go back to' };
-  return moveTo(
-    entry,
-    entry.prev,
-    `Take ${entry.github}${entry.path ? `/${entry.path}` : ''} back to the commit it was at before?`,
+  await clean(entry);
+  const { clone, commit, prev } = entry;
+
+  await git(['merge-base', '--is-ancestor', prev, commit], { cwd: clone }).catch(() => {
+    throw refused(`${prev.slice(0, 7)} is not a commit before the one it is at: nothing moved`);
+  });
+
+  const pin = await pinOf(entry);
+
+  const yes = await askMac(
+    [
+      `Take ${sourceOf(entry)} back to the commit it was at before?`,
+      '',
+      `From GitHub, ${sourceOf(entry)}`,
+      commitLine(await commitOf(clone, prev), pin.keys && (await signedIn(clone, prev, pin.at))),
+      '',
+      RUNS_AS_YOU,
+    ],
     'Go back',
   );
+
+  if (!yes) return { status: 409, error: 'not moved: the Mac’s dialog said no' };
+
+  const moved = await moveTo(
+    entry,
+    prev,
+    () => clean(entry),
+    ({ prev: left, ...now }) => (pin.keys ? { ...now, keys: pin.at } : now),
+  );
+
+  pluginNews.delete(id);
+  sayPlugins();
+  return moved;
 }

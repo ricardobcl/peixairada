@@ -13,7 +13,7 @@ import { dirname, join, resolve } from 'node:path';
 import { STATE_FILE } from './env.mjs';
 import { findBin } from './bins.mjs';
 import { privateDir } from './key.mjs';
-import { commitOf, git, signedOf } from './plugin-git.mjs';
+import { commitOf, git, keysAt } from './plugin-git.mjs';
 import {
   entryId,
   inTurn,
@@ -27,7 +27,7 @@ import {
   syncPlugins,
 } from './plugins.mjs';
 import { expandHome, saveConfig, setup, tildePath } from './setup.mjs';
-import { errText } from './update.mjs';
+import { errText, signedIn } from './update.mjs';
 
 const GITHUB = (process.env.PLUGIN_GITHUB || 'https://github.com').replace(/\/+$/, ''); // a test's: a folder of bare repos
 const REPOS_DIR = join(dirname(STATE_FILE), 'plugin-repos');
@@ -142,7 +142,10 @@ export async function lookAt(text) {
       look.ref ||= await git(['rev-parse', '--abbrev-ref', 'HEAD'], { cwd: look.staged });
       await git(['checkout', '--quiet', '--detach'], { cwd: look.staged });
       look.commit = await commitOf(look.staged);
-      look.signed = await signedOf(look.staged, look.commit.sha, look.commit.sha);
+
+      // one that names its keys must be signed by one of them, and from then on every update is (server/plugin-updates.mjs)
+      look.signed =
+        (await keysAt(look.staged, look.commit.sha)) && (await signedIn(look.staged, look.commit.sha, look.commit.sha));
     } catch (error) {
       rmSync(look.staged, { recursive: true, force: true });
 
@@ -253,7 +256,7 @@ export const RUNS_AS_YOU = 'It runs as you, with your files and your logins: ins
 
 export const commitLine = (commit, signed) =>
   commit
-    ? `Commit ${commit.sha.slice(0, 7)} — ${commit.subject} (${commit.at.slice(0, 10)})${signed ? (signed.ok ? `, signed by ${signed.by}` : '') : ', not signed'}`
+    ? `Commit ${commit.sha.slice(0, 7)} — ${commit.subject} (${commit.at.slice(0, 10)})${signed?.ok ? `, signed by ${signed.by}` : ', not signed'}`
     : null;
 
 // ---- the list: written once the Mac said yes ------------------------------------------------------------------------
@@ -352,6 +355,7 @@ const clonedEntry = (look, clone) => ({
   ...(look.source.path ? { path: look.source.path } : {}),
   ref: look.ref,
   commit: look.commit.sha,
+  ...(look.signed ? { keys: look.commit.sha } : {}),
 });
 
 /** An entry's switch: on or off, watched or not — no dialog: nothing new runs that was not said yes to. */

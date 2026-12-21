@@ -1,9 +1,10 @@
 // Git in a plugin's clone (server/plugin-sources.mjs, plugin-updates.mjs): run with your gh login, so a private repo
-// answers; a commit said, whether it is signed as its repo asks, and the plugins it holds — read from the commit itself,
-// nothing checked out.
+// answers; a commit said, the keys its repo signs with, and the plugins it holds — read from the commit itself, nothing
+// checked out.
+import { createHash } from 'node:crypto';
 import { execFileP } from './env.mjs';
 import { findBin } from './bins.mjs';
-import { signedIn, updateEnv } from './update.mjs';
+import { updateEnv } from './update.mjs';
 
 const SIGNERS = '.github/allowed_signers';
 
@@ -32,14 +33,35 @@ export async function commitOf(clone, ref = 'HEAD') {
   return { sha, subject, at };
 }
 
-/** Whether the commit asks to be signed — its repo names keys — and by whom it is: null where it does not ask. */
-export async function signedOf(clone, sha, listAt) {
-  const named = await git(['cat-file', '-e', `${listAt}:${SIGNERS}`], { cwd: clone }).then(
-    () => true,
-    () => false,
-  );
+// ---- the keys a repo signs with -------------------------------------------------------------------------------------
+/** The keys a commit's repo says it signs with (`.github/allowed_signers`), a line each — or null when it names none: no
+ *  such file, or no key in it. Asked of the tree first, so that git failing is a throw and never "it names none". */
+export async function keysAt(clone, sha) {
+  if (!(await paths(['ls-tree', '-z', '--name-only', sha, '--', SIGNERS], clone)).length) return null;
 
-  return named ? signedIn(clone, sha, listAt) : null;
+  const lines = (await git(['show', `${sha}:${SIGNERS}`], { cwd: clone }))
+    .split('\n')
+    .map(line => line.trim().replace(/\s+/g, ' '))
+    .filter(line => line && !line.startsWith('#'));
+
+  return lines.length ? [...new Set(lines)] : null;
+}
+
+/** A line of the list, as said: whose key, and its fingerprint's start. */
+function keyWords(line) {
+  const blob = / ((?:sk-)?(?:ssh|ecdsa)-\S+) (\S+)/.exec(line)?.[2];
+  const print = blob && createHash('sha256').update(Buffer.from(blob, 'base64')).digest('base64').slice(0, 10);
+
+  return `${line.split(' ')[0].slice(0, 80)}${print ? ` (SHA256:${print}…)` : ''}`;
+}
+
+/** What becomes of the keys from one list to another, each null or its lines: {added, gone, none, first}, as said
+ *  — `none` when the new one names no key, `first` when the old one did not —, or null when they are the same. */
+export function keysChange(was, will) {
+  const added = (will || []).filter(line => !was?.includes(line)).map(keyWords);
+  const gone = (was || []).filter(line => !will?.includes(line)).map(keyWords);
+
+  return added.length || gone.length ? { added, gone, none: !will, first: !was } : null;
 }
 
 /** The paths a git command answers, NUL-ended. */
