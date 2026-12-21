@@ -443,7 +443,8 @@ function followCard() {
 
 // The card is wrapped in a `div.leaving` that folds shut around it (height, opacity and the list's gap to nothing —
 // read off the list, 2026-11-01: a 7 written here pulled the sidebar's rows, 2 px apart, 5 px a card too far up, and
-// they dropped back as the fold ended): the card itself keeps its look, loses its data-id, and — no longer a child of
+// they dropped back as the fold ended) — and the room over one asking under another (2026-12-21), which the card loses
+// once it is alone in the wrapper, so the wrapper has it: the card itself keeps its look, loses its data-id, and — no longer a child of
 // the list — is out of `#slist > .card`, which is how everything on the page and in the harness counts and walks the cards.
 function leaveCard(el, lr, gap) {
   const rect = lr && el.getBoundingClientRect();
@@ -454,6 +455,7 @@ function leaveCard(el, lr, gap) {
   }
 
   const height = el.offsetHeight;
+  const room = cssPx(el, 'marginTop');
   const wrap = document.createElement('div');
 
   wrap.className = 'leaving';
@@ -492,8 +494,8 @@ function leaveCard(el, lr, gap) {
   const animation = follow(
     wrap.animate(
       [
-        { height: `${height}px`, opacity: 1, marginBottom: '0px' },
-        { height: '0px', opacity: 0, marginBottom: `${-gap}px` },
+        { height: `${height}px`, opacity: 1, marginTop: `${room}px`, marginBottom: '0px' },
+        { height: '0px', opacity: 0, marginTop: '0px', marginBottom: `${-gap}px` },
       ],
       { duration: LEAVE_MS, easing: EASE_OUT, fill: 'forwards', id: 'leave' }, // settling, as the slide (2026-12-06; ease-in before: the cards below stopped at full speed)
     ),

@@ -197,6 +197,11 @@
 .card.asking:where(:not(.active))::after {
   animation-delay: -0.9s;
 }
+/* …and room for them between two that ask (2026-12-21): a compact row's reach 5 px out, over the row beside it. After any
+     that asks, not the one right before: a card folding between them (.leaving) would take the room, then give it back */
+#slist .card.asking ~ .card.asking {
+  margin-top: 6px;
+}
 @keyframes sonar {
   from {
     transform: scale(1);
