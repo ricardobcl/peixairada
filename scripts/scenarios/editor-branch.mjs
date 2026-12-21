@@ -327,8 +327,9 @@ export default async function (ctx) {
   ctx.assert.equal(out.menu16[2][1], `git switch fix/empty-cart typed into its ${LOGIN}, not run`);
   await pick('Switch this folder');
 
+  // its rows as one, spaces aside: after a long prompt the command wraps in half a column (2026-12-21)
   await ctx.waitFor(
-    `window.peix.state().tabs.some(k => k.startsWith('shell:')) && [0, 1].some(g => window.peix.screen(g).some(r => r.includes('git switch fix/empty-cart')))`,
+    `window.peix.state().tabs.some(k => k.startsWith('shell:')) && [0, 1].some(g => window.peix.screen(g).join('').replace(/\\s/g, '').includes('gitswitchfix/empty-cart'))`,
     { what: 'git switch typed into the zsh', timeout: 20000 },
   );
 

@@ -19,7 +19,9 @@ test('typing into a zsh: only onto a line of its own', { timeout: 60_000 }, asyn
   const srv = await startTestServer({ claudeDir });
 
   try {
-    const started = await srv.post(`api/sessions/${chat.id}/shell`, { cols: 90, rows: 24 });
+    // wide enough for any machine's prompt (2026-12-21): after a long name in it what is typed wraps, and a command cut in
+    // two by the shell's own line break is not found on the screen
+    const started = await srv.post(`api/sessions/${chat.id}/shell`, { cols: 220, rows: 24 });
 
     assert.equal(started.status, 201, JSON.stringify(started.body));
     const ws = new WebSocket(srv.ws(`api/terminals/${started.body.terminal.id}/ws`));
