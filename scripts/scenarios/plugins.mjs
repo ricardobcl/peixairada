@@ -76,7 +76,7 @@ export default async function (ctx) {
   out.pane = await pane();
   await ctx.shot('plugins-pane');
   ctx.assert.match(out.pane[0], /^hello 1\.0\.0: on/);
-  ctx.assert.match(out.pane[1], /^older: not loaded — written for the plugin API 2, this board's is 8/);
+  ctx.assert.match(out.pane[1], /^older: not loaded — written for the plugin API 2, which this board no longer has/);
   await ctx.evaluate(`document.querySelector('#settings').close()`);
 
   // its link in the transcript, as it matched the words

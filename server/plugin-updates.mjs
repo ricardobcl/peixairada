@@ -1,64 +1,123 @@
 // Updates for the plugins from GitHub (2026-12-19; a module of its own since 2026-12-21): what each one's upstream has
 // past its commit, looked for along with the board's own check; taken when you say, through the Mac's dialog, only a
-// fast-forward, and only a tip signed by a key the repo names, where it names any; and one press back to the commit
-// before.
+// fast-forward, only a tip signed by a key the repo names, where it names any, and only one this board can run: the
+// tip's manifests are read before it is offered. And one press back to the commit before.
+import { apiWhy, PLUGIN_API } from '../lib/plugin-range.mjs';
 import { askMac, commitLine, entryById, rewriteEntry, RUNS_AS_YOU } from './plugin-sources.mjs';
-import { commitOf, git, signedOf } from './plugin-git.mjs';
+import { commitOf, filesBetween, git, pluginsAt, signedOf } from './plugin-git.mjs';
 import { entryId, inTurn, pluginEntries, pluginNews, sayPlugins, syncPlugins } from './plugins.mjs';
 import { tildePath } from './setup.mjs';
 import { errText } from './update.mjs';
 
 const COMMITS_SAID = 20;
 
-/** Each plugin from GitHub fetched, and what is new past its commit said: how many, their subjects, whether it can be
- *  taken (a fast-forward, signed where its repo asks). Along with the board's own check, and when asked. */
+// ---- what a commit would bring ---------------------------------------------------------------------------------------
+const NO_CODE = /\.md$|^\.github\/|(?:^|\/)LICENSE$/; // a change to these alone changes no plugin
+
+const named = names =>
+  names.length > 3
+    ? `${names.slice(0, 3).join(', ')} and ${names.length - 3} more`
+    : names.join(', ').replace(/, ([^,]*)$/, ' and $1');
+
+/** What each plugin becomes from one commit to the other: [{name, from, to, how}], `how` changed, new or gone, the two its
+ *  versions; and `shared`, code beside their folders changed, which any of them may use. */
+function changesOf(was, will, files) {
+  const code = files.filter(file => !NO_CODE.test(file));
+  const inFolder = plugin => file => file.startsWith(plugin.folder);
+  const out = [];
+
+  for (const plugin of will) {
+    const before = was.find(other => other.name === plugin.name);
+
+    if (!before) out.push({ name: plugin.name, from: null, to: plugin.version, how: 'new' });
+    else if (before.folder !== plugin.folder || code.some(inFolder(plugin))) {
+      out.push({ name: plugin.name, from: before.version, to: plugin.version, how: 'changed' });
+    }
+  }
+
+  for (const plugin of was) {
+    if (will.some(other => other.name === plugin.name)) continue;
+    out.push({ name: plugin.name, from: plugin.version, to: null, how: 'gone' });
+  }
+
+  return { plugins: out, shared: code.some(file => ![...was, ...will].some(plugin => inFolder(plugin)(file))) };
+}
+
+/** Why this board could not run what a commit holds, or null: a plugin that loads here now and would not there. One new
+ *  in it, or one no board of this API ever ran, holds nothing back. */
+function apiHold(was, will) {
+  const lost = will.filter(
+    plugin => apiWhy(plugin.api) && was.some(other => other.name === plugin.name && !apiWhy(other.api)),
+  );
+
+  if (!lost.length) return null;
+  const names = named(lost.map(plugin => plugin.name));
+  const most = Math.max(...lost.map(plugin => (Number.isInteger(plugin.api) ? plugin.api : 0)));
+
+  if (most <= PLUGIN_API) return `${names} would not load: ${apiWhy(lost[0].api)}`;
+
+  return `needs a newer board: ${names} ask${lost.length === 1 ? 's' : ''} for the plugin API ${most}, this one has ${PLUGIN_API} — update the board first`;
+}
+
+/** What moving an entry's clone on to `tip` would bring, and `why` it cannot be taken, or null: a fast-forward alone,
+ *  signed where its repo asks, that this board can run. Read from the clone, nothing moved. */
+async function weigh(entry, tip) {
+  const { clone, commit, path } = entry;
+
+  const ahead = await git(['merge-base', '--is-ancestor', commit, tip], { cwd: clone }).then(
+    () => true,
+    () => false,
+  );
+
+  const [count, log, signed, was, will, files] = await Promise.all([
+    git(['rev-list', '--count', `${commit}..${tip}`], { cwd: clone }).then(Number),
+    git(['log', `-${COMMITS_SAID}`, '--format=%H%x00%s%x00%cI', `${commit}..${tip}`], { cwd: clone }),
+    signedOf(clone, tip, commit), // the list as the commit it is at has it
+    pluginsAt(clone, commit, path),
+    pluginsAt(clone, tip, path),
+    filesBetween(clone, commit, tip),
+  ]);
+
+  const under = files.filter(file => !path || file.startsWith(`${path}/`));
+
+  return {
+    count,
+    tip,
+    commits: log
+      .split('\n')
+      .filter(Boolean)
+      .map(line => {
+        const [sha, subject, at] = line.split('\0');
+
+        return { sha, subject, at };
+      }),
+    ...changesOf(was, will, under),
+    why: !ahead
+      ? 'its history was rewritten: remove it and install it again'
+      : signed && !signed.ok
+        ? `its repo names the keys it signs with, and the new tip ${signed.why}`
+        : apiHold(was, will),
+    signed: signed && { ok: signed.ok, by: signed.by || null },
+  };
+}
+
+/** Each plugin from GitHub fetched, and what is new past its commit said (weigh). Along with the board's own check, and
+ *  when asked. */
 export async function checkPlugins() {
   for (const entry of pluginEntries().filter(candidate => candidate.github && candidate.commit)) {
-    const id = entryId(entry);
+    const at = new Date().toISOString();
+    let found;
 
     try {
       await git(['fetch', '--quiet', '--no-tags', 'origin', entry.ref || 'HEAD'], { cwd: entry.clone });
       const tip = await git(['rev-parse', 'FETCH_HEAD'], { cwd: entry.clone });
 
-      if (tip === entry.commit) {
-        pluginNews.set(id, { count: 0, at: new Date().toISOString() });
-        continue;
-      }
-
-      const ahead = await git(['merge-base', '--is-ancestor', entry.commit, tip], { cwd: entry.clone }).then(
-        () => true,
-        () => false,
-      );
-
-      const log = await git(['log', `-${COMMITS_SAID}`, '--format=%H%x00%s%x00%cI', `${entry.commit}..${tip}`], {
-        cwd: entry.clone,
-      });
-
-      const count = Number(await git(['rev-list', '--count', `${entry.commit}..${tip}`], { cwd: entry.clone }));
-      const signed = await signedOf(entry.clone, tip, entry.commit); // the list as the commit it is at has it
-
-      pluginNews.set(id, {
-        count,
-        tip,
-        at: new Date().toISOString(),
-        commits: log
-          .split('\n')
-          .filter(Boolean)
-          .map(line => {
-            const [sha, subject, at] = line.split('\0');
-
-            return { sha, subject, at };
-          }),
-        why: !ahead
-          ? 'its history was rewritten: remove it and install it again'
-          : signed && !signed.ok
-            ? `its repo names the keys it signs with, and the new tip ${signed.why}`
-            : null,
-        signed: signed && { ok: signed.ok, by: signed.by || null },
-      });
+      found = tip === entry.commit ? { count: 0 } : await weigh(entry, tip);
     } catch (error) {
-      pluginNews.set(id, { count: 0, at: new Date().toISOString(), error: errText(error) });
+      found = { count: 0, error: errText(error) };
     }
+
+    pluginNews.set(entryId(entry), { at, ...found });
   }
 
   sayPlugins();

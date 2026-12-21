@@ -121,7 +121,7 @@ function appSay(update) {
 const canPull = update =>
   update.behind > 0 &&
   (!update.ahead || update.rewritten) &&
-  (['off', 'busy', 'held'].includes(update.why) || (update.why === 'changes' && update.clash?.length === 0));
+  (['off', 'busy', 'held', 'plugins'].includes(update.why) || (update.why === 'changes' && update.clash?.length === 0));
 
 /** Files by name, three at most (2026-10-15); `count` how many there are in all. */
 const filesSay = (names = [], count = names.length) =>
@@ -218,7 +218,17 @@ function updateSay(update) {
         changes: `${fresh} — <b>Update now</b> takes them and leaves ${filesSay(update.changed, update.dirty)} changed here as ${update.dirty === 1 ? 'it is' : 'they are'}${update.on ? '; by itself it never pulls over a change' : ''}`,
         off: `${fresh} — <b>Update now</b> ${update.rewritten ? 'follows it' : 'takes them'}`,
         busy: `${fresh} — pulled once nothing has been done on the board for ${Math.round(update.quiet / 60_000)} min`,
+        plugins: `${fresh}, not taken by itself`,
       }[update.why] || `<code>${shortSha(update.head)}</code>${update.checkedAt ? '' : ' · not looked yet'}`;
+  }
+
+  // plugins written for an API it no longer has (2026-12-21)
+  if (update.behind > 0 && update.plugins?.length) {
+    say += ` · it turns off ${many(update.plugins.length, 'plugin')} here`;
+
+    more.push(
+      `${update.plugins.map(esc).join(', ')} ask${update.plugins.length === 1 ? 's' : ''} for a plugin API the new board no longer has: <b>Settings › Plugins</b> has their updates — <b>Update now</b> takes the board’s all the same`,
+    );
   }
 
   if (run && update.busy !== 'updating') say += ` · ${run.say}…`;
@@ -355,6 +365,7 @@ function updSeg() {
     diverged: ' · diverged',
     unsigned: ' · not signed',
     busy: ' · once you rest',
+    plugins: ' · turns plugins off',
   }[update.why]; // off, the default: new commits are the news, not the switch (2026-10-13); changes here, unless a click pulls over them (2026-10-15)
 
   if (update.behind > 0 && why != null) {

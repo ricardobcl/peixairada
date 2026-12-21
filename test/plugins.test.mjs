@@ -1,5 +1,5 @@
 // Plugins (2026-11-27): folders the setup file names, loaded at boot (server/plugins.mjs). Checked here: what loads and
-// what is refused and why (an API of another number, a start that throws, a folder others can write to), that the board
+// what is refused and why (an API newer than the board's, a start that throws, a folder others can write to), that the board
 // serves on without them; a plugin's routes under /api/x/<name>/, keyed; its settings from the file's `x.<name>`; its
 // words read off the transcript and carried on the chat's summary; its page parts in the page and their hashes in the
 // page's policy; its events on the stream; that a PUT cannot name a plugin; and
@@ -65,7 +65,7 @@ test('plugins: loaded or refused, their routes, words, page parts and events', {
   );
 
   plugin(join(plugs, 'older'), { name: 'older', api: 99 });
-  plugin(join(plugs, 'loose'), { name: 'loose', api: 8 });
+  plugin(join(plugs, 'loose'), { name: 'loose', api: 3 });
   chmodSync(join(plugs, 'loose'), 0o775); // others may write to it: refused
 
   const claudeDir = tmpDir('peix-plugfix-');
@@ -92,8 +92,8 @@ test('plugins: loaded or refused, their routes, words, page parts and events', {
     assert.deepEqual([by.hello.server, by.hello.page, by.hello.css], [true, true, true]);
     assert.equal(by.broken.ok, false, 'a start that throws: not loaded');
     assert.match(by.broken.error, /no start for me/);
-    assert.equal(by.older.ok, false, 'another API: not loaded');
-    assert.match(by.older.error, /API 99, this board's is 8/);
+    assert.equal(by.older.ok, false, 'a newer API: not loaded');
+    assert.match(by.older.error, /needs a newer board: it asks for the plugin API 99, this one has 8/);
 
     assert.match(
       loaded.find(entry => entry.dir.endsWith('/loose')).error,
@@ -329,7 +329,7 @@ test('plugins: none named, none loaded and nothing in the page', { timeout: 30_0
   const srv = await startTestServer();
 
   try {
-    assert.deepEqual((await srv.api('api/plugins')).body, { api: 8, asking: null, entries: [] });
+    assert.deepEqual((await srv.api('api/plugins')).body, { api: 8, apiMin: 3, asking: null, entries: [] });
     const html = await (await fetch(srv.url, { headers: { 'x-peix-key': srv.key } })).text();
 
     assert.ok(!html.includes('<style data-plugin='));

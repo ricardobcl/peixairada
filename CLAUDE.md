@@ -144,9 +144,9 @@ real one (by device and inode), and `inClaudeDir` refuses a chat folder inside i
   (`ownWhy`). **Settings writes that list only on a yes in the Mac's own dialog** (`askMac`), never a PUT; from GitHub
   only a tip signed where the repo names keys (`signedIn`). **The server imports none of their code**: a server part
   runs in a process of its own (`lib/pluginhost.mjs`, its `ctx`), ended when slow to start or its thread is held. No
-  sandbox. It starts with your login shell's environment minus `BOARD_ENV`, never logged (`loginEnv`). **A change to
-  `ctx` or `peix.ext` moves `PLUGIN_API`.** Nothing of a workplace goes in this repo: a plugin that needs more gets a
-  generic hook. → `plugins.test.mjs`, `plugin-sources.test.mjs`, `plugin-env.test.mjs`
+  sandbox. It starts with your login shell's environment minus `BOARD_ENV`, never logged (`loginEnv`). **A hook
+  added to `ctx` or `peix.ext` moves `PLUGIN_API`; one that breaks an older plugin moves `PLUGIN_API_MIN` too**
+  (`lib/plugin-range.mjs`). Nothing of a workplace goes in this repo: a plugin that needs more gets a generic hook. → `plugins.test.mjs`, `plugin-sources.test.mjs`, `plugin-env.test.mjs`
 * **A `claude -p` reader only reads** (`ownReader`, `readerArgs`: `dontAsk`, writes and every MCP server denied):
   lunch's pictures, a PR's second opinion. → `lunch.test.mjs`, `pr-opinion.test.mjs`
 * **Loops are the board's** (`server/loops/`, `loopsTick`). A run's claude keeps its own hidden chat (`loopArgs`:

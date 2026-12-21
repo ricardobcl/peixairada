@@ -29,8 +29,10 @@ A folder without a `plugin.json` is read as a folder of plugins, one level down:
 
 - `name`: a-z, 0-9 and `-`, 32 at most. It names its routes (`/api/x/<name>/`), its socket (`/x/<name>/`), its settings
   in the setup file (`x.<name>`), its tabs' keys and its places'.
-- `api`: the plugin API it was written for. The board loads only its own, exactly (8 since 2026-12-21); Settings says
-  which a refused one wanted.
+- `api`: the least plugin API it needs, the newest whose hooks it uses. This board is at 8 and loads what asks for 3 to
+  8; Settings says what a refused one asked for. An update whose tip asks for more than the board has is held back, the
+  version you have left running. A newer hook it can do without is asked for by its name (`if (acme.pageIn)`), its `api`
+  left as it is.
 - `server`, `page`, `css`: files inside the folder, each optional. The folder and its files must be yours and no one
   else's to write (`chmod -R go-w`).
 
@@ -237,5 +239,8 @@ app older than the board answers nothing: rejected after 10 s.
 
 ## The API's version
 
-Every hook added, changed or removed moves `PLUGIN_API` (`server/plugins.mjs`) and `EXT_API` (`public/js/plugins.js`),
-and the board loads only its own. A plugin says the one it was written for, and moves with the board.
+`PLUGIN_API` and `PLUGIN_API_MIN` (`lib/plugin-range.mjs`; `EXT_API` in `public/js/plugins.js` is the first again) say
+what a board loads. A hook added or widened moves `PLUGIN_API` alone, and a plugin written before it goes on as it is:
+raise its `api` only when it uses the new one. A hook removed, or changed so that an older plugin breaks, moves
+`PLUGIN_API_MIN` past the last API it breaks; a board's own update says which of your plugins it would turn off, and is
+not taken by itself while it would.

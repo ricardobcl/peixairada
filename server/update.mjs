@@ -20,9 +20,11 @@ import { tmpdir } from 'node:os';
 import { spawn } from 'node:child_process';
 import { pathToFileURL } from 'node:url';
 import { CHANGELOG, notesBetween, verCmp } from '../lib/changelog.mjs';
+import { RANGE_FILE, rangeOf } from '../lib/plugin-range.mjs';
 import { versionFrom } from '../lib/version.mjs';
 import { execFileP, PKG, ROOT, STATE_FILE } from './env.mjs';
 import { canRun, findBin } from './bins.mjs';
+import { leftOutBy } from './plugins.mjs';
 import { pidAlive } from './registry.mjs';
 import { boardConfig, tildePath } from './setup.mjs';
 import { broadcast } from './sse.mjs';
@@ -275,6 +277,7 @@ export async function readCheckout() {
     past: 0,
     release: null,
     notes: [],
+    plugins: [], // the plugins running here that what it brings would turn off (2026-12-21)
   };
 
   // the board's version at that commit (2026-10-21, lib/version.mjs): counted once per HEAD
@@ -360,6 +363,10 @@ export async function readCheckout() {
       co.written,
       await writtenAt(to),
     );
+
+    const range = rangeOf(await gitIn(['show', `${to}:${RANGE_FILE}`]).catch(() => ''));
+
+    if (range) co.plugins = leftOutBy(range);
 
     co.commits = (
       await gitIn(['log', '-n', String(COMMITS_SAID), '--format=%h%x1f%an%x1f%s', `HEAD..${to}`]).catch(() => '')
@@ -606,6 +613,7 @@ function whyNot(asked, apply) {
   if (upd.dirty && (!apply || upd.clash.length)) return 'changes'; // *update now* pulls over them (2026-10-15) — a fast-forward keeps them —, never over one the commits change too
   if (!autoUpdate && !apply) return 'off';
   if (updateHeld?.to === upd.up && !apply) return 'held';
+  if (upd.plugins.length && !apply) return 'plugins'; // a plugin turned off is yours to choose, not the clock's (2026-12-21)
   const rest = quietLeft();
 
   if (!asked && rest > 0) {

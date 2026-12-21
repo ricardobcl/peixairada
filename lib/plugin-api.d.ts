@@ -1,13 +1,14 @@
 // The plugin API, 8 (2026-12-21): what a plugin's two parts are handed — its server part's `ctx` (lib/pluginhost.mjs)
 // and its page part's `window.peix.ext` (public/js/plugins.js) — for a plugin author's editor to complete. A change
-// here is a change there, and moves PLUGIN_API. docs/PLUGINS.md says the rest; examples/plugin uses all of it.
+// here is a change there, and moves PLUGIN_API (lib/plugin-range.mjs). docs/PLUGINS.md says the rest; examples/plugin
+// uses all of it.
 
 /** plugin.json */
 export interface PluginManifest {
   /** a-z, 0-9 and -, 32 at most: its routes, its settings (`x.<name>`), its tabs' keys */
   name: string;
-  /** the plugin API it was written for: the board's, exactly */
-  api: 8;
+  /** the least plugin API it needs: a board loads what asks for 3 up to its own, 8 */
+  api: 3 | 4 | 5 | 6 | 7 | 8;
   version?: string;
   description?: string;
   /** an ES module whose `start(ctx)` runs in a process of its own */

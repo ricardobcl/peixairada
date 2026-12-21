@@ -19,6 +19,7 @@ import { existsSync, readdirSync, readFileSync, realpathSync, rmSync, statSync, 
 import { dirname, join, resolve } from 'node:path';
 import { createInterface } from 'node:readline';
 import { readPage } from '../lib/page.mjs';
+import { apiWhy, PLUGIN_API, PLUGIN_API_MIN } from '../lib/plugin-range.mjs';
 import { execFileP, inClaudeDir, ROOT, STATE_FILE } from './env.mjs';
 import { findBin } from './bins.mjs';
 import { booted as boardBooted, json, jsonBody } from './http.mjs';
@@ -35,7 +36,6 @@ import { spawnTerm } from './terminals/spawn.mjs';
 import { cleanEnv, terms } from './terminals/terms.mjs';
 import { forClaude } from './terminals/typable.mjs';
 
-export const PLUGIN_API = 8; // what a plugin's `api` must say: a change to the context or the page's hooks moves it
 export const PLUGIN_NAME = /^[a-z][a-z0-9-]{0,31}$/;
 export const PLUGINS_MAX = 20; // entries in the setup's list
 const HOST = join(ROOT, 'lib', 'pluginhost.mjs');
@@ -183,12 +183,9 @@ export function readManifest(dir) {
     api: manifest.api ?? null,
   };
 
-  if (manifest.api !== PLUGIN_API) {
-    throw Object.assign(
-      new Error(`written for the plugin API ${manifest.api ?? '(none)'}, this board's is ${PLUGIN_API}`),
-      { manifest: out },
-    );
-  }
+  const unfit = apiWhy(manifest.api);
+
+  if (unfit) throw Object.assign(new Error(unfit), { manifest: out });
 
   return {
     ...out,
@@ -210,6 +207,7 @@ const plainPlugin = (dir, entry) => ({
   errors: 0,
   slips: {},
   unsettled: false, // refused for its clone's commit (settleClones): looked at again at the next sync
+  api: null, // the plugin API it asks for
   server: null,
   page: null,
   css: null,
@@ -1091,6 +1089,7 @@ export const setAsking = value => {
 /** The setup's list and what runs of each: Settings › Plugins, the snapshot's `plugins`. */
 export const pluginState = () => ({
   api: PLUGIN_API,
+  apiMin: PLUGIN_API_MIN,
   asking,
   entries: pluginEntries().map(entry => ({
     id: entryId(entry),
@@ -1124,6 +1123,11 @@ export const pluginState = () => ({
 });
 
 export const sayPlugins = () => broadcast('plugins', pluginState());
+
+/** The plugins running here that a board with this range of APIs would leave out: its updater says so before it is
+ *  taken (server/update.mjs). */
+export const leftOutBy = range =>
+  plugins.filter(plugin => plugin.ok && apiWhy(plugin.api, range)).map(plugin => plugin.name);
 
 /** The setup file was read again: its list followed. */
 export function pluginsHeard() {
