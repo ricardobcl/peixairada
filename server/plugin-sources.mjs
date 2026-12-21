@@ -16,6 +16,7 @@ import { findBin } from './bins.mjs';
 import { privateDir } from './key.mjs';
 import {
   entryId,
+  inTurn,
   PLUGINS_MAX,
   pluginEntries,
   pluginFolders,
@@ -294,15 +295,33 @@ const commitLine = (commit, signed) =>
     : null;
 
 // ---- the list: written once the Mac said yes ------------------------------------------------------------------------
-function saveList(entries) {
+// Every change of the list has its turn (inTurn, server/plugins.mjs) and is made to the entry as it is then, found by
+// its id: the Mac's dialog may be up for minutes, and a switch pressed or the file edited meanwhile makes another object
+// of the same entry (2026-12-21: an update was lost that way, its clone moved and the list still on the commit before).
+const entryById = id => pluginEntries().find(entry => entryId(entry) === id) || null;
+
+/** The list written — or a throw, the list as it was. At once: nothing else is done between its read and its write. */
+function writeList(entries) {
+  const was = setup.plugins;
+
   setup.plugins = entries;
   const failed = saveConfig({ plugins: true });
 
-  if (failed) throw new Error(`the setup file was not written: ${failed}`);
-  return syncPlugins();
+  if (!failed) return;
+  setup.plugins = was;
+  throw new Error(`the setup file was not written: ${failed}`);
 }
 
-const entryById = id => pluginEntries().find(entry => entryId(entry) === id) || null;
+/** The entry `id` changed to what `change` makes of it, as it is now; null where it is no longer in the list. */
+function rewriteEntry(id, change) {
+  const entry = entryById(id);
+
+  if (!entry) return null;
+  const next = change(entry);
+
+  writeList(pluginEntries().map(other => (other === entry ? next : other)));
+  return next;
+}
 
 /** A clone's own folder under plugin-repos/: owner-repo, or owner-repo-2… when that one is taken. */
 function cloneDir(repo) {
@@ -337,60 +356,80 @@ export async function installLook(id) {
   );
 
   if (!yes) return { status: 409, error: 'not installed: the Mac’s dialog said no' };
-  if (installWhy(look)) return { status: 409, error: installWhy(look) };
-  let entry;
 
-  if (look.source.kind === 'folder') entry = { dir: look.source.dir };
-  else {
-    const clone = cloneDir(look.source.repo);
+  const done = await inTurn(() => {
+    if (!looks.has(id)) return { status: 410, error: 'that look is over — look again' };
+    if (installWhy(look)) return { status: 409, error: installWhy(look) };
 
-    renameSync(look.staged, clone);
+    /** @type {import('./plugins.mjs').PluginEntry} */
+    const entry =
+      look.source.kind === 'folder' ? { dir: look.source.dir } : clonedEntry(look, cloneDir(look.source.repo));
+
+    if (entry.clone) renameSync(look.staged, entry.clone);
+
+    try {
+      writeList([...pluginEntries(), entry]);
+    } catch (error) {
+      if (entry.clone) renameSync(entry.clone, look.staged); // the look as it was, to be installed again
+      throw error;
+    }
+
     look.staged = null;
+    lookGone(id);
+    return { status: 200, body: { installed: entryId(entry) } };
+  });
 
-    entry = {
-      dir: look.source.path ? join(clone, look.source.path) : clone,
-      github: look.source.repo,
-      clone,
-      ...(look.source.path ? { path: look.source.path } : {}),
-      ref: look.ref,
-      commit: look.commit.sha,
-    };
-  }
-
-  lookGone(id);
-  await saveList([...pluginEntries(), entry]);
-  return { status: 200, body: { installed: entryId(entry) } };
+  if (done.status === 200) await syncPlugins();
+  return done;
 }
+
+const clonedEntry = (look, clone) => ({
+  dir: look.source.path ? join(clone, look.source.path) : clone,
+  github: look.source.repo,
+  clone,
+  ...(look.source.path ? { path: look.source.path } : {}),
+  ref: look.ref,
+  commit: look.commit.sha,
+});
 
 /** An entry's switch: on or off, watched or not — no dialog: nothing new runs that was not said yes to. */
 export async function setEntry(id, { on, watch }) {
-  const entry = entryById(id);
+  const next = await inTurn(() =>
+    rewriteEntry(id, entry => {
+      const changed = { ...entry };
 
-  if (!entry) return { status: 404, error: 'no such plugin in the list' };
-  const next = { ...entry };
+      if (typeof on === 'boolean') {
+        if (on) delete changed.off;
+        else changed.off = true;
+      }
 
-  if (typeof on === 'boolean') {
-    if (on) delete next.off;
-    else next.off = true;
-  }
+      if (typeof watch === 'boolean' && !entry.github) {
+        if (watch) changed.watch = true;
+        else delete changed.watch;
+      }
 
-  if (typeof watch === 'boolean' && !entry.github) {
-    if (watch) next.watch = true;
-    else delete next.watch;
-  }
+      return changed;
+    }),
+  );
 
-  await saveList(pluginEntries().map(other => (other === entry ? next : other)));
+  if (!next) return { status: 404, error: 'no such plugin in the list' };
+  await syncPlugins();
   return { status: 200, body: { id } };
 }
 
 /** An entry taken off the list, and its clone gone with it: a folder of yours stays where it is. */
 export async function removeEntry(id) {
-  const entry = entryById(id);
+  const gone = await inTurn(() => {
+    const entry = entryById(id);
 
-  if (!entry) return { status: 404, error: 'no such plugin in the list' };
-  await saveList(pluginEntries().filter(other => other !== entry));
+    if (entry) writeList(pluginEntries().filter(other => other !== entry));
+    return entry;
+  });
+
+  if (!gone) return { status: 404, error: 'no such plugin in the list' };
   news.delete(id);
-  if (entry.clone && dirname(entry.clone) === REPOS_DIR) rmSync(entry.clone, { recursive: true, force: true });
+  await syncPlugins(); // its processes ended before their folder goes
+  if (gone.clone && dirname(gone.clone) === REPOS_DIR) rmSync(gone.clone, { recursive: true, force: true });
   return { status: 200, body: { removed: id } };
 }
 
@@ -452,14 +491,22 @@ export async function checkPlugins() {
   sayPlugins();
 }
 
-/** The clone at another commit, once the Mac's dialog said yes: never over a change made in it. */
+/** A refusal, thrown: the route's 409. */
+const refused = why => Object.assign(new Error(why), { code: 409 });
+
+const dirtyWhy = async entry =>
+  (await git(['status', '--porcelain', '--untracked-files=no'], { cwd: entry.clone }))
+    ? `its clone has changes of its own (${tildePath(entry.clone)}): nothing moved`
+    : null;
+
+/** The clone at another commit, once the Mac's dialog said yes: never over a change made in it, and the clone and the
+ *  list together or neither — the entry must be where it was when the Mac was asked, and a list that cannot be written
+ *  puts the clone back. */
 async function moveTo(entry, to, ask, ok) {
-  const dirty = await git(['status', '--porcelain', '--untracked-files=no'], { cwd: entry.clone });
+  const id = entryId(entry);
+  const dirty = await dirtyWhy(entry);
 
-  if (dirty) {
-    return { status: 409, error: `its clone has changes of its own (${tildePath(entry.clone)}): nothing moved` };
-  }
-
+  if (dirty) return { status: 409, error: dirty };
   const commit = await commitOf(entry.clone, to);
   const signed = await signedOf(entry.clone, to, entry.commit);
 
@@ -478,12 +525,35 @@ async function moveTo(entry, to, ask, ok) {
   );
 
   if (!yes) return { status: 409, error: 'not moved: the Mac’s dialog said no' };
-  await git(['checkout', '--quiet', '--detach', to], { cwd: entry.clone });
-  const next = { ...entry, commit: commit.sha, prev: entry.commit };
 
-  news.delete(entryId(entry));
-  await saveList(pluginEntries().map(other => (other === entry ? next : other)));
-  return { status: 200, body: { id: entryId(entry), commit: commit.sha } };
+  const moved = await inTurn(async () => {
+    const sameStill = () => {
+      const now = entryById(id);
+
+      if (now?.commit === entry.commit && now.clone === entry.clone) return;
+      throw refused(`${entry.github} changed in the list while the Mac asked: nothing moved — look for updates again`);
+    };
+
+    sameStill();
+    const since = await dirtyWhy(entry);
+
+    if (since) throw refused(since);
+    await git(['checkout', '--quiet', '--detach', to], { cwd: entry.clone });
+
+    try {
+      sameStill(); // the file may have been edited during the checkout
+      rewriteEntry(id, now => ({ ...now, commit: commit.sha, prev: entry.commit }));
+    } catch (error) {
+      await git(['checkout', '--quiet', '--detach', entry.commit], { cwd: entry.clone });
+      throw error;
+    }
+
+    return { status: 200, body: { id, commit: commit.sha } };
+  });
+
+  news.delete(id);
+  await syncPlugins();
+  return moved;
 }
 
 /** What the last look found past an entry's commit, taken. */

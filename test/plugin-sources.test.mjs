@@ -5,11 +5,11 @@
 // cannot write, followed when the file is edited by hand; and an entry removed with its clone.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { execFileSync } from 'node:child_process';
-import { existsSync, mkdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
-import { dirname, join } from 'node:path';
+import { existsSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { alive, startTestServer, tmpDir, waitFor } from '../lib/testserver.mjs';
 import { parseSource } from '../server/plugin-sources.mjs';
+import { repoOf, SERVER } from './plugin-repo.mjs';
 
 test('plugins: a source as typed', () => {
   assert.deepEqual(parseSource('acme/tools'), { kind: 'github', repo: 'acme/tools', path: null, ref: null });
@@ -40,70 +40,6 @@ test('plugins: a source as typed', () => {
   assert.ok(parseSource('acme/../etc').error);
   assert.ok(parseSource('acme/tools@--upload-pack=x').error);
 });
-
-const SERVER = word =>
-  `export const start = ctx => ctx.route(() => ({ body: { word: ${JSON.stringify(word)}, pid: process.pid } }));\n`;
-
-/** A throwaway repo of plugins: its bare origin under `github/<owner>/<repo>.git`, and a clone that commits and pushes. */
-function repoOf(github, name, files) {
-  const dev = tmpDir('peix-plugdev-');
-  const key = join(dev, '.key');
-  const origin = join(github, `${name}.git`);
-
-  const git = (signed, ...args) =>
-    execFileSync(
-      'git',
-      [
-        ...(signed
-          ? ['-c', 'gpg.format=ssh', '-c', `user.signingkey=${key}`, '-c', 'commit.gpgsign=true']
-          : ['-c', 'commit.gpgsign=false']),
-        '-c',
-        'core.hooksPath=/dev/null',
-        '-C',
-        dev,
-        ...args,
-      ],
-      {
-        encoding: 'utf8',
-        env: {
-          ...process.env,
-          GIT_AUTHOR_NAME: 't',
-          GIT_AUTHOR_EMAIL: 't@example.com',
-          GIT_COMMITTER_NAME: 't',
-          GIT_COMMITTER_EMAIL: 't@example.com',
-        },
-      },
-    ).trim();
-
-  const put = more => {
-    for (const [file, body] of Object.entries(more)) {
-      mkdirSync(dirname(join(dev, file)), { recursive: true });
-      writeFileSync(join(dev, file), body);
-    }
-  };
-
-  execFileSync('ssh-keygen', ['-q', '-t', 'ed25519', '-N', '', '-C', 't', '-f', key]);
-  writeFileSync(join(dev, '.gitignore'), '.key*\n');
-  git(false, 'init', '-q', '-b', 'main');
-  put(files);
-  git(false, 'add', '-A');
-  git(false, 'commit', '-q', '-m', 'first');
-  mkdirSync(dirname(origin), { recursive: true });
-  execFileSync('git', ['clone', '-q', '--bare', dev, origin]);
-  git(false, 'remote', 'add', 'origin', origin);
-
-  return {
-    signers: () =>
-      `t@example.com namespaces="git" ${readFileSync(`${key}.pub`, 'utf8').trim().split(' ').slice(0, 2).join(' ')}\n`,
-    push: (more, subject, { signed = false } = {}) => {
-      put(more);
-      git(false, 'add', '-A');
-      git(signed, 'commit', '-q', '-m', subject);
-      git(false, 'push', '-q', 'origin', 'main');
-      return git(false, 'rev-parse', 'HEAD');
-    },
-  };
-}
 
 test('plugins: installed from GitHub or a folder, live, on the Mac’s word alone', { timeout: 120_000 }, async () => {
   const github = realpathSync(tmpDir('peix-github-'));

@@ -15,11 +15,11 @@
 // Plugins), said there and in the log, and the board goes on without it.
 import { fork } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { readdirSync, readFileSync, realpathSync, rmSync, statSync, watch } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, realpathSync, rmSync, statSync, watch } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { createInterface } from 'node:readline';
 import { readPage } from '../lib/page.mjs';
-import { inClaudeDir, ROOT, STATE_FILE } from './env.mjs';
+import { execFileP, inClaudeDir, ROOT, STATE_FILE } from './env.mjs';
 import { findBin } from './bins.mjs';
 import { booted as boardBooted, json, jsonBody } from './http.mjs';
 import { summary } from './sessions.mjs';
@@ -32,7 +32,7 @@ import { mutedChats, notificationsOn, sessions, snoozed } from './state.mjs';
 import { launchersFor, launcherWhy } from './terminals/launchers.mjs';
 import { typeTerm } from './terminals/socket.mjs';
 import { spawnTerm } from './terminals/spawn.mjs';
-import { terms } from './terminals/terms.mjs';
+import { cleanEnv, terms } from './terminals/terms.mjs';
 import { forClaude } from './terminals/typable.mjs';
 
 export const PLUGIN_API = 8; // what a plugin's `api` must say: a change to the context or the page's hooks moves it
@@ -60,6 +60,9 @@ const GH_REPO = /^[\w.-]{1,100}\/[\w.-]{1,100}$/;
 const SUB_PATH = /^(?!.*(?:^|\/)\.\.?(?:\/|$))[\w.@ -]{1,100}(?:\/[\w.@ -]{1,100}){0,7}$/;
 const GIT_REF = /^(?!-)(?!.*\.\.)[\w./-]{1,100}$/;
 const SHA = /^[0-9a-f]{40}$/;
+
+/** @typedef {{dir: string, off?: boolean, watch?: boolean, github?: string, clone?: string, path?: string, ref?: string,
+ *    commit?: string, prev?: string}} PluginEntry */
 
 /** An entry of the setup's `plugins`, as read: a folder (a path, `~/…` too, or {dir}), on unless `off`, watched with
  *  `watch`; one from GitHub says where — `github` (owner/repo), `path` in it, `ref` —, its clone, the commit it is at
@@ -90,7 +93,8 @@ export const savedEntry = entry =>
     ? tildePath(entry.dir)
     : { ...entry, dir: tildePath(entry.dir), ...(entry.clone ? { clone: tildePath(entry.clone) } : {}) };
 
-/** The setup's list. */
+/** The setup's list.
+ *  @returns {PluginEntry[]} */
 export const pluginEntries = () => (Array.isArray(setup.plugins) ? setup.plugins : []);
 
 /** An entry's id, as Settings › Plugins names it: its source. */
@@ -205,6 +209,7 @@ const plainPlugin = (dir, entry) => ({
   error: null,
   errors: 0,
   slips: {},
+  unsettled: false, // refused for its clone's commit (settleClones): looked at again at the next sync
   server: null,
   page: null,
   css: null,
@@ -231,7 +236,10 @@ function wanted() {
 
   for (const entry of pluginEntries()) {
     if (entry.off) continue;
-    for (const folder of pluginFolders(entry.dir)) out.push({ ...folder, entry });
+    const why = unsettled.get(entry.clone);
+
+    if (why) out.push({ dir: entry.dir, error: why, unsettled: true, entry });
+    else for (const folder of pluginFolders(entry.dir)) out.push({ ...folder, entry });
   }
 
   return out;
@@ -307,7 +315,25 @@ function endHost(child, signal) {
   }
 }
 
-let syncing = Promise.resolve();
+// One thing at a time over the plugins (2026-12-21): a sync, a plugin started again, a clone moved with its entry
+// (server/plugin-sources.mjs) — so no sync ever sees a clone at a commit its entry does not name yet.
+let turns = Promise.resolve();
+
+/** `work` once what was asked before it is done; what it throws is its caller's, and the next one's turn comes.
+ *  @template T
+ *  @param {() => T | Promise<T>} work
+ *  @returns {Promise<T>} */
+export function inTurn(work) {
+  const turn = turns.then(work);
+
+  turns = turn.then(
+    () => {},
+    () => {},
+  );
+
+  return turn;
+}
+
 // Your login shell's environment is read again for the next server part to start once the setup changed, or once one
 // is started again by hand (shell-env.mjs) — not for each file a watched folder saves.
 let envStale = true;
@@ -319,18 +345,67 @@ function hostEnv() {
   return env;
 }
 
+// ---- a clone at the commit its entry names --------------------------------------------------------------------------
+// The setup's list is what you said yes to; what runs is the clone's files. A board ended between a clone's move and the
+// list's write, or a checkout made in the clone by hand, leaves the two apart: put back at a sync, before anything of it
+// is read. One that cannot be — a file changed in it — is not run under a commit it is not at.
+const unsettled = new Map(); // a clone → why it is not at its entry's commit
+
+/** A detached HEAD read off the disk, no git run: what a clone of ours has. Null for a branch checked out in it. */
+function headOf(clone) {
+  try {
+    const head = readFileSync(join(clone, '.git', 'HEAD'), 'utf8').trim();
+
+    return SHA.test(head) ? head : null;
+  } catch {
+    return null; // no clone there: its folder's own error says so
+  }
+}
+
+async function settleClones() {
+  unsettled.clear();
+
+  for (const entry of pluginEntries()) {
+    if (entry.off || !entry.clone || !entry.commit || !existsSync(join(entry.clone, '.git'))) continue;
+    if (headOf(entry.clone) === entry.commit) continue;
+    const bin = findBin('git', 'a plugin’s clone cannot be put at its commit');
+
+    if (!bin) continue; // nothing here can move it, nor say where it is
+    const git = args => execFileP(bin, ['-C', entry.clone, ...args], { timeout: 60_000, env: cleanEnv() });
+
+    try {
+      const { stdout } = await git(['status', '--porcelain', '--untracked-files=no']);
+
+      if (stdout.trim()) throw new Error('files are changed in it');
+      await git(['checkout', '--quiet', '--detach', entry.commit]);
+
+      console.log(
+        `[peixairada] plugins: ${tildePath(entry.clone)} put back at ${entry.commit.slice(0, 7)}, its entry's`,
+      );
+    } catch (error) {
+      const why = String(error?.stderr || error?.message || error)
+        .trim()
+        .split('\n')
+        .pop();
+
+      unsettled.set(entry.clone, `its clone is not at ${entry.commit.slice(0, 7)}, the commit you installed: ${why}`);
+    }
+  }
+}
+
 /** The plugins running as the setup's list says: those gone, off or at another commit ended, the new started — side by
  *  side, so the boot waits for all of them PLUGIN_SHELL_MS (your login shell read, shell-env.mjs) and START_MS at the
  *  most. One that failed stays as it is until its entry changes or it is started again by hand (restartPlugin). One
- *  sync at a time. */
+ *  sync at a time (inTurn), each clone put at its entry's commit first (settleClones). */
 export function syncPlugins() {
-  syncing = syncing.then(async () => {
+  return inTurn(async () => {
     envStale = true;
+    await settleClones();
     const want = wanted();
     const keys = new Set(want.map(folder => keyOf(folder.dir, folder.entry.commit)));
 
     for (const plugin of [...plugins]) {
-      if (keys.has(keyOf(plugin.dir, plugin.at))) continue;
+      if (keys.has(keyOf(plugin.dir, plugin.at)) && !plugin.unsettled) continue;
       stopPlugin(plugin);
       plugins.splice(plugins.indexOf(plugin), 1);
     }
@@ -339,7 +414,7 @@ export function syncPlugins() {
 
     for (const folder of want) {
       if (plugins.some(plugin => keyOf(plugin.dir, plugin.at) === keyOf(folder.dir, folder.entry.commit))) continue;
-      const plugin = plainPlugin(folder.dir, folder.entry);
+      const plugin = { ...plainPlugin(folder.dir, folder.entry), unsettled: !!folder.unsettled };
 
       plugins.push(plugin);
       if (folder.error) refuse(plugin, new Error(folder.error));
@@ -355,8 +430,6 @@ export function syncPlugins() {
     if (plugins.some(plugin => plugin.child)) beatSoon();
     broadcast('plugins', pluginState());
   });
-
-  return syncing;
 }
 
 /** At boot, once: before the transcripts are read, so their text hooks see every line. */
@@ -368,7 +441,9 @@ export async function loadPlugins() {
 /** A plugin started again: what it read of the chats handed to it again (replayWords); by hand (`afresh`), with your
  *  login shell read again. */
 export function restartPlugin(dir, afresh = false) {
-  syncing = syncing.then(async () => {
+  if (plugins.some(plugin => plugin.dir === dir && plugin.unsettled)) return syncPlugins(); // its clone looked at again
+
+  return inTurn(async () => {
     const plugin = plugins.find(candidate => candidate.dir === dir);
 
     if (!plugin) return;
@@ -379,8 +454,6 @@ export function restartPlugin(dir, afresh = false) {
     if (plugin.child) beatSoon();
     broadcast('plugins', pluginState());
   });
-
-  return syncing;
 }
 
 const entryOf = plugin => pluginEntries().find(entry => entryId(entry) === plugin.entry) || { dir: plugin.dir };
