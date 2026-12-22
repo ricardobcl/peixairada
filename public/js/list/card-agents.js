@@ -133,7 +133,12 @@ function agPlan(session, pointer) {
   return {
     rows: crowd ? [] : list,
     crowd: line && !tight ? about : null,
-    chip: tight ? agStand(about).said : '',
+    // a workflow's agents have no row: the count alone, the way to the tab
+    chip: tight
+      ? agStand(about).said
+      : !rows.length && session.agents
+        ? `${session.agents} agent${session.agents === 1 ? '' : 's'}`
+        : '',
     done: crowd ? 0 : done,
     sum: crowd && (!line || tight) ? null : sum,
     folded,

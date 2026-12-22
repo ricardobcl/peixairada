@@ -125,8 +125,11 @@ export async function main() {
     tokensTouched(rel); // a chat's or its agent's replies, for their token counts (2026-11-29)
     const parts = String(rel).split('/');
 
-    if (parts.length === 4 && parts[2] === 'subagents' && parts[3].endsWith('.jsonl')) {
-      // <slug>/<id>/subagents/agent-*.jsonl
+    if (
+      (parts[2] === 'subagents' && parts.at(-1).endsWith('.jsonl')) ||
+      (parts.length === 4 && parts[2] === 'workflows' && parts[3].endsWith('.json'))
+    ) {
+      // <slug>/<id>/subagents/agent-*.jsonl, …/subagents/workflows/<run>/*.jsonl; <slug>/<id>/workflows/<run>.json, a run's end
       const session = sessions.get(parts[1]);
 
       if (!session) return;

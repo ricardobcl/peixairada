@@ -111,6 +111,10 @@ setup file, and how the pictures are made.
   runs outside the board. *Make it a chat*, on one that has ended, starts a new chat in the same folder whose first
   message is what the agent was asked and what it reported. *Reports* has what each found, one after another. In a
   narrow pane the list and the agent take turns.
+- 🧬 **Workflow runs, by phase** — a run of Claude Code's scripted workflows is a group on the Sub-agents tab: its agents
+  under the phase each was in, how many of each are done, the phases it has not reached. One that is over is a line that
+  opens. Its agents count on the chat's card while they are out, and the chat is clauding till they end. Its script holds
+  them, so there is nothing to ask of one at work.
 - 🪢 **Chats under a chat** — a chat its Claude started (`claude --bg`), one you made from an agent of it, a branch: each a
   row under its card with its state and its PR, and a card of its own on the list. The Sub-agents tab lists the first
   two over the agents. A chat Claude started does not notify you when it replies — the chat that started it hears it —

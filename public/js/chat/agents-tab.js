@@ -1,6 +1,6 @@
 // ---- a chat's Sub-agents tab: every agent it has run ---------------------------------------------------------------------
 // One tab a chat (`agents`; ⇧⌘A, a row, a count). The list: its team by name, then its rounds, the newest first, the older
-// ones a line each; beside it the agent picked (agent-tab.js), or one at a time where the pane is narrow. Or its reports,
+// ones a line each, a workflow's run among them by its phases; beside it the agent picked (agent-tab.js), or one at a time where the pane is narrow. Or its reports,
 // one after another. Read from GET …/agents while the tab shows: past the summary's 40, each agent's PR, files and tokens too.
 // One element, moved into its half, as the timeline's is.
 const agentsOpen = new Set(); // chats with the tab, kept across a reload as the other tabs are (keepTabs)
@@ -33,8 +33,13 @@ const agOut = row => row.st === 'run' || row.st === 'wait';
 
 /** Whether the chat has run any, now or before, or has chats of its own to show there. */
 const hasAgents = session =>
-  !!(session.agentRows?.length || session.agentAll?.length || session.agents || agentsOpen.has(session.id)) ||
-  agKids(session).length > 0;
+  !!(
+    session.agentRows?.length ||
+    session.agentAll?.length ||
+    session.agents ||
+    session.runs ||
+    agentsOpen.has(session.id)
+  ) || agKids(session).length > 0;
 
 /** The tab, on `row` when one is named: a row, a count, the key and the menus all come here. */
 function agOpen(session, row = null) {
@@ -77,22 +82,26 @@ const agsRank = row => AGS_RANK.indexOf(agSt(row));
 const agsClock = ts => `${dayOf(ts) === 'Today' ? '' : `${dayOf(ts)} `}${hhmm(ts)}`;
 
 /** When a round was out and how it ended, in words. */
-function agsWhen(rows) {
+function agsWhen(rows, run = null) {
   const count = st => rows.filter(row => row.st === st).length;
-  const from = rows.map(row => row.at).sort()[0];
+  const from = run?.at || rows.map(row => row.at).sort()[0];
   const done = count('done');
 
-  if (rows.some(agOut)) return `since ${agsClock(from)}${done ? ` · ${done} done` : ''}`;
+  if (run ? run.st === 'run' : rows.some(agOut)) return `since ${agsClock(from)}${done ? ` · ${done} done` : ''}`;
 
-  const to = rows
-    .map(row => row.end)
-    .sort()
-    .at(-1);
+  const to =
+    run?.end ||
+    rows
+      .map(row => row.end)
+      .sort()
+      .at(-1);
 
   const bad = [
     [count('fail'), 'failed'],
     [count('stop'), 'stopped'],
   ].filter(([number]) => number);
+
+  if (run && run.st !== 'done' && !bad.length) bad.push([1, AG_SAID[run.st]]); // the script's own end, no agent's
 
   const said = bad.length
     ? [...(done ? [[done, 'done']] : []), ...bad].map(([number, word]) => `${number} ${word}`).join(', ')
@@ -103,7 +112,46 @@ function agsWhen(rows) {
   return `${agsClock(from)}${hhmm(from) === hhmm(to) ? '' : `–${hhmm(to)}`} · ${said}`;
 }
 
-/** The list's groups, top first: { k, name, when, rows, fresh }. A round's rows quiet first, each with the agents it
+/** A workflow's run as a group: its agents under the phase each was in, a phase it has not reached said so. */
+function agsRun(run, data, fresh) {
+  const rows = data.agents
+    .filter(row => row.run === run.id)
+    .sort((left, right) => agsRank(left) - agsRank(right)) // by start already
+    .map(row => ({ row, in: 0 }));
+
+  const of = title => rows.filter(({ row }) => (row.phase || null) === title);
+  const done = title => of(title).filter(({ row }) => row.st === 'done').length;
+
+  const lines = [
+    ...of(null),
+    ...run.phases.flatMap(title => [
+      {
+        phase: title,
+        said: of(title).length
+          ? `${done(title)} of ${of(title).length} done`
+          : run.st === 'run'
+            ? 'not yet'
+            : 'not reached',
+      },
+      ...of(title),
+    ]),
+  ];
+
+  return {
+    k: run.id,
+    name: run.name,
+    when: `workflow · ${agsWhen(
+      rows.map(({ row }) => row),
+      run,
+    )}`,
+    said: run.said,
+    rows,
+    lines,
+    fresh: fresh || run.st === 'run',
+  };
+}
+
+/** The list's groups, top first: { k, name, when, rows, fresh }; a run's `lines` are its rows and its phases' heads. A round's rows quiet first, each with the agents it
  *  started under it (`in`, how deep); older agents sent one after another share a group. */
 function agsGroups(data) {
   const by = new Map(data.agents.map(row => [row.id, row]));
@@ -150,7 +198,19 @@ function agsGroups(data) {
     singles = [];
   };
 
-  data.rounds.forEach((ids, index) => {
+  const rounds = data.rounds.map(ids => ({ ids, run: null, at: by.get(ids[0])?.at }));
+
+  const turns = [...rounds, ...(data.runs || []).map(run => ({ ids: [], run, at: run.at }))].sort((left, right) =>
+    String(right.at).localeCompare(String(left.at)),
+  );
+
+  turns.forEach(({ ids, run }, index) => {
+    if (run) {
+      flush();
+      groups.push(agsRun(run, data, !index));
+      return;
+    }
+
     const rows = lay(ids.map(id => by.get(id)).filter(Boolean), byStart);
     const all = rows.map(({ row }) => row); // those they started too: as many as the card's line says
     const out = all.some(agOut);
@@ -225,7 +285,7 @@ function agsKidHtml([link, chat]) {
 const agsHeadHtml = (group, open) =>
   group.fresh
     ? `<div class="agsg"><b>${esc(group.name)}</b><span>${esc(group.when)}</span></div>`
-    : `<button type="button" class="agsg" data-round="${esc(group.k)}" aria-expanded="${open}">${AG_CARET}<b>${esc(group.name)}</b><span>${esc(group.when)}</span>${open ? '' : `<small>${esc(group.rows[0].row.asked || group.rows[0].row.name || 'An agent')}${group.rows.length > 1 ? `, +${group.rows.length - 1} more` : ''}</small>`}</button>`;
+    : `<button type="button" class="agsg" data-round="${esc(group.k)}" aria-expanded="${open}">${AG_CARET}<b>${esc(group.name)}</b><span>${esc(group.when)}</span>${open ? '' : `<small>${esc(group.said || group.rows[0]?.row.asked || group.rows[0]?.row.name || 'An agent')}${!group.said && group.rows.length > 1 ? `, +${group.rows.length - 1} more` : ''}</small>`}</button>`;
 
 /** The agent on show: the one picked, else the one the list would have you look at first, held while the tab shows. */
 function agsPick(session, groups) {
@@ -405,7 +465,14 @@ function agsDraw(session) {
       return [
         { k: `_${group.k}`, html: agsHeadHtml(group, open) },
         ...(open
-          ? group.rows.map(({ row, in: depth }) => ({ k: row.id, html: agsRowHtml(row, depth, session, pick) }))
+          ? (group.lines || group.rows).map(({ row, in: depth, phase, said }) =>
+              phase
+                ? {
+                    k: `_${group.k}:${phase}`,
+                    html: `<div class="agsp"><b>${esc(phase)}</b><span>${esc(said)}</span></div>`,
+                  }
+                : { k: row.id, html: agsRowHtml(row, depth, session, pick) },
+            )
           : []),
       ];
     }),
@@ -447,8 +514,16 @@ async function agsRead() {
   }
 
   agsDraw(state.sessions.get(sid) || session);
+
   if (ags.data?.reading) ags.timer = setTimeout(agsRead, AGS_READ_MS);
-  else if (ags.why || document.hidden || ags.data?.agents.some(agOut)) ags.timer = setTimeout(agsRead, AGS_POLL_MS);
+  else if (
+    ags.why ||
+    document.hidden ||
+    ags.data?.agents.some(agOut) ||
+    ags.data?.runs?.some(run => run.st === 'run')
+  ) {
+    ags.timer = setTimeout(agsRead, AGS_POLL_MS);
+  }
 }
 
 /** Read again from the start: another chat, the other view. */
@@ -486,7 +561,13 @@ function placeAgents(session, place) {
   }
 
   const was = el.hidden;
-  const sig = JSON.stringify([session.alive, (session.agentRows || []).map(row => [row.id, row.st, row.end])]);
+
+  const sig = JSON.stringify([
+    session.alive,
+    session.agents,
+    session.runs,
+    (session.agentRows || []).map(row => [row.id, row.st, row.end]),
+  ]);
 
   el.hidden = false;
 

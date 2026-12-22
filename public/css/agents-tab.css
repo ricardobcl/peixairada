@@ -147,6 +147,19 @@
   font-size: var(--fs-xs);
 }
 
+/* a workflow's phase, over its agents */
+#agv .agsp {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 6px 8px 2px;
+  font-size: var(--fs-xs);
+  color: var(--muted);
+}
+#agv .agsp b {
+  font-weight: 500;
+}
+
 /* an agent: its state, what it was asked over its last words, its PR and its time */
 #agv .agsw {
   display: grid;

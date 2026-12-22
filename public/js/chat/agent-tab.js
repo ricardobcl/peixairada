@@ -48,13 +48,15 @@ const agWho = row => row.name || row.asked || row.id;
 const agAsks = row =>
   row.end && row.st !== 'idle'
     ? [
-        { act: 'ask', t: 'Ask it more…', say: `Ask the agent “${agWho(row)}”: ` },
+        ...(row.run ? [] : [{ act: 'ask', t: 'Ask it more…', say: `Ask the agent “${agWho(row)}”: ` }]),
         { act: 'chat', t: 'Make it a chat', make: true },
       ]
-    : [
-        { act: 'tell', t: 'Tell it…', say: `Tell the agent “${agWho(row)}”: ` },
-        { act: 'stop', t: 'Stop', say: `Stop the agent “${agWho(row)}”.` },
-      ];
+    : row.run
+      ? [] // its script's: Claude has no word with it
+      : [
+          { act: 'tell', t: 'Tell it…', say: `Tell the agent “${agWho(row)}”: ` },
+          { act: 'stop', t: 'Stop', say: `Stop the agent “${agWho(row)}”.` },
+        ];
 
 /** An ask typed into the chat's Claude, there for you to finish and send. */
 async function agSay(session, words, at) {
@@ -150,7 +152,7 @@ function agvHead(session) {
   const files = agvFilesHtml(session, info?.files || []);
 
   const html = `<button type="button" class="agsback">‹ All of them</button><div class="agvt" data-st="${st}"><i class="agd" aria-hidden="true"></i><b>${esc(row ? [row.name, row.asked].filter(Boolean).join(' · ') || 'An agent' : 'An agent')}</b></div><div class="say">${[said, ...more].join(' · ')}</div>${
-    row
+    row && agAsks(row).length
       ? `<div class="agvacts">${agAsks(row)
           .map(
             ({ act, t: word, make }) =>
@@ -223,7 +225,13 @@ function agvAdd(entries, session) {
     if (entry.role === 'user') {
       const who = fragment.querySelector('.who span');
 
-      if (who) who.textContent = agvRow(session)?.parent ? 'The agent that started it asked' : 'The chat asked';
+      if (who) {
+        who.textContent = agvRow(session)?.parent
+          ? 'The agent that started it asked'
+          : agvRow(session)?.run
+            ? 'Its workflow asked'
+            : 'The chat asked';
+      }
     } // not your words: Claude's, to its agent
     else if (entry.report || entry.told) {
       fragment.querySelector('.who span').textContent = entry.report ? 'Its report' : 'It told the chat';

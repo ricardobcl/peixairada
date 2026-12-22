@@ -113,6 +113,7 @@ export function indexFile(file, { full = false, tail = TAIL_BYTES } = {}) {
       'startedAt',
       'openedAt',
       'agentsRunning',
+      'agentRuns',
       'agentRows',
       'agentAll',
       'agentSig',

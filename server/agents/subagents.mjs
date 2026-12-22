@@ -2,6 +2,7 @@
 import { closeSync, openSync, readdirSync, readSync, statSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { agentEnded, noteAgents } from './rows.mjs';
+import { runDirs, runsAtWork } from './runs.mjs';
 import { schedulePush } from '../sse.mjs';
 import { indexing, sessions } from '../state.mjs';
 import { endsTurn } from '../transcript/fold.mjs';
@@ -193,7 +194,16 @@ export function agentWork(session) {
 export function scanAgents(session) {
   const { dir, since, work } = agentWork(session);
   const now = Date.now();
-  const running = [...work].filter(([fileName, out]) => out && lately(join(dir, fileName), now)).length;
+  const runs = runDirs(session);
+
+  const running =
+    [...work].filter(([fileName, out]) => out && lately(join(dir, fileName), now)).length +
+    (session.alive ? runsAtWork(session, runs, since, now) : 0);
+
+  if (runs.length !== (session.agentRuns || 0)) {
+    session.agentRuns = runs.length;
+    schedulePush(session);
+  }
 
   if (running !== (session.agentsRunning || 0)) {
     session.agentsRunning = running;

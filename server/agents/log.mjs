@@ -5,6 +5,7 @@ import { closeSync, existsSync, fstatSync, openSync } from 'node:fs';
 import { join } from 'node:path';
 import { StringDecoder } from 'node:string_decoder';
 import { agentPrompt } from './rows.mjs';
+import { runDirs } from './runs.mjs';
 import { agentsDir } from './subagents.mjs';
 import { pstr } from '../peers.mjs';
 import { PR_ONE } from '../prs/mentions.mjs';
@@ -224,9 +225,10 @@ function agentFile(session, id) {
   const dir = agentsDir(session);
 
   if (!dir || !/^[\w-]+$/.test(id)) return null;
-  const file = join(dir, `agent-${id}.jsonl`);
 
-  return existsSync(file) ? file : null;
+  return (
+    [dir, ...runDirs(session).map(run => run.dir)].map(at => join(at, `agent-${id}.jsonl`)).find(existsSync) || null
+  );
 }
 
 export function agentLog(session, id) {

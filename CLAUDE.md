@@ -36,10 +36,10 @@ scripts/launchd.sh restart [--after N]  # after a server change; drawers survive
 scripts/worktree.sh new <name> | list | done <name>... | prune
 mac/build.sh install  # the app into /Applications, after Swift changes
 npm start  # http://127.0.0.1:7331, by hand
-npm test  # node:test over test/, drawers end to end too (≈80 s)
+npm test  # node:test over test/, drawers too (≈80 s)
 npm run check  # static: lint, types, the page, test rules, swiftc, doc budgets
 npm run verify -- "<js>"  # one expression on the live board in headless Chrome
-npm run webkit -- "<body>"  # the same in WebKit; --shot is the compositor's frame
+npm run webkit -- "<body>"  # in WebKit; --shot, the compositor's frame
 npm run shell  # the real shell, checked by its window's pixels (≈20 s)
 npm run perf  # the board's cost in WebKit, and the animation rules (≈40 s)
 npm run scenario -- scripts/scenarios/<name>.mjs  # a multi-step browser check on its own server
@@ -81,7 +81,7 @@ npm run scenarios  # all (minutes); `-- drawer` narrows; `--shard i/n`; `-j N`
 | Where it runs | `entrypoint` (`inVsCode()`). With several processes on one chat, the drawer's is `live`, the rest `rivals`. A background session (`kind: bg`, `jobOf`) attaches by `claude attach <job>`, ends by `claude stop` |
 | Reply finished | `stop_reason` in `TURN_ENDS`, or the registry's `idle` after your last word (`statusOf`), never while a sub-agent works (`AGENT_STALE_MS`) |
 | Waiting on you | **The registry's `status: "waiting"`** (`waitingOn()`), not `dialog open` (`NOT_ASKING`); the transcript's `s.ask` is only a fallback. The flip raises `needs-input` |
-| Sub-agents | `.meta.json` and the agent transcript's first and last lines → `s.agentRows` (`noteAgents`); all of them, by round, `agentList`. → `agent-rows.test.mjs`, `agents-list.test.mjs` |
+| Sub-agents | `.meta.json` and the agent transcript's first and last lines → `s.agentRows` (`noteAgents`); all of them, by round, `agentList`; a workflow's by its journal (`runsOf`). → `agent-rows.test.mjs`, `agents-list.test.mjs` |
 | Background tasks | `Monitor`, `run_in_background`, `<task-notification>` → `s.tasks` (`pruneTasks`); a completion delivered mid-turn is found by `sweepTasks`' `lsof`. → `long-tasks.test.mjs` |
 | Chat copies | Files sharing a first user line uuid: the oldest is the chat, the others `branch` links (`tieCopies`). → `chat-copies.test.mjs` |
 | Child chats | A `derived-from` line, `via: launch` (`noteLaunched`) → a `launch` link; its replies go out `quiet` (`startedByClaude`). → `child-chats.test.mjs` |

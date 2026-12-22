@@ -1,10 +1,11 @@
 // Every agent of a chat, for its Sub-agents tab: the team apart, the rest by rounds, one another started under it, each
-// with the PR it opened and the files it wrote; past the 40 the summary carries; through a throwaway server.
+// with the PR it opened and the files it wrote; past the 40 the summary carries; a workflow's by run and phase; through a
+// throwaway server.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { startTestServer, tmpDir, waitFor } from '../lib/testserver.mjs';
-import { agentFiles, makeFixture, teamFiles } from '../scripts/fixture.mjs';
+import { agentFiles, makeFixture, runFiles, teamFiles } from '../scripts/fixture.mjs';
 
 const MIN = 60_000;
 
@@ -165,3 +166,100 @@ test('a team is of no round; what a teammate told the chat', { timeout: 30_000 }
     claude.kill();
   }
 });
+
+test(
+  'a workflow’s agents: by run and phase, their ends the journal’s, the chat clauding while one is out',
+  { timeout: 30_000 },
+  async () => {
+    const { claude, dir, chat } = setup([
+      { id: 'plain', asked: 'A look', ago: 50 * MIN, quiet: 49 * MIN, said: 'Ok.' },
+    ]);
+
+    const over = {
+      dir,
+      lead: chat,
+      id: 'wf_over-1',
+      name: 'review-changes',
+      said: 'Review then verify',
+      phases: ['Review', 'Verify'],
+    };
+
+    runFiles({
+      ...over,
+      status: 'completed',
+      agents: [
+        {
+          id: 'bugs',
+          asked: 'review:bugs',
+          phase: 'Review',
+          ago: 20 * MIN,
+          prompt: 'Look for bugs.\nAll of them.',
+          said: 'None.',
+        },
+        { id: 'perf', asked: 'review:perf', phase: 'Review', ago: 20 * MIN, why: 'API Error: 400 made up' },
+        { id: 'sure', asked: 'verify', phase: 'Verify', ago: 10 * MIN, said: 'Sure.' },
+      ],
+    });
+
+    const out = {
+      ...over,
+      id: 'wf_out-2',
+      name: 'port-files',
+      agents: [
+        { id: 'one', asked: 'port:one', phase: 'Review', ago: 3 * MIN, said: 'Ported.' },
+        { id: 'two', asked: 'port:two', phase: 'Review', ago: 3 * MIN, steps: ['Run the tests'] },
+      ],
+    };
+
+    runFiles(out);
+    const srv = await startTestServer({ claudeDir: dir });
+
+    try {
+      const { agents, rounds, runs } = await listOf(srv, chat.id, '?reports');
+      const by = id => agents.find(agent => agent.id === id);
+
+      assert.deepEqual(rounds, [['plain']], 'in no round');
+
+      assert.deepEqual(
+        runs.map(run => [run.id, run.name, run.said, run.st, run.phases]),
+        [
+          ['wf_over-1', 'review-changes', 'Review then verify', 'done', ['Review', 'Verify']],
+          ['wf_out-2', 'port-files', 'Review then verify', 'run', ['Review', 'Verify']],
+        ],
+      );
+
+      assert.deepEqual(
+        ['bugs', 'perf', 'sure', 'one', 'two'].map(id => [by(id).run, by(id).phase, by(id).st, !!by(id).end]),
+        [
+          ['wf_over-1', 'Review', 'done', true],
+          ['wf_over-1', 'Review', 'fail', true],
+          ['wf_over-1', 'Verify', 'done', true],
+          ['wf_out-2', 'Review', 'done', true],
+          ['wf_out-2', 'Review', 'run', false],
+        ],
+      );
+
+      assert.equal(by('perf').why, 'API Error: 400 made up');
+      assert.equal(by('bugs').report, 'None.');
+
+      const summary = async () => (await srv.api('api/sessions')).body.sessions.find(session => session.id === chat.id);
+      const { agents: working, runs: ran, status } = await summary();
+
+      assert.deepEqual([working, ran, status], [1, 2, 'working'], 'the one out');
+
+      const one = (await srv.api(`api/sessions/${chat.id}/agents/bugs`)).body;
+
+      assert.equal(one.prompt, 'Look for bugs.\nAll of them.', 'the harness’s frame off');
+
+      runFiles({ ...out, status: 'killed' });
+      await waitFor(async () => (await summary()).agents === 0, { what: 'none out once the run is over' });
+      const later = await listOf(srv, chat.id);
+
+      assert.equal(later.runs[1].st, 'stop');
+      assert.equal(later.agents.find(agent => agent.id === 'two').st, 'stop');
+    } finally {
+      await srv.stop();
+      claude.kill();
+    }
+  },
+);

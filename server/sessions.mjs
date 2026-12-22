@@ -121,6 +121,7 @@ export function newSession(id, file) {
     reading: false,
     truncatedHead: false, // where the tail reads from, its unfinished line and character (indexFile)
     agentsRunning: 0,
+    agentRuns: 0,
     ask: null,
     tasks: null,
     taskCalls: null,
@@ -283,6 +284,7 @@ export function summary(session, ti = null) {
     // Not alive = the Claude process is gone: 'stale'. Resuming the chat registers a new pid and it comes back.
     status,
     agents: session.agentsRunning || 0, // sub-agents at work — what keeps the status 'working' past the main turn's end
+    runs: session.agentRuns || 0, // the workflows it has run, whose agents have no row on the card
     tasks: runningTasks(session), // monitors and background commands still running behind the turn
     peerIn: peerInOf(session),
     peerQueue: peerQueueOf(session), // another chat's newest message to it, and those waiting for its turn's end (2026-10-31)

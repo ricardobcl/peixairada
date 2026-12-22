@@ -563,8 +563,8 @@ export function peerLines({
  *  words, `res` its toolUseResult), `parent` (the agent that started it) and then what it ended on — `report` (its
  *  SubagentHandback), `said` (a last word), or nothing, at work; `finished`, `stopped`, `branch`, `tree` as the meta has
  *  them; `quiet`: its file last written that many ms before `at`. */
-export function agentFiles({ dir, lead, agents = [], at = new Date() }) {
-  const sub = join(dir, 'projects', slugOf(lead.cwd), lead.id, 'subagents');
+export function agentFiles({ dir, lead, agents = [], at = new Date(), run = null }) {
+  const sub = join(dir, 'projects', slugOf(lead.cwd), lead.id, 'subagents', ...(run ? ['workflows', run] : []));
 
   mkdirSync(sub, { recursive: true });
 
@@ -686,6 +686,7 @@ export function agentFiles({ dir, lead, agents = [], at = new Date() }) {
         ...(agent.stopped ? { stoppedByUser: true } : {}),
         ...(agent.branch ? { worktreeBranch: agent.branch } : {}),
         ...(agent.tree ? { worktreePath: agent.tree, spawnedWithWorktree: true } : {}),
+        ...(run ? { workflowPhase: agent.phase, inWorkflowRun: true } : {}),
       }),
     );
 
@@ -700,6 +701,70 @@ export function agentFiles({ dir, lead, agents = [], at = new Date() }) {
   }
 
   return { sub, files };
+}
+
+const WF_FRAME =
+  '[Workflow harness — computed task] The task text below was computed at runtime by a workflow script. The computed task text follows:\n';
+
+/** A workflow's run (2026-12-22), as Claude Code 2.1.354 leaves one: its agents in a folder of their own, a journal of who
+ *  started and how each ended, its script and, once it is over (`status`), what it came to. An agent is agentFiles', its
+ *  `phase` the run's; one with a `said` ended, one with a `why` failed. */
+export function runFiles({ dir, lead, id, name, said, phases, agents, status = null, at = new Date() }) {
+  const home = join(dir, 'projects', slugOf(lead.cwd), lead.id);
+
+  const { sub } = agentFiles({
+    dir,
+    lead,
+    at,
+    run: id,
+    agents: agents.map(agent => ({
+      ...agent,
+      kind: 'workflow-subagent',
+      prompt: `${WF_FRAME}${(agent.prompt || agent.asked).replace(/^/gm, '  ')}`,
+    })),
+  });
+
+  const line = fields => `${JSON.stringify({ key: `v2:${id}`, ...fields })}\n`;
+
+  writeFileSync(
+    join(sub, 'journal.jsonl'),
+    [
+      line({ type: 'launched' }),
+      ...agents.map(agent => line({ type: 'started', agentId: agent.id, label: agent.asked, phase: agent.phase })),
+      ...agents
+        .filter(agent => agent.said || agent.why)
+        .map(agent => line({ type: agent.why ? 'failed' : 'result', agentId: agent.id })),
+    ].join(''),
+  );
+
+  mkdirSync(join(home, 'workflows', 'scripts'), { recursive: true });
+
+  writeFileSync(
+    join(home, 'workflows', 'scripts', `${name}-${id}.js`),
+    `export const meta = { name: '${name}', description: '${said}', phases: [${phases.map(title => `{ title: '${title}', detail: 'a word' }`).join(', ')}] }\nphase('${phases[0]}')\n`,
+  );
+
+  if (!status) return;
+
+  writeFileSync(
+    join(home, 'workflows', `${id}.json`),
+    JSON.stringify({
+      runId: id,
+      workflowName: name,
+      summary: said,
+      status,
+      startTime: at.getTime() - Math.max(...agents.map(agent => agent.ago || 0)),
+      phases: phases.map(title => ({ title })),
+      workflowProgress: agents.map(agent => ({
+        type: 'workflow_agent',
+        agentId: agent.id,
+        label: agent.asked,
+        phaseTitle: agent.phase,
+        state: agent.why ? 'error' : 'done',
+        ...(agent.why ? { error: agent.why } : {}),
+      })),
+    }),
+  );
 }
 
 /** An agent's notice in its chat's transcript (2026-11-02): how it stopped, as Claude Code tells the chat.

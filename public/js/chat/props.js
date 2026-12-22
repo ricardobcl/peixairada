@@ -223,8 +223,8 @@ const gpHead = (label, count = 0, more = '') =>
 function gpAgents(session) {
   const rows = agAbout(session);
 
-  if (!rows.length) return '';
-  const { said, quiet, bad } = agStand(rows);
+  if (!rows.length && !session.agents) return '';
+  const { said, quiet, bad } = rows.length ? agStand(rows) : { said: `${session.agents} at work`, quiet: '', bad: '' }; // a workflow's have no row
 
   return gpRow(
     'Sub-agents',

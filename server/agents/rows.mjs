@@ -89,8 +89,12 @@ export function agentEnded(session, dir, fileName) {
 
 const TM_BODY = /<teammate-message\b[^>]*>\s*([\s\S]*?)\s*<\/teammate-message>/;
 
+// a workflow's agent is asked in a frame: words of the harness's, then the task, each line of it indented
+const WF_FRAME = /^\[Workflow harness\b[^\]]*\][^\n]*:\n/;
+
 export const agentPrompt = text => {
-  const cleaned = cleanPrompt(String(text || ''));
+  const said = cleanPrompt(String(text || ''));
+  const cleaned = WF_FRAME.test(said) ? said.replace(WF_FRAME, '').replace(/^ {2}/gm, '') : said;
 
   return TM_BODY.exec(cleaned)?.[1] ?? cleaned;
 };
