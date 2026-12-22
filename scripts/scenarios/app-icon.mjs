@@ -1,4 +1,4 @@
-// The app's icon (2026-12-21): Settings › Appearance › App icon — the three drawn, terracotta by day and on graphite at
+// The app's icon (2026-12-21): Settings › Appearance › App icon — each drawn, terracotta by day and on graphite at
 // night, the one picked marked; a pick saved in the setup, worn by the browser's tab and About at once, and put on the
 // installed app (a stand-in here), which the row says as it goes; a hand edit of the setup followed. The screenshots: the
 // row in both halves, and About in each.
@@ -11,7 +11,7 @@ const plist = join(root, 'peixAIrada.app/Contents/Info.plist');
 const build = join(root, 'build');
 
 mkdirSync(join(root, 'peixAIrada.app/Contents'), { recursive: true });
-writeFileSync(plist, '<key>PeixIcon</key><string>breath</string>\n');
+writeFileSync(plist, '<key>PeixIcon</key><string>thinking</string>\n');
 
 // build.sh's part, held a moment so the row can be read as it goes
 writeFileSync(
@@ -49,11 +49,11 @@ export default async function (ctx) {
 
   ctx.assert.deepEqual(
     await ctx.evaluate(`[...document.querySelectorAll('#iconPick button')].map(b => b.textContent)`),
-    ['Breath', 'Surface', 'Spinnaker'],
+    ['Thinking', 'Breath', 'Surface', 'Spinnaker'],
   );
 
-  ctx.assert.equal(await picked(), 'breath', 'the default');
-  ctx.assert.equal(await tab(), '/favicon.ico?breath');
+  ctx.assert.equal(await picked(), 'thinking', 'the default');
+  ctx.assert.equal(await tab(), '/favicon.ico?thinking');
   ctx.assert.match(await say(), /^In the Dock.*closes the app and opens it again$/);
 
   // every copy's gradients and masks are its own

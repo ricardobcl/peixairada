@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <!-- A dot, then a star of four rays, then of eight: plain asterisks, none of them Claude's own mark. -->
+  <circle cx="186" cy="450" r="32"/>
+  <path transform="translate(256 310) rotate(0)" d="M-8 0L-20 -56A20 20 0 0 1 20 -56L8 0Z"/>
+  <path transform="translate(256 310) rotate(90)" d="M-8 0L-20 -56A20 20 0 0 1 20 -56L8 0Z"/>
+  <path transform="translate(256 310) rotate(180)" d="M-8 0L-20 -56A20 20 0 0 1 20 -56L8 0Z"/>
+  <path transform="translate(256 310) rotate(270)" d="M-8 0L-20 -56A20 20 0 0 1 20 -56L8 0Z"/>
+  <path transform="translate(436 188) rotate(0)" d="M-8 0L-20 -106A20 20 0 0 1 20 -106L8 0Z"/>
+  <path transform="translate(436 188) rotate(45)" d="M-8 0L-20 -106A20 20 0 0 1 20 -106L8 0Z"/>
+  <path transform="translate(436 188) rotate(90)" d="M-8 0L-20 -106A20 20 0 0 1 20 -106L8 0Z"/>
+  <path transform="translate(436 188) rotate(135)" d="M-8 0L-20 -106A20 20 0 0 1 20 -106L8 0Z"/>
+  <path transform="translate(436 188) rotate(180)" d="M-8 0L-20 -106A20 20 0 0 1 20 -106L8 0Z"/>
+  <path transform="translate(436 188) rotate(225)" d="M-8 0L-20 -106A20 20 0 0 1 20 -106L8 0Z"/>
+  <path transform="translate(436 188) rotate(270)" d="M-8 0L-20 -106A20 20 0 0 1 20 -106L8 0Z"/>
+  <path transform="translate(436 188) rotate(315)" d="M-8 0L-20 -106A20 20 0 0 1 20 -106L8 0Z"/>
+</svg>

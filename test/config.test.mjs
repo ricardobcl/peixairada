@@ -51,7 +51,7 @@ test(
           chat: null,
           lunch: null,
           colors: null,
-          icon: 'breath',
+          icon: 'thinking',
           loops: null, // never named: the recipes' (2026-12-14)
           loopRules: { paused: false, usageLine: 85, quiet: { from: '22:00', to: '08:00' }, perDay: 20 },
           prs: null,
@@ -99,7 +99,7 @@ test(
           chat: null,
           lunch: null,
           colors: null,
-          icon: 'breath',
+          icon: 'thinking',
           loops: null,
           loopRules: { paused: false, usageLine: 85, quiet: { from: '22:00', to: '08:00' }, perDay: 20 },
           prs: null,

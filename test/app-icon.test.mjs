@@ -26,13 +26,13 @@ test('the icon build.sh asks for: the setup’s, else the first', () => {
       encoding: 'utf8',
     }).stdout.trim();
 
-  assert.equal(asked(), 'breath', 'no setup');
+  assert.equal(asked(), 'thinking', 'no setup');
   writeFileSync(file, '{ "icon": "surface" }');
   assert.equal(asked(), 'surface');
   writeFileSync(file, '{ "icon": "../../elsewhere" }');
-  assert.equal(asked(), 'breath', 'a name this board does not have is no path');
+  assert.equal(asked(), 'thinking', 'a name this board does not have is no path');
   writeFileSync(file, '{ "icon": ');
-  assert.equal(asked(), 'breath', 'a setup that does not parse stops no build');
+  assert.equal(asked(), 'thinking', 'a setup that does not parse stops no build');
   assert.deepEqual(asked('--all').split('\n'), APP_ICONS);
 });
 
@@ -102,9 +102,9 @@ test('a pick goes on the installed app, the tab and the setup file; one made mea
     );
 
   try {
-    assert.equal((await srv.api('api/config')).body.icon, 'breath', 'the default');
+    assert.equal((await srv.api('api/config')).body.icon, 'thinking', 'the default');
     assert.deepEqual((await now()).icon, { worn: '', can: true });
-    assert.ok((await tab()).equals(file('breath')));
+    assert.ok((await tab()).equals(file('thinking')));
 
     const bad = await put({ icon: 'solid' });
 
@@ -141,8 +141,8 @@ test('a pick goes on the installed app, the tab and the setup file; one made mea
 
     // the setup edited by hand is a pick too; none is the default
     writeFileSync(setup, '{}');
-    await worn('breath');
-    assert.ok((await tab()).equals(file('breath')));
+    await worn('thinking');
+    assert.ok((await tab()).equals(file('thinking')));
   } finally {
     await srv.stop();
   }

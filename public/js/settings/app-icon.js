@@ -11,7 +11,26 @@ const iconFish = (id, to) =>
   `<mask id="${id}-cuts"><rect x="-600" y="-600" width="2400" height="2400" fill="white"/><circle cx="341.8" cy="464.3" r="50"/><path d="M466.3 358.3Q561.7 512 466.3 665.7" fill="none" stroke="black" stroke-width="38" stroke-linecap="round"/></mask>` +
   `<g transform="${to} scale(.84) translate(-524.6 -512)"><path mask="url(#${id}-cuts)" d="${ICON_FISH}" fill="url(#${id}-mark)" stroke="url(#${id}-mark)" stroke-width="44" stroke-linejoin="round"/></g>`;
 
+/** A star of `rays` round `at`, one a turn of `ray`: an asterisk's, thin at its middle and round at its end. */
+const iconStar = (at, rays, ray) =>
+  Array.from(
+    { length: rays },
+    (_, index) => `<path transform="translate(${at}) rotate(${(index * 360) / rays})" d="${ray}"/>`,
+  ).join('');
+
+// The first is the default, as lib/app-icon.mjs has it. Thinking's stars are Claude Code's while it works, drawn as the
+// plain asterisks they are: Claude's own mark is Anthropic's, and no part of this app's icon.
 const APP_ICONS = {
+  thinking: {
+    name: 'Thinking',
+    say: 'A dot that grows into a star as it rises, as Claude Code’s does while it thinks',
+    art: id =>
+      `<g style="fill: var(--icon-air)"><circle cx="186" cy="450" r="32"/>${iconStar(
+        '256 310',
+        4,
+        'M-8 0L-20 -56A20 20 0 0 1 20 -56L8 0Z',
+      )}${iconStar('436 188', 8, 'M-8 0L-20 -106A20 20 0 0 1 20 -106L8 0Z')}</g>${iconFish(id, 'translate(586 604)')}`,
+  },
   breath: {
     name: 'Breath',
     say: 'Three bubbles rising from its mouth',
@@ -40,7 +59,7 @@ const APP_ICONS = {
 };
 
 /** The icon the setup picks, as the page last heard it. */
-const iconPicked = () => (state.config?.icon in APP_ICONS ? state.config.icon : 'breath');
+const iconPicked = () => (state.config?.icon in APP_ICONS ? state.config.icon : Object.keys(APP_ICONS)[0]);
 
 /** An icon as SVG, its gradients and masks named for `where` it is drawn (2026-12-12): a paint server is found by its id
  *  in the whole document, the first copy's, and draws nothing from a box that is not drawn. */
@@ -53,7 +72,7 @@ function appIcon(where, name = iconPicked()) {
   return `<svg class="logo" viewBox="0 0 1024 1024" aria-hidden="true"><defs>${['tile', 'mark', 'wave'].map(grad).join('')}<clipPath id="${id}-box"><rect width="1024" height="1024" rx="236"/></clipPath></defs><g transform="translate(100 100) scale(.8047)" clip-path="url(#${id}-box)"><rect width="1024" height="1024" fill="url(#${id}-tile)"/>${APP_ICONS[name].art(id)}<rect width="1024" height="1024" rx="236" fill="none" style="stroke: var(--icon-rim)" stroke-width="28"/></g></svg>`;
 }
 
-/** Settings › Appearance's row: the three, the one picked, and what the app does about it. */
+/** Settings › Appearance's row: each of them, the one picked, and what the app does about it. */
 function showAppIcon() {
   const picked = iconPicked();
   const box = $('#iconPick');
