@@ -494,8 +494,8 @@ of its own outside the page: a plugin runs as you, with your files and your logi
 you trust. It starts at once, and the page loads again with its part.
 
 The pane says first what is not running and why, then what has an update, then each source, a line a plugin. A click on
-a line unfolds it: what it is and where, a switch for each place it puts on the rail, its own settings; the search box
-finds those folded. A switch turns one plugin off, or, on the source's first row, all of it, at once; **Remove**, beside
+a line unfolds it: what it is and where, a switch for each place it puts on the rail and one for what it says on cards,
+its own settings; the search box finds those folded. A switch turns one plugin off, or, on the source's first row, all of it, at once; **Remove**, beside
 that one, takes the source off the list.
 
 What the ones from GitHub have new since their commit is said a plugin at a time (*login 0.3.0 → 0.4.0*), its commits a

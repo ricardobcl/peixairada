@@ -192,7 +192,7 @@ Every plugin's `under` shares **one line**, plain and grey, in the row *Same hei
 as tall with it as without. A few words, then: the first two plugins' are shown and the rest counted (`+1`, their words
 in its tooltip); one beside a PR's move, or the chat's last word at *One line*. *Compact* with no *Same height* keeps no
 row: they show there beside a move alone. A chat that is done or snoozed says none. What does not fit goes in `props`,
-the open chat's properties.
+the open chat's properties; *Settings › Plugins* has a switch a plugin to keep it off cards.
 
 `wrong: true` (API 10) is for what is wrong with this chat's own work: it comes before the other plugins' words, in the
 board's violet. Never red, which is a chat asking, nor for what is only news of its repo.

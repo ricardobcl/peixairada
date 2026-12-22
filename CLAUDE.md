@@ -63,7 +63,7 @@ npm run scenarios  # all (minutes); `-- drawer` narrows
 |---|---|
 | `server.mjs`, `server/` | Entry (run: boots; imported: the tests' parts) and the backend |
 | `lib/termhold.mjs` | The holder: one process per drawer |
-| `lib/disclaim.c` | Launcher that makes a drawer's claude its own responsible process; built by the server |
+| `lib/disclaim.c` | A drawer's claude goes through it; the server builds it |
 | `lib/cdp.mjs`, `lib/testserver.mjs` | Harness: Chrome over CDP; a throwaway server |
 | `public/index.html`, `lib/page.mjs` | The page's skeleton; `page.mjs` inlines each part as served |
 | `public/css/`, `public/js/` | The page by concern. The script is one IIFE across its parts, in order |
@@ -172,6 +172,7 @@ real one (by device and inode), and `inClaudeDir` refuses a chat folder inside i
   → `agent-rows.mjs`
 * **Card size and parts are CSS only** (`#sessions[data-cards]`, `[data-hide]`, `CARD_PART`). → `card-sizes.mjs`,
   `card-parts.mjs`
+* **A plugin's words never grow a card**: they share the move's row (`.xline`), and are never red. → `plugin-cards.mjs`
 * **The list reads its geometry once a frame** (`listChanged()` → `listGeom()` → `drawEdges`, `drawTimeline`), and
   every frame while cards move (`follow()`, for any animation that moves them). **A read after a write is a layout.**
 * **The status bar: left what waits on you, right the machine** (`renderBar`). Narrow, it gives way in `BAR_FIT`'s
@@ -256,12 +257,12 @@ real one (by device and inode), and `inClaudeDir` refuses a chat folder inside i
 * **Hooks, slots, places and tab kinds are for plugins** (`hear`, `emit` over `HOOK_NAMES`; `slot`, `fill` over
   `SLOT_NAMES`; `cardSlot`; `place`; `tabKind`); a hearer draws by `renderBoardSoon`. A hook nothing hears goes. **No place names another**: opening one shuts the open one (`placeShut`). → `plugins.mjs`
 * **What a plugin is lent to draw with** (`js/plugin/`) **ends with its place or tab** (`extKeep`). A row's pick is
-  shared by its id and read fresh; one that is only a visit is written on no path (`choiceVisits`). An editor hears a
-  key after the board, but for its own ⌘F and ⌘G (`cmFind`). → `plugin-{choices,editor,json,ask}.mjs`
+  shared by its id, read fresh; a visit is written on no path (`choiceVisits`). An editor hears a key after the board,
+  but for its own ⌘F and ⌘G (`cmFind`). → `plugin-{choices,editor,json,ask}.mjs`
 * **In a project the board writes only `.claude/`** (`writeWhy`), never over a settings file that does not parse. An
   agent's settings are shown, never written; a plugin's agent that sets what a plugin's may not is never copied into a
-  project (`copyAgent`). A file's save carries the hash it opened (a 409 has the text as it is
-  now). → `skills.mjs`, `agents-library.test.mjs`, `skill-files.test.mjs`
+  project (`copyAgent`). A file's save carries the hash it opened. → `skills.mjs`, `agents-library.test.mjs`,
+  `skill-files.test.mjs`
 * **A `title` is said in the board's box** (`#tip`, off `data-tip`; a test reads `dataset.tip ?? title`). → `tips.mjs`
 * **A header control folds into ··· (`fitHeadPrs`), never away**; `#hmenu`'s rows each have an id, so `.click()`
   works shut. At the notch, all past the title is right of the housing (`layoutNotch`). → `head-menu.mjs`

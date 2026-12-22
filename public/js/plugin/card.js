@@ -8,8 +8,9 @@
 // `href` is a web page or a scheme it claims (API 4), opened on a press.
 const LINE_MOST = 2;
 
-/** A hook's answers for a chat, by plugin: none for one put away. */
-const extOnCard = (hook, session) => (session.done || asleep(session) ? [] : extEach(hook, session));
+/** A hook's answers for a chat, by plugin: none for one put away, nor of a plugin you keep off cards. */
+const extOnCard = (hook, session) =>
+  session.done || asleep(session) ? [] : extEach(hook, session).filter(([name]) => !prefs.cardsOff.includes(name));
 
 /** What a plugin gave for its part of a card, in plain fields. */
 const extPart = (name, { tip, href, key }) => ({

@@ -349,6 +349,7 @@ const prefs = {
   autoTile: false,
   edgeDrops: true, // a tab held at a pane's edge splits it there (2026-12-14; Settings › Terminal)
   railOff: [], // the plugins' places kept off the rail, by id, `x:<plugin>:<id>` (2026-12-20; Settings › Plugins)
+  cardsOff: [], // the plugins that say nothing on cards, by name (2026-12-22; Settings › Plugins)
   mornings: 9,
   usageView: {}, // a usage graph's view per window kind (2026-12-02): { span: 'far' | 'whole', fit: true | false }
 };
@@ -369,6 +370,7 @@ for (const key of prefsGone) delete prefs[key];
 if (!Array.isArray(prefs.lanesShut)) prefs.lanesShut = ['done', 'idle', 'snoozed'];
 if (!Array.isArray(prefs.cardPartsOff)) prefs.cardPartsOff = [];
 if (!Array.isArray(prefs.railOff)) prefs.railOff = [];
+if (!Array.isArray(prefs.cardsOff)) prefs.cardsOff = [];
 if (typeof prefs.listFilter !== 'string') prefs.listFilter = null; // a key is held against FILTERS when read (listFilter, 2026-12-12)
 
 // The drawers on the GPU by default (2026-12-13): on once on a board saved before; what is picked after stays

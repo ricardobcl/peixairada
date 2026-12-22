@@ -3,7 +3,7 @@
 // wrong first and in its own colour, the open card's too; beside a PR's move, one, the move first; none on a chat put away, done or snoozed, a muted one as any; a press on one that
 // opens something opens that alone. A mark in the top row does too, and says itself to a reader. At same height and one line a card is as tall with them as without, whatever has
 // its row — a move, the last word, what it is doing, its agents —, and in compact too, where they show beside a move
-// alone; no card keeps an empty row under them. While ⌘F narrows the list, the words that matched take their place.
+// alone; no card keeps an empty row under them. A plugin switched off cards in the settings is on none. While ⌘F narrows the list, the words that matched take their place.
 import { spawn } from 'node:child_process';
 import { mkdirSync, realpathSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -57,6 +57,7 @@ for (const [name, says] of Object.entries(SAYS)) {
   );
 }
 
+plugin('silent', 10, `bar: () => []`); // on no card
 mkdirSync(work);
 writeFileSync(config, JSON.stringify({ roots: [{ dir: box, org: 'acme' }], plugins: [join(box, 'plugins')] }));
 
@@ -341,6 +342,45 @@ export default async function (ctx) {
     });
 
     assert.equal(await ctx.evaluate(`window.peix.state().current`), chat, 'nor for a mark');
+
+    // Settings › Plugins: a switch for each that is on cards, and one switched off is on none, over a reload too
+    const cardSwitch = name => `document.getElementById('plugCard-${name}')`;
+
+    const pane = async () => {
+      await ctx.cmd('Comma');
+      await ctx.evaluate(`document.querySelector('#stPlugins').click()`);
+      await ctx.waitFor(cardSwitch('notes'), { what: 'the switches' });
+    };
+
+    const shutPane = () => ctx.evaluate(`document.querySelector('#settings').close()`);
+
+    await pane();
+
+    out.switches = await ctx.evaluate(
+      `[...document.querySelectorAll('#plugSet [data-xact="cards"]')].map(el => [el.closest('.xplug').dataset.name, el.checked, el.closest('.srow').querySelector('small').textContent])`,
+    );
+
+    assert.deepEqual(out.switches, [
+      ['deploy', true, 'What it says of a chat, under its title'],
+      ['notes', true, 'What it says of a chat, under its title, and its mark'],
+      ['tests', true, 'What it says of a chat, under its title'],
+    ]);
+
+    await ctx.evaluate(`${cardSwitch('notes')}.closest('.xplug').querySelector('.xopen').click()`);
+    await ctx.settle();
+    out.pane = await ctx.shot('pane');
+    await ctx.evaluate(`${cardSwitch('notes')}.click()`);
+    await ctx.waitFor(`!document.querySelector('#slist .xmark')`, { what: 'its mark gone' });
+    assert.deepEqual((await said()).Three, ['wrong: 1 test failed', '·', 'on acme-dev'], 'and its words, uncounted');
+
+    await ctx.reload();
+    await ctx.waitFor(`${card('Three')}?.querySelector('.xund')`, { what: 'the words again' });
+    assert.equal(await ctx.evaluate(`!!document.querySelector('#slist .xmark')`), false, 'off over a reload');
+    await pane();
+    assert.equal(await ctx.evaluate(`${cardSwitch('notes')}.checked`), false);
+    await ctx.evaluate(`${cardSwitch('notes')}.click()`);
+    await ctx.waitFor(`${card('One')}.querySelector('.xmark')`, { what: 'its mark back' });
+    await shutPane();
 
     // ⌘F: the card says what matched, in the place of its own lines
     await ctx.evaluate(

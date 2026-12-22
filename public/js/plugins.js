@@ -1432,6 +1432,24 @@ const plugPlaceRows = plugin =>
     )
     .join('');
 
+/** …and the one for its words and its mark on cards (prefs.cardsOff, 2026-12-22), for a plugin that has either. */
+function plugCardRow({ name }) {
+  const hooks = exts.get(name)?.hooks;
+  const words = typeof hooks?.under === 'function';
+  const mark = typeof hooks?.mark === 'function';
+
+  if (!words && !mark) return '';
+  const id = `plugCard-${esc(name)}`;
+
+  const say = !mark
+    ? 'What it says of a chat, under its title'
+    : words
+      ? 'What it says of a chat, under its title, and its mark'
+      : 'Its mark in the top row';
+
+  return `<div class="srow set" data-kw="cards card list words mark ${esc(name)}"><label class="sl" for="${id}"><b>On cards</b><small>${say}</small></label><input type="checkbox" class="sw" role="switch" id="${id}" data-xact="cards"${prefs.cardsOff.includes(name) ? '' : ' checked'}></div>`;
+}
+
 const plugKept = new Map(); // a source, or a plugin by its folder → its node: drawn into, never drawn anew
 
 /** The node kept for `key`, made of `html` the first time. */
@@ -1498,7 +1516,7 @@ function plugRow(entry, plugin) {
     `<div class="srow set" data-kw="plugin ${esc(name)} folder"><span class="sl"><small>${esc(plugin.description || 'It says nothing of itself.')}<br>${esc(plugin.dir)}${parts ? ` · ${parts}` : ''}</small></span><span class="xacts">${plugin.ok ? again : ''}</span></div>`,
   );
 
-  setHtml(at('.xrail'), plugin.off ? '' : plugPlaceRows(plugin));
+  setHtml(at('.xrail'), plugin.off ? '' : plugPlaceRows(plugin) + plugCardRow(plugin));
   if (plugin.ok) plugOwn(at('.xset'), plugin.name);
   return node;
 }
@@ -1736,6 +1754,9 @@ function plugReloadNow() {
 $('#plugSet').addEventListener('click', plugClick);
 $('#updPlug').addEventListener('click', plugClick);
 
+/** A list of what is kept off, without `one` once it is `on`, with it else. */
+const plugKeep = (off, one, on) => [...off.filter(kept => kept !== one), ...(on ? [] : [one])];
+
 /** A switch of the pane's, or of its updates' copy in Updates & access. */
 function plugSwitch(event) {
   const box = /** @type {HTMLInputElement} */ (event.target);
@@ -1751,12 +1772,15 @@ function plugSwitch(event) {
   else if (box.dataset.xact === 'rail') {
     const place = box.dataset.xplace;
 
-    prefs.railOff = box.checked
-      ? prefs.railOff.filter(kept => kept !== place)
-      : [...new Set([...prefs.railOff, place])];
-
+    prefs.railOff = plugKeep(prefs.railOff, place, box.checked);
     savePrefs();
     drawSides();
+  } else if (box.dataset.xact === 'cards') {
+    const { name } = /** @type {HTMLElement} */ (box.closest('.xplug')).dataset;
+
+    prefs.cardsOff = plugKeep(prefs.cardsOff, name, box.checked);
+    savePrefs();
+    renderBoard();
   }
 }
 
