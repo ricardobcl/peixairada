@@ -1,0 +1,57 @@
+// ---- what plugins say on a card (2026-12-22; a line a plugin before) ------------------------------------------------
+// `under(chat)` → its words, or {text, tip, href, key}. Every plugin's share one line, in the row same height keeps for a
+// PR's move (card-rows.css, .moveslot), so a card is as tall with them as without: the move first and one of them beside
+// it, else two, and the rest counted, their words in its tooltip. A chat you put away, done or snoozed, says none.
+// Which row they get at each card size is CSS alone (plugins.css, .xline). Part of the card's markup: what they say
+// moves only when they do. Each names its plugin, and its `key` (a tab kind's kind of name), for the plugin's CSS;
+// `href` is a web page or a scheme it claims (API 4), opened on a press.
+const LINE_MOST = 2;
+
+/** A hook's answers for a chat, by plugin: none for one put away. */
+const extOnCard = (hook, session) => (session.done || asleep(session) ? [] : extEach(hook, session));
+
+/** What each plugin says of a chat, in plain fields. */
+const extWords = session =>
+  extOnCard('under', session)
+    .map(([name, given]) => {
+      const { text, tip, href, key } = typeof given === 'object' ? given : { text: given };
+
+      return {
+        name,
+        text: extText(text, 120),
+        tip: tip ? extText(tip, 400) : `the ${name} plugin’s`,
+        href: typeof href === 'string' ? extHref(name, href) : null,
+        key: EXT_KIND.test(String(key)) ? key : null,
+      };
+    })
+    .filter(word => word.text);
+
+/** What names a plugin's own part of a card: its attributes, a link's among them. */
+const extNamed = ({ name, tip, href, key }) =>
+  `data-plugin="${esc(name)}"${key ? ` data-key="${esc(key)}"` : ''} title="${esc(tip)}"${href ? ` data-href="${esc(href)}"` : ''}`;
+
+/** One plugin's words: a button when they open something. `more`: a class of its own. */
+const extWord = (word, more = '') =>
+  word.href
+    ? `<button type="button" class="xund xlink${more}" ${extNamed(word)}>${esc(word.text)}</button>`
+    : `<span class="xund${more}" ${extNamed(word)}>${esc(word.text)}</span>`;
+
+/** …those left out: how many, and what they say in its tooltip. */
+const extMore = (words, more = '') =>
+  words.length
+    ? `<span class="xmore${more}" title="${esc(words.map(word => `${word.name}: ${word.text}`).join('\n'))}">+${words.length}</span>`
+    : '';
+
+// Beside a move, one. On a line of their own both ways are in the markup, `.x2` for two and `.x1` for one: with a last
+// word to share the row with, one line's size has room for one.
+cardSlot('row', (session, { move }) => {
+  const words = extWords(session);
+
+  if (!words.length) return '';
+  if (move) return `<div class="xline xside">${extWord(words[0])}${extMore(words.slice(1))}</div>`;
+
+  const [first, second] = words;
+  const two = second ? `<i class="xdot x2" aria-hidden="true">·</i>${extWord(second, ' x2')}` : '';
+
+  return `<div class="xline${agWhoOn(session) ? ' xwho' : ''}">${extWord(first)}${two}${extMore(words.slice(LINE_MOST), ' x2')}${extMore(words.slice(1), ' x1')}</div>`;
+});

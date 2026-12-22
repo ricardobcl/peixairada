@@ -145,24 +145,6 @@ function openClaimed(href, session) {
   return true;
 }
 
-// a line under a card's title (the card's `under` slot): `under(chat)` → its words, or {text, tip, href, key}; plain, so
-// the card's markup moves only when they do; `href` a web page or a scheme the plugin claims (API 4), opened on a click.
-// It names its plugin, and its `key` (a tab kind's kind of name), for the plugin's CSS, as a bar segment does (API 5)
-cardSlot('under', session =>
-  extEach('under', session)
-    .map(([name, given]) => {
-      const text = extText(typeof given === 'object' ? given.text : given, 120);
-      const tip = typeof given === 'object' && given.tip ? extText(given.tip, 400) : `the ${name} plugin’s`;
-      const href = typeof given === 'object' && typeof given.href === 'string' ? extHref(name, given.href) : null;
-      const key = typeof given === 'object' && EXT_KIND.test(String(given.key)) ? given.key : null;
-
-      return text
-        ? `<div class="xund${href ? ' xlink' : ''}" data-plugin="${esc(name)}"${key ? ` data-key="${esc(key)}"` : ''} title="${esc(tip)}"${href ? ` data-href="${esc(href)}"` : ''}>${esc(text)}</div>`
-        : '';
-    })
-    .join(''),
-);
-
 // a section of the open chat's properties: `props(chat)` → {title?, items: [{t, sub?, href?, tip?, fn?}]} or the items
 slot('chat:props', session =>
   extEach('props', session).map(([name, given]) => ({

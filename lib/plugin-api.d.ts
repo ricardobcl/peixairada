@@ -213,7 +213,8 @@ export interface PluginHooks {
   /** what it does for another plugin that asks (`handle.ask('<this plugin>:<name>', args)`, API 9), `from` the asker's
    *  name: its answer or a promise of it, plain JSON both ways; a throw is the asker's rejection, in its words */
   offers?: Record<string, (args: any, at: { from: string }) => any>;
-  /** a line under a card's title: a `.xund` with `data-plugin`, and `data-key` from `key` (named as a tab kind is) */
+  /** a few words on a card, on the one line every plugin's share, none on a chat done or snoozed: a `.xund` with
+   *  `data-plugin`, and `data-key` from `key` (named as a tab kind is) */
   under?(chat: PageChat): string | { text: string; tip?: string; href?: string; key?: string } | null;
   /** a section of the open chat's properties */
   props?(chat: PageChat): { title?: string; items: { t: string; sub?: string; tip?: string; href?: string; fn?(): unknown }[] } | null;

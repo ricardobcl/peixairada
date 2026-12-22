@@ -23,10 +23,11 @@ const launcherWord = env => env.split(/[-_ ]/)[0] || env;
 
 // A card's slots (2026-12-12): what a part outside the core adds to a card, each a function of the chat and how it is
 // drawn (`view`: its slot among the `of` pinned, the filter's `why`) that returns markup — `class` (class names,
-// each led by a space), `style` (declarations, each led by a semicolon), `why` (a row under the title), `under` (rows
-// after the agents'). What it returns is the card's markup, so it must not move with the clock or a tool call, or the
-// card's node is made again each time (drawCards keeps a node whose markup is unchanged).
-const CARD_SLOTS = { class: [], style: [], why: [], under: [] };
+// each led by a space), `style` (declarations, each led by a semicolon), `why` (a row under the title), `row` (what
+// shares the row a PR's move has, right before it: `view.move` says there is one), `under` (rows after the agents').
+// What it returns is the card's markup, so it must not move with the clock or a tool call, or the card's node is made
+// again each time (drawCards keeps a node whose markup is unchanged).
+const CARD_SLOTS = { class: [], style: [], why: [], row: [], under: [] };
 
 function cardSlot(at, html) {
   CARD_SLOTS[at].push(html);
@@ -37,7 +38,6 @@ const slotHtml = (at, session, view) => CARD_SLOTS[at].map(html => html(session,
 function cardHtml(session, slot = null, why = null, of = 0, found = null) {
   // `slot`: its place among the `of` pinned, when drawn there (2026-11-24); `why`: what the list's filter says of it (2026-12-12);
   // `found`: ⌘F's (listFound), whose word on it takes the place of the card's own lines
-  const view = { slot, of, why };
   const hit = found?.why(session) || '';
   const color = chatColor(session);
   const un = state.unread.get(session.id) || 0;
@@ -88,6 +88,8 @@ function cardHtml(session, slot = null, why = null, of = 0, found = null) {
           : '');
 
   const moveLine = moveHtml(session) || answeredHtml(session);
+  const view = { slot, of, why, move: !!moveLine };
+  const beside = slotHtml('row', session, view);
 
   // Pinned and snooze (2026-11-24, round XXX): pinned, said to a reader, and its place in Pinned only's section, its
   // title in line with every other row's (2026-12-14: a number before it pushed it out), ticked there it stays dimmed
@@ -115,10 +117,10 @@ function cardHtml(session, slot = null, why = null, of = 0, found = null) {
   return `<div class="card ${hit ? 'whyd ' : ''}${session.status} ${roomy(session) ? 'roomy' : ''} ${watching(session) ? 'watching' : ''} ${asking(session) ? 'asking' : ''} ${moveLine ? 'rowmove' : ''} ${session.done ? `done${session.forGood ? ' forgood' : ''}` : !session.alive ? 'gone' : ''} ${session.id === state.current ? 'active' : ''} ${color === BLACK ? 'black' : ''}${inSec ? ` inprio${session.done ? ' pdone' : ''}` : ''}${slept ? ' slept' : ''}${fresh ? ' newreply' : ''}${slotHtml('class', session, view)}" data-id="${esc(session.id)}" data-rank="${rankOf(session)}" style="${repoStyle(color)}${slotHtml('style', session, view)}">
       <div class="top"><span class="vh">${inSec ? `Pinned, ${ordinal(slot + 1)} of ${of || slot + 1}: ` : inPrio(session) ? 'Pinned: ' : ''}${esc(LANES[rankOf(session)]?.[0] || '')}${fresh ? ', a new reply' : ''}${watching(session) && rankOf(session) !== 'watching' ? ', watching' : ''}${stoppedSaid(session) ? `, stopped: ${esc(stoppedSaid(session))}` : ''} — </span>${pin}${projSaid(session) ? `<span class="repo" title="${esc(session.cwd || '')}"><i class="psq"></i>${projIcon(session.project)}${esc(session.project)}</span>` : ''}${agentTag(session, 'chip runas')}${muteChip(session)}${session.env ? `<span class="chip env" title="started with \`task ${esc(session.env)}\` in ${esc(session.cwd || 'its folder')} — ⌥⌘O lists this chat under it">${esc(launcherWord(session.env))}</span>` : ''}${session.worktree ? `<span class="chip wtb" title="${esc(`in the worktree ${session.worktree.name} of ${session.project}${session.worktree.branch ? `, on ${session.worktree.branch}` : ''}`)}">${ICON.branch}<span class="vh">in a worktree, on ${esc(session.worktree.branch || session.worktree.name)}</span></span>` : ''}${peerMark(session)}<span class="grow"></span>${where}${marks}${act}${cardTickets(session)}${cardMatrix(session)}</div>
       <div class="trow"><div class="title">${chatIcon(session)}${ticks(esc(session.title))}</div>${zz}${agOn(session) ? '<button type="button" class="chip agents" hidden></button>' : ''}${driftMark(session)}<span class="otk"></span>${session.lastActivity || session.startedAt ? '<span class="time"></span>' : ''}${fable}${un ? `<span class="badge" aria-label="${un} unread">${rn(`un:${session.id}`, un)}</span>` : ''}</div>
-      ${hit}${slotHtml('why', session, view)}${liveSlot(session)}${agOn(session) ? '<div class="agl" hidden></div>' : ''}${slotHtml('under', session, view)}
+      ${hit}${slotHtml('why', session, view)}${moveLine ? '' : beside}${liveSlot(session)}${agOn(session) ? '<div class="agl" hidden></div>' : ''}${slotHtml('under', session, view)}
       ${session.lastPrompt ? `<div class="snip you${older('you')}"><b title="You">${ICON.you}</b>${ticks(esc(session.lastPrompt))}</div>` : ''}
       ${showReply ? `<div class="snip claude${older('claude')}"><b title="Claude">${ICON.claude}</b>${ticks(esc(session.lastReply))}</div>` : ''}
-      ${stopHtml(session)}${asking(session) ? askHtml(session) : ''}${moveLine || MOVE_SLOT}${pipsHtml(session)}<i class="rg" aria-hidden="true"></i>
+      ${stopHtml(session)}${asking(session) ? askHtml(session) : ''}${moveLine ? beside + moveLine : MOVE_SLOT}${pipsHtml(session)}<i class="rg" aria-hidden="true"></i>
     </div>`;
 }
 

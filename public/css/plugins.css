@@ -222,16 +222,41 @@ main.xmain > #xmain {
   color: var(--muted);
   font-size: var(--fs-sm);
 }
-/* a plugin's line under a card (2026-12-19, the card's `under` slot): quiet words on the branches' tree line */
-.card .xund {
-  margin: 3px 0 0 6px;
-  padding-left: 9px;
-  border-left: 1px solid color-mix(in srgb, var(--ink) 16%, transparent);
-  overflow: hidden;
+/* What plugins say on a card (js/plugin/card.js): one line for all of them, plain words in line with the title. It takes
+     the row same height keeps for a PR's move (.moveslot, as tall): the whole of it, or its end beside what has it — a
+     float, so what has the row, whichever it is, gives way to it */
+.card > .xline {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  height: 16px;
+  margin: 4px 0 0 22px;
   color: var(--muted);
   font-size: var(--fs-xs);
+  line-height: 16px;
   white-space: nowrap;
+}
+.card .xund {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
   text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.card .xline :is(.xdot, .xmore) {
+  flex: none;
+  font-style: normal;
+}
+.card .xline .x1 {
+  display: none;
+}
+#slist .card.gone:not(.active) > .xline {
+  opacity: 1; /* a row with no process dims all else: small and grey, they would read under 4.5:1 */
 }
 /* …a link (API 4, its `href`): its words underlined on a hover, as the transcript's */
 .card .xund.xlink {
@@ -240,4 +265,36 @@ main.xmain > #xmain {
 .card .xund.xlink:hover {
   color: var(--ink);
   text-decoration: underline;
+}
+.card > .xline.xside,
+#sessions[data-even] .card > .xline.xwho,
+#sessions[data-line] .card > .xline {
+  float: right;
+  max-width: 50%;
+  margin-left: 0;
+  padding-left: 10px;
+}
+.card > .xline.xside ~ .prmove .mt {
+  display: none; /* its age kept its room there, under the pointer alone */
+}
+#sessions[data-even]:not([data-line]) .card > .xline:not(.xwho) ~ .moveslot {
+  display: none;
+}
+/* one line: what has the row is the chat's last word, or what it is doing, and one of them fits beside it; a question
+     has it whole */
+#sessions[data-line] .card > .xline .x2 {
+  display: none;
+}
+#sessions[data-line] .card > .xline .x1 {
+  display: block;
+}
+#sessions[data-line] .card.asking > .xline:not(.xside),
+#sessions[data-line][data-hide~='move'] .card > .xline.xside,
+#sessions[data-even]:not([data-hide~='agents']) .card.agrows > .xline:not(.xside) {
+  display: none; /* its agents' rows, too, have taken the row and grown it */
+}
+/* compact alone keeps no row: they are beside a move, or not on the card */
+#sessions[data-cards='compact']:not([data-even], [data-bylane]) .card > .xline:not(.xside),
+#sessions[data-cards='compact'][data-bylane]:not([data-even]) .card:not(.roomy) > .xline:not(.xside) {
+  display: none;
 }

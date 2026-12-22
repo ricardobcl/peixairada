@@ -153,7 +153,7 @@ in the console, and the rest is drawn.
 | `rows(chat, where)` | rows in a chat's menus: `card` (its right-click), `launcher` (⌥⌘L's actions for the open chat), `head` (the chat header's ···) — `[{t, sub, off, tone, icon, fn({at})}]` or `{hr: true}`; `tone: 'warn'` (or `warn: true`) draws it amber, never red: red is the board's, for what ends something |
 | `links` | `[{re, href(match), title(match)}]`: links in the transcript, http(s) or a scheme of its own. One over the whole of a board link wins it (`acme-api:src/app.js:12` over the path in it, a Slack address over the page); one that cuts into a board link, or meets a plugin link found before it, is no link |
 | `schemes` | `[{scheme, open(url, {chat})}]`: links it claims (below) |
-| `under(chat)` | a line under a card's title: words, or `{text, tip, href, key}`, `href` a link it opens. Part of the card's markup: nothing that ticks. A `.xund` with `data-plugin="<name>"`, and `data-key="<key>"` when it gives a `key` (named as a tab kind is), for your CSS to style |
+| `under(chat)` | what a card says of it: words, or `{text, tip, href, key}`, `href` a link a press opens (below, *On a card*) |
 | `props(chat)` | a section of the open chat's properties: `{title, items: [{t, sub, tip, href, fn}]}` |
 | `bar()` | segments on the status bar's right: `[{text, tip, tone, key, keep, fn}]`, `tone` `warn` (amber) or `ok`. Never red: red is a chat asking. They give way first when the bar is narrow, but for a `warn`'s and a `keep: true`'s, which go last, after the board's own; `keep` has no colour of its own. Each is a `.xseg` with `data-plugin="<name>"`, and `data-key="<key>"` when it gives a `key` (named as a tab kind is), for your CSS to style. A press is `fn({at, rect})`: the segment's `rect`, and `at` for `handle.menu(rows, at)`, a menu above it |
 | `current(chat, handle)` | the open chat changed: it as the page has it, or `null` when none is open, before its transcript comes — so a bar segment or a place need not look on every draw; draw by `handle.redraw()`. Not called at register: read `handle.current()` then |
@@ -184,6 +184,18 @@ in the console, and the rest is drawn.
 | `ask('<plugin>:<offer>', args)` | another plugin's offer (below) |
 | `redraw()` | what it draws on the board changed (a count, a line): the board drawn again |
 | `relink()`, `config()`, `esc(text)` | the transcript's links again; the setup's roots; escaping |
+
+### On a card
+
+Every plugin's `under` shares **one line**, plain and grey, in the row *Same height* keeps for a PR's move, so a card is
+as tall with it as without. A few words, then: the first two plugins' are shown and the rest counted (`+1`, their words
+in its tooltip); one beside a PR's move, or the chat's last word at *One line*. *Compact* with no *Same height* keeps no
+row: they show there beside a move alone. A chat that is done or snoozed says none. What does not fit goes in `props`,
+the open chat's properties.
+
+It is part of the card's markup, so nothing in it ticks; it is asked again on each draw, and `handle.redraw()` asks for
+one. `tip` is its tooltip. The words are a `.xund` with `data-plugin="<name>"`, and `data-key="<key>"` when it gives a
+`key` (named as a tab kind is), for your CSS.
 
 ### Links of its own
 
