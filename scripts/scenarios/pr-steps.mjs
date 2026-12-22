@@ -41,6 +41,8 @@ export default async function (ctx) {
     { timeout: 30_000, what: 'each PR’s step, and its threads’ second look' },
   );
 
+  // home is drawn 300 ms after the news it draws (homeSoon)
+  await ctx.waitFor(`document.querySelectorAll('#home .hlist .hsec').length >= 2`, { what: 'home’s sections' });
   await ctx.settle();
 
   // ---- home: every PR that needs you under its chat, in one row; the ones ready to merge after them, counted nowhere
