@@ -115,10 +115,9 @@ real one (by device and inode), and `inClaudeDir` refuses a chat folder inside i
 * **A chat re-read is silent and keeps what the transcript cannot say** (`indexFile`: `s.silent`; `live`, `rivals`,
   `startedAt`, `prev.tasks` carry over; the replaced object's timers are cleared). → `reindex.test.mjs`
 * **`summary()` only reads**; `pruneTasks`, on the poll, deletes.
-* **Bodies go through `jsonBody(req)`**: anything bad reads as `{}`; an oversized one is drained, so the 413 arrives.
-  → `body.test.mjs`
+* **Bodies go through `jsonBody(req)`**: anything bad reads as `{}`; an oversized one is drained. → `body.test.mjs`
 * **The state file is written beside itself and renamed over** (`saveState`, 0600); one that does not parse is kept as
-  `state.json.bad-<ms>`. The state folder is 0700 and this user's (`privateDir`). → `state.test.mjs`
+  `state.json.bad-<ms>`. Its folder is 0700 (`privateDir`). → `state.test.mjs`
 * **No secret rides argv**: the ticket goes on osascript's stdin, board.sh's key by `curl -K -`, Jira's by
   `security -i`. No chat id, task or agent name may start with `-` (`spawnTerm`, `TASK_NAME`). The Jira token goes
   only to its own site (`jiraTokenSite`). The log never writes `key=`, `tkn=` or `ticket=`.
@@ -138,6 +137,9 @@ real one (by device and inode), and `inClaudeDir` refuses a chat folder inside i
   `git reset --keep`. Packages install with `--ignore-scripts`. → `update.test.mjs`, `update-signed.test.mjs`
 * **A PR's turn and step are pure** (`prTurn`, `prStep`). A PR lives on one chat, its home (`pr.home`): only the home
   is raised (`callsChat`). A failed poll changes nothing (`sweepPrs`). → `pr-turn.test.mjs`, `pr-ties.test.mjs`
+* **PRs lists what waits on you on GitHub** (`prs/desk.mjs`) **and writes there only at your press** (`prs/write.mjs`):
+  bodies on stdin, no branch rule passed, a PR that moved refused, no loop's round. → `pr-{desk,claude}.test.mjs`,
+  `prs-*.mjs`
 * **The chat room (a GitHub issue) never reaches a drawer, a claude or `md()`**: it renders through `chatMd` only.
   → `chat.test.mjs`
 * **Plugins** are the setup file's `plugins`, followed live (`syncPlugins`), folders this user's alone to write
@@ -171,11 +173,10 @@ real one (by device and inode), and `inClaudeDir` refuses a chat folder inside i
 * **Card size and parts are CSS only** (`#sessions[data-cards]`, `[data-hide]`, `CARD_PART`). → `card-sizes.mjs`,
   `card-parts.mjs`
 * **The list reads its geometry once a frame** (`listChanged()` → `listGeom()` → `drawEdges`, `drawTimeline`), and
-  every frame while cards move (`follow()`: a new animation that moves cards goes through it). **A read after a write
-  is a layout**: read everything first.
+  every frame while cards move (`follow()`, for any animation that moves them). **A read after a write is a layout.**
 * **The status bar: left what waits on you, right the machine** (`renderBar`). Narrow, it gives way in `BAR_FIT`'s
   order, never the asking count or the clock. It never redraws `#sbSwim`. → `status-bar.mjs`, `bar-fit.mjs`
-* **Every `pre` in the transcript is inside a `.codebox`** (`md()`): a rule that targets a `pre` goes through the box.
+* **Every `pre` in the transcript is inside a `.codebox`** (`md()`): style it through the box.
 
 ### Motion
 
@@ -183,7 +184,7 @@ real one (by device and inode), and `inClaudeDir` refuses a chat folder inside i
   moves on a card is phased to the document clock after render (`phaseAnims()`, `PHASED`). Nothing continuous animates
   a custom property, a gradient or a colour, or eases by `steps()`.
 * **A folding card is a `div.leaving` without its `data-id`**, so `#slist > .card` never sees it. List motion never
-  runs on the first draw or under reduced motion, and a row's own animation moves no transform. → `list-motion.mjs`
+  runs on the first draw or under reduced motion; a row's own moves no transform. → `list-motion.mjs`
 * **A press dips by the `scale` property**; `transform` belongs to the list's FLIP and the ring.
 * **A closed dialog stays `display: block` for 140 ms** with `open` already off: read `open`, never `display`.
 * **Every animation has a line in the one `prefers-reduced-motion` block** at the end of the CSS, and in
@@ -198,28 +199,27 @@ real one (by device and inode), and `inClaudeDir` refuses a chat folder inside i
   or `repoColor`, never a hex. → `project-colors.mjs`
 * **Controls wear a fill, never a grey edge** (`--ctl`).
 * **A chat's state glyph comes from one set** (`lanes.css`: `[data-rank]` sets `--gl`, `--glc`); a place draws
-  `background: var(--glb); mask: var(--glm)`, never a shape of its own. → `lane-heads.mjs`
+  `background: var(--glb); mask: var(--glm)`. → `lane-heads.mjs`
 * **Your accent and ground are the setup's `colors`**: `colorsCss` tints the grounds and refits every small ink
   (`fitInk`). → `colors.mjs`, `inks.test.mjs`
 * **A chat is painted by `chatColor(session)`** (its own › Claude Code's `/color` › its project's); its icon is the
   server's (`looks.mjs`), drawn by `iconHtml`. → `chat-look.mjs`, `chat-look.test.mjs`
 * **The appearance is `<html data-theme>`, set before first paint, never `prefers-color-scheme`**; each half's palette
   is fitted to 4.5:1. → `appearance.mjs`, `dark-frame.mjs`
-* **Never transition an inherited registered property**: every element below it restyles each frame. `--repo` stays
-  unregistered.
-* **What colour or motion says, hidden words say too** (`.vh`). A new small-text colour gets its contrast checked. A
-  done card dims by `filter: saturate`, never `opacity`.
+* **Never transition an inherited registered property**: all below it restyles each frame. `--repo` is unregistered.
+* **What colour or motion says, hidden words say too** (`.vh`). A new small ink's contrast is checked. A done
+  card dims by `filter: saturate`, never `opacity`.
 * **`small-print.css` holds the shared lists** (tabular figures, the one `:focus-visible` ring,
-  `overscroll-behavior: contain`): a new number, list or control joins them.
+  `overscroll-behavior: contain`): a new one joins them.
 * **The sidebar is the only layout**: no attribute or class names it. → `sidebar-layout.mjs`
-* **The header floats over the chat**: every row of `#chat` is in column 1, `#groups` spans the header's rows. State
-  goes in classes, never `:has()`. → `head-float.mjs`
+* **The header floats over the chat**: `#chat`'s rows are in column 1, `#groups` spans the header's. State goes in
+  classes, never `:has()`. → `head-float.mjs`
 * **Never name a modifier class after something the page also selects by**: the walkers take `#slist > .card`;
   `.note` is `note()`'s popup.
 
 ### Behaviour
 
-* **A chat is ready, clauding or done** (`bucket()`); every count goes through `bucket()`.
+* **A chat is ready, clauding or done**: every count goes through `bucket()`.
 * **The list's order** (`RANK`, `rankOf`): pinned first, then by last word (`wordAt`). `wordAt` and `movedAt` are on
   server and page: change both. New replies and Pinned are filters (`FILTERS`), never lanes. → `lanes.mjs`,
   `seen.test.mjs`
@@ -232,7 +232,7 @@ real one (by device and inode), and `inClaudeDir` refuses a chat folder inside i
 * **Ticking the open chat moves on** (`tickDone`, `moveOn`); the page's copy is set first and restored if the server
   refuses (`heldTick`). → `tick-next.mjs`
 * **A PR's step is said in words** (`data-step`, `needsYou`) wherever it shows, its label a link (`prLink`). A first
-  sight of a CI state animates nothing (`prMoments`). → `pr-steps.mjs`, `prs-place.mjs`
+  sight of a CI state animates nothing (`prMoments`). → `pr-steps.mjs`
 * **State lives in six places**: `state.json`; `db/board.db` (`server/db.mjs`: SQL literal, values bound by `?`,
   held by `check-sql.mjs`); `db/find.db`; the setup's `config.json`; `localStorage`
   (`peixairada-prefs`, `peixairada-choices`); `sessionStorage` for tabs.
@@ -247,7 +247,7 @@ real one (by device and inode), and `inClaudeDir` refuses a chat folder inside i
   text as drawn (`findIn`, `foldText`), never markup. A chat Claude runs in here shows `#log` over its drawer meanwhile
   (`findsLog`). A page has a long chat from `logFrom()` on; before it the server finds (`whole.mjs`) and `logOlder` draws
   on top. A shell's are xterm decorations (`termHits`), nothing written to it. The list narrows on top of its filter
-  (`listFound`); PRs and Loops by `narrowed`. What draws a searched place again calls `findDrawn`.
+  (`listFound`); Loops by `narrowed`. What draws a searched place again calls `findDrawn`.
   → `find-*.mjs`, `find.test.mjs`
 * **⇧⌘F asks the server's index** (`server/find/`): a thread of its own holds `db/find.db`; the
   switch off deletes it. Only what you and Claude said goes in. → `find-index.test.mjs`, `find-every.mjs`
