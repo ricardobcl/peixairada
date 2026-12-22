@@ -111,8 +111,13 @@ function noteAgentListing(file, attachment, at, cwd) {
   file.agents.cwd = cwd || file.agents.cwd;
 }
 
+/** The same words in memory of their own. V8 keeps a regex's match as a pointer into the string it was found in, so one
+ *  kept from a transcript's line holds its whole chunk (4 MB, 8 in two-byte text) for as long as `files` has it. The way
+ *  through bytes is what makes it a copy. */
+const detachedCopy = text => Buffer.from(text).toString();
+
 /** A sub-agent's own line, by cheap matches: when, its tool calls, its last call's tokens (what Claude Code's totals
- *  count). */
+ *  count). `last` still points into the chunk: readOn copies it once the chunk's lines are read. */
 function noteOwnLine(file, text) {
   const at = /"timestamp":"([^"]+)"/.exec(text)?.[1];
 
@@ -325,10 +330,17 @@ async function readOn(path, file, size) {
       rest = chunk.subarray(end + 1);
 
       for (const line of text.split('\n')) {
-        if (!file.first && line.includes('"timestamp":"')) file.first = /"timestamp":"([^"]+)"/.exec(line)?.[1] || null;
+        if (!file.first && line.includes('"timestamp":"')) {
+          const first = /"timestamp":"([^"]+)"/.exec(line)?.[1];
+
+          if (first) file.first = detachedCopy(first);
+        }
+
         if (file.sub) noteOwnLine(file, line);
         noteLine(file, line);
       }
+
+      if (file.own.last) file.own.last = detachedCopy(file.own.last);
     }
 
     file.offset = offset - rest.length; // an unfinished last line is read again with its end
