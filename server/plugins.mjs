@@ -65,11 +65,11 @@ const SUB_PATH = /^(?!.*(?:^|\/)\.\.?(?:\/|$))[\w.@ -]{1,100}(?:\/[\w.@ -]{1,100
 const GIT_REF = /^(?!-)(?!.*\.\.)[\w./-]{1,100}$/;
 const SHA = /^[0-9a-f]{40}$/;
 
-/** @typedef {{dir: string, off?: boolean, watch?: boolean, github?: string, clone?: string, path?: string, ref?: string,
+/** @typedef {{dir: string, off?: boolean, without?: string[], watch?: boolean, github?: string, clone?: string, path?: string, ref?: string,
  *    commit?: string, prev?: string, keys?: string, held?: string}} PluginEntry */
 
-/** An entry of the setup's `plugins`, as read: a folder (a path, `~/…` too, or {dir}), on unless `off`, watched with
- *  `watch`; one from GitHub says where — `github` (owner/repo), `path` in it, `ref` —, its clone, the commit it is at,
+/** An entry of the setup's `plugins`, as read: a folder (a path, `~/…` too, or {dir}), on unless `off`, but for the
+ *  plugins of it `without` names, watched with `watch`; one from GitHub says where — `github` (owner/repo), `path` in it, `ref` —, its clone, the commit it is at,
  *  the one before, `keys`, the commit whose list of keys its updates must be signed by one of, and `held`, the one you
  *  went back from. Anything else is dropped. */
 export function cleanPluginEntry(entry) {
@@ -79,6 +79,12 @@ export function cleanPluginEntry(entry) {
   const out = { dir: resolve(expandHome(raw.dir)) };
 
   if (raw.off === true) out.off = true;
+
+  const without = (Array.isArray(raw.without) ? raw.without : []).filter(
+    name => typeof name === 'string' && PLUGIN_NAME.test(name),
+  );
+
+  if (without.length) out.without = [...new Set(without)].slice(0, 100);
 
   if (typeof raw.github === 'string' && GH_REPO.test(raw.github) && typeof raw.clone === 'string') {
     out.github = raw.github;
@@ -210,6 +216,7 @@ const plainPlugin = (dir, entry) => ({
   version: null,
   description: null,
   ok: false,
+  off: false, // switched off alone, its source on (the entry's `without`): read, never started
   error: null,
   errors: 0,
   slips: {},
@@ -239,7 +246,19 @@ const plainPlugin = (dir, entry) => ({
   press: 0, // when a button of one of its alerts was last pressed, 0 once a chat was started on it (startChat)
 });
 
-/** The plugins the setup names, as they should run: each on entry's folders, by folder and commit. */
+/** The name a folder's plugin gives itself, or null: whether it loads is readManifest's to say. */
+function nameIn(dir) {
+  try {
+    const { name } = JSON.parse(readFileSync(join(dir, 'plugin.json'), 'utf8'));
+
+    return typeof name === 'string' ? name : null;
+  } catch {
+    return null;
+  }
+}
+
+/** The plugins the setup names, as they should run: each on entry's folders, by folder and commit; `off` for one its
+ *  entry is without. */
 function wanted() {
   const out = [];
 
@@ -248,20 +267,39 @@ function wanted() {
     const why = unsettled.get(entry.clone);
 
     if (why) out.push({ dir: entry.dir, error: why, unsettled: true, entry });
-    else for (const folder of pluginFolders(entry.dir)) out.push({ ...folder, entry });
+    else {
+      for (const folder of pluginFolders(entry.dir)) {
+        const off = !folder.error && !!entry.without?.length && entry.without.includes(nameIn(folder.dir));
+
+        out.push({ ...folder, off, entry });
+      }
+    }
   }
 
   return out;
 }
 
-const keyOf = (dir, at) => `${dir}@${at || ''}`;
+const keyOf = (dir, at, off) => `${dir}@${at || ''}${off ? ' off' : ''}`;
+const folderKey = folder => keyOf(folder.dir, folder.entry.commit, folder.off);
+const pluginKey = plugin => keyOf(plugin.dir, plugin.at, plugin.off);
+
+/** What one switched off is, for Settings: its manifest's words, whether or not it would load. */
+function describe(plugin) {
+  try {
+    const { name, version, description, api } = readManifest(plugin.dir);
+
+    Object.assign(plugin, { name, version, description, api });
+  } catch (error) {
+    Object.assign(plugin, error.manifest || { name: nameIn(plugin.dir) });
+  }
+}
 
 /** One plugin's folder read and its server part started: resolved either way, its error said on it. */
 async function startPlugin(plugin) {
   try {
     const manifest = readManifest(plugin.dir);
 
-    if (plugins.some(other => other !== plugin && other.name === manifest.name && !other.error)) {
+    if (plugins.some(other => other !== plugin && other.name === manifest.name && !other.error && !other.off)) {
       throw Object.assign(new Error(`another plugin is named ${manifest.name}`), { manifest });
     }
 
@@ -442,10 +480,10 @@ export function syncPlugins() {
     envStale = true;
     await settleClones();
     const want = wanted();
-    const keys = new Set(want.map(folder => keyOf(folder.dir, folder.entry.commit)));
+    const keys = new Set(want.map(folderKey));
 
     for (const plugin of [...plugins]) {
-      if (keys.has(keyOf(plugin.dir, plugin.at)) && !plugin.unsettled) continue;
+      if (keys.has(pluginKey(plugin)) && !plugin.unsettled) continue;
       stopPlugin(plugin);
       plugins.splice(plugins.indexOf(plugin), 1);
     }
@@ -453,18 +491,19 @@ export function syncPlugins() {
     const fresh = [];
 
     for (const folder of want) {
-      if (plugins.some(plugin => keyOf(plugin.dir, plugin.at) === keyOf(folder.dir, folder.entry.commit))) continue;
-      const plugin = { ...plainPlugin(folder.dir, folder.entry), unsettled: !!folder.unsettled };
+      if (plugins.some(plugin => pluginKey(plugin) === folderKey(folder))) continue;
+      const plugin = { ...plainPlugin(folder.dir, folder.entry), unsettled: !!folder.unsettled, off: !!folder.off };
 
       plugins.push(plugin);
       if (folder.error) refuse(plugin, new Error(folder.error));
+      else if (folder.off) describe(plugin);
       else fresh.push(plugin);
     }
 
     // in the setup's order, so Settings, the rail and the menus keep it
-    const order = want.map(folder => keyOf(folder.dir, folder.entry.commit));
+    const order = want.map(folderKey);
 
-    plugins.sort((left, right) => order.indexOf(keyOf(left.dir, left.at)) - order.indexOf(keyOf(right.dir, right.at)));
+    plugins.sort((left, right) => order.indexOf(pluginKey(left)) - order.indexOf(pluginKey(right)));
     await Promise.all(fresh.map(startPlugin));
     watchFolders();
     if (plugins.some(plugin => plugin.child)) beatSoon();
@@ -486,7 +525,7 @@ export function restartPlugin(dir, afresh = false) {
   return inTurn(async () => {
     const plugin = plugins.find(candidate => candidate.dir === dir);
 
-    if (!plugin) return;
+    if (!plugin || plugin.off) return;
     if (afresh) envStale = true;
     await startAgain(plugin);
   });
@@ -1183,6 +1222,7 @@ export const pluginState = () => ({
         version: plugin.version,
         description: plugin.description,
         ok: plugin.ok,
+        off: plugin.off,
         error: plugin.error,
         errors: plugin.errors,
         retryAt: plugin.retryAt,

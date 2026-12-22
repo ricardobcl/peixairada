@@ -111,8 +111,12 @@ export default async function (ctx) {
   );
 
   await ctx.evaluate(`${button('check')}.click()`);
-  out.found = await ctx.waitFor(`(text => /new commit/.test(text) && text)(${row('#plugUpd')})`, { what: 'the look' });
-  ctx.assert.match(out.found, /^1 new commit.*acme\/tools.*signed by ana@example\.com.*hello, with rows.*Update$/);
+  out.found = await ctx.waitFor(`(text => /→/.test(text) && text)(${row('#plugUpd')})`, { what: 'the look' });
+
+  ctx.assert.match(
+    out.found,
+    /^hello 1\.0\.0 → 1\.1\.0acme\/tools.*signed by ana@example\.com.*1 commit.*hello, with rowsUpdate$/,
+  );
 
   ctx.assert.equal(
     await ctx.evaluate(`document.querySelectorAll('#plugList :is([data-xact="check"], [data-xact="update"])').length`),
@@ -185,7 +189,7 @@ export default async function (ctx) {
   put('.github/allowed_signers', signers('ana', 'rui'));
   push('1.3.0', 'and Rui');
   await plugins();
-  await ctx.evaluate(`${button('check')}.click()`);
+  await ctx.server.post('api/plugins/check', {});
 
   out.keys = await ctx.waitFor(`(text => /Mac asks/.test(text) && text)(${row('#plugUpd')})`, { what: 'the look' });
   ctx.assert.match(out.keys, /the Mac asks first: the keys its updates are signed with change.*Update…$/);
@@ -200,7 +204,7 @@ export default async function (ctx) {
   await ctx.waitFor(`window.hello === '1.2.0'`, { what: 'the commit before' });
   await plugins();
   await ctx.evaluate(`${button('check')}.click()`);
-  out.held = await ctx.waitFor(`(text => /new commit/.test(text) && text)(${row('#plugUpd')})`, { what: 'the look' });
+  out.held = await ctx.waitFor(`(text => /→/.test(text) && text)(${row('#plugUpd')})`, { what: 'the look' });
   ctx.assert.match(out.held, /the one you went back from/);
   return out;
 }

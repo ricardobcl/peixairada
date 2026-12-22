@@ -75,7 +75,7 @@ export default async function (ctx) {
   await ctx.waitFor(`document.querySelector('#settings').open`, { what: 'the settings' });
   await ctx.evaluate(`document.querySelector('#stPlugins').click()`);
 
-  out.own = await ctx.waitFor(`document.querySelector('#plugOwn .xset[data-plugin="example"] .sl b')?.textContent`, {
+  out.own = await ctx.waitFor(`document.querySelector('#plugSet .xset[data-plugin="example"] .sl b')?.textContent`, {
     what: 'its own section',
   });
 

@@ -6,7 +6,7 @@ import { autoPlugins } from '../plugin-auto.mjs';
 import { installLook, lookAt, removeEntry, setEntry } from '../plugin-sources.mjs';
 import { SOCKET_PATH, socketRoute } from '../plugin-socket.mjs';
 import { backEntry, checkPlugins, updateEntry } from '../plugin-updates.mjs';
-import { alertPressed, pluginRoute, pluginState, restartPlugin, sayPlugins } from '../plugins.mjs';
+import { alertPressed, PLUGIN_NAME, pluginRoute, pluginState, restartPlugin, sayPlugins } from '../plugins.mjs';
 import { expandHome } from '../setup.mjs';
 import { saveState, setPluginAuto } from '../state.mjs';
 
@@ -39,7 +39,8 @@ export async function pluginRoutes(req, res, url, path) {
         case '/api/plugins/install':
           return answer(res, await installLook(String(body.look || '')));
         case '/api/plugins/set':
-          return answer(res, await setEntry(id, { on: body.on, watch: body.watch }));
+          if (body.plugin != null && !PLUGIN_NAME.test(body.plugin)) return json(res, 400, { error: 'no such plugin' });
+          return answer(res, await setEntry(id, { on: body.on, watch: body.watch, plugin: body.plugin }));
         case '/api/plugins/remove':
           return answer(res, await removeEntry(id));
         case '/api/plugins/check':

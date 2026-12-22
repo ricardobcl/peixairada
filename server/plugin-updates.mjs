@@ -18,6 +18,7 @@ const COMMITS_SAID = 20;
 
 // ---- what a commit would bring ---------------------------------------------------------------------------------------
 const NO_CODE = /\.md$|^\.github\/|(?:^|\/)LICENSE$/; // a change to these alone changes no plugin
+const BESIDE = /(?:^|\/)(?:scenarios?|tests?|docs?|examples?)\//; // …nor to what a repo keeps beside its plugins to try them
 
 const named = names =>
   names.length > 3
@@ -45,23 +46,31 @@ function changesOf(was, will, files) {
     out.push({ name: plugin.name, from: plugin.version, to: null, how: 'gone' });
   }
 
-  return { plugins: out, shared: code.some(file => ![...was, ...will].some(plugin => inFolder(plugin)(file))) };
+  const beside = code.filter(file => !BESIDE.test(file) && ![...was, ...will].some(plugin => inFolder(plugin)(file)));
+
+  return { plugins: out, shared: beside.length > 0 };
 }
 
-/** Why this board could not run what a commit holds, or null: a plugin that loads here now and would not there. One new
- *  in it, or one no board of this API ever ran, holds nothing back. */
-function apiHold(was, will) {
+/** Why this board could not run what a commit holds, {why, board}, `board` when a newer one could; {} when it can: a plugin that loads here now and would not there. One new
+ *  in it, one no board of this API ever ran or one you switched off (`without`) holds nothing back. */
+function apiHold(was, will, without = []) {
   const lost = will.filter(
-    plugin => apiWhy(plugin.api) && was.some(other => other.name === plugin.name && !apiWhy(other.api)),
+    plugin =>
+      apiWhy(plugin.api) &&
+      !without.includes(plugin.name) &&
+      was.some(other => other.name === plugin.name && !apiWhy(other.api)),
   );
 
-  if (!lost.length) return null;
+  if (!lost.length) return {};
   const names = named(lost.map(plugin => plugin.name));
   const most = Math.max(...lost.map(plugin => (Number.isInteger(plugin.api) ? plugin.api : 0)));
 
-  if (most <= PLUGIN_API) return `${names} would not load: ${apiWhy(lost[0].api)}`;
+  if (most <= PLUGIN_API) return { why: `${names} would not load: ${apiWhy(lost[0].api)}` };
 
-  return `needs a newer board: ${names} ask${lost.length === 1 ? 's' : ''} for the plugin API ${most}, this one has ${PLUGIN_API} — update the board first`;
+  return {
+    board: true,
+    why: `needs a newer board: ${names} ask${lost.length === 1 ? 's' : ''} for the plugin API ${most}, this one has ${PLUGIN_API} — update the board first`,
+  };
 }
 
 // The keys an entry's updates are held to are pinned (2026-12-21): `entry.keys`, the commit whose list was last taken with
@@ -109,6 +118,7 @@ async function weigh(entry, tip) {
   ]);
 
   const change = keysChange(pin.keys, keys);
+  const hold = apiHold(was, will, entry.without);
   const under = files.filter(file => !path || file.startsWith(`${path}/`));
 
   return {
@@ -127,7 +137,8 @@ async function weigh(entry, tip) {
       ? 'its history was rewritten: remove it and install it again'
       : signed && !signed.ok
         ? `its repo names the keys it signs with, and the new tip ${signed.why}`
-        : apiHold(was, will),
+        : hold.why || null,
+    board: !!hold.board,
     signed: signed && { ok: signed.ok, by: signed.by || null },
     asks: asksOf(signed, change),
     held: tip === entry.held, // the one you went back from: there to be taken again, by you alone

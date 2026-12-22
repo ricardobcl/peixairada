@@ -149,7 +149,7 @@ $('#settings .stabs').addEventListener('keydown', event => {
 // Search (2026-10-16): a row shows while its words — its name, its line, its keywords, a box's value, its group's and
 // its pane's names — hold every word typed; each pane with any shows them under its name, the sidebar counts them, and
 // the words are marked where the CSS highlight API is. Nothing is drawn anew: rows are only hidden (.nomatch), so a
-// control keeps its node and its listeners. A row the board itself hides (the app's alone, Zed's line) stays hidden.
+// control keeps its node and its listeners, and what a line folds away is shown while it matches. A row the board itself hides (the app's alone, Zed's line) stays hidden.
 function settingsFind() {
   const dlg = $('#settings');
   const raw = $('#sq').value.trim();
@@ -174,6 +174,17 @@ function settingsFind() {
 
         row.classList.toggle('nomatch', !hit);
         if (hit && !row.hidden && !group.hidden) gn++;
+      }
+
+      // a line that folds others (`.sfold`, a plugin's) is found by what it folds, and says whose that is
+      for (const fold of group.querySelectorAll('.sfold')) {
+        const inside = !!fold.querySelector('.sfolded .srow:not(.nomatch)');
+
+        const line = fold.querySelector('.srow');
+
+        if (inside) line.classList.remove('nomatch');
+        fold.classList.toggle('found', !!words.length && inside);
+        fold.classList.toggle('nomatch', line.classList.contains('nomatch'));
       }
 
       group.classList.toggle('nomatch', !gn && !!words.length);

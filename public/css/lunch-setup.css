@@ -135,6 +135,9 @@
   #slist > .card.ticked .act {
     animation: none;
   } /* done at once, no dimming over the slide */
+  .pop #plugSet .xopen .ic {
+    transition: none;
+  } /* a plugin's line unfolded: its arrow turns at once */
   .pop .srow.sflash {
     animation-timing-function: step-end;
   } /* the row a link opened Settings on: lit, then not, no fade */

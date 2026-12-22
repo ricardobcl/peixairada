@@ -359,12 +359,18 @@ const clonedEntry = (look, clone) => ({
 });
 
 /** An entry's switch: on or off, watched or not — no dialog: nothing new runs that was not said yes to. */
-export async function setEntry(id, { on, watch }) {
+export async function setEntry(id, { on, watch, plugin = null }) {
   const next = await inTurn(() =>
     rewriteEntry(id, entry => {
       const changed = { ...entry };
 
-      if (typeof on === 'boolean') {
+      if (typeof on === 'boolean' && plugin) {
+        const without = (entry.without || []).filter(name => name !== plugin);
+
+        if (!on) without.push(plugin);
+        if (without.length) changed.without = without;
+        else delete changed.without;
+      } else if (typeof on === 'boolean') {
         if (on) delete changed.off;
         else changed.off = true;
       }

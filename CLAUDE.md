@@ -147,8 +147,8 @@ real one (by device and inode), and `inClaudeDir` refuses a chat folder inside i
   imports none of their code**: a server part runs in a process of its own (`lib/pluginhost.mjs`, its `ctx`), ended
   when slow to start or its thread is held, tried again (`retrySoon`). No sandbox; your login shell's environment
   minus `BOARD_ENV`, never logged (`loginEnv`). **A hook added to `ctx` or `peix.ext` moves `PLUGIN_API`; one that
-  breaks an older plugin `PLUGIN_API_MIN` too** (`plugin-range.mjs`). A plugin that needs more gets a generic hook,
-  nothing of a workplace. → `plugins.test.mjs`, `plugin-*.test.mjs`
+  breaks an older plugin `PLUGIN_API_MIN` too** (`plugin-range.mjs`). More needed is a generic hook, nothing of a
+  workplace. → `plugins.test.mjs`, `plugin-*.test.mjs`
 * **A `claude -p` reader only reads** (`ownReader`, `readerArgs`: `dontAsk`, writes and every MCP server denied):
   lunch's pictures, a PR's second opinion. → `lunch.test.mjs`, `pr-opinion.test.mjs`
 * **Loops are the board's** (`server/loops/`, `loopsTick`). A run's claude keeps its own hidden chat (`loopArgs`:
@@ -264,8 +264,8 @@ real one (by device and inode), and `inClaudeDir` refuses a chat folder inside i
 * **A header control folds into ··· (`fitHeadPrs`), never away**; `#hmenu`'s rows each have an id, so `.click()`
   works shut. At the notch, all past the title is right of the housing (`layoutNotch`). → `head-menu.mjs`
 * **A new main part of the page gets a tour step** (`TOUR`). → `tour.mjs`
-* **A settings row is `.srow.set`**; a disabled one is `.off` with the reason, never hidden. `data-kw` feeds search.
-  → `settings-panes.mjs`
+* **A settings row is `.srow.set`**; a disabled one is `.off` with the reason, never hidden. `data-kw` feeds search, which
+  opens a `.sfold`. → `settings-panes.mjs`, `plugin-pane.mjs`
 
 ## Hotkeys and the pane
 

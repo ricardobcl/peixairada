@@ -1,6 +1,13 @@
-/* Settings › Plugins (2026-11-27): a plugin a row — its name and version, what it is or why it did not load, where it
-   lives — and its state on the right, a tint of its colour; then each one's own section */
-.pop #plugSet .xver {
+/* Settings › Plugins (2026-11-27; a line each since 2026-12-21): a plugin's name, version and words on one line, its state
+   only when it has something to say, its switch; a click unfolds the rest under it */
+.pop #plugSet > div:empty {
+  display: none;
+}
+.pop #plugList {
+  display: grid;
+  gap: 18px;
+}
+.pop :is(#plugSet, #updPlug) .xver {
   font-weight: 400;
   color: var(--muted);
   font-size: var(--fs-xs);
@@ -14,16 +21,108 @@
   color: var(--muted);
   background: var(--ctl);
 }
-.pop #plugSet .xstat.ok {
-  color: var(--idle);
-  background: color-mix(in oklch, var(--idle) 14%, transparent);
-}
 .pop #plugSet .xstat.bad {
   color: var(--needs);
   background: color-mix(in oklch, var(--needs) 14%, transparent);
 }
-.pop :is(#plugSet, #updPlug) small code {
-  font-size: inherit;
+.pop #plugSet .xstat.warn {
+  color: var(--working-ink);
+  background: color-mix(in oklch, var(--working) 14%, transparent);
+}
+.pop #plugSet .xhead .srow,
+.pop #plugSet .srow.xline {
+  grid-template-columns: minmax(0, 1fr) auto auto;
+}
+.pop #plugSet .srow.xline {
+  min-height: 34px;
+  padding: 0 12px 0 0;
+}
+.pop #plugSet .xopen {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  align-self: stretch;
+  min-width: 0;
+  padding: 6px 0 6px 10px;
+  border: 0;
+  border-radius: var(--r-4);
+  background: none;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.pop #plugSet .xopen b {
+  flex: none;
+}
+.pop #plugSet .xopen small {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pop #plugSet .xopen .ic {
+  flex: none;
+  width: 12px;
+  height: 12px;
+  color: var(--muted);
+  transition: rotate 0.14s var(--ease-out);
+}
+.pop #plugSet .sfold.open .xopen .ic {
+  rotate: 90deg;
+}
+.pop #plugList .sfold.open .xopen small {
+  visibility: hidden;
+} /* said in full below */
+.pop #plugSet .xplug.off .xopen b {
+  color: var(--muted);
+}
+/* one that is not running says why in full, under its name */
+.pop #plugBad .xopen {
+  flex-wrap: wrap;
+  row-gap: 1px;
+}
+.pop #plugBad .xopen small {
+  flex-basis: 100%;
+  padding-left: 18px;
+  white-space: normal;
+}
+.pop :is(#plugSet, #updPlug) .serr {
+  color: var(--needs);
+}
+/* the hairlines between lines whose rows are not next to each other */
+.pop #plugSet .xplug,
+.pop #plugSet .xfoot {
+  position: relative;
+}
+.pop #plugList .xplug::before,
+.pop #plugBad .xplug + .xplug::before,
+.pop #plugList .xplugs + .xfoot:not(:empty)::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 12px;
+  right: 0;
+  border-top: 1px solid var(--line);
+}
+#settings.finding :is(#plugList, #plugBad) :is(.xplug, .xfoot)::before {
+  display: none;
+} /* the lines before it may be out of the results */
+/* what a line folds, indented under its name; found by the search, it is shown (settingsFind) */
+.pop .sfolded {
+  display: none;
+}
+.pop .sfold:is(.open, .found) .sfolded {
+  display: block;
+}
+.pop #plugSet .sfolded {
+  padding: 0 0 6px 16px;
+}
+.pop #plugSet .sfolded .srow {
+  min-height: 0;
+}
+.pop #plugSet .xset .slist {
+  border-radius: 0;
+  background: none;
 }
 /* the box a source is typed into, and what a look found: its plugins, its commit, the install's button (2026-12-19) */
 .pop .srow.plugadd {
@@ -37,14 +136,22 @@
   display: flex;
   flex: none;
   flex-wrap: wrap;
+  align-items: center;
   justify-content: flex-end;
   gap: 6px;
 }
 .pop :is(#plugSet, #updPlug) .xnews {
-  margin: 4px 0 0;
-  padding-left: 16px;
+  margin: 3px 0 0;
   color: var(--muted);
   font-size: var(--fs-xs);
+}
+.pop :is(#plugSet, #updPlug) .xnews summary {
+  width: fit-content;
+  cursor: pointer;
+}
+.pop :is(#plugSet, #updPlug) .xnews ul {
+  margin: 4px 0 0;
+  padding-left: 16px;
 }
 .pop #plugSet .xask {
   color: var(--working-ink);

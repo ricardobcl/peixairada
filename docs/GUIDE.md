@@ -449,7 +449,7 @@ in, so a story reaches it through the Slack channel, as a colleague's screenshot
 A plugin adds to the board what has no place in it — your workplace's tools, a device simulator —, from a repo or a
 folder of its own. It can put a place on the rail, a kind of tab in a chat (＋ lists it), rows in a chat's menus and
 the chat header's ···, a line under a card's title, a section in the properties, a segment on the status bar, links
-in a transcript, notifications with buttons, and a section of its own in *Settings › Plugins*.
+in a transcript, notifications with buttons, and settings of its own in *Settings › Plugins*.
 
 *Settings › Plugins* installs one. Type where it is and press **Look**:
 
@@ -461,10 +461,14 @@ Look says what it holds and, from GitHub, the commit; nothing runs yet. **Instal
 of its own outside the page: a plugin runs as you, with your files and your logins, so install one only from a source
 you trust. It starts at once, and the page loads again with its part.
 
-Each one installed has a switch (off takes it off at once) and **Remove**. What those from GitHub have new since their
-commit heads the pane, and **Updates & access** too: the board looks along with its own update check, soon after it
-starts, or when you press **Look for updates**. One there to be taken is a quiet word on the status bar (*login 0.4.0*);
-a click opens the pane.
+The pane says first what is not running and why, then what has an update, then each source, a line a plugin. A click on
+a line unfolds it: what it is and where, a switch for each place it puts on the rail, its own settings; the search box
+finds those folded. A switch turns one plugin off, or, on the source's first row, all of it, at once; **Remove**, beside
+that one, takes the source off the list.
+
+What the ones from GitHub have new since their commit is said a plugin at a time (*login 0.3.0 → 0.4.0*), its commits a
+click away, there and in **Updates & access**: the board looks along with its own update check, soon after it starts, or
+when you press **Look for updates**. One there to be taken is a quiet word on the status bar; a click opens the pane.
 
 A repo that names its keys in `.github/allowed_signers` gives only a commit one of them signed, and **Update** takes it in
 one press: your yes was to the source and its keys. The button says **Update…** where the Mac asks again, in its dialog: for
@@ -479,10 +483,10 @@ no call to answer, no page on a live screen, no process of theirs running, which
 it waits for; a plugin that keeps a process running all day is updated by a press. What a plugin works at inside its own
 process, with nobody waiting for it, the board cannot see.
 
-A folder can be **watched while you build it**: each file you save starts it
-again and reloads the board. A plugin whose server part crashes, or is slow to start, is started again by itself, three
-times in ten minutes at most, then it is off until you press **Start again**; the board goes on without it. Each place a plugin puts on the rail has a switch too, **on the rail**: off, it is still in ⌥⌘L, and its
-button comes back while it is open or while it asks you something.
+A folder can be **watched while you build it**: each file you save starts it again and reloads the board. A plugin whose
+server part crashes, or is slow to start, is started again by itself, three times in ten minutes at most, then it is off
+until you press **Start again**; the board goes on without it. A place switched off the rail is still in ⌥⌘L, and its
+button comes back while it is open or asks you something.
 
 The list is the setup file's `plugins`, and each one's settings are its `x.<name>` there. Writing a plugin:
 [PLUGINS.md](PLUGINS.md).

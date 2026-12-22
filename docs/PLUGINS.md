@@ -135,7 +135,7 @@ in the console, and the rest is drawn.
 | `current(chat, handle)` | the open chat changed: it as the page has it, or `null` when none is open, before its transcript comes — so a bar segment or a place need not look on every draw; draw by `handle.redraw()`. Not called at register: read `handle.current()` then |
 | `places` | places on the rail (below) |
 | `tabs` | tab kinds in a chat (below) |
-| `settings(box, handle)` | its section of *Settings › Plugins*, drawn into `box` |
+| `settings(box, handle)` | its settings, drawn once into `box`, in what its line in *Settings › Plugins* unfolds: rows as the board's (`.srow.set`, a `.sl` with a `b` and a `small`, then the control) are found by the settings' search, folded too |
 
 | `handle.` | |
 |---|---|

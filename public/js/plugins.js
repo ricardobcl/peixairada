@@ -1197,11 +1197,15 @@ hear('chat:opened', () => {
 });
 
 // ---- Settings › Plugins (2026-11-27; installed from here since 2026-12-19) ------------------------------------------
-// A source typed and looked at (nothing loaded), installed once the Mac's own dialog says yes (server/plugin-sources.mjs);
-// then each entry of the setup's list: its plugins — what loaded, what did not and why —, its switch, a folder's watch,
-// the commit before, Remove; then each plugin's own section. What the GitHub ones have new, and their Update…, head the
-// pane, and Updates & access too (plugUpdHtml). A plugin whose page part is not the one this page was served with
-// (`peix-plugins`) wants a reload: the page takes it by itself, as it does the board's own (plugReload).
+// What wants you first, then a line each (2026-12-21; every plugin's words, folder and settings one after another before,
+// Remove below them all): what is not running and why (#plugBad); what the ones from GitHub have new, a plugin at a time,
+// with one button, Look or Update (plugUpdHtml, in Updates & access too); each source, Back…, Remove and its switch on
+// its first row, its plugins under it, a line and a switch each; and a source typed and looked at (nothing loaded),
+// installed once the Mac's own dialog says yes (server/plugin-sources.mjs). A click on a plugin's line unfolds the rest:
+// its words and folder, its places' switches for the rail, its own settings — drawn once, when the page loads, so that
+// the settings' search finds them folded too (settingsFind, `.sfold`), and the row's node kept, wherever it stands.
+// A plugin whose page part is not the one this page was served with (`peix-plugins`) wants a reload: the page takes it by
+// itself, as it does the board's own (plugReload).
 const plug = {
   api: EXT_API,
   asking: null,
@@ -1235,7 +1239,7 @@ function pluginsNews(data) {
 function plugStale() {
   const listed = plug.entries.flatMap(entry => entry.plugins);
   const now = new Map(listed.filter(plugin => plugin.ok && plugin.stamp).map(plugin => [plugin.name, plugin.stamp]));
-  const failed = new Set(listed.filter(plugin => !plugin.ok).map(plugin => plugin.name));
+  const failed = new Set(listed.filter(plugDown).map(plugin => plugin.name));
 
   return [...new Set([...now.keys(), ...Object.keys(PLUG_SERVED)])]
     .filter(name => now.get(name) !== PLUG_SERVED[name] && !failed.has(name))
@@ -1300,35 +1304,71 @@ function plugSeg() {
   return `<button class="seg upg new xnew" title="${esc(`${due.flatMap(entry => plugMoves(entry.news)).join(' · ') || 'What the plugins share changed'} — click for Settings › Plugins`)}">${ICON.download}<span class="wd">${esc(word || (moves.length ? `${moves.length} plugin updates` : 'a plugin update'))}</span></button>`;
 }
 
-const plugBtn = (act, label, more = '') =>
-  `<button type="button" class="btn" data-xact="${act}"${more}>${label}</button>`;
+const plugBtn = (act, words, more = '') =>
+  `<button type="button" class="btn" data-xact="${act}"${more}>${words}</button>`;
 
-/** A plugin's row: its name and version, what it is or why it did not load, where it lives; its state on the right. */
-function plugRow(plugin, stale) {
-  const parts = ['server', 'page', 'css'].filter(part => plugin[part]).join(' · ') || 'nothing to run';
+const plugTime = at => esc(new Date(at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }));
 
-  const say = plugin.ok
-    ? `${esc(plugin.description || parts)}<br>${esc(plugin.dir)}`
-    : `${esc(plugin.error || 'not loaded')}<br>${esc(plugin.dir)}`;
+/** So many said, the rest counted. */
+const plugFew = (words, most = 3) =>
+  words.length > most ? `${words.slice(0, most).join(' · ')} and ${words.length - most} more` : words.join(' · ');
 
-  const stat = plugin.retryAt
-    ? 'starting again'
-    : !plugin.ok
-      ? 'not loaded'
-      : plugin.errors
-        ? `${plugin.errors} error${plugin.errors > 1 ? 's' : ''}`
-        : 'on';
+/** An entry's news in a line: what it brings, a plugin at a time. */
+function plugNewsWord(entry) {
+  const { news } = entry;
 
-  const acts = [
-    stale.some(other => other.name === plugin.name) ? plugBtn('reload', 'Reload to use it') : '',
-    !plugin.ok && plugin.server ? plugBtn('restart', 'Start again', ` data-dir="${esc(plugin.dir)}"`) : '', // what its manifest refused, a start does not mend
-  ].join('');
+  if (!news) return 'Not looked at yet';
 
-  return `<div class="srow set stat" data-kw="plugin ${esc(plugin.name || '')}"><span class="sl"><b>${esc(plugin.name || 'A plugin')}${plugin.version ? ` <span class="xver">${esc(plugin.version)}</span>` : ''}</b><small>${say}</small></span><span class="xacts">${acts}<span class="xstat${plugin.ok && !plugin.errors ? ' ok' : ' bad'}">${stat}</span></span></div>`;
+  if (news.count) {
+    return (
+      plugFew(plugMoves(news)) || (news.shared ? 'What its plugins share, changed' : 'New commits, no plugin changed')
+    );
+  }
+
+  if (news.error) return 'Could not look';
+  if (!entry.off && !entry.plugins.some(plugin => plugin.ok)) return 'None of it is running';
+  return 'Up to date';
 }
 
-/** Every entry from GitHub, what its last look found and its Update…, with Look for updates: at the top of the pane and
- *  in Updates & access beside the board's own (2026-12-20), where a dozen plugins' rows would bury them. */
+/** …and the line under it: where from, whose signature, what stands in the way or is waited for. */
+function plugNewsSay(entry) {
+  const { news } = entry;
+  const from = esc(entry.source);
+
+  if (!news) return from;
+  const trouble = news.error || (news.count ? news.why || news.failed : null);
+  const looked = news.at ? ` · looked at ${plugTime(news.at)}` : '';
+
+  if (trouble) return `${from} — <span class="serr">${esc(trouble)}</span>`;
+
+  if (!news.count) {
+    const took = news.took && plugFew(plugMoves(news.took));
+
+    return `${from}${took ? ` · ${esc(took)} taken at ${plugTime(news.took.at)}${news.took.auto ? ', by itself' : ''}` : ''}${looked}`;
+  }
+
+  return [
+    from,
+    news.signed?.ok ? `, signed by ${esc(news.signed.by)}` : '',
+    news.held ? ', the one you went back from' : '',
+    news.asks ? ` — the Mac asks first: ${esc(news.asks)}` : '',
+    entry.waits ? ` — taken by itself once this is over: ${esc(entry.waits)}` : '',
+    looked,
+  ].join('');
+}
+
+/** An entry's one button: what it can do next. */
+function plugNewsBtn(entry) {
+  const { news } = entry;
+
+  if (plug.moving === entry.id) return plugBtn('update', 'Updating…', ' disabled');
+  if (news?.count && !news.why) return plugBtn('update', news.asks ? 'Update…' : 'Update');
+  if (news?.board) return plugBtn('board', 'The board’s update');
+  return plugBtn('check', plug.checking ? 'Looking…' : 'Look for updates', plug.checking ? ' disabled' : '');
+}
+
+/** Every entry from GitHub, what its last look found past its commit, and the switch that takes it by itself: near the
+ *  top of the pane, and in Updates & access beside the board's own (2026-12-20). */
 function plugUpdHtml(heading) {
   const github = plug.entries.filter(entry => entry.kind === 'github');
 
@@ -1336,40 +1376,47 @@ function plugUpdHtml(heading) {
 
   const rows = github
     .map(entry => {
-      const news = entry.news;
+      const { news } = entry;
+      const moves = news?.count ? plugMoves(news) : [];
 
-      const looked = news
-        ? ` · looked at ${esc(new Date(news.at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }))}`
+      const list = [
+        ...(moves.length > 3 ? moves.map(move => `<li>${esc(move)}</li>`) : []),
+        ...(news?.commits || []).map(
+          commit => `<li><code>${esc(commit.sha.slice(0, 7))}</code> ${esc(commit.subject)}</li>`,
+        ),
+      ].join('');
+
+      const more = list
+        ? `<details class="xnews"><summary>${news.count} commit${news.count === 1 ? '' : 's'}</summary><ul>${list}</ul></details>`
         : '';
 
-      const word = !news
-        ? 'Not looked at yet'
-        : news.error
-          ? 'Could not look'
-          : news.count
-            ? `${news.count} new commit${news.count === 1 ? '' : 's'}`
-            : 'Up to date';
-
-      const trouble = news?.error || news?.why || news?.failed;
-
-      const say = trouble
-        ? `${esc(entry.source)} — <span class="serr">${esc(trouble)}</span>`
-        : `${esc(entry.source)}${news?.count ? (news.signed?.ok ? `, signed by ${esc(news.signed.by)}` : '') + (news.held ? ', the one you went back from' : '') + (news.asks ? ` — the Mac asks first: ${esc(news.asks)}` : '') + (entry.waits ? ` — taken by itself once this is over: ${esc(entry.waits)}` : '') : ''}${looked}`;
-
-      const list = (news?.commits || [])
-        .slice(0, 6)
-        .map(commit => `<li><code>${esc(commit.sha.slice(0, 7))}</code> ${esc(commit.subject)}</li>`)
-        .join('');
-
-      return `<div class="srow set stat" data-id="${esc(entry.id)}" data-kw="plugins plugin updates update new commits ${esc(entry.source)}"><span class="sl"><b>${word}</b><small>${say}</small>${list ? `<ul class="xnews">${list}</ul>` : ''}</span><span class="xacts">${news?.count && !news.why ? (plug.moving === entry.id ? plugBtn('update', 'Updating…', ' disabled') : plugBtn('update', news.asks ? 'Update…' : 'Update')) : ''}</span></div>`;
+      return `<div class="srow set stat" data-id="${esc(entry.id)}" data-kw="plugins plugin updates update new commits ${esc(entry.source)}"><span class="sl"><b>${esc(plugNewsWord(entry))}</b><small>${plugNewsSay(entry)}</small>${more}</span><span class="xacts">${plugNewsBtn(entry)}</span></div>`;
     })
     .join('');
 
-  const look = plugBtn('check', plug.checking ? 'Looking…' : 'Look for updates', plug.checking ? ' disabled' : '');
+  const auto = `<div class="srow set"><label class="sl" for="plugAuto-${heading}"><b>Update automatically</b><small>Only what the keys you said yes to signed, once the board and its plugins are at rest</small></label><input type="checkbox" class="sw" role="switch" id="plugAuto-${heading}" data-xact="auto"${plug.auto ? ' checked' : ''}></div>`;
 
-  const auto = `<div class="srow set"><label class="sl" for="plugAuto-${heading}"><b>Update automatically</b><small>Only what is signed by the keys you said yes to, once the board is left be and its plugins are at nothing</small></label><input type="checkbox" class="sw" role="switch" id="plugAuto-${heading}" data-xact="auto"${plug.auto ? ' checked' : ''}></div>`;
+  return `<section class="sgrp" data-kw="plugins plugin updates update automatically auto look check new commits"><h6 class="sgh">${heading}</h6><div class="slist">${rows}${auto}</div></section>`;
+}
 
-  return `<section class="sgrp" data-kw="plugins plugin updates update automatically auto look check new commits"><h6 class="sgh">${heading}</h6><div class="slist">${rows}${auto}</div><p class="sgf">Looked for along with the board’s own updates. ${look}</p></section>`;
+/** What the page is waiting for, above all else: an answer to the Mac's dialog, or to be loaded again. */
+function plugNowHtml() {
+  const rows = [];
+  const stale = plugStale();
+
+  if (plug.asking) {
+    rows.push(
+      `<div class="srow set"><span class="sl"><b class="xask">The Mac is asking you</b><small>${esc(plug.asking)} — answer its dialog</small></span></div>`,
+    );
+  }
+
+  if (stale.length) {
+    rows.push(
+      `<div class="srow set"><span class="sl"><b>The page loads again once you close this</b><small>${esc(plugFew(stale.map(plugin => plugin.name)))}: changed since it was loaded</small></span><span class="xacts">${plugBtn('reload', 'Reload now')}</span></div>`,
+    );
+  }
+
+  return rows.length ? `<section class="sgrp"><div class="slist">${rows.join('')}</div></section>` : '';
 }
 
 /** A plugin's places, each with its switch for the rail (prefs.railOff, 2026-12-20): twelve plugins' buttons crowd it.
@@ -1382,25 +1429,148 @@ const plugPlaceRows = plugin =>
     )
     .join('');
 
-/** An entry of the list: its source and switch, its plugins, its watch, the commit before, Remove. */
-function plugEntry(entry, stale) {
-  const at = entry.commit ? ` <code>${esc(entry.commit.slice(0, 7))}</code>` : '';
-  const off = entry.off ? 'Off — nothing of it runs, and its page part goes with the next reload' : '';
+const plugKept = new Map(); // a source, or a plugin by its folder → its node: drawn into, never drawn anew
 
-  return `<section class="sgrp xent" data-id="${esc(entry.id)}" data-kw="plugins plugin ${esc(entry.source)} ${esc(entry.plugins.map(plugin => plugin.name || '').join(' '))}"><h6 class="sgh">${esc(entry.source)}${at}</h6><div class="slist">
-    <div class="srow set"><label class="sl" for="plugOn-${esc(entry.id)}"><b>${entry.kind === 'github' ? 'From GitHub' : 'A folder of yours'}</b><small>${off || (entry.kind === 'github' ? `Cloned in ${esc(entry.dir)}` : 'Used where it is')}</small></label><input type="checkbox" class="sw" role="switch" id="plugOn-${esc(entry.id)}" data-xact="on"${entry.off ? '' : ' checked'}></div>
-    ${entry.off ? '' : entry.plugins.map(plugin => plugRow(plugin, stale) + plugPlaceRows(plugin)).join('')}
-    ${entry.kind === 'folder' ? `<div class="srow set"><label class="sl" for="plugWatch-${esc(entry.id)}"><b>Watch it while you build it</b><small>A file saved there starts it again and reloads the board</small></label><input type="checkbox" class="sw" role="switch" id="plugWatch-${esc(entry.id)}" data-xact="watch"${entry.watch ? ' checked' : ''}></div>` : ''}
-    <div class="srow set"><span class="sl"><b>${entry.prev ? 'The commit before, or none of it' : 'None of it'}</b><small>${entry.prev ? `Back to <code>${esc(entry.prev.slice(0, 7))}</code>, through the Mac’s dialog; or off the list${entry.kind === 'github' ? ', its clone deleted' : ''}` : `Off the list${entry.kind === 'github' ? ', its clone deleted' : ', the folder left as it is'}`}</small></span><span class="xacts">${entry.prev ? plugBtn('back', 'Back…') : ''}${plugBtn('remove', 'Remove', ' data-warn="1"')}</span></div>
-  </div></section>`;
+/** The node kept for `key`, made of `html` the first time. */
+function plugNode(key, html) {
+  if (!plugKept.has(key)) {
+    const box = document.createElement('div');
+
+    box.innerHTML = html;
+    plugKept.set(key, box.firstElementChild);
+  }
+
+  return /** @type {HTMLElement} */ (plugKept.get(key));
+}
+
+/** `parent`'s children made these nodes, in this order; one already in its place is not moved, so it keeps its focus. */
+function plugPut(parent, nodes) {
+  nodes.forEach((node, index) => {
+    if (parent.children[index] !== node) parent.insertBefore(node, parent.children[index] || null);
+  });
+
+  while (parent.children.length > nodes.length) parent.lastElementChild.remove();
+}
+
+/** A plugin that should run and does not, one to be started again in a moment among them. */
+const plugDown = plugin => !plugin.ok && !plugin.off;
+
+const PLUG_ROW = `<div class="sfold xplug"><div class="srow set xline"><button type="button" class="sl xopen" data-xact="open" aria-expanded="false"></button><span class="xacts"></span><input type="checkbox" class="sw" role="switch" data-xact="plugin"></div><div class="sfolded"><div class="xabout"></div><div class="xrail"></div><div class="xset" hidden><div class="slist"></div></div></div></div>`;
+
+/** A plugin's line, and what a click on it unfolds. */
+function plugRow(entry, plugin) {
+  const name = plugin.name || entry.source;
+  const node = plugNode(`${entry.id}\0${plugin.dir}`, PLUG_ROW);
+  const at = sel => /** @type {HTMLElement} */ (node.querySelector(sel));
+  const down = plugDown(plugin);
+  const parts = ['server', 'page', 'css'].filter(part => plugin[part]).join(' · ');
+
+  const again = plugin.server ? plugBtn('restart', 'Start again', ` data-dir="${esc(plugin.dir)}"`) : ''; // what its manifest refused, a start does not mend
+
+  node.dataset.id = entry.id;
+  node.dataset.name = plugin.name || '';
+  node.classList.toggle('off', plugin.off);
+  at('.xline').dataset.kw = `plugin ${name}`;
+
+  setHtml(
+    at('.xopen'),
+    `${ICON.forward}<b>${esc(name)}${plugin.version ? ` <span class="xver">${esc(plugin.version)}</span>` : ''}</b><small${down ? ' class="serr"' : ''}>${esc(down ? plugin.error || 'not loaded' : plugin.description || parts)}</small>`,
+  );
+
+  const stat = plugin.retryAt
+    ? '<span class="xstat warn">starting again</span>'
+    : plugin.errors && plugin.ok
+      ? `<span class="xstat warn">${plugin.errors} error${plugin.errors > 1 ? 's' : ''}</span>`
+      : ''; // one that is not running is under those words
+
+  setHtml(at('.xline > .xacts'), `${down && !plugin.retryAt ? again : ''}${stat}`);
+  const box = /** @type {HTMLInputElement} */ (at('.xline > .sw'));
+
+  box.checked = !plugin.off;
+  box.setAttribute('aria-label', name);
+  box.hidden = !plugin.name || (entry.plugins.length === 1 && !plugin.off); // the only one of its source: the source's switch is its own
+
+  setHtml(
+    at('.xabout'),
+    `<div class="srow set" data-kw="plugin ${esc(name)} folder"><span class="sl"><small>${esc(plugin.description || 'It says nothing of itself.')}<br>${esc(plugin.dir)}${parts ? ` · ${parts}` : ''}</small></span><span class="xacts">${plugin.ok ? again : ''}</span></div>`,
+  );
+
+  setHtml(at('.xrail'), plugin.off ? '' : plugPlaceRows(plugin));
+  if (plugin.ok) plugOwn(at('.xset'), plugin.name);
+  return node;
+}
+
+/** A plugin's own settings, drawn by its page part into its row, once. */
+function plugOwn(place, name) {
+  const hooks = exts.get(name)?.hooks;
+
+  if (!place.hidden || typeof hooks?.settings !== 'function') return;
+  const box = /** @type {HTMLElement} */ (place.querySelector('.slist'));
+
+  place.hidden = false;
+  place.dataset.plugin = name;
+
+  Promise.resolve()
+    .then(() => hooks.settings(box, Object.freeze({ name, api: extApi(name), esc })))
+    .then(
+      drawn => {
+        if (typeof drawn === 'string') box.innerHTML = drawn;
+      },
+      error => extSlip(name, 'settings', error),
+    );
+}
+
+const PLUG_SOURCE = `<section class="sgrp xent"><h6 class="sgh"></h6><div class="slist"><div class="xhead"></div><div class="xplugs"></div><div class="xfoot"></div></div></section>`;
+
+/** A source of the list: Back…, Remove and its switch on its first row, then its plugins but those not running, which
+ *  are above, and a folder's watch. */
+function plugEntry(entry) {
+  const node = plugNode(entry.id, PLUG_SOURCE);
+  const at = sel => /** @type {HTMLElement} */ (node.querySelector(sel));
+  const github = entry.kind === 'github';
+  const should = entry.plugins.filter(plugin => !plugin.off);
+  const running = should.filter(plugin => plugin.ok).length;
+  const off = entry.plugins.length - should.length;
+  const all = running === should.length;
+  const word = `${running}${all ? ` plugin${running === 1 ? '' : 's'}` : ` of ${should.length} running`}${off ? `, ${off} off` : ''}`;
+  const say = github ? 'From GitHub' : 'A folder of yours, used where it is';
+
+  const back = entry.prev
+    ? plugBtn('back', 'Back…', ` title="To the commit before, ${esc(entry.prev.slice(0, 7))}: the Mac asks you"`)
+    : '';
+
+  const remove = plugBtn(
+    'remove',
+    'Remove',
+    ` title="Off the list${github ? ', its clone deleted' : ', the folder left as it is'}"`,
+  );
+
+  node.dataset.id = entry.id;
+  node.dataset.kw = `plugins plugin ${entry.source}`;
+  setHtml(at('.sgh'), `${esc(entry.source)}${entry.commit ? ` <code>${esc(entry.commit.slice(0, 7))}</code>` : ''}`);
+
+  setHtml(
+    at('.xhead'),
+    `<div class="srow set" data-kw="remove back"><label class="sl" for="plugOn-${esc(entry.id)}"${github ? ` title="Cloned in ${esc(entry.dir)}"` : ''}><b>${entry.off ? 'Off' : word}</b><small>${say}</small></label><span class="xacts">${back}${remove}</span><input type="checkbox" class="sw" role="switch" id="plugOn-${esc(entry.id)}" data-xact="on"${entry.off ? '' : ' checked'}></div>`,
+  );
+
+  plugPut(
+    at('.xplugs'),
+    entry.plugins.filter(plugin => !plugDown(plugin)).map(plugin => plugRow(entry, plugin)),
+  );
+
+  setHtml(
+    at('.xfoot'),
+    github
+      ? ''
+      : `<div class="srow set"><label class="sl" for="plugWatch-${esc(entry.id)}"><b>Watch it while you build it</b><small>A file saved there starts it again and reloads the board</small></label><input type="checkbox" class="sw" role="switch" id="plugWatch-${esc(entry.id)}" data-xact="watch"${entry.watch ? ' checked' : ''}></div>`,
+  );
+
+  return node;
 }
 
 /** What a look found: its plugins, where from and at which commit, and Install… — or why not. */
 function plugLookHtml() {
-  if (plug.asking) {
-    return `<section class="sgrp"><div class="slist"><div class="srow set"><span class="sl"><b class="xask">The Mac is asking you</b><small>${esc(plug.asking)} — answer its dialog</small></span></div></div></section>`;
-  }
-
   const look = plug.look;
 
   if (!look) return '';
@@ -1409,7 +1579,7 @@ function plugLookHtml() {
   const rows = look.plugins
     .map(
       plugin =>
-        `<div class="srow set stat"><span class="sl"><b>${esc(plugin.name || 'A plugin')}${plugin.version ? ` <span class="xver">${esc(plugin.version)}</span>` : ''}</b><small>${plugin.error ? `<span class="serr">${esc(plugin.error)}</span>` : esc(plugin.description || plugin.parts.join(' · ') || 'nothing to run')}</small></span><span class="xstat${plugin.error ? ' bad' : ' ok'}">${plugin.error ? 'will not load' : plugin.parts.join(' · ') || '—'}</span></div>`,
+        `<div class="srow set stat"><span class="sl"><b>${esc(plugin.name || 'A plugin')}${plugin.version ? ` <span class="xver">${esc(plugin.version)}</span>` : ''}</b><small>${plugin.error ? `<span class="serr">${esc(plugin.error)}</span>` : esc(plugin.description || plugin.parts.join(' · ') || 'nothing to run')}</small></span><span class="xstat${plugin.error ? ' bad' : ''}">${plugin.error ? 'will not load' : plugin.parts.join(' · ') || '—'}</span></div>`,
     )
     .join('');
 
@@ -1423,52 +1593,25 @@ function plugLookHtml() {
 }
 
 function plugDraw() {
-  const stale = plugStale();
-
+  setHtml($('#plugNow'), plugNowHtml());
   setHtml($('#plugUpd'), plugUpdHtml('Updates'));
   setHtml($('#updPlug'), plugUpdHtml('Plugins'));
   setHtml($('#plugLook'), plugLookHtml());
 
-  setHtml(
-    $('#plugList'),
-    `${
-      stale.length
-        ? `<section class="sgrp"><div class="slist"><div class="srow set"><span class="sl"><b>Reload to use the change</b><small>${esc(stale.map(plugin => plugin.name).join(', '))}: the page has ${stale.length === 1 ? 'its' : 'their'} page part as it was when it loaded</small></span><span class="xacts">${plugBtn('reload', 'Reload')}</span></div></div></section>`
-        : ''
-    }${plug.entries.map(entry => plugEntry(entry, stale)).join('')}${
-      plug.entries.length
-        ? '<p class="sgf">The list is the setup file’s <code>plugins</code>; each one’s settings are its <code>x.&lt;name&gt;</code> there.</p>'
-        : '<p class="sgf">None installed.</p>'
-    }`,
+  const down = plug.entries.flatMap(entry =>
+    entry.off ? [] : entry.plugins.filter(plugDown).map(plugin => plugRow(entry, plugin)),
   );
 
-  const own = plug.entries
-    .flatMap(entry => entry.plugins)
-    .filter(plugin => plugin.ok && typeof exts.get(plugin.name)?.hooks.settings === 'function')
-    .map(
-      plugin =>
-        `<section class="sgrp xset" data-plugin="${esc(plugin.name)}" data-kw="${esc(plugin.name)}"><h6 class="sgh">${esc(plugin.name)}</h6><div class="slist"></div></section>`,
-    )
-    .join('');
+  $('#plugBad').hidden = !down.length;
+  plugPut($('#plugBad .xplugs'), down);
+  plugPut($('#plugList'), plug.entries.map(plugEntry));
 
-  if ($('#plugOwn')._drawn === own) return;
-  $('#plugOwn').innerHTML = own;
-  $('#plugOwn')._drawn = own;
+  const kept = new Set(
+    plug.entries.flatMap(entry => [entry.id, ...entry.plugins.map(plugin => `${entry.id}\0${plugin.dir}`)]),
+  );
 
-  for (const section of $('#plugOwn').querySelectorAll('.xset')) {
-    const name = /** @type {HTMLElement} */ (section).dataset.plugin;
-    const box = /** @type {HTMLElement} */ (section.querySelector('.slist'));
-    const hooks = exts.get(name).hooks;
-
-    Promise.resolve()
-      .then(() => hooks.settings(box, Object.freeze({ name, api: extApi(name), esc })))
-      .then(
-        drawn => {
-          if (typeof drawn === 'string') box.innerHTML = drawn;
-        },
-        error => extSlip(name, 'settings', error),
-      );
-  }
+  for (const key of plugKept.keys()) if (!kept.has(key)) plugKept.delete(key);
+  if ($('#settings').classList.contains('finding')) settingsFind(); // what was drawn anew, held to the words typed
 }
 
 /** A call of the pane's: its answer the plugins' state, its failure said where it was pressed. */
@@ -1520,6 +1663,13 @@ async function plugClick(event) {
   const act = el.dataset.xact;
 
   if (act === 'reload') return location.reload();
+  if (act === 'board') return updatesOpen();
+
+  if (act === 'open') {
+    const open = el.closest('.sfold').classList.toggle('open');
+
+    return el.setAttribute('aria-expanded', String(open));
+  }
 
   if (act === 'install') {
     if (await plugCall('install', { look: plug.look?.id }, el)) {
@@ -1541,8 +1691,23 @@ async function plugClick(event) {
   }
 
   if (act === 'restart') return plugCall('restart', { dir: el.dataset.dir }, el);
-  if (act === 'remove') return plugCall(act, { id }, el);
+  if (act === 'remove') return plugRemove(id, el);
   if (act === 'update' || act === 'back') return plugMove(act, id, el);
+}
+
+/** Remove asks once more on the button itself, as Discard does (discardReview): it is beside the switch, and takes every
+ *  plugin of its source. */
+function plugRemove(id, el) {
+  if (el.dataset.armed) return plugCall('remove', { id }, el);
+  const count = plug.entries.find(entry => entry.id === id)?.plugins.length || 0;
+
+  el.dataset.armed = '1';
+  el.textContent = count > 1 ? `Remove all ${count}?` : 'Remove it?';
+
+  setTimeout(() => {
+    delete el.dataset.armed;
+    el.textContent = 'Remove';
+  }, 4000);
 }
 
 /** A clone moved, as asked for here: the page loaded again at once when a part of it changed, as an update of the
@@ -1575,7 +1740,11 @@ function plugSwitch(event) {
 
   if (box.dataset.xact === 'auto') plugCall('auto', { on: box.checked }, box);
   else if (box.dataset.xact === 'on') plugCall('set', { id, on: box.checked }, box);
-  else if (box.dataset.xact === 'watch') plugCall('set', { id, watch: box.checked }, box);
+  else if (box.dataset.xact === 'plugin') {
+    const { name } = /** @type {HTMLElement} */ (box.closest('.xplug')).dataset;
+
+    plugCall('set', { id, plugin: name, on: box.checked }, box);
+  } else if (box.dataset.xact === 'watch') plugCall('set', { id, watch: box.checked }, box);
   else if (box.dataset.xact === 'rail') {
     const place = box.dataset.xplace;
 

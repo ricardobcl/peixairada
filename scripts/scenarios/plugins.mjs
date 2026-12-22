@@ -65,7 +65,7 @@ export default async function (ctx) {
 
   const pane = () =>
     ctx.evaluate(
-      `[...document.querySelectorAll('#plugSet .srow.stat:not(.hello-own)')].map(row => row.querySelector('b').textContent + ': ' + row.querySelector('.xstat').textContent + ' — ' + row.querySelector('small').textContent)`,
+      `['Bad', 'List'].map(where => [...document.querySelectorAll('#plug' + where + ' .xline')].map(row => row.querySelector('b').textContent + ': ' + row.querySelector('small').textContent))`,
     );
 
   await ctx.cmd('Comma');
@@ -75,8 +75,8 @@ export default async function (ctx) {
   await ctx.settle();
   out.pane = await pane();
   await ctx.shot('plugins-pane');
-  ctx.assert.match(out.pane[0], /^hello 1\.0\.0: on/);
-  ctx.assert.match(out.pane[1], /^older: not loaded — written for the plugin API 2, which this board no longer has/);
+  ctx.assert.match(out.pane[0][0], /^older: written for the plugin API 2, which this board no longer has/, 'first');
+  ctx.assert.match(out.pane[1].join(), /^hello 1\.0\.0: /);
   await ctx.evaluate(`document.querySelector('#settings').close()`);
 
   // its link in the transcript, as it matched the words
@@ -119,15 +119,15 @@ export default async function (ctx) {
   await ctx.server.api('api/x/hello/fall');
   await waitFor(async () => !(await ctx.server.api('api/plugins')).body.entries[0].plugins[0].ok, { what: 'its end' });
 
-  await ctx.waitFor(`document.querySelector('#plugSet .xstat').textContent === 'not loaded'`, {
+  await ctx.waitFor(`!!document.querySelector('#plugBad .xplug[data-name="hello"]')`, {
     what: 'its end said',
   });
 
   out.after = await pane();
-  ctx.assert.match(out.after[0], /fell over/);
+  ctx.assert.match(out.after[0].join(), /hello 1\.0\.0: Error: fell over/);
   ctx.assert.equal(await ctx.evaluate(`document.querySelectorAll('#slist > .card').length`), 1);
   await ctx.evaluate(`document.querySelector('#plugSet [data-xact="restart"]').click()`);
-  await ctx.waitFor(`document.querySelector('#plugSet .xstat').textContent === 'on'`, { what: 'started again' });
+  await ctx.waitFor(`!!document.querySelector('#plugList .xplug[data-name="hello"]')`, { what: 'started again' });
 
   // one of yours, installed from the pane: looked at, the Mac's dialog, running at once, the page loaded again
   await ctx.cmd('Comma');
