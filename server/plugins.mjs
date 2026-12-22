@@ -11,8 +11,10 @@
 // it: a file saved there starts it again and reloads every page.
 // **Its server part runs in a process of its own** (2026-12-02; lib/pluginhost.mjs, its head the channel's words): this one
 // imports none of it. One that fails — its manifest, its import or start (PLUGIN_START_MS for both), a throw nobody
-// caught, its thread held past PLUGIN_BEATS beats — is ended and off till it is started again by hand (Settings ›
-// Plugins), said there and in the log, and the board goes on without it.
+// caught, its thread held past PLUGIN_BEATS beats — is ended, said in Settings › Plugins and in the log, and the board
+// goes on without it. One that crashed, or was slow to start, is started again by itself (2026-12-21, retrySoon): three
+// times in ten minutes, each later than the one before; then, or at once for what its own code or manifest refused, it
+// is off till it is started again by hand.
 import { fork } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { existsSync, readdirSync, readFileSync, realpathSync, rmSync, statSync, watch } from 'node:fs';
@@ -43,6 +45,8 @@ const START_MS = Number(process.env.PLUGIN_START_MS || 10_000); // its process, 
 const BEAT_MS = Number(process.env.PLUGIN_BEAT_MS || 5000);
 const PLUGIN_BEATS = 3; // beats with no answer, and its process is ended
 const ROUTE_MS = Number(process.env.PLUGIN_ROUTE_MS || 75_000); // a call's answer: a long read, such as a 60 s query, with room to say how it ended
+const RETRY_MS = (process.env.PLUGIN_RETRY_MS ?? '2000,15000,60000').split(',').map(Number).filter(Boolean); // how long after each failure it is started again; none, never
+const RETRY_WINDOW_MS = 10 * 60_000; // …so many times in this long, then no more
 const STOP_MS = 2000; // a process asked to go, then ended
 const WATCH_MS = Number(process.env.PLUGIN_WATCH_MS || 400); // a watched folder's saves, taken together
 const WORDS_MAX = 200; // a batch of words: so many, or so long
@@ -229,6 +233,9 @@ const plainPlugin = (dir, entry) => ({
   briefs: new Map(), // …a chat → what it was last told of it, as JSON
   owed: new Map(), // …and what it is owed: a chat → its brief, null for gone
   chatsTimer: null,
+  tries: [], // when it was last started again by itself (retrySoon)
+  retryAt: null, // …and when it will be
+  retryTimer: null,
   press: 0, // when a button of one of its alerts was last pressed, 0 once a chat was started on it (startChat)
 });
 
@@ -270,7 +277,36 @@ async function startPlugin(plugin) {
   } catch (thrown) {
     if (thrown?.manifest) Object.assign(plugin, thrown.manifest, { server: null, page: null, css: null });
     refuse(plugin, thrown);
+    if (thrown?.again) retrySoon(plugin, plugin.error);
   }
+}
+
+/** A plugin that crashed or was slow to start, started again by itself in a while: a Mac still logging in, a throw once
+ *  in a day. False when it has been, as often as RETRY_MS says in RETRY_WINDOW_MS: what fails each time is not mended by
+ *  another start. */
+function retrySoon(plugin, why) {
+  const now = Date.now();
+
+  plugin.tries = plugin.tries.filter(at => now - at < RETRY_WINDOW_MS);
+  const wait = RETRY_MS[plugin.tries.length];
+
+  plugin.error = plugin.tries.length && !wait ? `${why} — and again each time it was started` : why;
+  if (!wait) return false;
+  plugin.tries.push(now);
+  plugin.retryAt = now + wait;
+
+  plugin.retryTimer = setTimeout(() => {
+    inTurn(async () => {
+      if (!plugins.includes(plugin) || !plugin.retryAt) return; // off the list, or started by hand, while it waited its turn
+      const { tries } = plugin;
+
+      await startAgain(plugin, () => {
+        plugin.tries = tries;
+      });
+    }).catch(error => console.error(`[peixairada] plugin ${plugin.name} not started again:`, error));
+  }, wait);
+
+  return true;
 }
 
 /** A plugin's process asked to go, and ended if it does not; nothing of it left standing. */
@@ -286,6 +322,8 @@ function stopPlugin(plugin, why = 'turned off') {
   plugin.owed.clear();
   clearTimeout(plugin.chatsTimer);
   plugin.chatsTimer = null;
+  clearTimeout(plugin.retryTimer);
+  plugin.retryAt = null;
   for (const ask of plugin.asks.values()) ask.settle({ error: why });
   const chats = [...plugin.said.keys()];
 
@@ -450,12 +488,18 @@ export function restartPlugin(dir, afresh = false) {
 
     if (!plugin) return;
     if (afresh) envStale = true;
-    stopPlugin(plugin, 'started again');
-    Object.assign(plugin, plainPlugin(plugin.dir, entryOf(plugin)));
-    await startPlugin(plugin);
-    if (plugin.child) beatSoon();
-    broadcast('plugins', pluginState());
+    await startAgain(plugin);
   });
+}
+
+/** A plugin ended and started from nothing, in a turn of its caller's; `kept` puts back what is to outlive it. */
+async function startAgain(plugin, kept = () => {}) {
+  stopPlugin(plugin, 'started again');
+  Object.assign(plugin, plainPlugin(plugin.dir, entryOf(plugin)));
+  kept();
+  await startPlugin(plugin);
+  if (plugin.child) beatSoon();
+  broadcast('plugins', pluginState());
 }
 
 const entryOf = plugin => pluginEntries().find(entry => entryId(entry) === plugin.entry) || { dir: plugin.dir };
@@ -545,11 +589,12 @@ function startHost(plugin, env) {
 
     let started = false;
     let why = null;
+    let threw = false; // its import or its start(ctx), in its own words: another start would say the same
 
     const timer = setTimeout(() => {
       why = `its start took over ${START_MS} ms`;
       endHost(child, 'SIGKILL');
-      down(new Error(why)); // now: the boot waits for no one's death
+      down(Object.assign(new Error(why), { again: true })); // now: the boot waits for no one's death
     }, START_MS);
 
     plugin.child = child;
@@ -569,7 +614,7 @@ function startHost(plugin, env) {
 
       why ||= plugin.why || `its process ended (${signal || `code ${code}`})`;
       if (mine) plugin.child = null;
-      if (!started) return down(new Error(why));
+      if (!started) return down(Object.assign(new Error(why), { again: !threw }));
       if (mine) ended(plugin, why);
     };
 
@@ -584,6 +629,7 @@ function startHost(plugin, env) {
       if (message?.t === 'failed' || message?.t === 'died') {
         why ||= String(message.error).split('\n')[0];
         if (message.t === 'died') console.error(`[peixairada] plugin ${plugin.name}:`, message.error);
+        else threw = true;
         return;
       }
 
@@ -627,11 +673,16 @@ function socketFor(plugin) {
   return path;
 }
 
-/** A plugin whose process ended after its start: off till it is started again, and nothing of it left standing. */
+/** A plugin whose process ended after its start: nothing of it left standing, and started again by itself (retrySoon), or
+ *  off till you do. */
 function ended(plugin, why) {
   stopPlugin(plugin, why);
-  plugin.error = `${why} — start it again in Settings › Plugins`;
-  console.error(`[peixairada] plugin ${plugin.name} is off: ${why}`);
+  const again = retrySoon(plugin, why);
+
+  console.error(
+    `[peixairada] plugin ${plugin.name} is off: ${why}${again ? ` — started again in ${Math.round((plugin.retryAt - Date.now()) / 1000)} s` : ''}`,
+  );
+
   broadcast('plugins', pluginState());
 }
 
@@ -1134,6 +1185,7 @@ export const pluginState = () => ({
         ok: plugin.ok,
         error: plugin.error,
         errors: plugin.errors,
+        retryAt: plugin.retryAt,
         pid: plugin.child?.pid ?? null,
         server: !!plugin.server,
         page: !!plugin.page,

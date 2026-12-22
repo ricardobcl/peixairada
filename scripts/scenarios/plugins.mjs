@@ -124,7 +124,7 @@ export default async function (ctx) {
   });
 
   out.after = await pane();
-  ctx.assert.match(out.after[0], /fell over — start it again in Settings › Plugins/);
+  ctx.assert.match(out.after[0], /fell over/);
   ctx.assert.equal(await ctx.evaluate(`document.querySelectorAll('#slist > .card').length`), 1);
   await ctx.evaluate(`document.querySelector('#plugSet [data-xact="restart"]').click()`);
   await ctx.waitFor(`document.querySelector('#plugSet .xstat').textContent === 'on'`, { what: 'started again' });

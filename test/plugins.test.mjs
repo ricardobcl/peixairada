@@ -271,10 +271,7 @@ test('plugins: what fails in its own process leaves the board up', { timeout: 60
       return now[name].ok ? null : now[name];
     };
 
-    assert.match(
-      (await waitFor(() => off('late'), { what: 'the late throw' })).error,
-      /late throw — start it again in Settings › Plugins/,
-    );
+    assert.match((await waitFor(() => off('late'), { what: 'the late throw' })).error, /late throw$/);
 
     assert.match((await waitFor(() => off('reject'), { what: 'the rejection' })).error, /unheard/);
     assert.equal((await srv.api('api/x/late/')).status, 404);

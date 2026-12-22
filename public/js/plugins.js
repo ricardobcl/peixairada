@@ -1311,11 +1311,13 @@ function plugRow(plugin, stale) {
     ? `${esc(plugin.description || parts)}<br>${esc(plugin.dir)}`
     : `${esc(plugin.error || 'not loaded')}<br>${esc(plugin.dir)}`;
 
-  const stat = !plugin.ok
-    ? 'not loaded'
-    : plugin.errors
-      ? `${plugin.errors} error${plugin.errors > 1 ? 's' : ''}`
-      : 'on';
+  const stat = plugin.retryAt
+    ? 'starting again'
+    : !plugin.ok
+      ? 'not loaded'
+      : plugin.errors
+        ? `${plugin.errors} error${plugin.errors > 1 ? 's' : ''}`
+        : 'on';
 
   const acts = [
     stale.some(other => other.name === plugin.name) ? plugBtn('reload', 'Reload to use it') : '',

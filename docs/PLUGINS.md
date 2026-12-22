@@ -39,8 +39,9 @@ A folder without a `plugin.json` is read as a folder of plugins, one level down:
 ## The server part
 
 An ES module whose `start(ctx)` runs in a process of its own, forked by the board: a throw nobody caught, a rejection
-nobody heard, a start slower than 10 s or a thread held 15 s ends that process alone, and the plugin is off until
-*Start again*. It gets none of the board's code, only `ctx`, and none of its configuration. **It sees your shell's
+nobody heard, a start slower than 10 s or a thread held 15 s ends that process alone. The board starts it again, three
+times in ten minutes at most, then it is off until *Start again*; what `start` itself throws, or the import, is not
+tried again, so throw there only what a person has to mend. It gets none of the board's code, only `ctx`, and none of its configuration. **It sees your shell's
 variables**: it starts with your login shell's environment, what `$SHELL -ilc` exports as a terminal of yours has it
 (`NODE_EXTRA_CA_CERTS`, `KUBECONFIG`, the `PATH` your tools are on), not the board's bare one from launchd. That is read
 when the board starts, again once the setup changes and on *Start again*, minus every name the board reads, Claude
@@ -74,8 +75,13 @@ they hold what it has read so far, and `onChats` tells the rest as they are read
 half a second.
 
 What it asks of the board is a promise; a route returns plain JSON. It is **no sandbox**: the process runs as you, and
-may run anything. It ends when the plugin is turned off, removed or updated, and when the board stops; a process it
-started is its own to end.
+may run anything. It ends when the plugin is turned off, removed or updated, and when the board stops, **and what it
+started ends with it**: its process leads a group the board signals, SIGTERM and then SIGKILL. A child to outlive a
+restart is spawned `detached`, in a session of its own, and is then the plugin's to find and end.
+
+An update that the board takes by itself (*Update automatically*) waits while your plugin has a call unanswered, a page
+on its socket or a child in its group, so work that must not be cut is best one of those. The board cannot see work your
+process does alone.
 
 ### Its own socket
 

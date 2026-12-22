@@ -480,8 +480,8 @@ it waits for; a plugin that keeps a process running all day is updated by a pres
 process, with nobody waiting for it, the board cannot see.
 
 A folder can be **watched while you build it**: each file you save starts it
-again and reloads the board. A plugin whose server part crashes is off until you press **Start again**; the board goes
-on without it. Each place a plugin puts on the rail has a switch too, **on the rail**: off, it is still in ⌥⌘L, and its
+again and reloads the board. A plugin whose server part crashes, or is slow to start, is started again by itself, three
+times in ten minutes at most, then it is off until you press **Start again**; the board goes on without it. Each place a plugin puts on the rail has a switch too, **on the rail**: off, it is still in ⌥⌘L, and its
 button comes back while it is open or while it asks you something.
 
 The list is the setup file's `plugins`, and each one's settings are its `x.<name>` there. Writing a plugin:
