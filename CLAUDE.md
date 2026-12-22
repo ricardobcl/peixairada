@@ -150,7 +150,7 @@ real one (by device and inode), and `inClaudeDir` refuses a chat folder inside i
   breaks an older plugin `PLUGIN_API_MIN` too** (`plugin-range.mjs`). More needed is a generic hook, nothing of a
   workplace. → `plugins.test.mjs`, `plugin-*.test.mjs`
 * **A `claude -p` reader only reads** (`ownReader`, `readerArgs`: `dontAsk`, writes and every MCP server denied):
-  lunch's pictures, a PR's second opinion. → `lunch.test.mjs`, `pr-opinion.test.mjs`
+  lunch's pictures, a PR's second opinion, a plugin's `ctx.reader`. → `lunch.test.mjs`, `plugin-reader.test.mjs`
 * **Loops are the board's** (`server/loops/`, `loopsTick`). A run's claude keeps its own hidden chat (`loopArgs`:
   `dontAsk`, no MCP, never a push). **A goal's round never posts, sends or pushes**: it ends in a question (`ask`), and
   the board does what you press or what a review's `asks` let it (`postsAlone`); only a clean environment rebase is

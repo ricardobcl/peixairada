@@ -443,8 +443,8 @@ export function readerDenies({
 /** One reader: a claude -p in LUNCH_WORK, the content (text, and pictures as base64) on stdin as one stream-json
  *  message, its structured answer back. `tools`: the connector's tools it may use (the Slack read), with the user's
  *  settings — the connectors come up with them —; without, no tool and no MCP at all. `model`: another reader's own
- *  (a PR's second opinion, prs/opinion.mjs), else lunch's. */
-export function runReader({ content, schema, tools = null, timeout = 120_000, model = null }) {
+ *  (a PR's second opinion, prs/opinion.mjs; a plugin's ask, plugin-reader.mjs), else lunch's. `signal` ends it early. */
+export function runReader({ content, schema, tools = null, timeout = 120_000, model = null, signal = null }) {
   return new Promise((resolve, reject) => {
     const bin = process.env.READER_BIN || claudeBin();
 
@@ -492,15 +492,19 @@ export function runReader({ content, schema, tools = null, timeout = 120_000, mo
       error ? reject(error) : resolve(answer);
     };
 
-    const timer = setTimeout(() => {
+    const stop = why => {
       try {
         child.kill();
       } catch {
         // it ended meanwhile
       }
 
-      end(new Error(`claude gave no answer in ${Math.round(timeout / 1000)} s`));
-    }, timeout);
+      end(new Error(why));
+    };
+
+    const timer = setTimeout(() => stop(`claude gave no answer in ${Math.round(timeout / 1000)} s`), timeout);
+
+    signal?.addEventListener('abort', () => stop('claude was stopped before it answered'), { once: true });
 
     child.on('error', error => end(error));
 
@@ -528,6 +532,9 @@ export function runReader({ content, schema, tools = null, timeout = 120_000, mo
         .find(message => message?.type === 'result');
 
       if (res && !res.is_error && res.structured_output) return end(null, res.structured_output);
+
+      // its words are not said: they could be the prompt's, and an error is logged
+      if (res && !res.is_error) return end(new Error('claude did not answer in the shape asked for'));
 
       end(
         new Error(

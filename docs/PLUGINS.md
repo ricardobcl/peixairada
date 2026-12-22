@@ -64,6 +64,7 @@ Code's own and `NODE_OPTIONS`; a shell that fails or takes over 5 s leaves it th
 | `socketPath` | where it may serve HTTP of its own (below) |
 | `alert({id, title, body, chat, actions, open})`, `onAlert(fn)` | a notification, buttons and all (below) |
 | `startChat({cwd, text, task})` | a new chat, for a button pressed with no page to start it: `claude` in `cwd`, a folder there under the setup's roots (no clone or agent) — through `task` when it names one of `launchers(cwd)`, for what that task sets up; one the folder does not list, which it lists only where Claude Code trusts the folder, is refused —, its `text` typed once its claude is up — text, never keys, 4000 characters at most, **never sent**. Only from `onAlert`: within a minute of a press of one of its alerts, **one chat a press**, a second call refused. A promise of `{terminal, sessionId, typed, why}`: `typed` false and `why` when its claude did not come up within a minute or asks you |
+| `reader({prompt, schema, timeout, model})` | Claude asked once (below) |
 | `readState()`, `writeState(value)` | its own file in the board's state folder |
 | `dataDir` | a folder of its own there, for a cache, a database, a clone: made the first time it is read, 0700, yours alone |
 | `log(...)` | the board's log, under its name |
@@ -116,6 +117,23 @@ while the board is behind. Three buttons at most, each asking for the Mac unlock
 — or what its `open` says: `{place: 'devices', arg}`, one of its places, chat or none, `arg` handed to it (plain JSON,
 2000 characters at most), or `{tab: 'screen', arg}`, a tab on
 its chat (another plugin's as `<plugin>:<kind>`). A browser's notification has no buttons.
+
+**Claude, on a press.** `await ctx.reader({prompt, schema})` is the answer in the shape of `schema`, a JSON schema of an
+object:
+
+```js
+const { query } = await ctx.reader({
+  prompt: `Write one SQL query. The tables:\n${tables}\n\nWhat is wanted: ${words}`,
+  schema: { type: 'object', properties: { query: { type: 'string' } }, required: ['query'] },
+});
+```
+
+Each uses your plan, so it is for a press, **never a timer**; the board's log says that a plugin asked, never what. It is
+`claude -p` with no tool, no MCP server, no folder and none of your settings: all it may read is in the prompt, 60 000
+characters at most, which goes to Claude — so no secret and nobody's data in it, nor in the schema, which other programs
+here can see. One at a time a plugin; `timeout` is 60 s unless said, 70 at most, inside a route's 75; `model` the
+board's reader's (Haiku, or the setup's `lunch.model`) unless said. Whatever goes wrong is a rejection in words fit to be
+shown: claude not installed, no answer in time, the last one still being answered.
 
 ## The page part
 

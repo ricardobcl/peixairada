@@ -670,7 +670,7 @@ a SQLite file readable by you alone (Node 22.13 or later; an older one keeps non
 **What leaves your machine**: only `gh` (PR states, clones), the plan-usage call (while a page shows it, and on its
 own while Settings › Usage keeps it), Jira (once you set it up), `claude -p` for a PR's second opinion (only with Settings › PRs' switch on: the message that named the PR in a chat
 that does not own it, the reply after it, both chats' titles and the PR's title, author and branch — to Claude, as
-any of your chats' words go), the
+any of your chats' words go) and for a plugin's question (when you press what asks it), the
 chat's GitHub calls (once you join one — with none, a look for an invitation every ten minutes) and, for a GIF a
 message links, its host's (Giphy, Tenor, Imgur), a `git
 fetch` of the board's own checkout every half hour (its updates) and of each plugin cloned from GitHub, and, with VS Code installed, an hourly look at VS

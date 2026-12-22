@@ -119,6 +119,12 @@ export interface PluginContext {
     typed: boolean;
     why: string | null;
   }>;
+  /** Claude asked once (API 9), for a press and never on a timer: each uses your plan. `prompt` (60 000 characters at most)
+   *  has all it may read — it has no tool, no MCP server, no folder and none of your settings —, and nothing secret;
+   *  `schema`, a JSON schema of an object, is the answer's shape. A rejection in words fit to be shown when claude is not
+   *  installed, gives no answer in `timeout` ms (60 000 unless said, 70 000 at most, inside a route's 75 s) or is still
+   *  answering this plugin's last one: one at a time. `model`: the board's reader's unless said. Ended with the plugin */
+  reader<Answer = any>(options: { prompt: string; schema: Record<string, any>; timeout?: number; model?: string }): Promise<Answer>;
   /** its own file in the board's state folder */
   readState(): any;
   writeState(value: unknown): void;

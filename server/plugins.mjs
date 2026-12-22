@@ -28,6 +28,7 @@ import { booted as boardBooted, json, jsonBody } from './http.mjs';
 import { summary } from './sessions.mjs';
 import { privateDir } from './key.mjs';
 import { nativeNotify } from './notify.mjs';
+import { askReader, endReader } from './plugin-reader.mjs';
 import { boardConfig, expandHome, setup, tildePath } from './setup.mjs';
 import { loginEnv } from './shell-env.mjs';
 import { broadcast, overhear, schedulePush } from './sse.mjs';
@@ -363,6 +364,7 @@ function stopPlugin(plugin, why = 'turned off') {
   clearTimeout(plugin.retryTimer);
   plugin.retryAt = null;
   for (const ask of plugin.asks.values()) ask.settle({ error: why });
+  endReader(plugin);
   const chats = [...plugin.said.keys()];
 
   plugin.said.clear();
@@ -788,6 +790,7 @@ const CALLS = {
     return [...plugin.briefs.values()].map(text => JSON.parse(text));
   },
   startChat: (plugin, arg) => startChat(plugin, arg),
+  reader: (plugin, arg) => askReader(plugin, arg, Math.max(1000, ROUTE_MS - 5000)),
 };
 
 // ---- a chat started by a server part (2026-12-20, API 5: ctx.startChat) ---------------------------------------------
