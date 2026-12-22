@@ -7,7 +7,7 @@ import { noteMateType, SPAWN_TOOLS } from '../agents/team.mjs';
 import { EDIT_TOOLS } from '../changes.mjs';
 import { bashCmds, branchHeard, noteBranch, noteGitCmd } from '../drift.mjs';
 import { noteBranchTicket, noteTickets } from '../jira.mjs';
-import { HANDOFF_TEXT, noteContinued, noteFirstLine } from '../links.mjs';
+import { HANDOFF_TEXT, noteContinued, noteFirstLine, noteLaunched } from '../links.mjs';
 import { PROMPT_COLORS } from '../looks.mjs';
 import { queueNotify } from '../notify.mjs';
 import { notePeer, notePeerQueue, noteSend, noteSent, peerOf, pstr } from '../peers.mjs';
@@ -242,6 +242,9 @@ export function fold(session, line) {
       return true;
     case 'continued-in':
       if (line.continuedInSessionId) noteContinued(session, line.continuedInSessionId, ts);
+      return false;
+    case 'derived-from':
+      noteLaunched(session, line);
       return false;
     case 'custom-title':
       session.customTitle = line.customTitle || line.title || null;

@@ -108,8 +108,13 @@ setup file, and how the pictures are made.
   agent started under it. Pick one for what it was asked, its calls, its report or what it told the chat, and at the top
   the PR it opened and the files it edited (what a command of its wrote is not known). *Tell it…*, *Stop* and, on one
   that has ended, *Ask it more…* type into the chat's Claude and leave ⏎ to you; they are off, with why, while the chat
-  runs outside the board. *Reports* has what each found, one after another. In a narrow pane the list and the agent
-  take turns.
+  runs outside the board. *Make it a chat*, on one that has ended, starts a new chat in the same folder whose first
+  message is what the agent was asked and what it reported. *Reports* has what each found, one after another. In a
+  narrow pane the list and the agent take turns.
+- 🪢 **Chats under a chat** — a chat its Claude started (`claude --bg`), one you made from an agent of it, a branch: each a
+  row under its card with its state and its PR, and a card of its own on the list. The Sub-agents tab lists the first
+  two over the agents. A chat Claude started does not notify you when it replies — the chat that started it hears it —
+  but wears its new-reply mark, and a question from it comes up as any chat's.
 - 🎫 **Jira tickets** — a ticket a chat names (`ACME-12`, a link, its branch) wears its status on the card and in the
   header, beside its PRs. Set your site, email and an API token in Setup.
 - 🎨 **Projects** — folders, or named sets of folders, each in a colour of your choosing.

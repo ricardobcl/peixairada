@@ -159,15 +159,17 @@
   background: var(--g-fill-hi);
   color: var(--ink);
 }
-.card .gsr span {
+.card .gsr span:not(.pchip) {
   flex: 1;
   min-width: 0;
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
 }
-.card .gsr small {
+.card .gsr :is(small, .pchip) {
   flex: none;
+}
+.card .gsr small {
   font-size: var(--fs-xs);
   color: color-mix(in srgb, var(--muted) 80%, var(--ink));
 }

@@ -271,7 +271,8 @@ async function connect() {
       renderPresence();
     } else if (state.sessions.get(state.current)?.links?.some(link => link.id === session.id)) {
       renderResume(state.sessions.get(state.current));
-    } // where it went on may have only just come up (2026-11-04)
+      agsKidsSoon(state.sessions.get(state.current));
+    } // where it went on may have only just come up (2026-11-04); a chat it started moved
 
     // The chats step follows its chats — one ticked there leaves, one that stopped clauding says ready.
     if (

@@ -53,7 +53,7 @@ npm run scenarios  # all (minutes); `-- drawer` narrows; `--shard i/n`; `-j N`
   byte-for-byte copy of files in `node_modules` (`check.sh` compares). Rebuild the app after `npm install` or a Node
   switch: it bundles both.
 * **CI runs the full suites after a push** (`ci.yml`): a run here stays targeted.
-* **A session running in a drawer** finishes its work, notes and recap first, and runs `restart --after 20` last.
+* **A session in a drawer** finishes its work, notes and recap, then runs `restart --after 20` last.
   `launchd.sh` and `build.sh` detach themselves from a drawer (`PEIXAIRADA_DRAWER`). `scripts/board.sh /api/terminals`
   lists the drawers.
 
@@ -84,6 +84,7 @@ npm run scenarios  # all (minutes); `-- drawer` narrows; `--shard i/n`; `-j N`
 | Sub-agents | `.meta.json` and the agent transcript's first and last lines → `s.agentRows` (`noteAgents`); all of them, by round, `agentList`. → `agent-rows.test.mjs`, `agents-list.test.mjs` |
 | Background tasks | `Monitor`, `run_in_background`, `<task-notification>` → `s.tasks` (`pruneTasks`); a completion delivered mid-turn is found by `sweepTasks`' `lsof`. → `long-tasks.test.mjs` |
 | Chat copies | Files sharing a first user line uuid: the oldest is the chat, the others `branch` links (`tieCopies`). → `chat-copies.test.mjs` |
+| Child chats | A `derived-from` line, `via: launch` (`noteLaunched`) → a `launch` link; its replies go out `quiet` (`startedByClaude`). → `child-chats.test.mjs` |
 | Chats talking | `origin.kind: "peer"` lines (`peerOf`), never your word. → `peers.test.mjs` |
 | Title | Board title › `custom-title` › its own PR, under three › `ai-title` › last prompt (`summary()`) |
 | PRs | `pr-link` lines, PR URLs and short refs like `widgets#12` (`refsIn`), not Claude's listings (`LIST_MIN`); a short ref shows once GitHub finds it (`shownPr`). → `pr-refs.test.mjs` |
@@ -162,7 +163,6 @@ real one (by device and inode), and `inClaudeDir` refuses a chat folder inside i
 ### Drawing
 
 * **Cards are reconciled, not rebuilt** (`renderSessionList` → `drawCards` keeps each node whose markup is unchanged).
-  A card's DOM edited by hand is lost at its next markup change.
 * **Stream updates draw once a frame** (`renderBoardSoon`); a click draws at once (`renderBoard`).
 * **A box redrawn on every update is written only when its markup changed** (`setHtml(el, html)`); an edit in place
   clears `el._drawn`.
@@ -413,7 +413,7 @@ real one (by device and inode), and `inClaudeDir` refuses a chat folder inside i
   `mkdtempSync` fails the check); a wait's timeout is for what never comes.
 * **Test against the fake claude** (`scripts/fakes/fakeclaude.mjs`, `fake: true`). A test against the real `~/.claude`
   names it as `claudeDir`, only reads, uses a stale chat and deletes the terminals it made. The fake scrolls before it
-  repaints on a shrink (`drawLive`): a red drawer scenario can be its geometry.
+  repaints on a shrink (`drawLive`).
 * **Claude Code stops rendering while its terminal reports focus lost** (`launchChrome`'s `focus`). **A re-attach that
   moves the drawer resizes it**: reload, then `openChat`.
 * Read the page's script through `window.peix` (`state()`, `session(id)`, `term()`, `motion()`) or the DOM.

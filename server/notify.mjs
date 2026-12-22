@@ -2,6 +2,7 @@
 import { execFile } from 'node:child_process';
 import { NOTIFY, SCRATCH_DIR } from './env.mjs';
 import { driftOf } from './drift.mjs';
+import { startedByClaude } from './links.mjs';
 import { namedTitle } from './looks.mjs';
 import { statusOf, summary } from './sessions.mjs';
 import { broadcast } from './sse.mjs';
@@ -78,6 +79,7 @@ function alertOf(session, kind) {
     snippet: kind === 'reply' ? sum.lastReply : asked,
     ts: new Date().toISOString(),
     ...hushOf(session),
+    ...(kind === 'reply' && startedByClaude(session.id) && { quiet: true }), // the chat that started it hears it; its question is still yours
   };
 
   broadcast('alert', evt);

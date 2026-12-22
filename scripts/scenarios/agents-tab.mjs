@@ -1,8 +1,10 @@
 // A chat's Sub-agents tab: a row or ⇧⌘A opens it, one a chat. Its list — the team by name, then the rounds, the newest
 // first, quiet ones leading, one another started under it, the older ones a line each — beside the agent picked: what
 // was asked, its calls, its report, the PR it opened and the files it wrote. Its buttons type into the chat's Claude,
-// unsent, and say why where they cannot. A narrow pane has one side at a time; the tab outlives a reload; its × closes it.
+// unsent, and say why where they cannot; one that has ended is made a chat. The chats its Claude started, and that one,
+// lead the list, and are rows under its card. A narrow pane has one side at a time; the tab outlives a reload; its × closes it.
 import { spawn } from 'node:child_process';
+import { randomUUID } from 'node:crypto';
 import { appendFileSync, mkdirSync, realpathSync } from 'node:fs';
 import { join } from 'node:path';
 import { agentFiles, makeFixture, teamFiles } from '../fixture.mjs';
@@ -29,7 +31,8 @@ export default async function (ctx) {
   const now = Date.now();
   const root = realpathSync(tmpDir('peix-agt-'));
 
-  mkdirSync(join(root, 'here'));
+  for (const name of ['here', 'infra']) mkdirSync(join(root, name));
+  const leadId = randomUUID();
   const sleeps = [0, 1].map(() => spawn('sleep', ['300'], { stdio: 'ignore' }));
   const out = {};
   const text = sel => ctx.evaluate(`document.querySelector(${JSON.stringify(sel)})?.innerText`);
@@ -37,12 +40,13 @@ export default async function (ctx) {
 
   const list = () =>
     ctx.evaluate(
-      `[...document.querySelectorAll('#agv .agsl > div')].map(d => d.querySelector('.agsg') ? '# ' + d.innerText.replace(/\\s+/g, ' ').replace(/\\d\\d:\\d\\d/g, 'T').trim() : (d.querySelector('.agsw').style.getPropertyValue('--in') ? '> ' : '') + d.querySelector('.agsw').dataset.st + ' ' + d.querySelector('b').innerText)`,
+      `[...document.querySelectorAll('#agv .agsl > div')].map(d => d.querySelector('.agsg') ? '# ' + d.innerText.replace(/\\s+/g, ' ').replace(/\\d\\d:\\d\\d/g, 'T').trim() : (d.querySelector('.agsw').style.getPropertyValue('--in') ? '> ' : '') + d.querySelector('.agsw').dataset.st + ' ' + d.querySelector('b').innerText).map(row => row.replace(/^undefined/, 'chat'))`,
     );
 
   try {
     const { chats } = makeFixture(ctx.fixture.dir, [
       {
+        id: leadId,
         cwd: join(root, 'infra'),
         title: 'Split the upload service',
         prompt: 'split it, one agent a piece',
@@ -65,9 +69,24 @@ export default async function (ctx) {
         reply: 'Going.',
         at: new Date(now - 500_000),
       },
+      {
+        cwd: join(root, 'infra'),
+        title: 'Port the old uploads',
+        prompt: 'port them',
+        reply: 'Half are over, in https://github.com/acme/infra/pull/14.',
+        at: new Date(now - 600_000),
+        lines: id => [
+          {
+            type: 'derived-from',
+            v: 1,
+            sessionId: id,
+            sessions: [{ type: 'claude_code_session', id: leadId, via: 'launch', started: id }],
+          },
+        ],
+      },
     ]);
 
-    const [lead, team, here] = chats;
+    const [lead, team, here, child] = chats;
 
     const { files } = agentFiles({
       dir: ctx.fixture.dir,
@@ -150,6 +169,8 @@ export default async function (ctx) {
     out.list = await list();
 
     ctx.assert.deepEqual(out.list, [
+      '# Chats it started',
+      'chat Port the old uploads',
       '# 4 agents since T · 2 done',
       'quiet Load-test the queue',
       'run Test the client',
@@ -159,7 +180,7 @@ export default async function (ctx) {
       '# 2 sent one at a time T–T · all done Name the pieces, +1 more',
     ]);
 
-    ctx.assert.match(await text('#agv .agsn'), /^1 at work · 1 quiet · 6 done$/);
+    ctx.assert.match(await text('#agv .agsn'), /^1 at work · 1 quiet · 6 done · 1 chat$/);
     await ctx.settle();
     await ctx.shot('agents-tab-narrow');
 
@@ -175,7 +196,7 @@ export default async function (ctx) {
     // an older round opens where it stands
     await click('#agv [data-round="r1"]');
 
-    ctx.assert.deepEqual((await list()).slice(5, 8), [
+    ctx.assert.deepEqual((await list()).slice(7, 10), [
       '# 2 agents T–T · all done',
       'done Move the queue',
       'done Move the store',
@@ -303,6 +324,29 @@ export default async function (ctx) {
     ctx.assert.match(await text('#agv .agvlog'), /It told the chat/);
     await ctx.settle();
     await ctx.shot('agents-tab-team');
+
+    // the chat its Claude started: a row under its card, and in its list, each the way to it
+    ctx.assert.match(await text(`${card} .gsub .gsr`), /Port the old uploads\s*#14\s*started/);
+    await ctx.openChat(lead.id);
+    await ctx.waitFor(`!!document.querySelector('#agv [data-chat="${child.id}"]')`, { what: 'the child in the list' });
+    await click(`#agv [data-chat="${child.id}"]`);
+    await ctx.waitFor(`window.peix.state().current === '${child.id}'`, { what: 'the child opened' });
+
+    // an agent that has ended, made a chat of its own: tied, and on the list too
+    await ctx.openChat(lead.id);
+    await click('#agv .agsw[data-ag="done"]');
+    await ctx.waitFor(`!!document.querySelector('#agv [data-act="chat"]')`, { what: 'Make it a chat' });
+    await click('#agv [data-act="chat"]');
+
+    await ctx.waitFor(
+      `(id => id !== '${lead.id}' && window.peix.session(id)?.links?.some(l => l.k === 'agent' && l.id === '${lead.id}'))(window.peix.state().current)`,
+      { what: 'the new chat, open and tied', timeout: 15000 },
+    );
+
+    await ctx.waitFor(`document.querySelectorAll('${card} .gsub .gsr').length === 2`, { what: 'both under its card' });
+    await ctx.settle();
+    await ctx.shot('agents-tab-made');
+    await ctx.openChat(team.id);
 
     // its × alone in its half; none open, a chat with no agent says so
     await click('#agv .agvx');

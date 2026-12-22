@@ -1,6 +1,13 @@
 // ---- constellations (2026-11-24, `prefs.spLinks`): the chats' ties (`links`: merge, fold, branch, gone on) as dashed lines
 // from box to box under the nodes, one per pair, named at its middle; read after the layout, again when the grid moves
-const SP_TIE = { merge: 'merged', fold: 'folded', branch: 'branch', continued: 'went on' };
+const SP_TIE = {
+  merge: 'merged',
+  fold: 'folded',
+  branch: 'branch',
+  continued: 'went on',
+  launch: 'started',
+  agent: 'from an agent',
+};
 
 const spLinksSoon = () => {
   if (!sp.lraf) {

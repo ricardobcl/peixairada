@@ -184,6 +184,10 @@
 #agv .agsw .agd {
   margin-top: 4px;
 }
+#agv .agsw .gpst {
+  scale: 0.86;
+  margin: 2px 0 0 -2px;
+}
 #agv .agsm {
   display: grid;
   min-width: 0;

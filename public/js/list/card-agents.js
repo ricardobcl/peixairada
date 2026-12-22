@@ -317,9 +317,11 @@ function agMenu(session, row, at) {
     { hr: true },
     ...agAsks(row).map(ask => ({
       t: ask.act === 'stop' ? 'Ask Claude to stop it' : ask.t,
-      ...(far
-        ? { sub: far, off: true }
-        : { sub: 'typed into the chat\u2019s drawer, ⏎ is yours', fn: () => agSay(session, ask.say, at) }),
+      ...(ask.make
+        ? { sub: 'in this folder, from what it was asked and what it reported', fn: () => agMake(session, row, at) }
+        : far
+          ? { sub: far, off: true }
+          : { sub: 'typed into the chat\u2019s drawer, ⏎ is yours', fn: () => agSay(session, ask.say, at) }),
     })),
   ];
 }

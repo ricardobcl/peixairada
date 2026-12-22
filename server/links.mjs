@@ -6,7 +6,8 @@ import { chatLinks, doneMarks, indexing, isDone, saveState, sessions, setChatLin
 import { termOf } from './terminals/terms.mjs';
 
 // ---- chats tied by your hand: merged, folded, branched (2026-10-31) -------------------------------------------------
-export const LINK_KINDS = new Set(['merge', 'fold', 'branch', 'continued']);
+// `launch`: a chat this one's Claude started (`claude --bg`); `agent`: one you made from an agent of it (2026-12-22)
+export const LINK_KINDS = new Set(['merge', 'fold', 'branch', 'continued', 'launch', 'agent']);
 const LINKS_MAX = 2000;
 let linkIdx = null; // chat id → its links as the summary says them, rebuilt after a change
 
@@ -86,6 +87,23 @@ export function noteContinued(session, to, ts) {
   });
 }
 
+/** A chat another's Claude started (`claude --bg`): its transcript's head names that one, `{type: derived-from, sessions:
+ *  [{id, via: launch, started}]}`. A copy of it holds the line too, so `started` has to be this chat. Tied once. */
+export function noteLaunched(session, line) {
+  const by = (Array.isArray(line.sessions) ? line.sessions : []).find(
+    from => from?.via === 'launch' && from.started === session.id && typeof from.id === 'string',
+  );
+
+  if (by && !tied(by.id, session.id)) {
+    setImmediate(() => {
+      if (!tied(by.id, session.id)) addLink('launch', by.id, session.id);
+    });
+  }
+}
+
+/** Whether another chat's Claude started this one: its replies are that chat's to hear, not yours (alertOf). */
+export const startedByClaude = id => !!linksOf(id)?.some(link => link.k === 'launch' && link.dir === 'in');
+
 /** A chat's links, each `{k, dir, id, at}` — `out` from it (merged into, folded into, its branch), `in` to it (merged
  *  from, folded in, branched from) — or null. */
 export function linksOf(id) {
@@ -106,11 +124,11 @@ export function linksOf(id) {
   return linkIdx.get(id) || null;
 }
 
-/** What a card says of its branches (2026-11-04): one that ended before its first word never wrote a line, and there is no
- *  chat at that end to open. Claude Code writes a fork's copy with that word. */
+/** What a card says of the chats under it (2026-11-04): one that ended before its first word never wrote a line, and there
+ *  is no chat at that end to open. Claude Code writes a fork's copy with that word. */
 export function linksShown(id) {
   const ls = linksOf(id)?.filter(link => {
-    if (link.k !== 'branch' || link.dir !== 'out') return true;
+    if (!['branch', 'launch', 'agent'].includes(link.k) || link.dir !== 'out') return true;
     const target = sessions.get(link.id);
 
     return !!target && (!!target.file || target.alive || termOf(target)?.exited === null);
@@ -195,6 +213,21 @@ export function handoffText(items, kind = 'merge') {
       : 'Read these, say in a few lines where you understand things stand, then wait for what I ask next.';
 
   return [head, ...parts, tail].join('\n\n');
+}
+
+const AGENT_TEXT = 20_000;
+
+/** The first prompt of a chat made from an agent (2026-12-22): what it was asked and what it reported. Pure. */
+export function agentText({ title, asked, prompt, report, file }) {
+  const cut = text => (text.length > AGENT_TEXT ? `${text.slice(0, AGENT_TEXT)}…` : text);
+
+  return [
+    `${asked || 'An agent’s work'} — taken on from an agent of another chat of mine, “${title}”.`,
+    ...(prompt ? [`It was asked:\n${quoted(cut(prompt))}`] : []),
+    ...(report ? [`It reported:\n${quoted(cut(report))}`] : ['It ended without a report.']),
+    ...(file ? [`Its transcript, to read for more: ${file}`] : []),
+    'Say in a line or two what you take from it, then wait for what I ask next.',
+  ].join('\n\n');
 }
 
 /** A chat started with an id the board picked (2026-10-31: a merge's new chat, a branch): on the board from its start, so

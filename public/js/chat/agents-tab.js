@@ -31,9 +31,10 @@ const agsAt = id => {
 const agSt = row => (agQuiet(row) ? 'quiet' : row.st);
 const agOut = row => row.st === 'run' || row.st === 'wait';
 
-/** Whether the chat has run any, now or before. */
+/** Whether the chat has run any, now or before, or has chats of its own to show there. */
 const hasAgents = session =>
-  !!(session.agentRows?.length || session.agentAll?.length || session.agents || agentsOpen.has(session.id));
+  !!(session.agentRows?.length || session.agentAll?.length || session.agents || agentsOpen.has(session.id)) ||
+  agKids(session).length > 0;
 
 /** The tab, on `row` when one is named: a row, a count, the key and the menus all come here. */
 function agOpen(session, row = null) {
@@ -214,6 +215,13 @@ function agsRowHtml(row, depth, session, pick) {
   return `<button type="button" class="agsw" data-ag="${esc(row.id)}" data-st="${st}" aria-pressed="${row.id === pick}"${depth ? ` style="--in:${Math.min(depth, 3)}"` : ''}${row.st === 'joined' ? ' disabled' : ''}><i class="agd" aria-hidden="true"></i><span class="agsm"><b>${row.name ? `${esc(row.name)}${row.asked ? ' · ' : ''}` : ''}${esc(row.asked || (row.name ? '' : 'An agent'))}</b><small>${row.st === 'joined' ? 'Nothing asked of it yet' : agNow(row, session)}</small></span><span class="agse">${pr ? pchip(session, pr) : ''}<span class="vh">${esc(AG_SAID[st] || '')}</span>${agsAge(row)}</span></button>`;
 }
 
+/** A chat it started, or one made from an agent of it: its own state and last words, a press the chat itself. */
+function agsKidHtml([link, chat]) {
+  const pr = subPr(chat);
+
+  return `<button type="button" class="agsw" data-chat="${esc(chat.id)}" title="${esc(SUB_KINDS[link.k][1])}"><i class="gpst" data-rank="${esc(rankOf(chat))}" aria-hidden="true"></i><span class="agsm"><b>${ticks(esc(chat.title || 'A new chat'))}</b><small${asking(chat) ? ' class="fail"' : ''}>${ticks(esc((asking(chat) ? askWhat(chat) : chat.lastReply || chat.lastPrompt) || ''))}</small></span><span class="agse">${pr ? pchip(chat, pr) : ''}<span class="vh">${esc(LANES[rankOf(chat)]?.[0] || '')}</span>${chat.lastActivity ? `<em data-at="${esc(chat.lastActivity)}"></em>` : ''}</span></button>`;
+}
+
 const agsHeadHtml = (group, open) =>
   group.fresh
     ? `<div class="agsg"><b>${esc(group.name)}</b><span>${esc(group.when)}</span></div>`
@@ -331,6 +339,7 @@ function agsSaid(rows) {
 
 function agsDraw(session) {
   const el = $('#agv');
+  const kids = agKids(session);
   const at = agsAt(session.id);
   const reports = at.view === 'reports';
   const data = ags.data;
@@ -339,10 +348,14 @@ function agsDraw(session) {
 
   setHtml(
     el.querySelector('.agsh'),
-    `<span class="agseg" role="group" aria-label="How it lists them"><button type="button" data-view="list" aria-pressed="${!reports}">List</button><button type="button" data-view="reports" aria-pressed="${reports}">Reports</button></span><span class="agsn">${data ? agsSaid(data.agents) : ''}</span><button type="button" class="agvx" title="Close this tab — the agents carry on · ⌘W">${ICON.close}</button>`,
+    `<span class="agseg" role="group" aria-label="How it lists them"><button type="button" data-view="list" aria-pressed="${!reports}">List</button><button type="button" data-view="reports" aria-pressed="${reports}">Reports</button></span><span class="agsn">${[data ? agsSaid(data.agents) : '', kids.length ? `${kids.length} chat${kids.length === 1 ? '' : 's'}` : ''].filter(Boolean).join(' · ')}</span><button type="button" class="agvx" title="Close this tab — the agents carry on · ⌘W">${ICON.close}</button>`,
   );
 
-  const none = !data ? ags.why || 'Reading its agents…' : data.agents.length ? '' : 'This chat has started no agents.';
+  const none = !data
+    ? ags.why || 'Reading its agents…'
+    : data.agents.length || kids.length
+      ? ''
+      : 'This chat has started no agents.';
 
   el.classList.toggle('none', !!none);
   setHtml(el.querySelector('.agsnone'), none ? `<p>${esc(none)}</p>` : '');
@@ -378,9 +391,14 @@ function agsDraw(session) {
 
   el.toggleAttribute('data-one', !!at.id);
 
-  agsPut(
-    box,
-    groups.flatMap(group => {
+  agsPut(box, [
+    ...(kids.length
+      ? [
+          { k: '_chats', html: '<div class="agsg"><b>Chats it started</b></div>' },
+          ...kids.map(kid => ({ k: kid[1].id, html: agsKidHtml(kid) })),
+        ]
+      : []),
+    ...groups.flatMap(group => {
       const open =
         group.fresh || !!at.open?.includes(group.k) || (!!at.id && group.rows.some(({ row }) => row.id === at.id));
 
@@ -391,7 +409,7 @@ function agsDraw(session) {
           : []),
       ];
     }),
-  );
+  ]);
 
   fillAges(box);
 
@@ -487,6 +505,11 @@ function placeAgents(session, place) {
   } // one started or ended: now, not at the next look
 }
 
+/** One of its chats moved: their rows, while the list shows. */
+function agsKidsSoon(session) {
+  if (ags.sid === session.id && !$('#agv').hidden) agsDraw(session);
+}
+
 $('#agv').addEventListener('click', event => {
   const session = state.sessions.get(ags.sid);
   const target = /** @type {HTMLElement} */ (event.target);
@@ -496,6 +519,7 @@ $('#agv').addEventListener('click', event => {
   const on = selector => /** @type {HTMLElement} */ (target.closest(selector));
 
   if (on('.agvx')) return closeTab(session, 'agents');
+  if (on('[data-chat]')) return openSession(on('[data-chat]').dataset.chat, { locate: true });
 
   if (on('button[data-view]')) {
     if (on('button[data-view]').dataset.view === 'reports') at.view = 'reports';

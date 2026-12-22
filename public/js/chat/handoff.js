@@ -80,6 +80,10 @@ function linkSay(link) {
     'branch:out': 'Its branch',
     'continued:out': 'Went on as',
     'continued:in': 'Goes on from',
+    'launch:out': 'Its Claude started',
+    'launch:in': 'Started by the Claude of',
+    'agent:out': 'Made from its agent:',
+    'agent:in': 'Made from an agent of',
   }[`${link.k}:${link.dir}`];
 
   return `${say} “${state.sessions.get(link.id)?.title || 'a chat no longer on the board'}”`;
@@ -89,7 +93,7 @@ function linkMenuHtml(session) {
   return (session.links || [])
     .map(
       link =>
-        `<button class="hmi" data-lnk="${esc(link.id)}"${state.sessions.has(link.id) ? '' : ' disabled'} title="Open it">${link.k === 'branch' || link.k === 'continued' ? ICON.branch : ICON.prMerged}<span class="lbl">${esc(linkSay(link))}</span><span class="k"></span></button>`,
+        `<button class="hmi" data-lnk="${esc(link.id)}"${state.sessions.has(link.id) ? '' : ' disabled'} title="Open it">${link.k === 'branch' || link.k === 'continued' ? ICON.branch : link.k === 'launch' || link.k === 'agent' ? ICON.agents : ICON.prMerged}<span class="lbl">${esc(linkSay(link))}</span><span class="k"></span></button>`,
     )
     .join('');
 }

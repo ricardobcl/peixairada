@@ -43,10 +43,14 @@ const agFar = session =>
 
 const agWho = row => row.name || row.asked || row.id;
 
-/** What can be asked of an agent, through its chat's Claude: the words each types, for you to finish and send. */
+/** What can be asked of an agent: through its chat's Claude, the words each types, for you to finish and send; or, of one
+ *  that has ended, a chat of its own (`make`), wherever its chat runs. */
 const agAsks = row =>
   row.end && row.st !== 'idle'
-    ? [{ act: 'ask', t: 'Ask it more…', say: `Ask the agent “${agWho(row)}”: ` }]
+    ? [
+        { act: 'ask', t: 'Ask it more…', say: `Ask the agent “${agWho(row)}”: ` },
+        { act: 'chat', t: 'Make it a chat', make: true },
+      ]
     : [
         { act: 'tell', t: 'Tell it…', say: `Tell the agent “${agWho(row)}”: ` },
         { act: 'stop', t: 'Stop', say: `Stop the agent “${agWho(row)}”.` },
@@ -66,11 +70,30 @@ async function agSay(session, words, at) {
   else focusTerm();
 }
 
+/** A chat from an agent that has ended: in its chat's folder, its first prompt what it was asked and what it reported. */
+async function agMake(session, row, at) {
+  let made;
+
+  try {
+    made = await withCheckout(`agent:${row.id}`, () =>
+      api('POST', `/api/sessions/${session.id}/agents/${encodeURIComponent(row.id)}/chat`, {
+        asked: row.asked || row.name || '',
+        ...termSize(),
+      }),
+    );
+  } catch (error) {
+    return note(at, `Could not start a chat: ${error.message}`, true);
+  }
+
+  await openSession(made.sessionId, { locate: true });
+}
+
 function agAct(session, button) {
   const row = agvRow(session);
   const ask = row && agAsks(row).find(({ act }) => act === button.dataset.act);
 
-  if (ask) agSay(session, ask.say, button);
+  if (ask?.make) agMake(session, row, button);
+  else if (ask) agSay(session, ask.say, button);
   else if (button.dataset.act === 'files') {
     agv.files = !agv.files;
     agvHead(session);
@@ -130,8 +153,8 @@ function agvHead(session) {
     row
       ? `<div class="agvacts">${agAsks(row)
           .map(
-            ({ act, t: word }) =>
-              `<button type="button" data-act="${act}"${far ? ` class="off" aria-disabled="true" title="${esc(far)}"` : ' title="Typed into the chat’s Claude — ⏎ is yours"'}>${word}</button>`,
+            ({ act, t: word, make }) =>
+              `<button type="button" data-act="${act}"${make ? ' title="A new chat in this folder, from what it was asked and what it reported"' : far ? ` class="off" aria-disabled="true" title="${esc(far)}"` : ' title="Typed into the chat’s Claude — ⏎ is yours"'}>${word}</button>`,
           )
           .join('')}</div>`
       : ''

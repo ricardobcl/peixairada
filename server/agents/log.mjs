@@ -24,6 +24,7 @@ const TOLD_MAX = 40;
 const REPORT_MAX = 60_000;
 
 const newLog = entries => ({
+  file: null,
   offset: 0,
   rest: '',
   dec: new StringDecoder('utf8'),
@@ -231,7 +232,7 @@ function agentFile(session, id) {
 export function agentLog(session, id) {
   const file = agentFile(session, id);
 
-  return file && readOn(agentLogs, AGENT_LOGS, file, []);
+  return file && Object.assign(readOn(agentLogs, AGENT_LOGS, file, []), { file });
 }
 
 /** What `file`'s agent came to. Read whole the first time: a caller with many of them minds the clock. */

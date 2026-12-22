@@ -5,7 +5,7 @@ import { basename } from 'node:path';
 import { StringDecoder } from 'node:string_decoder';
 import { HEAD_BYTES, TAIL_BYTES } from '../env.mjs';
 import { settleDrift } from '../drift.mjs';
-import { noteFirstLine } from '../links.mjs';
+import { noteFirstLine, noteLaunched } from '../links.mjs';
 import { queueNotify } from '../notify.mjs';
 import { noteText } from '../plugins.mjs';
 import { noteOpened, noteOpening, notePr, notePrs } from '../prs/mentions.mjs';
@@ -209,6 +209,7 @@ export function indexFile(file, { full = false, tail = TAIL_BYTES } = {}) {
  *  Only what names a PR, read as fold reads it: the rest of the head is the past, and the tail's to tell. */
 function headPrs(session, line) {
   noteFirstLine(session, line);
+  if (line.type === 'derived-from') noteLaunched(session, line);
 
   const ts = line.timestamp || null;
   const content = line.message?.content;

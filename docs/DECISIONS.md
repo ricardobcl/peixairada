@@ -203,9 +203,9 @@ the repo.
 - (2026-10-09) Naming the failing CI check: the PR's page is a click away.
 - (2026-10-08) Bundled fonts: the system font reads as well.
 - (2026-10-08) A per-chat diff count on the poll: it would run git per folder on every poll.
-- (2026-10-07) A reply box under an ended chat: it read as if the chat could still answer.
-- (2026-10-03) A re-sync protocol between the page's terminal and the holder's after a resize: tried, and not needed
-  once the line drift was fixed at its root.
+- (2026-10-07) A reply box under an ended chat: it read as if it could still answer.
+- (2026-10-03) A re-sync of the page's terminal with the holder's after a resize: not needed once the line drift was
+  fixed at its root.
 - (2026-10-01) Named projects, pins and hidden projects in the config file: gestures make them, so they stay state.
 - (2026-09-29) An "open in VS Code" desktop action: the user had it removed.
 - (2026-09-28) Settings for code folding, date format, the port, the ⌥⌘ keys, the idle-drawer timeout and the shell:
@@ -245,9 +245,10 @@ the repo.
 ## Standing decisions
 
 - (2026-12-22) A chat's agents are one Sub-agents tab, never a tab each. An agent is spoken to through its chat's
-  Claude, the words typed and ⏎ left to you; nothing is written to its inbox. Its files are its edits: what a command of
-  its wrote is not known, and not guessed. A card has a row each for up to three and one line past that; under the
-  chat and in Properties they are a count, never a second list.
+  Claude, the words typed and ⏎ left to you; nothing is written to its inbox. Its files are its edits, never a guess at
+  what a command wrote. A card has a row each for up to three and one line past that; under the
+  chat and in Properties, a count.
+- (2026-12-22) A chat another's Claude started has its own card, a row under its parent's, and calls you only to ask.
 - (2026-12-21) ⌘F has one box and one word for the whole board, and searches where the keys are; a chat and a terminal
   from the end. A chat Claude runs in here is searched in its transcript, its tab turned to it meanwhile: a full-screen
   terminal holds one screen of the talk. ⇧⌘F's index is a second copy of what was said, so it is a file of its own
@@ -326,7 +327,7 @@ the repo.
   rows; the Status menu has no pin.
 - (2026-12-13) A drawer whose GPU context is lost for good is drawn as text and tried on the GPU again by its next attach
   from 30 s on, twice a terminal at most; never at once, since a context WebKit's limit took would take another's and
-  three GPU crashes in 30 s end the web process. Every loss is a line in the server's log.
+  three GPU crashes in 30 s end the web process.
 - (2026-12-13) The drawers are drawn on the GPU at first (`termGpu`), turned on once on a board saved before (`gpuOn`);
   after that the switch is the user's. Scenarios run as text unless `TERM_GPU=1`.
 - (2026-12-13) Agents live in Skills, a tab beside its skills, with no key and no rail glyph of their own. The board

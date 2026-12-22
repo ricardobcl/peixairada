@@ -144,12 +144,13 @@ export default async function (ctx) {
 
   ctx.assert.deepEqual(
     out.ended.map(([, off]) => off),
-    [false, true, false, false],
+    [false, true, false, false, false],
     'off, with why',
   );
 
   ctx.assert.match(out.ended[1][0], /chat’s own folder/);
   ctx.assert.match(out.ended[3][0], /^Ask it more…/);
+  ctx.assert.match(out.ended[4][0], /^Make it a chat/);
   await ctx.evaluate(`document.querySelector('#ctxm').close()`);
   return out;
 }

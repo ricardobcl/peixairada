@@ -6,12 +6,14 @@ import { SCRATCH_DIR } from '../env.mjs';
 import { cloneRepo, rootFolders } from '../folders.mjs';
 import { json, jsonBody, NEXT } from '../http.mjs';
 import { boardKey } from '../key.mjs';
-import { addLink, placeholder } from '../links.mjs';
+import { addLink, agentText, placeholder } from '../links.mjs';
 import { loadRegistry } from '../registry.mjs';
+import { summary } from '../sessions.mjs';
 import { broadcast, schedulePush } from '../sse.mjs';
 import { boardConfig, tildePath } from '../setup.mjs';
 import { putBackOnBoard, removedMarks, removeHolds, removing, sessions } from '../state.mjs';
 import { AGENT_NAME, agentsFor } from '../agents/library.mjs';
+import { agentLog } from '../agents/log.mjs';
 import { claudeTrusts, launchersFor, launcherWhy, taskfileOf } from '../terminals/launchers.mjs';
 import { killTerm, spawnOnce, spawnTerm } from '../terminals/spawn.mjs';
 import {
@@ -337,6 +339,38 @@ export async function terminalRoutes(req, res, url, path) {
     }
 
     addLink('branch', session.id, newId);
+    return json(res, result.code, { ...result, sessionId: newId });
+  }
+
+  // An agent that has ended, made a chat (2026-12-22): a new one in its chat's folder, tied to it, its first prompt what
+  // the agent was asked and what it reported, read from its transcript here. `asked`, the page's short words for it.
+  if (req.method === 'POST' && (match = path.match(/^\/api\/sessions\/([\w-]+)\/agents\/([\w-]+)\/chat$/))) {
+    const session = sessions.get(match[1]);
+    const log = session && agentLog(session, match[2]);
+    const body = await jsonBody(req);
+
+    if (!log) return json(res, 404, { error: 'no such agent' });
+
+    const cwd = session.live?.cwd || session.cwd;
+    const newId = randomUUID();
+
+    const prompt = agentText({
+      title: summary(session).title,
+      asked: typeof body.asked === 'string' ? body.asked.slice(0, 200).trim() : '',
+      prompt: log.prompt,
+      report: log.report || (log.told.length ? log.told.map(({ text }) => text).join('\n\n') : log.said),
+      file: tildePath(log.file),
+    });
+
+    placeholder(newId, cwd);
+    const result = await spawnTerm({ cwd, cols: body.cols, rows: body.rows, prompt, newId });
+
+    if (result.code !== 201) {
+      sessions.delete(newId);
+      return json(res, result.code, result);
+    }
+
+    addLink('agent', session.id, newId);
     return json(res, result.code, { ...result, sessionId: newId });
   }
 
