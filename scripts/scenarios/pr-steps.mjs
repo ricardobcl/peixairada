@@ -60,7 +60,7 @@ export default async function (ctx) {
         step: 'reply',
         id: ledger.id,
         tags: ['Reply', 'Fix', 'Review'],
-        links: ['billing-web#57', 'billing-api#103', 'billing-api#104', 'billing-api#108', 'infra#91'],
+        links: ['billing-web#57', 'billing-api#103', 'billing-api#108', 'billing-api#104', 'infra#91'],
       },
       { k: 'merge', step: 'merge', id: ledger.id, tags: ['Merge'], links: ['sdk#12', 'billing-api#102'] },
     ],
@@ -87,8 +87,8 @@ export default async function (ctx) {
     [
       ['billing-web#57', 'reply'],
       ['billing-api#103', 'reply'],
-      ['billing-api#104', 'fix'],
       ['billing-api#108', 'fix'],
+      ['billing-api#104', 'fix'],
     ],
     'thirteen PRs: four squares, the most pressing, in home’s order',
   );

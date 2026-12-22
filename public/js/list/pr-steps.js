@@ -62,9 +62,12 @@ const stepWhy = pr => pr.step?.why || (pr.turn?.you ? pr.turn.why : '') || '';
 const needsYou = pr =>
   pr.home !== false && STEP_NEEDS.includes(stepK(pr)) && !(stepK(pr) === 'review' && !pr.turn?.you);
 
+/** When a PR's step came: the move to you, else GitHub's last word on it. A turn that is nobody's move is stamped with
+ *  the moment the board first looked, which says nothing of the PR. */
+const stepAt = pr => String((pr.turn?.you && pr.turn.movedAt) || pr.updated || '');
+
 const byStep = (left, right) =>
-  STEP_ORDER.indexOf(stepK(left)) - STEP_ORDER.indexOf(stepK(right)) ||
-  String(right.turn?.movedAt || right.updated || '').localeCompare(String(left.turn?.movedAt || left.updated || ''));
+  STEP_ORDER.indexOf(stepK(left)) - STEP_ORDER.indexOf(stepK(right)) || stepAt(right).localeCompare(stepAt(left));
 
 // A draw asks this of every chat several times over — its card's line, its counts, the number by its squares, the
 // rail's mark, home —, and a board of hundreds draws many times a second: kept per list of PRs, which a chat's
