@@ -504,7 +504,16 @@ export default async function (ctx) {
   // grouped since 2026-10-12, from one table (KEYS): Go to, This chat, Layout, Look, In the drawer, In a page
   out.groups = await ctx.evaluate(`[...document.querySelectorAll('#ksbody .kh')].map(k => k.textContent)`);
   await ctx.evaluate(`document.querySelector('#keysheet').close()`);
-  ctx.assert.deepEqual(out.groups, ['Go to', 'This chat', 'Layout', 'Look', 'In the drawer', 'In a page']);
+
+  ctx.assert.deepEqual(out.groups, [
+    'Go to',
+    'This chat',
+    'Layout',
+    'Look',
+    'In the drawer',
+    'In a plugin’s place',
+    'In a page',
+  ]);
 
   ctx.assert.deepEqual(out.cog.slice(0, 27), [
     '⌥⌘K',

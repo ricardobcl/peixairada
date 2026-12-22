@@ -697,6 +697,7 @@ const KEYS = [
   ['⌘K', 'In the drawer', 'clear the drawer', 'on the server\'s copy of its screen too, so it stays clear', []],
   ['⇧⏎', 'In the drawer', 'a newline in the prompt', '', []],
   ['⌘← ⌘→', 'In the drawer', 'the line\'s start / end, as in iTerm', '⌥← ⌥→ a word · ⌘⌫ ⌘⌦ delete to the start / end · ⌥⌫ ⌥⌦ a word', []],
+  ['⌃1 … ⌃9', 'In a plugin’s place', 'one of the choices in its row, by its place there', 'the row at the top of a place that has one: hold ⌃ and each says its number · the one pressed is yours in every place with that row · one that is only ever a visit has no key · macOS keeps ⌃ and a digit to itself where System Settings › Keyboard › Shortcuts › Mission Control has Switch to Desktop on', ['ctrlonly:Digit1', 'ctrlonly:Digit2', 'ctrlonly:Digit3', 'ctrlonly:Digit4', 'ctrlonly:Digit5', 'ctrlonly:Digit6', 'ctrlonly:Digit7', 'ctrlonly:Digit8', 'ctrlonly:Digit9']],
   ['esc', 'In a page', 'back to the chat from a page\'s tab', 'closes a picker or a popover first', []],
   ['⌘R', 'In a page', 'reload the page on the tab', 'VS Code Web hears its own ⌘R · ⌥⌘R reloads the board', []],
   ['⌘F · ⌘G', 'In a page', 'find on the page', 'the same box and the same word, with how many there are · ⏎ ⇧⏎ or ⌘G ⇧⌘G step the matches · esc closes it · VS Code Web has its own · in the app', []],
@@ -866,15 +867,31 @@ const CTRLKEYS = { ArrowLeft: () => hotStripTab(-1), ArrowRight: () => hotStripT
 // ⌃⌥⌘ (2026-11-25): ⌃⌥⌘T, the tab in front out into a tile of its own — with tiles about (tilesOn).
 const CTRLALTKEYS = { KeyT: hotUntab };
 
+// ⌃ alone (2026-12-22, API 9): the choices of the row in a plugin's open place, by their place in it (plugin/choices.js).
+const CHOICEKEYS = {
+  Digit1: () => hotChoice(0),
+  Digit2: () => hotChoice(1),
+  Digit3: () => hotChoice(2),
+  Digit4: () => hotChoice(3),
+  Digit5: () => hotChoice(4),
+  Digit6: () => hotChoice(5),
+  Digit7: () => hotChoice(6),
+  Digit8: () => hotChoice(7),
+  Digit9: () => hotChoice(8),
+};
+
 // The tiles' own keys are no keys while they have nothing to do (2026-11-25): ⌃⌥⌘T with no tiles about, ⌥⌘⇧←→ but
 // tiled — the key goes on, to a page or the browser, and the app forwards none of them (`tiles`, Keys.swift's tileKeys).
-// ⌘D ⇧⌘D are ever the board's (2026-12-10, iTerm's split), but in VS Code Web, whose own they stay (Keys.swift).
+// ⌘D ⇧⌘D are ever the board's (2026-12-10, iTerm's split), but in VS Code Web, whose own they stay (Keys.swift). ⌃ and a
+// digit with no row to press, or no such choice in it, is whoever's has the keys.
 const keyLive = (code, mods) =>
-  mods === 'ctrlalt'
-    ? tilesOn(state.sessions.get(state.current))
-    : mods === 'shift' && (code === 'ArrowLeft' || code === 'ArrowRight')
-      ? tileKeysOn()
-      : true;
+  mods === 'ctrlonly'
+    ? !!choiceAt(Number(code.slice(-1)) - 1)
+    : mods === 'ctrlalt'
+      ? tilesOn(state.sessions.get(state.current))
+      : mods === 'shift' && (code === 'ArrowLeft' || code === 'ArrowRight')
+        ? tileKeysOn()
+        : true;
 
 // …and the app's forwarder knows which (`tiles`, Keys.swift): `on` the chat's tiles about (tilesOn), `arrows` ⌥⌘⇧←→
 // while they move a tile (2026-11-26: tileKeysOn — the column split too, else a pane page keeps them). Posted on a
@@ -909,6 +926,7 @@ const KEYMAPS = {
   shift: SHIFTKEYS,
   ctrlcmd: CTRLKEYS,
   ctrlalt: CTRLALTKEYS,
+  ctrlonly: CHOICEKEYS,
 }; // by peixKey's mods
 
 const runHotkey = (code, mods = 'altcmd') => {
@@ -952,19 +970,23 @@ const runHotkey = (code, mods = 'altcmd') => {
 document.addEventListener(
   'keydown',
   event => {
-    if (!event.metaKey || (event.ctrlKey && event.shiftKey)) return;
+    const alone = event.ctrlKey && !event.metaKey && !event.altKey && !event.shiftKey; // ⌃ and nothing else
 
-    const mods = event.ctrlKey
-      ? event.altKey
-        ? 'ctrlalt'
-        : 'ctrlcmd'
-      : event.shiftKey
+    if (!alone && (!event.metaKey || (event.ctrlKey && event.shiftKey))) return;
+
+    const mods = alone
+      ? 'ctrlonly'
+      : event.ctrlKey
         ? event.altKey
-          ? 'shift'
-          : 'cmdshift'
-        : event.altKey
-          ? 'altcmd'
-          : 'cmd';
+          ? 'ctrlalt'
+          : 'ctrlcmd'
+        : event.shiftKey
+          ? event.altKey
+            ? 'shift'
+            : 'cmdshift'
+          : event.altKey
+            ? 'altcmd'
+            : 'cmd';
 
     if (!KEYMAPS[mods][event.code] || !keyLive(event.code, mods)) return;
     if (event.code === 'Enter' && boxKeeps(event.target)) return; // a box's own ⇧⌘⏎: the changes' note sent alone

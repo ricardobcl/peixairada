@@ -125,6 +125,7 @@
 :root,
 :root[data-theme='light'][data-frame='dark'] :is(#sessions, #sbar, #rail) {
   --unread: var(--accent);
+  --visit: var(--pr-merged); /* a choice that is only ever a visit (choices.css): its violet, as a merged PR's */
   --ended: color-mix(in srgb, var(--muted) 70%, var(--bg));
   --nocolor: var(
     --muted

@@ -178,6 +178,7 @@ if (file.endsWith('public/index.html')) {
   const cmdShift = keysOf('CMDSHIFTKEYS') || [];
   const ctrl = keysOf('CTRLKEYS') || [];
   const ctrlAlt = keysOf('CTRLALTKEYS') || [];
+  const ctrlOnly = keysOf('CHOICEKEYS') || [];
   const table = html.match(/const KEYS = \[([\s\S]*?)\n\];/);
 
   const fail = msg => {
@@ -187,7 +188,9 @@ if (file.endsWith('public/index.html')) {
 
   if (!hot || !cmd || !table) fail('HOTKEYS, CMDKEYS or KEYS not found');
   else {
-    const rows = [...table[1].matchAll(/'((?:alt|cmdshift|cmd|shift|ctrlalt|ctrl):\w+)'/g)].map(match => match[1]);
+    const rows = [...table[1].matchAll(/'((?:alt|cmdshift|cmd|shift|ctrlonly|ctrlalt|ctrl):\w+)'/g)].map(
+      match => match[1],
+    );
 
     for (const code of hot) if (!rows.includes(`alt:${code}`)) fail(`⌥⌘ ${code} is in HOTKEYS but has no row in KEYS`);
     for (const code of cmd) if (!rows.includes(`cmd:${code}`)) fail(`⌘ ${code} is in CMDKEYS but has no row in KEYS`);
@@ -208,6 +211,10 @@ if (file.endsWith('public/index.html')) {
       if (!rows.includes(`ctrlalt:${code}`)) fail(`⌃⌥⌘ ${code} is in CTRLALTKEYS but has no row in KEYS`);
     } // (2026-11-25) a tab out into a tile
 
+    for (const code of ctrlOnly) {
+      if (!rows.includes(`ctrlonly:${code}`)) fail(`⌃ ${code} is in CHOICEKEYS but has no row in KEYS`);
+    } // (2026-12-22) a place's row of choices
+
     for (const row of rows) {
       const [modifiers, code] = row.split(':');
 
@@ -223,7 +230,9 @@ if (file.endsWith('public/index.html')) {
                   ? ctrl
                   : modifiers === 'ctrlalt'
                     ? ctrlAlt
-                    : cmd
+                    : modifiers === 'ctrlonly'
+                      ? ctrlOnly
+                      : cmd
         ).includes(code)
       ) {
         fail(`KEYS names ${row}, which no map answers`);

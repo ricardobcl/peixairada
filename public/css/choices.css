@@ -1,0 +1,222 @@
+/* A row of choices at the top of a plugin's place (2026-12-22, API 9; plugin/choices.js): the options in trays, the one
+   shown raised in its; what is only ever a visit apart, in violet with a lock. What a button says beside its name (a mark,
+   its key while ⌃ is held) stands in the room before the name, so nothing moves as it comes and goes. */
+.xchbox {
+  min-width: 0;
+  max-width: 100%;
+}
+.xchbox.xchown {
+  order: 9;
+  flex: 1 0 100%;
+} /* no room beside the head's title and buttons: a line of its own under them */
+.xch {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  max-width: 100%;
+  overflow-x: auto;
+  scrollbar-width: none;
+  user-select: none;
+}
+.xcht {
+  display: flex;
+  flex: none;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 11px;
+  background: var(--g-fill);
+}
+.xchb {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 28px;
+  padding: 0 15px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  font-size: var(--fs-md);
+  font-weight: 550;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.xchb:hover {
+  color: var(--ink);
+}
+.xchb:focus-visible {
+  outline-offset: -2px;
+}
+.xchb[aria-pressed='true'] {
+  background: var(--bg);
+  color: var(--ink);
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.16);
+}
+:root[data-theme='dark'] .xchb[aria-pressed='true'] {
+  background: var(--g-fill-hi);
+  box-shadow: none;
+}
+.xchb[aria-disabled='true'] {
+  color: color-mix(in srgb, var(--muted) 55%, var(--bg));
+  cursor: default;
+}
+.xchs {
+  display: none;
+}
+/* what wants you there: before the name, in the padding's room */
+.xchd {
+  position: absolute;
+  left: 5px;
+  top: 50%;
+  width: 7px;
+  height: 7px;
+  margin-top: -3.5px;
+  border-radius: 50%;
+  background: var(--working);
+}
+.xchk {
+  position: absolute;
+  left: 5px;
+  visibility: hidden;
+  color: var(--accent);
+  font-size: var(--fs-xs);
+  font-style: normal;
+  font-weight: 600;
+}
+.xchkeys .xchk {
+  visibility: visible;
+}
+.xchkeys .xchk + .xchd {
+  visibility: hidden;
+}
+/* one that is only a visit */
+.xchv {
+  background: none;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--visit) 34%, transparent);
+}
+.xchv .xchb,
+.xchv .xchb:hover {
+  color: var(--visit);
+}
+.xchv .xchb {
+  padding: 0 12px 0 10px;
+}
+.xchv .xchb:hover,
+.xchv .xchb[aria-pressed='true'] {
+  background: color-mix(in srgb, var(--visit) 10%, transparent);
+}
+.xchv .xchb[aria-pressed='true'],
+:root[data-theme='dark'] .xchv .xchb[aria-pressed='true'] {
+  background: color-mix(in srgb, var(--visit) 16%, transparent);
+  box-shadow: none;
+}
+.xchv .xchb[aria-disabled='true'] {
+  color: color-mix(in srgb, var(--visit) 55%, var(--bg));
+}
+.xchv .ic {
+  flex: none;
+  width: 13px;
+  height: 13px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+}
+.xchv .xchd {
+  left: auto;
+  right: 2px;
+  top: 5px;
+  margin: 0;
+}
+/* short of width: three letters of the names but the one shown's, then of every one */
+.xch:is([data-fit='1'], [data-fit='2']) .xchb:not([aria-pressed='true']) .xchf,
+.xch[data-fit='2'] .xchf {
+  display: none;
+}
+.xch:is([data-fit='1'], [data-fit='2']) .xchb:not([aria-pressed='true']) .xchs,
+.xch[data-fit='2'] .xchs {
+  display: inline;
+}
+.xch[data-fit='1'] .xchb {
+  padding: 0 13px;
+}
+.xch[data-fit='1'] .xchv .xchb {
+  padding: 0 10px 0 8px;
+}
+.xch[data-fit='2'] {
+  gap: 4px;
+}
+.xch[data-fit='2'] .xcht {
+  gap: 0;
+  padding: 2px;
+}
+.xch[data-fit='2'] .xchb {
+  gap: 4px;
+  padding: 0 7px;
+  font-size: var(--fs-sm);
+}
+.xch[data-fit='2'] .xchv .ic {
+  display: none;
+}
+.xch[data-fit='2'] :is(.xchd, .xchk) {
+  left: 1px;
+  top: 3px;
+  width: 6px;
+  height: 6px;
+  margin: 0;
+  font-size: 9px;
+  line-height: 1;
+}
+.xch[data-fit='2'] .xchv .xchd {
+  left: auto;
+  right: 1px;
+}
+/* the line under it: whose this is and the way back, or why it is not yours */
+.xchl {
+  display: flex;
+  flex: 1 0 100%;
+  flex-wrap: wrap;
+  order: 10;
+  gap: 6px 12px;
+  align-items: center;
+  color: var(--ink);
+  font-size: var(--fs-md);
+}
+.xchl[hidden] {
+  display: none;
+}
+.xchl .btn {
+  flex: none;
+}
+.xchl.xchonly {
+  color: var(--visit);
+}
+.xchl.xchonly b {
+  font-weight: 600;
+}
+/* …and a place on a visit wears it: its edge, and its line hatched where the plugin gave the line a bar of its own */
+#xmain.xvisit {
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--visit) 45%, transparent),
+    var(--sheet-shade, none);
+}
+.xchbar {
+  box-sizing: border-box;
+  padding: 7px 16px;
+  border-bottom: 1px solid var(--line);
+  background: var(--panel);
+}
+.xchbar.xchonly {
+  border-bottom-color: color-mix(in srgb, var(--visit) 25%, transparent);
+  background: repeating-linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--visit) 9%, var(--bg)) 0 5px,
+    var(--bg) 5px 10px
+  );
+}
+.xchbar.xchonly > span {
+  padding: 1px 7px;
+  border-radius: var(--r-3);
+  background: var(--bg);
+}

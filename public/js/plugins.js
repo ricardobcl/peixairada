@@ -758,6 +758,8 @@ function extRegister(name, hooks = {}) {
     pageIn: (box, url, opts) => extPageIn(name, box, url, opts),
     /** One of another plugin's `offers`, asked for (API 9): its answer, or a rejection in words. */
     ask: (what, args) => extAsk(name, what, args),
+    /** A row of choices in a box of its place or its tab, shared by its id across plugins (API 9, plugin/choices.js). */
+    choices: (box, options) => extChoices(name, box, options),
     /** Text as escaped, coloured markup, for a `pre` (API 9). */
     highlight: (text, lang) => extHighlight(text, lang),
     /** A tab kind opened on a chat — its own `kind`, or `<plugin>:<kind>` of another plugin's (its argument, when the
@@ -892,6 +894,8 @@ function extPlaces(name, ext) {
       shut: () => {
         if (xp.on !== id) return;
         if (typeof given.close === 'function') extCall(name, `${given.id}: close`, () => given.close());
+        extLetGo(box());
+        choiceStood.clear(); // a visit ends here
         xp.on = xp.keys = null;
         $(area === 'main' ? '#main' : '#sessions').classList.remove(area === 'main' ? 'xmain' : 'xlist');
         box().hidden = true;
@@ -1024,6 +1028,7 @@ function xDrop(id) {
   xBoxes.delete(id);
   entry.ro?.disconnect();
   xLife(xParts(id.slice(id.indexOf(' ') + 1)).name, entry, 'close');
+  extLetGo(entry.box);
   entry.box.remove();
 }
 
