@@ -1,0 +1,118 @@
+/* JSON to read in a plugin's box (2026-12-22, API 9; plugin/json.js): a key a line in the code's type and colours, a fold
+   by its chevron, what is found under its path. */
+.jsn {
+  min-width: 0;
+  font:
+    var(--fs-md) / 1.55 ui-monospace,
+    'SF Mono',
+    Menlo,
+    monospace;
+}
+.jsnr {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  min-height: 26px;
+  padding: 2px 6px 2px calc(20px + var(--deep) * 18px);
+  border-radius: var(--r-2);
+  cursor: pointer;
+}
+.jsnr:hover {
+  background: var(--ctl);
+}
+.jsnr:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+.jsnc {
+  position: absolute;
+  left: calc(3px + var(--deep) * 18px);
+  top: 6px;
+  width: 14px;
+  height: 14px;
+  color: var(--muted);
+}
+.jsnc .ic {
+  display: block;
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+}
+.jsnr[aria-expanded='true'] > .jsnc {
+  transform: rotate(90deg);
+}
+.jsnp {
+  flex: 1;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.jsnp b {
+  font-weight: inherit;
+}
+.jsnq {
+  color: var(--muted);
+}
+.jsnv {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.jsny {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 20px;
+  border: 0;
+  border-radius: var(--r-2);
+  background: none;
+  color: var(--muted);
+  opacity: 0;
+  cursor: pointer;
+}
+.jsny .ic {
+  width: 13px;
+  height: 13px;
+}
+.jsny:hover {
+  background: var(--ctl-hi);
+  color: var(--ink);
+}
+.jsnr:is(:hover, :focus-visible) > .jsny {
+  opacity: 1;
+}
+.jsnm {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font: inherit;
+  cursor: pointer;
+}
+.jsnm:hover {
+  text-decoration: underline;
+}
+.jsnmore,
+.jsnz {
+  color: var(--muted);
+}
+.jsnz {
+  margin: 8px 20px;
+}
+.jsn mark {
+  border-radius: 4px;
+  background: var(--find-hit);
+  color: inherit;
+}
+.jsnh + .jsnh {
+  margin-top: 8px;
+}
+.jsnt i {
+  color: var(--muted);
+  font-style: normal;
+}
