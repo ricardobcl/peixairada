@@ -162,6 +162,17 @@ test('review: pushed since yours, asked again, asked a first time', () => {
   assert.deepEqual(step(first), ['review', 'kenji asked for your review']);
   assert.equal(prFacts(first, 'me', null).yours, true, 'and it is one of yours to see');
 
+  const said = { ...first, comments: { nodes: [comment('me', 11)] } };
+
+  assert.equal(prTurn(said, 'me').you, false, 'a comment of yours: their move, by the words alone');
+  assert.deepEqual(step(said), ['review', 'kenji asked for your review'], 'a comment is no review: it is still asked');
+
+  assert.deepEqual(
+    step({ ...said, comments: { nodes: [comment('me', 11), comment('kenji', 12)] } }),
+    ['reply', '1 comment from kenji'],
+    'an answer to it comes first',
+  );
+
   assert.deepEqual(
     step(theirs({ reviews: { nodes: [review('me', 'COMMENTED', 10), review('priya', 'APPROVED', 11)] } })),
     ['wait', 'waiting on kenji'],

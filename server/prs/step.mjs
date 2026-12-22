@@ -37,6 +37,9 @@ const MERGE = {
 const isBot = actor => !actor?.login || actor.__typename === 'Bot' || /\[bot\]$/.test(actor.login);
 const uniq = list => [...new Set(list.filter(Boolean))];
 
+const newest = (nodes, key) =>
+  nodes.reduce((latest, node) => (node[key] > (latest || '') ? node[key] : latest), null) || null;
+
 /** Each reviewer's standing verdict in the window a look reads — their newest approval, request for changes or
  *  dismissal — as `{ login: 'APPROVED' | 'CHANGES_REQUESTED' | 'DISMISSED' }`. */
 function verdicts(pr) {
@@ -81,6 +84,17 @@ export function prFacts(pr, me, found = null) {
     author: pr.author?.login || null,
     yours: mine || !!found || asks.some(reviewer => reviewer.login === me),
     asked: !!me && asks.some(reviewer => reviewer.login === me),
+    askedAt: newest(
+      (pr.asks?.nodes || []).filter(ask => me && ask?.requestedReviewer?.login === me),
+      'createdAt',
+    ),
+    reviewed: pr.viewerLatestReview?.submittedAt
+      ? {
+          at: pr.viewerLatestReview.submittedAt,
+          oid: pr.viewerLatestReview.commit?.oid || null,
+          state: pr.viewerLatestReview.state || null,
+        }
+      : null, // your last review and the commit it was on: a comment of yours is none
     requested: uniq(asks.map(reviewer => reviewer.login || reviewer.slug)).filter(login => login !== me),
     askedN: asks.length,
     you: !!found?.you,
@@ -196,7 +210,8 @@ export function prStep(facts, { waived = false, threads = null } = {}) {
   if (!mine && !waived) {
     if (reasons.pushed) return step('review', 'pushed since your review');
     if (reasons.again) return step('review', 'your review asked for again');
-    if (facts.asked && !facts.r) return step('review', `${facts.author || 'its author'} asked for your review`);
+    // a first review, asked and not given: a comment of yours is not one, and leaves the request standing
+    if (facts.asked && !facts.reviewed) return step('review', `${facts.author || 'its author'} asked for your review`);
   }
 
   if (draft) return step('draft', checks === 'pending' ? 'draft · checks running' : 'draft');

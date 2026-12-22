@@ -18,7 +18,7 @@ const ACTOR = 'actor { login __typename }';
 export const PR_FIELDS =
   `title state isDraft createdAt updatedAt headRefOid author { ${WHO} }` + // updatedAt (2026-11-01): a scalar, the card's matrix
   ' headRefName baseRefName baseRefOid isCrossRepository headRepository { nameWithOwner }' + // where its branch is (2026-10-13): scalars, no cost
-  ' viewerLatestReview { submittedAt commit { oid } }' +
+  ' viewerLatestReview { submittedAt state commit { oid } }' +
   ' reviewRequests(first: 20) { nodes { requestedReviewer { ... on User { login } ... on Team { slug } } } }' +
   ` reviews(last: ${WINDOWS.reviews}) { nodes { author { ${WHO} } state submittedAt url } }` +
   ` comments(last: ${WINDOWS.comments}) { nodes { author { ${WHO} } createdAt url } }` +
