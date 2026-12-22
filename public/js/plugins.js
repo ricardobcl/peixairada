@@ -1202,7 +1202,16 @@ hear('chat:opened', () => {
 // the commit before, Remove; then each plugin's own section. What the GitHub ones have new, and their Update…, head the
 // pane, and Updates & access too (plugUpdHtml). A plugin whose page part is not the one this page was served with
 // (`peix-plugins`) wants a reload: the page takes it by itself, as it does the board's own (plugReload).
-const plug = { api: EXT_API, asking: null, entries: [], look: null, looking: false, checking: false, moving: null }; // the server's (pluginState), and this pane's
+const plug = {
+  api: EXT_API,
+  asking: null,
+  auto: false,
+  entries: [],
+  look: null,
+  looking: false,
+  checking: false,
+  moving: null,
+}; // the server's (pluginState), and this pane's
 
 /** The page parts this page was served with: a plugin's name → their stamp. */
 const PLUG_SERVED = (() => {
@@ -1217,6 +1226,7 @@ const PLUG_SERVED = (() => {
 function pluginsNews(data) {
   Object.assign(plug, data);
   plugDraw();
+  renderBar();
   plugReload();
 }
 
@@ -1256,6 +1266,38 @@ function plugReload() {
   if (!kept) reload.since = Date.now();
   reload.want = 'plugins';
   reloadSoon(() => sessionStorage.setItem(PLUG_RELOADED, change));
+}
+
+/** What an entry's news brings, a plugin at a time: `login 0.3.0 → 0.4.0`, one whose version stands said as changed. */
+const plugMoves = news =>
+  (news?.plugins || []).map(({ name, from, to, how }) =>
+    how === 'new'
+      ? `${name}${to ? ` ${to}` : ''}, new`
+      : how === 'gone'
+        ? `${name}, taken out`
+        : from !== to && to
+          ? `${name} ${from ? `${from} → ` : ''}${to}`
+          : `${name}${to ? ` ${to}` : ''}, changed`,
+  );
+
+/** Whether an entry's news is one the switch takes by itself (server/plugin-auto.mjs, `takes`). */
+const plugTakesItself = news => plug.auto && !news.asks && !!news.signed?.ok && !news.failed;
+
+/** The plugins' updates on the status bar (2026-12-21): only one that is there to be taken, by you, and that changes a
+ *  plugin — not one its board is too old for, nor the one you went back from, nor what the switch takes by itself. A
+ *  click opens them. Quiet: words among the machine's news, down to a glyph when the bar is full. */
+function plugSeg() {
+  const due = plug.entries.filter(
+    ({ off, news }) =>
+      !off && news?.count && !news.why && !news.held && (news.plugins?.length || news.shared) && !plugTakesItself(news),
+  );
+
+  if (!due.length) return '';
+  const moves = due.flatMap(entry => entry.news.plugins);
+  const [one] = moves;
+  const word = moves.length === 1 ? `${one.name} ${one.to && one.to !== one.from ? one.to : 'update'}` : '';
+
+  return `<button class="seg upg new xnew" title="${esc(`${due.flatMap(entry => plugMoves(entry.news)).join(' · ') || 'What the plugins share changed'} — click for Settings › Plugins`)}">${ICON.download}<span class="wd">${esc(word || (moves.length ? `${moves.length} plugin updates` : 'a plugin update'))}</span></button>`;
 }
 
 const plugBtn = (act, label, more = '') =>
@@ -1306,11 +1348,11 @@ function plugUpdHtml(heading) {
             ? `${news.count} new commit${news.count === 1 ? '' : 's'}`
             : 'Up to date';
 
-      const trouble = news?.error || news?.why;
+      const trouble = news?.error || news?.why || news?.failed;
 
       const say = trouble
         ? `${esc(entry.source)} — <span class="serr">${esc(trouble)}</span>`
-        : `${esc(entry.source)}${news?.count ? (news.signed?.ok ? `, signed by ${esc(news.signed.by)}` : '') + (news.held ? ', the one you went back from' : '') + (news.asks ? ` — the Mac asks first: ${esc(news.asks)}` : '') : ''}${looked}`;
+        : `${esc(entry.source)}${news?.count ? (news.signed?.ok ? `, signed by ${esc(news.signed.by)}` : '') + (news.held ? ', the one you went back from' : '') + (news.asks ? ` — the Mac asks first: ${esc(news.asks)}` : '') + (entry.waits ? ` — taken by itself once this is over: ${esc(entry.waits)}` : '') : ''}${looked}`;
 
       const list = (news?.commits || [])
         .slice(0, 6)
@@ -1323,7 +1365,9 @@ function plugUpdHtml(heading) {
 
   const look = plugBtn('check', plug.checking ? 'Looking…' : 'Look for updates', plug.checking ? ' disabled' : '');
 
-  return `<section class="sgrp" data-kw="plugins plugin updates update look check new commits"><h6 class="sgh">${heading}</h6><div class="slist">${rows}</div><p class="sgf">Looked for along with the board’s own updates, each taken when you say. ${look}</p></section>`;
+  const auto = `<div class="srow set"><label class="sl" for="plugAuto-${heading}"><b>Update automatically</b><small>Only what is signed by the keys you said yes to, once the board is left be and its plugins are at nothing</small></label><input type="checkbox" class="sw" role="switch" id="plugAuto-${heading}" data-xact="auto"${plug.auto ? ' checked' : ''}></div>`;
+
+  return `<section class="sgrp" data-kw="plugins plugin updates update automatically auto look check new commits"><h6 class="sgh">${heading}</h6><div class="slist">${rows}${auto}</div><p class="sgf">Looked for along with the board’s own updates. ${look}</p></section>`;
 }
 
 /** A plugin's places, each with its switch for the rail (prefs.railOff, 2026-12-20): twelve plugins' buttons crowd it.
@@ -1522,11 +1566,13 @@ function plugReloadNow() {
 $('#plugSet').addEventListener('click', plugClick);
 $('#updPlug').addEventListener('click', plugClick);
 
-$('#plugSet').addEventListener('change', event => {
+/** A switch of the pane's, or of its updates' copy in Updates & access. */
+function plugSwitch(event) {
   const box = /** @type {HTMLInputElement} */ (event.target);
   const id = /** @type {HTMLElement} */ (box.closest('[data-id]'))?.dataset.id;
 
-  if (box.dataset.xact === 'on') plugCall('set', { id, on: box.checked }, box);
+  if (box.dataset.xact === 'auto') plugCall('auto', { on: box.checked }, box);
+  else if (box.dataset.xact === 'on') plugCall('set', { id, on: box.checked }, box);
   else if (box.dataset.xact === 'watch') plugCall('set', { id, watch: box.checked }, box);
   else if (box.dataset.xact === 'rail') {
     const place = box.dataset.xplace;
@@ -1538,7 +1584,10 @@ $('#plugSet').addEventListener('change', event => {
     savePrefs();
     drawSides();
   }
-});
+}
+
+$('#plugSet').addEventListener('change', plugSwitch);
+$('#updPlug').addEventListener('change', plugSwitch);
 
 /** A watched folder's file saved: the board again, with it. */
 function pluginReload() {

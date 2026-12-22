@@ -143,9 +143,10 @@ real one (by device and inode), and `inClaudeDir` refuses a chat folder inside i
 * **Plugins** are the setup file's `plugins`, followed live (`syncPlugins`), folders this user's alone to write
   (`ownWhy`), every change of the list and its clones one at a time (`inTurn`). **What no yes of yours covers asks in the
   Mac's own dialog** (`askMac`), never a PUT: an install, going back, an unsigned tip, one that changes the keys pinned
-  at your last yes (`pinOf`); one those keys signed is a press. **The server imports none of their code**: a server part
+  at your last yes (`pinOf`); one those keys signed is a press, or taken once quiet
+  (`busyWhy`). **The server imports none of their code**: a server part
   runs in a process of its own (`lib/pluginhost.mjs`, its `ctx`), ended when slow to start or its thread is held. No
-  sandbox. It starts with your login shell's environment minus `BOARD_ENV`, never logged (`loginEnv`). **A hook added to
+  sandbox; your login shell's environment minus `BOARD_ENV`, never logged (`loginEnv`). **A hook added to
   `ctx` or `peix.ext` moves `PLUGIN_API`; one that breaks an older plugin `PLUGIN_API_MIN` too** (`plugin-range.mjs`).
   A plugin that needs more gets a generic hook, nothing of a workplace. → `plugins.test.mjs`, `plugin-*.test.mjs`
 * **A `claude -p` reader only reads** (`ownReader`, `readerArgs`: `dontAsk`, writes and every MCP server denied):

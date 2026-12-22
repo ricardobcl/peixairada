@@ -15,7 +15,15 @@ export const SOCKET_PATH = /^\/x\/([a-z][a-z0-9-]{0,31})(\/.*)?$/;
 const KEPT_OUT =
   /^(x-peix-key|x-peix-app|cookie|host|connection|upgrade|keep-alive|proxy-.*|te|trailer|transfer-encoding)$/i;
 
-const socketOf = name => plugins.find(plugin => plugin.ok && plugin.name === name)?.socket || null;
+const servedBy = name => plugins.find(plugin => plugin.ok && plugin.name === name && plugin.socket) || null;
+
+/** What a page has open there counted while it is: an update taken by itself waits for it (plugin-auto.mjs). */
+function counted(plugin, open) {
+  const { streams } = plugin; // this start's: one started again counts afresh
+
+  streams.add(open);
+  open.once('close', () => streams.delete(open));
+}
 
 /** Where the request goes on the plugin's side: its path past /x/<name>, its query without the key. */
 function pathFor(url, sub) {
@@ -25,13 +33,20 @@ function pathFor(url, sub) {
 
 /** A request under /x/<name>/, passed to that plugin's socket and its answer streamed back. */
 export function socketRoute(name, sub, req, res, url) {
-  const socketPath = socketOf(name);
+  const plugin = servedBy(name);
 
-  if (!socketPath) return json(res, 404, { error: `the ${name} plugin serves nothing of its own` });
+  if (!plugin) return json(res, 404, { error: `the ${name} plugin serves nothing of its own` });
   const headers = Object.fromEntries(Object.entries(req.headers).filter(([field]) => !KEPT_OUT.test(field)));
 
+  counted(plugin, res);
+
   const upstream = request(
-    { socketPath, method: req.method, path: pathFor(url, sub), headers: { ...headers, host: 'localhost' } },
+    {
+      socketPath: plugin.socket,
+      method: req.method,
+      path: pathFor(url, sub),
+      headers: { ...headers, host: 'localhost' },
+    },
     answer => {
       const out = Object.fromEntries(
         Object.entries(answer.headers).filter(
@@ -66,10 +81,11 @@ export function socketUpgrade(req, socket, head) {
 
   if (keyWant(req, url)) return refuse('401 Unauthorized');
   const [, name, sub] = SOCKET_PATH.exec(url.pathname) || [];
-  const socketPath = name && socketOf(name);
+  const plugin = name && servedBy(name);
 
-  if (!socketPath) return refuse('404 Not Found');
-  const upstream = connect(socketPath);
+  if (!plugin) return refuse('404 Not Found');
+  counted(plugin, socket);
+  const upstream = connect(plugin.socket);
 
   const lines = [
     `${req.method} ${pathFor(url, sub)} HTTP/1.1`,

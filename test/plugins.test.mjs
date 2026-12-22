@@ -329,7 +329,14 @@ test('plugins: none named, none loaded and nothing in the page', { timeout: 30_0
   const srv = await startTestServer();
 
   try {
-    assert.deepEqual((await srv.api('api/plugins')).body, { api: 8, apiMin: 3, asking: null, entries: [] });
+    assert.deepEqual((await srv.api('api/plugins')).body, {
+      api: 8,
+      apiMin: 3,
+      asking: null,
+      auto: false,
+      entries: [],
+    });
+
     const html = await (await fetch(srv.url, { headers: { 'x-peix-key': srv.key } })).text();
 
     assert.ok(!html.includes('<style data-plugin='));

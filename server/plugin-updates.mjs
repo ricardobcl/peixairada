@@ -7,8 +7,9 @@
 import { apiWhy, PLUGIN_API } from '../lib/plugin-range.mjs';
 import { askMac, commitLine, entryById, rewriteEntry, RUNS_AS_YOU } from './plugin-sources.mjs';
 import { commitOf, filesBetween, git, keysAt, keysChange, pluginsAt } from './plugin-git.mjs';
-import { entryId, inTurn, pluginEntries, pluginNews, sayPlugins, syncPlugins } from './plugins.mjs';
+import { entryId, inTurn, newsOf, noteNews, pluginEntries, sayPlugins, syncPlugins } from './plugins.mjs';
 import { tildePath } from './setup.mjs';
+import { pluginNews, saveState } from './state.mjs';
 import { errText, signedIn } from './update.mjs';
 
 const COMMITS_SAID = 20;
@@ -134,26 +135,51 @@ async function weigh(entry, tip) {
   };
 }
 
-/** Each plugin from GitHub fetched, and what is new past its commit said (weigh). Along with the board's own check, and
- *  when asked. */
-export async function checkPlugins() {
-  for (const entry of pluginEntries().filter(candidate => candidate.github && candidate.commit)) {
-    const at = new Date().toISOString();
-    let found;
+/** One entry's upstream fetched and weighed. A look that cannot reach it keeps what the last one found, which is here
+ *  already; one that cannot weigh what it fetched keeps nothing of it; and one the entry moved under says nothing: the
+ *  move has said where it is. */
+async function lookPast(entry) {
+  const at = new Date().toISOString();
+  const { took, ...known } = newsOf(entry) || { count: 0 };
 
-    try {
-      await git(['fetch', '--quiet', '--no-tags', 'origin', entry.ref || 'HEAD'], { cwd: entry.clone });
-      const tip = await git(['rev-parse', 'FETCH_HEAD'], { cwd: entry.clone });
+  const note = news => {
+    if (entryById(entryId(entry))?.commit === entry.commit) noteNews(entry, news);
+  };
 
-      found = tip === entry.commit ? { count: 0 } : await weigh(entry, tip);
-    } catch (error) {
-      found = { count: 0, error: errText(error) };
-    }
-
-    pluginNews.set(entryId(entry), { at, ...found });
+  try {
+    await git(['fetch', '--quiet', '--no-tags', 'origin', entry.ref || 'HEAD'], { cwd: entry.clone });
+  } catch (error) {
+    return note({ ...known, took, error: errText(error) });
   }
 
+  try {
+    const tip = await git(['rev-parse', 'FETCH_HEAD'], { cwd: entry.clone });
+
+    note({ at, took, ...(tip === entry.commit ? { count: 0 } : await weigh(entry, tip)) });
+  } catch (error) {
+    note({ at, took, count: 0, error: errText(error) });
+  }
+}
+
+let looking = null; // the look under way: another asked for meanwhile is that one
+
+async function lookAll() {
+  const listed = pluginEntries();
+
+  for (const entry of listed.filter(candidate => candidate.github && candidate.commit)) await lookPast(entry);
+  for (const id of Object.keys(pluginNews)) if (!listed.some(entry => entryId(entry) === id)) delete pluginNews[id];
+  saveState();
   sayPlugins();
+}
+
+/** Each plugin from GitHub fetched, and what is new past its commit said (weigh). Along with the board's own check, soon
+ *  after a start, and when asked. */
+export function checkPlugins() {
+  looking ||= lookAll().finally(() => {
+    looking = null;
+  });
+
+  return looking;
 }
 
 /** A refusal, thrown: the route's 409. */
@@ -187,8 +213,9 @@ const keyLines = change =>
  *  @param {Entry} entry
  *  @param {string} to
  *  @param {() => Promise<void>} check throws what stands in the way
- *  @param {(now: Entry) => Entry} change the entry as it is then, at the other commit */
-async function moveTo(entry, to, check, change) {
+ *  @param {(now: Entry) => Entry} change the entry as it is then, at the other commit
+ *  @param {object | null} news what is known past that commit, said with it */
+async function moveTo(entry, to, check, change, news) {
   const id = entryId(entry);
 
   await inTurn(async () => {
@@ -215,6 +242,9 @@ async function moveTo(entry, to, check, change) {
     }
   });
 
+  if (news) noteNews({ ...entry, commit: to }, news);
+  else delete pluginNews[id];
+  saveState();
   await syncPlugins();
   return { status: 200, body: { id, commit: to } };
 }
@@ -226,10 +256,13 @@ async function clean(entry) {
   if (dirty) throw refused(dirty);
 }
 
-/** What the last look found past an entry's commit, taken: weighed again now, and again as the files move. */
-export async function updateEntry(id) {
+/** What the last look found past an entry's commit, taken: weighed again now, and again as the files move.
+ *  @param {string} id
+ *  @param {null | (() => Promise<string | null>)} busy by itself (plugin-auto.mjs): why not now, asked last of all —
+ *    and then never what the Mac asks about */
+export async function updateEntry(id, busy = null) {
   const entry = entryById(id);
-  const found = pluginNews.get(id);
+  const found = entry && newsOf(entry);
 
   if (!entry?.github) return { status: 404, error: 'no such plugin from GitHub in the list' };
   if (!found?.tip || !found.count) return { status: 409, error: 'nothing new — look for updates first' };
@@ -237,6 +270,7 @@ export async function updateEntry(id) {
   const tip = await weigh(entry, found.tip);
 
   if (tip.why) return { status: 409, error: tip.why };
+  if (busy && tip.asks) return { status: 409, error: `the Mac asks first: ${tip.asks}` };
 
   const yes =
     !tip.asks ||
@@ -265,19 +299,28 @@ export async function updateEntry(id) {
     if (now.asks !== tip.asks || JSON.stringify(now.keys) !== JSON.stringify(tip.keys)) {
       throw refused('its keys are not what they were when it was looked at: look for updates again');
     }
+
+    const why = await busy?.();
+
+    if (why) throw refused(why);
   };
 
   const named = tip.keys ? !tip.keys.none : !!tip.signed; // whether the tip has a list to pin
 
-  const moved = await moveTo(entry, tip.tip, again, ({ keys, held, ...now }) => ({
-    ...now,
-    prev: entry.commit,
-    ...(named ? { keys: tip.tip } : {}),
-  }));
+  // at the tip that look found: up to date, as of it, and what it took said
+  const news = {
+    count: 0,
+    at: found.at,
+    took: { at: new Date().toISOString(), auto: !!busy, plugins: tip.plugins, shared: tip.shared },
+  };
 
-  pluginNews.set(id, { count: 0, at: found.at }); // at the tip that look found: up to date, as of it
-  sayPlugins();
-  return moved;
+  return moveTo(
+    entry,
+    tip.tip,
+    again,
+    ({ keys, held, ...now }) => ({ ...now, prev: entry.commit, ...(named ? { keys: tip.tip } : {}) }),
+    news,
+  );
 }
 
 /** Back to the commit it was at before, through the Mac's dialog: one that ran here, so its signature is said and not
@@ -310,14 +353,11 @@ export async function backEntry(id) {
 
   if (!yes) return { status: 409, error: 'not moved: the Mac’s dialog said no' };
 
-  const moved = await moveTo(
+  return moveTo(
     entry,
     prev,
     () => clean(entry),
     ({ prev: gone, ...now }) => ({ ...now, held: commit, ...(pin.keys ? { keys: pin.at } : {}) }),
+    null,
   );
-
-  pluginNews.delete(id);
-  sayPlugins();
-  return moved;
 }

@@ -763,6 +763,7 @@ function renderBar() {
         `<span class="seg cl" title="gh repo clone ${esc(clone.ref)} into ${esc(homePath(clone.dir))} — ${esc(cloneSays(clone))}">${ICON.download}<span class="wd">cloning <b>${esc(clone.ref)}</b></span><i style="--p:${(clone.percent || 0) / 100}"></i>${clone.percent || 0}%</span>`,
     ),
     updSeg(),
+    plugSeg(), // the plugins' (2026-12-21)
     ...lpHoldSeg(), // loops held back (2026-12-14): how many, till when
     ...goatSeg(), // Ronaldo's goals to go (2026-12-16, goat.js), by the fish's lane
     ...barSlots(), // a plugin's (2026-12-19)
@@ -1068,6 +1069,11 @@ $('#sbar').addEventListener('click', event => {
     lpOpen();
     return;
   } // loops held: Loops says why
+
+  if (event.target.closest('.seg.xnew')) {
+    settingsAt('plugins', '#plugUpd');
+    return;
+  } // the plugins' updates
 
   const upg = event.target.closest('.seg.upg');
 

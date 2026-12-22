@@ -193,6 +193,16 @@ export function setAutoUpdate(value) {
   autoUpdate = value;
 }
 
+// The plugins' updates (2026-12-21): the switch that takes a signed one once the board rests (plugin-auto.mjs; off at
+// first), and what the last look found past each source's commit, so a restart says it before it has looked again: an
+// entry's id → what checkPlugins found, `from` the commit it was weighed at (newsOf).
+export let pluginAuto = false;
+export let pluginNews = {};
+
+export function setPluginAuto(value) {
+  pluginAuto = value;
+}
+
 export function setUpdateChannel(value) {
   updateChannel = value;
 }
@@ -314,6 +324,8 @@ export function loadState() {
     updateHeld = st.updateHeld && typeof st.updateHeld === 'object' ? st.updateHeld : null;
     appBuild = st.appBuild && typeof st.appBuild === 'object' ? st.appBuild : null;
     updateChannel = ['releases', 'main'].includes(st.updateChannel) ? st.updateChannel : null;
+    pluginAuto = st.pluginAuto === true;
+    pluginNews = st.pluginNews && typeof st.pluginNews === 'object' ? st.pluginNews : {};
     worktreesMade = st.worktrees && typeof st.worktrees === 'object' ? st.worktrees : {};
     keyEnforced = st.keyEnforced === true;
     jiraTokenSite = typeof st.jiraTokenSite === 'string' ? st.jiraTokenSite : null;
@@ -402,6 +414,8 @@ export function saveState() {
         updateHeld,
         appBuild,
         updateChannel,
+        pluginAuto,
+        pluginNews,
         worktrees: worktreesMade,
         keyEnforced,
         jiraTokenSite,

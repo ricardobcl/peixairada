@@ -3,7 +3,7 @@
 // meters' tags; the faces —, never by position, and the asking count and the clock never go (the clock went first
 // before, then the lid and the cup, off the window's edge with nothing to say so). The bar made as busy as it gets:
 // three chats asking, notifications off and gone fishing, lunch time, the chat room with news, the faces of a PR's people
-// unfolded, a clone, the update's word, loops held back, CPU, memory and Claude's memory, three plan windows, the cup
+// unfolded, a clone, the update's word, a plugin's, loops held back, CPU, memory and Claude's memory, three plan windows, the cup
 // with the lid closed too, the clock. What this checks, at 1600, 1100, 900 and the app's least 760 px: nothing overflows the
 // bar, the asking count and the clock are whole in the window, the steps taken are the order's first ones and only
 // grow as the window narrows; the fishing sign is whole or out of sight, and out of sight once the bar has given way
@@ -132,13 +132,14 @@ export default async function (ctx) {
       say('update', { checkout: true, on: false, behind: 0, failed: { at: new Date().toISOString(), error: 'npm ci failed' } });
       say('loops', { loops: [{ id: 'brief', on: true, holding: { until: new Date(Date.now() + 3600e3).toISOString(), said: 'quiet hours' } }], open: [], tries: [], rules: {} });
       say('awake', { awake: true, lid: true, idleSleep: null, power: 'battery' });
+      say('plugins', { auto: false, entries: [{ id: 'gh:acme/tools', plugins: [], news: { count: 1, plugins: [{ name: 'login', from: '0.3.0', to: '0.4.0', how: 'changed' }] } }] });
       say('lunch', { on: true, phase: 'lunch', places: [{ name: 'Tasca', dishes: ['Bacalhau à Brás'], price: '9 €' }] });
     })(window.__stream)`);
 
     await ctx.evaluate(`document.querySelector('#sbarStats [data-stat="claude"]').click()`);
 
     await ctx.waitFor(
-      `!!document.querySelector('#sbar .seg.mute') && !!document.querySelector('#sbChat') && !!document.querySelector('#sbar .cl') && !!document.querySelector('#sbar .upg') && !!document.querySelector('#sbar .lphold') && /Claude/.test(document.querySelector('#sbRight').textContent) && document.querySelectorAll('#sbar .us .m').length === 3 && document.querySelector('#sbAwake')?.classList.contains('lid') && !!document.querySelector('#sbSwim .lsign') && !!document.querySelector('#sbSwim .ltick')`,
+      `!!document.querySelector('#sbar .seg.mute') && !!document.querySelector('#sbChat') && !!document.querySelector('#sbar .cl') && !!document.querySelector('#sbar .upg.err') && document.querySelector('#sbar .xnew')?.textContent === 'login 0.4.0' && !!document.querySelector('#sbar .lphold') && /Claude/.test(document.querySelector('#sbRight').textContent) && document.querySelectorAll('#sbar .us .m').length === 3 && document.querySelector('#sbAwake')?.classList.contains('lid') && !!document.querySelector('#sbSwim .lsign') && !!document.querySelector('#sbSwim .ltick')`,
       { what: 'the bar as busy as it gets', timeout: 15000 },
     );
 

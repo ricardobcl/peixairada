@@ -787,6 +787,9 @@ main:is(.space, .skills, .loops) ~ #sbar #sbPeople {
 #sbar .upg.err {
   color: var(--working-ink);
 } /* amber with its ! (BANG): red on the bar is a chat asking alone (2026-12-14) */
+#sbar .upg.xnew {
+  color: var(--muted);
+} /* a plugin's update (2026-12-21): news for when you like */
 #sbar .bang {
   font-weight: 800;
 }

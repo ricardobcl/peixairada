@@ -29,7 +29,7 @@ import { nativeNotify } from './notify.mjs';
 import { boardConfig, expandHome, setup, tildePath } from './setup.mjs';
 import { loginEnv } from './shell-env.mjs';
 import { broadcast, overhear, schedulePush } from './sse.mjs';
-import { mutedChats, notificationsOn, sessions, snoozed } from './state.mjs';
+import { mutedChats, notificationsOn, pluginAuto, pluginNews, sessions, snoozed } from './state.mjs';
 import { launchersFor, launcherWhy } from './terminals/launchers.mjs';
 import { typeTerm } from './terminals/socket.mjs';
 import { spawnTerm } from './terminals/spawn.mjs';
@@ -220,6 +220,7 @@ const plainPlugin = (dir, entry) => ({
   busy: false, // …and a batch is out
   said: new Map(), // a chat → what its summary carries of it
   asks: new Map(), // a request → what waits for its answer
+  streams: new Set(), // what a page has open on its own socket (server/plugin-socket.mjs): a live screen, a log's tail
   setup: null, // its settings and the roots, as last told
   missed: 0,
   why: null,
@@ -1082,7 +1083,22 @@ export function pluginSummary(session) {
 }
 
 // ---- what Settings › Plugins says -----------------------------------------------------------------------------------
-export const pluginNews = new Map(); // an entry → what its upstream has past it (server/plugin-updates.mjs)
+const API_RANGE = `${PLUGIN_API_MIN}-${PLUGIN_API}`;
+
+/** What was found past an entry's commit (server/plugin-updates.mjs), said of the commit it is at: kept over a restart,
+ *  so by a board that may have had other APIs, or for an entry moved since. */
+export const newsOf = entry => {
+  const news = pluginNews[entryId(entry)];
+
+  return news && news.from === entry.commit && news.apis === API_RANGE ? news : null;
+};
+
+/** …and kept, for the entry as it was looked at. */
+export function noteNews(entry, news) {
+  pluginNews[entryId(entry)] = { from: entry.commit, apis: API_RANGE, ...news };
+}
+
+export const pluginWaits = new Map(); // an entry → what its update, taken by itself, waits for (server/plugin-auto.mjs)
 let asking = null; // what the Mac's dialog asks now
 
 export const setAsking = value => {
@@ -1094,6 +1110,7 @@ export const pluginState = () => ({
   api: PLUGIN_API,
   apiMin: PLUGIN_API_MIN,
   asking,
+  auto: pluginAuto,
   entries: pluginEntries().map(entry => ({
     id: entryId(entry),
     kind: entry.github ? 'github' : 'folder',
@@ -1105,7 +1122,8 @@ export const pluginState = () => ({
     watch: !!entry.watch,
     commit: entry.commit || null,
     prev: entry.prev || null,
-    news: pluginNews.get(entryId(entry)) || null,
+    news: newsOf(entry),
+    waits: pluginWaits.get(entryId(entry)) || null,
     plugins: plugins
       .filter(plugin => plugin.entry === entryId(entry))
       .map(plugin => ({

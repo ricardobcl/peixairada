@@ -1,12 +1,14 @@
 // Routes: the plugins (2026-11-27) — what the setup lists and what runs of it, Settings › Plugins' looks, installs,
-// switches (2026-12-19, server/plugin-sources.mjs) and updates (plugin-updates.mjs), and each one's own under
+// switches (2026-12-19, server/plugin-sources.mjs) and updates (plugin-updates.mjs, plugin-auto.mjs), and each one's own under
 // /api/x/<name>/, keyed as every route is (none of them in KEY_OPEN).
 import { json, jsonBody, NEXT } from '../http.mjs';
+import { autoPlugins } from '../plugin-auto.mjs';
 import { installLook, lookAt, removeEntry, setEntry } from '../plugin-sources.mjs';
 import { SOCKET_PATH, socketRoute } from '../plugin-socket.mjs';
 import { backEntry, checkPlugins, updateEntry } from '../plugin-updates.mjs';
-import { alertPressed, pluginRoute, pluginState, restartPlugin } from '../plugins.mjs';
+import { alertPressed, pluginRoute, pluginState, restartPlugin, sayPlugins } from '../plugins.mjs';
 import { expandHome } from '../setup.mjs';
+import { saveState, setPluginAuto } from '../state.mjs';
 
 const PLUGIN_PATH = /^\/api\/x\/([a-z][a-z0-9-]{0,31})(\/.*)?$/;
 
@@ -42,6 +44,13 @@ export async function pluginRoutes(req, res, url, path) {
           return answer(res, await removeEntry(id));
         case '/api/plugins/check':
           await checkPlugins();
+          return json(res, 200, pluginState());
+        case '/api/plugins/auto':
+          if (typeof body.on !== 'boolean') return json(res, 400, { error: 'expected {on: true|false}' });
+          setPluginAuto(body.on);
+          saveState();
+          await autoPlugins(); // what waits said, or no more
+          sayPlugins();
           return json(res, 200, pluginState());
         case '/api/plugins/update':
           return answer(res, await updateEntry(id));

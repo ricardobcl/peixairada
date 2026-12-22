@@ -599,7 +599,8 @@ export async function readApp() {
   };
 }
 
-const quietLeft = () => UPDATE_QUIET_MS - (Date.now() - lastTouchAt);
+/** How long until the board has been left be for UPDATE_QUIET_MS: the plugins' updates wait for it too (plugin-auto.mjs). */
+export const quietLeft = () => UPDATE_QUIET_MS - (Date.now() - lastTouchAt);
 
 /** Why the checkout is not to be moved now, or null. `asked`: from the page (no waiting for quiet); `apply`: its
  *  *update now* (the switch off and a held commit do not stop it). Waiting for quiet looks again when it would be. */

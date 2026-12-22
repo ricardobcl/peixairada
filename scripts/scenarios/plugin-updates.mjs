@@ -153,13 +153,41 @@ export default async function (ctx) {
   await ctx.evaluate(`document.querySelector('#settings').close()`);
   await ctx.waitFor(`window.hello === '1.2.0'`, { what: 'loaded again once left be', timeout: 40_000 });
 
+  // the status bar's word on one that waits, found with nobody at the pane: a click opens it
+  push('1.2.1', 'hello, on the bar');
+  await ctx.server.post('api/plugins/check', {});
+  out.bar = await ctx.waitFor(`document.querySelector('#sbar .xnew')?.textContent`, { what: 'the word on the bar' });
+  ctx.assert.equal(out.bar, 'hello 1.2.1');
+
+  ctx.assert.match(
+    await ctx.evaluate(`(el => el.dataset.tip ?? el.title)(document.querySelector('#sbar .xnew'))`),
+    /^hello 1\.2\.0 → 1\.2\.1 — click for Settings › Plugins$/,
+  );
+
+  await ctx.settle();
+  await ctx.shot('bar');
+  await ctx.evaluate(`document.querySelector('#sbar .xnew').click()`);
+
+  await ctx.waitFor(
+    `document.querySelector('#settings').open && document.querySelector('#spPlugins').checkVisibility()`,
+    { what: 'the pane, by the word' },
+  );
+
+  // …and switched to take them by itself, the word is not said: there is nothing for you to do
+  await ctx.evaluate(`document.querySelector('#plugUpd [data-xact="auto"]').click()`);
+  await ctx.waitFor(`!document.querySelector('#sbar .xnew')`, { what: 'the word gone, the switch on' });
+  ctx.assert.equal((await ctx.server.api('api/plugins')).body.auto, true);
+  await ctx.evaluate(`document.querySelector('#plugUpd [data-xact="auto"]').click()`);
+  await ctx.waitFor(`!!document.querySelector('#sbar .xnew')`, { what: 'the word back, the switch off' });
+  await ctx.evaluate(`document.querySelector('#settings').close()`);
+
   // the keys changed: the Mac is said to ask first, and does
   put('.github/allowed_signers', signers('ana', 'rui'));
   push('1.3.0', 'and Rui');
   await plugins();
   await ctx.evaluate(`${button('check')}.click()`);
 
-  out.keys = await ctx.waitFor(`(text => /new commit/.test(text) && text)(${row('#plugUpd')})`, { what: 'the look' });
+  out.keys = await ctx.waitFor(`(text => /Mac asks/.test(text) && text)(${row('#plugUpd')})`, { what: 'the look' });
   ctx.assert.match(out.keys, /the Mac asks first: the keys its updates are signed with change.*Update…$/);
   await ctx.evaluate(`${button('update')}.click()`);
   await ctx.waitFor(`window.hello === '1.3.0'`, { what: 'taken, through the dialog' });

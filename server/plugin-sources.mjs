@@ -20,13 +20,13 @@ import {
   PLUGINS_MAX,
   pluginEntries,
   pluginFolders,
-  pluginNews,
   readManifest,
   sayPlugins,
   setAsking,
   syncPlugins,
 } from './plugins.mjs';
 import { expandHome, saveConfig, setup, tildePath } from './setup.mjs';
+import { pluginNews } from './state.mjs';
 import { errText, signedIn } from './update.mjs';
 
 const GITHUB = (process.env.PLUGIN_GITHUB || 'https://github.com').replace(/\/+$/, ''); // a test's: a folder of bare repos
@@ -393,7 +393,7 @@ export async function removeEntry(id) {
   });
 
   if (!gone) return { status: 404, error: 'no such plugin in the list' };
-  pluginNews.delete(id);
+  delete pluginNews[id];
   await syncPlugins(); // its processes ended before their folder goes
   if (gone.clone && dirname(gone.clone) === REPOS_DIR) rmSync(gone.clone, { recursive: true, force: true });
   return { status: 200, body: { removed: id } };
