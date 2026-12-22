@@ -24,3 +24,19 @@
 .xexample .xclock {
   font-variant-numeric: tabular-nums;
 }
+.xdhead {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 14px;
+  align-items: center;
+  padding: 12px 16px;
+}
+.xdhead h2 {
+  margin: 0;
+  font-size: var(--fs-lg);
+}
+.xdbody {
+  display: grid;
+  gap: 12px;
+  padding: 12px 16px;
+}

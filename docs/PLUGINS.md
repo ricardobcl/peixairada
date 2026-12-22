@@ -18,7 +18,7 @@ A folder without a `plugin.json` is read as a folder of plugins, one level down:
 ```json
 {
   "name": "acme-deploys",
-  "api": 8,
+  "api": 9,
   "version": "1.0.0",
   "description": "Where each chat's branch is deployed",
   "server": "server.mjs",
@@ -29,8 +29,8 @@ A folder without a `plugin.json` is read as a folder of plugins, one level down:
 
 - `name`: a-z, 0-9 and `-`, 32 at most. It names its routes (`/api/x/<name>/`), its socket (`/x/<name>/`), its settings
   in the setup file (`x.<name>`), its tabs' keys and its places'.
-- `api`: the least plugin API it needs, the newest whose hooks it uses. This board is at 8 and loads what asks for 3 to
-  8; Settings says what a refused one asked for. An update whose tip asks for more than the board has is held back, the
+- `api`: the least plugin API it needs, the newest whose hooks it uses. This board is at 9 and loads what asks for 3 to
+  9; Settings says what a refused one asked for. An update whose tip asks for more than the board has is held back, the
   version you have left running. A newer hook it can do without is asked for by its name (`if (acme.pageIn)`), its `api`
   left as it is.
 - `server`, `page`, `css`: files inside the folder, each optional. The folder and its files must be yours and no one
@@ -113,7 +113,8 @@ ctx.onAlert(({ id, action, chat }) => {});
 
 As the board's own: quiet when notifications are off or the chat is muted or snoozed, counted on its chat, a banner
 while the board is behind. Three buttons at most, each asking for the Mac unlocked; a click on the banner opens its chat
-— or what its `open` says: `{place: 'devices'}`, one of its places, chat or none, or `{tab: 'screen', arg}`, a tab on
+— or what its `open` says: `{place: 'devices', arg}`, one of its places, chat or none, `arg` handed to it (plain JSON,
+2000 characters at most), or `{tab: 'screen', arg}`, a tab on
 its chat (another plugin's as `<plugin>:<kind>`). A browser's notification has no buttons.
 
 ## The page part
@@ -140,6 +141,7 @@ in the console, and the rest is drawn.
 | `current(chat, handle)` | the open chat changed: it as the page has it, or `null` when none is open, before its transcript comes — so a bar segment or a place need not look on every draw; draw by `handle.redraw()`. Not called at register: read `handle.current()` then |
 | `places` | places on the rail (below) |
 | `tabs` | tab kinds in a chat (below) |
+| `offers` | `{name: (args, {from}) => answer}`: what it does for another plugin that asks (below) |
 | `settings(box, handle)` | its settings, drawn once into `box`, in what its line in *Settings › Plugins* unfolds: rows as the board's (`.srow.set`, a `.sl` with a `b` and a `small`, then the control) are found by the settings' search, folded too |
 
 | `handle.` | |
@@ -155,9 +157,13 @@ in the console, and the rest is drawn.
 | `runInTab(chat, command, {title})` | a command **run** in a tab of its own on the chat, in front, its title the tab's: the press that asked for it is the go, so keep `typeInShell` for what a person should read before ⏎. Through the shell a drawer's claude goes through (your login shell's PATH), the command in its environment, never its argv. A promise of `{code}` once it ends: 0, or 130 for ⌃C, and its tab goes with it; any other, and a zsh stays on its output, yours, the code on its tab; `null` when the tab was closed first. The same title and command while it runs are shown, never started twice; a rejection when it could not start |
 | `typeInChat(chat, text)` | words typed into the chat's claude in its drawer here — **never sent**: the board's own typing, text and never keys (a CR a line break, a control character gone), only while Claude Code says it waits on nothing, so never into a dialog; the chat is not opened; a rejection saying why when nothing took them (no drawer here, it asks you) |
 | `resumeChat(chat)` | a chat that runs nowhere resumed in a drawer here, as the board's own Resume does it (its folder cloned or put back first) — **nothing sent**, the chat not opened —: a promise of `{terminal, resumed}` once its claude is up and waits on nothing (`resumed` false for one already in a drawer here), so `typeInChat` can type into it next; a rejection saying why: it asks you, runs elsewhere (VS Code, another terminal, the background: taking it over is yours), has nothing to resume, did not come up in a minute |
-| `openTab(chat, kind, arg)`, `openPlace(id)`, `closePlace()` | a tab on a chat — its own `kind`, or another plugin's as `<plugin>:<kind>` —; a place, its own `id` or another plugin's as `<plugin>:<id>` (whether there was one: the open place shut, as any opening shuts it); its own place shut |
+| `openTab(chat, kind, arg)`, `openPlace(id, arg)`, `closePlace()` | a tab on a chat — its own `kind`, or another plugin's as `<plugin>:<kind>` —; a place, its own `id` or another plugin's as `<plugin>:<id>` (whether there was one: the open place shut, as any opening shuts it); its own place shut |
 | `openPage(chat, url, {title, cookies})` | a web page on a tab of the chat's, logged in (below) |
 | `pageIn(box, url, {cookies, onUrl})` | a web page inside its open place, over a box of it, logged in (below) |
+| `choices(box, {id, options, onChange, …})` | a row of choices, the same in every place (below) |
+| `editor(box, {lang, value, complete, onRun, …})` | an editor (below) |
+| `json(box, value, {open, find, actions})`, `highlight(text, lang)` | a value as a tree to read, search and copy from; text as escaped, coloured markup for a `pre` (below) |
+| `ask('<plugin>:<offer>', args)` | another plugin's offer (below) |
 | `redraw()` | what it draws on the board changed (a count, a line): the board drawn again |
 | `relink()`, `config()`, `esc(text)` | the transcript's links again; the setup's roots; escaping |
 
@@ -176,7 +182,8 @@ plugin claims loses its link. The transcript is drawn as the plugin finds it: `r
 
 ```js
 places: [{ id: 'devices', title: 'Simulators', icon: '<rect x="4.5" y="1.5" width="7" height="13" rx="1.8"/>',
-  area: 'list', open: (box, handle) => {}, close: () => {}, back: () => false, count: () => 2, asks: () => false }]
+  area: 'list', open: (box, handle, arg) => {}, again: arg => {}, close: () => {}, back: () => false,
+  count: () => 2, asks: () => false }]
 ```
 
 A button on the rail after the board's places, a row in the launcher. `area` is `list` — the list's column, as PRs,
@@ -187,6 +194,78 @@ open at a time, the board's or a plugin's. `icon` is a 16 px stroke drawing, SVG
 button, red only while `asks` says something asks you; a count that is not a positive whole number (0 among them)
 is none, and draws no figure. *Settings › Plugins* has a switch a place for its button: one kept off the rail is still
 in the launcher and opened by `openPlace`, and its button is back while it is open or `asks`.
+
+`openPlace('devices', arg)`, from any plugin, and a banner's click hand `open` something: plain JSON, a copy. Open
+already, the place hears it by `again`; one without `again` is shut and opened anew. From the rail, `arg` is undefined.
+
+### A row of choices
+
+```js
+const row = handle.choices(head.querySelector('.row'), {
+  id: 'stage',
+  label: 'Stage',
+  options: [
+    { id: 'alpha', label: 'alpha' },
+    { id: 'staging', label: 'staging', short: 'stg', apart: true },
+    { id: 'live', label: 'live', visit: true, say: 'read-only' },
+  ],
+  line: place.querySelector('.line'),
+  dot: id => trouble[id],
+  onChange: (id, { visit, was }) => draw(id),
+});
+
+draw(row.value);
+```
+
+For the few things a place is about — stages, regions, accounts —, drawn by the board so every plugin's is the same.
+**What you press is yours in every place whose row has that `id`**, any plugin's, over a restart; a visit is not:
+
+- an option that says `visit` is ever one: apart, violet, a lock, no key, over when the place is left, never kept;
+- `at: 'alpha'` opens the row on that one as a visit, `from` in the words of the line (`'an alert'`), with a way back and
+  *Stay on*. For what the place was opened with: `at: arg?.stage`, and `row.go(arg.stage, {visit: true})` in `again`;
+- `off(id)` says why this place cannot do one: dimmed, the words on a hover, and the place opens on the last one it can,
+  the line saying so. `dot(id)` says what needs you there, an amber dot. Both are asked again by `row.redraw()`;
+- `all: 'All'` adds a button for all of them, `start: 'all'` opens on it. It is this place's own; `row.value` is `'all'`.
+
+⌃1 to ⌃9 press them in order while the place is open. Short of width the names shorten (`short`), never their order.
+Put the row in a box of its own in a head that is `display: flex; flex-wrap: wrap`, and give `line` an element under the
+head for its words. Make it once, in `open`: `onChange` is for what comes after, so read `value` first. Made again while
+the place is open, it stands where it was. The board closes it with the place, as it does the two below.
+
+### An editor, and JSON to read
+
+```js
+const editor = await handle.editor(box, {
+  lang: 'sql', // or json, text
+  value: 'select 1',
+  complete: ({ word, text, pos }) => [{ label: 'orders', kind: 'table', detail: '12 columns' }],
+  onRun: (text, selected) => run(selected || text), // ⌘⏎
+});
+
+editor.mark({ from: 14, to: 20, message: 'No table is called that' }); // null for none
+```
+
+CodeMirror in the board's colours, fetched the first time one is asked for: several cursors (⌥-click, ⌃G the next match,
+⇧⌘L every one), brackets, undo, its own find on ⌘F. It fills its box and grows with its text: a `max-height` on the box
+has it scroll. `complete` is asked as you type, after a dot and on ⌃Space; SQL's own words come by themselves. A mark
+goes once what is in it changes, and its words show on a hover alone, so say them in your place too. `value()`,
+`set(text)` (⌘Z brings the last back), `selection()`, `focus()`, `find()`. Esc leaves the editor, the next one the place.
+
+`handle.json(box, value)` draws a value of any size as a tree, long ones folded: a press on a value copies it, its menu
+has *Copy path* and your `actions({path, keys, value})`. `find(text)` puts the pieces whose key or value has the words in
+the tree's place, each under its path, and says how many; `set(value)` keeps what is open and what is searched.
+
+### One plugin and another
+
+```js
+offers: { access: async ({ role }, { from }) => ({ until: await grantOf(role) }) }
+
+const { until } = await acme.ask('acme-access:access', { role: 'reader' }).catch(error => say(error.message));
+```
+
+Plain JSON both ways, copies. That plugin not on the board, no such offer or a throw is a rejection in words fit to be
+shown; `ask` waits for the page's other plugins, so it can be called as yours loads. What the board cannot see in it: an
+offer that changes something is still a press of the user's to begin with.
 
 ### A tab
 

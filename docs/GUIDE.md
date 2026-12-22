@@ -467,6 +467,13 @@ folder of its own. It can put a place on the rail, a kind of tab in a chat (＋ 
 the chat header's ···, a line under a card's title, a section in the properties, a segment on the status bar, links
 in a transcript, notifications with buttons, and settings of its own in *Settings › Plugins*.
 
+Where plugins' places are about the same few things, stages or regions say, each has the same row of them at its top,
+and the one you press is yours in all of them, over a restart too. What a link or an alert opens is a visit: yours
+stays, a press away, and *Stay on* keeps the new one. One with a lock is only ever a visit, over when you leave the
+place. An amber dot says something in this place needs you there, a dimmed one says on a hover why it cannot be picked,
+and ⌃1 to ⌃9 press them in order (hold ⌃ to see which). If macOS switches desktops on those keys, that is
+*System Settings › Keyboard › Keyboard Shortcuts › Mission Control*, off as it comes.
+
 *Settings › Plugins* installs one. Type where it is and press **Look**:
 
 - **A GitHub repo**: `owner/repo`, a folder in it (`owner/repo/path`), a branch or tag (`owner/repo@v2`), or its
@@ -537,6 +544,7 @@ The list is the setup file's `plugins`, and each one's settings are its `x.<name
 | ⌥⌘Z | Loops, in the chat list's place: everything under way, what asks you first · a loop's page: its goal, its questions, what it works on, what it remembers · those on a clock and the chats' wake-ups and crons · ＋ a new one, said in your words · esc or again, back to the chat |
 | ⌥⌘X | Space (experimental), in the chat list's place: every chat as a node of its agents, filtered by state · ★ in a node's corner (or F) puts it first, with its own chip on top · ✓ in its other corner (or D) ticks it done · a pill on its edge counts its open PRs, pointed at their list, a click opens one beside the chat · ⌘F finds a chat by title, folder, agents or PRs · a node asking you has a pill: its question and answers open from it, a number or a click answers · right-click a node for the card's menu · its title, pointed at, its chat's card · a quiet one fades, its age beside its folder · tied chats joined by a line · State, Project or Last word on top lays the nodes out · in ⌘F, `is:ready`, `pr:changes`, `@security`, `#storefront` are filters · the arrows go by the grid · ⇧-click or ⇧-arrows choose several, a bar ticks, stars or mutes them · the pointer on an agent shows its card · the rail's switch over the list's, and Settings › Space's · there too the sky, its falling stars, planets and comets, the card, the pods · a click opens the chat on the right, its × closes it · ⌘+ ⌘− zoom the nodes · ⌥⌘B, or a project picked (⌥⌘P), back to the list |
 | ⌥⌘M | lunch: today's menus, on a chalkboard |
+| ⌃1 … ⌃9 | in a plugin's place, the choices at its top, in order (hold ⌃ to see which) |
 | ⌥⌘R · ⌘R | reload the board · reload the page on its tab (VS Code Web keeps its own ⌘R) |
 
 `?` (or *Keyboard shortcuts* in Settings) lists the rest, grouped. A right-click on a card or a PR's square has what ⌥-click and a

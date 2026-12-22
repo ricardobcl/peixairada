@@ -9,9 +9,6 @@ otherwise redo, re-propose or "fix". Remove a bullet when it stops being true. `
 
 The dated log this file replaced (2026-09-19 to 2026-12-07) is in git: `git show fb9590c7:docs/DECISIONS.md`.
 
-The real company, its repos and the people on its PRs go by stand-ins here (`acme`, made-up names), as everywhere in
-the repo.
-
 ## Open
 
 - (2026-12-14) Unchecked in the app: tab menus over a web page, a drop's words on a page's strip. A server restart in
@@ -30,7 +27,7 @@ the repo.
   unmeasured (`npm run perf` doesn't open Skills), and it wasn't looked at in the app.
 - (2026-12-12) Skills: whether a running chat takes a `skillOverrides` change without a restart is untested; a plugin
   installed through Claude's Bash may want `-y`. The skill editor's typing in WebKit (an input method, dictation) is
-  untested; only its layers' fit was checked.
+  untested.
 - (2026-12-12) Graphite, the board's tooltip box and Skills were not looked at in the app, nor by `npm run
   perf`. A disabled button keeps the system's tooltip (it gets no pointer events).
 
@@ -256,6 +253,8 @@ the repo.
 - (2026-12-19) A workplace's tools are a plugin in a repo of its own; no sandbox, said as one is installed. The Mac's
   dialog is a yes to a source and its keys, not to each commit (2026-12-21): it asks to install, go back, take an
   unsigned update or new keys. By itself, off at first, only what needs none. Hooks, slots, places are for plugins.
+- (2026-12-22) A row of choices hides and moves none: names shorten. The editor is CodeMirror's own modules by an
+  import map, no bundler: each vendored file is its package's.
 - (2026-12-18) Beside a card's project, words with no box, each a card part: a launcher's first word, a worktree's
   mark, the agent, a mute, a message. A tie to another chat has no word on the card (its menu, ···, rows).
 - (2026-12-18) A card draws four PR squares at most, then +N, and numbers only a lone PR its line doesn't name. A
