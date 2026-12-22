@@ -175,6 +175,18 @@ const TOUR = [
         : `<div class="tmock"><div class="hd"><kbd>⌥⌘J</kbd> › timeline</div><div class="r"><i style="--c: var(--muted)"></i>You · address joel’s two comments</div><div class="r"><i style="--c: var(--accent)"></i>Claude · worked 17m · pushed #482<small>answers joel</small></div><div class="r on"><i style="--c: var(--pr-open)"></i>#482 · mara commented<small>your move</small></div></div>`,
   },
   {
+    id: 'subagents',
+    side: () => (onScreen($('#agv .agsl')) ? 'left' : 'below'),
+    at: () => onScreen($('#agv .agsl')) || (state.current && onScreen($('#moreBtn'))) || null,
+    title: 'Its sub-agents, on one tab',
+    text: () =>
+      'When a chat sends agents out, <kbd>⇧⌘A</kbd> lists them: its team, then its rounds, the newest first, a quiet one on top in amber. Pick one for what it was asked, what it did, its report, its PR and its files. <b>Tell it…</b> and <b>Stop</b> are typed into the chat’s Claude and left for you to send. <b>Reports</b> puts what they found one after another.',
+    pic: () =>
+      onScreen($('#agv .agsl'))
+        ? ''
+        : `<div class="tmock"><div class="hd"><kbd>⇧⌘A</kbd> › sub-agents</div><div class="r"><i style="--c: var(--working)"></i>Load-test the queue<small>quiet 17m</small></div><div class="r on"><i style="--c: var(--accent)"></i>Test the client<small>20m</small></div><div class="r"><i style="--c: var(--idle)"></i>Write the queue’s client<small>#12 · 22m</small></div></div>`,
+  },
+  {
     id: 'prsplace',
     side: 'right',
     at: () => onScreen($('#rail [data-place="prs"]')) || null,

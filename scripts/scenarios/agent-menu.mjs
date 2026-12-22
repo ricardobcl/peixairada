@@ -1,6 +1,7 @@
 // A row's card and its menu (2026-11-02, round XX): the pointer on a row, one card — what it was asked, its worktree, its totals —,
-// no popover over it; a right-click, its menu: open its transcript, open its worktree, copy what it was asked, and asking Claude
-// to stop it, typed into the chat's drawer and left for you to send. Off, with why, where it cannot.
+// no popover over it; a right-click, its menu: open it in Sub-agents, open its worktree, copy what it was asked, and what is
+// asked of it through Claude — tell it, stop it, or ask more of one that has ended — typed into the chat's drawer and left for
+// you to send. Off, with why, where it cannot.
 import { mkdirSync, realpathSync } from 'node:fs';
 import { join } from 'node:path';
 import { agentFiles, makeFixture } from '../fixture.mjs';
@@ -109,14 +110,14 @@ export default async function (ctx) {
   out.menu = await menu(`${card} [data-k="sec"]`);
 
   ctx.assert.deepEqual(
-    out.menu.map(([label]) => label.split('it ')[0].slice(0, 12)),
-    ['Open its tra', 'Open its wor', 'Copy what ', 'Ask Claude t'],
+    out.menu.map(([label]) => label.slice(0, 12)),
+    ['Open it in S', 'Open its wor', 'Copy what it', 'Tell it…type', 'Ask Claude t'],
     'its rows',
   );
 
   ctx.assert.deepEqual(
     out.menu.map(([, off]) => off),
-    [false, false, false, false],
+    [false, false, false, false, false],
   );
 
   await ctx.shot('agent-menu');
@@ -136,19 +137,19 @@ export default async function (ctx) {
     'and not sent',
   );
 
-  // one that has ended: nothing to stop; none in a worktree: nowhere to open
+  // one that has ended: asked more, not stopped; none in a worktree: nowhere to open
   await ctx.evaluate(`document.querySelector('${card} [data-k="_done"]')?.click()`);
   await ctx.waitFor(`!!document.querySelector('${card} [data-k="cost_d"]')`, { what: 'the done one listed' });
   out.ended = await menu(`${card} [data-k="cost_d"]`);
 
   ctx.assert.deepEqual(
     out.ended.map(([, off]) => off),
-    [false, true, false, true],
+    [false, true, false, false],
     'off, with why',
   );
 
   ctx.assert.match(out.ended[1][0], /chat’s own folder/);
-  ctx.assert.match(out.ended[3][0], /it has ended/);
+  ctx.assert.match(out.ended[3][0], /^Ask it more…/);
   await ctx.evaluate(`document.querySelector('#ctxm').close()`);
   return out;
 }

@@ -98,7 +98,7 @@
   .gsep.lane .lc {
     transition: none;
   } /* a lane's caret turns at once (its head kept since 2026-11-01; the lane itself folds at once: drawCards reads REDUCED) */
-  .agr[data-st='run'] > .agd::before {
+  :is(.agr, .agsw, .agvt)[data-st='run'] > .agd::before {
     animation: none;
     border-color: var(--glow, var(--working));
   } /* an agent's arc: a whole circle, still */

@@ -98,11 +98,18 @@ setup file, and how the pictures are made.
 - 🤿 **Its agents, on its card** — while a chat's sub-agents or teammates work, its card opens to a row each: what it was
   asked, what it is doing, how long it has been at it, and *quiet 4m* when it has gone silent. Three show, then *+N more*.
   One that finishes goes into a *done* row, whose click lists what each found; one that fails stays until you open the
-  chat, turns the chip red and sends an alert. Click a row for its transcript, in a read-only tab beside the chat; hover
-  for its worktree and totals; right-click to ask Claude to stop it. The *3 agents* chip folds the rows, and the card
+  chat, turns the chip red and sends an alert. Click a row for the agent on the chat's Sub-agents tab; hover
+  for its worktree and totals; right-click for its worktree, or to tell it something or stop it through Claude. The *3 agents* chip folds the rows, and the card
   remembers. The same rows sit under the transcript of the chat you are reading. They open at every card size: under
   *Same height* the card grows while it has them, and folded or done it is back to one height. Once one has ended and left
   the card, the agent's call stays in the chat as a line of its own: *its transcript ›* still opens it.
+- 🗂️ **Sub-agents, on one tab** (⇧⌘A, the header's ＋ or ···) — every agent a chat has run: its team by name, then its
+  rounds, the newest first and the older ones a line each, a quiet agent leading its round in amber and one that another
+  agent started under it. Pick one for what it was asked, its calls, its report or what it told the chat, and at the top
+  the PR it opened and the files it edited (what a command of its wrote is not known). *Tell it…*, *Stop* and, on one
+  that has ended, *Ask it more…* type into the chat's Claude and leave ⏎ to you; they are off, with why, while the chat
+  runs outside the board. *Reports* has what each found, one after another. In a narrow pane the list and the agent
+  take turns.
 - 🎫 **Jira tickets** — a ticket a chat names (`ACME-12`, a link, its branch) wears its status on the card and in the
   header, beside its PRs. Set your site, email and an API token in Setup.
 - 🎨 **Projects** — folders, or named sets of folders, each in a colour of your choosing.
@@ -266,7 +273,7 @@ skills are: the project's (`.claude/agents`, from its folder up), yours (`~/.cla
 Claude Code's own as your chats name them; a name another takes is struck through, and a deny rule or a folder's
 default agent is said on its row. An agent's page has its description, its line as the model is told it, its prompt
 and its facts (tools, model, effort, colour, the skills it preloads, where it lives), every run per chat with its
-tokens and time, and the runs at work now — a click opens that agent's tab beside its chat. **Edit** works as for a
+tokens and time, and the runs at work now — a click opens that agent on its chat's Sub-agents tab. **Edit** works as for a
 skill. **New agent** is described (a chat writes it), learnt from a chat (*Make an agent from it…* on a card's menu),
 or blank; a copy into a project the board makes itself, a copy home is a chat you watch. **Cost** is what the agents'
 listing costs each folder; **Gallery**, the marketplaces' Claude Code plugins. The launcher, and ⌥⌘K after a `/`, find an agent
@@ -514,6 +521,7 @@ The list is the setup file's `plugins`, and each one's settings are its `x.<name
 | ⌥⌘F | the open chat's properties, shown or hidden (the switch at the header's right end too); in a narrow window, over the chat |
 | ⌥⌘L | the launcher: chats, projects, skills, PRs, tickets, actions, switches |
 | ⌥⌘D · ⌥⌘J | this chat's changes · its timeline, the chat and its PRs in one order: a lane per stack or loose PR, a chip per PR with its step (the ones with nothing to do folded into one, a menu of links), and at its foot what is needed now, a line a step |
+| ⇧⌘A | this chat's sub-agents, on a tab: the list beside the agent picked, or their reports · again from it, its pane fills the column |
 | ⌥⌘0 | home: what wants you, and why |
 | ⌥⌘A | Skills, in the chat list's place: every skill your chats can reach, by where it lives · its page, its state here, the chats that used it · Cost, Gallery, ＋ a new one · the Agents tab beside it, the same for agents · esc or again, back to the chat |
 | ⌥⌘Y | PRs, in the chat list's place, the open chat staying beside them: every PR of yours the chats hold, a lane a step — Reply, Fix, Review, Merge, Waiting, then Drafts and the ones done in the last day, folded · a stack one block · a row opens its home chat with the PR on a tab beside it, its chat's badge the chat alone · again, back to the chats |

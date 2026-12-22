@@ -67,6 +67,7 @@ function tabKinds(session, group = null) {
         ]
       : []),
     { t: 'Timeline', ic: ICON.timeline, k: '⌥⌘J', fn: at(hotTimeline) },
+    ...(hasAgents(session) ? [{ t: 'Sub-agents', ic: ICON.agents, k: '⇧⌘A', fn: at(hotAgents) }] : []),
     ...(ed && session.cwd
       ? [{ t: inEdName(), ic: onVim() ? ICON.vim : ICON.vscode, k: '⌥⌘E', fn: at(hotVsCode) }]
       : []),

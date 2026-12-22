@@ -158,7 +158,8 @@ async function connect() {
       blanks,
       diffStats,
       reviews,
-      agentTabs,
+      agentsOpen,
+      agentsAt,
       xTabs,
     ]) {
       for (const id of [...map.keys()]) if (!state.sessions.has(id)) map.delete(id);
@@ -415,11 +416,11 @@ async function connect() {
       changes.pr,
       tvNarrow,
       reviews,
-      agentTabs,
+      agentsAt,
       xTabs,
     ];
 
-    const sets = [splits, autoSplit, stacked, changesOpen, timelineOpen];
+    const sets = [splits, autoSplit, stacked, changesOpen, timelineOpen, agentsOpen];
 
     if (![...maps, ...sets].some(store => store.has(from)) || [...maps, ...sets].some(store => store.has(to))) return;
 

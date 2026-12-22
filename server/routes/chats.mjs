@@ -1,6 +1,7 @@
 // Routes over the chats: reading them, and what is done to one from the board.
 import { CLAUDE_DIR, NOTIFY } from '../env.mjs';
-import { agentLog } from '../agents/rows.mjs';
+import { agentList } from '../agents/list.mjs';
+import { agentLog } from '../agents/log.mjs';
 import { ATTACH_MAX, readRaw, saveAttachment } from '../attach.mjs';
 import { driftKey, rawDrift } from '../drift.mjs';
 import { findBack, findDropped, findSaid } from '../find/index.mjs';
@@ -148,6 +149,15 @@ export async function chatReadRoutes(req, res, url, path) {
     );
   }
 
+  // every agent of a chat's, for its Sub-agents tab
+  if (req.method === 'GET' && (match = path.match(/^\/api\/sessions\/([\w-]+)\/agents$/))) {
+    const session = sessions.get(match[1]);
+
+    return session
+      ? json(res, 200, agentList(session, url.searchParams.has('reports')))
+      : json(res, 404, { error: 'no such chat' });
+  }
+
   // one agent of a chat's (2026-11-02): the hover card's totals; `after`, its transcript's entries past that many
   if (req.method === 'GET' && (match = path.match(/^\/api\/sessions\/([\w-]+)\/agents\/([\w-]+)$/))) {
     const session = sessions.get(match[1]);
@@ -161,6 +171,8 @@ export async function chatReadRoutes(req, res, url, path) {
       tools: log.tools,
       tokens: log.tokens,
       model: log.model,
+      prs: log.prs,
+      files: [...log.files].map(([file, made]) => ({ path: file, made })),
       upto: log.entries.length,
       ...(after === null ? {} : { entries: log.entries.slice(Number(after) || 0) }),
     });

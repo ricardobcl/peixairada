@@ -243,8 +243,8 @@ export default async function (ctx) {
 
   ctx.assert.match(
     await ctx.evaluate(`document.querySelector('#agv .agvh').textContent`),
-    /pricing.*done · read-only/,
-    'named, ended, read-only',
+    /pricing.*done in/,
+    'named, ended',
   );
 
   ctx.assert.deepEqual(
@@ -264,20 +264,20 @@ export default async function (ctx) {
 
   ctx.assert.equal(
     await ctx.evaluate(
-      `[...document.querySelectorAll('.ptab[data-tab^="agent:"]')].map(t => t.textContent.trim()).join()`,
+      `[...document.querySelectorAll('.ptab[data-tab="agents"]')].map(t => t.textContent.trim()).join()`,
     ),
-    'pricing,code-review',
-    'a tab each',
+    'sub-agents',
+    'one tab for them all',
   );
 
-  // again: the tab it has
+  // again: back to the first, on the same tab
   await ctx.evaluate(`document.querySelectorAll('${log('.agcall')}')[1].click()`);
 
   await ctx.waitFor(`/Three gateways/.test(document.querySelector('#agv .agvlog').textContent)`, {
     what: 'back on the first',
   });
 
-  ctx.assert.equal(await ctx.evaluate(`document.querySelectorAll('.ptab[data-tab^="agent:"]').length`), 2, 'no third');
+  ctx.assert.equal(await ctx.evaluate(`document.querySelectorAll('.ptab[data-tab="agents"]').length`), 1);
   // one whose file has gone
   await ctx.evaluate(`document.querySelectorAll('${log('.agcall')}')[3].click()`);
 

@@ -559,7 +559,8 @@ export function peerLines({
 
 /** Sub-agents of a chat (2026-11-02), as Claude Code writes them beside its transcript: each `agent-<id>.jsonl` and its
  *  .meta.json. An agent: `id`, `asked` (the meta's description), `name`, `kind`, `tool` (the call that started it), `ago` (how
- *  many ms before `at` it began), `steps` (Bash descriptions, in order) and then what it ended on — `report` (its
+ *  many ms before `at` it began), `steps` (Bash descriptions, in order), `calls` ({ name, input, result, res }: a tool's own
+ *  words, `res` its toolUseResult), `parent` (the agent that started it) and then what it ended on — `report` (its
  *  SubagentHandback), `said` (a last word), or nothing, at work; `finished`, `stopped`, `branch`, `tree` as the meta has
  *  them; `quiet`: its file last written that many ms before `at`. */
 export function agentFiles({ dir, lead, agents = [], at = new Date() }) {
@@ -623,6 +624,23 @@ export function agentFiles({ dir, lead, agents = [], at = new Date() }) {
 
     const tail = (agent.steps || []).length;
 
+    for (const { name, input, result = 'ok', res } of agent.calls || []) {
+      const id = `toolu_${randomUUID().replace(/-/g, '').slice(0, 20)}`;
+
+      line({
+        type: 'assistant',
+        timestamp: step(tail),
+        message: msg([{ type: 'tool_use', id, name, input }], 'tool_use'),
+      });
+
+      line({
+        type: 'user',
+        timestamp: step(tail),
+        message: { role: 'user', content: [{ type: 'tool_result', tool_use_id: id, content: result }] },
+        ...(res ? { toolUseResult: res } : {}),
+      });
+    }
+
     if (agent.report) {
       const id = `toolu_${randomUUID().replace(/-/g, '').slice(0, 20)}`;
 
@@ -658,9 +676,10 @@ export function agentFiles({ dir, lead, agents = [], at = new Date() }) {
         agentType: agent.kind || 'general-purpose',
         isBuiltIn: true,
         description: agent.asked,
-        spawnDepth: 1,
+        spawnDepth: agent.parent ? 2 : 1,
         requestShape: 'background',
         requestNonInteractive: false,
+        ...(agent.parent ? { parentAgentId: agent.parent } : {}),
         ...(agent.tool ? { toolUseId: agent.tool } : {}),
         ...(agent.name ? { name: agent.name } : {}),
         ...(agent.finished ? { finished: true } : {}),
@@ -710,7 +729,7 @@ export function agentNoteLine({ id, cwd, tool, asked, status = 'completed', said
  *  (keys as read there): `teams/session-<id8>/config.json` with the lead and, when `roster`, its teammates (their
  *  member shape is a guess: none was on this Mac); each teammate a sub-agent file of the lead's, its .meta.json an
  *  in-process teammate's, its first prompt the lead's `<teammate-message>`, then at work on a tool call (`work`) or done
- *  with a last word. `plain`: a background sub-agent of the lead's beside them, no teammate; `also`: names on the roster
+ *  with a last word, `told` the messages it sent the lead before that. `plain`: a background sub-agent of the lead's beside them, no teammate; `also`: names on the roster
  *  with no file of their own yet. `spawned` (2026-11-18): name → the `subagent_type` the lead's Agent call spawned it as (or `{type, tool}`: `Task`, its older name),
  *  written into the lead's transcript — a teammate's category, which its own metadata does not name. */
 export function teamFiles({
@@ -794,6 +813,25 @@ export function teamFiles({
             content: `<teammate-message teammate_id="team-lead" summary="${mate.summary}">\n${mate.ask || mate.summary}\n</teammate-message>`,
           },
         },
+        ...(mate.told || []).map(text => ({
+          type: 'assistant',
+          timestamp: ts(500),
+          message: {
+            model: 'fixture-1',
+            id: `msg_${randomUUID().slice(0, 8)}`,
+            type: 'message',
+            role: 'assistant',
+            content: [
+              {
+                type: 'tool_use',
+                id: `toolu_${randomUUID().replace(/-/g, '').slice(0, 20)}`,
+                name: 'SendMessage',
+                input: { to: 'team-lead', recipient: 'team-lead', type: 'message', message: text, content: text },
+              },
+            ],
+            stop_reason: 'tool_use',
+          },
+        })),
         mate.work
           ? {
               type: 'assistant',

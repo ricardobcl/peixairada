@@ -231,25 +231,31 @@ if (file.endsWith('public/index.html')) {
     }
 
     // (2026-10-14) A row that promises the key "again from" its tab fills the column is answered by a hot…Key handler
-    // (zoomAgain before the plain one), and every hot…Key the page defines is in HOTKEYS — ⌥⌘D's sat unbound, its
-    // plain hotDiff in the map, and the promise was the row's alone.
-    const handler = code =>
-      html.match(new RegExp(`const HOTKEYS = \\{[\\s\\S]*?\\b${code}: (\\w+)\\s*[,}]`))?.[1] || null;
+    // (zoomAgain before the plain one), and every hot…Key the page defines is in HOTKEYS or CMDSHIFTKEYS — ⌥⌘D's sat
+    // unbound, its plain hotDiff in the map, and the promise was the row's alone.
+    const handler = (code, map = 'HOTKEYS') =>
+      html
+        .match(new RegExp(`const ${map} = \\{([\\s\\S]*?)\\n\\};`))?.[1]
+        .match(new RegExp(`\\b${code}: (\\w+)\\s*(?:,|$)`))?.[1] || null;
+
+    const MAP_OF = { alt: 'HOTKEYS', cmdshift: 'CMDSHIFTKEYS' };
 
     for (const line of table[1].split('\n').filter(tableLine => /\bagain from\b/.test(tableLine))) {
-      for (const [, code] of line.matchAll(/'alt:(\w+)'/g)) {
-        if (!/^hot\w+Key$/.test(handler(code) || '')) {
+      for (const [, mods, code] of line.matchAll(/'(alt|cmdshift):(\w+)'/g)) {
+        const named = handler(code, MAP_OF[mods]);
+
+        if (!/^hot\w+Key$/.test(named || '')) {
           fail(
-            `⌥⌘ ${code}'s row says again from its tab fills the column, but HOTKEYS gives it ${handler(code) || 'no named handler'}, not a hot…Key`,
+            `${mods}:${code}'s row says again from its tab fills the column, but ${MAP_OF[mods]} gives it ${named || 'no named handler'}, not a hot…Key`,
           );
         }
       }
     }
 
-    const bound = hot.map(handler);
+    const bound = [...hot.map(code => handler(code)), ...cmdShift.map(code => handler(code, 'CMDSHIFTKEYS'))];
 
     for (const [, name] of html.matchAll(/function (hot\w+Key)\(/g)) {
-      if (!bound.includes(name)) fail(`${name} is defined but no key in HOTKEYS calls it`);
+      if (!bound.includes(name)) fail(`${name} is defined but no key in HOTKEYS or CMDSHIFTKEYS calls it`);
     }
 
     const src = readFileSync(new URL('../mac/Sources/Keys.swift', import.meta.url), 'utf8');

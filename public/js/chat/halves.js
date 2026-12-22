@@ -1017,12 +1017,8 @@ function closeTab(session, key) {
 
   if (key === 'changes') changesOpen.delete(session.id);
   else if (key === 'timeline') timelineOpen.delete(session.id);
-  else if (isAgentTab(key)) {
-    const remaining = (agentTabs.get(session.id) || []).filter(tab => `agent:${tab.id}` !== key);
-
-    if (remaining.length) agentTabs.set(session.id, remaining);
-    else agentTabs.delete(session.id);
-  } else if (kindOf(key)) {
+  else if (key === 'agents') agentsOpen.delete(session.id);
+  else if (kindOf(key)) {
     const remaining = (xTabs.get(session.id) || []).filter(other => other !== key);
 
     if (remaining.length) xTabs.set(session.id, remaining);

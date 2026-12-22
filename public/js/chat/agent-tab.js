@@ -1,54 +1,147 @@
-// ---- an agent's tab (2026-11-02, round XX): its transcript, read-only, beside the chat -----------------------------------
-// A row of a card's, clicked. Claude's own view of what it did, drawn as the chat's is (entryHtml, the tool rows), read a piece
-// at a time from GET …/agents/:id?after=n while the tab shows and the agent works. One element, moved into its half, as the
-// timeline's is. Nothing is typed from here: an agent reports to its chat, and the board drives a chat only through Claude.
-const agentTabs = new Map(); // chat id → [{ id, asked }]: the tabs, kept across a reload (keepTabs)
+// ---- one agent, in its chat's Sub-agents tab (agents-tab.js) --------------------------------------------------------------
+// Claude's own view of what it did, drawn as the chat's is (entryHtml, the tool rows), read a piece at a time from
+// GET …/agents/:id?after=n while it shows and the agent works; over it what it is, what it made and what can be asked of
+// it. Nothing is said to an agent from here: a button types the ask into its chat's Claude, unsent.
 const AGV_POLL_MS = 2500;
-const agv = { key: null, sid: null, id: null, n: 0, run: [], group: null, drawnRun: 0, timer: 0, gen: 0, asking: 0 };
-const isAgentTab = key => /^agent:/.test(key || '');
+const AGV_FILES = 6;
 
-const agTabName = (session, key, whole) => {
-  const name = agentTabs.get(session.id)?.find(tab => `agent:${tab.id}` === key)?.asked || 'An agent';
-
-  return whole || name.length <= 28 ? name : `${name.slice(0, 27).trimEnd()}…`;
+const agv = {
+  key: null,
+  sid: null,
+  id: null,
+  n: 0,
+  run: [],
+  group: null,
+  drawnRun: 0,
+  timer: 0,
+  gen: 0,
+  asking: 0,
+  info: null,
+  files: false,
+  gone: false,
 };
 
-function agOpen(session, row) {
-  if (!AG_ID.test(String(row?.id || ''))) return; // an id goes into a route's path (2026-11-06): an agent's, never `../`
-  if (state.current !== session.id) openSession(session.id);
+/** The agent on show, as the tab's list has it, else as its chat's rows do: one of a round before, or a claude before. */
+function agvRow(session, id = agv.id) {
+  const is = row => row.id === id;
 
-  const key = `agent:${row.id}`;
-  const list = agentTabs.get(session.id) || [];
-
-  if (list.some(tab => tab.id === row.id)) setTab(session, key);
-  else {
-    list.push({ id: row.id, asked: row.name || row.asked || 'An agent' });
-    agentTabs.set(session.id, list);
-    openNewTab(session, key);
-  }
-
-  syncTerm(session);
+  return (
+    (ags.sid === session.id && ags.data?.agents.find(is)) ||
+    session.agentRows?.find(is) ||
+    session.agentAll?.find(is) ||
+    null
+  );
 }
 
+/** Why the chat's Claude cannot be typed to from here, or ''. */
+const agFar = session =>
+  drawerOf(session)
+    ? ''
+    : session.alive
+      ? 'Its chat runs outside the board, out of its reach'
+      : 'No claude runs on its chat';
+
+const agWho = row => row.name || row.asked || row.id;
+
+/** What can be asked of an agent, through its chat's Claude: the words each types, for you to finish and send. */
+const agAsks = row =>
+  row.end && row.st !== 'idle'
+    ? [{ act: 'ask', t: 'Ask it more…', say: `Ask the agent “${agWho(row)}”: ` }]
+    : [
+        { act: 'tell', t: 'Tell it…', say: `Tell the agent “${agWho(row)}”: ` },
+        { act: 'stop', t: 'Stop', say: `Stop the agent “${agWho(row)}”.` },
+      ];
+
+/** An ask typed into the chat's Claude, there for you to finish and send. */
+async function agSay(session, words, at) {
+  const far = agFar(session);
+
+  if (far) return note(at, far, true);
+  if (state.current !== session.id) await openSession(session.id);
+  showChat(session);
+  syncTerm(session);
+  const no = await drawerType(session, words, false);
+
+  if (no) note(at, `Not typed: ${no}`, true);
+  else focusTerm();
+}
+
+function agAct(session, button) {
+  const row = agvRow(session);
+  const ask = row && agAsks(row).find(({ act }) => act === button.dataset.act);
+
+  if (ask) agSay(session, ask.say, button);
+  else if (button.dataset.act === 'files') {
+    agv.files = !agv.files;
+    agvHead(session);
+  }
+}
+
+/** The files it wrote, by its edits: what a command of its wrote is not known. */
+function agvFilesHtml(session, files) {
+  if (!files.length) return '';
+  const shown = agv.files ? files : files.slice(0, AGV_FILES);
+
+  const file = ({ path, made }) =>
+    `<a class="agvf" href="${esc(fileUrl(path))}" title="${esc(`${path}\nclick: open it in ${editor().name}`)}">${made ? '<b title="It made this file">+</b> ' : ''}${esc(pathTail(path, session.cwd))}</a>`;
+
+  return `<div class="agvfs">${shown.map(file).join('')}${files.length > AGV_FILES ? `<button type="button" class="agsrest" data-act="files" aria-expanded="${agv.files}">${agv.files ? 'Fewer' : `${files.length - AGV_FILES} more`}</button>` : ''}</div>`;
+}
+
+/** The agent's head: its state, its time, what it made, its buttons. True while it is out. */
 function agvHead(session) {
   const el = $('#agv');
-  const is = candidate => candidate.id === agv.id;
-  const row = session.agentRows?.find(is) || session.agentAll?.find(is);
-  const name = agTabName(session, `agent:${agv.id}`, true); // one from a round before, or a claude before: Space's pods open those too
+  const row = agvRow(session);
+  const st = row ? agSt(row) : 'done';
+  const out = st === 'run' || st === 'quiet' || st === 'wait';
+  const info = agv.info;
+  const by = row?.parent && agvRow(session, row.parent);
+  const far = agFar(session);
+  const tokens = info?.tokens || row?.tokens;
 
-  const st = row ? (agQuiet(row) ? 'quiet' : row.st) : 'done';
-  const at = st === 'run' || st === 'quiet' || st === 'wait';
+  const said =
+    st === 'done' && row?.end
+      ? `done in ${agDur(Date.parse(row.end) - Date.parse(row.at))}`
+      : st === 'run' || st === 'wait'
+        ? `${AG_SAID[st]} <span data-at="${esc(row.at)}"></span>`
+        : st === 'quiet' || st === 'idle'
+          ? `<span class="${st}">${AG_SAID[st]} <span data-at="${esc(row.lastAt)}"></span></span>`
+          : st === 'fail'
+            ? `<span class="fail">${esc(row?.why || 'It ended on an error')}</span>`
+            : esc(AG_SAID[st] || 'done');
 
-  el.classList.toggle('working', at);
-  const html = `${ICON.lock}<b>${esc(name)}</b><span class="say${st === 'fail' ? ' fail' : ''}">${at ? `${esc(AG_SAID[st])} · read-only, it reports to the chat when it ends` : st === 'fail' ? esc(row?.why || 'It ended on an error') : `${esc(AG_SAID[st] || 'done')} · read-only`}</span><button type="button" class="agvx" title="Close this tab — the agent carries on · ⌘W">${ICON.close}</button>`;
+  const more = [
+    tokens ? `${agTok(tokens)} tokens` : '',
+    row?.kind && row.kind !== row.name ? esc(row.kind) : '',
+    row?.branch ? `on <code>${esc(row.branch)}</code>` : '',
+    by ? `started by “${esc(agWho(by))}”` : '',
+  ].filter(Boolean);
+
+  const prs = row
+    ? agPrs(session, row, info?.prs || row.prs).map(
+        pr =>
+          `<span class="agvpr">${prLink(session, pr)}${pr.state ? `<span>${esc(pr.state.toLowerCase())}</span>` : ''}</span>`,
+      )
+    : [];
+
+  const files = agvFilesHtml(session, info?.files || []);
+
+  const html = `<button type="button" class="agsback">‹ All of them</button><div class="agvt" data-st="${st}"><i class="agd" aria-hidden="true"></i><b>${esc(row ? [row.name, row.asked].filter(Boolean).join(' · ') || 'An agent' : 'An agent')}</b></div><div class="say">${[said, ...more].join(' · ')}</div>${
+    row
+      ? `<div class="agvacts">${agAsks(row)
+          .map(
+            ({ act, t: word }) =>
+              `<button type="button" data-act="${act}"${far ? ` class="off" aria-disabled="true" title="${esc(far)}"` : ' title="Typed into the chat’s Claude — ⏎ is yours"'}>${word}</button>`,
+          )
+          .join('')}</div>`
+      : ''
+  }${prs.length || files ? `<div class="agvmade">${prs.join('')}${files}</div>` : ''}`;
+
+  el.classList.toggle('working', out);
   const head = el.querySelector('.agvh');
 
-  if (head && head._h !== html) {
-    head._h = html;
-    head.innerHTML = html;
-  }
-
-  return at;
+  if (setHtml(head, html)) fillAges(head);
+  return out;
 }
 
 function agvAdd(entries, session) {
@@ -107,8 +200,12 @@ function agvAdd(entries, session) {
     if (entry.role === 'user') {
       const who = fragment.querySelector('.who span');
 
-      if (who) who.textContent = 'The chat asked';
+      if (who) who.textContent = agvRow(session)?.parent ? 'The agent that started it asked' : 'The chat asked';
     } // not your words: Claude's, to its agent
+    else if (entry.report || entry.told) {
+      fragment.querySelector('.who span').textContent = entry.report ? 'Its report' : 'It told the chat';
+      fragment.firstElementChild.classList.add('said');
+    }
 
     log.append(fragment);
   }
@@ -118,6 +215,9 @@ function agvAdd(entries, session) {
   if (stick) log.scrollTop = log.scrollHeight;
 }
 
+/** Whether the agent's side is on screen: in a narrow pane the list has the room till one is picked. */
+const agvSeen = () => !$('#agv').hidden && !!$('#agv .agso')?.getClientRects().length;
+
 async function agvPoll() {
   clearTimeout(agv.timer);
   agv.timer = 0;
@@ -125,8 +225,7 @@ async function agvPoll() {
   const { sid, id, gen, n: count } = agv;
   const session = state.sessions.get(sid);
 
-  if (!session || $('#agv').hidden || agv.asking === gen) return; // one ask at a time: two would draw it twice
-  agvHead(session);
+  if (!session || !id || !agvSeen() || agv.asking === gen) return; // one ask at a time: two would draw it twice
 
   if (!document.hidden) {
     agv.asking = gen;
@@ -135,9 +234,11 @@ async function agvPoll() {
       const data = await api('GET', `/api/sessions/${sid}/agents/${encodeURIComponent(id)}?after=${count}`);
 
       if (gen !== agv.gen) return; // another agent's by now
+      agv.info = data;
       if (data.entries?.length) agvAdd(data.entries, session);
     } catch (error) {
       if (gen === agv.gen && error.status === 404) {
+        agv.gone = true;
         $('#agv .agvlog').textContent = 'Its transcript is gone.';
         return;
       }
@@ -147,52 +248,49 @@ async function agvPoll() {
   }
 
   if (gen !== agv.gen) return;
-  const at = agvHead(state.sessions.get(sid) || session);
+  const out = agvHead(state.sessions.get(sid) || session);
 
-  if (at || !agv.n) agv.timer = setTimeout(agvPoll, AGV_POLL_MS);
+  if (out || agvUnread()) agv.timer = setTimeout(agvPoll, AGV_POLL_MS);
 }
 
-function placeAgent(session, place) {
-  const el = $('#agv');
-  const half = session ? place.findIndex(isAgentTab) : -1;
+function agvStop() {
+  clearTimeout(agv.timer);
+  agv.timer = 0;
+}
 
-  if (half < 0) {
-    el.hidden = true;
-    clearTimeout(agv.timer);
-    return;
-  }
-
-  const host = $(GEL[half].body);
-
-  if (el.parentElement !== host) {
-    const top = el.querySelector('.agvlog')?.scrollTop;
-
-    host.insertBefore(el, host.firstChild);
-    if (top != null) el.querySelector('.agvlog').scrollTop = top;
-  }
-
-  const was = el.hidden;
-
-  el.hidden = false;
-
-  const id = place[half].slice('agent:'.length);
-  const key = `${session.id}:${id}`;
+/** `id`'s agent on the tab's right: read from its start when it is another. */
+function agvShow(session, id) {
+  const key = id && `${session.id}:${id}`;
 
   if (agv.key !== key) {
-    Object.assign(agv, { key, sid: session.id, id, n: 0, run: [], group: null, drawnRun: 0, gen: agv.gen + 1 });
-    el.innerHTML = '<div class="agvh"></div><div class="agvlog"></div>';
-    agvPoll();
-  } else if (was) agvPoll();
-  else {
+    agvStop();
+
+    Object.assign(agv, {
+      key,
+      sid: session.id,
+      id,
+      n: 0,
+      run: [],
+      group: null,
+      drawnRun: 0,
+      gen: agv.gen + 1,
+      info: null,
+      files: false,
+      gone: false,
+    });
+
+    $('#agv .agvlog').replaceChildren();
+    $('#agv .agvh').replaceChildren();
+    $('#agv .agvh')._drawn = null;
+    if (!id) return;
     agvHead(session);
-    if (el.classList.contains('working') && !agv.timer) agvPoll();
-  }
+    agvPoll();
+  } else if (id && (agvHead(session) || agvUnread()) && !agv.timer) agvPoll();
 }
 
-$('#agv').addEventListener('click', event => {
-  if (event.target.closest('.agvx')) {
-    const session = state.sessions.get(agv.sid);
+/** Nothing of it drawn yet: picked by the list itself while its side was out of sight. */
+const agvUnread = () => !agv.n && !agv.gone;
 
-    if (session) closeTab(session, `agent:${agv.id}`);
-  }
-}); // alone in its half it has no strip
+new ResizeObserver(() => {
+  if (agv.id && !agv.timer && agvUnread()) agvPoll();
+}).observe($('#agv')); // a pane made wide enough for both: the agent's side has come into sight

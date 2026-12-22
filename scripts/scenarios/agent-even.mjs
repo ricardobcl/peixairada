@@ -266,7 +266,7 @@ export default async function (ctx) {
     await ctx.evaluate(`document.querySelector('${card(one.id)} .agr').click()`);
 
     await ctx.waitFor(
-      `!document.querySelector('#agv').hidden && document.querySelector('#agv .agvh b')?.textContent === 'code-review'`,
+      `!document.querySelector('#agv').hidden && /^code-review/.test(document.querySelector('#agv .agvt b')?.textContent)`,
       { what: 'its tab, from its row' },
     );
 

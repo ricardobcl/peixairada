@@ -272,6 +272,9 @@ function renderHead(session) {
         ? `<button class="hmi" id="chgBtn" title="What this chat changed in its folder — the diff, by turn, uncommitted or the branch">${ICON.diff}<span class="lbl">Changes</span><span class="k">⌥⌘D</span></button>`
         : '',
       `<button class="hmi" id="tvBtn" title="This chat and its PRs in one order: your prompts, Claude's turns, the PRs' events between them">${ICON.timeline}<span class="lbl">Timeline</span><span class="k">⌥⌘J</span></button>`,
+      hasAgents(session)
+        ? `<button class="hmi" id="agBtn" title="Every agent this chat has run: its team, its rounds, their reports">${ICON.agents}<span class="lbl">Sub-agents</span><span class="k">⇧⌘A</span></button>`
+        : '',
       session.cwd
         ? `<button class="hmi" id="webBtn" title="${onVim() ? VIM_TIP : WEB_TIP}">${onVim() ? ICON.vim : ICON.vscode}<span class="lbl">${inEdName()}</span><span class="k">⌥⌘E</span></button>`
         : '',
@@ -584,6 +587,15 @@ function renderHead(session) {
     menu.close();
     hotTimeline();
   };
+
+  const ab = $('#agBtn');
+
+  if (ab) {
+    ab.onclick = () => {
+      menu.close();
+      hotAgents();
+    };
+  }
 
   for (const button of menu.querySelectorAll('[data-lnk]')) {
     button.onclick = () => {

@@ -162,7 +162,8 @@ export function agentsSoon(session) {
   ); // the chat as it is then: a re-read (indexFile) replaces the object
 }
 
-export function scanAgents(session) {
+/** The chat's agents' transcripts, each with whether its agent is out still. */
+export function agentWork(session) {
   const dir = agentsDir(session);
   let names = [];
 
@@ -180,14 +181,18 @@ export function scanAgents(session) {
     ? Math.min(...[session.live, ...(session.rivals || [])].map(claude => Number(claude?.startedAt) || 0))
     : Infinity;
 
-  const now = Date.now();
-
   const work = new Map(
     names
       .filter(fileName => fileName.endsWith('.jsonl'))
       .map(fileName => [fileName, agentOut(join(dir, fileName), since) && !agentEnded(session, dir, fileName)]),
   );
 
+  return { dir, since, work };
+}
+
+export function scanAgents(session) {
+  const { dir, since, work } = agentWork(session);
+  const now = Date.now();
   const running = [...work].filter(([fileName, out]) => out && lately(join(dir, fileName), now)).length;
 
   if (running !== (session.agentsRunning || 0)) {

@@ -52,7 +52,7 @@ npm run scenarios  # all (minutes); `-- drawer` narrows; `--shard i/n`; `-j N`
 * **Node ≥ 22.13** (global WebSocket, `node:sqlite`). Every dependency version is exact. `public/vendor/` is a
   byte-for-byte copy of files in `node_modules` (`check.sh` compares). Rebuild the app after `npm install` or a Node
   switch: it bundles both.
-* **CI runs the full suites after a push** (`ci.yml`), so a run here stays targeted.
+* **CI runs the full suites after a push** (`ci.yml`): a run here stays targeted.
 * **A session running in a drawer** finishes its work, notes and recap first, and runs `restart --after 20` last.
   `launchd.sh` and `build.sh` detach themselves from a drawer (`PEIXAIRADA_DRAWER`). `scripts/board.sh /api/terminals`
   lists the drawers.
@@ -81,7 +81,7 @@ npm run scenarios  # all (minutes); `-- drawer` narrows; `--shard i/n`; `-j N`
 | Where it runs | `entrypoint` (`inVsCode()`). With several processes on one chat, the drawer's is `live`, the rest `rivals`. A background session (`kind: bg`, `jobOf`) attaches by `claude attach <job>`, ends by `claude stop` |
 | Reply finished | `stop_reason` in `TURN_ENDS`, or the registry's `idle` after your last word (`statusOf`), never while a sub-agent works (`AGENT_STALE_MS`) |
 | Waiting on you | **The registry's `status: "waiting"`** (`waitingOn()`), not `dialog open` (`NOT_ASKING`); the transcript's `s.ask` is only a fallback. The flip raises `needs-input` |
-| Sub-agents | `.meta.json` and the agent transcript's first and last lines → `s.agentRows` (`noteAgents`). → `agent-rows.test.mjs` |
+| Sub-agents | `.meta.json` and the agent transcript's first and last lines → `s.agentRows` (`noteAgents`); all of them, by round, `agentList`. → `agent-rows.test.mjs`, `agents-list.test.mjs` |
 | Background tasks | `Monitor`, `run_in_background`, `<task-notification>` → `s.tasks` (`pruneTasks`); a completion delivered mid-turn is found by `sweepTasks`' `lsof`. → `long-tasks.test.mjs` |
 | Chat copies | Files sharing a first user line uuid: the oldest is the chat, the others `branch` links (`tieCopies`). → `chat-copies.test.mjs` |
 | Chats talking | `origin.kind: "peer"` lines (`peerOf`), never your word. → `peers.test.mjs` |
@@ -245,10 +245,10 @@ real one (by device and inode), and `inClaudeDir` refuses a chat folder inside i
   `/api/page-error`), as the server's lines: no control character, no key. → `page-error.test.mjs`
 * **⌘F searches where the keys are, in one box** (`find/`: `findKind`, a place's `find`). A match is a highlight over the
   text as drawn (`findIn`, `foldText`), never markup. A chat Claude runs in here shows `#log` over its drawer meanwhile
-  (`findsLog`), the drawer unseen at its size. A page has a long chat from `logFrom()` on; before it the server finds
-  (`whole.mjs`) and `logOlder` draws on top. A shell's are xterm decorations (`termHits`), nothing written to it. The
-  list narrows on top of its filter (`listFound`), its cards without a move; PRs and Loops by `narrowed`. What draws a
-  searched place again calls `findDrawn`. → `find-*.mjs`, `find.test.mjs`
+  (`findsLog`). A page has a long chat from `logFrom()` on; before it the server finds (`whole.mjs`) and `logOlder` draws
+  on top. A shell's are xterm decorations (`termHits`), nothing written to it. The list narrows on top of its filter
+  (`listFound`); PRs and Loops by `narrowed`. What draws a searched place again calls `findDrawn`.
+  → `find-*.mjs`, `find.test.mjs`
 * **⇧⌘F asks the server's index** (`server/find/`): a thread of its own reads the transcripts and holds `db/find.db`; the
   switch off deletes it. Only what you and Claude said goes in. → `find-index.test.mjs`, `find-every.mjs`
 * **A drawer drawn small never sends a resize** (`mountMini`), nor does a reply from a notification
@@ -287,7 +287,7 @@ real one (by device and inode), and `inClaudeDir` refuses a chat folder inside i
 * **A page in a plugin's place (`pageIn`, `xPages`) is over its box, on no chat's tab**, each under a key never used
   before, so a login never meets an older one's store. → `plugin-page-in.mjs`, `shell-checks/place-page.mjs`
 * **The Dock badge and the page title count the chats asking plus new replies** (`wanting()`).
-* **The page owns the tabs.** Keys: `chat`, `shell:<id>`, `gh:<url>`, `ghk:<url>` (logged in, a store of its own,
+* **The page owns the tabs.** Keys: `chat`, `agents`, `shell:<id>`, `gh:<url>`, `ghk:<url>` (logged in, a store of its own,
   never a plain open's), `ide:<url>`, `new:<n>`, a plugin's `x:<plugin>:<kind>` (`xTabs`); the shell loads a key's URL
   past its first colon. → `pane-tabs.mjs`, `plugin-tabs.mjs`, `plugin-page.mjs`
 * **The board zooms by the web view's `pageZoom`, never CSS `zoom` on the root.**
@@ -302,6 +302,8 @@ real one (by device and inode), and `inClaudeDir` refuses a chat folder inside i
 * **Split, every half has its strip, all one height**, so moving keys resizes no terminal (`tileSizes`). A filled half
   hides the rest without unsplitting (`zoomed`). → `half-zoom.mjs`
 * **⌘⏎ never reaches a drawer** (xterm sends a plain ⏎: a sent draft). → `zoom-key.mjs`
+* **A chat's agents are one tab** (`agents`; `agentsAt` has the agent and view it is on), polled only while in sight
+  (`agvSeen`). What is asked of an agent is typed into its chat's Claude, unsent (`agSay`). → `agents-tab.mjs`
 * **Per-chat maps** (`tabs`, `splits`, …) are pruned each snapshot, carried over a /clear (`carryChat`), kept over a
   reload (`keepTabs`). → `tabs-reload.mjs`
 * **Git from the page never moves your folder**: the changes tab reads a copy of the index (`indexCopy`); Commit…,
@@ -396,8 +398,7 @@ real one (by device and inode), and `inClaudeDir` refuses a chat folder inside i
 (`page-load.test.mjs`).
 
 * **`npm run verify -- "<js>"`** (`--hash`, `--shot`, `URL=`), never `--dump-dom`: it fires before the SSE snapshot.
-* **What only the app shows is checked in WebKit** (`npm run webkit`); its window must be on screen by a pixel, and a
-  locked screen or sleeping display stops it. **A change to `mac/Sources/` or the bridge runs `npm run shell`, one to
+* **What only the app shows is checked in WebKit** (`npm run webkit`): a locked screen or sleeping display stops it. **A change to `mac/Sources/` or the bridge runs `npm run shell`, one to
   motion, the list or the page's structure `npm run perf` (`--against <ref>`), before it lands.**
 * **`npm run scenario`** for anything with more than one step (`ctx` is in `scripts/scenario.mjs`'s head). Without
   `meta.prefs` a page starts with every lane open, large cards and the tour taken. Use `ctx.reload()`, never a reload

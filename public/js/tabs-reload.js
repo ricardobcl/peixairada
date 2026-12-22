@@ -28,7 +28,8 @@ function keepTabs() {
     seen: [...tileSeen],
     changes: [...changesOpen],
     timeline: [...timelineOpen],
-    agents: [...agentTabs],
+    subagents: [...agentsOpen],
+    subagentsAt: [...agentsAt],
     xtabs: [...xTabs],
     narrow: [...tvNarrow],
     prs: [...changes.pr],
@@ -70,7 +71,7 @@ try {
       [blanks, kept.blanks],
       [tvNarrow, kept.narrow],
       [reviews, kept.reviews],
-      [agentTabs, kept.agents],
+      [agentsAt, kept.subagentsAt],
       [xTabs, kept.xtabs],
     ]) {
       for (const [key, value] of entries || []) map.set(key, value);
@@ -84,6 +85,7 @@ try {
       [stacked, kept.stacked],
       [changesOpen, kept.changes],
       [timelineOpen, kept.timeline],
+      [agentsOpen, kept.subagents],
     ]) {
       for (const id of ids || []) set.add(id);
     }

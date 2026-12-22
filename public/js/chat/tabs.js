@@ -223,7 +223,7 @@ const tabKeys = session => [
   ...shellsOf(session).map(term => `shell:${term.id}`),
   ...(session && changesOpen.has(session.id) ? ['changes'] : []),
   ...(session && timelineOpen.has(session.id) ? ['timeline'] : []),
-  ...(session ? (agentTabs.get(session.id) || []).map(agent => `agent:${agent.id}`) : []),
+  ...(session && agentsOpen.has(session.id) ? ['agents'] : []),
   ...(session ? xTabs.get(session.id) || [] : []),
   ...paneKeys(session),
   ...((session && blanks.get(session.id)) || []).map(blank => `new:${blank.n}`),
@@ -640,7 +640,7 @@ function syncTerm(session) {
   placeLog(session, place);
   placeChanges(session, place);
   placeTimeline(session, place);
-  placeAgent(session, place);
+  placeAgents(session, place);
   for (const spec of TAB_KINDS) spec.place(session, place);
   renderTabs(session, place);
   placeBlanks(session, place);
@@ -836,13 +836,13 @@ function renderTabs(session, place = placeOf(session)) {
                       'Close the timeline',
                       ICON.timeline,
                     )
-                  : isAgentTab(key)
+                  : key === 'agents'
                     ? tab(
                         key,
-                        agTabName(session, key),
-                        `${agTabName(session, key, true)} · an agent of this chat's, read-only`,
-                        'Close this tab — the agent carries on',
-                        ICON.lock,
+                        'sub-agents',
+                        'Every agent this chat has run: its team, its rounds, their reports · ⇧⌘A',
+                        'Close this tab — the agents carry on',
+                        ICON.agents,
                       )
                     : kindOf(key)
                       ? (said => tab(key, said.t, said.tip, said.close, said.icon))(kindOf(key).label(session, key))

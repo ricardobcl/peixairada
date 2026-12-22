@@ -227,13 +227,12 @@ function agCardHtml(row, session) {
   );
 }
 
-/** A row's menu (2026-11-02). Stopping one is asked of Claude, typed into its drawer with ⏎ left to you: the board drives a chat only through Claude. */
+/** A row's menu (2026-11-02). What is asked of an agent is asked of Claude, typed into its drawer with ⏎ left to you: the board drives a chat only through Claude. */
 function agMenu(session, row, at) {
-  const live = row.st === 'run' || row.st === 'wait';
-  const drawer = !!drawerOf(session);
+  const far = agFar(session);
 
   return [
-    { t: 'Open its transcript', fn: () => agOpen(session, row) },
+    { t: 'Open it in Sub-agents', fn: () => agOpen(session, row) },
     row.tree
       ? {
           t: 'Open its worktree',
@@ -261,26 +260,12 @@ function agMenu(session, row, at) {
       },
     },
     { hr: true },
-    !live
-      ? { t: 'Ask Claude to stop it', sub: 'it has ended', off: true }
-      : !drawer
-        ? {
-            t: 'Ask Claude to stop it',
-            sub: session.alive ? 'its chat runs outside the board, out of its reach' : 'no claude runs on its chat',
-            off: true,
-          }
-        : {
-            t: 'Ask Claude to stop it',
-            sub: 'typed into the chat\u2019s drawer, ⏎ is yours',
-            fn: async () => {
-              if (state.current !== session.id) await openSession(session.id);
-              showChat(session);
-              syncTerm(session);
-              const no = await drawerType(session, `Stop the agent “${row.name || row.asked || row.id}”.`, false);
-
-              if (no) note(at, `Not typed: ${no}`, true);
-            },
-          },
+    ...agAsks(row).map(ask => ({
+      t: ask.act === 'stop' ? 'Ask Claude to stop it' : ask.t,
+      ...(far
+        ? { sub: far, off: true }
+        : { sub: 'typed into the chat\u2019s drawer, ⏎ is yours', fn: () => agSay(session, ask.say, at) }),
+    })),
   ];
 }
 

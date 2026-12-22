@@ -208,15 +208,20 @@ const LOG_FIND = findKind({
   },
 });
 
-// an agent's transcript, on its tab
+// the Sub-agents tab: the reports, else the transcript of the agent picked, else the list
+const findAgents = () =>
+  $(agsAt(ags.sid).view === 'reports' ? '#agv .agsr' : agvSeen() ? '#agv .agvlog' : '#agv .agsl');
+
 findKind({
   id: 'agent',
-  hint: 'In this agent’s transcript',
+  hint: 'In this chat’s sub-agents',
   newest: true,
-  takes: isAgentTab,
+  takes: key => key === 'agents',
   host: findPane,
-  root: () => $('#agv .agvlog'),
+  root: findAgents,
   over: findOver,
-  open: () => findRoom($('#agv .agvlog'), true),
-  shut: () => findRoom($('#agv .agvlog'), false),
+  open: () => findRoom(findAgents(), true),
+  shut: () => {
+    for (const box of document.querySelectorAll('#agv .froom')) findRoom(box, false);
+  },
 });

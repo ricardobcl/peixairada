@@ -64,6 +64,7 @@ const STEPS = [
   'prs',
   'move',
   'timeline',
+  'subagents',
   'prsplace', // the PRs place (2026-12-14): the fixture holds open PRs of yours, so the rail has it
   'skills',
   'loops',
@@ -345,14 +346,14 @@ export default async function (ctx) {
     `its timeline, closed: ···, with a picture ${JSON.stringify(on('timeline').parts)}`,
   );
 
-  for (let index = 0; index < 7; index++) {
+  for (let index = 0; index < 8; index++) {
     await arrow('ArrowLeft');
     await ctx.sleep(50);
   }
 
   await ctx.waitFor(`window.peix.tour().step === 'move'`, { what: 'back to the move' });
 
-  for (let index = 0; index < 7; index++) {
+  for (let index = 0; index < 8; index++) {
     await arrow('ArrowRight');
     await ctx.sleep(50);
   }

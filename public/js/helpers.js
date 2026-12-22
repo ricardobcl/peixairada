@@ -159,6 +159,9 @@ const ICON = {
   pin: '<svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M10 1.5l4.5 4.5-1.6.6-2.5 2.5-.4 3.2-1.3 1.3-2.8-2.8-3.8 3.8-.7-.7 3.8-3.8-2.8-2.8 1.3-1.3 3.2-.4 2.5-2.5Z"/></svg>',
   // ± in a square: a chat's changes, its diff (2026-10-10)
   lock: '<svg class="ic st" viewBox="0 0 16 16" aria-hidden="true"><rect x="3" y="7" width="10" height="7" rx="1.5"/><path d="M5 7V5a3 3 0 0 1 6 0v2"/></svg>', // read-only: an agent's tab (2026-11-02)
+  // one over two it sent out: a chat's sub-agents
+  agents:
+    '<svg class="ic st" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="3.75" r="1.75"/><path d="M8 5.5v3M3.75 10.5v-2h8.5v2"/><circle cx="3.75" cy="12.25" r="1.75"/><circle cx="12.25" cy="12.25" r="1.75"/></svg>',
   timeline:
     '<svg class="ic st" viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 1.5v13M7.5 4.5h6M7.5 11.5h4"/><circle cx="4.5" cy="4.5" r="1.75"/><circle cx="4.5" cy="11.5" r="1.75"/></svg>', // the timeline tab (2026-10-17)
   stop: '<svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><rect x="3" y="3" width="10" height="10" rx="2.5"/></svg>', // a turn that stopped short (2026-10-31)

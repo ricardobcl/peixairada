@@ -1,23 +1,13 @@
-// A chat's agents, a row each (2026-11-02): what each was asked, what it does, how it ended — and its
-// transcript, read when asked.
-import { closeSync, fstatSync, openSync, readSync, statSync } from 'node:fs';
+// A chat's agents, a row each (2026-11-02): what each was asked, what it does, how it ended.
+import { closeSync, openSync, readSync, statSync } from 'node:fs';
 import { join } from 'node:path';
-import { StringDecoder } from 'node:string_decoder';
-import { AGENT_STALE_MS, agentsDir, agentsSoon } from './subagents.mjs';
+import { AGENT_STALE_MS, agentsSoon } from './subagents.mjs';
 import { jsonOnce, jsonSeen, mateLast, mateType, rosterOf, SEEN_MAX } from './team.mjs';
 import { queueNotify } from '../notify.mjs';
 import { pstr } from '../peers.mjs';
-import { TASK_MAX_MS, TASK_NOTE_RE } from '../tasks.mjs';
+import { TASK_MAX_MS } from '../tasks.mjs';
 import { agentColor } from './library.mjs';
-import { readLines } from '../transcript/read.mjs';
-import {
-  cleanPrompt,
-  snippet,
-  summarizeToolInput,
-  SYNTHETIC_RE,
-  textOf,
-  toolResultSnippet,
-} from '../transcript/text.mjs';
+import { cleanPrompt, snippet, textOf } from '../transcript/text.mjs';
 
 // ---- its agents: a row each (2026-11-02, round XX) ------------------------------------------------------------------
 // What a card says of a chat's sub-agents, teammates among them: what each was asked, what it does now, how it ended. Read
@@ -62,11 +52,25 @@ const agentMetaOf = meta =>
         branch: pstr(meta.worktreeBranch),
         tree: pstr(meta.worktreePath),
         tool: pstr(meta.toolUseId),
+        parent: pstr(meta.parentAgentId), // the agent that started it, by its id
         finished: meta.finished === true,
         stopped: meta.stoppedByUser === true,
       };
 
 const metaFile = (dir, fileName) => join(dir, `${fileName.slice(0, -'.jsonl'.length)}.meta.json`);
+
+export const metaOf = (dir, fileName) => jsonOnce(metaFile(dir, fileName), agentMetaOf) || {};
+export const agentIdOf = fileName => fileName.slice(0, -'.jsonl'.length).replace(/^agent-/, '');
+
+/** A teammate's name another of its files, a newer one, has had: one name twice is the newest. */
+export function nameTaken(dir, fileName, names) {
+  const { mate, name } = metaOf(dir, fileName);
+
+  if (!mate || !name) return false;
+  if (names.has(name)) return true;
+  names.add(name);
+  return false;
+}
 
 /** Claude Code says it ended — its meta, or the notice it sent the chat — and nothing was written since: an agent ended by an
  *  API error or stopped by Claude writes no end of its own. A resumed one writes on, and is at work again. */
@@ -85,7 +89,7 @@ export function agentEnded(session, dir, fileName) {
 
 const TM_BODY = /<teammate-message\b[^>]*>\s*([\s\S]*?)\s*<\/teammate-message>/;
 
-const agentPrompt = text => {
+export const agentPrompt = text => {
   const cleaned = cleanPrompt(String(text || ''));
 
   return TM_BODY.exec(cleaned)?.[1] ?? cleaned;
@@ -164,6 +168,26 @@ export function noteAgentNotices(session, text, ts) {
   return any;
 }
 
+/** A teammate the roster names that has written nothing yet. */
+export const joinedRow = (session, mate) => ({
+  id: `mate-${mate.name}`,
+  name: mate.name,
+  asked: null,
+  kind: null,
+  mate: true,
+  team: true,
+  ...typeOf(session, mateType(session, mate.name, null, mate.kind)),
+  st: 'joined',
+  last: null,
+  at: null,
+  end: null,
+  lastAt: null,
+  why: null,
+  branch: null,
+  tree: null,
+  tool: null,
+});
+
 /** The rounds of `rows`, by start: the agents out together, a round starting after all before it ended. One silent for
  *  AGENT_STALE_MS holds no round open: what starts after it is a round of its own. */
 export function roundsOf(rows, now) {
@@ -186,6 +210,64 @@ export function roundsOf(rows, now) {
 
 const lastRound = (rows, now) => new Set(roundsOf(rows, now).at(-1));
 
+/** One agent's row, from its files: `out` as agentOut has it; `team`, a teammate still on the roster; `past`, a claude's before
+ *  this one. */
+export function rowOf(session, dir, { n: fileName, on, st }, { past = false, roster = [], now = Date.now() } = {}) {
+  const meta = metaOf(dir, fileName);
+  const file = join(dir, fileName);
+  const id = agentIdOf(fileName);
+  const end = meta.tool ? session.agentEnds?.get(meta.tool) : null;
+  const born = agentBorn(file, st);
+  const team = !past && !!meta.mate && roster.some(mate => mate.name === meta.name);
+
+  const state = on
+    ? 'run'
+    : end?.status === 'failed'
+      ? 'fail'
+      : meta.stopped || end?.status === 'stopped' || end?.status === 'killed'
+        ? 'stop'
+        : !past && end?.waiting && now - st.mtimeMs < TASK_MAX_MS
+          ? 'wait'
+          : team
+            ? 'idle'
+            : 'done'; // one from a claude before this one waits on nothing
+
+  return {
+    id,
+    name: meta.name,
+    asked: meta.asked || snippet(born.prompt, 80) || null,
+    kind: meta.kind && meta.kind !== 'general-purpose' ? meta.kind : null,
+    mate: !!meta.mate,
+    st: state,
+    last: mateLast(file, st),
+    // its type as Claude Code named it — a teammate's, the category it was spawned as (mateType, 2026-11-18, v6) — and the
+    // colour that type's definition gives (Space's pods): none for a built-in
+    ...typeOf(
+      session,
+      meta.mate ? mateType(session, meta.name, meta.spawned, meta.kind) : meta.spawned || meta.kind || null,
+    ),
+    // when it ended: not its last line alone — an API error writes none, and you may have opened the chat since that line (the page keeps a failure until then)
+    at: born.at,
+    end:
+      state === 'run' || state === 'wait'
+        ? null
+        : new Date(
+            Math.max(
+              st.mtimeMs,
+              Date.parse(end?.ts) || 0,
+              meta.finished ? jsonSeen.get(metaFile(dir, fileName))?.mtimeMs || 0 : 0,
+            ),
+          ).toISOString(),
+    lastAt: new Date(st.mtimeMs).toISOString(),
+    why: state === 'fail' ? end?.why || null : null,
+    branch: meta.branch,
+    tree: meta.tree,
+    tool: meta.tool,
+    ...(team ? { team } : {}),
+    ...(past ? { past: true } : {}),
+  };
+}
+
 /** The chat's rows as they stand; true when they changed. */
 export function noteAgents(session, dir, work, since, now) {
   const files = [];
@@ -206,85 +288,23 @@ export function noteAgents(session, dir, work, since, now) {
   files.sort((left, right) => right.st.mtimeMs - left.st.mtimeMs);
   earlier.sort((left, right) => right.st.mtimeMs - left.st.mtimeMs);
 
-  const had = new Map((session.agentRows || []).map(agentRow => [agentRow.id, agentRow]));
-  const said = (session.agentSaid ||= new Map());
   const names = new Set();
   const rows = [];
   const roster = rosterOf(session);
 
-  const row = ({ n: fileName, on, st }, names, past) => {
-    const meta = jsonOnce(metaFile(dir, fileName), agentMetaOf) || {};
-    const file = join(dir, fileName);
-    const id = fileName.slice(0, -'.jsonl'.length).replace(/^agent-/, '');
-
-    if (meta.mate && meta.name) {
-      if (names.has(meta.name)) return null;
-      names.add(meta.name);
-    } // one name twice: the newest
-
-    const end = meta.tool ? session.agentEnds?.get(meta.tool) : null;
-    const born = agentBorn(file, st);
-    const team = !past && !!meta.mate && roster.some(mate => mate.name === meta.name);
-
-    const state = on
-      ? 'run'
-      : end?.status === 'failed'
-        ? 'fail'
-        : meta.stopped || end?.status === 'stopped' || end?.status === 'killed'
-          ? 'stop'
-          : !past && end?.waiting && now - st.mtimeMs < TASK_MAX_MS
-            ? 'wait'
-            : team
-              ? 'idle'
-              : 'done'; // one from a claude before this one waits on nothing
-
-    let last = mateLast(file, st);
-    const was = past ? null : had.get(id);
-
-    if (state === 'run' && was?.st === 'run' && was.last && now - (said.get(id) || 0) < AGENT_WORDS_MS) {
-      last = was.last;
-    } // it holds its words
-    else if (JSON.stringify(last) !== JSON.stringify(was?.last ?? null)) said.set(id, now);
-    return {
-      id,
-      name: meta.name,
-      asked: meta.asked || snippet(born.prompt, 80) || null,
-      kind: meta.kind && meta.kind !== 'general-purpose' ? meta.kind : null,
-      mate: !!meta.mate,
-      st: state,
-      last,
-      // its type as Claude Code named it — a teammate's, the category it was spawned as (mateType, 2026-11-18, v6) — and the
-      // colour that type's definition gives (Space's pods): none for a built-in
-      ...typeOf(
-        session,
-        meta.mate ? mateType(session, meta.name, meta.spawned, meta.kind) : meta.spawned || meta.kind || null,
-      ),
-      // when it ended: not its last line alone — an API error writes none, and you may have opened the chat since that line (the page keeps a failure until then)
-      at: born.at,
-      end:
-        state === 'run' || state === 'wait'
-          ? null
-          : new Date(
-              Math.max(
-                st.mtimeMs,
-                Date.parse(end?.ts) || 0,
-                meta.finished ? jsonSeen.get(metaFile(dir, fileName))?.mtimeMs || 0 : 0,
-              ),
-            ).toISOString(),
-      lastAt: new Date(st.mtimeMs).toISOString(),
-      why: state === 'fail' ? end?.why || null : null,
-      branch: meta.branch,
-      tree: meta.tree,
-      tool: meta.tool,
-      ...(team ? { team } : {}),
-      ...(past ? { past: true } : {}),
-    };
-  };
+  const had = new Map((session.agentRows || []).map(agentRow => [agentRow.id, agentRow]));
+  const said = (session.agentSaid ||= new Map());
 
   for (const entry of files.slice(0, AGENT_FILES)) {
-    const agentRow = row(entry, names, false);
+    if (nameTaken(dir, entry.n, names)) continue;
+    const agentRow = rowOf(session, dir, entry, { roster, now });
+    const was = had.get(agentRow.id);
 
-    if (agentRow) rows.push(agentRow);
+    if (agentRow.st === 'run' && was?.st === 'run' && was.last && now - (said.get(agentRow.id) || 0) < AGENT_WORDS_MS) {
+      agentRow.last = was.last;
+    } // it holds its words
+    else if (JSON.stringify(agentRow.last) !== JSON.stringify(was?.last ?? null)) said.set(agentRow.id, now);
+    rows.push(agentRow);
   }
 
   // the agents of the claudes before this one (2026-11-24): a resume is a new claude, and its rows start over, but Space's pods
@@ -293,9 +313,7 @@ export function noteAgents(session, dir, work, since, now) {
   const past = [];
 
   for (const entry of earlier.slice(0, Math.max(0, AGENT_FILES - rows.length))) {
-    const agentRow = row(entry, pastNames, true);
-
-    if (agentRow) past.push(agentRow);
+    if (!nameTaken(dir, entry.n, pastNames)) past.push(rowOf(session, dir, entry, { past: true, now }));
   }
 
   past.sort((left, right) => Date.parse(left.at) - Date.parse(right.at));
@@ -313,30 +331,7 @@ export function noteAgents(session, dir, work, since, now) {
         : [],
   );
 
-  const joined = [];
-
-  for (const mate of roster) {
-    if (!names.has(mate.name)) {
-      joined.push({
-        id: `mate-${mate.name}`,
-        name: mate.name,
-        asked: null,
-        kind: null,
-        mate: true,
-        team: true,
-        ...typeOf(session, mateType(session, mate.name, null, mate.kind)),
-        st: 'joined',
-        last: null,
-        at: null,
-        end: null,
-        lastAt: null,
-        why: null,
-        branch: null,
-        tree: null,
-        tool: null,
-      });
-    }
-  } // named, no file of its own yet
+  const joined = roster.filter(mate => !names.has(mate.name)).map(mate => joinedRow(session, mate)); // named, no file of its own yet
 
   kept.push(...joined);
   // every agent its claude has run, rounds before the last too (2026-11-18, v9): Space's pods, which gather them by type
@@ -357,149 +352,4 @@ export function noteAgents(session, dir, work, since, now) {
   session.agentAll = all;
   session.agentSig = sig;
   return true;
-}
-
-// What the page asks of one agent, on demand (2026-11-02): the hover card's totals and the tab's transcript, read a piece at a
-// time from where the last read stopped. A file is 2 MB at the median and 28 MB at most here (API requests in it), so only what
-// is looked at is read, and six at most are held.
-const agentLogs = new Map();
-const AGENT_LOGS = 6;
-
-function agentFold(log, raw) {
-  if (!raw.includes('"type":"assistant"') && !raw.includes('"type":"user"')) return; // an API request's lines: the bulk of the file
-  let line;
-
-  try {
-    line = JSON.parse(raw);
-  } catch {
-    return;
-  }
-
-  const ts = line.timestamp || null;
-  const content = line.message?.content;
-  const blocks = Array.isArray(content) ? content : [];
-
-  if (line.type === 'assistant') {
-    const message = line.message || {};
-
-    if (message.model && message.model !== '<synthetic>') log.model = message.model;
-    const usage = message.usage;
-
-    if (usage) {
-      log.tokens =
-        (usage.input_tokens || 0) +
-        (usage.cache_read_input_tokens || 0) +
-        (usage.cache_creation_input_tokens || 0) +
-        (usage.output_tokens || 0);
-    } // as its notice counts them: the context at its last call
-
-    for (const block of blocks) {
-      if (block?.type === 'text' && block.text?.trim()) {
-        log.entries.push({ role: 'assistant', kind: 'text', text: block.text, ts, msgId: message.id });
-      } else if (block?.type === 'tool_use') {
-        log.tools++;
-
-        if (block.name === 'SubagentHandback') {
-          (log.handed ||= new Set()).add(block.id);
-          const report = String(block.input?.message || '').trim();
-
-          if (report) log.entries.push({ role: 'assistant', kind: 'text', text: report, ts, msgId: message.id });
-        } // its report: words, not a call, and its result nothing
-        else {
-          log.entries.push({
-            role: 'assistant',
-            kind: 'tool_use',
-            name: block.name,
-            text: summarizeToolInput(block.name, block.input),
-            toolUseId: block.id,
-            ts,
-          });
-        }
-      }
-    }
-  } else if (line.type === 'user' && !line.isMeta && !line.isCompactSummary) {
-    const results = blocks.filter(block => block?.type === 'tool_result');
-
-    if (results.length) {
-      for (const block of results) {
-        if (!log.handed?.has(block.tool_use_id)) {
-          log.entries.push({
-            role: 'user',
-            kind: 'tool_result',
-            toolUseId: block.tool_use_id,
-            isError: !!block.is_error,
-            text: toolResultSnippet(block),
-            ts,
-          });
-        }
-      }
-
-      return;
-    }
-
-    const text = agentPrompt(textOf(content));
-
-    if (!text || TASK_NOTE_RE.test(text) || SYNTHETIC_RE.test(text)) return;
-    log.prompt ??= text;
-    log.entries.push({ role: 'user', kind: 'text', text, ts });
-  }
-}
-
-export function agentLog(session, id) {
-  const dir = agentsDir(session);
-
-  if (!dir || !/^[\w-]+$/.test(id)) return null;
-  const file = join(dir, `agent-${id}.jsonl`);
-  let st;
-  let fd;
-
-  try {
-    fd = openSync(file, 'r');
-    st = fstatSync(fd);
-  } catch {
-    if (fd != null) closeSync(fd);
-    return null;
-  }
-
-  let log = agentLogs.get(file);
-
-  if (!log || st.size < log.offset) {
-    log = {
-      offset: 0,
-      rest: '',
-      dec: new StringDecoder('utf8'),
-      entries: [],
-      tools: 0,
-      tokens: 0,
-      model: null,
-      prompt: null,
-    };
-  }
-
-  try {
-    if (st.size > log.offset) {
-      let lead = log.rest; // a line the last read cut: what came of it now
-
-      log.rest = readLines(
-        fd,
-        log.offset,
-        st.size,
-        raw => {
-          agentFold(log, lead + raw);
-          lead = '';
-        },
-        log.dec,
-      );
-
-      if (lead) log.rest = lead + log.rest; // no newline since
-      log.offset = st.size;
-    }
-  } finally {
-    closeSync(fd);
-  }
-
-  agentLogs.delete(file);
-  agentLogs.set(file, log);
-  if (agentLogs.size > AGENT_LOGS) agentLogs.delete(agentLogs.keys().next().value);
-  return log;
 }

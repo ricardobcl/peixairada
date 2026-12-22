@@ -156,6 +156,9 @@ const actionRows = () => {
             ? [{ name: 'Tidy the panes', sub: ' — Claude’s on the left, the bigger ones left and up', fn: hotTidy }]
             : []),
           { name: 'Its timeline — the chat and its PRs in one order', sub: of, hint: '⌥⌘J', fn: hotTimeline },
+          ...(hasAgents(session)
+            ? [{ name: 'Its sub-agents — its team, its rounds, their reports', sub: of, hint: '⇧⌘A', fn: hotAgents }]
+            : []),
           ...(inApp || onVim() ? [{ name: `Its folder in ${inEdName()}`, sub: of, hint: '⌥⌘E', fn: hotVsCode }] : []),
           ...(session.cwd
             ? [{ name: `Its folder in ${editor().name} — its own window`, sub: of, hint: '⌥⌘V', fn: hotEditorApp }]
@@ -668,6 +671,7 @@ const KEYS = [
   ['⌥⌘V', 'This chat', 'its folder in the external editor, its own window', 'VS Code, or Zed — Settings › General › External editor · outside the board: ⌥⌘E is VS Code Web on a tab · with no chat open, the project in view when it is a folder', ['alt:KeyV']],
   ['⌥⌘G', 'This chat', 'its PR on GitHub, on a tab', 'the repo when it has none · a picker with several — from one of them, the next selected, and ⌥⌘G once more fills the column · a tab followed elsewhere leaves it a new one · again from its page: its pane fills the column, and back', ['alt:KeyG']],
   ['⌥⌘J', 'This chat', 'its timeline, on a tab — the chat and its PRs in one order', 'your prompts, each of Claude\'s turns as a line, the PRs\' events between them, a lane per PR · the Now bar says each one\'s round · a turn clicked shows it in the transcript · again from it: its pane fills the column, and back', ['alt:KeyJ']],
+  ['⇧⌘A', 'This chat', 'its sub-agents, on a tab', 'every agent it has run: its team, then its rounds, the newest first, beside the one picked · or their reports, one after another · Tell it… and Stop type into its Claude, unsent · again from it: its pane fills the column, and back', ['cmdshift:KeyA']],
   ['⌥⌘D', 'This chat', 'what it changed, on a tab', 'its last turn\'s edits, the uncommitted tree or the branch against its base · Commit… and Push type into its shell · + on a line sends Claude a note · again from it: its pane fills the column, and back', ['alt:KeyD']],
   ['⌥⌘I', 'This chat', 'pin it, or unpin it', 'its pin shows on its card · the list bar\'s pin or ⌥⌘U shows the pinned alone, in your order · a card\'s pin, its right-click and the header\'s ··· too', ['alt:KeyI']],
   ['⌥⌘⇧↑↓', 'This chat', 'its card a place up / down among the pinned', 'a card\'s right-click: to the top, to the bottom · or, the pinned alone, drag it between two of them · in a chat split by ⌘D, ⇧⌘D or Auto-tiling: the pane moved up / down', ['shift:ArrowUp', 'shift:ArrowDown']],
@@ -847,6 +851,7 @@ const CMDKEYS = {
 // ⇧⌘ (2026-11-25): ⇧⌘D, ⌘D's other way — one over the other. ⇧⌘⏎ (2026-12-11), iTerm's too: the half or tile the
 // keys are in fills the column, and back.
 const CMDSHIFTKEYS = {
+  KeyA: hotAgentsKey,
   KeyD: () => hotSplitTile('col'),
   KeyF: () => everyOpen(),
   KeyG: () => hotFindStep(-1),
