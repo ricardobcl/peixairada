@@ -10,7 +10,7 @@
 //   fix    — your PR, no draft: its checks fail, it conflicts with its base, or it is behind a base that must be current.
 //   review — someone else's: your review is asked, or it was pushed since you reviewed it.
 //   merge  — your PR, no draft: approved (or no review asked of anyone), its checks not failing or running, GitHub
-//            has it mergeable, no thread waiting on you. The board never merges: it says so.
+//            has it mergeable, no thread waiting on you. Only your second press in PRs merges it.
 //   wait   — open and none of the above: in review, in the merge queue, set to merge itself, its checks running.
 //   draft  — a draft nobody wrote on.
 //   done   — merged or closed.

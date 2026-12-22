@@ -197,7 +197,6 @@ The dated log this file replaced (2026-09-19 to 2026-12-07) is in git: `git show
 - (2026-10-09) A brightness threshold for lifting dark project colours: it switches looks at an arbitrary line. OKLCH
   lightness is clamped instead.
 - (2026-10-09) Sticky lane heads: they fought the list's top pill and the timeline.
-- (2026-10-09) Naming the failing CI check: the PR's page is a click away.
 - (2026-10-08) Bundled fonts: the system font reads as well.
 - (2026-10-08) A per-chat diff count on the poll: it would run git per folder on every poll.
 - (2026-10-07) A reply box under an ended chat: it read as if it could still answer.
@@ -208,7 +207,6 @@ The dated log this file replaced (2026-09-19 to 2026-12-07) is in git: `git show
 - (2026-09-28) Settings for code folding, date format, the port, the ⌥⌘ keys, the idle-drawer timeout and the shell:
   the user removed them or didn't want them.
 - (2026-09-28) GitHub's notifications API as the PR trigger: it doesn't cover pushes.
-- (2026-09-28) A first review request as "your move": the board's chats are ones you already worked in.
 - (2026-09-25) A date axis for the timeline: the list is grouped by state first, so one date could sit in two places.
 - (2026-09-21) Cloning with git instead of gh: gh already talks to GitHub for PRs, knows the account's protocol, and
   says plainly when a repo does not exist.
@@ -294,8 +292,7 @@ The dated log this file replaced (2026-09-19 to 2026-12-07) is in git: `git show
   the chat that said it last, or nothing on the board would say its move. *Make this chat its home* overrides all.
 - (2026-12-14) A PR has one next step, the first that holds of reply · fix · review · merge · wait · draft · done,
   said the same on every surface. An approval is no move: it neither alerts nor brings a ticked chat back; approved
-  and green the PR is *merge*, red it is *fix*. Fix is for a PR that is no draft. The board says a PR is ready; it
-  never merges one.
+  and green the PR is *merge*, red it is *fix*. Fix is for a PR that is no draft.
 - (2026-12-14) A chat's PRs are listed in the properties, a section a step, a stack one block; the header's PR count
   shows them there, or unfolds the rows under the header with the properties put away or out of room. Past eight PRs
   the header counts by step and draws no square. A card says the most pressing PR in its step's word and counts the
@@ -307,10 +304,12 @@ The dated log this file replaced (2026-09-19 to 2026-12-07) is in git: `git show
   while they are open; two or more quiet PRs are one chip, a menu of links. A stack is one lane, named base to top. A
   PR is named with its repo wherever a chat's PRs span several, but on the card's own narrow line; its hue comes from
   its number then its repo, so api#12 and sdk#12 differ.
-- (2026-12-14) ⌥⌘Y is PRs, a place on the rail while a chat holds an open PR of yours: every PR the chats hold that
-  you wrote, reviewed or are asked to review, once each on its home chat — lanes by step, Drafts and the ones done in
-  the last day folded, a stack one block in the lane of its lowest layer with work for you. Only the list gives its
-  place: the chat's column stays the chat's. It lists what the chats hold, not what GitHub has.
+- (2026-12-22) ⌥⌘Y is PRs, every PR that waits on you on GitHub, a chat's or not, in the owners `roots` names: yours by
+  what there is to do, theirs, your teams' (no number); two weeks without news folds. It undoes "it lists what the chats
+  hold".
+- (2026-12-22) There the board writes to GitHub, at your press alone: answers, reviews, a failed check again, a merge at a
+  second press that says how and where. Never round a branch rule, never on a PR that moved since it was drawn. It undoes
+  "it never merges one". Claude's review of a PR is that PR's next step; a push after it asks you to press Review again.
 - (2026-12-14) Haiku's second opinion is off until Settings › PRs switches it on. It is asked only where the rules
   cannot tell: a PR you named in a chat that did nothing to it, while another chat owns it. Once per chat and PR, it
   reads what named the PR (`prs/opinion.mjs` says what) and says *works* or *reference*. *Works* makes the PR one of the chat's own; it moves no home, so no
@@ -440,8 +439,8 @@ The dated log this file replaced (2026-09-19 to 2026-12-07) is in git: `git show
 - (2026-10-11) There are no toasts. Sounds are off by default.
 - (2026-10-11) The board never ends processes it didn't start, except a ticked chat's claude. Every new call that
   leaves the Mac goes in the README's list, with a way to turn it off.
-- (2026-10-10) The board runs nothing that leaves the Mac for you. Commit, Push and PR type their command and leave ⏎
-  to you. Git runs in a chat's folder only when you ask.
+- (2026-10-10) From a chat the board runs nothing that leaves the Mac. Commit, Push and PR type their command and leave
+  ⏎ to you. Git runs in a chat's folder only when you ask.
 - (2026-10-09) CI status shows only in the chat header.
 - (2026-10-09) A black project's card stays black, with grey lines.
 - (2026-10-08) The Jira token never reaches the page.

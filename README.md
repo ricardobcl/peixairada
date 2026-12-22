@@ -81,8 +81,9 @@ else it waits. A reply or a review puts its word on the chat and brings a ticked
 only names it wears a hollow square, and is left alone. Nothing to do yet? ⌥-click *reply* to let the round go; the
 next move tells you. Where you name in one chat a PR another chat opened, Haiku can say whether that chat is to work
 on it or only refers to it — off until you switch it on in Settings › PRs; it reads that message, the reply after it,
-the two chats' titles and the PR's title, author and branch, once, and its answer has an Undo. **⌥⌘Y** lists every PR of yours across the chats where the chats were, a lane a step, a stack as
-one block: a row opens its chat with the PR beside it.
+the two chats' titles and the PR's title, author and branch, once, and its answer has an Undo. **⌥⌘Y** is every PR on GitHub
+that waits on you, a chat's or not, by what to do: answer, approve, run a failed check again or merge right there, and
+have Claude write a review that you edit and post.
 
 <img src="docs/shots/clip-pr-status.webp" alt="The PR rows under the header: a PR at your move and a draft whose CI goes from failing to passed; ⌥-click lets the round go">
 

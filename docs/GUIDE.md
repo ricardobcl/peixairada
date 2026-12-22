@@ -351,8 +351,8 @@ its **Edit** — and the next waits for tomorrow; what you answer still goes. Lo
 
 - 🧭 **The rail** — a slim column at the window's left: the fish on top is Home (⌥⌘0; amber and
   belly-up while the board has lost its server), Chats (every chat of every project; from Home, back to the chat you left; the number on it, the chats with a new
-  reply you have not seen, muted ones aside), PRs while a chat holds an open one of
-  yours (⌥⌘Y: every PR of yours where the chats are listed, by what each needs), Skills (⌥⌘A), Loops (⌥⌘Z, a dot when a run
+  reply you have not seen, muted ones aside), PRs (⌥⌘Y: every
+  one on GitHub that waits on you, a dot while one does), Skills (⌥⌘A), Loops (⌥⌘Z, a dot when a run
   waits on you) and Find (⌥⌘K); your saved views, each a button of its initials (right-click to remove one); your plugins' places,
   a group of their own between hairlines in its middle (it scrolls when the window is short); the switches for Space
   (⌥⌘X, experimental: a flask marks it) and the chat list (⌥⌘B); at its foot the launcher (⌥⌘L) and the settings (⌘,).
@@ -362,13 +362,17 @@ its **Edit** — and the next waits for tomorrow; what you answer still goes. Lo
   in view (the status bar's faces too); **Save view**, which keeps the chips under a name as a button on the rail; **Display**, how a chat is drawn
   — the card size, *Same height*, *Its words on one line*, *Larger when a chat needs you*, and which parts a card
   shows; and **＋**, a new chat in the project in view (⌥⌘N).
-- 🗂️ **Every PR, by what it needs** — ⌥⌘Y, or the PR mark on the rail (there while a chat holds an open PR of yours),
-  puts every PR of yours where the chats are listed: the ones you wrote, reviewed or are asked to review, each once,
-  on the chat it lives on. A lane a step — *Reply*, *Fix*, *Review*, *Merge*, *Waiting*, then *Drafts* and the ones
-  merged or closed in the last day, folded; a click on a lane's head folds it. A stack is one block, in the lane of
-  its lowest layer with work for you. Each row has the badges the properties show and its home chat's colour, icon
-  and title: the row opens that chat with the PR on a tab beside it, the badge the chat alone, and the PRs stay where
-  they are while you work through them. It lists the PRs your chats hold, not everything GitHub has.
+- 🗂️ **PRs, the ones that wait on you** — ⌥⌘Y, or the PR mark on the rail (a dot on it while something waits): every
+  open PR on GitHub that is yours, that you reviewed or that asks you, whether a chat ever touched it or not, in the
+  owners your project folders name (Settings › Projects). *Your turn* is sorted by what to do — *Reply*, *Fix*,
+  *Review*, *Merge* —, *Their turn* is what waits on somebody else, *Your teams* the reviews asked of a team of yours;
+  what had no news in two weeks is folded. ↑ ↓ walk them, ⏎ does the main thing, E puts one away until it moves, / finds.
+  A PR opens beside the list with what it needs in front of you: the comments to answer, the check that failed and its
+  log, what changed since your review. There you answer, approve, run the failed checks again, or merge — it asks once
+  more and says how and into what. **Review with Claude** reads it and writes a review you edit, drop from and post as
+  yours; when its author pushes, the PR comes back and *Review again* reads only what is new. **Have Claude fix it**
+  works on yours and shows its commit before you push it. Nothing is written on GitHub but at your press, and a PR that
+  moved since you opened it is shown again instead. Settings › PRs picks the skill that reviews.
 - 📋 **The properties** — a column at the open chat's right: its status, whether it is pinned and its place
   (*Pinned · 2nd of 4*), project, folder, branch, model, where it runs, when it started and its last word; its
   checklist; its PRs by what each needs — Reply, Fix, Review, Merge, Waiting, Drafts, the done folded —, a stack as
@@ -540,7 +544,7 @@ The list is the setup file's `plugins`, and each one's settings are its `x.<name
 | ⇧⌘A | this chat's sub-agents, on a tab: the list beside the agent picked, or their reports · again from it, its pane fills the column |
 | ⌥⌘0 | home: what wants you, and why |
 | ⌥⌘A | Skills, in the chat list's place: every skill your chats can reach, by where it lives · its page, its state here, the chats that used it · Cost, Gallery, ＋ a new one · the Agents tab beside it, the same for agents · esc or again, back to the chat |
-| ⌥⌘Y | PRs, in the chat list's place, the open chat staying beside them: every PR of yours the chats hold, a lane a step — Reply, Fix, Review, Merge, Waiting, then Drafts and the ones done in the last day, folded · a stack one block · a row opens its home chat with the PR on a tab beside it, its chat's badge the chat alone · again, back to the chats |
+| ⌥⌘Y | PRs, over the whole window: every PR on GitHub that waits on you, by what to do — Reply, Fix, Review, Merge —, then theirs and your teams' · ↑ ↓ move, ⏎ the main thing, E not now, / find, esc back · again, back to where you were |
 | ⌥⌘Z | Loops, in the chat list's place: everything under way, what asks you first · a loop's page: its goal, its questions, what it works on, what it remembers · those on a clock and the chats' wake-ups and crons · ＋ a new one, said in your words · esc or again, back to the chat |
 | ⌥⌘X | Space (experimental), in the chat list's place: every chat as a node of its agents, filtered by state · ★ in a node's corner (or F) puts it first, with its own chip on top · ✓ in its other corner (or D) ticks it done · a pill on its edge counts its open PRs, pointed at their list, a click opens one beside the chat · ⌘F finds a chat by title, folder, agents or PRs · a node asking you has a pill: its question and answers open from it, a number or a click answers · right-click a node for the card's menu · its title, pointed at, its chat's card · a quiet one fades, its age beside its folder · tied chats joined by a line · State, Project or Last word on top lays the nodes out · in ⌘F, `is:ready`, `pr:changes`, `@security`, `#storefront` are filters · the arrows go by the grid · ⇧-click or ⇧-arrows choose several, a bar ticks, stars or mutes them · the pointer on an agent shows its card · the rail's switch over the list's, and Settings › Space's · there too the sky, its falling stars, planets and comets, the card, the pods · a click opens the chat on the right, its × closes it · ⌘+ ⌘− zoom the nodes · ⌥⌘B, or a project picked (⌥⌘P), back to the list |
 | ⌥⌘M | lunch: today's menus, on a chalkboard |
@@ -667,7 +671,8 @@ What the board records as you use it — done ticks, titles, pins — stays in `
 with its key (`key`) and VS Code Web's token (`vsweb-token`). What Settings › Usage keeps goes in `db/board.db` beside it,
 a SQLite file readable by you alone (Node 22.13 or later; an older one keeps none and says why there).
 
-**What leaves your machine**: only `gh` (PR states, clones), the plan-usage call (while a page shows it, and on its
+**What leaves your machine**: only `gh` (PR states, clones, a search for your open PRs every few minutes, and what you
+press in PRs: answers, reviews, a check run again, a merge), the plan-usage call (while a page shows it, and on its
 own while Settings › Usage keeps it), Jira (once you set it up), `claude -p` for a PR's second opinion (only with Settings › PRs' switch on: the message that named the PR in a chat
 that does not own it, the reply after it, both chats' titles and the PR's title, author and branch — to Claude, as
 any of your chats' words go) and for a plugin's question (when you press what asks it), the
