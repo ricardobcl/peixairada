@@ -378,6 +378,15 @@ if (file.endsWith('public/index.html')) {
         }
       }
 
+      // …and ⌃ alone (2026-12-22): choiceCodes, 1 to 9 by key code, each answered by CHOICEKEYS and none left out
+      const choices = (src.match(/static let choiceCodes: \[UInt16\] = \[([^\]]*)\]/)?.[1] || '')
+        .split(',')
+        .map(code => KVK[Number(code)]);
+
+      if (choices.join() !== ctrlOnly.join()) {
+        fail(`Keys.swift's choiceCodes are ${choices.join(' ')}, CHOICEKEYS ${ctrlOnly.join(' ')}`);
+      }
+
       // …and ⌥⌘⇧ (2026-11-24): each forwarded by its key code as "shift", each answered by SHIFTKEYS
       const byShift = [...fn.matchAll(/e\.keyCode == (\d+) \{ return \("(\w+)", "shift"\) \}/g)].map(
         ([, keyCode, code]) => /** @type {[number, string]} */ ([+keyCode, code]),

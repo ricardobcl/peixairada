@@ -291,5 +291,23 @@ export default async function (ctx) {
     await ctx.shot(`at-${width}`);
   }
 
+  // ---- in the app: told how many of the keys there are, for one pressed on a page in the place
+  await ctx.send('Emulation.clearDeviceMetricsOverride');
+
+  await ctx.send('Page.addScriptToEvaluateOnNewDocument', {
+    source: `window.__posts = []; window.webkit = { messageHandlers: { hub: { postMessage: m => window.__posts.push(m) } } };`,
+  });
+
+  await ctx.reload();
+  await ctx.waitFor(`!!window.acmeAsk`, { what: 'the plugins in the app' });
+
+  const told = () => ctx.evaluate(`window.__posts.filter(m => m.type === 'choices').map(m => m.count)`);
+
+  ctx.assert.deepEqual(await told(), []);
+  await go('stores:home');
+  ctx.assert.deepEqual(await told(), [4], 'four: a visit has none');
+  await go('home');
+  await ctx.evaluate(`window.acmeAsk.closePlace()`);
+  ctx.assert.deepEqual(await told(), [4, 0], 'from a row to a row is no news; the place shut is');
   return out;
 }

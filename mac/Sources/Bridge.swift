@@ -94,6 +94,8 @@ extension AppDelegate {
     case "tiles":   // Settings › Terminal › Auto-tiling (2026-11-25): whether the forwarder takes its keys, ⌥⌘⇧←→ while split (2026-11-26)
       AppDelegate.tileKeys = body["on"] as? Bool ?? false
       AppDelegate.tileArrows = body["arrows"] as? Bool ?? false
+    case "choices":   // a plugin's place open or shut (2026-12-22): how many of ⌃1 to ⌃9 its row answers
+      AppDelegate.choiceKeys = body["count"] as? Int ?? 0
     case "zoom":   // the settings' text size (2026-10-12)
       let z = CGFloat(min(2, max(0.5, body["value"] as? Double ?? 1)))
       if z != zoom { zoom = z; web.pageZoom = z; logLine("zoom: \(z)"); tellFill(); tellPane(); placeRowLights() }

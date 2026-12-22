@@ -42,6 +42,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, WKScri
   // are forwarded from any page but VS Code Web's (hotkeyCode's `editor`).
   static var tileKeys = false
   static var tileArrows = false
+  // ⌃1 to ⌃9, the row of choices in a plugin's open place (2026-12-22, API 9): how many of them the page answers now
+  // (`choices`) — the rest are the page's that has the keys, a page in that place among them. macOS takes ⌃ and a digit
+  // before any app where its "Switch to Desktop N" is on; it is off unless one turns it on.
+  static var choiceKeys = 0
   // A press or a key of the user's in a page (2026-11-06): what a page may hand to another app follows one (PaneDelegate's
   // `gestured`). A script's click() arrives as a link clicked in the main frame — WebKit cannot tell them apart.
   var gestureAt: [ObjectIdentifier: Date] = [:]

@@ -402,6 +402,7 @@ function extChoices(name, box, given = {}) {
 
   const gone = extKeep(box, () => {
     choiceRows.delete(row);
+    postChoices();
     if (![...choiceRows].some(other => other.sees === row.sees)) choiceSight?.unobserve(row.sees);
     row.root?.classList.remove('xvisit');
     row.el.remove();
@@ -417,6 +418,7 @@ function extChoices(name, box, given = {}) {
   row.el.addEventListener('click', press);
   line.addEventListener('click', press);
   choiceRows.add(row);
+  postChoices();
   choiceStand(row);
   choiceShow(row);
   choiceFit(row);
@@ -459,6 +461,19 @@ const choiceKeyed = () =>
 
 /** …and which of its options ⌃ and that digit is, or null: the key is then no key of the board's. */
 const choiceAt = at => choiceKeyed()?.options.filter(option => !option.visit)[at] || null;
+
+/** The app told how many of the keys there are now, for one pressed on a page in the place (Keys.swift's choiceKeys):
+ *  after a row is made or closed, once the place has shut or drawn itself. */
+const postChoices = () =>
+  queueMicrotask(() => {
+    const count = inApp ? Math.min(9, choiceKeyed()?.options.filter(option => !option.visit).length || 0) : 0;
+
+    if (!inApp || postChoices.count === count) return;
+    postChoices.count = count;
+    post({ type: 'choices', count });
+  });
+
+postChoices.count = 0;
 
 /** ⌃1 to ⌃9: an option of the open place's row by its place in it, one that is only a visit never. */
 function hotChoice(at) {
