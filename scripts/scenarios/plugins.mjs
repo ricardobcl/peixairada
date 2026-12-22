@@ -144,8 +144,9 @@ export default async function (ctx) {
   await ctx.evaluate(`document.querySelector('#plugLook [data-xact="install"]').click()`);
 
   // the page loaded again by itself, asked for here: its part in it, the settings gone with the page before
+  // (`?.`: a page half read has no #settings yet)
   await ctx.waitFor(
-    `!document.querySelector('#settings').open && [...document.querySelectorAll('#plugList .xent')].some(el => el.dataset.id === ${JSON.stringify(mine)})`,
+    `document.querySelector('#settings')?.open === false && [...document.querySelectorAll('#plugList .xent')].some(el => el.dataset.id === ${JSON.stringify(mine)})`,
     { what: 'installed, the page loaded again' },
   );
 
