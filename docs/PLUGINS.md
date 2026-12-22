@@ -272,6 +272,8 @@ goes once what is in it changes, and its words show on a hover alone, so say the
 `handle.json(box, value)` draws a value of any size as a tree, long ones folded: a press on a value copies it, its menu
 has *Copy path* and your `actions({path, keys, value})`. `find(text)` puts the pieces whose key or value has the words in
 the tree's place, each under its path, and says how many; `set(value)` keeps what is open and what is searched.
+`name: item => item.code` has the objects of a list go by a word of their own, not their position: drawn, searched, in
+a piece's path. `first` and `hits` are how many children of a long value, and how many pieces, come before the *more*.
 
 ### One plugin and another
 

@@ -383,6 +383,14 @@ export interface PluginJsonOptions {
   find?: string;
   /** how many levels are open at first; as much as reads well unless said */
   open?: number;
+  /** what an object in a list is called in place of its position — drawn, searched as a key is, in a piece's path —,
+   *  nothing for its position; `keys` ends with it. A path copied keeps the position */
+  name?(item: any, keys: (string | number)[]): string | null | undefined;
+  /** how many children of a long value are drawn before its "more": 20 of one with over 100, unless said; said, a long
+   *  one has over twice as many */
+  first?: number;
+  /** how many of the pieces found are drawn before the "more": 30 unless said */
+  hits?: number;
   /** more rows for a value's menu, after Copy value and Copy path */
   actions?(at: { path: string; keys: (string | number)[]; value: unknown }): (PluginRow | { hr: true })[];
 }

@@ -2,14 +2,15 @@
 // `handle.json(box, value, …)`: a value as a tree, a key a line. It may be a megabyte, so only what is open is drawn: a
 // long one is folded to its count and its first names, its children come JSON_FIRST and then JSON_STEP at a time, a long
 // string is cut. What fits on a line is one line. A press on a value copies it, one on a fold opens it. `find` puts the
-// pieces that have the words in the tree's place, each under its path. Every piece of text is escaped where it is drawn.
-const JSON_FIRST = 20; // the children of one drawn at first
+// pieces that have the words in the tree's place, each under its path. A list's item goes by its position, or by the word
+// the plugin has for it (`name`). Every piece of text is escaped where it is drawn.
+const JSON_FIRST = 20; // the children of a long one drawn at first, unless `first` says
 const JSON_STEP = 100; // and at each press of its "more"
 const JSON_ROOM = 40; // the rows a value opens to by itself
 const JSON_MOST = 2000; // the rows `open` may ask for
 const JSON_LINE = 72; // the characters of what is drawn whole on a line
 const JSON_CUT = 300; // the characters of a string before it is cut
-const JSON_HITS = 30; // the pieces found drawn at first
+const JSON_HITS = 30; // the pieces found drawn at first, unless `hits` says
 const JSON_DEEP = 200; // how far down is read: a value that holds itself has no end
 
 const jsonBox = value => !!value && typeof value === 'object';
@@ -35,6 +36,18 @@ const jsonPath = keys =>
           : `[${JSON.stringify(key)}]`,
     )
     .join('');
+
+/** The word the plugin has for an object in a list, '' for none: it goes by its position. */
+function jsonNamed(tree, keys, value) {
+  if (!tree.given.name || typeof keys[keys.length - 1] !== 'number' || !jsonBox(value)) return '';
+
+  try {
+    return String(tree.given.name(value, [...keys]) ?? '');
+  } catch (error) {
+    extSlip(tree.name, 'json: name', error);
+    return '';
+  }
+}
 
 /** Text escaped, the words looked for marked in it. */
 function jsonMarked(text, word) {
@@ -107,13 +120,19 @@ function jsonLine(value, room, word) {
 }
 
 /** What a fold says while it is shut: its first line, or for one of many its count and its first names. */
-function jsonPeek(value, word) {
+function jsonPeek(tree, keys, value) {
+  const { word } = tree;
   const count = jsonCount(value);
 
   if (count <= 12) return jsonLine(value, 200, word).html;
-  if (Array.isArray(value)) return `<b>${jsonNumber(count)}</b> ${jsonLine(value.slice(0, 12), 160, word).html}`;
+  const list = Array.isArray(value);
+  const first = list ? jsonKids(value, 0, 12).map(([at, item]) => jsonNamed(tree, [...keys, at], item)) : null;
 
-  const names = Object.keys(value).slice(0, 12).join(', ').slice(0, 160);
+  if (list && !first.every(Boolean)) {
+    return `<b>${jsonNumber(count)}</b> ${jsonLine(value.slice(0, 12), 160, word).html}`;
+  }
+
+  const names = (first || Object.keys(value).slice(0, 12)).join(', ').slice(0, 160);
 
   return `<b>${jsonNumber(count)}</b> <span class="jsnq">${jsonMarked(names, word)} …</span>`;
 }
@@ -129,7 +148,7 @@ function jsonOpenFirst(tree, scope, keys, value, levels) {
 
   for (const at of queue) {
     const count = jsonCount(at.value);
-    const many = Math.min(count, JSON_FIRST);
+    const many = Math.min(count, tree.first);
 
     const shut = levels == null ? count > 12 || rows + many > JSON_ROOM : at.level >= levels || rows + many > JSON_MOST;
 
@@ -137,7 +156,7 @@ function jsonOpenFirst(tree, scope, keys, value, levels) {
     tree.opened.set(jsonKey(scope, at.keys), true);
     rows += many;
 
-    for (const [key, held] of jsonKids(at.value, 0, JSON_FIRST)) {
+    for (const [key, held] of jsonKids(at.value, 0, tree.first)) {
       if (jsonFolds(held)) queue.push({ keys: [...at.keys, key], value: held, level: at.level + 1 });
     }
   }
@@ -150,7 +169,10 @@ function jsonRow(tree, scope, keys, value, level, title = '') {
   const key = keys[keys.length - 1];
 
   const name =
-    title || (key === undefined ? '' : `<span class="hljs-attr">${jsonMarked(String(key), tree.word)}</span>`);
+    title ||
+    (key === undefined
+      ? ''
+      : `<span class="hljs-attr">${jsonMarked(jsonNamed(tree, keys, value) || String(key), tree.word)}</span>`);
 
   const head = (more, inner) =>
     `<div class="jsnr" role="treeitem" tabindex="-1" data-jn="${id}" aria-level="${level + 1}" style="--deep:${level}"${more}>${inner}</div>`;
@@ -165,7 +187,7 @@ function jsonRow(tree, scope, keys, value, level, title = '') {
       ? count > 12
         ? `<span class="jsnq">${jsonNumber(count)}</span>`
         : ''
-      : jsonPeek(value, tree.word);
+      : jsonPeek(tree, keys, value);
 
     return `${head(
       ` aria-expanded="${open}"`,
@@ -190,7 +212,7 @@ function jsonRow(tree, scope, keys, value, level, title = '') {
 function jsonUnder(tree, scope, keys, value, level, from = 0) {
   const count = jsonCount(value);
   const path = jsonKey(scope, keys);
-  const upto = Math.min(count, tree.shown.get(path) || (count > JSON_STEP ? JSON_FIRST : count));
+  const upto = Math.min(count, tree.shown.get(path) || (count > tree.long ? tree.first : count));
 
   const rows = jsonKids(value, from, upto).map(([key, held]) => jsonRow(tree, scope, [...keys, key], held, level));
 
@@ -206,8 +228,10 @@ function jsonUnder(tree, scope, keys, value, level, from = 0) {
 }
 
 /** Every piece that has the words, the closest first: what a key that has them holds, or what a value that has them is in
- *  — the value alone where that is a long one. A key that has them is one piece, whatever is under it. */
-function jsonFind(value, word) {
+ *  — the value alone where that is a long one. A key that has them, or a list's item's name, is one piece, whatever is
+ *  under it. */
+function jsonFind(tree) {
+  const { value, word } = tree;
   const hits = [];
 
   const walk = (node, keys) => {
@@ -216,7 +240,7 @@ function jsonFind(value, word) {
     let said = false; // its own words have it shown already
 
     for (const [key, item] of keys.length < JSON_DEEP ? jsonKids(node) : []) {
-      const name = list ? '' : foldText(String(key));
+      const name = foldText(list ? jsonNamed(tree, [...keys, key], item) : String(key));
 
       if (name.includes(word)) {
         hits.push({ keys: [...keys, key], value: item, rank: name === word ? 0 : name.startsWith(word) ? 1 : 2 });
@@ -232,6 +256,18 @@ function jsonFind(value, word) {
   if (jsonBox(value)) walk(value, []);
   else if (foldText(String(value)).includes(word)) hits.push({ keys: [], value, rank: 0 });
   return hits.sort((left, right) => left.rank - right.rank);
+}
+
+/** Where a piece found is, each step by its name. */
+function jsonCrumb(tree, keys) {
+  let { value } = tree;
+
+  return keys
+    .map((key, at) => {
+      value = value[key];
+      return jsonMarked(jsonNamed(tree, keys.slice(0, at + 1), value) || String(key), tree.word);
+    })
+    .join('<i> › </i>');
 }
 
 /** The tree drawn: all of it, or the pieces found. */
@@ -253,9 +289,9 @@ function jsonDraw(tree) {
               jsonOpenFirst(tree, scope, hit.keys, hit.value, null);
             }
 
-            const crumb = hit.keys.map(key => jsonMarked(String(key), tree.word)).join('<i> › </i>');
+            const title = `<span class="jsnt">${jsonCrumb(tree, hit.keys)}</span>`;
 
-            return `<div class="jsnh" role="none">${jsonRow(tree, scope, hit.keys, hit.value, 0, `<span class="jsnt">${crumb}</span>`)}</div>`;
+            return `<div class="jsnh" role="none">${jsonRow(tree, scope, hit.keys, hit.value, 0, title)}</div>`;
           })
           .join('') +
         (tree.hits.length > shown.length
@@ -428,16 +464,21 @@ function extJson(name, box, value, given = {}) {
   extBox('json', box);
 
   const el = document.createElement('div');
+  const said = (count, otherwise) => (count >= 1 ? Math.floor(count) : otherwise);
+  const first = said(given.first, 0);
+  const hits = said(given.hits, JSON_HITS);
 
   const tree = {
     name,
     given,
+    first: first || JSON_FIRST,
+    long: first ? first * 2 : JSON_STEP, // one of more children is cut to its first
     el,
     value,
     word: '', // looked for, folded; `said` as it was typed
     said: '',
     hits: [],
-    most: JSON_HITS,
+    most: hits,
     nodes: [], // what each row is of, by its data-jn
     opened: new Map(), // path → whether it is open
     shown: new Map(), // path → how many of its children are
@@ -451,8 +492,8 @@ function extJson(name, box, value, given = {}) {
   const find = text => {
     tree.said = String(text ?? '').trim();
     tree.word = foldWord(tree.said);
-    tree.hits = tree.word ? jsonFind(tree.value, tree.word) : [];
-    tree.most = JSON_HITS;
+    tree.hits = tree.word ? jsonFind(tree) : [];
+    tree.most = hits;
     for (const key of [...tree.opened.keys()]) if (key.startsWith('found')) tree.opened.delete(key);
     jsonDraw(tree);
     return tree.hits.length;
@@ -474,7 +515,7 @@ function extJson(name, box, value, given = {}) {
 
       tree.value = next;
       if (!had) openFirst(); // nothing was there to fold
-      if (tree.word) tree.hits = jsonFind(next, tree.word);
+      if (tree.word) tree.hits = jsonFind(tree);
       jsonDraw(tree);
     },
     find,
