@@ -397,6 +397,11 @@ test(
     const parts = sizes.map(() => '');
     let at = 0;
 
+    // The answer and the region under it, drawn whole (drawLive's end). A resize before that can find the cursor waiting
+    // at the edge of a full line, which a narrower screen wraps: Ghostty takes it on to the wrapped row, as terminals do,
+    // xterm leaves it on the first, and what comes next lands a blank row apart
+    const turnDrawn = part => part.includes('Done in') && part.includes('\x1b[?25h', part.indexOf('Done in'));
+
     const pty = nodePty.spawn(
       process.execPath,
       [join(ROOT, 'scripts', 'fakes', 'fakeclaude.mjs'), '--session-id', '6f1c3f62-0d55-4f7e-9a43-1f2d3c4b5a69'],
@@ -408,7 +413,7 @@ test(
     try {
       await waitFor(() => parts[0].includes('❯'), { what: "the fake's prompt" });
       pty.write(`show me 😀 and 中文 and ${'a line long enough to wrap '.repeat(4)}\r`);
-      await waitFor(() => parts[0].includes('Done in'), { what: 'its answer' });
+      await waitFor(() => turnDrawn(parts[0]), { what: 'its answer' });
 
       for (const [cols, rows] of sizes.slice(1)) {
         at++;
@@ -417,7 +422,7 @@ test(
       }
 
       pty.write('again\r');
-      await waitFor(() => parts[at].includes('Done in'), { what: 'the second answer' });
+      await waitFor(() => turnDrawn(parts[at]), { what: 'the second answer' });
     } finally {
       pty.kill();
     }
