@@ -237,7 +237,7 @@ main.xmain > #xmain {
   white-space: nowrap;
 }
 .card .xund {
-  flex: 0 1 auto;
+  flex: 0 50 auto;
   min-width: 0;
   overflow: hidden;
   padding: 0;
@@ -247,6 +247,12 @@ main.xmain > #xmain {
   font: inherit;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+/* …what is wrong, violet, and the last to give way (never under 1: a sum of shrinks under 1 leaves the rest hanging
+   out); nearer the ink on the open row, as a step's (--stp-mix) */
+.card .xund.xwrong {
+  flex-shrink: 1;
+  color: color-mix(in srgb, var(--pr-merged) var(--stp-mix, 100%), var(--ink));
 }
 .card .xline :is(.xdot, .xmore) {
   flex: none;
@@ -263,8 +269,10 @@ main.xmain > #xmain {
   cursor: pointer;
 }
 .card .xund.xlink:hover {
-  color: var(--ink);
   text-decoration: underline;
+}
+.card .xund.xlink:not(.xwrong):hover {
+  color: var(--ink);
 }
 .card > .xline.xside,
 #sessions[data-even] .card > .xline.xwho,

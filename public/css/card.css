@@ -32,8 +32,9 @@
 .card.active .trow .title {
   font-weight: 650;
 }
-/* the open row's marks in its ink, its words, readings and project muted; what its PRs need keeps its step's colour */
-#slist .card.active :not(.ymove, .stc, .stc b) {
+/* the open row's marks in its ink, its words, readings and project muted; what its PRs need keeps its step's colour, and
+     what a plugin says is wrong its own */
+#slist .card.active :not(.ymove, .stc, .stc b, .xwrong) {
   color: inherit;
 }
 #slist

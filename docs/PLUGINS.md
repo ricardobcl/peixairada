@@ -18,7 +18,7 @@ A folder without a `plugin.json` is read as a folder of plugins, one level down:
 ```json
 {
   "name": "acme-deploys",
-  "api": 9,
+  "api": 10,
   "version": "1.0.0",
   "description": "Where each chat's branch is deployed",
   "server": "server.mjs",
@@ -29,8 +29,8 @@ A folder without a `plugin.json` is read as a folder of plugins, one level down:
 
 - `name`: a-z, 0-9 and `-`, 32 at most. It names its routes (`/api/x/<name>/`), its socket (`/x/<name>/`), its settings
   in the setup file (`x.<name>`), its tabs' keys and its places'.
-- `api`: the least plugin API it needs, the newest whose hooks it uses. This board is at 9 and loads what asks for 3 to
-  9; Settings says what a refused one asked for. An update whose tip asks for more than the board has is held back, the
+- `api`: the least plugin API it needs, the newest whose hooks it uses. This board is at 10 and loads what asks for 3 to
+  10; Settings says what a refused one asked for. An update whose tip asks for more than the board has is held back, the
   version you have left running. A newer hook it can do without is asked for by its name (`if (acme.pageIn)`), its `api`
   left as it is.
 - `server`, `page`, `css`: files inside the folder, each optional. The folder and its files must be yours and no one
@@ -153,7 +153,7 @@ in the console, and the rest is drawn.
 | `rows(chat, where)` | rows in a chat's menus: `card` (its right-click), `launcher` (⌥⌘L's actions for the open chat), `head` (the chat header's ···) — `[{t, sub, off, tone, icon, fn({at})}]` or `{hr: true}`; `tone: 'warn'` (or `warn: true`) draws it amber, never red: red is the board's, for what ends something |
 | `links` | `[{re, href(match), title(match)}]`: links in the transcript, http(s) or a scheme of its own. One over the whole of a board link wins it (`acme-api:src/app.js:12` over the path in it, a Slack address over the page); one that cuts into a board link, or meets a plugin link found before it, is no link |
 | `schemes` | `[{scheme, open(url, {chat})}]`: links it claims (below) |
-| `under(chat)` | what a card says of it: words, or `{text, tip, href, key}`, `href` a link a press opens (below, *On a card*) |
+| `under(chat)` | what a card says of it: words, or `{text, tip, href, key, wrong}`, `href` a link a press opens (below, *On a card*) |
 | `props(chat)` | a section of the open chat's properties: `{title, items: [{t, sub, tip, href, fn}]}` |
 | `bar()` | segments on the status bar's right: `[{text, tip, tone, key, keep, fn}]`, `tone` `warn` (amber) or `ok`. Never red: red is a chat asking. They give way first when the bar is narrow, but for a `warn`'s and a `keep: true`'s, which go last, after the board's own; `keep` has no colour of its own. Each is a `.xseg` with `data-plugin="<name>"`, and `data-key="<key>"` when it gives a `key` (named as a tab kind is), for your CSS to style. A press is `fn({at, rect})`: the segment's `rect`, and `at` for `handle.menu(rows, at)`, a menu above it |
 | `current(chat, handle)` | the open chat changed: it as the page has it, or `null` when none is open, before its transcript comes — so a bar segment or a place need not look on every draw; draw by `handle.redraw()`. Not called at register: read `handle.current()` then |
@@ -192,6 +192,9 @@ as tall with it as without. A few words, then: the first two plugins' are shown 
 in its tooltip); one beside a PR's move, or the chat's last word at *One line*. *Compact* with no *Same height* keeps no
 row: they show there beside a move alone. A chat that is done or snoozed says none. What does not fit goes in `props`,
 the open chat's properties.
+
+`wrong: true` (API 10) is for what is wrong with this chat's own work: it comes before the other plugins' words, in the
+board's violet. Never red, which is a chat asking, nor for what is only news of its repo.
 
 It is part of the card's markup, so nothing in it ticks; it is asked again on each draw, and `handle.redraw()` asks for
 one. `tip` is its tooltip. The words are a `.xund` with `data-plugin="<name>"`, and `data-key="<key>"` when it gives a

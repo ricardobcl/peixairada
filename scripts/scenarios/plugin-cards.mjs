@@ -1,6 +1,6 @@
 // What plugins say on the cards of the chat list (js/plugin/card.js), by four made-up plugins, one of them written for
-// an older API. What this checks: their words share one line, in line with the title, two and then how many more; beside
-// a PR's move, one, the move first; none on a chat put away, done or snoozed, a muted one as any; a press on one that
+// an older API. What this checks: their words share one line, in line with the title, two and then how many more, what is
+// wrong first and in its own colour, the open card's too; beside a PR's move, one, the move first; none on a chat put away, done or snoozed, a muted one as any; a press on one that
 // opens something opens that alone. At same height and one line a card is as tall with them as without, whatever has
 // its row — a move, the last word, what it is doing, its agents —, and in compact too, where they show beside a move
 // alone; no card keeps an empty row under them. While ⌘F narrows the list, the words that matched take their place.
@@ -18,12 +18,15 @@ const config = join(box, 'config.json');
 const prs = join(box, 'prs.json');
 const LONG = 'a longer word than any card has room for, of a build that goes on and on';
 
+const FAILED = { text: '1 test failed', wrong: true };
+const BROKEN = { text: `1 test failed on ${LONG}`, wrong: true };
+
 /** What each plugin says, by the chat's title; quiet, none says a thing. */
 const SAYS = {
   deploy: {
-    One: { text: 'on acme-dev', tip: 'where it runs', key: 'dev' },
+    One: { text: 'on acme-dev', tip: 'where it runs', key: 'dev', href: 'acmedeploy:dev' },
     Three: 'on acme-dev',
-    Moved: { text: 'on acme-dev', href: 'https://deploy.example/acme-dev' },
+    Moved: 'on acme-dev',
     Muted: 'on acme-dev',
     Done: 'on acme-dev',
     Snoozed: 'on acme-dev',
@@ -31,8 +34,8 @@ const SAYS = {
     Working: 'on acme-dev',
     Asking: 'on acme-dev',
   },
-  notes: { Three: { text: '2 notes', href: 'acmenotes:three' }, Moved: '2 notes', Long: LONG },
-  tests: { Three: '1 test skipped', Long: LONG },
+  notes: { Three: '2 notes', Moved: '2 notes', Long: LONG },
+  tests: { Three: FAILED, Moved: BROKEN, Long: LONG, Broken: BROKEN },
 };
 
 /** A plugin of one page script. */
@@ -47,7 +50,7 @@ function plugin(name, api, hooks) {
 for (const [name, says] of Object.entries(SAYS)) {
   plugin(
     name,
-    name === 'deploy' ? 3 : 9,
+    name === 'deploy' ? 3 : 10,
     `under: chat => (window.acmeQuiet ? null : ${JSON.stringify(says)}[chat.title]) || null,
      schemes: [{ scheme: 'acme${name}', open: url => { (window.acmeOpened ||= []).push(url); } }]`,
   );
@@ -94,7 +97,21 @@ export const meta = {
   },
 };
 
-const TITLES = ['None', 'One', 'Three', 'Long', 'Moved', 'Muted', 'Done', 'Snoozed', 'Agents', 'Working', 'Asking'];
+const TITLES = [
+  'None',
+  'One',
+  'Three',
+  'Long',
+  'Moved',
+  'Muted',
+  'Done',
+  'Snoozed',
+  'Agents',
+  'Working',
+  'Asking',
+  'Broken',
+];
+
 const SIZES = ['large', 'medium', 'compact', 'line'];
 
 export default async function (ctx) {
@@ -169,17 +186,18 @@ export default async function (ctx) {
       {
         None: [],
         One: ['on acme-dev'],
-        Three: ['on acme-dev', '·', '2 notes', '+1'],
+        Three: ['wrong: 1 test failed', '·', 'on acme-dev', '+1'],
         Long: [LONG, '·', LONG],
-        Moved: ['on acme-dev', '+1'],
+        Moved: [`wrong: ${BROKEN.text}`, '+2'],
         Muted: ['on acme-dev'],
         Done: [],
         Snoozed: [],
         Agents: [], // their rows have the place
         Working: ['on acme-dev'],
         Asking: ['on acme-dev'], // the card's edge says it asks
+        Broken: [`wrong: ${BROKEN.text}`],
       },
-      'two, then how many more; beside a move, one; none on a chat put away',
+      'two, what is wrong first, then how many more; beside a move, one; none on a chat put away',
     );
 
     out.line = await ctx.evaluate(`(() => {
@@ -192,15 +210,13 @@ export default async function (ctx) {
         left: line.left - ${card('One')}.getBoundingClientRect().left,
         title: title.left - ${card('One')}.getBoundingClientRect().left,
         rest: more.dataset.tip ?? more.title,
-        cut: ${card('Long')}.querySelector('.xline').scrollWidth <= ${card('Long')}.querySelector('.xline').clientWidth,
         beside: [Math.round(beside.top - move.top), beside.left >= move.right],
       };
     })()`);
 
     assert.deepEqual(out.line.named, ['deploy', 'dev', 'where it runs'], 'named for its plugin’s CSS, its own tooltip');
     assert.ok(Math.abs(out.line.left - 32) < 1, `in line with the title: ${out.line.left}`);
-    assert.equal(out.line.rest, 'tests: 1 test skipped', 'what the rest say');
-    assert.equal(out.line.cut, true, 'long words give way inside the line');
+    assert.equal(out.line.rest, 'notes: 2 notes', 'what the rest say');
     assert.deepEqual(out.line.beside, [0, true], 'on the move’s own row, after it');
 
     // as tall with their words as without, at each size of one height, and in compact
@@ -247,6 +263,12 @@ export default async function (ctx) {
       await quiet(false);
       out.heights[key] = { words, none, shown };
 
+      const spill = await ctx.evaluate(
+        `[...document.querySelectorAll('#slist .xline')].filter(el => el.checkVisibility() && el.scrollWidth > el.clientWidth).map(el => el.textContent)`,
+      );
+
+      assert.deepEqual(spill, [], `${key}: long words give way inside the line, how many more after them`);
+
       if (key !== 'large') assert.deepEqual(words, none, `${key}: a card as tall with them as without`);
     }
 
@@ -261,7 +283,7 @@ export default async function (ctx) {
     // one line: beside the last word or what it is doing, one of them, and a question alone
     assert.deepEqual(
       ['Three', 'Long', 'Moved', 'Working', 'Asking'].map(title => out.heights.line.shown[title]),
-      [['on acme-dev', '+2'], [LONG, '+1'], ['on acme-dev', '+1'], ['on acme-dev'], []],
+      [['wrong: 1 test failed', '+2'], [LONG, '+1'], [`wrong: ${BROKEN.text}`, '+2'], ['on acme-dev'], []],
     );
 
     // compact alone: beside a move, or not on the card
@@ -270,13 +292,27 @@ export default async function (ctx) {
       ['Moved'],
     );
 
-    // a press: what it opens, and that alone
+    // what is wrong in its own colour, on the open card too, where the rest goes muted
     await size('compact');
+
+    const inks = title =>
+      ctx.evaluate(
+        `[...${card(title)}.querySelectorAll('.xund.xwrong, .xund:not(.xwrong)')].map(el => getComputedStyle(el).color)`,
+      );
+
+    const rest = await inks('Three');
+
+    await ctx.openChat(of.Three.id);
+    out.inks = { rest, open: await inks('Three') };
+    assert.equal(new Set(out.inks.open).size, 2, `two inks on the open card: ${JSON.stringify(out.inks)}`);
+    assert.notDeepEqual(out.inks.open, out.inks.rest, 'and nearer its ink than at rest');
+
+    // a press: what it opens, and that alone
     const chat = await ctx.evaluate(`window.peix.state().current`);
 
-    await ctx.evaluate(`${card('Three')}.querySelector('button.xund').click()`);
+    await ctx.evaluate(`${card('One')}.querySelector('button.xund').click()`);
     out.opened = await ctx.evaluate(`window.acmeOpened`);
-    assert.deepEqual(out.opened, ['acmenotes:three'], 'its plugin’s to open');
+    assert.deepEqual(out.opened, ['acmedeploy:dev'], 'its plugin’s to open');
     assert.equal(await ctx.evaluate(`window.peix.state().current`), chat, 'and no chat opened for it');
 
     // ⌘F: the card says what matched, in the place of its own lines
