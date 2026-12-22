@@ -4,6 +4,7 @@ import { execFile } from 'node:child_process';
 import { ghBin } from '../bins.mjs';
 import { dbOpen, migrate, stmt } from '../db.mjs';
 import { notifyPr, takeActs } from './acts.mjs';
+import { deskSoon } from './desk.mjs';
 import { ciEvent, logEvents, loggedOf, noteRounds, prEvents, roundsOf } from './ledger.mjs';
 import { prMatch } from './mentions.mjs';
 import { forgetRef } from './refs.mjs';
@@ -24,7 +25,7 @@ import {
   turnsDirty,
 } from './turn.mjs';
 import { schedulePush } from '../sse.mjs';
-import { forgotten, isDone, prTurns, saveState, sessions } from '../state.mjs';
+import { forgotten, isDone, prLogs, prTurns, saveState, sessions } from '../state.mjs';
 
 // ---- …and whether they are open, merged or closed --------------------------------------------
 // The transcript never says, so the colour comes from GitHub through `gh` — the user's own
@@ -57,6 +58,7 @@ const PR_TTL_ERROR_MS = 60 * 60_000; // a PR we cannot see (private, deleted, no
 // Twenty a call (2026-10-14): in a call of forty, GitHub answered a PR's timeline asked by type from hours before —
 // the force-pushes since gone, no error said — and a call of twenty of the same PRs did not.
 const PR_BATCH = 20;
+const PR_SMALL = 5; // a batch of these that fails is GitHub's trouble, not the batch's
 
 export const prStatus = new Map(); // url -> { state, title, turn, step, review, merge, stack, people, checkedAt, … }
 const prQueue = new Set();
@@ -176,7 +178,7 @@ export function sweepPrs() {
 }
 
 export function queuePr(url, ttl = PR_TTL_MS) {
-  if (prQueue.has(url) || prAsking.has(url) || prSplit.some(half => half.includes(url)) || prFresh(url, ttl)) return;
+  if (prAsked(url) || prFresh(url, ttl)) return;
   prQueue.add(url);
 
   prTimer ??= setTimeout(() => {
@@ -184,6 +186,9 @@ export function queuePr(url, ttl = PR_TTL_MS) {
     drainPrQueue();
   }, 250);
 }
+
+/** Whether a look at this PR is asked for and not answered yet. */
+export const prAsked = url => prQueue.has(url) || prAsking.has(url) || prSplit.some(half => half.includes(url));
 
 /** Whatever a chat's header and card will show, refreshed if it has aged out. */
 export function queueSessionPrs(session) {
@@ -216,7 +221,7 @@ export function setPrInfo(
   const ticked = chats.filter(isDone);
   const { turn, moved, from, released } = moveTurn(url, found, now);
 
-  noteRounds(url, found, moved, now, state); // merged or closed, its round ends there and its history stays (2026-10-17; it went with it)
+  if (chats.length || prLogs[url]) noteRounds(url, found, moved, now, state); // merged or closed, its round ends there and its history stays (2026-10-17; it went with it)
   const known = prStatus.get(url);
 
   if (people === undefined) people = known?.people ?? null; // a PR we could not see: who we knew of stands
@@ -261,6 +266,7 @@ export function setPrInfo(
   }); // created: shownPr's
 
   keepMerged(url, prStatus.get(url));
+  deskSoon(); // the PRs place's row of it (desk.mjs)
 
   const rounds = roundsOf(url);
   const logged = loggedOf(url);
@@ -315,6 +321,61 @@ export function setPrInfo(
       chats.filter(session => !forgotten(session)),
     );
   }
+}
+
+const inChat = url => [...sessions.values()].some(session => session.prs.some(pr => pr.url === url));
+
+/** One PR's answer to a look, taken: its state, turn, step and history, for its chats and the PRs place. `threads` when
+ *  the look read who wrote in each too (look.mjs), so none of its own is due. */
+export function tookLook(url, pr, me, threads = null) {
+  const state = !pr
+    ? null
+    : pr.state === 'MERGED'
+      ? 'merged'
+      : pr.state === 'CLOSED'
+        ? 'closed'
+        : pr.isDraft
+          ? 'draft'
+          : 'open';
+
+  const turn = pr && me ? prTurn(pr, me, prTurns[url]?.said) : undefined;
+
+  if (pr && me && (prLogs[url] || inChat(url))) {
+    // what this look saw, into its ledger — every PR a chat shows (2026-10-17; one you had a turn on before), not one
+    // that only the PRs place reads
+    const evs = prEvents(pr, me, url);
+    const ci = ciEvent(prStatus.get(url), prChecks(pr), pr.headRefOid);
+
+    logEvents(url, ci ? [...evs, ci] : evs);
+  }
+
+  if (threads) prStatus.set(url, { ...prStatus.get(url), threads });
+
+  setPrInfo(
+    url,
+    state,
+    pr?.title || null,
+    turn,
+    Date.now(),
+    pr ? prPeople(pr, me) : undefined,
+    !pr,
+    pr?.createdAt,
+    prChecks(pr),
+    prRefs(pr),
+    pr?.updatedAt || null,
+    null,
+    pr && me ? prFacts(pr, me, turn) : null,
+  );
+
+  if (pr && me) threadsDue(url);
+}
+
+/** The state file written, when a look moved a turn in it. */
+export function keepTurns() {
+  if (!turnsDirty) return;
+  setTurnsDirty(false);
+  pruneTurns();
+  saveState();
 }
 
 function drainPrQueue() {
@@ -395,6 +456,12 @@ function drainPrQueue() {
         return drainPrQueue();
       }
 
+      if (!data && batch.length > PR_SMALL && /\bHTTP 50[024]\b/.test(stderr)) {
+        // GitHub gave up on it at ten seconds: too much at once, not a GitHub that is away. In halves, down to a few.
+        prSplit.unshift(batch.slice(0, batch.length >> 1), batch.slice(batch.length >> 1));
+        return drainPrQueue();
+      }
+
       if (!data) {
         // Nothing learned — offline, rate-limited, a timeout. What the cards show stands (until 2026-09-28 every PR in
         // the batch lost its state and title), the rest of the queue is dropped, and the polls back off.
@@ -420,52 +487,11 @@ function drainPrQueue() {
       batch.forEach((url, index) => {
         const pr = data?.[`p${index}`]?.pullRequest;
 
-        const state = !pr
-          ? null
-          : pr.state === 'MERGED'
-            ? 'merged'
-            : pr.state === 'CLOSED'
-              ? 'closed'
-              : pr.isDraft
-                ? 'draft'
-                : 'open';
-
         if (!pr && none.has(`p${index}`)) forgetRef(url);
-        const turn = pr && me ? prTurn(pr, me, prTurns[url]?.said) : undefined;
-
-        if (pr && me) {
-          // what this look saw, into its ledger — every PR a chat shows (2026-10-17; one you had a turn on before)
-          const evs = prEvents(pr, me, url);
-          const ci = ciEvent(prStatus.get(url), prChecks(pr), pr.headRefOid);
-
-          logEvents(url, ci ? [...evs, ci] : evs);
-        }
-
-        setPrInfo(
-          url,
-          state,
-          pr?.title || null,
-          turn,
-          Date.now(),
-          pr ? prPeople(pr, me) : undefined,
-          !pr,
-          pr?.createdAt,
-          prChecks(pr),
-          prRefs(pr),
-          pr?.updatedAt || null,
-          null,
-          pr && me ? prFacts(pr, me, turn) : null,
-        );
-
-        if (pr && me) threadsDue(url);
+        tookLook(url, pr, me);
       });
 
-      if (turnsDirty) {
-        setTurnsDirty(false);
-        pruneTurns();
-        saveState();
-      }
-
+      keepTurns();
       if (prQueue.size || prSplit.length) drainPrQueue();
     },
   );
@@ -552,6 +578,7 @@ function drainThreads() {
         const review = reviewOf(known.facts, threads);
 
         prStatus.set(url, { ...known, threads, step, review });
+        deskSoon();
 
         for (const session of sessions.values()) {
           const mine = session.prs.find(entry => entry.url === url);

@@ -289,7 +289,7 @@ export function patchStat(text) {
 
 /** A patch over CHANGES_MAX: whole files while they fit, one that does not left out (its path in `left`) and the rest
  *  still taken (2026-10-14: one big file first stopped every file after it). */
-function capPatch(patch, left = []) {
+export function capPatch(patch, left = []) {
   if (patch.length <= CHANGES_MAX) return { patch, truncated: left.length > 0, left };
   let kept = '';
 
@@ -303,7 +303,7 @@ function capPatch(patch, left = []) {
 
 /** git's patch read as it comes (2026-10-14): a file's whole while the patch so far fits in CHANGES_MAX, else only its
  *  path (`left`) — one file's diff of 33 MB went past the buffer's end and failed the whole changes tab. */
-function gitPatch(cwd, args, opts = {}) {
+export function gitPatch(cwd, args, opts = {}) {
   return new Promise((done, fail) => {
     const bin = findBin('git', "a chat's changes go unread");
 

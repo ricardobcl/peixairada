@@ -7,6 +7,7 @@
 // claude — the week's plan past the usage line; a held run is owed, and runs late once the hold lifts. One run per loop
 // and per folder at a time.
 import { alertProject, headed, hushOf, nativeNotify } from '../notify.mjs';
+import { deskSoon } from '../prs/desk.mjs';
 import { statusOf, summary } from '../sessions.mjs';
 import { setup } from '../setup.mjs';
 import { broadcast, schedulePush } from '../sse.mjs';
@@ -28,6 +29,7 @@ import {
   whenWords,
 } from './model.mjs';
 import { cleanOver, goalSaid, goalTick, stillAsks, templates } from './goals/engine.mjs';
+import { deskLoops } from './goals/desk.mjs';
 import { handTick } from './goals/handover.mjs';
 import { addRun, allRuns, hiddenRun, loadStore, markOf, patchRun, runsOf, saveStore, store } from './store.mjs';
 import { staleSweep } from './sweep.mjs';
@@ -44,6 +46,8 @@ const STRIP = 14; // the runs a loop's row shows
 export const setupLoops = () => setup.loops ?? DEFAULT_LOOPS;
 /** Every loop: the setup's, and those that end by themselves, the board's to keep. */
 export const boardLoops = () => [...setupLoops(), ...store.once];
+/** …and the PRs place's own two (goals/desk.mjs), which the clock runs and nothing lists: never the setup's to save. */
+export const everyLoop = () => [...boardLoops(), ...deskLoops()];
 /** The limits, the setup's over the defaults. */
 export const loopRules = () => ({ ...DEFAULT_RULES, ...(setup.loopRules || {}) });
 export const loopById = id => boardLoops().find(loop => loop.id === id) || null;
@@ -345,7 +349,7 @@ export function loopsTick(now = Date.now()) {
   changed = cleanOver(now) || changed;
   handTick();
 
-  for (const loop of boardLoops()) {
+  for (const loop of everyLoop()) {
     if (loop.do === 'goal') {
       goalTick(loop, now);
       continue;
@@ -473,4 +477,5 @@ let sayTimer = null;
 export function sayLoops() {
   clearTimeout(sayTimer);
   sayTimer = setTimeout(() => broadcast('loops', loopsSummary()), 150);
+  deskSoon(); // a review or a fix is its PR's next step (server/prs/desk.mjs)
 }

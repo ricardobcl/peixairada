@@ -133,7 +133,7 @@ const POSTS = {
 export function reviewNote(loop, goal, item) {
   const pr = prParts(item.url);
   const { review, threads } = payloads(item);
-  const skill = loop.skill || (skillDir('pr-review') ? 'pr-review' : null);
+  const skill = loop.skill || (!loop.desk && skillDir('pr-review') ? 'pr-review' : null); // the PRs place's is a setting, and none is none
   const asks = asksOf(loop);
 
   return roundNote(
@@ -150,7 +150,9 @@ export function reviewNote(loop, goal, item) {
       `What you would post goes in "${review}": {"commit_id": "<head sha>", "event": "COMMENT" | "REQUEST_CHANGES" | "APPROVE", "body": "...", "comments": [{"path": "...", "line": 12, "side": "RIGHT", "body": "..."}]}.${
         skill ? ` Replies and resolves on threads go in "${threads}", as the skill describes.` : ''
       } Write it only when there is something worth posting, or when the PR is ready: then the event is APPROVE. The board empties ${skill ? 'both files' : 'it'} as each round begins, so a round that answers \`post\` writes ${skill ? 'them' : 'it'} again, even to say what an earlier round's said.`,
-      `Do not call it ready while CI is red or still running, unless what is red is not the PR's own: answer \`wait\` and say so. The board wakes you when the author pushes or answers, or CI changes.`,
+      loop.desk
+        ? `The user pressed Review for this one round, and nothing wakes you for another: end it with what you have, whatever CI says. When nothing is worth saying, still answer \`post\`, with the event APPROVE and no comments. Never thank anyone, and never say who or what wrote it.`
+        : `Do not call it ready while CI is red or still running, unless what is red is not the PR's own: answer \`wait\` and say so. The board wakes you when the author pushes or answers, or CI changes.`,
       `Take your worktrees away at the end of the round.`,
     ]
       .filter(Boolean)
@@ -260,11 +262,21 @@ const run = (bin, args, options = {}) =>
     if (options.input) child.stdin?.end(options.input);
   });
 
+/** A text to post without a line that says a tool wrote it. */
+export const unsigned = text =>
+  String(text || '')
+    .split('\n')
+    .filter(line => !/^\W*(?:co-authored-by:.*(?:claude|anthropic)|generated (?:with|by) .*claude)/i.test(line.trim()))
+    .join('\n')
+    .trim();
+
 /**
  * What you approved, posted: the round's files less what you dropped, with the words as you left them, in a folder of
- * their own. Answers `{ url, event, dropped, edited }`; throws what GitHub or the checks said.
+ * their own; `event` your own verdict over the round's, `plain` by gh alone. Answers `{ url, event, dropped, edited }`;
+ * throws what GitHub or the checks said.
+ * @param {any} item @param {{ points?: any[], body?: string | null, event?: string | null, plain?: boolean }} [said]
  */
-export async function postReview(item, { points = [], body = null } = {}) {
+export async function postReview(item, { points = [], body = null, event = null, plain = false } = {}) {
   const pr = prParts(item.url);
   const files = payloads(item);
   const review = parsed(files.review) || null;
@@ -284,18 +296,19 @@ export async function postReview(item, { points = [], body = null } = {}) {
 
     if (text && text !== String(entry.body || '').trim()) {
       edited.push(`${entry.path ? `${entry.path}:${entry.line} — ` : ''}now reads: ${text}`);
-      return { ...entry, body: text };
+      return { ...entry, body: unsigned(text) };
     }
 
-    return entry;
+    return entry.body ? { ...entry, body: unsigned(entry.body) } : entry;
   };
 
   const comments = (review?.comments || []).map((comment, index) => keep(comment, `c${index}`)).filter(Boolean);
   const threads = actions.map((action, index) => keep(action, `t${index}`)).filter(Boolean);
-  const words = typeof body === 'string' ? body.trim() : String(review?.body || '');
+  const words = unsigned(typeof body === 'string' ? body : review?.body);
 
   const send = review && {
     ...review,
+    ...(event && { event }),
     body: words,
     ...((review.comments || comments.length) && { comments }),
   };
@@ -312,7 +325,7 @@ export async function postReview(item, { points = [], body = null } = {}) {
   if (threads.length) writeFor(join(out, 'payloads', `${name}.threads.json`), JSON.stringify(threads, null, 2));
 
   const script = join(CLAUDE_DIR, 'skills', 'pr-review', 'scripts', 'post_review.py');
-  const python = existsSync(script) && findBin('python3', 'the review skill’s script cannot run');
+  const python = !plain && existsSync(script) && findBin('python3', 'the review skill’s script cannot run');
   let url = null;
 
   if (python) {

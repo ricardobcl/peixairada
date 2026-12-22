@@ -175,6 +175,8 @@ export const BOARD_ENV = new Set([
   'MONITOR_MS',
   'PR_TTL_MS',
   'PR_WATCH_MS',
+  'PR_MERGE_ASK_MS',
+  'DESK_MS',
   'REGISTRY_POLL_MS',
   'TASK_GRACE_MS',
   'TASK_ASK_MAX_MS',

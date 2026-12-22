@@ -14,7 +14,7 @@ import { roundNote } from './review.mjs';
 
 const SETTLE_MS = Number(process.env.LOOP_SETTLE_MS || 2 * 60_000);
 
-const FIX_SCHEMA = {
+export const FIX_SCHEMA = {
   type: 'object',
   properties: {
     state: {
@@ -50,7 +50,7 @@ const troubleOf = pr =>
     : null;
 
 /** The PR's worktree, at what GitHub has: its branch's own tree, with nothing of yours in the way. */
-async function treeOf(item) {
+export async function treeOf(item) {
   const main = checkoutHere(prParts(item.url));
 
   if (!main) throw new Error('this repo has no checkout on the board: open a chat in it once');

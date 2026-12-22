@@ -9,13 +9,14 @@ export const checkouts = () => new Map(rootFolders().map(folder => [folder.cwd.s
 
 /** The checkout of `{ owner, name }` here, or null. A worktree's own folder is its repo's, never the tree's. */
 export function checkoutHere({ owner, name }) {
-  const named = rootFolders().filter(folder => folder.cwd.endsWith(`/${name}`)); // no chat in it yet
+  const alike = (left, right) => left?.toLowerCase() === right?.toLowerCase(); // GitHub's names ignore case
+  const named = rootFolders().filter(folder => alike(folder.cwd.split('/').at(-1), name)); // no chat in it yet
 
   for (const cwd of [...boardCwds(), ...named.map(folder => folder.cwd)]) {
     if (cwd.includes('/.claude/worktrees/')) continue;
     const repo = ghRepoOf(cwd);
 
-    if (repo?.owner === owner && repo.name === name) return checkoutOf(cwd) || cwd;
+    if (alike(repo?.owner, owner) && alike(repo.name, name)) return checkoutOf(cwd) || cwd;
   }
 
   return null;

@@ -12,6 +12,7 @@ import { lunchSummary } from '../lunch.mjs';
 import { loopsSummary } from '../loops/engine.mjs';
 import { nativeNotify } from '../notify.mjs';
 import { boardPage, pluginState } from '../plugins.mjs';
+import { deskState } from '../prs/desk.mjs';
 import { repoUrls } from '../repos.mjs';
 import { pageStamp } from './page.mjs';
 import { projectList, sortedSummaries } from '../sessions.mjs';
@@ -73,6 +74,7 @@ export async function eventRoutes(req, res, url, path) {
       chat: chatSummary(),
       lunch: lunchSummary(),
       loops: loopsSummary(),
+      desk: deskState(),
       about: aboutInfo(),
       awake: awakeState(),
       clones: [...clones.values()].map(cloneState),

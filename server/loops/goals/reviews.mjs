@@ -6,6 +6,7 @@ import { SCRATCH_DIR } from '../../env.mjs';
 import { queuePr } from '../../prs/status.mjs';
 import { checkoutHere } from './folder.mjs';
 import { boardLoops } from '../engine.mjs';
+import { deskHas } from './desk.mjs';
 import { patchRun } from '../store.mjs';
 import { addDrops, addItem, clearWork, goalOf, itemByKey, patchItem, queueRound, workDir } from './items.mjs';
 import { asksOf, prParts, reviews } from './kinds.mjs';
@@ -14,7 +15,7 @@ import { firstTell, freshFiles, newsTell, postReview, reviewAsk, reviewNote, REV
 import { slackLook } from './slack.mjs';
 
 /** The loop that reviews a PR already, but for `butId`: one chat a PR, whichever loop found it first. One that is off
- *  holds it only while it asks. */
+ *  holds it only while it asks; the PRs place's own, while a round of it is at work or asks (desk.mjs). */
 export const reviewerOf = (url, butId = '') =>
   boardLoops().find(
     loop =>
@@ -23,10 +24,10 @@ export const reviewerOf = (url, butId = '') =>
       goalOf(loop.id).items.some(
         item => item.url === url && !item.left && item.state !== 'done' && (loop.on !== false || item.state === 'ask'),
       ),
-  );
+  ) || deskHas(url);
 
 /** What became of the last question, for the round after it. */
-const sinceTell = item => (item.data?.since ? `${item.data.since}\n\n` : '');
+export const sinceTell = item => (item.data?.since ? `${item.data.since}\n\n` : '');
 
 const tellOf = (item, why) => (why ? `${sinceTell(item)}${newsTell(item, why)}` : firstTell(item));
 
@@ -69,23 +70,7 @@ async function post(loop, item, said, { alone = false, found = '' } = {}) {
     );
   }
 
-  const about = [
-    posted.url
-      ? alone
-        ? `Your last review was posted as you wrote it: ${posted.url}.`
-        : `The user posted your last review: ${posted.url}.`
-      : posted.event
-        ? alone
-          ? 'Your thread actions were done as you wrote them.'
-          : 'The user had your thread actions done.'
-        : alone
-          ? 'Your last review said nothing, so nothing was posted.'
-          : 'The user dropped all of your last review: nothing was posted.',
-    posted.dropped.length ? `They dropped: ${posted.dropped.join(' | ')}.` : '',
-    posted.edited.length ? `They changed: ${posted.edited.join(' | ')}.` : '',
-  ];
-
-  item.data = { ...item.data, ci: false, since: about.filter(Boolean).join(' ') };
+  item.data = { ...item.data, ci: false, since: postedTell(posted, alone) };
   queuePr(item.url, 0); // a word is on it now: whose move it is, asked at once
 
   if (posted.event === 'APPROVE') {
@@ -113,6 +98,27 @@ async function post(loop, item, said, { alone = false, found = '' } = {}) {
   return posted;
 }
 
+/** What became of a review, for the round after it. */
+export function postedTell(posted, alone = false) {
+  return [
+    posted.url
+      ? alone
+        ? `Your last review was posted as you wrote it: ${posted.url}.`
+        : `The user posted your last review: ${posted.url}.`
+      : posted.event
+        ? alone
+          ? 'Your thread actions were done as you wrote them.'
+          : 'The user had your thread actions done.'
+        : alone
+          ? 'Your last review said nothing, so nothing was posted.'
+          : 'The user dropped all of your last review: nothing was posted.',
+    posted.dropped.length ? `They dropped: ${posted.dropped.join(' | ')}.` : '',
+    posted.edited.length ? `They changed: ${posted.edited.join(' | ')}.` : '',
+  ]
+    .filter(Boolean)
+    .join(' ');
+}
+
 /** An item's chat started over a PR taken up: its first round next in line. */
 export function takePr(loop, url, fields = {}, said = 'Next in line.') {
   const item = addItem(loop.id, { ...prItem(url), ...fields });
@@ -122,7 +128,7 @@ export function takePr(loop, url, fields = {}, said = 'Next in line.') {
 }
 
 /** @type {Pick<import('./engine.mjs').Kind, 'round' | 'land' | 'answer'> & { again: (item: any) => string }} */
-const rounds = {
+export const rounds = {
   again: item => firstTell(item),
 
   async round(loop, goal, item) {

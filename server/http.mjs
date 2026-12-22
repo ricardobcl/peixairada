@@ -14,6 +14,7 @@ import { machineRoutes, usageRoute } from './routes/machine.mjs';
 import { pageRoute, vendorRoute } from './routes/page.mjs';
 import { socketUpgrade } from './plugin-socket.mjs';
 import { pluginRoutes } from './routes/plugins.mjs';
+import { prRoutes } from './routes/prs.mjs';
 import { setupRoutes } from './routes/setup.mjs';
 import { loopRoutes } from './routes/loops.mjs';
 import { skillRoutes } from './routes/skills.mjs';
@@ -61,6 +62,7 @@ const ROUTES = [
   editorRoutes,
   skillRoutes,
   loopRoutes,
+  prRoutes,
   eventRoutes,
   pluginRoutes, // last (2026-11-27): a plugin's path is its own, /api/x/<name>/…, never one the board answers
 ];

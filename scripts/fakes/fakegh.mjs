@@ -18,6 +18,7 @@
 // FAKEGH_FAIL (2026-10-14): the call failing as a whole — offline, rate-limited — its value on stderr, nothing on stdout,
 // exit 1; an absolute path fails it only while that file is there (its text the error), so a test turns it on and off
 // under a running server.
+// FAKEGH_MANY (2026-12-22): a look at more PRs than this fails as one GitHub gave up on at ten seconds, a 502.
 // FAKEGH_NO_FIELDS (2026-12-14): the fields this GitHub has not got, by name and comma — a look that asks for one is
 // refused whole, as GitHub refuses a query it cannot validate: `errors` with `locations`, no `data`, exit 1.
 //   `repo clone <owner/name> <dir> [-- --progress]` (2026-10-09): no network — the folder made at once, as git makes it,
@@ -31,9 +32,12 @@
 // a file of { "<branch>": { status, conclusion, url, createdAt } }; and one call that changes something, a review posted
 // (`api --method POST repos/…/reviews --input -`): its body a line in FAKEGH_POSTED — refused while the file FAKEGH_POST_FAIL
 // names is there (2026-12-16), its text GitHub's error.
+//   The PRs place's calls (2026-12-22) — a GraphQL document on stdin, a log, a comparison, and all it changes — are
+// fakegh-desk.mjs'.
 // Anything else asked of it fails, loudly.
-import { appendFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { isAbsolute, join } from 'node:path';
+import { answerDesk, failing, restDesk, spread } from './fakegh-desk.mjs';
 
 /** A GraphQL document's tokens: names, punctuation, the spread, strings and numbers (arguments, skipped). */
 function tokens(src) {
@@ -206,26 +210,36 @@ if (cmd === 'repo' && sub === 'clone') {
   const run = readJson(process.env.FAKEGH_RUNS)[valueOf('--branch')];
 
   process.stdout.write(JSON.stringify(run ? [run] : []));
-} else if (
-  cmd === 'api' &&
-  sub === '--method' &&
-  flag === 'POST' &&
-  /^repos\/[^/]+\/[^/]+\/pulls\/\d+\/reviews$/.test(arg)
-) {
-  const body = readFileSync(0, 'utf8');
-  const [, owner, name, , number] = arg.split('/');
-  const refused = process.env.FAKEGH_POST_FAIL;
+} else if (cmd === 'api' && sub === 'graphql' && flag === '--input') {
+  const why = failing();
+  const slow = Number(process.env.FAKEGH_SLOW || 0);
 
-  if (refused && existsSync(refused)) {
-    console.error(readFileSync(refused, 'utf8').trim() || 'HTTP 422: Unprocessable Entity');
+  if (slow) await new Promise(done => setTimeout(done, slow));
+
+  if (why) {
+    console.error(`gh: ${why}`);
     process.exit(1);
   }
 
-  appendFileSync(process.env.FAKEGH_POSTED, `${JSON.stringify({ path: arg, body: JSON.parse(body) })}\n`);
-
-  process.stdout.write(
-    JSON.stringify({ html_url: `https://github.com/${owner}/${name}/pull/${number}#pullrequestreview-1` }),
+  const data = answerDesk(
+    JSON.parse(readFileSync(0, 'utf8')),
+    text => selection(tokens(text), tokens(text).indexOf('{')).sel,
+    shape,
   );
+
+  process.stdout.write(JSON.stringify({ data }));
+} else if (cmd === 'api' && (sub === '--method' || /^repos\//.test(sub || ''))) {
+  const [method, path] = sub === '--method' ? [flag, arg] : ['GET', sub];
+  const body = process.argv.includes('--input') ? JSON.parse(readFileSync(0, 'utf8')) : null;
+
+  try {
+    const answer = restDesk(method, path, body);
+
+    process.stdout.write(typeof answer === 'string' ? answer : JSON.stringify(answer));
+  } catch (error) {
+    console.error(`gh: ${error.message}`);
+    process.exit(1);
+  }
 } else if (cmd === 'auth' && sub === 'token') {
   // the chat's token (2026-10-17): FAKEGH_TOKEN, else one the fake GitHub takes for FAKEGH_VIEWER
   process.stdout.write(`${process.env.FAKEGH_TOKEN || `fake-token-${process.env.FAKEGH_VIEWER || 'me'}`}\n`);
@@ -293,6 +307,11 @@ if (cmd === 'repo' && sub === 'clone') {
     process.exit(1);
   }
 
+  if ((arg.match(/ pullRequest\(number: /g) || []).length > Number(process.env.FAKEGH_MANY || Infinity)) {
+    console.error('gh: HTTP 502');
+    process.exit(1);
+  }
+
   const data = { viewer: { login: process.env.FAKEGH_VIEWER || 'me' } };
   const errors = [];
   const unasked = [];
@@ -304,7 +323,7 @@ if (cmd === 'repo' && sub === 'clone') {
     const pr = prs[key];
 
     if (pr) {
-      const { diff, threads, ...all } = pr;
+      const { diff, threads, ...all } = spread(pr);
       const sel = query[match[1]].sub.pullRequest.sub;
 
       if (threads) {

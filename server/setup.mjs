@@ -217,18 +217,22 @@ export function cleanSetup(config, strict = false, toMake = new Set()) {
 
   if ('prs' in config) {
     // PRs (2026-12-14): whether a reader is asked where the rules cannot place a PR on a chat (prs/opinion.mjs), and
-    // which model reads — {opinion, model} — or null, never asked
+    // which model reads — {opinion, model} — or null, never asked; `review` the skill a review pressed for in the PRs place
+    // goes by (2026-12-22), none for the board's own few words
     const prs = config.prs;
 
     if (prs === null) out.prs = null;
     else if (!prs || typeof prs !== 'object' || Array.isArray(prs)) {
-      if (strict) return fail('prs: expected {opinion, model}');
+      if (strict) return fail('prs: expected {opinion, model, review}');
     } else {
       const model = typeof prs.model === 'string' ? prs.model.trim() : '';
+      const review = typeof prs.review === 'string' ? prs.review.trim().replace(/^\//, '') : '';
 
       if (model && !/^[\w.[\]-]{1,60}$/.test(model)) {
         if (strict) return fail(`prs.model: "${model}" is not a model — haiku, sonnet`);
-      } else out.prs = { opinion: prs.opinion === true, ...(model && { model }) };
+      } else if (review && !/^\w[\w:.-]{0,79}$/.test(review)) {
+        if (strict) return fail(`prs.review: "${review}" is not a skill’s name`);
+      } else out.prs = { opinion: prs.opinion === true, ...(model && { model }), ...(review && { review }) };
     }
   }
 

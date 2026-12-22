@@ -15,6 +15,7 @@ import { LUNCH_DIR, LUNCH_TICK_MS, lunchTick } from './lunch.mjs';
 import { LOOPS_TICK_MS, loopsTick } from './loops/engine.mjs';
 import { loadStore } from './loops/store.mjs';
 import { adoptRounds } from './loops/goals/engine.mjs';
+import { DESK_TICK_MS, deskSoon, deskTick, initDesk } from './prs/desk.mjs';
 import { initPrStore, sweepPrs } from './prs/status.mjs';
 import { settleTies } from './prs/ties.mjs';
 import { loadRegistry, scanProjects } from './registry.mjs';
@@ -95,6 +96,7 @@ export async function main() {
     initUsageStore();
     initTokenStore();
     initPrStore(); // the merged PRs' answers, before the transcripts name them (2026-12-07)
+    initDesk(); // the PRs place's list as it was, and what was known of each in it
     // what each switch off would delete, deleted (2026-12-03): left by a board stopped before its delete, or a state file
     // set by hand; off the disk too
     if (!tracked('usage')) forgetUsage();
@@ -182,6 +184,7 @@ export async function main() {
   // Statuses alone could wait for a chat to be opened; titles cannot — they head every card, so the whole
   // board needs them up front. Batched 40 to a GraphQL call, in the background, the recent chats' first.
   sweepPrs();
+  deskSoon();
   sweepTickets();
   chat.live = true;
   chat.invitesAt = Date.now();
@@ -202,6 +205,7 @@ export async function main() {
   setInterval(reloadConfig, CONFIG_POLL_MS);
   setInterval(lunchTick, LUNCH_TICK_MS);
   setInterval(loopsTick, LOOPS_TICK_MS);
+  setInterval(deskTick, DESK_TICK_MS); // the PRs place's reader: GitHub asked only as its own clock says, while a page is there
   setTimeout(loopsTick, Math.min(5000, LOOPS_TICK_MS)); // the loops' clock (2026-12-14): a run due, and one the Mac slept through
   setTimeout(lunchTick, Math.min(5000, LUNCH_TICK_MS)); // lunch's clock (2026-10-18): the morning's looks, the reminder   // a stat against the board's own record of it: a save-by-rename, a file not there yet, one made and gone between two looks
 

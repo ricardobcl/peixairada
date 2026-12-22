@@ -11,10 +11,11 @@ import { randomUUID } from 'node:crypto';
 import { SCRATCH_DIR } from '../../env.mjs';
 import { mkdirSync } from 'node:fs';
 import { saveState, sessions, titles } from '../../state.mjs';
-import { alertLoop, boardLoops, holdOf, newRunId, sayLoops } from '../engine.mjs';
+import { alertLoop, everyLoop, holdOf, newRunId, sayLoops } from '../engine.mjs';
 import { nextDue, whenWords } from '../model.mjs';
 import { addRun, allRuns, forgetLoop, markOf, patchRun, runsOf, saveStore, store } from '../store.mjs';
 import { chase } from './chase.mjs';
+import { deskAlert, deskFix, deskReview } from './desk.mjs';
 import { envs } from './envs.mjs';
 import { errors } from './errors.mjs';
 import { addDrops, addNotes, clearWork, goalOf, itemOf, patchItem, pruneItems, queueRound } from './items.mjs';
@@ -43,12 +44,23 @@ const ENDED_MS = 3 * 86_400_000; // a loop that ended by itself stays this long
  * @property {(loop: Loop, goal: Goal, item: Item, said: Answer) => Promise<void>} answer
  */
 /** @typedef {{ choice: string, words: string, points: { id: string, text?: string, drop?: boolean }[],
- *    body: string | null }} Answer */
+ *    body: string | null, event?: string | null }} Answer */
 
 /** A loop's kind. Asked each time, never kept at load: the kinds and this module know each other.
  *  @returns {Kind & { again?: (item: any) => string }} */
 const kindOf = loop =>
-  ({ pr: onePr, repo: repoPrsKind, slack: slackPrs, env: envs, errors, chase, mine, threads })[loop.goal];
+  ({
+    pr: onePr,
+    repo: repoPrsKind,
+    slack: slackPrs,
+    env: envs,
+    errors,
+    chase,
+    mine,
+    threads,
+    deskreview: deskReview,
+    deskfix: deskFix,
+  })[loop.goal];
 
 const working = new Map(); // item id → its run
 const looking = new Map(); // loop id → since when
@@ -246,7 +258,7 @@ function startRound(loop, goal, item) {
 
 /** A round's end: its answer taken by its kind; none, and you are asked whether to try again. */
 async function landRound(loopId, itemId, run, ended) {
-  const loop = boardLoops().find(one => one.id === loopId);
+  const loop = everyLoop().find(one => one.id === loopId);
   const goal = goalOf(loopId);
   const item = itemOf(loopId, itemId);
   const { answer } = ended;
@@ -311,7 +323,7 @@ export function adoptRounds() {
     if (item) working.set(item.id, run);
 
     adoptRound(run).then(ended => {
-      const loop = boardLoops().find(one => one.id === run.loop);
+      const loop = everyLoop().find(one => one.id === run.loop);
 
       if (!ended.cut || !loop || !item) return landRound(run.loop, run.item, run, ended);
 
@@ -342,6 +354,7 @@ export function adoptRounds() {
 
 /** One notification for a loop that begins to ask; more questions of it meanwhile are the same row. */
 function alertAsk(loop, goal, item) {
+  if (loop.desk) return alertLoop(deskAlert(loop, item)); // each one you pressed for
   if (goal.items.some(other => other !== item && other.state === 'ask')) return;
 
   alertLoop({
@@ -441,6 +454,7 @@ export async function answerItem(loop, item, body) {
       words,
       points,
       body: typeof body.body === 'string' ? body.body.slice(0, 20_000) : null,
+      event: /^(?:APPROVE|COMMENT|REQUEST_CHANGES)$/.test(body.event) ? body.event : null, // your own verdict, over the round's
     });
   } finally {
     acting.delete(item.id);

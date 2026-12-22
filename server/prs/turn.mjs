@@ -1,5 +1,6 @@
 // Whose move a PR is (prTurn, 2026-09-28), the people with a hand in it, and a round let go.
 import { isoS, LOG_KEEP_MS, logBoard, loggedOf, openRound, roundsOf } from './ledger.mjs';
+import { deskSoon } from './desk.mjs';
 import { prStatus } from './status.mjs';
 import { prStep } from './step.mjs';
 import { schedulePush } from '../sse.mjs';
@@ -388,6 +389,7 @@ export function waiveTurn(url) {
   const step = known.facts ? prStep(known.facts, { waived: true, threads: known.threads }) : (known.step ?? null); // no reply, no review: what else GitHub says of it stands
 
   prStatus.set(url, { ...known, turn, step });
+  deskSoon();
   const open = openRound(url);
 
   if (open) open.let = isoS(Date.now());
@@ -422,6 +424,7 @@ export function unwaiveTurn(url) {
   const step = known.facts ? prStep(known.facts, { threads: known.threads }) : (known.step ?? null);
 
   prStatus.set(url, { ...known, turn, step });
+  deskSoon();
   const open = openRound(url);
 
   if (open) delete open.let;

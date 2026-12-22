@@ -1,0 +1,355 @@
+// Claude's side of the PRs place (2026-12-22, server/loops/goals/desk.mjs), against the fakes: a review only when you press,
+// kept as its PR's next step and on no list of loops; edited, its verdict yours, posted on the commit it was read on; the
+// next one in the same chat, told what moved; a fix of your own PR made in its worktree, pushed and its answers sent on one
+// press; nothing of either begun by itself, nor posted. And what changed on a PR since a commit you read, off git.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { startTestServer, tmpDir, waitFor } from '../lib/testserver.mjs';
+import { deskRepo, git, prDesk, prUrl } from '../scripts/pr-desk.mjs';
+
+const FAKE = join(import.meta.dirname, '..', 'scripts', 'fakes', 'fakeloop.mjs');
+const val = (args, flag) => args[args.indexOf(flag) + 1];
+
+/** The made-up GitHub, a claude that answers by `plan`, and what a test says to each. */
+async function board(plan, env = {}, config = {}) {
+  const desk = prDesk();
+  const file = join(desk.root, 'plan.json');
+  const log = join(desk.root, 'loop.log');
+  const dir = tmpDir('peix-prc-');
+
+  writeFileSync(file, JSON.stringify(plan));
+  if (Object.keys(config).length) writeFileSync(join(dir, 'config.json'), JSON.stringify(config));
+
+  const srv = await startTestServer({
+    dir,
+    env: {
+      ...desk.env,
+      LOOP_BIN: FAKE,
+      FAKELOOP_PLAN: file,
+      FAKELOOP_LOG: log,
+      LOOPS_TICK_MS: '150',
+      LOOP_PR_MS: '200',
+      ...env,
+    },
+  });
+
+  const ask = async (what, key) => (await srv.api(`api/prs/${what}?url=${encodeURIComponent(prUrl(key))}`)).body;
+
+  await srv.api('api/prs/desk?read=open');
+
+  await waitFor(
+    async () =>
+      (await srv.api('api/prs/desk')).body.rows.every(row => row.looked || row.group === 'draft') &&
+      (await srv.api('api/prs/desk')).body.rows.length,
+    {
+      what: 'the list',
+    },
+  );
+
+  return {
+    ...desk,
+    srv,
+    plan: next => writeFileSync(file, JSON.stringify(next)),
+    act: (what, key, more = {}) => srv.post(`api/prs/${what}`, { url: prUrl(key), head: desk.head(key), ...more }),
+    row: async key => (await srv.api('api/prs/desk')).body.rows.find(row => row.url === prUrl(key)),
+    claude: async key => (await ask('claude', key)).claude,
+    look: key => ask('look', key),
+
+    inState: (key, state) =>
+      waitFor(
+        async () => {
+          const { claude } = await ask('claude', key);
+
+          return claude?.state === state && claude;
+        },
+        { what: `${key}: ${state}`, timeout: 15_000 },
+      ),
+
+    rounds: () =>
+      existsSync(log)
+        ? readFileSync(log, 'utf8')
+            .trim()
+            .split('\n')
+            .map(line => JSON.parse(line))
+        : [],
+  };
+}
+
+const KEY = 'acme/widgets#72';
+
+const review = (commit, more = {}) => ({
+  commit_id: commit,
+  event: 'REQUEST_CHANGES',
+  body: 'Two things.',
+  comments: [
+    { path: 'src/pages.js', line: 23, side: 'RIGHT', body: 'A size of 0 gives no page at all.' },
+    { path: 'test/retry.test.js', line: 9, side: 'RIGHT', body: 'Rename this.' },
+  ],
+  ...more,
+});
+
+test('a review pressed for: the PR’s next step, edited and posted as yours, then the next of what changed', async () => {
+  const bd = await board([]);
+
+  try {
+    const head = bd.head(KEY);
+
+    bd.plan([
+      {
+        match: '^Review https',
+        ms: 500,
+        review: review(head),
+        answer: { state: 'post', said: 'Two things to fix.', dropped: ['The name is fine'] },
+      },
+      {
+        match: 'What is new: the author pushed',
+        review: review(bd.oid('72b'), { event: 'APPROVE', body: '', comments: [] }),
+        answer: { state: 'post', said: 'Both are fixed.' },
+      },
+    ]);
+
+    assert.equal(bd.rounds().length, 0, 'nothing runs before a press');
+    assert.equal((await bd.act('review', KEY)).status, 200);
+    assert.equal((await bd.act('review', KEY)).status, 502, 'one at a time');
+    await bd.inState(KEY, 'work');
+    const { loops } = (await bd.srv.api('api/loops')).body;
+
+    assert.equal(
+      loops.some(loop => loop.id.startsWith('prs-')),
+      false,
+      'on no list of loops',
+    );
+
+    const ready = await bd.inState(KEY, 'ready');
+
+    assert.equal(ready.ask.event, 'REQUEST_CHANGES');
+
+    assert.deepEqual(
+      ready.ask.points.map(point => point.where),
+      ['src/pages.js:23', 'test/retry.test.js:9'],
+    );
+
+    assert.match(ready.ask.points[0].code, /\+ {4}if \(size < 1\) break;$/, 'the lines it is on');
+    assert.deepEqual(ready.ask.dropped, ['The name is fine']);
+    const row = await bd.row(KEY);
+
+    assert.deepEqual([row.tab, row.group, row.why], ['yours', 'review', 'Claude’s review is ready']);
+    const [first] = bd.rounds();
+
+    assert.doesNotMatch(val(first, '--append-system-prompt'), /pr-review/, 'no skill of anyone’s unless you name one');
+    assert.match(val(first, '--append-system-prompt'), /Never thank anyone/);
+    assert.deepEqual(bd.posted(), [], 'and nothing is posted');
+
+    // one dropped, one reworded, as comments
+    const sent = await bd.act('post', KEY, {
+      event: 'COMMENT',
+      body: 'One thing.',
+      points: [
+        {
+          id: 'c0',
+          text: 'A size of 0 gives no page: is that meant?\n\n🤖 Generated with [Claude Code](https://claude.com)',
+        },
+        { id: 'c1', drop: true },
+      ],
+    });
+
+    assert.equal(sent.status, 200, JSON.stringify(sent.body));
+
+    assert.deepEqual(
+      bd.posted().map(call => call.body),
+      [
+        {
+          commit_id: head,
+          event: 'COMMENT',
+          body: 'One thing.',
+          comments: [
+            { path: 'src/pages.js', line: 23, side: 'RIGHT', body: 'A size of 0 gives no page: is that meant?' },
+          ],
+        },
+      ],
+    );
+
+    assert.equal(await bd.claude(KEY), null, 'nothing of it left to do');
+
+    // a real round takes minutes; this one may end before the board has seen its chat's file, and would begin a new one
+    await waitFor(async () => (await bd.srv.api(`api/sessions/${ready.session}/messages`)).status === 200, {
+      what: 'its chat',
+    });
+
+    // the author pushes: back to you, and no claude begins
+    bd.write(prs =>
+      Object.assign(prs[KEY], {
+        headRefOid: bd.oid('72b'),
+        updatedAt: bd.iso(0),
+        pushes: { nodes: [{ __typename: 'HeadRefForcePushedEvent', createdAt: bd.iso(-1), actor: { login: 'joel' } }] },
+      }),
+    );
+
+    await bd.look(KEY);
+    const back = await bd.row(KEY);
+
+    assert.deepEqual([back.tab, back.group, back.why], ['yours', 'review', 'changed since your review']);
+    assert.equal(bd.rounds().length, 1);
+    await bd.act('review', KEY);
+    const again = await bd.inState(KEY, 'ready');
+
+    assert.equal(again.ask.event, 'APPROVE');
+    assert.equal(val(bd.rounds()[1], '--resume'), val(first, '--session-id'), 'the same chat');
+
+    // it moves while you read what Claude wrote: refused
+    const seen = bd.head(KEY);
+
+    bd.write(prs => Object.assign(prs[KEY], { headRefOid: bd.oid('72c') }));
+    const moved = await bd.act('post', KEY, { head: seen, event: 'APPROVE', points: [] });
+
+    assert.deepEqual([moved.status, moved.body.moved], [409, true]);
+    const stale = await bd.act('post', KEY, { event: 'APPROVE', points: [] });
+
+    assert.match(stale.body.error, /changed after Claude read it/);
+    assert.equal(bd.posted().length, 1);
+  } finally {
+    await bd.srv.stop();
+  }
+});
+
+test('the review’s skill is the setting’s; a round that fails, one with nothing to say, one stopped', async () => {
+  const bd = await board([{ match: '^Review https', fail: true }], {}, { prs: { review: 'tidy' } });
+
+  try {
+    await bd.act('review', KEY);
+    const failed = await bd.inState(KEY, 'failed');
+
+    assert.match(failed.ask.q, /fake failure/);
+    assert.match(val(bd.rounds()[0], '--append-system-prompt'), /Use the `tidy` skill/);
+    bd.plan([{ match: '', answer: { state: 'wait', said: 'Nothing worth saying.' } }]);
+    await bd.act('say', KEY, { choice: 'again' });
+    const nothing = await bd.inState(KEY, 'ready');
+
+    assert.deepEqual([nothing.ask.event, nothing.ask.points], ['', []]);
+    assert.equal((await bd.act('approve', KEY)).status, 200);
+    assert.equal(await bd.claude(KEY), null, 'approved by you: what it had is over');
+    bd.plan([{ match: '', ms: 8000, answer: { state: 'wait', said: 'Late.' } }]);
+    await bd.act('review', 'acme/bravo#18');
+    await bd.inState('acme/bravo#18', 'work');
+    await waitFor(async () => (await bd.act('stop', 'acme/bravo#18')).status === 200, { what: 'stopped' });
+    assert.match((await bd.inState('acme/bravo#18', 'failed')).ask.q, /stopped by you/);
+  } finally {
+    await bd.srv.stop();
+  }
+});
+
+test('a fix pressed for: made in the PR’s worktree, told each comment that waits, pushed and answered on one press', async () => {
+  const { root, cwd, commit, tip } = deskRepo();
+
+  git(cwd, 'checkout', '-q', '-b', 'retry-export');
+  commit({ 'retry.txt': 'limit 6\n' }, 'Retry');
+  git(cwd, 'push', '-q', 'origin', 'retry-export');
+  git(cwd, 'checkout', '-q', 'main');
+  const before = tip('retry-export');
+  const MINE = 'acme/widgets#61';
+
+  const bd = await board(
+    [
+      {
+        match: 'number 7001, mara on src/retry.js:11',
+        sh: 'echo limit 5 > retry.txt && git add . && git commit -qm "Try five times, not six"; git push origin HEAD',
+        answer: {
+          state: 'fixed',
+          said: 'It tries five times now.',
+          answers: [
+            { to: 7001, body: 'Right: it is `<` now.' },
+            { to: 7002, body: 'The message alone, from now on.' },
+            { to: 99, body: 'Nobody asked.' },
+          ],
+        },
+      },
+    ],
+    { ORG_DIR: root },
+  );
+
+  try {
+    bd.write(prs => (prs[MINE].headRefOid = before));
+    assert.equal((await bd.act('fix', MINE)).status, 200);
+    const ready = await bd.inState(MINE, 'ready');
+
+    assert.deepEqual([ready.kind, ready.ask.kind], ['fix', 'push']);
+
+    assert.deepEqual(
+      ready.ask.points.map(point => point.text),
+      ['Try five times, not six'],
+    );
+
+    assert.deepEqual(
+      ready.ask.answers.map(one => [one.to, one.by]),
+      [
+        [7001, 'mara'],
+        [7002, 'mara'],
+      ],
+      'each under a comment it was given',
+    );
+
+    assert.equal(tip('retry-export'), before, 'the round’s own push went nowhere');
+    assert.deepEqual((await bd.row(MINE)).why, 'Claude’s fix is ready');
+
+    assert.match(
+      (await bd.srv.api(`api/prs/fixed?url=${encodeURIComponent(prUrl(MINE))}`)).body.patch,
+      /-limit 6\n\+limit 5/,
+    );
+
+    const answers = [
+      { id: 'a0', text: 'Right, five now.' },
+      { id: 'a1', drop: true },
+    ];
+
+    const pushed = await bd.act('push', MINE, { answers });
+
+    assert.deepEqual([pushed.status, pushed.body], [200, { ok: true, pushed: true, sent: 1 }]);
+    assert.notEqual(tip('retry-export'), before);
+
+    assert.deepEqual(
+      bd.posted().map(call => [call.path, call.body.body]),
+      [['repos/acme/widgets/pulls/61/comments/7001/replies', 'Right, five now.']],
+    );
+  } finally {
+    await bd.srv.stop();
+  }
+});
+
+test('since a commit you read: what the author did, not what their base did', async () => {
+  const { root, bare, cwd, commit, tip } = deskRepo();
+
+  git(cwd, 'checkout', '-q', '-b', 'pages');
+  const read = commit({ 'own.txt': 'one\n', 'same.txt': 'same\n' }, 'Pages');
+
+  // the base moves under a file the PR does not touch, the PR is rebased on it and changes one of its two files
+  git(cwd, 'checkout', '-q', 'main');
+  commit({ 'base.txt': 'two\n' }, 'main moves');
+  git(cwd, 'push', '-q', 'origin', 'main', `${read}:refs/pull/72/head`);
+  git(cwd, 'checkout', '-q', 'pages');
+  git(cwd, 'rebase', '-q', 'main');
+  const head = commit({ 'own.txt': 'two\n' }, 'Pages, again');
+
+  git(cwd, 'push', '-q', '-f', 'origin', `${head}:refs/pull/72/head`);
+  git(cwd, 'checkout', '-q', 'main');
+  assert.equal(execFileSync('git', ['-C', bare, 'rev-parse', 'refs/pull/72/head']).toString().trim(), head);
+  assert.ok(tip('main'));
+  const bd = await board([], { ORG_DIR: root });
+
+  try {
+    bd.write(prs => (prs[KEY].headRefOid = head));
+    const { diff } = (await bd.srv.api(`api/prs/diff?url=${encodeURIComponent(prUrl(KEY))}&since=${read}`)).body;
+
+    assert.deepEqual(
+      diff.files.map(file => file.path),
+      ['own.txt'],
+    );
+
+    assert.match(diff.patch, /-one\n\+two/);
+    assert.equal(diff.rebased, true);
+  } finally {
+    await bd.srv.stop();
+  }
+});
