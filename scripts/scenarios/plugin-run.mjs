@@ -1,6 +1,7 @@
 // A plugin's command run in a tab of its own (runInTab, API 7, 2026-12-20): in front, its title the tab's, its output
 // shown; ended well, its tab goes and the plugin hears 0; failed, a zsh stays on its output, the code on its tab, and
-// the plugin hears it. The same run pressed again while it runs is the one shown, never a second.
+// the plugin hears it. The same run pressed again while it runs is the one shown, never a second. Pressed in a place that
+// covers the chat, the place gives the column back once the run has started; one that did not start leaves it up.
 import { mkdirSync, realpathSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpDir, waitFor } from '../../lib/testserver.mjs';
@@ -18,7 +19,9 @@ writeFileSync(join(dir, 'plugin.json'), JSON.stringify({ name: 'builds', api: 8,
 writeFileSync(
   join(dir, 'page.js'),
   `(() => {
-  const builds = window.peix.ext.register('builds', {});
+  const builds = window.peix.ext.register('builds', { places: [{ id: 'home', title: 'Builds', icon: '', area: 'main',
+    open: el => { el.innerHTML = '<p>Builds</p>'; } }] });
+  window.acmeBuilds = builds;
   window.acmeRuns = [];
   window.acmeRun = (command, title) =>
     builds.runInTab(builds.current(), command, { title }).then(
@@ -111,5 +114,38 @@ export default async function (ctx) {
 
   ctx.assert.equal(shells, 1, `one run, never two (${before} before)`);
   ctx.assert.equal(await runs(), 4);
+
+  // pressed in a place over the chat that is open: the place goes, the tab is in sight with the keys
+  const covered = () => ctx.evaluate(`document.querySelector('#main').classList.contains('xmain')`);
+
+  for (const first of ['', 'window.acmeBuilds.closePlace(); ']) {
+    const title = first ? 'Shut first' : 'From a place';
+
+    await ctx.evaluate(`window.acmeBuilds.openPlace('home')`);
+    ctx.assert.equal(await covered(), true);
+    await ctx.evaluate(`${first}void window.acmeRun('sleep 2', ${JSON.stringify(title)})`);
+
+    await waitFor(
+      async () => JSON.parse(await ctx.evaluate(LABELS)).find(tab => tab.label === title && tab.on) || null,
+      { what: `${title}: its tab, in front`, timeout: 20_000 },
+    );
+
+    ctx.assert.equal(await covered(), false, `${title}: nothing over it`);
+
+    await ctx.waitFor(`!!document.activeElement.closest('.tbody') && document.activeElement.checkVisibility()`, {
+      what: `${title}: the keys in it`,
+    });
+  }
+
+  await ctx.waitFor(`window.acmeRuns.length === 6`, { what: 'both heard', timeout: 20_000 });
+  ctx.assert.deepEqual(await ctx.evaluate(`window.acmeRuns.slice(4).map(run => run.code)`), [0, 0]);
+
+  // one that could not start: said where it was asked, its place still there
+  await ctx.evaluate(`window.acmeBuilds.openPlace('home')`);
+  await ctx.evaluate(`void window.acmeRun('echo ' + 'a'.repeat(9000), 'Too long')`);
+  await ctx.waitFor(`window.acmeRuns.length === 7`, { what: 'the refusal heard' });
+  out.refused = await ctx.evaluate(`window.acmeRuns[6]`);
+  ctx.assert.match(out.refused.error, /8000 characters at most/);
+  ctx.assert.equal(await covered(), true, 'the place stays');
   return out;
 }

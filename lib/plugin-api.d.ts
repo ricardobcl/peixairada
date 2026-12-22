@@ -440,7 +440,7 @@ export interface PluginHandle {
    *  opened —: resolved once its claude is up and waits on nothing (`resumed` false for one already in a drawer here),
    *  so typeInChat can type into it; rejected saying why (it asks you, runs elsewhere, has nothing to resume) */
   resumeChat(chatId: string): Promise<{ terminal: string; resumed: boolean }>;
-  /** a command run in a tab of its own on the chat, in front, titled — run, not typed: the press was the go —, through
+  /** a command run in a tab of its own on the chat, in front (a `main` place over it shut), titled — run, not typed: the press was the go —, through
    *  the shell a drawer's claude goes through (your login shell's PATH), the command never in its argv: `code` once it
    *  ends, 0 or 130 (⌃C) and its tab gone with it, another and a zsh stays on its output, null when the tab was closed
    *  first; the same run while it runs shown and waited for, never started twice; rejects when it could not start */
