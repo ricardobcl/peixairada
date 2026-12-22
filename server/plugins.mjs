@@ -511,6 +511,14 @@ export function syncPlugins() {
   });
 }
 
+/** An entry's clone moved to another commit, in the turn that moved it: the plugins it leaves as they were (`names`,
+ *  server/plugin-reach.mjs) are at it without another start. One that is not running starts again all the same. */
+export function runsOn(entry, to, names) {
+  for (const plugin of plugins) {
+    if (plugin.ok && plugin.entry === entryId(entry) && names.includes(plugin.name)) plugin.at = to;
+  }
+}
+
 /** At boot, once: before the transcripts are read, so their text hooks see every line. */
 export async function loadPlugins() {
   await syncPlugins();

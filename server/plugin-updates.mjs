@@ -7,7 +7,8 @@
 import { apiWhy, PLUGIN_API } from '../lib/plugin-range.mjs';
 import { askMac, commitLine, entryById, rewriteEntry, RUNS_AS_YOU } from './plugin-sources.mjs';
 import { commitOf, filesBetween, git, keysAt, keysChange, pluginsAt } from './plugin-git.mjs';
-import { entryId, inTurn, newsOf, noteNews, pluginEntries, sayPlugins, syncPlugins } from './plugins.mjs';
+import { entryId, inTurn, newsOf, noteNews, pluginEntries, runsOn, sayPlugins, syncPlugins } from './plugins.mjs';
+import { runOnOver } from './plugin-reach.mjs';
 import { tildePath } from './setup.mjs';
 import { pluginNews, saveState } from './state.mjs';
 import { errText, signedIn } from './update.mjs';
@@ -95,6 +96,13 @@ const NAMES_NONE = 'its repo names no keys to sign with';
 const asksOf = (signed, change) =>
   !signed ? NAMES_NONE : change ? 'the keys its updates are signed with change' : null;
 
+/** The plugins that run on over a move of an entry's clone, by name. Not known, none: they all start again. */
+const staysOver = (entry, to, was, will, files) =>
+  runOnOver(entry.clone, { to, was, will, files, top: entry.path ? `${entry.path}/` : '' }).catch(error => {
+    console.error(`[peixairada] plugins: what ${entry.github} shares was not read: ${errText(error)}`);
+    return [];
+  });
+
 /** What moving an entry's clone on to `tip` would bring, and `why` it cannot be taken, or null: a fast-forward alone,
  *  signed where its repo asks, that this board can run. Read from the clone, nothing moved. */
 async function weigh(entry, tip) {
@@ -120,6 +128,7 @@ async function weigh(entry, tip) {
   const change = keysChange(pin.keys, keys);
   const hold = apiHold(was, will, entry.without);
   const under = files.filter(file => !path || file.startsWith(`${path}/`));
+  const stay = await staysOver(entry, tip, was, will, under);
 
   return {
     count,
@@ -133,6 +142,7 @@ async function weigh(entry, tip) {
         return { sha, subject, at };
       }),
     ...changesOf(was, will, under),
+    stay, // the plugins it leaves running
     why: !ahead
       ? 'its history was rewritten: remove it and install it again'
       : signed && !signed.ok
@@ -225,8 +235,9 @@ const keyLines = change =>
  *  @param {string} to
  *  @param {() => Promise<void>} check throws what stands in the way
  *  @param {(now: Entry) => Entry} change the entry as it is then, at the other commit
- *  @param {object | null} news what is known past that commit, said with it */
-async function moveTo(entry, to, check, change, news) {
+ *  @param {object | null} news what is known past that commit, said with it
+ *  @param {string[]} stay the plugins that run on, their files as they were */
+async function moveTo(entry, to, check, change, news, stay) {
   const id = entryId(entry);
 
   await inTurn(async () => {
@@ -247,6 +258,7 @@ async function moveTo(entry, to, check, change, news) {
     try {
       sameStill(); // the file may have been edited during the checkout
       rewriteEntry(id, now => ({ ...change(now), commit: to }));
+      runsOn(entry, to, stay);
     } catch (error) {
       await git(['checkout', '--quiet', '--detach', entry.commit], { cwd: entry.clone });
       throw error;
@@ -331,6 +343,7 @@ export async function updateEntry(id, busy = null) {
     again,
     ({ keys, held, ...now }) => ({ ...now, prev: entry.commit, ...(named ? { keys: tip.tip } : {}) }),
     news,
+    tip.stay,
   );
 }
 
@@ -342,13 +355,21 @@ export async function backEntry(id) {
 
   if (!entry?.github || !entry.prev) return { status: 409, error: 'no commit before to go back to' };
   await clean(entry);
-  const { clone, commit, prev } = entry;
+  const { clone, commit, path, prev } = entry;
 
   await git(['merge-base', '--is-ancestor', prev, commit], { cwd: clone }).catch(() => {
     throw refused(`${prev.slice(0, 7)} is not a commit before the one it is at: nothing moved`);
   });
 
   const pin = await pinOf(entry);
+
+  const [was, will, files] = await Promise.all([
+    pluginsAt(clone, commit, path),
+    pluginsAt(clone, prev, path),
+    filesBetween(clone, commit, prev),
+  ]);
+
+  const stay = await staysOver(entry, prev, was, will, files);
 
   const yes = await askMac(
     [
@@ -370,5 +391,6 @@ export async function backEntry(id) {
     () => clean(entry),
     ({ prev: gone, ...now }) => ({ ...now, held: commit, ...(pin.keys ? { keys: pin.at } : {}) }),
     null,
+    stay,
   );
 }

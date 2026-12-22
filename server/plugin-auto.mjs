@@ -4,7 +4,7 @@
 // again, so it waits for what they are at.
 // **Quiet**, as far as the board can know (busyWhy): the board left be for UPDATE_QUIET_MS, as for its own updates; no
 // command of a plugin's running in a tab (runInTab: its script may be read from the clone); and of the plugins that
-// would start again, none answering a call, none with a page on its own socket, and none with a process of its own
+// would start again (not those the update leaves running, plugin-reach.mjs), none answering a call, none with a page on its own socket, and none with a process of its own
 // running, which would end with it — a build, a tunnel. What it cannot know: work inside a plugin's own process, with
 // nobody waiting and no process started for it; whether a process that runs all day is one anybody uses — it waits for
 // it all the same, says its name, and Update is there to press —; and one a plugin put in a session of its own, which
@@ -42,12 +42,16 @@ async function childOf(running) {
 }
 
 /** Why an entry's update is not taken by itself now, in words, or null: see the head. */
-export async function busyWhy(entry) {
+export async function busyWhy(entry, stay = []) {
   if (quietLeft() > 0) return 'the board is in use';
   const tab = [...terms.values()].find(term => term.run && term.ran == null && term.exited === null);
 
   if (tab) return `“${tab.run.title}” is running in a tab`;
-  const running = plugins.filter(plugin => plugin.entry === entryId(entry) && plugin.child);
+
+  const running = plugins.filter(
+    plugin => plugin.entry === entryId(entry) && plugin.child && !stay.includes(plugin.name),
+  );
+
   const asked = running.find(plugin => plugin.asks.size || plugin.streams.size);
 
   if (asked) return `${asked.name} is in use`;
@@ -72,14 +76,14 @@ async function takeAll() {
     const id = entryId(entry);
 
     try {
-      const why = await busyWhy(entry);
+      const why = await busyWhy(entry, news.stay);
 
       if (why) {
         pluginWaits.set(id, why);
         continue;
       }
 
-      const done = await updateEntry(id, () => busyWhy(entry));
+      const done = await updateEntry(id, () => busyWhy(entry, news.stay));
 
       if ('error' in done) throw new Error(done.error);
 
@@ -87,7 +91,7 @@ async function takeAll() {
         `[peixairada] plugins: ${id} updated by itself, ${entry.commit?.slice(0, 7)} → ${news.tip.slice(0, 7)}`,
       );
     } catch (error) {
-      const why = await busyWhy(entry).catch(() => null);
+      const why = await busyWhy(entry, news.stay).catch(() => null);
 
       if (why) {
         pluginWaits.set(id, why);

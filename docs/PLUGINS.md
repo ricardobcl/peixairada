@@ -83,6 +83,11 @@ An update that the board takes by itself (*Update automatically*) waits while yo
 on its socket or a child in its group, so work that must not be cut is best one of those. The board cannot see work your
 process does alone.
 
+An update starts again only the plugins it changed. Yours runs on when nothing changed in its folder, nor in a folder of
+the repo it names by a `../` in its files (`'../lib/clusters.mjs'`), nor in those that one names. A path whose folder
+cannot be told from the text (a bare `'..'`, one put together as it runs, a file at the repo's top) counts as all of the
+repo; reach what you share by a plain `../<folder>/<file>`.
+
 ### Its own socket
 
 For what JSON within 75 s cannot carry — a live screen, a log's tail — the server part may serve HTTP on

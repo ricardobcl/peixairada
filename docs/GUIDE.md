@@ -477,11 +477,12 @@ once where you pressed it, elsewhere once you leave it be, as after the board's 
 old for is held back until the board's own is taken. **Back…** returns to the commit before, through the Mac's dialog, and
 what it left is only taken again when you say.
 
-**Update automatically** (off at first) takes by itself what a press of **Update** would take without the Mac asking, and
-only once the board is quiet: left be for two minutes, no plugin's command running in a tab, and its plugins at nothing —
-no call to answer, no page on a live screen, no process of theirs running, which an update would end. The pane says what
-it waits for; a plugin that keeps a process running all day is updated by a press. What a plugin works at inside its own
-process, with nobody waiting for it, the board cannot see.
+**Update automatically** (off at first) takes by itself what a press of **Update** would take without the Mac asking,
+and only once the board is quiet: left be for two minutes, no plugin's command running in a tab, and the plugins it
+changes at nothing — no call to answer, no page on a live screen, no process of theirs running, which an update would
+end. The others run on, whoever presses it. The pane says what it waits for; a plugin that keeps a process running all
+day is updated by a press. What a plugin works at inside its own process, with nobody waiting for it, the board cannot
+see.
 
 A folder can be **watched while you build it**: each file you save starts it again and reloads the board. A plugin whose
 server part crashes, or is slow to start, is started again by itself, three times in ten minutes at most, then it is off
