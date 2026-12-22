@@ -380,23 +380,6 @@
   border-radius: 2.5px;
   background: var(--repo, var(--nocolor));
 }
-/* its agents on a tree line, as on the row */
-#props .gplist.tree {
-  margin-left: 4px;
-  border-left: 1px solid color-mix(in srgb, var(--ink) 16%, transparent);
-}
-#props .gplist.tree .gpitem {
-  position: relative;
-  padding-left: 16px;
-}
-#props .gplist.tree .gpitem::before {
-  content: '';
-  position: absolute;
-  left: 0;
-  top: 15px;
-  width: 10px;
-  border-top: 1px solid color-mix(in srgb, var(--ink) 16%, transparent);
-}
 #props .gpitem[data-st='fail'] small {
   color: var(--needs);
 }

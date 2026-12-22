@@ -287,7 +287,7 @@ $('#log').addEventListener('click', async event => {
 
 // a message's sender, or where a SendMessage went (2026-10-31): that chat, its card located
 $('#log').addEventListener('click', event => {
-  // an agent's row under the transcript, as on its card, or its call in it (2026-11-02)
+  // an agent's call in it (2026-11-02), or how many are at work under it
   const call = event.target.closest('.agcall[data-ag]');
   const cs = call && state.sessions.get(state.current);
 
@@ -296,22 +296,9 @@ $('#log').addEventListener('click', event => {
     return;
   }
 
-  const rowElement = event.target.closest('.presence .agr');
-  const session = rowElement && state.sessions.get(state.current);
+  const session = event.target.closest('.presence .aglnk') && state.sessions.get(state.current);
 
-  if (!session) return;
-  const key = rowElement.dataset.k;
-
-  if (key === '_more' || key === '_done' || key === '_sum') {
-    agSwitch(session.id, key === '_more' ? 'more' : 'done');
-    fillAgents();
-    renderPresence();
-    return;
-  }
-
-  const row = session.agentRows?.find(candidate => candidate.id === rowElement.dataset.ag);
-
-  if (row) agOpen(session, row);
+  if (session) agOpen(session);
 });
 
 $('#log').addEventListener('click', event => {

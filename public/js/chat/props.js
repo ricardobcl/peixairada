@@ -219,12 +219,24 @@ function pinSaid(session) {
 const gpHead = (label, count = 0, more = '') =>
   `<h3 data-h="${label.toLowerCase().replace(/\W+/g, '-')}">${label}${count ? `<i>${count}</i>` : ''}${more}</h3>`;
 
+/** Its agents, how they stand: the way to their tab. */
+function gpAgents(session) {
+  const rows = agAbout(session);
+
+  if (!rows.length) return '';
+  const { said, quiet, bad } = agStand(rows);
+
+  return gpRow(
+    'Sub-agents',
+    `<button type="button" class="gpv" data-act="agents" title="Every one, on a tab · ⇧⌘A">${bad ? `<b class="agbad">${bad}</b>, ` : ''}${said}${quiet ? `, <b class="agq">${quiet.replace(/ \S+$/, '')}</b>` : ''}</button>`,
+  );
+}
+
 function propsHtml(session) {
   const rank = rankOf(session);
   const color = repoColor(session.cwd);
   const branch = session.worktree?.branch || session.gitBranch || '';
   const tickets = session.tickets || [];
-  const agents = (session.agentRows || []).filter(row => !row.old);
   const tasks = session.tasks || [];
   const plan = session.todo;
   const folder = (session.cwd || '').split('/').filter(Boolean).slice(-2).join('/');
@@ -241,6 +253,7 @@ function propsHtml(session) {
       ${gpRow('Branch', branch && branch !== 'HEAD' ? gpVal('branch', 'Branch', branch, esc(branch), 'Its changes, or copy the name') : '')}
       ${gpRow('Model', esc((session.model || '').replace(/^claude-/, '')))}
       ${gpRow('Runs', gpVal('runs', 'Runs', runs, runs, runs === 'in a drawer here' ? 'Go to its drawer · ⌥⌘C' : session.alive ? `${entryLabel(session)} — take it over here · ⌥⌘C` : 'Resume it here · ⌥⌘C'))}
+      ${gpAgents(session)}
       ${gpRow('Started', session.startedAt ? `<time data-at="${esc(session.startedAt)}"></time>` : '')}
       ${gpRow('Last word', session.lastActivity ? `<time data-at="${esc(session.lastActivity)}"></time>` : '')}
     </dl>
@@ -261,16 +274,6 @@ function propsHtml(session) {
             .map(
               ticket =>
                 `<button type="button" class="gpitem" data-open="${esc(ticket.url)}" title="${esc(ticket.url)}"><i class="gpsq tk" data-cat="${esc(ticket.cat || '')}"></i><span><b>${esc(ticket.key)}</b> ${esc(ticket.summary || '')}<small>${esc(ticket.status || '')}</small></span></button>`,
-            )
-            .join('')}</div>`
-        : ''
-    }
-    ${
-      agents.length
-        ? `${gpHead('Agents', agents.length)}<div class="gplist tree">${agents
-            .map(
-              row =>
-                `<div class="gpitem" data-st="${esc(row.st || '')}"><span><b>${esc(row.name || row.type || 'agent')}</b> ${esc(row.asked || '')}<small>${esc(AG_SAID[row.st] || row.st || '')}</small></span></div>`,
             )
             .join('')}</div>`
         : ''
@@ -453,6 +456,7 @@ document.getElementById('props').addEventListener('click', event => {
   if (!act) return;
 
   if (act === 'timeline') hotTimeline();
+  else if (act === 'agents') hotAgents();
   else if (act === 'skills') skOpen('budget');
   else if (act === 'prdone') {
     prefs.gpDone = !prefs.gpDone;

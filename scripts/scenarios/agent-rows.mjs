@@ -1,8 +1,9 @@
 // A chat's agents on its card (2026-11-02, round XX): a row each, while they work — what it was asked, what it does, its age —;
-// a step keeps the card's node and the row's; one ended ticks and goes into the done row, its click the list with the results;
-// nothing leaves under the pointer; a failure comes first, the chip red, and stays until the chat is opened, with the summary;
-// the chip folds, remembered, and a folded card's live line says who stepped last; past three, +N; quiet after three minutes;
-// a card told not to shows none (same height: agent-even.mjs). Shots dark and light.
+// a step keeps the card's node and the row's; one ended ticks and goes into the done row, its click the Sub-agents tab, as is
+// the count's under the transcript and the properties' line; nothing leaves under the pointer; a failure comes first, the chip
+// red, and stays until the chat is opened, with the summary; the chip folds, remembered, and a folded card's live line says who
+// stepped last; past three, one line, a square each; quiet after three minutes; a card told not to shows none (same height:
+// agent-even.mjs). Shots dark and light.
 import { spawn } from 'node:child_process';
 import { appendFileSync, realpathSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -161,17 +162,12 @@ export default async function (ctx) {
     ctx.assert.equal(await chip(other.id), undefined, 'a chat with no agents has no chip');
     await ctx.shot('agent-rows-dark');
 
-    // under the transcript of the chat you are reading, whatever its card has folded
+    // under the transcript of the chat you are reading, a count; in its properties, a line: both open the tab
     await ctx.openChat(lead.id);
 
-    await ctx.waitFor(`document.querySelectorAll('#log > .presence .agl .agr[data-ag]').length === 3`, {
-      what: 'the rows under the transcript',
+    await ctx.waitFor(`document.querySelector('#log > .presence .aglnk')?.textContent === '3 agents at work'`, {
+      what: 'the count under the transcript',
     });
-
-    ctx.assert.equal(
-      await ctx.evaluate(`document.querySelector('#log > .presence [data-k="cost"] .agn').textContent`),
-      'Count the gateways by zone',
-    );
 
     ctx.assert.equal(
       await ctx.evaluate(
@@ -181,12 +177,25 @@ export default async function (ctx) {
       'still the log\u2019s tail',
     );
 
+    const shut = async () => {
+      await ctx.evaluate(`document.querySelector('#agv .agvx').click()`);
+      await ctx.waitFor(`document.querySelector('#agv').hidden`, { what: 'the tab closed' });
+    };
+
     await ctx.settle();
     await ctx.shot('agent-rows-presence');
-    await ctx.evaluate(`document.querySelector('#log > .presence [data-k="cost"]').click()`);
-    await ctx.waitFor(`!document.querySelector('#agv').hidden`, { what: 'its tab, from there too' });
-    await ctx.evaluate(`document.querySelector('#agv .agvx').click()`);
-    await ctx.waitFor(`document.querySelector('#agv').hidden`, { what: 'the tab closed' });
+    await ctx.evaluate(`document.querySelector('#log > .presence .aglnk').click()`);
+    await ctx.waitFor(`!document.querySelector('#agv').hidden`, { what: 'the tab, from there' });
+    await shut();
+
+    ctx.assert.equal(
+      await ctx.evaluate(`document.querySelector('#props [data-act="agents"]').textContent`),
+      '3 at work',
+    );
+
+    await ctx.evaluate(`document.querySelector('#props [data-act="agents"]').click()`);
+    await ctx.waitFor(`!document.querySelector('#agv').hidden`, { what: 'the tab, from the properties' });
+    await shut();
     await ctx.openChat(other.id);
 
     // a step: the row's words change, the card's node and the row's stay
@@ -227,16 +236,14 @@ export default async function (ctx) {
     ctx.assert.equal(await chip(lead.id), '1/3 agents');
     ctx.assert.equal(await ctx.evaluate(`document.querySelector('${card(lead.id)}')._mark`), 1, 'the card’s node kept');
     await ctx.evaluate(`document.querySelector('${card(lead.id)} [data-k="_done"]').click()`);
-    const openedDone = await rowsOf(lead.id);
 
-    ctx.assert.equal(
-      openedDone.at(-1).n,
-      'Three gateways where one per zone would do',
-      'the list: its one-line result, its # gone',
+    await ctx.waitFor(
+      `/Three gateways where one per zone would do/.test(document.querySelector('#agv .agsw[data-ag="cost"] small')?.textContent)`,
+      { what: 'the tab: its one-line result, its # gone' },
     );
 
-    await ctx.evaluate(`document.querySelector('${card(lead.id)} [data-k="_done"]').click()`);
-    ctx.assert.deepEqual(await ids(lead.id), ['sec', 'blast', '_done'], 'and back');
+    await shut();
+    await ctx.openChat(other.id);
 
     // nothing leaves under the pointer
     const box = await ctx.evaluate(
@@ -327,47 +334,31 @@ export default async function (ctx) {
       timeout: 4000,
     });
 
-    // a new round: its rows alone
+    // a new round: its rows alone; the chip folds them
     agentFiles({
       dir: ctx.fixture.dir,
       lead: other,
       agents: [
         { id: 'a', asked: 'First', ago: 5 * MIN, steps: ['One'] },
-        { id: 'b', asked: 'Second', ago: 4 * MIN, steps: ['Two'] },
-        { id: 'c', asked: 'Third', ago: 3 * MIN, steps: ['Three'] },
-        { id: 'd', asked: 'Fourth', ago: 2 * MIN, steps: ['Four'], quiet: 4 * MIN },
-        { id: 'e', asked: 'Fifth', ago: 90_000, name: 'fifth-one', steps: ['Five'] },
+        { id: 'b', asked: 'Second', ago: 4 * MIN, steps: ['Two'], quiet: 4 * MIN },
+        { id: 'c', asked: 'Third', ago: 90_000, name: 'third-one', steps: ['Three'] },
       ],
     });
 
-    await ctx.waitFor(`!!document.querySelector('${card(other.id)} [data-k="_more"]')`, {
-      what: 'past three',
+    await ctx.waitFor(`document.querySelectorAll('${card(other.id)} .agl .agr[data-ag]').length === 3`, {
+      what: 'three rows',
       timeout: 20000,
     });
 
-    ctx.assert.deepEqual(await ids(other.id), ['a', 'b', 'c', '_more'], 'three, then the rest');
-
-    ctx.assert.equal(
-      await ctx.evaluate(`document.querySelector('${card(other.id)} [data-k="_more"] .aga').textContent`),
-      '+2 more',
-    );
-
-    await ctx.evaluate(`document.querySelector('${card(other.id)} [data-k="_more"]').click()`);
-    const five = await rowsOf(other.id);
+    const three = await rowsOf(other.id);
 
     ctx.assert.deepEqual(
-      five.map(row => row.k),
-      ['a', 'b', 'c', 'd', 'e'],
-      'all of them',
-    );
-
-    ctx.assert.deepEqual(
-      [five[3].st, five[3].t.startsWith('quiet 4m')],
+      [three[1].st, three[1].t.startsWith('quiet 4m')],
       ['quiet', true],
       'three minutes silent: quiet, not stuck',
     );
 
-    ctx.assert.equal(five[4].a, 'fifth-one Fifth', 'a name goes first');
+    ctx.assert.equal(three[2].a, 'third-one Third', 'a name goes first');
     await ctx.evaluate(`document.querySelector('${card(other.id)} .chip.agents').click()`);
     await ctx.settle();
 
@@ -388,7 +379,7 @@ export default async function (ctx) {
 
     ctx.assert.match(
       who,
-      /^(First|Second|Third|fifth-one)/,
+      /^(First|Second|third-one)/,
       'folded: its live line says who stepped last, on a compact card too',
     );
 
@@ -406,6 +397,43 @@ export default async function (ctx) {
 
     await ctx.evaluate(`document.querySelector('${card(other.id)} .chip.agents').click()`);
     await ctx.waitFor(`!document.querySelector('${card(other.id)} .agl').hidden`, { what: 'open again' });
+
+    // a fourth, one done: one line in place of the rows and the chip, the quiet one in amber; its click the tab
+    agentFiles({
+      dir: ctx.fixture.dir,
+      lead: other,
+      agents: [
+        { id: 'd', asked: 'Fourth', ago: 80_000, quiet: 10_000, report: 'Done.' },
+        { id: 'e', asked: 'Fifth', ago: 70_000, steps: ['Five'] },
+      ],
+    });
+
+    await ctx.waitFor(`!!document.querySelector('${card(other.id)} [data-k="_all"]')`, {
+      what: 'one line',
+      timeout: 20000,
+    });
+
+    const [line, ...rest] = await rowsOf(other.id);
+
+    ctx.assert.deepEqual([line.a, line.t, rest.length], ['1 of 5 done', '1 quiet 4m', 0]);
+
+    ctx.assert.deepEqual(
+      await ctx.evaluate(`[...document.querySelectorAll('${card(other.id)} .agsq i')].map(i => i.dataset.st)`),
+      ['done', 'quiet', 'run', 'run', 'run'],
+    );
+
+    ctx.assert.equal(await chip(other.id), '', 'no chip beside it');
+
+    ctx.assert.equal(
+      await ctx.evaluate(`document.querySelector('${card(other.id)} .agsq i').getBoundingClientRect().width`),
+      8,
+      'a square each, not a sliver',
+    );
+
+    await ctx.shot('agent-rows-line');
+    await ctx.evaluate(`document.querySelector('${card(other.id)} [data-k="_all"]').click()`);
+    await ctx.waitFor(`document.querySelectorAll('#agv .agsw').length === 5`, { what: 'the tab, from the line' });
+    await shut();
     out.motion = await ctx.evaluate(`window.peix.motion().filter(m => m.kind === 'flip').length`);
 
     // light, then what hides them
@@ -418,10 +446,7 @@ export default async function (ctx) {
     );
 
     await ctx.reload();
-
-    await ctx.waitFor(`!!document.querySelector('${card(other.id)} .chip.agents:not([hidden])')`, {
-      what: 'the card back',
-    });
+    await ctx.waitFor(`!!document.querySelector('${card(other.id)} [data-k="_all"]')`, { what: 'the card back' });
 
     ctx.assert.equal(
       await ctx.evaluate(`getComputedStyle(document.querySelector('${card(other.id)} .agl')).display`),

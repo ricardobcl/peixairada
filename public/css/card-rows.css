@@ -253,17 +253,6 @@
 .agl[hidden] {
   display: none;
 }
-.presence > .agl {
-  flex: 0 0 100%;
-  margin: 2px 0 0;
-  padding-left: 28px;
-  box-sizing: border-box;
-  --glow: var(--working-ink);
-  --lift: var(--working-ink);
-}
-.presence > .agl > .agr {
-  max-width: 64ch;
-}
 #sessions[data-hide~='agents'] .card .agl {
   display: none;
 }
@@ -362,6 +351,60 @@
 }
 .agr[data-st='more'] .agd {
   visibility: hidden;
+}
+/* past three, one line: a square each, the failed and the done first (agLineItem) */
+.agr.line .agd {
+  display: none;
+}
+.agr.line .aga {
+  grid-column: 1 / 3;
+  display: flex;
+  align-items: center;
+  gap: 0 4px;
+  color: var(--ink);
+}
+.agsq {
+  flex: 0 1 auto;
+  display: inline-flex;
+  gap: 2px;
+  min-width: 0;
+  max-width: 45%;
+  margin-right: 3px;
+  overflow: hidden;
+}
+.agsq i {
+  flex: 0 1 auto;
+  width: 8px;
+  min-width: 2px;
+  height: 8px;
+  box-sizing: border-box;
+  border-radius: 2px;
+  border: 1.5px solid var(--working);
+}
+.agsq i[data-st='done'] {
+  background: var(--idle);
+  border-color: var(--idle);
+}
+.agsq i[data-st='fail'] {
+  background: var(--needs);
+  border-color: var(--needs);
+}
+.agsq i[data-st='quiet'] {
+  border-style: dotted;
+  border-color: var(--working-ink);
+}
+.agsq i[data-st='wait'] {
+  border-color: var(--watch);
+}
+.agsq i:is([data-st='idle'], [data-st='joined'], [data-st='stop']) {
+  border-color: var(--muted);
+}
+.agsq i[data-st='stop'] {
+  background: var(--muted);
+}
+.agq {
+  color: var(--working-ink);
+  font-weight: 600;
 }
 .agd::before,
 .agd::after {

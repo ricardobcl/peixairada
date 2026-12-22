@@ -142,7 +142,7 @@ function agsGroups(data) {
       k: singles.at(-1).id,
       name: singles.length === 1 ? '1 agent' : `${singles.length} sent one at a time`,
       when: agsWhen(singles),
-      rows: singles.flatMap(row => nest(row)),
+      rows: singles.map(row => ({ row, in: 0 })),
       fresh: false,
     });
 
@@ -150,11 +150,12 @@ function agsGroups(data) {
   };
 
   data.rounds.forEach((ids, index) => {
-    const rows = ids.map(id => by.get(id)).filter(Boolean);
-    const out = rows.some(agOut);
+    const rows = lay(ids.map(id => by.get(id)).filter(Boolean), byStart);
+    const all = rows.map(({ row }) => row); // those they started too: as many as the card's line says
+    const out = all.some(agOut);
 
-    if (index && rows.length === 1 && !out) {
-      singles.push(rows[0]);
+    if (index && all.length === 1 && !out) {
+      singles.push(all[0]);
       return;
     }
 
@@ -162,9 +163,9 @@ function agsGroups(data) {
 
     groups.push({
       k: ids[0],
-      name: `${rows.length} agent${rows.length === 1 ? '' : 's'}`,
-      when: agsWhen(rows),
-      rows: lay(rows, byStart),
+      name: `${all.length} agent${all.length === 1 ? '' : 's'}`,
+      when: agsWhen(all),
+      rows,
       fresh: !index || out,
     });
   });

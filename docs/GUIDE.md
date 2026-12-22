@@ -95,14 +95,14 @@ setup file, and how the pictures are made.
 - 💬 **Chats that talk** — when one chat messages another (Claude Code's SendMessage), the card that got it says
   *← from* the chat that sent it, and its transcript shows the message where it arrived — or *queued*, while the chat
   is at work —, the sender a click away; the sender's SendMessage links back. A message is never counted as yours.
-- 🤿 **Its agents, on its card** — while a chat's sub-agents or teammates work, its card opens to a row each: what it was
-  asked, what it is doing, how long it has been at it, and *quiet 4m* when it has gone silent. Three show, then *+N more*.
-  One that finishes goes into a *done* row, whose click lists what each found; one that fails stays until you open the
-  chat, turns the chip red and sends an alert. Click a row for the agent on the chat's Sub-agents tab; hover
-  for its worktree and totals; right-click for its worktree, or to tell it something or stop it through Claude. The *3 agents* chip folds the rows, and the card
-  remembers. The same rows sit under the transcript of the chat you are reading. They open at every card size: under
-  *Same height* the card grows while it has them, and folded or done it is back to one height. Once one has ended and left
-  the card, the agent's call stays in the chat as a line of its own: *its transcript ›* still opens it.
+- 🤿 **Its agents, on its card** — while up to three sub-agents or teammates work, the chat's card has a row each: what it
+  was asked, what it is doing, how long it has been at it, and *quiet 4m* when it has gone silent. One that finishes goes
+  into a *done* row; one that fails stays until you open the chat, turns the chip red and sends an alert. Hover for its
+  worktree and totals; right-click for its worktree, or to tell it something or stop it through Claude. The *3 agents*
+  chip folds the rows, and the card remembers. Four or more are one line: a square each, *2 of 6 done*, *1 quiet 17m*, a
+  failure first in red. A row, the line, *4 agents at work* under the transcript and *Sub-agents* in the properties all
+  open the chat's Sub-agents tab. Under *Same height* rows grow the card and the line does not. Once one has ended and
+  left the card, its call stays in the chat as a line of its own: *its transcript ›* still opens it.
 - 🗂️ **Sub-agents, on one tab** (⇧⌘A, the header's ＋ or ···) — every agent a chat has run: its team by name, then its
   rounds, the newest first and the older ones a line each, a quiet agent leading its round in amber and one that another
   agent started under it. Pick one for what it was asked, its calls, its report or what it told the chat, and at the top

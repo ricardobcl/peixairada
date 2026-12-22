@@ -139,8 +139,8 @@ export default async function (ctx) {
 
   // one that has ended: asked more, not stopped; none in a worktree: nowhere to open
   await ctx.evaluate(`document.querySelector('${card} [data-k="_done"]')?.click()`);
-  await ctx.waitFor(`!!document.querySelector('${card} [data-k="cost_d"]')`, { what: 'the done one listed' });
-  out.ended = await menu(`${card} [data-k="cost_d"]`);
+  await ctx.waitFor(`!!document.querySelector('#agv .agsw[data-ag="cost"]')`, { what: 'the done one, on the tab' });
+  out.ended = await menu(`#agv .agsw[data-ag="cost"]`);
 
   ctx.assert.deepEqual(
     out.ended.map(([, off]) => off),

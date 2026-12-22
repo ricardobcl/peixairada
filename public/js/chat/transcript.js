@@ -768,6 +768,17 @@ function renderPeerQueue(log, session) {
   if (el.parentNode !== log || el.nextElementSibling !== after) log.insertBefore(el, after);
 }
 
+/** Its agents beside *clauding…*: how many, and how many gone quiet, a press from their tab. */
+function agAtWork(session) {
+  const out = (session.agentRows || []).filter(agOut);
+  const all = Math.max(out.length, session.agents || 0);
+  const quiet = out.filter(agQuiet).length;
+
+  return all
+    ? ` <em>· <button type="button" class="aglnk" title="Its sub-agents, on a tab · ⇧⌘A">${all} agent${all === 1 ? '' : 's'} at work${quiet ? `, <b class="agq">${quiet} quiet</b>` : ''}</button></em>`
+    : '';
+}
+
 function renderPresence() {
   const log = $('#log');
   const session = state.sessions.get(state.current);
@@ -778,7 +789,7 @@ function renderPresence() {
   const html = !session
     ? ''
     : session.status === 'working'
-      ? `<div class="presence" title="Claude is working on a reply">${PIX}<span class="w"><span class="verb"><span class="vw">${shim('clauding…')}</span></span>${session.agents ? ` <em>· ${session.agents} agent${session.agents === 1 ? '' : 's'} at work</em>` : ''}</span></div>`
+      ? `<div class="presence" title="Claude is working on a reply">${PIX}<span class="w"><span class="verb"><span class="vw">${shim('clauding…')}</span></span>${agAtWork(session)}</span></div>`
       : asking(session)
         ? `<div class="presence ask">${askHtml(session)}</div>`
         : '';
@@ -807,19 +818,6 @@ function renderPresence() {
 
   if (el.nextElementSibling && el.nextElementSibling !== pill) place(el);
 
-  // the same rows as its card's (2026-11-02), for the chat you are reading, whatever its card has folded
-  const on = session.status === 'working' && agOn(session);
-  const had = el.querySelector(':scope > .agl');
-
-  if (on) {
-    agNote(session);
-
-    const box = had || el.appendChild(html2el('<div class="agl"></div>'));
-    const items = agItems({ ...agPlan(session, false), folded: false }, session);
-
-    if (agDraw(box, items, true)) phaseAnims();
-    box.hidden = !items.length;
-  } else had?.remove();
   if (stick) log.scrollTop = log.scrollHeight;
 }
 

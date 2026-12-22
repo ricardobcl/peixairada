@@ -118,12 +118,14 @@ export default async function (ctx) {
 
     const card = `#slist > .card[data-id="${lead.id}"]`;
 
-    await ctx.waitFor(`!!document.querySelector('${card} [data-k="busy"]')`, { what: 'the row', timeout: 20000 });
-    await click(`${card} [data-k="busy"]`);
+    await ctx.waitFor(`!!document.querySelector('${card} [data-k="_all"]')`, { what: 'its line', timeout: 20000 });
+    await click(`${card} [data-k="_all"]`);
+    await ctx.waitFor(`!!document.querySelector('#agv .agsw[data-ag="busy"]')`, { what: 'the tab, from the card' });
+    await click('#agv .agsw[data-ag="busy"]');
 
     await ctx.waitFor(
       `document.querySelector('#agv .agsw[data-ag="busy"]')?.getAttribute('aria-pressed') === 'true' && document.querySelectorAll('#agv .tool').length >= 1`,
-      { what: 'the tab, on the row clicked' },
+      { what: 'the agent picked' },
     );
 
     ctx.assert.equal(await ctx.evaluate(`window.peix.state().current`), lead.id, 'its chat open');
@@ -148,7 +150,7 @@ export default async function (ctx) {
     out.list = await list();
 
     ctx.assert.deepEqual(out.list, [
-      '# 3 agents since T · 1 done',
+      '# 4 agents since T · 2 done',
       'quiet Load-test the queue',
       'run Test the client',
       'done Write the queue’s client',

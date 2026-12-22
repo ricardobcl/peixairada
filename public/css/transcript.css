@@ -561,6 +561,20 @@
   font-style: normal;
   font-weight: 400;
 }
+.presence .aglnk {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, currentColor 40%, transparent);
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+.presence .aglnk:hover {
+  color: var(--ink);
+}
 .presence .state.needs-input {
   font-size: var(--fs-sm);
   font-weight: 600;

@@ -246,7 +246,8 @@ the repo.
 
 - (2026-12-22) A chat's agents are one Sub-agents tab, never a tab each. An agent is spoken to through its chat's
   Claude, the words typed and ⏎ left to you; nothing is written to its inbox. Its files are its edits: what a command of
-  its wrote is not known, and not guessed.
+  its wrote is not known, and not guessed. A card has a row each for up to three and one line past that; under the
+  chat and in Properties they are a count, never a second list.
 - (2026-12-21) ⌘F has one box and one word for the whole board, and searches where the keys are; a chat and a terminal
   from the end. A chat Claude runs in here is searched in its transcript, its tab turned to it meanwhile: a full-screen
   terminal holds one screen of the talk. ⇧⌘F's index is a second copy of what was said, so it is a file of its own

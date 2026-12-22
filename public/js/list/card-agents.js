@@ -1,10 +1,11 @@
-// ---- a chat's agents on its card (2026-11-02, round XX) ----------------------------------------------------------------
-// The summary's `agentRows`, a row each: what it was asked, what it does now, its age. Open while they work, three at most
-// and then +N; a finished one ticks, then goes into a done row, whose click lists them with their one-line results; a failure
-// stays until the chat is opened (seenAt), first in the list, and turns the chip red; the last one ended, a summary stays as
-// long. Nothing leaves while the pointer is in the list (agHover). The chip folds a card's rows, remembered per chat
-// (prefs.agentCards), and a folded card's live line says who stepped last. Filled after the render, as the live line is:
-// the rows and the chip are out of the card's markup, so a step or a count keeps its node and its ring.
+// ---- a chat's agents on its card (2026-11-02, round XX; one line past three since 2026-12-22) ---------------------------
+// Up to three (`agAbout`: the last round, or the team): a row each from the summary's `agentRows`, what it was asked, what it
+// does now, its age. More: one line, a square each and how they stand. Every row and count opens the chat's Sub-agents tab.
+// Open while they work; a finished one ticks, then goes into a done row; a failure stays until the chat is opened (seenAt),
+// first, and turns the chip red; the last one ended, a summary stays as long. Nothing leaves while the pointer is in the
+// list (agHover). The chip folds a card's rows, remembered per chat (prefs.agentCards), and a folded card's live line says
+// who stepped last. Filled after the render, as the live line is: the rows and the chip are out of the card's markup, so a
+// step or a count keeps its node and its ring.
 const AG_SHOW = 3;
 const AG_TICK_MS = 1600;
 const AG_QUIET_MS = 3 * 60_000;
@@ -26,7 +27,17 @@ const agOn = session => !!session.alive && !session.done && (session.agents > 0 
 const agEven = () => prefs.cards === 'line' || (prefs.cards === 'compact' && !!prefs.cardsEven);
 const agUi = id => prefs.agentCards[id] || {};
 const agFolded = session => !!agUi(session.id).fold;
-const agWhoOn = session => agOn(session) && session.agents > 0 && agFolded(session);
+
+/** An agent that failed since you last opened the chat, or on the chat you have open. */
+const agUnseen = (session, row) =>
+  row.st === 'fail' && (session.id === state.current || String(row.end || '') > (session.seenAt || ''));
+
+/** The agents a card is about: its team, or its last round, and any still out or failed unseen from before. */
+const agAbout = session =>
+  (session.agentRows || []).filter(row => row.team || !row.old || agOut(row) || agUnseen(session, row));
+
+const agCrowd = session => agAbout(session).length > AG_SHOW;
+const agWhoOn = session => agOn(session) && session.agents > 0 && agFolded(session) && !agCrowd(session);
 
 const agDur = ms => {
   const seconds = Math.max(1, Math.round(ms / 1000));
@@ -46,12 +57,9 @@ const agShown = new Map(); // chat:agent → until when it ticks; → the state 
 
 let agHover = false;
 
-function agSwitch(id, key) {
-  const ui = (prefs.agentCards[id] ||= {});
-
-  if (ui[key]) delete ui[key];
-  else ui[key] = true;
-  if (!Object.keys(ui).length) delete prefs.agentCards[id];
+function agFold(id) {
+  if (agUi(id).fold) delete prefs.agentCards[id];
+  else prefs.agentCards[id] = { fold: true };
   savePrefs();
 }
 
@@ -78,16 +86,16 @@ function agNote(session) {
 /** What a card shows of its agents, now. */
 function agPlan(session, pointer) {
   const rows = session.agentRows || [];
+  const about = agAbout(session);
   const seen = session.seenAt || '';
   const open = session.id === state.current;
-  const ui = agUi(session.id);
   const now = performance.now();
 
   const round = rows.filter(row => !row.old && row.st !== 'joined' && row.st !== 'idle');
-  const fails = rows.filter(row => row.st === 'fail' && (open || String(row.end || '') > seen));
-
-  const run = rows.filter(row => row.st === 'run' || row.st === 'wait'); // one silent since a round before is out still
+  const fails = rows.filter(row => agUnseen(session, row));
+  const run = rows.filter(agOut); // one silent since a round before is out still
   const oks = round.filter(row => row.st === 'done' || row.st === 'stop');
+  const rest = rows.filter(row => row.st === 'joined' || row.st === 'idle');
 
   const ticks = oks.filter(row => agTick.get(`${session.id}:${row.id}`) > now);
   const over = !run.length && round.length > 0;
@@ -100,7 +108,7 @@ function agPlan(session, pointer) {
       ? { n: round.length, ms: Date.parse(lastEnd) - Math.min(...round.map(row => Date.parse(row.at))), failed }
       : null;
 
-  let list = [...run, ...ticks, ...fails, ...rows.filter(row => row.st === 'joined' || row.st === 'idle')];
+  const list = [...run, ...ticks, ...fails, ...rest];
   let done = over ? 0 : oks.length - ticks.length;
 
   if (pointer) {
@@ -117,28 +125,75 @@ function agPlan(session, pointer) {
       Number(right.st === 'fail') - Number(left.st === 'fail') || String(left.at).localeCompare(String(right.at)),
   );
 
-  let more = 0;
-
-  if (!ui.more && list.length > AG_SHOW) {
-    more = list.length - AG_SHOW;
-    list = list.slice(0, AG_SHOW);
-  }
-
-  const opened = ui.done && (done || sum) ? oks.filter(row => !list.includes(row)) : [];
-  const folded = agFolded(session);
+  const crowd = about.length > AG_SHOW;
+  const line = crowd && (list.length > 0 || !!sum);
+  const tight = line && agEven() && !!(moveHtml(session) || answeredHtml(session)); // one height: a move has the card's line, the count the title's
+  const folded = !crowd && agFolded(session);
 
   return {
-    rows: list,
-    more,
-    done,
-    sum,
-    opened,
+    rows: crowd ? [] : list,
+    crowd: line && !tight ? about : null,
+    chip: tight ? agStand(about).said : '',
+    done: crowd ? 0 : done,
+    sum: crowd && (!line || tight) ? null : sum,
     folded,
     run: run.length,
     total: round.length,
     oks: oks.length,
     fails: fails.length,
-    key: [folded, list.map(row => row.id), more, done > 0, !!sum, opened.length].join('|'),
+    key: [folded, crowd ? line && !tight : list.map(row => row.id), done > 0, !!sum].join('|'),
+  };
+}
+
+// ---- how a chat's agents stand, on one line ----
+
+const AG_SQUARES = ['fail', 'done', 'stop', 'quiet', 'run', 'wait', 'idle', 'joined'];
+
+/** How they stand, in words: { said, quiet, bad }. A round by how many are done, a team by what each is at. */
+function agStand(rows) {
+  const count = st => rows.filter(row => agSt(row) === st).length;
+  const out = rows.filter(agOut).length;
+  const done = count('done') + count('stop');
+  const hush = rows.filter(agQuiet).map(row => Date.now() - Date.parse(row.lastAt));
+
+  const said = rows.some(row => row.team)
+    ? [
+        [out, 'at work'],
+        [count('idle'), 'idle'],
+        [count('joined'), 'joined'],
+        [done, 'done'],
+      ]
+        .filter(([number]) => number)
+        .map(([number, word]) => `${number} ${word}`)
+        .join(', ')
+    : done === rows.length
+      ? `${done} done`
+      : done
+        ? `${done} of ${rows.length} done`
+        : `${out} at work`;
+
+  return {
+    said,
+    quiet: hush.length ? `${hush.length} quiet ${agDur(Math.max(...hush))}` : '',
+    bad: count('fail') ? `${count('fail')} failed` : '',
+  };
+}
+
+/** Theirs as one row, a square each: it opens the tab. */
+function agLineItem(plan) {
+  const { said, quiet, bad } = agStand(plan.crowd);
+  const by = (left, right) => AG_SQUARES.indexOf(agSt(left)) - AG_SQUARES.indexOf(agSt(right));
+  const squares = [...plan.crowd].sort(by).map(row => `<i data-st="${agSt(row)}"></i>`);
+
+  const words = plan.sum ? `${plan.sum.n} agents · ${agDur(plan.sum.ms)}` : said;
+
+  return {
+    k: '_all',
+    cls: ' line',
+    st: 'more',
+    a: `<span class="agsq" aria-hidden="true">${squares.join('')}</span>${plan.fails ? `<b class="agbad">${bad}</b> · ` : ''}${words}`,
+    t: quiet ? `<b class="agq">${quiet}</b>` : AG_CARET,
+    n: '',
   };
 }
 
@@ -272,44 +327,30 @@ function agMenu(session, row, at) {
 const AG_CARET =
   '<svg class="agcar" viewBox="0 0 10 10" aria-hidden="true"><path d="M2.200 3.700 5 6.500l2.800-2.800"/></svg>';
 
-const agItem = (row, session, thin) => ({
+const agItem = (row, session) => ({
   k: row.id,
   ag: row.id,
   st: agQuiet(row) ? 'quiet' : row.st,
   a: agAsked(row),
   t: agLabel(row),
-  n: thin ? '' : agNow(row, session),
+  n: agNow(row, session),
 });
 
-function agSumItem(plan, caret = true) {
-  return {
-    k: '_sum',
-    cls: plan.opened.length ? ' open' : '',
-    st: plan.sum.failed ? 'more' : 'done',
-    a: `${plan.sum.n} agent${plan.sum.n === 1 ? '' : 's'} · ${agDur(plan.sum.ms)}${plan.sum.failed ? ` · <b class="agbad">${plan.sum.failed} failed</b>` : ''}`,
-    t: caret ? AG_CARET : '',
-    n: '',
-  };
-}
+const agSumItem = plan => ({
+  k: '_sum',
+  st: plan.sum.failed ? 'more' : 'done',
+  a: `${plan.sum.n} agent${plan.sum.n === 1 ? '' : 's'} · ${agDur(plan.sum.ms)}${plan.sum.failed ? ` · <b class="agbad">${plan.sum.failed} failed</b>` : ''}`,
+  t: AG_CARET,
+  n: '',
+});
 
-function agItems(plan, session, thin) {
-  const out = plan.rows.map(row => agItem(row, session, thin));
+function agItems(plan, session) {
+  if (plan.crowd) return [agLineItem(plan)];
+  if (plan.folded) return plan.sum ? [agSumItem(plan)] : [];
+  const out = plan.rows.map(row => agItem(row, session));
 
-  if (plan.more) out.push({ k: '_more', st: 'more', a: `+${plan.more} more`, t: '', n: '' });
-
-  if (plan.done) {
-    out.push({
-      k: '_done',
-      cls: plan.opened.length ? ' open' : '',
-      st: 'done',
-      a: `${plan.oks} done`,
-      t: AG_CARET,
-      n: '',
-    });
-  }
-
+  if (plan.done) out.push({ k: '_done', st: 'done', a: `${plan.oks} done`, t: AG_CARET, n: '' });
   if (plan.sum) out.push(agSumItem(plan));
-  for (const row of plan.opened) out.push({ ...agItem(row, session, thin), k: `${row.id}_d` });
   return out;
 }
 
@@ -388,12 +429,13 @@ function agPaint(card, session, plan, soft) {
 
   if (chip) {
     const run = Math.max(plan.run, session.agents || 0);
-    const show = run > 0 || (plan.fails > 0 && !plan.sum);
+    const show = !!plan.chip || (!plan.crowd && (run > 0 || (plan.fails > 0 && !plan.sum)));
     const some = plan.total > plan.run;
 
     const html = !show
       ? ''
-      : `${some ? `${rn(`agd:${session.id}`, plan.oks)}/${plan.total}` : rn(`ag:${session.id}`, run)} agent${(some ? plan.total : run) === 1 ? '' : 's'}${plan.fails ? ` · ${plan.fails} failed` : ''}${AG_CARET}`;
+      : plan.chip ||
+        `${some ? `${rn(`agd:${session.id}`, plan.oks)}/${plan.total}` : rn(`ag:${session.id}`, run)} agent${(some ? plan.total : run) === 1 ? '' : 's'}${plan.fails ? ` · ${plan.fails} failed` : ''}${AG_CARET}`;
 
     if (chip._h !== html) {
       chip._h = html;
@@ -404,18 +446,23 @@ function agPaint(card, session, plan, soft) {
     if (chip.hidden === show) chip.hidden = !show;
     chip.classList.toggle('bad', plan.fails > 0);
     chip.classList.toggle('on', !plan.folded);
-    const tip = `Sub-agents at work: the chat stays clauding until they are done. Click to ${plan.folded ? 'show' : 'fold'} them`;
+    chip.toggleAttribute('data-go', !!plan.chip);
+
+    const tip = plan.chip
+      ? 'Its sub-agents, on a tab · ⇧⌘A'
+      : `Sub-agents at work: the chat stays clauding until they are done. Click to ${plan.folded ? 'show' : 'fold'} them`;
 
     if (chip.title !== tip) {
       chip.title = tip;
-      chip.setAttribute('aria-expanded', String(!plan.folded));
+      if (plan.chip) chip.removeAttribute('aria-expanded');
+      else chip.setAttribute('aria-expanded', String(!plan.folded));
     }
   }
 
   const box = card.querySelector(':scope > .agl');
 
   if (!box) return false;
-  const items = !plan.folded ? agItems(plan, session) : plan.sum ? [agSumItem(plan, false)] : [];
+  const items = agItems(plan, session);
   const made = agDraw(box, items, soft);
 
   box.hidden = !items.length;

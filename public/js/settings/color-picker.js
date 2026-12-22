@@ -295,36 +295,31 @@ $('#sessions').addEventListener('click', event => {
     return;
   } // the chat that sent it (2026-10-31)
 
-  // a card's agents (2026-11-02): the chip folds them, +N and the done row open
+  // a card's agents (2026-11-02): the chip folds them, a row or a count opens the chat's Sub-agents tab
   const agc = event.target.closest('.chip.agents');
 
   if (agc) {
     event.stopPropagation();
-    agSwitch(card.dataset.id, 'fold');
+
+    if (agc.hasAttribute('data-go')) {
+      agOpen(state.sessions.get(card.dataset.id));
+      return;
+    }
+
+    agFold(card.dataset.id);
     renderBoard();
     return;
   }
 
-  const agx = event.target.closest('.agr[data-k="_more"], .agr[data-k="_done"], .agr[data-k="_sum"]');
+  const agr = event.target.closest('.agr');
+  const lead = agr && state.sessions.get(card.dataset.id);
 
-  if (agx) {
+  if (lead) {
+    const named = lead.agentRows?.find(row => row.id === agr.dataset.ag && row.st !== 'joined');
+
     event.stopPropagation();
-    agSwitch(card.dataset.id, agx.dataset.k === '_more' ? 'more' : 'done');
-    fillAgents();
+    agOpen(lead, named);
     return;
-  }
-
-  const agr = event.target.closest('.agr[data-ag]');
-
-  if (agr) {
-    const cs = state.sessions.get(card.dataset.id);
-    const agentRow = cs?.agentRows?.find(row => row.id === agr.dataset.ag);
-
-    if (agentRow) {
-      event.stopPropagation();
-      agOpen(cs, agentRow);
-      return;
-    }
   }
 
   const cpr = event.target.closest('.tmx [data-url]'); // the matrix's square or number (2026-11-01)

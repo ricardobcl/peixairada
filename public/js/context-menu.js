@@ -202,11 +202,11 @@ function ctxRows(event) {
     ];
   }
 
-  const agRow = event.target.closest('.agr[data-ag]');
+  const agRow = event.target.closest('.agr[data-ag], #agv [data-ag]');
 
   if (agRow) {
     const session = state.sessions.get(agRow.closest('.card, .ot')?.dataset.id || state.current);
-    const row = session?.agentRows?.find(agent => agent.id === agRow.dataset.ag);
+    const row = session && agvRow(session, agRow.dataset.ag);
 
     return row ? agMenu(session, row, agRow) : null;
   }

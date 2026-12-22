@@ -1,7 +1,7 @@
 // A chat's agents on a same-height card (2026-11-03): its rows open as on any compact card, the card growing while it has them and
 // the rest of the list keeping one height; the rows take the place the card holds; the chip folds them, and folded the card is
 // one height again, its live line saying who stepped last, or none where a PR at your move has that line; ended, a summary fits
-// the place exactly and its click still lists them; a card told not to has no rows. Shots dark and light.
+// the place exactly; four or more are one line in that place, one height; a card told not to has no rows. Shots dark and light.
 import { spawn } from 'node:child_process';
 import { appendFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -306,7 +306,7 @@ export default async function (ctx) {
     await ctx.settle();
     ctx.assert.equal(await height(three.id), grown.three, 'and open again');
 
-    // ended: one height at once, a summary in the place held; its click still lists them, and back
+    // ended: one height at once, a summary in the place held
     for (const [id, text] of [
       ['sec', 'One'],
       ['cost', 'Two'],
@@ -324,22 +324,39 @@ export default async function (ctx) {
     ctx.assert.match((await rows(three.id))[0].a, /^3 agents · \d+m$/);
     await ctx.settle();
     ctx.assert.equal(await height(three.id), base, 'a summary fits the place held, to the fraction');
-    await ctx.evaluate(`document.querySelector('${card(three.id)} [data-k="_sum"]').click()`);
-    await ctx.settle();
-
-    ctx.assert.deepEqual(
-      (await rows(three.id)).map(row => row.k),
-      ['_sum', 'sec_d', 'cost_d', 'blast_d'],
-      'its list, in place',
-    );
-
-    await ctx.evaluate(`document.querySelector('${card(three.id)} [data-k="_sum"]').click()`);
-    await ctx.settle();
-    ctx.assert.equal(await height(three.id), base, 'and back');
     await ctx.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: 'light' }] });
     await ctx.settle();
     await ctx.shot('agent-even-light');
     await ctx.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: 'dark' }] });
+
+    // four or more: one line in the place held, one height; with a move, which has that line, the count by the title
+    const crowd = lead =>
+      agentFiles({
+        dir: ctx.fixture.dir,
+        lead,
+        agents: ['p', 'q', 'r', 's'].map((id, index) => ({
+          id: `${id}${lead === moved ? 'm' : ''}`,
+          asked: `Part ${index + 1}`,
+          ago: 60_000 + index * 1000,
+          steps: ['Go'],
+        })),
+      });
+
+    crowd(none);
+    crowd(moved);
+
+    await ctx.waitFor(
+      `!!document.querySelector('${card(none.id)} [data-k="_all"]') && !!document.querySelector('${card(moved.id)} .chip.agents[data-go]')`,
+      { what: 'the line, and the count', timeout: 20000 },
+    );
+
+    await ctx.settle();
+    ctx.assert.equal((await rows(none.id))[0].a, '4 at work');
+    ctx.assert.equal(await height(none.id), base, 'one line: one height');
+    ctx.assert.equal(await chip(moved.id), '5 at work');
+    ctx.assert.equal(await shown(moved.id, '.state.prmove'), true, 'the move keeps its line');
+    ctx.assert.equal(await height(moved.id), base, 'and the card its height');
+    await ctx.shot('agent-even-crowd');
 
     // seen: nothing left of it
     await ctx.openChat(three.id);
