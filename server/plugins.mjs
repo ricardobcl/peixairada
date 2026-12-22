@@ -1028,13 +1028,20 @@ function fromHost(plugin, message) {
 }
 
 const ALERT_ID = /^[\w.:-]{1,64}$/;
+const ALERT_ARG = 2000; // characters of what a banner hands the place it opens
 const ALERT_TAB = /^(?:[a-z][a-z0-9-]{0,31}:)?[a-z][a-z0-9-]{0,31}$/; // a tab kind, its own or `<plugin>:<kind>`
 
 /** What a click on a plugin's banner opens (2026-12-20, API 4): one of its places, or a tab on its chat; else nothing,
  *  and the click opens its chat, as before. */
 function alertOpen(given, chat) {
   if (!given || typeof given !== 'object') return null;
-  if (typeof given.place === 'string' && PLUGIN_NAME.test(given.place)) return { place: given.place };
+
+  if (typeof given.place === 'string' && PLUGIN_NAME.test(given.place)) {
+    // …with something in hand for its `open` (2026-12-22, API 9): plain JSON and short, a banner's
+    const arg = given.arg === undefined ? null : JSON.stringify(given.arg);
+
+    return arg && arg.length <= ALERT_ARG ? { place: given.place, arg: JSON.parse(arg) } : { place: given.place };
+  }
 
   if (chat && typeof given.tab === 'string' && ALERT_TAB.test(given.tab)) {
     return { tab: given.tab, arg: given.arg == null ? null : String(given.arg).slice(0, 200) };

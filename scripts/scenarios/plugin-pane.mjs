@@ -6,6 +6,7 @@
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { PLUGIN_API } from '../../lib/plugin-range.mjs';
 import { tmpDir } from '../../lib/testserver.mjs';
 import { makeFixture } from '../fixture.mjs';
 
@@ -228,7 +229,7 @@ export default async function (ctx) {
   await stills('update');
 
   // …one that wants a newer board: held, in words, the way to it the button
-  for (const name of NAMES) manifest(name, { api: 9, version: '0.5.0' });
+  for (const name of NAMES) manifest(name, { api: PLUGIN_API + 1, version: '0.5.0' });
   commit('every plugin on the next API');
   git('push', '-q', 'origin', 'main');
   await check();

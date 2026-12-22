@@ -12,6 +12,7 @@ import { appendFileSync, chmodSync, mkdirSync, readFileSync, realpathSync, write
 import { connect } from 'node:net';
 import { join } from 'node:path';
 import { chatLines, makeFixture } from '../scripts/fixture.mjs';
+import { PLUGIN_API, PLUGIN_API_MIN } from '../lib/plugin-range.mjs';
 import { alive, sleep, startTestServer, tmpDir, waitFor } from '../lib/testserver.mjs';
 
 const HELLO_SERVER = `
@@ -86,14 +87,18 @@ test('plugins: loaded or refused, their routes, words, page parts and events', {
     const loaded = state.entries.flatMap(entry => entry.plugins);
     const by = Object.fromEntries(loaded.map(entry => [entry.name || entry.dir, entry]));
 
-    assert.equal(state.api, 8);
+    assert.equal(state.api, PLUGIN_API);
     assert.equal(by.hello.ok, true, 'hello loads');
     assert.equal(by.hello.version, '0.1.0');
     assert.deepEqual([by.hello.server, by.hello.page, by.hello.css], [true, true, true]);
     assert.equal(by.broken.ok, false, 'a start that throws: not loaded');
     assert.match(by.broken.error, /no start for me/);
     assert.equal(by.older.ok, false, 'a newer API: not loaded');
-    assert.match(by.older.error, /needs a newer board: it asks for the plugin API 99, this one has 8/);
+
+    assert.match(
+      by.older.error,
+      new RegExp(`needs a newer board: it asks for the plugin API 99, this one has ${PLUGIN_API}`),
+    );
 
     assert.match(
       loaded.find(entry => entry.dir.endsWith('/loose')).error,
@@ -182,7 +187,7 @@ test('plugins: loaded or refused, their routes, words, page parts and events', {
       return heard.includes('event: snapshot');
     });
 
-    assert.match(heard, /"plugins":\{"api":8/, 'the snapshot says the plugins');
+    assert.match(heard, new RegExp(`"plugins":\\{"api":${PLUGIN_API}`), 'the snapshot says the plugins');
     await srv.post('api/x/hello/shout', { word: 'olá' });
 
     await waitFor(
@@ -327,8 +332,8 @@ test('plugins: none named, none loaded and nothing in the page', { timeout: 30_0
 
   try {
     assert.deepEqual((await srv.api('api/plugins')).body, {
-      api: 8,
-      apiMin: 3,
+      api: PLUGIN_API,
+      apiMin: PLUGIN_API_MIN,
       asking: null,
       auto: false,
       entries: [],

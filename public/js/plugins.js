@@ -18,7 +18,7 @@
 // plugin's, said in the console, and the menu, the transcript or the pane goes on without it.
 const exts = new Map(); // name → {hooks, links, on: Map(event → [fn]), handle, kinds: Map(kind → its tab kind)}
 const EXT_NAME = /^[a-z][a-z0-9-]{0,31}$/;
-const EXT_API = 8; // the server's PLUGIN_API
+const EXT_API = 9; // the server's PLUGIN_API
 const extSlip = (name, what, error) => console.error(`[peixairada] the ${name} plugin — ${what}:`, error);
 const extSleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 
@@ -714,12 +714,13 @@ function extRegister(name, hooks = {}) {
     /** What it draws on the board — its places' counts, a card's line, its rows — changed: the board drawn again. */
     redraw: () => renderBoardSoon(),
     /** One of its places opened — its `id`, or another plugin's as `<plugin>:<id>` (API 5), the open place shut as any
-     *  opening shuts it — or the open one shut: whether there was such a place. */
-    openPlace: id => {
+     *  opening shuts it — with something in hand (`arg`, plain JSON, API 9), told to the one already open by its `again`;
+     *  or the open one shut: whether there was such a place. */
+    openPlace: (id, arg) => {
       const [owner, own] = String(id).includes(':') ? String(id).split(':', 2) : [name, String(id)];
       const spec = PLACES.find(place => place.id === `x:${owner}:${own}`);
 
-      spec?.open();
+      spec?.open(extPlain('openPlace', arg));
       return !!spec;
     },
     closePlace: () => xp.on?.startsWith(`x:${name}:`) && placeShut(),
@@ -755,6 +756,10 @@ function extRegister(name, hooks = {}) {
     /** A web page in its open place, over a box of it, logged in by the cookies given (API 8): `{shown, url, put, nav,
      *  close}`, `shown` `window` in a browser, which opens one without them. */
     pageIn: (box, url, opts) => extPageIn(name, box, url, opts),
+    /** One of another plugin's `offers`, asked for (API 9): its answer, or a rejection in words. */
+    ask: (what, args) => extAsk(name, what, args),
+    /** Text as escaped, coloured markup, for a `pre` (API 9). */
+    highlight: (text, lang) => extHighlight(text, lang),
     /** A tab kind opened on a chat — its own `kind`, or `<plugin>:<kind>` of another plugin's (its argument, when the
      *  kind takes one) —, or put on show: its key, or a rejection saying why not. */
     openTab: (id, kind, arg = null) => extOpenTab(name, id, kind, arg),
@@ -863,8 +868,15 @@ function extPlaces(name, ext) {
       title,
       launcher: true,
       on: () => xp.on === id,
-      open: () => {
-        if (xp.on === id) return;
+      /** Opened with something in hand (API 9), or without; open already, it is told by its `again`, one that has none
+       *  being opened anew. */
+      open: (arg = undefined) => {
+        if (xp.on === id) {
+          if (arg === undefined) return;
+          if (typeof given.again === 'function') return extCall(name, `${given.id}: again`, () => given.again(arg));
+          spec.shut();
+        }
+
         placeShut(id); // one place at a time
         if (area === 'list') showList(true); // the list's column in sight
         xp.on = id;
@@ -873,7 +885,7 @@ function extPlaces(name, ext) {
         box().dataset.place = id;
         box().setAttribute('aria-label', title);
         emit('place:changed');
-        extCall(name, `${given.id}: open`, () => given.open(box(), ext.handle));
+        extCall(name, `${given.id}: open`, () => given.open(box(), ext.handle, arg));
         if (area === 'main') repostPane(); // the chat's pages go: its column is the place's now
         drawSides();
       },
@@ -1104,7 +1116,7 @@ function alertOpened(hash, chat) {
     const spec = PLACES.find(candidate => candidate.id === `x:${name}:${open.place}`);
 
     if (!spec) return false;
-    spec.open();
+    spec.open(open.arg ?? undefined);
     return true;
   }
 

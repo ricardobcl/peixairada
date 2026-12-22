@@ -1,4 +1,4 @@
-// The plugin API, 8 (2026-12-21): what a plugin's two parts are handed — its server part's `ctx` (lib/pluginhost.mjs)
+// The plugin API, 9 (2026-12-22): what a plugin's two parts are handed — its server part's `ctx` (lib/pluginhost.mjs)
 // and its page part's `window.peix.ext` (public/js/plugins.js) — for a plugin author's editor to complete. A change
 // here is a change there, and moves PLUGIN_API (lib/plugin-range.mjs). docs/PLUGINS.md says the rest; examples/plugin
 // uses all of it.
@@ -7,8 +7,8 @@
 export interface PluginManifest {
   /** a-z, 0-9 and -, 32 at most: its routes, its settings (`x.<name>`), its tabs' keys */
   name: string;
-  /** the least plugin API it needs: a board loads what asks for 3 up to its own, 8 */
-  api: 3 | 4 | 5 | 6 | 7 | 8;
+  /** the least plugin API it needs: a board loads what asks for 3 up to its own, 9 */
+  api: 3 | 4 | 5 | 6 | 7 | 8 | 9;
   version?: string;
   description?: string;
   /** an ES module whose `start(ctx)` runs in a process of its own */
@@ -105,8 +105,9 @@ export interface PluginContext {
     body?: string;
     chat?: string;
     actions?: { id: string; title: string }[];
-    /** what a click on the banner opens instead of its chat: one of its places, or a tab on its chat */
-    open?: { place: string } | { tab: string; arg?: string | null };
+    /** what a click on the banner opens instead of its chat: one of its places — its `arg` handed to the place's `open`,
+     *  plain JSON, 2000 characters at most (API 9) —, or a tab on its chat */
+    open?: { place: string; arg?: unknown } | { tab: string; arg?: string | null };
   }): void;
   onAlert(fn: (press: { id: string; action: string; chat: string | null }) => unknown): void;
   /** a new chat in `cwd`, a folder under the setup's roots, through `task` when it names one of `launchers(cwd)`, its
@@ -150,7 +151,10 @@ export interface PluginPlace {
   icon: string;
   /** the list's column (as PRs), or both columns (as Skills) */
   area: 'list' | 'main';
-  open(box: HTMLElement, handle: PluginHandle): void;
+  /** `arg`: what `openPlace(id, arg)` or a banner opened it with (API 9); undefined from the rail or the launcher */
+  open(box: HTMLElement, handle: PluginHandle, arg?: any): void;
+  /** opened again with something in hand while it is open (API 9); a place without it is shut and opened anew */
+  again?(arg: any): void;
   close?(): void;
   /** Esc in a `main` place: true when it stepped back within itself, else the place shuts (API 8) */
   back?(): boolean;
@@ -200,6 +204,9 @@ export interface PluginHooks {
   current?(chat: PageChat | null, handle: PluginHandle): void;
   places?: PluginPlace[];
   tabs?: PluginTabKind[];
+  /** what it does for another plugin that asks (`handle.ask('<this plugin>:<name>', args)`, API 9), `from` the asker's
+   *  name: its answer or a promise of it, plain JSON both ways; a throw is the asker's rejection, in its words */
+  offers?: Record<string, (args: any, at: { from: string }) => any>;
   /** a line under a card's title: a `.xund` with `data-plugin`, and `data-key` from `key` (named as a tab kind is) */
   under?(chat: PageChat): string | { text: string; tip?: string; href?: string; key?: string } | null;
   /** a section of the open chat's properties */
@@ -250,6 +257,138 @@ export interface PlacePage {
   close(): void;
 }
 
+// ---- a row of choices (API 9) -----------------------------------------------------------------------------------------
+
+/** One of the few things a place is about: the board knows its id and its words, never what it is. */
+export interface PluginChoice {
+  /** letters, digits, `_ . : -`, 64 at most; never `all` */
+  id: string;
+  label: string;
+  /** its name where the row is short of width; the label's first three letters unless said */
+  short?: string;
+  /** said on a hover, after its name */
+  tip?: string;
+  /** only ever a visit: apart, violet, a lock; never remembered, no key, over as the place is left */
+  visit?: boolean;
+  /** what the line under the row says after its name on a visit: `read-only` */
+  say?: string;
+  /** apart from the rest, in a tray of its own (a `visit` one always is) */
+  apart?: boolean;
+}
+
+export interface PluginChoicesOptions {
+  /** the row's name (a-z, 0-9, -): every row with it, any plugin's, opens on the one last pressed in any of them */
+  id: string;
+  options: PluginChoice[];
+  /** why this place cannot do that one, dimmed then, the words said on a hover and a press; null when it can */
+  off?(id: string): string | null | undefined | false;
+  /** what needs you there, in words: an amber dot. It moves nothing; null for nothing known */
+  dot?(id: string): string | null | undefined | false;
+  /** a button before the options, for all of them at once: its label. Its id is `all`; this place's own, never carried */
+  all?: string;
+  /** `all`: open on it */
+  start?: 'all';
+  /** open on that one as a visit, yours left as it is and a way back shown; no visit when it is yours already. For what
+   *  the place was opened with (`arg`): leave it out when the row is made again */
+  at?: string | null;
+  /** what brought `at`, for the line: `an alert` */
+  from?: string;
+  /** what the options are, one of them, for the line and a screen reader: `Environment` */
+  label?: string;
+  /** where the line under the row goes (whose this is, the way back): an element of the place, made a bar across it,
+   *  hidden while there is nothing to say. Not said, it goes under the row, at the head's foot */
+  line?: HTMLElement;
+  /** another one shown, by a press, a key, the way back or `go`; not called for the one it opens on: read `value`. `was`
+   *  is the one before — the same when a visit was made yours (Stay): nothing to read again then */
+  onChange(id: string, at: { visit: boolean; was: string }): void;
+}
+
+/** The row, drawn by the board in the box it was given. */
+export interface PluginChoices {
+  /** the one shown: an option's id, or `all` */
+  readonly value: string;
+  readonly visiting: boolean;
+  /** shown as a press would, yours from then on, or as a visit; false for one this place cannot do or has not */
+  go(id: string, options?: { visit?: boolean; from?: string }): boolean;
+  /** `off` and `dot` asked again */
+  redraw(): void;
+  /** gone; the board does it as the place shuts */
+  close(): void;
+}
+
+// ---- an editor, JSON to read (API 9) ----------------------------------------------------------------------------------
+
+export interface PluginCompletion {
+  label: string;
+  /** beside it, muted: a type, a table */
+  detail?: string;
+  /** its words in a box beside the list, for the one picked */
+  info?: string;
+  /** what is typed for it, the label unless said */
+  apply?: string;
+  /** its glyph */
+  kind?: 'keyword' | 'table' | 'column' | 'function' | 'value' | 'text';
+  /** -99 to 99: before or after others that match as well */
+  boost?: number;
+}
+
+export interface PluginEditorOptions {
+  lang?: 'sql' | 'json' | 'text';
+  value?: string;
+  placeholder?: string;
+  /** what it holds, for a screen reader: `Query` */
+  label?: string;
+  readOnly?: boolean;
+  /** line numbers */
+  lines?: boolean;
+  /** what could come at `pos`: `word` is what is typed of it, from `from`. Asked as you type and on ⌃Space, its answers
+   *  narrowed by the board as the word grows; with `sql`, the language's own words come too */
+  complete?(at: {
+    text: string;
+    pos: number;
+    from: number;
+    word: string;
+    /** asked for with ⌃Space */
+    asked: boolean;
+  }): PluginCompletion[] | null | Promise<PluginCompletion[] | null>;
+  /** typed or pasted; never for `set` */
+  onChange?(text: string): void;
+  /** ⌘⏎: all of it, and what is selected (empty when nothing is) */
+  onRun?(text: string, selected: string): void;
+}
+
+/** An editor in the board's colours: several cursors (⌥-click, ⇧⌘L every match), brackets, undo, a find of its own. */
+export interface PluginEditor {
+  value(): string;
+  /** all of it replaced; ⌘Z brings the last back */
+  set(text: string): void;
+  selection(): { from: number; to: number; text: string };
+  focus(): void;
+  /** a range drawn as wrong, its words on a hover, until what is in it changes; null for none */
+  mark(wrong: { from: number; to?: number; message: string } | null): void;
+  /** its find, opened on what is selected */
+  find(): void;
+  close(): void;
+}
+
+export interface PluginJsonOptions {
+  /** searched from the start, as `find` does */
+  find?: string;
+  /** how many levels are open at first; as much as reads well unless said */
+  open?: number;
+  /** more rows for a value's menu, after Copy value and Copy path */
+  actions?(at: { path: string; keys: (string | number)[]; value: unknown }): (PluginRow | { hr: true })[];
+}
+
+/** A value as a tree: coloured, folded where it is long, a value copied on a press. */
+export interface PluginJson {
+  /** another value, what is folded and searched kept */
+  set(value: unknown): void;
+  /** the pieces whose key or value has these words, each under its path; '' for all of it again: how many there are */
+  find(text: string): number;
+  close(): void;
+}
+
 export interface PluginHandle {
   readonly name: string;
   /** its JSON calls: /api/x/<name>/<sub> */
@@ -272,8 +411,9 @@ export interface PluginHandle {
   esc(text: string): string;
   /** what it draws on the board changed: the board drawn again */
   redraw(): void;
-  /** one of its places, or another plugin's as `<plugin>:<id>`, opened (the open place shut): whether there was one */
-  openPlace(id: string): boolean;
+  /** one of its places, or another plugin's as `<plugin>:<id>`, opened (the open place shut): whether there was one.
+   *  `arg`, plain JSON, is handed to its `open`, or to its `again` when it is open already (API 9) */
+  openPlace(id: string, arg?: unknown): boolean;
   closePlace(): void;
   /** a command typed into a chat's zsh, never run: on a line of its own, a fresh zsh when that one's is taken; rejects
    *  when nothing took it */
@@ -304,6 +444,19 @@ export interface PluginHandle {
     url: string,
     opts?: { title?: string; cookies?: PageCookie[]; onUrl?(url: string): unknown },
   ): Promise<PlacePage>;
+  /** another plugin's offer, `<plugin>:<name>`, asked with plain JSON: its answer, a copy; rejected in words when that
+   *  plugin is not on the board, does not offer it, or threw (API 9) */
+  ask(what: string, args?: unknown): Promise<any>;
+  /** a row of choices in a box of its place's head, shared by its id across plugins (API 9). Made once, as the place
+   *  opens; made again while the place is open, it stands where it was */
+  choices(box: HTMLElement, options: PluginChoicesOptions): PluginChoices;
+  /** an editor in a box, which it fills; fetched the first time one is asked for (API 9) */
+  editor(box: HTMLElement, options?: PluginEditorOptions): Promise<PluginEditor>;
+  /** a value as a tree to read, search and copy from (API 9) */
+  json(box: HTMLElement, value: unknown, options?: PluginJsonOptions): PluginJson;
+  /** text as escaped, coloured markup for a `pre`, in a language the board colours (`sql`, `json`, `javascript`…); one
+   *  it does not know, or a very long one, is only escaped (API 9) */
+  highlight(text: string, lang: string): string;
   /** its own server's address under /x/<name>/, keyed: a picture, a stream, a fetch */
   url(sub?: string): string;
   wsUrl(sub?: string): string;
