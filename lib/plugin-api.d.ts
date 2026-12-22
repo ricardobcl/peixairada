@@ -326,7 +326,7 @@ export interface PluginCompletion {
   info?: string;
   /** what is typed for it, the label unless said */
   apply?: string;
-  /** its glyph */
+  /** its colour, the one the language gives it */
   kind?: 'keyword' | 'table' | 'column' | 'function' | 'value' | 'text';
   /** -99 to 99: before or after others that match as well */
   boost?: number;
@@ -357,7 +357,8 @@ export interface PluginEditorOptions {
   onRun?(text: string, selected: string): void;
 }
 
-/** An editor in the board's colours: several cursors (⌥-click, ⇧⌘L every match), brackets, undo, a find of its own. */
+/** An editor in the board's colours: several cursors (⌥-click, ⌃G the next match, ⇧⌘L every one), brackets, undo, a find
+ *  of its own (⌘F). The board's keys stay the board's; Esc shuts what is open in it, then gives the keys back. */
 export interface PluginEditor {
   value(): string;
   /** all of it replaced; ⌘Z brings the last back */

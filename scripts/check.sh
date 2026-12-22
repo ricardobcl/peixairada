@@ -42,6 +42,7 @@ for p in @xterm/xterm/lib/xterm.js:xterm.js @xterm/xterm/css/xterm.css:xterm.css
   [ -f "$NM/${p%%:*}" ] || { echo "$NM/${p%%:*} is missing — npm install" >&2; exit 1; }
   cmp -s "$NM/${p%%:*}" "public/vendor/${p##*:}" || { echo "public/vendor/${p##*:} differs from $NM/${p%%:*}" >&2; exit 1; }
 done
+NM="$NM" node scripts/check-modules.mjs
 # The drawers' terminal engine (2026-12-19): libghostty-vt's official WebAssembly, held to the SHA-256 its binding names
 # (lib/ghostty-vt.mjs, where its source and signature are said), as every load holds it.
 echo "› lib/vendor = its SHA-256"

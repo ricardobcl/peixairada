@@ -27,6 +27,30 @@
     document.documentElement.dataset.frame = look === 'light' && prefs.darkFrame ? 'dark' : look;
   })();
 </script>
+<!-- Where the editor's modules are, by name (2026-12-22, js/plugin/editor.js): fetched when a plugin first asks for an editor, never before (scripts/check-modules.mjs). -->
+<script type="importmap">
+{
+  "imports": {
+    "@codemirror/state": "/vendor/cm-state.js?6.7.6",
+    "@codemirror/view": "/vendor/cm-view.js?6.44.3",
+    "@codemirror/language": "/vendor/cm-language.js?6.13.1",
+    "@codemirror/streamparser": "/vendor/cm-streamparser.js?6.0.0",
+    "@codemirror/commands": "/vendor/cm-commands.js?6.11.2",
+    "@codemirror/search": "/vendor/cm-search.js?6.7.3",
+    "@codemirror/autocomplete": "/vendor/cm-autocomplete.js?6.20.4",
+    "@codemirror/lang-sql": "/vendor/cm-lang-sql.js?6.10.0",
+    "@codemirror/lang-json": "/vendor/cm-lang-json.js?6.0.2",
+    "@lezer/common": "/vendor/cm-lezer-common.js?1.5.7",
+    "@lezer/lr": "/vendor/cm-lezer-lr.js?1.4.14",
+    "@lezer/highlight": "/vendor/cm-lezer-highlight.js?1.2.5",
+    "@lezer/json": "/vendor/cm-lezer-json.js?1.0.3",
+    "style-mod": "/vendor/cm-style-mod.js?4.1.5",
+    "w3c-keyname": "/vendor/cm-w3c-keyname.js?2.2.8",
+    "crelt": "/vendor/cm-crelt.js?1.0.7",
+    "@marijn/find-cluster-break": "/vendor/cm-find-cluster-break.js?1.0.4"
+  }
+}
+</script>
 <link rel="stylesheet" href="/vendor/xterm.css">
 <style>
   /* The stylesheet: public/css/, a part per include in this order (lib/page.mjs puts each in as the page is served). */
@@ -76,6 +100,7 @@
 <!--#include file="css/plugins.css" -->
 <!--#include file="css/choices.css" -->
 <!--#include file="css/json.css" -->
+<!--#include file="css/editor.css" -->
 <!--#include file="css/find.css" -->
 <!--#include file="css/highlight.css" -->
 </style>
@@ -592,6 +617,7 @@
 <!--#include file="js/plugin/offers.js" -->
 <!--#include file="js/plugin/choices.js" -->
 <!--#include file="js/plugin/json.js" -->
+<!--#include file="js/plugin/editor.js" -->
 <!--#include file="js/plugins.js" -->
 <!--#include file="js/sse.js" -->
 <!--#include file="js/boot.js" -->

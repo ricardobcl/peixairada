@@ -41,6 +41,12 @@ for (const match of html.matchAll(/<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/scri
   count++;
   const lineOffset = lineAt(match.index) - 1;
 
+  if (match[0].startsWith('<script type="importmap">')) {
+    count--;
+    JSON.parse(match[1]); // no script: the editor's modules by name (check-modules.mjs)
+    continue;
+  }
+
   try {
     new vm.Script(match[1], { filename: file, lineOffset });
   } catch (error) {

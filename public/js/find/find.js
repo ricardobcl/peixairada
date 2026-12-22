@@ -435,6 +435,7 @@ function hotFind() {
   }
 
   if (document.querySelector('dialog[open]')) return false; // the menu's Find…, over a dialog
+  if (cmFind()) return true; // a plugin's editor, the keys in it
 
   const kind = findWhere();
   const again = !!findInput() && document.activeElement === findInput();
@@ -447,6 +448,8 @@ function hotFind() {
 
 /** ⌘G, ⇧⌘G: the box open or not — shut, it opens on the last word, at its first match, and leaves the keys alone. */
 function hotFindStep(dir) {
+  if (cmFind(dir)) return true;
+
   if (find.on) {
     findStep(dir);
     return true;

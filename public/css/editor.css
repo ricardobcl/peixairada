@@ -1,0 +1,194 @@
+/* An editor in a plugin's box (2026-12-22, API 9; plugin/editor.js): CodeMirror in the board's tokens, both themes. Its
+   own styles are injected with a class of its own for scope, so each rule here says one class more than its. */
+.xed {
+  min-width: 0;
+  border-radius: var(--r-3);
+  background: var(--panel);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+.xed:focus-within {
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+.xed .cm-editor.cm-editor {
+  height: 100%;
+  max-height: inherit;
+  outline: none;
+  color: var(--ink);
+}
+.xed .cm-editor .cm-scroller {
+  font:
+    var(--fs-md) / 1.65 ui-monospace,
+    'SF Mono',
+    Menlo,
+    monospace;
+  overscroll-behavior: contain;
+}
+.xed .cm-editor .cm-content {
+  min-height: 1.65em;
+  padding: 10px 0;
+  caret-color: var(--ink);
+}
+.xed .cm-editor .cm-line {
+  padding: 0 14px;
+}
+.xed .cm-editor .cm-placeholder {
+  color: var(--muted);
+}
+.xed .cm-editor .cm-cursor.cm-cursor {
+  margin-left: -1px;
+  border-left: 2px solid var(--accent);
+}
+.xed .cm-editor.cm-editor .cm-scroller .cm-selectionLayer .cm-selectionBackground {
+  background: var(--page-sel, color-mix(in srgb, var(--accent) 28%, transparent));
+}
+.xed .cm-editor.cm-editor .cm-matchingBracket.cm-matchingBracket {
+  border-radius: 3px;
+  background: var(--ctl-hi);
+  color: inherit;
+}
+.xed .cm-editor.cm-editor .cm-nonmatchingBracket.cm-nonmatchingBracket {
+  background: none;
+  color: var(--needs);
+}
+.xed .cm-editor .cm-gutters.cm-gutters {
+  border: 0;
+  background: none;
+  color: var(--muted);
+}
+.xed .xedwrong {
+  text-decoration: underline wavy var(--needs);
+  text-decoration-skip-ink: none;
+  text-underline-offset: 3px;
+}
+/* its find, a bar over the text */
+.xed .cm-editor .cm-panels.cm-panels {
+  border-bottom: 1px solid var(--line);
+  border-radius: var(--r-3) var(--r-3) 0 0;
+  background: none;
+  color: var(--ink);
+}
+.xed .cm-editor .cm-panel.cm-search.cm-search {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+  padding: 7px 34px 7px 10px;
+  font: inherit;
+  font-size: var(--fs-sm);
+}
+.xed .cm-panel.cm-search br {
+  flex: 1 0 100%;
+}
+.xed .cm-editor .cm-panel.cm-search :is(input, button, label) {
+  margin: 0;
+  font-family: inherit;
+  font-size: var(--fs-sm);
+}
+.xed .cm-editor .cm-panel.cm-search .cm-textfield {
+  width: 170px;
+  min-height: 26px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: var(--r-2);
+  background: var(--ctl);
+  color: var(--ink);
+}
+.xed .cm-editor .cm-panel.cm-search .cm-button {
+  min-height: 26px;
+  padding: 0 9px;
+  border: 0;
+  border-radius: var(--r-2);
+  background: var(--ctl);
+  color: var(--ink);
+}
+.xed .cm-editor .cm-panel.cm-search .cm-button:hover {
+  background: var(--ctl-hi);
+}
+.xed .cm-panel.cm-search label {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+  color: var(--muted);
+}
+.xed .cm-panel.cm-search input[type='checkbox'] {
+  accent-color: var(--accent);
+}
+.xed .cm-editor .cm-panel.cm-search [name='close'] {
+  top: 7px;
+  right: 8px;
+  width: 24px;
+  height: 24px;
+  border-radius: var(--r-2);
+  color: var(--muted);
+  cursor: pointer;
+}
+.xed .cm-editor.cm-editor .cm-searchMatch.cm-searchMatch {
+  border-radius: 2px;
+  background: var(--find-hit);
+}
+.xed .cm-editor.cm-editor .cm-searchMatch-selected.cm-searchMatch-selected {
+  background: var(--g-primary);
+}
+.xed .cm-editor .cm-searchMatch-selected,
+.xed .cm-editor .cm-searchMatch-selected span {
+  color: #fff;
+}
+/* what could come, and what is wrong: on the page's own layer, out of the box */
+body .cm-tooltip.cm-tooltip {
+  z-index: 60;
+  overflow: hidden;
+  border: 1px solid var(--g-edge);
+  border-radius: var(--r-3);
+  background: var(--g-raise);
+  box-shadow: 0 10px 30px rgb(0 0 0 / 0.22);
+  color: var(--ink);
+}
+body .cm-tooltip.cm-tooltip.cm-tooltip-autocomplete > ul {
+  min-width: 220px;
+  max-height: 16em;
+  padding: 4px;
+  font:
+    var(--fs-sm) / 1.5 ui-monospace,
+    'SF Mono',
+    Menlo,
+    monospace;
+  overscroll-behavior: contain;
+}
+body .cm-tooltip.cm-tooltip.cm-tooltip-autocomplete > ul > li {
+  display: flex;
+  gap: 14px;
+  padding: 3px 8px;
+  border-radius: var(--r-2);
+}
+body .cm-tooltip.cm-tooltip-autocomplete.cm-tooltip-autocomplete > ul > li[aria-selected] {
+  background: var(--ctl-hi);
+  color: var(--ink);
+}
+body .cm-tooltip-autocomplete .cm-completionMatchedText {
+  color: var(--accent);
+  text-decoration: none;
+}
+body .cm-tooltip-autocomplete .cm-completionDetail {
+  margin-left: auto;
+  color: var(--muted);
+  font-style: normal;
+}
+body .cm-tooltip-autocomplete :is(.xedk-keyword, .xedk-type) .cm-completionLabel {
+  color: var(--hl-key);
+}
+body .cm-tooltip-autocomplete .xedk-table .cm-completionLabel {
+  color: var(--hl-fn);
+}
+body .cm-tooltip-autocomplete .xedk-function .cm-completionLabel {
+  color: var(--hl-cls);
+}
+body .cm-tooltip-autocomplete .xedk-value .cm-completionLabel {
+  color: var(--hl-str);
+}
+body .cm-tooltip.cm-completionInfo,
+.xedsaid {
+  max-width: 340px;
+  padding: 7px 10px;
+  font-size: var(--fs-sm);
+  overflow-wrap: anywhere;
+}

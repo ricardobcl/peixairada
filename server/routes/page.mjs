@@ -21,12 +21,12 @@ const clockMeta = clocks.length
   ? `\n<meta name="peix-clocks" ${clocks.map(([name, ms]) => `data-${name}="${ms}"`).join(' ')}>`
   : '';
 
-// The page's policy (2026-11-06): its script is its own two inline blocks — by their hashes, worked out from the page as
-// it is served, so an edit needs nothing here — and the vendored files; its connections this server alone, its pictures
-// its own, data: and GitHub's faces; no plugin, frame, form target or <base>. It stands behind the sanitiser (md()): a
-// script a reply's markup slipped past it, or an inline handler, would not run. Styles stay open — the page sets custom
+// The page's policy (2026-11-06): its script is its own two inline blocks and its import map (2026-12-22) — by their
+// hashes, worked out from the page as it is served, so an edit needs nothing here — and the vendored files; its
+// connections this server alone, its pictures its own, data: and GitHub's faces; no plugin, frame, form target or
+// <base>. It stands behind the sanitiser (md()): a script a reply's markup slipped past it, or an inline handler, would not run. Styles stay open — the page sets custom
 // properties in style="" everywhere — and the app's own scripts (the key, the bridge's calls) are the shell's, outside it.
-const PAGE_SCRIPTS = /<script>([\s\S]*?)<\/script>/g;
+const PAGE_SCRIPTS = /<script(?: type="importmap")?>([\s\S]*?)<\/script>/g;
 const SAFE_HOST = /^[\w.-]+(:\d+)?$|^\[[0-9a-f:.]+\](:\d+)?$/i;
 
 function pageCsp(html, host) {

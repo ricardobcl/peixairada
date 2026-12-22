@@ -760,6 +760,8 @@ function extRegister(name, hooks = {}) {
     ask: (what, args) => extAsk(name, what, args),
     /** A row of choices in a box of its place or its tab, shared by its id across plugins (API 9, plugin/choices.js). */
     choices: (box, options) => extChoices(name, box, options),
+    /** An editor in a box, fetched the first time (API 9, plugin/editor.js). */
+    editor: (box, options) => extEditor(name, box, options),
     /** A value as a tree in a box, to read, search and copy from (API 9, plugin/json.js). */
     json: (box, value, options) => extJson(name, box, value, options),
     /** Text as escaped, coloured markup, for a `pre` (API 9). */

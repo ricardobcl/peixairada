@@ -49,7 +49,7 @@ test(
   },
 );
 
-// The page's policy (2026-11-06): its two inline blocks by their hashes, worked out from the page served — so the board
+// The page's policy (2026-11-06): its two inline blocks and its import map (2026-12-22) by their hashes, worked out from the page served — so the board
 // runs under it (the test above), and nothing else inline would.
 test('the page is served with its policy: its own inline scripts by hash, nothing else', async () => {
   const srv = await startTestServer({});
@@ -61,17 +61,29 @@ test('the page is served with its policy: its own inline scripts by hash, nothin
 
     const { createHash } = await import('node:crypto');
 
-    const want = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(
-      match => `'sha256-${createHash('sha256').update(match[1]).digest('base64')}'`,
-    );
+    const blocks = [...html.matchAll(/<script(?: type="importmap")?>([\s\S]*?)<\/script>/g)];
+    const want = blocks.map(match => `'sha256-${createHash('sha256').update(match[1]).digest('base64')}'`);
 
-    assert.equal(want.length, 2, 'the page has its two inline blocks');
+    assert.equal(want.length, 3, 'the page has its two inline blocks and its import map');
+
+    // the editor's modules by name: this server's own files, each served
+    const { imports } = JSON.parse(/<script type="importmap">([\s\S]*?)<\/script>/.exec(html)[1]);
+
+    for (const [name, url] of Object.entries(imports)) {
+      assert.match(url, /^\/vendor\/cm-[\w-]+\.js\?[\d.]+$/, name);
+      const file = await fetch(new URL(url, srv.url));
+
+      assert.equal(file.status, 200, url);
+      assert.match(file.headers.get('content-type'), /javascript/, url);
+      await file.arrayBuffer();
+    }
+
     const script = csp.split(/;\s*/).find(directive => directive.startsWith('script-src '));
 
     assert.equal(
       script,
       `script-src 'self' ${want.join(' ')}`,
-      'script-src: the vendored files and those two, no unsafe-inline, no eval',
+      'script-src: the vendored files and those three, no unsafe-inline, no eval',
     );
 
     for (const directive of [
