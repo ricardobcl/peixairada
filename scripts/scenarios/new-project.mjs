@@ -11,15 +11,15 @@ import { tmpDir } from '../../lib/testserver.mjs';
 // the scenario body, and the server sees them from its first answer.
 const ORG_DIR = tmpDir('peix-org-');
 
-for (const folder of ['alpha-service', 'ledger-service', 'wallet-api']) {
+for (const folder of ['alpha-service', 'ledger-service', 'widgets-api']) {
   mkdirSync(join(ORG_DIR, folder, '.git'), { recursive: true });
 }
 
-mkdirSync(join(ORG_DIR, 'wallet-api-fix')); // `git worktree add ../wallet-api-fix`: a .git file naming the repo's worktrees/
+mkdirSync(join(ORG_DIR, 'widgets-api-fix')); // `git worktree add ../widgets-api-fix`: a .git file naming the repo's worktrees/
 
 writeFileSync(
-  join(ORG_DIR, 'wallet-api-fix', '.git'),
-  `gitdir: ${join(ORG_DIR, 'wallet-api', '.git', 'worktrees', 'wallet-api-fix')}\n`,
+  join(ORG_DIR, 'widgets-api-fix', '.git'),
+  `gitdir: ${join(ORG_DIR, 'widgets-api', '.git', 'worktrees', 'widgets-api-fix')}\n`,
 );
 
 export const meta = { server: true, fixture: 'auto', env: { ORG_DIR, ORG: 'acme' } };
@@ -81,8 +81,8 @@ export default async function (ctx) {
 
   ctx.assert.deepEqual(
     out.rows.filter(row => row.kind === 'folder').map(row => row.name),
-    ['alpha-service', 'ledger-service', 'wallet-api'],
-    'the worktree beside wallet-api is not offered',
+    ['alpha-service', 'ledger-service', 'widgets-api'],
+    'the worktree beside widgets-api is not offered',
   );
 
   ctx.assert.ok(
@@ -103,19 +103,19 @@ export default async function (ctx) {
     'a name that is a folder here is not offered as a clone',
   );
 
-  await type(ctx, 'wallet-api-');
+  await type(ctx, 'widgets-api-');
 
   ctx.assert.ok(
-    !(await rows(ctx)).some(row => row.name === 'wallet-api-fix'),
+    !(await rows(ctx)).some(row => row.name === 'widgets-api-fix'),
     'a worktree is not found by part of its name',
   );
 
-  await type(ctx, 'wallet-api-fix');
+  await type(ctx, 'widgets-api-fix');
   out.worktree = await rows(ctx);
 
   ctx.assert.deepEqual(
     out.worktree.map(row => [row.kind, row.name]),
-    [['folder', 'wallet-api-fix']],
+    [['folder', 'widgets-api-fix']],
     'by its whole name it is offered as itself, not as a clone',
   );
 

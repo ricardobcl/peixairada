@@ -15,13 +15,13 @@ import { chatLines, makeFixture, slugOf } from '../scripts/fixture.mjs';
 test('the org folders are listed, and a clone is refused a name that is not one', { timeout: 60_000 }, async () => {
   const root = tmpDir('peix-org-');
 
-  mkdirSync(join(root, 'wallet-api', '.git'), { recursive: true });
+  mkdirSync(join(root, 'widgets-api', '.git'), { recursive: true });
   mkdirSync(join(root, 'oracle'), { recursive: true });
-  mkdirSync(join(root, 'wallet-api-fix'), { recursive: true }); // `git worktree add ../wallet-api-fix`: a .git file
+  mkdirSync(join(root, 'widgets-api-fix'), { recursive: true }); // `git worktree add ../widgets-api-fix`: a .git file
 
   writeFileSync(
-    join(root, 'wallet-api-fix', '.git'),
-    `gitdir: ${join(root, 'wallet-api', '.git', 'worktrees', 'wallet-api-fix')}\n`,
+    join(root, 'widgets-api-fix', '.git'),
+    `gitdir: ${join(root, 'widgets-api', '.git', 'worktrees', 'widgets-api-fix')}\n`,
   );
 
   mkdirSync(join(root, '.hidden'), { recursive: true });
@@ -35,7 +35,7 @@ test('the org folders are listed, and a clone is refused a name that is not one'
 
     assert.deepEqual(
       list.body.folders.map(folder => folder.name),
-      ['oracle', 'wallet-api', 'wallet-api-fix'],
+      ['oracle', 'widgets-api', 'widgets-api-fix'],
       'directories only, by name — a file and a dotfolder are not folders here',
     );
 
@@ -82,7 +82,7 @@ test('the org folders are listed, and a clone is refused a name that is not one'
 
     assert.deepEqual(
       again.body.folders.map(folder => folder.name),
-      ['ledger-service', 'oracle', 'wallet-api', 'wallet-api-fix'],
+      ['ledger-service', 'oracle', 'widgets-api', 'widgets-api-fix'],
       'a folder that appeared is listed on the next ask',
     );
   } finally {
