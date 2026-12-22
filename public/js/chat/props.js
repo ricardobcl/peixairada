@@ -425,6 +425,34 @@ function drawProps() {
   fillAges(props);
 }
 
+const gpAsking = new Set(); // the PRs GitHub is being asked about: one press, one command
+
+/** Merge…: the command typed into the chat's zsh, ⏎ left to you — but not where GitHub's merge would leave commits
+ *  nobody signed, which is asked first and said at the button. */
+async function gpMerge(session, button) {
+  const url = button.dataset.merge;
+
+  if (gpAsking.has(url)) return;
+  gpAsking.add(url);
+  button.disabled = true;
+  let why;
+
+  try {
+    ({ why } = await api('GET', `/api/prs/signed?url=${encodeURIComponent(url)}`));
+  } catch (error) {
+    why = `Not typed: ${error.message}`;
+  } finally {
+    gpAsking.delete(url);
+    button.disabled = false;
+  }
+
+  if (state.current !== session.id) return; // you went on to another chat
+  const at = document.querySelector(`#props .gpmerge[data-merge="${CSS.escape(url)}"]`) || button; // drawn again since
+
+  if (why) return note(at, why, true);
+  return typeInShell(session, `gh pr merge ${url}`, at);
+}
+
 document.getElementById('props').addEventListener('click', event => {
   const session = openChat();
   const opens = /** @type {Element} */ (event.target).closest('[data-open]');
@@ -443,8 +471,7 @@ document.getElementById('props').addEventListener('click', event => {
     return ctxShow(prMenuRows(session, more.dataset.prmenu, more), box.left, box.bottom + 4, 'pr');
   }
 
-  // the board says a PR is ready; merging it is yours — the command typed into the chat's zsh, ⏎ left to you
-  if (merge && session) return typeInShell(session, `gh pr merge ${merge.dataset.merge}`, merge);
+  if (merge && session) return gpMerge(session, merge);
   const chat = /** @type {HTMLElement} */ (/** @type {Element} */ (event.target).closest('[data-chat]'));
 
   if (chat) return openSession(chat.dataset.chat, { locate: true });

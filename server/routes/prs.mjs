@@ -5,7 +5,7 @@ import { askFix, askReview, claudeOf, claudeWaits, fixDiff, sayToClaude, stopCla
 import { patchItem } from '../loops/goals/items.mjs';
 import { sayLoops } from '../loops/engine.mjs';
 import { askDesk, bringBack, deskList, putAway, rowOf, teamList } from '../prs/desk.mjs';
-import { checkLog, checksOf, lookPr, parts, prDiff, readPr, sinceDiff, talksOf } from '../prs/look.mjs';
+import { checkLog, checksOf, lookPr, parts, prDiff, readPr, signedHere, sinceDiff, talksOf } from '../prs/look.mjs';
 import { prKey } from '../prs/mentions.mjs';
 import { answer, approve, merge, postClaude, pushClaude, rerun } from '../prs/write.mjs';
 
@@ -111,6 +111,7 @@ export async function prRoutes(req, res, url, path) {
     if (what === 'look') return lookPr(pr);
     if (what === 'claude') return { row: rowOf(pr), claude: claudeOf(pr) };
     if (what === 'fixed') return { patch: await fixDiff(pr) };
+    if (what === 'signed') return { why: await signedHere(pr) };
     if (what === 'log') return { log: await checkLog(pr, ask.get('job')) };
 
     if (what === 'diff') {

@@ -379,7 +379,8 @@ its **Edit** — and the next waits for tomorrow; what you answer still goes. Lo
   one block where its lowest layer with work for you sits, each row with what stands where in short words
   (`2 threads wait on you`, `× CI`, `approved · sam`, `conflicts`, `stack 2/4`), a ⋯ with its timeline, its diff, its
   branch in the editor, a new chat on it, the round let go and *Ask Claude*, and on a PR that is ready **Merge…**,
-  which types `gh pr merge` into the chat's shell and runs nothing; its tickets, agents, the skills it used and what runs
+  which types `gh pr merge` into the chat's shell and runs nothing (where only signed commits are taken it says so, and
+  types nothing); its tickets, agents, the skills it used and what runs
   behind the turn. Status, Pin, Project, Folder, Branch and Runs are menus: done, snooze, mute; pin, unpin or move it
   among the pinned; this project alone or every one, pin the project, another; the folder in your editor, a zsh there,
   its path copied; the branch's changes, its name copied; the drawer, a take-over or a resume (⌥⌘C). The switch at

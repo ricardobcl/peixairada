@@ -8,16 +8,21 @@
 // the properties at that step; past eight PRs the header counts by step and draws no square, and its PR count opens the properties at
 // the PRs; the properties list them a section a step, a stack one block in the section of its lowest layer with work
 // for you, each row's badges saying what stands where, the done folded; a row's ⋯ has what the rows under the header
-// had as buttons; Merge… types the command into the chat's zsh, unrun; a square's card leads with the step, then the
+// had as buttons; Merge… types the command into the chat's zsh, unrun, and only says why where signed commits alone are
+// taken or GitHub cannot be asked; a square's card leads with the step, then the
 // review, the threads and what is in the merge's way, and names the chats that hold the PR, each a way there; a chat
 // with few PRs keeps its squares; the timeline names a chip's repo and its step, folds the done into one chip that is
 // a menu of links, draws a stack as one lane and says at its foot what is needed, a line a step; and with the
 // properties put away the count unfolds the list under the header.
+import { rmSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { tmpdir } from 'node:os';
 import { prBoard, prUrl } from '../pr-board.mjs';
 
 const board = prBoard({ fake: true });
+const down = join(tmpdir(), `peix-steps-gh-down-${process.pid}`); // while it is there, GitHub does not answer
 
-export const meta = board.meta;
+export const meta = { ...board.meta, env: { ...board.meta.env, FAKEGH_FAIL: down } };
 
 export default async function (ctx) {
   const { ledger, emails } = board;
@@ -355,14 +360,37 @@ export default async function (ctx) {
     'each with the chat it lives on',
   );
 
-  // ---- Merge… types the command into the chat's zsh, unrun
+  // ---- Merge… types the command into the chat's zsh, unrun — never where only signed commits are taken, nor where GitHub
+  // cannot be asked: said at the button, and no zsh comes up
   await ctx.openChat(ledger.id);
 
   await ctx.waitFor(`!!document.querySelector('#props .gpmerge[data-merge$="/sdk/pull/12"]')`, {
     what: 'the ledger chat’s properties',
   });
 
-  await run(`document.querySelector('#props .gpmerge[data-merge$="/sdk/pull/12"]').click()`);
+  const pressMerge = () => run(`document.querySelector('#props .gpmerge[data-merge$="/sdk/pull/12"]').click()`);
+  const noted = () => run(`document.querySelector('.note')?.textContent || ''`);
+  const shells = () => run(`window.peix.state().tabs.filter(key => key.startsWith('shell:')).length`);
+
+  board.write(prs => (prs['acme/sdk#12'].look = { signed: 'file' }));
+  await pressMerge();
+  await ctx.waitFor(`document.querySelector('.note.err')`, { what: 'why it is not typed' });
+
+  ctx.assert.equal(
+    await noted(),
+    'main takes only signed commits, and a merge on GitHub would not carry your signature. Merge it from your Mac, signed.',
+  );
+
+  await ctx.shot('merge-signed');
+  board.write(prs => delete prs['acme/sdk#12'].look);
+  await run(`document.querySelector('.note').remove()`);
+  writeFileSync(down, 'HTTP 502: Bad Gateway');
+  await pressMerge();
+  await ctx.waitFor(`document.querySelector('.note.err')`, { what: 'that GitHub could not be asked' });
+  rmSync(down);
+  ctx.assert.match(await noted(), /^Whether its base takes only signed commits could not be read: .*502/);
+  ctx.assert.equal(await shells(), 0, 'nothing typed either time');
+  await pressMerge();
 
   await ctx.waitFor(
     `window.peix.state().tabs.some(k => k.startsWith('shell:')) && [0, 1].some(g => (window.peix.screen(g) || []).join('').replace(/\\s/g, '').includes('ghprmerge${prUrl('sdk', 12)}'))`,

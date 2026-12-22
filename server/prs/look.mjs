@@ -217,6 +217,8 @@ export async function signedOnly(url, base) {
   return signedWhy(repository, base);
 }
 
+const unread = (base, error) => `Whether ${base} takes only signed commits could not be read: ${error.message}`; // no answer is no yes
+
 /** How your PR merges, or why it does not: `signed` when it is for you to do from your Mac. */
 async function mergeOf(url, pr, mine) {
   const out = { method: methodOf(pr), why: mergeWhy(pr), signed: false, conflict: pr.mergeable === 'CONFLICTING' };
@@ -227,10 +229,30 @@ async function mergeOf(url, pr, mine) {
     out.why = await signedOnly(url, pr.baseRefName);
     out.signed = !!out.why;
   } catch (error) {
-    out.why = `Whether ${pr.baseRefName} takes only signed commits could not be read: ${error.message}`; // no answer is no yes
+    out.why = unread(pr.baseRefName, error);
   }
 
   return out;
+}
+
+/** The same for a chat's own Merge…, which types GitHub's merge into its shell: why not to, or null. Its base is asked
+ *  too: the one the board knows may be from before the PR was moved to another. */
+export async function signedHere(url) {
+  const { owner, name, number } = parts(url);
+  let base = 'its base';
+
+  try {
+    const { repository } = await ghQuery(
+      'query($owner: String!, $name: String!, $number: Int!) { repository(owner: $owner, name: $name) { pullRequest(number: $number) { baseRefName } } }',
+      { owner, name, number },
+    );
+
+    if (!repository?.pullRequest) throw new Error('GitHub does not show this PR to you.');
+    base = repository.pullRequest.baseRefName;
+    return await signedOnly(url, base);
+  } catch (error) {
+    return unread(base, error);
+  }
 }
 
 /** GitHub's whole answer for one PR, its row refreshed by it. */
