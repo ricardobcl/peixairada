@@ -308,8 +308,9 @@ The dated log this file replaced (2026-09-19 to 2026-12-07) is in git: `git show
   what there is to do, theirs, your teams' (no number); two weeks without news folds. It undoes "it lists what the chats
   hold".
 - (2026-12-22) There the board writes to GitHub, at your press alone: answers, reviews, a failed check again, a merge at a
-  second press that says how and where. Never round a branch rule, never on a PR that moved since it was drawn. It undoes
-  "it never merges one". Claude's review of a PR is that PR's next step; a push after it asks you to press Review again.
+  second press that says how and where. Never round a branch rule, into a branch kept for signed commits, or on a PR that
+  moved since it was drawn. It undoes "it never merges one". Claude's review of a PR is that PR's next step; a push after
+  it asks you to press Review again.
 - (2026-12-14) Haiku's second opinion is off until Settings › PRs switches it on. It is asked only where the rules
   cannot tell: a PR you named in a chat that did nothing to it, while another chat owns it. Once per chat and PR, it
   reads what named the PR (`prs/opinion.mjs` says what) and says *works* or *reference*. *Works* makes the PR one of the chat's own; it moves no home, so no

@@ -187,6 +187,52 @@ export function mergeWhy(pr) {
   return null;
 }
 
+/** Why a merge from here is not for this branch (pure), or null: a rule of it asks for signed commits, or the repo keeps a
+ *  list of who may sign. */
+export function signedWhy({ ref, object }, base) {
+  const signed =
+    object ||
+    ref.branchProtectionRule?.requiresCommitSignatures ||
+    ref.refUpdateRule?.requiresSignatures ||
+    ref.rules?.nodes?.some(rule => rule?.type === 'REQUIRED_SIGNATURES');
+
+  return signed
+    ? `${base} takes only signed commits, and a merge on GitHub would not carry your signature. Merge it from your Mac, signed.`
+    : null;
+}
+
+const SIGNED = `query($owner: String!, $name: String!, $ref: String!, $signers: String!) { repository(owner: $owner, name: $name) {
+  ref(qualifiedName: $ref) { branchProtectionRule { requiresCommitSignatures } refUpdateRule { requiresSignatures }
+    rules(first: 100) { nodes { type } } }
+  object(expression: $signers) { __typename } } }`;
+
+/** Asked only of a PR nothing else stops: GitHub's merge rewrites the commits, and whoever follows a branch by its
+ *  signatures (as this board's own updates do) would refuse what it leaves there. */
+export async function signedOnly(url, base) {
+  const { owner, name } = parts(url);
+  const ref = `refs/heads/${base}`;
+  const { repository } = await ghQuery(SIGNED, { owner, name, ref, signers: `${ref}:.github/allowed_signers` });
+
+  if (!repository?.ref) throw new Error(`GitHub does not show you ${base}.`);
+  return signedWhy(repository, base);
+}
+
+/** How your PR merges, or why it does not: `signed` when it is for you to do from your Mac. */
+async function mergeOf(url, pr, mine) {
+  const out = { method: methodOf(pr), why: mergeWhy(pr), signed: false, conflict: pr.mergeable === 'CONFLICTING' };
+
+  if (out.why || !mine) return out;
+
+  try {
+    out.why = await signedOnly(url, pr.baseRefName);
+    out.signed = !!out.why;
+  } catch (error) {
+    out.why = `Whether ${pr.baseRefName} takes only signed commits could not be read: ${error.message}`; // no answer is no yes
+  }
+
+  return out;
+}
+
 /** GitHub's whole answer for one PR, its row refreshed by it. */
 export async function readPr(url) {
   const { owner, name, number } = parts(url);
@@ -245,7 +291,7 @@ export async function lookPr(url) {
     reviewed: known?.facts?.reviewed || null, // your last review, and the commit it was on
     checks: checksOf(pr),
     talks: talksOf(pr, me, said),
-    merge: { method: methodOf(pr), why: mergeWhy(pr), conflict: pr.mergeable === 'CONFLICTING' },
+    merge: await mergeOf(url, pr, pr.author?.login === me),
     claude: claudeOf(url),
     checkout: !!checkoutHere(parts(url)),
   };

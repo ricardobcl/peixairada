@@ -3,7 +3,7 @@
 //   · GitHub is asked first, and a PR that moved since it was drawn is refused (`moved`, by whom): what you read is gone.
 //   · One at a time for a PR, once a press. What GitHub says no to is said in its own words.
 //   · A merge goes only where GitHub itself would let anyone's go: a rule of the repo is never passed by an admin's right,
-//     which its API would do without a word.
+//     which its API would do without a word. A branch kept for signed commits is not merged into from here at all.
 // Nothing here runs on a clock, and no loop calls it: a round that would reach the board is refused (lib/loopgate/).
 import { answerItem } from '../loops/goals/engine.mjs';
 import { patchItem } from '../loops/goals/items.mjs';
@@ -11,7 +11,7 @@ import { unsigned } from '../loops/goals/review.mjs';
 import { claudeLetGo, claudeWaits } from '../loops/goals/desk.mjs';
 import { deskSoon } from './desk.mjs';
 import { ghQuery, ghSend } from './gh.mjs';
-import { checksOf, mergeWhy, methodOf, parts } from './look.mjs';
+import { checksOf, mergeWhy, methodOf, parts, signedOnly } from './look.mjs';
 import { queuePr } from './status.mjs';
 import { PR_MORE } from './turn.mjs';
 
@@ -142,7 +142,7 @@ export const merge = (url, head, method) =>
       pr = await fresh(url, head);
     }
 
-    const why = mergeWhy(pr);
+    const why = mergeWhy(pr) || (await signedOnly(url, pr.baseRefName));
 
     if (why) throw refuse(why);
     if (methodOf(pr) !== method) throw refuse('How the repo merges changed: look at it again.');

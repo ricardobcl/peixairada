@@ -6,7 +6,8 @@
 //   { body, additions, deletions, changedFiles, repo: { rebaseMergeAllowed, … }, canBeRebased,
 //     talk: [{ id, by, at, body }], words: [{ id, by, at, state, body }],
 //     threads: [{ id, path, line, hunk, resolved, outdated, words: [{ by, at, body }] }],
-//     checks: [{ id, name, conclusion, run, log, title }] }
+//     checks: [{ id, name, conclusion, run, log, title }],
+//     signed: 'file' | 'rule' } what keeps the repo for signed commits: its list of signers, or a rule of the branch
 // and what the other looks ask of the same things (comments, reviews, threads) comes out of it: said once.
 // FAKEGH_SLOW: how long a search takes, in ms. FAKEGH_DESK_LOG: a line for each search and look, what a test counts.
 import { appendFileSync, existsSync, readFileSync, writeFileSync } from 'node:fs';
@@ -200,6 +201,21 @@ export function answerDesk({ query, variables }, select, shape) {
 
     data.repository = {
       pullRequest: key ? shape(whole(key, prs[key]), sel.repository.sub.pullRequest.sub, key, []) : null,
+    };
+  }
+
+  if (/allowed_signers/.test(variables.signers || '')) {
+    const { signed } = Object.entries(prs).find(([key, pr]) => {
+      return key.startsWith(`${variables.owner}/${variables.name}#`) && pr.look?.signed;
+    })?.[1].look || { signed: '' };
+
+    data.repository = {
+      ref: {
+        branchProtectionRule: null,
+        refUpdateRule: null,
+        rules: { nodes: signed === 'rule' ? [{ type: 'REQUIRED_SIGNATURES' }] : [] },
+      },
+      object: signed === 'file' ? { __typename: 'Blob' } : null,
     };
   }
 

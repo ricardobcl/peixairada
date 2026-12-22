@@ -665,7 +665,7 @@ function ppReview(row, look) {
 }
 
 function ppMerge(row, look) {
-  const { method, why } = look.merge;
+  const { method, why, signed } = look.merge;
   const yes = `${esc(ppCap(row.why))}`;
   const sure = pp.sure?.url === row.url;
   const busy = pp.busy.get(row.url) === 'merge';
@@ -673,18 +673,20 @@ function ppMerge(row, look) {
   return {
     body: [
       ppLead(
-        why
+        why && !signed
           ? `${yes}. ${esc(why)}`
-          : `${yes}${look.checks.length ? ', and its checks pass' : ''}.${pp.wrong.has(row.url) ? '' : ' Nothing is in its way.'}`,
+          : `${yes}${look.checks.length ? ', and its checks pass' : ''}.${signed || pp.wrong.has(row.url) ? '' : ' Nothing is in its way.'}`,
       ),
       ppDiffPart(row.url),
       ...ppRestPart(row, look),
     ],
-    foot: why
-      ? ppBtn('look', 'Look again')
-      : sure || busy
-        ? `<span class="ppsure" role="status">${PP_MERGES[method]} ${esc(`${row.repo}#${row.number}`)} into <b>${esc(look.base)}</b>?</span>${ppBtn('merge', busy ? 'Merging…' : 'Yes, merge it', { main: true, off: busy })}${busy ? '' : ppBtn('unsure', 'Cancel')}`
-        : ppBtn('sure', PP_MERGES[method], { main: true, title: 'It asks once more' }),
+    foot: signed
+      ? `<span class="ppsure">${esc(why)}</span>` // where the button would be
+      : why
+        ? ppBtn('look', 'Look again')
+        : sure || busy
+          ? `<span class="ppsure" role="status">${PP_MERGES[method]} ${esc(`${row.repo}#${row.number}`)} into <b>${esc(look.base)}</b>?</span>${ppBtn('merge', busy ? 'Merging…' : 'Yes, merge it', { main: true, off: busy })}${busy ? '' : ppBtn('unsure', 'Cancel')}`
+          : ppBtn('sure', PP_MERGES[method], { main: true, title: 'It asks once more' }),
   };
 }
 

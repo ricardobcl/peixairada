@@ -2,8 +2,9 @@
 // there, once, and what came of it is said there. What this checks: an answer goes under the comment it is for, what you
 // were writing outlives news of the PR and another PR in between; an approval names its PR, and one pressed on a PR that
 // moved meanwhile sends nothing, shows what came in and nothing else, and goes through at the next press; a failed check's
-// last lines, and Run it again; a merge says how and where at a second press, a held ⏎ being no second press, Esc being a
-// no; GitHub's own no is said in its words, and nothing is lost; what is done says so, with the way to the next.
+// last lines, and Run it again; a repo that takes only signed commits has no merge here, and says what to do instead; a
+// merge says how and where at a second press, a held ⏎ being no second press, Esc being a no; GitHub's own no is said in
+// its words, and nothing is lost; what is done says so, with the way to the next.
 import { rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { deskBoard, prUrl } from '../pr-desk.mjs';
@@ -115,8 +116,37 @@ export default async function (ctx) {
   await said('The failed checks are running again.', 'run again');
   assert.deepEqual(calls().at(-1), ['POST', 'repos/acme/alpha/actions/runs/311/rerun-failed-jobs']);
 
-  // ---- a merge: how, then where, at two presses; GitHub's no, then its yes
+  // ---- a repo that takes only signed commits: no button, and what to do instead where it would be
+  desk.write(prs => {
+    prs['acme/alpha#44'].look.signed = 'file';
+    prs['acme/alpha#44'].updatedAt = desk.iso(0);
+  });
+
   await pick('acme/alpha#44');
+
+  await ctx.waitFor(`/from your Mac, signed/.test(document.querySelector('#ppfoot .ppsure')?.textContent)`, {
+    what: 'why not',
+  });
+
+  assert.equal(await run(`document.querySelector('#ppfoot .btn.main')`), null);
+
+  assert.equal(
+    await run(`document.querySelector('#ppbody .pplead').textContent`),
+    'priya approved it, and its checks pass.',
+  );
+
+  await run(
+    `document.querySelector('#pplist').dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', code: 'Enter', bubbles: true, cancelable: true }))`,
+  );
+
+  assert.equal(await run(`document.querySelector('#ppfoot [data-pp="merge"]')`), null, 'nor by the keys');
+  await ctx.shot('signed');
+
+  desk.write(prs => delete prs['acme/alpha#44'].look.signed);
+  await ctx.sleep(3100);
+  await click('#ppfootl [data-again]'); // reads the open PR again too
+
+  // ---- a merge: how, then where, at two presses; GitHub's no, then its yes
   await ctx.waitFor(`document.querySelector('#ppfoot [data-pp="sure"]')`, { what: 'the merge' });
   assert.equal(await run(`document.querySelector('#ppfoot .btn.main').textContent`), 'Rebase and merge');
   const before = desk.posted().length;

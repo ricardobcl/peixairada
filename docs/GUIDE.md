@@ -369,7 +369,7 @@ its **Edit** — and the next waits for tomorrow; what you answer still goes. Lo
   what had no news in two weeks is folded. ↑ ↓ walk them, ⏎ does the main thing, E puts one away until it moves, / finds.
   A PR opens beside the list with what it needs in front of you: the comments to answer, the check that failed and its
   log, what changed since your review. There you answer, approve, run the failed checks again, or merge — it asks once
-  more and says how and into what. **Review with Claude** reads it and writes a review you edit, drop from and post as
+  more and says how and into what; where only signed commits are taken it says so, and leaves the merge to your Mac. **Review with Claude** reads it and writes a review you edit, drop from and post as
   yours; when its author pushes, the PR comes back and *Review again* reads only what is new. **Have Claude fix it**
   works on yours and shows its commit before you push it. Nothing is written on GitHub but at your press, and a PR that
   moved since you opened it is shown again instead. Settings › PRs picks the skill that reviews.

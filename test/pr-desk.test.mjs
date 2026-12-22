@@ -9,7 +9,7 @@ import { startTestServer, waitFor } from '../lib/testserver.mjs';
 import { prDesk, prUrl } from '../scripts/pr-desk.mjs';
 import { deskRow, OLD_MS, waits } from '../server/prs/rows.mjs';
 import { cleanSetup } from '../server.mjs';
-import { codeAt, logEnd, mergeWhy, methodOf, talksOf } from '../server/prs/look.mjs';
+import { codeAt, logEnd, mergeWhy, methodOf, signedWhy, talksOf } from '../server/prs/look.mjs';
 
 const NOW = Date.parse('2026-01-05T12:00:00Z');
 
@@ -165,6 +165,21 @@ test('how a PR merges, and what stops it: the repo’s own way, and never past a
 
   assert.match(mergeWhy({ ...pr, mergeStateStatus: 'UNSTABLE', ...checks('FAILURE') }), /check fails/);
   assert.match(mergeWhy({ ...pr, ...checks('PENDING') }), /still running/);
+});
+
+test('a branch kept for signed commits: by its list of signers, a rule of the branch’s, or a protection', () => {
+  const ref = { branchProtectionRule: null, refUpdateRule: null, rules: { nodes: [{ type: 'NON_FAST_FORWARD' }] } };
+
+  assert.equal(signedWhy({ ref, object: null }, 'main'), null);
+
+  for (const repo of [
+    { ref, object: { __typename: 'Blob' } },
+    { ref: { ...ref, rules: { nodes: [{ type: 'REQUIRED_SIGNATURES' }] } }, object: null },
+    { ref: { ...ref, refUpdateRule: { requiresSignatures: true } }, object: null },
+    { ref: { ...ref, branchProtectionRule: { requiresCommitSignatures: true } }, object: null },
+  ]) {
+    assert.match(signedWhy(repo, 'main'), /^main takes only signed commits.*Merge it from your Mac, signed\.$/);
+  }
 });
 
 test('a log cut to its first error, and the lines a remark is on', () => {
@@ -401,6 +416,24 @@ test('a press on GitHub: once, on the commit you saw, with GitHub’s own reason
     );
 
     board.write(prs => (prs['acme/alpha#44'].mergeStateStatus = 'CLEAN'));
+
+    // a repo that takes only signed commits: said before any press, and refused at one
+    for (const signed of ['file', 'rule']) {
+      board.write(prs => (prs['acme/alpha#44'].look.signed = signed));
+      const { merge } = await api(`api/prs/look?url=${encodeURIComponent(prUrl('acme/alpha#44'))}`);
+
+      assert.deepEqual([merge.signed, /signed commits/.test(merge.why)], [true, true], signed);
+      const kept = await act('merge', 'acme/alpha#44', { method: 'rebase' });
+
+      assert.deepEqual([kept.status, kept.body.error], [409, merge.why]);
+    }
+
+    assert.equal(
+      board.posted().some(call => call.path.endsWith('/merge')),
+      false,
+    );
+
+    board.write(prs => delete prs['acme/alpha#44'].look.signed);
 
     // GitHub's own no
     writeFileSync(board.env.FAKEGH_POST_FAIL, 'Changes must be made through the merge queue');
