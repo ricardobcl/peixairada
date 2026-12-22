@@ -8,8 +8,8 @@ import { spawn } from 'node:child_process';
 import { closeSync, mkdirSync, openSync, readFileSync, readSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { claudeBin, realBin } from '../../bins.mjs';
-import { ROOT } from '../../env.mjs';
-import { privateDir } from '../../key.mjs';
+import { PORT, ROOT } from '../../env.mjs';
+import { KEY_FILE, privateDir } from '../../key.mjs';
 import { pidAlive, procStarts } from '../../registry.mjs';
 import { drawerEnv } from '../../terminals/terms.mjs';
 import { LOOPS_DIR, runPids } from '../store.mjs';
@@ -38,7 +38,7 @@ const roundSettings = may => ({
         hooks: [
           {
             type: 'command',
-            command: `${quoted(process.execPath)} ${quoted(join(GATE, 'gate.mjs'))} ${base64(may)} || exit 2`,
+            command: `${quoted(process.execPath)} ${quoted(join(GATE, 'gate.mjs'))} ${base64({ ...may, board: { key: KEY_FILE, port: PORT } })} || exit 2`,
             timeout: 600,
           },
         ],

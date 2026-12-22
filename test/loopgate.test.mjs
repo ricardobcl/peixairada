@@ -38,6 +38,40 @@ test('a tool no grant names is refused, whatever it is', () => {
   assert.match(toolWhy('Agent', { isolation: 'remote' }, review), /not in the cloud/);
 });
 
+test('the board itself: its key and its address are no round’s, however it asks', () => {
+  const may = { ...review, board: { key: '/state/peix/key', port: 7331 } };
+
+  for (const command of [
+    'curl -s http://127.0.0.1:7331/api/sessions',
+    `node -e "fetch('http://localhost:7331/api/prs/merge', { method: 'POST' })"`,
+    'python3 -c "import urllib.request as u; u.urlopen(\'http://[::1]:7331/\')"',
+    'cat /state/peix/key',
+    'cd /state/peix && cat key',
+    'scripts/board.sh /api/terminals',
+    'curl -H "x-peix-key: $K" http://board.test/',
+  ]) {
+    assert.match(toolWhy('Bash', { command }, may), /not a round’s to call/, command);
+  }
+
+  assert.match(toolWhy('Read', { file_path: '/state/peix/key' }, may), /not a round’s/);
+  assert.match(toolWhy('Grep', { pattern: '.', path: '/state' }, may), /not a round’s/);
+  assert.match(toolWhy('Grep', { pattern: '.' }, may, '/state/peix'), /not a round’s/);
+  assert.match(toolWhy('WebFetch', { url: 'http://localhost:7331/' }, may), /not a round’s/);
+
+  for (const command of [
+    'npm start -- --port 3000',
+    'curl -s http://localhost:3000/health',
+    'rg key src',
+    'ls /state/peix/loops/work',
+  ]) {
+    assert.equal(toolWhy('Bash', { command }, may), null, command);
+  }
+
+  assert.equal(toolWhy('Read', { file_path: '/repo/key' }, may), null);
+  assert.equal(toolWhy('Grep', { pattern: 'key', path: '/repo' }, may, '/repo'), null);
+  assert.equal(toolWhy('Grep', { pattern: 'key' }, may, '/state/peix/no folder'), null);
+});
+
 test('files are written in the round’s own folders alone', () => {
   assert.equal(toolWhy('Write', { file_path: '/state/loops/work/a/review.json' }, review), null);
   assert.equal(toolWhy('Edit', { file_path: 'a/b.txt' }, review, '/state/loops/work'), null);

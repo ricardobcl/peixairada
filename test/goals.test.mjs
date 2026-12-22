@@ -520,8 +520,17 @@ function branch(cwd, name, file, text, date = null) {
 }
 
 const sam = { id: 'U0SAM', name: 'Sam', kind: 'person' };
-/** What a small claude was let do, off its argv. */
-const mayOf = args => JSON.parse(Buffer.from(/gate\.mjs' (\S+)/.exec(val(args, '--settings'))[1], 'base64').toString());
+
+/** What a small claude was let do, off its argv; and that its gate knows the board's own key and port, to keep it off. */
+const mayOf = args => {
+  const { board: own, ...may } = JSON.parse(
+    Buffer.from(/gate\.mjs' (\S+)/.exec(val(args, '--settings'))[1], 'base64').toString(),
+  );
+
+  assert.match(own.key, /\/key$/);
+  assert.ok(own.port > 0);
+  return may;
+};
 
 test('a restart in the middle of a round loses nothing; a round that failed asks whether to try again', async () => {
   const dir = tmpDir('peix-goal-restart-');
