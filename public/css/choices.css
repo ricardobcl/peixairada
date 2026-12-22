@@ -175,9 +175,7 @@
 /* the line under it: whose this is and the way back, or why it is not yours */
 .xchl {
   display: flex;
-  flex: 1 0 100%;
   flex-wrap: wrap;
-  order: 10;
   gap: 6px 12px;
   align-items: center;
   color: var(--ink);
@@ -186,6 +184,10 @@
 .xchl[hidden] {
   display: none;
 }
+.xchl:not(.xchbar) {
+  flex: 1 0 100%;
+  order: 10;
+} /* in the head's foot, under the row; the plugin's own stays where its place has it, in a row or a column */
 .xchl .btn {
   flex: none;
 }
@@ -202,7 +204,9 @@
     var(--sheet-shade, none);
 }
 .xchbar {
+  flex: none;
   box-sizing: border-box;
+  width: 100%;
   padding: 7px 16px;
   border-bottom: 1px solid var(--line);
   background: var(--panel);

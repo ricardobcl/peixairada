@@ -190,6 +190,22 @@ export default async function (ctx) {
   await ctx.shot('opened-at');
   await go('stores:home', { stage: 'bravo' }); // open already: its `again`
   ctx.assert.match((await row()).line, /^A visit to bravo\. Your environment is still alpha\.Back to alpha/);
+
+  // the line it was given stays where the place has it, in a place laid out as a column too
+  out.column = await ctx.evaluate(`(() => {
+    const el = document.querySelector('#xmain');
+    const was = el.style.cssText;
+
+    el.style.display = 'flex';
+    el.style.flexDirection = 'column';
+    const [head, line, body] = ['.ahead', '.aline', '.abody'].map(one => el.querySelector(one).getBoundingClientRect());
+
+    el.style.cssText = was;
+    return { under: line.top >= head.bottom - 1, over: line.bottom <= body.top + 1, high: line.height, wide: line.width >= head.width - 1 };
+  })()`);
+
+  ctx.assert.deepEqual({ ...out.column, high: 0 }, { under: true, over: true, high: 0, wide: true });
+  ctx.assert.ok(out.column.high < 60, `a line, ${out.column.high} px high`);
   await ctx.evaluate(`document.querySelector('#xmain [data-chstay]').click()`);
   ctx.assert.deepEqual(await row(), { on: 'bravo', line: '', ring: false });
   ctx.assert.equal((await kept())[0], 'bravo', 'Stay makes it yours');
