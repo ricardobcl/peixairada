@@ -331,15 +331,15 @@ $('#sessions').addEventListener('click', event => {
     return;
   } // that chat, with that PR open
 
-  const xund = /** @type {HTMLElement} */ (event.target.closest('.xund[data-href]'));
+  const ext = /** @type {HTMLElement} */ (event.target.closest(':is(.xund, .xmark)[data-href]'));
 
-  if (xund) {
+  if (ext) {
     event.stopPropagation();
-    if (openClaimed(xund.dataset.href, state.sessions.get(card.dataset.id))) return;
+    if (openClaimed(ext.dataset.href, state.sessions.get(card.dataset.id))) return;
     openSession(card.dataset.id);
-    openExternal(xund.dataset.href, { s: state.sessions.get(card.dataset.id) });
+    openExternal(ext.dataset.href, { s: state.sessions.get(card.dataset.id) });
     return;
-  } // a plugin's line, a link: its scheme's plugin, else as a ticket's
+  } // a plugin's words or its mark, a link: its scheme's plugin, else as a ticket's
 
   const ctk = event.target.closest('.ctk');
 

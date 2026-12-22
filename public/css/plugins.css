@@ -222,6 +222,29 @@ main.xmain > #xmain {
   color: var(--muted);
   font-size: var(--fs-sm);
 }
+/* a plugin's mark on a card's top row (API 10, js/plugin/card.js): its glyph alone, as a worktree's */
+.card .top .chip.xmark {
+  display: inline-flex;
+  flex: none;
+  margin: -3px;
+  padding: 3px;
+  box-shadow: none;
+}
+.card .top .chip.xmark .ic {
+  width: 12px;
+  height: 12px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.card .top button.xmark {
+  cursor: pointer;
+}
+.card .top button.xmark:hover {
+  color: var(--ink);
+}
 /* What plugins say on a card (js/plugin/card.js): one line for all of them, plain words in line with the title. It takes
      the row same height keeps for a PR's move (.moveslot, as tall): the whole of it, or its end beside what has it — a
      float, so what has the row, whichever it is, gives way to it */

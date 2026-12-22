@@ -11,20 +11,21 @@ const LINE_MOST = 2;
 /** A hook's answers for a chat, by plugin: none for one put away. */
 const extOnCard = (hook, session) => (session.done || asleep(session) ? [] : extEach(hook, session));
 
-/** What each plugin says of a chat, in plain fields: what is wrong, then the rest, in the plugins' order. */
+/** What a plugin gave for its part of a card, in plain fields. */
+const extPart = (name, { tip, href, key }) => ({
+  name,
+  tip: tip ? extText(tip, 400) : `the ${name} plugin’s`,
+  href: typeof href === 'string' ? extHref(name, href) : null,
+  key: EXT_KIND.test(String(key)) ? key : null,
+});
+
+/** What each plugin says of a chat: what is wrong, then the rest, in the plugins' order. */
 const extWords = session =>
   extOnCard('under', session)
     .map(([name, given]) => {
-      const { text, tip, href, key, wrong } = typeof given === 'object' ? given : { text: given };
+      const said = typeof given === 'object' ? given : { text: given };
 
-      return {
-        name,
-        text: extText(text, 120),
-        tip: tip ? extText(tip, 400) : `the ${name} plugin’s`,
-        href: typeof href === 'string' ? extHref(name, href) : null,
-        key: EXT_KIND.test(String(key)) ? key : null,
-        wrong: wrong === true,
-      };
+      return { ...extPart(name, said), text: extText(said.text, 120), wrong: said.wrong === true };
     })
     .filter(word => word.text)
     .sort((left, right) => Number(right.wrong) - Number(left.wrong));
@@ -62,3 +63,27 @@ cardSlot('row', (session, { move }) => {
 
   return `<div class="xline${agWhoOn(session) ? ' xwho' : ''}">${extWord(first)}${two}${extMore(words.slice(LINE_MOST), ' x2')}${extMore(words.slice(1), ' x1')}</div>`;
 });
+
+// `mark(chat)` → {icon, tip, href, key} (API 10): a small glyph in the card's top row, after the worktree's, for what a
+// chat has or came from, where a word would be said on every card alike. One a plugin; a press opens its `href`.
+const markIcons = new Map(); // what a plugin gave → its shapes, read once: a card is drawn often
+
+const extMarkIcon = icon => {
+  const given = String(icon || '');
+
+  if (!markIcons.has(given)) markIcons.set(given, extIcon(given));
+  return markIcons.get(given);
+};
+
+cardSlot('mark', session =>
+  extOnCard('mark', session)
+    .map(([name, given]) => {
+      const mark = extPart(name, given);
+      const glyph = `<svg class="ic st" viewBox="0 0 16 16" aria-hidden="true">${extMarkIcon(given.icon)}</svg><span class="vh">${esc(mark.tip)}</span>`;
+
+      return mark.href
+        ? `<button type="button" class="chip xmark" ${extNamed(mark)}>${glyph}</button>`
+        : `<span class="chip xmark" ${extNamed(mark)}>${glyph}</span>`;
+    })
+    .join(''),
+);

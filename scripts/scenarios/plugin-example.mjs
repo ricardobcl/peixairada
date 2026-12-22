@@ -1,8 +1,8 @@
-// The example plugin (examples/plugin, docs/PLUGINS.md), as a board loads it from a folder: it keeps the API honest. Its
-// line under a card naming a TODO; its place on the rail, counting those chats and listing them; its tab, the clock its
-// server part streams on its own socket; its row on a card's right-click, its server part's answer; its own section of
-// Settings › Plugins; its desk, opened with a stage in hand: a row of choices, a value in an editor and as a tree, what is
-// wrong in it marked; its offer to another plugin.
+// The example plugin (examples/plugin, docs/PLUGINS.md), as a board loads it from a folder: it keeps the API honest.
+// Its words on a card naming a TODO; its place on the rail, counting those chats and, opened by its mark there, listing
+// them; its tab, the clock its server part streams on its own socket; its row on a card's right-click, its server
+// part's answer; its own section of Settings › Plugins; its desk, opened with a stage in hand: a row of choices, a
+// value in an editor and as a tree, what is wrong in it marked; its offer to another plugin.
 import { realpathSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -27,10 +27,10 @@ export default async function (ctx) {
   const place = `document.querySelector('#rail [data-place="x:example:hello"]')`;
 
   out.under = await ctx.waitFor(`document.querySelector('#slist > .card .xund')?.textContent`, { what: 'its line' });
-  ctx.assert.equal(out.under, '▸ 1 TODO');
+  ctx.assert.equal(out.under, '1 TODO');
   out.count = await ctx.waitFor(`${place}?.querySelector('.rdot')?.textContent`, { what: 'its place, counting' });
   ctx.assert.equal(out.count, '1');
-  await ctx.evaluate(`${place}.click()`);
+  await ctx.evaluate(`document.querySelector('#slist > .card .xmark').click()`); // its mark opens its place
 
   out.listed = await ctx.waitFor(`document.querySelector('#xlist .xexample button')?.textContent`, {
     what: 'its list',

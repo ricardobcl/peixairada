@@ -1,7 +1,7 @@
 // What plugins say on the cards of the chat list (js/plugin/card.js), by four made-up plugins, one of them written for
 // an older API. What this checks: their words share one line, in line with the title, two and then how many more, what is
 // wrong first and in its own colour, the open card's too; beside a PR's move, one, the move first; none on a chat put away, done or snoozed, a muted one as any; a press on one that
-// opens something opens that alone. At same height and one line a card is as tall with them as without, whatever has
+// opens something opens that alone. A mark in the top row does too, and says itself to a reader. At same height and one line a card is as tall with them as without, whatever has
 // its row — a move, the last word, what it is doing, its agents —, and in compact too, where they show beside a move
 // alone; no card keeps an empty row under them. While ⌘F narrows the list, the words that matched take their place.
 import { spawn } from 'node:child_process';
@@ -52,6 +52,7 @@ for (const [name, says] of Object.entries(SAYS)) {
     name,
     name === 'deploy' ? 3 : 10,
     `under: chat => (window.acmeQuiet ? null : ${JSON.stringify(says)}[chat.title]) || null,
+     ${name === 'notes' ? `mark: chat => (window.acmeQuiet || !['One', 'Done', 'Snoozed'].includes(chat.title) ? null : { icon: '<path d="M3 4h10v7H7l-3 2z" onclick="x()"/>', tip: 'Its notes', href: 'acmenotes:one', key: 'note' }),` : ''}
      schemes: [{ scheme: 'acme${name}', open: url => { (window.acmeOpened ||= []).push(url); } }]`,
   );
 }
@@ -314,6 +315,32 @@ export default async function (ctx) {
     out.opened = await ctx.evaluate(`window.acmeOpened`);
     assert.deepEqual(out.opened, ['acmedeploy:dev'], 'its plugin’s to open');
     assert.equal(await ctx.evaluate(`window.peix.state().current`), chat, 'and no chat opened for it');
+
+    // a mark in the top row, for what a chat has: its shapes alone, a button when it opens something, none put away
+    out.mark = await ctx.evaluate(`(() => {
+      const marks = [...document.querySelectorAll('#slist .xmark')];
+      const [mark] = marks;
+      const [box, name] = [mark, mark.closest('.top').querySelector('.repo')].map(el => el.getBoundingClientRect());
+
+      mark.click();
+      return {
+        where: marks.map(el => el.closest('.card').querySelector('.title').textContent),
+        is: [mark.localName, mark.dataset.plugin, mark.dataset.key, mark.textContent, mark.dataset.tip ?? mark.title],
+        shapes: mark.querySelector('svg').innerHTML,
+        beside: [box.left - name.right, box.width, box.height, box.top + box.height / 2 - name.top - name.height / 2],
+        opened: window.acmeOpened.at(-1),
+      };
+    })()`);
+
+    assert.deepEqual(out.mark, {
+      where: ['One'],
+      is: ['button', 'notes', 'note', 'Its notes', 'Its notes'],
+      shapes: '<path d="M3 4h10v7H7l-3 2z"></path>',
+      beside: [4, 20, 20, 0], // after the name, on its middle, 20 px to press
+      opened: 'acmenotes:one',
+    });
+
+    assert.equal(await ctx.evaluate(`window.peix.state().current`), chat, 'nor for a mark');
 
     // ⌘F: the card says what matched, in the place of its own lines
     await ctx.evaluate(

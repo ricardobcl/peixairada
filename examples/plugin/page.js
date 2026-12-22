@@ -1,7 +1,8 @@
 // The example plugin's page part (docs/PLUGINS.md): run in the board's page after its own, it registers its hooks and
 // gets its handle back. A place on the rail, in the list's column, and one over both columns with a row of choices, an
 // editor and a tree; what it offers other plugins; a tab kind, its box showing the clock its server
-// part streams; a row on a card's right-click; a line under a card that names TODOs; a section of Settings › Plugins.
+// part streams; a row on a card's right-click; what a card says of the TODOs it names, wrong past three of them, and its
+// mark, a link of its own scheme; a section of Settings › Plugins.
 (() => {
   const ext = window.peix?.ext;
 
@@ -145,8 +146,15 @@
           ]
         : [],
 
-    under: chat =>
-      chat.x?.example?.todos ? `▸ ${chat.x.example.todos} TODO${chat.x.example.todos === 1 ? '' : 's'}` : null,
+    // `wrong` comes before the other plugins' words, in violet
+    under: ({ x }) =>
+      x?.example?.todos
+        ? { text: `${x.example.todos} TODO${x.example.todos === 1 ? '' : 's'}`, wrong: x.example.todos > 3 }
+        : null,
+
+    mark: ({ x }) => (x?.example?.todos ? { icon: ICON, tip: 'The chats that name a TODO', href: 'example:' } : null),
+
+    schemes: [{ scheme: 'example', open: () => example.openPlace('hello') }],
 
     settings: box => {
       box.innerHTML =

@@ -469,8 +469,12 @@ in, so a story reaches it through the Slack channel, as a colleague's screenshot
 
 A plugin adds to the board what has no place in it — your workplace's tools, a device simulator —, from a repo or a
 folder of its own. It can put a place on the rail, a kind of tab in a chat (＋ lists it), rows in a chat's menus and
-the chat header's ···, a line under a card's title, a section in the properties, a segment on the status bar, links
-in a transcript, notifications with buttons, and settings of its own in *Settings › Plugins*.
+the chat header's ···, a few words or a mark on a chat's card, a section in the properties, a segment on the status bar,
+links in a transcript, notifications with buttons, and settings of its own in *Settings › Plugins*.
+
+On a card, all plugins share one line under the title: two of them, what is wrong first and in violet, then *+1*, whose
+tooltip has the rest. A PR's move keeps its place there and leaves room for one beside it. Chats that are done or
+snoozed say nothing of the kind.
 
 Where plugins' places are about the same few things, stages or regions say, each has the same row of them at its top,
 and the one you press is yours in all of them, over a restart too. What a link or an alert opens is a visit: yours

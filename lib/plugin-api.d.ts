@@ -217,6 +217,9 @@ export interface PluginHooks {
    *  `data-plugin`, and `data-key` from `key` (named as a tab kind is). `wrong` (API 10): something of this chat's is
    *  wrong, so it comes first, in violet */
   under?(chat: PageChat): string | { text: string; tip?: string; href?: string; key?: string; wrong?: boolean } | null;
+  /** a glyph in a card's top row (API 10), after the worktree's: what the chat has or came from, `icon` a 16 px stroke
+   *  drawing as a place's; none on a chat done or snoozed. An `.xmark` with `data-plugin` and `data-key`, as `under`'s */
+  mark?(chat: PageChat): { icon: string; tip: string; href?: string; key?: string } | null;
   /** a section of the open chat's properties */
   props?(chat: PageChat): { title?: string; items: { t: string; sub?: string; tip?: string; href?: string; fn?(): unknown }[] } | null;
   /** segments on the status bar: never red */

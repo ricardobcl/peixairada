@@ -154,6 +154,7 @@ in the console, and the rest is drawn.
 | `links` | `[{re, href(match), title(match)}]`: links in the transcript, http(s) or a scheme of its own. One over the whole of a board link wins it (`acme-api:src/app.js:12` over the path in it, a Slack address over the page); one that cuts into a board link, or meets a plugin link found before it, is no link |
 | `schemes` | `[{scheme, open(url, {chat})}]`: links it claims (below) |
 | `under(chat)` | what a card says of it: words, or `{text, tip, href, key, wrong}`, `href` a link a press opens (below, *On a card*) |
+| `mark(chat)` | a glyph in a card's top row: `{icon, tip, href, key}` (below, *On a card*; API 10) |
 | `props(chat)` | a section of the open chat's properties: `{title, items: [{t, sub, tip, href, fn}]}` |
 | `bar()` | segments on the status bar's right: `[{text, tip, tone, key, keep, fn}]`, `tone` `warn` (amber) or `ok`. Never red: red is a chat asking. They give way first when the bar is narrow, but for a `warn`'s and a `keep: true`'s, which go last, after the board's own; `keep` has no colour of its own. Each is a `.xseg` with `data-plugin="<name>"`, and `data-key="<key>"` when it gives a `key` (named as a tab kind is), for your CSS to style. A press is `fn({at, rect})`: the segment's `rect`, and `at` for `handle.menu(rows, at)`, a menu above it |
 | `current(chat, handle)` | the open chat changed: it as the page has it, or `null` when none is open, before its transcript comes — so a bar segment or a place need not look on every draw; draw by `handle.redraw()`. Not called at register: read `handle.current()` then |
@@ -196,9 +197,13 @@ the open chat's properties.
 `wrong: true` (API 10) is for what is wrong with this chat's own work: it comes before the other plugins' words, in the
 board's violet. Never red, which is a chat asking, nor for what is only news of its repo.
 
-It is part of the card's markup, so nothing in it ticks; it is asked again on each draw, and `handle.redraw()` asks for
-one. `tip` is its tooltip. The words are a `.xund` with `data-plugin="<name>"`, and `data-key="<key>"` when it gives a
-`key` (named as a tab kind is), for your CSS.
+`mark` is for what a chat has or came from, which a word would say the same on every card: a glyph in the top row, after
+the worktree's, one a plugin, `icon` a 16 px stroke drawing as a place's. A press opens its `href`, else its chat.
+
+Both are part of the card's markup, so nothing in them ticks; they are asked again on each draw, and `handle.redraw()`
+asks for one. `tip` is the tooltip, a mark's also what a screen reader says. The words are a `.xund` and a mark an
+`.xmark`, each with `data-plugin="<name>"`, and `data-key="<key>"` when it gives a `key` (named as a tab kind is), for
+your CSS.
 
 ### Links of its own
 
