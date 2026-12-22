@@ -208,7 +208,7 @@
   width: 11px;
   height: 11px;
 }
-#sessions #slist .card.whyd > :is(.snip, .state, .agl, .ask, .prmove, .moveslot, .stop) {
+#sessions #slist .card.whyd > :is(.snip, .state, .agl, .ask, .prmove, .moveslot, .stop, .xund) {
   display: none;
 }
 /* a mark a match down the pane's edge */
