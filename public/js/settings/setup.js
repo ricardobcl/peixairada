@@ -186,10 +186,49 @@ function jiraSetup(jira, info) {
 }
 
 /** The setup changed — here or anywhere: everything it paints follows. */
-// ---- Settings › PRs (2026-12-14): the setup's `prs` — whether Haiku is asked where the rules cannot place a PR -----
+// ---- Settings › PRs (2026-12-14): the setup's `prs` — whether Haiku is asked where the rules cannot place a PR, and the
+// skill a review runs (2026-12-22), one of those this Mac has: none at first, and the board's own words then -------
 function prSetDraw() {
   $('#prOpinionOn').checked = state.config?.prs?.opinion === true;
+  const picked = state.config?.prs?.review || '';
+  const box = $('#prReview');
+
+  const calls = [
+    ...new Set(
+      (sk.data?.skills || [])
+        .filter(skill => skill.kind === 'skill' && ['personal', 'plugin'].includes(skill.scope))
+        .map(skill => skill.call),
+    ),
+  ].sort((one, two) => Number(/review/i.test(two)) - Number(/review/i.test(one)) || one.localeCompare(two));
+
+  if (picked && !calls.includes(picked)) calls.unshift(picked);
+
+  setHtml(
+    box,
+    `<option value="">The board’s own words</option>${calls.map(call => `<option value="${esc(call)}">/${esc(call)}</option>`).join('')}`,
+  );
+
+  box.value = picked;
 }
+
+/** The skills this Mac has, read when the pane is opened. */
+function prSkillsLoad() {
+  if (sk.on) return prSetDraw();
+
+  skAsk(skFolders()).then(
+    skills => {
+      sk.data = skills;
+      prSetDraw();
+    },
+    error => note($('#prReview'), `Your skills were not read: ${error.message}`, true),
+  );
+}
+
+$('#prReview').addEventListener('change', event => {
+  const box = /** @type {HTMLSelectElement} */ (event.target);
+
+  putConfig({ prs: { ...(state.config?.prs || {}), review: box.value || null } }, box).then(prSetDraw);
+});
 
 $('#prOpinionOn').addEventListener('change', event => {
   const box = /** @type {HTMLInputElement} */ (event.target);

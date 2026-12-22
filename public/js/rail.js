@@ -1,6 +1,6 @@
 // ---- the rail (2026-12-12): a slim column of places at the window's left ------------------------------------------
 // The rail holds no state of its own: Home, the fish on top — and the link to the server (railLink) —, Chats, the
-// board's places (core.js' PLACES, 2026-12-19: PRs — there while a chat holds an open PR of yours —, Skills, Loops),
+// board's places (core.js' PLACES, 2026-12-19: PRs, Skills, Loops),
 // each a key the board already answers (runHotkey) or its own open, and Find; a saved view of the list (list/bar.js)
 // as a button of its initials; the plugins' places, a group of their own in the rail's middle (#rplugs, 2026-12-20);
 // Space's switch over the list's; the launcher and the settings. drawSides draws it, the list's bar (list/bar.js) and the open chat's properties
@@ -212,8 +212,8 @@ function drawRail() {
   railLink();
   railMark(document.querySelector('#rail [data-place="chats"]'), railNew(), RAIL[0][0]);
 
-  // a place there only now and then (PRs: while a chat holds an open PR of yours, or while it is where you are), and
-  // its mark: Loops' dot when a run waits on you or a loop asks, a plugin's count. A plugin's place kept off the rail
+  // a place there only now and then (`shown`), and its mark: PRs' dot while one waits on you, Loops' when a run waits on
+  // you or a loop asks, a plugin's count. A plugin's place kept off the rail
   // (Settings › Plugins, prefs.railOff) is on it while it is open, and while it asks you: its red count is a question,
   // and a question is never hidden. The plugins' group, hairlines and all, goes while none of theirs is on the rail
   let plugins = 0;

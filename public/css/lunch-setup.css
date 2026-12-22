@@ -174,6 +174,9 @@
   #log .msg :is(.who > span + span, .turnfoot .tcopy) {
     transition: none;
   } /* a turn's time and copy there at once under the pointer */
+  #prs :is(.ppspin, .ppbones i) {
+    animation: none;
+  } /* PRs: Claude at one, GitHub being read — their words say it, the ring and the grey lines stand */
   #sbar .upg.run .ic {
     animation: none;
   } /* the update under way: its words and its bar say it */

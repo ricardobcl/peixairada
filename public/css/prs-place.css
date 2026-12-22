@@ -1,176 +1,890 @@
-/* ---- PRs, a place (2026-12-14, prs-place.js) — every PR of yours where the chats are listed, a lane a step ---------
-     #prsl takes #slist's cell of #sessions while the place is on (#sessions.prs): the list, its timeline and its ends
-     are display: none, so no card animates under it. A lane's head is a step's tag and a count, a row its PR's link
-     with the properties' square and badges (props.css, shared) and its home chat as a button. */
-#prsl {
+/* ---- PRs, a place (2026-12-22, js/prs/) — every PR that waits on you, and one of them open beside the list ----------
+     One sheet over both columns, as wide as the window leaves it: a head with the tabs and its own find, the list, the
+     open PR with its foot. A step's colour is on its mark and its group's name and nowhere else; the accent is the one
+     button that goes on. Under 720 px one column shows at a time (data-side). */
+#prs {
   display: none;
 }
-#sessions.prs > :is(#slist, #tline, .tl-glass, .sedge) {
-  display: none;
-}
-#sessions.prs > #prsl {
-  grid-row: 3;
-  grid-column: 1 / -1;
-  display: block;
-  min-width: 0;
-  overflow: hidden auto;
-  padding: 0 6px 12px 2px;
-  scrollbar-width: none;
-}
-#prsl .ppnone {
-  margin: 18px 12px;
-  color: var(--muted);
-  font-size: var(--fs-sm);
-  line-height: 1.5;
-}
-#prsl .pplane + .pplane {
-  margin-top: 6px;
-}
-#prsl .pplh {
-  position: sticky;
-  top: 0;
-  z-index: 1;
+main.prs {
   display: flex;
-  align-items: center;
-  gap: 6px;
-  width: 100%;
-  padding: 7px 8px 5px 6px;
-  border: 0;
-  background: var(--side);
-  color: var(--muted);
-  font: inherit;
-  text-align: left;
+}
+main.prs > :is(#sessions, #splitter, #space, #spdiv, #chat, #skills, #skpage) {
+  display: none;
+}
+main.prs > #prs {
+  display: grid;
+  grid-template-rows: auto auto minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr);
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  margin: 8px 8px 8px 0;
+  border-radius: 12px;
+  overflow: hidden;
+  background: var(--bg);
+  box-shadow:
+    0 0 0 1px var(--sheet-edge, var(--line)),
+    var(--sheet-shade, none);
+  container: prs / inline-size;
+}
+#prs [hidden] {
+  display: none !important;
+}
+#prs button {
+  font-family: inherit;
   cursor: pointer;
 }
-#prsl .pplh .chev {
-  width: 10px;
+#prs button:disabled {
+  cursor: default;
+}
+#prs :is(.pptxt, .ppfold, .ppref, .ppfootl button, .ppseg button, .pptabs button, .ppviews button, .ppstack button) {
+  border: 0;
+  background: none;
   color: var(--muted);
-  rotate: 90deg;
 }
-#prsl .pplane.folded .pplh .chev {
-  rotate: 0deg;
+
+/* the head: what this is, whose turn, and a field for one you know */
+.pptop {
+  display: flex;
+  align-items: center;
+  gap: 8px 14px;
+  padding: 11px 16px;
+  border-bottom: 1px solid var(--line);
 }
-#prsl .pplh i {
-  font-style: normal;
-  font-size: var(--fs-xs);
+.pptop h1 {
+  margin: 0;
+  font-size: var(--fs-lg);
+  font-weight: 650;
+  white-space: nowrap;
 }
-#prsl .pplh small {
-  margin-left: auto;
-  font-size: var(--fs-2xs);
+#prs :is(.pptabs, .ppseg) {
+  display: inline-flex;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 9px;
+  background: var(--ctl);
 }
-#prsl .pplh:hover .chev {
+#prs :is(.pptabs, .ppseg) button {
+  padding: 4px 11px;
+  border-radius: 6px;
+  font-size: var(--fs-md);
+  font-weight: 550;
+  white-space: nowrap;
+}
+#prs :is(.pptabs, .ppseg) button:hover {
   color: var(--ink);
 }
-#prsl .pprow {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: 1px 8px;
-  align-items: start;
-  padding: 5px 8px 6px;
-  border-radius: var(--r-3);
+#prs :is(.pptabs [aria-selected='true'], .ppseg [aria-pressed='true']) {
+  background: var(--bg);
+  color: var(--ink);
+  box-shadow:
+    0 0 0 1px var(--g-edge),
+    0 1px 2px rgb(0 0 0 / 0.08);
 }
-#prsl .pprow:hover {
+:root[data-theme='dark'] #prs :is(.pptabs [aria-selected='true'], .ppseg [aria-pressed='true']) {
+  background: var(--g-fill-hi);
+}
+#prs .pptabs .n {
+  margin-left: 2px;
+  color: var(--accent);
+  font-weight: 650;
+}
+#prs :is(input, textarea) {
+  border: 0;
+  border-radius: var(--r-3);
+  background: var(--ctl);
+  color: var(--ink);
+  font: inherit;
+  font-size: var(--fs-md);
+}
+#prs :is(input, textarea)::placeholder {
+  color: var(--muted);
+}
+#ppq {
+  width: 190px;
+  margin-left: auto;
+  padding: 6px 10px;
+}
+#prs .ppwarn {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+  padding: 7px 16px;
+  background: color-mix(in srgb, var(--working-ink) 13%, var(--bg));
+  color: var(--ink);
+  font-size: var(--fs-md);
+}
+
+/* the two columns */
+.ppsplit {
+  display: grid;
+  grid-template-columns: minmax(290px, 370px) minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  min-height: 0;
+}
+.pplcol,
+.ppdcol {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-height: 0;
+  min-width: 0;
+}
+.pplcol {
+  grid-template-rows: minmax(0, 1fr) auto;
+  border-right: 1px solid var(--line);
+}
+#pplist {
+  overflow: auto;
+  padding: 4px 8px 16px;
+  outline: none;
+}
+.ppfootl {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 7px 14px;
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  font-size: var(--fs-xs);
+  white-space: nowrap;
+}
+.ppfootl .ppkeys {
+  min-width: 0;
+  overflow: hidden;
+  word-spacing: 0.08em;
+}
+.ppfootl kbd {
+  padding: 1px 4px;
+  border-radius: var(--r-1);
+  background: var(--g-fill);
+  font: inherit;
+}
+#prs .ppfootl button {
+  margin: -4px -6px;
+  padding: 4px 6px;
+  border-radius: var(--r-3);
+  font-size: inherit;
+}
+#prs .ppfootl button:hover:not(:disabled) {
+  background: var(--g-fill);
+  color: var(--ink);
+}
+
+/* a row: its step's mark, its title, how long ago; under it where it is and why it is here */
+#prs [data-s='reply'] {
+  --ppc: var(--accent);
+}
+#prs [data-s='fix'] {
+  --ppc: var(--needs);
+}
+#prs [data-s='review'] {
+  --ppc: var(--working-ink);
+}
+#prs [data-s='merge'] {
+  --ppc: var(--idle);
+}
+#prs [data-s='wait'] {
+  --ppc: var(--muted);
+}
+.ppgh {
+  padding: 12px 10px 4px;
+  color: var(--ppc, var(--muted));
+  font-size: var(--fs-sm);
+  font-weight: 620;
+}
+.ppsq {
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 5px;
+  background: color-mix(in srgb, var(--ppc) 16%, transparent);
+  color: var(--ppc);
+}
+.ppsq svg {
+  width: 13px;
+  height: 13px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.ppsq > b {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.pprow {
+  position: relative;
+  display: grid;
+  grid-template-columns: 18px minmax(0, 1fr) auto;
+  gap: 1px 10px;
+  align-items: center;
+  padding: 7px 10px 8px;
+  border-radius: 8px;
+  cursor: pointer;
+}
+.pprow:hover {
   background: var(--g-fill);
 }
-#prsl .ppa {
-  display: grid;
-  grid-template-columns: 10px minmax(0, 1fr);
-  gap: 0 8px;
-  min-width: 0;
-  color: var(--ink);
-  font-size: var(--fs-sm);
-  line-height: 1.35;
-  text-decoration: none;
+.pprow.sel {
+  background: var(--g-fill-hi);
 }
-#prsl .ppa .gpsq {
-  margin-top: 4px;
+#pplist:focus-visible .pprow.sel {
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 45%, transparent);
 }
-#prsl .ppa b {
-  grid-column: 2;
-  font-weight: 600;
+.pprow > b {
+  overflow: hidden;
+  text-overflow: ellipsis;
   white-space: nowrap;
+  font-size: var(--fs-md);
+  font-weight: 600;
+}
+.pprow time {
+  color: var(--muted);
+  font-size: var(--fs-sm);
+}
+.pprow small {
+  grid-column: 2 / -1;
+  display: flex;
+  align-items: center;
+  gap: 0 4px;
+  overflow: hidden;
+  color: var(--muted);
+  font-size: var(--fs-sm);
+  line-height: 18px;
+  white-space: nowrap;
+}
+.pprow small > span:first-child {
   overflow: hidden;
   text-overflow: ellipsis;
 }
-#prsl .ppa .ppt {
-  grid-column: 2;
-  color: var(--muted);
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  overflow: hidden;
+#prs .ppquick {
+  position: absolute;
+  top: 5px;
+  right: 7px;
+  padding: 3px 11px;
+  background: var(--ink);
+  color: var(--bg);
+  opacity: 0;
+  pointer-events: none;
 }
-#prsl .pprow:hover .ppt {
-  color: var(--ink);
+.pprow:hover .ppquick {
+  opacity: 1;
+  pointer-events: auto;
 }
-#prsl .pprow .gpb {
-  grid-column: 1 / -1;
-  margin: 2px 0 0 18px;
+.pprow.does:hover time {
+  visibility: hidden;
 }
-/* its home chat: the chat's colour, its icon and its title — a way to that chat, the PRs staying where they are */
-#prsl .pphome {
+.pppill {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  max-width: 132px;
-  min-width: 0;
-  padding: 1px 8px 1px 6px;
+  color: var(--ink);
+}
+.ppspin {
+  flex: none;
+  width: 11px;
+  height: 11px;
+  border: 2px solid var(--g-fill-hi);
+  border-top-color: var(--accent);
+  border-radius: 50%;
+  animation: ppspin 1.1s linear infinite;
+}
+@keyframes ppspin {
+  to {
+    transform: rotate(1turn);
+  }
+}
+#prs .ppfold {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  width: 100%;
+  margin-top: 8px;
+  padding: 7px 10px;
+  border-radius: 8px;
+  font-size: var(--fs-sm);
+  text-align: left;
+}
+#prs .ppfold:hover {
+  background: var(--g-fill);
+  color: var(--ink);
+}
+#prs .ppfold .chev {
+  width: 10px;
+  text-align: center;
+}
+#prs .ppfold[aria-expanded='true'] .chev {
+  rotate: 90deg;
+}
+.ppnone {
+  margin: 14px 10px;
+  color: var(--muted);
+  font-size: var(--fs-md);
+}
+.ppbones {
+  display: grid;
+  gap: 20px;
+  padding: 16px 10px;
+}
+.ppbones div {
+  display: grid;
+  gap: 8px;
+}
+.ppbones i {
+  height: 10px;
+  border-radius: 5px;
+  background: var(--g-fill-hi);
+  animation: pulse 1.6s ease-in-out infinite alternate;
+}
+
+/* the open PR: what it is, then what it needs, then what to press */
+.ppdcol {
+  position: relative;
+  grid-template-rows: minmax(0, 1fr);
+}
+#pppr {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr);
+  min-height: 0;
+}
+#pppr.none {
+  display: none;
+}
+#pphead {
+  padding: 16px 24px 0;
+}
+#pphead h2 {
+  margin: 0;
+  font-size: var(--fs-xl);
+  font-weight: 650;
+  line-height: 1.28;
+  text-wrap: balance;
+}
+#pphead .ppall {
+  display: none;
+}
+.ppby {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 0;
+  margin: 4px 0 0;
+  color: var(--muted);
+  font-size: var(--fs-md);
+}
+#prs .ppref {
+  padding: 0;
+  font-size: inherit;
+  text-decoration: underline;
+  text-decoration-color: var(--line);
+  text-underline-offset: 3px;
+}
+#prs .ppref:hover {
+  color: var(--ink);
+  text-decoration-color: currentColor;
+}
+/* its chat: the chat's colour, icon and title, and the way to it */
+#prs .ppchat {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  max-width: 260px;
+  margin-left: 10px;
+  padding: 1px 9px 1px 7px;
   border: 0;
   border-radius: 999px;
-  background: var(--g-fill-hi);
+  background: var(--ctl);
   color: var(--muted);
-  font: inherit;
-  font-size: var(--fs-xs);
-  line-height: 16px;
-  cursor: pointer;
+  font-size: var(--fs-sm);
+  line-height: 18px;
 }
-#prsl .pphome span {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+#prs .ppchat:hover {
+  background: var(--ctl-hi);
+  color: var(--ink);
 }
-#prsl .pphome i {
+#prs .ppchat i {
   flex: none;
   width: 8px;
   height: 8px;
   border-radius: 2px;
   background: var(--lift);
 }
+#prs .ppchat span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 /* a chat's colour on a badge — here, in the properties and on a square's card: its lightness held where it shows, as
      a row's project square is (card.css), so a black project reads on the dark and a pale one on the light */
-:is(#prsl .pphome, #props .gphome, #mxtip .mtchat, #saidl .evg) {
+:is(#prs .ppchat, #props .gphome, #mxtip .mtchat, #saidl .evg) {
   --lift: oklch(from var(--repo, var(--nocolor)) min(l, 0.72) c h);
 }
-:root[data-frame='dark'] :is(#prsl .pphome, #props .gphome, #saidl .evg),
-:root[data-theme='dark'] #mxtip .mtchat {
+:root[data-frame='dark'] :is(#props .gphome, #saidl .evg),
+:root[data-theme='dark'] :is(#prs .ppchat, #mxtip .mtchat) {
   --lift: oklch(from var(--repo, var(--nocolor)) max(l, 0.62) c h);
 }
-#prsl .pphome:hover {
+/* a stack, first to merge on top: a line from each layer to the one under it */
+.ppstack {
+  display: grid;
+  gap: 2px;
+  max-height: 190px;
+  margin: 12px -10px 0;
+  overflow: auto;
+}
+#prs .ppstack button {
+  position: relative;
+  display: grid;
+  grid-template-columns: 18px minmax(0, 1fr) auto;
+  gap: 10px;
+  align-items: center;
+  padding: 5px 10px;
+  border-radius: 8px;
+  font-size: var(--fs-md);
+  text-align: left;
+}
+#prs .ppstack button:hover {
+  background: var(--g-fill);
+}
+#prs .ppstack [aria-pressed='true'] {
+  background: var(--g-fill-hi);
   color: var(--ink);
 }
-/* a stack: one block, a rule down its side, its layers base first — the one it waits on in ink, the others quieter */
-#prsl .ppstk {
-  margin: 2px 0 4px 10px;
-  padding-left: 2px;
-  border-left: 2px solid var(--g-edge);
+#prs .ppstack button + button::before {
+  content: '';
+  position: absolute;
+  top: -7px;
+  left: 18.5px;
+  width: 1px;
+  height: 12px;
+  background: color-mix(in srgb, var(--muted) 55%, transparent);
 }
-#prsl .ppstkh {
+.ppstack span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ppstack small {
+  font-size: var(--fs-sm);
+}
+.ppviews {
+  display: flex;
+  gap: 18px;
+  margin-top: 12px;
+  border-bottom: 1px solid var(--line);
+}
+#prs .ppviews button {
+  margin-bottom: -1px;
+  padding: 6px 0 8px;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+  font-size: var(--fs-md);
+  font-weight: 550;
+}
+#prs .ppviews button:hover {
+  color: var(--ink);
+}
+#prs .ppviews [aria-selected='true'] {
+  border-color: var(--accent);
+  color: var(--ink);
+}
+.ppviews span {
+  color: var(--muted);
+  font-weight: 450;
+}
+#ppbody {
+  overflow: auto;
+  padding: 18px 24px 24px;
+  font-size: var(--fs-base);
+  line-height: 1.5;
+}
+#ppbody > * {
+  margin-bottom: 12px;
+}
+.pplead {
+  max-width: 58ch;
+  margin: 0 0 14px;
+  font-size: var(--fs-lg);
+  line-height: 1.45;
+  text-wrap: pretty;
+}
+.ppquiet {
+  max-width: 70ch;
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--fs-md);
+}
+.ppquiet b {
+  color: var(--needs);
+  font-weight: 550;
+}
+.ppwrong {
+  max-width: 70ch;
+  margin: 0;
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--needs) 11%, var(--bg));
+  font-size: var(--fs-md);
+}
+#prs .pptext {
+  max-width: 74ch;
+}
+#prs .text > :first-child {
+  margin-top: 0;
+}
+#prs .text > :last-child {
+  margin-bottom: 0;
+}
+#prs .pptxt {
+  padding: 3px 7px;
+  border-radius: var(--r-3);
+  font-size: var(--fs-md);
+  font-weight: 510;
+}
+#prs .pptxt:hover {
+  background: var(--g-fill);
+  color: var(--ink);
+}
+#ppbody .pptxt {
+  margin-left: -7px;
+}
+/* a card: a remark, a conversation, one of Claude's findings — where it is, the code, the words, your box */
+.ppcard {
+  padding: 11px 14px 12px;
+  border-radius: 10px;
+  background: var(--panel);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+.ppcard.gone {
+  opacity: 0.6;
+}
+.ppcard header {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  padding: 4px 8px 1px;
-  font-size: var(--fs-xs);
+  gap: 4px;
+  min-height: 22px;
+  margin-bottom: 6px;
+}
+.ppcard.gone header {
+  margin-bottom: 0;
+}
+.ppcard header code {
+  flex: 1;
+  min-width: 0;
+  background: none;
+  color: var(--muted);
+  font-size: var(--fs-sm);
+  overflow-wrap: anywhere;
+}
+.ppcard.gone header code {
+  text-decoration: line-through;
+}
+#prs .ppcard .pptxt {
+  margin: 0;
+  font-size: var(--fs-sm);
+}
+.ppcard blockquote {
+  margin: 0 0 8px;
+  padding-left: 10px;
+  border-left: 2px solid var(--line);
   color: var(--muted);
 }
-#prsl .ppstkh b {
-  font-weight: 510;
-  color: var(--ink);
+.ppcard .ppcode {
+  margin: 8px 0;
 }
-#prsl .pprow.lay {
-  padding-block: 3px 4px;
+.ppword + .ppword {
+  margin-top: 12px;
 }
-#prsl .pprow.lay:not(.now) .ppa b {
-  font-weight: 500;
+.ppwho {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin: 0 0 3px;
+  font-size: var(--fs-md);
+}
+.ppwho b {
+  font-weight: 600;
+}
+.ppwho span {
+  color: var(--muted);
+  font-size: var(--fs-sm);
+}
+.ppface {
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--g-fill-hi);
+  color: var(--muted);
+  font-size: var(--fs-2xs);
+  font-style: normal;
+  font-weight: 650;
+  text-transform: uppercase;
+}
+.ppans {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  margin-top: 11px;
+}
+#prs :is(.ppans, .ppcard) textarea {
+  flex: 1;
+  width: 100%;
+  min-height: 34px;
+  max-height: 260px;
+  padding: 7px 11px;
+  background: var(--bg);
+  box-shadow: inset 0 0 0 1px var(--line);
+  line-height: 1.45;
+  resize: none;
+  field-sizing: content;
+}
+#prs .ppcard textarea:focus-visible {
+  outline-offset: 0;
+}
+.pprest > .ppcard {
+  margin-top: 8px;
+}
+#prs .pprest .ppfold,
+#prs .ppfix .ppfold {
+  width: auto;
+  margin: 0 0 0 -10px;
+}
+.ppcommits {
+  margin: 0 0 6px;
+  padding-left: 18px;
+}
+.ppmore {
+  color: var(--muted);
+  font-size: var(--fs-md);
+}
+.ppmore summary {
+  cursor: pointer;
+}
+.ppmore ul {
+  margin: 6px 0 0;
+  padding-left: 20px;
+}
+.ppstep {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin: 0;
+}
+.ppstep .ppspin {
+  width: 14px;
+  height: 14px;
+}
+.ppstep span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* code: a file's changes, a remark's lines, what a check said */
+.ppfile {
+  margin: 0 0 14px;
+}
+.ppfile h4 {
+  display: flex;
+  gap: 8px;
+  margin: 0 0 5px;
+  font-size: var(--fs-sm);
+  font-weight: 450;
+}
+.ppfile h4 code {
+  overflow-wrap: anywhere;
+  background: none;
+  color: var(--muted);
+}
+.ppfile h4 .a {
+  color: var(--idle);
+}
+.ppfile h4 .d {
+  color: var(--needs);
+}
+.ppfile .ppnone {
+  margin: 4px 0;
+}
+#prs :is(.ppcode, .pplog) {
+  overflow: auto hidden;
+  padding: 7px 0;
+  border-radius: 8px;
+  background: var(--code-bg);
+  color: var(--code-ink);
+  font:
+    var(--fs-sm)/19px ui-monospace,
+    SFMono-Regular,
+    Menlo,
+    monospace;
+}
+#prs .ppfile .ppcode {
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+.ppcard .ppcode {
+  background: var(--bg);
+}
+.ppcode code {
+  display: block;
+  width: max-content;
+  min-width: 100%;
+  padding: 0 14px 0 8px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  white-space: pre;
+}
+.ppcode code i {
+  display: inline-block;
+  width: 14px;
+  color: var(--muted);
+  font-style: normal;
+}
+.ppcode .add {
+  background: color-mix(in srgb, var(--idle) 14%, transparent);
+}
+.ppcode .del {
+  background: color-mix(in srgb, var(--needs) 12%, transparent);
+}
+.ppcode :is(.hunk, .meta) {
+  padding-left: 22px;
+  color: var(--muted);
+}
+#prs .pplog {
+  max-height: 340px;
+  margin: 0 0 8px;
+  padding: 10px 14px;
+  overflow: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/* the foot: one solid button, the rest quiet, Not now at its end */
+#ppfoot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 11px 24px;
+  border-top: 1px solid var(--line);
+}
+#ppfoot .btn {
+  max-width: 100%;
+  overflow: hidden;
+  padding: 6px 14px;
+  font-size: var(--fs-md);
+  text-overflow: ellipsis;
+}
+#ppfoot .btn:disabled {
+  opacity: 0.55;
+}
+#ppfoot .late {
+  margin-left: auto;
+}
+.ppsure {
+  margin-right: 4px;
+  font-size: var(--fs-md);
+}
+.ppsure b {
+  font-weight: 600;
+}
+.ppsay {
+  flex: 1;
+  min-width: 170px;
+  max-width: 460px;
+}
+#prs .ppsay input {
+  width: 100%;
+  padding: 7px 11px;
+}
+.ppempty {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 8px;
+  padding: 24px;
+  text-align: center;
+}
+.ppempty b {
+  font-size: var(--fs-xl);
+  font-weight: 650;
+}
+.ppempty p {
+  max-width: 42ch;
+  margin: 0;
+  color: var(--muted);
+}
+.ppempty .btn {
+  margin-top: 4px;
+}
+
+/* narrow: one column at a time, a way back at its top, and room for a thumb */
+@container prs (max-width: 719px) {
+  .pptop {
+    flex-wrap: wrap;
+  }
+  .pptop h1 {
+    display: none;
+  }
+  #prs .pptabs {
+    flex: 1;
+  }
+  #prs .pptabs button {
+    flex: 1;
+    min-height: 34px;
+    padding-inline: 6px;
+  }
+  #ppq {
+    width: 100%;
+    min-height: 36px;
+  }
+  .ppsplit {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .pplcol {
+    border-right: 0;
+  }
+  #prs[data-side='list'] .ppdcol,
+  #prs[data-side='pr'] .pplcol,
+  .ppfootl .ppkeys {
+    display: none;
+  }
+  /* nothing to list: what says so, under the folds */
+  #prs.bare .ppsplit {
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+  #prs.bare[data-side='list'] .ppdcol {
+    display: grid;
+  }
+  #prs.bare #pplist {
+    padding-block: 0;
+  }
+  #prs .ppfootl button {
+    margin-left: auto;
+  }
+  #pphead .ppall {
+    display: inline-flex;
+    margin: 0 0 6px -7px;
+  }
+  #pphead,
+  #ppbody,
+  #ppfoot {
+    padding-inline: 16px;
+  }
+  .pprow {
+    padding-block: 10px;
+  }
+  #prs :is(.pptxt, #ppfoot .btn, .ppans .btn) {
+    min-height: 36px;
+  }
 }

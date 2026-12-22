@@ -191,6 +191,7 @@ async function connect() {
     }
 
     if (snapshot.loops) loopsNews(snapshot.loops);
+    if (snapshot.desk) deskNews(snapshot.desk);
     if (snapshot.plugins) pluginsNews(snapshot.plugins);
 
     if (snapshot.lunch) {
@@ -448,6 +449,8 @@ async function connect() {
   });
 
   es.addEventListener('loops', event => loopsNews(JSON.parse(event.data))); // the loops (2026-12-14): every change
+
+  es.addEventListener('desk', event => deskNews(JSON.parse(event.data))); // the PRs that wait on you (2026-12-22)
 
   es.addEventListener('lunch', event => {
     state.lunch = JSON.parse(event.data);

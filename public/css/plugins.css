@@ -169,7 +169,7 @@
   height: 14px;
   color: var(--muted);
 }
-/* a plugin's place (2026-12-19, plugins.js): its box in the list's place (#xlist, as PRs' #prsl), or in both columns
+/* a plugin's place (2026-12-19, plugins.js): its box in the list's place (#xlist), or in both columns
      (#xmain, a sheet as Skills' page); the plugin draws what is in it */
 #xlist,
 #xmain {

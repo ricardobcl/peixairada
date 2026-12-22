@@ -65,7 +65,7 @@ const STEPS = [
   'move',
   'timeline',
   'subagents',
-  'prsplace', // the PRs place (2026-12-14): the fixture holds open PRs of yours, so the rail has it
+  'prsplace', // the PRs place (2026-12-14), on the rail always
   'skills',
   'loops',
   'bar',

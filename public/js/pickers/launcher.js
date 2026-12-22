@@ -124,7 +124,7 @@ const actionRows = () => {
     },
     { name: skillsOn() ? 'Leave Skills' : 'Skills — every skill your chats can reach', hint: '⌥⌘A', fn: skillsToggle },
     { name: loopsOn() ? 'Leave Loops' : 'Loops — every loop on this Mac', hint: '⌥⌘Z', fn: loopsToggle },
-    { name: prsOn() ? 'Leave PRs' : 'PRs — every PR of yours, by what it needs', hint: '⌥⌘Y', fn: prsToggle },
+    { name: prsOn() ? 'Leave PRs' : 'PRs — what waits on you on GitHub', hint: '⌥⌘Y', fn: prsToggle },
     ...PLACES.filter(spec => spec.launcher).map(spec => ({
       name: spec.on() ? `Leave ${spec.title}` : spec.title,
       sub: ' — a plugin’s place',

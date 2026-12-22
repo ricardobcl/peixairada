@@ -114,7 +114,6 @@
     <div id="lpasks" hidden role="region" aria-label="Your loops that ask you something"></div>
     <div id="flist"></div>
     <div id="slist"></div>
-    <div id="prsl" hidden role="region" aria-label="Pull requests — every PR of yours, by what it needs"></div>
     <div id="saidl" hidden role="region" aria-label="Every chat a word was said in"></div>
     <div id="xlist" hidden role="region" aria-label="A plugin’s place"></div>
     <div class="tl-glass"></div>
@@ -135,6 +134,14 @@
     <div class="sklist" id="sklist" role="listbox" aria-label="Skills, by where each lives"></div>
   </section>
   <section id="skpage" hidden aria-label="The skill"></section>
+  <section id="prs" hidden aria-label="Pull requests — what waits on you on GitHub" data-side="list">
+    <div class="pptop"><h1>Pull requests</h1><div class="pptabs" id="pptabs" role="tablist" aria-label="Whose turn"></div><input type="search" id="ppq" placeholder="Find a PR" autocomplete="off" spellcheck="false" aria-label="Find a PR — its title, repo, number or author" title="Its title, repo, number or author · ⌘F"></div>
+    <div id="ppwarn"></div>
+    <div class="ppsplit">
+      <div class="pplcol"><div id="pplist" role="listbox" tabindex="0" aria-label="Pull requests"></div><div class="ppfootl" id="ppfootl"></div></div>
+      <div class="ppdcol"><div id="ppempty"></div><article id="pppr" class="none"><header id="pphead"></header><div id="ppbody"></div><footer id="ppfoot" hidden></footer></article></div>
+    </div>
+  </section>
   <section id="loops" hidden aria-label="Loops — every loop on this Mac">
     <div class="skhd lphd" id="lphd"><h1>Loops</h1><span class="n"></span><span class="grow"></span><button type="button" class="skbtn" id="lpPause" aria-pressed="false" title="Every loop at once: nothing starts while they are paused">Pause all</button><button type="button" class="skbtn icon" id="lpFind" title="Find a loop · ⌘F" aria-label="Find a loop"><svg class="ic st" viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="4.3"/><path d="m10.3 10.3 3.2 3.2"/></svg></button><button type="button" class="skbtn icon" id="lpNew" title="New loop — say what it should keep doing" aria-label="New loop"><svg class="ic st" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3.5v9M3.5 8h9"/></svg></button></div>
     <div id="lphold"></div>
@@ -305,6 +312,9 @@
       </div>
       <div class="spane" data-tab="prs" hidden role="tabpanel" id="spPrs" aria-labelledby="stPrs">
         <h5 class="sph">Pull requests</h5>
+        <section class="sgrp"><h6 class="sgh" id="sgPrReview">Review with Claude</h6><div class="slist" role="group" aria-labelledby="sgPrReview">
+          <div class="srow set" data-kw="pr prs pull request review claude skill command prompt how"><label class="sl" for="prReview"><b>How Claude reviews</b><small>A skill of yours that reviews a PR, or the board’s own few words. What it writes waits in PRs for you: nothing is posted before you press Post</small></label><span class="ssel"><select id="prReview"><option value="">The board’s own words</option></select></span></div>
+        </div></section>
         <section class="sgrp"><h6 class="sgh" id="sgPrHome">Which chat a PR lives on</h6><div class="slist" role="group" aria-labelledby="sgPrHome">
           <div class="srow set" data-kw="pr prs pull request haiku second opinion home tie named works reference claude model reader"><label class="sl" for="prOpinionOn"><b>Ask Haiku where the rules cannot tell</b><small>A PR you name in a chat, when another chat opened it, is left alone there unless the chat acts on it. With this on, Haiku reads the message that named it and the reply after it, both chats’ titles and the PR’s title, author and branch — once per chat and PR — and says whether that chat is to work on it. Its answer is on the square’s card, with an undo. Off, nothing of a chat is read</small></label><input type="checkbox" class="sw" role="switch" id="prOpinionOn"></div>
         </div></section>
@@ -549,7 +559,9 @@
 <!--#include file="js/chat/header.js" -->
 <!--#include file="js/chat/head-ctl.js" -->
 <!--#include file="js/chat/props.js" -->
-<!--#include file="js/list/prs-place.js" -->
+<!--#include file="js/prs/list.js" -->
+<!--#include file="js/prs/pr.js" -->
+<!--#include file="js/prs/acts.js" -->
 <!--#include file="js/context-menu.js" -->
 <!--#include file="js/chat/look.js" -->
 <!--#include file="js/pickers/new-chat-agent.js" -->

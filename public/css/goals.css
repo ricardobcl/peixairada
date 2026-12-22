@@ -4,13 +4,13 @@
      done, gold at work, a ring it waits. Over the chat list, a row per loop that asks; under a chat's header, a line. */
 
 /* the one button a question, the box or an offer is about: the accent under white, as a new chat's */
-:is(#lppage, #keepline) .btn.main {
+:is(#lppage, #keepline, #prs) .btn.main {
   background: var(--g-primary);
   color: #fff;
   box-shadow: none;
   font-weight: 590;
 }
-:is(#lppage, #keepline) .btn.main:hover:not(:disabled) {
+:is(#lppage, #keepline, #prs) .btn.main:hover:not(:disabled) {
   background: var(--g-primary-hi);
 }
 /* a word that does something small: Edit, Drop, what it dropped itself */

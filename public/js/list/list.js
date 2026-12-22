@@ -28,10 +28,6 @@ function setList(show) {
   applyList();
 }
 
-// The PRs place (2026-12-14, prs-place.js): every PR of yours where the chats are listed. Here, since whatever brings
-// the chats back (showList) leaves it.
-const pp = { on: false };
-
 function toggleList() {
   if (prefs.space) return showList(true);
   setList(!!prefs.listHidden);

@@ -133,25 +133,25 @@
      a turned arrow, a cross, a ring, a tick —, a PR that waits a quiet grey, a draft hollow, one merged its purple dimmed
      and one closed its red dimmed: done is done. A square GitHub has not answered for keeps the faint grey. */
 :is(.card, .shead) .tmx .mxs[data-step]:not([data-step='']),
-:is(#rpop, #mxtip, #props, #prsl) :is(.rsq, .gpsq)[data-step]:not([data-step='']) {
+:is(#rpop, #mxtip, #props) :is(.rsq, .gpsq)[data-step]:not([data-step='']) {
   --prc: var(--stp);
 }
 :is(.card, .shead) .tmx .mxs[data-step='wait'],
-:is(#rpop, #mxtip, #props, #prsl) :is(.rsq, .gpsq)[data-step='wait'] {
+:is(#rpop, #mxtip, #props) :is(.rsq, .gpsq)[data-step='wait'] {
   --prc: color-mix(in srgb, var(--muted) 62%, transparent);
 }
 :is(.card, .shead) .tmx .mxs[data-step='done'],
-:is(#rpop, #mxtip, #props, #prsl) :is(.rsq, .gpsq)[data-step='done'] {
+:is(#rpop, #mxtip, #props) :is(.rsq, .gpsq)[data-step='done'] {
   --prc: color-mix(in srgb, var(--pr-merged) 55%, transparent);
 }
 :is(.card, .shead) .tmx .mxs[data-step='done'][data-state='closed'],
-:is(#rpop, #mxtip, #props, #prsl) :is(.rsq, .gpsq)[data-step='done'][data-state='closed'] {
+:is(#rpop, #mxtip, #props) :is(.rsq, .gpsq)[data-step='done'][data-state='closed'] {
   --prc: color-mix(in srgb, var(--pr-closed) 50%, transparent);
 }
 /* the mark is a box of its own in a square (.mxk): both its pseudo-elements are taken, the header's stack line and the
      pointer's room */
 :is(.card, .shead) .tmx .mxs > .mxk,
-:is(#props, #prsl) .gpsq:is([data-step='reply'], [data-step='fix'], [data-step='review'], [data-step='merge'])::before {
+#props .gpsq:is([data-step='reply'], [data-step='fix'], [data-step='review'], [data-step='merge'])::before {
   content: '';
   position: absolute;
   inset: 0;

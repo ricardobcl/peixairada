@@ -155,8 +155,8 @@ const lgItem = id =>
     .find(item => item.id === id) || null;
 
 /** The page's parts in order, each by its key: one whose markup is what it was keeps its node, and a box filled from
- *  its draft keeps the keys. */
-function lgKids(el, parts) {
+ *  its draft keeps the keys. `field` reads a box's words by its `data-f`: the PRs place has its own (prs/pr.js). */
+function lgKids(el, parts, field = lgField) {
   const active = /** @type {HTMLInputElement} */ (document.activeElement);
   const within = el.contains(active);
   const held = within && active.dataset.f;
@@ -183,7 +183,7 @@ function lgKids(el, parts) {
       Object.assign(fresh, { _key: key, _drawn: html });
 
       for (const box of /** @type {NodeListOf<HTMLInputElement>} */ (fresh.querySelectorAll('[data-f]'))) {
-        box.value = lgField(box.dataset.f);
+        box.value = field(box.dataset.f);
       }
 
       node?.replaceWith(fresh);

@@ -164,7 +164,7 @@ export default async function (ctx) {
 
   ctx.assert.equal(
     await ctx.evaluate(
-      `document.querySelector('#sessions').classList.contains('prs') && !document.querySelector('dialog[open]')`,
+      `document.querySelector('#main').classList.contains('prs') && !document.querySelector('dialog[open]')`,
     ),
     true,
     'by the PRs place, and no dialog opens',
@@ -172,11 +172,7 @@ export default async function (ctx) {
 
   await ctx.evaluate(`window.peixKey('KeyY', 'altcmd')`);
 
-  ctx.assert.equal(
-    await ctx.evaluate(`document.querySelector('#sessions').classList.contains('prs')`),
-    false,
-    'and back',
-  );
+  ctx.assert.equal(await ctx.evaluate(`document.querySelector('#main').classList.contains('prs')`), false, 'and back');
 
   // a reload keeps it, and the head's script paints the first frame in it
   await ctx.reload();

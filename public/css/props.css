@@ -132,7 +132,7 @@
 } /* the accent as fitted to the frame (fitInk, an accent of yours too), no ink in it */
 /* a PR's square in its step's colour, as on a card (pr-matrix.css sets --prc and the mark); a draft hollow; one GitHub
      has not answered for the muted ink; a ticket's in its category's */
-:is(#props, #prsl) .gpsq {
+#props .gpsq {
   position: relative;
   flex: none;
   box-sizing: border-box;
@@ -142,7 +142,7 @@
   border-radius: 3px;
   background: var(--prc, color-mix(in srgb, var(--muted) 35%, transparent));
 }
-:is(#props, #prsl) .gpsq[data-step='draft'] {
+#props .gpsq[data-step='draft'] {
   background: none;
   border: 1.5px solid var(--pr-draft);
 }
@@ -224,16 +224,16 @@
   border-radius: 2px;
   background: var(--lift); /* prs-place.css */
 }
-:is(#props, #prsl) .gpb {
+#props .gpb {
   display: flex;
   flex-wrap: wrap;
   gap: 3px 4px;
   margin-top: 3px;
 }
-:is(#props, #prsl) .gpb:empty {
+#props .gpb:empty {
   display: none;
 }
-:is(#props, #prsl) .bdg {
+#props .bdg {
   padding: 0 6px;
   border-radius: 999px;
   background: var(--g-fill-hi);
@@ -244,16 +244,16 @@
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
 }
-:is(#props, #prsl) .bdg.ok {
+#props .bdg.ok {
   color: var(--idle);
 }
-:is(#props, #prsl) .bdg.bad {
+#props .bdg.bad {
   color: var(--needs);
 }
-:is(#props, #prsl) .bdg.warn {
+#props .bdg.warn {
   color: var(--working-ink);
 }
-:is(#props, #prsl) .bdg.you {
+#props .bdg.you {
   color: var(--accent);
 }
 #props .gpdo,
@@ -363,14 +363,14 @@
 #props .gpfold[aria-expanded='true'] .chev {
   transform: rotate(90deg);
 }
-:is(#props, #prsl) .gpsq.tk {
+#props .gpsq.tk {
   border-radius: 50%;
   background: var(--tk-todo);
 }
-:is(#props, #prsl) .gpsq.tk[data-cat='indeterminate'] {
+#props .gpsq.tk[data-cat='indeterminate'] {
   background: var(--tk-doing);
 }
-:is(#props, #prsl) .gpsq.tk[data-cat='done'] {
+#props .gpsq.tk[data-cat='done'] {
   background: var(--tk-done);
 }
 .gppj {

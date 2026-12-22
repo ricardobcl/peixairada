@@ -1,240 +1,258 @@
-// ⌥⌘Y, the PRs place (2026-12-14), on the made-up board of scripts/pr-board.mjs: fourteen PRs of yours across three
-// chats — the ledger chat's fifteen less the two done over a day ago, and the emails chat's one. What this checks: the
-// rail has the place while a chat holds an open PR of yours, and ⌥⌘Y or its button puts the PRs where the chats are
-// listed, the chat's column as it was; a lane a step, in order, Drafts and Done folded; a stack one block in the lane
-// of its lowest layer with work for you, its layers base first and its home chat said once; each PR listed once, on
-// its home chat — the one two chats name is the ledger chat's —; a row's badges; a lane folds and unfolds, and the
-// fold outlives a reload's worth of prefs; a row opens its home chat with the PR on a tab beside it, the place
-// staying; its chat's badge opens the chat alone; the list's bar names the place and counts it, and its Chats, ⌥⌘Y
-// again, Skills or Chats on the rail each bring the chats back; with no open PR of yours left, the rail has no such
-// place once you leave it.
-import { prBoard, prUrl } from '../pr-board.mjs';
+// ⌥⌘Y, the PRs place (2026-12-22), on the made-up GitHub of scripts/pr-desk.mjs, with no chat on the board: every PR that
+// waits on you is there all the same. What this checks: the rail has the place always, a dot on it and no number while
+// something waits; Your turn by what there is to do, in order, its number its rows' alone; what had no news in two weeks
+// folded, and counted nowhere; the first one open beside the list; Their turn with yours, other people's and the drafts;
+// Your teams with no number, by repo; ↑↓ go from row to row and open each, E puts one away and Bring it back brings it
+// back; a word finds a PR in any tab, by its title, its author or its number, and says so when there is none; a PR's link
+// opens GitHub; a stack is one row, its layers in the PR; a failed read keeps the list and says when it is from; nothing
+// left says so, with the way to what waits on others; a narrow window shows one column, with the way back; Esc and the
+// rail bring the chats back; the way on after GitHub is read again is where you were.
+import { existsSync, rmSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { deskBoard, prUrl } from '../pr-desk.mjs';
 
-const board = prBoard();
+const desk = deskBoard();
 
-export const meta = board.meta;
+export const meta = desk.meta;
 
 export default async function (ctx) {
-  const { ledger, emails, status } = board;
-  const out = {};
   const run = js => ctx.evaluate(js);
   const json = js => run(`JSON.stringify(${js})`).then(JSON.parse);
-  const short = `u => u.split('/').slice(-3).join('/').replace('/pull/', '#')`;
+  const { assert } = ctx;
 
-  await ctx.waitFor(
-    `(window.peix.session('${ledger.id}')?.prs || []).filter(pr => pr.step).length >= 15 && window.peix.session('${ledger.id}').prs.find(pr => pr.number === 103).review?.wait === 2 && !!window.peix.session('${emails.id}')?.prs.find(pr => pr.number === 60)?.step`,
-    { timeout: 30_000, what: 'each PR’s step' },
-  );
+  /** The list as drawn: each group's name and its rows by number, a fold's name alone. */
+  const list = () =>
+    json(
+      `[...document.querySelectorAll('#pplist .ppg')].map(g => [(g.querySelector('.ppgh, .ppfold').textContent).replace(/^›/, ''), ...[...g.querySelectorAll('.pprow small')].map(s => s.textContent)])`,
+    );
 
-  await ctx.settle();
+  const open = () => run(`document.querySelector('#pphead h2')?.textContent || ''`);
+  const pick = key => run(`document.querySelector('.pprow[data-url="${prUrl(key)}"]').click()`);
+  const tab = name => run(`document.querySelector('#pptabs [data-tab="${name}"]').click()`);
+  const text = selector => run(`document.querySelector('${selector}')?.textContent || ''`);
+
+  /** A key where the keys are, as a hand presses it. */
+  const press = key =>
+    run(
+      `document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key: '${key}', code: '${key === 'e' ? 'KeyE' : key}', bubbles: true, cancelable: true }))`,
+    );
+
+  const size = (width, height) =>
+    ctx.send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false });
+
   await run(`window.open = url => { (window.__opened ||= []).push(url); return null; }`);
 
-  // ---- the rail has the place; nothing shows of it yet
-  out.rail = await json(
-    `(b => ({ hidden: b.hidden, on: b.classList.contains('on'), title: b.title, after: b.previousElementSibling?.dataset.place, before: b.nextElementSibling?.dataset.place }))(document.querySelector('#rail [data-place="prs"]'))`,
-  );
-
-  ctx.assert.deepEqual(
-    [out.rail.hidden, out.rail.on, out.rail.after, out.rail.before],
-    [false, false, 'chats', 'skills'],
-    `on the rail, between Chats and Skills, unlit: ${JSON.stringify(out.rail)}`,
-  );
-
-  ctx.assert.match(out.rail.title, /⌥⌘Y$/);
-  ctx.assert.equal(await run(`getComputedStyle(document.querySelector('#prsl')).display`), 'none');
-
-  // ---- ⌥⌘Y: the PRs where the chats were, a chat's column as it was
-  await ctx.openChat(status.id);
+  // ---- the rail: there with no chat at all, and its dot once GitHub has been read
+  assert.equal(await run(`document.querySelector('#rail [data-place="prs"]').hidden`), false);
   await ctx.key('KeyY');
-
-  await ctx.waitFor(`!document.querySelector('#prsl').hidden && document.querySelectorAll('#prsl .pprow').length > 3`, {
-    what: 'the PRs in the list’s place',
-  });
-
-  await ctx.settle();
-
-  out.place = await json(
-    `({ list: getComputedStyle(document.querySelector('#slist')).display, cards: document.querySelectorAll('#slist > .card').length, chat: window.peix.state().current, bar: [document.querySelector('#gbar .gbt').textContent, document.querySelector('#gbar .gbn').textContent], lit: document.querySelector('#rail [data-place].on')?.dataset.place,
-      lanes: [...document.querySelectorAll('#prsl .pplane')].map(l => [l.dataset.lane, l.querySelector('.pplh i').textContent, l.querySelector('.pplh').getAttribute('aria-expanded'), [...l.querySelectorAll('.pprow')].map(r => (${short})(r.dataset.url))]),
-      wide: document.querySelector('#prsl').scrollWidth - document.querySelector('#prsl').clientWidth })`,
-  );
-
-  ctx.assert.equal(out.place.list, 'none', 'the chat list away: no card is drawn under the PRs');
-  ctx.assert.equal(out.place.chat, status.id, 'the open chat still open beside them');
-  ctx.assert.deepEqual(out.place.bar, ['Pull requests', '14'], 'the list’s bar names the place and counts its PRs');
-  ctx.assert.equal(out.place.lit, 'prs', 'its place lit on the rail');
-
-  ctx.assert.deepEqual(
-    out.place.lanes,
-    [
-      [
-        'reply',
-        '2',
-        'true',
-        ['billing-web#57', 'billing-api#102', 'billing-api#103', 'billing-api#104', 'billing-api#105'],
-      ],
-      ['fix', '1', 'true', ['billing-api#108']],
-      ['review', '1', 'true', ['infra#91']],
-      ['merge', '1', 'true', ['sdk#12']],
-      ['wait', '1', 'true', ['billing-web#60']],
-      ['done', '5', 'false', []],
-    ],
-    'a lane a step, in the steps’ order; the stack one unit in the lane of #103, the done folded',
-  );
-
-  ctx.assert.equal(out.place.wide, 0, 'nothing wider than the column');
-
-  // ---- the stack: one block, base first, the layer it waits on marked, its home chat said once
-  out.stack = await json(
-    `(s => ({ lane: s.closest('.pplane').dataset.lane, head: s.querySelector('.ppstkh span').textContent, home: [...s.querySelectorAll('.pphome')].map(b => b.dataset.chat), layers: [...s.querySelectorAll('.pprow.lay')].map(r => [(${short})(r.dataset.url), r.dataset.step, r.classList.contains('now')]) }))(document.querySelector('#prsl .ppstk'))`,
-  );
-
-  ctx.assert.deepEqual(out.stack, {
-    lane: 'reply',
-    head: 'billing-api stack · 4 open',
-    home: [ledger.id],
-    layers: [
-      ['billing-api#102', 'merge', false],
-      ['billing-api#103', 'reply', true],
-      ['billing-api#104', 'fix', false],
-      ['billing-api#105', 'draft', false],
-    ],
-  });
-
-  // ---- each PR once, on its home chat; a row's badges
-  out.rows = await json(
-    `Object.fromEntries([...document.querySelectorAll('#prsl .pprow')].map(r => [(${short})(r.dataset.url), { sid: r.querySelector('.ppa').dataset.sid, home: r.querySelector('.pphome')?.dataset.chat || null, badges: [...r.querySelectorAll('.bdg')].map(b => b.textContent), square: getComputedStyle(r.querySelector('.gpsq')).backgroundColor }]))`,
-  );
-
-  ctx.assert.equal(Object.keys(out.rows).length, 9, 'nine rows in the open lanes');
-
-  ctx.assert.equal(
-    out.rows['billing-web#57'].sid,
-    ledger.id,
-    'the PR two chats name is listed on its home, the ledger chat',
-  );
-
-  ctx.assert.equal(out.rows['billing-web#57'].home, ledger.id);
-  ctx.assert.equal(out.rows['billing-web#60'].home, emails.id, 'the emails chat’s own on it');
-  ctx.assert.deepEqual(out.rows['billing-web#57'].badges, ['1 comment from joel', '2 threads wait on you', '✓ CI']);
-  ctx.assert.deepEqual(out.rows['billing-api#108'].badges, ['× CI', 'approved · joel']);
-  ctx.assert.notEqual(out.rows['billing-api#108'].square, out.rows['sdk#12'].square, 'a square in its step’s colour');
-  await ctx.shot('place');
-
-  // ---- a lane folds and unfolds; the fold is a pref
-  await run(`document.querySelector('#prsl .pplh[data-fold="done"]').click()`);
-
-  await ctx.waitFor(`document.querySelectorAll('#prsl .pplane[data-lane="done"] .pprow').length === 5`, {
-    what: 'the done unfolded',
-  });
-
-  await run(`document.querySelector('#prsl .pplh[data-fold="wait"]').click()`);
-
-  await ctx.waitFor(`document.querySelectorAll('#prsl .pplane[data-lane="wait"] .pprow').length === 0`, {
-    what: 'Waiting folded',
-  });
-
-  ctx.assert.deepEqual(
-    await json(`window.peix.prefs().ppFold`),
-    { done: false, wait: true },
-    'kept, where not the default',
-  );
-
-  await run(`document.querySelector('#prsl .pplh[data-fold="done"]').click()`);
-  await run(`document.querySelector('#prsl .pplh[data-fold="wait"]').click()`);
-
-  await ctx.waitFor(`document.querySelectorAll('#prsl .pplane[data-lane="wait"] .pprow').length === 1`, {
-    what: 'as it was',
-  });
-
-  // ---- a row: its home chat, the PR on a tab beside it; the PRs stay where they are
-  await run(`document.querySelector('#prsl .pprow[data-url$="/billing-api/pull/108"] .ppa').click()`);
-  await ctx.waitFor(`window.peix.state().current === '${ledger.id}'`, { what: 'the row’s home chat opened' });
-
-  await ctx.waitFor(`(window.__opened || []).includes(${JSON.stringify(prUrl('billing-api', 108))})`, {
-    what: 'and its PR',
-  });
-
-  ctx.assert.equal(
-    await run(
-      `!document.querySelector('#prsl').hidden && document.querySelector('#sessions').classList.contains('prs')`,
-    ),
-    true,
-    'the place stays',
-  );
-
-  // ---- its chat's badge: the chat alone
-  await run(`window.__opened = []`);
-  await run(`document.querySelector('#prsl .pprow[data-url$="/billing-web/pull/60"] .pphome').click()`);
-  await ctx.waitFor(`window.peix.state().current === '${emails.id}'`, { what: 'the badge’s chat opened' });
-  ctx.assert.deepEqual(await json(`window.__opened`), [], 'and no PR with it');
-
-  // ---- back to the chats: the bar's Chats, the key again, a filter, another place
-  await run(`document.querySelector('#gbar [data-bar="chats"]').click()`);
+  await ctx.waitFor(`document.querySelector('#main').classList.contains('prs')`, { what: 'the place' });
 
   await ctx.waitFor(
-    `document.querySelector('#prsl').hidden && getComputedStyle(document.querySelector('#slist')).display !== 'none' && document.querySelector('#gbar .gbt').textContent === 'Chats'`,
+    `document.querySelectorAll('#pplist .pprow').length === 5 && document.querySelector('#ppbody textarea')`,
     {
-      what: 'the chats back, by the bar',
+      what: 'the five that wait, the first one open',
+      timeout: 20_000,
     },
   );
 
-  ctx.assert.equal(
-    await run(`document.querySelector('#rail [data-place="prs"]').classList.contains('on')`),
-    false,
-    'its place unlit',
+  await ctx.settle();
+
+  assert.deepEqual(await list(), [
+    ['Reply', 'widgets#61 · mara asked for changes'],
+    ['Fix', 'alpha#40 · a check fails'],
+    ['Review', 'widgets#72 · joel asked you', 'bravo#18 · changed after you approved'],
+    ['Merge', 'alpha#44 · priya approved it'],
+    ['No news in two weeks: 2'],
+  ]);
+
+  assert.equal(await text('#pptabs .n'), '5', 'its number is the rows');
+  assert.equal(await open(), 'Retry a failed export before giving up', 'the first of all is open');
+
+  assert.deepEqual(
+    await json(`(m => [!!m, m?.textContent])(document.querySelector('#rail [data-place="prs"] .rdot:not([hidden])'))`),
+    [true, ''],
+    'a dot, no number',
   );
 
-  await ctx.key('KeyY');
-  await ctx.waitFor(`!document.querySelector('#prsl').hidden`, { what: 'the PRs again' });
-  await ctx.key('KeyY');
-  await ctx.waitFor(`document.querySelector('#prsl').hidden`, { what: 'the key again: the chats' });
-  await run(`document.querySelector('#rail [data-place="prs"]').click()`);
-  await ctx.waitFor(`!document.querySelector('#prsl').hidden`, { what: 'the PRs by the rail' });
-  await ctx.key('KeyA');
-
-  await ctx.waitFor(
-    `document.querySelector('#main').classList.contains('skills') && document.querySelector('#prsl').hidden`,
-    { what: 'Skills takes the place' },
+  assert.equal(
+    await run(
+      `getComputedStyle(document.querySelector('#chat')).display + getComputedStyle(document.querySelector('#sessions')).display`,
+    ),
+    'nonenone',
+    'in the place of both columns',
   );
 
-  await ctx.key('KeyA');
-  await ctx.waitFor(`!document.querySelector('#main').classList.contains('skills')`, { what: 'Skills left' });
-  await run(`document.querySelector('#rail [data-place="prs"]').click()`);
-  await ctx.waitFor(`!document.querySelector('#prsl').hidden`, { what: 'the PRs once more' });
-  await run(`document.querySelector('#rail [data-place="chats"]').click()`);
+  // ---- the folds
+  await run(`document.querySelector('.ppfold[data-fold="older"]').click()`);
+  assert.deepEqual((await list()).at(-1).slice(1), ['alpha#12 · kenji asked you', 'bravo#3 · joel approved it']);
+  await run(`document.querySelector('.ppfold[data-fold="older"]').click()`);
 
-  await ctx.waitFor(
-    `document.querySelector('#prsl').hidden && document.querySelectorAll('#slist > .card').length === 3`,
-    { what: 'Chats on the rail: the chats' },
-  );
+  // ---- the keys
+  await run(`document.querySelector('#pplist').focus()`);
+  await press('ArrowDown');
+  await ctx.waitFor(`document.querySelector('.pprow.sel')?.dataset.url === '${prUrl('acme/alpha#40')}'`, { what: '↓' });
+  await ctx.waitFor(`document.querySelector('.pplog')`, { what: 'what its check said' });
+  await press('ArrowDown');
+  await press('e');
 
-  // ---- no open PR of yours: once left, the rail has no such place
-  await run(`document.querySelector('#rail [data-place="prs"]').click()`);
-  await ctx.waitFor(`!document.querySelector('#prsl').hidden`, { what: 'the PRs, before they go' });
-
-  board.write(prs => {
-    for (const pr of Object.values(prs)) {
-      Object.assign(pr, { state: 'MERGED', isDraft: false, updatedAt: board.iso(3 * 24 * 60) });
-    }
+  await ctx.waitFor(`document.querySelector('#ppbody .pplead')?.textContent.startsWith('Put away.')`, {
+    what: 'E: put away',
   });
 
-  await ctx.waitFor(
-    `[...document.querySelectorAll('#prsl .pplane')].every(lane => lane.dataset.lane === 'done') && document.querySelector('#gbar .gbn').textContent === '5'`,
-    { timeout: 30_000, what: 'every open PR merged days ago: only the five done within the day are left' },
+  await ctx.waitFor(`document.querySelector('#pptabs .n').textContent === '4'`, { what: 'one fewer' });
+  assert.ok((await list()).some(([name]) => name === 'Put away: 1'));
+  await run(`document.querySelector('#ppfoot [data-pp="back"]').click()`);
+  await ctx.waitFor(`document.querySelector('#pptabs .n').textContent === '5'`, { what: 'brought back' });
+
+  // ---- whose turn else
+  await tab('theirs');
+
+  assert.deepEqual(await list(), [
+    ['Yours', 'widgets#65 · waiting on kenji'],
+    ['Other people’s', 'bravo#21 · tomas asked you, but its checks fail', 'widgets#58 · waiting on joel'],
+    ['Drafts: 1'],
+  ]);
+
+  await tab('teams');
+  await ctx.waitFor(`document.querySelectorAll('#pplist .pprow').length === 3`, { what: 'the teams’' });
+
+  assert.deepEqual(await list(), [
+    ['bravo', 'bravo#25 · by mara'],
+    ['widgets', 'widgets#80 · by kenji', 'widgets#81 · by tomas'],
+  ]);
+
+  assert.equal(await text('#pptabs [data-tab="teams"]'), 'Your teams', 'no number on it');
+
+  // ---- found, in any tab
+  await run(`document.querySelector('#pplist').focus()`);
+  await ctx.cmd('KeyF');
+  assert.equal(await run(`document.activeElement.id`), 'ppq', '⌘F is the place’s own field');
+  await ctx.fill('#ppq', 'joel');
+  await ctx.waitFor(`document.querySelectorAll('#pplist .pprow').length === 2`, { what: 'joel’s' });
+  assert.equal((await list())[0][0], 'Found');
+  await ctx.fill('#ppq', '#80');
+  await ctx.waitFor(`document.querySelectorAll('#pplist .pprow').length === 1`, { what: 'by its number' });
+  await ctx.fill('#ppq', 'nothing like it');
+  assert.equal(await text('#pplist'), 'No PR here has that in its title, repo or author.');
+  await press('Escape');
+  assert.equal(await run(`document.querySelector('#ppq').value`), '', 'esc clears it first');
+  await tab('yours');
+
+  // ---- its link
+  await pick('acme/widgets#72');
+  await run(`document.querySelector('#pphead .ppref').click()`);
+  assert.deepEqual(await json(`window.__opened`), [prUrl('acme/widgets#72')]);
+
+  // ---- a failed read: the list stands, and says from when
+  const fail = join(desk.root, 'fail');
+
+  writeFileSync(fail, '');
+  assert.ok(existsSync(fail));
+  await ctx.sleep(3100); // ↻ asks again only after a few seconds
+  await run(`document.querySelector('#ppfootl [data-again]').click()`);
+  await ctx.waitFor(`document.querySelector('.ppwarn')`, { what: 'the warning' });
+
+  assert.match(
+    await text('.ppwarn span'),
+    /^GitHub did not answer in time \(502\)\. This is how things were at \d\d:\d\d\.$/,
   );
 
-  ctx.assert.equal(
-    await run(`document.querySelector('#rail [data-place="prs"]').hidden`),
-    false,
-    'the place stays on the rail while you are in it',
-  );
+  assert.equal(await run(`document.querySelectorAll('#pplist .pprow').length`), 5);
+  await ctx.shot('failure');
 
-  await ctx.key('KeyY');
+  // ---- a stack: one row, its layers in the PR
+  rmSync(fail);
 
-  await ctx.waitFor(`document.querySelector('#rail [data-place="prs"]').hidden`, {
-    what: 'left, and the rail has no such place',
+  desk.write(prs => {
+    const on = position => ({ stack: { number: 44, size: 2 }, stackEntry: { position } });
+
+    Object.assign(prs['acme/alpha#44'], on(1), { updatedAt: desk.iso(0) });
+    Object.assign(prs['acme/alpha#40'], on(2), { updatedAt: desk.iso(0) });
   });
 
-  return out;
+  await run(`document.querySelector('.ppwarn [data-again]').click()`);
+  await ctx.waitFor(`!document.querySelector('.ppwarn')`, { what: 'read again' });
+
+  await ctx.waitFor(`document.querySelectorAll('#pplist .pprow').length === 4`, {
+    what: 'the two of alpha in one row',
+  });
+
+  const row = (await list()).flat().find(line => /in a stack/.test(line));
+
+  assert.equal(row, 'alpha, 2 in a stack · #40: a check fails', 'it stands for the layer there is work on');
+  await pick('acme/alpha#40');
+
+  assert.deepEqual(
+    await json(
+      `[...document.querySelectorAll('.ppstack button')].map(b => [b.querySelector('span').textContent, b.getAttribute('aria-pressed')])`,
+    ),
+    [
+      ['Name the export after its month', 'false'],
+      ['Round amounts the same way everywhere', 'true'],
+    ],
+  );
+
+  await run(`document.querySelector('.ppstack button').click()`);
+  await ctx.waitFor(`document.querySelector('#ppfoot [data-pp="sure"]')`, { what: 'the layer under it, to merge' });
+  await ctx.shot('stack');
+
+  // ---- a narrow window: one column, and the way back
+  await size(640, 720);
+  await ctx.settle();
+
+  const columns = () =>
+    json(`['.pplcol', '.ppdcol'].map(c => getComputedStyle(document.querySelector(c)).display !== 'none')`);
+
+  await run(`document.querySelector('#pplist').focus()`);
+
+  if (await run(`document.querySelector('#prs').dataset.side === 'pr'`)) {
+    await run(`document.querySelector('.ppall').click()`);
+  }
+
+  assert.deepEqual(await columns(), [true, false]);
+  await pick('acme/bravo#18');
+  assert.deepEqual(await columns(), [false, true]);
+  await ctx.waitFor(`document.querySelector('.ppcode .add')`, { what: 'what changed since' });
+
+  assert.equal(
+    await run(`document.querySelector('#prs').scrollWidth - document.querySelector('#prs').clientWidth`),
+    0,
+    'nothing wider than the window',
+  );
+
+  await ctx.shot('narrow');
+  await press('Escape');
+  assert.deepEqual(await columns(), [true, false], 'esc: back to the list');
+  await size(1280, 800);
+
+  // ---- nothing left
+  desk.write(prs => {
+    for (const key of Object.keys(prs)) if (key !== 'acme/widgets#65') delete prs[key];
+  });
+
+  await ctx.sleep(3100);
+  await run(`document.querySelector('#ppfootl [data-again]').click()`);
+  await ctx.waitFor(`document.querySelector('.ppempty b')`, { what: 'nothing waits', timeout: 15_000 });
+  assert.equal(await text('.ppempty'), 'Nothing waits on youOne PR waits on someone else.See it');
+
+  assert.equal(
+    await run(`!!document.querySelector('#rail [data-place="prs"] .rdot:not([hidden])')`),
+    false,
+    'and no dot',
+  );
+
+  await ctx.shot('empty');
+  await run(`document.querySelector('.ppempty .btn').click()`);
+  await ctx.waitFor(`document.querySelectorAll('#pplist .pprow').length === 1`, { what: 'the one on kenji' });
+
+  // ---- the way out
+  await run(`document.querySelector('#pplist').focus()`);
+  await press('Escape');
+
+  await ctx.waitFor(
+    `document.querySelector('#prs').hidden && !document.querySelector('#main').classList.contains('prs')`,
+    { what: 'the chats' },
+  );
+
+  assert.notEqual(await run(`getComputedStyle(document.querySelector('#sessions')).display`), 'none');
 }

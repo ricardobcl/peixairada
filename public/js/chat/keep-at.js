@@ -63,16 +63,19 @@ function keepAsk(session, anchor = $('#shead')) {
 /** The line under the header: an offer, a hand-over that waits, or whose chat this is. */
 function renderKeep(session) {
   const box = $('#keepline');
-  const loop = session?.runOf?.item && lpLoop(session.runOf.loop);
-  const offer = session && !loop && !handing(session) && keepOffer(session);
+  const desk = ppLoop(session?.runOf?.loop);
+  const loop = session?.runOf?.item && !desk && lpLoop(session.runOf.loop);
+  const offer = session && !loop && !desk && !handing(session) && keepOffer(session);
 
-  const html = loop
-    ? `<span class="t">This chat is the loop <b>${esc(loop.name)}</b>’s. Its next round waits while a claude runs here, and takes it off your list.</span><button type="button" class="btn" data-keep="to">Open in Loops</button>`
-    : session && handing(session)
-      ? `<span class="t"><b>A loop takes this chat as its turn ends</b>, and keeps at the PR until it’s ready.</span><button type="button" class="btn" data-keep="back">Keep it as a chat</button>`
-      : offer
-        ? `<span class="t"><b>Keep at ${esc(offer.label)} until it’s ready?</b> A loop looks again when its author pushes or answers, asks before anything is posted, and keeps this chat off your list.</span><button type="button" class="btn main" data-keep="go">Make it a loop</button><button type="button" class="hx" data-keep="no" title="Not for this chat" aria-label="Not for this chat">${ICON.close}</button>`
-        : '';
+  const html = desk
+    ? `<span class="t">This is the chat Claude wrote its ${session.runOf.loop === 'prs-fix' ? 'fix' : 'review'} in. What it has ready waits in PRs.</span><button type="button" class="btn" data-keep="to">Open in PRs</button>`
+    : loop
+      ? `<span class="t">This chat is the loop <b>${esc(loop.name)}</b>’s. Its next round waits while a claude runs here, and takes it off your list.</span><button type="button" class="btn" data-keep="to">Open in Loops</button>`
+      : session && handing(session)
+        ? `<span class="t"><b>A loop takes this chat as its turn ends</b>, and keeps at the PR until it’s ready.</span><button type="button" class="btn" data-keep="back">Keep it as a chat</button>`
+        : offer
+          ? `<span class="t"><b>Keep at ${esc(offer.label)} until it’s ready?</b> A loop looks again when its author pushes or answers, asks before anything is posted, and keeps this chat off your list.</span><button type="button" class="btn main" data-keep="go">Make it a loop</button><button type="button" class="hx" data-keep="no" title="Not for this chat" aria-label="Not for this chat">${ICON.close}</button>`
+          : '';
 
   box.hidden = !html;
   if (html) setHtml(box, html);
@@ -85,6 +88,7 @@ $('#keepline').addEventListener('click', async event => {
   if (!button || !session) return;
   const act = button.dataset.keep;
 
+  if (act === 'to' && ppLoop(session.runOf.loop)) return ppGoItem(session.runOf.item);
   if (act === 'to') return lgGo(session.runOf.loop, session.runOf.item);
 
   if (act === 'no') {

@@ -105,12 +105,12 @@ export default async function (ctx) {
   // the rail
   await ctx.send('Emulation.setDeviceMetricsOverride', {
     width: 1280,
-    height: 420,
+    height: 452,
     deviceScaleFactor: 1,
     mobile: false,
   });
 
-  await ctx.waitFor('innerHeight === 420', { what: '420 px' });
+  await ctx.waitFor('innerHeight === 452', { what: '452 px' });
   await ctx.settle();
 
   out.short = await ctx.evaluate(`(list => ({
@@ -129,7 +129,7 @@ export default async function (ctx) {
   ctx.assert.equal(out.short.chats, 30, 'the board’s buttons keep their size');
   await ctx.shot('rail-short');
   await ctx.send('Emulation.clearDeviceMetricsOverride');
-  await ctx.waitFor('innerHeight !== 420', { what: 'the window as it was' });
+  await ctx.waitFor('innerHeight !== 452', { what: 'the window as it was' });
 
   out.glyph = await ctx.evaluate(`${button('list')}.querySelector('svg').innerHTML`);
   ctx.assert.ok(!/onclick|image/.test(out.glyph), 'shapes and their geometry alone');

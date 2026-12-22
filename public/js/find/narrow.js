@@ -1,6 +1,7 @@
 // ---- find in a place's own list (2026-12-21) ------------------------------------------------------------------------
-// PRs and Loops narrow as the chat list does: every word typed is in something of a row's, ↑ ↓ go from one row to the
-// next, ⏎ opens it, esc brings the rest back. The place draws its rows itself, asking `narrowed` of each.
+// Loops narrows as the chat list does: every word typed is in something of a row's, ↑ ↓ go from one row to the next, ⏎
+// opens it, esc brings the rest back. The place draws its rows itself, asking `narrowed` of each. PRs has a box of its
+// own (prs/list.js).
 /** Whether a place's list is being searched for something. */
 const narrowing = id => find.on && find.kind.id === id && !!foldWord(find.word);
 
@@ -87,17 +88,6 @@ function narrowKind({ id, hint, host, list, rows, keyOf, draw, open }) {
 
   return kind;
 }
-
-const PRS_FIND = narrowKind({
-  id: 'prs',
-  hint: 'Find a PR',
-  host: '#flist',
-  list: '#prsl',
-  rows: '.pprow',
-  keyOf: el => el.dataset.url,
-  draw: () => ppDraw(),
-  open: el => /** @type {HTMLElement} */ (el.querySelector('.ppa')).click(),
-});
 
 const LOOPS_FIND = narrowKind({
   id: 'loops',

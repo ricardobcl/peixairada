@@ -592,11 +592,13 @@ hear('chat:opened', id => {
   if (run?.waits) api('POST', `/api/loops/runs/${run.run}/seen`, { waits: false }).catch(() => {});
 });
 
-// the app's notification of a run with no chat of its own: Review opens it on its loop's page (`loop:<loop>:<run>`)
+// the app's notification of a run with no chat of its own: Review opens it on its loop's page (`loop:<loop>:<run>`), what
+// Claude did for the PRs place in PRs
 window.peixLoop = hash => {
   const [, loop, run, item] = String(hash).split(':');
 
-  if (loop && item) lgGo(loop, item);
+  if (ppLoop(loop)) void ppGoItem(item);
+  else if (loop && item) lgGo(loop, item);
   else if (loop) loopsAt(loop, run || null);
 };
 

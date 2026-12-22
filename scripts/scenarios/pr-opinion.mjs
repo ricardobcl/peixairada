@@ -62,7 +62,7 @@ export default async function (ctx) {
   await run(`document.querySelector('#settings .stabs [data-tab="prs"]').click()`);
 
   out.pane = await json(
-    `({ shown: [...document.querySelectorAll('#settings .spane')].filter(p => !p.hidden).map(p => p.dataset.tab), on: document.querySelector('#prOpinionOn').checked, says: document.querySelector('#spPrs .srow small').textContent })`,
+    `({ shown: [...document.querySelectorAll('#settings .spane')].filter(p => !p.hidden).map(p => p.dataset.tab), on: document.querySelector('#prOpinionOn').checked, says: document.querySelector('#spPrs label[for="prOpinionOn"] small').textContent })`,
   );
 
   ctx.assert.deepEqual([out.pane.shown, out.pane.on], [['prs'], false], 'its pane, the switch off at first');

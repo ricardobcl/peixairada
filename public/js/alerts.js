@@ -199,6 +199,7 @@ function onAlert(alert) {
       window.focus();
       if (alert.kind === 'pr' && alert.url && alert.sessionId) location.hash = tvSoloHash(alert.sessionId, alert.url);
       else if (alert.sessionId) openSession(alert.sessionId, { locate: true });
+      else if (alert.pr) ppGo(alert.pr);
       else if (alert.kind === 'loop' && alert.item) lgGo(alert.loop, alert.item);
       else if (alert.kind === 'loop') loopsAt(alert.loop, alert.run);
       notification.close();
