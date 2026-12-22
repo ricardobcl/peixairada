@@ -47,7 +47,7 @@ npm run scenarios  # all (minutes); `-- drawer` narrows; `--shard i/n`; `-j N`
 ```
 
 * **The server is a launchd agent run from the repo; the app adopts whatever answers on 7331.** A page change is live
-  on reload (the agent serves the working tree's `public/`); a change to `server/` or `lib/` needs `restart`.
+  on reload; a change to `server/` or `lib/` needs `restart`.
   Quitting or rebuilding the app touches no chat.
 * **Node ≥ 22.13** (global WebSocket, `node:sqlite`). Every dependency version is exact. `public/vendor/` is a
   byte-for-byte copy of files in `node_modules` (`check.sh` compares). Rebuild the app after `npm install` or a Node
@@ -89,7 +89,7 @@ npm run scenarios  # all (minutes); `-- drawer` narrows; `--shard i/n`; `-j N`
 | PRs | `pr-link` lines, PR URLs and short refs like `widgets#12` (`refsIn`), not Claude's listings (`LIST_MIN`); a short ref shows once GitHub finds it (`shownPr`). → `pr-refs.test.mjs` |
 | Jira tickets | `KEY-123`, browse links, `gitBranch` (`ticketsIn`); a bare key only in the site's projects, shown once Jira answers (`shownTickets`). → `jira.test.mjs` |
 | Branch drift | `gitBranch` against each live checkout's HEAD (`sweepHeads`); a move the chat's own git doesn't explain (`ownMove`) waits `MOVE_SLACK_MS`. → `drift.test.mjs` |
-| Plan usage | `…/api/oauth/usage` with Claude Code's token, never sent to the page; kept only per Settings › Usage, all off at first (`tracking`). Nothing is estimated. → `tracking.test.mjs` |
+| Plan usage | `…/api/oauth/usage` with Claude Code's token, never sent to the page; kept only per Settings › Usage, all off at first (`tracking`). → `tracking.test.mjs` |
 | Skills, agents | Read where Claude Code reads them (`server/skills.mjs`, `server/agents/library.mjs`); who wins a name (`shadowed`). Uses are `Skill` and `Agent` calls or a typed `/name`. → `skills.test.mjs`, `agents-library.test.mjs` |
 | Drawer chats | A holder runs `claude --resume <id>` or `claude` through `RUN_SHELL` (a Taskfile's launcher only where Claude Code trusts the folder, `claudeTrusts`). claude is found under the PTY's pid (`linkTermToRegistry`), following `/clear` and `/resume`. → `clear-done.test.mjs` |
 
@@ -254,8 +254,7 @@ real one (by device and inode), and `inClaudeDir` refuses a chat folder inside i
 * **A drawer drawn small never sends a resize** (`mountMini`), nor does a reply from a notification
   (`window.peixReply`). → `space-answer.mjs`, `notify-actions.mjs`
 * **Hooks, slots, places and tab kinds are for plugins** (`hear`, `emit` over `HOOK_NAMES`; `slot`, `fill` over
-  `SLOT_NAMES`; `cardSlot`; `place`; `tabKind`); a hearer draws by `renderBoardSoon`. The core calls its own parts, and a hook nothing hears
-  goes. **No place names another**: opening one shuts the open one (`placeShut`). → `plugins.mjs`
+  `SLOT_NAMES`; `cardSlot`; `place`; `tabKind`); a hearer draws by `renderBoardSoon`. A hook nothing hears goes. **No place names another**: opening one shuts the open one (`placeShut`). → `plugins.mjs`
 * **The board writes only a project's `.claude/` and your skills and agents** (`writeWhy`), never over a settings file
   that does not parse. An agent's settings are shown, never written; a plugin's agent that sets what a plugin's may not
   is never copied into a project (`copyAgent`). A file's save carries the hash it opened (a 409 has the text as it is
@@ -333,8 +332,8 @@ real one (by device and inode), and `inClaudeDir` refuses a chat folder inside i
 * **A drawer shows while the chat runs here** and goes when the process exits; an idle one ends itself
   (`DRAWER_IDLE_MS`), never while asking. → `idle-drawer.test.mjs`
 * **A page that attaches gets the save, then only what followed** (`seq ≤ upto` dropped). → `holdscreen.test.mjs`
-* **A picked font is a web font on the page** (`/api/font`): xterm measures its cell on a canvas. A drawer's socket
-  waits for it (`termFontSoon`), so the PTY is told one size. → `fonts.test.mjs`
+* **A picked font is a web font on the page** (`/api/font`). A drawer's socket waits for it (`termFontSoon`).
+  → `fonts.test.mjs`
 * **The GPU draws the column's terminals when `prefs.termGpu` says so, never the tiles'**: WebKit keeps 16 WebGL
   contexts a page and takes the oldest for good (`GPU_MAX` is 8). A resize draws at once (`drawNow`). → `term-gpu.mjs`
 * **Nothing reaches a screen while it refits**: the holder holds PTY output until `refit`'s `done`, and the page draws
@@ -354,8 +353,7 @@ real one (by device and inode), and `inClaudeDir` refuses a chat folder inside i
 * **Shift+Enter sends `ESC CR`; ⌘K clears via the holder** (`clearTerm()`); Mac line-editing keys are `MAC_EDIT`.
   → `drawer-mackeys.mjs`
 * **`termEnv()` strips `CLAUDECODE` and `CLAUDE_CODE_*`** (claude refuses to nest) and keeps `CLAUDE_DIR`;
-  `drawerEnv()` drops every name the server reads (`BOARD_ENV`). → `board-env.test.mjs`. Exit 129 in a drawer is
-  SIGHUP from its holder ending, not a crash.
+  `drawerEnv()` drops every name the server reads (`BOARD_ENV`). → `board-env.test.mjs`. Exit 129 in a drawer is its holder ending.
 * **A drawer's claude is its own responsible process for privacy prompts** (`lib/disclaim.c`; `DISCLAIM=off`), **run
   from one path whatever its version** (`steadyClaude`): macOS keys a grant by path. → `disclaim.test.mjs`,
   `steady-claude.test.mjs`
@@ -394,7 +392,7 @@ real one (by device and inode), and `inClaudeDir` refuses a chat folder inside i
 ## Verifying changes
 
 **Do not claim a UI change works without loading it in a real browser** and looking at the screenshots.
-`check-page` only compiles the page (a `const` read before its line kills the board at load); `npm test` loads it
+`check-page` only compiles the page; `npm test` loads it
 (`page-load.test.mjs`).
 
 * **`npm run verify -- "<js>"`** (`--hash`, `--shot`, `URL=`), never `--dump-dom`: it fires before the SSE snapshot.

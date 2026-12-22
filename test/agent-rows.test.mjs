@@ -278,6 +278,67 @@ test(
   },
 );
 
+test(
+  'one gone silent stays out, counted no more, till something says it ended; what starts after it is a round of its own',
+  { timeout: 30_000 },
+  async () => {
+    const {
+      p: claude,
+      fx,
+      chat,
+      files,
+    } = setup([
+      { id: 'silent', asked: 'Hung', ago: 40 * MIN, quiet: 30 * MIN, tool: 'toolu_silent', steps: ['Wait for it'] },
+      { id: 'next', asked: 'Sent after', ago: 10 * MIN, quiet: 9 * MIN, said: 'Done.', finished: true },
+    ]);
+
+    const srv = await startTestServer({ claudeDir: fx.dir });
+    const summary = async () => (await srv.api('api/sessions')).body.sessions.find(session => session.id === chat.id);
+
+    try {
+      const rows = await waitFor(
+        async () => (await rowsOf(srv, chat.id))?.length === 2 && (await rowsOf(srv, chat.id)),
+        {
+          what: 'both rows',
+        },
+      );
+
+      assert.deepEqual(
+        rows.map(row => [row.id, row.st, !!row.old]),
+        [
+          ['silent', 'run', true],
+          ['next', 'done', false],
+        ],
+      );
+
+      assert.equal((await summary()).agents, 0, 'the chat waits on it no more');
+
+      writeFileSync(
+        files.silent.replace(/\.jsonl$/, '.meta.json'),
+        JSON.stringify({
+          agentType: 'general-purpose',
+          description: 'Hung',
+          toolUseId: 'toolu_silent',
+          finished: true,
+        }),
+      );
+
+      const left = await waitFor(
+        async () => (await rowsOf(srv, chat.id))?.length === 1 && (await rowsOf(srv, chat.id)),
+        {
+          what: 'it ended',
+        },
+      );
+
+      assert.equal(left[0].id, 'next');
+      assert.equal((await summary()).agentAll.find(row => row.id === 'silent').st, 'done');
+    } finally {
+      await srv.stop();
+      claude.kill();
+    }
+  },
+);
+
 test('a row holds its words AGENT_WORDS_MS, whatever its agent does meanwhile', { timeout: 30_000 }, async () => {
   const { p: claude, fx, chat, files } = setup([{ id: 'one', asked: 'First', ago: 5 * MIN, steps: ['Look around'] }]);
   const srv = await startTestServer({ claudeDir: fx.dir, env: { AGENT_WORDS_MS: '60000' } });

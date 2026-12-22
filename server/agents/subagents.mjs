@@ -1,7 +1,7 @@
 // Sub-agents at work: <slug>/<id>/subagents/agent-*.jsonl — one at work keeps the chat clauding.
 import { closeSync, openSync, readdirSync, readSync, statSync } from 'node:fs';
 import { dirname, join } from 'node:path';
-import { agentFinished, noteAgents } from './rows.mjs';
+import { agentEnded, noteAgents } from './rows.mjs';
 import { schedulePush } from '../sse.mjs';
 import { indexing, sessions } from '../state.mjs';
 import { endsTurn } from '../transcript/fold.mjs';
@@ -13,12 +13,12 @@ import { textOf } from '../transcript/text.mjs';
 // (2026-09-20). An agent's last lines say whether it is done: an assistant end_turn; or, since agents hand their
 // report back through a tool (2026-10-03), the result of its SubagentHandback call — no end_turn ever follows it, and
 // such an agent counted for AGENT_STALE_MS more, the card clauding and the chat's own reply never alerted; or an
-// interrupt (Esc). One that went quiet AGENT_STALE_MS ago is not counted (a killed agent never writes its end), nor one
-// last written before the chat's claude started (2026-10-14: `since` — a take-over or a resume while agents ran left
+// interrupt (Esc). One that went quiet AGENT_STALE_MS ago is not counted (a killed agent never writes its end) — its row
+// says quiet all the same, till its file or Claude Code says it ended (agentOut) —, nor one last written before the chat's claude started (2026-10-14: `since` — a take-over or a resume while agents ran left
 // the dead claude's agents clauding the card, its reply unalerted, for AGENT_STALE_MS). An agent's turn ends as the
 // chat's does (endsTurn). Only the status is touched — not the order, not the transcript, not the alerts beyond
 // holding the 'reply' one back until the agents are done.
-const AGENT_STALE_MS = Number(process.env.AGENT_STALE_MS || 15 * 60_000);
+export const AGENT_STALE_MS = Number(process.env.AGENT_STALE_MS || 15 * 60_000);
 
 const isHandback = (line, id) =>
   line?.type === 'assistant' &&
@@ -71,17 +71,42 @@ export function pastSweep() {
   }
 }
 
-export function agentRunning(file, now = Date.now(), since = 0) {
+const outSeen = new Map(); // an agent's transcript → { mtimeMs, size, out }: a silent one's tail is read once, not on every poll
+
+/** Its own last lines say no end, and its claude is the chat's: out, however long it has been silent. */
+export function agentOut(file, since = 0) {
   let st;
 
   try {
     st = statSync(file);
   } catch {
+    outSeen.delete(file);
     return false;
   }
 
-  if (now - st.mtimeMs > AGENT_STALE_MS || st.mtimeMs < since || !st.size) return false;
+  if (st.mtimeMs < since || !st.size) return false;
+  const hit = outSeen.get(file);
 
+  if (hit && hit.mtimeMs === st.mtimeMs && hit.size === st.size) return hit.out;
+  const out = tailOut(file, st);
+
+  if (outSeen.size > 4000) outSeen.clear();
+  outSeen.set(file, { mtimeMs: st.mtimeMs, size: st.size, out });
+  return out;
+}
+
+const lately = (file, now) => {
+  try {
+    return now - statSync(file).mtimeMs <= AGENT_STALE_MS;
+  } catch {
+    return false; // gone since the look
+  }
+};
+
+/** Out, and heard from in the last AGENT_STALE_MS: what counts as at work. */
+export const agentRunning = (file, now = Date.now(), since = 0) => lately(file, now) && agentOut(file, since);
+
+function tailOut(file, st) {
   const len = Math.min(st.size, 65536);
   const buf = Buffer.alloc(len);
 
@@ -160,10 +185,10 @@ export function scanAgents(session) {
   const work = new Map(
     names
       .filter(fileName => fileName.endsWith('.jsonl'))
-      .map(fileName => [fileName, agentRunning(join(dir, fileName), now, since) && !agentFinished(dir, fileName)]),
+      .map(fileName => [fileName, agentOut(join(dir, fileName), since) && !agentEnded(session, dir, fileName)]),
   );
 
-  const running = [...work.values()].filter(Boolean).length;
+  const running = [...work].filter(([fileName, out]) => out && lately(join(dir, fileName), now)).length;
 
   if (running !== (session.agentsRunning || 0)) {
     session.agentsRunning = running;

@@ -3,7 +3,7 @@
 import { closeSync, fstatSync, openSync, readSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { StringDecoder } from 'node:string_decoder';
-import { agentsDir, agentsSoon } from './subagents.mjs';
+import { AGENT_STALE_MS, agentsDir, agentsSoon } from './subagents.mjs';
 import { jsonOnce, jsonSeen, mateLast, mateType, rosterOf, SEEN_MAX } from './team.mjs';
 import { queueNotify } from '../notify.mjs';
 import { pstr } from '../peers.mjs';
@@ -27,7 +27,10 @@ import {
 // the reason a `failed` one gives, or that it `is waiting on its own background work`. One delivered mid-turn never becomes a
 // line (as a task's, sweepTasks), so `finished` in the meta is what ends it then, and a row says done.
 // Only the last round shows: the agents out at one time, a new round being one that starts after all before it ended. A failure
-// from a round before stays with it (`old`), for the page to keep until the chat is opened (seenAt). Words hold AGENT_WORDS_MS:
+// from a round before stays with it (`old`), for the page to keep until the chat is opened (seenAt), and so does one still
+// out, silent since: it is `run` till its file, its meta or its notice says it ended, or the chat's claude quits; the page
+// calls it quiet. A teammate on the roster (`team`) is of no round: between jobs it is `idle`, gone from the roster it ended.
+// Words hold AGENT_WORDS_MS:
 // a tool call every 6.6 s here (the median over 247 agents) would flicker, and a new one must not push for each step.
 const typeOf = (session, type) => ({ type, color: agentColor(session.live?.cwd || session.cwd, type) });
 
@@ -65,15 +68,16 @@ const agentMetaOf = meta =>
 
 const metaFile = (dir, fileName) => join(dir, `${fileName.slice(0, -'.jsonl'.length)}.meta.json`);
 
-/** Its meta says it finished, and nothing was written since: an agent ended by an API error writes no end of its own, and
- *  counted as at work for AGENT_STALE_MS. A resumed one writes on, and is at work again. */
-export function agentFinished(dir, fileName) {
+/** Claude Code says it ended — its meta, or the notice it sent the chat — and nothing was written since: an agent ended by an
+ *  API error or stopped by Claude writes no end of its own. A resumed one writes on, and is at work again. */
+export function agentEnded(session, dir, fileName) {
   const mf = metaFile(dir, fileName);
-
-  if (!jsonOnce(mf, agentMetaOf)?.finished) return false;
+  const meta = jsonOnce(mf, agentMetaOf);
+  const told = meta?.tool ? Date.parse(session.agentEnds?.get(meta.tool)?.ts) || 0 : 0;
+  const at = Math.max(told, meta?.finished ? jsonSeen.get(mf)?.mtimeMs || 0 : 0);
 
   try {
-    return jsonSeen.get(mf).mtimeMs >= statSync(join(dir, fileName)).mtimeMs - 1500;
+    return at > 0 && at >= statSync(join(dir, fileName)).mtimeMs - 1500;
   } catch {
     return false;
   }
@@ -160,10 +164,32 @@ export function noteAgentNotices(session, text, ts) {
   return any;
 }
 
+/** The rounds of `rows`, by start: the agents out together, a round starting after all before it ended. One silent for
+ *  AGENT_STALE_MS holds no round open: what starts after it is a round of its own. */
+export function roundsOf(rows, now) {
+  const rounds = [];
+  let far = -Infinity;
+
+  for (const row of rows) {
+    if (row.team) continue;
+    const from = Date.parse(row.at);
+    const last = Date.parse(row.lastAt);
+    const over = row.end || (row.st === 'run' && now - last > AGENT_STALE_MS);
+
+    if (!rounds.length || from > far) rounds.push([]);
+    rounds.at(-1).push(row);
+    far = Math.max(far, over ? last : Infinity);
+  }
+
+  return rounds;
+}
+
+const lastRound = (rows, now) => new Set(roundsOf(rows, now).at(-1));
+
 /** The chat's rows as they stand; true when they changed. */
 export function noteAgents(session, dir, work, since, now) {
   const files = [];
-  const before = [];
+  const earlier = [];
 
   for (const [fileName, on] of work) {
     let st;
@@ -174,16 +200,17 @@ export function noteAgents(session, dir, work, since, now) {
       continue;
     }
 
-    if (st.size) (st.mtimeMs >= since ? files : before).push({ n: fileName, on, st });
+    if (st.size) (st.mtimeMs >= since ? files : earlier).push({ n: fileName, on, st });
   }
 
   files.sort((left, right) => right.st.mtimeMs - left.st.mtimeMs);
-  before.sort((left, right) => right.st.mtimeMs - left.st.mtimeMs);
+  earlier.sort((left, right) => right.st.mtimeMs - left.st.mtimeMs);
 
   const had = new Map((session.agentRows || []).map(agentRow => [agentRow.id, agentRow]));
   const said = (session.agentSaid ||= new Map());
   const names = new Set();
   const rows = [];
+  const roster = rosterOf(session);
 
   const row = ({ n: fileName, on, st }, names, past) => {
     const meta = jsonOnce(metaFile(dir, fileName), agentMetaOf) || {};
@@ -197,6 +224,7 @@ export function noteAgents(session, dir, work, since, now) {
 
     const end = meta.tool ? session.agentEnds?.get(meta.tool) : null;
     const born = agentBorn(file, st);
+    const team = !past && !!meta.mate && roster.some(mate => mate.name === meta.name);
 
     const state = on
       ? 'run'
@@ -206,7 +234,9 @@ export function noteAgents(session, dir, work, since, now) {
           ? 'stop'
           : !past && end?.waiting && now - st.mtimeMs < TASK_MAX_MS
             ? 'wait'
-            : 'done'; // one from a claude before this one waits on nothing
+            : team
+              ? 'idle'
+              : 'done'; // one from a claude before this one waits on nothing
 
     let last = mateLast(file, st);
     const was = past ? null : had.get(id);
@@ -246,6 +276,7 @@ export function noteAgents(session, dir, work, since, now) {
       branch: meta.branch,
       tree: meta.tree,
       tool: meta.tool,
+      ...(team ? { team } : {}),
       ...(past ? { past: true } : {}),
     };
   };
@@ -261,7 +292,7 @@ export function noteAgents(session, dir, work, since, now) {
   const pastNames = new Set();
   const past = [];
 
-  for (const entry of before.slice(0, Math.max(0, AGENT_FILES - rows.length))) {
+  for (const entry of earlier.slice(0, Math.max(0, AGENT_FILES - rows.length))) {
     const agentRow = row(entry, pastNames, true);
 
     if (agentRow) past.push(agentRow);
@@ -270,28 +301,21 @@ export function noteAgents(session, dir, work, since, now) {
   past.sort((left, right) => Date.parse(left.at) - Date.parse(right.at));
   rows.sort((left, right) => Date.parse(left.at) - Date.parse(right.at));
 
-  let cut = 0;
-  let far = -Infinity; // the last round: where one starts after every one before it had ended
+  const last = lastRound(rows, now);
+  const before = rows.filter(agentRow => !agentRow.team && !last.has(agentRow));
+  const failed = before.filter(agentRow => agentRow.st === 'fail').slice(-3);
 
-  rows.forEach((agentRow, index) => {
-    const from = Date.parse(agentRow.at);
-
-    if (index && from > far) cut = index;
-    far = Math.max(far, agentRow.end ? Date.parse(agentRow.lastAt) : Infinity);
-  });
-
-  const kept = [
-    ...rows
-      .slice(0, cut)
-      .filter(agentRow => agentRow.st === 'fail')
-      .slice(-3)
-      .map(agentRow => ({ ...agentRow, old: true })),
-    ...rows.slice(cut),
-  ];
+  const kept = rows.flatMap(agentRow =>
+    agentRow.team || last.has(agentRow)
+      ? [agentRow]
+      : !agentRow.end || failed.includes(agentRow)
+        ? [{ ...agentRow, old: true }]
+        : [],
+  );
 
   const joined = [];
 
-  for (const mate of rosterOf(session)) {
+  for (const mate of roster) {
     if (!names.has(mate.name)) {
       joined.push({
         id: `mate-${mate.name}`,
@@ -299,6 +323,7 @@ export function noteAgents(session, dir, work, since, now) {
         asked: null,
         kind: null,
         mate: true,
+        team: true,
         ...typeOf(session, mateType(session, mate.name, null, mate.kind)),
         st: 'joined',
         last: null,
@@ -316,12 +341,12 @@ export function noteAgents(session, dir, work, since, now) {
   kept.push(...joined);
   // every agent its claude has run, rounds before the last too (2026-11-18, v9): Space's pods, which gather them by type
   // round the chat; only when there were rounds before, else the same as the rows
-  const all = cut || past.length ? [...past, ...rows, ...joined] : null;
+  const all = before.length || past.length ? [...past, ...rows, ...joined] : null;
 
   // what changed: `lastAt` only by the minute, or every line of every agent would push the card
   const sig = JSON.stringify([
     kept.map(({ lastAt, ...rest }) => [rest, Math.floor(Date.parse(lastAt) / 60_000)]),
-    all && [...past, ...rows.slice(0, cut)].map(agentRow => [agentRow.id, agentRow.st, agentRow.type]),
+    all && [...past, ...before].map(agentRow => [agentRow.id, agentRow.st, agentRow.type]),
   ]);
 
   if (sig === (session.agentSig ?? null) || (!kept.length && !session.agentRows && !all && !session.agentAll)) {

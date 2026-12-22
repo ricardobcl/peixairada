@@ -1,5 +1,5 @@
 // An agent team under its lead (2026-10-31, round XIV's I9): a lead chat whose claude runs with three teammates — one
-// at work, one done, one only the roster knows yet — and a chat whose team is itself alone. What this checks: the lead's
+// at work, one idle between jobs, one only the roster knows yet — and a chat whose team is itself alone. What this checks: the lead's
 // card has a row per teammate, by name, its state in words and its last line (the tool it calls, what it said); the
 // other card none; a teammate's next step changes its row and keeps the card's node (filled after the render, as the
 // live line is); compact cards keep the rows, at same height too (agent-even.mjs). Shots dark and light.
@@ -15,8 +15,7 @@ const rows = (ctx, id) =>
   ctx.evaluate(`[...document.querySelectorAll('#slist > .card[data-id="${id}"] .agl .agr[data-ag]')].map(r => ({
   name: r.querySelector('.aga b').textContent, state: r.dataset.st, said: r.querySelector('.agt').textContent, last: r.querySelector('.agn').textContent }))`);
 
-const atWork = id =>
-  `document.querySelectorAll('#slist > .card[data-id="${id}"] .agl .agr[data-ag]').length === 2 && !!document.querySelector('#slist > .card[data-id="${id}"] [data-k="_done"]')`;
+const atWork = id => `document.querySelectorAll('#slist > .card[data-id="${id}"] .agl .agr[data-ag]').length === 3`;
 
 export default async function (ctx) {
   const out = {};
@@ -60,9 +59,8 @@ export default async function (ctx) {
 
     teamFiles({ dir: ctx.fixture.dir, lead: alone, mates: [] });
 
-    await ctx.waitFor(atWork(lead.id), { what: 'the lead’s rows, the one done in its row', timeout: 20000 });
+    await ctx.waitFor(atWork(lead.id), { what: 'the lead’s rows', timeout: 20000 });
     await ctx.settle();
-    await ctx.evaluate(`document.querySelector('#slist > .card[data-id="${lead.id}"] [data-k="_done"]').click()`); // the done one's words
     out.rows = await rows(ctx, lead.id);
     ctx.assert.deepEqual(out.rows.map(row => row.name).sort(), ['reviewer', 'scribe', 'tester']);
     const by = name => out.rows.find(row => row.name === name);
@@ -70,7 +68,8 @@ export default async function (ctx) {
     ctx.assert.equal(by('reviewer').state, 'run');
     ctx.assert.match(by('reviewer').said, /^at work, /, 'said for a screen reader');
     ctx.assert.equal(by('scribe').state, 'joined');
-    ctx.assert.equal(by('tester').state, 'done');
+    ctx.assert.equal(by('tester').state, 'idle');
+    ctx.assert.match(by('tester').said, /^idle \d+[smh]$/, 'and for how long');
 
     ctx.assert.equal(
       by('reviewer').last,
@@ -78,7 +77,7 @@ export default async function (ctx) {
       'at work: what it is doing, in the call\u2019s own words',
     );
 
-    ctx.assert.match(by('tester').last, /All 12 retry tests pass/, 'done: what it said');
+    ctx.assert.match(by('tester').last, /All 12 retry tests pass/, 'idle: what it said');
 
     ctx.assert.equal(
       await ctx.evaluate(`!!document.querySelector('#slist > .card[data-id="${alone.id}"] .agr')`),

@@ -18,6 +18,7 @@ const AG_SAID = {
   done: 'done',
   fail: 'failed',
   stop: 'stopped',
+  idle: 'idle',
   joined: 'joined',
 };
 
@@ -64,7 +65,7 @@ function agNote(session) {
     if (agStates.size > 2000) agStates.clear();
     agStates.set(key, row.st);
 
-    if ((was === 'run' || was === 'wait') && (row.st === 'done' || row.st === 'stop')) {
+    if ((was === 'run' || was === 'wait') && ['done', 'stop', 'idle'].includes(row.st)) {
       agTick.set(key, performance.now() + AG_TICK_MS);
     }
 
@@ -82,10 +83,10 @@ function agPlan(session, pointer) {
   const ui = agUi(session.id);
   const now = performance.now();
 
-  const round = rows.filter(row => !row.old && row.st !== 'joined');
+  const round = rows.filter(row => !row.old && row.st !== 'joined' && row.st !== 'idle');
   const fails = rows.filter(row => row.st === 'fail' && (open || String(row.end || '') > seen));
 
-  const run = round.filter(row => row.st === 'run' || row.st === 'wait');
+  const run = rows.filter(row => row.st === 'run' || row.st === 'wait'); // one silent since a round before is out still
   const oks = round.filter(row => row.st === 'done' || row.st === 'stop');
 
   const ticks = oks.filter(row => agTick.get(`${session.id}:${row.id}`) > now);
@@ -99,7 +100,7 @@ function agPlan(session, pointer) {
       ? { n: round.length, ms: Date.parse(lastEnd) - Math.min(...round.map(row => Date.parse(row.at))), failed }
       : null;
 
-  let list = [...run, ...ticks, ...fails, ...rows.filter(row => row.st === 'joined')];
+  let list = [...run, ...ticks, ...fails, ...rows.filter(row => row.st === 'joined' || row.st === 'idle')];
   let done = over ? 0 : oks.length - ticks.length;
 
   if (pointer) {
@@ -162,6 +163,7 @@ function agLabel(row) {
   }
 
   if (row.st === 'done') return `<span class="vh">done, </span>${agDur(Date.parse(row.end) - Date.parse(row.at))}`; // frozen at how long it took
+  if (row.st === 'idle') return `idle ${agDur(Date.now() - Date.parse(row.lastAt))}`;
   return AG_SAID[row.st] || '';
 }
 

@@ -98,7 +98,7 @@ the repo.
   and it alone would push on its own. Cloud routines (`/schedule`) on the board: later, read-only, if
   ever they can be read without touching `~/.claude`.
 - (2026-12-14) Scenarios several at a time by default: `-j 3` took 7.4 min against 24, but on a busy Mac a scenario
-  waiting on the machine fails on the clock. Opt-in; CI's four shards run one at a time each.
+  waiting on the machine fails on the clock. Opt-in.
 - (2026-12-13) Themes beside Graphite: the families (Tokyo Night to Flashbang), the board's own palette, the theme grid,
   your own themes and edits of the board's, and a theme's title bar in the app. Riso (2026-10-09, `docs/studies/`)
   neither.
@@ -128,13 +128,11 @@ the repo.
 - (2026-11-27) `--setting-sources project` for the Slack reader: it drops the user's MCP servers and maybe the Slack
   connector; named servers are denied instead.
 - (2026-11-27) `make update` pulling by itself: it would take a tip nobody signed.
-- (2026-11-25) ES modules or a build step for the page: a rewrite (imports per part, setters for shared `let`s; on
-  2026-12-07 ~2 700 imports, 98 of 101 parts in one cycle, ~440 load-time reads module order could break). The page's
+- (2026-11-25) ES modules or a build step for the page: a rewrite (~2 700 imports, 98 of 101 parts in one cycle, ~440 load-time reads module order could break). The page's
   script is type-checked whole instead.
 - (2026-11-25) Write access to the chat repo for every member: anyone could delete others' words; pictures go to a
   private files repo.
-- (2026-11-25) Auto-tiling: direction from the chat's split switch (every cut went one way); tidy as a spiral; an 80×15
-  minimum (refuses the second terminal on a laptop).
+- (2026-11-25) Auto-tiling: direction from the chat's split switch (every cut went one way); tidy as a spiral; an 80×15 minimum.
 - (2026-11-24) Waking a snooze on any activity: it wakes only at its time or on what it waits for.
 - (2026-11-24) Pinned extras: a drag grip, a tick that removes the chat, timed focus, macOS Focus filters (the swiftc
   build can't make App Intents metadata), typed snooze times.

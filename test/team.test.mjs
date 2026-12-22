@@ -76,7 +76,7 @@ test(
           ['old-hand', 'joined'],
           ['reviewer', 'run'],
           ['scribe', 'joined'],
-          ['tester', 'done'],
+          ['tester', 'idle'],
         ],
         "by name; the old hand's file left out (the roster still names it), the explore agent no teammate",
       );
@@ -90,7 +90,7 @@ test(
       assert.deepEqual(
         team[3].last,
         { kind: 'text', text: 'All 12 retry tests pass.' },
-        'done: what it said last, as a sentence',
+        'between jobs: what it said last, as a sentence',
       );
 
       assert.deepEqual(
@@ -108,7 +108,7 @@ test(
       assert.equal((await chat(lead.id)).agents, 1, 'the one at work still counts as a sub-agent at work');
       assert.equal((await chat(alone.id)).agentRows, null, 'a team of the lead alone is none');
       assert.equal((await chat(ended.id)).agentRows, null, 'a lead with no claude has no team');
-      // the teammate at work finishes: done, its last word
+      // the teammate at work finishes: idle, its last word
       const rf = readdirSync(sub).find(name => name.includes('areviewer-') && name.endsWith('.jsonl'));
 
       appendFileSync(
@@ -129,14 +129,25 @@ test(
         async () => {
           const agentRows = (await chat(lead.id))?.agentRows;
 
-          return agentRows?.find(row => row.name === 'reviewer')?.st === 'done' && agentRows;
+          return agentRows?.find(row => row.name === 'reviewer')?.st === 'idle' && agentRows;
         },
-        { what: 'the reviewer done' },
+        { what: 'the reviewer idle' },
       );
 
       assert.deepEqual(after.find(row => row.name === 'reviewer').last, {
         kind: 'text',
         text: 'Approved with one nit.',
+      });
+
+      // shut down by the lead, it is off the roster: done, for good
+      const roster = join(dir, 'teams', `session-${lead.id.slice(0, 8)}`, 'config.json');
+      const team2 = JSON.parse(readFileSync(roster, 'utf8'));
+
+      team2.members = team2.members.filter(member => member.name !== 'tester');
+      writeFileSync(roster, JSON.stringify(team2));
+
+      await waitFor(async () => (await chat(lead.id))?.agentRows?.find(row => row.name === 'tester')?.st === 'done', {
+        what: 'the tester done, off the roster',
       });
 
       // a re-read of the lead (opening it) keeps its team

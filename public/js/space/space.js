@@ -34,7 +34,7 @@ const SP_BUSY = ['run', 'wait', 'joined'];
 const SP_OPEN_MS = 20_000;
 
 const SP_WINS = [15, 30, 60];
-const SP_ORDER = ['run', 'quiet', 'wait', 'fail', 'done', 'stop', 'joined'];
+const SP_ORDER = ['run', 'quiet', 'wait', 'fail', 'idle', 'done', 'stop', 'joined'];
 const SP_POD = 6;
 const SP_PODS = 4;
 const SP_CAP = 30;
@@ -46,6 +46,7 @@ const SP_WORD = {
   fail: 'failed',
   done: 'done',
   stop: 'stopped',
+  idle: 'idle',
   joined: 'joined',
 };
 
