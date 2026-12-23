@@ -169,6 +169,9 @@ export function startRun(loop, why) {
   return run;
 }
 
+/** The run's own work. A result says whether it went well: one that does not is filed as failed (land).
+ *  @returns {Promise<{ ok: boolean, found: boolean, said?: string, error?: string, report?: string, brief?: object,
+ *    items?: object[], diff?: object, out?: boolean }>} */
 function work(loop, run) {
   if (loop.do === 'brief') {
     const last = runsOf(loop.id).findLast(past => past.ok && past.id !== run.id);

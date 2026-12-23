@@ -69,6 +69,7 @@ export async function morningBrief(since = Date.now() - DAY_MS) {
   ].filter(Boolean);
 
   return {
+    ok: true,
     found: !!(merged.length || round.size || asking.length),
     said: bits.length ? `${bits.join(', ')}.` : 'Nothing merged, nothing at your move, nobody asking.',
     brief,

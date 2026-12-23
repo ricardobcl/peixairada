@@ -129,6 +129,7 @@ export async function staleSweep(now = Date.now()) {
   ].filter(Boolean);
 
   return {
+    ok: true,
     found: items.length > 0,
     said: bits.length
       ? `${bits.join(', ')}.${unmerged ? ` ${unmerged} older branch${unmerged === 1 ? '' : 'es'} not merged, kept.` : ''}`

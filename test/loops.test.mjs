@@ -382,6 +382,17 @@ test('staleSweep: a worktree whose work landed and a branch merged two weeks bac
     );
 
     assert.match(swept.said, /1 worktree can go, 1 merged branch\. 1 older branch not merged, kept\./);
+
+    // …and as its loop runs it: a run that went well, on Home
+    const run = startRun(
+      cleanLoop({ name: 'Sweep', when: { cron: '0 17 * * 5' }, do: 'sweep', land: 'home' }).loop,
+      'hand',
+    );
+
+    await waitFor(() => run.end, { what: 'the sweep’s run ended' });
+    assert.deepEqual([run.ok, run.found, run.landed, run.home], [true, true, 'home', true]);
+    assert.equal(run.items.length, 2);
+
     assert.equal(await sweepAct(swept.items[0]), 'removed');
     assert.ok(!existsSync(join(co, '.claude', 'worktrees', 'landed')));
     assert.equal(await sweepAct(swept.items[1]), 'deleted');
@@ -418,6 +429,18 @@ test('end to end: the recipes, a command, a claude that reads and one that edits
 
     assert.equal((await put('api/loops/rules', { quiet: null, usageLine: 101 })).status, 400);
     assert.equal((await put('api/loops/rules', { quiet: null })).status, 200);
+
+    // the two the board does alone, run twice with nothing to say: each went well, and neither is held for failures
+    for (const id of ['morning-catch', 'stale-sweep', 'morning-catch', 'stale-sweep']) {
+      const alone = await ended((await srv.post(`api/loops/${id}/run`, {})).body.run.id);
+
+      assert.deepEqual([alone.ok, alone.landed, alone.error], [true, 'nothing', undefined], id);
+    }
+
+    assert.deepEqual(
+      (await loops()).loops.map(loop => loop.held),
+      [null, null, null],
+    );
 
     const folder = realpathSync(tmpDir('peix-loop-e2e-'));
     const make = async loop => (await srv.post('api/loops', { loop })).body;
