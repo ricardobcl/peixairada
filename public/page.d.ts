@@ -69,6 +69,8 @@ interface Window {
   queryLocalFonts?: () => Promise<FontData[]>;
   /** The board's key, handed over by the app before the page's script runs. */
   PEIX_KEY?: string;
+  /** What this app can do that an older one could not, handed over with it (BoardView.swift's giveKey). */
+  PEIX_CAN?: string[];
 
   /** A read-only window on the page's closure for the console and the harness (`ctx.peix`): copies, never the live objects. */
   peix: Record<string, Function> & { ext?: PluginPage };
@@ -91,6 +93,7 @@ interface Window {
   peixPaneClose: (key: string) => void;
   peixPaneOpen: (key: string, url: string) => boolean;
   peixPageReady: (seq: number, error: string | null) => void;
+  peixSurface: (key: string, what: string, detail: string | null) => void;
   peixPluginOpen: (hash: string, chat?: string) => boolean;
   peixFishing: (on: boolean, min?: number) => void;
   peixFront: (on: boolean, at?: number) => void;

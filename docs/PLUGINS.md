@@ -18,7 +18,7 @@ A folder without a `plugin.json` is read as a folder of plugins, one level down:
 ```json
 {
   "name": "acme-deploys",
-  "api": 10,
+  "api": 11,
   "version": "1.0.0",
   "description": "Where each chat's branch is deployed",
   "server": "server.mjs",
@@ -179,6 +179,7 @@ in the console, and the rest is drawn.
 | `openTab(chat, kind, arg)`, `openPlace(id, arg)`, `closePlace()` | a tab on a chat — its own `kind`, or another plugin's as `<plugin>:<kind>` —; a place, its own `id` or another plugin's as `<plugin>:<id>` (whether there was one: the open place shut, as any opening shuts it); its own place shut |
 | `openPage(chat, url, {title, cookies})` | a web page on a tab of the chat's, logged in (below) |
 | `pageIn(box, url, {cookies, onUrl})` | a web page inside its open place, over a box of it, logged in (below) |
+| `surfaceIn(box, {onShow, onEnd, onPaste})` | what a program of yours draws, over a box of its open place (below; API 11) |
 | `choices(box, {id, options, onChange, …})` | a row of choices, the same in every place (below) |
 | `editor(box, {lang, value, complete, onRun, …})` | an editor (below) |
 | `json(box, value, {open, find, actions})`, `highlight(text, lang)` | a value as a tree to read, search and copy from; text as escaped, coloured markup for a `pre` (below) |
@@ -355,6 +356,33 @@ The URL is https, or http on `localhost`, `127.0.0.1` or `[::1]`. Up to 20 cooki
 printable ASCII but `;`, 4096 characters the two; `path` `/`, `secure` the URL's https and `expires` (epoch ms) a
 session's unless said. Anything else is a rejection that says why, naming a cookie by its place, never its value. An
 app older than the board answers nothing: rejected after 10 s.
+
+### A program's own picture
+
+`surfaceIn` (API 11) is for what a page cannot draw fast enough: a simulator's screen, a video, a live map. A program of
+your plugin's draws in an IOSurface and the app shows that surface, the same memory, over a box of your open `main`
+place: a change is in the window's next frame, with nothing encoded, sent or drawn by the page.
+
+```js
+const screen = await acme.surfaceIn(box.querySelector('.glass'), { onShow, onEnd, onPaste });
+await acme.api('POST', '/draw', { name: screen.name, word: screen.word }); // your server part starts the program
+```
+
+- **The program** includes the app's own [`mac/Sources/Surface.h`](../mac/Sources/Surface.h) (copy it), from C or
+  Swift. It joins by the name (`peix_join`), gives its surface with the word (`peix_give`; again whenever it has another
+  one), and says each change (`peix_changed`). `peix_hear` waits for the next event. Hand it the name and the word on its
+  stdin, never in its arguments: the word is what the app knows it by.
+- **What the hand does over the box goes to it**, places as shares of the picture: the button, a drag, the scroll with its
+  phases, a pinch, the pointer, keys. Esc and any key with ⌘ stay the board's; ⌘V is `onPaste`. It is told when it is on
+  show, when it has the keys and when it is over (`PEIX_SHOWN`, `PEIX_KEYS`, `PEIX_END`), as is the page: the box has `data-keys` while it does.
+- **The box** is an empty element. The picture fills it, has its rounded corners, and follows it; a menu or a
+  dialog of the board's puts the picture down while it is up and the box shows a still of it. Nothing of yours is drawn
+  over it.
+- It ends as the place shuts; the program may stay and join the next one. Four at once at most.
+- **The app alone has it**, and only one as new as this: in a browser and in an older app it is a rejection, so have
+  another way to show the same thing. Raise your `api` only if you have none.
+
+`examples/surface` is one such program in C, small enough to read.
 
 ## Trying one
 

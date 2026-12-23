@@ -84,7 +84,7 @@ extension AppDelegate {
     }
     placeRowLights()   // off the row filled (the strip's, lightsDown); back, a new mask's bar has its own lights anew
     window.makeKeyAndOrderFront(nil)
-    window.makeFirstResponder(paneFocus.flatMap { paneViews[$0] } ?? web)   // a new style mask can drop the first responder
+    window.makeFirstResponder(paneFocus.flatMap { paneBox($0) } ?? web)   // a new style mask can drop the first responder
     UserDefaults.standard.set(fillSaved != nil, forKey: kFillKey)
     // The visible frame says whether the options took: filled, it is the whole screen (the Dock and the menu bar gone).
     logLine("fill: \(fillSaved != nil ? "on \(NSStringFromRect(window.frame))" : "off") options \(NSApp.presentationOptions.rawValue) visible \(NSStringFromRect(window.screen?.visibleFrame ?? .zero))")

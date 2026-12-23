@@ -287,10 +287,11 @@ real one (by device and inode), and `inClaudeDir` refuses a chat folder inside i
   (`cloneFor`), a gone worktree remade (`restoreTree`). → `folders.test.mjs`, `worktrees.test.mjs`
 * **In the app the pane is a native view over the chat column. An open dialog lowers it**: `repostPane()` goes beside
   every `showModal()` (`npm run check`). `postPane` posts only what differs.
-* **A plugin page's cookies (`openPage`, `pageIn`) go to the shell alone** (`pageCookies`), into that page's own store
-  before it loads: never a key, storage, a log or an error. → `plugin-page.mjs`, `shell-checks/page-cookies.mjs`
-* **A page in a plugin's place (`pageIn`, `xPages`) is over its box, on no chat's tab**, each under a key never used
-  before, so a login never meets an older one's store. → `plugin-page-in.mjs`, `shell-checks/place-page.mjs`
+* **A plugin page's cookies go to the shell alone** (`pageCookies`), into that page's own store before it loads: never
+  a key, storage, a log or an error. → `plugin-page.mjs`, `shell-checks/page-cookies.mjs`
+* **What a plugin's place has over a box (`xPages`) is on no chat's tab**: a page (`pageIn`), its key never used, so no
+  login meets an older store; a program's picture (`surfaceIn`). → `plugin-{page-in,surface}.mjs`,
+  `shell-checks/{place-page,surface}.mjs`
 * **The Dock badge and the page title count the chats asking plus new replies** (`wanting()`).
 * **The page owns the tabs.** Keys: `chat`, `agents`, `shell:<id>`, `gh:<url>`, `ghk:<url>` (logged in, a store of its own,
   never a plain open's), `ide:<url>`, `new:<n>`, a plugin's `x:<plugin>:<kind>` (`xTabs`); the shell loads a key's URL

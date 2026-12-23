@@ -21,13 +21,15 @@ extension AppDelegate {
     if reload { web.reload() } else { web.load(URLRequest(url: kURL)) }
   }
   /// The file's key on the board's view, as `window.PEIX_KEY` before the page's script — on the board's own origin only —,
-  /// put there again when the file's has changed (a first boot, a new key). The board's view has no other user script.
+  /// put there again when the file's has changed (a first boot, a new key). The board's view has no other user script but what the app can do.
   private func giveKey() {
     let key = boardKey()
     guard key != keyGiven else { return }
     keyGiven = key
     let ucc = web.configuration.userContentController
     ucc.removeAllUserScripts()
+    // what this app can do that an older one could not, for a page newer than it: a program's picture (Surface.swift)
+    ucc.addUserScript(WKUserScript(source: "window.PEIX_CAN = ['surface'];", injectionTime: .atDocumentStart, forMainFrameOnly: true))
     guard let key else { logLine("key: none at \(kKeyFile.path) — the board asks for it"); return }
     let origin = String(kURL.absoluteString.dropLast())
     ucc.addUserScript(WKUserScript(source: "if (location.origin === '\(origin)') window.PEIX_KEY = '\(key)';", injectionTime: .atDocumentStart, forMainFrameOnly: true))

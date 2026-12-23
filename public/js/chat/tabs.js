@@ -1122,6 +1122,7 @@ function postPane(session, place = placeOf(session)) {
     id: session?.id || null,
     keys: [...paneKeys(session), ...(loops ? lp.pages.map(page => page.key) : []), ...xPages.keys()], // kept, never let go of
     panes,
+    lowered, // for a dialog: a program's picture leaves its box a still of it
     focus,
     show: focus || panes[0]?.key || null,
     left: panes[0]?.left || 0,

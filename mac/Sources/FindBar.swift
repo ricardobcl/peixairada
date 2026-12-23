@@ -18,6 +18,7 @@ extension AppDelegate {
   /// Whether the keys are a page's in the pane, or its find bar's: else ⌘F is the board's.
   var keysOnPage: Bool {
     guard paneOverlay != nil, !paneOverlay.isHidden, let first = window.firstResponder as? NSView else { return false }
+    if first is SurfaceView { return false }   // a program's picture has no words to find
     return first.isDescendant(of: paneOverlay) || first.isDescendant(of: findBar)
   }
 
@@ -149,14 +150,14 @@ extension AppDelegate {
     toBoard("!!(window.peixKey && window.peixKey('\(code)', '\(mods)'))") { [weak self] took, _ in
       guard let self else { return }
       if took as? Bool == true { return self.closeFind(focusPage: false) }   // one box at a time
-      guard !self.paneOverlay.isHidden, self.paneTarget?.hasPrefix("ide:") != true else { return }
+      guard !self.paneOverlay.isHidden, let page = self.paneTarget, !page.hasPrefix("ide:") else { return }
       onPage(self)
     }
   }
 
   /// ⌘G with the bar closed opens it again rather than searching invisibly — on the board's word.
   func stepFind(forward: Bool) {
-    guard !paneOverlay.isHidden else { return }
+    guard !paneOverlay.isHidden, paneTarget != nil else { return }
     if findOn { return runFind(fromTop: false, forward: forward) }
     openFind { [weak self] in self?.runFind(fromTop: false, forward: forward) }
   }
@@ -215,7 +216,7 @@ extension AppDelegate {
     findAsked += 1
     clearFindSelection()
     guard focusPage else { return }
-    let page = paneOverlay.isHidden ? nil : paneFocus.flatMap({ paneViews[$0] })
+    let page = paneOverlay.isHidden ? nil : paneFocus.flatMap({ paneBox($0) })
     window.makeFirstResponder(page ?? web)
   }
 }

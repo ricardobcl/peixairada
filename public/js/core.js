@@ -131,7 +131,7 @@ function place(spec) {
   PLACES.push(spec);
 }
 
-// The web pages plugins' places hold (2026-12-21, plugins.js's pageIn): key → {name, box, onUrl}. Here, not there: in the
+// The web pages plugins' places hold (2026-12-21, plugins.js's pageIn): key → {name, box, onUrl, surface}. Here, not there: in the
 // app the pane is posted while the page's script still loads (applySpace), and it says every key it keeps.
 const xPages = new Map();
 

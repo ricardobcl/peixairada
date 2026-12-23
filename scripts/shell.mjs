@@ -71,6 +71,9 @@ const SOURCES = existsSync(join(SRC, 'main.swift'))
       .map(file => join(SRC, file))
   : [];
 
+// what a program that draws a picture in the window says (2026-12-23), build.sh's flag too; an older copy has none
+const HEADER = [join(SRC, 'Surface.h')].filter(existsSync);
+
 if (!SOURCES.length) {
   console.error(
     "--src wants a folder of the app's sources, main.swift among them: swiftc takes top-level code from no other file",
@@ -93,7 +96,7 @@ const CACHE = join(nm, 'node_modules/.cache/peixairada');
 const sourceHash = () => {
   const hash = createHash('sha256');
 
-  for (const file of [...SOURCES, DRIVE]) hash.update(readFileSync(file));
+  for (const file of [...SOURCES, ...HEADER, DRIVE]) hash.update(readFileSync(file));
   return hash.digest('hex');
 };
 
@@ -117,6 +120,7 @@ function compile() {
       '-swift-version',
       '5',
       '-wmo',
+      ...HEADER.flatMap(file => ['-import-objc-header', file, '-lbsm']),
       '-D',
       'PEIX_PROBE',
       '-target',

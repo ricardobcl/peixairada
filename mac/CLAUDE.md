@@ -15,7 +15,7 @@ server/update.mjs, build.sh's `SOURCE`).
   `ServerController.swift`; `Window.swift` (`buildWindow`, `wearBar`, `BoardWindow`); `FullScreen.swift` (⌃⌘F,
   the fill, `dockTick`); `Lights.swift`; `Pane.swift` (the pane's views, `PaneDelegate`); `FindBar.swift`; `Keys.swift`
   (the key monitors, `boardKeys`, `hotkeyCode`, `KeyboardMap`); `Bridge.swift` (`toBoard`, the hub's messages);
-  `BoardView.swift` (the board's view: its load, key and navigation, `BoardWebView`); `StatusItem.swift` (the fish, its menu, the badge);
+  `Surface.swift`, `Surface.h` (a program's picture); `BoardView.swift` (the board's view: its load, key and navigation, `BoardWebView`); `StatusItem.swift` (the fish, its menu, the badge);
   `Menus.swift`; `Notifications.swift`.
 * **The icons are compiled by hand and committed** (`icon/compile.sh`): `icon/<name>/AppIcon.icon` is a source (Icon
   Composer's `icon.json`, an SVG a layer), and actool needs the whole Xcode, so build.sh only copies the picked one's
@@ -102,6 +102,10 @@ server/update.mjs, build.sh's `SOURCE`).
   page's new window is a tab beside it (`PaneDelegate.open` → `peixPaneOpen`); a link ⌘-clicked one behind it, the
   page staying in front, ⇧⌘ in front (2026-12-10, `PaneDelegate.behind`); a link to another host the page's to judge
   (`PaneDelegate.linkOut` → `peixLinkOut`). → `shell-checks/pane-place.mjs`, `pane-cmd-click.mjs` (the probe's `policy`).
+* **A plugin's program's picture is a surface it shares** (2026-12-23; `Surface.h` the messages, a plugin's copy of them
+  the other half: change one and older programs break; `SurfaceView`, `surfaces`): `srf<n>:` keys, no page (`paneBox`, never
+  `paneTarget`). Taken only with the word, from this user. What the hand does goes to its program, ⌘ aside. Lowered for a
+  dialog, the page has its still first (`hideSurface`). → `shell-checks/surface.mjs` (the probe's `hand`).
 * **The board starts at the window's top** (2026-11-27; under the bar 2026-11-16 till then), a window's bar clear over
   it, the window's ground and WebKit's `ground`, Graphite's frame (`wearBar`; a theme's bar, Flashbang's, until
   2026-12-13); opaque in macOS's full screen, where the bar slides down over the head row (`wearBar(full:)` from the

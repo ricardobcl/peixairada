@@ -156,10 +156,18 @@ extension AppDelegate {
   /// The page's word on the pane: the open chat's pages, which of them are up and where, and which has the keys.
   /// A page shown for the first time loads then; a switch between loaded pages loads nothing. Nothing up hides the
   /// overlay and the board takes the keyboard back.
-  func setPane(chat id: String?, keys: [String], places: [PanePlace], focus: String?) {
+  func setPane(chat id: String?, keys: [String], places: [PanePlace], focus: String?, lowered: Bool = false) {
     paneKeys = keys
+    pruneSurfaces(kept: keys)
     var shown: [String] = []
     for pl in places {
+      if AppDelegate.isSurface(pl.key) {   // a program's picture (Surface.swift): placed as a page is, with nothing to load
+        guard let view = surfaces[pl.key] else { continue }
+        view.put(pl.rect, corner: pl.corner)
+        paneRects[pl.key] = pl.rect
+        shown.append(pl.key)
+        continue
+      }
       guard let url = URL(string: String(pl.key.drop(while: { $0 != ":" }).dropFirst())) else { continue }
       // a pane's page is a web page (2026-11-06): the board names its keys, and a key's URL is loaded as it is named
       guard ["http", "https"].contains(url.scheme?.lowercased() ?? "") else { logLine("pane: \(url.scheme ?? "no scheme"): not loaded — a pane shows web pages"); continue }
@@ -177,12 +185,15 @@ extension AppDelegate {
     let was = paneShownKeys, wasFocus = paneFocus
     for (key, v) in paneViews { v.isHidden = !shown.contains(key) }
     paneShownKeys = shown
-    paneOverlay.isHidden = shown.isEmpty
+    for (key, view) in surfaces {
+      if shown.contains(key) { raiseSurface(key, view) } else if !view.isHidden { hideSurface(key, view, still: lowered) }
+    }
+    paneOverlay.isHidden = shown.isEmpty && !surfaces.values.contains { !$0.isHidden }   // …the last one hides itself
     paneFocus = focus.flatMap { shown.contains($0) ? $0 : nil }   // none: the board keeps the keys, a page beside them or not
     layoutFindBar()
     guard shown != was || paneFocus != wasFocus else { return }
     closeFind(focusPage: false)
-    window.makeFirstResponder(paneFocus.flatMap { paneViews[$0] } ?? web)
+    window.makeFirstResponder(paneFocus.flatMap { paneBox($0) } ?? web)
     tellPane()
     logLine("pane: \(shown.isEmpty ? "hidden" : shown.joined(separator: " | ")) focus=\(paneFocus ?? "-") pages=\(keys.count)")
   }
@@ -386,4 +397,4 @@ final class PaneOverlay: NSView {
 }
 
 /// A page on show and the rect the board gave it, in the board view's CSS px (points here).
-struct PanePlace { let key: String; let rect: CGRect }
+struct PanePlace { let key: String; let rect: CGRect; var corner: CGFloat = 0 }

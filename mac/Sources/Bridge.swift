@@ -76,9 +76,12 @@ extension AppDelegate {
       let places: [PanePlace] = (body["panes"] as? [[String: Any]] ?? []).compactMap { r in
         guard let key = r["key"] as? String else { return nil }
         let d = { (n: String) in CGFloat((r[n] as? Double) ?? 0) * self.zoom }
-        return PanePlace(key: key, rect: CGRect(x: d("left"), y: d("top"), width: d("width"), height: d("height")))
+        return PanePlace(key: key, rect: CGRect(x: d("left"), y: d("top"), width: d("width"), height: d("height")), corner: d("corner"))
       }
-      setPane(chat: body["id"] as? String, keys: body["keys"] as? [String] ?? [], places: places, focus: body["focus"] as? String)
+      setPane(chat: body["id"] as? String, keys: body["keys"] as? [String] ?? [], places: places, focus: body["focus"] as? String,
+              lowered: body["lowered"] as? Bool ?? false)
+    case "surface":   // a plugin's program's picture (2026-12-23): a port for it, its name and word told back
+      openSurface(body["key"] as? String ?? "")
     case "pageCookies":   // a plugin's page opened logged in (2026-12-20): its cookies in its view's store, then the tab
       pageCookies((body["seq"] as? NSNumber)?.intValue ?? 0, key: body["key"] as? String ?? "", url: body["url"] as? String ?? "",
                   cookies: body["cookies"] as? [[String: Any]] ?? [])

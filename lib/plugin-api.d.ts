@@ -259,13 +259,33 @@ export interface PlacePage {
   readonly shown: 'place' | 'window';
   /** where it is now */
   url(): string;
-  /** over another box, or its own again after it moved with no change of size */
+  /** over another box; its own is followed as what is around it changes size (or said again, moved by anything else) */
   put(box: HTMLElement): void;
   /** a browser's buttons; `external` its address in your browser */
   nav(what: 'back' | 'forward' | 'reload' | 'external'): void;
   /** another address of the same host, in the same login; throws for another host */
   go(url: string): void;
   close(): void;
+}
+
+/** What a program of the plugin's own draws, over a box of its open `main` place (surfaceIn, API 11), as the app shows it. */
+export interface PlaceSurface {
+  /** the port that program joins by, and the word it says first: told to it by the plugin's server part, on its stdin,
+   *  never in its arguments */
+  readonly name: string;
+  readonly word: string;
+  /** over another box; its own is followed as what is around it changes size (or said again, moved by anything else) */
+  put(box: HTMLElement): void;
+  close(): void;
+}
+
+export interface PlaceSurfaceOptions {
+  /** its first picture is on the window, and again after its program went and another joined */
+  onShow?(): unknown;
+  /** its program is gone; what it showed last stays until another joins, or `close()` */
+  onEnd?(): unknown;
+  /** ⌘V, while it has the keys */
+  onPaste?(): unknown;
 }
 
 // ---- a row of choices (API 9) -----------------------------------------------------------------------------------------
@@ -464,6 +484,10 @@ export interface PluginHandle {
     url: string,
     opts?: { title?: string; cookies?: PageCookie[]; onUrl?(url: string): unknown },
   ): Promise<PlacePage>;
+  /** what a program of the plugin's draws, over `box`, an empty element of its open `main` place, with its corners: a
+   *  surface shared by the two, nothing coded or sent. Ends as the place shuts; four at once at most. Rejected in a
+   *  browser and in an app older than it, where the plugin shows it another way (API 11) */
+  surfaceIn(box: HTMLElement, options?: PlaceSurfaceOptions): Promise<PlaceSurface>;
   /** another plugin's offer, `<plugin>:<name>`, asked with plain JSON: its answer, a copy; rejected in words when that
    *  plugin is not on the board, does not offer it, or threw (API 9) */
   ask(what: string, args?: unknown): Promise<any>;

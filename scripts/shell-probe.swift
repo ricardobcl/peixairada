@@ -176,6 +176,10 @@ extension AppDelegate {
         let r = v.convert(v.bounds, to: nil)   // from the window's bottom left
         panes[k] = ["x": r.minX, "y": h - r.maxY, "w": r.width, "h": r.height, "up": !v.isHidden && !paneOverlay.isHidden]
       }
+      for (k, v) in surfaces {   // a program's picture is placed as a page is (2026-12-23)
+        let r = v.convert(v.bounds, to: nil)
+        panes[k] = ["x": r.minX, "y": h - r.maxY, "w": r.width, "h": r.height, "up": !v.isHidden && !paneOverlay.isHidden, "corner": v.layer?.cornerRadius ?? 0]
+      }
       reply(["w": window.frame.width, "h": h, "titled": window.styleMask.contains(.titled), "fill": fillSaved != nil, "full": window.styleMask.contains(.fullScreen),
              "inset": content.bounds.height - paneOverlay.frame.maxY, "zoom": zoom, "active": NSApp.isActive, "seen": window.occlusionState.contains(.visible), "unseen": probeUnseen() as Any,
              "webTop": content.bounds.height - web.frame.maxY, "barClear": window.titlebarAppearsTransparent,
@@ -215,6 +219,31 @@ extension AppDelegate {
                                      context: nil, characters: chars, charactersIgnoringModifiers: chars, isARepeat: false,
                                      keyCode: UInt16(o["code"] as? Int ?? 0)) else { return reply(nil, "no such key event") }
       if let h = AppDelegate.hotkeyCode(e, editor: o["editor"] as? Bool ?? false) { reply([h.code, h.mods], nil) } else { reply(nil, nil) }
+    case "hand":   // a press, a drag, a scroll or a key on a program's picture (2026-12-23), as AppKit gives one to the view at that
+      // point: { key, kind, x, y } in shares of the picture, a scroll's dx, dy in points and its phase. An event sent to a window kept aside reaches no view.
+      guard let v = surfaces[o["key"] as? String ?? ""] else { return reply(nil, "no picture for \(o["key"] ?? "?") among \(Array(surfaces.keys))") }
+      let at = v.convert(NSPoint(x: v.bounds.width * (o["x"] as? Double ?? 0.5), y: v.bounds.height * (o["y"] as? Double ?? 0.5)), to: nil)
+      let kinds: [String: NSEvent.EventType] = ["down": .leftMouseDown, "drag": .leftMouseDragged, "up": .leftMouseUp]
+      let hit = window.contentView?.superview?.hitTest(at)
+      guard hit === v else { return reply(nil, "a press there goes to \(hit.map { String(describing: type(of: $0)) } ?? "nothing")") }
+      if let kind = kinds[o["kind"] as? String ?? ""],
+         let e = NSEvent.mouseEvent(with: kind, location: at, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: window.windowNumber, context: nil, eventNumber: 0, clickCount: 1, pressure: 1) {
+        switch kind { case .leftMouseDown: v.mouseDown(with: e); case .leftMouseDragged: v.mouseDragged(with: e); default: v.mouseUp(with: e) }
+        return reply(true, nil)
+      }
+      if o["kind"] as? String == "scroll",
+         let wheel = CGEvent(scrollWheelEvent2Source: nil, units: .pixel, wheelCount: 2, wheel1: Int32(o["dy"] as? Int ?? 0), wheel2: Int32(o["dx"] as? Int ?? 0), wheel3: 0) {
+        wheel.setIntegerValueField(.scrollWheelEventIsContinuous, value: 1)
+        wheel.setIntegerValueField(.scrollWheelEventScrollPhase, value: [1: 1, 4: 2, 8: 4][o["phase"] as? Int ?? 0] ?? 0)   // NSEvent's, as Quartz numbers them
+        wheel.location = CGPoint(x: at.x, y: (NSScreen.screens.first?.frame.height ?? 0) - at.y)   // of no window: its place there is its place on the screen
+        guard let e = NSEvent(cgEvent: wheel) else { return reply(nil, "no scroll") }
+        v.scrollWheel(with: e); return reply(true, nil)
+      }
+      guard let chars = o["chars"] as? String,
+            let e = NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: window.windowNumber,
+                                     context: nil, characters: chars, charactersIgnoringModifiers: chars, isARepeat: false, keyCode: UInt16(o["code"] as? Int ?? 0)) else { return reply(nil, "no such thing for a hand to do") }
+      guard window.makeFirstResponder(v) else { return reply(nil, "it does not take the keys") }
+      v.keyDown(with: e); reply(true, nil)
     case "gesture":   // a press of the user's in a pane page's view, as the event monitors mark one (2026-11-27)
       guard let v = paneViews[o["key"] as? String ?? ""] else { return reply(nil, "no view for \(o["key"] ?? "?")") }
       gestureAt[ObjectIdentifier(v)] = Date(); reply(true, nil)

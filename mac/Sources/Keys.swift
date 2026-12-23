@@ -96,7 +96,7 @@ extension AppDelegate {
         return e
       }
       let key = self.paneShownKeys.first { k in
-        guard let v = self.paneViews[k], !v.isHidden else { return false }
+        guard let v = self.paneBox(k), !v.isHidden else { return false }
         return v.bounds.contains(v.convert(e.locationInWindow, from: nil))
       }
       if let key, let v = self.paneViews[key] { self.gestureAt[ObjectIdentifier(v)] = Date() }

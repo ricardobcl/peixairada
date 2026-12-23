@@ -29,7 +29,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, WKScri
   var paneFocus: String?                       // the one with the keys — nil while they are the board's (2026-10-14)
   /// The page ⌘F, ⌘R and ‹ › ↻ ↗ act on: the one with the keys, else the first one up — the keys can be in claude's
   /// drawer beside a page (2026-10-14).
-  var paneTarget: String? { paneFocus ?? paneShownKeys.first }
+  var paneTarget: String? {
+    if let paneFocus, !AppDelegate.isSurface(paneFocus) { return paneFocus }
+    return paneShownKeys.first { !AppDelegate.isSurface($0) }   // a program's picture is no page (2026-12-23)
+  }
+  var surfaces: [String: SurfaceView] = [:]    // other programs' pictures, by key (Surface.swift)
   static let paneViewsMax = 8
   // A plugin's page opened with cookies (2026-12-20, the page's `openPage`): the store its view is made in, by key — in
   // memory, for the app's life, so a view let go of comes back logged in — and a new window from it, to its own host,
@@ -176,7 +180,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, WKScri
     if makeKey, NSApp.keyWindow == nil, !window.isKeyWindow { logLine("focus: \(why) with no key window — the board made key"); window.makeKeyAndOrderFront(nil) }
     guard window.isKeyWindow, window.firstResponder === window else { return }
     logLine("focus: \(why) with the keys on no view — given to the \(paneFocus != nil ? "page" : "board")")
-    window.makeFirstResponder(paneFocus.flatMap { paneViews[$0] } ?? web)
+    window.makeFirstResponder(paneFocus.flatMap { paneBox($0) } ?? web)
   }
   /// Who comes forward, and the clicks that land outside the app (2026-11-07), for handBack. A click elsewhere is heard
   /// by a global monitor, which mouse events need no grant for (key events would).

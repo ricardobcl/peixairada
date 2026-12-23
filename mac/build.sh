@@ -91,7 +91,7 @@ rm -rf "$BUILD"; mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 # Every file in Sources (2026-11-25: main.swift alone before), in C's order, the one shell.mjs and check.sh take them in;
 # one module optimized whole (-wmo), as the one file was: per file, a call into another is never inlined.
 cd "$DIR/Sources"
-swiftc -swift-version 5 -O -wmo -target "$TARGET" $(printf '%s\n' *.swift | LC_ALL=C sort) -o "$APP/Contents/MacOS/peixAIrada"
+swiftc -swift-version 5 -O -wmo -import-objc-header Surface.h -lbsm -target "$TARGET" $(printf '%s\n' *.swift | LC_ALL=C sort) -o "$APP/Contents/MacOS/peixAIrada"
 
 echo "› bundle"
 cp "$DIR/icon/$ICON/Assets.car" "$DIR/icon/$ICON/AppIcon.icns" "$APP/Contents/Resources/"

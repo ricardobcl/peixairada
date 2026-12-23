@@ -13,12 +13,13 @@
 // openPage(chatId, url, {title, cookies}) — a web page on a tab of the chat's, logged in (below) —, typeInShell(chatId,
 // cmd) and typeInChat(chatId, text) — typed, never sent —, resumeChat(chatId) — a drawer here (API 6, below) —,
 // runInTab(chatId, cmd, {title}) — run, in a tab of its own (API 7, below) —, pageIn(box, url, {title, cookies}) — a web
-// page in its open place, over a box of it, logged in (API 8, below).
+// page in its open place, over a box of it, logged in (API 8, below) —, surfaceIn(box, {onShow, onEnd, onPaste}) — what a
+// program of its own draws, over a box of its open place (API 11, plugin/surface.js).
 // The plugins' scripts run after this page's, each its own block (server/plugins.mjs); a hook that throws is the
 // plugin's, said in the console, and the menu, the transcript or the pane goes on without it.
 const exts = new Map(); // name → {hooks, links, on: Map(event → [fn]), handle, kinds: Map(kind → its tab kind)}
 const EXT_NAME = /^[a-z][a-z0-9-]{0,31}$/;
-const EXT_API = 10; // the server's PLUGIN_API
+const EXT_API = 11; // the server's PLUGIN_API
 const extSlip = (name, what, error) => console.error(`[peixairada] the ${name} plugin — ${what}:`, error);
 const extSleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 
@@ -511,11 +512,24 @@ function extOpenPage(id, url, opts = {}) {
 // its box is hidden, up again when the box is; `put(box)` moves it, or says its box moved without a change of size;
 // `nav` is a browser's buttons, `go(url)` another address of the same site in it, `close()` its end. In a browser, a
 // window without the cookies, as openPage.
-// `xPages` (core.js) has them, key → {name, box, onUrl}.
+// `xPages` (core.js) has them, key → {name, box, onUrl, surface}.
 const XPAGES_MAX = 4; // a plugin's at once: each is a web view kept alive
 let xPageSeq = Date.now(); // never a key the shell has a store for, the board reloaded or not
 
 const xPageSight = 'ResizeObserver' in window ? new ResizeObserver(() => repostPane()) : null;
+
+/** A page's box followed: its own size, and that of all it is in, since a box may move and stay as large. */
+function xPageFollow(box) {
+  for (let el = box; el && el.id !== 'xmain'; el = el.parentElement) xPageSight?.observe(el);
+}
+
+/** A box's rounded corner in pixels: its style's own, a share of its width as well. */
+function cornerOf(box, width) {
+  const said = getComputedStyle(box).borderTopLeftRadius;
+  const size = parseFloat(said) || 0;
+
+  return Math.round(said.split(' ')[0].endsWith('%') ? (size / 100) * width : size);
+}
 
 /** The open plugin place's pages, each where its box is: what postPane asks while a plugin's place has both columns. */
 function xPanes() {
@@ -533,6 +547,7 @@ function xPanes() {
       top: Math.round(rect.top),
       width: Math.round(rect.width),
       height: Math.round(rect.height),
+      ...(page.surface && { corner: cornerOf(page.box, rect.width) }),
     });
   }
 
@@ -543,6 +558,7 @@ function xPanes() {
 function xPageKeys(key) {
   if (xp.keys === key) return;
   xp.keys = key;
+  for (const [each, page] of xPages) if (page.surface) page.box.toggleAttribute('data-keys', each === key);
   repostPane();
 }
 
@@ -558,7 +574,7 @@ function extPageIn(name, box, url, opts = {}) {
     parsed = extPageUrl(url);
     cookies = extCookies(opts?.cookies, parsed.protocol === 'https:');
 
-    if ([...xPages.values()].filter(page => page.name === name).length >= XPAGES_MAX) {
+    if ([...xPages.values()].filter(page => page.name === name && !page.surface).length >= XPAGES_MAX) {
       throw new Error(`openPage: ${XPAGES_MAX} pages at once: close one`);
     }
   } catch (error) {
@@ -580,7 +596,7 @@ function extPageIn(name, box, url, opts = {}) {
       const page = { name, box, onUrl: typeof opts?.onUrl === 'function' ? opts.onUrl : null };
 
       xPages.set(key, page);
-      xPageSight?.observe(box);
+      xPageFollow(box);
       repostPane();
 
       return Object.freeze({
@@ -590,7 +606,7 @@ function extPageIn(name, box, url, opts = {}) {
           if (!xPages.has(key) || !(next instanceof HTMLElement)) return;
           if (next !== page.box) xPageSight?.unobserve(page.box);
           page.box = next;
-          xPageSight?.observe(next);
+          xPageFollow(next);
           repostPane();
         },
         nav: what => {
@@ -738,6 +754,9 @@ function extRegister(name, hooks = {}) {
     /** A web page in its open place, over a box of it, logged in by the cookies given (API 8): `{shown, url, put, nav,
      *  close}`, `shown` `window` in a browser, which opens one without them. */
     pageIn: (box, url, opts) => extPageIn(name, box, url, opts),
+    /** What a program of its own draws, in its open place, over a box of it, in the app alone (API 11,
+     *  plugin/surface.js): `{name, word, put, close}`, the first two for that program. */
+    surfaceIn: (box, opts) => extSurfaceIn(name, box, opts),
     /** One of another plugin's `offers`, asked for (API 9): its answer, or a rejection in words. */
     ask: (what, args) => extAsk(name, what, args),
     /** A row of choices in a box of its place or its tab, shared by its id across plugins (API 9, plugin/choices.js). */
