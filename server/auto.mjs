@@ -6,6 +6,10 @@ const WORDS_MAX = 400;
 export const LOOKS_ID = 'looks'; // its runs' loop id (loops/store.mjs), so the limits every loop obeys hold it too
 export const DEFAULT_LOOKS = { on: true, words: 'check again', perDay: 40 };
 
+const WHAT = ['changes', 'comment', 'approve', 'push']; // what a standing yes lets the board send (loops/outbox.mjs)
+const WHERE = /^[\w.-]{1,100}(?:\/[\w.-]{1,100}(?:#[1-9]\d{0,9})?)?$/; // an org, a repo of it, a PR of that
+const HOLD_MAX = 24 * 60;
+
 const plain = value => value && typeof value === 'object' && !Array.isArray(value);
 
 /** Words the board types for you: one line of them, or '' for none. */
@@ -32,9 +36,28 @@ const CLEAN = {
   },
 };
 
+/** A standing yes: `{ rule }`, or `{ error }` for what is none. */
+export function cleanRule(value) {
+  const { what, where, hold = 5, id, since } = plain(value) ? value : {};
+
+  if (!WHAT.includes(what)) return { error: `what: ${WHAT.join(', ')}` };
+  if (typeof where !== 'string' || !WHERE.test(where)) return { error: 'where: an org, a repo or a PR' };
+  if (!Number.isInteger(hold) || hold < 1 || hold > HOLD_MAX) return { error: `hold: 1 to ${HOLD_MAX} minutes` };
+
+  return {
+    rule: {
+      id: /^always-[\w-]{1,40}$/.test(id) ? id : `always-${what}-${where.replace(/[^\w-]/g, '-')}`.slice(0, 47),
+      what,
+      where,
+      hold,
+      ...(typeof since === 'string' && { since: since.slice(0, 40) }),
+    },
+  };
+}
+
 /** The setup's `auto`, from the file or a PUT: `{ auto }` with the habits given, or `{ error }` when `strict`. */
 export function cleanAuto(value, strict = false) {
-  if (!plain(value)) return strict ? { error: 'auto: expected {looks?}' } : { auto: {} };
+  if (!plain(value)) return strict ? { error: 'auto: expected an object' } : { auto: {} };
   const auto = {};
 
   for (const [name, clean] of Object.entries(CLEAN)) {
@@ -45,8 +68,19 @@ export function cleanAuto(value, strict = false) {
     else if (strict) return { error: `auto.${name}.${cleaned}` };
   }
 
+  if ('always' in value) {
+    const cleaned = (Array.isArray(value.always) ? value.always : []).map(cleanRule);
+    const wrong = Array.isArray(value.always) ? cleaned.find(one => one.error)?.error : 'expected a list';
+
+    if (strict && wrong) return { error: `auto.always: ${wrong}` };
+    auto.always = cleaned.map(one => one.rule).filter(Boolean);
+  }
+
   return { auto };
 }
 
+/** Your standing yeses. */
+export const alwaysOf = setup => setup.auto?.always || [];
+
 /** Every habit as it stands, the setup's over the defaults. */
-export const autoOf = setup => ({ looks: { ...DEFAULT_LOOKS, ...setup.auto?.looks } });
+export const autoOf = setup => ({ looks: { ...DEFAULT_LOOKS, ...setup.auto?.looks }, always: alwaysOf(setup) });

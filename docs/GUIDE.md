@@ -316,8 +316,7 @@ Dock's count say it too. Answer where you read it: the exact text is there, each
 or your own words instead. Nothing is posted, sent or pushed before that, but for the two in the table — a clean
 environment rebase, and a nudge you approved — and a review you let go on alone. A review's **Asks you** is yours to set,
 in its **Edit** or in the sentence: before it posts (the default); only before it approves, its reviews and replies
-posted as written the moment a round ends; or only when it needs you, approving too. A post GitHub refuses is a
-question again. No loop ever merges. Those limits hold outside the prompt: a round has a
+going by the outbox as they were written; or only when it needs you, approving too. No loop ever merges. Those limits hold outside the prompt: a round has a
 `gh` that only reads and a `git` with nowhere to push, and the board does what you press, or let it do. What you drop and say, it notes under **What it remembers**, which you can edit; every round reads it first. A
 thing's name opens its rounds and its chat; in the app, **Open it on GitHub** puts the PR on a tab beside the loop's
 page, as a chat's PR opens — esc or the first tab is the loop again, ⌘W closes it.
@@ -346,6 +345,20 @@ history. One the Mac slept through runs once when it wakes, and says it ran late
 Claude's loops hold in the quiet hours and once the week's plan is mostly used (Settings › Loops); a time you set
 inside the quiet hours still runs. Each loop also runs at most so many times a day — Settings' number, or its own in
 its **Edit** — and the next waits for tomorrow; what you answer still goes. Loops live in the setup file (`loops`); what they did, in the board's state folder.
+
+### A yes can be the last time it asks
+
+Beside an answer that posts, approves or pushes there is **Always…**, in Loops and in the PRs place. It unfolds into one
+sentence — *Post reviews that ask for changes in widgets without asking, after 5 min in the outbox* — whose blanks are
+yours: which reviews, in that repo, in every repo of its owner or on that PR only, and how long they wait. **Always, and
+post this one** gives it. After five yeses in a row with nothing edited or dropped, the board points at the button, once.
+
+- **The outbox**: what goes without you waits there first. It is a line over the chat list, there only while it holds
+  something: what goes, where, and in how long, with **Stop** and **Send now**. Press the line to read it whole.
+- **Stop takes the yes back.** The thing is a question in front of you, and that kind asks again from then on.
+- A push of its author's meanwhile, or a no of GitHub's, makes it a question again too. *Pause every loop* holds the
+  outbox, and one the Mac slept past waits its whole time once more.
+- A merge is never one of them, nor is anything on Slack.
 
 ### A chat that waits looks again by itself
 
@@ -388,8 +401,8 @@ holds several PRs is one wait: one look, told which moved.
   log, what changed since your review. There you answer, approve, run the failed checks again, or merge — it asks once
   more and says how and into what; where only signed commits are taken it says so, and leaves the merge to your Mac. **Review with Claude** reads it and writes a review you edit, drop from and post as
   yours; when its author pushes, the PR comes back and *Review again* reads only what is new. **Have Claude fix it**
-  works on yours and shows its commit before you push it. Nothing is written on GitHub but at your press, and a PR that
-  moved since you opened it is shown again instead. Settings › PRs picks the skill that reviews.
+  works on yours and shows its commit before you push it. Nothing is written on GitHub but at your press, or by the
+  outbox for what you said **Always** to, and a PR that moved since you opened it is shown again instead. Settings › PRs picks the skill that reviews.
 - 📋 **The properties** — a column at the open chat's right: its status, whether it is pinned and its place
   (*Pinned · 2nd of 4*), project, folder, branch, model, where it runs, when it started and its last word; its
   checklist; its PRs by what each needs — Reply, Fix, Review, Merge, Waiting, Drafts, the done folded —, a stack as

@@ -165,6 +165,7 @@ export function deskRow(
       loop: claude.loop,
       item: claude.item,
       since: claude.since,
+      ...(claude.goes && { goes: claude.goes }),
     },
   };
 }
@@ -172,5 +173,5 @@ export function deskRow(
 /** Whether a row waits on you now: what the rail's dot and Your turn's number go by. */
 export const waits = row => row.tab === 'yours' && !row.old && !row.away && !atWork(row);
 
-/** Claude is at it: nothing for you to do until it ends. */
-export const atWork = row => row.claude?.state === 'work' || row.claude?.state === 'line';
+/** Claude is at it, or what it wrote goes without you: nothing for you to do until it ends. */
+export const atWork = row => ['work', 'line', 'out'].includes(row.claude?.state);

@@ -9,7 +9,15 @@
 // (lgKids), so the stream's news never takes the keys from you, and a box drawn anew is filled from its draft.
 const LG_ALL = '*'; // the overview's place among the loops' ids
 
-const LG_STATES = { ask: 'Asks you', work: 'At work', wait: 'Waits on someone else', done: 'Done', off: 'Left alone' };
+const LG_STATES = {
+  ask: 'Asks you',
+  out: 'In the outbox',
+  work: 'At work',
+  wait: 'Waits on someone else',
+  done: 'Done',
+  off: 'Left alone',
+};
+
 const LG_ORDER = Object.keys(LG_STATES);
 const LG_OVER = new Set(['done', 'off']);
 const LG_OVER_MAX = 6; // the overview's newest of a state that is over, the rest behind a press
@@ -45,16 +53,18 @@ function lgRowSays(loop) {
   const asks = lgIn(loop, 'ask').length;
   const work = lgIn(loop, 'work').length;
   const waits = lgIn(loop, 'wait').length;
+  const out = lgIn(loop, 'out').length;
 
   if (loop.work.ended) return `Over · <time data-at="${esc(loop.work.ended)}"></time>`;
   if (!loop.on) bits.push('off');
   if (asks) bits.push('Asks you');
+  if (out) bits.push(`${out > 1 ? `${out} ` : ''}in the outbox`);
   if (work) bits.push(`${work} at work`);
 
   if (loop.on && loop.holding) bits.push(`<span class="warn">${esc(loop.holding.said)}</span>`);
   else if (loop.on && loop.work.lookError) bits.push('<span class="warn">could not look</span>');
   else if (loop.work.looking) bits.push('looking now');
-  else if (!asks && !work && waits) bits.push(`waits on ${waits === 1 ? 'someone else' : `${waits} others`}`);
+  else if (!asks && !work && !out && waits) bits.push(`waits on ${waits === 1 ? 'someone else' : `${waits} others`}`);
   if (loop.on && !asks && !work && loop.next) bits.push(`next look ${lpNext(loop.next)}`);
 
   return bits.join(' · ') || 'nothing to do';
@@ -74,6 +84,7 @@ function lgListHtml() {
 
   const says = [
     count('ask') && `${count('ask')} ${count('ask') === 1 ? 'asks' : 'ask'} you`,
+    count('out') && `${count('out')} in the outbox`,
     count('work') && `${count('work')} at work`,
     count('wait') && `${count('wait')} waiting on others`,
   ].filter(Boolean);
@@ -121,6 +132,8 @@ function lgDraft(item) {
 /** A box's words, by its `data-f`: `say:<item>`, `point:<item>:<point>`, `note:<id>`, `box`. */
 function lgField(name, value) {
   const [kind, id, point] = name.split(':');
+
+  if (kind === 'always') return alwaysField(name, value);
 
   if (kind === 'box') {
     if (value !== undefined) lp.box.say = value;
@@ -288,9 +301,28 @@ function lgAskHtml(item) {
       : '',
   ].join('');
 
+  const about = item.always;
+
+  const answers =
+    about && alwaysAt(item.id, about)
+      ? `${alwaysHtml(about)}<button type="button" class="btn main" data-lg="alwaysyes"${acting ? ' disabled' : ''}>${about.what === 'push' ? 'Always, and push this one' : 'Always, and post this one'}</button><button type="button" class="btn" data-lg="alwaysno">Back</button>`
+      : `${buttons}${about ? `<button type="button" class="btn" data-lg="always" title="Let ones like this go without asking you"${acting ? ' disabled' : ''}>Always…</button>${alwaysOffer(about)}` : ''}${lgSayHtml(item, 'or say what to do instead')}`;
+
   const diff = opens('diff') && (lp.views.get(`${item.id}:${item.at}:diff`) || '<p class="lpnone">Reading…</p>');
 
-  return `<div class="lgq" role="group" aria-label="${esc(`${item.title} asks`)}"><p class="lgqq">${ticks(esc(ask.q))}</p>${points.length ? `<ul class="lgps">${points.map(point => lgPointHtml(item, point, draft, { drops: drops && !point.body, plain })).join('')}</ul>` : ''}${extra ? `<div class="lgx">${extra}</div>` : ''}${opens('more') && ask.more ? `<div class="lgmd text">${md(ask.more, item.cwd).html}</div>` : ''}${opens('dropped') && ask.dropped?.length ? `<ul class="lgdr">${ask.dropped.map(one => `<li>${ticks(esc(one))}</li>`).join('')}</ul>` : ''}${diff ? `<div class="lgdiff">${diff}</div>` : ''}${lgWrongHtml(item)}<div class="lgbs">${buttons}${lgSayHtml(item, 'or say what to do instead')}</div></div>`;
+  return `<div class="lgq" role="group" aria-label="${esc(`${item.title} asks`)}"><p class="lgqq">${ticks(esc(ask.q))}</p>${points.length ? `<ul class="lgps">${points.map(point => lgPointHtml(item, point, draft, { drops: drops && !point.body, plain })).join('')}</ul>` : ''}${extra ? `<div class="lgx">${extra}</div>` : ''}${opens('more') && ask.more ? `<div class="lgmd text">${md(ask.more, item.cwd).html}</div>` : ''}${opens('dropped') && ask.dropped?.length ? `<ul class="lgdr">${ask.dropped.map(one => `<li>${ticks(esc(one))}</li>`).join('')}</ul>` : ''}${diff ? `<div class="lgdiff">${diff}</div>` : ''}${lgWrongHtml(item)}<div class="lgbs">${answers}</div></div>`;
+}
+
+/** What goes without you, as it will read there: when, Stop, and Send now. */
+function lgOutHtml(item) {
+  const { ask } = item;
+
+  const points = [
+    ...(ask.body ? [{ id: 'body', where: 'the review’s own words', text: ask.body }] : []),
+    ...(ask.points || []),
+  ].map(point => ({ ...point, edit: false }));
+
+  return `<div class="lgq" role="group" aria-label="${esc(`${item.title}, in the outbox`)}"><p class="lgqq">Goes <span class="outgo" data-goes="${esc(item.goes)}"></span></p>${points.length ? `<ul class="lgps">${points.map(point => lgPointHtml(item, point, lgDraft(item), { drops: false, plain: ask.kind === 'push' })).join('')}</ul>` : ''}<div class="lgbs">${outBtns(item.id)}</div></div>`;
 }
 
 const lgWrongHtml = item =>
@@ -347,7 +379,7 @@ function lgMoreHtml(item) {
     item.running || over ? '' : lgButton('leave', 'Leave it alone', 'The loop does nothing more on it'),
   ].join('');
 
-  return `<div class="lgmore"><div class="lgbs">${acts}${item.state === 'ask' || item.state === 'work' ? '' : lgSayHtml(item, 'say something to it')}</div>${item.state === 'ask' ? '' : lgWrongHtml(item)}${lgRoundsHtml(item)}</div>`;
+  return `<div class="lgmore"><div class="lgbs">${acts}${item.state === 'ask' || item.state === 'out' || item.state === 'work' ? '' : lgSayHtml(item, 'say something to it')}</div>${item.state === 'ask' ? '' : lgWrongHtml(item)}${lgRoundsHtml(item)}</div>`;
 }
 
 /** What it says of itself now. */
@@ -373,7 +405,7 @@ function lgItemHtml(loop, item, named) {
   const open = lp.open.has(item.id);
   const sub = [item.sub, named && loop.name !== item.title ? loop.name : ''].filter(Boolean);
 
-  return `<article class="lgi" data-loop="${esc(loop.id)}" data-item="${esc(item.id)}" data-s="${item.state}"><i class="lgd" aria-hidden="true"></i><button type="button" class="lgt" data-lg="open" aria-expanded="${open}" title="${open ? 'Less' : 'Its rounds, its chat'}"><b>${esc(item.title)}</b>${sub.length ? ` <span>${sub.map(esc).join(' · ')}</span>` : ''}<span class="vh">, ${LG_STATES[item.state]}</span></button><time data-at="${esc(item.since || item.at)}"></time><p class="lgs">${ticks(esc(lgSaid(loop, item)))}</p>${item.state === 'ask' && item.ask ? lgAskHtml(item) : ''}${open ? lgMoreHtml(item) : ''}</article>`;
+  return `<article class="lgi" data-loop="${esc(loop.id)}" data-item="${esc(item.id)}" data-s="${item.state}"><i class="lgd" aria-hidden="true"></i><button type="button" class="lgt" data-lg="open" aria-expanded="${open}" title="${open ? 'Less' : 'Its rounds, its chat'}"><b>${esc(item.title)}</b>${sub.length ? ` <span>${sub.map(esc).join(' · ')}</span>` : ''}<span class="vh">, ${LG_STATES[item.state]}</span></button><time data-at="${esc(item.since || item.at)}"></time><p class="lgs">${ticks(esc(lgSaid(loop, item)))}</p>${item.state === 'ask' && item.ask ? lgAskHtml(item) : item.state === 'out' ? lgOutHtml(item) : ''}${open ? lgMoreHtml(item) : ''}</article>`;
 }
 
 /** Things by where they stand, as the page's parts: a head for each state, what is over folded past the newest few. */
@@ -585,6 +617,20 @@ function lgChoose(loopId, item, choice) {
   return lgAnswer(loopId, item, { choice, points, ...(draft.text.body !== undefined && { body: draft.text.body }) });
 }
 
+/** Always, and this one: the yes that lasts is kept first, then the answer goes as it was. */
+async function lgAlways(loopId, item) {
+  const main = item.ask.choices.find(choice => choice.main);
+
+  try {
+    await alwaysGive();
+  } catch (error) {
+    lp.wrong.set(item.id, error.message);
+    return lpPageDraw();
+  }
+
+  return lgChoose(loopId, item, main.k);
+}
+
 async function lgDiff(loopId, item) {
   const key = `${item.id}:${item.at}:diff`;
 
@@ -675,6 +721,20 @@ $('#lppage').addEventListener('click', event => {
     return lgToggle(item.id);
   }
 
+  if (button.dataset.outAct) return void outAct(button.dataset.id, button.dataset.outAct, button);
+
+  if (act === 'always') {
+    alwaysOpen(item.id, item.always);
+    lpPageDraw();
+    return /** @type {HTMLElement} */ ($(`#lppage [data-item="${item.id}"] .alsent select`))?.focus();
+  }
+
+  if (act === 'alwaysno') {
+    alwaysOpen('', null);
+    return lpPageDraw();
+  }
+
+  if (act === 'alwaysyes') return lgAlways(row.dataset.loop, item);
   if (act === 'more' || act === 'dropped') return lgToggle(`${item.id}:${act}`);
   if (act === 'link') return lpOpenPage(item.url, item.title);
   if (act === 'chat') return lgOpenChat(row.dataset.loop, item, button);

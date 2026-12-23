@@ -222,6 +222,8 @@ function fillAges(root = document) {
     if (el.textContent !== text) el.textContent = text;
   } // a time to come: a wake-up's (2026-10-31)
 
+  fillGoes(root); // …and what goes out of the outbox (2026-12-23)
+
   for (const el of root.querySelectorAll('.tvtrk3')) fillTracks(el); // the chat and its PRs on one clock (2026-10-17)
 }
 

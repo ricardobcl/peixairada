@@ -36,10 +36,11 @@ main {
 main.notch > #sessions {
   overflow: hidden;
 }
-#lpasks {
+#calls {
   grid-row: 2;
   grid-column: 1 / -1;
-} /* the loops that ask, between the bar and the list */
+  min-width: 0;
+} /* the loops that ask and the outbox, between the bar and the list */
 #tline {
   grid-row: 3;
   grid-column: 1 / -1;

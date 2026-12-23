@@ -13,7 +13,7 @@ The dated log this file replaced (2026-09-19 to 2026-12-07) is in git: `git show
 
 - (2026-12-14) Unchecked in the app: tab menus over a web page, a drop's words on a page's strip. A server restart in
   a closed zsh's 10 s brings it back.
-- (2026-12-14) The README's and guide's clips and stills predate PR steps; their words still say *your move*.
+- (2026-12-14) The README's and guide's clips and stills predate PR steps (*your move*) and the new home.
 - (2026-12-14) Loops' recipes not built: Ticket to chat, Flake hunter, Notes drift, Weekly digest. Slack's goal loops
   and a review posted unasked ran on fakes alone.
 - (2026-12-12) Graphite, the base look since 2026-12-14: saved views are the browser's and unnamed; no launcher
@@ -21,25 +21,20 @@ The dated log this file replaced (2026-09-19 to 2026-12-07) is in git: `git show
 - (2026-12-12) The checklist is read from `TodoWrite` lists alone (`noteTodos`), unproven on real data;
   `TaskCreate`/`TaskUpdate` are not read. A server stopped inside a tick's hold leaves that claude running under a done
   chat.
-- (2026-12-12) Home's rows have no keys. `docs/shots/home-dark.webp` is the old home.
+- (2026-12-12) Home's rows have no keys.
 - (2026-12-13) Agents: which of two same-named files in a folder Claude Code takes, and whether a custom agent named as
   a built-in (`Explore`) replaces it, are undocumented and untried; the page says so. The Agents tab's cost is
   unmeasured (`npm run perf` doesn't open Skills), and it wasn't looked at in the app.
 - (2026-12-12) Skills: whether a running chat takes a `skillOverrides` change without a restart is untested; a plugin
   installed through Claude's Bash may want `-y`. The skill editor's typing in WebKit (an input method, dictation) is
   untested.
-- (2026-12-12) Graphite, the board's tooltip box and Skills were not looked at in the app, nor by `npm run
-  perf`. A disabled button keeps the system's tooltip (it gets no pointer events).
+- (2026-12-12) A disabled button keeps the system's tooltip (it gets no pointer events).
 
 - (2026-12-05) Opening a long chat for the first time reads its whole transcript; reading the tail first is still to do.
 - (2026-12-03) Token counts by day or project are shown nowhere (`/api/tokens/days` has no page); the week's split by
   product isn't kept over time.
-- (2026-12-01) Extra usage: a month's first days fill a sliver of the graph; samples with no reset time form a window
-  of their own.
-- (2026-12-01) The usage endpoint's own rate limit is unknown and shared with Claude Code; failures are logged to learn
-  it.
-- (2026-12-01) The usage-tracking switches govern what is stored, not what is shown, and aren't in the launcher's
-  toggles.
+- (2026-12-01) The usage endpoint's own rate limit is unknown; failures are logged to learn it.
+- (2026-12-01) The usage-tracking switches govern what is stored, not what is shown.
 - (2026-11-30) The board doesn't say when macOS has refused its notifications; Settings could point to System Settings.
 - (2026-11-29) Not built: an alert when a usage window turns ahead of pace.
 - (2026-11-27) A browser tab reloaded while another process holds port 7331 loads that page, which can read the key
@@ -55,7 +50,6 @@ The dated log this file replaced (2026-09-19 to 2026-12-07) is in git: `git show
 - (2026-11-05) A drawer resize still shows the old drawing for 30–60 ms.
 - (2026-11-04) A background command started before a `/clear` whose shell outlives it has no line in the new
   transcript.
-- (2026-11-01) Whether the README's screenshots still show Tiles (gone, its CSS too) is unchecked.
 - (2026-11-01) A long lane's "N more" still brings its cards in by enter-and-FLIP; the lane-opening curtain should
   serve it.
 - (2026-11-01) A web page's bottom corners are square on the chat sheet; rounding them is the shell's job.
@@ -284,9 +278,9 @@ The dated log this file replaced (2026-09-19 to 2026-12-07) is in git: `git show
 - (2026-12-14) Loops on a clock: a run is a card only when it needs you; one the Mac slept through runs once, late;
   only you write a loop; two failures in a row tell you once and hold it. The three that cost no tokens start off.
   Runs a day are each loop's, Settings' or its own (2026-12-16).
-- (2026-12-14) Loops with a goal: never merge; nothing posted, sent or pushed unasked but a clean environment rebase,
-  a nudge you approved and a review you let post (2026-12-16); one chat a PR through every round; drafts and your own
-  PRs passed by; no card, a row a loop.
+- (2026-12-14) Loops with a goal: never merge; nothing sent unasked but a clean environment rebase, a nudge you approved
+  and what you let go by the outbox; one chat a PR through every round; drafts and your own PRs passed by; no card, a
+  row a loop.
 - (2026-12-14) A PR lives on one chat, its home: the one that opened it, is on its branch or acted on it (a push, a
   review, a checkout); one you named in a prompt works there only while no other chat owns it. Its move un-ticks,
   raises and alerts the home alone, and a chat that only names it wears a hollow square. A PR nobody owns stays with
@@ -312,6 +306,8 @@ The dated log this file replaced (2026-09-19 to 2026-12-07) is in git: `git show
   second press that says how and where. Never round a branch rule, into a branch kept for signed commits, or on a PR that
   moved since it was drawn. It undoes "it never merges one". Claude's review of a PR is that PR's next step; a push after
   it asks you to press Review again.
+- (2026-12-23) A yes can be a standing one (`auto.always`): a kind of review, an approval or a push goes by itself, out of
+  the outbox. Never a merge, an answer you write, or Slack; environment rebases and approved nudges go as before.
 - (2026-12-14) Haiku's second opinion is off until Settings › PRs switches it on. It is asked only where the rules
   cannot tell: a PR you named in a chat that did nothing to it, while another chat owns it. Once per chat and PR, it
   reads what named the PR (`prs/opinion.mjs` says what) and says *works* or *reference*. *Works* makes the PR one of the chat's own; it moves no home, so no

@@ -39,6 +39,7 @@ function renderBoard() {
   renderSessionList((listFilter()?.scope === 'all' && every.find(project => project.key === ALL)) || cur);
   renderHidden();
   lgAsksDraw(); // the loops that ask, over the list (2026-12-14)
+  outDraw(); // …and what goes without you (2026-12-23)
   spSoon(); // Space (⌥⌘X) draws every chat, whatever narrows the list
 
   const wants = wanting();

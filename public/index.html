@@ -89,6 +89,7 @@
 <!--#include file="css/skill-edit.css" -->
 <!--#include file="css/loops.css" -->
 <!--#include file="css/goals.css" -->
+<!--#include file="css/outbox.css" -->
 <!--#include file="css/dialogs.css" -->
 <!--#include file="css/about.css" -->
 <!--#include file="css/tour.css" -->
@@ -113,7 +114,7 @@
   <section id="sessions">
     <div id="gbar"></div>
     <div id="tline" aria-label="The list's days — point to read them, drag to scroll, click one to go there"><div class="tl-catch"></div><div class="tl-thumb"></div><div class="tl-labs"></div></div>
-    <div id="lpasks" hidden role="region" aria-label="Your loops that ask you something"></div>
+    <div id="calls"><div id="lpasks" hidden role="region" aria-label="Your loops that ask you something"></div><div id="outbox" hidden role="region" aria-label="What goes without asking you"></div></div>
     <div id="flist"></div>
     <div id="slist"></div>
     <div id="saidl" hidden role="region" aria-label="Every chat a word was said in"></div>
@@ -604,6 +605,7 @@
 <!--#include file="js/loops/loop-page.js" -->
 <!--#include file="js/loops/composer.js" -->
 <!--#include file="js/loops/goals.js" -->
+<!--#include file="js/loops/outbox.js" -->
 <!--#include file="js/loops/goal-box.js" -->
 <!--#include file="js/home/state.js" -->
 <!--#include file="js/home/sea-picture.js" -->

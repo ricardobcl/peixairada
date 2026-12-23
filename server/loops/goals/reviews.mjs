@@ -1,13 +1,12 @@
 // The three loops that review PRs (2026-12-14): one you name, a repo's, and those people send you on Slack. The same
 // rounds, the same question, the same posting (review.mjs); what differs is where a PR comes from. What a round wrote is
-// a question to you, or posted at once when the loop's `asks` lets the board post it alone (`postsAlone`); a post that
-// fails is the question after all.
+// a question to you, or goes by the outbox when the loop's `asks` lets the board post it alone (`postsAlone`, outbox.mjs);
+// a post that fails is the question after all.
 import { SCRATCH_DIR } from '../../env.mjs';
 import { queuePr } from '../../prs/status.mjs';
 import { checkoutHere } from './folder.mjs';
 import { boardLoops } from '../engine.mjs';
 import { deskHas } from './desk.mjs';
-import { patchRun } from '../store.mjs';
 import { addDrops, addItem, clearWork, goalOf, itemByKey, patchItem, queueRound, workDir } from './items.mjs';
 import { asksOf, prParts, reviews } from './kinds.mjs';
 import { ghJson, prItem, prSoon, repoPrs, sawOf, watchPr } from './prs.mjs';
@@ -32,7 +31,7 @@ export const sinceTell = item => (item.data?.since ? `${item.data.since}\n\n` : 
 const tellOf = (item, why) => (why ? `${sinceTell(item)}${newsTell(item, why)}` : firstTell(item));
 
 /** Whether the board posts a review of this event without asking: an approval only when you let it approve too. */
-const postsAlone = (loop, event) => (event === 'APPROVE' ? asksOf(loop) === 'need' : asksOf(loop) !== 'post');
+export const postsAlone = (loop, event) => (event === 'APPROVE' ? asksOf(loop) === 'need' : asksOf(loop) !== 'post');
 
 /**
  * What a round wrote, posted: on your word (`said`: what you dropped and reworded), or on the loop's own (`alone`, with
@@ -150,7 +149,7 @@ export const rounds = {
     };
   },
 
-  async land(loop, goal, item, answer, run) {
+  async land(loop, goal, item, answer) {
     item.data = { ...item.data, since: '', ci: answer.state === 'wait' };
 
     if (answer.state === 'ask' && answer.question) {
@@ -172,20 +171,7 @@ export const rounds = {
 
       if (error) throw new Error(error);
 
-      if (!postsAlone(loop, ask.event)) {
-        return void patchItem(loop.id, item, { state: 'ask', said: String(answer.said), ask });
-      }
-
-      try {
-        const posted = await post(loop, item, {}, { alone: true, found: String(answer.said || '') });
-
-        if (posted?.event) patchRun(run, { said: `${run.said} Posted without asking.`.trim() });
-      } catch (error) {
-        // posted nothing, or not all of it: yours to post again, as it would have asked
-        patchItem(loop.id, item, { state: 'ask', said: `It could not post: ${error.message}`, ask });
-      }
-
-      return;
+      return void patchItem(loop.id, item, { state: 'ask', said: String(answer.said), ask });
     }
 
     patchItem(loop.id, item, { state: 'wait', said: String(answer.said) });
@@ -198,7 +184,7 @@ export const rounds = {
     }
 
     if (said.choice !== 'post') throw new Error('not one of its answers');
-    await post(loop, item, said);
+    await post(loop, item, said, { alone: !!said.alone, found: said.alone ? item.said : '' });
   },
 };
 

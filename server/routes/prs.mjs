@@ -67,7 +67,7 @@ const ACTS = {
 
   // Claude's own chat on it, for you to read or go on in
   chat: async url => {
-    const [loop, item] = claudeWaits(url, ['ready', 'ask', 'failed']);
+    const [loop, item] = claudeWaits(url, ['ready', 'out', 'ask', 'failed']);
 
     if (!item.session || !itemChats.has(item.session)) throw new Error('its chat has not begun');
     patchItem(loop.id, item, { shown: true });

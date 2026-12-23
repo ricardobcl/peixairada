@@ -39,7 +39,7 @@ const pp = {
 
 const prsOn = () => pp.on;
 const ppShort = row => `${row.repo.split('/')[1] || row.repo}#${row.number}`;
-const ppAtWork = row => row?.claude?.state === 'work' || row?.claude?.state === 'line';
+const ppAtWork = row => ['work', 'line', 'out'].includes(row?.claude?.state); // `out`: in the outbox, it goes without you
 
 /** Every row there is, the teams' last. */
 const ppRows = () => [...(pp.list?.rows || []), ...(pp.teams?.rows || [])];
@@ -157,9 +157,12 @@ function ppRowHtml(unit) {
   const where = rows.length > 1 ? `${row.repo.split('/')[1]}, ${rows.length} in a stack` : ppShort(row);
   const why = rows.length > 1 && row.why ? `#${row.number}: ${row.why}` : row.why;
 
-  const says = ppAtWork(row)
-    ? `<span class="pppill"><i class="ppspin"></i>${row.claude.state === 'line' ? 'Claude starts soon' : 'Claude is on it'}</span>`
-    : esc(why);
+  const says =
+    row.claude?.state === 'out'
+      ? `<span class="pppill"><span>goes <span class="outgo" data-goes="${esc(row.claude.goes)}"></span></span></span>`
+      : ppAtWork(row)
+        ? `<span class="pppill"><i class="ppspin"></i>${row.claude.state === 'line' ? 'Claude starts soon' : 'Claude is on it'}</span>`
+        : esc(why);
 
   return `<div class="pprow${sel ? ' sel' : ''}${quick ? ' does' : ''}" role="option" id="ppr-${esc(row.url.replace(/\W+/g, '-'))}" aria-selected="${sel}" data-url="${esc(row.url)}">${ppMark(kind)}<b>${ticks(esc(row.title))}</b><time data-at="${esc(row.at || row.updated)}"></time><small>${esc(where)}${says ? ` · ${says}` : ''}</small>${quick ? `<button type="button" class="btn ppquick" data-quick="${esc(row.url)}" tabindex="-1" aria-label="${esc(`${quick}: ${row.title}`)}">${quick}</button>` : ''}</div>`;
 }

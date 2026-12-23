@@ -185,6 +185,7 @@ export const BOARD_ENV = new Set([
   'TASK_ASK_MAX_MS',
   'SEA_REST_MS',
   'RELOAD_IDLE_MS',
+  'OUTBOX_MINUTE_MS',
   'TASK_MAX_MS',
   'TICKET_TTL_MS',
   'UPDATE_EVERY_MS',

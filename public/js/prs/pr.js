@@ -398,13 +398,16 @@ function ppReviewReady(row, look, claude) {
 
   const foot = stale
     ? ppBtn('review', 'Review what changed', { main: true }) + ppChatBtn(claude)
-    : ppBtn('post', busy ? 'Posting…' : nothing ? 'Nothing left to post' : words[event], {
-        main: true,
-        off: busy || nothing,
-        title: `On ${row.repo}#${row.number}, as you`,
-      }) +
-      (ask.event === 'THREADS' ? '' : verdicts) +
-      ppChatBtn(claude);
+    : ppAlways(
+        claude,
+        ppBtn('post', busy ? 'Posting…' : nothing ? 'Nothing left to post' : words[event], {
+          main: true,
+          off: busy || nothing,
+          title: `On ${row.repo}#${row.number}, as you`,
+        }) +
+          (ask.event === 'THREADS' ? '' : verdicts) +
+          ppChatBtn(claude),
+      );
 
   return { body, foot };
 }
@@ -459,12 +462,14 @@ function ppFixReady(row, look, claude) {
         ),
       })),
     ],
-    foot:
+    foot: ppAlways(
+      claude,
       ppBtn('push', busy ? (pushes ? 'Pushing…' : 'Sending…') : text, {
         main: true,
         off: busy || (!pushes && !answers.length),
         title: pushes ? `To ${look.branch} of ${row.repo}` : `On ${row.repo}#${row.number}, as you`,
       }) + ppChatBtn(claude),
+    ),
   };
 }
 
@@ -486,6 +491,41 @@ function ppPatchHtml(url) {
   });
 
   return ppFilesHtml({ patch: got.patch, files });
+}
+
+/** What goes without you: as it will read there, when, and the two ways to have it otherwise. */
+function ppOutHtml(row, claude) {
+  const { ask } = claude;
+
+  const goes = `<span class="outgo" data-goes="${esc(claude.goes)}"></span>`;
+
+  return {
+    body: [
+      ppLead(`You said Always to ones like this. It goes ${goes}.`),
+      ...(ask?.body ? [ppText('words', ask.body)] : []),
+      ...[...(ask?.points || []), ...(ask?.answers || [])].map(point => ({
+        key: point.id,
+        html: ppPointHtml(row.url, ppWork(row.url, claude), { ...point, edit: false }, { drops: false }),
+      })),
+      ...(ask && !ask.event && ask.kind === 'review'
+        ? [{ key: 'none', html: '<p class="ppquiet">Claude read it and found nothing to say: it approves it.</p>' }]
+        : []),
+    ],
+    foot: `${outBtns(claude.item)}${ask ? ppChatBtn(claude) : ''}`,
+  };
+}
+
+/** Always… beside an answer, or the sentence it unfolds into with its two buttons in the answer's place. */
+function ppAlways(claude, foot) {
+  const about = claude.always;
+
+  if (!about) return foot;
+
+  if (!alwaysAt(claude.item, about)) {
+    return `${foot}${ppBtn('always', 'Always…', { title: 'Let ones like this go without asking you' })}${alwaysOffer(about)}`;
+  }
+
+  return `${alwaysHtml(about)}${ppBtn('alwaysyes', about.what === 'push' ? 'Always, and push this one' : 'Always, and post this one', { main: true })}${ppBtn('alwaysno', 'Back')}`;
 }
 
 /** Claude has a hand in it: at work, a question, something ready, or a round that did not end well. */
@@ -511,6 +551,8 @@ function ppClaude(row, look, claude) {
       foot: ppBtn('stop', busy === 'stop' ? 'Stopping…' : 'Stop', { off: !!busy }),
     };
   }
+
+  if (claude.state === 'out') return ppOutHtml(row, claude);
 
   if (claude.state === 'ready') {
     return claude.kind === 'fix' ? ppFixReady(row, look, claude) : ppReviewReady(row, look, claude);
@@ -867,6 +909,7 @@ function ppDrawPr() {
 
 /** A box's words: what you wrote so far, else what it began with. */
 function ppField(name, value) {
+  if (name.startsWith('always:')) return alwaysField(name, value);
   const url = pp.sel;
 
   if (value !== undefined) pp.words.set(`${url}|${name}`, value);

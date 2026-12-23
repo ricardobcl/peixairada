@@ -38,7 +38,8 @@ export { cleanLunch, closedOn, dayKey, dishesOn, lunchPhase, readerArgs, readerD
 export { away, idleMs } from './server/loops/away.mjs';
 export { holdOf, loopRules, loopsSummary, loopsTick, startRun } from './server/loops/engine.mjs';
 export { cleanLoop, cleanLoops, cleanRules, cronWords, inQuiet, quietEnd } from './server/loops/model.mjs';
-export { loadStore, markOf, runsOf } from './server/loops/store.mjs';
+export { alwaysFor, noteYes, reaches, sendsOf } from './server/loops/outbox.mjs';
+export { loadStore, markOf, runsOf, store as loopStore } from './server/loops/store.mjs';
 export { goalSentence, reviewIn, TEMPLATES } from './server/loops/goals/kinds.mjs';
 export { newsOf } from './server/loops/goals/prs.mjs';
 export { freshFiles, scratchDir } from './server/loops/goals/review.mjs';
@@ -57,7 +58,7 @@ export { dropTies, settleTie, settleTies } from './server/prs/ties.mjs';
 export { moveTurn, prChecks, prPeople, prRefs, prTurn, pruneLogs, waiveTurn } from './server/prs/turn.mjs';
 export { ghRepoOf } from './server/repos.mjs';
 export { newSession, projectDir, projectInput, summary } from './server/sessions.mjs';
-export { autoOf, cleanAuto } from './server/auto.mjs';
+export { autoOf, cleanAuto, cleanRule } from './server/auto.mjs';
 export { cleanSetup, setSetup } from './server/setup.mjs';
 export { agentUsage, scanSkills } from './server/skills-usage.mjs';
 export { wakeWhy } from './server/snooze.mjs';

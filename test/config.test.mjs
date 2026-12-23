@@ -54,7 +54,7 @@ test(
           icon: 'thinking',
           loops: null, // never named: the recipes' (2026-12-14)
           loopRules: { paused: false, usageLine: 85, quiet: { from: '22:00', to: '08:00' }, perDay: 20 },
-          auto: { looks: { on: true, words: 'check again', perDay: 40 } },
+          auto: { looks: { on: true, words: 'check again', perDay: 40 }, always: [] },
           prs: null,
           file: join(srv.dir, 'config.json'),
           error: null,
@@ -103,7 +103,7 @@ test(
           icon: 'thinking',
           loops: null,
           loopRules: { paused: false, usageLine: 85, quiet: { from: '22:00', to: '08:00' }, perDay: 20 },
-          auto: { looks: { on: true, words: 'check again', perDay: 40 } },
+          auto: { looks: { on: true, words: 'check again', perDay: 40 }, always: [] },
           prs: null,
           file: undefined,
           error: undefined,

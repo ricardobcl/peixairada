@@ -1,0 +1,113 @@
+/* ---- the outbox, and a yes that lasts (2026-12-23; loops/outbox.js) ---------------------------------------------------
+     Over the chat list, a line for what goes without you, there while it holds something: what, in how long, Stop and Send
+     now. Under a question, the sentence a standing yes is: its blanks small selects in the run of the words. */
+#outbox {
+  display: grid;
+  gap: 1px;
+  padding: 0 6px 8px;
+}
+#outbox[hidden] {
+  display: none;
+}
+#outbox .lgah {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin: 2px 8px;
+  color: var(--muted);
+  font-size: var(--fs-xs);
+  font-weight: 600;
+}
+#outbox .outmore {
+  margin-left: auto;
+  padding: 1px 6px;
+  border: 0;
+  border-radius: var(--r-2);
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+#outbox .outmore:hover {
+  background: var(--ctl);
+  color: var(--ink);
+}
+#outbox .outr {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  padding: 5px 6px 5px 8px;
+  border-radius: var(--r-3);
+  background: var(--ctl);
+  font-size: var(--fs-sm);
+}
+#outbox .outt {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+#outbox .outt :is(b, small) {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#outbox .outt b {
+  font-weight: 600;
+}
+#outbox .outt small {
+  color: var(--muted);
+  font-size: var(--fs-xs);
+}
+#outbox .outr .btn {
+  flex: none;
+  padding: 3px 8px;
+  font-size: var(--fs-xs);
+}
+.outgo {
+  font-variant-numeric: tabular-nums;
+}
+#outbox .outerr {
+  margin: 4px 8px 0;
+  color: var(--needs);
+  font-size: var(--fs-xs);
+}
+
+/* the sentence, its blanks in the run of its words */
+.alsent {
+  flex: 1 1 100%;
+  margin: 0;
+  font-size: var(--fs-md);
+  line-height: 2;
+}
+.alsent .ssel {
+  display: inline-block;
+  margin: 0 2px;
+}
+.alsent select {
+  max-width: 100%;
+  padding: 2px 8px;
+  border: 0;
+  border-radius: var(--r-2);
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+  color: var(--accent);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.alsent select:hover {
+  background: color-mix(in srgb, var(--accent) 20%, transparent);
+}
+.aloffer {
+  flex: 1 1 auto;
+  color: var(--muted);
+  font-size: var(--fs-sm);
+}

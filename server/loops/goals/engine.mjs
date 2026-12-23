@@ -13,6 +13,7 @@ import { mkdirSync } from 'node:fs';
 import { saveState, sessions, titles } from '../../state.mjs';
 import { alertLoop, everyLoop, holdOf, newRunId, sayLoops } from '../engine.mjs';
 import { nextDue, whenWords } from '../model.mjs';
+import { alwaysFor, intoOutbox, noteYes } from '../outbox.mjs';
 import { addRun, allRuns, forgetLoop, markOf, patchRun, runsOf, saveStore, store } from '../store.mjs';
 import { chase } from './chase.mjs';
 import { deskAlert, deskFix, deskReview } from './desk.mjs';
@@ -44,7 +45,7 @@ const ENDED_MS = 3 * 86_400_000; // a loop that ended by itself stays this long
  * @property {(loop: Loop, goal: Goal, item: Item, said: Answer) => Promise<void>} answer
  */
 /** @typedef {{ choice: string, words: string, points: { id: string, text?: string, drop?: boolean }[],
- *    body: string | null, event?: string | null }} Answer */
+ *    body: string | null, event?: string | null, alone?: boolean }} Answer */
 
 /** A loop's kind. Asked each time, never kept at load: the kinds and this module know each other.
  *  @returns {Kind & { again?: (item: any) => string }} */
@@ -293,7 +294,7 @@ async function landRound(loopId, itemId, run, ended) {
 
   working.delete(itemId); // only now: while its answer is taken, the clock would find it next in line and begin it again
   patchRun(run, { landed: item.state });
-  if (item.state === 'ask') alertAsk(loop, goal, item);
+  if (item.state === 'ask' && !intoOutbox(loop, item)) alertAsk(loop, goal, item);
   saveStore();
   sayLoops();
   goalTick(loop);
@@ -353,9 +354,9 @@ export function adoptRounds() {
 // ---- your word --------------------------------------------------------------------------------------------------------
 
 /** One notification for a loop that begins to ask; more questions of it meanwhile are the same row. */
-function alertAsk(loop, goal, item) {
+export function alertAsk(loop, goal, item) {
   if (loop.desk) return alertLoop(deskAlert(loop, item)); // each one you pressed for
-  if (goal.items.some(other => other !== item && other.state === 'ask')) return;
+  if (goal.items.some(other => other !== item && other.state === 'ask' && !other.out)) return;
 
   alertLoop({
     kind: 'loop',
@@ -375,9 +376,9 @@ export const stillAsks = evt => !!evt.item && itemOf(evt.loop, evt.item)?.state 
 
 /**
  * Your answer to an item's question, or a word of yours to it: carried out at once — what is posted, sent or pushed is
- * done when this resolves — or the next round's beginning.
+ * done when this resolves — or the next round's beginning. `alone`: the outbox's, whose time came.
  */
-export async function answerItem(loop, item, body) {
+export async function answerItem(loop, item, body, { alone = false } = {}) {
   const goal = goalOf(loop.id);
   const choice = String(body.choice || '');
   const words = oneLine(body.words).slice(0, 4000);
@@ -449,7 +450,12 @@ export async function answerItem(loop, item, body) {
       );
     }
 
+    if (!alone) {
+      noteYes(item, { choice, points, body: typeof body.body === 'string' ? body.body : null, event: body.event });
+    }
+
     await kindOf(loop).answer(loop, goal, item, {
+      alone,
       choice,
       words,
       points,
@@ -501,8 +507,10 @@ export function goalSaid(loop) {
     say: loop.say || goalSentence(loop, when),
     means: goalSentence(loop, when),
     facts: goalFacts(loop, loop.when.cron ? when : ''),
-    items: goal.items.map(({ data, saw, next, news, run, ...item }) => ({
+    items: goal.items.map(({ data, saw, next, news, run, out, ...item }) => ({
       ...item,
+      ...(out && item.state === 'ask' && { state: 'out', goes: new Date(out.goes).toISOString() }),
+      ...(item.state === 'ask' && !out && { always: alwaysFor(item) }),
       at: item.at,
       running: working.has(item.id),
       line: item.state === 'work' && !working.has(item.id), // next in line

@@ -176,7 +176,7 @@
   grid-column: 1 / -1;
   min-width: 0;
 }
-#sessions.finding #lpasks {
+#sessions.finding #calls {
   display: none;
 }
 .fhost.inlist {
@@ -240,7 +240,7 @@
 #saidl {
   display: none;
 }
-#sessions.said > :is(#slist, #tline, .tl-glass, .sedge, #lpasks) {
+#sessions.said > :is(#slist, #tline, .tl-glass, .sedge, #calls) {
   display: none;
 }
 #sessions.said > #saidl {

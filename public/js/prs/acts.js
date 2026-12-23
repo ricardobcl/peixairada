@@ -191,6 +191,32 @@ const PP_ACTS = {
   post: ppPost,
   push: ppPush,
 
+  always(row) {
+    const { claude } = ppLook(row.url);
+
+    alwaysOpen(claude.item, claude.always);
+    ppDraw();
+    /** @type {HTMLElement} */ (document.querySelector('#ppfoot select'))?.focus();
+  },
+
+  alwaysno() {
+    alwaysOpen('', null);
+    ppDraw();
+  },
+
+  async alwaysyes(row) {
+    const { claude } = ppLook(row.url);
+
+    try {
+      await alwaysGive();
+    } catch (error) {
+      pp.wrong.set(row.url, error.message);
+      return ppDraw();
+    }
+
+    return claude.kind === 'fix' ? ppPush(row) : ppPost(row);
+  },
+
   async rerun(row) {
     if (await ppAct(row, 'rerun')) ppDid(row, 'The failed checks are running again. It comes back if they fail.');
   },
@@ -323,9 +349,11 @@ $('#prs').addEventListener('click', event => {
     return ppDraw();
   }
 
+  const goes = /** @type {HTMLButtonElement} */ (by('out-act'));
   const press = /** @type {HTMLButtonElement} */ (by('pp'));
   const row = ppOpened();
 
+  if (goes) return void outAct(goes.dataset.id, goes.dataset.outAct, goes);
   if (press && row) return void PP_ACTS[press.dataset.pp]?.(row, press.dataset.arg);
   const pick = target.closest('.pprow');
 

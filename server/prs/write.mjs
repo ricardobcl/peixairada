@@ -1,10 +1,11 @@
-// What the PRs place does on GitHub (2026-12-22), each on a press of yours and never otherwise: approve, answer a comment,
-// run failed checks again, merge, post Claude's review, push its fix. The rules are the same for all of them:
+// What the PRs place does on GitHub (2026-12-22), each on a press of yours: approve, answer a comment, run failed checks
+// again, merge, post Claude's review, push its fix. Three of them — an approval, Claude's review, its fix — also go on a
+// standing yes of yours, out of the outbox (loops/outbox.mjs). The rules are the same for all of them:
 //   · GitHub is asked first, and a PR that moved since it was drawn is refused (`moved`, by whom): what you read is gone.
 //   · One at a time for a PR, once a press. What GitHub says no to is said in its own words.
 //   · A merge goes only where GitHub itself would let anyone's go: a rule of the repo is never passed by an admin's right,
 //     which its API would do without a word. A branch kept for signed commits is not merged into from here at all.
-// Nothing here runs on a clock, and no loop calls it: a round that would reach the board is refused (lib/loopgate/).
+// A merge is only ever pressed. No loop's round calls this: a round that would reach the board is refused (lib/loopgate/).
 import { answerItem } from '../loops/goals/engine.mjs';
 import { patchItem } from '../loops/goals/items.mjs';
 import { unsigned } from '../loops/goals/review.mjs';
@@ -153,8 +154,9 @@ export const merge = (url, head, method) =>
     return { base: pr.baseRefName };
   });
 
-/** Claude's review posted as you left it: `points` what you dropped or reworded, `event` your verdict. */
-export const postClaude = (url, { head, event, points, body }) =>
+/** Claude's review posted as you left it: `points` what you dropped or reworded, `event` your verdict. `alone`: out of
+ *  the outbox, as Claude wrote it. */
+export const postClaude = (url, { head, event, points, body }, alone = false) =>
   once(url, async () => {
     const [loop, item] = claudeWaits(url);
 
@@ -172,12 +174,12 @@ export const postClaude = (url, { head, event, points, body }) =>
       });
     }
 
-    await answerItem(loop, item, { choice: 'post', event, points, body });
+    await answerItem(loop, item, { choice: 'post', event, points, body }, { alone });
     return {};
   });
 
 /** Claude's fix pushed, then its answers sent; one that did not go stays, with the rest, to be sent again. */
-export const pushClaude = (url, { head, answers }) =>
+export const pushClaude = (url, { head, answers }, alone = false) =>
   once(url, async () => {
     const [loop, item] = claudeWaits(url);
     const { kind } = item.ask;
@@ -190,7 +192,7 @@ export const pushClaude = (url, { head, answers }) =>
       .filter(one => !said.get(one.id)?.drop)
       .map(one => ({ ...one, text: textOf(said.get(one.id)?.text ?? one.text) }));
 
-    if (kind === 'push') await answerItem(loop, item, { choice: 'push' });
+    if (kind === 'push') await answerItem(loop, item, { choice: 'push' }, { alone });
     let sent = 0;
 
     try {

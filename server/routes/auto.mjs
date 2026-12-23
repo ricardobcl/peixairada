@@ -1,10 +1,73 @@
-// Routes: what the board does by itself (2026-12-23) — each habit's switch and words, the setup's `auto`.
-import { cleanAuto } from '../auto.mjs';
+// Routes: what the board does by itself (2026-12-23) — each habit's switch and words, the setup's `auto`; your standing
+// yeses, and the outbox they send by.
+import { alwaysOf, cleanAuto, cleanRule } from '../auto.mjs';
 import { json, jsonBody, NEXT } from '../http.mjs';
+import { boardLoops } from '../loops/engine.mjs';
+import { backAll, newRule, sendNow, stopOut } from '../loops/outbox.mjs';
+import { forgetLoop } from '../loops/store.mjs';
 import { boardConfig, setup } from '../setup.mjs';
-import { saveSetup } from './loops.mjs';
+import { saveLoops, saveSetup } from './loops.mjs';
+
+const keepAlways = always => saveSetup({ auto: { ...setup.auto, always } });
+const said = error => String(error.message).trim().split('\n')[0].slice(0, 400);
+
+/** Your standing yeses: one given, one taken back. */
+async function alwaysRoute(req, res, id) {
+  if (req.method === 'POST' && !id) {
+    const { rule, error } = cleanRule(await jsonBody(req));
+
+    if (error) return json(res, 400, { error });
+    const others = alwaysOf(setup).filter(had => had.what !== rule.what || had.where !== rule.where);
+    const made = newRule(rule);
+    const failed = keepAlways([...others, made]);
+
+    return failed ? json(res, failed.code, { error: failed.error }) : json(res, 200, { rule: made });
+  }
+
+  if (req.method !== 'DELETE') return json(res, 405, { error: 'not this way' });
+  const left = alwaysOf(setup).filter(rule => rule.id !== id);
+
+  if (left.length === alwaysOf(setup).length) return json(res, 404, { error: 'no such yes' });
+  const failed = keepAlways(left);
+
+  if (failed) return json(res, failed.code, { error: failed.error });
+  backAll(id);
+  forgetLoop(id);
+  return json(res, 200, { ok: true });
+}
+
+/** A thing in the outbox: sent now, or stopped, and its kind asks again. */
+async function outboxRoute(req, res, id, act) {
+  if (req.method !== 'POST') return json(res, 405, { error: 'not this way' });
+
+  try {
+    if (act === 'send') await sendNow(id);
+    else {
+      const { always, loop } = stopOut(id);
+
+      const failed = always
+        ? keepAlways(always)
+        : saveLoops(boardLoops().map(one => (one.id === loop.id ? loop : one)));
+
+      if (failed) return json(res, failed.code, { error: failed.error });
+    }
+
+    return json(res, 200, { ok: true });
+  } catch (error) {
+    return json(res, 409, { error: said(error) });
+  }
+}
 
 export async function autoRoutes(req, res, url, path) {
+  let match;
+
+  if (path === '/api/always') return alwaysRoute(req, res, '');
+  if ((match = path.match(/^\/api\/always\/([\w-]+)$/))) return alwaysRoute(req, res, match[1]);
+
+  if ((match = path.match(/^\/api\/outbox\/([a-z0-9]+)\/(send|stop)$/))) {
+    return outboxRoute(req, res, match[1], match[2]);
+  }
+
   if (path !== '/api/auto') return NEXT;
   if (req.method !== 'PUT') return json(res, 405, { error: 'not this way' });
   const { auto, error } = cleanAuto(await jsonBody(req), true);
@@ -12,7 +75,10 @@ export async function autoRoutes(req, res, url, path) {
   if (error) return json(res, 400, { error });
   const kept = { ...setup.auto };
 
-  for (const [name, value] of Object.entries(auto)) kept[name] = { ...kept[name], ...value };
+  for (const [name, value] of Object.entries(auto)) {
+    kept[name] = Array.isArray(value) ? value : { ...kept[name], ...value };
+  }
+
   const failed = saveSetup({ auto: kept });
 
   return failed ? json(res, failed.code, { error: failed.error }) : json(res, 200, { auto: boardConfig().auto });

@@ -20,6 +20,7 @@ import { FIX_SCHEMA, mine, treeDiff, treeOf } from './mine.mjs';
 import { prItem, prNow } from './prs.mjs';
 import { newsTell, postReview, reviewAsk, roundNote, unsigned } from './review.mjs';
 import { postedTell, rounds, sinceTell } from './reviews.mjs';
+import { alwaysFor } from '../outbox.mjs';
 
 const NAME = 'The PRs place';
 
@@ -63,15 +64,16 @@ export const deskHas = url => {
 // ---- what Claude has on a PR -------------------------------------------------------------------------------------------------
 
 /** Where a thing a loop works on stands, for its PR: `work` · `line` (next in line) · `ready` (written, yours to send)
- *  · `ask` · `failed`, or null when nothing of it is yours to do. */
+ *  · `out` (in the outbox: it goes without you) · `ask` · `failed`, or null when nothing of it is yours to do. */
 function stateOf(item) {
   if (item.state === 'work') return item.run ? 'work' : 'line';
   if (item.state !== 'ask' || !item.ask) return null;
   if (item.ask.kind === 'failed') return 'failed';
+  if (item.out) return 'out';
   return item.ask.kind === 'plain' ? 'ask' : 'ready';
 }
 
-const RANK = { ready: 0, ask: 1, failed: 2, work: 3, line: 4 };
+const RANK = { ready: 0, ask: 1, failed: 2, out: 3, work: 4, line: 5 };
 
 /** Every loop's thing on a PR that is at work or waits on you, the nearest to done first: `[loop, item]`. */
 function worksOn(url) {
@@ -104,6 +106,7 @@ export function claudeOn(url) {
     loop: loop.id,
     item: item.id,
     n: `${item.round}${item.at}`,
+    ...(item.out && { goes: new Date(item.out.goes).toISOString() }),
     since: item.at,
   };
 }
@@ -122,6 +125,7 @@ export function claudeOf(url) {
     ...claudeOn(url),
     said: item.said,
     ask: item.ask || null,
+    always: alwaysFor(item),
     head: item.saw?.head || null, // the commit it read
     first: !item.data?.since && item.round < 2,
     hold: item.hold || null,
@@ -142,10 +146,10 @@ export const deskReview = {
 
   round: rounds.round,
 
-  async land(loop, goal, item, answer) {
+  async land(loop, goal, item, answer, run) {
     item.data = { ...item.data, since: '' };
 
-    if (answer.state === 'ask' && answer.question) return rounds.land(loop, goal, item, answer, null);
+    if (answer.state === 'ask' && answer.question) return rounds.land(loop, goal, item, answer, run);
     const { ask, error } = (answer.state === 'post' && reviewAsk(item, answer)) || {};
 
     if (error) throw new Error(error);
@@ -167,10 +171,10 @@ export const deskReview = {
     });
   },
 
-  async answer(loop, goal, item, { points, body, event }) {
+  async answer(loop, goal, item, { points, body, event, alone }) {
     const posted = await postReview(item, { points, body, event, plain: !loop.skill });
 
-    item.data = { ...item.data, since: postedTell(posted) };
+    item.data = { ...item.data, since: postedTell(posted, alone) };
     patchItem(loop.id, item, { state: 'wait', said: posted.event ? 'Posted.' : 'Nothing posted.' });
   },
 };
@@ -346,7 +350,7 @@ export function askFix(url, { why, talks, checks }) {
 // ---- your word on it -------------------------------------------------------------------------------------------------------------
 
 /** What waits on you of Claude's on a PR, or a throw: `[loop, item]`. */
-export function claudeWaits(url, states = ['ready']) {
+export function claudeWaits(url, states = ['ready', 'out']) {
   const found = worksOn(url).find(([, item]) => states.includes(stateOf(item)));
 
   if (!found) throw new Error('Claude has nothing waiting on this PR');
@@ -358,7 +362,7 @@ export const fixDiff = url => treeDiff(claudeWaits(url)[1]);
 
 /** Your answer to a question of its, words of yours, or a failed round tried again. */
 export function sayToClaude(url, body) {
-  const [loop, item] = claudeWaits(url, ['ready', 'ask', 'failed']);
+  const [loop, item] = claudeWaits(url, ['ready', 'out', 'ask', 'failed']);
 
   return answerItem(loop, item, body);
 }
