@@ -21,6 +21,7 @@ import { applyLiveness, loadRegistry } from '../registry.mjs';
 import { repoUrls } from '../repos.mjs';
 import { projectList, sortedSummaries, summary } from '../sessions.mjs';
 import { armSnoozes, snoozeOf } from '../snooze.mjs';
+import { setWait } from '../waits.mjs';
 import { broadcast, schedulePush } from '../sse.mjs';
 import {
   autoIcons,
@@ -669,6 +670,14 @@ export async function chatActionRoutes(req, res, url, path) {
 
   // Snoozed (2026-11-24, round XXX): {until} a time (ISO or epoch ms), {on} an event of its own — `pr` with {pr}: that PR
   // come round to you, `ci` with {pr}: its checks done, `reply`, `mon` —, or both, whichever first; {undo} wakes it, no mark.
+  if (req.method === 'POST' && (match = path.match(/^\/api\/sessions\/([\w-]+)\/wait$/))) {
+    // whether it looks again by itself, and in which words (2026-12-23, waits.mjs)
+    const session = sessions.get(match[1]);
+
+    if (!session) return json(res, 404, { error: 'unknown session' });
+    return json(res, 200, { ok: true, wait: setWait(session, await jsonBody(req)) });
+  }
+
   if (req.method === 'POST' && (match = path.match(/^\/api\/sessions\/([\w-]+)\/snooze$/))) {
     const session = sessions.get(match[1]);
 

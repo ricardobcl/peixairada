@@ -1,0 +1,81 @@
+/* ---- a chat that waits on somebody (2026-12-23): the line at its foot ---- */
+#waitline {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  padding: 6px 12px;
+  border-top: 1px solid var(--line);
+  background: var(--bg);
+  font-size: var(--fs-sm);
+  line-height: 1.4;
+}
+#waitline[hidden] {
+  display: none;
+}
+#waitline .t {
+  flex: 1 1 0;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--muted);
+}
+#waitline .t b {
+  margin-right: 8px;
+  color: var(--ink);
+  font-weight: 600;
+}
+/* your words, read as words till you press them */
+#waitline .wsay {
+  flex: 0 1 auto;
+  display: flex;
+  align-items: baseline;
+  min-width: 0;
+  color: var(--muted);
+}
+#waitline .wsay::before {
+  content: '“';
+}
+#waitline .wsay::after {
+  content: '”';
+}
+#waitline .wv {
+  display: inline-grid;
+  min-width: 0;
+}
+#waitline .wv::after {
+  content: attr(data-v) ' ';
+  grid-area: 1 / 1;
+  min-width: 4ch;
+  padding: 0 3px;
+  overflow: hidden;
+  white-space: pre;
+  visibility: hidden;
+}
+#waitline .wsay input {
+  grid-area: 1 / 1;
+  width: 100%;
+  min-width: 0;
+  padding: 1px 3px;
+  border: 0;
+  border-radius: var(--r-2);
+  background: none;
+  color: var(--muted);
+  font: inherit;
+}
+#waitline .wsay input:hover {
+  background: var(--ctl);
+}
+#waitline .wsay input:focus {
+  background: var(--ctl);
+  color: var(--ink);
+}
+/* what the board typed, and why, in the transcript */
+.msg.looks .lookwhy {
+  margin: 3px 0 0;
+  color: var(--muted);
+  font-size: var(--fs-xs);
+  overflow-wrap: anywhere;
+}

@@ -347,6 +347,23 @@ Claude's loops hold in the quiet hours and once the week's plan is mostly used (
 inside the quiet hours still runs. Each loop also runs at most so many times a day — Settings' number, or its own in
 its **Edit** — and the next waits for tomorrow; what you answer still goes. Loops live in the setup file (`loops`); what they did, in the board's state folder.
 
+### A chat that waits looks again by itself
+
+When a turn ends and what is left is somebody else's — a review, a push, CI —, the chat's foot says on whom it waits.
+Once the PR moves, the board types *check again* into the chat, as you would, and says under it what moved. A chat that
+holds several PRs is one wait: one look, told which moved.
+
+- **Nothing new stays quiet.** The card keeps its place and says *looked 14:10, nothing new*: no alert, no bold title,
+  a tick stands. Anything to decide is a reply like any other.
+- **Its switch and its words are at the foot.** Press the words to change them for that chat (*check again, and rebase
+  if it needs it*); **Settings › Loops** has both for every chat.
+- **When it looks**: two minutes after the last push or comment, once the checks of a new push are done, so several
+  pushes make one look. Each is a turn of Claude's: they hold in the quiet hours and when the week's plan runs low, as
+  loops do, 8 a day at most for one chat and 40 over all.
+- **When it cannot**, the foot says why and the PR calls you as before: the chat runs in VS Code or another terminal, a
+  draft of yours is in its prompt, its folder is gone.
+- A turn that ended before this version, or over two weeks ago, looks at nothing until you switch it on there.
+
 ## The rail, the list's bar and the properties
 
 - 🧭 **The rail** — a slim column at the window's left: the fish on top is Home (⌥⌘0; amber and

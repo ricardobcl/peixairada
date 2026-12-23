@@ -488,7 +488,7 @@
 #sessions[data-even] .card .trow {
   height: 18px;
 }
-#sessions[data-even] .card .state:is(.prmove, .prans, .moveslot) {
+#sessions[data-even] .card .state:is(.prmove, .prans, .prlook, .moveslot) {
   height: 16px;
 }
 /* One line (2026-11-03, round XXII's S1; prefs.cards 'line' → data-line, beside data-even and compact's rules): same height's third

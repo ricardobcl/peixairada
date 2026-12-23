@@ -190,7 +190,7 @@ main.loops > #lpcol {
 }
 
 /* its switch, as the settings' */
-#loops input.sw {
+:is(#loops, #waitline) input.sw {
   flex: none;
   appearance: none;
   -webkit-appearance: none;
@@ -203,7 +203,7 @@ main.loops > #lpcol {
   cursor: pointer;
   transition: background 0.15s;
 }
-#loops input.sw::after {
+:is(#loops, #waitline) input.sw::after {
   content: '';
   position: absolute;
   top: 2px;
@@ -215,13 +215,13 @@ main.loops > #lpcol {
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
   transition: transform 0.15s;
 }
-#loops input.sw:checked {
+:is(#loops, #waitline) input.sw:checked {
   background: var(--accent);
 }
-#loops input.sw:checked::after {
+:is(#loops, #waitline) input.sw:checked::after {
   transform: translateX(11px);
 }
-#loops input.sw:focus-visible {
+:is(#loops, #waitline) input.sw:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
 }

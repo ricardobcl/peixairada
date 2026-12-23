@@ -24,6 +24,7 @@ import { lookPlugins } from './plugin-auto.mjs';
 import { pollRepos, REPOS_POLL_MS } from './repos.mjs';
 import { CONFIG_POLL_MS, loadConfig, reloadConfig } from './setup.mjs';
 import { armSnoozes, wakeAll } from './snooze.mjs';
+import { WAITS_TICK_MS, waitsTick } from './waits.mjs';
 import { schedulePush } from './sse.mjs';
 import {
   awakeOn,
@@ -205,6 +206,7 @@ export async function main() {
   setInterval(reloadConfig, CONFIG_POLL_MS);
   setInterval(lunchTick, LUNCH_TICK_MS);
   setInterval(loopsTick, LOOPS_TICK_MS);
+  setInterval(waitsTick, WAITS_TICK_MS); // the chats that wait on somebody: one whose PR moved looks again (2026-12-23)
   setInterval(deskTick, DESK_TICK_MS); // the PRs place's reader: GitHub asked only as its own clock says, while a page is there
   setTimeout(loopsTick, Math.min(5000, LOOPS_TICK_MS)); // the loops' clock (2026-12-14): a run due, and one the Mac slept through
   setTimeout(lunchTick, Math.min(5000, LUNCH_TICK_MS)); // lunch's clock (2026-10-18): the morning's looks, the reminder   // a stat against the board's own record of it: a save-by-rename, a file not there yet, one made and gone between two looks

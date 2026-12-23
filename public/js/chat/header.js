@@ -3,7 +3,7 @@
 // fills its chip, on the card and in the header, and its row says why; `them` only says so in the tooltip.
 // Only on its home (2026-12-14): each PR lives on one chat — the one that opened it, works on it, or said it last (the
 // server's ties, `pr.home`) —, and a chat that names it in passing wears a hollow square and no move (`farPr`).
-const callsYou = pr => !!pr.turn?.you && pr.home !== false;
+const callsYou = pr => !!pr.turn?.you && pr.home !== false && !pr.held; // held: the board looks at it first (2026-12-23)
 const farPr = pr => pr.home === false && (pr.tie === 'named' || pr.tie === 'mentioned');
 const turnOf = pr => (pr.turn ? (callsYou(pr) ? 'you' : 'them') : '');
 
@@ -460,6 +460,7 @@ function renderHead(session) {
   } // the menu's state is not the markup's: opening it redrew the whole header
 
   renderResume(session);
+  renderWait(session);
   renderRival(session);
   renderKeep(session);
   tvSoon();

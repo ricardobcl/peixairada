@@ -615,6 +615,7 @@ function lrDraw() {
   $('#lrTo').value = rules.quiet?.to || '08:00';
   $('#lrFrom').disabled = $('#lrTo').disabled = !rules.quiet;
   $('#lrCap').value = rules.perDay == null ? '' : String(rules.perDay);
+  lkDraw();
 }
 
 async function lrSave(event) {
@@ -636,6 +637,46 @@ async function lrSave(event) {
 
 for (const id of ['lrPause', 'lrLine', 'lrQuiet', 'lrFrom', 'lrTo', 'lrCap']) {
   $(`#${id}`).addEventListener('change', lrSave);
+}
+
+// …and the chats that wait (2026-12-23): the setup's `auto.looks`
+function lkDraw() {
+  const { looks } = state.config.auto;
+
+  $('#lkOn').checked = looks.on;
+  $('#lkWords').value = looks.words;
+
+  if (![...$('#lkCap').options].some(option => option.value === String(looks.perDay))) {
+    $('#lkCap').add(new Option(String(looks.perDay)));
+  }
+
+  $('#lkCap').value = String(looks.perDay);
+}
+
+/** One of the board's habits changed (`auto`): kept in the setup, and drawn as it stands. */
+async function autoSet(patch, el) {
+  try {
+    state.config.auto = (await api('PUT', '/api/auto', patch)).auto;
+    return true;
+  } catch (error) {
+    note(el, `Not saved: ${error.message}`, true);
+    return false;
+  }
+}
+
+/** @type {Record<string, (el: any) => object>} */
+const WAIT_SETS = {
+  lkOn: el => ({ on: el.checked }),
+  lkWords: el => ({ words: el.value }),
+  lkCap: el => ({ perDay: Number(el.value) }),
+};
+
+for (const [id, patch] of Object.entries(WAIT_SETS)) {
+  $(`#${id}`).addEventListener('change', async event => {
+    await autoSet({ looks: patch(event.target) }, event.target);
+    lkDraw();
+    renderWait(state.sessions.get(state.current));
+  });
 }
 
 // ---- the status bar's chip (2026-12-14): while loops hold — paused, the quiet hours, the day's cap, the usage line ----

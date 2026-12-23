@@ -57,6 +57,7 @@ export { dropTies, settleTie, settleTies } from './server/prs/ties.mjs';
 export { moveTurn, prChecks, prPeople, prRefs, prTurn, pruneLogs, waiveTurn } from './server/prs/turn.mjs';
 export { ghRepoOf } from './server/repos.mjs';
 export { newSession, projectDir, projectInput, summary } from './server/sessions.mjs';
+export { autoOf, cleanAuto } from './server/auto.mjs';
 export { cleanSetup, setSetup } from './server/setup.mjs';
 export { agentUsage, scanSkills } from './server/skills-usage.mjs';
 export { wakeWhy } from './server/snooze.mjs';
@@ -78,6 +79,7 @@ export {
   worktreesMade,
 } from './server/state.mjs';
 export { findTasks, pruneTasks, sweepTasks } from './server/tasks.mjs';
+export { noteKeys, promptOn } from './server/terminals/draft.mjs';
 export { AGENT_NAME, agentFront, agentLibrary, agentsFor } from './server/agents/library.mjs';
 export { TASK_NAME } from './server/terminals/launchers.mjs';
 export { steadyClaude } from './server/terminals/spawn.mjs';
@@ -87,6 +89,10 @@ export { doingOf, fold, noticeReset, todoOf } from './server/transcript/fold.mjs
 export { indexFile } from './server/transcript/read.mjs';
 export {
   cleanPrompt,
+  closingAsk,
+  lookIn,
+  lookText,
+  nothingNew,
   plain,
   snippet,
   summarizeToolInput,
@@ -117,6 +123,7 @@ export {
   usageWindows,
   windowResetting,
 } from './server/usage.mjs';
+export { movedSaid } from './server/waits.mjs';
 export { cronNext, keepDraft, pruneWakes } from './server/wakes.mjs';
 export { ensureWorktree, linkModules, sweepWorktrees, switchGuard } from './server/worktrees.mjs';
 

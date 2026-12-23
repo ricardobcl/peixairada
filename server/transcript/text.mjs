@@ -15,6 +15,26 @@ export function textOf(content) {
     .join('\n');
 }
 
+// What the board types into a chat that waits (2026-12-23, server/waits.mjs): your words, and under them who typed it,
+// what moved, and how to answer when it comes to nothing. The transcript keeps it, so a restart reads the same.
+const LOOK_RE =
+  /^([\s\S]*?)\n+\[peixAIrada typed this: ([\s\S]*?)\. (?:Say only what changed\. )?If nothing here needs me, begin your answer with “Nothing new”\.\]$/;
+
+const NOTHING_RE = /^[\s*_#>“"']*nothing new\b/i;
+
+export const lookText = (words, why, still = 0) =>
+  `${words}\n\n[peixAIrada typed this: ${why}. ${still ? 'Say only what changed. ' : ''}If nothing here needs me, begin your answer with “Nothing new”.]`;
+
+/** A prompt the board typed: `{ words, why }`, or null for one of yours. */
+export function lookIn(text) {
+  const match = LOOK_RE.exec(text);
+
+  return match && { words: match[1].trim(), why: match[2] };
+}
+
+/** A look's answer that found nothing for you. */
+export const nothingNew = text => NOTHING_RE.test(text);
+
 export function cleanPrompt(text) {
   return text.replace(STRIP_RE, '').trim();
 }
@@ -140,4 +160,19 @@ export function resultText(block) {
 
 export function toolResultSnippet(block) {
   return snippet(resultText(block), 200);
+}
+
+/** The question a reply ends on, as a sentence or its whole last paragraph when that is short, or '' for none: what a
+ *  chat waits on you for with no dialog up. A line of code, a heading and a list's item are none. */
+export function closingAsk(text) {
+  const paragraphs = String(text || '')
+    .replace(/^\s*(```|~~~)[\s\S]*?^\s*\1.*$/gm, '')
+    .trim()
+    .split(/\n\s*\n/);
+
+  const last = plain(paragraphs.at(-1) || '').trim();
+
+  if (!/\?["”'’)*_\s]*$/.test(last)) return '';
+  if (last.length <= 400) return last;
+  return (/(?:^|[.!?:]\s+)([^.!?]*\?["”'’)*_\s]*)$/.exec(last)?.[1] || last.slice(-400)).trim();
 }

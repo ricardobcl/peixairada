@@ -1,0 +1,359 @@
+// A chat that waits on somebody looks again by itself (2026-12-23, server/waits.mjs): the words the board types and how
+// the transcript reads them back, the question a reply ends on, a prompt with a draft of yours in it, the setup's
+// `auto`. Then a server with the fake claude and the fake GitHub: a PR reviewed, its chat waiting on the author; the
+// author pushes, the board types your words into the chat it resumes; nothing new leaves the tick, the list's order and
+// your ears alone; something new is a reply like any other. Its switch, its own words, a set of PRs as one, a draft.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { appendFileSync, readFileSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import './env.mjs';
+import { sleep, startTestServer, tmpDir, waitFor } from '../lib/testserver.mjs';
+import { makeFixture, replyLines } from '../scripts/fixture.mjs';
+
+const { autoOf, cleanAuto, closingAsk, fold, lookIn, lookText, movedSaid, newSession, noteKeys, nothingNew, promptOn } =
+  await import('../server.mjs');
+
+test('the words the board types, read back from the transcript', () => {
+  const text = lookText('check again, and rebase if it needs it', 'widgets#12: ana pushed');
+
+  assert.deepEqual(lookIn(text), { words: 'check again, and rebase if it needs it', why: 'widgets#12: ana pushed' });
+
+  assert.equal(
+    lookIn(lookText('check again', '2 of 3 PRs moved. a#1: ana pushed', 1)).why,
+    '2 of 3 PRs moved. a#1: ana pushed',
+  );
+
+  assert.equal(lookIn('check again'), null, 'your own word is yours');
+  assert.ok(nothingNew('**Nothing new.** Only a rebase.'));
+  assert.ok(!nothingNew('There is nothing new to say, but approve it?'));
+
+  assert.equal(
+    movedSaid([{ label: 'a#1', news: ['ana pushed', 'CI went red'] }], 1),
+    'a#1: ana pushed, CI went red',
+    'one PR: what happened to it',
+  );
+
+  assert.equal(
+    movedSaid(
+      [
+        { label: 'a#1', news: ['ana pushed'] },
+        { label: 'b#2', news: ['bo approved it'] },
+      ],
+      12,
+    ),
+    '2 of 12 PRs moved. a#1: ana pushed; b#2: bo approved it',
+  );
+});
+
+test('a look in the fold: no word of yours, and quiet when nothing is new', () => {
+  const session = newSession('w1', '/x/w1.jsonl');
+  const user = (text, at) => ({ type: 'user', timestamp: at, message: { content: text }, uuid: at });
+
+  const claude = (text, at) => ({
+    type: 'assistant',
+    timestamp: at,
+    message: { content: [{ type: 'text', text }], stop_reason: 'end_turn' },
+  });
+
+  fold(session, user('review it', '2026-12-23T10:00:00.000Z'));
+  fold(session, claude('Posted two points.', '2026-12-23T10:05:00.000Z'));
+  fold(session, user(lookText('check again', 'widgets#12: ana pushed'), '2026-12-23T14:10:00.000Z'));
+  assert.equal(session.status, 'working');
+  assert.equal(session.lastUserAt, '2026-12-23T10:00:00.000Z', 'your last word stands');
+  assert.equal(session.lastPrompt, 'review it');
+  fold(session, claude('Nothing new. Only a rebase.', '2026-12-23T14:12:00.000Z'));
+
+  assert.deepEqual(session.looked, { at: '2026-12-23T14:12:00.000Z', why: 'widgets#12: ana pushed', quiet: true });
+  assert.equal(session.lastReplyAt, '2026-12-23T10:05:00.000Z');
+  assert.equal(session.lastActivity, '2026-12-23T10:05:00.000Z', 'a tick given after the review still stands');
+  assert.equal(session.lastReply, 'Posted two points.');
+  assert.equal(session.status, 'idle');
+
+  fold(session, user(lookText('check again', 'widgets#12: ana pushed'), '2026-12-23T15:10:00.000Z'));
+  fold(session, claude('Both points are fixed. Approve it?', '2026-12-23T15:12:00.000Z'));
+  assert.equal(session.looked.quiet, false);
+  assert.equal(session.lastReplyAt, '2026-12-23T15:12:00.000Z', 'something to decide: a reply');
+  assert.equal(session.lastActivity, '2026-12-23T15:12:00.000Z');
+});
+
+test('the question a reply ends on', () => {
+  assert.equal(closingAsk('All green.\n\nWant me to post it?'), 'Want me to post it?');
+  assert.equal(closingAsk('**Post these 3 points?**'), 'Post these 3 points?');
+  assert.equal(closingAsk('Why did it fail? The token had expired.'), '');
+  assert.equal(closingAsk('Done.\n\n```sh\nls?\n```'), '');
+  assert.equal(closingAsk(null), '');
+  assert.equal(closingAsk(`${'It is long. '.repeat(50)}Shall I push it?`), 'Shall I push it?');
+});
+
+test('a draft of yours in a claude’s prompt', () => {
+  const term = {};
+
+  noteKeys(term, '\x1b[I');
+  noteKeys(term, '\x1b[<35;10;4M');
+  noteKeys(term, '\x1b[A');
+  assert.equal(term.draft, undefined, 'a focus report, the mouse and an arrow type nothing');
+  noteKeys(term, 'wait, ');
+  assert.equal(term.draft, true);
+  noteKeys(term, '\x1b\r');
+  assert.equal(term.draft, true, 'a new line in it sends nothing');
+  noteKeys(term, '\r');
+  assert.equal(term.draft, false);
+  noteKeys(term, '\x1b[200~two\rlines\x1b[201~');
+  assert.equal(term.draft, true, 'a paste waits for its ⏎');
+  noteKeys(term, '\x03');
+  assert.equal(term.draft, false);
+
+  assert.equal(promptOn('some text\n\x1b[1m❯\x1b[0m wait, what\n───\n status'), 'wait, what');
+  assert.equal(promptOn('some text\n❯ \n───\n status'), '');
+  assert.equal(promptOn('❯ \x1b[2mTry "fix the test"\x1b[0m\n───'), '', 'its own suggestion');
+  assert.equal(promptOn('❯ \x1b[0m\x1b[2mrun the tests\x1b[0m'), '', 'as a snapshot has it');
+  assert.equal(promptOn('\x1b[0m\x1b[38;2;168;168;168m❯ wait, what\x1b[0m'), 'wait, what', 'a colour is not dim');
+  assert.equal(promptOn('❯\x1b[1Cwait\x1b[1Cwhat'), 'wait what', 'a gap skipped');
+  assert.equal(promptOn('no prompt here'), null);
+});
+
+test('the setup’s auto', () => {
+  assert.deepEqual(autoOf({}).looks, { on: true, words: 'check again', perDay: 40 });
+
+  assert.deepEqual(cleanAuto({ looks: { on: false, words: ' check\nagain ' } }, true).auto, {
+    looks: { on: false, words: 'check again' },
+  });
+
+  assert.match(cleanAuto({ looks: { perDay: 0 } }, true).error, /perDay/);
+  assert.deepEqual(cleanAuto({ looks: 7 }).auto, {}, 'a file’s nonsense is the default');
+});
+
+// ---- a server --------------------------------------------------------------------------------------------------------
+
+const PR = 'https://github.com/acme/widgets/pull/12';
+const isoAgo = ms => new Date(Date.now() - ms).toISOString().replace(/\.\d{3}Z$/, 'Z');
+const HOUR = 3_600_000;
+
+/** Someone's PR you asked changes on an hour ago. */
+const reviewed = (more = {}) => ({
+  state: 'OPEN',
+  title: 'Retry declined refunds',
+  author: { login: 'ana', __typename: 'User' },
+  createdAt: isoAgo(5 * HOUR),
+  updatedAt: isoAgo(HOUR),
+  headRefOid: 'aaa1',
+  headRefName: 'retry',
+  viewerLatestReview: { submittedAt: isoAgo(HOUR), state: 'CHANGES_REQUESTED', commit: { oid: 'aaa1' } },
+  reviews: {
+    nodes: [
+      {
+        author: { login: 'me', __typename: 'User' },
+        state: 'CHANGES_REQUESTED',
+        submittedAt: isoAgo(HOUR),
+        url: `${PR}#r1`,
+      },
+    ],
+  },
+  ...more,
+});
+
+const pushed = (oid, at = isoAgo(0)) => ({
+  headRefOid: oid,
+  pushes: {
+    nodes: [
+      {
+        __typename: 'HeadRefForcePushedEvent',
+        createdAt: at,
+        actor: { login: 'ana', __typename: 'User' },
+      },
+    ],
+  },
+});
+
+async function board({ env = {}, prs = { 'acme/widgets#12': reviewed() }, prompt = `review ${PR}`, auto = null } = {}) {
+  const dir = tmpDir('peix-waits-');
+  const cwd = tmpDir('peix-waits-cwd-');
+  const files = { prs: join(dir, 'prs.json'), look: join(dir, 'look') };
+  const claudeDir = join(dir, 'claude');
+
+  const { chats } = makeFixture(claudeDir, [{ cwd, title: 'Review the refunds', prompt, reply: 'Reading it.' }]);
+  const gh = value => writeFileSync(files.prs, JSON.stringify(value));
+
+  gh(prs);
+
+  const srv = await startTestServer({
+    claudeDir,
+    fake: true,
+    env: {
+      FAKEGH_PRS: files.prs,
+      FAKE_LOOK: files.look,
+      PR_WATCH_MS: '300',
+      PR_TTL_MS: '1',
+      REGISTRY_POLL_MS: '300',
+      WAITS_TICK_MS: '100',
+      WAIT_SETTLE_MS: '300',
+      ...env,
+    },
+  });
+
+  const [chat] = chats;
+
+  const put = (path, body) =>
+    srv.api(path, { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
+
+  await put('api/loops/rules', { quiet: null, usageLine: null });
+  if (auto) await put('api/auto', auto);
+
+  const summary = async () => (await srv.api('api/sessions')).body.sessions.find(session => session.id === chat.id);
+  const until = (what, test) => waitFor(async () => (one => test(one) && one)(await summary()), { what });
+
+  const say = text =>
+    appendFileSync(
+      chat.file,
+      `${replyLines({ id: chat.id, cwd, text, at: new Date() })
+        .map(line => JSON.stringify(line))
+        .join('\n')}\n`,
+    );
+
+  const prompts = () =>
+    readFileSync(chat.file, 'utf8')
+      .split('\n')
+      .filter(line => line.includes('peixAIrada typed this'))
+      .map(line => JSON.parse(line).message.content[0].text);
+
+  return { srv, chat, gh, put, summary, until, say, prompts, look: text => writeFileSync(files.look, text) };
+}
+
+test('the author pushes: the board looks, says nothing of nothing new, and calls you for something', async () => {
+  const { srv, chat, gh, until, say, prompts, look } = await board();
+
+  try {
+    await until('GitHub said', session => session.prs[0]?.step);
+    say('Posted: 2 points, and I asked for changes.');
+    const waiting = await until('it waits', session => session.wait?.sw);
+
+    assert.deepEqual(
+      { on: waiting.wait.on, pr: waiting.wait.pr, of: waiting.wait.of, sw: waiting.wait.sw, hold: waiting.wait.hold },
+      { on: 'ana', pr: 'widgets#12', of: 1, sw: true, hold: null },
+    );
+
+    await srv.post(`api/sessions/${chat.id}/done`, {});
+    const ticked = await until('ticked', session => session.done);
+
+    await sleep(900); // the PR as it stood when the wait began is read
+
+    gh({ 'acme/widgets#12': reviewed(pushed('bbb2')) });
+    const quiet = await until('it looked', session => session.wait?.looked);
+
+    assert.equal(prompts().length, 1);
+    assert.deepEqual(lookIn(prompts()[0]), { words: 'check again', why: 'widgets#12: ana force-pushed' });
+    assert.equal(quiet.wait.looked.why, 'widgets#12: ana force-pushed');
+    assert.equal(quiet.done, true, 'the tick stands');
+    assert.equal(quiet.lastReplyAt, ticked.lastReplyAt, 'no new reply');
+    assert.equal(quiet.lastPrompt, ticked.lastPrompt);
+
+    const settled = await until('its round let go', session => session.prs[0].turn?.waived && !session.alive);
+
+    assert.ok(!settled.prs[0].held);
+    assert.equal(settled.done, true, 'nor does the PR bring it back');
+
+    const { body } = await srv.api('api/loops');
+
+    assert.equal(body.loops.length, 3, 'its looks are no loop of yours');
+
+    // …and again, this time with something to decide
+    look('Both points are fixed. Approve it?');
+    await sleep(900);
+    gh({ 'acme/widgets#12': reviewed(pushed('ccc3')) });
+    const called = await until('it calls you', session => session.lastReplyAt > quiet.lastReplyAt);
+
+    assert.equal(called.done, false, 'back on the board');
+    assert.match(called.lastReply, /Approve it\?/);
+    assert.equal((await until('its question stands', session => !session.wait?.looking)).wait?.due ?? false, false);
+  } finally {
+    await srv.stop();
+  }
+});
+
+test('its switch off: the PR calls you as ever; its own words; no backlog', async () => {
+  const { srv, chat, gh, summary, until, say, prompts } = await board();
+
+  try {
+    const old = await until('GitHub said', session => session.wait);
+
+    assert.equal(old.wait.sw, false, 'a turn that ended before the board kept this looks at nothing');
+    say('Posted: 2 points.');
+    await until('it waits', session => session.wait?.sw);
+
+    let { body } = await srv.post(`api/sessions/${chat.id}/wait`, { on: false });
+
+    assert.equal(body.wait.sw, false);
+    await srv.post(`api/sessions/${chat.id}/done`, {});
+    await sleep(600);
+    gh({ 'acme/widgets#12': reviewed(pushed('bbb2')) });
+    const back = await until('the PR brings it back', session => !session.done);
+
+    assert.equal(back.prs[0].turn.you, true);
+    await sleep(700);
+    assert.equal(prompts().length, 0);
+
+    ({ body } = await srv.post(`api/sessions/${chat.id}/wait`, { on: true, words: 'look, and rebase it' }));
+    say('Still with ana.');
+
+    gh({
+      'acme/widgets#12': reviewed({
+        viewerLatestReview: { submittedAt: isoAgo(0), state: 'CHANGES_REQUESTED', commit: { oid: 'bbb2' } },
+        headRefOid: 'bbb2',
+      }),
+    });
+
+    await until('it waits again', session => session.wait?.sw && !session.prs[0].turn?.you);
+    await sleep(900);
+    gh({ 'acme/widgets#12': reviewed(pushed('ccc3')) });
+    await until('it looked', session => session.wait?.looked);
+    assert.equal(lookIn(prompts()[0]).words, 'look, and rebase it');
+    assert.ok((await summary()).wait.words, 'kept as its own');
+  } finally {
+    await srv.stop();
+  }
+});
+
+test('many PRs are one wait; paused, it gives the move back to you', async () => {
+  const others = Object.fromEntries([13, 14].map(number => [`acme/widgets#${number}`, reviewed()]));
+  const all = { 'acme/widgets#12': reviewed(), ...others };
+
+  const { srv, chat, gh, put, until, say, prompts } = await board({
+    prs: all,
+    prompt: `review ${PR} and ${PR.replace('12', '13')} and ${PR.replace('12', '14')}`,
+  });
+
+  try {
+    await until('GitHub said', session => session.prs.length === 3 && session.prs.every(pr => pr.step));
+    say('All three reviewed.');
+    const waiting = await until('it waits', session => session.wait?.sw);
+
+    assert.equal(waiting.wait.of, 3);
+    await sleep(900);
+    gh({ ...all, 'acme/widgets#12': reviewed(pushed('b2')), 'acme/widgets#14': reviewed(pushed('b4')) });
+    await until('it looked', session => session.wait?.looked);
+    assert.equal(prompts().length, 1, 'one look for both');
+    assert.match(prompts()[0], /typed this: 2 of 3 PRs moved\. /);
+    assert.match(prompts()[0], /widgets#12: ana force-pushed/);
+    assert.ok(!prompts()[0].includes('widgets#13'), 'nothing of the one that did not');
+    assert.match(prompts()[0], /Say only what changed\./);
+
+    await put('api/loops/rules', { paused: true });
+    await until('its claude gone', session => !session.alive);
+    await sleep(900);
+    await srv.post(`api/sessions/${chat.id}/done`, {});
+    gh({ ...all, 'acme/widgets#12': reviewed(pushed('b2')), 'acme/widgets#13': reviewed(pushed('b3')) });
+    const held = await until('it says why not', session => session.wait?.hold);
+
+    assert.match(held.wait.hold, /paused/);
+
+    assert.equal(
+      (await until('and calls you', session => !session.done)).prs.some(pr => pr.held),
+      false,
+    );
+
+    assert.equal(prompts().length, 1);
+  } finally {
+    await srv.stop();
+  }
+});

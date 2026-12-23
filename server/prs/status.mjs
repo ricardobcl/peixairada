@@ -26,6 +26,7 @@ import {
 } from './turn.mjs';
 import { schedulePush } from '../sse.mjs';
 import { forgotten, isDone, prLogs, prTurns, saveState, sessions } from '../state.mjs';
+import { looksFirst } from '../waits.mjs';
 
 // ---- …and whether they are open, merged or closed --------------------------------------------
 // The transcript never says, so the colour comes from GitHub through `gh` — the user's own
@@ -314,7 +315,8 @@ export function setPrInfo(
 
   // Said once, as the ball comes back to you — or when a chat you had ticked comes back with it, or the next move after
   // a round let go; never on a chat done for good, and not at all when every chat that mentions it is.
-  if (moved && (from === 'them' || released || ticked.some(session => !isDone(session)))) {
+  // A chat that waits on it looks for itself first, and calls you only for what it finds (2026-12-23, waits.mjs).
+  if (moved && !looksFirst(url) && (from === 'them' || released || ticked.some(session => !isDone(session)))) {
     notifyPr(
       url,
       turn,

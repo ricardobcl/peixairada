@@ -24,6 +24,7 @@ const handing = session => !!lp.data?.handing?.includes(session.id);
 /** The PR an offer is of: the one its first words ask to have reviewed, unless you let the offer go. */
 function keepOffer(session) {
   if (!session.toReview || session.done || prefs.loopNo.includes(session.id) || !lp.data) return null;
+  if (session.wait?.sw) return null; // it looks again by itself already (waitline.js); the menu still has the loop
   const known = (session.prs || []).find(pr => pr.url === session.toReview);
 
   return known && keepable(session).includes(known) ? known : null;

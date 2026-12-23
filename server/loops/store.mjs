@@ -14,7 +14,7 @@ import { privateDir } from '../key.mjs';
 export const LOOPS_FILE = join(dirname(STATE_FILE), 'loops.json');
 export const LOOPS_DIR = join(dirname(STATE_FILE), 'loops');
 const RUNS_KEPT = 50;
-const ROUNDS_KEPT = 200; // a goal loop's rounds, over every PR of it
+const ROUNDS_KEPT = 200; // a goal loop's rounds, over every PR of it, and the looks of the chats that wait (waits.mjs)
 
 /** @typedef {{ id: string, loop: string, name: string, do?: string, at: string, end?: string, why: string, ok?: boolean,
  *    found?: boolean, said?: string, landed?: string, waits?: boolean, home?: boolean, shown?: boolean,
@@ -125,7 +125,7 @@ export function addRun(run) {
   byId.set(run.id, run);
   if (run.session) byChat.set(run.session, run.id);
 
-  while (runs.length > (run.item ? ROUNDS_KEPT : RUNS_KEPT)) {
+  while (runs.length > (run.item || run.do === 'look' ? ROUNDS_KEPT : RUNS_KEPT)) {
     const old = runs.shift();
 
     byId.delete(old.id);

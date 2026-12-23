@@ -36,6 +36,7 @@ import { agentColor } from './agents/library.mjs';
 import { NO_TERMS, shellOf, shellsOf, termIndex, termOf, termSummary } from './terminals/terms.mjs';
 import { doingOf, todoOf } from './transcript/fold.mjs';
 import { cut } from './transcript/text.mjs';
+import { waitSaid } from './waits.mjs';
 import { nextWake } from './wakes.mjs';
 
 export const projectList = () =>
@@ -148,6 +149,8 @@ export function newSession(id, file) {
     pendingNotify: null,
     notifyTimer: null,
     pushTimer: null,
+    look: null, // the board's own words at work in it, `{ at, why }`, and how the last such turn ended (waits.mjs)
+    looked: null,
     newEntries: [], // the kinds of alert owed (queueNotify), a Set
     backOwed: null, // a snooze's end, its `back` alert owed to the next push (wakeCheck, 2026-11-24)
   };
@@ -190,7 +193,7 @@ export function statusOf(session) {
   if (
     session.status === 'working' &&
     session.live?.status === 'idle' &&
-    session.live.statusAt >= Date.parse(session.lastUserAt || session.statusSince)
+    session.live.statusAt >= Date.parse(session.look?.at || session.lastUserAt || session.statusSince)
   ) {
     return 'idle';
   }
@@ -349,6 +352,7 @@ export function summary(session, ti = null) {
       driftOf(session),
     ),
     headNow: session.alive ? session.headNow : null,
+    wait: waitSaid(session), // on whom it waits, and whether the board looks again by itself (2026-12-23)
     // its folder not there, and the repo a clone would bring it back from (2026-10-09; the resume bar says so before
     // the resume clones it), or the worktree a resume makes again, the folder it starts in (2026-10-19, `back`) — asked
     // of a chat with no claude only: one running has its folder

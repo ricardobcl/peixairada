@@ -320,7 +320,20 @@ function assistantLine(text, stop = 'end_turn') {
 }
 
 // FAKE_SCREEN's `replies` (2026-10-16, the README's clips): a prompt's own answer, for the one a clip types
+// FAKE_LOOK=<file> (2026-12-23): what it answers to words the board typed into a chat that waits, by the file as it is
+// then; none, that nothing is new
+const looked = text => {
+  if (!text.includes('[peixAIrada typed this')) return undefined;
+
+  try {
+    return readFileSync(process.env.FAKE_LOOK || '', 'utf8');
+  } catch {
+    return 'Nothing new. It still waits on its author.';
+  }
+};
+
 const reply = text =>
+  looked(text) ??
   SCREEN?.replies?.[text] ??
   `You said: ${text}\n\nThis is the fake claude — one paragraph, one code fence, done.\n\n\`\`\`sh\necho ${JSON.stringify(text)}\n\`\`\``;
 

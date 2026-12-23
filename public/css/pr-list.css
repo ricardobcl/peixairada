@@ -19,7 +19,7 @@
 #groups {
   grid-row: 1 / 6;
 }
-:is(#shead, #prlist, #rival, #keepline, #groups, #resume) {
+:is(#shead, #prlist, #rival, #keepline, #groups, #waitline, #resume) {
   grid-column: 1;
 } /* overlapping: each placed, or one goes to a column of its own */
 :is(#prlist, #rival, #keepline) {

@@ -14,6 +14,7 @@ import {
 import { dirname, join, resolve } from 'node:path';
 import { homedir } from 'node:os';
 import { APP_ICONS, iconOf } from '../lib/app-icon.mjs';
+import { autoOf, cleanAuto } from './auto.mjs';
 import { CONFIG_FILE } from './env.mjs';
 import { chatReset } from './chat.mjs';
 import { folderCache, isDir } from './folders.mjs';
@@ -244,6 +245,14 @@ export function cleanSetup(config, strict = false, toMake = new Set()) {
     out.loopRules = cleaned.rules;
   }
 
+  if ('auto' in config) {
+    // what the board does by itself (2026-12-23, server/auto.mjs)
+    const cleaned = cleanAuto(config.auto, strict);
+
+    if (cleaned.error) return fail(cleaned.error);
+    out.auto = cleaned.auto;
+  }
+
   // The plugins (2026-11-27): the folders whose code the board loads — never a PUT's: what runs as this user is written
   // there by hand, or by Settings › Plugins once the Mac's own dialog said yes (server/plugin-sources.mjs). Each a path,
   // `~/…` too, or {dir, …} (cleanPluginEntry).
@@ -318,6 +327,7 @@ export const boardConfig = () => ({
   icon: iconOf(setup.icon),
   loops: setup.loops ?? null, // null: never named, the recipes' (loops/engine.mjs boardLoops)
   loopRules: { ...DEFAULT_RULES, ...(setup.loopRules || {}) },
+  auto: autoOf(setup), // what the board does by itself (2026-12-23, server/auto.mjs)
   prs: setup.prs ?? null, // null: Haiku is never asked about a PR (prs/opinion.mjs)
   file: CONFIG_FILE,
   error: configError,
@@ -368,6 +378,7 @@ export function saveConfig({ plugins = false } = {}) {
   if ('icon' in setup) out.icon = setup.icon;
   if ('loops' in setup) out.loops = setup.loops;
   if ('loopRules' in setup) out.loopRules = setup.loopRules;
+  if ('auto' in setup) out.auto = setup.auto;
   if ('prs' in setup) out.prs = setup.prs;
   if ('x' in setup) out.x = setup.x;
   if (plugins) out.plugins = (setup.plugins || []).map(savedEntry); // only the plugins' own sources write their list

@@ -270,7 +270,7 @@ function entryHtml(entry, cont = false) {
         ? `<div class="turnfoot"><button class="tcopy" type="button" data-ts="${esc(entry.ts || '')}" title="Copy what Claude said this turn">${ICON.copy}<span>copy</span></button>${entry.worked ? `<span class="worked" title="from your last word to this reply">worked for ${workedFor(entry.worked)}</span>` : ''}</div>`
         : '';
 
-    return `<div class="msg ${entry.role}${cont ? ' cont' : ''}"${entry.ts ? ` data-ts="${esc(entry.ts)}"` : ''}${cont && at ? ` title="${at}"` : ''}><div class="who"><span>${entry.role === 'user' ? 'You' : 'Claude'}</span><span>${at}</span></div><div class="bubble"><div class="text ${rendered.cls}">${rendered.html}</div></div>${foot}</div>`;
+    return `<div class="msg ${entry.role}${entry.look ? ' looks' : ''}${cont ? ' cont' : ''}"${entry.ts ? ` data-ts="${esc(entry.ts)}"` : ''}${cont && at ? ` title="${at}"` : ''}><div class="who"><span>${entry.look ? 'The board, in your words' : entry.role === 'user' ? 'You' : 'Claude'}</span><span>${at}</span></div><div class="bubble"><div class="text ${rendered.cls}">${rendered.html}</div></div>${entry.look ? `<div class="lookwhy">${esc(entry.look)}</div>` : ''}${foot}</div>`;
   }
 
   if (entry.kind === 'peer') return peerHtml(entry);

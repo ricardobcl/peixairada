@@ -6,6 +6,7 @@
 // in a row (nothing owed till you resume it), the quiet hours, its cap of runs a day, or — for a loop that runs a
 // claude — the week's plan past the usage line; a held run is owed, and runs late once the hold lifts. One run per loop
 // and per folder at a time.
+import { autoOf } from '../auto.mjs';
 import { alertProject, headed, hushOf, nativeNotify } from '../notify.mjs';
 import { deskSoon } from '../prs/desk.mjs';
 import { statusOf, summary } from '../sessions.mjs';
@@ -59,7 +60,9 @@ const heldAlerts = []; // alerts the quiet hours hold
 
 /** The week's plan as last asked — asked again USAGE_LOOK_MS on, only while a loop that runs a claude is on. */
 function usageWeek(now) {
-  if (!usage.asking && now - usage.at > USAGE_LOOK_MS && boardLoops().some(loop => loop.on && SPENDS.has(loop.do))) {
+  const spends = autoOf(setup).looks.on || boardLoops().some(loop => loop.on && SPENDS.has(loop.do));
+
+  if (!usage.asking && now - usage.at > USAGE_LOOK_MS && spends) {
     usage.asking = true;
     usage.at = now;
 

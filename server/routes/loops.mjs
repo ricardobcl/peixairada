@@ -27,7 +27,7 @@ import { keepDraft } from '../wakes.mjs';
 import { sweepAct } from '../loops/sweep.mjs';
 
 /** The setup's loops or limits replaced, and saved: a file broken by hand is never written over. */
-function saveSetup(patch) {
+export function saveSetup(patch) {
   reloadConfig(); // a hand edit since the last poll first: merged into, not saved over
   if (configError) return { code: 409, error: `${configError} — fix it by hand, or delete it to start over` };
   setSetup({ ...setup, ...patch });

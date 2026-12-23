@@ -19,10 +19,13 @@ import { tickCleared } from '../registry.mjs';
 import { noteTaskCall, noteTaskEvent, startTask, TASK_NOTE_RE } from '../tasks.mjs';
 import { noteSpan } from '../today.mjs';
 import { windowResetting } from '../usage.mjs';
+import { lookEnded } from '../waits.mjs';
 import {
   cleanPrompt,
   CLEAR_RE,
   cut,
+  lookIn,
+  nothingNew,
   plainSnippet,
   snippet,
   summarizeToolInput,
@@ -127,6 +130,12 @@ export function pushEntry(session, entry) {
   if (session.aside) return; // read beside the board's own for the whole of it (whole.mjs)
   if (session.entries.length > MAX_ENTRIES) session.entries.splice(0, session.entries.length - MAX_ENTRIES);
   if (!session.reading) session.newEntries.push(entry); // a whole read is nothing new — every entry of it was kept twice until its end
+}
+
+/** The chat's last activity moved — but for a look of the board's, till it finds something: a tick stands, and the card
+ *  keeps its place. */
+function touch(session, ts) {
+  if (ts && !session.look) session.lastActivity = ts;
 }
 
 const NEEDS_INPUT_TOOLS = new Set(['AskUserQuestion', 'ExitPlanMode']);
@@ -373,10 +382,11 @@ export function fold(session, line) {
           } // a question and its answer: the time it waited on you
         }
 
-        session.lastActivity = ts;
+        touch(session, ts);
 
         if (session.status === 'needs-input') {
           // question answered — that was you
+          session.lastActivity = ts;
           session.lastUserAt = ts;
           session.woke = null;
           setStatus(session, 'working', ts);
@@ -395,6 +405,7 @@ export function fold(session, line) {
 
       if (raw.startsWith('[Request interrupted')) {
         pushEntry(session, { role: 'user', kind: 'interrupt', text: raw, ts });
+        session.look = null;
         session.lastActivity = ts;
         session.lastUserAt = ts; // Escape is you acting on the chat too
         noteSpan(session, 'w', session.turnStart, ts);
@@ -435,6 +446,23 @@ export function fold(session, line) {
       } // a `!` command of yours: the chat's own
 
       if (SYNTHETIC_RE.test(text)) return false;
+
+      const look = lookIn(text);
+
+      if (look) {
+        // the board's own words into a chat that waits (2026-12-23): a turn, and no word of yours
+        pushEntry(session, { role: 'user', kind: 'text', text: look.words, look: look.why, ts, uuid: line.uuid });
+        session.look = { at: ts, why: look.why };
+        session.turnStart = ts;
+        session.turnFiles = new Set();
+        session.stopped = null;
+        session.wrapUp = null;
+        setStatus(session, 'working', ts);
+        return true;
+      }
+
+      session.look = null;
+      session.looked = null;
       pushEntry(session, { role: 'user', kind: 'text', text, ts, uuid: line.uuid });
       notePrs(session, text, ts, 'user');
       noteTickets(session, text, ts, 'user');
@@ -554,12 +582,21 @@ export function fold(session, line) {
       }
 
       noteBranch(session, line, ts);
-      session.lastActivity = ts;
+      if (needsInput) session.look = null; // it needs you after all
+      touch(session, ts);
 
       if (endsTurn(message)) {
         const text = textOf(blocks).trim();
+        const quiet = !!session.look && (!text || nothingNew(text)); // a look that found nothing for you is no reply
 
-        if (text) {
+        if (text && session.look) {
+          session.looked = { at: ts, why: session.look.why, quiet };
+          session.look = null;
+          touch(session, quiet ? null : ts);
+          if (!session.silent) lookEnded(session);
+        }
+
+        if (text && !quiet) {
           session.lastReply = plainSnippet(text, 300);
           session.lastReplyAt = ts;
           session.replyText = cut(text, HANDOFF_TEXT);
@@ -581,7 +618,7 @@ export function fold(session, line) {
         // the grace holds past the turn's end: Claude Code writes a message a line per block, each with its stop_reason
         session.stopped = stopOf(line, message, text, ts) || (session.wrapUp ? wrapStop(ts) : null);
         setStatus(session, 'idle', ts);
-        if (!session.agentsRunning) queueNotify(session, 'reply'); // a turn that ends with agents still at work is not the reply yet
+        if (!session.agentsRunning && !quiet) queueNotify(session, 'reply'); // a turn that ends with agents still at work is not the reply yet
       } else if (needsInput) {
         setStatus(session, 'needs-input', ts);
         queueNotify(session, 'needs-input');

@@ -71,6 +71,11 @@ export let snoozed = {};
 // Snoozes that ended by themselves (2026-11-24, round XXX): sessionId -> { at, why }. The chat comes back marked, its
 // `at` a word for the list's order (wordAt), with one alert (`back`) — the reply's own when it was Claude's reply.
 export let woke = {};
+// Chats that wait on somebody (2026-12-23, waits.mjs): sessionId -> its switch and words where they are its own, and what
+// its PRs were like as the wait began; and when the board first kept this: a turn ended before it looks at nothing.
+export let waits = {};
+export let waitsFrom = null;
+
 export const PRIORITY_MAX = 200;
 export const SNOOZE_MAX_MS = 366 * 86_400_000;
 export const SNOOZE_ON = new Set(['pr', 'ci', 'reply', 'mon']);
@@ -305,6 +310,8 @@ export function loadState() {
       ),
     );
 
+    waits = st.waits && typeof st.waits === 'object' ? st.waits : {};
+    waitsFrom = typeof st.waitsFrom === 'string' ? st.waitsFrom : null;
     projects = st.projects || {};
     titles = st.titles || {};
     chatLooks = st.chatLooks && typeof st.chatLooks === 'object' ? st.chatLooks : {};
@@ -368,6 +375,7 @@ export function loadState() {
     }
   }
 
+  waitsFrom ??= new Date().toISOString();
   stateRead = true;
 }
 
@@ -395,6 +403,8 @@ export function saveState() {
         priority,
         snoozed,
         woke,
+        waits,
+        waitsFrom,
         projects,
         titles,
         chatLooks,
@@ -450,7 +460,7 @@ export function saveState() {
 const forGood = session => !!doneMarks[session.id] && forGoodMarks[session.id] === doneMarks[session.id];
 
 /** A PR's move is this chat's to hear: at your move, and the chat its home. */
-export const callsChat = pr => !!pr.turn?.you && !!pr.home;
+export const callsChat = pr => !!pr.turn?.you && !!pr.home && !pr.held; // held: the board looks at it first (waits.mjs)
 
 export const isDone = session => {
   const at = doneMarks[session.id];
@@ -500,7 +510,11 @@ export function pruneChatMarks() {
   const before = priority.length + Object.keys(snoozed).length + Object.keys(woke).length;
 
   priority = priority.filter(id => sessions.has(id));
-  for (const marks of [snoozed, woke]) for (const id of Object.keys(marks)) if (!sessions.has(id)) delete marks[id];
+
+  for (const marks of [snoozed, woke, waits]) {
+    for (const id of Object.keys(marks)) if (!sessions.has(id)) delete marks[id];
+  }
+
   return before !== priority.length + Object.keys(snoozed).length + Object.keys(woke).length;
 }
 

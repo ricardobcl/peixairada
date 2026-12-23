@@ -58,9 +58,9 @@ const stepK = pr =>
 
 const stepWhy = pr => pr.step?.why || (pr.turn?.you ? pr.turn.why : '') || '';
 
-/** Whether a PR needs you on this chat: at home here, and its step one of yours. */
+/** Whether a PR needs you on this chat: at home here, its step one of yours, and the board not looking at it first. */
 const needsYou = pr =>
-  pr.home !== false && STEP_NEEDS.includes(stepK(pr)) && !(stepK(pr) === 'review' && !pr.turn?.you);
+  pr.home !== false && !pr.held && STEP_NEEDS.includes(stepK(pr)) && !(stepK(pr) === 'review' && !pr.turn?.you);
 
 /** When a PR's step came: the move to you, else GitHub's last word on it. A turn that is nobody's move is stamped with
  *  the moment the board first looked, which says nothing of the PR. */

@@ -172,6 +172,19 @@
   min-width: 0;
   color: var(--pr-open);
 }
+/* …and a look of the board's that found nothing (2026-12-23): no tag, in the muted ink */
+.card .state.prlook {
+  display: flex;
+  align-items: baseline;
+  color: var(--muted);
+  font-weight: 400;
+}
+.card .state.prlook .q {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+}
 .rtag {
   flex: none;
   display: inline-flex;

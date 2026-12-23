@@ -4,6 +4,7 @@ import { createServer } from 'node:http';
 import { readRaw } from './attach.mjs';
 import { KEY_OPEN, keyWant } from './key.mjs';
 import { foreign } from './origin.mjs';
+import { autoRoutes } from './routes/auto.mjs';
 import { boardRoutes, projectRoutes } from './routes/board.mjs';
 import { chatActionRoutes, chatReadRoutes } from './routes/chats.mjs';
 import { editorRoutes } from './routes/editors.mjs';
@@ -62,6 +63,7 @@ const ROUTES = [
   editorRoutes,
   skillRoutes,
   loopRoutes,
+  autoRoutes,
   prRoutes,
   eventRoutes,
   pluginRoutes, // last (2026-11-27): a plugin's path is its own, /api/x/<name>/…, never one the board answers

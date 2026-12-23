@@ -5,6 +5,7 @@ import { WebSocketServer } from 'ws';
 import { SESSIONS_DIR } from '../env.mjs';
 import { keyWant } from '../key.mjs';
 import { foreign } from '../origin.mjs';
+import { noteKeys } from './draft.mjs';
 import { holderSend, requestLine, requestSnap } from './holder.mjs';
 import { terms } from './terms.mjs';
 import { setLastTouchAt } from '../update.mjs';
@@ -56,12 +57,14 @@ export async function typeTerm(term, text, send) {
   }
 
   holderSend(term, { t: 'in', d: text });
+  if (!term.shell) term.draft = true; // till its ⏎
   setLastTouchAt(Date.now());
   if (!send) return null;
   await new Promise(resolve => setTimeout(resolve, TYPE_GAP_MS));
   if (term.exited !== null) return 'its claude has ended — typed, not sent';
   if (claudeWaits(term)) return `${ASKS} — typed, not sent`;
   holderSend(term, { t: 'in', d: '\r' });
+  if (!term.shell) term.draft = false;
   return null;
 }
 
@@ -134,6 +137,7 @@ export function attachTermSocket(req, socket, head) {
 
       if (msg.t === 'in' && typeof msg.d === 'string') {
         holderSend(term, { t: 'in', d: msg.d });
+        if (!term.shell) noteKeys(term, msg.d);
         setLastTouchAt(Date.now());
       } // typing: no update until it rests
       else if (msg.t === 'type' && typeof msg.d === 'string') {

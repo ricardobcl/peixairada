@@ -87,7 +87,7 @@ function cardHtml(session, slot = null, why = null, of = 0, found = null) {
             : `<span class="chip rival" title="Another claude runs on this chat too — open it to end it">a second claude</span>`
           : '');
 
-  const moveLine = moveHtml(session) || answeredHtml(session);
+  const moveLine = moveHtml(session) || lookedHtml(session) || answeredHtml(session);
   const view = { slot, of, why, move: !!moveLine };
   const beside = slotHtml('row', session, view);
 
