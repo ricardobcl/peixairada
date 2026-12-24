@@ -89,6 +89,13 @@ test('askDesktop: only its own button is a yes; its words cannot forge a line; n
   await assert.rejects(desktop.askDesktop(['x'], 'ok', 5), 'one that never ran is no answer');
 });
 
+test('showArgs: the file is selected by its address, whatever its name, and never opened', () => {
+  const args = desktop.showArgs('/tmp/a b/-x#1 é.txt');
+
+  assert.deepEqual(args.slice(0, 2), ['--user', 'call']);
+  assert.deepEqual(args.slice(-5), ['ShowItems', 'ass', '1', 'file:///tmp/a%20b/-x%231%20%C3%A9.txt', '']);
+});
+
 test('readIdle: GNOME’s count, else logind’s hint, else unknown', async ctx => {
   const bin = fake(ctx, 'BUSCTL_BIN', '[ "$1" = --user ] && echo "t 754000"');
 

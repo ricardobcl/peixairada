@@ -8,7 +8,8 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
 import { userInfo } from 'node:os';
 import { basename, join } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import { IS_LINUX } from '../../lib/platform.mjs';
 import { makeFixture } from '../fixture.mjs';
 import { tmpDir } from '../../lib/testserver.mjs';
 
@@ -78,6 +79,7 @@ export const meta = {
     FAKE_SCREEN: screen,
     FAKE_TUI: 'fullscreen',
     FAKE_MACOPEN_LOG: opened,
+    BUSCTL_BIN: fileURLToPath(new URL('../fakes/fakemacopen.mjs', import.meta.url)), // Linux's file manager is asked through it
     GH_BIN: fileURLToPath(new URL('../fakes/fakegh.mjs', import.meta.url)),
     FAKEGH_PRS: prs,
   },
@@ -151,7 +153,11 @@ export default async function (ctx) {
 
   await take('Show it in the Finder');
   for (let look = 0; look < 40 && !existsSync(opened); look++) await ctx.sleep(100);
-  assert.deepEqual(JSON.parse(readFileSync(opened, 'utf8').trim()), ['-R', join(cwd, 'src', 'cart.mjs')]);
+  const shown = JSON.parse(readFileSync(opened, 'utf8').trim());
+  const cart = join(cwd, 'src', 'cart.mjs');
+
+  if (IS_LINUX) assert.deepEqual(shown.slice(-5), ['ShowItems', 'ass', '1', pathToFileURL(cart).href, '']);
+  else assert.deepEqual(shown, ['-R', cart]);
 
   const gone = await ctx.server.post('api/finder', { path: join(cwd, 'gone.mjs') });
 

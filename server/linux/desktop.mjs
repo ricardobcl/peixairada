@@ -1,11 +1,12 @@
 // The Linux desktop, for what a Mac does with osascript, `open` and ioreg: a tab opened with a secret in its address, a
-// question asked outside the page, how long you have been away. Freedesktop's own ways where there is one
-// (xdg-open, logind), so another desktop than GNOME has them too. Each tool is looked for as every CLI is
-// (findBin), and one not installed is said, never worked round.
+// question asked outside the page, how long you have been away; a notification is notify.mjs's. Freedesktop's own ways
+// where there is one (xdg-open, logind), so another desktop than GNOME has them too. Each tool is looked for as every CLI
+// is (findBin), and one not installed is said, never worked round.
 import { execFile, spawn } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
 import { readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { STATE_FILE } from '../env.mjs';
 import { findBin } from '../bins.mjs';
 
@@ -68,6 +69,13 @@ export function openUrl(url, token = '') {
   if (!bin) throw new Error('xdg-open is not installed (the package xdg-utils)');
   letLoose(bin, [url], 'open a link', token);
 }
+
+// ---- a file in its folder --------------------------------------------------------------------------------------------
+const FILES = ['org.freedesktop.FileManager1', '/org/freedesktop/FileManager1', 'org.freedesktop.FileManager1'];
+
+/** What busctl is run with to have the desktop's file manager (GNOME's, KDE's, any with the interface) select `file` in
+ *  its folder's window. Not xdg-open, which would open the file. */
+export const showArgs = file => ['--user', 'call', ...FILES, 'ShowItems', 'ass', '1', pathToFileURL(file).href, ''];
 
 // ---- a question outside the page --------------------------------------------------------------------------------------
 /** A line of a dialog as it reads: no control character, and none that turns the text's direction round, since the
