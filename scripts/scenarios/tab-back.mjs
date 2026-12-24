@@ -109,6 +109,7 @@ export default async function (ctx) {
   await ctx.cmd('Digit1');
   await cmdShift('KeyD');
   await ctx.waitFor(`JSON.stringify(window.peix.state().tiles || '').includes('"g":2')`, { what: '⇧⌘D: a third pane' });
+  await ctx.waitFor(`window.peix.state().halves[2]?.startsWith('shell:')`, { what: 'its shell in it' });
   const shape = shapeOf(await ctx.peix('state().tiles'));
 
   await ctx.cmd('KeyW');

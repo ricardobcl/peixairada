@@ -99,19 +99,17 @@ async function hotShell() {
 }
 
 /** A zsh started in the chat's folder, on a new tab: the chat's first (⌥⌘T), or `fresh` another beside the ones it has
-      (⌘T); `cut` the direction ⌘D / ⇧⌘D asked its tile in, or `here`: a tab where the keys are (⌥⌘⇧T). Answers it, or null.
-      `run` ({command, title}): a plugin's command in it instead (extRunInTab), a failure thrown. */
+      (⌘T); `cut` the direction ⌘D / ⇧⌘D asked its tile in, or `here`: a tab where the keys are (⌥⌘⇧T). Its tab is there
+      at once (openWaiting), a failure said on it. Answers it, or null.
+      `run` ({command, title}): a plugin's command in it instead (extRunInTab), its tab once it runs, a failure thrown. */
 async function startShell(session, fresh, cut, run = null) {
   if (!session.cwd) {
     note($('#shead'), 'No folder known for this chat', true);
     return null;
   }
 
-  let shell;
-  let again;
-
-  try {
-    const result = await withCheckout(
+  const ask = say =>
+    withCheckout(
       `shell:${session.id}`,
       () =>
         api('POST', `/api/sessions/${session.id}/shell`, {
@@ -119,25 +117,61 @@ async function startShell(session, fresh, cut, run = null) {
           fresh,
           ...(run && { run: run.command, title: run.title }),
         }),
-      clone => note($('#shead'), `Its folder is not checked out — cloning ${clone.ref} first, then the ${shName()}`),
+      clone => say(cloningFirst(clone)),
     );
 
-    shell = result.terminal;
-    again = !!result.again; // a run already running: its tab shown, where it is
-    saidBack(result.back);
-  } catch (error) {
-    if (run) throw error; // a plugin's run: said where it was asked (extRunInTab)
-    note($('#shead'), error.message, true);
-    return null;
-  }
+  if (run) return startRun(session, ask, cut);
 
-  const now = state.sessions.get(session.id) || session; // the SSE update says the same a moment later — or said it already
+  const beside = zshsOf(session).length + (waits.get(session.id) || []).filter(wait => wait.kind === 'shell').length;
 
-  if (!(now.shells || []).some(known => known.id === shell.id)) now.shells = [...(now.shells || []), shell];
-  if (!run && (!now.shell || now.shell.exited !== null)) now.shell = shell; // a run is never the chat's zsh
+  return openWaiting(
+    session,
+    {
+      kind: 'shell',
+      once: fresh ? '' : 'shell',
+      cut,
+      label: shName() + (beside ? ` ${beside + 1}` : ''),
+      icon: ICON.term,
+      say: `Starting ${shName()}`,
+      fails: `${shName()} did not start`,
+    },
+    async say => shellMade(await ask(say)),
+  );
+}
+
+const cloningFirst = clone => `Its folder is not checked out: cloning ${clone.ref} first`;
+
+/** What a waiting tab becomes for a shell the server started, a zsh or a vim. */
+function shellMade({ terminal, back }) {
+  saidBack(back);
+
+  return {
+    key: `shell:${terminal.id}`,
+    value: terminal,
+    put: session => {
+      // the stream says the same a moment later, or said it already
+      if (!(session.shells || []).some(known => known.id === terminal.id)) {
+        session.shells = [...(session.shells || []), terminal];
+      }
+
+      if (!terminal.editor && (!session.shell || session.shell.exited !== null)) session.shell = terminal;
+    },
+    undo: () => api('DELETE', `/api/terminals/${terminal.id}`).catch(() => {}), // cancelled as it started: gone already is as well
+  };
+}
+
+/** A plugin's run on its tab: a new one, or its own when it is running already. */
+async function startRun(session, ask, cut) {
+  const result = await ask(words => note($('#shead'), words));
+  const shell = result.terminal;
+
+  saidBack(result.back);
+  const now = state.sessions.get(session.id) || session;
+
+  if (!(now.shells || []).some(known => known.id === shell.id)) now.shells = [...(now.shells || []), shell]; // never the chat's zsh
   if (state.current !== session.id) return shell; // another chat by now: its tab waits on this one, not over that
-  if (run) placeShut(null, 'main'); // in sight, as openXTab's; one that did not start leaves the place its words
-  if (again) setTab(now, `shell:${shell.id}`);
+  placeShut(null, 'main'); // in sight, as openXTab's; one that did not start leaves the place its words
+  if (result.again) setTab(now, `shell:${shell.id}`);
   else openNewTab(now, `shell:${shell.id}`, cut);
   syncTerm(now);
   focusBoard();
@@ -181,31 +215,25 @@ async function openVim(session, dir = session.cwd, at = $('#shead')) {
     return have;
   }
 
-  let vim;
-
-  try {
-    const result = await withCheckout(
-      `vim:${session.id}`,
-      () => api('POST', `/api/sessions/${session.id}/shell`, { ...termSize(), vim: true, dir }),
-      clone => note(at, `Its folder is not checked out — cloning ${clone.ref} first, then vim`),
-    );
-
-    vim = result.terminal;
-    saidBack(result.back);
-  } catch (error) {
-    note(at, `Vim did not start: ${error.message}`, true);
-    return null;
-  }
-
-  const now = state.sessions.get(session.id) || session;
-
-  if (!(now.shells || []).some(known => known.id === vim.id)) now.shells = [...(now.shells || []), vim];
-  if (state.current !== session.id) return vim;
-  openNewTab(now, `shell:${vim.id}`);
-  syncTerm(now);
-  focusBoard();
-  focusTerm();
-  return vim;
+  return openWaiting(
+    session,
+    {
+      kind: 'shell',
+      once: `vim:${dir}`,
+      label: dir === session.cwd ? 'vim' : `vim · ${dir.split('/').pop()}`,
+      icon: ICON.vim,
+      say: 'Starting vim',
+      fails: 'Vim did not start',
+    },
+    async say =>
+      shellMade(
+        await withCheckout(
+          `vim:${session.id}`,
+          () => api('POST', `/api/sessions/${session.id}/shell`, { ...termSize(), vim: true, dir }),
+          clone => say(cloningFirst(clone)),
+        ),
+      ),
+  );
 }
 
 // ⌘T (2026-10-13): a new tab of the kind the keys are in. In a terminal — claude's drawer, a zsh — or on the chat, the

@@ -6,7 +6,7 @@
 // is asking something, where a letter could be the answer: then the keys go and the letter does not. A plugin's box has
 // the focus the same way, and what is pressed inside it is the plugin's; with a page of its over it (pageIn), the page
 // has them, as a page on a tab of its own does.
-const DRAWN = '#chg, #tv, #agv, .xtab, .fview';
+const DRAWN = '#chg, #tv, #agv, .xtab, .fview, .gwait';
 const DRAWN_SCROLLS = '.cdiff, .tvl, .agvlog, .agsr, .fvbody';
 
 /** The box in front of a half when the board draws it itself; null for a terminal, the transcript, a page or nothing. */
@@ -70,6 +70,8 @@ $('#groups').addEventListener('keydown', event => {
     event.preventDefault();
     return keysToClaude(session);
   }
+
+  if (box.matches('.gwait')) return; // a letter typed at what is coming is no word to Claude
 
   const scroller = [...box.querySelectorAll(DRAWN_SCROLLS)].find(el => el.clientHeight) || box;
   const by = drawnScroll(event, scroller);

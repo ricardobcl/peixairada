@@ -195,7 +195,14 @@ export default async function (ctx) {
 
   // ⌥⌘⇧T in that tile: a zsh on a tab beside its own, the tree as it was — no tile cut
   await shift('KeyT');
-  await ctx.waitFor(`window.peix.state().strips[3]?.length === 2`, { what: 'a second tab in the fourth tile' });
+
+  await ctx.waitFor(
+    `(tabs => tabs?.length === 2 && tabs.every(key => key.startsWith('shell:')))(window.peix.state().strips[3])`,
+    {
+      what: 'a second zsh in the fourth tile',
+    },
+  );
+
   ctx.assert.deepEqual(await tiles(ctx), tree, 'no new tile');
   ctx.assert.equal(await focus(ctx), 3, 'the keys still in it');
   const [first, added] = await ctx.peix('state().strips[3]');
@@ -236,6 +243,7 @@ export default async function (ctx) {
   // grown in before its middle is read: measured mid-grow, the press lands on its × (drawn over its mark), no drag
   // starts, and the release's click closes the tab
   await ctx.settle();
+  await ctx.waitFor(`window.peix.state().strips[4]?.[1]?.startsWith('shell:')`, { what: 'its zsh there' });
   const another = (await ctx.peix('state().strips[4]'))[1];
 
   const foot = await ctx

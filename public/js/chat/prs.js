@@ -168,20 +168,8 @@ function openExternal(
   let key = ide ? `ide:${url}` : pageTab(session, url);
   let fresh = !key;
 
-  if (ide && folder !== session.cwd) {
-    const urls = state.paneWt.get(session.id) || [];
-
-    fresh = !urls.includes(url);
-    if (fresh) state.paneWt.set(session.id, [...urls, url]);
-  } // another tree's editor: a tab of its own (2026-10-13)
-  else if (ide) {
-    fresh = false;
-
-    if (session.cwd) {
-      fresh = state.paneIde.get(session.cwd) !== url;
-      state.paneIde.set(session.cwd, url);
-    }
-  } else if (fresh) {
+  if (ide) fresh = editorPut(session, url, folder);
+  else if (fresh) {
     key = pageKey(session, url);
     state.paneGh.set(session.id, [...(state.paneGh.get(session.id) || []), key]);
   }

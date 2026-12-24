@@ -356,7 +356,7 @@ main.split #groups:not(.stack) > #gsplit {
   margin-top: 0;
 }
 /* An empty pane (2026-12-14): what its + lists, as buttons landing here — the kinds a pane's + offers —, and a drag */
-.gempty {
+:is(.gempty, .gwait) {
   display: grid;
   justify-items: center;
   gap: 12px;
@@ -366,20 +366,20 @@ main.split #groups:not(.stack) > #gsplit {
   text-align: center;
   font-size: var(--fs-md);
 }
-.gempty p {
+:is(.gempty, .gwait) p {
   margin: 0;
 }
-.gempty p.mu {
+:is(.gempty, .gwait) p.mu {
   font-size: var(--fs-sm);
 }
-.gempty .gkinds {
+:is(.gempty, .gwait) .gkinds {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
   gap: 6px;
   max-width: 460px;
 }
-.gempty .gkinds button {
+:is(.gempty, .gwait) .gkinds button {
   display: inline-flex;
   align-items: center;
   gap: 7px;
@@ -393,7 +393,7 @@ main.split #groups:not(.stack) > #gsplit {
   font-size: var(--fs-sm);
   cursor: pointer;
 }
-.gempty .gkinds button:hover {
+:is(.gempty, .gwait) .gkinds button:hover {
   background: var(--ctl-hi);
 }
 .gempty .gkinds .ic {
@@ -408,6 +408,51 @@ main.split #groups:not(.stack) > #gsplit {
   stroke-width: 1.5;
   stroke-linecap: round;
   stroke-linejoin: round;
+}
+/* A tab that waits (waiting.js): its mark, what it waits for and Cancel; or why it failed, and Retry. It fills its
+     half, over nothing: what is quick (.quiet) shows none of it */
+.gwait {
+  align-self: stretch;
+  align-content: center;
+  min-height: 0;
+  overflow: auto;
+  outline: none;
+  color: var(--ink);
+}
+.gwait > * {
+  transition: opacity 160ms var(--ease-out);
+}
+.gwait.quiet > * {
+  opacity: 0;
+  visibility: hidden;
+}
+.gwait > .ic {
+  width: 22px;
+  height: 22px;
+  fill: currentColor;
+  color: var(--muted);
+}
+.gwait > .ic.st {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.gwait:not(.quiet, .failed) > .ic {
+  animation: g-wait 1.6s ease-in-out infinite;
+}
+@keyframes g-wait {
+  50% {
+    opacity: 0.35;
+  }
+}
+.gwait p {
+  max-width: 460px;
+  overflow-wrap: anywhere;
+}
+.gwait p.mu {
+  color: var(--muted);
 }
 /* The board arrives (arrive.js sets data-gin for the first moments of a load): the rows fade in turn, the chat rising
      after them. A row only fades: a transform of its own would be read as a move by the list's slide (drawCards

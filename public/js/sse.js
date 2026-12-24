@@ -166,6 +166,7 @@ async function connect() {
       xTabs,
       fileTabs,
       closedTabs,
+      waits,
     ]) {
       for (const id of [...map.keys()]) if (!state.sessions.has(id)) map.delete(id);
     }
@@ -435,6 +436,7 @@ async function connect() {
       xTabs,
       fileTabs,
       closedTabs,
+      waits,
     ];
 
     const sets = [splits, autoSplit, stacked, changesOpen, timelineOpen, agentsOpen];

@@ -90,6 +90,7 @@ interface Window {
   peixLights: (box: { w: number; h: number } | null) => void;
   peixLinkOut: (url: string) => boolean;
   peixPaneUrl: (key: string, url: string) => void;
+  peixPaneLoad: (key: string, what: string, value?: any) => void;
   peixPaneFocus: (key: string) => void;
   peixPaneClose: (key: string) => void;
   peixPaneOpen: (key: string, url: string) => boolean;

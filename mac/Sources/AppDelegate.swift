@@ -23,6 +23,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, WKScri
   var paneViews: [String: WKWebView] = [:]
   var paneOrder: [String] = []                 // least recently shown first — what goes when there are too many
   var paneObs: [String: NSKeyValueObservation] = [:]   // each view's url, watched — the strip shows the address it is on
+  var paneLoads: [String: PaneLoad] = [:]      // the pages on their way, or that could not be opened (PaneLoads.swift)
+  var paneSeen: Set<String> = []               // …and those whose view has shown a page
+  var paneLoadObs: [String: NSKeyValueObservation] = [:]   // each view's progress, watched
   var paneFrameC: [String: [NSLayoutConstraint]] = [:] // each view's place in the overlay: leading, top, width, height
   var paneRects: [String: CGRect] = [:]        // …and what the page last said it was, for the find bar
   var paneKeys: [String] = []                  // the open chat's pages — spared by the eviction
@@ -191,7 +194,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, WKScri
     if makeKey, NSApp.keyWindow == nil, !window.isKeyWindow { logLine("focus: \(why) with no key window — the board made key"); window.makeKeyAndOrderFront(nil) }
     guard window.isKeyWindow, window.firstResponder === window else { return }
     logLine("focus: \(why) with the keys on no view — given to the \(paneFocus != nil ? "page" : "board")")
-    window.makeFirstResponder(paneFocus.flatMap { paneBox($0) } ?? web)
+    window.makeFirstResponder(keysView)
   }
   /// Who comes forward, and the clicks that land outside the app (2026-11-07), for handBack. A click elsewhere is heard
   /// by a global monitor, which mouse events need no grant for (key events would).

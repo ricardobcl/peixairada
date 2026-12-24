@@ -4,6 +4,7 @@
 // stands where it stood; a tab that becomes another (a new tab its page, the editor its address) keeps its place.
 const tabOrder = new Map(); // chat id → its tabs' keys, once dragged
 const ORDER_MAX = 100;
+const tabNow = new Map(); // a tab that became another → that one, till the strip is drawn: no fold, no growing in
 
 /** `keys`, a chat's tabs by kind, in the order you made. */
 function ordered(session, keys) {
@@ -30,6 +31,7 @@ function orderTab(session, key, before, group) {
 /** Tab `from` is `to` from now on: its pane, its place and whether it is in front are the new one's. */
 function tabBecomes(session, from, to) {
   if (from === to) return;
+  if (state.current === session.id) tabNow.set(from, to);
   const place = tabs.get(session.id);
   const homed = homes.get(session.id);
   const order = tabOrder.get(session.id);

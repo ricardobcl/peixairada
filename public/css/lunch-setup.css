@@ -105,6 +105,13 @@
   .agcar {
     transition: none;
   }
+  .gwait > .ic {
+    animation: none !important;
+  }
+  .gwait > *,
+  .ptab > .pload {
+    transition: none;
+  } /* a tab that waits: its mark still, its words there at once, its line at its length */
   #pickq:disabled ~ #picklist .pkrow {
     transition: none;
   } /* the picker's rows, a step under way */

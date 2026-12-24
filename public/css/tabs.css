@@ -406,6 +406,22 @@
 .ptabs {
   position: relative;
 }
+/* how much of a page is in (placeWaits): a line along the foot of its tab, there while it loads */
+.ptab > .pload {
+  position: absolute;
+  left: 9px;
+  right: 9px;
+  bottom: 1px;
+  height: 2px;
+  border-radius: 1px;
+  background: var(--accent);
+  opacity: 0;
+  transform-origin: left;
+  transition:
+    opacity 160ms var(--ease-out),
+    transform 240ms var(--ease-out);
+  pointer-events: none;
+}
 .ptabpill {
   position: absolute;
   left: 0;

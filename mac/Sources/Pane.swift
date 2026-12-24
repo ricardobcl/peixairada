@@ -24,6 +24,7 @@ extension AppDelegate {
     paneDelegate.open = { [weak self] w, url, behind in self?.paneOpen(w, url, behind: behind) }
     paneDelegate.linkOut = { [weak self] url, done in self?.paneLinkOut(url, done) ?? done(false) }
     paneDelegate.strays = { [weak self] w, url, framed in self?.isStray(w, url, framed: framed) ?? false }
+    paneDelegate.loads = { [weak self] w, step in self?.paneLoad(w, step) }
     paneDelegate.isLocal = { [weak self] w in w.configuration.websiteDataStore === self?.localStore }
     paneDelegate.gestured = { [weak self] w in self?.gestureAt[ObjectIdentifier(w)].map { Date().timeIntervalSince($0) < 1 } ?? false }
   }
@@ -87,6 +88,7 @@ extension AppDelegate {
     paneViews[key] = w; paneOrder.append(key)
     // Every navigation, a link followed or a pushState inside GitHub included: the strip shows where the view is.
     paneObs[key] = w.observe(\.url) { [weak self] v, _ in self?.tellPaneUrl(key, v.url?.absoluteString) }
+    paneLoadObs[key] = w.observe(\.estimatedProgress) { [weak self] v, _ in self?.paneProgress(key, v.estimatedProgress) }
     while paneViews.count > AppDelegate.paneViewsMax, let old = paneOrder.first(where: { !paneKeys.contains($0) && $0 != key }) {
       letGoOfPane(old)
       logLine("pane: let go of \(old)")
@@ -100,6 +102,7 @@ extension AppDelegate {
     paneViews[key] = nil; paneOrder.removeAll { $0 == key }; paneShownKeys.removeAll { $0 == key }
     paneObs[key]?.invalidate(); paneObs[key] = nil
     paneFrameC[key] = nil; paneRects[key] = nil
+    paneLoads[key] = nil; paneSeen.remove(key); paneLoadObs[key]?.invalidate(); paneLoadObs[key] = nil
   }
   /// The page a pane key names, past its `gh:`, `gh2:`, `ghk:`, `ide:`.
   static func pageURL(of key: String) -> URL? { URL(string: String(key.drop(while: { $0 != ":" }).dropFirst())) }
@@ -219,7 +222,7 @@ extension AppDelegate {
       guard ["http", "https"].contains(url.scheme?.lowercased() ?? "") else { logLine("pane: \(url.scheme ?? "no scheme"): not loaded — a pane shows web pages"); continue }
       if !paneKeys.contains(pl.key) { paneKeys.append(pl.key) }
       let (w, fresh) = paneView(for: pl.key)
-      if fresh { w.load(URLRequest(url: url)) }
+      if fresh { paneLoads[pl.key] = PaneLoad(up: false); w.load(URLRequest(url: url)) }   // down till there is something to see
       if let c = paneFrameC[pl.key] {
         c[0].constant = max(0, pl.rect.minX); c[1].constant = max(0, pl.rect.minY)
         c[2].constant = max(1, pl.rect.width); c[3].constant = max(1, pl.rect.height)
@@ -228,9 +231,10 @@ extension AppDelegate {
       paneRects[pl.key] = pl.rect
       shown.append(pl.key)
       tellPaneUrl(pl.key, w.url?.absoluteString ?? url.absoluteString)
+      tellLoadAgain(pl.key)
     }
     let was = paneShownKeys, wasFocus = paneFocus
-    for (key, v) in paneViews { v.isHidden = !shown.contains(key) }
+    for (key, v) in paneViews { v.isHidden = !shown.contains(key) || paneCovered(key) }
     paneShownKeys = shown
     for (key, view) in surfaces {
       if shown.contains(key) { raiseSurface(key, view) } else if !view.isHidden { hideSurface(key, view, still: lowered) }
@@ -240,7 +244,7 @@ extension AppDelegate {
     layoutFindBar()
     guard shown != was || paneFocus != wasFocus else { return }
     closeFind(focusPage: false)
-    window.makeFirstResponder(paneFocus.flatMap { paneBox($0) } ?? web)
+    window.makeFirstResponder(keysView)
     tellPane()
     logLine("pane: \(shown.isEmpty ? "hidden" : shown.joined(separator: " | ")) focus=\(paneFocus ?? "-") pages=\(keys.count)")
   }
@@ -291,12 +295,16 @@ extension AppDelegate {
   /// ‹ › ↻ ↗ from the strip, for the page on top — or for the page `key` names: its address edited in the strip
   /// (2026-10-27), `go` loads what was typed in that view, its history kept, and `keys` hands the page the keys back.
   func paneNav(_ what: String, key: String? = nil, url: String? = nil) {
-    guard let w = (key ?? paneTarget).flatMap({ paneViews[$0] }) else { return }
+    guard let key = key ?? paneTarget, let w = paneViews[key] else { return }
     switch what {
+    case "retry": paneRetry(key)
+    case "under": paneBackUnder(key)
+    case "stop": paneStop(key)
+    case "reload" where paneLoads[key]?.why != nil: paneRetry(key)
     case "back": w.goBack()
     case "forward": w.goForward()
     case "reload": w.reload()
-    case "external": if let u = w.url { handOn(u, from: "the strip's ↗") }   // a data: or blob: page has nowhere to go
+    case "external": if let u = paneLoads[key]?.url ?? w.url { handOn(u, from: "the strip's ↗") }   // a data: or blob: page has nowhere to go
     case "go":
       guard let u = url.flatMap({ URL(string: $0) }), ["http", "https"].contains(u.scheme?.lowercased() ?? "") else { return }
       // a web address typed over a page of this Mac's: its tab's store has no login of yours, so a tab of its own
@@ -304,7 +312,7 @@ extension AppDelegate {
       w.load(URLRequest(url: u)); if !w.isHidden { window.makeFirstResponder(w) }
     case "keys": if !w.isHidden { window.makeFirstResponder(w) }
     case "end":   // a plugin's page closed (2026-12-24): its view and its login, which nobody can come back to
-      guard let key, AppDelegate.isLoggedKey(key), !paneShownKeys.contains(key) else { return }
+      guard AppDelegate.isLoggedKey(key), !paneShownKeys.contains(key) else { return }
       letGoOfPane(key); pageStores[key] = nil; pageShut.remove(key)
     default: break
     }
@@ -319,6 +327,7 @@ final class PaneDelegate: NSObject, WKNavigationDelegate, WKUIDelegate {
   var linkOut: ((URL, @escaping (Bool) -> Void) -> Void)?   // whether a link out goes to the browser, the board's word (AppDelegate.paneLinkOut)
   var strays: ((WKWebView, URL, Bool) -> Bool)?   // whether it is a page of this Mac's that view may not take, in a frame or not (AppDelegate.isStray)
   var isLocal: ((WKWebView) -> Bool)?   // whether that view is in the store this Mac's pages share
+  var loads: ((WKWebView, AppDelegate.LoadStep) -> Void)?   // a load's steps, for its tab to say (AppDelegate.paneLoad)
   var gestured: ((WKWebView) -> Bool)?   // a press or a key of the user's in that view within the second (AppDelegate.gestureAt)
   /// A page's new window — a link with target=_blank, a window.open — is a tab of the chat's own, as a browser's new tab
   /// (2026-10-21). It was loaded in the view it came from: VS Code Web opens every link out that way, and the editor's
@@ -398,10 +407,12 @@ final class PaneDelegate: NSObject, WKNavigationDelegate, WKUIDelegate {
     }
     decisionHandler(.allow)
   }
-  func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) {
-    if isCancelled(error) { return }
-    logLine("pane: could not load \(webView.url?.absoluteString ?? "?"): \(error.localizedDescription)")
-  }
+  func webView(_ webView: WKWebView, didStartProvisionalNavigation navigation: WKNavigation!) { loads?(webView, .start) }
+  func webView(_ webView: WKWebView, didCommit navigation: WKNavigation!) { loads?(webView, .commit) }
+  func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) { loads?(webView, .done) }
+  /// Part of it is there: what came is shown, as a browser does.
+  func webView(_ webView: WKWebView, didFail navigation: WKNavigation!, withError error: Error) { loads?(webView, .done) }
+  func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) { loads?(webView, .failed(error)) }
   /// A page's web process gone: WebKit leaves the view blank and reloads nothing — the editor most of all, the
   /// heaviest page there is.
   func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {

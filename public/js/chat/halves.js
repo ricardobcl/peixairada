@@ -1010,7 +1010,13 @@ function closeTab(session, key) {
     return;
   }
 
-  if (!isBlankTab(key)) noteClosed(gone);
+  if (!isBlankTab(key) && !isWaitTab(key)) noteClosed(gone);
+
+  if (loads.has(key) && !loads.get(key).up) {
+    post({ type: 'nav', what: 'stop', key }); // never seen: not left to load behind
+    loads.delete(key);
+  }
+
   if (key === 'changes') changesOpen.delete(session.id);
   else if (key === 'timeline') timelineOpen.delete(session.id);
   else if (key === 'agents') agentsOpen.delete(session.id);
@@ -1020,7 +1026,8 @@ function closeTab(session, key) {
     if (remaining.length) xTabs.set(session.id, remaining);
     else xTabs.delete(session.id);
     kindOf(key).close(session, key);
-  } else if (isPageTab(key)) {
+  } else if (isWaitTab(key)) dropWait(session, waitOf(session, key));
+  else if (isPageTab(key)) {
     state.paneGh.set(
       session.id,
       (state.paneGh.get(session.id) || []).filter(other => other !== key),

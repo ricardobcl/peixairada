@@ -113,8 +113,8 @@ extension AppDelegate {
     NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] e in
       guard let self = self, e.window === self.window, e.modifierFlags.intersection([.command, .option, .control, .shift]) == [.command],
             e.charactersIgnoringModifiers?.lowercased() == "r", !self.paneOverlay.isHidden,
-            let key = self.paneTarget, !key.hasPrefix("ide:"), let w = self.paneViews[key] else { return e }
-      w.reload()
+            let key = self.paneTarget, !key.hasPrefix("ide:"), self.paneViews[key] != nil else { return e }
+      self.paneNav("reload", key: key)
       return nil
     }
     NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] e in

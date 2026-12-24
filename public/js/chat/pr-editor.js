@@ -112,26 +112,35 @@ const treeName = (checkout, path) =>
     ? repoName(checkout) + path.slice(checkout.main.length)
     : path.split('/').slice(-2).join('/');
 
+/** A PR's branch in the editor, its worktree found or made first: the tab waits for both. */
 async function worktreeFor(session, ask, label, at) {
+  const find = async () => {
+    const tree = await api('POST', '/api/worktrees', { cwd: session.cwd, ...ask });
+
+    wtData.delete(session.cwd);
+    renderHead(state.sessions.get(session.id)); // where its branch lives, again
+    return tree;
+  };
+
+  if (inApp && !onVim()) return openEditorOn(session, label, 'Finding its worktree', find);
   note(at, 'Finding its tree…');
   let tree;
 
   try {
-    tree = await api('POST', '/api/worktrees', { cwd: session.cwd, ...ask });
+    tree = await find();
   } catch (error) {
     return note(at, error.message, true);
   }
 
   document.querySelectorAll('.note').forEach(element => element.remove()); // found: "finding" is over
-  wtData.delete(session.cwd);
-  renderHead(state.sessions.get(session.id)); // where its branch lives, again
   openEditorAt(session, tree.path, tree.here ? null : label, at);
 }
 
 /** A folder in the in-app editor: vim on a tab of the chat, or VS Code Web on one — the chat's own folder its usual
- *  tab, any other one of its own, named by `label`. */
+ *  tab, any other one of its own, named by `label`. In a browser, a window. */
 async function openEditorAt(session, path, label, at) {
   if (onVim()) return openVim(session, path, at);
+  if (inApp) return openEditorOn(session, path === session.cwd ? null : label, null, () => ({ path }), path);
   let data;
 
   try {
@@ -140,10 +149,84 @@ async function openEditorAt(session, path, label, at) {
     return note(at, `VS Code Web did not start: ${error.message}`, true);
   }
 
-  const url = vswebAt(data, path);
+  openExternal(vswebAt(data, path), { ide: true, s: session, folder: path });
+}
 
-  if (label && path !== session.cwd) ideLabels.set(url, label);
-  openExternal(url, { ide: true, s: session, folder: path });
+/** VS Code Web on a tab of the chat, there at once: `find` says the folder, and the server starts it if it is not up. */
+function openEditorOn(session, label, first, find, path = '') {
+  const have = path && editorTab(session, path);
+
+  if (have) {
+    setTab(session, have);
+    if (state.current === session.id) syncTerm(session);
+  }
+
+  const start = async say => {
+    const tree = await find();
+
+    if (first) say('Starting VS Code Web');
+    const url = vswebAt(await api('POST', '/api/vscode-web'), tree.path);
+
+    used(useKind(url, true));
+    if (label && !tree.here && tree.path !== session.cwd) ideLabels.set(url, label);
+    return { key: `ide:${url}`, put: now => editorPut(now, url, tree.path) };
+  };
+
+  // on a tab already: only asked whether it still answers there, and moved to where it does
+  if (have) {
+    return start().then(
+      made => {
+        const now = state.sessions.get(session.id);
+
+        if (!now || made.key === have) return;
+        made.put(now);
+        tabBecomes(now, have, made.key);
+        if (state.current === now.id) syncTerm(now);
+      },
+      error => note($('#shead'), `VS Code Web did not start: ${error.message}`, true),
+    );
+  }
+
+  return openWaiting(
+    session,
+    {
+      once: `ide:${path || label}`,
+      label: label || 'VS Code',
+      icon: ICON.vscode,
+      say: first || 'Starting VS Code Web',
+      fails: 'VS Code Web did not start',
+    },
+    start,
+  );
+}
+
+const folderOf = key => {
+  try {
+    return new URL(pageUrl(key)).searchParams.get('folder');
+  } catch {
+    return null; // no address: no folder
+  }
+};
+
+/** The chat's tab with the editor on a folder, or null. */
+const editorTab = (session, path) =>
+  paneKeys(session).find(key => key.startsWith('ide:') && folderOf(key) === path) || null;
+
+/** The editor at `url` is the chat's: its own folder's, or another tree's, a tab of its own (2026-10-13). True when it
+ *  was not there before. */
+function editorPut(session, url, path) {
+  if (path !== session.cwd) {
+    const urls = (state.paneWt.get(session.id) || []).filter(
+      known => known === url || folderOf(`ide:${known}`) !== path,
+    );
+
+    state.paneWt.set(session.id, urls.includes(url) ? urls : [...urls, url]);
+    return !urls.includes(url);
+  }
+
+  if (!session.cwd || state.paneIde.get(session.cwd) === url) return false;
+  state.paneIde.set(session.cwd, url);
+  return true;
 }
 
 // VS Code Web's address for a folder, with its connection token (2026-10-16): serve-web trades `tkn` for its cookie and

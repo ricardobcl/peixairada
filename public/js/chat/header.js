@@ -537,29 +537,9 @@ function renderHead(session) {
   } // the row's Done, as its slot's
 
   if (wb) {
-    wb.onclick = async () => {
-      if (onVim()) {
-        menu.close();
-        return openVim(session, session.cwd, seen(wb));
-      }
-
-      wb.disabled = true;
-      wb.querySelector('.lbl').textContent = 'starting…';
-
-      try {
-        const data = await api('POST', '/api/vscode-web');
-
-        wb.querySelector('.lbl').textContent = 'VS Code Web';
-        menu.close();
-        openExternal(vswebAt(data, session.cwd), { ide: true, s: session });
-      } catch (error) {
-        wb.classList.add('err');
-        wb.title = error.message;
-        wb.querySelector('.lbl').textContent = 'failed';
-        note(seen(wb), `VS Code Web: ${wb.title}`, true);
-      } finally {
-        wb.disabled = false;
-      }
+    wb.onclick = () => {
+      menu.close();
+      openEditorAt(session, session.cwd, null, seen(wb));
     };
   }
 

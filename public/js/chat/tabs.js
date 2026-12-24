@@ -241,13 +241,16 @@ function openPageTab(session, key) {
 
 const tabsByKind = session => [
   'chat',
-  ...shellsOf(session).map(term => `shell:${term.id}`),
+  ...shellsOf(session)
+    .filter(term => !arriving(session, term.id))
+    .map(term => `shell:${term.id}`),
   ...(session && changesOpen.has(session.id) ? ['changes'] : []),
   ...(session && timelineOpen.has(session.id) ? ['timeline'] : []),
   ...(session && agentsOpen.has(session.id) ? ['agents'] : []),
   ...(session ? xTabs.get(session.id) || [] : []),
   ...paneKeys(session),
   ...((session && blanks.get(session.id)) || []).map(blank => `new:${blank.n}`),
+  ...((session && waits.get(session.id)) || []).map(waitKeyOf),
 ];
 
 /** The chat's tabs, as its strips have them: by kind, or as you dragged them. */
@@ -338,7 +341,7 @@ function openNewTab(session, key, cut) {
     return setTab(session, key);
   }
 
-  const tile = (prefs.autoTile || !!cut) && isShellTab(key); // ⌘D / ⇧⌘D cut whatever the setting (2026-12-10)
+  const tile = (prefs.autoTile || !!cut) && (isShellTab(key) || waitOf(session, key)?.kind === 'shell'); // ⌘D / ⇧⌘D cut whatever the setting (2026-12-10)
 
   if (tile && tileTerm(session, key, cut)) return;
 
@@ -669,6 +672,7 @@ function syncTerm(session) {
   for (const spec of TAB_KINDS) spec.place(session, place);
   renderTabs(session, place);
   placeBlanks(session, place);
+  placeWaits(session);
   postPane(session, place);
   findKeep(session); // ⌘F's box goes with its tab (2026-12-21)
   keepTabsSoon(); // the tabs as they stand outlive a reload (2026-10-16)
@@ -793,13 +797,13 @@ function renderTabs(session, place = placeOf(session)) {
               ? `<input class="pedit" type="text" data-key="${esc(key)}" aria-label="Address" spellcheck="false" autocomplete="off" autocapitalize="off">`
               : `<span class="purl" data-key="${esc(key)}" data-url="${esc(paneUrl(key))}" title="${esc(purlTip(key, paneUrl(key)))}">${addrHtml(key, paneUrl(key))}</span>`
           }<span class="navs">` +
-          `<button class="nav" data-nav="back" title="Back">${ICON.back}</button><button class="nav" data-nav="forward" title="Forward">${ICON.forward}</button><button class="nav" data-nav="reload" title="Reload">${ICON.reload}</button><button class="nav pcopy" title="Copy this page's address">${ICON.copyAddr}${ICON.copied}</button><button class="nav" data-nav="external" title="Open this page in your browser">${ICON.external}</button></span>${close}</div>`
+          `<button class="nav" data-nav="back" title="Back">${ICON.back}</button><button class="nav" data-nav="forward" title="Forward">${ICON.forward}</button><button class="nav" data-nav="reload" title="Reload">${ICON.reload}</button><button class="nav pcopy" title="Copy this page's address">${ICON.copyAddr}${ICON.copied}</button><button class="nav" data-nav="external" title="Open this page in your browser">${ICON.external}</button></span>${close}${LOAD_LINE}</div>`
         );
       }
 
       const pr = isPageTab(key) ? prName(paneUrl(key)) : null;
 
-      return `<button class="ptab${cur === key ? ' on' : ''}${isPaneTab(key) ? ' pane' : ''}${cls ? ` ${cls}` : ''}" role="tab" aria-selected="${cur === key}" data-tab="${esc(key)}" title="${esc(title + tip)}">${icon}${pr && !pageTitles.has(key) ? prNameHtml(pr) : esc(label)}${close}</button>`;
+      return `<button class="ptab${cur === key ? ' on' : ''}${isPaneTab(key) ? ' pane' : ''}${cls ? ` ${cls}` : ''}" role="tab" aria-selected="${cur === key}" data-tab="${esc(key)}" title="${esc(title + tip)}">${icon}${pr && !pageTitles.has(key) ? prNameHtml(pr) : esc(label)}${close}${isPaneTab(key) ? LOAD_LINE : ''}</button>`;
     };
 
     // split, every pane's own + (2026-12-14): the header's list of kinds, its new tab landing in this pane (openHere)
@@ -883,23 +887,27 @@ function renderTabs(session, place = placeOf(session)) {
                             'Close this page',
                             GH_PR.test(paneUrl(key)) ? ICON.pr : slackSite(paneUrl(key)) ? ICON.thread : ICON.globe,
                           )
-                        : isBlankTab(key)
-                          ? tab(key, 'New tab', 'A new tab, nothing on it yet · ⌘T', 'Close this tab', ICON.globe)
-                          : ideLabel(key)
-                            ? tab(
-                                key,
-                                ideLabel(key),
-                                `${ideName(pageUrl(key))} — a worktree — in VS Code Web`,
-                                'Close the editor',
-                                ICON.vscode,
-                              )
-                            : tab(
-                                key,
-                                'VS Code',
-                                `${session.cwd} in VS Code Web · ⌥⌘E`,
-                                'Close the editor',
-                                ICON.vscode,
-                              ),
+                        : isWaitTab(key)
+                          ? (wait => tab(key, wait.label, wait.say, 'Stop waiting and close this tab', wait.icon))(
+                              waitOf(session, key),
+                            )
+                          : isBlankTab(key)
+                            ? tab(key, 'New tab', 'A new tab, nothing on it yet · ⌘T', 'Close this tab', ICON.globe)
+                            : ideLabel(key)
+                              ? tab(
+                                  key,
+                                  ideLabel(key),
+                                  `${ideName(pageUrl(key))} — a worktree — in VS Code Web`,
+                                  'Close the editor',
+                                  ICON.vscode,
+                                )
+                              : tab(
+                                  key,
+                                  'VS Code',
+                                  `${session.cwd} in VS Code Web · ⌥⌘E`,
+                                  'Close the editor',
+                                  ICON.vscode,
+                                ),
       ),
       goneAt !== group ? null : goneAt === gone.g ? Math.min(gone.i, keys.length) : keys.length, // its own strip: where it stood
       goneAt === group ? goneHtml(gone) : '',
@@ -911,13 +919,16 @@ function renderTabs(session, place = placeOf(session)) {
     const prev =
       el._drawn !== html && el._sid === session?.id && !REDUCED.matches
         ? [...el.querySelectorAll('.ptab[data-tab]')].map(element => ({
-            k: element.dataset.tab,
+            k: tabNow.get(element.dataset.tab) || element.dataset.tab, // one that became another is that one
             l: element.offsetLeft,
             w: element.offsetWidth,
             on: element.classList.contains('on'),
             html: element.innerHTML,
+            grown: element.getAnimations().find(animation => animation.id === 'tabgrow')?.currentTime ?? null, // still growing in
           }))
         : null;
+
+    const pill = prev && /** @type {HTMLElement} */ (el.querySelector('.ptabpill')); // on its way to the tab in front
 
     const box = el.querySelector('.ptab.blank .paddr, .ptab.editing .pedit');
     const typing = box && document.activeElement === box && [box.selectionStart, box.selectionEnd];
@@ -932,7 +943,7 @@ function renderTabs(session, place = placeOf(session)) {
       track.scrollLeft = sl;
     }
 
-    const grow = drew && prev?.length ? tabMotion(el, prev) : null; // a strip coming out of hiding just appears
+    const grow = drew && prev?.length ? tabMotion(el, prev, pill) : null; // a strip coming out of hiding just appears
 
     // the tab in front scrolled to when it is another (2026-10-30) — not on every draw, which would undo a swipe —,
     // once it has grown in if it is new: a box still growing is scrolled short of it (and may be drawn anew meanwhile)
@@ -971,11 +982,14 @@ function renderTabs(session, place = placeOf(session)) {
   }
 
   if (addrEdit && !document.querySelector('.ptabs .ptab.editing')) addrEdit = null; // its tab gone from the front: let go
+  tabNow.clear();
 }
 
 // Split, each strip's grip at its left (2026-12-14): a press there lifts the whole pane, no keys held — the ⌥⌘⇧ drag's
 // (halves.js) — onto another's middle or tabs to join them, its outer quarter to go that side. The keys do the same.
 const PGRIP = `<span class="pgrip" aria-hidden="true" title="Drag to move this pane: onto another pane's edge, or into its tabs · ⌥⌘⇧ and the arrows"><svg class="ic" viewBox="0 0 10 16">${[4, 8, 12].map(row => `<circle cx="3" cy="${row}" r="1.1"/><circle cx="7" cy="${row}" r="1.1"/>`).join('')}</svg></span>`;
+
+const LOAD_LINE = '<i class="pload" aria-hidden="true"></i>'; // how much of its page is in (placeWaits)
 
 /** A strip's tabs' markup, with a closed zsh's stand-in at `at` when this strip is where it says so. */
 const withGone = (htmls, at, html) => (at === null ? htmls : [...htmls.slice(0, at), html, ...htmls.slice(at)]);
@@ -990,7 +1004,7 @@ const goneHtml = gone =>
 // whatever counts the tabs counts the real ones). A key's switch of tab slides too: it is one move, not a walk.
 // The tabs' box (.ptrack) is where all of it happens: the stand-ins and the pill go in it, to scroll with the tabs.
 // Returns the tab in front's growing in, when it is new.
-function tabMotion(el, prev) {
+function tabMotion(el, prev, sliding) {
   const track = el.querySelector('.ptrack');
 
   const now = [...el.querySelectorAll('.ptab[data-tab]')];
@@ -1000,7 +1014,9 @@ function tabMotion(el, prev) {
   let grow = null;
 
   for (const element of now) {
-    if (!had.has(element.dataset.tab)) {
+    const grown = prev.find(old => old.k === element.dataset.tab)?.grown ?? null;
+
+    if (!had.has(element.dataset.tab) || grown !== null) {
       const cs = getComputedStyle(element);
       const width = element.offsetWidth;
 
@@ -1012,6 +1028,7 @@ function tabMotion(el, prev) {
         { duration: 200, easing: EASE_OUT, id: 'tabgrow' },
       );
 
+      if (grown !== null) animation.currentTime = grown;
       if (element.classList.contains('on')) grow = animation;
       noteMotion(element.dataset.tab, 'tabgrow');
     }
@@ -1061,6 +1078,11 @@ function tabMotion(el, prev) {
   const was = prev.find(old => old.on);
   const on = el.querySelector('.ptab.on[data-tab]');
 
+  if (was && on && was.k === on.dataset.tab && sliding) {
+    track.append(sliding); // the strip drawn anew with the highlight on its way: it goes on
+    on.classList.add('slid');
+  }
+
   if (!was || !on || was.k === on.dataset.tab) return grow;
 
   const from = now.find(element => element.dataset.tab === was.k);
@@ -1084,7 +1106,7 @@ function tabMotion(el, prev) {
     .finished.catch(() => {})
     .then(() => {
       pill.remove();
-      on.classList.remove('slid');
+      el.querySelector('.ptab.slid')?.classList.remove('slid');
     });
 
   return grow;
