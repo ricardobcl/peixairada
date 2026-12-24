@@ -1,0 +1,108 @@
+// ---- A Slack link opened (2026-12-24) ---------------------------------------------------------------------------------
+// Beside the chat, as a PR is: Slack's own page on a tab of the chat, signed in once as in a browser, the sign-in kept
+// (the shell calls itself what its engine is there, a Safari: Pane.swift). ⌥ opens Slack's app instead, or the other way
+// round by Settings › Slack. One Slack tab a chat: another thread opens in it, for the page is a heavy one.
+//
+// A permalink's own page is a door to the app, so the address is Slack's client's: `/client/<team>/<conversation>/thread/…`.
+// The team's id is not in a permalink: until it is known the workspace's `/messages/` address is opened, which goes to
+// the client once you are in, and the id is read off where it lands (prefs.slackTeams).
+const SLACK_CLIENT = /^https:\/\/app\.slack\.com\/client\/([TE][A-Z0-9]{6,14})(?:[/?#]|$)/;
+
+const slkSide = { alt: false, waits: new Map() }; // ⌥ held on the press under way; tab key → the link opened with no team's id
+
+/** A page of Slack's. */
+function slackSite(url) {
+  try {
+    return /(?:^|\.)slack\.com$/.test(new URL(url).hostname);
+  } catch {
+    return false; // no address: no site
+  }
+}
+
+/** …which stays in the board while its links open there: its sign-in goes from host to host of its own. */
+function slackKept(url) {
+  return slackOn() && !slackByApp() && slackSite(url);
+}
+
+/** Settings › Slack's pick: a press opens Slack's app, and ⌥ the side. */
+const slackByApp = () => state.config?.slack?.open === 'app';
+
+/** What a press on one of its links does, for its tooltip. */
+const slackPress = () =>
+  slackByApp()
+    ? `Click: open it in Slack’s app${inApp ? ' · ⌥: beside the chat' : ' · ⌥: in the browser'}`
+    : `Click: open it${inApp ? ' beside the chat' : ''} · ⌥: in Slack’s app`;
+
+for (const type of ['click', 'keydown']) {
+  addEventListener(
+    type,
+    event => {
+      const held = /** @type {MouseEvent | KeyboardEvent} */ (event);
+
+      slkSide.alt = held.altKey && !held.metaKey; // ⌥⌘ is a hotkey
+      setTimeout(() => (slkSide.alt = false), 0);
+    },
+    true,
+  );
+}
+
+const slackSideUrl = link =>
+  prefs.slackTeams[link.ws]
+    ? `https://app.slack.com/client/${prefs.slackTeams[link.ws]}/${link.channel}/thread/${link.channel}-${link.thread}`
+    : `https://${link.ws}.slack.com/messages/${link.channel}/p${link.ts.replace('.', '')}`;
+
+const slackAtThread = (url, link) => SLACK_CLIENT.test(url) && url.includes(`/thread/${link.channel}-${link.thread}`);
+
+function slackInApp(link) {
+  return api('POST', '/api/slack/open', { url: link.url }).catch(error => note($('#shead'), error.message, true));
+}
+
+/** A permalink opened where Settings › Slack says, the other place with ⌥. */
+function slackOpen(link, session, app = slackByApp() !== slkSide.alt) {
+  if (app) return void slackInApp(link);
+
+  if (!inApp || !session) {
+    return void (inApp ? post({ type: 'external', url: link.url }) : window.open(link.url, '_blank', 'noopener'));
+  }
+
+  const url = slackSideUrl(link);
+  const pages = state.paneGh.get(session.id) || [];
+  const had = pages.find(key => slackSite(paneUrl(key)));
+  const key = had || pageKey(session, url);
+
+  if (prefs.slackTeams[link.ws]) slkSide.waits.delete(key);
+  else slkSide.waits.set(key, link);
+  if (!had) state.paneGh.set(session.id, [...pages, key]);
+  if (session.id !== state.current) return;
+  if (had) setTab(session, key);
+  else openNewTab(session, key);
+  syncTerm(session);
+  if (!had) return;
+
+  const go = () => slackAtThread(paneUrl(key), link) || post({ type: 'nav', what: 'go', key, url });
+
+  go();
+
+  // a tab from before a relaunch: its view, made now, starts at the address it was first opened with, and says so
+  setTimeout(
+    () =>
+      (state.paneGh.get(session.id) || []).includes(key) &&
+      pageUrl(key) !== url &&
+      paneUrl(key) === pageUrl(key) &&
+      go(),
+    600,
+  );
+}
+
+/** Where a tab's page is now: the first time a workspace's client opens, its team's id is learnt, and the thread asked
+ *  for opened by it. */
+function slackAt(key, url) {
+  const link = slkSide.waits.get(key);
+  const team = link && SLACK_CLIENT.exec(url)?.[1];
+
+  if (!team) return;
+  slkSide.waits.delete(key);
+  prefs.slackTeams = { ...prefs.slackTeams, [link.ws]: team };
+  savePrefs();
+  if (!slackAtThread(url, link)) post({ type: 'nav', what: 'go', key, url: slackSideUrl(link) });
+}

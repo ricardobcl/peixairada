@@ -85,7 +85,7 @@ npm run scenarios  # all (minutes); `-- drawer` narrows
 | Title | Board title › `custom-title` › its own PR, under three › `ai-title` › last prompt (`summary()`) |
 | PRs | `pr-link` lines, PR URLs and short refs like `widgets#12` (`refsIn`), not Claude's listings (`LIST_MIN`); a short ref shows once GitHub finds it (`shownPr`). → `pr-refs.test.mjs` |
 | Jira tickets | `KEY-123`, browse links, `gitBranch` (`ticketsIn`); a bare key only in the site's projects, shown once Jira answers (`shownTickets`). → `jira.test.mjs` |
-| Slack threads | The links in its words and what its Claude's connector answered (`server/slack/read.mjs`), in memory alone, said only with the setup's `slack` on. What people wrote is drawn by `slackHtml`, never `md()`. → `slack.test.mjs`, `slack-*.mjs` |
+| Slack threads | The links in its words, what its Claude's connector answered (`server/slack/read.mjs`): in memory alone, said only with the setup's `slack`, drawn by `slackHtml`, never `md()`. → `slack*.test.mjs`, `slack-*.mjs` |
 | Branch drift | `gitBranch` against each live checkout's HEAD (`sweepHeads`); a move the chat's own git doesn't explain (`ownMove`) waits `MOVE_SLACK_MS`. → `drift.test.mjs` |
 | Plan usage | `…/api/oauth/usage` with Claude Code's token, never sent to the page; kept only per Settings › Usage, all off at first (`tracking`). → `tracking.test.mjs` |
 | Skills, agents | Read where Claude Code reads them (`server/skills.mjs`, `server/agents/library.mjs`); who wins a name (`shadowed`). Uses are `Skill` and `Agent` calls or a typed `/name`. → `skills.test.mjs`, `agents-library.test.mjs` |
@@ -242,9 +242,9 @@ real one (by device and inode), and `inClaudeDir` refuses a chat folder inside i
   reports a failure where it happens or catches on purpose. What nothing catches goes to the server's log (`pageSay`,
   `/api/page-error`), as the server's lines: no control character, no key. → `page-error.test.mjs`
 * **⌘F searches where the keys are, in one box** (`find/`: `findKind`, a place's `find`). A match is a highlight over the
-  text as drawn (`findIn`, `foldText`), never markup. A chat Claude runs in here shows `#log` over its drawer meanwhile
-  (`findsLog`). Before `logFrom()` the server finds (`whole.mjs`) and `logOlder` draws on top. A shell's are xterm
-  decorations (`termHits`). What draws a searched place again calls `findDrawn`.
+  text as drawn (`findIn`, `foldText`), never markup. A drawer's chat shows `#log` over it meanwhile
+  (`findsLog`). Before `logFrom()` the server finds (`whole.mjs`), `logOlder` draws. A shell's are xterm
+  decorations (`termHits`). What redraws a searched place calls `findDrawn`.
   → `find-*.mjs`, `find.test.mjs`
 * **⇧⌘F asks the server's index** (`server/find/`, a thread of its own; the switch off deletes it). Only what you and
   Claude said goes in. → `find-index.test.mjs`, `find-every.mjs`
@@ -252,9 +252,9 @@ real one (by device and inode), and `inClaudeDir` refuses a chat folder inside i
   (`window.peixReply`). → `space-answer.mjs`, `notify-actions.mjs`
 * **Hooks, slots, places and tab kinds are for plugins** (`hear`, `emit` over `HOOK_NAMES`; `slot`, `fill` over
   `SLOT_NAMES`; `cardSlot`; `place`; `tabKind`); a hearer draws by `renderBoardSoon`. A hook nothing hears goes. **No place names another**: opening one shuts the open one (`placeShut`). → `plugins.mjs`
-* **What a plugin is lent to draw with** (`js/plugin/`) **ends with its place or tab** (`extKeep`). A row's pick is
-  shared by its id, read fresh; a visit is written on no path (`choiceVisits`). An editor hears a key after the board,
-  but for its own ⌘F and ⌘G (`cmFind`). → `plugin-{choices,editor,json,ask}.mjs`
+* **What a plugin is lent to draw with** (`js/plugin/`) **ends with its place or tab** (`extKeep`). A pick is
+  shared by its row's id; a visit is written nowhere (`choiceVisits`). An editor hears a key after the board,
+  but ⌘F and ⌘G (`cmFind`). → `plugin-{choices,editor,json,ask}.mjs`
 * **In a project the board writes only `.claude/`** (`writeWhy`), never over a settings file that does not parse. An
   agent's settings are shown, never written; a plugin's agent that sets what a plugin's may not is never copied into a
   project (`copyAgent`). A file's save carries the hash it opened. → `skills.mjs`, `agents-library.test.mjs`,
@@ -284,10 +284,12 @@ real one (by device and inode), and `inClaudeDir` refuses a chat folder inside i
   (`cloneFor`), a gone worktree remade (`restoreTree`). → `folders.test.mjs`, `worktrees.test.mjs`
 * **In the app the pane is a native view over the chat column. An open dialog lowers it**: `repostPane()` goes beside
   every `showModal()` (`npm run check`). `postPane` posts only what differs.
+* **A Slack link opens by `slackOpen` alone** (`openExternal` hands it on): one Slack tab a chat, named to Slack by the
+  shell as this Mac's Safari (`slackAgent`). → `slack-side.mjs`, `shell-checks/slack-side.mjs`
 * **A plugin page's cookies go to the shell alone** (`pageCookies`), into that page's own store before it loads: never
   a key, storage, a log or an error. → `plugin-page.mjs`, `shell-checks/page-cookies.mjs`
-* **What a plugin's place has over a box (`xPages`) is on no chat's tab**: a page (`pageIn`), its key never used, so no
-  login meets an older store; a program's picture (`surfaceIn`). → `plugin-{page-in,surface}.mjs`,
+* **What a plugin's place has over a box (`xPages`) is on no chat's tab**: a page (`pageIn`), its key never used
+  before; a program's picture (`surfaceIn`). → `plugin-{page-in,surface}.mjs`,
   `shell-checks/{place-page,surface}.mjs`
 * **The Dock badge and the page title count the chats asking plus new replies** (`wanting()`).
 * **The page owns the tabs.** Keys: `chat`, `agents`, `shell:<id>`, `gh:<url>`, `ghk:<url>` (logged in, a store of its own,
@@ -337,8 +339,7 @@ real one (by device and inode), and `inClaudeDir` refuses a chat folder inside i
 * **A drawer shows while the chat runs here** and goes when the process exits; an idle one ends itself
   (`DRAWER_IDLE_MS`), never while asking. → `idle-drawer.test.mjs`
 * **A page that attaches gets the save, then only what followed** (`seq ≤ upto` dropped). → `holdscreen.test.mjs`
-* **A picked font is a web font on the page** (`/api/font`). A drawer's socket waits for it (`termFontSoon`).
-  → `fonts.test.mjs`
+* **A picked font is a web font** (`/api/font`); a drawer's socket waits for it (`termFontSoon`). → `fonts.test.mjs`
 * **The GPU draws the column's terminals when `prefs.termGpu` says so, never the tiles'**: WebKit keeps 16 WebGL
   contexts a page and takes the oldest for good (`GPU_MAX` is 8). A resize draws at once (`drawNow`). → `term-gpu.mjs`
 * **Nothing reaches a screen while it refits**: the holder holds PTY output until `refit`'s `done`, and the page draws
@@ -361,8 +362,8 @@ real one (by device and inode), and `inClaudeDir` refuses a chat folder inside i
 * **A drawer's claude is its own responsible process for privacy prompts** (`lib/disclaim.c`; `DISCLAIM=off`), **run
   from one path whatever its version** (`steadyClaude`): macOS keys a grant by path. → `disclaim.test.mjs`,
   `steady-claude.test.mjs`
-* **Live chats are never written to** (one writer a transcript). Take-over: SIGTERM the other process, wait, then
-  spawn. A message for another chat's resume goes after `--` and is never logged. → `handoffs.test.mjs`
+* **Live chats are never written to** (one writer a transcript). Take-over: SIGTERM the other, wait,
+  spawn. A message for another chat's resume goes after `--`, never logged. → `handoffs.test.mjs`
 
 ## Traps
 
@@ -401,9 +402,9 @@ real one (by device and inode), and `inClaudeDir` refuses a chat folder inside i
 * **`npm run verify -- "<js>"`** (`--hash`, `--shot`, `URL=`), never `--dump-dom`: it fires before the SSE snapshot.
 * **What only the app shows is checked in WebKit** (`npm run webkit`): a locked screen or sleeping display stops it. **A change to `mac/Sources/` or the bridge runs `npm run shell`, one to
   motion, the list or the page's structure `npm run perf` (`--against <ref>`), before it lands.**
-* **`npm run scenario`** for anything with more than one step (`ctx` is in `scripts/scenario.mjs`'s head). Without
-  `meta.prefs` a page starts with every lane open, large cards and the tour taken. Use `ctx.reload()`, never a reload
-  and a sleep; read a rectangle only after `ctx.settle()`. Motion runs at 10× (`meta.realMotion` to measure it); the
+* **`npm run scenario`** for more than one step (`ctx` is in `scripts/scenario.mjs`'s head). Without
+  `meta.prefs` a page has every lane open, large cards, the tour taken. Use `ctx.reload()`, never a reload
+  and a sleep; read a rectangle after `ctx.settle()`. Motion runs at 10× (`meta.realMotion` to measure it); the
   clock reads noon (`meta.tz`).
 * **`npm run scenarios` retries a failure** (`FLAKY`, exit 0); `--no-retry` is the gate.
 * **A terminal's text is read through `peix.screen(half)`** (`ctx.screen`), never `.xterm-rows`: on the GPU none of
@@ -411,8 +412,8 @@ real one (by device and inode), and `inClaudeDir` refuses a chat folder inside i
 * **Every test server has nothing of this Mac's** (`lib/testserver.mjs`: its own `CLAUDE_DIR` and `STATE_FILE`, a
   fake for every CLI, fast clocks, `KEY_MODE=enforce`). Use `waitFor`, `srv.post` and `tmpDir()` (a bare
   `mkdtempSync` fails the check); a wait's timeout is for what never comes.
-* **Test against the fake claude** (`scripts/fakes/fakeclaude.mjs`, `fake: true`). A test against the real `~/.claude`
-  names it as `claudeDir`, only reads, uses a stale chat and deletes the terminals it made. The fake scrolls before it
+* **Test against the fake claude** (`scripts/fakes/fakeclaude.mjs`, `fake: true`). One on the real `~/.claude`
+  names it as `claudeDir`, only reads, uses a stale chat, deletes its terminals. The fake scrolls before it
   repaints on a shrink (`drawLive`).
 * **Claude Code stops rendering while its terminal reports focus lost** (`launchChrome`'s `focus`). **A re-attach that
   moves the drawer resizes it**: reload, then `openChat`.

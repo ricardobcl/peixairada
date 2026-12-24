@@ -1,7 +1,7 @@
 // Slack in the board (2026-12-24): what the connector answered, read back into messages (server/slack/read.mjs), and a
 // chat's threads off its transcript (server/slack/threads.mjs) — said to a page only while the setup has Slack on.
 import assert from 'node:assert/strict';
-import { appendFileSync } from 'node:fs';
+import { appendFileSync, readFileSync, writeFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { startTestServer, tmpDir, waitFor } from '../lib/testserver.mjs';
 import { searchSaid, threadSaid, tsOf } from '../scripts/fakes/slackwords.mjs';
@@ -214,4 +214,35 @@ test('the chats that name a thread, whatever the board read of them', async ctx 
 
   assert.deepEqual(named.body.ids.sort(), [first.id, inside.id].sort());
   assert.equal((await srv.api('api/named?slack=C1:2')).status, 400);
+});
+
+test('a link opened in Slack’s app: a message’s own, and nothing else', async ctx => {
+  const srv = await startTestServer({});
+
+  ctx.after(() => srv.stop());
+
+  const opened = () =>
+    readFileSync(srv.env.FAKE_MACOPEN_LOG, 'utf8')
+      .trim()
+      .split('\n')
+      .map(line => JSON.parse(line));
+
+  const headers = { 'content-type': 'application/json' };
+  const open = url => srv.api('api/slack/open', { method: 'POST', headers, body: JSON.stringify({ url }) });
+
+  assert.equal((await open(link)).status, 409, 'off');
+  await srv.api('api/config', { method: 'PUT', headers, body: JSON.stringify({ slack: {} }) });
+
+  for (const url of ['file:///etc/passwd', `${link} -g`, `x${link}`, 'https://acme.slack.com/', '--args']) {
+    assert.equal((await open(url)).status, 400, url);
+  }
+
+  assert.equal((await open(link)).status, 200);
+  assert.deepEqual(opened(), [['-a', 'Slack', link]]);
+
+  writeFileSync(`${srv.env.FAKE_MACOPEN_LOG}.no`, '');
+  const none = await open(link);
+
+  assert.equal(none.status, 502);
+  assert.match(none.body.error, /Unable to find application named 'Slack'/);
 });

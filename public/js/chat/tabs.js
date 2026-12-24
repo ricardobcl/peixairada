@@ -142,6 +142,7 @@ window.peixPaneUrl = (key, url) => {
 
   if (paneUrls.get(key) !== url) keepTabsSoon(); // where a tab went decides what opening its page again does (pageTab)
   paneUrls.set(key, url);
+  slackAt(key, url);
 
   for (const el of /** @type {NodeListOf<HTMLElement>} */ (document.querySelectorAll('.purl'))) {
     if (el.dataset.key === key) {
@@ -593,6 +594,7 @@ const paneLabel = url => {
   const match = /github\.com\/[^/]+\/([^/]+)\/pull\/(\d+)/.exec(url);
 
   if (match) return `${match[1]}#${match[2]}`;
+  if (slackSite(url)) return 'Slack';
 
   try {
     return new URL(url).hostname.replace(/^www\./, '');
@@ -852,7 +854,7 @@ function renderTabs(session, place = placeOf(session)) {
                             pageTitles.get(key) || paneLabel(paneUrl(key)),
                             GH_PR.test(paneUrl(key)) ? `${paneUrl(key)} · ⌥⌘G` : paneUrl(key),
                             'Close this page',
-                            GH_PR.test(paneUrl(key)) ? ICON.pr : ICON.globe,
+                            GH_PR.test(paneUrl(key)) ? ICON.pr : slackSite(paneUrl(key)) ? ICON.thread : ICON.globe,
                           )
                         : isBlankTab(key)
                           ? tab(key, 'New tab', 'A new tab, nothing on it yet · ⌘T', 'Close this tab', ICON.globe)

@@ -307,6 +307,7 @@ const prefs = {
   inEditor: 'vscode',
   pagesOut: true,
   boardSites: ['github.com'],
+  slackTeams: {}, // a Slack workspace's id by its name (2026-12-24, slackSide): read off its page's address, once signed in
   cardParts: [
     'prs',
     'rounds',

@@ -125,7 +125,8 @@ setup file, and how the pictures are made.
   first words, who wrote them and where, how many answered. A press unfolds the thread right there. It is the thread as
   the chat's Claude read it, and says when: the board asks Slack nothing and keeps none of it. The thread a chat came
   from is on its card by its first words, and in its header, its ··· and its properties beside its PRs and tickets; a
-  click opens it. Paste a thread's link in the launcher (⌥⌘L) or in ⌥⌘K's box, and the chat that has it comes up.
+  click opens it. A Slack link opens beside the chat, in Slack's own page, where you sign in once as in a browser; ⌥-click
+  opens Slack's app. Settings › Slack turns the two round. Paste a thread's link in the launcher (⌥⌘L) or in ⌥⌘K's box, and the chat that has it comes up.
 - 🎨 **Projects** — folders, or named sets of folders, each in a colour of your choosing.
 - 🐛 **A chat's icon and colour** — click the mark between the project and the title in its header (its icon, once it
   has one), right-click its card › *Icon and colour…*, or ⌥⌘L › *Icon…* or *Colour…*. One popover: whose colour, this

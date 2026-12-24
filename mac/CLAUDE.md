@@ -104,7 +104,7 @@ server/update.mjs, build.sh's `SOURCE`).
   through (`PaneOverlay.hitTest`). A rect from the page is in the overlay's terms: anything placed by one hangs from it. A
   page's new window is a tab beside it (`PaneDelegate.open` → `peixPaneOpen`); a link ⌘-clicked one behind it, the
   page staying in front, ⇧⌘ in front (2026-12-10, `PaneDelegate.behind`); a link to another host the page's to judge
-  (`PaneDelegate.linkOut` → `peixLinkOut`). → `shell-checks/pane-place.mjs`, `pane-cmd-click.mjs` (the probe's `policy`).
+  (`PaneDelegate.linkOut` → `peixLinkOut`). A Slack page's view alone says which Safari it is (`slackAgent`). → `shell-checks/pane-place.mjs`, `pane-cmd-click.mjs` (the probe's `policy`).
 * **A plugin's program's picture is a surface it shares** (2026-12-23; `Surface.h` the messages, a plugin's copy of them
   the other half: change one and older programs break; `SurfaceView`, `surfaces`): `srf<n>:` keys, no page (`paneBox`, never
   `paneTarget`). Taken only with the word, from this user. What the hand does goes to its program, ⌘ aside. Lowered for a

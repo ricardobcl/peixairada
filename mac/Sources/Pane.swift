@@ -55,6 +55,7 @@ extension AppDelegate {
       let store = pageStores[key] ?? storeOpened.removeValue(forKey: page.absoluteString) ?? WKWebsiteDataStore.nonPersistent()
       config.websiteDataStore = store; pageStores[key] = store
     }
+    if AppDelegate.isSlack(key) { config.applicationNameForUserAgent = AppDelegate.slackAgent }
     let w = WKWebView(frame: .zero, configuration: config)
     w.navigationDelegate = paneDelegate
     w.uiDelegate = paneDelegate
@@ -94,6 +95,25 @@ extension AppDelegate {
   }
   /// The page a pane key names, past its `gh:`, `gh2:`, `ghk:`, `ide:`.
   static func pageURL(of key: String) -> URL? { URL(string: String(key.drop(while: { $0 != ":" }).dropFirst())) }
+  /// A page of Slack's (2026-12-24), by the address its tab opened with. Slack serves its client to browsers it knows by
+  /// their name, and a web view has none: refused, sign-in and all. So its pages alone are told what the engine is, the
+  /// Safari of this Mac, and whose view it is. Its client is never narrower than 668 px: in a narrower half its page is
+  /// drawn smaller, whole.
+  static func isSlack(_ key: String) -> Bool {
+    guard let host = pageURL(of: key)?.host?.lowercased() else { return false }
+    #if PEIX_PROBE
+    if host == "localhost" { return true }   // the shell's check: a page of its own that stands for Slack's
+    #endif
+    return host == "slack.com" || host.hasSuffix(".slack.com")
+  }
+  static let slackWide: CGFloat = 668
+  static let slackAgent: String = {
+    let info = { (bundle: Bundle?) in bundle?.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String }
+    let safari = NSWorkspace.shared.urlForApplication(withBundleIdentifier: "com.apple.Safari").flatMap { info(Bundle(url: $0)) }
+    let system = ProcessInfo.processInfo.operatingSystemVersion
+    let version = (safari ?? "\(system.majorVersion).\(system.minorVersion)").split(separator: ".").prefix(2).joined(separator: ".")
+    return "Version/\(version) Safari/605.1.15 peixAIrada/\(info(Bundle.main) ?? "0")"
+  }()
   /// A logged-in page's key (`ghk:<url>`, `ghk2:<url>`…): a plugin's, with a store of its own. A plain open of the same
   /// page is a `gh:` key, so it never lands in that store, nor a logged-in page in a plain view.
   static func isLoggedKey(_ key: String) -> Bool { key.range(of: #"^ghk\d*:"#, options: .regularExpression) != nil }
@@ -178,6 +198,7 @@ extension AppDelegate {
         c[0].constant = max(0, pl.rect.minX); c[1].constant = max(0, pl.rect.minY)
         c[2].constant = max(1, pl.rect.width); c[3].constant = max(1, pl.rect.height)
       }
+      if AppDelegate.isSlack(pl.key) { w.pageZoom = min(1, max(0.5, pl.rect.width / AppDelegate.slackWide)) }
       paneRects[pl.key] = pl.rect
       shown.append(pl.key)
       tellPaneUrl(pl.key, w.url?.absoluteString ?? url.absoluteString)

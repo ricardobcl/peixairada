@@ -139,6 +139,7 @@ export function termEnv() {
 // holder keeps from its PTY. A knob added to the server joins the list: board-env.test fails one that does not
 // (2026-12-01, the review — the drawer's own test caught only what the test server sets).
 export const BOARD_ENV = new Set([
+  'OPEN_BIN',
   'WT_ASK_MS',
   'UNDO_CLOSE_MS',
   'PORT',

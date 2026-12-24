@@ -153,7 +153,7 @@ const slackWords = thread =>
   thread.title || (slackPlace(thread) === 'Slack' ? 'a Slack thread' : `a thread in ${slackPlace(thread)}`);
 
 const slackTip = thread =>
-  `${thread.from ? 'The Slack thread this chat came from' : 'A Slack thread this chat names'}\n${slackWords(thread)}\n${thread.at ? `${thread.who ? `${thread.who} in ` : ''}${slackPlace(thread)} · ${slackAnswers(thread.count)}, as Claude read it` : 'Not read by Claude in this chat'}\nClick: open it`;
+  `${thread.from ? 'The Slack thread this chat came from' : 'A Slack thread this chat names'}\n${slackWords(thread)}\n${thread.at ? `${thread.who ? `${thread.who} in ` : ''}${slackPlace(thread)} · ${slackAnswers(thread.count)}, as Claude read it` : 'Not read by Claude in this chat'}\n${slackPress()}`;
 
 /** The card's: the thread the chat came from, else the last you named; none for a chat put away. */
 const slackOnCard = session => (session.done || asleep(session) ? null : session.slack?.[0] || null);
@@ -291,7 +291,7 @@ function slackRows(root, session) {
 
       if (anchor.textContent !== named) anchor.textContent = named;
       anchor.dataset.slack = '1';
-      anchor.title = link.url;
+      anchor.title = slackOn() ? `${link.url}\n${slackPress()}` : link.url;
     }
 
     const message = anchor.closest('.msg.user');

@@ -66,6 +66,7 @@ const sitesKept = () => (prefs.boardSites || []).map(siteOf).filter(Boolean);
 
 const inBoard = url =>
   !prefs.pagesOut ||
+  slackKept(url) ||
   sitesKept().some(kept => {
     const site = siteOf(url);
 
@@ -128,6 +129,10 @@ function openExternal(
     note($('#shead'), 'Not opened: the board opens web pages, mail and files in the editor', true);
     return;
   }
+
+  const slack = slackOn() && slackLink(url);
+
+  if (slack) return slackOpen(slack, session); // beside the chat, or Slack's app (chat/slack-side.js)
 
   // in a browser an app's URL (vscode://, zed://) is followed as a link is — the browser hands it over, or asks —, not
   // in a tab of its own, which stays blank (2026-10-13)
@@ -337,6 +342,12 @@ $('#chat').addEventListener('click', event => {
   if (GH_PR.test(href) && !anchor.dataset.ext) {
     event.preventDefault();
     showPr(href.match(GH_PR)[0]);
+    return;
+  }
+
+  if (slackOn() && slackLink(href)) {
+    event.preventDefault();
+    openExternal(href);
     return;
   }
 
