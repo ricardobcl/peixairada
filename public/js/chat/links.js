@@ -375,37 +375,3 @@ function refLinksSoon(session) {
   refSig = sig;
   refLinks($('#log'), session);
 }
-
-/** The paths on one line of a drawer, as xterm links: the line read back to its cells (a wide cell holds one
-      character and takes two cells), each path a range that opens the way the transcript's does. */
-function termLinks(tm, row) {
-  const line = tm?.xt?.buffer.active.getLine(row - 1);
-
-  if (!line) return undefined;
-  let text = '';
-  const cell = [];
-
-  for (let col = 0; col < line.length; col++) {
-    const bufferCell = line.getCell(col);
-
-    if (!bufferCell || bufferCell.getWidth() === 0) continue;
-    const ch = bufferCell.getChars() || ' ';
-
-    for (let index = 0; index < ch.length; index++) cell.push(col);
-    text += ch;
-  }
-
-  const links = chatLinks(text, tm.cwd || state.sessions.get(state.current)?.cwd)
-    .filter(link => !link.web) // the drawer's folder: a new chat's has no chat yet
-    .map(link => ({
-      text: text.slice(link.start, link.end),
-      href: link.href,
-      range: { start: { x: cell[link.start] + 1, y: row }, end: { x: cell[link.end - 1] + 1, y: row } },
-      activate: ev =>
-        zedMissing()
-          ? zedNote({ getBoundingClientRect: () => new DOMRect(ev?.clientX || 0, ev?.clientY || 0, 0, 0) })
-          : openExternal(link.href),
-    }));
-
-  return links.length ? links : undefined;
-}

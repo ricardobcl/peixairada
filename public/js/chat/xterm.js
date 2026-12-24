@@ -16,7 +16,7 @@ function ensureXterm(tm) {
     // Claude Code writes every link as an OSC 8 hyperlink — a bare URL too —, and xterm's own provider for those, asked
     // before the web-links addon, has nothing but confirm() and window.open() without a handler: in the app's view both
     // are a no, and no click on a link in a drawer opened anything (2026-11-25). http(s) only, as xterm's default.
-    linkHandler: { activate: termWebLink },
+    linkHandler: { activate: (event, uri) => tm.linkPress && termWebLink(event, uri) }, // guardLinks
     allowProposedApi: true, // xterm 5.5 keeps `unicode`, which the widths' add-on registers with, behind it
   });
 
@@ -81,7 +81,7 @@ function ensureXterm(tm) {
   tm.fit = new FitAddon.FitAddon();
   tm.xt.loadAddon(tm.fit);
   exactFit(tm);
-  tm.xt.loadAddon(new WebLinksAddon.WebLinksAddon(termWebLink));
+  tm.xt.loadAddon(new WebLinksAddon.WebLinksAddon((event, uri) => tm.linkPress && termWebLink(event, uri)));
   tm.xt.registerLinkProvider({ provideLinks: (lineNumber, cb) => cb(termLinks(tm, lineNumber)) }); // the paths on a line (2026-09-26)
   tm.xt.open($(tm.el.tbody));
   exactGlyphs(tm.xt);
@@ -118,6 +118,7 @@ function ensureXterm(tm) {
   // The rest is the half's, not its xterm's: once, whatever xterm a stuck one is replaced by (rebuildTerm).
   if (tm.hooked) return;
   tm.hooked = true;
+  guardLinks(tm);
   $(tm.el.tbody).addEventListener('mousedown', () => focusGroup(tm.g)); // typing in a half is being in it
   new ResizeObserver(() => fitTerm(tm)).observe($(tm.el.tbody));
   // The observer sees the body change size — not xterm's cell change size under it. On a display-scale change

@@ -3,7 +3,9 @@
 // `linkHandler` that provider has only confirm() and window.open(), both a no in the app's view: no click on a link in a
 // drawer opened anything. The fake claude draws such links (FAKE_SCREEN) with mouse tracking on, as the real one's full
 // screen does; the app's bridge is faked as in links-out.mjs. What this checks: a page off the board's sites goes to the
-// browser (`external`), a PR opens on its tab, and nothing asks confirm().
+// browser (`external`), a PR opens on its tab, and nothing asks confirm(). And a press on a link is the board's alone
+// (term-links.js's guardLinks): Claude, which has the mouse, is sent nothing of it, whatever key is held; a double-click
+// opens it once, a right-click not at all, and a press that moves is a drag of Claude's, from where it began.
 import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpDir } from '../../lib/testserver.mjs';
@@ -61,7 +63,7 @@ export default async function (ctx) {
     ctx.evaluate(`JSON.stringify(window.__posts.filter(m => m.type === 'external').map(m => m.url))`).then(JSON.parse);
 
   // a press and a release on a link's words, the pointer moved there first, as a hand does
-  const click = async words => {
+  const click = async (words, { button = 'left', modifiers = 0, clicks = 1, dragTo = 0 } = {}) => {
     const at = await ctx
       .evaluate(
         `(() => {
@@ -85,28 +87,51 @@ export default async function (ctx) {
       if (attempt === 50) throw new Error(`the pointer never on the link ${words}`);
     }
 
-    await ctx.send('Input.dispatchMouseEvent', {
-      type: 'mousePressed',
-      x: at.x,
-      y: at.y,
-      button: 'left',
-      clickCount: 1,
-    });
+    await ctx.evaluate(`window.__sent = []; 0`);
 
-    await ctx.send('Input.dispatchMouseEvent', {
-      type: 'mouseReleased',
-      x: at.x,
-      y: at.y,
-      button: 'left',
-      clickCount: 1,
-    });
+    for (let count = 1; count <= clicks; count++) {
+      const press = { x: at.x, y: at.y, button, modifiers, clickCount: count };
+
+      await ctx.send('Input.dispatchMouseEvent', { type: 'mousePressed', ...press });
+
+      for (const dx of dragTo ? [dragTo / 2, dragTo] : []) {
+        await ctx.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: at.x + dx, y: at.y, button, buttons: 1 });
+      }
+
+      await ctx.send('Input.dispatchMouseEvent', { type: 'mouseReleased', ...press, x: at.x + dragTo });
+    }
 
     await ctx.sleep(150);
+    // what Claude was sent of the button: an SGR report, the pointer's moves (35 and the keys held) left out
+    return ctx
+      .evaluate(`JSON.stringify(window.__sent.join('').match(/\\x1b\\[<\\d+;\\d+;\\d+[Mm]/g) || [])`)
+      .then(JSON.parse)
+      .then(reports => reports.filter(report => (Number(report.match(/<(\d+)/)[1]) & 35) !== 35));
   };
 
-  await click('docs'); // one word: the renderer's spaces are no-break ones
+  await ctx.evaluate(`window.peix.xt(0).onData(data => window.__sent?.push(data)); 0`);
+
+  out.toClaude = await click('docs'); // one word: the renderer's spaces are no-break ones
   out.docs = await outs();
   ctx.assert.deepEqual(out.docs, ['https://example.com/docs'], "a page off the board's sites goes to the browser");
+
+  ctx.assert.deepEqual(out.toClaude, [], 'and Claude is sent nothing of the press');
+
+  // ⌥, ⌘ and ⇧ held: the board's too
+  for (const modifiers of [1, 4, 8]) {
+    ctx.assert.deepEqual(await click('docs', { modifiers }), [], `nothing of it with modifiers ${modifiers}`);
+  }
+
+  ctx.assert.equal((await outs()).length, 4, 'each opened it once');
+  await click('docs', { clicks: 2 });
+  ctx.assert.equal((await outs()).length, 5, 'a double-click opens it once');
+
+  // a drag that starts on the link: Claude's, from its press to its release, and nothing opens
+  out.drag = await click('docs', { dragTo: 60 });
+  ctx.assert.match(out.drag[0] || '', /<0;\d+;\d+M$/, 'the press handed on, where it was made');
+  ctx.assert.match(out.drag.at(-1) || '', /<0;\d+;\d+m$/, 'and its release');
+  await click('docs', { button: 'right' });
+  ctx.assert.equal((await outs()).length, 5, 'neither a drag nor a right-click opens it');
 
   await click('twelve');
 
@@ -114,7 +139,7 @@ export default async function (ctx) {
     what: 'the PR on its tab',
   });
 
-  ctx.assert.deepEqual(await outs(), out.docs, 'the PR stayed in the board');
+  ctx.assert.equal((await outs()).length, 5, 'the PR stayed in the board');
   out.confirms = await ctx.evaluate(`JSON.stringify(window.__confirms)`).then(JSON.parse);
   ctx.assert.deepEqual(out.confirms, [], 'nothing asked first');
   return out;
