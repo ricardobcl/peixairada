@@ -3,13 +3,16 @@
 // are neither say so and take nothing; with nothing selected, several blocks are a short list, its digits picking, and a
 // single one is taken; a reply with none says so. In Claude's terminal: a draft stays, never sent; a drag there, painted
 // by Claude, is taken whole from the transcript though the terminal broke its lines, for as long as it is painted, and
-// the reply's own block again after.
-import { appendFileSync, mkdirSync, writeFileSync } from 'node:fs';
+// the reply's own block again after. In a file's tab that has the keys: a part of a line, a selection over two of the
+// stretches it is drawn in, whole lines picked by their numbers and ⌘A are each the file's own text, no number in it and no
+// line's end lost; its notes are neither, and the reply's block is never taken for them; a drawn document's code is what
+// its fence says, and a covered file gives nothing.
+import { appendFileSync, mkdirSync, realpathSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { chatLines, makeFixture, replyLines } from '../fixture.mjs';
 import { tmpDir } from '../../lib/testserver.mjs';
 
-const dir = tmpDir('peix-offer-key-');
+const dir = realpathSync(tmpDir('peix-offer-key-'));
 const cwd = join(dir, 'orders');
 const screen = join(dir, 'screen.json');
 
@@ -29,6 +32,17 @@ npm run migrate -- --dry-run
 \`\`\``;
 
 mkdirSync(cwd);
+
+// more than a stretch of 200 lines, its last block of notes over the second
+const sheet = Array.from({ length: 260 }, (_, index) =>
+  index === 210
+    ? "-- The stuck entries, the oldest first: don't settle them by hand"
+    : `select id from ledger.entries where state = 'pending' and batch = ${index + 1};`,
+);
+
+writeFileSync(join(cwd, 'stuck.sql'), `${sheet.join('\n')}\n`);
+writeFileSync(join(cwd, 'notes.md'), '# Notes\n\nCount them:\n\n```sql\nselect count(*) from ledger.entries;\n```\n');
+writeFileSync(join(cwd, '.env'), 'STORE_TOKEN=covered-words\n');
 
 writeFileSync(
   screen,
@@ -235,9 +249,121 @@ export default async function (ctx) {
   await ctx.waitFor(`window.peix.offers().then(all => all.length === 1)`, { what: 'one' });
   await press();
 
-  await ctx.waitFor(`/^Type in Claude: there’s a draft of yours/.test(document.querySelector('.note')?.textContent)`, {
-    what: 'taken at once, and never typed after a draft',
-  });
+  const draftSaid = async what => {
+    await ctx.waitFor(
+      `/^Type in Claude: there’s a draft of yours/.test(document.querySelector('.note')?.textContent)`,
+      { what },
+    );
+
+    await ctx.evaluate(`document.querySelector('.note').remove()`);
+  };
+
+  await draftSaid('taken at once, and never typed after a draft');
+
+  // in a file's tab, which has the keys
+  const view = `document.querySelector('.fview:not([hidden])')`;
+
+  const openFile = async (name, drawn) => {
+    await ctx.evaluate(`(document.querySelector('#ptabsB .pnew') || document.querySelector('#plusBtn')).click()`);
+
+    await ctx.waitFor(`document.querySelector('#ctxm[open] button')`, { what: '＋’s list' });
+
+    await ctx.evaluate(
+      `[...document.querySelectorAll('#ctxm button')].find(row => row.textContent.trim().startsWith('Its files')).click()`,
+    );
+
+    const row = `${view}?.querySelector('.fvrow[data-go="${join(cwd, name)}"]')`;
+
+    await ctx.waitFor(row, { what: `${name} in its folder` });
+    await ctx.evaluate(`${row}.click()`);
+    await ctx.waitFor(`${view}?.querySelector('${drawn}')`, { what: `${name} drawn` });
+    await ctx.waitFor(`${view}.contains(document.activeElement)`, { what: 'the keys in it' });
+  };
+
+  // from a line's column to another's, both from 1 and 0
+  const mark = (first, from, last, to) =>
+    ctx.evaluate(`(() => {
+      const texts = [...${view}.querySelectorAll('.flt')];
+      const spot = (line, col) => {
+        const walker = document.createTreeWalker(texts[Math.floor((line - 1) / 200)], NodeFilter.SHOW_TEXT);
+        let left = (line - 1) % 200;
+        for (let node, on = col; (node = walker.nextNode());) {
+          let at = 0;
+          for (; left && at < node.length; at++) if (node.data[at] === '\\n') left--;
+          if (left) continue;
+          if (at + on <= node.length) return [node, at + on];
+          on -= node.length - at;
+        }
+      };
+      getSelection().setBaseAndExtent(...spot(${first}, ${from}), ...spot(${last}, ${to}));
+      return String(getSelection());
+    })()`);
+
+  await openFile('stuck.sql', '.flt .hljs-keyword');
+  const part = [sheet[4].indexOf('state ='), sheet[4].indexOf(' and batch')];
+
+  await mark(5, part[0], 5, part[1]);
+  await press();
+  out.inFile = await taken(5);
+
+  ctx.assert.deepEqual(
+    { ...out.inFile, id: null },
+    { id: null, kind: 'sql', lang: 'sql', text: "state = 'pending'", at: null, before: '', from: 'selection' },
+  );
+
+  await mark(199, 7, 202, 9);
+  await ctx.shot('file');
+  await press();
+  const over = [sheet[198].slice(7), sheet[199], sheet[200], sheet[201].slice(0, 9)].join('\n');
+
+  ctx.assert.equal((await taken(6)).text, over, 'over two stretches: no number in it, no line’s end lost');
+
+  await mark(211, 4, 211, 21);
+  await press();
+  await says('What you selected is no query or command');
+  await ctx.evaluate(`document.querySelector('.note').remove()`);
+
+  // whole lines by their numbers, and all of it
+  await ctx.evaluate(`(() => {
+    const numbers = ${view}.querySelector('.fln');
+    const rect = numbers.getBoundingClientRect(), high = rect.height / 200;
+    const at = (type, line) => numbers.dispatchEvent(new PointerEvent(type, { bubbles: true, cancelable: true, button: 0, pointerId: 1, clientX: rect.left + 5, clientY: rect.top + (line - 0.5) * high }));
+    Element.prototype.setPointerCapture = () => {};
+    at('pointerdown', 2); at('pointermove', 4); at('pointerup', 4);
+  })()`);
+
+  await press();
+  ctx.assert.equal((await taken(7)).text, sheet.slice(1, 4).join('\n'));
+
+  await ctx.evaluate(
+    `document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key: 'a', code: 'KeyA', metaKey: true, bubbles: true, cancelable: true }))`,
+  );
+
+  await press();
+  ctx.assert.equal((await taken(8)).text, sheet.join('\n'));
+
+  // a document's own query, as drawn, and its words
+  await openFile('notes.md', '.fvdoc pre code');
+  await select('.fview:not([hidden]) .fvdoc pre code', 0, 'select count(*) from ledger.entries;'.length);
+  await press();
+  out.inDoc = await taken(9);
+
+  ctx.assert.deepEqual(
+    [out.inDoc.kind, out.inDoc.lang, out.inDoc.text],
+    ['sql', 'sql', 'select count(*) from ledger.entries;'],
+  );
+
+  await select('.fview:not([hidden]) .fvdoc p', 0, 5);
+  await press();
+  await says('What you selected is no query or command');
+  await ctx.evaluate(`document.querySelector('.note').remove()`);
+
+  // a covered file: nothing of it, so the reply's own, over the draft no more than before
+  await openFile('.env', '.fvsay');
+  await ctx.evaluate(`getSelection().selectAllChildren(${view}.querySelector('.fvsay'))`);
+  await press();
+  await draftSaid('the reply’s own, of a covered file');
+  ctx.assert.equal(await ctx.evaluate(`window.pressed.length`), 9);
 
   return out;
 }

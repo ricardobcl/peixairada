@@ -192,7 +192,8 @@ in the console, and the rest is drawn.
 
 ### A block of a reply
 
-`blocks` (API 12) is asked about each code block of Claude's newest reply, and about what you select in one:
+`blocks` (API 12) is asked about each code block of Claude's newest reply, and about what you select in one, or in a file's
+tab:
 `{id, kind, lang, text, at, before, from}` — `kind` is `sql`, `shell` or `other`, by the language after the fence, else by
 what it says; `text` as Claude wrote it; `before` the reply's words above it, where a reply says which database or
 environment it means; `from` `reply` or `selection`. Answer null, one offer, or a promise of either:

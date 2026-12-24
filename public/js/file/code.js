@@ -371,6 +371,26 @@ function codeView(tab) {
     return at * FL_CHUNK + range.toString().split('\n').length;
   };
 
+  /** A place in the page as one of the text's: its line, from 0, and the characters before it there. The numbers of a
+   *  stretch stand before its text, and are none of it. */
+  const spotOf = (node, offset) => {
+    for (const [at, { el }] of view.chunks.entries()) {
+      const range = document.createRange();
+
+      range.selectNodeContents(el.lastElementChild);
+      const side = range.comparePoint(node, offset);
+
+      if (side > 0) continue;
+      if (side < 0) return [at * FL_CHUNK, 0];
+      range.setEnd(node, offset);
+      const rows = range.toString().split('\n');
+
+      return [at * FL_CHUNK + rows.length - 1, rows.at(-1).length];
+    }
+
+    return [view.lines.length - 1, Infinity];
+  };
+
   const selected = () => {
     const selection = getSelection();
 
@@ -428,6 +448,27 @@ function codeView(tab) {
       if (line) body.scrollTop = Math.max(0, topOf(line) - body.clientHeight / 3);
     },
     line: () => (view.lines.length ? lineAt(body.scrollTop + view.high / 2) : null),
+    /** What `range` holds of the text, to the character, else the whole lines picked by their numbers: `at`, where it
+     *  stands in `whole`. A range of the page has the numbers in it, and no line's end between two stretches. */
+    picked(range) {
+      if (!range && !tab.sel) return null;
+      const lines = view.lines.map(line => line.replace(/\r$/, ''));
+
+      /** @param {number[]} spot */
+      const upTo = ([line, col]) =>
+        lines.slice(0, line).reduce((sum, one) => sum + one.length + 1, 0) + Math.min(col, lines[line].length);
+
+      const [start, end] = range
+        ? [spotOf(range.startContainer, range.startOffset), spotOf(range.endContainer, range.endOffset)]
+        : [
+            [tab.sel.from - 1, 0],
+            [tab.sel.to - 1, Infinity],
+          ];
+
+      const whole = lines.join('\n');
+
+      return { text: whole.slice(upTo(start), upTo(end)), at: upTo(start), whole };
+    },
     close() {
       cancelAnimationFrame(view.inking);
       document.removeEventListener('selectionchange', selected);

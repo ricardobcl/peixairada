@@ -196,20 +196,20 @@ export interface PluginTabKind {
   mount(box: HTMLElement, tab: PluginTab): PluginTabLife | void;
 }
 
-/** A block of a reply of Claude's, or what is selected in one (API 12): a copy, to read. */
+/** A block of a reply of Claude's, or what is selected in one or in a file's tab (API 12): a copy, to read. */
 export interface PluginBlock {
   /** the same for the same block while its reply stands */
   id: string;
   /** a query, a command, or neither: by the language it names, else by what it says */
   kind: 'sql' | 'shell' | 'other';
-  /** the language as Claude wrote it after the fence, '' for none */
+  /** the language as Claude wrote it after the fence, or a file's by its name; '' for none */
   lang: string;
-  /** as Claude wrote it, no line break at its end */
+  /** as Claude wrote it, no line break at its end; of a file, what is selected to the character */
   text: string;
-  /** when it was said, ISO; null when not known */
+  /** when it was said, ISO; null when not known, and for a file's */
   at: string | null;
   /** the reply's own words above it, its other blocks left out, 2000 characters at most, the nearest last: what it is
-   *  said to be, where it is said to run */
+   *  said to be, where it is said to run; '' for a file's */
   before: string;
   from: 'reply' | 'selection';
 }

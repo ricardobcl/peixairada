@@ -8,6 +8,8 @@
 // nothing selected long ago is ever taken. Part of it out of sight is refused, since half a query is another query. The
 // words are then found in the transcript (as term-read.js finds a row), which has them as Claude wrote them, a line Claude
 // Code broke at the edge of the window whole again.
+//
+// With the keys in a file's tab, what is selected there comes first, and nothing of the reply's is taken in its place.
 const NO_MARK = '';
 
 /** How a cell is painted under its text: NO_MARK for the ground itself. */
@@ -227,10 +229,77 @@ function rangeBlock(session, range) {
   };
 }
 
-/** What is selected in the open chat, as a block: in its transcript, or in Claude's terminal over it; null when nothing is.
+/** What is selected in a file's tab, cut to what the tab shows; null for nothing. */
+function fileRange(tab) {
+  const selection = getSelection();
+
+  if (!selection.rangeCount || selection.isCollapsed || !tab.box.contains(selection.anchorNode)) return null;
+  const range = selection.getRangeAt(0).cloneRange();
+  const body = document.createRange();
+
+  body.selectNodeContents(tab.body);
+
+  if (range.compareBoundaryPoints(Range.START_TO_START, body) < 0) {
+    range.setStart(body.startContainer, body.startOffset);
+  }
+
+  if (range.compareBoundaryPoints(Range.END_TO_END, body) > 0) range.setEnd(body.endContainer, body.endOffset);
+  return range.collapsed ? null : range;
+}
+
+const FILE_NOTES = {
+  sql: /'(?:[^']|'')*'|--[^\n]*|\/\*[\s\S]*?\*\//g,
+  shell: /'[^']*'|"(?:\\.|[^"\\])*"|(?<!\S)#[^\n]*/g,
+}; // its strings too, since `--` in one opens no note
+
+/** Whether a part of a file holds nothing but its notes: words, whatever the file is. */
+function onlyNotes(kind, { text, at, whole }) {
+  const notes = FILE_NOTES[kind];
+  const bare = notes ? whole.replace(notes, one => (/^['"]/.test(one) ? one : ' '.repeat(one.length))) : whole;
+
+  return !bare.slice(at, at + text.length).trim();
+}
+
+/** What is selected in the file's tab that has the keys, as a block: its text to the character, or the words of a view that
+ *  draws it, a document's. Null with nothing selected there, and for a file that is covered. */
+function fileBlock(session) {
+  const tab = [...(fileTabs.get(session.id)?.values() || [])].find(one => one.box?.contains(document.activeElement));
+
+  if (!tab?.file || tab.file.kind === 'covered') return null;
+  const range = fileRange(tab);
+
+  const block = (kind, lang, text) => ({
+    ...{ id: `${session.id}:selection`, kind, lang, text },
+    ...{ at: null, before: '', from: 'selection' },
+  });
+
+  if (tab.view?.picked) {
+    const picked = tab.view.picked(range);
+
+    if (!picked) return null;
+    const lang = fileLang(tab.path, tab.text) || '';
+    const kind = blockKind(picked.text, lang);
+
+    return block(onlyNotes(kind, picked) ? 'other' : kind, lang, picked.text);
+  }
+
+  if (!range) return null;
+  const within = range.commonAncestorContainer;
+  const holder = /** @type {Element} */ (within.nodeType === Node.ELEMENT_NODE ? within : within.parentElement);
+  const pre = holder.closest('pre');
+  const text = pre ? range.toString() : plainWords(range.cloneContents());
+  const lang = pre?.dataset.lang || '';
+
+  return block(blockKind(text, lang, !!holder.closest('pre, code')), lang, text);
+}
+
+/** What is selected in the open chat, as a block: in the file's tab that has the keys, else in its transcript, or in Claude's terminal over it; null when nothing is.
  *  Throws, in words, when it cannot be told whole: rows of the terminal the transcript has nowhere, whose lines may end
  *  elsewhere than the screen's. */
 function selectedBlock(session) {
+  const inFile = fileBlock(session);
+
+  if (inFile) return inFile;
   const log = $('#log');
 
   if (log.dataset.sid !== session.id) return null;
