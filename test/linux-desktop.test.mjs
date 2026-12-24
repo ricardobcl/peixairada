@@ -10,6 +10,7 @@ import { alive, ON_LINUX, startTestServer, tmpDir, waitFor } from '../lib/testse
 const desktop = await import('../server/linux/desktop.mjs');
 const { idleSleepOn, inhibitArgs, powerNow } = await import('../server/linux/awake.mjs');
 const { keepSecret, readSecret } = await import('../server/linux/secret.mjs');
+const { givePty, keepPty } = await import('../server/linux/pty-build.mjs');
 const FAKES = fileURLToPath(new URL('../scripts/fakes/', import.meta.url));
 
 /** A program that is the shell script `body`, named by `knob` until the test ends. */
@@ -238,3 +239,42 @@ test(
     }
   },
 );
+
+test('the terminals’ module over an update: kept by version, put back, compiled only when there is none', async () => {
+  const [dir, state] = [tmpDir('peix-pty-'), tmpDir('peix-pty-state-')];
+  const npm = join(tmpDir('peix-npm-'), 'npm');
+  const built = join(dir, 'node_modules/node-pty/build/Release/pty.node');
+
+  const packageAt = version => {
+    mkdirSync(join(dir, 'node_modules/node-pty'), { recursive: true });
+    writeFileSync(join(dir, 'node_modules/node-pty/package.json'), JSON.stringify({ version }));
+  };
+
+  const wipe = async () => (await import('node:fs')).rmSync(join(dir, 'node_modules'), { recursive: true });
+
+  writeFileSync(
+    npm,
+    '#!/bin/sh\n[ "$*" = "rebuild node-pty" ] || exit 9\nmkdir -p node_modules/node-pty/build/Release\nprintf compiled > node_modules/node-pty/build/Release/pty.node\n',
+    { mode: 0o755 },
+  );
+
+  packageAt('1.1.0');
+  keepPty(dir, state); // none built yet: nothing to keep
+  mkdirSync(dirname(built), { recursive: true });
+  writeFileSync(built, 'the old one');
+  keepPty(dir, state);
+  assert.equal(await givePty(dir, npm, process.env, state), 'there');
+  await wipe();
+  packageAt('1.1.0');
+  assert.equal(await givePty(dir, '/nowhere/npm', process.env, state), 'kept');
+  assert.equal(readFileSync(built, 'utf8'), 'the old one');
+  await wipe();
+  packageAt('1.2.0');
+  assert.equal(await givePty(dir, npm, process.env, state), 'built');
+  assert.equal(readFileSync(built, 'utf8'), 'compiled');
+  await wipe();
+  packageAt('1.3.0');
+  await assert.rejects(givePty(dir, '/usr/bin/false', process.env, state));
+  packageAt('../../x');
+  await assert.rejects(givePty(dir, npm, process.env, state), /version is not one/);
+});

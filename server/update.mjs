@@ -24,6 +24,7 @@ import { CHANGELOG, notesBetween, verCmp } from '../lib/changelog.mjs';
 import { RANGE_FILE, rangeOf } from '../lib/plugin-range.mjs';
 import { versionFrom } from '../lib/version.mjs';
 import { IS_LINUX } from '../lib/platform.mjs';
+import { givePty, keepPty } from './linux/pty-build.mjs';
 import { execFileP, PKG, ROOT, STATE_FILE } from './env.mjs';
 import { canRun, findBin } from './bins.mjs';
 import { CLAUDE_DO } from './loops/model.mjs';
@@ -1074,7 +1075,8 @@ export function watchBuild() {
 
 /** The packages as the lockfile has them, and nothing else (2026-11-06): `npm ci`, never `install` — which could move
  *  past the lockfile and runs every package's install scripts. The scripts stay off: node-pty runs from the prebuilt
- *  binaries in its package, and the one thing a script did here, package.json's postinstall, is done by hand. */
+ *  binaries in its package — or, on Linux, which it has none for, from the one kept or compiled here (linux/pty-build.mjs)
+ *  — and the one thing a script did here, package.json's postinstall, is done by hand. */
 async function npmInstall() {
   const beside = join(dirname(process.execPath), 'npm');
 
@@ -1083,6 +1085,7 @@ async function npmInstall() {
     (canRun(beside) ? beside : findBin('npm', 'an update that changes the packages is not taken'));
 
   if (!npm) throw new Error('npm not found');
+  if (IS_LINUX) keepPty(UPDATE_DIR);
 
   await execFileP(npm, ['ci', '--ignore-scripts', '--no-audit', '--no-fund'], {
     cwd: UPDATE_DIR,
@@ -1092,6 +1095,12 @@ async function npmInstall() {
   }).catch(error => {
     throw new Error(`npm ci failed: ${errText(error)}`);
   });
+
+  if (IS_LINUX && existsSync(join(UPDATE_DIR, 'node_modules', 'node-pty', 'package.json'))) {
+    await givePty(UPDATE_DIR, npm, updateEnv()).catch(error => {
+      throw new Error(`node-pty could not be built (scripts/doctor.sh says what is missing): ${errText(error)}`);
+    });
+  }
 
   const pre = join(UPDATE_DIR, 'node_modules', 'node-pty', 'prebuilds');
 
