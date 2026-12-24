@@ -5,7 +5,9 @@
   gap: 6px;
   box-sizing: border-box;
   height: 36px;
+  width: 100%;
   min-width: 0;
+  contain: inline-size; /* its words never widen the pane they are in: the bar folds instead */
   padding: 0 12px 0 14px;
   overflow: hidden;
   border-bottom: 1px solid var(--line);
@@ -29,6 +31,7 @@
   text-overflow: ellipsis;
 }
 .tbt.mono b {
+  translate: 0 1px; /* the code face sits a pixel high beside the buttons' words */
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 .tbt .ic {

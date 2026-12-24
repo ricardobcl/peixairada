@@ -171,7 +171,8 @@ function tabBarPress(bar, item, at, event) {
     return;
   }
 
-  const name = bar.who === 'plugin' ? 'pluginBar' : `${bar.who}${item.id.charAt(0).toUpperCase()}${item.id.slice(1)}`;
+  const id = item.id.replace(/[^A-Za-z].*$/, ''); // `pr:<url>` counts as pr: no address is kept
+  const name = bar.who === 'plugin' ? 'pluginBar' : `${bar.who}${id.charAt(0).toUpperCase()}${id.slice(1)}`;
 
   if (/^[a-z][A-Za-z]{1,24}$/.test(name)) used(`press:${name}`);
   item.fn?.(at, event);
