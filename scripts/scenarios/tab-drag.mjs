@@ -168,8 +168,8 @@ export default async function (ctx) {
 
   ctx.assert.deepEqual(
     await ctx.peix('state().tiles'),
-    { d: 'col', r: 0.5, a: { g: 0 }, b: { g: 1 } },
-    'one over the other',
+    { d: 'col', r: 0.5, a: { g: 0 }, b: { g: 1 }, plain: true },
+    'one over the other, two panes as any split’s',
   );
 
   // Settings › Terminal turns edge drops off: held at an edge, a tab says nothing there, and a drop only moves it

@@ -1,7 +1,8 @@
 // ⌘D and ⇧⌘D with Auto-tiling off (2026-12-10), iTerm's split: ⌘D cuts the half or tile the keys are in side by side
 // with a new zsh, ⇧⌘D one over the other, whatever its shape, and the keys go to it. The chat is tiled from then on: the
 // arrows go by tile there, while ⌘T is still a tab, the setting being off. A chat split the classic way (⌘2) is two
-// halves, not tiles: ⌥⌘↑↓ walk the list there as ever.
+// halves, not tiles: ⌥⌘↑↓ walk the list there as ever — and so they do again in a chat cut by hand once it is back at
+// two panes.
 export const meta = { server: true, fake: true, fixture: 'auto', prefs: { autoTile: false } };
 
 const shapeOf = node => (!node ? null : 'g' in node ? node.g : [node.d, shapeOf(node.a), shapeOf(node.b)]);
@@ -88,5 +89,12 @@ export default async function (ctx) {
   await ctx.key(ids.indexOf(chat.id) < ids.indexOf(other.id) ? 'ArrowUp' : 'ArrowDown');
   await ctx.waitFor(`window.peix.state().current === ${JSON.stringify(chat.id)}`, { what: '⌥⌘↑↓ to the next chat' });
   ctx.assert.deepEqual(await shape(), ['row', 0, ['col', 1, 2]], 'the tiled chat as it was');
+
+  // the pane below closed: two are left, a split as any, and ⌥⌘↑↓ change chat
+  await go('ArrowDown', 2, '⌥⌘↓ to the pane below, three of them still');
+  await ctx.cmd('KeyW');
+  await ctx.waitFor(`!JSON.stringify(window.peix.state().tiles).includes('"col"')`, { what: '⌘W: back at two panes' });
+  await ctx.key(ids.indexOf(other.id) < ids.indexOf(chat.id) ? 'ArrowUp' : 'ArrowDown');
+  await ctx.waitFor(`window.peix.state().current === ${JSON.stringify(other.id)}`, { what: '⌥⌘↑↓: the next chat' });
   return { tiles: await shape() };
 }

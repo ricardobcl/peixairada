@@ -718,7 +718,7 @@ function hotTidy() {
 }
 
 /** ⌘D side by side, ⇧⌘D one over the other (2026-11-25, iTerm's pair): a new zsh in a tile cut from this one that way —
- *  Auto-tiling on or off (2026-12-10), the chat tiled from then on (tilesOn). */
+ *  Auto-tiling on or off (2026-12-10), the chat tiled while it has the panes (tilesOn). */
 function hotSplitTile(direction) {
   const session = state.sessions.get(state.current);
 
@@ -887,7 +887,7 @@ function tileDropTree(tree, group, target, side) {
     haptic('generic');
     zoomed.delete(session.id);
     if (dropZone.next) {
-      trees.set(session.id, dropZone.next);
+      trees.set(session.id, tilesOn(session) ? dropZone.next : untiled(dropZone.next)); // two halves moved by the grip stay two
       focusG = group;
     } else tileInto(session, group, dropZone.t);
     applySplit();

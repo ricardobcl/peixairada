@@ -561,7 +561,7 @@ function dropLeaf(session, group) {
   if (zoomed.get(session.id) === group) zoomed.delete(session.id);
 
   if (tree && !('g' in tree)) {
-    trees.set(session.id, tree);
+    trees.set(session.id, untiled(tree));
     if (!leavesOf(tree).includes(focusG)) focusG = back ?? leavesOf(tree)[0];
     return;
   }
