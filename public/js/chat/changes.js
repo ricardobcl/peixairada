@@ -3,7 +3,9 @@
 // upstream, the files with their counts and the diff, in the theme's syntax colours — scoped to the last turn's edits,
 // the uncommitted tree or the branch against its base (GET …/changes, git on the server when asked; nothing polled).
 // Commit… and Push type the command into the chat's zsh, unrun; a note on a line is a prompt typed into its claude.
-// One element, moved into the half that shows the tab as the transcript is (placeChanges).
+// One element, moved into the half that shows the tab as the transcript is (placeChanges). Over the diff one bar
+// (tab-bar.js, 2026-12-24; two rows before): the branch, the scope as a menu, how it stands, the acts. The list of files is
+// beside the diff only with more than one of them and room for both (CHG_LIST); else a menu of the bar's has them.
 const changesOpen = new Set(); // chats with the tab, while the page lives
 
 const changes = {
@@ -17,6 +19,8 @@ const changes = {
   pr: new Map(),
   edit: null,
   drawn: null,
+  bar: null,
+  wide: false,
 }; // pr: chat → the PR its PR scope shows; edit: a review's open box (2026-10-28); drawn: what renderChanges drew last
 
 // The PR scope (2026-10-13): one of the chat's PRs as GitHub shows it — read from origin's refs into the object store,
@@ -43,29 +47,44 @@ function openPrDiff(session, url) {
   hotDiff();
 }
 
-/** The PR scope's picker: the chat's PRs, each with its branch and where it is checked out. */
-function prScopeMenu(session, at) {
-  const rect = at.getBoundingClientRect();
-  const cur = changes.scope === 'pr' && prOfScope(session);
+const SCOPES = {
+  turn: ['this turn', 'what its last turn edited'],
+  uncommitted: ['uncommitted', 'the folder against its last commit'],
+  branch: ['branch vs base', 'all of the branch since it left its base'],
+};
 
-  ctxShow(
-    scopePrs(session).map(pr => ({
+function setScope(session, scope) {
+  changes.scope = prefs.changesScope = scope;
+  savePrefs();
+  changes.sel = null;
+  loadChanges(session);
+}
+
+/** The scopes as a menu: the folder's own, then the chat's PRs, each with its branch and where it is checked out. */
+function scopeRows(session) {
+  const now = scopeOf(session);
+  const cur = now === 'pr' && prOfScope(session);
+  const prs = scopePrs(session);
+
+  return [
+    ...Object.entries(SCOPES).map(([scope, [words, sub]]) => ({
+      t: words,
+      sub,
+      on: now === scope,
+      fn: () => setScope(session, scope),
+    })),
+    ...(prs.length ? [{ head: 'A PR, as pushed' }] : []),
+    ...prs.map(pr => ({
       t: `#${pr.number} ${pr.title || pr.label}`,
       n: pr.refs?.head || '',
       sub: whereOf(session, pr)?.t || (pr.refs ? '' : 'its branch not known yet'),
       on: pr === cur,
       fn: () => {
         changes.pr.set(session.id, pr.url);
-        changes.scope = prefs.changesScope = 'pr';
-        savePrefs();
-        changes.sel = null;
-        loadChanges(session);
+        setScope(session, 'pr');
       },
     })),
-    rect.left,
-    rect.bottom + 4,
-    'prscope',
-  );
+  ];
 }
 
 const diffStats = new Map(); // chat id → { add, del, files, at } — the header's chip; asked every few seconds at most
@@ -187,7 +206,7 @@ async function loadChanges(session) {
 
   changes.at = Date.now();
   changes.upto = session.lastActivity;
-  if (scope === 'pr') wtOf(session.cwd, () => state.current === session.id && renderChanges(session)); // the picker's "where"
+  if (scopePrs(session).length) wtOf(session.cwd, () => {}); // the scopes' menu says where each PR is checked out
   let data;
 
   try {
@@ -244,14 +263,158 @@ const hlLine = (text, lang) => {
   }
 };
 
+// ---- the bar --------------------------------------------------------------------------------------------------------
+const CHG_LIST = 640; // px the pane has before the list of files takes 230 of them: a line of 80 characters fits beside it
+
+const countHtml = ({ add, del }) => `<span class="a">+${add}</span> <span class="d">−${del}</span>`;
+
+/** The tab's bar, and the box under it the diff is drawn in: made once. */
+function changesBox() {
+  const el = $('#chg');
+
+  if (!changes.bar) {
+    el.innerHTML = '<div class="cbar"></div><div class="cmain"></div>';
+    changes.bar = tabBar(el.querySelector('.cbar'), {}, 'changes');
+
+    new ResizeObserver(() => {
+      const wide = el.clientWidth >= CHG_LIST;
+      const session = state.sessions.get(state.current);
+
+      if (!el.clientWidth || wide === changes.wide) return;
+      changes.wide = wide;
+      if (session && changes.id === session.id) changesHead(session);
+    }).observe(el);
+  }
+
+  return /** @type {HTMLElement} */ (el.querySelector('.cmain'));
+}
+
+/** What the bar says of the branch: against what, how far from its upstream; of a PR, where its diff was read from. */
+function changesSaid(data) {
+  const { upstream: up, pr: dp } = data;
+
+  if (dp) {
+    return [
+      ...(data.base ? [`→ ${esc(data.base)}`] : []),
+      ...(dp.source === 'gh'
+        ? ['from GitHub (gh pr diff)', esc(dp.why)]
+        : [`as pushed, at <b>${esc(String(dp.head).slice(0, 7))}</b>`, 'read from origin, nothing checked out']),
+    ];
+  }
+
+  return [
+    ...(data.base ? [`against ${esc(data.base)}`] : []),
+    ...(!up
+      ? ['no upstream']
+      : [
+          [up.ahead ? `↑${up.ahead}` : '', up.behind ? `↓${up.behind}` : ''].filter(Boolean).join(' ') || 'up to date',
+          esc(up.name),
+        ]),
+  ];
+}
+
+/** The files as a menu, where there is no list of them: a press goes to one. */
+const fileRows = data =>
+  data.files.map(file => ({
+    t: file.path.split('/').pop(),
+    n: file.binary ? 'bin' : `+${file.add} −${file.del}`,
+    sub: file.path.replace(/\/?[^/]*$/, '') || 'at the top of the repo',
+    fn: () => goToFile(file.path),
+  }));
+
+/** The bar as the scope and what was read have it, and whether the files have their list. */
+function changesHead(session) {
+  const { data } = changes;
+  const el = $('#chg');
+  const scope = scopeOf(session);
+  const files = data?.files || [];
+  const dp = data?.pr;
+  const list = changes.wide && files.length > 1;
+  const pr = (session.prs || []).find(candidate => candidate.state === 'open' || candidate.state === 'draft') || null;
+
+  const typed = (id, words, cmd) => ({
+    id,
+    t: words,
+    tip: `Types ${cmd} into this chat’s ${shName()}, not run`,
+    fn: at => typeInShell(session, cmd, at),
+  });
+
+  const open = url => ({ id: 'pr', tip: url, fn: () => showPr(url) });
+
+  el.querySelector('.cbody')?.toggleAttribute('data-list', list);
+
+  changes.bar.set({
+    title: dp ? dp.headName || `#${dp.n}` : data?.branch || session.gitBranch || '',
+    ic: ICON.branch,
+    mono: true,
+    lead: [
+      {
+        id: 'scope',
+        t: scope === 'pr' ? `PR #${prOfScope(session).number}` : SCOPES[scope][0],
+        menu: true,
+        tip: 'Which changes: this turn’s, all that is uncommitted, the branch’s, a PR’s as GitHub shows it',
+        fn: at => tabBarMenu(at, scopeRows(session), 'bar:scope'),
+      },
+      ...(files.length > 1 && !list
+        ? [
+            {
+              id: 'files',
+              t: `${files.length} files`,
+              menu: true,
+              tip: 'Go to one of them',
+              fn: at => tabBarMenu(at, fileRows(data), 'bar:files'),
+            },
+          ]
+        : []),
+    ],
+    sub:
+      !data || data.error
+        ? []
+        : [
+            ...(files.length > 1
+              ? [`${countHtml(/** @type {any} */ (data))}${list ? ` in ${files.length} files` : ''}`]
+              : []),
+            ...changesSaid(data),
+          ],
+    items: [
+      ...(!data || data.error
+        ? []
+        : dp
+          ? [{ ...open(dp.url), t: `#${dp.n} ↗` }]
+          : [
+              typed('commit', 'Commit…', 'git commit -v'),
+              typed('push', 'Push', 'git push'),
+              pr
+                ? { ...open(pr.url), t: `${pr.label.replace(/^.*?#/, '#')} ↗` }
+                : typed('newpr', 'PR…', 'gh pr create --fill'),
+            ]),
+      { id: 'reload', t: 'Read it again', ic: ICON.reload, bare: true, fn: () => loadChanges(session) },
+    ],
+  });
+}
+
+function goToFile(path) {
+  changes.sel = path;
+
+  for (const button of /** @type {NodeListOf<HTMLElement>} */ ($('#chg').querySelectorAll('.cf'))) {
+    button.classList.toggle('on', button.dataset.path === path);
+  }
+
+  $('#chg')
+    .querySelector(`.cfile[data-path="${CSS.escape(path)}"]`)
+    ?.scrollIntoView({ block: 'start', behavior: 'instant' });
+}
+
+const MORE_WORDS = '<div class="cempty sm">…the rest is too long to show here</div>';
+
 function renderChanges(session) {
+  const main = changesBox();
   const el = $('#chg');
   const data = changes.data;
   const sc = scopeOf(session);
-  const spr = prOfScope(session);
 
   // the same diff read again (a turn's end, ↻): its place and a box being typed in are kept (2026-10-28)
-  const drawn = `${session.id} ${sc} ${spr?.url || ''}`;
+  const drawn = `${session.id} ${sc} ${prOfScope(session)?.url || ''}`;
   const top = changes.drawn === drawn ? el.querySelector('.cdiff')?.scrollTop : null;
 
   const act =
@@ -265,37 +428,25 @@ function renderChanges(session) {
 
   changes.drawn = drawn;
 
-  const seg = `<span class="cseg">${[
-    ['turn', 'this turn'],
-    ['uncommitted', 'uncommitted'],
-    ['branch', 'branch vs base'],
-  ]
-    .map(([key, label]) => `<button data-scope="${key}" class="${sc === key ? 'on' : ''}">${label}</button>`)
-    .join('')}${
-    spr
-      ? `<button data-scope="pr" class="prsc${sc === 'pr' ? ' on' : ''}" aria-haspopup="${scopePrs(session).length > 1 ? 'menu' : 'false'}" title="A PR's diff as GitHub shows it, read from origin — nothing checked out${scopePrs(session).length > 1 ? ' · click for the chat’s other PRs' : ''}">PR #${spr.number}${scopePrs(session).length > 1 ? ' ▾' : ''}</button>`
-      : ''
-  }</span>`;
+  if (!data || data.error || !data.files.length) {
+    const words = !data
+      ? 'Reading git…'
+      : data.error ||
+        data.note ||
+        (sc === 'pr' || sc === 'branch' ? 'nothing different from its base' : 'nothing changed — the tree is clean');
 
-  if (!data || data.error) {
-    el.innerHTML = `<div class="cbar"><div class="r2">${seg}<button class="cbtn" data-act="reload" title="Read it again">↻</button></div></div><div class="cempty">${data ? esc(data.error) : 'reading git…'}</div>`;
+    main.innerHTML = `<div class="cempty">${esc(words)}</div>`;
+    changesHead(session);
     drawComments(session);
     return;
   }
-
-  const up = data.upstream
-    ? `${data.upstream.ahead ? `↑${data.upstream.ahead}` : ''}${data.upstream.behind ? ` ↓${data.upstream.behind}` : ''}${!data.upstream.ahead && !data.upstream.behind ? 'up to date' : ''} · ${esc(data.upstream.name)}`
-    : 'no upstream';
-
-  const pr = (session.prs || []).find(candidate => candidate.state === 'open' || candidate.state === 'draft') || null;
-  const dp = data.pr;
 
   const chunks = new Map(splitDiff(data.patch).map(chunk => [chunk.path, chunk.text]));
 
   const files = data.files
     .map(
       file =>
-        `<button class="cf${file.path === changes.sel ? ' on' : ''}" data-path="${esc(file.path)}" title="${esc(file.path)}"><b class="${file.status === 'A' ? 'a' : file.status === 'D' ? 'd' : ''}">${esc(file.status)}</b><span class="nm"><span class="dir">${esc(file.path.replace(/[^/]*$/, ''))}</span>${esc(file.path.split('/').pop())}</span><em>${file.binary ? 'bin' : `<span class="a">+${file.add}</span> <span class="d">−${file.del}</span>`}</em></button>`,
+        `<button class="cf${file.path === changes.sel ? ' on' : ''}" data-path="${esc(file.path)}" title="${esc(file.path)}"><b class="${file.status === 'A' ? 'a' : file.status === 'D' ? 'd' : ''}">${esc(file.status)}</b><span class="nm"><bdi><span class="dir">${esc(file.path.replace(/[^/]*$/, ''))}</span>${esc(file.path.split('/').pop())}</bdi></span><em>${file.binary ? 'bin' : countHtml(file)}</em></button>`,
     )
     .join('');
 
@@ -304,7 +455,7 @@ function renderChanges(session) {
       const lang = DIFF_LANG[(file.path.split('.').pop() || '').toLowerCase()];
       const ls = diffLines(chunks.get(file.path) || '');
 
-      return `<section class="cfile" data-path="${esc(file.path)}"><div class="fh">${esc(file.path)}<em><span class="a">+${file.add}</span> <span class="d">−${file.del}</span></em></div>${
+      return `<section class="cfile" data-path="${esc(file.path)}"><div class="fh"><span class="fp"><bdi>${esc(file.path)}</bdi></span><em>${countHtml(file)}</em></div>${
         data.left?.includes(file.path)
           ? '<div class="cempty sm">too long to show here</div>'
           : file.binary
@@ -322,43 +473,15 @@ function renderChanges(session) {
     })
     .join('');
 
-  // a PR's: its head → its base, where it was read from, and the PR itself — the folder's Commit… and Push are not its
-  const src = !dp
-    ? ''
-    : dp.source === 'gh'
-      ? `from GitHub (gh pr diff) — ${esc(dp.why)}`
-      : `as pushed, at <b>${esc(String(dp.head).slice(0, 7))}</b> · read from origin, nothing checked out`;
-
-  el.innerHTML = dp
-    ? `<div class="cbar">
-      <div class="r1"><span class="br">${ICON.branch}${esc(dp.headName || `#${dp.n}`)}</span>${data.base ? `<span class="arrow">→</span><span class="br base">${esc(data.base)}</span>` : ''}
-        <span class="acts"><button class="cbtn pr" data-act="pr" title="${esc(dp.url || '')}">#${dp.n} ↗</button></span></div>
-      <div class="r2">${seg}<span class="sum"><span class="a">+${data.add}</span> <span class="d">−${data.del}</span> in ${data.files.length} file${data.files.length === 1 ? '' : 's'}</span><button class="cbtn" data-act="reload" title="Read it again">↻</button></div>
-      <div class="r3 csrc" title="${esc(unesc(src.replace(/<[^>]+>/g, '')))}">${src}</div></div>
-      ${
-        data.files.length
-          ? `<div class="cbody"><div class="cfiles">${files}</div><div class="cdiff">${body}${data.truncated ? '<div class="cempty sm">…the rest is too long to show here</div>' : ''}</div></div>`
-          : '<div class="cempty">nothing different from its base</div>'
-      }`
-    : `<div class="cbar">
-      <div class="r1"><span class="br">${ICON.branch}${esc(data.branch)}</span>${data.base ? `<span class="arrow">→</span><span class="br base">${esc(data.base)}</span>` : ''}<span class="up">${up}</span>
-        <span class="acts"><button class="cbtn" data-act="commit" title="Types git commit -v into this chat's ${shName()}, not run — ⏎ there runs it">Commit…</button><button class="cbtn" data-act="push" title="Types git push into this chat's ${shName()}, not run">Push</button>${pr ? `<button class="cbtn pr" data-act="pr" title="${esc(pr.url)}">${esc(pr.label.replace(/^.*?#/, '#'))} ↗</button>` : `<button class="cbtn" data-act="newpr" title="Types gh pr create --fill into this chat's ${shName()}, not run">PR…</button>`}</span></div>
-      <div class="r2">${seg}<span class="sum"><span class="a">+${data.add}</span> <span class="d">−${data.del}</span> in ${data.files.length} file${data.files.length === 1 ? '' : 's'}</span><button class="cbtn" data-act="reload" title="Read it again">↻</button></div></div>
-      ${
-        data.files.length
-          ? `<div class="cbody"><div class="cfiles">${files}</div><div class="cdiff">${body}${data.truncated ? '<div class="cempty sm">…the rest is too long to show here — the zsh has it whole</div>' : ''}</div></div>`
-          : `<div class="cempty">${esc(data.note || (sc === 'branch' ? 'nothing different from its base' : 'nothing changed — the tree is clean'))}</div>`
-      }`;
-
+  main.innerHTML = `<div class="cbody"><div class="cfiles">${files}</div><div class="cdiff">${body}${data.truncated ? MORE_WORDS : ''}</div></div>`;
+  changesHead(session);
   drawComments(session);
 
   if (top != null) {
     const cd = el.querySelector('.cdiff');
 
     if (cd) cd.scrollTop = top;
-  } else if (changes.sel) {
-    el.querySelector(`.cfile[data-path="${CSS.escape(changes.sel)}"]`)?.scrollIntoView({ block: 'start' });
-  }
+  } else if (changes.sel) goToFile(changes.sel);
 
   const box = typing && el.querySelector(typing.box);
 
@@ -514,47 +637,9 @@ $('#chg').addEventListener('click', event => {
   const session = state.sessions.get(state.current);
 
   if (!session) return;
-  const sc = event.target.closest('[data-scope]');
-
-  if (sc?.dataset.scope === 'pr' && scopePrs(session).length > 1) return prScopeMenu(session, sc); // which PR: the picker
-
-  if (sc) {
-    changes.scope = prefs.changesScope = sc.dataset.scope;
-    savePrefs();
-    changes.sel = null;
-    return loadChanges(session);
-  }
-
-  const act = event.target.closest('[data-act]')?.dataset.act;
-
-  if (act === 'reload') return loadChanges(session);
-  if (act === 'pr' && changes.data?.pr?.url) return showPr(changes.data.pr.url);
-  if (act === 'commit') return typeInShell(session, 'git commit -v', event.target);
-  if (act === 'push') return typeInShell(session, 'git push', event.target);
-  if (act === 'newpr') return typeInShell(session, 'gh pr create --fill', event.target);
-
-  if (act === 'pr') {
-    const pr = (session.prs || []).find(candidate => candidate.state === 'open' || candidate.state === 'draft');
-
-    if (pr) showPr(pr.url);
-    return;
-  }
-
   const fileButton = event.target.closest('.cf');
 
-  if (fileButton) {
-    changes.sel = fileButton.dataset.path;
-
-    $('#chg')
-      .querySelectorAll('.cf')
-      .forEach(button => button.classList.toggle('on', button === fileButton));
-
-    $('#chg')
-      .querySelector(`.cfile[data-path="${CSS.escape(fileButton.dataset.path)}"]`)
-      ?.scrollIntoView({ block: 'start', behavior: 'instant' });
-
-    return;
-  }
+  if (fileButton) return goToFile(fileButton.dataset.path);
 
   const plus = event.target.closest('.dlp');
   const num = event.shiftKey && event.target.closest('.dl:not(.hunk, .meta) :is(.na, .nb)');

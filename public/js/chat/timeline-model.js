@@ -9,7 +9,7 @@
 // asked again when one has moved); which turns are about which PR — named in it, acted on from it, the first after
 // its move — is the page's own reading of the entries (tvModel).
 const timelineOpen = new Set(); // chats with the tab, kept across a reload as the other tabs are (keepTabs)
-const tv = { id: null, log: null, sig: '', asking: false, goto: null, lit: null, opened: new Set() }; // opened: the folds opened, the open chat's; lit: the move gone to
+const tv = { id: null, log: null, sig: '', asking: false, goto: null, lit: null, opened: new Set(), bar: null }; // opened: the folds opened, the open chat's; lit: the move gone to
 const TV_LANES = 5; // a lane each for the first five PRs shown, the rest one grey lane between them
 const TV_EDITS = new Set(['Edit', 'Write', 'MultiEdit', 'NotebookEdit']);
 

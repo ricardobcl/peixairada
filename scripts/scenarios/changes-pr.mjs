@@ -196,14 +196,25 @@ export default async function (ctx) {
 
   out.head14 = await ctx
     .evaluate(
-      `JSON.stringify({ seg: document.querySelector('#chg .cseg .on').textContent, br: [...document.querySelectorAll('#chg .r1 .br')].map(b => b.textContent), src: document.querySelector('#chg .csrc').textContent, acts: [...document.querySelectorAll('#chg .acts .cbtn')].map(b => b.textContent) })`,
+      `JSON.stringify({ scope: document.querySelector('#chg [data-bar="scope"]').textContent.trim(), title: document.querySelector('#chg .tbt').textContent.trim(), said: [...document.querySelectorAll('#chg .tbs > *')].filter(part => part.textContent).map(part => part.textContent).join(' · '), acts: [...document.querySelectorAll('#chg .tbar [data-bar]:not([data-more])')].map(b => b.dataset.bar) })`,
     )
     .then(JSON.parse);
 
-  ctx.assert.equal(out.head14.seg, 'PR #14 ▾');
-  ctx.assert.deepEqual(out.head14.br, ['feat/tax-rounding', 'main'], 'its head → its base');
-  ctx.assert.match(out.head14.src, /^as pushed, at [0-9a-f]{7} · read from origin, nothing checked out$/);
-  ctx.assert.deepEqual(out.head14.acts, ['#14 ↗'], 'no Commit… or Push: those are the folder’s');
+  ctx.assert.equal(out.head14.scope, 'PR #14');
+  ctx.assert.equal(out.head14.title, 'feat/tax-rounding', 'its head');
+
+  ctx.assert.match(
+    out.head14.said,
+    /→ main · as pushed, at [0-9a-f]{7} · read from origin, nothing checked out$/,
+    'its base, and where it was read',
+  );
+
+  ctx.assert.deepEqual(
+    out.head14.acts.filter(id => id !== 'files'),
+    ['scope', 'pr', 'reload'],
+    'no Commit… or Push: those are the folder’s',
+  );
+
   ctx.assert.equal((await ctx.peix('prefs()')).changesScope, 'pr', 'the scope remembered');
 
   const now = {
@@ -217,13 +228,14 @@ export default async function (ctx) {
   await ctx.settle();
   await ctx.shot('1-pr-scope');
 
-  // PR #14 ▾: the chat's PRs, each with its branch and where it is; #16 picked comes from GitHub's diff
-  await ctx.evaluate(`document.querySelector('#chg .cseg .prsc').click()`);
+  // the scopes' menu: the folder's own, then the chat's PRs, each with its branch and where it is; #16 picked comes
+  // from GitHub's diff
+  await ctx.evaluate(`document.querySelector('#chg [data-bar="scope"]').click()`);
   await ctx.waitFor(`document.querySelector('#ctxm').open`, { what: 'the PR picker' });
 
   out.menu = await ctx
     .evaluate(
-      `JSON.stringify(Object.fromEntries([...document.querySelectorAll('#ctxm button')].map(b => [b.querySelector('.cn')?.textContent, [b.querySelector('.ct').textContent, b.querySelector('.csub')?.textContent, b.getAttribute('aria-checked')]])))`,
+      `JSON.stringify(Object.fromEntries([...document.querySelectorAll('#ctxm button')].filter(b => b.querySelector('.cn')).map(b => [b.querySelector('.cn').textContent, [b.querySelector('.ct').textContent, b.querySelector('.csub')?.textContent, b.getAttribute('aria-checked')]])))`,
     )
     .then(JSON.parse);
 
@@ -249,19 +261,24 @@ export default async function (ctx) {
     timeout: 20000,
   });
 
-  out.src16 = await ctx.evaluate(`document.querySelector('#chg .csrc').textContent`);
-  ctx.assert.equal(out.src16, "from GitHub (gh pr diff) — it is not in this checkout's repo");
+  out.src16 = await ctx.evaluate(
+    `[...document.querySelectorAll('#chg .tbs > *')].filter(part => part.textContent).map(part => part.textContent).join(' · ')`,
+  );
+
+  ctx.assert.match(out.src16, /from GitHub \(gh pr diff\) · it is not in this checkout's repo$/);
   ctx.assert.equal(await ctx.evaluate(`document.querySelector('#chg .cf b').textContent`), 'A');
 
   // the folder's own scope: its uncommitted README, as before
-  await ctx.evaluate(`document.querySelector('#chg [data-scope="uncommitted"]').click()`);
+  await ctx.evaluate(
+    `document.querySelector('#chg [data-bar="scope"]').click(); [...document.querySelectorAll('#ctxm button')].find(row => row.textContent.startsWith('uncommitted')).click()`,
+  );
 
   await ctx.waitFor(`[...document.querySelectorAll('#chg .cf')].map(b => b.dataset.path).join() === 'README.md'`, {
     what: 'the folder’s own edit',
     timeout: 15000,
   });
 
-  ctx.assert.match(await ctx.evaluate(`document.querySelector('#chg .r1 .br').textContent`), /^main$/);
+  ctx.assert.match(await ctx.evaluate(`document.querySelector('#chg .tbt').textContent`), /^main$/);
   out.files = await files();
   return out;
 }

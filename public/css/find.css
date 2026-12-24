@@ -423,7 +423,7 @@
   grid-area: 1 / 1;
 }
 #chg .cbody > :is(.cdiff, .fticks) {
-  grid-area: 1 / 2;
+  grid-area: 1 / -2;
 }
 #chg .fh[data-found]::before,
 #chg .cf[data-found]::after {

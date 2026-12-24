@@ -127,7 +127,7 @@ function useSay(what) {
   if (kind === 'press') {
     const button = $(`#${name}`);
 
-    return `Button: ${button?.getAttribute('aria-label') || button?.dataset.tip || button?.title || button?.textContent.trim() || name}`;
+    return `Button: ${button?.getAttribute('aria-label') || button?.dataset.tip || button?.title || button?.textContent.trim() || name.replace(/[A-Z]/g, letter => ` ${letter.toLowerCase()}`)}`; // a tab's bar: `changesCommit`, "changes commit"
   }
 
   const row = KEYS.find(entry => entry[4]?.includes(`${USE_MODS[name] || name}:${code}`));

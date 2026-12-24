@@ -93,12 +93,15 @@ export default async function (ctx) {
   await ctx.openChat(chat.id);
   await ctx.key('KeyD');
 
-  await ctx.waitFor(`document.querySelector('#chg [data-scope="uncommitted"]')`, {
+  await ctx.waitFor(`document.querySelector('#chg [data-bar="scope"]')`, {
     what: 'the changes',
     timeout: 10_000,
   });
 
-  await ctx.evaluate(`document.querySelector('#chg [data-scope="uncommitted"]').click()`);
+  await ctx.evaluate(
+    `document.querySelector('#chg [data-bar="scope"]').click(); [...document.querySelectorAll('#ctxm button')].find(row => row.textContent.startsWith('uncommitted')).click()`,
+  );
+
   await ctx.waitFor(`document.querySelectorAll('#chg .cf').length === 3`, { what: 'every uncommitted file' });
   await ctx.settle();
 
@@ -127,7 +130,7 @@ export default async function (ctx) {
   ctx.assert.ok(out.next.ticks > 1, 'marked down the edge');
   await ctx.settle();
   await ctx.shot('changes');
-  await ctx.evaluate(`document.querySelector('#chg [data-act="reload"]').click()`);
+  await ctx.evaluate(`document.querySelector('#chg [data-bar="reload"]').click()`);
   await ctx.sleep(500);
   out.again = await look('#chg .cdiff');
   ctx.assert.deepEqual([out.again.count, out.again.lit], ['2 of 4', 4], 'read again, and where you were');
@@ -140,9 +143,7 @@ export default async function (ctx) {
   await ctx.waitFor(`document.querySelectorAll('#tv .tvr').length > 1`, { what: 'the timeline' });
   await ctx.settle();
 
-  const folded = await ctx.evaluate(
-    `document.querySelector('#tv .tvseg [data-dens="fold"]').getAttribute('aria-pressed')`,
-  );
+  const folded = await ctx.evaluate(`document.querySelector('#tv [data-bar="all"]').getAttribute('aria-pressed')`);
 
   await press('f', { metaKey: true });
   out.line = await look('#tv .tvl');
@@ -152,7 +153,7 @@ export default async function (ctx) {
   ctx.assert.match((await look('#tv .tvl')).now, /takes a tax rate|add a tax/, '⏎ an older one');
 
   ctx.assert.equal(
-    await ctx.evaluate(`document.querySelector('#tv .tvseg [data-dens="all"]').getAttribute('aria-pressed')`),
+    await ctx.evaluate(`document.querySelector('#tv [data-bar="all"]').getAttribute('aria-pressed')`),
     'true',
     'nothing folded meanwhile',
   );
@@ -162,7 +163,7 @@ export default async function (ctx) {
   await press('Escape');
 
   ctx.assert.equal(
-    await ctx.evaluate(`document.querySelector('#tv .tvseg [data-dens="fold"]').getAttribute('aria-pressed')`),
+    await ctx.evaluate(`document.querySelector('#tv [data-bar="all"]').getAttribute('aria-pressed')`),
     folded,
     'folded again',
   );

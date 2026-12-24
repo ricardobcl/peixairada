@@ -411,7 +411,7 @@ export default async function (ctx) {
   );
 
   // N4's Everything: no runs, no folds, each turn's calls
-  await click('#tv .tvseg [data-dens="all"]');
+  await click('#tv [data-bar="all"]');
 
   await until(
     `location.hash.endsWith('/tl:d=all') && document.querySelectorAll('#tv .tvr.ev[data-url$="/479"]').length >= 5 && document.querySelector('#tv .tvr.cl .tools')`,
@@ -427,7 +427,7 @@ export default async function (ctx) {
   );
 
   await ctx.shot('2-everything');
-  await click('#tv .tvseg [data-dens="fold"]');
+  await click('#tv [data-bar="all"]');
   await until(`location.hash === '#${id}'`, 'folded again, the default');
 
   // T3 — the tracks: at the timeline's head. The PR list has none (2026-10-21; its head, 2026-10-17): its foot is a way
@@ -528,7 +528,7 @@ export default async function (ctx) {
   const chips = () =>
     ctx
       .evaluate(
-        `JSON.stringify([...document.querySelectorAll('#tv .tvc')].map(c => (c.classList.contains('on') ? '+' : '-') + c.textContent.trim()))`,
+        `JSON.stringify([...document.querySelectorAll('#tv .tvc')].map(c => (c.ariaPressed === 'true' ? '+' : '-') + c.textContent.trim()))`,
       )
       .then(JSON.parse);
 
@@ -563,14 +563,14 @@ export default async function (ctx) {
   );
 
   assert.equal(
-    await ctx.evaluate(`document.querySelector('#tv .tvseg [data-turns="about"]').getAttribute('aria-pressed')`),
+    await ctx.evaluate(`document.querySelector('#tv [data-bar="about"]').getAttribute('aria-pressed')`),
     'true',
     'About these',
   );
 
   await ctx.shot('2-solo');
   // All turns: every prompt again, #482's events alone
-  await click('#tv .tvseg [data-turns="all"]');
+  await click('#tv [data-bar="about"]');
   await until(`document.querySelectorAll('#tv .tvr.you').length === 4`, 'every turn again');
   // ⌥-click it again: everything in play, the address the chat's alone
   await click(chip(482), true);
@@ -604,7 +604,7 @@ export default async function (ctx) {
   await click('#tv .tvc[data-k="you"]', true);
 
   await until(
-    `document.querySelectorAll('#tv .tvc.on').length === 1 && document.querySelector('#tv .tvc.on').dataset.k === 'you'`,
+    `document.querySelectorAll('#tv .tvc[aria-pressed="true"]').length === 1 && document.querySelector('#tv .tvc[aria-pressed="true"]').dataset.k === 'you'`,
     'You alone',
   );
 
@@ -662,7 +662,7 @@ export default async function (ctx) {
   await ctx.openChat(id);
 
   await until(
-    `!document.querySelector('#tv').hidden && document.querySelectorAll('#tv .tvc.on[data-url]').length === 1 && document.querySelector('#tv .tvc.on[data-url]').dataset.url.endsWith('/486')`,
+    `!document.querySelector('#tv').hidden && document.querySelectorAll('#tv .tvc[aria-pressed="true"][data-url]').length === 1 && document.querySelector('#tv .tvc[aria-pressed="true"][data-url]').dataset.url.endsWith('/486')`,
     'the narrow and the tab after a reload',
   );
 
@@ -670,7 +670,7 @@ export default async function (ctx) {
   await ctx.evaluate(`document.querySelector('#shead .hmove').click()`);
 
   await until(
-    `document.querySelector('#tv .tvc.on[data-url]')?.dataset.url.endsWith('/482') && document.querySelectorAll('#tv .tvc.on[data-url]').length === 1 && document.querySelector('#tv .tvr.flash')?.textContent.includes('mara')`,
+    `document.querySelector('#tv .tvc[aria-pressed="true"][data-url]')?.dataset.url.endsWith('/482') && document.querySelectorAll('#tv .tvc[aria-pressed="true"][data-url]').length === 1 && document.querySelector('#tv .tvr.flash')?.textContent.includes('mara')`,
     "soloed on #482 and gone to mara's move",
   );
 
@@ -679,7 +679,7 @@ export default async function (ctx) {
   await ctx.evaluate(`location.hash = '${id}/tl:p=storefront.479'`);
 
   await until(
-    `document.querySelector('#tv .tvc.on[data-url]')?.dataset.url.endsWith('/479') && document.querySelectorAll('#tv .tvc.on[data-url]').length === 1`,
+    `document.querySelector('#tv .tvc[aria-pressed="true"][data-url]')?.dataset.url.endsWith('/479') && document.querySelectorAll('#tv .tvc[aria-pressed="true"][data-url]').length === 1`,
     "the alert's address soloed on #479",
   );
 
@@ -706,7 +706,7 @@ export default async function (ctx) {
   }
 
   await until(
-    `!document.querySelector('#tv').hidden && document.querySelector('#tv .tvc.on[data-url]')?.dataset.url.endsWith('/482') && document.querySelectorAll('#tv .tvc.on[data-url]').length === 1 && document.querySelector('#tv .tvr.flash')?.textContent.includes('mara')`,
+    `!document.querySelector('#tv').hidden && document.querySelector('#tv .tvc[aria-pressed="true"][data-url]')?.dataset.url.endsWith('/482') && document.querySelectorAll('#tv .tvc[aria-pressed="true"][data-url]').length === 1 && document.querySelector('#tv .tvr.flash')?.textContent.includes('mara')`,
     "the card's move line: soloed on #482, at mara's move",
   );
 
@@ -720,7 +720,7 @@ export default async function (ctx) {
   await click('#prlist .pract[data-pract="timeline"][data-url$="/479"]');
 
   await until(
-    `document.querySelector('#tv .tvc.on[data-url]')?.dataset.url.endsWith('/479') && document.querySelectorAll('#tv .tvc.on[data-url]').length === 1`,
+    `document.querySelector('#tv .tvc[aria-pressed="true"][data-url]')?.dataset.url.endsWith('/479') && document.querySelectorAll('#tv .tvc[aria-pressed="true"][data-url]').length === 1`,
     "the row's Timeline: #479 alone",
   );
 
@@ -738,11 +738,11 @@ export default async function (ctx) {
   );
 
   await until(
-    `document.querySelector('#tv .tvc.on[data-url]')?.dataset.url.endsWith('/482') && document.querySelectorAll('#tv .tvc.on[data-url]').length === 1`,
+    `document.querySelector('#tv .tvc[aria-pressed="true"][data-url]')?.dataset.url.endsWith('/482') && document.querySelectorAll('#tv .tvc[aria-pressed="true"][data-url]').length === 1`,
     "the card's menu: #482 alone, at the move",
   );
 
-  // narrow: the chips fold into one Scope button
+  // narrow: what has no room goes into its ···, first of all the two switches; then every PR as a switch
   await ctx.send('Emulation.setDeviceMetricsOverride', {
     width: 860,
     height: 860,
@@ -754,11 +754,20 @@ export default async function (ctx) {
 
   out.narrow = await ctx
     .evaluate(
-      `JSON.stringify({ chips: getComputedStyle(document.querySelector('#tv .tvchips')).display, scope: document.querySelector('#tv .tvscope').textContent, shown: getComputedStyle(document.querySelector('#tv .tvscope')).display !== 'none' })`,
+      `(() => { const bar = document.querySelector('#tv .tbar'), gone = [...bar.querySelectorAll('[data-bar]')].filter(b => !b.offsetWidth).map(b => b.dataset.bar); bar.querySelector('[data-more]').click(); const rows = [...document.querySelectorAll('#ctxm button')].map(b => b.firstChild.textContent); document.querySelector('#ctxm').close(); return JSON.stringify({ gone, over: bar.scrollWidth > bar.clientWidth, height: bar.offsetHeight, rows }); })()`,
     )
     .then(JSON.parse);
 
-  assert.deepEqual(out.narrow, { chips: 'none', scope: 'Scope ▾ 3 of 6', shown: true }, JSON.stringify(out.narrow));
+  assert.ok(out.narrow.gone.includes('all') && !out.narrow.over, `folded, none cut: ${JSON.stringify(out.narrow)}`);
+  assert.equal(out.narrow.height, 36, 'one row');
+
+  assert.ok(
+    ['Everything', 'You — your prompts', 'Claude — its turns', 'Everything in play'].every(words =>
+      out.narrow.rows.some(row => row.startsWith(words)),
+    ),
+    `its ··· has what went, then every switch: ${out.narrow.rows}`,
+  );
+
   await ctx.shot('3-narrow');
   await ctx.send('Emulation.clearDeviceMetricsOverride');
   return out;

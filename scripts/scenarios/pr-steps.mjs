@@ -417,7 +417,7 @@ export default async function (ctx) {
   await ctx.settle();
 
   out.tv = await json(
-    `({ chips: [...document.querySelectorAll('#tv .tvchips .tvc[data-url]')].map(c => c.textContent.trim()).sort(), quiet: document.querySelector('#tv .tvc.more')?.textContent.trim(), tracks: [...document.querySelectorAll('#tv .tvtrk3 .tk3[data-row]')].filter(r => !r.hidden).map(r => r.querySelector('.tl3').textContent), gone: document.querySelector('#tv .tnf').textContent, now: [...document.querySelectorAll('#tv .tvnow .tvnr.step')].map(r => [r.dataset.step, [...r.querySelectorAll('a.plnk')].map(a => a.textContent).sort(), r.querySelectorAll('.tvgo').length]), wide: document.querySelector('#tv').scrollWidth - document.querySelector('#tv').clientWidth })`,
+    `({ chips: [...document.querySelectorAll('#tv .tvc[data-url]')].map(c => c.textContent.trim()).sort(), quiet: document.querySelector('#tv .tvc[data-k="more"]')?.textContent.trim(), tracks: [...document.querySelectorAll('#tv .tvtrk3 .tk3[data-row]')].filter(r => !r.hidden).map(r => r.querySelector('.tl3').textContent), gone: document.querySelector('#tv .tnf').textContent, now: [...document.querySelectorAll('#tv .tvnow .tvnr.step')].map(r => [r.dataset.step, [...r.querySelectorAll('a.plnk')].map(a => a.textContent).sort(), r.querySelectorAll('.tvgo').length]), wide: document.querySelector('#tv').scrollWidth - document.querySelector('#tv').clientWidth })`,
   );
 
   ctx.assert.deepEqual(
@@ -435,7 +435,7 @@ export default async function (ctx) {
     'a chip for each PR still open, with its repo and its step',
   );
 
-  ctx.assert.equal(out.tv.quiet, '7 quiet ▾', 'the seven done in one');
+  ctx.assert.equal(out.tv.quiet, '7 quiet', 'the seven done in one');
 
   ctx.assert.deepEqual(
     out.tv.tracks,
@@ -458,7 +458,7 @@ export default async function (ctx) {
 
   ctx.assert.equal(out.tv.wide, 0, 'and the tab no wider for the longer names');
   await ctx.shot('timeline');
-  await run(`document.querySelector('#tv .tvc.more').click()`);
+  await run(`document.querySelector('#tv .tvc[data-k="more"]').click()`);
   await ctx.waitFor(`document.querySelector('#ctxm')?.open`, { what: 'the quiet PRs’ menu' });
 
   out.quiet = await json(`[...document.querySelectorAll('#ctxm button')].map(b => b.firstChild.textContent)`);

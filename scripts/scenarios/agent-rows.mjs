@@ -178,7 +178,7 @@ export default async function (ctx) {
     );
 
     const shut = async () => {
-      await ctx.evaluate(`document.querySelector('#agv .agvx').click()`);
+      await ctx.evaluate(`document.querySelector('.ptab[data-tab="agents"] .x').click()`);
       await ctx.waitFor(`document.querySelector('#agv').hidden`, { what: 'the tab closed' });
     };
 

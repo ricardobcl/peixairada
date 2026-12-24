@@ -12,55 +12,15 @@
 #tv[hidden] {
   display: none;
 }
-#tv .tvbar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px;
-  padding: 8px 12px;
-  border-bottom: 1px solid var(--line);
-  min-width: 0;
-}
-#tv .tvchips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  min-width: 0;
-}
-/* pills on a hairline, the one in view on a fill; the switches as the settings' segments (Graphite's) */
-#tv :is(.tvc, .tvscope) {
-  font: inherit;
-  font-size: var(--fs-sm);
-  font-weight: 510;
-  line-height: 22px;
-  padding: 0 8px;
-  border: 1px solid transparent;
-  border-radius: 999px;
-  background: none;
-  box-shadow: inset 0 0 0 1px var(--g-edge);
-  color: var(--muted);
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  cursor: pointer;
-  white-space: nowrap;
-}
-#tv :is(.tvc, .tvscope):hover {
-  background: var(--g-fill);
-}
-#tv .tvc > i {
+/* a chip of its bar: a ring in its hue, filled while it is in the timeline; a PR's step after its name */
+#tv .tvc > i:first-child {
   width: 8px;
   height: 8px;
   border-radius: 50%;
   border: 1.5px solid var(--h, var(--muted));
   flex: none;
 }
-#tv .tvc.on {
-  color: var(--ink);
-  background: var(--g-fill-hi);
-  border-color: transparent;
-}
-#tv .tvc.on > i {
+#tv .tvc[aria-pressed='true'] > i:first-child {
   background: var(--h, var(--muted));
 }
 #tv .tvc .st {
@@ -73,44 +33,6 @@
   color: color-mix(in srgb, var(--stp) 70%, var(--ink));
   font-weight: 700;
 }
-#tv .tvscope {
-  display: none;
-} /* the chips folded into one button where the tab is narrow (below) */
-#tv .tvgap {
-  flex: 1 1 0;
-  min-width: 4px;
-}
-#tv .tvseg {
-  display: inline-flex;
-  padding: 2px;
-  border-radius: 999px;
-  background: var(--g-fill);
-  flex: none;
-}
-#tv .tvseg button {
-  font: inherit;
-  font-size: var(--fs-sm);
-  padding: 1px 9px;
-  border: 0;
-  border-radius: 999px;
-  background: none;
-  color: var(--muted);
-  cursor: pointer;
-  white-space: nowrap;
-}
-#tv .tvseg button[aria-pressed='true'] {
-  background: var(--g-fill-hi);
-  color: var(--ink);
-  box-shadow: inset 0 0 0 1px var(--g-edge);
-}
-@container tv (max-width: 460px) {
-  #tv .tvchips {
-    display: none;
-  }
-  #tv .tvscope {
-    display: inline-flex;
-  }
-} /* a half split three ways or narrower: the chips wrap above the switches until then */
 #tv .tvl {
   overflow: auto;
   overscroll-behavior: contain;

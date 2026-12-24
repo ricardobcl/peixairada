@@ -180,7 +180,7 @@ export default async function (ctx) {
       '# 2 sent one at a time T–T · all done Name the pieces, +1 more',
     ]);
 
-    ctx.assert.match(await text('#agv .agsn'), /^1 at work · 1 quiet · 6 done · 1 chat$/);
+    ctx.assert.match(await text('#agv .tbs'), /^1 at work\s+1 quiet\s+6 done\s+1 chat$/);
     await ctx.settle();
     await ctx.shot('agents-tab-narrow');
 
@@ -247,7 +247,7 @@ export default async function (ctx) {
     await ctx.shot('agents-tab-dark');
 
     // its reports: first words, the newest first; the rest on a press; a title goes to the agent
-    await click('#agv button[data-view="reports"]');
+    await click('#agv [data-bar="reports"]');
     await ctx.waitFor(`document.querySelectorAll('#agv .agsa').length === 6`, { what: 'every report' });
 
     ctx.assert.deepEqual(
@@ -349,7 +349,7 @@ export default async function (ctx) {
     await ctx.openChat(team.id);
 
     // its × alone in its half; none open, a chat with no agent says so
-    await click('#agv .agvx');
+    await click('.ptab[data-tab="agents"] .x');
     await ctx.waitFor(`document.querySelector('#agv').hidden`, { what: 'the tab closed' });
 
     // a chat that runs here: Tell it… types into its Claude, unsent

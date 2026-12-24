@@ -89,7 +89,10 @@ export default async function (ctx) {
     what: 'the changes tab',
   });
 
-  await ctx.evaluate(`document.querySelector('#chg [data-scope="uncommitted"]').click()`);
+  await ctx.evaluate(
+    `document.querySelector('#chg [data-bar="scope"]').click(); [...document.querySelectorAll('#ctxm button')].find(row => row.textContent.startsWith('uncommitted')).click()`,
+  );
+
   await ctx.waitFor(`document.querySelectorAll('#chg .cf').length === 3`, { what: 'every uncommitted file' });
 
   const line = (path, text) =>
@@ -145,7 +148,7 @@ export default async function (ctx) {
   await ctx.shot('two-comments');
 
   // read again: still under their lines
-  await ctx.evaluate(`document.querySelector('#chg [data-act="reload"]').click()`);
+  await ctx.evaluate(`document.querySelector('#chg [data-bar="reload"]').click()`);
   await ctx.sleep(600);
 
   await ctx.waitFor(
@@ -156,7 +159,9 @@ export default async function (ctx) {
   ctx.assert.deepEqual(await placed(), out.placed, 'a re-read keeps them where they were');
 
   // the turn's scope has cart.js alone: README's comment waits at the top, still in the review
-  await ctx.evaluate(`document.querySelector('#chg [data-scope="turn"]').click()`);
+  await ctx.evaluate(
+    `document.querySelector('#chg [data-bar="scope"]').click(); [...document.querySelectorAll('#ctxm button')].find(row => row.textContent.startsWith('this turn')).click()`,
+  );
 
   await ctx.waitFor(
     `document.querySelectorAll('#chg .cf').length === 1 && document.querySelector('#chg .cgone .lcmt')`,
@@ -168,7 +173,10 @@ export default async function (ctx) {
   ctx.assert.equal(await bar(), 'Review · 2 comments · 1 not in this diff');
   await ctx.settle();
   await ctx.shot('not-in-this-diff');
-  await ctx.evaluate(`document.querySelector('#chg [data-scope="uncommitted"]').click()`);
+
+  await ctx.evaluate(
+    `document.querySelector('#chg [data-bar="scope"]').click(); [...document.querySelectorAll('#ctxm button')].find(row => row.textContent.startsWith('uncommitted')).click()`,
+  );
 
   await ctx.waitFor(`document.querySelectorAll('#chg .cf').length === 3 && !document.querySelector('#chg .cgone')`, {
     what: 'uncommitted again',
@@ -304,7 +312,7 @@ export default async function (ctx) {
   await ctx.shot('ranges');
   await ctx.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: over.x, y: 5 });
   await ctx.waitFor(`!document.querySelector('#chg .dl.lit')`, { what: 'the lines let go' });
-  await ctx.evaluate(`document.querySelector('#chg [data-act="reload"]').click()`);
+  await ctx.evaluate(`document.querySelector('#chg [data-bar="reload"]').click()`);
   await ctx.sleep(600);
   await ctx.waitFor(`document.querySelectorAll('#chg .lcmt').length === 4`, { what: 'the diff read again' });
   ctx.assert.deepEqual(await marked(), out.marked, 'a re-read keeps the ranges');

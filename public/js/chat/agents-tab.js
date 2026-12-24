@@ -20,6 +20,7 @@ const ags = {
   asking: 0,
   timer: 0,
   more: new Set(),
+  bar: null,
 };
 
 const agsAt = id => {
@@ -381,7 +382,7 @@ const tplOf = html => {
   return template.content;
 };
 
-/** How many of each, as the tab's head says them. */
+/** How many of each, as the tab's bar says them: its parts. */
 function agsSaid(rows) {
   const count = st => rows.filter(row => agSt(row) === st).length;
 
@@ -394,8 +395,7 @@ function agsSaid(rows) {
     [count('done'), 'done'],
   ]
     .filter(([number]) => number)
-    .map(([number, word, tone]) => (tone ? `<b class="${tone}">${number} ${word}</b>` : `${number} ${word}`))
-    .join(' · ');
+    .map(([number, word, tone]) => (tone ? `<b class="${tone}">${number} ${word}</b>` : `${number} ${word}`));
 }
 
 function agsDraw(session) {
@@ -407,10 +407,28 @@ function agsDraw(session) {
 
   el.dataset.view = reports ? 'reports' : 'list';
 
-  setHtml(
-    el.querySelector('.agsh'),
-    `<span class="agseg" role="group" aria-label="How it lists them"><button type="button" data-view="list" aria-pressed="${!reports}">List</button><button type="button" data-view="reports" aria-pressed="${reports}">Reports</button></span><span class="agsn">${[data ? agsSaid(data.agents) : '', kids.length ? `${kids.length} chat${kids.length === 1 ? '' : 's'}` : ''].filter(Boolean).join(' · ')}</span><button type="button" class="agvx" title="Close this tab — the agents carry on · ⌘W">${ICON.close}</button>`,
-  );
+  const view = (id, words, on, tip) => ({
+    id,
+    t: words,
+    on,
+    tip,
+    fn: () => {
+      if (id === 'reports') at.view = 'reports';
+      else delete at.view;
+      agsAnew(session);
+    },
+  });
+
+  ags.bar.set({
+    lead: [
+      view('list', 'List', !reports, 'Its rounds, and beside them the agent you pick'),
+      view('reports', 'Reports', reports, 'What each told the chat, one after another'),
+    ],
+    sub: [
+      ...(data ? agsSaid(data.agents) : []),
+      ...(kids.length ? [`${kids.length} chat${kids.length === 1 ? '' : 's'}`] : []),
+    ],
+  });
 
   const none = !data
     ? ags.why || 'Reading its agents…'
@@ -550,6 +568,8 @@ function placeAgents(session, place) {
   if (!el.firstElementChild) {
     el.innerHTML =
       '<div class="agsh"></div><div class="agsnone"></div><div class="agsb"><div class="agsl"></div><section class="agso" aria-label="The agent picked"><div class="agvh"></div><div class="agvlog"></div></section></div><div class="agsr"></div>';
+
+    ags.bar = tabBar(el.querySelector('.agsh'), {}, 'agents');
   }
 
   const host = $(GEL[half].body);
@@ -600,14 +620,7 @@ $('#agv').addEventListener('click', event => {
   const at = agsAt(session.id);
   const on = selector => /** @type {HTMLElement} */ (target.closest(selector));
 
-  if (on('.agvx')) return closeTab(session, 'agents');
   if (on('[data-chat]')) return openSession(on('[data-chat]').dataset.chat, { locate: true });
-
-  if (on('button[data-view]')) {
-    if (on('button[data-view]').dataset.view === 'reports') at.view = 'reports';
-    else delete at.view;
-    return agsAnew(session);
-  }
 
   if (on('[data-round]')) {
     const key = on('[data-round]').dataset.round;

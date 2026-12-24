@@ -265,9 +265,13 @@ To split by hand, as in iTerm, ⌘D opens a zsh in a new pane beside the one you
 | ⌥⌘T · ⌘T | 🐚 **A shell** in the chat's folder, on a tab of its own — ⌘T opens another, or on a web page a blank tab, its address ready to type into. ⌘W closes the tab you are in. |
 | ⌥⌘G | 🐙 **The PR on GitHub** — its page on a tab (a square in the header opens it too); its state, its CI and what it needs in the properties. With several, ⌥⌘G again from one picks another. |
 | ⌥⌘E · ⌥⌘V | 🧩 **The in-app editor** on the chat's folder, on a tab: VS Code Web, or vim in a terminal (Settings › General › In-app editor) — or ⌥⌘V, the folder in the external editor: VS Code, or Zed (Settings › General › External editor), in its own window. A file path clicked in a chat opens there at its line, in the terminal too, where it is broken over two rows or has a name of its own. |
-| ⌥⌘D | 🔀 **The chat's changes** — this turn's edits, everything uncommitted, the branch against its base, or a PR's, as a diff. Commit… and Push type into its shell; a note on a line goes to Claude. |
+| ⌥⌘D | 🔀 **The chat's changes** — this turn's edits, everything uncommitted, the branch against its base, or a PR's, as a diff, the scope picked from the bar over it. Commit… and Push type into its shell; a note on a line goes to Claude. |
 | ⌘2 · ⌥⌘2 | ◫ **Split** the column side by side, or stacked; drag a tab across, ⌘0 keeps the pane you are in alone. Press a tab's key again from it (⌥⌘C, ⌥⌘T, ⌥⌘G, ⌥⌘E, ⌥⌘D) and its pane fills the column (⌥⌘G with several PRs: their picker first); once more, all are back. |
 | ⇧⌘⏎ | ⛶ **The pane you are in fills the column**, as iTerm's Maximize Active Pane: the rest wait behind it and the chat list stays; again, all are back. Split, each strip has a fill button too; a pane filling the column says *1 of 3 · Show all* on its strip, and a click there brings the rest back. In a drawer it never sends your draft, and neither does ⌘⏎. |
+
+Changes, the timeline and the sub-agents have the same bar over them, one row of it. What it has no room for in a narrow
+pane is the first thing in its ···, never gone. The files of a diff are a list beside it in a wide pane, a menu of the bar's
+in a narrow one.
 
 What you open has the keys: arrows and space scroll the changes and the timeline, and Esc gives the keys back to Claude. So does
 a letter typed there, which goes on into the prompt, unless Claude is asking you something.

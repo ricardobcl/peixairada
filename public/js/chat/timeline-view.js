@@ -17,59 +17,109 @@ function tvQuietPrs(model, sc) {
   return quiet.length > 1 ? quiet : [];
 }
 
+const tvChipWords = (label, state) =>
+  `<i></i><span>${esc(label)}</span>${state ? `<span class="st" data-k="${esc(state[0])}">${esc(state[1])}</span>` : ''}`;
+
+/** A chip of the bar: a side of the chat or a PR, in the timeline or out of it; ⌥ and a click, it alone. */
 function tvChip(session, sc, pr) {
   const on = sc.on.has(pr.url);
-  const [kind, say] = tvState(pr);
+  const label = prShort(session, pr);
+  const state = tvState(pr);
 
-  return `<button type="button" class="tvc${on ? ' on' : ''}" data-url="${esc(pr.url)}" aria-pressed="${on}" style="--h:${prHue(session, pr)}" title="${esc(`${pr.label}${pr.title ? ` — ${pr.title}` : ''}\nclick: ${on ? 'out of' : 'into'} the timeline · ⌥-click: ${sc.solo === pr.url && sc.n.on ? 'everything in play again' : 'it alone'} · right-click: more`)}"><i></i>${esc(prShort(session, pr))}<span class="st" data-k="${esc(kind)}">${esc(say)}</span></button>`;
+  return {
+    id: `pr:${pr.url}`,
+    t: `${label} ${state[1]}`,
+    html: tvChipWords(label, state),
+    cls: 'tvc',
+    data: { url: pr.url },
+    hue: prHue(session, pr),
+    on,
+    said: true,
+    tip: `${pr.label}${pr.title ? ` — ${pr.title}` : ''}\nclick: ${on ? 'out of' : 'into'} the timeline · ⌥-click: ${sc.solo === pr.url && sc.n.on ? 'everything in play again' : 'it alone'} · right-click: more`,
+    fn: (_, event) => (event?.altKey ? tvSolo(session, pr.url) : tvToggle(session, pr.url)),
+  };
 }
 
-function tvBarHtml(session, model, sc) {
-  // a chip for each PR in play or switched on; the quiet rest in one chip, a menu of links (2026-12-14: every PR a
-  // chip while they were five or fewer, before — fifteen made five rows of chips over the timeline)
+/** The timeline's bar (tab-bar.js): a chip for you, for Claude and for each PR in play or switched on, the quiet rest in
+ *  one chip, a menu of links; the turns and the folding as two switches; every PR's own in the ···. */
+function tvBarSpec(session, model, sc) {
   const quiet = tvQuietPrs(model, sc);
   const shown = model.prs.filter(pr => !quiet.includes(pr));
   const rest = quiet.length;
 
-  const all = 2 + model.prs.length;
-  const nOn = sc.you + sc.claude + sc.on.size;
+  const who = (side, label, tip, hue) => ({
+    id: side,
+    t: label,
+    html: tvChipWords(label, null),
+    cls: 'tvc',
+    data: { k: side },
+    hue,
+    on: sc[side],
+    said: true,
+    tip: `${tip} · ⌥-click: ${sc[side] && !sc[TV_WHO[side]] && !sc.on.size ? 'everything in play again' : 'them alone'} · right-click: more`,
+    fn: (_, event) => (event?.altKey ? tvSolo(session, side) : tvSide(session, side)),
+  });
 
-  const who = (side, label, tip, hue) =>
-    `<button type="button" class="tvc${sc[side] ? ' on' : ''}" data-k="${side}" aria-pressed="${sc[side]}"${hue ? ` style="--h:var(${hue})"` : ''} title="${tip} · ⌥-click: ${sc[side] && !sc[TV_WHO[side]] && !sc.on.size ? 'everything in play again' : 'them alone'} · right-click: more"><i></i>${label}</button>`;
-
-  const seg = (key, value, label) =>
-    `<button type="button" data-${key}="${value}" aria-pressed="${sc[key] === value}">${label}</button>`;
-
-  return (
-    `<span class="tvchips" role="group" aria-label="What the timeline shows">${who('you', 'You', 'Your prompts')}${who('claude', 'Claude', 'Claude’s turns', '--accent')}${shown.map(pr => tvChip(session, sc, pr)).join('')}${rest ? `<button type="button" class="tvc more" data-k="more" aria-haspopup="menu" title="${esc(`${rest} of the chat’s PRs with nothing to do, and none of them shown here: ${quiet.map(pr => prShort(session, pr)).join(' ')}\nclick: each one, a way to it — Scope ▾ puts one into the timeline`)}">${rest} quiet ▾</button>` : ''}</span>` +
-    `<button type="button" class="tvscope" aria-haspopup="menu" title="What the timeline shows">Scope ▾ ${nOn} of ${all}</button><span class="tvgap"></span>` +
-    `<span class="tvseg" role="group" aria-label="Which turns">${seg('turns', 'all', 'All turns')}${seg('turns', 'about', 'About these')}</span>` +
-    `<span class="tvseg" role="group" aria-label="How much">${seg('dens', 'fold', 'Folded')}${seg('dens', 'all', 'Everything')}</span>`
-  );
+  return {
+    lead: [
+      who('you', 'You', 'Your prompts', ''),
+      who('claude', 'Claude', 'Claude’s turns', 'var(--accent)'),
+      ...shown.map(pr => tvChip(session, sc, pr)),
+      ...(rest
+        ? [
+            {
+              id: 'quiet',
+              t: `${rest} quiet`,
+              cls: 'tvc',
+              data: { k: 'more' },
+              menu: true,
+              said: true,
+              tip: `${rest} of the chat’s PRs with nothing to do, and none of them shown here: ${quiet.map(pr => prShort(session, pr)).join(' ')}\nclick: each one, a way to it — the ··· puts one into the timeline`,
+              fn: at => tvQuietMenu(session, at),
+            },
+          ]
+        : []),
+    ],
+    items: [
+      {
+        id: 'about',
+        t: 'About these',
+        on: sc.turns === 'about',
+        tip: 'Only the turns about the PRs shown',
+        fn: () => tvSet(session, { turns: sc.turns === 'about' ? 'all' : 'about' }),
+      },
+      {
+        id: 'all',
+        t: 'Everything',
+        on: sc.dens === 'all',
+        tip: 'Nothing folded: every event, and each turn’s calls',
+        fn: () => tvSet(session, { dens: sc.dens === 'all' ? undefined : 'all' }),
+      },
+    ],
+    more: () => tvScopeRows(session),
+  };
 }
 
 /** The quiet PRs' chip: each one a link — its page on a tab beside the chat —, with where it stands. */
 function tvQuietMenu(session, at) {
   const model = tvModel(session);
-  const rect = at.getBoundingClientRect();
 
-  ctxShow(
+  tabBarMenu(
+    at,
     tvQuietPrs(model, tvScope(session, model)).map(pr => ({
       t: `${prShort(session, pr)}${pr.title ? ` ${pr.title}` : ''}`,
       sub: tvState(pr)[1],
       fn: () => showPr(pr.url),
     })),
-    rect.left,
-    rect.bottom + 4,
     'tvquiet',
   );
 }
 
-/** The chat's PRs as a menu of switches: in play, the others, the ones only mentioned — Scope ▾, and all of them on a narrow tab. */
-function tvMenu(session, at, withChat) {
+/** What the timeline can show as switches: you, Claude, and the chat's PRs — in play, the others, the ones only
+ *  mentioned —, the ··· of its bar. */
+function tvScopeRows(session) {
   const model = tvModel(session);
   const sc = tvScope(session, model);
-  const rect = at.getBoundingClientRect();
 
   const named = pr =>
     !model.roundsOf(pr.url).length &&
@@ -86,28 +136,18 @@ function tvMenu(session, at, withChat) {
   const play = model.prs.filter(pr => sc.play.has(pr.url));
   const said = model.prs.filter(pr => !sc.play.has(pr.url) && named(pr));
   const other = model.prs.filter(pr => !play.includes(pr) && !said.includes(pr));
+  const group = (title, prs) => (prs.length ? [{ head: title }, ...prs.map(row)] : []);
 
-  const group = (title, prs) => (prs.length ? [{ t: title, off: true }, ...prs.map(row)] : []);
-
-  ctxShow(
-    [
-      ...(withChat
-        ? [
-            { t: 'You — your prompts', on: sc.you, check: true, fn: () => tvSide(session, 'you') },
-            { t: 'Claude — its turns', on: sc.claude, check: true, fn: () => tvSide(session, 'claude') },
-            { hr: true },
-          ]
-        : []),
-      ...group('In play', play),
-      ...group('Others', other),
-      ...group('Mentioned', said),
-      { hr: true },
-      { t: 'Everything in play', fn: () => tvSet(session, tvAll) },
-    ],
-    rect.left,
-    rect.bottom + 4,
-    'tvscope',
-  );
+  return [
+    { head: `Shown, ${Number(sc.you) + Number(sc.claude) + sc.on.size} of ${2 + model.prs.length}` },
+    { t: 'You — your prompts', on: sc.you, check: true, fn: () => tvSide(session, 'you') },
+    { t: 'Claude — its turns', on: sc.claude, check: true, fn: () => tvSide(session, 'claude') },
+    ...group('In play', play),
+    ...group('Others', other),
+    ...group('Mentioned', said),
+    { hr: true },
+    { t: 'Everything in play', fn: () => tvSet(session, tvAll) },
+  ];
 }
 
 /** The list: a row per prompt, per turn and per event, in the order they happened, as the narrow lets them in. */
@@ -743,6 +783,8 @@ function renderTimeline(session) {
   if (!el.firstElementChild) {
     el.innerHTML =
       '<div class="tvbar"></div><div class="tvtrk" hidden></div><div class="tvl" aria-label="This chat and its PRs, in the order things happened"></div>';
+
+    tv.bar = tabBar(el.querySelector('.tvbar'), {}, 'timeline');
   }
 
   const model = tvModel(session);
@@ -750,7 +792,7 @@ function renderTimeline(session) {
   const rows = tvRows(session, model, sc);
   const { L: lanes, cells } = tvLanes(session, model, sc, rows);
 
-  setHtml(el.querySelector('.tvbar'), tvBarHtml(session, model, sc));
+  tv.bar.set(tvBarSpec(session, model, sc));
 
   const trk = el.querySelector('.tvtrk');
   const th = tvTracksHtml(session, model, sc);
@@ -895,21 +937,6 @@ $('#tv').addEventListener('click', event => {
   const go = event.target.closest('.tvgo');
 
   if (go) return tvGo(session, go.dataset.go);
-  const chip = event.target.closest('.tvc');
-
-  if (chip?.dataset.url) return event.altKey ? tvSolo(session, chip.dataset.url) : tvToggle(session, chip.dataset.url);
-  if (TV_WHO[chip?.dataset.k]) return event.altKey ? tvSolo(session, chip.dataset.k) : tvSide(session, chip.dataset.k);
-
-  if (chip?.dataset.k === 'more') return tvQuietMenu(session, chip);
-
-  if (event.target.closest('.tvscope')) {
-    return tvMenu(session, event.target.closest('.tvscope'), true);
-  }
-
-  const sg = event.target.closest('.tvseg button');
-
-  if (sg?.dataset.turns) return tvSet(session, { turns: sg.dataset.turns });
-  if (sg?.dataset.dens) return tvSet(session, { dens: sg.dataset.dens === 'fold' ? undefined : sg.dataset.dens });
   const cl = event.target.closest('.tvr.cl');
 
   if (cl) return tvShowTurn(session, cl.dataset.ts, cl);

@@ -271,7 +271,7 @@ export default async function (ctx) {
     );
 
     ctx.assert.equal(await ctx.evaluate(`window.peix.state().current`), one.id, 'on its chat');
-    await ctx.evaluate(`document.querySelector('#agv .agvx').click()`);
+    await ctx.evaluate(`document.querySelector('.ptab[data-tab="agents"] .x').click()`);
     await ctx.waitFor(`document.querySelector('#agv').hidden`, { what: 'its tab closed' });
     await ctx.openChat(none.id);
 

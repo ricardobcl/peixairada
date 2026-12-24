@@ -101,9 +101,13 @@ export default async function (ctx) {
   const files = () => ctx.evaluate(`[...document.querySelectorAll('#chg .cf')].map(b => b.dataset.path)`);
 
   ctx.assert.deepEqual(await files(), ['src/cart.js'], 'the turn’s own edit');
-  ctx.assert.match(await ctx.evaluate(`document.querySelector('#chg .br').textContent`), /feat\/tax/);
+  ctx.assert.match(await ctx.evaluate(`document.querySelector('#chg .tbt').textContent`), /feat\/tax/);
+
   // uncommitted: all three, the untracked one as added
-  await ctx.evaluate(`document.querySelector('#chg [data-scope="uncommitted"]').click()`);
+  await ctx.evaluate(
+    `document.querySelector('#chg [data-bar="scope"]').click(); [...document.querySelectorAll('#ctxm button')].find(row => row.textContent.startsWith('uncommitted')).click()`,
+  );
+
   await ctx.waitFor(`document.querySelectorAll('#chg .cf').length === 3`, { what: 'every uncommitted file' });
   ctx.assert.deepEqual(await files(), ['README.md', 'src/cart.js', 'src/tax.js']);
   ctx.assert.equal(await ctx.evaluate(`document.querySelector('#chg .cf[data-path="src/tax.js"] b').textContent`), 'A');
@@ -120,6 +124,60 @@ export default async function (ctx) {
   await ctx.settle();
   await ctx.shot('uncommitted');
 
+  // one row over the diff, which has the pane's whole width: no list of files, a menu of them on the bar
+  const layout = () =>
+    ctx.evaluate(
+      `(() => { const seen = sel => { const el = document.querySelector(sel); return el && el.offsetWidth ? el.offsetWidth : 0; }; const chg = document.querySelector('#chg'); return { bar: document.querySelector('#chg .cbar').offsetHeight, over: document.querySelector('#chg .cdiff').getBoundingClientRect().top - chg.getBoundingClientRect().top, all: seen('#chg .cdiff') === chg.clientWidth, list: seen('#chg .cfiles'), menu: seen('#chg [data-bar="files"]') > 0 }; })()`,
+    );
+
+  out.narrow = await layout();
+  ctx.assert.deepEqual(out.narrow, { bar: 36, over: 36, all: true, list: 0, menu: true });
+  await ctx.evaluate(`document.querySelector('#chg [data-bar="files"]').click()`);
+
+  ctx.assert.deepEqual(
+    await ctx.evaluate(
+      `[...document.querySelectorAll('#ctxm button')].map(row => row.innerText.replace(/\\s+/g, ' '))`,
+    ),
+    ['README.md +2 −0 at the top of the repo', 'cart.js +2 −2 src', 'tax.js +1 −0 src'],
+    'each file, its counts, its folder',
+  );
+
+  await ctx.evaluate(`document.querySelector('#ctxm').close()`);
+
+  // room for both: the list beside the diff, and no menu of the same
+  await ctx.send('Emulation.setDeviceMetricsOverride', {
+    width: 2300,
+    height: 1000,
+    deviceScaleFactor: 1,
+    mobile: false,
+  });
+
+  await ctx.waitFor(`document.querySelector('#chg .cfiles').offsetWidth > 0`, { what: 'the list of files' });
+  await ctx.settle();
+  out.wide = await layout();
+  ctx.assert.deepEqual(out.wide, { bar: 36, over: 36, all: false, list: 230, menu: false });
+  await ctx.shot('wide');
+  await ctx.evaluate(`document.documentElement.dataset.theme = 'dark'`);
+  await ctx.settle();
+  await ctx.shot('wide-dark');
+  await ctx.evaluate(`document.documentElement.dataset.theme = 'light'`);
+
+  // one file: no list of one, whatever the room
+  await ctx.evaluate(
+    `document.querySelector('#chg [data-bar="scope"]').click(); [...document.querySelectorAll('#ctxm button')].find(row => row.textContent.startsWith('this turn')).click()`,
+  );
+
+  await ctx.waitFor(`document.querySelectorAll('#chg .cf').length === 1`, { what: 'the turn’s one file' });
+  ctx.assert.equal((await layout()).list, 0, 'no list of one file');
+
+  await ctx.evaluate(
+    `document.querySelector('#chg [data-bar="scope"]').click(); [...document.querySelectorAll('#ctxm button')].find(row => row.textContent.startsWith('uncommitted')).click()`,
+  );
+
+  await ctx.waitFor(`document.querySelectorAll('#chg .cf').length === 3`, { what: 'all of them again' });
+  await ctx.send('Emulation.clearDeviceMetricsOverride');
+  await ctx.settle();
+
   // a note on a line: typed into the chat's claude, here in its drawer
   await ctx.evaluate(`document.querySelector('#termBtn').click()`);
   await ctx.waitPrompt(30_000, 0);
@@ -134,7 +192,7 @@ export default async function (ctx) {
   });
 
   // Commit…: typed into the zsh, not run
-  await ctx.evaluate(`document.querySelector('#chg [data-act="commit"]').click()`);
+  await ctx.evaluate(`document.querySelector('#chg [data-bar="commit"]').click()`);
 
   await ctx.waitFor(
     `window.peix.state().tabs.some(k => k.startsWith('shell:')) && window.peix.screen(1).some(r => r.includes('git commit -v'))`,
