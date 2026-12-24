@@ -9,8 +9,12 @@ import { STATE_FILE } from '../env.mjs';
 import { findBin } from '../bins.mjs';
 
 /** Run and let go: the server neither waits for it nor ends it — a browser xdg-open started may live for days. */
-function letLoose(bin, args, what) {
-  const child = spawn(bin, args, { detached: true, stdio: 'ignore' });
+function letLoose(bin, args, what, token = '') {
+  const child = spawn(bin, args, {
+    detached: true,
+    stdio: 'ignore',
+    ...(/^[\w./:+-]{1,300}$/.test(token) && { env: { ...process.env, XDG_ACTIVATION_TOKEN: token } }),
+  });
 
   child.on('error', error => console.error(`[peixairada] ${what}: ${error.message}`));
 
@@ -55,10 +59,11 @@ export function openSecretUrl(url) {
   letLoose(bin, [file], 'open a tab with the key');
 }
 
-/** An address with nothing secret in it, in whatever the desktop opens it with. */
-export function openUrl(url) {
+/** An address with nothing secret in it, in whatever the desktop opens it with. `token` is the desktop's leave to raise
+ *  a window for a press: without it Wayland leaves the browser behind. */
+export function openUrl(url, token = '') {
   const bin = findBin('xdg-open', 'a link cannot be opened');
 
   if (!bin) throw new Error('xdg-open is not installed (the package xdg-utils)');
-  letLoose(bin, [url], 'open a link');
+  letLoose(bin, [url], 'open a link', token);
 }

@@ -122,9 +122,25 @@ let streamTries = 0;
 
 const connectSoon = () => setTimeout(connect, Math.min(5000, 250 * 2 ** streamTries++)); // a stream that keeps failing waits longer
 
+/** Whether this tab shows an alert itself: the server is told, and on Linux shows none beside it. */
+const showsBanners = () => !inApp && window.Notification?.permission === 'granted';
+
+// allowed or refused with the page open: the stream says it as it opens, so another one
+navigator.permissions
+  ?.query({ name: 'notifications' })
+  .then(status => {
+    status.onchange = () => {
+      if (!stream) return; // the next one says it
+      stream.close();
+      stream = null;
+      connect();
+    };
+  })
+  .catch(() => {}); // a browser that does not say: told at the next load
+
 async function connect() {
   await keySafe();
-  const es = (stream = new EventSource(keyed(`/events?page=${PAGE_NAME}`)));
+  const es = (stream = new EventSource(keyed(`/events?page=${PAGE_NAME}${showsBanners() ? '&banners=1' : ''}`)));
 
   es.onopen = () => {
     streamTries = 0;

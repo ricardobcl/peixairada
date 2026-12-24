@@ -1,13 +1,16 @@
 // Alerts: a system notification, and the alert said to every page — quiet when muted or switched off.
 import { execFile } from 'node:child_process';
+import { IS_LINUX, IS_MAC } from '../lib/platform.mjs';
 import { NOTIFY, SCRATCH_DIR } from './env.mjs';
 import { driftOf } from './drift.mjs';
 import { foldedIn } from './goal/engine.mjs';
 import { startedByClaude } from './links.mjs';
 import { namedTitle } from './looks.mjs';
 import { gathers } from './gather.mjs';
+import { boardUrl } from './key.mjs';
+import { notify as notifyLinux } from './linux/notify.mjs';
 import { statusOf, summary } from './sessions.mjs';
-import { broadcast } from './sse.mjs';
+import { broadcast, sseClients } from './sse.mjs';
 import { indexing, isRemoved, mutedChats, notificationsOn, snoozed } from './state.mjs';
 import { hiddenRun } from './loops/store.mjs';
 import { pickingUp } from './pickup.mjs';
@@ -19,8 +22,17 @@ export const alertProject = sum => (sum.cwd === SCRATCH_DIR ? '' : sum.project);
 /** A heading with its project after a dot, or alone. */
 export const headed = (words, project) => (project ? `${words} · ${project}` : words);
 
-export function nativeNotify(title, subtitle, body) {
-  if (NOTIFY !== 'native' || process.platform !== 'darwin') return;
+/** `chat` is the one a press opens, on Linux. There a browser's tab that may show its own does, and nothing here: its
+ *  press brings that tab to the front, where a program can only open another. */
+export function nativeNotify(title, subtitle, body, chat = null) {
+  if (NOTIFY !== 'native') return;
+
+  if (IS_LINUX) {
+    if (![...sseClients].some(res => res.banners)) notifyLinux(title, subtitle, body, `${boardUrl()}#${chat || ''}`);
+    return;
+  }
+
+  if (!IS_MAC) return;
 
   execFile(
     'osascript',
@@ -41,7 +53,7 @@ export function nativeNotify(title, subtitle, body) {
 }
 
 /** An alert that says its own heading, posted by the server. */
-export const nativeAlert = evt => nativeNotify(evt.heading, evt.title, evt.snippet);
+export const nativeAlert = evt => nativeNotify(evt.heading, evt.title, evt.snippet, evt.sessionId);
 
 /** What an alert of this chat says of itself (2026-11-02): off for every chat (the cog), or this chat muted — or snoozed
  *  (2026-11-24, round XXX): what does not wake it calls you on nothing. A goal's main chat muted mutes its parts. */
@@ -118,6 +130,7 @@ function alertOf(session, kind) {
       headed(kind === 'reply' ? 'Claude replied' : 'Claude is asking you', alertProject(sum)),
       namedTitle(sum),
       evt.snippet || '',
+      session.id,
     );
   }
 }
@@ -148,7 +161,7 @@ function driftNotify(session) {
   };
 
   broadcast('alert', evt);
-  if (!evt.quiet) nativeNotify(heading, namedTitle(sum), snippet);
+  if (!evt.quiet) nativeNotify(heading, namedTitle(sum), snippet, session.id);
 }
 
 /** A goal reached (2026-12-29): every part of it is over, said once, by the chat that holds it. */
@@ -199,5 +212,5 @@ function agentFailNotify(session) {
   };
 
   broadcast('alert', evt);
-  if (!evt.quiet) nativeNotify(heading, namedTitle(sum), text);
+  if (!evt.quiet) nativeNotify(heading, namedTitle(sum), text, session.id);
 }

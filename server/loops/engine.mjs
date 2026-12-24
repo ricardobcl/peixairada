@@ -308,7 +308,7 @@ function land(loop, run, result) {
 
 function sendAlert(evt) {
   broadcast('alert', evt);
-  if (!evt.quiet) nativeNotify(evt.heading, evt.title, evt.snippet);
+  if (!evt.quiet) nativeNotify(evt.heading, evt.title, evt.snippet, evt.sessionId);
 }
 
 /** An alert now, or once the quiet hours end. */

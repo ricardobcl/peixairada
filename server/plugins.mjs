@@ -1206,7 +1206,7 @@ function pluginAlert(plugin, given) {
   };
 
   broadcast('alert', evt);
-  if (!evt.quiet) nativeNotify(evt.heading, evt.title, evt.snippet);
+  if (!evt.quiet) nativeNotify(evt.heading, evt.title, evt.snippet, evt.sessionId);
 }
 
 /** A button of a plugin's alert pressed, on a banner or a page: told to its server part. */
