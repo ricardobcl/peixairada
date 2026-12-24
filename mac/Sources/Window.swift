@@ -133,12 +133,11 @@ extension AppDelegate {
   }
   /// The title bar clear and its title hidden (2026-11-27): the board's top row is the bar, the lights on it (placeRowLights).
   /// Opaque, its title shown, in macOS's full screen (2026-11-24): there the bar slides down over the head row, and a clear
-  /// one left the lights and the title over its controls with nothing behind them. `full` while AppKit is between the two.
+  /// one left the lights and the title over its controls with nothing behind them (ownSpace: from the way in's start).
   /// The window's ground is `ground`: what shows before the page paints.
-  func wearBar(full: Bool? = nil) {
-    let full = full ?? window.styleMask.contains(.fullScreen)
-    window.titlebarAppearsTransparent = !full
-    window.titleVisibility = full ? .visible : .hidden
+  func wearBar() {
+    window.titlebarAppearsTransparent = !ownSpace
+    window.titleVisibility = ownSpace ? .visible : .hidden
     window.backgroundColor = ground
     // WebKit's own ground, the strip under the bar included: it takes a colour as it resolves when set, under macOS's
     // appearance, so `ground` is resolved under the window's here, and again on every change of it (lookObs; 2026-11-24).

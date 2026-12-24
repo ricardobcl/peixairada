@@ -144,6 +144,19 @@ export default async function (ctx) {
 
   await ctx.key('KeyB');
 
+  // macOS's full screen, as AppKit tells of it: the page and the lights at the start of each way, not at its end.
+  await ctx.ask('space', { step: 'willEnter' });
+  await ctx.until(`peix.state().lights === null`, 'on the way in: no room kept');
+  const going = await ctx.win();
+
+  ctx.assert.ok(!going.lights.drawn && going.lights.close && !going.barClear, "on the way in: the bar's own lights");
+  await ctx.ask('space', { step: 'didEnter' });
+  await ctx.ask('space', { step: 'willExit' });
+  await ctx.until(`!!peix.state().lights`, 'on the way out: room kept again');
+  await placed('on the way out');
+  await ctx.ask('space', { step: 'didExit' });
+  await placed('out of it');
+
   // Filled: none on the row, no room kept, the strip up till a hold at the top edge.
   await ctx.full();
   await ctx.until(`peix.state().lights === null`, 'the fill: no room kept');

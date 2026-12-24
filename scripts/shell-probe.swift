@@ -185,6 +185,19 @@ extension AppDelegate {
              "webTop": content.bounds.height - web.frame.maxY, "barClear": window.titlebarAppearsTransparent,
              "ground": probeHex(window.backgroundColor), "under": probeHex(web.underPageBackgroundColor), "panes": panes,
              "sheet": window.attachedSheet.map { String(describing: type(of: $0)) } as Any, "lights": probeLights()], nil)
+    case "space":   // AppKit's word of its full screen (2026-12-23), the screen not taken: willEnter, didEnter, willExit, didExit
+      let note = Notification(name: NSWindow.willEnterFullScreenNotification, object: window)
+      switch o["step"] as? String ?? "" {
+      case "willEnter": windowWillEnterFullScreen(note)
+      case "didEnter": windowDidEnterFullScreen(note)
+      case "willExit": windowWillExitFullScreen(note)
+      case "didExit":
+        let everywhere = window.collectionBehavior   // the probe's: on every Space, or it is on none in sight
+        windowDidExitFullScreen(note)
+        window.collectionBehavior = everywhere
+      default: return reply(nil, "no such step")
+      }
+      reply(true, nil)
     case "hit":   // the view a press at a point would go to, from the window's top left in points (2026-11-27): the theme frame's own hit test
       let at = NSPoint(x: o["x"] as? Double ?? 0, y: window.frame.height - (o["y"] as? Double ?? 0))
       reply((window.contentView?.superview?.hitTest(at)).map { String(describing: type(of: $0)) }, nil)

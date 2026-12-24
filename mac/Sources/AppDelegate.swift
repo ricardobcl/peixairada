@@ -87,6 +87,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, WKScri
   // Which full screen ⌃⌘F is (2026-10-14): the fill, up to the camera housing on this desktop, or the system's, in a Space
   // of its own below the housing — the page's Settings › General says (`fullscreen`), remembered for the next launch
   var spaceMode = UserDefaults.standard.bool(forKey: kSpaceKey)
+  // The window in macOS's full screen (2026-12-23): on from the start of the way in, off from the start of the way out,
+  // where the style mask turns only at some point of the animation (inSpace(_:))
+  var ownSpace = false
   var fillAfterSpace = false              // the switch went back to the fill while in a Space: the fill once the window is out of it
   var fillSignal: DispatchSourceSignal!   // SIGUSR1 is ⌃⌘F from a shell
   var voiceOverObs: NSKeyValueObservation?   // VoiceOver on or off, told to the page (tellVoiceOver)

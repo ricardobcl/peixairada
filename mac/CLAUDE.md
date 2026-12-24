@@ -94,7 +94,9 @@ server/update.mjs, build.sh's `SOURCE`).
   `toggleFull`, ⌥ zooms): AppKit 27 puts a moved one of its own back (docs/DECISIONS.md); those shown in macOS's full
   screen alone. **A press on the row's bare ground** is the page's `bar` (`onBar`): one, `performDrag` with the press
   (`BoardWebView.lastDown`; its release given back to WebKit, `upAfterDrag`); two, `AppleActionOnDoubleClick`
-  (`zoomByBar`); a first click there goes through (`barBand`). → `shell-checks/window-lights.mjs` (the probe's `hit`).
+  (`zoomByBar`); a first click there goes through (`barBand`). → `shell-checks/window-lights.mjs` (the probe's `hit`, `space`).
+* **In macOS's full screen is `ownSpace`, never the style mask** (2026-12-23; `inSpace`): on as the way in starts, off as
+  the way out does, the bar, the lights and the page told together.
 * **The pane's views**: a web view per page (`paneViews`, up to `paneViewsMax`, the chat's own spared), placed by the
   page's `{type:'pane'}`; **the overlay covers the page, not the window**: its top is the page's y = 0 — the window's,
   WebKit's own insets off (2026-11-27; under the bar, by `contentLayoutRect`, from 2026-11-04) —, a click on no page let

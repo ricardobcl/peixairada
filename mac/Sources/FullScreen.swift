@@ -35,21 +35,30 @@ extension AppDelegate {
   // measured, AppKit keeps a full-screen window's frame there whatever setFrame or willUseFullScreenContentSize ask, and
   // the strip beside the housing is the menu bar's. So the page hears no fill and no housing (tellFill). The frame's
   // autosave is off meanwhile, as in the fill; a close leaves the Space first (AppKit's own), a quit does not.
-  func windowWillEnterFullScreen(_ note: Notification) { window.setFrameAutosaveName(""); wearBar(full: true); placeRowLights(full: true) }
+  // The page hears as each animation starts (2026-12-23, inSpace), not when it is over: its top row makes room for the
+  // lights, or takes it back, with the window on its way.
+  func windowWillEnterFullScreen(_ note: Notification) { window.setFrameAutosaveName(""); inSpace(true) }
   func windowDidEnterFullScreen(_ note: Notification) {
     UserDefaults.standard.set(true, forKey: kFillKey)
     logLine("full screen: on, its own Space \(NSStringFromRect(window.frame))")
-    tellFill()
   }
-  func windowDidFailToEnterFullScreen(_ window: NSWindow) { window.setFrameAutosaveName(kFrameName); wearBar(full: false); placeRowLights(full: false) }
+  func windowDidFailToEnterFullScreen(_ window: NSWindow) { self.window.setFrameAutosaveName(kFrameName); inSpace(false) }
+  func windowWillExitFullScreen(_ note: Notification) { inSpace(false) }
+  func windowDidFailToExitFullScreen(_ window: NSWindow) { fillAfterSpace = false; inSpace(true) }
   func windowDidExitFullScreen(_ note: Notification) {
+    inSpace(false)   // again: the style mask turned since, and a new one's bar has its own lights anew
     window.setFrameAutosaveName(kFrameName)
-    wearBar(full: false)
-    placeRowLights(full: false)   // on the page's row again, the bar's own hidden
     UserDefaults.standard.set(false, forKey: kFillKey)
     logLine("full screen: off \(NSStringFromRect(window.frame))")
     if !spaceMode { window.collectionBehavior = [.fullScreenNone] }
-    if fillAfterSpace { fillAfterSpace = false; toggleFill(nil) } else { tellFill() }
+    if fillAfterSpace { fillAfterSpace = false; toggleFill(nil) }
+  }
+  /// macOS's full screen begun or over: the bar, the lights and the page together.
+  func inSpace(_ on: Bool) {
+    ownSpace = on
+    wearBar()
+    placeRowLights()
+    tellFill()
   }
   /// ⌃⌘F's fill (2026-09-27): the board fills the screen, the strip beside the camera housing included.
   /// Not the system's full screen: that one always sets the window below the housing and leaves the strip black — it is

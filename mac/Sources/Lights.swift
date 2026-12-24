@@ -113,13 +113,13 @@ extension AppDelegate {
 
   /// The row's lights where the page keeps room for them, its px × the zoom — in a window only —, and the bar's own
   /// hidden but in macOS's full screen. On every change of the page's word, of the zoom, of style (a new mask makes the
-  /// bar's buttons anew, shown). `full` while AppKit is between a window and its full screen.
-  func placeRowLights(full: Bool? = nil) {
+  /// bar's buttons anew, shown).
+  func placeRowLights() {
     guard let rowLights else { return }
-    let full = full ?? window.styleMask.contains(.fullScreen), windowed = !full && fillSaved == nil
+    let windowed = !ownSpace && fillSaved == nil
     let x = rowAt.x * zoom, y = rowAt.y * zoom
     for kind in [NSWindow.ButtonType.closeButton, .miniaturizeButton, .zoomButton] {
-      if let button = window.standardWindowButton(kind), button.isHidden == full { button.isHidden = !full }
+      if let button = window.standardWindowButton(kind), button.isHidden == ownSpace { button.isHidden = !ownSpace }
     }
     web.barBand = windowed ? 2 * y : 0
     rowLights.isHidden = !windowed
@@ -129,7 +129,7 @@ extension AppDelegate {
   /// What the page is told of the row's lights (tellFill): their size in its px in a window, null filled or in macOS's
   /// full screen.
   func rowLightsBox() -> String {
-    guard fillSaved == nil, !window.styleMask.contains(.fullScreen) else { return "null" }
+    guard fillSaved == nil, !ownSpace else { return "null" }
     let size = rowLights.intrinsicContentSize
     return "{w: \(size.width / zoom), h: \(size.height / zoom)}"
   }
@@ -143,7 +143,7 @@ extension AppDelegate {
   /// click drags the window, the press still held — the window server moves it (performDrag, Tauri's way) —; two do what
   /// System Settings says a title bar's double-click does. Only in a window.
   func barPress(clicks: Int) {
-    guard fillSaved == nil, !window.styleMask.contains(.fullScreen) else { return }
+    guard fillSaved == nil, !ownSpace else { return }
     if clicks >= 2 {
       switch UserDefaults.standard.string(forKey: "AppleActionOnDoubleClick") {
       case "Minimize": window.miniaturize(nil)
