@@ -404,6 +404,7 @@ function tvOpenOn(session, url) {
   tvAddress(session);
   syncTerm(session);
   focusBoard();
+  focusTerm();
 }
 
 const tvSoloHash = (id, url) => {

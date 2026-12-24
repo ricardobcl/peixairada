@@ -195,6 +195,8 @@ function openXTab(session, key) {
   }
 
   syncTerm(session);
+  focusBoard();
+  focusTerm();
 }
 
 // A plugin's page (2026-12-20, handle.openPage): named as the plugin says, by key, while a chat has it on a tab

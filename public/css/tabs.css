@@ -674,3 +674,7 @@ body.tiledrag * {
 .gterm .tbody .xterm {
   height: 100%;
 }
+/* a tab the board draws with the keys in it (pane-keys.js): its pane's active line says so, no ring round the box */
+:is(#chg, #tv, #agv, .xtab):focus {
+  outline: none;
+}

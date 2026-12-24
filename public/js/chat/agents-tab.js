@@ -59,6 +59,8 @@ function agOpen(session, row = null) {
   } else setTab(session, 'agents');
 
   syncTerm(session);
+  focusBoard();
+  focusTerm();
 }
 
 function hotAgents() {
@@ -66,7 +68,6 @@ function hotAgents() {
 
   if (!session) return noChat();
   agOpen(session);
-  focusBoard();
 }
 
 function hotAgentsKey() {

@@ -146,6 +146,7 @@ function hotDiff() {
   changes.at = 0;
   syncTerm(session);
   focusBoard();
+  focusTerm();
 }
 
 /** The element into the half that shows the tab, and fresh when the chat has moved on since it was read. */

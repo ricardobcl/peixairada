@@ -987,6 +987,7 @@ function hotTimeline() {
   } else setTab(session, 'timeline');
   syncTerm(session);
   focusBoard();
+  focusTerm();
 }
 
 function hotTimelineKey() {

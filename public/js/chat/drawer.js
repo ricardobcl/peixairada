@@ -166,12 +166,14 @@ let focusG = 0; // the half the keys, the pickers and a new tab act on
 const curTerm = () => terms[focusG];
 const termFor = id => (id ? terms.find(term => term.id === id) || null : null);
 
+/** The keys to what is in front of the half they are in: its terminal, a tab the board draws (pane-keys.js), or a blank
+ *  tab's address. */
 const focusTerm = () => {
   const tm = curTerm();
 
   if (tm.xt && tm.id) tm.xt.focus();
-  else $(GEL[focusG].tabs).querySelector('.ptab.blank .paddr')?.focus();
-}; // or a blank tab's address
+  else if (!focusDrawn(focusG)) $(GEL[focusG].tabs).querySelector('.ptab.blank .paddr')?.focus();
+};
 
 function xtTheme() {
   const cs = getComputedStyle(document.documentElement);
