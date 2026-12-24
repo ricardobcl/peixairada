@@ -85,6 +85,7 @@ npm run scenarios  # all (minutes); `-- drawer` narrows
 | Title | Board title › `custom-title` › its own PR, under three › `ai-title` › last prompt (`summary()`) |
 | PRs | `pr-link` lines, PR URLs and short refs like `widgets#12` (`refsIn`), not Claude's listings (`LIST_MIN`); a short ref shows once GitHub finds it (`shownPr`). → `pr-refs.test.mjs` |
 | Jira tickets | `KEY-123`, browse links, `gitBranch` (`ticketsIn`); a bare key only in the site's projects, shown once Jira answers (`shownTickets`). → `jira.test.mjs` |
+| Slack threads | The links in its words and what its Claude's connector answered (`server/slack/read.mjs`), in memory alone, said only with the setup's `slack` on. What people wrote is drawn by `slackHtml`, never `md()`. → `slack.test.mjs`, `slack-threads.mjs` |
 | Branch drift | `gitBranch` against each live checkout's HEAD (`sweepHeads`); a move the chat's own git doesn't explain (`ownMove`) waits `MOVE_SLACK_MS`. → `drift.test.mjs` |
 | Plan usage | `…/api/oauth/usage` with Claude Code's token, never sent to the page; kept only per Settings › Usage, all off at first (`tracking`). → `tracking.test.mjs` |
 | Skills, agents | Read where Claude Code reads them (`server/skills.mjs`, `server/agents/library.mjs`); who wins a name (`shadowed`). Uses are `Skill` and `Agent` calls or a typed `/name`. → `skills.test.mjs`, `agents-library.test.mjs` |

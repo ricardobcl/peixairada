@@ -19,6 +19,7 @@ import { prRoutes } from './routes/prs.mjs';
 import { setupRoutes } from './routes/setup.mjs';
 import { loopRoutes } from './routes/loops.mjs';
 import { skillRoutes } from './routes/skills.mjs';
+import { slackRoutes } from './routes/slack.mjs';
 import { shellRoute, startRoutes, terminalRoutes } from './routes/terminals.mjs';
 import { attachTermSocket } from './terminals/socket.mjs';
 import { setLastTouchAt } from './update.mjs';
@@ -65,6 +66,7 @@ const ROUTES = [
   loopRoutes,
   autoRoutes,
   prRoutes,
+  slackRoutes,
   eventRoutes,
   pluginRoutes, // last (2026-11-27): a plugin's path is its own, /api/x/<name>/…, never one the board answers
 ];

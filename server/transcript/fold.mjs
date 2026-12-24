@@ -17,6 +17,7 @@ import { reviewIn } from '../loops/goals/kinds.mjs';
 import { noteOpened, noteOpening, notePr, notePrs } from '../prs/mentions.mjs';
 import { tickCleared } from '../registry.mjs';
 import { noteTaskCall, noteTaskEvent, startTask, TASK_NOTE_RE } from '../tasks.mjs';
+import { noteSlackCall, noteSlackResult, noteSlackWords } from '../slack/threads.mjs';
 import { noteSpan } from '../today.mjs';
 import { windowResetting } from '../usage.mjs';
 import { lookEnded } from '../waits.mjs';
@@ -27,6 +28,7 @@ import {
   lookIn,
   nothingNew,
   plainSnippet,
+  resultText,
   snippet,
   summarizeToolInput,
   SYNTHETIC_RE,
@@ -374,6 +376,7 @@ export function fold(session, line) {
       if (toolResults.length) {
         for (const result of toolResults) {
           startTask(session, result, ts);
+          if (session.slack?.calls.size) noteSlackResult(session, result, resultText(result), ts);
           if (session.wakeCalls?.size) startWake(session, result, line.toolUseResult, ts);
 
           pushEntry(session, {
@@ -480,6 +483,7 @@ export function fold(session, line) {
       pushEntry(session, { role: 'user', kind: 'text', text, ts, uuid: line.uuid });
       notePrs(session, text, ts, 'user');
       noteTickets(session, text, ts, 'user');
+      noteSlackWords(session, text, ts, 'user');
       noteText(session, text, ts, 'user'); // the plugins' (2026-11-27)
       session.lastPrompt = plainSnippet(text, 200);
       session.firstPrompt ??= plainSnippet(text, 400);
@@ -538,6 +542,7 @@ export function fold(session, line) {
           pushEntry(session, (said = { role: 'assistant', kind: 'text', text: block.text, ts, msgId: message.id }));
           notePrs(session, block.text, ts, 'claude');
           noteTickets(session, block.text, ts, 'claude');
+          noteSlackWords(session, block.text, ts, 'claude');
           noteText(session, block.text, ts, 'claude');
         } else if (block.type === 'tool_use') {
           const entry = {
@@ -587,6 +592,7 @@ export function fold(session, line) {
           }
 
           noteOpening(session, block, ts); // a `gh pr create`, or a GitHub server's own tool
+          noteSlackCall(session, block);
 
           if (block.name === 'TaskStop' && session.tasks?.size) {
             const inputJson = JSON.stringify(block.input || '');

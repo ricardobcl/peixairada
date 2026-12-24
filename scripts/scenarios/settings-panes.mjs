@@ -111,6 +111,7 @@ export default async function (ctx) {
       term: '-',
       setup: '-',
       jira: '-',
+      slack: '-',
       prs: '-',
       chat: '-',
       lunch: '1',

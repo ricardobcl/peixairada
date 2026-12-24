@@ -465,6 +465,7 @@ function renderHead(session) {
   renderKeep(session);
   tvSoon();
   refLinksSoon(session);
+  slackRowsSoon(session);
 
   $('#detailsBtn').onclick = () => {
     prefs.headDetails = !prefs.headDetails;

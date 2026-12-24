@@ -74,6 +74,7 @@
 <!--#include file="css/waitline.css" -->
 <!--#include file="css/tabs.css" -->
 <!--#include file="css/transcript.css" -->
+<!--#include file="css/slack.css" -->
 <!--#include file="css/changes.css" -->
 <!--#include file="css/timeline-tab.css" -->
 <!--#include file="css/agents-tab.css" -->
@@ -199,6 +200,7 @@
       <button role="tab" data-tab="term" aria-selected="false" aria-controls="spTerm" id="stTerm" tabindex="-1" style="--sic: var(--ink)"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M1.6 3.1 6.4 8l-4.8 4.9 1.1 1.1L8.6 8 2.7 2ZM8 12.6h6.4v1.5H8Z"/></svg><span>Terminal</span><b class="sn"></b></button>
       <button role="tab" data-tab="setup" aria-selected="false" aria-controls="spSetup" id="stSetup" tabindex="-1" style="--sic: var(--vscode)"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M1.75 2A1.25 1.25 0 0 0 .5 3.25v9.5C.5 13.44 1.06 14 1.75 14h12.5c.69 0 1.25-.56 1.25-1.25v-7.5C15.5 4.56 14.94 4 14.25 4H7.6L6.2 2.4A1.25 1.25 0 0 0 5.27 2Z"/></svg><span>Projects</span><b class="sn"></b></button>
       <button role="tab" data-tab="jira" aria-selected="false" aria-controls="spJira" id="stJira" tabindex="-1" style="--sic: var(--watch)"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><path fill-rule="evenodd" d="M1.5 3.5h13v3a1.5 1.5 0 0 0 0 3v3h-13v-3a1.5 1.5 0 0 0 0-3Zm1.5 1.5v.9a3 3 0 0 1 0 4.2V11h10v-.9a3 3 0 0 1 0-4.2V5Zm6 0h1.2v6H9Z"/></svg><span>Jira</span><b class="sn"></b></button>
+      <button role="tab" data-tab="slack" aria-selected="false" aria-controls="spSlack" id="stSlack" tabindex="-1" style="--sic: var(--pr-merged)"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" d="M6.3 2.5 5 13.500M11 2.500 9.700 13.500M2.800 5.800H13.500M2.500 10.200H13.200"/></svg><span>Slack</span><b class="sn"></b></button>
       <button role="tab" data-tab="prs" aria-selected="false" aria-controls="spPrs" id="stPrs" tabindex="-1" style="--sic: var(--idle)"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" d="M4.5 5.5v5M11.5 10.500V7a2 2 0 0 0-2-2H7.500M9 3.200 7.300 5 9 6.800"/><circle cx="4.5" cy="3.750" r="1.750" fill="none" stroke="currentColor" stroke-width="1.5"/><circle cx="4.5" cy="12.250" r="1.750" fill="none" stroke="currentColor" stroke-width="1.5"/><circle cx="11.5" cy="12.250" r="1.750" fill="none" stroke="currentColor" stroke-width="1.5"/></svg><span>PRs</span><b class="sn"></b></button>
       <button role="tab" data-tab="chat" aria-selected="false" aria-controls="spChat" id="stChat" tabindex="-1" style="--sic: var(--accent)"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 3.6A1.6 1.6 0 0 1 4.1 2h7.8a1.6 1.6 0 0 1 1.6 1.6v5.8A1.6 1.6 0 0 1 11.9 11H7.2l-3.2 3v-3a1.6 1.6 0 0 1-1.5-1.6Z"/></svg><span>Chat</span><b class="sn"></b></button>
       <button role="tab" data-tab="lunch" aria-selected="false" aria-controls="spLunch" id="stLunch" tabindex="-1" style="--sic: var(--working)"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M3.6 1.5v4.2c0 .9.6 1.6 1.4 1.8v7h1.4v-7c.8-.2 1.4-.9 1.4-1.8V1.5H6.7v3.8h-.6V1.5H5.3v3.8h-.6V1.5Zm7.9 0C10 2.1 9.2 3.8 9.2 6v3h1.6v5.5h1.4v-13Z"/></svg><span>Lunch</span><b class="sn"></b></button>
@@ -317,6 +319,12 @@
       <div class="spane" data-tab="jira" hidden role="tabpanel" id="spJira" aria-labelledby="stJira">
         <h5 class="sph">Jira</h5>
         <div id="jiraSet" class="setup"></div>
+      </div>
+      <div class="spane" data-tab="slack" hidden role="tabpanel" id="spSlack" aria-labelledby="stSlack">
+        <h5 class="sph">Slack</h5>
+        <section class="sgrp"><h6 class="sgh" id="sgSlack">Threads</h6><div class="slist" role="group" aria-labelledby="sgSlack">
+          <div class="srow set" data-kw="slack thread link message channel on off switch unfold"><label class="sl" for="slackOn"><b>Slack in the board</b><small>A Slack link of yours has its thread under it, as the chat’s Claude read it: the first words, who wrote them, how many answered. The board asks Slack nothing for it and stores none of it. Off, a Slack link is a link</small></label><input type="checkbox" class="sw" role="switch" id="slackOn"></div>
+        </div></section>
       </div>
       <div class="spane" data-tab="prs" hidden role="tabpanel" id="spPrs" aria-labelledby="stPrs">
         <h5 class="sph">Pull requests</h5>
@@ -567,6 +575,7 @@
 <!--#include file="js/chat/shells.js" -->
 <!--#include file="js/list/hidden.js" -->
 <!--#include file="js/settings/setup.js" -->
+<!--#include file="js/settings/slack.js" -->
 <!--#include file="js/settings/welcome.js" -->
 <!--#include file="js/settings/term-font.js" -->
 <!--#include file="js/settings/tour.js" -->
@@ -575,6 +584,7 @@
 <!--#include file="js/settings/project-editor.js" -->
 <!--#include file="js/chat/prs.js" -->
 <!--#include file="js/chat/links.js" -->
+<!--#include file="js/chat/slack.js" -->
 <!--#include file="js/chat/lights.js" -->
 <!--#include file="js/chat/header.js" -->
 <!--#include file="js/chat/head-ctl.js" -->

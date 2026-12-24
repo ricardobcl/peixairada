@@ -21,6 +21,7 @@ import {
   setup,
   tildePath,
 } from '../setup.mjs';
+import { slackReset } from '../slack/threads.mjs';
 import { broadcast } from '../sse.mjs';
 import { wearIcon } from '../update.mjs';
 
@@ -97,6 +98,7 @@ export async function setupRoutes(req, res, url, path) {
     const chatWas = setup.chat?.repo ?? null;
     const lunchWas = JSON.stringify(setup.lunch ?? null);
     const prsWas = JSON.stringify(setup.prs ?? null);
+    const slackWas = JSON.stringify(setup.slack ?? null);
 
     setSetup({ ...setup, ...result.setup });
     folderCache.clear();
@@ -104,6 +106,7 @@ export async function setupRoutes(req, res, url, path) {
     if ((setup.chat?.repo ?? null) !== chatWas) chatReset();
     if (JSON.stringify(setup.lunch ?? null) !== lunchWas) lunchSetupChanged(lunchWas);
     if (JSON.stringify(setup.prs ?? null) !== prsWas) tiesSoon(); // the second opinion switched: the ties it may settle
+    if (JSON.stringify(setup.slack ?? null) !== slackWas) slackReset();
     const failed = saveConfig();
 
     broadcast('config', boardConfig());

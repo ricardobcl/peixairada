@@ -121,6 +121,9 @@ setup file, and how the pictures are made.
   but wears its new-reply mark, and a question from it comes up as any chat's.
 - 🎫 **Jira tickets** — a ticket a chat names (`ACME-12`, a link, its branch) wears its status on the card and in the
   header, beside its PRs. Set your site, email and an API token in Setup.
+- 💬 **Slack threads** — with Settings › Slack on, a message of yours with a Slack link has a row under it: the thread's
+  first words, who wrote them and where, how many answered. A press unfolds the thread right there. It is the thread as
+  the chat's Claude read it, and says when: the board asks Slack nothing and keeps none of it.
 - 🎨 **Projects** — folders, or named sets of folders, each in a colour of your choosing.
 - 🐛 **A chat's icon and colour** — click the mark between the project and the title in its header (its icon, once it
   has one), right-click its card › *Icon and colour…*, or ⌥⌘L › *Icon…* or *Colour…*. One popover: whose colour, this
@@ -730,6 +733,7 @@ or *key* to find a setting wherever it is):
 - **Projects** — your repo folders and their GitHub org (⌥⌘N lists every repo and clones the ones you don't have), the
   project ⌥⌘O starts a chat in, a colour per project, and the projects you hid.
 - **Jira** — your site, email and API token (the token goes to your keychain, never into the file).
+- **Slack** — off until you turn it on: the threads your Slack links name, in the chats.
 - **Chat** — the chat's repo: a new one, one you're in, an invitation to join; or leaving it (see below).
 - **Updates & access** — where the board's update stands, what it follows (releases, or every commit) and whether it
   updates itself (off to begin with: the status bar says when a release came, and *Update now* takes it), whether the board's key is required yet and a new key

@@ -48,6 +48,7 @@ const setupByName = () =>
 
 function renderSetup(force = false) {
   prSetDraw(); // Settings › PRs: its switch as the setup has it
+  slackSetDraw(); // …and Slack's
   const box = $('#setup');
   const config = state.config;
   const roots = config.roots || [];

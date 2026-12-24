@@ -1,4 +1,4 @@
-// The setup, the user's CONFIG_FILE (2026-09-28): roots, quick, projects, jira, chat, lunch, colors, icon, loops, plugins and
+// The setup, the user's CONFIG_FILE (2026-09-28): roots, quick, projects, jira, slack, chat, lunch, colors, icon, loops, plugins and
 // their settings (x) — read, shaped (cleanSetup), written, read again on a hand edit.
 import {
   chmodSync,
@@ -22,6 +22,7 @@ import { jiraReset } from './jira.mjs';
 import { cleanLunch, lunchSetupChanged } from './lunch.mjs';
 import { cleanLoops, cleanRules, DEFAULT_RULES } from './loops/model.mjs';
 import { cleanPluginEntry, PLUGIN_NAME, PLUGINS_MAX, pluginsHeard, pluginsSetup, savedEntry } from './plugins.mjs';
+import { slackReset } from './slack/threads.mjs';
 import { broadcast } from './sse.mjs';
 import { pinned, projects, sessions } from './state.mjs';
 import { wearIcon } from './update.mjs';
@@ -237,6 +238,17 @@ export function cleanSetup(config, strict = false, toMake = new Set()) {
     }
   }
 
+  if ('slack' in config) {
+    // Slack (2026-12-24): {open: side | app, watch} — where a link of it opens, and whether the threads chats came from
+    // are looked at for news (slack/watch.mjs) — or null, off: nothing of Slack is said or opened by the board
+    const slack = config.slack;
+
+    if (slack === null) out.slack = null;
+    else if (!slack || typeof slack !== 'object' || Array.isArray(slack)) {
+      if (strict) return fail('slack: expected {open, watch}, or null');
+    } else out.slack = { open: slack.open === 'app' ? 'app' : 'side', watch: slack.watch === true };
+  }
+
   if ('loopRules' in config) {
     // the limits every loop obeys (2026-12-14): paused, usageLine, quiet, perDay
     const cleaned = cleanRules(config.loopRules, strict);
@@ -328,6 +340,7 @@ export const boardConfig = () => ({
   loops: setup.loops ?? null, // null: never named, the recipes' (loops/engine.mjs boardLoops)
   loopRules: { ...DEFAULT_RULES, ...(setup.loopRules || {}) },
   auto: autoOf(setup), // what the board does by itself (2026-12-23, server/auto.mjs)
+  slack: setup.slack ?? null, // null: Slack is off
   prs: setup.prs ?? null, // null: Haiku is never asked about a PR (prs/opinion.mjs)
   file: CONFIG_FILE,
   error: configError,
@@ -380,6 +393,7 @@ export function saveConfig({ plugins = false } = {}) {
   if ('loopRules' in setup) out.loopRules = setup.loopRules;
   if ('auto' in setup) out.auto = setup.auto;
   if ('prs' in setup) out.prs = setup.prs;
+  if ('slack' in setup) out.slack = setup.slack;
   if ('x' in setup) out.x = setup.x;
   if (plugins) out.plugins = (setup.plugins || []).map(savedEntry); // only the plugins' own sources write their list
   const read = readConfigFile();
@@ -464,6 +478,7 @@ export function reloadConfig() {
   const jiraWas = JSON.stringify(setup.jira ?? null);
   const chatWas = setup.chat?.repo ?? null;
   const lunchWas = JSON.stringify(setup.lunch ?? null);
+  const slackWas = JSON.stringify(setup.slack ?? null);
   const iconWas = iconOf(setup.icon);
   const pluginsWas = JSON.stringify(setup.plugins ?? null);
   const read = readConfigFile();
@@ -484,6 +499,7 @@ export function reloadConfig() {
   if (JSON.stringify(setup.jira ?? null) !== jiraWas) jiraReset(); // a root or a colour is no new site (2026-10-14)
   if ((setup.chat?.repo ?? null) !== chatWas) chatReset();
   if (JSON.stringify(setup.lunch ?? null) !== lunchWas) lunchSetupChanged(lunchWas);
+  if (JSON.stringify(setup.slack ?? null) !== slackWas) slackReset();
   if (iconOf(setup.icon) !== iconWas) wearIcon();
   if (JSON.stringify(setup.plugins ?? null) !== pluginsWas) pluginsHeard(); // loaded at boot: the list says a restart is wanted
   pluginsSetup(); // each server part's part of it, told at once: x.<name> and the roots

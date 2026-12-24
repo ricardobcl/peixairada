@@ -12,10 +12,11 @@ import { noteOpened, noteOpening, notePr, notePrs } from '../prs/mentions.mjs';
 import { settleTies } from '../prs/ties.mjs';
 import { applyLiveness } from '../registry.mjs';
 import { newSession } from '../sessions.mjs';
+import { noteSlackCall, noteSlackResult, noteSlackWords } from '../slack/threads.mjs';
 import { schedulePush } from '../sse.mjs';
 import { fileToSession, indexing, sessions } from '../state.mjs';
 import { fold, noteStart } from './fold.mjs';
-import { cleanPrompt, SYNTHETIC_RE, textOf } from './text.mjs';
+import { cleanPrompt, resultText, SYNTHETIC_RE, textOf } from './text.mjs';
 
 /** A line that throws in the folding is that line lost, never the file (2026-10-14): one malformed tool call threw
  *  out of the boot's scan and ended the server for good, out of a tail and lost the rest of its chunk, out of a whole
@@ -205,7 +206,7 @@ export function indexFile(file, { full = false, tail = TAIL_BYTES } = {}) {
   return session;
 }
 
-/** The PRs at the head of a transcript the boot reads only the tail of (2026-10-27): the chat's own is most often named
+/** The PRs — and the Slack thread, 2026-12-24 — at the head of a transcript the boot reads only the tail of (2026-10-27): the chat's own is most often named
  *  in its first prompt — "review <url>" — and the card went without it, titled by another, until the chat was opened.
  *  Only what names a PR, read as fold reads it: the rest of the head is the past, and the tail's to tell. */
 function headPrs(session, line) {
@@ -234,21 +235,33 @@ function headPrs(session, line) {
 
   if (line.type === 'assistant') {
     for (const block of blocks) {
-      if (block?.type === 'text' && block.text?.trim()) notePrs(session, block.text, ts, 'claude');
-      else if (block?.type === 'tool_use') noteOpening(session, block, ts);
+      if (block?.type === 'text' && block.text?.trim()) {
+        notePrs(session, block.text, ts, 'claude');
+        noteSlackWords(session, block.text, ts, 'claude');
+      } else if (block?.type === 'tool_use') {
+        noteOpening(session, block, ts);
+        noteSlackCall(session, block);
+      }
     }
   } else if (!line.isMeta && !line.isCompactSummary) {
     const results = blocks.filter(block => block?.type === 'tool_result');
 
     if (results.length) {
-      for (const result of results) if (session.opening.size) noteOpened(session, result);
+      for (const result of results) {
+        if (session.opening.size) noteOpened(session, result);
+        if (session.slack?.calls.size) noteSlackResult(session, result, resultText(result), ts);
+      }
+
       return;
     }
 
     const raw = textOf(content);
     const text = cleanPrompt(raw);
 
-    if (text && !raw.startsWith('[Request interrupted') && !SYNTHETIC_RE.test(text)) notePrs(session, text, ts, 'user');
+    if (text && !raw.startsWith('[Request interrupted') && !SYNTHETIC_RE.test(text)) {
+      notePrs(session, text, ts, 'user');
+      noteSlackWords(session, text, ts, 'user');
+    }
   }
 }
 

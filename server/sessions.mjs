@@ -12,6 +12,7 @@ import { peerInOf, peerQueueOf } from './peers.mjs';
 import { pluginSummary } from './plugins.mjs';
 import { prTitle, shownPr } from './prs/refs.mjs';
 import { expandHome } from './setup.mjs';
+import { slackSaid } from './slack/threads.mjs';
 import {
   callsChat,
   chatLooks,
@@ -90,6 +91,7 @@ export function newSession(id, file) {
     lastReply: null,
     prs: [],
     tickets: [],
+    slack: null, // its Slack threads (slack/threads.mjs), once it names one
     ticketBranch: null,
     prSeq: 0,
     prsGone: null,
@@ -299,6 +301,7 @@ export function summary(session, ti = null) {
     closing: closingOf(session, status),
     prs: session.prs.filter(shownPr),
     tickets: shownTickets(session),
+    ...(said => said && { slack: said })(slackSaid(session)), // its Slack threads (2026-12-24), while Slack is on
     // A live process with no transcript yet is an empty, idle panel (e.g. restored by VS Code, never prompted).
     // Not alive = the Claude process is gone: 'stale'. Resuming the chat registers a new pid and it comes back.
     status,

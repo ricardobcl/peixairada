@@ -245,6 +245,10 @@ function chatLinks(text, cwd, more = []) {
   return out.sort((left, right) => left.start - right.start);
 }
 
+/** What the slot finds in a text, less Slack's own links while the board opens those itself (chat/slack.js). */
+const slotLinks = text =>
+  fill('chat:links', text).filter(link => !(slackOn() && slackLink(text.slice(link.start, link.end))));
+
 /** Anchors for the paths and pages in the text of a rendered transcript — the text nodes outside anchors. */
 function linkify(root, cwd) {
   const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
@@ -257,7 +261,7 @@ function linkify(root, cwd) {
     const text = anchor.textContent;
 
     if (anchor.getAttribute('href') !== text || anchor.closest('summary, .who, .agcall, .skcall')) continue;
-    const over = fill('chat:links', text).find(link => link.start === 0 && link.end === text.length);
+    const over = slotLinks(text).find(link => link.start === 0 && link.end === text.length);
 
     if (!over) continue;
     anchor.href = over.href;
@@ -266,7 +270,7 @@ function linkify(root, cwd) {
 
   for (let node; (node = walker.nextNode());) {
     if (node.parentElement.closest('a, summary, .who, .agcall, .skcall')) continue;
-    const more = slotted ? fill('chat:links', node.data) : [];
+    const more = slotted ? slotLinks(node.data) : [];
 
     if (/[/:]/.test(node.data) || more.length) nodes.push([node, more]);
   }
