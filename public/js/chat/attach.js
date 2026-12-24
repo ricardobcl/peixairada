@@ -140,8 +140,9 @@ window.peixDone = id => {
 
 // A banner's reply is for the turn it was about (2026-11-27, the external audit's lead 5): `at` is its alert's time, and a
 // chat that has moved on since — a word of yours, another reply — or that is asking takes none. Refused, it says so:
-// a banner of its own with the app behind (`unsent`), a note on the board.
-window.peixReply = async (id, text, at) => {
+// a banner of its own with the app behind (`unsent`), a note on the board. Its Yes (2026-12-24) is held to the same, and
+// goes by the road the foot's does, so a chat that runs nowhere is resumed for it.
+async function bannerSays(id, at, send) {
   const session = state.sessions.get(id);
   const since = time => time && at && String(time) > String(at);
 
@@ -151,7 +152,7 @@ window.peixReply = async (id, text, at) => {
       ? ASKS_FIRST
       : since(session.lastUserAt) || since(session.lastReplyAt)
         ? 'the chat has moved on since that banner — read it first'
-        : await drawerType(session, text, true);
+        : await send(session);
 
   if (!no) return true;
   note($('#shead'), `Reply not sent${session ? ` to “${session.title}”` : ''}: ${no}`, true);
@@ -169,7 +170,19 @@ window.peixReply = async (id, text, at) => {
   }
 
   return false;
-};
+}
+
+window.peixReply = (id, text, at) => bannerSays(id, at, session => drawerType(session, text, true));
+
+window.peixYes = (id, at) =>
+  bannerSays(id, at, async session => {
+    try {
+      await api('POST', `/api/sessions/${id}/say`, { text: 'yes', at: session.lastReplyAt });
+      return '';
+    } catch (error) {
+      return error.message.replace(/^not sent: /, '');
+    }
+  });
 
 /** Words typed into the chat's Claude in its drawer here, as you would type them — newlines as Claude Code's own
  *  (ESC CR), then ⏎ when `send` (unsent: there for you to read and send): over the page's own socket to it when it is

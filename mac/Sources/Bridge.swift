@@ -70,6 +70,7 @@ extension AppDelegate {
                drawer: body["drawer"] as? Bool ?? false,
                hash: body["hash"] as? String ?? "",
                at: body["at"] as? String ?? "",
+               yes: body["yes"] as? Bool ?? false,
                actions: body["actions"] as? [[String: Any]] ?? [])
       }
     case "pane":

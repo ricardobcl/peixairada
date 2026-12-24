@@ -78,6 +78,7 @@ function alertOf(session, kind) {
     cwd: session.cwd,
     snippet: kind === 'reply' ? sum.lastReply : asked,
     ts: new Date().toISOString(),
+    ...(kind === 'reply' && sum.foot?.ask && { yes: true }), // it ends on a question a yes answers: the banner has one
     ...hushOf(session),
     ...(kind === 'reply' && startedByClaude(session.id) && { quiet: true }), // the chat that started it hears it; its question is still yours
   };

@@ -178,6 +178,7 @@ function onAlert(alert) {
       serverNotify: !!state.serverNotify,
       quiet: !!alert.quiet,
       at: alert.ts || '', // a reply from its banner is for this turn alone (peixReply)
+      yes: !!alert.yes, // …and Yes with it (peixYes)
       drawer: !!(
         alert.sessionId &&
         state.sessions.get(alert.sessionId) &&

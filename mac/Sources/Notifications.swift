@@ -23,7 +23,11 @@ extension AppDelegate {
     let done = UNNotificationAction(identifier: "done", title: "Done", options: [.authenticationRequired])
     let mute = UNNotificationAction(identifier: "mute", title: "Mute this chat", options: [.authenticationRequired])
     let reply = UNTextInputNotificationAction(identifier: "reply", title: "Reply…", options: [.authenticationRequired], textInputButtonTitle: "Send", textInputPlaceholder: "to Claude, in its drawer")
+    // A reply that ends on a question a yes answers has one, first (2026-12-24): the page types it into the chat (`peixYes`)
+    let yes = UNNotificationAction(identifier: "yes", title: "Yes", options: [.authenticationRequired])
     center.setNotificationCategories([
+      UNNotificationCategory(identifier: "reply-yes-drawer", actions: [yes, reply, done, hour, mute], intentIdentifiers: [], options: []),
+      UNNotificationCategory(identifier: "reply-yes", actions: [yes, done, hour, mute], intentIdentifiers: [], options: []),
       UNNotificationCategory(identifier: "reply-drawer", actions: [reply, done, hour, mute], intentIdentifiers: [], options: []),
       UNNotificationCategory(identifier: "reply", actions: [done, hour, mute], intentIdentifiers: [], options: []),
       UNNotificationCategory(identifier: "later", actions: [later, mute], intentIdentifiers: [], options: []),
@@ -54,9 +58,10 @@ extension AppDelegate {
 
   /// `heading` is the server's own when it has one (a PR come round to you: "Your move · repo#n"), else the kind's.
   /// `hash` is where a click lands when it is not the chat alone — a PR's alert, its timeline on that PR (2026-10-17).
-  /// `at` is the alert's time: a reply from its banner is for that turn alone (2026-11-27, `peixReply`).
+  /// `at` is the alert's time: a reply from its banner is for that turn alone (2026-11-27, `peixReply`), and so is `yes`,
+  /// offered when that turn ends on a question a yes answers (`peixYes`).
   /// `actions` are a plugin's buttons (2026-12-19, kind `plugin`, its `hash` `<plugin>:<id>`): {id, title}, three at most.
-  func notify(kind: String, heading given: String, project: String, title: String, snippet: String, sessionId: String, drawer: Bool = false, hash: String = "", at: String = "", actions: [[String: Any]] = []) {
+  func notify(kind: String, heading given: String, project: String, title: String, snippet: String, sessionId: String, drawer: Bool = false, hash: String = "", at: String = "", yes: Bool = false, actions: [[String: Any]] = []) {
     let heading = !given.isEmpty ? given : (kind == "reply" ? "Claude replied" : "Claude is asking you") + (project.isEmpty ? "" : " · \(project)")
     let body = [title, snippet].filter { !$0.isEmpty }.joined(separator: "\n")
     // The permission is read as each alert comes (2026-11-30), not at launch alone: allowed in System Settings, the next
@@ -83,7 +88,7 @@ extension AppDelegate {
           guard let id = act["id"] as? String, let name = act["title"] as? String, !id.isEmpty, !name.isEmpty else { return nil }
           return (id, name)
         }.prefix(3)) : []
-        content.categoryIdentifier = kind == "plugin" ? (buttons.isEmpty ? "" : "plugin:" + buttons.map { $0.0 }.joined(separator: ",") + ":" + buttons.map { $0.1 }.joined(separator: ",")) : kind == "lunch" ? "lunch" : kind == "loop" ? "loop" : sessionId.isEmpty || kind == "unsent" ? "" : kind == "reply" || kind == "back" ? (drawer ? "reply-drawer" : "reply") : kind == "needs-input" ? "later" : "hour"
+        content.categoryIdentifier = kind == "plugin" ? (buttons.isEmpty ? "" : "plugin:" + buttons.map { $0.0 }.joined(separator: ",") + ":" + buttons.map { $0.1 }.joined(separator: ",")) : kind == "lunch" ? "lunch" : kind == "loop" ? "loop" : sessionId.isEmpty || kind == "unsent" ? "" : kind == "reply" || kind == "back" ? (yes ? "reply-yes" : "reply") + (drawer ? "-drawer" : "") : kind == "needs-input" ? "later" : "hour"
         let req = UNNotificationRequest(identifier: kind == "lunch" ? "lunch" : kind == "plugin" || sessionId.isEmpty ? UUID().uuidString : sessionId,
                                         content: content, trigger: nil)
         let post = { [weak self] in
@@ -157,6 +162,9 @@ extension AppDelegate {
       let text = (response as? UNTextInputNotificationResponse)?.userText ?? ""
       logLine("notify: reply to \(id.prefix(8)) (\(text.count) chars)")
       if !text.isEmpty { toBoard("window.peixReply?.(\(jsLit(id)), \(jsLit(text)), \(jsLit(at)))", completionHandler: nil) }
+    case "yes" where !id.isEmpty:
+      logLine("notify: yes to \(id.prefix(8))")
+      toBoard("window.peixYes?.(\(jsLit(id)), \(jsLit(at)))", completionHandler: nil)
     case "done" where !id.isEmpty:
       logLine("notify: done \(id.prefix(8))")
       toBoard("window.peixDone?.(\(jsLit(id)))", completionHandler: nil)

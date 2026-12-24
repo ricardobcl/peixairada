@@ -85,6 +85,7 @@ interface Window {
   peixMute: (id: string) => void;
   peixDone: (id: string) => void;
   peixReply: (id: string, text: string, at: string) => Promise<boolean>;
+  peixYes: (id: string, at: string) => Promise<boolean>;
   peixDragging: (on: boolean) => void;
   peixLights: (box: { w: number; h: number } | null) => void;
   peixLinkOut: (url: string) => boolean;
