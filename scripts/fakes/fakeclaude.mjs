@@ -499,6 +499,7 @@ const status2prefix = () =>
 const status2suffix = () => ` | cost $${dollars.toFixed(2)} | 🧩 fake`;
 const at = (row, col) => `\x1b[${row};${col}H`;
 let lastRows = 0;
+let fresh = false; // nothing said yet but its opening
 
 /** The live region erased, the cursor on the row it is drawn from, at the bottom of the screen. In another height the old
  *  region is where the terminal put it: a grow pulls down as much of the history as there is, a shrink drops the rows
@@ -621,6 +622,8 @@ function tick() {
 
 /** Transcript text goes above the live region: erase it, print, make room, draw it again at the bottom. */
 function say(lines) {
+  fresh = false;
+
   if (FULL) {
     shown.splice(mark, Infinity, ...lines);
     return paint();
@@ -783,15 +786,24 @@ if (existsSync(file)) {
 
 out(`${FULL ? '\x1b[?1049h' : ''}\x1b[2J\x1b[H`);
 
-say(
+/** What it says as it starts. */
+const opening = () =>
   SCREEN
     ? SCREEN.screen
     : [
         `\x1b[1mfake claude\x1b[0m · session ${sessionId}${forkOf ? ` (a branch of ${forkOf.slice(0, 8)})` : arg('--resume') ? ' (resumed)' : ''}${agent ? ` · as @${agent}` : ''} · ${cwd}`,
         ...history.slice(-8),
         '',
-      ],
-);
+      ];
+
+/** …said at the top of a clear screen. */
+function open() {
+  lastRows = 0;
+  say(opening());
+  fresh = true;
+}
+
+open();
 
 commit();
 
@@ -883,6 +895,14 @@ function answerResize() {
   const draw = FULL ? paint : drawLive;
 
   if (ANSWER === 'silent') return;
+
+  // nothing said yet but the opening: all of it drawn again, as Claude Code draws its own (2026-12-24). A Linux has this
+  // one painted before the page's first fit, and a grow then left the opening's rows where the region was erased
+  if (!FULL && fresh) {
+    out('\x1b[2J\x1b[H');
+    return open();
+  }
+
   if (!ANSWER) return draw();
   const gen = ++answering;
 

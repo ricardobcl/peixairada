@@ -102,7 +102,7 @@ export default async function (ctx) {
     type: 'rawKeyDown',
     code: 'Enter',
     key: 'Enter',
-    modifiers: 4,
+    modifiers: process.platform === 'darwin' ? 4 : 2, // the editor's own Mod: ⌘, and Ctrl on a Linux
     windowsVirtualKeyCode: 13,
   });
 

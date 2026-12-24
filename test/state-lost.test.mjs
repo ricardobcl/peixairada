@@ -147,7 +147,9 @@ test('a state file that can’t be read is left as it is, and is the board’s a
   }
 });
 
-test('a state file that makes no sense and can’t be set aside is not written over', async () => {
+test('a state file that makes no sense and can’t be set aside is not written over', async ctx => {
+  if (process.platform !== 'darwin') return ctx.skip('a Mac’s chflags');
+
   const { srv, bad, file, kept, lose, lost, put } = await board();
 
   try {

@@ -308,6 +308,11 @@ export default async function (ctx) {
       timeout: 6000,
     });
 
+    await ctx.waitFor(
+      `(log => log.scrollHeight - log.scrollTop - log.clientHeight < 80)(document.querySelector('#log'))`,
+      { what: 'the log at its end again', timeout: 3000 },
+    );
+
     await ctx.sleep(300);
     out.atEnd = { ...(await logPos(ctx)), pill: await pill(ctx) };
     ctx.assert.ok(out.atEnd.gap < 80, 'kept at the end');

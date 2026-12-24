@@ -65,7 +65,7 @@ after(async () => {
   rmSync(root, { recursive: true, force: true });
 });
 
-const ends = dir => `…/${dir.split('/').slice(-2).join('/')}`;
+const ends = dir => (dir.length > 32 ? `…/${dir.split('/').slice(-2).join('/')}` : dir); // a Linux's /tmp is short
 const order = (links, row) => links.findIndex(link => link.title === row[1]);
 const brief = links => links.map(link => [link.kind, link.title, link.sub]);
 

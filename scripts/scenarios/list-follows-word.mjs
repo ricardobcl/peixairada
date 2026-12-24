@@ -214,6 +214,8 @@ export default async function (ctx) {
   out.shown = await look(old.id);
   ctx.assert.ok(out.shown.seen, `shown, the list is at the card (${JSON.stringify(out.shown)})`);
 
+  if (process.platform !== 'darwin') return out; // WebKit is the Mac app's
+
   // ---- in WebKit, the app's engine: a word written into the open chat's transcript, the list far down ----
   const far = chats[10];
 
