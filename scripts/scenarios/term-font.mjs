@@ -4,7 +4,14 @@
 // 2026-12-03), Default first and Other… last; a pick reaches a drawer already open, refitted to its new cells, and the
 // one opened after; the name box is greyed with its reason till Other…, never hidden; a name typed that is not here
 // says so and the stack behind it still draws; Default is the stack alone; the pick outlives a reload.
-export const meta = { server: true, fake: true, fixture: 'auto', prefs: { settingsPane: 'term', termGpu: false } }; // its rows in the page are what it reads
+// its rows in the page are what it reads; and the fonts are the computer's own
+export const meta = {
+  server: true,
+  fake: true,
+  fixture: 'auto',
+  env: process.platform === 'darwin' ? {} : { FONT_DIRS: '/usr/share/fonts' },
+  prefs: { settingsPane: 'term', termGpu: false },
+};
 
 const STACK = 'ui-monospace, SFMono-Regular, Menlo, monospace';
 const [ONE, TWO] = process.platform === 'darwin' ? ['Monaco', 'Courier New'] : ['Adwaita Mono', 'Liberation Mono'];

@@ -5,7 +5,7 @@ import { dirname, join } from 'node:path';
 import { execFile } from 'node:child_process';
 import { ROOT, STATE_FILE } from '../env.mjs';
 import { askStarts, SOCK_PATH_MAX, squash } from '../../lib/platform.mjs';
-import { claudeBin } from '../bins.mjs';
+import { binKnob, claudeBin } from '../bins.mjs';
 import { kubeGated } from '../keep/kube.mjs';
 import { nodePty } from '../pty.mjs';
 import { pidAlive } from '../registry.mjs';
@@ -300,7 +300,7 @@ export const BOARD_ENV = new Set([
     'cc',
     'ioreg',
     'zsh',
-  ].map(name => `${name.toUpperCase()}_BIN`),
+  ].map(binKnob),
 ]); // findBin's
 
 export const drawerEnv = () => Object.fromEntries(Object.entries(termEnv()).filter(([name]) => !BOARD_ENV.has(name)));

@@ -888,7 +888,9 @@ test(
 
     const reads = new Set([...src.matchAll(/process\.env\.([A-Z][A-Z0-9_]*)/g)].map(match => match[1]));
 
-    for (const match of src.matchAll(/findBin\('([a-z]+)'/g)) reads.add(`${match[1].toUpperCase()}_BIN`);
+    for (const match of src.matchAll(/findBin\('([a-z-]+)'/g)) {
+      reads.add(`${match[1].toUpperCase().replace(/-/g, '_')}_BIN`);
+    }
 
     const KEEP = new Set([
       'CLAUDE_DIR',
@@ -896,6 +898,8 @@ test(
       'PATH',
       'XDG_CONFIG_HOME',
       'XDG_STATE_HOME',
+      'XDG_DATA_HOME',
+      'XDG_CURRENT_DESKTOP',
       'VSCODE_CLI_DATA_DIR',
       'XPC_SERVICE_NAME',
       'JIRA_API_TOKEN',

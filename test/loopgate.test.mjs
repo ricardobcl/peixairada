@@ -500,7 +500,7 @@ test('a round runs the real gh and git, past mise’s and asdf’s shims and its
     process.env.GH_BIN = join(own, 'gh');
     assert.equal(realBin('gh', [mise, asdf, own, brew].join(':')), join(brew, 'gh'));
     delete process.env.GH_BIN;
-    assert.equal(realBin('gh', [mise, asdf].join(':'))?.startsWith(root), false, 'none of those');
+    assert.ok(!realBin('gh', [mise, asdf].join(':'))?.startsWith(root), 'none of those'); // null where there is no gh
   } finally {
     if (had === undefined) delete process.env.GH_BIN;
     else process.env.GH_BIN = had;

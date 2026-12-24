@@ -150,6 +150,11 @@ export default async function (ctx) {
 
   await ctx.shot('transcript');
 
+  if (process.platform !== 'darwin') {
+    // no brew installs it there: one that is there already
+    writeFileSync(join(ctx.server.dir, 'apps', 'zed'), '#!/bin/sh\n', { mode: 0o755 });
+  }
+
   // Zed: the radio in the settings, the transcript's links drawn again for it, ··· with a row for Zed's own window
   await ctx.evaluate(`document.querySelector('#edPick [data-ed="zed"]').click()`);
 

@@ -10,6 +10,7 @@ import { fileURLToPath } from 'node:url';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const { BOARD_ENV } = await import('../server.mjs');
+const { binKnob } = await import('../server/bins.mjs');
 
 // what a drawer keeps on purpose: Claude Code's own folders, the system's and a tool's names, and the holder's
 // TERM_LINGER_MS, which the holder takes off its PTY itself
@@ -19,6 +20,8 @@ const KEEP = new Set([
   'PATH',
   'XDG_CONFIG_HOME',
   'XDG_STATE_HOME',
+  'XDG_DATA_HOME',
+  'XDG_CURRENT_DESKTOP',
   'VSCODE_CLI_DATA_DIR',
   'XPC_SERVICE_NAME',
   'JIRA_API_TOKEN',
@@ -37,7 +40,7 @@ test('every name the server reads off its environment is stripped from a drawer,
 
   const reads = new Set([...src.matchAll(/process\.env\.([A-Z][A-Z0-9_]*)/g)].map(match => match[1]));
 
-  for (const match of src.matchAll(/findBin\('([a-z]+)'/g)) reads.add(`${match[1].toUpperCase()}_BIN`);
+  for (const match of src.matchAll(/findBin\('([a-z-]+)'/g)) reads.add(binKnob(match[1]));
 
   assert.ok(reads.has('PORT') && reads.has('DB_FILE') && reads.size > 60, `the server read: ${reads.size} names`);
 

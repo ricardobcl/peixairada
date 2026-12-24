@@ -6,14 +6,14 @@ import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { startTestServer, waitFor } from '../lib/testserver.mjs';
+import { ON_MAC, startTestServer, waitFor } from '../lib/testserver.mjs';
 
 const FAKE = fileURLToPath(new URL('../scripts/fakes/fakebrew.mjs', import.meta.url));
 const lines = file => (existsSync(file) ? readFileSync(file, 'utf8').trim().split('\n') : []);
 
 test(
   'Zed: not here, installed once however often asked, then here — and Launch Services told',
-  { timeout: 30_000 },
+  { ...ON_MAC, timeout: 30_000 },
   async () => {
     const srv = await startTestServer({ env: { FAKE_BREW_MS: '150' } });
     const log = join(srv.dir, 'brew.log');
@@ -71,23 +71,27 @@ test(
   },
 );
 
-test("Zed: a failed install says brew's error, and the next ask tries again", { timeout: 30_000 }, async () => {
-  const srv = await startTestServer({ env: { FAKE_BREW_FAIL: '1' } });
+test(
+  "Zed: a failed install says brew's error, and the next ask tries again",
+  { ...ON_MAC, timeout: 30_000 },
+  async () => {
+    const srv = await startTestServer({ env: { FAKE_BREW_FAIL: '1' } });
 
-  try {
-    assert.equal((await srv.post('api/editors/zed/install', {})).status, 202);
+    try {
+      assert.equal((await srv.post('api/editors/zed/install', {})).status, 202);
 
-    await waitFor(async () => !!(await srv.api('api/editors')).body.zed.error, {
-      timeout: 15_000,
-      what: 'the failure said',
-    });
+      await waitFor(async () => !!(await srv.api('api/editors')).body.zed.error, {
+        timeout: 15_000,
+        what: 'the failure said',
+      });
 
-    const zed = (await srv.api('api/editors')).body.zed;
+      const zed = (await srv.api('api/editors')).body.zed;
 
-    assert.deepEqual([zed.app, zed.installing], [null, false]);
-    assert.match(zed.error, /^Error: Download failed on Cask 'zed'/, "brew's own line");
-    assert.equal((await srv.post('api/editors/zed/install', {})).status, 202, 'tried again');
-  } finally {
-    await srv.stop();
-  }
-});
+      assert.deepEqual([zed.app, zed.installing], [null, false]);
+      assert.match(zed.error, /^Error: Download failed on Cask 'zed'/, "brew's own line");
+      assert.equal((await srv.post('api/editors/zed/install', {})).status, 202, 'tried again');
+    } finally {
+      await srv.stop();
+    }
+  },
+);
