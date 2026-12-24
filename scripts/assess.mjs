@@ -16,6 +16,7 @@ import { basename, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { askKind, saidYes, yesable } from '../server/asks.mjs';
+import { asksToSend } from '../server/asks-send.mjs';
 import { CONFIG_FILE, PROJECTS_DIR, SCRATCH_DIR, STATE_FILE } from '../server/env.mjs';
 import { readChats, readDb, readJson, readLog } from './assess/read.mjs';
 
@@ -365,23 +366,24 @@ function printAsks(words) {
 
   for (const word of words.filter(one => one.ask && yesable(one.ask))) {
     const kind = askKind(word.ask);
-    const row = kinds.get(kind) || { you: 0, yes: 0, board: 0 };
+    const row = kinds.get(kind) || { you: 0, yes: 0, covered: 0, board: 0 };
 
     if (word.by === 'typed') row.board++;
     else if (word.by === 'you') {
       row.you++;
       if (saidYes(word.words)) row.yes++;
+      if (asksToSend(word.ask)) row.covered++;
     }
 
     kinds.set(kind, row);
   }
 
   console.log('\n## Questions a yes answers, by what they are about\n');
-  console.log(line(['About', 'You answered', 'With a yes', 'The board answered']));
-  console.log(line(['---', '---:', '---:', '---:']));
+  console.log(line(['About', 'You answered', 'With a yes', 'A standing yes can take, at most', 'The board answered']));
+  console.log(line(['---', '---:', '---:', '---:', '---:']));
 
   for (const [kind, row] of [...kinds].sort((left, right) => right[1].you - left[1].you)) {
-    console.log(line([kind, row.you, row.yes, row.board]));
+    console.log(line([kind, row.you, row.yes, row.covered, row.board]));
   }
 }
 
@@ -483,7 +485,8 @@ function printLoops(runs, state, from) {
 }
 
 function printLast(runs, words) {
-  const past = (runs[LOOP] || []).filter(run => run.ok && run.report);
+  // one of today's is this one again: nothing in it was passed over yet
+  const past = (runs[LOOP] || []).filter(run => run.ok && run.report && dayOf(Date.parse(run.at)) < dayOf(Date.now()));
 
   console.log('\n## The assessments before this one\n');
   if (!past.length) console.log('None: this is the first.');

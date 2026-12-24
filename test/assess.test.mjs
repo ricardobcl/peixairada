@@ -139,7 +139,7 @@ test('a week’s figures, off its transcripts, log and PRs', () => {
   assert.equal(week.prHours, 2);
   assert.equal(week.firstReview, 3);
   assert.equal(week.tokens, null, 'no database, no figure');
-  assert.match(stdout, /\| push \| 1 \| 1 \| 0 \|/);
+  assert.match(stdout, /\| push \| 1 \| 1 \| 0 \| 0 \|/);
   assert.doesNotMatch(stdout, /family/, 'a chat in no folder is counted, never quoted');
   assert.equal(statSync(join(dir, 'state', 'assess', 'weeks.json')).mode & 0o777, 0o600);
 });
