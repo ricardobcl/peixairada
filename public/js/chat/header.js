@@ -465,7 +465,7 @@ function renderHead(session) {
   } // the menu's state is not the markup's: opening it redrew the whole header
 
   renderResume(session);
-  renderWait(session);
+  renderFoot(session);
   renderRival(session);
   renderKeep(session);
   tvSoon();

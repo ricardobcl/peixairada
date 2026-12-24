@@ -63,7 +63,6 @@ npm run scenarios  # all; `-- drawer` narrows
 | `lib/cdp.mjs`, `lib/testserver.mjs` | Harness: Chrome over CDP; a throwaway server |
 | `public/index.html`, `lib/page.mjs` | The page's skeleton; `page.mjs` inlines each part as served |
 | `public/css/`, `public/js/` | The page by concern. The script is one IIFE across its parts, in order |
-| `public/vendor/` | marked, DOMPurify, highlight.js, xterm, UMD builds |
 | `scripts/{verify,scenario,webkit,perf,shell}.mjs`, `scenarios/` | Chrome, WebKit, cost and real-shell checks |
 | `scripts/fixture.mjs`, `scripts/fakes/` | A `~/.claude` look-alike; a fake for every CLI and service (each head lists its knobs) |
 
@@ -351,6 +350,8 @@ real one (by device and inode), and `inClaudeDir` refuses a chat folder inside i
 * **An attach nudges only a snapshot that cannot stand** (`snapStands`, `nudgeTerm()`). → `drawer-switch.mjs`
 * **Drawer geometry**: `grid-template-columns: minmax(0, 1fr)` on `#term` and `#chat`; `min-width: 0;
   overflow: hidden` and `box-sizing: content-box` on `.tbody`. → `drawer-fit.mjs`
+* **The chat's foot is one row, one thing in it** (`foot.js`; `footSaid` on the server), kept through the turn it
+  begins: a row that comes or goes resizes the drawer. → `chat-foot.mjs`
 * **A press on a link in a terminal is the board's alone** (`guardLinks`). The transcript's own links stand on the
   terminal over it (`term-read.js`), a row placed by its words. → `drawer-hyperlinks.mjs`, `drawer-words.mjs`
 * **A program that asked (mode 2031) is told of dark and light** (`sayLook`), no other. → `claude-look.mjs`
@@ -416,8 +417,7 @@ real one (by device and inode), and `inClaudeDir` refuses a chat folder inside i
   fake for every CLI, fast clocks, `KEY_MODE=enforce`). Use `waitFor`, `srv.post` and `tmpDir()` (a bare
   `mkdtempSync` fails the check).
 * **Test against the fake claude** (`scripts/fakes/fakeclaude.mjs`, `fake: true`). One on the real `~/.claude`
-  names it as `claudeDir`, only reads, uses a stale chat, deletes its terminals. The fake scrolls before it
-  repaints on a shrink (`drawLive`).
+  names it as `claudeDir`, only reads, uses a stale chat, deletes its terminals.
 * **Claude Code stops rendering while its terminal reports focus lost** (`launchChrome`'s `focus`). **A re-attach that
   moves the drawer resizes it**: reload, then `openChat`.
 * Read the page's script through `window.peix` (`state()`, `session(id)`, `term()`, `motion()`) or the DOM.

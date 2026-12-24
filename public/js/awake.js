@@ -133,7 +133,7 @@ function leaveChat(head = NO_CHAT.head, log = NO_CHAT.log, color = null) {
   postChat(null);
   layoutNotch();
   renderResume(null);
-  renderWait(null);
+  renderFoot(null);
   draftLine(null);
   if (log === NO_CHAT.log) showHome(); // nothing open: the home (2026-10-10)
   drawSides(); // the rail's place, the properties gone (rail.js)

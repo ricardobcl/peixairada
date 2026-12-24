@@ -4,8 +4,10 @@
   flex-wrap: nowrap;
   align-items: center;
   gap: 10px;
+  box-sizing: border-box;
   min-width: 0;
-  padding: 6px 12px;
+  min-height: 36px; /* whatever has the row: the drawer over it is not resized from one to the next */
+  padding: 0 12px;
   border-top: 1px solid var(--line);
   background: var(--bg);
   font-size: var(--fs-sm);
@@ -26,6 +28,13 @@
   margin-right: 8px;
   color: var(--ink);
   font-weight: 600;
+}
+#waitline .t .no {
+  color: var(--needs);
+}
+#waitline .btn {
+  flex: none;
+  padding: 3px 10px;
 }
 /* your words, read as words till you press them */
 #waitline .wsay {

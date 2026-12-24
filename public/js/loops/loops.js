@@ -613,7 +613,7 @@ for (const [id, patch] of Object.entries(AUTO_SETS)) {
   $(`#${id}`).addEventListener('change', async event => {
     await autoSet(patch(event.target), event.target);
     lkDraw();
-    renderWait(state.sessions.get(state.current));
+    renderFoot(state.sessions.get(state.current));
   });
 }
 

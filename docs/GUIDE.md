@@ -402,6 +402,18 @@ place. Each is there to the letter, with its answers numbered.
 
 The row over the chat list opens it on that loop's question; the status bar's list of who asks and ⌥⌘L open it too.
 
+### A yes at the chat's foot
+
+When the open chat's last reply ends on a question a yes answers, a row under the chat has the question, **Yes** and
+*Not now*. **Yes** types it into the chat, as you would; the keys stay where they were.
+
+- **Your usual longer answer is beside it**: *Yes, and merge*, where you said that three times in the last month to
+  that kind of question (an approval, a review to post, a push, a merge, a Slack message). It is read off your own
+  chats, and kept nowhere.
+- **A which, a why, or one thing or another** has no row: a yes would not answer it.
+- With a draft of yours in the prompt nothing is typed, and the row says so.
+- *Not now* leaves the question for this page's life, in the sitting too.
+
 ### The board notices what you repeat
 
 At most once a day, Home has a line under what wants you: something you typed by hand again and again this last week,

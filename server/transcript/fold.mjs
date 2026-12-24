@@ -21,6 +21,7 @@ import { noteDraftCall, noteDraftResult } from '../slack/drafts.mjs';
 import { noteSlackCall, noteSlackResult, noteSlackWords } from '../slack/threads.mjs';
 import { noteSpan } from '../today.mjs';
 import { windowResetting } from '../usage.mjs';
+import { noteAnswer } from '../asks.mjs';
 import { lookEnded } from '../waits.mjs';
 import {
   cleanPrompt,
@@ -484,6 +485,7 @@ export function fold(session, line) {
 
       session.look = null;
       session.looked = null;
+      if (session.closing && session.lastReplyAt > (session.lastUserAt || '')) noteAnswer(session, text, ts);
       pushEntry(session, { role: 'user', kind: 'text', text, ts, uuid: line.uuid });
       notePrs(session, text, ts, 'user');
       noteTickets(session, text, ts, 'user');

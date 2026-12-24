@@ -1,5 +1,5 @@
 // ---- a chat that waits on somebody (2026-12-23, server/waits.mjs) -------------------------------------------------------
-// The line at the chat's foot: on whom it waits, what wakes it, your words for then, and its switch. It stands through a
+// The line at the chat's foot (foot.js has the row): on whom it waits, what wakes it, your words for then, and its switch. It stands through a
 // turn too (the server says `busy`), so a drawer above it is not resized at every reply.
 
 /** What the line says after whom it waits on. */
@@ -21,31 +21,13 @@ const lookedSaid = wait =>
     ? `looked ${new Date(wait.looked.at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}, nothing new`
     : '';
 
-function renderWait(session) {
-  if (session && session.id !== state.current) return;
-  const box = $('#waitline');
-  const wait = session?.wait;
-
-  if (
-    box.dataset.id === session?.id &&
-    box.contains(document.activeElement) &&
-    document.activeElement.id === 'waitWords'
-  ) {
-    return; // your words, being written
-  }
-
-  box.hidden = !wait;
-  box.dataset.id = session?.id || '';
-  if (!wait) return;
+function waitHtml(wait) {
   const words = wait.words || state.config.auto.looks.words;
   const looked = lookedSaid(wait);
 
-  setHtml(
-    box,
-    `<span class="t" role="status"><b>Waits on ${esc(wait.on)}</b><span title="${esc(wait.looked?.why || '')}">${waitWords(wait)}${looked ? ` · ${esc(looked)}` : ''}</span></span>
+  return `<span class="t" role="status"><b>Waits on ${esc(wait.on)}</b><span title="${esc(wait.looked?.why || '')}">${waitWords(wait)}${looked ? ` · ${esc(looked)}` : ''}</span></span>
       ${wait.sw ? `<label class="wsay" title="What the board types into this chat then. Empty: the words in Settings › Loops"><span class="vh">What it’s told then</span><span class="wv" data-v="${esc(words)}"><input type="text" id="waitWords" maxlength="400" spellcheck="false" autocomplete="off" value="${esc(words)}"></span></label>` : ''}
-      <input type="checkbox" class="sw" role="switch" id="waitSw"${wait.sw ? ' checked' : ''} aria-label="Look again by itself" title="${wait.sw ? 'It looks again by itself: one turn of Claude’s each time' : 'It stays as it is till you ask'}">`,
-  );
+      <input type="checkbox" class="sw" role="switch" id="waitSw"${wait.sw ? ' checked' : ''} aria-label="Look again by itself" title="${wait.sw ? 'It looks again by itself: one turn of Claude’s each time' : 'It stays as it is till you ask'}">`;
 }
 
 async function setWaits(body, el) {
@@ -62,7 +44,7 @@ async function setWaits(body, el) {
   }
 
   $('#waitline')._drawn = null; // as it is now, whatever was pressed
-  renderWait(state.sessions.get(state.current));
+  renderFoot(state.sessions.get(state.current));
 }
 
 $('#waitline').addEventListener('change', event => {
@@ -87,7 +69,7 @@ $('#waitline').addEventListener('focusout', event => {
 
   if (input.id !== 'waitWords') return;
   if (input.value.trim() !== input.defaultValue) setWaits({ words: input.value }, input);
-  else renderWait(state.sessions.get(state.current));
+  else renderFoot(state.sessions.get(state.current));
 });
 
 /** A card whose chat looked and found nothing: a word in the row its PR's move would have, and no more. */

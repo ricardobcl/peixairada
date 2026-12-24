@@ -40,6 +40,8 @@ import { NO_TERMS, shellOf, shellsOf, termIndex, termOf, termSummary } from './t
 import { doingOf, todoOf } from './transcript/fold.mjs';
 import { cut } from './transcript/text.mjs';
 import { waitSaid } from './waits.mjs';
+import { yesable } from './asks.mjs';
+import { footSaid } from './foot.mjs';
 import { nextWake } from './wakes.mjs';
 
 export const projectList = () =>
@@ -110,6 +112,7 @@ export function newSession(id, file) {
     toReview: null, // the PR its first words ask to have reviewed
     replyText: null,
     closing: '', // the question that reply ends on
+    answers: [], // what you answered such questions with: { kind, words, at } (asks.mjs)
     said: [], // your words of the last days, short: { at, text } (loops/habits.mjs)
     away: null, // a handoff's (2026-10-31): your first words, Claude's last reply whole, Claude Code's recap ({text, at})
     startedAt: null, // when a chat with no transcript yet came to be (loadRegistry) — the card's time and place until a first word lands
@@ -300,7 +303,9 @@ export function summary(session, ti = null) {
     promptColor: session.promptColor,
     lastPrompt: session.lastPrompt,
     lastReply: session.lastReply,
-    closing: closingOf(session, status),
+    ...(closing => ({ closing, closingYes: yesable(closing), foot: footSaid(session, closing) }))(
+      closingOf(session, status),
+    ), // …whether a yes answers it, and what stands at the chat's foot (2026-12-24)
     prs: session.prs.filter(shownPr),
     tickets: shownTickets(session),
     ...(said => said && { slack: said })(slackSaid(session)), // its Slack threads (2026-12-24), while Slack is on

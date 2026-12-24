@@ -79,12 +79,6 @@ function sitAll() {
 const sitNow = (all = sitAll()) => all.find(one => one.key === sit.at) || null;
 
 // ---- a chat's question ---------------------------------------------------------------------------------------------------
-/** What a yes would not answer: a which, a why, one thing or another. */
-const sitOpenEnded = question =>
-  /^(?:what|which|who|whose|where|when|why|how|o que|qual|quais|quem|onde|quando|porqu[eê]|como)\b/i.test(
-    question.split(/[.:;]\s+/).at(-1),
-  ) || /\b(?:or|ou)\b/i.test(question);
-
 const sitBtn = (act, words, { main = false, off = false } = {}) =>
   `<button type="button" class="btn${main ? ' main' : ''}" data-sit="${act}"${off ? ' disabled' : ''}>${words}</button>`;
 
@@ -122,7 +116,7 @@ function sitWordsHtml(one) {
   const question = session.closing;
   const whole = reply && plainText(reply) !== plainText(question);
 
-  return `<p class="sitq">${ticks(esc(question))}</p>${whole ? `<div class="sitsaid text" tabindex="0" aria-label="What it said">${md(reply, session.cwd).html}</div>` : ''}<div class="lgbs">${sitOpenEnded(question) ? '' : sitBtn('yes', 'Yes', { main: true })}${sitBtn('open', 'Open the chat')}${sitBtn('left', 'Not now')}<form class="lgsay" data-sitsay><input type="text" data-f="sit:${esc(session.id)}" placeholder="${sitOpenEnded(question) ? 'say what' : 'or say what to do instead'}" aria-label="Your answer" autocomplete="off"></form></div>`;
+  return `<p class="sitq">${ticks(esc(question))}</p>${whole ? `<div class="sitsaid text" tabindex="0" aria-label="What it said">${md(reply, session.cwd).html}</div>` : ''}<div class="lgbs">${session.closingYes ? sitBtn('yes', 'Yes', { main: true }) : ''}${sitBtn('open', 'Open the chat')}${sitBtn('left', 'Not now')}<form class="lgsay" data-sitsay><input type="text" data-f="sit:${esc(session.id)}" placeholder="${session.closingYes ? 'or say what to do instead' : 'say what'}" aria-label="Your answer" autocomplete="off"></form></div>`;
 }
 
 const plainText = text => text.replace(/[\s*_`#>]+/g, ' ').trim();
