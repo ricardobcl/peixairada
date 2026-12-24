@@ -33,7 +33,8 @@ const slackPress = () =>
     ? `Click: open it in Slack’s app${inApp ? ' · ⌥: beside the chat' : ' · ⌥: in the browser'}`
     : `Click: open it${inApp ? ' beside the chat' : ''} · ⌥: in Slack’s app`;
 
-for (const type of ['click', 'keydown']) {
+for (const type of ['click', 'keydown', 'mouseup']) {
+  // a terminal's link opens at the release (guardLinks)
   addEventListener(
     type,
     event => {

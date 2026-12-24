@@ -5,12 +5,14 @@
 // screen does; the app's bridge is faked as in links-out.mjs. What this checks: a page off the board's sites goes to the
 // browser (`external`), a PR opens on its tab, and nothing asks confirm(). And a press on a link is the board's alone
 // (term-links.js's guardLinks): Claude, which has the mouse, is sent nothing of it, whatever key is held; a double-click
-// opens it once, a right-click not at all, and a press that moves is a drag of Claude's, from where it began.
-import { writeFileSync } from 'node:fs';
+// opens it once, a right-click not at all, and a press that moves is a drag of Claude's, from where it began. A Slack
+// link with ⌥ held is Slack's app's, as anywhere else.
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpDir } from '../../lib/testserver.mjs';
 
 const link = (url, words) => `\x1b]8;;${url}\x07${words}\x1b]8;;\x07`;
+const THREAD = 'https://acme.slack.com/archives/C0PAYMENTS1/p1766500000000100';
 const screen = join(tmpDir(), 'screen.json');
 
 writeFileSync(
@@ -20,6 +22,7 @@ writeFileSync(
       '\x1b[?1000h\x1b[?1002h\x1b[?1003h\x1b[?1006h',
       `⏺ See ${link('https://example.com/docs', 'the docs')} for it.`,
       `⏺ Opened ${link('https://github.com/acme/repo-a/pull/12', 'PR twelve')} on GitHub.`,
+      `⏺ Asked in ${link(THREAD, 'the thread')} too.`,
       '',
     ],
   }),
@@ -132,6 +135,14 @@ export default async function (ctx) {
   ctx.assert.match(out.drag.at(-1) || '', /<0;\d+;\d+m$/, 'and its release');
   await click('docs', { button: 'right' });
   ctx.assert.equal((await outs()).length, 5, 'neither a drag nor a right-click opens it');
+
+  await ctx.evaluate(`document.querySelector('#slackOn').click()`);
+  await ctx.sleep(300);
+  await click('thread', { modifiers: 1 });
+  const log = ctx.server.env.FAKE_MACOPEN_LOG;
+
+  for (let tries = 0; !existsSync(log) && tries < 50; tries++) await ctx.sleep(40);
+  ctx.assert.deepEqual(JSON.parse(readFileSync(log, 'utf8').trim()), ['-a', 'Slack', THREAD], "⌥: Slack's app");
 
   await click('twelve');
 
