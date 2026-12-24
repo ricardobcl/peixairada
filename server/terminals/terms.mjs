@@ -301,6 +301,7 @@ export const BOARD_ENV = new Set([
     'ioreg',
     'zsh',
     'xdg-open',
+    'zenity',
   ].map(binKnob),
 ]); // findBin's
 

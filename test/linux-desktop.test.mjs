@@ -1,7 +1,7 @@
 // The Linux desktop's part (server/linux/), each program a fake: what it is handed, and what is made of its answer.
 import './env.mjs'; // first: the server's modules read where its state lives as they are imported
 import assert from 'node:assert/strict';
-import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { chmodSync, existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
@@ -9,6 +9,23 @@ import { tmpDir, waitFor } from '../lib/testserver.mjs';
 
 const desktop = await import('../server/linux/desktop.mjs');
 const FAKES = fileURLToPath(new URL('../scripts/fakes/', import.meta.url));
+
+/** A program that is the shell script `body`, named by `knob` until the test ends. */
+function fake(ctx, knob, body) {
+  const file = join(tmpDir('peix-bin-'), 'tool');
+  const had = process.env[knob];
+
+  writeFileSync(file, `#!/bin/sh\n${body}\n`);
+  chmodSync(file, 0o755);
+  process.env[knob] = file;
+
+  ctx.after(() => {
+    if (had === undefined) delete process.env[knob];
+    else process.env[knob] = had;
+  });
+
+  return file;
+}
 
 const setEnv = (ctx, name, value) => {
   const had = process.env[name];
@@ -44,4 +61,26 @@ test('a tab with a secret: a page of this user’s alone is opened, the address 
   assert.ok(existsSync(join(state, 'open-notes.html')), 'only its own are swept');
   desktop.sweepOpenPages();
   assert.ok(!existsSync(join(state, pages[0])));
+});
+
+test('askDesktop: only its own button is a yes; its words cannot forge a line; no dialog program is a throw', async ctx => {
+  const log = join(tmpDir('peix-ask-'), 'args');
+
+  setEnv(ctx, 'ASK_LOG', log);
+  fake(ctx, 'ZENITY_BIN', 'printf "%s\\n" "$@" > "$ASK_LOG"; exit "${ASK_CODE:-0}"');
+  assert.equal(await desktop.askDesktop(['Install?', 'a\nb\u202ec\u0007'], 'Install', 5), true);
+  const args = readFileSync(log, 'utf8');
+
+  assert.match(args, /^--no-markup$/m);
+  assert.match(args, /^--default-cancel$/m);
+  assert.match(args, /^--text=Install\?\na bc $/m, 'a stranger’s newline is a space, a direction mark is gone');
+
+  for (const code of ['1', '5', '255']) {
+    process.env.ASK_CODE = code;
+    assert.equal(await desktop.askDesktop(['x'], 'ok', 5), false, `exit ${code}`);
+  }
+
+  delete process.env.ASK_CODE;
+  writeFileSync(process.env.ZENITY_BIN, '#!/nowhere/at/all\n');
+  await assert.rejects(desktop.askDesktop(['x'], 'ok', 5), 'one that never ran is no answer');
 });

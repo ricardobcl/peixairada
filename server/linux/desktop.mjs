@@ -1,7 +1,7 @@
 // The Linux desktop, for what a Mac does with osascript and `open`. Freedesktop's own ways where there is one, so another
 // desktop than GNOME has them too. Each tool is looked for as every CLI is (findBin), and one not installed is said, never
 // worked round.
-import { spawn } from 'node:child_process';
+import { execFile, spawn } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
 import { readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -66,4 +66,41 @@ export function openUrl(url, token = '') {
 
   if (!bin) throw new Error('xdg-open is not installed (the package xdg-utils)');
   letLoose(bin, [url], 'open a link', token);
+}
+
+// ---- a question outside the page --------------------------------------------------------------------------------------
+/** A line of a dialog as it reads: no control character, and none that turns the text's direction round, since the
+ *  words can be a stranger's (a commit's subject). */
+const asLine = text =>
+  String(text)
+    .replace(/[\u0000-\u001f\u007f-\u009f]/g, ' ')
+    .replace(/[\u200e\u200f\u202a-\u202e\u2066-\u2069]/g, '');
+
+export const dialogArgs = (lines, ok, seconds) => [
+  '--question',
+  '--title=peixAIrada',
+  '--icon=dialog-warning',
+  '--no-markup',
+  '--default-cancel',
+  '--cancel-label=Cancel',
+  `--ok-label=${asLine(ok)}`,
+  `--timeout=${seconds}`,
+  '--width=480',
+  `--text=${lines.map(asLine).join('\n')}`,
+];
+
+/** The dialog's `ok` pressed: true. Cancel, Esc, nobody there for `seconds`, no display to show it on: false. With no
+ *  dialog program a throw — what it asks about is never done unasked. */
+export async function askDesktop(lines, ok, seconds) {
+  const bin = findBin('zenity', 'a plugin cannot be installed from Settings');
+
+  if (!bin) throw new Error('zenity is not installed, and it is what asks you outside the page');
+
+  return new Promise((done, fail) => {
+    execFile(bin, dialogArgs(lines, ok, seconds), { timeout: (seconds + 30) * 1000 }, error => {
+      if (!error) return done(true);
+      if (typeof error.code === 'number' || error.killed) return done(false); // 1 Cancel, 5 its timeout, 255 no display
+      fail(error); // it never ran
+    });
+  });
 }
