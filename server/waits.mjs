@@ -29,6 +29,7 @@ import {
   indexing,
   isDone,
   isRemoved,
+  priority,
   prLogs,
   saveState,
   sessions,
@@ -121,6 +122,7 @@ function lookOn(session, end, now = Date.now()) {
   const rec = waits[session.id];
 
   if (rec?.off) return false;
+  if (looks().only === 'pinned' && !priority.includes(session.id)) return !!rec?.on;
   return !!rec?.on || (looks().on && end >= (waitsFrom || '') && now - msOf(end) < KEEP_MS);
 }
 

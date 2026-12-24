@@ -507,14 +507,14 @@ export default async function (ctx) {
     `the list, still narrowed to rui, his face pressed: ${JSON.stringify(out.listAgain)}`,
   );
 
-  // Skills and Loops have the list's place too: the faces away, and back with the list
-  for (const [code, place] of [
-    ['KeyA', 'skills'],
-    ['KeyZ', 'loops'],
+  // Skills has the list's place too: the faces away, and back with the list. Loops stands beside it, and them (2026-12-24)
+  for (const [code, place, beside] of [
+    ['KeyA', 'skills', false],
+    ['KeyZ', 'loops', true],
   ]) {
     await ctx.key(code);
     await ctx.waitFor(`document.querySelector('#main').classList.contains('${place}')`, { what: place });
-    ctx.assert.equal(await inSight(), false, `no faces beside ${place}`);
+    ctx.assert.equal(await inSight(), beside, `the faces with ${place}`);
     await ctx.key(code);
     await ctx.waitFor(`!document.querySelector('#main').classList.contains('${place}')`, { what: 'the list back' });
     ctx.assert.equal(await inSight(), true, 'and the faces with it');

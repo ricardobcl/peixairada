@@ -1,5 +1,6 @@
-// Loops on a clock (⌥⌘Z, the rail's circling arrow — 2026-12-14; those with a goal: goal-loops.mjs): the place in the
-// list's column, the board's recipes listed with their triggers in words and a switch each, off till turned on; New loop by hand, a sentence
+// Loops on a clock (⌥⌘Z, the rail's circling arrow — 2026-12-14; those with a goal: goal-loops.mjs), on the page of
+// sentences (2026-12-24): in the chat's column, the list beside it, each sentence's blanks changed where they are read, a
+// switch each, and the open chat's card gives its column back; New loop by hand, a sentence
 // of menus — a command in a folder, its read-out, Run it once — saved; Run now, its run picked and what it found; landed on Home as a block put away by its ×; a claude that reads
 // and asks you: a row among what wants you, its chat a card, the count in the title; every loop paused from Settings ›
 // Loops, the status bar's chip saying so and opening Loops, resumed from its head. Stills of each.
@@ -30,37 +31,64 @@ export default async function (ctx) {
 
   await ctx.key('KeyZ');
 
-  await ctx.waitFor(`document.querySelectorAll('#lplist .lprow[data-id]:not(.all)').length === 3`, {
-    what: 'the recipes listed',
-  });
+  const lps = id => `#lppage .lps[data-id="${id}"]`;
+  const lineOf = id => ctx.evaluate(`${sel(`${lps(id)} .lpwk`)}?.textContent`);
 
-  await click('#lplist .lprow[data-id]:not(.all)');
-  await ctx.waitFor(`!!${sel('#lppage .lpsent')}`, { what: 'the first one’s page' });
+  const pick = (id, blank, value) =>
+    ctx.evaluate(
+      `(box => { box.value = ${JSON.stringify(value)}; box.dispatchEvent(new Event('change', { bubbles: true })); })(${sel(`${lps(id)} [data-ls="${blank}"]`)})`,
+    );
+
+  await ctx.waitFor(`!!${sel(lps('morning-catch'))}`, { what: 'the sentences' });
 
   out.place = await ctx.evaluate(`({
     main: document.getElementById('main').className,
     rail: ${sel('#rail [data-place="loops"]')}.classList.contains('on'),
-    rows: [...document.querySelectorAll('#lplist .lprow[data-id]:not(.all)')].map(row => row.querySelector('.lpm').textContent),
-    page: ${sel('#lppage .lpsent')}?.textContent,
+    ids: [...document.querySelectorAll('#lppage .lps')].map(row => row.dataset.id),
+    list: ${sel('#slist')}.offsetWidth > 0,
   })`);
 
   assert.ok(out.place.main.includes('loops') && out.place.rail, 'the place, lit on the rail');
-  assert.match(out.place.rows[0], /^weekdays 08:45 · off$/, 'the recipes start off (2026-12-16)');
+  assert.ok(out.place.list, 'the chats stay beside it');
 
-  // its switch: on, and when it runs next: in so long within a day, else its day (a Friday's or Saturday's noon)
-  await click('#lplist .lprow[data-id="morning-catch"] input.sw');
-  const next = [5, 6].includes(new Date().getDay()) ? 'Monday 08:45$' : 'in ';
+  assert.deepEqual(out.place.ids, ['looks', 'early', 'morning-catch', 'stale-sweep', 'away-asker']);
 
-  await ctx.waitFor(
-    `/^weekdays 08:45 · next ${next}/.test(${sel('#lplist .lprow[data-id="morning-catch"] .lpm')}?.textContent)`,
-    {
-      what: 'it runs next',
-    },
-  );
+  assert.equal(await lineOf('morning-catch'), 'Off');
 
-  assert.match(out.place.page, /^When weekdays 08:45, the board writes a brief, and leaves it on Home\.$/);
+  // a blank changed is kept at once, a switch too; off again it says since when
+  await pick('morning-catch', 'at', '07:30');
+  await click(`${lps('morning-catch')} input.sw`);
+
+  const kept = async () => (await ctx.server.api('api/loops')).body.loops.find(loop => loop.id === 'morning-catch');
+
+  await ctx.waitFor(`!${sel(`${lps('morning-catch')}.off`)}`, { what: 'on' });
+  assert.deepEqual([(await kept()).when.cron, (await kept()).on], ['30 7 * * 1-5', true]);
+  assert.equal(await lineOf('morning-catch'), 'Nothing in the last week');
+  await pick('morning-catch', 'day', '1');
+
+  await ctx.waitFor(`/Mondays/.test(${sel(`${lps('morning-catch')} [data-ls="day"] option[selected]`)}?.textContent)`, {
+    what: 'Mondays',
+  });
+
+  assert.equal((await kept()).when.cron, '30 7 * * 1');
   await ctx.settle();
   await ctx.shot('list');
+  await click(`${lps('morning-catch')} input.sw`);
+
+  await ctx.waitFor(`/^Off since today/.test(${sel(`${lps('morning-catch')} .lpwk`)}?.textContent)`, {
+    what: 'off since',
+  });
+
+  // the board's own: its words' blanks are the setup's, and its history says where its limits are
+  await pick('looks', 'only', 'pinned');
+  await ctx.waitFor(`${sel(`${lps('looks')} option[selected]`)}?.value === 'pinned'`, { what: 'pinned chats only' });
+  assert.equal((await ctx.server.api('api/config')).body.auto.looks.only, 'pinned');
+  await click(`${lps('looks')} .lpwk`);
+  await ctx.waitFor(`/types “check again”/.test(${sel('#lppage .lpsays')}?.textContent)`, { what: 'its history' });
+  await ctx.settle();
+  await ctx.shot('habit');
+  await click('#lpAll');
+  await ctx.waitFor(`!!${sel(lps('looks'))}`, { what: 'every sentence again' });
 
   // New loop: a command in the folder, tried once, saved
   await click('#lpNew');
@@ -108,7 +136,7 @@ export default async function (ctx) {
   await ctx.settle();
   await ctx.shot('composer');
   await click('#lppage [data-lc="save"]');
-  await ctx.waitFor(`!!${sel('#lplist .lprow.sel[data-id="night-count"]')}`, { what: 'the new loop, picked' });
+  await ctx.waitFor(`!!${sel('#lppage .lpph[data-id="night-count"]')}`, { what: 'the new loop’s page' });
 
   // Run now: its run, picked, says what it found
   await click('#lppage [data-page-act="run"]');
@@ -122,11 +150,22 @@ export default async function (ctx) {
   await ctx.settle();
   await ctx.shot('page');
 
-  // esc gives the column back: Home has the run, put away by its ×
-  await ctx.evaluate(
-    `document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', code: 'Escape', bubbles: true }))`,
+  // esc: every sentence, the command's saying what it did; again, and the column is given back: Home has the run
+  const esc = () =>
+    ctx.evaluate(
+      `document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', code: 'Escape', bubbles: true }))`,
+    );
+
+  await esc();
+
+  await ctx.waitFor(
+    `/In the last week: 1 run, 1 found something/.test(${sel(`${lps('night-count')} .lpwk`)}?.textContent)`,
+    { what: 'its line' },
   );
 
+  await ctx.settle();
+  await ctx.shot('sentences');
+  await esc();
   await ctx.waitFor(`!document.getElementById('main').classList.contains('loops')`, { what: 'Loops gone' });
   await ctx.waitFor(`!!${sel('#home .hloop[data-loop="night-count"]')}`, { what: 'the run on Home' });
   await ctx.settle();
@@ -222,12 +261,12 @@ export default async function (ctx) {
       timeout: 20000,
     });
 
-    await ctx.waitFor(`!!${sel('#lplist .lprow.chat [data-keep]')}`, { what: 'the chat’s loop, Keep it' });
-    out.chats = await ctx.evaluate(`[...document.querySelectorAll('#lplist .lprow.chat')].map(row => row.textContent)`);
+    await ctx.waitFor(`!!${sel('#lppage .lprow.chat [data-keep]')}`, { what: 'the chat’s loop, Keep it' });
+    out.chats = await ctx.evaluate(`[...document.querySelectorAll('#lppage .lprow.chat')].map(row => row.textContent)`);
     assert.match(out.chats[0], /babysit the PR checks.*Keep it.*\*\/20 \* \* \* \* · in “Retry declined payments”/);
     await ctx.settle();
     await ctx.shot('chats');
-    await click('#lplist .lprow.chat [data-keep]');
+    await click('#lppage .lprow.chat [data-keep]');
     await ctx.waitFor(`!!${sel('#lppage .lccomp')}`, { what: 'the composer, kept' });
 
     out.kept = await ctx.evaluate(
@@ -238,6 +277,14 @@ export default async function (ctx) {
     await ctx.settle();
     await ctx.shot('kept');
     await click('#lppage [data-lc="cancel"]');
+
+    // the open chat's own card, pressed with Loops beside it, is the way back to it
+    assert.equal(await ctx.evaluate(`window.peix.state().current`), chats[0].id);
+    await click(`#slist > .card[data-id="${chats[0].id}"]`);
+
+    await ctx.waitFor(`!document.getElementById('main').classList.contains('loops')`, {
+      what: 'its card gives it back',
+    });
 
     await ctx.openChat(chats[0].id);
     out.head = await ctx.evaluate(`!!document.getElementById('keepLoopBtn')`);

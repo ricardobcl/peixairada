@@ -1,6 +1,6 @@
 // A yes can be the last time it asks (2026-12-23, server/loops/outbox.mjs): what a standing yes covers; a loop's question
-// answered with one, and the next of its kind waiting in the outbox, sent by itself, or stopped — the yes gone with it and
-// the thing a question again; Send now; what GitHub refuses, a question again; nothing sent while every loop is paused;
+// answered with one, and the next of its kind waiting in the outbox, sent by itself, or stopped — the yes off with it and
+// the thing a question again; the yes changed, switched and taken back from Loops, and what it sent; Send now; what GitHub refuses, a question again; nothing sent while every loop is paused;
 // five plain yeses, one offer; and the PRs place's own reviews, by the same road.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -175,7 +175,7 @@ test('Always beside an answer: the next of its kind goes by the outbox', async (
   }
 });
 
-test('in the outbox: paused it stays, stopped it asks and the yes is gone, sent now, refused it asks', async () => {
+test('in the outbox: paused it stays, stopped it asks and the yes is off, sent now, refused it asks', async () => {
   const bd = await board({ OUTBOX_MINUTE_MS: '60000' });
 
   try {
@@ -194,7 +194,10 @@ test('in the outbox: paused it stays, stopped it asks and the yes is gone, sent 
 
     assert.equal((await bd.srv.post(`api/outbox/${out.id}/stop`, {})).status, 200);
     assert.equal((await bd.inState(first, 'ask')).ask.q, 'Post this point and request changes?');
-    assert.deepEqual(JSON.parse(readFileSync(join(bd.srv.dir, 'config.json'), 'utf8')).auto.always, []);
+    const [stopped] = JSON.parse(readFileSync(join(bd.srv.dir, 'config.json'), 'utf8')).auto.always;
+
+    assert.ok(stopped.on === false && stopped.offAt, 'switched off, and kept for its sentence in Loops');
+    assert.equal((await bd.loops()).auto.always[0].on, false);
     assert.equal((await bd.srv.post(`api/outbox/${out.id}/send`, {})).status, 409, 'not in it any more');
 
     // a loop's own `asks`, by the same road: stopped, it asks before it posts from then on
@@ -243,6 +246,49 @@ test('sent now, and nothing while every loop is paused', async () => {
     assert.equal((await bd.srv.post(`api/outbox/${out.id}/send`, {})).status, 200, 'but your own press goes');
     assert.equal(bd.posted(), 1);
     await bd.inState(id, 'wait');
+  } finally {
+    await bd.srv.stop();
+  }
+});
+
+test('a standing yes from its sentence in Loops: what it sent, changed, off and on, taken back', async () => {
+  const bd = await board({ OUTBOX_MINUTE_MS: '20' });
+  const yes = async () => (await bd.loops()).auto.always[0];
+
+  try {
+    const { rule } = (await bd.srv.post('api/always', { what: 'changes', where: 'acme/widgets' })).body;
+    const path = `api/always/${rule.id}`;
+
+    assert.equal((await yes()).did, '');
+    await bd.inState(await bd.review(12), 'wait');
+    assert.equal((await yes()).did, '1 sent');
+    const { runs } = (await bd.srv.api(`api/loops/${rule.id}/runs`)).body;
+
+    assert.deepEqual(
+      runs.map(run => [run.landed, run.url]),
+      [['sent', prAt(12)]],
+    );
+
+    // changed: the same yes, since the same day
+    const changed = (await bd.send(path, 'PUT', { where: 'acme', hold: 10 })).body.rule;
+
+    assert.deepEqual(changed, { ...rule, where: 'acme', hold: 10 });
+    assert.equal((await bd.send(path, 'PUT', { hold: 7000 })).status, 400);
+    assert.equal((await bd.send('api/always/always-none', 'PUT', { hold: 10 })).status, 404);
+
+    // off, it covers nothing; on, it does again
+    assert.ok((await bd.send(path, 'PUT', { on: false })).body.rule.offAt);
+    const asks = await bd.inState(await bd.review(13), 'ask');
+
+    assert.ok(asks.ask);
+    const on = (await bd.send(path, 'PUT', { on: true })).body.rule;
+
+    assert.deepEqual([on.on, on.offAt], [undefined, undefined]);
+    await bd.inState(await bd.review(14), 'wait');
+    assert.equal(bd.posted(), 2);
+
+    assert.equal((await bd.srv.api(path, { method: 'DELETE' })).status, 200);
+    assert.deepEqual((await bd.loops()).auto.always, []);
   } finally {
     await bd.srv.stop();
   }

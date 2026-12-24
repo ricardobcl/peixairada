@@ -508,7 +508,7 @@
   scrollbar-width: none;
 }
 #sbPeople[hidden],
-main:is(.space, .skills, .loops) ~ #sbar #sbPeople {
+main:is(.space, .skills) ~ #sbar #sbPeople {
   display: none;
 }
 #sbPeople button {

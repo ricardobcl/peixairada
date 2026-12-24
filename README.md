@@ -107,10 +107,11 @@ yours, nothing else under `~/.claude`.
 
 ## 🔁 Loops that outlive the chat
 
-⌥⌘Z, and say what Claude should keep doing: *review every open PR in widgets until each is ready to approve*, *rebase
-the environment branches each morning*, *tell me what to fix first in the error channel*. It works in rounds, its chats
-off your list, and stops to ask before it posts, sends or pushes (a clean environment rebase aside): one row over the
-list, the exact text, a button. It never merges. What you drop, it remembers.
+⌥⌘Z is one page of sentences, each something that goes on without you, its words yours to change. Say another: *review
+every open PR in widgets until each is ready to approve*, *rebase the environment branches each morning*, *tell me
+what to fix first in the error channel*. It works in rounds, its chats off your list, and stops to ask before it
+posts, sends or pushes (a clean environment rebase aside): one row over the list, the exact text, a button. It never
+merges. What you drop, it remembers.
 
 Others run on a clock: a brief of what merged and what waits on you before you sit down, a Friday sweep of worktrees
 and branches that could go, a command or a claude on a cron of yours. One that found nothing stays in its history. Keep

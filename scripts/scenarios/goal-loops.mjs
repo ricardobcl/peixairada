@@ -116,8 +116,10 @@ export default async function (ctx) {
   const type = text => ctx.send('Input.insertText', { text });
 
   const press = async (code, windowsVirtualKeyCode) => {
-    for (const kind of ['rawKeyDown', 'keyUp']) {
-      await ctx.send('Input.dispatchKeyEvent', { type: kind, key: code, code, windowsVirtualKeyCode });
+    const text = code === 'Enter' ? '\r' : undefined; // a form is sent by the character, not the key
+
+    for (const kind of [text ? 'keyDown' : 'rawKeyDown', 'keyUp']) {
+      await ctx.send('Input.dispatchKeyEvent', { type: kind, key: code, code, windowsVirtualKeyCode, text });
     }
   };
 
@@ -141,23 +143,15 @@ export default async function (ctx) {
 
   await send('api/loops/rules', 'PUT', { quiet: null });
 
-  // Loops opens on everything under way: nothing yet, and the way to say what a loop should do
+  // Loops opens on its sentences, and the box at their foot is the way to say what another should do: a PR's address in it
+  // is read at once, with no claude
   await ctx.key('KeyZ');
-  await ctx.waitFor(`!!${sel('#lppage .lgnone [data-lg="new"]')}`, { what: 'the empty overview' });
+  await ctx.waitFor(`!!${sel('#lppage .lpsayf input')}`, { what: 'the sentences' });
   await ctx.settle();
   await ctx.shot('empty');
-  await click('#lppage .lgnone [data-lg="new"]');
-  await ctx.waitFor(`document.querySelectorAll('#lppage .lgtpls .btn').length === 9`, { what: 'the templates' });
-
-  // a template's first blank is chosen: a PR's address typed over it is read at once, with no claude
-  await click('#lppage [data-tpl="pr"]');
-
-  out.blank = await ctx.evaluate(
-    `(box => box.value.slice(box.selectionStart, box.selectionEnd))(document.getElementById('lgSay'))`,
-  );
-
-  assert.equal(out.blank, 'a PR');
-  await type(PR(12));
+  await ctx.evaluate(`${sel('#lppage .lpsayf input')}.focus()`);
+  await type(`Review ${PR(12)} at xhigh effort until it’s ready to approve.`);
+  await press('Enter', 13);
   await ctx.waitFor(`!!${sel('#lppage .lgunder')}`, { what: 'what was understood' });
   out.under = await textOf('#lppage .lgunder');
 
@@ -166,7 +160,6 @@ export default async function (ctx) {
     /^GoalReview widgets#12 at xhigh effort until it’s ready to approve\..*GitHub, when the PR changes.*At xhigh effort.*Before it posts/,
   );
 
-  assert.equal(await ctx.evaluate(`document.activeElement.id`), 'lgSay', 'the keys stay in the box');
   await click('#lppage [data-box="hand"]');
   await ctx.waitFor(`${sel('#lppage [data-h="url"]')}?.value === ${JSON.stringify(PR(12))}`, { what: 'its fields' });
   await ctx.settle();
@@ -220,8 +213,13 @@ export default async function (ctx) {
   // its page: the sentence, what it never does, the question with its points to the letter
   await ctx.waitFor(`!!${sel('#lppage .lgq')}`, { what: 'its question', timeout: 15000 });
   out.page = await textOf('#lppage .lgtop');
-  assert.match(out.page, /widgets#12.*Review widgets#12 at max effort.*NeverMerges, pushes/);
-  assert.match(out.page, /Runs a dayAt most 40, its own/);
+  assert.match(out.page, /widgets#12.*Never: merges, pushes\. At most 40 a day, its own/);
+
+  assert.deepEqual(
+    await ctx.evaluate(`[...document.querySelectorAll('#lppage .lgtop [data-ls]')].map(box => box.value)`),
+    ['max', 'post'],
+    'its sentence’s blanks',
+  );
 
   // its own let go in its Edit: Settings' again
   await click('#lppage [data-page-act="edit"]');
@@ -229,7 +227,7 @@ export default async function (ctx) {
   await cap('');
   await click('#lppage [data-box="start"]');
 
-  await ctx.waitFor(`/Runs a dayAt most 20, as every loop/.test(${sel('#lppage .lgtop')}?.textContent)`, {
+  await ctx.waitFor(`/At most 20 a day, as every loop/.test(${sel('#lppage .lgtop')}?.textContent)`, {
     what: 'Settings’ again',
   });
 
@@ -301,24 +299,26 @@ export default async function (ctx) {
   await ctx.settle();
   await ctx.shot('missing');
 
-  // everything under way, by what it needs
-  await click('#lplist .lprow.all');
+  // every sentence: who asks says so, and the button there opens the sitting on that loop
+  await click('#lpAll');
 
   await ctx.waitFor(
-    `document.querySelectorAll('#lppage .lgi[data-s="ask"]').length === 4 && !!${sel('#lppage .lgi[data-s="wait"]')}`,
-    { what: 'four questions and a wait', timeout: 15000 },
+    `document.querySelectorAll('#lppage [data-ls-ask]').length === 3 && !!${sel('#lppage .lpstop [data-go="sit"]')}`,
+    { what: 'three that ask, and all of them in one sitting', timeout: 15000 },
   );
 
-  out.heads = await ctx.evaluate(`[...document.querySelectorAll('#lppage .lgsh')].map(head => head.textContent)`);
-  assert.equal(out.heads[0], 'Asks you 4', 'one chat a PR: what a loop of its own reviews is not the repo’s too');
+  out.lines = await ctx.evaluate(`[...document.querySelectorAll('#lppage .lpwk')].map(line => line.textContent)`);
 
   assert.ok(
-    out.heads.some(head => /^Left alone 1$/.test(head)),
-    'the draft is left alone till it is up',
+    out.lines.some(line => /waiting on somebody.*In the last week: \d+ rounds on \d+ PRs/.test(line)),
+    out.lines.join('\n'),
   );
 
   await ctx.settle();
   await ctx.shot('overview');
+  await click('#lppage [data-ls-ask]');
+  await ctx.waitFor(`document.getElementById('sit').open`, { what: 'the sitting' });
+  await ctx.evaluate(`document.getElementById('sit').close()`);
 
   // out of Loops: the chats behind them are off the list, a row per loop that asks stands over it, and is counted once
   await ctx.key('KeyZ');

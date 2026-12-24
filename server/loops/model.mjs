@@ -14,7 +14,7 @@ import { cleanGoal, endsItself, GOALS, goalName } from './goals/kinds.mjs';
 /** @typedef {{ id: string, name: string, on: boolean, when: { cron?: string, asking?: number }, do: string,
  *    land: string, recipe?: string, cmd?: string, prompt?: string, allow?: string[], cwd?: string, tree?: string,
  *    perDay?: number, goal?: string, say?: string, args?: import('./goals/kinds.mjs').GoalArgs, skill?: string,
- *    night?: boolean, made?: string }} Loop */
+ *    night?: boolean, made?: string, offAt?: string }} Loop `offAt` since when it is off */
 
 /** What does the work. The board alone: `brief` (Morning catch), `sweep` (Stale sweep), `asker` (a chat asking while
  *  you are away); else `shell` a command, `read` a claude that only reads, `edit` a claude that edits a worktree — and
@@ -27,7 +27,21 @@ export const SPENDS = new Set([...CLAUDE_DO, 'goal']);
 /** Where a run that found something lands: Home, a question to you, a card in the list, or its history alone. */
 export const LOOP_LAND = ['home', 'ask', 'card', 'quiet'];
 export const LOOP_ID = /^[a-z0-9][a-z0-9-]{0,39}$/;
-const RESERVED = new Set(['rules', 'try', 'runs', 'keep', 'offers', 'understand', 'handover', 'week', 'habits']); // the routes' own words under /api/loops/
+
+const RESERVED = new Set([
+  'rules',
+  'try',
+  'runs',
+  'keep',
+  'offers',
+  'understand',
+  'handover',
+  'week',
+  'habits',
+  'looks',
+  'early',
+]); // the routes' own words under /api/loops/, and the board's own habits' runs
+
 const LOOPS_MAX = 50;
 
 // The recipes the composer starts from, and the loops a setup that never named any has (DEFAULT_LOOPS): the three
@@ -219,6 +233,8 @@ export function cleanLoop(raw, strict = false, taken = new Set()) {
     loop.cwd = cwd;
     if (!aim) loop.tree = work === 'edit' ? 'fresh' : 'folder'; // a loop that edits gets a worktree of its own, always
   }
+
+  if (!loop.on && typeof raw.offAt === 'string' && Date.parse(raw.offAt) > 0) loop.offAt = raw.offAt; // since when
 
   if (raw.perDay != null) {
     const perDay = Math.round(Number(raw.perDay));

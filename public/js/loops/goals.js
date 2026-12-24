@@ -1,14 +1,12 @@
-// ---- loops with a goal (2026-12-14): everything under way, a loop's page, and what each thing asks ------------------
+// ---- loops with a goal (2026-12-14): a loop's page, and what each thing it works on asks ----------------------------
 // A goal loop works on things — a PR, a branch, an error, a thread — and each stands somewhere: it asks you, a round is
-// at work on it, it waits on someone else, it is done, or it is left alone. Loops opens on all of them, questions first;
-// a loop's page is its own, with what it was told to remember. A question is answered where it is read: its points
+// at work on it, it waits on someone else, it is done, or it is left alone. A loop's page has its sentence
+// (sentences.js), its things by where they stand, questions first, and what it was told to remember. A question is answered where it is read: its points
 // reworded or dropped, its buttons, or your words instead. The chats behind them are off the list (runOf); one row per
 // loop that asks stands over the list instead (#lpasks).
 //
 // What you are writing lives in lp.drafts, never in the markup: a thing's node is kept while its markup is what it was
 // (lgKids), so the stream's news never takes the keys from you, and a box drawn anew is filled from its draft.
-const LG_ALL = '*'; // the overview's place among the loops' ids
-
 const LG_STATES = {
   ask: 'Asks you',
   out: 'In the outbox',
@@ -20,7 +18,7 @@ const LG_STATES = {
 
 const LG_ORDER = Object.keys(LG_STATES);
 const LG_OVER = new Set(['done', 'off']);
-const LG_OVER_MAX = 6; // the overview's newest of a state that is over, the rest behind a press
+const LG_OVER_MAX = 6; // the newest of a state that is over, the rest behind a press
 
 const isGoal = loop => loop?.do === 'goal';
 const lgLoops = () => (lp.data?.loops || []).filter(isGoal);
@@ -46,76 +44,6 @@ const lgNames = items =>
         .join(', ')} and ${items.length - 2} more`
     : items.map(item => item.title).join(', ');
 
-// ---- the list ---------------------------------------------------------------------------------------------------------
-/** What a goal loop's row says under its name: what stands first — a question, work, a hold, its next look. */
-function lgRowSays(loop) {
-  const bits = [];
-  const asks = lgIn(loop, 'ask').length;
-  const work = lgIn(loop, 'work').length;
-  const waits = lgIn(loop, 'wait').length;
-  const out = lgIn(loop, 'out').length;
-
-  if (loop.work.ended) return `Over · <time data-at="${esc(loop.work.ended)}"></time>`;
-  if (!loop.on) bits.push('off');
-  if (asks) bits.push('Asks you');
-  if (out) bits.push(`${out > 1 ? `${out} ` : ''}in the outbox`);
-  if (work) bits.push(`${work} at work`);
-
-  if (loop.on && loop.holding) bits.push(`<span class="warn">${esc(loop.holding.said)}</span>`);
-  else if (loop.on && loop.work.lookError) bits.push('<span class="warn">could not look</span>');
-  else if (loop.work.looking) bits.push('looking now');
-  else if (!asks && !work && !out && waits) bits.push(`waits on ${waits === 1 ? 'someone else' : `${waits} others`}`);
-  if (loop.on && !asks && !work && loop.next) bits.push(`next look ${lpNext(loop.next)}`);
-
-  return bits.join(' · ') || 'nothing to do';
-}
-
-function lgRowHtml(loop) {
-  const asks = lgIn(loop, 'ask').length;
-
-  return `<div class="lprow goal${loop.id === lp.sel && !lp.box ? ' sel' : ''}${loop.on && !loop.work.ended ? '' : ' off'}" role="option" aria-selected="${loop.id === lp.sel}" data-id="${esc(loop.id)}"><span class="lpg">${LP_GLYPH.loop}</span><span class="lpn">${esc(loop.name)}</span><span class="lpr">${asks ? `<b class="lgn" title="${asks === 1 ? 'A question' : `${asks} questions`}">${asks}<span class="vh"> ${asks === 1 ? 'question' : 'questions'}</span></b>` : ''}${loop.work.ended ? '' : `<input type="checkbox" class="sw" role="switch" data-switch="${esc(loop.id)}"${loop.on ? ' checked' : ''} aria-label="${esc(`${loop.name} on`)}" title="${loop.on ? 'On — click to turn it off' : 'Off — click to turn it on'}">`}</span><span class="lpm">${lgRowSays(loop)}</span></div>`;
-}
-
-/** The list's first rows: everything under way, then the loops with a goal, the ones that are over last. */
-function lgListHtml() {
-  const loops = lgLoops();
-  const all = loops.flatMap(loop => loop.work.items);
-  const count = kind => all.filter(item => item.state === kind).length;
-
-  const says = [
-    count('ask') && `${count('ask')} ${count('ask') === 1 ? 'asks' : 'ask'} you`,
-    count('out') && `${count('out')} in the outbox`,
-    count('work') && `${count('work')} at work`,
-    count('wait') && `${count('wait')} waiting on others`,
-  ].filter(Boolean);
-
-  const finding = narrowing('loops'); // ⌘F's word: by its name, its goal, what it works on
-
-  const shown = loops.filter(loop =>
-    narrowed(
-      'loops',
-      loop.name,
-      loop.prompt,
-      loop.work.items.map(item => [item.title, item.url]),
-    ),
-  );
-
-  const live = shown.filter(loop => !loop.work.ended);
-  const over = shown.filter(loop => loop.work.ended);
-  const sel = lp.sel === LG_ALL && !lp.box;
-
-  const first = finding
-    ? ''
-    : `<div class="lprow all${sel ? ' sel' : ''}" role="option" aria-selected="${sel}" data-id="${LG_ALL}"><span class="lpg"><svg class="ic st" viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 4h11M2.5 8h11M2.5 12h7"/></svg></span><span class="lpn">Everything under way</span><span class="lpr"></span><span class="lpm">${says.join(', ') || 'nothing yet'}</span></div>`;
-
-  const goals =
-    finding && !live.length
-      ? ''
-      : `<div class="lpg-h"><span>With a goal</span><span class="n">${live.length}</span></div>${live.length ? live.map(lgRowHtml).join('') : '<p class="lpnone">None. <button type="button" class="sklink" data-act="new">Say what one should do</button></p>'}`;
-
-  return `${first}${goals}${over.length ? `<div class="lpg-h"><span>Over</span><span class="n">${over.length}</span></div>${over.map(lgRowHtml).join('')}` : ''}`;
-}
-
 // ---- what you are writing ---------------------------------------------------------------------------------------------
 /** What you have of a question so far: its points as you left them, and your words. A new question begins anew. */
 function lgDraft(item) {
@@ -129,12 +57,17 @@ function lgDraft(item) {
   return draft;
 }
 
-/** A box's words, by its `data-f`: `say:<item>`, `point:<item>:<point>`, `note:<id>`, `box`. */
+/** A box's words, by its `data-f`: `say:<item>`, `point:<item>:<point>`, `note:<id>`, `box`, `another`. */
 function lgField(name, value) {
   const [kind, id, point] = name.split(':');
 
   if (kind === 'always') return alwaysField(name, value);
   if (kind === 'sit') return sitField(id, value);
+
+  if (kind === 'another') {
+    if (value !== undefined) lp.another = value;
+    return lp.another;
+  }
 
   if (kind === 'box') {
     if (value !== undefined) lp.box.say = value;
@@ -409,17 +342,15 @@ function lgSaid(loop, item) {
   return item.news ? `${said} There is news: the next round begins once it settles.` : said;
 }
 
-/** A thing a loop works on: where it stands, what it says, its question; opened, its rounds too. `named`: its loop's
- *  name, where several loops' are together. */
-function lgItemHtml(loop, item, named) {
+/** A thing a loop works on: where it stands, what it says, its question; opened, its rounds too. */
+function lgItemHtml(loop, item) {
   const open = lp.open.has(item.id);
-  const sub = [item.sub, named && loop.name !== item.title ? loop.name : ''].filter(Boolean);
 
-  return `<article class="lgi" data-loop="${esc(loop.id)}" data-item="${esc(item.id)}" data-s="${item.state}"><i class="lgd" aria-hidden="true"></i><button type="button" class="lgt" data-lg="open" aria-expanded="${open}" title="${open ? 'Less' : 'Its rounds, its chat'}"><b>${esc(item.title)}</b>${sub.length ? ` <span>${sub.map(esc).join(' · ')}</span>` : ''}<span class="vh">, ${LG_STATES[item.state]}</span></button><time data-at="${esc(item.since || item.at)}"></time><p class="lgs">${ticks(esc(lgSaid(loop, item)))}</p>${item.state === 'ask' && item.ask ? lgAskHtml(item) : item.state === 'out' ? lgOutHtml(item) : ''}${open ? lgMoreHtml(item) : ''}</article>`;
+  return `<article class="lgi" data-loop="${esc(loop.id)}" data-item="${esc(item.id)}" data-s="${item.state}"><i class="lgd" aria-hidden="true"></i><button type="button" class="lgt" data-lg="open" aria-expanded="${open}" title="${open ? 'Less' : 'Its rounds, its chat'}"><b>${esc(item.title)}</b>${item.sub ? ` <span>${esc(item.sub)}</span>` : ''}<span class="vh">, ${LG_STATES[item.state]}</span></button><time data-at="${esc(item.since || item.at)}"></time><p class="lgs">${ticks(esc(lgSaid(loop, item)))}</p>${item.state === 'ask' && item.ask ? lgAskHtml(item) : item.state === 'out' ? lgOutHtml(item) : ''}${open ? lgMoreHtml(item) : ''}</article>`;
 }
 
 /** Things by where they stand, as the page's parts: a head for each state, what is over folded past the newest few. */
-function lgStateParts(entries, named) {
+function lgStateParts(entries) {
   return LG_ORDER.flatMap(kind => {
     const here = entries
       .filter(([, item]) => item.state === kind)
@@ -433,7 +364,7 @@ function lgStateParts(entries, named) {
 
     return [
       { key: `h:${kind}`, html: `<h3 class="lgsh">${LG_STATES[kind]} <span>${here.length}</span></h3>` },
-      ...shown.map(([loop, item]) => ({ key: `i:${item.id}`, html: lgItemHtml(loop, item, named) })),
+      ...shown.map(([loop, item]) => ({ key: `i:${item.id}`, html: lgItemHtml(loop, item) })),
       ...(whole
         ? []
         : [
@@ -446,25 +377,8 @@ function lgStateParts(entries, named) {
   });
 }
 
-// ---- the overview, and a loop's page ------------------------------------------------------------------------------------
-/** Everything under way, over every loop: what Loops opens on. */
-function lgOverview() {
-  const entries = lgLoops().flatMap(loop => loop.work.items.map(item => [loop, item]));
-
-  return [
-    { key: 'top', html: '<header class="lgtop"><h2>Everything under way</h2></header>' },
-    ...(entries.length
-      ? lgStateParts(entries, true)
-      : [
-          {
-            key: 'none',
-            html: lgLoops().length
-              ? '<p class="lpnone lgnone">Nothing yet: your loops have found nothing to work on.</p>'
-              : '<p class="lpnone lgnone">What your loops work on is listed here, what asks you first. <button type="button" class="sklink" data-lg="new">Say what one should keep doing</button></p>',
-          },
-        ]),
-  ];
-}
+// ---- a loop's page ------------------------------------------------------------------------------------------------------
+const lgLower = text => `${text[0].toLowerCase()}${text.slice(1)}`;
 
 /** When it looked last and looks next, and what came of it. */
 function lgLookHtml(loop) {
@@ -515,21 +429,16 @@ function lgNotesHtml(loop) {
     )}</ul><form class="lgsay" data-note="new"><input type="text" data-f="note:new" placeholder="add a note: no remarks on naming, for one" aria-label="A new note" autocomplete="off"></form></section>`;
 }
 
-/** A goal loop's page: its sentence, what it does and never does, what it works on, what it remembers. */
+/** A goal loop's page: its sentence, what it does alone and never does, what it works on, what it remembers. */
 function lgPage(loop) {
-  const { facts, items, say } = loop.work;
-
-  const fact = (name, text) => `<div><dt>${name}</dt><dd>${esc(text)}</dd></div>`;
-
-  const top = `<header class="lgtop"><h2>${LP_GLYPH.loop}${esc(loop.name)}</h2><span class="lpkind">${esc(facts.kind)}</span><span class="grow"></span>${loop.work.ended ? '' : `<button type="button" class="btn" data-page-act="look"${loop.work.looking ? ' disabled' : ''}>${loop.work.looking ? 'Looking…' : 'Look now'}</button><button type="button" class="btn" data-page-act="onoff">${loop.on ? 'Pause' : 'Turn on'}</button>${loop.on ? '' : wkBtn(`loop:${loop.id}`)}<button type="button" class="btn" data-page-act="edit">Edit</button>`}<button type="button" class="btn quiet" data-page-act="delete">${lp.delArmed === loop.id ? 'Delete it?' : 'Delete'}</button><p class="lggoal">${esc(say)}</p><dl class="lgfacts">${fact('Looks', facts.looks)}${fact('Each round', facts.round)}${fact('Asks you', facts.asks)}${fact('Alone', facts.alone)}${fact('Never', facts.never)}${fact('Ends', facts.ends)}${fact('Runs a day', lpCapWords(loop))}</dl>${loop.on ? '' : wkHtml(`loop:${loop.id}`)}${lgLookHtml(loop)}${lgHoldHtml(loop)}</header>`;
+  const { facts, items, say, means } = loop.work;
+  const own = loop.say && say !== means ? `<p class="lpsays">In your words: “${esc(say)}”</p>` : '';
+  const top = `<header class="lgtop" data-id="${esc(loop.id)}"><h2>${LP_GLYPH.loop}${esc(loop.name)}</h2><span class="lpkind">${esc(facts.kind)}</span><span class="grow"></span>${loop.work.ended ? '' : `<button type="button" class="btn" data-page-act="look"${loop.work.looking ? ' disabled' : ''}>${loop.work.looking ? 'Looking…' : 'Look now'}</button><button type="button" class="btn" data-page-act="onoff">${loop.on ? 'Pause' : 'Turn on'}</button>${loop.on ? '' : wkBtn(`loop:${loop.id}`)}<button type="button" class="btn" data-page-act="edit">Edit</button>`}<button type="button" class="btn quiet" data-page-act="delete">${lp.delArmed === loop.id ? 'Delete it?' : 'Delete'}</button><p class="alsent">${lsSentence(loop.id, loop)}</p>${own}<p class="lpsays">On its own: ${esc(lgLower(facts.alone))}. Never: ${esc(lgLower(facts.never))}. ${esc(lpCapWords(loop))}.</p>${loop.on ? '' : wkHtml(`loop:${loop.id}`)}${lgLookHtml(loop)}${lgHoldHtml(loop)}</header>`;
 
   return [
     { key: `top:${loop.id}`, html: top },
     ...(items.length
-      ? lgStateParts(
-          items.map(item => [loop, item]),
-          false,
-        )
+      ? lgStateParts(items.map(item => [loop, item]))
       : [
           {
             key: 'none',
@@ -540,13 +449,13 @@ function lgPage(loop) {
   ];
 }
 
-/** The page drawn when it is a goal's: the overview or one loop. False for a loop of the other sort. */
+/** The page drawn when it is a goal's. False for a loop of the other sort. */
 function lgDraw() {
   const page = $('#lppage');
   const loop = lpLoop(lp.sel);
 
-  if (lp.sel !== LG_ALL && !isGoal(loop)) return false;
-  lgKids(page, loop ? lgPage(loop) : lgOverview());
+  if (!isGoal(loop)) return false;
+  lgKids(page, lgPage(loop));
 
   for (const id of lp.open) if (!id.includes(':') && !lp.rounds.has(id)) lgRounds(id);
   fillAges(page);
@@ -769,7 +678,6 @@ $('#lppage').addEventListener('click', event => {
   if (!button) return;
   const loop = lpLoop(lp.sel);
 
-  if (button.dataset.lg === 'new') return lgBox();
   if (button.dataset.lg === 'rest') return lgToggle(`:${button.dataset.kind}`);
   if (!button.dataset.noteAct || !loop) return void lgPress(button, $('#lppage'));
   const id = button.dataset.note;

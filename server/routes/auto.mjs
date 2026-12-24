@@ -1,9 +1,9 @@
 // Routes: what the board does by itself (2026-12-23) — each habit's switch and words, the setup's `auto`; your standing
 // yeses, and the outbox they send by.
-import { alwaysOf, cleanAuto, cleanRule } from '../auto.mjs';
+import { alwaysOf, autoOf, cleanAuto, cleanRule } from '../auto.mjs';
 import { json, jsonBody, NEXT } from '../http.mjs';
 import { boardLoops } from '../loops/engine.mjs';
-import { backAll, newRule, sendNow, stopOut } from '../loops/outbox.mjs';
+import { backAll, newRule, ruleOff, sendNow, stopOut } from '../loops/outbox.mjs';
 import { forgetLoop } from '../loops/store.mjs';
 import { actOnPaste, pasted } from '../paste.mjs';
 import { boardConfig, setup } from '../setup.mjs';
@@ -12,7 +12,7 @@ import { saveLoops, saveSetup } from './loops.mjs';
 const keepAlways = always => saveSetup({ auto: { ...setup.auto, always } });
 const said = error => String(error.message).trim().split('\n')[0].slice(0, 400);
 
-/** Your standing yeses: one given, one taken back. */
+/** Your standing yeses: one given, one changed or switched, one taken back. */
 async function alwaysRoute(req, res, id) {
   if (req.method === 'POST' && !id) {
     const { rule, error } = cleanRule(await jsonBody(req));
@@ -23,6 +23,21 @@ async function alwaysRoute(req, res, id) {
     const failed = keepAlways([...others, made]);
 
     return failed ? json(res, failed.code, { error: failed.error }) : json(res, 200, { rule: made });
+  }
+
+  if (req.method === 'PUT' && id) {
+    const had = alwaysOf(setup).find(rule => rule.id === id);
+
+    if (!had) return json(res, 404, { error: 'no such yes' });
+    const { rule, error } = cleanRule({ ...had, ...(await jsonBody(req)), id, since: had.since });
+
+    if (error) return json(res, 400, { error });
+    const kept = rule.on === false && had.on !== false ? ruleOff(rule) : rule;
+    const failed = keepAlways(alwaysOf(setup).map(one => (one.id === id ? kept : one)));
+
+    if (failed) return json(res, failed.code, { error: failed.error });
+    backAll(id); // what waits went by the yes as it was: it asks
+    return json(res, 200, { rule: kept });
   }
 
   if (req.method !== 'DELETE') return json(res, 405, { error: 'not this way' });
@@ -98,6 +113,14 @@ export async function autoRoutes(req, res, url, path) {
   if (auto.early) {
     delete auto.early.since;
     if (auto.early.on && !setup.auto?.early?.on) auto.early.since = new Date().toISOString();
+  }
+
+  for (const name of ['looks', 'early']) {
+    if (!auto[name] || !('on' in auto[name])) continue;
+    const was = autoOf(setup)[name];
+
+    // since when it is off, for its sentence in Loops
+    auto[name].offAt = auto[name].on ? undefined : was.on ? new Date().toISOString() : was.offAt;
   }
 
   const kept = { ...setup.auto };

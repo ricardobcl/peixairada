@@ -463,6 +463,15 @@ test('end to end: the recipes, a command, a claude that reads and one that edits
     assert.equal(done.home, true);
     assert.equal((await srv.api(`api/loops/runs/${ran.id}`)).body.out, '12G free');
 
+    // its sentence in Loops: its last week in a line, and since when it is off
+    const diskNow = async () => (await loops()).loops.find(loop => loop.id === 'disk');
+
+    assert.equal((await diskNow()).did, '1 run, 1 found something');
+    await put('api/loops/disk', { on: false });
+    assert.ok(Date.now() - Date.parse((await diskNow()).offAt) < 60_000);
+    await put('api/loops/disk', { on: true });
+    assert.equal((await diskNow()).offAt, undefined);
+
     assert.ok(
       (await loops()).open.some(run => run.id === ran.id),
       'Home has it',

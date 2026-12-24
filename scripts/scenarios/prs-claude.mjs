@@ -112,7 +112,7 @@ export default async function (ctx) {
   // on no list of loops; the notification of it opens the PR
   await ctx.key('KeyZ');
   await ctx.waitFor(`document.querySelector('#main').classList.contains('loops')`, { what: 'Loops' });
-  assert.doesNotMatch(await run(`document.querySelector('#lplist').textContent`), /widgets#72|Show a page at a time/);
+  assert.doesNotMatch(await run(`document.querySelector('#lppage').textContent`), /widgets#72|Show a page at a time/);
   const { rows } = (await ctx.server.api('api/prs/desk')).body;
   const { loop, item } = rows.find(one => one.url === prUrl(THEIRS)).claude;
 

@@ -17,6 +17,7 @@ import {
   setupLoops,
   startRun,
 } from '../loops/engine.mjs';
+import { habitRunsSaid } from '../loops/did.mjs';
 import { habitOver, habitSaid } from '../loops/habits.mjs';
 import { weekOf } from '../loops/week.mjs';
 import { forgetLoop, LOOPS_DIR, patchRun, runById, runsOf, saveStore, store } from '../loops/store.mjs';
@@ -267,6 +268,11 @@ export async function loopRoutes(req, res, url, path) {
     return json(res, 405, { error: 'not this way' });
   }
 
+  // what the board's own habits did, and what a standing yes sent: a loop's runs, by another name
+  if (req.method === 'GET' && (match = path.match(/^\/api\/loops\/(looks|early|always-[\w-]+)\/runs$/))) {
+    if (!loopById(match[1])) return json(res, 200, { runs: habitRunsSaid(match[1]) });
+  }
+
   if (
     (match = path.match(/^\/api\/loops\/([a-z0-9-]+)$/)) ||
     (match = path.match(/^\/api\/loops\/([a-z0-9-]+)\/(run|resume|runs)$/))
@@ -312,6 +318,7 @@ export async function loopRoutes(req, res, url, path) {
         return json(res, 400, { error: 'a loop keeps its kind: make another' });
       }
 
+      if (loop.on && !changed.on) changed.offAt = new Date().toISOString();
       const failed = saveLoops(boardLoops().map(one => (one.id === loop.id ? changed : one)));
 
       if (failed) return json(res, failed.code, { error: failed.error });

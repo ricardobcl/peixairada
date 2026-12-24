@@ -53,7 +53,8 @@ export function reaches(where, url) {
   return [pr.owner, repo, `${repo}#${pr.number}`].some(one => one.toLowerCase() === where.toLowerCase());
 }
 
-const ruleFor = (what, url) => alwaysOf(setup).find(rule => rule.what === what && reaches(rule.where, url)) || null;
+const ruleFor = (what, url) =>
+  alwaysOf(setup).find(rule => rule.on !== false && rule.what === what && reaches(rule.where, url)) || null;
 
 /** How long a question waits in the outbox before it goes, and on whose word, or null: it asks. */
 function goesAlone(loop, item) {
@@ -149,6 +150,7 @@ async function goes(loop, item) {
         found: true,
         landed: 'sent',
         said: `${SENT[what]}: ${item.title}`,
+        url: item.url,
       });
     }
   } catch (error) {
@@ -198,7 +200,7 @@ export async function sendNow(itemId) {
 }
 
 /**
- * Stop: back in front of you, and that kind asks again. Answers the setup's change — the standing yes gone, or the loop
+ * Stop: back in front of you, and that kind asks again. Answers the setup's change — the standing yes off, or the loop
  * that asks before it posts from now on — for the route to save.
  * @returns {{ always?: any[], loop?: Loop }}
  */
@@ -212,7 +214,7 @@ export function stopOut(itemId) {
 
   if (rule) {
     backAll(rule);
-    return { always: alwaysOf(setup).filter(had => had.id !== rule) };
+    return { always: alwaysOf(setup).map(had => (had.id === rule ? ruleOff(had) : had)) };
   }
 
   const approves = sendsOf(item) === 'approve';
@@ -234,6 +236,9 @@ export function backAll(rule) {
   for (const [loop, item] of waiting()) if (item.out.rule === rule) patchItem(loop.id, item, { out: null });
   arm();
 }
+
+/** A standing yes switched off: kept, for its sentence in Loops, and heard by nothing. */
+export const ruleOff = rule => ({ ...rule, on: false, offAt: new Date().toISOString() });
 
 /** A standing yes as the page gives it, whole. */
 export const newRule = ({ what, where, hold }) => ({

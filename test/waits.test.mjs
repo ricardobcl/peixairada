@@ -2,7 +2,7 @@
 // the transcript reads them back, the question a reply ends on, a prompt with a draft of yours in it, the setup's
 // `auto`. Then a server with the fake claude and the fake GitHub: a PR reviewed, its chat waiting on the author; the
 // author pushes, the board types your words into the chat it resumes; nothing new leaves the tick, the list's order and
-// your ears alone; something new is a reply like any other. Its switch, its own words, a set of PRs as one, a draft.
+// your ears alone; something new is a reply like any other. Its switch, its own words, pinned chats only, a set of PRs as one, a draft.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { appendFileSync, readFileSync, writeFileSync } from 'node:fs';
@@ -114,7 +114,8 @@ test('a draft of yours in a claude’s prompt', () => {
 });
 
 test('the setup’s auto', () => {
-  assert.deepEqual(autoOf({}).looks, { on: true, words: 'check again', perDay: 40 });
+  assert.deepEqual(autoOf({}).looks, { on: true, only: '', words: 'check again', perDay: 40 });
+  assert.equal(cleanAuto({ looks: { only: 'some' } }).auto.looks.only, '', 'every chat, or the pinned ones');
 
   assert.deepEqual(cleanAuto({ looks: { on: false, words: ' check\nagain ' } }, true).auto, {
     looks: { on: false, words: 'check again' },
@@ -256,6 +257,13 @@ test('the author pushes: the board looks, says nothing of nothing new, and calls
     const { body } = await srv.api('api/loops');
 
     assert.equal(body.loops.length, 3, 'its looks are no loop of yours');
+    assert.equal(body.auto.looks.did, '1 look, none had something for you');
+    const { runs } = (await srv.api('api/loops/looks/runs')).body;
+
+    assert.deepEqual(
+      runs.map(run => [run.chat, run.landed, run.said]),
+      [[chat.id, 'nothing', 'widgets#12: ana force-pushed']],
+    );
 
     // …and again, this time with something to decide
     look('Both points are fixed. Approve it?');
@@ -272,7 +280,7 @@ test('the author pushes: the board looks, says nothing of nothing new, and calls
 });
 
 test('its switch off: the PR calls you as ever; its own words; no backlog', async () => {
-  const { srv, chat, gh, summary, until, say, prompts } = await board();
+  const { srv, chat, gh, put, summary, until, say, prompts } = await board();
 
   try {
     const old = await until('GitHub said', session => session.wait);
@@ -280,6 +288,13 @@ test('its switch off: the PR calls you as ever; its own words; no backlog', asyn
     assert.equal(old.wait.sw, false, 'a turn that ended before the board kept this looks at nothing');
     say('Posted: 2 points.');
     await until('it waits', session => session.wait?.sw);
+
+    // pinned chats only: this one once it is pinned
+    await put('api/auto', { looks: { only: 'pinned' } });
+    assert.equal((await summary()).wait.sw, false);
+    await put('api/priority', { ids: [chat.id] });
+    assert.equal((await summary()).wait.sw, true);
+    await put('api/auto', { looks: { only: '' } });
 
     let { body } = await srv.post(`api/sessions/${chat.id}/wait`, { on: false });
 

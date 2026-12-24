@@ -16,6 +16,7 @@ import { isRemoved, notificationsOn, saveState, sessions, titles } from '../stat
 import { planUsage } from '../usage.mjs';
 import { away } from './away.mjs';
 import { morningBrief } from './brief.mjs';
+import { autoSaid, didOf } from './did.mjs';
 import { habitSaid, habitsTick } from './habits.mjs';
 import {
   BOARD_DO,
@@ -459,6 +460,7 @@ export function loopsSummary(now = Date.now()) {
         late: !!past.late,
       })),
       count: runs.length,
+      did: didOf(loop, now), // its last seven days, in a line
       ...(loop.do === 'goal' && { goal: loop.goal, work: goalSaid(loop) }),
     };
   });
@@ -473,6 +475,7 @@ export function loopsSummary(now = Date.now()) {
     rules,
     usage: usage.week,
     recipes: RECIPES,
+    auto: autoSaid(now), // the board's own habits and your standing yeses, as sentences
     outbox: [...pastesSaid(), ...outboxSaid()],
     desk: deskAsks(), // the PRs place's own questions, for the sitting
     templates,

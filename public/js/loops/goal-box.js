@@ -1,9 +1,7 @@
 // ---- a loop said in words (2026-12-14): New loop, and a goal loop's Edit ---------------------------------------------
-// One box: what should it keep doing? The templates fill it, their blanks to type over (⇥ goes to the next). Claude
-// reads it once and the page says what it understood — where it looks, what a round does, what it asks, when it ends —
+// One box: what should it keep doing? Claude reads it once and the page says what it understood — where it looks, what a round does, what it asks, when it ends —
 // and only then is there a Start. What is missing is said as a question. By hand, the same loop is its fields: an exact
 // cron, a folder, an effort; a loop that has no goal — a command, a prompt on a clock — is the composer's (composer.js).
-const LG_BLANK = /\[(.+?)\]/g;
 const LG_PR = /https:\/\/github\.com\/[\w.-]+\/[\w.-]+\/pull\/\d+/g;
 
 /** Open the box: new, or a goal loop of yours to change. */
@@ -15,8 +13,6 @@ function lgBox(loop = null, say = '') {
   lp.box = (!loop && !say && lp.boxKept) || {
     id: id || null,
     say: loop ? loop.work.say : say,
-    tpl: null,
-    blanks: [],
     read: loop
       ? {
           draft: { name, do: 'goal', goal, args, cwd, when, night, perDay, say: yours },
@@ -37,7 +33,7 @@ function lgBox(loop = null, say = '') {
 
   lp.boxKept = null;
 
-  if (!lp.on) lpOpen(id || LG_ALL);
+  if (!lp.on) lpOpen(id);
   else lpDraw();
   $('#lgSay')?.focus();
 }
@@ -183,13 +179,8 @@ function lgBoxDraw() {
       ? []
       : [
           {
-            key: 'tpls',
-            html: `<div class="lgtpls" role="group" aria-label="Templates">${(lp.data?.templates || [])
-              .map(
-                one =>
-                  `<button type="button" class="btn" data-tpl="${esc(one.id)}" aria-pressed="${box.tpl === one.id}" title="${esc(one.say.replace(/[[\]]/g, ''))}">${esc(one.name)}</button>`,
-              )
-              .join('')}</div>`,
+            key: 'hint',
+            html: `<p class="lpsays lghint">${box.say.trim() ? '' : 'It can review PRs until they are ready, look after yours until they merge, keep them or the environment branches rebased, chase a review on Slack, answer what people ask you there, or say what to fix first in a channel of errors.'}</p>`,
           },
         ]),
     { key: 'read', html: lgReadHtml(box) },
@@ -198,36 +189,6 @@ function lgBoxDraw() {
       : []),
     { key: 'foot', html: lgFootHtml(box) },
   ]);
-}
-
-/** A template in the box, its first blank chosen: what you type takes its place. The project in view fills a repo's. */
-function lgTemplate(id) {
-  const one = lp.data?.templates.find(template => template.id === id);
-
-  if (!one) return;
-  const here = prefs.project !== ALL && prefs.project.startsWith('/') ? folderName(prefs.project) : '';
-  const say = here ? one.say.replace('[a repo]', here) : one.say;
-
-  Object.assign(lp.box, { tpl: id, say: say.replace(/[[\]]/g, ''), read: null, readSay: '', error: '', hand: false });
-  lp.box.blanks = [...say.matchAll(LG_BLANK)].map(match => match[1]);
-
-  const box = /** @type {HTMLTextAreaElement} */ ($('#lgSay'));
-
-  box.value = lp.box.say;
-  lpPageDraw();
-  box.focus();
-  if (!lgNextBlank(box, 0)) box.setSelectionRange(box.value.length, box.value.length);
-}
-
-/** The next blank still as the template has it, chosen; false when none is left. */
-function lgNextBlank(box, from) {
-  const next = lp.box.blanks
-    .map(blank => [box.value.indexOf(blank, from), blank.length])
-    .filter(([at]) => at >= 0)
-    .sort(([left], [right]) => left - right)[0];
-
-  if (next) box.setSelectionRange(next[0], next[0] + next[1]);
-  return !!next;
 }
 
 /** The words, or a draft's fields, read: what the board makes of them. `typing`: read as you type, the keys yours. */
@@ -323,7 +284,6 @@ $('#lppage').addEventListener('click', event => {
   const button = event.target.closest('button');
 
   if (!button) return;
-  if (button.dataset.tpl) return lgTemplate(button.dataset.tpl);
 
   if (button.dataset.who) {
     const { draft } = lp.box.read;
@@ -372,7 +332,7 @@ $('#lppage').addEventListener('input', event => {
   }
 });
 
-// ⏎ reads it, or starts what was read; ⇧⏎ a new line; ⇥ the template's next blank
+// ⏎ reads it, or starts what was read; ⇧⏎ a new line
 $('#lppage').addEventListener('keydown', event => {
   if (!lp.box || event.target.id !== 'lgSay' || event.isComposing) return;
 
@@ -380,7 +340,5 @@ $('#lppage').addEventListener('keydown', event => {
     event.preventDefault();
     if (!lgFresh(lp.box)) lgRead();
     else if (!lp.box.read.missing && !lp.box.busy) lgStart(false, event.target);
-  } else if (event.key === 'Tab' && !event.shiftKey && lgNextBlank(event.target, event.target.selectionEnd)) {
-    event.preventDefault();
   }
 });

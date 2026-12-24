@@ -41,11 +41,15 @@
     margin-left: calc(var(--lights-end) - 36px);
   }
 }
-/* Skills' and Loops', on the list's ground */
-:root[data-lights] .skhd {
+/* Skills', on the list's ground */
+:root[data-lights] #skills > .skhd {
   min-height: 42px;
   margin-top: 8px;
   padding: 0 12px 0 calc(var(--lights-end) - 20px);
+}
+/* Loops' stands where the chat's toolbar does (2026-12-24): beside them with the list hidden */
+:root[data-lights] main.lhide > #loops > #lphd {
+  padding-left: calc(var(--lights-end) - 40px);
 }
 /* a plugin's sheet draws its own head: what its 16 px of padding wants more of (docs/PLUGINS.md) */
 :root[data-lights] #xmain {

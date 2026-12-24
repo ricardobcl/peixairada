@@ -17,10 +17,10 @@ const RUNS_KEPT = 50;
 const ROUNDS_KEPT = 200; // a goal loop's rounds, over every PR of it, and the looks of the chats that wait (waits.mjs)
 
 /** @typedef {{ id: string, loop: string, name: string, do?: string, at: string, end?: string, why: string, ok?: boolean,
- *    found?: boolean, said?: string, landed?: string, waits?: boolean, home?: boolean, shown?: boolean,
+ *    found?: boolean, said?: string, landed?: string, sends?: string, waits?: boolean, home?: boolean, shown?: boolean,
  *    session?: string, cwd?: string, tree?: string, branch?: string, diff?: object, brief?: object, items?: object[],
  *    error?: string, late?: boolean, report?: string, out?: boolean, chat?: string, draft?: object, item?: string,
- *    round?: number, tell?: string, conflicts?: string[], pid?: number, procStart?: string }} Run */
+ *    round?: number, tell?: string, url?: string, conflicts?: string[], pid?: number, procStart?: string }} Run */
 /** @typedef {{ dueFrom?: number, strikes?: number, held?: string | null, told?: Record<string, number>, tryOne?: boolean,
  *    holding?: { why: string, until?: string, said: string } | null }} Mark */
 

@@ -290,16 +290,23 @@ as they find a skill. The book on the rail opens the tab you used last.
 
 ## Loops
 
-⌥⌘Z (the circling arrow on the rail) is where Claude keeps at something: until a goal is reached, or on a clock. It
-opens on **everything under way**, by what each thing needs: asks you, at work, waits on someone else, done, left
-alone.
+⌥⌘Z (the circling arrow on the rail) says **what goes on without you**, a sentence each, with the chat list beside it:
+*Look again in every chat when its PR moves.* *Post reviews that ask for changes in widgets without asking, after 5 min
+in the outbox.* *Review every open PR in acme/widgets at xhigh effort until each is ready to approve.*
 
-**＋** asks what the loop should keep doing. Say it in your words, or start from a template and fill its blank (⇥ goes
-to the next). ⏎ and Claude reads it and says what it understood: the goal, what it looks at, what each round does,
-what it asks you, what it never does, when it ends. ⏎ again starts it; **Try one round** works once and leaves the loop
-off; **Edit by hand** shows its fields. When something is missing, such as which of two people, it asks. The templates:
+- **The coloured words are yours to change**, right there, and are kept at once: how often, at what time, in which
+  folder, at what effort, what it asks you.
+- **The switch** at the right turns it on and off. What is off stays under what is on, and says since when.
+- **The line under it** says what it did in the last week, and what holds it if something does. Press it, or the row, for
+  its history. A loop's page also has what it works on, its questions and what it remembers.
+- **N ask you** opens those questions [in one sitting](#every-question-in-one-sitting).
 
-| Template | What it keeps doing | What it asks |
+**Say another, in your own words** in the box at the foot, or press **＋**. ⏎ and Claude reads it and says what it
+understood: the goal, what it looks at, what each round does, what it asks you, what it never does, when it ends. ⏎
+again starts it; **Try one round** works once and leaves the loop off; **Edit by hand** shows its fields. When something
+is missing, such as which of two people, it asks. What a loop can keep doing:
+
+| | What it keeps doing | What it asks |
 |---|---|---|
 | One PR until it's ready | reviews it, then again when its author pushes or answers | before it posts, and when it's ready to approve (or as you set it, below) |
 | Every PR in a repo | the same for each open PR but yours; a draft once it is up | the same |
@@ -331,9 +338,7 @@ one on, and cost no tokens:
 **Morning catch** (weekdays 08:45: what merged overnight, the PRs at your move, the chats asking you, how much of the
 week's plan is left), **Stale sweep** (Fridays 17:00: worktrees whose work landed, merged branches untouched for two
 weeks, shells idle for days — a button each, nothing goes on its own) and **Asking while you're out** (a chat that has
-waited on you a quarter of an hour while the Mac sat idle: one more notification). Each row says its trigger in words
-(the cron in its tip), when it runs next, its last fourteen runs (green found something, red failed, grey found
-nothing) and a switch.
+waited on you a quarter of an hour while the Mac sat idle: one more notification).
 
 **＋**, then **Edit by hand** writes one as a sentence of menus: *When it is a weekday, 09:00, in widgets, a claude
 reads and reports, and leaves it on Home*. It can be a command, a claude that only reads, or a claude that fixes things
@@ -396,7 +401,8 @@ post this one** gives it. After five yeses in a row with nothing edited or dropp
 
 - **The outbox**: what goes without you waits there first. It is a line over the chat list, there only while it holds
   something: what goes, where, and in how long, with **Stop** and **Send now**. Press the line to read it whole.
-- **Stop takes the yes back.** The thing is a question in front of you, and that kind asks again from then on.
+- **Stop turns the yes off.** The thing is a question in front of you, and that kind asks again from then on. The yes is
+  a sentence in [Loops](#loops): change its words, switch it on again, see what it sent, or take it back for good.
 - A push of its author's meanwhile, or a no of GitHub's, makes it a question again too. *Pause every loop* holds the
   outbox, and one the Mac slept past waits its whole time once more.
 - A merge is never one of them, nor is anything on Slack.
@@ -410,7 +416,7 @@ holds several PRs is one wait: one look, told which moved.
 - **Nothing new stays quiet.** The card keeps its place and says *looked 14:10, nothing new*: no alert, no bold title,
   a tick stands. Anything to decide is a reply like any other.
 - **Its switch and its words are at the foot.** Press the words to change them for that chat (*check again, and rebase
-  if it needs it*); **Settings › Loops** has both for every chat.
+  if it needs it*); **Settings › Loops** has both for every chat, and its sentence in Loops makes it pinned chats only.
 - **When it looks**: two minutes after the last push or comment, once the checks of a new push are done, so several
   pushes make one look. Each is a turn of Claude's: they hold in the quiet hours and when the week's plan runs low, as
   loops do, 8 a day at most for one chat and 40 over all.
@@ -624,7 +630,7 @@ The list is the setup file's `plugins`, and each one's settings are its `x.<name
 | ⌥⌘0 | home: what wants you, and why |
 | ⌥⌘A | Skills, in the chat list's place: every skill your chats can reach, by where it lives · its page, its state here, the chats that used it · Cost, Gallery, ＋ a new one · the Agents tab beside it, the same for agents · esc or again, back to the chat |
 | ⌥⌘Y | PRs, over the whole window: every PR on GitHub that waits on you, by what to do — Reply, Fix, Review, Merge —, then theirs and your teams' · ↑ ↓ move, ⏎ the main thing, E not now, / find, esc back · again, back to where you were |
-| ⌥⌘Z | Loops, in the chat list's place: everything under way, what asks you first · a loop's page: its goal, its questions, what it works on, what it remembers · those on a clock and the chats' wake-ups and crons · ＋ a new one, said in your words · esc or again, back to the chat |
+| ⌥⌘Z | Loops, beside the chat list: what goes on without you, a sentence each, its words yours to change · ↑↓ from one to the next, ⏎ its history: what it did, its questions, what it works on and remembers · the chats' own wake-ups and crons · ＋ a new one, said in your words · esc back to the sentences, then to the chat |
 | ⌥⌘X | Space (experimental), in the chat list's place: every chat as a node of its agents, filtered by state · ★ in a node's corner (or F) puts it first, with its own chip on top · ✓ in its other corner (or D) ticks it done · a pill on its edge counts its open PRs, pointed at their list, a click opens one beside the chat · ⌘F finds a chat by title, folder, agents or PRs · a node asking you has a pill: its question and answers open from it, a number or a click answers · right-click a node for the card's menu · its title, pointed at, its chat's card · a quiet one fades, its age beside its folder · tied chats joined by a line · State, Project or Last word on top lays the nodes out · in ⌘F, `is:ready`, `pr:changes`, `@security`, `#storefront` are filters · the arrows go by the grid · ⇧-click or ⇧-arrows choose several, a bar ticks, stars or mutes them · the pointer on an agent shows its card · the rail's switch over the list's, and Settings › Space's · there too the sky, its falling stars, planets and comets, the card, the pods · a click opens the chat on the right, its × closes it · ⌘+ ⌘− zoom the nodes · ⌥⌘B, or a project picked (⌥⌘P), back to the list |
 | ⌥⌘M | lunch: today's menus, on a chalkboard |
 | ⌃1 … ⌃9 | in a plugin's place, the choices at its top, in order (hold ⌃ to see which) |

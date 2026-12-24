@@ -273,8 +273,8 @@ The dated log this file replaced (2026-09-19 to 2026-12-07) is in git: `git show
 - (2026-12-14) Space is experimental and says so: its switch is on the rail, over the list's, marked by a flask and in
   its name; Settings › Space's switch and ⌥⌘X stay.
 - (2026-12-14) The people on the chats' PRs are faces in the status bar, folded behind GitHub's mark at first, beside +
-  Filter's rows. They are the list's, as its bar is: a face narrows the list alone, and they are away while Space,
-  Skills or Loops has its place.
+  Filter's rows. They are the list's, as its bar is: a face narrows the list alone, and they are away while Space
+  or Skills has its place.
 - (2026-12-14) Loops on a clock: a run is a card only when it needs you; one the Mac slept through runs once, late;
   only you start a loop (one is offered, 2026-12-24); two failures in a row tell you once and hold it. The three that cost no tokens start off.
   Runs a day are each loop's, Settings' or its own (2026-12-16).

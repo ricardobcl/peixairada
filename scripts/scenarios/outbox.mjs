@@ -1,7 +1,7 @@
 // A yes that can be the last one, and the outbox (2026-12-23): Always beside a loop's question unfolds into a sentence,
 // its blanks yours, and gives the yes with the answer at hand; the next of its kind asks nobody and stands over the list
 // with the time it has left, going down by the second; pressed, it is read where it is; Stop makes it a question again and
-// takes the yes back. In the PRs place the same sentence under Claude's review, its row saying when it goes, Send now.
+// turns the yes off. In the PRs place the same sentence under Claude's review, its row saying when it goes, Send now.
 import { deskBoard, prUrl } from '../pr-desk.mjs';
 
 const desk = deskBoard({ env: { OUTBOX_MINUTE_MS: '60000', LOOP_SETTLE_MS: '50' }, prefs: { lanesShut: [] } });

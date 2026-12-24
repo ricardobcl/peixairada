@@ -19,7 +19,7 @@ function narrowed(id, ...said) {
 const bareText = html => unesc(html.replace(/<[^>]+>/g, ' '));
 
 /** A place's list as a kind: `rows`, its rows' selector, `keyOf` one's name, `draw` the list drawn, `open` one opened. */
-function narrowKind({ id, hint, host, list, rows, keyOf, draw, open }) {
+function narrowKind({ id, hint, host, list, rows, keyOf, draw, open, opened = () => {} }) {
   let now = null;
 
   const els = () => [.../** @type {NodeListOf<HTMLElement>} */ ($(list).querySelectorAll(rows))];
@@ -36,7 +36,10 @@ function narrowKind({ id, hint, host, list, rows, keyOf, draw, open }) {
     inList: true,
     drawing: false,
     host: () => $(host),
-    open: () => drawListBar(), // its magnifier pressed
+    open() {
+      opened();
+      drawListBar(); // its magnifier pressed
+    },
 
     run(fresh) {
       const { at } = find;
@@ -93,9 +96,10 @@ const LOOPS_FIND = narrowKind({
   id: 'loops',
   hint: 'Find a loop',
   host: '#lpfind',
-  list: '#lplist',
-  rows: '.lprow',
+  list: '#lppage',
+  rows: '.lps, .lprow',
   keyOf: el => el.dataset.id || `chat:${el.dataset.chat}:${el.querySelector('.lpn').textContent}`,
+  opened: () => lpSelect(null), // the sentences are what it searches
   draw: () => lpDraw(),
   open: el => el.click(),
 });

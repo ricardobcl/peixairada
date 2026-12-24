@@ -1,13 +1,14 @@
-// ---- Loops (2026-12-14): every loop on this Mac, in the list's place; a loop's page in the chat's ------------------
-// ⌥⌘Z, the rail's circling arrow, the launcher. The list column holds the board's own loops — each with its trigger in
-// words, when it runs next, its last fourteen runs and a switch —; the chat column the open loop's page (loop-page.js):
-// what it does, its runs, and what each found. The server keeps them (server/loops/), and says them on every change
-// (the stream's `loops`). Anything that goes to a chat or another place closes it, and the chat open before is where it
-// was, as Skills does.
+// ---- Loops (2026-12-14): what goes on without you, in the chat's column ----------------------------------------------
+// ⌥⌘Z, the rail's circling arrow, the launcher. One page (2026-12-24): a sentence for each thing that goes on without you
+// (sentences.js), and behind each its history — a loop's own page (goals.js, loop-page.js): what it does, its runs, and
+// what each found. The chats stay on the list beside it. The server keeps the loops (server/loops/), and says them on
+// every change (the stream's `loops`). Anything that goes to a chat or another place closes it, and the chat open before
+// is where it was.
 const lp = {
   on: false,
   data: null, // the server's loopsSummary: { loops, rules, usage, recipes, open, tries }
-  sel: null, // the open loop's id
+  sel: null, // whose page is open: a loop's id, one of the board's own (lsHabit), or null for every sentence
+  another: '', // what you are writing in the box at the foot
   run: null, // the run picked on its page
   runs: new Map(), // a run's detail, by id: { run, out }
   view: null, // what the picked run shows below it: 'transcript' | 'diff' | null
@@ -30,7 +31,9 @@ const lp = {
   page: null, // the one in front, or null: the loop's own page
 };
 
-/** Whether Loops has the columns: read off the page, as skillsOn is. */
+lpSelect.top = 0; // how far down the sentences were
+
+/** Whether Loops has the column: read off the page, as skillsOn is. */
 function loopsOn() {
   return document.getElementById('main').classList.contains('loops');
 }
@@ -127,21 +130,10 @@ async function lpLoad() {
     loopsNews(await api('GET', '/api/loops'));
   } catch (error) {
     if (lp.on && !lp.data) {
-      setHtml($('#lplist'), `<p class="lpempty">Could not read the loops: ${esc(error.message)}</p>`);
+      setHtml($('#lppage'), `<p class="lpnone">Could not read the loops: ${esc(error.message)}</p>`);
     }
   }
 }
-
-/** A row's strip: its last runs, oldest first — green found something, red failed, grey found nothing. */
-const lpStrip = loop =>
-  loop.strip.length
-    ? `<span class="lpstrip" aria-label="${esc(`its last ${loop.strip.length} runs: ${loop.strip.filter(run => run.found).length} found something, ${loop.strip.filter(run => run.ok === false).length} failed`)}">${loop.strip
-        .map(
-          run =>
-            `<i class="${run.ok === null ? 'run' : !run.ok ? 'fail' : run.found ? 'found' : ''}" title="${esc(`${dayOf(run.at)} ${new Date(run.at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })} — ${run.ok === null ? 'running' : !run.ok ? 'failed' : run.found ? 'found something' : 'found nothing'}${run.late ? ', late' : ''}`)}"></i>`,
-        )
-        .join('')}</span>`
-    : '';
 
 /** When a loop runs next: in minutes or hours within a day (a live count), else its weekday and time. */
 const lpNext = iso =>
@@ -150,32 +142,6 @@ const lpNext = iso =>
     : esc(
         `${WEEKDAYS[new Date(iso).getDay()]} ${new Date(iso).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })}`,
       );
-
-/** What a loop's row says under its name: its trigger, then what stands — running, held, holding, or its next run —,
- *  and where its last run landed. */
-function lpMeta(loop) {
-  const bits = [
-    `<span title="${esc(loop.when.cron ? `cron ${loop.when.cron}` : 'on its event')}">${esc(loop.words)}</span>`,
-  ];
-
-  if (!loop.on) bits.push('off');
-  else if (loop.running) bits.push('<b class="lprunning">running now</b>');
-  else if (loop.held) bits.push('<b class="warn">held after two failures</b>');
-  else if (loop.holding) bits.push(`<span class="warn">${esc(loop.holding.said)}</span>`);
-  else if (loop.next) bits.push(`next ${lpNext(loop.next)}`);
-
-  if (loop.last?.end && loop.last.landed) {
-    bits.push(`${esc(LP_LANDED[loop.last.landed] || loop.last.landed)} <time data-at="${esc(loop.last.end)}"></time>`);
-  }
-
-  return bits.join(' · ');
-}
-
-function lpRowHtml(loop) {
-  const waits = lpWaiting().some(run => run.loop === loop.id);
-
-  return `<div class="lprow${loop.id === lp.sel ? ' sel' : ''}${loop.on ? '' : ' off'}" role="option" aria-selected="${loop.id === lp.sel}" data-id="${esc(loop.id)}"><span class="lpg">${lpGlyph(loop)}</span><span class="lpn">${esc(loop.name)}${waits ? '<i class="lpdot" title="A run waits on you" aria-label="a run waits on you"></i>' : ''}</span><span class="lpr">${lpStrip(loop)}<input type="checkbox" class="sw" role="switch" data-switch="${esc(loop.id)}"${loop.on ? ' checked' : ''} aria-label="${esc(`${loop.name} on`)}" title="${loop.on ? 'On — click to turn it off' : 'Off — click to turn it on'}"></span><span class="lpm">${lpMeta(loop)}</span></div>`;
-}
 
 /** The chats' own loops: a wake-up or a cron of each chat running here — Keep it lifts it into the board's before
  *  the chat ends —, and its monitors, which only end with it. */
@@ -201,30 +167,6 @@ function lpChatRows() {
   }
 
   return rows;
-}
-
-function lpListHtml() {
-  if (!lp.data) return '<p class="lpempty">Reading the loops…</p>';
-  const finding = narrowing('loops'); // ⌘F's word (2026-12-21, find/narrow.js): the rows it is in, no empty group
-
-  const loops = lp.data.loops.filter(
-    loop => !isGoal(loop) && narrowed('loops', loop.name, loop.words, loop.prompt, loop.cwd),
-  );
-
-  const chats = lpChatRows().filter(row => narrowed('loops', bareText(row)));
-
-  if (finding && !loops.length) {
-    return (
-      lgListHtml() + (chats.length ? `<div class="lpg-h"><span>In chats</span></div>${chats.join('')}` : '') ||
-      '<p class="lpempty">No loop matches: by its name, what it does, its folder or its chat.</p>'
-    );
-  }
-
-  return `${lgListHtml()}<div class="lpg-h"><span>On a clock</span><span class="n">${loops.length}</span></div>${
-    loops.length
-      ? loops.map(lpRowHtml).join('')
-      : '<p class="lpnone">None. <button type="button" class="sklink" data-act="by-hand">Make one</button></p>'
-  }${chats.length ? `<div class="lpg-h"><span>In chats · they end with them</span><span class="n">${chats.length}</span></div>${chats.join('')}` : ''}`;
 }
 
 /** Keep it: a chat's own loop, in the composer, to finish and save as the board's. */
@@ -255,14 +197,13 @@ function lpHoldHtml() {
     : '';
 }
 
-/** The list, its head and the page: drawn as the data and the selection say, only what changed. */
+/** The head and the page: drawn as the data and what is open say, only what changed. */
 function lpDraw() {
   if (!lp.on) return;
-  setHtml($('#lphd .n'), lp.data ? String(lp.data.loops.length) : '');
+  $('#lpAll').hidden = !lp.sel && !lp.box && !lp.compose;
   $('#lpPause').textContent = lp.data?.rules?.paused ? 'Resume all' : 'Pause all';
   $('#lpPause').setAttribute('aria-pressed', String(!!lp.data?.rules?.paused));
   setHtml($('#lphold'), lpHoldHtml());
-  setHtml($('#lplist'), lpListHtml());
   lpPageDraw();
   lpTabsDraw();
   fillAges($('#loops'));
@@ -309,7 +250,7 @@ function lpTabsDraw() {
   if (!lp.pages.length) return setHtml(strip, '');
   const loop = lpLoop(lp.sel);
 
-  const own = `<button type="button" class="ptab${front ? '' : ' on'}" role="tab" aria-selected="${!front}" data-lptab="" title="${front ? 'Back to the loop’s page · esc' : 'The loop’s page'}">${LP_GLYPH.loop}${esc(loop?.name || 'Everything under way')}</button>`;
+  const own = `<button type="button" class="ptab${front ? '' : ' on'}" role="tab" aria-selected="${!front}" data-lptab="" title="${front ? 'Back to the loop’s page · esc' : 'The loop’s page'}">${LP_GLYPH.loop}${esc(loop?.name || 'Loops')}</button>`;
 
   const tabs = lp.pages.map(({ key, label }) => {
     const icon = GH_PR.test(pageUrl(key)) ? ICON.pr : ICON.globe;
@@ -360,22 +301,22 @@ if (inApp) new ResizeObserver(() => loopsOn() && lp.page && repostPane()).observ
 function lpOpen(sel = null) {
   placeShut('loops'); // one place at a time
   lp.on = true;
-  lp.sel = sel || LG_ALL; // what is under way, over every loop (goals.js)
+  lp.sel = sel;
   lp.page = null; // the loop's own page first; its pages are on their tabs
   $('#main').classList.add('loops');
-  $('#loops').hidden = $('#lpcol').hidden = false;
+  $('#loops').hidden = false;
   emit('place:changed');
   lpDraw();
   lpLoad();
   repostPane(); // the chat's pages go: its column is the loop's now
-  $('#lplist').focus({ preventScroll: true }); // ↑↓ walk the rows, esc leaves
+  $('#lppage').focus({ preventScroll: true }); // esc leaves
 }
 
 function lpClose() {
   if (!lp.on) return;
   lp.on = false;
   $('#main').classList.remove('loops');
-  $('#loops').hidden = $('#lpcol').hidden = true;
+  $('#loops').hidden = true;
   emit('place:changed');
   const session = state.sessions.get(state.current);
 
@@ -403,29 +344,25 @@ function loopsAt(loopId, runId = null) {
   lp.page = null;
   if (!lp.on) lpOpen(loopId);
   else lpDraw();
-  $(`#lplist .lprow[data-id="${CSS.escape(loopId)}"]`)?.scrollIntoView({ block: 'nearest' });
 }
 
+/** A page of Loops: a loop's, one of the board's own, or every sentence (null) — where it was scrolled to. */
 function lpSelect(id) {
+  const page = $('#lppage');
+
   if (id !== lp.sel) {
     lp.run = null;
     lp.view = null;
+    if (!lp.sel) lpSelect.top = page.scrollTop;
   }
 
+  if (id && find.on && find.kind === LOOPS_FIND) findShut(); // its box narrows the sentences alone
   lp.sel = id;
   lp.page = null; // a loop picked is its page, in front
+  lp.compose = null;
   lgBoxAside();
   lpDraw();
-}
-
-/** A loop's own change: on or off, by its switch. */
-async function lpSwitch(id, on, el) {
-  try {
-    await api('PUT', `/api/loops/${encodeURIComponent(id)}`, { on });
-  } catch (error) {
-    note(el, `Not changed: ${error.message}`, true);
-    lpLoad();
-  }
+  page.scrollTop = id ? 0 : lpSelect.top;
 }
 
 async function lpPauseAll(el) {
@@ -440,13 +377,13 @@ async function lpPauseAll(el) {
 hear('chat:opened', () => lp.on && lpClose());
 
 hear('board:drawn', () => {
-  if (!lp.on) return;
-  setHtml($('#lplist'), lpListHtml());
-  fillAges($('#lplist'));
+  if (!lp.on || lp.sel || lp.box || lp.compose) return;
+  lpPageDraw();
   findDrawn('loops');
 });
 
-/** Esc in Loops: a page in front goes first, then the composer, then a goal's box; nothing left, Loops goes. */
+/** Esc in Loops: a page in front goes first, then the composer, then a goal's box, then a loop's page; nothing left,
+ *  Loops goes. */
 function lpBack() {
   if (lp.page) lpShowPage(null);
   else if (lp.compose) {
@@ -454,6 +391,7 @@ function lpBack() {
     $('#lppage')._drawn = null;
     lpPageDraw();
   } else if (lp.box) lgBoxClose();
+  else if (lp.sel) lpSelect(null);
   else return false;
   return true;
 }
@@ -476,7 +414,7 @@ place({
   mark: lpMark,
   find: LOOPS_FIND,
   rail: {
-    tip: 'Loops — every loop on this Mac, the board’s and the chats’ own · ⌥⌘Z',
+    tip: 'Loops — what goes on without you, a sentence each · ⌥⌘Z',
     icon: '<path d="M13 8a5 5 0 1 1-1.500-3.600"/><path d="M13 2.500v2.800h-2.800"/>',
     code: 'KeyZ',
     mods: 'altcmd',
@@ -486,42 +424,24 @@ place({
 $('#loops').addEventListener('click', event => {
   const toggle = event.target.closest('[data-switch]');
 
-  if (toggle) return lpSwitch(toggle.dataset.switch, toggle.checked, toggle);
+  if (toggle) return void lsSave(toggle.dataset.switch, { on: toggle.checked }, toggle);
   const keep = event.target.closest('[data-keep]');
 
   if (keep) return lpKeep(keep.dataset.keep, keep);
-  const row = event.target.closest('.lprow[data-id]');
-
-  if (row) return lpSelect(row.dataset.id);
   const chat = event.target.closest('.lprow[data-chat]');
 
   if (chat) return openSession(chat.dataset.chat, { locate: true });
   const act = event.target.closest('[data-act]')?.dataset.act;
 
   if (act === 'unpause' || event.target.closest('#lpPause')) return lpPauseAll(event.target);
-  if (act === 'by-hand') return lpCompose(null);
 
   if (event.target.closest('#lpFind')) {
     if (find.on && find.kind === LOOPS_FIND) return findShut();
     return findOpen(LOOPS_FIND);
   }
 
-  if (act === 'new' || event.target.closest('#lpNew')) return lgBox();
-});
-
-// ↑↓ walk the rows and open each; esc leaves
-$('#loops').addEventListener('keydown', event => {
-  const rows = [...document.querySelectorAll('#lplist .lprow[data-id]')];
-  const step = { ArrowDown: 1, ArrowUp: -1 }[event.key];
-
-  if (step && rows.length) {
-    event.preventDefault();
-    const at = rows.findIndex(row => row.dataset.id === lp.sel);
-    const next = rows[at < 0 ? (step > 0 ? 0 : rows.length - 1) : Math.max(0, Math.min(rows.length - 1, at + step))];
-
-    lpSelect(next.dataset.id);
-    $(`#lplist .lprow[data-id="${CSS.escape(next.dataset.id)}"]`)?.scrollIntoView({ block: 'nearest' });
-  }
+  if (event.target.closest('#lpAll')) return lpSelect(null);
+  if (event.target.closest('#lpNew')) return lgBox();
 });
 
 // ---- on Home (2026-12-14): a run that found something lands there, or waits on you there -----------------------------

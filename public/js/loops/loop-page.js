@@ -1,17 +1,17 @@
-// ---- a loop's page (2026-12-14): in the chat's column while Loops has the list's ------------------------------------
+// ---- a clock loop's page (2026-12-14) ---------------------------------------------------------------------------------
 // Its sentence and its buttons (Run now, on or off, Edit, Delete), what holds it, its runs newest first, and the run
 // picked: what it found — a brief, a sweep's items with a button each, a command's output, a claude's report —, and,
 // for a claude's run, its transcript read-only, its diff, and Continue in a drawer.
 
-/** The loop as one sentence: when, where, who does the work, where it lands. */
-function lpSentence(loop) {
-  return `When <b title="${esc(loop.when.cron ? `cron ${loop.when.cron}` : '')}">${esc(loop.words)}</b>${loop.cwd ? `, in <b class="k" title="${esc(homePath(loop.cwd))}">${esc(folderName(loop.cwd))}</b>` : ''}, <b class="k">${esc(LP_DO[loop.do] || loop.do)}</b>${loop.do === 'edit' ? ' in <b class="k">a fresh worktree</b>' : ''}, and <b>${esc(lpLandWords(loop))}</b>.`;
-}
-
-/** What it is told, or runs, or what the recipe it is does. */
+/** What it is told, or runs, where its sentence has only the start of it; or what the recipe it is does. */
 function lpToldHtml(loop) {
-  if (loop.prompt) return `<div class="lptold"><span>It is told</span><div>${esc(loop.prompt)}</div></div>`;
-  if (loop.cmd) return `<div class="lptold"><span>It runs</span><code>${esc(loop.cmd)}</code></div>`;
+  if ((loop.prompt || loop.cmd || '').length > LS_TOLD || /\n/.test(loop.prompt || loop.cmd || '')) {
+    return loop.prompt
+      ? `<div class="lptold"><span>It is told</span><div>${esc(loop.prompt)}</div></div>`
+      : `<div class="lptold"><span>It runs</span><code>${esc(loop.cmd)}</code></div>`;
+  }
+
+  if (loop.prompt || loop.cmd) return '';
   const recipe = lp.data?.recipes.find(one => one.id === loop.recipe || one.do === loop.do);
 
   return recipe ? `<p class="lpsays">${esc(recipe.says)}</p>` : '';
@@ -134,13 +134,28 @@ function lpRunHtml(loop, run) {
   return `<div class="lprd" data-run="${esc(run.id)}"><h3>${esc(lpAt(full.at))} <small>${esc(LP_WHY[full.why] || full.why)}${full.end ? ` · ${esc(lpTookWords(lpTook(full)))}` : ''}</small></h3><p class="lpsaid${full.ok === false ? ' err' : ''}">${esc(full.said || (full.end ? '' : 'Running…'))}</p>${full.diff?.files ? `<p class="lpdiffstat">${full.diff.files} file${full.diff.files === 1 ? '' : 's'} changed <span class="plus">+${full.diff.plus}</span> <span class="minus">−${full.diff.minus}</span> in <code title="${esc(full.tree || '')}">${esc(full.branch || '')}</code></p>` : ''}${full.brief ? lpBriefHtml(full.brief) : ''}${full.items?.length ? lpItemsHtml(full) : ''}${full.report ? `<div class="lpreport text">${md(full.report, full.cwd || loop.cwd).html}</div>` : ''}${out ? `<pre class="lpout">${esc(out)}</pre>` : ''}${acts.length ? `<div class="lpacts">${acts.join('')}</div>` : ''}${lp.view ? `<div class="lpview">${view || '<p class="lpnone">Reading…</p>'}</div>` : ''}</div>`;
 }
 
+/** A page's runs, read again when what stands behind them (`mark`) moved. */
+function lpRunsFresh(id, mark) {
+  const had = lp.runsOf.get(id) || [];
+
+  if (lp.runsOf.has(id) && had.stale === mark) return;
+  had.stale = mark;
+  lp.runsOf.set(id, had);
+  void lpRunsLoad(id);
+}
+
 async function lpRunsLoad(loopId) {
   try {
     const { runs } = await api('GET', `/api/loops/${encodeURIComponent(loopId)}/runs`);
 
+    const { stale } = lp.runsOf.get(loopId) || {};
+
     lp.runsOf.set(
       loopId,
-      runs.map(run => ({ ...run, took: lpTook(run) })),
+      Object.assign(
+        runs.map(run => ({ ...run, took: lpTook(run) })),
+        { stale },
+      ),
     );
   } catch {
     // the page says what it last had
@@ -171,26 +186,11 @@ function lpPageDraw() {
   } // the composer has the page
 
   if (lp.box) return lgBoxDraw(); // …or the box a loop is said in
-  if (lp.data && lgDraw()) return; // everything under way, or a loop with a goal (goals.js)
+  if (lsDraw()) return; // every sentence, or one of the board's own (sentences.js)
+  if (lgDraw()) return; // a loop with a goal (goals.js)
   const loop = lpLoop(lp.sel);
 
-  if (!loop) {
-    setHtml(
-      page,
-      `<div class="lpph"><p class="lpnone">${lp.data ? 'Pick a loop on the left, or make one.' : 'Reading the loops…'}</p></div>`,
-    );
-
-    return;
-  }
-
-  if (!lp.runsOf.has(loop.id) || lp.runsOf.get(loop.id).stale !== loop.count + (loop.running || '')) {
-    const had = lp.runsOf.get(loop.id) || [];
-
-    had.stale = loop.count + (loop.running || '');
-    lp.runsOf.set(loop.id, had);
-    lpRunsLoad(loop.id);
-  }
-
+  lpRunsFresh(loop.id, loop.count + (loop.running || ''));
   const runs = lp.runsOf.get(loop.id) || [];
   const run = runs.find(one => one.id === lp.run) || null;
 
@@ -208,7 +208,7 @@ function lpPageDraw() {
 
   setHtml(
     page,
-    `<div class="lpph"><div class="lpph-top"><h2>${lpGlyph(loop)}${esc(loop.name)}</h2><span class="lpkind">${esc(LP_KIND[loop.do] || loop.do)}</span><span class="grow"></span>${loop.do === 'asker' ? '' : `<button type="button" class="btn pri" data-page-act="run"${loop.running ? ' disabled' : ''}>${loop.running ? 'Running…' : 'Run now'}</button>`}<button type="button" class="btn" data-page-act="onoff">${loop.on ? 'Pause' : 'Turn on'}</button>${loop.on ? '' : wkBtn(`loop:${loop.id}`)}<button type="button" class="btn" data-page-act="edit">Edit</button><button type="button" class="btn quiet" data-page-act="delete">${lp.delArmed === loop.id ? 'Delete it?' : 'Delete'}</button></div><p class="lpsent">${lpSentence(loop)}</p>${lpToldHtml(loop)}${loop.on ? '' : wkHtml(`loop:${loop.id}`)}${hold}</div><div class="lpruns"><h3 class="lph3">Runs <span class="n">${loop.count || ''}</span></h3>${lpRunsHtml(loop)}</div>${run ? lpRunHtml(loop, run) : ''}`,
+    `<div class="lpph" data-id="${esc(loop.id)}"><div class="lpph-top"><h2>${lpGlyph(loop)}${esc(loop.name)}</h2><span class="lpkind">${esc(LP_KIND[loop.do] || loop.do)}</span><span class="grow"></span>${loop.do === 'asker' ? '' : `<button type="button" class="btn pri" data-page-act="run"${loop.running ? ' disabled' : ''}>${loop.running ? 'Running…' : 'Run now'}</button>`}<button type="button" class="btn" data-page-act="onoff">${loop.on ? 'Pause' : 'Turn on'}</button>${loop.on ? '' : wkBtn(`loop:${loop.id}`)}<button type="button" class="btn" data-page-act="edit">Edit</button><button type="button" class="btn quiet" data-page-act="delete">${lp.delArmed === loop.id ? 'Delete it?' : 'Delete'}</button></div><p class="alsent">${lsSentence(loop.id, loop)}</p>${lpToldHtml(loop)}${loop.on ? '' : wkHtml(`loop:${loop.id}`)}${hold}</div><div class="lpruns"><h3 class="lph3">Runs <span class="n">${loop.count || ''}</span></h3>${lpRunsHtml(loop)}</div>${run ? lpRunHtml(loop, run) : ''}`,
   );
 
   fillAges(page);
@@ -219,7 +219,11 @@ function lpPageDraw() {
 function lpCapWords(loop) {
   const every = lp.data?.rules?.perDay;
 
-  return loop.perDay ? `At most ${loop.perDay}, its own` : every ? `At most ${every}, as every loop` : 'No cap';
+  return loop.perDay
+    ? `At most ${loop.perDay} a day, its own`
+    : every
+      ? `At most ${every} a day, as every loop`
+      : 'No cap';
 }
 
 /** A loop held by its cap: the way to its own, where its edit has one (a goal loop's, a clock due more than daily). */
@@ -268,7 +272,7 @@ async function lpPageAct(act, el) {
 
       lp.delArmed = null;
       await api('DELETE', `/api/loops/${id}`);
-      lp.sel = LG_ALL;
+      lp.sel = null;
     }
   } catch (error) {
     note(el, error.message, true);
@@ -321,6 +325,7 @@ function waitForChat(id, ms = 5000) {
 $('#lppage').addEventListener('click', async event => {
   const week = event.target.closest('[data-wk]')?.dataset.wk;
 
+  if (week?.startsWith('auto:')) return wkToggle(week, { auto: week.slice('auto:'.length) }, lpPageDraw);
   if (week === 'box') return wkToggle(week, { loop: lp.box.read.draft }, lpPageDraw);
   if (week) return wkToggle(week, { id: week.slice('loop:'.length) }, lpPageDraw);
   const pageAct = event.target.closest('[data-page-act]');

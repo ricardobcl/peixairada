@@ -92,6 +92,7 @@
 <!--#include file="css/outbox.css" -->
 <!--#include file="css/sitting.css" -->
 <!--#include file="css/habits.css" -->
+<!--#include file="css/sentences.css" -->
 <!--#include file="css/dialogs.css" -->
 <!--#include file="css/about.css" -->
 <!--#include file="css/tour.css" -->
@@ -147,13 +148,14 @@
       <div class="ppdcol"><div id="ppempty"></div><article id="pppr" class="none"><header id="pphead"></header><div id="ppbody"></div><footer id="ppfoot" hidden></footer></article></div>
     </div>
   </section>
-  <section id="loops" hidden aria-label="Loops — every loop on this Mac">
-    <div class="skhd lphd" id="lphd"><h1>Loops</h1><span class="n"></span><span class="grow"></span><button type="button" class="skbtn" id="lpPause" aria-pressed="false" title="Every loop at once: nothing starts while they are paused">Pause all</button><button type="button" class="skbtn icon" id="lpFind" title="Find a loop · ⌘F" aria-label="Find a loop"><svg class="ic st" viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="4.3"/><path d="m10.3 10.3 3.2 3.2"/></svg></button><button type="button" class="skbtn icon" id="lpNew" title="New loop — say what it should keep doing" aria-label="New loop"><svg class="ic st" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3.5v9M3.5 8h9"/></svg></button></div>
-    <div id="lphold"></div>
+  <section id="loops" hidden aria-label="Loops — what goes on without you">
+    <div class="skhd lphd" id="lphd"><button type="button" class="skbtn icon" id="lpAll" hidden title="Back to every loop · esc" aria-label="Back to every loop"><svg class="ic st" viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3.5 5.5 8 10 12.5"/></svg></button><h1>Loops</h1><span class="grow"></span><button type="button" class="skbtn" id="lpPause" aria-pressed="false" title="Every loop at once: nothing starts while they are paused">Pause all</button><button type="button" class="skbtn icon" id="lpFind" title="Find a loop · ⌘F" aria-label="Find a loop"><svg class="ic st" viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="4.3"/><path d="m10.3 10.3 3.2 3.2"/></svg></button><button type="button" class="skbtn icon" id="lpNew" title="New loop — say what it should keep doing" aria-label="New loop"><svg class="ic st" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3.5v9M3.5 8h9"/></svg></button></div>
     <div id="lpfind"></div>
-    <div class="lplist" id="lplist" role="listbox" tabindex="-1" aria-label="Loops: the board’s, then the chats’ own"></div>
+    <div id="lphold"></div>
+    <div class="ptabs" id="lptabs" role="tablist" aria-label="The loop’s pages" hidden></div>
+    <section id="lppage" aria-label="What goes on without you"></section>
+    <div id="lpweb" hidden></div>
   </section>
-  <div id="lpcol" hidden><div class="ptabs" id="lptabs" role="tablist" aria-label="The loop’s pages" hidden></div><section id="lppage" aria-label="The loop"></section><div id="lpweb" hidden></div></div>
   <section id="xmain" hidden aria-label="A plugin’s place"></section>
   <section id="chat">
     <div class="shead" id="shead"><h2>Home</h2><button class="hmore" id="noChatMore" title="Settings · ⌘," aria-label="Settings"></button></div>
@@ -622,6 +624,7 @@
 <!--#include file="js/home/sea-hours.js" -->
 <!--#include file="js/home/sea.js" -->
 <!--#include file="js/loops/habits.js" -->
+<!--#include file="js/loops/sentences.js" -->
 <!--#include file="js/home/home.js" -->
 <!--#include file="js/home/sitting.js" -->
 <!--#include file="js/chat/clone.js" -->

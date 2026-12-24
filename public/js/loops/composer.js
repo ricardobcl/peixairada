@@ -76,6 +76,7 @@ function lpCompose(loop, draft = null) {
   };
 
   if (!lp.on) lpOpen(loop?.id || lp.sel);
+  $('#lpAll').hidden = false;
   lcDraw();
   $('#lcName')?.focus();
 }
@@ -311,7 +312,7 @@ async function lcAct(act, el) {
     lp.compose = null;
     $('#lppage').innerHTML = '';
     $('#lppage')._drawn = null;
-    return lpPageDraw();
+    return lpDraw();
   }
 
   if (act === 'week') {

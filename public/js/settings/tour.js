@@ -208,7 +208,7 @@ const TOUR = [
     at: () => onScreen($('#rail [data-place="loops"]')) || null,
     title: 'Loops, which keep at it for you',
     text: () =>
-      '<kbd>⌥⌘Z</kbd> is where Claude keeps at something till it is done: a PR until it is ready to approve, every PR of a repo, what people send you on Slack, the environment branches each morning. <b>＋</b>, and say it in your words. Each works in rounds, its chats off your list, and asks before it posts, sends or pushes (a clean rebase aside): a row over the list while it does, and the answer on its page. Those on a clock are there too — a brief before you sit down, a sweep on Fridays, a command on a cron of yours.',
+      '<kbd>⌥⌘Z</kbd> says what goes on without you, a sentence each: chats that look again when their PR moves, a PR reviewed until it is ready to approve, the environment branches rebased each morning, a brief before you sit down. A sentence’s coloured words are yours to change, its switch is at the right, and the line under it opens what it did. Say another in your own words in the box at the foot. A loop asks before it posts, sends or pushes, but where you said it need not: a row over the list while it does.',
   },
   {
     id: 'bar',

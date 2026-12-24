@@ -13,7 +13,7 @@ import { mkdirSync } from 'node:fs';
 import { saveState, sessions, titles } from '../../state.mjs';
 import { alertLoop, everyLoop, holdOf, newRunId, sayLoops } from '../engine.mjs';
 import { nextDue, whenWords } from '../model.mjs';
-import { alwaysFor, intoOutbox, noteYes } from '../outbox.mjs';
+import { alwaysFor, intoOutbox, noteYes, sendsOf } from '../outbox.mjs';
 import { addRun, allRuns, forgetLoop, markOf, patchRun, runsOf, saveStore, store } from '../store.mjs';
 import { chase } from './chase.mjs';
 import { deskAlert, deskFix, deskReview } from './desk.mjs';
@@ -296,7 +296,7 @@ async function landRound(loopId, itemId, run, ended) {
   } else failed(loop, item, ended.error);
 
   working.delete(itemId); // only now: while its answer is taken, the clock would find it next in line and begin it again
-  patchRun(run, { landed: item.state });
+  patchRun(run, { landed: item.state, ...(item.state === 'ask' && sendsOf(item) && { sends: sendsOf(item) }) });
   if (item.state === 'ask' && !intoOutbox(loop, item)) alertAsk(loop, goal, item, run);
   saveStore();
   sayLoops();

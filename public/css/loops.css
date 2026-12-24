@@ -1,36 +1,22 @@
-/* ---- ⌥⌘Z: Loops (2026-12-14) — every loop in the list's place, a loop's page in the chat's -------------------------
-     As Skills lays out (skills.css): the list flat on the sidebar's ground, the page a sheet. Its head is Skills' own
-     (.skhd); the rest is its own, in the board's tokens. */
-#loops,
-#lpcol {
+/* ---- ⌥⌘Z: Loops (2026-12-14) — what goes on without you, in the chat's column (2026-12-24), the list beside it -------
+     Its head is Skills' own (.skhd), as high as the chat's; the rest is its own, in the board's tokens. */
+#loops {
   display: none;
 }
-main.loops {
-  display: flex;
-}
-main.loops > :is(#sessions, #splitter, #space, #spdiv, #chat, #skills, #skpage) {
+main.loops > :is(#space, #spdiv, #chat, #skills, #skpage) {
   display: none;
 }
+/* The column: the chat's sheet, holding the sentences or one loop's page, and over them the pages opened from it
+     (2026-12-16) — their strip while there is one, a page in front the pane's web view laid over #lpweb (lpPanes). Each
+     row placed by hand. */
 main.loops > #loops {
   display: grid;
-  grid-template-rows: auto auto auto minmax(0, 1fr);
-  grid-template-columns: minmax(0, 1fr);
-  width: 360px;
-  min-width: 300px;
-  flex: none;
-  min-height: 0;
-  background: var(--side, var(--bg));
-}
-/* The column: a sheet holding the loop's page, and over it the pages opened from it (2026-12-16) — their strip on top
-     while there is one, a page in front the pane's web view laid over #lpweb (lpPanes). Each row placed by hand. */
-main.loops > #lpcol {
-  display: grid;
-  grid-template-rows: auto minmax(0, 1fr);
+  grid-template-rows: auto auto auto auto minmax(0, 1fr);
   grid-template-columns: minmax(0, 1fr);
   flex: 1;
-  min-width: 0;
+  min-width: 320px;
   min-height: 0;
-  overflow: hidden;
+  overflow: clip;
   margin: 8px 8px 8px 0;
   border-radius: 12px;
   background: var(--bg);
@@ -38,20 +24,37 @@ main.loops > #lpcol {
     0 0 0 1px var(--sheet-edge, var(--line)),
     var(--sheet-shade, none);
 }
-#lpcol > #lptabs {
-  grid-row: 1;
+main.loops.lhide > #loops {
+  margin-left: 8px;
 }
-#lpcol > :is(#lppage, #lpweb) {
+#loops > #lphd {
+  grid-row: 1;
+  box-sizing: border-box;
+  min-height: 43px;
+  padding: 7px 12px;
+  border-bottom: 1px solid var(--line);
+}
+#loops > #lpfind {
   grid-row: 2;
+}
+#loops > #lphold {
+  grid-row: 3;
+}
+#loops > #lptabs {
+  grid-row: 4;
+}
+#loops > :is(#lppage, #lpweb) {
+  grid-row: 5;
   min-height: 0;
 }
-#lpcol > #lppage {
+#loops > #lppage {
   overflow: auto;
+  outline: none;
 }
-#lpcol > :is(#lppage, #lpweb)[hidden] {
+#loops > :is(#lppage, #lpweb)[hidden] {
   display: none;
 }
-:is(#loops, #lppage, #keepline) .ic.st {
+:is(#loops, #keepline) .ic.st {
   fill: none;
   stroke: currentColor;
   stroke-width: 1.5;
@@ -69,25 +72,7 @@ main.loops > #lpcol {
   font-size: var(--fs-xs);
 }
 
-/* the list: the board's loops, then the chats' own */
-.lplist {
-  overflow: auto;
-  min-height: 0;
-  padding: 2px 0 12px;
-  outline: none;
-}
-.lpg-h {
-  display: flex;
-  align-items: baseline;
-  gap: 6px;
-  margin: 10px 14px 4px;
-  color: var(--muted);
-  font-size: var(--fs-xs);
-  font-weight: 600;
-}
-.lpg-h .n {
-  font-weight: 450;
-}
+/* the chats' own loops, a row each */
 .lprow {
   display: grid;
   grid-template-columns: 16px minmax(0, 1fr) auto;
@@ -100,12 +85,6 @@ main.loops > #lpcol {
 }
 .lprow:hover {
   background: var(--ctl);
-}
-.lprow.sel {
-  background: var(--bg);
-  box-shadow:
-    0 0 0 1px var(--line),
-    0 1px 2px rgb(0 0 0 / 0.05);
 }
 .lprow .lpg {
   grid-row: span 2;
@@ -128,9 +107,6 @@ main.loops > #lpcol {
   font-weight: 600;
   font-size: var(--fs-sm);
 }
-.lprow.off .lpn {
-  color: var(--muted);
-}
 .lprow .lpr {
   grid-row: span 2;
   display: flex;
@@ -146,45 +122,23 @@ main.loops > #lpcol {
   color: var(--muted);
   font-size: var(--fs-xs);
 }
-.lpm .warn,
 .lphold .warn {
   color: var(--needs);
 }
-.lpm .lprunning {
-  color: var(--ink);
-  font-weight: 600;
-}
-.lpdot {
-  display: inline-block;
-  width: 7px;
-  height: 7px;
-  margin-left: 6px;
-  border-radius: 50%;
-  background: var(--needs);
-  vertical-align: 1px;
-}
 
-/* a loop's last runs, oldest first: green found something, red failed, grey found nothing */
-.lpstrip {
-  display: flex;
-  gap: 2px;
-}
-.lpstrip i,
+/* a run's mark: green found something, red failed, grey found nothing */
 .lpst {
   width: 4px;
   height: 12px;
   border-radius: 1.5px;
   background: var(--line);
 }
-.lpstrip i.found,
 .lpst.found {
   background: var(--idle);
 }
-.lpstrip i.fail,
 .lpst.fail {
   background: var(--needs);
 }
-.lpstrip i.run,
 .lpst.run {
   background: var(--working);
 }
@@ -236,7 +190,6 @@ main.loops > #lpcol {
   font-weight: 600;
   cursor: pointer;
 }
-.lpempty,
 .lpnone {
   margin: 10px 16px;
   color: var(--muted);
@@ -289,18 +242,15 @@ main.loops > #lpcol {
   opacity: 0.55;
   cursor: default;
 }
-.lpsent,
 .lcsent {
   margin: 0;
   font-size: var(--fs-md);
   line-height: 1.9;
 }
-.lpsent b,
 .lcsent b {
   font-weight: 600;
   color: var(--accent);
 }
-.lpsent b.k,
 .lcsent b.k {
   color: var(--watch);
 }

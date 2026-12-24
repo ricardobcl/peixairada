@@ -858,6 +858,7 @@ async function openSession(id, { locate = false } = {}) {
   if (id !== was) drawer.err = null; // a failure to start a drawer is the chat's it happened on (2026-10-07)
   state.current = id;
   if (id !== was) emit('chat:current', id);
+  else placeShut(null, 'main'); // the open chat's card, pressed beside a place that has its column: the chat's again
   state.unread.delete(id);
   hidePr();
   markSeen(id);

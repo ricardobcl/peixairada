@@ -8,7 +8,7 @@ import { EFFORTS } from './loops/goals/kinds.mjs';
 const WORDS_MAX = 400;
 
 export const LOOKS_ID = 'looks'; // its runs' loop id (loops/store.mjs), so the limits every loop obeys hold it too
-export const DEFAULT_LOOKS = { on: true, words: 'check again', perDay: 40 };
+export const DEFAULT_LOOKS = { on: true, only: '', words: 'check again', perDay: 40 };
 
 export const DEFAULT_PASTE = { pr: 'review', slack: 'check, and draft a reply' };
 export const DEFAULT_EARLY = { on: false, since: '', effort: 'xhigh', perDay: 10 };
@@ -17,7 +17,11 @@ const WHAT = ['changes', 'comment', 'approve', 'push']; // what a standing yes l
 const WHERE = /^[\w.-]{1,100}(?:\/[\w.-]{1,100}(?:#[1-9]\d{0,9})?)?$/; // an org, a repo of it, a PR of that
 const HOLD_MAX = 24 * 60;
 
+const ISO_MAX = 40;
 const plain = value => value && typeof value === 'object' && !Array.isArray(value);
+
+/** Since when a habit is off, for its sentence in Loops; nothing for one that is on. */
+const offOf = value => (typeof value.offAt === 'string' && value.offAt ? { offAt: value.offAt.slice(0, ISO_MAX) } : {});
 
 /** Words the board types for you: one line of them, or '' for none. */
 export const wordsOf = text =>
@@ -41,6 +45,7 @@ const CLEAN = {
     const out = {};
 
     if ('on' in value) out.on = value.on === true;
+    if (out.on === false) Object.assign(out, offOf(value));
     if ('since' in value) out.since = typeof value.since === 'string' ? value.since.slice(0, 40) : '';
 
     if ('effort' in value) {
@@ -60,6 +65,8 @@ const CLEAN = {
     const out = {};
 
     if ('on' in value) out.on = value.on === true;
+    if (out.on === false) Object.assign(out, offOf(value));
+    if ('only' in value) out.only = value.only === 'pinned' ? 'pinned' : ''; // the chats it is for: every one, or yours pinned
     if ('words' in value) out.words = wordsOf(value.words) || DEFAULT_LOOKS.words;
 
     if ('perDay' in value) {
@@ -73,7 +80,7 @@ const CLEAN = {
 
 /** A standing yes: `{ rule }`, or `{ error }` for what is none. */
 export function cleanRule(value) {
-  const { what, where, hold = 5, id, since } = plain(value) ? value : {};
+  const { what, where, hold = 5, id, since, on } = plain(value) ? value : {};
 
   if (!WHAT.includes(what)) return { error: `what: ${WHAT.join(', ')}` };
   if (typeof where !== 'string' || !WHERE.test(where)) return { error: 'where: an org, a repo or a PR' };
@@ -85,7 +92,8 @@ export function cleanRule(value) {
       what,
       where,
       hold,
-      ...(typeof since === 'string' && { since: since.slice(0, 40) }),
+      ...(typeof since === 'string' && { since: since.slice(0, ISO_MAX) }),
+      ...(on === false && { on: false, ...offOf(value) }),
     },
   };
 }
@@ -114,7 +122,7 @@ export function cleanAuto(value, strict = false) {
   return { auto };
 }
 
-/** Your standing yeses. */
+/** Your standing yeses, those switched off too (`on: false`: such a thing asks). */
 export const alwaysOf = setup => setup.auto?.always || [];
 
 /** Every habit as it stands, the setup's over the defaults. */

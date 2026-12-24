@@ -53,7 +53,7 @@ dialog p.help,
 .fnum,
 .lgn,
 #lppage :is(.lgsh span, .lgrs, time),
-.lpg-h .n {
+.lpwk {
   font-variant-numeric: tabular-nums;
 }
 ::selection {
@@ -79,7 +79,6 @@ dialog p.help,
 #room :is(.rmlog, .rmpeople, .rmemog),
 #sklist,
 #skpage,
-#lplist,
 #lppage,
 #pplist,
 #ppbody,
