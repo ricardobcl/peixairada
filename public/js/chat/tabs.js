@@ -1189,7 +1189,7 @@ const groupRect = half => {
 function postPane(session, place = placeOf(session)) {
   if (!inApp) return;
   if (sharing.size) shareSweep();
-  const lowered = !!document.querySelector('dialog[open], #sbPanel > *, #props.over');
+  const lowered = !!document.querySelector('dialog[open], #sbPanel > *, #props.over, #fishBox.over:not([hidden])');
   const loops = loopsOn();
   const shut = lowered || !!placeOpen('main');
 

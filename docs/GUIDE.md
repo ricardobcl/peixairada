@@ -502,6 +502,28 @@ says how many it holds and offers three ways on, each typed into the chat as you
 - **Both** compacts, then asks for the review.
 - *Not now* puts it aside till the chat holds 100k more.
 
+### Ask the fish
+
+Off until you turn it on, in **Settings › General › The fish**. A press on the status bar's fish then opens a small box
+over the list's foot, never over a chat, with the keys in it. Esc, its × or a press anywhere else puts it away, and what
+you were writing stays.
+
+- **Ask it about the board**: who waits on you, what a chat is at, where a setting is, which key does something, how much
+  of the plan is gone. When its answer is about one thing, a button opens that; if it is a chat whose card is in sight,
+  the card lights up.
+- **It can write a message for you**, to a chat or to start a new one. You see the words and where they go, and nothing
+  goes until you press **Send it** or **Start it**.
+- **One talk, which stays**, over days and restarts. *Start over* empties it, with ten seconds to undo. When an answer
+  comes with the box away, the bar says so.
+- **It says who waits for your review**, once each, after two working hours (Monday to Friday, 09:30 to 18:30): one line
+  in the bar, never while you type. The bar keeps the count until your review is posted. *Never for PRs* in the box, or
+  its switch in Settings, ends it.
+- **Back after ten minutes away**, its line says what landed, what asks you and who waits, and the box has each a press
+  away. This has a switch of its own.
+
+It knows the board, not what was said in your chats: for that it points you to the chat. Each question is one short
+`claude -p`, some 4,000 tokens of your plan, with no tools; the lines and the count cost none.
+
 ### The board notices what you repeat
 
 At most once a day, Home has a line under what wants you: something you typed by hand again and again this last week,
@@ -870,7 +892,7 @@ No chat, path or address goes with it.
 **Settings** — ⌘, or the cog at the rail's foot — is a sidebar of sections with a search box on top (type *dark*, *zoom*
 or *key* to find a setting wherever it is):
 
-- **General** — notifications and sounds, whether every chat is indexed for ⇧⌘F, which editor a file path opens in, and (in the app) which full screen ⌃⌘F is.
+- **General** — notifications and sounds, whether every chat is indexed for ⇧⌘F, the fish, which editor a file path opens in, and (in the app) which full screen ⌃⌘F is.
 - **Appearance** — Auto, Dark or Light (Auto follows macOS), your accent and ground, a dark frame round the light chat, the app's icon (Thinking, Breath, Surface or Spinnaker: picking one closes the app and opens it again in it, your chats untouched), the text size, and what else the status
   bar shows (a right-click on the bar picks that too).
 - **Chat list** — a card you click to choose its parts, down to the square of the project's colour (the list bar's Display has them too); the card size (*One line* keeps every card one height, with a line for the question, a PR that needs you, what it is doing or the last word; or larger only where a chat needs you); *Its words on one line*, for the last word at Medium, and the prompt and reply at Large.
@@ -918,7 +940,9 @@ a SQLite file readable by you alone (Node 22.13 or later; an older one keeps non
 press in PRs: answers, reviews, a check run again, a merge), the plan-usage call (while a page shows it, and on its
 own while Settings › Usage keeps it), a connection opened to Anthropic's API and closed with nothing sent (to tell that the network is back, for a reply it cut off), Jira (once you set it up), `claude -p` for a Slack draft you send (its words and its place, through your Claude's Slack connector) and Home's Slack catch-up (at your press: what it finds goes to Claude, as in any chat), and for the watch over your chats' threads while its switch is on, for a thread's last word (at your press: the thread as the chat has it and the PRs' titles), for a PR's second opinion (only with Settings › PRs' switch on: the message that named the PR in a chat
 that does not own it, the reply after it, both chats' titles and the PR's title, author and branch — to Claude, as
-any of your chats' words go) and for a plugin's question (when you press what asks it), the
+any of your chats' words go), for a question to the fish (once it is on, as you ask: your words and the talk's last ones,
+your chats' titles, projects and states, the PRs in the PRs place, your plan's use, the names of the settings and keys)
+and for a plugin's question (when you press what asks it), the
 chat's GitHub calls (once you join one — with none, a look for an invitation every ten minutes) and, for a GIF a
 message links, its host's (Giphy, Tenor, Imgur), a `git
 fetch` of the board's own checkout every half hour (its updates) and of each plugin cloned from GitHub, and, with VS Code installed, an hourly look at VS

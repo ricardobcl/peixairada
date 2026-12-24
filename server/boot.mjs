@@ -15,6 +15,7 @@ import { LUNCH_DIR, LUNCH_TICK_MS, lunchTick } from './lunch.mjs';
 import { LOOPS_TICK_MS, loopsTick } from './loops/engine.mjs';
 import { loadStore } from './loops/store.mjs';
 import { adoptRounds } from './loops/goals/engine.mjs';
+import { FISH_TICK_MS, fishTick, initFish } from './fish/waits.mjs';
 import { DESK_TICK_MS, deskSoon, deskTick, initDesk } from './prs/desk.mjs';
 import { initPrStore, sweepPrs } from './prs/status.mjs';
 import { settleTies } from './prs/ties.mjs';
@@ -219,6 +220,8 @@ export async function main() {
   every(standingTick, WAITS_TICK_MS); // …and those whose question a standing yes answers (2026-12-24)
   every(waitsTick, WAITS_TICK_MS); // the chats that wait on somebody: one whose PR moved looks again (2026-12-23)
   every(watchTick, WATCH_TICK_MS); // the threads your open chats came from (2026-12-24), while Settings › Slack says so
+  initFish();
+  every(fishTick, FISH_TICK_MS); // who has waited on you, for the status bar's fish (2026-12-24)
   every(deskTick, DESK_TICK_MS); // the PRs place's reader: GitHub asked only as its own clock says, while a page is there
   setTimeout(loopsTick, Math.min(5000, LOOPS_TICK_MS)); // the loops' clock (2026-12-14): a run due, and one the Mac slept through
   setTimeout(lunchTick, Math.min(5000, LUNCH_TICK_MS)); // lunch's clock (2026-10-18): the morning's looks, the reminder   // a stat against the board's own record of it: a save-by-rename, a file not there yet, one made and gone between two looks

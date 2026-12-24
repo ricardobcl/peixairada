@@ -1,0 +1,244 @@
+// Your one lasting talk with the fish (2026-12-24): kept in the board's database till you start over, its last SENT
+// messages going to Claude with each question. A question asks Claude once, through the board's reader (runReader: no
+// tool, no MCP server, none of your settings). What it would have done is words in the talk, and nothing sends them but
+// your press. An answer comes in whether the box is open or not.
+import { randomUUID } from 'node:crypto';
+import { keepValue, keptValue, scrubDb } from '../db.mjs';
+import { SCRATCH_DIR } from '../env.mjs';
+import { isDir } from '../folders.mjs';
+import { placeholder } from '../links.mjs';
+import { runReader } from '../lunch.mjs';
+import { deskRows } from '../prs/desk.mjs';
+import { projectDir, sortedSummaries } from '../sessions.mjs';
+import { sessions } from '../state.mjs';
+import { cannotSay, sayTo } from '../terminals/say.mjs';
+import { spawnTerm } from '../terminals/spawn.mjs';
+import { planUsage } from '../usage.mjs';
+import { answerOf, askWords, boardWords, SCHEMA } from './brief.mjs';
+import { tell } from './waits.mjs';
+
+const TALK = 'fish:talk';
+const SENT = 30;
+const KEPT = 300;
+const ASK_MAX = 4000;
+const MODEL = 'sonnet';
+const UNDO_MS = 10_000;
+
+/** @type {any[] | null} */
+let said = null;
+let asking = false;
+let mark = 1;
+let wiped = null; // { said, timer }: a talk started over, while it can be taken back
+const going = new Set(); // the proposals on their way
+
+function talk() {
+  if (said) return said;
+
+  try {
+    said = JSON.parse(keptValue(TALK)?.value || '[]');
+  } catch (error) {
+    console.error(`[peixairada] the fish's talk could not be read: ${error.message}`);
+    said = [];
+  }
+
+  // the board went down with a question out
+  if (said.at(-1)?.role === 'user') {
+    add('fish', { text: 'The board restarted before I could answer. Ask me again.', bad: true });
+  }
+
+  return said;
+}
+
+const add = (role, more) => {
+  said.push({ id: randomUUID().slice(0, 8), role, at: new Date().toISOString(), ...more });
+  said = said.slice(-KEPT);
+};
+
+function changed() {
+  try {
+    keepValue(TALK, JSON.stringify(said));
+  } catch (error) {
+    console.error(`[peixairada] the fish's talk could not be kept: ${error.message}`); // it goes on; lost at a restart
+  }
+
+  mark++;
+  tell();
+}
+
+/** What a page needs to know of it to read it again. */
+export const talkMark = () => ({ v: mark, asking });
+
+export const talkSaid = () => ({ said: talk(), v: mark, asking, undo: !!wiped });
+
+/** The folders a new chat could start in: those the chats on the board work in. */
+const foldersOf = chats => {
+  const out = new Map();
+
+  for (const chat of chats) {
+    const cwd = chat.cwd && projectDir(chat.cwd);
+
+    if (cwd && cwd !== SCRATCH_DIR && !out.has(cwd) && isDir(cwd)) out.set(cwd, { name: cwd.split('/').at(-1), cwd });
+  }
+
+  return [...out.values()];
+};
+
+async function planNow() {
+  const late = new Promise(resolve => setTimeout(resolve, 1500, null).unref());
+  const answer = /** @type {any} */ (await Promise.race([planUsage(), late]));
+
+  return answer?.body?.windows || [];
+}
+
+const rowsOf = (list, ...keys) =>
+  (Array.isArray(list) ? list : []).filter(row => row && keys.every(key => typeof row[key] === 'string'));
+
+/** The board as it is now; `page`: what only the page knows, its settings, keys and places by name. */
+async function boardNow(page) {
+  const all = sortedSummaries().filter(chat => !chat.removed && !chat.runOf && (chat.lastActivity || chat.alive));
+
+  return boardWords({
+    chats: all.filter(chat => !chat.done),
+    rows: deskRows(),
+    folders: foldersOf(all),
+    plan: await planNow(),
+    settings: rowsOf(page?.settings, 'id', 'name'),
+    keys: rowsOf(page?.keys, 'keys', 'say'),
+    places: rowsOf(page?.places, 'id', 'name'),
+  });
+}
+
+/** A question put. Answers at once, with why not, if not; what Claude says comes into the talk. */
+export function askFish(text, page) {
+  const words = typeof text === 'string' ? text.trim().slice(0, ASK_MAX) : '';
+
+  if (!words) return 'say something';
+  if (asking) return 'I am still on the last one';
+
+  const before = talk()
+    .filter(one => !one.bad)
+    .slice(-SENT);
+
+  dropWiped();
+  add('user', { text: words });
+  asking = true;
+  changed();
+  console.log('[peixairada] the fish asks Claude');
+
+  answerTo(before, words, page)
+    .then(answer => add('fish', answer))
+    .catch(error => {
+      console.error(`[peixairada] the fish has no answer: ${error.message}`);
+      add('fish', { text: `I could not answer that: ${error.message}. Ask me again.`, bad: true });
+    })
+    .finally(() => {
+      asking = false;
+      changed();
+    });
+
+  return null;
+}
+
+async function answerTo(before, words, page) {
+  const board = await boardNow(page);
+  const prompt = askWords(board.text, before, words);
+
+  const answer = await runReader({
+    content: [{ type: 'text', text: prompt }],
+    schema: SCHEMA,
+    model: MODEL,
+    timeout: 90_000,
+  });
+
+  return answerOf(answer, board.things);
+}
+
+function dropWiped() {
+  if (!wiped) return;
+  clearTimeout(wiped.timer);
+  wiped = null;
+  scrubDb(); // what was said, off the disk too
+}
+
+/** Started over: the talk gone, for good once UNDO_MS is over. `undo`: back. */
+export function startOver(undo) {
+  if (asking) return 'I am still on the last one';
+
+  if (undo) {
+    if (!wiped) return 'too late to undo';
+    clearTimeout(wiped.timer);
+    said = wiped.said;
+    wiped = null;
+  } else {
+    dropWiped();
+
+    wiped = {
+      said: talk(),
+      timer: setTimeout(() => {
+        dropWiped();
+        mark++;
+        tell();
+      }, UNDO_MS),
+    };
+
+    said = [];
+  }
+
+  changed();
+  return null;
+}
+
+/** Your press on what it wrote for a chat: `drop` leaves it unsent. Answers why it did not go, or the chat it is in. */
+export async function sendProposed(id, drop) {
+  const one = talk().find(message => message.id === id);
+  const propose = one?.propose;
+
+  if (!propose || propose.end) return { error: propose?.end ? 'that is settled already' : 'no such message' };
+  if (going.has(id)) return { error: 'it is on its way' };
+
+  if (drop) {
+    propose.end = 'dropped';
+    changed();
+    return { chat: null };
+  }
+
+  going.add(id);
+
+  try {
+    const done = propose.chat ? await intoChat(propose) : await intoNew(propose);
+
+    if (done.error) return done;
+    propose.end = propose.chat ? 'sent' : 'started';
+    propose.chat = done.chat;
+    changed();
+    return done;
+  } finally {
+    going.delete(id);
+  }
+}
+
+async function intoChat({ chat, at, asked, words }) {
+  const session = sessions.get(chat);
+
+  if (!session) return { error: 'that chat is gone' };
+
+  if ((session.lastReplyAt || null) !== at || (session.lastUserAt || null) !== asked) {
+    return { error: 'the chat went on since: open it first' };
+  }
+
+  const no = cannotSay(session) || (await sayTo(session, words)).error;
+
+  return no ? { error: no } : { chat };
+}
+
+async function intoNew({ cwd, words }) {
+  const newId = randomUUID();
+  const folder = cwd || SCRATCH_DIR;
+
+  placeholder(newId, folder);
+  const spawned = await spawnTerm({ cwd: folder, prompt: words, newId });
+
+  if (spawned.code === 201) return { chat: newId };
+  sessions.delete(newId);
+  return { error: spawned.error || 'no chat could be started' };
+}

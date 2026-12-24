@@ -13,6 +13,7 @@ import { lookSaid } from '../slack/catchup.mjs';
 import { loopsSummary } from '../loops/engine.mjs';
 import { nativeNotify } from '../notify.mjs';
 import { boardPage, pluginState } from '../plugins.mjs';
+import { fishState } from '../fish/waits.mjs';
 import { deskState } from '../prs/desk.mjs';
 import { repoUrls } from '../repos.mjs';
 import { pageStamp } from './page.mjs';
@@ -88,6 +89,7 @@ export async function eventRoutes(req, res, url, path) {
       slackLook: lookSaid(),
       loops: loopsSummary(),
       desk: deskState(),
+      fish: fishState(),
       about: aboutInfo(),
       awake: awakeState(),
       clones: [...clones.values()].map(cloneState),

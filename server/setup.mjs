@@ -17,6 +17,7 @@ import { APP_ICONS, iconOf } from '../lib/app-icon.mjs';
 import { autoOf, cleanAuto } from './auto.mjs';
 import { CONFIG_FILE } from './env.mjs';
 import { chatReset } from './chat.mjs';
+import { cleanFish } from './fish/model.mjs';
 import { folderCache, isDir } from './folders.mjs';
 import { jiraReset } from './jira.mjs';
 import { cleanLunch, lunchSetupChanged } from './lunch.mjs';
@@ -249,6 +250,14 @@ export function cleanSetup(config, strict = false, toMake = new Set()) {
     } else out.slack = { open: slack.open === 'app' ? 'app' : 'side', watch: slack.watch === true };
   }
 
+  if ('fish' in config) {
+    // the status bar's fish as an agent (2026-12-24): {prs, back}, which of its lines it says — or null, off
+    const cleaned = cleanFish(config.fish);
+
+    if (!cleaned.error) out.fish = cleaned.fish;
+    else if (strict) return fail(cleaned.error);
+  }
+
   if ('loopRules' in config) {
     // the limits every loop obeys (2026-12-14): paused, usageLine, quiet, perDay
     const cleaned = cleanRules(config.loopRules, strict);
@@ -341,6 +350,7 @@ export const boardConfig = () => ({
   loopRules: { ...DEFAULT_RULES, ...(setup.loopRules || {}) },
   auto: autoOf(setup), // what the board does by itself (2026-12-23, server/auto.mjs)
   slack: setup.slack ?? null, // null: Slack is off
+  fish: setup.fish ?? null, // null: the bar's fish only swims
   prs: setup.prs ?? null, // null: Haiku is never asked about a PR (prs/opinion.mjs)
   file: CONFIG_FILE,
   error: configError,
@@ -394,6 +404,7 @@ export function saveConfig({ plugins = false } = {}) {
   if ('auto' in setup) out.auto = setup.auto;
   if ('prs' in setup) out.prs = setup.prs;
   if ('slack' in setup) out.slack = setup.slack;
+  if ('fish' in setup) out.fish = setup.fish;
   if ('x' in setup) out.x = setup.x;
   if (plugins) out.plugins = (setup.plugins || []).map(savedEntry); // only the plugins' own sources write their list
   const read = readConfigFile();

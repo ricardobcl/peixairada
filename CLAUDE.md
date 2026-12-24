@@ -19,7 +19,7 @@ its rule; a feature is described in its file's head.
 * **No comment quotes a person.**
 * **Run `npm run format` before a commit** (Prettier, then ESLint's fixes); `npm run check` fails the rest.
 * **Plain JS, type-checked** (checkJs, strict off; types are JSDoc). The page's script is checked whole, as served
-  (`scripts/typecheck-page.mjs`; `public/page.d.ts` declares the vendored globals). No `@ts-ignore`;
+  (`typecheck-page.mjs`; `public/page.d.ts`: the vendored globals). No `@ts-ignore`;
   `@ts-expect-error` only with its reason.
 * **No empty catch.** Handle the error, or say in a comment why letting it go is safe.
 * **No one-letter names**. Below, `s` is a session, `g` a half and `e` an event or error.
@@ -169,6 +169,8 @@ real one (by device and inode), and `inClaudeDir` refuses a chat folder inside i
   every frame while cards move (`follow()`, for any animation that moves them). **A read after a write is a layout.**
 * **The status bar: left what waits on you, right the machine** (`renderBar`). Narrow, it gives way in `BAR_FIT`'s
   order, never the asking count or the clock. → `status-bar.mjs`, `bar-fit.mjs`
+* **The fish as an agent** (`js/fish/`, `server/fish/`), off at first: a question sends `boardWords`, never a transcript;
+  what it proposes goes at your press. → `fish-*.mjs`
 * **Every `pre` in the transcript is inside a `.codebox`** (`md()`): style it through the box.
 
 ### Motion
@@ -196,7 +198,7 @@ real one (by device and inode), and `inClaudeDir` refuses a chat folder inside i
 * **The appearance is `<html data-theme>`, set before first paint, never `prefers-color-scheme`**; each half's palette
   is fitted to 4.5:1. → `appearance.mjs`, `dark-frame.mjs`
 * **Never transition an inherited registered property**: all below it restyles each frame.
-* **What colour or motion says, hidden words say too** (`.vh`). A new small ink's contrast is checked. A done
+* **What colour or motion says, hidden words say too** (`.vh`). A done
   card dims by `filter: saturate`, never `opacity`.
 * **`small-print.css` holds the shared lists** (tabular figures, the `:focus-visible` ring, `overscroll-behavior`).
 * **The header floats over the chat**: `#chat`'s rows are in column 1, `#groups` spans the header's. State goes in
@@ -242,7 +244,7 @@ real one (by device and inode), and `inClaudeDir` refuses a chat folder inside i
 * **In a project the board writes only `.claude/`** (`writeWhy`), never over a settings file that does not parse. An
   agent's settings are shown, never written (`copyAgent`). A file's save carries the hash it opened. → `skills.mjs`, `agents-library.test.mjs`,
   `skill-files.test.mjs`
-* **A `title` is said in the board's box** (`#tip`, off `data-tip`; a test reads `dataset.tip ?? title`). → `tips.mjs`
+* **A `title` is said in the board's box** (`#tip`; a test reads `dataset.tip ?? title`). → `tips.mjs`
 * **A header control folds into ··· (`fitHeadPrs`), never away**; `#hmenu`'s rows each have an id, so `.click()`
   works shut. At the notch, all past the title is right of the housing (`layoutNotch`). → `head-menu.mjs`
 * **A settings row is `.srow.set`**; a disabled one is `.off` with the reason, never hidden. `data-kw` feeds search, which
@@ -266,7 +268,7 @@ real one (by device and inode), and `inClaudeDir` refuses a chat folder inside i
   `coveredWhy`; `reach`: outside the chat's folder, what the chat named or a box offered, `offer`). Its HTML, PDF or video comes off `server/aside.mjs`, a listener of its own, never the board's origin
   or key. → `files.test.mjs`, `aside.test.mjs`, `file-{tab,aside}.mjs`
 * **What stands beside a chat reaches its Claude by `giveToChat` alone** (`chat/give.js`): the text whole, what does not
-  show written out (`unseenEach`, the one rule), typed, never sent. → `give-to-claude.mjs`
+  show written out (`unseenEach`), typed, never sent. → `give-to-claude.mjs`
 * **A block's button, key and ＋ row are one function** (`pressOffer`): a command is typed, never run.
   → `block-button.mjs`, `offer-key.mjs`, `command-typed.mjs`
 * **A page's picture and errors reach Claude at a press (`page-give.js`), or while you share its tab** (`server/shares.mjs`:
@@ -341,7 +343,7 @@ real one (by device and inode), and `inClaudeDir` refuses a chat folder inside i
 * **Nothing reaches a screen while it refits**: the holder holds PTY output until `refit`'s `done`, and the page draws
   no frame between a resize and its repaint (`holdFrames`); a TUI's grid waits for its repaint (`paintsItself`).
   → `drawer-repaint.mjs`
-* **A half's xterm that stops drawing is put right** (`term-heal.js`: `rebuildTerm`, `heldForNothing`). Every wait that
+* **A half's xterm that stops drawing is put right** (`term-heal.js`). Every wait that
   adds to `refits` takes its own off, or leaves a hold, a nudge or a queued write that will. → `drawer-stuck.mjs`
 * **Resizes are xterm's, both ends** (`refitTerm`, `dropBelow`). → `refit.test.mjs`
 * **An attach nudges only a snapshot that cannot stand** (`snapStands`, `nudgeTerm()`). → `drawer-switch.mjs`
@@ -369,22 +371,22 @@ real one (by device and inode), and `inClaudeDir` refuses a chat folder inside i
 ## Traps
 
 * Transcript line types are undocumented: ignore unknown ones. Drop `isSidechain`, `isMeta`, `isCompactSummary`,
-  `<local-command…>` lines and `<system-reminder>` blocks; strip reminders first, since a prompt can follow one.
+  `<local-command…>` lines and `<system-reminder>` blocks, reminders first: a prompt can follow one.
 * Load-bearing CSS: `.cards > * { flex: none }`; `.card { --repo: initial }` (custom properties inherit);
   `.card { isolation: isolate }`, as on `#slist` and any new scroller of positioned boxes; `.shead { min-width: 0 }` and a fixed `flex-basis` on `.shead h2`.
 * **A gradient is the document's first of its id**, and paints nothing from a box not drawn: `FISH_LOGO(where)`.
 * **Every grid row in the chat column is placed by hand** (`#chat`'s, each half's, `#sessions`'): a hidden block
-  slides its siblings up a row, a new one needs placing.
+  slides its siblings up a row.
 * **Move a running animation by its `currentTime`, never `startTime` alone**: WebKit's compositor never sees a later
   start.
 * **In WebKit, one main-thread animation makes every frame a style pass and a walk of every layer.** Measure the web
-  process (`sample <WebContent pid>`), never Chrome.
-* **WebKit keeps every `animate()` that has a timeline**: `letGoEnded` cancels each when done.
+  process (`sample <pid>`), never Chrome.
+* **WebKit keeps every `animate()` that has a timeline**: `letGoEnded` cancels each.
   → `animations-let-go.mjs`
-* **The small controls' hover ease is an `:is()` containing ids**: a `.btn` or `.act` with its own `transition` needs
-  an id in its selector or it silently loses.
-* **No in-page toasts.** Alerts are the badge and a system notification; off or gathered (`gather.mjs`), they go out `quiet: true`, which every
-  poster reads. → `notifications.mjs`
+* **The small controls' hover ease is an `:is()` containing ids**: a `.btn`'s own `transition` needs an id in
+  its selector.
+* **No in-page toasts.** Alerts are the badge and a system notification; off or gathered (`gather.mjs`), they go out
+  `quiet: true`. → `notifications.mjs`
 * **A change to tokens.css's `--frame` changes the hex pairs in Window.swift's `buildWindow` too.**
   → `shell-checks/window-ground.mjs`
 * `pkill -f server.mjs` kills the app's server too: stop test servers **by port**.

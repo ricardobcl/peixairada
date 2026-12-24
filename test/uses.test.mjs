@@ -54,6 +54,12 @@ test('off, nothing; on, the board’s own names alone; off again, deleted', asyn
       { what: 'key:altcmd:KeyD', times: 0, failed: 0 },
     ]);
 
+    const words = readFileSync(new URL('../public/js/uses.js', import.meta.url), 'utf8');
+    const fish = [...words.matchAll(/'(fish:[a-z]+)':/g)].map(([, what]) => ({ what, place: 'else', times: 0 }));
+
+    assert.ok(fish.length > 7);
+    assert.equal((await say(fish)).body.kept, fish.length, 'each of the fish’s that the page has words for');
+
     assert.equal(await kept(), 5);
     assert.equal(onDisk('secret'), false);
     assert.equal(onDisk('open:file'), true);

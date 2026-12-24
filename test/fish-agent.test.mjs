@@ -1,0 +1,351 @@
+// The status bar's fish as an agent (2026-12-24): who has waited on you, by working time (fish/model.mjs); what its
+// Claude is told of the board and what of its answer is kept (fish/brief.mjs); and the server's half of its line and its
+// talk (fish/waits.mjs, talk.mjs): off, nothing of it answers; said once, over a restart; a question at a time, kept; no
+// words of its go anywhere but by a press.
+import './env.mjs';
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { startTestServer, tmpDir, waitFor } from '../lib/testserver.mjs';
+import { makeFixture } from '../scripts/fixture.mjs';
+import { prDesk, prUrl } from '../scripts/pr-desk.mjs';
+import { answerOf, askWords, boardWords } from '../server/fish/brief.mjs';
+import { cleanFish, waitedOn, workedMs } from '../server/fish/model.mjs';
+
+const at = (day, hour, minute = 0) => new Date(2026, 0, day, hour, minute).getTime(); // the 5th is a Monday
+const HOUR = 3600_000;
+
+test('working time: the days’ hours alone, nights and weekends worth nothing', () => {
+  assert.equal(workedMs(at(5, 10), at(5, 12)), 2 * HOUR);
+  assert.equal(workedMs(at(5, 7), at(5, 10)), HOUR / 2, 'from 09:30');
+  assert.equal(workedMs(at(5, 18), at(6, 10)), HOUR, 'the evening’s end and the morning’s start');
+  assert.equal(workedMs(at(9, 17, 30), at(12, 10, 30)), 2 * HOUR, 'Friday to Monday');
+  assert.equal(workedMs(at(10, 9), at(11, 20)), 0, 'a weekend');
+  assert.equal(workedMs(at(6, 9), at(5, 9)), 0, 'not come yet');
+  assert.ok(workedMs(0, at(5, 9)) > 0, 'an old date ends');
+});
+
+const row = (number, more = {}) => ({
+  url: `https://github.com/acme/widgets/pull/${number}`,
+  repo: 'acme/widgets',
+  number,
+  title: 'One',
+  author: 'joel',
+  tab: 'yours',
+  group: 'review',
+  looked: true,
+  why: 'joel asked you',
+  chat: null,
+  claude: null,
+  ...more,
+});
+
+test('who has waited: reviews asked of you two working hours ago, the longest first, nothing put away', () => {
+  const asked = { 1: at(5, 11), 2: at(5, 10), 3: at(5, 13), 4: null, 5: at(5, 10), 6: at(5, 10), 7: at(5, 10) };
+  const askedAt = url => (when => (when ? new Date(when).toISOString() : ''))(asked[url.split('/').at(-1)]);
+
+  const rows = [
+    row(1),
+    row(2),
+    row(3),
+    row(4),
+    row(5, { group: 'reply' }),
+    row(6, { away: true }),
+    row(7, { claude: { state: 'work' } }),
+  ];
+
+  const waits = waitedOn(rows, askedAt, at(5, 14));
+
+  assert.deepEqual(
+    waits.map(one => one.number),
+    [2, 1],
+  );
+
+  assert.equal(waits[0].name, 'widgets#2');
+
+  assert.notEqual(
+    waits[0].key,
+    waitedOn(rows, () => new Date(at(5, 9)).toISOString(), at(5, 14))[1].key,
+    'asked again, another wait',
+  );
+});
+
+test('its switch, as the setup keeps it', () => {
+  assert.deepEqual(cleanFish(null), { fish: null });
+  assert.deepEqual(cleanFish({}), { fish: { prs: true, back: true } });
+  assert.deepEqual(cleanFish({ prs: false, model: 'x' }), { fish: { prs: false, back: true } });
+  assert.ok(cleanFish('on').error);
+});
+
+const chat = (id, more = {}) => ({
+  id,
+  title: `Chat ${id}`,
+  aiTitle: `Chat ${id}`,
+  project: 'widgets',
+  status: 'idle',
+  lastReplyAt: new Date(at(5, 9)).toISOString(),
+  prs: [],
+  lastUserAt: new Date(at(5, 8)).toISOString(),
+  ...more,
+});
+
+const board = more => ({ chats: [], rows: [], folders: [], plan: [], settings: [], keys: [], places: [], ...more });
+
+test('the board in words: states and names, never your prompt or what was asked', () => {
+  const { text, things } = boardWords(
+    board({
+      chats: [
+        chat('one', {
+          status: 'needs-input',
+          statusSince: new Date(at(5, 9, 48)).toISOString(),
+          ask: { text: 'Drop the secret table?' },
+          prs: [{ label: 'gitlab.example/one/-/merge_requests/3', repo: null, number: null }],
+        }),
+        chat('two', {
+          title: 'my secret prompt',
+          aiTitle: null,
+          lastPrompt: 'my secret prompt',
+          lastReply: 'a secret reply',
+        }),
+      ],
+      rows: [row(7, { at: new Date(at(5, 9)).toISOString() })],
+      settings: [{ id: 'notifyOn', name: 'General › Notifications', say: 'When a chat finishes' }],
+    }),
+    at(5, 10),
+  );
+
+  assert.match(
+    text,
+    /c1 “Chat one” in widgets: asks the user something, for 12 min.*merge_requests\/3/,
+    'a PR of any site',
+  );
+
+  assert.match(text, /c2 “A chat with no title yet”/);
+  assert.match(text, /p1 widgets#7 “One” by joel: waits on the user, joel asked you, 1 h/);
+  assert.match(text, /s1 General › Notifications: When a chat finishes/);
+  assert.doesNotMatch(text, /secret/);
+  assert.equal(things.get('c1').id, 'one');
+
+  assert.match(
+    askWords(
+      text,
+      [
+        { role: 'user', text: 'Hi' },
+        { role: 'fish', text: 'Hello.' },
+        { role: 'fish', text: 'This?', propose: { chat: 'one', name: 'Chat one', words: 'Go on', end: 'dropped' } },
+      ],
+      'So?',
+    ),
+    /User: Hi\nYou: Hello\.\nYou: This\? \[You offered this message for the chat “Chat one”: “Go on” \(the user dropped it\)\][\s\S]*The user says now:\nSo\?$/,
+  );
+});
+
+test('an answer points only at what it was given, and its words are plain', () => {
+  const { things } = boardWords(board({ chats: [chat('one')], folders: [{ name: 'widgets', cwd: '/code/widgets' }] }));
+
+  assert.deepEqual(answerOf({ say: ' Yes. ', show: 'c1' }, things), {
+    text: 'Yes.',
+    show: { kind: 'chat', id: 'one', name: 'Chat one' },
+  });
+
+  assert.deepEqual(answerOf({ say: 'Yes.', show: '/etc/passwd' }, things), { text: 'Yes.' });
+  assert.throws(() => answerOf({ show: 'c1' }, things), /nothing/);
+
+  assert.deepEqual(answerOf({ say: 'Send it?', propose: { to: 'c1', words: 'go\u001b[A on\nnow' } }, things).propose, {
+    chat: 'one',
+    name: 'Chat one',
+    at: chat('one').lastReplyAt,
+    asked: chat('one').lastUserAt,
+    words: 'go[A on\nnow',
+  });
+
+  assert.deepEqual(answerOf({ say: 'So?', propose: { to: 'f1', words: 'go' } }, things).propose, {
+    cwd: '/code/widgets',
+    name: 'widgets',
+    words: 'go',
+  });
+
+  assert.deepEqual(
+    answerOf({ say: 'So?', propose: { to: 'c9', words: 'go' } }, things).propose,
+    { cwd: null, name: '', words: 'go' },
+    'no such chat: a new one, said so',
+  );
+});
+
+test('the server: off, nothing; its waits said once; a question at a time; words sent by a press alone', async () => {
+  const desk = prDesk();
+  const claudeDir = tmpDir('peix-fish-claude-');
+  const dir = tmpDir('peix-fish-');
+
+  makeFixture(claudeDir, [{ title: 'Tidy the staging alerts', cwd: dir, prompt: 'Tidy them', reply: 'Tidied.' }]);
+
+  const boot = port =>
+    startTestServer({
+      claudeDir,
+      dir,
+      port,
+      keep: true,
+      fake: true,
+      env: { ...desk.env, DESK_MS: '1000', FISH_WAITED_MS: '0', FISH_TICK_MS: '200' },
+    });
+
+  let srv = await boot(null);
+
+  const send = async (path, body, method = 'POST') => {
+    const answer = await srv.api(path, {
+      method,
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(body),
+    });
+
+    return { status: answer.status, ...answer.body };
+  };
+
+  /** A page on the board: what its stream last said of the fish. */
+  const page = async () => {
+    const stop = new AbortController();
+    const seen = { fish: null, close: () => stop.abort() };
+    const answer = await fetch(`${srv.url}events?key=${srv.key}`, { signal: stop.signal });
+
+    (async () => {
+      let held = '';
+
+      for await (const chunk of answer.body.pipeThrough(new TextDecoderStream())) {
+        held += chunk;
+        const events = held.split('\n\n');
+
+        held = events.pop();
+
+        for (const event of events) {
+          const match = event.match(/^event: (fish|snapshot)\ndata: (.*)$/);
+
+          if (match) seen.fish = match[1] === 'fish' ? JSON.parse(match[2]) : JSON.parse(match[2]).fish;
+        }
+      }
+    })().catch(() => {}); // closed, or the server gone
+
+    return seen;
+  };
+
+  const talk = async () => (await srv.api('api/fish/talk')).body;
+
+  const answers = reads =>
+    writeFileSync(srv.env.FAKEREADER_FILE, JSON.stringify({ reads, fail: 'Break', hold: 'Hold on' }));
+
+  const settled = () =>
+    waitFor(
+      async () => {
+        const now = await talk();
+
+        return !now.asking && now;
+      },
+      { what: 'an answer', timeout: 10_000 },
+    );
+
+  try {
+    assert.equal((await send('api/fish/ask', { text: 'Hi' })).status, 409, 'off');
+    assert.equal((await send('api/config', { fish: {} }, 'PUT')).status, 200);
+    let seen = await page();
+
+    await waitFor(() => seen.fish?.waits.length === 2, { what: 'the two that wait', timeout: 8000 });
+    const waits = seen.fish.waits;
+
+    assert.deepEqual(waits.map(one => one.url).sort(), [prUrl('acme/bravo#18'), prUrl('acme/widgets#72')]);
+
+    assert.deepEqual(
+      waits.map(one => one.said),
+      [false, false],
+    );
+
+    await send('api/fish/said', { keys: [waits[0].key, 'not one'] });
+    await waitFor(() => seen.fish.waits[0].said, { what: 'one said' });
+
+    // …and stays said, though none waits for a while
+    await send('api/config', { fish: { prs: false } }, 'PUT');
+    await waitFor(() => seen.fish.waits.length === 0, { what: 'none counted' });
+    await send('api/fish/said', { keys: ['another'] });
+    await send('api/config', { fish: {} }, 'PUT');
+    await waitFor(() => seen.fish.waits.length === 2, { what: 'the two again' });
+
+    assert.deepEqual(
+      seen.fish.waits.map(one => one.said),
+      [true, false],
+    );
+
+    // a question at a time, and what an answer is about by the board's own id
+    answers({
+      'Do it': { say: 'Shall I?', propose: { to: 'c1', words: 'Tidy it again' } },
+      'Who is it?': { say: 'The staging one.', show: 'c1' },
+    });
+
+    assert.equal((await send('api/fish/ask', { text: ' ' })).status, 409);
+
+    const asked = await send('api/fish/ask', {
+      text: 'Who is it?',
+      page: { settings: [{ id: 'x' }, null, 3], keys: 'no' },
+    });
+
+    assert.equal(asked.asking, true);
+    assert.equal((await send('api/fish/ask', { text: 'And?' })).status, 409, 'one at a time');
+    assert.equal((await send('api/fish/over', {})).status, 409, 'nor started over meanwhile');
+    const first = await settled();
+
+    assert.deepEqual(
+      first.said.map(one => [one.role, one.text]),
+      [
+        ['user', 'Who is it?'],
+        ['fish', 'The staging one.'],
+      ],
+    );
+
+    assert.equal(first.said[1].show.name, 'Tidy the staging alerts');
+
+    // words for a chat: nothing goes till they are sent, and once
+    await send('api/fish/ask', { text: 'Do it' });
+    const { id } = (await settled()).said.at(-1);
+    const spawned = async () => (await srv.api('api/terminals')).body.terminals.length;
+
+    assert.equal(await spawned(), 0);
+    assert.equal((await send('api/fish/send', { id: 'nope' })).status, 409);
+    const sent = await send('api/fish/send', { id });
+
+    assert.equal(sent.status, 200, sent.error);
+    assert.equal(await spawned(), 1);
+    assert.equal(sent.said.at(-1).propose.end, 'sent');
+    assert.equal((await send('api/fish/send', { id })).status, 409, 'once');
+
+    // one that fails says so, and is no part of what is sent next
+    await send('api/fish/ask', { text: 'Break' });
+    assert.equal((await settled()).said.at(-1).bad, true);
+
+    // started over, taken back
+    const whole = (await talk()).said.length;
+
+    assert.deepEqual((await send('api/fish/over', {})).said, []);
+    assert.equal((await send('api/fish/over', { undo: true })).said.length, whole);
+
+    // over a restart: what was said stays said, the talk stays, and a question it cut off is told
+    await send('api/fish/ask', { text: 'Hold on' });
+    seen.close();
+    const { port } = srv;
+
+    await srv.stop();
+    srv = await boot(port);
+    assert.match((await talk()).said.at(-1).text, /restarted/);
+    seen = await page();
+    await waitFor(() => seen.fish?.waits.length === 2, { what: 'the waits again', timeout: 8000 });
+
+    assert.deepEqual(
+      seen.fish.waits.map(one => one.said),
+      [true, false],
+    );
+
+    seen.close();
+
+    await send('api/config', { fish: { prs: false } }, 'PUT');
+    assert.equal(JSON.parse(readFileSync(join(dir, 'config.json'), 'utf8')).fish.prs, false);
+  } finally {
+    await srv.stop();
+  }
+});

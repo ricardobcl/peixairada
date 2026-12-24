@@ -69,7 +69,7 @@
     animation: none;
     opacity: 0.6;
   } /* a picture on its way: dimmed, not breathing */
-  #sbSwim .lnews {
+  #sbSwim :is(.lnews, .fline) {
     animation: none;
   }
   #sbSwim .ltick {

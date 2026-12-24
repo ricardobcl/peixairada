@@ -117,6 +117,14 @@ const USE_WORDS = {
   'offer:sql': 'A query of a reply’s used',
   'offer:shell': 'A command of a reply’s used',
   'offer:other': 'Another block of a reply’s used',
+  'fish:line': 'A line the fish said',
+  'fish:open': 'The fish’s box opened',
+  'fish:review': 'A review opened from the fish',
+  'fish:later': 'Later, said to the fish',
+  'fish:never': 'Never for PRs, said to the fish',
+  'fish:ask': 'A question asked of the fish',
+  'fish:over': 'Its talk started over',
+  'fish:send': 'A message the fish wrote, sent',
 };
 
 const USE_MODS = { altcmd: 'alt', ctrlcmd: 'ctrl' }; // peixKey's mods, as KEYS writes them

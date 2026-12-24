@@ -217,7 +217,7 @@ const TOUR = [
     at: () => onScreen($('#sbar')),
     title: 'The machine, at the foot',
     text: () =>
-      'On the left what waits on you: who is asking — a click lists them, longest wait first — and the quiet you are in, notifications off, fishing or Focus. Then the people on your chats’ PRs — GitHub’s mark unfolds their faces, and a face narrows the list to that person’s chats — and the fish, which swims faster the more Claude is at work. On the right the machine: a clone or an update under way, the Mac’s CPU and memory, your plan’s limits window by window, the cup that keeps the Mac awake, and the clock.',
+      'On the left what waits on you: who is asking — a click lists them, longest wait first — and the quiet you are in, notifications off, fishing or Focus. Then the people on your chats’ PRs — GitHub’s mark unfolds their faces, and a face narrows the list to that person’s chats — and the fish, which swims faster the more Claude is at work, and answers questions about the board once Settings, General has it on. On the right the machine: a clone or an update under way, the Mac’s CPU and memory, your plan’s limits window by window, the cup that keeps the Mac awake, and the clock.',
   },
   {
     id: 'keys',

@@ -1,0 +1,203 @@
+// ---- the status bar's fish as an agent: its line and its count (2026-12-24; Settings › General › The fish, off at first) ---
+// The server says who has waited on you (server/fish/waits.mjs), and the fish says each once: one line in its own lane,
+// LINE_MS of it, several as one, and never over what you do (fishMay). The count beside it stays till your reviews are
+// posted. After ten minutes away its line is the lane's (lane-news.js), with who waits on you at the end. A press on the
+// fish, its line or its count opens its box (box.js).
+const LINE_MS = 10_000;
+const LINE_IDLE_MS = 3000; // since a key or a press: it never speaks as you type
+const NEWS_MS = 60 * 60_000; // what came while you were out is told in the box for an hour, or till it was read there
+
+const fishy = {
+  open: false,
+  wait: 0, // the timer of a line that could not be said yet
+  line: /** @type {any} */ (null), // …of the one up: { el, timer }
+  news: /** @type {any} */ (null), // while you were out: { at, rows: [{ id, asks }] }
+  unread: false, // it answered with its box shut
+  off: false, // *Never for PRs* was pressed in this box
+  put: new Set(), // the waits put away while you talk
+  from: /** @type {any} */ (null), // what had the keys before the box
+  shown: '', // the answer whose thing was shown on the list
+};
+
+const fishOn = () => !!state.fish;
+const fishWaits = () => state.fish?.waits || [];
+const fishHold = () => !fishy.open && document.querySelector('#sbSwim > :is(.lnews, .ltick, .lsign, .fsign, .fline)');
+
+/** `since 09:40`, `since Friday`. */
+const sinceSaid = at => (dayOf(at) === 'Today' ? hhmm(at) : dayOf(at));
+
+/** Whether a line may come up now: somebody is here, and neither types nor reads what it would lie by. */
+const fishMay = () =>
+  document.hasFocus() &&
+  !document.querySelector('dialog[open]') &&
+  !fishing.until &&
+  !swim.out &&
+  !(inApp && state.paneVisible) &&
+  Date.now() - inputAt > LINE_IDLE_MS &&
+  !fishHold();
+
+/** The stream's word on it: who waits, and whether its talk moved. */
+function fishNews(data) {
+  const was = state.fish;
+
+  state.fish = data;
+
+  if (!data) {
+    if (was) fishShut();
+    fishLineOff();
+    clearTimeout(fishy.wait);
+  }
+
+  fishTalkNews(was?.talk, data?.talk);
+  fishDraw();
+  fishSpeak();
+}
+
+/** The bar's side of it, and the box when it is open. */
+function fishDraw() {
+  const lane = $('#sbSwim');
+  let hit = lane.querySelector('.fhit');
+
+  if (fishOn() && !hit && lane.firstChild) {
+    hit = html2el('<button type="button" class="fhit"></button>');
+    lane.append(hit);
+  } else if (!fishOn()) hit?.remove();
+
+  hit?.setAttribute('aria-label', fishy.open ? 'Put the fish’s box away' : 'Ask the fish');
+  hit?.setAttribute('aria-expanded', String(fishy.open));
+  renderBar();
+  if (fishy.open) fishBoxDraw();
+}
+
+/** What the lane says of the swim, said by the button over it. */
+function fishHitSays(said) {
+  const hit = /** @type {HTMLElement | null} */ ($('#sbSwim').querySelector('.fhit'));
+  const words = `Ask the fish — ${said.replace(/^./, first => first.toLowerCase())}`;
+
+  if (hit && (hit.dataset.tip ?? hit.title) !== words) hit.title = words;
+}
+
+/** Its count, on the bar's left: never red, which is a chat's question. */
+function fishSeg() {
+  const count = fishWaits().length;
+
+  if (!fishOn() || !(count || fishy.unread)) return [];
+
+  const words = [
+    count ? `${count} PR${count > 1 ? 's' : ''}<span class="wd">&nbsp;wait${count > 1 ? '' : 's'}</span>` : '',
+    fishy.unread ? '<span>it answered you</span>' : '',
+  ].filter(Boolean);
+
+  const tip = count
+    ? `${several(count, 'review')} asked of you, waiting two working hours or more. A press says whose`
+    : 'The fish answered you. A press opens its box';
+
+  return [
+    `<button type="button" class="seg fishseg${fishy.open ? ' on' : ''}" data-fish aria-haspopup="dialog" aria-expanded="${fishy.open}" title="${esc(tip)}">${words.join('<i>·</i>')}</button>`,
+  ];
+}
+
+/** What waits, unsaid so far, said once: in its box when that is open, else on the lane as soon as it may. */
+function fishSpeak() {
+  clearTimeout(fishy.wait);
+  const unsaid = fishWaits().filter(one => !one.said);
+
+  if (!unsaid.length) return;
+
+  if (fishy.open || (fishMay() && fishLine(fishWaitWords(unsaid)))) {
+    fishTold(unsaid);
+    return;
+  }
+
+  fishy.wait = setTimeout(fishSpeak, 3000);
+}
+
+const fishWaitWords = waits =>
+  waits.length === 1
+    ? `<b>${esc(waits[0].author)}</b> has waited on #${waits[0].number} since ${esc(sinceSaid(waits[0].since))}`
+    : `<b>${waits.length} PRs</b> wait for your review, the first since ${esc(sinceSaid(waits[0].since))}`;
+
+function fishTold(waits) {
+  for (const one of waits) one.said = true;
+
+  api('POST', '/api/fish/said', { keys: waits.map(one => one.key) }).catch(error => {
+    console.error('fish said', error); // said again after a reload, no more than that
+  });
+}
+
+/** A line on the lane beside the fish. False when the lane has no room for it whole. */
+function fishLine(html) {
+  const lane = $('#sbSwim');
+
+  fishLineOff();
+
+  const el = html2el(
+    `<button type="button" class="fline" title="Open the fish’s box">${REST_FISH}<span>${html}</span></button>`,
+  );
+
+  lane.append(el);
+
+  if (el.scrollWidth > lane.clientWidth) {
+    el.remove();
+    return false;
+  }
+
+  fishy.line = { el, timer: setTimeout(fishLineEnd, LINE_MS) };
+  el.addEventListener('pointerenter', () => clearTimeout(fishy.line?.timer));
+  el.addEventListener('focus', () => clearTimeout(fishy.line?.timer));
+
+  for (const type of ['pointerleave', 'blur']) {
+    el.addEventListener(type, () => {
+      if (fishy.line?.el === el) fishy.line.timer = setTimeout(fishLineEnd, 2500);
+    });
+  }
+
+  $('#fishSay').textContent = el.textContent;
+  fishRise(el);
+  used('fish:line', { place: 'else' });
+  noteMotion(null, 'fish:line', el.textContent);
+  return true;
+}
+
+/** Its time is up: the fish goes under with it. */
+function fishLineEnd() {
+  const el = fishy.line?.el;
+
+  if (!el) return;
+  if (REDUCED.matches) return fishLineOff();
+  fishSink();
+
+  el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 400, easing: EASE_OUT, fill: 'forwards' }).onfinish = () => {
+    if (fishy.line?.el === el) fishLineOff();
+  };
+}
+
+function fishLineOff() {
+  if (!fishy.line) return;
+  clearTimeout(fishy.line.timer);
+  if (fishy.line.el.contains(document.activeElement)) /** @type {any} */ (document.querySelector('.fhit'))?.focus();
+  fishy.line.el.remove();
+  fishy.line = null;
+}
+
+/** Back after ten minutes away: the lane's line said by the fish, with who waits on you. False: the lane says its own. */
+function fishBack(line, since) {
+  if (!state.config?.fish?.back) return false;
+  const waits = fishWaits();
+  const { landed, asks } = outNews(since);
+
+  const count = waits.length ? `<i>·</i><span>${waits.length} PR${waits.length > 1 ? 's wait' : ' waits'}</span>` : '';
+
+  fishy.news = {
+    at: Date.now(),
+    rows: [...asks, ...landed].map(session => ({ id: session.id, asks: asking(session) })),
+  };
+
+  if (fishy.open || !fishLine(`${line}${count}`)) return false;
+  if (waits.some(one => !one.said)) fishTold(waits);
+  return true;
+}
+
+$('#sbSwim').addEventListener('click', event => {
+  if (fishOn() && /** @type {Element} */ (event.target).closest('.fhit, .swimmer, .fline')) fishToggle();
+});

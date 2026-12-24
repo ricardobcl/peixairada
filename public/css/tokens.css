@@ -81,7 +81,7 @@
   --hl-meta: #5b6f8d;
 }
 :root[data-theme='dark'],
-:root[data-theme='light'][data-frame='dark'] :is(#sessions, #sbar, #rail),
+:root[data-theme='light'][data-frame='dark'] :is(#sessions, #sbar, #rail, #fishBox),
 .palette-dark {
   color-scheme: dark;
   --bg: #121110;
@@ -123,7 +123,7 @@
 }
 /* …and what derives from the palette, wherever a palette is set. The chat header's own (--hd-*) are the chat's. */
 :root,
-:root[data-theme='light'][data-frame='dark'] :is(#sessions, #sbar, #rail) {
+:root[data-theme='light'][data-frame='dark'] :is(#sessions, #sbar, #rail, #fishBox) {
   --unread: var(--accent);
   --visit: var(--pr-merged); /* a choice that is only ever a visit (choices.css): its violet, as a merged PR's */
   --ended: color-mix(in srgb, var(--muted) 70%, var(--bg));

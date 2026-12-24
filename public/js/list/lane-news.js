@@ -184,11 +184,12 @@ function cameBack() {
   setTimeout(() => {
     const line = outLine(since);
 
-    if (line) laneNews(line);
+    if (line && !(fishOn() && fishBack(line, since))) laneNews(line);
   }, 400); // the stream's news of the moment first
 }
 
-function outLine(since) {
+/** The chats that landed since, and those asking. */
+function outNews(since) {
   const iso = new Date(since).toISOString();
 
   const all = [...state.sessions.values()].filter(
@@ -197,9 +198,15 @@ function outLine(since) {
 
   const landed = all.filter(
     session => !asking(session) && session.status !== 'working' && (session.lastReplyAt || '') > iso,
-  ).length;
+  );
 
-  const asks = all.filter(asking).length;
+  return { landed, asks: all.filter(asking) };
+}
+
+function outLine(since) {
+  const news = outNews(since);
+  const landed = news.landed.length;
+  const asks = news.asks.length;
 
   if (!landed && !asks) return '';
 

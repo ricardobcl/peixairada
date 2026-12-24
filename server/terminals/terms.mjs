@@ -184,6 +184,8 @@ export const BOARD_ENV = new Set([
   'PR_WATCH_MS',
   'PR_MERGE_ASK_MS',
   'DESK_MS',
+  'FISH_WAITED_MS',
+  'FISH_TICK_MS',
   'WAITS_TICK_MS',
   'HEAVY_TOKENS',
   'GATHER_MS',

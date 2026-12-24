@@ -242,6 +242,7 @@ const state = {
   lidAsking: false,
   clones: new Map(),
   update: null,
+  fish: null, // the status bar's fish as an agent, null while it is off: {waits, talk: {v, asking}} (fish/bar.js)
   desk: null, // the PRs that wait on you, as the stream says: {v, at, waits, any, reading, error} (2026-12-22)
   editors: null,
   key: null,

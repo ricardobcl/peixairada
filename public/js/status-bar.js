@@ -140,6 +140,7 @@ function swimAt(working, until = 0) {
 
   if ((lane.dataset.tip ?? lane.title) !== said) lane.title = said; // under the pointer the title is the tip's (tip.js)
   if (lane.getAttribute('aria-label') !== said) lane.setAttribute('aria-label', said);
+  fishHitSays(said);
 
   if (count === swim.n) return;
   swim.n = count;
@@ -262,8 +263,12 @@ function bedDraw() {
       const index = Math.floor((event.offsetX / bed.w) * bed.cols.n);
       const col = bed.cols.cols[index];
 
-      if (!col || (event.target !== lane && event.target !== canvas)) return;
-      lane.title = `${new Date(bed.cols.start + index * BED_STEP).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })}: ${col.w} at work${col.a ? `, ${col.a} waiting on you` : ''}`;
+      const at = /** @type {HTMLElement} */ (event.target);
+
+      if (!col || (at !== lane && at !== canvas && !at.matches('.fhit'))) return;
+
+      (at === canvas ? lane : at).title =
+        `${new Date(bed.cols.start + index * BED_STEP).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })}: ${col.w} at work${col.a ? `, ${col.a} waiting on you` : ''}`;
     };
   }
 
@@ -753,6 +758,7 @@ function renderBar() {
           `<button class="seg ask${bar.panel === 'ask' ? ' on' : ''}" data-panel="ask" aria-haspopup="dialog" aria-controls="sbPanel" aria-expanded="${bar.panel === 'ask'}" title="Chats waiting on your answer${askWait ? `, the longest ${askWait}` : ''} — a click lists them, longest wait first"><em>${rn('asking', ask)} asking${askWait ? ` · ${askWait}` : ''}</em></button>`,
         ]
       : []),
+    ...fishSeg(), // who has waited on you (2026-12-24)
     ...quietSeg(),
     chatSeg(), // the chat (2026-10-17)
   ];
@@ -1041,6 +1047,8 @@ $('#sbar').addEventListener('click', event => {
     uTableOpen();
     return;
   } // …and every project and chat (2026-12-01)
+
+  if (event.target.closest('[data-fish]')) return fishToggle();
 
   if (event.target.closest('#sbChat')) {
     chatSegClick();

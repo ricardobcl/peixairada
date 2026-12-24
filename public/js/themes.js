@@ -340,7 +340,7 @@ function colorsCss(colors) {
     `${at('dark')} { ${palette(dark)} }`,
     `${at('light')} { ${palette(light)} }`,
     `${at('light', framed)} { --frame: ${dark.bg}; }`,
-    `${at('light', `${framed} :is(#sessions, #sbar, #rail)`)} { ${palette(dark)} --side: var(--bg); --bar: var(--bg); }`,
+    `${at('light', `${framed} :is(#sessions, #sbar, #rail, #fishBox)`)} { ${palette(dark)} --side: var(--bg); --bar: var(--bg); }`,
     ...fills,
   ].join('\n');
 }
@@ -567,6 +567,10 @@ document.addEventListener(
       barPanel(null);
       took = true;
     } // the status bar's panel, the keys back on its button (2026-12-14)
+    else if (fishy.open && (fishBox.contains(/** @type {Node} */ (event.target)) || event.target === document.body)) {
+      fishShut();
+      took = true;
+    } // the fish's box, the keys back where they were (2026-12-24)
     else if (
       placeOpen('main') &&
       !(/** @type {Element} */ (event.target).closest?.('input, textarea, select, [contenteditable], .tbody'))

@@ -1,0 +1,300 @@
+/* ---- the status bar's fish as an agent (2026-12-24; js/fish/) --------------------------------------------------------
+     Its button over the lane, its line there, its count on the bar's left, and its box over the list's foot: water at the
+     top for the fish, what waits, the talk, and your words. */
+#sbSwim .fhit {
+  position: absolute;
+  inset: 2px 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--r-3);
+  background: none;
+  cursor: pointer;
+}
+#sbSwim .fhit:hover {
+  background: var(--ctl);
+}
+#sbSwim .fhit:focus-visible {
+  outline-offset: -2px;
+}
+#sbSwim .swimmer:has(~ .fhit) {
+  z-index: 1;
+  cursor: pointer;
+}
+#sbSwim .fline {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0 12px 0 28px;
+  border: 0;
+  background: var(--bar, var(--panel));
+  color: var(--ink);
+  font: inherit;
+  white-space: nowrap;
+  cursor: pointer;
+  animation: lnewsin 0.32s var(--ease-out) both;
+}
+#sbSwim .fline:hover {
+  background: color-mix(in srgb, var(--ink) 5%, var(--bar, var(--panel)));
+}
+#sbSwim .fline:focus-visible {
+  outline-offset: -2px;
+}
+#sbSwim .fline svg {
+  flex: none;
+  width: 26px;
+  height: 11px;
+  transform: scaleX(-1);
+}
+#sbSwim .fline b {
+  font-weight: 650;
+}
+#sbSwim .fline :is(i, em) {
+  font-style: normal;
+}
+#sbSwim .fline i {
+  margin: 0 7px;
+  color: var(--muted);
+}
+#sbSwim .fline em {
+  color: var(--needs);
+  font-weight: 650;
+}
+/* what an answer is about */
+#slist > .card.fishlit {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+#sbar button.fishseg {
+  gap: 0;
+  color: var(--ink);
+  font-weight: 600;
+  cursor: pointer;
+}
+#sbar .fishseg i {
+  margin: 0 6px;
+  font-style: normal;
+  color: var(--muted);
+}
+#sbar .fishseg:is(:hover, .on) {
+  background: var(--ctl);
+}
+
+#fishBox {
+  position: fixed;
+  z-index: 25;
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  overflow: hidden;
+  border-radius: var(--r-5);
+  background: var(--panel);
+  color: var(--ink);
+  box-shadow:
+    0 0 0 1px var(--g-edge),
+    0 12px 38px rgba(0, 0, 0, 0.26);
+  font-size: var(--fs-md);
+  line-height: 1.42;
+}
+#fishBox p {
+  margin: 0;
+}
+#fishBox .btn {
+  flex: none;
+}
+#fishBox .btn.quiet {
+  background: none;
+  color: var(--muted);
+}
+#fishBox .btn.quiet:hover {
+  background: var(--ctl);
+  color: var(--ink);
+}
+/* its water */
+#fishBox .fbtop {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px;
+  height: 62px;
+  padding: 0 10px;
+  background: linear-gradient(
+    color-mix(in srgb, var(--watch) 13%, var(--panel)),
+    color-mix(in srgb, var(--watch) 6%, var(--panel))
+  );
+}
+#fishBox .fbwaits {
+  flex: 0 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+}
+#fishBox:has(.fblog:not([hidden])) .fbwaits {
+  flex: none;
+  max-height: 88px; /* two of them, once you talk; the rest a scroll away */
+}
+#fishBox .fbw {
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--line);
+}
+#fishBox .fbw > b {
+  display: block;
+  font-weight: 620;
+}
+#fishBox .fbw > p {
+  margin: 1px 0 8px;
+  color: var(--muted);
+}
+#fishBox .fbacts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+#fishBox .fbacts > .quiet:last-child {
+  margin-left: auto;
+}
+#fishBox .fbw.brief {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding-block: 6px;
+}
+#fishBox .fbw.brief > b {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 500;
+}
+#fishBox .fbgo {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  padding: 3px 6px;
+  margin-inline: -6px;
+  border: 0;
+  border-radius: var(--r-3);
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+#fishBox .fbgo:hover {
+  background: var(--ctl);
+}
+#fishBox .fbgo span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#fishBox .fbgo small {
+  flex: none;
+  color: var(--muted);
+}
+#fishBox .fbgo small.asks {
+  color: var(--needs);
+  font-weight: 600;
+}
+/* the talk: your words in a fill, the fish's on the ground */
+#fishBox .fblog {
+  flex: 0 1 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  min-height: 48px;
+  overflow-y: auto;
+  padding: 12px 14px 4px;
+}
+#fishBox .fblog:focus-visible {
+  outline-offset: -2px;
+}
+#fishBox .fbm {
+  max-width: 94%;
+  overflow-wrap: anywhere;
+}
+#fishBox .fbm p {
+  white-space: pre-wrap;
+}
+#fishBox .fbm.user {
+  align-self: flex-end;
+  max-width: 86%;
+  padding: 5px 11px;
+  border-radius: var(--r-4);
+  background: var(--g-fill-hi);
+}
+#fishBox .fbm:is(.wait, .bad) > p {
+  color: var(--muted);
+}
+#fishBox .fbm > .fbgo {
+  color: var(--accent);
+  font-weight: 600;
+}
+#fishBox .fbp {
+  margin-top: 7px;
+  padding: 9px 12px;
+  border-radius: var(--r-4);
+  background: var(--g-fill);
+}
+#fishBox .fbp > p {
+  margin: 2px 0 8px;
+}
+#fishBox .fbp > p.no {
+  color: var(--needs);
+}
+#fishBox .fbtry {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  padding: 12px 14px 2px;
+}
+#fishBox form {
+  flex: none;
+  display: flex;
+  align-items: flex-end;
+  gap: 6px;
+  margin-top: auto;
+  padding: 10px;
+}
+#fishBox textarea {
+  flex: 1;
+  min-width: 0;
+  box-sizing: border-box;
+  min-height: 30px;
+  max-height: 110px;
+  margin: 0;
+  padding: 5px 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-4);
+  background: var(--bg);
+  color: inherit;
+  font: inherit;
+  resize: none;
+  overflow-y: auto;
+}
+#fishBox textarea::placeholder {
+  color: var(--muted);
+  opacity: 1;
+}
+#fishBox textarea:focus {
+  outline: none;
+  border-color: var(--accent);
+}
+#fishGo {
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  justify-content: center;
+}
+/* last, over what each is while it shows */
+#fishBox[hidden],
+#fishBox [hidden] {
+  display: none;
+}

@@ -58,6 +58,7 @@
 <!--#include file="css/buttons.css" -->
 <!--#include file="css/settings.css" -->
 <!--#include file="css/fish.css" -->
+<!--#include file="css/fish-box.css" -->
 <!--#include file="css/layout.css" -->
 <!--#include file="css/list-head.css" -->
 <!--#include file="css/lanes.css" -->
@@ -193,6 +194,13 @@
 </main>
 <span class="vh" role="status" id="agSay"></span><span class="vh" role="status" id="prioSay"></span>
 <footer id="sbar"><div id="sbLeft"></div><div id="sbPeople" role="group" aria-label="The people on the PRs of the chats in view" hidden></div><div id="sbSwim" role="group" aria-label="The fish’s lane"></div><div id="sbRight"></div><div id="sbPanel"></div></footer>
+<section id="fishBox" role="dialog" aria-label="The fish" hidden>
+  <div class="fbtop"><button type="button" class="btn quiet" id="fishOver" data-fb="over" hidden>Start over</button><button type="button" class="btn quiet" data-fb="shut" aria-label="Close" title="Close · esc">×</button></div>
+  <div class="fbwaits"></div>
+  <div class="fblog" role="log" aria-label="Your talk with the fish" tabindex="0" hidden></div>
+  <div class="fbtry"></div>
+  <form><textarea id="fishAsk" rows="1" aria-label="Ask the fish" placeholder="Ask, or just talk"></textarea><button type="submit" class="btn main" id="fishGo" aria-label="Send">↑</button></form>
+</section><span class="vh" role="status" id="fishSay"></span>
 <dialog id="settings" class="pop" aria-labelledby="spTitle" tabindex="-1">
   <aside class="snav">
     <label class="sfind"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M6.5 1.5a5 5 0 1 0 3.03 8.97l3.5 3.5 1.06-1.06-3.5-3.5A5 5 0 0 0 6.5 1.5Zm0 1.5a3.5 3.5 0 1 1 0 7 3.5 3.5 0 0 1 0-7Z"/></svg><input type="search" id="sq" placeholder="Search" aria-label="Search the settings" aria-controls="sbody" autocomplete="off" spellcheck="false"></label>
@@ -229,6 +237,11 @@
         </div></section>
         <section class="sgrp"><h6 class="sgh" id="sgFind">Search</h6><div class="slist" role="group" aria-labelledby="sgFind">
           <div class="srow set" id="findRow" data-kw="search find every chat words said index copy history transcript privacy delete"><label class="sl" for="findIndex"><b>Search every chat</b><small id="findSay"></small></label><input type="checkbox" class="sw" role="switch" id="findIndex"></div>
+        </div></section>
+        <section class="sgrp"><h6 class="sgh" id="sgFish">The fish</h6><div class="slist" role="group" aria-labelledby="sgFish">
+          <div class="srow set" id="fishRow" data-kw="fish agent ask talk chat assistant status bar help claude question"><label class="sl" for="fishOn"><b>Ask the fish</b><small>A press on the status bar's fish opens a box to talk with it about the board: your chats, PRs and these settings. Each question is one of your Claude plan's</small></label><input type="checkbox" class="sw" role="switch" id="fishOn"></div>
+          <div class="srow set sub" data-kw="fish review waiting pr pull request reminder line status bar"><label class="sl" for="fishPrs"><b>It says who waits for your review</b><small>One line in the status bar, once, after two working hours. The bar keeps the count till your review is posted</small></label><input type="checkbox" class="sw" role="switch" id="fishPrs"></div>
+          <div class="srow set sub" data-kw="fish away back while you were out landed line status bar"><label class="sl" for="fishBack"><b>It says what came while you were out</b><small>After ten minutes away: what landed, what asks you, who waits. Its box has them, a press each</small></label><input type="checkbox" class="sw" role="switch" id="fishBack"></div>
         </div></section>
         <section class="sgrp"><h6 class="sgh" id="sgFiles">Files</h6><div class="slist" role="group" aria-labelledby="sgFiles">
           <div class="srow set" data-kw="in-app editor vscode web vim tab board folder"><span class="sl" id="slInEd"><b>In-app editor</b><small>⌥⌘E, the chat's folder on a tab beside it</small></span><span class="sseg" role="radiogroup" aria-labelledby="slInEd" id="inEdPick"><button type="button" role="radio" data-ined="vscode">VS Code Web</button><button type="button" role="radio" data-ined="vim">Vim</button></span></div>
@@ -590,6 +603,7 @@
 <!--#include file="js/list/pinned.js" -->
 <!--#include file="js/list/render.js" -->
 <!--#include file="js/list/lane-news.js" -->
+<!--#include file="js/fish/bar.js" -->
 <!--#include file="js/list/lanes.js" -->
 <!--#include file="js/list/people.js" -->
 <!--#include file="js/list/bar.js" -->
@@ -730,6 +744,9 @@
 <!--#include file="js/lunch.js" -->
 <!--#include file="js/arrive.js" -->
 <!--#include file="js/rail.js" -->
+<!--#include file="js/fish/body.js" -->
+<!--#include file="js/fish/box.js" -->
+<!--#include file="js/fish/talk.js" -->
 <!--#include file="js/tabs-reload.js" -->
 <!--#include file="js/plugin/kept.js" -->
 <!--#include file="js/plugin/offers.js" -->
