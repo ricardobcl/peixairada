@@ -4,14 +4,80 @@
 // many are in it, not what.
 const FILE_HEAD = 34; // px a file's name keeps at the top while its lines go by
 
+/** The changes' matches, in their lines (diff.js) and not in the page: most of a long diff is not drawn. */
+function changesHits(word) {
+  const out = [];
+
+  const look = (text, file, line) => {
+    for (let from = text.indexOf(word); from >= 0; from = text.indexOf(word, from + word.length)) {
+      out.push({ file, line, from, to: from + word.length });
+    }
+  };
+
+  for (const file of changes.files) {
+    if (out.length >= FIND_MAX) break;
+    look(foldText(file.path), file, null);
+    for (const line of file.lines) look((line.folded ??= foldText(line.text)), file, line);
+  }
+
+  return out.slice(0, FIND_MAX);
+}
+
+/** Where a match is on the page, as findIn says one; null while its line is not drawn. */
+function changesRange({ file, line, from, to }) {
+  if (line?.block.bare) return null;
+
+  const walk = document.createTreeWalker(
+    line ? diffRow(line).querySelector('code') : file.sec.querySelector('.fh bdi'),
+    NodeFilter.SHOW_TEXT,
+  );
+
+  const at = { startContainer: null, startOffset: 0, endContainer: null, endOffset: 0 };
+
+  for (let past = 0; walk.nextNode() && !at.endContainer;) {
+    const { length } = /** @type {Text} */ (walk.currentNode);
+
+    if (!at.startContainer && from < past + length) {
+      Object.assign(at, { startContainer: walk.currentNode, startOffset: from - past });
+    }
+
+    if (to <= past + length) Object.assign(at, { endContainer: walk.currentNode, endOffset: to - past });
+    past += length;
+  }
+
+  return at.endContainer ? new StaticRange(at) : null;
+}
+
+/** How far down the diff a match is, 0 to 1, drawn or not. */
+function changesPlace({ file, line }, long) {
+  if (!line) return file.sec.offsetTop / long;
+  const { bare, el, from } = line.block;
+
+  return (
+    (bare
+      ? el.offsetTop + (el.offsetHeight / Math.min(DIFF_BLOCK, file.lines.length - from)) * (line.at - from)
+      : diffRow(line).offsetTop) / long
+  );
+}
+
+let changesMarked = null; // the matches the marks down the edge are of
+
+function changesLight() {
+  const { hits, at } = find;
+  const root = $('#chg .cdiff');
+
+  lightHits(hits.map(changesRange).filter(Boolean), hits[at] && changesRange(hits[at]));
+  if (changesMarked === hits && hits.length) return;
+  changesMarked = hits;
+  findTicks(root?.parentElement, root ? hits.map(hit => changesPlace(hit, root.scrollHeight)) : []);
+}
+
 /** The changes' counts, a file's matches by its path. */
 function changesCount() {
   const by = new Map();
 
-  for (const { startContainer } of find.on && find.kind.id === 'changes' ? find.hits : []) {
-    const path = startContainer.parentElement.closest('.cfile')?.dataset.path;
-
-    by.set(path, (by.get(path) || 0) + 1);
+  for (const { file } of find.on && find.kind.id === 'changes' ? find.hits : []) {
+    by.set(file.path, (by.get(file.path) || 0) + 1);
   }
 
   for (const el of document.querySelectorAll('#chg :is(.cfile > .fh, .cf)')) {
@@ -29,8 +95,16 @@ findKind({
   takes: key => key === 'changes',
   host: findPane,
   root: () => $('#chg .cdiff') || $('#chg'),
-  over: () => FILE_HEAD,
-  take: el => !!el.closest('.cdiff .dl > code, .cdiff .fh') && !el.closest('em'),
+  hits: changesHits,
+  same: (hit, was) =>
+    !!was && hit.file.path === was.file.path && hit.line?.at === was.line?.at && hit.from === was.from,
+  light: changesLight,
+  go: hit => {
+    if (hit.line) drawBlock(hit.line.block);
+    showHit($('#chg .cdiff'), changesRange(hit), FILE_HEAD);
+    drawNear();
+    changesLight();
+  },
   ran: changesCount,
   shut: changesCount,
 });

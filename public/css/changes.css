@@ -104,17 +104,31 @@
   flex: none;
 }
 #chg .cdiff {
+  position: relative;
   overflow: auto;
+  container-type: inline-size;
   font:
     var(--fs-sm)/19px ui-monospace,
     SFMono-Regular,
     Menlo,
     monospace;
 }
+/* a file as wide as its longest line (--wide, diff.js): 98 px of numbers and signs, and room after it */
+#chg .cfile {
+  min-width: calc(var(--wide) * 1ch + 114px);
+}
+/* a block of its lines not drawn yet: as tall as they will be, 19 px each */
+#chg .dbk.bare {
+  height: calc(var(--rows) * 19px);
+}
+/* the head stays in sight both ways */
 #chg .fh {
   position: sticky;
   top: 0;
+  left: 0;
   z-index: 1;
+  box-sizing: border-box;
+  width: 100cqw;
   display: flex;
   gap: 12px;
   padding: 6px 12px;
@@ -141,6 +155,7 @@
   position: relative;
   display: grid;
   grid-template-columns: 40px 40px 18px minmax(0, 1fr);
+  height: 19px;
   white-space: pre;
   color: var(--ink);
   min-width: max-content;
@@ -217,6 +232,13 @@
     color-mix(in srgb, var(--accent) 16%, transparent)
   );
   box-shadow: inset 3px 0 var(--accent);
+}
+/* under its line, in sight however far the lines go sideways */
+#chg .cfile :is(.lnote, .lcmt) {
+  position: sticky;
+  left: 98px;
+  box-sizing: border-box;
+  width: calc(100cqw - 112px);
 }
 #chg .lnote {
   display: grid;

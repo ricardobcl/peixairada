@@ -11,15 +11,12 @@ const reviews = new Map(); // chat id → { items: [{ id, path, side: 'a' (a rem
 let reviewSeq = 0;
 const reviewOf = id => reviews.get(id) || { items: [], body: '' };
 const QUOTE_ROWS = 20; // a range's lines quoted to Claude, at most
-const sideOf = line => (line.classList.contains('del') ? 'a' : 'b');
+const sideOf = line => (line.t === 'del' ? 'a' : 'b');
 
 const quoteOf = run =>
   run
-    .filter(line => !line.matches('.meta'))
-    .map(
-      line =>
-        `${line.matches('.add') ? '+' : line.matches('.del') ? '-' : ' '}${line.querySelector('code').textContent}`,
-    );
+    .filter(line => line.t !== 'meta')
+    .map(line => `${line.t === 'add' ? '+' : line.t === 'del' ? '-' : ' '}${line.text}`);
 
 /** Where a comment is: `path:12`, a range `path:12–18`, one from a removed line to an added one `path:−12 to +18`;
  *  `long`, as the prompt says it. */
@@ -43,7 +40,7 @@ function cmtWhere(comment, long) {
       : `${at}:${span} (removed)`;
 }
 
-/** A comment's place from its lines as drawn, in order: the last is where it sits, the first `from`. */
+/** A comment's place from its lines (diff.js), in order: the last is where it sits, the first `from`. */
 function rangeAt(run) {
   const last = run[run.length - 1];
   const first = run[0];
@@ -52,65 +49,53 @@ function rangeAt(run) {
 
   // a line of a PR's diff: Claude is told which PR — the folder may have another branch out
   return {
-    path: last.closest('.cfile').dataset.path,
+    path: last.file.path,
     side,
-    line: +last.dataset[side],
-    code: last.querySelector('code').textContent,
+    line: last[side],
+    code: last.text,
     pr: changes.data?.pr?.n ?? null,
     rows: run.length,
-    from: many ? { side: sideOf(first), line: +first.dataset[sideOf(first)] } : null,
+    from: many ? { side: sideOf(first), line: first[sideOf(first)] } : null,
     quote: many ? quoteOf(run) : null,
   };
 }
 
 /** The lines from `from` towards `to` in their order, not past a hunk's head nor out of the file: a range is one hunk's. */
 function spanOf(from, to) {
-  const sec = from.closest('.cfile');
+  if (to.file !== from.file) return [from];
 
-  if (to.closest('.cfile') !== sec) return [from];
-
-  const all = [...sec.querySelectorAll(':scope > .dl')];
-  const fromIndex = all.indexOf(from);
-  const toIndex = all.indexOf(to);
-  const step = toIndex < fromIndex ? -1 : 1;
+  const all = from.file.lines;
+  const step = to.at < from.at ? -1 : 1;
   const run = [from];
 
-  for (let index = fromIndex + step; index !== toIndex + step && !all[index].matches('.hunk'); index += step) {
+  for (let index = from.at + step; index !== to.at + step && all[index].t !== 'hunk'; index += step) {
     run.push(all[index]);
   }
 
-  while (run.length > 1 && run[run.length - 1].matches('.meta')) run.pop();
+  while (run.length > 1 && run[run.length - 1].t === 'meta') run.pop();
   return step < 0 ? run.reverse() : run;
 }
 
 /** The lines a comment covers, the one it sits on last: `rows` of them back from it, within its hunk. */
 function runOf(at, rows = 1) {
-  const run = [at];
+  const all = at.file.lines;
+  let from = at.at;
 
-  for (
-    let line = at.previousElementSibling;
-    line && run.length < rows && !line.matches('.hunk');
-    line = line.previousElementSibling
-  ) {
-    if (line.matches('.dl')) run.unshift(line);
-  }
-
-  return run;
+  while (from > 0 && at.at - from + 1 < rows && all[from - 1].t !== 'hunk') from--;
+  return all.slice(from, at.at + 1);
 }
 
-/** The line a comment sits on in a file's section: its side's number and its words, the nearest such line — for a
+/** The line of a file a comment sits on: its side's number and its words, the nearest such line — for a
  *  range, the nearest whose lines before it are the range's still, before any other. */
-function lineFor(sec, comment) {
+function lineFor(file, comment) {
   let best = null;
   let far = Infinity;
 
-  for (const line of sec.querySelectorAll(':scope > .dl')) {
-    const lineNumber = line.dataset[comment.side];
-
-    if (!lineNumber || line.querySelector('code').textContent !== comment.code) continue;
+  for (const line of file?.lines || []) {
+    if (!line[comment.side] || line.text !== comment.code) continue;
 
     const distance =
-      Math.abs(+lineNumber - comment.line) +
+      Math.abs(line[comment.side] - comment.line) +
       (comment.quote && quoteOf(runOf(line, comment.rows)).join('\n') !== comment.quote.join('\n') ? 1e9 : 0);
 
     if (distance < far) {
@@ -125,14 +110,19 @@ function lineFor(sec, comment) {
 /** ⇧-click on a line with a box open in its hunk: the box takes in the lines to it, from the range's top down or its
  *  foot up — the words typed kept. False when there is no such box: the click is a plain one. */
 function stretchComment(session, line) {
-  const box = changes.edit?.chat === session.id && [...$('#chg').querySelectorAll('.cdiff .dl.sel')];
+  const ed = changes.edit?.chat === session.id ? changes.edit : null;
 
-  if (!box?.length) return false;
+  const foot =
+    ed &&
+    line &&
+    (ed.pr ?? null) === (changes.data?.pr?.n ?? null) &&
+    line.file.path === ed.path &&
+    lineFor(line.file, ed);
 
-  const top = box[0];
-  const down = top === line || top.compareDocumentPosition(line) & Node.DOCUMENT_POSITION_FOLLOWING;
+  if (!foot) return false;
 
-  const run = spanOf(down ? top : box[box.length - 1], line);
+  const top = runOf(foot, ed.rows)[0];
+  const run = spanOf(line.at >= top.at ? top : foot, line);
 
   if (!run.includes(line)) return false;
   changes.edit = { ...changes.edit, ...rangeAt(run) };
@@ -156,7 +146,7 @@ function drawComments(session) {
   const items = [...rv.items.map(comment => (comment.id === ed?.id ? ed : comment)), ...(ed && !ed.id ? [ed] : [])];
   const gone = [];
 
-  const secs = new Map([...(diff?.querySelectorAll('.cfile') || [])].map(section => [section.dataset.path, section]));
+  const files = new Map(changes.files.map(file => [file.path, file]));
 
   const html = comment =>
     comment === ed
@@ -164,19 +154,21 @@ function drawComments(session) {
       : `<div class="lcmt" data-cid="${comment.id}"><span class="who">${esc(cmtWhere(comment))}<button class="cbtn" data-cmt="edit">Edit</button><button class="cbtn" data-cmt="del">Delete</button></span><span class="tx">${esc(comment.text)}</span></div>`;
 
   for (const comment of items) {
-    const sec = (comment.pr ?? null) === dp ? secs.get(comment.path) : null;
-    const at = sec && lineFor(sec, comment);
+    const at = (comment.pr ?? null) === dp ? lineFor(files.get(comment.path), comment) : null;
 
     if (!at) {
       gone.push(comment);
       continue;
     }
 
-    let ref = at;
+    let ref = /** @type {Element} */ (diffRow(at));
 
     while (ref.nextElementSibling?.matches('.lcmt, .lnote')) ref = ref.nextElementSibling;
     ref.insertAdjacentHTML('afterend', html(comment));
-    for (const line of runOf(at, comment.rows)) line.classList.add('cmted', ...(comment === ed ? ['sel'] : []));
+
+    for (const line of runOf(at, comment.rows)) {
+      diffRow(line).classList.add('cmted', ...(comment === ed ? ['sel'] : []));
+    }
   }
 
   if (gone.length && diff) {
@@ -207,7 +199,7 @@ function drawComments(session) {
   if (count) {
     el.insertAdjacentHTML(
       'beforeend',
-      `<div class="crev"><span class="rh"><b>Review</b> · ${count} comment${count === 1 ? '' : 's'}${away ? ` · ${away} not in this diff` : ''}</span><textarea rows="1" placeholder="Anything overall? (optional)" aria-label="The review's own words">${esc(rv.body)}</textarea><button class="cbtn" data-rev="discard" title="Drop every comment of this review">Discard</button><button class="cbtn pri" data-rev="submit" title="Types the review into the chat's claude as one prompt">Submit to Claude ⌘⏎</button></div>`,
+      `<div class="crev"><span class="rh"><b>Review</b> · ${count} comment${count === 1 ? '' : 's'}${away ? ` · ${away} not in this diff` : ''}</span><textarea rows="1" placeholder="Anything overall?" aria-label="The review's own words">${esc(rv.body)}</textarea><button class="cbtn" data-rev="discard" title="Drop every comment of this review">Discard</button><button class="cbtn pri" data-rev="submit" title="Types the review into the chat's claude as one prompt">Submit to Claude ⌘⏎</button></div>`,
     );
   }
 }

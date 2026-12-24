@@ -72,7 +72,7 @@ export default async function (ctx) {
   out.empty = await prompt();
 
   await ctx.key('KeyD');
-  await ctx.waitFor(`document.querySelectorAll('#chg .dl').length > 300`, { what: 'the diff' });
+  await ctx.waitFor(`document.querySelector('#chg .cdiff')?.scrollHeight > 300 * 19`, { what: 'the diff' });
   ctx.assert.equal(await holds(), 'chg', '⌥⌘D: the diff has them');
   await press('ArrowDown');
   await press('Space');
@@ -120,7 +120,7 @@ export default async function (ctx) {
 
   // a note's box keeps what is typed in it
   await ctx.cmd('Digit2');
-  await ctx.evaluate(`document.querySelector('#chg .dl.add .dlp').click()`);
+  await ctx.evaluate(`document.querySelector('#chg .dl.del .dlp').click()`);
   await ctx.waitFor(`document.activeElement?.matches('.lnote textarea')`, { what: "the note's box" });
   await press('KeyH');
   ctx.assert.equal(await ctx.evaluate(`document.querySelector('.lnote textarea').value`), 'h', 'its letter its own');

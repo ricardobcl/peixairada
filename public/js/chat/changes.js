@@ -19,9 +19,12 @@ const changes = {
   pr: new Map(),
   edit: null,
   drawn: null,
+  print: null,
   bar: null,
   wide: false,
-}; // pr: chat → the PR its PR scope shows; edit: a review's open box (2026-10-28); drawn: what renderChanges drew last
+  files: /** @type {DiffFile[]} */ ([]),
+  blocks: /** @type {DiffBlock[]} */ ([]),
+}; // pr: chat → the PR its PR scope shows; edit: a review's open box (2026-10-28); drawn, print: what renderChanges drew last, whose and what; files, blocks: its lines (diff.js)
 
 // The PR scope (2026-10-13): one of the chat's PRs as GitHub shows it — read from origin's refs into the object store,
 // or GitHub's own diff when the folder is not that repo's checkout — whatever branch the folder has out.
@@ -88,38 +91,6 @@ function scopeRows(session) {
 }
 
 const diffStats = new Map(); // chat id → { add, del, files, at } — the header's chip; asked every few seconds at most
-
-const DIFF_LANG = {
-  js: 'javascript',
-  mjs: 'javascript',
-  cjs: 'javascript',
-  jsx: 'javascript',
-  ts: 'typescript',
-  tsx: 'typescript',
-  css: 'css',
-  scss: 'scss',
-  html: 'xml',
-  xml: 'xml',
-  svg: 'xml',
-  md: 'markdown',
-  json: 'json',
-  py: 'python',
-  go: 'go',
-  rb: 'ruby',
-  rs: 'rust',
-  swift: 'swift',
-  sh: 'bash',
-  zsh: 'bash',
-  yml: 'yaml',
-  yaml: 'yaml',
-  sql: 'sql',
-  java: 'java',
-  kt: 'kotlin',
-  c: 'c',
-  h: 'c',
-  cpp: 'cpp',
-  php: 'php',
-};
 
 function wantDiffStat(session) {
   const cached = diffStats.get(session.id);
@@ -226,43 +197,6 @@ async function loadChanges(session) {
   renderChanges(session);
 }
 
-/** A patch's lines with their numbers on both sides, from its hunks' heads. */
-function diffLines(text) {
-  const out = [];
-
-  let oldLine = 0;
-  let newLine = 0;
-  let inHunk = false;
-
-  for (const line of text.replace(/\n$/, '').split('\n')) {
-    const hunk = /^@@ -(\d+)(?:,\d+)? \+(\d+)(?:,\d+)? @@(.*)$/.exec(line);
-
-    if (hunk) {
-      oldLine = +hunk[1];
-      newLine = +hunk[2];
-      inHunk = true;
-      out.push({ t: 'hunk', text: line });
-      continue;
-    }
-
-    if (!inHunk) continue; // the file's own head: diff --git, index, ---, +++
-    if (line.startsWith('+')) out.push({ t: 'add', b: newLine++, text: line.slice(1) });
-    else if (line.startsWith('-')) out.push({ t: 'del', a: oldLine++, text: line.slice(1) });
-    else if (line.startsWith('\\')) out.push({ t: 'meta', text: line.slice(2) });
-    else out.push({ t: 'ctx', a: oldLine++, b: newLine++, text: line.slice(1) });
-  }
-
-  return out;
-}
-
-const hlLine = (text, lang) => {
-  try {
-    return lang ? hljs.highlight(text, { language: lang, ignoreIllegals: true }).value : esc(text);
-  } catch {
-    return esc(text);
-  }
-};
-
 // ---- the bar --------------------------------------------------------------------------------------------------------
 const CHG_LIST = 640; // px the pane has before the list of files takes 230 of them: a line of 80 characters fits beside it
 
@@ -280,6 +214,7 @@ function changesBox() {
       const wide = el.clientWidth >= CHG_LIST;
       const session = state.sessions.get(state.current);
 
+      drawNear(); // shown again, or taller
       if (!el.clientWidth || wide === changes.wide) return;
       changes.wide = wide;
       if (session && changes.id === session.id) changesHead(session);
@@ -393,19 +328,8 @@ function changesHead(session) {
   });
 }
 
-function goToFile(path) {
-  changes.sel = path;
-
-  for (const button of /** @type {NodeListOf<HTMLElement>} */ ($('#chg').querySelectorAll('.cf'))) {
-    button.classList.toggle('on', button.dataset.path === path);
-  }
-
-  $('#chg')
-    .querySelector(`.cfile[data-path="${CSS.escape(path)}"]`)
-    ?.scrollIntoView({ block: 'start', behavior: 'instant' });
-}
-
-const MORE_WORDS = '<div class="cempty sm">…the rest is too long to show here</div>';
+/** What a diff is known again by. */
+const printOf = ({ files, left, truncated, patch }) => `${JSON.stringify([files, left, truncated])}\n${patch}`;
 
 function renderChanges(session) {
   const main = changesBox();
@@ -413,8 +337,13 @@ function renderChanges(session) {
   const data = changes.data;
   const sc = scopeOf(session);
 
-  // the same diff read again (a turn's end, ↻): its place and a box being typed in are kept (2026-10-28)
+  // the same diff read again (a turn's end, ↻): nothing drawn, the bar aside (2026-12-24); another of the same scope: its
+  // place and a box being typed in are kept (2026-10-28)
   const drawn = `${session.id} ${sc} ${prOfScope(session)?.url || ''}`;
+  const print = data && !data.error && data.files.length ? printOf(data) : null;
+
+  if (print && changes.drawn === drawn && changes.print === print) return changesHead(session);
+  changes.print = print;
   const top = changes.drawn === drawn ? el.querySelector('.cdiff')?.scrollTop : null;
 
   const act =
@@ -435,45 +364,21 @@ function renderChanges(session) {
         data.note ||
         (sc === 'pr' || sc === 'branch' ? 'nothing different from its base' : 'nothing changed — the tree is clean');
 
+    changes.files = changes.blocks = [];
     main.innerHTML = `<div class="cempty">${esc(words)}</div>`;
     changesHead(session);
     drawComments(session);
     return;
   }
 
-  const chunks = new Map(splitDiff(data.patch).map(chunk => [chunk.path, chunk.text]));
-
-  const files = data.files
+  const list = data.files
     .map(
       file =>
         `<button class="cf${file.path === changes.sel ? ' on' : ''}" data-path="${esc(file.path)}" title="${esc(file.path)}"><b class="${file.status === 'A' ? 'a' : file.status === 'D' ? 'd' : ''}">${esc(file.status)}</b><span class="nm"><bdi><span class="dir">${esc(file.path.replace(/[^/]*$/, ''))}</span>${esc(file.path.split('/').pop())}</bdi></span><em>${file.binary ? 'bin' : countHtml(file)}</em></button>`,
     )
     .join('');
 
-  const body = data.files
-    .map(file => {
-      const lang = DIFF_LANG[(file.path.split('.').pop() || '').toLowerCase()];
-      const ls = diffLines(chunks.get(file.path) || '');
-
-      return `<section class="cfile" data-path="${esc(file.path)}"><div class="fh"><span class="fp"><bdi>${esc(file.path)}</bdi></span><em>${countHtml(file)}</em></div>${
-        data.left?.includes(file.path)
-          ? '<div class="cempty sm">too long to show here</div>'
-          : file.binary
-            ? '<div class="cempty sm">a binary file</div>'
-            : !ls.length
-              ? '<div class="cempty sm">no lines to show</div>'
-              : ls
-                  .map(line =>
-                    line.t === 'hunk'
-                      ? `<div class="dl hunk"><span class="na"></span><span class="nb"></span><span class="sg"></span><code>${esc(line.text)}</code></div>`
-                      : `<div class="dl ${line.t}" data-line="${line.b ?? line.a ?? ''}" data-a="${line.a ?? ''}" data-b="${line.b ?? ''}"><span class="na">${line.a ?? ''}</span><span class="nb">${line.b ?? ''}</span><span class="sg">${line.t === 'add' ? '+' : line.t === 'del' ? '−' : ''}${line.t !== 'meta' ? '<button class="dlp" title="A comment on this line — for the review that goes to Claude, or sent alone · drag to more lines, or ⇧-click one with a box open, for a range">+</button>' : ''}</span><code>${line.t === 'meta' ? esc(line.text) : hlLine(line.text, lang)}</code></div>`,
-                  )
-                  .join('')
-      }</section>`;
-    })
-    .join('');
-
-  main.innerHTML = `<div class="cbody"><div class="cfiles">${files}</div><div class="cdiff">${body}${data.truncated ? MORE_WORDS : ''}</div></div>`;
+  drawDiff(main, data, list);
   changesHead(session);
   drawComments(session);
 
@@ -482,6 +387,8 @@ function renderChanges(session) {
 
     if (cd) cd.scrollTop = top;
   } else if (changes.sel) goToFile(changes.sel);
+
+  drawNear();
 
   const box = typing && el.querySelector(typing.box);
 
@@ -492,61 +399,6 @@ function renderChanges(session) {
 
   findDrawn('changes');
 }
-
-/** git's patch cut at each file: [{path, text}] — the server's splitPatch, diffPath and unquoteGit, kept by hand: a
- *  name git quoted read back, `a/P b/P` by its length (2026-10-14).
- *  @returns {[string, number]} the name, and where it ends: past its closing quote */
-function unquoteGit(text, index = 0) {
-  const bytes = [];
-  const esc = { a: 7, b: 8, t: 9, n: 10, v: 11, f: 12, r: 13 };
-  const enc = new TextEncoder();
-
-  for (index++; index < text.length && text[index] !== '"';) {
-    if (text[index] !== '\\') {
-      const ch = String.fromCodePoint(text.codePointAt(index));
-
-      bytes.push(...enc.encode(ch));
-      index += ch.length;
-    } else if (/[0-7]/.test(text[index + 1])) {
-      bytes.push(parseInt(text.slice(index + 1, index + 4), 8));
-      index += 4;
-    } else {
-      bytes.push(esc[text[index + 1]] ?? text.charCodeAt(index + 1));
-      index += 2;
-    }
-  }
-
-  return [new TextDecoder().decode(new Uint8Array(bytes)), index + 1];
-}
-
-function diffPath(line) {
-  const rest = line.slice(11);
-  const nameLength = (rest.length - 5) / 2;
-
-  if (
-    rest[0] !== '"' &&
-    Number.isInteger(nameLength) &&
-    rest.startsWith('a/') &&
-    rest.slice(nameLength + 2, nameLength + 5) === ' b/' &&
-    rest.slice(2, nameLength + 2) === rest.slice(nameLength + 5)
-  ) {
-    return rest.slice(nameLength + 5);
-  }
-
-  let newPath =
-    rest[0] === '"'
-      ? rest.slice(unquoteGit(rest)[1] + 1)
-      : rest.slice((rest.indexOf(' "b/') >= 0 ? rest.indexOf(' "b/') : rest.indexOf(' b/')) + 1);
-
-  if (newPath[0] === '"') newPath = unquoteGit(newPath)[0];
-  return newPath.startsWith('b/') ? newPath.slice(2) : null;
-}
-
-const splitDiff = text =>
-  String(text || '')
-    .split(/^(?=diff --git )/m)
-    .map(part => ({ path: part.startsWith('diff --git ') && diffPath(part.split('\n', 1)[0]), text: part }))
-    .filter(chunk => chunk.path);
 
 /** What the claude drawer of this chat is, attached on this page — or null. */
 const claudeTm = session => {
@@ -644,8 +496,8 @@ $('#chg').addEventListener('click', event => {
   const plus = event.target.closest('.dlp');
   const num = event.shiftKey && event.target.closest('.dl:not(.hunk, .meta) :is(.na, .nb)');
 
-  if ((plus || num) && event.shiftKey && stretchComment(session, (plus || num).closest('.dl'))) return; // ⇧: the open box takes in the lines to here
-  if (plus) return openComment(session, rangeAt([plus.closest('.dl')])); // a comment on this line: a box under it
+  if ((plus || num) && event.shiftKey && stretchComment(session, lineOf(plus || num))) return; // ⇧: the open box takes in the lines to here
+  if (plus) return openComment(session, rangeAt([lineOf(plus)])); // a comment on this line: a box under it
   const nb = event.target.closest('[data-note]');
 
   if (nb) {
@@ -679,10 +531,11 @@ $('#chg').addEventListener('mousedown', event => {
   if (!plus) return;
   event.preventDefault(); // no text selected on the way, the keys left where they were
   if (event.shiftKey || !plus.matches('.dlp')) return;
-  const from = plus.closest('.dl');
+  const from = lineOf(plus);
 
+  if (!from) return;
   lineDrag = { from, run: [from] };
-  from.classList.add('held');
+  diffRow(from).classList.add('held');
 
   window.addEventListener(
     'mouseup',
@@ -691,8 +544,8 @@ $('#chg').addEventListener('mousedown', event => {
       const session = state.sessions.get(state.current);
 
       lineDrag = null;
-      drag.from.classList.remove('held');
-      if (!session || !drag.from.isConnected) return;
+      diffRow(drag.from)?.classList.remove('held');
+      if (!session || !changes.files.includes(drag.from.file)) return;
       if (drag.run.length > 1) openComment(session, rangeAt(drag.run));
       else if (drag.moved) drawComments(session); // one line: the click that follows opens it
     },
@@ -712,17 +565,22 @@ const lightLines = box => {
     .forEach(node => node.classList.remove('lit'));
 
   const comment = box && reviewOf(state.current).items.find(item => item.id === +box.dataset.cid);
-  let at = box;
 
-  while (at && !at.matches('.dl')) at = at.previousElementSibling;
-  if (comment && at) for (const line of runOf(at, comment.rows)) line.classList.add('lit');
+  const at =
+    comment &&
+    lineFor(
+      changes.files.find(file => file.path === comment.path),
+      comment,
+    );
+
+  if (at) for (const line of runOf(at, comment.rows)) diffRow(line).classList.add('lit');
 };
 
 $('#chg').addEventListener('mouseleave', () => lightLines(null));
 
 $('#chg').addEventListener('mouseover', event => {
   lightLines((!lineDrag && event.target.closest('.cdiff .lcmt:not(.gone)')) || null);
-  const line = lineDrag && event.target.closest('.dl:not(.hunk, .meta)');
+  const line = lineDrag && lineOf(event.target.closest('.dl:not(.hunk, .meta)'));
 
   if (!line) return;
   const run = spanOf(lineDrag.from, line);
@@ -735,7 +593,7 @@ $('#chg').addEventListener('mouseover', event => {
     .querySelectorAll('.dl.sel')
     .forEach(node => node.classList.remove('sel'));
 
-  for (const node of run) node.classList.add('sel');
+  for (const at of run) diffRow(at).classList.add('sel');
 });
 
 $('#chg').addEventListener('keydown', event => {
