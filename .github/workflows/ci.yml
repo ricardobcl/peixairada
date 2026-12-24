@@ -109,7 +109,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        what: [check, test 1/2, test 2/2, service, scenarios 1/4, scenarios 2/4, scenarios 3/4, scenarios 4/4, firefox 1/4, firefox 2/4, firefox 3/4, firefox 4/4]
+        what: [check, test 1/2, test 2/2, app, service, scenarios 1/4, scenarios 2/4, scenarios 3/4, scenarios 4/4, firefox 1/4, firefox 2/4, firefox 3/4, firefox 4/4]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -131,7 +131,7 @@ jobs:
             *) scripts/linux.sh "$1";;
           esac
       # …and a flaky one's first run, as on the Mac
-      - if: always() && (startsWith(matrix.what, 'scenarios') || startsWith(matrix.what, 'firefox'))
+      - if: always() && (matrix.what == 'app' || startsWith(matrix.what, 'scenarios') || startsWith(matrix.what, 'firefox'))
         continue-on-error: true
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:

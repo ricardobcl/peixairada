@@ -3,6 +3,7 @@
 #   scripts/linux.sh check                 # npm run check, and the shell scripts linted
 #   scripts/linux.sh test [file...]        # npm test, or those files (SHARD=1/2 for a part)
 #   scripts/linux.sh scenarios [args...]   # the browser scenarios, in its Chromium, or its Firefox: BROWSER=firefox (-- drawer, --shard 1/4)
+#   scripts/linux.sh app [args...]         # the window for real (linux/app), on a desktop with no screen; OUT as above
 #   scripts/linux.sh service               # the systemd unit for real: installed, restarted, removed, in a booted Fedora
 #   scripts/linux.sh shell                 # a shell in it, on a copy of the working tree
 #   scripts/linux.sh build                 # the image alone
@@ -67,15 +68,15 @@ case "$WHAT" in
     # shellcheck disable=SC2046  # no test's name has a space
     [ $# -gt 0 ] || set -- $(git ls-files -co --exclude-standard 'test/*.test.mjs')
     inside node --import ./test/env.mjs --test --test-concurrency="${JOBS:-6}" ${SHARD:+--test-shard="$SHARD"} "$@";;
-  scenarios)
+  scenarios|app)
     build; nowhere
-    if [ -z "${OUT:-}" ]; then inside npm run scenarios -- "$@"; exit; fi
+    if [ -z "${OUT:-}" ]; then inside npm run "$WHAT" -- "$@"; exit; fi
     # the pictures are in the container's /tmp: kept until they are copied out
     trap '"$ENGINE" rm -f "$NAME" >/dev/null 2>&1 || true' EXIT
     CODE=0
     # shellcheck disable=SC2086
     tree | "$ENGINE" run -i --init --network="$NET" --name "$NAME" $CAPS \
-      --pids-limit=8192 --shm-size=1g ${GITHUB_ACTIONS:+-e GITHUB_ACTIONS} ${BROWSER:+-e BROWSER} "$IMAGE:$TAG" sh -c "$UNPACK" sh npm run scenarios -- "$@" || CODE=$?
+      --pids-limit=8192 --shm-size=1g ${GITHUB_ACTIONS:+-e GITHUB_ACTIONS} ${BROWSER:+-e BROWSER} "$IMAGE:$TAG" sh -c "$UNPACK" sh npm run "$WHAT" -- "$@" || CODE=$?
     mkdir -p "$OUT"; "$ENGINE" cp "$NAME:/tmp/peixairada-shots/." "$OUT" 2>/dev/null || true
     exit $CODE;;
   service) build; exec sh linux/service-test.sh "$ENGINE" "$IMAGE:$TAG";;
@@ -85,5 +86,5 @@ case "$WHAT" in
     "$ENGINE" run -d --init --name "$NAME" "$IMAGE:$TAG" sleep infinity >/dev/null
     tree | "$ENGINE" exec -i "$NAME" tar -xf -
     "$ENGINE" exec -it "$NAME" zsh;;
-  *) sed -n '2,13p' "$0"; exit 1;;
+  *) sed -n '2,14p' "$0"; exit 1;;
 esac

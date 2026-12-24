@@ -1,5 +1,6 @@
 # Fedora, as peixAIrada's Linux checks run on it: the same image on a laptop and in CI (scripts/linux.sh builds and runs
-# it). The packages are the ones docs/LINUX.md asks a user for, and Chromium and Firefox for the scenarios. The code is not in it:
+# it). The packages are the ones docs/LINUX.md asks a user for, Chromium and Firefox for the scenarios, and
+# mutter, a compositor with no screen for the window's checks. The code is not in it:
 # linux.sh pipes the working tree in, so a run never writes to a checkout and needs no mount.
 # The base is pinned by the digest of its index, every architecture's (2026-12-26): one platform's image runs emulated
 # on the others, an Apple-silicon Mac's included, where the tree cannot even be unpacked. Move it with:
@@ -14,6 +15,7 @@ RUN dnf -y --setopt=install_weak_deps=False install \
       gcc-c++ make python3 \
       git-core openssh-clients zsh lsof procps-ng findutils which tar perl-Digest-SHA \
       libsecret systemd systemd-pam dbus-daemon xdg-utils desktop-file-utils file ShellCheck \
+      gjs gtk4 libadwaita webkitgtk6.0 libsoup3 mutter mesa-dri-drivers adwaita-icon-theme bubblewrap \
       chromium firefox adwaita-mono-fonts liberation-mono-fonts liberation-sans-fonts google-noto-emoji-fonts \
       google-noto-sans-symbols-2-fonts google-droid-sans-fonts \
   && dnf clean all
