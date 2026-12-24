@@ -10,6 +10,10 @@ The dated log this file replaced (2026-09-19 to 2026-12-07) is in git: `git show
 
 ## Open
 
+- (2026-12-24) A file's page, cut off: whether it can still look up a host's name is unmeasured; its WebRTC is shut in
+  the app and Chrome, not in other browsers. Let on, it can send, blind, to this Mac's ports.
+- (2026-12-24) The button on a query or a command in a reply is on trial: does it get pressed, or is it noise?
+- (2026-12-24) Tabs kept over a quit: a token inside an address's path isn't known for one, and is saved with it.
 - (2026-12-24) A terminal's links miss text still streaming, words older than the page holds, a wrapped table cell.
 - (2026-12-14) Unchecked in the app: tab menus over a web page, a drop's words on a page's strip. A server restart in
   a closed zsh's 10 s brings it back.
@@ -102,8 +106,6 @@ The dated log this file replaced (2026-09-19 to 2026-12-07) is in git: `git show
 - (2026-12-11) A game on the board (Zé, and his walk along All caught up): taken out to keep the board simple.
 - (2026-12-07) A per-chat toggle for merged PRs: only chats that pile PRs up need it. Unlinking merged PRs: a
   reviewer's chat would lose its record.
-- (2026-12-06) Claude's mark drawn by hand, or in the brand's orange: it is Simple Icons' path, replaced whole, in the
-  theme's accent.
 - (2026-12-05) Holding the old card until the ✓ finishes drawing: the move redraws the card and the mark with it.
 - (2026-12-03) Detecting installed fonts with a canvas: WebKit's canvas sees only system fonts.
 - (2026-12-02) Backing off on network errors: a call that never left the Mac costs the endpoint nothing.
@@ -156,8 +158,6 @@ The dated log this file replaced (2026-09-19 to 2026-12-07) is in git: `git show
 - (2026-10-17) Board chat on a git branch (write access is per repo, history public forever); true P2P (no history);
   hosted pub/sub (vendor key in a public repo).
 - (2026-10-17) Auto-opening the timeline with a chat: it moves the panes; opens are for the transcript.
-- (2026-10-16) Chat tabs in localStorage: it would restore tabs over native views that are gone, and every browser tab
-  would share it.
 - (2026-10-16) ⌥⌘G cycling PR tabs: it breaks the "same key again" rule.
 - (2026-10-16) The board's key as a cookie: cookies are per host, not per port, so every local server would get it.
 - (2026-10-15) A force update or rebase over local work: discarding work is the user's command, never the board's
@@ -179,10 +179,8 @@ The dated log this file replaced (2026-09-19 to 2026-12-07) is in git: `git show
 - (2026-10-12) CSS `zoom` for text size: rectangles read back as CSS would be scaled twice. The app's page zoom is used.
 - (2026-10-12) Answer buttons on a question's notification: the transcript only has the choices once answered.
 - (2026-10-11) The live-notch animation: it added nothing and clashed with the floating header.
-- (2026-10-11) A pixel dissolve at the header's project/title separator: the user picked a smooth fade.
 - (2026-10-11) Keeping a new chat's drawer always below the floating header: it wastes the rows the floating header
   frees.
-- (2026-10-11) Having the fish follow the pointer: steering would take the swim off the compositor.
 - (2026-10-11) A PR-wide mute for "done for good": it would silence chats where the review is still going on.
 - (2026-10-11) Telling a rebase-only force-push from a real change: it costs a call per PR per push.
 - (2026-10-10) A repo snapshot at each prompt for "this turn" diffs: `git stash create` writes objects into the user's
@@ -192,17 +190,13 @@ The dated log this file replaced (2026-09-19 to 2026-12-07) is in git: `git show
 - (2026-10-09) A brightness threshold for lifting dark project colours: it switches looks at an arbitrary line. OKLCH
   lightness is clamped instead.
 - (2026-10-09) Sticky lane heads: they fought the list's top pill and the timeline.
-- (2026-10-08) Bundled fonts: the system font reads as well.
 - (2026-10-08) A per-chat diff count on the poll: it would run git per folder on every poll.
 - (2026-10-07) A reply box under an ended chat: it read as if it could still answer.
-- (2026-10-03) A re-sync of the page's terminal with the holder's after a resize: not needed once the line drift was
-  fixed at its root.
 - (2026-10-01) Named projects, pins and hidden projects in the config file: gestures make them, so they stay state.
 - (2026-09-29) An "open in VS Code" desktop action: the user had it removed.
 - (2026-09-28) Settings for code folding, date format, the port, the ⌥⌘ keys, the idle-drawer timeout and the shell:
   the user removed them or didn't want them.
 - (2026-09-28) GitHub's notifications API as the PR trigger: it doesn't cover pushes.
-- (2026-09-25) A date axis for the timeline: the list is grouped by state first, so one date could sit in two places.
 - (2026-09-21) Cloning with git instead of gh: gh already talks to GitHub for PRs, knows the account's protocol, and
   says plainly when a repo does not exist.
 - (2026-09-21) ⌥⌘O as one flat list of oracle chats: the user picked environment first, then that environment's chats.
@@ -212,16 +206,12 @@ The dated log this file replaced (2026-09-19 to 2026-12-07) is in git: `git show
   resizing and TMUX quirks get in Claude Code's way. A small holder process per drawer does the job.
 - (2026-09-20) Rewriting a folder's `.vscode/settings.json` as JSON to set its Peacock colour: comments and formatting
   would be lost, so the board edits the JSONC as text.
-- (2026-09-20) Computing Peacock's `workbench.colorCustomizations` on the board's side: Peacock does it when the colour
-  changes.
 - (2026-09-20) One web view per chat: several chats in one folder would each load a whole editor workbench, so
   views are kept per page.
 - (2026-09-20) Finding node at launch through an interactive login shell: it kept breaking. The app ships the node that
   ran `npm install`, which also matches node-pty's ABI.
 - (2026-09-20) Making VS Code's tab follow a chat the board took over: the extension only watches
   `~/.claude/sessions/`. The dead tab is an accepted cost of the takeover.
-- (2026-09-20) Emoji for card glyphs: at small sizes they bring their own colours and weight. Glyphs are inline SVG in
-  `currentColor`.
 - (2026-09-19) Rewriting the app in Go or Rust: Node reads Claude Code's files and drives a PTY well; a rewrite would
   redo the transcript parser for nothing.
 - (2026-09-19) Chatting through the Agent SDK instead of the real `claude` in a PTY: the TUI gives permission prompts,
@@ -234,6 +224,10 @@ The dated log this file replaced (2026-09-19 to 2026-12-07) is in git: `git show
 
 ## Standing decisions
 
+- (2026-12-24) What opens beside a chat opens at your press, there and not in another app; what it holds reaches Claude
+  as text you saw whole, typed and never sent. A command is typed, never run. A file that holds secrets is covered until
+  Show; Claude Code's and the board's own are shown to nobody. Tabs, panes and an unsent review outlive a quit, on this
+  Mac alone (undoing 2026-10-16), and a page loads once looked at.
 - (2026-12-24) Slack has no app of the board's: threads are what Claude read, a link is Slack's page, a look or a send
   is Claude's connector. Nothing goes without two presses; no message is stored. A chat does not carry on by itself at
   a reply, nor a catch-up run by itself.
@@ -268,7 +262,7 @@ The dated log this file replaced (2026-09-19 to 2026-12-07) is in git: `git show
   on macOS 13 to 26.
 - (2026-12-14) Fixed controls stand in the chat header's row, alike in every state: ＋ (every kind of tab) while one
   pane, the layout (a picture of each), ✓ Done (*Bring back* when done, greyed at work; no key), ···, and the
-  properties' switch (⌥⌘F; over the chat when narrow). ··· holds the rest in three groups, its toggles verbs; the
+  properties' switch (⌥⌘F; over the chat when narrow). ··· holds the rest in two groups (＋ alone opens a tab), its toggles verbs; the
   settings are the rail's. This reverses 2026-09-24.
 - (2026-12-14) A piece of the chat column is a pane, however many, each with its strip; split makes one, side by side or
   stacked. Tile is Auto-tiling's word alone, zoom text size's: a pane fills the column. A closed zsh can come back for
@@ -348,8 +342,8 @@ The dated log this file replaced (2026-09-19 to 2026-12-07) is in git: `git show
 - (2026-12-12) Every `title` is said in the board's own box, not the system's tooltip.
 - (2026-12-10) A chat folded into another, or merged into a new one, is done for good, its PRs forgotten: its work goes
   on in the other, and a move on one of them brought the old chat back. A merged chat at work stays as it is.
-- (2026-12-10) ⌘D / ⇧⌘D split as iTerm's whatever Auto-tiling says, and the chat's ⌥⌘ arrows walk its panes from then
-  on (split by a tab or ⌘2: the list). VS Code Web keeps them.
+- (2026-12-10) ⌘D / ⇧⌘D split as iTerm's whatever Auto-tiling says, and the chat's ⌥⌘ arrows walk its panes while
+  there are any (split by a tab or ⌘2: the list). VS Code Web keeps them.
 - (2026-12-05) Ticking the last chat to do goes home. Home with nothing to do opens the first chat that wants you,
   never in Space, under a search, behind a dialog, while typing, or with the window hidden.
 - (2026-12-03) At least two minutes between usage polls: every board shares Claude Code's endpoint.

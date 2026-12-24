@@ -13,7 +13,7 @@ server/update.mjs, build.sh's `SOURCE`).
 * **A file per concern** (2026-11-25): `main.swift` the globals (`kPort`, the keys, the log, `handOn`) and the start;
   `AppDelegate.swift` every stored property, the launch, front and back, nobody looking, the watchdog;
   `ServerController.swift`; `Window.swift` (`buildWindow`, `wearBar`, `BoardWindow`); `FullScreen.swift` (⌃⌘F,
-  the fill, `dockTick`); `Lights.swift`; `Pane.swift` (the pane's views, `PaneDelegate`); `FindBar.swift`; `Keys.swift`
+  the fill, `dockTick`); `Lights.swift`; `Pane.swift` (the pane's views, `PaneDelegate`), `PaneLoads.swift`, `PaneRoom.swift`; `FindBar.swift`; `Keys.swift`
   (the key monitors, `boardKeys`, `hotkeyCode`, `KeyboardMap`); `Bridge.swift` (`toBoard`, the hub's messages);
   `Surface.swift`, `Surface.h` (a program's picture); `BoardView.swift` (the board's view: its load, key and navigation, `BoardWebView`); `StatusItem.swift` (the fish, its menu, the badge);
   `Menus.swift`; `Notifications.swift`.
@@ -35,6 +35,7 @@ server/update.mjs, build.sh's `SOURCE`).
 
 ## Keys and menus
 
+* **⌘L is the board's (`peixKey`) from any page but VS Code Web's.** → `hotkeys.mjs`
 * **⌘W is the Window menu's item, not the forwarder's**: a key equivalent goes to the key window's views before the
   menu (2026-10-14), and a web view with the keys hands it to its page — so the menu hears only a ⌘W the page left
   alone. `closeHalfOrWindow` asks the board (`peixKey('KeyW','cmd')`) and calls `performClose` only on false. Anything
@@ -61,8 +62,7 @@ server/update.mjs, build.sh's `SOURCE`).
   its own, and says nothing where it cannot see the match. A pane change closes it. → `shell-checks/page-find.mjs`.
 * **VS Code Web is told the Mac's keyboard layout** (2026-10-14, `KeyboardMap`, `ide:` views only): WebKit has no
   `navigator.keyboard`; a user script gives it Chrome's `getLayoutMap()` (`KeyboardMap.current()` over the
-  `peixKeyboard` handler) and a `layoutchange` on a new input source (`layoutChanged`). Portugal's: Spanish ISO, as in
-  Chrome.
+  `peixKeyboard` handler) and a `layoutchange` on a new input source (`layoutChanged`).
 
 ## The window
 
@@ -70,8 +70,7 @@ server/update.mjs, build.sh's `SOURCE`).
   `peixairada.fill`, on again at launch; `kill -USR1 $(pgrep -x peixAIrada)` too. **Its own Space** is macOS's
   (`.fullScreenPrimary`), below the housing: the page hears no fill. **Up to the notch is the fill** (`toggleFill`;
   `BoardWindow`, borderless, the whole screen): **the menu bar hidden outright on every screen** (`placeFill`,
-  `fillOptions()`; 2026-11-01 — auto-hidden beside a housing, a touch of the top edge brought it and the lights over
-  the head row's controls), out after a 1 s hold at the top edge (`menuOut`, `menuHold`), back once the pointer is below
+  `fillOptions()`), out after a 1 s hold at the top edge (`menuOut`, `menuHold`), back once the pointer is below
   its strip and it has hidden, a let-out one tucked after a change of desktop (`tuckMenuBar`); the Dock out after a
   hold at its edge (`dockTick`); `.fullScreenNone`, the green button's plain click the fill
   (`windowShouldZoom`); ⌘W leaves it first. `NSFullScreenMenuItemEverywhere` and
@@ -98,13 +97,14 @@ server/update.mjs, build.sh's `SOURCE`).
 * **In macOS's full screen is `ownSpace`, never the style mask** (2026-12-23; `inSpace`): on as the way in starts, off as
   the way out does, the bar, the lights and the page told together. **Out of either full screen the window is whole on a
   screen there is** (`comeBackWhole`, `BoardWindow.whole`).
-* **The pane's views**: a web view per page (`paneViews`, up to `paneViewsMax`, the chat's own spared), placed by the
+* **The pane's views**: a web view per page (`paneViews`; `makeRoom`: `paneRoomMost`, an editor four of
+  them, less as macOS runs short), each load told to the page (`peixPaneLoad`), placed by the
   page's `{type:'pane'}`; **the overlay covers the page, not the window**: its top is the page's y = 0 — the window's,
   WebKit's own insets off (2026-11-27; under the bar, by `contentLayoutRect`, from 2026-11-04) —, a click on no page let
   through (`PaneOverlay.hitTest`). A rect from the page is in the overlay's terms: anything placed by one hangs from it. A
   page's new window is a tab beside it (`PaneDelegate.open` → `peixPaneOpen`); a link ⌘-clicked one behind it, the
   page staying in front, ⇧⌘ in front (2026-12-10, `PaneDelegate.behind`); a link to another host the page's to judge
-  (`PaneDelegate.linkOut` → `peixLinkOut`). A Slack page's view alone says which Safari it is (`slackAgent`). → `shell-checks/pane-place.mjs`, `pane-cmd-click.mjs` (the probe's `policy`).
+  (`PaneDelegate.linkOut` → `peixLinkOut`). A Slack page's view alone says which Safari it is (`slackAgent`). → `shell-checks/pane-{place,cmd-click,room}.mjs`, `page-loads.mjs`.
 * **A plugin's program's picture is a surface it shares** (2026-12-23; `Surface.h` the messages, a plugin's copy of them
   the other half: change one and older programs break; `SurfaceView`, `surfaces`): `srf<n>:` keys, no page (`paneBox`, never
   `paneTarget`). Taken only with the word, from this user. What the hand does goes to its program, ⌘ aside. Lowered for a
@@ -131,9 +131,8 @@ server/update.mjs, build.sh's `SOURCE`).
   screen, where each page's view really is in the window's terms, never its address. → `shell-checks/details.mjs`.
 * **The board's view opens the system's file panel** (2026-11-25; `runOpenPanelWith` on `AppDelegate`, its `uiDelegate`):
   an `<input type=file>` there, the chat's picture button, is a sheet over the window. → `shell-checks/board-file-panel.mjs`.
-* **Both web views are inspectable** (Safari → Develop). **A drop brings the app forward** (2026-10-28, `onFiles`); in
-  front, a view has the keys (`keysBack`, logged `focus:`) — **never made key from its own `didBecomeKey`**: on 27.2
-  `NSApp.keyWindow` is nil there, and it posted it again (2026-11-07).
+* **Both web views are inspectable** (Safari → Develop). **A drop brings the app forward** (`onFiles`); in front, a
+  view has the keys (`keysBack`, logged `focus:`) — **never made key from its own `didBecomeKey`** (2026-11-07).
 * **Nobody looking, the board is hidden** (2026-10-13, `watchAway`, `showAway`): the screen locked, the display
   asleep, the screen saver up or the session switched away hides the window's content (WebKit stops every web view's
   frames) until all have cleared or the app comes forward; the first responder is put back (logged `away:`).
@@ -157,7 +156,7 @@ server/update.mjs, build.sh's `SOURCE`).
   scheme too. → `scheme-out.mjs`, `pane-gesture.mjs`, `pane-ask-out.mjs` (the probe's `gesture`).
 * **A plugin's page is logged in only in a store of its own** (2026-12-20; `pageCookies`, `pageStores`): `nonPersistent()`,
   kept while the app runs; host-only; the view loaded once every `setCookie` is done; a new window of its host in it too (`storeOpened`); logged by count alone.
-  → `shell-checks/page-cookies.mjs`.
+  `shut`, the view makes no peer connection (`pageShut`, a file's own page). → `shell-checks/{page-cookies,file-aside}.mjs`.
 * **A page of this Mac's (`isLocalPage`) is never in the default store**, where any port's script reads VS Code Web's
   token: they share `localStore`, a web tab sent to one a new tab (`isStray`). → `shell-checks/local-pages.mjs`.
 * **Hardened runtime, no entitlements** (`build.sh`'s codesign; the bundled node keeps its own signature).
@@ -182,7 +181,7 @@ server/update.mjs, build.sh's `SOURCE`).
   head, and what a check believes is the window's pixels in sRGB (`ask('shot')`, `ask('runs')`). Out of the way of the app in use
   (`kProbeAside`): never in front, one pixel on the screen, its home a temp folder (`CFFIXED_USER_HOME`). **It differs from the app in
   five places, each a hole in what it proves**: the activation policy, `probeBegin`, `BoardWindow`'s frame, `placeFill`, `tellFill`'s
-  left edge; keep them few, and a new command in the probe, not here (a change under `mac/` puts every app behind). **A new check first
+  left edge; keep them few, and a new command in the probe, not here. **A new check first
   fails on the bug it is for** (`--src <dir>`, a copy of `Sources/` with the fix out). A locked screen is `NOT RUN`, exit 3; `--space` is macOS's full screen, and takes the screen. → `shell-up.mjs`.
 * **An optional call passed to `super` is one WKWebView answers** (2026-12-04; `BoardWebView`'s `webEnds`,
   `webConcludes`): it has no `draggingEnded:`, and passing a text drag's end on ended the app. → `shell-checks/drag-not-files.mjs`.
