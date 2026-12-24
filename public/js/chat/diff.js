@@ -145,10 +145,21 @@ const hlLine = (text, lang) => {
 const PLUS =
   '<button class="dlp" title="A comment on this line — for the review that goes to Claude, or sent alone · drag to more lines, or ⇧-click one with a box open, for a range">+</button>';
 
+/** What a commit says of itself, over its files. */
+const messageHtml = ({ subject, body, author, at }) =>
+  `<div class="cmsg"><b>${esc(subject || 'No message')}</b><span class="who">${esc(author)} · ${esc(new Date(at).toLocaleString([], { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }))}</span>${body ? `<p>${esc(body)}</p>` : ''}</div>`;
+
+/** The message as the find has it: a file with a name and no lines. */
+function messageKept(main) {
+  const name = main.querySelector('.cmsg');
+
+  changes.message = name && { path: '', name, sec: name, lines: [], blocks: [] };
+}
+
 const lineHtml = (line, lang) =>
   line.t === 'hunk'
     ? `<div class="dl hunk" data-at="${line.at}"><span class="na"></span><span class="nb"></span><span class="sg"></span><code>${esc(line.text)}</code></div>`
-    : `<div class="dl ${line.t}" data-at="${line.at}" data-a="${line.a ?? ''}" data-b="${line.b ?? ''}"><span class="na">${line.a ?? ''}</span><span class="nb">${line.b ?? ''}</span><span class="sg">${line.t === 'add' ? '+' : line.t === 'del' ? '−' : ''}${line.t === 'meta' ? '' : PLUS}</span><code>${line.t === 'meta' ? esc(line.text) : hlLine(line.text, lang)}</code></div>`;
+    : `<div class="dl ${line.t}" data-at="${line.at}" data-a="${line.a ?? ''}" data-b="${line.b ?? ''}"><span class="na">${line.a ?? ''}</span><span class="nb">${line.b ?? ''}</span><span class="sg">${line.t === 'add' ? '+' : line.t === 'del' ? '−' : ''}${line.t === 'meta' || changes.data?.commit ? '' : PLUS}</span><code>${line.t === 'meta' ? esc(line.text) : hlLine(line.text, lang)}</code></div>`;
 
 const TABS = /\t/g;
 
@@ -185,7 +196,7 @@ function drawDiff(main, data, list) {
     };
   });
 
-  main.innerHTML = `<div class="cbody"><div class="cfiles">${list}</div><div class="cdiff">${files.map(({ file, lines, words }) => fileHtml(file, lines, words)).join('')}${data.truncated ? '<div class="cempty sm">…the rest is too long to show here</div>' : ''}</div></div>`;
+  main.innerHTML = `<div class="cbody"><div class="cfiles">${list}</div><div class="cdiff">${data.commit ? messageHtml(data.commit) : ''}${files.map(({ file, lines, words }) => fileHtml(file, lines, words)).join('')}${data.truncated ? '<div class="cempty sm">…the rest is too long to show here</div>' : ''}</div></div>`;
 
   const sections = /** @type {NodeListOf<HTMLElement>} */ (main.querySelectorAll('.cfile'));
 
@@ -207,6 +218,7 @@ function drawDiff(main, data, list) {
   });
 
   changes.blocks = changes.files.flatMap(file => file.blocks);
+  messageKept(main);
 }
 
 function drawBlock(block) {
@@ -290,6 +302,11 @@ $('#chg').addEventListener('copy', event => {
 
   if (!blocks.some(block => block.bare && range.intersectsNode(block.el))) return;
   const out = [];
+  const said = changes.message?.sec;
+
+  if (said && range.intersectsNode(said)) {
+    for (const part of said.children) if (range.intersectsNode(part)) out.push(partIn(range, part));
+  }
 
   for (const file of changes.files) {
     if (range.intersectsNode(file.sec.querySelector('.fh .fp'))) out.push(file.path);

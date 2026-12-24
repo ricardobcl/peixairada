@@ -1,5 +1,6 @@
 // Routes: a chat's changes and the working trees of its checkout.
 import { BRANCH_NAME, branchWhere, changesOf, changeStat, worktreeBases, worktreesFor } from '../changes.mjs';
+import { knownCommits } from '../commits.mjs';
 import { json, jsonBody, NEXT } from '../http.mjs';
 import { sessions } from '../state.mjs';
 import { ensureWorktree, linkModules, switchGuard } from '../worktrees.mjs';
@@ -10,20 +11,21 @@ export async function changeRoutes(req, res, url, path) {
   let match;
 
   // the changes tab (2026-10-10): the chat's folder's diff in a scope — `pr` with `pr=<n or URL>` (and `base=`) a PR's,
-  // from origin's refs (2026-10-13) —, or ?stat=1 for the header's counts
+  // from origin's refs (2026-10-13), `commit` with `commit=<hash>` that one —, or ?stat=1 for the header's counts
   if (req.method === 'GET' && (match = path.match(/^\/api\/sessions\/([\w-]+)\/changes$/))) {
     const session = sessions.get(match[1]);
 
     if (!session) return json(res, 404, { error: 'unknown session' });
 
-    const scope = ['uncommitted', 'branch', 'turn', 'pr'].includes(url.searchParams.get('scope'))
+    const scope = ['uncommitted', 'branch', 'turn', 'pr', 'commit'].includes(url.searchParams.get('scope'))
       ? url.searchParams.get('scope')
       : 'uncommitted';
 
     const ask = {
       pr: url.searchParams.get('pr'),
       base: BRANCH_NAME.test(url.searchParams.get('base') || '') ? url.searchParams.get('base') : null,
-    }; // scope pr's: which, and against what
+      commit: url.searchParams.get('commit'),
+    }; // scope pr's: which, and against what; scope commit's: which
 
     try {
       const result = url.searchParams.get('stat')
@@ -31,6 +33,23 @@ export async function changeRoutes(req, res, url, path) {
         : await changesOf(session, scope, false, ask);
 
       return json(res, result.error ? 409 : 200, result);
+    } catch (error) {
+      return json(res, 500, {
+        error: String(error.stderr || error.message)
+          .trim()
+          .split('\n')[0],
+      });
+    }
+  }
+
+  // which hashes a chat's words name are commits git has (commits.mjs): a read, by POST for the list's length
+  if (req.method === 'POST' && (match = path.match(/^\/api\/sessions\/([\w-]+)\/commits$/))) {
+    const session = sessions.get(match[1]);
+
+    if (!session) return json(res, 404, { error: 'unknown session' });
+
+    try {
+      return json(res, 200, { known: await knownCommits(session, (await jsonBody(req)).shas) });
     } catch (error) {
       return json(res, 500, {
         error: String(error.stderr || error.message)

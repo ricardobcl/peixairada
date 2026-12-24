@@ -4,6 +4,9 @@
 // many are in it, not what.
 const FILE_HEAD = 34; // px a file's name keeps at the top while its lines go by
 
+/** What names a file of the diff, or a commit's message (diff.js), which has only that. */
+const diffName = file => file.name || file.sec.querySelector('.fh bdi');
+
 /** The changes' matches, in their lines (diff.js) and not in the page: most of a long diff is not drawn. */
 function changesHits(word) {
   const out = [];
@@ -14,9 +17,9 @@ function changesHits(word) {
     }
   };
 
-  for (const file of changes.files) {
+  for (const file of [...(changes.message ? [changes.message] : []), ...changes.files]) {
     if (out.length >= FIND_MAX) break;
-    look(foldText(file.path), file, null);
+    look(foldText(diffName(file).textContent), file, null);
     for (const line of file.lines) look((line.folded ??= foldText(line.text)), file, line);
   }
 
@@ -28,7 +31,7 @@ function changesRange({ file, line, from, to }) {
   if (line?.block.bare) return null;
 
   const walk = document.createTreeWalker(
-    line ? diffRow(line).querySelector('code') : file.sec.querySelector('.fh bdi'),
+    line ? diffRow(line).querySelector('code') : diffName(file),
     NodeFilter.SHOW_TEXT,
   );
 

@@ -271,7 +271,8 @@ To split by hand, as in iTerm, ⌘D opens a zsh in a new pane beside the one you
 
 Changes, the timeline and the sub-agents have the same bar over them, one row of it. What it has no room for in a narrow
 pane is the first thing in its ···, never gone. The files of a diff are a list beside it in a wide pane, a menu of the bar's
-in a narrow one.
+in a narrow one. One commit opens in the changes too, only to be read: its message, who wrote it and when, its diff; ⌥⌘D
+is the folder's changes again.
 
 What you open has the keys: arrows and space scroll the changes and the timeline, and Esc gives the keys back to Claude. So does
 a letter typed there, which goes on into the prompt, unless Claude is asking you something.

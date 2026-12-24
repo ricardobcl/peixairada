@@ -656,6 +656,7 @@ function checkRoom(tm) {
 window.peix = {
   alert: alert => onAlert(alert), // the harness's: an alert as the stream would bring it (2026-11-01)
   priority: () => [...state.priority], // the pinned chats' order as this page holds it (2026-11-24)
+  commit: (sha, opts) => openCommit(state.current, sha, opts), // a commit opened as a link over it opens it
   update: () => state.update ?? null, // the updater's word as this page last heard it (2026-11-27: the releases' scenario)
   details: () => detailsText(), // About's Copy details (2026-11-04), its text with no clipboard touched
   colors: given => (colorsWear(colorsKept(given ?? colorsHeld())), JSON.stringify(colorsShown)), // an accent and a ground worn as the colour panel's preview is, none the setup's back (2026-12-13: the inks' check)

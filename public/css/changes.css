@@ -117,6 +117,32 @@
 #chg .cfile {
   min-width: calc(var(--wide) * 1ch + 114px);
 }
+/* one commit's message, over its files */
+#chg .cmsg {
+  position: sticky;
+  left: 0;
+  box-sizing: border-box;
+  width: 100cqw;
+  display: grid;
+  gap: 3px;
+  padding: 12px 14px 14px;
+  border-bottom: 1px solid var(--line);
+  font:
+    var(--fs-md)/1.45 -apple-system,
+    BlinkMacSystemFont,
+    sans-serif;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+#chg .cmsg .who {
+  font-size: var(--fs-sm);
+  color: var(--muted);
+}
+#chg .cmsg p {
+  margin: 6px 0 0;
+  max-width: 80ch;
+  white-space: pre-wrap;
+}
 /* a block of its lines not drawn yet: as tall as they will be, 19 px each */
 #chg .dbk.bare {
   height: calc(var(--rows) * 19px);

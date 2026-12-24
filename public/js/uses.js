@@ -99,6 +99,7 @@ const USE_WORDS = {
   'open:file': 'A file opened',
   'open:editor': 'VS Code Web opened',
   'open:ticket': 'A ticket opened',
+  'open:commit': 'A commit opened',
   'open:slack': 'A Slack link opened',
   'open:mail': 'A mail link opened',
   'open:other': 'Another link opened',

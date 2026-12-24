@@ -1,11 +1,12 @@
 // What a chat changed (2026-10-10): its folder's diff in a scope — uncommitted, the branch, the last turn, a
-// PR's — for the changes tab.
+// PR's, one commit's — for the changes tab.
 import { cpSync, existsSync, mkdtempSync, readFileSync, realpathSync, rmSync, statSync } from 'node:fs';
 import { basename, dirname, isAbsolute, join, relative, resolve } from 'node:path';
 import { tmpdir } from 'node:os';
 import { spawn } from 'node:child_process';
 import { execFileP } from './env.mjs';
 import { findBin, ghBin } from './bins.mjs';
+import { commitOf } from './commits.mjs';
 import { PR_ONE, prKey } from './prs/mentions.mjs';
 import { prStatus } from './prs/status.mjs';
 import { ghRepoOf } from './repos.mjs';
@@ -22,7 +23,7 @@ import { treeOf } from './worktrees.mjs';
 const CHANGES_MAX = Number(process.env.CHANGES_MAX || 600_000); // the patch's characters the page gets, at most
 
 export const EDIT_TOOLS = new Set(['Edit', 'Write', 'MultiEdit', 'NotebookEdit']);
-const EMPTY_TREE = '4b825dc642cb6eb9a060e54bf8d69288fbee4904';
+export const EMPTY_TREE = '4b825dc642cb6eb9a060e54bf8d69288fbee4904';
 
 // Paths as git wrote them (2026-10-14): -z wherever git lists them, each verbatim; a patch's heads quoted C-style where a
 // name needs it ("a/say \"hi\".txt", the bytes of UTF-8 in octal with core.quotePath on) — read back by diffPath.
@@ -471,6 +472,7 @@ async function prFromGh(want, why, cwd) {
  * @property {string} [note]
  * @property {{ n: number, url: string, head: string | null, headName: string | null, base: string | null,
  *   baseOid?: string, fetched?: boolean, source: string, why?: string }} [pr]
+ * @property {{ sha: string, author: string, at: string, subject: string, body: string, merge: boolean }} [commit] the one commit's own words, scope `commit`
  */
 
 /** @typedef {{ error?: string, root?: string, branch?: string, add?: number, del?: number, files?: number }} ChangeStat */
@@ -489,19 +491,22 @@ async function prFromGh(want, why, cwd) {
  * @param {object} session
  * @param {string} [scope]
  * @param {false} [statOnly]
- * @param {{ pr?: string | number, base?: string | null }} [ask]
+ * @param {{ pr?: string | number, base?: string | null, commit?: string | null }} [ask]
  * @returns {Promise<Changes>}
  */
 /** @returns {Promise<Changes | ChangeStat>} */
 export async function changesOf(session, scope = 'uncommitted', statOnly = false, ask = {}) {
   const cwd = session.live?.cwd || session.cwd;
-  const root = cwd && existsSync(cwd) ? await gitOr(cwd, ['rev-parse', '--show-toplevel']) : null;
+  const one = scope === 'commit' ? await commitOf(session, ask.commit) : null;
+
+  if (one?.error) return { error: one.error };
+  const root = one?.root || (cwd && existsSync(cwd) ? await gitOr(cwd, ['rev-parse', '--show-toplevel']) : null);
   const want = scope === 'pr' && prAsked(ask.pr, root);
 
   if (scope === 'pr' && !want) return { error: 'which PR? — pr=<its number or URL>' };
   if (want && !root) return prFromGh(want, 'its folder is not a git checkout', cwd);
   if (want && !want.mine) return prFromGh(want, `it is not in this checkout's repo`, cwd);
-  if (!cwd || !existsSync(cwd)) return { error: 'its folder is not there' };
+  if (!one && (!cwd || !existsSync(cwd))) return { error: 'its folder is not there' };
   if (!root) return { error: 'its folder is not in a git repository' };
   const head = await gitOr(root, ['rev-parse', '--verify', '--quiet', 'HEAD']);
 
@@ -540,7 +545,8 @@ export async function changesOf(session, scope = 'uncommitted', statOnly = false
     base = pr.base;
   }
 
-  const range = pr ? [from, pr.head] : [from]; // a PR is between two commits; every other scope, a commit and the tree
+  const fixed = !!(pr || one); // between two commits, a PR or one commit; every other scope is a commit and the tree
+  const range = pr ? [from, pr.head] : one ? [one.from, one.said.sha] : [from];
   let paths = [];
 
   if (scope === 'turn') {
@@ -580,13 +586,13 @@ export async function changesOf(session, scope = 'uncommitted', statOnly = false
   }
 
   const only = paths.length ? ['--', ...paths.map(path => `:(literal)${path}`)] : []; // a name, never a glob: src/[id].tsx is not src/i.tsx (2026-10-14)
-  const ix = pr ? null : await indexCopy(root); // a PR is two commits: no index read
+  const ix = fixed ? null : await indexCopy(root); // two commits: no index read
 
   try {
     const [num, names, untracked] = await Promise.all([
       gitOut(root, ['diff', '--numstat', '-z', '--no-renames', ...range, ...only], ix?.opts),
       gitOut(root, ['diff', '--name-status', '-z', '--no-renames', ...range, ...only], ix?.opts),
-      pr ? '' : gitOut(root, ['ls-files', '-z', '--others', '--exclude-standard', ...only], ix?.opts),
+      fixed ? '' : gitOut(root, ['ls-files', '-z', '--others', '--exclude-standard', ...only], ix?.opts),
     ]);
 
     const stat = parseNumstat(num);
@@ -626,7 +632,7 @@ export async function changesOf(session, scope = 'uncommitted', statOnly = false
     const del = files.reduce((sum, file) => sum + file.del, 0);
 
     if (statOnly) return { root, branch, add, del, files: files.length };
-    const upName = head && !pr && (await gitOr(root, ['rev-parse', '--abbrev-ref', '--symbolic-full-name', '@{u}']));
+    const upName = head && !fixed && (await gitOr(root, ['rev-parse', '--abbrev-ref', '--symbolic-full-name', '@{u}']));
 
     const counts =
       upName &&
@@ -670,6 +676,7 @@ export async function changesOf(session, scope = 'uncommitted', statOnly = false
       patch,
       truncated,
       left,
+      ...(one && { commit: one.said }),
       ...(pr && {
         pr: {
           n: pr.n,

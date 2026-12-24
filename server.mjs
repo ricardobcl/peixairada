@@ -31,6 +31,7 @@ export {
   worktreeBases,
   worktreesFor,
 } from './server/changes.mjs';
+export { knownCommits } from './server/commits.mjs';
 export { emojiChar, picSnippet, pollBody, pollOf, REACTIONS } from './server/chat.mjs';
 export { picType, picUrl } from './server/chat-pics.mjs';
 export { driftOf, headOf, noteHead, settleDrift } from './server/drift.mjs';

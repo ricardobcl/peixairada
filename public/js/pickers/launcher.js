@@ -1196,7 +1196,8 @@ function hotVsCodeKey() {
 }
 
 function hotDiffKey() {
-  return zoomAgain(tab => tab === 'changes') || hotDiff();
+  // on one commit (openCommit) the key is for the changes again; from those, the pane fills the column
+  return (!changes.commit.has(state.current) && zoomAgain(tab => tab === 'changes')) || hotDiff();
 }
 
 /** ⌥⌘R (2026-10-13; ⌘R's before, which is the page's in the pane now): the board, reloaded where it is. */

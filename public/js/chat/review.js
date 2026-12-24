@@ -110,7 +110,7 @@ function lineFor(file, comment) {
 /** ⇧-click on a line with a box open in its hunk: the box takes in the lines to it, from the range's top down or its
  *  foot up — the words typed kept. False when there is no such box: the click is a plain one. */
 function stretchComment(session, line) {
-  const ed = changes.edit?.chat === session.id ? changes.edit : null;
+  const ed = changes.edit?.chat === session.id && !changes.data?.commit ? changes.edit : null;
 
   const foot =
     ed &&
@@ -141,6 +141,7 @@ function drawComments(session) {
 
   el.querySelectorAll('.lcmt, .lnote, .cgone, .crev, .cf .rc').forEach(node => node.remove());
   el.querySelectorAll('.dl.cmted, .dl.sel, .dl.lit').forEach(node => node.classList.remove('cmted', 'sel', 'lit'));
+  if (changes.data?.commit) return; // a commit is only read: the review waits for the diff it is of
   const ed = changes.edit?.chat === session.id ? changes.edit : null;
 
   const items = [...rv.items.map(comment => (comment.id === ed?.id ? ed : comment)), ...(ed && !ed.id ? [ed] : [])];

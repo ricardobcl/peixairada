@@ -17,6 +17,8 @@ const changes = {
   asking: 0,
   note: null,
   pr: new Map(),
+  commit: /** @type {Map<string, string>} */ (new Map()),
+  message: null,
   edit: null,
   drawn: null,
   print: null,
@@ -24,7 +26,7 @@ const changes = {
   wide: false,
   files: /** @type {DiffFile[]} */ ([]),
   blocks: /** @type {DiffBlock[]} */ ([]),
-}; // pr: chat → the PR its PR scope shows; edit: a review's open box (2026-10-28); drawn, print: what renderChanges drew last, whose and what; files, blocks: its lines (diff.js)
+}; // pr: chat → the PR its PR scope shows; commit: chat → the one commit it shows, message: that one's, as a file of the find's; edit: a review's open box (2026-10-28); drawn, print: what renderChanges drew last, whose and what; files, blocks: its lines (diff.js)
 
 // The PR scope (2026-10-13): one of the chat's PRs as GitHub shows it — read from origin's refs into the object store,
 // or GitHub's own diff when the folder is not that repo's checkout — whatever branch the folder has out.
@@ -39,7 +41,12 @@ const prOfScope = session => {
   );
 };
 
-const scopeOf = session => (changes.scope === 'pr' && !prOfScope(session) ? 'uncommitted' : changes.scope);
+const scopeOf = session =>
+  changes.commit.has(session.id)
+    ? 'commit'
+    : changes.scope === 'pr' && !prOfScope(session)
+      ? 'uncommitted'
+      : changes.scope;
 
 /** The PR scope on this PR — the tab opened or brought forward. */
 function openPrDiff(session, url) {
@@ -50,13 +57,31 @@ function openPrDiff(session, url) {
   hotDiff();
 }
 
+/**
+ * One commit in the changes tab, only read: its message, who wrote it and when, its diff. A scope of that chat's tab
+ * and no preference: ⌥⌘D, or another scope picked, and the tab is on the changes again.
+ * @param {string} sessionId
+ * @param {string} sha its hash, seven characters of it or more
+ * @param {{ where?: 'here' }} [how] `here`: on the keys' strip, as a strip's ＋ opens; else beside the chat
+ */
+function openCommit(sessionId, sha, { where } = {}) {
+  const session = state.sessions.get(sessionId);
+
+  if (!session || !/^[0-9a-f]{7,40}$/i.test(sha)) return;
+  used('open:commit');
+  changes.commit.set(session.id, sha.toLowerCase());
+  changes.sel = null;
+  showChanges(session, where);
+}
+
 const SCOPES = {
   turn: ['this turn', 'what its last turn edited'],
   uncommitted: ['uncommitted', 'the folder against its last commit'],
   branch: ['branch vs base', 'all of the branch since it left its base'],
-};
+}; // the folder's own: what the menu always has
 
 function setScope(session, scope) {
+  changes.commit.delete(session.id);
   changes.scope = prefs.changesScope = scope;
   savePrefs();
   changes.sel = null;
@@ -87,6 +112,17 @@ function scopeRows(session) {
         setScope(session, 'pr');
       },
     })),
+    ...(now === 'commit'
+      ? [
+          { head: 'One commit' },
+          {
+            t: changes.data?.commit?.subject || 'A commit',
+            n: changes.commit.get(session.id).slice(0, 7),
+            on: true,
+            fn: () => loadChanges(session),
+          },
+        ]
+      : []),
   ];
 }
 
@@ -129,11 +165,18 @@ function hotDiff() {
 
   if (!session) return noChat();
   if (!session.cwd) return note($('#shead'), 'No folder known for this chat', true);
+  changes.commit.delete(session.id);
+  showChanges(session);
+}
+
+/** The tab opened, or brought forward, and read again. */
+function showChanges(session, cut) {
   if (!changesOpen.has(session.id)) {
     changesOpen.add(session.id);
-    openNewTab(session, 'changes');
+    openNewTab(session, 'changes', cut);
   } else setTab(session, 'changes');
   changes.at = 0;
+  if (session.id !== state.current) return;
   syncTerm(session);
   focusBoard();
   focusTerm();
@@ -157,7 +200,7 @@ function placeChanges(session, place) {
   if (
     changes.id !== session.id ||
     !changes.at ||
-    (changes.upto !== session.lastActivity && Date.now() - changes.at > 1500)
+    (changes.upto !== session.lastActivity && Date.now() - changes.at > 1500 && !changes.data?.commit) // a commit does not change
   ) {
     loadChanges(session);
   }
@@ -166,7 +209,13 @@ function placeChanges(session, place) {
 async function loadChanges(session) {
   const requestId = ++changes.asking;
   const scope = scopeOf(session);
-  const query = scope === 'pr' ? `pr&pr=${encodeURIComponent(prOfScope(session).url)}` : scope;
+
+  const query =
+    scope === 'pr'
+      ? `pr&pr=${encodeURIComponent(prOfScope(session).url)}`
+      : scope === 'commit'
+        ? `commit&commit=${changes.commit.get(session.id)}`
+        : scope;
 
   if (changes.id !== session.id) {
     changes.id = session.id;
@@ -228,6 +277,8 @@ function changesBox() {
 function changesSaid(data) {
   const { upstream: up, pr: dp } = data;
 
+  if (data.commit) return data.commit.merge ? ['a merge, against its first parent'] : [];
+
   if (dp) {
     return [
       ...(data.base ? [`→ ${esc(data.base)}`] : []),
@@ -264,6 +315,7 @@ function changesHead(session) {
   const scope = scopeOf(session);
   const files = data?.files || [];
   const dp = data?.pr;
+  const sha = scope === 'commit' && (data?.commit?.sha || changes.commit.get(session.id));
   const list = changes.wide && files.length > 1;
   const pr = (session.prs || []).find(candidate => candidate.state === 'open' || candidate.state === 'draft') || null;
 
@@ -279,13 +331,14 @@ function changesHead(session) {
   el.querySelector('.cbody')?.toggleAttribute('data-list', list);
 
   changes.bar.set({
-    title: dp ? dp.headName || `#${dp.n}` : data?.branch || session.gitBranch || '',
-    ic: ICON.branch,
+    title: sha ? sha.slice(0, 7) : dp ? dp.headName || `#${dp.n}` : data?.branch || session.gitBranch || '',
+    ic: sha ? ICON.commit : ICON.branch,
     mono: true,
+    tip: sha || '',
     lead: [
       {
         id: 'scope',
-        t: scope === 'pr' ? `PR #${prOfScope(session).number}` : SCOPES[scope][0],
+        t: sha ? 'one commit' : scope === 'pr' ? `PR #${prOfScope(session).number}` : SCOPES[scope][0],
         menu: true,
         tip: 'Which changes: this turn’s, all that is uncommitted, the branch’s, a PR’s as GitHub shows it',
         fn: at => tabBarMenu(at, scopeRows(session), 'bar:scope'),
@@ -312,7 +365,7 @@ function changesHead(session) {
             ...changesSaid(data),
           ],
     items: [
-      ...(!data || data.error
+      ...(!data || data.error || sha
         ? []
         : dp
           ? [{ ...open(dp.url), t: `#${dp.n} ↗` }]
@@ -323,13 +376,16 @@ function changesHead(session) {
                 ? { ...open(pr.url), t: `${pr.label.replace(/^.*?#/, '#')} ↗` }
                 : typed('newpr', 'PR…', 'gh pr create --fill'),
             ]),
-      { id: 'reload', t: 'Read it again', ic: ICON.reload, bare: true, fn: () => loadChanges(session) },
+      ...(data?.commit // read, it stays what it is
+        ? []
+        : [{ id: 'reload', t: 'Read it again', ic: ICON.reload, bare: true, fn: () => loadChanges(session) }]),
     ],
   });
 }
 
 /** What a diff is known again by. */
-const printOf = ({ files, left, truncated, patch }) => `${JSON.stringify([files, left, truncated])}\n${patch}`;
+const printOf = ({ files, left, truncated, commit, patch }) =>
+  `${JSON.stringify([files, left, truncated, commit])}\n${patch}`;
 
 function renderChanges(session) {
   const main = changesBox();
@@ -339,7 +395,7 @@ function renderChanges(session) {
 
   // the same diff read again (a turn's end, ↻): nothing drawn, the bar aside (2026-12-24); another of the same scope: its
   // place and a box being typed in are kept (2026-10-28)
-  const drawn = `${session.id} ${sc} ${prOfScope(session)?.url || ''}`;
+  const drawn = `${session.id} ${sc} ${sc === 'commit' ? changes.commit.get(session.id) : prOfScope(session)?.url || ''}`;
   const print = data && !data.error && data.files.length ? printOf(data) : null;
 
   if (print && changes.drawn === drawn && changes.print === print) return changesHead(session);
@@ -362,10 +418,19 @@ function renderChanges(session) {
       ? 'Reading git…'
       : data.error ||
         data.note ||
-        (sc === 'pr' || sc === 'branch' ? 'nothing different from its base' : 'nothing changed — the tree is clean');
+        (sc === 'commit'
+          ? 'It changed no file'
+          : sc === 'pr' || sc === 'branch'
+            ? 'nothing different from its base'
+            : 'nothing changed — the tree is clean');
 
     changes.files = changes.blocks = [];
-    main.innerHTML = `<div class="cempty">${esc(words)}</div>`;
+
+    main.innerHTML = data?.commit
+      ? `<div class="cdiff">${messageHtml(data.commit)}<div class="cempty">${esc(words)}</div></div>`
+      : `<div class="cempty">${esc(words)}</div>`;
+
+    messageKept(main);
     changesHead(session);
     drawComments(session);
     return;

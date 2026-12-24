@@ -6,7 +6,16 @@ import './env.mjs'; // first: server.mjs reads where its state lives as it is im
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { existsSync, mkdirSync, readFileSync, rmSync, statSync, utimesSync, writeFileSync } from 'node:fs';
+import {
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  realpathSync,
+  rmSync,
+  statSync,
+  utimesSync,
+  writeFileSync,
+} from 'node:fs';
 import { join, resolve } from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
@@ -14,6 +23,7 @@ import {
   addedPatch,
   changesOf,
   fold,
+  knownCommits,
   newSession,
   parseNameStatus,
   parseNumstat,
@@ -674,4 +684,91 @@ test("a checkout's working trees and the branch each holds (2026-10-13)", async 
   );
 
   assert.match((await worktreesFor(tmpDir('peix-nogit-'))).error, /not in a git repository/);
+});
+
+test('one commit: found among the hashes a chat names, read against its first parent, only read', async () => {
+  const repo = realpathSync(tmpDir('peix-one-'));
+
+  const git = (...args) =>
+    execFileSync('git', ['-C', repo, '-c', 'user.name=Mara', '-c', 'user.email=m@t', ...args], { stdio: 'pipe' })
+      .toString()
+      .trim();
+
+  git('init', '-q', '-b', 'main');
+  writeFileSync(join(repo, 'a.js'), 'one\n');
+  git('add', '.');
+  git('commit', '-q', '-m', 'the first');
+  const first = git('rev-parse', 'HEAD');
+
+  writeFileSync(join(repo, 'a.js'), 'one\ntwo\n');
+  git('commit', '-qam', 'Say <two>\n\nBecause one was\nnot enough.');
+  const second = git('rev-parse', 'HEAD');
+  const blob = git('rev-parse', 'HEAD:a.js');
+
+  git('checkout', '-q', '-b', 'side', first);
+  writeFileSync(join(repo, 'b.js'), 'beside\n');
+  git('add', '.');
+  git('commit', '-q', '-m', 'on the side');
+  git('checkout', '-q', 'main');
+  git('merge', '-q', '--no-ff', '-m', 'both', 'side');
+  const merge = git('rev-parse', 'HEAD');
+
+  // a branch with a hash's own look, on another commit: what it names is not the commit asked for
+  git('branch', 'abcdef1', first);
+  writeFileSync(join(repo, 'a.js'), 'edited, not committed\n');
+
+  const session = newSession(randomUUID(), null);
+
+  session.cwd = repo;
+
+  const short = second.slice(0, 7);
+
+  assert.deepEqual(
+    await knownCommits(session, [short, first.toUpperCase(), blob, 'abcdef1', '1234567', 'HEAD', '--all', 7, short]),
+    { [short]: second, [first.toUpperCase()]: first },
+    'the two commits; no file, branch, unknown hash or word',
+  );
+
+  assert.deepEqual(await knownCommits(session, 'nothing of the kind'), {});
+
+  // the worktree a chat was in is gone: its project's repo has the commit
+  session.cwd = join(repo, '.claude', 'worktrees', 'done-with');
+  assert.deepEqual(await knownCommits(session, [short]), { [short]: second });
+
+  const one = await changesOf(session, 'commit', false, { commit: short });
+
+  assert.deepEqual(
+    one.files.map(file => [file.path, file.status, file.add, file.del]),
+    [['a.js', 'M', 1, 0]],
+    'its own change, not what is in the folder now',
+  );
+
+  assert.match(one.patch, /^\+two$/m);
+  assert.equal(one.upstream, null);
+  const { at, ...said } = one.commit;
+
+  assert.ok(Math.abs(Date.parse(at) - Date.now()) < 60_000, at);
+
+  assert.deepEqual(said, {
+    sha: second,
+    author: 'Mara',
+    subject: 'Say <two>',
+    body: 'Because one was\nnot enough.',
+    merge: false,
+  });
+
+  const root = await changesOf(session, 'commit', false, { commit: first });
+
+  assert.deepEqual(
+    root.files.map(file => [file.path, file.status]),
+    [['a.js', 'A']],
+    'the first of all: against nothing',
+  );
+
+  const both = await changesOf(session, 'commit', false, { commit: merge });
+
+  assert.deepEqual([both.commit.merge, both.files.map(file => file.path)], [true, ['b.js']], 'what the merge brought');
+  assert.match((await changesOf(session, 'commit', false, { commit: '1234567' })).error, /no commit 1234567/);
+  assert.match((await changesOf(session, 'commit', false, { commit: '--all' })).error, /which commit/);
+  assert.equal(git('status', '--porcelain'), 'M a.js', 'the folder as it was');
 });
