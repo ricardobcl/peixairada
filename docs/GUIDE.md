@@ -123,7 +123,9 @@ setup file, and how the pictures are made.
   header, beside its PRs. Set your site, email and an API token in Setup.
 - 💬 **Slack threads** — with Settings › Slack on, a message of yours with a Slack link has a row under it: the thread's
   first words, who wrote them and where, how many answered. A press unfolds the thread right there. It is the thread as
-  the chat's Claude read it, and says when: the board asks Slack nothing and keeps none of it.
+  the chat's Claude read it, and says when: the board asks Slack nothing and keeps none of it. The thread a chat came
+  from is on its card by its first words, and in its header, its ··· and its properties beside its PRs and tickets; a
+  click opens it.
 - 🎨 **Projects** — folders, or named sets of folders, each in a colour of your choosing.
 - 🐛 **A chat's icon and colour** — click the mark between the project and the title in its header (its icon, once it
   has one), right-click its card › *Icon and colour…*, or ⌥⌘L › *Icon…* or *Colour…*. One popover: whose colour, this
@@ -222,7 +224,7 @@ General › Links keeps more sites in the board (an address's start each, like `
 every page. Any part of a card can be left out, or the age and the ✓ kept at rest: Settings › Chat list holds a card with every part on it,
 and a click on one flips it. The words beside the project are parts too: the launcher a chat was started with, by its
 first word (`production` for `task production-workload`, whole in its tooltip), a worktree's mark (its branch in the
-tooltip), the agent it runs as, *muted* and a message from another chat. The PR list under the header is as tall as you drag its foot.
+tooltip), the agent it runs as, *muted*, a message from another chat and the Slack thread it came from. The PR list under the header is as tall as you drag its foot.
 
 <p align="center"><img width="420" src="shots/changes-dark.webp" alt="The chat's changes beside Claude: the uncommitted diff of the file it edited, Commit… and Push above it"><br><sub>⌥⌘D — the diff of what Claude just did, the list hidden for the room (⌥⌘B)</sub></p>
 

@@ -143,6 +143,98 @@ function slackFill(box, session, thread) {
   box.classList.toggle('on', open);
   setHtml(box.querySelector('.slkhd'), slackRowHtml(thread, open));
   list.hidden = !open;
+// ---- the thread as one of the chat's things ------------------------------------------------------------------------------
+// On the card, by its first words, in the row a PR's move and the plugins' words share (plugin/card.js), or its glyph in
+// the top row at the sizes that have no such row; in the header a mark after the tickets' and a row in its list; in the
+// properties a section. A press opens it.
+
+/** A thread in a few words: its first ones, or where it is while its Claude has not read it. */
+const slackWords = thread =>
+  thread.title || (slackPlace(thread) === 'Slack' ? 'a Slack thread' : `a thread in ${slackPlace(thread)}`);
+
+const slackTip = thread =>
+  `${thread.from ? 'The Slack thread this chat came from' : 'A Slack thread this chat names'}\n${slackWords(thread)}\n${thread.at ? `${thread.who ? `${thread.who} in ` : ''}${slackPlace(thread)} · ${slackAnswers(thread.count)}, as Claude read it` : 'Not read by Claude in this chat'}\nClick: open it`;
+
+/** The card's: the thread the chat came from, else the last you named; none for a chat put away. */
+const slackOnCard = session => (session.done || asleep(session) ? null : session.slack?.[0] || null);
+
+/** …its words, as the row they share with the plugins' takes them. */
+function slackWord(session) {
+  const thread = slackOnCard(session);
+
+  return (
+    thread && {
+      name: 'Slack',
+      text: slackWords(thread),
+      tip: slackTip(thread),
+      href: thread.url,
+      key: 'thread',
+      wrong: false,
+      icon: ICON.thread,
+    }
+  );
+}
+
+cardSlot('mark', session => {
+  const thread = slackOnCard(session);
+
+  return thread
+    ? `<button type="button" class="chip xmark slkmk" data-href="${esc(thread.url)}" title="${esc(slackTip(thread))}">${ICON.thread}<span class="vh">Slack thread: ${esc(slackWords(thread))}</span></button>`
+    : '';
+});
+
+// the chat's menus: the thread it came from, else the last it names. The header's ··· has it among what it opens, not
+// under the plugins' name
+const slackRowSaid = thread => (thread.from ? 'The Slack thread it came from' : 'Its Slack thread');
+
+const slackMenuRow = session =>
+  session.slack
+    ? `<button class="hmi" id="slackBtn" title="${esc(slackTip(session.slack[0]))}">${ICON.thread}<span class="lbl">${slackRowSaid(session.slack[0])}</span><span class="k"></span></button>`
+    : '';
+
+slot('chat:rows', (session, where) => {
+  const thread = where === 'head' ? null : session.slack?.[0];
+
+  return thread
+    ? [
+        {
+          t: slackRowSaid(thread),
+          sub: slackWords(thread),
+          ic: ICON.thread,
+          fn: () => openExternal(thread.url, { s: session }),
+        },
+      ]
+    : [];
+});
+
+/** The header's one mark, after the tickets' dots: the thread the chat came from, else the last it names; the rest are
+ *  in the list under it. */
+function slackDot(session) {
+  const thread = session.slack?.[0];
+
+  return thread
+    ? `<button type="button" class="slkmk" title="${esc(slackTip(thread))}">${ICON.thread}<span class="vh">Slack thread: ${esc(slackWords(thread))}</span></button>`
+    : '';
+}
+
+/** Its row in the header's list, after the tickets'. */
+const slackLine = thread =>
+  `<a class="prrow slkln" href="${esc(thread.url)}" target="_blank" rel="noopener" title="${esc(slackTip(thread))}"><span class="st">${ICON.thread}</span><span class="num">${esc(slackPlace(thread))}</span><span class="t">${esc(slackWords(thread))}</span>${COPY_LINK}<span class="who">${thread.at ? esc(slackAnswers(thread.count)) : ''}</span></a>`;
+
+/** Its section in the properties. */
+function slackProps(session) {
+  const threads = session.slack || [];
+
+  return threads.length
+    ? `${gpHead('Slack', threads.length)}<div class="gplist">${threads
+        .map(
+          thread =>
+            `<button type="button" class="gpitem" data-open="${esc(thread.url)}" title="${esc(slackTip(thread))}"><i class="gpslk">${ICON.thread}</i><span>${esc(slackWords(thread))}<small>${esc(thread.at ? [thread.who, slackPlace(thread), slackAnswers(thread.count)].filter(Boolean).join(' · ') : 'not read by Claude here')}</small></span></button>`,
+        )
+        .join('')}</div>`
+    : '';
+}
+
   if (!open) return;
 
   const got = slk.got.get(id);

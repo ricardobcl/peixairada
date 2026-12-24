@@ -109,3 +109,66 @@
   font: var(--fs-sm) / 1.45 var(--mono, ui-monospace, monospace);
   white-space: pre;
 }
+/* …on a card, before its words in the plugins' row (.xline), or alone in the top row where a size has no such row: the
+   same places plugins.css hides that row in */
+.card .xund[data-key='thread'] .ic {
+  display: inline-block;
+  width: 11px;
+  height: 11px;
+  margin: 0 4px -1.5px 0;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+}
+.card .top .chip.xmark.slkmk {
+  display: none;
+}
+#sessions[data-cards='compact']:not([data-even], [data-bylane], [data-hide~='thread']) .card:not(.rowmove) .top .slkmk,
+#sessions[data-cards='compact'][data-bylane]:not([data-even], [data-hide~='thread'])
+  .card:not(.roomy, .rowmove)
+  .top
+  .slkmk {
+  display: inline-flex;
+}
+/* …in the header, after the tickets' dots */
+.shead .tmx .slkmk {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  padding: 2px;
+  margin: -2px 0;
+  border: 0;
+  border-radius: var(--r-1);
+  background: none;
+  color: var(--muted);
+  cursor: pointer;
+}
+.shead .tmx .slkmk:hover {
+  color: var(--ink);
+  background: var(--g-fill-hi);
+}
+:is(.shead .tmx .slkmk, .prrow.slkln .st, #props .gpslk) .ic {
+  width: 13px;
+  height: 13px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.prrow.slkln .st {
+  display: inline-flex;
+  align-items: center;
+  color: var(--muted);
+}
+.prrow.slkln .who {
+  flex: none;
+  color: var(--muted);
+  font-size: var(--fs-xs);
+}
+#props .gpslk {
+  flex: none;
+  align-self: flex-start;
+  margin-top: 2px;
+  color: var(--muted);
+}

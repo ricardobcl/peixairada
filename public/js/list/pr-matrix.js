@@ -204,13 +204,14 @@ function headMatrix(session) {
   const { shown: prs, gone } = matrixPrs(session);
   const tks = session.tickets || [];
 
-  if (!prs.length && !tks.length) return '';
+  if (!prs.length && !tks.length && !session.slack) return '';
 
   const dots = tks
     .map(
       ticket =>
         `<a class="mxs tk" data-cat="${esc(ticket.cat)}" data-key="${esc(ticket.key)}" title="${esc(`${ticketTip(ticket)}\nClick: open it`)}"><span class="vh">${esc(ticket.key)}</span></a>`,
     )
+    .concat(slackDot(session))
     .join('');
 
   // the counts, and the tickets' dots as a chat with tickets alone has them

@@ -207,19 +207,21 @@ function renderHead(session) {
   );
 
   const tks = session.tickets || [];
+  const slacks = session.slack || [];
+  const things = prs.length + tks.length + slacks.length;
   const prsOpen = !!prefs.prsOpen;
 
   const said = [
     prs.length ? `${prs.length} PR${prs.length === 1 ? '' : 's'}` : '',
     tks.length ? `${tks.length} ticket${tks.length === 1 ? '' : 's'}` : '',
+    slacks.length ? `${slacks.length} Slack thread${slacks.length === 1 ? '' : 's'}` : '',
   ]
     .filter(Boolean)
     .join(' and ');
 
-  const hprs =
-    !prs.length && !tks.length
-      ? ''
-      : `<button class="hgit${prsOpen ? ' on' : ''}" id="prToggle" aria-controls="prlist" aria-expanded="${prsOpen}" aria-label="${said}: ${prsOpen ? 'fold the list' : 'list them'}" title="${said} in this chat: click to ${prsOpen ? 'fold the list' : 'list them — in the properties, by what each needs'}${prs.length ? ' · ⌥⌘G opens a PR' : ''}">${ICON.pr}${rn(`hgit:${session.id}`, prs.length + tks.length)}</button>`;
+  const hprs = !things
+    ? ''
+    : `<button class="hgit${prsOpen ? ' on' : ''}" id="prToggle" aria-controls="prlist" aria-expanded="${prsOpen}" aria-label="${said}: ${prsOpen ? 'fold the list' : 'list them'}" title="${said} in this chat: click to ${prsOpen ? 'fold the list' : 'list them — in the properties, by what each needs'}${prs.length ? ' · ⌥⌘G opens a PR' : ''}">${ICON.pr}${rn(`hgit:${session.id}`, things)}</button>`;
 
   const headHtml = `<h2${session.agent ? ' class="ag"' : ''} title="${esc(titleTip(session) || (projSaid(session) ? `${session.project} / ${session.title}` : session.title))}">${projSaid(session) ? `<span class="repo${scopedOn(session) ? ' on' : ''}" title="${scopedOn(session) ? 'Every project again (ALL)' : "Show this folder's chats — click again for every project"}">${projIcon(session.project)}${esc(session.project)}${REPO_FUN}</span>` : ''}<span class="sep">${lookSq(session)}</span><span class="t" title="Double-click to rename${session.boardTitle ? ' (renamed here)' : ''}">${ticks(esc(session.title))}</span>${agentTag(session)}</h2>
       ${driftChip(session)}${diffChip(session)}${headMove(session)}${headMatrix(session)}${hprs}${taskChip(session)}
@@ -272,6 +274,7 @@ function renderHead(session) {
         ? `<button class="hmi" id="chgBtn" title="What this chat changed in its folder — the diff, by turn, uncommitted or the branch">${ICON.diff}<span class="lbl">Changes</span><span class="k">⌥⌘D</span></button>`
         : '',
       `<button class="hmi" id="tvBtn" title="This chat and its PRs in one order: your prompts, Claude's turns, the PRs' events between them">${ICON.timeline}<span class="lbl">Timeline</span><span class="k">⌥⌘J</span></button>`,
+      slackMenuRow(session),
       hasAgents(session)
         ? `<button class="hmi" id="agBtn" title="Every agent this chat has run: its team, its rounds, their reports">${ICON.agents}<span class="lbl">Sub-agents</span><span class="k">⇧⌘A</span></button>`
         : '',
@@ -355,7 +358,7 @@ function renderHead(session) {
 
   const pl = $('#prlist');
 
-  pl.hidden = (!prs.length && !tks.length) || !prsOpen; // the rows are there folded too — ⌥⌘G and the harness read them
+  pl.hidden = !things || !prsOpen; // the rows are there folded too — ⌥⌘G and the harness read them
   if (prs.length) wtOf(session.cwd, () => renderHead(state.sessions.get(session.id))); // where their branches are, for the rows
   // The list (2026-10-21): the timeline up top, a key away; every row in a window that scrolls, its two ends saying
   // what is out of sight past them (prEdges, as the chat list's); at the foot an arrow up that folds it as the chips do
@@ -375,7 +378,7 @@ function renderHead(session) {
       prs.length
         ? `<div class="ptop"><button type="button" class="ptl" id="prTl" title="This chat and its PRs in one order: your prompts, Claude's turns, the PRs' events between them — on a tab (⌥⌘J)">${ICON.timeline}<span>Timeline</span><kbd>⌥⌘J</kbd></button></div>`
         : ''
-    }<div class="pwin"><div class="pscroll" id="prScroll">${[...prs.filter(pr => !away.has(pr)).map(pr => prLine(session, pr)), ...tks.map(ticketRow)].join('')}${goneHtml}</div>` +
+    }<div class="pwin"><div class="pscroll" id="prScroll">${[...prs.filter(pr => !away.has(pr)).map(pr => prLine(session, pr)), ...tks.map(ticketRow), ...slacks.map(slackLine)].join('')}${goneHtml}</div>` +
     `<div class="pedge up"><button type="button" data-dir="-1" tabindex="-1"></button></div><div class="pedge down"><button type="button" data-dir="1" tabindex="-1"></button></div></div>` +
     `<div class="pfoot"><button class="pfold" id="prFold" aria-controls="prlist" aria-label="Fold the list" title="Fold the list — the git mark in the header does the same">${ICON.up}</button></div>`;
 
@@ -421,6 +424,8 @@ function renderHead(session) {
       const square = event.target.closest('[data-url]');
 
       if (square) return event.altKey ? unlinkPr(session, square) : showPr(square.dataset.url);
+
+      if (event.target.closest('.slkmk')) return openExternal(session.slack[0].url, { s: session });
 
       const tk = event.target.closest('.tk[data-key]');
       const ticket = tk && (session.tickets || []).find(candidate => candidate.key === tk.dataset.key);
@@ -589,6 +594,15 @@ function renderHead(session) {
     menu.close();
     hotTimeline();
   };
+
+  const slackBtn = $('#slackBtn');
+
+  if (slackBtn) {
+    slackBtn.onclick = () => {
+      menu.close();
+      openExternal(session.slack[0].url, { s: session });
+    };
+  }
 
   const ab = $('#agBtn');
 

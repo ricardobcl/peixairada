@@ -20,16 +20,22 @@ const extPart = (name, { tip, href, key }) => ({
   key: EXT_KIND.test(String(key)) ? key : null,
 });
 
-/** What each plugin says of a chat: what is wrong, then the rest, in the plugins' order. */
+/** What each plugin says of a chat: what is wrong, then the Slack thread it came from (the board's own word here,
+ *  chat/slack.js), then the rest, in the plugins' order. */
 const extWords = session =>
+  [slackWord(session)]
+    .filter(Boolean)
+    .concat(extPlugged(session))
+    .sort((left, right) => Number(right.wrong) - Number(left.wrong));
+
+const extPlugged = session =>
   extOnCard('under', session)
     .map(([name, given]) => {
       const said = typeof given === 'object' ? given : { text: given };
 
-      return { ...extPart(name, said), text: extText(said.text, 120), wrong: said.wrong === true };
+      return { ...extPart(name, said), text: extText(said.text, 120), wrong: said.wrong === true, icon: '' };
     })
-    .filter(word => word.text)
-    .sort((left, right) => Number(right.wrong) - Number(left.wrong));
+    .filter(word => word.text);
 
 /** What names a plugin's own part of a card: its attributes, a link's among them. */
 const extNamed = ({ name, tip, href, key }) =>
@@ -37,7 +43,7 @@ const extNamed = ({ name, tip, href, key }) =>
 
 /** One plugin's words: a button when they open something. `more`: a class of its own. */
 const extWord = (word, more = '') => {
-  const said = `${word.wrong ? '<span class="vh">wrong: </span>' : ''}${esc(word.text)}`;
+  const said = `${word.wrong ? '<span class="vh">wrong: </span>' : ''}${word.icon || ''}${esc(word.text)}`;
   const named = `${word.wrong ? ' xwrong' : ''}${more}" ${extNamed(word)}`;
 
   return word.href

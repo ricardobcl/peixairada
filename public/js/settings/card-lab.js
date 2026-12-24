@@ -17,6 +17,7 @@ const CARD_PART = {
   agent: ['.top .chip.runas', 'The agent it runs as'],
   mute: ['.top .chip.cmute', 'Muted'],
   message: ['.top .chip.peerin', 'A message from another chat'],
+  thread: [':is(.xund[data-key="thread"], .slkmk)', 'The Slack thread it came from'],
   where: ['.top .chip.elsewhere', 'Running elsewhere'],
   tick: ['.top .act', '✓', 'only under the pointer'],
   tickets: ['.top .ttks', 'Tickets'],
@@ -47,6 +48,7 @@ const CARD_PARTS = [
   'agent',
   'mute',
   'message',
+  'thread',
   'where',
   'fable',
   'unread',
@@ -60,12 +62,12 @@ const CARD_PARTS = [
   'limit',
 ];
 
-const clab = { on: false, made: false };
+const clab = { on: false, made: false, slack: false };
 
 // The parts shown: prefs.cardParts, and those that came after it was first saved by their own pref, on at first, for a
 // list saved before one came never names it and would leave it out: the project's square (prefs.cardSquare,
 // 2026-12-17), and since 2026-12-18 the labels beside the name, unless prefs.cardPartsOff names them
-const CARD_PARTS_LATE = ['square', 'launcher', 'agent', 'mute', 'message'];
+const CARD_PARTS_LATE = ['square', 'launcher', 'agent', 'mute', 'message', 'thread'];
 
 const cardPartsOn = () => [
   ...(Array.isArray(prefs.cardParts)
@@ -268,6 +270,7 @@ function cardLabMake() {
     peerIn: { name: 'a chat', at, queued: true },
     tasks: [{ kind: 'monitor', what: 'what it watches' }],
     tickets: [{ key: 'KEY-1', cat: 'doing', url: 'https://example.invalid/' }],
+    ...(slackOn() && { slack: [{ url: 'https://example.invalid/', title: 'What the thread says', from: true }] }),
     prs: [pr(1, 'why it is your move'), pr(2, 'and this one')],
     stopped: { why: 'limit', limit: 'five_hour', resetsAt: new Date(Date.now() + 3600e3).toISOString() },
   };
@@ -313,8 +316,9 @@ function cardLabDraw() {
 
   box.toggleAttribute('data-snipone', !!prefs.cardsSnipOne);
 
-  if (!clab.made) {
+  if (!clab.made || clab.slack !== slackOn()) {
     clab.made = true;
+    clab.slack = slackOn(); // its thread is a part while Slack is on
     box.firstElementChild.replaceChildren(cardLabMake());
   }
 

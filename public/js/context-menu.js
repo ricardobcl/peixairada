@@ -723,7 +723,9 @@ function prEdges() {
     { n: 0, you: 0 },
   ];
 
-  for (const row of sc.querySelectorAll(':scope > :is(.prline, .prrow.tk), :scope > .pgrows:not([hidden]) > .prline')) {
+  for (const row of sc.querySelectorAll(
+    ':scope > :is(.prline, .prrow.tk, .prrow.slkln), :scope > .pgrows:not([hidden]) > .prline',
+  )) {
     const mid = row.offsetTop + row.offsetHeight / 2;
     const edge = mid < top ? out[0] : mid > bottom ? out[1] : null;
 

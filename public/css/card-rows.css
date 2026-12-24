@@ -618,6 +618,7 @@ code.icode {
 #sessions[data-hide~='agent'] .card .top .chip.runas,
 #sessions[data-hide~='mute'] .card .top .chip.cmute,
 #sessions[data-hide~='message'] .card .top .chip.peerin,
+#sessions[data-hide~='thread'] .card :is(.xund[data-key='thread'], .slkmk),
 #sessions[data-hide~='where'] .card .top .chip:is(.elsewhere, .vsc, .rival),
 #sessions[data-hide~='fable'] .card .trow .fable,
 #sessions[data-hide~='unread'] .card .trow .badge,

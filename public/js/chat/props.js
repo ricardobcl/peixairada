@@ -172,11 +172,11 @@ function gpShowStep(session, step = '') {
 
   if (getComputedStyle(props).display === 'none') return false;
 
-  // a chat with tickets alone: its tickets, which the header's count counts too
+  // a chat with no PR: its tickets, else its Slack threads, which the header's count counts too
   const at =
     (step && props.querySelector(`.gpsec[data-sec="${CSS.escape(step)}"]`)) ||
     props.querySelector('#gpPrs')?.previousElementSibling ||
-    props.querySelector('h3[data-h="tickets"]');
+    props.querySelector(':is(h3[data-h="tickets"], h3[data-h="slack"])');
 
   if (!at) return false;
   at.scrollIntoView({ block: 'start', behavior: REDUCED.matches ? 'auto' : 'smooth' });
@@ -278,6 +278,7 @@ function propsHtml(session) {
             .join('')}</div>`
         : ''
     }
+    ${slackProps(session)}
     ${gpSkills(session)}
     ${
       tasks.length
