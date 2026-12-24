@@ -39,9 +39,12 @@ export default async function (ctx) {
       await ctx.until(`document.querySelector('#give').open`, 'the sheet');
 
       const said = await ctx.js(`const image = document.querySelector('#givePics img'); await image.decode();
-        const canvas = Object.assign(document.createElement('canvas'), { width: image.naturalWidth, height: image.naturalHeight }), at = canvas.getContext('2d');
+        const canvas = Object.assign(document.createElement('canvas'), { width: image.naturalWidth, height: image.naturalHeight }), at = canvas.getContext('2d', { willReadFrequently: true });
+        const middle = () => [...at.getImageData(canvas.width / 2, canvas.height / 2, 1, 1).data];
         at.drawImage(image, 0, 0);
-        const ink = [...at.getImageData(canvas.width / 2, canvas.height / 2, 1, 1).data].slice(0, 3);
+        // a canvas sometimes reads as empty just after it is drawn on, the picture itself whole: drawn again
+        for (let turn = 0; turn < 20 && !middle()[3]; turn++) { await new Promise(done => setTimeout(done, 50)); at.drawImage(image, 0, 0); }
+        const ink = middle().slice(0, 3);
         const text = document.querySelector('#giveText').value;
         document.querySelector('#give').close();
         return { text, ink, width: canvas.width, height: canvas.height }`);
