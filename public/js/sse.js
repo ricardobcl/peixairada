@@ -122,8 +122,9 @@ let streamTries = 0;
 
 const connectSoon = () => setTimeout(connect, Math.min(5000, 250 * 2 ** streamTries++)); // a stream that keeps failing waits longer
 
-/** Whether this tab shows an alert itself: the server is told, and on Linux shows none beside it. */
-const showsBanners = () => !inApp && window.Notification?.permission === 'granted';
+/** Whether this page shows an alert itself, a tab allowed to or a Linux's window: the server is told, and on Linux shows
+ *  none beside it. */
+const showsBanners = () => (inApp ? onLinux : window.Notification?.permission === 'granted');
 
 // allowed or refused with the page open: the stream says it as it opens, so another one
 navigator.permissions
@@ -268,7 +269,7 @@ async function connect() {
     edSay(); // whether Zed is on this Mac, and its install
     state.key = snapshot.key || null;
     showKey();
-    state.serverNotify = snapshot.notify === 'native'; // the server posts its own banners: the app must not double them
+    state.serverNotify = snapshot.notify === 'native' && !showsBanners(); // the server posts its own banners: the app must not double them
     renderBoard();
     welcomeSync();
     const want = hashId();

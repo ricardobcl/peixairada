@@ -32,7 +32,7 @@ applyZoom();
 // the app keeps it too, for a launch that comes back full screen before this page has loaded.
 const fsPick = () => {
   $('#fsPick').value = prefs.fullSpace ? 'space' : 'fill';
-  $('#fsRow').hidden = !inApp;
+  $('#fsRow').hidden = !inApp || onLinux; // a Linux's window has the one, F11
 };
 
 const applyFull = () => {
