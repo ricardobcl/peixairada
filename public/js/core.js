@@ -20,7 +20,6 @@ followCard.id = null;
 headDrop.c = null;
 homeWatch.idle = false;
 keepTabs.t = null;
-layoutLights.at = null;
 listChanged.queued = false;
 listChanged.other = false;
 newsDone.asked = 0;
@@ -214,7 +213,7 @@ const state = {
   fill: false,
   fillHeard: false,
   notch: null,
-  lights: null, // the window's lights on the top row, their size (peixLights, 2026-11-27)
+  lights: null, // the window's lights on the top row: their size and where (peixLights, 2026-11-27)
   pins: [],
   hidden: [],
   repos: {},

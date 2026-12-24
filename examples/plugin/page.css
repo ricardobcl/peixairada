@@ -29,7 +29,8 @@
   flex-wrap: wrap;
   gap: 10px 14px;
   align-items: center;
-  padding: 12px 16px;
+  /* the window's lights stand over a main place's corner, in the app */
+  padding: 12px 16px 12px calc(16px + var(--lights-room, 0px));
 }
 .xdhead h2 {
   margin: 0;

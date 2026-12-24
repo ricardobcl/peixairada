@@ -1,8 +1,10 @@
 // A window's lights on the board's own top row (2026-11-27), in the real shell: the title bar clear and its title hidden,
 // the board from the window's top, the bar's own lights hidden and the drawn three where the page keeps room for them —
-// at its x, level with the toolbar's row, its width the page's room — after a resize, at another zoom, with the list
-// hidden; seen in the window's pixels; a press on the row reaching the board, never the bar. Filled, none on the row and
-// no room kept: the fill's lights come down with the menu bar, as they did.
+// at its x, level with the toolbar's row, its width the page's room — after a resize, at another zoom, and in the same
+// spot with every place open, the list shown and hidden, nothing of the page's under them (2026-12-23: PRs, Loops, Skills
+// and the plugins' places had their titles there); seen in the window's pixels; a press on the row reaching the board,
+// never the bar. Filled, none on the row and no room kept: the
+// fill's lights come down with the menu bar, as they did.
 // The page's side, in Chrome: scenarios/window-lights.mjs.
 export const meta = {};
 
@@ -93,14 +95,54 @@ export default async function (ctx) {
   await placed('at 125 %');
   await ctx.zoom(1);
 
-  // The list hidden: in the toolbar's own left.
-  await ctx.key('KeyB');
-  await ctx.until(`document.querySelector('#main').classList.contains('lhide')`, 'the list hidden');
-  const hidden = await placed('the list hidden');
+  // Every place, the list shown and hidden: one spot, and nothing of the page's under it.
+  const plugin = `window.__admin ||= window.peix.ext.register('admin', { places: [{ id: 'home', title: 'Databases', area: 'main', icon: '', open: el => { el.innerHTML = '<div style="padding: 10px 16px 10px calc(16px + var(--lights-room, 0px))"><b>Databases</b></div>'; } }] })`;
 
-  ctx.assert.ok(hidden.at.x > seen['a window'].at[0], 'moved into the toolbar');
+  const shown = sel => `!!document.querySelector(${JSON.stringify(sel)})?.checkVisibility()`;
+
+  const places = {
+    chat: { on: shown('#shead h2 .t') },
+    home: { key: 'Digit0', on: shown('#home') },
+    prs: { key: 'KeyY', on: shown('.pptop') },
+    loops: { key: 'KeyZ', on: shown('#lphd') },
+    skills: { key: 'KeyA', on: shown('#skhd') },
+    space: { key: 'KeyX', on: shown('#space .sphd') },
+    plugin: { open: `${plugin}; window.__admin.openPlace('home'); return true`, on: shown('#xmain b') },
+  };
+
+  const met = () =>
+    ctx.js(`const { w, h, at } = peix.state().lights, box = { x: at.x, r: at.x + w + 8, y: at.y - h / 2, b: at.y + h / 2 }, met = [];
+      const meets = r => r.width && r.height && r.left < box.r && r.right > box.x && r.top < box.b && r.bottom > box.y;
+      for (const el of document.querySelectorAll('main *')) {
+        if (!el.checkVisibility()) continue;
+        if (el.matches('button, a, input, select, svg') && meets(el.getBoundingClientRect())) met.push(el.id || el.getAttribute('class') || el.tagName);
+        for (const node of el.childNodes) {
+          if (node.nodeType !== 3 || !node.data.trim()) continue;
+          const range = document.createRange();
+          range.selectNodeContents(node);
+          if ([...range.getClientRects()].some(meets)) met.push(node.data.trim());
+        }
+      }
+      return met`);
+
+  for (const list of ['the list shown', 'the list hidden']) {
+    if (list === 'the list hidden') await ctx.key('KeyB');
+
+    for (const [name, { key, open, on }] of Object.entries(places)) {
+      if (key) await ctx.key(key);
+      if (open) await ctx.js(open);
+      await ctx.until(on, `${name}, ${list}`);
+      await ctx.settle();
+      ctx.assert.deepEqual(await met(), [], `${name}, ${list}: nothing of the page's under them`);
+      ctx.assert.deepEqual((await ctx.win()).lights.drawn, win.lights.drawn, `${name}, ${list}: the same spot`);
+      await ctx.shot(`${name}, ${list}`.replaceAll(/,? /g, '-'));
+      if (open) await ctx.js(`window.__admin.closePlace(); return true`);
+      else if (key && key !== 'Digit0') await ctx.key(key);
+      await ctx.openChat(plain.id);
+    }
+  }
+
   await ctx.key('KeyB');
-  await placed('the list back');
 
   // Filled: none on the row, no room kept, the strip up till a hold at the top edge.
   await ctx.full();

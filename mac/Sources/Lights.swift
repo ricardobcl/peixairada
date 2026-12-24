@@ -103,8 +103,8 @@ extension AppDelegate {
 
   // ---- a window's lights on the board's top row ------------------------------------------------------
   // (2026-11-27) In a window the bar shows no title (wearBar): it is clear, the board runs up under it, and the page keeps
-  // room for the lights at its top left — the list's top, level with the chat's toolbar; the toolbar itself with the list
-  // hidden — and says where (`lights` → rowAt, in its px), as Chrome keeps them in its tab strip. They are drawn there
+  // room for the lights in its top left corner, one spot whatever is open (2026-12-23), level with the chat's toolbar —
+  // and says where (`lights` → rowAt, in its px), as Chrome keeps them in its tab strip. They are drawn there
   // (rowLights, as the fill's strip draws its own): AppKit's own cannot be moved on macOS 27 — laid out again at every
   // turn, a frame set on one put back, the bar's container moved and the minimize and zoom buttons left behind after a
   // resize (measured: docs/DECISIONS.md). So the bar's own are hidden in a window and shown in macOS's full screen, where

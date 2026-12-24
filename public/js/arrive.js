@@ -8,10 +8,9 @@ if (arriveMoves()) {
   document.documentElement.dataset.gin = '';
 
   // the last row's delay and its fade, no longer: a card that moves after is the list's to slide; the chat has risen by
-  // then, so the window's lights and the pane's pages are placed against it again (they were measured on its way up)
+  // then, so the pane's pages are placed against it again (they were measured on its way up)
   setTimeout(() => {
     delete document.documentElement.dataset.gin;
-    layoutLights();
     repostPane();
   }, 900);
 }

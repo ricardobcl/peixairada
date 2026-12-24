@@ -1,0 +1,49 @@
+/* ---- the window's lights (2026-11-27, lights.js) — in the app's window they stand in the board's top left corner, one
+     spot whatever is open (2026-12-23), over the rail's top and past its edge: every row that can be under them starts
+     past them, level with them. All of it is here, so a new place adds its row here, and shell-checks/window-lights.mjs
+     opens it. --lights-end is where they end, --lights-foot where what is under them may begin; the rail is 44 px. ---- */
+:root[data-lights] main > #rail {
+  padding-top: 50px;
+}
+/* the list's top a row as tall as they take, its bar past them */
+:root[data-lights] #sessions {
+  grid-template-rows: minmax(var(--lights-foot), auto) auto minmax(0, 1fr);
+}
+:root[data-lights] #gbar {
+  padding-left: max(12px, calc(var(--lights-end) - 32px));
+}
+/* the list hidden, the chat's toolbar: 8 px of the frame before it, and its words reach 12 px back into its padding */
+:root[data-lights] main.lhide:not(.space) > #chat > #shead {
+  padding-left: calc(var(--lights-end) - 28px);
+}
+/* Space's bar wraps: its first line, the title's, is the one beside them */
+:root[data-lights] #space .sphd {
+  padding: 15.5px 16px 10px calc(var(--lights-end) - 20px);
+}
+:root[data-lights] #space .sphd h1 {
+  line-height: 27px;
+}
+/* PRs' head as tall as the chat's toolbar */
+:root[data-lights] .pptop {
+  min-height: 43px;
+  padding: 0 16px 0 calc(var(--lights-end) - 20px);
+}
+/* …narrow, two lines, its tabs the first */
+@container prs (max-width: 719px) {
+  :root[data-lights] .pptop {
+    padding: 1px 16px 11px;
+  }
+  :root[data-lights] #prs .pptabs {
+    margin-left: calc(var(--lights-end) - 36px);
+  }
+}
+/* Skills' and Loops', on the list's ground */
+:root[data-lights] .skhd {
+  min-height: 42px;
+  margin-top: 8px;
+  padding: 0 12px 0 calc(var(--lights-end) - 20px);
+}
+/* a plugin's sheet draws its own head: what its 16 px of padding wants more of (docs/PLUGINS.md) */
+:root[data-lights] #xmain {
+  --lights-room: calc(var(--lights-end) - 36px);
+}

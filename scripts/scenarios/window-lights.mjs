@@ -1,11 +1,11 @@
-// The window's lights on the board's own top row (2026-11-27): the shell says they are on the page and how big
-// (peixLights), the page says where (`{type: 'lights', x, y}`) and makes room — the list's top row level with the
-// chat's toolbar, the list's bar moved along it; the list hidden, the toolbar's left; Space, its bar's —, and a press
-// on the row's bare ground is the title bar's (`{type: 'bar', clicks}`), a press on a control the control's. The bridge
-// faked as window-title.mjs fakes it; the shell's side is shell-checks/window-lights.mjs.
+// The window's lights in its top left corner (2026-11-27; one spot whatever is open since 2026-12-23): the shell says they
+// are on the page and how big (peixLights), the page says where (`{type: 'lights', x, y}`), and every row that can stand
+// there makes room — the list's bar, the toolbar with the list hidden, PRs, Loops, Skills, Space, a plugin's sheet that
+// asks for it —, level with them, in a wide window and the smallest. A press on the top row is the title bar's
+// (`{type: 'bar', clicks}`) where its ground is bare. The bridge faked as window-title.mjs fakes it; the shell's side is shell-checks/window-lights.mjs.
 export const meta = { server: true, fixture: 'auto', prefs: { cards: 'compact', cardsEven: true } };
 
-const WIDE = 52; // the three lights' size, about as macOS 27 lays them out (the shell says)
+const WIDE = 60; // the three lights' size as macOS 27 lays them out (the shell says)
 const TALL = 14;
 
 export default async function (ctx) {
@@ -15,6 +15,7 @@ export default async function (ctx) {
 
   await ctx.reload();
   await ctx.waitFor(`!('gin' in document.documentElement.dataset)`, { what: 'the board arrived, its toolbar risen' });
+  const [, plain] = ctx.fixture.chats;
 
   const posts = type =>
     ctx.evaluate(`JSON.stringify(window.__posts.filter(m => m.type === ${JSON.stringify(type)}))`).then(JSON.parse);
@@ -26,6 +27,8 @@ export default async function (ctx) {
       )
       .then(JSON.parse);
 
+  const there = sel => ctx.evaluate(`!!document.querySelector(${JSON.stringify(sel)})`);
+
   const press = async (left, top, clicks = 1) => {
     for (let count = 1; count <= clicks; count++) {
       for (const type of ['mousePressed', 'mouseReleased']) {
@@ -35,33 +38,90 @@ export default async function (ctx) {
   };
 
   const bars = async () => (await posts('bar')).map(post => post.clicks);
-  const lastAt = async () => (await posts('lights')).at(-1);
+
+  /** Presses made at a point, and what the window heard of them. */
+  const heard = async (left, top, clicks) => {
+    const was = (await bars()).length;
+
+    await press(left, top, clicks);
+    return (await bars()).slice(was);
+  };
 
   // A browser, or the app before the shell has said: no room, nothing posted.
+  await ctx.openChat(plain.id);
   ctx.assert.deepEqual(await posts('lights'), [], 'no lights, nothing said');
   const before = await rect('#slist');
+  const title = await rect('#shead h2 .t');
+
+  ctx.assert.deepEqual(await heard(title.r - 20, title.y + title.h / 2), [], 'a browser: no press is the title bar’s');
 
   // The shell says they are on the page.
   await ctx.evaluate(`window.peixLights({ w: ${WIDE}, h: ${TALL} })`);
   await ctx.settle();
-  const at = await lastAt();
+  const at = (await posts('lights')).at(-1);
+
+  ctx.assert.ok(at, 'the page says where');
+  const box = { x: at.x, y: at.y - TALL / 2, r: at.x + WIDE, b: at.y + TALL / 2 };
+
+  /** What of the page's is under the lights or against them, and how far its first row's middle is from theirs. */
+  const under = first =>
+    ctx
+      .evaluate(
+        `(() => { const box = ${JSON.stringify(box)}, met = [];
+          const meets = r => r.width && r.height && r.left < box.r + 8 && r.right > box.x && r.top < box.b && r.bottom > box.y;
+          for (const el of document.querySelectorAll('main *')) {
+            if (!el.checkVisibility()) continue;
+            if (el.matches('button, a, input, select, [role="tab"], svg') && meets(el.getBoundingClientRect())) met.push(el.id || el.className?.baseVal || el.className || el.tagName);
+            for (const node of el.childNodes) { if (node.nodeType !== 3 || !node.data.trim()) continue; const range = document.createRange(); range.selectNodeContents(node); if ([...range.getClientRects()].some(meets)) met.push(node.data.trim()); }
+          }
+          const r = document.querySelector(${JSON.stringify(first)}).getBoundingClientRect();
+          return JSON.stringify({ met, off: Math.abs((r.top + r.bottom) / 2 - ${at.y}), left: r.left }); })()`,
+      )
+      .then(JSON.parse);
+
+  const plugin = `(() => { window.__admin ||= window.peix.ext.register('admin', { places: [{ id: 'home', title: 'Databases', area: 'main', icon: '', open: el => { el.innerHTML = '<div style="padding: 10px 16px 10px calc(16px + var(--lights-room, 0px)); display: flex; gap: 14px; line-height: 22px"><b>Databases</b><input placeholder="a table"></div>'; } }] }); window.__admin.openPlace('home'); })()`;
+
+  // what opens it, what its first row begins with, how it shuts
+  const places = {
+    list: { first: '#gbar .gbt' },
+    prs: { key: 'KeyY', first: '#pptabs' },
+    loops: { key: 'KeyZ', first: '#lphd h1' },
+    skills: { key: 'KeyA', first: '#skhd h1' },
+    space: { key: 'KeyX', first: '#space .sphd h1' },
+    plugin: { open: plugin, first: '#xmain b' },
+    hidden: { key: 'KeyB', first: '#shead h2' },
+  };
+
+  const seen = {};
+
+  /** Each place opened: clear of the lights, level with them. */
+  const every = async size => {
+    for (const [name, { key, open, first }] of Object.entries(places)) {
+      if (key) await ctx.key(key);
+      if (open) await ctx.evaluate(open);
+      await ctx.waitFor(`!!document.querySelector(${JSON.stringify(first)})?.checkVisibility()`, { what: name });
+      await ctx.settle();
+      const label = `${name}, ${size}`;
+      const { met, off, left } = await under(first);
+
+      ctx.assert.deepEqual(met, [], `${label}: nothing of the page's under the lights`);
+      ctx.assert.ok(off <= 1, `${label}: its first row level with them, ${off} px off`);
+      await ctx.shot(label.replace(', ', '-'));
+      seen[label] = left;
+      if (key) await ctx.key(key);
+      if (open) await ctx.evaluate(`window.__admin.closePlace()`);
+      await ctx.openChat(plain.id);
+    }
+  };
+
+  await every('wide');
   const head = await rect('#shead');
   const list = await rect('#slist');
 
-  const toolbar = await ctx.evaluate(
-    `(h => { const r = h.getBoundingClientRect(), cs = getComputedStyle(h), n = p => parseFloat(cs[p]) || 0; return r.top + (n('borderTopWidth') + n('paddingTop') + r.height - n('borderBottomWidth') - n('paddingBottom')) / 2 })(document.querySelector('#shead'))`,
-  );
-
-  ctx.assert.ok(at, 'the page says where');
-  ctx.assert.equal(at.x, 13, 'at the list’s left');
-  ctx.assert.ok(Math.abs(at.y - toolbar) <= 0.5, `level with the toolbar's row: ${at.y} against ${toolbar}`);
-  ctx.assert.ok(await ctx.evaluate(`document.documentElement.hasAttribute('data-lights')`), 'data-lights');
-
-  ctx.assert.ok(list.y >= Math.ceil(at.y + TALL / 2 + 4), `the list starts under them: ${list.y}`);
+  ctx.assert.ok(list.y >= box.b + 4, `the list starts under them: ${list.y}`);
   ctx.assert.ok(list.y < head.b, `…above the toolbar's foot (${head.b}): no more room than they take`);
-
   ctx.assert.ok(before.y <= list.y, 'the list bar’s row tall enough already, or the list lowered');
-  await ctx.shot('list');
+  ctx.assert.equal((await posts('lights')).length, 1, 'one spot: said once, whatever was opened');
 
   // A project in view (⌥⌘P's first after ALL): its chip in the list's bar, after the lights.
   const pick = async row => {
@@ -73,7 +133,7 @@ export default async function (ctx) {
     );
 
     await ctx.evaluate(
-      `(() => { const q = document.querySelector('#pickq'); q.value = ${JSON.stringify('')} + ${JSON.stringify(name)}; q.dispatchEvent(new Event('input')); q.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })); })()`,
+      `(() => { const q = document.querySelector('#pickq'); q.value = ${JSON.stringify(name)}; q.dispatchEvent(new Event('input')); q.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })); })()`,
     );
 
     await ctx.settle();
@@ -82,65 +142,41 @@ export default async function (ctx) {
 
   const folder = await pick(1);
 
-  ctx.assert.ok(!!(await rect('#gbar .gchip')), `${folder} in view`);
-  const chip = await rect('#gbar .gbt');
-  const listBar = await rect('#gbar');
-
-  ctx.assert.ok(chip.x >= at.x + WIDE + 12 - 0.5, `the bar's words after the lights: ${chip.x}`);
-  ctx.assert.ok(listBar.b >= at.y + TALL / 2, `the lights within the bar's row: ${JSON.stringify(listBar)}`);
-
+  ctx.assert.ok(await there('#gbar .gchip'), `${folder} in view`);
+  ctx.assert.deepEqual((await under('#gbar .gbt')).met, [], 'a project in view: nothing under the lights');
   await ctx.shot('project');
   await pick(0);
+  await ctx.openChat(plain.id);
 
-  // A press on the row's bare ground is the title bar's; on a control, the control's; under the row, the page's.
-  const bare = await rect('#gbar > .grow');
-
-  await press(bare.x + bare.w / 2, bare.y + bare.h / 2);
-  ctx.assert.deepEqual(await bars(), [1], "the list bar's bare ground: a drag");
-  await press(head.x + head.w * 0.6, head.y + head.h / 2, 2);
-  ctx.assert.deepEqual(await bars(), [1, 1, 2], "the toolbar's ground: a press, then a double-click");
+  // The row's bare ground the window's, a control its own; under the row the page's; behind a dialog nobody's.
   const more = await rect('#shead .hmore');
 
-  await press(more.x + more.w / 2, more.y + more.h / 2);
-  ctx.assert.deepEqual(await bars(), [1, 1, 2], "the toolbar's ··· is its own");
-  await press(220, list.y + 200);
-  ctx.assert.deepEqual(await bars(), [1, 1, 2], 'the list under the row is the list’s');
-
-  // The list hidden: the lights in the toolbar's own left, its words after them — a chat's corner tab too.
-  await ctx.openChat(ctx.fixture.chats[1].id);
-  await ctx.key('KeyB');
+  ctx.assert.deepEqual(await heard(80, at.y, 2), [1, 2], "beside the lights: the window's");
+  ctx.assert.deepEqual(await heard(more.x + more.w / 2, more.y + more.h / 2), [], "the toolbar's ··· is its own");
+  await ctx.evaluate(`document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))`);
+  ctx.assert.deepEqual(await heard(220, list.y + 200), [], 'the list under the row is the list’s');
+  await ctx.openChat(plain.id);
+  await ctx.evaluate(`document.querySelector('#settings').showModal()`);
+  ctx.assert.deepEqual(await heard(more.x - 60, 5), [], 'a dialog open: no press is the window’s');
+  await ctx.evaluate(`document.querySelectorAll('dialog[open]').forEach(dialog => dialog.close())`);
   await ctx.settle();
-  const hidden = await lastAt();
-  const head2 = await rect('#shead');
-  const words = await rect('#shead h2');
 
-  ctx.assert.equal(hidden.x, head2.x + 13, `in the toolbar: ${hidden.x}`);
-  ctx.assert.ok(words.x >= hidden.x + WIDE + 12 - 0.5, `the toolbar's words after them: ${words.x}`);
-  await ctx.shot('list hidden');
-  await ctx.key('KeyB');
+  // The smallest window: PRs' head is two lines there, Space's three.
+  await ctx.send('Emulation.setDeviceMetricsOverride', {
+    width: 760,
+    height: 520,
+    deviceScaleFactor: 1,
+    mobile: false,
+  });
 
-  // Space in the list's place: its bar's left.
-  await ctx.key('KeyX');
-  await ctx.settle();
-  const spaced = await lastAt();
-  const bar = await rect('#space .sphd');
-  const title = await rect('#space .sphd h1');
-
-  ctx.assert.equal(spaced.x, bar.x + 13, `in Space's bar: ${spaced.x}`);
-  ctx.assert.ok(title.x >= spaced.x + WIDE + 12 - 0.5, `its title after them: ${title.x}`);
-  ctx.assert.ok(Math.abs(spaced.y - (title.y + title.h / 2)) <= 0.5, "level with Space's title");
-  await ctx.shot('space');
-  await ctx.key('KeyX');
-  await ctx.settle();
+  await every('small');
 
   // macOS's full screen: none on the page, no room, no press taken.
+  await ctx.send('Emulation.clearDeviceMetricsOverride');
   await ctx.evaluate(`window.peixLights(null)`);
   await ctx.settle();
   ctx.assert.ok(!(await ctx.evaluate(`document.documentElement.hasAttribute('data-lights')`)), 'data-lights gone');
   ctx.assert.equal((await rect('#slist')).y, before.y, 'the list back at the top');
-  const pressed = (await bars()).length;
-
-  await press(220, 20);
-  ctx.assert.equal((await bars()).length, pressed, 'no press is the title bar’s');
-  return { at, hidden, spaced, list: list.y, posts: (await posts('lights')).length };
+  ctx.assert.deepEqual(await heard(20, 8), [], 'no press is the title bar’s');
+  return { at, seen };
 }

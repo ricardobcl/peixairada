@@ -49,21 +49,6 @@ main.notch > #sessions {
   grid-row: 3;
   grid-column: 1 / -1;
 }
-/* The window's lights on the top row (2026-11-27, layoutLights): the list's top a row of the toolbar's height, the
-     list's bar moved along it past the rail; the list hidden, the toolbar's own left; Space in the list's place, its bar's. */
-#sessions.lpad {
-  grid-template-rows: minmax(var(--lights-row, 0px), auto) auto minmax(0, 1fr);
-}
-#sessions.lpad #gbar {
-  padding-left: max(12px, calc(var(--lights-room) - 44px));
-} /* the list's bar: the lights' room from the window's edge, the rail's 44 px of it already there */
-#space.lpad .sphd {
-  padding-left: var(--lights-room);
-}
-/* the toolbar's words reach 12 px back into its padding: past the lights */
-:root[data-lights] #chat.lpad > #shead {
-  padding-left: calc(var(--lights-room) + 12px);
-}
 /* The list hidden (⌥⌘B, the status bar's first button — 2026-10-25; folded to a rail of squares from 2026-09-22):
      it and its splitter out of the layout, the chat the whole width. display: none, so nothing on a card is drawn or
      runs while it is away — no ring turns, no ping goes out. Its width stays the splitter's, inline. */

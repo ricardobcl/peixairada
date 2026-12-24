@@ -88,13 +88,13 @@ server/update.mjs, build.sh's `SOURCE`).
   cover the head row, so only a hold brings them — the menu bar's own, or the Dock's (with the Dock out AppKit
   wants the menu bar auto-hidden) (2026-11-01).
 * **A window's lights are on the board's top row** (2026-11-27; `placeRowLights`; not filled): the bar clear, its title
-  hidden (`wearBar`); the page says where (`lights` → `rowAt`, its px × the zoom) and is told their size (`rowLightsBox`,
-  in `tellFill`; null filled or in macOS's full screen). **Drawn** (`rowLights`: the bar's size and step, `barLights`;
-  grey unless key; red closes, green `toggleFull`, ⌥ zooms): AppKit 27 lays its own out again at every turn, a moved one
-  put back (measured, docs/DECISIONS.md); its own hidden, shown in macOS's full screen (`placeRowLights(full:)`). **A
-  press on the row's bare ground** is the page's `bar`: one, `performDrag` with the press (`BoardWebView.lastDown`; its
-  release given back to WebKit, `upAfterDrag`); two, `AppleActionOnDoubleClick` (`zoomByBar`); a first click there goes
-  through (`barBand`). → `shell-checks/window-lights.mjs` (the probe's `hit`).
+  hidden (`wearBar`); the page says where (`lights` → `rowAt`, its px × the zoom: one spot whatever is open, every row
+  making room, public/css/lights.css) and is told their size (`rowLightsBox`, in `tellFill`; null filled or in macOS's
+  full screen). **Drawn** (`rowLights`: the bar's size and step, `barLights`; grey unless key; red closes, green
+  `toggleFull`, ⌥ zooms): AppKit 27 puts a moved one of its own back (docs/DECISIONS.md); those shown in macOS's full
+  screen alone. **A press on the row's bare ground** is the page's `bar`: one, `performDrag` with the press
+  (`BoardWebView.lastDown`; its release given back to WebKit, `upAfterDrag`); two, `AppleActionOnDoubleClick`
+  (`zoomByBar`); a first click there goes through (`barBand`). → `shell-checks/window-lights.mjs` (the probe's `hit`).
 * **The pane's views**: a web view per page (`paneViews`, up to `paneViewsMax`, the chat's own spared), placed by the
   page's `{type:'pane'}`; **the overlay covers the page, not the window**: its top is the page's y = 0 — the window's,
   WebKit's own insets off (2026-11-27; under the bar, by `contentLayoutRect`, from 2026-11-04) —, a click on no page let
@@ -108,8 +108,8 @@ server/update.mjs, build.sh's `SOURCE`).
   dialog, the page has its still first (`hideSurface`). → `shell-checks/surface.mjs` (the probe's `hand`).
 * **The board starts at the window's top** (2026-11-27; under the bar 2026-11-16 till then), a window's bar clear over
   it, the window's ground and WebKit's `ground`, Graphite's frame (`wearBar`; a theme's bar, Flashbang's, until
-  2026-12-13); opaque in macOS's full screen, where the bar slides down over the head row (`wearBar(full:)` from the
-  full-screen delegate calls). → `shell-checks/window-ground.mjs`, `titlebar-full-screen.mjs` (`--space`).
+  2026-12-13); opaque in macOS's full screen, where the bar slides down over the head row.
+  → `shell-checks/window-ground.mjs`, `titlebar-full-screen.mjs` (`--space`).
 * **A banner is the app's own or none** (2026-11-30; `notify`): the permission read as each alert comes
   (`getNotificationSettings` → `useUN`), so one given in System Settings needs no relaunch; refused, nothing is posted
   (logged `notify: none`). osascript's — Script Editor's icon and click — only for an app the system cannot post for.

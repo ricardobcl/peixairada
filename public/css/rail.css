@@ -11,11 +11,6 @@
   background: var(--frame);
   color: var(--muted);
 }
-/* the window's lights on the list's row (layoutLights) stand over the rail's top: its places start under them, level
-     with the list's first row */
-:root[data-lights] main:not(.lhide, .space) > #rail {
-  padding-top: 50px;
-}
 #rail svg {
   width: 16px;
   height: 16px;

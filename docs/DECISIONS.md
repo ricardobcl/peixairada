@@ -44,8 +44,8 @@ The dated log this file replaced (2026-09-19 to 2026-12-07) is in git: `git show
 - (2026-11-29) Not built: an alert when a usage window turns ahead of pace.
 - (2026-11-27) A browser tab reloaded while another process holds port 7331 loads that page, which can read the key
   from the origin's storage. The app is unaffected.
-- (2026-11-27) Unchecked in the app: dragging and double-clicking the drawn title row, and macOS's own full screen
-  (`npm run shell -- --space` has never run).
+- (2026-11-27) Unchecked in the app: dragging and double-clicking the drawn title row; macOS's own full screen
+  (`npm run shell -- --space`, never run).
 - (2026-11-25) Chat pictures: no GIF search (Giphy and Tenor need a key of their own); Tenor page links and videos
   show as links.
 - (2026-11-07) The two fixes for the fill taking focus back from a second screen are untested on two screens.
@@ -117,7 +117,8 @@ The dated log this file replaced (2026-09-19 to 2026-12-07) is in git: `git show
   `node:sqlite` instead.
 - (2026-12-01) A pace or reset for extra usage on a guessed month: the endpoint gives none; only documented resets are
   used.
-- (2026-11-27) Moving AppKit's own traffic lights: AppKit puts them back after a resize, so the page draws them.
+- (2026-12-23) A wide rail for the window's lights.
+- (2026-11-27) Moving AppKit's own traffic lights: put back after a resize, so drawn.
 - (2026-11-27) Lint rules `no-use-before-define`, `func-style`, `no-nested-ternary`, `no-implicit-coercion`,
   `consistent-return`, `no-shadow`: hundreds to thousands of hits each.
 - (2026-11-27) Release ideas: weekly releases proposed by Claude, notes written as changes land, per-board notes by

@@ -234,6 +234,10 @@ button, red only while `asks` says something asks you; a count that is not a pos
 is none, and draws no figure. *Settings › Plugins* has a switch a place for its button: one kept off the rail is still
 in the launcher and opened by `openPlace`, and its button is back while it is open or `asks`.
 
+In the app's window the three lights stand over a `main` place's top left corner. Your head makes room for them with
+`padding-left: calc(16px + var(--lights-room, 0px))`: nothing in a browser, in full screen, or on a board older than the
+variable. The lights' middle is 20 px under the place's top.
+
 `openPlace('devices', arg)`, from any plugin, and a banner's click hand `open` something: plain JSON, a copy. Open
 already, the place hears it by `again`; one without `again` is shut and opened anew. From the rail, `arg` is undefined.
 
