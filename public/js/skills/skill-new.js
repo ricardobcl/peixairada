@@ -72,7 +72,7 @@ function skNewHtml() {
         ? `<label class="skfield"><span class="skl">${esc(kind.words)}</span><textarea id="sknewwords" rows="5" placeholder="${esc(kind.wordsEg)}"></textarea></label>`
         : skn.mode === 'chat'
           ? `<label class="skfield"><span class="skl">The chat it learns from</span><select id="sknewchat">${chats.map(session => `<option value="${esc(session.id)}"${session.id === skn.chat ? ' selected' : ''}>${esc(session.title)} — ${esc(session.project || folderName(session.cwd))}</option>`).join('')}</select></label><label class="skfield"><span class="skl">What to keep from it — optional</span><textarea id="sknewhint" rows="3" placeholder="${esc(kind.keep)}"></textarea></label>`
-          : `<label class="skfield"><span class="skl">Its name</span><input id="sknewname" placeholder="${esc(kind.name)}" autocomplete="off" spellcheck="false" pattern="[a-z0-9][a-z0-9-]*"></label><label class="skfield"><span class="skl">What it does, and when to use it</span><textarea id="sknewdesc" rows="3" placeholder="${esc(kind.desc)}"></textarea></label>`
+          : `<label class="skfield"><span class="skl">Its name</span><input id="sknewname" placeholder="${esc(kind.name)}" autocomplete="off" spellcheck="false"></label><label class="skfield"><span class="skl">What it does, and when to use it</span><textarea id="sknewdesc" rows="3" placeholder="${esc(kind.desc)}"></textarea></label>`
     }
     <footer><span class="skmute" id="sknewsay">${
       skn.mode === 'blank'
