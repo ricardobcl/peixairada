@@ -480,7 +480,9 @@ function ctxShow(rows, left, top, from, above = false) {
   menu._from = from;
   menu.dataset.from = from;
   menu._at = [left, top, above];
+  menu.classList.remove('long');
   if (!menu.open) menu.show();
+  menu.classList.toggle('long', menu.scrollHeight > menu.clientHeight); // more than the window holds: closer rows first, then it scrolls
 
   const width = menu.offsetWidth;
   const height = menu.offsetHeight;

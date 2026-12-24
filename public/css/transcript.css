@@ -11,8 +11,9 @@
   align-items: flex-end;
 }
 .msg.user .who {
+  flex-direction: row-reverse;
   margin: 0 4px 5px 0;
-}
+} /* the time, seen under the pointer alone, keeps its room on the inner side */
 .msg.user .bubble {
   max-width: min(82%, 760px);
   min-width: 0;

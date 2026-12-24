@@ -422,7 +422,7 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
-:is(.card .snz, .ax, #ctxm, .pkrow .zzt) .ic {
+:is(.card .snz, .ax, .pkrow .zzt) .ic {
   width: 12px;
   height: 12px;
   flex: none;

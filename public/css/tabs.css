@@ -221,6 +221,10 @@
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
+.ptab.addr > .x {
+  flex: none;
+  margin-right: 3px;
+}
 .ptab.addr .purl {
   flex: 1 1 auto;
   min-width: 0;
