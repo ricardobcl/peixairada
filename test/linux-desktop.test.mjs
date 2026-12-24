@@ -84,3 +84,15 @@ test('askDesktop: only its own button is a yes; its words cannot forge a line; n
   writeFileSync(process.env.ZENITY_BIN, '#!/nowhere/at/all\n');
   await assert.rejects(desktop.askDesktop(['x'], 'ok', 5), 'one that never ran is no answer');
 });
+
+test('readIdle: GNOME’s count, else logind’s hint, else unknown', async ctx => {
+  const bin = fake(ctx, 'BUSCTL_BIN', '[ "$1" = --user ] && echo "t 754000"');
+
+  assert.equal(await desktop.readIdle(), 754_000);
+  writeFileSync(bin, '#!/bin/sh\n[ "$1" = --user ] && exit 1\nprintf "b true\\nt 1000000000\\n"\n');
+  assert.equal(await desktop.readIdle(1_600_000), 600_000);
+  writeFileSync(bin, '#!/bin/sh\n[ "$1" = --user ] && exit 1\nprintf "b false\\nt 0\\n"\n');
+  assert.equal(await desktop.readIdle(), 0);
+  writeFileSync(bin, '#!/bin/sh\nexit 1\n');
+  assert.ok(Number.isNaN(await desktop.readIdle()));
+});

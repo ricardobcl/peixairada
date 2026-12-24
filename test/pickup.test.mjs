@@ -74,16 +74,21 @@ async function board({ hold = '1500' } = {}) {
   const claudeDir = join(dir, 'claude');
   const idle = join(dir, 'idle');
   const ioreg = join(dir, 'ioreg');
+  const busctl = join(dir, 'busctl'); // Linux's
 
   const {
     chats: [chat],
   } = makeFixture(claudeDir, [{ cwd, title: 'Retry refunds', prompt: 'retry them', reply: 'Reading it.' }]);
 
   /** How long nobody has touched the Mac, in seconds. */
-  const untouched = seconds => writeFileSync(idle, `  |   "HIDIdleTime" = ${seconds}000000000\n`);
+  const untouched = seconds => {
+    writeFileSync(idle, `  |   "HIDIdleTime" = ${seconds}000000000\n`);
+    writeFileSync(`${idle}.linux`, `t ${seconds}000\n`);
+  };
 
   untouched(900);
   writeFileSync(ioreg, `#!/bin/sh\ncat '${idle}'\n`, { mode: 0o755 });
+  writeFileSync(busctl, `#!/bin/sh\ncat '${idle}.linux'\n`, { mode: 0o755 });
 
   // the network, while it is up
   const net = createServer(socket => socket.on('error', () => {}).end());
@@ -98,6 +103,7 @@ async function board({ hold = '1500' } = {}) {
     fake: true,
     env: {
       IOREG_BIN: ioreg,
+      BUSCTL_BIN: busctl,
       PICKUP_HOST: `127.0.0.1:${port}`,
       PICKUP_HOLD_MS: hold,
       PICKUP_ASK_MS: '200',

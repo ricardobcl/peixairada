@@ -1,6 +1,7 @@
-// The Linux desktop, for what a Mac does with osascript and `open`. Freedesktop's own ways where there is one, so another
-// desktop than GNOME has them too. Each tool is looked for as every CLI is (findBin), and one not installed is said, never
-// worked round.
+// The Linux desktop, for what a Mac does with osascript, `open` and ioreg: a tab opened with a secret in its address, a
+// question asked outside the page, how long you have been away. Freedesktop's own ways where there is one
+// (xdg-open, logind), so another desktop than GNOME has them too. Each tool is looked for as every CLI is
+// (findBin), and one not installed is said, never worked round.
 import { execFile, spawn } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
 import { readdirSync, rmSync, writeFileSync } from 'node:fs';
@@ -103,4 +104,30 @@ export async function askDesktop(lines, ok, seconds) {
       fail(error); // it never ran
     });
   });
+}
+
+// ---- away -------------------------------------------------------------------------------------------------------------
+const run = (bin, args) =>
+  new Promise(done => {
+    execFile(bin, args, { timeout: 5000 }, (error, out) => done(error ? null : String(out)));
+  });
+
+const MUTTER = ['org.gnome.Mutter.IdleMonitor', '/org/gnome/Mutter/IdleMonitor/Core', 'org.gnome.Mutter.IdleMonitor'];
+const LOGIND = ['org.freedesktop.login1', '/org/freedesktop/login1/user/self', 'org.freedesktop.login1.User'];
+
+/** How long since a key or the pointer, in ms: GNOME's own count, else logind's idle hint, which any desktop sets once its
+ *  screen blanks — less fine, never more than you were away. NaN when neither answers. */
+export async function readIdle(now = Date.now()) {
+  const busctl = findBin('busctl', 'whether you are away goes unknown');
+
+  if (!busctl) return NaN;
+  const mutter = await run(busctl, ['--user', 'call', ...MUTTER, 'GetIdletime']);
+  const ms = /^t (\d+)/.exec(mutter || '')?.[1];
+
+  if (ms) return Number(ms);
+  const hint = await run(busctl, ['get-property', ...LOGIND, 'IdleHint', 'IdleSinceHint']);
+  const [, idle, since] = /^b (true|false)\s+t (\d+)/.exec(hint || '') || [];
+
+  if (!idle) return NaN;
+  return idle === 'true' ? Math.max(0, now - Number(since) / 1000) : 0;
 }
