@@ -181,6 +181,7 @@ export const BOARD_ENV = new Set([
   'PR_MERGE_ASK_MS',
   'DESK_MS',
   'WAITS_TICK_MS',
+  'HEAVY_TOKENS',
   'WAIT_SETTLE_MS',
   'WAIT_TAKEN_MS',
   'REGISTRY_POLL_MS',

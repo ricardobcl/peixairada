@@ -57,6 +57,7 @@ import {
   unlinked,
   woke,
 } from '../state.mjs';
+import { lighten } from '../heavy.mjs';
 import { cannotSay, sayTo } from '../terminals/say.mjs';
 import { killTerm } from '../terminals/spawn.mjs';
 import { endClaude, terms } from '../terminals/terms.mjs';
@@ -704,6 +705,18 @@ export async function chatActionRoutes(req, res, url, path) {
     }
 
     const no = cannotSay(session) || (await sayTo(session, text.slice(0, SAY_MAX))).error;
+
+    return no ? json(res, 409, { error: `not sent: ${no}` }) : json(res, 200, { ok: true });
+  }
+
+  // a heavy chat's foot (2026-12-24, heavy.mjs): `compact`, `review` its PR in a sub-agent, or one after the other
+  if (req.method === 'POST' && (match = path.match(/^\/api\/sessions\/([\w-]+)\/lighten$/))) {
+    const session = sessions.get(match[1]);
+    const { compact, review } = await jsonBody(req);
+
+    if (!session) return json(res, 404, { error: 'unknown session' });
+    if (compact !== true && review !== true) return json(res, 400, { error: 'expected {compact} or {review}' });
+    const no = cannotSay(session) || (await lighten(session, { compact: compact === true, review: review === true }));
 
     return no ? json(res, 409, { error: `not sent: ${no}` }) : json(res, 200, { ok: true });
   }

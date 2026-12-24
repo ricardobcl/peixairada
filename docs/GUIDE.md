@@ -415,6 +415,17 @@ When the open chat's last reply ends on a question a yes answers, a row under th
 - With a draft of yours in the prompt nothing is typed, and the row says so.
 - *Not now* leaves the question for this page's life, in the sitting too.
 
+### A chat that has grown heavy
+
+Every turn reads all of its chat again. Past 200k tokens, once Claude is done and no question waits, the chat's foot
+says how many it holds and offers three ways on, each typed into the chat as you would type it:
+
+- **Compact** is Claude Code's own `/compact`.
+- **Review widgets#12 in a sub-agent** asks for one that starts with a fresh context, given the PR and none of what the
+  chat thinks of it. It is the open PR the chat works on, the last spoken of. Nothing is posted before you say so.
+- **Both** compacts, then asks for the review.
+- *Not now* puts it aside till the chat holds 100k more.
+
 ### The board notices what you repeat
 
 At most once a day, Home has a line under what wants you: something you typed by hand again and again this last week,

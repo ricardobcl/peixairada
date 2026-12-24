@@ -106,6 +106,7 @@ export function newSession(id, file) {
     lastUserAt: null,
     lastReplyAt: null,
     turnStart: null,
+    ctx: 0, // the tokens its last reply was given to read; 0 once compacted (heavy.mjs)
     compacting: false, // the turn is a /compact you typed: its compact_boundary ends it (fold)
     clearedAt: null, // the time of the /clear this transcript begins with, if it does (tickCleared)
     firstPrompt: null,

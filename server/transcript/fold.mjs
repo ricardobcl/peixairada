@@ -22,6 +22,7 @@ import { noteSlackCall, noteSlackResult, noteSlackWords } from '../slack/threads
 import { noteSpan } from '../today.mjs';
 import { windowResetting } from '../usage.mjs';
 import { noteAnswer } from '../asks.mjs';
+import { compacted, readBy } from '../heavy.mjs';
 import { lookEnded } from '../waits.mjs';
 import {
   cleanPrompt,
@@ -309,8 +310,10 @@ export function fold(session, line) {
       } // a plan limit's, after a turn it let wrap up (2026-12-01)
 
       if (line.subtype !== 'compact_boundary') return false;
+      session.ctx = 0; // what it holds now, the next reply says
       pushEntry(session, { role: 'system', kind: 'compact', text: 'Conversation compacted', ts });
-      if (!session.compacting) return false; // one Claude Code ran mid-turn on its own: the turn goes on
+      if (!session.silent) compacted(session);
+      if (!session.compacting) return true; // one Claude Code ran mid-turn on its own: the turn goes on
       // the /compact you typed is done (2026-10-14): no reply ever closes its turn, and the next prompt was taken for
       // part of it — "worked for 182 min", a day's span over the idle hours between
       session.compacting = false;
@@ -558,7 +561,10 @@ export function fold(session, line) {
       const message = line.message || {};
       const blocks = Array.isArray(message.content) ? message.content : [];
 
-      if (message.model && message.model !== '<synthetic>') session.model = message.model; // an API error's line, not what the chat runs on
+      if (message.model && message.model !== '<synthetic>') {
+        session.model = message.model; // not an API error's line, which is not what the chat runs on
+        session.ctx = readBy(message.usage) || session.ctx; // how much it holds (heavy.mjs)
+      }
 
       let needsInput = false;
       let said = null;

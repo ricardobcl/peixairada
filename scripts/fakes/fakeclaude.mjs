@@ -632,10 +632,11 @@ async function turn(text) {
 
 /** /compact, as Claude Code 2.1.28x writes it: the typed command as a plain prompt line first (no tags — it reads as a
  *  prompt), busy while it summarises, then the boundary, the summary, the command's own tagged lines — and no
- *  assistant line, so no end_turn (2026-09-29: the card stayed clauding after it). */
+ *  assistant line, so no end_turn (2026-09-29: the card stayed clauding after it). FAKE_COMPACT=unsaid: no prompt line,
+ *  as 2.1.358 writes it (2026-12-24). */
 async function compact() {
   register('busy');
-  userLine('/compact');
+  if (process.env.FAKE_COMPACT !== 'unsaid') userLine('/compact');
   say([`\x1b[36m>\x1b[0m /compact`, '\x1b[2m✻ Compacting conversation…\x1b[0m']);
   await new Promise(res => setTimeout(res, 600));
 
