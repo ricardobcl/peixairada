@@ -225,6 +225,7 @@ function pathIn(word) {
  */
 export async function pathsOf(session, words) {
   const until = Date.now() + WAIT_MS;
+  const listed = until - WAIT_MS / 3; // git's lists by then, or without them: the rest is the disk's, which may have the file
   const at = diskEyes();
   const cwd = session.cwd?.startsWith('/') ? session.cwd : null;
   const repo = cwd && repoOf(cwd);
@@ -232,7 +233,7 @@ export async function pathsOf(session, words) {
   const late = new Set();
   const asked = words.slice(0, WORDS_MAX).map(pathIn);
   const bases = [...new Set([cwd, session.startedIn, repo?.top, repo?.main].filter(Boolean))];
-  const list = repo && (await inTime(repoList(repo.top), until));
+  const list = repo && (await inTime(repoList(repo.top), listed));
   const listLate = list === undefined;
 
   // the repos the chat touched and is not in: their lists, for a file named by its end. Only those you told Claude Code
@@ -241,7 +242,7 @@ export async function pathsOf(session, words) {
     .filter(top => top && top !== repo?.top && top !== repo?.main && mainOf(top) !== repo?.main && claudeTrusts(top))
     .slice(0, 3);
 
-  const otherLists = await Promise.all(others.map(async top => [top, await inTime(repoList(top), until)]));
+  const otherLists = await Promise.all(others.map(async top => [top, await inTime(repoList(top), listed)]));
 
   /** The one the chat worked on, where the same file is in another tree of the repo than the one it stands in. */
   const inItsTree = async path => {
