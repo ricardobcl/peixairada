@@ -161,8 +161,13 @@ export default async function (ctx) {
 
   await ctx.shot('page-failed');
   await ctx.evaluate(`document.querySelector('#ptabsB .ptab.on').click()`);
-  await press('retry');
-  ctx.assert.equal(await posted('retry'), 1);
+  await hold('vscode-web', { json: { url: 'http://127.0.0.1:1/', token: 'sekret' } });
+  await press('retry'); // its server is asked for first: it may have gone
+
+  await ctx.waitFor(`window.__posted.some(msg => msg.type === 'nav' && msg.what === 'retry')`, {
+    what: 'its page again',
+  });
+
   await load('start', false);
   await load('up');
   ctx.assert.equal(await posted('keys'), 1, 'the page has the keys that waited on it');

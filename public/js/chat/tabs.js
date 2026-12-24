@@ -645,6 +645,8 @@ function syncTerm(session) {
   applySplit(); // the split belongs to the chat, so the column follows whichever is open
   const place = placeOf(session);
 
+  for (const key of place) if (editorAsleep(key) && !loads.has(key)) wakeEditor(session, key); // looked at
+
   for (const tm of terms) {
     const key = place[tm.g];
 
@@ -1196,7 +1198,9 @@ function postPane(session, place = placeOf(session)) {
         ? xPanes()
         : [
             ...place
-              .map((key, half) => (isPaneTab(key) && !$(GEL[half].grp).hidden ? { key, ...groupRect(half) } : null))
+              .map((key, half) =>
+                isPaneTab(key) && !editorAsleep(key) && !$(GEL[half].grp).hidden ? { key, ...groupRect(half) } : null,
+              )
               .filter(Boolean), // not behind a half filling the column
             ...xPanes(),
           ];

@@ -159,6 +159,7 @@ function openEditorOn(session, label, first, find, path = '') {
   if (have) {
     setTab(session, have);
     if (state.current === session.id) syncTerm(session);
+    if (editorAsleep(have)) return; // looked at, it asks for itself
   }
 
   const start = async say => {
@@ -198,6 +199,37 @@ function openEditorOn(session, label, first, find, path = '') {
     },
     start,
   );
+}
+
+// An editor's tab kept while the app was quit (tabs-reload.js) has no address, since that one lets its holder in: its
+// folder alone, and the address asked for again when the tab is looked at, or when it does not answer and is retried.
+const ASLEEP = 'peix://editor?folder=';
+const asleepAt = folder => ASLEEP + encodeURIComponent(folder || '');
+const editorAsleep = key => !!key?.startsWith(`ide:${ASLEEP}`);
+
+async function wakeEditor(session, key) {
+  const path = folderOf(key);
+
+  loads.set(key, { at: Date.now(), part: 0, up: false, error: null, back: false });
+  placeWaits();
+  let url;
+
+  try {
+    url = vswebAt(await api('POST', '/api/vscode-web'), path);
+  } catch (error) {
+    if (loads.has(key)) loads.set(key, { ...loads.get(key), error: error.message || 'No reason given' });
+    return placeWaits();
+  }
+
+  const now = [...state.sessions.values()].find(chat => chat.id === session.id);
+
+  if (!loads.has(key) || !now) return; // closed meanwhile
+  if (`ide:${url}` === key) return post({ type: 'nav', what: 'retry', key }); // still there: its page again
+  loads.delete(key);
+  if (ideLabels.has(pageUrl(key))) ideLabels.set(url, ideLabels.get(pageUrl(key)));
+  editorPut(now, url, path);
+  tabBecomes(now, key, `ide:${url}`);
+  if (state.current === now.id) syncTerm(now);
 }
 
 const folderOf = key => {

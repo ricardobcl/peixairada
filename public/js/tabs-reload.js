@@ -3,15 +3,60 @@
 // tab is in. A reload of the board — an update's, a restart's (pageFollows), ⌥⌘R, a new key, a web process WebKit
 // ended — forgot them, and the strip came back with claude and the zsh alone while the shell kept the pages' views,
 // unseen. Kept in sessionStorage, which lives as long as the board's web view does, as those views do: a reload finds
-// the tabs and the shell shows each view as it stood; a relaunch starts clean. Written a moment after syncTerm (every
-// change to a tab goes through it) and as the page goes; read before the stream's first snapshot, which prunes it.
+// the tabs and the shell shows each view as it stood. Written a moment after syncTerm (every change to a tab goes
+// through it) and as the page goes; read before the stream's first snapshot, which prunes it.
+// In the app they are back after it is quit too (2026-12-24): a copy in localStorage, read when the web view is a new
+// one. That one is a file, so what may not be in one is left out of it (forDisk). In a browser a new tab starts clean.
 const TABS_STORE = 'peixairada-tabs';
+const TABS_KEPT = 'peixairada-tabs-kept';
+
+// What an address may carry that lets its holder in: a page's with one of these is not written down, nor one with a name
+// and a password in it.
+const SECRET_AT =
+  /^\w+:\/\/[^/?#]*@|[?&#;](?:[\w.-]*(?:token|tkn|secret|passw(?:or)?d|signature|credential)|sig|key|code|ticket|auth|sid)=/i;
+
+/** The tabs as they may be on disk. The editor's address has VS Code Web's token in it: its folder alone, the address
+ *  asked for again when the tab is looked at (wakeEditor). A logged-in page, a tab with nothing on it, and an address
+ *  with a secret in it are not kept. */
+function forDisk(now) {
+  const editor = url => asleepAt(folderOf(`ide:${url}`));
+
+  const say = key => {
+    if (!key) return key;
+    if (key.startsWith('ide:')) return `ide:${editor(pageUrl(key))}`;
+    return isBlankTab(key) || isWaitTab(key) || isLoggedTab(key) || (isPageTab(key) && SECRET_AT.test(pageUrl(key)))
+      ? null
+      : key;
+  };
+
+  const each = (entries, change) => entries.map(([id, value]) => [id, change(value)]);
+  const said = keys => keys.map(say).filter(Boolean);
+  const byKey = entries => entries.map(([key, value]) => [say(key), value]).filter(([key]) => key);
+  const folders = new Set([...state.sessions.values()].map(session => session.cwd));
+
+  return {
+    ...now,
+    gh: each(now.gh, said),
+    order: each(now.order, said),
+    tabs: each(now.tabs, keys => keys.map(say)),
+    homes: each(now.homes, byKey),
+    titles: byKey(now.titles),
+    urls: byKey(now.urls).filter(([key, url]) => !key.startsWith('ide:') && !SECRET_AT.test(url)),
+    ide: now.ide.filter(([cwd]) => folders.has(cwd)).map(([cwd, url]) => [cwd, editor(url)]),
+    wt: each(now.wt, urls => urls.map(editor)),
+    labels: now.labels.map(([url, label]) => [editor(url), label]),
+    closed: each(now.closed, gone =>
+      gone.filter(entry => say(entry.key)).map(entry => ({ ...entry, key: say(entry.key) })),
+    ),
+    blanks: [],
+  };
+}
 
 function keepTabs() {
   clearTimeout(keepTabs.t);
   keepTabs.t = null;
 
-  const json = JSON.stringify({
+  const now = {
     gh: [...state.paneGh],
     ide: [...state.paneIde],
     wt: [...state.paneWt],
@@ -40,12 +85,23 @@ function keepTabs() {
     closed: [...closedTabs].map(([id, gone]) => [id, gone.filter(entry => !isShellTab(entry.key))]),
     reviews: [...reviews],
     focus: focusG,
-  });
+  };
+
+  const json = JSON.stringify(now);
 
   if (json === keepTabs.was) return;
 
   try {
     sessionStorage.setItem(TABS_STORE, json);
+
+    // before the first snapshot nothing is known of the chats, and what was kept stands
+    if (inApp && state.sessions.size) {
+      const kept = JSON.stringify(forDisk(now));
+
+      if (/\btkn=/.test(kept)) throw new Error('the editor’s token in what is kept'); // never, whatever is added above
+      localStorage.setItem(TABS_KEPT, kept);
+    }
+
     keepTabs.was = json;
   } catch {
     // storage refused: the tabs last as long as the page, as before
@@ -57,7 +113,7 @@ function keepTabsSoon() {
 } // a function, so syncTerm may call it before this line has run
 
 try {
-  const json = sessionStorage.getItem(TABS_STORE);
+  const json = sessionStorage.getItem(TABS_STORE) || (inApp && localStorage.getItem(TABS_KEPT));
   const kept = json && JSON.parse(json);
 
   if (kept) {

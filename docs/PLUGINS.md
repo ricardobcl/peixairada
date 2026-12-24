@@ -345,7 +345,7 @@ tabs: [{ kind: 'screen', title: 'Simulator', icon: '…', plus: chat => !!chat.c
   mount: (box, { key, arg, chat, handle }) => ({ show() {}, hide() {}, resize({ width, height }) {}, close() {} }) }]
 ```
 
-A tab of the chat's as its zsh is: its key `x:<name>:<kind>[:<arg>]`, kept over a reload, moved between panes, closed
+A tab of the chat's as its zsh is: its key `x:<name>:<kind>[:<arg>]`, kept over a reload and, in the app, over its quit (so in a file: nothing secret in `arg`), moved between panes, closed
 by its ×. ＋ lists the kind unless `plus` says not for that chat; `handle.openTab` opens it from anywhere — another
 plugin's too, as `<plugin>:<kind>` —, the chat opened and the tab in sight: a promise of the tab's key, refused with why (no
 such chat, that plugin not on the board, no such kind). Its box is

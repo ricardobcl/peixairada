@@ -163,7 +163,7 @@ function waitSaid(session, key) {
 
   return {
     ...load,
-    page: true,
+    page: !editorAsleep(key),
     icon: editor ? ICON.vscode : ICON.globe,
     say: editor ? 'Opening VS Code Web' : `Opening ${label}`,
     fails: `${editor ? 'VS Code Web' : label} did not open`,
@@ -256,6 +256,11 @@ $('#groups').addEventListener('click', event => {
 
   if (wait) {
     runWait(wait);
+    return;
+  }
+
+  if (what === 'retry' && key.startsWith('ide:')) {
+    wakeEditor(session, key); // its server may be gone, or somewhere else by now
     return;
   }
 
