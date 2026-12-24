@@ -236,6 +236,12 @@ export default async function (ctx) {
     what: 'the path echoed on the screen',
   });
 
+  // a link once the server has found the file
+  await ctx.waitFor(
+    `window.peix.links(window.peix.buffer().findIndex(l => l.includes('src/app.js:42')) + 1).then(links => links.length > 0)`,
+    { what: 'the path found' },
+  );
+
   out.drawer = await ctx
     .evaluate(
       `(async () => {

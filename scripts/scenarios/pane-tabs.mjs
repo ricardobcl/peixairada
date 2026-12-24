@@ -505,6 +505,8 @@ export default async function (ctx) {
   // × closes it — pressed as a hand does (2026-10-12): at the ×'s near edge, held while a dip would land, let go where it
   // went down. The address is a field and does not dip: 97 % of it carried the × out from under the pointer, and the
   // release was a click on the tab, which stayed.
+  await ctx.settle(); // the tab still widens to its address: the × would go on from under the pointer
+
   const xAt = await ctx.evaluate(
     `(r => ({ x: Math.round(r.left + 3), y: Math.round(r.top + r.height / 2) }))(document.querySelector('#ptabsB .ptab[data-tab=${JSON.stringify(firstGh)}] .x').getBoundingClientRect())`,
   );

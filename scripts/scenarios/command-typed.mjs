@@ -53,7 +53,10 @@ export default async function (ctx) {
     );
 
   const press = at => ctx.evaluate(`window.peix.offerPress(${at})`);
-  const line = async () => (await ctx.evaluate(`window.peix.screen()`)).filter(row => row.trim()).join('\n');
+
+  // a prompt with nothing at it aside: zsh draws one again when its terminal takes its size
+  const line = async () =>
+    (await ctx.evaluate(`window.peix.screen()`)).filter(row => row.trim() && row.trim() !== '%').join('\n');
 
   const says = (words, what) =>
     ctx.waitFor(`(window.peix.screen() || []).join('\\n').includes(${JSON.stringify(words)})`, { what });
