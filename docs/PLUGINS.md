@@ -179,8 +179,8 @@ in the console, and the rest is drawn.
 | `resumeChat(chat)` | a chat that runs nowhere resumed in a drawer here, as the board's own Resume does it (its folder cloned or put back first) — **nothing sent**, the chat not opened —: a promise of `{terminal, resumed}` once its claude is up and waits on nothing (`resumed` false for one already in a drawer here), so `typeInChat` can type into it next; a rejection saying why: it asks you, runs elsewhere (VS Code, another terminal, the background: taking it over is yours), has nothing to resume, did not come up in a minute |
 | `openTab(chat, kind, arg)`, `openPlace(id, arg)`, `closePlace()` | a tab on a chat — its own `kind`, or another plugin's as `<plugin>:<kind>` —; a place, its own `id` or another plugin's as `<plugin>:<id>` (whether there was one: the open place shut, as any opening shuts it); its own place shut |
 | `openPage(chat, url, {title, cookies})` | a web page on a tab of the chat's, logged in (below) |
-| `pageIn(box, url, {cookies, onUrl})` | a web page inside its open place, over a box of it, logged in (below) |
-| `surfaceIn(box, {onShow, onEnd, onPaste})` | what a program of yours draws, over a box of its open place (below; API 11) |
+| `pageIn(box, url, {cookies, onUrl})` | a web page inside its open place, or a tab of its (API 12), over a box of it, logged in (below) |
+| `surfaceIn(box, {onShow, onEnd, onPaste})` | what a program of yours draws, over a box of its open place, or of a tab of its (below; API 11, a tab 12) |
 | `bar(box, {title, sub, lead, items, more})` | the row a tab has under the strip, as the board's own (below; API 12) |
 | `choices(box, {id, options, onChange, …})` | a row of choices, the same in every place (below) |
 | `editor(box, {lang, value, complete, onRun, …})` | an editor (below) |
@@ -382,6 +382,11 @@ when its box moved with no change of size or was drawn again; `page.nav('back' |
 board's puts the page down while it is up; nothing of yours is drawn over it. The page has the keys once it is clicked,
 Esc giving them back. In a browser, `shown` is `window` and the rest does nothing.
 
+A box of a tab of yours is as good (API 12; `shown` is `tab`): one tab can say that a server starts, then show its page in
+the same place. The page is up while its tab is in front, over its box, and ends as the tab closes. It has the keys once it
+is clicked, or once its tab is gone to with it there already — never by itself as it loads —, and Esc gives them to
+Claude. A link of it that opens a window is a tab of the chat's. The four at once are a place's.
+
 The URL is https, or http on `localhost`, `127.0.0.1` or `[::1]`. Up to 20 cookies: a name a token, a value
 printable ASCII but `;`, 4096 characters the two; `path` `/`, `secure` the URL's https and `expires` (epoch ms) a
 session's unless said. Anything else is a rejection that says why, naming a cookie by its place, never its value. An
@@ -408,7 +413,8 @@ await acme.api('POST', '/draw', { name: screen.name, word: screen.word }); // yo
 - **The box** is an empty element. The picture fills it, has its rounded corners, and follows it; a menu or a
   dialog of the board's puts the picture down while it is up and the box shows a still of it. Nothing of yours is drawn
   over it.
-- It ends as the place shuts; the program may stay and join the next one. Four at once at most.
+- It ends as the place shuts, or as the tab closes when its box is in one (API 12); the program may stay and join the
+  next one. Four at once at most.
 - **The app alone has it**, and only one as new as this: in a browser and in an older app it is a rejection, so have
   another way to show the same thing. Raise your `api` only if you have none.
 

@@ -253,10 +253,11 @@ export interface PageCookie {
   expires?: number;
 }
 
-/** A web page of a place's own (pageIn): over its box while the place is open and the box shows, kept loaded else. */
+/** A web page of a place's own, or of a tab's (pageIn): over its box while that is in front and the box shows, kept
+ *  loaded else; a tab's ends with its tab. */
 export interface PlacePage {
   /** `window`: a browser's, where the rest does nothing */
-  readonly shown: 'place' | 'window';
+  readonly shown: 'place' | 'tab' | 'window';
   /** where it is now */
   url(): string;
   /** over another box; its own is followed as what is around it changes size (or said again, moved by anything else) */
@@ -268,7 +269,8 @@ export interface PlacePage {
   close(): void;
 }
 
-/** What a program of the plugin's own draws, over a box of its open `main` place (surfaceIn, API 11), as the app shows it. */
+/** What a program of the plugin's own draws, over a box of its open `main` place or of a tab of its (surfaceIn, API 11; a
+ *  tab, API 12), as the app shows it. */
 export interface PlaceSurface {
   /** the port that program joins by, and the word it says first: told to it by the plugin's server part, on its stdin,
    *  never in its arguments */
@@ -533,14 +535,16 @@ export interface PluginHandle {
   openPage(chatId: string, url: string, opts?: { title?: string; cookies?: PageCookie[] }): Promise<{ shown: 'tab' | 'window' }>;
   /** a web page inside its open `main` place, over `box`, an element of it, its cookies set for the URL's host first
    *  (the app), in a store of its own, never one an earlier call used; a browser opens a window without them. The same
-   *  addresses as openPage's; four at once at most (API 8) */
+   *  addresses as openPage's; four at once at most (API 8). A box of a tab of its is as good (API 12): the page is up
+   *  while the tab is in front, has the keys while it is clicked or gone to, and ends as the tab closes */
   pageIn(
     box: HTMLElement,
     url: string,
     opts?: { title?: string; cookies?: PageCookie[]; onUrl?(url: string): unknown },
   ): Promise<PlacePage>;
   /** what a program of the plugin's draws, over `box`, an empty element of its open `main` place, with its corners: a
-   *  surface shared by the two, nothing coded or sent. Ends as the place shuts; four at once at most. Rejected in a
+   *  surface shared by the two, nothing coded or sent. Ends as the place shuts; four at once at most. In a tab of its too
+   *  (API 12), ended as the tab closes. Rejected in a
    *  browser and in an app older than it, where the plugin shows it another way (API 11) */
   surfaceIn(box: HTMLElement, options?: PlaceSurfaceOptions): Promise<PlaceSurface>;
   /** another plugin's offer, `<plugin>:<name>`, asked with plain JSON: its answer, a copy; rejected in words when that

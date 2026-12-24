@@ -1,11 +1,12 @@
-// ---- a program's own picture, in a plugin's place (API 11, 2026-12-23) ---------------------------------------------------
-// `handle.surfaceIn(box, …)`: over `box`, an element of its `main` place, what a program of the plugin's draws — a
+// ---- a program's own picture, in a plugin's place or its tab (API 11, 2026-12-23) ----------------------------------------
+// `handle.surfaceIn(box, …)`: over `box`, an element of its `main` place or of a tab of its (API 12), what a program of the plugin's draws — a
 // simulator's screen, a video, a map —, as the app itself shows it: a surface the two share, so a change is on the
 // window's next frame and nothing is coded, sent or drawn by the page. The app opens a port for it; the plugin's page
 // hands its `name` and its `word` to its program, by the plugin's server part, never in a program's arguments, and the
 // program joins with them (mac/Sources/Surface.h). A click, a drag, a scroll, a key over it goes to that program; Esc
-// and what has ⌘ stay the board's. It is one of the pages over a plugin's place (`xPages`), so it goes where its box
-// goes and is lowered for a dialog: its box then has its last picture, drawn by the page. It ends as its place shuts:
+// and what has ⌘ stay the board's. It is one of the plugins' pages (`xPages`), so it goes where its box
+// goes and is lowered for a dialog: its box then has its last picture, drawn by the page. It ends as its place shuts or
+// its tab closes:
 // the program may stay, and join the next one. The app alone, and one that can (`PEIX_CAN`): a plugin has another way to
 // show it, for a browser and an older app.
 const SURFACE_WAIT_MS = 5000;
@@ -17,7 +18,7 @@ window.peixSurface = (key, what, detail) => surfaces.get(key)?.(what, detail);
 
 /** handle.surfaceIn: {name, word, put, close}, once the app has a port for it. */
 function extSurfaceIn(name, box, opts = {}) {
-  if (!(box instanceof HTMLElement)) return Promise.reject(new Error('surfaceIn: a box of its place'));
+  if (!(box instanceof HTMLElement)) return Promise.reject(new Error('surfaceIn: a box of its place, or of its tab'));
 
   if (!inApp || !window.PEIX_CAN?.includes('surface')) {
     return Promise.reject(

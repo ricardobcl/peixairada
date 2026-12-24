@@ -4,7 +4,8 @@
 // prompt. Now the tab's own box has the focus (focusTerm): the arrows, space, ⇞ and ⇟ scroll it. A letter is a word to
 // Claude all the same — you glanced at the diff and typed on — and goes back to its terminal with the keys, unless Claude
 // is asking something, where a letter could be the answer: then the keys go and the letter does not. A plugin's box has
-// the focus the same way, and what is pressed inside it is the plugin's.
+// the focus the same way, and what is pressed inside it is the plugin's; with a page of its over it (pageIn), the page
+// has them, as a page on a tab of its own does.
 const DRAWN = '#chg, #tv, #agv, .xtab, .fview';
 const DRAWN_SCROLLS = '.cdiff, .tvl, .agvlog, .agsr, .fvbody';
 
@@ -20,12 +21,15 @@ function focusDrawn(group) {
 
   if (!box) return false;
   box.tabIndex = -1; // focusable, and on no way of ⇥'s
-  if (!box.contains(document.activeElement)) box.focus({ preventScroll: true });
+  if (box !== document.activeElement && box.contains(document.activeElement)) return true;
+  box.focus({ preventScroll: true });
+  if (box.matches('.xtab')) xTabKeys(box);
   return true;
 }
 
 /** The keys back to Claude's pane, the chat's tab shown again where another covers it. */
 function keysToClaude(session) {
+  xPageKeys(null); // a plugin's page's, over its tab
   const half = placeOf(session).indexOf('chat');
 
   if (half >= 0) focusGroup(half);

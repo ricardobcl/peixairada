@@ -297,6 +297,9 @@ extension AppDelegate {
       if w.configuration.websiteDataStore === localStore, !AppDelegate.isLocalPage(u) { return paneOpen(w, u, behind: false) }
       w.load(URLRequest(url: u)); if !w.isHidden { window.makeFirstResponder(w) }
     case "keys": if !w.isHidden { window.makeFirstResponder(w) }
+    case "end":   // a plugin's page closed (2026-12-24): its view and its login, which nobody can come back to
+      guard let key, AppDelegate.isLoggedKey(key), !paneShownKeys.contains(key) else { return }
+      letGoOfPane(key); pageStores[key] = nil
     default: break
     }
   }

@@ -13,8 +13,8 @@
 // openPage(chatId, url, {title, cookies}) — a web page on a tab of the chat's, logged in (below) —, typeInShell(chatId,
 // cmd) and typeInChat(chatId, text) — typed, never sent —, resumeChat(chatId) — a drawer here (API 6, below) —,
 // runInTab(chatId, cmd, {title}) — run, in a tab of its own (API 7, below) —, pageIn(box, url, {title, cookies}) — a web
-// page in its open place, over a box of it, logged in (API 8, below) —, surfaceIn(box, {onShow, onEnd, onPaste}) — what a
-// program of its own draws, over a box of its open place (API 11, plugin/surface.js).
+// page in its open place or its tab, over a box of it, logged in (API 8, below) —, surfaceIn(box, {onShow, onEnd,
+// onPaste}) — what a program of its own draws, over a box of either (API 11, plugin/surface.js).
 // The plugins' scripts run after this page's, each its own block (server/plugins.mjs); a hook that throws is the
 // plugin's, said in the console, and the menu, the transcript or the pane goes on without it.
 const exts = new Map(); // name → {hooks, links, on: Map(event → [fn]), handle, kinds: Map(kind → its tab kind)}
@@ -516,15 +516,18 @@ function extOpenPage(id, url, opts = {}) {
 // its box is hidden, up again when the box is; `put(box)` moves it, or says its box moved without a change of size;
 // `nav` is a browser's buttons, `go(url)` another address of the same site in it, `close()` its end. In a browser, a
 // window without the cookies, as openPage.
+// In a tab of its own in a chat too (API 12, 2026-12-24): up while the tab is in front, ended as the tab closes. It has
+// the keys once it is clicked, or once you go to its tab with it there already; one that comes later takes none. The
+// four at once are a place's: a chat's tab has one at most of its kind, and the app lets go of the longest unseen.
 // `xPages` (core.js) has them, key → {name, box, onUrl, surface}.
-const XPAGES_MAX = 4; // a plugin's at once: each is a web view kept alive
+const XPAGES_MAX = 4; // a plugin's place's at once: each is a web view kept alive
 let xPageSeq = Date.now(); // never a key the shell has a store for, the board reloaded or not
 
 const xPageSight = 'ResizeObserver' in window ? new ResizeObserver(() => repostPane()) : null;
 
 /** A page's box followed: its own size, and that of all it is in, since a box may move and stay as large. */
 function xPageFollow(box) {
-  for (let el = box; el && el.id !== 'xmain'; el = el.parentElement) xPageSight?.observe(el);
+  for (let el = box; el && el.id !== 'xmain' && el.id !== 'groups'; el = el.parentElement) xPageSight?.observe(el);
 }
 
 /** A box's rounded corner in pixels: its style's own, a share of its width as well. */
@@ -535,12 +538,25 @@ function cornerOf(box, width) {
   return Math.round(said.split(' ')[0].endsWith('%') ? (size / 100) * width : size);
 }
 
-/** The open plugin place's pages, each where its box is: what postPane asks while a plugin's place has both columns. */
+/** The chat's tab a page is drawn in, or null for a place's. */
+function xPageTab(page) {
+  return /** @type {HTMLElement | null} */ (page?.box.closest('.xtab') || null);
+}
+
+/** Whether a page's box is where it may be seen: its plugin's place, open, or a tab of its, with no place over it. */
+function xPageUp(page) {
+  const tab = xPageTab(page);
+
+  if (tab) return tab.isConnected && !tab.hidden && !placeOpen('main') && tab.dataset.tab.startsWith(`x:${page.name}:`);
+  return !!xp.on?.startsWith(`x:${page.name}:`) && $('#xmain').contains(page.box);
+}
+
+/** The plugins' pages on show, each where its box is: the open place's, or those of the tabs in front. */
 function xPanes() {
   const out = [];
 
   for (const [key, page] of xPages) {
-    if (!xp.on?.startsWith(`x:${page.name}:`) || !page.box.isConnected || !$('#xmain').contains(page.box)) continue;
+    if (!xPageUp(page)) continue;
     const rect = page.box.getBoundingClientRect();
 
     if (rect.width < 1 || rect.height < 1) continue; // hidden: kept loaded, not shown
@@ -558,15 +574,50 @@ function xPanes() {
   return out;
 }
 
-/** Whose the keys are while a plugin's place is open: one of its pages', clicked (the shell says so), or the board's. */
+/** The pages the app is to keep while they are out of sight: a place's, the open chat's tabs', every program's picture.
+ *  Another chat's may go when there are many, as its own pages may: made again, in its login, once it is looked at. */
+function xPagesKept() {
+  return [...xPages]
+    .filter(([, page]) => page.surface || !xPageTab(page) || xPageTab(page).dataset.chat === state.current)
+    .map(([key]) => key);
+}
+
+/** Whose the keys are: a plugin's page's, clicked (the shell says so), or the board's. Told by postPane, which knows
+ *  whether it is on show. */
 function xPageKeys(key) {
   if (xp.keys === key) return;
   xp.keys = key;
-  for (const [each, page] of xPages) if (page.surface) page.box.toggleAttribute('data-keys', each === key);
   repostPane();
 }
 
+/** A program's picture says in its box that it has the keys. */
+function xKeysMark(focus) {
+  for (const [each, page] of xPages) if (page.surface) page.box.toggleAttribute('data-keys', each === focus);
+}
+
+/** The page on show over a tab's box, its key, or null. */
+const xPageOver = tab =>
+  (tab && [...xPages].find(([, page]) => xPageTab(page) === tab && page.box.getBoundingClientRect().width > 0)?.[0]) ||
+  null;
+
+/** The keys to the page over that tab's box, one that is there: false when there is none. */
+function xTabKeys(tab) {
+  const key = xPageOver(tab);
+
+  if (!key) return false;
+  if (xp.keys === key) xPageKeys(null); // said anew: the board took them for the press that came here
+  xPageKeys(key);
+  return true;
+}
+
+/** Whether a page over the tab in front, in the half the keys are in, has them. */
+const xTabHeld = session => !!xp.keys && xPageTab(xPages.get(xp.keys))?.dataset.tab === tabOf(session);
+
 document.addEventListener('pointerdown', () => xp.keys && xPageKeys(null), true); // a click on the board is the board's
+
+/** How many pages a plugin's place holds. */
+const xPlacePages = name =>
+  [...xPages.values()].filter(page => page.name === name && !page.surface && !xPageTab(page)).length;
 
 /** handle.pageIn: no await before the window a browser opens, as openPage's. */
 function extPageIn(name, box, url, opts = {}) {
@@ -574,11 +625,11 @@ function extPageIn(name, box, url, opts = {}) {
   let cookies;
 
   try {
-    if (!(box instanceof HTMLElement)) throw new Error('openPage: a box of its place');
+    if (!(box instanceof HTMLElement)) throw new Error('openPage: a box of its place, or of its tab');
     parsed = extPageUrl(url);
     cookies = extCookies(opts?.cookies, parsed.protocol === 'https:');
 
-    if ([...xPages.values()].filter(page => page.name === name && !page.surface).length >= XPAGES_MAX) {
+    if (!box.closest('.xtab') && xPlacePages(name) >= XPAGES_MAX) {
       throw new Error(`openPage: ${XPAGES_MAX} pages at once: close one`);
     }
   } catch (error) {
@@ -594,17 +645,30 @@ function extPageIn(name, box, url, opts = {}) {
   }
 
   const key = `ghk${++xPageSeq}:${parsed.href}`;
+  const tab = box.closest('.xtab');
 
   return shellSetsCookies(key, parsed.href, cookies).then(
     () => {
+      if (tab && !tab.isConnected) throw new Error('pageIn: its tab closed meanwhile');
       const page = { name, box, onUrl: typeof opts?.onUrl === 'function' ? opts.onUrl : null };
+
+      const end = () => {
+        if (!xPages.delete(key)) return;
+        xPageSight?.unobserve(page.box);
+        paneUrls.delete(key);
+        if (xp.keys === key) xp.keys = null;
+        repostPane();
+        post({ type: 'nav', what: 'end', key }); // its view and its login: nobody can come back to it
+      };
+
+      const close = tab ? extKeep(box, end) : end; // a place's stays loaded while the place is shut
 
       xPages.set(key, page);
       xPageFollow(box);
       repostPane();
 
       return Object.freeze({
-        shown: 'place',
+        shown: tab ? 'tab' : 'place',
         url: () => paneUrl(key),
         put: next => {
           if (!xPages.has(key) || !(next instanceof HTMLElement)) return;
@@ -624,13 +688,7 @@ function extPageIn(name, box, url, opts = {}) {
           if (to.host !== parsed.host) throw new Error('pageIn: go is for its own site — another is a page of its own');
           if (xPages.has(key)) post({ type: 'nav', what: 'go', key, url: to.href });
         },
-        close: () => {
-          if (!xPages.delete(key)) return;
-          xPageSight?.unobserve(page.box);
-          paneUrls.delete(key);
-          if (xp.keys === key) xp.keys = null;
-          repostPane();
-        },
+        close,
       });
     },
     error => {
@@ -761,10 +819,10 @@ function extRegister(name, hooks = {}) {
     runInTab: (id, cmd, options) => extRunInTab(String(id), cmd, options),
     /** A web page on a tab of the chat's, logged in by the cookies given (in a browser, a window without them). */
     openPage: (id, url, opts) => extOpenPage(id, url, opts),
-    /** A web page in its open place, over a box of it, logged in by the cookies given (API 8): `{shown, url, put, nav,
-     *  close}`, `shown` `window` in a browser, which opens one without them. */
+    /** A web page in its open place or a tab of its (API 12), over a box of it, logged in by the cookies given (API 8):
+     *  `{shown, url, put, nav, close}`, `shown` `window` in a browser, which opens one without them. */
     pageIn: (box, url, opts) => extPageIn(name, box, url, opts),
-    /** What a program of its own draws, in its open place, over a box of it, in the app alone (API 11,
+    /** What a program of its own draws, in its open place or a tab of its, over a box of it, in the app alone (API 11,
      *  plugin/surface.js): `{name, word, put, close}`, the first two for that program. */
     surfaceIn: (box, opts) => extSurfaceIn(name, box, opts),
     /** One of another plugin's `offers`, asked for (API 9): its answer, or a rejection in words. */
@@ -1013,6 +1071,7 @@ function xBox(session, key) {
   const box = Object.assign(document.createElement('div'), { className: 'xtab', hidden: true });
 
   box.dataset.tab = key;
+  box.dataset.chat = session.id;
   const entry = { box, life: null, shown: false, size: '', ro: null };
 
   xBoxes.set(id, entry);

@@ -149,7 +149,7 @@ function pageKey(session, url, logged = false) {
 
 window.peixPaneUrl = (key, url) => {
   if (!url) return;
-  const page = xPages.get(key); // a plugin place's page (2026-12-21): its plugin's to say, no tab of a chat's
+  const page = xPages.get(key); // a plugin's page (2026-12-21): its plugin's to say, no tab of a chat's
 
   if (page) {
     if (paneUrls.get(key) !== url && page.onUrl) extCall(page.name, 'pageIn: onUrl', () => page.onUrl(url));
@@ -1130,7 +1130,7 @@ const groupRect = half => {
 // are a dialog too since 2026-09-28; the status bar's usage panel, which rises into the column, too (2026-12-03); and the
 // properties laid over the chat in a narrow window (2026-12-14, propsOver). A place has the chat's column (Skills,
 // Loops, a plugin's: placeOpen): no page of the chat's over it — but Loops' own page in front, on its tab (lpPanes), and
-// a plugin place's own, each over its box (xPanes).
+// a plugin place's own, each over its box (xPanes), as those in a plugin's tab are.
 function postPane(session, place = placeOf(session)) {
   if (!inApp) return;
   const lowered = !!document.querySelector('dialog[open], #sbPanel > *, #props.over');
@@ -1143,25 +1143,34 @@ function postPane(session, place = placeOf(session)) {
       ? lpPanes()
       : shut
         ? xPanes()
-        : place
-            .map((key, half) => (isPaneTab(key) && !$(GEL[half].grp).hidden ? { key, ...groupRect(half) } : null))
-            .filter(Boolean); // not behind a half filling the column
+        : [
+            ...place
+              .map((key, half) => (isPaneTab(key) && !$(GEL[half].grp).hidden ? { key, ...groupRect(half) } : null))
+              .filter(Boolean), // not behind a half filling the column
+            ...xPanes(),
+          ];
 
   // the page with the keys, or null when they are the board's — claude, a zsh, the changes — with a page beside them
   // (2026-10-14): the first page stood in for them, so the shell gave that page the keys on its next change, and as
   // the message did not change between the two, a move from claude back to the page was never posted
+  const held = panes.find(pane => pane.key === xp.keys)?.key || null; // a plugin's page, once it is clicked
+
   const focus = loops
     ? panes[0]?.key || null
     : shut
-      ? panes.find(pane => pane.key === xp.keys)?.key || null // a plugin place's page, once it is clicked
+      ? held
       : isPaneTab(place[focusG]) && panes.some(pane => pane.key === place[focusG])
         ? place[focusG]
-        : null;
+        : held && xPageTab(xPages.get(held))?.dataset.tab === place[focusG] // …and its tab's half is the keys'
+          ? held
+          : null;
+
+  if (!lowered) xKeysMark(focus);
 
   const msg = {
     type: 'pane',
     id: session?.id || null,
-    keys: [...paneKeys(session), ...(loops ? lp.pages.map(page => page.key) : []), ...xPages.keys()], // kept, never let go of
+    keys: [...paneKeys(session), ...(loops ? lp.pages.map(page => page.key) : []), ...xPagesKept()], // kept, never let go of
     panes,
     lowered, // for a dialog: a program's picture leaves its box a still of it
     focus,
@@ -1183,7 +1192,7 @@ if (inApp) {
   const repost = () => {
     const session = state.sessions.get(state.current);
 
-    if (session && placeOf(session).some(isPaneTab)) postPane(session);
+    if (session && placeOf(session).some(key => isPaneTab(key) || kindOf(key))) postPane(session);
   };
 
   const ro = new ResizeObserver(repost);
@@ -1312,12 +1321,16 @@ $('#groups').addEventListener(
 // …and a click on a page in the pane, which the shell reports (2026-09-28): a native view over the half, so the page
 // never saw it, and ⌘W and ⌥⌘W went on acting on the half the keys had been in before.
 window.peixPaneFocus = key => {
-  if (xPages.has(key)) return xPageKeys(key); // a plugin place's page (2026-12-21)
   const session = state.sessions.get(state.current);
-  const half = session ? placeOf(session).indexOf(key) : -1;
+  const tab = xPageTab(xPages.get(key));
+
+  if (xPages.has(key) && !tab) return xPageKeys(key); // a plugin place's page (2026-12-21)
+  if (tab) xp.keys = key; // …or one in a tab of its: its half first, then its keys (postPane)
+  const half = session ? placeOf(session).indexOf(tab?.dataset.tab || key) : -1;
 
   if (addrEdit) addrLeave(session);
   if (half >= 0) focusGroup(half);
+  if (tab) repostPane();
 }; // an address being edited is put back, as a click in a browser's page does
 
 // …and ⌘W in VS Code Web with no editor open (2026-10-14), which the editor keeps from the Window menu: the shell
@@ -1342,7 +1355,9 @@ window.peixPaneOpen = (key, url, behind = false) => {
 
   const session = state.sessions.get(state.current);
 
-  if (!session || !IN_PANE.test(url) || !paneKeys(session).includes(key)) return false;
+  const inTab = !!session && xPageTab(xPages.get(key))?.dataset.chat === session.id; // a page over a plugin's tab
+
+  if (!session || !IN_PANE.test(url) || !(inTab || paneKeys(session).includes(key))) return false;
   if (behind && inBoard(url)) openBehind(session, key, url);
   else if (isLoggedTab(key)) openPageTab(session, pageTab(session, url, true) || pageKey(session, url, true));
   else openExternal(url, { s: session });
@@ -1692,7 +1707,7 @@ function dropSay(group, words = '') {
 
   for (const tm of terms) {
     const strip = $(tm.el.tabs);
-    const want = inApp && group === tm.g && isPaneTab(place[tm.g]);
+    const want = inApp && group === tm.g && (isPaneTab(place[tm.g]) || !!xPageOver(drawnIn(tm.g)));
 
     strip.classList.toggle('saying', want);
     if (want) strip.dataset.say = words;

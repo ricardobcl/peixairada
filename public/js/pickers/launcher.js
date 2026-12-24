@@ -1271,6 +1271,11 @@ function hotEscape() {
     return true;
   } // the keys on the board but not in its box, which has its own esc
 
+  if (session && xTabHeld(session)) {
+    keysToClaude(session);
+    return true;
+  } // a page over a plugin's tab: Claude's pane has the keys, the tab stays
+
   if (!session || !isPaneTab(tabOf(session))) return false;
   showChat(session);
   syncTerm(session);
