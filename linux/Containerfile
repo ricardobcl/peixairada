@@ -1,5 +1,5 @@
 # Fedora, as peixAIrada's Linux checks run on it: the same image on a laptop and in CI (scripts/linux.sh builds and runs
-# it). The packages are the ones docs/LINUX.md asks a user for, and Chromium for the scenarios. The code is not in it:
+# it). The packages are the ones docs/LINUX.md asks a user for, and Chromium and Firefox for the scenarios. The code is not in it:
 # linux.sh pipes the working tree in, so a run never writes to a checkout and needs no mount.
 # The base is pinned by digest; move it with: podman pull registry.fedoraproject.org/fedora:45
 FROM registry.fedoraproject.org/fedora:45@sha256:836290ceb325c2ae577b5c0a7535c42c15bbcbb4b9719d49100ce48cfebb3109
@@ -11,7 +11,7 @@ RUN dnf -y --setopt=install_weak_deps=False install \
       gcc-c++ make python3 \
       git-core openssh-clients zsh lsof procps-ng findutils which tar perl-Digest-SHA \
       libsecret systemd systemd-pam dbus-daemon xdg-utils ShellCheck \
-      chromium adwaita-mono-fonts liberation-mono-fonts liberation-sans-fonts google-noto-emoji-fonts \
+      chromium firefox adwaita-mono-fonts liberation-mono-fonts liberation-sans-fonts google-noto-emoji-fonts \
       google-noto-sans-symbols-2-fonts google-droid-sans-fonts \
   && dnf clean all
 

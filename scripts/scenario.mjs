@@ -23,6 +23,8 @@
 // `meta.newHeadless` (2026-11-23): Chrome's new headless only — under chrome-headless-shell (lib/cdp.mjs) the scenario is
 // skipped, said so, exit 77: scenarios.mjs's SKIP, neither a pass nor a failure. `meta.mac`: skipped the same off a Mac.
 // So is one that returns `{ skipped: '<why>' }`, what it checks not being here (2026-12-31).
+// `BROWSER=firefox` (2026-12-24) runs any of them in Firefox (lib/firefox.mjs); one that needs what only Chrome can be asked
+// for says why in `meta.chrome`, and is skipped there. `ctx.firefox` for the few steps that differ.
 // Motion at ten times its pace (2026-12-14): the page's timelines run at MOTION_RATE (Animation.setPlaybackRate, which
 // holds across a reload), so a slide, a fade or a dialog's rise is over in a tenth of its time, and settle() waits that
 // much less. Timers keep the clock, and so does requestAnimationFrame: Chrome hands its callbacks the timeline's time,
@@ -35,6 +37,7 @@ import { tmpdir } from 'node:os';
 import { basename, join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { HEADLESS_SHELL, launchChrome, liveKey, openBoard, openChat, sleep, SOFT_GL } from '../lib/cdp.mjs';
+import { launchFirefox } from '../lib/firefox.mjs';
 import { startTestServer } from '../lib/testserver.mjs';
 import { defaultFixture } from './fixture.mjs';
 import { FRAME_WATCH } from '../lib/framewatch.mjs';
@@ -113,6 +116,19 @@ if (meta.mac && process.platform !== 'darwin') {
   process.exit(77);
 }
 
+if (process.env.BROWSER === 'firefox') {
+  // its port is any account's to reach: a made-up board alone (lib/firefox.mjs)
+  if (url) {
+    console.error(`[${name}] BROWSER=firefox runs on a throwaway server, never --url`);
+    process.exit(2);
+  }
+
+  if (meta.chrome) {
+    console.error(`[${name}] SKIPPED: Chrome's alone: ${meta.chrome}`);
+    process.exit(77);
+  }
+}
+
 if (meta.newHeadless && HEADLESS_SHELL) {
   console.error(`[${name}] SKIPPED: needs Chrome's newer headless mode (CHROME is chrome-headless-shell)`);
   process.exit(77);
@@ -172,6 +188,9 @@ const bail = setTimeout(() => {
   finish(1);
 }, timeout);
 
+const IN_FIREFOX = process.env.BROWSER === 'firefox';
+const launch = IN_FIREFOX ? launchFirefox : launchChrome;
+
 let fixture = null;
 let server = null;
 let boardUrl = url;
@@ -213,7 +232,7 @@ try {
   }
 
   // the board's key as the app hands it (2026-10-16): the test server's, the live board's from its file; `key: false`, none
-  cdp = await launchChrome({
+  cdp = await launch({
     dark: !!process.env.DARK,
     prefs: { termGpu: onGpu, gpuOn: 1, blockButtons: true, ...meta.prefs },
     tz,
@@ -222,7 +241,7 @@ try {
   });
 
   cleanups.push(() => cdp.close());
-  log(`chrome profile ${cdp.profile}`); // what scripts/scenarios.mjs looks for leftovers by, with the server's state dir
+  log(`${IN_FIREFOX ? 'firefox' : 'chrome'} profile ${cdp.profile}`); // what scripts/scenarios.mjs looks for leftovers by, with the server's state dir
 
   if (!meta.realMotion) {
     const fast = await cdp.send('Animation.setPlaybackRate', { playbackRate: MOTION_RATE });
@@ -260,6 +279,7 @@ const ctx = {
   tz,
   profile: cdp.profile,
   settle: cdp.settle,
+  firefox: IN_FIREFOX,
   evaluate: cdp.evaluate,
   waitFor: cdp.waitFor,
   send: cdp.send,

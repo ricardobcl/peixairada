@@ -42,12 +42,15 @@ export default async function (ctx) {
   ]) {
     const term = await ctx.evaluate(`window.peix.session(${JSON.stringify(to.id)}).terminal.id`);
 
-    // WebKit's late scroll event, once the new snapshot is parsed: the buffer is the new drawer's and long
+    // WebKit's late scroll event, once the new snapshot is parsed: the buffer is the new drawer's and long. (Not made in
+    // Firefox, which tells of it and of xterm's own scroll in one event: its switch as it is)
+    const late = ctx.firefox ? '' : `${VP}.scrollTop = 0;`;
+
     const stale = ctx.evaluate(`new Promise(done => { const t0 = performance.now();
       (function look() {
         const st = window.peix.state();
         if (st.termId === ${JSON.stringify(term)} && window.peix.buffer().length > window.peix.term(0).rows + 20) {
-          return requestAnimationFrame(() => requestAnimationFrame(() => { ${VP}.scrollTop = 0; done(Math.round(performance.now() - t0)); }));
+          return requestAnimationFrame(() => requestAnimationFrame(() => { ${late} done(Math.round(performance.now() - t0)); }));
         }
         if (performance.now() - t0 > 3000) return done(null);
         setTimeout(look, 2);

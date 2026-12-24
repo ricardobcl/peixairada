@@ -45,8 +45,7 @@ npm run scenarios  # all; `-- drawer` narrows
 * **Node 22.16 or ≥ 24**, every dependency version exact. `public/vendor/` copies `node_modules`' files byte for
   byte (`check.sh`), the editor's (`cm-*`) by the page's import map. Rebuild the app after
   `npm install` or a Node switch.
-* **Linux is in files of its own** (docs/LINUX.md): no Mac path, `ps`, `open` or ⌘ goes past them.
-  → `scripts/linux.sh`, `platform.test.mjs`
+* **Linux is in files of its own** (docs/LINUX.md): no Mac path, `ps`, ⌘ past them.
 * **CI runs the full suites on a push**: run what you touched.
 * **A session in a drawer** runs `restart --after 20` last, its recap written.
 
@@ -56,10 +55,9 @@ npm run scenarios  # all; `-- drawer` narrows
 |---|---|
 | `server.mjs`, `server/` | Entry (run: boots; imported: the tests' parts) and the backend |
 | `lib/termhold.mjs` | The holder: one process per drawer |
-| `lib/cdp.mjs`, `lib/testserver.mjs` | Harness: Chrome over CDP; a throwaway server |
+| `lib/{cdp,firefox,testserver}.mjs` | Chrome, Firefox; a throwaway server |
 | `public/index.html`, `lib/page.mjs` | The page's skeleton; `page.mjs` inlines each part as served |
 | `public/css/`, `public/js/` | The page by concern: one IIFE across its parts, in order. `public/lazy/`: imported late |
-| `scripts/{verify,scenario,webkit,perf,shell}.mjs`, `scenarios/` | The checks |
 | `scripts/fixture.mjs`, `scripts/fakes/` | A `~/.claude` look-alike; a fake for every CLI and service |
 
 ## How it reads Claude Code

@@ -2,13 +2,13 @@
 # peixAIrada's checks on a Fedora of their own, in a container: the same on any machine with podman (or docker) and in CI.
 #   scripts/linux.sh check                 # npm run check, and the shell scripts linted
 #   scripts/linux.sh test [file...]        # npm test, or those files (SHARD=1/2 for a part)
-#   scripts/linux.sh scenarios [args...]   # the browser scenarios, in its Chromium (-- drawer, --shard 1/4)
+#   scripts/linux.sh scenarios [args...]   # the browser scenarios, in its Chromium, or its Firefox: BROWSER=firefox (-- drawer, --shard 1/4)
 #   scripts/linux.sh service               # the systemd unit for real: installed, restarted, removed, in a booted Fedora
 #   scripts/linux.sh shell                 # a shell in it, on a copy of the working tree
 #   scripts/linux.sh build                 # the image alone
 # The working tree is piped in — tracked files and new ones, never what git ignores — so nothing here is mounted and
 # nothing in the checkout is written. No network but for the image's build: a test that reaches for one fails.
-# ENGINE names podman or docker; OUT a folder the failed scenarios' pictures and logs are copied to.
+# ENGINE names podman or docker; OUT a folder the scenarios' pictures and logs are copied to.
 set -eu
 cd "$(dirname "$0")/.."
 ENGINE="${ENGINE:-$(command -v podman || command -v docker || true)}"
@@ -36,7 +36,7 @@ UNPACK='tar -xf - && git init -q -b main && git add -A && git commit -qm tree &&
 # shellcheck disable=SC2086
 inside() {
   tree | "$ENGINE" run --rm -i --init --network=none --name "$NAME" $CAPS \
-    --pids-limit=8192 --shm-size=1g ${GITHUB_ACTIONS:+-e GITHUB_ACTIONS} "$IMAGE:$TAG" sh -c "$UNPACK" sh "$@"
+    --pids-limit=8192 --shm-size=1g ${GITHUB_ACTIONS:+-e GITHUB_ACTIONS} ${BROWSER:+-e BROWSER} "$IMAGE:$TAG" sh -c "$UNPACK" sh "$@"
 }
 
 WHAT="${1:-}"; [ $# -eq 0 ] || shift
@@ -56,7 +56,7 @@ case "$WHAT" in
     CODE=0
     # shellcheck disable=SC2086
     tree | "$ENGINE" run -i --init --network=none --name "$NAME" $CAPS \
-      --pids-limit=8192 --shm-size=1g ${GITHUB_ACTIONS:+-e GITHUB_ACTIONS} "$IMAGE:$TAG" sh -c "$UNPACK" sh npm run scenarios -- "$@" || CODE=$?
+      --pids-limit=8192 --shm-size=1g ${GITHUB_ACTIONS:+-e GITHUB_ACTIONS} ${BROWSER:+-e BROWSER} "$IMAGE:$TAG" sh -c "$UNPACK" sh npm run scenarios -- "$@" || CODE=$?
     mkdir -p "$OUT"; "$ENGINE" cp "$NAME:/tmp/peixairada-shots/." "$OUT" 2>/dev/null || true
     exit $CODE;;
   service) build; exec sh linux/service-test.sh "$ENGINE" "$IMAGE:$TAG";;

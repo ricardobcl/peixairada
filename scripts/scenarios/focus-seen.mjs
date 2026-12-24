@@ -6,7 +6,12 @@
 import { appendFileSync } from 'node:fs';
 import { replyLines } from '../fixture.mjs';
 
-export const meta = { server: true, fixture: 'auto', newHeadless: true }; // not under chrome-headless-shell (2026-11-23, lib/cdp.mjs)
+export const meta = {
+  server: true,
+  fixture: 'auto',
+  newHeadless: true,
+  chrome: 'the keys are taken from its page and given back',
+}; // not under chrome-headless-shell (2026-11-23, lib/cdp.mjs)
 
 export default async function (ctx) {
   const out = {};

@@ -132,6 +132,7 @@ export default async function (ctx) {
   await key('Enter');
   await key('Enter');
   for (let count = 0; count < 3; count++) await key('Enter', { autoRepeat: true });
+  await ctx.send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13 }); // let go, or the next is one more of it
   await waitFor(() => told(alpha) === 1, { what: 'the yes in Alpha', timeout: 20_000 });
   await ctx.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 900, y: 200 }); // its row stands while the pointer is there
   await ctx.waitFor(`!document.querySelector('${row(alpha)}')`, { what: 'its row gone' });

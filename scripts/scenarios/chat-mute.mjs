@@ -241,49 +241,52 @@ export default async function (ctx) {
     );
 
     // ---- its alert makes no sound, with the board in front; another chat's does ----
-    const at = sel =>
-      ctx.evaluate(
-        `(r => ({ x: r.x + r.width / 2, y: r.y + r.height / 2 }))(document.querySelector('${sel}').getBoundingClientRect())`,
-      );
+    // (not in Firefox: it starts no sound at all where there is no sound card, as in a container)
+    if (!ctx.firefox) {
+      const at = sel =>
+        ctx.evaluate(
+          `(r => ({ x: r.x + r.width / 2, y: r.y + r.height / 2 }))(document.querySelector('${sel}').getBoundingClientRect())`,
+        );
 
-    await ctx.cmd('Comma');
-    await ctx.waitFor(`document.querySelector('#settings').open`, { what: 'the settings' });
-    await ctx.settle();
-    const so = await at('#soundsOn'); // a hand's click, so the page may make sound
+      await ctx.cmd('Comma');
+      await ctx.waitFor(`document.querySelector('#settings').open`, { what: 'the settings' });
+      await ctx.settle();
+      const so = await at('#soundsOn'); // a hand's click, so the page may make sound
 
-    for (const type of ['mouseMoved', 'mousePressed', 'mouseReleased']) {
-      await ctx.send('Input.dispatchMouseEvent', {
-        type,
-        x: so.x,
-        y: so.y,
-        button: 'left',
-        buttons: type === 'mousePressed' ? 1 : 0,
-        clickCount: 1,
+      for (const type of ['mouseMoved', 'mousePressed', 'mouseReleased']) {
+        await ctx.send('Input.dispatchMouseEvent', {
+          type,
+          x: so.x,
+          y: so.y,
+          button: 'left',
+          buttons: type === 'mousePressed' ? 1 : 0,
+          clickCount: 1,
+        });
+      }
+
+      await ctx.waitFor(`window.peix.motion().some(m => m.kind === 'sound:reply')`, {
+        what: 'the sounds on',
+        timeout: 3000,
       });
+
+      await ctx.cmd('Comma');
+      await ctx.waitFor(`!document.querySelector('#settings').open`, { what: 'the settings closed' });
+      await ctx.sleep(1400); // past the gap between two ticks
+      const heard = `window.peix.motion().filter(m => m.at >= window.__m && m.kind === 'sound:needs-input').length`;
+
+      const ring = (id, muted) =>
+        ctx.evaluate(
+          `window.__m = Math.round(performance.now()); window.peix.alert({ kind: 'needs-input', sessionId: '${id}', project: 'p', title: 't', snippet: '', quiet: ${muted}, muted: ${muted} })`,
+        );
+
+      await ctx.openChat(chatB.id);
+      await ring(chatA.id, true);
+      await ctx.sleep(500);
+      ctx.assert.equal(await ctx.evaluate(heard), 0, 'none from the muted chat');
+      await ctx.openChat(chatA.id);
+      await ring(chatB.id, false);
+      await ctx.waitFor(`${heard} > 0`, { what: "the other chat's, heard", timeout: 3000 });
     }
-
-    await ctx.waitFor(`window.peix.motion().some(m => m.kind === 'sound:reply')`, {
-      what: 'the sounds on',
-      timeout: 3000,
-    });
-
-    await ctx.cmd('Comma');
-    await ctx.waitFor(`!document.querySelector('#settings').open`, { what: 'the settings closed' });
-    await ctx.sleep(1400); // past the gap between two ticks
-    const heard = `window.peix.motion().filter(m => m.at >= window.__m && m.kind === 'sound:needs-input').length`;
-
-    const ring = (id, muted) =>
-      ctx.evaluate(
-        `window.__m = Math.round(performance.now()); window.peix.alert({ kind: 'needs-input', sessionId: '${id}', project: 'p', title: 't', snippet: '', quiet: ${muted}, muted: ${muted} })`,
-      );
-
-    await ctx.openChat(chatB.id);
-    await ring(chatA.id, true);
-    await ctx.sleep(500);
-    ctx.assert.equal(await ctx.evaluate(heard), 0, 'none from the muted chat');
-    await ctx.openChat(chatA.id);
-    await ring(chatB.id, false);
-    await ctx.waitFor(`${heard} > 0`, { what: "the other chat's, heard", timeout: 3000 });
 
     // ---- a question: the card red, nothing else calling ----
     const cwd = realpathSync(tmpdir());

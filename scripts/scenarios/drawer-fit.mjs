@@ -43,7 +43,8 @@ export default async function (ctx) {
     ctx.assert.ok(rule, `${label}: a rule across the screen`);
 
     ctx.assert.ok(
-      Math.abs(rule.past) < 0.25,
+      // Firefox lays text out in 60ths of a px: up to half of one a column
+      Math.abs(rule.past) < (ctx.firefox ? rule.cols / 120 : 0.25),
       `${label}: the last of ${rule.cols} columns ends at its row's edge (${rule.past.toFixed(3)} px past it)`,
     );
 

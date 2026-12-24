@@ -1,9 +1,9 @@
 # peixAIrada on Linux
 
-The board runs on Linux as a service of yours, in any browser. The Mac app (`mac/`) has no Linux counterpart: the page
-is the whole of it. Made and checked on Fedora 45 with GNOME on Wayland; what it uses is `/proc`, systemd and the
-freedesktop services, so other distributions should do. Of those, Debian 13 has been tried: the unit tests and the
-service, in a container.
+The board runs on Linux as a service of yours, in your browser: Firefox, Chrome or Chromium. The Mac app (`mac/`) has
+no Linux counterpart: the page is the whole of it. Made and checked on Fedora 45 with GNOME on Wayland; what it uses is
+`/proc`, systemd and the freedesktop services, so other distributions should do. Of those, Debian 13 has been tried:
+the unit tests and the service, in a container.
 
 ## Install
 
@@ -51,8 +51,9 @@ already say them this way; [the guide](GUIDE.md#keys) lists the Mac's, which rea
 | ⌃⌘← ⌃⌘→ · ⌃⌥⌘T | Ctrl+Alt+[ and ] · Ctrl+Alt+Shift+⏎ |
 | ⌘⏎ · ⌘-click · ⌃⌘F | Ctrl+⏎ · Ctrl-click · F11 |
 
-A key your desktop has taken never reaches the page. Ctrl+Alt+T is a terminal on Ubuntu, for one: free it in the
-desktop's keyboard settings, or use the board's own buttons.
+But for F11, the browser's own full screen, none of these is a key Firefox or Chrome keeps for itself, nor one of GNOME's
+defaults. A key your desktop has taken never reaches the page. Ctrl+Alt+T is a terminal on Ubuntu, for one: free it in
+the desktop's keyboard settings, or use the board's own buttons.
 
 ## What is not there
 
@@ -76,7 +77,7 @@ mounts nothing, and gives the container no way out to the internet:
 ```sh
 scripts/linux.sh check
 scripts/linux.sh test [test/<file>...]       # SHARD=1/2 for a part
-scripts/linux.sh scenarios [<name>...]       # OUT=<folder> for a failure's pictures
+scripts/linux.sh scenarios [<name>...]       # OUT=<folder> for the pictures; BROWSER=firefox for Firefox
 scripts/linux.sh service                     # the unit, for real, in a booted Fedora
 ```
 
