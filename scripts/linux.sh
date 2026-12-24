@@ -7,7 +7,9 @@
 #   scripts/linux.sh shell                 # a shell in it, on a copy of the working tree
 #   scripts/linux.sh build                 # the image alone
 # The working tree is piped in — tracked files and new ones, never what git ignores — so nothing here is mounted and
-# nothing in the checkout is written. No network but for the image's build: a test that reaches for one fails.
+# nothing in the checkout is written. No network but for the image's build: a test that reaches for one fails. The
+# scenarios have one that leads nowhere: with no interface at all a browser's WebRTC is dead, and a check that a page
+# gets nothing out by it would pass whatever the page did.
 # ENGINE names podman or docker; OUT a folder the scenarios' pictures and logs are copied to.
 set -eu
 cd "$(dirname "$0")/.."
@@ -27,6 +29,17 @@ build() {
     { sleep 30; "$ENGINE" build -t "$IMAGE:$TAG" -f linux/Containerfile . >&2; }
 }
 
+# A network with no way out of it (--internal), made once and kept. Firefox's WebRTC looks for the way out before it does
+# anything: podman gives it a route that goes nowhere, docker cannot. The addresses are those kept for documentation.
+NET=none
+nowhere() {
+  NET=peixairada-nowhere
+  "$ENGINE" network inspect "$NET" >/dev/null 2>&1 && return
+  "$ENGINE" network create --internal --subnet 192.0.2.0/24 --gateway 192.0.2.1 --route 0.0.0.0/0,192.0.2.1 "$NET" >/dev/null 2>&1 ||
+    "$ENGINE" network create --internal "$NET" >/dev/null 2>&1 ||
+    "$ENGINE" network inspect "$NET" >/dev/null # made meanwhile, by another part of the run
+}
+
 tree() { git ls-files -coz --exclude-standard | perl -0ne 'chomp; print "$_\0" if -e || -l' | tar --null -T - -cf -; }
 
 # The commands in it get their words as arguments, never put together into a script.
@@ -35,7 +48,7 @@ UNPACK='tar -xf - && git init -q -b main && git add -A && git commit -qm tree &&
 
 # shellcheck disable=SC2086
 inside() {
-  tree | "$ENGINE" run --rm -i --init --network=none --name "$NAME" $CAPS \
+  tree | "$ENGINE" run --rm -i --init --network="$NET" --name "$NAME" $CAPS \
     --pids-limit=8192 --shm-size=1g ${GITHUB_ACTIONS:+-e GITHUB_ACTIONS} ${BROWSER:+-e BROWSER} "$IMAGE:$TAG" sh -c "$UNPACK" sh "$@"
 }
 
@@ -49,13 +62,13 @@ case "$WHAT" in
     [ $# -gt 0 ] || set -- $(git ls-files -co --exclude-standard 'test/*.test.mjs')
     inside node --import ./test/env.mjs --test --test-concurrency="${JOBS:-6}" ${SHARD:+--test-shard="$SHARD"} "$@";;
   scenarios)
-    build
+    build; nowhere
     if [ -z "${OUT:-}" ]; then inside npm run scenarios -- "$@"; exit; fi
     # the pictures are in the container's /tmp: kept until they are copied out
     trap '"$ENGINE" rm -f "$NAME" >/dev/null 2>&1 || true' EXIT
     CODE=0
     # shellcheck disable=SC2086
-    tree | "$ENGINE" run -i --init --network=none --name "$NAME" $CAPS \
+    tree | "$ENGINE" run -i --init --network="$NET" --name "$NAME" $CAPS \
       --pids-limit=8192 --shm-size=1g ${GITHUB_ACTIONS:+-e GITHUB_ACTIONS} ${BROWSER:+-e BROWSER} "$IMAGE:$TAG" sh -c "$UNPACK" sh npm run scenarios -- "$@" || CODE=$?
     mkdir -p "$OUT"; "$ENGINE" cp "$NAME:/tmp/peixairada-shots/." "$OUT" 2>/dev/null || true
     exit $CODE;;
