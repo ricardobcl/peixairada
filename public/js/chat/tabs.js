@@ -201,6 +201,7 @@ const xTabs = new Map(); // chat id → [key]
  *  column back, as a chat opened does (2026-12-20; the chat already open, it stayed up over the tab). */
 function openXTab(session, key) {
   if (!kindOf(key)) return;
+  used(`tab:${key.split(':').slice(1, 3).join('-')}`);
   if (state.current !== session.id) openSession(session.id);
   placeShut(null, 'main');
   const list = xTabs.get(session.id) || [];

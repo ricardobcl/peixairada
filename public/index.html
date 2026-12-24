@@ -357,6 +357,8 @@
           <div class="srow set sub" data-kw="usage track chat name title"><label class="sl" for="trackNames"><b>Chat names</b><small data-d="A chat's name, for after it leaves the board" data-off="Only with tokens per chat"></small></label><input type="checkbox" class="sw" role="switch" id="trackNames"></div>
           <div class="srow set sub" data-kw="usage track chat project folder"><label class="sl" for="trackProjects"><b>Chat projects</b><small data-d="A chat's project, for after it leaves the board" data-off="Only with tokens per chat"></small></label><input type="checkbox" class="sw" role="switch" id="trackProjects"></div>
           <div class="srow set sub" data-kw="usage track model opus sonnet haiku fable"><label class="sl" for="trackModel"><b>Reply models</b><small data-d="Which model wrote each reply" data-off="Only with tokens per chat"></small></label><input type="checkbox" class="sw" role="switch" id="trackModel"></div>
+          <div class="srow set" data-kw="usage track count press button key link tab open failed use"><label class="sl" for="trackUses"><b>What you open and press</b><small>How often each kind of link, tab, key and button, and how many failed. No names, paths or queries</small></label><span class="usesend"><button type="button" class="btn" id="usesShow" aria-expanded="false" aria-controls="usesList" hidden>Counts</button><input type="checkbox" class="sw" role="switch" id="trackUses"></span>
+            <div id="usesList" hidden></div></div>
         </div><p class="sgf">All off until you turn them on. On, what they keep is saved on this computer in an SQLite database, <code>board.db</code>, in <a href="#" id="dbDir">the board's folder</a>; never your prompts or Claude's replies. Turned off, what one kept is deleted.</p></section>
         <section class="sgrp"><h6 class="sgh" id="sgKept">Kept</h6><div class="slist" role="group" aria-labelledby="sgKept">
           <div class="srow set" id="keptRow" data-kw="usage forget delete kept clear data database sqlite board.db file folder"><span class="sl"><b id="keptWord">…</b><small>Deletes all of it; a switch still on starts over from the transcripts</small></span><button type="button" class="btn danger" id="keptForget" aria-expanded="false" aria-controls="keptSure">Forget…</button>
@@ -554,6 +556,7 @@
 <!--#include file="js/small-motions.js" -->
 <!--#include file="js/status-bar.js" -->
 <!--#include file="js/usage.js" -->
+<!--#include file="js/uses.js" -->
 <!--#include file="js/goat.js" -->
 <!--#include file="js/list/projects.js" -->
 <!--#include file="js/list/pinned.js" -->

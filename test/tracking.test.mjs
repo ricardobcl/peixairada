@@ -114,11 +114,11 @@ test('off by default; turned on, counted from the transcripts; each detail only 
 
     assert.deepEqual(
       first.tracking,
-      { usage: false, tokens: false, names: false, projects: false, model: false },
-      'all off: five switches',
+      { usage: false, tokens: false, names: false, projects: false, model: false, uses: false },
+      'all off: six switches',
     );
 
-    assert.deepEqual(first.kept, { points: 0, replies: 0, models: 0, chats: 0, names: 0, projects: 0 });
+    assert.deepEqual(first.kept, { points: 0, replies: 0, models: 0, chats: 0, names: 0, projects: 0, uses: 0 });
 
     // where it is kept (2026-12-01), for the pane to say and link: the file in db/ beside the state, its folder
     assert.deepEqual(
@@ -192,6 +192,7 @@ test('off by default; turned on, counted from the transcripts; each detail only 
       names: true,
       projects: true,
       model: true,
+      uses: false,
     });
 
     assert.equal((await srv.api('api/tracking')).body.poll, 5, 'the interval too');
@@ -249,13 +250,13 @@ test('off by default; turned on, counted from the transcripts; each detail only 
 
     assert.deepEqual(
       tokensOff.kept,
-      { points: 0, replies: 0, models: 0, chats: 0, names: 0, projects: 0 },
+      { points: 0, replies: 0, models: 0, chats: 0, names: 0, projects: 0, uses: 0 },
       'tokens off: all gone, the models, names and projects too',
     );
 
     // and their switches off with them (2026-12-01): a detail asked for without the tokens stays off; on again, each
     // detail off till asked for
-    const allOff = { usage: false, tokens: false, names: false, projects: false, model: false };
+    const allOff = { usage: false, tokens: false, names: false, projects: false, model: false, uses: false };
 
     assert.deepEqual(tokensOff.tracking, allOff, 'the tokens off: names, projects and model off too');
     assert.equal(onDisk('claude-opus-5'), false, 'the models off the disk too');
@@ -269,7 +270,7 @@ test('off by default; turned on, counted from the transcripts; each detail only 
     await put({ tokens: false });
     const forgot = (await srv.post('api/tracking/forget', {})).body;
 
-    assert.deepEqual(forgot.kept, { points: 0, replies: 0, models: 0, chats: 0, names: 0, projects: 0 });
+    assert.deepEqual(forgot.kept, { points: 0, replies: 0, models: 0, chats: 0, names: 0, projects: 0, uses: 0 });
     assert.deepEqual((await srv.api('api/tokens')).body.chats, {});
 
     // counted again, then a board stopped before its delete (2026-12-03): what its state file has off is deleted at the
@@ -303,7 +304,7 @@ test('off by default; turned on, counted from the transcripts; each detail only 
 
     assert.deepEqual(
       (await srv.api('api/tracking')).body.kept,
-      { points: 0, replies: 0, models: 0, chats: 0, names: 0, projects: 0 },
+      { points: 0, replies: 0, models: 0, chats: 0, names: 0, projects: 0, uses: 0 },
       'what is off deleted at the boot',
     );
 

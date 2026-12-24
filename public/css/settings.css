@@ -1053,3 +1053,38 @@
   color: var(--muted);
   opacity: 0.85;
 }
+
+/* the counts of what you open and press, under their switch */
+.pop .usesend {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.pop #usesList {
+  grid-column: 1 / -1;
+  max-height: 260px;
+  overflow: auto;
+  color: var(--muted);
+  font-size: var(--fs-xs);
+}
+.pop #usesList[hidden] {
+  display: none;
+}
+.pop #usesList p {
+  margin: 4px 0 6px;
+}
+.pop #usesList table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.pop #usesList td {
+  padding: 3px 0;
+  vertical-align: top;
+}
+.pop #usesList td + td {
+  padding-left: 14px;
+  white-space: nowrap;
+}
+.pop #usesList .num {
+  text-align: right;
+}

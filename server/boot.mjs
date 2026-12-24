@@ -48,6 +48,7 @@ import { adoptHolders } from './terminals/spawn.mjs';
 import { terms, TERMS_DIR } from './terminals/terms.mjs';
 import { tailFile } from './transcript/read.mjs';
 import { forgetUsage, initUsageStore, pollUsage } from './usage.mjs';
+import { forgetUses, initUseStore } from './uses.mjs';
 import { APP_DIR, APP_LOOK_MS, checkUpdate, lookApp, lookCheckout, UPDATE_EVERY_MS, watchBuild } from './update.mjs';
 import { endVsWebWithUs, freshenVsWeb, VSWEB_FRESH_MS } from './vsweb.mjs';
 import { pruneWakes } from './wakes.mjs';
@@ -97,11 +98,13 @@ export async function main() {
   if (await openDb()) {
     initUsageStore();
     initTokenStore();
+    initUseStore();
     initPrStore(); // the merged PRs' answers, before the transcripts name them (2026-12-07)
     initDesk(); // the PRs place's list as it was, and what was known of each in it
     // what each switch off would delete, deleted (2026-12-03): left by a board stopped before its delete, or a state file
     // set by hand; off the disk too
     if (!tracked('usage')) forgetUsage();
+    if (!tracked('uses')) forgetUses();
     dropUntracked();
     scrubDb();
   }

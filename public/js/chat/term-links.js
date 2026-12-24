@@ -97,6 +97,7 @@ function lineCells(tm, at) {
 /** A file's link opened from a terminal, in the editor, or a note at the pointer that there is none. */
 function openPath(href, event) {
   if (zedMissing()) {
+    used('open:file', { failed: true });
     zedNote({ getBoundingClientRect: () => new DOMRect(event?.clientX || 0, event?.clientY || 0, 0, 0) });
   } else openExternal(href);
 }

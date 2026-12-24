@@ -255,7 +255,7 @@ export default async function (ctx) {
 
   ctx.assert.deepEqual(
     await tracked(),
-    { usage: true, tokens: true, names: false, projects: false, model: false },
+    { usage: true, tokens: true, names: false, projects: false, model: false, uses: false },
     'the server has them: the setting is its own',
   );
 
@@ -388,7 +388,7 @@ export default async function (ctx) {
 
   ctx.assert.deepEqual(
     await tracked(),
-    { usage: true, tokens: false, names: false, projects: false, model: false },
+    { usage: true, tokens: false, names: false, projects: false, model: false, uses: false },
     'the server has them off',
   );
 
@@ -397,7 +397,7 @@ export default async function (ctx) {
 
   ctx.assert.deepEqual(
     await tracked(),
-    { usage: true, tokens: true, names: false, projects: false, model: false },
+    { usage: true, tokens: true, names: false, projects: false, model: false, uses: false },
     'on again: each detail off till asked for',
   );
 

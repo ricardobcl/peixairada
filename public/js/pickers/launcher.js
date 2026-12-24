@@ -990,7 +990,10 @@ const runHotkey = (code, mods = 'altcmd') => {
     return false;
   }
 
-  return fn() !== false;
+  const took = fn() !== false;
+
+  if (took) used(`key:${mods}:${code}`, { place: 'key' });
+  return took;
 };
 
 document.addEventListener(

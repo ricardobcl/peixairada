@@ -100,6 +100,7 @@ function fillBlank(session, key, page) {
     return;
   }
 
+  used(useKind(url));
   const tab = pageTab(session, url) || pageKey(session, url);
   const pageTabs = state.paneGh.get(session.id) || [];
 

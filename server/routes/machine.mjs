@@ -41,6 +41,7 @@ import {
   usagePollMs,
   usageSamples,
 } from '../usage.mjs';
+import { forgetUses, noteUses, usesKept, usesSince } from '../uses.mjs';
 
 /** The board's own code, the machine's numbers and fonts, keeping it awake, the goat. */
 export async function machineRoutes(req, res, url, path) {
@@ -155,7 +156,7 @@ const sinceOf = (url, back) => {
 const trackingState = () => ({
   tracking,
   poll: usagePollMin,
-  kept: { ...usageKept(), ...tokensKept() },
+  kept: { ...usageKept(), ...tokensKept(), ...usesKept() },
   db: dbAt(),
   ...(dbOpen() ? {} : { off: dbWhyNot() }),
 });
@@ -197,6 +198,7 @@ export async function usageRoute(req, res, url, path) {
     saveState();
     trackingChanged(before); // a kind turned off: what it kept deleted (2026-12-01)
     if (before.usage && !tracking.usage) forgetUsage();
+    if (before.uses && !tracking.uses) forgetUses();
     if (TRACKING_KINDS.some(kind => before[kind] && !tracking[kind])) scrubDb(); // …off the disk too (2026-12-03)
     if (usagePollMin !== pollBefore) holdGap(everyBefore); // its first poll joins the last on the old clock
     if (usagePollMin !== pollBefore || (!before.usage && tracking.usage)) pollSoon(); // on the new clock, at once
@@ -207,9 +209,17 @@ export async function usageRoute(req, res, url, path) {
   if (req.method === 'POST' && path === '/api/tracking/forget') {
     forgetUsage();
     forgetTokens();
+    forgetUses();
     scrubDb({ vacuum: true }); // the file rebuilt: nothing of it left in a free page (2026-12-03)
     broadcast('tracking', { tracking, poll: usagePollMin, forgot: true }); // every page drops its copies (2026-12-02)
     return json(res, 200, trackingState());
+  }
+
+  // what you open and press, counted while its switch is on (server/uses.mjs)
+  if (req.method === 'GET' && path === '/api/uses') return json(res, 200, usesSince());
+
+  if (req.method === 'POST' && path === '/api/uses') {
+    return json(res, 200, { kept: noteUses((await jsonBody(req)).uses) });
   }
 
   if (req.method === 'GET' && path === '/api/usage/history') {

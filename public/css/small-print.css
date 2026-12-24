@@ -53,7 +53,8 @@ dialog p.help,
 .fnum,
 .lgn,
 #lppage :is(.lgsh span, .lgrs, time),
-.lpwk {
+.lpwk,
+#usesList .num {
   font-variant-numeric: tabular-nums;
 }
 ::selection {

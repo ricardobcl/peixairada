@@ -1,0 +1,82 @@
+// What you use of the board, counted (Settings › Usage › What you open and press, off until you turn it on): which kind of
+// thing was opened, which key or button pressed, from where, and how many of those failed. One row a day for each, in the
+// board's database and nowhere else, to tell what earns its place from what does not. The names are the board's own, held
+// to USE_WHAT: a path, an address, a query or a chat fits none of them, so none can be kept by mistake.
+import { dbOpen, migrate, stmt, tx } from './db.mjs';
+import { tracked } from './state.mjs';
+
+const USE_STEPS = [
+  `CREATE TABLE uses (
+     day TEXT NOT NULL,
+     what TEXT NOT NULL,
+     place TEXT NOT NULL,
+     times INTEGER NOT NULL,
+     failed INTEGER NOT NULL,
+     PRIMARY KEY (day, what, place)
+   );`,
+];
+
+const USE_WHAT =
+  /^(?:open:(?:pr|page|local|file|editor|ticket|slack|mail|other)|tab:[a-z][a-z0-9-]{0,40}|key:[a-z]{3,8}:[A-Z][A-Za-z0-9]{0,14}|press:[a-z][A-Za-z]{1,24})$/;
+
+const USE_PLACES = ['terminal', 'words', 'bar', 'key', 'else'];
+const DAYS_KEPT = 90;
+
+export const initUseStore = () => migrate('uses', USE_STEPS);
+
+const dayAt = at => {
+  const date = new Date(at);
+
+  return [date.getFullYear(), date.getMonth() + 1, date.getDate()].map(part => String(part).padStart(2, '0')).join('-');
+};
+
+const daysAgo = days => {
+  const date = new Date();
+
+  date.setDate(date.getDate() - days); // by the calendar: a day the clocks change is one too
+  return dayAt(date);
+};
+
+const small = value => (Number.isInteger(value) && value > 0 ? Math.min(value, 1000) : 0);
+
+/** A page's counts since it last said: `[{ what, place, times, failed }]`, those with a name of the board's kept. */
+export function noteUses(uses) {
+  if (!dbOpen() || !tracked('uses') || !Array.isArray(uses)) return 0;
+  const good = uses.slice(0, 200).filter(use => USE_WHAT.test(use?.what) && USE_PLACES.includes(use.place));
+  const day = dayAt(Date.now());
+
+  tx(() => {
+    for (const { what, place, times, failed } of good) {
+      stmt(
+        'INSERT INTO uses (day, what, place, times, failed) VALUES (?, ?, ?, ?, ?) ON CONFLICT (day, what, place) DO UPDATE SET times = times + excluded.times, failed = failed + excluded.failed',
+      ).run(day, what, place, small(times), small(failed));
+    }
+
+    stmt('DELETE FROM uses WHERE day < ?').run(daysAgo(DAYS_KEPT));
+  });
+
+  return good.length;
+}
+
+/** Each thing's counts over the last `days`, the most used first, and the first day there is a count of. */
+export function usesSince(days = 14) {
+  if (!dbOpen() || !tracked('uses')) return { days, from: null, uses: [] };
+
+  return {
+    days,
+    from: stmt('SELECT MIN(day) AS day FROM uses').get().day,
+    uses: stmt(
+      'SELECT what, SUM(times) AS times, SUM(failed) AS failed FROM uses WHERE day > ? GROUP BY what ORDER BY times DESC, what',
+    )
+      .all(daysAgo(days))
+      .map(row => ({ ...row })),
+  };
+}
+
+export const usesKept = () => ({
+  uses: dbOpen() ? stmt('SELECT COALESCE(SUM(times), 0) AS n FROM uses').get().n : 0,
+});
+
+export function forgetUses() {
+  if (dbOpen()) stmt('DELETE FROM uses').run();
+}

@@ -127,8 +127,11 @@ function openExternal(
 ) {
   if (!OUT_OK.test(String(url || ''))) {
     note($('#shead'), 'Not opened: the board opens web pages, mail and files in the editor', true);
+    used('open:other', { failed: true });
     return;
   }
+
+  used(useKind(url, ide));
 
   const slack = slackOn() && slackTarget(url);
 
@@ -336,8 +339,11 @@ $('#chat').addEventListener('click', event => {
   if (href.startsWith('zed:') && zedMissing()) {
     event.preventDefault();
     zedNote(anchor);
+    used('open:file', { failed: true });
     return;
   }
+
+  if (/^[a-z-]+:\/\/file\//i.test(href)) used('open:file'); // left to the browser or the shell, below
 
   if (GH_PR.test(href) && !anchor.dataset.ext) {
     event.preventDefault();

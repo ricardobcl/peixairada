@@ -8,6 +8,7 @@ const TRACK = {
   names: '#trackNames',
   projects: '#trackProjects',
   model: '#trackModel',
+  uses: '#trackUses',
 };
 
 const TRACK_SUB = ['names', 'projects', 'model'];
@@ -26,6 +27,7 @@ const chatsOf = (count, what) => `${count.toLocaleString()} ${count === 1 ? `cha
 function offLoses(kind, kept) {
   if (!kept) return 'what it kept';
   if (kind === 'usage') return kept.points ? keptMany(kept.points, 'usage point', 'usage points') : '';
+  if (kind === 'uses') return kept.uses ? keptMany(kept.uses, 'press counted', 'presses counted') : '';
   if (kind === 'names') return kept.names ? chatsOf(kept.names, 'name') : '';
   if (kind === 'projects') return kept.projects ? chatsOf(kept.projects, 'project') : '';
   if (kind === 'model') return kept.models ? `the model of ${keptMany(kept.models, 'reply', 'replies')}` : '';
@@ -88,6 +90,8 @@ function showTracking() {
     say.textContent = on.tokens ? say.dataset.d : say.dataset.off;
   }
 
+  $('#usesShow').hidden = !on.uses;
+  if (!on.uses) $('#usesList').hidden = true;
   if (track.sure && !on[track.sure]) trackSure(null); // off already, from another page
   $('#usagePoll').value = String(state.usagePoll || 2);
   // under the plan usage (2026-12-01), never off with it: it paces the status bar's limits too, kept or not
@@ -107,8 +111,8 @@ function showTracking() {
 
   $('#keptWord').textContent = !kept
     ? '…'
-    : kept.points + kept.replies + kept.chats
-      ? `${keptMany(kept.points, 'usage point', 'usage points')} · ${keptMany(kept.replies, 'reply', 'replies')} · ${keptMany(kept.chats, 'chat', 'chats')}`
+    : kept.points + kept.replies + kept.chats + kept.uses
+      ? `${keptMany(kept.points, 'usage point', 'usage points')} · ${keptMany(kept.replies, 'reply', 'replies')} · ${keptMany(kept.chats, 'chat', 'chats')}${kept.uses ? ` · ${keptMany(kept.uses, 'press', 'presses')}` : ''}`
       : 'Nothing kept';
 }
 
