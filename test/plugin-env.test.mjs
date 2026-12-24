@@ -101,7 +101,8 @@ test(
   { timeout: 30_000 },
   async () => {
     const { dir, plugs } = acmeBoard({ exit: 3, exports: { ACME_MARK: SECRET } });
-    const srv = await startTestServer({ dir, env: { PLUGIN_SHELL_MS: '600' } });
+    // the hang's limit is the failing shell's too: long enough that one on a slow machine fails before it (2026-12-24)
+    const srv = await startTestServer({ dir, env: { PLUGIN_SHELL_MS: '3000' } });
 
     try {
       const env = async () => (await srv.api('api/x/acme-env/env')).body;
@@ -111,7 +112,7 @@ test(
 
       writeFileSync(join(dir, 'shell.json'), JSON.stringify({ hang: true, child: true }));
       await srv.post('api/plugins/restart', { dir: join(plugs, 'acme-env') });
-      await waitFor(() => /not read \(it took over 600 ms\)/.test(srv.logText()), { what: 'the hang said' });
+      await waitFor(() => /not read \(it took over 3000 ms\)/.test(srv.logText()), { what: 'the hang said' });
       const hung = Number(readFileSync(join(dir, 'shell.json.child'), 'utf8'));
 
       await waitFor(() => !alive(hung), { what: 'what its rc left hanging, ended with it', timeout: 5000 });
