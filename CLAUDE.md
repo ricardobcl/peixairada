@@ -33,7 +33,7 @@ make install | update  # npm ci, the login agent, the app; update pulls and rebu
 scripts/launchd.sh restart [--after N]  # drawers survive
 scripts/worktree.sh new <name> | list | done <name>... | prune
 mac/build.sh install  # the app into /Applications, after Swift changes
-npm test  # node:test over test/, drawers too (≈80 s)
+npm test  # node:test over test/ (≈80 s)
 npm run check  # static: lint, types, the page, swiftc, doc budgets
 npm run verify -- "<js>"  # one expression on the live board in headless Chrome
 npm run webkit -- "<body>"  # in WebKit; --shot, the compositor's frame
@@ -61,7 +61,7 @@ npm run scenarios  # all; `-- drawer` narrows
 | `public/index.html`, `lib/page.mjs` | The page's skeleton; `page.mjs` inlines each part as served |
 | `public/css/`, `public/js/` | The page by concern. The script is one IIFE across its parts, in order. `public/lazy/`: modules it imports late |
 | `scripts/{verify,scenario,webkit,perf,shell}.mjs`, `scenarios/` | Chrome, WebKit, cost and real-shell checks |
-| `scripts/fixture.mjs`, `scripts/fakes/` | A `~/.claude` look-alike; a fake for every CLI and service (each head lists its knobs) |
+| `scripts/fixture.mjs`, `scripts/fakes/` | A `~/.claude` look-alike; a fake for every CLI and service (knobs in each head) |
 
 ## How it reads Claude Code
 
@@ -170,7 +170,7 @@ real one (by device and inode), and `inClaudeDir` refuses a chat folder inside i
 * **The status bar: left what waits on you, right the machine** (`renderBar`). Narrow, it gives way in `BAR_FIT`'s
   order, never the asking count or the clock. → `status-bar.mjs`, `bar-fit.mjs`
 * **The fish as an agent** (`js/fish/`, `server/fish/`), off at first: a question sends `boardWords`, never a transcript;
-  what it proposes goes at your press. → `fish-*.mjs`
+  what it proposes goes at your press. Awake, it rests once nobody stirs. → `fish-*.mjs`
 * **Every `pre` in the transcript is inside a `.codebox`** (`md()`): style it through the box.
 
 ### Motion

@@ -4,7 +4,7 @@
 // in it, on what waits; Later, *Open the review* and *Never for PRs* with its undo; Esc, a press elsewhere and its × giving
 // the keys back, a draft kept; the talk: a question answered, the button to what it is about, words for a chat sent by a
 // press alone, an answer with the box shut said by the bar, Start over and its Undo; and after ten minutes away its line
-// with who waits, each chat a press away in the box.
+// with who waits, each chat a press away in the box. WebGL is taken away here, so the fish keeps its pixels; alive, it is fish-alive.mjs.
 import { appendFileSync, writeFileSync } from 'node:fs';
 import { replyLines } from '../fixture.mjs';
 import { deskBoard, prUrl } from '../pr-desk.mjs';
@@ -21,6 +21,11 @@ export default async function (ctx) {
   const open = () => run(`!document.querySelector('#fishBox').hidden`);
   const focus = () => run(`document.activeElement?.id || document.activeElement?.className || ''`);
   const act = (name, at = '') => click(`#fishBox ${at} [data-fb="${name}"]`);
+
+  const noWebGL = () =>
+    run(
+      `(get => { HTMLCanvasElement.prototype.getContext = function (kind, ...more) { return kind === 'webgl2' ? null : get.call(this, kind, ...more); }; })(HTMLCanvasElement.prototype.getContext)`,
+    );
 
   const answers = reads => writeFileSync(ctx.server.env.FAKEREADER_FILE, JSON.stringify({ reads }));
 
@@ -55,6 +60,9 @@ export default async function (ctx) {
   assert.equal(await run(`!!document.querySelector('#sbSwim .fhit') || !!document.querySelector('.fishseg')`), false);
   await run(`document.querySelector('#sbSwim .swimmer').click()`);
   assert.equal(await open(), false, 'off, a press on it opens nothing');
+
+  // …and there is no WebGL here
+  await noWebGL();
 
   // ---- on, as Settings does it: the line waits for the dialog to go
   await run(`document.querySelector('#rail [data-code="Comma"]').click()`);
@@ -112,6 +120,8 @@ export default async function (ctx) {
   await ctx.reload();
   await ctx.waitFor(`document.querySelector('.fishseg')`, { what: 'the count after a reload' });
 
+  await noWebGL();
+
   await ctx.sleep(3500);
   assert.equal(await run(`!!document.querySelector('.fline')`), false, 'said once, over a reload too');
 
@@ -148,6 +158,7 @@ export default async function (ctx) {
   await ctx.waitFor(`document.querySelector('#fishBox .fbm.wait')`, { what: 'it thinks' }).catch(() => {}); // it may have answered
   await answered('It is done, as far as the board says.');
   await ctx.waitFor(`document.querySelector('#slist > .card.fishlit')`, { what: 'its card lit' });
+  assert.equal(await run(`!!document.querySelector('.fishcv')`), false, 'no WebGL here: the pixels do for it');
 
   assert.equal(
     await run(`document.querySelectorAll('#fishBox .fbw.brief').length`),

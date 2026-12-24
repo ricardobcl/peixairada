@@ -2,11 +2,11 @@
 // A page of the web is a native view, so ⌘F over one is the app's: a bar of its own (mac/Sources/FindBar.swift), in this
 // box's place and dress, on the board's one word. The app asks for both as it comes up, and says each word typed in it.
 /** A token's colour as the app takes it: red, green, blue and alpha, 0 to 255, whatever it was written as. */
-function tokenRgba(names) {
+function tokenRgba(names, where = document.body) {
   const probe = document.createElement('i');
   const canvas = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
 
-  document.body.append(probe);
+  where.append(probe);
 
   const read = names.map(name => {
     probe.style.color = `var(${name})`;

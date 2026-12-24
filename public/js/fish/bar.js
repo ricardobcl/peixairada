@@ -178,6 +178,7 @@ function fishLineOff() {
   if (fishy.line.el.contains(document.activeElement)) /** @type {any} */ (document.querySelector('.fhit'))?.focus();
   fishy.line.el.remove();
   fishy.line = null;
+  if (live.mode === 'line') fishStops();
 }
 
 /** Back after ten minutes away: the lane's line said by the fish, with who waits on you. False: the lane says its own. */

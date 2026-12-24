@@ -510,7 +510,7 @@ you were writing stays.
 
 - **Ask it about the board**: who waits on you, what a chat is at, where a setting is, which key does something, how much
   of the plan is gone. When its answer is about one thing, a button opens that; if it is a chat whose card is in sight,
-  the card lights up.
+  the fish swims to it and the card lights up.
 - **It can write a message for you**, to a chat or to start a new one. You see the words and where they go, and nothing
   goes until you press **Send it** or **Start it**.
 - **One talk, which stays**, over days and restarts. *Start over* empties it, with ten seconds to undo. When an answer
@@ -520,6 +520,8 @@ you were writing stays.
   its switch in Settings, ends it.
 - **Back after ten minutes away**, its line says what landed, what asks you and who waits, and the box has each a press
   away. This has a switch of its own.
+- When there is nothing to say it is the bar's pixel fish again. Awake it is drawn on the GPU, stops when nobody is
+  there, and stands still under macOS's *Reduce motion*.
 
 It knows the board, not what was said in your chats: for that it points you to the chat. Each question is one short
 `claude -p`, some 4,000 tokens of your plan, with no tools; the lines and the count cost none.

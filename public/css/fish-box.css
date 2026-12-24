@@ -26,7 +26,7 @@
   z-index: 4;
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 38px; /* the living fish is larger than its pixels */
   padding: 0 12px 0 28px;
   border: 0;
   background: var(--bar, var(--panel));
@@ -62,7 +62,20 @@
   color: var(--needs);
   font-weight: 650;
 }
-/* what an answer is about */
+/* the living fish: beside its line, in its water, or off to a card */
+.fishcv,
+.fishfx {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 26;
+  display: none;
+  pointer-events: none;
+}
+#sbSwim .fline.live > svg,
+#sbSwim.fup .swimmer {
+  visibility: hidden;
+}
 #slist > .card.fishlit {
   outline: 2px solid var(--accent);
   outline-offset: -2px;

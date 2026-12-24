@@ -1,0 +1,144 @@
+// The status bar's fish awake (2026-12-24, public/js/fish/body.js over public/lazy/fish.js), drawn by WebGL, in software here.
+// What this checks: nothing of it is loaded while it sleeps; it rises beside its line, its pixels put away meanwhile, and
+// is in its box's water when that opens; it stays in the water while it hovers, and draws nothing once nobody is there,
+// till you stir; an answer about a chat whose card is in sight takes it there and back, the card lit, and one about a card
+// out of sight does not; shut, it is gone; a context the browser takes back leaves the pixels, and the next time it is up
+// again; under reduced motion it stands still and the card lights up at once. Without WebGL: fish-agent.mjs.
+import { writeFileSync } from 'node:fs';
+import { deskBoard } from '../pr-desk.mjs';
+
+const desk = deskBoard({ env: { DESK_MS: '1000', FISH_WAITED_MS: '0', FISH_TICK_MS: '300' } });
+
+export const meta = { ...desk.meta, fixture: 'auto', fake: true, gl: true, realMotion: true, size: [1440, 900] };
+
+export default async function (ctx) {
+  const { assert } = ctx;
+  const run = js => ctx.evaluate(js);
+  const up = () => run(`document.querySelector('.fishcv')?.style.display === 'block'`);
+  const loaded = () => run(`performance.getEntriesByType('resource').some(one => one.name.includes('/lazy/fish.js'))`);
+
+  const at = async () =>
+    JSON.parse(
+      await run(
+        `JSON.stringify((box => ({ x: box.left + box.width / 2, y: box.top + box.height / 2 }))(document.querySelector('.fishcv').getBoundingClientRect()))`,
+      ),
+    );
+
+  const box = async selector =>
+    JSON.parse(
+      await run(
+        `JSON.stringify((box => ({ left: box.left, right: box.right, top: box.top, bottom: box.bottom }))(document.querySelector(${JSON.stringify(selector)}).getBoundingClientRect()))`,
+      ),
+    );
+
+  /** How many times it is drawn in `ms`. */
+  const drawn = ms =>
+    run(
+      `new Promise(done => { let times = 0; const seen = new MutationObserver(all => { times += all.length; }); seen.observe(document.querySelector('.fishcv'), { attributes: true }); setTimeout(() => { seen.disconnect(); done(times); }, ${ms}); })`,
+    );
+
+  const stands = `new Promise(done => { const canvas = document.querySelector('.fishcv'); const was = canvas.style.transform; setTimeout(() => done(canvas.style.transform === was), 400); })`;
+
+  const ask = words =>
+    run(
+      `(() => { document.querySelector('#fishAsk').value = ${JSON.stringify(words)}; document.querySelector('#fishBox form').requestSubmit(); })()`,
+    );
+
+  const answers = reads => writeFileSync(ctx.server.env.FAKEREADER_FILE, JSON.stringify({ reads }));
+
+  await ctx.waitFor(`document.querySelector('#sbSwim .swimmer')`, { what: 'the pixel fish' });
+  assert.equal(await loaded(), false, 'asleep, none of it is here');
+
+  // ---- its line
+  await run(
+    `fetch('/api/config', { method: 'PUT', headers: { 'content-type': 'application/json', 'x-peix-key': ${JSON.stringify(ctx.server.key)} }, body: JSON.stringify({ fish: {} }) })`,
+  );
+
+  await ctx.waitFor(`document.querySelector('.fline.live')`, { what: 'it rises by its line', timeout: 20_000 });
+  assert.equal(await up(), true);
+  assert.equal(await run(`getComputedStyle(document.querySelector('.fline > svg')).visibility`), 'hidden');
+  await ctx.sleep(1200);
+  await ctx.shot('line');
+
+  // …held by the pointer, and nobody there: it dozes off beside it too
+  await run(
+    `document.hasFocus = () => false; document.querySelector('.fline').dispatchEvent(new PointerEvent('pointerenter'))`,
+  );
+
+  await ctx.waitFor(stands, { what: 'it dozes off by its line', timeout: 15_000 });
+  assert.equal(await drawn(600), 0);
+  await run(`delete document.hasFocus`);
+
+  // ---- its box
+  await run(`document.querySelector('.fline').click()`);
+  await ctx.sleep(1500);
+  await ctx.shot('box');
+  assert.equal(await run(`document.querySelectorAll('.fishcv').length`), 1, 'the same one');
+  assert.equal(await run(`getComputedStyle(document.querySelector('#sbSwim .swimmer')).visibility`), 'hidden');
+  const water = await box('#fishBox .fbtop');
+  const there = await at();
+
+  assert.ok(there.x > water.left && there.x < water.right, 'in its water');
+  assert.ok(there.y > water.top - 9 && there.y < water.bottom + 9, 'in its water');
+
+  // …nobody there: it dozes off, and wakes as you stir
+  await run(`document.hasFocus = () => false`);
+
+  await ctx.waitFor(stands, { what: 'it dozes off', timeout: 15_000 });
+
+  assert.equal(await drawn(600), 0, 'nothing is drawn meanwhile');
+
+  await run(
+    `document.dispatchEvent(new PointerEvent('pointermove', { clientX: 700, clientY: 300, bubbles: true })); delete document.hasFocus`,
+  );
+
+  assert.ok((await drawn(600)) > 3, 'it stirs');
+
+  // ---- to the card an answer is about, and back
+  answers({ 'What about it?': { say: 'It is done.', show: 'c1' } });
+  await ask('What about it?');
+  await ctx.waitFor(`document.querySelector('#slist > .card.fishlit')`, { what: 'the card lit', timeout: 15_000 });
+  const { id } = JSON.parse(await run(`JSON.stringify({ ...document.querySelector('.card.fishlit').dataset })`));
+
+  assert.equal(await run(`document.querySelector('#fishBox [data-fb="go"]').dataset.id`), id);
+  await ctx.shot('card');
+  const out = await at();
+  const card = await box('.card.fishlit');
+
+  const list = await box('#slist');
+
+  assert.ok(out.x < list.right - 40, 'over the list, never the chat');
+  assert.ok(out.y < card.bottom + 160, `at the card, or on its way back: ${out.y} by ${card.bottom}`);
+
+  await ctx.waitFor(
+    `(box => box.top + box.height / 2 > document.querySelector('#fishBox').getBoundingClientRect().top - 9)(document.querySelector('.fishcv').getBoundingClientRect())`,
+    { what: 'it is back', timeout: 10_000 },
+  );
+
+  await ctx.waitFor(`!document.querySelector('.card.fishlit')`, { what: 'the light out' });
+  assert.equal(await run(`document.querySelector('.fishcv').style.mixBlendMode`), 'normal');
+
+  // ---- taken back by the browser: the pixels; and there again the next time
+  await run(`document.querySelector('.fishcv').getContext('webgl2').getExtension('WEBGL_lose_context').loseContext()`);
+  await ctx.waitFor(`document.querySelector('.fishcv').style.display === 'none'`, { what: 'its pixels again' });
+  assert.equal(await run(`getComputedStyle(document.querySelector('#sbSwim .swimmer')).visibility`), 'visible');
+  await run(`document.querySelector('#fishBox [data-fb="shut"]').click()`);
+  await run(`document.querySelector('.fhit').click()`);
+  await ctx.waitFor(`document.querySelector('.fishcv')?.style.display === 'block'`, { what: 'up once more' });
+  assert.equal(await run(`document.querySelectorAll('.fishcv').length`), 1);
+  await run(`document.querySelector('#fishBox [data-fb="shut"]').click()`);
+  assert.equal(await up(), false, 'shut, it is gone');
+
+  // ---- reduced motion: it stands still, and the card lights up with no swim
+  await ctx.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });
+  await run(`document.querySelector('.fhit').click()`);
+  await ctx.waitFor(`document.querySelector('.fishcv').style.display === 'block'`, { what: 'it stands there' });
+  assert.equal(await drawn(500), 0);
+  const still = await at();
+
+  answers({ 'And this one?': { say: 'That one too.', show: 'c1' } });
+  await ask('And this one?');
+  await ctx.waitFor(`document.querySelector('.card.fishlit')`, { what: 'the card lit at once', timeout: 15_000 });
+  assert.equal((await at()).x, still.x);
+  await ctx.shot('still');
+}

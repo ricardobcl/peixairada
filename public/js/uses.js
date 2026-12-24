@@ -125,6 +125,7 @@ const USE_WORDS = {
   'fish:ask': 'A question asked of the fish',
   'fish:over': 'Its talk started over',
   'fish:send': 'A message the fish wrote, sent',
+  'fish:swim': 'A card the fish swam to',
 };
 
 const USE_MODS = { altcmd: 'alt', ctrlcmd: 'ctrl' }; // peixKey's mods, as KEYS writes them
