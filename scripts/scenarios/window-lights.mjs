@@ -2,7 +2,8 @@
 // are on the page and how big (peixLights), the page says where (`{type: 'lights', x, y}`), and every row that can stand
 // there makes room — the list's bar, the toolbar with the list hidden, PRs, Loops, Skills, Space, a plugin's sheet that
 // asks for it —, level with them, in a wide window and the smallest. A press on the top row is the title bar's
-// (`{type: 'bar', clicks}`) where its ground is bare. The bridge faked as window-title.mjs fakes it; the shell's side is shell-checks/window-lights.mjs.
+// (`{type: 'bar', clicks}`) wherever it is on no control and no word; beside a chat's title too, a double-click on its words
+// still renaming it. The bridge faked as window-title.mjs fakes it; the shell's side is shell-checks/window-lights.mjs.
 export const meta = { server: true, fixture: 'auto', prefs: { cards: 'compact', cardsEven: true } };
 
 const WIDE = 60; // the three lights' size as macOS 27 lays them out (the shell says)
@@ -94,7 +95,7 @@ export default async function (ctx) {
 
   const seen = {};
 
-  /** Each place opened: clear of the lights, level with them. */
+  /** Each place opened: clear of the lights, level with them, its bare top row the window's. */
   const every = async size => {
     for (const [name, { key, open, first }] of Object.entries(places)) {
       if (key) await ctx.key(key);
@@ -106,6 +107,8 @@ export default async function (ctx) {
 
       ctx.assert.deepEqual(met, [], `${label}: nothing of the page's under the lights`);
       ctx.assert.ok(off <= 1, `${label}: its first row level with them, ${off} px off`);
+      ctx.assert.deepEqual(await heard(20, 8), [1], `${label}: over the lights, the window's`);
+      ctx.assert.deepEqual(await heard(80, at.y, 2), [1, 2], `${label}: beside them, a press, then a double-click`);
       await ctx.shot(label.replace(', ', '-'));
       seen[label] = left;
       if (key) await ctx.key(key);
@@ -148,16 +151,28 @@ export default async function (ctx) {
   await pick(0);
   await ctx.openChat(plain.id);
 
-  // The row's bare ground the window's, a control its own; under the row the page's; behind a dialog nobody's.
+  // The chat's row: beside its title the window's, on its words the title's, on a control the control's; under the row the
+  // page's; behind a dialog nobody's.
+  const words = await rect('#shead h2 .t');
   const more = await rect('#shead .hmore');
+  const mid = words.y + words.h / 2;
 
-  ctx.assert.deepEqual(await heard(80, at.y, 2), [1, 2], "beside the lights: the window's");
+  ctx.assert.ok(words.w < title.w / 2, `the title as wide as its words: ${words.w} of ${title.w}`);
+  ctx.assert.deepEqual(await heard(words.r + 60, mid, 2), [1, 2], "beside the title: the window's");
+  ctx.assert.ok(!(await there('#shead input.tedit')), '…and no renaming');
   ctx.assert.deepEqual(await heard(more.x + more.w / 2, more.y + more.h / 2), [], "the toolbar's ··· is its own");
   await ctx.evaluate(`document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))`);
   ctx.assert.deepEqual(await heard(220, list.y + 200), [], 'the list under the row is the list’s');
   await ctx.openChat(plain.id);
+  ctx.assert.deepEqual(await heard(words.x + words.w / 2, mid, 2), [], 'on its words: not the window’s');
+  await ctx.waitFor(`!!document.querySelector('#shead input.tedit')`, { what: 'the title being renamed' });
+
+  await ctx.evaluate(
+    `document.querySelector('#shead input.tedit').dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))`,
+  );
+
   await ctx.evaluate(`document.querySelector('#settings').showModal()`);
-  ctx.assert.deepEqual(await heard(more.x - 60, 5), [], 'a dialog open: no press is the window’s');
+  ctx.assert.deepEqual(await heard(words.r + 60, 5), [], 'a dialog open: no press is the window’s');
   await ctx.evaluate(`document.querySelectorAll('dialog[open]').forEach(dialog => dialog.close())`);
   await ctx.settle();
 

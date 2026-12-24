@@ -16,6 +16,10 @@
 :root[data-lights] main.lhide:not(.space) > #chat > #shead {
   padding-left: calc(var(--lights-end) - 28px);
 }
+/* a chat's title as wide as its words: what is beside them is the window's to drag, a double-click on them still renames */
+:root[data-lights] .shead h2 .t {
+  flex-grow: 0;
+}
 /* Space's bar wraps: its first line, the title's, is the one beside them */
 :root[data-lights] #space .sphd {
   padding: 15.5px 16px 10px calc(var(--lights-end) - 20px);

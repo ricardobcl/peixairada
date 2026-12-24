@@ -3,7 +3,7 @@
 // between its news and ···, in the same order whatever the chat's state: ＋ a new tab while the column is one pane, the
 // layout, ✓ Done; and after ···, last, the properties' switch, over their column. Borderless icons as ··· is; Done alone
 // carries its word while the row has room, and what gives way when it is short is fitHeadPrs's. In the app the
-// header's bare ground is the title bar (BAR_BARE): each control is a button, so it takes its own press.
+// header's bare ground is the title bar (onBar): each control is a button, so it takes its own press.
 
 /** Why the chat cannot be ticked: at work — a turn, or a question to you — or nothing to tick yet; '' when it can. */
 function doneWhy(session) {

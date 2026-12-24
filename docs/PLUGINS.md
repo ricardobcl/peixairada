@@ -236,7 +236,7 @@ in the launcher and opened by `openPlace`, and its button is back while it is op
 
 In the app's window the three lights stand over a `main` place's top left corner. Your head makes room for them with
 `padding-left: calc(16px + var(--lights-room, 0px))`: nothing in a browser, in full screen, or on a board older than the
-variable. The lights' middle is 20 px under the place's top.
+variable. The lights' middle is 20 px under the place's top, and what is empty of the top row drags the window.
 
 `openPlace('devices', arg)`, from any plugin, and a banner's click hand `open` something: plain JSON, a copy. Open
 already, the place hears it by `again`; one without `again` is shut and opened anew. From the rail, `arg` is undefined.

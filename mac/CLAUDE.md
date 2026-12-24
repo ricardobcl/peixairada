@@ -92,7 +92,7 @@ server/update.mjs, build.sh's `SOURCE`).
   making room, public/css/lights.css) and is told their size (`rowLightsBox`, in `tellFill`; null filled or in macOS's
   full screen). **Drawn** (`rowLights`: the bar's size and step, `barLights`; grey unless key; red closes, green
   `toggleFull`, ⌥ zooms): AppKit 27 puts a moved one of its own back (docs/DECISIONS.md); those shown in macOS's full
-  screen alone. **A press on the row's bare ground** is the page's `bar`: one, `performDrag` with the press
+  screen alone. **A press on the row's bare ground** is the page's `bar` (`onBar`): one, `performDrag` with the press
   (`BoardWebView.lastDown`; its release given back to WebKit, `upAfterDrag`); two, `AppleActionOnDoubleClick`
   (`zoomByBar`); a first click there goes through (`barBand`). → `shell-checks/window-lights.mjs` (the probe's `hit`).
 * **The pane's views**: a web view per page (`paneViews`, up to `paneViewsMax`, the chat's own spared), placed by the

@@ -21,17 +21,42 @@ window.peixLights = box => {
   post({ type: 'lights', ...LIGHTS_AT });
 };
 
-// The row's bare parts: the frame's ground, the list's and Space's empty top, the list bar's and the toolbar's own
-// ground. A press on any of them within the row, and on nothing of the page's, is the title bar's.
-const BAR_BARE =
-  '#main, #sessions, #gbar, #gbar > .grow, #chat, #shead, #shead > h2, #space, #space .sphd, #space .sphd > h1';
+// What takes a press of its own, or a menu's, a dialog's or the timeline's. The rest says so by its cursor.
+const TAKES_PRESS =
+  'a, button, input, select, textarea, label, summary, iframe, canvas, dialog, [popover], [contenteditable], [draggable="true"], [role="tablist"], [role="menu"], [role="listbox"], [role="separator"], #tline, .xterm';
+
+/** Whether an element's own words are under a point. */
+function onWords(el, left, top) {
+  const range = document.createRange();
+
+  return [...el.childNodes].some(node => {
+    if (node.nodeType !== Node.TEXT_NODE || !node.data.trim()) return false;
+    range.selectNodeContents(node);
+
+    return [...range.getClientRects()].some(
+      box => left >= box.left && left <= box.right && top >= box.top && top <= box.bottom,
+    );
+  });
+}
+
+/** Whether a press is the title bar's: on the top row — in Space, its whole bar —, and on neither a control nor a word. */
+function onBar(event) {
+  const { target, clientX, clientY } = event;
+
+  if (!state.lights || !(target instanceof Element)) return false;
+  if (clientY > TOP_ROW && !target.closest('#space .sphd')) return false;
+  if (target.closest(TAKES_PRESS)) return false;
+  if (!['auto', 'default'].includes(getComputedStyle(target).cursor)) return false;
+
+  const past = clientX - target.getBoundingClientRect().left - target.clientLeft;
+
+  if (target.scrollHeight > target.clientHeight && target.clientWidth && past >= target.clientWidth) return false; // its scrollbar
+  return !onWords(target, clientX, clientY);
+}
 
 document.addEventListener('mousedown', event => {
-  const target = event.target;
-
-  if (!state.lights || event.button !== 0 || event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return;
-  if (event.clientY > TOP_ROW || !(target instanceof Element)) return;
-  if (target !== document.documentElement && target !== document.body && !target.matches(BAR_BARE)) return;
+  if (event.defaultPrevented || event.button !== 0) return;
+  if (event.metaKey || event.ctrlKey || event.altKey || event.shiftKey || !onBar(event)) return;
   event.preventDefault(); // no selection, no focus moved: the window's
   post({ type: 'bar', clicks: event.detail });
 });
