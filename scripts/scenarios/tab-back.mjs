@@ -27,7 +27,8 @@ export default async function (ctx) {
   const [chat] = ctx.fixture.chats;
 
   await ctx.send('Page.addScriptToEvaluateOnNewDocument', {
-    source: `window.webkit = { messageHandlers: { hub: { postMessage: () => {} } } };`,
+    source: `window.webkit = { messageHandlers: { hub: { postMessage: () => {} } } };
+      window.EventSource = class extends EventSource { constructor(...args) { super(...args); window.heard = this; } };`,
   });
 
   await ctx.reload();
@@ -112,8 +113,16 @@ export default async function (ctx) {
   await ctx.waitFor(`window.peix.state().halves[2]?.startsWith('shell:')`, { what: 'its shell in it' });
   const shape = shapeOf(await ctx.peix('state().tiles'));
 
+  await ctx.evaluate(`void (window.before = JSON.stringify(window.peix.session(${JSON.stringify(chat.id)})))`);
   await ctx.cmd('KeyW');
   await ctx.waitFor(`!JSON.stringify(window.peix.state().tiles).includes('"g":2')`, { what: 'back at two panes' });
+
+  // the server's word from before the close, come after it: the zsh is no less closed
+  await ctx.waitFor(`window.peix.session(${JSON.stringify(chat.id)}).shells.some(term => term.closing > 0)`, {
+    what: 'the close, heard',
+  });
+
+  await ctx.evaluate(`window.heard.dispatchEvent(new MessageEvent('session', { data: window.before }))`);
   await cmdShift('KeyT');
   await ctx.waitFor(`JSON.stringify(window.peix.state().tiles).includes('"g":2')`, { what: 'the third pane again' });
   ctx.assert.deepEqual(shapeOf(await ctx.peix('state().tiles')), shape, 'as it was');
