@@ -8,6 +8,8 @@ import { appendFileSync, mkdirSync, realpathSync, rmSync, symlinkSync, writeFile
 import { dirname, join } from 'node:path';
 import { coveredWhy, fileOf, newSession } from '../server.mjs';
 import { CLAUDE_DIR, SCRATCH_DIR, STATE_FILE } from '../server/env.mjs';
+import { carryOffered, offer } from '../server/files.mjs';
+import { filesFor } from '../server/open-box.mjs';
 import { startTestServer, tmpDir } from '../lib/testserver.mjs';
 import { makeFixture } from '../scripts/fixture.mjs';
 
@@ -61,13 +63,41 @@ const ask = (session, path, more = {}) => fileOf({ session, path, ...more });
 const refused = (promise, status, why) =>
   assert.rejects(promise, (/** @type {any} */ error) => error.status === status && why.test(error.message));
 
-test('one you picked yourself, wherever it is', async () => {
+test('what a box offered a chat, wherever it is, and nothing beside it', async () => {
   const session = chat();
-  const outside = join(root, 'outside.txt');
+  const other = chat();
+  const away = join(root, 'away');
+  const outside = put(join(away, 'outside.txt'), 'elsewhere\n');
+  const inner = put(join(away, 'inner/deep.txt'), 'deep\n');
 
   await refused(ask(session, outside), 403, /outside the chat’s folder/);
-  assert.equal((await ask(session, outside, { picked: true })).text, 'elsewhere\n');
-  await refused(ask(session, outside), 403, /outside the chat’s folder/); // the pick was that one's, not the chat's
+  assert.equal((await filesFor(session, `${outside}:3`))[0].path, outside);
+  assert.equal((await ask(session, outside)).text, 'elsewhere\n');
+  await refused(ask(session, inner), 403, /outside the chat’s folder/);
+  await refused(ask(other, outside), 403, /outside the chat’s folder/);
+
+  // a folder: its rows once its list is open, a level at a time
+  await filesFor(other, `${away}/`);
+  await refused(ask(other, outside), 403, /outside the chat’s folder/);
+  assert.equal((await ask(other, away)).kind, 'folder');
+  assert.equal((await ask(other, outside)).kind, 'text');
+  await refused(ask(other, inner), 403, /outside the chat’s folder/);
+  assert.equal((await ask(other, dirname(inner))).kind, 'folder');
+  assert.equal((await ask(other, inner)).text, 'deep\n');
+
+  // a link in the repo opens nothing outside it, found by its name or not
+  symlinkSync(put(join(root, 'far.txt')), join(repo, 'far-link.txt'));
+  const third = chat();
+
+  assert.equal((await filesFor(third, '../far-link.txt'))[0].path, join(repo, 'far-link.txt'));
+  await assert.rejects(ask(third, join(repo, 'far-link.txt')), { status: 403, unnamed: false }); // and no box is named as the way
+  rmSync(join(repo, 'far-link.txt'));
+
+  // the chat its process moves to, by a /clear, has what its tabs show
+  const next = chat();
+
+  carryOffered(session.id, next.id);
+  assert.equal((await ask(next, outside)).text, 'elsewhere\n');
 });
 
 test('the chat’s folder, its repo and its worktrees, and `same` till it changes', async () => {
@@ -130,11 +160,14 @@ test('Claude Code’s keys and the board’s own folder: never, whoever names th
 
   for (const path of [key, snap, link, join(CLAUDE_DIR, 'shell-snapshots')]) {
     session.touched.set(path, null);
-    await refused(ask(session, path, { said: path, picked: true, show: true }), 403, /Claude Code’s own/);
+    offer(session.id, [path]);
+    assert.deepEqual(await filesFor(session, path), [], 'no box offers it');
+    await refused(ask(session, path, { said: path, show: true }), 403, /Claude Code’s own/);
   }
 
   session.touched.set(state, null);
-  await refused(ask(session, state, { said: state, picked: true, show: true }), 403, /board’s own/);
+  offer(session.id, [state]);
+  await refused(ask(session, state, { said: state, show: true }), 403, /board’s own/);
   const scratch = put(join(SCRATCH_DIR, 'notes.md'), 'mine\n');
 
   assert.equal((await ask(Object.assign(chat(), { cwd: SCRATCH_DIR }), scratch)).text, 'mine\n', 'a chat of no folder');
@@ -225,7 +258,7 @@ test('over the wire: the file, its refusal in words, and a picture that runs not
     assert.equal(file.body.kind, 'text');
     const not = await srv.api(`${at}/file?path=${encodeURIComponent(join(root, 'outside.txt'))}`);
 
-    assert.deepEqual([not.status, Object.keys(not.body)], [403, ['error']]);
+    assert.deepEqual([not.status, Object.keys(not.body)], [403, ['error', 'unnamed']]);
 
     const picture = await fetch(
       `${srv.url}${at}/picture?path=${encodeURIComponent(join(repo, 'shot.png'))}&key=${srv.key}`,

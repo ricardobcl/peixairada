@@ -114,6 +114,12 @@ test('the newest in Downloads, and a no taken quietly', async () => {
       ['new.png', 'old.pdf'],
     );
 
+    // what it answered with opens beside a chat, what it left out does not
+    const status = async name =>
+      (await srv.api(`api/sessions/${chats[0].id}/file?path=${encodeURIComponent(join(downloads, name))}`)).status;
+
+    assert.deepEqual([await status('new.png'), await status('.hidden')], [200, 403]);
+
     chmodSync(downloads, 0o000);
 
     try {

@@ -1,9 +1,11 @@
 // A file beside the chat: what its tab shows (public/js/file/), read here and never written. **Which files:** those under
 // the chat's folder, its repo, the repo's worktrees, what the chat's own tools were given, and what a path in its words
-// is (named), and one you picked yourself (`picked`: typed in a box, or pressed in a folder's list). The path is followed to where it really is first, and that is what is judged, so a link in a repo opens
-// nothing outside it. **Never** Claude Code's key files, its shell snapshots and history, nor the board's own state
-// folder. **A file that holds secrets by its name or its text** — an .env, a private key — is said to be one and sent
-// only once asked for with `show`. A page asks again with the tag it has, and hears `same` until the file changed.
+// is (named), and what a box offered you (`offer`: open-box.mjs's answers, and the rows of a folder of those once its
+// list is open), which this server remembers and no page can claim. The path is followed to where it really is first, and
+// that is what is judged, so a link in a repo opens nothing outside it. **Never** Claude Code's key files, its shell
+// snapshots and history, nor the board's own state folder. **A file that holds secrets by its name or its text** — an
+// .env, a private key — is said to be one and sent only once asked for with `show`. A page asks again with the tag it
+// has, and hears `same` until the file changed.
 import { constants, createReadStream, readdirSync, readFileSync, realpathSync } from 'node:fs';
 import { open, readdir, realpath, stat } from 'node:fs/promises';
 import { homedir } from 'node:os';
@@ -136,8 +138,33 @@ async function nameIt(session, word, roots) {
   return had;
 }
 
+const OFFERED_MAX = 400; // of a chat, and of Downloads: past them the first offered is forgotten
+/** @type {Map<string | null, Set<string>>} */
+const offered = new Map(); // chat, null for Downloads → real paths; one ending in a slash is a folder whose list was opened
+
+/** The real paths a box answered a chat with, or Downloads' (null): opened wherever they are, until this server ends. */
+export function offer(who, paths) {
+  const had = offered.get(who) || new Set();
+
+  for (const path of paths) {
+    had.delete(path); // the last again
+    had.add(path);
+  }
+
+  for (const path of [...had].slice(0, -OFFERED_MAX)) had.delete(path);
+  offered.set(who, had);
+}
+
+/** A chat's own go with it to the one its process moved to (/clear), as its tabs do. */
+export function carryOffered(from, to) {
+  if (offered.has(from)) offer(to, offered.get(from));
+}
+
+const isOffered = (session, real) =>
+  [session.id, null].some(who => offered.get(who)?.has(real) || offered.get(who)?.has(`${dirname(real)}/`));
+
 /** Where a path really is, once the chat may see it. */
-export async function reach(session, path, said, picked = false) {
+export async function reach(session, path, said) {
   if (typeof path !== 'string' || !path.startsWith('/') || path.includes('\0')) throw no(400, 'Which file?');
   let real;
 
@@ -150,7 +177,6 @@ export async function reach(session, path, said, picked = false) {
   const never = neverWhy(real);
 
   if (never) throw no(403, never);
-  if (picked) return real;
   const roots = rootsOf(session);
   const within = dirs => [...dirs].some(dir => inside(real, dir));
 
@@ -158,8 +184,12 @@ export async function reach(session, path, said, picked = false) {
     return real;
   }
 
+  if (isOffered(session, real)) return real;
+
   if (typeof said === 'string' && said && within(await nameIt(session, said, roots))) return real;
-  throw no(403, 'It is outside the chat’s folder, and neither of you has named it');
+  const link = roots.some(root => inside(realOr(dirname(resolve(path))), root)); // in the folder, and out of it: no box opens that
+
+  throw Object.assign(no(403, 'It is outside the chat’s folder, and neither of you has named it'), { unnamed: !link });
 }
 
 // ---- what is covered -------------------------------------------------------------------------------------------------
@@ -324,8 +354,8 @@ function placeOf(session, path) {
 
 /**
  * `end` asks for the file's end alone, `after` for what was written past a place in it; `seen` is the tag the page has.
- * @param {{ session: any, path: string, ref?: string | null, said?: string | null, picked?: boolean, show?: boolean,
- *   end?: boolean, seen?: string | null, after?: { ino: string, end: number } | null }} asked
+ * @param {{ session: any, path: string, ref?: string | null, said?: string | null, show?: boolean, end?: boolean,
+ *   seen?: string | null, after?: { ino: string, end: number } | null }} asked
  * @returns {Promise<FileSaid>}
  */
 export async function fileOf({
@@ -333,7 +363,6 @@ export async function fileOf({
   path,
   ref = null,
   said = null,
-  picked = false,
   show = false,
   end = false,
   seen = null,
@@ -349,12 +378,14 @@ export async function fileOf({
     return bytes ? { ...about, ...shown(path, bytes, show) } : { ...about, kind: 'large' };
   }
 
-  const real = await reach(session, path, said, picked);
+  const real = await reach(session, path, said);
   const stats = await stat(real);
   const about = { path, tag: tagOf(stats), size: stats.size, at: stats.mtimeMs };
 
   if (stats.isDirectory()) {
     const list = await folderOf(real);
+
+    if (isOffered(session, real)) offer(session.id, [`${real}/`]); // its rows are yours to press
     const tag = createHash('sha1').update(JSON.stringify(list.entries)).digest('hex');
 
     return seen === tag ? { same: true } : { ...about, tag, ...list };
@@ -401,7 +432,7 @@ export const PICTURES = {
 };
 
 /** A picture's bytes and what they are, for an `<img>` alone. */
-export async function pictureOf({ session, path, ref = null, said = null, picked = false }) {
+export async function pictureOf({ session, path, ref = null, said = null }) {
   const type = PICTURES[/\.(\w+)$/.exec(String(path))?.[1].toLowerCase()];
 
   if (!type) throw no(415, 'It is no picture');
@@ -415,7 +446,7 @@ export async function pictureOf({ session, path, ref = null, said = null, picked
     return { type, bytes };
   }
 
-  const real = await reach(session, path, said, picked);
+  const real = await reach(session, path, said);
   const { size } = await stat(real);
 
   if (size > RAW_MAX) throw no(413, 'It is too large to show');

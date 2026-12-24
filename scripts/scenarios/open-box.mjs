@@ -184,13 +184,39 @@ export default async function (ctx) {
   ctx.assert.deepEqual((await typed('total.ts'))[0].slice(0, 2), ['tab', 'Total.ts']);
   ctx.assert.deepEqual((await typed('total.ts:3'))[0].slice(0, 2), ['file', 'total.tsline 3']);
 
-  // one of Downloads: outside the chat's folder, and shown, for you picked it
+  // one of Downloads: outside the chat's folder, and shown, for the box offered it
   await typed('total-by');
   await press('.paddr', 'Enter');
   await ctx.waitFor(isFront(join(downloads, 'total-by-month.csv')), { what: 'the download on a tab' });
   await ctx.waitFor(`(${shown}).includes('June')`, { what: 'its table' });
   await ctx.settle();
   await ctx.shot('download');
+
+  // a server that never offered it: the tab says so, and the box, its path in it, is the way back
+  await ctx.server.restart();
+
+  await ctx.waitFor(`(${shown}).includes('once you open it from the box')`, {
+    what: 'the refusal in its tab',
+    timeout: 20_000,
+  });
+
+  await ctx.settle();
+  await ctx.shot('forgotten');
+
+  await ctx.evaluate(
+    `[...document.querySelectorAll('.fview:not([hidden]) .fvbtns button')].find(button => button.textContent === 'Open the box').click()`,
+  );
+
+  await blank();
+  ctx.assert.equal(await ctx.evaluate(`document.activeElement.value`), join(downloads, 'total-by-month.csv'));
+
+  await ctx.waitFor(`document.querySelector('.gblank .pkrow')?.textContent.includes('total-by-month.csv')`, {
+    what: 'its row',
+  });
+
+  await press('.paddr', 'Enter');
+  await ctx.waitFor(isFront(join(downloads, 'total-by-month.csv')), { what: 'its tab again' });
+  await ctx.waitFor(`(${shown}).includes('June')`, { what: 'its table again' });
 
   // one on a branch alone, by its path
   await newTab();

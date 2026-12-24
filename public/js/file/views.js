@@ -93,8 +93,18 @@ function plainSay(tab) {
   else {
     fileSays(
       tab,
-      `${file.why.replace(/[.]$/, '')}.`,
+      file.unnamed // you opened it from a box, and the server that offered it there is gone
+        ? 'It is outside the chat’s folder, and shown once you open it from the box. A restart of the board forgets that.'
+        : `${file.why.replace(/[.]$/, '')}.`,
       ...(tab.trail.length ? [button('Back', () => fileBack(tab))] : []),
+      ...(file.unnamed
+        ? [
+            button('Open the box', () => {
+              used('press:fileBox');
+              openBlank(state.sessions.get(tab.sid), undefined, tab.path);
+            }),
+          ]
+        : []),
       button('Look again', () => fileLook(tab, true)),
     );
   }
@@ -162,11 +172,8 @@ function folderKey(tab, event) {
 }
 
 // ---- a document --------------------------------------------------------------------------------------------------------
-const pictureUrl = (tab, path) => {
-  const picked = tab.picked && path.startsWith(`${fileDir(tab.path)}/`); // a document you picked: those beside it with it
-
-  return keyed(`/api/sessions/${tab.sid}/picture?${fileQuery({ ...tab, path, picked }, { tag: tab.file?.tag })}`);
-};
+const pictureUrl = (tab, path) =>
+  keyed(`/api/sessions/${tab.sid}/picture?${fileQuery({ ...tab, path }, { tag: tab.file?.tag })}`);
 
 function docView(tab) {
   const draw = () => {

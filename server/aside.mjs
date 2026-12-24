@@ -241,10 +241,10 @@ function listen() {
 
 /** An address for a chat's file, its own from now on: `{url}`. `net`: the internet is allowed it. `was`: the address it
  *  had, which ends; with no path, that is all. */
-export async function asideOf({ session, path, said = null, picked = false, net = false, was = null }) {
+export async function asideOf({ session, path, said = null, net = false, was = null }) {
   asides.delete(/^http:\/\/127\.0\.0\.1:\d+\/([\w-]{32})\//.exec(String(was))?.[1]);
   if (!path) return { url: null };
-  const real = await reach(session, path, said, picked);
+  const real = await reach(session, path, said);
 
   if (!SHOWN.test(extname(real)) || !(await stat(real)).isFile()) throw no(415, 'It is no page, PDF or video');
   const covered = coveredWhy(real);

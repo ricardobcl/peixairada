@@ -220,8 +220,8 @@ setup file, and how the pictures are made.
   names those lines. Edit opens your editor there; ⌘F finds in it. Nothing in it is ever written.
 - 🔒 **What a file's tab won't show** — an `.env`, a key or a file of credentials stays covered until you press Show.
   Claude Code's own keys and the board's folder are never shown, nor is a file outside the chat's folder and repo that
-  neither the chat nor you have named: one you type in ⌥⌘L or a new tab opens wherever it is. One past 2 MB shows its
-  end.
+  neither the chat nor you have named: one you type in ⌥⌘L or a new tab opens wherever it is. A restart of the board's
+  server forgets those: the tab says so, and its box opens the file again. One past 2 MB shows its end.
 - 🌐 **A page, a PDF or a video of a file's** — an HTML file Claude wrote is shown as the page it is, with the styles,
   scripts and pictures beside it; Source shows its text. It is cut off from the board and from the internet until you
   press **Allow the internet**, for that file alone, and it can never read your other files. A PDF and a video open in

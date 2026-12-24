@@ -1,7 +1,7 @@
 // ---- a blank tab: ⌘T on a page (2026-10-13) ----------------------------------------------------------------------
-/** A blank tab, in front where a new tab goes, the keys in its address. */
-function openBlank(session, cut) {
-  const blank = { n: ++blankSeq, q: '', sel: 0, on: null };
+/** A blank tab, in front where a new tab goes, the keys in its address; `typed` is what stands in it already. */
+function openBlank(session, cut, typed = '') {
+  const blank = { n: ++blankSeq, q: typed, sel: 0, on: null };
 
   boxOpened(true);
   blanks.set(session.id, [...(blanks.get(session.id) || []), blank]);

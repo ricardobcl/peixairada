@@ -338,7 +338,7 @@ function openRow(session, row, way = 'beside') {
   if (row.kind === 'file') {
     const { path, ref, line } = row;
 
-    return sendFile(session, { path, ref, line, picked: true }, session ? way : 'out', $('#shead'));
+    return sendFile(session, { path, ref, line }, session ? way : 'out', $('#shead'));
   }
 
   if (row.kind === 'tab') {

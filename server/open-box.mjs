@@ -1,11 +1,11 @@
 // What the two boxes that open anything (⌥⌘L's and a new tab's, public/js/pickers/open-box.js) ask of this Mac: the file
 // a typed path names and those of the chat's repo by their name (paths.mjs), and the newest files in Downloads. Names
-// alone: what is in a file is its tab's to read (files.mjs), or the editor's.
+// alone: what is in a file is its tab's to read (files.mjs, told what was offered here), or the editor's.
 import { readdir, stat } from 'node:fs/promises';
 import { join, relative, resolve } from 'node:path';
 import { gitTopOf } from './drift.mjs';
 import { DOWNLOADS_DIR } from './env.mjs';
-import { neverWhy, realOr } from './files.mjs';
+import { neverWhy, offer, realOr } from './files.mjs';
 import { filesLike, pathsOf } from './paths.mjs';
 
 const FOUND_MAX = 12;
@@ -27,8 +27,13 @@ export async function filesFor(session, text) {
   const found = new Map();
 
   const put = (path, more = {}) => {
-    if (found.has(path) || neverWhy(realOr(path))) return;
-    found.set(path, { path, rel: top && path.startsWith(`${top}/`) ? relative(top, path) : path, line, ...more });
+    const real = realOr(path);
+
+    if (found.has(path) || neverWhy(real)) return;
+    const rel = top && path.startsWith(`${top}/`) ? relative(top, path) : path;
+
+    if (rel === path) offer(session.id, [real]); // outside the repo; a link in it still leads nowhere out of it
+    found.set(path, { path, rel, line, ...more });
   };
 
   // a word alone is a folder only where the chat stands, and leads as a file only there or by a name with its ending
@@ -82,12 +87,17 @@ export function newestDownloads() {
       }),
     );
 
-    return {
-      files: files
-        .filter(Boolean)
-        .sort((left, right) => right.at - left.at)
-        .slice(0, NEWEST_MAX),
-    };
+    const newest = files
+      .filter(Boolean)
+      .sort((left, right) => right.at - left.at)
+      .slice(0, NEWEST_MAX);
+
+    offer(
+      null,
+      newest.map(file => realOr(file.path)),
+    );
+
+    return { files: newest };
   })().finally(() => {
     reading = null;
   });

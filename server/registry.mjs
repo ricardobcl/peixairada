@@ -4,6 +4,7 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { PROJECTS_DIR, SESSIONS_DIR } from './env.mjs';
+import { carryOffered } from './files.mjs';
 import { ownReader } from './lunch.mjs';
 import { ownRun } from './loops/store.mjs';
 import { queueNotify } from './notify.mjs';
@@ -230,6 +231,7 @@ export function loadRegistry() {
         clearedFrom.set(session.id, was.id);
         tickCleared(session);
         carryPriority(was, session);
+        carryOffered(was.id, session.id);
       }
     }
 
