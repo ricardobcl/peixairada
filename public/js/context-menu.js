@@ -421,7 +421,13 @@ function spMenu(session, node) {
 document.addEventListener('contextmenu', event => {
   const target = /** @type {Element} */ (event.target);
 
-  if (target.closest('input, textarea, .tbody, #log .text, #log pre')) return; // a box, a terminal, the words: the system's menu
+  if (target.closest('input, textarea, .tbody')) return; // a box: the system's menu; a terminal: its own (hookWordMenu)
+
+  if (target.closest('#log .text, #log pre')) {
+    wordMenu(event, target); // a thing Claude names; plain words, the system's
+    return;
+  }
+
   const mark = /** @type {HTMLElement} */ (target.closest('.sq.pick[data-id]'));
 
   if (mark && state.sessions.has(mark.dataset.id)) {

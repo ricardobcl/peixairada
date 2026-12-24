@@ -1,9 +1,10 @@
-// Routes: the editors.
-import { json, NEXT } from '../http.mjs';
+// Routes: the editors, and the Finder.
+import { showInFinder } from '../finder.mjs';
+import { json, jsonBody, NEXT } from '../http.mjs';
 import { ensureVsWeb } from '../vsweb.mjs';
 import { editorState, installZed } from '../zed.mjs';
 
-/** The editors: Zed installed, VS Code Web for the pane. */
+/** The editors: Zed installed, VS Code Web for the pane; a file shown in the Finder. */
 export async function editorRoutes(req, res, url, path) {
   if (req.method === 'GET' && path === '/api/editors') return json(res, 200, editorState()); // whether Zed is on this Mac, and its install (2026-10-13)
 
@@ -14,6 +15,12 @@ export async function editorRoutes(req, res, url, path) {
     return result.error
       ? json(res, result.code, { error: result.error })
       : json(res, result.zed.installing ? 202 : 200, result);
+  }
+
+  if (req.method === 'POST' && path === '/api/finder') {
+    const shown = await showInFinder((await jsonBody(req)).path);
+
+    return json(res, shown.code || 200, shown);
   }
 
   if (req.method === 'POST' && path === '/api/vscode-web') {

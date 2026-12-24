@@ -298,6 +298,7 @@ function drawTermButtons(tm) {
   let layer = /** @type {HTMLElement} */ (screen?.querySelector(':scope > .offl'));
   const cell = xt?._core?._renderService?.dimensions?.css?.cell;
 
+  tm.spots = null;
   if (!offered.length || !(cell?.height > 0)) return layer?.remove();
   const rows = viewRows(xt);
   const spots = [];
@@ -310,6 +311,7 @@ function drawTermButtons(tm) {
   }
 
   if (!spots.length) return layer?.remove();
+  tm.spots = spots.map(({ block, spot }) => ({ id: block.id, first: spot.first, last: spot.last }));
 
   if (!layer) {
     layer = document.createElement('div');
@@ -360,7 +362,7 @@ function hookButtons(tm) {
   const body = $(tm.el.tbody);
 
   body.addEventListener('mousedown', event => {
-    if (event.button !== 0 || tm.kind !== 'claude') return;
+    if (event.button !== 0 || event.ctrlKey || tm.kind !== 'claude') return;
     buttonsAway(tm);
     window.addEventListener('mouseup', () => buttonsBack(tm), { once: true, capture: true });
   });

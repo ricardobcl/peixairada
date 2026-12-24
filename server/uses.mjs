@@ -18,7 +18,7 @@ const USE_STEPS = [
 ];
 
 const USE_WHAT =
-  /^(?:open:(?:pr|page|local|file|editor|ticket|commit|slack|mail|other)|tab:[a-z][a-z0-9-]{0,40}|key:[a-z]{3,8}:[A-Z][A-Za-z0-9]{0,14}|press:[a-z][A-Za-z]{1,24}|offer:(?:sql|shell|other)|chat:(?:list|key|banner|home|space|other)|yes:(?:typed|foot|banner|sitting|standing)|now:(?:asking|clauding|ready|samples))$/;
+  /^(?:open:(?:pr|page|local|file|editor|ticket|commit|slack|mail|other)|tab:[a-z][a-z0-9-]{0,40}|key:[a-z]{3,8}:[A-Z][A-Za-z0-9]{0,14}|press:[a-z][A-Za-z]{1,24}|offer:(?:sql|shell|other)|menu:(?:file|commit|ticket|pr|block|table)|chat:(?:list|key|banner|home|space|other)|yes:(?:typed|foot|banner|sitting|standing)|now:(?:asking|clauding|ready|samples))$/;
 
 const USE_PLACES = ['terminal', 'words', 'bar', 'key', 'else'];
 const DAYS_KEPT = 90;

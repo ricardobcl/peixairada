@@ -779,6 +779,12 @@ The list is the setup file's `plugins`, and each one's settings are its `x.<name
 double-click do — rename, tick done, delete from the board, take a PR off, its icon and colour — and the launcher has the same for the open
 chat.
 
+**A right-click on a thing Claude names** — a file, a commit, a ticket, a PR, a block of code, a table — has a menu in the
+transcript and over its terminal: open it beside the chat or in the editor, show it in the Finder, copy it, ask Claude
+about it (you read the words first, and they are typed, not sent). A table copies as rows, for a sheet. Over the terminal
+Claude is not told of that click; a table there has no menu. On plain words, on a page's link and on what you have
+selected, the menu is the Mac's.
+
 <p align="center"><img src="shots/launcher-dark.webp" alt="⌥⌘L, the launcher: chats, projects, a new chat, PRs, every switch, settings, keys" width="560"></p>
 
 ## Install in full

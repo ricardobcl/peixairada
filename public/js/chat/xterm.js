@@ -146,6 +146,7 @@ function ensureXterm(tm) {
   tm.hooked = true;
   guardLinks(tm);
   hookButtons(tm);
+  hookWordMenu(tm);
 
   $(tm.el.tbody).addEventListener('mousedown', event => {
     tm.blank = null;

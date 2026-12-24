@@ -1,6 +1,6 @@
 // The right-click menu (2026-10-12): what ⌥-click, a double-click and a drag did alone. On a card: open, rename, tick,
 // take one of its PRs off, copy its link; on a PR chip: open it, take it off the chat — and the launcher has the same
-// rows, for the keyboard. What this checks: the card's menu and its Rename… (the header's title box), a PR taken off
+// rows, for the keyboard. In the transcript only a thing has a menu, plain words the system's. What this checks: the card's menu and its Rename… (the header's title box), a PR taken off
 // from its chip's menu, and the launcher's rows for the open chat.
 import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -117,6 +117,15 @@ export default async function (ctx) {
     timeout: 10_000,
     what: '#13 off the chat',
   });
+
+  // the transcript (2026-12-24, word-menu.mjs): a PR Claude names has its square's menu, plain words the system's
+  await ctx.openChat(two.id);
+  await ctx.waitFor(`!!document.querySelector('#log .text a.plnk')`, { what: 'the PR named in the words' });
+  await right(`document.querySelector('#log .text a.plnk')`);
+  ctx.assert.equal((await rows())[0], 'Open the PR');
+  await ctx.evaluate(`document.querySelector('#ctxm').close()`);
+  await right(`document.querySelector('#log .msg.assistant .text')`);
+  ctx.assert.equal(await ctx.evaluate(`document.querySelector('#ctxm').open`), false, 'words that name nothing');
 
   // the launcher has the rows for the open chat
   await ctx.key('KeyL');

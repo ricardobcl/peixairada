@@ -25,6 +25,7 @@ const newTerm = (el, half) => ({
   fit: null,
   blank: /** @type {{ id: string, word: string } | null} */ (null), // a `<blank>` left selected at its prompt (type-in.js)
   drag: null, // the last press in Claude's, and the cells before it (pick-block.js)
+  spots: /** @type {{ id: string, first: number, last: number }[] | null} */ (null), // the blocks found on its rows
   away: false, // its blocks' buttons out of the way, of a drag or the wheel (block-button.js)
   awayTimer: 0,
   gpu: null, // its renderer on the GPU, while it has one (wearGpu)
