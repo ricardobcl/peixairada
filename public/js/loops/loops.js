@@ -561,9 +561,10 @@ for (const id of ['lrPause', 'lrLine', 'lrQuiet', 'lrFrom', 'lrTo', 'lrCap']) {
 
 // …and the chats that wait (2026-12-23): the setup's `auto.looks`
 function lkDraw() {
-  const { looks, early, paste } = state.config.auto;
+  const { looks, early, paste, pickup } = state.config.auto;
 
   $('#lkOn').checked = looks.on;
+  $('#puOn').checked = pickup.on;
   $('#lkWords').value = looks.words;
 
   if (![...$('#lkCap').options].some(option => option.value === String(looks.perDay))) {
@@ -600,6 +601,7 @@ async function autoSet(patch, el) {
 /** @type {Record<string, (el: any) => object>} */
 const AUTO_SETS = {
   lkOn: el => ({ looks: { on: el.checked } }),
+  puOn: el => ({ pickup: { on: el.checked } }),
   lkWords: el => ({ looks: { words: el.value } }),
   lkCap: el => ({ looks: { perDay: Number(el.value) } }),
   psPr: el => ({ paste: { pr: el.value } }),

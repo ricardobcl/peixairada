@@ -269,7 +269,7 @@ export async function loopRoutes(req, res, url, path) {
   }
 
   // what the board's own habits did, and what a standing yes sent: a loop's runs, by another name
-  if (req.method === 'GET' && (match = path.match(/^\/api\/loops\/(looks|early|always-[\w-]+)\/runs$/))) {
+  if (req.method === 'GET' && (match = path.match(/^\/api\/loops\/(looks|early|pickup|always-[\w-]+)\/runs$/))) {
     if (!loopById(match[1])) return json(res, 200, { runs: habitRunsSaid(match[1]) });
   }
 

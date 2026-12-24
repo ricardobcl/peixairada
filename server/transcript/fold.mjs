@@ -23,6 +23,7 @@ import { noteSpan } from '../today.mjs';
 import { windowResetting } from '../usage.mjs';
 import { noteAnswer } from '../asks.mjs';
 import { compacted, readBy } from '../heavy.mjs';
+import { turnOver } from '../pickup.mjs';
 import { lookEnded } from '../waits.mjs';
 import {
   cleanPrompt,
@@ -172,6 +173,14 @@ export const endsTurn = message =>
     message.content.some(block => block?.type === 'tool_use')
   );
 
+/** Whether an error says the reply was cut off by the Mac: `slept`, its lid shut on it, or `lost`, the connection dropped.
+ *  Claude Code names both on the line (`apiError`, `streamCutCause`: 2.1.331 on); its words are the older ones'. */
+function cutOf(line, words) {
+  if (line.apiError === 'computer_slept' || /^Your computer went to sleep mid-response/.test(words)) return 'slept';
+  if (line.streamCutCause === 'stale_connection' || /^Connection lost mid-response/.test(words)) return 'lost';
+  return /^Can.t reach the API server\b.*\bENOTFOUND\b/.test(words) ? 'lost' : '';
+}
+
 /** A turn that ended on something other than an answer (2026-10-31, round XIII's S4), or null: a plan limit and when it
  *  resets (`why: 'limit'`), an API error Claude Code wrote after its retries — a `<synthetic>` line flagged
  *  `isApiErrorMessage`, its words "API Error: …", `error` a kind (server_error, authentication_failed, invalid_request…)
@@ -204,6 +213,7 @@ function stopOf(line, message, text, ts) {
       text: snippet(`${code ? `${code} · ` : ''}${why}`, 90) || null,
       kind: typeof line.error === 'string' ? line.error : null,
       at: ts,
+      ...(cutOf(line, detail) && { cut: cutOf(line, detail) }),
     };
   }
 
@@ -677,6 +687,7 @@ export function fold(session, line) {
         // the grace holds past the turn's end: Claude Code writes a message a line per block, each with its stop_reason
         session.stopped = stopOf(line, message, text, ts) || (session.wrapUp ? wrapStop(ts) : null);
         setStatus(session, 'idle', ts);
+        if (!session.silent) turnOver(session);
         if (!session.agentsRunning && !quiet) queueNotify(session, 'reply'); // a turn that ends with agents still at work is not the reply yet
       } else if (needsInput) {
         setStatus(session, 'needs-input', ts);

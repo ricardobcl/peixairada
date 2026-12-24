@@ -58,6 +58,7 @@ import {
   woke,
 } from '../state.mjs';
 import { lighten } from '../heavy.mjs';
+import { pickUp } from '../pickup.mjs';
 import { cannotSay, sayTo } from '../terminals/say.mjs';
 import { killTerm } from '../terminals/spawn.mjs';
 import { endClaude, terms } from '../terminals/terms.mjs';
@@ -717,6 +718,17 @@ export async function chatActionRoutes(req, res, url, path) {
     if (!session) return json(res, 404, { error: 'unknown session' });
     if (compact !== true && review !== true) return json(res, 400, { error: 'expected {compact} or {review}' });
     const no = cannotSay(session) || (await lighten(session, { compact: compact === true, review: review === true }));
+
+    return no ? json(res, 409, { error: `not sent: ${no}` }) : json(res, 200, { ok: true });
+  }
+
+  // a reply cut off (2026-12-24, pickup.mjs): `go` types `continue` now, else it is left as it is
+  if (req.method === 'POST' && (match = path.match(/^\/api\/sessions\/([\w-]+)\/pickup$/))) {
+    const session = sessions.get(match[1]);
+    const { go, at } = await jsonBody(req);
+
+    if (!session) return json(res, 404, { error: 'unknown session' });
+    const no = await pickUp(session, { go: go === true, at });
 
     return no ? json(res, 409, { error: `not sent: ${no}` }) : json(res, 200, { ok: true });
   }

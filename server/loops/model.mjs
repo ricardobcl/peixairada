@@ -40,6 +40,7 @@ const RESERVED = new Set([
   'habits',
   'looks',
   'early',
+  'pickup',
 ]); // the routes' own words under /api/loops/, and the board's own habits' runs
 
 const LOOPS_MAX = 50;

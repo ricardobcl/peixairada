@@ -317,7 +317,7 @@ test('a turn that stopped short says why; your next word clears it', () => {
 
   assert.deepEqual(
     { ...sum.stopped, at: null },
-    { why: 'api', text: 'Connection lost mid-response.', kind: 'server_error', at: null },
+    { why: 'api', text: 'Connection lost mid-response.', kind: 'server_error', cut: 'lost', at: null }, // …by the Mac: it goes on (pickup.mjs)
   );
 
   assert.equal(session.model, null, 'a synthetic line is no model');

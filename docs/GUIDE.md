@@ -415,6 +415,18 @@ When the open chat's last reply ends on a question a yes answers, a row under th
 - With a draft of yours in the prompt nothing is typed, and the row says so.
 - *Not now* leaves the question for this page's life, in the sitting too.
 
+### A reply cut off goes on
+
+Close the lid on a Claude at work, or lose the connection, and its reply ends on an error that waits for a *continue*
+from you. The board types it, marked as its own, once the Mac is awake with you at it and the network answers.
+
+- The chat's foot says so ten seconds before. *Not now* leaves the reply as it is; *Go on now* does not wait.
+- Only for a sleep or a lost connection, in a Claude still open in its drawer. A plan's limit, a refusal, a login or any
+  other error is yours, as before, and so is a chat with a draft of yours in its prompt or one cut off three times in a
+  row: the foot then has *Go on*.
+- It does not call you for the cut, only for the reply that comes after. **Settings › Loops** turns it off, and so does
+  its sentence in Loops, which lists what it picked up.
+
 ### A chat that has grown heavy
 
 Every turn reads all of its chat again. Past 200k tokens, once Claude is done and no question waits, the chat's foot
@@ -830,7 +842,7 @@ a SQLite file readable by you alone (Node 22.13 or later; an older one keeps non
 
 **What leaves your machine**: only `gh` (PR states, clones, a search for your open PRs every few minutes, and what you
 press in PRs: answers, reviews, a check run again, a merge), the plan-usage call (while a page shows it, and on its
-own while Settings › Usage keeps it), Jira (once you set it up), `claude -p` for a Slack draft you send (its words and its place, through your Claude's Slack connector) and Home's Slack catch-up (at your press: what it finds goes to Claude, as in any chat), and for the watch over your chats' threads while its switch is on, for a thread's last word (at your press: the thread as the chat has it and the PRs' titles), for a PR's second opinion (only with Settings › PRs' switch on: the message that named the PR in a chat
+own while Settings › Usage keeps it), a connection opened to Anthropic's API and closed with nothing sent (to tell that the network is back, for a reply it cut off), Jira (once you set it up), `claude -p` for a Slack draft you send (its words and its place, through your Claude's Slack connector) and Home's Slack catch-up (at your press: what it finds goes to Claude, as in any chat), and for the watch over your chats' threads while its switch is on, for a thread's last word (at your press: the thread as the chat has it and the PRs' titles), for a PR's second opinion (only with Settings › PRs' switch on: the message that named the PR in a chat
 that does not own it, the reply after it, both chats' titles and the PR's title, author and branch — to Claude, as
 any of your chats' words go) and for a plugin's question (when you press what asks it), the
 chat's GitHub calls (once you join one — with none, a look for an invitation every ten minutes) and, for a GIF a

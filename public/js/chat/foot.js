@@ -1,6 +1,6 @@
 // ---- the open chat's foot (2026-12-24, server/foot.mjs) ------------------------------------------------------------------
-// One row under the chat, over the resume bar, and one thing in it at a time: the standing yes about to answer its last
-// reply; the question that ended on, with Yes, the longer yes you usually give (`more`), Always… and Not now; for a heavy
+// One row under the chat, over the resume bar, and one thing in it at a time: its reply cut off, and when it goes on; the
+// standing yes about to answer its last one; the question that ended on, with Yes, the longer yes you usually give (`more`), Always… and Not now; for a heavy
 // chat, what makes it lighter; else on whom it waits (waitline.js). An answer is typed into the chat as you would type
 // it, for the reply you read alone. Not now leaves it for this page's life, a question in the sitting too.
 //   · The row stands through the turn an answer begins, saying what you said, so the drawer over it is resized when a
@@ -67,6 +67,19 @@ function footHeavyHtml(session, { tokens, pr, wrong: undone }) {
   return `<span class="t" role="status"><b>${tokens ? `${Math.round(tokens / 1000)}k tokens here` : 'Compacted'}</b> <span${wrong ? ' class="no"' : ''}>${wrong ? esc(wrong) : 'Every turn reads them all again'}</span></span>${tokens ? footBtn('compact', 'Compact', { tip: 'Types /compact into the chat' }) : ''}${pr ? footBtn('review', review, { tip: 'Types it into the chat: a sub-agent that starts fresh, given the PR and none of this' }) : ''}${tokens && pr ? footBtn('both', 'Both', { tip: 'Compacts, then asks for the review' }) : ''}${footBtn('light', 'Not now')}`;
 }
 
+const CUT = {
+  slept: ['The Mac slept in the middle of the reply', 'it goes on once you are back'],
+  lost: ['The connection dropped in the middle of the reply', 'it goes on once that is back'],
+};
+
+/** A reply cut off (server/pickup.mjs): when it goes on by itself, what it waits for, or yours to go on with. */
+function footCutHtml(session, { why, waits, goes }) {
+  const wrong = foot.wrong.get(session.id);
+  const [what, once] = CUT[why];
+
+  return `<span class="t" role="status"><b>${goes ? `Goes on <span class="outgo" data-goes="${esc(goes)}" data-own></span>` : 'Cut off'}</b> <span${wrong ? ' class="no"' : ''}>${wrong ? esc(wrong) : `${what}${waits && !goes ? `: ${once}` : ''}`}</span></span>${footBtn('go', waits ? 'Go on now' : 'Go on', { main: !waits, tip: 'Types “continue” into the chat' })}${footBtn('cut', 'Not now')}`;
+}
+
 /** A standing yes on its way: to what, and in how long. */
 const footYesHtml = (session, yes) =>
   `<span class="t" role="status"><b>Yes goes <span class="outgo" data-goes="${esc(yes.goes)}"></span></b> <span title="${esc(session.closing)}">${ticks(esc(session.closing))}</span></span>${outBtns(yes.id)}`;
@@ -81,27 +94,30 @@ function renderFoot(session) {
   if (foot.row !== id) foot.row = '';
   box.dataset.id = id;
   const said = session ? footAnswered(session) : null;
+  const own = foot.going?.id === id || !session?.saidForYou; // your words, or the board's for you
+  const cutOff = said === null ? session?.foot?.cut : null;
   const yes = said === null ? session?.foot?.yes : null;
   const ask = session && said === null ? footAsk(session) : null;
   const always = !!ask?.always && alwaysAt(`chat:${id}`, ask.always);
   const heavy = session && said === null && !yes && !ask ? footHeavy(session) : null;
 
-  if (ask || yes || heavy) foot.row = id;
+  if (cutOff || ask || yes || heavy) foot.row = id;
   else if (said === null) foot.row = '';
   box.classList.toggle('sentence', always);
 
   let html = '';
 
-  if (yes) html = footYesHtml(session, yes);
+  if (cutOff) html = footCutHtml(session, cutOff);
+  else if (yes) html = footYesHtml(session, yes);
   else if (ask) html = always ? footAlwaysHtml(ask) : footAskHtml(session, ask);
   else if (said !== null && (!session.wait || foot.going?.id === id)) {
-    html = `<span class="t" role="status"><b>You said</b> <span>“${ticks(esc(said))}”</span></span>`;
+    html = `<span class="t" role="status"><b>${own ? 'You said' : 'Said for you'}</b> <span>“${ticks(esc(said))}”</span></span>`;
   } else if (heavy) html = footHeavyHtml(session, heavy);
   else if (session?.wait) html = waitHtml(session.wait);
 
   box.hidden = !html;
   if (html) setHtml(box, html);
-  if (yes) fillGoes(box);
+  if (yes || cutOff) fillGoes(box);
 
   // the blanks as they are, which is what is given
   if (always) for (const pick of box.querySelectorAll('select')) pick.value = alwaysField(pick.dataset.f);
@@ -148,6 +164,24 @@ async function footLighten(session, body) {
   renderFoot(state.sessions.get(state.current));
 }
 
+/** A reply cut off: gone on with now, or left as it is. */
+async function footCut(session, go) {
+  const { id, lastReplyAt } = session;
+
+  foot.wrong.delete(id);
+  if (go) foot.going = { id, at: lastReplyAt, words: 'continue' };
+  renderFoot(session);
+
+  try {
+    await api('POST', `/api/sessions/${id}/pickup`, { go, at: session.foot.cut.at });
+  } catch (error) {
+    if (go) foot.going = null;
+    foot.wrong.set(id, sentence(error.message));
+  }
+
+  renderFoot(state.sessions.get(state.current));
+}
+
 /** Always, and yes to this one. */
 async function footAlways(session) {
   try {
@@ -187,6 +221,7 @@ $('#waitline').addEventListener('click', event => {
   }
 
   if (act === 'alwaysyes') return void footAlways(session);
+  if ((act === 'go' || act === 'cut') && session.foot?.cut) return void footCut(session, act === 'go');
   if (act === 'compact' || act === 'review') return void footLighten(session, { [act]: true });
   if (act === 'both') return void footLighten(session, { compact: true, review: true });
 

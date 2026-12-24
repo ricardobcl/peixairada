@@ -20,7 +20,7 @@ const lsAuto = () => lp.data?.auto || null;
 const lsRule = id => lsAuto()?.always.find(rule => rule.id === id) || null;
 
 /** One of the board's own, by its id: a habit, or a standing yes. Null for a loop. */
-const lsHabit = id => (id === 'looks' || id === 'early' ? lsAuto()?.[id] : lsRule(id)) || null;
+const lsHabit = id => (id in LS_HABIT ? lsAuto()?.[id] : lsRule(id)) || null;
 
 /** Whether a loop is one that came with the board and was never on: behind ＋ till it is. */
 const lsAside = loop => LS_ASIDE.has(loop.do) && !loop.on && !loop.offAt;
@@ -173,13 +173,14 @@ const LS_SAY = {
     )}.`,
 };
 
-/** The board's own two. */
+/** The board's own. */
 const LS_HABIT = {
   looks: ({ only }) =>
     `Look again in ${lsPick('only', 'In which chats', only || '', [
       ['', 'every chat'],
       ['pinned', 'pinned chats only'],
     ])} when its PR moves.`,
+  pickup: () => 'Go on with a reply that sleep or a lost connection cut off, as soon as it can.',
   early: ({ effort }) => `Read a PR as soon as somebody asks for my review, at ${lsEffort(effort)} effort.`,
 };
 
@@ -254,7 +255,7 @@ function lsRowHtml(id, one) {
   const waits = lpWaiting().some(run => run.loop === id);
   const over = !!one.work?.ended;
   const on = one.on !== false;
-  const name = one.name || { looks: 'Looks again', early: 'Read early' }[id] || 'A standing yes';
+  const name = one.name || { looks: 'Looks again', pickup: 'Picked up', early: 'Read early' }[id] || 'A standing yes';
 
   return `<section class="lps${on && !over ? '' : ' off'}" data-id="${esc(id)}" aria-label="${esc(name)}"><p class="alsent">${lsSentence(id, one)}</p><button type="button" class="lpwk" data-ls-open title="What it did, and what it may do">${lsLine(one)}${ICON.forward}</button><span class="lpsr">${asks ? `<button type="button" class="lgn" data-ls-ask title="Answer ${asks === 1 ? 'it' : 'them'} here">${asks === 1 ? 'Asks you' : `${asks} ask you`}</button>` : waits ? '<b class="lgn">Waits on you</b>' : ''}${over ? '' : `<input type="checkbox" class="sw" role="switch" data-switch="${esc(id)}"${on ? ' checked' : ''} aria-label="${esc(`${name}, on`)}" title="${on ? 'On — click to turn it off' : 'Off — click to turn it on'}">`}</span></section>`;
 }
@@ -265,7 +266,14 @@ function lsAll() {
   const auto = lsAuto();
 
   const all = [
-    ...(auto ? [['looks', auto.looks], ['early', auto.early], ...auto.always.map(rule => [rule.id, rule])] : []),
+    ...(auto
+      ? [
+          ['looks', auto.looks],
+          ['pickup', auto.pickup],
+          ['early', auto.early],
+          ...auto.always.map(rule => [rule.id, rule]),
+        ]
+      : []),
     ...(lp.data?.loops || []).filter(loop => !lsAside(loop)).map(loop => [loop.id, loop]),
   ];
 
@@ -338,7 +346,9 @@ const lsCame = (id, run) =>
           ? run.sends === 'approve'
             ? 'ready as it was'
             : 'read'
-          : 'sent';
+          : id === 'pickup'
+            ? 'went on'
+            : 'sent';
 
 /** Their runs, newest first: a look opens its chat, the others their PR. */
 function lsRunsHtml(id) {
@@ -363,15 +373,17 @@ function lsPageHtml(id) {
   const one = lsHabit(id);
   const off = one.on === false;
   const key = `auto:${id}`;
-  const week = off && !one.where ? wkBtn(key) : '';
+  const week = off && (id === 'looks' || id === 'early') ? wkBtn(key) : ''; // the two a week of PRs says something of
 
   const says = one.where
     ? `You said yes to these${one.since ? ` ${lsDay(one.since).replace(/^(?=[A-Z\d])/, 'on ')}` : ''}. Each stands in the outbox first, over the chat list, and Stop there turns this off.${one.chats ? ' It types “yes” into the chat when all its question asks is this, about one PR; a word of yours there first, or a push to the PR, and it asks you.' : ''}`
     : id === 'looks'
       ? `It types “${esc(one.words)}” into a chat that waits on somebody, ${one.perDay} times a day at most over all of them. The words and the count are in <button type="button" class="sklink" data-ls-set="loops">Settings › Loops</button>, and each chat has its own switch at its foot.`
-      : `What Claude found waits in PRs, to edit and post. It reads ${one.perDay} a day at most, and only what is asked of you from the day it is on: <button type="button" class="sklink" data-ls-set="prs">Settings › PRs</button>.`;
+      : id === 'pickup'
+        ? 'It types “continue” into the chat, ten seconds after saying so at its foot, where Not now stops it. Only for a Claude still open in its drawer, and never after a plan’s limit, a refusal or a login; cut off three times in a row, it is yours.'
+        : `What Claude found waits in PRs, to edit and post. It reads ${one.perDay} a day at most, and only what is asked of you from the day it is on: <button type="button" class="sklink" data-ls-set="prs">Settings › PRs</button>.`;
 
-  return `<div class="lpph"><div class="lpph-top"><h2>${LP_GLYPH.loop}${{ looks: 'A chat that waits looks again', early: 'Read before you open it' }[id] || 'A standing yes'}</h2><span class="grow"></span>${week}<button type="button" class="btn" data-ls-act="${off ? 'on' : 'off'}">${off ? 'Turn on' : 'Turn off'}</button>${one.where ? '<button type="button" class="btn quiet" data-ls-act="forget">Take it back</button>' : ''}</div><section class="lpsone" data-id="${esc(id)}"><p class="alsent">${lsSentence(id, one)}</p></section><p class="lpsays">${says}</p>${off ? wkHtml(key) : ''}</div><div class="lpruns"><h3 class="lph3">What it did</h3>${lsRunsHtml(id)}</div>`;
+  return `<div class="lpph"><div class="lpph-top"><h2>${LP_GLYPH.loop}${{ looks: 'A chat that waits looks again', pickup: 'A reply cut off goes on', early: 'Read before you open it' }[id] || 'A standing yes'}</h2><span class="grow"></span>${week}<button type="button" class="btn" data-ls-act="${off ? 'on' : 'off'}">${off ? 'Turn on' : 'Turn off'}</button>${one.where ? '<button type="button" class="btn quiet" data-ls-act="forget">Take it back</button>' : ''}</div><section class="lpsone" data-id="${esc(id)}"><p class="alsent">${lsSentence(id, one)}</p></section><p class="lpsays">${says}</p>${week ? wkHtml(key) : ''}</div><div class="lpruns"><h3 class="lph3">What it did</h3>${lsRunsHtml(id)}</div>`;
 }
 
 /** The page of the one that is open, when it is one of these. False for a loop's. */

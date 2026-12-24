@@ -124,7 +124,7 @@ export async function autoRoutes(req, res, url, path) {
     if (auto.early.on && !setup.auto?.early?.on) auto.early.since = new Date().toISOString();
   }
 
-  for (const name of ['looks', 'early']) {
+  for (const name of ['looks', 'early', 'pickup']) {
     if (!auto[name] || !('on' in auto[name])) continue;
     const was = autoOf(setup)[name];
 

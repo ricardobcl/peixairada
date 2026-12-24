@@ -151,7 +151,7 @@ real one (by device and inode), and `inClaudeDir` refuses a chat folder inside i
   (`auto.always`) or its loop's `asks`, never a merge.
   The limits are `lib/loopgate/`'s (`may`), not the prompt's. → `loops.test.mjs`, `goals.test.mjs`, `outbox.test.mjs`,
   `loopgate.test.mjs`
-* **What the board types into a chat by itself** (`waits.mjs`, `standing.mjs`) **is marked, and no word of yours**
+* **What the board types into a chat by itself** (`waits.mjs`, `standing.mjs`, `pickup.mjs`) **is marked, and no word of yours**
   (`lookIn`, `typedIn`); never over a draft (`promptOn`). → `waits.test.mjs`
 * **A standing yes answers a chat only where `asks-send.mjs` knows every word of the question** (one PR; never a merge
   or Slack), a rule of its own (`chats`). → `standing.test.mjs`

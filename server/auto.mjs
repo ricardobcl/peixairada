@@ -1,6 +1,6 @@
 // What the board does by itself, without a loop of yours to write (2026-12-23): the setup's `auto`, shaped here — no
 // state, no I/O. Each part is one habit: `looks`, a chat that waits on somebody looks again when its PR moves
-// (waits.mjs); `early`, a PR asked of you is read before you open it (prs/early.mjs); `paste`, the words a
+// (waits.mjs); `pickup`, a reply the Mac's sleep or a lost connection cut off goes on (pickup.mjs); `early`, a PR asked of you is read before you open it (prs/early.mjs); `paste`, the words a
 // link pasted on the list goes with (paste.mjs); `always`, your standing yeses
 // (loops/outbox.mjs). A key never set is the default, worked out when asked (autoOf).
 import { EFFORTS } from './loops/goals/kinds.mjs';
@@ -10,6 +10,9 @@ const WORDS_MAX = 400;
 export const LOOKS_ID = 'looks'; // its runs' loop id (loops/store.mjs), so the limits every loop obeys hold it too
 export const LOOKS_LINE = 95; // …but the usage line: a look is one short turn, and Friday's PRs move too
 export const DEFAULT_LOOKS = { on: true, only: '', words: 'check again', perDay: 40 };
+
+export const PICKUP_ID = 'pickup'; // its runs' loop id
+export const DEFAULT_PICKUP = { on: true };
 
 export const DEFAULT_PASTE = { pr: 'review', slack: 'check, and draft a reply' };
 export const DEFAULT_EARLY = { on: false, since: '', effort: 'xhigh', perDay: 10 };
@@ -61,6 +64,8 @@ const CLEAN = {
 
     return out;
   },
+
+  pickup: value => ({ ...('on' in value && { on: value.on === true }), ...(value.on === false && offOf(value)) }),
 
   looks(value) {
     const out = {};
@@ -131,6 +136,7 @@ export const alwaysOf = setup => setup.auto?.always || [];
 /** Every habit as it stands, the setup's over the defaults. */
 export const autoOf = setup => ({
   looks: { ...DEFAULT_LOOKS, ...setup.auto?.looks },
+  pickup: { ...DEFAULT_PICKUP, ...setup.auto?.pickup },
   early: { ...DEFAULT_EARLY, ...setup.auto?.early },
   paste: { ...DEFAULT_PASTE, ...setup.auto?.paste },
   always: alwaysOf(setup),

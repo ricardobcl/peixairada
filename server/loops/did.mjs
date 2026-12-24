@@ -86,6 +86,7 @@ export function autoSaid(now = Date.now()) {
   const auto = autoOf(setup);
   const looks = lately(habitRuns('looks'), now);
   const early = lately(habitRuns('early'), now);
+  const picked = lately(habitRuns('pickup'), now);
   const told = count(looks, run => run.landed === 'told');
   const ready = count(early, run => run.sends === 'approve');
 
@@ -94,6 +95,7 @@ export function autoSaid(now = Date.now()) {
       ...auto.looks,
       did: looks.length ? said([several(looks.length, 'look'), `${told || 'none'} had something for you`]) : '',
     },
+    pickup: { ...auto.pickup, did: picked.length ? said([`${picked.length} picked up`, failed(picked)]) : '' },
     early: {
       ...auto.early,
       did: early.length

@@ -53,7 +53,7 @@ export default async function (ctx) {
 
   assert.deepEqual(
     out.place.ids,
-    ['looks', 'early', 'morning-catch'],
+    ['looks', 'pickup', 'early', 'morning-catch'],
     'two of the board’s that nobody wanted stand behind ＋',
   );
 
