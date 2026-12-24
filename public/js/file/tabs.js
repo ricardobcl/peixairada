@@ -26,14 +26,12 @@ const fileOn = (session, key) => fileTabs.get(session?.id)?.get(key) || null;
 const fileName = path => path.replace(/\/+$/, '').split('/').pop() || '/';
 const fileDir = path => path.replace(/\/+$/, '').split('/').slice(0, -1).join('/') || '/';
 
-/** What of a tab a reload brings back. */
-const filesKept = () =>
-  [...fileTabs].map(([id, files]) => [
-    id,
-    [...files.values()].map(({ key, path, ref, said, line, to, keep, source, trail }) => ({
-      ...{ key, path, ref, said, line, to, keep, source, trail },
-    })),
-  ]);
+/** What of a tab a reload brings back, and ⇧⌘T. @param {FileTab} tab */
+const fileKept = ({ key, path, ref, said, line, to, keep, source, end, trail }) => ({
+  ...{ key, path, ref, said, line, to, keep, source, end, trail },
+});
+
+const filesKept = () => [...fileTabs].map(([id, files]) => [id, [...files.values()].map(fileKept)]);
 
 function filesBack(kept) {
   for (const [id, files] of kept || []) fileTabs.set(id, new Map(files.map(tab => [tab.key, tab])));
@@ -569,6 +567,16 @@ tabKind({
     if (!tab) return;
     fileLetGo(tab);
     fileTabs.get(session.id).delete(key);
+  },
+  was: (session, key) => {
+    const tab = fileOn(session, key);
+
+    return tab && fileKept(tab);
+  },
+  again: (session, key, was) => {
+    if (!was) return;
+    if (!fileTabs.has(session.id)) fileTabs.set(session.id, new Map());
+    fileTabs.get(session.id).set(key, { ...was, keep: true }); // asked for: not the next file's to take
   },
   plus: session =>
     session.cwd ? [{ t: 'Its files', ic: FOLDER_ICON, fn: () => openFile(session, { path: session.cwd }) }] : [],

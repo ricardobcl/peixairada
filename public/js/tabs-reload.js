@@ -37,6 +37,7 @@ function keepTabs() {
     prs: [...changes.pr],
     commits: [...changes.commit],
     blanks: [...blanks],
+    closed: [...closedTabs].map(([id, gone]) => [id, gone.filter(entry => !isShellTab(entry.key))]),
     reviews: [...reviews],
     focus: focusG,
   });
@@ -74,6 +75,7 @@ try {
       [changes.pr, kept.prs],
       [changes.commit, kept.commits],
       [blanks, kept.blanks],
+      [closedTabs, kept.closed],
       [tvNarrow, kept.narrow],
       [reviews, kept.reviews],
       [agentsAt, kept.subagentsAt],

@@ -85,6 +85,7 @@ function tabKinds(session, group = null) {
 function newTabRows(session, group = null) {
   const at = fn => () => (group !== null ? openHere(session, group, fn) : fn());
   const sh = shName();
+  const back = reopenRow(session);
 
   return [
     { head: group !== null ? 'A new tab in this pane' : 'A new tab' },
@@ -96,6 +97,7 @@ function newTabRows(session, group = null) {
           { t: `A ${sh} in a new pane below`, ic: ICON.over, k: '⇧⌘D', fn: at(() => hotSplitTile('col')) },
         ]
       : []),
+    ...(back ? [{ hr: true }, back] : []), // in the pane it was in, whichever ＋ this is
   ];
 }
 

@@ -160,6 +160,7 @@ const actionRows = () => {
                 },
               ]
             : []),
+          ...[reopenRow(session)].filter(Boolean).map(row => ({ name: row.t, sub: of, hint: row.k, fn: row.fn })),
           ...(session.prs?.length ? [{ name: 'Its PR on GitHub', sub: of, hint: '⌥⌘G', fn: hotGh }] : []),
           ...(tilesOn(session) && isSplit(session)
             ? [{ name: 'Tidy the panes', sub: ' — Claude’s on the left, the bigger ones left and up', fn: hotTidy }]
@@ -691,6 +692,7 @@ const KEYS = [
   ['?', 'Go to', 'this list, on a sheet of its own', 'outside a box or a terminal', []],
   ['⌥⌘C', 'This chat', 'its Claude, in its drawer', 'starts it, or takes over one running elsewhere · again from it: its pane fills the column, and back', ['alt:KeyC']],
   ['⌘T', 'This chat', 'a new tab — another shell, or from a web page a blank one', 'from claude\'s drawer, a shell, the transcript or the changes, a shell in its folder · from a GitHub page or VS Code Web, a blank tab with the keys in its address — type one, or words to search · it opens beside the chat', ['cmd:KeyT']],
+  ['⇧⌘T', 'This chat', 'the tab you closed last, back where it was', 'as a browser\'s: again, the one before it · in its pane and its place, a page at the address it stood at · a shell comes back only within ten seconds of its close · a tab\'s strip and ＋\'s list have it too · in VS Code Web it is its own', ['cmdshift:KeyT']],
   ['⌥⌘⇧T', 'This chat', 'a new shell on a tab where the keys are', 'in the pane you are in, beside its tabs — never a new pane, never a split · ⌃⌘←→ go round them', ['shift:KeyT']],
   ['⌥⌘T', 'This chat', 'a shell in its folder, on a tab', 'shown if it has one — ⌘T opens another · again from it: its pane fills the column, and back', ['alt:KeyT']],
   ['⌥⌘E', 'This chat', 'its folder in the in-app editor, on a tab', 'VS Code Web, or vim in a terminal — Settings › General › In-app editor · again from it: its pane fills the column, and back', ['alt:KeyE']],
@@ -882,6 +884,7 @@ const CMDSHIFTKEYS = {
   KeyD: () => hotSplitTile('col'),
   KeyF: () => everyOpen(),
   KeyG: () => hotFindStep(-1),
+  KeyT: hotReopen,
   Enter: hotZoomPane,
 };
 

@@ -165,6 +165,7 @@ async function connect() {
       agentsAt,
       xTabs,
       fileTabs,
+      closedTabs,
     ]) {
       for (const id of [...map.keys()]) if (!state.sessions.has(id)) map.delete(id);
     }
@@ -433,6 +434,7 @@ async function connect() {
       agentsAt,
       xTabs,
       fileTabs,
+      closedTabs,
     ];
 
     const sets = [splits, autoSplit, stacked, changesOpen, timelineOpen, agentsOpen];
@@ -452,6 +454,8 @@ async function connect() {
         set.delete(from);
       }
     }
+
+    for (const gone of closedTabs.get(to) || []) gone.sid = to;
   }
 
   es.addEventListener('alert', event => onAlert(JSON.parse(event.data)));

@@ -973,18 +973,7 @@ function closeTab(session, key) {
     return false;
   }
 
-  const home = isSplit(session) ? homeOf(session, key) : 0;
-
-  const gone = {
-    sid: session.id,
-    key,
-    g: home,
-    i: keysIn(session, home).indexOf(key),
-    split: isSplit(session),
-    label: isShellTab(key) ? shLabel(session, key) : '',
-    until: 0,
-  };
-
+  const gone = closing(session, key);
   const place = placeOf(session);
   const half = place.indexOf(key);
 
@@ -1001,11 +990,17 @@ function closeTab(session, key) {
 
     if (shell) {
       shell.closing = -1; // off the strip at once; the server's answer says till when it can come back, or that it ends
+      noteClosed(gone);
 
-      api('DELETE', `/api/terminals/${shell.id}?undo=1`)
-        .then(result => result?.closing && zshGone({ ...gone, id: shell.id, until: result.closing }))
+      gone.ending = api('DELETE', `/api/terminals/${shell.id}?undo=1`)
+        .then(result => {
+          gone.until = result?.closing || 0;
+          if (gone.until) zshGone(gone);
+          else forgetClosed(gone);
+        })
         .catch(error => {
           shell.closing = null;
+          forgetClosed(gone);
           syncTerm(state.sessions.get(session.id) || session);
           note(seen($('#ptabs')), `Could not end the zsh: ${error.message}`, true);
         });
@@ -1015,6 +1010,7 @@ function closeTab(session, key) {
     return;
   }
 
+  if (!isBlankTab(key)) noteClosed(gone);
   if (key === 'changes') changesOpen.delete(session.id);
   else if (key === 'timeline') timelineOpen.delete(session.id);
   else if (key === 'agents') agentsOpen.delete(session.id);
@@ -1044,7 +1040,7 @@ function closeTab(session, key) {
   syncTerm(session);
 }
 
-// The zsh closed last in each chat, while it can come back: { sid, id, key, g, i, split, label, until }.
+// The zsh closed last in each chat, while it can come back: what closing() read of it, and till when.
 const zshClosed = new Map();
 
 /** A zsh closed, held by the server till `until`: its strip says so till then, then it goes (renderTabs). */
@@ -1053,6 +1049,7 @@ function zshGone(gone) {
 
   setTimeout(
     () => {
+      forgetClosed(gone);
       if (zshClosed.get(gone.sid) !== gone) return;
       zshClosed.delete(gone.sid);
       if (state.current === gone.sid) syncTerm(state.sessions.get(gone.sid) || null);
@@ -1061,38 +1058,6 @@ function zshGone(gone) {
   );
 
   if (state.current === gone.sid) syncTerm(state.sessions.get(gone.sid) || null);
-}
-
-/** Undo: the zsh kept, its tab back where it was — its pane, or beside the chat when that pane folded with it. */
-async function undoClose(session) {
-  const gone = zshClosed.get(session.id);
-
-  if (!gone) return;
-  zshClosed.delete(session.id);
-
-  try {
-    await api('POST', `/api/terminals/${gone.id}/keep`);
-  } catch (error) {
-    syncTerm(state.sessions.get(session.id) || session);
-    return note($('#shead'), `Too late — it has ended: ${error.message}`, true);
-  }
-
-  const now = state.sessions.get(session.id);
-  const shell = (now?.shells || []).find(term => term.id === gone.id);
-
-  if (shell) shell.closing = null; // the server's word follows
-  if (!now || state.current !== now.id || !shell) return;
-
-  if (gone.split && isSplit(now) && groupsOf(now).includes(gone.g)) {
-    if (!homes.has(now.id)) homes.set(now.id, new Map());
-    homes.get(now.id).set(gone.key, gone.g);
-    setTab(now, gone.key);
-  } else if (gone.split) openNewTab(now, gone.key);
-  else setTab(now, gone.key);
-
-  syncTerm(now);
-  focusBoard();
-  focusTerm();
 }
 
 /** A tab closed from anywhere but its own × — ⌥⌘W, the ··· menu (2026-09-28): the × is gone from a half the tab
