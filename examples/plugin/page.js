@@ -117,16 +117,42 @@
         title: 'Clock',
         icon: ICON,
         mount: box => {
-          box.innerHTML = '<div class="xexample"><h2>Its server’s clock</h2><p class="xclock">…</p></div>';
+          box.innerHTML = '<div class="xbar"></div><div class="xexample"><p class="xclock">…</p></div>';
           let stream = null;
+
+          const listen = () => {
+            stream = new EventSource(example.url('/clock'));
+
+            stream.onmessage = event => {
+              box.querySelector('.xclock').textContent = event.data;
+            };
+          };
+
+          // the row the board's own tabs have
+          const bar = example.bar(box.querySelector('.xbar'), { title: 'Its server’s clock', ic: ICON });
+
+          const drawBar = running =>
+            bar.set({
+              title: 'Its server’s clock',
+              ic: ICON,
+              sub: running ? 'ticking' : 'stopped',
+              items: [
+                {
+                  id: 'run',
+                  t: running ? 'Stop' : 'Start',
+                  fn: () => {
+                    if (running) stream.close();
+                    else listen();
+                    drawBar(!running);
+                  },
+                },
+              ],
+            });
 
           return {
             show: () => {
-              stream = new EventSource(example.url('/clock'));
-
-              stream.onmessage = event => {
-                box.querySelector('.xclock').textContent = event.data;
-              };
+              listen();
+              drawBar(true);
             },
             hide: () => stream?.close(),
             close: () => stream?.close(),

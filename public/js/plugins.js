@@ -19,7 +19,7 @@
 // plugin's, said in the console, and the menu, the transcript or the pane goes on without it.
 const exts = new Map(); // name → {hooks, links, on: Map(event → [fn]), handle, kinds: Map(kind → its tab kind)}
 const EXT_NAME = /^[a-z][a-z0-9-]{0,31}$/;
-const EXT_API = 11; // the server's PLUGIN_API
+const EXT_API = 12; // the server's PLUGIN_API
 const extSlip = (name, what, error) => console.error(`[peixairada] the ${name} plugin — ${what}:`, error);
 const extSleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 
@@ -763,6 +763,9 @@ function extRegister(name, hooks = {}) {
     surfaceIn: (box, opts) => extSurfaceIn(name, box, opts),
     /** One of another plugin's `offers`, asked for (API 9): its answer, or a rejection in words. */
     ask: (what, args) => extAsk(name, what, args),
+    /** The row a tab has under the strip, in a box of its tab or its place, as the board's own have it (API 12,
+     *  plugin/bar.js): `{set(spec), close()}`. */
+    bar: (box, spec) => extBar(name, box, spec),
     /** A row of choices in a box of its place or its tab, shared by its id across plugins (API 9, plugin/choices.js). */
     choices: (box, options) => extChoices(name, box, options),
     /** An editor in a box, fetched the first time (API 9, plugin/editor.js). */

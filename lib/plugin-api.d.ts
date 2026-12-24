@@ -1,4 +1,4 @@
-// The plugin API, 9 (2026-12-22): what a plugin's two parts are handed — its server part's `ctx` (lib/pluginhost.mjs)
+// The plugin API, 12 (2026-12-24): what a plugin's two parts are handed — its server part's `ctx` (lib/pluginhost.mjs)
 // and its page part's `window.peix.ext` (public/js/plugins.js) — for a plugin author's editor to complete. A change
 // here is a change there, and moves PLUGIN_API (lib/plugin-range.mjs). docs/PLUGINS.md says the rest; examples/plugin
 // uses all of it.
@@ -7,8 +7,8 @@
 export interface PluginManifest {
   /** a-z, 0-9 and -, 32 at most: its routes, its settings (`x.<name>`), its tabs' keys */
   name: string;
-  /** the least plugin API it needs: a board loads what asks for 3 up to its own, 9 */
-  api: 3 | 4 | 5 | 6 | 7 | 8 | 9;
+  /** the least plugin API it needs: a board loads what asks for 3 up to its own, 12 */
+  api: 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12;
   version?: string;
   description?: string;
   /** an ES module whose `start(ctx)` runs in a process of its own */
@@ -288,6 +288,56 @@ export interface PlaceSurfaceOptions {
   onPaste?(): unknown;
 }
 
+// ---- the bar of a tab (API 12) ------------------------------------------------------------------------------------------
+
+export interface PluginBarItem {
+  /** its own among the bar's: what keeps the focus as the bar is set again */
+  id: string;
+  /** its words, two or three; with `bare`, its name for a hover, the ··· and a screen reader */
+  t: string;
+  /** a 16 px stroke drawing before them, SVG shapes alone */
+  ic?: string;
+  /** the glyph alone */
+  bare?: boolean;
+  /** a press opens a menu (`handle.menu(rows, at)`): a caret after it */
+  menu?: boolean;
+  tip?: string;
+  /** its key, as said beside it: `⌘⏎` */
+  key?: string;
+  /** one that stays pressed, and whether it is */
+  on?: boolean;
+  /** dimmed; as words, why, said on a hover and a press */
+  off?: boolean | string;
+  /** violet: it reads production */
+  tone?: 'production';
+  /** `at`: where `handle.menu` goes for it, under the button, or under the ··· for one that folded */
+  fn(where: { at: [number, number] }): unknown;
+}
+
+export interface PluginBarSpec {
+  /** what the tab shows, short: a file, a branch, a database. Cut where there is no room, `tip` or itself on a hover */
+  title?: string;
+  ic?: string;
+  /** the title in the code face */
+  mono?: boolean;
+  tip?: string;
+  /** what there is to say of it, muted: its parts between ` · ` go one at a time from the last, where there is no room */
+  sub?: string;
+  /** beside the title: what picks what the tab shows */
+  lead?: PluginBarItem[];
+  /** at the right, the one you want most first: they fold into the ··· from the last back */
+  items?: PluginBarItem[];
+  /** the ···'s own rows, after what folded */
+  more?: (PluginRow | { hr: true })[];
+}
+
+export interface PluginBar {
+  /** drawn again as the spec says now; what has not changed keeps its node */
+  set(spec: PluginBarSpec): void;
+  /** gone; the board does it as the tab closes */
+  close(): void;
+}
+
 // ---- a row of choices (API 9) -----------------------------------------------------------------------------------------
 
 /** One of the few things a place is about: the board knows its id and its words, never what it is. */
@@ -491,6 +541,9 @@ export interface PluginHandle {
   /** another plugin's offer, `<plugin>:<name>`, asked with plain JSON: its answer, a copy; rejected in words when that
    *  plugin is not on the board, does not offer it, or threw (API 9) */
   ask(what: string, args?: unknown): Promise<any>;
+  /** the row a tab has under the strip, the same one the board's own tabs have, in a box at the top of its tab or its
+   *  place: one height, one shape of button, what does not fit behind its ··· (API 12) */
+  bar(box: HTMLElement, spec: PluginBarSpec): PluginBar;
   /** a row of choices in a box of its place's head, shared by its id across plugins (API 9). Made once, as the place
    *  opens; made again while the place is open, it stands where it was */
   choices(box: HTMLElement, options: PluginChoicesOptions): PluginChoices;

@@ -18,7 +18,7 @@ A folder without a `plugin.json` is read as a folder of plugins, one level down:
 ```json
 {
   "name": "acme-deploys",
-  "api": 11,
+  "api": 12,
   "version": "1.0.0",
   "description": "Where each chat's branch is deployed",
   "server": "server.mjs",
@@ -180,6 +180,7 @@ in the console, and the rest is drawn.
 | `openPage(chat, url, {title, cookies})` | a web page on a tab of the chat's, logged in (below) |
 | `pageIn(box, url, {cookies, onUrl})` | a web page inside its open place, over a box of it, logged in (below) |
 | `surfaceIn(box, {onShow, onEnd, onPaste})` | what a program of yours draws, over a box of its open place (below; API 11) |
+| `bar(box, {title, sub, lead, items, more})` | the row a tab has under the strip, as the board's own (below; API 12) |
 | `choices(box, {id, options, onChange, …})` | a row of choices, the same in every place (below) |
 | `editor(box, {lang, value, complete, onRun, …})` | an editor (below) |
 | `json(box, value, {open, find, actions})`, `highlight(text, lang)` | a value as a tree to read, search and copy from; text as escaped, coloured markup for a `pre` (below) |
@@ -240,6 +241,30 @@ variable. The lights' middle is 20 px under the place's top, and what is empty o
 
 `openPlace('devices', arg)`, from any plugin, and a banner's click hand `open` something: plain JSON, a copy. Open
 already, the place hears it by `again`; one without `again` is shut and opened anew. From the rail, `arg` is undefined.
+
+### The bar of a tab
+
+```js
+const bar = handle.bar(box.querySelector('.head'), {
+  title: 'orders.sql',
+  sub: 'staging · 12 rows',
+  lead: [{ id: 'db', t: 'orders', menu: true, fn: ({ at }) => handle.menu(databases(), at) }],
+  items: [
+    { id: 'run', t: 'Run', key: '⌘⏎', fn: run },
+    { id: 'wrap', t: 'Wrap', on: wrapped, fn: wrap },
+    { id: 'again', t: 'Read it again', ic: RELOAD, bare: true, fn: read },
+  ],
+  more: [{ t: 'Copy as CSV', fn: copy }],
+});
+
+bar.set({ ...spec, sub: 'staging · 40 rows' });
+```
+
+One row, 36 px, under the strip: the same the changes, the timeline and the sub-agents have, so a tab of yours needs no
+toolbar of its own (API 12). Give it an empty box at the top of your tab. Short of room it gives way in one order: `sub`,
+part by part from the last; the title, cut; `items` from the last back; then `lead`. What went is in its ···, before your
+`more`, so put what is pressed most first. `on` is a button that stays pressed, `off` one that cannot be, its words why.
+`tone: 'production'` is violet: for what only reads production.
 
 ### A row of choices
 

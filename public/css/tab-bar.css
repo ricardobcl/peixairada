@@ -1,0 +1,145 @@
+/* ---- the bar of a tab (js/tab-bar.js): one row under the strip for every tab the board or a plugin draws ---- */
+.tbar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  box-sizing: border-box;
+  height: 36px;
+  min-width: 0;
+  padding: 0 12px 0 14px;
+  overflow: hidden;
+  border-bottom: 1px solid var(--line);
+  background: var(--panel);
+  color: var(--muted);
+  font-size: var(--fs-sm);
+  white-space: nowrap;
+  user-select: none;
+}
+.tbt {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  margin-right: 4px;
+  color: var(--ink);
+}
+.tbt b {
+  overflow: hidden;
+  font-weight: 600;
+  text-overflow: ellipsis;
+}
+.tbt.mono b {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+.tbt .ic {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  color: var(--muted);
+  fill: currentColor;
+}
+.tbs {
+  display: flex;
+  flex: 1 1 0;
+  min-width: 0;
+  overflow: hidden;
+}
+.tbs > span {
+  flex: none;
+}
+.tbs > span:first-child {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.tbs > span + span::before {
+  content: '·';
+  margin: 0 6px;
+}
+/* The one button, its fill and never an edge; the small buttons in what the board draws under a bar wear it too */
+.tbb,
+#chg .cbtn,
+#agv .agvacts button {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  height: 24px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: var(--r-3);
+  background: var(--ctl);
+  color: var(--ink);
+  font: inherit;
+  font-size: var(--fs-sm);
+  font-weight: 510;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.tbb:hover,
+#chg .cbtn:hover,
+#agv .agvacts button:hover {
+  background: var(--ctl-hi);
+}
+.tbb.bare {
+  width: 28px;
+  padding: 0;
+}
+.tbb .ic {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  fill: currentColor;
+}
+.tbb .ic.st {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.tbb .tbc {
+  display: grid;
+  margin-right: -3px;
+  color: var(--muted);
+}
+.tbb .tbc .ic {
+  width: 10px;
+  height: 10px;
+}
+.tbb[aria-pressed='false'] {
+  color: var(--muted);
+}
+.tbb[aria-pressed='true'] {
+  background: var(--ctl-hi);
+}
+.tbb[aria-disabled='true'] {
+  color: color-mix(in srgb, var(--muted) 60%, var(--panel));
+  background: var(--ctl);
+  cursor: default;
+}
+/* what is only read, and waits for ⌘⏎ */
+.tbb[data-tone='production'] {
+  background: color-mix(in srgb, var(--visit) 12%, transparent);
+  color: var(--visit);
+}
+.tbb[data-tone='production']:hover {
+  background: color-mix(in srgb, var(--visit) 20%, transparent);
+}
+.tbar > [hidden],
+.tbs > [hidden] {
+  display: none;
+}
+/* measured: each part as wide as it could want, the folded ones too */
+.tbar.sizing > :is(.tbt, .tbb),
+.tbar.sizing .tbs > span {
+  display: inline-flex;
+  flex: none;
+  max-width: none;
+}
+.tbar.sizing > .tbs {
+  display: flex;
+  flex: none;
+}
