@@ -240,7 +240,11 @@ function pluginEvent({ plugin, event, data }) {
 async function extStartChat(name, { cwd, task = null, prompt = '', send = false } = {}) {
   const started = await newChat(cwd, task);
 
-  if (!started?.terminal || !prompt) return started || null;
+  return started?.terminal && prompt ? extTyped(name, started, prompt, send) : started || null;
+}
+
+/** Words typed into a chat just started, once its claude is up and waits on nothing. */
+async function extTyped(name, started, prompt, send) {
   const termId = started.terminal.id;
   const until = Date.now() + 180_000;
   let chat = null;

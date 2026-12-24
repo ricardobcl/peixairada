@@ -191,6 +191,8 @@ const findTo = skills => {
   box.dispatchEvent(new Event('input'));
 };
 
+const PICK_STEPS = new Set(['chats', 'folder', 'env', 'agent']); // of a new chat's
+
 function pickOpen(mode = 'project', ctx = {}) {
   const dlg = $('#pick');
 
@@ -201,6 +203,7 @@ function pickOpen(mode = 'project', ctx = {}) {
     repostPane(); // the pane goes down while it is up, so the dialog is centred and on top
   }
 
+  if (!PICK_STEPS.has(mode)) pick.words = ctx.words || ''; // a step of the same ask keeps them
   pick.mode = mode;
   pick.ctx = ctx;
   pick.sel = 0;
@@ -692,7 +695,11 @@ function pickChoose(index) {
       noFolderChat(item.cwd);
     } // straight in: no chats step, and no Taskfile to ask
     else if (item.clone) cloneAndStart(item);
-    else chatsStep({ key: item.key, name: item.name, cwds: item.cwds });
+    else if (pick.words) {
+      // its words are for a new chat: no open one to pick
+      if (item.cwds.length === 1) newChatIn(item.cwds[0]);
+      else pickOpen('folder', { cwds: item.cwds });
+    } else chatsStep({ key: item.key, name: item.name, cwds: item.cwds });
   } else if (pick.mode === 'chats') {
     if (item.ag || item.agClaude) return agentTake(item.ag ? item.ag.name : null); // the chip's, and the chats back (2026-11-06)
 
@@ -971,5 +978,6 @@ $('#pickscope').addEventListener('click', event => {
 $('#pick').addEventListener('close', () => {
   pick.gen++;
   pick.cloning = false;
+  pick.words = ''; // left: newChat has taken them by now, or nothing will
   $('#pickq').disabled = false;
 }); // a clone under way answers to a note

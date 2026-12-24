@@ -138,7 +138,8 @@ setup file, and how the pictures are made.
   is there, and a haiku under the count. A small claude sorts what your Claude's Slack connector finds. The board then
   checks each row itself, against Slack's own answers, GitHub and your chats, and leaves out what is merged, approved,
   reviewed or answered by you, and bots; *left out as done* shows those, each with its reason. A row opens its message.
-  It takes a minute or two and about 2 cents. Nothing it read is stored.
+  *Start a chat* begins one on its thread, `check <link>` its first words, in the folder the thread's PRs, repos and
+  tickets point to, or in one you pick. It takes a minute or two and about 2 cents. Nothing it read is stored.
 - 🎨 **Projects** — folders, or named sets of folders, each in a colour of your choosing.
 - 🐛 **A chat's icon and colour** — click the mark between the project and the title in its header (its icon, once it
   has one), right-click its card › *Icon and colour…*, or ⌥⌘L › *Icon…* or *Colour…*. One popover: whose colour, this

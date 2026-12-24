@@ -2,9 +2,9 @@
 // The last hour, since you last looked, or today, read at your press (server/slack/catchup.mjs) and drawn as it stands
 // on every page (`state.slackLook`, the stream's). First the board's own count, one line; under it the haiku; then what
 // waits on you, asks you, is good to know, each row saying who, where and why it is there. A row opens its message in
-// Slack; beside it, the chat that has its thread. What was left out is behind its count, each
+// Slack; beside it, the chat that has its thread, or a chat begun on it. What was left out is behind its count, each
 // with its reason. Every word of Slack's is text here: esc, never md().
-const slkHome = { left: false };
+const slkHome = { left: false, starting: false };
 
 const SLACK_GROUPS = [
   ['waits_on_you', 'Waits on you'],
@@ -37,10 +37,11 @@ function slackRow(row, at) {
   const where = row.place === 'channel' ? slackPlace({ kind: row.place, name: row.name }) : ''; // the rest say it already
   const chat = slackRowChat(row);
 
-  const act =
-    row.done || !chat
-      ? ''
-      : `<button type="button" class="btn" data-slk="chat" title="${esc(`Open its chat: ${chat.title}`)}">Its chat</button>`;
+  const act = row.done
+    ? ''
+    : chat
+      ? `<button type="button" class="btn" data-slk="chat" title="${esc(`Open its chat: ${chat.title}`)}">Its chat</button>`
+      : `<button type="button" class="btn" data-slk="start" title="${esc(row.folder ? `A new chat in ${folderName(row.folder)} that checks this thread` : 'A new chat that checks this thread: you pick its folder')}">${row.folder ? `Start a chat in ${esc(folderName(row.folder))}` : 'Start a chat…'}</button>`;
 
   return `<div class="hsl${row.done ? ' done' : ''}" data-at-row="${at}"><button type="button" class="hslm" data-slk="open" title="Open the message in Slack"><b>${esc(row.who || 'Somebody')}</b> ${esc(row.what)}<small>${row.done ? `${esc(row.done)} · ` : ''}${[row.why, where].filter(Boolean).map(esc).join(' · ')} · <time data-at="${esc(row.at)}"></time></small></button>${act}</div>`;
 }
@@ -99,6 +100,22 @@ function slackHomeLines() {
   return lines;
 }
 
+/** A chat begun on a row's thread, your words the thread's link: in the folder the thread is about, else in one you
+ *  pick. */
+async function slackStart(row) {
+  if (slkHome.starting) return; // one press, one chat
+  slkHome.starting = true;
+  const words = `check ${row.url}`;
+
+  try {
+    if (!row.folder) return pickOpen('new', { words });
+    pick.words = words;
+    await newChatIn(row.folder);
+  } finally {
+    slkHome.starting = false;
+  }
+}
+
 $('#log').addEventListener('click', event => {
   const button = event.target.closest('#home [data-slk]');
 
@@ -118,6 +135,7 @@ $('#log').addEventListener('click', event => {
     },
     open: () => slackOpen(slackTarget(row.url), null, inApp !== event.altKey), // no chat to open it beside: Slack's app
     chat: () => openSession(slackRowChat(row).id, { locate: true }),
+    start: () => slackStart(row),
   };
 
   does[button.dataset.slk]();

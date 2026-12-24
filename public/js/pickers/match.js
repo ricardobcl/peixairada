@@ -244,6 +244,7 @@ function markHits(text, query) {
 const pick = {
   mode: 'project',
   ctx: {},
+  words: '', // the new chat's first words, when what opened the picker has them (2026-12-24)
   list: [],
   sel: 0,
   gen: 0,
@@ -267,7 +268,7 @@ const PICK_HINT = {
     `Pull request — type to filter · ↑↓ · ⏎ opens${ctx.zoom === 'fill' ? ' · ⌥⌘G fills the column' : ctx.zoom === 'back' ? ' · ⌥⌘G gives the column back' : ''} · esc`,
   chat: "Find — a chat in any project · typed, done chats too · a PR's link, a ticket's key · ⏎ · esc",
   new: () =>
-    `New chat — a project${folders.roots.length ? `, a folder in ${folders.roots.map(root => homePath(root.dir)).join(' or ')}` : ''}${
+    `${pick.words ? 'A chat on that thread: where?' : 'New chat'} — a project${folders.roots.length ? `, a folder in ${folders.roots.map(root => homePath(root.dir)).join(' or ')}` : ''}${
       folders.roots.some(root => root.org)
         ? `, a name to clone from ${folders.roots
             .filter(root => root.org)

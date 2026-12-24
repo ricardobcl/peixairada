@@ -145,6 +145,10 @@ function leaveChat(head = NO_CHAT.head, log = NO_CHAT.log, color = null) {
 // the new chat's id and says it, so the column opens on it at once. What the server answered once the chat started,
 // else nothing (2026-12-10, for the merge's ticks).
 async function newChat(cwd, task = null, more = null) {
+  const words = pick.words; // what the picker was opened with (2026-12-24): the chat's first prompt
+
+  pick.words = '';
+  if (words && !task) more = { ...more, prompt: words };
   placeShut(null, 'main'); // a new chat takes the column back from Skills, Loops or a plugin's place
   if (isHidden(cwd)) showProject(cwd); // working in a folder again is the plainest way of saying it belongs on the board
 
@@ -189,6 +193,7 @@ async function newChat(cwd, task = null, more = null) {
   savePrefs();
   renderBoard();
   attachTerm(curTerm(), started.terminal);
+  if (words && task) void extTyped('New chat', started, words, true); // a launcher takes no first prompt
   if (started.sessionId) openSession(started.sessionId); // an id the board picked: no registry to wait on
   return started;
 }

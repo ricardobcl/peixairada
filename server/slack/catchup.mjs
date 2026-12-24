@@ -9,8 +9,11 @@
 import { runReader, SLACK_LOOK } from '../lunch.mjs';
 import { PR_RE, prKey, prMatch } from '../prs/mentions.mjs';
 import { prAsked, prStatus, queuePr } from '../prs/status.mjs';
+import { projectDir } from '../sessions.mjs';
 import { broadcast } from '../sse.mjs';
 import { doneMarks, isDone, saveState, sessions, slackKept } from '../state.mjs';
+import { ticketsIn } from '../jira.mjs';
+import { checkoutHere, checkouts } from '../loops/goals/folder.mjs';
 import { permalink, plainSlack, readSearch, readThread, slackLinks } from './read.mjs';
 import { notePlace, placeIn, slackOn, slackTool } from './threads.mjs';
 
@@ -170,6 +173,41 @@ const chatsOf = message =>
     return links.some(link => link?.key === `${message.channel}:${message.thread}`);
   });
 
+/** The one folder these words are about, or null when they say none, or several: by their PRs and repos, then their
+ *  tickets' chats, then a checkout's own name. */
+export function folderFor(text) {
+  const one = found => {
+    const cwds = [...new Set(found.filter(Boolean))];
+
+    return cwds.length === 1 ? cwds[0] : null;
+  };
+
+  const repos = [...text.matchAll(/github\.com\/([\w.-]+)\/([\w.-]+)/g)].map(([, owner, name]) =>
+    checkoutHere({ owner, name: name.replace(/\.git$/, '') }),
+  );
+
+  if (repos.some(Boolean)) return one(repos);
+  const keys = new Set(ticketsIn(text).map(ticket => ticket.key));
+
+  const homes = keys.size
+    ? [...sessions.values()]
+        .filter(session => (session.tickets || []).some(ticket => keys.has(ticket.key)))
+        .map(session => projectDir(session.cwd))
+    : [];
+
+  if (homes.some(Boolean)) return one(homes);
+  const words = new Set(text.toLowerCase().match(/[a-z0-9][\w.-]*[a-z0-9]/g) || []);
+
+  // a name of one plain word is a word: only `wallet-api`, or `wallet` set as code, names a checkout
+  const coded = new Set([...text.matchAll(/`([\w.-]+)`/g)].map(match => match[1].toLowerCase()));
+
+  return one(
+    [...checkouts()]
+      .filter(([name]) => (/[-_.]/.test(name) ? words : coded).has(name.toLowerCase()))
+      .map(([, cwd]) => cwd),
+  );
+}
+
 /** Why a row is there, off the message itself. */
 function whyHere(message, me, mine) {
   const place = placeIn(message.channel);
@@ -197,11 +235,13 @@ export async function checkRows(items, calls) {
 
     if (taken.has(key)) continue; // one row a thread
     taken.add(key);
+    const words = all.filter(one => one.channel === message.channel && one.thread === message.thread);
 
     found.push({
       item,
       message,
       prs: prsIn(message.text),
+      text: words.map(one => one.text).join('\n'),
       ws: message.ws || link.ws,
     });
   }
@@ -210,7 +250,7 @@ export async function checkRows(items, calls) {
   const rows = [];
   const dropped = [];
 
-  for (const { item, message, prs, ws } of found) {
+  for (const { item, message, prs, text, ws } of found) {
     const chats = chatsOf(message);
 
     const ticked =
@@ -236,7 +276,7 @@ export async function checkRows(items, calls) {
     };
 
     if (done) dropped.push({ ...row, done });
-    else rows.push(row);
+    else rows.push({ ...row, folder: folderFor(text) });
   }
 
   const others = all.filter(message => !message.bot && message.id !== me);

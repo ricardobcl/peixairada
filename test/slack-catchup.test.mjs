@@ -195,6 +195,12 @@ test('a look: its rows checked, what is done left out with why, and when you loo
   assert.equal(first.seen, 7, 'no bot, and not yours');
   assert.equal(first.haiku.split('\n').length, 3);
 
+  assert.deepEqual(
+    first.rows.map(one => one.folder),
+    [`${dir}/roots/widgets`, `${dir}/roots/widgets`, `${dir}/roots/widgets`, null],
+    'the folder the thread is about, or none',
+  );
+
   const kept = readFileSync(`${srv.dir}/state.json`, 'utf8');
 
   assert.match(kept, /"lookedAt"/);
