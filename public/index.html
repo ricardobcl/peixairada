@@ -76,6 +76,7 @@
 <!--#include file="css/transcript.css" -->
 <!--#include file="css/slack.css" -->
 <!--#include file="css/tab-bar.css" -->
+<!--#include file="css/blocks.css" -->
 <!--#include file="css/changes.css" -->
 <!--#include file="css/timeline-tab.css" -->
 <!--#include file="css/agents-tab.css" -->
@@ -529,6 +530,12 @@
   <textarea id="pextra" rows="2" placeholder="~/code/some-repo"></textarea>
   <div class="dfoot"><button class="btn danger" id="pdel">Delete project</button><span class="err" id="perr"></span><span class="spacer"></span><button class="btn" id="pcancel">Cancel</button><button class="btn" id="psave">Save</button></div>
 </dialog>
+<dialog id="hidDlg" aria-labelledby="hidT" aria-describedby="hidSay">
+  <h3 id="hidT"></h3>
+  <p class="help" id="hidSay"></p>
+  <pre id="hidText" tabindex="0"></pre>
+  <div class="dfoot"><span class="spacer"></span><button type="button" class="btn" id="hidCancel">Cancel</button><button type="button" class="btn go" id="hidGo">Type it</button></div>
+</dialog>
 <dialog id="handoff" aria-labelledby="hoTitle">
   <h3 id="hoTitle">Send to</h3>
   <div class="hochats" id="hoChats"></div>
@@ -652,6 +659,7 @@
 <!--#include file="js/tab-bar.js" -->
 <!--#include file="js/chat/changes.js" -->
 <!--#include file="js/chat/diff.js" -->
+<!--#include file="js/chat/type-in.js" -->
 <!--#include file="js/chat/review.js" -->
 <!--#include file="js/chat/timeline-model.js" -->
 <!--#include file="js/chat/timeline-view.js" -->

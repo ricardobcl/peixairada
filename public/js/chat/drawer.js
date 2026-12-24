@@ -235,7 +235,9 @@ function hearLook(tm) {
 const ASKS_FIRST = 'it is asking you something — answer it first';
 let typeN = 0;
 
-function typeIn(ws, data, send) {
+/** Text typed into a drawer, ⏎ after it when `send`; `empty`: only while its claude's prompt holds nothing of yours. Null
+ *  once typed, else why not. */
+function typeIn(ws, data, send, { empty = false } = {}) {
   if (ws?.readyState !== 1) return Promise.resolve('its drawer is not attached yet — try again in a moment');
   return new Promise(res => {
     const typeId = ++typeN;
@@ -265,7 +267,7 @@ function typeIn(ws, data, send) {
 
     ws.addEventListener('message', hear);
     ws.addEventListener('close', gone);
-    ws.send(JSON.stringify({ t: 'type', d: data, send: !!send, n: typeId }));
+    ws.send(JSON.stringify({ t: 'type', d: data, send: !!send, ...(empty && { empty }), n: typeId }));
   });
 }
 
@@ -288,8 +290,6 @@ const typable = text =>
 
 /** For Claude's prompt: its newlines as Claude Code's own (ESC CR), so nothing is sent before the ⏎ the caller adds. */
 const forClaude = text => typable(text).replace(/\n/g, '\x1b\r');
-/** For a shell's line, left unrun: one line. */
-const forShell = text => typable(text).replace(/\n+/g, ' ');
 const hasCtl = text => /[\x00-\x1f\x7f-\x9f\u061c\u200e\u200f\u202a-\u202e\u2066-\u2069\u2028\u2029]/.test(text);
 
 // ⌘K clears the terminal, as Terminal.app and iTerm do — a key xterm.js does not ship and zsh cannot bind

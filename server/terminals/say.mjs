@@ -2,12 +2,10 @@
 // them. Never into a claude that is not this board's, nor over a draft of yours (draftIn), nor into a dialog (typeTerm).
 import { existsSync } from 'node:fs';
 import { draftIn } from './draft.mjs';
-import { typeTerm } from './socket.mjs';
+import { DRAFT, typeTerm } from './socket.mjs';
 import { spawnOnce, spawnTerm } from './spawn.mjs';
 import { termOf } from './terms.mjs';
 import { forClaude } from './typable.mjs';
-
-const DRAFT = 'there’s a draft of yours in it';
 
 /** The drawer its claude runs in, if one does. */
 export const drawerOf = session => {

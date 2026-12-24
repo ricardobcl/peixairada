@@ -1,0 +1,38 @@
+/* ---- a command typed where it belongs (chat/type-in.js) ------------------------------------------------------------------ */
+/* its text shown whole first, when it has a character that does not show: each marked by its code */
+#hidDlg {
+  width: min(620px, 92vw);
+}
+#hidDlg pre {
+  max-height: min(48vh, 420px);
+  margin: 10px 0 14px;
+  padding: 10px 12px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  border-radius: var(--r-3);
+  background: var(--g-fill);
+  color: var(--ink);
+  font:
+    var(--fs-sm) / 1.55 ui-monospace,
+    SFMono-Regular,
+    Menlo,
+    monospace;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+#hidDlg mark.hid {
+  margin: 0 1px;
+  padding: 0 4px;
+  border-radius: var(--r-2);
+  background: color-mix(in srgb, var(--working) 26%, transparent);
+  color: var(--ink);
+  font-size: var(--fs-2xs);
+  white-space: nowrap;
+}
+#hidDlg .btn.go {
+  background: var(--g-primary);
+  color: #fff;
+}
+#hidDlg .btn.go:hover {
+  background: var(--g-primary-hi);
+}

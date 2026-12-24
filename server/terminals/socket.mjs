@@ -5,14 +5,14 @@ import { WebSocketServer } from 'ws';
 import { SESSIONS_DIR } from '../env.mjs';
 import { keyWant } from '../key.mjs';
 import { foreign } from '../origin.mjs';
-import { noteKeys } from './draft.mjs';
+import { draftIn, noteKeys } from './draft.mjs';
 import { holderSend, requestLine, requestSnap } from './holder.mjs';
 import { terms } from './terms.mjs';
 import { setLastTouchAt } from '../update.mjs';
 
 // One WebSocket per attached page. Binary frames carry output — first the screen as it stands (the holder's
 // headless terminal serialized: scrollback, cells, cursor, modes), then the PTY's bytes as they come; text frames
-// are JSON in both directions: {t:'in', d}, {t:'type', d, send, n}, {t:'resize', cols, rows} and {t:'clear'} up,
+// are JSON in both directions: {t:'in', d}, {t:'type', d, send, empty, n}, {t:'resize', cols, rows} and {t:'clear'} up,
 // {t:'snap', cols, rows, exact} (just before the snapshot: Ghostty's save is `exact`), {t:'clear'}, {t:'typed', n, why}
 // and {t:'exit', code} down. Output that arrives while the snapshot is on its way waits in `ws.hold` and follows it,
 // minus what the snapshot already contains (`upto`), so the page sees the screen and then, in order, only what
@@ -23,9 +23,12 @@ const wss = new WebSocketServer({ noServer: true, maxPayload: 8 << 20 }); // a p
 // its registry file read at that moment, not the last poll's. A permission dialog takes keys as its answer — ⏎ the
 // highlighted Yes, a digit its option — so a stale banner's *thanks* ran the tool call it was asking about. A dialog
 // up (`waiting`, `dialog open` too) refuses the words; one come up between them and the ⏎ leaves them typed, unsent.
-// `typed` says which, by the page's `n`. Your own keys stay `in`. Into a zsh, only onto a line of its own (requestLine).
+// `typed` says which, by the page's `n`; `empty` asks for a prompt with no words of yours in it (draftIn). Your own keys
+// stay `in`. Into a zsh, only onto a line of its own (requestLine).
 const TYPE_GAP_MS = 60;
 const ASKS = 'it is asking you something — answer it first';
+
+export const DRAFT = 'there’s a draft of yours in it';
 
 // No file is a claude still starting, which asks nothing; one that does not read is one being rewritten, read again,
 // and taken as asking if it still does not.
@@ -68,8 +71,8 @@ export async function typeTerm(term, text, send) {
   return null;
 }
 
-async function typeInto(term, ws, { d: text, send, n: serial }) {
-  const why = await typeTerm(term, text, send);
+async function typeInto(term, ws, { d: text, send, empty, n: serial }) {
+  const why = empty && (await draftIn(term)) ? DRAFT : await typeTerm(term, text, send);
 
   if (ws.readyState === 1) ws.send(JSON.stringify({ t: 'typed', n: serial, why }));
 }

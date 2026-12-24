@@ -187,8 +187,8 @@ window.peixYes = (id, at) =>
 /** Words typed into the chat's Claude in its drawer here, as you would type them — newlines as Claude Code's own
  *  (ESC CR), then ⏎ when `send` (unsent: there for you to read and send): over the page's own socket to it when it is
  *  attached, else one opened for the words and closed after them, which sends no size, so the drawer is not resized.
- *  Never while it asks (typeIn): null once typed, else why not. */
-async function drawerType(session, text, send) {
+ *  Never while it asks, nor, `empty`, over words of yours in its prompt (typeIn): null once typed, else why not. */
+async function drawerType(session, text, send, options = {}) {
   const drawerTerm = drawerOf(session);
   const body = forClaude(text);
 
@@ -197,13 +197,13 @@ async function drawerType(session, text, send) {
   if (asking(session)) return ASKS_FIRST;
   const tm = claudeTm(session);
 
-  if (tm) return typeIn(tm.ws, body, send);
+  if (tm) return typeIn(tm.ws, body, send, options);
   await keySafe();
   const ws = new WebSocket(keyed(`${location.origin.replace(/^http/, 'ws')}/api/terminals/${drawerTerm.id}/ws`));
 
   return new Promise(res => {
     ws.onopen = async () => {
-      const no = await typeIn(ws, body, send);
+      const no = await typeIn(ws, body, send, options);
 
       setTimeout(() => ws.close(), 200);
       res(no);

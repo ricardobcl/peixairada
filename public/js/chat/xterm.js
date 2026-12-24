@@ -128,7 +128,7 @@ function ensureXterm(tm) {
     if (kept) tm.xt.scrollToBottom();
   });
 
-  tm.xt.onData(data => termSend(tm, data));
+  tm.xt.onData(data => termSend(tm, overBlank(tm, data)));
   hearLook(tm);
 
   tm.xt.onWriteParsed(() => {
@@ -144,7 +144,12 @@ function ensureXterm(tm) {
   if (tm.hooked) return;
   tm.hooked = true;
   guardLinks(tm);
-  $(tm.el.tbody).addEventListener('mousedown', () => focusGroup(tm.g)); // typing in a half is being in it
+
+  $(tm.el.tbody).addEventListener('mousedown', () => {
+    tm.blank = null;
+    focusGroup(tm.g); // typing in a half is being in it
+  });
+
   new ResizeObserver(() => fitTerm(tm)).observe($(tm.el.tbody));
   // The observer sees the body change size — not xterm's cell change size under it. On a display-scale change
   // (the window moved to another screen, a monitor plugged or unplugged, the lid reopened) xterm re-measures the

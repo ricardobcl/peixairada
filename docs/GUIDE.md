@@ -284,6 +284,11 @@ is the folder's changes again.
 What you open has the keys: arrows and space scroll the changes and the timeline, and Esc gives the keys back to Claude. So does
 a letter typed there, which goes on into the prompt, unless Claude is asking you something.
 
+**A command Claude wrote** is typed into the chat's zsh, its lines kept, and never run: ⏎ is yours. Comments and drawn
+prompts are left out, since zsh would read them as commands. A `<blank>` is left selected, and what you type takes its
+place; run as it is, it is a wrong name, never a file read or written. A command that starts with `!` goes into Claude's
+prompt, not sent, and never after a draft of yours. One with characters that don't show is shown whole first, each marked.
+
 GitHub and VS Code open in the chat in the Mac app; in a browser they open in a tab of their own. In the app GitHub's pages
 open on a tab of the chat and every other page in your browser, a link out of a page to another site too; Settings ›
 General › Links keeps more sites in the board (an address's start each, like `github.com/acme` or `localhost:3000`), or

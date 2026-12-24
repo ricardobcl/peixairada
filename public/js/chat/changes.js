@@ -505,33 +505,42 @@ async function sendToClaude(session, text, at) {
 
 const FRESH_SHELL_MS = 5000; // a new zsh's rc running in its foreground
 
-/** A command typed into the chat's zsh, unrun: the tab opened or shown, then the text once its socket is up — on a line
+/** A command typed into the chat's zsh, unrun (shellTake): null once typed, else why not, said where it was asked. */
+async function typeInShell(session, cmd, at) {
+  const why = await shellTake(session, { text: typable(cmd).replace(/\n+$/, '') });
+
+  if (why) note(at, `Not typed: ${why}`, true);
+  return why;
+}
+
+/** Text typed into the chat's zsh, unrun: the tab opened or shown, then the text once its socket is up — on a line
  *  of its own (2026-12-20). Typed after a command left unrun, two joined into one. The board cannot read zsh's line,
  *  only what its holder saw (lib/termhold.mjs, lineBusy): a key since the last ⏎, or a program in its foreground. Then
  *  the text goes to a fresh zsh beside it, as ⌘T would, never onto what is yours there: clearing the line takes keys and
- *  loses your words, and a refusal would leave every caller a failure the board can solve itself. Null once typed, else
- *  why not, said where it was asked. */
-async function typeInShell(session, cmd, at) {
-  const text = forShell(cmd);
+ *  loses your words, and a refusal would leave every caller a failure the board can solve itself. Its `blank` is left
+ *  selected (type-in.js). Null once typed, else why not. */
+async function shellTake(session, typed) {
   let sh = await hotShell();
-  let why = sh ? await typeOnShell(sh, text, 0) : 'no zsh came up';
+  let why = sh ? await typeOnShell(sh, typed, 0) : 'no zsh came up';
 
-  if (sh && why) {
+  if (sh && why && why !== oneLine()) {
     sh = await startShell(session, true);
-    why = sh ? await typeOnShell(sh, text, FRESH_SHELL_MS) : 'no zsh came up';
+    why = sh ? await typeOnShell(sh, typed, FRESH_SHELL_MS) : 'no zsh came up';
   }
 
-  if (why) {
-    note(at, `Not typed: ${why}`, true);
-    return why;
-  }
-
-  focusTerm();
-  return null;
+  if (!why) focusTerm();
+  return why;
 }
 
-/** `text` typed into the zsh `sh` once its socket is up, asked again while its line is busy for `patience` ms. */
-async function typeOnShell(sh, text, patience) {
+// Several lines are one paste, as yours into a terminal is: zsh then holds them on its line, as they are, and runs none.
+// Typed one after another each would run. It says it takes a paste so (mode 2004) once its prompt is up; a shell that
+// never does (bash 3, macOS's own) gets a single line, as typed, and no more.
+const PROMPT_MS = 3000;
+const oneLine = () => `its ${shName()} takes one line at a time, and this has several`;
+
+/** `{text, blank}` typed into the zsh `sh` once its socket is up and its prompt too, asked again while its line is busy
+ *  for `patience` ms. */
+async function typeOnShell(sh, { text, blank = null }, patience) {
   for (let attempt = 0; attempt < 60 && termFor(sh.id)?.ws?.readyState !== 1; attempt++) {
     await new Promise(resolve => setTimeout(resolve, 100));
   }
@@ -540,13 +549,25 @@ async function typeOnShell(sh, text, patience) {
 
   if (tm?.ws?.readyState !== 1) return `the ${shName()} did not come up — ⌥⌘T`;
   await new Promise(resolve => setTimeout(resolve, 350));
-  const until = Date.now() + patience;
+  const from = Date.now();
+  const promptMs = /^(?:zsh|fish)$/.test(shName()) ? PROMPT_MS : PROMPT_MS / 5;
 
   for (;;) {
-    const why = await typeIn(tm.ws, text, false);
+    const pastes = tm.xt.modes.bracketedPasteMode;
+    const late = Date.now() - from >= promptMs;
+    const ready = pastes || (late && !text.includes('\n'));
+    const moves = blank ? blankMoves(tm, blank.after) : '';
+    const said = !ready ? '' : pastes ? `\x1b[200~${text}\x1b[201~${moves}` : `${text}${moves}`; // '' asks alone
+    const why = await typeIn(tm.ws, said, false);
 
-    if (!why || Date.now() >= until) return why;
-    await new Promise(resolve => setTimeout(resolve, 250));
+    if (!why && ready) {
+      if (blank) await holdBlank(tm, blank.word);
+      return null;
+    }
+
+    if (why && Date.now() - from >= patience) return why;
+    if (!why && late) return oneLine();
+    await new Promise(resolve => setTimeout(resolve, why ? 250 : 100));
   }
 }
 
