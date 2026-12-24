@@ -21,7 +21,7 @@ import {
   setup,
   tildePath,
 } from '../setup.mjs';
-import { slackReset } from '../slack/threads.mjs';
+import { slackReset } from '../slack/switch.mjs';
 import { broadcast } from '../sse.mjs';
 import { wearIcon } from '../update.mjs';
 

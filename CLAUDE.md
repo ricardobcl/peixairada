@@ -17,7 +17,7 @@ its rule, a feature's description goes to its file's head.
 * **No real names.** Nothing names the real org, its repos or the people on its PRs: use `acme` and other stand-ins.
   Commits carry GitHub's noreply address (this repo's `user.email`).
 * **A commit message is a subject line, a blank line, then the body**, never one long line. The body says why.
-* **A code comment never quotes a person.**
+* **A comment never quotes a person.**
 * **Run `npm run format` before a commit** (Prettier, then ESLint's fixes). `npm run check` fails what is left.
 * **Plain JS, type-checked** (checkJs, strict off; types are JSDoc). The page's script is checked whole, as served
   (`scripts/typecheck-page.mjs`; `public/page.d.ts` declares the vendored globals). No `@ts-ignore`;
@@ -31,18 +31,18 @@ its rule, a feature's description goes to its file's head.
 
 ```sh
 make install | update  # npm ci, the login agent, the app; update pulls and rebuilds
-scripts/launchd.sh restart [--after N]  # after a server change; drawers survive; wait N s first
+scripts/launchd.sh restart [--after N]  # after a server change; drawers survive
 scripts/worktree.sh new <name> | list | done <name>... | prune
 mac/build.sh install  # the app into /Applications, after Swift changes
 npm start  # by hand, on 7331
 npm test  # node:test over test/, drawers too (≈80 s)
-npm run check  # static: lint, types, the page, test rules, swiftc, doc budgets
+npm run check  # static: lint, types, the page, swiftc, doc budgets
 npm run verify -- "<js>"  # one expression on the live board in headless Chrome
 npm run webkit -- "<body>"  # in WebKit; --shot, the compositor's frame
 npm run shell  # the real shell, checked by its window's pixels (≈20 s)
 npm run perf  # the board's cost in WebKit, and the animation rules (≈40 s)
 npm run scenario -- scripts/scenarios/<name>.mjs  # a browser check on its own server
-npm run scenarios  # all (minutes); `-- drawer` narrows
+npm run scenarios  # all; `-- drawer` narrows
 ```
 
 * **The server is a launchd agent run from the repo; the app adopts whatever answers on 7331.** A page change is live
@@ -51,7 +51,7 @@ npm run scenarios  # all (minutes); `-- drawer` narrows
   byte-for-byte copy of files in `node_modules` (`check.sh` compares), the editor's (`cm-*`) named by the
   page's import map (`check-modules.mjs`). Rebuild the app after `npm install` or a Node
   switch: it bundles both.
-* **CI runs the full suites after a push** (`ci.yml`): a run here stays targeted.
+* **CI runs the full suites after a push**: a run here stays targeted.
 * **A session in a drawer** finishes its work, notes and recap, then runs `restart --after 20` last.
 
 ## Layout
@@ -63,7 +63,7 @@ npm run scenarios  # all (minutes); `-- drawer` narrows
 | `lib/cdp.mjs`, `lib/testserver.mjs` | Harness: Chrome over CDP; a throwaway server |
 | `public/index.html`, `lib/page.mjs` | The page's skeleton; `page.mjs` inlines each part as served |
 | `public/css/`, `public/js/` | The page by concern. The script is one IIFE across its parts, in order |
-| `public/vendor/` | marked, DOMPurify, highlight.js, xterm and its addons, UMD builds |
+| `public/vendor/` | marked, DOMPurify, highlight.js, xterm, UMD builds |
 | `scripts/{verify,scenario,webkit,perf,shell}.mjs`, `scenarios/` | Chrome, WebKit, cost and real-shell checks |
 | `scripts/fixture.mjs`, `scripts/fakes/` | A `~/.claude` look-alike; a fake for every CLI and service (each head lists its knobs) |
 
@@ -114,7 +114,7 @@ real one (by device and inode), and `inClaudeDir` refuses a chat folder inside i
 * **`summary()` only reads**; `pruneTasks`, on the poll, deletes.
 * **Bodies go through `jsonBody(req)`**: anything bad reads as `{}`; an oversized one is drained. → `body.test.mjs`
 * **The state file is written beside itself and renamed over** (`saveState`, 0600); one that does not parse is kept as
-  `state.json.bad-<ms>`. Its folder is 0700 (`privateDir`). → `state.test.mjs`
+  `state.json.bad-<ms>`. Its folder is 0700. → `state.test.mjs`
 * **No secret rides argv**: the ticket goes on osascript's stdin, board.sh's key by `curl -K -`, Jira's by
   `security -i`. No chat id, task or agent name may start with `-` (`spawnTerm`, `TASK_NAME`). The Jira token goes
   only to its own site (`jiraTokenSite`). The log never writes `key=`, `tkn=` or `ticket=`.
@@ -196,10 +196,9 @@ real one (by device and inode), and `inClaudeDir` refuses a chat folder inside i
 * **Type, corners, motion and colour are tokens** (`--fs-*`, `--r-*`, `--ease-out`, `--spring`): a colour is a token
   or `repoColor`, never a hex. → `project-colors.mjs`
 * **Controls wear a fill, never a grey edge** (`--ctl`).
-* **A chat's state glyph comes from one set** (`lanes.css`: `[data-rank]` sets `--gl`, `--glc`); a place draws
-  `background: var(--glb); mask: var(--glm)`. → `lane-heads.mjs`
-* **Your accent and ground are the setup's `colors`**: `colorsCss` tints the grounds and refits every small ink
-  (`fitInk`). → `colors.mjs`, `inks.test.mjs`
+* **A chat's state glyph is one set's** (`lanes.css`: `[data-rank]`); a place draws `background: var(--glb);
+  mask: var(--glm)`. → `lane-heads.mjs`
+* **Your accent and ground are the setup's `colors`** (`colorsCss`), every small ink refitted (`fitInk`). → `colors.mjs`, `inks.test.mjs`
 * **A chat is painted by `chatColor(session)`** (its own › Claude Code's `/color` › its project's); its icon is the
   server's (`looks.mjs`), drawn by `iconHtml`. → `chat-look.mjs`, `chat-look.test.mjs`
 * **The appearance is `<html data-theme>`, set before first paint, never `prefers-color-scheme`**; each half's palette
@@ -262,7 +261,7 @@ real one (by device and inode), and `inClaudeDir` refuses a chat folder inside i
 * **A `title` is said in the board's box** (`#tip`, off `data-tip`; a test reads `dataset.tip ?? title`). → `tips.mjs`
 * **A header control folds into ··· (`fitHeadPrs`), never away**; `#hmenu`'s rows each have an id, so `.click()`
   works shut. At the notch, all past the title is right of the housing (`layoutNotch`). → `head-menu.mjs`
-* **A new main part of the page gets a step in `TOUR`.** → `tour.mjs`
+* **A new main part of the page gets a `TOUR` step.** → `tour.mjs`
 * **A settings row is `.srow.set`**; a disabled one is `.off` with the reason, never hidden. `data-kw` feeds search, which
   opens a `.sfold`. → `settings-panes.mjs`, `plugin-pane.mjs`
 
@@ -286,7 +285,9 @@ real one (by device and inode), and `inClaudeDir` refuses a chat folder inside i
 * **A Slack link opens by `slackOpen` alone** (`openExternal` hands it on): one Slack tab a chat, named to Slack by the
   shell as this Mac's Safari (`slackAgent`). → `slack-side.mjs`, `shell-checks/slack-side.mjs`
 * **A Slack draft is sent by your second press alone** (`sendDraft`): its place off the server's record, one call, once
-  (`may.once`), what became of it read off the tool's answer (`answerOf`). → `slack-drafts.mjs`
+  (`may.once`), what became of it read off the tool's answer (`callsIn`). → `slack-drafts.mjs`
+* **A catch-up's row stands on a message Slack's own answer holds** (`checkRows`), never the look's words: its link is
+  built here, and nothing Slack said is stored. → `slack-catchup.test.mjs`
 * **A plugin page's cookies go to the shell alone** (`pageCookies`), into that page's own store before it loads: never
   a key, storage, a log or an error. → `plugin-page.mjs`, `shell-checks/page-cookies.mjs`
 * **What a plugin's place has over a box (`xPages`) is on no chat's tab**: a page (`pageIn`), its key never used
@@ -397,8 +398,8 @@ real one (by device and inode), and `inClaudeDir` refuses a chat folder inside i
 
 ## Verifying changes
 
-**Do not claim a UI change works without loading it in a real browser** and looking at the screenshots.
-`check-page` only compiles the page; `npm test` loads it (`page-load.test.mjs`).
+**Do not claim a UI change works without loading it in a real browser** and looking at the screenshots:
+`check-page` only compiles the page.
 
 * **`npm run verify -- "<js>"`** (`--hash`, `--shot`, `URL=`), never `--dump-dom`: it fires before the SSE snapshot.
 * **What only the app shows is checked in WebKit** (`npm run webkit`): a locked screen or sleeping display stops it. **A change to `mac/Sources/` or the bridge runs `npm run shell`, one to

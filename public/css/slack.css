@@ -267,3 +267,91 @@
   width: 100%;
   margin: 0 0 10px;
 }
+/* Home's catch-up (home/slack.js): the picks, the count, the haiku, a row a message */
+.home .hslack {
+  display: grid;
+}
+.home .hslack:empty {
+  display: none;
+}
+.hslp {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 0;
+}
+.hslp .btn:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.hslp small {
+  margin-left: 4px;
+  color: var(--muted);
+  font-size: var(--fs-sm);
+}
+.home .hsln {
+  margin: 8px 0 0;
+  color: var(--muted);
+  font-size: var(--fs-md);
+}
+.home .hsln b {
+  color: var(--ink);
+  font-weight: 600;
+}
+.home .hsln.no {
+  color: var(--needs);
+}
+.home .hslh {
+  margin: 8px 0 4px;
+  color: var(--muted);
+  font-size: var(--fs-md);
+  font-style: italic;
+  line-height: 1.5;
+}
+.hslg {
+  margin: 12px 0 2px;
+  color: var(--muted);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+}
+.hsl {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-inline: -10px;
+  padding-right: 10px;
+  border-radius: var(--r-3);
+}
+.hsl:hover {
+  background: var(--ctl);
+}
+.hslm {
+  flex: 1;
+  min-width: 0;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: inherit;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  font-size: var(--fs-md);
+  line-height: 1.4;
+  text-align: left;
+  cursor: pointer;
+}
+.hslm b {
+  margin-right: 4px;
+  font-weight: 600;
+}
+.hslm small {
+  display: block;
+  color: var(--muted);
+  font-size: var(--fs-sm);
+}
+.hsl > .btn {
+  flex: none;
+}
+.hsl.done .hslm {
+  color: var(--muted);
+}

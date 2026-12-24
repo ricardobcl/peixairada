@@ -140,6 +140,7 @@ export function termEnv() {
 // (2026-12-01, the review — the drawer's own test caught only what the test server sets).
 export const BOARD_ENV = new Set([
   'OPEN_BIN',
+  'SLACK_LOOK_MS',
   'WT_ASK_MS',
   'UNDO_CLOSE_MS',
   'PORT',

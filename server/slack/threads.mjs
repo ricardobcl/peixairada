@@ -3,8 +3,6 @@
 // they are kept in memory alone: Slack's terms let nothing found there be stored. Folded whatever the setup says, so
 // the switch needs no chat read again; nothing of it is said to a page while the setup has no `slack`.
 import { setup } from '../setup.mjs';
-import { schedulePush } from '../sse.mjs';
-import { sessions } from '../state.mjs';
 import { plainSlack, readChannel, readSearch, readThread, slackLinks } from './read.mjs';
 
 const CALL = /^mcp__[\w-]*slack[\w-]*__(slack_\w+)$/i;
@@ -202,9 +200,4 @@ export function slackThread(session, key) {
         messages: thread.messages.map(({ who, at, text, bot, files }) => ({ who, at, text, bot, files })),
       }
     : null;
-}
-
-/** The switch pressed: every chat with a thread says it, or no longer does. */
-export function slackReset() {
-  for (const session of sessions.values()) if (session.slack) schedulePush(session);
 }

@@ -9,6 +9,8 @@ import { clones, cloneState } from '../folders.mjs';
 import { json, NEXT } from '../http.mjs';
 import { keyState } from '../key.mjs';
 import { lunchSummary } from '../lunch.mjs';
+import { catchState } from '../slack/catchup.mjs';
+import { slackOn } from '../slack/threads.mjs';
 import { loopsSummary } from '../loops/engine.mjs';
 import { nativeNotify } from '../notify.mjs';
 import { boardPage, pluginState } from '../plugins.mjs';
@@ -73,6 +75,7 @@ export async function eventRoutes(req, res, url, path) {
       config: boardConfig(),
       chat: chatSummary(),
       lunch: lunchSummary(),
+      slackLook: slackOn() ? catchState() : null,
       loops: loopsSummary(),
       desk: deskState(),
       about: aboutInfo(),

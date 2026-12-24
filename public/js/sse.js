@@ -194,6 +194,8 @@ async function connect() {
     if (snapshot.desk) deskNews(snapshot.desk);
     if (snapshot.plugins) pluginsNews(snapshot.plugins);
 
+    slackNews(snapshot.slackLook);
+
     if (snapshot.lunch) {
       state.lunch = snapshot.lunch;
       lunchChanged();
@@ -451,6 +453,8 @@ async function connect() {
   es.addEventListener('loops', event => loopsNews(JSON.parse(event.data))); // the loops (2026-12-14): every change
 
   es.addEventListener('desk', event => deskNews(JSON.parse(event.data))); // the PRs that wait on you (2026-12-22)
+
+  es.addEventListener('slack', event => slackNews(JSON.parse(event.data))); // Home's catch-up (2026-12-24)
 
   es.addEventListener('lunch', event => {
     state.lunch = JSON.parse(event.data);

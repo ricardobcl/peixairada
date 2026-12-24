@@ -22,7 +22,7 @@ import { PORT, ROOT } from '../../env.mjs';
 import { KEY_FILE, privateDir } from '../../key.mjs';
 import { pidAlive, procStarts } from '../../registry.mjs';
 import { drawerEnv } from '../../terminals/terms.mjs';
-import { resultText } from '../../transcript/text.mjs';
+import { callsIn } from '../../transcript/stream.mjs';
 import { LOOPS_DIR, runPids } from '../store.mjs';
 
 const ROUND_MAX_MS = Number(process.env.LOOP_ROUND_MS || 2 * 3600_000); // the longest first review of a month took an hour
@@ -169,37 +169,12 @@ export function roundAnswer(runId, code = null) {
   };
 }
 
-/** What the tool itself answered to the one call a round was started for, off the round's output: not what its claude
- *  says of it. Null when no answer came. */
-export function answerOf(output, tool) {
-  const ids = new Set();
-  let said = null;
-
-  for (const line of output.split('\n')) {
-    if (!/"tool_(?:use|result)"/.test(line)) continue;
-    let content;
-
-    try {
-      content = JSON.parse(line).message?.content;
-    } catch {
-      continue; // a line cut short, as the last of a round that was stopped
-    }
-
-    for (const block of Array.isArray(content) ? content : []) {
-      if (block?.type === 'tool_use' && String(block.name).split('__').at(-1) === tool) ids.add(block.id);
-
-      if (block?.type === 'tool_result' && ids.has(block.tool_use_id) && !GATED.test(resultText(block))) {
-        said = { text: resultText(block), failed: !!block.is_error };
-      }
-    }
-  }
-
-  return said;
-}
-
-/** @returns {Called} */
+/** What became of the one call a round was for: its tool's own answer, not what its claude says of it.
+ *  @returns {Called} */
 const calledOf = (runId, tool) => {
-  const said = answerOf(tailOf(fileOf(runId, 'jsonl'), TAIL), tool);
+  const said = callsIn(tailOf(fileOf(runId, 'jsonl'), TAIL)).findLast(
+    call => call.name.split('__').at(-1) === tool && call.text != null && !GATED.test(call.text),
+  );
 
   return { made: existsSync(fileOf(runId, 'called')), text: said?.text ?? null, failed: !!said?.failed };
 };

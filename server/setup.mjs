@@ -22,7 +22,7 @@ import { jiraReset } from './jira.mjs';
 import { cleanLunch, lunchSetupChanged } from './lunch.mjs';
 import { cleanLoops, cleanRules, DEFAULT_RULES } from './loops/model.mjs';
 import { cleanPluginEntry, PLUGIN_NAME, PLUGINS_MAX, pluginsHeard, pluginsSetup, savedEntry } from './plugins.mjs';
-import { slackReset } from './slack/threads.mjs';
+import { slackReset } from './slack/switch.mjs';
 import { broadcast } from './sse.mjs';
 import { pinned, projects, sessions } from './state.mjs';
 import { wearIcon } from './update.mjs';

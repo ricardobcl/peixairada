@@ -2,6 +2,8 @@
 // A stand-in for the claude -p that reads the lunch menus (2026-10-18; READER_BIN): reads the one stream-json message on
 // stdin, answers as print mode does — a `result` line with `structured_output` — from FAKEREADER_FILE, a JSON object:
 //   { reads: { <words in the prompt>: <a read: {isMenu, kind, days, price, closed}> }, slack: {places: [...]}, fail: <words> }
+// A Slack look (2026-12-24) is told by `looks`, [{ match, answer, calls: [{ name, input, result, failed }], ms }]: the first
+// whose `match` (a regex) is in the prompt, its calls printed as claude's stream has them.
 // The first key of `reads` found in the prompt's text (a caption, a place's name) is the answer; none, not a menu. A
 // run with --allowedTools (the Slack read) answers `slack`. A prompt holding `fail`'s words ends with no answer. Every
 // run is a line in FAKEREADER_LOG: slack, or the key it answered with (none when none). One holding `hold`'s words is never
@@ -18,6 +20,29 @@ try {
 
 const slack = process.argv.includes('--allowedTools');
 let raw = '';
+
+/** A Slack look played: its calls and their answers on the stream, then its answer. */
+function answerLook({ match, answer, calls = [], ms = 0 }) {
+  const line = value => process.stdout.write(`${JSON.stringify(value)}\n`);
+
+  if (process.env.FAKEREADER_LOG) appendFileSync(process.env.FAKEREADER_LOG, `look ${match}\n`);
+
+  calls.forEach(({ name, input, result, failed = false }, index) => {
+    const id = `toolu_look${index}`;
+
+    line({ type: 'assistant', message: { role: 'assistant', content: [{ type: 'tool_use', id, name, input }] } });
+
+    line({
+      type: 'user',
+      message: { role: 'user', content: [{ type: 'tool_result', tool_use_id: id, content: result, is_error: failed }] },
+    });
+  });
+
+  setTimeout(
+    () => line({ type: 'result', subtype: 'success', is_error: false, result: 'done', structured_output: answer }),
+    ms,
+  );
+}
 
 process.stdin.setEncoding('utf8');
 
@@ -37,6 +62,9 @@ process.stdin.on('end', () => {
     // not a message of claude's stream on stdin: no text
   }
 
+  const look = slack && (data.looks || []).find(step => new RegExp(step.match).test(text));
+
+  if (look) return void answerLook(look);
   const key = slack ? 'slack' : Object.keys(data.reads || {}).find(words => text.includes(words)) || 'none';
 
   if (process.env.FAKEREADER_LOG) appendFileSync(process.env.FAKEREADER_LOG, `${key}\n`);

@@ -240,6 +240,7 @@ const state = {
   key: null,
   chat: { on: false, repo: null, room: null, unread: 0, invites: [] },
   lunch: /** @type {Lunch} */ ({ on: false, set: false, places: [] }),
+  slackLook: null, // Home's Slack catch-up, as the stream says (home/slack.js)
   priority: [],
 };
 

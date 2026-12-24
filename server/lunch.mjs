@@ -10,6 +10,7 @@ import { setup } from './setup.mjs';
 import { broadcast } from './sse.mjs';
 import { lunchDay, notificationsOn, saveState, setLunchDay } from './state.mjs';
 import { cleanEnv, drawerEnv } from './terminals/terms.mjs';
+import { callsIn } from './transcript/stream.mjs';
 
 // Off until the setup names it (setup.lunch: {on, at, days, places: [{name, instagram, color}], slack, model}).
 // On a lunch day the board reads each place's menu through the morning and says when it is lunch time — the status
@@ -315,6 +316,9 @@ const SLACK_READ = [
   'slack_list_user_channels',
 ].map(tool => `mcp__claude_ai_Slack__${tool}`);
 
+/** What a Slack look of the board's may call (slack/catchup.mjs, slack/watch.mjs): a search and a thread. */
+export const SLACK_LOOK = SLACK_READ.filter(tool => /search_public_and_private$|read_thread$/.test(tool));
+
 const whenSaid = (at, time = true) =>
   new Date(at).toLocaleString('en-GB', {
     weekday: 'long',
@@ -443,8 +447,17 @@ export function readerDenies({
 /** One reader: a claude -p in LUNCH_WORK, the content (text, and pictures as base64) on stdin as one stream-json
  *  message, its structured answer back. `tools`: the connector's tools it may use (the Slack read), with the user's
  *  settings — the connectors come up with them —; without, no tool and no MCP at all. `model`: another reader's own
- *  (a PR's second opinion, prs/opinion.mjs; a plugin's ask, plugin-reader.mjs), else lunch's. `signal` ends it early. */
-export function runReader({ content, schema, tools = null, timeout = 120_000, model = null, signal = null }) {
+ *  (a PR's second opinion, prs/opinion.mjs; a plugin's ask, plugin-reader.mjs), else lunch's. `signal` ends it early.
+ *  `raw` (2026-12-24, the Slack looks): `{answer, calls}` — its tools' own answers too (transcript/stream.mjs). */
+export function runReader({
+  content,
+  schema,
+  tools = null,
+  timeout = 120_000,
+  model = null,
+  signal = null,
+  raw = false,
+}) {
   return new Promise((resolve, reject) => {
     const bin = process.env.READER_BIN || claudeBin();
 
@@ -508,6 +521,8 @@ export function runReader({ content, schema, tools = null, timeout = 120_000, mo
 
     child.on('error', error => end(error));
 
+    child.stdout.setEncoding('utf8'); // a letter cut by a chunk's end is whole in the next
+
     child.stdout.on('data', chunk => {
       out += chunk;
     });
@@ -531,7 +546,9 @@ export function runReader({ content, schema, tools = null, timeout = 120_000, mo
         })
         .find(message => message?.type === 'result');
 
-      if (res && !res.is_error && res.structured_output) return end(null, res.structured_output);
+      if (res && !res.is_error && res.structured_output) {
+        return end(null, raw ? { answer: res.structured_output, calls: callsIn(out) } : res.structured_output);
+      }
 
       // its words are not said: they could be the prompt's, and an error is logged
       if (res && !res.is_error) return end(new Error('claude did not answer in the shape asked for'));
