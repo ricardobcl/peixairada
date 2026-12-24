@@ -188,7 +188,7 @@
 .ptrack.ofr {
   --fr: 24px;
 }
-.ptabs .ic.st {
+:is(.ptabs, .ptab.ghost) .ic.st {
   width: 14px;
   height: 14px;
   fill: none;
@@ -477,6 +477,21 @@
   box-shadow: 0 6px 18px rgba(0, 0, 0, 0.25);
   transform: translate(-50%, -50%);
 }
+/* where it goes on the strip it is over (2026-12-24, tab-order.js) */
+.ptslot {
+  position: absolute;
+  left: 0;
+  top: 7px;
+  width: 2px;
+  height: 24px;
+  border-radius: 1px;
+  background: var(--tablit);
+  pointer-events: none;
+}
+/* over a strip it hangs under the pointer, clear of the line */
+.ptab.ghost.low {
+  transform: translate(-50%, 45%);
+}
 body.tabdrag,
 body.tabdrag * {
   cursor: grabbing !important;
@@ -616,8 +631,8 @@ body.tiledrag * {
 .ptabs .gmore {
   margin-left: auto;
 }
-/* The address of the page on top (2026-09-21): without its scheme so the tail fits, selectable by hand, and a
-     click anywhere on it copies the whole URL. It takes whatever room is left between the tabs and ‹ › ↻ ↗. */
+/* The address of the page on top (2026-09-21): without its scheme so the tail fits; a click on it opens its box, or
+     copies the editor's whole, and a press that travels carries the tab (2026-12-24). It takes whatever room is left between the tabs and ‹ › ↻ ↗. */
 .ptabs .purl {
   flex: 1 1 auto;
   min-width: 0;
@@ -626,7 +641,7 @@ body.tiledrag * {
   white-space: nowrap;
   color: var(--muted);
   cursor: pointer;
-  user-select: text;
+  user-select: none;
 }
 .ptabs .purl:hover {
   color: var(--ink);

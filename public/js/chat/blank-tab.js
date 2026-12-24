@@ -90,9 +90,8 @@ function fillBlank(session, key, page) {
     (blanks.get(session.id) || []).filter(blank => `new:${blank.n}` !== key),
   );
 
-  homes.get(session.id)?.delete(key);
-
   if (!inApp || !IN_PANE.test(url)) {
+    homes.get(session.id)?.delete(key);
     openExternal(url, { s: session });
     syncTerm(session);
     focusBoard();
@@ -105,6 +104,8 @@ function fillBlank(session, key, page) {
   const pageTabs = state.paneGh.get(session.id) || [];
 
   if (!pageTabs.includes(tab)) state.paneGh.set(session.id, [...pageTabs, tab]);
+
+  tabBecomes(session, key, tab);
 
   if (isSplit(session)) {
     if (!homes.has(session.id)) homes.set(session.id, new Map());

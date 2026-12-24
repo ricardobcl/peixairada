@@ -142,6 +142,7 @@ async function connect() {
 
     for (const map of [
       tabs,
+      tabOrder,
       homes,
       splits,
       autoSplit,
@@ -416,6 +417,7 @@ async function connect() {
   function carryChat(from, to) {
     const maps = [
       tabs,
+      tabOrder,
       homes,
       zoomed,
       trees,

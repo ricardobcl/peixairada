@@ -239,7 +239,7 @@ function openPageTab(session, key) {
   syncTerm(session);
 }
 
-const tabKeys = session => [
+const tabsByKind = session => [
   'chat',
   ...shellsOf(session).map(term => `shell:${term.id}`),
   ...(session && changesOpen.has(session.id) ? ['changes'] : []),
@@ -249,6 +249,9 @@ const tabKeys = session => [
   ...paneKeys(session),
   ...((session && blanks.get(session.id)) || []).map(blank => `new:${blank.n}`),
 ];
+
+/** The chat's tabs, as its strips have them: by kind, or as you dragged them. */
+const tabKeys = session => ordered(session, tabsByKind(session));
 
 const tabOf = session => placeOf(session)[focusG];
 
@@ -1038,6 +1041,23 @@ function tabMotion(el, prev) {
     noteMotion(old.k, 'tabfold');
   });
 
+  const same = now.length === prev.length && now.every(element => had.has(element.dataset.tab));
+
+  if (same && now.some((element, index) => element.dataset.tab !== prev[index].k)) {
+    // the same tabs in another order: each slides from where it stood
+    for (const element of now) {
+      const from = prev.find(old => old.k === element.dataset.tab).l - element.offsetLeft;
+
+      if (from) {
+        element.animate([{ transform: `translateX(${from}px)` }, { transform: 'none' }], {
+          duration: 200,
+          easing: EASE_OUT,
+          id: 'tabmove',
+        });
+      }
+    }
+  }
+
   const was = prev.find(old => old.on);
   const on = el.querySelector('.ptab.on[data-tab]');
 
@@ -1382,6 +1402,9 @@ function openBehind(session, from, url) {
     homes.get(session.id).set(key, from ? homeOf(session, from) : besideChat(session));
   }
 
+  const order = tabOrder.get(session.id);
+
+  if (order?.includes(from)) tabOrder.set(session.id, order.toSpliced(order.indexOf(from) + 1, 0, key));
   if (session.id === state.current) syncTerm(session);
 }
 
@@ -1489,8 +1512,8 @@ const tabActions = (session, of) =>
     .filter(row => row.fn && !row.off)
     .map(row => ({ name: row.t, sub: of, ...(row.k ? { hint: row.k } : {}), fn: row.fn }));
 
-// A tab dragged (2026-09-25): onto another pane it moves there — the strips list only their own tabs, so this is how one
-// goes across —, and held in a pane's outer quarter it is a pane of its own on that side (2026-11-25, with tiles about;
+// A tab dragged (2026-09-25): along its strip it takes the place the line shows (tab-order.js), on another's too; onto
+// another pane it moves there — the strips list only their own tabs, so this is how one goes across —, and held in a pane's outer quarter it is a pane of its own on that side (2026-11-25, with tiles about;
 // any pane, one too, since 2026-12-14). Pointer events and not HTML drag and drop: the drop can land over the app's
 // pane, a native view the page cannot see, and the board's web view keeps getting the drag's moves (AppKit sends them
 // to the view the press started in) while elementFromPoint still names the pane underneath. A press that never travels
@@ -1583,9 +1606,11 @@ const tabActions = (session, of) =>
     const over = held || !splitNow() ? null : halfAt(drag.px, drag.py);
     const target = held ? edge.g : over !== null && over !== drag.from ? over : null;
 
+    drag.slot = slotAt(state.sessions.get(state.current), drag.k, drag.from, drag.px, drag.py);
+    showSlot(drag.slot, drag.px);
     showZone(held ? edge : null);
     lit(over);
-    dropSay(target, held ? SPLIT_SAID[edge.side] : 'Move here');
+    dropSay(drag.slot ? null : target, held ? SPLIT_SAID[edge.side] : 'Move here'); // on a strip its line says it
   };
 
   const end = () => {
@@ -1595,6 +1620,7 @@ const tabActions = (session, of) =>
     drag.b.classList.remove('dragging');
     document.body.classList.remove('tabdrag');
     lit(null);
+    showSlot(null);
     showZone(null);
     dropSay(null);
     drag = null;
@@ -1603,7 +1629,7 @@ const tabActions = (session, of) =>
   $('#groups').addEventListener('pointerdown', event => {
     const tab = event.target.closest('.ptab');
 
-    if (!tab || event.button !== 0 || event.target.closest('.x, .nav, .purl, .paddr, .pedit')) return; // the address and its buttons are not the tab's handle
+    if (!tab || event.button !== 0 || event.target.closest('.x, .nav, .paddr, .pedit')) return; // a page's buttons and a box typed in are not the tab's handle
 
     drag = {
       k: tab.dataset.tab,
@@ -1616,6 +1642,7 @@ const tabActions = (session, of) =>
       ghost: null,
       zone: null,
       edge: null,
+      slot: null,
       wait: null,
       hold: 0,
     };
@@ -1634,6 +1661,7 @@ const tabActions = (session, of) =>
       zone.style.setProperty('--tablit', getComputedStyle($('#chat')).getPropertyValue('--tablit')); // outside #chat: its colour lent
     }
 
+    drag.ghost.classList.toggle('low', !!drag.slot);
     drag.ghost.style.left = `${event.clientX}px`;
     drag.ghost.style.top = `${event.clientY}px`;
     drag.px = event.clientX;
@@ -1660,7 +1688,7 @@ const tabActions = (session, of) =>
   window.addEventListener('pointerup', event => {
     if (!drag) return;
 
-    const { k: key, from, ghost, zone: edge } = drag;
+    const { k: key, from, ghost, zone: edge, slot } = drag;
     const to = ghost ? halfAt(event.clientX, event.clientY) : null;
 
     end();
@@ -1678,11 +1706,21 @@ const tabActions = (session, of) =>
     const session = state.sessions.get(state.current);
 
     if (!session || !tabKeys(session).includes(key)) return;
+
     if (edge) {
       haptic('generic');
       tabToSide(session, key, edge.g, edge.side);
+    } else if (slot?.group === from) {
+      // along its own strip: its place alone, the tab in front and the keys as they were
+      if (slot.still) return;
+      haptic('generic');
+      orderTab(session, key, slot.before, from);
+      return syncTerm(session);
     } else if (to === null || to === from || !splitNow()) return;
-    else moveTab(session, key, to);
+    else {
+      moveTab(session, key, to);
+      if (slot) orderTab(session, key, slot.before, to);
+    }
 
     tabLanded(session, key);
   });

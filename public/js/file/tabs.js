@@ -64,21 +64,7 @@ function fileSwap(session, tab, spec, back = false) {
       (xTabs.get(session.id) || []).map(one => (one === was ? key : one)),
     );
 
-    const half = homes.get(session.id)?.get(was);
-
-    if (half !== undefined) {
-      homes.get(session.id).delete(was);
-      homes.get(session.id).set(key, half);
-    }
-
-    const place = tabs.get(session.id);
-
-    if (place) {
-      tabs.set(
-        session.id,
-        place.map(one => (one === was ? key : one)),
-      );
-    }
+    tabBecomes(session, was, key);
   }
 
   fileSet(tab, { ...spec, key });
