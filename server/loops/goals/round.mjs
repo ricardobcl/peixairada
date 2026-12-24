@@ -42,8 +42,9 @@ const GATED = /not this round's|never a second time/; // the gate's own words fo
 const quoted = text => `'${text.replaceAll("'", `'\\''`)}'`;
 const base64 = value => Buffer.from(JSON.stringify(value)).toString('base64');
 
-/** The round's own settings, over yours: the gate before every tool — one that cannot answer refuses —, its own gh and
- *  git first on the PATH of its shell. */
+/** The round's own settings, over yours: the gate before every tool — one that cannot answer refuses, and so does one
+ *  that hangs past its time (`onFailure`: without it Claude Code lets the call on) —, its own gh and git first on the
+ *  PATH of its shell. */
 const roundSettings = may => ({
   hooks: {
     PreToolUse: [
@@ -54,6 +55,7 @@ const roundSettings = may => ({
             type: 'command',
             command: `${quoted(process.execPath)} ${quoted(join(GATE, 'gate.mjs'))} ${base64({ ...may, board: { key: KEY_FILE, port: PORT } })} || exit 2`,
             timeout: 600,
+            onFailure: 'block',
           },
         ],
       },

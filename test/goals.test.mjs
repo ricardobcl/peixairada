@@ -216,6 +216,7 @@ test('a round’s argv and environment: one chat, the gate before every tool, si
 
   assert.equal(hooks.PreToolUse[0].matcher, '*');
   assert.match(hooks.PreToolUse[0].hooks[0].command, /gate\.mjs' \S+ \|\| exit 2$/, 'one that cannot answer refuses');
+  assert.equal(hooks.PreToolUse[0].hooks[0].onFailure, 'block', 'and one that hangs past its time');
   assert.ok(hooks.SessionStart);
   const look = roundArgs({ ...round, session: '', look: true, may: { slack: ['C1'] } });
 
