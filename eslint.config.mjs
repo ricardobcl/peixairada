@@ -78,6 +78,11 @@ export default [
     files: ['public/page.js'],
     languageOptions: { sourceType: 'script', globals: pageGlobals },
   },
+  // what the page imports only when it needs it (2026-12-24): modules, each whole by itself
+  {
+    files: ['public/lazy/**'],
+    languageOptions: { globals: globals.browser },
+  },
   // a plugin's page part (2026-12-19): a script in the board's page, as its own is
   {
     files: ['examples/*/page.js'],

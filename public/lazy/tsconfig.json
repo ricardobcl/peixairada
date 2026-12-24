@@ -1,0 +1,7 @@
+{
+  // The modules the page imports when it needs them, type-checked as the rest is (../../tsconfig.json) but for the
+  // browser: the DOM's types and no Node's.
+  "extends": "../../tsconfig.json",
+  "compilerOptions": { "lib": ["ES2024", "DOM", "DOM.Iterable"], "types": [] },
+  "include": ["*.js"]
+}

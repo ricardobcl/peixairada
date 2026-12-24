@@ -1,5 +1,5 @@
-// Routes: the page and its icon — put together from its parts (lib/page.mjs), stamped, served under its policy — and the vendored
-// libraries.
+// Routes: the page and its icon — put together from its parts (lib/page.mjs), stamped, served under its policy —, the
+// modules it imports only when it needs them, and the vendored libraries.
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -93,6 +93,25 @@ const VENDOR_TYPES = {
   json: 'application/json; charset=utf-8',
   woff2: 'font/woff2',
 };
+
+/** What the page imports only when it needs it (2026-12-24), from public/lazy/: modules, never kept by the browser, so a
+ *  reload has the working tree's, as the page is. Open without the key (KEY_OPEN): an import can send no header, and
+ *  they are code, as the page is, with nothing of the user's. */
+export async function lazyRoute(req, res, url, path) {
+  let match;
+
+  if (req.method === 'GET' && (match = path.match(/^\/lazy\/([\w-]+\.js)$/))) {
+    const file = join(ROOT, 'public', 'lazy', match[1]);
+
+    if (!existsSync(file)) return json(res, 404, { error: 'not found' });
+    const body = readFileSync(file);
+
+    res.writeHead(200, { 'content-type': VENDOR_TYPES.js, 'cache-control': 'no-store' });
+    return res.end(body);
+  }
+
+  return NEXT;
+}
 
 /** The vendored libraries, from public/vendor/ — and the emoji's data, and a font. */
 export async function vendorRoute(req, res, url, path) {

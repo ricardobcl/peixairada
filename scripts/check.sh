@@ -19,10 +19,12 @@ echo "› format"
 echo "› the page's script"
 node scripts/check-page.mjs public/index.html
 # The types, from JSDoc (TypeScript's checkJs): the server, lib/, the scripts and the tests by tsconfig.json, and the
-# page's script whole, as it is served (scripts/typecheck-page.mjs). `npm run typecheck`.
+# page's script whole, as it is served (scripts/typecheck-page.mjs), and the modules it imports when it needs them by a
+# config of their own, with the browser's types (public/lazy/tsconfig.json). `npm run typecheck`.
 echo "› types"
 [ -x "$NM/.bin/tsc" ] || { echo "TypeScript is missing from $NM — npm install" >&2; exit 1; }
 "$NM/.bin/tsc" -p .
+"$NM/.bin/tsc" -p public/lazy
 node scripts/typecheck-page.mjs
 echo "› the tests: their environment, their temp dirs, every route named"
 node scripts/check-tests.mjs

@@ -59,7 +59,7 @@ npm run scenarios  # all; `-- drawer` narrows
 | `lib/termhold.mjs` | The holder: one process per drawer |
 | `lib/cdp.mjs`, `lib/testserver.mjs` | Harness: Chrome over CDP; a throwaway server |
 | `public/index.html`, `lib/page.mjs` | The page's skeleton; `page.mjs` inlines each part as served |
-| `public/css/`, `public/js/` | The page by concern. The script is one IIFE across its parts, in order |
+| `public/css/`, `public/js/` | The page by concern. The script is one IIFE across its parts, in order. `public/lazy/`: modules it imports late |
 | `scripts/{verify,scenario,webkit,perf,shell}.mjs`, `scenarios/` | Chrome, WebKit, cost and real-shell checks |
 | `scripts/fixture.mjs`, `scripts/fakes/` | A `~/.claude` look-alike; a fake for every CLI and service (each head lists its knobs) |
 

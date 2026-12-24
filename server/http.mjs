@@ -15,7 +15,7 @@ import { changeRoutes } from './routes/git.mjs';
 import { keyRoutes } from './routes/key.mjs';
 import { machineRoutes, usageRoute } from './routes/machine.mjs';
 import { openBoxRoutes } from './routes/open-box.mjs';
-import { pageRoute, vendorRoute } from './routes/page.mjs';
+import { lazyRoute, pageRoute, vendorRoute } from './routes/page.mjs';
 import { socketUpgrade } from './plugin-socket.mjs';
 import { pictureRoutes } from './routes/pictures.mjs';
 import { pluginRoutes } from './routes/plugins.mjs';
@@ -54,6 +54,7 @@ export const NEXT = Symbol('not this route');
 const ROUTES = [
   pageRoute,
   keyRoutes,
+  lazyRoute,
   vendorRoute,
   chatReadRoutes,
   changeRoutes,

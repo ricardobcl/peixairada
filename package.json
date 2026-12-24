@@ -9,7 +9,7 @@
     "test": "node --import ./test/env.mjs --test --test-concurrency=8 test/*.test.mjs",
     "check": "sh scripts/check.sh",
     "lint": "eslint . && node scripts/lint-page.mjs",
-    "typecheck": "tsc -p . && node scripts/typecheck-page.mjs",
+    "typecheck": "tsc -p . && tsc -p public/lazy && node scripts/typecheck-page.mjs",
     "format": "node scripts/format.mjs",
     "verify": "node scripts/verify.mjs",
     "webkit": "node scripts/webkit.mjs",
