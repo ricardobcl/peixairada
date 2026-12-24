@@ -94,17 +94,22 @@ function ensureXterm(tm) {
   // it settles (`settleUntil`, until a nudge lets go and SETTLE_MIN_MS past the snapshot at the least), a scroll that
   // leaves the end is put back; xterm's own listener ran first, this one undoes it in the same event, before a frame is
   // drawn.
-  $(tm.el.tbody)
-    .querySelector('.xterm-viewport')
-    .addEventListener('scroll', () => {
-      const buffer = tm.xt.buffer.active;
+  //   Put back too (2026-12-24): a body grown by a row of the chat's going (its foot, a draft's line) before its grid
+  // has. The browser clamps the scroll to the end there is, says so before the body's observer runs, and xterm took it for
+  // a hand two rows up, for good. At the end of its scroll area it is at its end, whatever the rows say.
+  const viewport = $(tm.el.tbody).querySelector('.xterm-viewport');
 
-      if (buffer.viewportY < buffer.baseY) {
-        fitNote(tm, 'scrolled up', { by: buffer.baseY - buffer.viewportY, kept: performance.now() < tm.settleUntil });
-      }
+  viewport.addEventListener('scroll', () => {
+    const buffer = tm.xt.buffer.active;
 
-      if (performance.now() < tm.settleUntil && buffer.viewportY < buffer.baseY) tm.xt.scrollToBottom();
-    });
+    if (buffer.viewportY >= buffer.baseY) return;
+
+    const kept =
+      performance.now() < tm.settleUntil || viewport.scrollTop + viewport.clientHeight >= viewport.scrollHeight - 1;
+
+    fitNote(tm, 'scrolled up', { by: buffer.baseY - buffer.viewportY, kept });
+    if (kept) tm.xt.scrollToBottom();
+  });
 
   tm.xt.onData(data => termSend(tm, data));
   hearLook(tm);
