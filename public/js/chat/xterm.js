@@ -107,6 +107,7 @@ function ensureXterm(tm) {
     });
 
   tm.xt.onData(data => termSend(tm, data));
+  hearLook(tm);
 
   tm.xt.onWriteParsed(() => {
     tm.parsedAt = performance.now(); // for the log, should it stop (termSaid)
@@ -1069,6 +1070,7 @@ function openTermSocket(tm, term) {
     tm.retry = 0;
     tm.snapped = false;
     tm.snapSaid = null;
+    tm.followsLook = false; // until its save says so
     fitTerm(tm, true);
     if (tm.g === focusG) tm.xt.focus();
     readFocusFromScreen(tm);

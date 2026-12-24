@@ -709,6 +709,10 @@ async function compact() {
 process.stdin.setRawMode?.(true);
 process.stdin.resume();
 process.stdin.setEncoding('utf8');
+// FAKE_FOLLOW: told of dark and light (mode 2031), it asks the ground again and prints the answer, as Claude Code's Auto
+const FOLLOW = !!process.env.FAKE_FOLLOW;
+
+if (FOLLOW) out('\x1b[?2031h');
 out('\x1b[?2004h\x1b[?1004h'); // bracketed paste, focus reporting — the modes the real one sets; the snapshot must carry them
 // History on resume: the transcript's last turns, the way Claude Code prints them back.
 const history = [];
@@ -1020,6 +1024,8 @@ process.stdin.on('data', async chunk => {
       if (csi) {
         const [all, arg, fin] = csi;
 
+        if (FOLLOW && fin === 'n' && /^\?997;[12]$/.test(arg)) out('\x1b]11;?\x1b\\');
+
         if (fin === 'D') cur = Math.max(0, cur - 1);
         else if (fin === 'C') cur = Math.min(cps().length, cur + 1);
         else if (fin === 'H') cur = lineStart();
@@ -1030,6 +1036,15 @@ process.stdin.on('data', async chunk => {
         else if (fin === '~' && arg === '200') pasting = true;
         offset += all.length;
         continue; // the rest — a focus report (I, O), a mouse report (M, m), up and down, a paste's end out of place — is nothing to the prompt
+      }
+
+      const ground = FOLLOW && /^\x1b\]11;(rgb:[\da-f/]+)(?:\x07|\x1b\\)/.exec(rest);
+
+      if (ground) {
+        say([`ground ${ground[1]}`, '']);
+        commit();
+        offset += ground[0].length;
+        continue;
       }
 
       const next = rest[1];

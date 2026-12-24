@@ -205,6 +205,17 @@ test('the modes a page relies on, the scroll region and the cursor in it, a pend
   await sameScreen(stream, { cols: 20, rows: 8, then: 'Q\r\nnext\x1b[1;1Htop' });
 });
 
+test('a program that asked to be told of dark and light is known by the save', async () => {
+  const vt = await loadGhosttyVt();
+  const term = vt.terminal(20, 4, { history: 100 });
+
+  term.write(Buffer.from('\x1b[?2031hhello'));
+  assert.match(xtermSave(term), /\x1b\[\?2031h/);
+  term.write(Buffer.from('\x1b[?2031l'));
+  assert.doesNotMatch(xtermSave(term), /2031/);
+  term.free();
+});
+
 test('origin mode: the cursor relative to the region, where the output after it lands', async () => {
   await sameScreen('a\r\nb\r\nc\x1b[3;6r\x1b[?6h\x1b[2;4Hhere', { cols: 20, rows: 8, then: '\x1b[1;1Hhome' });
 });

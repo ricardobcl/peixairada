@@ -194,6 +194,35 @@ const termSend = (tm, data) => {
   if (tm.ws?.readyState === 1 && tm.exited === null) tm.ws.send(JSON.stringify({ t: 'in', d: data }));
 };
 
+// Claude's colours follow the board's, its /theme on Auto: it asks the terminal's ground as it starts, and again only when
+// the terminal says dark or light changed. xterm 5.5 never says so; the board does, to a program that asked to be told
+// (mode 2031) and to no other — a zsh would have it typed at its prompt. Said once a change, and once as a drawer is
+// attached, which may have missed one: the holder's save carries the mode (lib/holdscreen.mjs).
+const LOOK_MODE = 2031;
+
+function sayLook(tm) {
+  const look = darkNow() ? 1 : 2;
+
+  if (!tm.followsLook || tm.lookSaid === look || tm.ws?.readyState !== 1) return;
+  tm.lookSaid = look;
+  termSend(tm, `\x1b[?997;${look}n`);
+}
+
+function hearLook(tm) {
+  const hear = follows => params => {
+    if (params.includes(LOOK_MODE)) {
+      if (follows !== tm.followsLook) tm.lookSaid = null;
+      tm.followsLook = follows;
+      sayLook(tm);
+    }
+
+    return false; // the others of the same sequence are xterm's
+  };
+
+  tm.xt.parser.registerCsiHandler({ prefix: '?', final: 'h' }, hear(true));
+  tm.xt.parser.registerCsiHandler({ prefix: '?', final: 'l' }, hear(false));
+}
+
 // What the board types into a claude for you goes as `type` (2026-11-27): the server types it, and ⏎ after it when
 // `send`, only while that claude asks nothing — a permission dialog takes keys as its answer, and a stale banner's
 // reply approved the tool call it was asking about. Null once typed, else why not.
