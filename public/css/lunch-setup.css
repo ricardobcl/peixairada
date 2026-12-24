@@ -105,7 +105,8 @@
   .agcar {
     transition: none;
   }
-  .gwait > .ic {
+  .gwait > .ic,
+  .kwait {
     animation: none !important;
   }
   .gwait > *,

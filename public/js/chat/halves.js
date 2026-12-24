@@ -1181,9 +1181,12 @@ async function takeOver(session) {
 
   let result = null;
 
+  keepWords(session);
+
   try {
     result = await api('POST', `/api/sessions/${session.id}/takeover`, termSize());
   } catch (error) {
+    dropKept();
     drawer.err = error.message;
   }
 

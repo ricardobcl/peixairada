@@ -135,6 +135,7 @@ function ensureXterm(tm) {
     tm.parsedAt = performance.now(); // for the log, should it stop (termSaid)
     roomSoon(tm); // under the floating header or behind it (checkRoom)
     termWrote(tm); // ⌘F's box open on it (find/term.js)
+    keptWrote(tm); // a chat just resumed: whether there is a screen to see (kept-words.js)
   });
 
   tm.xt.onResize(() => termWrote(tm));
@@ -1192,6 +1193,7 @@ function detachTerm(tm) {
 function termEnded(tm, code) {
   const wasNew = !tm.sessionId && !state.current;
 
+  dropKept();
   focusView.delete(tm.sessionId); // the view was that process's, not the chat's
   underOf.delete(tm.id);
   detachTerm(tm);

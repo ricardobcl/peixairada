@@ -6,7 +6,7 @@
 // transcript scrolls above, a live region sits at the bottom (rule · prompt · rule · three status lines), the
 // status timer rewrites only its own cells every second, and a resize (SIGWINCH) repaints the whole region —
 // which is exactly the behaviour behind the truncated-replay bug of 2026-09-20, and what the drawer tests need.
-// FAKE_TUI=fullscreen draws as `tui: fullscreen` does instead (see paint). It refuses to run without CLAUDE_DIR set to
+// FAKE_BOOT_MS is how long it takes to draw anything. FAKE_TUI=fullscreen draws as `tui: fullscreen` does instead (see paint). It refuses to run without CLAUDE_DIR set to
 // something other than ~/.claude: it must never write the real one.
 import { execFileSync } from 'node:child_process';
 import {
@@ -376,6 +376,7 @@ const register = (status = 'idle', waitingFor) =>
   );
 
 register();
+if (process.env.FAKE_BOOT_MS) await new Promise(up => setTimeout(up, Number(process.env.FAKE_BOOT_MS)));
 
 const bye = code => {
   try {

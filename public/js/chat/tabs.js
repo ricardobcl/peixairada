@@ -699,7 +699,16 @@ function placeLog(session, place) {
 
   const over = at >= 0 && !!terms[half].id && findsLog(session); // searched, over the drawer it turned from (2026-12-21)
 
-  el.hidden = at < 0 || (!!terms[half].id && !over);
+  const keeps = at >= 0 && !!terms[half].id && !over && keepsWords(session); // till its Claude has drawn (kept-words.js)
+
+  if (keeps) keptUp(session, half);
+  el.hidden = at < 0 || (!!terms[half].id && !over && !keeps);
+
+  for (const tm of terms) {
+    $(tm.el.body).classList.toggle('kept', keeps && tm.g === half);
+    $(tm.el.body).classList.remove('going');
+  }
+
   for (const tm of terms) $(tm.el.body).classList.toggle('finding', over && tm.g === half);
   for (const tm of terms) $(tm.el.body).classList.toggle('haslog', !el.hidden && el.parentElement === $(tm.el.body)); // as .nostrip
   if (was && !el.hidden) el.scrollTop = el.scrollHeight; // out from under the drawer: what came while it was hidden was never scrolled to

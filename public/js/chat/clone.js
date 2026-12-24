@@ -81,10 +81,19 @@ function cloneEvent(clone) {
 /** A chat that runs nowhere resumed in a drawer here — `claude --resume`, its folder cloned first or put back (the
  *  server's `back`) —: the >_ button's and ⌥⌘C's, and a plugin's resumeChat. The server's answer, else a throw. */
 async function resumeDrawer(session) {
-  const result = await withCheckout(session.id, () => api('POST', `/api/sessions/${session.id}/terminal`, termSize()));
+  keepWords(session);
 
-  showTerminal(session, result.terminal);
-  return result;
+  try {
+    const result = await withCheckout(session.id, () =>
+      api('POST', `/api/sessions/${session.id}/terminal`, termSize()),
+    );
+
+    showTerminal(session, result.terminal);
+    return result;
+  } catch (error) {
+    dropKept();
+    throw error;
+  }
 }
 
 async function openTerminalFor(session) {
