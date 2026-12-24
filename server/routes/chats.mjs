@@ -11,7 +11,8 @@ import { addLink, handoffItem, handoffText, linksOf } from '../links.mjs';
 import { iconHints } from '../looks.mjs';
 import { resolvePeers } from '../peers.mjs';
 import { findPeople, iconLogin, personOf } from '../people.mjs';
-import { chatsNaming, chatsNamingTicket, prMatch, TICKET_KEY, unlinkPr } from '../prs/mentions.mjs';
+import { chatsNaming, chatsNamingSlack, chatsNamingTicket, prMatch, TICKET_KEY, unlinkPr } from '../prs/mentions.mjs';
+import { isConversation, isTs } from '../slack/read.mjs';
 import { shownPr } from '../prs/refs.mjs';
 import { queueSessionPrs } from '../prs/status.mjs';
 import { undoOpinion } from '../prs/opinion.mjs';
@@ -221,13 +222,23 @@ export async function chatReadRoutes(req, res, url, path) {
     });
   }
 
-  // ⌥⌘K's box holding a PR's link (2026-11-03), a ticket's key or link (2026-12-03): every chat whose transcript names it
+  // ⌥⌘K's box holding a PR's link (2026-11-03), a ticket's key or link (2026-12-03), a Slack thread's (2026-12-24): every
+  // chat whose transcript names it
   if (req.method === 'GET' && path === '/api/named') {
     const ticket = url.searchParams.get('ticket');
 
     if (ticket !== null) {
       if (!TICKET_KEY.test(ticket)) return json(res, 400, { error: "that is not a ticket's key" });
       return json(res, 200, { ids: await chatsNamingTicket(ticket) });
+    }
+
+    const slack = url.searchParams.get('slack');
+
+    if (slack !== null) {
+      const [channel, thread] = slack.split(':');
+
+      if (!isConversation(channel) || !isTs(thread)) return json(res, 400, { error: "that is not a Slack thread's" });
+      return json(res, 200, { ids: await chatsNamingSlack(channel, thread) });
     }
 
     const pr = prMatch(url.searchParams.get('pr') || '');

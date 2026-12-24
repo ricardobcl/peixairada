@@ -23,6 +23,27 @@ function slackLink(url) {
   return { url: match[0], ws: match[1], channel: match[2], ts, thread, key: `${match[2]}:${thread}` };
 }
 
+// ---- a chat found by its thread's link, pasted in ⌥⌘K's box or the launcher's ----
+
+/** The thread a finder's box asks for: its permalink, alone in the box. */
+const slackAsked = typed => (slackOn() && !/\s/.test(typed.trim()) ? slackLink(typed.trim()) : null);
+
+/** The chats known to have it: those that came from it first, then those you named it in, the last word first. */
+function slackChats(link) {
+  const from = session => Number(!!session.slack.find(thread => thread.key === link.key).from);
+
+  return [...state.sessions.values()]
+    .filter(session => (session.slack || []).some(thread => thread.key === link.key))
+    .sort((left, right) => from(right) - from(left) || byWord(left, right));
+}
+
+/** …and what each has to do with it, on its row. */
+function slackWhy(session, link) {
+  const thread = (session.slack || []).find(known => known.key === link.key);
+
+  return thread ? `<span class="cur ids">${thread.from ? 'came from it' : 'you named it'}</span>` : '';
+}
+
 /** Where a conversation is, in words: its channel's name when the board knows it. */
 const slackPlace = where =>
   where.kind === 'dm'
@@ -122,27 +143,6 @@ function slackHtml(text) {
   return html;
 }
 
-/** The thread as Claude read it, message by message. */
-const slackMessages = thread =>
-  thread.messages
-    .map(
-      message =>
-        `<div class="slkm"><div class="slkw"><b>${esc(message.who || (message.bot ? 'an app' : 'somebody'))}</b>${message.at ? `<span>${esc(slackTime(message.at))}</span>` : ''}</div><div class="slkx">${slackHtml(message.text) || `<i>${message.files ? 'a file' : 'no words'}</i>`}</div></div>`,
-    )
-    .join('');
-
-const slackRowHtml = (thread, open) =>
-  `<button type="button" class="slkrow" aria-expanded="${open}" title="${open ? 'Fold the thread' : 'Unfold the thread, as Claude read it'}">${ICON.thread}<span class="slkt"><b>${esc(thread.title || 'A thread with no words')}</b><small>${esc(`${thread.who ? `${thread.who} in ` : ''}${slackPlace(thread)} · ${slackAnswers(thread.count)} · as read at ${slackTime(thread.at)}`)}</small></span><span class="chev" aria-hidden="true">›</span></button>`;
-
-/** A row's thread unfolded, or folded: its messages asked for once for each reading of it. */
-function slackFill(box, session, thread) {
-  const id = `${session.id} ${thread.key}`;
-  const open = slk.open.has(id);
-  const list = box.querySelector('.slkmsgs');
-
-  box.classList.toggle('on', open);
-  setHtml(box.querySelector('.slkhd'), slackRowHtml(thread, open));
-  list.hidden = !open;
 // ---- the thread as one of the chat's things ------------------------------------------------------------------------------
 // On the card, by its first words, in the row a PR's move and the plugins' words share (plugin/card.js), or its glyph in
 // the top row at the sizes that have no such row; in the header a mark after the tickets' and a row in its list; in the
@@ -235,6 +235,27 @@ function slackProps(session) {
     : '';
 }
 
+/** The thread as Claude read it, message by message. */
+const slackMessages = thread =>
+  thread.messages
+    .map(
+      message =>
+        `<div class="slkm"><div class="slkw"><b>${esc(message.who || (message.bot ? 'an app' : 'somebody'))}</b>${message.at ? `<span>${esc(slackTime(message.at))}</span>` : ''}</div><div class="slkx">${slackHtml(message.text) || `<i>${message.files ? 'a file' : 'no words'}</i>`}</div></div>`,
+    )
+    .join('');
+
+const slackRowHtml = (thread, open) =>
+  `<button type="button" class="slkrow" aria-expanded="${open}" title="${open ? 'Fold the thread' : 'Unfold the thread, as Claude read it'}">${ICON.thread}<span class="slkt"><b>${esc(thread.title || 'A thread with no words')}</b><small>${esc(`${thread.who ? `${thread.who} in ` : ''}${slackPlace(thread)} · ${slackAnswers(thread.count)} · as read at ${slackTime(thread.at)}`)}</small></span><span class="chev" aria-hidden="true">›</span></button>`;
+
+/** A row's thread unfolded, or folded: its messages asked for once for each reading of it. */
+function slackFill(box, session, thread) {
+  const id = `${session.id} ${thread.key}`;
+  const open = slk.open.has(id);
+  const list = box.querySelector('.slkmsgs');
+
+  box.classList.toggle('on', open);
+  setHtml(box.querySelector('.slkhd'), slackRowHtml(thread, open));
+  list.hidden = !open;
   if (!open) return;
 
   const got = slk.got.get(id);

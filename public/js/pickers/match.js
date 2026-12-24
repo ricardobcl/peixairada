@@ -96,10 +96,19 @@ const TICKET_LINK = /^https?:\/\/[^\s/]+\/browse\/([a-z][a-z0-9_]{1,9}-[1-9]\d{0
 const NAMED_STILL_MS = 300;
 
 function namedAsk() {
-  const typed = pick.mode === 'chat' ? $('#pickq').value.trim() : '';
+  const box = $('#pickq').value.trim();
+  const slack = ['chat', 'launch'].includes(pick.mode) ? slackAsked(box) : null; // a Slack thread's, in the launcher too
+  const typed = pick.mode === 'chat' && !slack ? box : '';
   const link = PR_LINK.exec(typed)?.[1];
   const key = link ? null : (TICKET_TYPED.test(typed) ? typed : TICKET_LINK.exec(typed)?.[1])?.toUpperCase();
-  const query = link ? `pr=${encodeURIComponent(`https://${link}`)}` : key ? `ticket=${key}` : null;
+
+  const query = slack
+    ? `slack=${slack.key}`
+    : link
+      ? `pr=${encodeURIComponent(`https://${link}`)}`
+      : key
+        ? `ticket=${key}`
+        : null;
 
   if (!query) {
     pick.named = null;
@@ -107,7 +116,8 @@ function namedAsk() {
   }
 
   if (pick.named?.query === query) return;
-  const ask = (pick.named = { query, what: link ? 'PR' : 'ticket', ids: null, err: null, go: false });
+  const what = slack ? 'Slack thread' : link ? 'PR' : 'ticket';
+  const ask = (pick.named = { query, what, ids: null, err: null, go: false });
 
   new Promise(resolve => setTimeout(resolve, TICKET_TYPED.test(typed) ? NAMED_STILL_MS : 0))
     .then(() => {

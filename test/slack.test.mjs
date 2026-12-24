@@ -5,7 +5,7 @@ import { appendFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { startTestServer, tmpDir, waitFor } from '../lib/testserver.mjs';
 import { searchSaid, threadSaid, tsOf } from '../scripts/fakes/slackwords.mjs';
-import { makeFixture, toolLines } from '../scripts/fixture.mjs';
+import { makeFixture, replyLines, toolLines } from '../scripts/fixture.mjs';
 import { permalink, plainSlack, readSearch, readThread, slackLinks } from '../server/slack/read.mjs';
 import { joinThreads } from '../server/slack/threads.mjs';
 
@@ -184,4 +184,34 @@ test('a chat’s thread: said while Slack is on, unfolded by its key', async ctx
 
   assert.equal(await put({ slack: null }), 200);
   assert.equal((await of(chat.id)).slack, undefined);
+});
+
+test('the chats that name a thread, whatever the board read of them', async ctx => {
+  const dir = tmpDir();
+  const claudeDir = `${dir}/claude`;
+  const filler = 'filler '.repeat(3000);
+  const reply = permalink('acme', place.id, tsOf(at(4)), tsOf(at(0)));
+
+  const inMiddle = words => id => [
+    ...replyLines({ id, cwd: dir, text: filler, at: at(0) }),
+    ...replyLines({ id, cwd: dir, text: words, at: at(0) }),
+    ...replyLines({ id, cwd: dir, text: filler, at: at(0) }),
+  ];
+
+  const {
+    chats: [first, inside],
+  } = makeFixture(claudeDir, [
+    { cwd: dir, title: 'Its first message', lines: inMiddle(`From ${link}.`) },
+    { cwd: dir, title: 'A reply in it', lines: inMiddle(`From ${reply}.`) },
+    { cwd: dir, title: 'Another thread', lines: inMiddle(`From ${permalink('acme', place.id, tsOf(at(5)))}.`) },
+    { cwd: dir, title: 'Another channel', lines: inMiddle(`From ${permalink('acme', 'C0OTHER0001', tsOf(at(0)))}.`) },
+  ]);
+
+  const srv = await startTestServer({ claudeDir, env: { TAIL_BYTES: '2000', HEAD_BYTES: '200' } });
+
+  ctx.after(() => srv.stop());
+  const named = await srv.api(`api/named?slack=${place.id}:${tsOf(at(0))}`);
+
+  assert.deepEqual(named.body.ids.sort(), [first.id, inside.id].sort());
+  assert.equal((await srv.api('api/named?slack=C1:2')).status, 400);
 });

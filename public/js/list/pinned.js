@@ -233,6 +233,7 @@ const chatFields = session => [
   session.lastPrompt || '',
   session.live?.name || '',
   session.agent ? `@${agentShort(session.agent)} ${session.agent}` : '',
+  (session.slack || []).map(thread => thread.title || '').join(' '), // its Slack threads' first words (2026-12-24)
 ];
 
 /** A picker row's word on why it matched: the PRs and tickets that hold a word of the query as typed (a web address

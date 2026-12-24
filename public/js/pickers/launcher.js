@@ -423,6 +423,23 @@ function launchRows(raw) {
   const query = raw.slice(pre.length).trim().toLowerCase();
 
   if (!raw.trim()) return LAUNCH_MENU();
+  const thread = slackAsked(raw);
+
+  // a Slack thread's link: its chats alone, those its transcript names after those that say so (namedAsk)
+  if (thread) {
+    const known = slackChats(thread);
+
+    const named = (pick.named?.ids || [])
+      .map(id => state.sessions.get(id))
+      .filter(chat => chat && !known.includes(chat));
+
+    return [...known, ...named.sort(byWord)].map(session => ({
+      kind: 'chat',
+      id: session.id,
+      s: session,
+      why: slackWhy(session, thread) || '<span class="cur ids">named in its transcript</span>',
+    }));
+  }
 
   const best = (items, fields) => {
     const hits = [];
@@ -507,7 +524,7 @@ function launchRow(item, index, sel, mark, heads = pick.mode === 'launch') {
     return row(
       'chat',
       '<span class="sq"></span>',
-      `${chatIcon(session)}${ticks(mark(session.title))}${session.id === state.current ? '<span class="cur">current</span>' : ''}${item.asks ? `<span class="cur">${esc(askWords(session))}</span>` : ''}`,
+      `${chatIcon(session)}${ticks(mark(session.title))}${session.id === state.current ? '<span class="cur">current</span>' : ''}${item.asks ? `<span class="cur">${esc(askWords(session))}</span>` : ''}${item.why || ''}`,
       projSaid(session) ? `${projIcon(session.project)}${mark(session.project)}` : '',
       item.asks // the asking list's (2026-12-14): how long it has waited
         ? `<span class="st" data-state="asking" data-at="${esc(new Date(askedAt(session)).toISOString())}"></span>`

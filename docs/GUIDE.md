@@ -125,7 +125,7 @@ setup file, and how the pictures are made.
   first words, who wrote them and where, how many answered. A press unfolds the thread right there. It is the thread as
   the chat's Claude read it, and says when: the board asks Slack nothing and keeps none of it. The thread a chat came
   from is on its card by its first words, and in its header, its ··· and its properties beside its PRs and tickets; a
-  click opens it.
+  click opens it. Paste a thread's link in the launcher (⌥⌘L) or in ⌥⌘K's box, and the chat that has it comes up.
 - 🎨 **Projects** — folders, or named sets of folders, each in a colour of your choosing.
 - 🐛 **A chat's icon and colour** — click the mark between the project and the title in its header (its icon, once it
   has one), right-click its card › *Icon and colour…*, or ⌥⌘L › *Icon…* or *Colour…*. One popover: whose colour, this
@@ -614,7 +614,7 @@ The list is the setup file's `plugins`, and each one's settings are its `x.<name
 
 | Key | Does |
 |---|---|
-| ⌥⌘K | find any chat; typed, done chats too, and a PR's link or a ticket's key finds every chat that names it; `/`, the box's Skills or ⇥ a skill or agent instead |
+| ⌥⌘K | find any chat; typed, done chats too, and a PR's link, a ticket's key or, with Slack on, a thread's link finds every chat that names it; `/`, the box's Skills or ⇥ a skill or agent instead |
 | ⌘F · ⌘G ⇧⌘G | find in what you last clicked or typed in · the next match, the one before ([Find](#find)) |
 | ⇧⌘F | find what was said in every chat, done ones too; a match opens its chat there |
 | ⌥⌘N · ⌥⌘O | new chat · new chat in your ⌥⌘O project |

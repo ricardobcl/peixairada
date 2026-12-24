@@ -105,6 +105,17 @@ export function chatsNamingTicket(key) {
   return chatsHolding(project.toLowerCase(), Buffer.from(`-${number}`), true);
 }
 
+/** The chats that name a Slack thread (2026-12-24; its permalink in a finder's box): by its first message's permalink,
+ *  or by a reply's, which says the thread it is in. */
+export async function chatsNamingSlack(channel, thread) {
+  const found = await Promise.all([
+    chatsHolding(`/archives/${channel}`.toLowerCase(), Buffer.from(`/p${thread.replace('.', '')}`)),
+    chatsHolding('thread_ts=', Buffer.from(thread)),
+  ]);
+
+  return [...new Set(found.flat())];
+}
+
 /**
  * Record one sighting: `by` is who said it ('user' / 'claude'), or null for a `pr-link` line — Claude
  * Code writes several of those per PR, so they order the list and date it but do not count as mentions.

@@ -306,17 +306,21 @@ function pickRender(keep = false) {
     const order = (left, right) => RANK[rankOf(left)] - RANK[rankOf(right)] || byWord(left, right);
     const slash = query.startsWith('/');
 
+    const thread = slackAsked($('#pickq').value);
+
     const found = slash
       ? []
-      : hunt(
-          [...state.sessions.values()]
-            .filter(
-              session => (visible(session) && (query || bucket(session) !== 'done')) || (query && session.removed),
-            )
-            .sort(order),
-          chatFields,
-          session => doneWorth(session, query),
-        );
+      : thread
+        ? slackChats(thread)
+        : hunt(
+            [...state.sessions.values()]
+              .filter(
+                session => (visible(session) && (query || bucket(session) !== 'done')) || (query && session.removed),
+              )
+              .sort(order),
+            chatFields,
+            session => doneWorth(session, query),
+          );
 
     const named = (pick.named?.ids || [])
       .map(id => state.sessions.get(id))
@@ -337,7 +341,7 @@ function pickRender(keep = false) {
     pick.list = slash ? skills : [...found, ...named];
 
     const chatRow = (session, index) =>
-      `<div class="pkrow chat${sel(index)}" data-i="${index}" data-state="${chatState(session)}" style="${repoStyle(chatColor(session))}" title="${esc(session.cwd || '')}"><span class="sq"></span><span class="n">${chatIcon(session)}${ticks(mark(session.title))}${agentTag(session, 'cur runas')}${idsHit(session, query)}${named.includes(session) ? '<span class="cur ids">named in its transcript</span>' : ''}${asleep(session) ? `<span class="cur zzt">${ICON.moon}snoozed ${esc(snoozeSay(session.snooze))}</span>` : ''}${session.removed ? '<span class="cur">deleted from the board</span>' : ''}${session.id === state.current ? '<span class="cur">current</span>' : ''}</span><span class="num">${projIcon(session.project)}${mark(session.project)}</span><span class="st">${chatState(session)}</span><span class="t" data-at="${esc(wordAt(session))}"></span></div>`;
+      `<div class="pkrow chat${sel(index)}" data-i="${index}" data-state="${chatState(session)}" style="${repoStyle(chatColor(session))}" title="${esc(session.cwd || '')}"><span class="sq"></span><span class="n">${chatIcon(session)}${ticks(mark(session.title))}${agentTag(session, 'cur runas')}${idsHit(session, query)}${named.includes(session) ? '<span class="cur ids">named in its transcript</span>' : ''}${thread ? slackWhy(session, thread) : ''}${asleep(session) ? `<span class="cur zzt">${ICON.moon}snoozed ${esc(snoozeSay(session.snooze))}</span>` : ''}${session.removed ? '<span class="cur">deleted from the board</span>' : ''}${session.id === state.current ? '<span class="cur">current</span>' : ''}</span><span class="num">${projIcon(session.project)}${mark(session.project)}</span><span class="st">${chatState(session)}</span><span class="t" data-at="${esc(wordAt(session))}"></span></div>`;
 
     row = (item, index) => (item.kind === 'skill' ? launchRow(item, index, sel, skMark, false) : chatRow(item, index));
   } else if (pick.mode === 'chatpick') {
@@ -589,7 +593,7 @@ function pickRender(keep = false) {
   pick.sel = Math.max(0, Math.min(pick.sel, pick.list.length - 1));
   const rows = pick.list.map(row);
 
-  const asked = pick.mode === 'chat' && pick.named;
+  const asked = ['chat', 'launch'].includes(pick.mode) && pick.named;
 
   const reading = !asked
     ? ''
@@ -602,11 +606,13 @@ function pickRender(keep = false) {
   $('#picklist').innerHTML =
     rows.join('') + (reading && `<div class="none">${esc(reading)}</div>`) ||
     `<div class="none">${
-      pick.mode !== 'chat'
-        ? `no ${PICK_NOUN[pick.mode] || 'project'} matches`
-        : query.startsWith('/')
-          ? 'no skill or agent matches'
-          : `no chat matches${asked ? '' : ' · / finds a skill or agent'}`
+      asked?.what === 'Slack thread'
+        ? 'no chat has this Slack thread'
+        : pick.mode !== 'chat'
+          ? `no ${PICK_NOUN[pick.mode] || 'project'} matches`
+          : query.startsWith('/')
+            ? 'no skill or agent matches'
+            : `no chat matches${asked ? '' : ' · / finds a skill or agent'}`
     }</div>`;
 
   fillAges($('#picklist'));
@@ -619,6 +625,11 @@ function pickChoose(index) {
   const item = pick.list[index];
   const dlg = $('#pick');
 
+  if (!item && ['chat', 'launch'].includes(pick.mode) && pick.named && !pick.named.ids) {
+    pick.named.go = true;
+    return;
+  } // the answer opens the first it names
+
   if (['launch', 'toggle', 'prs', 'asking'].includes(pick.mode)) return launchChoose(item);
 
   if (pick.mode === 'base') {
@@ -627,11 +638,6 @@ function pickChoose(index) {
     else if (item) newChatOnBranch(pick.ctx.cwd, pick.ctx.branch, { base: item.ref, agent: pick.ctx.agent });
     return;
   }
-
-  if (!item && pick.mode === 'chat' && pick.named && !pick.named.ids) {
-    pick.named.go = true;
-    return;
-  } // the answer opens the first it names
 
   if (!item) {
     dlg.close();
