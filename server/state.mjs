@@ -78,10 +78,11 @@ export let waitsFrom = null;
 
 // Slack (2026-12-24), the board's own words alone, nothing Slack said: `sent` a draft's call -> { at, link }, once sent
 // from the board; `lookedAt` when Home's catch-up last looked; `seen` a thread's key -> the ts you have seen it up to;
-// `told` a chat and its thread -> when its last word there was sent or put away.
+// `told` a chat and its thread -> when its last word there was sent or put away; `away` a draft's call -> when its line
+// under the drawer was.
 /** @type {{ sent: Record<string, object>, seen: Record<string, string>, told: Record<string, string>,
- *    lookedAt: string | null }} */
-export let slackKept = { sent: {}, seen: {}, told: {}, lookedAt: null };
+ *    away: Record<string, string>, lookedAt: string | null }} */
+export let slackKept = { sent: {}, seen: {}, told: {}, away: {}, lookedAt: null };
 const SLACK_KEPT_MAX = 200; // of each, the latest
 
 export const PRIORITY_MAX = 200;
@@ -327,6 +328,7 @@ export function loadState() {
       sent: kept.sent && typeof kept.sent === 'object' ? kept.sent : {},
       seen: kept.seen && typeof kept.seen === 'object' ? kept.seen : {},
       told: kept.told && typeof kept.told === 'object' ? kept.told : {},
+      away: kept.away && typeof kept.away === 'object' ? kept.away : {},
       lookedAt: typeof kept.lookedAt === 'string' ? kept.lookedAt : null,
     };
 
@@ -397,7 +399,7 @@ export function loadState() {
   stateRead = true;
 }
 
-/** One of Slack's kept, the latest last. @param {'sent' | 'seen' | 'told'} what */
+/** One of Slack's kept, the latest last. @param {'sent' | 'seen' | 'told' | 'away'} what */
 export function keepSlack(what, key, value) {
   const kept = slackKept[what];
 

@@ -284,7 +284,7 @@ real one (by device and inode), and `inClaudeDir` refuses a chat folder inside i
   shell as this Mac's Safari (`slackAgent`). → `slack-side.mjs`, `shell-checks/slack-side.mjs`
 * **A Slack draft, or a last word (`lastword.mjs`: merged, never deployed), is sent by your second press alone**
   (`sendDraft`): its place off the server's record, one call, once (`may.once`), its end read off the tool's answer
-  (`callsIn`). → `slack-drafts.mjs`, `slack-last.mjs`
+  (`callsIn`). Under a drawer the last has a line (`draftLine`). → `slack-{drafts,last,line}.mjs`
 * **A catch-up's row stands on a message Slack's own answer holds** (`checkRows`), never the look's words: its link is
   built here, and nothing Slack said is stored; the watch (`slack/watch.mjs`) keeps times alone. → `slack-{catchup,watch}.test.mjs`
 * **A plugin page's cookies go to the shell alone** (`pageCookies`), into that page's own store before it loads: never

@@ -1,14 +1,14 @@
 // ---- A Slack message the chat's Claude drafted (2026-12-24) -----------------------------------------------------------
 // Its call in the transcript is a box: to whom, in which thread, and the words, yours to edit and copy. The chat's
-// properties and its ··· have the same box in a dialog, for a chat whose drawer is over its transcript. The draft is
-// in Slack: *Open the thread* goes there, an edit of yours copied to paste over it. *Send…* is two presses, and goes
+// properties and its ··· have the same box in a dialog, and so has a line under the drawer that is over the transcript.
+// The draft is in Slack: *Open the thread* goes there, an edit of yours copied to paste over it. *Send…* is two presses, and goes
 // through Claude's connector (the server's slack/send.mjs): as you, with the mark Slack puts under what an app sends.
 // Nothing else sends it. An edit is kept for this tab (sessionStorage): what was sent stays in its box.
 const SLACK_EDITS = 'peixairada-slack-edits';
 
 // a draft → your words over it; its own words; the one whose Send was pressed once; whether the log was drawn with
-// boxes; a draft → why your press was refused
-const slkd = { edits: new Map(), words: new Map(), sure: null, on: null, no: new Map() };
+// boxes; a draft → why your press was refused; those whose line was put away, before the server says so
+const slkd = { edits: new Map(), words: new Map(), sure: null, on: null, no: new Map(), away: new Set() };
 
 try {
   slkd.edits = new Map(JSON.parse(sessionStorage.getItem(SLACK_EDITS) || '[]'));
@@ -103,6 +103,7 @@ function draftsDraw() {
   const open = /** @type {HTMLDialogElement} */ ($('#slkdlg'));
 
   lastDialog();
+  draftLine(state.sessions.get(state.current));
 
   for (const box of $('#log').querySelectorAll('.slkd')) draftDraw(box, state.sessions.get(state.current));
 
@@ -133,17 +134,23 @@ function draftDialog(session, box) {
   draftsDraw();
 }
 
-/** A draft's box there, from the properties or a menu. */
-async function draftOpen(session, id) {
-  try {
-    if (!slkd.words.has(id)) {
-      const { text } = await api(
-        'GET',
-        `/api/slack/draft?chat=${encodeURIComponent(session.id)}&draft=${encodeURIComponent(id)}`,
-      );
+/** A draft's own words read, for a box or a press outside the transcript. */
+async function draftRead(session, id) {
+  if (slkd.words.has(id)) return;
 
-      slkd.words.set(id, text);
-    }
+  const { text } = await api(
+    'GET',
+    `/api/slack/draft?chat=${encodeURIComponent(session.id)}&draft=${encodeURIComponent(id)}`,
+  );
+
+  slkd.words.set(id, text);
+}
+
+/** A draft's box there, from the properties, a menu or its line; `sure`, as if its Send… was pressed: the whole of it is
+ *  in sight for the second press. */
+async function draftOpen(session, id, sure = false) {
+  try {
+    await draftRead(session, id);
   } catch (error) {
     return note($('#shead'), `The draft was not read: ${error.message}`, true);
   }
@@ -151,6 +158,7 @@ async function draftOpen(session, id) {
   const box = html2el(draftHtml(id));
 
   box.classList.add('on');
+  if (sure) slkd.sure = id;
   draftDialog(session, box);
 }
 
@@ -246,6 +254,90 @@ const draftProps = session =>
         `<button type="button" class="gpitem" data-draft="${esc(draft.id)}" title="Its words, to edit, copy or send"><i class="gpslk">${ICON.draft}</i><span>${esc(draft.words)}<small>${draft.sent ? `sent to ${esc(draftTo(draft))}${draft.sent.edited ? ', edited' : ''}` : draft.sending ? 'on its way' : draft.error ? 'not sent' : `a draft to ${esc(draftTo(draft))}`}</small></span></button>`,
     )
     .join('');
+
+// ---- the draft of a chat that runs in a drawer ----
+// The drawer is over the transcript, and the draft's box with it: the last draft has a line under the drawer, its box a
+// press away. Only the last, and for a day: one you sent from Slack itself is still a draft to the board.
+const DRAFT_LINE_MS = 86_400_000;
+
+/** The draft the line has, or null. */
+function draftLined(session) {
+  if (!session?.terminal || !slackOn()) return null;
+  const draft = (session.slackDrafts || []).filter(known => !known.own).at(-1);
+
+  return draft &&
+    !draft.sent &&
+    !draft.away &&
+    !slkd.away.has(draft.id) &&
+    Date.now() - Date.parse(draft.at) < DRAFT_LINE_MS
+    ? draft
+    : null;
+}
+
+function draftLine(session) {
+  const line = $('#slkline');
+  const draft = draftLined(session);
+
+  line.hidden = !draft;
+  if (!draft) return;
+  line.dataset.draft = draft.id;
+  const no = slkd.no.get(draft.id) || draft.error;
+  const words = slkd.edits.has(draft.id) ? slkd.edits.get(draft.id).replace(/\s+/g, ' ').trim() : draft.words;
+
+  const button = (act, label, tip) =>
+    `<button type="button" class="btn" data-line="${act}" title="${esc(tip)}">${label}</button>`;
+
+  setHtml(
+    line,
+    `${ICON.thread}<button type="button" class="t" data-line="open" title="The whole of it, to edit, copy or send"><b>Draft to ${esc(draftTo(draft))}</b> <span${no ? ' class="no"' : ''}>${esc(draft.sending ? 'On its way: it takes about 10 seconds…' : no || words)}</span></button>${
+      draft.sending
+        ? ''
+        : `${button('send', 'Send…', 'Shows the whole of it, and asks once more')}${button('copy', 'Copy', 'Its words, to paste in Slack')}<button type="button" class="lx" data-line="away" title="Put this line away · the draft stays in ··· and in Slack" aria-label="Put this line away">${ICON.close}</button>`
+    }`,
+  );
+
+  draftRead(session, draft.id).catch(error => console.error('slack draft', error)); // ready for Copy, whose press says a failure
+}
+
+// a press on the line leaves the keys where they were: with the claude over it
+$('#slkline').addEventListener('mousedown', event => event.preventDefault());
+
+$('#slkline').addEventListener('click', async event => {
+  const button = event.target.closest('[data-line]');
+  const session = state.sessions.get(state.current);
+  const { draft: id } = $('#slkline').dataset;
+
+  if (!button || !draftOf(session, id)) return;
+
+  const does = {
+    open: () => draftOpen(session, id),
+    send: () => draftOpen(session, id, true),
+    copy: async () => {
+      await draftRead(session, id);
+      const ok = await copyText(draftText(id));
+
+      note(button, ok ? 'Copied' : 'Could not copy it', !ok);
+    },
+    away: async () => {
+      slkd.away.add(id);
+      draftLine(session);
+
+      try {
+        await api('POST', '/api/slack/away', { chat: session.id, draft: id });
+      } catch (error) {
+        slkd.away.delete(id);
+        draftsDraw();
+        throw error;
+      }
+    },
+  };
+
+  try {
+    await does[button.dataset.line]();
+  } catch (error) {
+    note($('#shead'), error.message, true);
+  }
+});
 
 // ---- a reply asked of the chat's Claude ----
 /** Its Claude asked to draft your reply in the thread the chat came from: typed into its box, unsent, for what to say is

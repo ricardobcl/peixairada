@@ -274,6 +274,78 @@
   width: 100%;
   margin: 0 0 10px;
 }
+/* The last draft of a chat in a drawer, in a line under it (slack-draft.js): where it goes and its words, a press on them
+   the whole of it */
+#slkline {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  padding: 6px 12px;
+  border-top: 1px solid var(--line);
+  background: var(--bg);
+  font-size: var(--fs-sm);
+  line-height: 1.4;
+}
+#slkline[hidden] {
+  display: none;
+}
+#slkline .ic {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+#slkline > .ic {
+  margin-right: 4px;
+  color: var(--muted);
+}
+#slkline .t {
+  flex: 1 1 0;
+  min-width: 0;
+  overflow: hidden;
+  padding: 2px 0;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+}
+#slkline .t b {
+  margin-right: 4px;
+  color: var(--ink);
+  font-weight: 600;
+}
+#slkline .t:hover {
+  color: var(--ink);
+}
+#slkline .t .no {
+  color: var(--needs);
+}
+#slkline .lx {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--r-2);
+  background: none;
+  color: var(--muted);
+  cursor: pointer;
+}
+#slkline .lx:hover {
+  background: var(--ctl-hi);
+  color: var(--ink);
+}
 /* Home's catch-up (home/slack.js): the picks, the count, the haiku, a row a message */
 .home .hslack {
   display: grid;

@@ -2,7 +2,8 @@
 // and the words, for the board to show as a box you can edit, copy and send (slack/send.mjs). The draft itself is in
 // Slack, where the connector put it. In memory, as the threads are; which were sent, and when, is the board's own
 // (state.mjs's `slackKept`): a send is remembered by its draft's call.
-import { slackKept } from '../state.mjs';
+import { schedulePush } from '../sse.mjs';
+import { keepSlack, slackKept } from '../state.mjs';
 import { lastDraft } from './lastword.mjs';
 import { isConversation, isTs, permalink, plainSlack, slackLinks } from './read.mjs';
 import { bagOf, notePlace, placeIn, slackOn, slackTool } from './threads.mjs';
@@ -18,7 +19,7 @@ function draftIn({ channel_id: channel, thread_ts: thread, message }) {
 }
 
 /** A call of the chat's Claude that drafts a message, or sends one: the draft, for its entry to carry. */
-export function noteDraftCall(session, block) {
+export function noteDraftCall(session, block, ts) {
   const tool = slackTool(block.name);
 
   if (tool !== 'slack_send_message_draft' && tool !== 'slack_send_message') return null;
@@ -32,6 +33,7 @@ export function noteDraftCall(session, block) {
     return null;
   }
 
+  draft.at = ts;
   bag.drafts.set(block.id, draft);
   if (bag.drafts.size > DRAFTS_MAX) bag.drafts.delete(bag.drafts.keys().next().value);
   return draft;
@@ -99,7 +101,8 @@ function openOf(session, draft) {
 }
 
 /** A draft for the page: where it goes, its first words, and what became of it. `old`: Claude drafted that place again;
- *  `lost`: Slack did not take it, so the words are here alone; `own`: the board's, never in Slack. */
+ *  `lost`: Slack did not take it, so the words are here alone; `own`: the board's, never in Slack; `away`: its line under
+ *  the drawer put away. */
 function said(session, id, draft, last) {
   const bag = session.slack;
   const thread = draft.thread && bag.threads.get(`${draft.channel}:${draft.thread}`);
@@ -110,11 +113,13 @@ function said(session, id, draft, last) {
     ...placeIn(draft.channel),
     url: openOf(session, draft),
     words: plainSlack(draft.text, 90),
+    ...(draft.at && { at: draft.at }),
     inThread: !!draft.thread,
     ...(thread && { title: plainSlack(thread.messages[0].text, 90) }),
     ...(last !== id && { old: true }),
     ...(draft.lost && { lost: true }),
     ...(draft.own && { own: true }),
+    ...(slackKept.away[id] && { away: true }),
     ...(sent ? { sent } : bag.sending.get(id)),
   };
 }
@@ -139,3 +144,11 @@ export function draftOf(session, id) {
 
 /** …its words, for a box outside the transcript. */
 export const draftWords = (session, id) => (slackOn() && draftOf(session, id)?.text) || null;
+
+/** Its line under the drawer put away, for good: the draft stays in the chat, its properties and its ···. */
+export function putAway(session, id) {
+  if (!slackOn() || !draftOf(session, id)) return false;
+  keepSlack('away', id, new Date().toISOString());
+  schedulePush(session);
+  return true;
+}

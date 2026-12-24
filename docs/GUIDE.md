@@ -128,7 +128,9 @@ setup file, and how the pictures are made.
   click opens it. A Slack link opens beside the chat, in Slack's own page, where you sign in once as in a browser; ⌥-click
   opens Slack's app. Settings › Slack turns the two round. Paste a thread's link in the launcher (⌥⌘L) or in ⌥⌘K's box, and the chat that has it comes up.
 - ✏️ **Slack drafts** — a Slack message the chat's Claude drafts is a box in the chat, and in its ··· and properties:
-  to whom, in which thread, and the words, yours to edit and copy. *Open the thread* goes to the draft in Slack, an edit of
+  to whom, in which thread, and the words, yours to edit and copy. While the chat runs in a drawer, the last one has a line
+  under the terminal for a day: a press on its words opens the box, *Send…* and *Copy* are beside them, and × puts the line away
+  for good, not the draft. *Open the thread* goes to the draft in Slack, an edit of
   yours copied to paste over it. *Send…* says where it goes, and a second press sends it: a small claude makes that one
   call through your Claude's Slack connector, once, with exactly those words, in about 10 seconds. It goes as you, and
   Slack writes *Sent using @Claude* under it. Nothing is sent without those two presses. *Reply in its thread…* asks the

@@ -3,7 +3,7 @@
 import { json, jsonBody, NEXT } from '../http.mjs';
 import { oneLink, openInSlack } from '../slack/app.mjs';
 import { catchUp, lookSaid, RANGES } from '../slack/catchup.mjs';
-import { draftWords } from '../slack/drafts.mjs';
+import { draftWords, putAway } from '../slack/drafts.mjs';
 import { dropLast, lastSaid, writeLast } from '../slack/lastword.mjs';
 import { sendDraft } from '../slack/send.mjs';
 import { slackOn, slackThread } from '../slack/threads.mjs';
@@ -43,6 +43,15 @@ export async function slackRoutes(req, res, url, path) {
     const text = session && draftWords(session, url.searchParams.get('draft') || '');
 
     return text ? json(res, 200, { text }) : json(res, 404, { error: 'that draft is not in this chat' });
+  }
+
+  if (req.method === 'POST' && path === '/api/slack/away') {
+    const body = await jsonBody(req);
+    const session = sessions.get(String(body.chat || ''));
+
+    return session && putAway(session, String(body.draft || ''))
+      ? json(res, 200, { ok: true })
+      : json(res, 404, { error: 'that draft is not in this chat' });
   }
 
   // your press on a draft's Send, twice: the words as the box has them, the place as the draft has it

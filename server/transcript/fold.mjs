@@ -558,7 +558,7 @@ export function fold(session, line) {
             ts,
           };
 
-          const draft = noteDraftCall(session, block); // a Slack message drafted (2026-12-24)
+          const draft = noteDraftCall(session, block, ts); // a Slack message drafted (2026-12-24)
 
           if (draft) entry.draft = draft;
           if (block.name === 'SendMessage') noteSend(session, entry, block);

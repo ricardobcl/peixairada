@@ -133,11 +133,11 @@ main {
   min-width: 320px;
   background: var(--bg);
   display: grid;
-  grid-template-rows: auto auto auto auto 1fr auto auto;
+  grid-template-rows: auto auto auto auto 1fr auto auto auto;
   grid-template-columns: minmax(0, 1fr);
   min-height: 0;
 }
-/* Placed by hand: #prlist, #rival, #keepline, #waitline and #resume hide with display:none, which takes them out of auto-placement
+/* Placed by hand: #prlist, #rival, #keepline, #slkline, #waitline and #resume hide with display:none, which takes them out of auto-placement
      and slid the body into an auto row — a gap under it on a short chat, the drawer pushed off the bottom
      on a long one. Everything below the header is #groups now, so there is one row to place, not three. */
 #shead {
@@ -155,11 +155,14 @@ main {
 #groups {
   grid-row: 5;
 }
-#waitline {
+#slkline {
   grid-row: 6;
 }
-#resume {
+#waitline {
   grid-row: 7;
+}
+#resume {
+  grid-row: 8;
 }
 /* The app filling the screen, camera housing included (2026-09-27, ⌃⌘F): peixFill says where the housing is, in this
      page's px, and the strip either side of it is the top row's to use. The chat list's head stays put while the list

@@ -322,6 +322,13 @@ test('a draft: its box’s words, sent once at your press to where it goes, and 
   );
 
   assert.equal((await srv.api(`api/slack/draft?chat=${chat.id}&draft=${second}`)).body.text, 'fixed *now*');
+  assert.ok(Date.now() - Date.parse((await of(second)).at) < 60_000, 'when it was drafted');
+
+  // its line under the drawer put away: that one's alone, and kept
+  assert.equal((await ask('api/slack/away', 'POST', { chat: chat.id, draft: 'toolu_none' })).status, 404);
+  assert.equal((await ask('api/slack/away', 'POST', { chat: chat.id, draft: first })).status, 200);
+  assert.deepEqual([(await of(first)).away, (await of(second)).away], [true, undefined]);
+  assert.ok(JSON.parse(readFileSync(`${srv.dir}/state.json`, 'utf8')).slack.away[first], 'over a restart');
   assert.equal((await send('toolu_none', 'hi')).status, 404);
   assert.equal((await send(second, '  ')).status, 400);
   assert.equal((await send(second, 'x'.repeat(5000))).status, 400);
