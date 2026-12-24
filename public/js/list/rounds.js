@@ -148,22 +148,24 @@ const pchip = (session, pr) =>
  *  click; its menu a square's (context-menu.js). `plain`: the label alone, no chip, in a line that names it in words;
  *  `full`: its repo before the number — by default where the chat's PRs span several repos. */
 const prLink = (session, pr, { plain = false, full = prSpans(session) } = {}) =>
-  `<a class="${plain ? 'plnk' : 'pchip plnk'}" href="${esc(pr.url)}" data-url="${esc(pr.url)}" data-sid="${esc(session.id)}" target="_blank" rel="noopener"${plain ? '' : ` style="--h:${prHue(session, pr)}"`} title="${esc(`${pr.label}${pr.title ? ` — ${pr.title}` : ''}\nclick: open it · right-click: more`)}">${esc(prShort(session, pr, full))}</a>`;
+  `<a class="${plain ? 'plnk' : 'pchip plnk'}" href="${esc(pr.url)}" data-url="${esc(pr.url)}" data-sid="${esc(session.id)}" target="_blank" rel="noopener"${plain ? '' : ` style="--h:${prHue(session, pr)}"`} title="${esc(`${pr.label}${pr.title ? ` — ${pr.title}` : ''}\n${linkWays(pr.url)} · right-click: more`)}">${esc(prShort(session, pr, full))}</a>`;
 
 // Every such link opens the same way (2026-12-14), before whatever row or card it sits in takes the click as its own:
-// the chat it is of opened first, when another is — a card's, a row of home's —, then the PR. ⌘-click is the browser's.
+// the chat it is of opened first, when another is — a card's, a row of home's —, then the PR; behind or outside, neither
+// (click.js). In a browser ⌘-click is its own.
 document.addEventListener(
   'click',
   event => {
     const link = /** @type {Element} */ (event.target).closest?.('a.plnk[data-url]');
 
-    if (!link || event.metaKey || event.ctrlKey || event.shiftKey || event.button) return;
+    if (!link || event.ctrlKey || event.button || (!inApp && (event.metaKey || event.shiftKey))) return;
     event.preventDefault();
     event.stopPropagation();
 
     const id = link.dataset.sid;
 
     if (!id || id === state.current || !state.sessions.has(id)) return showPr(link.dataset.url);
+    if (wayOf(event) !== 'beside') return showPr(link.dataset.url, state.sessions.get(id));
 
     openSession(id).then(() => {
       if (state.current === id) showPr(link.dataset.url);

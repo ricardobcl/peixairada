@@ -107,10 +107,23 @@ function openPath(href, at = pressAt(window.event)) {
   } else openExternal(href);
 }
 
-/** A path pressed on a terminal: as in the transcript. */
-function openTermPath(tm, word, href, event) {
-  if (!pathMore(tm.sessionId, word, pressAt(event))) openPath(href, pressAt(event));
-}
+/** What a link on a terminal says while the pointer rests on it (tip.js), beside its row; let go as it leaves. */
+const termSays = (tm, said) => ({
+  hover: event => {
+    const screen = tm.xt.element?.querySelector('.xterm-screen');
+
+    if (!screen) return;
+    const { top, height } = screen.getBoundingClientRect();
+    const row = height / tm.xt.rows;
+
+    tipAt(
+      tm.xt.element,
+      new DOMRect(event.clientX, top + Math.floor((event.clientY - top) / row) * row, 0, row),
+      said(),
+    );
+  },
+  leave: tipOff,
+});
 
 /** The paths on one line of a drawer, as xterm links: those the server knows, asked for the first time the pointer is
  *  on the line. Resolves null for a line the pointer has left since, or one drawn anew: xterm files a late answer under the line
@@ -138,7 +151,8 @@ async function termLinks(tm, row) {
           text: text.slice(start, end),
           href: link.href,
           range: { start: { x: cell[start] + 1, y: row }, end: { x: cell[end - 1] + 1, y: row } },
-          activate: event => tm.linkPress && openTermPath(tm, word, link.href, event),
+          activate: event => tm.linkPress && openPlace(tm.sessionId, word, pressAt(event)),
+          ...termSays(tm, () => linkTip({ href: link.href, title: link.title, path: true })),
         }
       : [];
   });

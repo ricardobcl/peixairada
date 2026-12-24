@@ -108,7 +108,7 @@ function agvFilesHtml(session, files) {
   const shown = agv.files ? files : files.slice(0, AGV_FILES);
 
   const file = ({ path, made }) =>
-    `<a class="agvf" href="${esc(fileUrl(path))}" title="${esc(`${path}\nclick: open it in ${editor().name}`)}">${made ? '<b title="It made this file">+</b> ' : ''}${esc(pathTail(path, session.cwd))}</a>`;
+    `<a class="agvf" href="${esc(fileUrl(path))}" title="${esc(`${path}\n${linkWays('', true)}`)}">${made ? '<b title="It made this file">+</b> ' : ''}${esc(pathTail(path, session.cwd))}</a>`;
 
   return `<div class="agvfs">${shown.map(file).join('')}${files.length > AGV_FILES ? `<button type="button" class="agsrest" data-act="files" aria-expanded="${agv.files}">${agv.files ? 'Fewer' : `${files.length - AGV_FILES} more`}</button>` : ''}</div>`;
 }

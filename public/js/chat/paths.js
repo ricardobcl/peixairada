@@ -127,7 +127,7 @@ function pathLink(sid, word, bare = false) {
 
   if (said.kind === 'several') return { said, href, title: `${said.count} files have this name: pick one` };
   if (said.kind === 'branch') return { said, href, title: `On the branch ${said.ref} alone` };
-  return { said, href, title: `Open ${filePath(href)} in ${editor().name}` };
+  return { said, href, title: pathShort(sid, filePath(href)) };
 }
 
 function pathDress(anchor, sid) {
@@ -189,35 +189,6 @@ function pathsIn(root, sid) {
     sid,
     anchors.map(anchor => anchor.dataset.path),
   );
-}
-
-/** A path's link pressed where the answer is not one file here: a list to pick from, or a word on where it is. True when
- *  that was all. `at`: what it is said beside. */
-function pathMore(sid, word, at) {
-  const said = pathSaid(sid, word);
-  const { line, to } = pathParts(word);
-  const session = state.sessions.get(sid);
-
-  if (said?.kind === 'branch' && session) {
-    openFile(session, { path: said.path, ref: said.ref, line, to });
-    return true;
-  }
-
-  if (said?.kind !== 'several') return false;
-  const rect = at.getBoundingClientRect();
-
-  ctxShow(
-    said.files.map(file => ({
-      t: pathShort(sid, file.path),
-      sub: file.touched ? 'this chat read it or wrote it' : undefined,
-      fn: () => session && openFile(session, { path: file.path, said: word, line, to }),
-    })),
-    rect.left,
-    rect.bottom + 4,
-    'path',
-  );
-
-  return true;
 }
 
 /** A path as said to you: from the chat's folder, or from home. */

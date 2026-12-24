@@ -178,8 +178,8 @@ export default async function (ctx) {
     'the same links, each a zed://file one',
   );
 
-  ctx.assert.equal(out.zed.anchors[1][2], `Open ${cwd}/src/app.js:42 in Zed`);
-  ctx.assert.equal(out.zed.anchors[7][2], `Open ${cwd}/src/y.ts:3 in Zed`, 'the [file:3](…#L3) one too');
+  ctx.assert.equal(out.zed.anchors[1][2], 'src/app.js:42');
+  ctx.assert.equal(out.zed.anchors[7][2], 'src/y.ts:3', 'the [file:3](…#L3) one too');
 
   ctx.assert.deepEqual(
     out.zed.rows,

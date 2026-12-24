@@ -1349,7 +1349,7 @@ window.peixPaneOpen = (key, url, behind = false) => {
   return true;
 }; // a logged-in page's new window, logged in as it is: a tab of the same kind, in its store (the shell's storeOpened)
 
-/** A page on a tab of its own right after tab `from`, on its strip, and nothing else moved: the tab in front stays,
+/** A page on a tab of its own right after tab `from`, on its strip — with none, beside the chat — and nothing else moved: the tab in front stays,
  *  the keys too, and its view is made when it is first shown. A page on a tab already: that tab, left as it is. */
 function openBehind(session, from, url) {
   const logged = isLoggedTab(from); // a logged-in page's, logged in too
@@ -1364,10 +1364,10 @@ function openBehind(session, from, url) {
 
   if (isSplit(session)) {
     if (!homes.has(session.id)) homes.set(session.id, new Map());
-    homes.get(session.id).set(key, homeOf(session, from));
+    homes.get(session.id).set(key, from ? homeOf(session, from) : besideChat(session));
   }
 
-  syncTerm(session);
+  if (session.id === state.current) syncTerm(session);
 }
 
 // A tab's menu (2026-12-14): its right-click and its pane's control at the strip's end, one set of rows in words, each

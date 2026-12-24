@@ -1,7 +1,7 @@
 // Where a web page opens in the app (2026-10-21): Settings › General › Links — in the board, a tab of the chat; or in
 // the browser, but for the sites the board keeps (github.com at first, each an address's start) — the default since
 // that evening. The app's bridge is faked, as in pane-tabs.mjs, so what goes to the browser is a posted `external`.
-// What this checks: the row is the app's alone; by default GitHub's pages stay and the rest go; picked, every page is a
+// What this checks: the row is the app's alone; by default GitHub's pages and this Mac's own (2026-12-24) stay and the rest go; picked, every page is a
 // tab and the shell keeps every link out; back in the browser, a link in the transcript to another site goes out while a
 // PR stays a tab, the box is the list (whole names: not github.company.com), a new window from a page follows the same
 // rule, and back in the board nothing goes out.
@@ -54,8 +54,8 @@ export default async function (ctx) {
 
   ctx.assert.deepEqual(
     await asks(urls),
-    [true, false, false, true, true, true, true, true],
-    "GitHub's kept, the rest out",
+    [true, false, false, true, true, false, true, true],
+    "GitHub's and this Mac's own kept, the rest out",
   );
 
   // in the board: every link out stays, the box off and saying why
@@ -90,7 +90,7 @@ export default async function (ctx) {
 
   ctx.assert.deepEqual(
     await asks(urls),
-    [true, false, false, true, true, true, true, true],
+    [true, false, false, true, true, false, true, true],
     'github.com kept, whole: not github.company.com, nor gist',
   );
 

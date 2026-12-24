@@ -16,7 +16,11 @@ function ensureXterm(tm) {
     // Claude Code writes every link as an OSC 8 hyperlink — a bare URL too —, and xterm's own provider for those, asked
     // before the web-links addon, has nothing but confirm() and window.open() without a handler: in the app's view both
     // are a no, and no click on a link in a drawer opened anything (2026-11-25). http(s) only, as xterm's default.
-    linkHandler: { activate: (event, uri) => tm.linkPress && termWebLink(event, uri) }, // guardLinks
+    linkHandler: {
+      activate: (event, uri) => tm.linkPress && termWebLink(event, uri), // guardLinks
+      hover: (event, uri) => termSays(tm, () => linkTip({ href: uri })).hover(event),
+      leave: tipOff,
+    },
     allowProposedApi: true, // xterm 5.5 keeps `unicode`, which the widths' add-on registers with, behind it
   });
 
@@ -82,7 +86,13 @@ function ensureXterm(tm) {
   tm.xt.loadAddon(tm.fit);
   exactFit(tm);
   tm.xt.registerLinkProvider({ provideLinks: (lineNumber, cb) => cb(termWords(tm, lineNumber)) }); // the transcript's own
-  tm.xt.loadAddon(new WebLinksAddon.WebLinksAddon((event, uri) => tm.linkPress && termWebLink(event, uri)));
+
+  tm.xt.loadAddon(
+    new WebLinksAddon.WebLinksAddon((event, uri) => tm.linkPress && termWebLink(event, uri), {
+      hover: (event, uri) => termSays(tm, () => linkTip({ href: uri })).hover(event),
+      leave: tipOff,
+    }),
+  );
 
   // the paths on a line (2026-09-26)
   tm.xt.registerLinkProvider({

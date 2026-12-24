@@ -175,30 +175,55 @@ export default async function (ctx) {
   out.tool = await linksAt('Merged widgets#12');
   ctx.assert.deepEqual(out.tool, [pr]);
 
-  // the second half pressed: the whole path, in the editor. The attach's repaint moves the rows: pressed again
-  // until it opens
+  // the second half pressed, the whole path: ⌥ in the editor, a click beside. The attach's repaint moves the rows:
+  // pressed again until it opens
   const opened = () => ctx.evaluate(`window.__posts.filter(post => post.type === 'external').map(post => post.url)`);
 
-  for (let attempt = 0; attempt < 30 && !(await opened()).length; attempt++) {
-    const at = await ctx.evaluate(`(() => {
-      const rows = window.peix.screen(0), y = rows.findIndex(row => row.includes('ories/order-totals'));
-      const box = document.querySelector('#termBody .xterm-screen').getBoundingClientRect(), grid = window.peix.grid();
-      return { x: box.left + 10.5 * box.width / grid.cols, y: box.top + (y + 0.5) * box.height / grid.rows };
-    })()`);
+  const beside = () =>
+    ctx.evaluate(`[...document.querySelectorAll('.ptab[data-tab^="file:"]')].map(tab => tab.dataset.tab.slice(5))`);
 
-    for (const dx of [-60, 0]) {
-      await ctx.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: at.x + dx, y: at.y });
+  const press = async (modifiers, done) => {
+    for (let attempt = 0; attempt < 30 && !(await done()).length; attempt++) {
+      const at = await ctx.evaluate(`(() => {
+        const rows = window.peix.screen(0), y = rows.findIndex(row => row.includes('ories/order-totals'));
+        const box = document.querySelector('#termBody .xterm-screen').getBoundingClientRect(), grid = window.peix.grid();
+        return { x: box.left + 10.5 * box.width / grid.cols, y: box.top + (y + 0.5) * box.height / grid.rows };
+      })()`);
+
+      for (const dx of [-60, 0]) {
+        await ctx.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: at.x + dx, y: at.y });
+      }
+
+      await ctx.sleep(200);
+      if ((await ctx.evaluate(`window.peix.xt(0)._core.linkifier.currentLink?.link.text`)) !== LONG) continue;
+
+      if (!out.says) {
+        await ctx.sleep(500); // it waits a moment; a repaint meanwhile let the link go, and the tip with it
+        out.says = await ctx.evaluate(`document.querySelector('#tip:popover-open')?.innerText`);
+        if (!out.says) continue;
+        await ctx.shot('says');
+      }
+
+      for (const type of ['mousePressed', 'mouseReleased']) {
+        await ctx.send('Input.dispatchMouseEvent', {
+          type,
+          x: at.x,
+          y: at.y,
+          button: 'left',
+          clickCount: 1,
+          modifiers,
+        });
+      }
     }
 
-    await ctx.sleep(200);
-    if ((await ctx.evaluate(`window.peix.xt(0)._core.linkifier.currentLink?.link.text`)) !== LONG) continue;
+    return done();
+  };
 
-    for (const type of ['mousePressed', 'mouseReleased']) {
-      await ctx.send('Input.dispatchMouseEvent', { type, x: at.x, y: at.y, button: 'left', clickCount: 1 });
-    }
-  }
-
-  out.opened = await opened();
-  ctx.assert.deepEqual(out.opened, [`vscode://file${LONG}`], 'the whole path, once');
+  out.opened = await press(1, opened);
+  ctx.assert.deepEqual(out.opened, [`vscode://file${LONG}`], '⌥-click: the whole path in the editor, once');
+  ctx.assert.match(out.says, /order-totals\.integration\.test\.mjs:118:7\nclick: beside · ⌘: behind · ⌥: in VS Code$/);
+  ctx.assert.deepEqual(await beside(), []);
+  out.beside = await press(0, beside);
+  ctx.assert.deepEqual(out.beside, [LONG.slice(0, -6)], 'a click: beside');
   return out;
 }

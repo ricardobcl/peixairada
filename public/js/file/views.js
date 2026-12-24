@@ -190,7 +190,8 @@ function docView(tab) {
     }
 
     for (const link of /** @type {NodeListOf<HTMLElement>} */ (tab.body.querySelectorAll('a[data-raw]'))) {
-      link.title = `Open ${homePath(filePath(link.getAttribute('href')))} here`;
+      link.dataset.path = '';
+      link.title = homePath(filePath(link.getAttribute('href')));
     }
 
     tab.body.scrollTop = top;

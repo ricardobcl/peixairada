@@ -326,8 +326,7 @@ $('#sessions').addEventListener('click', event => {
 
   if (cpr) {
     event.stopPropagation();
-    openSession(card.dataset.id);
-    showPr(cpr.dataset.url);
+    openOf(card.dataset.id, session => showPr(cpr.dataset.url, session));
     return;
   } // that chat, with that PR open
 
@@ -336,8 +335,7 @@ $('#sessions').addEventListener('click', event => {
   if (ext) {
     event.stopPropagation();
     if (openClaimed(ext.dataset.href, state.sessions.get(card.dataset.id))) return;
-    openSession(card.dataset.id);
-    openExternal(ext.dataset.href, { s: state.sessions.get(card.dataset.id) });
+    openOf(card.dataset.id, session => openExternal(ext.dataset.href, { s: session }));
     return;
   } // a plugin's words or its mark, a link: its scheme's plugin, else as a ticket's
 
@@ -345,8 +343,7 @@ $('#sessions').addEventListener('click', event => {
 
   if (ctk) {
     event.stopPropagation();
-    openSession(card.dataset.id);
-    openExternal(ctk.dataset.url, { s: state.sessions.get(card.dataset.id) });
+    openOf(card.dataset.id, session => openExternal(ctk.dataset.url, { s: session }));
     return;
   } // …or that ticket
 

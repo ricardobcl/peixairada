@@ -234,7 +234,7 @@
           <div class="srow set" data-kw="external editor vscode zed path link file folder open window"><span class="sl" id="slEd"><b>External editor</b><small>In its own window: a path clicked in a chat at its line, and ⌥⌘V the chat's folder</small></span><span class="sseg" role="radiogroup" aria-labelledby="slEd" id="edPick"><button type="button" role="radio" data-ed="vscode">VS Code</button><button type="button" role="radio" data-ed="zed">Zed</button></span><div class="edsay" id="edSay" role="status" hidden></div></div>
         </div></section>
         <section class="sgrp" id="linksRow" hidden><h6 class="sgh" id="sgLinks">Links</h6><div class="slist" role="group" aria-labelledby="sgLinks">
-          <div class="srow set" data-kw="links web pages open browser board pane tab github external safari chrome"><span class="sl" id="slPages"><b>Web pages open</b><small>A link in a chat, a PR or a ticket — and one out of a page here to another site</small></span><span class="sseg" role="radiogroup" aria-labelledby="slPages" id="pagesPick"><button type="button" role="radio" data-out="0">In the board</button><button type="button" role="radio" data-out="1">In the browser</button></span></div>
+          <div class="srow set" data-kw="links web pages open browser board pane tab github external safari chrome"><span class="sl" id="slPages"><b>Web pages open</b><small>A link to another site, in a chat or out of a page here. This Mac’s own pages stay in the board, and ⌥-click is always the browser</small></span><span class="sseg" role="radiogroup" aria-labelledby="slPages" id="pagesPick"><button type="button" role="radio" data-out="0">In the board</button><button type="button" role="radio" data-out="1">In the browser</button></span></div>
           <div class="srow set sub" id="sitesRow" data-kw="links sites addresses prefixes board github kept keep"><label class="sl" for="boardSites"><b>…but these, in the board</b><small data-d="An address's start each, commas between: github.com, or github.com/acme" data-off="Every page opens in the board"></small></label><input type="text" id="boardSites" spellcheck="false" autocomplete="off" autocapitalize="off" placeholder="github.com"></div>
         </div></section>
         <section class="sgrp" id="fsRow" hidden><h6 class="sgh" id="sgWindow">Window</h6><div class="slist" role="group" aria-labelledby="sgWindow">
@@ -614,6 +614,7 @@
 <!--#include file="js/settings/project-editor.js" -->
 <!--#include file="js/chat/prs.js" -->
 <!--#include file="js/chat/links.js" -->
+<!--#include file="js/chat/click.js" -->
 <!--#include file="js/chat/paths.js" -->
 <!--#include file="js/chat/slack.js" -->
 <!--#include file="js/chat/slack-show.js" -->

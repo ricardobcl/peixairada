@@ -67,6 +67,7 @@ const sitesKept = () => (prefs.boardSites || []).map(siteOf).filter(Boolean);
 const inBoard = url =>
   !prefs.pagesOut ||
   slackKept(url) ||
+  localPage(url) || // this Mac's own pages stay (2026-12-24)
   sitesKept().some(kept => {
     const site = siteOf(url);
 
@@ -132,7 +133,7 @@ function openExternal(
   }
 
   used(useKind(url, ide));
-
+  const way = ide ? 'beside' : wayOf();
   const slack = slackOn() && slackTarget(url);
 
   if (slack) return slackOpen(slack, session); // beside the chat, or Slack's app (chat/slack-side.js)
@@ -151,10 +152,12 @@ function openExternal(
     return;
   }
 
-  if (!IN_PANE.test(url) || !session || (!ide && !inBoard(url))) {
+  if (!IN_PANE.test(url) || !session || way === 'out' || (!ide && !inBoard(url))) {
     post({ type: 'external', url });
     return;
   } // vscode://, zed://, mailto:… — the system's; a page off the board's sites, the browser
+
+  if (way === 'behind') return openBehind(session, null, url);
 
   // A page of the chat, on a tab of its own in the strip (2026-09-20): web pages one per URL, in the order first
   // opened — a PR, a docs page, a dev server (2026-09-26; the strip's ↗ is the way out to the browser); the folder's
@@ -197,9 +200,9 @@ function hidePr() {
   shownPr.url = null;
 }
 
-function showPr(url) {
-  shownPr.url = url;
-  openExternal(url);
+function showPr(url, session = state.sessions.get(state.current)) {
+  if (wayOf() === 'beside') shownPr.url = url;
+  openExternal(url, { s: session });
 }
 
 // Every link in the chat pane passes here: a PR chip or a PR link in a reply opens the PR (in the app, on a tab
@@ -331,8 +334,9 @@ $('#chat').addEventListener('click', event => {
   if (!anchor) return;
   const href = anchor.getAttribute('href') || '';
 
-  if (anchor.dataset.path && pathMore(state.current, anchor.dataset.path, anchor)) {
+  if (anchor.dataset.path) {
     event.preventDefault();
+    openPlace(state.current, anchor.dataset.path, anchor);
     return;
   }
 
@@ -341,14 +345,16 @@ $('#chat').addEventListener('click', event => {
     return;
   } // a scheme a plugin claims: its own to open
 
-  if (href.startsWith('zed:') && zedMissing()) {
+  // a file an agent made or read, by its whole path
+  if (/^[a-z-]+:\/\/file\//i.test(href)) {
     event.preventDefault();
-    zedNote(anchor);
-    used('open:file', { failed: true });
+    if (wayOf() === 'out') return openPath(href, anchor);
+    const { path, line } = pathParts(filePath(href));
+
+    used('open:file');
+    openFile(state.sessions.get(state.current), { path, line, said: path }, wayOf());
     return;
   }
-
-  if (/^[a-z-]+:\/\/file\//i.test(href)) used('open:file'); // left to the browser or the shell, below
 
   if (GH_PR.test(href) && !anchor.dataset.ext) {
     event.preventDefault();
@@ -363,7 +369,7 @@ $('#chat').addEventListener('click', event => {
   }
 
   // the board's own origin by its parts, never a prefix (2026-11-27): http://127.0.0.1:7331@elsewhere.example/ is elsewhere
-  if (inApp && /^https?:/.test(href) && !sameOrigin(href)) {
+  if ((inApp || wayOf() === 'out') && /^https?:/.test(href) && !sameOrigin(href)) {
     event.preventDefault();
     openExternal(href);
   }

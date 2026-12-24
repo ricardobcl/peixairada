@@ -90,13 +90,35 @@ function fileSet(tab, { key, path, ref = null, said = null, line = null, to = nu
   Object.assign(tab, { file: null, text: null, base: null, wordAt: null, lookAt: 0, asking: 0 });
 }
 
+/** A file on a tab behind the one in front, yours from the start; one on a tab already stays as it is. */
+function fileBehind(session, spec) {
+  const key = fileKey(spec);
+  const open = xTabs.get(session.id) || [];
+
+  if (open.includes(key)) return;
+  const tab = /** @type {FileTab} */ ({ key, path: spec.path, trail: [], keep: true });
+
+  fileSet(tab, { ...spec, key });
+  fileTabs.get(session.id).set(key, tab);
+  xTabs.set(session.id, [...open, key]);
+
+  if (isSplit(session)) {
+    if (!homes.has(session.id)) homes.set(session.id, new Map());
+    homes.get(session.id).set(key, besideChat(session));
+  }
+
+  if (session.id === state.current) syncTerm(session);
+}
+
 /**
- * A file, or a folder, opened beside the chat, or put on show where it is.
+ * A file, or a folder, opened beside the chat, or put on show where it is; `way` 'behind' leaves you where you are.
  * @param {any} session
  * @param {{ path: string, ref?: string | null, said?: string | null, line?: number | null, to?: number | null }} spec
+ * @param {string} [way]
  */
-function openFile(session, spec) {
+function openFile(session, spec, way = 'beside') {
   if (!fileTabs.has(session.id)) fileTabs.set(session.id, new Map());
+  if (way === 'behind') return fileBehind(session, spec);
   const files = fileTabs.get(session.id);
   const key = fileKey(spec);
   const open = xTabs.get(session.id) || [];
@@ -203,15 +225,23 @@ function filePress(tab, event) {
   event.preventDefault();
   event.stopPropagation();
 
-  if (go) return fileGo(tab, { path: go.dataset.go, said: tab.said });
+  if (go) return filePass(tab, { path: go.dataset.go, said: tab.said }, go);
   const { path, line, to } = pathParts(unURI(link.dataset.raw).replace(/\?[^#]*/, ''));
 
-  if (path) {
-    fileGo(tab, {
-      path: normPath(path.startsWith('/') ? path : `${fileDir(tab.path)}/${path}`),
-      ...{ ref: tab.ref, said: tab.said, line, to },
-    });
-  }
+  if (!path) return;
+  const file = normPath(path.startsWith('/') ? path : `${fileDir(tab.path)}/${path}`);
+
+  filePass(tab, { path: file, ref: tab.ref, said: tab.said, line, to }, link);
+}
+
+/** On from a tab, as the press says (click.js): in it, on a tab behind, or in your editor. */
+function filePass(tab, spec, at) {
+  const way = wayOf();
+  const session = state.sessions.get(tab.sid);
+
+  if (way === 'beside') return fileGo(tab, spec);
+  if (way === 'behind') return session && openFile(session, spec, way);
+  openPath(fileUrl(spec.path, spec.line), at);
 }
 
 /** The files a chat's panes show, each box in its pane; the rest hidden, those of no tab let go. */

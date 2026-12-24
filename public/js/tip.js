@@ -6,7 +6,8 @@
 // pointer leaves, so whatever reads a title reads it. It waits TIP_IN the first time and comes at once while one was
 // just up; a press, a key, a scroll put it away till the pointer leaves. A popover, so it stands over a modal dialog;
 // in the app never over a pane's page, which would cover it (paneRects). peix.tip() says what it shows.
-const TIP_AT = '[title], [data-tip], :is(button, [role="button"])[aria-label]';
+const TIP_LINKS = ':is(#log, #agv, .fvdoc) a[href]';
+const TIP_AT = `[title], [data-tip], :is(button, [role="button"])[aria-label], ${TIP_LINKS}`; // a link says where it goes (click.js)
 const TIP_IN = 450;
 const TIP_WARM = 400;
 const TIP_GAP = 7;
@@ -20,6 +21,7 @@ const TIP_KEYS =
 const tip = {
   el: null,
   anchor: null,
+  rect: null, // where it is said, when that is not the anchor's own box
   took: false,
   named: false,
   timer: 0,
@@ -42,6 +44,9 @@ function tipParts(said) {
 
   if (dash > 0 && dash <= TIP_NAME_MAX) return { name: rest.slice(0, dash), more: rest.slice(dash + 3), keys };
 
+  const line = rest.indexOf('\n');
+
+  if (line > 0 && line <= TIP_NAME_MAX) return { name: rest.slice(0, line), more: rest.slice(line + 1), keys };
   return rest.length <= TIP_NAME_MAX ? { name: rest, more: '', keys } : { name: '', more: rest, keys };
 }
 
@@ -49,6 +54,7 @@ function tipParts(said) {
 function tipSaid(el) {
   const said = el.dataset.tip ?? el.getAttribute('title');
 
+  if (el.matches(TIP_LINKS)) return linkSaid(el, said);
   if (said !== null) return said;
 
   const label = el.getAttribute('aria-label') || '';
@@ -85,14 +91,14 @@ function tipGive() {
   }
 
   if (tip.named) el.removeAttribute('aria-label');
-  tip.anchor = null;
+  tip.anchor = tip.rect = null;
   tip.took = tip.named = false;
 }
 
 /** Where it stands: under the control (over it in the window's lower half, beside it on the rail), the first of
  *  those that is in the window and over no pane page. */
 function tipPlace(el, anchor) {
-  const box = anchor.getBoundingClientRect();
+  const box = tip.rect || anchor.getBoundingClientRect();
   const width = el.offsetWidth;
   const height = el.offsetHeight;
   const within = (value, room) => Math.max(6, Math.min(value, room - 6));
@@ -174,6 +180,21 @@ function tipHide() {
     tip.el.hidePopover();
     tip.wentAt = Date.now();
   }
+}
+
+/** Words of a place that is no element: a link on a terminal, over `el`, at `rect`. */
+function tipAt(el, rect, said) {
+  if (!said || !HTMLElement.prototype.showPopover) return;
+  tipLeave();
+  el.dataset.tip = said;
+  Object.assign(tip, { anchor: el, rect });
+  tip.timer = setTimeout(tipShow, TIP_IN);
+}
+
+function tipOff() {
+  if (!tip.rect) return;
+  delete tip.anchor?.dataset.tip;
+  tipLeave();
 }
 
 function tipLeave() {

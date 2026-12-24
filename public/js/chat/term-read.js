@@ -214,7 +214,7 @@ function rowOwnLinks(tm, at) {
 /** What a link of the transcript does when it is pressed on a terminal: as a click on it there. */
 function openWord(tm, { href, word }, event) {
   if (word) {
-    openTermPath(tm, word, href, event);
+    openPlace(tm.sessionId, word, pressAt(event));
     return;
   }
 
@@ -242,6 +242,9 @@ function termWords(tm, lineNumber) {
   const links = (agreed ? found[0] : rowOwnLinks(tm, lineNumber - 1)).map(link => ({
     ...link,
     activate: event => tm.linkPress && openWord(tm, link, event),
+    ...termSays(tm, () =>
+      linkTip({ href: link.href, title: link.word && pathLink(tm.sessionId, link.word)?.title, path: !!link.word }),
+    ),
   }));
 
   return links.length ? links : undefined;
