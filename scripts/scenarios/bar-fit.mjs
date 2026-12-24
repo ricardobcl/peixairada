@@ -130,7 +130,7 @@ export default async function (ctx) {
       say('chat', { on: true, repo: 'acme/chat', unread: 3 });
       say('clone', { ref: 'acme/widgets', dir: '/tmp/acme/widgets', phase: 'Receiving objects', percent: 11 });
       say('update', { checkout: true, on: false, behind: 0, failed: { at: new Date().toISOString(), error: 'npm ci failed' } });
-      say('loops', { loops: [{ id: 'brief', on: true, holding: { until: new Date(Date.now() + 3600e3).toISOString(), said: 'quiet hours' } }], open: [], tries: [], rules: {} });
+      say('loops', { loops: [{ id: 'brief', on: true, holding: { until: new Date(Date.now() + 3600e3).toISOString(), said: 'quiet hours' } }], open: [], desk: [], tries: [], rules: {} });
       say('awake', { awake: true, lid: true, idleSleep: null, power: 'battery' });
       say('plugins', { auto: false, entries: [{ id: 'gh:acme/tools', plugins: [], news: { count: 1, plugins: [{ name: 'login', from: '0.3.0', to: '0.4.0', how: 'changed' }] } }] });
       say('lunch', { on: true, phase: 'lunch', places: [{ name: 'Tasca', dishes: ['Bacalhau à Brás'], price: '9 €' }] });
