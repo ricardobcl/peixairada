@@ -10,6 +10,7 @@ import { alive, ON_LINUX, startTestServer, tmpDir, waitFor } from '../lib/testse
 const desktop = await import('../server/linux/desktop.mjs');
 const { idleSleepOn, inhibitArgs, powerNow } = await import('../server/linux/awake.mjs');
 const { keepSecret, readSecret } = await import('../server/linux/secret.mjs');
+const { inScope, scopeArgs } = await import('../server/linux/scope.mjs');
 const { givePty, keepPty } = await import('../server/linux/pty-build.mjs');
 const FAKES = fileURLToPath(new URL('../scripts/fakes/', import.meta.url));
 
@@ -277,4 +278,19 @@ test('the terminals’ module over an update: kept by version, put back, compile
   await assert.rejects(givePty(dir, '/usr/bin/false', process.env, state));
   packageAt('../../x');
   await assert.rejects(givePty(dir, npm, process.env, state), /version is not one/);
+});
+
+test('a drawer’s scope: only as the service, only where systemd makes one, the command whole after `--`', async ctx => {
+  const command = ['/usr/bin/node', 'holder.mjs', '--x', 'a b'];
+  const args = scopeArgs('t1-abc', command);
+
+  assert.deepEqual(args.slice(args.indexOf('--') + 1), command);
+  assert.ok(args.includes('--scope') && args.includes('--unit=peixairada-drawer-t1-abc'));
+  assert.deepEqual(await inScope('t1-abc', command), command, 'not the service: as it is');
+
+  if (process.platform !== 'linux') return;
+  const bin = fake(ctx, 'SYSTEMD_RUN_BIN', 'echo "no bus" >&2; exit 1');
+
+  setEnv(ctx, 'PEIXAIRADA_UNIT', '1');
+  assert.deepEqual(await inScope('t1-abc', command), command, `refused by ${bin}: as it is, and it still opens`);
 });

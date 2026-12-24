@@ -11,7 +11,8 @@
 # PORT / NOTIFY env vars, this shell's PATH and its node are written into the unit at install time — after switching Node
 # versions or moving a CLI, install again. CHROME, when this shell has one, too.
 #
-# KillMode=process: a stop or a restart ends the server alone. The holders are in the unit's cgroup, and with the default
+# KillMode=process: a stop or a restart ends the server alone. A holder that got no scope of its own
+# (server/linux/scope.mjs) is in the unit's cgroup, and with the default
 # every drawer's claude would go with it. OOMPolicy=continue for the same reason: a build killed for memory in one drawer
 # is not the service's end.
 # No sandboxing (NoNewPrivileges, ProtectHome, PrivateTmp, a UMask): a drawer is your own shell, started by this service,

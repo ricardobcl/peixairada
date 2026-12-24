@@ -29,6 +29,7 @@ import { gateArgs } from '../keep/gate.mjs';
 import { cloneFor, cloneUnder, folderBack, putBack } from '../folders.mjs';
 import { privateDir } from '../key.mjs';
 import { ptyHelper } from '../pty.mjs';
+import { inScope } from '../linux/scope.mjs';
 import { pidAlive } from '../registry.mjs';
 import { boardConfig, tildePath } from '../setup.mjs';
 import { expectMod, modArgs, proveMod } from '../slack/inchat.mjs';
@@ -518,6 +519,7 @@ async function startTerm({
   };
 
   const logFile = join(TERMS_DIR, `${id}.log`);
+  const [program, ...holderArgs] = await inScope(id, [process.execPath, HOLDER, TERMS_DIR, id]);
   let failed = null; // the system would not start it: a folder it may not enter, a node that is gone
   let child;
 
@@ -525,7 +527,7 @@ async function startTerm({
     writeFileSync(join(TERMS_DIR, `${id}.json`), JSON.stringify(spec));
     const log = openSync(logFile, 'a');
 
-    child = spawn(process.execPath, [HOLDER, TERMS_DIR, id], {
+    child = spawn(program, holderArgs, {
       cwd,
       env: { ...drawerEnv(), PEIXAIRADA_DRAWER: id },
       detached: true,

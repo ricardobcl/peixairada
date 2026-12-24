@@ -46,6 +46,8 @@ keyless() { [ "$(dev curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:733
 private() { [ "$(dev stat -c '%a' "$STATE" "$STATE/key" | tr '\n' ' ')" = "700 600 " ]; }
 another() { [ "$(pid)" != "$WAS" ]; }
 unanswered() { ! alive; }
+# what the holder starts is in its group too
+scoped() { root cat "/proc/$HOLDER/cgroup" | grep -q '/peixairada-drawer-[^/]*\.scope$'; }
 
 dev scripts/service.sh install
 until_ok 30 "installed, and the board answers" alive
@@ -56,6 +58,7 @@ check "no key, no answer" keyless
 
 HOLDER=$(api POST api/terminals '{"cwd":"/work"}' | sed 's/.*"holderPid":\([0-9][0-9]*\).*/\1/')
 check "a drawer opened" root kill -0 "$HOLDER"
+check "in a group of its own, not the board's" scoped
 WAS=$(pid)
 dev scripts/service.sh restart
 until_ok 30 "restarted, and it answers" alive

@@ -87,6 +87,5 @@ words as it is served.
 
 ## Open
 
-- Every drawer is in the service's own cgroup: systemd's memory killer may take them all for one. A scope each would not.
 - The question before a plugin is `zenity`'s alone, KDE's `kdialog` not asked for.
 - A window of its own, with a tray and keys that work anywhere, is not started.
