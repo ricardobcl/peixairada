@@ -23,6 +23,8 @@ extension AppDelegate {
     paneOverlay.layer?.backgroundColor = NSColor.clear.cgColor
     paneDelegate.open = { [weak self] w, url, behind in self?.paneOpen(w, url, behind: behind) }
     paneDelegate.linkOut = { [weak self] url, done in self?.paneLinkOut(url, done) ?? done(false) }
+    paneDelegate.strays = { [weak self] w, url, framed in self?.isStray(w, url, framed: framed) ?? false }
+    paneDelegate.isLocal = { [weak self] w in w.configuration.websiteDataStore === self?.localStore }
     paneDelegate.gestured = { [weak self] w in self?.gestureAt[ObjectIdentifier(w)].map { Date().timeIntervalSince($0) < 1 } ?? false }
   }
   /// A page's new window, for the board to put on a tab beside it (2026-10-21) — or, the board saying no (a view not
@@ -30,13 +32,16 @@ extension AppDelegate {
   /// front (2026-12-10).
   private func paneOpen(_ w: WKWebView, _ url: URL, behind: Bool) {
     guard let key = paneViews.first(where: { $0.value === w })?.key else { w.load(URLRequest(url: url)); return }
-    if let store = pageStores[key], let host = url.host?.lowercased(), host == AppDelegate.pageURL(of: key)?.host?.lowercased() {
+    let stray = isStray(w, url)
+    if AppDelegate.isLoggedKey(key), let store = pageStores[key], let host = url.host?.lowercased(), host == AppDelegate.pageURL(of: key)?.host?.lowercased() {
       storeOpened[url.absoluteString] = store   // the same site's new window, logged in as its opener: its tab's view in that store
     }
     toBoard("window.peixPaneOpen ? !!window.peixPaneOpen(\(jsLit(key)), \(jsLit(url.absoluteString)), \(behind)) : false") { [weak self, weak w] v, _ in
       let taken = (v as? Bool) == true
-      logLine("pane: a new \(behind ? "tab behind" : "window") from \(key) — \(url.host ?? "?") \(taken ? "on a tab of its own" : "loaded where it was asked")")
-      if !taken { self?.storeOpened.removeValue(forKey: url.absoluteString); w?.load(URLRequest(url: url)) }   // no tab to take it
+      logLine("pane: a new \(behind ? "tab behind" : "window") from \(key) — \(url.host ?? "?") \(taken ? "on a tab of its own" : stray ? "not opened" : "loaded where it was asked")")
+      if taken { return }
+      self?.storeOpened.removeValue(forKey: url.absoluteString)
+      if !stray { w?.load(URLRequest(url: url)) }   // no tab to take it; a stray has nowhere else to go
     }
   }
   /// Whether a link out of a page goes to the browser (2026-10-21): the board's rule (`peixLinkOut`, its Links setting).
@@ -54,6 +59,8 @@ extension AppDelegate {
     if AppDelegate.isLoggedKey(key), let page = AppDelegate.pageURL(of: key) {
       let store = pageStores[key] ?? storeOpened.removeValue(forKey: page.absoluteString) ?? WKWebsiteDataStore.nonPersistent()
       config.websiteDataStore = store; pageStores[key] = store
+    } else if !key.hasPrefix("ide:"), let page = AppDelegate.pageURL(of: key), AppDelegate.isLocalPage(page) {
+      config.websiteDataStore = localStore; pageStores[key] = localStore
     }
     if AppDelegate.isSlack(key) { config.applicationNameForUserAgent = AppDelegate.slackAgent }
     let w = WKWebView(frame: .zero, configuration: config)
@@ -117,6 +124,19 @@ extension AppDelegate {
   /// A logged-in page's key (`ghk:<url>`, `ghk2:<url>`…): a plugin's, with a store of its own. A plain open of the same
   /// page is a `gh:` key, so it never lands in that store, nor a logged-in page in a plain view.
   static func isLoggedKey(_ key: String) -> Bool { key.range(of: #"^ghk\d*:"#, options: .regularExpression) != nil }
+  /// A page of this Mac's own: a dev server, a report. A cookie has no port, so in the default store it would read those
+  /// of every other one there, VS Code Web's token with them.
+  static func isLocalPage(_ url: URL) -> Bool {
+    guard let host = url.host?.lowercased().trimmingCharacters(in: CharacterSet(charactersIn: "[].")) else { return false }
+    return host == "localhost" || host.hasSuffix(".localhost") || host == "::1" || host == "0.0.0.0" || host.hasPrefix("127.") || host.hasPrefix("::ffff:127.")
+  }
+  /// Whether a view is about to take a page of this Mac's into the default store: a link, a redirect or an address typed
+  /// in a web page's tab. The editor's own view may go only where its key opened it; its frames are the editor's to say.
+  func isStray(_ w: WKWebView, _ url: URL, framed: Bool = false) -> Bool {
+    guard AppDelegate.isLocalPage(url), let key = paneViews.first(where: { $0.value === w })?.key, pageStores[key] == nil else { return false }
+    guard key.hasPrefix("ide:"), let page = AppDelegate.pageURL(of: key) else { return true }
+    return !framed && (url.host?.lowercased() != page.host?.lowercased() || url.port != page.port)
+  }
   /// A plugin's page opened logged in (2026-12-20, the page's `openPage`, `{type: 'pageCookies', seq, key, url, cookies}`):
   /// the cookies set in a store of the page's own, and only once that store says they are all set is the page told
   /// (`peixPageReady(seq, error)`), which then opens the tab — its view made then, in that store, and loaded; one already
@@ -273,6 +293,8 @@ extension AppDelegate {
     case "external": if let u = w.url { handOn(u, from: "the strip's ↗") }   // a data: or blob: page has nowhere to go
     case "go":
       guard let u = url.flatMap({ URL(string: $0) }), ["http", "https"].contains(u.scheme?.lowercased() ?? "") else { return }
+      // a web address typed over a page of this Mac's: its tab's store has no login of yours, so a tab of its own
+      if w.configuration.websiteDataStore === localStore, !AppDelegate.isLocalPage(u) { return paneOpen(w, u, behind: false) }
       w.load(URLRequest(url: u)); if !w.isHidden { window.makeFirstResponder(w) }
     case "keys": if !w.isHidden { window.makeFirstResponder(w) }
     default: break
@@ -286,6 +308,8 @@ extension AppDelegate {
 final class PaneDelegate: NSObject, WKNavigationDelegate, WKUIDelegate {
   var open: ((WKWebView, URL, Bool) -> Void)?   // a new window's web page, to the board, behind or not (AppDelegate.paneOpen)
   var linkOut: ((URL, @escaping (Bool) -> Void) -> Void)?   // whether a link out goes to the browser, the board's word (AppDelegate.paneLinkOut)
+  var strays: ((WKWebView, URL, Bool) -> Bool)?   // whether it is a page of this Mac's that view may not take, in a frame or not (AppDelegate.isStray)
+  var isLocal: ((WKWebView) -> Bool)?   // whether that view is in the store this Mac's pages share
   var gestured: ((WKWebView) -> Bool)?   // a press or a key of the user's in that view within the second (AppDelegate.gestureAt)
   /// A page's new window — a link with target=_blank, a window.open — is a tab of the chat's own, as a browser's new tab
   /// (2026-10-21). It was loaded in the view it came from: VS Code Web opens every link out that way, and the editor's
@@ -334,6 +358,14 @@ final class PaneDelegate: NSObject, WKNavigationDelegate, WKUIDelegate {
       else { logLine("pane: \(scheme): not opened, from \(webView.url?.host ?? "?") — \(!clicked ? "no link clicked in the page" : !yours ? "no click or key of yours there" : "not a scheme handed on")") }
       return decisionHandler(.cancel)
     }
+    // A page of this Mac's, in a view whose store has the web's logins and the editor's token: a tab of its own, in the
+    // store such pages share. In a frame of a web page it is not loaded.
+    let framed = action.targetFrame?.isMainFrame == false
+    if let url = action.request.url, ["http", "https"].contains(url.scheme?.lowercased() ?? ""), strays?(webView, url, framed) == true {
+      if framed { logLine("pane: \(url.host ?? "?") in a frame of \(webView.url?.host ?? "?") — not loaded") }
+      else { open?(webView, url, PaneDelegate.behind(action)) }
+      return decisionHandler(.cancel)
+    }
     // A link ⌘-clicked or ⇧⌘-clicked in a page (2026-12-10): a tab of its own, as a browser's — beside, the page staying
     // in front, or brought forward. The board decides, its own sites or the browser, as for a new window. Only a press of
     // yours there (a script's click() with metaKey is the page's), and only the web's: the rest is the policy above's.
@@ -347,9 +379,12 @@ final class PaneDelegate: NSObject, WKNavigationDelegate, WKUIDelegate {
     // here, as ever. A new window's link is the board's already (open, above).
     if let url = action.request.url, let ask = linkOut, action.navigationType == .linkActivated, action.targetFrame?.isMainFrame == true,
        url.host?.lowercased() != webView.url?.host?.lowercased(), gestured?(webView) ?? false {   // a script's: here, as a redirect
-      return ask(url) { out in
+      return ask(url) { [weak self] out in
         if out { logLine("pane: a link to \(url.host ?? "?") — to the browser"); handOn(url, from: "a page in the pane") }
-        decisionHandler(out ? .cancel : .allow)
+        // off a page of this Mac's, whose store has no login of yours: a tab of its own, in the web's
+        let apart = !out && !AppDelegate.isLocalPage(url) && self?.isLocal?(webView) == true
+        if apart { self?.open?(webView, url, false) }
+        decisionHandler(out || apart ? .cancel : .allow)
       }
     }
     decisionHandler(.allow)

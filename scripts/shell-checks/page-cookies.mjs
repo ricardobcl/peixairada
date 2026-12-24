@@ -55,11 +55,11 @@ export default async function (ctx) {
       "not in the board's view, whose host is the same",
     );
 
-    // the same host, opened the plain way: the default store, without them
+    // the same host, opened the plain way: the store this Mac's pages share, without them
     await ctx.link(`${base}/plain`);
     const { key: plainKey } = await ctx.halfOf(`${base}/plain`);
 
-    ctx.assert.equal((await first('/plain')).cookie, '', 'a page in the default store sends none');
+    ctx.assert.equal((await first('/plain')).cookie, '', 'a page of this Mac’s opened plainly sends none');
     ctx.assert.equal(await loaded(plainKey), '');
 
     // a new window of the site's own, from the logged-in page: in its store

@@ -40,6 +40,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, WKScri
   // in the same store (`storeOpened`, by the address the board makes its tab's key of).
   var pageStores: [String: WKWebsiteDataStore] = [:]
   var storeOpened: [String: WKWebsiteDataStore] = [:]
+  // …and the one every page of this Mac's shares (`isLocalPage`), kept over a relaunch where macOS can: never the default
+  // one, where VS Code Web's token is a cookie of 127.0.0.1 a script can read, whatever the port it came from.
+  lazy var localStore: WKWebsiteDataStore = {
+    if #available(macOS 14.0, *) { return WKWebsiteDataStore(forIdentifier: UUID(uuidString: "7E1C0A52-3B0F-4C58-9D43-1F6A2B7C9E10")!) }
+    return .nonPersistent()
+  }()
   // The tiles' keys (2026-11-25) — ⌥⌘⇧←→, ⌃⌥⌘T — forwarded (Keys.swift) only while the page says the chat's tiles are
   // about (`tiles`: Auto-tiling on, or the chat cut by ⌘D / ⇧⌘D, 2026-12-10): else a page keeps them. ⌥⌘⇧←→ only while
   // they move a tile, the column split too (2026-11-26, `arrows`): one half, they are VS Code's column-select. ⌘D ⇧⌘D
