@@ -4,7 +4,7 @@ import { existsSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { execFile } from 'node:child_process';
 import { ROOT, STATE_FILE } from '../env.mjs';
-import { askStarts, squash } from '../../lib/platform.mjs';
+import { askStarts, SOCK_PATH_MAX, squash } from '../../lib/platform.mjs';
 import { claudeBin } from '../bins.mjs';
 import { kubeGated } from '../keep/kube.mjs';
 import { nodePty } from '../pty.mjs';
@@ -29,7 +29,7 @@ export const HOLDER = join(ROOT, 'lib', 'termhold.mjs');
 export const TERM_LINGER_MS = Number(process.env.TERM_LINGER_MS || 5 * 60_000); // an exited holder keeps its last screen this long (the holder's own timer; this one forgets it here)
 export const UNDO_CLOSE_MS = Number(process.env.UNDO_CLOSE_MS ?? 10_000); // a zsh closed from its tab is held this long for its Undo (2026-12-14); 0 ends it at once
 export const HOLDER_START_MS = 15_000;
-export const SOCK_MAX = 103; // bytes in a Unix socket's path: macOS's sun_path holds 104, one kept for its NUL (lib/termhold.mjs has its copy)
+export const SOCK_MAX = SOCK_PATH_MAX;
 export const terms = new Map(); // id -> { id, sessionId, cwd, pid, holderPid, resume, startedAt, exited, cols, rows, sock, clients, snapQ, lastSnap }
 export const termsAvailable = () => !!nodePty && existsSync(HOLDER);
 

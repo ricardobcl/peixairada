@@ -16,7 +16,7 @@ import { connect, createServer } from 'node:net';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { procStartOf } from '../lib/platform.mjs';
+import { FALLBACK_SHELL, procStartOf } from '../lib/platform.mjs';
 import { alive, movedClock, sleep, startTestServer, tmpDir, waitFor } from '../lib/testserver.mjs';
 import { chatLines, defaultFixture, slugOf } from '../scripts/fixture.mjs';
 
@@ -952,19 +952,19 @@ test(
 );
 
 test(
-  'a socket path past 103 bytes is said before anything is spawned, by the server and by the holder (2026-10-14)',
+  'a socket path past what the system takes is said before anything is spawned, by the server and by the holder (2026-10-14)',
   { timeout: 40_000 },
   async () => {
     const { spawn } = await import('node:child_process');
     const fx = defaultFixture(tmpDir('peix-fx-'), { cwdA: process.cwd(), cwdB: tmpdir() });
-    const deep = join(tmpDir('peix-'), 'd'.repeat(100));
+    const deep = join(tmpDir('peix-'), 'd'.repeat(104));
     const srv = await startTestServer({ claudeDir: fx.dir, fake: true, env: { TERMS_DIR: deep } });
 
     try {
       const response = await srv.post(`api/sessions/${fx.chats[1].id}/shell`, { cols: 100, rows: 30 });
 
       assert.equal(response.status, 500);
-      assert.match(response.body.error, /too deep for a socket: .* is \d+ bytes, macOS takes 103/);
+      assert.match(response.body.error, /too deep for a socket: .* is \d+ bytes, this system takes 10[37]/);
       assert.equal(existsSync(deep), false, 'no holder was started: not even its folder made');
     } finally {
       await srv.stop();
@@ -982,7 +982,7 @@ test(
         bin: '/bin/sleep',
         args: ['30'],
         shell: false,
-        sh: '/bin/zsh',
+        sh: FALLBACK_SHELL,
         cols: 80,
         rows: 24,
       }),
@@ -1011,6 +1011,7 @@ test(
     const zdot = join(dir, 'zdot');
 
     mkdirSync(zdot);
+    writeFileSync(join(zdot, '.zshrc'), '');
     // what a fullscreen TUI sends: the alternate screen, mouse tracking in SGR, the cursor hidden, a region, the cursor in it
     const tui = "printf '\\033[?1049h\\033[?1000h\\033[?1006h\\033[?25l\\033[3;20r\\033[5;7Hhello'; exec sleep 30";
 
@@ -1022,7 +1023,7 @@ test(
         bin: '/bin/sh',
         args: ['-c', tui],
         shell: false,
-        sh: '/bin/zsh',
+        sh: FALLBACK_SHELL,
         cols: 80,
         rows: 24,
       }),
