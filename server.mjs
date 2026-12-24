@@ -34,6 +34,7 @@ export {
 export { emojiChar, picSnippet, pollBody, pollOf, REACTIONS } from './server/chat.mjs';
 export { picType, picUrl } from './server/chat-pics.mjs';
 export { driftOf, headOf, noteHead, settleDrift } from './server/drift.mjs';
+export { asideOf } from './server/aside.mjs';
 export { coveredWhy, fileOf, pictureOf } from './server/files.mjs';
 export { folderBack, putBack } from './server/folders.mjs';
 export { ticketsIn } from './server/jira.mjs';

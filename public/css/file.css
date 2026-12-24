@@ -295,3 +295,10 @@
   display: flex;
   gap: 8px;
 }
+/* a page of its own over the tab (js/file/page.js): the app's view stands on this box */
+.fvbody.paged {
+  overflow: hidden;
+}
+.fvpage {
+  height: 100%;
+}

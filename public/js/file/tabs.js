@@ -10,10 +10,10 @@ const FILE_TRAIL = 40;
 /**
  * A tab's file. Kept over a reload: `path`, `ref` (the branch it is on alone), `said` (the word the chat used for it),
  * `line` and `to` (asked for), `keep`, `source` (its text rather than the view of it), `trail` (what Back returns to).
- * The page's alone: `show` (a covered file asked for), `end` (the end of a large one), `sid`, `box`, `file` (the last
+ * The page's alone: `show` (a covered file asked for), `net` (the internet allowed to a page), `end` (the end of a large one), `sid`, `box`, `file` (the last
  * answer), `text`, `base` and `wordAt` (the text at your last word), `view` (what draws it), `lookAt`.
  * @typedef {{ key: string, path: string, ref?: string | null, said?: string | null, line?: number | null,
- *   to?: number | null, keep?: boolean, source?: boolean | null, trail: any[], show?: boolean, end?: boolean, sid?: string,
+ *   to?: number | null, keep?: boolean, source?: boolean | null, trail: any[], show?: boolean, net?: boolean, end?: boolean, sid?: string,
  *   box?: HTMLElement | null, body?: HTMLElement, bar?: any, file?: any, text?: string | null, base?: string | null,
  *   wordAt?: any, view?: any, lookAt?: number, asking?: number, top?: number, sel?: { from: number, to: number } | null }} FileTab
  */
@@ -86,7 +86,21 @@ function fileSwap(session, tab, spec, back = false) {
 
 /** A tab's file as asked for, nothing of the one before it left. */
 function fileSet(tab, { key, path, ref = null, said = null, line = null, to = null, source = null, top = null }) {
-  Object.assign(tab, { key, path, ref, said, line, to, source, top, show: false, end: isLog(path), sel: null });
+  Object.assign(tab, {
+    key,
+    path,
+    ref,
+    said,
+    line,
+    to,
+    source,
+    top,
+    show: false,
+    net: false,
+    end: isLog(path),
+    sel: null,
+  });
+
   Object.assign(tab, { file: null, text: null, base: null, wordAt: null, lookAt: 0, asking: 0 });
 }
 
@@ -268,6 +282,8 @@ function filePlace(session, place) {
 
     tab.sid = session.id;
     const box = fileBox(tab);
+
+    Object.assign(box.dataset, { tab: key, chat: session.id }); // as a plugin's tab says it, for a page over it (xPageTab)
     const host = $(GEL[half].body);
 
     if (box.parentElement !== host) host.insertBefore(box, host.firstChild);
@@ -420,7 +436,7 @@ function fileBarDraw(tab) {
   if (!tab.bar) return;
   const { file } = tab;
   const folder = file?.kind === 'folder';
-  const views = file?.kind === 'text' ? fileViews(tab.path) : [];
+  const views = file?.kind === 'text' && !(tab.ref && isPage(tab.path)) ? fileViews(tab.path) : [];
   const text = file?.kind === 'text';
   const changes = tab.view?.changes?.() || 0;
   const lines = text ? tab.text.replace(/\n$/, '').split('\n').length : 0;
@@ -467,6 +483,17 @@ function fileBarDraw(tab) {
             {
               ...{ id: 'changed', t: `${changes} changed`, tip: 'The next change since your last word' },
               fn: () => tab.view.next(),
+            },
+          ]
+        : []),
+      ...(tab.view?.aside && isPage(tab.path)
+        ? [
+            {
+              ...{ id: 'allow', t: 'Allow the internet', on: !!tab.net },
+              tip: tab.net
+                ? 'It may load from the internet: press to cut it off'
+                : 'Cut off from the internet until you press this',
+              fn: () => tab.view.allow(),
             },
           ]
         : []),

@@ -25,7 +25,7 @@ const LIST_MAX = 3000; // the names of a folder
 /** A branch, as git allows one, that is no option of git's and no range. */
 export const REF_NAME = /^(?!-)(?!.*\.\.)[^\s~^:?*[\\\p{Cc}]{1,200}$/u;
 
-const inside = (path, dir) => path === dir || path.startsWith(dir === '/' ? dir : `${dir}/`);
+export const inside = (path, dir) => path === dir || path.startsWith(dir === '/' ? dir : `${dir}/`);
 
 const realOr = path => {
   try {
@@ -36,14 +36,14 @@ const realOr = path => {
 };
 
 /** A refusal, with the status it goes out as. */
-const no = (status, why) => Object.assign(new Error(why), { status });
+export const no = (status, why) => Object.assign(new Error(why), { status });
 
 // ---- which files -----------------------------------------------------------------------------------------------------
 const CLAUDES_OWN =
   /^(?:sessions\/.*\.key|shell-snapshots(?:\/.*)?|history\.jsonl|\.credentials\.json|teams\/[^/]+\/inboxes(?:\/.*)?)$/i;
 
 /** Why a file is shown to nobody, or null. */
-function neverWhy(real) {
+export function neverWhy(real) {
   const claude = realOr(CLAUDE_DIR);
   const state = realOr(dirname(STATE_FILE));
 
@@ -137,7 +137,7 @@ async function nameIt(session, word, roots) {
 }
 
 /** Where a path really is, once the chat may see it. */
-async function reach(session, path, said) {
+export async function reach(session, path, said) {
   if (typeof path !== 'string' || !path.startsWith('/') || path.includes('\0')) throw no(400, 'Which file?');
   let real;
 
@@ -268,7 +268,7 @@ async function folderOf(real) {
 
 /** Its text, unless it is covered or no text. @returns {FileSaid} */
 function shown(path, bytes, show) {
-  const text = textIn(bytes);
+  const text = /\.(?:pdf|mp4|m4v|mov|webm)$/i.test(path) ? null : textIn(bytes); // a small PDF may be all letters
   const covered = show ? null : coveredWhy(path, text || '');
 
   if (covered) return { kind: 'covered', why: covered };

@@ -451,7 +451,7 @@ function extCookies(given, secureAt) {
 window.peixPageReady = (seq, error) => pageWaits.get(seq)?.(error);
 
 /** The cookies to the shell, for the store of the page `key` names: settled once it has set them all. */
-function shellSetsCookies(key, url, cookies) {
+function shellSetsCookies(key, url, cookies, shut = false) {
   const seq = ++pageSeq;
 
   return /** @type {Promise<void>} */ (
@@ -468,7 +468,7 @@ function shellSetsCookies(key, url, cookies) {
         else resolve();
       });
 
-      post({ type: 'pageCookies', seq, key, url, cookies });
+      post({ type: 'pageCookies', seq, key, url, cookies, ...(shut && { shut }) });
     })
   );
 }
@@ -540,14 +540,19 @@ function cornerOf(box, width) {
 
 /** The chat's tab a page is drawn in, or null for a place's. */
 function xPageTab(page) {
-  return /** @type {HTMLElement | null} */ (page?.box.closest('.xtab') || null);
+  return /** @type {HTMLElement | null} */ (page?.box.closest('.xtab, .fview') || null);
 }
 
 /** Whether a page's box is where it may be seen: its plugin's place, open, or a tab of its, with no place over it. */
 function xPageUp(page) {
   const tab = xPageTab(page);
 
-  if (tab) return tab.isConnected && !tab.hidden && !placeOpen('main') && tab.dataset.tab.startsWith(`x:${page.name}:`);
+  if (tab) {
+    const own = tab.matches('.fview') ? 'file:' : `x:${page.name}:`; // a file's tab, the board's own (file/page.js)
+
+    return tab.isConnected && !tab.hidden && !placeOpen('main') && tab.dataset.tab.startsWith(own);
+  }
+
   return !!xp.on?.startsWith(`x:${page.name}:`) && $('#xmain').contains(page.box);
 }
 
@@ -629,7 +634,7 @@ function extPageIn(name, box, url, opts = {}) {
     parsed = extPageUrl(url);
     cookies = extCookies(opts?.cookies, parsed.protocol === 'https:');
 
-    if (!box.closest('.xtab') && xPlacePages(name) >= XPAGES_MAX) {
+    if (!box.closest('.xtab, .fview') && xPlacePages(name) >= XPAGES_MAX) {
       throw new Error(`openPage: ${XPAGES_MAX} pages at once: close one`);
     }
   } catch (error) {
@@ -645,9 +650,9 @@ function extPageIn(name, box, url, opts = {}) {
   }
 
   const key = `ghk${++xPageSeq}:${parsed.href}`;
-  const tab = box.closest('.xtab');
+  const tab = box.closest('.xtab, .fview');
 
-  return shellSetsCookies(key, parsed.href, cookies).then(
+  return shellSetsCookies(key, parsed.href, cookies, opts?.shut === true).then(
     () => {
       if (tab && !tab.isConnected) throw new Error('pageIn: its tab closed meanwhile');
       const page = { name, box, onUrl: typeof opts?.onUrl === 'function' ? opts.onUrl : null };

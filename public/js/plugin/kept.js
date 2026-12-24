@@ -7,7 +7,7 @@ const extKept = new Set();
 /** The place or the tab a box is in: the open place for one not yet put anywhere. */
 const extRoot = box =>
   /** @type {HTMLElement | null} */ (
-    box.closest('#xmain, #xlist, .xtab') || document.querySelector(':is(#xmain, #xlist)[data-place]')
+    box.closest('#xmain, #xlist, .xtab, .fview') || document.querySelector(':is(#xmain, #xlist)[data-place]')
   );
 
 /** What the board lends in `box`, kept until the function handed back is called: by the plugin, or as the box goes. */

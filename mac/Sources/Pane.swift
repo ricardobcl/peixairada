@@ -62,6 +62,7 @@ extension AppDelegate {
     } else if !key.hasPrefix("ide:"), let page = AppDelegate.pageURL(of: key), AppDelegate.isLocalPage(page) {
       config.websiteDataStore = localStore; pageStores[key] = localStore
     }
+    if pageShut.contains(key) { config.preferences.setValue(false, forKey: "peerConnectionEnabled") }
     if AppDelegate.isSlack(key) { config.applicationNameForUserAgent = AppDelegate.slackAgent }
     let w = WKWebView(frame: .zero, configuration: config)
     w.navigationDelegate = paneDelegate
@@ -144,7 +145,10 @@ extension AppDelegate {
   /// `nonPersistent()`: the cookies never reach the disk, nor the default store every other page and the board share — a
   /// cookie has no port, so one for 127.0.0.1 there would ride every local page's requests —, and they go with the app.
   /// Each cookie is the URL's host's alone: its domain the host, no leading dot, which Foundation reads as host-only.
-  func pageCookies(_ seq: Int, key: String, url: String, cookies: [[String: Any]]) {
+  /// `shut` (2026-12-24): a page of a file's, cut off from the internet by its own address (server/aside.mjs), whose CSP
+  /// holds back every request but not WebRTC, which would tell a server anything: its view makes no peer connection. Only
+  /// where this WebKit can: else the page is refused, never shown half cut off.
+  func pageCookies(_ seq: Int, key: String, url: String, cookies: [[String: Any]], shut: Bool = false) {
     let answer: (String?) -> Void = { [weak self] error in
       self?.toBoard("window.peixPageReady && window.peixPageReady(\(seq), \(error.map { jsLit($0) } ?? "null"))", completionHandler: nil)
     }
@@ -152,6 +156,8 @@ extension AppDelegate {
           page.absoluteString == url, let host = page.host?.lowercased(), !host.isEmpty,
           page.scheme?.lowercased() == "https" || (page.scheme?.lowercased() == "http" && ["localhost", "127.0.0.1", "::1", "[::1]"].contains(host))
     else { logLine("pane: cookies refused — not a page's key, or not https"); return answer("not a page the app opens with cookies") }
+    if shut, !WKPreferences().responds(to: Selector(("_setPeerConnectionEnabled:"))) { return answer("this macOS cannot cut a page off") }
+    if shut { pageShut.insert(key) } else { pageShut.remove(key) }
     guard cookies.count <= AppDelegate.pageCookiesMax else { return answer("more than \(AppDelegate.pageCookiesMax) cookies") }
     var made: [HTTPCookie] = []
     for (at, given) in cookies.enumerated() {
@@ -299,7 +305,7 @@ extension AppDelegate {
     case "keys": if !w.isHidden { window.makeFirstResponder(w) }
     case "end":   // a plugin's page closed (2026-12-24): its view and its login, which nobody can come back to
       guard let key, AppDelegate.isLoggedKey(key), !paneShownKeys.contains(key) else { return }
-      letGoOfPane(key); pageStores[key] = nil
+      letGoOfPane(key); pageStores[key] = nil; pageShut.remove(key)
     default: break
     }
   }

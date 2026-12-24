@@ -217,6 +217,10 @@ setup file, and how the pictures are made.
 - 🔒 **What a file's tab won't show** — an `.env`, a key or a file of credentials stays covered until you press Show.
   Claude Code's own keys and the board's folder are never shown, nor is a file outside the chat's folder and repo that
   the chat hasn't named. One past 2 MB shows its end.
+- 🌐 **A page, a PDF or a video of a file's** — an HTML file Claude wrote is shown as the page it is, with the styles,
+  scripts and pictures beside it; Source shows its text. It is cut off from the board and from the internet until you
+  press **Allow the internet**, for that file alone, and it can never read your other files. A PDF and a video open in
+  the same tab. In a browser instead of the app, Open puts them in a window.
 - 📎 **Give to Claude** — what stands beside a chat goes to its Claude from one sheet: the very text, yours to change,
   with any character that doesn't show written out. ⌘⏎ types it into the prompt and leaves the keys there; sending is
   yours. A chat with no Claude running is resumed first, and one that asks you something takes no words.

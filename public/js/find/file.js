@@ -19,7 +19,7 @@ findKind({
 findKind({
   id: 'file',
   hint: 'In this file',
-  takes: (key, session) => !!fileOn(session, key),
+  takes: (key, session) => !!fileOn(session, key) && !fileOn(session, key).view?.aside, // a page's words are not the board's
   host: findPane,
   root: () => fileFound()?.body || document.createElement('div'),
   take: el => !el.closest('.fln, .fvn, .btn'),

@@ -23,7 +23,7 @@ function focusDrawn(group) {
   box.tabIndex = -1; // focusable, and on no way of ⇥'s
   if (box !== document.activeElement && box.contains(document.activeElement)) return true;
   box.focus({ preventScroll: true });
-  if (box.matches('.xtab')) xTabKeys(box);
+  if (box.matches('.xtab, .fview')) xTabKeys(box);
   return true;
 }
 

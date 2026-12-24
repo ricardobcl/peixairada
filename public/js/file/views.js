@@ -10,6 +10,7 @@ const FILE_VIEWS = [
   { like: /\.(?:csv|tsv)$/i, say: 'as a table', draw: tableView },
   { like: /\.(?:json|geojson|webmanifest)$/i, say: 'as a tree', draw: treeView },
   { like: /\.svg$/i, say: 'as a picture', draw: pictureView },
+  { like: /\.html?$/i, say: 'as the page it is', draw: pageView },
 ];
 
 /** What a file can be shown as, but for its text: in words, for its switch. */
@@ -30,9 +31,11 @@ function fileDraw(tab) {
 
   if (file.kind === 'folder') tab.view = folderView(tab);
   else if (['binary', 'large'].includes(file.kind) && isPicture(tab.path)) tab.view = pictureView(tab);
+  else if (['binary', 'large'].includes(file.kind) && isAside(tab)) tab.view = pageView(tab);
   else if (file.kind !== 'text') tab.view = plainSay(tab);
   else {
-    const drawn = !tab.source && !tab.line && FILE_VIEWS.find(({ like }) => like.test(tab.path));
+    const as = FILE_VIEWS.find(({ like }) => like.test(tab.path));
+    const drawn = !tab.source && !tab.line && !(tab.ref && isPage(tab.path)) && as; // a branch's page has nothing beside it
 
     if (tab.source === null || tab.source === undefined) tab.source = !drawn;
     tab.view = drawn ? drawn.draw(tab) : codeView(tab);

@@ -28,8 +28,9 @@ extension AppDelegate {
     keyGiven = key
     let ucc = web.configuration.userContentController
     ucc.removeAllUserScripts()
-    // what this app can do that an older one could not, for a page newer than it: a program's picture (Surface.swift)
-    ucc.addUserScript(WKUserScript(source: "window.PEIX_CAN = ['surface'];", injectionTime: .atDocumentStart, forMainFrameOnly: true))
+    // what this app can do that an older one could not, for a page newer than it: a program's picture (Surface.swift), a
+    // page cut off whole (pageCookies' `shut`)
+    ucc.addUserScript(WKUserScript(source: "window.PEIX_CAN = ['surface', 'shut'];", injectionTime: .atDocumentStart, forMainFrameOnly: true))
     guard let key else { logLine("key: none at \(kKeyFile.path) — the board asks for it"); return }
     let origin = String(kURL.absoluteString.dropLast())
     ucc.addUserScript(WKUserScript(source: "if (location.origin === '\(origin)') window.PEIX_KEY = '\(key)';", injectionTime: .atDocumentStart, forMainFrameOnly: true))

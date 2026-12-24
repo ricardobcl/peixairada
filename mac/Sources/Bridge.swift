@@ -85,7 +85,7 @@ extension AppDelegate {
       openSurface(body["key"] as? String ?? "")
     case "pageCookies":   // a plugin's page opened logged in (2026-12-20): its cookies in its view's store, then the tab
       pageCookies((body["seq"] as? NSNumber)?.intValue ?? 0, key: body["key"] as? String ?? "", url: body["url"] as? String ?? "",
-                  cookies: body["cookies"] as? [[String: Any]] ?? [])
+                  cookies: body["cookies"] as? [[String: Any]] ?? [], shut: body["shut"] as? Bool ?? false)
     case "nav":
       paneNav(body["what"] as? String ?? "", key: body["key"] as? String, url: body["url"] as? String)
     case "fullscreen":   // Settings › Look's full screen (2026-10-14): the fill, or the system's in a Space of its own

@@ -1,4 +1,5 @@
 // Routes over the files a chat names: what each path is, and one of them for its tab, read and never written.
+import { asideOf } from '../aside.mjs';
 import { fileOf, pictureOf } from '../files.mjs';
 import { json, jsonBody, NEXT } from '../http.mjs';
 import { pathsOf } from '../paths.mjs';
@@ -47,6 +48,22 @@ export async function fileRoutes(req, res, url, path) {
       });
 
       return res.end(bytes);
+    } catch (error) {
+      if (!error.status && !error.code) throw error;
+      return json(res, error.status || 500, {
+        error: error.status ? error.message : `It could not be read (${error.code})`,
+      });
+    }
+  }
+
+  if (req.method === 'POST' && (match = path.match(/^\/api\/sessions\/([\w-]+)\/aside$/))) {
+    const session = sessions.get(match[1]);
+    const { path: file, said, net, was } = await jsonBody(req);
+
+    if (!session) return json(res, 404, { error: 'unknown session' });
+
+    try {
+      return json(res, 200, await asideOf({ session, path: file, said, net, was }));
     } catch (error) {
       if (!error.status && !error.code) throw error;
       return json(res, error.status || 500, {
