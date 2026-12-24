@@ -716,7 +716,7 @@ window.peix = {
     state.sessions.has(state.current)
       ? tileSizes(state.sessions.get(state.current), treeOf(state.sessions.get(state.current)))
       : null, // each tile's box and body as the room checks read them (2026-11-26)
-  spMini: tid => sp.minis.get(tid) || null, // Space's hidden xterm of a drawer asking (2026-11-24), live
+  spMini: tid => sp.minis.get(tid) || sit.minis.get(tid) || null, // the hidden xterm of a drawer asking, Space's (2026-11-24) or the sitting's, live
   session: id => {
     const session = state.sessions.get(id || state.current);
 

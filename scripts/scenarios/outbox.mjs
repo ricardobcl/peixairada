@@ -51,10 +51,10 @@ export default async function (ctx) {
 
   assert.equal(await run(`document.querySelector('#outbox').hidden`), true, 'no outbox while it holds nothing');
   await click(`#lpasks .lgar`);
-  await ctx.waitFor(`document.querySelector('#lppage [data-lg="always"]')`, { what: 'Always…' });
+  await ctx.waitFor(`document.querySelector('#sit [data-lg="always"]')`, { what: 'Always…' });
   await ctx.settle();
   await ctx.shot('question');
-  await click('#lppage [data-lg="always"]');
+  await click('#sit [data-lg="always"]');
   await ctx.settle();
 
   assert.equal(
@@ -65,8 +65,8 @@ export default async function (ctx) {
   assert.equal(await run(`document.querySelector('.alsent [data-f="always:what"]').value`), 'changes', 'as this one');
   await pick('.alsent [data-f="always:where"]', 'org');
   await ctx.shot('sentence');
-  await click('#lppage [data-lg="alwaysyes"]');
-  await ctx.waitFor(`document.querySelector('#lppage .lgi[data-s="wait"]')`, { what: 'posted' });
+  await click('#sit [data-lg="alwaysyes"]');
+  await ctx.waitFor(`!document.querySelector('#sit').open`, { what: 'the last, posted' });
   assert.equal(desk.posted().length, 1);
 
   // ---- the next one asks nobody

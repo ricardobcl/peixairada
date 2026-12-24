@@ -279,8 +279,11 @@ export const unsigned = text =>
 export async function postReview(item, { points = [], body = null, event = null, plain = false } = {}) {
   const pr = prParts(item.url);
   const files = payloads(item);
-  const review = parsed(files.review) || null;
   const actions = parsed(files.threads) || [];
+
+  // it read it and wrote nothing down: your yes to that is an approval of the commit it read
+  const bare = event === 'APPROVE' && { commit_id: item.saw?.head, event, body: '' };
+  const review = parsed(files.review) || bare || null;
   const said = new Map(points.map(point => [String(point.id), point]));
   const dropped = [];
   const edited = [];

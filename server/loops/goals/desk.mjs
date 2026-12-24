@@ -14,7 +14,7 @@ import { autoOf } from '../../auto.mjs';
 import { boardConfig, setup } from '../../setup.mjs';
 import { boardLoops } from '../engine.mjs';
 import { runsOf, store } from '../store.mjs';
-import { answerItem, goalTick } from './engine.mjs';
+import { answerItem, goalTick, itemSaid } from './engine.mjs';
 import { addItem, goalOf, itemByKey, patchItem, queueRound, workDir } from './items.mjs';
 import { prParts, reviews } from './kinds.mjs';
 import { FIX_SCHEMA, mine, treeDiff, treeOf } from './mine.mjs';
@@ -22,6 +22,7 @@ import { prItem, prNow } from './prs.mjs';
 import { newsTell, postReview, reviewAsk, roundNote, unsigned } from './review.mjs';
 import { postedTell, rounds, sinceTell } from './reviews.mjs';
 import { alwaysFor } from '../outbox.mjs';
+import { deskRows } from '../../prs/desk.mjs';
 
 const NAME = 'The PRs place';
 
@@ -142,6 +143,84 @@ export function claudeOf(url) {
     name: loop.desk ? '' : loop.name,
     ...(state === 'work' && { at: run?.at || item.at, doing: session ? doingOf(session) : null }),
   };
+}
+
+/** What a thing of these two asks, in one question with its answers: the sitting's (public/js/home/sitting.js). The place
+ *  itself says a review and a fix its own way, and leaves them without. */
+function askOf(item) {
+  const { ask, saw } = item;
+  const known = prStatus.get(keyOf(item));
+  const head = known?.refs?.headOid;
+  const no = { k: 'no', t: 'Not now' };
+
+  if (ask.kind === 'review' && saw?.head && head && head !== saw.head) {
+    return {
+      kind: 'plain',
+      q: `${item.author || 'Its author'} pushed after Claude read it. Have it read what changed?`,
+      choices: [{ k: 'review', t: 'Review what changed', main: true }, no],
+    };
+  }
+
+  if (ask.kind === 'review' && !ask.points.length && !ask.body) {
+    return {
+      ...ask,
+      event: 'APPROVE',
+      q: 'Nothing left to say. Approve it?',
+      choices: [{ k: 'post', t: 'Approve', main: true }, { k: 'read', t: 'Read it first' }, no],
+    };
+  }
+
+  const answers = (ask.answers || []).map(one => ({
+    id: one.id,
+    where: `answers ${one.by}${one.where ? ` on ${one.where}` : ''}`,
+    text: one.text,
+    edit: true,
+  }));
+
+  const several = answers.length === 1 ? 'an answer' : `${answers.length} answers`;
+
+  if (ask.kind === 'answers') {
+    return {
+      kind: 'push',
+      q: `Send ${several}?`,
+      points: answers,
+      choices: [{ k: 'push', t: 'Send', main: true }, no],
+    };
+  }
+
+  return answers.length
+    ? { ...ask, q: ask.q.replace(/\?$/, `, and send ${several}?`), points: [...(ask.points || []), ...answers] }
+    : ask;
+}
+
+/** What waits on you of these two, as a loop's things are said, with the commit it read and its PR's checks; none of
+ *  what you put away. */
+export function deskAsks() {
+  if (!store.loaded) return [];
+
+  const asks = deskLoops().flatMap(loop =>
+    goalOf(loop.id)
+      .items.filter(item => ['ready', 'ask', 'failed'].includes(stateOf(item)))
+      .map(item => ({ loop, item, url: keyOf(item) })),
+  );
+
+  if (!asks.length) return [];
+  const away = new Set(deskRows().flatMap(row => (row.away ? [row.url] : [])));
+
+  return asks
+    .filter(({ url }) => !away.has(url))
+    .map(({ loop, item, url }) => {
+      const known = prStatus.get(url);
+
+      return {
+        ...itemSaid(loop, item),
+        ask: askOf(item),
+        loop: loop.id,
+        desk: url,
+        head: known?.refs?.headOid || item.saw?.head || null,
+        fine: known?.checks !== 'fail' && known?.state !== 'draft', // nothing but your yes is missing
+      };
+    });
 }
 
 // ---- a review --------------------------------------------------------------------------------------------------------------------

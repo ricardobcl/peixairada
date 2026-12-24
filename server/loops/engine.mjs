@@ -32,7 +32,7 @@ import {
 import { outboxSaid, outboxTick } from './outbox.mjs';
 import { pastesSaid } from '../paste.mjs';
 import { cleanOver, goalSaid, goalTick, stillAsks, templates } from './goals/engine.mjs';
-import { deskLoops } from './goals/desk.mjs';
+import { deskAsks, deskLoops } from './goals/desk.mjs';
 import { handTick } from './goals/handover.mjs';
 import { addRun, allRuns, hiddenRun, loadStore, markOf, patchRun, runsOf, saveStore, store } from './store.mjs';
 import { staleSweep } from './sweep.mjs';
@@ -472,6 +472,7 @@ export function loopsSummary(now = Date.now()) {
     usage: usage.week,
     recipes: RECIPES,
     outbox: [...pastesSaid(), ...outboxSaid()],
+    desk: deskAsks(), // the PRs place's own questions, for the sitting
     templates,
     open: out.map(runSaid),
     tries: (store.runs[TRY] || []).slice(-5).map(runSaid),

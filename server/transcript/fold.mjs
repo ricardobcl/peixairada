@@ -32,6 +32,7 @@ import {
   SYNTHETIC_RE,
   textOf,
   toolResultSnippet,
+  closingAsk,
 } from './text.mjs';
 import { noteWakeCall, startWake, WAKE_TOOLS, wakeFired } from '../wakes.mjs';
 
@@ -56,6 +57,7 @@ function setStatus(session, status, ts) {
 /** The last few things a chat did, kept for every chat, open or not (2026-10-10): its tool calls with their
  *  results, its words — short. What the card's live line reads (`doingOf`). */
 const RECENT_MAX = 16;
+const REPLY_MAX = 20_000; // characters kept of Claude's last reply
 
 function noteRecent(session, entry) {
   if (!['tool_use', 'tool_result', 'text', 'interrupt'].includes(entry.kind)) return;
@@ -599,7 +601,8 @@ export function fold(session, line) {
         if (text && !quiet) {
           session.lastReply = plainSnippet(text, 300);
           session.lastReplyAt = ts;
-          session.replyText = cut(text, HANDOFF_TEXT);
+          session.replyText = cut(text, REPLY_MAX);
+          session.closing = closingAsk(text);
         }
 
         // the reply that ends the turn, and how long since your last word it took — the transcript's footer under it

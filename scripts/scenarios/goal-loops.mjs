@@ -348,9 +348,12 @@ export default async function (ctx) {
   await ctx.settle();
   await ctx.shot('list');
 
-  // the row goes to the loop's page, what you wrote still there; the answer posts it, and nothing else
+  // the row opens the sitting on it, what you wrote still there; its head goes to the loop's page, where the answer posts
+  // it, and nothing else
   await ctx.evaluate(`document.querySelector('#lpasks [data-loop="widgets12"]').click()`);
-  await ctx.waitFor(`${sel('#lppage .lgq .btn.main')}?.textContent === 'Post 1'`, { what: 'your draft of it' });
+  await ctx.waitFor(`${sel('#sit .lgq .btn.main')}?.textContent === 'Post 1'`, { what: 'your draft of it' });
+  await click('#sit [data-sit="go"]');
+  await ctx.waitFor(`${sel('#lppage .lgq .btn.main')}?.textContent === 'Post 1'`, { what: 'the same on its page' });
   await click('#lppage .lgq .btn.main');
   await ctx.waitFor(`/Posted/.test(${inRow('widgets#12', '.lgs')}?.textContent)`, { what: 'what came of it' });
 

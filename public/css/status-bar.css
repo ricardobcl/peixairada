@@ -839,6 +839,10 @@ main:is(.space, .skills, .loops) ~ #sbar #sbPeople {
 #sbar .askp .uhd {
   margin-bottom: 4px;
 }
+#sbar .askgo {
+  justify-self: start;
+  margin: 6px 0 2px;
+}
 #sbar .sbask {
   display: grid;
   grid-template-columns: 10px minmax(0, 1fr) auto;

@@ -312,7 +312,7 @@ off; **Edit by hand** shows its fields. When something is missing, such as which
 
 A loop works in rounds, one chat a PR, branch or thread through all of them, and those chats stay off the list. When
 it has a question, one row stands over the chat list, however many questions it has; Home, the rail's dot and the
-Dock's count say it too. Answer where you read it: the exact text is there, each point to edit or drop, then a button,
+Dock's count say it too. Answer where you read it (all of them [in one sitting](#every-question-in-one-sitting), if you like): the exact text is there, each point to edit or drop, then a button,
 or your own words instead. Nothing is posted, sent or pushed before that, but for the two in the table — a clean
 environment rebase, and a nudge you approved — and a review you let go on alone. A review's **Asks you** is yours to set,
 in its **Edit** or in the sentence: before it posts (the default); only before it approves, its reviews and replies
@@ -345,6 +345,22 @@ history. One the Mac slept through runs once when it wakes, and says it ran late
 Claude's loops hold in the quiet hours and once the week's plan is mostly used (Settings › Loops); a time you set
 inside the quiet hours still runs. Each loop also runs at most so many times a day — Settings' number, or its own in
 its **Edit** — and the next waits for tomorrow; what you answer still goes. Loops live in the setup file (`loops`); what they did, in the board's state folder.
+
+### Every question in one sitting
+
+**Answer the 4 that ask you**, on Home, opens them one at a time, the longest wait first, wherever each is from: a chat
+stopped on a question, a chat whose last reply ends on one, a loop, a review or a fix Claude has ready in the PRs
+place. Each is there to the letter, with its answers numbered.
+
+- **1 to 9 answer, J and K move, esc leaves.** An answer goes while the next question is already up; one that did not
+  go comes back with why. After the last you are where you were.
+- **A chat's own question** has the answers its screen has. **A reply's** has the reply under it, and takes a yes or your
+  words, typed into the chat; when the chat went on since, nothing is typed.
+- **Two PRs or more with nothing left to say** are approved in one press, the button naming them. One whose checks fail,
+  or a draft, is not among them.
+- *Not now* leaves a chat's question till it asks another, or the page is loaded again.
+
+The row over the chat list opens it on that loop's question; the status bar's list of who asks and ⌥⌘L open it too.
 
 ### Paste a link and walk away
 

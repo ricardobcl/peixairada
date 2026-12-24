@@ -262,6 +262,19 @@ function spAskClose() {
   }
 }
 
+/** An answer's key into a chat's drawer, by the small terminal its question was read from: the number moves Claude Code's
+ *  select onto the answer, ⏎ takes it (2026-11-24: the number alone left it waiting) — once the screen shows it there
+ *  (spEnter). One that wants words gets no ⏎, its box comes up: true, and the chat is to be opened on it. */
+function askPress(mini, ask, key) {
+  const option = ask?.opts.find(candidate => candidate.k === key);
+  const words = !!option && SP_WORDS.test(option.t);
+  const send = keys => mini.ws.readyState === 1 && mini.ws.send(JSON.stringify({ t: 'in', d: keys }));
+
+  send(String(key));
+  if (ask && !words) setTimeout(() => spEnter(mini.xt, () => send('\r'), ask, key), SP_ENTER_MS);
+  return words;
+}
+
 /** The answer's key into the chat's drawer; one that wants words opens the chat with the keys in its drawer. */
 function spAnswer(key) {
   const panel = sp.ask;
@@ -270,34 +283,14 @@ function spAnswer(key) {
 
   const mini = sp.minis.get(panel.tid);
   const ask = sp.asks.get(panel.tid)?.ask;
-  const option = ask?.opts.find(candidate => candidate.k === key);
 
   if (mini?.ws.readyState !== 1) return note($('#spaskp'), 'Its drawer is not answering — open the chat', true);
-
-  // the number moves Claude Code's select onto the answer, ⏎ takes it (2026-11-24: the number alone left it waiting) —
-  // once the screen shows it there (spEnter); one that wants words gets no ⏎: its box comes up, and the chat opens on it
-  const words = option && SP_WORDS.test(option.t);
+  const words = askPress(mini, ask, key);
   const id = panel.id;
 
-  mini.ws.send(JSON.stringify({ t: 'in', d: String(key) }));
   panel.sent = key;
   noteMotion(panel.id, 'answer');
   spAskDraw();
-
-  if (ask && !words) {
-    setTimeout(
-      () =>
-        spEnter(
-          mini.xt,
-          () => {
-            if (mini.ws.readyState === 1) mini.ws.send(JSON.stringify({ t: 'in', d: '\r' }));
-          },
-          ask,
-          key,
-        ),
-      SP_ENTER_MS,
-    );
-  }
 
   setTimeout(
     () => {

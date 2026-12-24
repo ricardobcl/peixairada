@@ -72,6 +72,7 @@ function homeBack() {
 // What wants you, by reason, as home lists it (wantsWhy, the core's: one meaning with the Dock's badge).
 const HOME_KINDS = [
   ['ask', 'Asking you'],
+  ['words', 'Ended on a question'],
   ['loop', 'From your loops'],
   ['move', 'PRs that need you'],
   ['reply', 'New replies'],
@@ -106,6 +107,7 @@ function homeAsk(session) {
 const HOME_WHY = {
   ask: homeAsk,
   loop: session => lpHomeWhy(session),
+  words: session => ticks(esc(session.closing)),
   move: (session, why) => homePrs(session, why.prs || [why.pr]),
   reply: session => ticks(esc(session.lastReply || 'replied')),
   back: session => esc(session.wokeWhy || 'back from its snooze'),
@@ -240,13 +242,21 @@ function drawHome() {
   const wants = all.map(session => [session, wantsWhy(session)]).filter(([, why]) => why);
   const by = Object.fromEntries(HOME_KINDS.map(([kind]) => [kind, wants.filter(([, why]) => why.k === kind)]));
 
+  // …and a chat whose last reply ends on a question (2026-12-24), new to you or not, where nothing more pressing says it
+  const first = new Set([...by.ask, ...by.loop, ...by.move, ...by.back].map(([session]) => session.id));
+
+  by.words = sitAll()
+    .filter(one => one.session?.closing && !first.has(one.session.id))
+    .map(({ session }) => [session, { k: 'words', at: session.lastReplyAt }]);
+
+  by.reply = by.reply.filter(([session]) => !by.words.some(([other]) => other === session));
   by.ask.sort(([left], [right]) => byWait(left, right));
 
   for (const kind of ['loop', 'move', 'reply', 'back']) {
     by[kind].sort(([, left], [, right]) => String(right.at || '').localeCompare(String(left.at || '')));
   }
 
-  const wanted = new Set(wants.map(([session]) => session.id));
+  const wanted = new Set(HOME_KINDS.flatMap(([kind]) => by[kind].map(([session]) => session.id)));
 
   // ready to merge (2026-12-14): rows of their own after the ones that need you — said, never counted: an approval
   // un-ticks no chat and is in no badge, so here is where one that is done with its chat is still seen
@@ -274,6 +284,9 @@ function drawHome() {
     ...lpOfferRows(), // a ticked chat's loop: keep it? (2026-12-14)
   ];
 
+  const deskRows = sitDeskRows(); // what Claude has ready in the PRs place (2026-12-24)
+  const count = wanted.size + loopRows.length + deskRows.length;
+
   const mergeRows = ready.length
     ? [
         `<div class="hsec" role="heading" aria-level="3">Ready to merge <span>${ready.reduce((sum, [, prs]) => sum + prs.length, 0)}</span></div>`,
@@ -293,6 +306,12 @@ function drawHome() {
                 homeRow(session, kind, why.at, HOME_WHY[kind](session, why), kind === 'move' ? stepK(why.pr) : ''),
               ),
               ...more,
+            ]
+          : []),
+        ...(kind === 'loop' && deskRows.length
+          ? [
+              `<div class="hsec" role="heading" aria-level="3">Ready in PRs <span>${deskRows.length}</span></div>`,
+              ...deskRows,
             ]
           : []),
         ...(kind === 'move' ? mergeRows : []),
@@ -331,7 +350,8 @@ function drawHome() {
     el.querySelector('.hbrief'),
     [
       homeOut(all),
-      `<div class="hhead" role="heading" aria-level="2">${wants.length + loopRows.length ? `${several(wants.length + loopRows.length, 'thing')} ${wants.length + loopRows.length === 1 ? 'wants' : 'want'} you` : 'All caught up'}</div>`,
+      `<div class="hhead" role="heading" aria-level="2">${count ? `${several(count, 'thing')} ${count === 1 ? 'wants' : 'want'} you` : 'All caught up'}</div>`,
+      sitOffer(),
       `<p class="hsays">${homeSays(by, work, ready)}</p>`,
     ].filter(Boolean),
   );
@@ -352,6 +372,7 @@ $('#log').addEventListener('click', async event => {
   if (await lpHomeClick(event)) return; // a loop's run, landed here (loops.js)
   const row = event.target.closest('#home .hitem');
 
+  if (row?.dataset.sitAt) return sitOpen(row.dataset.sitAt);
   if (row) return openSession(row.dataset.id, { locate: true });
 
   if (event.target.closest('#home .hsea')) {
@@ -362,6 +383,7 @@ $('#log').addEventListener('click', async event => {
   const go = event.target.closest('#home [data-go]')?.dataset.go;
 
   if (go === 'tour') tourStart();
+  else if (go === 'sit') sitOpen();
   else if (go === 'out') {
     home.out = null;
     drawHome();

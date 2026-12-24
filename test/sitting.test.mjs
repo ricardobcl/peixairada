@@ -1,0 +1,150 @@
+// What the sitting asks the server for (2026-12-24, public/js/home/sitting.js): a chat whose last reply ends on a question
+// says so till you answer it, tick it or let it go stale; the reply whole; your answer typed into the chat, and refused
+// for a reply it is no longer on. What Claude has ready in the PRs place, each as one question: a review as it would go,
+// one with nothing in it a yes, one read before a push another reading, none of what you put away.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { startTestServer, tmpDir, waitFor } from '../lib/testserver.mjs';
+import { makeFixture } from '../scripts/fixture.mjs';
+import { prDesk, prUrl } from '../scripts/pr-desk.mjs';
+
+const ago = minutes => new Date(Date.now() - minutes * 60_000);
+
+test('the question a chat’s last reply ends on, answered from outside it', async () => {
+  const claudeDir = tmpDir('peix-sit-');
+  const cwd = tmpDir('peix-sit-cwd-');
+  const reply = `${'It is rebased. '.repeat(300)}\n\nPush the rebased branch?`;
+
+  const {
+    chats: [asks, plain, old],
+  } = makeFixture(claudeDir, [
+    { cwd, prompt: 'rebase it', reply, at: ago(20) },
+    { cwd, prompt: 'why', reply: 'Why did it fail? The token had expired.', at: ago(20) },
+    { cwd, prompt: 'and that', reply: 'Push it?', at: ago(4 * 24 * 60) },
+  ]);
+
+  const srv = await startTestServer({ claudeDir, fake: true });
+
+  try {
+    const chats = async () => (await srv.api('api/sessions')).body.sessions;
+    const chat = async id => (await chats()).find(one => one.id === id);
+    const say = (id, body) => srv.post(`api/sessions/${id}/say`, body);
+
+    await waitFor(async () => (await chats())?.length === 3, { what: 'the chats' });
+    assert.equal((await chat(asks.id)).closing, 'Push the rebased branch?');
+    assert.equal((await chat(plain.id)).closing, '');
+    assert.equal((await chat(old.id)).closing, '', 'four days on, it is no longer asked');
+
+    const read = (await srv.api(`api/sessions/${asks.id}/reply`)).body;
+
+    assert.equal(read.text, reply.trim(), 'whole');
+    assert.equal((await srv.api('api/sessions/nobody/reply')).status, 404);
+
+    assert.equal(
+      (await say(asks.id, { text: 'yes', at: ago(30).toISOString() })).status,
+      409,
+      'not the reply you read',
+    );
+
+    assert.equal((await say(asks.id, { text: '  ', at: read.at })).status, 400);
+    const sent = await say(asks.id, { text: 'yes', at: read.at });
+
+    assert.equal(sent.status, 200, JSON.stringify(sent.body));
+
+    await waitFor(async () => (await chat(asks.id)).lastPrompt === 'yes', { what: 'said in it', timeout: 20_000 });
+    assert.equal((await chat(asks.id)).closing, '', 'answered');
+
+    await srv.post(`api/sessions/${plain.id}/done`, {});
+    assert.equal((await say(asks.id, { text: 'yes', at: read.at })).status, 409, 'once');
+  } finally {
+    await srv.stop();
+  }
+});
+
+test('what Claude has ready in PRs, each as one question', async () => {
+  const [POINTS, READY] = ['acme/widgets#72', 'acme/bravo#18'];
+  const desk = prDesk();
+  const file = join(desk.root, 'plan.json');
+
+  writeFileSync(
+    file,
+    JSON.stringify([
+      {
+        match: `^Review ${prUrl(POINTS)}`,
+        answer: { state: 'post', said: 'One thing.' },
+        review: {
+          commit_id: desk.head(POINTS),
+          event: 'COMMENT',
+          body: '',
+          comments: [{ path: 'src/pages.js', line: 21, side: 'RIGHT', body: 'A size of 0?' }],
+        },
+      },
+      { match: '^Review', answer: { state: 'done', said: 'Nothing held up.' } },
+    ]),
+  );
+
+  const srv = await startTestServer({
+    env: {
+      ...desk.env,
+      LOOP_BIN: join(import.meta.dirname, '..', 'scripts', 'fakes', 'fakeloop.mjs'),
+      FAKELOOP_PLAN: file,
+      FAKELOOP_LOG: join(desk.root, 'loop.log'),
+      LOOPS_TICK_MS: '150',
+      LOOP_PR_MS: '200',
+    },
+  });
+
+  try {
+    const asked = async () => (await srv.api('api/loops')).body.desk;
+    const one = async key => (await asked()).find(item => item.desk === prUrl(key));
+    const press = (what, key) => srv.post(`api/prs/${what}`, { url: prUrl(key), head: desk.head(key) });
+
+    await srv.api('api/prs/desk?read=open');
+    await waitFor(async () => (await srv.api('api/prs/desk')).body.rows.length, { what: 'the list' });
+    assert.deepEqual(await asked(), []);
+    for (const key of [POINTS, READY]) assert.equal((await press('review', key)).status, 200);
+    await waitFor(async () => (await asked()).length === 2, { what: 'both read', timeout: 15_000 });
+
+    const points = await one(POINTS);
+
+    assert.equal(points.ask.event, 'COMMENT');
+
+    assert.deepEqual(
+      points.ask.points.map(point => [point.where, point.text]),
+      [['src/pages.js:21', 'A size of 0?']],
+    );
+
+    const ready = await one(READY);
+
+    assert.deepEqual(
+      [ready.ask.q, ready.ask.event, ready.ask.choices.map(choice => choice.k), ready.head],
+      ['Nothing left to say. Approve it?', 'APPROVE', ['post', 'read', 'no'], desk.head(READY)],
+    );
+
+    // the author pushes: read again, not posted
+    desk.write(prs => Object.assign(prs[POINTS], { headRefOid: desk.oid('72b'), updatedAt: desk.iso(0) }));
+    await srv.api(`api/prs/look?url=${encodeURIComponent(prUrl(POINTS))}`);
+
+    const stale = await waitFor(async () => (await one(POINTS)).ask.kind === 'plain' && one(POINTS), { what: 'moved' });
+
+    assert.match(stale.ask.q, /pushed after Claude read it/);
+    assert.equal(stale.ask.choices[0].k, 'review');
+
+    // your yes to one with nothing written down: an approval of the commit it read
+    const yes = await srv.post('api/prs/post', { url: prUrl(READY), head: ready.head, event: 'APPROVE', points: [] });
+
+    assert.equal(yes.status, 200, JSON.stringify(yes.body));
+
+    assert.deepEqual(
+      desk.posted().map(call => call.body),
+      [{ commit_id: ready.head, event: 'APPROVE', body: '' }],
+    );
+
+    assert.equal((await press('away', POINTS)).status, 200);
+    assert.deepEqual(await asked(), [], 'one answered, one put away');
+  } finally {
+    await srv.stop();
+  }
+});

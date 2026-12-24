@@ -38,7 +38,7 @@ import {
 } from './state.mjs';
 import { cannotSay, drawerOf, sayTo } from './terminals/say.mjs';
 import { killTerm } from './terminals/spawn.mjs';
-import { closingAsk, lookText } from './transcript/text.mjs';
+import { lookText } from './transcript/text.mjs';
 
 export const WAITS_TICK_MS = Number(process.env.WAITS_TICK_MS || 10_000);
 const SETTLE_MS = Number(process.env.WAIT_SETTLE_MS || 2 * 60_000);
@@ -377,7 +377,7 @@ function tick(session, now) {
   if (session.prs.some(pr => pr.home && !prStatus.has(pr.url))) return; // the boot: GitHub has not said yet
   const wait = waitOf(session);
 
-  if (!wait || !lookOn(session, wait.end, now) || (closingAsk(session.replyText) && !isDone(session))) {
+  if (!wait || !lookOn(session, wait.end, now) || (session.closing && !isDone(session))) {
     if (rec?.saw || rec?.due) {
       giveBack(session, rec);
       Object.assign(rec, { end: '', saw: undefined, due: null });
@@ -471,7 +471,7 @@ export function waitSaid(session) {
     busy,
     due: !!rec.due && !looking && !rec.hold,
     hold: on ? rec.hold || cannotSay(session) : null,
-    asks: !!closingAsk(session.replyText) && !isDone(session),
+    asks: !!session.closing && !isDone(session),
     looked: session.looked?.quiet ? { at: session.looked.at, why: session.looked.why } : null,
   };
 }

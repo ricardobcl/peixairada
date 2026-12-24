@@ -498,27 +498,32 @@ export function roundNow(loop, item) {
 
 // ---- what the page is told --------------------------------------------------------------------------------------------
 
+/** One thing a loop works on, as the pages get it. @param {any} thing */
+export function itemSaid(loop, thing) {
+  const { data, saw, next, news, run, out, ...item } = thing;
+
+  return {
+    ...item,
+    ...(out && item.state === 'ask' && { state: 'out', goes: new Date(out.goes).toISOString() }),
+    ...(item.state === 'ask' && !out && { always: alwaysFor(item) }),
+    running: working.has(item.id),
+    line: item.state === 'work' && !working.has(item.id), // next in line
+    news: !!news,
+    since: working.get(item.id)?.at || null,
+    rounds: runsOf(loop.id).filter(one => one.item === item.id).length,
+  };
+}
+
 /** A goal loop as the page lists it: what it says of itself, what it works on, what it was told. */
 export function goalSaid(loop) {
   const goal = goalOf(loop.id);
   const when = whenWords(loop);
-  const runs = runsOf(loop.id);
 
   return {
     say: loop.say || goalSentence(loop, when),
     means: goalSentence(loop, when),
     facts: goalFacts(loop, loop.when.cron ? when : ''),
-    items: goal.items.map(({ data, saw, next, news, run, out, ...item }) => ({
-      ...item,
-      ...(out && item.state === 'ask' && { state: 'out', goes: new Date(out.goes).toISOString() }),
-      ...(item.state === 'ask' && !out && { always: alwaysFor(item) }),
-      at: item.at,
-      running: working.has(item.id),
-      line: item.state === 'work' && !working.has(item.id), // next in line
-      news: !!news,
-      since: working.get(item.id)?.at || null,
-      rounds: runs.filter(one => one.item === item.id).length,
-    })),
+    items: goal.items.map(item => itemSaid(loop, item)),
     notes: goal.notes,
     lookedAt: goal.lookedAt || null,
     lookSaid: goal.lookSaid || null,

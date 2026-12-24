@@ -130,6 +130,15 @@ const actionRows = () => {
       sub: ' — a plugin’s place',
       fn: () => (spec.on() ? spec.shut() : spec.open()),
     })), // a plugin's places (2026-12-19)
+    ...(sitAll().length
+      ? [
+          {
+            name: 'Answer what asks you',
+            sub: ` — ${sitAll().length}, one at a time`,
+            fn: () => setTimeout(() => sitOpen(), 0),
+          },
+        ]
+      : []),
     { name: 'New loop', sub: ' — say what it should keep doing', fn: () => lgBox() },
     { name: 'Home — the day', hint: '⌥⌘0', fn: hotHome },
     { name: 'About peixAIrada', fn: aboutOpen },

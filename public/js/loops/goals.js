@@ -134,6 +134,7 @@ function lgField(name, value) {
   const [kind, id, point] = name.split(':');
 
   if (kind === 'always') return alwaysField(name, value);
+  if (kind === 'sit') return sitField(id, value);
 
   if (kind === 'box') {
     if (value !== undefined) lp.box.say = value;
@@ -165,7 +166,15 @@ const lgPointText = (item, point) =>
 const lgItem = id =>
   lgLoops()
     .flatMap(loop => loop.work.items)
-    .find(item => item.id === id) || null;
+    .find(item => item.id === id) ||
+  lp.data?.desk.find(item => item.id === id) ||
+  null;
+
+/** A question drawn again wherever it is read: on its loop's page, in the sitting (home/sitting.js). */
+function lgAgain() {
+  lpPageDraw();
+  sitDraw();
+}
 
 /** The page's parts in order, each by its key: one whose markup is what it was keeps its node, and a box filled from
  *  its draft keeps the keys. `field` reads a box's words by its `data-f`: the PRs place has its own (prs/pr.js). */
@@ -567,7 +576,7 @@ async function lgRounds(id) {
 
 /** The stream's news: an open thing whose rounds moved is asked for them again, one gone is let go. */
 function lgNews() {
-  const items = new Map(lgLoops().flatMap(loop => loop.work.items.map(item => [item.id, item])));
+  const items = new Map([...lgLoops().flatMap(loop => loop.work.items), ...lp.data.desk].map(item => [item.id, item]));
 
   for (const id of [...lp.open]) {
     const [item] = id.split(':');
@@ -581,30 +590,47 @@ function lgNews() {
   for (const map of [lp.drafts, lp.wrong, lp.rounds]) for (const id of map.keys()) if (!items.has(id)) map.delete(id);
 }
 
-/** An answer sent: the question stays, its buttons still, till the board has said what came of it. */
+/** An answer sent: the question stays, its buttons still, till the board has said what came of it. Whether it went. */
 async function lgAnswer(loopId, item, body) {
-  if (lp.acting.has(item.id)) return;
+  if (lp.acting.has(item.id)) return false;
   lp.acting.set(item.id, body.choice);
   lp.wrong.delete(item.id);
-  lpPageDraw();
+  lgAgain();
+  let went = true;
 
   try {
-    await api('POST', `/api/loops/${encodeURIComponent(loopId)}/items/${item.id}/answer`, body);
+    if (item.desk) await lgDeskAnswer(item, body);
+    else await api('POST', `/api/loops/${encodeURIComponent(loopId)}/items/${item.id}/answer`, body);
     lp.drafts.delete(item.id);
     await lpLoad();
   } catch (error) {
+    went = false;
     lp.wrong.set(item.id, `${error.message[0].toUpperCase()}${error.message.slice(1).replace(/\.?$/, '.')}`);
   }
 
   lp.acting.delete(item.id);
-  lpPageDraw();
+  lgAgain();
+  return went;
+}
+
+/** …of the PRs place's own, by the calls its buttons there make: a PR that moved since is refused. */
+function lgDeskAnswer({ desk: url, head, ask }, { choice, ...body }) {
+  const act = { post: 'post', push: 'push', no: 'away', review: 'review' }[choice] || 'say';
+
+  return api('POST', `/api/prs/${act}`, {
+    url,
+    head,
+    ...(act === 'post' && { event: ask.event, points: body.points, body: body.body ?? ask.body }),
+    ...(act === 'push' && { answers: body.points }),
+    ...(act === 'say' && { choice, ...body }),
+  });
 }
 
 /** One of a question's answers pressed. */
 function lgChoose(loopId, item, choice) {
   const draft = lgDraft(item);
 
-  if (choice === 'read') return lpOpenPage(item.url, item.title);
+  if (choice === 'read') return item.desk ? ppGo(item.desk) : lpOpenPage(item.url, item.title);
   if (choice === 'diff') return lgDiff(loopId, item);
 
   const points = (item.ask.points || [])
@@ -626,7 +652,7 @@ async function lgAlways(loopId, item) {
     await alwaysGive();
   } catch (error) {
     lp.wrong.set(item.id, error.message);
-    return lpPageDraw();
+    return lgAgain();
   }
 
   return lgChoose(loopId, item, main.k);
@@ -639,19 +665,24 @@ async function lgDiff(loopId, item) {
   if (lp.views.has(key)) return;
 
   try {
-    const { diff } = await api('GET', `/api/loops/${encodeURIComponent(loopId)}/items/${item.id}/diff`);
+    const { diff, patch } = await api(
+      'GET',
+      item.desk
+        ? `/api/prs/fixed?url=${encodeURIComponent(item.desk)}`
+        : `/api/loops/${encodeURIComponent(loopId)}/items/${item.id}/diff`,
+    );
 
-    lp.views.set(key, lpDiffHtml(diff));
+    lp.views.set(key, lpDiffHtml(diff ?? patch));
   } catch (error) {
     lp.views.set(key, `<p class="lpnone">Could not read it: ${esc(error.message)}</p>`);
   }
 
-  lpPageDraw();
+  lgAgain();
 }
 
 function lgToggle(key) {
   if (!lp.open.delete(key)) lp.open.add(key);
-  lpPageDraw();
+  lgAgain();
 }
 
 /** Its one chat, opened: on the list till the loop's next round. */
@@ -683,6 +714,55 @@ async function lgSaveNotes(loop, notes, el) {
 }
 
 // ---- its clicks and keys --------------------------------------------------------------------------------------------------
+/** A button of a question's, in `root`: the loop's page or the sitting. False when it is none of a question's. */
+function lgPress(button, root) {
+  const row = button.closest('.lgi');
+  const item = row && lgItem(row.dataset.item);
+
+  if (!item) return false;
+  const act = button.dataset.lg;
+  const draft = lgDraft(item);
+  const point = button.dataset.point;
+  const at = `[data-item="${CSS.escape(item.id)}"]`;
+  const focus = selector => /** @type {HTMLElement} */ (root.querySelector(selector))?.focus();
+
+  if (button.dataset.choice) lgChoose(row.dataset.loop, item, button.dataset.choice);
+  else if (button.dataset.outAct) void outAct(button.dataset.id, button.dataset.outAct, button);
+  else if (act === 'open') {
+    lp.rounds.delete(item.id);
+    lgToggle(item.id);
+  } else if (act === 'always' || act === 'alwaysno') {
+    alwaysOpen(act === 'always' ? item.id : '', act === 'always' ? item.always : null);
+    lgAgain();
+    focus(`${at} .alsent select`);
+  } else if (act === 'alwaysyes') lgAlways(row.dataset.loop, item);
+  else if (act === 'more' || act === 'dropped') lgToggle(`${item.id}:${act}`);
+  else if (act === 'link') lpOpenPage(item.url, item.title);
+  else if (act === 'chat') lgOpenChat(row.dataset.loop, item, button);
+  else if (act === 'leave' || act === 'back' || act === 'stop') lgAnswer(row.dataset.loop, item, { choice: act });
+  else if (act === 'drop' || act === 'edit') {
+    const set = draft[act];
+
+    if (!set.delete(point)) set.add(point);
+    lgAgain();
+
+    if (act === 'edit' && set.has(point)) focus(`[data-f="point:${item.id}:${CSS.escape(point)}"]`);
+    else focus(`${at} [data-lg="${act}"][data-point="${CSS.escape(point)}"]`);
+  } else return false;
+
+  return true;
+}
+
+/** Your words to a thing sent, from its box. False when the form is another's. */
+function lgSaySent(form) {
+  const item = form.dataset.say && lgItem(form.dataset.say);
+  const words = item && lgDraft(item).say.trim();
+
+  if (!item) return false;
+  if (words) lgAnswer(form.closest('.lgi').dataset.loop, item, { choice: 'say', words });
+  return true;
+}
+
 $('#lppage').addEventListener('click', event => {
   const button = event.target.closest('button');
 
@@ -691,65 +771,20 @@ $('#lppage').addEventListener('click', event => {
 
   if (button.dataset.lg === 'new') return lgBox();
   if (button.dataset.lg === 'rest') return lgToggle(`:${button.dataset.kind}`);
+  if (!button.dataset.noteAct || !loop) return void lgPress(button, $('#lppage'));
+  const id = button.dataset.note;
 
-  if (button.dataset.noteAct && loop) {
-    const id = button.dataset.note;
-
-    if (button.dataset.noteAct === 'drop') {
-      return lgSaveNotes(
-        loop,
-        loop.work.notes.filter(one => one.id !== id),
-        button,
-      );
-    }
-
-    lp.noteEdit = id;
-    lpPageDraw();
-    return $(`#lppage [data-f="note:${CSS.escape(id)}"]`)?.focus();
+  if (button.dataset.noteAct === 'drop') {
+    return lgSaveNotes(
+      loop,
+      loop.work.notes.filter(one => one.id !== id),
+      button,
+    );
   }
 
-  const row = button.closest('.lgi');
-  const item = row && lgItem(row.dataset.item);
-
-  if (!item) return;
-  if (button.dataset.choice) return lgChoose(row.dataset.loop, item, button.dataset.choice);
-  const act = button.dataset.lg;
-  const draft = lgDraft(item);
-  const point = button.dataset.point;
-
-  if (act === 'open') {
-    lp.rounds.delete(item.id);
-    return lgToggle(item.id);
-  }
-
-  if (button.dataset.outAct) return void outAct(button.dataset.id, button.dataset.outAct, button);
-
-  if (act === 'always') {
-    alwaysOpen(item.id, item.always);
-    lpPageDraw();
-    return /** @type {HTMLElement} */ ($(`#lppage [data-item="${item.id}"] .alsent select`))?.focus();
-  }
-
-  if (act === 'alwaysno') {
-    alwaysOpen('', null);
-    return lpPageDraw();
-  }
-
-  if (act === 'alwaysyes') return lgAlways(row.dataset.loop, item);
-  if (act === 'more' || act === 'dropped') return lgToggle(`${item.id}:${act}`);
-  if (act === 'link') return lpOpenPage(item.url, item.title);
-  if (act === 'chat') return lgOpenChat(row.dataset.loop, item, button);
-  if (act === 'leave' || act === 'back' || act === 'stop') return lgAnswer(row.dataset.loop, item, { choice: act });
-
-  if (act === 'drop' || act === 'edit') {
-    const set = draft[act];
-
-    if (!set.delete(point)) set.add(point);
-    lpPageDraw();
-    const box = act === 'edit' && $(`#lppage [data-f="point:${item.id}:${CSS.escape(point)}"]`);
-
-    (box || $(`#lppage [data-item="${item.id}"] [data-lg="${act}"][data-point="${CSS.escape(point)}"]`))?.focus();
-  }
+  lp.noteEdit = id;
+  lpPageDraw();
+  $(`#lppage [data-f="note:${CSS.escape(id)}"]`)?.focus();
 });
 
 $('#lppage').addEventListener('input', event => {
@@ -763,16 +798,7 @@ $('#lppage').addEventListener('submit', event => {
   const form = /** @type {HTMLElement} */ (event.target);
   const loop = lpLoop(lp.sel);
 
-  if (form.dataset.say) {
-    const item = lgItem(form.dataset.say);
-    const words = item && lgDraft(item).say.trim();
-
-    if (words) {
-      const row = /** @type {HTMLElement} */ (form.closest('.lgi'));
-
-      lgAnswer(row.dataset.loop, item, { choice: 'say', words });
-    }
-  }
+  if (lgSaySent(form)) return;
 
   if (form.dataset.note && loop) {
     const id = form.dataset.note;
@@ -805,7 +831,7 @@ function lgAsksDraw() {
           .map(loop => {
             const asks = lgIn(loop, 'ask');
 
-            return `<button type="button" class="lgar" data-loop="${esc(loop.id)}" title="${esc(`${asks.length === 1 ? asks[0].ask?.q || asks[0].said : `${asks.length} questions`} — answer in Loops`)}">${LP_GLYPH.loop}<b>${esc(loop.name)}</b><span class="lgn">${asks.length}<span class="vh"> ${asks.length === 1 ? 'question' : 'questions'}</span></span><small>${esc(asks.length === 1 ? [asks[0].title === loop.name ? '' : asks[0].title, asks[0].ask?.q || asks[0].said].filter(Boolean).join(': ') : lgNames(asks))}</small></button>`;
+            return `<button type="button" class="lgar" data-loop="${esc(loop.id)}" title="${esc(`${asks.length === 1 ? asks[0].ask?.q || asks[0].said : `${asks.length} questions`} — answer it here`)}">${LP_GLYPH.loop}<b>${esc(loop.name)}</b><span class="lgn">${asks.length}<span class="vh"> ${asks.length === 1 ? 'question' : 'questions'}</span></span><small>${esc(asks.length === 1 ? [asks[0].title === loop.name ? '' : asks[0].title, asks[0].ask?.q || asks[0].said].filter(Boolean).join(': ') : lgNames(asks))}</small></button>`;
           })
           .join('')}`
       : '',
@@ -815,7 +841,7 @@ function lgAsksDraw() {
 $('#lpasks').addEventListener('click', event => {
   const row = event.target.closest('[data-loop]');
 
-  if (row) lgGo(row.dataset.loop);
+  if (row) sitOpen(row.dataset.loop);
 });
 
 /** To a loop's questions: its page, its first one in view. */

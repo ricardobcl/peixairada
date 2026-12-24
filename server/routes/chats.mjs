@@ -56,12 +56,15 @@ import {
   unlinked,
   woke,
 } from '../state.mjs';
+import { cannotSay, sayTo } from '../terminals/say.mjs';
 import { killTerm } from '../terminals/spawn.mjs';
 import { endClaude, terms } from '../terminals/terms.mjs';
 import { dayOf } from '../today.mjs';
 import { indexFile } from '../transcript/read.mjs';
 import { cut } from '../transcript/text.mjs';
 import { findOlder, olderEntries } from '../transcript/whole.mjs';
+
+const SAY_MAX = 20_000; // characters of an answer
 
 /** The chats as the pages read them: the list, a chat's entries and agents, the day, a handoff, the chats naming a
  *  PR. */
@@ -104,6 +107,14 @@ export async function chatReadRoutes(req, res, url, path) {
     } // …and its tickets
 
     return json(res, 200, { session: summary(cur), entries: cur.entries, gen: cur.gen, upto: cur.entryCount }); // the entries end at upto
+  }
+
+  // Claude's last reply, whole: what the sitting shows over its question (2026-12-24)
+  if (req.method === 'GET' && (match = path.match(/^\/api\/sessions\/([\w-]+)\/reply$/))) {
+    const session = sessions.get(match[1]);
+
+    if (!session) return json(res, 404, { error: 'unknown session' });
+    return json(res, 200, { text: session.replyText || '', at: session.lastReplyAt || null });
   }
 
   // ⌘F in a chat longer than what a page is given (2026-12-21): where a word stands before the entry it has, and those
@@ -666,6 +677,24 @@ export async function chatActionRoutes(req, res, url, path) {
     saveState();
     schedulePush(session);
     return json(res, 200, { ok: true, muted: !!mutedChats[session.id] });
+  }
+
+  // your answer to what its last reply asked, from the sitting (2026-12-24): typed into its drawer, or into one it is
+  // resumed in; refused when the chat went on since `at`, the reply you read
+  if (req.method === 'POST' && (match = path.match(/^\/api\/sessions\/([\w-]+)\/say$/))) {
+    const session = sessions.get(match[1]);
+    const { text, at } = await jsonBody(req);
+
+    if (!session) return json(res, 404, { error: 'unknown session' });
+    if (typeof text !== 'string' || !text.trim()) return json(res, 400, { error: 'say something' });
+
+    if (session.lastReplyAt !== at || session.lastUserAt > at) {
+      return json(res, 409, { error: 'the chat went on since: read it first' });
+    }
+
+    const no = cannotSay(session) || (await sayTo(session, text.slice(0, SAY_MAX))).error;
+
+    return no ? json(res, 409, { error: `not sent: ${no}` }) : json(res, 200, { ok: true });
   }
 
   // Snoozed (2026-11-24, round XXX): {until} a time (ISO or epoch ms), {on} an event of its own — `pr` with {pr}: that PR

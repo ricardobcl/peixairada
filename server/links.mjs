@@ -4,6 +4,7 @@ import { tildePath } from './setup.mjs';
 import { schedulePush } from './sse.mjs';
 import { chatLinks, doneMarks, indexing, isDone, saveState, sessions, setChatLinks, titles } from './state.mjs';
 import { termOf } from './terminals/terms.mjs';
+import { cut } from './transcript/text.mjs';
 
 // ---- chats tied by your hand: merged, folded, branched (2026-10-31) -------------------------------------------------
 // `launch`: a chat this one's Claude started (`claude --bg`); `agent`: one you made from an agent of it (2026-12-22)
@@ -154,7 +155,7 @@ export function handoffItem(session) {
     first: session.truncatedHead ? null : session.firstPrompt,
     last: session.lastPrompt,
     away: session.away,
-    reply: session.replyText ? { text: session.replyText, at: session.lastReplyAt } : null,
+    reply: session.replyText ? { text: cut(session.replyText, HANDOFF_TEXT), at: session.lastReplyAt } : null,
     file: session.file ? tildePath(session.file) : null,
   };
 }

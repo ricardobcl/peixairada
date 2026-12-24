@@ -1,0 +1,201 @@
+/* ---- every question in one sitting (2026-12-24; home/sitting.js) ------------------------------------------------------
+     One question at a time over whatever you were on: how many are left as dots, whose it is, its words to the letter, its
+     answers. The numbers before the answers are counted by the CSS, so they are always the row's own. */
+#sit {
+  width: min(740px, 92vw);
+  margin-top: 9vh;
+  padding: 0;
+  outline: none;
+}
+#sitBody {
+  max-height: 80vh;
+  box-sizing: border-box;
+  padding: 18px 22px 14px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+#sit .sitd {
+  display: flex;
+  gap: 4px;
+  margin-bottom: 12px;
+}
+#sit .sitd i {
+  flex: 1;
+  max-width: 64px;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--ctl-hi);
+}
+#sit .sitd i.on {
+  background: var(--accent);
+}
+#sit :is(.sith, .sitend) h2 {
+  margin: 0;
+  font-size: var(--fs-sm);
+  font-weight: 650;
+}
+#sit .sith p {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 10px;
+  margin: 2px 0 14px;
+  color: var(--muted);
+  font-size: var(--fs-sm);
+}
+#sit .sitw {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  font-weight: 550;
+  text-align: left;
+  cursor: pointer;
+}
+#sit .sitw:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+#sit .sitq,
+#sit .lgqq {
+  margin: 0;
+  font-size: var(--fs-lg);
+  font-weight: 650;
+  line-height: 1.4;
+  white-space: pre-line;
+  text-wrap: pretty;
+  overflow-wrap: anywhere;
+}
+#sit .sitn {
+  margin: 0 0 6px;
+  color: var(--muted);
+  font-size: var(--fs-sm);
+  line-height: 1.5;
+}
+#sit .sitq + .sitn {
+  margin: 6px 0 0;
+}
+#sit .lgq {
+  margin: 0;
+  padding: 0;
+  background: none;
+}
+#sit .sitone {
+  display: block;
+}
+#sit :is(.lgp, .lgmd, .lgdr, .lgsay input, .sitsaid, .sitpre) {
+  background: var(--ctl);
+}
+#sit .lgbs {
+  margin-top: 16px;
+  counter-reset: answer;
+}
+#sit .lgbs:not(.quiet) > .btn {
+  counter-increment: answer;
+}
+#sit .lgbs:not(.quiet) > .btn::before {
+  margin-right: 7px;
+  opacity: 0.65;
+  font-weight: 450;
+  content: counter(answer);
+}
+#sit .sitsaid {
+  max-height: 38vh;
+  margin-top: 12px;
+  padding: 10px 14px;
+  border-radius: var(--r-3);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  font-size: var(--fs-sm);
+  line-height: 1.55;
+}
+#sit .sitsaid > :first-child {
+  margin-top: 0;
+}
+#sit .sitsaid > :last-child {
+  margin-bottom: 0;
+}
+#sit .sitpre {
+  margin: 12px 0 0;
+  padding: 10px 12px;
+  border-radius: var(--r-3);
+  overflow-x: auto;
+  font-size: var(--fs-xs);
+}
+#sit .sitos {
+  display: grid;
+  gap: 6px;
+  margin-top: 14px;
+}
+#sit .sito {
+  display: grid;
+  grid-template-columns: 18px minmax(0, 1fr);
+  gap: 8px;
+  align-items: baseline;
+  padding: 9px 12px;
+  border: 0;
+  border-radius: var(--r-3);
+  background: var(--ctl);
+  color: var(--ink);
+  font: inherit;
+  font-size: var(--fs-md);
+  text-align: left;
+  cursor: pointer;
+}
+#sit .sito:is(:hover, .sent) {
+  background: var(--ctl-hi);
+}
+#sit .sito kbd {
+  color: var(--muted);
+  font: inherit;
+}
+#sit .sito small {
+  display: block;
+  margin-top: 1px;
+  color: var(--muted);
+  font-size: var(--fs-sm);
+}
+#sit .sitf {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  margin-top: 18px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  font-size: var(--fs-xs);
+}
+#sit .sitk {
+  display: flex;
+  gap: 14px;
+  margin-left: auto;
+}
+#sit .sitk kbd {
+  padding: 1px 5px;
+  border-radius: var(--r-2);
+  background: var(--ctl);
+  color: var(--ink);
+  font: inherit;
+}
+#sit .sitend h2 {
+  font-size: var(--fs-lg);
+}
+#sit .sitend ul {
+  display: grid;
+  gap: 4px;
+  margin: 10px 0 4px;
+  padding: 0;
+  color: var(--muted);
+  font-size: var(--fs-sm);
+  list-style: none;
+}
+#sit .sitend b {
+  color: var(--ink);
+  font-weight: 550;
+}
+/* the way to it: Home, under how many things want you; the bar's list of the chats asking */
+.home .sitgo {
+  justify-self: start;
+  margin: 10px 0 4px;
+}

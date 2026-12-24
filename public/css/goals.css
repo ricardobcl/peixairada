@@ -4,17 +4,17 @@
      done, gold at work, a ring it waits. Over the chat list, a row per loop that asks; under a chat's header, a line. */
 
 /* the one button a question, the box or an offer is about: the accent under white, as a new chat's */
-:is(#lppage, #keepline, #prs) .btn.main {
+:is(#lppage, #keepline, #prs, #sit) .btn.main {
   background: var(--g-primary);
   color: #fff;
   box-shadow: none;
   font-weight: 590;
 }
-:is(#lppage, #keepline, #prs) .btn.main:hover:not(:disabled) {
+:is(#lppage, #keepline, #prs, #sit) .btn.main:hover:not(:disabled) {
   background: var(--g-primary-hi);
 }
 /* a word that does something small: Edit, Drop, what it dropped itself */
-#lppage .lgq2 {
+:is(#lppage, #sit) .lgq2 {
   padding: 2px 6px;
   border: 0;
   border-radius: var(--r-2);
@@ -25,7 +25,7 @@
   font-weight: 550;
   cursor: pointer;
 }
-#lppage .lgq2:hover {
+:is(#lppage, #sit) .lgq2:hover {
   background: var(--ctl);
   color: var(--ink);
 }
@@ -199,7 +199,7 @@
 }
 
 /* its question: the words that would go, to the letter, then the answers */
-#lppage .lgq {
+:is(#lppage, #sit) .lgq {
   grid-column: 2 / 4;
   min-width: 0;
   margin-top: 8px;
@@ -207,35 +207,35 @@
   border-radius: var(--r-4);
   background: var(--ctl);
 }
-#lppage .lgqq {
+:is(#lppage, #sit) .lgqq {
   margin: 0;
   font-size: var(--fs-base);
   font-weight: 600;
   line-height: 1.45;
 }
-#lppage :is(.lgps, .lgdr, .lgrs),
-#lppage .lgnotes ul {
+:is(#lppage, #sit) :is(.lgps, .lgdr, .lgrs),
+:is(#lppage, #sit) .lgnotes ul {
   margin: 0;
   padding: 0;
   list-style: none;
 }
-#lppage .lgps {
+:is(#lppage, #sit) .lgps {
   display: grid;
   gap: 8px;
   margin-top: 10px;
 }
-#lppage .lgp {
+:is(#lppage, #sit) .lgp {
   padding: 8px 10px;
   border-radius: var(--r-3);
   background: var(--bg);
 }
-#lppage .lgph {
+:is(#lppage, #sit) .lgph {
   display: flex;
   align-items: center;
   gap: 4px;
   min-height: 20px;
 }
-#lppage .lgph code {
+:is(#lppage, #sit) .lgph code {
   flex: 1;
   min-width: 0;
   overflow-wrap: anywhere;
@@ -246,27 +246,27 @@
     Menlo,
     monospace;
 }
-#lppage .lgpt {
+:is(#lppage, #sit) .lgpt {
   font-size: var(--fs-sm);
   line-height: 1.5;
   overflow-wrap: anywhere;
 }
-#lppage .lgpt.plain {
+:is(#lppage, #sit) .lgpt.plain {
   white-space: pre-wrap;
 }
-#lppage .lgpt.text > :first-child,
-#lppage .lgmd > :first-child {
+:is(#lppage, #sit) .lgpt.text > :first-child,
+:is(#lppage, #sit) .lgmd > :first-child {
   margin-top: 0;
 }
-#lppage .lgpt.text > :last-child,
-#lppage .lgmd > :last-child {
+:is(#lppage, #sit) .lgpt.text > :last-child,
+:is(#lppage, #sit) .lgmd > :last-child {
   margin-bottom: 0;
 }
-#lppage .lgp.gone :is(.lgpt, code) {
+:is(#lppage, #sit) .lgp.gone :is(.lgpt, code) {
   color: var(--muted);
   text-decoration: line-through;
 }
-#lppage :is(.lgp, .lgbox, .lgnotes li) textarea {
+:is(#lppage, #sit) :is(.lgp, .lgbox, .lgnotes li) textarea {
   width: 100%;
   box-sizing: border-box;
   margin-top: 4px;
@@ -281,18 +281,18 @@
   resize: vertical;
   field-sizing: content;
 }
-#lppage :is(textarea, .lgsay input, .lghand :is(input, select)):focus {
+:is(#lppage, #sit) :is(textarea, .lgsay input, .lghand :is(input, select)):focus {
   outline: none;
   border-color: var(--accent);
 }
-#lppage .lgx {
+:is(#lppage, #sit) .lgx {
   display: flex;
   flex-wrap: wrap;
   gap: 4px;
   margin: 8px 0 0 -6px;
 }
-#lppage .lgmd,
-#lppage .lgdr {
+:is(#lppage, #sit) .lgmd,
+:is(#lppage, #sit) .lgdr {
   margin-top: 6px;
   padding: 8px 10px;
   border-radius: var(--r-3);
@@ -300,36 +300,36 @@
   font-size: var(--fs-sm);
   line-height: 1.5;
 }
-#lppage .lgdr li + li {
+:is(#lppage, #sit) .lgdr li + li {
   margin-top: 6px;
 }
-#lppage .lgdiff {
+:is(#lppage, #sit) .lgdiff {
   max-height: 50vh;
   margin-top: 8px;
   overflow: auto;
 }
-#lppage .lgdiff .lpdf {
+:is(#lppage, #sit) .lgdiff .lpdf {
   background: var(--bg);
 }
-#lppage .lgerr {
+:is(#lppage, #sit) .lgerr {
   margin: 8px 0 0;
   color: var(--needs);
   font-size: var(--fs-sm);
 }
-#lppage .lgbs {
+:is(#lppage, #sit) .lgbs {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 6px;
   margin-top: 10px;
 }
-#lppage .lgsay {
+:is(#lppage, #sit) .lgsay {
   display: flex;
   flex: 1 1 220px;
   min-width: 0;
 }
-#lppage .lgsay input,
-#lppage .lghand :is(input, select) {
+:is(#lppage, #sit) .lgsay input,
+:is(#lppage, #sit) .lghand :is(input, select) {
   width: 100%;
   box-sizing: border-box;
   min-width: 0;
@@ -341,8 +341,8 @@
   font: inherit;
   font-size: var(--fs-sm);
 }
-#lppage :is(.lgmore, .lgnotes) .lgsay input,
-#lppage .lghand :is(input, select) {
+:is(#lppage, #sit) :is(.lgmore, .lgnotes) .lgsay input,
+:is(#lppage, #sit) .lghand :is(input, select) {
   background: var(--ctl);
 }
 

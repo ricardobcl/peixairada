@@ -105,6 +105,7 @@ export function newSession(id, file) {
     firstPrompt: null,
     toReview: null, // the PR its first words ask to have reviewed
     replyText: null,
+    closing: '', // the question that reply ends on
     away: null, // a handoff's (2026-10-31): your first words, Claude's last reply whole, Claude Code's recap ({text, at})
     startedAt: null, // when a chat with no transcript yet came to be (loadRegistry) — the card's time and place until a first word lands
     openedAt: null, // when a page last opened the chat (ms): its PRs are polled as if it had just been touched (prEvery)
@@ -247,6 +248,19 @@ const titleOf = (session, prT = prTitle(session)) =>
   forkTitle(session) ||
   (!session.lastActivity && session.alive ? '(no messages yet)' : '(untitled)');
 
+const CLOSING_MS = 3 * 86_400_000; // a question left this long is no longer one you are asked
+
+/** The question a chat that has ended its turn left you with, by its last reply's last words; '' for none, or once you
+ *  answered. One up in Claude Code itself is `ask`. */
+const closingOf = (session, status) =>
+  status !== 'working' &&
+  status !== 'needs-input' &&
+  !isDone(session) &&
+  !(session.lastUserAt > session.lastReplyAt) &&
+  Date.parse(session.lastReplyAt) > Date.now() - CLOSING_MS
+    ? session.closing
+    : '';
+
 export function summary(session, ti = null) {
   // `ti`: termIndex(), when the whole board is summarized at once
   const prT = prTitle(session);
@@ -281,6 +295,7 @@ export function summary(session, ti = null) {
     promptColor: session.promptColor,
     lastPrompt: session.lastPrompt,
     lastReply: session.lastReply,
+    closing: closingOf(session, status),
     prs: session.prs.filter(shownPr),
     tickets: shownTickets(session),
     // A live process with no transcript yet is an empty, idle panel (e.g. restored by VS Code, never prompted).

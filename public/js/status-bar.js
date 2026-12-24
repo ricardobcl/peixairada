@@ -683,7 +683,7 @@ function askPanel() {
   );
 
   return rows.length
-    ? `<div class="sbpanel left askp" role="dialog" aria-label="Asking you" tabindex="-1"><div class="uhd"><span>asking you</span><span>longest wait first</span></div>${rows.join('')}</div>`
+    ? `<div class="sbpanel left askp" role="dialog" aria-label="Asking you" tabindex="-1"><div class="uhd"><span>asking you</span><span>longest wait first</span></div>${rows.join('')}${sitOffer(' askgo')}</div>`
     : '';
 }
 
@@ -1064,6 +1064,12 @@ $('#sbar').addEventListener('click', event => {
     openSession(asked.dataset.ask, { locate: true });
     return;
   } // a row of the asking list: its chat
+
+  if (event.target.closest('.askp [data-go="sit"]')) {
+    barPanel(null, false);
+    sitOpen();
+    return;
+  }
 
   if (event.target.closest('.seg.lphold')) {
     lpOpen();
