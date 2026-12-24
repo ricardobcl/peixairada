@@ -48,6 +48,18 @@ function linkSaid(anchor, title) {
   return linkTip({ href: anchor.getAttribute('href') || '', title: title || '', path: 'path' in anchor.dataset });
 }
 
+/** A file sent where a press says: beside, behind, or to your editor, which has none that is on a branch alone. */
+function sendFile(session, spec, way, at) {
+  if (way !== 'out') {
+    used('open:file');
+    return openFile(session, spec, way);
+  }
+
+  if (!spec.ref) return openPath(fileUrl(spec.path, spec.line, spec.col), at);
+  used('open:file', { failed: true });
+  note(at, `It is on the branch ${spec.ref} alone: no folder here has it for ${editor().name}`);
+}
+
 /** A path the chat named, pressed: the file beside, behind, or in your editor; several of the name are a list to pick
  *  from, one on a branch alone opens from it. `at`: what is said is said beside it. */
 function openPlace(sid, word, at, way = wayOf()) {
@@ -56,23 +68,9 @@ function openPlace(sid, word, at, way = wayOf()) {
 
   if (!session || !said) return;
   const { line, to, col } = pathParts(word);
+  const go = path => sendFile(session, { path, said: word, line, to, col }, way, at);
 
-  const go = path => {
-    if (way === 'out') return openPath(fileUrl(path, line, col), at);
-    used('open:file');
-    openFile(session, { path, said: word, line, to }, way);
-  };
-
-  if (said.kind === 'branch') {
-    if (way === 'out') {
-      used('open:file', { failed: true });
-      return note(at, `It is on the branch ${said.ref} alone: no folder here has it for ${editor().name}`);
-    }
-
-    used('open:file');
-    return openFile(session, { path: said.path, ref: said.ref, line, to }, way);
-  }
-
+  if (said.kind === 'branch') return sendFile(session, { path: said.path, ref: said.ref, line, to }, way, at);
   if (said.kind !== 'several') return go(said.path);
   const rect = at.getBoundingClientRect();
 

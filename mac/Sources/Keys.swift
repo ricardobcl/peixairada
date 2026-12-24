@@ -43,11 +43,12 @@ extension AppDelegate {
   // would never hear it. Forwarded through peixKey as the page's e.code and which map it belongs to; the page asks
   // for the keyboard back ({type: "focus"}) only when it opens a dialog, or a page's address is edited (2026-10-27).
   static let boardKeys: Set<String> = ["t", "e", "v", "g", "c", "w", "o", "p", "k", "n", "b", "l", "d", "a", "r", "j", "m", "x", "i", "s", "u", "z", "y", "f"]
-  static let cmdKeys: Set<String> = ["0", "1", "2", "t", "d"]
+  static let cmdKeys: Set<String> = ["0", "1", "2", "t", "d", "l"]
   static let cmdShiftKeys: Set<String> = ["a", "d", "f", "t"]
   static let choiceCodes: [UInt16] = [18, 19, 20, 21, 23, 22, 26, 28, 25]   // 1 to 9 on the row over the letters, any layout
   // ⌘D ⇧⌘D are iTerm's split (2026-12-10), the board's whatever Auto-tiling says — but from VS Code Web (`editor`, an
-  // `ide:` view has the keys), whose next match and Run and Debug they stay. So does ⇧⌘⏎ (2026-12-11), its line above.
+  // `ide:` view has the keys), whose next match and Run and Debug they stay. So does ⇧⌘⏎ (2026-12-11), its line above,
+  // and ⌘L, the address of the page in front (2026-12-24), which selects a line there.
   static func hotkeyCode(_ e: NSEvent, editor: Bool = false) -> (code: String, mods: String)? {
     let held = e.modifierFlags.intersection([.command, .option, .control, .shift])
     let ch = e.charactersIgnoringModifiers?.lowercased()
@@ -82,7 +83,7 @@ extension AppDelegate {
       if e.keyCode == 36 { return ("Enter", "cmdshift") }   // ⇧⌘⏎, the half the keys are in fills the column (2026-12-11, iTerm's)
       if let ch = ch, cmdShiftKeys.contains(ch) { return ("Key" + ch.uppercased(), "cmdshift") }
     }
-    if held == [.command], let ch = ch, cmdKeys.contains(ch), ch != "d" || !editor { return ((ch.first!.isNumber ? "Digit" : "Key") + ch.uppercased(), "cmd") }
+    if held == [.command], let ch = ch, cmdKeys.contains(ch), !["d", "l"].contains(ch) || !editor { return ((ch.first!.isNumber ? "Digit" : "Key") + ch.uppercased(), "cmd") }
     return nil
   }
   // A click on a page in the pane takes the keys to its half (2026-09-28): the board hears a click on its own halves,

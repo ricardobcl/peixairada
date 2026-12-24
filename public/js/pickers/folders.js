@@ -219,6 +219,7 @@ function pickOpen(mode = 'project', ctx = {}) {
   pick.agentTouched = false;
   pick.unfold = new Set();
   if (mode === 'new') loadFolders(); // the org's folders, fresh: the rows join the list when the answer lands
+  if (mode === 'launch') boxOpened(true);
   if (mode === 'chat' || mode === 'launch') skFindLoad(); // both find skills (2026-12-13)
   if (mode === 'chats' || mode === 'new') pickAgents();
   else if (mode === 'launch') launchAgents();
@@ -622,7 +623,7 @@ function pickRender(keep = false) {
   $('#picklist .pkrow.sel')?.scrollIntoView({ block: 'nearest' });
 }
 
-function pickChoose(index) {
+function pickChoose(index, way = boxWay()) {
   if (pick.cloning) return; // a step under way (2026-11-04): a press meanwhile is the same press — each was a chat of its own
 
   const item = pick.list[index];
@@ -633,7 +634,17 @@ function pickChoose(index) {
     return;
   } // the answer opens the first it names
 
-  if (['launch', 'toggle', 'prs', 'asking'].includes(pick.mode)) return launchChoose(item);
+  if (pick.mode === 'launch') {
+    const said = $('#pickq').value;
+
+    const again = () => {
+      if (dlg.open && pick.mode === 'launch' && $('#pickq').value === said) pickChoose(pick.sel, way);
+    };
+
+    if (boxHeld(state.sessions.get(state.current), said, item, again)) return;
+  }
+
+  if (['launch', 'toggle', 'prs', 'asking'].includes(pick.mode)) return launchChoose(item, way);
 
   if (pick.mode === 'base') {
     // nothing matched: the step stays; ⏎ before the branches are read takes the default once they are

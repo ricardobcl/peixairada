@@ -287,7 +287,7 @@ const PICK_HINT = {
       ? `${ctx.name} — the new chat's branch: type its name · ⏎ · esc`
       : `${ctx.name}${ctx.env ? ` · task ${ctx.env}` : ''} — an open chat, or ＋ a new one · type to filter · ↑↓ · ⏎ · esc`,
   base: ctx => `${ctx.branch} — what it starts from · type to filter · ↑↓ · ⏎ · esc`, // a new worktree's new branch (2026-10-28)
-  launch: 'Anything — chats, projects, skills, PRs, tickets, actions · ⏎ · esc',
+  launch: 'Anything — a chat, a project, a file, a PR, a port, an action · ⏎ · esc',
   toggle: 'Switches — ⏎ flips one, the menu stays · ← back · esc',
   prs: "Pull requests — every chat's · ⏎ opens the chat and the PR · ← back · esc",
   asking: 'Asking you — longest wait first · ⏎ opens it · ← back · esc', // the status bar's list (2026-12-14)

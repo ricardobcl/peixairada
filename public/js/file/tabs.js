@@ -9,11 +9,11 @@ const FILE_TRAIL = 40;
 
 /**
  * A tab's file. Kept over a reload: `path`, `ref` (the branch it is on alone), `said` (the word the chat used for it),
- * `line` and `to` (asked for), `keep`, `source` (its text rather than the view of it), `trail` (what Back returns to).
+ * `picked` (named by you, in a box or a folder's list), `line` and `to` (asked for), `keep`, `source` (its text rather than the view of it), `trail` (what Back returns to).
  * The page's alone: `show` (a covered file asked for), `net` (the internet allowed to a page), `end` (the end of a large one), `sid`, `box`, `file` (the last
  * answer), `text`, `base` and `wordAt` (the text at your last word), `view` (what draws it), `lookAt`.
- * @typedef {{ key: string, path: string, ref?: string | null, said?: string | null, line?: number | null,
- *   to?: number | null, keep?: boolean, source?: boolean | null, trail: any[], show?: boolean, net?: boolean, end?: boolean, sid?: string,
+ * @typedef {{ key: string, path: string, ref?: string | null, said?: string | null, picked?: boolean,
+ *   line?: number | null, to?: number | null, keep?: boolean, source?: boolean | null, trail: any[], show?: boolean, net?: boolean, end?: boolean, sid?: string,
  *   box?: HTMLElement | null, body?: HTMLElement, bar?: any, file?: any, text?: string | null, base?: string | null,
  *   wordAt?: any, view?: any, lookAt?: number, asking?: number, top?: number, sel?: { from: number, to: number } | null }} FileTab
  */
@@ -27,8 +27,8 @@ const fileName = path => path.replace(/\/+$/, '').split('/').pop() || '/';
 const fileDir = path => path.replace(/\/+$/, '').split('/').slice(0, -1).join('/') || '/';
 
 /** What of a tab a reload brings back, and ⇧⌘T. @param {FileTab} tab */
-const fileKept = ({ key, path, ref, said, line, to, keep, source, end, trail }) => ({
-  ...{ key, path, ref, said, line, to, keep, source, end, trail },
+const fileKept = ({ key, path, ref, said, picked, line, to, keep, source, end, trail }) => ({
+  ...{ key, path, ref, said, picked, line, to, keep, source, end, trail },
 });
 
 const filesKept = () => [...fileTabs].map(([id, files]) => [id, [...files.values()].map(fileKept)]);
@@ -39,7 +39,7 @@ function filesBack(kept) {
 
 /** Where a tab stands now, for Back. */
 const fileSpot = tab => ({
-  ...{ path: tab.path, ref: tab.ref, said: tab.said, source: tab.source },
+  ...{ path: tab.path, ref: tab.ref, said: tab.said, picked: tab.picked, source: tab.source },
   line: tab.line || null,
   to: tab.to || null,
   top: tab.body?.scrollTop || 0,
@@ -69,12 +69,25 @@ function fileSwap(session, tab, spec, back = false) {
 }
 
 /** A tab's file as asked for, nothing of the one before it left. */
-function fileSet(tab, { key, path, ref = null, said = null, line = null, to = null, source = null, top = null }) {
+function fileSet(tab, spec) {
+  const {
+    key,
+    path,
+    ref = null,
+    said = null,
+    picked = false,
+    line = null,
+    to = null,
+    source = null,
+    top = null,
+  } = spec;
+
   Object.assign(tab, {
     key,
     path,
     ref,
     said,
+    picked,
     line,
     to,
     source,
@@ -111,7 +124,8 @@ function fileBehind(session, spec) {
 /**
  * A file, or a folder, opened beside the chat, or put on show where it is; `way` 'behind' leaves you where you are.
  * @param {any} session
- * @param {{ path: string, ref?: string | null, said?: string | null, line?: number | null, to?: number | null }} spec
+ * @param {{ path: string, ref?: string | null, said?: string | null, picked?: boolean, line?: number | null,
+ *   to?: number | null }} spec
  * @param {string} [way]
  */
 function openFile(session, spec, way = 'beside') {
@@ -124,6 +138,8 @@ function openFile(session, spec, way = 'beside') {
 
   if (open.includes(key) && files.has(key)) {
     const tab = files.get(key);
+
+    if (spec.picked && !tab.picked) Object.assign(tab, { picked: true, lookAt: 0 }); // refused till now, it may be
 
     if (spec.line) {
       Object.assign(tab, { line: spec.line, to: spec.to || null, sel: null, source: tab.source ?? null });
@@ -223,7 +239,7 @@ function filePress(tab, event) {
   event.preventDefault();
   event.stopPropagation();
 
-  if (go) return filePass(tab, { path: go.dataset.go, said: tab.said }, go);
+  if (go) return filePass(tab, { path: go.dataset.go, said: tab.said, picked: tab.picked }, go); // a document's link is no pick of yours
   const { path, line, to } = pathParts(unURI(link.dataset.raw).replace(/\?[^#]*/, ''));
 
   if (!path) return;
@@ -308,7 +324,7 @@ function fileWatch() {
 
 const fileQuery = (tab, more = {}) =>
   new URLSearchParams(
-    Object.entries({ path: tab.path, ref: tab.ref, said: tab.said, ...more })
+    Object.entries({ path: tab.path, ref: tab.ref, said: tab.said, picked: tab.picked, ...more })
       .filter(([, value]) => value !== null && value !== undefined && value !== false)
       .map(([name, value]) => [name, value === true ? '1' : String(value)]),
   );
@@ -457,7 +473,7 @@ function fileBarDraw(tab) {
         : [
             {
               ...{ id: 'folder', t: fileName(parent), ic: FOLDER_ICON, tip: `What is in ${homePath(parent)}` },
-              fn: () => fileGo(tab, { path: parent, said: tab.said }),
+              fn: () => fileGo(tab, { path: parent, said: tab.said, picked: tab.picked }),
             },
           ]),
     ],

@@ -796,7 +796,7 @@ function renderTabs(session, place = placeOf(session)) {
       const close = closeTip ? `<span class="x" title="${esc(closeTip)}">${ICON.close}</span>` : '';
 
       if (cur === key && isBlankTab(key)) {
-        return `<div class="ptab on addr blank" role="tab" aria-selected="true" data-tab="${esc(key)}" title="${esc(`A new tab — type an address, or words to search${tip}`)}">${icon}<input class="paddr" type="text" placeholder="Search or enter an address" aria-label="Address" spellcheck="false" autocomplete="off" autocapitalize="off">${close}</div>`;
+        return `<div class="ptab on addr blank" role="tab" aria-selected="true" data-tab="${esc(key)}" title="${esc(`A new tab — an address, a file, a PR, a port, or words to search${tip}`)}">${icon}<input class="paddr" type="text" placeholder="Address, file, PR, port, or words to search" aria-label="What to open" spellcheck="false" autocomplete="off" autocapitalize="off">${close}</div>`;
       }
 
       const editing = cur === key && addrEdit?.sid === session?.id && addrEdit.key === key; // a page's address, clicked: a box (2026-10-27)

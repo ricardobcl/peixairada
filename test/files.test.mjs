@@ -61,6 +61,15 @@ const ask = (session, path, more = {}) => fileOf({ session, path, ...more });
 const refused = (promise, status, why) =>
   assert.rejects(promise, (/** @type {any} */ error) => error.status === status && why.test(error.message));
 
+test('one you picked yourself, wherever it is', async () => {
+  const session = chat();
+  const outside = join(root, 'outside.txt');
+
+  await refused(ask(session, outside), 403, /outside the chat’s folder/);
+  assert.equal((await ask(session, outside, { picked: true })).text, 'elsewhere\n');
+  await refused(ask(session, outside), 403, /outside the chat’s folder/); // the pick was that one's, not the chat's
+});
+
 test('the chat’s folder, its repo and its worktrees, and `same` till it changes', async () => {
   const session = chat();
   const file = await ask(session, join(repo, 'src/a.js'));
@@ -121,11 +130,11 @@ test('Claude Code’s keys and the board’s own folder: never, whoever names th
 
   for (const path of [key, snap, link, join(CLAUDE_DIR, 'shell-snapshots')]) {
     session.touched.set(path, null);
-    await refused(ask(session, path, { said: path, show: true }), 403, /Claude Code’s own/);
+    await refused(ask(session, path, { said: path, picked: true, show: true }), 403, /Claude Code’s own/);
   }
 
   session.touched.set(state, null);
-  await refused(ask(session, state, { said: state, show: true }), 403, /board’s own/);
+  await refused(ask(session, state, { said: state, picked: true, show: true }), 403, /board’s own/);
   const scratch = put(join(SCRATCH_DIR, 'notes.md'), 'mine\n');
 
   assert.equal((await ask(Object.assign(chat(), { cwd: SCRATCH_DIR }), scratch)).text, 'mine\n', 'a chat of no folder');

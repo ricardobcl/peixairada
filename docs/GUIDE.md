@@ -216,7 +216,8 @@ setup file, and how the pictures are made.
   names those lines. Edit opens your editor there; ⌘F finds in it. Nothing in it is ever written.
 - 🔒 **What a file's tab won't show** — an `.env`, a key or a file of credentials stays covered until you press Show.
   Claude Code's own keys and the board's folder are never shown, nor is a file outside the chat's folder and repo that
-  the chat hasn't named. One past 2 MB shows its end.
+  neither the chat nor you have named: one you type in ⌥⌘L or a new tab opens wherever it is. One past 2 MB shows its
+  end.
 - 🌐 **A page, a PDF or a video of a file's** — an HTML file Claude wrote is shown as the page it is, with the styles,
   scripts and pictures beside it; Source shows its text. It is cut off from the board and from the internet until you
   press **Allow the internet**, for that file alone, and it can never read your other files. A PDF and a video open in
@@ -255,6 +256,8 @@ setup file, and how the pictures are made.
 
 Each is a tab of the chat. The column is one pane, or splits into panes — side by side or stacked — when there's more than one thing to look at: the first tab beside the chat splits it in two. With the column one pane, **＋** at the right of the chat's header lists every kind of tab, each with its key, and a zsh in a new pane beside or below; split, each pane's strip ends in a + of its own, the same list, and what it opens lands in that pane — a tab open in another pane comes over. A tab is there the moment you ask for it. What takes longer than a blink says what it waits for — a zsh, the editor, a page, a repo being cloned first —, after three seconds how long it has been, with *Cancel*; what fails stays with the reason and *Retry*, and a page you followed to nowhere has *Back to the page*. A line along a page's tab is how much of it is in. Up to sixteen pages stay loaded behind the ones you see (the editor counts for four), so one you return to is as you left it; when macOS says memory is short the board keeps fewer, never letting go of one in sight, and a page let go of opens again at the address it was at. Resuming a chat keeps its words on screen until Claude has drawn its own.
 
+A new tab's box and ⌥⌘L open whatever you type: an address, a port (`3000`), a PR (`#13`, or `shop#13` for another repo's), a ticket (`KEY-123`), a file by its path (`src/cart.ts:42`, `~/notes.md`) or by any part of its name in the chat's repo, a tab already open, one of the newest files in Downloads (*downloads* lists them) — and, last, the web. The first row is what ⏎ takes. A file opens on its tab beside the chat, at its line, one on a branch alone from that branch; from ⌥⌘L, ⌘⏎ opens it on a tab behind and ⌥⏎ in your editor. Downloads is read only when you open a new tab, or type in ⌥⌘L with a chat open; macOS may ask you once, and a no is taken: the rest works without it.
+
 In the app the tabs, their order and the panes are there again after you quit it and open it: nothing in them loads until you look at it, and a page opens where you had followed it to. Left out are a new tab with nothing on it, a page a plugin opened logged in, an address with a password or a token in it, and a zsh that has ended. In a browser a new window starts with none.
 
 The tab in front shows its × at its right, the others theirs under the pointer; the chat's own tab has none, since ✓ Done is what ends a chat. A zsh closed by its × or ⌘W leaves *zsh closed · Undo* in its place for ten seconds, and keeps running till then: Undo brings it back as it was. ⇧⌘T brings back any tab you closed, the last one first, in the pane and the place it had — a page at the address it stood at, a zsh within its ten seconds; ＋'s list names it. The pane the keys are in has a line in the chat's colour along the top of its strip, and its front tab's mark in that colour; the others' are grey. An empty pane offers the same kinds as buttons, or takes a tab dragged onto it. A right-click on a tab, or the control at the end of a pane's strip, opens its menu in words — close it, move it to the other pane, split right or below with it, fill the column, back to one pane, close the pane —, each row with its key, and each in ⌥⌘L too. Beside it, the layout control's icon is the column's layout, and its list a picture of each — One, Side by side, Stacked, with their keys —, past two panes a grid, with Tidy. When the header is short of room, what gives way first is the PR's reason, where the properties beside the chat say it; then Done's word; then ＋ and the layout, which become rows of ···. In a web page, ⌘-click a link to open it on a tab beside the page while you stay where you are, as in a browser; ⇧⌘-click opens it and goes there.
@@ -266,7 +269,7 @@ To split by hand, as in iTerm, ⌘D opens a zsh in a new pane beside the one you
 | Key | Beside the chat |
 |---|---|
 | ⌥⌘C | 🖥️ **Claude Code itself** — the real terminal: resume any chat, or take over one running in iTerm or VS Code. One running in a terminal or VS Code says so on a bar under the chat, Take over beside it; one in the background (`/bg`, `/fork`, `claude --bg`) has Attach, which opens it here and leaves it running when the drawer closes. A chat whose Claude has ended resumes on a click (or ⌥⌘C), cloning its repo first when its folder isn't checked out, and making its worktree again when that was removed (on the chat's branch). It survives the board's restarts. `/voice` works in it: the first time you talk, macOS asks for the microphone for *Claude Code* itself, under System Settings › Privacy & Security › Microphone. |
-| ⌥⌘T · ⌘T | 🐚 **A shell** in the chat's folder, on a tab of its own — ⌘T opens another, or on a web page a blank tab, its address ready to type into. ⌘W closes the tab you are in. |
+| ⌥⌘T · ⌘T | 🐚 **A shell** in the chat's folder, on a tab of its own — ⌘T opens another, or on a web page or a file a blank tab, its address ready to type into. ⌘W closes the tab you are in. |
 | ⌥⌘G | 🐙 **The PR on GitHub** — its page on a tab (a square in the header opens it too); its state, its CI and what it needs in the properties. With several, ⌥⌘G again from one picks another. |
 | ⌥⌘E · ⌥⌘V | 🧩 **The in-app editor** on the chat's folder, on a tab: VS Code Web, or vim in a terminal (Settings › General › In-app editor) — or ⌥⌘V, the folder in the external editor: VS Code, or Zed (Settings › General › External editor), in its own window. A file path clicked in a chat opens there at its line, in the terminal too, where it is broken over two rows or has a name of its own. |
 | ⌥⌘D | 🔀 **The chat's changes** — this turn's edits, everything uncommitted, the branch against its base, or a PR's, as a diff, the scope picked from the bar over it. Commit… and Push type into its shell; a note on a line goes to Claude. |
@@ -734,13 +737,14 @@ The list is the setup file's `plugins`, and each one's settings are its `x.<name
 | ⌥⌘C | this chat's Claude, in its drawer |
 | ⌥⌘T · ⌥⌘E · ⌥⌘G | a shell · the in-app editor (VS Code Web or vim) · the PR |
 | ⌥⌘V | the chat's folder in the external editor (VS Code or Zed), its own window |
-| ⌘T · ⌘W | a new tab — a shell, or a page from a page · close the tab you are in (VS Code Web's editors first, as in VS Code) |
+| ⌘T · ⌘W | a new tab — a shell, or from a page or a file its box · close the tab you are in (VS Code Web's editors first, as in VS Code) |
 | ⇧⌘T | the tab you closed last, back in its pane and its place; again, the one before |
 | ⌘2 · ⌘0 | split · only the pane you are in |
 | ⇧⌘⏎ | the pane you are in fills the column, and back |
 | ⌥⌘B | hide the chat list, and show it again (the rail's list switch too) |
 | ⌥⌘F | the open chat's properties, shown or hidden (the switch at the header's right end too); in a narrow window, over the chat |
-| ⌥⌘L | the launcher: chats, projects, skills, PRs, tickets, actions, switches |
+| ⌥⌘L | the launcher: chats, projects, skills, PRs, tickets, actions, switches — and whatever a new tab's box opens (above) |
+| ⌘L | the address of the page in front, to type another; ⏎ goes there, esc puts it back (VS Code Web keeps its own) |
 | ⌥⌘D · ⌥⌘J | this chat's changes · its timeline, the chat and its PRs in one order: a lane per stack or loose PR, a chip per PR with its step (the ones with nothing to do folded into one, a menu of links), and at its foot what is needed now, a line a step |
 | ⇧⌘A | this chat's sub-agents, on a tab: the list beside the agent picked, or their reports · again from it, its pane fills the column |
 | ⌥⌘0 | home: what wants you, and why |

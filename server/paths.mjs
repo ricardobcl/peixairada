@@ -388,3 +388,47 @@ export async function pathsOf(session, words) {
 
   return { answers, late: [...late] };
 }
+
+// ---- as you type it ---------------------------------------------------------------------------------------------------
+/** How well a file's path answers the words, 0 when one of them is nowhere in it: the name whole, its start, a word of
+ *  it, then the folders'. A shorter path wins between two as good. */
+export function pathScore(path, words) {
+  const low = path.toLowerCase();
+  const name = basename(low);
+  let score = 0;
+
+  for (const word of words) {
+    const at = name.indexOf(word);
+
+    if (low.endsWith(`/${word}`) || low === word) score += 100;
+    else if (name.replace(/\.[^.]+$/, '') === word) score += 90;
+    else if (at === 0) score += 60;
+    else if (at > 0) score += /[^a-z0-9]/.test(name[at - 1]) ? 40 : 20;
+    else if (low.includes(word)) score += 8;
+    else return 0;
+  }
+
+  return score / words.length + 1 / (1 + path.length);
+}
+
+/** The files of a chat's repo with every one of the words in their path, the best first: what a box lists as you type
+ *  (open-box.mjs), where pathsOf says what a path written whole is. */
+export async function filesLike(session, words, max) {
+  const top = session.cwd?.startsWith('/') ? gitTopOf(session.cwd) : null;
+  const list = top && (await repoList(top));
+
+  if (!list || !words.length) return [];
+  const at = diskEyes();
+
+  const hits = [...list.files.values()]
+    .flat()
+    .map(rel => ({ rel, score: pathScore(rel, words) }))
+    .filter(hit => hit.score > 0)
+    .sort((left, right) => right.score - left.score || (left.rel < right.rel ? -1 : 1))
+    .slice(0, max * 2) // git lists one deleted and not committed yet
+    .map(({ rel }) => join(top, rel));
+
+  const there = await Promise.all(hits.map(async path => (await at(path)) === 'file'));
+
+  return hits.filter((_path, index) => there[index]).slice(0, max);
+}

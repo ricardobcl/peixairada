@@ -26,7 +26,7 @@ function pageView(tab) {
     letGo();
 
     try {
-      const given = await ask({ path: tab.path, said: tab.said, net: !!tab.net, was: url });
+      const given = await ask({ path: tab.path, said: tab.said, picked: !!tab.picked, net: !!tab.net, was: url });
 
       ({ url } = given);
       if (mine !== turn || !box.isConnected) return void ask({ was: given.url }).catch(() => {}); // closed meanwhile: its name goes too

@@ -98,6 +98,22 @@ dialog:not([open])::backdrop {
   height: 14px;
   fill: currentColor;
 }
+.pkrow.lx:is(.file, .tab) .g .ic.st {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+/* a file's folder gives way from its start: what is nearest the file says which it is */
+.pkrow.lx.file {
+  grid-template-columns: 22px minmax(0, max-content) minmax(48px, 1fr) auto;
+}
+.pkrow.lx.file .num {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  direction: rtl;
+}
 .pkrow.lx.sel .g {
   color: var(--accent);
 }

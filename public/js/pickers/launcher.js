@@ -363,7 +363,14 @@ function allTickets() {
 /** A new tab's address, typed into (⌘T on a page): an address as given, a bare host over https (localhost and the loopback over http), and
  *  anything else a search — a browser's address bar. */
 function typedPage(raw) {
-  const url = /^[a-z][\w+.-]*:\/\//i.test(raw)
+  const url = typedUrl(raw);
+
+  return url ? { kind: 'url', id: 'url:typed', url, name: `Open ${bareUrl(url)}` } : searchPage(raw);
+}
+
+/** The address a text is, or null when it is none. */
+const typedUrl = raw =>
+  /^[a-z][\w+.-]*:\/\//i.test(raw)
     ? raw
     : /^(localhost|127\.0\.0\.1|\[::1\]|0\.0\.0\.0)(:\d+)?([/?#]\S*)?$/i.test(raw)
       ? `http://${raw}`
@@ -371,15 +378,12 @@ function typedPage(raw) {
         ? `https://${raw}`
         : null;
 
-  return url
-    ? { kind: 'url', id: 'url:typed', url, name: `Open ${bareUrl(url)}` }
-    : {
-        kind: 'url',
-        id: 'url:typed',
-        url: `https://www.google.com/search?q=${encodeURIComponent(raw)}`,
-        name: `Search the web for “${raw}”`,
-      };
-}
+const searchPage = raw => ({
+  kind: 'url',
+  id: 'url:search',
+  url: `https://www.google.com/search?q=${encodeURIComponent(raw)}`,
+  name: `Search the web for “${raw}”`,
+});
 
 /** The open chat's own pages that are not on a tab of it: its PRs, its tickets, its repository on GitHub. */
 function chatPages(session) {
@@ -414,13 +418,18 @@ const LAUNCH_SECTIONS = {
   skill: 'Skills',
   action: 'Actions',
   toggle: 'Switches',
+  tab: 'Open tabs',
+  file: 'Files',
+  url: 'Pages',
   menu: '',
 };
+
+const launchSec = item => item?.sec ?? LAUNCH_SECTIONS[item?.kind];
 
 /** The launcher's rows for a query (none: the menu): each section's best matches, best first, at most six — all of
  *  them under a prefix. */
 function launchRows(raw) {
-  const pre = /^[>#@!/]/.exec(raw)?.[0] || '';
+  const pre = /^\/[^\s/]+\//.test(raw) ? '' : /^[>#@!/]/.exec(raw)?.[0] || ''; // a path from the root is no skill's /
   const query = raw.slice(pre.length).trim().toLowerCase();
 
   if (!raw.trim()) return LAUNCH_MENU();
@@ -504,7 +513,32 @@ function launchRows(raw) {
   const actions = !want('action') ? [] : best(actionRows(), action => [action.name, action.sub || '']);
   const toggles = !want('toggle') ? [] : best(toggleRows(), toggle => [toggle.name]);
 
-  return [...chats, ...projects, ...skills, ...prs, ...tickets, ...agents, ...actions, ...toggles];
+  const known = [...chats, ...projects, ...skills, ...prs, ...tickets, ...agents, ...actions, ...toggles];
+
+  if (pre && !'#!'.includes(pre)) return known;
+
+  // what the text itself is over the sections, what it names beside the chat under them, the web last (open-box.js)
+  const rows = openRows(state.sessions.get(state.current), pre === '!' ? query.toUpperCase() : raw, 'launch').filter(
+    row => row.tier !== 'found' || !['pr', 'ticket'].includes(row.kind),
+  );
+
+  const exact = rows
+    .filter(row => row.tier === 'exact' && (!pre || /^(?:pr|tk):/.test(row.id)))
+    .map(row => ({ ...row, sec: 'Open' }));
+
+  const ids = new Set(exact.map(row => row.id));
+  const rest = known.filter(row => !ids.has(row.id));
+
+  if (pre) return [...exact, ...rest];
+  const found = rows.filter(row => row.tier === 'found').map(row => (row.at ? { ...row, sec: 'Downloads' } : row));
+  const secs = [...new Set(found.map(launchSec))];
+
+  return [
+    ...exact,
+    ...rest,
+    ...secs.flatMap(sec => found.filter(row => launchSec(row) === sec)),
+    ...rows.filter(row => row.tier === 'web').map(row => ({ ...row, sec: 'The web' })),
+  ];
 }
 
 const swHtml = on => `<span class="lsw${on ? ' on' : ''}"><i></i></span>`;
@@ -512,8 +546,8 @@ const swHtml = on => `<span class="lsw${on ? ' on' : ''}"><i></i></span>`;
 /** One launcher row; a section's first carries its head — the launcher's, not a new tab's list of pages. */
 function launchRow(item, index, sel, mark, heads = pick.mode === 'launch') {
   const head =
-    heads && LAUNCH_SECTIONS[item.kind] && pick.list[index - 1]?.kind !== item.kind
-      ? `<div class="pkhd">${LAUNCH_SECTIONS[item.kind]}</div>`
+    heads && launchSec(item) && launchSec(pick.list[index - 1]) !== launchSec(item)
+      ? `<div class="pkhd">${launchSec(item)}</div>`
       : '';
 
   const row = (cls, glyph, label, num, tail, style = '') =>
@@ -607,13 +641,30 @@ function launchRow(item, index, sel, mark, heads = pick.mode === 'launch') {
   if (item.kind === 'url') {
     return row(
       'url',
-      ICON.globe,
-      item.id === 'url:typed' ? esc(item.name) : mark(item.name),
-      '',
+      item.icon || ICON.globe,
+      /^url:(?:typed|search|port)$/.test(item.id) ? esc(item.name) : mark(item.name),
+      esc(item.tail || ''),
       '',
       ` title="${esc(item.url)}"`,
     );
   } // a new tab's: a page
+
+  if (item.kind === 'tab') {
+    return row('tab', boxGlyph(item), mark(item.name), 'open tab', '', ` title="${esc(item.url || item.name)}"`);
+  }
+
+  if (item.kind === 'file') {
+    const more = [item.line && `line ${item.line}`, item.ref && 'on a branch'].filter(Boolean).join(' · ');
+
+    return row(
+      'file',
+      boxGlyph(item),
+      `${mark(item.name)}${more ? `<span class="cur">${more}</span>` : ''}`,
+      item.sec === 'Downloads' ? '' : `<bdi>${esc(item.dir)}</bdi>`,
+      item.at ? `<span data-at="${esc(new Date(item.at).toISOString())}"></span>` : '',
+      ` title="${esc(`${homePath(item.path)}${heads ? `\n${linkWays('', true)}` : ''}`)}"`,
+    );
+  }
 
   return row(
     'menu',
@@ -624,7 +675,7 @@ function launchRow(item, index, sel, mark, heads = pick.mode === 'launch') {
   ); // a menu row
 }
 
-function launchChoose(item) {
+function launchChoose(item, way = 'beside') {
   const dlg = $('#pick');
 
   if (!item) return dlg.close();
@@ -645,6 +696,10 @@ function launchChoose(item) {
   if (item.kind === 'chat') return openSession(item.id, { locate: true });
   if (item.kind === 'project') return selectProject(item.p.key);
   if (item.kind === 'skill') return skillsAt(item.k.id);
+
+  if (item.here || ['url', 'tab', 'file'].includes(item.kind)) {
+    return openRow(state.sessions.get(state.current), item, way);
+  }
 
   // the page once its chat is in, and only if that chat is still the one open (2026-10-14): a late answer opened it
   // over whichever chat was open by then
@@ -674,7 +729,7 @@ function launchChoose(item) {
 // prettier-ignore
 const KEYS = [
   ['⌥⌘K', 'Go to', 'find — a chat in any project, fuzzy: <em>chk rtr</em> finds <em>checkout retry</em>', 'asking, clauding or ready, in the list\'s order · typed, done chats too · a PR\'s number, its link or a ticket\'s key finds the chat that has it, a PR\'s link or a ticket\'s key every chat whose transcript names it · / (or the box\'s Skills, or ⇥) a skill or agent instead', ['alt:KeyK']],
-  ['⌥⌘L', 'Go to', 'anything — chats, projects, skills, PRs, tickets, actions and switches', '> actions and switches, # PRs, @ projects, ! tickets, / skills · empty, a menu: → into a row, ← back', ['alt:KeyL']],
+  ['⌥⌘L', 'Go to', 'anything — chats, projects, files, PRs, tickets, ports, actions and switches', 'a path, or a file of the repo by its name · #13, shop#13 · KEY-123 · 3000 · an open tab · the newest in Downloads · the web last · > actions and switches, # PRs, @ projects, ! tickets, / skills · empty, a menu: → into a row, ← back', ['alt:KeyL']],
   ['⌥⌘P', 'Go to', 'a project — or a click on the project\'s chip in the list\'s bar', 'pressed twice: every project, and from there back · ✎ edits a named one, ＋ makes one', ['alt:KeyP']],
   ['⌥⌘N', 'Go to', 'a new chat — the project in view first', 'or one in no folder (the first row), a project, a folder of your repos, or ＋ clone one · then its open chats or ＋ a new one — in the folder, or (←→) in a new worktree on a branch of its own · @ or ＋’s chip: an agent to run it (claude --agent) · ✕ takes a row off the board', ['alt:KeyN'], 'newKey'],
   ['⌥⌘O', 'Go to', 'a new chat in the setup\'s quick project', 'its environments first, when its Taskfile has some', ['alt:KeyO'], 'quickKey'],
@@ -691,7 +746,8 @@ const KEYS = [
   ['⌘G ⇧⌘G', 'Go to', 'the next match, the one before', 'with the box open or closed — closed, it opens on the last word and leaves the keys where they are', ['cmd:KeyG', 'cmdshift:KeyG']],
   ['?', 'Go to', 'this list, on a sheet of its own', 'outside a box or a terminal', []],
   ['⌥⌘C', 'This chat', 'its Claude, in its drawer', 'starts it, or takes over one running elsewhere · again from it: its pane fills the column, and back', ['alt:KeyC']],
-  ['⌘T', 'This chat', 'a new tab — another shell, or from a web page a blank one', 'from claude\'s drawer, a shell, the transcript or the changes, a shell in its folder · from a GitHub page or VS Code Web, a blank tab with the keys in its address — type one, or words to search · it opens beside the chat', ['cmd:KeyT']],
+  ['⌘T', 'This chat', 'a new tab — another shell, or from a web page or a file a blank one', 'from claude\'s drawer, a shell, the transcript or the changes, a shell in its folder · from a GitHub page, a file or VS Code Web, a blank tab with the keys in its address — an address, a file, a PR, a port, as ⌥⌘L takes them, or words to search · it opens beside the chat', ['cmd:KeyT']],
+  ['⌘L', 'This chat', 'the address of the page in front, to type another', 'as in Safari: ⏎ goes there on the same tab, esc puts it back · in the app; VS Code Web keeps its own ⌘L', ['cmd:KeyL']],
   ['⇧⌘T', 'This chat', 'the tab you closed last, back where it was', 'as a browser\'s: again, the one before it · in its pane and its place, a page at the address it stood at · a shell comes back only within ten seconds of its close · a tab\'s strip and ＋\'s list have it too · in VS Code Web it is its own', ['cmdshift:KeyT']],
   ['⌥⌘⇧T', 'This chat', 'a new shell on a tab where the keys are', 'in the pane you are in, beside its tabs — never a new pane, never a split · ⌃⌘←→ go round them', ['shift:KeyT']],
   ['⌥⌘T', 'This chat', 'a shell in its folder, on a tab', 'shown if it has one — ⌘T opens another · again from it: its pane fills the column, and back', ['alt:KeyT']],
@@ -874,6 +930,7 @@ const CMDKEYS = {
   KeyD: () => hotSplitTile('row'),
   KeyF: hotFind,
   KeyG: () => hotFindStep(1),
+  KeyL: hotAddress,
   Comma: settingsToggle,
 };
 
@@ -920,7 +977,7 @@ const keyLive = (code, mods) =>
       ? tilesOn(state.sessions.get(state.current))
       : mods === 'shift' && (code === 'ArrowLeft' || code === 'ArrowRight')
         ? tileKeysOn()
-        : true;
+        : mods !== 'cmd' || code !== 'KeyL' || inApp; // a browser's ⌘L is its own
 
 // …and the app's forwarder knows which (`tiles`, Keys.swift): `on` the chat's tiles about (tilesOn), `arrows` ⌥⌘⇧←→
 // while they move a tile (2026-11-26: tileKeysOn — the column split too, else a pane page keeps them). Posted on a

@@ -378,6 +378,9 @@
   text-transform: uppercase;
   color: var(--muted);
 }
+.gblank .bhd:not(:first-child) {
+  padding-top: 14px;
+}
 .gblank .bnone {
   padding: 6px 8px;
   color: var(--muted);

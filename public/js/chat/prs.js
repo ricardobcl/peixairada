@@ -124,7 +124,7 @@ const OUT_OK = /^(?:https?:\/\/|mailto:|(?:vscode|vscode-insiders|zed):\/\/file\
 
 function openExternal(
   url,
-  { ide = false, s: session = state.sessions.get(state.current), folder = session?.cwd } = {},
+  { ide = false, s: session = state.sessions.get(state.current), folder = session?.cwd, way = wayOf() } = {},
 ) {
   if (!OUT_OK.test(String(url || ''))) {
     note($('#shead'), 'Not opened: the board opens web pages, mail and files in the editor', true);
@@ -133,7 +133,7 @@ function openExternal(
   }
 
   used(useKind(url, ide));
-  const way = ide ? 'beside' : wayOf();
+  if (ide) way = 'beside';
   const slack = slackOn() && slackTarget(url);
 
   if (slack) return slackOpen(slack, session); // beside the chat, or Slack's app (chat/slack-side.js)

@@ -237,15 +237,15 @@ async function openVim(session, dir = session.cwd, at = $('#shead')) {
 }
 
 // ⌘T (2026-10-13): a new tab of the kind the keys are in. In a terminal — claude's drawer, a zsh — or on the chat, the
-// changes or an empty half, another zsh in the chat's folder, as iTerm's ⌘T; on a page — GitHub, VS Code Web, a blank
-// tab — a blank tab, as a browser's (openBlank). Either opens where a new tab does (openNewTab).
+// changes or an empty half, another zsh in the chat's folder, as iTerm's ⌘T; on a page — GitHub, VS Code Web, a file, a
+// blank tab — a blank tab, as a browser's (openBlank). Either opens where a new tab does (openNewTab).
 function hotNewTab() {
   const session = state.sessions.get(state.current);
 
   if (!session) return noChat();
   const key = tabOf(session);
 
-  if (isPaneTab(key) || isBlankTab(key)) return openBlank(session);
+  if (isPaneTab(key) || isBlankTab(key) || fileOn(session, key)) return openBlank(session);
   focusBoard();
   startShell(session, true);
 }

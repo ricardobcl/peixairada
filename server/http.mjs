@@ -13,6 +13,7 @@ import { fileRoutes } from './routes/files.mjs';
 import { changeRoutes } from './routes/git.mjs';
 import { keyRoutes } from './routes/key.mjs';
 import { machineRoutes, usageRoute } from './routes/machine.mjs';
+import { openBoxRoutes } from './routes/open-box.mjs';
 import { pageRoute, vendorRoute } from './routes/page.mjs';
 import { socketUpgrade } from './plugin-socket.mjs';
 import { pluginRoutes } from './routes/plugins.mjs';
@@ -54,6 +55,7 @@ const ROUTES = [
   chatReadRoutes,
   changeRoutes,
   fileRoutes,
+  openBoxRoutes,
   shellRoute,
   boardRoutes,
   machineRoutes,

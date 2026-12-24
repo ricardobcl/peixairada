@@ -28,6 +28,7 @@ export async function fileRoutes(req, res, url, path) {
       path: query.get('path'),
       ref: query.get('ref'),
       said: query.get('said'),
+      picked: query.get('picked') === '1',
       show: query.get('show') === '1',
       end: query.get('end') === '1',
       seen: query.get('seen'),
@@ -58,12 +59,12 @@ export async function fileRoutes(req, res, url, path) {
 
   if (req.method === 'POST' && (match = path.match(/^\/api\/sessions\/([\w-]+)\/aside$/))) {
     const session = sessions.get(match[1]);
-    const { path: file, said, net, was } = await jsonBody(req);
+    const { path: file, said, picked, net, was } = await jsonBody(req);
 
     if (!session) return json(res, 404, { error: 'unknown session' });
 
     try {
-      return json(res, 200, await asideOf({ session, path: file, said, net, was }));
+      return json(res, 200, await asideOf({ session, path: file, said, picked: picked === true, net, was }));
     } catch (error) {
       if (!error.status && !error.code) throw error;
       return json(res, error.status || 500, {

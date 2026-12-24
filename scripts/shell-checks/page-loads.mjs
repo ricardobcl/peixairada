@@ -50,6 +50,18 @@ export default async function (ctx) {
     await waitFor(async () => (await pane(key))?.up, { what: 'the page up' });
     await waitFor(async () => (await card()) === null, { what: 'the words gone' });
 
+    // ⌘L from the page: its address in a box, the keys with the board; VS Code Web's is its own
+    const cmdL = editor => ctx.ask('hotkey', { code: 37, chars: 'l', mods: ['cmd'], editor });
+
+    ctx.assert.deepEqual(await cmdL(false), ['KeyL', 'cmd']);
+    ctx.assert.equal(await cmdL(true), null);
+    await ctx.key('KeyL', 'cmd');
+    await ctx.until(`document.activeElement?.matches('.pedit')`, 'its address in a box');
+
+    await ctx.js(
+      `document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })); return true`,
+    );
+
     // nobody answers: why, and Retry once somebody does
     const dead = `http://127.0.0.1:${shut}/there`;
 

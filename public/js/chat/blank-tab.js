@@ -1,8 +1,9 @@
 // ---- a blank tab: ⌘T on a page (2026-10-13) ----------------------------------------------------------------------
 /** A blank tab, in front where a new tab goes, the keys in its address. */
 function openBlank(session, cut) {
-  const blank = { n: ++blankSeq, q: '', sel: 0 };
+  const blank = { n: ++blankSeq, q: '', sel: 0, on: null };
 
+  boxOpened(true);
   blanks.set(session.id, [...(blanks.get(session.id) || []), blank]);
   openNewTab(session, `new:${blank.n}`, cut); // `here`: on the keys' strip (a strip's +)
   syncTerm(session);
@@ -10,51 +11,34 @@ function openBlank(session, cut) {
   focusTerm();
 }
 
-/** What the box would open: what was typed first, then the chat's own pages not on a tab, the best match first. */
-function blankRows(session, blank) {
-  const query = blank.q.trim();
-  const pages = chatPages(session);
-
-  if (!query) return pages;
-  const hits = [];
-
-  pages.forEach((page, index) => {
-    const match = fuzzy(
-      page.kind === 'pr'
-        ? [page.pr.label, page.pr.title || '']
-        : page.kind === 'ticket'
-          ? [page.t.key, page.t.summary || '']
-          : [page.name, page.url],
-      query.toLowerCase(),
-    );
-
-    if (match) hits.push([match.score, index, page]);
-  });
-
-  return [typedPage(query), ...hits.sort((left, right) => right[0] - left[0] || left[1] - right[1]).map(hit => hit[2])];
-}
+/** What the box would open, the best first: ⌥⌘L's rows (open-box.js). */
+const blankRows = (session, blank) => openRows(session, blank.q, `new:${blank.n}`);
 
 /** The half under a blank tab: the rows its box would open, the one ⏎ takes marked. */
 function blankHtml(session, blank) {
   const rows = blankRows(session, blank);
   const query = blank.q.trim().toLowerCase();
 
-  blank.sel = Math.max(0, Math.min(blank.sel, rows.length - 1));
+  const held = blank.sel > 0 && blank.on ? rows.findIndex(row => row.id === blank.on) : -1; // the row you went to, wherever it is now
+
+  blank.sel = held >= 0 ? held : Math.max(0, Math.min(blank.sel, rows.length - 1));
+  blank.on = rows[blank.sel]?.id || null;
   return `<div class="blist">${
     rows.length
-      ? (query ? '' : `<div class="bhd">This chat's pages</div>`) +
-        rows
-          .map((page, index) =>
-            launchRow(
-              page,
-              index,
-              rowIndex => (rowIndex === blank.sel ? ' sel' : ''),
-              text => markHits(text, query),
-              false,
-            ),
+      ? rows
+          .map(
+            (page, index) =>
+              (page.sec && page.sec !== rows[index - 1]?.sec ? `<div class="bhd">${esc(page.sec)}</div>` : '') +
+              launchRow(
+                page,
+                index,
+                rowIndex => (rowIndex === blank.sel ? ' sel' : ''),
+                text => markHits(text, query),
+                false,
+              ),
           )
           .join('')
-      : '<div class="bnone">Type an address, or words to search the web</div>'
+      : '<div class="bnone">Type an address, a file, a PR like #13, a port, or words to search the web</div>'
   }</div><div class="bkeys"><kbd>⏎</kbd> opens <kbd>↑↓</kbd> picks <kbd>esc</kbd> ${blank.q ? 'clears' : 'closes the tab'}</div>`;
 }
 
@@ -73,7 +57,7 @@ function placeBlanks(session, place) {
 
     if (!el) el = host.appendChild(html2el('<div class="gblank"></div>'));
     el.dataset.tab = place[tm.g];
-    setHtml(el, blankHtml(session, blank));
+    if (setHtml(el, blankHtml(session, blank)) !== false) fillAges(el);
   }
 }
 
@@ -81,9 +65,34 @@ function placeBlanks(session, place) {
       openExternal sends it, and the blank tab goes. */
 function fillBlank(session, key, page) {
   if (!page) return;
-
-  const url = page.kind === 'pr' ? page.pr.url : page.kind === 'ticket' ? page.t.url : page.url;
   const half = isSplit(session) ? homeOf(session, key) : 0;
+  const typed = blankOf(session, key);
+  const said = typed?.q || '';
+
+  const again = () => {
+    const now = blankOf(session, key);
+
+    if (now?.q === said) fillBlank(session, key, blankRows(session, now)[now.sel]);
+  };
+
+  if (boxHeld(session, said, page, again)) return;
+
+  // an open tab, or a file on a tab of its own: that one in front, where the new tab was if it is new, which goes
+  if (page.kind === 'tab' || page.kind === 'file') {
+    const had = tabKeys(session);
+
+    openHere(session, half, () => openRow(session, page, boxWay() === 'out' ? 'out' : 'beside'));
+    const now = placeOf(session)[half];
+
+    if (now && !had.includes(now) && tabOrder.has(session.id)) orderTab(session, now, key, half);
+    if (page.kind === 'tab' && isPaneTab(page.key)) {
+      closeTab(session, key);
+    } // the page has the keys
+    else dropTab(session, key);
+    return;
+  }
+
+  const url = rowUrl(page);
 
   blanks.set(
     session.id,
@@ -161,6 +170,7 @@ function blankEscape(session, key) {
     if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
       event.preventDefault();
       blank.sel += event.key === 'ArrowDown' ? 1 : -1;
+      blank.on = null;
       placeBlanks(session, placeOf(session));
     } else if (event.key === 'Enter') {
       event.preventDefault();

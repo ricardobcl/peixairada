@@ -162,8 +162,11 @@ function folderKey(tab, event) {
 }
 
 // ---- a document --------------------------------------------------------------------------------------------------------
-const pictureUrl = (tab, path) =>
-  keyed(`/api/sessions/${tab.sid}/picture?${fileQuery({ ...tab, path }, { tag: tab.file?.tag })}`);
+const pictureUrl = (tab, path) => {
+  const picked = tab.picked && path.startsWith(`${fileDir(tab.path)}/`); // a document you picked: those beside it with it
+
+  return keyed(`/api/sessions/${tab.sid}/picture?${fileQuery({ ...tab, path, picked }, { tag: tab.file?.tag })}`);
+};
 
 function docView(tab) {
   const draw = () => {

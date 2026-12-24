@@ -156,6 +156,7 @@ export const BOARD_ENV = new Set([
   'ORG_DIR',
   'APP_DIRS',
   'FONT_DIRS',
+  'DOWNLOADS_DIR',
   'BOARD_APP',
   'AWAKE_ADMIN',
   'MAX_ENTRIES',

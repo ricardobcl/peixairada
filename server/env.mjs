@@ -25,6 +25,7 @@ if (isMain) {
 
 export const execFileP = promisify(execFile);
 export const CLAUDE_DIR = process.env.CLAUDE_DIR || join(homedir(), '.claude');
+export const DOWNLOADS_DIR = process.env.DOWNLOADS_DIR || join(homedir(), 'Downloads'); // read by the boxes alone (open-box.mjs)
 export const PROJECTS_DIR = join(CLAUDE_DIR, 'projects');
 export const SESSIONS_DIR = join(CLAUDE_DIR, 'sessions');
 export const PORT = Number(process.env.PORT || 7331);

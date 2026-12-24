@@ -154,6 +154,12 @@ test('asked for over the board’s own address, answered from another', async ()
     assert.notEqual(new URL(said.body.url).port, new URL(srv.url).port);
     assert.equal((await get(said.body.url)).status, 200);
     assert.ok(!(await get(said.body.url)).text.includes(srv.key));
+
+    // one outside the chat's folder, only as your own pick
+    const outside = put(join(root, 'invoice.pdf'));
+
+    assert.equal((await srv.post(`api/sessions/${chats[0].id}/aside`, { path: outside })).status, 403);
+    assert.equal((await srv.post(`api/sessions/${chats[0].id}/aside`, { path: outside, picked: true })).status, 200);
   } finally {
     await srv.stop();
   }
