@@ -110,9 +110,9 @@ server/update.mjs, build.sh's `SOURCE`).
   `paneTarget`). Taken only with the word, from this user. What the hand does goes to its program, ⌘ aside. Lowered for a
   dialog, the page has its still first (`hideSurface`). → `shell-checks/surface.mjs` (the probe's `hand`).
 * **The board starts at the window's top** (2026-11-27; under the bar 2026-11-16 till then), a window's bar clear over
-  it, the window's ground and WebKit's `ground`, Graphite's frame (`wearBar`; a theme's bar, Flashbang's, until
-  2026-12-13); opaque in macOS's full screen, where the bar slides down over the head row.
-  → `shell-checks/window-ground.mjs`, `titlebar-full-screen.mjs` (`--space`).
+  it, the window's ground and WebKit's `ground`, Graphite's frame (`wearBar`). In macOS's full screen the bar slides down
+  over the head row on a ground of its own (`groundBar`): AppKit 27's opaque bar draws none.
+  → `shell-checks/window-{ground,lights}.mjs`, `titlebar-full-screen.mjs` (`--space`).
 * **A banner is the app's own or none** (2026-11-30; `notify`): the permission read as each alert comes
   (`getNotificationSettings` → `useUN`), so one given in System Settings needs no relaunch; refused, nothing is posted
   (logged `notify: none`). osascript's — Script Editor's icon and click — only for an app the system cannot post for.

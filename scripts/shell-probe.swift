@@ -96,10 +96,10 @@ extension AppDelegate {
     guard let d = try? JSONSerialization.data(withJSONObject: o) else { return }
     FileHandle.standardOutput.write(d + Data("\n".utf8))
   }
-  /// A colour as the window wears it now, "rrggbb" in sRGB (a dynamic one resolved under the window's appearance).
-  private func probeHex(_ c: NSColor) -> String {
+  /// A colour as the window wears it now, "rrggbb" in sRGB (a dynamic one resolved under the window's appearance, or `look`'s).
+  private func probeHex(_ c: NSColor, under look: NSAppearance? = nil) -> String {
     var out = ""
-    window.effectiveAppearance.performAsCurrentDrawingAppearance {
+    (look ?? window.effectiveAppearance).performAsCurrentDrawingAppearance {
       guard let s = c.usingColorSpace(.sRGB) else { return }
       out = String(format: "%02x%02x%02x", Int((s.redComponent * 255).rounded()), Int((s.greenComponent * 255).rounded()), Int((s.blueComponent * 255).rounded()))
     }
@@ -107,7 +107,7 @@ extension AppDelegate {
   }
   /// The lights as the window has them (2026-11-27), each [x, y, w, h] from its top left in points: the row's drawn ones
   /// while they show (a window), the fill's strip while it is down, the bar's own while they show (macOS's full screen),
-  /// and whether the bar shows a title.
+  /// whether the bar shows a title, and the ground under its own lights: its colour there, null when they have none.
   private func probeLights() -> [String: Any] {
     let h = window.frame.height
     let rect = { (v: NSView) -> [CGFloat] in let r = v.convert(v.bounds, to: nil); return [r.minX, h - r.maxY, r.width, r.height] }
@@ -115,6 +115,9 @@ extension AppDelegate {
                               "drawn": rowLights.isHidden ? NSNull() : rect(rowLights), "strip": lights.isHidden ? NSNull() : rect(lights)]
     for (name, kind) in [("close", NSWindow.ButtonType.closeButton), ("minimize", .miniaturizeButton), ("zoom", .zoomButton)] {
       if let b = window.standardWindowButton(kind), b.window != nil, !b.isHidden { out[name] = rect(b) }
+    }
+    if let bar = barGround.superview, bar === window.standardWindowButton(.closeButton)?.superview, bar.subviews.first === barGround, barGround.frame == bar.bounds {
+      out["ground"] = probeHex((barGround as? NSBox)?.fillColor ?? .clear, under: barGround.effectiveAppearance)
     }
     return out
   }

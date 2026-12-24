@@ -4,7 +4,8 @@
 // spot with every place open, the list shown and hidden, nothing of the page's under them (2026-12-23: PRs, Loops, Skills
 // and the plugins' places had their titles there); seen in the window's pixels; a press on the row reaching the board,
 // never the bar. Lit while the window is the main one, grey once it is not. Filled, none on the row and no room kept: the
-// fill's lights come down with the menu bar, as they did. And where a window goes that is not whole on any screen.
+// fill's lights come down with the menu bar, as they did. And where a window goes that is not whole on any screen. In
+// macOS's full screen, the bar's own lights have a ground under them (2026-12-24): nothing of the page's shows through.
 // The page's side, in Chrome: scenarios/window-lights.mjs.
 export const meta = {};
 
@@ -193,7 +194,35 @@ export default async function (ctx) {
 
   ctx.assert.ok(!going.lights.drawn && going.lights.close && !going.barClear, "on the way in: the bar's own lights");
   await ctx.ask('space', { step: 'didEnter' });
+
+  // Its bar comes down over the page's top row, here in its place all along: past its title, one colour to its other end.
+  const { w: across, ground, lights: bar } = await ctx.win();
+  const want = [0, 2, 4].map(start => parseInt(ground.slice(start, start + 2), 16));
+
+  /** What the bar shows past its title, level with the page's row, once the window has drawn it. */
+  const barShows = async () => {
+    await ctx.shot('in-full-screen');
+    const runs = await ctx.ask('runs', { down: false, at: 28 });
+
+    return runs.filter(run => run.at + run.len > 260 && run.at < across - 20);
+  };
+
+  let shows = await barShows();
+
+  for (let tries = 0; shows.length > 1 && tries < 20; tries++) {
+    await new Promise(resolve => setTimeout(resolve, 50));
+    shows = await barShows();
+  }
+
+  ctx.assert.ok(
+    shows.length === 1 && shows[0].c.every((value, index) => Math.abs(value - want[index]) <= 6),
+    `in it: nothing of the page's through the bar: ${JSON.stringify(shows)}`,
+  );
+
+  ctx.assert.equal(bar.ground, ground, "in it: the window's ground under the bar's lights");
+
   await ctx.ask('space', { step: 'willExit' });
+  ctx.assert.ok(!(await ctx.win()).lights.ground, "on the way out: the bar's ground gone");
   await ctx.until(`!!peix.state().lights`, 'on the way out: room kept again');
   await placed('on the way out');
   await ctx.ask('space', { step: 'didExit' });

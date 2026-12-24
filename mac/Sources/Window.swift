@@ -133,17 +133,39 @@ extension AppDelegate {
   }
   /// The title bar clear and its title hidden (2026-11-27): the board's top row is the bar, the lights on it (placeRowLights).
   /// Opaque, its title shown, in macOS's full screen (2026-11-24): there the bar slides down over the head row, and a clear
-  /// one left the lights and the title over its controls with nothing behind them (ownSpace: from the way in's start).
+  /// one left the lights and the title over its controls with nothing behind them (ownSpace: from the way in's start) —
+  /// on a ground of ours once it is in (groundBar).
   /// The window's ground is `ground`: what shows before the page paints.
   func wearBar() {
     window.titlebarAppearsTransparent = !ownSpace
     window.titleVisibility = ownSpace ? .visible : .hidden
+    if !ownSpace { barGround.removeFromSuperview() }
     window.backgroundColor = ground
     // WebKit's own ground, the strip under the bar included: it takes a colour as it resolves when set, under macOS's
     // appearance, so `ground` is resolved under the window's here, and again on every change of it (lookObs; 2026-11-24).
     window.effectiveAppearance.performAsCurrentDrawingAppearance {
       web.underPageBackgroundColor = window.backgroundColor.usingColorSpace(.sRGB) ?? window.backgroundColor
     }
+  }
+  /// The bar's ground once in macOS's full screen (2026-12-24): opaque is AppKit's word alone there — over a page that runs
+  /// up under it, macOS 27 draws nothing behind the lights and the title, and they came down onto the board's own top row.
+  /// In the lights' own view, the lowest: wherever AppKit takes the bar, the ground goes with them.
+  func groundBar() {
+    guard ownSpace, let bar = window.standardWindowButton(.closeButton)?.superview else { return }
+    barGround.frame = bar.bounds
+    bar.addSubview(barGround, positioned: .below, relativeTo: nil)
+  }
+  /// The window's ground and a hairline at its foot, as the fill's strip has. Boxes, so both colours follow the look.
+  func buildBarGround() -> NSView {
+    let box = NSBox(frame: NSRect(x: 0, y: 0, width: 200, height: 32)), rule = NSBox(frame: NSRect(x: 0, y: 0, width: 200, height: 1))
+    box.boxType = .custom; box.borderWidth = 0; box.cornerRadius = 0; box.contentViewMargins = .zero
+    box.fillColor = ground
+    box.autoresizingMask = [.width, .height]
+    rule.boxType = .custom; rule.borderWidth = 0; rule.cornerRadius = 0
+    rule.fillColor = .separatorColor
+    rule.autoresizingMask = [.width, .maxYMargin]
+    box.addSubview(rule)
+    return box
   }
 }
 

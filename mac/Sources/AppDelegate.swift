@@ -18,6 +18,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, WKScri
   var paneOverlay: PaneOverlay!
   var ground: NSColor!                          // the window's own ground, the board's --frame per appearance (buildWindow)
   var lookObs: NSKeyValueObservation?           // the window's appearance, for WebKit's ground (wearBar)
+  lazy var barGround = buildBarGround()         // under the bar's lights and title in macOS's full screen (groundBar)
   // A web view per page (`key`: gh:<a PR's url>, ide:<a folder's editor url>), kept loaded; the page's strip has the tabs.
   var paneViews: [String: WKWebView] = [:]
   var paneOrder: [String] = []                 // least recently shown first — what goes when there are too many

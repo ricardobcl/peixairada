@@ -39,6 +39,7 @@ extension AppDelegate {
   // lights, or takes it back, with the window on its way.
   func windowWillEnterFullScreen(_ note: Notification) { window.setFrameAutosaveName(""); inSpace(true) }
   func windowDidEnterFullScreen(_ note: Notification) {
+    groundBar()   // not with inSpace: on the way in the bar is over the page's top row, in sight
     UserDefaults.standard.set(true, forKey: kFillKey)
     logLine("full screen: on, its own Space \(NSStringFromRect(window.frame))")
   }
