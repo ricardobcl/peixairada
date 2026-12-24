@@ -8,7 +8,8 @@
 // line's end lost; its notes are neither, and the reply's block is never taken for them; a drawn document's code is what
 // its fence says, and a covered file gives nothing.
 import { appendFileSync, mkdirSync, realpathSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { userInfo } from 'node:os';
+import { basename, join } from 'node:path';
 import { chatLines, makeFixture, replyLines } from '../fixture.mjs';
 import { tmpDir } from '../../lib/testserver.mjs';
 
@@ -62,6 +63,8 @@ writeFileSync(
     ],
   }),
 );
+
+const LOGIN = basename(userInfo().shell || 'zsh'); // the shell a tab is, as the server reads it (LOGIN_SHELL)
 
 export const meta = { server: true, fake: true, fixture: 'auto', env: { FAKE_SCREEN: screen } };
 
@@ -147,7 +150,7 @@ export default async function (ctx) {
 
   ctx.assert.deepEqual(
     out.list.map(([label]) => label),
-    ['1Run orders · production', '2Type in zsh'],
+    ['1Run orders · production', `2Type in ${LOGIN}`],
   );
 
   await ctx.shot('list');

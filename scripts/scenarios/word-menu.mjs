@@ -6,7 +6,8 @@
 // on to it as before; a ⌃-click is a right one there, and opens no link.
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { userInfo } from 'node:os';
+import { basename, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { makeFixture } from '../fixture.mjs';
 import { tmpDir } from '../../lib/testserver.mjs';
@@ -66,6 +67,8 @@ writeFileSync(
     ],
   }),
 );
+
+const LOGIN = basename(userInfo().shell || 'zsh'); // the shell a tab is, as the server reads it (LOGIN_SHELL)
 
 export const meta = {
   server: true,
@@ -181,7 +184,7 @@ export default async function (ctx) {
 
   // a block, a table
   out.block = await right(`${text}.querySelector('pre code')`);
-  assert.deepEqual(out.block.from, ['Type in zsh', 'Copy it', 'Ask Claude about it…']);
+  assert.deepEqual(out.block.from, [`Type in ${LOGIN}`, 'Copy it', 'Ask Claude about it…']);
   await ctx.shot('block');
   await take('Ask Claude about it…');
 
