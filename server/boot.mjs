@@ -18,6 +18,7 @@ import { adoptRounds } from './loops/goals/engine.mjs';
 import { DESK_TICK_MS, deskSoon, deskTick, initDesk } from './prs/desk.mjs';
 import { initPrStore, sweepPrs } from './prs/status.mjs';
 import { settleTies } from './prs/ties.mjs';
+import { WATCH_TICK_MS, watchTick } from './slack/watch.mjs';
 import { loadRegistry, scanProjects } from './registry.mjs';
 import { loadPlugins } from './plugins.mjs';
 import { lookPlugins } from './plugin-auto.mjs';
@@ -207,6 +208,7 @@ export async function main() {
   setInterval(lunchTick, LUNCH_TICK_MS);
   setInterval(loopsTick, LOOPS_TICK_MS);
   setInterval(waitsTick, WAITS_TICK_MS); // the chats that wait on somebody: one whose PR moved looks again (2026-12-23)
+  setInterval(watchTick, WATCH_TICK_MS); // the threads your open chats came from (2026-12-24), while Settings › Slack says so
   setInterval(deskTick, DESK_TICK_MS); // the PRs place's reader: GitHub asked only as its own clock says, while a page is there
   setTimeout(loopsTick, Math.min(5000, LOOPS_TICK_MS)); // the loops' clock (2026-12-14): a run due, and one the Mac slept through
   setTimeout(lunchTick, Math.min(5000, LUNCH_TICK_MS)); // lunch's clock (2026-10-18): the morning's looks, the reminder   // a stat against the board's own record of it: a save-by-rename, a file not there yet, one made and gone between two looks

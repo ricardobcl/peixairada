@@ -4,6 +4,7 @@
 // the switch needs no chat read again; nothing of it is said to a page while the setup has no `slack`.
 import { setup } from '../setup.mjs';
 import { plainSlack, readChannel, readSearch, readThread, slackLinks } from './read.mjs';
+import { newsOf } from './watch.mjs';
 
 const CALL = /^mcp__[\w-]*slack[\w-]*__(slack_\w+)$/i;
 const READS = new Set(['slack_read_thread', 'slack_read_channel']);
@@ -172,7 +173,7 @@ function said(session, link) {
       at: thread.at,
       part: !!thread.part,
     }),
-    ...(session.slack.from?.key === link.key && { from: true }),
+    ...(session.slack.from?.key === link.key && { from: true, fresh: newsOf(session) }),
   };
 }
 

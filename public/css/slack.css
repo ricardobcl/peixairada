@@ -172,6 +172,13 @@
   margin-top: 2px;
   color: var(--muted);
 }
+.slkn {
+  margin-left: 4px;
+  color: var(--ink);
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  white-space: nowrap;
+}
 /* A message its Claude drafted (chat/slack-draft.js): where it goes, its words, what can be done with it. In the
    transcript where the call was, and in a dialog from the properties */
 .slkd {

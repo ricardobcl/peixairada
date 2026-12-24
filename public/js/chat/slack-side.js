@@ -70,6 +70,7 @@ function slackInApp(link) {
 
 /** A permalink opened where Settings › Slack says, the other place with ⌥. */
 function slackOpen(link, session, app = slackByApp() !== slkSide.alt) {
+  slackSeen(link);
   if (app) return void slackInApp(link);
 
   if (!inApp || !session) {

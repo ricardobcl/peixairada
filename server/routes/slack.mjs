@@ -2,10 +2,11 @@
 // draft's words, and a draft sent; Home's catch-up.
 import { json, jsonBody, NEXT } from '../http.mjs';
 import { oneLink, openInSlack } from '../slack/app.mjs';
-import { catchState, catchUp, RANGES } from '../slack/catchup.mjs';
+import { catchUp, lookSaid, RANGES } from '../slack/catchup.mjs';
 import { draftWords } from '../slack/drafts.mjs';
 import { sendDraft } from '../slack/send.mjs';
 import { slackOn, slackThread } from '../slack/threads.mjs';
+import { threadSeen } from '../slack/watch.mjs';
 import { sessions } from '../state.mjs';
 
 export async function slackRoutes(req, res, url, path) {
@@ -20,14 +21,20 @@ export async function slackRoutes(req, res, url, path) {
   }
 
   // Home's catch-up: as it stands, and a look begun — the pages hear of the rest on their stream (`slack`)
-  if (req.method === 'GET' && path === '/api/slack/catchup') return json(res, 200, catchState());
+  if (req.method === 'GET' && path === '/api/slack/catchup') return json(res, 200, lookSaid());
 
   if (req.method === 'POST' && path === '/api/slack/catchup') {
     const { range } = await jsonBody(req);
 
     if (!RANGES.includes(range)) return json(res, 400, { error: `range: one of ${RANGES.join(', ')}` });
     catchUp(range);
-    return json(res, 202, catchState());
+    return json(res, 202, lookSaid());
+  }
+
+  // you opened a chat's thread: its new replies are seen
+  if (req.method === 'POST' && path === '/api/slack/seen') {
+    threadSeen(String((await jsonBody(req)).key || ''));
+    return json(res, 200, { ok: true });
   }
 
   if (req.method === 'GET' && path === '/api/slack/draft') {

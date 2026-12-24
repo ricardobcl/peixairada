@@ -123,7 +123,7 @@ setup file, and how the pictures are made.
   header, beside its PRs. Set your site, email and an API token in Setup.
 - 💬 **Slack threads** — with Settings › Slack on, a message of yours with a Slack link has a row under it: the thread's
   first words, who wrote them and where, how many answered. A press unfolds the thread right there. It is the thread as
-  the chat's Claude read it, and says when: the board asks Slack nothing and keeps none of it. The thread a chat came
+  the chat's Claude read it, and says when: the board asks Slack nothing for it and keeps none of it. The thread a chat came
   from is on its card by its first words, and in its header, its ··· and its properties beside its PRs and tickets; a
   click opens it. A Slack link opens beside the chat, in Slack's own page, where you sign in once as in a browser; ⌥-click
   opens Slack's app. Settings › Slack turns the two round. Paste a thread's link in the launcher (⌥⌘L) or in ⌥⌘K's box, and the chat that has it comes up.
@@ -140,6 +140,11 @@ setup file, and how the pictures are made.
   reviewed or answered by you, and bots; *left out as done* shows those, each with its reason. A row opens its message.
   *Start a chat* begins one on its thread, `check <link>` its first words, in the folder the thread's PRs, repos and
   tickets point to, or in one you pick. It takes a minute or two and about 2 cents. Nothing it read is stored.
+- 🔔 **New replies in a thread** — Settings › Slack › *Watch the threads of open chats*, off at first. Every 15 minutes a
+  small claude reads what is newer in the threads your chats came from: the 8 latest, of chats not done, muted or
+  snoozed, with a word in the last three days. The card and the header then say *2 new replies*, till you open the
+  thread or the chat's Claude reads it. Nothing notifies you and Claude is not told. A look takes about 10 seconds and
+  costs a cent or two. There is none in the loops' quiet hours, nor while you are away from the Mac.
 - 🎨 **Projects** — folders, or named sets of folders, each in a colour of your choosing.
 - 🐛 **A chat's icon and colour** — click the mark between the project and the title in its header (its icon, once it
   has one), right-click its card › *Icon and colour…*, or ⌥⌘L › *Icon…* or *Colour…*. One popover: whose colour, this
@@ -749,7 +754,7 @@ or *key* to find a setting wherever it is):
 - **Projects** — your repo folders and their GitHub org (⌥⌘N lists every repo and clones the ones you don't have), the
   project ⌥⌘O starts a chat in, a colour per project, and the projects you hid.
 - **Jira** — your site, email and API token (the token goes to your keychain, never into the file).
-- **Slack** — off until you turn it on: the threads your Slack links name and the messages Claude drafts, in the chats; a catch-up on Home.
+- **Slack** — off until you turn it on: the threads your Slack links name and the messages Claude drafts, in the chats; a catch-up on Home; new replies, with a switch of their own.
 - **Chat** — the chat's repo: a new one, one you're in, an invitation to join; or leaving it (see below).
 - **Updates & access** — where the board's update stands, what it follows (releases, or every commit) and whether it
   updates itself (off to begin with: the status bar says when a release came, and *Update now* takes it), whether the board's key is required yet and a new key
@@ -779,7 +784,7 @@ a SQLite file readable by you alone (Node 22.13 or later; an older one keeps non
 
 **What leaves your machine**: only `gh` (PR states, clones, a search for your open PRs every few minutes, and what you
 press in PRs: answers, reviews, a check run again, a merge), the plan-usage call (while a page shows it, and on its
-own while Settings › Usage keeps it), Jira (once you set it up), `claude -p` for a Slack draft you send (its words and its place, through your Claude's Slack connector) and Home's Slack catch-up (at your press: what it finds goes to Claude, as in any chat), for a PR's second opinion (only with Settings › PRs' switch on: the message that named the PR in a chat
+own while Settings › Usage keeps it), Jira (once you set it up), `claude -p` for a Slack draft you send (its words and its place, through your Claude's Slack connector) and Home's Slack catch-up (at your press: what it finds goes to Claude, as in any chat), and for the watch over your chats' threads while its switch is on, for a PR's second opinion (only with Settings › PRs' switch on: the message that named the PR in a chat
 that does not own it, the reply after it, both chats' titles and the PR's title, author and branch — to Claude, as
 any of your chats' words go) and for a plugin's question (when you press what asks it), the
 chat's GitHub calls (once you join one — with none, a look for an invitation every ten minutes) and, for a GIF a

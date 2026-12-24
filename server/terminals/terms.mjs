@@ -141,6 +141,7 @@ export function termEnv() {
 export const BOARD_ENV = new Set([
   'OPEN_BIN',
   'SLACK_LOOK_MS',
+  'SLACK_WATCH_MS',
   'WT_ASK_MS',
   'UNDO_CLOSE_MS',
   'PORT',

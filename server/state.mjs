@@ -77,9 +77,9 @@ export let waits = {};
 export let waitsFrom = null;
 
 // Slack (2026-12-24), the board's own words alone, nothing Slack said: `sent` a draft's call -> { at, link }, once sent
-// from the board; `lookedAt` when Home's catch-up last looked.
-/** @type {{ sent: Record<string, object>, lookedAt: string | null }} */
-export let slackKept = { sent: {}, lookedAt: null };
+// from the board; `lookedAt` when Home's catch-up last looked; `seen` a thread's key -> the ts you have seen it up to.
+/** @type {{ sent: Record<string, object>, seen: Record<string, string>, lookedAt: string | null }} */
+export let slackKept = { sent: {}, seen: {}, lookedAt: null };
 export const SLACK_KEPT_MAX = 200;
 export const PRIORITY_MAX = 200;
 export const SNOOZE_MAX_MS = 366 * 86_400_000;
@@ -321,6 +321,7 @@ export function loadState() {
 
     slackKept = {
       sent: kept.sent && typeof kept.sent === 'object' ? kept.sent : {},
+      seen: kept.seen && typeof kept.seen === 'object' ? kept.seen : {},
       lookedAt: typeof kept.lookedAt === 'string' ? kept.lookedAt : null,
     };
 

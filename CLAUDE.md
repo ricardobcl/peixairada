@@ -4,21 +4,21 @@ One board for every Claude Code chat on this Mac. It reads what Claude Code alre
 private API.
 
 **Three documents, three jobs.** [README.md](README.md) and [docs/GUIDE.md](docs/GUIDE.md) are for the user. This file
-holds what a session must know to change the code without breaking it: each bullet the rule, the names to grep for and
+holds what a session needs to change the code without breaking it: each bullet the rule, the names to grep for and
 the test that holds it (after →), nothing a head comment or a test already says. [docs/DECISIONS.md](docs/DECISIONS.md) holds open items, things decided against and standing product decisions.
 **The why of a change goes in its commit body** (`git log -S <name>`). The app's shell has its own:
 [mac/CLAUDE.md](mac/CLAUDE.md).
 
 **Keep this file near 32 000 characters**; `npm run check` fails it over 36 000. A bullet that grows is cut back to
-its rule, a feature's description goes to its file's head.
+its rule; a feature is described in its file's head.
 
 ## Repo rules
 
-* **No real names.** Nothing names the real org, its repos or the people on its PRs: use `acme` and other stand-ins.
+* **No real names.** Nothing names the real org, its repos or the people on its PRs: use `acme` and stand-ins.
   Commits carry GitHub's noreply address (this repo's `user.email`).
 * **A commit message is a subject line, a blank line, then the body**, never one long line. The body says why.
 * **A comment never quotes a person.**
-* **Run `npm run format` before a commit** (Prettier, then ESLint's fixes). `npm run check` fails what is left.
+* **Run `npm run format` before a commit** (Prettier, then ESLint's fixes); `npm run check` fails the rest.
 * **Plain JS, type-checked** (checkJs, strict off; types are JSDoc). The page's script is checked whole, as served
   (`scripts/typecheck-page.mjs`; `public/page.d.ts` declares the vendored globals). No `@ts-ignore`;
   `@ts-expect-error` only with its reason.
@@ -105,7 +105,7 @@ real one (by device and inode), and `inClaudeDir` refuses a chat folder inside i
   injects it; a browser trades a ticket for it (`keyTicket`), keeps it in `localStorage`, never a cookie, and sends
   nothing keyed until `/api/alive` proves the server holds it (`aliveProof`). **A new route is keyed; a new client
   sends the key** (`keyed()`, `keyHeaders()`; tests `srv.api`, `srv.ws`).
-  → `key.test.mjs`, `key-proof.mjs`
+  → `key*.mjs`
 * **Port first, then boot.** `main()` waits for `listen` before it reads state; an import never reads or saves state;
   every request waits for `booted`; a route writes its head only once its body is ready.
 * **Nothing the server starts or accepts may emit an unhandled `'error'`.**
@@ -272,10 +272,10 @@ real one (by device and inode), and `inClaudeDir` refuses a chat folder inside i
   `check-page.mjs` holds them against Keys.swift's `boardKeys` and `cmdKeys`. Handlers are `hot…`, in the capture
   phase, by `e.code` (with ⌥ held, `e.key` is a symbol). A `dialog[open]` swallows them; a held key is one press.
   → `hotkeys.mjs`
-* **A late answer acts on its own chat only.** → `late-answers.mjs`
-* **A launcher switch clicks the settings' own checkbox** (`SWITCHES`), so its handler runs. → `launcher.mjs`
+* **A late answer acts on its own chat.** → `late-answers.mjs`
+* **A launcher switch clicks the settings' own checkbox** (`SWITCHES`). → `launcher.mjs`
 * **Right-click menus never open on a text box, a terminal or the transcript's words.** → `context-menu.mjs`
-* **One press makes one chat** (`pick.cloning`). → `new-chat-flow.mjs`
+* **One press, one chat** (`pick.cloning`). → `new-chat-flow.mjs`
 * **A chat in no folder runs in `<state dir>/no folder`** (`SCRATCH_DIR`), never `$HOME`, and names no project
   (`projSaid`). → `new-chat-nofolder.mjs`
 * **One clone per target folder** (`clones`); a failure leaves nothing. A missing chat folder is cloned first
@@ -287,7 +287,7 @@ real one (by device and inode), and `inClaudeDir` refuses a chat folder inside i
 * **A Slack draft is sent by your second press alone** (`sendDraft`): its place off the server's record, one call, once
   (`may.once`), what became of it read off the tool's answer (`callsIn`). → `slack-drafts.mjs`
 * **A catch-up's row stands on a message Slack's own answer holds** (`checkRows`), never the look's words: its link is
-  built here, and nothing Slack said is stored. → `slack-catchup.test.mjs`
+  built here, and nothing Slack said is stored; the watch (`slack/watch.mjs`) keeps times alone. → `slack-{catchup,watch}.test.mjs`
 * **A plugin page's cookies go to the shell alone** (`pageCookies`), into that page's own store before it loads: never
   a key, storage, a log or an error. → `plugin-page.mjs`, `shell-checks/page-cookies.mjs`
 * **What a plugin's place has over a box (`xPages`) is on no chat's tab**: a page (`pageIn`), its key never used
@@ -297,7 +297,7 @@ real one (by device and inode), and `inClaudeDir` refuses a chat folder inside i
 * **The page owns the tabs.** Keys: `chat`, `agents`, `shell:<id>`, `gh:<url>`, `ghk:<url>` (logged in, a store of its own,
   never a plain open's), `ide:<url>`, `new:<n>`, a plugin's `x:<plugin>:<kind>` (`xTabs`); the shell loads a key's URL
   past its first colon. → `pane-tabs.mjs`, `plugin-tabs.mjs`, `plugin-page.mjs`
-* **The board zooms by the web view's `pageZoom`, never CSS `zoom` on the root.**
+* **The board zooms by the web view's `pageZoom`, never CSS `zoom`.**
 
 ## The column's halves
 

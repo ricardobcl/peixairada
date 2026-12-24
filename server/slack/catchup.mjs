@@ -16,6 +16,7 @@ import { ticketsIn } from '../jira.mjs';
 import { checkoutHere, checkouts } from '../loops/goals/folder.mjs';
 import { permalink, plainSlack, readSearch, readThread, slackLinks } from './read.mjs';
 import { notePlace, placeIn, slackOn, slackTool } from './threads.mjs';
+import { watchState } from './watch.mjs';
 
 const HOUR = 3_600_000;
 const SINCE_MAX = 4 * 24 * HOUR; // a Monday's look reaches Friday's
@@ -73,7 +74,10 @@ let running = null; // {abort, done}
 /** The catch-up as a page draws it. */
 export const catchState = () => ({ ...look, lookedAt: slackKept.lookedAt || null });
 
-const say = () => broadcast('slack', slackOn() ? catchState() : null);
+/** …said to the pages, the watch's word with it (slack/watch.mjs). */
+export const sayLook = () => broadcast('slack', lookSaid());
+
+export const lookSaid = () => (slackOn() ? { ...catchState(), watch: watchState() } : null);
 
 /** Where a range begins. */
 function afterOf(range, now) {
@@ -341,7 +345,7 @@ export function catchUp(range) {
   });
 
   running = abort;
-  say();
+  sayLook();
 
   read(range, now, abort.signal)
     .then(
@@ -358,15 +362,15 @@ export function catchUp(range) {
     .finally(() => {
       if (running !== abort) return; // switched off meanwhile
       running = null;
-      say();
+      sayLook();
     });
 }
 
 /** Slack switched: on, the pages have the block; off, the look is ended and what it read forgotten. */
 export function catchReset() {
-  if (slackOn()) return say();
+  if (slackOn()) return sayLook();
   running?.abort();
   running = null;
   Object.assign(look, { state: 'none', range: null, at: null, error: '', rows: [], dropped: [], seen: 0, haiku: '' });
-  say();
+  sayLook();
 }

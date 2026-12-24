@@ -16,6 +16,7 @@ function slackNews(look) {
   if (look?.state === 'looking' && state.slackLook?.state !== 'looking') slkHome.left = false;
   state.slackLook = look;
   homeSoon();
+  if ($('#settings').open) slackSetDraw(); // when the watch last looked
 }
 
 const slackClock = at =>

@@ -13,6 +13,23 @@ function slackSetDraw() {
     button.disabled = !on;
   }
 
+  const watch = on && state.config.slack.watch === true;
+  const last = watch && state.slackLook?.watch;
+
+  $('#slackWatch').checked = watch;
+  $('#slackWatch').disabled = !on;
+  $('#slackWatchRow').classList.toggle('off', !on);
+
+  $('#slackWatchSay').textContent = !on
+    ? 'Slack in the board is off'
+    : `Every 15 minutes, for up to 8 threads that chats not done came from: a look through your Claude, about 10 seconds and a cent or two each time. The card says “2 new replies”, and nothing notifies you. Not in the loops’ quiet hours, nor while you are away${
+        last?.error
+          ? `. The last look failed: ${last.error}`
+          : last?.at
+            ? `. Last looked ${slackTime(last.at)}, at ${several(last.threads, 'thread')}`
+            : ''
+      }`;
+
   $('#slackOpenSay').textContent = !on
     ? 'Slack in the board is off'
     : `${
@@ -27,6 +44,12 @@ function slackSetDraw() {
 /** One of the pane's picks: its part of the setup over what the rest say. */
 const slackPut = (part, box) =>
   putConfig({ slack: { ...(state.config?.slack || {}), ...part } }, box).then(slackSetDraw);
+
+$('#slackWatch').addEventListener('change', event => {
+  const box = /** @type {HTMLInputElement} */ (event.target);
+
+  slackPut({ watch: box.checked }, box);
+});
 
 $('#slackOn').addEventListener('change', event => {
   const box = /** @type {HTMLInputElement} */ (event.target);
