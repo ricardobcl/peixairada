@@ -185,6 +185,13 @@ extension AppDelegate {
              "webTop": content.bounds.height - web.frame.maxY, "barClear": window.titlebarAppearsTransparent,
              "ground": probeHex(window.backgroundColor), "under": probeHex(web.underPageBackgroundColor), "panes": panes,
              "sheet": window.attachedSheet.map { String(describing: type(of: $0)) } as Any, "lights": probeLights()], nil)
+    case "main":   // the window the app's main one, or no longer (2026-12-23): an app never in front has none, so the window
+      // is had to say so, and AppKit's word of the change is given
+      let on = o["on"] as? Bool ?? false
+      let says: @convention(block) (AnyObject) -> Bool = { _ in on }
+      _ = class_replaceMethod(BoardWindow.self, #selector(getter: NSWindow.isMainWindow), imp_implementationWithBlock(says), "B@:")
+      NotificationCenter.default.post(name: on ? NSWindow.didBecomeMainNotification : NSWindow.didResignMainNotification, object: window)
+      reply(window.isMainWindow, nil)
     case "space":   // AppKit's word of its full screen (2026-12-23), the screen not taken: willEnter, didEnter, willExit, didExit
       let note = Notification(name: NSWindow.willEnterFullScreenNotification, object: window)
       switch o["step"] as? String ?? "" {

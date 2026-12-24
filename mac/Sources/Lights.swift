@@ -177,7 +177,9 @@ extension AppDelegate {
     rowLeftC = rowLights.leadingAnchor.constraint(equalTo: content.leadingAnchor, constant: rowAt.x)
     rowMidC = rowLights.centerYAnchor.constraint(equalTo: content.topAnchor, constant: rowAt.y)
     NSLayoutConstraint.activate([rowLeftC, rowMidC])
-    for name in [NSWindow.didBecomeKeyNotification, NSWindow.didResignKeyNotification] {
+    // the main window's changes too (2026-12-23): with a panel's keys gone to another app, this one stops being main and
+    // had no key to lose, and its lights stayed lit behind
+    for name in [NSWindow.didBecomeKeyNotification, NSWindow.didResignKeyNotification, NSWindow.didBecomeMainNotification, NSWindow.didResignMainNotification] {
       NotificationCenter.default.addObserver(forName: name, object: window, queue: .main) { [weak self] _ in self?.rowLights.refresh() }
     }
   }

@@ -3,7 +3,7 @@
 // at its x, level with the toolbar's row, its width the page's room — after a resize, at another zoom, and in the same
 // spot with every place open, the list shown and hidden, nothing of the page's under them (2026-12-23: PRs, Loops, Skills
 // and the plugins' places had their titles there); seen in the window's pixels; a press on the row reaching the board,
-// never the bar. Filled, none on the row and no room kept: the
+// never the bar. Lit while the window is the main one, grey once it is not. Filled, none on the row and no room kept: the
 // fill's lights come down with the menu bar, as they did. And where a window goes that is not whole on any screen.
 // The page's side, in Chrome: scenarios/window-lights.mjs.
 export const meta = {};
@@ -143,6 +143,33 @@ export default async function (ctx) {
   }
 
   await ctx.key('KeyB');
+
+  // Main or not: a panel can take the keys, so it is the main window's coming and going that tells.
+  const red = async () => {
+    const [left, top, , size] = (await ctx.win()).lights.drawn;
+
+    await ctx.shot('main');
+    const across = await ctx.ask('runs', { down: false, at: top + size / 2 });
+
+    return across.find(run => run.at <= left + size / 2 && left + size / 2 < run.at + run.len)?.c;
+  };
+
+  /** Red lit or grey, once the window has drawn it. */
+  const drawnLit = async want => {
+    for (let tries = 0; ; tries++) {
+      const ink = await red();
+      const lit = !!ink && ink[0] - ink[2] > 100;
+
+      if (lit === want || tries > 20) return lit;
+      await new Promise(resolve => setTimeout(resolve, 50));
+    }
+  };
+
+  ctx.assert.equal(await drawnLit(false), false, 'behind: grey');
+  await ctx.ask('main', { on: true });
+  ctx.assert.equal(await drawnLit(true), true, 'the main window: lit');
+  await ctx.ask('main', { on: false });
+  ctx.assert.equal(await drawnLit(false), false, 'no longer the main one: grey again');
 
   // A window out of full screen, whole on a screen there is: [frame, the screens' visible rooms] and where it goes.
   const laptop = [0, 0, 1670, 1084];
