@@ -45,6 +45,8 @@ npm run scenarios  # all; `-- drawer` narrows
 * **Node 22.16 or ≥ 24**, every dependency version exact. `public/vendor/` copies `node_modules`' files byte for
   byte (`check.sh`), the editor's (`cm-*`) by the page's import map. Rebuild the app after
   `npm install` or a Node switch.
+* **Linux is in files of its own** (docs/LINUX.md): no Mac path, `ps`, `open` or ⌘ goes past them.
+  → `scripts/linux.sh`, `platform.test.mjs`
 * **CI runs the full suites on a push**: run what you touched.
 * **A session in a drawer** runs `restart --after 20` last, its recap written.
 

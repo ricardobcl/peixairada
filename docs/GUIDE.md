@@ -1048,6 +1048,8 @@ selected, the menu is the Mac's.
 
 ## Install in full
 
+This is a Mac's; a Linux's, and its keys, are in [LINUX.md](LINUX.md).
+
 **You need** macOS (it is made and run on 27 with Apple silicon, its checks run on 15; an older one, or an Intel Mac, may
 work), the Xcode Command Line Tools (`xcode-select --install`), Node 22.16, or 24 and later (`brew install node`, or
 mise, nvm, asdf; the search of every chat, ⇧⌘F, is missing from 23 and from an older 22), and Claude Code 2.1.358 or

@@ -1,0 +1,92 @@
+# peixAIrada on Linux
+
+The board runs on Linux as a service of yours, in any browser. The Mac app (`mac/`) has no Linux counterpart: the page
+is the whole of it. Made and checked on Fedora 45 with GNOME on Wayland; what it uses is `/proc`, systemd and the
+freedesktop services, so other distributions should do. Of those, Debian 13 has been tried: the unit tests and the
+service, in a container.
+
+## Install
+
+You need Node 22.16, or 24 and later, a C++ compiler, make and Python (npm compiles the terminals' module, which ships no Linux
+binary), and Claude Code, signed in. From the checkout, in the shell you use every day:
+
+```sh
+scripts/doctor.sh         # what is missing, and the dnf or apt command that installs it
+make install              # the packages, and the service, started at login on 127.0.0.1:7331
+scripts/service.sh open   # the board in your browser, with its key
+```
+
+`scripts/service.sh` is `scripts/launchd.sh` by another name: `install`, `restart`, `status`, `logs`, `open`, `print`,
+`uninstall`. The unit is `~/.config/systemd/user/peixairada.service`, and `print` shows it before anything is written.
+It takes this shell's `PATH` and its `node`: install again after switching Node versions. With no systemd, `npm start`
+runs the board by hand.
+
+The board's state is in `$XDG_STATE_HOME/peixairada` (`~/.local/state/peixairada`), its setup in
+`~/.config/peixairada`. `scripts/service.sh uninstall` leaves both.
+
+**What each optional program adds**
+
+| Program | Adds |
+|---|---|
+| `xdg-open` | `scripts/service.sh open`, and links opened from the board: one for Slack's app goes to your browser, whose Slack page hands it on |
+| `zenity` | installing a plugin: the board asks you outside the page, and without it refuses |
+| `secret-tool` | a Jira token kept in your keyring |
+| `systemd-inhibit` | keeping the computer awake, the lid closed too |
+| `lsof` | background commands known to have ended; VS Code Web |
+
+## Keys
+
+Super is the desktop's, so the board's keys go by Ctrl, Alt and Shift. The page, its tips and its *Keyboard shortcuts*
+already say them this way; [the guide](GUIDE.md#keys) lists the Mac's, which read here as:
+
+| On a Mac | On Linux |
+|---|---|
+| ⌥⌘ and a key | Ctrl+Alt and it |
+| ⌥⌘⇧ and a key | Ctrl+Alt+Shift and it |
+| ⌘ and a key | Ctrl+Shift and it |
+| ⇧⌘ and a key | Alt+Shift and it |
+| ⌥⌘ and an arrow | Alt+Shift and it |
+| ⌥⌘⇧ and an arrow | Ctrl+Shift and it (outside a text box) |
+| ⌘T · ⌘W | Ctrl+Alt+Shift+T · Ctrl+Alt+W: the plain ones are the browser's |
+| ⌃⌘← ⌃⌘→ · ⌃⌥⌘T | Ctrl+Alt+[ and ] · Ctrl+Alt+Shift+⏎ |
+| ⌘⏎ · ⌘-click · ⌃⌘F | Ctrl+⏎ · Ctrl-click · F11 |
+
+A key your desktop has taken never reaches the page. Ctrl+Alt+T is a terminal on Ubuntu, for one: free it in the
+desktop's keyboard settings, or use the board's own buttons.
+
+## What is not there
+
+- The app and what only it does: the Dock badge, the notch, web pages in the pane, answering from a notification.
+- Installing Zed from the board. One already installed is found.
+
+## When something is off
+
+- **The page asks for the key and the button does nothing**: a browser from Snap or Flatpak may not read hidden
+  folders, where the page that carries the key is written. Use one from your distribution's packages for the board.
+- **The server ends as it draws a chat's icon**: Node without its language data. On Fedora it is a package of its own,
+  `nodejs26-full-i18n`; `scripts/doctor.sh` looks for it.
+- **`npm ci` fails to compile**: a compiler under another name is given as `CXX=g++-16 CC=gcc-16 make install`.
+- **Anything else**: `scripts/service.sh logs`.
+
+## Hacking
+
+`scripts/linux.sh` runs the checks in a Fedora container (podman or docker), as CI does. It copies the working tree in,
+mounts nothing, and gives the container no way out to the internet:
+
+```sh
+scripts/linux.sh check
+scripts/linux.sh test [test/<file>...]       # SHARD=1/2 for a part
+scripts/linux.sh scenarios [<name>...]       # OUT=<folder> for a failure's pictures
+scripts/linux.sh service                     # the unit, for real, in a booted Fedora
+```
+
+A Linux's code is in files of its own (`lib/platform.mjs`, `server/linux/`, `lib/page-linux.mjs`,
+`public/js/linux-keys.js`, `scripts/systemd.sh`). A test of what only one system has says so with `ON_MAC` or
+`ON_LINUX` (`lib/testserver.mjs`), a scenario with `meta.mac`. The page's source stays a Mac's, and is put in Linux's
+words as it is served.
+
+## Open
+
+- Every drawer is in the service's own cgroup: systemd's memory killer may take them all for one. A scope each would not.
+- The question before a plugin is `zenity`'s alone, KDE's `kdialog` not asked for.
+- A window of its own, with a tray and keys that work anywhere, is not started.
