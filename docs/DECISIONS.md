@@ -1,11 +1,10 @@
 # peixAIrada — decisions
 
-What is still open, what was decided against, and the product rules the user chose that the code and tests don't
-make obvious. One bullet each, newest first, dated so `git log --since/--until` finds the commits around it.
+What is still open, what was decided against, and the product rules the code and tests don't make obvious. One bullet
+each, newest first, dated so `git log --since/--until` finds the commits around it.
 
-The why of a change goes in its commit body, not here. Add a bullet only for something a later session would
-otherwise redo, re-propose or "fix". Remove a bullet when it stops being true. `npm run check` keeps this file under
-40 000 characters.
+The why of a change goes in its commit body. Add a bullet only for what a later session would otherwise redo,
+re-propose or "fix"; remove it when it stops being true. `npm run check` keeps this file under 40 000 characters.
 
 The dated log this file replaced (2026-09-19 to 2026-12-07) is in git: `git show fb9590c7:docs/DECISIONS.md`.
 
@@ -298,9 +297,8 @@ The dated log this file replaced (2026-09-19 to 2026-12-07) is in git: `git show
   Claude is not at work in that chat. PRs ready to merge are rows of their own after them, a ticked chat's too: said
   there and on the card, in no badge and no count of what wants you.
 - (2026-12-14) The timeline shows by default the PRs that need you or are in a round, and the ones this chat acted on
-  while they are open; two or more quiet PRs are one chip, a menu of links. A stack is one lane, named base to top. A
-  PR is named with its repo wherever a chat's PRs span several, but on the card's own narrow line; its hue comes from
-  its number then its repo, so api#12 and sdk#12 differ.
+  while they are open; two or more quiet PRs are one chip. A stack is one lane, named base to top. A PR is named with
+  its repo wherever a chat's PRs span several, but on the card's narrow line; api#12 and sdk#12 differ in hue.
 - (2026-12-22) ⌥⌘Y is PRs, every PR that waits on you on GitHub, a chat's or not, in the owners `roots` names: yours by
   what there is to do, theirs, your teams' (no number); two weeks without news folds. It undoes "it lists what the chats
   hold".
@@ -311,9 +309,8 @@ The dated log this file replaced (2026-09-19 to 2026-12-07) is in git: `git show
 - (2026-12-23) A yes can be a standing one (`auto.always`): a kind of review, an approval or a push goes by itself, out of
   the outbox. Never a merge, an answer you write, or Slack; environment rebases and approved nudges go as before.
 - (2026-12-14) Haiku's second opinion is off until Settings › PRs switches it on. It is asked only where the rules
-  cannot tell: a PR you named in a chat that did nothing to it, while another chat owns it. Once per chat and PR, it
-  reads what named the PR (`prs/opinion.mjs` says what) and says *works* or *reference*. *Works* makes the PR one of the chat's own; it moves no home, so no
-  alert changes hands on a model's say. The square's card says whose reading it is, and Undo keeps the rules' own.
+  cannot tell, once per chat and PR (`prs/opinion.mjs`). *Works* makes the PR one of the chat's own; it moves no home,
+  so no alert changes hands on a model's say. The square's card says whose reading it is, and Undo keeps the rules'.
 - (2026-12-14) Who wrote last in a review thread is asked in a look of its own, only for a PR of yours with threads
   open that GitHub updated since: ten points for twenty PRs, where the rest of a look costs one.
 - (2026-12-14) A chat is titled by its own PR while it has one or two; with three or more of its own it keeps its own
@@ -408,10 +405,9 @@ The dated log this file replaced (2026-09-19 to 2026-12-07) is in git: `git show
 - (2026-10-16) Launchers run only in folders Claude Code trusts. Off loopback the board's key crosses the LAN in clear,
   and that is accepted.
 - (2026-12-11) A chat's own icon and colour live in the state file by its id, so a /clear starts with none. Its colour
-  beats Claude Code's /color, which beats its project's, wherever the chat itself is painted. No icon is kept on
-  purpose and beats a title's emoji and Icons from titles (off by default). The icons a title calls for come from a
-  table of work words: emojilib's keywords guessed wrong half the time. A card's right-click keeps its menu, with Icon
-  and colour… in it. An icon can be a GitHub face (2026-12-14): `@login` in words.
+  beats Claude Code's /color, which beats its project's. *No icon* is kept on purpose and beats a title's emoji and
+  Icons from titles (off by default), whose icons come from a table of work words: emojilib's keywords guessed wrong
+  half the time. An icon can be a GitHub face (2026-12-14): `@login` in words.
 - (2026-10-15) A project's colour lives only in the setup file.
 - (2026-10-15) A poll missing a PR event takes nothing back, because GitHub can answer stale.
 - (2026-10-13) The board never switches a shared checkout's branch and never force-removes a worktree. PR worktrees

@@ -129,9 +129,8 @@ real one (by device and inode), and `inClaudeDir` refuses a chat folder inside i
 * **VS Code Web's token goes only to the serve-web this server started or this user's VS Code** (`vswebWhyNot`); a
   build is asked for by name, never serve-web's root. → `vsweb.test.mjs`
 * **Self-update** (`checkUpdate`, off at first) fast-forwards **only to a tip signed by a key in
-  `.github/allowed_signers`** (`signedBy`), follows a rewrite only through `.github/rewritten`, and never moves over a
-  tracked change or a diverged branch. The new page must compile and the new server start first (`preflight`), else
-  `git reset --keep`. Packages install with `--ignore-scripts`. → `update.test.mjs`, `update-signed.test.mjs`
+  `.github/allowed_signers`** (`signedBy`), follows a rewrite only through `.github/rewritten`, never over a tracked
+  change or a diverged branch. The new page and server must start first (`preflight`), else `git reset --keep`. → `update.test.mjs`, `update-signed.test.mjs`
 * **A PR's turn and step are pure** (`prTurn`, `prStep`). A PR lives on one chat, its home (`pr.home`): only the home
   is raised (`callsChat`). A failed poll changes nothing (`sweepPrs`). → `pr-turn.test.mjs`, `pr-ties.test.mjs`
 * **PRs lists what waits on you on GitHub** (`prs/desk.mjs`) **and writes there only at your press or yes**
@@ -143,9 +142,8 @@ real one (by device and inode), and `inClaudeDir` refuses a chat folder inside i
   (`ownWhy`), the list and its clones changed one at a time (`inTurn`). **What no yes of yours covers asks in the
   Mac's own dialog** (`askMac`), never a PUT: an install, going back, an unsigned tip, one that changes the keys
   pinned at your last yes (`pinOf`); one those keys signed is a press, or taken once quiet (`busyWhy`). **The server
-  imports none of their code**: a server part runs in a process of its own (`lib/pluginhost.mjs`, its `ctx`), ended
-  when slow to start or its thread is held, tried again (`retrySoon`). No sandbox; your login shell's environment
-  minus `BOARD_ENV`, never logged (`loginEnv`). **A hook added to `ctx` or `peix.ext` moves `PLUGIN_API`; one that
+  imports none of their code**: a server part runs in a process of its own (`lib/pluginhost.mjs`), ended when it
+  hangs, tried again (`retrySoon`). No sandbox; your login shell's environment minus `BOARD_ENV`, never logged. **A hook added to `ctx` or `peix.ext` moves `PLUGIN_API`; one that
   breaks an older plugin `PLUGIN_API_MIN` too** (`plugin-range.mjs`). More needed is a generic hook, nothing of a
   workplace. → `plugins.test.mjs`, `plugin-*.test.mjs`
 * **A `claude -p` reader only reads** (`ownReader`, `readerArgs`: `dontAsk`, writes and every MCP server denied):
@@ -244,12 +242,11 @@ real one (by device and inode), and `inClaudeDir` refuses a chat folder inside i
   `/api/page-error`), as the server's lines: no control character, no key. → `page-error.test.mjs`
 * **⌘F searches where the keys are, in one box** (`find/`: `findKind`, a place's `find`). A match is a highlight over the
   text as drawn (`findIn`, `foldText`), never markup. A chat Claude runs in here shows `#log` over its drawer meanwhile
-  (`findsLog`). A page has a long chat from `logFrom()` on; before it the server finds (`whole.mjs`) and `logOlder` draws
-  on top. A shell's are xterm decorations (`termHits`), nothing written to it. The list narrows on top of its filter
-  (`listFound`); Loops by `narrowed`. What draws a searched place again calls `findDrawn`.
+  (`findsLog`). Before `logFrom()` the server finds (`whole.mjs`) and `logOlder` draws on top. A shell's are xterm
+  decorations (`termHits`). What draws a searched place again calls `findDrawn`.
   → `find-*.mjs`, `find.test.mjs`
-* **⇧⌘F asks the server's index** (`server/find/`): a thread of its own holds `db/find.db`; the
-  switch off deletes it. Only what you and Claude said goes in. → `find-index.test.mjs`, `find-every.mjs`
+* **⇧⌘F asks the server's index** (`server/find/`, a thread of its own; the switch off deletes it). Only what you and
+  Claude said goes in. → `find-index.test.mjs`, `find-every.mjs`
 * **A drawer drawn small never sends a resize** (`mountMini`), nor does a reply from a notification
   (`window.peixReply`). → `space-answer.mjs`, `notify-actions.mjs`
 * **Hooks, slots, places and tab kinds are for plugins** (`hear`, `emit` over `HOOK_NAMES`; `slot`, `fill` over
@@ -304,8 +301,8 @@ real one (by device and inode), and `inClaudeDir` refuses a chat folder inside i
 * **A tab lives in exactly one half** (`placeOf(s)` from `keysIn(s, g)`); Claude keeps the first.
 * **A closed tab folds as `.ptabgone`, never a `.ptab`**, and no selector takes `.paddr` alone. A zsh closed by ×
   waits `UNDO_CLOSE_MS` (0 in tests), then lingers with `exited` set: wait on that.
-* **Split, every half has its strip, all one height**, so moving keys resizes no terminal (`tileSizes`). A filled half
-  hides the rest without unsplitting (`zoomed`). → `half-zoom.mjs`
+* **Split, every half has its strip, all one height** (`tileSizes`). A filled half hides the rest without unsplitting
+  (`zoomed`). → `half-zoom.mjs`
 * **⌘⏎ never reaches a drawer** (xterm sends a plain ⏎: a sent draft). → `zoom-key.mjs`
 * **A chat's agents are one tab** (`agents`; `agentsAt` has the agent and view it is on), polled only while in sight
   (`agvSeen`). What is asked of an agent is typed into its chat's Claude, unsent (`agSay`). → `agents-tab.mjs`
@@ -346,8 +343,7 @@ real one (by device and inode), and `inClaudeDir` refuses a chat folder inside i
 * **Nothing reaches a screen while it refits**: the holder holds PTY output until `refit`'s `done`, and the page draws
   no frame between a resize and its repaint (`holdFrames`); a TUI's grid waits for its repaint (`paintsItself`).
   → `drawer-repaint.mjs`
-* **A half's xterm that stops drawing is put right** (`term-heal.js`): one whose write queue stopped is replaced and its
-  drawer attached again (`rebuildTerm`); a hold nothing is left to end is let go (`heldForNothing`). Every wait that
+* **A half's xterm that stops drawing is put right** (`term-heal.js`: `rebuildTerm`, `heldForNothing`). Every wait that
   adds to `refits` takes its own off, or leaves a hold, a nudge or a queued write that will. → `drawer-stuck.mjs`
 * **Resizes are xterm's, both ends** (`refit.mjs`, `refitTerm`, `dropBelow`). → `refit.test.mjs`
 * **An attach nudges only a snapshot that cannot stand** (`snapStands`, `nudgeTerm()`). → `drawer-switch.mjs`
