@@ -187,7 +187,7 @@ in the console, and the rest is drawn.
 | `editor(box, {lang, value, complete, onRun, …})` | an editor (below) |
 | `json(box, value, {open, find, actions})`, `highlight(text, lang)` | a value as a tree to read, search and copy from; text as escaped, coloured markup for a `pre` (below) |
 | `ask('<plugin>:<offer>', args)` | another plugin's offer (below) |
-| `redraw()` | what it draws on the board changed (a count, a line): the board drawn again |
+| `redraw()` | what it draws on the board changed (a count, a line, a tab's `label`): the board drawn again |
 | `relink()`, `config()`, `esc(text)` | the transcript's links again; the setup's roots; escaping |
 
 ### A block of a reply
@@ -364,11 +364,14 @@ tabs: [{ kind: 'screen', title: 'Simulator', icon: '…', plus: chat => !!chat.c
   mount: (box, { key, arg, chat, handle }) => ({ show() {}, hide() {}, resize({ width, height }) {}, close() {} }) }]
 ```
 
-A tab of the chat's as its zsh is: its key `x:<name>:<kind>[:<arg>]`, kept over a reload and, in the app, over its quit (so in a file: nothing secret in `arg`), moved between panes, closed
-by its ×. ＋ lists the kind unless `plus` says not for that chat; `handle.openTab` opens it from anywhere — another
+A tab of the chat's as its zsh is: its key `x:<name>:<kind>[:<arg>]`, kept over a reload and, in the app, over its quit
+(so in a file: nothing secret in `arg`), moved between panes, closed by its ×. ＋ lists the kind unless `plus` says not
+for that chat — words from it are the row's, `Run orders · #12 · staging`, where the title says too little of what a
+press does (API 12) —; `handle.openTab` opens it from anywhere — another
 plugin's too, as `<plugin>:<kind>` —, the chat opened and the tab in sight: a promise of the tab's key, refused with why (no
 such chat, that plugin not on the board, no such kind). Its box is
-mounted the first time it shows, with whose chat it is (`id`, `cwd`, `branch`, `title`); `show` and `hide` say when
+mounted the first time it shows, with whose chat it is (`id`, `cwd`, `branch`, `title`) and whether a press opened it
+just now (`asked`, API 12): false for one a reload of the board brought back, which starts nothing by itself. `show` and `hide` say when
 it is on screen — a stream should rest while it is hidden —, `resize` its size, `close` its end.
 
 ### A page, logged in

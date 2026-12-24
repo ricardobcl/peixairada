@@ -183,6 +183,8 @@ export interface PluginTab {
   arg: string | null;
   chat: { id: string; cwd: string | null; branch: string | null; title: string };
   handle: PluginHandle;
+  /** opened by a press just now (API 12); false for one a reload of the board brought back, which starts nothing by itself */
+  asked: boolean;
 }
 
 export interface PluginTabKind {
@@ -191,8 +193,8 @@ export interface PluginTabKind {
   icon?: string;
   /** its tab's name for a chat, the title else */
   label?(chat: PluginTab['chat'], arg: string | null): string;
-  /** whether ＋ lists it for this chat */
-  plus?(chat: PluginTab['chat']): boolean;
+  /** whether ＋ lists it for this chat; words (API 12) are the row's, where the title says too little of what it does */
+  plus?(chat: PluginTab['chat']): boolean | string;
   mount(box: HTMLElement, tab: PluginTab): PluginTabLife | void;
 }
 

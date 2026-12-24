@@ -21,16 +21,19 @@ writeFileSync(join(dir, 'plugin.json'), JSON.stringify({ name: 'screen', api: 8,
 writeFileSync(
   join(dir, 'page.js'),
   `(() => {
-  const said = window.acmeScreen = { mounts: 0, shows: 0, hides: 0, closes: 0, size: null, chat: null };
-  window.peix.ext.register('screen', {
+  const said = window.acmeScreen = { name: '', mounts: 0, shows: 0, hides: 0, closes: 0, size: null, chat: null };
+  said.handle = () => handle;
+  const handle = window.peix.ext.register('screen', {
     tabs: [
       {
         kind: 'screen',
         title: 'Screen',
         icon: '<rect x="4.5" y="1.5" width="7" height="13" rx="1.8"/>',
+        label: () => said.name,
         mount: (box, tab) => {
           said.mounts++;
           said.chat = tab.chat;
+          said.asked = tab.asked;
           box.innerHTML = '<div class="acme-screen">a live screen</div>';
           return {
             show: () => said.shows++,
@@ -41,6 +44,7 @@ writeFileSync(
         },
       },
       { kind: 'never', title: 'Never here', plus: () => false, mount: () => ({}) },
+      { kind: 'run', title: 'Run', plus: chat => 'Run ' + chat.title + ' · staging', mount: () => ({}) },
     ],
   });
 })();\n`,
@@ -69,6 +73,7 @@ export default async function (ctx) {
   );
 
   ctx.assert.ok(!out.plus.some(text => text.startsWith('Never here')), 'not for this chat');
+  ctx.assert.ok(out.plus.includes('Run A chat · staging'), 'in words of its own');
 
   await ctx.evaluate(
     `[...document.querySelectorAll('#ctxm button')].find(row => row.textContent.trim().startsWith('Screen')).click()`,
@@ -83,7 +88,7 @@ export default async function (ctx) {
     strip: [...document.querySelectorAll('.ptab[data-tab]')].map(tab => tab.dataset.tab),
     label: document.querySelector('.ptab[data-tab="x:screen:screen"]').textContent.trim(),
     half: document.querySelector('.xtab').parentElement.id,
-    said: { ...window.acmeScreen, size: !!window.acmeScreen.size },
+    said: { ...window.acmeScreen, name: undefined, handle: undefined, size: !!window.acmeScreen.size },
   })`);
 
   ctx.assert.deepEqual(out.tab.strip, ['chat', 'x:screen:screen']);
@@ -96,8 +101,17 @@ export default async function (ctx) {
     hides: 0,
     closes: 0,
     size: true,
+    asked: true,
     chat: { id: chat.id, cwd: work, branch: 'main', title: 'A chat' },
   });
+
+  // a name that changes is on its tab once it asks for a draw
+  await ctx.evaluate(`{ window.acmeScreen.name = 'Screen · on'; window.acmeScreen.handle().redraw(); }`);
+
+  await ctx.waitFor(
+    `document.querySelector('.ptab[data-tab="x:screen:screen"]').textContent.trim() === 'Screen · on'`,
+    { what: 'its new name' },
+  );
 
   // kept over a reload, mounted again there
   await ctx.reload();
@@ -105,6 +119,7 @@ export default async function (ctx) {
   await ctx.waitFor(`document.querySelector('.ptab[data-tab="x:screen:screen"]')`, { what: 'the tab, after a reload' });
   await ctx.evaluate(`document.querySelector('.ptab[data-tab="x:screen:screen"]').click()`);
   await ctx.waitFor(`document.querySelector('.xtab:not([hidden]) .acme-screen')`, { what: 'its box, again' });
+  ctx.assert.equal(await ctx.evaluate(`window.acmeScreen.asked`), false, 'brought back, by nobody’s press');
 
   // its × closes it, and says so
   await ctx.evaluate(`document.querySelector('.ptab[data-tab="x:screen:screen"] .x').click()`);

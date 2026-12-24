@@ -806,8 +806,12 @@ function extRegister(name, hooks = {}) {
     },
     config: () => ({ roots: (state.config.roots || []).map(root => ({ ...root })) }),
     esc,
-    /** What it draws on the board — its places' counts, a card's line, its rows — changed: the board drawn again. */
-    redraw: () => renderBoardSoon(),
+    /** What it draws on the board — its places' counts, a card's line, its rows, its tabs' names — changed: the board
+     *  drawn again. */
+    redraw: () => {
+      renderBoardSoon();
+      xNamesSoon();
+    },
     /** One of its places opened — its `id`, or another plugin's as `<plugin>:<id>` (API 5), the open place shut as any
      *  opening shuts it — with something in hand (`arg`, plain JSON, API 9), told to the one already open by its `again`;
      *  or the open one shut: whether there was such a place. */
@@ -1058,9 +1062,10 @@ function extPlaces(name, ext) {
 // ---- a plugin's tabs in a chat (2026-12-19) -------------------------------------------------------------------------
 // `tabs: [{kind, title, icon, label?(chat, arg), plus?(chat), mount(box, tab) → {show?, hide?, resize?, close?}}]`: a
 // tab of the chat's as its zsh tabs are — its key `x:<plugin>:<kind>[:<arg>]`, kept over a reload, moved between panes,
-// closed by its × —, listed in ＋ (unless `plus` says not for that chat) and opened by the handle's openTab. Its box is
-// the plugin's to draw: mounted once, the first time it shows, with `tab` = {key, arg, chat: {id, cwd, branch, title},
-// handle}; told when it shows, hides, changes size ({width, height}) and closes. Each chat's tab its own box.
+// closed by its × —, listed in ＋ (unless `plus` says not for that chat; words of its are the row's) and opened by the
+// handle's openTab. Its box is the plugin's to draw: mounted once, the first time it shows, with `tab` = {key, arg, chat:
+// {id, cwd, branch, title}, handle, asked} — `asked`: opened by a press, not brought back by a reload —; told when it
+// shows, hides, changes size ({width, height}) and closes. Each chat's tab its own box.
 const EXT_KIND = /^[a-z][a-z0-9-]{0,31}$/;
 const xKey = (name, kind, arg) => `x:${name}:${kind}${arg == null || arg === '' ? '' : `:${arg}`}`;
 
@@ -1082,6 +1087,7 @@ function extKinds(hooks) {
 }
 
 const xBoxes = new Map(); // `<chat id> <key>` → {box, life, shown, size, ro}
+const xAsked = new Set(); // …of one a press opens now (openXTab), till it is mounted: `tab.asked`
 
 const xChatOf = session => ({
   id: session.id,
@@ -1117,7 +1123,7 @@ function xBox(session, key) {
   }
 
   entry.life = extCall(name, `${kind}: mount`, () =>
-    given.mount(box, Object.freeze({ key, arg, chat: xChatOf(session), handle: ext.handle })),
+    given.mount(box, Object.freeze({ key, arg, chat: xChatOf(session), handle: ext.handle, asked: xAsked.delete(id) })),
   );
 
   entry.ro = new ResizeObserver(() => {
@@ -1142,6 +1148,18 @@ function xDrop(id) {
   xLife(xParts(id.slice(id.indexOf(' ') + 1)).name, entry, 'close');
   extLetGo(entry.box);
   entry.box.remove();
+}
+
+let xNamesDue = 0;
+
+/** The strips drawn again on the next frame when the open chat has a plugin's tab: its name is the plugin's to change. */
+function xNamesSoon() {
+  xNamesDue ||= requestAnimationFrame(() => {
+    const session = state.sessions.get(state.current);
+
+    xNamesDue = 0;
+    if (session && tabKeys(session).some(key => key.startsWith('x:'))) renderTabs(session);
+  });
 }
 
 tabKind({
@@ -1201,13 +1219,15 @@ tabKind({
   plus: session =>
     [...exts].flatMap(([name, ext]) =>
       [...ext.kinds.values()]
-        .filter(
-          given =>
+        .map(given => ({
+          given,
+          said:
             typeof given.plus !== 'function' ||
             extCall(name, `${given.kind}: plus`, () => given.plus(xChatOf(session)), false),
-        )
-        .map(given => ({
-          t: String(given.title || given.kind),
+        }))
+        .filter(({ said }) => said)
+        .map(({ given, said }) => ({
+          t: typeof said === 'string' ? extText(said, 100) : String(given.title || given.kind),
           ic: `<svg class="ic st" viewBox="0 0 16 16" aria-hidden="true">${extIcon(given.icon)}</svg>`,
           fn: () => openXTab(session, xKey(name, given.kind, null)),
         })),

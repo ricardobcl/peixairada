@@ -206,6 +206,8 @@ function openXTab(session, key) {
   placeShut(null, 'main');
   const list = xTabs.get(session.id) || [];
 
+  if (!xBoxes.has(`${session.id} ${key}`)) xAsked.add(`${session.id} ${key}`);
+
   if (list.includes(key)) setTab(session, key);
   else {
     xTabs.set(session.id, [...list, key]);
