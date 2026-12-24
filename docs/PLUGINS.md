@@ -409,6 +409,14 @@ the same place. The page is up while its tab is in front, over its box, and ends
 is clicked, or once its tab is gone to with it there already — never by itself as it loads —, and Esc gives them to
 Claude. A link of it that opens a window is a tab of the chat's. The four at once are a place's.
 
+A chat's Claude can be given a page opened with `looks` (API 12): `true` for one with nobody in it or a test person,
+`'yours'` where they are in it as themselves, which the sheet then says. `page.give(chat)` is the whole of it: a picture
+as the page stands, its address with no secret in it, its last errors (an uncaught one, a promise nobody caught, a
+`console.error`, a file that didn't load), in the board's own sheet, typed at their press and never sent.
+`page.picture()` is the picture alone, `{path, url, width, height}`, kept by the board for a day. Both are refused in
+words once the page has gone to another host, and `page.looks` is false where the app is older or a browser shows the
+page: draw no button for it then.
+
 The URL is https, or http on `localhost`, `127.0.0.1` or `[::1]`. Up to 20 cookies: a name a token, a value
 printable ASCII but `;`, 4096 characters the two; `path` `/`, `secure` the URL's https and `expires` (epoch ms) a
 session's unless said. Anything else is a rejection that says why, naming a cookie by its place, never its value. An

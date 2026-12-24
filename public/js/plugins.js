@@ -480,7 +480,7 @@ function extCookies(given, secureAt) {
 window.peixPageReady = (seq, error) => pageWaits.get(seq)?.(error);
 
 /** The cookies to the shell, for the store of the page `key` names: settled once it has set them all. */
-function shellSetsCookies(key, url, cookies, shut = false) {
+function shellSetsCookies(key, url, cookies, { shut = false, looks = false } = {}) {
   const seq = ++pageSeq;
 
   return /** @type {Promise<void>} */ (
@@ -497,7 +497,7 @@ function shellSetsCookies(key, url, cookies, shut = false) {
         else resolve();
       });
 
-      post({ type: 'pageCookies', seq, key, url, cookies, ...(shut && { shut }) });
+      post({ type: 'pageCookies', seq, key, url, cookies, ...(shut && { shut }), ...(looks && { looks }) });
     })
   );
 }
@@ -674,17 +674,22 @@ function extPageIn(name, box, url, opts = {}) {
     window.open(parsed.href, '_blank', 'noopener');
 
     return Promise.resolve(
-      Object.freeze({ shown: 'window', url: () => parsed.href, put() {}, nav() {}, go() {}, close() {} }),
+      Object.freeze({
+        ...{ shown: 'window', looks: false, url: () => parsed.href, put() {}, nav() {}, go() {}, close() {} },
+        picture: () => Promise.reject(new Error('picture: a browser shows the page in a window of its own')),
+        give: () => Promise.reject(new Error('give: a browser shows the page in a window of its own')),
+      }),
     );
   }
 
   const key = `ghk${++xPageSeq}:${parsed.href}`;
   const tab = box.closest('.xtab, .fview');
+  const looks = opts?.looks === 'yours' ? 'yours' : opts?.looks === true;
 
-  return shellSetsCookies(key, parsed.href, cookies, opts?.shut === true).then(
+  return shellSetsCookies(key, parsed.href, cookies, { shut: opts?.shut === true, looks: !!looks }).then(
     () => {
       if (tab && !tab.isConnected) throw new Error('pageIn: its tab closed meanwhile');
-      const page = { name, box, onUrl: typeof opts?.onUrl === 'function' ? opts.onUrl : null };
+      const page = { name, box, looks, onUrl: typeof opts?.onUrl === 'function' ? opts.onUrl : null };
 
       const end = () => {
         if (!xPages.delete(key)) return;
@@ -722,6 +727,19 @@ function extPageIn(name, box, url, opts = {}) {
           if (to.host !== parsed.host) throw new Error('pageIn: go is for its own site — another is a page of its own');
           if (xPages.has(key)) post({ type: 'nav', what: 'go', key, url: to.href });
         },
+        // for a chat's Claude (chat/page-give.js), of a page opened with `looks`
+        looks: !!pageLooks(key),
+        picture: () =>
+          lookAtPage(key).then(
+            ({ picture }) => ({ ...picture }),
+            error => {
+              throw new Error(`picture: ${error.message}`, { cause: error });
+            },
+          ),
+        give: (chat, given = {}) =>
+          givePage(key, { chat: String(chat), title: String(given?.title ?? '') }).catch(error => {
+            throw new Error(`give: ${error.message}`, { cause: error });
+          }),
         close,
       });
     },

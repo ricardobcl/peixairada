@@ -40,7 +40,7 @@ function unseenOut(given) {
   return { text, count };
 }
 
-/** @type {{ id: string, settle: (typed: boolean, why?: string) => void, busy: boolean, why: string | null } | null} */
+/** @type {{ id: string, settle: (typed: boolean, why?: string) => void, busy: boolean, why: string | null, warn: string } | null} */
 let giving = null;
 
 /** What the sheet says under the text: why it cannot be typed, or what was written out. */
@@ -61,9 +61,13 @@ function giveSay() {
   box.textContent = giving?.busy
     ? 'Resuming its Claude…'
     : why?.replace(/^./, first => first.toUpperCase()) ||
-      (written
-        ? `${written === 1 ? 'One character that doesn’t show is' : `${written} characters that don’t show are`} written out, as ⟨U+202E⟩`
-        : '');
+      [
+        giving?.warn,
+        written &&
+          `${written === 1 ? 'One character that doesn’t show is' : `${written} characters that don’t show are`} written out, as ⟨U+202E⟩`,
+      ]
+        .filter(Boolean)
+        .join(' ');
 
   /** @type {HTMLButtonElement} */ ($('#giveGo')).disabled = !!giving?.busy || over > 0 || !area.value.trim();
 }
@@ -86,12 +90,12 @@ function giveClean() {
 
 /**
  * A text shown whole, to be typed into a chat's Claude at your press. `files`: what goes with it, a path each, named
- * after the text as Claude Code names a file; `url` a picture's, to show it.
+ * after the text as Claude Code names a file; `url` a picture's, to show it. `warn`: what to look at before the press.
  * @param {string} sessionId
- * @param {{ title?: string, text?: string, files?: (string | { path: string, url?: string })[] }} given
+ * @param {{ title?: string, text?: string, files?: (string | { path: string, url?: string })[], warn?: string }} given
  * @returns {Promise<boolean>} typed, or dropped; rejects in words where it could not be typed and you gave up
  */
-function giveToChat(sessionId, { title = '', text = '', files = [] } = {}) {
+function giveToChat(sessionId, { title = '', text = '', files = [], warn = '' } = {}) {
   const session = state.sessions.get(sessionId);
   const dlg = /** @type {HTMLDialogElement} */ ($('#give'));
 
@@ -112,6 +116,7 @@ function giveToChat(sessionId, { title = '', text = '', files = [] } = {}) {
     .map(file => `<img src="${esc(file.url)}" alt="${esc(file.path.split('/').pop())}">`)
     .join('');
 
+  $('#givePics').classList.toggle('one', pictures.length === 1);
   area.value = words;
   area.rows = Math.min(16, Math.max(4, words.split('\n').length + 1));
 
@@ -120,6 +125,7 @@ function giveToChat(sessionId, { title = '', text = '', files = [] } = {}) {
       id: sessionId,
       busy: false,
       why: sendWhy(session),
+      warn,
       settle: (typed, why) => {
         giving = null;
         if (dlg.open) dlg.close();

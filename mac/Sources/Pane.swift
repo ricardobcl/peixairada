@@ -65,6 +65,7 @@ extension AppDelegate {
     }
     if pageShut.contains(key) { config.preferences.setValue(false, forKey: "peerConnectionEnabled") }
     if AppDelegate.isSlack(key) { config.applicationNameForUserAgent = AppDelegate.slackAgent }
+    listenForErrors(config, key)
     let w = WKWebView(frame: .zero, configuration: config)
     w.navigationDelegate = paneDelegate
     w.uiDelegate = paneDelegate
@@ -155,7 +156,7 @@ extension AppDelegate {
   /// `shut` (2026-12-24): a page of a file's, cut off from the internet by its own address (server/aside.mjs), whose CSP
   /// holds back every request but not WebRTC, which would tell a server anything: its view makes no peer connection. Only
   /// where this WebKit can: else the page is refused, never shown half cut off.
-  func pageCookies(_ seq: Int, key: String, url: String, cookies: [[String: Any]], shut: Bool = false) {
+  func pageCookies(_ seq: Int, key: String, url: String, cookies: [[String: Any]], shut: Bool = false, looks: Bool = false) {
     let answer: (String?) -> Void = { [weak self] error in
       self?.toBoard("window.peixPageReady && window.peixPageReady(\(seq), \(error.map { jsLit($0) } ?? "null"))", completionHandler: nil)
     }
@@ -173,6 +174,7 @@ extension AppDelegate {
     }
     let store = pageStores[key] ?? WKWebsiteDataStore.nonPersistent()
     pageStores[key] = store
+    if looks { pageLooks.insert(key) } else { pageLooks.remove(key) }
     if let view = paneViews[key], view.configuration.websiteDataStore !== store { letGoOfPane(key) }
     let all = DispatchGroup()
     for cookie in made { all.enter(); store.httpCookieStore.setCookie(cookie) { all.leave() } }
@@ -318,7 +320,7 @@ extension AppDelegate {
     case "keys": if !w.isHidden { window.makeFirstResponder(w) }
     case "end":   // a plugin's page closed (2026-12-24): its view and its login, which nobody can come back to
       guard AppDelegate.isLoggedKey(key), !paneShownKeys.contains(key) else { return }
-      letGoOfPane(key); pageStores[key] = nil; pageShut.remove(key)
+      letGoOfPane(key); pageStores[key] = nil; pageShut.remove(key); pageLooks.remove(key)
     default: break
     }
   }

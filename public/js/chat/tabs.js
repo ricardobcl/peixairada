@@ -810,7 +810,7 @@ function renderTabs(session, place = placeOf(session)) {
               ? `<input class="pedit" type="text" data-key="${esc(key)}" aria-label="Address" spellcheck="false" autocomplete="off" autocapitalize="off">`
               : `<span class="purl" data-key="${esc(key)}" data-url="${esc(paneUrl(key))}" title="${esc(purlTip(key, paneUrl(key)))}">${addrHtml(key, paneUrl(key))}</span>`
           }<span class="navs">` +
-          `<button class="nav" data-nav="back" title="Back">${ICON.back}</button><button class="nav" data-nav="forward" title="Forward">${ICON.forward}</button><button class="nav" data-nav="reload" title="Reload">${ICON.reload}</button><button class="nav pcopy" title="Copy this page's address">${ICON.copyAddr}${ICON.copied}</button><button class="nav" data-nav="external" title="Open this page in your browser">${ICON.external}</button></span>${close}${LOAD_LINE}</div>`
+          `<button class="nav" data-nav="back" title="Back">${ICON.back}</button><button class="nav" data-nav="forward" title="Forward">${ICON.forward}</button><button class="nav" data-nav="reload" title="Reload">${ICON.reload}</button><button class="nav pcopy" title="Copy this page's address">${ICON.copyAddr}${ICON.copied}</button><button class="nav" data-nav="external" title="Open this page in your browser">${ICON.external}</button>${pageLooks(key) ? `<button class="nav" data-nav="give" title="Give to Claude: a picture, its address and its last errors, seen first and not sent">${ICON.claude}</button>` : ''}</span>${close}${LOAD_LINE}</div>`
         );
       }
 
@@ -1307,6 +1307,7 @@ $('#groups').addEventListener('click', event => {
   if (nav) {
     focusGroup(half);
     if (addrEdit) addrLeave(session);
+    if (nav.dataset.nav === 'give') return void givePageTab(nav.closest('.ptab').dataset.tab);
     post({ type: 'nav', what: nav.dataset.nav });
     return;
   }
@@ -1462,6 +1463,8 @@ function tabRows(session, key, group) {
   const rows = [];
 
   if (key) {
+    if (pageLooks(key)) rows.push({ t: 'Give to Claude', ic: ICON.claude, fn: () => givePageTab(key) }, { hr: true });
+
     rows.push(
       key === 'chat'
         ? { t: 'Close this tab', ic: ICON.close, k: '⌘W', off: true, tip: CHAT_STAYS }

@@ -229,6 +229,10 @@ setup file, and how the pictures are made.
 - 📎 **Give to Claude** — what stands beside a chat goes to its Claude from one sheet: the very text, yours to change,
   with any character that doesn't show written out. ⌘⏎ types it into the prompt and leaves the keys there; sending is
   yours. A chat with no Claude running is resumed first, and one that asks you something takes no words.
+- 📷 **A page, given to Claude** — a page this Mac serves, beside a chat, has Claude's mark after its address: a press
+  takes a picture of it, its address with the secrets left out and the last errors it met, all in that same sheet first.
+  A tab's right-click has it too. The picture is kept for a day. A page on the web, where you may be logged in as
+  yourself, has no such button.
 - 🤝 **One chat to another** — right-click a card: *Send to this chat…* writes your words into its Claude (a chat
   with no Claude running resumes in a drawer with them); ⌥⌘L's *Send to a chat…* picks one. A chat running in iTerm or
   VS Code is out of reach, and says so. *Merge with…* takes two or more chats into a new one: the board writes where

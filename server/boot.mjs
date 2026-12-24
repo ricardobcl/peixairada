@@ -18,6 +18,7 @@ import { adoptRounds } from './loops/goals/engine.mjs';
 import { DESK_TICK_MS, deskSoon, deskTick, initDesk } from './prs/desk.mjs';
 import { initPrStore, sweepPrs } from './prs/status.mjs';
 import { settleTies } from './prs/ties.mjs';
+import { sweepPictures } from './pictures.mjs';
 import { WATCH_TICK_MS, watchTick } from './slack/watch.mjs';
 import { loadRegistry, scanProjects } from './registry.mjs';
 import { loadPlugins } from './plugins.mjs';
@@ -225,6 +226,8 @@ export async function main() {
     setInterval(freshenVsWeb, VSWEB_FRESH_MS);
   } // VS Code Web on the newest build, before you open it
 
+  sweepPictures(); // the pictures of pages past their day (2026-12-24), at boot and each hour
+  setInterval(sweepPictures, 3600_000);
   lookCheckout(); // where the checkout stands, for the settings, before the first look
   setInterval(lookApp, APP_LOOK_MS);
   watchBuild(); // an app's rebuild that outlived the restart it came with

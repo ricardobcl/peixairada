@@ -45,6 +45,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, WKScri
   // in the same store (`storeOpened`, by the address the board makes its tab's key of).
   var pageStores: [String: WKWebsiteDataStore] = [:]
   var pageShut: Set<String> = []   // the pages whose view makes no peer connection (pageCookies' `shut`)
+  var pageLooks: Set<String> = []   // plugins' pages Claude may be given a picture of (PageLook.swift)
   var storeOpened: [String: WKWebsiteDataStore] = [:]
   // …and the one every page of this Mac's shares (`isLocalPage`), kept over a relaunch where macOS can: never the default
   // one, where VS Code Web's token is a cookie of 127.0.0.1 a script can read, whatever the port it came from.

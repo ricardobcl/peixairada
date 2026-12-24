@@ -857,6 +857,10 @@ dialog textarea {
   border: 1px solid var(--line);
   border-radius: var(--r-3);
 }
+#givePics.one img {
+  max-width: 100%;
+  max-height: 34vh;
+}
 #give .hogo kbd {
   margin-left: 6px;
   font-family: inherit;

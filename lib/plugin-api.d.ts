@@ -302,6 +302,15 @@ export interface PlacePage {
   nav(what: 'back' | 'forward' | 'reload' | 'external'): void;
   /** another address of the same host, in the same login; throws for another host */
   go(url: string): void;
+  /** whether Claude may be given it: opened with `looks`, in an app that can (API 12) */
+  readonly looks: boolean;
+  /** a picture of it as it stands, kept by the board for a day: its path, and `url` to show it (API 12). Rejected in
+   *  words without `looks`, in a browser, and once the page is on another host */
+  picture(): Promise<{ path: string; url: string; width: number; height: number }>;
+  /** Give to Claude (API 12): a picture of it, its address with no secret in it and its last errors, in the board's own
+   *  sheet, typed into that chat's claude at their press and never sent. True once typed, false when dropped; rejected in
+   *  words */
+  give(chatId: string, given?: { title?: string }): Promise<boolean>;
   close(): void;
 }
 
@@ -576,7 +585,14 @@ export interface PluginHandle {
   pageIn(
     box: HTMLElement,
     url: string,
-    opts?: { title?: string; cookies?: PageCookie[]; onUrl?(url: string): unknown },
+    opts?: {
+      title?: string;
+      cookies?: PageCookie[];
+      onUrl?(url: string): unknown;
+      /** whether a chat's Claude may be given a picture of it and its errors (API 12): `true` for a page with nobody in it
+       *  or a test person, `'yours'` where they are in it as themselves, which the sheet then says. Left out: never */
+      looks?: boolean | 'yours';
+    },
   ): Promise<PlacePage>;
   /** what a program of the plugin's draws, over `box`, an empty element of its open `main` place, with its corners: a
    *  surface shared by the two, nothing coded or sent. Ends as the place shuts; four at once at most. In a tab of its too

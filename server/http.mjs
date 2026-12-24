@@ -16,6 +16,7 @@ import { machineRoutes, usageRoute } from './routes/machine.mjs';
 import { openBoxRoutes } from './routes/open-box.mjs';
 import { pageRoute, vendorRoute } from './routes/page.mjs';
 import { socketUpgrade } from './plugin-socket.mjs';
+import { pictureRoutes } from './routes/pictures.mjs';
 import { pluginRoutes } from './routes/plugins.mjs';
 import { prRoutes } from './routes/prs.mjs';
 import { setupRoutes } from './routes/setup.mjs';
@@ -70,6 +71,7 @@ const ROUTES = [
   loopRoutes,
   autoRoutes,
   prRoutes,
+  pictureRoutes,
   slackRoutes,
   eventRoutes,
   pluginRoutes, // last (2026-11-27): a plugin's path is its own, /api/x/<name>/…, never one the board answers
