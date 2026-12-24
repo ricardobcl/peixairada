@@ -47,9 +47,11 @@ extension AppDelegate {
   func windowDidFailToExitFullScreen(_ window: NSWindow) { fillAfterSpace = false; inSpace(true) }
   func windowDidExitFullScreen(_ note: Notification) {
     inSpace(false)   // again: the style mask turned since, and a new one's bar has its own lights anew
+    let left = window.frame
+    comeBackWhole()
     window.setFrameAutosaveName(kFrameName)
     UserDefaults.standard.set(false, forKey: kFillKey)
-    logLine("full screen: off \(NSStringFromRect(window.frame))")
+    logLine("full screen: off \(NSStringFromRect(left))\(window.frame == left ? "" : ", whole at \(NSStringFromRect(window.frame))")")
     if !spaceMode { window.collectionBehavior = [.fullScreenNone] }
     if fillAfterSpace { fillAfterSpace = false; toggleFill(nil) }
   }
@@ -59,6 +61,17 @@ extension AppDelegate {
     wearBar()
     placeRowLights()
     tellFill()
+  }
+  /// Out of either full screen, the window whole on a screen there is (2026-12-23). Both put back the frame it went in
+  /// with, whatever screen is there by now: one sized for a laptop came up with its foot under a desktop's edge, one from
+  /// a screen since unplugged all but out of sight. Again a moment on: the menu bar and the Dock the fill had hidden may
+  /// not count in the screen's visible frame yet.
+  func comeBackWhole() {
+    window.comeWhole()
+    DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { [weak self] in
+      guard let self, !self.isFull, !self.ownSpace else { return }
+      self.window.comeWhole()
+    }
   }
   /// ⌃⌘F's fill (2026-09-27): the board fills the screen, the strip beside the camera housing included.
   /// Not the system's full screen: that one always sets the window below the housing and leaves the strip black — it is
@@ -81,6 +94,7 @@ extension AppDelegate {
       window.styleMask = saved.mask
       window.fill = false
       window.setFrame(saved.frame, display: true)
+      comeBackWhole()
       window.setFrameAutosaveName(kFrameName)
     } else {
       guard let screen = window.screen ?? NSScreen.main else { return }

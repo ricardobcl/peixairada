@@ -4,7 +4,7 @@
 // spot with every place open, the list shown and hidden, nothing of the page's under them (2026-12-23: PRs, Loops, Skills
 // and the plugins' places had their titles there); seen in the window's pixels; a press on the row reaching the board,
 // never the bar. Filled, none on the row and no room kept: the
-// fill's lights come down with the menu bar, as they did.
+// fill's lights come down with the menu bar, as they did. And where a window goes that is not whole on any screen.
 // The page's side, in Chrome: scenarios/window-lights.mjs.
 export const meta = {};
 
@@ -143,6 +143,21 @@ export default async function (ctx) {
   }
 
   await ctx.key('KeyB');
+
+  // A window out of full screen, whole on a screen there is: [frame, the screens' visible rooms] and where it goes.
+  const laptop = [0, 0, 1670, 1084];
+  const big = [0, 0, 2502, 1410];
+  const beside = [2560, 0, 1920, 1055];
+
+  for (const [what, frame, rooms, want] of [
+    ['whole already, left alone', [100, 100, 1200, 800], [big], [100, 100, 1200, 800]],
+    ["a laptop's, low on a big screen", [890, -101, 1670, 1084], [big], [832, 0, 1670, 1084]],
+    ['from a screen that is gone', [2600, 300, 1200, 800], [laptop], [470, 284, 1200, 800]],
+    ['wider than the screen there is', [0, 0, 2502, 1410], [laptop], laptop],
+    ['over two screens, most on the second', [2400, 100, 1200, 800], [big, beside], [2560, 100, 1200, 800]],
+  ]) {
+    ctx.assert.deepEqual(await ctx.ask('whole', { frame, rooms }), want, `a window ${what}`);
+  }
 
   // macOS's full screen, as AppKit tells of it: the page and the lights at the start of each way, not at its end.
   await ctx.ask('space', { step: 'willEnter' });

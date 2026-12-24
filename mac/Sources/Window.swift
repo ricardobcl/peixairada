@@ -156,4 +156,19 @@ final class BoardWindow: NSWindow {
   override func constrainFrameRect(_ frameRect: NSRect, to screen: NSScreen?) -> NSRect {
     fill || kProbeAside ? frameRect : super.constrainFrameRect(frameRect, to: screen)
   }
+  /// The window moved, and made smaller if it must be, until all of it is on one screen (2026-12-23).
+  func comeWhole() {
+    guard !kProbeAside, let home = screen ?? NSScreen.main else { return }
+    let whole = BoardWindow.whole(frame, in: NSScreen.screens.map(\.visibleFrame), home: home.visibleFrame)
+    if whole != frame { setFrame(whole, display: true) }
+  }
+  /// `frame` inside the one of `rooms` it is most in, `home` when it is in none.
+  static func whole(_ frame: NSRect, in rooms: [NSRect], home: NSRect) -> NSRect {
+    let covered = { (room: NSRect) -> CGFloat in let part = room.intersection(frame); return part.isNull ? 0 : part.width * part.height }
+    let most = rooms.max { covered($0) < covered($1) }
+    let room = most.map { covered($0) > 0 ? $0 : home } ?? home
+    let size = NSSize(width: min(frame.width, room.width), height: min(frame.height, room.height))
+    return NSRect(origin: NSPoint(x: min(max(frame.minX, room.minX), room.maxX - size.width),
+                                  y: min(max(frame.minY, room.minY), room.maxY - size.height)), size: size)
+  }
 }

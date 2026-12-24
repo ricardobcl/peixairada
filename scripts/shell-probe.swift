@@ -198,6 +198,12 @@ extension AppDelegate {
       default: return reply(nil, "no such step")
       }
       reply(true, nil)
+    case "whole":   // where a window's frame goes among the screens' visible frames, the first of them its own (2026-12-23): [x, y, w, h] each
+      let rect = { (r: [Double]) in r.count == 4 ? NSRect(x: r[0], y: r[1], width: r[2], height: r[3]) : .zero }
+      let rooms = (o["rooms"] as? [[Double]] ?? []).map(rect)
+      guard let home = rooms.first else { return reply(nil, "no screens") }
+      let r = BoardWindow.whole(rect(o["frame"] as? [Double] ?? []), in: rooms, home: home)
+      reply([r.minX, r.minY, r.width, r.height], nil)
     case "hit":   // the view a press at a point would go to, from the window's top left in points (2026-11-27): the theme frame's own hit test
       let at = NSPoint(x: o["x"] as? Double ?? 0, y: window.frame.height - (o["y"] as? Double ?? 0))
       reply((window.contentView?.superview?.hitTest(at)).map { String(describing: type(of: $0)) }, nil)

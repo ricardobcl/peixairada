@@ -32,7 +32,7 @@ setup file, and how the pictures are made.
 - 🚥 **No title bar** (the app, in a window) — the window's three lights sit on the board's own top row, in one corner
   whatever is open, as Chrome keeps them in its tab strip. Drag the window by any empty part of that row, in every place;
   a double-click there does what your Mac's title bars do, and on a chat's title it renames the chat. Full screen,
-  they come down with the menu bar.
+  they come down with the menu bar. Out of it, the window comes back whole, on a screen you have.
 - 🔕 **A chat muted** — its card's right-click, ··· in its header, the launcher, or *Mute this chat* on its notification: no
   banner, sound or count from it, its questions included, until you unmute it. Its card says *muted* beside the project and
   keeps showing what the chat does; a click on the word unmutes it.
