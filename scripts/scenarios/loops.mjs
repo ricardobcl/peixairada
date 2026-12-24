@@ -157,6 +157,10 @@ export default async function (ctx) {
     what: 'the run’s result',
   });
 
+  // its row ends by the loops' news, which can come after the run's own answer (2026-12-24: read between the two, the row
+  // still said `running`)
+  await ctx.waitFor(`/on Home/.test(${sel('#lppage .lprunrow.sel')}?.textContent)`, { what: 'its row, ended' });
+
   out.run = await ctx.evaluate(`${sel('#lppage .lprunrow.sel')}.textContent`);
   assert.match(out.run, /by hand.*3 PRs merged overnight.*on Home/);
   await ctx.settle();
