@@ -85,6 +85,7 @@ async function refetchCurrent() {
 
   const session = takeSession(id, data, seen);
 
+  logAsked(false);
   takeEntries(id, data);
   renderHead(session);
   renderLog();

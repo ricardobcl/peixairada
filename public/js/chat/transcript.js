@@ -348,6 +348,61 @@ const logView = {
   dayKey: '',
 };
 
+// A chat's words are its own from the click on: the last chat's go at once, its name being the header's already, and
+// until this one's come the log says so once that takes LOG_SAY_MS, and that it is still waiting after LOG_LONG_MS. One
+// whose words did not come says why, with a way to ask again, never "No messages yet"; what the stream brings meanwhile
+// goes under that line.
+const logAsk = { asking: false, said: '', why: '', timers: [] };
+const LOG_SAY_MS = 300;
+const LOG_LONG_MS = 5000;
+
+function logAsked(asking, why = '') {
+  logAsk.timers.forEach(clearTimeout);
+  Object.assign(logAsk, { asking, why, said: '', timers: [] });
+}
+
+/** The log emptied for a chat whose words are on their way. */
+function logWaits() {
+  const log = $('#log');
+
+  const say = words => () => {
+    logAsk.said = words;
+    logEmptySay(log);
+  };
+
+  logAsked(true);
+  state.entries = [];
+  logView.arr = null;
+  log.innerHTML = '';
+  log.dataset.sid = '';
+
+  logAsk.timers = [
+    setTimeout(say('Reading this chat…'), LOG_SAY_MS),
+    setTimeout(say('Still waiting for the board’s server…'), LOG_LONG_MS),
+  ];
+}
+
+const logWhy = error =>
+  error?.status ? error.message : 'the board’s server did not answer — it may be starting again';
+
+/** The log's own line, where it has no words to show or lacks those before: none while there are. */
+function logEmptySay(log) {
+  const some = !!log.querySelector(':scope > :not(.empty, .slklast, .peerq, .presence, .lognew)');
+
+  log.querySelector(':scope > .empty')?.remove();
+  if (some && !logAsk.why) return;
+
+  const html = logAsk.why
+    ? `<div class="empty${some ? ' part' : ''}" role="status"><p>${some ? 'What came before did not load' : 'This chat did not load'}: ${esc(logAsk.why)}</p><button type="button" class="btn" data-log="again">Try again</button></div>`
+    : `<div class="empty" role="status">${logAsk.asking ? esc(logAsk.said) : 'No messages yet'}</div>`;
+
+  log.insertAdjacentHTML('afterbegin', html);
+}
+
+$('#log').addEventListener('click', event => {
+  if (/** @type {Element} */ (event.target).closest('[data-log="again"]')) openSession(state.current);
+});
+
 const REVEAL_GAP = 45;
 
 function reveal(msg) {
@@ -588,11 +643,7 @@ function renderLog() {
   replies += drawEntries(state.entries.slice(logView.n), add, cwd);
   logView.n = state.entries.length;
   if (live && arrived) noteMotion(state.current, 'msg', arrived);
-  log.querySelector(':scope > .empty')?.remove();
-
-  if (!log.querySelector(':scope > :not(.slklast, .peerq, .presence, .lognew)')) {
-    log.insertAdjacentHTML('afterbegin', '<div class="empty">No messages yet</div>');
-  }
+  logEmptySay(log);
 
   renderPresence();
 
@@ -888,16 +939,23 @@ async function openSession(id, { locate = false } = {}) {
     locateCard(id);
   }
 
+  if (id !== was || logAsk.why) logWaits();
   if (s0) renderHead(s0);
   if (s0) syncTerm(s0); // the tab it was on comes back at once — a page in the pane, its zsh; the drawer after the fetch (a chat not yet in the snapshot keeps what is attached until then)
   const ask = awaitEntries(id);
   const seen = sessionSeen.get(id) || 0;
-  const data = await api('GET', `/api/sessions/${id}/messages`).catch(() => null);
+  let why = '';
+
+  const data = await api('GET', `/api/sessions/${id}/messages`).catch(error => {
+    why = logWhy(error);
+    return null;
+  });
 
   if (!newest(ask)) return; // asked again since — this chat or another: that answer is the one
 
   if (!data) {
     if (state.current === id) {
+      logAsked(false, why);
       takeEntries(id, { entries: [] });
       renderLog();
     }
@@ -910,6 +968,7 @@ async function openSession(id, { locate = false } = {}) {
   if (state.current !== id) return;
   const s1 = takeSession(id, data, seen);
 
+  logAsked(false);
   takeEntries(id, data);
   renderHead(s1);
   renderLog();

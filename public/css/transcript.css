@@ -629,6 +629,12 @@
   margin-top: 30vh;
   padding: 0 20px;
 }
+.empty p {
+  margin: 0 0 12px;
+}
+.empty.part {
+  margin: 12px 0 20px;
+}
 /* A quieter transcript (Graphite's, 2026-12-12): code and a code fold on hairlines, the headings and the strong words
      a weight between; a run of tool calls one muted line, no box; the time and copy only under the pointer, how long it
      worked standing first and copy beside it. */
