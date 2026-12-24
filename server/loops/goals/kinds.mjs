@@ -8,7 +8,7 @@
 // asking, and approves too, when you let it; the round itself posts nothing either way.
 /** @typedef {{ id: string, name: string, kind: 'person' | 'channel' }} Who a Slack conversation: a person's is your DM */
 /** @typedef {{ url?: string, repo?: string, effort?: string, who?: Who[], every?: number, most?: number,
- *    asks?: 'approve' | 'need' }} GoalArgs `asks` a review's, when not before it posts */
+ *    asks?: 'approve' | 'need' | 'push' }} GoalArgs `asks` a review's, when not before it posts, or a rebase's `push` */
 
 export const EFFORTS = ['low', 'medium', 'high', 'xhigh', 'max'];
 const PR_URL = /^https:\/\/github\.com\/([\w.-]+)\/([\w.-]+)\/pull\/([1-9]\d{0,9})(?:[/?#].*)?$/;
@@ -119,6 +119,17 @@ export const GOALS = {
     never: 'Merges, answers a reviewer',
     ends: 'Merged or closed',
   },
+  rebase: {
+    name: 'My PRs, rebased',
+    say: 'Keep my open PRs rebased.',
+    needs: [],
+    looks: 'GitHub, for one that conflicts with its base or has to be on its tip',
+    round: 'a clean rebase is the board’s own work and costs nothing; Claude settles a conflict, in the PR’s worktree',
+    asks: 'On a conflict it had to settle',
+    alone: 'Pushes a clean rebase of yours, with lease, after 5 min in the outbox',
+    never: 'Merges, pushes anything but the rebase',
+    ends: 'When you stop it',
+  },
   threads: {
     name: 'Slack threads that need me',
     say: 'When [people or channels] ask me something, look into it and draft an answer.',
@@ -131,6 +142,12 @@ export const GOALS = {
     never: 'Pushes, reads any other conversation',
     ends: 'When you stop it',
   },
+};
+
+/** What keeping your PRs rebased asks you: about a conflict alone, or before every push. */
+const REBASE_ASKS = {
+  conflict: { asks: GOALS.rebase.asks },
+  push: { asks: 'Before every push', alone: 'Rebases in the PR’s worktree' },
 };
 
 export const GOAL_KINDS = Object.keys(GOALS);
@@ -230,6 +247,8 @@ export function cleanGoal(raw) {
     args.asks = given.asks;
   }
 
+  if (raw.goal === 'rebase' && given.asks === 'push') args.asks = 'push';
+
   if (raw.goal === 'chase') {
     const every = Math.round(Number(given.every));
     const most = Math.round(Number(given.most));
@@ -262,6 +281,7 @@ export function goalName({ goal, args, cwd }) {
     errors: `${who}, what to fix`,
     chase: `${label}, chase its review`,
     mine: args.repo ? `My PRs in ${repo}` : 'My PRs until they merge',
+    rebase: args.repo ? `My PRs in ${repo}, rebased` : 'My PRs, rebased',
     threads: `Questions from ${who}`,
   }[goal].slice(0, 60);
 }
@@ -280,13 +300,18 @@ export function goalSentence(loop, when = '') {
     errors: `Read what’s new in ${who}${repo ? `, in the code of ${repo},` : ''} and tell me what to fix first: ${when}.`,
     chase: `Ping ${who} on Slack every ${args.every === 60 ? 'hour' : `${args.every} min`} until ${prParts(args.url)?.label} is reviewed.`,
     mine: `Look after my open PRs${args.repo ? ` in ${repo}` : ''} until they merge.`,
+    rebase: `Keep my open PRs${args.repo ? ` in ${repo}` : ''} rebased.`,
     threads: `When ${who} ask me something, look into it and draft an answer.`,
   }[goal];
 }
 
 /** What a goal loop says of itself: what it looks at, what a round does, what it asks, what it never does. */
 export function goalFacts(loop, when = '') {
-  const spec = { ...GOALS[loop.goal], ...(reviews(loop) && REVIEW_ASKS[asksOf(loop)]) };
+  const spec = {
+    ...GOALS[loop.goal],
+    ...(reviews(loop) && REVIEW_ASKS[asksOf(loop)]),
+    ...(loop.goal === 'rebase' && loop.args.asks && REBASE_ASKS.push),
+  };
 
   return {
     kind: spec.name,
@@ -301,10 +326,12 @@ export function goalFacts(loop, when = '') {
   };
 }
 
-/** The templates, as the box offers them; a review's with what it may ask, for its field. */
+const asksIn = { rebase: REBASE_ASKS, ...Object.fromEntries([...REVIEWS].map(id => [id, REVIEW_ASKS])) };
+
+/** The templates, as the box offers them; a review's and a rebase's with what it may ask, for its field. */
 export const TEMPLATES = GOAL_KINDS.map(id => ({
   id,
   name: GOALS[id].name,
   say: GOALS[id].say,
-  ...(REVIEWS.has(id) && { asks: Object.entries(REVIEW_ASKS).map(([key, one]) => [key, one.asks]) }),
+  ...(asksIn[id] && { asks: Object.entries(asksIn[id]).map(([key, one]) => [key, one.asks]) }),
 }));

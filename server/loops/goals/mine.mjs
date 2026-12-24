@@ -85,6 +85,42 @@ export async function treeOf(item) {
 const tellOf = (item, pr) =>
   `${item.url} cannot merge as it is: ${pr.step?.why || 'see its checks and its review'}. Find the cause and prepare the fix.`;
 
+/** A PR of yours as the poll has it, its item kept with it: false once it merged or closed. */
+export function stillOpen(loop, item, pr) {
+  if (pr.title && pr.title !== item.sub) patchItem(loop.id, item, { sub: pr.title });
+
+  if (pr.state === 'merged' || pr.state === 'closed') {
+    if (item.state !== 'work') {
+      patchItem(loop.id, item, { state: 'done', said: `${pr.state === 'merged' ? 'Merged' : 'Closed'}.` });
+    }
+
+    return false;
+  }
+
+  if (item.state === 'off' && !item.left && pr.state === 'open') {
+    patchItem(loop.id, item, { state: 'wait', said: 'Nothing in its way.' });
+  }
+
+  return true;
+}
+
+/** A round that ended in a question of its own words: asked as it is. */
+export function asksPlain(loop, item, answer) {
+  if (answer.state !== 'ask' || !answer.question) return false;
+
+  const choices = (answer.choices || [])
+    .slice(0, 4)
+    .map((text, index) => ({ k: `c${index}`, t: String(text), main: !index }));
+
+  patchItem(loop.id, item, {
+    state: 'ask',
+    said: String(answer.said),
+    ask: { kind: 'plain', q: String(answer.question), choices },
+  });
+
+  return true;
+}
+
 /** @type {import('./engine.mjs').Kind & { again: (item: any) => string }} */
 export const mine = {
   again: item => tellOf(item, prNow(item.url) || {}),
@@ -115,22 +151,7 @@ export const mine = {
       if (item.state === 'done') continue;
       const pr = prNow(item.url);
 
-      if (!pr || pr.missing) continue;
-      if (pr.title && pr.title !== item.sub) patchItem(loop.id, item, { sub: pr.title });
-
-      if (pr.state === 'merged' || pr.state === 'closed') {
-        if (item.state !== 'work') {
-          patchItem(loop.id, item, { state: 'done', said: `${pr.state === 'merged' ? 'Merged' : 'Closed'}.` });
-        }
-
-        continue;
-      }
-
-      if (item.state === 'off' && !item.left && pr.state === 'open') {
-        patchItem(loop.id, item, { state: 'wait', said: 'Nothing in its way.' });
-      }
-
-      if (item.state !== 'wait') continue;
+      if (!pr || pr.missing || !stillOpen(loop, item, pr) || item.state !== 'wait') continue;
       const trouble = troubleOf(pr);
 
       if (!trouble || trouble === item.saw?.trouble) {
@@ -185,18 +206,7 @@ export const mine = {
       .split('\n')
       .filter(Boolean);
 
-    if (answer.state === 'ask' && answer.question) {
-      const choices = (answer.choices || [])
-        .slice(0, 4)
-        .map((text, index) => ({ k: `c${index}`, t: String(text), main: !index }));
-
-      return void patchItem(loop.id, item, {
-        state: 'ask',
-        said: String(answer.said),
-        ask: { kind: 'plain', q: String(answer.question), choices },
-      });
-    }
-
+    if (asksPlain(loop, item, answer)) return;
     if (!commits.length) return void patchItem(loop.id, item, { state: 'wait', said: String(answer.said) });
     const left = (await gitOut(item.tree, ['status', '--porcelain'])).trim();
 

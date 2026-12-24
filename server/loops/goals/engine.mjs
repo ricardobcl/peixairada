@@ -22,6 +22,7 @@ import { errors } from './errors.mjs';
 import { addDrops, addNotes, clearWork, goalOf, itemOf, patchItem, pruneItems, queueRound } from './items.mjs';
 import { endsItself, goalFacts, goalSentence, TEMPLATES } from './kinds.mjs';
 import { mine } from './mine.mjs';
+import { rebased } from './rebase.mjs';
 import { onePr, repoPrsKind, slackPrs } from './reviews.mjs';
 import { adoptRound, runRound, stopRound } from './round.mjs';
 import { threads } from './threads.mjs';
@@ -58,6 +59,7 @@ const kindOf = loop =>
     errors,
     chase,
     mine,
+    rebase: rebased,
     threads,
     deskreview: deskReview,
     deskfix: deskFix,

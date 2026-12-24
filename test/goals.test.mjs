@@ -138,7 +138,7 @@ test('a goal loop: its kind’s blanks filled, its defaults, and what is missing
     'one that ends by itself is no setup of yours',
   );
 
-  assert.equal(TEMPLATES.length, 8);
+  assert.equal(TEMPLATES.length, 9);
   assert.ok(TEMPLATES.every(one => one.name && /\.$/.test(one.say)));
 });
 
@@ -472,6 +472,9 @@ test('a review’s asks: set by hand or by the sentence, kept only for a review,
   );
 
   assert.equal(TEMPLATES.find(one => one.id === 'mine').asks, undefined);
+  const rebase = asks => cleanLoop({ do: 'goal', goal: 'rebase', args: { asks } }, true).loop.args.asks;
+
+  assert.deepEqual([rebase('push'), rebase('need'), rebase('conflict')], ['push', undefined, undefined]);
 });
 
 const git = (cwd, ...args) =>
@@ -867,6 +870,89 @@ test('your own PRs: what stands in the way fixed in the PR’s worktree, pushed 
     assert.equal(pushed.status, 200, JSON.stringify(pushed.body));
     assert.notEqual(tip('retry'), before);
     assert.match((await bd.inState(id, 'wait')).said, /^Pushed/);
+  } finally {
+    await bd.srv.stop();
+  }
+});
+
+test('your own PRs, rebased: a clean one by the board alone and out by the outbox, a conflict settled by a round and pushed on your word', async () => {
+  const { cwd, tip } = repo();
+
+  branch(cwd, 'clean', 'b.txt', 'b\n');
+  branch(cwd, 'clash', 'a.txt', 'two\n');
+  writeFileSync(join(cwd, 'a.txt'), 'main\n');
+  git(cwd, 'commit', '-qam', 'main moves');
+  git(cwd, 'push', '-q', 'origin', 'main');
+  const was = { clean: tip('clean'), clash: tip('clash') };
+
+  const mine = (name, more) =>
+    pr({ author: { login: 'me' }, baseRefName: 'main', headRefName: name, headRefOid: tip(name), ...more });
+
+  const both = () => ({
+    'acme/widgets#14': mine('clean', { mergeStateStatus: 'BEHIND' }),
+    'acme/widgets#15': mine('clash', { mergeable: 'CONFLICTING', mergeStateStatus: 'DIRTY' }),
+  });
+
+  const bd = await board({
+    prs: both(),
+    plan: [
+      {
+        match: '^Rebase https|^The user asks you to look',
+        sh: 'git rebase origin/main || { echo both > a.txt; git add a.txt; GIT_EDITOR=true git rebase --continue; }; git push --force origin HEAD',
+        answer: {
+          state: 'fixed',
+          said: 'One conflict, settled.',
+          conflicts: [{ file: 'a.txt', how: 'Kept both values.' }],
+        },
+      },
+    ],
+    env: { ORG_DIR: join(cwd, '..'), OUTBOX_MINUTE_MS: '400' },
+  });
+
+  try {
+    const { loop } = (await bd.srv.post('api/loops', { loop: { do: 'goal', goal: 'rebase', args: {} } })).body;
+
+    // git had no question: no claude, and it goes by the outbox
+    const out = await waitFor(async () => (await bd.srv.api('api/loops')).body.outbox[0], { what: 'the outbox' });
+
+    assert.equal(out.title, 'widgets#14');
+    assert.equal(tip('clean'), was.clean, 'not before its time');
+
+    await waitFor(() => tip('clean') !== was.clean, { what: 'pushed' });
+    assert.equal(git(cwd, 'rev-parse', 'main'), tip('clean~1'), 'on main, its one commit kept');
+    bd.tell('prs', { ...both(), 'acme/widgets#14': mine('clean', { mergeStateStatus: 'CLEAN' }) });
+
+    // a conflict: settled by a round, which pushes nothing
+    const asks = await bd.inState(loop.id, 'ask', item => item.title === 'widgets#15');
+
+    assert.equal(asks.ask.q, 'Push clash, rebased on main?');
+    assert.deepEqual(asks.ask.points, [{ id: 'k0', where: 'a.txt', text: 'Kept both values.' }]);
+    assert.equal(bd.rounds().length, 1, 'the clean one took none');
+    assert.equal(tip('clash'), was.clash);
+    assert.equal((await bd.srv.api('api/loops')).body.outbox.length, 0, 'a conflict never goes alone');
+
+    // no, and its tree is as GitHub has it; asked again by hand, then yes
+    assert.equal((await bd.answer(loop.id, asks, { choice: 'no' })).status, 200);
+    assert.equal(git(join(cwd, '..', 'widgets', '.claude', 'worktrees', 'clash'), 'rev-parse', 'HEAD'), was.clash);
+    assert.equal((await bd.answer(loop.id, asks, { choice: 'back' })).status, 200);
+    const again = await bd.inState(loop.id, 'ask', item => item.title === 'widgets#15');
+
+    assert.equal((await bd.answer(loop.id, again, { choice: 'push' })).status, 200);
+    assert.equal(git(cwd, 'rev-parse', 'main'), tip('clash~1'));
+
+    // main moves again; Stop is the loop asking before every push from then on
+    const pushed = tip('clean');
+
+    writeFileSync(join(cwd, 'a.txt'), 'main again\n');
+    git(cwd, 'commit', '-qam', 'main moves again');
+    git(cwd, 'push', '-q', 'origin', 'main');
+    bd.tell('prs', { 'acme/widgets#14': mine('clean', { mergeStateStatus: 'BEHIND' }) });
+    const next = await waitFor(async () => (await bd.srv.api('api/loops')).body.outbox[0], { what: 'the next' });
+
+    assert.equal((await bd.srv.post(`api/outbox/${next.id}/stop`, {})).status, 200);
+    assert.equal((await bd.loop(loop.id)).args.asks, 'push');
+    assert.equal((await bd.inState(loop.id, 'ask')).ask.q, 'Push clean, rebased on main?');
+    assert.equal(tip('clean'), pushed);
   } finally {
     await bd.srv.stop();
   }

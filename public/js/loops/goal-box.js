@@ -71,6 +71,7 @@ const LG_HAND = {
   errors: ['who', 'cwd', 'cron'],
   chase: ['url', 'who', 'every', 'most'],
   mine: ['repo'],
+  rebase: ['repo', 'asks'],
   threads: ['who', 'cwd', 'cron'],
 };
 
@@ -89,7 +90,12 @@ function lgHandHtml(box) {
   const field = {
     url: () => lgInput('url', 'PR', args.url, ' type="url" placeholder="https://github.com/owner/repo/pull/1"'),
     repo: () =>
-      lgInput('repo', 'Repo', args.repo, ` placeholder="${draft.goal === 'mine' ? 'every repo' : 'owner/name'}"`),
+      lgInput(
+        'repo',
+        'Repo',
+        args.repo,
+        ` placeholder="${/^(?:mine|rebase)$/.test(draft.goal) ? 'every repo' : 'owner/name'}"`,
+      ),
     effort: () =>
       lgPick(
         'effort',

@@ -308,13 +308,14 @@ off; **Edit by hand** shows its fields. When something is missing, such as which
 | Error channel triage | once a day, reads the channel's new errors and the code, and ranks what to fix | before it starts a fix or makes a ticket |
 | Chase a review | asks for the review on Slack, and nudges till it lands | before the first message; the nudges are the ones you approved |
 | My PRs until they merge | red CI, conflicts and what reviewers asked for, fixed in the PR's own worktree | before every push; it answers no reviewer |
+| My PRs, rebased | rebases one of yours that conflicts with its base, or has to be on its tip to merge. While git finds no conflict the board does it alone, with no tokens | when Claude settled a conflict: you see how. A clean one goes by the outbox (or asks too, as you set it) |
 | Slack threads that need me | looks into what people ask you, and drafts the answer | before it sends |
 
 A loop works in rounds, one chat a PR, branch or thread through all of them, and those chats stay off the list. When
 it has a question, one row stands over the chat list, however many questions it has; Home, the rail's dot and the
 Dock's count say it too. Answer where you read it (all of them [in one sitting](#every-question-in-one-sitting), if you like): the exact text is there, each point to edit or drop, then a button,
-or your own words instead. Nothing is posted, sent or pushed before that, but for the two in the table — a clean
-environment rebase, and a nudge you approved — and a review you let go on alone. A review's **Asks you** is yours to set,
+or your own words instead. Nothing is posted, sent or pushed before that, but for the three in the table — a clean
+rebase, of an environment branch or of your own PR, and a nudge you approved — and a review you let go on alone. A review's **Asks you** is yours to set,
 in its **Edit** or in the sentence: before it posts (the default); only before it approves, its reviews and replies
 going by the outbox as they were written; or only when it needs you, approving too. No loop ever merges. Those limits hold outside the prompt: a round has a
 `gh` that only reads and a `git` with nowhere to push, and the board does what you press, or let it do. What you drop and say, it notes under **What it remembers**, which you can edit; every round reads it first. A

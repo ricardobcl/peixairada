@@ -63,6 +63,12 @@ function goesAlone(loop, item) {
   const rule = ruleFor(what, item.url);
 
   if (rule) return { hold: rule.hold, rule: rule.id };
+
+  // a rebase git had no question about, which its loop lets go
+  if (loop.goal === 'rebase' && what === 'push' && item.data?.clean && !loop.args.asks) {
+    return { hold: HOLD, rule: null };
+  }
+
   return !loop.desk && reviews(loop) && postsAlone(loop, item.ask.event) ? { hold: HOLD, rule: null } : null;
 }
 
@@ -125,7 +131,10 @@ async function goes(loop, item) {
   try {
     await send(loop, item);
     item.out = null;
-    if (last && item.state !== 'work') patchRun(last, { said: `${last.said || ''} Posted without asking.`.trim() });
+
+    if (last && item.state !== 'work') {
+      patchRun(last, { said: `${last.said || ''} ${what === 'push' ? 'Pushed' : 'Posted'} without asking.`.trim() });
+    }
 
     if (rule && item.state !== 'work') {
       addRun({
@@ -215,7 +224,9 @@ export function stopOut(itemId) {
   }
 
   arm();
-  return { loop: { ...loop, args: { ...loop.args, asks: approves ? 'approve' : undefined } } };
+  const asks = loop.goal === 'rebase' ? 'push' : approves ? 'approve' : undefined;
+
+  return { loop: { ...loop, args: { ...loop.args, asks } } };
 }
 
 /** What a standing yes put in the outbox, back as questions. */
