@@ -201,11 +201,12 @@ export function statusOf(session) {
   // A turn the transcript never closes (2026-09-29): Claude Code writes the typed /compact as a plain prompt line and,
   // compacted, no assistant line — no end_turn. A process that went idle after your last word is not clauding, whatever
   // the last line reads. Only after: a prompt lands in the transcript a beat before the registry says busy, and the
-  // idle before it is the last turn's.
+  // idle before it is the last turn's. The board's own words are no word of yours, but begin a turn as one does.
   if (
     session.status === 'working' &&
     session.live?.status === 'idle' &&
-    session.live.statusAt >= Date.parse(session.look?.at || session.lastUserAt || session.statusSince)
+    session.live.statusAt >=
+      Date.parse(session.look?.at || session.typed?.at || session.lastUserAt || session.statusSince)
   ) {
     return 'idle';
   }

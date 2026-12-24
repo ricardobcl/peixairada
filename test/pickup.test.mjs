@@ -11,6 +11,7 @@ import { sleep, startTestServer, tmpDir, waitFor } from '../lib/testserver.mjs';
 import { apiErrorLines, makeFixture } from '../scripts/fixture.mjs';
 
 const { fold, newSession, typedIn } = await import('../server.mjs');
+const { statusOf } = await import('../server/sessions.mjs');
 
 const SLEPT = 'API Error: Your computer went to sleep mid-response. The response above may be incomplete.';
 const LOST = 'API Error: Connection lost mid-response. The response above may be incomplete.';
@@ -106,6 +107,22 @@ async function board({ hold = '1500' } = {}) {
 
   return { srv, chat, until, stops, typed, untouched, down, up, close, term: body.terminal.id };
 }
+
+test('what the board typed begins a turn: the idle before it is the last one’s', () => {
+  const at = seconds => new Date(1_800_000_000_000 + seconds * 1000).toISOString();
+
+  const chat = {
+    alive: true,
+    status: 'working',
+    live: { status: 'idle', statusAt: Date.parse(at(20)) },
+    rivals: [],
+    lastUserAt: at(0),
+    typed: { at: at(30), words: 'continue', why: 'the connection dropped in the middle of the reply, and is back' },
+  };
+
+  assert.equal(statusOf(chat), 'working', 'the registry has yet to say busy');
+  assert.equal(statusOf({ ...chat, live: { status: 'idle', statusAt: Date.parse(at(40)) } }), 'idle');
+});
 
 test('a sleep: it goes on once you are back, and says so first', async () => {
   const { srv, until, stops, typed, untouched, close } = await board();
