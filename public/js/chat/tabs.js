@@ -93,10 +93,26 @@ const ideName = url => {
 const ideLabels = new Map(); // a worktree's editor (2026-10-13): its URL → `<repo> @ <branch>`, the name of its tab
 const ideLabel = key => ideLabels.get(pageUrl(key)) || null;
 
-const addrHtml = (key, url) =>
-  key.startsWith('ide:') && (ideLabel(key) || ideName(url))
-    ? `<span class="h">VS Code · </span>${esc(ideLabel(key) || ideName(url))}`
-    : urlHtml(url);
+/** A PR's page as its tab says it, the number first: what a narrow strip cuts is the end. Its page of files or
+ *  commits after it. Null for any other page. */
+function prName(url) {
+  const match = /^https:\/\/github\.com\/[^/]+\/([^/]+)\/pull\/(\d+)(?:\/(\w+))?/.exec(url);
+
+  return match && { number: `#${match[2]}`, repo: match[1], at: match[3] || '' };
+}
+
+const prNameHtml = ({ number, repo, at }) =>
+  `<b class="tnum">${esc(number)}</b> <span class="h">${esc(repo)}${at ? ` · ${esc(at)}` : ''}</span>`;
+
+const addrHtml = (key, url) => {
+  if (key.startsWith('ide:') && (ideLabel(key) || ideName(url))) {
+    return `<span class="h">VS Code · </span>${esc(ideLabel(key) || ideName(url))}`;
+  }
+
+  const pr = prName(url);
+
+  return pr ? prNameHtml(pr) : urlHtml(url);
+};
 
 const pageUrl = key => key.slice(key.indexOf(':') + 1); // where a tab was opened — all the shell reads of its key
 const purlTip = (key, url) => `${url} — ${isPageTab(key) ? 'click to change it' : 'click to copy'}`; // a page's address is edited, the editor's copied (2026-10-27)
@@ -149,6 +165,7 @@ window.peixPaneUrl = (key, url) => {
       el.dataset.url = url;
       el.innerHTML = addrHtml(key, url);
       el.title = purlTip(key, url);
+      el.closest('.ptab').classList.toggle('pr', !!prName(url));
       el.closest('.ptabs')._drawn = null;
     }
   }
@@ -593,9 +610,9 @@ function unsplit(session, keep) {
 
 /** A page's tab is named for where it is (2026-10-13; where it was opened before): a PR as repo#n, else its host. */
 const paneLabel = url => {
-  const match = /github\.com\/[^/]+\/([^/]+)\/pull\/(\d+)/.exec(url);
+  const pr = prName(url);
 
-  if (match) return `${match[1]}#${match[2]}`;
+  if (pr) return `${pr.number} ${pr.repo}`;
   if (slackSite(url)) return 'Slack';
 
   try {
@@ -767,7 +784,7 @@ function renderTabs(session, place = placeOf(session)) {
 
       if (cur === key && isPaneTab(key)) {
         return (
-          `<div class="ptab on pane addr${editing ? ' editing' : ''}" role="tab" aria-selected="true" tabindex="0" data-tab="${esc(key)}" title="${esc(title + tip)}">${icon}${
+          `<div class="ptab on pane addr${editing ? ' editing' : prName(paneUrl(key)) ? ' pr' : ''}" role="tab" aria-selected="true" tabindex="0" data-tab="${esc(key)}" title="${esc(title + tip)}">${icon}${
             editing
               ? `<input class="pedit" type="text" data-key="${esc(key)}" aria-label="Address" spellcheck="false" autocomplete="off" autocapitalize="off">`
               : `<span class="purl" data-key="${esc(key)}" data-url="${esc(paneUrl(key))}" title="${esc(purlTip(key, paneUrl(key)))}">${addrHtml(key, paneUrl(key))}</span>`
@@ -776,7 +793,9 @@ function renderTabs(session, place = placeOf(session)) {
         );
       }
 
-      return `<button class="ptab${cur === key ? ' on' : ''}${isPaneTab(key) ? ' pane' : ''}" role="tab" aria-selected="${cur === key}" data-tab="${esc(key)}" title="${esc(title + tip)}">${icon}${esc(label)}${close}</button>`;
+      const pr = isPageTab(key) ? prName(paneUrl(key)) : null;
+
+      return `<button class="ptab${cur === key ? ' on' : ''}${isPaneTab(key) ? ' pane' : ''}" role="tab" aria-selected="${cur === key}" data-tab="${esc(key)}" title="${esc(title + tip)}">${icon}${pr && !pageTitles.has(key) ? prNameHtml(pr) : esc(label)}${close}</button>`;
     };
 
     // split, every pane's own + (2026-12-14): the header's list of kinds, its new tab landing in this pane (openHere)
@@ -902,7 +921,11 @@ function renderTabs(session, place = placeOf(session)) {
     const drew = setHtml(el, html);
     const track = el.querySelector('.ptrack');
 
-    if (drew && track) track.scrollLeft = sl;
+    if (drew && track) {
+      trackFold(track);
+      track.scrollLeft = sl;
+    }
+
     const grow = drew && prev?.length ? tabMotion(el, prev) : null; // a strip coming out of hiding just appears
 
     // the tab in front scrolled to when it is another (2026-10-30) — not on every draw, which would undo a swipe —,
@@ -1058,6 +1081,17 @@ function revealTab(track, tab, smooth) {
 
   if (to !== null) track.scrollTo({ left: Math.max(0, to), behavior: smooth && !REDUCED.matches ? 'smooth' : 'auto' });
   trackEdges(track);
+}
+
+// A half's strip up to this wide whose tabs do not fit folds those behind to their marks, a PR's to its number; a wider
+// one scrolls them, and one they fit keeps every name. On a draw and a resize, never on a scroll.
+const FOLD_MAX = 640;
+
+function trackFold(track) {
+  track.classList.remove('fold');
+  const strip = track.parentElement.clientWidth;
+
+  track.classList.toggle('fold', strip <= FOLD_MAX && track.scrollWidth > track.clientWidth + 1);
 }
 
 /** Which ends of the tabs' box have tabs past them, faded out: on a draw, a scroll and a resize of the strip. */
@@ -1233,7 +1267,12 @@ const stripRo = new ResizeObserver(es => {
   for (const entry of es) {
     const track = entry.target.querySelector('.ptrack');
 
-    if (track) trackEdges(track);
+    if (!track) continue;
+    const front = track.querySelector('.ptab.on[data-tab]');
+
+    trackFold(track);
+    if (front) revealTab(track, front);
+    else trackEdges(track);
   }
 });
 

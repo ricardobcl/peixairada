@@ -29,9 +29,7 @@ export default async function (ctx) {
     ctx.evaluate(`JSON.stringify(window.__posts.filter(m => m.type === 'pane').pop() || null)`).then(JSON.parse);
 
   const label = key =>
-    ctx.evaluate(
-      `[...(document.querySelector(${JSON.stringify(`.ptab[data-tab="${key}"]`)})?.childNodes || [])].find(n => n.nodeType === 3)?.textContent || null`,
-    );
+    ctx.evaluate(`document.querySelector(${JSON.stringify(`.ptab[data-tab="${key}"]`)})?.textContent.trim() || null`);
 
   // the PR on its tab
   await open();
@@ -84,7 +82,7 @@ export default async function (ctx) {
   ctx.assert.equal(out.two.pane.focus, `gh2:${prUrl}`, 'the shell shows the new tab and gives it the keys');
   const number = /\/pull\/(\d+)$/.exec(prUrl)[1];
 
-  ctx.assert.match(out.two.old, new RegExp(`#${number}0$`), 'the old tab is named for where it is');
+  ctx.assert.match(out.two.old, new RegExp(`^#${number}0 `), 'the old tab is named for where it is');
 
   ctx.assert.equal(
     await ctx.evaluate(`document.querySelector('#ptabsB .purl')?.dataset.url`),

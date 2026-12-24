@@ -58,9 +58,20 @@ export default async function (ctx) {
   ctx.assert.equal(out.chat[0], false, 'the chat’s tab has no ×');
   ctx.assert.match(out.chat[1], /no ×: the chat’s tab stays, ✓ Done ends the chat/, 'and its tooltip says why');
 
-  // a strip short of room folds the tabs behind to their marks: under the pointer, the × there too
+  // a narrower strip its tabs still fit keeps their names; one short of room folds those behind to their marks: under
+  // the pointer, the × there too
   await ctx.send('Emulation.setDeviceMetricsOverride', {
     width: 1100,
+    height: 900,
+    deviceScaleFactor: 1,
+    mobile: false,
+  });
+
+  await ctx.settle();
+  ctx.assert.ok((await look('#ptabsB .ptab:not(.on)')).w > 60, 'a tab that fits keeps its name');
+
+  await ctx.send('Emulation.setDeviceMetricsOverride', {
+    width: 1000,
     height: 900,
     deviceScaleFactor: 1,
     mobile: false,

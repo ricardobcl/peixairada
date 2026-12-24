@@ -48,7 +48,7 @@ export default async function (ctx) {
   const tabsNow = () =>
     ctx
       .evaluate(
-        `JSON.stringify([...document.querySelector(${STRIP}).querySelectorAll('.ptab')].map(b => ({ k: b.dataset.tab, on: b.classList.contains('on'), label: b.classList.contains('addr') ? '@' + b.querySelector('.purl').textContent : [...b.childNodes].find(n => n.nodeType === 3)?.textContent })))`,
+        `JSON.stringify([...document.querySelector(${STRIP}).querySelectorAll('.ptab')].map(b => ({ k: b.dataset.tab, on: b.classList.contains('on'), label: b.classList.contains('addr') ? '@' + b.querySelector('.purl').textContent : b.querySelector('.tnum') ? b.querySelector('.tnum').textContent + ' ' + b.querySelector('.h').textContent : [...b.childNodes].find(n => n.nodeType === 3)?.textContent })))`,
       )
       .then(JSON.parse); // the page in front: '@' and its address
 
@@ -100,11 +100,7 @@ export default async function (ctx) {
   ctx.assert.deepEqual(await shown(), [true, true], 'both shown');
   ctx.assert.equal(out.one.tabs.length, 1);
 
-  ctx.assert.match(
-    out.one.tabs[0].label,
-    /^@github\.com\/[\w.-]+\/[\w.-]+\/pull\/\d+$/,
-    'in front, the page is its address',
-  );
+  ctx.assert.match(out.one.tabs[0].label, /^@#\d+ [\w.-]+$/, 'in front, the page is its number and its repo');
 
   ctx.assert.equal(out.one.pane.show, out.one.tabs[0].k);
   ctx.assert.deepEqual(out.one.pane.keys, [out.one.tabs[0].k]);
@@ -136,13 +132,15 @@ export default async function (ctx) {
 
   out.url = { first: await purl() };
   ctx.assert.equal(out.url.first.url, ghUrl, 'the address is the URL the tab was opened with');
-  ctx.assert.equal(out.url.first.text, ghUrl.replace(/^https:\/\//, ''), 'shown without its scheme');
+  const [, repo, number] = /([\w-]+)\/pull\/(\d+)$/.exec(ghUrl);
+
+  ctx.assert.equal(out.url.first.text, `#${number} ${repo}`, 'shown by its number, then its repo');
   const deep = `${ghUrl}/files`;
 
   await ctx.evaluate(`window.peixPaneUrl(${JSON.stringify(ghKey)}, ${JSON.stringify(deep)})`);
   out.url.moved = await purl();
   ctx.assert.equal(out.url.moved.url, deep, 'a navigation reported by the shell moves it');
-  ctx.assert.equal(out.url.moved.text, deep.replace(/^https:\/\//, ''));
+  ctx.assert.equal(out.url.moved.text, `#${number} ${repo} · files`);
 
   await ctx.shot(
     'address',

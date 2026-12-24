@@ -129,28 +129,31 @@
 .ptab > .x:hover {
   color: var(--needs);
 }
-@container (max-width: 640px) {
-  .ptab:not(.on) {
-    font-size: 0;
-    gap: 0;
-    padding-inline: 6px;
-  }
-  .ptab:not(.on) > .x {
-    left: auto;
-    right: 0;
-    top: 1px;
-    translate: none;
-    width: 12px;
-    height: 12px;
-  }
-  .ptab:not(.on) > .x .ic.st {
-    width: 8px;
-    height: 8px;
-  }
-  .ptab:not(.on):hover:has(> .x) > .ic {
-    opacity: 0.75;
-  }
-} /* …a corner of it, the mark kept to choose it by and drag it from */
+.ptrack.fold .ptab:not(.on) {
+  font-size: 0;
+  gap: 0;
+  padding-inline: 6px;
+}
+.ptrack.fold .ptab:not(.on) > .tnum {
+  margin-left: 5px;
+  font-size: var(--fs-sm);
+}
+.ptrack.fold .ptab:not(.on) > .x {
+  left: auto;
+  right: 0;
+  top: 1px;
+  translate: none;
+  width: 12px;
+  height: 12px;
+}
+.ptrack.fold .ptab:not(.on) > .x .ic.st {
+  width: 8px;
+  height: 8px;
+}
+.ptrack.fold .ptab:not(.on):hover:has(> .x) > .ic {
+  opacity: 0.75;
+}
+/* …a corner of it, the mark kept to choose it by and drag it from */
 /* The tabs scroll (2026-10-30, Safari's strip): more than it holds, they run on past its ends in a box of their own
      (.ptrack, the half's ⋯ outside it) — a sideways swipe moves it, a wheel turned over it too (tabsWheel) —, an end
      with more past it fading out (trackEdges, .ofl .ofr). The tab in front is never what gives way: a page's address
@@ -210,6 +213,13 @@
   padding: 0 3px 0 10px;
   background: var(--ctl-hi);
   cursor: default;
+}
+.ptab.addr.pr {
+  flex-basis: min(320px, 100% - 48px);
+} /* a PR's name is short, its address in the box a click opens */
+.tnum {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
 }
 .ptab.addr .purl {
   flex: 1 1 auto;

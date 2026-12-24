@@ -1,5 +1,5 @@
 // More tabs than the strip holds (2026-10-30), with the app's bridge faked so pages are tabs: fifteen pages in the right
-// half's strip. The page in front keeps its address's width — 420 px, the strip's own where that is less — rather than
+// half's strip. The page in front keeps its width — a PR's 320 px, the strip's own where that is less — rather than
 // shrink to its buttons to make room, and the tabs run on past the strip's ends in a box of their own (.ptrack), an end
 // with more past it faded out (.ofl, .ofr) — the strip's + after the last tab too (2026-12-10), which the last tab
 // scrolled into sight leaves past the end. Whichever tab comes in front is scrolled into sight — a new one at the end,
@@ -78,7 +78,7 @@ export default async function (ctx) {
   ctx.assert.ok(out.newest.over, `more tabs than the strip holds: ${JSON.stringify(out.newest)}`);
 
   ctx.assert.ok(
-    out.newest.addr && out.newest.w >= Math.min(420, out.newest.room - 48) - 1,
+    out.newest.addr && out.newest.w >= Math.min(320, out.newest.room - 48) - 1,
     `the page in front keeps its address's width, not what the others leave it: ${JSON.stringify(out.newest)}`,
   );
 
@@ -96,7 +96,7 @@ export default async function (ctx) {
   out.first = await inSight(first, 'the first tab in sight');
 
   ctx.assert.ok(
-    out.first.addr && out.first.w >= Math.min(420, out.first.room - 48) - 1,
+    out.first.addr && out.first.w >= Math.min(320, out.first.room - 48) - 1,
     `its address at its width: ${JSON.stringify(out.first)}`,
   );
 
@@ -107,8 +107,10 @@ export default async function (ctx) {
   );
 
   ctx.assert.ok(
-    await ctx.evaluate(`document.querySelector('#ptabsB .ptab[data-tab="${last}"]').offsetWidth < 60`),
-    'the one left behind is its mark again',
+    await ctx.evaluate(
+      `document.querySelector('#ptabsB .ptab[data-tab="${last}"]').offsetWidth < 90 && getComputedStyle(document.querySelector('#ptabsB .ptab[data-tab="${last}"] .tnum')).fontSize !== '0px'`,
+    ),
+    'the one left behind is its mark and its number again',
   );
 
   await ctx.shot('first', await clip());
@@ -182,7 +184,7 @@ export default async function (ctx) {
   out.walked = await inSight(last, '⌥⌘← again: the last page, in sight');
 
   ctx.assert.ok(
-    out.walked.w >= Math.min(420, out.walked.room - 48) - 1 &&
+    out.walked.w >= Math.min(320, out.walked.room - 48) - 1 &&
       out.walked.left &&
       !out.walked.past &&
       out.walked.right === out.walked.plus,
