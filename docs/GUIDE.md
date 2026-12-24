@@ -125,7 +125,7 @@ setup file, and how the pictures are made.
   first words, who wrote them and where, how many answered. A press unfolds the thread right there. It is the thread as
   the chat's Claude read it, and says when: the board asks Slack nothing for it and keeps none of it. The thread a chat came
   from is on its card by its first words, and in its header, its ··· and its properties beside its PRs and tickets; a
-  click opens it. A Slack link opens beside the chat, in Slack's own page, where you sign in once as in a browser; ⌥-click
+  click opens it. The header's mark shows it over whatever the chat shows, a terminal too, with *Open in Slack* beside it; ⌥-click goes to Slack at once. A Slack link opens beside the chat, in Slack's own page, where you sign in once as in a browser; ⌥-click
   opens Slack's app. Settings › Slack turns the two round. Paste a thread's link in the launcher (⌥⌘L) or in ⌥⌘K's box, and the chat that has it comes up.
 - ✏️ **Slack drafts** — a Slack message the chat's Claude drafts is a box in the chat, and in its ··· and properties:
   to whom, in which thread, and the words, yours to edit and copy. While the chat runs in a drawer, the last one has a line

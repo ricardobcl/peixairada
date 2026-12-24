@@ -109,6 +109,45 @@
   font: var(--fs-sm) / 1.45 var(--mono, ui-monospace, monospace);
   white-space: pre;
 }
+/* …and all of a chat's in the dialog its header's mark opens (chat/slack-show.js): the list scrolls, not each thread */
+#slksdlg {
+  width: min(680px, 92vw);
+}
+.slksbox {
+  display: grid;
+  gap: 8px;
+  max-height: min(70vh, 760px);
+  overflow-y: auto;
+  margin-bottom: 12px;
+}
+.slksbox .slk {
+  width: 100%;
+  min-width: 0;
+  margin: 0;
+}
+.slksbar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-right: 10px;
+}
+.slksbar .slkhd {
+  flex: 1;
+  min-width: 0;
+}
+.slksbar .btn {
+  flex: none;
+}
+.slksbox .slkmsgs {
+  max-height: none;
+  overflow: visible;
+}
+.slkrow.flat {
+  cursor: default;
+}
+.slkrow.flat:hover {
+  background: none;
+}
 /* …on a card, before its words in the plugins' row (.xline), or alone in the top row where a size has no such row: the
    same places plugins.css hides that row in */
 .card .xund[data-key='thread'] .ic {

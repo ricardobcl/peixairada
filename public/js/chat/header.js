@@ -425,7 +425,7 @@ function renderHead(session) {
 
       if (square) return event.altKey ? unlinkPr(session, square) : showPr(square.dataset.url);
 
-      if (event.target.closest('.slkmk')) return openExternal(session.slack[0].url, { s: session });
+      if (event.target.closest('.slkmk')) return slackShow(session, event.altKey);
 
       const tk = event.target.closest('.tk[data-key]');
       const ticket = tk && (session.tickets || []).find(candidate => candidate.key === tk.dataset.key);

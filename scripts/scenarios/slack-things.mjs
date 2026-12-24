@@ -84,7 +84,10 @@ export default async function (ctx) {
     /^2 Slack threads/,
   );
 
+  // its press shows the threads as read, and Slack from there (slack-show.mjs)
   await ctx.evaluate(`document.querySelector('#shead .slkmk').click()`);
+  await ctx.waitFor(`document.querySelector('#slksdlg').open`, { what: 'the threads' });
+  await ctx.evaluate(`document.querySelector('#slksdlg [data-slks="go"]').click()`);
   ctx.assert.equal(await ctx.evaluate(`window.opened.length`), 2);
 
   await ctx.evaluate(`document.querySelector('#moreBtn').click()`);

@@ -171,8 +171,8 @@ function slackHtml(text) {
 const slackWords = thread =>
   thread.title || (slackPlace(thread) === 'Slack' ? 'a Slack thread' : `a thread in ${slackPlace(thread)}`);
 
-const slackTip = thread =>
-  `${thread.from ? 'The Slack thread this chat came from' : 'A Slack thread this chat names'}\n${slackWords(thread)}\n${thread.at ? `${thread.who ? `${thread.who} in ` : ''}${slackPlace(thread)} · ${slackAnswers(thread.count)}, as Claude read it` : 'Not read by Claude in this chat'}${thread.fresh ? `\n${slackFresh(thread)} since` : ''}\n${slackPress()}`;
+const slackTip = (thread, press = slackPress()) =>
+  `${thread.from ? 'The Slack thread this chat came from' : 'A Slack thread this chat names'}\n${slackWords(thread)}\n${thread.at ? `${thread.who ? `${thread.who} in ` : ''}${slackPlace(thread)} · ${slackAnswers(thread.count)}, as Claude read it` : 'Not read by Claude in this chat'}${thread.fresh ? `\n${slackFresh(thread)} since` : ''}\n${press}`;
 
 /** …beside its glyph, where there is no room for more. */
 const slackNew = thread => (thread.fresh ? `<span class="slkn">${thread.fresh} new</span>` : '');
@@ -281,7 +281,7 @@ function slackDot(session) {
   const thread = session.slack?.[0];
 
   return thread
-    ? `<button type="button" class="slkmk" title="${esc(slackTip(thread))}">${ICON.thread}${slackNew(thread)}<span class="vh">Slack thread: ${esc(slackWords(thread))}</span></button>`
+    ? `<button type="button" class="slkmk" title="${esc(slackTip(thread, slackShowPress(session)))}">${ICON.thread}${slackNew(thread)}<span class="vh">Slack thread: ${esc(slackWords(thread))}</span></button>`
     : '';
 }
 
@@ -318,9 +318,8 @@ const slackRowHtml = (thread, open) =>
   `<button type="button" class="slkrow" aria-expanded="${open}" title="${open ? 'Fold the thread' : 'Unfold the thread, as Claude read it'}">${ICON.thread}<span class="slkt"><b>${esc(thread.title || 'A thread with no words')}</b><small>${esc(`${thread.who ? `${thread.who} in ` : ''}${slackPlace(thread)} · ${slackAnswers(thread.count)} · as read at ${slackTime(thread.at)}${thread.fresh ? ` · ${slackFresh(thread)} since` : ''}`)}</small></span><span class="chev" aria-hidden="true">›</span></button>`;
 
 /** A row's thread unfolded, or folded: its messages asked for once for each reading of it. */
-function slackFill(box, session, thread) {
+function slackFill(box, session, thread, open = slk.open.has(`${session.id} ${thread.key}`)) {
   const id = `${session.id} ${thread.key}`;
-  const open = slk.open.has(id);
   const list = box.querySelector('.slkmsgs');
 
   box.classList.toggle('on', open);
@@ -336,7 +335,7 @@ function slackFill(box, session, thread) {
   api('GET', `/api/slack/thread?chat=${encodeURIComponent(session.id)}&key=${encodeURIComponent(thread.key)}`).then(
     answer => {
       slk.got.set(id, { at: answer.thread.at, html: slackMessages(answer.thread) });
-      if (box.isConnected && slk.open.has(id)) setHtml(list, slk.got.get(id).html);
+      if (box.isConnected && !list.hidden) setHtml(list, slk.got.get(id).html);
     },
     error => {
       if (box.isConnected) setHtml(list, `<div class="slkm slkwait">Not shown: ${esc(error.message)}</div>`);
@@ -400,6 +399,7 @@ function slackRowsSoon(session) {
   const sig = JSON.stringify([session.id, slackOn(), session.slack || []]);
 
   draftsDraw();
+  slackShown();
   if (sig === slk.sig) return;
   slk.sig = sig;
   slackRows($('#log'), session);
