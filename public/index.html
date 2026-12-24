@@ -536,6 +536,14 @@
   <p class="hosay" id="hoSay" role="status"></p>
   <div class="dfoot"><span class="hokeys" id="hoKeys"></span><span class="spacer"></span><button class="btn" id="hoCancel">Cancel</button><button class="btn hogo" id="hoGo">Send</button></div>
 </dialog>
+<dialog id="give" aria-labelledby="giveT">
+  <h3 id="giveT">Give to Claude</h3>
+  <div class="hochats" id="giveTo"></div>
+  <textarea id="giveText" aria-label="What its Claude gets" spellcheck="false"></textarea>
+  <div id="givePics"></div>
+  <p class="hosay" id="giveSay" role="status"></p>
+  <div class="dfoot"><span class="hokeys">Typed into its prompt, not sent</span><span class="spacer"></span><button type="button" class="btn hogo" id="giveGo">Type it <kbd>⌘⏎</kbd></button></div>
+</dialog>
 <input type="color" id="colorInput" aria-hidden="true" tabindex="-1">
 <script src="/vendor/marked.min.js"></script>
 <script src="/vendor/purify.min.js"></script>
@@ -676,6 +684,7 @@
 <!--#include file="js/chat/foot.js" -->
 <!--#include file="js/chat/attach.js" -->
 <!--#include file="js/chat/handoff.js" -->
+<!--#include file="js/chat/give.js" -->
 <!--#include file="js/list/card-drag.js" -->
 <!--#include file="js/chat/branch.js" -->
 <!--#include file="js/chat/rival.js" -->

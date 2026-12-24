@@ -731,33 +731,33 @@ dialog textarea {
 }
 /* Chats that talk (2026-10-31): the box a message to a chat is written in — and a handoff, merged or folded — over the
      chats it goes to or from, each its project's square, name and title; what ⏎ will do under it, in words. */
-#handoff {
+:is(#handoff, #give) {
   width: min(640px, 92vw);
 }
-#handoff .hochats {
+:is(#handoff, #give) .hochats {
   display: grid;
   gap: 4px;
   margin: 0 0 10px;
 }
-:is(#handoff, #cdghost) .hochat {
+:is(#handoff, #give, #cdghost) .hochat {
   display: flex;
   gap: 8px;
   align-items: center;
   min-width: 0;
   font-size: var(--fs-md);
 }
-:is(#handoff, #cdghost) .hochat .sq {
+:is(#handoff, #give, #cdghost) .hochat .sq {
   width: 10px;
   height: 10px;
   border-radius: var(--r-1);
   background: var(--repo, var(--nocolor));
   flex: none;
 }
-:is(#handoff, #cdghost) .hochat b {
+:is(#handoff, #give, #cdghost) .hochat b {
   flex: none;
   font-weight: 700;
 }
-:is(#handoff, #cdghost) .hochat .ht {
+:is(#handoff, #give, #cdghost) .hochat .ht {
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -791,16 +791,16 @@ dialog textarea {
   background: var(--bg);
   color: var(--ink);
 }
-#handoff .hosay {
+:is(#handoff, #give) .hosay {
   margin: 8px 0 0;
   font-size: var(--fs-sm);
   color: var(--muted);
   line-height: 1.45;
 }
-#handoff .hosay.err {
+:is(#handoff, #give) .hosay.err {
   color: var(--needs);
 }
-#handoff .hokeys {
+:is(#handoff, #give) .hokeys {
   font-size: var(--fs-xs);
   color: var(--muted);
 }
@@ -819,16 +819,49 @@ dialog textarea {
 #handoff .hokeys kbd:first-child {
   margin-left: 0;
 }
-#handoff .hogo {
+:is(#handoff, #give) .hogo {
   background: var(--accent);
   color: var(--bg);
   font-weight: 600;
 }
-#handoff .hogo:hover {
+:is(#handoff, #give) .hogo:hover {
   background: color-mix(in srgb, var(--accent) 86%, var(--ink));
 }
-#handoff .hogo:disabled {
+:is(#handoff, #give) .hogo:disabled {
   opacity: 0.6;
+}
+/* Give to Claude (chat/give.js): the very text, what it is, and a picture that goes with it */
+#give h3 small {
+  margin-left: 6px;
+  color: var(--muted);
+  font-size: var(--fs-sm);
+  font-weight: 400;
+}
+#giveText {
+  display: block;
+  max-height: 52vh;
+  line-height: 1.5;
+}
+#giveSay:empty,
+#givePics:empty {
+  display: none;
+}
+#givePics {
+  display: flex;
+  gap: 8px;
+  margin-top: 8px;
+}
+#givePics img {
+  max-width: 180px;
+  max-height: 110px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-3);
+}
+#give .hogo kbd {
+  margin-left: 6px;
+  font-family: inherit;
+  font-weight: 500;
+  opacity: 0.75;
 }
 /* a chat a row cannot go to — live elsewhere, asking you — dimmed, saying why; the chats a merge takes in, ✓ */
 .pkrow.off {

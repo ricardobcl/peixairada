@@ -511,6 +511,11 @@ export interface PluginHandle {
   /** words typed into a chat's claude in its drawer here, never sent: text, not keys (a CR is a line break), only while
    *  Claude Code waits on nothing (never into a dialog); rejects saying why when nothing took them */
   typeInChat(chatId: string, text: string): Promise<void>;
+  /** a text for the chat's claude in a sheet, whole and theirs to change, a character that doesn't show written out:
+   *  typed at their press, never sent, the chat opened with the keys in its prompt; one that runs nowhere is resumed
+   *  first (API 12). True once typed, false when dropped; rejected in words where it could not be typed. `title` says
+   *  what the text is, short */
+  giveToChat(chatId: string, given: { title?: string; text: string }): Promise<boolean>;
   /** a chat that runs nowhere resumed in a drawer here, as the board's Resume does it — nothing sent, the chat not
    *  opened —: resolved once its claude is up and waits on nothing (`resumed` false for one already in a drawer here),
    *  so typeInChat can type into it; rejected saying why (it asks you, runs elsewhere, has nothing to resume) */

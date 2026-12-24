@@ -746,6 +746,12 @@ function extRegister(name, hooks = {}) {
 
       if (why) throw new Error(`typeInChat: ${why}`);
     },
+    /** A text of its own for a chat's claude, shown whole and yours to change, typed unsent at your press (API 12,
+     *  chat/give.js): true once typed, false when dropped, a rejection in words where it could not be. */
+    giveToChat: (id, given) =>
+      giveToChat(String(id), { title: String(given?.title ?? ''), text: String(given?.text ?? '') }).catch(error => {
+        throw new Error(`giveToChat: ${error.message}`, { cause: error });
+      }),
     /** A chat that runs nowhere resumed in a drawer here, as the board's Resume does it (API 6) — never sent, not
      *  opened —: `{terminal, resumed}` once its claude is up and waits on nothing (`resumed` false for one already
      *  here), so typeInChat can type into it; a rejection saying why (it asks you, runs elsewhere, has nothing to
