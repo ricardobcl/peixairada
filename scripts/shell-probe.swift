@@ -342,6 +342,13 @@ extension AppDelegate {
   }
 }
 
+extension BoardWindow {
+  /// Kept aside with a sheet up as well: AppKit slides a window until its sheet is whole on the screen, and back when it goes.
+  override func setFrameOrigin(_ point: NSPoint) {
+    if !kProbeAside || attachedSheet == nil { super.setFrameOrigin(point) }
+  }
+}
+
 /// A link clicked in a page's main frame with `mods` held, as WebKit describes one to the pane's delegate (2026-12-10).
 final class ProbeLinkClick: WKNavigationAction {
   private let url: URL, mods: NSEvent.ModifierFlags
