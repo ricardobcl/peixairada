@@ -268,7 +268,7 @@ function lcHtml() {
     )
     .join('');
 
-  return `<div class="lpph lccomp"><div class="lpph-top"><h2>${draft.id ? 'Edit loop' : 'New loop'}</h2><span class="grow"></span><input type="text" id="lcName" value="${esc(draft.name)}" placeholder="${esc(lcGuessName(draft))}" aria-label="Its name" maxlength="60"></div>${sentence}${told}<div class="lcreads" aria-live="polite">${lcReadsHtml(draft)}</div><div class="lctried" aria-live="polite"></div><div class="lcfoot"><span class="lcrecipes">${draft.id ? '' : `<button type="button" class="sklink" data-lc="say">Say it in words</button> or from a recipe: ${recipes}`}</span><span class="grow"></span>${draft.do === 'asker' ? '' : '<button type="button" class="btn" data-lc="try">Run it once now</button>'}<button type="button" class="btn" data-lc="cancel">Cancel</button><button type="button" class="btn pri" data-lc="save">Save loop</button></div></div>`;
+  return `<div class="lpph lccomp"><div class="lpph-top"><h2>${draft.id ? 'Edit loop' : 'New loop'}</h2><span class="grow"></span><input type="text" id="lcName" value="${esc(draft.name)}" placeholder="${esc(lcGuessName(draft))}" aria-label="Its name" maxlength="60"></div>${sentence}${told}<div class="lcreads" aria-live="polite">${lcReadsHtml(draft)}</div><div class="lcweek" aria-live="polite"></div><div class="lctried" aria-live="polite"></div><div class="lcfoot"><span class="lcrecipes">${draft.id ? '' : `<button type="button" class="sklink" data-lc="say">Say it in words</button> or from a recipe: ${recipes}`}</span><span class="grow"></span><button type="button" class="btn" data-lc="week" title="When it would have run in the last seven days. Nothing runs for it">Last week with it</button>${draft.do === 'asker' ? '' : '<button type="button" class="btn" data-lc="try">Run it once now</button>'}<button type="button" class="btn" data-lc="cancel">Cancel</button><button type="button" class="btn pri" data-lc="save">Save loop</button></div></div>`;
 }
 
 /** The blanks as the page has them now, into the draft. */
@@ -312,6 +312,11 @@ async function lcAct(act, el) {
     $('#lppage').innerHTML = '';
     $('#lppage')._drawn = null;
     return lpPageDraw();
+  }
+
+  if (act === 'week') {
+    if (wk.at === 'compose') wk.at = ''; // the loop as it is drawn now
+    return wkToggle('compose', { loop: lcLoop() }, () => setHtml($('#lppage .lcweek'), wkHtml('compose')));
   }
 
   try {

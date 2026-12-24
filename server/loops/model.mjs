@@ -27,7 +27,7 @@ export const SPENDS = new Set([...CLAUDE_DO, 'goal']);
 /** Where a run that found something lands: Home, a question to you, a card in the list, or its history alone. */
 export const LOOP_LAND = ['home', 'ask', 'card', 'quiet'];
 export const LOOP_ID = /^[a-z0-9][a-z0-9-]{0,39}$/;
-const RESERVED = new Set(['rules', 'try', 'runs', 'keep', 'offers', 'understand', 'handover']); // the routes' own words under /api/loops/
+const RESERVED = new Set(['rules', 'try', 'runs', 'keep', 'offers', 'understand', 'handover', 'week', 'habits']); // the routes' own words under /api/loops/
 const LOOPS_MAX = 50;
 
 // The recipes the composer starts from, and the loops a setup that never named any has (DEFAULT_LOOPS): the three

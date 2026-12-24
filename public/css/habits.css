@@ -1,0 +1,103 @@
+/* ---- what you repeat, and a loop's last week (2026-12-24; loops/habits.js) --------------------------------------------- */
+.habit {
+  display: grid;
+  gap: 6px;
+  padding: 14px 16px;
+  border-radius: var(--r-4);
+  background: var(--ctl);
+  font-size: var(--fs-md);
+  line-height: 1.5;
+}
+.habit h3 {
+  margin: 0;
+  font-size: var(--fs-md);
+  font-weight: 650;
+  text-wrap: pretty;
+}
+.habit > p {
+  margin: 0;
+  color: var(--muted);
+  text-wrap: pretty;
+}
+.habit .hbb {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 6px;
+}
+.habit .btn.main {
+  background: var(--g-primary);
+  color: #fff;
+  box-shadow: none;
+}
+.habit .btn.main:hover:not(:disabled) {
+  background: var(--g-primary-hi);
+}
+/* a column a day, a mark a run: filled it acted, red it asks, hollow it had nothing to do */
+.wkw {
+  margin: 8px 0 2px;
+  font-size: var(--fs-sm);
+  line-height: 1.45;
+}
+.wkw p {
+  margin: 8px 0 0;
+  max-width: 76ch;
+  color: var(--muted);
+}
+.wkw p b {
+  color: var(--ink);
+  font-weight: 600;
+}
+.wk {
+  display: grid;
+  grid-template-columns: repeat(var(--days), minmax(0, 1fr));
+  gap: 0 14px;
+}
+.wk > div {
+  display: grid;
+  gap: 4px;
+  align-content: start;
+  min-width: 0;
+  padding-top: 6px;
+  border-top: 1px solid var(--line);
+}
+.wk b {
+  color: var(--muted);
+  font-weight: 550;
+}
+.wk span[data-s] {
+  display: grid;
+  grid-template-columns: 8px minmax(0, 1fr);
+  gap: 7px;
+  align-items: baseline;
+  overflow-wrap: anywhere;
+}
+.wk .none {
+  color: var(--muted);
+}
+.wk i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--idle);
+}
+.wk [data-s='ask'] i {
+  background: var(--needs);
+}
+.wk [data-s='run'] i {
+  background: var(--muted);
+}
+.wk [data-s='off'] i {
+  box-sizing: border-box;
+  border: 1.5px solid var(--muted);
+  background: none;
+}
+.wk [data-s='off'] {
+  color: var(--muted);
+}
+#lppage .lgtop .wkw {
+  flex: 1 0 100%;
+}
+#lppage .lgweek {
+  margin: 0 20px;
+}

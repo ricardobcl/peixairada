@@ -57,6 +57,18 @@ function setStatus(session, status, ts) {
 /** The last few things a chat did, kept for every chat, open or not (2026-10-10): its tool calls with their
  *  results, its words — short. What the card's live line reads (`doingOf`). */
 const RECENT_MAX = 16;
+const SAID_MAX = 60;
+const SAID_MS = 8 * 86_400_000;
+
+/** Your words, for what you repeat (loops/habits.mjs): the last days', cut, in memory alone. */
+function noteWords(session, text, ts) {
+  const at = Date.parse(ts);
+
+  if (!(at > Date.now() - SAID_MS)) return;
+  session.said.push({ at, text: cut(text, 400) });
+  if (session.said.length > SAID_MAX) session.said.shift();
+}
+
 const REPLY_MAX = 20_000; // characters kept of Claude's last reply
 
 function noteRecent(session, entry) {
@@ -471,6 +483,7 @@ export function fold(session, line) {
       noteText(session, text, ts, 'user'); // the plugins' (2026-11-27)
       session.lastPrompt = plainSnippet(text, 200);
       session.firstPrompt ??= plainSnippet(text, 400);
+      noteWords(session, text, ts);
       branchHeard(session);
 
       // A prompt starts the turn; one typed mid-turn is part of it — and the files it edits (the changes tab's `turn`). Not

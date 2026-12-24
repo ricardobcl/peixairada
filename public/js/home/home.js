@@ -339,7 +339,7 @@ function drawHome() {
   // the sea's canvas outlives every draw: each part is drawn into a box of its own (2026-10-12)
   if (!el.querySelector('.hsea')) {
     el.innerHTML =
-      '<canvas class="hsea" role="img" aria-label="An ASCII sunset at sea: a boat for each chat at work, a buoy for each question"></canvas><div class="hin"><div class="hbrief"></div><div class="hloops"></div><div class="hlist"></div><div class="hlunch"></div><div class="hfoot"></div></div>';
+      '<canvas class="hsea" role="img" aria-label="An ASCII sunset at sea: a boat for each chat at work, a buoy for each question"></canvas><div class="hin"><div class="hbrief"></div><div class="hloops"></div><div class="hlist"></div><div class="hhabit"></div><div class="hlunch"></div><div class="hfoot"></div></div>';
   }
 
   seaTell(work.length, by.ask.length);
@@ -358,6 +358,7 @@ function drawHome() {
 
   setKids(el.querySelector('.hloops'), lpHomeBlocks()); // what your loops found (2026-12-14)
   setKids(el.querySelector('.hlist'), list);
+  setHtml(el.querySelector('.hhabit'), hbHtml()); // what you repeat, offered (2026-12-24)
   setHtml(el.querySelector('.hlunch'), lunchHomeHtml());
 
   setKids(el.querySelector('.hfoot'), [

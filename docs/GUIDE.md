@@ -363,6 +363,21 @@ place. Each is there to the letter, with its answers numbered.
 
 The row over the chat list opens it on that loop's question; the status bar's list of who asks and ⌥⌘L open it too.
 
+### The board notices what you repeat
+
+At most once a day, Home has a line under what wants you: something you typed by hand again and again this last week,
+and a loop that would do it. *You typed “rebase” 5 times in the last week, for 4 PRs. Keep your open PRs rebased?*
+
+- **See last week with it** plays the last seven days back: a mark for each time it would have run, green where it would
+  have acted alone, red where it would have asked you. **Switch it on** starts it; **Never offer this** is for good,
+  however you put it next time. One you pass by comes back a week later at the earliest.
+- **Every loop has its last week** before you start it: **Last week with it** is in the box that makes one, in *Edit by
+  hand*, and on the page of one that is off.
+- It notices four things: rebases; reviews you ask a chat for after somebody asked you; “check again”, while chats do not
+  look by themselves; and the same words on three days or more, at about the same time in one project.
+- Counting your words costs no tokens, and they stay in memory on this Mac. The week is read from what the board
+  already has, so it says when a round would have begun, never what it would have found.
+
 ### Paste a link and walk away
 
 ⌘V on the list or on Home, with the keys in no box (a click on the list's empty part takes them out of the terminal), sends

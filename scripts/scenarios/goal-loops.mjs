@@ -147,7 +147,7 @@ export default async function (ctx) {
   await ctx.settle();
   await ctx.shot('empty');
   await click('#lppage .lgnone [data-lg="new"]');
-  await ctx.waitFor(`document.querySelectorAll('#lppage .lgtpls .btn').length === 8`, { what: 'the templates' });
+  await ctx.waitFor(`document.querySelectorAll('#lppage .lgtpls .btn').length === 9`, { what: 'the templates' });
 
   // a template's first blank is chosen: a PR's address typed over it is read at once, with no claude
   await click('#lppage [data-tpl="pr"]');

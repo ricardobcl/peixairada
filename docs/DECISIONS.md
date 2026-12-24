@@ -276,7 +276,7 @@ The dated log this file replaced (2026-09-19 to 2026-12-07) is in git: `git show
   Filter's rows. They are the list's, as its bar is: a face narrows the list alone, and they are away while Space,
   Skills or Loops has its place.
 - (2026-12-14) Loops on a clock: a run is a card only when it needs you; one the Mac slept through runs once, late;
-  only you write a loop; two failures in a row tell you once and hold it. The three that cost no tokens start off.
+  only you start a loop (one is offered, 2026-12-24); two failures in a row tell you once and hold it. The three that cost no tokens start off.
   Runs a day are each loop's, Settings' or its own (2026-12-16).
 - (2026-12-14) Loops with a goal: never merge; nothing sent unasked but a clean environment rebase, a nudge you approved
   and what you let go by the outbox; one chat a PR through every round; drafts and your own PRs passed by; no card, a

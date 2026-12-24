@@ -167,7 +167,7 @@ function lgFootHtml(box) {
     ready
       ? `<button type="button" class="btn main" data-box="start"${busy}>${first}</button>${box.id ? '' : `<button type="button" class="btn" data-box="once"${busy} title="It looks once and works on the first thing it finds. The loop stays off">${box.busy === 'once' ? 'Trying…' : 'Try one round'}</button>`}`
       : `<button type="button" class="btn main" data-box="read"${busy || (box.say.trim() ? '' : ' disabled')}>${box.reading ? 'Reading…' : 'Read it'}</button>`
-  }<button type="button" class="btn" data-box="hand"${box.read?.draft ? ` aria-expanded="${box.hand}"` : ''} title="${box.read?.draft ? 'The same loop as its fields' : 'A sentence of menus: a command, a prompt, an exact cron'}">Edit by hand</button><span class="grow"></span><button type="button" class="btn quiet" data-box="cancel">Cancel</button></footer>`;
+  }<button type="button" class="btn" data-box="hand"${box.read?.draft ? ` aria-expanded="${box.hand}"` : ''} title="${box.read?.draft ? 'The same loop as its fields' : 'A sentence of menus: a command, a prompt, an exact cron'}">Edit by hand</button>${ready && !box.id ? wkBtn('box') : ''}<span class="grow"></span><button type="button" class="btn quiet" data-box="cancel">Cancel</button></footer>`;
 }
 
 /** The box's page, in parts: the words' own part never changes, so what you type in stays yours. */
@@ -193,6 +193,9 @@ function lgBoxDraw() {
           },
         ]),
     { key: 'read', html: lgReadHtml(box) },
+    ...(lgFresh(box) && wk.at === 'box'
+      ? [{ key: 'week', html: `<section class="lgweek">${wkHtml('box')}</section>` }]
+      : []),
     { key: 'foot', html: lgFootHtml(box) },
   ]);
 }
@@ -233,6 +236,7 @@ async function lgRead(draft = null, typing = false) {
   const say = box.say.trim();
 
   if (box.reading || (!draft && !say)) return;
+  if (wk.at === 'box') wk.at = ''; // it was of the loop as it was read before
   Object.assign(box, { reading: !draft, error: '' });
   lpPageDraw();
 

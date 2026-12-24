@@ -208,7 +208,7 @@ function lpPageDraw() {
 
   setHtml(
     page,
-    `<div class="lpph"><div class="lpph-top"><h2>${lpGlyph(loop)}${esc(loop.name)}</h2><span class="lpkind">${esc(LP_KIND[loop.do] || loop.do)}</span><span class="grow"></span>${loop.do === 'asker' ? '' : `<button type="button" class="btn pri" data-page-act="run"${loop.running ? ' disabled' : ''}>${loop.running ? 'Running…' : 'Run now'}</button>`}<button type="button" class="btn" data-page-act="onoff">${loop.on ? 'Pause' : 'Turn on'}</button><button type="button" class="btn" data-page-act="edit">Edit</button><button type="button" class="btn quiet" data-page-act="delete">${lp.delArmed === loop.id ? 'Delete it?' : 'Delete'}</button></div><p class="lpsent">${lpSentence(loop)}</p>${lpToldHtml(loop)}${hold}</div><div class="lpruns"><h3 class="lph3">Runs <span class="n">${loop.count || ''}</span></h3>${lpRunsHtml(loop)}</div>${run ? lpRunHtml(loop, run) : ''}`,
+    `<div class="lpph"><div class="lpph-top"><h2>${lpGlyph(loop)}${esc(loop.name)}</h2><span class="lpkind">${esc(LP_KIND[loop.do] || loop.do)}</span><span class="grow"></span>${loop.do === 'asker' ? '' : `<button type="button" class="btn pri" data-page-act="run"${loop.running ? ' disabled' : ''}>${loop.running ? 'Running…' : 'Run now'}</button>`}<button type="button" class="btn" data-page-act="onoff">${loop.on ? 'Pause' : 'Turn on'}</button>${loop.on ? '' : wkBtn(`loop:${loop.id}`)}<button type="button" class="btn" data-page-act="edit">Edit</button><button type="button" class="btn quiet" data-page-act="delete">${lp.delArmed === loop.id ? 'Delete it?' : 'Delete'}</button></div><p class="lpsent">${lpSentence(loop)}</p>${lpToldHtml(loop)}${loop.on ? '' : wkHtml(`loop:${loop.id}`)}${hold}</div><div class="lpruns"><h3 class="lph3">Runs <span class="n">${loop.count || ''}</span></h3>${lpRunsHtml(loop)}</div>${run ? lpRunHtml(loop, run) : ''}`,
   );
 
   fillAges(page);
@@ -319,6 +319,10 @@ function waitForChat(id, ms = 5000) {
 }
 
 $('#lppage').addEventListener('click', async event => {
+  const week = event.target.closest('[data-wk]')?.dataset.wk;
+
+  if (week === 'box') return wkToggle(week, { loop: lp.box.read.draft }, lpPageDraw);
+  if (week) return wkToggle(week, { id: week.slice('loop:'.length) }, lpPageDraw);
   const pageAct = event.target.closest('[data-page-act]');
 
   if (pageAct) return lpPageAct(pageAct.dataset.pageAct, pageAct);

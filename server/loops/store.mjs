@@ -42,6 +42,10 @@ export const store = {
   handing: {},
   /** @type {Record<string, { n: number, told?: boolean }>} your plain yeses in a row, by what and where (outbox.mjs) */
   yes: {},
+  /** What you repeat by hand (habits.mjs): the offer that stands, the day of the last, each kind's last time, and what
+   *  you said never to. @type {{ now: any, day: number, last: Record<string, number>,
+   *    never: { kind: string, words?: string, at: string }[] }} */
+  habits: { now: null, day: 0, last: {}, never: [] },
   loaded: false,
 };
 
@@ -68,6 +72,9 @@ export function loadStore() {
     store.handing = read?.handing && typeof read.handing === 'object' ? read.handing : {};
     store.yes = read?.yes && typeof read.yes === 'object' ? read.yes : {};
     store.once = Array.isArray(read?.once) ? read.once : [];
+    const { now = null, day = 0, last = {}, never = [] } = read?.habits || {};
+
+    store.habits = { now, day, last, never };
   } catch (error) {
     if (error.code !== 'ENOENT') console.error(`[peixairada] ${LOOPS_FILE} not read — ${error.message}`);
   }

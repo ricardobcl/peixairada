@@ -17,6 +17,8 @@ import {
   setupLoops,
   startRun,
 } from '../loops/engine.mjs';
+import { habitOver, habitSaid } from '../loops/habits.mjs';
+import { weekOf } from '../loops/week.mjs';
 import { forgetLoop, LOOPS_DIR, patchRun, runById, runsOf, saveStore, store } from '../loops/store.mjs';
 import { cleanLoop, cleanRules, cronWords, inQuiet, nextDue } from '../loops/model.mjs';
 import { goalRoutes } from './goals.mjs';
@@ -65,6 +67,37 @@ const pushChat = run => {
   if (session) schedulePush(session);
 };
 
+/** A loop made, on from now unless it is to be tried once: `{ loop }`, or what stops it.
+ *  @returns {{ loop?: any, code?: number, error?: string }} */
+function addLoop(raw, once = false) {
+  const { loop, error } = cleanLoop(raw, true, new Set(boardLoops().map(one => one.id)));
+
+  if (error) return { code: 400, error };
+
+  if (loop.do === 'goal') {
+    const taken = loop.goal === 'pr' && reviewerOf(loop.args.url);
+
+    if (taken) return { code: 409, error: `${loop.name} is ${taken.name}’s already` };
+    loop.made = new Date().toISOString();
+
+    // a time of yours in the quiet hours is one you mean: it runs then, and what it asks waits for their end
+    if (loop.when.cron && raw.night === undefined && inQuiet(loopRules(), nextDue(loop, Date.now()))) loop.night = true;
+    if (once) loop.on = false; // Try one round: kept, off
+  }
+
+  const failed = saveLoops([...boardLoops(), loop]);
+
+  if (failed) return { code: failed.code, error: failed.error };
+  loopFresh(loop.id);
+  if (loop.do === 'goal' && once) tryOne(loop);
+  else if (loop.do === 'goal' && !loop.when.cron) lookNow(loop); // GitHub's: at once; a clock's, at its time
+  return { loop };
+}
+
+/** One of the board's own habits changed: `null`, or what stops it.
+ *  @returns {{ loop?: any, code?: number, error?: string } | null} */
+const saveAuto = auto => saveSetup({ auto: { ...(setup.auto || {}), ...auto } });
+
 export async function loopRoutes(req, res, url, path) {
   if (!path.startsWith('/api/loops')) return NEXT;
   let match;
@@ -74,31 +107,39 @@ export async function loopRoutes(req, res, url, path) {
 
   if (req.method === 'POST' && path === '/api/loops') {
     const body = await jsonBody(req);
-    const { loop, error } = cleanLoop(body.loop, true, new Set(boardLoops().map(one => one.id)));
+    const { loop, code, error } = addLoop(body.loop, body.once === true);
 
-    if (error) return json(res, 400, { error });
+    return error ? json(res, code, { error }) : json(res, 200, { ok: true, loop });
+  }
 
-    if (loop.do === 'goal') {
-      const taken = loop.goal === 'pr' && reviewerOf(loop.args.url);
+  // the last seven days with a loop as drawn, one you have, or one of the board's own habits: nothing runs for it
+  if (req.method === 'POST' && path === '/api/loops/week') {
+    const body = await jsonBody(req);
 
-      if (taken) return json(res, 409, { error: `${loop.name} is ${taken.name}’s already` });
-      loop.made = new Date().toISOString();
+    if (body.auto === 'early' || body.auto === 'looks') return json(res, 200, await weekOf({ auto: body.auto }));
+    const had = body.id && loopById(String(body.id));
+    const { loop, error } = had ? { loop: had } : cleanLoop({ name: 'It', ...body.loop, id: undefined }, true);
 
-      // a time of yours in the quiet hours is one you mean: it runs then, and what it asks waits for their end
-      if (loop.when.cron && body.loop.night === undefined && inQuiet(loopRules(), nextDue(loop, Date.now()))) {
-        loop.night = true;
-      }
+    return error ? json(res, 400, { error }) : json(res, 200, await weekOf({ loop }));
+  }
 
-      if (body.once === true) loop.on = false; // Try one round: kept, off
+  // what you repeat, offered on Home: a yes makes it, a never keeps it from coming back
+  if (req.method === 'POST' && (match = path.match(/^\/api\/loops\/habits\/(yes|never)$/))) {
+    const offer = habitSaid();
+
+    if (!offer) return json(res, 409, { error: 'that offer is over' });
+
+    let made = null;
+
+    if (match[1] === 'yes') {
+      const { code, error, loop } = (offer.loop ? addLoop(offer.loop) : saveAuto(offer.auto)) || {};
+
+      if (error) return json(res, code, { error });
+      made = loop || null;
     }
 
-    const failed = saveLoops([...boardLoops(), loop]);
-
-    if (failed) return json(res, failed.code, { error: failed.error });
-    loopFresh(loop.id);
-    if (loop.do === 'goal' && body.once === true) tryOne(loop);
-    else if (loop.do === 'goal' && !loop.when.cron) lookNow(loop); // GitHub's: at once; a clock's, at its time
-    return json(res, 200, { ok: true, loop });
+    habitOver(match[1] === 'never');
+    return json(res, 200, { ok: true, loop: made });
   }
 
   if (req.method === 'POST' && path === '/api/loops/try') {

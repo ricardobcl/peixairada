@@ -16,6 +16,7 @@ import { isRemoved, notificationsOn, saveState, sessions, titles } from '../stat
 import { planUsage } from '../usage.mjs';
 import { away } from './away.mjs';
 import { morningBrief } from './brief.mjs';
+import { habitSaid, habitsTick } from './habits.mjs';
 import {
   BOARD_DO,
   CLAUDE_DO,
@@ -355,6 +356,7 @@ export function loopsTick(now = Date.now()) {
   }
 
   void outboxTick();
+  habitsTick(now);
   changed = cleanOver(now) || changed;
   handTick();
 
@@ -477,6 +479,7 @@ export function loopsSummary(now = Date.now()) {
     open: out.map(runSaid),
     tries: (store.runs[TRY] || []).slice(-5).map(runSaid),
     offers: Object.entries(store.offers).map(([id, offer]) => ({ id, ...offer })),
+    habit: habitSaid(), // what you repeat, offered: one a day (habits.mjs)
     handing: Object.keys(store.handing), // the chats a loop takes as their turn ends
     at: new Date(now).toISOString(),
   };

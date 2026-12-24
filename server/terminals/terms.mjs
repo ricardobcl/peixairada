@@ -211,6 +211,7 @@ export const BOARD_ENV = new Set([
   'DB_FILE',
   'USAGE_POLL_MS',
   'UPDATE_CHANNEL',
+  'HABITS_MS',
   'AGENT_PAST_DAYS',
   'PAST_PER_POLL',
   'PR_CONFIRM_MS',
