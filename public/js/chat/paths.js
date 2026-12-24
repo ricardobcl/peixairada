@@ -195,11 +195,11 @@ function pathsIn(root, sid) {
  *  that was all. `at`: what it is said beside. */
 function pathMore(sid, word, at) {
   const said = pathSaid(sid, word);
-  const { line, col } = pathParts(word);
+  const { line, to } = pathParts(word);
+  const session = state.sessions.get(sid);
 
-  if (said?.kind === 'branch') {
-    note(at, `${pathShort(sid, said.path)} is on the branch ${said.ref} alone: no folder here has it`);
-    used('open:file', { failed: true });
+  if (said?.kind === 'branch' && session) {
+    openFile(session, { path: said.path, ref: said.ref, line, to });
     return true;
   }
 
@@ -210,7 +210,7 @@ function pathMore(sid, word, at) {
     said.files.map(file => ({
       t: pathShort(sid, file.path),
       sub: file.touched ? 'this chat read it or wrote it' : undefined,
-      fn: () => openPath(fileUrl(file.path, line, col)),
+      fn: () => session && openFile(session, { path: file.path, said: word, line, to }),
     })),
     rect.left,
     rect.bottom + 4,

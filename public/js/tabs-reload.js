@@ -31,6 +31,7 @@ function keepTabs() {
     subagents: [...agentsOpen],
     subagentsAt: [...agentsAt],
     xtabs: [...xTabs],
+    files: filesKept(),
     narrow: [...tvNarrow],
     prs: [...changes.pr],
     blanks: [...blanks],
@@ -77,6 +78,7 @@ try {
       for (const [key, value] of entries || []) map.set(key, value);
     }
 
+    filesBack(kept.files);
     for (const [id, entries] of kept.homes || []) homes.set(id, new Map(entries));
 
     for (const [set, ids] of [

@@ -2,7 +2,7 @@
 // Claude Code's @, each with its line — is an anchor that opens it in VS Code at that line, once the server found the
 // file; a web URL is an anchor to the page (in the app, a tab of the chat). What no file is stays text, and stays where
 // it was: and/or, a date, a version, a route, a domain, a file that isn't there. A name several files have is a list to
-// pick from, one on a branch alone says which. In the drawer the same paths are links, through a provider on the terminal
+// pick from, one on a branch alone opens from it. In the drawer the same paths are links, through a provider on the terminal
 // (peix.links reads a line's). What this checks is the anchors of one reply, in order, and the link on a line the fake
 // claude echoes. With Zed as the editor (2026-10-13, Settings › Board › editor) the same links are zed://file ones — the
 // transcript drawn again at the switch —; ⌥⌘E stays VS Code Web (Zed has no web version for the pane), ··· has the folder
@@ -123,7 +123,7 @@ export default async function (ctx) {
 
   ctx.assert.deepEqual(out.plain, { same: true, moved: 0 });
 
-  // several files of a name: a list, and the one picked opens at the line; one on a branch alone: a word on where
+  // several files of a name: a list, and the one picked opens beside; one on a branch alone opens from it, and says so
   await ctx.evaluate(`(() => {
     window.__opened = [];
     const click = HTMLAnchorElement.prototype.click;
@@ -136,16 +136,17 @@ export default async function (ctx) {
   ctx.assert.deepEqual(out.list, ['src/cart/index.js', 'src/orders/index.js']);
   await ctx.shot('several');
   await ctx.evaluate(`document.querySelectorAll('#ctxm button')[1].click()`);
-  ctx.assert.deepEqual(await ctx.evaluate(`window.__opened`), [`vscode://file${cwd}/src/orders/index.js:4`]);
+  const beside = `document.querySelector('.fview:not([hidden]) .fvhead')?.textContent || ''`;
+
+  await ctx.waitFor(`/^index\\.js.*orders/.test(${beside})`, { what: 'the one picked, on a tab beside' });
 
   await ctx.evaluate(
     `window.__link('old/report.js').dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }))`,
   );
 
-  ctx.assert.match(
-    await ctx.evaluate(`document.querySelector('.note')?.textContent`),
-    /^old\/report\.js is on the branch old-report alone/,
-  );
+  await ctx.waitFor(`/^report\\.js.*on the branch old-report alone/.test(${beside})`, {
+    what: 'the one of the branch',
+  });
 
   await ctx.shot('transcript');
 

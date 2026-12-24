@@ -10,7 +10,7 @@ import { homedir } from 'node:os';
 import { basename, dirname, join, relative, resolve } from 'node:path';
 import { execFile } from 'node:child_process';
 import { findBin } from './bins.mjs';
-import { BRANCH_NAME, gitOut } from './changes.mjs';
+import { gitOut } from './changes.mjs';
 import { gitTopOf } from './drift.mjs';
 import { foldersIn } from './folders.mjs';
 import { prStatus } from './prs/status.mjs';
@@ -149,7 +149,7 @@ async function branchesFor(session, root) {
     session.gitBranch,
     ...(session.branches || []).map(branch => branch.name).reverse(),
     ...session.prs.map(pr => prStatus.get(pr.url)?.refs?.head),
-  ].filter(name => name && name !== 'HEAD' && BRANCH_NAME.test(name));
+  ].filter(name => name && name !== 'HEAD');
 
   const all = await gitOut(root, [
     'for-each-ref',

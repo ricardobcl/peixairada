@@ -5,8 +5,8 @@
 // Claude all the same — you glanced at the diff and typed on — and goes back to its terminal with the keys, unless Claude
 // is asking something, where a letter could be the answer: then the keys go and the letter does not. A plugin's box has
 // the focus the same way, and what is pressed inside it is the plugin's.
-const DRAWN = '#chg, #tv, #agv, .xtab';
-const DRAWN_SCROLLS = '.cdiff, .tvl, .agvlog, .agsr';
+const DRAWN = '#chg, #tv, #agv, .xtab, .fview';
+const DRAWN_SCROLLS = '.cdiff, .tvl, .agvlog, .agsr, .fvbody';
 
 /** The box in front of a half when the board draws it itself; null for a terminal, the transcript, a page or nothing. */
 const drawnIn = group =>

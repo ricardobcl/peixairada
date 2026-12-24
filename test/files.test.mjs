@@ -1,0 +1,234 @@
+// A file beside the chat (server/files.mjs): which files a chat may see, what is covered till you ask, what is shown to
+// nobody, and what is said of a file that is no text, too large, on a branch alone, or growing.
+import './env.mjs'; // first: server.mjs reads where its state lives as it is imported
+import { after, before, test } from 'node:test';
+import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+import { appendFileSync, mkdirSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { coveredWhy, fileOf, newSession } from '../server.mjs';
+import { CLAUDE_DIR, SCRATCH_DIR, STATE_FILE } from '../server/env.mjs';
+import { startTestServer, tmpDir } from '../lib/testserver.mjs';
+import { makeFixture } from '../scripts/fixture.mjs';
+
+const root = realpathSync(tmpDir('peix-files-'));
+const repo = join(root, 'storefront');
+const tree = join(root, 'trees', 'totals');
+const PRIVATE = '-----BEGIN ' + 'OPENSSH PRIVATE KEY-----\nabc\n';
+const PNG = Buffer.from('89504e470d0a1a0a0000000d49484452', 'hex');
+
+/** @param {string} path @param {string | Buffer} [text] */
+const put = (path, text = `${path}\n`) => {
+  mkdirSync(dirname(path), { recursive: true });
+  writeFileSync(path, text);
+  return path;
+};
+
+const git = (...args) =>
+  execFileSync('git', ['-C', repo, '-c', 'user.name=t', '-c', 'user.email=t@example.com', ...args], { stdio: 'pipe' });
+
+before(() => {
+  put(join(repo, 'src/a.js'), 'const a = 1;\n');
+  put(join(repo, 'shot.png'), PNG);
+  git('init', '-q', '-b', 'main');
+  git('add', '.');
+  git('commit', '-qm', 'one');
+  git('checkout', '-qb', 'fix/old-report');
+  put(join(repo, 'old/report.js'), 'old();\n');
+  put(join(repo, 'old/.env'), 'TOKEN=x\n');
+  git('add', '.');
+  git('commit', '-qm', 'two');
+  git('checkout', '-q', 'main');
+  git('worktree', 'add', '-q', '-b', 'totals', tree);
+  put(join(repo, '.env'), 'TOKEN=x\n');
+  put(join(repo, '.env.example'), 'TOKEN=\n');
+  put(join(repo, 'src/keys.txt'), PRIVATE);
+  put(join(root, 'outside.txt'), 'elsewhere\n');
+  put(join(root, 'reports/week.md'), '# Week\n');
+  symlinkSync(join(root, 'outside.txt'), join(repo, 'way-out.txt'));
+  symlinkSync(join(repo, '.env'), join(repo, 'plain.txt'));
+});
+
+/** A chat in the repo's src, its transcript the words given. */
+const chat = (words = '') => {
+  const file = put(join(root, 'transcripts', `${Math.random()}.jsonl`), `${JSON.stringify({ text: words })}\n`);
+
+  return Object.assign(newSession(`c${Math.random()}`, file), { cwd: join(repo, 'src') });
+};
+
+const ask = (session, path, more = {}) => fileOf({ session, path, ...more });
+
+const refused = (promise, status, why) =>
+  assert.rejects(promise, (/** @type {any} */ error) => error.status === status && why.test(error.message));
+
+test('the chat’s folder, its repo and its worktrees, and `same` till it changes', async () => {
+  const session = chat();
+  const file = await ask(session, join(repo, 'src/a.js'));
+
+  assert.deepEqual([file.kind, file.text, file.size], ['text', 'const a = 1;\n', 13]);
+  assert.deepEqual(await ask(session, join(repo, 'src/a.js'), { seen: file.tag }), { same: true });
+  put(join(repo, 'src/a.js'), 'const a = 2;\nlet b;\n');
+  assert.equal((await ask(session, join(repo, 'src/a.js'), { seen: file.tag })).text, 'const a = 2;\nlet b;\n');
+  assert.equal((await ask(session, join(tree, 'src/a.js'))).kind, 'text', 'a worktree of it, outside the repo');
+  const list = await ask(session, repo);
+
+  assert.equal(list.kind, 'folder');
+
+  assert.deepEqual(list.entries.slice(0, 2), [
+    { name: 'src', folder: true },
+    { name: '.env', folder: false, size: 8 },
+  ]);
+
+  assert.ok(!list.entries.some(entry => entry.name === '.git'));
+  await refused(ask(session, join(repo, 'gone.js')), 404, /not there any more/);
+  await refused(ask(session, 'src/a.js'), 400, /Which file/);
+});
+
+test('outside it, only what the chat’s words or its tools name', async () => {
+  const path = join(root, 'outside.txt');
+  const session = chat(`I wrote ${path} and the folder ${root}/reports, over "~/x".`);
+
+  await refused(ask(session, path), 403, /outside the chat/);
+  await refused(ask(chat(), path, { said: path }), 403, /outside the chat/); // the chat never said it
+  assert.equal((await ask(session, path, { said: path })).text, 'elsewhere\n');
+  assert.equal((await ask(session, path)).text, 'elsewhere\n', 'known from then on');
+  assert.equal((await ask(session, join(root, 'reports'), { said: `${root}/reports` })).kind, 'folder');
+  assert.equal((await ask(session, join(root, 'reports/week.md'))).kind, 'text', 'and what is in a folder it named');
+  await refused(ask(session, join(root, 'trees'), { said: `${root}/reports` }), 403, /outside/);
+
+  const tool = chat();
+
+  tool.touched.set(path, null);
+  assert.equal((await ask(tool, path)).kind, 'text', 'one of its tools was given it');
+});
+
+test('a link is followed first: out of the folder it is refused, to a covered file it is covered', async () => {
+  const session = chat('see way-out.txt');
+
+  await refused(ask(session, join(repo, 'way-out.txt')), 403, /outside the chat/);
+  await refused(ask(session, join(repo, 'way-out.txt'), { said: 'way-out.txt' }), 403, /outside the chat/);
+  assert.equal((await ask(session, join(repo, 'plain.txt'))).kind, 'covered');
+});
+
+test('Claude Code’s keys and the board’s own folder: never, whoever names them', async () => {
+  const key = put(join(CLAUDE_DIR, 'sessions', '12.ab.key'));
+  const snap = put(join(CLAUDE_DIR, 'shell-snapshots', 'a.sh'));
+  const state = put(join(dirname(STATE_FILE), 'key'));
+  const link = join(repo, 'k.txt');
+  const session = chat([key, snap, state].join(' '));
+
+  symlinkSync(key, link);
+
+  for (const path of [key, snap, link, join(CLAUDE_DIR, 'shell-snapshots')]) {
+    session.touched.set(path, null);
+    await refused(ask(session, path, { said: path, show: true }), 403, /Claude Code’s own/);
+  }
+
+  session.touched.set(state, null);
+  await refused(ask(session, state, { said: state, show: true }), 403, /board’s own/);
+  const scratch = put(join(SCRATCH_DIR, 'notes.md'), 'mine\n');
+
+  assert.equal((await ask(Object.assign(chat(), { cwd: SCRATCH_DIR }), scratch)).text, 'mine\n', 'a chat of no folder');
+});
+
+test('an environment file and a key say what they are, and come when asked for', async () => {
+  const session = chat();
+  const env = await ask(session, join(repo, '.env'));
+
+  assert.deepEqual([env.kind, env.why, 'text' in env], ['covered', 'An environment file', false]);
+  assert.equal((await ask(session, join(repo, '.env'), { show: true })).text, 'TOKEN=x\n');
+  assert.equal((await ask(session, join(repo, '.env.example'))).kind, 'text');
+  assert.equal((await ask(session, join(repo, 'src/keys.txt'))).why, 'It has a private key in it');
+
+  for (const name of [
+    '.env.local',
+    'prod.env',
+    'id_ed25519',
+    'server.pem',
+    '.npmrc',
+    'credentials.json',
+    'secrets.yaml',
+    'acme.tfvars',
+  ]) {
+    assert.ok(coveredWhy(`/x/${name}`), name);
+  }
+
+  for (const name of ['.env.example', 'id_rsa.pub', 'environment.js', 'secrets-page.tsx', 'key.js', 'keys/index.js']) {
+    assert.equal(coveredWhy(`/x/${name}`), null, name);
+  }
+});
+
+test('a file on a branch alone, covered by the same rules', async () => {
+  const session = chat();
+  const old = await ask(session, join(repo, 'old/report.js'), { ref: 'fix/old-report' });
+
+  assert.deepEqual([old.kind, old.text, old.ref], ['text', 'old();\n', 'fix/old-report']);
+
+  assert.deepEqual(await ask(session, join(repo, 'old/report.js'), { ref: 'fix/old-report', seen: old.tag }), {
+    same: true,
+  });
+
+  assert.equal((await ask(session, join(repo, 'old/.env'), { ref: 'fix/old-report' })).kind, 'covered');
+  await refused(ask(session, join(repo, 'old/none.js'), { ref: 'fix/old-report' }), 404, /not on fix\/old-report/);
+  await refused(ask(session, join(repo, 'old/report.js'), { ref: '--output=x' }), 400, /Which branch/);
+  await refused(ask(session, join(root, 'outside.txt'), { ref: 'main' }), 403, /outside the chat’s repo/);
+});
+
+test('no text, too large, a pipe; the end of a log, then what was added to it', async () => {
+  const session = chat();
+
+  put(join(repo, 'src/blob.bin'), Buffer.from([1, 0, 2]));
+  assert.equal((await ask(session, join(repo, 'src/blob.bin'))).kind, 'binary');
+  const big = put(join(repo, 'src/big.log'), 'a line of the log\n'.repeat(200_000));
+
+  assert.deepEqual(Object.keys(await ask(session, big)).sort(), ['at', 'kind', 'path', 'size', 'tag']);
+  const end = await ask(session, big, { end: true });
+
+  assert.equal(end.kind, 'text');
+  assert.ok(end.text.length <= 1e6 && end.text.startsWith('a line'), 'from the start of a line');
+  assert.equal(end.skipped + end.text.length, end.size);
+  appendFileSync(big, 'one more\n');
+  const more = await ask(session, big, { end: true, seen: end.tag, after: { ino: end.ino, end: end.end } });
+
+  assert.deepEqual([more.kind, more.text], ['more', 'one more\n']);
+  put(big, 'started again\n');
+
+  assert.equal(
+    (await ask(session, big, { end: true, after: { ino: end.ino, end: more.end } })).text,
+    'started again\n',
+  );
+
+  execFileSync('mkfifo', [join(repo, 'src/pipe')]);
+  await refused(ask(session, join(repo, 'src/pipe')), 403, /no file/);
+});
+
+test('over the wire: the file, its refusal in words, and a picture that runs nothing', async () => {
+  const { dir, chats } = makeFixture(join(root, 'claude'), [
+    { cwd: repo, title: 'A', prompt: 'hi', reply: 'ok', at: new Date() },
+  ]);
+
+  const srv = await startTestServer({ claudeDir: dir });
+  const at = `api/sessions/${chats[0].id}`;
+
+  try {
+    const file = await srv.api(`${at}/file?path=${encodeURIComponent(join(repo, 'src/a.js'))}`);
+
+    assert.equal(file.body.kind, 'text');
+    const not = await srv.api(`${at}/file?path=${encodeURIComponent(join(root, 'outside.txt'))}`);
+
+    assert.deepEqual([not.status, Object.keys(not.body)], [403, ['error']]);
+
+    const picture = await fetch(
+      `${srv.url}${at}/picture?path=${encodeURIComponent(join(repo, 'shot.png'))}&key=${srv.key}`,
+    );
+
+    assert.equal(picture.headers.get('content-type'), 'image/png');
+    assert.match(picture.headers.get('content-security-policy'), /default-src 'none'.*sandbox/);
+    assert.deepEqual(Buffer.from(await picture.arrayBuffer()), PNG);
+    assert.equal((await srv.api(`${at}/picture?path=${encodeURIComponent(join(repo, 'src/a.js'))}`)).status, 415);
+  } finally {
+    await srv.stop();
+  }
+});
+
+after(() => rmSync(root, { recursive: true, force: true }));

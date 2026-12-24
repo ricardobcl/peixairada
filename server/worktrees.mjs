@@ -36,7 +36,7 @@ import { terms } from './terminals/terms.mjs';
 // A fork's PR is a stranger's code, and its tree is made outside the repo (2026-11-06): in the state folder's `reviews`,
 // where no trust given to the repo or a folder above it — VS Code Web's, whose workspace runs a folder's tasks and
 // settings once trusted — reaches it.
-const REVIEWS_DIR = join(dirname(STATE_FILE), 'reviews');
+export const REVIEWS_DIR = join(dirname(STATE_FILE), 'reviews');
 
 const wtSlug = branch =>
   String(branch)

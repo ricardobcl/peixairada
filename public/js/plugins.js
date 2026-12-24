@@ -1073,13 +1073,13 @@ tabKind({
   },
   // each half showing one of them gets its box, moved there; the rest hide — those of no chat's tabs now are let go
   place: (session, place) => {
-    const want = new Set([...xTabs].flatMap(([id, keys]) => keys.map(key => `${id} ${key}`)));
+    const want = new Set([...xTabs].flatMap(([id, keys]) => keys.map(key => `${id} ${key}`))); // another part's keys have no box here
 
     for (const id of [...xBoxes.keys()]) if (!want.has(id)) xDrop(id);
     const showing = new Map();
 
     place.forEach((key, half) => {
-      if (session && key && kindOf(key) && GEL[half]) showing.set(`${session.id} ${key}`, half);
+      if (session && key?.startsWith('x:') && GEL[half]) showing.set(`${session.id} ${key}`, half);
     });
 
     for (const [id, half] of showing) {

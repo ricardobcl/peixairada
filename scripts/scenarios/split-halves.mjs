@@ -61,10 +61,15 @@ export default async function (ctx) {
 
   // …as buttons, the kinds its + lists (2026-12-14), and a drag
   out.kinds = await ctx.evaluate(
-    `[...document.querySelectorAll('#gbodyB .gempty .gkinds button')].map(b => b.textContent + ' ' + b.title.split(' · ')[1])`,
+    `[...document.querySelectorAll('#gbodyB .gempty .gkinds button')].map(b => [b.textContent, b.title.split(' · ')[1]].filter(Boolean).join(' '))`,
   );
 
-  ctx.assert.deepEqual(out.kinds, [`A ${LOGIN} ⌥⌘⇧T`, 'Changes ⌥⌘D', 'Timeline ⌥⌘J'], 'the kinds, each with its key');
+  ctx.assert.deepEqual(
+    out.kinds,
+    [`A ${LOGIN} ⌥⌘⇧T`, 'Changes ⌥⌘D', 'Timeline ⌥⌘J', 'Its files'],
+    'the kinds, each with its key',
+  );
+
   ctx.assert.match(await ctx.evaluate(`document.querySelector('#gbodyB .gempty').textContent`), /or drag a tab here$/);
   ctx.assert.deepEqual(await rules(ctx), [38, 38], 'claude alone has its strip, the empty half too');
 

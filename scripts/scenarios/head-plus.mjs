@@ -35,6 +35,7 @@ export default async function (ctx) {
       `A ${LOGIN} ⌥⌘T`,
       'Changes ⌥⌘D',
       'Timeline ⌥⌘J',
+      'Its files ',
       '—',
       `A ${LOGIN} in a new pane beside ⌘D`,
       `A ${LOGIN} in a new pane below ⇧⌘D`,

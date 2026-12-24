@@ -178,6 +178,7 @@ function md(text, cwd) {
     const link = document.createElement('a');
 
     link.href = src;
+    link.dataset.pic = src; // a document's own picture, beside it (file/views.js)
     link.textContent = `🖼 ${img.getAttribute('alt') || src}`;
     link.title = `An image, not loaded: ${src}`;
     img.replaceWith(link);

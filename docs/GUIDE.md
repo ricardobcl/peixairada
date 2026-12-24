@@ -205,6 +205,15 @@ setup file, and how the pictures are made.
   one: the chat runs as it from its first word (`claude --agent`), its prompt, tools and model. The next new chat in that
   project starts on the agent you took. A PR's *Chat ▾* and ⌥⌘L by an agent's name start one too; the chat wears `@name`
   on its card and in its header, and a resume brings it back as that agent.
+- 🗂 **A file beside the chat** — ＋ › Its files lists the chat's folder; a file opens in the same tab, and Back returns.
+  Code is in colour, a document is drawn (Source shows its text), CSV is a table, JSON a tree, a picture a picture, and
+  a log is followed at its end. The next file takes the same tab, its name slanted, until you scroll in it or
+  double-click its name. It follows what Claude writes and holds the line you read; a bar marks what changed since your
+  last word, and **changed** goes to the next. Press or drag over the line numbers, or select words, and Give to Claude
+  names those lines. Edit opens your editor there; ⌘F finds in it. Nothing in it is ever written.
+- 🔒 **What a file's tab won't show** — an `.env`, a key or a file of credentials stays covered until you press Show.
+  Claude Code's own keys and the board's folder are never shown, nor is a file outside the chat's folder and repo that
+  the chat hasn't named. One past 2 MB shows its end.
 - 📎 **Give to Claude** — what stands beside a chat goes to its Claude from one sheet: the very text, yours to change,
   with any character that doesn't show written out. ⌘⏎ types it into the prompt and leaves the keys there; sending is
   yours. A chat with no Claude running is resumed first, and one that asks you something takes no words.

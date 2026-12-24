@@ -131,7 +131,7 @@
      bordered chip per term turns a sentence into a fence of boxes — and, being taller than the words
      around it, it makes every line that contains one taller than the ones that don't. .88em keeps a
      monospace term the same visual size as the prose it sits in. */
-.msg .text code {
+:is(.msg .text, .fvdoc) code {
   background: var(--inline-bg);
   color: var(--code-ink);
   padding: 0.12em 0.34em;
@@ -140,7 +140,7 @@
   font-size: 0.88em;
 }
 /* Blocks do keep a border — there the point is to delimit, not to sit inside a sentence. */
-.msg .text pre {
+:is(.msg .text, .fvdoc) pre {
   background: var(--code-bg);
   border: 1px solid var(--code-line);
   padding: 11px 13px;
@@ -149,7 +149,7 @@
   font-size: var(--fs-md);
   line-height: 1.55;
 }
-.msg .text pre code {
+:is(.msg .text, .fvdoc) pre code {
   background: none;
   padding: 0;
   color: inherit;
@@ -639,7 +639,7 @@
 /* A quieter transcript (Graphite's, 2026-12-12): code and a code fold on hairlines, the headings and the strong words
      a weight between; a run of tool calls one muted line, no box; the time and copy only under the pointer, how long it
      worked standing first and copy beside it. */
-#log :is(.codebox, details.codefold) {
+:is(#log, .fvdoc) :is(.codebox, details.codefold) {
   border-color: var(--g-edge);
 }
 #log :is(h1, h2, h3, h4, strong, b) {

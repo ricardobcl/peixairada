@@ -1,0 +1,539 @@
+// ---- a file beside the chat (2026-12-24) --------------------------------------------------------------------------
+// A file, or a folder, on a tab of the chat: read here and never written (server/files.mjs). The next one opened takes
+// the same tab, its name slanted, until you keep it: a scroll in it, a press or a double-click on its name. Inside it a
+// folder's rows, the way up and a document's own links go on in the same tab, and Back returns. It is looked at again
+// while in sight, so it follows what Claude writes, holding the line you read; what changed since your last word has a
+// bar beside it. How it is drawn is each view's (views.js, code.js): code, a document, a table, a tree, a picture, a log.
+const FILE_LOOK_MS = { working: 700, still: 2500 };
+const FILE_TRAIL = 40;
+
+/**
+ * A tab's file. Kept over a reload: `path`, `ref` (the branch it is on alone), `said` (the word the chat used for it),
+ * `line` and `to` (asked for), `keep`, `source` (its text rather than the view of it), `trail` (what Back returns to).
+ * The page's alone: `show` (a covered file asked for), `end` (the end of a large one), `sid`, `box`, `file` (the last
+ * answer), `text`, `base` and `wordAt` (the text at your last word), `view` (what draws it), `lookAt`.
+ * @typedef {{ key: string, path: string, ref?: string | null, said?: string | null, line?: number | null,
+ *   to?: number | null, keep?: boolean, source?: boolean | null, trail: any[], show?: boolean, end?: boolean, sid?: string,
+ *   box?: HTMLElement | null, body?: HTMLElement, bar?: any, file?: any, text?: string | null, base?: string | null,
+ *   wordAt?: any, view?: any, lookAt?: number, asking?: number, top?: number, sel?: { from: number, to: number } | null }} FileTab
+ */
+/** @type {Map<string, Map<string, FileTab>>} chat id → its files, by their tabs' key */
+const fileTabs = new Map();
+
+/** @param {{ path: string, ref?: string | null }} spec */
+const fileKey = ({ path, ref }) => `file:${ref ? `@${ref}:` : ''}${path}`;
+const fileOn = (session, key) => fileTabs.get(session?.id)?.get(key) || null;
+const fileName = path => path.replace(/\/+$/, '').split('/').pop() || '/';
+const fileDir = path => path.replace(/\/+$/, '').split('/').slice(0, -1).join('/') || '/';
+
+/** What of a tab a reload brings back. */
+const filesKept = () =>
+  [...fileTabs].map(([id, files]) => [
+    id,
+    [...files.values()].map(({ key, path, ref, said, line, to, keep, source, trail }) => ({
+      ...{ key, path, ref, said, line, to, keep, source, trail },
+    })),
+  ]);
+
+function filesBack(kept) {
+  for (const [id, files] of kept || []) fileTabs.set(id, new Map(files.map(tab => [tab.key, tab])));
+}
+
+/** Where a tab stands now, for Back. */
+const fileSpot = tab => ({
+  ...{ path: tab.path, ref: tab.ref, said: tab.said, source: tab.source },
+  line: tab.line || null,
+  to: tab.to || null,
+  top: tab.body?.scrollTop || 0,
+});
+
+/** A tab given another file: its key, its place in the strip and in its pane are the new one's. */
+function fileSwap(session, tab, spec, back = false) {
+  const files = fileTabs.get(session.id);
+  const key = fileKey(spec);
+  const was = tab.key;
+
+  if (!back) tab.trail = [...tab.trail, fileSpot(tab)].slice(-FILE_TRAIL);
+
+  if (key !== was) {
+    files.delete(was);
+    files.set(key, tab);
+
+    xTabs.set(
+      session.id,
+      (xTabs.get(session.id) || []).map(one => (one === was ? key : one)),
+    );
+
+    const half = homes.get(session.id)?.get(was);
+
+    if (half !== undefined) {
+      homes.get(session.id).delete(was);
+      homes.get(session.id).set(key, half);
+    }
+
+    const place = tabs.get(session.id);
+
+    if (place) {
+      tabs.set(
+        session.id,
+        place.map(one => (one === was ? key : one)),
+      );
+    }
+  }
+
+  fileSet(tab, { ...spec, key });
+}
+
+/** A tab's file as asked for, nothing of the one before it left. */
+function fileSet(tab, { key, path, ref = null, said = null, line = null, to = null, source = null, top = null }) {
+  Object.assign(tab, { key, path, ref, said, line, to, source, top, show: false, end: isLog(path), sel: null });
+  Object.assign(tab, { file: null, text: null, base: null, wordAt: null, lookAt: 0, asking: 0 });
+}
+
+/**
+ * A file, or a folder, opened beside the chat, or put on show where it is.
+ * @param {any} session
+ * @param {{ path: string, ref?: string | null, said?: string | null, line?: number | null, to?: number | null }} spec
+ */
+function openFile(session, spec) {
+  if (!fileTabs.has(session.id)) fileTabs.set(session.id, new Map());
+  const files = fileTabs.get(session.id);
+  const key = fileKey(spec);
+  const open = xTabs.get(session.id) || [];
+  const loose = open.map(one => files.get(one)).find(tab => tab && !tab.keep);
+
+  if (open.includes(key) && files.has(key)) {
+    const tab = files.get(key);
+
+    if (spec.line) {
+      Object.assign(tab, { line: spec.line, to: spec.to || null, sel: null, source: tab.source ?? null });
+      if (fileViews(tab.path).length && !tab.source) {
+        fileSource(tab, true);
+      } // a line is one of its text
+      else tab.view?.go?.();
+    }
+  } else if (loose) fileSwap(session, loose, spec);
+  else {
+    const tab = /** @type {FileTab} */ ({ key, path: spec.path, trail: [] });
+
+    fileSet(tab, { ...spec, key });
+    files.set(key, tab);
+  }
+
+  openXTab(session, key);
+}
+
+/** Another file in the same tab: a folder's row, the way up, a document's link. One on a tab of its own is shown there. */
+function fileGo(tab, spec, back = false) {
+  const session = state.sessions.get(tab.sid);
+  const key = fileKey(spec);
+
+  if (!session) return;
+  if (key !== tab.key && fileOn(session, key)) return openFile(session, spec);
+  fileSwap(session, tab, spec, back);
+  syncTerm(session);
+}
+
+function fileBack(tab) {
+  const last = tab.trail.at(-1);
+
+  if (!last) return;
+  tab.trail = tab.trail.slice(0, -1);
+  fileGo(tab, last, true);
+}
+
+/** Yours from now on: the next file opened gets a tab of its own. */
+function fileKeep(tab) {
+  if (tab.keep) return;
+  tab.keep = true;
+  const session = state.sessions.get(tab.sid);
+
+  if (!session) return;
+  renderTabs(session);
+  keepTabsSoon();
+}
+
+function fileLetGo(tab) {
+  if (tab.body) extLetGo(tab.body);
+  tab.view?.close?.();
+  tab.bar?.close();
+  tab.box?.remove();
+  Object.assign(tab, { box: null, body: null, bar: null, view: null, file: null });
+}
+
+// ---- its box -----------------------------------------------------------------------------------------------------------
+function fileBox(tab) {
+  if (tab.box) return tab.box;
+
+  const box = document.createElement('div');
+
+  box.className = 'fview';
+  box.innerHTML = '<div class="fvhead"></div><div class="fvbody"></div>';
+  tab.box = box;
+  tab.body = box.querySelector('.fvbody');
+  tab.bar = tabBar(box.querySelector('.fvhead'), {}, 'file');
+
+  tab.body.addEventListener('wheel', () => fileKeep(tab), { passive: true });
+
+  tab.body.addEventListener('pointerdown', event => {
+    if (!(/** @type {Element} */ (event.target).closest('[data-go], a, button'))) fileKeep(tab);
+  });
+
+  box.addEventListener('keydown', event => {
+    if (event.metaKey && event.code === 'KeyA' && !event.shiftKey && !event.altKey && !event.ctrlKey) {
+      event.preventDefault();
+      getSelection().selectAllChildren(tab.body);
+    } else if (/^(?:Arrow(?:Up|Down)|Page(?:Up|Down)|Home|End| )$/.test(event.key)) {
+      if (tab.file?.kind !== 'folder') fileKeep(tab);
+      else if (folderKey(tab, event)) event.preventDefault();
+    }
+  });
+
+  tab.body.addEventListener('click', event => filePress(tab, event));
+  return box;
+}
+
+/** A press on what leads somewhere: a folder's row, a name on the way up, a document's own link. */
+function filePress(tab, event) {
+  const at = /** @type {Element} */ (event.target);
+  const go = /** @type {HTMLElement} */ (at.closest('[data-go]'));
+  const link = /** @type {HTMLElement} */ (at.closest('a[data-raw]'));
+
+  if (!go && !link) return;
+  event.preventDefault();
+  event.stopPropagation();
+
+  if (go) return fileGo(tab, { path: go.dataset.go, said: tab.said });
+  const { path, line, to } = pathParts(unURI(link.dataset.raw).replace(/\?[^#]*/, ''));
+
+  if (path) {
+    fileGo(tab, {
+      path: normPath(path.startsWith('/') ? path : `${fileDir(tab.path)}/${path}`),
+      ...{ ref: tab.ref, said: tab.said, line, to },
+    });
+  }
+}
+
+/** The files a chat's panes show, each box in its pane; the rest hidden, those of no tab let go. */
+function filePlace(session, place) {
+  for (const [id, files] of fileTabs) {
+    const open = xTabs.get(id) || [];
+
+    for (const [key, tab] of files) {
+      if (open.includes(key)) continue;
+      fileLetGo(tab);
+      files.delete(key);
+    }
+
+    if (!files.size) fileTabs.delete(id);
+  }
+
+  const shown = new Set();
+
+  place.forEach((key, half) => {
+    const tab = GEL[half] && fileOn(session, key);
+
+    if (!tab) return;
+    const fresh = !tab.box;
+
+    tab.sid = session.id;
+    const box = fileBox(tab);
+    const host = $(GEL[half].body);
+
+    if (box.parentElement !== host) host.insertBefore(box, host.firstChild);
+    box.hidden = false;
+    shown.add(tab);
+    if (fresh || !tab.file) fileDraw(tab);
+    fileLook(tab);
+  });
+
+  const boxes = new Map([...fileTabs.values()].flatMap(files => [...files.values()].map(tab => [tab.box, tab])));
+
+  for (const box of /** @type {NodeListOf<HTMLElement>} */ (document.querySelectorAll('.fview'))) {
+    if (!boxes.has(box)) {
+      box.remove();
+    } // its chat is gone from the board
+    else if (!shown.has(boxes.get(box))) box.hidden = true;
+  }
+
+  fileWatch();
+}
+
+// ---- looked at again ----------------------------------------------------------------------------------------------------
+const filesInSight = () =>
+  [...(fileTabs.get(state.current)?.values() || [])].filter(tab => tab.box && !tab.box.hidden && tab.box.isConnected);
+
+let fileTimer = null;
+
+/** The next look, while one is in sight. */
+function fileWatch() {
+  if (fileTimer || !filesInSight().length) return;
+
+  fileTimer = setTimeout(() => {
+    fileTimer = null;
+    if (document.visibilityState === 'visible') for (const tab of filesInSight()) fileLook(tab);
+    fileWatch();
+  }, FILE_LOOK_MS.working);
+}
+
+const fileQuery = (tab, more = {}) =>
+  new URLSearchParams(
+    Object.entries({ path: tab.path, ref: tab.ref, said: tab.said, ...more })
+      .filter(([, value]) => value !== null && value !== undefined && value !== false)
+      .map(([name, value]) => [name, value === true ? '1' : String(value)]),
+  );
+
+let fileTurn = 0;
+
+/** A tab's file asked for, when it is due; at once, whatever is on its way, with `now`. */
+async function fileLook(tab, now = false) {
+  const session = state.sessions.get(tab.sid);
+  const waits = tab.asking || Date.now() < (tab.lookAt || 0) || (tab.ref && tab.file); // a branch's file moves by your word alone
+
+  if (!session || (waits && !now)) return;
+  const turn = (tab.asking = ++fileTurn);
+  const { key, file } = tab;
+
+  const more =
+    tab.end && file?.ino && !now
+      ? { ino: file.ino, from: file.end } // a log: what was written since
+      : {};
+
+  let given;
+
+  try {
+    given = await api(
+      'GET',
+      `/api/sessions/${tab.sid}/file?${fileQuery(tab, { show: tab.show, end: tab.end, seen: now ? null : file?.tag, ...more })}`,
+    );
+  } catch (error) {
+    given = { kind: 'lost', why: error.message, tag: `lost ${error.message}` };
+  }
+
+  if (tab.key !== key || tab.asking !== turn) return; // another file since: its own answer comes
+  tab.asking = 0;
+  tab.lookAt = Date.now() + (session.status === 'working' ? FILE_LOOK_MS.working : FILE_LOOK_MS.still);
+  if (!given.same && (now || given.tag !== file?.tag)) fileTake(tab, given);
+  fileWord(tab);
+}
+
+/** An answer taken: the first drawn, the next laid over it. */
+function fileTake(tab, given) {
+  const had = tab.file;
+
+  if (given.kind === 'more') {
+    tab.file = { ...had, ...given, kind: 'text', skipped: had.skipped };
+    tab.text += given.text;
+  } else {
+    tab.file = given;
+    tab.text = given.text ?? null;
+  }
+
+  if (tab.base === null || tab.base === undefined) tab.base = tab.text;
+  if (had && had.kind === tab.file.kind && tab.view?.update) tab.view.update();
+  else fileDraw(tab);
+  fileBarDraw(tab);
+}
+
+/** Your last word said since: what changed is counted from here on. */
+function fileWord(tab) {
+  const at = state.sessions.get(tab.sid)?.lastUserAt || null;
+
+  if (tab.wordAt === at) return;
+  const first = tab.wordAt === null || tab.wordAt === undefined;
+
+  tab.wordAt = at;
+  if (first || tab.base === tab.text) return;
+  tab.base = tab.text;
+  tab.view?.marks?.();
+  fileBarDraw(tab);
+}
+
+/** Shown as its text, or as what it is. */
+function fileSource(tab, source) {
+  tab.source = source;
+  fileDraw(tab);
+  fileBarDraw(tab);
+  keepTabsSoon();
+}
+
+// ---- its bar ------------------------------------------------------------------------------------------------------------
+const fileLines = ({ from, to }) => (from === to ? `line ${from}` : `lines ${from}–${to}`);
+
+const fileSize = size =>
+  size < 1000 ? `${size} B` : size < 1e6 ? `${Math.round(size / 1000)} KB` : `${(size / 1e6).toFixed(1)} MB`;
+
+/** What Claude is given of a file: its name, with the lines picked; the lines themselves where it cannot read them. */
+function fileGive(tab) {
+  const session = state.sessions.get(tab.sid);
+  const cwd = session?.cwd;
+  const name = cwd && tab.path.startsWith(`${cwd}/`) ? tab.path.slice(cwd.length + 1) : tab.path;
+  const lines = tab.sel;
+  const title = `${lines ? fileLines(lines).replace(/^l/, 'L') : 'All'} of ${fileName(tab.path)}`;
+
+  const at = lines ? `#L${lines.from}${lines.to > lines.from ? `-${lines.to}` : ''}` : '';
+
+  const text =
+    tab.ref && lines
+      ? `${name}, ${fileLines(lines)}, on the branch ${tab.ref}:\n${tab.text
+          .split('\n')
+          .slice(lines.from - 1, lines.to)
+          .join('\n')}\n`
+      : tab.ref
+        ? `${name} on the branch ${tab.ref} `
+        : `${atMention(name)}${at} `;
+
+  giveToChat(tab.sid, { title, text }).catch(error => note(tab.bar.el, `Not given: ${error.message}`, true));
+}
+
+function fileBarDraw(tab) {
+  if (!tab.bar) return;
+  const { file } = tab;
+  const folder = file?.kind === 'folder';
+  const views = file?.kind === 'text' ? fileViews(tab.path) : [];
+  const text = file?.kind === 'text';
+  const changes = tab.view?.changes?.() || 0;
+  const lines = text ? tab.text.replace(/\n$/, '').split('\n').length : 0;
+  const parent = fileDir(tab.path);
+
+  const sub = [
+    tab.ref && `on the branch ${tab.ref} alone`,
+    tab.sel && fileLines(tab.sel),
+    text && !file.skipped && `${lines.toLocaleString()} line${lines === 1 ? '' : 's'}`,
+    text && file.skipped > 0 && `the last ${fileSize(file.size - file.skipped)} of ${fileSize(file.size)}`,
+    folder && `${file.entries.length + file.more} inside`,
+    !text && !folder && file?.size !== undefined && fileSize(file.size),
+  ].filter(Boolean);
+
+  tab.bar.set({
+    title: `${fileName(tab.path)}${folder ? '/' : ''}`,
+    mono: true,
+    tip: `${tab.path}${tab.ref ? `, on the branch ${tab.ref}` : ''}`,
+    sub: sub.join(' · '),
+    lead: [
+      ...(tab.trail.length
+        ? [
+            {
+              id: 'back',
+              t: `Back to ${fileName(tab.trail.at(-1).path)}`,
+              ic: ICON.back,
+              bare: true,
+              fn: () => fileBack(tab),
+            },
+          ]
+        : []),
+      ...(folder || tab.ref || parent === '/'
+        ? []
+        : [
+            {
+              ...{ id: 'folder', t: fileName(parent), ic: FOLDER_ICON, tip: `What is in ${homePath(parent)}` },
+              fn: () => fileGo(tab, { path: parent, said: tab.said }),
+            },
+          ]),
+    ],
+    items: [
+      ...(changes
+        ? [
+            {
+              ...{ id: 'changed', t: `${changes} changed`, tip: 'The next change since your last word' },
+              fn: () => tab.view.next(),
+            },
+          ]
+        : []),
+      ...(views.length
+        ? [
+            {
+              id: 'source',
+              t: 'Source',
+              on: !!tab.source,
+              tip: `Its text, or ${views[0]}`,
+              fn: () => fileSource(tab, !tab.source),
+            },
+          ]
+        : []),
+      ...(tab.show && text
+        ? [
+            {
+              ...{ id: 'cover', t: 'Cover it', tip: 'Out of sight again' },
+              fn: () => {
+                tab.show = false;
+                fileLook(tab, true);
+              },
+            },
+          ]
+        : []),
+      ...(file && file.kind !== 'lost'
+        ? [
+            {
+              id: 'give',
+              t: 'Give to Claude',
+              tip: tab.sel ? `${fileLines(tab.sel)}, typed and not sent` : 'Its name, typed and not sent',
+              fn: () => fileGive(tab),
+            },
+          ]
+        : []),
+      ...(tab.ref || !file || file.kind === 'lost'
+        ? []
+        : [
+            {
+              ...{ id: 'edit', t: 'Edit', tip: `In ${editor().name}, at this line` },
+              fn: () => openPath(fileUrl(tab.path, tab.sel?.from || tab.view?.line?.() || tab.line), tab.bar.el),
+            },
+          ]),
+    ],
+    more: [
+      {
+        t: 'Copy its path',
+        fn: () => copyText(tab.path).then(ok => note(tab.bar.el, ok ? 'Copied' : 'Could not copy it', !ok)),
+      },
+      ...(tab.keep ? [] : [{ t: 'Keep this tab', sub: 'the next file opens on its own', fn: () => fileKeep(tab) }]),
+    ],
+  });
+}
+
+// ---- the kind of tab it is ------------------------------------------------------------------------------------------------
+const FILE_ICON =
+  '<svg class="ic st" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 1.75h5l3.25 3.25v9.25H4z"/><path d="M8.75 2v3.25H12"/></svg>';
+
+// drawn in a line as what stands beside it, not the launcher's filled one
+const FOLDER_ICON =
+  '<svg class="ic st" viewBox="0 0 16 16" aria-hidden="true"><path d="M1.75 12.5v-8.75h4.5l1.5 2h6.5v6.75z"/></svg>';
+
+tabKind({
+  prefix: 'file:',
+  id: 'file',
+  label: (session, key) => {
+    const tab = fileOn(session, key);
+    const path = tab?.path || key.slice(key.indexOf('/'));
+    const name = fileName(path);
+
+    const alike = [...(fileTabs.get(session.id)?.values() || [])].some(
+      other => other.key !== key && fileName(other.path) === name,
+    );
+
+    return {
+      t: alike ? `${name} · ${tab?.ref || fileName(fileDir(path))}` : name,
+      tip: `${homePath(path)}${tab?.ref ? `, on the branch ${tab.ref}` : ''}${tab && !tab.keep ? '\nThe next file takes this tab: double-click to keep it' : ''}`,
+      close: 'Close this file',
+      icon: tab?.file?.kind === 'folder' ? FOLDER_ICON : FILE_ICON,
+      cls: tab && !tab.keep ? 'loose' : '',
+    };
+  },
+  place: filePlace,
+  close: (session, key) => {
+    const tab = fileOn(session, key);
+
+    if (!tab) return;
+    fileLetGo(tab);
+    fileTabs.get(session.id).delete(key);
+  },
+  plus: session =>
+    session.cwd ? [{ t: 'Its files', ic: FOLDER_ICON, fn: () => openFile(session, { path: session.cwd }) }] : [],
+});
+
+$('#groups').addEventListener('dblclick', event => {
+  const strip = /** @type {HTMLElement} */ (/** @type {Element} */ (event.target).closest('.ptab.loose'));
+  const tab = strip && fileOn(state.sessions.get(state.current), strip.dataset.tab);
+
+  if (tab) fileKeep(tab);
+});

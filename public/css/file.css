@@ -1,0 +1,297 @@
+/* ---- a file on a tab of the chat (js/file/, 2026-12-24): its bar, and under it what it is shown as ---- */
+.fview {
+  grid-row: 1;
+  grid-column: 1;
+  min-width: 0;
+  min-height: 0;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  background: var(--panel);
+}
+.fview[hidden] {
+  display: none;
+}
+.fview .fvhead {
+  min-width: 0;
+}
+.fvbody {
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  overflow: auto;
+}
+.ptab.loose {
+  font-style: italic;
+}
+/* its text: every line one height, the numbers staying at the left as it goes sideways */
+.fcode {
+  --fl-high: 18px;
+  position: relative;
+  width: max-content;
+  min-width: 100%;
+  padding: 8px 0 40px;
+  font:
+    var(--fs-sm)/var(--fl-high) ui-monospace,
+    SFMono-Regular,
+    Menlo,
+    monospace;
+  color: var(--ink);
+}
+.flc {
+  position: relative;
+  display: grid;
+  grid-template-columns: max-content max-content;
+}
+.flc > pre {
+  margin: 0;
+  font: inherit;
+  tab-size: 4;
+}
+.flc > .fln {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  box-sizing: content-box;
+  width: var(--fl-gut);
+  padding: 0 14px 0 14px;
+  background: var(--panel);
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  opacity: 1;
+  cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.flc > .flt {
+  padding-right: 24px;
+}
+.fcode.nonum .fln {
+  width: 0;
+  padding: 0 14px 0 0;
+  color: transparent;
+}
+.fover {
+  position: absolute;
+  inset: 8px 0 auto;
+  pointer-events: none;
+}
+.fover > i {
+  position: absolute;
+  left: 0;
+  right: 0;
+}
+.fover > .fask {
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+}
+.fover > .fsel {
+  background: color-mix(in srgb, var(--ink) 8%, transparent);
+}
+.fover > .fch {
+  z-index: 2;
+  right: auto;
+  left: calc(var(--fl-gut) + 21px);
+  width: 3px;
+  border-radius: var(--r-1);
+  background: var(--pr-open);
+}
+.fover:has(> .fch) {
+  z-index: 2;
+}
+/* a document */
+.fvdoc {
+  max-width: 760px;
+  padding: 18px 28px 60px;
+  font-size: var(--fs-lg);
+  line-height: 1.6;
+}
+.fvdoc > :first-child {
+  margin-top: 0;
+}
+.fvdoc img {
+  max-width: 100%;
+  border-radius: var(--r-3);
+}
+/* a folder: the way up, then its names */
+.fvway {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px;
+  padding: 10px 14px 8px;
+  background: var(--panel);
+  font-size: var(--fs-sm);
+  color: var(--muted);
+}
+.fvway button {
+  padding: 2px 4px;
+  border: 0;
+  border-radius: var(--r-2);
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.fvway button:hover {
+  background: var(--ctl);
+  color: var(--ink);
+}
+.fvway b {
+  padding: 2px 4px;
+  color: var(--ink);
+  font-weight: 600;
+}
+.fvway i {
+  font-style: normal;
+  opacity: 0.6;
+}
+.fvlist {
+  display: grid;
+  padding: 0 8px 24px;
+}
+.fvrow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  height: 28px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: var(--r-3);
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  font-size: var(--fs-md);
+  text-align: left;
+  cursor: pointer;
+}
+.fvrow:hover {
+  background: var(--ctl);
+}
+.fvrow > .ic {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  color: var(--muted);
+  fill: var(--muted);
+}
+.fvrow > .ic.st {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+}
+.fvrow > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.fvrow.hid > span {
+  color: var(--muted);
+}
+.fvrow > small {
+  flex: none;
+  color: var(--muted);
+  font-size: var(--fs-xs);
+}
+.fvrow > span + small {
+  margin-left: auto;
+}
+.fvnone {
+  margin: 8px;
+  color: var(--muted);
+  font-size: var(--fs-sm);
+}
+/* a table */
+.fvtable {
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: var(--fs-sm);
+}
+.fvtable :is(th, td) {
+  max-width: 420px;
+  padding: 5px 12px;
+  border-bottom: 1px solid var(--line);
+  overflow: hidden;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.fvtable th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--panel);
+  font-weight: 600;
+}
+.fvtable .num {
+  text-align: right;
+}
+.fvtable .fvn {
+  color: var(--muted);
+  font-size: var(--fs-xs);
+  text-align: right;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.fvtable tbody tr:hover td {
+  background: var(--ctl);
+}
+.fvtable + .btn {
+  margin: 12px 14px 24px;
+}
+.fvtree {
+  padding: 10px 14px 24px;
+}
+/* a picture, on squares that show where it is clear */
+.fvpic {
+  display: grid;
+  place-items: center;
+  min-height: 100%;
+  padding: 20px;
+  box-sizing: border-box;
+}
+.fvpic img {
+  max-width: 100%;
+  max-height: calc(100cqh - 40px);
+  background: repeating-conic-gradient(var(--ctl) 0 25%, transparent 0 50%) 0 0 / 16px 16px;
+  cursor: zoom-in;
+}
+.fvpic.whole {
+  place-items: start;
+}
+.fvpic.whole img {
+  max-width: none;
+  max-height: none;
+  cursor: zoom-out;
+}
+.fvpic::after {
+  content: attr(data-size);
+  margin-top: 10px;
+  color: var(--muted);
+  font-size: var(--fs-xs);
+}
+/* what is not shown, and why */
+.fvsay {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 12px;
+  min-height: 100%;
+  box-sizing: border-box;
+  padding: 24px;
+  color: var(--muted);
+  font-size: var(--fs-md);
+  text-align: center;
+}
+.fvsay p {
+  max-width: 46ch;
+  margin: 0;
+}
+.fvbtns {
+  display: flex;
+  gap: 8px;
+}

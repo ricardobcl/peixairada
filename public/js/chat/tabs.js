@@ -201,7 +201,7 @@ const xTabs = new Map(); // chat id → [key]
  *  column back, as a chat opened does (2026-12-20; the chat already open, it stayed up over the tab). */
 function openXTab(session, key) {
   if (!kindOf(key)) return;
-  used(`tab:${key.split(':').slice(1, 3).join('-')}`);
+  used(`tab:${kindOf(key).id || key.split(':').slice(1, 3).join('-')}`);
   if (state.current !== session.id) openSession(session.id);
   placeShut(null, 'main');
   const list = xTabs.get(session.id) || [];
@@ -774,7 +774,7 @@ function renderTabs(session, place = placeOf(session)) {
     // shell's prompt, a PR's or a page's, VS Code's; its × drawn over the mark, under the pointer (2026-10-11, Q1); the
     // page in front its own address, with ‹ › ↻ ↗ in it (Q5) and a copy of the address (2026-10-20) — a div, since it
     // holds buttons
-    const tab = (key, label, title, closeTip, icon = '') => {
+    const tab = (key, label, title, closeTip, icon = '', cls = '') => {
       const close = closeTip ? `<span class="x" title="${esc(closeTip)}">${ICON.close}</span>` : '';
 
       if (cur === key && isBlankTab(key)) {
@@ -796,7 +796,7 @@ function renderTabs(session, place = placeOf(session)) {
 
       const pr = isPageTab(key) ? prName(paneUrl(key)) : null;
 
-      return `<button class="ptab${cur === key ? ' on' : ''}${isPaneTab(key) ? ' pane' : ''}" role="tab" aria-selected="${cur === key}" data-tab="${esc(key)}" title="${esc(title + tip)}">${icon}${pr && !pageTitles.has(key) ? prNameHtml(pr) : esc(label)}${close}</button>`;
+      return `<button class="ptab${cur === key ? ' on' : ''}${isPaneTab(key) ? ' pane' : ''}${cls ? ` ${cls}` : ''}" role="tab" aria-selected="${cur === key}" data-tab="${esc(key)}" title="${esc(title + tip)}">${icon}${pr && !pageTitles.has(key) ? prNameHtml(pr) : esc(label)}${close}</button>`;
     };
 
     // split, every pane's own + (2026-12-14): the header's list of kinds, its new tab landing in this pane (openHere)
@@ -869,7 +869,9 @@ function renderTabs(session, place = placeOf(session)) {
                         ICON.agents,
                       )
                     : kindOf(key)
-                      ? (said => tab(key, said.t, said.tip, said.close, said.icon))(kindOf(key).label(session, key))
+                      ? (said => tab(key, said.t, said.tip, said.close, said.icon, said.cls))(
+                          kindOf(key).label(session, key),
+                        )
                       : isPageTab(key)
                         ? tab(
                             key,

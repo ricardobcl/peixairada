@@ -88,7 +88,8 @@ dialog p.help,
 .ppstack,
 #saidl,
 #sbar .askp,
-#rail .rplist {
+#rail .rplist,
+.fvbody {
   overscroll-behavior: contain;
 }
 /* thin scrollbars in the ink at no weight: a box that hides its scrollbar (the tab strip, a card's PR matrix) keeps it

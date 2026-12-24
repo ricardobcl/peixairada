@@ -1,4 +1,5 @@
-// Routes over the files a chat names: what each path is.
+// Routes over the files a chat names: what each path is, and one of them for its tab, read and never written.
+import { fileOf, pictureOf } from '../files.mjs';
 import { json, jsonBody, NEXT } from '../http.mjs';
 import { pathsOf } from '../paths.mjs';
 import { sessions } from '../state.mjs';
@@ -13,6 +14,45 @@ export async function fileRoutes(req, res, url, path) {
     if (!session) return json(res, 404, { error: 'unknown session' });
     if (!Array.isArray(words)) return json(res, 400, { error: 'which paths?' });
     return json(res, 200, await pathsOf(session, words));
+  }
+
+  if (req.method === 'GET' && (match = path.match(/^\/api\/sessions\/([\w-]+)\/(file|picture)$/))) {
+    const session = sessions.get(match[1]);
+    const query = url.searchParams;
+
+    if (!session) return json(res, 404, { error: 'unknown session' });
+
+    const asked = {
+      session,
+      path: query.get('path'),
+      ref: query.get('ref'),
+      said: query.get('said'),
+      show: query.get('show') === '1',
+      end: query.get('end') === '1',
+      seen: query.get('seen'),
+      after: query.has('from') ? { ino: query.get('ino'), end: Number(query.get('from')) || 0 } : null,
+    };
+
+    try {
+      if (match[2] === 'file') return json(res, 200, await fileOf(asked));
+      const { type, bytes } = await pictureOf(asked);
+
+      // for an <img>: opened as a page of its own, a drawing with a script in it runs none
+      res.writeHead(200, {
+        'content-type': type,
+        'content-length': bytes.length,
+        'cache-control': 'no-store',
+        'content-security-policy': "default-src 'none'; style-src 'unsafe-inline'; sandbox",
+        'x-content-type-options': 'nosniff',
+      });
+
+      return res.end(bytes);
+    } catch (error) {
+      if (!error.status && !error.code) throw error;
+      return json(res, error.status || 500, {
+        error: error.status ? error.message : `It could not be read (${error.code})`,
+      });
+    }
   }
 
   return NEXT;

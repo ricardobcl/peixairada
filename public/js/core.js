@@ -95,7 +95,7 @@ function fill(name, ...args) {
 
 // The tab kinds a part outside the core adds to a chat (2026-12-19, a plugin's: plugins.js), each by its keys' prefix.
 // Which of them a chat has is the core's, kept as its other tabs are (xTabs, tabs.js); what one is, the kind's:
-//   {prefix, label(chat, key) → {t, tip, icon, close}, place(chat, place) (after every syncTerm), close(chat, key),
+//   {prefix, id? (what its tabs are counted as), label(chat, key) → {t, tip, icon, close, cls?}, place(chat, place) (after every syncTerm), close(chat, key),
 //    plus(chat) → ＋'s rows, {t, ic, fn}}
 const TAB_KINDS = [];
 
