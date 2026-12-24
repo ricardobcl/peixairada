@@ -42,7 +42,7 @@ const sitReady = item =>
 function sitAll() {
   const chats = [...state.sessions.values()]
     .filter(session => visible(session) && !session.done && !session.muted && !asleep(session))
-    .filter(session => asking(session) || session.closing)
+    .filter(session => asking(session) || (session.closing && !session.foot?.yes)) // …nor one a standing yes is about to answer
     .map(session => {
       const since = asking(session) ? askedAt(session) : Date.parse(session.lastReplyAt);
 

@@ -8,6 +8,7 @@ import { statusOf, summary } from './sessions.mjs';
 import { broadcast } from './sse.mjs';
 import { indexing, isRemoved, mutedChats, notificationsOn, snoozed } from './state.mjs';
 import { hiddenRun } from './loops/store.mjs';
+import { saidForYou, takeUp } from './standing.mjs';
 
 /** What an alert names a chat's project by: nothing for a chat in no folder (2026-12-13), as its card and header do —
  *  `no folder` is the name of a group of them, not of one. */
@@ -64,6 +65,7 @@ function alertOf(session, kind) {
   if (kind === 'needs-input' && statusOf(session) !== 'needs-input') return; // answered within the debounce: nothing to say
   if (kind === 'drift') return driftNotify(session);
   if (kind === 'agent-failed') return agentFailNotify(session);
+  const forYou = kind === 'reply' && takeUp(session); // a standing yes answers it (2026-12-24)
   const sum = summary(session);
 
   const asked =
@@ -80,6 +82,7 @@ function alertOf(session, kind) {
     ts: new Date().toISOString(),
     ...(kind === 'reply' && sum.foot?.ask && { yes: true }), // it ends on a question a yes answers: the banner has one
     ...hushOf(session),
+    ...((forYou || (kind === 'reply' && saidForYou(session) && !sum.closing)) && { quiet: true }), // …nor does what came of one
     ...(kind === 'reply' && startedByClaude(session.id) && { quiet: true }), // the chat that started it hears it; its question is still yours
   };
 

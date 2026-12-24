@@ -15,6 +15,7 @@ import { main } from './server/boot.mjs';
 
 // What the tests take from the server, imported without booting it
 export { agentRunning } from './server/agents/subagents.mjs';
+export { asksToSend } from './server/asks-send.mjs';
 export { askKind, longerYes, saidYes, usualYes, yesable } from './server/asks.mjs';
 export { lidRuns } from './server/awake.mjs';
 export {
@@ -96,6 +97,8 @@ export {
   closingAsk,
   lookIn,
   lookText,
+  typedIn,
+  typedText,
   nothingNew,
   plain,
   snippet,

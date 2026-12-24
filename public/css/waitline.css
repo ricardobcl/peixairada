@@ -32,6 +32,15 @@
 #waitline .t .no {
   color: var(--needs);
 }
+/* Always… unfolded: as many lines as it takes */
+#waitline.sentence {
+  flex-wrap: wrap;
+  padding-block: 4px;
+}
+#waitline .alsent {
+  flex: 1 1 320px;
+  font-size: var(--fs-sm);
+}
 #waitline .btn {
   flex: none;
   padding: 3px 10px;

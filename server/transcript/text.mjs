@@ -32,6 +32,18 @@ export function lookIn(text) {
   return match && { words: match[1].trim(), why: match[2] };
 }
 
+// …and what it types on a standing yes of yours, or once the network is back (2026-12-24, standing.mjs, pickup.mjs)
+const TYPED_RE = /^([\s\S]*?)\n+\[peixAIrada typed this: ([^\n]*)\.\]$/;
+
+export const typedText = (words, why) => `${words}\n\n[peixAIrada typed this: ${why}.]`;
+
+/** The same of these: a turn begun by the board, whose answer is a reply like any. */
+export function typedIn(text) {
+  const match = !LOOK_RE.test(text) && TYPED_RE.exec(text);
+
+  return match ? { words: match[1].trim(), why: match[2] } : null;
+}
+
 /** A look's answer that found nothing for you. */
 export const nothingNew = text => NOTHING_RE.test(text);
 
@@ -162,15 +174,20 @@ export function toolResultSnippet(block) {
   return snippet(resultText(block), 200);
 }
 
+/** A reply's last paragraph, as a sentence. */
+export const lastWords = text =>
+  plain(
+    String(text || '')
+      .replace(/^\s*(```|~~~)[\s\S]*?^\s*\1.*$/gm, '')
+      .trim()
+      .split(/\n\s*\n/)
+      .at(-1) || '',
+  ).trim();
+
 /** The question a reply ends on, as a sentence or its whole last paragraph when that is short, or '' for none: what a
  *  chat waits on you for with no dialog up. A line of code, a heading and a list's item are none. */
 export function closingAsk(text) {
-  const paragraphs = String(text || '')
-    .replace(/^\s*(```|~~~)[\s\S]*?^\s*\1.*$/gm, '')
-    .trim()
-    .split(/\n\s*\n/);
-
-  const last = plain(paragraphs.at(-1) || '').trim();
+  const last = lastWords(text);
 
   if (!/\?["”'’)*_\s]*$/.test(last)) return '';
   if (last.length <= 400) return last;

@@ -33,6 +33,7 @@ import {
 } from './model.mjs';
 import { outboxSaid, outboxTick } from './outbox.mjs';
 import { pastesSaid } from '../paste.mjs';
+import { standingsSaid } from '../standing.mjs';
 import { cleanOver, goalSaid, goalTick, stillAsks, templates } from './goals/engine.mjs';
 import { deskAsks, deskLoops } from './goals/desk.mjs';
 import { handTick } from './goals/handover.mjs';
@@ -481,7 +482,7 @@ export function loopsSummary(now = Date.now()) {
     usage: usage.week,
     recipes: RECIPES,
     auto: autoSaid(now), // the board's own habits and your standing yeses, as sentences
-    outbox: [...pastesSaid(), ...outboxSaid()],
+    outbox: [...pastesSaid(), ...standingsSaid(), ...outboxSaid()],
     desk: deskAsks(), // the PRs place's own questions, for the sitting
     templates,
     open: out.map(runSaid),

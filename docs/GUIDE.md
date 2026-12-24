@@ -454,6 +454,17 @@ post this one** gives it. After five yeses in a row with nothing edited or dropp
   outbox, and one the Mac slept past waits its whole time once more.
 - A merge is never one of them, nor is anything on Slack.
 
+**In a chat too.** Beside **Yes** at a chat's foot, **Always…** says *Say yes for me in chats to approving in widgets,
+after 5 min in the outbox*: approving, asking for changes, comments and replies, or pushing to your own PRs. From then
+on, when a chat's last words ask for that and for nothing else, about one open PR, nobody calls you: the yes stands in
+the outbox and at the chat's foot, then the board types it, says in the chat that it was a standing yes, and tells Claude
+it covers that alone.
+
+- **It asks you as ever** when the question has anything more in it (a condition, a merge, a Slack message, several PRs, a
+  new PR, `main`), when the words before it have a doubt, and for a review whose verdict it does not say.
+- **Whatever you type in the chat first takes it back**, and so does a push to the PR, or its end.
+- A yes given here is for chats alone, and one given in Loops or in the PRs place never answers a chat.
+
 ### A chat that waits looks again by itself
 
 When a turn ends and what is left is somebody else's — a review, a push, CI —, the chat's foot says on whom it waits.

@@ -6,6 +6,7 @@
 //   · Stop takes the yes back with it: that kind asks again from then on, and the thing is a question in front of you.
 //   · What GitHub refuses is a question again. While every loop is paused nothing goes; one the Mac slept past waits its
 //     whole time again, since nobody could have seen it.
+// A chat's question answered on a standing yes waits here too, by a clock of its own (standing.mjs).
 // It also counts your yeses in a row, for the one offer of a standing yes (YES_MIN).
 import { randomUUID } from 'node:crypto';
 import { alwaysOf } from '../auto.mjs';
@@ -54,7 +55,8 @@ export function reaches(where, url) {
 }
 
 const ruleFor = (what, url) =>
-  alwaysOf(setup).find(rule => rule.on !== false && rule.what === what && reaches(rule.where, url)) || null;
+  alwaysOf(setup).find(rule => rule.on !== false && !rule.chats && rule.what === what && reaches(rule.where, url)) ||
+  null;
 
 /** How long a question waits in the outbox before it goes, and on whose word, or null: it asks. */
 function goesAlone(loop, item) {
@@ -241,11 +243,12 @@ export function backAll(rule) {
 export const ruleOff = rule => ({ ...rule, on: false, offAt: new Date().toISOString() });
 
 /** A standing yes as the page gives it, whole. */
-export const newRule = ({ what, where, hold }) => ({
+export const newRule = ({ what, where, hold, chats }) => ({
   id: `always-${randomUUID().slice(0, 8)}`,
   what,
   where,
   hold,
+  ...(chats && { chats: true }),
   since: new Date().toISOString(),
 });
 

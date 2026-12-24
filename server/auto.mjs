@@ -79,7 +79,8 @@ const CLEAN = {
   },
 };
 
-/** A standing yes: `{ rule }`, or `{ error }` for what is none. */
+/** A standing yes: `{ rule }`, or `{ error }` for what is none. One given in a chat (`chats`) answers chats alone, and
+ *  one given to a loop or in the PRs place never does. */
 export function cleanRule(value) {
   const { what, where, hold = 5, id, since, on } = plain(value) ? value : {};
 
@@ -93,6 +94,7 @@ export function cleanRule(value) {
       what,
       where,
       hold,
+      ...(value.chats === true && { chats: true }),
       ...(typeof since === 'string' && { since: since.slice(0, ISO_MAX) }),
       ...(on === false && { on: false, ...offOf(value) }),
     },

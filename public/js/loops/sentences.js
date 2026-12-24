@@ -184,7 +184,7 @@ const LS_HABIT = {
 };
 
 /** A standing yes: what it sends, where, after how long. */
-function lsRuleSay({ what, where, hold }) {
+function lsRuleSay({ what, where, hold, chats }) {
   const [org, name] = where.split('/');
 
   const reach = [
@@ -193,12 +193,20 @@ function lsRuleSay({ what, where, hold }) {
     ...(name?.includes('#') ? [[where.split('#')[0], name.split('#')[0]]] : []),
   ];
 
-  return `${what === 'push' ? 'Push Claude’s fixes' : `Post reviews that ${lsPick('what', 'Which reviews', what, Object.entries(WHAT_SAY))}`} in ${lsPick('where', 'Where', where, reach)} without asking, after ${lsPick(
+  const place = lsPick('where', 'Where', where, reach);
+
+  const waits = lsPick(
     'hold',
     'How long it waits in the outbox',
     hold,
     HOLDS.map(minutes => [minutes, `${minutes} min`]),
-  )} in the outbox.`;
+  );
+
+  if (chats) {
+    return `Say yes for me in chats to ${what === 'push' ? CHAT_SAY.push : lsPick('what', 'To what', what, CHAT_KINDS)} in ${place}, after ${waits} in the outbox.`;
+  }
+
+  return `${what === 'push' ? 'Push Claude’s fixes' : `Post reviews that ${lsPick('what', 'Which reviews', what, Object.entries(WHAT_SAY))}`} in ${place} without asking, after ${waits} in the outbox.`;
 }
 
 /** The sentence of a loop, a habit or a standing yes. */
@@ -358,7 +366,7 @@ function lsPageHtml(id) {
   const week = off && !one.where ? wkBtn(key) : '';
 
   const says = one.where
-    ? `You said yes to these${one.since ? ` ${lsDay(one.since).replace(/^(?=[A-Z\d])/, 'on ')}` : ''}. Each stands in the outbox first, over the chat list, and Stop there turns this off.`
+    ? `You said yes to these${one.since ? ` ${lsDay(one.since).replace(/^(?=[A-Z\d])/, 'on ')}` : ''}. Each stands in the outbox first, over the chat list, and Stop there turns this off.${one.chats ? ' It types “yes” into the chat when all its question asks is this, about one PR; a word of yours there first, or a push to the PR, and it asks you.' : ''}`
     : id === 'looks'
       ? `It types “${esc(one.words)}” into a chat that waits on somebody, ${one.perDay} times a day at most over all of them. The words and the count are in <button type="button" class="sklink" data-ls-set="loops">Settings › Loops</button>, and each chat has its own switch at its foot.`
       : `What Claude found waits in PRs, to edit and post. It reads ${one.perDay} a day at most, and only what is asked of you from the day it is on: <button type="button" class="sklink" data-ls-set="prs">Settings › PRs</button>.`;

@@ -11,6 +11,17 @@ const WHAT_SAY = { changes: 'ask for changes', comment: 'only comment', approve:
 const WHAT_SENT = { changes: 'asks for changes', comment: 'comments', approve: 'approves it', push: 'pushes the fix' };
 const HOLDS = [5, 10, 30];
 
+// …and in a chat, where the yes is typed to its Claude (server/standing.mjs)
+const CHAT_SAY = {
+  changes: 'asking for changes',
+  comment: 'comments and replies',
+  approve: 'approving',
+  push: 'pushing to my own PRs',
+};
+
+const CHAT_KINDS = Object.entries(CHAT_SAY).filter(([what]) => what !== 'push');
+const CHAT_SENT = { changes: 'asks for changes', comment: 'comments', approve: 'approves', push: 'pushes' };
+
 const outbox = { timer: 0, all: false, busy: new Set(), wrong: '' };
 
 /** The sentence that is open: whose question it is under, and its blanks. */
@@ -39,7 +50,8 @@ function alwaysField(name, value) {
 const alwaysPick = (blank, label, options) =>
   `<span class="ssel"><select data-f="always:${blank}" aria-label="${label}">${options.map(([key, text]) => `<option value="${esc(key)}">${esc(text)}</option>`).join('')}</select></span>`;
 
-/** The sentence, in the words of the kind at hand: `about` is what the server says Always would cover (alwaysFor). */
+/** The sentence, in the words of the kind at hand: `about` is what the server says Always would cover (alwaysFor; in a
+ *  chat alwaysInChat, whose yes is for chats alone). */
 function alwaysHtml(about) {
   const where = alwaysPick('where', 'Where', [
     ['repo', about.repo.split('/')[1]],
@@ -52,6 +64,12 @@ function alwaysHtml(about) {
     'How long it waits in the outbox',
     HOLDS.map(minutes => [String(minutes), `${minutes} min`]),
   );
+
+  if (about.chats) {
+    const says = about.what === 'push' ? CHAT_SAY.push : alwaysPick('what', 'To what', CHAT_KINDS);
+
+    return `<p class="alsent">Say yes for me in chats to ${says} in ${where}, after ${hold} in the outbox.</p>`;
+  }
 
   const what =
     about.what === 'push'
@@ -71,7 +89,13 @@ const alwaysOffer = about =>
 async function alwaysGive() {
   const { about, what, where, hold } = always;
 
-  await api('POST', '/api/always', { what, where: about[where], hold: Number(hold) });
+  await api('POST', '/api/always', {
+    what,
+    where: about[where],
+    hold: Number(hold),
+    ...(about.chats && { chats: true }),
+  });
+
   always = null;
 }
 
@@ -137,10 +161,19 @@ function outPasteHtml(one) {
   return `<div class="outr"><button type="button" class="outt" data-out-open="${esc(one.id)}" title="${esc(chat ? `${one.url} — open its chat` : one.url)}"><b>${esc(`${one.words[0]?.toUpperCase() || ''}${one.words.slice(1)}: ${one.label}`)}</b><small>${says}</small></button><button type="button" class="btn" data-out-act="stop" data-id="${esc(one.id)}"${off}>${one.error ? 'Drop it' : 'Undo'}</button><button type="button" class="btn" data-out-act="send" data-id="${esc(one.id)}"${off}>${one.error ? 'Try again' : 'Send now'}</button></div>`;
 }
 
+/** A chat's question, about to be answered by a standing yes. */
+function outChatHtml(one) {
+  const chat = state.sessions.get(one.chat);
+
+  return `<div class="outr"><button type="button" class="outt" data-out-open="${esc(one.id)}" title="${esc(`${chat ? `${chat.title}: ` : ''}${one.says} — open the chat`)}"><b>${esc(`Yes, ${one.label}`)}</b><small>${esc(one.needs.map(kind => CHAT_SENT[kind]).join(', '))}, goes <span class="outgo" data-goes="${esc(one.goes)}"></span></small></button>${outBtns(one.id)}</div>`;
+}
+
 const outRowHtml = one =>
   one.paste
     ? outPasteHtml(one)
-    : `<div class="outr"><button type="button" class="outt" data-out-open="${esc(one.id)}" title="${esc(`${one.title} — see all of it`)}"><b>${esc(one.sub || one.title)}</b><small>${esc(outSays(one))}, goes <span class="outgo" data-goes="${esc(one.goes)}"></span></small></button>${outBtns(one.id)}</div>`;
+    : one.chat
+      ? outChatHtml(one)
+      : `<div class="outr"><button type="button" class="outt" data-out-open="${esc(one.id)}" title="${esc(`${one.title} — see all of it`)}"><b>${esc(one.sub || one.title)}</b><small>${esc(outSays(one))}, goes <span class="outgo" data-goes="${esc(one.goes)}"></span></small></button>${outBtns(one.id)}</div>`;
 
 /** The line over the list, and the clock behind every time left on the page. What you pasted is always in sight; of the
  *  rest the first to go, and how many more. */
@@ -184,7 +217,7 @@ $('#outbox').addEventListener('click', event => {
   const one = outAll().find(each => each.id === button.dataset.outOpen);
 
   if (!one) return;
-  if (one.paste) return void (one.to && openSession(one.to, { locate: true }));
+  if (one.paste || one.chat) return void ((one.to || one.chat) && openSession(one.to || one.chat, { locate: true }));
   if (one.desk) ppGo(one.url);
   else lgGo(one.loop, one.id);
 });

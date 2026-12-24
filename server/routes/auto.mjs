@@ -7,6 +7,7 @@ import { backAll, newRule, ruleOff, sendNow, stopOut } from '../loops/outbox.mjs
 import { forgetLoop } from '../loops/store.mjs';
 import { actOnPaste, pasted } from '../paste.mjs';
 import { boardConfig, setup } from '../setup.mjs';
+import { backChats, sendStanding, standingAt, stopStanding } from '../standing.mjs';
 import { saveLoops, saveSetup } from './loops.mjs';
 
 const keepAlways = always => saveSetup({ auto: { ...setup.auto, always } });
@@ -18,7 +19,11 @@ async function alwaysRoute(req, res, id) {
     const { rule, error } = cleanRule(await jsonBody(req));
 
     if (error) return json(res, 400, { error });
-    const others = alwaysOf(setup).filter(had => had.what !== rule.what || had.where !== rule.where);
+
+    const others = alwaysOf(setup).filter(
+      had => had.what !== rule.what || had.where !== rule.where || !!had.chats !== !!rule.chats,
+    );
+
     const made = newRule(rule);
     const failed = keepAlways([...others, made]);
 
@@ -37,6 +42,7 @@ async function alwaysRoute(req, res, id) {
 
     if (failed) return json(res, failed.code, { error: failed.error });
     backAll(id); // what waits went by the yes as it was: it asks
+    backChats(id);
     return json(res, 200, { rule: kept });
   }
 
@@ -48,6 +54,7 @@ async function alwaysRoute(req, res, id) {
 
   if (failed) return json(res, failed.code, { error: failed.error });
   backAll(id);
+  backChats(id);
   forgetLoop(id);
   return json(res, 200, { ok: true });
 }
@@ -59,9 +66,11 @@ async function outboxRoute(req, res, id, act) {
   try {
     if (await actOnPaste(id, act)) return json(res, 200, { ok: true });
 
-    if (act === 'send') await sendNow(id);
+    const chat = standingAt(id); // a chat's own question, answered by a standing yes
+
+    if (act === 'send') await (chat ? sendStanding(id) : sendNow(id));
     else {
-      const { always, loop } = stopOut(id);
+      const { always, loop } = chat ? stopStanding(id) : stopOut(id);
 
       const failed = always
         ? keepAlways(always)

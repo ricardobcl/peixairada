@@ -16,14 +16,14 @@ its rule; a feature is described in its file's head.
 
 * **No real names.** Nothing names the real org, its repos or the people on its PRs: use `acme` and stand-ins.
   Commits carry GitHub's noreply address (this repo's `user.email`).
-* **A commit message is a subject line, a blank line, then the body**, never one long line. The body says why.
+* **A commit message is a subject line, a blank line, then the body**, which says why.
 * **No comment quotes a person.**
 * **Run `npm run format` before a commit** (Prettier, then ESLint's fixes); `npm run check` fails the rest.
 * **Plain JS, type-checked** (checkJs, strict off; types are JSDoc). The page's script is checked whole, as served
   (`scripts/typecheck-page.mjs`; `public/page.d.ts` declares the vendored globals). No `@ts-ignore`;
   `@ts-expect-error` only with its reason.
 * **No empty catch.** Handle the error, or say in a comment why letting it go is safe.
-* **No one-letter names** (`_` and `$` aside). Below, `s` is a session, `g` a half and `e` an event or error.
+* **No one-letter names**. Below, `s` is a session, `g` a half and `e` an event or error.
 * **Parallel work goes in a worktree** (`scripts/worktree.sh new <name>`). Land it on main by
   fast-forward, else cherry-pick, then `done <name>`. → `worktree-script.test.mjs`
 
@@ -151,8 +151,10 @@ real one (by device and inode), and `inClaudeDir` refuses a chat folder inside i
   (`auto.always`) or its loop's `asks`, never a merge.
   The limits are `lib/loopgate/`'s (`may`), not the prompt's. → `loops.test.mjs`, `goals.test.mjs`, `outbox.test.mjs`,
   `loopgate.test.mjs`
-* **What the board types into a chat by itself** (`waits.mjs`, `paste.mjs`) **is marked, and no word of yours**
-  (`lookIn`); never over a draft (`promptOn`). → `waits.test.mjs`, `paste.test.mjs`
+* **What the board types into a chat by itself** (`waits.mjs`, `standing.mjs`) **is marked, and no word of yours**
+  (`lookIn`, `typedIn`); never over a draft (`promptOn`). → `waits.test.mjs`
+* **A standing yes answers a chat only where `asks-send.mjs` knows every word of the question** (one PR; never a merge
+  or Slack), a rule of its own (`chats`). → `standing.test.mjs`
 
 ## The page
 
@@ -183,16 +185,14 @@ real one (by device and inode), and `inClaudeDir` refuses a chat folder inside i
   runs on the first draw or under reduced motion; a row's own moves no transform. → `list-motion.mjs`
 * **A press dips by the `scale` property**; `transform` belongs to the list's FLIP and the ring.
 * **A closed dialog stays `display: block` for 140 ms** with `open` already off: read `open`, never `display`.
-* **Every animation has a line in the one `prefers-reduced-motion` block** at the end of the CSS, and in
-  `reduced-motion.mjs` if it shows a state.
+* **Every animation has a line in the one `prefers-reduced-motion` block**, and in `reduced-motion.mjs` if it shows a state.
 * **A hidden list is `display: none`**; whatever narrows the list shows it (`showList`).
 
 ### Style
 
-* **Graphite is the look, in the base rules** (tokens.css: its palette and `--g-*`). → `graphite.mjs`
+* **Graphite is the look, in the base rules** (tokens.css: `--g-*`); controls wear a fill (`--ctl`), never a grey edge. → `graphite.mjs`
 * **Type, corners, motion and colour are tokens** (`--fs-*`, `--r-*`, `--ease-out`, `--spring`): a colour is a token
   or `repoColor`, never a hex. → `project-colors.mjs`
-* **Controls wear a fill, never a grey edge** (`--ctl`).
 * **A chat's state glyph is one set's** (`lanes.css`: `[data-rank]`); a place draws `background: var(--glb);
   mask: var(--glm)`. → `lane-heads.mjs`
 * **Your accent and ground are the setup's `colors`** (`colorsCss`), every small ink refitted (`fitInk`). → `colors.mjs`, `inks.test.mjs`
@@ -254,7 +254,7 @@ real one (by device and inode), and `inClaudeDir` refuses a chat folder inside i
 * **A `title` is said in the board's box** (`#tip`, off `data-tip`; a test reads `dataset.tip ?? title`). → `tips.mjs`
 * **A header control folds into ··· (`fitHeadPrs`), never away**; `#hmenu`'s rows each have an id, so `.click()`
   works shut. At the notch, all past the title is right of the housing (`layoutNotch`). → `head-menu.mjs`
-* **A new main part of the page gets a `TOUR` step.** → `tour.mjs`
+* **A new main part of the page gets a `TOUR` step.**
 * **A settings row is `.srow.set`**; a disabled one is `.off` with the reason, never hidden. `data-kw` feeds search, which
   opens a `.sfold`. → `settings-panes.mjs`, `plugin-pane.mjs`
 
@@ -269,8 +269,7 @@ real one (by device and inode), and `inClaudeDir` refuses a chat folder inside i
 * **A launcher switch clicks the settings' own checkbox** (`SWITCHES`). → `launcher.mjs`
 * **What you open has the keys; Esc, or a letter typed at a diff, gives them back to Claude** (`pane-keys.js`:
   `focusDrawn`, `keysToClaude`). A page that finishes loading never takes them. → `pane-keys.mjs`
-* **What is opened or pressed is counted by `used(what)`** (`uses.js`), its names held to `USE_WHAT`: never a path, an
-  address or a query. A chat button with an `id` counts itself. → `uses.test.mjs`, `uses.mjs`
+* **What is opened or pressed is counted by `used(what)`** (`uses.js`), its names held to `USE_WHAT`: never a path or a query. → `uses.test.mjs`, `uses.mjs`
 * **Right-click menus never open on a text box, a terminal or the transcript's words.** → `context-menu.mjs`
 * **One press, one chat** (`pick.cloning`). → `new-chat-flow.mjs`
 * **A chat in no folder runs in `<state dir>/no folder`** (`SCRATCH_DIR`), never `$HOME`, and names no project
@@ -392,9 +391,9 @@ real one (by device and inode), and `inClaudeDir` refuses a chat folder inside i
   poster reads. → `notifications.mjs`
 * **A change to tokens.css's `--frame` changes the hex pairs in Window.swift's `buildWindow` too.**
   → `shell-checks/window-ground.mjs`
-* macOS has no `timeout(1)`: `perl -e 'alarm shift; exec @ARGV' 60 <cmd>`. BSD sed has no `\b`.
+* macOS has no `timeout(1)`: `perl -e 'alarm shift; exec @ARGV' 60 <cmd>`.
 * `pkill -f server.mjs` kills the app's server too: stop test servers **by port**.
-* Read or wipe an xterm's screen through `write('', cb)`, never right after `write()`: it parses later.
+* Read or wipe an xterm's screen through `write('', cb)`: it parses later.
 * **`openSession` sets the address before it fetches, and takes only its newest request's answer.**
 * A listener a `setTimeout(0)` removes can outlive the next CDP step: make it `once`.
 
@@ -408,8 +407,7 @@ real one (by device and inode), and `inClaudeDir` refuses a chat folder inside i
   motion, the list or the page's structure `npm run perf` (`--against <ref>`), before it lands.**
 * **`npm run scenario`** for more than one step (`ctx` is in `scripts/scenario.mjs`'s head). Without
   `meta.prefs` a page has every lane open, large cards, the tour taken. Use `ctx.reload()`, never a reload
-  and a sleep; read a rectangle after `ctx.settle()`. Motion runs at 10× (`meta.realMotion` to measure it); the
-  clock reads noon (`meta.tz`).
+  and a sleep; read a rectangle after `ctx.settle()`. Motion runs at 10× (`meta.realMotion` to measure it).
 * **`npm run scenarios` retries a failure** (`FLAKY`); `--no-retry` is the gate.
 * **A terminal's text is read through `peix.screen(half)`** (`ctx.screen`), never `.xterm-rows`: on the GPU none of
   it is in the page. `TERM_GPU=1` puts a scenario's drawers on the GPU.
@@ -421,4 +419,4 @@ real one (by device and inode), and `inClaudeDir` refuses a chat folder inside i
 * **Claude Code stops rendering while its terminal reports focus lost** (`launchChrome`'s `focus`). **A re-attach that
   moves the drawer resizes it**: reload, then `openChat`.
 * Read the page's script through `window.peix` (`state()`, `session(id)`, `term()`, `motion()`) or the DOM.
-* Logs: `~/Library/Logs/peixairada-app.log` (the app), `peixairada.log` (the agent's server).
+* Logs: `~/Library/Logs/peixairada{-app,}.log` (the app, the agent's server).

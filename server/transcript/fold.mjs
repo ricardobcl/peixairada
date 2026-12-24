@@ -37,6 +37,7 @@ import {
   textOf,
   toolResultSnippet,
   closingAsk,
+  typedIn,
 } from './text.mjs';
 import { noteWakeCall, startWake, WAKE_TOOLS, wakeFired } from '../wakes.mjs';
 
@@ -452,7 +453,11 @@ export function fold(session, line) {
         // …and, between turns, what wakes the next one (2026-10-31): a turn begun by the chat's own task stays Watching
         const was = session.woke;
 
-        if (!session.turnStart) session.woke = ts;
+        if (!session.turnStart) {
+          session.woke = ts;
+          session.typed = null; // a turn of its own, not the one the board began
+        }
+
         const ended = noteAgentNotices(session, text, ts); // an agent's: how it ended (2026-11-02)
 
         return noteTaskEvent(session, text, ts) || was !== session.woke || ended;
@@ -483,8 +488,25 @@ export function fold(session, line) {
         return true;
       }
 
+      const typed = typedIn(text);
+
+      if (typed) {
+        // the board again, for you (2026-12-24): your standing yes, a turn picked up. What it answers is answered
+        pushEntry(session, { role: 'user', kind: 'text', text: typed.words, look: typed.why, ts, uuid: line.uuid });
+        session.typed = { at: ts, words: typed.words, why: typed.why };
+        session.closing = '';
+        session.look = null;
+        session.turnStart = ts;
+        session.turnFiles = new Set();
+        session.stopped = null;
+        session.wrapUp = null;
+        setStatus(session, 'working', ts);
+        return true;
+      }
+
       session.look = null;
       session.looked = null;
+      session.typed = null;
       if (session.closing && session.lastReplyAt > (session.lastUserAt || '')) noteAnswer(session, text, ts);
       pushEntry(session, { role: 'user', kind: 'text', text, ts, uuid: line.uuid });
       notePrs(session, text, ts, 'user');
