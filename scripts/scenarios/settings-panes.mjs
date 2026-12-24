@@ -53,7 +53,7 @@ export default async function (ctx) {
 
   ctx.assert.deepEqual(
     out.opened.rows,
-    ['Notifications', 'Sounds', 'Search every chat', 'In-app editor', 'External editor'],
+    ['Notifications', 'Gather what asks nothing', 'Sounds', 'Search every chat', 'In-app editor', 'External editor'],
     "General's rows (full screen and links are the app's)",
   );
 
@@ -97,14 +97,18 @@ export default async function (ctx) {
 
   ctx.assert.deepEqual(
     [out.notif.title, out.notif.panes, out.notif.rows],
-    ['Results for “notif”', ['general', 'lunch', 'loops'], ['Notifications', 'Lunch', 'Quiet hours']],
+    [
+      'Results for “notif”',
+      ['general', 'lunch', 'loops'],
+      ['Notifications', 'Gather what asks nothing', 'Lunch', 'Quiet hours'],
+    ],
     "lunch's row says it notifies (2026-10-18), and the loops' quiet hours (2026-12-14)",
   );
 
   ctx.assert.deepEqual(
     out.notif.counts,
     {
-      general: '1',
+      general: '2',
       look: '-',
       list: '-',
       space: '-',

@@ -110,10 +110,13 @@ export default async function (ctx) {
   await press('#waitline [data-foot="alwaysyes"]');
   await ctx.waitFor(`/You said: yes/.test(window.peix.screen())`, { what: 'this one’s yes' });
 
-  await ctx.waitFor(`window.peix.session('${chat.id}').status === 'idle'`, { what: 'its answer' });
+  // in the transcript, not only on its screen: the next reply is written after it
+  await ctx.waitFor(
+    `(one => one.status === 'idle' && one.lastReply.startsWith('You said: yes'))(window.peix.session('${chat.id}'))`,
+    { what: 'its answer' },
+  );
+
   await shows('the wait’s own line, back', '/^Waits on ana/');
-  await ctx.sleep(600);
-  const had = await ctx.evaluate('window.__alerts.length');
 
   says('Another look.\n\nWant me to approve repo-a#12?');
 
@@ -128,8 +131,11 @@ export default async function (ctx) {
     `document.querySelector('#outbox')`,
   );
 
-  await ctx.waitFor(`window.__alerts.length > ${had}`, { what: 'its alert' });
-  assert.equal(await ctx.evaluate('window.__alerts.at(-1).quiet'), true, 'it calls nobody');
+  // its own: the answer to the yes before it may still be on its way, and that one rings
+  const its = `window.__alerts.find(one => one.snippet.startsWith('Another look'))`;
+
+  await ctx.waitFor(`!!${its}`, { what: 'its alert' });
+  assert.equal(await ctx.evaluate(`${its}.quiet`), true, 'it calls nobody');
   await ctx.settle();
   await ctx.shot('2-goes');
 

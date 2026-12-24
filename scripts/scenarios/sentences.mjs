@@ -114,7 +114,7 @@ export default async function (ctx) {
     'what is off under what is on',
   );
 
-  assert.equal(order.length, 2 + 1 + 1 + 1 + Object.keys(ids).length);
+  assert.equal(order.length, 3 + 1 + 1 + 1 + Object.keys(ids).length); // looks, a reply cut off and early reading first
 
   // every blank of every kind
   await change(ids.repo, 'effort', 'max', one => one.args.effort, 'max');
