@@ -415,6 +415,8 @@ as the page stands, its address with no secret in it, its last errors (an uncaug
 `console.error`, a file that didn't load), in the board's own sheet, typed at their press and never sent.
 `page.point(chat, {onPoint})` waits for one click in the page, which the page never hears, and gives Claude that one
 thing: its test id, or its role and words, where it is, a cut of the picture; asked again it is left.
+`page.share(chat, {onShare})` lets Claude look by itself, for an hour at most: an eye on the tab, and Claude told in that
+sheet of a command that shows it the page as it is then; asked again, or the page closed, it is over. Never a `'yours'`.
 `page.picture()` is the picture alone, `{path, url, width, height}`, kept by the board for a day. Both are refused in
 words once the page has gone to another host, and `page.looks` is false where the app is older or a browser shows the
 page: draw no button for it then.

@@ -45,6 +45,7 @@ export const TAIL_BYTES = Number(process.env.TAIL_BYTES || 512 * 1024);
 export const HEAD_BYTES = Number(process.env.HEAD_BYTES || 64 * 1024); // where a chat tailed at boot is read for its PRs too (headPrs)
 export const MAX_ENTRIES = Number(process.env.MAX_ENTRIES || 800);
 export const REGISTRY_POLL_MS = Number(process.env.REGISTRY_POLL_MS || 10_000); // pids die silently; so do background commands (sweepTasks)
+export const SHARE_MS = Number(process.env.SHARE_MS || 3600_000); // how long a page stays shared with its chat's Claude (shares.mjs)
 // Two of the page's clocks a test server turns short (2026-12-14, lib/testserver.mjs): the home's sea at rest after
 // SEA_REST_MS alone, and a page an update changed reloaded once left be for RELOAD_IDLE_MS. Handed to the page in its
 // head (pageRoute); unset, the page keeps its own.

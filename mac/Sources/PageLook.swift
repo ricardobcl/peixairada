@@ -57,6 +57,7 @@ extension AppDelegate {
       return DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) { [weak self] in self?.pageLook(seq, key: key, cut: cut, waited: waited + 1) }
     }
     let config = WKSnapshotConfiguration()
+    config.afterScreenUpdates = !view.isHidden   // on a tab behind it is drawn no more: as it is, then (a shared page's look)
     let zoom = view.pageZoom * view.magnification
     var size = view.bounds.size
     if let cut {

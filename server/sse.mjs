@@ -35,6 +35,14 @@ export function schedulePush(session) {
   }, 80);
 }
 
+/** One page of the board's told alone, by the name its stream came with: whether it is there. */
+export function sayTo(page, event, data) {
+  const its = [...sseClients].filter(res => page && res.page === page);
+
+  for (const res of its) res.write(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`);
+  return its.length > 0;
+}
+
 /** Who else hears what the pages are told, on this side (2026-12-20): the plugins' chats (server/plugins.mjs). */
 export const overhear = new Set();
 

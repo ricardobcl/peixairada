@@ -18,6 +18,7 @@ import { repoUrls } from '../repos.mjs';
 import { pageStamp } from './page.mjs';
 import { projectList, sortedSummaries } from '../sessions.mjs';
 import { boardConfig } from '../setup.mjs';
+import { pageLeft, sharesOf } from '../shares.mjs';
 import { broadcast, sseClients } from '../sse.mjs';
 import {
   autoIcons,
@@ -95,9 +96,11 @@ export async function eventRoutes(req, res, url, path) {
       key: keyState(),
       page: pageStamp(boardPage()),
       plugins: pluginState(),
+      shares: sharesOf(url.searchParams.get('page')),
     });
 
     res.writeHead(200, { 'content-type': 'text/event-stream', 'cache-control': 'no-store', connection: 'keep-alive' });
+    res.page = url.searchParams.get('page') || null; // the page's own name: what is said to it alone (sayTo)
     res.write(`event: snapshot\ndata: ${snap}\n\n`);
     res.keyed = !!(req.headers['x-peix-key'] || url.searchParams.get('key')); // one come in with no key goes when it is required (requireKey)
     sseClients.add(res);
@@ -106,6 +109,7 @@ export async function eventRoutes(req, res, url, path) {
     req.on('close', () => {
       clearInterval(ping);
       sseClients.delete(res);
+      pageLeft(res.page);
     });
 
     return;

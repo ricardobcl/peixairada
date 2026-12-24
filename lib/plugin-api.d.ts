@@ -315,6 +315,11 @@ export interface PlacePage {
    *  of — its test id, or its role and words, where it is, a cut of the picture — in the same sheet. Asked again, or Esc,
    *  it is left: false. `onPoint` hears it begin and end, for your button */
   point(chatId: string, given?: { title?: string; onPoint?(on: boolean): unknown }): Promise<boolean>;
+  /** Let Claude look by itself (API 12): the tab shared for an hour at most, an eye on it, Claude told in the same sheet of
+   *  a command that shows it the page as it is then. Asked again it is shared no more; so it is once the page is closed.
+   *  True once told. Refused for a page opened with `looks: 'yours'`. `onShare` hears `shared`, `looking` and `''` */
+  share(chatId: string, given?: { title?: string; onShare?(how: '' | 'shared' | 'looking'): unknown }): Promise<boolean>;
+  shared(): '' | 'shared' | 'looking';
   close(): void;
 }
 

@@ -19,6 +19,7 @@ import { DESK_TICK_MS, deskSoon, deskTick, initDesk } from './prs/desk.mjs';
 import { initPrStore, sweepPrs } from './prs/status.mjs';
 import { settleTies } from './prs/ties.mjs';
 import { sweepPictures } from './pictures.mjs';
+import { wipeShares } from './shares.mjs';
 import { WATCH_TICK_MS, watchTick } from './slack/watch.mjs';
 import { loadRegistry, scanProjects } from './registry.mjs';
 import { loadPlugins } from './plugins.mjs';
@@ -228,6 +229,7 @@ export async function main() {
 
   sweepPictures(); // the pictures of pages past their day (2026-12-24), at boot and each hour
   setInterval(sweepPictures, 3600_000);
+  wipeShares();
   lookCheckout(); // where the checkout stands, for the settings, before the first look
   setInterval(lookApp, APP_LOOK_MS);
   watchBuild(); // an app's rebuild that outlived the restart it came with

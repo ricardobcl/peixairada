@@ -686,6 +686,27 @@ body.tiledrag * {
   color: var(--muted);
   cursor: pointer;
 }
+/* a page its chat's Claude may look at by itself (chat/page-share.js): an eye, filled while it looks */
+.ptab .pshare {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 18px;
+  margin: 0 1px 0 3px;
+  border-radius: var(--r-2);
+  color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+  cursor: pointer;
+}
+.ptab .pshare .ic {
+  width: 14px;
+  height: 14px;
+}
+.ptab .pshare.looking {
+  color: var(--bg);
+  background: var(--accent);
+}
 .ptabs .nav.on {
   background: var(--ctl);
   color: var(--accent);

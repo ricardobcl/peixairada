@@ -679,6 +679,8 @@ function extPageIn(name, box, url, opts = {}) {
         picture: () => Promise.reject(new Error('picture: a browser shows the page in a window of its own')),
         give: () => Promise.reject(new Error('give: a browser shows the page in a window of its own')),
         point: () => Promise.reject(new Error('point: a browser shows the page in a window of its own')),
+        share: () => Promise.reject(new Error('share: a browser shows the page in a window of its own')),
+        shared: () => '',
       }),
     );
   }
@@ -748,6 +750,14 @@ function extPageIn(name, box, url, opts = {}) {
           }).catch(error => {
             throw new Error(`point: ${error.message}`, { cause: error });
           }),
+        share: (chat, { title = '', onShare = null } = {}) =>
+          sharePage(key, {
+            ...{ chat: String(chat), title: String(title) },
+            draw: () => typeof onShare === 'function' && onShare(shareState(key)),
+          }).catch(error => {
+            throw new Error(`share: ${error.message}`, { cause: error });
+          }),
+        shared: () => shareState(key),
         close,
       });
     },

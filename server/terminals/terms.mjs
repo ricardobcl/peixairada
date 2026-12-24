@@ -193,6 +193,7 @@ export const BOARD_ENV = new Set([
   'WAIT_SETTLE_MS',
   'WAIT_TAKEN_MS',
   'REGISTRY_POLL_MS',
+  'SHARE_MS',
   'TASK_GRACE_MS',
   'TASK_ASK_MAX_MS',
   'SEA_REST_MS',

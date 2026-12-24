@@ -233,8 +233,11 @@ setup file, and how the pictures are made.
   takes a picture of it, its address with the secrets left out and the last errors it met, all in that same sheet first.
   The mark beside it waits for one click in the page instead, and Claude is told which thing you mean: its test id or its
   words, where it stands, and a cut of the picture (Esc leaves it). A tab's right-click has both, and in a narrow pane
-  the second is there alone. The picture is kept for a day. A page on the web, where you may be logged in as
-  yourself, has no such button.
+  the second is there alone. The picture is kept for a day. A page on the web, where you may be logged in as yourself, has
+  no such button.
+- 👁 **Claude looks by itself** — *Let Claude look at it by itself…* on such a tab's right-click shares that one tab: Claude
+  is told of a command (typed, not sent) that shows it the page as it is then, as often as it needs. The tab wears an eye
+  while it is shared, filled while Claude looks. A click on the eye ends it; so do its tab closed and an hour.
 - 🤝 **One chat to another** — right-click a card: *Send to this chat…* writes your words into its Claude (a chat
   with no Claude running resumes in a drawer with them); ⌥⌘L's *Send to a chat…* picks one. A chat running in iTerm or
   VS Code is out of reach, and says so. *Merge with…* takes two or more chats into a new one: the board writes where

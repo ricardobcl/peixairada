@@ -137,6 +137,8 @@ function place(spec) {
 // The web pages plugins' places and tabs hold (2026-12-21, plugins.js's pageIn): key → {name, box, onUrl, surface}. Here, not there: in the
 // app the pane is posted while the page's script still loads (applySpace), and it says every key it keeps.
 const xPages = new Map();
+// the pages a chat's Claude may look at by itself (chat/page-share.js): key → { id, chat, tab, until, looking, draw }
+const sharing = new Map();
 
 /** The open place, of `area` when given; null for none. */
 const placeOpen = (area = null) => PLACES.find(spec => (!area || spec.area === area) && spec.on()) || null;

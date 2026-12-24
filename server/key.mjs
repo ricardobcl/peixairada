@@ -18,7 +18,7 @@ import { terms } from './terminals/terms.mjs';
 // script of its own, before the page's); a browser gets it by a ticket (`#ticket=`, one use, a minute — POST
 // /api/key/claim), opened in the default browser by the server itself (POST /api/key/open, open to all: the key goes to
 // this Mac's screen, never to whoever asked; `scripts/launchd.sh open`). Open without it: the page, its vendored files,
-// /api/alive and those two. A wrong key is refused always; **none is refused once the key is required** — at once with
+// /api/alive, those two and a shared page's look, which has a word of its own. A wrong key is refused always; **none is refused once the key is required** — at once with
 // KEY_MODE `enforce` (every test server) or a HOST past loopback, else from the first keyed ask of the app's own page
 // (`x-peix-app`), a boot with no app installed, or Settings' switch, kept in the state file (`keyEnforced`). So a board
 // updated to this still answered its old app, which sends no key, until the rebuilt one opened with it. Since 2026-11-06
@@ -29,7 +29,8 @@ export const KEY_FILE = join(dirname(STATE_FILE), 'key');
 const KEY_MODE = process.env.KEY_MODE || '';
 const LOOPBACK_BIND = ['127.0.0.1', 'localhost', '::1', '[::1]'].includes(HOST);
 
-export const KEY_OPEN = /^\/(index\.html|favicon\.ico|vendor\/[\w.-]+|api\/alive|api\/key\/(claim|open))?$/;
+export const KEY_OPEN =
+  /^\/(index\.html|favicon\.ico|vendor\/[\w.-]+|api\/alive|api\/key\/(claim|open)|api\/shares\/[0-9a-f]{16}\/look)?$/; // a look brings its own word (shares.mjs)
 export let boardKey = '';
 export let keyOpenAt = 0;
 let keylessSaid = false;

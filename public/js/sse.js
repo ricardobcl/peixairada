@@ -101,7 +101,7 @@ const connectSoon = () => setTimeout(connect, Math.min(5000, 250 * 2 ** streamTr
 
 async function connect() {
   await keySafe();
-  const es = (stream = new EventSource(keyed('/events')));
+  const es = (stream = new EventSource(keyed(`/events?page=${PAGE_NAME}`)));
 
   es.onopen = () => {
     streamTries = 0;
@@ -134,6 +134,7 @@ async function connect() {
     state.snapshots++;
     if ($('#lock').open) $('#lock').close(); // the stream let in: the key holds
     state.sessions = new Map(snapshot.sessions.map(session => [session.id, heldTick(session)]));
+    sharesHeld(snapshot.shares);
     state.projects = snapshot.projects || [];
     state.pins = snapshot.pins || [];
     state.priority = snapshot.priority || [];
@@ -471,6 +472,7 @@ async function connect() {
 
   es.addEventListener('desk', event => deskNews(JSON.parse(event.data))); // the PRs that wait on you (2026-12-22)
 
+  es.addEventListener('share', event => shareNews(JSON.parse(event.data))); // a page Claude looks at by itself (2026-12-24)
   es.addEventListener('slack', event => slackNews(JSON.parse(event.data))); // Home's catch-up (2026-12-24)
 
   es.addEventListener('lunch', event => {

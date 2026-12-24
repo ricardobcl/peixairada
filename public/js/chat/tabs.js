@@ -805,7 +805,7 @@ function renderTabs(session, place = placeOf(session)) {
 
       if (cur === key && isPaneTab(key)) {
         return (
-          `<div class="ptab on pane addr${editing ? ' editing' : prName(paneUrl(key)) ? ' pr' : ''}" role="tab" aria-selected="true" tabindex="0" data-tab="${esc(key)}" title="${esc(title + tip)}">${icon}${
+          `<div class="ptab on pane addr${editing ? ' editing' : prName(paneUrl(key)) ? ' pr' : ''}" role="tab" aria-selected="true" tabindex="0" data-tab="${esc(key)}" title="${esc(title + tip)}">${icon}${shareMark(session, key)}${
             editing
               ? `<input class="pedit" type="text" data-key="${esc(key)}" aria-label="Address" spellcheck="false" autocomplete="off" autocapitalize="off">`
               : `<span class="purl" data-key="${esc(key)}" data-url="${esc(paneUrl(key))}" title="${esc(purlTip(key, paneUrl(key)))}">${addrHtml(key, paneUrl(key))}</span>`
@@ -816,7 +816,7 @@ function renderTabs(session, place = placeOf(session)) {
 
       const pr = isPageTab(key) ? prName(paneUrl(key)) : null;
 
-      return `<button class="ptab${cur === key ? ' on' : ''}${isPaneTab(key) ? ' pane' : ''}${cls ? ` ${cls}` : ''}" role="tab" aria-selected="${cur === key}" data-tab="${esc(key)}" title="${esc(title + tip)}">${icon}${pr && !pageTitles.has(key) ? prNameHtml(pr) : esc(label)}${close}${isPaneTab(key) ? LOAD_LINE : ''}</button>`;
+      return `<button class="ptab${cur === key ? ' on' : ''}${isPaneTab(key) ? ' pane' : ''}${cls ? ` ${cls}` : ''}" role="tab" aria-selected="${cur === key}" data-tab="${esc(key)}" title="${esc(title + tip)}">${icon}${shareMark(session, key)}${pr && !pageTitles.has(key) ? prNameHtml(pr) : esc(label)}${close}${isPaneTab(key) ? LOAD_LINE : ''}</button>`;
     };
 
     // split, every pane's own + (2026-12-14): the header's list of kinds, its new tab landing in this pane (openHere)
@@ -1188,6 +1188,7 @@ const groupRect = half => {
 // a plugin place's own, each over its box (xPanes), as those in a plugin's tab are.
 function postPane(session, place = placeOf(session)) {
   if (!inApp) return;
+  if (sharing.size) shareSweep();
   const lowered = !!document.querySelector('dialog[open], #sbPanel > *, #props.over');
   const loops = loopsOn();
   const shut = lowered || !!placeOpen('main');
@@ -1301,6 +1302,13 @@ $('#groups').addEventListener('click', event => {
     if (addrEdit) addrLeave(session);
     return copyPaneUrl(strip.querySelector(`.ptab[data-tab="${CSS.escape(tabKey)}"] .purl`), cp);
   } // the page's address, not what is typed over it
+
+  if (event.target.closest('.pshare')) {
+    const tabKey = event.target.closest('.ptab').dataset.tab;
+
+    for (const [key, share] of sharing) if (share.tab === tabKey && share.chat === session?.id) unshare(key);
+    return;
+  } // the eye: Claude looks no more
 
   const nav = event.target.closest('.nav');
 
@@ -1468,6 +1476,9 @@ function tabRows(session, key, group) {
       rows.push(
         { t: 'Give to Claude', ic: ICON.claude, fn: () => givePageTab(key) },
         { t: 'Click a thing in it…', ic: ICON.point, fn: () => pointPageTab(key) },
+        shareState(key)
+          ? { t: 'Stop Claude looking at it', ic: EYE, fn: () => unshare(key) }
+          : { t: 'Let Claude look at it by itself…', ic: EYE, fn: () => sharePageTab(key) },
         { hr: true },
       );
     }

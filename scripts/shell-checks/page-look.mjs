@@ -1,9 +1,9 @@
 // A page beside a chat, looked at for its Claude, in the real shell (PageLook.swift, 2026-12-24): from the strip's button and
 // from the tab's menu, which had lowered the page a moment before, the picture is the page's own by its pixels and the
 // errors are those it met, its first script's included; the address loses what signs anyone in. One thing pointed at in it
-// is told by its test id and its words, the page never hearing that click; Esc on the page leaves it. A page in the store of
-// your own logins is refused by the shell itself, whatever is asked of it; so is a plugin's not opened as one that may
-// be looked at, and one gone to another site.
+// is told by its test id and its words, the page never hearing that click; Esc on the page leaves it. On a tab behind it
+// is looked at as well. A page in the store of your own logins is refused by the shell itself, whatever is asked of it;
+// so is a plugin's not opened as one that may be looked at, and one gone to another site.
 import { createServer } from 'node:http';
 import { waitFor } from '../../lib/testserver.mjs';
 
@@ -139,10 +139,27 @@ export default async function (ctx) {
     // ---- what the shell refuses by itself
     const look = asked =>
       ctx.js(`return new Promise(done => { const was = window.peixPageLook;
-        window.peixPageLook = (seq, error, got) => { if (seq !== 999001) return was(seq, error, got); window.peixPageLook = was; done(error || 'given'); };
+        window.peixPageLook = (seq, error, got) => { if (seq !== 999001) return was(seq, error, got); window.peixPageLook = was; window.__png = got?.png; done(error || 'given'); };
         window.webkit.messageHandlers.hub.postMessage({ type: 'pageLook', seq: 999001, key: ${JSON.stringify(asked)} }); })`);
 
     ctx.assert.equal(await look(key), 'given');
+
+    // on a tab behind, as a shared one is looked at: the page still
+    await ctx.js(`document.querySelector('.ptab[data-tab="chat"]').click(); return true`);
+    await ctx.key('KeyE');
+    await waitFor(async () => !(await ctx.win()).panes[key]?.up, { what: 'the page behind another' });
+    ctx.assert.equal(await look(key), 'given');
+
+    const behind =
+      await ctx.js(`const image = new Image(); image.src = 'data:image/png;base64,' + window.__png; await image.decode();
+      const at = Object.assign(document.createElement('canvas'), { width: 9, height: 9 }).getContext('2d');
+      at.drawImage(image, image.naturalWidth / 2, image.naturalHeight / 2, 9, 9, 0, 0, 9, 9); return [...at.getImageData(4, 4, 1, 1).data].slice(0, 3)`);
+
+    ctx.assert.ok(
+      behind.every((channel, index) => Math.abs(channel - GREEN[index]) <= 24),
+      `its own colour from behind: ${behind}`,
+    );
+
     ctx.assert.match(await look('gh:https://github.com/acme/widgets/pull/12'), /no picture of this page/);
     ctx.assert.match(await look('gh:http://localhost:1/none'), /no picture of this page/);
 
