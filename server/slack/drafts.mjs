@@ -2,7 +2,8 @@
 // and the words, for the board to show as a box you can edit, copy and send (slack/send.mjs). The draft itself is in
 // Slack, where the connector put it. In memory, as the threads are; which were sent, and when, is the board's own
 // (state.mjs's `slackKept`): a send is remembered by its draft's call.
-import { SLACK_KEPT_MAX, saveState, slackKept } from '../state.mjs';
+import { slackKept } from '../state.mjs';
+import { lastDraft } from './lastword.mjs';
 import { isConversation, isTs, permalink, plainSlack, slackLinks } from './read.mjs';
 import { bagOf, notePlace, placeIn, slackOn, slackTool } from './threads.mjs';
 
@@ -98,7 +99,7 @@ function openOf(session, draft) {
 }
 
 /** A draft for the page: where it goes, its first words, and what became of it. `old`: Claude drafted that place again;
- *  `lost`: Slack did not take it, so the words are here alone. */
+ *  `lost`: Slack did not take it, so the words are here alone; `own`: the board's, never in Slack. */
 function said(session, id, draft, last) {
   const bag = session.slack;
   const thread = draft.thread && bag.threads.get(`${draft.channel}:${draft.thread}`);
@@ -113,28 +114,28 @@ function said(session, id, draft, last) {
     ...(thread && { title: plainSlack(thread.messages[0].text, 90) }),
     ...(last !== id && { old: true }),
     ...(draft.lost && { lost: true }),
+    ...(draft.own && { own: true }),
     ...(sent ? { sent } : bag.sending.get(id)),
   };
 }
 
 /** The chat's drafts for its summary, the latest last: null for none, and while Slack is off. */
 export function draftsSaid(session) {
-  const drafts = session.slack?.drafts;
+  if (!session.slack || !slackOn()) return null;
+  const drafts = new Map([...session.slack.drafts, lastDraft(session)].filter(Boolean));
 
-  if (!drafts?.size || !slackOn()) return null;
+  if (!drafts.size) return null;
   const lasts = new Map([...drafts].map(([id, draft]) => [`${draft.channel}:${draft.thread}`, id]));
 
   return [...drafts].map(([id, draft]) => said(session, id, draft, lasts.get(`${draft.channel}:${draft.thread}`)));
 }
 
-/** One draft's words, for a box outside the transcript. */
-export const draftWords = (session, id) => (slackOn() && session.slack?.drafts.get(id)?.text) || null;
+/** One draft of the chat's: its Claude's, or the last word the board had written (slack/lastword.mjs). */
+export function draftOf(session, id) {
+  const last = lastDraft(session);
 
-/** A draft sent, remembered: when, its link, and whether you had changed its words, not the words. */
-export function keepSent(id, sent) {
-  slackKept.sent[id] = sent;
-  const ids = Object.keys(slackKept.sent);
-
-  for (const old of ids.slice(0, Math.max(0, ids.length - SLACK_KEPT_MAX))) delete slackKept.sent[old];
-  saveState();
+  return session.slack?.drafts.get(id) || (last?.[0] === id ? last[1] : null);
 }
+
+/** …its words, for a box outside the transcript. */
+export const draftWords = (session, id) => (slackOn() && draftOf(session, id)?.text) || null;

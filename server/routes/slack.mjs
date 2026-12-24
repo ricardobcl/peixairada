@@ -4,6 +4,7 @@ import { json, jsonBody, NEXT } from '../http.mjs';
 import { oneLink, openInSlack } from '../slack/app.mjs';
 import { catchUp, lookSaid, RANGES } from '../slack/catchup.mjs';
 import { draftWords } from '../slack/drafts.mjs';
+import { dropLast, lastSaid, writeLast } from '../slack/lastword.mjs';
 import { sendDraft } from '../slack/send.mjs';
 import { slackOn, slackThread } from '../slack/threads.mjs';
 import { threadSeen } from '../slack/watch.mjs';
@@ -55,6 +56,25 @@ export async function slackRoutes(req, res, url, path) {
       sent => json(res, 200, sent),
       error => json(res, error.status || 502, { error: error.message }),
     );
+  }
+
+  // the last word to a chat's thread, its PRs merged: written at your press, or put away
+  if (req.method === 'POST' && path === '/api/slack/last') {
+    const body = await jsonBody(req);
+    const session = sessions.get(String(body.chat || ''));
+
+    if (!session) return json(res, 404, { error: 'that chat is not on the board' });
+
+    if (body.do === 'no') dropLast(session);
+    else if (body.do === 'write') {
+      try {
+        await writeLast(session);
+      } catch (error) {
+        return json(res, error.status || 502, { error: error.message });
+      }
+    } else return json(res, 400, { error: 'do: write or no' });
+
+    return json(res, 200, { last: lastSaid(session) });
   }
 
   if (req.method === 'POST' && path === '/api/slack/open') {

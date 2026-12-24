@@ -219,6 +219,14 @@ function slackMenuRows(session) {
 
   return [
     thread ? row('slackBtn', ICON.thread, slackRowSaid(thread), slackTip(thread)) : '',
+    lastShown(session)?.state === 'offer'
+      ? row(
+          'slackLastBtn',
+          ICON.draft,
+          'Tell its thread it’s merged…',
+          'A line for the thread, written when you ask for it',
+        )
+      : '',
     draft ? row('slackDraftBtn', ICON.draft, 'Its Slack draft…', `To ${draftTo(draft)}: ${draft.words}`) : '',
     thread?.from
       ? row(
@@ -236,6 +244,7 @@ function slackMenuBind(session, menu) {
   const does = {
     slackBtn: () => openExternal(session.slack[0].url, { s: session }),
     slackDraftBtn: () => draftOpen(session, draftWaiting(session).id),
+    slackLastBtn: () => lastOpen(session),
     slackReplyBtn: () => slackReply(session, session.slack[0]),
   };
 

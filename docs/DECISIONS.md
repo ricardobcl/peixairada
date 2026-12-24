@@ -233,6 +233,9 @@ The dated log this file replaced (2026-09-19 to 2026-12-07) is in git: `git show
 
 ## Standing decisions
 
+- (2026-12-24) Slack has no app of the board's: threads are what Claude read, a link is Slack's page, a look or a send
+  is Claude's connector. Nothing goes without two presses; no message is stored. A chat does not carry on by itself at
+  a reply, nor a catch-up run by itself.
 - (2026-12-22) A chat's agents are one Sub-agents tab, never a tab each. An agent is spoken to through its chat's
   Claude, the words typed and ⏎ left to you; nothing is written to its inbox. Its files are its edits, never a guess at
   what a command wrote. A card has a row each for up to three and one line past that; under the

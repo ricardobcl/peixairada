@@ -10,7 +10,7 @@ import { loopRules } from '../loops/engine.mjs';
 import { inQuiet } from '../loops/model.mjs';
 import { setup } from '../setup.mjs';
 import { schedulePush } from '../sse.mjs';
-import { isDone, isRemoved, mutedChats, saveState, sessions, SLACK_KEPT_MAX, slackKept, snoozed } from '../state.mjs';
+import { isDone, isRemoved, keepSlack, mutedChats, sessions, slackKept, snoozed } from '../state.mjs';
 import { sayLook } from './catchup.mjs';
 import { plainSlack, readThread } from './read.mjs';
 import { slackOn, slackTool } from './threads.mjs';
@@ -160,12 +160,7 @@ export function threadSeen(key) {
   const last = found.get(key)?.at(-1)?.ts;
 
   if (!last || Number(slackKept.seen[key]) >= Number(last)) return;
-  delete slackKept.seen[key];
-  slackKept.seen[key] = last;
-  const keys = Object.keys(slackKept.seen);
-
-  for (const old of keys.slice(0, Math.max(0, keys.length - SLACK_KEPT_MAX))) delete slackKept.seen[old];
-  saveState();
+  keepSlack('seen', key, last);
   pushAll(new Set([key]));
 }
 

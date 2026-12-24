@@ -6,8 +6,9 @@ import { SCRATCH_DIR } from '../env.mjs';
 import { newRunId } from '../loops/engine.mjs';
 import { runRound } from '../loops/goals/round.mjs';
 import { schedulePush } from '../sse.mjs';
-import { slackKept } from '../state.mjs';
-import { keepSent, linkIn } from './drafts.mjs';
+import { keepSlack, slackKept } from '../state.mjs';
+import { draftOf, linkIn } from './drafts.mjs';
+import { lastTold } from './lastword.mjs';
 
 export const MESSAGE_MAX = 4900; // the connector's own limit is 5000
 
@@ -57,7 +58,7 @@ async function post({ channel, thread, text }) {
 export async function sendDraft(session, id, text) {
   const no = (status, words) => Object.assign(new Error(words), { status });
   const bag = session.slack;
-  const draft = bag?.drafts.get(id);
+  const draft = draftOf(session, id);
 
   if (!draft) throw no(404, 'that draft is not in this chat');
   if (slackKept.sent[id] || bag.sent.has(id)) throw no(409, 'it was sent already');
@@ -72,7 +73,9 @@ export async function sendDraft(session, id, text) {
     const { link } = await post({ ...draft, text });
 
     bag.sending.delete(id);
-    keepSent(id, { at: new Date().toISOString(), link, ...(text !== draft.text && { edited: true }) });
+    if (draft.own) lastTold(session);
+    // when, its link, and whether you had changed its words: not the words
+    keepSlack('sent', id, { at: new Date().toISOString(), link, ...(text !== draft.text && { edited: true }) });
     return { link };
   } catch (error) {
     bag.sending.set(id, { error: error.message, ...(error.maybe && { maybe: true }) });

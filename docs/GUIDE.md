@@ -133,6 +133,10 @@ setup file, and how the pictures are made.
   call through your Claude's Slack connector, once, with exactly those words, in about 10 seconds. It goes as you, and
   Slack writes *Sent using @Claude* under it. Nothing is sent without those two presses. *Reply in its thread…* asks the
   chat's Claude for a draft: the words are typed into its box, for you to say what to reply.
+- 🏁 **A last word to the thread** — once every PR of a chat that came from a Slack thread is merged, the foot of the
+  chat and its ··· offer a line for the thread, for three days after the merge. *Write a line* has a small claude write it, by your own instructions for
+  Slack messages, in a few seconds. It is a draft like any other: edit it, and two presses send it. It says merged and
+  no more, for the board cannot know what is deployed. *Not this time* puts it away for good.
 - 🌊 **Slack catch-up** — a block on Home, with Settings › Slack on: *Last hour*, *Since you looked* or *Today*, read when
   you press it. Three groups: what waits on you, what asks you, what is good to know, each row with who, where and why it
   is there, and a haiku under the count. A small claude sorts what your Claude's Slack connector finds. The board then
@@ -784,7 +788,7 @@ a SQLite file readable by you alone (Node 22.13 or later; an older one keeps non
 
 **What leaves your machine**: only `gh` (PR states, clones, a search for your open PRs every few minutes, and what you
 press in PRs: answers, reviews, a check run again, a merge), the plan-usage call (while a page shows it, and on its
-own while Settings › Usage keeps it), Jira (once you set it up), `claude -p` for a Slack draft you send (its words and its place, through your Claude's Slack connector) and Home's Slack catch-up (at your press: what it finds goes to Claude, as in any chat), and for the watch over your chats' threads while its switch is on, for a PR's second opinion (only with Settings › PRs' switch on: the message that named the PR in a chat
+own while Settings › Usage keeps it), Jira (once you set it up), `claude -p` for a Slack draft you send (its words and its place, through your Claude's Slack connector) and Home's Slack catch-up (at your press: what it finds goes to Claude, as in any chat), and for the watch over your chats' threads while its switch is on, for a thread's last word (at your press: the thread as the chat has it and the PRs' titles), for a PR's second opinion (only with Settings › PRs' switch on: the message that named the PR in a chat
 that does not own it, the reply after it, both chats' titles and the PR's title, author and branch — to Claude, as
 any of your chats' words go) and for a plugin's question (when you press what asks it), the
 chat's GitHub calls (once you join one — with none, a look for an invitation every ten minutes) and, for a GIF a

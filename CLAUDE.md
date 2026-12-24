@@ -17,7 +17,7 @@ its rule; a feature is described in its file's head.
 * **No real names.** Nothing names the real org, its repos or the people on its PRs: use `acme` and stand-ins.
   Commits carry GitHub's noreply address (this repo's `user.email`).
 * **A commit message is a subject line, a blank line, then the body**, never one long line. The body says why.
-* **A comment never quotes a person.**
+* **No comment quotes a person.**
 * **Run `npm run format` before a commit** (Prettier, then ESLint's fixes); `npm run check` fails the rest.
 * **Plain JS, type-checked** (checkJs, strict off; types are JSDoc). The page's script is checked whole, as served
   (`scripts/typecheck-page.mjs`; `public/page.d.ts` declares the vendored globals). No `@ts-ignore`;
@@ -99,7 +99,7 @@ real one (by device and inode), and `inClaudeDir` refuses a chat folder inside i
 * **One module per concern.** `server/env.mjs` imports nothing and loads first. No module reads another's binding at
   load time; another module's `let` is set through its `setX`. A route joins its group in `server/routes/` (`ROUTES`).
 * **Only the board's own page may call it** (`foreign()`): an Origin not this server's, `null`, or a Host not a
-  loopback name at its port is refused; with no Origin, `Sec-Fetch-Site` must be `same-origin` or `none` when sent.
+  loopback name at its port is refused; with no Origin, a sent `Sec-Fetch-Site` is `same-origin` or `none`.
   `/` is served under `pageCsp`: a new remote host goes there. → `origin.test.mjs`, `page-load.test.mjs`
 * **Every route not in `KEY_OPEN` needs the board's key** (`<state dir>/key`, as `x-peix-key` or `?key=`). The app
   injects it; a browser trades a ticket for it (`keyTicket`), keeps it in `localStorage`, never a cookie, and sends
@@ -111,7 +111,7 @@ real one (by device and inode), and `inClaudeDir` refuses a chat folder inside i
 * **Nothing the server starts or accepts may emit an unhandled `'error'`.**
 * **A chat re-read is silent and keeps what the transcript cannot say** (`indexFile`: `s.silent`; `live`, `rivals`,
   `startedAt`, `prev.tasks` carry over; the replaced object's timers are cleared). → `reindex.test.mjs`
-* **`summary()` only reads**; `pruneTasks`, on the poll, deletes.
+* **`summary()` only reads**; `pruneTasks` deletes.
 * **Bodies go through `jsonBody(req)`**: anything bad reads as `{}`; an oversized one is drained. → `body.test.mjs`
 * **The state file is written beside itself and renamed over** (`saveState`, 0600); one that does not parse is kept as
   `state.json.bad-<ms>`. Its folder is 0700. → `state.test.mjs`
@@ -203,7 +203,7 @@ real one (by device and inode), and `inClaudeDir` refuses a chat folder inside i
   server's (`looks.mjs`), drawn by `iconHtml`. → `chat-look.mjs`, `chat-look.test.mjs`
 * **The appearance is `<html data-theme>`, set before first paint, never `prefers-color-scheme`**; each half's palette
   is fitted to 4.5:1. → `appearance.mjs`, `dark-frame.mjs`
-* **Never transition an inherited registered property**: all below it restyles each frame. `--repo` is unregistered.
+* **Never transition an inherited registered property**: all below it restyles each frame.
 * **What colour or motion says, hidden words say too** (`.vh`). A new small ink's contrast is checked. A done
   card dims by `filter: saturate`, never `opacity`.
 * **`small-print.css` holds the shared lists** (tabular figures, the one `:focus-visible` ring,
@@ -284,8 +284,9 @@ real one (by device and inode), and `inClaudeDir` refuses a chat folder inside i
   every `showModal()` (`npm run check`). `postPane` posts only what differs.
 * **A Slack link opens by `slackOpen` alone** (`openExternal` hands it on): one Slack tab a chat, named to Slack by the
   shell as this Mac's Safari (`slackAgent`). → `slack-side.mjs`, `shell-checks/slack-side.mjs`
-* **A Slack draft is sent by your second press alone** (`sendDraft`): its place off the server's record, one call, once
-  (`may.once`), what became of it read off the tool's answer (`callsIn`). → `slack-drafts.mjs`
+* **A Slack draft, or a last word (`lastword.mjs`: merged, never deployed), is sent by your second press alone**
+  (`sendDraft`): its place off the server's record, one call, once (`may.once`), its end read off the tool's answer
+  (`callsIn`). → `slack-drafts.mjs`, `slack-last.mjs`
 * **A catch-up's row stands on a message Slack's own answer holds** (`checkRows`), never the look's words: its link is
   built here, and nothing Slack said is stored; the watch (`slack/watch.mjs`) keeps times alone. → `slack-{catchup,watch}.test.mjs`
 * **A plugin page's cookies go to the shell alone** (`pageCookies`), into that page's own store before it loads: never

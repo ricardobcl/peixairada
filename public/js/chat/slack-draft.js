@@ -51,7 +51,7 @@ function draftFoot(draft) {
     const { at, link, by, edited: changed } = draft.sent;
     const other = changed && !edited ? ' with your changes, which are not kept here' : ''; // an older tab's edit
 
-    return `<span class="slksay">Sent ${esc(slackTime(at))}${other}${by === 'claude' ? ' by its Claude' : draft.lost ? '' : '. The draft is still in Slack’s Drafts'}</span>${link ? `<button type="button" class="btn" data-do="sent">Open it</button>` : ''}`;
+    return `<span class="slksay">Sent ${esc(slackTime(at))}${other}${by === 'claude' ? ' by its Claude' : draft.lost || draft.own ? '' : '. The draft is still in Slack’s Drafts'}</span>${link ? `<button type="button" class="btn" data-do="sent">Open it</button>` : ''}`;
   }
 
   if (draft.sending) return '<span class="slksay">On its way: it takes about 10 seconds…</span>';
@@ -63,7 +63,7 @@ function draftFoot(draft) {
     return `${wrong}<span class="slksay">It goes to ${esc(draftTo(draft))} as you, and Slack marks it “Sent using @Claude”.</span>${button('send', draft.maybe ? 'Send it again' : 'Send it now', ' go')}${button('unsure', 'Not yet')}`;
   }
 
-  return `${wrong}${button('sure', 'Send…')}${button('copy', 'Copy')}${open}${edited ? button('undo', 'Put Claude’s back') : ''}${draft.lost ? '<span class="slksay">Slack did not take the draft: these words are here alone</span>' : edited ? '<span class="slksay">Edited here, not in Slack</span>' : ''}`;
+  return `${wrong}${button('sure', 'Send…')}${button('copy', 'Copy')}${open}${edited ? button('undo', 'Put Claude’s back') : ''}${draft.lost ? '<span class="slksay">Slack did not take the draft: these words are here alone</span>' : edited && !draft.own ? '<span class="slksay">Edited here, not in Slack</span>' : ''}`;
 }
 
 /** A draft's box drawn as it stands, over the same nodes: its words are left alone while you are in them. */
@@ -102,6 +102,8 @@ function draftsDraw() {
 
   const open = /** @type {HTMLDialogElement} */ ($('#slkdlg'));
 
+  lastDialog();
+
   for (const box of $('#log').querySelectorAll('.slkd')) draftDraw(box, state.sessions.get(state.current));
 
   if (open.open) {
@@ -116,10 +118,23 @@ function draftNode(entry) {
   return html2el(draftHtml(entry.toolUseId));
 }
 
-/** The box in a dialog, from the properties or a menu. */
-async function draftOpen(session, id) {
+/** A box in the dialog, for a chat. */
+function draftDialog(session, box) {
   const dlg = /** @type {HTMLDialogElement} */ ($('#slkdlg'));
 
+  dlg.dataset.chat = session.id;
+  dlg.querySelector('.slkdbox').replaceChildren(box);
+
+  if (!dlg.open) {
+    dlg.showModal();
+    repostPane();
+  }
+
+  draftsDraw();
+}
+
+/** A draft's box there, from the properties or a menu. */
+async function draftOpen(session, id) {
   try {
     if (!slkd.words.has(id)) {
       const { text } = await api(
@@ -133,16 +148,10 @@ async function draftOpen(session, id) {
     return note($('#shead'), `The draft was not read: ${error.message}`, true);
   }
 
-  dlg.dataset.chat = session.id;
-  dlg.querySelector('.slkdbox').replaceChildren(html2el(draftHtml(id)));
-  dlg.querySelector('.slkd').classList.add('on');
+  const box = html2el(draftHtml(id));
 
-  if (!dlg.open) {
-    dlg.showModal();
-    repostPane();
-  }
-
-  draftsDraw();
+  box.classList.add('on');
+  draftDialog(session, box);
 }
 
 async function draftSend(session, id) {

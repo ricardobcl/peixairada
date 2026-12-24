@@ -362,3 +362,21 @@
 .hsl.done .hslm {
   color: var(--muted);
 }
+/* The last word offered to the thread a chat came from, at its transcript's foot or in the dialog (chat/slack-last.js) */
+.slklast {
+  margin: 14px 0 12px;
+}
+.slkask {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.slklast p {
+  margin: 0 6px 0 0;
+  color: var(--muted);
+  font-size: var(--fs-sm);
+}
+.slklast .slkd {
+  margin: 8px 0 0;
+}

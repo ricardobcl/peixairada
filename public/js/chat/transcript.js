@@ -571,7 +571,7 @@ function renderLog() {
   const arrived = state.entries.length - logView.n;
 
   let replies = 0;
-  const tail = log.querySelector(':scope > .peerq, :scope > .presence, :scope > .lognew'); // once: per entry, it was a query over the whole log
+  const tail = log.querySelector(':scope > .slklast, :scope > .peerq, :scope > .presence, :scope > .lognew'); // once: per entry, it was a query over the whole log
 
   // …and a reply of Claude's that lands while you are at the end comes up part by part out of a slight blur (2026-10-11,
   // the agent apps' streaming text — the transcript has no stream, a reply arrives whole): its paragraphs, code and
@@ -590,7 +590,7 @@ function renderLog() {
   if (live && arrived) noteMotion(state.current, 'msg', arrived);
   log.querySelector(':scope > .empty')?.remove();
 
-  if (!log.querySelector(':scope > :not(.peerq, .presence, .lognew)')) {
+  if (!log.querySelector(':scope > :not(.slklast, .peerq, .presence, .lognew)')) {
     log.insertAdjacentHTML('afterbegin', '<div class="empty">No messages yet</div>');
   }
 
@@ -794,6 +794,7 @@ function renderPresence() {
   const session = state.sessions.get(state.current);
 
   renderPeerQueue(log, session);
+  lastFoot(log, session);
   log.classList.toggle('working', session?.status === 'working'); // a tool call without its result turns only while the chat works
 
   const html = !session
