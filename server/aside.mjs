@@ -6,6 +6,9 @@
 // policy (CSP) names this address alone and boxes it (`sandbox`), and ours, which it cannot touch, refuses the frame
 // another address, so it cannot leave by going somewhere. Another file here is loaded for it but never read by it: a
 // script's own request (`Sec-Fetch-Dest: empty`) is given no leave (CORS), pressed or not.
+// No CSP holds WebRTC back. The app's view has none, and Chrome is told by a header of its own, from 152 on; Firefox,
+// Safari and an older Chrome know neither, and a script there could say what the page holds to any address: theirs runs
+// none until Allow (`runs`).
 import { constants } from 'node:fs';
 import { open, realpath, stat } from 'node:fs/promises';
 import { createServer } from 'node:http';
@@ -44,14 +47,20 @@ const TYPES = {
 };
 
 const SHOWN = /^\.(?:html?|pdf|mp4|m4v|mov|webm)$/i;
-const asides = new Map(); // the unguessable name → {real, dir, alone, net}
+const asides = new Map(); // the unguessable name → {real, dir, alone, net, app}
 let listening = null; // up, once asked for
 let port = 0;
 
 const escaped = text => text.replace(/[&<>"]/g, char => `&#${char.charCodeAt(0)};`);
 
+const SHUTS_FROM = 152; // the first Chrome to heed Connection-Allowlist by itself (file/page.js says it too)
+
+/** Whether a page's scripts run where it is asked for from: allowed out, or somewhere that can shut in all of it. */
+const runs = (aside, req) =>
+  aside.net || aside.app || Number(/Chrome\/(\d+)/.exec(req.headers['user-agent'] || '')?.[1]) >= SHUTS_FROM;
+
 /** What a page here may do: its own address, or, once allowed, the internet's. Boxed either way. */
-function policyOf(aside, origin, name) {
+function policyOf(aside, origin, name, scripts) {
   const here = `${origin}/${name}/f/`;
 
   const rules = aside.net
@@ -72,14 +81,14 @@ function policyOf(aside, origin, name) {
         'connect-src data: blob:',
         "form-action 'none'",
         "base-uri 'none'",
-        'sandbox allow-scripts',
+        scripts ? 'sandbox allow-scripts' : 'sandbox',
       ];
 
   return [...rules, `frame-ancestors ${origin}`].join('; ');
 }
 
 /** The page of ours round the file, which it cannot reach: the frame it is in, or a video's player. */
-function frameOf(aside, origin, name) {
+function frameOf(aside, origin, name, scripts) {
   const file = basename(aside.real);
   const at = `f/${encodeURIComponent(file)}`;
   const page = /^\.html?$/i.test(extname(file));
@@ -89,7 +98,7 @@ function frameOf(aside, origin, name) {
     policy: `default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'; ${page ? `frame-src ${frames}` : `media-src ${origin}/${name}/f/`}`,
     html: `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="color-scheme" content="light dark"><title>${escaped(file)}</title><style>html,body{height:100%;margin:0;overflow:hidden}iframe,video{display:block;width:100%;height:100%;border:0}iframe{background:#fff}video{background:#000}</style>${
       page
-        ? `<iframe src="${at}" title="${escaped(file)}" sandbox="allow-scripts${aside.net ? ' allow-forms allow-popups' : ''}" referrerpolicy="no-referrer"></iframe>`
+        ? `<iframe src="${at}" title="${escaped(file)}" sandbox="${scripts ? 'allow-scripts' : ''}${aside.net ? ' allow-forms allow-popups' : ''}" referrerpolicy="no-referrer"></iframe>`
         : `<video src="${at}" controls playsinline preload="metadata"></video>`
     }</html>`,
   };
@@ -152,7 +161,7 @@ async function answer(req, res) {
   if (req.method !== 'GET' && req.method !== 'HEAD') return none(405);
 
   if (!rest) {
-    const { policy, html } = frameOf(aside, origin, name);
+    const { policy, html } = frameOf(aside, origin, name, runs(aside, req));
 
     res.writeHead(200, { ...head, 'content-type': 'text/html; charset=utf-8', 'content-security-policy': policy });
     return res.end(html);
@@ -191,7 +200,7 @@ async function answer(req, res) {
       'content-security-policy':
         type === 'application/pdf'
           ? "default-src 'none'; style-src 'unsafe-inline'; object-src 'self'; plugin-types application/pdf"
-          : policyOf(aside, origin, name),
+          : policyOf(aside, origin, name, runs(aside, req)),
       'content-type': type,
       ...(lent && { 'access-control-allow-origin': '*' }),
     });
@@ -241,7 +250,7 @@ function listen() {
 
 /** An address for a chat's file, its own from now on: `{url}`. `net`: the internet is allowed it. `was`: the address it
  *  had, which ends; with no path, that is all. */
-export async function asideOf({ session, path, said = null, net = false, was = null }) {
+export async function asideOf({ session, path, said = null, net = false, app = false, was = null }) {
   asides.delete(/^http:\/\/127\.0\.0\.1:\d+\/([\w-]{32})\//.exec(String(was))?.[1]);
   if (!path) return { url: null };
   const real = await reach(session, path, said);
@@ -254,7 +263,7 @@ export async function asideOf({ session, path, said = null, net = false, was = n
   const name = randomBytes(24).toString('base64url');
   const dir = dirname(real);
 
-  asides.set(name, { real, dir, alone: inside(homedir(), dir), net: net === true });
+  asides.set(name, { real, dir, alone: inside(homedir(), dir), net: net === true, app: app === true });
   for (const old of [...asides.keys()].slice(0, -ASIDES_MAX)) asides.delete(old);
   const pdf = extname(real).toLowerCase() === '.pdf'; // a PDF is its own page: a frame has no viewer for it
 

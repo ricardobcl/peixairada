@@ -116,17 +116,48 @@ export default async function (ctx) {
     await ctx.settle();
     await ctx.shot('browser');
 
-    out.window = await ctx.evaluate(`(() => {
-      const was = window.open;
-      let asked = null;
+    const opened = () =>
+      ctx.evaluate(`(() => {
+        const was = window.open;
+        let asked = null;
 
-      window.open = (url, ...rest) => { asked = [new URL(url).port !== location.port, ...rest]; return null; };
-      [...document.querySelectorAll('.fview button')].find(at => at.textContent.trim() === 'Open').click();
-      window.open = was;
-      return asked;
-    })()`);
+        window.open = (...all) => { asked = all; return null; };
+        [...document.querySelectorAll('.fview button')].find(at => at.textContent.trim() === 'Open')?.click();
+        window.open = was;
+        return asked;
+      })()`);
 
-    ctx.assert.deepEqual(out.window, [true, '_blank', 'noopener']);
+    const first = await opened();
+
+    ctx.assert.notEqual(new URL(first[0]).port, new URL(ctx.url).port, 'not the board’s address');
+    ctx.assert.deepEqual(first.slice(1), ['_blank', 'noopener']);
+    ctx.assert.equal((await fetch(first[0])).status, 200);
+
+    // …allowed, and written again: Open has the address it has now, and the one before is over
+    let last = first[0];
+
+    const anew = async what => {
+      for (let tries = 0; tries < 100 && ((await opened())?.[0] ?? last) === last; tries++) await ctx.sleep(50);
+      const [now] = await opened();
+
+      ctx.assert.notEqual(now, last, `${what}: a new address`);
+      ctx.assert.equal((await fetch(now)).status, 200, `${what}: and it is there`);
+      ctx.assert.equal((await fetch(last)).status, 404, `${what}: the one before is not`);
+      last = now;
+    };
+
+    await ctx.evaluate(
+      `[...document.querySelectorAll('.fview:not([hidden]) .fvhead button')].find(at => at.textContent.trim() === 'Allow the internet').click()`,
+    );
+
+    await anew('allowed');
+
+    writeFileSync(
+      join(cwd, 'report/index.html'),
+      `${nosy(at, stun.address().port).replace('BOARD', ctx.url.replace(/\/$/, ''))}<!-- once more -->`,
+    );
+
+    await anew('written again');
     await ctx.evaluate(`document.querySelector('.ptab[data-tab^="file:"] .x').click()`);
 
     // ---- and in the app

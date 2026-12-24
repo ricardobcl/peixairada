@@ -62,13 +62,13 @@ export async function fileRoutes(req, res, url, path) {
   }
 
   if (req.method === 'POST' && (match = path.match(/^\/api\/sessions\/([\w-]+)\/aside$/))) {
-    const { path: file, said, net, was } = await jsonBody(req);
+    const { path: file, said, net, app, was } = await jsonBody(req);
     const session = await wholeChat(match[1]);
 
     if (!session) return json(res, 404, { error: 'unknown session' });
 
     try {
-      return json(res, 200, await asideOf({ session, path: file, said, net, was }));
+      return json(res, 200, await asideOf({ session, path: file, said, net, app, was }));
     } catch (error) {
       if (!error.status && !error.code) throw error;
       return json(res, error.status || 500, {

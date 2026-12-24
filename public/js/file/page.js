@@ -6,6 +6,10 @@
 const isPage = path => /\.html?$/i.test(path);
 const isAside = tab => !tab.ref && (isPage(tab.path) || /\.(?:pdf|mp4|m4v|mov|webm)$/i.test(tab.path));
 
+/** Whether this browser can be told to shut a page in whole, WebRTC and all: Chrome from 152 on. In another its scripts
+ *  wait for Allow (server/aside.mjs, `runs`). */
+const shutsIn = inApp || Number(/Chrome\/(\d+)/.exec(navigator.userAgent)?.[1]) >= 152;
+
 function pageView(tab) {
   const { body } = tab;
   const box = document.createElement('div');
@@ -24,9 +28,10 @@ function pageView(tab) {
     const mine = ++turn;
 
     letGo();
+    if (box.parentNode !== body) body.replaceChildren(box); // words stood in its place
 
     try {
-      const given = await ask({ path: tab.path, said: tab.said, net: !!tab.net, was: url });
+      const given = await ask({ path: tab.path, said: tab.said, net: !!tab.net, app: inApp, was: url });
 
       ({ url } = given);
       if (mine !== turn || !box.isConnected) return void ask({ was: given.url }).catch(() => {}); // closed meanwhile: its name goes too
@@ -34,7 +39,7 @@ function pageView(tab) {
       if (!inApp) {
         return fileSays(
           tab,
-          `${isPage(tab.path) ? 'It is a page: it opens in a window of its own, cut off from the board' : 'It opens in a window of its own'}.`,
+          `${isPage(tab.path) ? 'It is a page: it opens in a window of its own, cut off from the board' : 'It opens in a window of its own'}.${isPage(tab.path) && !tab.net && !shutsIn ? ' This browser cannot cut a page’s scripts off from the internet, so they run once you allow it.' : ''}`,
           button('Open', () => window.open(url, '_blank', 'noopener')),
         );
       }

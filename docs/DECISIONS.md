@@ -19,8 +19,8 @@ The dated log before it (to 2026-12-07): `git show fb9590c7:docs/DECISIONS.md`.
   the chat alone.
 - (2026-12-27) Unchecked for real: a read reply's banner leaving Notification Center, the first Downloads permission, a
   round of a goal loop on a real PR in its sandbox.
-- (2026-12-24) A file's page, cut off: whether it can still look up a host's name is unmeasured; its WebRTC is shut in
-  the app and Chrome, not in other browsers. Let on, it can send, blind, to this Mac's ports.
+- (2026-12-24) A file's page, cut off: its lookups of a host's name are unmeasured; its WebRTC is shut in the app
+  and Chrome, elsewhere scripts wait for Allow. Let on, it can send, blind, to this Mac's ports.
 - (2026-12-27) The fish's parts are on trial by days, 4 to 15 January (`assess.mjs --trial`); the 18th decides.
 - (2026-12-24) On trial: the button on a reply's query or command (pressed, or noise?), and PRs' pond (12-28): not
   opened after two weeks, it goes.

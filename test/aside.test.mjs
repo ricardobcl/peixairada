@@ -37,8 +37,17 @@ before(() => {
   symlinkSync(join(root, 'elsewhere.js'), join(repo, 'report', 'way-out.js'));
 });
 
+const chrome = version =>
+  `Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/${version}.0.0.0 Safari/537.36`;
+
+const CHROME = chrome(152);
+const FIREFOX = 'Mozilla/5.0 (X11; Linux x86_64; rv:140.0) Gecko/20100101 Firefox/140.0';
+
+const SAFARI =
+  'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.0 Safari/605.1.15';
+
 const get = async (url, headers = {}) => {
-  const said = await fetch(url, { headers });
+  const said = await fetch(url, { headers: { 'user-agent': CHROME, ...headers } });
 
   return { status: said.status, text: await said.text(), at: name => said.headers.get(name) };
 };
@@ -61,6 +70,35 @@ test('a page: the frame round it is ours, its own policy names its address alone
   assert.ok(!/https?:\/\/(?!127\.0\.0\.1:)|\*/.test(policy), 'no other address in it');
   assert.equal(inner.at('referrer-policy'), 'no-referrer');
   assert.equal(inner.at('access-control-allow-origin'), null);
+});
+
+test('where nothing shuts WebRTC, a page’s scripts wait for the internet to be allowed', async () => {
+  const sandboxed = async (given, agent) => {
+    const { url } = await asideOf({ session, path: page, ...given });
+    const outer = await get(url, { 'user-agent': agent });
+    const inner = await get(`${url}f/index.html`, { 'user-agent': agent });
+    const frame = / sandbox="allow-scripts/.test(outer.text);
+
+    assert.match(outer.text, / sandbox="/, 'boxed either way');
+    assert.match(inner.at('content-security-policy'), /; sandbox\b/);
+
+    assert.equal(
+      /sandbox allow-scripts/.test(inner.at('content-security-policy')),
+      frame,
+      'the frame and the page agree',
+    );
+
+    return frame;
+  };
+
+  for (const agent of [FIREFOX, SAFARI, chrome(151), chrome(99), '']) {
+    assert.equal(await sandboxed({}, agent), false, agent);
+    assert.equal(await sandboxed({ net: true }, agent), true, `allowed: ${agent}`);
+  }
+
+  assert.equal(await sandboxed({}, CHROME), true, 'Chrome is told by a header');
+  assert.equal(await sandboxed({ app: true }, SAFARI), true, 'the app’s own view has none');
+  assert.equal(await sandboxed({ app: 'yes' }, SAFARI), false);
 });
 
 test('what sits beside it, of what a page is made of, and never to read', async () => {

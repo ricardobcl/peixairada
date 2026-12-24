@@ -255,7 +255,8 @@ setup file, and how the pictures are made.
 - 🌐 **A page, a PDF or a video of a file's** — an HTML file Claude wrote is shown as the page it is, with the styles,
   scripts and pictures beside it; Source shows its text. It is cut off from the board and from the internet until you
   press **Allow the internet**, for that file alone, and it can never read your other files. A PDF and a video open in
-  the same tab. In a browser instead of the app, Open puts them in a window.
+  the same tab. In a browser instead of the app, Open puts them in a window; in Firefox and Safari, which cannot be told
+  to cut a page off whole, its scripts run only once you allow it the internet.
 - 📎 **Give to Claude** — what stands beside a chat goes to its Claude from one sheet: the very text, yours to change,
   with any character that doesn't show written out. ⌘⏎ types it into the prompt and leaves the keys there; sending is
   yours. A short answer already whole on screen beside the button goes with no sheet. Rows given are left out of ⇧⌘F. A chat with no Claude running is resumed first, and one that asks you something takes no words.
