@@ -267,27 +267,16 @@ export default async function (ctx) {
   await fits(ctx);
   await ctx.shot('remembered');
 
-  // ··· ends the zsh, as its tab's × would — the keys come back to claude, and the split the board made
-  // for the zsh folds with it
-  await ctx.evaluate(`document.querySelector('#moreBtn').click()`);
-  await ctx.evaluate(`document.querySelector('#hmenu #shellEndBtn').click()`);
+  // ⌘W ends the zsh the keys are in — they come back to claude, and the split the board made for the zsh folds with it
+  await ctx.cmd('Digit2');
+  await ctx.cmd('KeyW');
   ctx.assert.equal(await ctx.peix('state().focusG'), 0, 'the keys went back to claude at once');
 
   await ctx.waitFor(`!window.peix.session().shell || window.peix.session().shell.exited !== null`, {
-    what: 'the zsh ended from ···',
+    what: 'the zsh ended',
   });
 
   await ctx.waitFor(`window.peix.state().split === false`, { what: "the board's own split folded" });
   ctx.assert.deepEqual(await halves(ctx), ['chat', null], 'claude is the column');
-  await ctx.evaluate(`document.querySelector('#moreBtn').click()`);
-
-  ctx.assert.equal(
-    await ctx.evaluate(`!!document.querySelector('#hmenu #shellEndBtn')`),
-    false,
-    'and ··· has no zsh to end',
-  );
-
-  await ctx.evaluate(`document.querySelector('#hmenu').close()`);
-
   return { stackAt: prefs.stackAt, splitAt: prefs.splitAt };
 }

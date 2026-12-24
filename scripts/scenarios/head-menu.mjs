@@ -3,13 +3,8 @@
 // right-aligned, with the buttons' own ids, in three groups whose rows say what a click does (2026-12-14), ↑ ↓ walking
 // them; its tooltip says what is in it; a toggle leaves it up with its new state; Esc, a click elsewhere and an action
 // close it; a hotkey is not swallowed by it.
-import { userInfo } from 'node:os';
-import { basename } from 'node:path';
 
 export const meta = { server: true, fixture: 'auto' };
-
-// a tab is the login shell, as the server reads it (LOGIN_SHELL): zsh on a Mac as it comes, bash for a runner's account
-const LOGIN = basename(userInfo().shell || 'zsh');
 
 export default async function (ctx) {
   const [two] = ctx.fixture.chats;
@@ -72,11 +67,8 @@ export default async function (ctx) {
       'plusRow', // ＋ and the layout, shown here only while the row has no room for them (2026-12-14)
       'layRow',
       'termBtn',
-      'zshBtn', // a zsh and the external editor, whichever it is (2026-12-14)
-      'chgBtn',
-      'tvBtn',
-      'webBtn',
-      'edAppBtn',
+      'webBtn', // in a browser alone: in the app it is a tab, ＋'s (2026-12-24)
+      'edAppBtn', // the external editor, whichever it is (2026-12-14)
       'markBtn', // Mark done, Bring back on a done chat (2026-12-14)
       'prioBtn',
       'zzBtn',
@@ -87,18 +79,15 @@ export default async function (ctx) {
       'skillFromBtn',
       'detailsBtn',
     ],
-    "the actions, by their own ids, in three groups (2026-12-14) — the pin (2026-11-25), the snooze (2026-11-24), the changes (2026-10-10), the timeline (2026-10-17), branch from here (2026-10-31), a skill from it (2026-12-12), the mute (2026-11-02), done for good on a chat with PRs (2026-10-11), the lid's row is the status bar's while it is on (2026-10-09), no settings: the rail's cog is always in sight (2026-12-14), no { } since long code is always folded (2026-09-28)",
+    "the actions, by their own ids, in two groups, a new tab ＋'s alone (2026-12-24) — the pin (2026-11-25), the snooze (2026-11-24), the changes (2026-10-10), the timeline (2026-10-17), branch from here (2026-10-31), a skill from it (2026-12-12), the mute (2026-11-02), done for good on a chat with PRs (2026-10-11), the lid's row is the status bar's while it is on (2026-10-09), no settings: the rail's cog is always in sight (2026-12-14), no { } since long code is always folded (2026-09-28)",
   );
 
-  ctx.assert.deepEqual(out.menu.heads, ['Open', 'This chat', 'Make'], 'three quiet heads');
+  ctx.assert.deepEqual(out.menu.heads, ['This chat', 'Make'], 'two quiet heads');
 
   ctx.assert.deepEqual(
-    out.menu.words.slice(0, 13),
+    out.menu.words.slice(0, 10),
     [
       'Claude here⌥⌘C',
-      `A ${LOGIN}⌥⌘T`,
-      'Changes⌥⌘D',
-      'Timeline⌥⌘J',
       'VS Code Web⌥⌘E',
       'Its folder in VS Code⌥⌘V',
       'Mark done',
@@ -114,7 +103,7 @@ export default async function (ctx) {
 
   ctx.assert.match(
     out.menu.tip,
-    new RegExp(`^This chat’s menu: open its Claude, a ${LOGIN}, the changes`),
+    /^This chat’s menu: open its Claude or its folder in VS Code/,
     'its tooltip says what is in it',
   );
 
@@ -138,7 +127,7 @@ export default async function (ctx) {
   await arrow('ArrowUp');
   await arrow('ArrowUp');
   out.up = await ctx.evaluate(`document.activeElement.id`);
-  ctx.assert.deepEqual([out.down, out.up], ['zshBtn', 'detailsBtn'], '↓ the next row, ↑ round to the last');
+  ctx.assert.deepEqual([out.down, out.up], ['webBtn', 'detailsBtn'], '↓ the next row, ↑ round to the last');
 
   await ctx.shot('2-menu', { x: 1100, y: 0, width: 600, height: 640 });
 

@@ -124,8 +124,8 @@ const headLay = session =>
   `${isSplit(session)} ${stacked.has(session.id)} ${groupsOf(session).length} ${session.id === state.current && tileKeysOn()}`;
 
 // ---- the layout (2026-12-14): one control whose icon is the column's layout, its list a picture of each ------------------
-// One, Side by side, Stacked — the current one ticked, each with its key; past two panes its icon a grid, Tidy in the
-// list and a line saying the arrows walk the panes here (tileKeysOn). Every change is one step, no pane's size eased.
+// One, Side by side, Stacked — the current one ticked, each with its key; past two panes its icon a grid. Tidy is in the
+// list while there are tiles, and a line saying the arrows walk the panes here (tileKeysOn). Every change is one step, no pane's size eased.
 const LAY = {
   one: '<svg class="ic st" viewBox="0 0 16 16" aria-hidden="true"><rect x="2.5" y="2.5" width="11" height="11" rx="2"/></svg>',
   side: ICON.side,
@@ -166,7 +166,7 @@ function layRows(session) {
     { t: 'One', ic: LAY.one, k: '⌘0', on: lay === 'one', fn: () => (lay === 'one' ? null : hotOnlyHalf()) },
     { t: 'Side by side', ic: LAY.side, k: '⌘2', on: lay === 'side', fn: pick(false) },
     { t: 'Stacked', ic: LAY.over, k: '⌥⌘2', on: lay === 'over', fn: pick(true) },
-    ...(lay === 'grid'
+    ...(lay === 'grid' || (tilesOn(session) && isSplit(session))
       ? [
           {
             t: 'Tidy',

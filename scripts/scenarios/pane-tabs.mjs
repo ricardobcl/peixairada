@@ -771,27 +771,18 @@ export default async function (ctx) {
 
   ctx.assert.deepEqual(await strips(), [['chat', 'ide'], []], 'one strip: the chat and the editor');
 
-  // ··· closes the editor, as its tab's × would
-  await ctx.evaluate(`document.querySelector('#moreBtn').click()`);
-
-  ctx.assert.ok(
-    await ctx.evaluate(`!!document.querySelector('#hmenu #ideCloseBtn')`),
-    '··· has a row to close VS Code Web',
+  // the editor closed by its ×: ··· has no row for it (2026-12-24)
+  console.error(
+    await ctx.evaluate(
+      `JSON.stringify([...document.querySelectorAll('.ptab[data-tab^="ide:"]')].map(e => [e.className, e.parentElement.id, e.parentElement.className, e.closest('.ptabs')?.id, e.outerHTML.slice(0,300)]))`,
+    ),
   );
 
-  await ctx.evaluate(`document.querySelector('#ideCloseBtn').click()`);
-  ctx.assert.equal(await ctx.evaluate(`document.querySelector('#hmenu').open`), false, 'the menu went');
+  await ctx.settle(); // the drop's click swallow gone (a setTimeout 0), or it takes this one
+  await ctx.evaluate(`document.querySelector('.ptab[data-tab^="ide:"] .x').click()`);
+  await ctx.waitFor(`window.peix.state().tabs.length === 1`, { what: 'the editor closed' });
   ctx.assert.deepEqual(await ctx.peix('state().tabs'), ['chat'], 'the chat alone');
   ctx.assert.equal(await onTab(), 'hidden', 'and no strip at all');
   ctx.assert.deepEqual((await lastPane()).keys, [], 'the shell holds no page for the chat');
-  await ctx.evaluate(`document.querySelector('#moreBtn').click()`);
-
-  ctx.assert.equal(
-    await ctx.evaluate(`!!document.querySelector('#hmenu #ideCloseBtn')`),
-    false,
-    'and ··· has nothing of it left',
-  );
-
-  await ctx.evaluate(`document.querySelector('#hmenu').close()`);
   return out;
 }

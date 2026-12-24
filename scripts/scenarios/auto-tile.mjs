@@ -227,21 +227,18 @@ export default async function (ctx) {
   );
 
   await ctx.waitFor(`window.peix.state().focusG === 3`, { what: 'the keys in the fourth tile' });
-  // its glyph is strokes, as on the tab strip, never a square filled solid (2026-11-26)
-  await ctx.evaluate(`document.querySelector('#moreBtn').click()`);
-  await ctx.waitFor(`document.querySelector('#hmenu').open`, { what: 'the header menu' });
-  await ctx.settle();
-  await ctx.shot('tidy-row');
 
-  ctx.assert.deepEqual(
+  // Tidy is the layout's list's
+  const tidy = async () => {
+    await ctx.evaluate(`document.querySelector('#layoutBtn').click()`);
+    await ctx.waitFor(`document.querySelector('#ctxm').open`, { what: 'the layout’s list' });
+
     await ctx.evaluate(
-      `(s => ({ fill: s.fill, stroke: s.stroke !== 'none' }))(getComputedStyle(document.querySelector('#tidyBtn .ic')))`,
-    ),
-    { fill: 'none', stroke: true },
-  );
+      `[...document.querySelectorAll('#ctxm button')].find(row => row.querySelector('.cx')?.textContent === 'Tidy').click()`,
+    );
+  };
 
-  await ctx.evaluate(`document.querySelector('#hmenu').close()`);
-  await ctx.evaluate(`document.querySelector('#tidyBtn').click()`);
+  await tidy();
   await ctx.waitFor(`window.peix.state().tiles?.r === .5`, { what: 'the tiles tidied' });
 
   ctx.assert.deepEqual(
@@ -265,7 +262,7 @@ export default async function (ctx) {
   await ctx.waitFor(`window.peix.state().focusG === 1`, { what: 'the keys in the second tile' });
   const kept = 1;
 
-  await ctx.evaluate(`document.querySelector('#tidyBtn').click()`);
+  await tidy();
   await ctx.waitFor(`window.peix.state().tiles?.b.a.g === 1`, { what: 'tidied again' });
 
   ctx.assert.deepEqual(

@@ -1345,10 +1345,11 @@ function hotEscape() {
 }
 
 function hotVsCode() {
-  const button = $('#webBtn');
+  const session = state.sessions.get(state.current);
 
-  if (button) button.click();
-  else noChat();
+  if (!session?.cwd) return noChat();
+  if ($('#hmenu').open) $('#hmenu').close();
+  openEditorAt(session, session.cwd, null, $('#shead'));
 }
 
 // ⌥⌘V (2026-10-14): the folder in the external editor — VS Code, or Zed when that is picked (2026-10-21; VS Code

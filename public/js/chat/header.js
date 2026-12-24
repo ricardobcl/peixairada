@@ -152,9 +152,6 @@ const WEB_TIP =
 const ZED_TIP =
   'Open this folder in Zed — its own window, outside the board: Zed has no web version a tab here could show (⌥⌘E is the in-app editor here) · ⌥⌘V';
 
-const VIM_TIP =
-  'Open this folder in vim — in a terminal on a tab beside the chat; :q closes it, as does its × (which leaves it up, saying so, over unsaved work) · ⌥⌘E';
-
 // The header, the menu and the PR rows are set only when their markup changed (2026-09-27): every SSE update of the
 // open chat rebuilt all three — a live <dialog>, its rows detached under the pointer — and rebound nine handlers,
 // then laid the notch and the chips out again. The handlers are still bound on every call: they close over `session`,
@@ -226,7 +223,7 @@ function renderHead(session) {
   const headHtml = `<h2${session.agent ? ' class="ag"' : ''} title="${esc(titleTip(session) || (projSaid(session) ? `${session.project} / ${session.title}` : session.title))}">${projSaid(session) ? `<span class="repo${scopedOn(session) ? ' on' : ''}" title="${scopedOn(session) ? 'Every project again (ALL)' : "Show this folder's chats — click again for every project"}">${projIcon(session.project)}${esc(session.project)}${REPO_FUN}</span>` : ''}<span class="sep">${lookSq(session)}</span><span class="t" title="Double-click to rename${session.boardTitle ? ' (renamed here)' : ''}">${ticks(esc(session.title))}</span>${agentTag(session)}</h2>
       ${driftChip(session)}${diffChip(session)}${headMove(session)}${headMatrix(session)}${hprs}${taskChip(session)}
       ${session.cwd && loud ? `${termBtn('btn icon')}<span class="lbl">${termWord}</span></button>` : ''}${plusCtl(session)}${layCtl(session)}${doneCtl(session)}
-      <button class="hmore" id="moreBtn" aria-haspopup="dialog" aria-expanded="false" title="${esc(`This chat’s menu: open its Claude, a ${shName()}, the changes, the timeline, ${inEdName()} or its folder in ${editor().name}; mark it done, pin, snooze or mute it; branch it or make a skill from it`)}" aria-label="This chat’s menu">${ICON.more}</button>${propsCtl()}${prefs.space ? '<button type="button" class="hspx" id="spClose" aria-label="Close the chat — Claude keeps running" title="Close the chat — Claude keeps running (⌘W)"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M2.5 2.5l7 7M9.5 2.5l-7 7"/></svg></button>' : ''}
+      <button class="hmore" id="moreBtn" aria-haspopup="dialog" aria-expanded="false" title="${esc(`This chat’s menu: open its Claude or its folder in ${editor().name}; mark it done, pin, snooze or mute it; branch it or make a skill from it`)}" aria-label="This chat’s menu">${ICON.more}</button>${propsCtl()}${prefs.space ? '<button type="button" class="hspx" id="spClose" aria-label="Close the chat — Claude keeps running" title="Close the chat — Claude keeps running (⌘W)"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M2.5 2.5l7 7M9.5 2.5l-7 7"/></svg></button>' : ''}
       <div class="details"${prefs.headDetails ? '' : ' hidden'}>
         <span class="path">${esc(session.cwd || '')}${session.gitBranch && session.gitBranch !== 'HEAD' ? ` @ ${esc(session.gitBranch)}` : ''}</span>
         ${session.live ? `<span class="chip"${runsSaid(session) === 'outside the board' ? ` title="${esc(entryLabel(session))}"` : ''}>${runsSaid(session)}</span>` : ''}${session.live?.name ? `<span class="chip" title="session name">${esc(session.live.name)}</span>` : ''}${
@@ -247,18 +244,17 @@ function renderHead(session) {
   fillAges($('#shead'));
   $('#shead').dataset.lay = headLay(session); // the layout its controls show (applySplit)
 
-  // The menu, one row per action: its mark, what it does, and its key or state on the right; in three quiet groups
-  // (2026-12-14) — Open, This chat, Make —, a toggle saying what a click does (Mute, Unmute), then the chat's state.
+  // The menu, one row per action: its mark, what it does, and its key or state on the right; in quiet groups
+  // (2026-12-14) — This chat, Make —, a toggle saying what a click does (Mute, Unmute), then the chat's state.
+  // What opens a tab is ＋'s list alone (2026-12-24), what closes one its ×, the panes' order the layout's.
   // The ids are the buttons' own from when they sat in the row — the hotkeys and the harness reach them by those.
-  const sh = shName();
-
   const headRows = fill('chat:rows', session, 'head');
 
   const group = (name, rows) =>
     rows.join('') ? `<div class="hmh" role="presentation">${name}</div>${rows.join('')}` : '';
 
   const menuHtml = [
-    group('Open', [
+    group('This chat', [
       // ＋ and the layout, rows here while the row has no room for them (fitHeadPrs, .hfoldrow)
       isSplit(session)
         ? ''
@@ -267,37 +263,16 @@ function renderHead(session) {
       session.cwd && !loud
         ? `${termBtn('hmi')}<span class="lbl">${termWord}</span><span class="k">⌥⌘C</span></button>`
         : '',
-      session.cwd
-        ? `<button class="hmi" id="zshBtn" title="A ${sh} in its folder, on a tab — its own when it has one · ⌘T another">${ICON.term}<span class="lbl">A ${sh}</span><span class="k">⌥⌘T</span></button>`
-        : '',
-      session.cwd
-        ? `<button class="hmi" id="chgBtn" title="What this chat changed in its folder — the diff, by turn, uncommitted or the branch">${ICON.diff}<span class="lbl">Changes</span><span class="k">⌥⌘D</span></button>`
-        : '',
-      `<button class="hmi" id="tvBtn" title="This chat and its PRs in one order: your prompts, Claude's turns, the PRs' events between them">${ICON.timeline}<span class="lbl">Timeline</span><span class="k">⌥⌘J</span></button>`,
-      ...slackMenuRows(session),
-      hasAgents(session)
-        ? `<button class="hmi" id="agBtn" title="Every agent this chat has run: its team, its rounds, their reports">${ICON.agents}<span class="lbl">Sub-agents</span><span class="k">⇧⌘A</span></button>`
-        : '',
-      session.cwd
-        ? `<button class="hmi" id="webBtn" title="${onVim() ? VIM_TIP : WEB_TIP}">${onVim() ? ICON.vim : ICON.vscode}<span class="lbl">${inEdName()}</span><span class="k">⌥⌘E</span></button>`
+      // in a browser VS Code Web is a window of its own, no tab, so ＋ has no row for it
+      session.cwd && !inApp && !onVim()
+        ? `<button class="hmi" id="webBtn" title="${WEB_TIP}">${ICON.vscode}<span class="lbl">${inEdName()}</span><span class="k">⌥⌘E</span></button>`
         : '',
       // the external editor, whichever it is (2026-12-14; Zed's alone before)
       session.cwd
         ? `<button class="hmi" id="edAppBtn" title="${onZed() ? ZED_TIP : `Open this folder in ${editor().name} — its own window, outside the board (⌥⌘E is the in-app editor here) · ⌥⌘V`}">${onZed() ? ICON.zed : ICON.vscode}<span class="lbl">Its folder in ${editor().name}</span><span class="k">⌥⌘V</span></button>`
         : '',
+      ...slackMenuRows(session),
       linkMenuHtml(session), // the chats tied to it: merged, folded, branched (2026-10-31)
-      tilesOn(session) && isSplit(session)
-        ? `<button class="hmi" id="tidyBtn" title="Every pane back in order, even splits: Claude's on the left, the bigger ones left and up — each keeps its tabs">${ICON.tidy}<span class="lbl">Tidy the panes</span><span class="k"></span></button>`
-        : '',
-      // what a tab's × does, for the tabs that lose their strip alone in a half (2026-09-28) — ⌘W with the keys in it
-      shellLive(session)
-        ? `<button class="hmi" id="shellEndBtn" title="End this chat's ${sh}${zshsOf(session).length > 1 ? ' the keys are in, else its first,' : ''} and close its tab — exit in it does the same · ⌘W with the keys in it"><span class="gl">×</span><span>End the ${sh}</span><span class="k"></span></button>`
-        : '',
-      ideKey(session)
-        ? `<button class="hmi" id="ideCloseBtn" title="Close VS Code Web's tab — ⌥⌘E opens it again · ⌘W in it once no editor is open, ⌥⌘W any time"><span class="gl">×</span><span>Close VS Code Web</span><span class="k"></span></button>`
-        : '',
-    ]),
-    group('This chat', [
       // Done and Bring back, the row's slot's (2026-12-14): here too, for a row with no room for its word
       session.done
         ? `<button class="hmi" id="markBtn" title="Bring it back — untick it">${BACK_GLYPH}<span class="lbl">Bring back</span><span class="k"></span></button>`
@@ -513,15 +488,6 @@ function renderHead(session) {
     };
   }
 
-  const zsh = $('#zshBtn');
-
-  if (zsh) {
-    zsh.onclick = () => {
-      menu.close();
-      hotShell();
-    };
-  }
-
   const mark = $('#markBtn');
 
   if (mark) {
@@ -552,39 +518,7 @@ function renderHead(session) {
     };
   }
 
-  const spb = $('#tidyBtn');
-
-  if (spb) {
-    spb.onclick = () => {
-      menu.close();
-      hotTidy();
-    };
-  }
-
-  const cb = $('#chgBtn');
-
-  if (cb) {
-    cb.onclick = () => {
-      menu.close();
-      hotDiff();
-    };
-  }
-
-  $('#tvBtn').onclick = () => {
-    menu.close();
-    hotTimeline();
-  };
-
   slackMenuBind(session, menu);
-
-  const ab = $('#agBtn');
-
-  if (ab) {
-    ab.onclick = () => {
-      menu.close();
-      hotAgents();
-    };
-  }
 
   for (const button of menu.querySelectorAll('[data-lnk]')) {
     button.onclick = () => {
@@ -626,30 +560,6 @@ function renderHead(session) {
     skb.onclick = () => {
       menu.close();
       skNewOpen({ mode: 'chat', chat: session.id });
-    };
-  }
-
-  const sb = $('#shellEndBtn');
-
-  if (sb) {
-    sb.onclick = () => {
-      menu.close();
-
-      const key =
-        isShellTab(tabOf(session)) && !isVimTab(session, tabOf(session))
-          ? tabOf(session)
-          : shellLive(session) && `shell:${zshsOf(session)[0].id}`;
-
-      if (key) dropTab(session, key);
-    };
-  }
-
-  const ib = $('#ideCloseBtn');
-
-  if (ib) {
-    ib.onclick = () => {
-      menu.close();
-      if (ideKey(session)) dropTab(session, ideKey(session));
     };
   }
 

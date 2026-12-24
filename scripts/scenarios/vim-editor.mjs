@@ -22,18 +22,32 @@ export default async function (ctx) {
       )
       .then(JSON.parse);
 
-  // the pick: Vim, and ··· says so
+  // ＋'s row for it, as it is named now
+  const said = async () => {
+    await ctx.evaluate(`document.querySelector('#plusBtn, #ptabs .pnew').click()`);
+    await ctx.waitFor(`document.querySelector('#ctxm').open`, { what: '＋’s list' });
+
+    const names = await ctx.evaluate(
+      `[...document.querySelectorAll('#ctxm button .cx')].map(row => row.textContent).filter(name => /^(?:Vim|VS Code Web)$/.test(name))`,
+    );
+
+    await ctx.evaluate(`document.querySelector('#ctxm').close()`);
+    return names;
+  };
+
+  // the pick: Vim, and ＋ says so; ···, in a browser, has VS Code Web, a window there
   out.before = await st();
   ctx.assert.equal(out.before.lbl, 'VS Code Web', 'VS Code Web by default');
   await ctx.evaluate(`document.querySelector('#inEdPick [data-ined="vim"]').click()`);
 
   out.pick = await ctx
     .evaluate(
-      `JSON.stringify({ pref: window.peix.prefs().inEditor, checked: [...document.querySelectorAll('#inEdPick [data-ined]')].map(b => b.dataset.ined + ':' + b.getAttribute('aria-checked')), lbl: document.querySelector('#webBtn .lbl').textContent })`,
+      `JSON.stringify({ pref: window.peix.prefs().inEditor, checked: [...document.querySelectorAll('#inEdPick [data-ined]')].map(b => b.dataset.ined + ':' + b.getAttribute('aria-checked')), lbl: document.querySelector('#webBtn .lbl')?.textContent ?? null })`,
     )
     .then(JSON.parse);
 
-  ctx.assert.deepEqual(out.pick, { pref: 'vim', checked: ['vscode:false', 'vim:true'], lbl: 'Vim' });
+  ctx.assert.deepEqual(out.pick, { pref: 'vim', checked: ['vscode:false', 'vim:true'], lbl: null });
+  ctx.assert.deepEqual(await said(), ['Vim']);
 
   // ⌥⌘E: vim on a tab of its own, beside the chat, in its folder
   await ctx.key('KeyE');

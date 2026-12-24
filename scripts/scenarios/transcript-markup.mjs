@@ -131,7 +131,7 @@ export default async function (ctx) {
     `(e => e && (e.closest('#log') ? 'in the transcript' : 'the real one'))(document.querySelector('#webBtn'))`,
   );
 
-  ctx.assert.equal(out.webBtnIs, 'the real one', "#webBtn is the menu's, not the reply's");
+  ctx.assert.notEqual(out.webBtnIs, 'in the transcript', 'a reply has no id of the board’s');
   await ctx.evaluate(`window.__posts = []`);
   await ctx.evaluate(`window.peixKey('KeyE')`);
   await ctx.sleep(600);

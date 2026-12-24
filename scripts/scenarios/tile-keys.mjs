@@ -461,10 +461,19 @@ export default async function (ctx) {
 
   ctx.assert.equal(await ctx.peix('state().stacked'), true, '⇧⌘D: one over the other');
   ctx.assert.ok(below(await box(ctx, 0), await box(ctx, 1)), 'the zsh under the chat');
-  // tidied (2026-11-25): two halves on a wide column go side by side, claude's on the left — no tree made. The button
-  // is the header's once it is drawn for the split, a frame after it
-  await ctx.waitFor(`document.querySelector('#tidyBtn')`, { what: 'the header’s tidy button' });
-  await ctx.evaluate(`document.querySelector('#tidyBtn').click()`);
+
+  // tidied (2026-11-25): two halves on a wide column go side by side, claude's on the left — no tree made. It is
+  // the layout's list's, whatever the tiles
+  const tidy = async () => {
+    await ctx.evaluate(`document.querySelector('#layoutBtn').click()`);
+    await ctx.waitFor(`document.querySelector('#ctxm').open`, { what: 'the layout’s list' });
+
+    await ctx.evaluate(
+      `[...document.querySelectorAll('#ctxm button')].find(row => row.querySelector('.cx')?.textContent === 'Tidy').click()`,
+    );
+  };
+
+  await tidy();
   await ctx.waitFor(`window.peix.state().stacked === false`, { what: 'the halves side by side' });
   ctx.assert.equal(await ctx.peix('state().tiles'), null, 'still two halves');
   ctx.assert.ok(right(await box(ctx, 0), await box(ctx, 1)), 'the chat on the left');
@@ -495,7 +504,7 @@ export default async function (ctx) {
   await ctx.settle(); // the drop's click swallow gone (a setTimeout 0), or it takes the button's click
   const held = await Promise.all([0, 1].map(tile => ctx.peix(`term(${tile}).id`)));
 
-  await ctx.evaluate(`document.querySelector('#tidyBtn').click()`);
+  await tidy();
   ctx.assert.ok(await tiles(ctx), 'the halves as two tiles, to trade places');
   ctx.assert.equal(await shape(), JSON.stringify(['row', 1, 0]), "Claude's half first");
   await ctx.settle();
