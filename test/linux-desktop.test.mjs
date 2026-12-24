@@ -9,6 +9,7 @@ import { alive, ON_LINUX, startTestServer, tmpDir, waitFor } from '../lib/testse
 
 const desktop = await import('../server/linux/desktop.mjs');
 const { idleSleepOn, inhibitArgs, powerNow } = await import('../server/linux/awake.mjs');
+const { keepSecret, readSecret } = await import('../server/linux/secret.mjs');
 const FAKES = fileURLToPath(new URL('../scripts/fakes/', import.meta.url));
 
 /** A program that is the shell script `body`, named by `knob` until the test ends. */
@@ -96,6 +97,33 @@ test('readIdle: GNOME’s count, else logind’s hint, else unknown', async ctx 
   assert.equal(await desktop.readIdle(), 0);
   writeFileSync(bin, '#!/bin/sh\nexit 1\n');
   assert.ok(Number.isNaN(await desktop.readIdle()));
+});
+
+test('a secret goes in on stdin, comes out on stdout, and is in no argument', async ctx => {
+  const dir = tmpDir('peix-secret-');
+
+  setEnv(ctx, 'SECRET_DIR', dir);
+
+  const bin = fake(
+    ctx,
+    'SECRET_TOOL_BIN',
+    [
+      'echo "$@" >> "$SECRET_DIR/argv"',
+      'case "$1" in store) cat > "$SECRET_DIR/kept";; clear) rm "$SECRET_DIR/kept" 2>/dev/null;;',
+      'lookup) cat "$SECRET_DIR/kept" 2>/dev/null;; esac',
+    ].join('\n'),
+  );
+
+  assert.deepEqual(await readSecret('jira', 'me'), { secret: null }, 'none: exit 1, no word');
+  await keepSecret('jira', 'me', 't0ken');
+  assert.deepEqual(await readSecret('jira', 'me'), { secret: 't0ken' });
+  await keepSecret('jira', 'me', '');
+  await keepSecret('jira', 'me', ''); // none to forget is no failure
+  assert.deepEqual(await readSecret('jira', 'me'), { secret: null });
+  assert.ok(!readFileSync(join(dir, 'argv'), 'utf8').includes('t0ken'));
+  writeFileSync(bin, '#!/bin/sh\necho "the keyring is locked" >&2; exit 1\n');
+  assert.deepEqual(await readSecret('jira', 'me'), { secret: null, why: 'the keyring is locked' });
+  await assert.rejects(keepSecret('jira', 'me', 'x'), /the keyring is locked/);
 });
 
 test('powerNow: the charger, the battery, neither; a mouse’s battery is not the machine’s', () => {
