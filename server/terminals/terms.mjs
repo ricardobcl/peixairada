@@ -284,6 +284,8 @@ export const BOARD_ENV = new Set([
   'PLUGIN_SHELL_BIN',
   'PLUGIN_SHELL_MS',
   'POWER_SUPPLY_DIR',
+  'PEIXAIRADA_UNIT',
+  'SYSTEMD_EXEC_PID',
   ...[
     'claude',
     'gh',
