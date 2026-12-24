@@ -1,6 +1,7 @@
 #!/bin/sh
 # The board as a service of this user's, by whatever this system has for one: launchd (scripts/launchd.sh) on a Mac,
-# systemd (scripts/systemd.sh) on Linux. The commands are the same: install, restart, open, uninstall, status, logs, print.
+# systemd (scripts/systemd.sh) on Linux. The commands are the same: install, restart, open, uninstall, status, logs,
+# print; and on Linux, app: the board in its window.
 set -eu
 DIR=$(dirname "$0")
 case "$(uname -s)" in

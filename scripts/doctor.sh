@@ -36,6 +36,11 @@ if [ -z "$BUILD" ]; then
   look need "which processes run" procps-ng procps ps
   look need "the service's script asks the board whether it is up" curl curl curl
   look need "Claude Code itself: https://claude.com/claude-code" "" "" claude
+  if [ -n "$(gjs -c 'const g = imports.gi; g.versions.Gtk = "4.0"; g.versions.Adw = "1"; g.versions.WebKit = "6.0"; g.Adw; g.WebKit; print("ok")' 2>/dev/null)" ]; then echo "  ok       gjs, with libadwaita and WebKitGTK"
+  else
+    echo "  without  gjs, libadwaita or WebKitGTK 6 — the board in a window of its own; it opens in your browser"; LESS=1
+    DNF="${DNF:-} gjs libadwaita webkitgtk6.0"; APT="${APT:-} gjs gir1.2-adw-1 gir1.2-webkit-6.0"
+  fi
   look want "a tab with the board's key opened for you" xdg-utils xdg-utils xdg-open
   look want "background commands known to have ended; VS Code Web" lsof lsof lsof
   look want "plugins installed from Settings: it asks you outside the page" zenity zenity zenity

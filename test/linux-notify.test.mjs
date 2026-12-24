@@ -101,7 +101,7 @@ test('pack: the bytes are D-Bus’s, padded where it pads, and read back as they
   assert.deepEqual(unpack(signature, pack(signature, values)), [
     ...values.slice(0, 6),
     [
-      ['desktop-entry', 'peixairada'],
+      ['desktop-entry', 'net.peixairada.Board'],
       ['category', 'im.received'],
     ],
     -1,

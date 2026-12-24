@@ -7,7 +7,7 @@ import { join } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { tmpDir } from '../lib/testserver.mjs';
-import { entry, execWord, icoImages } from '../scripts/desktop-entry.mjs';
+import { ID, entry, execWord, icoImages } from '../scripts/desktop-entry.mjs';
 
 const SCRIPT = fileURLToPath(new URL('../scripts/desktop-entry.mjs', import.meta.url));
 
@@ -17,7 +17,19 @@ test('execWord: whatever the folder is called, one word of the line; a newline i
   assert.equal(execWord('/a$(id)`id`"'), '"/a\\\\$(id)\\\\`id\\\\`\\\\""');
   assert.equal(execWord('/a\\b'), '"/a\\\\\\\\b"');
   assert.throws(() => execWord('/a\nExec=evil'), /newline/);
-  assert.match(entry('/src/peix', 7331), /^Exec=env PORT=7331 "\/src\/peix\/scripts\/systemd\.sh" open$/m);
+
+  const lines = entry('/src/peix', 7331).split('\n');
+
+  assert.deepEqual(
+    lines.filter(line => line.startsWith('Exec=')),
+    ['app', 'open'].map(what => `Exec=env PORT=7331 "/src/peix/scripts/systemd.sh" ${what}`),
+  );
+});
+
+test('the launcher has the window’s own name: by another, the dock would not know the window', () => {
+  const app = readFileSync(new URL('../linux/app/app.mjs', import.meta.url), 'utf8');
+
+  assert.equal(/^const ID = '([\w.]+)'/m.exec(app)?.[1], ID);
 });
 
 test('installed and removed: the entry, the picked icon’s images, nothing else', () => {
@@ -39,7 +51,7 @@ test('installed and removed: the entry, the picked icon’s images, nothing else
   utimesSync(theme, listed, listed);
   run('install');
   assert.ok(statSync(theme).mtimeMs > listed.getTime(), 'the old list is not believed');
-  assert.deepEqual(readdirSync(join(dir, 'applications')), ['peixairada.desktop']);
+  assert.deepEqual(readdirSync(join(dir, 'applications')), [`${ID}.desktop`]);
   const image = readFileSync(icon);
 
   assert.equal(image.toString('latin1', 1, 4), 'PNG');

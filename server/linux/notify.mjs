@@ -29,7 +29,7 @@ export const notifyValues = (title, subtitle, body) => [
   [subtitle, body].filter(Boolean).map(asMarkup).join('\n'),
   ['default', 'Open'], // `default` is a press on the notification itself
   [
-    ['desktop-entry', ['s', 'peixairada']],
+    ['desktop-entry', ['s', 'net.peixairada.Board']],
     ['category', ['s', 'im.received']],
   ],
   -1, // shown as long as the desktop shows one

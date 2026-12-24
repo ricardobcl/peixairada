@@ -1,6 +1,7 @@
 #!/usr/bin/env node
-// The board among a Linux desktop's programs: a launcher, which opens it in the browser with its key, and its icon. GNOME
-// also reads a notification's name and icon off it, and lists the board in Settings › Notifications by it.
+// The board among a Linux desktop's programs: a launcher, which opens it in its window (linux/app), or in the browser
+// where the window cannot be, and its icon. The desktop knows the window, the dock its count and GNOME a notification's
+// name by the launcher's own name, so it is the window's ID.
 //   node scripts/desktop-entry.mjs install | uninstall | print      (scripts/systemd.sh runs it)
 //   node scripts/desktop-entry.mjs icon      another was picked (server/linux/launcher.mjs)
 // The entry is https://specifications.freedesktop.org/desktop-entry-spec/latest/; the icon, the one the setup picks.
@@ -11,6 +12,8 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
+
+export const ID = 'net.peixairada.Board'; // linux/app/app.mjs's
 const SIZES = [128, 256]; // what a launcher draws; the .ico has them as PNG
 
 /** One word of an Exec line: quoted for the line, then escaped as every value of the file is. Pure. */
@@ -22,20 +25,29 @@ export function execWord(word) {
 }
 
 /** The entry for the board in `root` on `port`. Pure. */
-export const entry = (root, port) =>
-  [
+export function entry(root, port) {
+  const run = `env PORT=${port} ${execWord(join(root, 'scripts', 'systemd.sh'))}`;
+
+  return [
     '[Desktop Entry]',
     'Type=Application',
     'Name=peixAIrada',
     'Comment=One board for every Claude Code chat',
-    `Exec=env PORT=${port} ${execWord(join(root, 'scripts', 'systemd.sh'))} open`,
+    `Exec=${run} app`,
     'Icon=peixairada',
     'Terminal=false',
     'StartupNotify=true',
     'Categories=Development;',
     'Keywords=claude;chats;agents;',
+    'X-GNOME-UsesNotifications=true',
+    'Actions=browser;',
+    '',
+    '[Desktop Action browser]',
+    'Name=Open in the Browser',
+    `Exec=${run} open`,
     '',
   ].join('\n');
+}
 
 /** The PNGs of an .ico, by size. Pure. */
 export function icoImages(ico) {
@@ -56,7 +68,7 @@ function places(env = process.env) {
   const data = env.XDG_DATA_HOME?.startsWith('/') ? env.XDG_DATA_HOME : join(homedir(), '.local', 'share');
 
   return {
-    launcher: join(data, 'applications', 'peixairada.desktop'),
+    launcher: join(data, 'applications', `${ID}.desktop`),
     theme: join(data, 'icons', 'hicolor'),
     icon: size => join(data, 'icons', 'hicolor', `${size}x${size}`, 'apps', 'peixairada.png'),
   };

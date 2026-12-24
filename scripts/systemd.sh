@@ -3,6 +3,7 @@
 #   scripts/systemd.sh install     # write ~/.config/systemd/user/peixairada.service, enable it, start (or restart) it
 #   scripts/systemd.sh restart [--after N]   # restart after a change to the server — the drawers stay (each hangs off
 #                                  # its own holder, lib/termhold.mjs); N seconds first, for a recap to land
+#   scripts/systemd.sh app         # the board in its window (linux/app), or as `open` does where GTK's libraries are missing
 #   scripts/systemd.sh open        # the board in the default browser, with its key (a tab the server opens with a ticket)
 #   scripts/systemd.sh uninstall   # stop it, disable it, remove the unit and the launcher
 #   scripts/systemd.sh status      # is it loaded / running?
@@ -121,7 +122,16 @@ case "${1:-}" in install|restart|uninstall)
   esac;;
 esac
 
+# what the window needs of the system, beside gjs: asked of gjs itself, for a library's file may be there and not its types
+window_there() {
+  command -v gjs >/dev/null 2>&1 && gjs -c 'const g = imports.gi; g.versions.Gtk = "4.0"; g.versions.Adw = "1"; g.versions.WebKit = "6.0"; g.versions.Soup = "3.0"; g.Adw; g.WebKit; g.Soup;' 2>/dev/null
+}
+
 case "${1:-}" in
+  app)
+    if window_there; then PORT="$PORT" exec gjs -m "$DIR/linux/app/main.mjs"; fi
+    echo "› no window here (scripts/doctor.sh says what is missing): the browser" >&2
+    exec "$0" open;;
   install)
     mkdir -p "$UNIT_DIR"
     # checked before the old one goes: a unit systemd refuses must not leave none at all
@@ -165,5 +175,5 @@ case "${1:-}" in
   status) systemctl --user --no-pager --lines=0 status "$UNIT" 2>/dev/null || echo "$UNIT is not running";;
   logs) exec journalctl --user -u "$UNIT" -n 50 -f;;
   print) unit;;
-  *) sed -n '2,12p' "$0"; exit 1;;
+  *) sed -n '2,13p' "$0"; exit 1;;
 esac
