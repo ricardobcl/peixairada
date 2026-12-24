@@ -174,13 +174,15 @@ test('a connection lost: once the network answers; never for Not now, a draft, t
     await up();
     await until('gone on', session => typed().length === 1 && session.status === 'idle' && !session.foot);
 
-    // Not now
+    // Not now: with the network away, or it goes on before a slow Mac has looked
+    await down();
     stops(LOST);
     const { at } = (await until('cut again', session => session.foot?.cut?.waits)).foot.cut;
 
     assert.equal((await pickup({ go: false, at: '2020-01-01T00:00:00.000Z' })).status, 409);
     assert.equal((await pickup({ go: false, at })).status, 200);
     assert.equal((await until('left', session => !session.foot)).status, 'idle');
+    await up();
     await sleep(900);
     assert.equal(typed().length, 1);
 
