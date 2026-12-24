@@ -24,7 +24,7 @@ const blocks = [
   "# don't run this twice\necho one > a.txt \\\n  && echo 'two # not a note'\n\nprintf 'three\\n'  # the last",
   'wc -c <file name>/x -l "<other>"',
   '$ echo first\nfirst\n$ echo \\\n> second\nsecond',
-  'echo left\u200bover\u00a0\u202eend',
+  'echo left\u200bover\u00a0\u202een\ufe0fd \u2764\ufe0f',
   '! npm test',
 ];
 
@@ -111,7 +111,7 @@ export default async function (ctx) {
   await ctx.waitFor(`document.querySelector('#hidDlg').open`, { what: 'the sheet' });
   await ctx.settle();
   out.marked = await ctx.evaluate(`document.querySelector('#hidText').textContent`);
-  ctx.assert.equal(out.marked, 'echo leftU+200Bover␣ U+00A0U+202Eend');
+  ctx.assert.equal(out.marked, 'echo leftU+200Bover␣ U+00A0U+202EenU+FE0Fd \u2764\ufe0f');
   await ctx.shot('3-hidden');
   await ctx.evaluate(`document.querySelector('#hidGo').click()`);
   await says('% echo leftover end', 'typed without them');

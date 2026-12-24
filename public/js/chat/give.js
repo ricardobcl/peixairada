@@ -5,22 +5,36 @@
 // A character that doesn't show is written out (⟨U+202E⟩), there and in what is typed: what you read is what it gets.
 const GIVE_MAX = 20_000; // characters: past them a file's path serves Claude better than its text
 
+// The one rule of what doesn't show, a command typed from a reply (type-in.js) goes by it too. What joins an emoji's parts
+// is left alone, one of them at a time: a run of them after a picture is hidden like any other.
 const UNSEEN = /(?![\n\t])[\p{Cc}\p{Default_Ignorable_Code_Point}\u2028\u2029\ufff9-\ufffb]/gu;
-const EMOJI_END = /[\p{Extended_Pictographic}\p{Emoji_Modifier}\ufe0f0-9#*]$/u;
+const PICTURE_END = /\p{Extended_Pictographic}$/u;
+const JOINED_END = /[\p{Extended_Pictographic}\p{Emoji_Modifier}\ufe0f]$/u;
 
-/** A text with what doesn't show in it written out: `{ text, count }`. What joins an emoji's parts is left alone. */
+/** A character's code, as it is written out and marked. */
+const unseenCode = char => `U+${char.codePointAt(0).toString(16).toUpperCase().padStart(4, '0')}`;
+
+/** A text with each character that doesn't show as `write` has it. */
+const unseenEach = (text, write) =>
+  text.replace(UNSEEN, (char, at) => {
+    const before = text.slice(Math.max(0, at - 2), at);
+    const after = text.slice(at + 1, at + 3);
+
+    if (char === '\ufe0f' && (PICTURE_END.test(before) || (/[0-9#*]$/.test(before) && after[0] === '\u20e3'))) {
+      return char;
+    }
+
+    if (char === '\u200d' && JOINED_END.test(before) && /^\p{Extended_Pictographic}/u.test(after)) return char;
+    return write(char);
+  });
+
+/** A text with what doesn't show in it written out: `{ text, count }`. */
 function unseenOut(given) {
-  const plain = String(given ?? '').replace(/\r\n?/g, '\n');
   let count = 0;
 
-  const text = plain.replace(UNSEEN, (char, at) => {
-    const before = plain.slice(Math.max(0, at - 2), at);
-    const after = plain.slice(at + 1, at + 3);
-
-    if (char === '\ufe0f' && EMOJI_END.test(before)) return char;
-    if (char === '\u200d' && EMOJI_END.test(before) && /^\p{Extended_Pictographic}/u.test(after)) return char;
+  const text = unseenEach(String(given ?? '').replace(/\r\n?/g, '\n'), char => {
     count++;
-    return `⟨U+${char.codePointAt(0).toString(16).toUpperCase().padStart(4, '0')}⟩`;
+    return `⟨${unseenCode(char)}⟩`;
   });
 
   return { text, count };

@@ -141,27 +141,33 @@ function overBlank(tm, data) {
   return /^(?:[^\x00-\x1f\x7f]|\x1b\[200~)/.test(data) ? '\x7f'.repeat(word.length) + data : data;
 }
 
-// Characters that do not show, and spaces that are not one: a command copied from a page may hold them, and reads as it is
-// not. One that has any is shown whole first, each marked, and is typed without them.
-const HIDDEN =
-  /[\u034f\u17b4\u17b5\u180b-\u180e\x00-\x08\x0b-\x1f\x7f-\x9f\u00a0\u00ad\u061c\u115f\u1160\u1680\u2000-\u200f\u2028-\u202f\u205f-\u206f\u3000\u3164\ufeff\uffa0\ufff9-\ufffb\u{e0000}-\u{e0fff}]/gu;
+// Characters that do not show (give.js says which), and spaces that are not one, which zsh takes as part of a word: a
+// command copied from a page may hold them, and reads as it is not. One that has any is shown whole first, each marked, and
+// is typed without them.
+const ODD_SPACE = /(?! )\p{Zs}/gu;
 
-const ODD_SPACE = /[\u00a0\u1680\u2000-\u200a\u202f\u205f\u3000]/;
+/** A command with each of those as `write` has it. */
+const hiddenEach = (text, write) => unseenEach(String(text), write).replace(ODD_SPACE, write);
 
 /** Text with what does not show marked by its code, escaped. */
 const hiddenHtml = text =>
-  esc(text).replace(
-    HIDDEN,
+  hiddenEach(
+    esc(text),
     char =>
-      `<mark class="hid" title="A character that doesn’t show">${ODD_SPACE.test(char) ? '␣ ' : ''}U+${char.codePointAt(0).toString(16).toUpperCase().padStart(4, '0')}</mark>`,
+      `<mark class="hid" title="A character that doesn’t show">${/\p{Zs}/u.test(char) ? '␣ ' : ''}${unseenCode(char)}</mark>`,
   );
 
-const unhidden = text => String(text).replace(HIDDEN, char => (ODD_SPACE.test(char) ? ' ' : ''));
+const unhidden = text => hiddenEach(text, char => (/\p{Zs}/u.test(char) ? ' ' : ''));
 
 /** Whether to go on with a text: at once with nothing hidden in it, else the text shown whole, its hidden characters
  *  marked, and your press. */
 function seenWhole(text, what) {
-  const count = (String(text).match(HIDDEN) || []).length;
+  let count = 0;
+
+  hiddenEach(text, () => {
+    count++;
+    return '';
+  });
 
   if (!count) return Promise.resolve(true);
   const dlg = /** @type {HTMLDialogElement} */ ($('#hidDlg'));

@@ -77,17 +77,17 @@ export default async function (ctx) {
   // ---- what doesn't show is written out; an emoji's own joins are its own
   await give({
     title: 'Lines 42–43 of totals.js',
-    text: 'const total =\u200b sum(\u202elines); // \u{1f469}\u200d\u{1f4bb} \u2764\ufe0f\nreturn total;',
+    text: 'const total =\u200b sum(\u202elines); // \u{1f469}\u200d\u{1f4bb} \u2764\ufe0f\ufe0f 1\ufe0f\u20e3\nreturn total;',
   });
 
   out.marked = await sheet();
 
   ctx.assert.equal(
     out.marked.text,
-    'const total =⟨U+200B⟩ sum(⟨U+202E⟩lines); // \u{1f469}\u200d\u{1f4bb} \u2764\ufe0f\nreturn total;\n',
+    'const total =⟨U+200B⟩ sum(⟨U+202E⟩lines); // \u{1f469}\u200d\u{1f4bb} \u2764\ufe0f⟨U+FE0F⟩ 1\ufe0f\u20e3\nreturn total;\n',
   );
 
-  ctx.assert.equal(out.marked.say, '2 characters that don’t show are written out, as ⟨U+202E⟩');
+  ctx.assert.equal(out.marked.say, '3 characters that don’t show are written out, as ⟨U+202E⟩');
   await ctx.settle();
   await ctx.shot('light');
 
