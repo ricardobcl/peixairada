@@ -1,5 +1,6 @@
 // Routes: the app's probe and the board's key.
 import { execFile } from 'node:child_process';
+import { IS_LINUX } from '../../lib/platform.mjs';
 import { findBin } from '../bins.mjs';
 import { json, jsonBody, NEXT } from '../http.mjs';
 import {
@@ -16,6 +17,7 @@ import {
   tickets,
   writeKey,
 } from '../key.mjs';
+import { openSecretUrl } from '../linux/desktop.mjs';
 import { sseClients } from '../sse.mjs';
 import { terms } from '../terminals/terms.mjs';
 
@@ -43,6 +45,18 @@ export async function keyRoutes(req, res, url, path) {
   if (req.method === 'POST' && path === '/api/key/open') {
     // a tab with a ticket, in this Mac's default browser: the key goes to its screen
     if (Date.now() - keyOpenAt < 10_000) return json(res, 429, { error: 'a tab with the key was opened a moment ago' });
+
+    if (IS_LINUX) {
+      try {
+        openSecretUrl(`${boardUrl()}#ticket=${newTicket()}`);
+      } catch (error) {
+        return json(res, 501, { error: error.message });
+      }
+
+      setKeyOpenAt(Date.now());
+      return json(res, 202, { opening: true });
+    }
+
     // the ticket on osascript's stdin, never an argument (2026-11-06): `ps` is setuid root on macOS and shows every
     // account's arguments, so `open <url>#ticket=…` let another account read the ticket and claim the key first
     const bin = findBin('osascript', 'a tab with the key cannot be opened');

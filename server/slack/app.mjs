@@ -2,7 +2,9 @@
 // alone: given a permalink it only comes to the front (2026-12-28). The address is made of the link as the board reads one
 // (slack/read.mjs), so nothing else a page asks for reaches `open`.
 import { execFile } from 'node:child_process';
+import { IS_LINUX } from '../../lib/platform.mjs';
 import { findBin } from '../bins.mjs';
+import { openUrl } from '../linux/desktop.mjs';
 import { slackLinks } from './read.mjs';
 
 const OPEN_MS = 15_000;
@@ -27,11 +29,13 @@ export function appAddress({ channel, ts, thread }, team) {
   return `slack://channel?${new URLSearchParams({ ...parts, ...(thread && { thread_ts: thread }) })}`;
 }
 
-/** Opened in Slack's app; a throw says why it was not. */
-export function openInSlack(link, team = '') {
+/** Opened in Slack's app; a throw says why it was not. Linux has no way to name the app: the link goes to the browser,
+ *  where Slack's own page hands it on. */
+export async function openInSlack(link, team = '') {
+  if (IS_LINUX) return openUrl(link.url);
   const bin = findBin('open', 'a Slack link cannot be opened in its app');
 
-  if (!bin) return Promise.reject(new Error('no `open` on this Mac'));
+  if (!bin) throw new Error('no `open` on this Mac');
 
   return /** @type {Promise<void>} */ (
     new Promise((done, fail) => {

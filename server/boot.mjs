@@ -6,6 +6,7 @@ import { dirname, join } from 'node:path';
 import { CLAUDE_DIR, HOST, NOTIFY, PORT, PROJECTS_DIR, REGISTRY_POLL_MS, SESSIONS_DIR, STATE_FILE } from './env.mjs';
 import { agentsSoon, pastSweep, scanAgents } from './agents/subagents.mjs';
 import { keepAwake, POWER_POLL_MS, readPower } from './awake.mjs';
+import { sweepOpenPages } from './linux/desktop.mjs';
 import { chat, chatReset } from './chat.mjs';
 import { sweepHeads } from './drift.mjs';
 import { booted, server } from './http.mjs';
@@ -246,6 +247,7 @@ export async function main() {
     }
   } // the switch outlives a restart
 
+  sweepOpenPages();
   readPower();
   cpuBusy(); // the first sample: the status bar's first ask has a share to give
   pollRepos();
