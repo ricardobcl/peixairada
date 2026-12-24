@@ -164,7 +164,7 @@ function replyBlocks() {
 // `x`) or its branch changed. An answer may be a promise: what has come is `list`, in the parts' order, and those drawing
 // from it hear of the rest (`offers:changed`).
 const offersHad = new Map(); // a block's id → {of, list, all}
-const OFFERS_MOST = 40;
+const OFFERS_MOST = 200;
 
 const goodOffer = offer => !!offer && typeof offer.label === 'string' && typeof offer.fn === 'function';
 
@@ -190,7 +190,7 @@ function blockOffers(block, session = state.sessions.get(state.current)) {
 
       if (!goodOffer(got[index])) return;
       entry.list = got.filter(goodOffer);
-      if (offersHad.get(block.id) === entry) emit('offers:changed');
+      if (offersHad.get(block.id) === entry) emit('offers:changed', block.id);
     }),
   ).then(() => entry.list);
 

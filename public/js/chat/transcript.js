@@ -662,6 +662,7 @@ function renderLog() {
   }
 
   if (finding) findAgain();
+  watchBlocks();
   tvSoon(); // the timeline reads the same entries
 }
 
@@ -694,6 +695,7 @@ function logOlder(entries) {
   state.entries.unshift(...entries);
   Object.assign(logView, { run, group, drawnRun, lastWho, dayKey, n: logView.n + entries.length });
   log.scrollTop = log.scrollHeight - keep;
+  watchBlocks();
   tvSoon();
 }
 

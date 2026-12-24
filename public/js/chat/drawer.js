@@ -23,6 +23,10 @@ const newTerm = (el, half) => ({
   ws: null,
   xt: null,
   fit: null,
+  blank: /** @type {{ id: string, word: string } | null} */ (null), // a `<blank>` left selected at its prompt (type-in.js)
+  drag: null, // the last press in Claude's, and the cells before it (pick-block.js)
+  away: false, // its blocks' buttons out of the way, of a drag or the wheel (block-button.js)
+  awayTimer: 0,
   gpu: null, // its renderer on the GPU, while it has one (wearGpu)
   gpuSized: null, // its hold on xterm's resizes
   gpuLost: false, // its context lost for good: drawn as text (wearGpu)…

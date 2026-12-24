@@ -139,11 +139,13 @@ function ensureXterm(tm) {
   });
 
   tm.xt.onResize(() => termWrote(tm));
+  tm.xt.onRender(() => tm.kind === 'claude' && drawTermButtons(tm));
 
   // The rest is the half's, not its xterm's: once, whatever xterm a stuck one is replaced by (rebuildTerm).
   if (tm.hooked) return;
   tm.hooked = true;
   guardLinks(tm);
+  hookButtons(tm);
 
   $(tm.el.tbody).addEventListener('mousedown', event => {
     tm.blank = null;

@@ -10,7 +10,7 @@
 const SQUASH = /[\s\u2500-\u257f]+/g; // spaces and box drawing
 const MARGIN = /^[⏺●❯⎿▎]+/;
 const LIST_MARK = /^(?:[-•*◦▪](?:\[x?\])?|\d{1,3}\.|[a-z]{1,4}\.)/; // drawn before an item, no part of its text
-const NOT_WORDS = '.cbar, .codefold > summary, .vh, svg, style, script'; // the board's own, in a message's text
+const NOT_WORDS = '.cbar, .offb, .codefold > summary, .vh, svg, style, script'; // the board's own, in a message's text
 const PLACE_MIN = 12; // characters that tell a place, short of a whole message
 const PLACE_ROWS = 40; // how far around a row is read
 const PLACE_HITS = 2000;
@@ -23,7 +23,7 @@ function wordsOf(el) {
   const count = el.getElementsByTagName('a').length;
   const had = wordsHad.get(el);
 
-  if (had?.count === count) return had;
+  if (had?.count === count && had.nodes.every(({ node }) => node.isConnected)) return had; // a block coloured since has others
 
   const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
   const words = { count, text: '', anchors: [], nodes: [] };

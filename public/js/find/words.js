@@ -17,7 +17,7 @@ const FIND_BLOCK =
 
 // what is the board's own beside the words: who and when, a block's bar, a fold's summary, words for a reader alone
 const FIND_SKIP =
-  '.who, .turnfoot, .vh, .cbar, .fskip, .toolgroup > summary, .codefold > summary, .peerq, .presence, .lognew, .empty, .go, .sysline, svg, style, script, [hidden]';
+  '.who, .turnfoot, .vh, .cbar, .offb, .fskip, .toolgroup > summary, .codefold > summary, .peerq, .presence, .lognew, .empty, .go, .sysline, svg, style, script, [hidden]';
 
 const foldedNodes = new WeakMap(); // a text node → its text as it was, folded; the block it is in; whether it is left out
 

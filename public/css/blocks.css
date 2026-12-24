@@ -6,8 +6,102 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-#ctxm button.prod :is(.ct, .cgl) {
+#ctxm button.prod :is(.ct, .cx, .cgl) {
   color: var(--visit);
+}
+/* the button on a block (chat/block-button.js): one fill, two presses when there is more than one thing to do */
+.offb {
+  --off-bg: color-mix(in srgb, var(--ink) 9%, var(--code-bg));
+  --off-hi: color-mix(in srgb, var(--ink) 16%, var(--code-bg));
+  display: inline-flex;
+  height: 20px;
+  border-radius: 10px;
+  background: var(--off-bg);
+  color: var(--ink);
+  user-select: none;
+}
+.offb.prod {
+  --off-bg: color-mix(in srgb, var(--visit) 14%, var(--code-bg));
+  --off-hi: color-mix(in srgb, var(--visit) 24%, var(--code-bg));
+  color: var(--visit);
+}
+.offb button {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 100%;
+  padding: 0 9px 0 6px;
+  border: 0;
+  border-radius: inherit;
+  background: none;
+  color: inherit;
+  font:
+    550 var(--fs-xs)/1 'Inter Variable',
+    -apple-system,
+    BlinkMacSystemFont,
+    'Segoe UI',
+    sans-serif;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.offb button:hover {
+  background: var(--off-hi);
+}
+.offb .ic {
+  flex: none;
+  width: 12px;
+  height: 12px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.offb .offgo:not(:last-child) {
+  padding-right: 3px;
+}
+.offb .offmore {
+  padding: 0 5px 0 1px;
+}
+/* in the transcript: on the block's top edge, by the code; a folded one's at its row's end */
+.codebox > .offb {
+  position: absolute;
+  top: -10px;
+  left: 9px;
+}
+.codefold > summary {
+  position: relative;
+}
+.codefold > summary > .offb {
+  position: absolute;
+  top: 50%;
+  right: 5px;
+  translate: 0 -50%;
+}
+/* over the terminal: a row's height, on the cells */
+.offl {
+  position: absolute;
+  inset: 0;
+  z-index: 7;
+  pointer-events: none;
+}
+.offl .offat {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  height: var(--cell);
+}
+.offl .offat.above {
+  align-items: flex-start; /* a line of light between it and the code */
+}
+.offl .offb {
+  height: calc(var(--cell) - 1px);
+  border-radius: calc(var(--cell) / 2);
+  pointer-events: auto;
+}
+.offl .offp {
+  position: absolute;
+  visibility: hidden;
 }
 /* ---- a command typed where it belongs (chat/type-in.js) ------------------------------------------------------------------ */
 /* its text shown whole first, when it has a character that does not show: each marked by its code */

@@ -90,6 +90,18 @@ function dragMark(drag) {
   return drag.mark;
 }
 
+/** The row in sight Claude's prompt starts at, its top rule: under it nothing is a reply's. */
+function promptAt(xt) {
+  const buffer = xt.buffer.active;
+  const rules = [];
+
+  for (let at = xt.rows - 1; at >= 0 && rules.length < 2; at--) {
+    if (/^\s*─{10}/.test(buffer.getLine(buffer.viewportY + at)?.translateToString(true) || '')) rules.push(at);
+  }
+
+  return rules[1] ?? rules[0] ?? xt.rows;
+}
+
 /** What is selected in Claude's terminal now, a row of it an entry as rowRead gives one. Throws, in words, when it goes on
  *  past the rows in sight. */
 function dragRows(tm) {
@@ -99,13 +111,7 @@ function dragRows(tm) {
   if (!mark) return [];
   const buffer = xt.buffer.active;
   const line = at => buffer.getLine(buffer.viewportY + at);
-  const rules = [];
-
-  for (let at = xt.rows - 1; at >= 0 && rules.length < 2; at--) {
-    if (/^\s*─{10}/.test(line(at)?.translateToString(true) || '')) rules.push(at);
-  }
-
-  const end = rules[1] ?? rules[0] ?? xt.rows; // the prompt's top rule: under it nothing is a reply's
+  const end = promptAt(xt);
   const lit = []; // a blank row is painted too
   const rows = [];
 

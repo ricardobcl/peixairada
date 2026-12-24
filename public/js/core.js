@@ -43,7 +43,7 @@ tvHint.done = false;
 //   chat:opened (id)               the transcript's box was given another chat
 //   chat:current (id | null)       the open chat is another, or none (state.current), before its transcript comes
 //   place:changed                  Space, the list or Skills came or went with no draw of the board
-//   offers:changed                 what can be done with a block of the newest reply came later (chat/blocks.js)
+//   offers:changed (id | null)     what can be done with a block came later, or with every one (chat/blocks.js)
 const HOOK_NAMES = ['board:drawn', 'chat:opened', 'chat:current', 'place:changed', 'offers:changed'];
 
 const HOOKS = new Map(HOOK_NAMES.map(name => [name, []]));
@@ -297,6 +297,7 @@ const prefs = {
   termFont: null, // the drawers' font (2026-11-28): a family by its name, the board's stack behind it; none, the board's
   termSize: null, // the last drawer's {cols, rows}: what a drawer started before any xterm exists asks for (termSize())
   termGpu: true, // the drawers drawn on the GPU (2026-12-12, term-gpu.js), on at first (2026-12-13)
+  blockButtons: true, // the button on a query or a command, over Claude's terminal too: on trial (2026-12-24, block-button.js)
   gpuOn: 0, // …and turned on once on a board saved before that, which held it off whether turned or not
   termReader: false,
   pageZoom: 1,
