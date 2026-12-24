@@ -3,10 +3,12 @@
 // `quiet`, and nothing posts a banner for it: not the app (Bridge.swift reads the flag off the bridge), not a browser
 // tab (the page's Notification below), not the server's osascript. What this checks is the page's half, the
 // server's word travelling to every page, and that the word survives a restart.
-import { readFileSync } from 'node:fs';
+import { appendFileSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { waitFor } from '../../lib/testserver.mjs';
+import { replyLines } from '../fixture.mjs';
 
-export const meta = { server: true, fixture: 'auto' };
+export const meta = { server: true, fixture: 'auto', env: { GATHER_MS: '1500' } };
 
 export default async function (ctx) {
   const out = {};
@@ -30,6 +32,34 @@ export default async function (ctx) {
   await ctx.waitFor(`window.__banners.length === 1`, { what: 'a banner for the alert while notifications are on' });
   out.on = await ctx.evaluate(`({ quiet: window.__alerts[0]?.quiet, banner: window.__banners[0]?.title })`);
   ctx.assert.equal(out.on.quiet, false, 'the alert is not quiet');
+
+  // the replies that ask nothing, in one banner (2026-12-24, server/gather.mjs): each comes quiet, then the one
+  const pick = `document.querySelector('#gatherOn')`;
+
+  ctx.assert.equal(await ctx.evaluate(`${pick}.checked`), false, 'off at first');
+  await ctx.evaluate(`${pick}.click()`);
+
+  await waitFor(async () => JSON.parse(readFileSync(join(ctx.server.dir, 'state.json'), 'utf8')).gather === true, {
+    what: 'gathered, in the state file',
+  });
+
+  for (const chat of ctx.fixture.chats.slice(0, 2)) {
+    const lines = replyLines({ id: chat.id, cwd: chat.cwd, text: 'The tests pass.', at: new Date() });
+
+    appendFileSync(chat.file, `${lines.map(line => JSON.stringify(line)).join('\n')}\n`);
+  }
+
+  await ctx.waitFor(`window.__banners.length === 2`, { what: 'one banner for the two', timeout: 9000 });
+
+  out.gathered = await ctx.evaluate(
+    `({ banner: window.__banners[1], quiet: window.__alerts.filter(one => one.kind === 'reply' && one.sessionId).map(one => one.quiet), marks: document.querySelectorAll('#slist > .card .badge').length })`,
+  );
+
+  ctx.assert.equal(out.gathered.banner.title, '2 chats finished');
+  ctx.assert.match(out.gathered.banner.body, /^None of them asks you anything\.\n/);
+  ctx.assert.deepEqual(out.gathered.quiet, [true, true]);
+  ctx.assert.equal(out.gathered.marks, 2, 'each card has its mark');
+  await ctx.evaluate(`${pick}.click(); window.__banners.length = 1; window.__alerts.length = 1`);
 
   // Off, from the settings themselves (⌘, since 2026-09-28; the cog's popover before)
   await ctx.cmd('Comma');

@@ -1,13 +1,16 @@
 // Routes: the board's own lists — pinned and hidden projects, Pinned chats, named projects — and its switches,
 // notifications and icons from titles.
 import { findState, switchFind } from '../find/index.mjs';
+import { sayGathered } from '../gather.mjs';
 import { json, jsonBody, NEXT } from '../http.mjs';
+import { nativeAlert } from '../notify.mjs';
 import { projectInput, projectList } from '../sessions.mjs';
 import { broadcast, schedulePush } from '../sse.mjs';
 import {
   autoIcons,
   hiddenProjects,
   isRemoved,
+  gatherOn,
   notificationsOn,
   pinned,
   priority,
@@ -17,6 +20,7 @@ import {
   sessions,
   setAutoIcons,
   setHiddenProjects,
+  setGatherOn,
   setNotificationsOn,
   setPinned,
   setPriority,
@@ -84,14 +88,20 @@ export async function boardRoutes(req, res, url, path) {
   }
 
   if (req.method === 'PUT' && path === '/api/notifications') {
-    // the cog's switch: system notifications on or off, for every page and the app
-    const body = await jsonBody(req);
+    // the cog's switch: system notifications on or off, for every page and the app; `gather`, the replies that ask
+    // nothing in one banner (2026-12-24)
+    const { on, gather } = await jsonBody(req);
 
-    if (typeof body.on !== 'boolean') return json(res, 400, { error: 'expected {on: true|false}' });
-    setNotificationsOn(body.on);
+    if (typeof on !== 'boolean' && typeof gather !== 'boolean') {
+      return json(res, 400, { error: 'expected {on: true|false} or {gather: true|false}' });
+    }
+
+    if (typeof on === 'boolean') setNotificationsOn(on);
+    if (typeof gather === 'boolean') setGatherOn(gather);
     saveState();
-    broadcast('notifications', { on: notificationsOn });
-    return json(res, 200, { ok: true, on: notificationsOn });
+    if (gather === false) sayGathered(nativeAlert); // none left unsaid
+    broadcast('notifications', { on: notificationsOn, gather: gatherOn });
+    return json(res, 200, { ok: true, on: notificationsOn, gather: gatherOn });
   }
 
   // Settings' Search every chat (2026-12-21): the index of what was said, kept or deleted; and how it stands

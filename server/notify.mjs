@@ -4,6 +4,7 @@ import { NOTIFY, SCRATCH_DIR } from './env.mjs';
 import { driftOf } from './drift.mjs';
 import { startedByClaude } from './links.mjs';
 import { namedTitle } from './looks.mjs';
+import { gathers } from './gather.mjs';
 import { statusOf, summary } from './sessions.mjs';
 import { broadcast } from './sse.mjs';
 import { indexing, isRemoved, mutedChats, notificationsOn, snoozed } from './state.mjs';
@@ -37,6 +38,9 @@ export function nativeNotify(title, subtitle, body) {
     () => {},
   );
 }
+
+/** An alert that says its own heading, posted by the server. */
+export const nativeAlert = evt => nativeNotify(evt.heading, evt.title, evt.snippet);
 
 /** What an alert of this chat says of itself (2026-11-02): off for every chat (the cog), or this chat muted — or snoozed
  *  (2026-11-24, round XXX): what does not wake it calls you on nothing. */
@@ -87,6 +91,13 @@ function alertOf(session, kind) {
     ...(kind === 'reply' && pickingUp(session) && { quiet: true }), // cut off, and about to go on by itself (2026-12-24)
     ...(kind === 'reply' && startedByClaude(session.id) && { quiet: true }), // the chat that started it hears it; its question is still yours
   };
+
+  // it only reports: said with the others of its quarter of an hour, if you have them gathered (2026-12-24)
+  const reports = kind === 'reply' && !evt.quiet && !sum.closing && !sum.stopped;
+
+  if (reports && gathers(session, { name: evt.title, project: evt.project, snippet: evt.snippet }, nativeAlert)) {
+    evt.quiet = true;
+  }
 
   broadcast('alert', evt);
 

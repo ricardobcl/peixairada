@@ -387,7 +387,7 @@ real one (by device and inode), and `inClaudeDir` refuses a chat folder inside i
   → `animations-let-go.mjs`
 * **The small controls' hover ease is an `:is()` containing ids**: a `.btn` or `.act` with its own `transition` needs
   an id in its selector or it silently loses.
-* **No in-page toasts.** Alerts are the badge and a system notification; off, they go out `quiet: true`, which every
+* **No in-page toasts.** Alerts are the badge and a system notification; off or gathered (`gather.mjs`), they go out `quiet: true`, which every
   poster reads. → `notifications.mjs`
 * **A change to tokens.css's `--frame` changes the hex pairs in Window.swift's `buildWindow` too.**
   → `shell-checks/window-ground.mjs`

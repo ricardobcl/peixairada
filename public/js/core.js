@@ -221,6 +221,7 @@ const state = {
   unread: new Map(),
   entries: [],
   notifications: true,
+  gather: false, // the replies that ask nothing in one banner (server/gather.mjs)
   findIndex: { on: true, left: null, bytes: 0, failed: '' }, // ⇧⌘F's index, the server's (2026-12-21)
   autoIcons: false, // Settings' Icons from titles, the server's (2026-12-11)
   tracking: {}, // what is tracked of your usage, the server's (2026-12-01)

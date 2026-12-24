@@ -29,7 +29,9 @@ setup file, and how the pictures are made.
   *In 15 minutes*: a question wakes a snooze). The Dock badge counts the chats asking
   you and those with a new reply. The fish in the menu bar is dim when nothing wants you and full when something does, and
   its number is the questions alone; it floats belly-up if the server dies. Its menu lists the chats asking you, then
-  *Show Board* and *Quit*.
+  *Show Board* and *Quit*. Settings › General has **Gather what asks nothing** (off at first): replies that only report come
+  in one banner a quarter of an hour after the first, *5 chats finished*, less the ones you have read by then. A question,
+  a turn that failed and a PR's turn still ring at once, and the cards show each reply as it comes.
 - 🚥 **No title bar** (the app, in a window) — the window's three lights sit on the board's own top row, in one corner
   whatever is open, as Chrome keeps them in its tab strip. Drag the window by any empty part of that row, in every place;
   a double-click there does what your Mac's title bars do, and on a chat's title it renames the chat. Full screen,

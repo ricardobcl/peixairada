@@ -146,6 +146,13 @@ export function setNotificationsOn(value) {
   notificationsOn = value;
 }
 
+// …and whether the replies that ask nothing are gathered into one banner (2026-12-24, gather.mjs): off at first.
+export let gatherOn = false;
+
+export function setGatherOn(value) {
+  gatherOn = value;
+}
+
 // What the board keeps of your usage (2026-12-01), each off until you turn it on in Settings › Usage: `usage` the plan's
 // limits polled over time (and the server polling for them with no page open), `tokens` each reply's four counts and
 // its chat, and with it `names` each chat's name, `projects` its folder and project and `model` each reply's model;
@@ -341,6 +348,7 @@ export function loadState() {
     hiddenProjects = Array.isArray(st.hidden) ? st.hidden.filter(key => typeof key === 'string') : [];
     envs = st.envs || {};
     notificationsOn = st.notifications !== false;
+    gatherOn = st.gather === true;
     setTracking(st.tracking);
     setUsagePoll(st.usagePoll);
     prTurns = st.prTurns && typeof st.prTurns === 'object' ? st.prTurns : {};
@@ -447,6 +455,7 @@ export function saveState() {
         hidden: hiddenProjects,
         envs,
         notifications: notificationsOn,
+        gather: gatherOn,
         tracking,
         usagePoll: usagePollMin,
         prTurns,

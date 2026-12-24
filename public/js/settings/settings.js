@@ -256,7 +256,13 @@ $('#shead').addEventListener('click', event => {
 // server puts on each alert. A browser that has never been asked is asked on the way to on — the app has its own
 // permission, granted to the app.
 const showNotify = () => {
+  const row = $('#gatherOn').closest('.srow');
+
   $('#notifyOn').checked = state.notifications;
+  $('#gatherOn').checked = state.gather;
+  $('#gatherOn').disabled = !state.notifications;
+  row.classList.toggle('off', !state.notifications);
+  row.title = state.notifications ? '' : 'Notifications are off';
   if (state.snapshots) renderBar();
 };
 
@@ -274,3 +280,14 @@ function setNotify(on) {
 }
 
 $('#notifyOn').addEventListener('change', event => setNotify(event.target.checked));
+
+// …and the replies that ask nothing, in one banner (2026-12-24)
+$('#gatherOn').addEventListener('change', event => {
+  state.gather = event.target.checked;
+
+  api('PUT', '/api/notifications', { gather: state.gather }).catch(error => {
+    state.gather = !state.gather;
+    showNotify();
+    note($('#gatherOn'), `Could not save the switch: ${error.message}`, true);
+  });
+});

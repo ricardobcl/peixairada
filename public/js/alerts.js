@@ -105,9 +105,38 @@ $('#soundsOn').addEventListener('change', event => {
   if (audioUp()) setTimeout(() => chime('reply'), 30);
 });
 
+/** The replies that asked nothing, in one banner (2026-12-24, server/gather.mjs): each was counted as it came. */
+function gatheredAlert(alert) {
+  if (fishing.until) return; // gone fishing: they count, and nothing is said
+  const { heading, title, snippet, chat, quiet } = alert;
+
+  if (inApp) {
+    post({
+      type: 'alert',
+      kind: 'gathered',
+      heading,
+      title,
+      snippet,
+      sessionId: chat || '',
+      serverNotify: !!state.serverNotify,
+      quiet: !!quiet,
+    });
+  }
+
+  if (quiet || !('Notification' in window) || Notification.permission !== 'granted') return;
+  const notification = new Notification(heading, { body: `${title}\n${snippet}`, tag: 'gathered' });
+
+  notification.onclick = () => {
+    window.focus();
+    if (chat) openSession(chat, { locate: true });
+    notification.close();
+  };
+}
+
 function onAlert(alert) {
   if (alert.kind === 'chat') return chatAlert(alert); // the chat's (2026-10-17): its own rules
   if (alert.kind === 'lunch') return lunchAlert(alert); // lunch's (2026-10-18)
+  if (alert.kind === 'gathered') return gatheredAlert(alert);
   if (alert.kind === 'plugin') return pluginAlert(alert); // a plugin's (2026-12-19, plugins.js)
 
   const viewing =

@@ -173,6 +173,7 @@ async function connect() {
     iconSync();
     renderSetup();
     state.notifications = snapshot.notifications !== false;
+    state.gather = snapshot.gather === true;
     showNotify();
     takeFindIndex(snapshot.findIndex || state.findIndex);
     state.autoIcons = snapshot.autoIcons === true;
@@ -323,7 +324,10 @@ async function connect() {
   });
 
   es.addEventListener('notifications', event => {
-    state.notifications = JSON.parse(event.data).on !== false;
+    const { on, gather } = JSON.parse(event.data);
+
+    state.notifications = on !== false;
+    state.gather = gather === true;
     showNotify();
   });
 
