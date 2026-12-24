@@ -30,6 +30,7 @@ import {
   whenWords,
 } from './model.mjs';
 import { outboxSaid, outboxTick } from './outbox.mjs';
+import { pastesSaid } from '../paste.mjs';
 import { cleanOver, goalSaid, goalTick, stillAsks, templates } from './goals/engine.mjs';
 import { deskLoops } from './goals/desk.mjs';
 import { handTick } from './goals/handover.mjs';
@@ -470,7 +471,7 @@ export function loopsSummary(now = Date.now()) {
     rules,
     usage: usage.week,
     recipes: RECIPES,
-    outbox: outboxSaid(),
+    outbox: [...pastesSaid(), ...outboxSaid()],
     templates,
     open: out.map(runSaid),
     tries: (store.runs[TRY] || []).slice(-5).map(runSaid),

@@ -8,12 +8,11 @@
 //     again; on your own PR its checks gone red, a conflict, or nothing left between it and its merge.
 //   · When: SETTLE_MS after the last of it, and not while a pushed head's checks still run (CHECKS_MS at most).
 //   · What it obeys: the limits every loop does (holdOf: paused, the quiet hours, the week's plan, `looks.perDay`), and
-//     CHAT_A_DAY a chat. Never into a claude that is not this board's, nor over a draft of yours (draftIn).
+//     CHAT_A_DAY a chat. Never into a claude that is not this board's, nor over a draft of yours (terminals/say.mjs).
 //   · Nothing new stays quiet: a reply that begins so is no reply of the chat's (the fold: `session.looked`), and its
 //     PR's round is let go (waiveTurn), so a tick stands and no card moves.
 // Until the look has answered, the PR's move is held off the chat (`pr.held`: callsChat, notifyPr), and given back to it
 // as it was when no look can be had.
-import { existsSync } from 'node:fs';
 import { autoOf, LOOKS_ID, wordsOf } from './auto.mjs';
 import { holdOf, newRunId, sayLoops } from './loops/engine.mjs';
 import { addRun, hiddenRun, patchRun, runById, store } from './loops/store.mjs';
@@ -37,11 +36,8 @@ import {
   waits,
   waitsFrom,
 } from './state.mjs';
-import { draftIn } from './terminals/draft.mjs';
-import { typeTerm } from './terminals/socket.mjs';
-import { killTerm, spawnOnce, spawnTerm } from './terminals/spawn.mjs';
-import { termOf } from './terminals/terms.mjs';
-import { forClaude } from './terminals/typable.mjs';
+import { cannotSay, drawerOf, sayTo } from './terminals/say.mjs';
+import { killTerm } from './terminals/spawn.mjs';
 import { closingAsk, lookText } from './transcript/text.mjs';
 
 export const WAITS_TICK_MS = Number(process.env.WAITS_TICK_MS || 10_000);
@@ -126,24 +122,6 @@ function lookOn(session, end, now = Date.now()) {
 
   if (rec?.off) return false;
   return !!rec?.on || (looks().on && end >= (waitsFrom || '') && now - msOf(end) < KEEP_MS);
-}
-
-/** The drawer its claude runs in, if one does. */
-const drawerOf = session => {
-  const term = termOf(session);
-
-  return term && term.exited === null ? term : null;
-};
-
-/** Why the board cannot type into it, for good or till you do something, or null. */
-function cannot(session) {
-  const term = drawerOf(session);
-
-  if (session.alive && !term) {
-    return session.live?.entrypoint === 'claude-vscode' ? 'it runs in VS Code' : 'it runs outside the board';
-  }
-
-  return term || existsSync(session.live?.cwd || session.cwd || '') ? null : 'its folder is gone';
 }
 
 // ---- what moved --------------------------------------------------------------------------------------------------------
@@ -243,22 +221,6 @@ function giveBack(session, rec) {
   for (const pr of told) notifyPr(pr.url, pr.turn, [session]);
 }
 
-/** Your words typed into the chat, in its drawer or in one it is resumed in. Null once they went, else why not. */
-async function say(session, rec, text) {
-  const term = drawerOf(session);
-
-  if (term) return (await draftIn(term)) ? DRAFT : typeTerm(term, forClaude(text), true);
-
-  const spawned = await spawnOnce(`${session.id}:claude`, () =>
-    spawnTerm({ cwd: session.live?.cwd || session.cwd, sessionId: session.id, prompt: text }),
-  );
-
-  if (spawned.code !== 201) return spawned.error || 'it could not be resumed';
-  Object.assign(rec.asked, { term: spawned.terminal.id, mine: true });
-  return null;
-}
-
-const DRAFT = 'there’s a draft of yours in it';
 const asking = new Set(); // chats whose words are on their way
 
 async function look(session, rec, urls, total, now) {
@@ -272,7 +234,10 @@ async function look(session, rec, urls, total, now) {
   let failed;
 
   try {
-    failed = await say(session, rec, lookText(rec.words || looks().words, why, total - urls.length));
+    const said = await sayTo(session, lookText(rec.words || looks().words, why, total - urls.length));
+
+    failed = said.error;
+    if (said.term) Object.assign(rec.asked, { term: said.term, mine: true });
   } catch (error) {
     failed = error.message;
   } finally {
@@ -435,7 +400,7 @@ function tick(session, now) {
     const day = iso(now).slice(0, 10);
 
     const no =
-      cannot(session) ||
+      cannotSay(session) ||
       holdOf({ id: LOOKS_ID, do: 'goal', perDay: looks().perDay }, now)?.said ||
       (kept.day === day && kept.count >= CHAT_A_DAY ? `it has looked ${CHAT_A_DAY} times today` : null);
 
@@ -445,7 +410,7 @@ function tick(session, now) {
     } else if (now >= (kept.due.again || 0) && Object.values(waits).filter(one => one.asked).length < AT_ONCE) {
       look(session, kept, kept.due.urls, wait.prs.length, now);
     }
-  } else kept.hold = kept.due?.again ? kept.hold : cannot(session);
+  } else kept.hold = kept.due?.again ? kept.hold : cannotSay(session);
 
   if (kept.due && !kept.due.gave && !kept.hold) hold(session, kept.due.urls, true);
 
@@ -475,7 +440,7 @@ export function looksFirst(url) {
   const session = homeChat(url);
   const rec = session && waits[session.id];
 
-  if (!rec?.saw?.[url] || !lookOn(session, rec.end) || cannot(session)) return false;
+  if (!rec?.saw?.[url] || !lookOn(session, rec.end) || cannotSay(session)) return false;
   if (holdOf({ id: LOOKS_ID, do: 'goal', perDay: looks().perDay }, Date.now())) return false;
   hold(session, [...session.prs.filter(pr => pr.held).map(pr => pr.url), url], true);
   return true;
@@ -505,7 +470,7 @@ export function waitSaid(session) {
     looking,
     busy,
     due: !!rec.due && !looking && !rec.hold,
-    hold: on ? rec.hold || cannot(session) : null,
+    hold: on ? rec.hold || cannotSay(session) : null,
     asks: !!closingAsk(session.replyText) && !isDone(session),
     looked: session.looked?.quiet ? { at: session.looked.at, why: session.looked.why } : null,
   };

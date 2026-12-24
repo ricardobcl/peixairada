@@ -202,6 +202,7 @@ export const BOARD_ENV = new Set([
   'CHAT_SLOW_MS',
   'CHAT_GAP_MS',
   'CHAT_INVITES_MS',
+  'PASTE_HOLD_MS',
   'LUNCH_TICK_MS',
   'INSTAGRAM_BIN',
   'READER_BIN',

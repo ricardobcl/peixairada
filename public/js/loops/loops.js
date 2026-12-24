@@ -641,7 +641,7 @@ for (const id of ['lrPause', 'lrLine', 'lrQuiet', 'lrFrom', 'lrTo', 'lrCap']) {
 
 // …and the chats that wait (2026-12-23): the setup's `auto.looks`
 function lkDraw() {
-  const { looks, early } = state.config.auto;
+  const { looks, early, paste } = state.config.auto;
 
   $('#lkOn').checked = looks.on;
   $('#lkWords').value = looks.words;
@@ -651,6 +651,9 @@ function lkDraw() {
   }
 
   $('#lkCap').value = String(looks.perDay);
+
+  $('#psPr').value = paste.pr;
+  $('#psSlack').value = paste.slack;
 
   // …and Settings › PRs' two rows (`auto.early`)
   $('#erOn').checked = early.on;
@@ -679,6 +682,8 @@ const AUTO_SETS = {
   lkOn: el => ({ looks: { on: el.checked } }),
   lkWords: el => ({ looks: { words: el.value } }),
   lkCap: el => ({ looks: { perDay: Number(el.value) } }),
+  psPr: el => ({ paste: { pr: el.value } }),
+  psSlack: el => ({ paste: { slack: el.value } }),
   erOn: el => ({ early: { on: el.checked } }),
   erEffort: el => ({ early: { effort: el.value } }),
   erCap: el => ({ early: { perDay: Number(el.value) } }),

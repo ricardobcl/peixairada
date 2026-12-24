@@ -57,6 +57,7 @@ test(
           auto: {
             looks: { on: true, words: 'check again', perDay: 40 },
             early: { on: false, since: '', effort: 'xhigh', perDay: 10 },
+            paste: { pr: 'review', slack: 'check, and draft a reply' },
             always: [],
           },
           prs: null,
@@ -110,6 +111,7 @@ test(
           auto: {
             looks: { on: true, words: 'check again', perDay: 40 },
             early: { on: false, since: '', effort: 'xhigh', perDay: 10 },
+            paste: { pr: 'review', slack: 'check, and draft a reply' },
             always: [],
           },
           prs: null,

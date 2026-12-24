@@ -39,6 +39,7 @@ export { away, idleMs } from './server/loops/away.mjs';
 export { holdOf, loopRules, loopsSummary, loopsTick, startRun } from './server/loops/engine.mjs';
 export { cleanLoop, cleanLoops, cleanRules, cronWords, inQuiet, quietEnd } from './server/loops/model.mjs';
 export { alwaysFor, noteYes, reaches, sendsOf } from './server/loops/outbox.mjs';
+export { linkIn } from './server/paste.mjs';
 export { loadStore, markOf, runsOf, store as loopStore } from './server/loops/store.mjs';
 export { goalSentence, reviewIn, TEMPLATES } from './server/loops/goals/kinds.mjs';
 export { newsOf } from './server/loops/goals/prs.mjs';

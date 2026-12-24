@@ -76,7 +76,7 @@ async function fileNames(file, where, tail, edge = false) {
 }
 
 /** The chats whose transcript holds it, as `fileNames` reads. */
-async function chatsHolding(where, tail, edge) {
+export async function chatsHolding(where, tail, edge = false) {
   const todo = [...sessions.values()].filter(session => session.file);
   const ids = [];
 

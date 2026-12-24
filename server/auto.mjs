@@ -1,6 +1,7 @@
 // What the board does by itself, without a loop of yours to write (2026-12-23): the setup's `auto`, shaped here — no
 // state, no I/O. Each part is one habit: `looks`, a chat that waits on somebody looks again when its PR moves
-// (waits.mjs); `early`, a PR asked of you is read before you open it (prs/early.mjs); `always`, your standing yeses
+// (waits.mjs); `early`, a PR asked of you is read before you open it (prs/early.mjs); `paste`, the words a
+// link pasted on the list goes with (paste.mjs); `always`, your standing yeses
 // (loops/outbox.mjs). A key never set is the default, worked out when asked (autoOf).
 import { EFFORTS } from './loops/goals/kinds.mjs';
 
@@ -9,6 +10,7 @@ const WORDS_MAX = 400;
 export const LOOKS_ID = 'looks'; // its runs' loop id (loops/store.mjs), so the limits every loop obeys hold it too
 export const DEFAULT_LOOKS = { on: true, words: 'check again', perDay: 40 };
 
+export const DEFAULT_PASTE = { pr: 'review', slack: 'check, and draft a reply' };
 export const DEFAULT_EARLY = { on: false, since: '', effort: 'xhigh', perDay: 10 };
 
 const WHAT = ['changes', 'comment', 'approve', 'push']; // what a standing yes lets the board send (loops/outbox.mjs)
@@ -28,6 +30,13 @@ export const wordsOf = text =>
 const perDayOf = value => (Number.isInteger(value) && value >= 1 && value <= 500 ? value : null);
 
 const CLEAN = {
+  paste: value =>
+    Object.fromEntries(
+      Object.keys(DEFAULT_PASTE)
+        .filter(kind => kind in value)
+        .map(kind => [kind, wordsOf(value[kind]) || DEFAULT_PASTE[kind]]),
+    ),
+
   early(value) {
     const out = {};
 
@@ -112,5 +121,6 @@ export const alwaysOf = setup => setup.auto?.always || [];
 export const autoOf = setup => ({
   looks: { ...DEFAULT_LOOKS, ...setup.auto?.looks },
   early: { ...DEFAULT_EARLY, ...setup.auto?.early },
+  paste: { ...DEFAULT_PASTE, ...setup.auto?.paste },
   always: alwaysOf(setup),
 });

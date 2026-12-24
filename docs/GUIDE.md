@@ -346,6 +346,15 @@ Claude's loops hold in the quiet hours and once the week's plan is mostly used (
 inside the quiet hours still runs. Each loop also runs at most so many times a day — Settings' number, or its own in
 its **Edit** — and the next waits for tomorrow; what you answer still goes. Loops live in the setup file (`loops`); what they did, in the board's state folder.
 
+### Paste a link and walk away
+
+⌘V on the list or on Home, with the keys in no box (a click on the list's empty part takes them out of the terminal), sends
+a PR's link or a Slack thread's where it belongs: to the chat that has it, or to a new one in the right folder — the PR's
+checkout, or where you last worked on that Slack channel. It goes with the words you always use for that kind of link:
+*review* for a PR, *check, and draft a reply* for a thread, both yours to change in **Settings › Loops**. There is no
+dialog: the outbox's line says what goes and where for ten seconds, with **Undo** and **Send now**. A PR that Claude has
+read already opens in the PRs place instead.
+
 ### A yes can be the last time it asks
 
 Beside an answer that posts, approves or pushes there is **Always…**, in Loops and in the PRs place. It unfolds into one

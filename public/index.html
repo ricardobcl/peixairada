@@ -362,6 +362,10 @@
           <div class="srow set" data-kw="loops chat waits words check again says typed"><label class="sl" for="lkWords"><b>What it’s told</b><small>Unless the chat’s foot says otherwise</small></label><input type="text" id="lkWords" maxlength="400" spellcheck="false" autocomplete="off"></div>
           <div class="srow set" data-kw="loops chat waits looks day cap limit most"><label class="sl" for="lkCap"><b>Looks a day</b><small>Over every chat, 8 for any one. Each is a turn of Claude’s, and obeys the limits above</small></label><span class="ssel"><select id="lkCap"><option value="10">10</option><option value="20">20</option><option value="40">40</option><option value="80">80</option><option value="200">200</option></select></span></div>
         </div></section>
+        <section class="sgrp"><h6 class="sgh" id="sgPaste">A link pasted on the list</h6><div class="slist" role="group" aria-labelledby="sgPaste">
+          <div class="srow set" data-kw="paste link url pr pull request list words review new chat clipboard"><label class="sl" for="psPr"><b>A PR’s</b><small>⌘V on the list or Home sends it with these words to the chat that has it, or to a new one in its folder</small></label><input type="text" id="psPr" maxlength="400" spellcheck="false" autocomplete="off"></div>
+          <div class="srow set" data-kw="paste link url slack thread message list words draft reply new chat clipboard"><label class="sl" for="psSlack"><b>A Slack thread’s</b><small>The same, to the chat you gave it to before</small></label><input type="text" id="psSlack" maxlength="400" spellcheck="false" autocomplete="off"></div>
+        </div></section>
       </div>
       <div class="spane" data-tab="plugins" hidden role="tabpanel" id="spPlugins" aria-labelledby="stPlugins">
         <h5 class="sph">Plugins</h5>
@@ -608,6 +612,7 @@
 <!--#include file="js/loops/composer.js" -->
 <!--#include file="js/loops/goals.js" -->
 <!--#include file="js/loops/outbox.js" -->
+<!--#include file="js/list/paste.js" -->
 <!--#include file="js/loops/goal-box.js" -->
 <!--#include file="js/home/state.js" -->
 <!--#include file="js/home/sea-picture.js" -->

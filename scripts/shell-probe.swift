@@ -327,6 +327,12 @@ extension AppDelegate {
              "onPage": keysOnPage, "right": page.maxX - bar.maxX, "top": page.maxY - bar.maxY, "wide": bar.width, "high": bar.height,
              "ink": probeHex(findField.textColor ?? .clear), "ground": probeHex(findBar.layer?.backgroundColor.flatMap { NSColor(cgColor: $0) } ?? .clear),
              "said": probeHex(findCount.textColor ?? .clear)], nil)
+    case "paste":   // Edit's Paste with the board's keys (2026-12-24): whether the menu offers it, and pressed when it does. The Mac's own clipboard is never written, nor said
+      window.makeFirstResponder(web)
+      let item = NSMenuItem(title: "Paste", action: #selector(NSText.paste(_:)), keyEquivalent: "")
+      let offered = web.validateUserInterfaceItem(item)
+      if offered, o["press"] as? Bool == true { NSApp.sendAction(#selector(NSText.paste(_:)), to: web, from: nil) }
+      reply(offered, nil)
     case "quit": exit(0)
     default: reply(nil, "no such thing to do: \(o["do"] ?? "?")")
     }

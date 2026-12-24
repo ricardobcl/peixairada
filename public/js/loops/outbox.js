@@ -5,7 +5,8 @@
 //
 // What goes without you waits in the outbox first: a line over the chat list, there only while it holds something, which
 // says what goes, where, and in how long. Stop takes it back, and that kind asks again from then on. The time left is
-// never in the markup: `data-goes`, written once a second while there is one to write.
+// never in the markup: `data-goes`, written once a second while there is one to write. A link you pasted (paste.js) stands
+// there too, ten seconds, with Undo.
 const WHAT_SAY = { changes: 'ask for changes', comment: 'only comment', approve: 'approve' };
 const WHAT_SENT = { changes: 'asks for changes', comment: 'comments', approve: 'approves it', push: 'pushes the fix' };
 const HOLDS = [5, 10, 30];
@@ -75,9 +76,9 @@ async function alwaysGive() {
 }
 
 // ---- the outbox ---------------------------------------------------------------------------------------------------------
-/** The time left, as a clock says it. */
-function goesIn(at) {
-  if (lp.data?.rules.paused) return 'once loops go on';
+/** The time left, as a clock says it. `own`: a link you pasted, which no pause of the loops holds. */
+function goesIn(at, own = false) {
+  if (!own && lp.data?.rules.paused) return 'once loops go on';
   const left = Math.ceil((new Date(at).getTime() - Date.now()) / 1000);
 
   if (left <= 0) return 'now';
@@ -88,7 +89,7 @@ function goesIn(at) {
 /** @param {ParentNode} [root] */
 function fillGoes(root = document) {
   for (const el of /** @type {NodeListOf<HTMLElement>} */ (root.querySelectorAll('[data-goes]'))) {
-    const text = goesIn(el.dataset.goes);
+    const text = goesIn(el.dataset.goes, 'own' in el.dataset);
 
     if (el.textContent !== text) el.textContent = text;
   }
@@ -122,26 +123,47 @@ async function outAct(id, act, el) {
   if (pp.on) void ppLoad();
 }
 
-/** The line over the list, and the clock behind every time left on the page. */
+/** A link you pasted: what is said with it, and where. */
+function outPasteHtml(one) {
+  const chat = one.to && state.sessions.get(one.to);
+  const where = chat ? `to ${chat.title}` : `in a new chat${noFolder(one.cwd) ? '' : ` in ${folderName(one.cwd)}`}`;
+
+  const says = one.error
+    ? `<span class="outerr">not sent: ${esc(one.error)}</span>`
+    : `${esc(where)}, goes ${one.goes ? `<span class="outgo" data-goes="${esc(one.goes)}" data-own></span>` : 'now'}`;
+
+  const off = outbox.busy.has(one.id) || (!one.goes && !one.error) ? ' disabled' : '';
+
+  return `<div class="outr"><button type="button" class="outt" data-out-open="${esc(one.id)}" title="${esc(chat ? `${one.url} — open its chat` : one.url)}"><b>${esc(`${one.words[0]?.toUpperCase() || ''}${one.words.slice(1)}: ${one.label}`)}</b><small>${says}</small></button><button type="button" class="btn" data-out-act="stop" data-id="${esc(one.id)}"${off}>${one.error ? 'Drop it' : 'Undo'}</button><button type="button" class="btn" data-out-act="send" data-id="${esc(one.id)}"${off}>${one.error ? 'Try again' : 'Send now'}</button></div>`;
+}
+
+const outRowHtml = one =>
+  one.paste
+    ? outPasteHtml(one)
+    : `<div class="outr"><button type="button" class="outt" data-out-open="${esc(one.id)}" title="${esc(`${one.title} — see all of it`)}"><b>${esc(one.sub || one.title)}</b><small>${esc(outSays(one))}, goes <span class="outgo" data-goes="${esc(one.goes)}"></span></small></button>${outBtns(one.id)}</div>`;
+
+/** The line over the list, and the clock behind every time left on the page. What you pasted is always in sight; of the
+ *  rest the first to go, and how many more. */
 function outDraw() {
   const box = /** @type {HTMLElement} */ ($('#outbox'));
   const all = placeBar() ? [] : outAll();
-  const shown = outbox.all ? all : all.slice(0, 1);
+  const pastes = all.filter(one => one.paste);
+  const rest = all.filter(one => !one.paste);
 
   clearInterval(outbox.timer);
   if (outAll().length) outbox.timer = window.setInterval(() => document.hidden || fillGoes(), 1000);
-  if (all.length < 2) outbox.all = false;
+  if (rest.length < 2) outbox.all = false;
   box.hidden = !all.length;
+
+  const more =
+    rest.length > 1
+      ? `<button type="button" class="outmore" aria-expanded="${outbox.all}">${outbox.all ? 'Less' : `${rest.length - 1} more`}</button>`
+      : '';
 
   setHtml(
     box,
     all.length
-      ? `<h2 class="lgah">Outbox${all.length > 1 ? `<button type="button" class="outmore" aria-expanded="${outbox.all}">${outbox.all ? 'Less' : `${all.length - 1} more`}</button>` : ''}</h2>${shown
-          .map(
-            one =>
-              `<div class="outr"><button type="button" class="outt" data-out-open="${esc(one.id)}" title="${esc(`${one.title} — see all of it`)}"><b>${esc(one.sub || one.title)}</b><small>${esc(outSays(one))}, goes <span class="outgo" data-goes="${esc(one.goes)}"></span></small></button>${outBtns(one.id)}</div>`,
-          )
-          .join('')}${outbox.wrong ? `<p class="outerr" role="alert">${esc(outbox.wrong)}</p>` : ''}`
+      ? `<h2 class="lgah">Outbox${more}</h2>${[...pastes, ...(outbox.all ? rest : rest.slice(0, 1))].map(outRowHtml).join('')}${outbox.wrong ? `<p class="outerr" role="alert">${esc(outbox.wrong)}</p>` : ''}`
       : '',
   );
 
@@ -162,6 +184,7 @@ $('#outbox').addEventListener('click', event => {
   const one = outAll().find(each => each.id === button.dataset.outOpen);
 
   if (!one) return;
+  if (one.paste) return void (one.to && openSession(one.to, { locate: true }));
   if (one.desk) ppGo(one.url);
   else lgGo(one.loop, one.id);
 });

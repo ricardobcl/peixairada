@@ -5,6 +5,7 @@ import { json, jsonBody, NEXT } from '../http.mjs';
 import { boardLoops } from '../loops/engine.mjs';
 import { backAll, newRule, sendNow, stopOut } from '../loops/outbox.mjs';
 import { forgetLoop } from '../loops/store.mjs';
+import { actOnPaste, pasted } from '../paste.mjs';
 import { boardConfig, setup } from '../setup.mjs';
 import { saveLoops, saveSetup } from './loops.mjs';
 
@@ -41,6 +42,8 @@ async function outboxRoute(req, res, id, act) {
   if (req.method !== 'POST') return json(res, 405, { error: 'not this way' });
 
   try {
+    if (await actOnPaste(id, act)) return json(res, 200, { ok: true });
+
     if (act === 'send') await sendNow(id);
     else {
       const { always, loop } = stopOut(id);
@@ -66,6 +69,22 @@ export async function autoRoutes(req, res, url, path) {
 
   if ((match = path.match(/^\/api\/outbox\/([a-z0-9]+)\/(send|stop)$/))) {
     return outboxRoute(req, res, match[1], match[2]);
+  }
+
+  // a link pasted on the list: `{ id }` on its way, `{ desk }` a PR Claude has already
+  if (path === '/api/paste') {
+    if (req.method !== 'POST') return json(res, 405, { error: 'not this way' });
+    const { text, cwd } = await jsonBody(req);
+
+    try {
+      const sent = await pasted(text, typeof cwd === 'string' ? cwd : '');
+
+      return sent
+        ? json(res, 200, sent)
+        : json(res, 400, { error: 'expected {text}: a PR’s link or a Slack thread’s' });
+    } catch (failed) {
+      return json(res, 409, { error: said(failed) });
+    }
   }
 
   if (path !== '/api/auto') return NEXT;
