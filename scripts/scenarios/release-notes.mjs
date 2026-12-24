@@ -10,6 +10,7 @@ const repo = project();
 export const meta = {
   server: true,
   env: { ...repo.env, UPDATE_CHANNEL: 'releases', UPDATE_QUIET_MS: '0' },
+  prefs: { releaseSeen: '' }, // none seen, as a board begins: the harness's page has seen them all
 };
 
 export default async function (ctx) {
