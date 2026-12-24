@@ -1,0 +1,28 @@
+# Fedora, as peixAIrada's Linux checks run on it: the same image on a laptop and in CI (scripts/linux.sh builds and runs
+# it). The packages are the ones docs/LINUX.md asks a user for, and Chromium for the scenarios. The code is not in it:
+# linux.sh pipes the working tree in, so a run never writes to a checkout and needs no mount.
+# The base is pinned by digest; move it with: podman pull registry.fedoraproject.org/fedora:45
+FROM registry.fedoraproject.org/fedora:45@sha256:836290ceb325c2ae577b5c0a7535c42c15bbcbb4b9719d49100ce48cfebb3109
+
+# gcc-c++, make, python3: node-pty has no Linux prebuild, so npm compiles it. nodejs26-full-i18n comes by itself but where
+# weak dependencies are off, as here: without it Intl.Segmenter ends the process (scripts/doctor.sh looks)
+RUN dnf -y --setopt=install_weak_deps=False install \
+      nodejs26 nodejs26-npm nodejs26-npm-bin nodejs26-bin nodejs26-full-i18n \
+      gcc-c++ make python3 \
+      git-core openssh-clients zsh lsof procps-ng findutils which tar perl-Digest-SHA \
+      libsecret systemd systemd-pam dbus-daemon xdg-utils ShellCheck \
+      chromium adwaita-mono-fonts liberation-mono-fonts liberation-sans-fonts google-noto-emoji-fonts \
+      google-noto-sans-symbols-2-fonts google-droid-sans-fonts \
+  && dnf clean all
+
+RUN useradd --create-home --uid 1000 --shell /bin/zsh dev \
+  && install -d -o dev -g dev /work
+USER dev
+WORKDIR /work
+RUN git config --global user.name ci && git config --global user.email ci@example.invalid && touch ~/.zshrc
+
+# the packages, in a layer of their own: built again only when the lock moves
+COPY --chown=dev:dev package.json package-lock.json ./
+RUN npm ci --no-audit --no-fund && node -e "require('node-pty')"
+
+ENV CHROME=/usr/lib64/chromium-browser/chromium-browser
