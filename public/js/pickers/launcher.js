@@ -750,6 +750,7 @@ const KEYS = [
   ['⌘L', 'This chat', 'the address of the page in front, to type another', 'as in Safari: ⏎ goes there on the same tab, esc puts it back · in the app; VS Code Web keeps its own ⌘L', ['cmd:KeyL']],
   ['⇧⌘T', 'This chat', 'the tab you closed last, back where it was', 'as a browser\'s: again, the one before it · in its pane and its place, a page at the address it stood at · a shell comes back only within ten seconds of its close · a tab\'s strip and ＋\'s list have it too · in VS Code Web it is its own', ['cmdshift:KeyT']],
   ['⌥⌘⇧T', 'This chat', 'a new shell on a tab where the keys are', 'in the pane you are in, beside its tabs — never a new pane, never a split · ⌃⌘←→ go round them', ['shift:KeyT']],
+  ['⌥⌘⏎', 'This chat', 'what you selected, or its last reply\'s query or command, taken where it runs', 'a command is typed in its zsh, a query opens where a plugin takes it: nothing runs before a press there · of several, a short list · a selection counts in the transcript and in Claude\'s terminal, while it is lit · never sends a draft', ['alt:Enter']],
   ['⌥⌘T', 'This chat', 'a shell in its folder, on a tab', 'shown if it has one — ⌘T opens another · again from it: its pane fills the column, and back', ['alt:KeyT']],
   ['⌥⌘E', 'This chat', 'its folder in the in-app editor, on a tab', 'VS Code Web, or vim in a terminal — Settings › General › In-app editor · again from it: its pane fills the column, and back', ['alt:KeyE']],
   ['⌥⌘V', 'This chat', 'its folder in the external editor, its own window', 'VS Code, or Zed — Settings › General › External editor · outside the board: ⌥⌘E is VS Code Web on a tab · with no chat open, the project in view when it is a folder', ['alt:KeyV']],
@@ -913,6 +914,7 @@ const HOTKEYS = {
   ArrowRight: () => (tileKeysOn() ? hotTileTab(1) : hotTab(1)),
   Digit1: () => hotGroup(0, true),
   Digit2: () => hotGroup(1, true),
+  Enter: hotOffer,
 };
 
 // Plain ⌘ + a key, the board's own layout keys: ⌘1 / ⌘2 the halves. They are a separate map because the

@@ -1,3 +1,14 @@
+/* ---- what can be done with a block of a reply (chat/blocks.js) ------------------------------------------------------------ */
+/* the short list's rows (chat/pick-block.js), and ＋'s: what it does, then its first line, on one line */
+#ctxm button.offer .csub {
+  overflow: hidden;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#ctxm button.prod :is(.ct, .cgl) {
+  color: var(--visit);
+}
 /* ---- a command typed where it belongs (chat/type-in.js) ------------------------------------------------------------------ */
 /* its text shown whole first, when it has a character that does not show: each marked by its code */
 #hidDlg {

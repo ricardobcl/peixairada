@@ -169,7 +169,7 @@ const OFFERS_MOST = 40;
 const goodOffer = offer => !!offer && typeof offer.label === 'string' && typeof offer.fn === 'function';
 
 function blockOffers(block, session = state.sessions.get(state.current)) {
-  const of = JSON.stringify([block.text, session?.id, session?.gitBranch, session?.x ?? null]);
+  const of = JSON.stringify([block.text, block.before, session?.id, session?.gitBranch, session?.x ?? null]);
   const had = offersHad.get(block.id);
 
   if (had?.of === of) return had;

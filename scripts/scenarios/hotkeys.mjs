@@ -515,7 +515,7 @@ export default async function (ctx) {
     'In a page',
   ]);
 
-  ctx.assert.deepEqual(out.cog.slice(0, 29), [
+  ctx.assert.deepEqual(out.cog.slice(0, 30), [
     '⌥⌘K',
     '⌥⌘L',
     '⌥⌘P',
@@ -538,6 +538,7 @@ export default async function (ctx) {
     '⌘L', // the address of the page in front (2026-12-24)
     '⇧⌘T', // the tab closed last, back (2026-12-24)
     '⌥⌘⇧T', // a zsh on a tab where the keys are (2026-11-25)
+    '⌥⌘⏎',
     '⌥⌘T',
     '⌥⌘E',
     '⌥⌘V',

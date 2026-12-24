@@ -17,8 +17,8 @@ const PLACE_HITS = 2000;
 
 const wordsHad = new WeakMap(); // a message's text → its words squashed, its anchors among them
 
-/** A message's words with no space in them, and where its anchors stand: a link Claude Code draws as `words (address)`,
- *  any but a web page's, has the address too. */
+/** A message's words with no space in them, where its anchors stand and which text node each part is: a link Claude Code
+ *  draws as `words (address)`, any but a web page's, has the address too. */
 function wordsOf(el) {
   const count = el.getElementsByTagName('a').length;
   const had = wordsHad.get(el);
@@ -26,7 +26,7 @@ function wordsOf(el) {
   if (had?.count === count) return had;
 
   const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
-  const words = { count, text: '', anchors: [] };
+  const words = { count, text: '', anchors: [], nodes: [] };
   let open = null;
 
   const close = () => {
@@ -50,6 +50,7 @@ function wordsOf(el) {
       if (anchor) open = { anchor, start: words.text.length };
     }
 
+    words.nodes.push({ node, start: words.text.length });
     words.text += node.data.replace(SQUASH, '');
   }
 
@@ -58,15 +59,16 @@ function wordsOf(el) {
   return words;
 }
 
-/** A row of a terminal, squashed, each character with the cell it is in; none where the row is blank or a rule. */
-function rowRead(buffer, at) {
+/** A row of a terminal, squashed, each character with the cell it is in; none where the row is blank or a rule. `taken`:
+ *  only the cells it takes. */
+function rowRead(buffer, at, taken = null) {
   const line = buffer.getLine(at);
   const cells = [];
   let text = '';
 
   for (let col = 0; line && col < line.length; col++) {
     const cell = line.getCell(col);
-    const chars = cell?.getWidth() ? cell.getChars().replace(SQUASH, '') : '';
+    const chars = cell?.getWidth() && (!taken || taken(col)) ? cell.getChars().replace(SQUASH, '') : '';
 
     text += chars;
     for (let index = 0; index < chars.length; index++) cells.push(col);
@@ -104,13 +106,9 @@ function placeGrown(place, row, down) {
   return null;
 }
 
-/** Where a row of the terminal stands in the transcript: the places left, all of which have every row read. */
-function rowPlaces(buffer, at, texts) {
-  const row = rowRead(buffer, at);
-
-  if (!row) return [];
-
-  let places = [];
+/** Every place a row's words stand in the transcript. */
+function rowStands(row, texts) {
+  const places = [];
 
   for (const words of texts) {
     for (const form of rowForms(row)) {
@@ -122,6 +120,16 @@ function rowPlaces(buffer, at, texts) {
     }
   }
 
+  return places;
+}
+
+/** Where a row of the terminal stands in the transcript: the places left, all of which have every row read. */
+function rowPlaces(buffer, at, texts) {
+  const row = rowRead(buffer, at);
+
+  if (!row) return [];
+
+  let places = rowStands(row, texts);
   const next = { down: at + 1, up: at - 1 };
 
   // the next row that says something, that way, tried on every place; one already at its message's end stays as it is

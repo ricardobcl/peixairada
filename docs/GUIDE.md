@@ -289,6 +289,10 @@ prompts are left out, since zsh would read them as commands. A `<blank>` is left
 place; run as it is, it is a wrong name, never a file read or written. A command that starts with `!` goes into Claude's
 prompt, not sent, and never after a draft of yours. One with characters that don't show is shown whole first, each marked.
 
+**⌥⌘⏎** takes what you have selected, in the transcript or in Claude's terminal, for as long as it is lit; with nothing
+selected, the last reply's query or command. A command goes into the zsh, a query to the plugin that takes one. When the
+reply has several, a short list, a digit or ⏎ to pick. It never runs anything and never sends what you are typing.
+
 GitHub and VS Code open in the chat in the Mac app; in a browser they open in a tab of their own. In the app GitHub's pages
 open on a tab of the chat and every other page in your browser, a link out of a page to another site too; Settings ›
 General › Links keeps more sites in the board (an address's start each, like `github.com/acme` or `localhost:3000`), or
@@ -740,6 +744,7 @@ The list is the setup file's `plugins`, and each one's settings are its `x.<name
 | ⌥⌘I · ⌥⌘⇧↑ ⌥⌘⇧↓ | pin this chat or unpin it · its card a place up or down among the pinned |
 | ⌥⌘U · ⌥⌘S | the pinned only, in your order (the list bar's pin, + Filter's *Pinned only*), and back · snooze this chat |
 | ⌥⌘C | this chat's Claude, in its drawer |
+| ⌥⌘⏎ | what you selected, or the last reply's query or command, taken where it runs, not run |
 | ⌥⌘T · ⌥⌘E · ⌥⌘G | a shell · the in-app editor (VS Code Web or vim) · the PR |
 | ⌥⌘V | the chat's folder in the external editor (VS Code or Zed), its own window |
 | ⌘T · ⌘W | a new tab — a shell, or from a page or a file its box · close the tab you are in (VS Code Web's editors first, as in VS Code) |

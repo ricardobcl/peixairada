@@ -60,6 +60,7 @@ extension AppDelegate {
       if e.keyCode == 18 { return ("Digit1", "altcmd") }
       if e.keyCode == 19 { return ("Digit2", "altcmd") }
       if e.keyCode == 29 { return ("Digit0", "altcmd") }   // ⌥⌘0, the home (2026-10-10)
+      if !editor, e.keyCode == 36 { return ("Enter", "altcmd") }   // ⌥⌘⏎, a reply's query or command (2026-12-24); VS Code Web's find replaces all by it
       if let ch = ch, boardKeys.contains(ch) { return ("Key" + ch.uppercased(), "altcmd") }
     }
     if held == [.command, .option, .shift] {   // Top priority's place (2026-11-24), a tile's (2026-11-25): the page's SHIFTKEYS

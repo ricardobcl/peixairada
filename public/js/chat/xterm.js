@@ -145,8 +145,9 @@ function ensureXterm(tm) {
   tm.hooked = true;
   guardLinks(tm);
 
-  $(tm.el.tbody).addEventListener('mousedown', () => {
+  $(tm.el.tbody).addEventListener('mousedown', event => {
     tm.blank = null;
+    noteDrag(tm, event);
     focusGroup(tm.g); // typing in a half is being in it
   });
 
