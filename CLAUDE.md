@@ -25,7 +25,7 @@ its rule, a feature's description goes to its file's head.
   `@ts-expect-error` only with its reason.
 * **No empty catch.** Handle the error, or say in a comment why letting it go is safe.
 * **No one-letter names** (`_` and `$` aside). Below, `s` is a session, `g` a half and `e` an event or error.
-* **Parallel work goes in a worktree** (`scripts/worktree.sh new <name>`; its head says the rest). Land it on main by
+* **Parallel work goes in a worktree** (`scripts/worktree.sh new <name>`). Land it on main by
   fast-forward, else cherry-pick, then `done <name>`. → `worktree-script.test.mjs`
 
 ## Run, build, check
@@ -48,14 +48,12 @@ npm run scenarios  # all (minutes); `-- drawer` narrows
 
 * **The server is a launchd agent run from the repo; the app adopts whatever answers on 7331.** A page change is live
   on reload; a change to `server/` or `lib/` needs `restart`.
-  Quitting or rebuilding the app touches no chat.
 * **Node ≥ 22.13**. Every dependency version is exact. `public/vendor/` is a
   byte-for-byte copy of files in `node_modules` (`check.sh` compares), the editor's (`cm-*`) named by the
   page's import map (`check-modules.mjs`). Rebuild the app after `npm install` or a Node
   switch: it bundles both.
 * **CI runs the full suites after a push** (`ci.yml`): a run here stays targeted.
 * **A session in a drawer** finishes its work, notes and recap, then runs `restart --after 20` last.
-  `launchd.sh` and `build.sh` detach from a drawer (`PEIXAIRADA_DRAWER`).
 
 ## Layout
 
@@ -63,7 +61,6 @@ npm run scenarios  # all (minutes); `-- drawer` narrows
 |---|---|
 | `server.mjs`, `server/` | Entry (run: boots; imported: the tests' parts) and the backend |
 | `lib/termhold.mjs` | The holder: one process per drawer |
-| `lib/disclaim.c` | A drawer's claude goes through it; the server builds it |
 | `lib/cdp.mjs`, `lib/testserver.mjs` | Harness: Chrome over CDP; a throwaway server |
 | `public/index.html`, `lib/page.mjs` | The page's skeleton; `page.mjs` inlines each part as served |
 | `public/css/`, `public/js/` | The page by concern. The script is one IIFE across its parts, in order |
@@ -137,9 +134,9 @@ real one (by device and inode), and `inClaudeDir` refuses a chat folder inside i
   `git reset --keep`. Packages install with `--ignore-scripts`. → `update.test.mjs`, `update-signed.test.mjs`
 * **A PR's turn and step are pure** (`prTurn`, `prStep`). A PR lives on one chat, its home (`pr.home`): only the home
   is raised (`callsChat`). A failed poll changes nothing (`sweepPrs`). → `pr-turn.test.mjs`, `pr-ties.test.mjs`
-* **PRs lists what waits on you on GitHub** (`prs/desk.mjs`) **and writes there only at your press** (`prs/write.mjs`):
-  bodies on stdin, no branch rule passed, a PR that moved refused, no loop's round. → `pr-{desk,claude}.test.mjs`,
-  `prs-*.mjs`
+* **PRs lists what waits on you on GitHub** (`prs/desk.mjs`) **and writes there only at your press or yes**
+  (`prs/write.mjs`): bodies on stdin, no branch rule passed, a PR that moved refused.
+  → `pr-{desk,claude}.test.mjs`, `prs-*.mjs`
 * **The chat room (a GitHub issue) never reaches a drawer, a claude or `md()`**: it renders through `chatMd` only.
   → `chat.test.mjs`
 * **Plugins** are the setup file's `plugins`, followed live (`syncPlugins`), folders this user's alone to write
@@ -155,9 +152,12 @@ real one (by device and inode), and `inClaudeDir` refuses a chat folder inside i
   lunch's pictures, a PR's second opinion, a plugin's `ctx.reader`. → `lunch.test.mjs`, `plugin-reader.test.mjs`
 * **Loops are the board's** (`server/loops/`, `loopsTick`). A run's claude keeps its own hidden chat (`loopArgs`:
   `dontAsk`, no MCP, never a push). **A goal's round never posts, sends or pushes**: it ends in a question (`ask`), and
-  the board does what you press or what a review's `asks` let it (`postsAlone`); only a clean environment rebase is
-  pushed unasked, by lease. The limits are `lib/loopgate/`'s (`may`), not the prompt's. → `loops.test.mjs`,
-  `goals.test.mjs`, `loopgate.test.mjs`
+  the board does what you press. **What goes unasked waits in the outbox** (`outbox.mjs`), by a standing yes
+  (`auto.always`) or its loop's `asks`, never a merge; only a clean environment rebase and an approved nudge go past it.
+  The limits are `lib/loopgate/`'s (`may`), not the prompt's. → `loops.test.mjs`, `goals.test.mjs`, `outbox.test.mjs`,
+  `loopgate.test.mjs`
+* **What the board types into a chat by itself** (`waits.mjs`, `paste.mjs`) **is marked, and no word of yours**
+  (`lookIn`); never over a draft (`promptOn`). → `waits.test.mjs`, `paste.test.mjs`
 
 ## The page
 
@@ -190,7 +190,6 @@ real one (by device and inode), and `inClaudeDir` refuses a chat folder inside i
 * **A closed dialog stays `display: block` for 140 ms** with `open` already off: read `open`, never `display`.
 * **Every animation has a line in the one `prefers-reduced-motion` block** at the end of the CSS, and in
   `reduced-motion.mjs` if it shows a state.
-* **A monitor's light is the one ring** (`.card.watching > .rg`). → `card-ring.mjs`
 * **A hidden list is `display: none`**; whatever narrows the list shows it (`showList`).
 
 ### Style
@@ -212,7 +211,6 @@ real one (by device and inode), and `inClaudeDir` refuses a chat folder inside i
   card dims by `filter: saturate`, never `opacity`.
 * **`small-print.css` holds the shared lists** (tabular figures, the one `:focus-visible` ring,
   `overscroll-behavior: contain`): a new one joins them.
-* **The sidebar is the only layout**: no attribute or class names it. → `sidebar-layout.mjs`
 * **The header floats over the chat**: `#chat`'s rows are in column 1, `#groups` spans the header's. State goes in
   classes, never `:has()`. → `head-float.mjs`
 * **Never name a modifier class after something the page also selects by**: the walkers take `#slist > .card`;
@@ -263,6 +261,7 @@ real one (by device and inode), and `inClaudeDir` refuses a chat folder inside i
   agent's settings are shown, never written; a plugin's agent that sets what a plugin's may not is never copied into a
   project (`copyAgent`). A file's save carries the hash it opened. → `skills.mjs`, `agents-library.test.mjs`,
   `skill-files.test.mjs`
+* **Loops is a page of sentences**: a new kind of loop gets its own (`LS_SAY`). → `sentences.mjs`
 * **A `title` is said in the board's box** (`#tip`, off `data-tip`; a test reads `dataset.tip ?? title`). → `tips.mjs`
 * **A header control folds into ··· (`fitHeadPrs`), never away**; `#hmenu`'s rows each have an id, so `.click()`
   works shut. At the notch, all past the title is right of the housing (`layoutNotch`). → `head-menu.mjs`

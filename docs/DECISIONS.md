@@ -276,11 +276,13 @@ The dated log this file replaced (2026-09-19 to 2026-12-07) is in git: `git show
   Filter's rows. They are the list's, as its bar is: a face narrows the list alone, and they are away while Space
   or Skills has its place.
 - (2026-12-14) Loops on a clock: a run is a card only when it needs you; one the Mac slept through runs once, late;
-  only you start a loop (one is offered, 2026-12-24); two failures in a row tell you once and hold it. The three that cost no tokens start off.
-  Runs a day are each loop's, Settings' or its own (2026-12-16).
+  only you start a loop (one is offered, 2026-12-24); two failures in a row tell you once and hold it. The three that
+  cost no tokens start off. Runs a day are each loop's, Settings' or its own (2026-12-16).
 - (2026-12-14) Loops with a goal: never merge; nothing sent unasked but a clean environment rebase, a nudge you approved
   and what you let go by the outbox; one chat a PR through every round; drafts and your own PRs passed by; no card, a
   row a loop.
+- (2026-12-24) Loops is a page of sentences beside the chat list: no templates, no overview by state. Stop switches a
+  standing yes off; only you take it back.
 - (2026-12-14) A PR lives on one chat, its home: the one that opened it, is on its branch or acted on it (a push, a
   review, a checkout); one you named in a prompt works there only while no other chat owns it. Its move un-ticks,
   raises and alerts the home alone, and a chat that only names it wears a hollow square. A PR nobody owns stays with
