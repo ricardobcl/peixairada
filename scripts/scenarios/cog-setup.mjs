@@ -59,6 +59,7 @@ export default async function (ctx) {
         'Terminal',
         'Projects',
         'Jira',
+        'Slack',
         'PRs',
         'Chat',
         'Lunch',
@@ -70,7 +71,7 @@ export default async function (ctx) {
       ],
       ['setup'],
     ],
-    "a modal of fifteen panes (the chat's since 2026-10-17, lunch's since 2026-10-18, Space's since 2026-11-18, Usage's, Loops', PRs' since 2026-12-14, About's since 2026-12-16, Plugins' since 2026-12-19), the setup in front",
+    "a modal of sixteen panes (the chat's since 2026-10-17, lunch's since 2026-10-18, Space's since 2026-11-18, Usage's, Loops', PRs' since 2026-12-14, About's since 2026-12-16, Plugins' since 2026-12-19, Slack's since 2026-12-24), the setup in front",
   );
 
   ctx.assert.ok(

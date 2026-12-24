@@ -53,12 +53,12 @@ export default async function (ctx) {
     'named, by the rules',
   );
 
-  // ---- Settings › PRs: beside Jira, its switch off
+  // ---- Settings › PRs: after Jira and Slack, its switch off
   await ctx.cmd('Comma');
   await ctx.waitFor(`document.querySelector('#settings').open`, { what: 'the settings' });
 
   out.tabs = await json(`[...document.querySelectorAll('#settings .stabs button')].map(b => b.textContent)`);
-  ctx.assert.equal(out.tabs[out.tabs.indexOf('Jira') + 1], 'PRs', `a PRs pane after Jira: ${out.tabs}`);
+  ctx.assert.equal(out.tabs[out.tabs.indexOf('Slack') + 1], 'PRs', `a PRs pane after Slack: ${out.tabs}`);
   await run(`document.querySelector('#settings .stabs [data-tab="prs"]').click()`);
 
   out.pane = await json(
