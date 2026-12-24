@@ -325,7 +325,7 @@ async function sitSend(one, said, send) {
 /** Words of yours into the chat, for the reply you read. */
 const sitSay = (one, text) =>
   sitSend(one, text === 'yes' ? 'Yes' : `“${text}”`, async () => {
-    await api('POST', `/api/sessions/${one.session.id}/say`, { text, at: one.session.lastReplyAt });
+    await api('POST', `/api/sessions/${one.session.id}/say`, { text, at: one.session.lastReplyAt, by: 'sitting' });
     sit.words.delete(one.session.id);
   });
 

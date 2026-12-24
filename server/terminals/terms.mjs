@@ -183,6 +183,7 @@ export const BOARD_ENV = new Set([
   'WAITS_TICK_MS',
   'HEAVY_TOKENS',
   'GATHER_MS',
+  'COUNT_NOW_MS',
   'PICKUP_HOST',
   'PICKUP_HOLD_MS',
   'PICKUP_ASK_MS',

@@ -990,8 +990,10 @@ const runHotkey = (code, mods = 'altcmd') => {
     return false;
   }
 
+  uses.key = true; // what it opens is by a key: the shell's own press is no event here
   const took = fn() !== false;
 
+  uses.key = false;
   if (took) used(`key:${mods}:${code}`, { place: 'key' });
   return took;
 };

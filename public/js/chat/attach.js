@@ -177,7 +177,7 @@ window.peixReply = (id, text, at) => bannerSays(id, at, session => drawerType(se
 window.peixYes = (id, at) =>
   bannerSays(id, at, async session => {
     try {
-      await api('POST', `/api/sessions/${id}/say`, { text: 'yes', at: session.lastReplyAt });
+      await api('POST', `/api/sessions/${id}/say`, { text: 'yes', at: session.lastReplyAt, by: 'banner' });
       return '';
     } catch (error) {
       return error.message.replace(/^not sent: /, '');

@@ -57,6 +57,7 @@ import {
   unlinked,
   woke,
 } from '../state.mjs';
+import { pressedAt } from '../counted.mjs';
 import { lighten } from '../heavy.mjs';
 import { pickUp } from '../pickup.mjs';
 import { cannotSay, sayTo } from '../terminals/say.mjs';
@@ -696,7 +697,7 @@ export async function chatActionRoutes(req, res, url, path) {
   // resumed in; refused when the chat went on since `at`, the reply you read
   if (req.method === 'POST' && (match = path.match(/^\/api\/sessions\/([\w-]+)\/say$/))) {
     const session = sessions.get(match[1]);
-    const { text, at } = await jsonBody(req);
+    const { text, at, by } = await jsonBody(req); // `by`: where it was pressed, for the counts (counted.mjs)
 
     if (!session) return json(res, 404, { error: 'unknown session' });
     if (typeof text !== 'string' || !text.trim()) return json(res, 400, { error: 'say something' });
@@ -705,6 +706,7 @@ export async function chatActionRoutes(req, res, url, path) {
       return json(res, 409, { error: 'the chat went on since: read it first' });
     }
 
+    pressedAt(session, by);
     const no = cannotSay(session) || (await sayTo(session, text.slice(0, SAY_MAX))).error;
 
     return no ? json(res, 409, { error: `not sent: ${no}` }) : json(res, 200, { ok: true });

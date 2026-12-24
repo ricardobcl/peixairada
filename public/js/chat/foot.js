@@ -132,7 +132,7 @@ async function footSay(session, words) {
   renderFoot(session);
 
   try {
-    await api('POST', `/api/sessions/${id}/say`, { text: words, at });
+    await api('POST', `/api/sessions/${id}/say`, { text: words, at, by: 'foot' });
     sit.left.set(`chat:${id}`, String(Date.parse(at))); // till the board says so itself
   } catch (error) {
     foot.going = null;

@@ -1,7 +1,8 @@
 // What you use of the board, counted (Settings › Usage › What you open and press, off until you turn it on): which kind of
 // thing was opened, which key or button pressed, from where, and how many of those failed. One row a day for each, in the
 // board's database and nowhere else, to tell what earns its place from what does not. The names are the board's own, held
-// to USE_WHAT: a path, an address, a query or a chat fits none of them, so none can be kept by mistake.
+// to USE_WHAT: a path, an address, a query or a chat fits none of them, so none can be kept by mistake. Some the server
+// counts itself (counted.mjs): where a yes came from, and how many chats ask, work and are ready.
 import { dbOpen, migrate, stmt, tx } from './db.mjs';
 import { tracked } from './state.mjs';
 
@@ -17,7 +18,7 @@ const USE_STEPS = [
 ];
 
 const USE_WHAT =
-  /^(?:open:(?:pr|page|local|file|editor|ticket|slack|mail|other)|tab:[a-z][a-z0-9-]{0,40}|key:[a-z]{3,8}:[A-Z][A-Za-z0-9]{0,14}|press:[a-z][A-Za-z]{1,24})$/;
+  /^(?:open:(?:pr|page|local|file|editor|ticket|slack|mail|other)|tab:[a-z][a-z0-9-]{0,40}|key:[a-z]{3,8}:[A-Z][A-Za-z0-9]{0,14}|press:[a-z][A-Za-z]{1,24}|chat:(?:list|key|banner|home|space|other)|yes:(?:typed|foot|banner|sitting|standing)|now:(?:asking|clauding|ready|samples))$/;
 
 const USE_PLACES = ['terminal', 'words', 'bar', 'key', 'else'];
 const DAYS_KEPT = 90;
@@ -58,6 +59,9 @@ export function noteUses(uses) {
   return good.length;
 }
 
+/** One of the server's own. */
+export const countUse = (what, times = 1) => noteUses([{ what, place: 'else', times, failed: 0 }]);
+
 /** Each thing's counts over the last `days`, the most used first, and the first day there is a count of. */
 export function usesSince(days = 14) {
   if (!dbOpen() || !tracked('uses')) return { days, from: null, uses: [] };
@@ -74,7 +78,7 @@ export function usesSince(days = 14) {
 }
 
 export const usesKept = () => ({
-  uses: dbOpen() ? stmt('SELECT COALESCE(SUM(times), 0) AS n FROM uses').get().n : 0,
+  uses: dbOpen() ? stmt("SELECT COALESCE(SUM(times), 0) AS n FROM uses WHERE what NOT LIKE 'now:%'").get().n : 0,
 });
 
 export function forgetUses() {

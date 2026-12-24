@@ -4,9 +4,10 @@
 import './env.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readdirSync, readFileSync } from 'node:fs';
+import { appendFileSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { startTestServer, tmpDir } from '../lib/testserver.mjs';
+import { sleep, startTestServer, tmpDir, waitFor } from '../lib/testserver.mjs';
+import { makeFixture, replyLines } from '../scripts/fixture.mjs';
 
 test('off, nothing; on, the board’s own names alone; off again, deleted', async () => {
   const dir = tmpDir('peix-uses-');
@@ -61,6 +62,88 @@ test('off, nothing; on, the board’s own names alone; off again, deleted', asyn
     assert.equal(await kept(), 0, 'off deletes it');
     assert.equal(onDisk('open:file'), false, 'off the disk too');
     assert.deepEqual((await srv.api('api/uses')).body.uses, []);
+  } finally {
+    await srv.stop();
+  }
+});
+
+test('the server’s own: where a yes came from, and how many chats ask, work and are ready', async () => {
+  const dir = tmpDir('peix-uses-own-');
+  const cwd = tmpDir('peix-uses-cwd-');
+  const claudeDir = join(dir, 'claude');
+
+  const {
+    chats: [chat, , old],
+  } = makeFixture(claudeDir, [
+    { cwd, title: 'Refunds', prompt: 'look', reply: 'On it.' },
+    { cwd, title: 'Ledger', prompt: 'look', reply: 'Done.', at: new Date(Date.now() - 3_600_000) },
+    { cwd, title: 'Fees', prompt: 'look', reply: 'Done.', at: new Date(Date.now() - 3 * 86_400_000) },
+  ]);
+
+  assert.ok(old);
+  const srv = await startTestServer({ claudeDir, fake: true, env: { COUNT_NOW_MS: '200', REGISTRY_POLL_MS: '300' } });
+
+  const uses = async () =>
+    Object.fromEntries((await srv.api('api/uses')).body.uses.map(({ what, times }) => [what, times]));
+
+  const summary = async () => (await srv.api('api/sessions')).body.sessions.find(session => session.id === chat.id);
+  const until = (what, holds) => waitFor(async () => (one => holds(one) && one)(await summary()), { what });
+
+  const asks = async () => {
+    const lines = replyLines({ id: chat.id, cwd, text: 'It is ready.\n\nShould I open the PR?', at: new Date() });
+
+    appendFileSync(chat.file, `${lines.map(line => JSON.stringify(line)).join('\n')}\n`);
+    return until('it asks', session => session.closing);
+  };
+
+  const answered = () => until('answered', session => !session.closing && session.status === 'idle');
+
+  try {
+    const { body } = await srv.post(`api/sessions/${chat.id}/terminal`, {});
+
+    await until('its claude', session => session.alive);
+    await asks();
+    await sleep(500);
+    assert.deepEqual(await uses(), {}, 'off: nothing');
+
+    await srv.api('api/tracking', {
+      method: 'PUT',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ uses: true }),
+    });
+
+    const now = await waitFor(async () => (one => one['now:samples'] >= 3 && one)(await uses()), {
+      what: 'three looks',
+    });
+
+    assert.equal(now['now:asking'], now['now:samples'], 'the one that asks');
+    assert.equal(now['now:ready'], now['now:samples'], 'one ready, and not the one of days ago');
+    assert.equal(now['now:clauding'], undefined);
+
+    const { lastReplyAt: at } = await summary();
+
+    assert.equal((await srv.post(`api/sessions/${chat.id}/say`, { text: 'yes', at, by: 'foot' })).status, 200);
+    await answered();
+    assert.equal((await uses())['yes:foot'], 1);
+
+    await asks();
+    const ws = new WebSocket(srv.ws(`api/terminals/${body.terminal.id}/ws`));
+
+    await new Promise(done => ws.addEventListener('open', done, { once: true }));
+    ws.send(JSON.stringify({ t: 'in', d: 'yes\r' }));
+    await answered();
+    ws.close();
+
+    await asks();
+    const { lastReplyAt } = await summary();
+
+    await srv.post(`api/sessions/${chat.id}/say`, { text: 'not yet', at: lastReplyAt, by: 'secret' });
+    await answered();
+    const { 'yes:foot': foot, 'yes:typed': typed, ...rest } = await uses();
+
+    assert.deepEqual([foot, typed], [1, 1], 'no yes, none counted');
+    assert.ok(!Object.keys(rest).some(what => !what.startsWith('now:')), 'and nothing else');
+    assert.equal((await srv.api('api/tracking')).body.kept.uses, 2, 'the looks are not presses');
   } finally {
     await srv.stop();
   }

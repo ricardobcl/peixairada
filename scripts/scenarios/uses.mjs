@@ -1,7 +1,9 @@
 // What you open and press, counted once you say so (js/uses.js, Settings › Usage). What this checks: with the switch off
 // a link pressed is counted nowhere; on, a PR's link, a file's from the transcript, a key and a header button are, each by
 // its kind, with no address or path in what the page sends; and Counts lists them in words, a key by its row.
-export const meta = { server: true, fixture: 'auto' };
+import { waitFor } from '../../lib/testserver.mjs';
+
+export const meta = { server: true, fixture: 'auto', env: { COUNT_NOW_MS: '400' } };
 
 export default async function (ctx) {
   const [chat] = ctx.fixture.chats;
@@ -51,6 +53,26 @@ export default async function (ctx) {
   ctx.assert.equal(uses['open:file'], 1);
   ctx.assert.equal(uses['key:altcmd:KeyD'], 1);
 
+  // a chat opened, by where from: its card, a banner's address
+  const open = async (what, id, how) => {
+    await ctx.evaluate(how);
+    await ctx.waitFor(`location.hash.startsWith('#${id}') && !!document.querySelector('#log .msg')`, { what });
+  };
+
+  const [, other] = ctx.fixture.chats;
+
+  await open('from the list', other.id, `document.querySelector('#slist > .card[data-id="${other.id}"]').click()`);
+  await open('from a banner', chat.id, `location.hash = '${chat.id}'`);
+
+  await waitFor(
+    async () => {
+      const now = Object.fromEntries((await counts()).map(use => [use.what, use.times]));
+
+      return now['chat:list'] === 1 && now['chat:banner'] === 1;
+    },
+    { what: 'both counted' },
+  );
+
   await ctx.cmd('Comma');
   await ctx.waitFor(`document.querySelector('#settings').open`, { what: 'the settings' });
   await press('#stUsage');
@@ -62,6 +84,13 @@ export default async function (ctx) {
     list.some(row => /A PR opened/.test(row)) && list.some(row => /^⌥⌘D /.test(row)),
     `said in words: ${JSON.stringify(list)}`,
   );
+
+  ctx.assert.match(
+    await ctx.evaluate(`document.querySelector('#usesList').innerText`),
+    /At any minute: [\d.,]+ chats asking, [\d.,]+ at work, [\d.,]+ ready/,
+  );
+
+  ctx.assert.ok(!list.some(row => /now:/.test(row)));
 
   await ctx.evaluate(`document.querySelector('#usesList').scrollIntoView({ block: 'center' })`);
   await ctx.settle();

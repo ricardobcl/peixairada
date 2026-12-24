@@ -269,7 +269,7 @@ real one (by device and inode), and `inClaudeDir` refuses a chat folder inside i
 * **A launcher switch clicks the settings' own checkbox** (`SWITCHES`). → `launcher.mjs`
 * **What you open has the keys; Esc, or a letter typed at a diff, gives them back to Claude** (`pane-keys.js`:
   `focusDrawn`, `keysToClaude`). A page that finishes loading never takes them. → `pane-keys.mjs`
-* **What is opened or pressed is counted by `used(what)`** (`uses.js`), its names held to `USE_WHAT`: never a path or a query. → `uses.test.mjs`, `uses.mjs`
+* **What is opened or pressed is counted by `used(what)`** (`uses.js`), its names (the server's own: `counted.mjs`) held to `USE_WHAT`: never a path or a query. → `uses.test.mjs`, `uses.mjs`
 * **Right-click menus never open on a text box, a terminal or the transcript's words.** → `context-menu.mjs`
 * **One press, one chat** (`pick.cloning`). → `new-chat-flow.mjs`
 * **A chat in no folder runs in `<state dir>/no folder`** (`SCRATCH_DIR`), never `$HOME`, and names no project

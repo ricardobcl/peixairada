@@ -23,6 +23,7 @@ import { noteSpan } from '../today.mjs';
 import { windowResetting } from '../usage.mjs';
 import { noteAnswer } from '../asks.mjs';
 import { compacted, readBy } from '../heavy.mjs';
+import { countYes } from '../counted.mjs';
 import { turnOver } from '../pickup.mjs';
 import { lookEnded } from '../waits.mjs';
 import {
@@ -507,6 +508,7 @@ export function fold(session, line) {
         // the board again, for you (2026-12-24): your standing yes, a turn picked up. What it answers is answered
         pushEntry(session, { role: 'user', kind: 'text', text: typed.words, look: typed.why, ts, uuid: line.uuid });
         session.typed = { at: ts, words: typed.words, why: typed.why };
+        if (session.closing) countYes(session, typed.words);
         session.closing = '';
         session.look = null;
         session.turnStart = ts;
@@ -520,7 +522,12 @@ export function fold(session, line) {
       session.look = null;
       session.looked = null;
       session.typed = null;
-      if (session.closing && session.lastReplyAt > (session.lastUserAt || '')) noteAnswer(session, text, ts);
+
+      if (session.closing && session.lastReplyAt > (session.lastUserAt || '')) {
+        noteAnswer(session, text, ts);
+        countYes(session, text);
+      }
+
       pushEntry(session, { role: 'user', kind: 'text', text, ts, uuid: line.uuid });
       notePrs(session, text, ts, 'user');
       noteTickets(session, text, ts, 'user');

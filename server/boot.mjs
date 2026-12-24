@@ -26,6 +26,7 @@ import { pollRepos, REPOS_POLL_MS } from './repos.mjs';
 import { CONFIG_POLL_MS, loadConfig, reloadConfig } from './setup.mjs';
 import { armSnoozes, wakeAll } from './snooze.mjs';
 import { standingTick } from './standing.mjs';
+import { COUNT_NOW_MS, countNow } from './counted.mjs';
 import { WAITS_TICK_MS, waitsTick } from './waits.mjs';
 import { schedulePush } from './sse.mjs';
 import {
@@ -211,6 +212,7 @@ export async function main() {
   setInterval(reloadConfig, CONFIG_POLL_MS);
   setInterval(lunchTick, LUNCH_TICK_MS);
   setInterval(loopsTick, LOOPS_TICK_MS);
+  setInterval(countNow, COUNT_NOW_MS); // how many chats ask, work and are ready, while Settings › Usage counts (2026-12-24)
   setInterval(standingTick, WAITS_TICK_MS); // …and those whose question a standing yes answers (2026-12-24)
   setInterval(waitsTick, WAITS_TICK_MS); // the chats that wait on somebody: one whose PR moved looks again (2026-12-23)
   setInterval(watchTick, WATCH_TICK_MS); // the threads your open chats came from (2026-12-24), while Settings › Slack says so

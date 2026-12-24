@@ -4,6 +4,7 @@
 const USES_MS = 5000;
 const usesHeld = new Map(); // `what place` → { what, place, times, failed }
 let usesTimer = 0;
+const uses = { key: false }; // a hotkey at work (runHotkey)
 
 /** Where the press this runs in was: a terminal, the transcript, the header or a strip, a key. */
 function usePlace() {
@@ -29,16 +30,32 @@ function used(what, { failed = false, place = usePlace() } = {}) {
   usesTimer ||= setTimeout(usesSay, USES_MS);
 }
 
+/** A chat opened, by where the press that did it was. One the board opens by itself — the last one, as the page loads —
+ *  comes off the stream or a timer, and is none. */
+function usedChat() {
+  const event = window.event;
+  const at = event instanceof Event ? event.target : null;
+  let from = 'other';
+
+  if (uses.key || event instanceof KeyboardEvent) from = 'key';
+  else if (event instanceof HashChangeEvent || (window.Notification && at instanceof Notification)) from = 'banner';
+  else if (at instanceof Element) {
+    from = at.closest('#slist') ? 'list' : at.closest('#home') ? 'home' : at.closest('#space') ? 'space' : 'other';
+  } else if (event) return;
+
+  used(`chat:${from}`, { place: from === 'key' ? 'key' : 'else' });
+}
+
 async function usesSay() {
   clearTimeout(usesTimer);
   usesTimer = 0;
-  const uses = [...usesHeld.values()];
+  const held = [...usesHeld.values()];
 
   usesHeld.clear();
-  if (!uses.length || !state.tracking?.uses) return;
+  if (!held.length || !state.tracking?.uses) return;
 
   try {
-    await api('POST', '/api/uses', { uses });
+    await api('POST', '/api/uses', { uses: held });
   } catch {
     // a count lost with the server away: worth no word, and no second try
   }
@@ -85,6 +102,17 @@ const USE_WORDS = {
   'open:slack': 'A Slack link opened',
   'open:mail': 'A mail link opened',
   'open:other': 'Another link opened',
+  'chat:list': 'A chat opened from the list',
+  'chat:key': 'A chat opened by a key',
+  'chat:banner': 'A chat opened from a banner or the menu bar',
+  'chat:home': 'A chat opened from Home',
+  'chat:space': 'A chat opened from Space',
+  'chat:other': 'A chat opened from elsewhere',
+  'yes:typed': 'A yes typed into a chat',
+  'yes:foot': 'A yes pressed at a chat’s foot',
+  'yes:banner': 'A yes pressed on a banner',
+  'yes:sitting': 'A yes given in one sitting',
+  'yes:standing': 'A yes that went by itself',
 };
 
 const USE_MODS = { altcmd: 'alt', ctrlcmd: 'ctrl' }; // peixKey's mods, as KEYS writes them
@@ -107,6 +135,17 @@ function useSay(what) {
   return row ? `${row[0]} ${String(row[2]).replace(/<[^>]+>/g, '')}` : `${name} ${code}`;
 }
 
+/** How many chats asked, worked and were ready at once, on average: the server looks once a minute (counted.mjs). */
+function usesNow(counts) {
+  const of = name => counts.find(use => use.what === `now:${name}`)?.times || 0;
+  const looks = of('samples');
+  const mean = name => (of(name) / looks).toLocaleString(undefined, { maximumFractionDigits: 1 });
+
+  return looks
+    ? `<p>At any minute: ${mean('asking')} chats asking, ${mean('clauding')} at work, ${mean('ready')} ready</p>`
+    : '';
+}
+
 /** The list under the switch: the last two weeks, the most used first. */
 async function usesShow() {
   const box = $('#usesList');
@@ -114,10 +153,11 @@ async function usesShow() {
   await usesSay();
 
   try {
-    const { uses, from } = await api('GET', '/api/uses');
+    const { uses: all, from } = await api('GET', '/api/uses');
+    const counts = all.filter(use => !use.what.startsWith('now:'));
 
-    box.innerHTML = uses.length
-      ? `<p>The last two weeks${from ? `, counted since ${esc(from)}` : ''}</p><table>${uses
+    box.innerHTML = all.length
+      ? `<p>The last two weeks${from ? `, counted since ${esc(from)}` : ''}</p>${usesNow(all)}<table>${counts
           .map(
             use =>
               `<tr><td>${esc(useSay(use.what))}</td><td class="num">${use.times.toLocaleString()}</td><td>${use.failed ? `${use.failed.toLocaleString()} failed` : ''}</td></tr>`,
