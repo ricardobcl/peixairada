@@ -81,6 +81,7 @@ function ensureXterm(tm) {
   tm.fit = new FitAddon.FitAddon();
   tm.xt.loadAddon(tm.fit);
   exactFit(tm);
+  tm.xt.registerLinkProvider({ provideLinks: (lineNumber, cb) => cb(termWords(tm, lineNumber)) }); // the transcript's own
   tm.xt.loadAddon(new WebLinksAddon.WebLinksAddon((event, uri) => tm.linkPress && termWebLink(event, uri)));
   tm.xt.registerLinkProvider({ provideLinks: (lineNumber, cb) => cb(termLinks(tm, lineNumber)) }); // the paths on a line (2026-09-26)
   tm.xt.open($(tm.el.tbody));
@@ -779,11 +780,13 @@ window.peix = {
   screen: half => screenRows(terms[half ?? focusG]?.xt),
   /** The whole buffer, scrollback included — what a row that scrolled off the screen went into. */
   links: (lineNumber, half) =>
-    (termLinks(terms[half ?? focusG], lineNumber) || []).map(link => ({
-      text: link.text,
-      href: link.href,
-      range: link.range,
-    })),
+    [termWords, termLinks]
+      .flatMap(from => from(terms[half ?? focusG], lineNumber) || [])
+      .map(link => ({
+        text: link.text,
+        href: link.href,
+        range: link.range,
+      })),
   buffer: half => {
     const buffer = terms[half ?? focusG].xt?.buffer.active;
     const out = [];

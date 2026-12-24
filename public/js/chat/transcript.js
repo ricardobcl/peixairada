@@ -199,6 +199,7 @@ function md(text, cwd) {
     if (!match) continue;
     const abs = normPath(unURI(match[1].startsWith('/') ? match[1] : `${cwd || ''}/${match[1]}`)); // marked's href comes encoded; `..` resolved (2026-11-06)
 
+    link.dataset.raw = href; // as written: Claude Code draws it after the link's words (term-read.js)
     link.setAttribute('href', fileUrl(abs, match[2]));
     link.title = `Open ${abs}${match[2] ? `:${match[2]}` : ''} in ${editor().name}`;
   }

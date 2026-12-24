@@ -73,12 +73,11 @@ function guardLinks(tm) {
   );
 }
 
-/** The paths on one line of a drawer, as xterm links: the line read back to its cells (a wide cell holds one
-      character and takes two cells), each path a range that opens the way the transcript's does. */
-function termLinks(tm, row) {
-  const line = tm?.xt?.buffer.active.getLine(row - 1);
+/** A line of a terminal as text, and the cell of each of its characters (a wide one takes two cells). */
+function lineCells(tm, at) {
+  const line = tm?.xt?.buffer.active.getLine(at);
 
-  if (!line) return undefined;
+  if (!line) return null;
   let text = '';
   const cell = [];
 
@@ -92,17 +91,30 @@ function termLinks(tm, row) {
     text += ch;
   }
 
+  return { text, cell };
+}
+
+/** A file's link opened from a terminal, in the editor, or a note at the pointer that there is none. */
+function openPath(href, event) {
+  if (zedMissing()) {
+    zedNote({ getBoundingClientRect: () => new DOMRect(event?.clientX || 0, event?.clientY || 0, 0, 0) });
+  } else openExternal(href);
+}
+
+/** The paths on one line of a drawer, as xterm links: each a range that opens the way the transcript's does. */
+function termLinks(tm, row) {
+  const line = lineCells(tm, row - 1);
+
+  if (!line) return undefined;
+  const { text, cell } = line;
+
   const links = chatLinks(text, tm.cwd || state.sessions.get(state.current)?.cwd)
     .filter(link => !link.web) // the drawer's folder: a new chat's has no chat yet
     .map(link => ({
       text: text.slice(link.start, link.end),
       href: link.href,
       range: { start: { x: cell[link.start] + 1, y: row }, end: { x: cell[link.end - 1] + 1, y: row } },
-      activate: ev => {
-        if (!tm.linkPress) return;
-        if (!zedMissing()) return openExternal(link.href);
-        zedNote({ getBoundingClientRect: () => new DOMRect(ev?.clientX || 0, ev?.clientY || 0, 0, 0) });
-      },
+      activate: event => tm.linkPress && openPath(link.href, event),
     }));
 
   return links.length ? links : undefined;
