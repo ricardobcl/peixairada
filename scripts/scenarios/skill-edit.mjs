@@ -541,14 +541,16 @@ export default async function (ctx) {
   await openSkill(notesDir);
   await press('#skpage [data-act="edit"]');
   await ctx.waitFor(`${area} && !${area}.readOnly`, { what: 'editing again' });
-  await ctx.send('Network.enable');
-  const posted = [];
 
-  ctx.on('Network.requestWillBeSent', params => {
-    if (params.request.url.endsWith('/api/terminals') && params.request.method === 'POST') {
-      posted.push(params.request.postData);
-    }
-  });
+  await run(`(() => {
+    const send = window.fetch;
+
+    window.__posted = [];
+    window.fetch = (url, how) => {
+      if (String(url).endsWith('/api/terminals') && how?.method === 'POST') window.__posted.push(how.body);
+      return send(url, how);
+    };
+  })()`);
 
   await run(
     `(() => { const box = ${area}; const at = box.value.indexOf('- Stop:'); box.focus(); box.setSelectionRange(at, box.value.indexOf('\\n', at)); box.dispatchEvent(new Event('select')); })()`,
@@ -569,8 +571,8 @@ export default async function (ctx) {
     what: 'Skills gives the column to the chat',
   });
 
-  for (let tries = 0; tries < 40 && !posted.length; tries++) await ctx.sleep(100);
-  const asked = JSON.parse(posted[0] || '{}');
+  await ctx.waitFor(`window.__posted.length`, { what: 'the chat asked for', timeout: 4000 });
+  const asked = JSON.parse(await run(`window.__posted[0]`));
 
   ctx.assert.equal(asked.cwd, repo, 'in the project');
 

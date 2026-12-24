@@ -865,6 +865,7 @@ window.peix = {
     project: prefs.project,
     person: prefs.person,
     sessions: state.sessions.size,
+    projects: state.projects.map(project => project.name),
     pins: [...state.pins],
     paneVisible: state.paneVisible,
     paneLeft: state.paneLeft,

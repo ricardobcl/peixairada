@@ -163,7 +163,7 @@ export default async function (ctx) {
 
   // first in the stack all the same, once the server has said it has no file of it (2026-12-12)
   await ctx.waitFor(
-    `getComputedStyle(document.querySelector('#termBodyB .xterm-rows')).fontFamily.startsWith('"Nope Font Here", ')`,
+    `getComputedStyle(document.querySelector('#termBodyB .xterm-rows')).fontFamily.replaceAll('"', '').startsWith('Nope Font Here, ')`,
     { what: 'the drawer asked to wear it' },
   );
 

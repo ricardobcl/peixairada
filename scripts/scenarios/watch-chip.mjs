@@ -90,6 +90,7 @@ export default async function (ctx) {
       ),
     );
 
+    await ctx.waitFor(`!!${card}.querySelector('.badge')`, { what: 'the reply counted' }); // its alert comes by itself
     await ctx.evaluate(`window.__wcard = ${card}`);
     event('Tests: 212 passed');
     await ctx.waitFor(`${line} === 'Tests: 212 passed'`, { what: 'the line saying the new event' });

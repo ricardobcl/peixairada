@@ -240,9 +240,17 @@ export default async function (ctx) {
     const shade = () =>
       ctx.evaluate(`getComputedStyle(document.querySelector('#shead'), '::before').opacity`).then(Number);
 
+    // a frame or two behind the scroll in Firefox
+    const shaded = is =>
+      ctx.waitFor(`getComputedStyle(document.querySelector('#shead'), '::before').opacity === '${is}'`, {
+        what: `the shadow at ${is}`,
+        timeout: 3000,
+      });
+
+    await shaded(1);
     out.shade = { down: await shade() };
     await ctx.evaluate(`document.querySelector('#log').scrollTop = 0`);
-    await ctx.sleep(200);
+    await shaded(0);
     out.shade.top = await shade();
     await ctx.evaluate(`document.querySelector('#log').scrollTop = document.querySelector('#log').scrollHeight`);
     await ctx.sleep(200);

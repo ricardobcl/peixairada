@@ -89,7 +89,13 @@ export default async function (ctx) {
   await ctx.waitPrompt();
   await ctx.settle();
   out.resumed = await look(old.id);
-  ctx.assert.equal(out.resumed.top, out.opened.top, 'a resume alone moves no list');
+
+  // by where the card stands, not the offset: a card above that grows moves that, so that nothing seen does, but for the
+  // few pixels the browser is out by. A list that follows goes hundreds
+  ctx.assert.ok(
+    Math.abs(out.resumed.y - out.opened.y) <= 4,
+    `a resume alone moves no list: ${JSON.stringify([out.opened, out.resumed])}`,
+  );
 
   // ---- your word: the card at the top, and the list with it ----
   const n0 = (await ctx.peix('motion()')).length;

@@ -203,6 +203,7 @@ export default async function (ctx) {
   await ctx.evaluate(`${button('back')}.click()`);
   await ctx.waitFor(`window.hello === '1.2.0'`, { what: 'the commit before' });
   await plugins();
+  await ctx.waitFor(button('check'), { what: 'its look again' });
   await ctx.evaluate(`${button('check')}.click()`);
   out.held = await ctx.waitFor(`(text => /→/.test(text) && text)(${row('#plugUpd')})`, { what: 'the look' });
   ctx.assert.match(out.held, /the one you went back from/);
