@@ -2,7 +2,7 @@
 // gets its handle back. A place on the rail, in the list's column, and one over both columns with a row of choices, an
 // editor and a tree; what it offers other plugins; a tab kind, its box showing the clock its server
 // part streams; a row on a card's right-click; what a card says of the TODOs it names, wrong past three of them, and its
-// mark, a link of its own scheme; a section of Settings › Plugins.
+// mark, a link of its own scheme; what it does with a JSON block of a reply; a section of Settings › Plugins.
 (() => {
   const ext = window.peix?.ext;
 
@@ -179,6 +179,21 @@
         : null,
 
     mark: ({ x }) => (x?.example?.todos ? { icon: ICON, tip: 'The chats that name a TODO', href: 'example:' } : null),
+
+    // a button on a block of Claude's newest reply: here one of JSON, said whether it parses
+    blocks: block =>
+      block.lang === 'json'
+        ? {
+            label: 'Check it',
+            tip: 'Whether it is JSON, by the example plugin',
+            icon: ICON,
+            fn: ({ text }) => {
+              const value = JSON.parse(text); // what it throws is said by the board
+
+              example.note(`JSON, ${Object.keys(value).length} at its top`);
+            },
+          }
+        : null,
 
     schemes: [{ scheme: 'example', open: () => example.openPlace('hello') }],
 

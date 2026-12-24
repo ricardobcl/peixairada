@@ -196,6 +196,37 @@ export interface PluginTabKind {
   mount(box: HTMLElement, tab: PluginTab): PluginTabLife | void;
 }
 
+/** A block of a reply of Claude's, or what is selected in one (API 12): a copy, to read. */
+export interface PluginBlock {
+  /** the same for the same block while its reply stands */
+  id: string;
+  /** a query, a command, or neither: by the language it names, else by what it says */
+  kind: 'sql' | 'shell' | 'other';
+  /** the language as Claude wrote it after the fence, '' for none */
+  lang: string;
+  /** as Claude wrote it, no line break at its end */
+  text: string;
+  /** when it was said, ISO; null when not known */
+  at: string | null;
+  /** the reply's own words above it, its other blocks left out, 2000 characters at most, the nearest last: what it is
+   *  said to be, where it is said to run */
+  before: string;
+  from: 'reply' | 'selection';
+}
+
+/** What a plugin can do with a block (API 12): a button on it, a row at the top of ＋, ⌥⌘⏎. */
+export interface PluginOffer {
+  /** on the button: `Run orders · dev`; 48 characters at most */
+  label: string;
+  tip?: string;
+  /** violet: production, which waits for a press of its own where it opens */
+  tone?: 'production';
+  /** a 16 px stroke drawing, SVG shapes alone */
+  icon?: string;
+  /** pressed. It opens or types, and never runs: what runs it is a press there. A throw or a rejection is said, in its words */
+  fn(block: PluginBlock): unknown;
+}
+
 export interface PluginHooks {
   /** a chat's menus: `card`, its right-click; `launcher`, ⌥⌘L's actions; `head`, the chat header's ··· */
   rows?(chat: PageChat, where: 'card' | 'launcher' | 'head'): (PluginRow | { hr: true })[];
@@ -220,6 +251,9 @@ export interface PluginHooks {
   /** a glyph in a card's top row (API 10), after the worktree's: what the chat has or came from, `icon` a 16 px stroke
    *  drawing as a place's; none on a chat done or snoozed. An `.xmark` with `data-plugin` and `data-key`, as `under`'s */
   mark?(chat: PageChat): { icon: string; tip: string; href?: string; key?: string } | null;
+  /** what it can do with a block of the newest reply, or with a selection (API 12): one offer, null for none, or a promise
+   *  of either. Asked once a block, and again once the chat's `x` or its branch changed */
+  blocks?(block: PluginBlock, chat: PageChat): PluginOffer | null | Promise<PluginOffer | null>;
   /** a section of the open chat's properties */
   props?(chat: PageChat): { title?: string; items: { t: string; sub?: string; tip?: string; href?: string; fn?(): unknown }[] } | null;
   /** segments on the status bar: never red */

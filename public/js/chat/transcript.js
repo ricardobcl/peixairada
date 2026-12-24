@@ -184,6 +184,11 @@ function md(text, cwd) {
     img.replaceWith(link);
   }
 
+  // the language as written, before the highlighter's guess at one that has none (blocks.js)
+  for (const code of tpl.content.querySelectorAll('pre > code')) {
+    code.parentElement.dataset.lang = (code.className.match(/language-([\w+#.-]+)/) || [])[1] || '';
+  }
+
   highlight(tpl.content);
 
   for (const link of /** @type {NodeListOf<HTMLAnchorElement>} */ (tpl.content.querySelectorAll('a[href]'))) {

@@ -812,6 +812,18 @@ window.peix = {
         href: link.href,
         range: link.range,
       })),
+  /** The newest reply's blocks, each with what can be done with it, and one of those pressed by its place in the two. */
+  offers: async () =>
+    JSON.parse(
+      JSON.stringify(
+        await Promise.all(replyBlocks().map(async block => ({ ...block, offers: await blockOffers(block).all }))),
+      ),
+    ),
+  offerPress: async (at, which = 0) => {
+    const block = replyBlocks()[at];
+
+    return pressOffer((await blockOffers(block).all)[which], block);
+  },
   buffer: half => {
     const buffer = terms[half ?? focusG].xt?.buffer.active;
     const out = [];

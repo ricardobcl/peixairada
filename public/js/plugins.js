@@ -7,6 +7,7 @@
 //                            claims (`schemes`, below)
 //   settings(box, handle)    its section of Settings › Plugins, drawn into `box` (or its markup, returned)
 //   current(chat, handle)    the open chat changed: it, or null when none is (API 5); not called at register
+//   blocks(block, chat)      what it can do with a block of a reply, or a selection (API 12, below)
 // The handle: api(method, sub, body) — its own routes, /api/x/<name>/… —, on(event, fn) — its server part's events —,
 // menu(rows, at), note(text, bad), store (its corner of localStorage), startChat({cwd, task, prompt, send}), open(id),
 // chat(id), chats(), current(), relink() — the transcript drawn again, its links as they are now —, config(), esc,
@@ -221,6 +222,34 @@ slot('chat:links', text => {
 
   return out;
 });
+
+// what can be done with a block of a reply (API 12): each plugin's `blocks(block, chat)` → {label, tip?, tone?, icon?,
+// fn(block)}, null for none, or a promise of either. The block is a copy, and the plugin's to read alone.
+const EXT_LABEL = 48;
+
+function extOfferOf(name, given) {
+  if (!given || typeof given.label !== 'string' || typeof given.fn !== 'function') return null;
+
+  return {
+    label: extText(given.label, EXT_LABEL),
+    tip: extText(given.tip, 300),
+    tone: given.tone === 'production' ? 'production' : null,
+    ...(given.icon ? { icon: extIcon(given.icon) } : {}),
+    plugin: name,
+    fn: block => given.fn({ ...block }),
+  };
+}
+
+slot('chat:blocks', (block, session) =>
+  extEach('blocks', { ...block }, session).map(([name, given]) =>
+    typeof given.then === 'function'
+      ? given.then(
+          offer => extOfferOf(name, offer),
+          error => extSlip(name, 'blocks', error),
+        )
+      : extOfferOf(name, given),
+  ),
+);
 
 /** A plugin's event from the server's stream ({plugin, event, data}). */
 function pluginEvent({ plugin, event, data }) {
@@ -743,6 +772,7 @@ function extRegister(name, hooks = {}) {
 
   exts.set(name, ext);
   extSchemes(name, hooks);
+  if (hooks.blocks) offersAnew();
 
   ext.handle = Object.freeze({
     name,

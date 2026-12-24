@@ -43,7 +43,8 @@ tvHint.done = false;
 //   chat:opened (id)               the transcript's box was given another chat
 //   chat:current (id | null)       the open chat is another, or none (state.current), before its transcript comes
 //   place:changed                  Space, the list or Skills came or went with no draw of the board
-const HOOK_NAMES = ['board:drawn', 'chat:opened', 'chat:current', 'place:changed'];
+//   offers:changed                 what can be done with a block of the newest reply came later (chat/blocks.js)
+const HOOK_NAMES = ['board:drawn', 'chat:opened', 'chat:current', 'place:changed', 'offers:changed'];
 
 const HOOKS = new Map(HOOK_NAMES.map(name => [name, []]));
 
@@ -72,7 +73,9 @@ function emit(name, ...args) {
 //   chat:props (chat)              sections of the open chat's properties, {title, items: [{t, sub?, href?, fn?}]}
 //   bar ()                         segments on the status bar's right, {text, tip?, tone?: 'warn' | 'ok', fn?}: never
 //                                  red, which is a chat asking; the first to give way when the bar is narrow
-const SLOT_NAMES = ['chat:rows', 'chat:links', 'chat:props', 'bar'];
+//   chat:blocks (block, chat)      what can be done with a block of a reply, or a selection (chat/blocks.js): {label, tip?,
+//                                  tone?: 'production', icon?, fn(block)} or a promise of one; the first is its button's
+const SLOT_NAMES = ['chat:rows', 'chat:links', 'chat:props', 'chat:blocks', 'bar'];
 
 const SLOTS = new Map(SLOT_NAMES.map(name => [name, []]));
 

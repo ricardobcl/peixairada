@@ -114,6 +114,9 @@ const USE_WORDS = {
   'yes:banner': 'A yes pressed on a banner',
   'yes:sitting': 'A yes given in one sitting',
   'yes:standing': 'A yes that went by itself',
+  'offer:sql': 'A query of a reply’s used',
+  'offer:shell': 'A command of a reply’s used',
+  'offer:other': 'Another block of a reply’s used',
 };
 
 const USE_MODS = { altcmd: 'alt', ctrlcmd: 'ctrl' }; // peixKey's mods, as KEYS writes them

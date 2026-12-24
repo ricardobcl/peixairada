@@ -1,8 +1,8 @@
 {
   "name": "example",
   "api": 12,
-  "version": "1.2.0",
-  "description": "The plugin API's example: places, a row of choices, an editor, a tab with a live stream, words and a mark on a card",
+  "version": "1.3.0",
+  "description": "The plugin API's example: places, a row of choices, an editor, a tab with a live stream, words and a mark on a card, a button on a JSON block",
   "server": "server.mjs",
   "page": "page.js",
   "css": "page.css"
