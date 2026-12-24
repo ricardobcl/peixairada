@@ -71,8 +71,18 @@ until_ok 30 "killed, it comes back" alive
 check "another process again" another
 check "and the drawer lived through that" root kill -0 "$HOLDER"
 
+DATA=/home/dev/.local/share
+check "a launcher, which the desktop's own check passes" dev desktop-file-validate $DATA/applications/peixairada.desktop
+check "and its icon" dev sh -c "file $DATA/icons/hicolor/256x256/apps/peixairada.png | grep -q 'PNG image data, 256 x 256'"
+dev systemctl --user stop peixairada.service
+until_ok 15 "stopped" unanswered
+# what the launcher runs, off its own line; nothing opens in here, where there is no browser to open
+dev sh -c "eval \"\$(sed -n 's/^Exec=//p' $DATA/applications/peixairada.desktop)\""  || true
+until_ok 15 "the launcher starts a stopped board" alive
+
 dev scripts/service.sh uninstall
 until_ok 15 "removed: nothing answers" unanswered
 check "the unit is gone" dev test ! -e /home/dev/.config/systemd/user/peixairada.service
+check "and the launcher" dev test ! -e $DATA/applications/peixairada.desktop
 check "the state is kept" dev test -s "$STATE/state.json"
 echo "the service: all ok"

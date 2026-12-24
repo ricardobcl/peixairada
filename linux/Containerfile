@@ -10,7 +10,7 @@ RUN dnf -y --setopt=install_weak_deps=False install \
       nodejs26 nodejs26-npm nodejs26-npm-bin nodejs26-bin nodejs26-full-i18n \
       gcc-c++ make python3 \
       git-core openssh-clients zsh lsof procps-ng findutils which tar perl-Digest-SHA \
-      libsecret systemd systemd-pam dbus-daemon xdg-utils ShellCheck \
+      libsecret systemd systemd-pam dbus-daemon xdg-utils desktop-file-utils file ShellCheck \
       chromium firefox adwaita-mono-fonts liberation-mono-fonts liberation-sans-fonts google-noto-emoji-fonts \
       google-noto-sans-symbols-2-fonts google-droid-sans-fonts \
   && dnf clean all

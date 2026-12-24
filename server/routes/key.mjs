@@ -47,8 +47,10 @@ export async function keyRoutes(req, res, url, path) {
     if (Date.now() - keyOpenAt < 10_000) return json(res, 429, { error: 'a tab with the key was opened a moment ago' });
 
     if (IS_LINUX) {
+      const { raise } = await jsonBody(req); // the launcher's leave to bring the browser to the front
+
       try {
-        openSecretUrl(`${boardUrl()}#ticket=${newTicket()}`);
+        openSecretUrl(`${boardUrl()}#ticket=${newTicket()}`, typeof raise === 'string' ? raise : '');
       } catch (error) {
         return json(res, 501, { error: error.message });
       }

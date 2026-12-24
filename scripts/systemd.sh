@@ -4,7 +4,7 @@
 #   scripts/systemd.sh restart [--after N]   # restart after a change to the server — the drawers stay (each hangs off
 #                                  # its own holder, lib/termhold.mjs); N seconds first, for a recap to land
 #   scripts/systemd.sh open        # the board in the default browser, with its key (a tab the server opens with a ticket)
-#   scripts/systemd.sh uninstall   # stop it, disable it and remove the unit
+#   scripts/systemd.sh uninstall   # stop it, disable it, remove the unit and the launcher
 #   scripts/systemd.sh status      # is it loaded / running?
 #   scripts/systemd.sh logs        # follow the journal
 #   scripts/systemd.sh print       # show the unit that would be installed
@@ -133,6 +133,8 @@ case "${1:-}" in
     systemctl --user daemon-reload
     systemctl --user enable --quiet "$UNIT"
     systemctl --user restart "$UNIT"
+    # the board among the desktop's programs: its launcher, and the name and icon of its notifications
+    PORT="$PORT" "$NODE" "$DIR/scripts/desktop-entry.mjs" install || echo "no launcher: the board opens by scripts/service.sh open" >&2
     wait_up
     echo "installed $UNIT → http://127.0.0.1:$PORT   (scripts/service.sh open; logs: scripts/service.sh logs)";;
   restart)
@@ -143,12 +145,17 @@ case "${1:-}" in
     wait_up
     echo "restarted $UNIT — the drawers hang off their holders and stay";;
   open)
-    if curl -sf -o /dev/null -X POST "http://127.0.0.1:$PORT/api/key/open"; then echo "› a tab with the board's key is opening in your browser"
+    # from the launcher too, with nobody to read what it prints: a board that was stopped is started
+    answers || { systemctl --user start "$UNIT" && wait_up; } || exit 1
+    # the desktop's leave to bring a window to the front, which the browser needs: the server is who starts it
+    RAISE=$(printf '%s' "${XDG_ACTIVATION_TOKEN:-}" | tr -cd 'A-Za-z0-9_./:+-')
+    if curl -sf -o /dev/null -X POST -H 'content-type: application/json' -d "{\"raise\":\"$RAISE\"}" "http://127.0.0.1:$PORT/api/key/open"; then echo "› a tab with the board's key is opening in your browser"
     else echo "the board did not open one — not answering on $PORT, or a tab was opened a moment ago (scripts/service.sh logs)" >&2; exit 1; fi;;
   uninstall)
     systemctl --user disable --now "$UNIT" 2>/dev/null || true
     rm -f "$UNIT_DIR/$UNIT"
     systemctl --user daemon-reload
+    node "$DIR/scripts/desktop-entry.mjs" uninstall || echo "the launcher stays: no node to remove it with" >&2
     echo "removed $UNIT (drawers still open stay until you close them)";;
   status) systemctl --user --no-pager --lines=0 status "$UNIT" 2>/dev/null || echo "$UNIT is not running";;
   logs) exec journalctl --user -u "$UNIT" -n 50 -f;;

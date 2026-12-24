@@ -41,8 +41,8 @@ export function sweepOpenPages(dir = dirname(STATE_FILE)) {
   for (const name of readdirSync(dir)) if (OPEN_FILE.test(name)) rmSync(join(dir, name), { force: true });
 }
 
-/** `url`, which holds a secret, opened in the default browser. A throw says why not. */
-export function openSecretUrl(url) {
+/** `url`, which holds a secret, opened in the default browser. A throw says why not. `token`, as openUrl's. */
+export function openSecretUrl(url, token = '') {
   const bin = findBin('xdg-open', 'a tab with the key cannot be opened');
 
   if (!bin) throw new Error('xdg-open is not installed (the package xdg-utils)');
@@ -58,7 +58,7 @@ export function openSecretUrl(url) {
   );
 
   setTimeout(() => rmSync(file, { force: true }), OPEN_FILE_MS).unref();
-  letLoose(bin, [file], 'open a tab with the key');
+  letLoose(bin, [file], 'open a tab with the key', token);
 }
 
 /** An address with nothing secret in it, in whatever the desktop opens it with. `token` is the desktop's leave to raise

@@ -21,6 +21,10 @@ scripts/service.sh open   # the board in your browser, with its key
 It takes this shell's `PATH` and its `node`: install again after switching Node versions. With no systemd, `npm start`
 runs the board by hand.
 
+`install` also puts peixAIrada among your desktop's programs. Its launcher does what `scripts/service.sh open` does, and
+starts the board first if it was stopped. It wears the icon *Settings › Appearance* had when you installed: install again
+after picking another.
+
 The board's state is in `$XDG_STATE_HOME/peixairada` (`~/.local/state/peixairada`), its setup in
 `~/.config/peixairada`. `scripts/service.sh uninstall` leaves both.
 
@@ -33,6 +37,17 @@ The board's state is in `$XDG_STATE_HOME/peixairada` (`~/.local/state/peixairada
 | `secret-tool` | a Jira token kept in your keyring |
 | `systemd-inhibit` | keeping the computer awake, the lid closed too |
 | `lsof` | background commands known to have ended; VS Code Web |
+
+## Notifications
+
+Your desktop shows an alert once, by one of two:
+
+- **A tab allowed to**: turn *Settings › General › Notifications* off and on again, and the browser asks. A press on one
+  brings that tab to the front, at the chat.
+- **The board itself**, while no such tab is open. A press opens the chat in a new tab.
+
+GNOME lists the second under peixAIrada in *Settings › Notifications*, and the first under your browser. Do Not Disturb
+holds both. Restarting the board takes its own away.
 
 ## Keys
 
