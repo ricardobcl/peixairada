@@ -291,7 +291,8 @@ prompt, not sent, and never after a draft of yours. One with characters that don
 
 **⌥⌘⏎** takes what you have selected, in the transcript or in Claude's terminal, for as long as it is lit; with nothing
 selected, the last reply's query or command. A command goes into the zsh, a query to the plugin that takes one. When the
-reply has several, a short list, a digit or ⏎ to pick. It never runs anything and never sends what you are typing.
+reply has several, a short list, a digit or ⏎ to pick. It never runs anything and never sends what you are typing. The
+same queries and commands are at the top of ＋, a row each with its first line, for when the reply has scrolled away.
 
 GitHub and VS Code open in the chat in the Mac app; in a browser they open in a tab of their own. In the app GitHub's pages
 open on a tab of the chat and every other page in your browser, a link out of a page to another site too; Settings ›

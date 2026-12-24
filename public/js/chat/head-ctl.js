@@ -81,13 +81,32 @@ function tabKinds(session, group = null) {
   ];
 }
 
-/** ＋'s list: the kinds, then a zsh in a new pane beside or below. */
+const PLUS_BLOCKS = 6; // the last reply's, before the list is about nothing else
+
+/** The last reply's queries and commands, a row each with its first line: what its block's button does (pick-block.js),
+ *  for when it has scrolled away. */
+function plusOffers(session, at) {
+  const offered = offeredBlocks(session);
+
+  if (!offered.length) return [];
+  const more = offered.length - PLUS_BLOCKS;
+
+  return [
+    { head: 'In the last reply' },
+    ...offerRows(offered.slice(0, PLUS_BLOCKS), 'bar').map(row => ({ ...row, fn: at(row.fn) })),
+    ...(more > 0 ? [{ info: `${more} more in it: select one and press ⌥⌘⏎` }] : []),
+    { hr: true },
+  ];
+}
+
+/** ＋'s list: the last reply's queries and commands, the kinds, then a zsh in a new pane beside or below. */
 function newTabRows(session, group = null) {
   const at = fn => () => (group !== null ? openHere(session, group, fn) : fn());
   const sh = shName();
   const back = reopenRow(session);
 
   return [
+    ...plusOffers(session, at),
     { head: group !== null ? 'A new tab in this pane' : 'A new tab' },
     ...tabKinds(session, group),
     ...(session.cwd
@@ -104,7 +123,29 @@ function newTabRows(session, group = null) {
 /** The list under `anchor`, its right edge at the anchor's: the header's ＋, or a strip's (with its pane's `group`). */
 function newTabMenu(session, anchor, group = null) {
   ctxUnder(newTabRows(session, group), anchor, group === null ? 'plus' : `plus${group}`);
+  plusUp = { sid: session.id, anchor, group };
 }
+
+// An offer that came late, a plugin having asked its server first: the list drawn again under the pointer it opened at,
+// the keys on the row they were on.
+let plusUp = null;
+
+hear('offers:changed', () => {
+  const menu = $('#ctxm');
+  const session = state.sessions.get(plusUp?.sid);
+
+  if (!session || !menu.open || !/^plus/.test(menu._from) || !plusUp.anchor.isConnected) return;
+  const said = row => `${row?.t} ${row?.sub || ''}`;
+  const on = said(menu._rows[+(/** @type {HTMLElement} */ (document.activeElement).dataset.i ?? -1)]);
+
+  newTabMenu(session, plusUp.anchor, plusUp.group);
+  const index = menu._rows.findIndex(row => said(row) === on);
+
+  if (index >= 0)
+  /** @type {HTMLElement} */ {
+    menu.querySelector(`[data-i="${index}"]`)?.focus({ preventScroll: true });
+  }
+});
 
 /** A list of ctxShow's under a control, its right edge at the control's (kept in the window). */
 function ctxUnder(rows, anchor, from) {

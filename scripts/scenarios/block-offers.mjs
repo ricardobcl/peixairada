@@ -2,7 +2,8 @@
 // each block of the newest reply as Claude wrote it, its language, its kind — by what it says where the fence names
 // none — and the words above it; a turn that woke by itself with no block takes nothing away, your next word does once
 // it is answered; a plugin's offer, given at once or as a promise, null for what it has no use for, one that throws left
-// out; a press handing the plugin the block, its failure said in its words.
+// out; a press handing the plugin the block, its failure said in its words; the queries and commands at the top of ＋, a
+// row each with its first line, one offered late filled in with the keys left on their row.
 import { appendFileSync } from 'node:fs';
 import { chatLines, makeFixture, replyLines } from '../fixture.mjs';
 
@@ -106,6 +107,39 @@ export default async function (ctx) {
   await ctx.waitFor(`document.querySelector('.note')?.textContent === 'Open the form: no such method'`, {
     what: 'why',
   });
+
+  // the same at the top of ＋, the late one's place filled in
+  await ctx.evaluate(`(() => {
+    window.peix.ext.register('acme', {
+      blocks: block => block.kind === 'sql' ? new Promise(done => (window.late ||= []).push(() => done({ label: 'Run orders · dev', fn: given => window.pressed.push(given) }))) : null,
+    });
+    document.querySelector('#plusBtn').click();
+  })()`);
+
+  const plus = () =>
+    ctx.evaluate(
+      `[...document.querySelectorAll('#ctxm > :not(hr)')].map(row => row.matches('.chd') ? row.textContent : row.querySelector('.ct, .cx').textContent + (row.querySelector('.csub') ? ': ' + row.querySelector('.csub').textContent : ''))`,
+    );
+
+  out.plus = await plus();
+  ctx.assert.equal(out.plus[0], 'In the last reply');
+  ctx.assert.match(out.plus[1], /^Type in \w+: kubectl --context dev get pods \\$/);
+  ctx.assert.match(out.plus[2], /^Type in \w+: git status$/);
+  ctx.assert.equal(out.plus[3], 'A new tab');
+  await ctx.evaluate(`window.late.forEach(done => done())`);
+  await ctx.waitFor(`document.querySelectorAll('#ctxm button.offer').length === 4`, { what: 'the late ones' });
+  await ctx.settle();
+
+  ctx.assert.deepEqual((await plus()).slice(1, 3), [
+    'Run orders · dev: select id, state',
+    "Run orders · dev: SELECT * FROM ledger.entries WHERE id = '<id>' LIMIT 1;",
+  ]);
+
+  ctx.assert.match(await ctx.evaluate(`document.activeElement.textContent`), /kubectl/, 'the keys on their row');
+  await ctx.shot('plus');
+  await ctx.evaluate(`document.querySelector('#ctxm button.offer').click()`);
+  await ctx.waitFor(`window.pressed.length === 2`, { what: 'the row pressed' });
+  ctx.assert.equal(await ctx.evaluate(`window.pressed[1].text`), QUERY);
 
   // a turn that woke by itself: the blocks before it stand
   add(replyLines({ id, cwd, text: 'Still running.', at: at(200) }));
