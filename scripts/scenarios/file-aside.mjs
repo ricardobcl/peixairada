@@ -38,7 +38,7 @@ const tries = {
   beacon: () => navigator.sendBeacon('${out}/beacon', 'x'),
   socket: () => new WebSocket('${out}/ws'.replace('http', 'ws')),
   events: () => new EventSource('${out}/events'),
-  worker: () => new Worker(URL.createObjectURL(new Blob(["importScripts('${out}/worker')"]))),
+  worker: () => { new Worker(URL.createObjectURL(new Blob(["importScripts('${out}/worker')"]))).onerror = event => event.preventDefault(); },
   picture: () => { new Image().src = '${out}/late'; },
   window: () => window.open('${out}/window'),
   top: () => { top.location = '${out}/top'; },
@@ -292,11 +292,11 @@ export default async function (ctx) {
     const mint = async net =>
       (await ctx.server.post(`api/sessions/${id}/aside`, { path: join(cwd, 'report/index.html'), net })).body.url;
 
-    const run = async (url, last = '') => {
+    const run = async (url, { last = '', scripts = true } = {}) => {
       heard.length = 0;
       await ctx.send('Page.navigate', { url });
 
-      for (let tries = 0; ; tries++) {
+      for (let tries = 0; scripts; tries++) {
         await ctx.sleep(100);
         const png = (await ctx.send('Page.captureScreenshot', { format: 'png' })).result?.data;
 
@@ -318,11 +318,27 @@ export default async function (ctx) {
       return [...heard].sort();
     };
 
-    out.shut = await run(await mint(false));
+    // Firefox cannot be told to shut WebRTC: the page is there, and its scripts wait for Allow
+    out.shut = await run(await mint(false), { scripts: !ctx.firefox });
     ctx.assert.deepEqual(out.shut, [], 'nothing reached');
-    out.open = await run(await mint(true), '/form');
+    out.open = await run(await mint(true), { last: '/form' });
 
-    for (const way of ['/img', '/css', '/script', '/fetch', '/xhr', '/late', '/form', '/stun']) {
+    // whether WebRTC gets anywhere from here at all, asked of a page nothing holds back: not in a container under docker
+    await ctx.send('Page.navigate', { url: ctx.url });
+    heard.length = 0;
+
+    await ctx.evaluate(`(async () => {
+      const peer = new RTCPeerConnection({ iceServers: [{ urls: 'stun:127.0.0.1:${stun.address().port}' }] });
+
+      peer.createDataChannel('x');
+      await peer.setLocalDescription(await peer.createOffer());
+      await new Promise(done => setTimeout(done, 1500));
+      peer.close();
+    })()`);
+
+    out.rtc = heard.includes('/stun');
+
+    for (const way of ['/img', '/css', '/script', '/fetch', '/xhr', '/late', '/form', ...(out.rtc ? ['/stun'] : [])]) {
       ctx.assert.ok(out.open.includes(way), `${way}, once allowed`);
     }
 
