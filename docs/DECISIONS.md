@@ -10,6 +10,7 @@ The dated log this file replaced (2026-09-19 to 2026-12-07) is in git: `git show
 
 ## Open
 
+- (2026-12-24) A terminal's links miss text still streaming, words older than the page holds, a wrapped table cell.
 - (2026-12-14) Unchecked in the app: tab menus over a web page, a drop's words on a page's strip. A server restart in
   a closed zsh's 10 s brings it back.
 - (2026-12-14) The README's and guide's clips and stills predate PR steps (*your move*) and the new home.
