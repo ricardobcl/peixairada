@@ -9,11 +9,11 @@ extension AppDelegate {
   // same window, their own history, the default (persistent) website data store, so the GitHub login
   // survives a relaunch. Since 2026-09-20 (late) the page owns the tabs: each half's strip lists the
   // chat's pages beside the claude/chat and zsh tabs, and every change comes over the bridge as one
-  // {type: "pane", id, keys, panes: [{key, left, top, width, height}], focus} — the chat's pages (kept
-  // loaded, never evicted), where each page on show goes (a half of the chat column, in the board's CSS
+  // {type: "pane", id, keys, panes: [{key, left, top, width, height}], focus} — the chat's pages (the
+  // last to be let go of), where each page on show goes (a half of the chat column, in the board's CSS
   // px, points here) and which one has the keys. Since 2026-09-22 that list can hold two, one per half.
-  // A web view per page, made on first show and never reloaded on a switch; up
-  // to paneViewsMax stay alive (an editor is a whole workbench), the least recently shown goes. Esc
+  // A web view per page, made on first show and never reloaded on a switch; as many as
+  // there is room for stay alive (PaneRoom.swift), the least recently shown goes. Esc
   // with the pane up goes to the page (peixKey('Escape')), which puts the chat tab back and hides the
   // pane; ‹ › ↻ ↗ sit in the strip too ({type: "nav", what}).
 
@@ -51,7 +51,7 @@ extension AppDelegate {
     toBoard("window.peixLinkOut ? !!window.peixLinkOut(\(jsLit(url.absoluteString))) : false") { v, _ in done((v as? Bool) == true) }
   }
   /// The web view for a page, made on first use (and then loaded by the caller). Touches the recency order
-  /// and lets the oldest go once there are too many — never one of the current chat's.
+  /// and lets the oldest go once there are too many (makeRoom).
   private func paneView(for key: String) -> (WKWebView, Bool) {
     if let w = paneViews[key] { paneOrder.removeAll { $0 == key }; paneOrder.append(key); return (w, false) }
     let config = WKWebViewConfiguration()   // the default store, persistent: GitHub's login survives a relaunch
@@ -89,10 +89,7 @@ extension AppDelegate {
     // Every navigation, a link followed or a pushState inside GitHub included: the strip shows where the view is.
     paneObs[key] = w.observe(\.url) { [weak self] v, _ in self?.tellPaneUrl(key, v.url?.absoluteString) }
     paneLoadObs[key] = w.observe(\.estimatedProgress) { [weak self] v, _ in self?.paneProgress(key, v.estimatedProgress) }
-    while paneViews.count > AppDelegate.paneViewsMax, let old = paneOrder.first(where: { !paneKeys.contains($0) && $0 != key }) {
-      letGoOfPane(old)
-      logLine("pane: let go of \(old)")
-    }
+    makeRoom(sparing: key)
     return (w, true)
   }
   /// A page's view gone — its place, its watch, its press —, made again the next time the page is shown. Its store, if
@@ -103,6 +100,13 @@ extension AppDelegate {
     paneObs[key]?.invalidate(); paneObs[key] = nil
     paneFrameC[key] = nil; paneRects[key] = nil
     paneLoads[key] = nil; paneSeen.remove(key); paneLoadObs[key]?.invalidate(); paneLoadObs[key] = nil
+  }
+  /// Where a page made again goes on: the address the board last had it at, if it is one its view may take. The editor's
+  /// goes only where its key says, a page of this Mac's stays one, in its store, and a logged-in one on its own site.
+  static func whereIt(was at: String?, page: URL, key: String) -> URL {
+    guard let at, let url = URL(string: at), ["http", "https"].contains(url.scheme?.lowercased() ?? ""), !key.hasPrefix("ide:"),
+          isLocalPage(url) == isLocalPage(page), !isLoggedKey(key) || url.host?.lowercased() == page.host?.lowercased() else { return page }
+    return url
   }
   /// The page a pane key names, past its `gh:`, `gh2:`, `ghk:`, `ide:`.
   static func pageURL(of key: String) -> URL? { URL(string: String(key.drop(while: { $0 != ":" }).dropFirst())) }
@@ -222,7 +226,8 @@ extension AppDelegate {
       guard ["http", "https"].contains(url.scheme?.lowercased() ?? "") else { logLine("pane: \(url.scheme ?? "no scheme"): not loaded — a pane shows web pages"); continue }
       if !paneKeys.contains(pl.key) { paneKeys.append(pl.key) }
       let (w, fresh) = paneView(for: pl.key)
-      if fresh { paneLoads[pl.key] = PaneLoad(up: false); w.load(URLRequest(url: url)) }   // down till there is something to see
+      let first = AppDelegate.whereIt(was: pl.at, page: url, key: pl.key)
+      if fresh { paneLoads[pl.key] = PaneLoad(up: false); w.load(URLRequest(url: first)) }   // down till there is something to see
       if let c = paneFrameC[pl.key] {
         c[0].constant = max(0, pl.rect.minX); c[1].constant = max(0, pl.rect.minY)
         c[2].constant = max(1, pl.rect.width); c[3].constant = max(1, pl.rect.height)
@@ -230,7 +235,7 @@ extension AppDelegate {
       if AppDelegate.isSlack(pl.key) { w.pageZoom = min(1, max(0.5, pl.rect.width / AppDelegate.slackWide)) }
       paneRects[pl.key] = pl.rect
       shown.append(pl.key)
-      tellPaneUrl(pl.key, w.url?.absoluteString ?? url.absoluteString)
+      tellPaneUrl(pl.key, w.url?.absoluteString ?? first.absoluteString)
       tellLoadAgain(pl.key)
     }
     let was = paneShownKeys, wasFocus = paneFocus
@@ -472,5 +477,5 @@ final class PaneOverlay: NSView {
   override func hitTest(_ point: NSPoint) -> NSView? { let v = super.hitTest(point); return v === self ? nil : v }
 }
 
-/// A page on show and the rect the board gave it, in the board view's CSS px (points here).
-struct PanePlace { let key: String; let rect: CGRect; var corner: CGFloat = 0 }
+/// A page on show and the rect the board gave it, in the board view's CSS px (points here); `at`, where it last was.
+struct PanePlace { let key: String; let rect: CGRect; var corner: CGFloat = 0; var at: String? = nil }

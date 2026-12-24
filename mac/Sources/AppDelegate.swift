@@ -28,7 +28,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, WKScri
   var paneLoadObs: [String: NSKeyValueObservation] = [:]   // each view's progress, watched
   var paneFrameC: [String: [NSLayoutConstraint]] = [:] // each view's place in the overlay: leading, top, width, height
   var paneRects: [String: CGRect] = [:]        // …and what the page last said it was, for the find bar
-  var paneKeys: [String] = []                  // the open chat's pages — spared by the eviction
+  var paneKeys: [String] = []                  // the open chat's pages — the last to be let go of
   var paneShownKeys: [String] = []             // the pages up, one per half of the chat column; empty hides the overlay
   var paneFocus: String?                       // the one with the keys — nil while they are the board's (2026-10-14)
   /// The page ⌘F, ⌘R and ‹ › ↻ ↗ act on: the one with the keys, else the first one up — the keys can be in claude's
@@ -38,7 +38,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, WKScri
     return paneShownKeys.first { !AppDelegate.isSurface($0) }   // a program's picture is no page (2026-12-23)
   }
   var surfaces: [String: SurfaceView] = [:]    // other programs' pictures, by key (Surface.swift)
-  static let paneViewsMax = 8
+  var paneRoom = AppDelegate.paneRoomMost      // how many pages stay loaded: fewer while the Mac is short of memory (PaneRoom.swift)
+  var memorySource: DispatchSourceMemoryPressure?
   // A plugin's page opened with cookies (2026-12-20, the page's `openPage`): the store its view is made in, by key — in
   // memory, for the app's life, so a view let go of comes back logged in — and a new window from it, to its own host,
   // in the same store (`storeOpened`, by the address the board makes its tab's key of).

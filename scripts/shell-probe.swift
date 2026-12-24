@@ -165,6 +165,8 @@ extension AppDelegate {
     case "page":   // …on a page in the pane, by its key
       guard let v = paneViews[o["key"] as? String ?? ""] else { return reply(nil, "no view for \(o["key"] ?? "?") among \(Array(paneViews.keys))") }
       v.callAsyncJavaScript("return JSON.stringify(await (async () => { \(o["code"] as? String ?? "") })()) ?? 'null'", arguments: [:], in: nil, in: .page) { answered($0.map { $0 as Any }) }
+    case "memory":   // macOS's word of how short of memory the Mac is (2026-12-24)
+      memoryIs(["warning": .warning, "critical": .critical][o["word"] as? String ?? ""] ?? .normal); reply(paneRoom, nil)
     case "full":   // ⌃⌘F, whichever it is
       toggleFull(nil); reply(true, nil)
     case "size":   // the window dragged to another size, its corner where it was

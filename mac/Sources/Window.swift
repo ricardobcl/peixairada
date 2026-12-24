@@ -84,6 +84,7 @@ extension AppDelegate {
     installEscapeMonitor()
     installHotkeyForwarder()
     installPaneClickMonitor()
+    watchMemory()
     window.contentMinSize = NSSize(width: 760, height: 520)
     // Where it was left, centred only the first time (2026-10-03: centred after the saved frame was restored, and the
     // autosave then wrote the centred one over it — every launch came up in the middle).

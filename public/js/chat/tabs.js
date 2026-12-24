@@ -1223,6 +1223,9 @@ function postPane(session, place = placeOf(session)) {
 
   const sig = JSON.stringify(msg);
 
+  // where each was, for a view made again: a tab brought back, or one let go of to make room. No news by itself
+  for (const pane of msg.panes) if (isPageTab(pane.key) && paneUrls.has(pane.key)) pane.at = paneUrls.get(pane.key);
+
   if (sig === postPane.last) return; // syncTerm posts on every update of the open chat; the shell lays its views out again on each
   postPane.last = sig;
   post(msg);

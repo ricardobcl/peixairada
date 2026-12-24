@@ -77,7 +77,7 @@ extension AppDelegate {
       let places: [PanePlace] = (body["panes"] as? [[String: Any]] ?? []).compactMap { r in
         guard let key = r["key"] as? String else { return nil }
         let d = { (n: String) in CGFloat((r[n] as? Double) ?? 0) * self.zoom }
-        return PanePlace(key: key, rect: CGRect(x: d("left"), y: d("top"), width: d("width"), height: d("height")), corner: d("corner"))
+        return PanePlace(key: key, rect: CGRect(x: d("left"), y: d("top"), width: d("width"), height: d("height")), corner: d("corner"), at: r["at"] as? String)
       }
       setPane(chat: body["id"] as? String, keys: body["keys"] as? [String] ?? [], places: places, focus: body["focus"] as? String,
               lowered: body["lowered"] as? Bool ?? false)
