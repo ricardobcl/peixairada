@@ -128,6 +128,8 @@ const ICON = {
     '<svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><path fill-rule="evenodd" d="M8 1a7 7 0 1 1 0 14A7 7 0 0 1 8 1Zm-1.9 1.9A5.5 5.5 0 0 0 2.55 7.25H5a11 11 0 0 1 1.1-4.35Zm3.8 0A11 11 0 0 1 11 7.25h2.45A5.5 5.5 0 0 0 9.9 2.9ZM9.5 7.25A9.6 9.6 0 0 0 8 2.6a9.6 9.6 0 0 0-1.5 4.65Zm-3 1.5A9.6 9.6 0 0 0 8 13.4a9.6 9.6 0 0 0 1.5-4.65Zm-1.5 0H2.55a5.5 5.5 0 0 0 3.55 4.35A11 11 0 0 1 5 8.75Zm6 0a11 11 0 0 1-1.1 4.35 5.5 5.5 0 0 0 3.55-4.35Z"/></svg>', // a web page's tab
   copy: '<svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><path fill-rule="evenodd" d="M5 1.5h7.5A1.5 1.5 0 0 1 14 3v8.5a1.5 1.5 0 0 1-1.5 1.5H11v1.5A1.5 1.5 0 0 1 9.5 16h-6A1.5 1.5 0 0 1 2 14.5v-8A1.5 1.5 0 0 1 3.5 5H3.5V3A1.5 1.5 0 0 1 5 1.5Zm.5 1.5v2h4A1.5 1.5 0 0 1 11 6.5v5h1.5V3Zm-2 3.5v8h6v-8Z"/></svg>', // the turn's footer
   // a Slack thread (2026-12-24): a message, and the answers under it
+  draft:
+    '<svg class="ic st" viewBox="0 0 16 16" aria-hidden="true"><path d="M10.8 2.6 13.4 5.2 6 12.6l-3.3.7.7-3.3zM9 4.4l2.6 2.6"/></svg>',
   thread:
     '<svg class="ic st" viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 3h11v7H7.500L4.750 12.750V10H2.500Z"/><path d="M5.250 5.500h5.500M5.250 7.500h3.500"/></svg>',
   // a Jira ticket (2026-10-08): a ticket stub — the Setup's Jira rows

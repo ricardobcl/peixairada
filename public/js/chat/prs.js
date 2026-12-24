@@ -130,7 +130,7 @@ function openExternal(
     return;
   }
 
-  const slack = slackOn() && slackLink(url);
+  const slack = slackOn() && slackTarget(url);
 
   if (slack) return slackOpen(slack, session); // beside the chat, or Slack's app (chat/slack-side.js)
 
@@ -345,7 +345,7 @@ $('#chat').addEventListener('click', event => {
     return;
   }
 
-  if (slackOn() && slackLink(href)) {
+  if (slackOn() && slackTarget(href)) {
     event.preventDefault();
     openExternal(href);
     return;

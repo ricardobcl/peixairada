@@ -5,7 +5,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
-import { mkdirSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpDir } from '../lib/testserver.mjs';
 import { bashWhy, ghWhy, gitParts, isTheCall, judged, pushWhy, readsOnly, toolWhy } from '../lib/loopgate/rules.mjs';
@@ -283,6 +283,25 @@ test('the gate as Claude Code runs it: silence lets a call on, the reason and a 
   const line = `'${process.execPath}' '${join(GATE, 'gate.mjs')}' nonsense || exit 2`;
 
   assert.equal(spawnSync('/bin/sh', ['-c', line], { input: 'not json' }).status, 2);
+});
+
+test('the one call a round is for goes on once: a second try of it could send it twice', () => {
+  const once = join(tmpDir('peix-gate-'), 'called');
+  const input = { channel_id: 'C0PAYMENTS1', message: 'fixed' };
+  const may = { call: { tool: 'slack_send_message', input }, once };
+
+  const ask = (given = input) =>
+    spawnSync(process.execPath, [join(GATE, 'gate.mjs'), b64(may)], {
+      input: JSON.stringify({ tool_name: 'mcp__slack__slack_send_message', tool_input: given, cwd: '/' }),
+      encoding: 'utf8',
+    });
+
+  assert.equal(ask({ ...input, message: 'other' }).status, 2);
+  assert.equal(existsSync(once), false, 'a refused call was not made');
+  assert.equal(ask().status, 0);
+  assert.equal(existsSync(once), true);
+  assert.equal(ask().status, 2);
+  assert.match(ask().stderr, /never a second time/);
 });
 
 test('bin/git and bin/gh, end to end: a push goes where the loop may push, a conflict it judged waits, the rest goes nowhere', () => {

@@ -172,3 +172,98 @@
   margin-top: 2px;
   color: var(--muted);
 }
+/* A message its Claude drafted (chat/slack-draft.js): where it goes, its words, what can be done with it. In the
+   transcript where the call was, and in a dialog from the properties */
+.slkd {
+  width: min(100%, 620px);
+  box-sizing: border-box;
+  margin: 8px 0 12px;
+  border-radius: var(--r-4);
+  background: var(--g-fill);
+}
+.slkd[hidden] {
+  display: none;
+}
+.slkdh {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 12px 7px;
+}
+.slkdh > .ic {
+  flex: none;
+  width: 15px;
+  height: 15px;
+  fill: none;
+  stroke: var(--muted);
+  stroke-width: 1.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.slkfold {
+  flex: none;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  font-size: var(--fs-xs);
+  cursor: pointer;
+}
+.slkfold:hover {
+  color: var(--ink);
+}
+.slkd textarea.slkdt {
+  display: block;
+  width: calc(100% - 24px);
+  min-height: 0;
+  max-height: 50vh;
+  field-sizing: content;
+  box-sizing: border-box;
+  margin: 0 12px;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: var(--r-3);
+  background: var(--bg);
+  color: var(--ink);
+  font: inherit;
+  font-size: var(--fs-md);
+  line-height: 1.45;
+  resize: none;
+  overscroll-behavior: contain;
+}
+.slkd textarea.slkdt:read-only {
+  background: none;
+  padding-left: 0;
+}
+.slkdf {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding: 9px 12px 11px;
+}
+.slksay {
+  color: var(--muted);
+  font-size: var(--fs-sm);
+}
+.slksay.slkno {
+  flex-basis: 100%;
+  color: var(--needs);
+}
+.slkdf .btn.go {
+  background: var(--accent);
+  color: var(--on-accent, #fff);
+}
+.slkd.old :is(.slkdt, .slkdf) {
+  display: none;
+}
+.slkd.old .slkdh {
+  padding-bottom: 9px;
+}
+#slkdlg {
+  width: min(620px, 92vw);
+}
+#slkdlg .slkd {
+  width: 100%;
+  margin: 0 0 10px;
+}

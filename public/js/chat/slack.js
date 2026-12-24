@@ -7,6 +7,8 @@
 const SLACK_LINK =
   /^https:\/\/([\w-]+(?:\.enterprise)?)\.slack\.com\/archives\/([A-Z0-9]{8,14})\/p(\d{10})(\d{6})(?:[?#][^\s]*)?$/;
 
+const SLACK_PLACE = /^https:\/\/([\w-]+(?:\.enterprise)?)\.slack\.com\/archives\/([A-Z0-9]{8,14})$/;
+
 const SLACK_ROWS = 4; // under one message
 const slk = { open: new Set(), got: new Map(), sig: '' }; // the threads unfolded, and their messages as last asked for
 
@@ -187,10 +189,47 @@ cardSlot('mark', session => {
 // under the plugins' name
 const slackRowSaid = thread => (thread.from ? 'The Slack thread it came from' : 'Its Slack thread');
 
-const slackMenuRow = session =>
-  session.slack
-    ? `<button class="hmi" id="slackBtn" title="${esc(slackTip(session.slack[0]))}">${ICON.thread}<span class="lbl">${slackRowSaid(session.slack[0])}</span><span class="k"></span></button>`
-    : '';
+/** …the thread, the draft that waits, and a reply asked for (chat/slack-draft.js). */
+function slackMenuRows(session) {
+  const row = (id, icon, label, tip) =>
+    `<button class="hmi" id="${id}" title="${esc(tip)}">${icon}<span class="lbl">${label}</span><span class="k"></span></button>`;
+
+  const thread = session.slack?.[0];
+  const draft = draftWaiting(session);
+
+  return [
+    thread ? row('slackBtn', ICON.thread, slackRowSaid(thread), slackTip(thread)) : '',
+    draft ? row('slackDraftBtn', ICON.draft, 'Its Slack draft…', `To ${draftTo(draft)}: ${draft.words}`) : '',
+    thread?.from
+      ? row(
+          'slackReplyBtn',
+          ICON.draft,
+          'Reply in its thread…',
+          'Its Claude asked for a draft: the words typed into its box, unsent',
+        )
+      : '',
+  ];
+}
+
+/** Their presses. */
+function slackMenuBind(session, menu) {
+  const does = {
+    slackBtn: () => openExternal(session.slack[0].url, { s: session }),
+    slackDraftBtn: () => draftOpen(session, draftWaiting(session).id),
+    slackReplyBtn: () => slackReply(session, session.slack[0]),
+  };
+
+  for (const [id, act] of Object.entries(does)) {
+    const button = document.getElementById(id);
+
+    if (button) {
+      button.onclick = () => {
+        menu.close();
+        act();
+      };
+    }
+  }
+}
 
 slot('chat:rows', (session, where) => {
   const thread = where === 'head' ? null : session.slack?.[0];
@@ -225,8 +264,10 @@ const slackLine = thread =>
 function slackProps(session) {
   const threads = session.slack || [];
 
-  return threads.length
-    ? `${gpHead('Slack', threads.length)}<div class="gplist">${threads
+  const drafts = draftProps(session);
+
+  return threads.length || drafts
+    ? `${gpHead('Slack', threads.length)}<div class="gplist">${drafts}${threads
         .map(
           thread =>
             `<button type="button" class="gpitem" data-open="${esc(thread.url)}" title="${esc(slackTip(thread))}"><i class="gpslk">${ICON.thread}</i><span>${esc(slackWords(thread))}<small>${esc(thread.at ? [thread.who, slackPlace(thread), slackAnswers(thread.count)].filter(Boolean).join(' · ') : 'not read by Claude here')}</small></span></button>`,
@@ -329,6 +370,7 @@ function slackRows(root, session) {
 function slackRowsSoon(session) {
   const sig = JSON.stringify([session.id, slackOn(), session.slack || []]);
 
+  draftsDraw();
   if (sig === slk.sig) return;
   slk.sig = sig;
   slackRows($('#log'), session);

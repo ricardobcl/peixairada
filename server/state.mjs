@@ -76,6 +76,10 @@ export let woke = {};
 export let waits = {};
 export let waitsFrom = null;
 
+// Slack (2026-12-24), the board's own words alone, nothing Slack said: `sent` a draft's call -> { at, link }, once sent
+// from the board.
+export let slackKept = { sent: {} };
+export const SLACK_KEPT_MAX = 200;
 export const PRIORITY_MAX = 200;
 export const SNOOZE_MAX_MS = 366 * 86_400_000;
 export const SNOOZE_ON = new Set(['pr', 'ci', 'reply', 'mon']);
@@ -312,6 +316,9 @@ export function loadState() {
 
     waits = st.waits && typeof st.waits === 'object' ? st.waits : {};
     waitsFrom = typeof st.waitsFrom === 'string' ? st.waitsFrom : null;
+    const kept = st.slack && typeof st.slack === 'object' ? st.slack : {};
+
+    slackKept = { sent: kept.sent && typeof kept.sent === 'object' ? kept.sent : {} };
     projects = st.projects || {};
     titles = st.titles || {};
     chatLooks = st.chatLooks && typeof st.chatLooks === 'object' ? st.chatLooks : {};
@@ -405,6 +412,7 @@ export function saveState() {
         woke,
         waits,
         waitsFrom,
+        slack: slackKept,
         projects,
         titles,
         chatLooks,

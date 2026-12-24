@@ -465,6 +465,9 @@ document.getElementById('props').addEventListener('click', event => {
   const slotted = /** @type {HTMLElement} */ (/** @type {Element} */ (event.target).closest('[data-xfn]'));
 
   if (slotted) return gpFns[+slotted.dataset.xfn]?.(); // a part's own row (gpSlots)
+  const draft = /** @type {HTMLElement} */ (/** @type {Element} */ (event.target).closest('[data-draft]'));
+
+  if (draft && session) return void draftOpen(session, draft.dataset.draft);
 
   if (more && session) {
     const box = more.getBoundingClientRect();

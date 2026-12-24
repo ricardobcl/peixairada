@@ -39,8 +39,19 @@ export const placeIn = channel =>
     name: '',
   };
 
-const bagOf = session =>
-  (session.slack ||= { begun: false, from: null, links: [], threads: new Map(), calls: new Map() });
+/** What a chat has of Slack's: its links and threads, and the messages its Claude drafted (slack/drafts.mjs). */
+export const bagOf = session =>
+  (session.slack ||= {
+    begun: false,
+    from: null,
+    links: [],
+    threads: new Map(),
+    calls: new Map(),
+    drafts: new Map(), // a draft's call → where it goes and its words
+    sends: new Map(), // a send of the chat's own Claude, till its answer
+    sent: new Map(), // …and the draft that ended
+    sending: new Map(), // a draft you sent, on its way or refused
+  });
 
 /** The Slack links in a message of the chat's. The one in its first words is the thread it came from. */
 export function noteSlackWords(session, text, ts, by) {

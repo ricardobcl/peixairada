@@ -3,6 +3,7 @@
 import assert from 'node:assert/strict';
 import { appendFileSync, readFileSync, writeFileSync } from 'node:fs';
 import { test } from 'node:test';
+import { fileURLToPath } from 'node:url';
 import { startTestServer, tmpDir, waitFor } from '../lib/testserver.mjs';
 import { searchSaid, threadSaid, tsOf } from '../scripts/fakes/slackwords.mjs';
 import { makeFixture, replyLines, toolLines } from '../scripts/fixture.mjs';
@@ -245,4 +246,125 @@ test('a link opened in Slack’s app: a message’s own, and nothing else', asyn
 
   assert.equal(none.status, 502);
   assert.match(none.body.error, /Unable to find application named 'Slack'/);
+});
+
+test('a draft: its box’s words, sent once at your press to where it goes, and what became of it', async ctx => {
+  const dir = tmpDir();
+  const claudeDir = `${dir}/claude`;
+  const plan = `${dir}/plan.json`;
+  const log = `${dir}/loop.log`;
+  const DRAFT = 'mcp__claude_ai_Slack__slack_send_message_draft';
+  const SEND = 'mcp__claude_ai_Slack__slack_send_message';
+
+  const {
+    chats: [chat],
+  } = makeFixture(claudeDir, [{ cwd: dir, title: 'Refunds', prompt: `check ${link}`, reply: 'On it' }]);
+
+  const tell = (name, input, result) => {
+    const lines = toolLines({ id: chat.id, cwd: dir, name, input, result });
+
+    appendFileSync(chat.file, `${lines.map(line => JSON.stringify(line)).join('\n')}\n`);
+    return lines[0].message.content[0].id;
+  };
+
+  const goesTo = { channel_id: place.id, thread_ts: tsOf(at(0)) };
+
+  const took = JSON.stringify({
+    channel_link: `https://acme.slack.com/archives/${place.id}`,
+    channel_info: { channel_id: place.id, name: 'payments', is_dm: false },
+  });
+
+  const first = tell(DRAFT, { ...goesTo, message: 'fixed' }, took);
+  const second = tell(DRAFT, { ...goesTo, message: 'fixed *now*' }, took);
+  const alone = tell(DRAFT, { channel_id: 'C0GENERAL11', message: 'hello all' }, 'draft_already_exists');
+
+  writeFileSync(plan, '[]');
+
+  const srv = await startTestServer({
+    claudeDir,
+    env: {
+      LOOP_BIN: fileURLToPath(new URL('../scripts/fakes/fakeloop.mjs', import.meta.url)),
+      FAKELOOP_LOG: log,
+      FAKELOOP_PLAN: plan,
+    },
+  });
+
+  ctx.after(() => srv.stop());
+
+  const ask = (path, method, body) =>
+    srv.api(path, { method, headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
+
+  const drafts = async () => (await srv.api('api/sessions')).body.sessions[0].slackDrafts;
+  const of = async id => (await drafts()).find(draft => draft.id === id);
+  const send = (draft, text) => ask('api/slack/send', 'POST', { chat: chat.id, draft, text });
+  const answered = `https://acme.slack.com/archives/${place.id}/p1798020000000100?thread_ts=${tsOf(at(0))}&cid=${place.id}`;
+
+  /** What the small claude does with one call, and what the tool says to it. */
+  const plays = (input, result, more = {}) =>
+    writeFileSync(
+      plan,
+      JSON.stringify([
+        { match: 'slack_send_message', answer: { sent: true }, calls: [{ name: SEND, input, result, ...more }] },
+      ]),
+    );
+
+  assert.equal(await drafts(), undefined, 'off at first');
+  assert.equal((await send(second, 'fixed')).status, 409);
+  assert.equal((await ask('api/config', 'PUT', { slack: {} })).status, 200);
+
+  assert.deepEqual(
+    (await drafts()).map(draft => [draft.id, draft.name, draft.words, !!draft.old, !!draft.lost, draft.url]),
+    [
+      [first, 'payments', 'fixed', true, false, link],
+      [second, 'payments', 'fixed now', false, false, link],
+      [alone, '', 'hello all', false, true, 'https://acme.slack.com/archives/C0GENERAL11'],
+    ],
+  );
+
+  assert.equal((await srv.api(`api/slack/draft?chat=${chat.id}&draft=${second}`)).body.text, 'fixed *now*');
+  assert.equal((await send('toolu_none', 'hi')).status, 404);
+  assert.equal((await send(second, '  ')).status, 400);
+  assert.equal((await send(second, 'x'.repeat(5000))).status, 400);
+
+  // its claude strays: other words are refused by the gate, and nothing was sent
+  plays({ ...goesTo, message: 'something else' }, JSON.stringify({ message_link: answered }));
+  const strayed = await send(second, 'fixed, by hand');
+
+  assert.equal(strayed.status, 502);
+  assert.match(strayed.body.error, /^Not sent/);
+  assert.match((await of(second)).error, /^Not sent/);
+
+  // the call was made and nothing came back: said as it is, never as unsent
+  plays({ ...goesTo, message: 'fixed, by hand' }, null);
+  assert.match((await send(second, 'fixed, by hand')).body.error, /may have gone.*Look in Slack/);
+  assert.equal((await of(second)).maybe, true);
+
+  // sent: read off the tool's answer, its own words and place whatever its claude says
+  plays({ ...goesTo, message: 'fixed, by hand' }, JSON.stringify({ message_link: answered }));
+  const { status, body } = await send(second, 'fixed, by hand');
+
+  assert.deepEqual([status, body.link], [200, answered]);
+  assert.equal((await of(second)).sent.link, answered);
+  assert.equal((await send(second, 'fixed, by hand')).status, 409, 'once');
+
+  const [args] = readFileSync(log, 'utf8')
+    .trim()
+    .split('\n')
+    .slice(-1)
+    .map(line => JSON.parse(line));
+
+  assert.ok(args.includes('--no-session-persistence'), 'no chat of it is kept');
+  assert.equal(readFileSync(log, 'utf8').trim().split('\n').length, 3, 'a refused press starts nothing');
+  assert.doesNotMatch(readFileSync(`${srv.dir}/state.json`, 'utf8'), /by hand|fixed/, 'its words are not kept');
+
+  // one its own Claude sent is ended too
+  const third = tell(DRAFT, { channel_id: 'C0GENERAL11', message: 'hello again' }, took);
+
+  tell(
+    SEND,
+    { channel_id: 'C0GENERAL11', message: 'hello again' },
+    JSON.stringify({ message_link: 'https://acme.slack.com/archives/C0GENERAL11/p1798020000000200' }),
+  );
+
+  await waitFor(async () => (await of(third))?.sent?.by === 'claude', { what: 'the one its Claude sent' });
 });

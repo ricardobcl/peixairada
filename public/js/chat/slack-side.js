@@ -46,12 +46,23 @@ for (const type of ['click', 'keydown']) {
   );
 }
 
-const slackSideUrl = link =>
-  prefs.slackTeams[link.ws]
-    ? `https://app.slack.com/client/${prefs.slackTeams[link.ws]}/${link.channel}/thread/${link.channel}-${link.thread}`
-    : `https://${link.ws}.slack.com/messages/${link.channel}/p${link.ts.replace('.', '')}`;
+/** What a press opens: a message's link, or a conversation's own, which has no thread. */
+function slackTarget(url) {
+  const place = SLACK_PLACE.exec(String(url || ''));
 
-const slackAtThread = (url, link) => SLACK_CLIENT.test(url) && url.includes(`/thread/${link.channel}-${link.thread}`);
+  return slackLink(url) || (place && { url, ws: place[1], channel: place[2], ts: '', thread: '' });
+}
+
+function slackSideUrl(link) {
+  const team = prefs.slackTeams[link.ws];
+
+  return team
+    ? `https://app.slack.com/client/${team}/${link.channel}${link.thread ? `/thread/${link.channel}-${link.thread}` : ''}`
+    : `https://${link.ws}.slack.com/messages/${link.channel}${link.ts ? `/p${link.ts.replace('.', '')}` : ''}`;
+}
+
+const slackAtThread = (url, link) =>
+  SLACK_CLIENT.test(url) && url.includes(link.thread ? `/thread/${link.channel}-${link.thread}` : `/${link.channel}`);
 
 function slackInApp(link) {
   return api('POST', '/api/slack/open', { url: link.url }).catch(error => note($('#shead'), error.message, true));

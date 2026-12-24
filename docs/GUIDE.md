@@ -127,6 +127,12 @@ setup file, and how the pictures are made.
   from is on its card by its first words, and in its header, its ··· and its properties beside its PRs and tickets; a
   click opens it. A Slack link opens beside the chat, in Slack's own page, where you sign in once as in a browser; ⌥-click
   opens Slack's app. Settings › Slack turns the two round. Paste a thread's link in the launcher (⌥⌘L) or in ⌥⌘K's box, and the chat that has it comes up.
+- ✏️ **Slack drafts** — a Slack message the chat's Claude drafts is a box in the chat, and in its ··· and properties:
+  to whom, in which thread, and the words, yours to edit and copy. *Open the thread* goes to the draft in Slack, an edit of
+  yours copied to paste over it. *Send…* says where it goes, and a second press sends it: a small claude makes that one
+  call through your Claude's Slack connector, once, with exactly those words, in about 10 seconds. It goes as you, and
+  Slack writes *Sent using @Claude* under it. Nothing is sent without those two presses. *Reply in its thread…* asks the
+  chat's Claude for a draft: the words are typed into its box, for you to say what to reply.
 - 🎨 **Projects** — folders, or named sets of folders, each in a colour of your choosing.
 - 🐛 **A chat's icon and colour** — click the mark between the project and the title in its header (its icon, once it
   has one), right-click its card › *Icon and colour…*, or ⌥⌘L › *Icon…* or *Colour…*. One popover: whose colour, this
@@ -766,7 +772,7 @@ a SQLite file readable by you alone (Node 22.13 or later; an older one keeps non
 
 **What leaves your machine**: only `gh` (PR states, clones, a search for your open PRs every few minutes, and what you
 press in PRs: answers, reviews, a check run again, a merge), the plan-usage call (while a page shows it, and on its
-own while Settings › Usage keeps it), Jira (once you set it up), `claude -p` for a PR's second opinion (only with Settings › PRs' switch on: the message that named the PR in a chat
+own while Settings › Usage keeps it), Jira (once you set it up), `claude -p` for a Slack draft you send (its words and its place, through your Claude's Slack connector), for a PR's second opinion (only with Settings › PRs' switch on: the message that named the PR in a chat
 that does not own it, the reply after it, both chats' titles and the PR's title, author and branch — to Claude, as
 any of your chats' words go) and for a plugin's question (when you press what asks it), the
 chat's GitHub calls (once you join one — with none, a look for an invitation every ten minutes) and, for a GIF a

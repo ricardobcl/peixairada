@@ -5,10 +5,11 @@
 //   FIND        it found something          FAIL      it ends with no answer
 //   WRITE name  it writes that file in its folder (a loop that edits: its worktree), and found something
 // A goal loop's round (2026-12-14) is told by FAKELOOP_PLAN, a JSON file read at each call: [{ match, answer, review, threads,
-// sh, fail, ms }], the first whose `match` (a regex) is in the message. `answer` is its structured output; `review` and
-// `threads` go in the files its note names for them; `sh` is run first, in its folder and environment, ROUND the round's
-// own folder (a review's: the one for all its rounds); `ms` is how long it takes. `--resume <id>` goes on in that chat,
-// and fails when there is none, as claude's.
+// calls, sh, fail, ms }], the first whose `match` (a regex) is in the message. `answer` is its structured output; `review`
+// and `threads` go in the files its note names for them; `calls` are tool calls with their answers in its stream,
+// [{ name, input, result, failed }], each asked of the round's own gate first, as Claude Code asks it; `sh` is run first,
+// in its folder and environment, ROUND the round's own folder (a review's: the one for all its rounds); `ms` is how long
+// it takes, after its calls. `--resume <id>` goes on in that chat, and fails when there is none, as claude's.
 // Every run is a line in FAKELOOP_LOG: its argv, as JSON. It refuses a CLAUDE_DIR that is not a fixture's.
 import { spawnSync } from 'node:child_process';
 import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -29,6 +30,29 @@ const sessionId = flag('--session-id') || flag('--resume') || randomUUID();
 const keeps = !args.includes('--no-session-persistence');
 const cwd = process.cwd();
 let raw = '';
+
+/** A tool call of the round's, let through by its gate or refused, in the words Claude Code gives a round either way. */
+function makeCall({ name, input, result, failed = false }) {
+  const id = `toolu_${randomUUID().slice(0, 12)}`;
+
+  const line = (type, content) =>
+    process.stdout.write(`${JSON.stringify({ type, message: { role: type, content } })}\n`);
+
+  const gate = JSON.parse(flag('--settings') || '{}').hooks?.PreToolUse?.[0]?.hooks[0].command;
+
+  const asked =
+    gate &&
+    spawnSync('/bin/sh', ['-c', gate], {
+      input: JSON.stringify({ tool_name: name, tool_input: input, cwd }),
+      encoding: 'utf8',
+    });
+
+  const refused = asked?.status === 2 ? `PreToolUse:${name} hook error: ${asked.stderr}` : '';
+
+  line('assistant', [{ type: 'tool_use', id, name, input }]);
+  if (!refused && result == null) return; // no answer came
+  line('user', [{ type: 'tool_result', tool_use_id: id, content: refused || result, is_error: !!refused || failed }]);
+}
 
 if (process.env.FAKELOOP_LOG) appendFileSync(process.env.FAKELOOP_LOG, `${JSON.stringify(args)}\n`);
 
@@ -84,6 +108,7 @@ process.stdin.on('end', async () => {
   const ROUND = /"(\/[^"]*\/work\/[^"/]+\/(?:r\d+|scratch))"/.exec(note)?.[1] || '';
 
   if (step) {
+    for (const call of step.calls || []) makeCall(call);
     if (step.ms) await new Promise(done => setTimeout(done, step.ms));
 
     if (step.sh) {

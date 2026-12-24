@@ -6,11 +6,13 @@ import { slackLinks } from './read.mjs';
 
 const OPEN_MS = 15_000;
 
-/** The permalink a page asks for, exactly one and nothing around it, or null. */
+const PLACE = /^https:\/\/[\w-]+(?:\.enterprise)?\.slack\.com\/archives\/[A-Z0-9]{8,14}$/;
+
+/** The one address a page asks for, a message's or a conversation's, with nothing around it; or null. */
 export const oneLink = url => {
   const [link] = slackLinks(url);
 
-  return link && link.url === url ? link : null;
+  return link?.url === url ? link : PLACE.test(url) ? { url } : null;
 };
 
 /** Opened in Slack's app; a throw says why it was not. */

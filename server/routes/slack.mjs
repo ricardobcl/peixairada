@@ -1,6 +1,9 @@
-// Routes: Slack in the board (2026-12-24) — a chat's thread, as its Claude read it; a link opened in Slack's own app.
+// Routes: Slack in the board (2026-12-24) — a chat's thread, as its Claude read it; a link opened in Slack's own app; a
+// draft's words, and a draft sent.
 import { json, jsonBody, NEXT } from '../http.mjs';
 import { oneLink, openInSlack } from '../slack/app.mjs';
+import { draftWords } from '../slack/drafts.mjs';
+import { sendDraft } from '../slack/send.mjs';
 import { slackOn, slackThread } from '../slack/threads.mjs';
 import { sessions } from '../state.mjs';
 
@@ -13,6 +16,26 @@ export async function slackRoutes(req, res, url, path) {
     const thread = session && slackThread(session, url.searchParams.get('key') || '');
 
     return thread ? json(res, 200, { thread }) : json(res, 404, { error: 'that thread was not read in this chat' });
+  }
+
+  if (req.method === 'GET' && path === '/api/slack/draft') {
+    const session = sessions.get(url.searchParams.get('chat') || '');
+    const text = session && draftWords(session, url.searchParams.get('draft') || '');
+
+    return text ? json(res, 200, { text }) : json(res, 404, { error: 'that draft is not in this chat' });
+  }
+
+  // your press on a draft's Send, twice: the words as the box has them, the place as the draft has it
+  if (req.method === 'POST' && path === '/api/slack/send') {
+    const body = await jsonBody(req);
+    const session = sessions.get(String(body.chat || ''));
+
+    if (!session) return json(res, 404, { error: 'that chat is not on the board' });
+
+    return sendDraft(session, String(body.draft || ''), String(body.text || '')).then(
+      sent => json(res, 200, sent),
+      error => json(res, error.status || 502, { error: error.message }),
+    );
   }
 
   if (req.method === 'POST' && path === '/api/slack/open') {

@@ -17,6 +17,7 @@ import { reviewIn } from '../loops/goals/kinds.mjs';
 import { noteOpened, noteOpening, notePr, notePrs } from '../prs/mentions.mjs';
 import { tickCleared } from '../registry.mjs';
 import { noteTaskCall, noteTaskEvent, startTask, TASK_NOTE_RE } from '../tasks.mjs';
+import { noteDraftCall, noteDraftResult } from '../slack/drafts.mjs';
 import { noteSlackCall, noteSlackResult, noteSlackWords } from '../slack/threads.mjs';
 import { noteSpan } from '../today.mjs';
 import { windowResetting } from '../usage.mjs';
@@ -377,6 +378,8 @@ export function fold(session, line) {
         for (const result of toolResults) {
           startTask(session, result, ts);
           if (session.slack?.calls.size) noteSlackResult(session, result, resultText(result), ts);
+          const draftTo = session.slack && noteDraftResult(session, result, resultText(result), ts);
+
           if (session.wakeCalls?.size) startWake(session, result, line.toolUseResult, ts);
 
           pushEntry(session, {
@@ -387,6 +390,7 @@ export function fold(session, line) {
             text: toolResultSnippet(result),
             ts,
             ...(toolResults.length === 1 && agentNamed(line.toolUseResult)),
+            ...(draftTo && { draftTo }),
           });
 
           if (session.actsWait.size) noteActsDone(session, result);
@@ -554,6 +558,9 @@ export function fold(session, line) {
             ts,
           };
 
+          const draft = noteDraftCall(session, block); // a Slack message drafted (2026-12-24)
+
+          if (draft) entry.draft = draft;
           if (block.name === 'SendMessage') noteSend(session, entry, block);
           if (block.name === 'Agent' && pstr(block.input?.name)) entry.who = block.input.name;
           if (SPAWN_TOOLS.has(block.name) && pstr(block.input?.name)) noteMateType(session, block.input);

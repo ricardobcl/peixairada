@@ -5,13 +5,24 @@
 // The claude outlives the server. It is a process of its own that writes to a file, so a restart in the middle of an
 // hour's review loses nothing: the next server finds it by its pid (adoptRound), and reads the answer when it ends.
 import { spawn } from 'node:child_process';
-import { closeSync, mkdirSync, openSync, readFileSync, readSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import {
+  closeSync,
+  existsSync,
+  mkdirSync,
+  openSync,
+  readFileSync,
+  readSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+} from 'node:fs';
 import { join } from 'node:path';
 import { claudeBin, realBin } from '../../bins.mjs';
 import { PORT, ROOT } from '../../env.mjs';
 import { KEY_FILE, privateDir } from '../../key.mjs';
 import { pidAlive, procStarts } from '../../registry.mjs';
 import { drawerEnv } from '../../terminals/terms.mjs';
+import { resultText } from '../../transcript/text.mjs';
 import { LOOPS_DIR, runPids } from '../store.mjs';
 
 const ROUND_MAX_MS = Number(process.env.LOOP_ROUND_MS || 2 * 3600_000); // the longest first review of a month took an hour
@@ -19,11 +30,14 @@ const LOOK_MAX_MS = 5 * 60_000;
 const ADOPT_LOOK_MS = 2000;
 const TAIL = 4e6; // the end of its output: the answer is its last line
 const GATE = join(ROOT, 'lib', 'loopgate');
+const GATED = /not this round's|never a second time/; // the gate's own words for a call it refused (rules.mjs, gate.mjs)
 
 /** @typedef {import('../../../lib/loopgate/rules.mjs').May} May */
 /** @typedef {{ session: string, resume: boolean, cwd: string, tell: string, note: string, may: May, schema: object,
  *    model?: string, effort?: string, look?: boolean }} Round */
-/** @typedef {{ answer: Record<string, any> | null, error?: string }} Ended */
+/** @typedef {{ answer: Record<string, any> | null, error?: string, called?: Called }} Ended */
+/** @typedef {{ made: boolean, text: string | null, failed: boolean }} Called what became of the one call a round could
+ *    make: whether it was made, and the tool's own answer, null when none came */
 
 const quoted = text => `'${text.replaceAll("'", `'\\''`)}'`;
 const base64 = value => Buffer.from(JSON.stringify(value)).toString('base64');
@@ -155,11 +169,46 @@ export function roundAnswer(runId, code = null) {
   };
 }
 
+/** What the tool itself answered to the one call a round was started for, off the round's output: not what its claude
+ *  says of it. Null when no answer came. */
+export function answerOf(output, tool) {
+  const ids = new Set();
+  let said = null;
+
+  for (const line of output.split('\n')) {
+    if (!/"tool_(?:use|result)"/.test(line)) continue;
+    let content;
+
+    try {
+      content = JSON.parse(line).message?.content;
+    } catch {
+      continue; // a line cut short, as the last of a round that was stopped
+    }
+
+    for (const block of Array.isArray(content) ? content : []) {
+      if (block?.type === 'tool_use' && String(block.name).split('__').at(-1) === tool) ids.add(block.id);
+
+      if (block?.type === 'tool_result' && ids.has(block.tool_use_id) && !GATED.test(resultText(block))) {
+        said = { text: resultText(block), failed: !!block.is_error };
+      }
+    }
+  }
+
+  return said;
+}
+
+/** @returns {Called} */
+const calledOf = (runId, tool) => {
+  const said = answerOf(tailOf(fileOf(runId, 'jsonl'), TAIL), tool);
+
+  return { made: existsSync(fileOf(runId, 'called')), text: said?.text ?? null, failed: !!said?.failed };
+};
+
 /** The branches a round's rebase stopped on, by their names. */
 export const conflictsOf = runId => [...new Set(tailOf(fileOf(runId, 'conflicts'), 1e5).split('\n'))].filter(Boolean);
 
 const tidy = runId => {
-  for (const ext of ['jsonl', 'err', 'conflicts']) rmSync(fileOf(runId, ext), { force: true });
+  for (const ext of ['jsonl', 'err', 'conflicts', 'called']) rmSync(fileOf(runId, ext), { force: true });
 };
 
 const children = new Map(); // run id → the claude this server started
@@ -167,10 +216,11 @@ const children = new Map(); // run id → the claude this server started
 /**
  * A round begun: `{ pid, ended }`, its answer once it ends. `onPid` is told its pid before anything else happens, so
  * the board knows the process for a round's own from the start.
- * @param {string} runId @param {Round} round
+ * @param {string} runId @param {Round} asked
  * @returns {Promise<Ended>}
  */
-export function runRound(runId, round, /** @type {(pid: number, procStart: string) => void} */ onPid = () => {}) {
+export function runRound(runId, asked, /** @type {(pid: number, procStart: string) => void} */ onPid = () => {}) {
+  const round = asked.may.call ? { ...asked, may: { ...asked.may, once: fileOf(runId, 'called') } } : asked;
   const bin = process.env.LOOP_BIN || claudeBin();
 
   if (!bin) return Promise.resolve({ answer: null, error: 'claude is not installed here' });
@@ -209,7 +259,13 @@ export function runRound(runId, round, /** @type {(pid: number, procStart: strin
       const ended = roundAnswer(runId, code);
 
       if (!ended.answer && stopped) ended.error = stopped;
-      resolve({ ...ended, ...(round.may.push && { conflicts: conflictsOf(runId) }) });
+
+      resolve({
+        ...ended,
+        ...(round.may.push && { conflicts: conflictsOf(runId) }),
+        ...(round.may.call && { called: calledOf(runId, round.may.call.tool) }),
+      });
+
       tidy(runId);
     };
 

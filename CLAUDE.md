@@ -4,9 +4,8 @@ One board for every Claude Code chat on this Mac. It reads what Claude Code alre
 private API.
 
 **Three documents, three jobs.** [README.md](README.md) and [docs/GUIDE.md](docs/GUIDE.md) are for the user. This file
-holds what a session must know to change the code without breaking it. Each bullet is the rule, the
-names to grep for and the test that holds it (after →): no history, no dates, nothing a head comment or a test already
-says. [docs/DECISIONS.md](docs/DECISIONS.md) holds open items, things decided against and standing product decisions.
+holds what a session must know to change the code without breaking it: each bullet the rule, the names to grep for and
+the test that holds it (after →), nothing a head comment or a test already says. [docs/DECISIONS.md](docs/DECISIONS.md) holds open items, things decided against and standing product decisions.
 **The why of a change goes in its commit body** (`git log -S <name>`). The app's shell has its own:
 [mac/CLAUDE.md](mac/CLAUDE.md).
 
@@ -286,12 +285,14 @@ real one (by device and inode), and `inClaudeDir` refuses a chat folder inside i
   every `showModal()` (`npm run check`). `postPane` posts only what differs.
 * **A Slack link opens by `slackOpen` alone** (`openExternal` hands it on): one Slack tab a chat, named to Slack by the
   shell as this Mac's Safari (`slackAgent`). → `slack-side.mjs`, `shell-checks/slack-side.mjs`
+* **A Slack draft is sent by your second press alone** (`sendDraft`): its place off the server's record, one call, once
+  (`may.once`), what became of it read off the tool's answer (`answerOf`). → `slack-drafts.mjs`
 * **A plugin page's cookies go to the shell alone** (`pageCookies`), into that page's own store before it loads: never
   a key, storage, a log or an error. → `plugin-page.mjs`, `shell-checks/page-cookies.mjs`
 * **What a plugin's place has over a box (`xPages`) is on no chat's tab**: a page (`pageIn`), its key never used
   before; a program's picture (`surfaceIn`). → `plugin-{page-in,surface}.mjs`,
   `shell-checks/{place-page,surface}.mjs`
-* **The Dock badge and the page title count the chats asking plus new replies** (`wanting()`).
+* **The Dock badge and the page title count asking plus new replies** (`wanting()`).
 * **The page owns the tabs.** Keys: `chat`, `agents`, `shell:<id>`, `gh:<url>`, `ghk:<url>` (logged in, a store of its own,
   never a plain open's), `ide:<url>`, `new:<n>`, a plugin's `x:<plugin>:<kind>` (`xTabs`); the shell loads a key's URL
   past its first colon. → `pane-tabs.mjs`, `plugin-tabs.mjs`, `plugin-page.mjs`
@@ -306,7 +307,7 @@ real one (by device and inode), and `inClaudeDir` refuses a chat folder inside i
   waits `UNDO_CLOSE_MS` (0 in tests), then lingers with `exited` set: wait on that.
 * **Split, every half has its strip, all one height** (`tileSizes`). A filled half hides the rest without unsplitting
   (`zoomed`). → `half-zoom.mjs`
-* **⌘⏎ never reaches a drawer** (xterm sends a plain ⏎: a sent draft). → `zoom-key.mjs`
+* **⌘⏎ never reaches a drawer** (it would send a draft). → `zoom-key.mjs`
 * **A chat's agents are one tab** (`agents`; `agentsAt` has the agent and view it is on), polled only while in sight
   (`agvSeen`). What is asked of an agent is typed into its chat's Claude, unsent (`agSay`). → `agents-tab.mjs`
 * **Per-chat maps** (`tabs`, `splits`, …) are pruned each snapshot, carried over a /clear (`carryChat`), kept over a
@@ -389,7 +390,7 @@ real one (by device and inode), and `inClaudeDir` refuses a chat folder inside i
 * **A change to tokens.css's `--frame` changes the hex pairs in Window.swift's `buildWindow` too.**
   → `shell-checks/window-ground.mjs`
 * macOS has no `timeout(1)`: `perl -e 'alarm shift; exec @ARGV' 60 <cmd>`. BSD sed has no `\b`.
-* `pkill -f server.mjs` also kills the app's server: stop test servers **by port**.
+* `pkill -f server.mjs` kills the app's server too: stop test servers **by port**.
 * Read or wipe an xterm's screen through `write('', cb)`, never right after `write()`: it parses later.
 * **`openSession` sets the address before it fetches, and takes only its newest request's answer.**
 * A listener a `setTimeout(0)` removes can outlive the next CDP step: make it `once`.
@@ -406,7 +407,7 @@ real one (by device and inode), and `inClaudeDir` refuses a chat folder inside i
   `meta.prefs` a page has every lane open, large cards, the tour taken. Use `ctx.reload()`, never a reload
   and a sleep; read a rectangle after `ctx.settle()`. Motion runs at 10× (`meta.realMotion` to measure it); the
   clock reads noon (`meta.tz`).
-* **`npm run scenarios` retries a failure** (`FLAKY`, exit 0); `--no-retry` is the gate.
+* **`npm run scenarios` retries a failure** (`FLAKY`); `--no-retry` is the gate.
 * **A terminal's text is read through `peix.screen(half)`** (`ctx.screen`), never `.xterm-rows`: on the GPU none of
   it is in the page. `TERM_GPU=1` puts a scenario's drawers on the GPU.
 * **Every test server has nothing of this Mac's** (`lib/testserver.mjs`: its own `CLAUDE_DIR` and `STATE_FILE`, a
@@ -418,4 +419,4 @@ real one (by device and inode), and `inClaudeDir` refuses a chat folder inside i
 * **Claude Code stops rendering while its terminal reports focus lost** (`launchChrome`'s `focus`). **A re-attach that
   moves the drawer resizes it**: reload, then `openChat`.
 * Read the page's script through `window.peix` (`state()`, `session(id)`, `term()`, `motion()`) or the DOM.
-* Logs: `~/Library/Logs/peixairada-app.log` (the app), `peixairada.log` beside it (the agent's server).
+* Logs: `~/Library/Logs/peixairada-app.log` (the app), `peixairada.log` (the agent's server).

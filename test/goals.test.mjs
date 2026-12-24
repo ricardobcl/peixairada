@@ -810,8 +810,12 @@ test('Slack: PRs people send, questions they ask answered with your words, and a
     await bd.answer(threads, asks, { choice: 'send', points: [{ id: 'reply', text: 'from the config, I think' }] });
     await bd.inState(threads, 'done');
 
+    const { once, ...may } = mayOf(bd.rounds().at(-1));
+
+    assert.match(once, /\.called$/, 'and once');
+
     assert.deepEqual(
-      mayOf(bd.rounds().at(-1)),
+      may,
       { call: { tool: 'slack_send_message', input: { channel_id: 'U0SAM', message: 'from the config, I think' } } },
       'one call, to the letter',
     );

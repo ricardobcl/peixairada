@@ -444,6 +444,15 @@ function drawEntries(entries, add, cwd) {
       continue;
     }
 
+    // a Slack message it drafted (2026-12-24): a box, its words yours to edit, copy and send (slack-draft.js)
+    if (entry.kind === 'tool_use' && entry.draft && slackOn()) {
+      runEnds();
+      add(draftNode(entry));
+      continue;
+    }
+
+    if (entry.kind === 'tool_result' && entry.draftTo && slackOn()) continue; // the box says where it is
+
     const call = entry.kind === 'tool_result' && logView.agCalls.get(entry.toolUseId);
 
     if (call) {
