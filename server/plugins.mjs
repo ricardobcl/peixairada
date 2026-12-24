@@ -21,6 +21,7 @@ import { existsSync, readdirSync, readFileSync, realpathSync, rmSync, statSync, 
 import { dirname, join, resolve } from 'node:path';
 import { createInterface } from 'node:readline';
 import { readPage } from '../lib/page.mjs';
+import { linuxPage } from '../lib/page-linux.mjs';
 import { apiWhy, PLUGIN_API, PLUGIN_API_MIN } from '../lib/plugin-range.mjs';
 import { execFileP, inClaudeDir, ROOT, STATE_FILE } from './env.mjs';
 import { findBin } from './bins.mjs';
@@ -1504,9 +1505,22 @@ function partsStamp(plugin) {
   return hash.digest('hex').slice(0, 12);
 }
 
+// BOARD_OS: the system the page speaks to, this one unless a test says another
+const PAGE_OS = process.env.BOARD_OS || process.platform;
+const linux = { of: null, html: '' }; // the page last rewritten, and as what
+
+/** The board's own page, its keys and words this system's. */
+function ownPage() {
+  const html = readPage();
+
+  if (PAGE_OS !== 'linux') return html;
+  if (linux.of !== html) Object.assign(linux, { of: html, html: linuxPage(html) });
+  return linux.html;
+}
+
 /** The page as it is served: the board's own, then the plugins'. */
 export function boardPage() {
-  const html = readPage();
+  const html = ownPage();
   const live = plugins.filter(plugin => plugin.ok && (plugin.page || plugin.css));
   const head = html.indexOf('</head>');
   const body = html.lastIndexOf('</body>');

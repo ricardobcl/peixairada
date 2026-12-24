@@ -51,7 +51,25 @@ function ensureXterm(tm) {
       return false;
     }
 
+    if (onLinux && event.ctrlKey && event.shiftKey && !event.altKey && !event.metaKey) {
+      // a Linux terminal's own: copy what is selected, paste (the browser's, which xterm hears), clear
+      if (event.code === 'KeyV') return false;
+
+      if (event.code === 'KeyC' || event.code === 'KeyK') {
+        event.preventDefault();
+        if (event.type !== 'keydown') return false;
+
+        if (event.code === 'KeyK') clearTerm(tm);
+        else if (tm.xt.hasSelection()) {
+          void navigator.clipboard.writeText(tm.xt.getSelection()).catch(error => pageSay('copy', error.message));
+        }
+
+        return false;
+      }
+    }
+
     if (
+      !onLinux && // Alt composes nothing there: it is Meta over a digit too
       prefs.optMeta !== false &&
       event.altKey &&
       !event.ctrlKey &&

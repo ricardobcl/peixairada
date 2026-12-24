@@ -20,7 +20,10 @@ function applyChatZoom() {
 }
 
 function chatZoomKey(event) {
-  if (!event.metaKey || event.ctrlKey || event.altKey) return false;
+  const linux = onLinux && event.ctrlKey && event.shiftKey && !event.metaKey; // Ctrl+Shift: a browser's zoom is Ctrl's
+
+  if ((!event.metaKey || event.ctrlKey) && !linux) return false;
+  if (event.altKey) return false;
 
   const step =
     event.key === '=' || event.key === '+'

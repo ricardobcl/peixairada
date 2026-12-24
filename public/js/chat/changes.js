@@ -765,7 +765,7 @@ $('#chg').addEventListener('keydown', event => {
 
   if (event.target.closest('.lnote')) {
     // ⌘⏎ into the review, ⇧⌘⏎ sent alone, esc lets the box go
-    if (event.key === 'Enter' && event.metaKey) {
+    if (event.key === 'Enter' && cmdHeld(event)) {
       event.preventDefault();
       if (event.shiftKey) sendComment(session, event.target);
       else saveComment(session);
@@ -774,7 +774,7 @@ $('#chg').addEventListener('keydown', event => {
       event.stopPropagation();
       closeComment(session);
     }
-  } else if (event.target.closest('.crev') && event.key === 'Enter' && event.metaKey && !event.shiftKey) {
+  } else if (event.target.closest('.crev') && event.key === 'Enter' && cmdHeld(event) && !event.shiftKey) {
     event.preventDefault();
     submitReview(session, event.target);
   }
