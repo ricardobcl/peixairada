@@ -191,8 +191,15 @@ export default async function (ctx) {
   await plugins();
   await ctx.server.post('api/plugins/check', {});
 
-  out.keys = await ctx.waitFor(`(text => /Mac asks/.test(text) && text)(${row('#plugUpd')})`, { what: 'the look' });
-  ctx.assert.match(out.keys, /the Mac asks first: the keys its updates are signed with change.*Update…$/);
+  out.keys = await ctx.waitFor(`(text => /(Mac|computer) asks/.test(text) && text)(${row('#plugUpd')})`, {
+    what: 'the look',
+  });
+
+  ctx.assert.match(
+    out.keys,
+    /th(e Mac|is computer|e computer) asks first: the keys its updates are signed with change.*Update…$/,
+  );
+
   await ctx.evaluate(`${button('update')}.click()`);
   await ctx.waitFor(`window.hello === '1.3.0'`, { what: 'taken, through the dialog' });
   ctx.assert.match(asked().at(-1), /changes the keys .* \+ rui@example\.com/);

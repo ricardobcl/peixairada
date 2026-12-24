@@ -10,7 +10,7 @@ import { execFile } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
 import { existsSync, mkdirSync, renameSync, rmSync, statSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
-import { IS_LINUX } from '../lib/platform.mjs';
+import { COMPUTER, IS_LINUX } from '../lib/platform.mjs';
 import { askDesktop } from './linux/desktop.mjs';
 import { STATE_FILE } from './env.mjs';
 import { findBin } from './bins.mjs';
@@ -217,7 +217,7 @@ const asText = text =>
 /** The Mac's dialog, outside the page: true when its `ok` button was pressed; Cancel, or nobody there for ASK_S, no. */
 export async function askMac(lines, ok) {
   if (askingNow) {
-    throw Object.assign(new Error('the Mac is asking about a plugin already — answer it first'), { code: 409 });
+    throw Object.assign(new Error(`the ${COMPUTER} is asking about a plugin already — answer it first`), { code: 409 });
   }
 
   const bin = IS_LINUX || findBin('osascript', 'a plugin cannot be installed from Settings');
@@ -324,7 +324,7 @@ export async function installLook(id) {
     'Install',
   );
 
-  if (!yes) return { status: 409, error: 'not installed: the Mac’s dialog said no' };
+  if (!yes) return { status: 409, error: `not installed: the ${COMPUTER}’s dialog said no` };
 
   const done = await inTurn(() => {
     if (!looks.has(id)) return { status: 410, error: 'that look is over — look again' };

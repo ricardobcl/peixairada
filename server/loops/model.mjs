@@ -6,6 +6,7 @@
 // work (the board alone, a command, a claude that reads, a claude that edits in a worktree of its own), and where the
 // result lands (Home, a question to you, a card, or only its history). The limits every loop obeys are `loopRules`.
 import { isAbsolute, resolve } from 'node:path';
+import { COMPUTER } from '../../lib/platform.mjs';
 import { inClaudeDir } from '../env.mjs';
 import { isDir } from '../folders.mjs';
 import { cronNext } from '../wakes.mjs';
@@ -75,7 +76,7 @@ export const RECIPES = [
     when: { asking: 15 },
     do: 'asker',
     land: 'ask',
-    says: 'A chat has waited on your answer for a quarter of an hour while you were away from the Mac: one more notification, and the question first on Home.',
+    says: `A chat has waited on your answer for a quarter of an hour while you were away from the ${COMPUTER}: one more notification, and the question first on Home.`,
   },
 ];
 

@@ -9,6 +9,7 @@ import { appendFileSync, readFileSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:net';
 import { join } from 'node:path';
 import './env.mjs';
+import { COMPUTER } from '../lib/platform.mjs';
 import { sleep, startTestServer, tmpDir, waitFor } from '../lib/testserver.mjs';
 import { apiErrorLines, makeFixture } from '../scripts/fixture.mjs';
 
@@ -176,13 +177,13 @@ test('a sleep: it goes on once you are back, and says so first', async () => {
     const after = await until('gone on', session => session.lastReplyAt > soon.lastReplyAt);
 
     assert.deepEqual(typed(), [
-      { words: 'continue', why: 'the Mac slept in the middle of the reply, and is awake again' },
+      { words: 'continue', why: `the ${COMPUTER} slept in the middle of the reply, and is awake again` },
     ]);
 
     assert.equal(after.foot, null);
     const { runs } = (await srv.api('api/loops/pickup/runs')).body;
 
-    assert.deepEqual([runs.length, runs[0].landed, runs[0].said], [1, 'sent', 'The Mac slept mid-reply']);
+    assert.deepEqual([runs.length, runs[0].landed, runs[0].said], [1, 'sent', `The ${COMPUTER} slept mid-reply`]);
   } finally {
     await close();
   }

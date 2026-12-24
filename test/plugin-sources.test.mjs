@@ -99,7 +99,7 @@ test('plugins: installed from GitHub or a folder, live, on the Mac’s word alon
     const no = await srv.post('api/plugins/install', { look: look.id });
 
     assert.equal(no.status, 409);
-    assert.match(no.body.error, /the Mac’s dialog said no/);
+    assert.match(no.body.error, /the (Mac|computer)’s dialog said no/);
 
     assert.match(
       dialogs()[0],
