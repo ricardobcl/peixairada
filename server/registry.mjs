@@ -2,7 +2,7 @@
 // doing.
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { execFileSync } from 'node:child_process';
+import { askStarts, squash } from '../lib/platform.mjs';
 import { PROJECTS_DIR, SESSIONS_DIR } from './env.mjs';
 import { carryOffered } from './files.mjs';
 import { carryGoal } from './goal/engine.mjs';
@@ -67,50 +67,8 @@ export function pidAlive(pid) {
   }
 }
 
-/** When each of `pids` started, as Claude Code writes an entry's procStart: `ps -o lstart=` with LC_ALL=C and TZ=UTC
- *  (2026-10-14 — in the server's own locale an en_GB Mac read "Wed 14 Oct" against "Wed Oct 14": Take over answered
- *  409 and Done left the claude running). One ps for all of them; a pid gone is not in the map. Null when ps gave no
- *  answer (`askStarts`): too slow, killed, not started — its exit 1 is one, a pid not there. */
-const PS_BIN = process.env.PS_BIN || '/bin/ps';
-const PS_ENV = { ...process.env, LC_ALL: 'C', TZ: 'UTC' };
 const PS_AGAIN_MS = 5000; // after no answer: one look's entries are not each asked about, five seconds a time
 let psFailedAt = 0;
-
-export const squash = text =>
-  String(text || '')
-    .replace(/\s+/g, ' ')
-    .trim();
-
-export function askStarts(pids) {
-  let out;
-
-  try {
-    out = execFileSync(PS_BIN, ['-o', 'pid=', '-o', 'lstart=', '-p', pids.join(',')], {
-      encoding: 'utf8',
-      env: PS_ENV,
-      timeout: 5000,
-    });
-  } catch (error) {
-    if (error.status !== 1) {
-      psFailedAt = Date.now();
-      console.error(`[peixairada] ps did not answer (${error.code || error.signal || `exit ${error.status}`})`);
-      return null;
-    }
-
-    out = String(error.stdout || ''); // a pid not there, the rest still printed
-  }
-
-  return new Map(
-    out
-      .split('\n')
-      .map(line => /^\s*(\d+)\s+(\S.*)$/.exec(line))
-      .filter(Boolean)
-      .map(match => [Number(match[1]), squash(match[2])]),
-  );
-}
-
-/** The same, none known when ps gave no answer. */
-export const procStarts = pids => askStarts(pids) || new Map();
 
 /** Whether a registry entry's process still runs (2026-10-14): its pid answers and, when the entry says when it
  *  started, that pid started then. A claude killed, crashed or gone with a reboot leaves its file, and in time its pid
@@ -126,7 +84,10 @@ function learnStarts(ls) {
   if (!want.length || Date.now() - psFailedAt < PS_AGAIN_MS) return;
   const at = askStarts([...new Set(want.map(entry => entry.pid))]);
 
-  if (!at) return; // asked again at the next look
+  if (!at) {
+    psFailedAt = Date.now();
+    return; // asked again at the next look
+  }
 
   for (const entry of want) startsSeen.set(startKey(entry), at.get(Number(entry.pid)) === squash(entry.procStart));
 }

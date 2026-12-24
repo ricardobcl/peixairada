@@ -4,10 +4,10 @@
 // before it ends the claude; the card's menu and ··· have it. Where a deleted card stood, Deleted · Undo (2026-12-14): the
 // chat back as it was and open again, its claude never ended; a pinned one's, the pinned alone, at the end of them. ⌥⌘K, typed,
 // finds a deleted chat and says so, the bar under it puts it back, and a reload keeps one off.
-import { execFileSync, spawn } from 'node:child_process';
+import { spawn } from 'node:child_process';
 import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { makeFixture } from '../fixture.mjs';
+import { makeFixture, procStartOf } from '../fixture.mjs';
 
 export const meta = {
   server: true,
@@ -172,10 +172,7 @@ export default async function (ctx) {
   // ---- a chat asking: no button until ⌥, and the ✕ asks once more, saying what it ends ----
   const asker = spawn('sleep', ['120'], { stdio: 'ignore' });
 
-  const procStart = execFileSync('/bin/ps', ['-o', 'lstart=', '-p', String(asker.pid)], {
-    encoding: 'utf8',
-    env: { ...process.env, LC_ALL: 'C', TZ: 'UTC' },
-  }).trim();
+  const procStart = procStartOf(asker.pid);
 
   writeFileSync(
     join(ctx.fixture.dir, 'sessions', `${asker.pid}.json`),

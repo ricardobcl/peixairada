@@ -4,10 +4,11 @@ import { existsSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { execFile } from 'node:child_process';
 import { ROOT, STATE_FILE } from '../env.mjs';
+import { askStarts, squash } from '../../lib/platform.mjs';
 import { claudeBin } from '../bins.mjs';
 import { kubeGated } from '../keep/kube.mjs';
 import { nodePty } from '../pty.mjs';
-import { askStarts, pidAlive, squash } from '../registry.mjs';
+import { pidAlive } from '../registry.mjs';
 
 // Chatting from the board means running Claude Code itself, not re-implementing its UI: the process
 // is the CLI in a pseudo-terminal, the page shows it through xterm.js, and every feature the TUI has
@@ -313,7 +314,7 @@ export const drawerEnv = () => Object.fromEntries(Object.entries(termEnv()).filt
 const TAKEOVER_WAIT_MS = 10_000;
 
 /** Whether `pid` is still the process the registry entry was written by: the entry's procStart is the process's start
- *  as `ps` gives it in UTC and the C locale (procStarts). A dead claude's file lingers until claude's housekeeping, and
+ *  as this system gives it (askStarts). A dead claude's file lingers until claude's housekeeping, and
  *  its pid can be handed to any other process of yours meanwhile — Done and Take over signalled it, an editor say
  *  (2026-10-03). Asked afresh, never the liveness's kept verdict: a signal follows. An entry without a procStart (an
  *  older claude) is taken at its word. Null when ps gave no answer: no signal goes on that, and it has not ended. */
