@@ -5,9 +5,12 @@
 // attach does to them.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { execFile } from 'node:child_process';
+import { promisify } from 'node:util';
 import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { graphemes } from '../lib/graphemes.mjs';
 import { openScreen, xtermSave } from '../lib/holdscreen.mjs';
 import { EXTRA, loadGhosttyVt } from '../lib/ghostty-vt.mjs';
 import { refit } from '../lib/refit.mjs';
@@ -16,9 +19,7 @@ import { tmpDir, waitFor } from '../lib/testserver.mjs';
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const { Terminal } = await import('@xterm/headless').then(imported => imported.default ?? imported);
 
-const { UnicodeGraphemesAddon } = await import('@xterm/addon-unicode-graphemes').then(
-  imported => imported.default ?? imported,
-);
+const { UnicodeGraphemesAddon } = await graphemes();
 
 /** A page's xterm: its history and widths (public/js/chat/xterm.js, ensureXterm). */
 function pageXterm(cols, rows) {
@@ -497,4 +498,25 @@ test('TERM_ENGINE=xterm, or a WebAssembly that will not load, keeps the screen i
 
   assert.equal(fell.screen.engine, 'xterm');
   assert.match(fell.why ?? '', /^libghostty-vt did not load: /);
+});
+
+test('the graphemes addon’s table is a buffer of its own, not a slice of the pool Node cuts small ones from', async () => {
+  // a process of its own: the addon decodes it once, as it loads
+  const { stdout } = await promisify(execFile)(process.execPath, [
+    '--input-type=module',
+    '-e',
+    `import { graphemes } from ${JSON.stringify(new URL('../lib/graphemes.mjs', import.meta.url).href)};
+     const from = Buffer.from;
+     const tables = [];
+     Buffer.from = (...args) => {
+       const made = from(...args);
+       if (args[1] === 'base64') tables.push(made.byteOffset === 0 && made.buffer.byteLength === made.length);
+       return made;
+     };
+     const pool = Buffer.poolSize;
+     await Promise.all([graphemes(), graphemes()]);
+     console.log(JSON.stringify([tables, Buffer.poolSize === pool]));`,
+  ]);
+
+  assert.deepEqual(JSON.parse(stdout), [[true], true], 'its own, and the pool as it was after');
 });

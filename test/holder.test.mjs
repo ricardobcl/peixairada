@@ -7,14 +7,13 @@ import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 
 import { connect } from 'node:net';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { graphemes } from '../lib/graphemes.mjs';
 import { tmpDir, waitFor } from '../lib/testserver.mjs';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const { Terminal } = await import('@xterm/headless').then(imported => imported.default ?? imported);
 
-const { UnicodeGraphemesAddon } = await import('@xterm/addon-unicode-graphemes').then(
-  imported => imported.default ?? imported,
-);
+const { UnicodeGraphemesAddon } = await graphemes();
 
 /** A page's xterm: the size, the history and the widths the page gives it (public/js/chat/xterm.js, ensureXterm). */
 function pageXterm(cols = 80, rows = 24) {
