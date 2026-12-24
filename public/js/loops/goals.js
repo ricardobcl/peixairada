@@ -338,6 +338,7 @@ const LG_WHY = {
   answer: 'your answer',
   hand: 'by hand',
   clock: 'on time',
+  early: 'before you opened it',
 };
 
 /** Its rounds, newest first: when, why, how long, what came of each. */

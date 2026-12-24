@@ -400,7 +400,10 @@ holds several PRs is one wait: one look, told which moved.
   A PR opens beside the list with what it needs in front of you: the comments to answer, the check that failed and its
   log, what changed since your review. There you answer, approve, run the failed checks again, or merge — it asks once
   more and says how and into what; where only signed commits are taken it says so, and leaves the merge to your Mac. **Review with Claude** reads it and writes a review you edit, drop from and post as
-  yours; when its author pushes, the PR comes back and *Review again* reads only what is new. **Have Claude fix it**
+  yours; when its author pushes, the PR comes back and *Review again* reads only what is new. With Settings › PRs › **Read a PR
+  before you open it** on (off at first), it reads each one as soon as somebody asks for your review, or pushes after it: the row
+  says *being read*, then *Claude read it: 1 point*, or *ready*. Only what is asked from then on counts, once each, so many a
+  day; a PR one of your chats holds is left to that chat. **Have Claude fix it**
   works on yours and shows its commit before you push it. Nothing is written on GitHub but at your press, or by the
   outbox for what you said **Always** to, and a PR that moved since you opened it is shown again instead. Settings › PRs picks the skill that reviews.
 - 📋 **The properties** — a column at the open chat's right: its status, whether it is pinned and its place

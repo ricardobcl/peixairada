@@ -88,7 +88,7 @@ test('a row: whose turn it is, which of the four things there is to do, and why 
   assert.deepEqual(row(info('wait'), { claude: { kind: 'review', state: 'ready' } }), [
     'yours',
     'review',
-    'Claude’s review is ready',
+    'Claude read it: ready',
   ]);
 });
 

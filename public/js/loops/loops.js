@@ -641,7 +641,7 @@ for (const id of ['lrPause', 'lrLine', 'lrQuiet', 'lrFrom', 'lrTo', 'lrCap']) {
 
 // …and the chats that wait (2026-12-23): the setup's `auto.looks`
 function lkDraw() {
-  const { looks } = state.config.auto;
+  const { looks, early } = state.config.auto;
 
   $('#lkOn').checked = looks.on;
   $('#lkWords').value = looks.words;
@@ -651,6 +651,16 @@ function lkDraw() {
   }
 
   $('#lkCap').value = String(looks.perDay);
+
+  // …and Settings › PRs' two rows (`auto.early`)
+  $('#erOn').checked = early.on;
+  $('#erEffort').value = early.effort;
+
+  if (![...$('#erCap').options].some(option => option.value === String(early.perDay))) {
+    $('#erCap').add(new Option(`${early.perDay} a day`, String(early.perDay)));
+  }
+
+  $('#erCap').value = String(early.perDay);
 }
 
 /** One of the board's habits changed (`auto`): kept in the setup, and drawn as it stands. */
@@ -665,15 +675,18 @@ async function autoSet(patch, el) {
 }
 
 /** @type {Record<string, (el: any) => object>} */
-const WAIT_SETS = {
-  lkOn: el => ({ on: el.checked }),
-  lkWords: el => ({ words: el.value }),
-  lkCap: el => ({ perDay: Number(el.value) }),
+const AUTO_SETS = {
+  lkOn: el => ({ looks: { on: el.checked } }),
+  lkWords: el => ({ looks: { words: el.value } }),
+  lkCap: el => ({ looks: { perDay: Number(el.value) } }),
+  erOn: el => ({ early: { on: el.checked } }),
+  erEffort: el => ({ early: { effort: el.value } }),
+  erCap: el => ({ early: { perDay: Number(el.value) } }),
 };
 
-for (const [id, patch] of Object.entries(WAIT_SETS)) {
+for (const [id, patch] of Object.entries(AUTO_SETS)) {
   $(`#${id}`).addEventListener('change', async event => {
-    await autoSet({ looks: patch(event.target) }, event.target);
+    await autoSet(patch(event.target), event.target);
     lkDraw();
     renderWait(state.sessions.get(state.current));
   });

@@ -4,7 +4,7 @@
 //     since it gives up at ten seconds. Read all the way, so the numbers are the list's own.
 //   · Then the board's own look (queuePr, status.mjs) only at a PR never looked at, or that GitHub updated since, or of
 //     yours and near its merge: its base moves without a word of the PR's.
-//   · On a clock of its own only while a page is there to see it (DESK_MS), at the place's opening when the last is a
+//   · On a clock of its own only while a page is there to see it or PRs are read early (DESK_MS), at the place's opening when the last is a
 //     minute old, at a press of ↻. A read that fails changes nothing: it is said, with the time of the last good one, and
 //     the next waits twice as long.
 // What was read is kept in the database, so the place has its list as it opens after a restart. Rows are rows.mjs'.
@@ -19,7 +19,9 @@ import { setTurnsDirty, unwaiveTurn, waiveTurn } from './turn.mjs';
 import { claudeOn, deskOver } from '../loops/goals/desk.mjs';
 import { ghRepoOf } from '../repos.mjs';
 import { summary } from '../sessions.mjs';
-import { boardConfig, boardCwds } from '../setup.mjs';
+import { boardConfig, boardCwds, setup } from '../setup.mjs';
+import { autoOf } from '../auto.mjs';
+import { earlyTick } from './early.mjs';
 import { broadcast, sseClients } from '../sse.mjs';
 import { forgotten, indexing, prTurns, saveState, sessions } from '../state.mjs';
 
@@ -197,7 +199,9 @@ async function read() {
 /** On a clock, while a page is there to see it. */
 export function deskTick(now = Date.now()) {
   deskOver();
-  if (!DESK_MS || !sseClients.size || indexing || desk.reading) return;
+  if (!DESK_MS || indexing || desk.reading) return;
+  earlyTick(now);
+  if (!sseClients.size && !autoOf(setup).early.on) return; // nobody to show it to, and nothing to read ahead
   if (now - desk.triedAt >= (desk.pause || DESK_MS)) void readDesk();
 }
 

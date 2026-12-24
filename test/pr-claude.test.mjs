@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { startTestServer, tmpDir, waitFor } from '../lib/testserver.mjs';
+import { sleep, startTestServer, tmpDir, waitFor } from '../lib/testserver.mjs';
 import { deskRepo, git, prDesk, prUrl } from '../scripts/pr-desk.mjs';
 
 const FAKE = join(import.meta.dirname, '..', 'scripts', 'fakes', 'fakeloop.mjs');
@@ -136,7 +136,7 @@ test('a review pressed for: the PR’s next step, edited and posted as yours, th
     assert.deepEqual(ready.ask.dropped, ['The name is fine']);
     const row = await bd.row(KEY);
 
-    assert.deepEqual([row.tab, row.group, row.why], ['yours', 'review', 'Claude’s review is ready']);
+    assert.deepEqual([row.tab, row.group, row.why], ['yours', 'review', 'Claude read it: 2 points']);
     const [first] = bd.rounds();
 
     assert.doesNotMatch(val(first, '--append-system-prompt'), /pr-review/, 'no skill of anyone’s unless you name one');
@@ -349,6 +349,54 @@ test('since a commit you read: what the author did, not what their base did', as
 
     assert.match(diff.patch, /-one\n\+two/);
     assert.equal(diff.rebased, true);
+  } finally {
+    await bd.srv.stop();
+  }
+});
+
+test('read before you open it: only what is asked since the switch, once, with no word of it, at its own effort', async () => {
+  const bd = await board([], { DESK_MS: '250', EARLY_SETTLE_MS: '0' }, { loopRules: { quiet: null } });
+
+  const asks = () => ({
+    nodes: [
+      {
+        createdAt: new Date().toISOString(),
+        actor: { login: 'joel', __typename: 'User' },
+        requestedReviewer: { __typename: 'User', login: 'me' },
+      },
+    ],
+  });
+
+  const put = early =>
+    bd.srv.api('api/auto', {
+      method: 'PUT',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ early }),
+    });
+
+  try {
+    bd.plan([{ match: '^Review https', review: review(bd.head(KEY)), answer: { state: 'post', said: 'Two things.' } }]);
+    assert.equal((await put({ on: true, since: '2020-01-01', effort: 'high' })).status, 200);
+    const { since } = JSON.parse(readFileSync(join(bd.srv.dir, 'config.json'), 'utf8')).auto.early;
+
+    assert.ok(Date.now() - Date.parse(since) < 60_000, 'from now on, whatever was sent');
+    await sleep(1200);
+    assert.equal(bd.rounds().length, 0, 'what was asked before is left alone');
+
+    bd.write(prs => Object.assign(prs[KEY], { updatedAt: new Date().toISOString(), asks: asks() }));
+    await bd.srv.api('api/prs/desk?read=now');
+    const ready = await bd.inState(KEY, 'ready');
+
+    assert.equal(ready.ask.points.length, 2);
+    assert.equal(bd.rounds().length, 1);
+    assert.equal(val(bd.rounds()[0], '--effort'), 'high');
+    assert.equal((await bd.row(KEY)).why, 'Claude read it: 2 points');
+    assert.deepEqual(bd.posted(), [], 'and nothing is posted');
+
+    // stopped or let go, the same request is not read again
+    assert.equal((await bd.act('approve', KEY)).status, 200);
+    await sleep(800);
+    assert.equal(bd.rounds().length, 1);
   } finally {
     await bd.srv.stop();
   }

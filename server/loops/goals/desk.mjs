@@ -10,7 +10,8 @@ import { doingOf } from '../../transcript/fold.mjs';
 import { prKey } from '../../prs/mentions.mjs';
 import { prStatus } from '../../prs/status.mjs';
 import { codeAt, prDiff } from '../../prs/look.mjs';
-import { boardConfig } from '../../setup.mjs';
+import { autoOf } from '../../auto.mjs';
+import { boardConfig, setup } from '../../setup.mjs';
 import { boardLoops } from '../engine.mjs';
 import { runsOf, store } from '../store.mjs';
 import { answerItem, goalTick } from './engine.mjs';
@@ -40,10 +41,15 @@ const FIX = { id: 'prs-fix', name: NAME, do: 'goal', goal: 'deskfix', desk: true
 /** Both, as the clock runs them: the review with the skill Settings › PRs names, or none. */
 export const deskLoops = () => [{ ...REVIEW, skill: boardConfig().prs?.review || '' }, FIX];
 
+export const REVIEW_ID = REVIEW.id;
+
 const deskLoop = id => deskLoops().find(loop => loop.id === id);
 
 const itemFor = (loop, url) =>
   itemByKey(loop.id, prParts(url)?.url || '') || goalOf(loop.id).items.find(item => keyOf(item) === url) || null;
+
+/** What the PRs place's review has on a PR, or null. */
+export const deskItem = url => itemFor(deskLoop(REVIEW.id), url);
 
 const keyOf = item => {
   const pr = item.url && prParts(item.url);
@@ -106,6 +112,8 @@ export function claudeOn(url) {
     loop: loop.id,
     item: item.id,
     n: `${item.round}${item.at}`,
+    ...(item.next?.why === 'early' && { early: true }),
+    ...(item.ask?.kind === 'review' && { points: item.ask.points.length, event: item.ask.event }),
     ...(item.out && { goes: new Date(item.out.goes).toISOString() }),
     since: item.at,
   };
@@ -144,7 +152,13 @@ const firstWords = item => `Review ${item.url} once, and write what you would po
 export const deskReview = {
   again: firstWords,
 
-  round: rounds.round,
+  // one read before you were there goes at the effort its habit names; one you pressed for, at Claude's own
+  round: (loop, goal, item) =>
+    rounds.round(
+      item.next?.why === 'early' ? { ...loop, args: { effort: autoOf(setup).early.effort } } : loop,
+      goal,
+      item,
+    ),
 
   async land(loop, goal, item, answer, run) {
     item.data = { ...item.data, since: '' };
@@ -191,7 +205,7 @@ async function withCode(item, ask) {
 }
 
 /** A round of yours on a PR: its first, or what changed since the one before, in the same chat while there is one. */
-function begin(loop, url, first, later, fields = {}) {
+function begin(loop, url, why, first, later, fields = {}) {
   const had = itemFor(loop, url);
 
   if (had?.state === 'work') throw new Error('Claude is on it already');
@@ -204,18 +218,19 @@ function begin(loop, url, first, later, fields = {}) {
   const goesOn = !!item.data?.begun && !!sessions.get(item.session)?.file;
 
   if (!goesOn) item.data = { ...item.data, begun: false };
-  queueRound(loop.id, item, 'hand', goesOn ? later(item) : first(item), 'Next in line.');
+  queueRound(loop.id, item, why, goesOn ? later(item) : first(item), 'Next in line.');
   goalTick(loop);
   return item;
 }
 
-/** Review, pressed: the first look at a PR, or the next at one that moved since. */
-export function askReview(url) {
+/** Review, pressed, or begun before you were there (`early`, prs/early.mjs): the first look at a PR, or the next at one
+ *  that moved since. */
+export function askReview(url, why = 'hand') {
   const other = worksOn(url).find(([loop]) => !loop.desk && reviews(loop));
 
   if (other) throw new Error(`${other[0].name} is on it already`);
 
-  return begin(deskLoop(REVIEW.id), url, firstWords, item => {
+  return begin(deskLoop(REVIEW.id), url, why, firstWords, item => {
     const head = prStatus.get(url)?.refs?.headOid;
     const moved = item.saw?.head && head && item.saw.head !== head;
 
@@ -339,6 +354,7 @@ export function askFix(url, { why, talks, checks }) {
   const item = begin(
     deskLoop(FIX.id),
     url,
+    'hand',
     () => tell,
     () => tell,
   );

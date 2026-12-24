@@ -62,7 +62,10 @@ const awayKey = (group, info, turnKey, claude) =>
 /** What Claude's work on a PR leaves to do, over whatever GitHub says of it: a review or a fix that waits on you. */
 function claudeSays(claude) {
   if (claude?.state === 'ready') {
-    return claude.kind === 'fix' ? ['fix', 'Claude’s fix is ready'] : ['review', 'Claude’s review is ready'];
+    if (claude.kind === 'fix') return ['fix', 'Claude’s fix is ready'];
+    const points = claude.points ? `${claude.points} ${claude.points === 1 ? 'point' : 'points'}` : '';
+
+    return ['review', `Claude read it: ${points || (claude.event === 'COMMENT' ? 'a comment' : 'ready')}`];
   }
 
   const group = claude?.kind === 'fix' ? 'fix' : 'review';
@@ -166,6 +169,7 @@ export function deskRow(
       item: claude.item,
       since: claude.since,
       ...(claude.goes && { goes: claude.goes }),
+      ...(claude.early && { early: true }),
     },
   };
 }

@@ -90,7 +90,7 @@ export default async function (ctx) {
 
   // ---- ready: its next step, edited and dropped, still through news of the PR
   await until('Claude found two things worth saying. Nothing is posted on widgets#72 yet.', 'ready');
-  assert.equal(await run(`${row(THEIRS)}.querySelector('small').textContent`), 'widgets#72 · Claude’s review is ready');
+  assert.equal(await run(`${row(THEIRS)}.querySelector('small').textContent`), 'widgets#72 · Claude read it: 2 points');
   assert.equal(await main(), 'Post and ask for changes');
   await click('#ppbody [data-pp="edit"]');
   await ctx.fill('#ppbody textarea', 'A size of `0` gives no page: refuse it.');

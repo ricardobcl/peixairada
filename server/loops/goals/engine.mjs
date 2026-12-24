@@ -183,8 +183,9 @@ function startWaiting(loop, goal, now) {
     const yours = BY_HAND.has(item.next.why);
 
     const trying = !yours && !loop.on && markOf(loop.id).tryOne;
+    const early = item.next.why === 'early'; // the PRs place's, which has no switch of its own (prs/early.mjs)
 
-    if (!yours && !trying && (!loop.on || goal.ended)) continue;
+    if (!yours && !trying && !early && (!loop.on || goal.ended)) continue;
 
     if (!yours && !trying) {
       const hold = holdOf(loop, now);
@@ -294,7 +295,7 @@ async function landRound(loopId, itemId, run, ended) {
 
   working.delete(itemId); // only now: while its answer is taken, the clock would find it next in line and begin it again
   patchRun(run, { landed: item.state });
-  if (item.state === 'ask' && !intoOutbox(loop, item)) alertAsk(loop, goal, item);
+  if (item.state === 'ask' && !intoOutbox(loop, item)) alertAsk(loop, goal, item, run);
   saveStore();
   sayLoops();
   goalTick(loop);
@@ -354,8 +355,8 @@ export function adoptRounds() {
 // ---- your word --------------------------------------------------------------------------------------------------------
 
 /** One notification for a loop that begins to ask; more questions of it meanwhile are the same row. */
-export function alertAsk(loop, goal, item) {
-  if (loop.desk) return alertLoop(deskAlert(loop, item)); // each one you pressed for
+export function alertAsk(loop, goal, item, run = null) {
+  if (loop.desk) return run?.why === 'early' ? undefined : alertLoop(deskAlert(loop, item)); // each one you pressed for
   if (goal.items.some(other => other !== item && other.state === 'ask' && !other.out)) return;
 
   alertLoop({

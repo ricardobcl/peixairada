@@ -140,7 +140,7 @@ const ppWaits = unit => !unit.lead.old && !unit.lead.away && !ppAtWork(unit.lead
 function ppQuick(row) {
   if (row.tab === 'teams') return 'Review';
   if (row.tab !== 'yours' || row.away || ppAtWork(row)) return '';
-  if (row.claude?.state === 'ready') return 'Read it';
+  if (row.claude?.state === 'ready') return row.claude.kind === 'fix' ? 'Read it' : 'See it';
   if (row.claude?.state === 'ask') return 'Answer';
   if (row.claude?.state === 'failed') return 'See it';
   if (row.group === 'review') return /^changed/.test(row.why) ? 'See it' : 'Review';
@@ -161,7 +161,7 @@ function ppRowHtml(unit) {
     row.claude?.state === 'out'
       ? `<span class="pppill"><span>goes <span class="outgo" data-goes="${esc(row.claude.goes)}"></span></span></span>`
       : ppAtWork(row)
-        ? `<span class="pppill"><i class="ppspin"></i>${row.claude.state === 'line' ? 'Claude starts soon' : 'Claude is on it'}</span>`
+        ? `<span class="pppill"><i class="ppspin"></i>${row.claude.state === 'line' ? 'Claude starts soon' : row.claude.early ? 'being read' : 'Claude is on it'}</span>`
         : esc(why);
 
   return `<div class="pprow${sel ? ' sel' : ''}${quick ? ' does' : ''}" role="option" id="ppr-${esc(row.url.replace(/\W+/g, '-'))}" aria-selected="${sel}" data-url="${esc(row.url)}">${ppMark(kind)}<b>${ticks(esc(row.title))}</b><time data-at="${esc(row.at || row.updated)}"></time><small>${esc(where)}${says ? ` · ${says}` : ''}</small>${quick ? `<button type="button" class="btn ppquick" data-quick="${esc(row.url)}" tabindex="-1" aria-label="${esc(`${quick}: ${row.title}`)}">${quick}</button>` : ''}</div>`;

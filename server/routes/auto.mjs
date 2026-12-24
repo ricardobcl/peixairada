@@ -73,6 +73,14 @@ export async function autoRoutes(req, res, url, path) {
   const { auto, error } = cleanAuto(await jsonBody(req), true);
 
   if (error) return json(res, 400, { error });
+  if (auto.always) return json(res, 400, { error: 'a standing yes is given at /api/always' });
+
+  // what is asked of you from now on is read early, never what was there
+  if (auto.early) {
+    delete auto.early.since;
+    if (auto.early.on && !setup.auto?.early?.on) auto.early.since = new Date().toISOString();
+  }
+
   const kept = { ...setup.auto };
 
   for (const [name, value] of Object.entries(auto)) {
