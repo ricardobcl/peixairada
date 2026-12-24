@@ -3,6 +3,8 @@
 // standing yeses, and every loop. A sentence's words are its controls — a blank changed is kept at once —, its switch is
 // at the right, and under it one line says what it did in the last seven days. That line, or the row, opens its history:
 // a loop's own page (goals.js, loop-page.js), the runs of the rest. At the foot, a box to say another in your own words.
+// What comes with the board and you never wanted stands behind ＋ (LS_ASIDE).
+const LS_ASIDE = new Set(['sweep', 'asker']);
 const LS_TOLD = 140; // of what a claude is told, in its sentence; the whole on its page
 
 const LS_LAND = [
@@ -19,6 +21,9 @@ const lsRule = id => lsAuto()?.always.find(rule => rule.id === id) || null;
 
 /** One of the board's own, by its id: a habit, or a standing yes. Null for a loop. */
 const lsHabit = id => (id === 'looks' || id === 'early' ? lsAuto()?.[id] : lsRule(id)) || null;
+
+/** Whether a loop is one that came with the board and was never on: behind ＋ till it is. */
+const lsAside = loop => LS_ASIDE.has(loop.do) && !loop.on && !loop.offAt;
 
 // ---- the words ------------------------------------------------------------------------------------------------------------
 /** A blank: what it may be, the one it is chosen. One that is none of them is a choice too. */
@@ -253,7 +258,7 @@ function lsAll() {
 
   const all = [
     ...(auto ? [['looks', auto.looks], ['early', auto.early], ...auto.always.map(rule => [rule.id, rule])] : []),
-    ...(lp.data?.loops || []).map(loop => [loop.id, loop]),
+    ...(lp.data?.loops || []).filter(loop => !lsAside(loop)).map(loop => [loop.id, loop]),
   ];
 
   const at = ([, one]) => (one.work?.ended ? 2 : one.on === false ? 1 : 0);
@@ -502,4 +507,52 @@ $('#lppage').addEventListener('keydown', event => {
   event.preventDefault();
   next?.focus();
   next?.scrollIntoView({ block: 'nearest' });
+});
+
+// ---- behind ＋ -----------------------------------------------------------------------------------------------------------------
+/** What comes with the board and is not on the page: never wanted, or let go of. */
+const lsBehind = () =>
+  (lp.data?.recipes || []).filter(recipe => {
+    const had = lp.data.loops.filter(loop => loop.do === recipe.do);
+
+    return !had.length || had.every(lsAside);
+  });
+
+function lsBehindHtml() {
+  const rows = lsBehind();
+
+  return rows.length
+    ? `<section class="lpsaside"><h3 class="lgsh">Or one that is ready</h3>${rows
+        .map(
+          recipe =>
+            `<div><p><b>${esc(recipe.name)}</b> ${esc(recipe.says)}</p><button type="button" class="btn" data-ls-add="${esc(recipe.id)}">Switch it on</button></div>`,
+        )
+        .join('')}</section>`
+    : '';
+}
+
+$('#lppage').addEventListener('click', async event => {
+  const button = /** @type {HTMLButtonElement} */ (/** @type {HTMLElement} */ (event.target).closest('[data-ls-add]'));
+
+  if (!button) return;
+  const recipe = lp.data.recipes.find(one => one.id === button.dataset.lsAdd);
+  const had = lp.data.loops.find(loop => loop.do === recipe.do);
+
+  button.disabled = true;
+
+  try {
+    if (had) await api('PUT', `/api/loops/${encodeURIComponent(had.id)}`, { on: true });
+    else {
+      const { id, name, when, do: what, land } = recipe;
+
+      await api('POST', '/api/loops', { loop: { name, when, do: what, land, recipe: id } });
+    }
+
+    lp.box = null;
+    lp.sel = null;
+    await lpLoad();
+  } catch (error) {
+    button.disabled = false;
+    note(button, `Not switched on: ${error.message}`, true);
+  }
 });

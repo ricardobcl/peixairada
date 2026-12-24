@@ -1,6 +1,6 @@
 // Loops on a clock (⌥⌘Z, the rail's circling arrow — 2026-12-14; those with a goal: goal-loops.mjs), on the page of
 // sentences (2026-12-24): in the chat's column, the list beside it, each sentence's blanks changed where they are read, a
-// switch each, and the open chat's card gives its column back; New loop by hand, a sentence
+// switch each, what was never wanted behind ＋, and the open chat's card gives its column back; New loop by hand, a sentence
 // of menus — a command in a folder, its read-out, Run it once — saved; Run now, its run picked and what it found; landed on Home as a block put away by its ×; a claude that reads
 // and asks you: a row among what wants you, its chat a card, the count in the title; every loop paused from Settings ›
 // Loops, the status bar's chip saying so and opening Loops, resumed from its head. Stills of each.
@@ -51,7 +51,11 @@ export default async function (ctx) {
   assert.ok(out.place.main.includes('loops') && out.place.rail, 'the place, lit on the rail');
   assert.ok(out.place.list, 'the chats stay beside it');
 
-  assert.deepEqual(out.place.ids, ['looks', 'early', 'morning-catch', 'stale-sweep', 'away-asker']);
+  assert.deepEqual(
+    out.place.ids,
+    ['looks', 'early', 'morning-catch'],
+    'two of the board’s that nobody wanted stand behind ＋',
+  );
 
   assert.equal(await lineOf('morning-catch'), 'Off');
 
@@ -89,6 +93,14 @@ export default async function (ctx) {
   await ctx.shot('habit');
   await click('#lpAll');
   await ctx.waitFor(`!!${sel(lps('looks'))}`, { what: 'every sentence again' });
+
+  // behind ＋: one that comes with the board, switched on, is a sentence of the page
+  await click('#lpNew');
+  await ctx.waitFor(`document.querySelectorAll('#lppage [data-ls-add]').length === 2`, { what: 'the two behind it' });
+  await ctx.settle();
+  await ctx.shot('behind');
+  await click('#lppage [data-ls-add="stale-sweep"]');
+  await ctx.waitFor(`!!${sel(lps('stale-sweep'))}`, { what: 'the sweep, on' });
 
   // New loop: a command in the folder, tried once, saved
   await click('#lpNew');

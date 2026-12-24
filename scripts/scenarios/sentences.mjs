@@ -1,7 +1,7 @@
 // Loops, a page of sentences (2026-12-24, public/js/loops/sentences.js): every kind of loop said in one, each blank of
 // each kept as it is changed; a standing yes changed, switched off and on, its history with what it sent, taken back;
 // what is off under what is on; ↑↓ from one to the next, ⏎ into its history, back to where the page was scrolled; a
-// narrow column, where nothing spills. Its place, the board's own two are loops.mjs's.
+// narrow column, where nothing spills. Its place, the board's own two and what stands behind ＋ are loops.mjs's.
 import { mkdirSync, realpathSync } from 'node:fs';
 import { join } from 'node:path';
 import { deskBoard, prUrl } from '../pr-desk.mjs';
@@ -114,7 +114,7 @@ export default async function (ctx) {
     'what is off under what is on',
   );
 
-  assert.equal(order.length, 2 + 1 + 1 + 3 + Object.keys(ids).length);
+  assert.equal(order.length, 2 + 1 + 1 + 1 + Object.keys(ids).length);
 
   // every blank of every kind
   await change(ids.repo, 'effort', 'max', one => one.args.effort, 'max');

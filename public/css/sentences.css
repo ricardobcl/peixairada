@@ -169,11 +169,40 @@
   color: var(--muted);
 }
 
-/* the box, empty: what a loop can do */
+/* behind ＋: what comes with the board */
 .lghint {
   margin: 10px 20px 0;
   max-width: 76ch;
 }
 .lghint:empty {
   display: none;
+}
+.lpsaside {
+  margin: 26px 20px 0;
+}
+#lppage .lpsaside .lgsh {
+  margin: 0 0 4px;
+}
+.lpsaside > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 10px 0;
+  border-top: 1px solid var(--line);
+}
+.lpsaside p {
+  margin: 0;
+  max-width: 80ch;
+  color: var(--muted);
+  font-size: var(--fs-sm);
+  line-height: 1.5;
+}
+.lpsaside b {
+  margin-right: 6px;
+  color: var(--ink);
+  font-weight: 600;
+}
+.lpsaside .btn {
+  flex: none;
 }

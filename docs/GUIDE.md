@@ -304,7 +304,8 @@ in the outbox.* *Review every open PR in acme/widgets at xhigh effort until each
 **Say another, in your own words** in the box at the foot, or press **＋**. ⏎ and Claude reads it and says what it
 understood: the goal, what it looks at, what each round does, what it asks you, what it never does, when it ends. ⏎
 again starts it; **Try one round** works once and leaves the loop off; **Edit by hand** shows its fields. When something
-is missing, such as which of two people, it asks. What a loop can keep doing:
+is missing, such as which of two people, it asks. Under ＋ are also the ones that come with the board and you have not
+switched on: **Stale sweep** and **Asking while you're out**. What a loop can keep doing:
 
 | | What it keeps doing | What it asks |
 |---|---|---|

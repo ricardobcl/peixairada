@@ -188,6 +188,7 @@ function lgBoxDraw() {
       ? [{ key: 'week', html: `<section class="lgweek">${wkHtml('box')}</section>` }]
       : []),
     { key: 'foot', html: lgFootHtml(box) },
+    ...(box.id || box.say.trim() ? [] : [{ key: 'aside', html: `<div>${lsBehindHtml()}</div>` }]),
   ]);
 }
 
