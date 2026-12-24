@@ -331,6 +331,11 @@ $('#chat').addEventListener('click', event => {
   if (!anchor) return;
   const href = anchor.getAttribute('href') || '';
 
+  if (anchor.dataset.path && pathMore(state.current, anchor.dataset.path, anchor)) {
+    event.preventDefault();
+    return;
+  }
+
   if (openClaimed(href, state.sessions.get(state.current))) {
     event.preventDefault();
     return;

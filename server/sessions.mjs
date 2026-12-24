@@ -146,6 +146,7 @@ export function newSession(id, file) {
     branches: [],
     branchBase: null,
     gitCmds: [],
+    touched: new Map(), // the files its tools read or wrote, path → when, the last one last (noteFile)
     drift: null,
     driftDue: null, // the branch under the chat as its lines tell it, and a move no git of its own explains (noteBranch)
     prActs: [],

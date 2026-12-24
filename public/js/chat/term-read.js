@@ -43,7 +43,7 @@ function wordsOf(el) {
     const parent = node.parentElement;
 
     if (parent.closest(NOT_WORDS)) continue;
-    const anchor = /** @type {HTMLAnchorElement | null} */ (parent.closest('a[href]'));
+    const anchor = /** @type {HTMLAnchorElement | null} */ (parent.closest('a[href], a[data-path]'));
 
     if (open?.anchor !== anchor) {
       close();
@@ -178,10 +178,14 @@ function placeLinks(place, at) {
   };
 
   return place.words.anchors
-    .filter(({ start, end }) => end > start && start < row.from + row.text.length && end > row.from)
+    .filter(
+      ({ anchor, start, end }) =>
+        anchor.hasAttribute('href') && end > start && start < row.from + row.text.length && end > row.from,
+    )
     .map(({ anchor, start, end }) => ({
       text: anchor.textContent,
       href: anchor.getAttribute('href'),
+      word: anchor.dataset.path,
       range: { start: cellAt(Math.max(start, place.from)), end: cellAt(Math.min(end, place.to) - 1) },
     }));
 }
@@ -190,7 +194,7 @@ function placeLinks(place, at) {
 function rowOwnLinks(tm, at) {
   const { text, cell } = lineCells(tm, at) || { text: '', cell: [] };
   const prs = (state.sessions.get(tm.sessionId)?.prs || []).filter(pr => pr.number);
-  const links = chatLinks(text, null, fill('chat:links', text)).filter(link => link.slot);
+  const links = chatLinks(text, fill('chat:links', text)).filter(link => link.slot);
 
   for (const match of prs.length ? text.matchAll(REF_LINK) : []) {
     const pr = refPr(prs, match[1], match[2], Number(match[3]));
@@ -208,10 +212,15 @@ function rowOwnLinks(tm, at) {
 }
 
 /** What a link of the transcript does when it is pressed on a terminal: as a click on it there. */
-function openWord(tm, href, event) {
+function openWord(tm, { href, word }, event) {
+  if (word) {
+    openTermPath(tm, word, href, event);
+    return;
+  }
+
   if (openClaimed(href, state.sessions.get(tm.sessionId))) return;
   if (/^https?:/i.test(href)) termWebLink(event, href);
-  else openPath(href, event);
+  else openPath(href);
 }
 
 /** The links of a row of a terminal the transcript has, or its own words' where it does not: a provider's answer, asked
@@ -232,7 +241,7 @@ function termWords(tm, lineNumber) {
 
   const links = (agreed ? found[0] : rowOwnLinks(tm, lineNumber - 1)).map(link => ({
     ...link,
-    activate: event => tm.linkPress && openWord(tm, link.href, event),
+    activate: event => tm.linkPress && openWord(tm, link, event),
   }));
 
   return links.length ? links : undefined;

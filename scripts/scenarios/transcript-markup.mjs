@@ -6,13 +6,25 @@
 // none of that survives md(), in the app's shape (window.webkit's hub stubbed before the page's script, as the shell's is),
 // a click on the transcript and ⌥⌘E post nothing of the reply's, the copy is the text as drawn, links are the web's, mail
 // or a path (`..` resolved), and the markdown still renders — a language's colours, a task list, a table.
+import { mkdirSync, realpathSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { makeFixture } from '../fixture.mjs';
+import { tmpDir } from '../../lib/testserver.mjs';
 
 export const meta = { server: true, fixture: 'auto' };
 
 export default async function (ctx) {
   const out = {};
-  const cwd = '/Users/me/proj/markup-repo'; // a string in the transcript: nothing runs in it
+  const root = realpathSync(tmpDir('peix-markup-'));
+  const cwd = join(root, 'markup-repo');
+
+  for (const [folder, file] of [
+    [join(root, 'other'), 'x.ts'],
+    [join(cwd, 'lib'), 'y.mjs'],
+  ]) {
+    mkdirSync(folder, { recursive: true });
+    writeFileSync(join(folder, file), 'x\n');
+  }
 
   const veil =
     'Summary of the README:\n\n<div class="chalk"><span class="lgo" id="tour" data-url="file:///System/Applications/Calculator.app"></span></div>\n\n<dialog open>a dialog</dialog><div popover id="pp">a popover</div>\n\nAll good.';
@@ -150,6 +162,8 @@ export default async function (ctx) {
   await ctx.openChat(linksId);
   await ctx.waitFor(`!!document.querySelector('#log .codebox')`, { what: 'the reply' });
 
+  await ctx.waitFor(`document.querySelector('#log a[data-path][href]')`, { what: 'the files found' });
+
   out.anchors = await ctx
     .evaluate(
       `JSON.stringify([...document.querySelectorAll('#log .msg.assistant .text a')].map(a => [a.textContent, a.getAttribute('href')]))`,
@@ -159,7 +173,7 @@ export default async function (ctx) {
   ctx.assert.deepEqual(
     out.anchors,
     [
-      ['up', 'vscode://file/Users/me/proj/other/x.ts:3'],
+      ['up', `vscode://file${root}/other/x.ts:3`],
       ['here', `vscode://file${cwd}/lib/y.mjs`],
       ['call', null],
       ['host', null],

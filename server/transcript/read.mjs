@@ -170,6 +170,7 @@ export function indexFile(file, { full = false, tail = TAIL_BYTES } = {}) {
   session.newEntries = []; // initial load: nothing is "new"
   if (!session.cwd && prev?.cwd) session.cwd = prev.cwd;
   if (!session.tasks?.size && prev?.tasks?.size) session.tasks = prev.tasks; // a tail re-read has not seen the calls that started them
+  if (!full && prev?.touched.size) session.touched = new Map([...prev.touched, ...session.touched]); // nor the files it read and wrote
   if (!session.todos && prev?.todos) session.todos = prev.todos; // nor the checklist written before the tail (2026-12-12)
   if (prev?.mateTypes?.size) session.mateTypes = new Map([...prev.mateTypes, ...(session.mateTypes || [])]); // nor the spawns that named its teammates' categories
 

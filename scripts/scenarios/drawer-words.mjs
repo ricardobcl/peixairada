@@ -4,20 +4,33 @@
 // What this checks: each row carries the anchors that stand there, one broken over two rows a link on both; the same name
 // twice in a reply goes, each time, where that one goes; a row the transcript has not (a tool's) has the chat's PRs by its
 // own words and no link of another place; and a click on a broken path opens the whole of it.
-import { mkdirSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { mkdirSync, realpathSync, writeFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { makeFixture } from '../fixture.mjs';
 import { tmpDir } from '../../lib/testserver.mjs';
 
-const dir = tmpDir('peix-words-');
+const dir = realpathSync(tmpDir('peix-words-'));
+const cwd = join(dir, 'widgets');
 const screen = join(dir, 'screen.json');
 const prs = join(dir, 'prs.json');
 
 writeFileSync(prs, JSON.stringify({ 'acme/widgets#12': { state: 'OPEN', title: 'The totals' } }));
 
-const LONG =
-  '/Users/me/work/acme/widgets/packages/orders/src/server/repositories/order-totals.integration.test.mjs:118:7';
+const LONG = `${cwd}/packages/orders/src/server/repositories/order-totals.integration.test.mjs:118:7`;
+
+for (const file of [
+  'src/orders/totals.mjs',
+  'api/index.mjs',
+  'docs/run.md',
+  'src/todo.mjs',
+  'web/index.mjs',
+  'src/cart.mjs',
+  LONG.slice(cwd.length + 1, -6),
+]) {
+  mkdirSync(dirname(join(cwd, file)), { recursive: true });
+  writeFileSync(join(cwd, file), 'x\n');
+}
 
 const reply = `Found it. The join in \`src/orders/totals.mjs:42\` counts refunds twice; see [totals.mjs:42](src/orders/totals.mjs#L42) and ${LONG} for the test, on widgets#12.
 
@@ -43,7 +56,8 @@ writeFileSync(
       '  ⎿  Merged widgets#12 into main',
       '',
       '⏺ Found it. The join in src/orders/totals.mjs:42 counts refunds twice; see totals.mjs:42',
-      '  (src/orders/totals.mjs#L42) and /Users/me/work/acme/widgets/packages/orders/src/server/reposit',
+      '  (src/orders/totals.mjs#L42) and',
+      `  ${LONG.slice(0, LONG.indexOf('ories/'))}`,
       '  ories/order-totals.integration.test.mjs:118:7 for the test, on widgets#12.',
       '',
       '  First, the API:',
@@ -79,9 +93,6 @@ export const meta = {
 
 export default async function (ctx) {
   const out = {};
-  const cwd = join(dir, 'widgets');
-
-  mkdirSync(cwd);
 
   const { chats } = makeFixture(ctx.fixture.dir, [
     {
@@ -115,11 +126,11 @@ export default async function (ctx) {
 
   // the links of the row that says `words`, as `text → where`
   const linksAt = words =>
-    ctx.evaluate(`(() => {
+    ctx.evaluate(`(async () => {
       const xt = window.peix.xt(0), buffer = xt.buffer.active;
       for (let at = 0; at < buffer.length; at++) {
         if (!buffer.getLine(at).translateToString(true).replaceAll('\\u00a0', ' ').includes(${JSON.stringify(words)})) continue;
-        return window.peix.links(at + 1, 0).map(link => link.text + ' → ' + link.href.replace('vscode://file', '').replace(${JSON.stringify(cwd)}, '.') + ' @' + (link.range.start.y - at - 1) + '..' + (link.range.end.y - at - 1));
+        return (await window.peix.links(at + 1, 0)).map(link => link.text + ' → ' + link.href.replace('vscode://file', '').replace(${JSON.stringify(cwd)}, '.') + ' @' + (link.range.start.y - at - 1) + '..' + (link.range.end.y - at - 1));
       }
       return null;
     })()`);
@@ -136,12 +147,18 @@ export default async function (ctx) {
   ctx.assert.ok(out.first.includes('totals.mjs:42 → ./src/orders/totals.mjs:42 @0..1'), 'a link over two rows');
   out.second = await linksAt('(src/orders/totals.mjs#L42)');
   ctx.assert.ok(out.second.includes('totals.mjs:42 → ./src/orders/totals.mjs:42 @-1..0'), 'and on the second of them');
-  ctx.assert.ok(out.second.includes(`${LONG} → ${LONG} @0..1`), 'the path cut at the end of the row, whole');
+  const long = `${LONG} → ${LONG.replace(cwd, '.')}`;
+
+  ctx.assert.ok(
+    (await linksAt('/server/reposit')).includes(`${long} @0..1`),
+    'the path cut at the end of the row, whole',
+  );
+
   out.third = await linksAt('ories/order-totals');
 
   ctx.assert.deepEqual(
     out.third.filter(link => !link.startsWith('ories')),
-    [`${LONG} → ${LONG} @-1..0`, pr],
+    [`${long} @-1..0`, pr],
     'its other half, and the PR by its short name',
   );
 

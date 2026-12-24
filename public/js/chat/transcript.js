@@ -429,11 +429,11 @@ function reveal(msg) {
 const toolRes = new Map();
 const toolMark = id => (!id || !toolRes.has(id) ? 'run' : toolRes.get(id) ? 'err' : 'ok');
 
-const htmlNodes = (html, cwd) => {
+const htmlNodes = html => {
   const template = document.createElement('template');
 
   template.innerHTML = html;
-  linkify(template.content, cwd);
+  linkify(template.content, state.current);
   refLinks(template.content, state.sessions.get(state.current));
   slackRows(template.content, state.sessions.get(state.current));
   return template.content;
@@ -442,7 +442,7 @@ const htmlNodes = (html, cwd) => {
 /** Entries drawn after the ones before them — what of those a new one can join is logView's: the run of tool calls at
  *  the end, the agent and skill calls waiting on a result, the day, who spoke last. Each node goes to `add`. Says how
  *  many replies of Claude's were among them. */
-function drawEntries(entries, add, cwd) {
+function drawEntries(entries, add) {
   let replies = 0;
 
   const group = () => {
@@ -452,7 +452,7 @@ function drawEntries(entries, add, cwd) {
     if (!run.length || logView.drawnRun === run.length) return;
 
     if (!logView.group) {
-      const frag = htmlNodes(toolGroupHtml(run), cwd);
+      const frag = htmlNodes(toolGroupHtml(run));
 
       logView.group = frag.firstElementChild;
       add(frag);
@@ -463,7 +463,6 @@ function drawEntries(entries, add, cwd) {
             .slice(logView.drawnRun)
             .map(entry => entryHtml(entry))
             .join(''),
-          cwd,
         ),
       );
 
@@ -485,7 +484,7 @@ function drawEntries(entries, add, cwd) {
     if ((entry.kind === 'tool_use' && entry.name === 'Skill') || entry.kind === 'skill') {
       runEnds();
       if (entry.toolUseId) logView.skCalls.set(entry.toolUseId, entry.args || '');
-      add(htmlNodes(skCallHtml(entry), cwd));
+      add(htmlNodes(skCallHtml(entry)));
       continue;
     }
 
@@ -493,7 +492,7 @@ function drawEntries(entries, add, cwd) {
 
     if (entry.kind === 'tool_use' && entry.name === 'Agent') {
       runEnds();
-      const fragment = htmlNodes(agCallHtml(entry, entry.text), cwd);
+      const fragment = htmlNodes(agCallHtml(entry, entry.text));
 
       logView.agCalls.set(entry.toolUseId, fragment.firstElementChild);
       add(fragment);
@@ -522,7 +521,7 @@ function drawEntries(entries, add, cwd) {
         logView.skCalls.get(entry.toolUseId); // a forked skill's words: its call is a line of its own
 
       runEnds();
-      add(htmlNodes(agCallHtml(entry, said), cwd));
+      add(htmlNodes(agCallHtml(entry, said)));
       continue;
     }
 
@@ -541,13 +540,13 @@ function drawEntries(entries, add, cwd) {
 
       if (dayKey !== 'Invalid Date' && dayKey !== logView.dayKey) {
         logView.dayKey = dayKey;
-        add(htmlNodes(`<div class="sysline day"><b>${dayOf(entry.ts)}</b></div>`, cwd));
+        add(htmlNodes(`<div class="sysline day"><b>${dayOf(entry.ts)}</b></div>`));
       }
     }
 
     const cont = entry.kind === 'text' && entry.role === 'assistant' && logView.lastWho === 'assistant';
 
-    add(htmlNodes(entryHtml(entry, cont), cwd));
+    add(htmlNodes(entryHtml(entry, cont)));
     if (entry.kind === 'text') logView.lastWho = entry.turnEnd ? null : entry.role;
     else if (entry.kind === 'interrupt' || entry.kind === 'compact' || entry.kind === 'peer') logView.lastWho = null; // a turn's end: the next word is a new turn's
     if (entry.kind === 'text' && entry.role === 'assistant') replies++;
@@ -559,7 +558,6 @@ function drawEntries(entries, add, cwd) {
 
 function renderLog() {
   const log = $('#log');
-  const cwd = state.sessions.get(state.current)?.cwd;
 
   const finding = findsLog(state.sessions.get(state.current)); // a match in sight stays there (2026-12-21)
   const stick = !finding && log.scrollHeight - log.scrollTop - log.clientHeight < 80;
@@ -641,7 +639,7 @@ function renderLog() {
     if (stick) for (const child of kids) if (child.matches('.msg.assistant')) reveal(child);
   };
 
-  replies += drawEntries(state.entries.slice(logView.n), add, cwd);
+  replies += drawEntries(state.entries.slice(logView.n), add);
   logView.n = state.entries.length;
   if (live && arrived) noteMotion(state.current, 'msg', arrived);
   logEmptySay(log);
@@ -664,7 +662,6 @@ function renderLog() {
 /** The entries before the oldest one drawn, put on top (2026-12-21, find/chat.js): what is in sight stays where it is. */
 function logOlder(entries) {
   const log = $('#log');
-  const cwd = state.sessions.get(state.current)?.cwd;
   const first = log.firstElementChild;
   const tail = { ...logView };
   const keep = log.scrollHeight - log.scrollTop;
@@ -678,12 +675,12 @@ function logOlder(entries) {
   }
 
   Object.assign(logView, { run: [], group: null, drawnRun: 0, lastWho: null, dayKey: today });
-  drawEntries(entries, frag => log.insertBefore(frag, first), cwd);
+  drawEntries(entries, frag => log.insertBefore(frag, first));
 
   // where the two meet, the day said once
   if (day === logView.dayKey) dayLine?.remove();
   else if (dated && !dayLine) {
-    log.insertBefore(htmlNodes(`<div class="sysline day"><b>${dayOf(dated.ts)}</b></div>`, cwd), first);
+    log.insertBefore(htmlNodes(`<div class="sysline day"><b>${dayOf(dated.ts)}</b></div>`), first);
   }
 
   const { run, group, drawnRun, lastWho, dayKey } = tail;

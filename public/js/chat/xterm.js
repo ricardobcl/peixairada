@@ -83,7 +83,14 @@ function ensureXterm(tm) {
   exactFit(tm);
   tm.xt.registerLinkProvider({ provideLinks: (lineNumber, cb) => cb(termWords(tm, lineNumber)) }); // the transcript's own
   tm.xt.loadAddon(new WebLinksAddon.WebLinksAddon((event, uri) => tm.linkPress && termWebLink(event, uri)));
-  tm.xt.registerLinkProvider({ provideLinks: (lineNumber, cb) => cb(termLinks(tm, lineNumber)) }); // the paths on a line (2026-09-26)
+
+  // the paths on a line (2026-09-26)
+  tm.xt.registerLinkProvider({
+    provideLinks: (lineNumber, cb) => {
+      termLinks(tm, lineNumber).then(links => links !== null && cb(links));
+    },
+  });
+
   tm.xt.open($(tm.el.tbody));
   exactGlyphs(tm.xt);
   wearGpu(tm);
@@ -785,9 +792,9 @@ window.peix = {
   gpus: () => terms.map(tm => !!tm.gpu), // which of the column's terminals the GPU draws
   screen: half => screenRows(terms[half ?? focusG]?.xt),
   /** The whole buffer, scrollback included — what a row that scrolled off the screen went into. */
-  links: (lineNumber, half) =>
-    [termWords, termLinks]
-      .flatMap(from => from(terms[half ?? focusG], lineNumber) || [])
+  links: async (lineNumber, half) =>
+    [termWords(terms[half ?? focusG], lineNumber), await termLinks(terms[half ?? focusG], lineNumber)]
+      .flatMap(links => links || [])
       .map(link => ({
         text: link.text,
         href: link.href,

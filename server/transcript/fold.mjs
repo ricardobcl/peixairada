@@ -144,6 +144,18 @@ export function todoOf(session, items = true) {
   return { done, total: list.length, items: items ? list.slice(0, TODO_SENT) : [] };
 }
 
+const TOUCHED_MAX = 1500;
+
+/** A file a tool of the chat's was given: what a path in its words most likely is (paths.mjs). */
+function noteFile(session, block, ts) {
+  const path = block.input?.file_path || block.input?.notebook_path;
+
+  if (typeof path !== 'string' || !path.startsWith('/')) return;
+  session.touched.delete(path);
+  session.touched.set(path, ts);
+  if (session.touched.size > TOUCHED_MAX) session.touched.delete(session.touched.keys().next().value);
+}
+
 export function pushEntry(session, entry) {
   session.entryCount++;
   noteRecent(session, entry);
@@ -613,6 +625,8 @@ export function fold(session, line) {
           if (SPAWN_TOOLS.has(block.name) && pstr(block.input?.name)) noteMateType(session, block.input);
           if (block.name === 'Skill' && pstr(block.input?.args)) entry.args = snippet(block.input.args, 140); // a fork's words: which PR this review is of
           pushEntry(session, entry);
+
+          noteFile(session, block, ts);
 
           if (EDIT_TOOLS.has(block.name) && (block.input?.file_path || block.input?.notebook_path)) {
             (session.turnFiles ||= new Set()).add(block.input.file_path || block.input.notebook_path);

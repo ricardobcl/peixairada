@@ -95,6 +95,10 @@ setup file, and how the pictures are made.
   menu moves it. A reply of Claude's that lists three PRs or more the chat never touched puts none on its card.
   Wherever a PR is named — a card's lines, a row of home, the timeline — its label is a
   link to it, with a square's menu; `#12` or `widgets#12` in the transcript is one too, when the chat holds that PR.
+- 📄 **Files Claude names** — a path in the transcript or a terminal is a link once the board has found the file: by its
+  whole path or its end, in the chat's folder, its repo, a worktree of it or a repo beside it. A name several files have
+  opens a short list, the ones the chat read or wrote first; a file on a branch alone says which. A path no file has
+  stays plain text.
 - 💬 **Chats that talk** — when one chat messages another (Claude Code's SendMessage), the card that got it says
   *← from* the chat that sent it, and its transcript shows the message where it arrived — or *queued*, while the chat
   is at work —, the sender a click away; the sender's SendMessage links back. A message is never counted as yours.

@@ -344,7 +344,7 @@ function agsReportHtml({ k, row, at, text, of }, session) {
 // ---- drawing ----
 
 /** Rows into a box by key: one whose markup is what it was keeps its node, its focus and its place. */
-function agsPut(box, items, cwd) {
+function agsPut(box, items, words = false) {
   const had = new Map([...box.children].map(child => [child.dataset.k, child]));
   let at = box.firstElementChild;
 
@@ -363,7 +363,7 @@ function agsPut(box, items, cwd) {
       const focused = el.contains(document.activeElement);
 
       el._drawn = html;
-      el.replaceChildren(cwd === undefined ? tplOf(html) : htmlNodes(html, cwd));
+      el.replaceChildren(words ? htmlNodes(html) : tplOf(html));
       if (focused) /** @type {HTMLElement} */ (el.querySelector('button'))?.focus({ preventScroll: true });
     }
 
@@ -439,7 +439,7 @@ function agsDraw(session) {
               ? [{ k: '_', html: `<p class="agsf">${out} still at work.</p>` }]
               : []),
       ],
-      session.cwd,
+      true,
     );
 
     fillAges(box);

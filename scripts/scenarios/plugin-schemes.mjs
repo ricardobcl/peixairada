@@ -40,6 +40,9 @@ writeFileSync(
 
 writeFileSync(config, JSON.stringify({ roots: [{ dir: box, org: 'acme' }], plugins: [join(box, 'plugins')] }));
 
+mkdirSync(join(work, 'lib'), { recursive: true });
+writeFileSync(join(work, 'lib', 'run.js'), 'run();\n'); // a path is a link where its file is
+
 const fixture = makeFixture(join(box, 'claude'), [
   {
     cwd: work,
@@ -58,6 +61,7 @@ export default async function (ctx) {
 
   await ctx.openChat(chat.id);
   await ctx.waitFor(`document.querySelector('#log a[href^="acmeapp:"]')`, { what: 'the claimed links' });
+  await ctx.waitFor(`document.querySelector('#log a[href^="vscode:"]')`, { what: 'the file found' });
 
   out.links = await ctx.evaluate(
     `[...document.querySelectorAll('#log .msg a')].map(a => [a.textContent, a.getAttribute('href')])`,

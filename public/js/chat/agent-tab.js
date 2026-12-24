@@ -172,7 +172,6 @@ function agvHead(session) {
 function agvAdd(entries, session) {
   const log = $('#agv .agvlog');
   const stick = log.scrollHeight - log.scrollTop - log.clientHeight < 80;
-  const cwd = session.cwd;
 
   for (const entry of entries) {
     if (entry.kind === 'tool_result' && entry.toolUseId) {
@@ -187,7 +186,7 @@ function agvAdd(entries, session) {
     if (!agv.run.length || agv.drawnRun === agv.run.length) return;
 
     if (!agv.group) {
-      const fragment = htmlNodes(toolGroupHtml(agv.run), cwd);
+      const fragment = htmlNodes(toolGroupHtml(agv.run));
 
       agv.group = fragment.firstElementChild;
       agv.group.open = true;
@@ -200,7 +199,6 @@ function agvAdd(entries, session) {
             .slice(agv.drawnRun)
             .map(entry => entryHtml(entry))
             .join(''),
-          cwd,
         ),
       );
 
@@ -220,7 +218,7 @@ function agvAdd(entries, session) {
     agv.run = [];
     agv.group = null;
     agv.drawnRun = 0;
-    const fragment = htmlNodes(entryHtml(entry), cwd);
+    const fragment = htmlNodes(entryHtml(entry));
 
     if (entry.role === 'user') {
       const who = fragment.querySelector('.who span');

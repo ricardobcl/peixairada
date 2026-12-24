@@ -162,6 +162,8 @@ export const BOARD_ENV = new Set([
   'TAIL_BYTES',
   'HEAD_BYTES',
   'CHANGES_MAX',
+  'PATHS_LIST_MS',
+  'PATHS_WAIT_MS',
   'JIRA_TOKEN_FILE',
   'JIRA_CONFIG_FILE',
   'UPDATE_DIR',

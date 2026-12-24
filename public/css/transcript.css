@@ -291,18 +291,18 @@
 .md a:hover {
   text-decoration: underline;
 }
-.md a:is([href^='vscode:'], [href^='zed:'])::after {
-  content: ' ↗';
-  font-size: var(--fs-2xs);
-  opacity: 0.6;
+/* a word that may be a path, till it is known to be one (chat/paths.js): its sentence's text */
+:is(.md, .tool) a[data-path]:not([href]) {
+  color: inherit;
+  text-decoration: none;
 }
 /* the paths and pages a tool row names are links too (2026-09-26, linkify): quiet, the row is one muted line */
-.tool a {
+.tool a[href] {
   color: inherit;
   text-decoration: underline dotted;
   text-underline-offset: 2px;
 }
-.tool a:hover {
+.tool a[href]:hover {
   color: var(--accent);
 }
 .md hr {

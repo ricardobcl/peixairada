@@ -29,7 +29,7 @@ function guardLinks(tm) {
     event => {
       if (event === handed) return;
       press = null;
-      const link = event.button === 0 ? linkUnder(tm) : null;
+      const link = event.button === 0 && !event.ctrlKey ? linkUnder(tm) : null; // ⌃-click is the menu's
 
       if (!link) return;
 
@@ -94,29 +94,54 @@ function lineCells(tm, at) {
   return { text, cell };
 }
 
-/** A file's link opened from a terminal, in the editor, or a note at the pointer that there is none. */
-function openPath(href, event) {
+/** What is said beside a press on a terminal, or in a list's: where the pointer was. */
+const pressAt = event => ({
+  getBoundingClientRect: () => new DOMRect(event?.clientX || innerWidth / 2, event?.clientY || innerHeight / 2, 0, 0),
+});
+
+/** A file opened in the editor, or a note at the pointer that there is none. */
+function openPath(href, at = pressAt(window.event)) {
   if (zedMissing()) {
     used('open:file', { failed: true });
-    zedNote({ getBoundingClientRect: () => new DOMRect(event?.clientX || 0, event?.clientY || 0, 0, 0) });
+    zedNote(at);
   } else openExternal(href);
 }
 
-/** The paths on one line of a drawer, as xterm links: each a range that opens the way the transcript's does. */
-function termLinks(tm, row) {
+/** A path pressed on a terminal: as in the transcript. */
+function openTermPath(tm, word, href, event) {
+  if (!pathMore(tm.sessionId, word, pressAt(event))) openPath(href, pressAt(event));
+}
+
+/** The paths on one line of a drawer, as xterm links: those the server knows, asked for the first time the pointer is
+ *  on the line. Resolves null for a line the pointer has left since, or one drawn anew: xterm files a late answer under the line
+ *  it is on. */
+async function termLinks(tm, row) {
   const line = lineCells(tm, row - 1);
+  const words = line ? chatLinks(line.text).filter(link => !link.web) : [];
 
-  if (!line) return undefined;
-  const { text, cell } = line;
+  tm.pathRow = row;
+  if (!words.length || !tm.sessionId) return undefined;
 
-  const links = chatLinks(text, tm.cwd || state.sessions.get(state.current)?.cwd)
-    .filter(link => !link.web) // the drawer's folder: a new chat's has no chat yet
-    .map(link => ({
-      text: text.slice(link.start, link.end),
-      href: link.href,
-      range: { start: { x: cell[link.start] + 1, y: row }, end: { x: cell[link.end - 1] + 1, y: row } },
-      activate: event => tm.linkPress && openPath(link.href, event),
-    }));
+  await pathsAsk(
+    tm.sessionId,
+    words.map(link => link.word),
+  );
+
+  if (tm.pathRow !== row || lineCells(tm, row - 1)?.text !== line.text) return null;
+  const { cell, text } = line;
+
+  const links = words.flatMap(({ start, end, word, bare }) => {
+    const link = pathLink(tm.sessionId, word, bare);
+
+    return link
+      ? {
+          text: text.slice(start, end),
+          href: link.href,
+          range: { start: { x: cell[start] + 1, y: row }, end: { x: cell[end - 1] + 1, y: row } },
+          activate: event => tm.linkPress && openTermPath(tm, word, link.href, event),
+        }
+      : [];
+  });
 
   return links.length ? links : undefined;
 }

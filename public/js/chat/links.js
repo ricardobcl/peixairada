@@ -1,22 +1,20 @@
 // ---- links in the chat: files and pages -------------------------------------------
-// (2026-09-26) A file
-// path in the transcript or the drawer — /absolute, ./relative, folder/file.ext, ~/…, a bare name.ext:12 — is a
-// link that opens it in the editor at that line, the href md() already gives the [file:42](src/file.ts#L42) links
-// Claude writes, resolved against the chat's folder; a web URL is a link that opens the page in the pane, on a tab
-// of the chat (openExternal). The transcript is linkified after every render (linkify — each text node the
-// markdown and the tool rows left, anchors and summaries skipped); the drawer has a link provider beside the
-// web-links addon (termLinks). What looks like a path but is not stays text: and/or, a date, a version, a route
-// like /api/sessions (an absolute path is linked only under a root a file lives under, or with an extension).
+// (2026-09-26) A file path in the transcript or the drawer — /absolute, ./relative, folder/file.ext, ~/…, name.ext, any
+// of them with its line — is a link once the server found it (chat/paths.js); a web URL is a link that opens the page
+// in the pane, on a tab of the chat (openExternal). The transcript is linkified after every render (linkify — each
+// text node the markdown and the tool rows left, anchors and summaries skipped); the drawer has a link provider beside
+// the web-links addon (termLinks). What cannot be a path is not asked for: a date, a version, a route like
+// /api/sessions (an absolute path is one only under a root a file lives under, or with an extension).
 const URL_RE = /https?:\/\/[^\s<>"'`]+/g;
 const PATH_ROOTS = /^\/(?:Users|home|private|tmp|var|opt|etc|usr|Library|Applications|Volumes)\//;
 
 // /absolute, ~/ or ./ with any segments (an @ before one is Claude Code's attachment mark, not part of it) ·
 // folder/file.ext, the first segment dotless and not an npm scope (a domain is not a folder), an extension on the
-// last · name.ext right before :line — and :line[:col] on any of them
+// last · name.ext — and :line, :line:col, :line-line or #Lline on any of them
 // Not after a + or an @ inside a word (2026-10-03): every such place was a start that scanned to the run's end, and
 // a 40 000-character line of them took 800 ms on the main thread; an @ that begins a word (Claude Code's) still may.
 const PATH_RE =
-  /(?<![\w./~+-])(?<![\w./~+@-]@)(?:(?:~|\.{1,2})?\/[\w.@+-]+(?:\/[\w.@+-]+)*|\.?[\w+-][\w@+-]*(?:\/[\w.@+-]+)*\/[\w@+-][\w.@+-]*\.[A-Za-z0-9]{1,8}|[\w@+-][\w.@+-]*\.[A-Za-z0-9]{1,8}(?=:\d))(?::\d+(?::\d+)?)?/g;
+  /(?<![\w./~+-])(?<![\w./~+@-]@)(?:(?:~|\.{1,2})?\/[\w.@+-]+(?:\/[\w.@+-]+)*|\.?[\w+-][\w@+-]*(?:\/[\w.@+-]+)*\/[\w@+-][\w.@+-]*\.[A-Za-z0-9]{1,8}|[\w@+-][\w.@+-]*\.(?:[A-Za-z0-9]{1,8}(?=:\d)|[A-Za-z][A-Za-z0-9]{0,7}(?![\w/-])))(?::\d+(?::\d+|-\d+)?|#L\d+(?:-L?\d+)?)?/g;
 
 const EXT_RE = /\.[A-Za-z0-9]{1,8}$/;
 // The external editor (2026-10-13, prefs.editor, Settings › General): VS Code or Zed. Each opens a file at a
@@ -171,28 +169,7 @@ $('#edSay').addEventListener('click', event => {
   else window.open(ZED_GET, '_blank', 'noopener');
 });
 
-/** A path's file URL in the editor against the chat's folder, or null for one that is no file of ours: ~ needs a home
-      (read off the folder), a relative path needs the folder, an absolute one a known root or an extension. */
-function pathHref(path, cwd) {
-  const match = /^(.*?)(?::(\d+)(?::(\d+))?)?$/.exec(path);
-  let file = match[1];
-
-  if (file.startsWith('~/')) {
-    const home = /^\/(?:Users|home)\/[^/]+/.exec(cwd || '')?.[0];
-
-    if (!home) return null;
-    file = home + file.slice(1);
-  } else if (file.startsWith('/')) {
-    if (!PATH_ROOTS.test(file) && !EXT_RE.test(file)) return null;
-  } else {
-    if (!cwd) return null;
-    file = `${cwd}/${file}`;
-  }
-
-  return fileUrl(normPath(file), match[2], match[3]);
-}
-
-/** `/a/b/../c/./d` → `/a/c/d`: a path with its dots resolved — a drawer's (pathHref) and a reply's relative link (md). */
+/** `/a/b/../c/./d` → `/a/c/d`: a path with its dots resolved, a reply's relative link (md). */
 function normPath(path) {
   const out = [];
 
@@ -205,11 +182,11 @@ function normPath(path) {
   return `/${out.join('/')}`;
 }
 
-/** Where the links are in a run of text: [{ start, end, href, web }], the pages first and no path inside one, then the
- *  slot's (`more`, chat:links, a plugin's) where neither is — or over the whole of those it meets (2026-12-20): a
+/** Where the links are in a run of text: [{ start, end, href, web }], the pages first, and the words that may be paths,
+ *  none inside one: [{ start, end, word, bare }], `bare` a name with no folder and no line; then the slot's (`more`, chat:links, a plugin's) where neither is — or over the whole of those it meets (2026-12-20): a
  *  plugin's `repo:path:line` over the path inside it, its Slack address over the page. One that meets a plugin link
  *  found before it, or reaches into a board link but not over all of it, is not a link. */
-function chatLinks(text, cwd, more = []) {
+function chatLinks(text, more = []) {
   const out = [];
 
   for (const match of text.matchAll(URL_RE)) {
@@ -224,14 +201,13 @@ function chatLinks(text, cwd, more = []) {
   }
 
   for (const match of text.matchAll(PATH_RE)) {
-    const path = match[0].replace(/[.,;:]+$/, '');
+    const word = match[0].replace(/[.,;:]+$/, '');
     const start = match.index;
-    const end = start + path.length;
+    const end = start + word.length;
 
+    if (word.startsWith('/') && !PATH_ROOTS.test(word) && !EXT_RE.test(pathParts(word).path)) continue;
     if (out.some(link => start < link.end && end > link.start)) continue;
-    const href = pathHref(path, cwd);
-
-    if (href) out.push({ start, end, href, web: false });
+    out.push({ start, end, word, bare: !/[/:#]/.test(word), web: false });
   }
 
   for (const link of more) {
@@ -249,8 +225,54 @@ function chatLinks(text, cwd, more = []) {
 const slotLinks = text =>
   fill('chat:links', text).filter(link => !(slackOn() && slackLink(text.slice(link.start, link.end))));
 
-/** Anchors for the paths and pages in the text of a rendered transcript — the text nodes outside anchors. */
-function linkify(root, cwd) {
+/** An anchor for a word that may be a path: no address, so plain text, until it is known (chat/paths.js). */
+function pathAnchor(word, text, bare = false) {
+  const anchor = document.createElement('a');
+
+  anchor.dataset.path = word;
+  if (bare) anchor.dataset.bare = '';
+  anchor.textContent = text;
+  return anchor;
+}
+
+/** A text node's links, each an anchor in its place. */
+function linkText(node, sid, more = []) {
+  const text = node.data;
+  const links = chatLinks(text, more);
+
+  if (!links.length) return;
+  const frag = document.createDocumentFragment();
+  let at = 0;
+
+  for (const link of links) {
+    frag.append(text.slice(at, link.start));
+    const words = text.slice(link.start, link.end);
+
+    at = link.end;
+
+    if (!link.web) {
+      frag.append(pathAnchor(link.word, words, link.bare));
+      continue;
+    }
+
+    const anchor = document.createElement('a');
+
+    anchor.href = link.href;
+    anchor.textContent = words;
+    anchor.target = '_blank';
+    anchor.rel = 'noopener';
+    if (link.title) anchor.title = link.title;
+    frag.append(anchor);
+  }
+
+  frag.append(text.slice(at));
+  pathsIn(frag, sid);
+  node.replaceWith(frag);
+}
+
+/** Anchors for the paths and pages in a transcript's text as rendered — the text nodes outside anchors — and the links
+ *  to files Claude wrote itself, each looked for as the paths are. */
+function linkify(root, sid) {
   const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
   const nodes = [];
   const slotted = SLOTS.get('chat:links').length > 0;
@@ -268,39 +290,28 @@ function linkify(root, cwd) {
     if (over.title) anchor.title = over.title;
   }
 
+  for (const anchor of root.querySelectorAll('a[data-raw]')) {
+    anchor.dataset.path = unURI(anchor.dataset.raw).replace(/\?[^#]*/, '');
+    anchor.removeAttribute('href');
+    anchor.removeAttribute('title');
+  }
+
   for (let node; (node = walker.nextNode());) {
-    if (node.parentElement.closest('a, summary, .who, .agcall, .skcall')) continue;
+    const parent = node.parentElement;
+
+    if (parent.closest('a, summary, .who, .agcall, .skcall')) continue;
     const more = slotted ? slotLinks(node.data) : [];
+    const whole = !more.length && parent.localName === 'code' && !parent.closest('pre') && codePath(node.data);
 
-    if (/[/:]/.test(node.data) || more.length) nodes.push([node, more]);
+    if (whole || more.length || /[/:.]/.test(node.data)) nodes.push([node, more, whole]);
   }
 
-  for (const [node, more] of nodes) {
-    const text = node.data;
-    const links = chatLinks(text, cwd, more);
-
-    if (!links.length) continue;
-    const frag = document.createDocumentFragment();
-    let at = 0;
-
-    for (const link of links) {
-      frag.append(text.slice(at, link.start));
-      const anchor = document.createElement('a');
-
-      anchor.href = link.href;
-      anchor.textContent = text.slice(link.start, link.end);
-      if (link.web) {
-        anchor.target = '_blank';
-        anchor.rel = 'noopener';
-        if (link.title) anchor.title = link.title;
-      } else anchor.title = `Open ${filePath(link.href)} in ${editor().name}`;
-      frag.append(anchor);
-      at = link.end;
-    }
-
-    frag.append(text.slice(at));
-    node.replaceWith(frag);
+  for (const [node, more, whole] of nodes) {
+    if (whole) node.replaceWith(pathAnchor(node.data, node.data));
+    else linkText(node, null, more);
   }
+
+  pathsIn(root, sid);
 }
 
 // A short reference to one of the chat's PRs (2026-12-14; an open item since 2026-10-06) — #12, widgets#12,

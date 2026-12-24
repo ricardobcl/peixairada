@@ -9,6 +9,7 @@ import { boardRoutes, projectRoutes } from './routes/board.mjs';
 import { chatActionRoutes, chatReadRoutes } from './routes/chats.mjs';
 import { editorRoutes } from './routes/editors.mjs';
 import { eventRoutes } from './routes/events.mjs';
+import { fileRoutes } from './routes/files.mjs';
 import { changeRoutes } from './routes/git.mjs';
 import { keyRoutes } from './routes/key.mjs';
 import { machineRoutes, usageRoute } from './routes/machine.mjs';
@@ -52,6 +53,7 @@ const ROUTES = [
   vendorRoute,
   chatReadRoutes,
   changeRoutes,
+  fileRoutes,
   shellRoute,
   boardRoutes,
   machineRoutes,
