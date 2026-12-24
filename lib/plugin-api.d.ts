@@ -311,6 +311,10 @@ export interface PlacePage {
    *  sheet, typed into that chat's claude at their press and never sent. True once typed, false when dropped; rejected in
    *  words */
   give(chatId: string, given?: { title?: string }): Promise<boolean>;
+  /** Click a thing in it (API 12): the next click in the page, which the page never hears, says which one Claude is told
+   *  of — its test id, or its role and words, where it is, a cut of the picture — in the same sheet. Asked again, or Esc,
+   *  it is left: false. `onPoint` hears it begin and end, for your button */
+  point(chatId: string, given?: { title?: string; onPoint?(on: boolean): unknown }): Promise<boolean>;
   close(): void;
 }
 

@@ -618,6 +618,10 @@ body.tiledrag * {
   color: var(--muted);
 }
 @container (max-width: 640px) {
+  /* a page's address needs the room more: the tab's menu has it */
+  .ptab.addr .nav[data-nav='point']:not(.on) {
+    display: none;
+  }
   .ptabs .pfill kbd {
     display: none;
   }
@@ -681,6 +685,10 @@ body.tiledrag * {
   background: transparent;
   color: var(--muted);
   cursor: pointer;
+}
+.ptabs .nav.on {
+  background: var(--ctl);
+  color: var(--accent);
 }
 .ptabs :is(.nav, .gmore, .pnew, .pfill):hover {
   color: var(--ink);

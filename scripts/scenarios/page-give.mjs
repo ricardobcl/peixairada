@@ -1,7 +1,8 @@
 // A page beside a chat given to its Claude (chat/page-give.js; a plugin's page.give, API 12), the app stood in for (the
 // real one is shell-checks/page-look.mjs'): a page of this Mac's has the button and the row, a page on the web neither;
 // what the sheet holds is the picture, the address with nothing that signs anyone in, and the page's last errors, the
-// same one counted; a press on it types all of that, unsent. A plugin's page is given only when it was opened as one
+// same one counted; a press on it types all of that, unsent. One thing pointed at in the page is told by what it is, with
+// a cut of the picture around it; pressed again it is left. A plugin's page is given only when it was opened as one
 // that may be, and one you are in as yourself says so; a refusal of the app's is said in its words.
 import { existsSync, mkdirSync, realpathSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -51,6 +52,7 @@ export default async function (ctx) {
         x.fillStyle = '#c9cbd6'; for (let i = 0; i < 6; i++) x.fillRect(60, 210 + i * 70, width - 120 - i * 60, 34); return c.toDataURL('image/png').split(',')[1]; };
       window.webkit = { messageHandlers: { hub: { postMessage: m => { window.__posts.push(m);
         if (m.type === 'pageCookies') setTimeout(() => window.peixPageReady(m.seq, null));
+        if (m.type === 'pagePoint') window.__point = m.on ? m.seq : (setTimeout(seq => window.peixPageLook(seq, null, null), 0, window.__point), null);
         if (m.type === 'pageLook') setTimeout(() => window.__refuse ? window.peixPageLook(m.seq, window.__refuse, null)
           : window.peixPageLook(m.seq, null, { png: window.__draw(1000, 1200), width: 1000, height: 1200, title: 'Orders', errors: ${JSON.stringify(JSON.stringify(ERRORS))} }));
       } } } };`,
@@ -126,10 +128,54 @@ export default async function (ctx) {
     tab.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: box.left + 8, clientY: box.top + 8 }));
     return [...document.querySelectorAll('#ctxm button')].map(row => row.textContent.trim()); })()`);
 
-  assert.equal(rows[0], 'Give to Claude');
+  assert.deepEqual(rows.slice(0, 2), ['Give to Claude', 'Click a thing in it…']);
   await ctx.shot('menu');
   await ctx.evaluate(`document.querySelector('#ctxm button').click()`);
   await sheet();
+  await ctx.evaluate(`document.querySelector('#give').close()`);
+
+  // ---- one thing in it: waited for, left by a second press, then clicked
+  const point = '.ptab.on .nav[data-nav="point"]';
+  const waits = on => ctx.waitFor(`document.querySelector('${point}').getAttribute('aria-pressed') === '${on}'`);
+
+  await press(point);
+  await waits(true);
+  await ctx.shot('pointing');
+  await press(point);
+  await waits(false);
+  assert.equal(await ctx.evaluate(`document.querySelector('#give').open`), false);
+  await press(point);
+  await waits(true);
+
+  await ctx.evaluate(
+    `window.peixPageLook(window.__point, null, ${JSON.stringify(
+      JSON.stringify({
+        ...{
+          test: 'send-button',
+          role: 'button',
+          words: 'Send',
+          tag: 'button',
+          id: '',
+          home: 'transfer',
+          about: 'form',
+        },
+        ...{ heading: 'Transfer', left: 900, top: 20, width: 80, height: 40, wide: 1000, high: 1200 },
+      }),
+    )})`,
+  );
+
+  const thing = await sheet();
+
+  assert.match(
+    thing.text,
+    /: the button “Send” \(test id send-button, <button>\), in the form “Transfer”, inside test id transfer, at 900, 20, 80 × 40 px\.\n@/,
+  );
+
+  assert.deepEqual(await ctx.evaluate(`window.__posts.findLast(m => m.type === 'pageLook').cut`), {
+    ...{ left: 740, top: 0, width: 260, height: 130 },
+  });
+
+  await ctx.shot('thing');
   await ctx.evaluate(`document.querySelector('#give').close()`);
 
   // ---- a page on the web: neither

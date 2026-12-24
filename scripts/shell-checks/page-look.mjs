@@ -1,6 +1,7 @@
 // A page beside a chat, looked at for its Claude, in the real shell (PageLook.swift, 2026-12-24): from the strip's button and
 // from the tab's menu, which had lowered the page a moment before, the picture is the page's own by its pixels and the
-// errors are those it met, its first script's included; the address loses what signs anyone in. A page in the store of
+// errors are those it met, its first script's included; the address loses what signs anyone in. One thing pointed at in it
+// is told by its test id and its words, the page never hearing that click; Esc on the page leaves it. A page in the store of
 // your own logins is refused by the shell itself, whatever is asked of it; so is a plugin's not opened as one that may
 // be looked at, and one gone to another site.
 import { createServer } from 'node:http';
@@ -16,7 +17,7 @@ export default async function (ctx) {
     if (req.url === '/gone.js') res.statusCode = 404;
 
     res.end(
-      `<!doctype html><title>acme</title><script>undefinedThing()</script><script src="/gone.js"></script><body style="margin:0;background:rgb(${GREEN})"><script>console.error('no total', { page: 2 }); Promise.reject(new Error('nobody caught it'))</script></body>`,
+      `<!doctype html><title>acme</title><script>undefinedThing()</script><script src="/gone.js"></script><body style="margin:0;background:rgb(${GREEN})"><form style="position:absolute;left:40px;top:60px"><h2>Transfer</h2><button type="button" data-testid="send-button" style="width:140px;height:40px"><span>Send</span></button></form><script>document.querySelector('button').onclick = () => (window.sent = true);</script><script>console.error('no total', { page: 2 }); Promise.reject(new Error('nobody caught it'))</script></body>`,
     );
   });
 
@@ -73,6 +74,67 @@ export default async function (ctx) {
     await waitFor(async () => !(await ctx.win()).panes[key]?.up, { what: 'down under the menu' });
     await ctx.js(`document.querySelector('#ctxm button').click(); return true`);
     await sheet('from the menu');
+
+    // ---- one thing in it, pointed at
+    await waitFor(async () => (await ctx.win()).panes[key]?.up, { what: 'the page up once more' });
+
+    const waits = on =>
+      ctx.until(
+        `!!document.querySelector('.ptab.on .nav[data-nav="point"].on') === ${on}`,
+        `waiting for a click: ${on}`,
+      );
+
+    await ctx.js(`document.querySelector('.ptab.on .nav[data-nav="point"]').click(); return true`);
+    await waits(true);
+
+    const at = await waitFor(
+      () =>
+        ctx.page(
+          key,
+          `if (!document.documentElement.lastElementChild.matches('div')) return null; const r = document.querySelector('span').getBoundingClientRect(); return { x: r.left + 4, y: r.top + 4 }`,
+        ),
+      { what: 'the page waiting' },
+    );
+
+    await ctx.page(
+      key,
+      `for (const name of ['pointermove', 'pointerdown', 'pointerup', 'click']) document.querySelector('span').dispatchEvent(new PointerEvent(name, { bubbles: true, cancelable: true, clientX: ${at.x}, clientY: ${at.y} })); return true`,
+    );
+
+    await ctx.until(`document.querySelector('#give').open`, 'the sheet with it');
+
+    const thing = await ctx.js(`const image = document.querySelector('#givePics img'); await image.decode();
+      const said = { text: document.querySelector('#giveText').value, width: image.naturalWidth, height: image.naturalHeight };
+      document.querySelector('#give').close(); return said`);
+
+    ctx.assert.match(
+      thing.text,
+      /app\?token=…: the button “Send” \(test id send-button, <button>\), in the form “Transfer”, at 40, \d+, 140 × 40 px\.\n@/,
+    );
+
+    ctx.assert.ok(
+      thing.width < first.width && thing.height < first.height / 2,
+      `a cut: ${thing.width} × ${thing.height}`,
+    );
+
+    ctx.assert.equal(await ctx.page(key, 'return window.sent === true'), false, 'the page never heard it');
+    await waits(false);
+
+    // …and left with Esc, as the shell hands it over from the page
+    await waitFor(async () => (await ctx.win()).panes[key]?.up, { what: 'the page up after it' });
+    await ctx.js(`document.querySelector('.ptab.on .nav[data-nav="point"]').click(); return true`);
+    await waits(true);
+    await ctx.key('Escape');
+    await waits(false);
+
+    ctx.assert.equal(
+      await ctx.js(`return peix.state().halves.includes(${JSON.stringify(key)})`),
+      true,
+      'its tab stays',
+    );
+
+    await ctx.page(key, `document.querySelector('button').click(); return true`);
+    ctx.assert.equal(await ctx.page(key, 'return window.sent === true'), true, 'a click is the page’s again');
 
     // ---- what the shell refuses by itself
     const look = asked =>

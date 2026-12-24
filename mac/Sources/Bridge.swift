@@ -89,6 +89,8 @@ extension AppDelegate {
                   looks: body["looks"] as? Bool ?? false)
     case "pageLook":   // a picture of a page beside a chat, and its last errors, for its Claude (2026-12-24)
       pageLook((body["seq"] as? NSNumber)?.intValue ?? 0, key: body["key"] as? String ?? "", cut: body["cut"] as? [String: Any])
+    case "pagePoint":   // one thing in it pointed at with a click (2026-12-24), or that left
+      pagePoint((body["seq"] as? NSNumber)?.intValue ?? 0, key: body["key"] as? String ?? "", on: body["on"] as? Bool ?? false)
     case "nav":
       paneNav(body["what"] as? String ?? "", key: body["key"] as? String, url: body["url"] as? String)
     case "fullscreen":   // Settings › Look's full screen (2026-10-14): the fill, or the system's in a Space of its own

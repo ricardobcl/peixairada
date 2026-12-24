@@ -413,6 +413,8 @@ A chat's Claude can be given a page opened with `looks` (API 12): `true` for one
 `'yours'` where they are in it as themselves, which the sheet then says. `page.give(chat)` is the whole of it: a picture
 as the page stands, its address with no secret in it, its last errors (an uncaught one, a promise nobody caught, a
 `console.error`, a file that didn't load), in the board's own sheet, typed at their press and never sent.
+`page.point(chat, {onPoint})` waits for one click in the page, which the page never hears, and gives Claude that one
+thing: its test id, or its role and words, where it is, a cut of the picture; asked again it is left.
 `page.picture()` is the picture alone, `{path, url, width, height}`, kept by the board for a day. Both are refused in
 words once the page has gone to another host, and `page.looks` is false where the app is older or a browser shows the
 page: draw no button for it then.

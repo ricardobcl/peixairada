@@ -678,6 +678,7 @@ function extPageIn(name, box, url, opts = {}) {
         ...{ shown: 'window', looks: false, url: () => parsed.href, put() {}, nav() {}, go() {}, close() {} },
         picture: () => Promise.reject(new Error('picture: a browser shows the page in a window of its own')),
         give: () => Promise.reject(new Error('give: a browser shows the page in a window of its own')),
+        point: () => Promise.reject(new Error('point: a browser shows the page in a window of its own')),
       }),
     );
   }
@@ -739,6 +740,13 @@ function extPageIn(name, box, url, opts = {}) {
         give: (chat, given = {}) =>
           givePage(key, { chat: String(chat), title: String(given?.title ?? '') }).catch(error => {
             throw new Error(`give: ${error.message}`, { cause: error });
+          }),
+        point: (chat, { title = '', onPoint = null } = {}) =>
+          pointPage(key, {
+            ...{ chat: String(chat), title: String(title) },
+            draw: () => typeof onPoint === 'function' && onPoint(pointsIn(key)),
+          }).catch(error => {
+            throw new Error(`point: ${error.message}`, { cause: error });
           }),
         close,
       });

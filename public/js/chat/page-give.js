@@ -5,6 +5,7 @@
 // page in your own logins is never one. `looks: 'yours'` is a plugin's word that you are in it as yourself: said there.
 const LOOK_WAIT_MS = 10_000;
 const ERRORS_MAX = 8;
+const AS_YOURSELF = 'You are in this page as yourself: look at the picture before you type it.';
 const lookWaits = new Map(); // seq → what the shell's answer settles
 let lookSeq = 0;
 
@@ -155,8 +156,6 @@ async function lookAtPage(key, cut = null) {
 /** Give to Claude, on a page beside a chat: every button and row for it comes here.
  *  @returns {Promise<boolean>} typed, or dropped; rejects in words */
 async function givePage(key, { chat = state.current, title = '' } = {}) {
-  const yours = pageLooks(key) === 'yours';
-
   try {
     const page = await lookAtPage(key);
 
@@ -166,7 +165,7 @@ async function givePage(key, { chat = state.current, title = '' } = {}) {
       title: title || page.title || page.address.replace(/^https?:\/\//, ''),
       text: `The page beside this chat: ${page.address}${page.title ? ` (${page.title})` : ''}\n${errorWords(page.errors)}`,
       files: [page.picture],
-      warn: yours ? 'You are in this page as yourself: look at the picture before you type it.' : '',
+      warn: pageLooks(key) === 'yours' ? AS_YOURSELF : '',
     });
   } catch (error) {
     used('press:givePage', { failed: true });
@@ -176,3 +175,94 @@ async function givePage(key, { chat = state.current, title = '' } = {}) {
 
 /** …from a tab of the chat's own, where a failure is said on its strip. */
 const givePageTab = key => givePage(key).catch(error => note($('#shead'), `Not given: ${error.message}`, true));
+
+// ---- one thing in the page, pointed at (2026-12-24): a click there, which the page never hears, says which one Claude is
+// told of — its test id, or what it is and says, where it is — with a cut of the picture around it
+const POINT_ROUND = 28; // px of the page around the thing, in its cut
+const POINT_WIDE = 260; // …and no cut smaller than this by half of it: a lone button says nothing of where it is
+
+/** @type {{ key: string, draw: () => void } | null} */
+let pointing = null;
+
+/** Whether a click in that page is waited for. */
+const pointsIn = key => pointing?.key === key;
+
+/** Left without a click: whether there was anything to leave. */
+function pointLeave() {
+  if (!pointing) return false;
+  post({ type: 'pagePoint', seq: 0, key: pointing.key, on: false }); // its answer is a null, which ends it
+  return true;
+}
+
+/** The part of a page around a thing, inside what is on show. */
+function cutAround({ left, top, width, height, wide, high }) {
+  const across = Math.max(width + POINT_ROUND * 2, POINT_WIDE);
+  const down = Math.max(height + POINT_ROUND * 2, POINT_WIDE / 2);
+  const from = (start, size, room, whole) => Math.max(0, Math.min(start + size / 2 - room / 2, whole - room));
+  const cut = { left: from(left, width, across, wide), top: from(top, height, down, high) };
+
+  return { ...cut, width: Math.min(across, wide - cut.left), height: Math.min(down, high - cut.top) };
+}
+
+/** A thing of the page in words: what it is, what it says, its test id, what it stands in and where. */
+function thingWords(thing) {
+  const word = (name, max) => plainPageWords(thing[name] ?? '', max);
+  const number = name => Math.round(Number(thing[name]) || 0);
+  const said = word('words', 80);
+
+  const marks = [
+    word('test', 80) && `test id ${word('test', 80)}`,
+    !word('test', 80) && word('id', 60) && `id ${word('id', 60)}`,
+    word('tag', 20) && `<${word('tag', 20)}>`,
+  ].filter(Boolean);
+
+  const inside = [
+    word('about', 20) && `in the ${word('about', 20)}${word('heading', 60) ? ` “${word('heading', 60)}”` : ''}`,
+    word('home', 80) && `inside test id ${word('home', 80)}`,
+  ].filter(Boolean);
+
+  return (
+    `the ${word('role', 24) || 'element'}${said ? ` “${said}”` : ''} (${marks.join(', ')})` +
+    `${inside.length ? `, ${inside.join(', ')}` : ''}, at ${number('left')}, ${number('top')}, ${number('width')} × ${number('height')} px`
+  );
+}
+
+/** Click a thing in it: pressed again it is left. `draw` as it begins and ends. Resolves as givePage. */
+async function pointPage(key, { chat = state.current, title = '', draw = () => {} } = {}) {
+  if (pointsIn(key)) return !pointLeave();
+  pointLeave();
+  if (!pageLooks(key)) throw new Error('no picture of this page is given');
+  const mine = { key, draw };
+
+  pointing = mine;
+  draw();
+
+  try {
+    const said = await askLook({ type: 'pagePoint', key, on: true }, 0).finally(() => {
+      if (pointing === mine) pointing = null;
+      draw();
+    });
+
+    const thing = said && JSON.parse(said);
+
+    if (!thing) return false;
+    const page = await lookAtPage(key, cutAround(thing));
+
+    used('press:pointPage');
+
+    return await giveToChat(chat, {
+      title: `one thing in ${title || page.title || page.address.replace(/^https?:\/\//, '')}`,
+      text: `In the page beside this chat, ${page.address}: ${thingWords(thing)}.`,
+      files: [page.picture],
+      warn: pageLooks(key) === 'yours' ? AS_YOURSELF : '',
+    });
+  } catch (error) {
+    used('press:pointPage', { failed: true });
+    throw error;
+  }
+}
+
+const pointPageTab = key =>
+  pointPage(key, { draw: () => renderTabs(state.sessions.get(state.current)) }).catch(error =>
+    note($('#shead'), `Not given: ${error.message}`, true),
+  );

@@ -1326,6 +1326,7 @@ function hotEscape() {
     return true;
   }
 
+  if (pointLeave()) return true; // a click in a page was waited for (page-give.js)
   if (placeBack()) return true; // Skills, Loops or a plugin's place gives the column back, a step within it first
 
   const session = state.sessions.get(state.current);

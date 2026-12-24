@@ -231,7 +231,9 @@ setup file, and how the pictures are made.
   yours. A chat with no Claude running is resumed first, and one that asks you something takes no words.
 - 📷 **A page, given to Claude** — a page this Mac serves, beside a chat, has Claude's mark after its address: a press
   takes a picture of it, its address with the secrets left out and the last errors it met, all in that same sheet first.
-  A tab's right-click has it too. The picture is kept for a day. A page on the web, where you may be logged in as
+  The mark beside it waits for one click in the page instead, and Claude is told which thing you mean: its test id or its
+  words, where it stands, and a cut of the picture (Esc leaves it). A tab's right-click has both, and in a narrow pane
+  the second is there alone. The picture is kept for a day. A page on the web, where you may be logged in as
   yourself, has no such button.
 - 🤝 **One chat to another** — right-click a card: *Send to this chat…* writes your words into its Claude (a chat
   with no Claude running resumes in a drawer with them); ⌥⌘L's *Send to a chat…* picks one. A chat running in iTerm or
