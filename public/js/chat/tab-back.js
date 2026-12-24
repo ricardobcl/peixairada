@@ -58,7 +58,9 @@ function forgetClosed(gone) {
 /** The closed tabs that can come back, the last one last: not one open again since, nor one whose plugin is gone. */
 const canReopen = session =>
   (closedTabs.get(session.id) || []).filter(
-    ({ key }) => !tabsByKind(session).includes(key) && (!key.startsWith('x:') || kindOf(key)),
+    ({ key }) =>
+      // a zsh here is closed whatever the last snapshot says of it: one sent before its close may come after it
+      (isShellTab(key) || !tabsByKind(session).includes(key)) && (!key.startsWith('x:') || kindOf(key)),
   );
 
 /** The tab on the chat again, before any pane shows it. False when it cannot be. */
