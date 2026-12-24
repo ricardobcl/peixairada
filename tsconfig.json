@@ -14,5 +14,5 @@
     "skipLibCheck": true,
     "strict": false
   },
-  "include": ["server.mjs", "server", "lib", "scripts", "test"]
+  "include": ["server.mjs", "server", "lib", "linux", "scripts", "test"]
 }
