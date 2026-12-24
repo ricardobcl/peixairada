@@ -11,8 +11,20 @@ import './env.mjs';
 import { sleep, startTestServer, tmpDir, waitFor } from '../lib/testserver.mjs';
 import { makeFixture, replyLines } from '../scripts/fixture.mjs';
 
-const { autoOf, cleanAuto, closingAsk, fold, lookIn, lookText, movedSaid, newSession, noteKeys, nothingNew, promptOn } =
-  await import('../server.mjs');
+const {
+  autoOf,
+  cleanAuto,
+  closingAsk,
+  fold,
+  lookIn,
+  lookText,
+  movedSaid,
+  newSession,
+  noteKeys,
+  nothingNew,
+  pastLine,
+  promptOn,
+} = await import('../server.mjs');
 
 test('the words the board types, read back from the transcript', () => {
   const text = lookText('check again, and rebase if it needs it', 'widgets#12: ana pushed');
@@ -123,6 +135,17 @@ test('the setup’s auto', () => {
 
   assert.match(cleanAuto({ looks: { perDay: 0 } }, true).error, /perDay/);
   assert.deepEqual(cleanAuto({ looks: 7 }).auto, {}, 'a file’s nonsense is the default');
+});
+
+test('the week’s plan: a look goes on past your line, to one of its own', () => {
+  const week = percent => ({ percent, resetsAt: '2026-12-28T05:00:00.000Z' });
+
+  assert.match(pastLine(week(86), 85).said, /86%, past your 85% line/, 'a loop holds');
+  assert.equal(pastLine(week(86), 85, true), null);
+  assert.match(pastLine(week(95), 85, true).said, /past the looks’ 95% line/);
+  assert.equal(pastLine(week(96), 98, true), null, 'yours, where it is higher');
+  assert.equal(pastLine(week(99), null, true), null, 'no line, no hold');
+  assert.equal(pastLine(null, 85, true), null, 'nor while the plan is not known');
 });
 
 // ---- a server --------------------------------------------------------------------------------------------------------

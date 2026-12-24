@@ -452,8 +452,8 @@ holds several PRs is one wait: one look, told which moved.
 - **Its switch and its words are at the foot.** Press the words to change them for that chat (*check again, and rebase
   if it needs it*); **Settings › Loops** has both for every chat, and its sentence in Loops makes it pinned chats only.
 - **When it looks**: two minutes after the last push or comment, once the checks of a new push are done, so several
-  pushes make one look. Each is a turn of Claude's: they hold in the quiet hours and when the week's plan runs low, as
-  loops do, 8 a day at most for one chat and 40 over all.
+  pushes make one look. Each is a turn of Claude's: they hold in the quiet hours, as loops do, and past 95 % of the
+  week's plan, where loops stop at your own line. 8 a day at most for one chat and 40 over all.
 - **When it cannot**, the foot says why and the PR calls you as before: the chat runs in VS Code or another terminal, a
   draft of yours is in its prompt, its folder is gone.
 - A turn that ended before this version, or over two weeks ago, looks at nothing until you switch it on there.

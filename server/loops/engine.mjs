@@ -6,7 +6,7 @@
 // in a row (nothing owed till you resume it), the quiet hours, its cap of runs a day, or — for a loop that runs a
 // claude — the week's plan past the usage line; a held run is owed, and runs late once the hold lifts. One run per loop
 // and per folder at a time.
-import { autoOf } from '../auto.mjs';
+import { autoOf, LOOKS_ID, LOOKS_LINE } from '../auto.mjs';
 import { alertProject, headed, hushOf, nativeNotify } from '../notify.mjs';
 import { deskSoon } from '../prs/desk.mjs';
 import { statusOf, summary } from '../sessions.mjs';
@@ -86,18 +86,23 @@ function usageWeek(now) {
   return usage.week;
 }
 
-/** The usage guard: the week's plan past your line holds every loop that runs a claude till the window resets. */
-function usageHold(rules, now) {
-  const week = rules.usageLine == null ? null : usageWeek(now);
+/** The usage guard: the week's plan past your line holds every loop that runs a claude till the window resets. The chats
+ *  that look again go on to a line of their own (LOOKS_LINE), or yours where it is higher. */
+export function pastLine(week, usageLine, looks = false) {
+  if (!week || usageLine == null) return null;
+  const line = looks ? Math.max(usageLine, LOOKS_LINE) : usageLine;
 
-  return week && week.percent >= rules.usageLine
+  return week.percent >= line
     ? {
         why: 'usage',
         until: week.resetsAt,
-        said: `the week’s plan at ${week.percent}%, past your ${rules.usageLine}% line`,
+        said: `the week’s plan at ${week.percent}%, past ${line === usageLine ? 'your' : 'the looks’'} ${line}% line`,
       }
     : null;
 }
+
+const usageHold = (rules, now, looks = false) =>
+  rules.usageLine == null ? null : pastLine(usageWeek(now), rules.usageLine, looks);
 
 const nextMidnight = now => {
   const day = new Date(now);
@@ -141,7 +146,7 @@ export function holdOf(loop, now, rules = loopRules()) {
     };
   }
 
-  return SPENDS.has(loop.do) ? usageHold(rules, now) : null;
+  return SPENDS.has(loop.do) ? usageHold(rules, now, loop.id === LOOKS_ID) : null;
 }
 
 export const newRunId = () => `r${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
