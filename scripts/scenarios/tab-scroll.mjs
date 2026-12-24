@@ -61,6 +61,13 @@ export default async function (ctx) {
     );
 
     await ctx.settle();
+
+    // its fades are the scroll's own event to draw, a frame after it stops
+    await ctx.waitFor(
+      `(t => { const end = t.scrollLeft + t.clientWidth; return t.classList.contains('ofr') === end < t.scrollWidth - 4; })(document.querySelector('#ptabsB .ptrack'))`,
+      { what: `${what}: its end's fade` },
+    );
+
     return look();
   };
 

@@ -1168,11 +1168,14 @@ function trackFold(track) {
   track.classList.toggle('fold', strip <= FOLD_MAX && track.scrollWidth > track.clientWidth + 1);
 }
 
-/** Which ends of the tabs' box have tabs past them, faded out: on a draw, a scroll and a resize of the strip. */
+/** Which ends of the tabs' box have tabs past them, faded out: on a draw, a scroll and a resize of the strip. Its own
+ *  padding is no tab: a strip at its end whose tabs then grow by a pixel is at its end still. */
+const TRACK_PAD = 4; // the CSS's .ptrack
+
 function trackEdges(track) {
   const scrolled = track.scrollLeft;
-  const moreLeft = scrolled > 1;
-  const moreRight = scrolled + track.clientWidth < track.scrollWidth - 1;
+  const moreLeft = scrolled > TRACK_PAD;
+  const moreRight = scrolled + track.clientWidth < track.scrollWidth - TRACK_PAD;
 
   track.classList.toggle('ofl', moreLeft);
   track.classList.toggle('ofr', moreRight);
