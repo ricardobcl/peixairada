@@ -318,7 +318,7 @@ function linkify(root, sid) {
 // acme/widgets#12 — is a link to it in your words and Claude's, where the chat holds that PR: GitHub found one there
 // (the server's shownPr), so a review's numbered point links nothing. A bare #12 is the chat's one PR of that number.
 // Prose only, as the server reads it: no code, no anchor. After linkify, over what a render added — and over the whole
-// transcript again when the chat's PRs changed (refLinksSoon): a reference rendered before GitHub had answered.
+// transcript again when the chat's PRs or tickets changed (refLinksSoon): a reference rendered before GitHub had answered.
 const REF_LINK = /(?<![\w/.&#-])(?:(?:([A-Za-z0-9][\w-]*)\/)?([A-Za-z0-9][\w.-]*))?#([1-9]\d{0,5})(?![\w-])/g;
 
 function refPr(prs, owner, repo, number) {
@@ -380,9 +380,11 @@ function refLinks(root, session) {
 let refSig = '';
 
 function refLinksSoon(session) {
-  const sig = `${session.id} ${(session.prs || []).map(pr => pr.url).join(' ')}`;
+  const named = [...(session.prs || []), ...(session.tickets || [])];
+  const sig = `${session.id} ${named.map(one => one.url).join(' ')}`;
 
   if (sig === refSig) return;
   refSig = sig;
   refLinks($('#log'), session);
+  namedAgain(session);
 }

@@ -194,11 +194,13 @@ function placeLinks(place, at) {
       text: anchor.textContent,
       href: anchor.getAttribute('href'),
       word: anchor.dataset.path,
+      title: anchor.classList.contains('named') ? (anchor.dataset.tip ?? anchor.title) : undefined,
       range: { start: cellAt(Math.max(start, place.from)), end: cellAt(Math.min(end, place.to) - 1) },
     }));
 }
 
-/** What a row's own words say, where the transcript does not have it: a plugin's links, the chat's PRs. */
+/** What a row's own words say, where the transcript does not have it: a plugin's links, the chat's PRs, its commits and
+ *  tickets. */
 function rowOwnLinks(tm, at) {
   const { text, cell } = lineCells(tm, at) || { text: '', cell: [] };
   const prs = (state.sessions.get(tm.sessionId)?.prs || []).filter(pr => pr.number);
@@ -212,9 +214,19 @@ function rowOwnLinks(tm, at) {
     links.push({ start: match.index, end, href: pr.url });
   }
 
+  const session = state.sessions.get(tm.sessionId);
+  const ask = [];
+
+  for (const link of session ? namedIn(text, session, ask) : []) {
+    if (!links.some(one => link.start < one.end && link.end > one.start)) links.push(link);
+  }
+
+  if (ask.length) shasAsk(session.id, ask); // links the next time the pointer is on the row
+
   return links.map(link => ({
     text: text.slice(link.start, link.end),
     href: link.href,
+    title: link.named ? link.title : undefined,
     range: { start: { x: cell[link.start] + 1, y: at + 1 }, end: { x: cell[link.end - 1] + 1, y: at + 1 } },
   }));
 }
@@ -226,7 +238,9 @@ function openWord(tm, { href, word }, event) {
     return;
   }
 
-  if (openClaimed(href, state.sessions.get(tm.sessionId))) return;
+  const session = state.sessions.get(tm.sessionId);
+
+  if (openClaimed(href, session) || namedOpen(session, href)) return;
   if (/^https?:/i.test(href)) termWebLink(event, href);
   else openPath(href);
 }
@@ -250,8 +264,11 @@ function termWords(tm, lineNumber) {
   const links = (agreed ? found[0] : rowOwnLinks(tm, lineNumber - 1)).map(link => ({
     ...link,
     activate: event => tm.linkPress && openWord(tm, link, event),
-    ...termSays(tm, () =>
-      linkTip({ href: link.href, title: link.word && pathLink(tm.sessionId, link.word)?.title, path: !!link.word }),
+    ...termSays(
+      tm,
+      () =>
+        link.title ||
+        linkTip({ href: link.href, title: link.word && pathLink(tm.sessionId, link.word)?.title, path: !!link.word }),
     ),
   }));
 

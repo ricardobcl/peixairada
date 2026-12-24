@@ -99,6 +99,10 @@ setup file, and how the pictures are made.
   whole path or its end, in the chat's folder, its repo, a worktree of it or a repo beside it. A name several files have
   opens a short list, the ones the chat read or wrote first; a file on a branch alone says which. A path no file has
   stays plain text.
+- 🔗 **A commit or a ticket Claude names** is a link as well, in the transcript and over its terminal, in code too: a
+  commit opens on its own diff, a ticket beside the chat whatever Settings › Links keeps, ⌘-click on a tab behind, and
+  ⌥-click takes a ticket to your browser. Only once it is known: a hash
+  that git has in the chat's folder or its repo, a ticket Jira answered for. Any other stays text.
 - 💬 **Chats that talk** — when one chat messages another (Claude Code's SendMessage), the card that got it says
   *← from* the chat that sent it, and its transcript shows the message where it arrived — or *queued*, while the chat
   is at work —, the sender a click away; the sender's SendMessage links back. A message is never counted as yours.

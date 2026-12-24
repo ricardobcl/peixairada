@@ -441,6 +441,7 @@ const htmlNodes = html => {
   template.innerHTML = html;
   linkify(template.content, state.current);
   refLinks(template.content, state.sessions.get(state.current));
+  namedLinks(template.content, state.sessions.get(state.current));
   slackRows(template.content, state.sessions.get(state.current));
   return template.content;
 };

@@ -141,3 +141,7 @@
 #hidDlg .btn.go:hover {
   background: var(--g-primary-hi);
 }
+/* a commit's link in a block (chat/named.js): one ink, over the colours its hash was cut into */
+.codebox a.named * {
+  color: inherit;
+}

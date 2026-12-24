@@ -333,6 +333,11 @@ $('#chat').addEventListener('click', event => {
     return;
   } // a scheme a plugin claims: its own to open
 
+  if (namedOpen(state.sessions.get(state.current), href)) {
+    event.preventDefault();
+    return;
+  } // a commit, a ticket (chat/named.js)
+
   // a file an agent made or read, by its whole path
   if (/^[a-z-]+:\/\/file\//i.test(href)) {
     event.preventDefault();
