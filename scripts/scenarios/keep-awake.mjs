@@ -9,6 +9,8 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
+const MAC = process.platform === 'darwin'; // a Linux has inhibitors, and no setting of the system's to read back
+
 export const meta = { server: true, fixture: 'auto' };
 
 export default async function (ctx) {
@@ -107,7 +109,13 @@ export default async function (ctx) {
   // with the lid closed too: the lid's setting (the fake's file) and idle sleep both, in amber
   await take('Awake with the lid closed too');
   await ctx.waitFor(`document.querySelector('#sbAwake')?.textContent === 'awake, lid closed'`, { what: 'the lid' });
-  ctx.assert.deepEqual([await server(), lid()], [{ awake: true, lid: true }, '1'], 'pmset -a disablesleep 1');
+
+  ctx.assert.deepEqual(
+    [await server(), lid()],
+    [{ awake: true, lid: true }, MAC ? '1' : '0'],
+    'pmset -a disablesleep 1',
+  );
+
   out.lid = await cup();
   ctx.assert.equal(out.lid.cls, 'lid');
   ctx.assert.match(out.lid.tip, /^Awake with the lid closed too: no sleep at all .* — click for the three choices$/);
@@ -122,6 +130,8 @@ export default async function (ctx) {
   await take('Sleeps as usual');
   await ctx.waitFor(`document.querySelector('#sbAwake')?.textContent === 'sleeps'`, { what: 'sleeps again' });
   ctx.assert.deepEqual([await server(), lid()], [{ awake: false, lid: false }, '0']);
+
+  if (!MAC) return out; // the rest is pmset's: test/linux-desktop.test.mjs has a Linux's power
 
   // set elsewhere (pmset by hand, another app): the poll reads it, and the cup says so
   writeFileSync(pmset, '1');

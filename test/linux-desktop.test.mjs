@@ -5,9 +5,10 @@ import { chmodSync, existsSync, mkdirSync, readdirSync, readFileSync, statSync, 
 import { dirname, join } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { tmpDir, waitFor } from '../lib/testserver.mjs';
+import { alive, ON_LINUX, startTestServer, tmpDir, waitFor } from '../lib/testserver.mjs';
 
 const desktop = await import('../server/linux/desktop.mjs');
+const { idleSleepOn, inhibitArgs, powerNow } = await import('../server/linux/awake.mjs');
 const FAKES = fileURLToPath(new URL('../scripts/fakes/', import.meta.url));
 
 /** A program that is the shell script `body`, named by `knob` until the test ends. */
@@ -96,3 +97,116 @@ test('readIdle: GNOME’s count, else logind’s hint, else unknown', async ctx 
   writeFileSync(bin, '#!/bin/sh\nexit 1\n');
   assert.ok(Number.isNaN(await desktop.readIdle()));
 });
+
+test('powerNow: the charger, the battery, neither; a mouse’s battery is not the machine’s', () => {
+  const dir = tmpDir('peix-power-');
+
+  const supply = (name, files) => {
+    mkdirSync(join(dir, name), { recursive: true });
+    for (const [file, value] of Object.entries(files)) writeFileSync(join(dir, name, file), `${value}\n`);
+  };
+
+  assert.equal(powerNow(join(dir, 'none')), null);
+  assert.equal(powerNow(dir), 'ac', 'a desktop');
+  supply('hidpp_battery_0', { type: 'Battery', scope: 'Device' });
+  assert.equal(powerNow(dir), 'ac');
+  supply('BAT0', { type: 'Battery', status: 'Discharging' });
+  supply('AC', { type: 'Mains', online: 0 });
+  assert.equal(powerNow(dir), 'battery');
+  supply('AC', { type: 'Mains', online: 1 });
+  assert.equal(powerNow(dir), 'ac');
+});
+
+test('idleSleepOn: GNOME’s own setting, in minutes; another desktop’s is not read', async ctx => {
+  fake(
+    ctx,
+    'GSETTINGS_BIN',
+    'case "$3" in *ac-type) echo "\'nothing\'";; *-type) echo "\'suspend\'";; *) echo 900;; esac',
+  );
+
+  setEnv(ctx, 'XDG_CURRENT_DESKTOP', 'KDE');
+  assert.equal(await idleSleepOn('battery'), null);
+  process.env.XDG_CURRENT_DESKTOP = 'ubuntu:GNOME';
+  assert.equal(await idleSleepOn('battery'), 15);
+  assert.equal(await idleSleepOn('ac'), 0);
+  assert.equal(await idleSleepOn(null), null);
+});
+
+test('inhibitArgs: idle or the lid, and GNOME’s own for awake alone', () => {
+  assert.ok(inhibitArgs('awake', 42).includes('--what=idle'));
+  assert.ok(inhibitArgs('lid', 42, '/bin/gsi').includes('--what=handle-lid-switch'));
+  assert.ok(!inhibitArgs('lid', 42, '/bin/gsi').includes('/bin/gsi'));
+  const args = inhibitArgs('awake', 42, '/bin/gsi');
+
+  assert.deepEqual(args.slice(args.indexOf('--inhibit'), args.indexOf('--inhibit') + 2), ['--inhibit', 'suspend']);
+  assert.equal(args.at(-1), '42');
+});
+
+test(
+  'awake and the lid: held while on, again after a restart, let go when off; one refused is said',
+  { ...ON_LINUX, timeout: 40_000 },
+  async () => {
+    const srv = await startTestServer();
+    const pids = join(srv.dir, 'inhibitors');
+    const headers = { 'content-type': 'application/json' };
+    const put = body => srv.api('api/awake', { method: 'PUT', headers, body: JSON.stringify(body) });
+    const lines = () => (existsSync(pids) ? readFileSync(pids, 'utf8').trim().split('\n') : []);
+    const saved = () => JSON.parse(readFileSync(join(srv.dir, 'state.json'), 'utf8'));
+
+    srv.env.FAKE_CAFFEINATE_PIDS = pids;
+
+    try {
+      await srv.restart();
+      assert.deepEqual((await srv.api('api/awake')).body, { awake: false, lid: false, idleSleep: null, power: 'ac' });
+      assert.equal((await put({ awake: true })).body.awake, true);
+      assert.equal((await put({ lid: true })).body.lid, true);
+      await waitFor(() => lines().length === 2, { what: 'both held' });
+      assert.match(lines()[0], /--what=idle /);
+      assert.match(lines()[1], /--what=handle-lid-switch /);
+      assert.deepEqual([saved().awake, saved().lid], [true, true]);
+      const first = lines().map(line => Number(line.split(' ')[0]));
+
+      await srv.restart();
+      await waitFor(() => lines().length === 4, { what: 'both held again' });
+      await waitFor(() => !first.some(alive), { what: 'the old server’s gone with it' });
+
+      const second = lines()
+        .slice(2)
+        .map(line => Number(line.split(' ')[0]));
+
+      await Promise.all([put({ awake: false }), put({ lid: false })]);
+      await waitFor(() => !second.some(alive), { what: 'both let go' });
+      assert.deepEqual([saved().awake, saved().lid], [false, undefined]);
+
+      await Promise.all([true, false, true, false, true].map(lid => put({ lid }))); // pressed in a hurry
+
+      await waitFor(async () => (await srv.api('api/awake')).body.lid && saved().lid, {
+        what: 'the last press standing',
+      });
+
+      // the last one's own line, which it writes once it runs: those before it are ended
+      const last = await waitFor(
+        () =>
+          lines()
+            .map(line => Number(line.split(' ')[0]))
+            .slice(4)
+            .find(alive),
+        {
+          what: 'the one that holds it',
+        },
+      );
+
+      process.kill(-last, 'SIGKILL'); // ended by another: the switch says so
+      await waitFor(async () => (await srv.api('api/awake')).body.lid === false, { what: 'the switch off with it' });
+      assert.match(srv.logText(), /the lid inhibitor ended on its own/);
+
+      srv.env.FAKE_INHIBIT_FAIL = 'Access denied';
+      await srv.restart();
+      const fail = await put({ lid: true });
+
+      assert.deepEqual([fail.status, fail.body.error, fail.body.lid], [500, 'Access denied', false]);
+    } finally {
+      await srv.stop();
+    }
+  },
+);

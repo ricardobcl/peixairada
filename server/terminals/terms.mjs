@@ -283,6 +283,7 @@ export const BOARD_ENV = new Set([
   'PLUGIN_GITHUB',
   'PLUGIN_SHELL_BIN',
   'PLUGIN_SHELL_MS',
+  'POWER_SUPPLY_DIR',
   ...[
     'claude',
     'gh',
@@ -303,6 +304,9 @@ export const BOARD_ENV = new Set([
     'xdg-open',
     'zenity',
     'busctl',
+    'gsettings',
+    'systemd-inhibit',
+    'gnome-session-inhibit',
   ].map(binKnob),
 ]); // findBin's
 

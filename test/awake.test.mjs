@@ -6,14 +6,14 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { alive, startTestServer, tmpDir, waitFor } from '../lib/testserver.mjs';
+import { alive, ON_MAC, startTestServer, tmpDir, waitFor } from '../lib/testserver.mjs';
 
 const put = (srv, body) =>
   srv.api('api/awake', { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
 
 test(
   'awake: a caffeinate while the switch is on, on again after a restart, gone when it is off',
-  { timeout: 40_000 },
+  { ...ON_MAC, timeout: 40_000 },
   async () => {
     const srv = await startTestServer({ env: { FAKE_CAFFEINATE_PIDS: '' } });
     const pids = join(srv.dir, 'caffeinate.pids');
@@ -70,36 +70,40 @@ test(
   },
 );
 
-test('lid: pmset disablesleep, read back — whoever set it — and a failure said', { timeout: 30_000 }, async () => {
-  const srv = await startTestServer();
+test(
+  'lid: pmset disablesleep, read back — whoever set it — and a failure said',
+  { ...ON_MAC, timeout: 30_000 },
+  async () => {
+    const srv = await startTestServer();
 
-  try {
-    const on = await put(srv, { lid: true });
+    try {
+      const on = await put(srv, { lid: true });
 
-    assert.deepEqual([on.status, on.body.lid], [200, true]);
-    assert.equal(readFileSync(join(srv.dir, 'pmset'), 'utf8'), '1', 'pmset -a disablesleep 1');
+      assert.deepEqual([on.status, on.body.lid], [200, true]);
+      assert.equal(readFileSync(join(srv.dir, 'pmset'), 'utf8'), '1', 'pmset -a disablesleep 1');
 
-    assert.ok(
-      !existsSync(join(srv.dir, 'state.json')) ||
-        !('lid' in JSON.parse(readFileSync(join(srv.dir, 'state.json'), 'utf8'))),
-      "the system's setting, not the board's",
-    );
+      assert.ok(
+        !existsSync(join(srv.dir, 'state.json')) ||
+          !('lid' in JSON.parse(readFileSync(join(srv.dir, 'state.json'), 'utf8'))),
+        "the system's setting, not the board's",
+      );
 
-    writeFileSync(join(srv.dir, 'pmset'), '0'); // set back elsewhere: the poll follows
+      writeFileSync(join(srv.dir, 'pmset'), '0'); // set back elsewhere: the poll follows
 
-    await waitFor(async () => (await srv.api('api/awake')).body.lid === false, {
-      what: 'the lid read back from pmset',
-    });
+      await waitFor(async () => (await srv.api('api/awake')).body.lid === false, {
+        what: 'the lid read back from pmset',
+      });
 
-    srv.env.FAKE_PMSET_FAIL = 'pmset: must be run as root';
-    await srv.restart();
-    const fail = await put(srv, { lid: true });
+      srv.env.FAKE_PMSET_FAIL = 'pmset: must be run as root';
+      await srv.restart();
+      const fail = await put(srv, { lid: true });
 
-    assert.deepEqual([fail.status, fail.body.error, fail.body.lid], [500, 'pmset: must be run as root', false]);
-  } finally {
-    await srv.stop();
-  }
-});
+      assert.deepEqual([fail.status, fail.body.error, fail.body.lid], [500, 'pmset: must be run as root', false]);
+    } finally {
+      await srv.stop();
+    }
+  },
+);
 
 // As root it is the system's pmset, whatever the PATH or PMSET_BIN finds (2026-10-14): a pmset in ~/.local/bin, a shim or
 // Homebrew's ran through sudo and the administrator dialog. Read off the commands (lidRuns) — no test runs sudo or osascript.
@@ -143,7 +147,7 @@ test('lid: sudo and the dialog run /usr/bin/pmset, never the one found; the one 
 
 test(
   'power: the idle sleep the Mac is set to on the power it draws from, and that power, as pmset says',
-  { timeout: 20_000 },
+  { ...ON_MAC, timeout: 20_000 },
   async () => {
     const srv = await startTestServer();
     const power = async () => (({ idleSleep, power }) => ({ idleSleep, power }))((await srv.api('api/awake')).body);

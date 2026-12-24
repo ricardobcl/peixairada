@@ -255,6 +255,14 @@ export function setAwakeOn(value) {
   awakeOn = value;
 }
 
+// …and with the lid closed, on Linux alone: there it is an inhibitor of the board's own (server/linux/awake.mjs), held
+// again after a restart as the other is, not a setting of the system's.
+export let lidOn = false;
+
+export function setLidOn(value) {
+  lidOn = value;
+}
+
 // The board's own code, kept up to date from its checkout (2026-10-12; see checkUpdate): the switch (off: the new commits
 // are said, not taken — 2026-10-13), the last update made (`updated`: {at, from, to, count, parts}), a commit held back
 // because it did not start here ({to, why, at}) and the app's last rebuild by the board (`appBuild`: {pid, at, source,
@@ -507,6 +515,7 @@ export function loadState() {
     prTurns = st.prTurns && typeof st.prTurns === 'object' ? st.prTurns : {};
     prLogs = st.prLogs && typeof st.prLogs === 'object' ? st.prLogs : {};
     awakeOn = st.awake === true;
+    lidOn = st.lid === true;
     autoUpdate = st.selfUpdate === true; // files from 2026-10-12 carry `autoUpdate`, the old default's true written on every save — ignored, gone on the next one
     updateLast = st.updated && typeof st.updated === 'object' ? st.updated : null;
     updateHeld = st.updateHeld && typeof st.updateHeld === 'object' ? st.updateHeld : null;
@@ -663,6 +672,7 @@ export function saveState() {
         prTurns,
         prLogs: {},
         awake: awakeOn,
+        lid: lidOn || undefined, // no key of a Mac's, where the setting is the system's
         selfUpdate: autoUpdate,
         updated: updateLast,
         updateHeld,
