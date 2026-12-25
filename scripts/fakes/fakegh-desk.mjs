@@ -11,7 +11,7 @@
 //     signed: 'file' | 'rule' } what keeps the repo for signed commits: its list of signers, or a rule of the branch
 // and what the other looks ask of the same things (comments, reviews, threads) comes out of it: said once.
 // FAKEGH_SLOW: how long a search takes, in ms. FAKEGH_DESK_LOG: a line for each search and look, what a test counts.
-import { appendFileSync, existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { appendFileSync, existsSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { isAbsolute } from 'node:path';
 
 const viewer = process.env.FAKEGH_VIEWER || 'me';
@@ -262,12 +262,19 @@ export function restDesk(method, path, body) {
   const prs = readPrs();
   const [, owner, name, rest] = /^repos\/([^/]+)\/([^/]+)\/(.+)$/.exec(path) || [];
   const find = number => Object.keys(prs).find(key => key.toLowerCase() === `${owner}/${name}#${number}`.toLowerCase());
-  const save = () => writeFileSync(process.env.FAKEGH_PRS, JSON.stringify(prs));
   const all = Object.entries(prs).filter(([key]) => key.toLowerCase().startsWith(`${owner}/${name}#`.toLowerCase()));
 
   const said = /^(?:pulls|issues)\/(\d+)\//.exec(`${rest}/`);
   const key = said && find(said[1]);
   const pr = key && prs[key];
+
+  // two may write at once, two PRs approved together: never a file cut short, nor the other's PR as it was
+  const save = () => {
+    const mine = `${process.env.FAKEGH_PRS}.${process.pid}`;
+
+    writeFileSync(mine, JSON.stringify(key ? { ...readPrs(), [key]: pr } : prs));
+    renameSync(mine, process.env.FAKEGH_PRS);
+  };
 
   if (method === 'GET') {
     const job = /^actions\/jobs\/(\d+)\/logs$/.exec(rest)?.[1];
