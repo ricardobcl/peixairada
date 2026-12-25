@@ -1,6 +1,7 @@
 // What a chat changed (2026-10-10): its folder's diff in a scope — uncommitted, the branch, the last turn, a
 // PR's, one commit's — for the changes tab.
-import { cpSync, existsSync, mkdtempSync, readFileSync, realpathSync, rmSync, statSync } from 'node:fs';
+import { cpSync, existsSync, mkdtempSync, realpathSync, rmSync } from 'node:fs';
+import { lstat, readFile, readlink } from 'node:fs/promises';
 import { basename, dirname, isAbsolute, join, relative, resolve } from 'node:path';
 import { tmpdir } from 'node:os';
 import { spawn } from 'node:child_process';
@@ -130,6 +131,29 @@ export function addedPatch(path, body, max = 400) {
   const shown = lines.slice(0, max);
 
   return `diff --git a/${path} b/${path}\nnew file\n--- /dev/null\n+++ b/${path}\n@@ -0,0 +1,${shown.length} @@\n${shown.map(line => `+${line}`).join('\n')}\n${lines.length > max ? `\\ ${lines.length - max} more lines\n` : ''}`;
+}
+
+const NO_BYTES = Buffer.alloc(0);
+
+/** What an untracked file adds, as git reads it: a link is where it points, never what is there — one to a pipe held the
+ *  server for good (2026-12-25). Read off the server's thread; nothing of one past 1 MB, gone, or a folder. */
+async function untrackedBytes(file) {
+  try {
+    const stat = await lstat(file);
+
+    if (stat.isSymbolicLink()) return await readlink(file, 'buffer');
+    return stat.isFile() && stat.size < 1e6 ? await readFile(file) : NO_BYTES;
+  } catch {
+    return NO_BYTES; // gone since git listed it, or not ours to read: shown with no body
+  }
+}
+
+/** The lines of a file's bytes, the last one's newline or not. */
+function lineCount(bytes) {
+  let count = bytes.length && bytes.at(-1) !== 10 ? 1 : 0;
+
+  for (let at = bytes.indexOf(10); at >= 0; at = bytes.indexOf(10, at + 1)) count++;
+  return count;
 }
 
 export const gitOut = async (cwd, args, opts = {}) => {
@@ -602,24 +626,15 @@ export async function changesOf(session, scope = 'uncommitted', statOnly = false
     const bodies = new Map();
 
     for (const path of untracked.split('\0').filter(Boolean).slice(0, 200)) {
-      let body = '';
+      const body = await untrackedBytes(join(root, path));
+      const binary = body.includes(0);
 
-      try {
-        const file = join(root, path);
-
-        if (statSync(file).size < 1e6) body = readFileSync(file, 'utf8');
-      } catch {
-        // gone since git listed it, or no file to read (a socket, a folder): shown with no body
-      }
-
-      const binary = body.includes('\0');
-
-      bodies.set(path, binary ? '' : body);
+      if (!binary && body.length && !statOnly) bodies.set(path, addedPatch(path, body.toString('utf8')));
 
       files.push({
         path,
         status: 'A',
-        add: binary || !body ? 0 : body.replace(/\n$/, '').split('\n').length,
+        add: binary ? 0 : lineCount(body),
         del: 0,
         binary,
         untracked: true,
@@ -659,7 +674,7 @@ export async function changesOf(session, scope = 'uncommitted', statOnly = false
       ix?.opts,
     );
 
-    for (const [path, body] of bodies) if (body) patch += addedPatch(path, body);
+    for (const added of bodies.values()) patch += added;
     let truncated;
 
     ({ patch, truncated, left } = capPatch(patch, left));

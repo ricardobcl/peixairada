@@ -13,6 +13,7 @@ import {
   realpathSync,
   rmSync,
   statSync,
+  symlinkSync,
   utimesSync,
   writeFileSync,
 } from 'node:fs';
@@ -196,6 +197,39 @@ test("a chat's changes in its three scopes, from a real repo", async () => {
 
   plain.cwd = tmpDir('peix-nogit-');
   assert.match((await changesOf(plain)).error, /not in a git repository/);
+});
+
+test('an untracked link is where it points, never what is there; one to a pipe is no wait (2026-12-25)', async () => {
+  const repo = tmpDir('peix-chg-link-');
+  const away = tmpDir('peix-chg-away-');
+  const session = newSession(randomUUID(), null);
+
+  session.cwd = repo;
+  execFileSync('git', ['-C', repo, 'init', '-q', '-b', 'main']);
+  writeFileSync(join(away, 'notes.txt'), 'words\nfrom\noutside\n');
+  symlinkSync(join(away, 'notes.txt'), join(repo, 'notes'));
+  writeFileSync(join(repo, 'pic.png'), Buffer.from([0x89, 0x50, 0, 10, 10]));
+  writeFileSync(join(repo, 'no-end.txt'), 'one\n\nthree');
+  writeFileSync(join(repo, 'empty.txt'), '');
+  const read = await changesOf(session);
+
+  assert.deepEqual(
+    read.files.map(file => [file.path, file.add, file.binary]),
+    [
+      ['empty.txt', 0, false],
+      ['no-end.txt', 3, false],
+      ['notes', 1, false],
+      ['pic.png', 0, true],
+    ],
+  );
+
+  assert.ok(read.patch.includes(`+${join(away, 'notes.txt')}\n`), 'where it points');
+  assert.doesNotMatch(read.patch, /outside|pic\.png|empty\.txt/);
+
+  // a pipe nobody writes to: reading it would hold the server for good
+  execFileSync('mkfifo', [join(away, 'pipe')]);
+  symlinkSync(join(away, 'pipe'), join(repo, 'pipe'));
+  assert.equal((await changesOf(session, 'uncommitted', true)).add, 5);
 });
 
 test('names git quotes, and prefixes the config moves, read as the files they are (2026-10-14)', async () => {
