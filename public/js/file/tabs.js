@@ -343,7 +343,11 @@ async function fileLook(tab, now = false) {
       `/api/sessions/${tab.sid}/file?${fileQuery(tab, { show: tab.show, end: tab.end, seen: now ? null : file?.tag, ...more })}`,
     );
   } catch (error) {
-    given = { kind: 'lost', why: error.message, unnamed: error.body?.unnamed, tag: `lost ${error.message}` };
+    // nothing answered (a server starting again): what is on show stands, and is looked at again
+    given =
+      file && !error.status && !now
+        ? { same: true }
+        : { kind: 'lost', why: error.message, unnamed: error.body?.unnamed, tag: `lost ${error.message}` };
   }
 
   if (tab.key !== key || tab.asking !== turn) return; // another file since: its own answer comes

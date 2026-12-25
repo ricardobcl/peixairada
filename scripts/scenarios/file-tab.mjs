@@ -1,9 +1,9 @@
 // A file on a tab of the chat (js/file/, server/files.mjs): ＋'s Its files is a folder's list, a row goes on in the same
 // tab and Back returns; the next file takes that tab, its name slanted, until a scroll in it keeps it. Code in colour at
-// its line; an edit made on disk is followed with the line read held where it was and what changed marked; ⌘F finds in
-// it; the lines picked go to Claude as @path#L. A document drawn with the picture beside it, its Source, its links; a
-// table, a tree, a picture; a log followed at its end; an .env covered until Show; a file on a branch alone says so; a
-// name several files have is a list; a reload brings the tabs back.
+// its line; an edit made on disk is followed with the line read held where it was and what changed marked; a look nothing
+// answers leaves it be; ⌘F finds in it; the lines picked go to Claude as @path#L. A document drawn with the picture
+// beside it, its Source, its links; a table, a tree, a picture; a log followed at its end; an .env covered until Show; a
+// file on a branch alone says so; a name several files have is a list; a reload brings the tabs back.
 import { execFileSync } from 'node:child_process';
 import { appendFileSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -175,6 +175,28 @@ export default async function (ctx) {
   await has(`/3 changed/.test(view.querySelector('.fvhead').textContent)`, 'and counted');
   await ctx.settle();
   await ctx.shot('changed');
+
+  // ---- nothing answers for two looks, as while the server starts again: the file stays, where it was read
+  await ctx.evaluate(`(() => {
+    const asked = window.fetch;
+    window.__unanswered = 0;
+    window.fetch = (url, ...rest) => {
+      if (!String(url).includes('/file?')) return asked(url, ...rest);
+      if (++window.__unanswered > 2) window.fetch = asked;
+      return window.__unanswered > 2 ? asked(url, ...rest) : Promise.reject(new TypeError('Failed to fetch'));
+    };
+    ${view}.querySelector('.flt').__was = true;
+  })()`);
+
+  await ctx.waitFor(`window.__unanswered >= 2`, { what: 'two looks nothing answered' });
+  await ctx.settle();
+  ctx.assert.ok(await ctx.evaluate(`!!${view}.querySelector('.flt')?.__was`), 'the same lines, not drawn again');
+  ctx.assert.equal(await top(), before, 'and the line read where it was');
+  appendFileSync(join(cwd, 'src/orders/totals.ts'), '// the end\n');
+  await has(`view.textContent.includes('// the end')`, 'followed again once it answers');
+  ctx.assert.equal(await top(), before);
+  writeFileSync(join(cwd, 'src/orders/totals.ts'), text.join('\n'));
+  await has(`!view.textContent.includes('// the end')`, 'the file as it was');
 
   // ---- ⌘F in it
   await ctx.evaluate(`document.querySelector('.fview:not([hidden])').focus()`);
