@@ -575,6 +575,14 @@ export default async function (ctx) {
     await until(order, [cache, asker, worker], 'Clear done, pressed there');
     await until(server, [cache, asker, worker], 'and the server has it'); // before the PUT below, or it lands over it
 
+    // ---- an answer later than a newer order: the newer one stays ----
+    await ctx.evaluate(
+      `(real => { window.fetch = async (url, init) => { const answer = await real(url, init); if (init?.method === 'PUT' && String(url).includes('/api/priority')) { window.fetch = real; window.heldAnswer = true; await new Promise(done => (window.letAnswer = done)); setTimeout(() => (window.answerRead = true), 200); } return answer; }; })(window.fetch)`,
+    );
+
+    await ctx.evaluate(`${card(worker)}.querySelector('.ax.pin').click()`);
+    await ctx.waitFor(`window.heldAnswer`, { what: 'the unpin, its answer held' });
+
     // ---- none pinned: the pinned alone says so, and how to pin one ----
     await ctx.server.api('api/priority', {
       method: 'PUT',
@@ -583,6 +591,10 @@ export default async function (ctx) {
     });
 
     await ctx.waitFor(`document.querySelector('#slist > .gsep.pempty')`, { what: 'the empty place' });
+
+    await ctx.evaluate(`window.letAnswer()`);
+    await ctx.waitFor(`window.answerRead`, { what: 'the late answer, read' });
+    ctx.assert.deepEqual(await order(), [], 'a late answer does not bring the pins back');
 
     ctx.assert.equal(
       await ctx.evaluate(`document.querySelector('#slist > .gsep.pempty').textContent`),
