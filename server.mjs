@@ -71,6 +71,7 @@ export { autoOf, cleanAuto, cleanRule } from './server/auto.mjs';
 export { cleanSetup, setSetup } from './server/setup.mjs';
 export { agentUsage, scanSkills } from './server/skills-usage.mjs';
 export { wakeWhy } from './server/snooze.mjs';
+export { overhear, schedulePush } from './server/sse.mjs';
 export { sendsInChat } from './server/standing.mjs';
 export {
   doneMarks,

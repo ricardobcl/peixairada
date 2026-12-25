@@ -2,13 +2,18 @@
 import { resolvePeers } from './peers.mjs';
 import { summary } from './sessions.mjs';
 import { backNotify, wakeCheck } from './snooze.mjs';
+import { sessions } from './state.mjs';
 
 export const sseClients = new Set();
 
-export function schedulePush(session) {
-  clearTimeout(session.pushTimer);
+/** The pages told of a chat, once for what moves it together. What waited on an answer may hold the chat as it was before
+ *  it was read again: it is told as the board has it by then. */
+export function schedulePush(asked) {
+  clearTimeout(asked.pushTimer);
 
-  session.pushTimer = setTimeout(() => {
+  asked.pushTimer = setTimeout(() => {
+    const session = sessions.get(asked.id) || asked;
+
     wakeCheck(session); // a snooze its own news ended (2026-11-24, round XXX): the summary says so, and the alert follows it
     broadcast('session', summary(session));
 

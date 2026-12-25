@@ -1,6 +1,8 @@
 // Re-reading a chat the board already holds (opening one longer than TAIL_BYTES reads the whole file) must not alert
 // for the replies in it — they were news once — while the first lines of a chat the registry announced before its
-// transcript existed are news. Both through a throwaway server and its SSE stream, no browser.
+// transcript existed are news. Both through a throwaway server and its SSE stream, no browser. And what waited on an
+// answer while the chat was read again tells the pages of the chat as it is now.
+import './env.mjs'; // first: server.mjs reads where its state lives as it is imported
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { appendFileSync, readFileSync, writeFileSync } from 'node:fs';
@@ -8,6 +10,7 @@ import { join } from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { startTestServer, tmpDir, waitFor } from '../lib/testserver.mjs';
 import { chatLines, defaultFixture, replyLines, slugOf } from '../scripts/fixture.mjs';
+import { newSession, overhear, schedulePush, sessions } from '../server.mjs';
 
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 
@@ -310,3 +313,23 @@ test(
     }
   },
 );
+
+test('a chat read again while something of it waited is told as it is now (2026-12-25)', async () => {
+  const id = randomUUID();
+  const [before, now] = ['one', 'two'].map(lastPrompt => Object.assign(newSession(id, null), { lastPrompt }));
+  const told = [];
+  const hear = (event, data) => event === 'session' && data.id === id && told.push(data.lastPrompt);
+
+  overhear.add(hear);
+
+  try {
+    sessions.set(id, before);
+    sessions.set(id, now); // read again: the board's is another object
+    schedulePush(before); // …and what held the one before is done
+    await waitFor(() => told.length, { what: 'the push' });
+    assert.deepEqual(told, ['two']);
+  } finally {
+    overhear.delete(hear);
+    sessions.delete(id);
+  }
+});
