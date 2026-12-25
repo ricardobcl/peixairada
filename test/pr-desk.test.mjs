@@ -338,12 +338,15 @@ test('GitHub read in few calls, kept over a failure and a restart; what you put 
 
     assert.equal(board.asked().filter(line => line.startsWith('search')).length, 4, 'four searches');
 
-    // nothing moved: read again, and no PR is asked about
+    // nothing moved: read again, once for two presses at once, and no PR is asked about. The three seconds a press is
+    // held for are waited out first: whether the read above was younger than that was the machine's speed to say
+    await new Promise(done => setTimeout(done, 3100));
     const before = board.asked().length;
 
-    await api('api/prs/desk?read=now');
-    await settled();
-    assert.equal(board.asked().length, before, 'pressed twice at once: read once');
+    await Promise.all([api('api/prs/desk?read=now'), api('api/prs/desk?read=now')]);
+    const second = await settled();
+
+    assert.equal(board.asked().length, before + 4, 'pressed twice at once: read once, the four searches alone');
 
     // GitHub does not answer: what was read stands, and it is said
     writeFileSync(board.env.FAKEGH_FAIL, 'HTTP 502: Bad Gateway');
@@ -353,7 +356,7 @@ test('GitHub read in few calls, kept over a failure and a restart; what you put 
 
     assert.match(failed.error, /502/);
     assert.equal(failed.rows.length, first.rows.length);
-    assert.equal(failed.at, first.at, 'the time of the last good one');
+    assert.equal(failed.at, second.at, 'the time of the last good one');
     rmSync(board.env.FAKEGH_FAIL);
 
     // your teams'
