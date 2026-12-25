@@ -48,7 +48,7 @@ test(
 
     const srv = await startTestServer({
       dir,
-      env: { CONFIG_FILE: config, PLUGIN_START_MS: '2500', PLUGIN_RETRY_MS: '300,600,900' },
+      env: { CONFIG_FILE: config, PLUGIN_START_MS: '2500', PLUGIN_RETRY_MS: '300,2500,300' },
     });
 
     const all = async () =>
@@ -91,11 +91,14 @@ test(
       assert.deepEqual([(await all()).once.error, (await all()).once.retryAt], [null, null]);
       assert.equal(starts('throws'), 1);
 
-      // off while it waits: not started behind your back
+      // off while it waits, its second wait the long one so that the switch is in time on a slow machine too: not started
+      // behind your back
       await srv.api('api/x/once/fall');
-      await waitFor(async () => (await all()).once.retryAt, { what: 'its wait' });
+      const due = await waitFor(async () => (await all()).once.retryAt, { what: 'its wait' });
+
       await srv.post('api/plugins/set', { id: root, on: false });
-      await new Promise(done => setTimeout(done, 1500));
+      assert.ok(Date.now() < due, 'switched off before it was due');
+      await new Promise(done => setTimeout(done, due - Date.now() + 1000));
       assert.equal(starts('once'), 2);
     } finally {
       await srv.stop();
