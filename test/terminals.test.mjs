@@ -154,7 +154,10 @@ test(
         "the snapshot's size and Ghostty's word go first: the page nudges nothing at that size",
       );
 
-      const snapLog = srv.logText().match(/screen snapshot (\d+) chars, (\d+)×(\d+)/);
+      // the page may have it before the server's line about it is read here
+      const snapLog = await waitFor(() => srv.logText().match(/screen snapshot (\d+) chars, (\d+)×(\d+)/), {
+        what: 'its line in the log',
+      });
 
       assert.ok(
         snapLog && Number(snapLog[2]) === 100 && Number(snapLog[3]) === 30,
