@@ -1,12 +1,14 @@
 // A sub-agent's transcript (<session>/subagents/agent-*.jsonl) counts as running until its last line is an end_turn —
-// and not at all once it has gone quiet for a while (a killed agent never writes its end_turn).
+// and not at all once it has gone quiet for a while (a killed agent never writes its end_turn). And the agents of the
+// chats at rest, read a chat at a time, the server answering between two.
 import './env.mjs'; // first: server.mjs reads where its state lives as it is imported
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { utimesSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpDir } from '../lib/testserver.mjs';
-import { agentRunning } from '../server.mjs';
+import { agentFiles, makeFixture } from '../scripts/fixture.mjs';
+import { agentRunning, newSession, pastSweep, sessions } from '../server.mjs';
 
 test('a sub-agent file is running until its last line is an end_turn, never once it went quiet', () => {
   const file = join(tmpDir('peix-agents-'), 'agent-1.jsonl');
@@ -120,4 +122,37 @@ test("an agent last written before the chat's claude started died with the one b
   assert.equal(agentRunning(file), false, 'refused: done');
   writeFileSync(file, said('max_tokens', [{ type: 'tool_use', id: 'x', name: 'Write', input: {} }]));
   assert.equal(agentRunning(file), true, 'a tool call cut short goes on');
+});
+
+test('the agents of the chats at rest are read a chat at a time, the newest first', async () => {
+  const dir = tmpDir('peix-agents-');
+  const minutesAgo = minutes => new Date(Date.now() - minutes * 60_000);
+
+  const { chats } = makeFixture(
+    dir,
+    [30, 10, 20].map(minutes => ({
+      cwd: '/tmp/acme/infra',
+      title: `${minutes}`,
+      prompt: 'look',
+      reply: 'Looked.',
+      at: minutesAgo(minutes),
+    })),
+  );
+
+  [30, 10, 20].forEach((minutes, index) => {
+    const { id, file } = chats[index];
+
+    agentFiles({ dir, lead: chats[index], agents: [{ id: `of${minutes}`, asked: 'Its look', said: 'Fine.' }] });
+    sessions.set(id, Object.assign(newSession(id, file), { lastActivity: minutesAgo(minutes).toISOString() }));
+  });
+
+  const read = () => chats.flatMap(({ id }) => sessions.get(id)?.agentAll?.map(row => row.id) || []);
+  const sweep = pastSweep();
+
+  assert.deepEqual(read(), ['of10'], 'one, and whoever waits is answered');
+  await pastSweep(); // the next poll's, this one still at it: nothing of its own
+  assert.deepEqual(read(), ['of10']);
+  sessions.delete(chats[2].id); // removed meanwhile
+  await sweep;
+  assert.deepEqual(read(), ['of30', 'of10']);
 });

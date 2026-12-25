@@ -4,6 +4,7 @@ import { dirname, join } from 'node:path';
 import { agentEnded, noteAgents } from './rows.mjs';
 import { runDirs, runsAtWork } from './runs.mjs';
 import { schedulePush } from '../sse.mjs';
+import { held } from '../stalls.mjs';
 import { indexing, sessions } from '../state.mjs';
 import { endsTurn } from '../transcript/fold.mjs';
 import { textOf } from '../transcript/text.mjs';
@@ -31,7 +32,7 @@ const isHandback = (line, id) =>
 /** A chat with no claude, its agents as they were (2026-11-24): Space's pods, a resume's. Read again only when its folder of
  *  agents changed, and only for a chat with a word in the last AGENT_PAST_DAYS — the rest wait for a look of their own. On
  *  the poll alone, PAST_PER_POLL chats a poll (2026-11-24, review): a boot with a hundred such chats read them all before
- *  it answered, and a backlog is spread out; the newest first (pastSweep). */
+ *  it answered, and a backlog is spread out; the newest first, the server answering between two (pastSweep). */
 const AGENT_PAST_DAYS = Number(process.env.AGENT_PAST_DAYS ?? 14);
 const PAST_PER_POLL = Number(process.env.PAST_PER_POLL || 20);
 
@@ -59,16 +60,27 @@ function pastAgents(session) {
   return true;
 }
 
-export function pastSweep() {
+let sweeping = false;
+
+export async function pastSweep() {
+  if (sweeping) return; // the poll before's, on a busy Mac
+  sweeping = true;
   let left = PAST_PER_POLL;
 
   const todo = [...sessions.values()]
     .filter(session => !session.alive && session.file)
     .sort((first, second) => String(second.lastActivity || '').localeCompare(String(first.lastActivity || '')));
 
-  for (const session of todo) {
-    if (left <= 0) break;
-    if (pastAgents(session)) left--;
+  try {
+    for (const { id } of todo) {
+      const session = sessions.get(id); // as it is by now: gone, or read again
+
+      if (!session || !held('the agents of a chat at rest', () => pastAgents(session))) continue;
+      if (--left <= 0) break;
+      await new Promise(resolve => setImmediate(resolve));
+    }
+  } finally {
+    sweeping = false;
   }
 }
 

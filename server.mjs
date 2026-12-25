@@ -14,7 +14,7 @@ import { isMain } from './server/env.mjs'; // first: it is the module every othe
 import { main } from './server/boot.mjs';
 
 // What the tests take from the server, imported without booting it
-export { agentRunning } from './server/agents/subagents.mjs';
+export { agentRunning, pastSweep } from './server/agents/subagents.mjs';
 export { gatheredSaid } from './server/gather.mjs';
 export { asksToSend } from './server/asks-send.mjs';
 export { askKind, longerYes, saidYes, usualYes, yesable } from './server/asks.mjs';
