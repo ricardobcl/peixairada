@@ -254,10 +254,21 @@ async function bytesOf(real, from, to) {
 
 const tagOf = stats => `${stats.ino}-${stats.size}-${Math.round(stats.mtimeMs)}`;
 
+/** A log's bytes, less a letter their end cuts in two: it is read while it is written, and one half letter had all of
+ *  it taken for an older encoding (textIn). The next read begins with it. */
+function wholeLetters(bytes) {
+  let lead = bytes.length - 1;
+
+  while (lead > bytes.length - 4 && (bytes[lead] & 0xc0) === 0x80) lead--; // the bytes that follow a letter's first
+  const long = [0xc0, 0xe0, 0xf0].filter(least => bytes[lead] >= least).length + 1;
+
+  return long > 1 && lead + long > bytes.length ? bytes.subarray(0, lead) : bytes;
+}
+
 /** The end of a file, from the start of a line: `skipped` bytes are before it, `end` is where it stops. */
 async function endOf(real, stats) {
   const from = Math.max(0, stats.size - END_MAX);
-  const bytes = await bytesOf(real, from, stats.size);
+  const bytes = wholeLetters(await bytesOf(real, from, stats.size));
   const cut = from ? bytes.indexOf(10) + 1 : 0;
 
   return { bytes: bytes.subarray(cut), skipped: from + cut, end: from + bytes.length };
@@ -397,7 +408,7 @@ export async function fileOf({
   if (end) {
     // what was written since: the same file, longer, from a whole line on
     if (after?.ino === String(stats.ino) && after.end <= stats.size && stats.size - after.end < END_MAX) {
-      const bytes = await bytesOf(real, after.end, stats.size);
+      const bytes = wholeLetters(await bytesOf(real, after.end, stats.size));
 
       return { ...about, kind: 'more', text: textIn(bytes) || '', end: after.end + bytes.length };
     }

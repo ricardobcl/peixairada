@@ -240,6 +240,23 @@ test('no text, too large, a pipe; the end of a log, then what was added to it', 
     'started again\n',
   );
 
+  // read while a letter is half written: the letter waits, and what is there reads as it is
+  for (const letter of ['ç', '✓', '🐟']) {
+    const bytes = Buffer.from(`instalação ${letter}`);
+    const log = put(join(repo, 'src/cut.log'), bytes.subarray(0, -1));
+    const cut = await ask(session, log, { end: true });
+
+    assert.equal(cut.text, 'instalação ');
+    appendFileSync(log, bytes.subarray(-1));
+    const rest = await ask(session, log, { end: true, seen: cut.tag, after: { ino: cut.ino, end: cut.end } });
+
+    assert.deepEqual([rest.kind, rest.text, rest.end], ['more', letter, bytes.length]);
+  }
+
+  const older = put(join(repo, 'src/older.log'), Buffer.from('instala\xe7\xe3o\n', 'latin1'));
+
+  assert.equal((await ask(session, older, { end: true })).text, 'instalação\n', 'an older encoding still reads');
+
   execFileSync('mkfifo', [join(repo, 'src/pipe')]);
   await refused(ask(session, join(repo, 'src/pipe')), 403, /no file/);
 });
