@@ -74,6 +74,8 @@ the desktop's keyboard settings, or use the board's own buttons.
 
 - The app and what only it does: the Dock badge, the notch, web pages in the pane, answering from a notification.
 - Installing Zed from the board. One already installed is found.
+- KDE's `kdialog` for the question before a plugin: `zenity` asks it there too. In `kdialog`'s questions Enter presses
+  the yes, and with the buttons changed round a yes would be exit code 1, which a program that failed can give as well.
 
 ## When something is off
 
@@ -103,5 +105,4 @@ words as it is served.
 
 ## Open
 
-- The question before a plugin is `zenity`'s alone, KDE's `kdialog` not asked for.
 - A window of its own, with a tray and keys that work anywhere, is not started.
