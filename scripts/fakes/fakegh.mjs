@@ -31,7 +31,7 @@
 // `--json`, the open ones, `search:-author:@me` and `--author=@me` by the viewer; `run list --branch <name>` from FAKEGH_RUNS,
 // a file of { "<branch>": { status, conclusion, url, createdAt } }; and one call that changes something, a review posted
 // (`api --method POST repos/…/reviews --input -`): its body a line in FAKEGH_POSTED — refused while the file FAKEGH_POST_FAIL
-// names is there (2026-12-16), its text GitHub's error.
+// names is there (2026-12-16), its text GitHub's error. FAKEGH_POST_MS: how long such a change takes.
 //   The PRs place's calls (2026-12-22) — a GraphQL document on stdin, a log, a comparison, and all it changes — are
 // fakegh-desk.mjs'.
 // Anything else asked of it fails, loudly.
@@ -231,6 +231,8 @@ if (cmd === 'repo' && sub === 'clone') {
 } else if (cmd === 'api' && (sub === '--method' || /^repos\//.test(sub || ''))) {
   const [method, path] = sub === '--method' ? [flag, arg] : ['GET', sub];
   const body = process.argv.includes('--input') ? JSON.parse(readFileSync(0, 'utf8')) : null;
+
+  if (method !== 'GET') await new Promise(done => setTimeout(done, Number(process.env.FAKEGH_POST_MS || 0)));
 
   try {
     const answer = restDesk(method, path, body);

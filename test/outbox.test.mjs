@@ -1,6 +1,7 @@
 // A yes can be the last time it asks (2026-12-23, server/loops/outbox.mjs): what a standing yes covers; a loop's question
 // answered with one, and the next of its kind waiting in the outbox, sent by itself, or stopped — the yes off with it and
 // the thing a question again; the yes changed, switched and taken back from Loops, and what it sent; Send now; what GitHub refuses, a question again; nothing sent while every loop is paused;
+// Stop on the next one, or a pause, while one is being sent;
 // five plain yeses, one offer; and the PRs place's own reviews, by the same road.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -89,7 +90,7 @@ async function board(env = {}) {
 
   writeFileSync(
     file('prs'),
-    JSON.stringify({ 'acme/widgets#12': pr(), 'acme/widgets#13': pr(), 'acme/widgets#14': pr() }),
+    JSON.stringify(Object.fromEntries([12, 13, 14, 15].map(number => [`acme/widgets#${number}`, pr()]))),
   );
 
   const srv = await startTestServer({
@@ -246,6 +247,50 @@ test('sent now, and nothing while every loop is paused', async () => {
     assert.equal((await bd.srv.post(`api/outbox/${out.id}/send`, {})).status, 200, 'but your own press goes');
     assert.equal(bd.posted(), 1);
     await bd.inState(id, 'wait');
+  } finally {
+    await bd.srv.stop();
+  }
+});
+
+test('while one is being sent, Stop on the next one keeps it, and so does a pause', { timeout: 60_000 }, async () => {
+  const bd = await board({ OUTBOX_MINUTE_MS: '1000', FAKEGH_POST_MS: '1000' });
+  const sendingFirst = goes => sleep(Date.parse(goes) - Date.now() + 300);
+
+  // the second due a while after the first: two due at once go at once
+  const two = async (...numbers) => {
+    const ids = [];
+
+    for (const number of numbers) {
+      if (ids.length) await sleep(700);
+      ids.push(await bd.review(number));
+      await bd.inState(ids.at(-1), 'out');
+    }
+
+    return { ids, box: (await bd.loops()).outbox };
+  };
+
+  try {
+    await bd.srv.post('api/always', { what: 'changes', where: 'acme', hold: 3 });
+    const { ids, box } = await two(12, 13);
+
+    await sendingFirst(box[0].goes);
+    assert.equal(bd.posted(), 0, 'the first is on its way');
+    assert.equal((await bd.srv.post(`api/outbox/${box[1].id}/stop`, {})).status, 200);
+    await bd.inState(ids[0], 'wait');
+    await bd.inState(ids[1], 'ask');
+    await sleep(Math.max(0, Date.parse(box[1].goes) - Date.now()) + 300);
+    assert.equal(bd.posted(), 1, 'the server is there, and the second was not sent');
+
+    // paused as one goes: the next one stays, its time past
+    await bd.srv.post('api/always', { what: 'changes', where: 'acme/widgets', hold: 3 });
+    const more = await two(14, 15);
+
+    await sendingFirst(more.box[0].goes);
+    await bd.send('api/loops/rules', 'PUT', { paused: true });
+    await bd.inState(more.ids[0], 'wait');
+    await sleep(Math.max(0, Date.parse(more.box[1].goes) - Date.now()) + 300);
+    assert.equal(bd.posted(), 2);
+    assert.equal((await bd.loops()).outbox.length, 1);
   } finally {
     await bd.srv.stop();
   }

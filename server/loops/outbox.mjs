@@ -170,27 +170,29 @@ async function goes(loop, item) {
   }
 }
 
+const found = itemId => waiting().find(([, item]) => item.id === itemId) || null;
+
 /** The clock: what is due goes, one after the other. */
 export async function outboxTick() {
   const now = Date.now();
 
-  if (!loopRules().paused) {
-    for (const [loop, item] of waiting()) {
-      if (item.out.goes > now) break;
-      if (sending.has(item.id)) continue;
-      const { out } = item;
+  for (const [, { id }] of waiting()) {
+    const one = loopRules().paused ? null : found(id); // as it is by now: sending the one before it took a while
 
-      if (now - out.goes > Math.max(LATE_MS, 60_000)) {
-        patchItem(loop.id, item, { out: { ...out, at: now, goes: now + out.hold * MINUTE } });
-        sayLoops();
-      } else await goes(loop, item);
-    }
+    if (!one || sending.has(id)) continue; // stopped meanwhile, or paused
+    const [loop, item] = one;
+    const { out } = item;
+
+    if (out.goes > now) break;
+
+    if (now - out.goes > Math.max(LATE_MS, 60_000)) {
+      patchItem(loop.id, item, { out: { ...out, at: now, goes: now + out.hold * MINUTE } });
+      sayLoops();
+    } else await goes(loop, item);
   }
 
   arm();
 }
-
-const found = itemId => waiting().find(([, item]) => item.id === itemId) || null;
 
 /** Send now, pressed. */
 export async function sendNow(itemId) {
