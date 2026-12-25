@@ -201,6 +201,7 @@ export const BOARD_ENV = new Set([
   'RELOAD_IDLE_MS',
   'OUTBOX_MINUTE_MS',
   'STANDING_HEARD_MS',
+  'TYPE_GAP_MS',
   'TASK_MAX_MS',
   'TICKET_TTL_MS',
   'UPDATE_EVERY_MS',

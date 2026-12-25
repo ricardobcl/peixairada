@@ -1,8 +1,8 @@
 // Your standing yes, in a chat (2026-12-24): which questions it may answer, read to the last word (asks-send.mjs), then a
 // server with the fake claude and the fake GitHub (standing.mjs). Given beside a chat's Yes it answers the next question
 // of its kind there: the outbox first, nobody called, then `yes` typed as what it is, and no word of yours. A word of
-// yours, a draft, a push to the PR or its end gives the question back; Stop takes the yes with it; one given to the loops
-// answers no chat.
+// yours, a draft, a push to the PR or its end gives the question back; Stop takes the yes with it, pressed while another
+// chat's is typed too; one given to the loops answers no chat.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { appendFileSync, readFileSync, writeFileSync } from 'node:fs';
@@ -267,6 +267,91 @@ test('what takes it back: Stop, a push to the PR, its end, a word of yours', asy
     await until('merged', session => session.foot?.ask);
     assert.equal(typed().length, 1);
     assert.ok(chat.id);
+  } finally {
+    await srv.stop();
+  }
+});
+
+test('Stop, while the yes before it is typed: the next one is not', { timeout: 60_000 }, async () => {
+  const dir = tmpDir('peix-standing-');
+  const claudeDir = join(dir, 'claude');
+  const prs = join(dir, 'prs.json');
+  const cwds = [tmpDir('peix-standing-cwd-'), tmpDir('peix-standing-cwd-')];
+
+  const { chats } = makeFixture(
+    claudeDir,
+    [12, 13].map((number, index) => ({
+      cwd: cwds[index],
+      title: `Review ${number}`,
+      prompt: `review ${PR.replace(/12$/, String(number))}`,
+      reply: 'Reading it.',
+    })),
+  );
+
+  writeFileSync(prs, JSON.stringify({ 'acme/widgets#12': theirs(), 'acme/widgets#13': theirs() }));
+
+  const srv = await startTestServer({
+    claudeDir,
+    fake: true,
+    env: {
+      FAKEGH_PRS: prs,
+      PR_WATCH_MS: '300',
+      PR_TTL_MS: '1',
+      REGISTRY_POLL_MS: '300',
+      WAITS_TICK_MS: '60000', // the outbox's own clock alone: one tick has them both
+      OUTBOX_MINUTE_MS: '500',
+      TYPE_GAP_MS: '1500',
+    },
+  });
+
+  const paused = on =>
+    srv.api('api/loops/rules', {
+      method: 'PUT',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ paused: on }),
+    });
+
+  const outbox = async () => (await srv.api('api/loops')).body.outbox;
+
+  const typed = id =>
+    readFileSync(chats.find(chat => chat.id === id).file, 'utf8')
+      .split('\n')
+      .filter(line => line.includes('peixAIrada typed this')).length;
+
+  try {
+    await Promise.all(chats.map(chat => srv.post(`api/sessions/${chat.id}/terminal`, {})));
+
+    await waitFor(
+      async () =>
+        (await srv.api('api/sessions')).body.sessions.every(
+          session => session.alive && session.prs[0]?.state === 'open',
+        ),
+      { what: 'both claudes, and GitHub' },
+    );
+
+    await srv.post('api/always', { what: 'approve', where: 'acme', hold: 1, chats: true });
+    await paused(true);
+    await sleep(20);
+
+    chats.forEach((chat, index) => {
+      const text = `The review is ready.\n\nWant me to approve widgets#${12 + index}?`;
+      const lines = replyLines({ id: chat.id, cwd: cwds[index], text, at: new Date() });
+
+      appendFileSync(chat.file, `${lines.map(line => JSON.stringify(line)).join('\n')}\n`);
+    });
+
+    const [first, second] = await waitFor(
+      async () =>
+        (box => box.length === 2 && box.every(one => Date.parse(one.goes) < Date.now()) && box)(await outbox()),
+      { what: 'both due, and held by the pause' },
+    );
+
+    await paused(false);
+    await sleep(500);
+    assert.equal((await srv.post(`api/outbox/${second.id}/stop`, {})).status, 200);
+    await waitFor(() => typed(first.chat) === 1, { what: 'the first one said' });
+    await sleep(2000);
+    assert.equal(typed(second.chat), 0, 'stopped is stopped');
   } finally {
     await srv.stop();
   }

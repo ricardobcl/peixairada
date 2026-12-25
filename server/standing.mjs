@@ -258,7 +258,7 @@ export async function standingTick() {
   for (const [id, one] of [...held]) {
     const session = sessions.get(id);
 
-    if (one.sending) continue;
+    if (one.sending || held.get(id) !== one) continue; // stopped while the one before it was typed
 
     if (!session) {
       held.delete(id);

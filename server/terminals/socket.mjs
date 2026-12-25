@@ -25,7 +25,7 @@ const wss = new WebSocketServer({ noServer: true, maxPayload: 8 << 20 }); // a p
 // up (`waiting`, `dialog open` too) refuses the words; one come up between them and the ⏎ leaves them typed, unsent.
 // `typed` says which, by the page's `n`; `empty` asks for a prompt with no words of yours in it (draftIn). Your own keys
 // stay `in`. Into a zsh, only onto a line of its own (requestLine).
-const TYPE_GAP_MS = 60;
+const TYPE_GAP_MS = Number(process.env.TYPE_GAP_MS || 60);
 const ASKS = 'it is asking you something — answer it first';
 
 export const DRAFT = 'there’s a draft of yours in it';
