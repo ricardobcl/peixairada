@@ -55,7 +55,7 @@ The board's state is in `$XDG_STATE_HOME/peixairada` (`~/.local/state/peixairada
 browser used beside it. It adds:
 
 - **Web pages beside a chat**, as the app's: pull requests, links, VS Code. The board logs you in nowhere: one you log in to
-  keeps its own cookies. Ctrl+Shift+F finds in the one that has the keys.
+  keeps its own cookies. Ctrl+Shift+F finds in the one that has the keys, and a video there can have the whole screen.
 - **The dock's count**: chats asking you plus chats with a new reply, where the dock draws one (Ubuntu's, Dash to Dock,
   KDE's).
 - **The tray**: how many ask, each a press away, and the server's own trouble. With a tray, closing the window leaves it

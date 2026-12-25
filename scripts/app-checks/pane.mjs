@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import { once } from 'node:events';
 import { createServer } from 'node:http';
+import { sleep } from '../../lib/testserver.mjs';
 
 export default async function ({ ask, page, wait, chats, shot }) {
   const asked = [];
@@ -99,6 +100,31 @@ export default async function ({ ask, page, wait, chats, shot }) {
   await post(place(key, { panes: [{ key, left: 700, top: 200, width: 300, height: 300 }] }));
   await wait('it moved', async () => (await pages())[0]?.box[0] === 700);
   assert.equal(asked.length, before, 'a move loaded it again');
+
+  // a video's full screen: all of it, till Esc, and its place again
+  const big = async () => (await page('innerWidth', key)) === 1400 && (await ask('state')).full;
+  const small = async () => (await page('innerWidth', key)) === 600 && !(await ask('state')).full;
+
+  await post(place(key));
+  await wait('back in its place', small);
+  await page('void document.documentElement.requestFullscreen()', key);
+  await wait('the whole screen', big);
+  assert.equal((await ask('find', { key })).on, null, 'the find box is left over it');
+  await post(place(key, { panes: [{ key, left: 400, top: 120, width: 600, height: 400 }] }));
+  await sleep(300);
+  assert.ok(await big(), 'the board’s word on its place took the screen from it');
+  await shot('full');
+  assert.equal(await ask('key', { number: 1 }), true, 'Esc is the board’s, not the video’s');
+  await wait('its place again', small);
+  assert.deepEqual((await pages())[0].box, [400, 120, 600, 400], 'not where the board last said');
+
+  // and gone from under it, the screen is given back
+  await page('void document.documentElement.requestFullscreen()', key);
+  await wait('the whole screen again', big);
+  await post(place(key, { panes: [], focus: null, lowered: true }));
+  await wait('the window as it was', async () => !(await ask('state')).full);
+  await post(place(key));
+  await wait('and the page', small);
 
   // lowered for a dialog, and back
   await post(place(key, { panes: [], focus: null, lowered: true }));

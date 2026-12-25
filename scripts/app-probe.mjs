@@ -67,6 +67,14 @@ const asks = {
   /** The board's page ended, as a crash ends it; and the press that brings it back. */
   crash: () => void there().board.view.terminate_web_process(),
   again: () => void there().again.emit('clicked'),
+  /** A plain key as the window hears it before any page does, by Linux's number for it: whether it kept it. */
+  key: ({ number }) => {
+    const all = there().window.observe_controllers();
+
+    return Array.from({ length: all.get_n_items() }, (_, index) => all.get_item(index))
+      .filter(one => one instanceof Gtk.EventControllerKey && one.propagation_phase === Gtk.PropagationPhase.CAPTURE)
+      .some(one => one.emit('key-pressed', 0, number + 8, 0));
+  },
   close: () => void there().window.close(),
   show: () => there().show(),
   act: ({ name, what = null }) =>

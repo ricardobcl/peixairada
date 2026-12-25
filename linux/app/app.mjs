@@ -60,12 +60,11 @@ class App {
     this.look(this.kept.dark);
     this.window = this.#build();
 
+    // a file's name and a site's are words, never markup
+    const toasted = (title, more = {}) => new Adw.Toast({ title, use_markup: false, ...more });
+
     const downloaded = path => {
-      const toast = new Adw.Toast({
-        title: `Downloaded ${GLib.path_get_basename(path)}`,
-        use_markup: false, // a file's name is words
-        button_label: 'Show',
-      });
+      const toast = toasted(`Downloaded ${GLib.path_get_basename(path)}`, { button_label: 'Show' });
 
       toast.connect('button-clicked', () =>
         new Gtk.FileLauncher({ file: Gio.File.new_for_path(path) }).open_containing_folder(this.window, null, null),
@@ -83,7 +82,15 @@ class App {
     });
 
     this.overlay.child = this.board.view;
-    this.pane = new Pane({ window: this.window, overlay: this.overlay, board: this.board, downloaded });
+
+    this.pane = new Pane({
+      window: this.window,
+      overlay: this.overlay,
+      board: this.board,
+      downloaded,
+      tell: words => this.toasts.add_toast(toasted(words, { timeout: 3 })),
+    });
+
     this.alerts = new Alerts(app, (what, alert) => this.#pressed(what, alert));
 
     this.tray = new Tray({
@@ -439,6 +446,11 @@ class App {
       const plain = !press.ctrl && !press.alt && !press.shift && !press.meta;
 
       if (!code) return false;
+
+      if (this.pane.full && plain && ['Escape', 'F11'].includes(code)) {
+        this.pane.endFull();
+        return true;
+      }
 
       if (code === 'F11' && plain) {
         this.window.fullscreened = !this.window.fullscreened;

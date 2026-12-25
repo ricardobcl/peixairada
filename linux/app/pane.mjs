@@ -39,10 +39,18 @@ const Place = GObject.registerClass(
 
     put(left, top, width, height) {
       this.box = { left, top, width, height };
+      if (this.halign === Gtk.Align.FILL) return; // all of the window's, till it is let go
       this.margin_start = left;
       this.margin_top = top;
       this.#size = [Math.max(1, width), Math.max(1, height)];
       this.queue_resize();
+    }
+
+    /** All of the window, for a page gone full screen, or its box again. */
+    fill(on) {
+      this.halign = this.valign = on ? Gtk.Align.FILL : Gtk.Align.START;
+      this.margin_start = this.margin_top = 0;
+      if (!on) this.put(this.box.left, this.box.top, this.box.width, this.box.height);
     }
 
     vfunc_measure(orientation) {
@@ -71,12 +79,14 @@ export class Pane {
   #kept = [];
   shown = [];
   focus = null;
+  full = null; // the page that has the whole screen: a video's
 
-  constructor({ window, overlay, board, downloaded }) {
+  constructor({ window, overlay, board, downloaded, tell }) {
     this.window = window;
     this.overlay = overlay;
     this.board = board;
     this.downloaded = downloaded;
+    this.tell = tell;
 
     this.find = new Find({
       overlay,
@@ -134,7 +144,24 @@ export class Pane {
     view.connect('load-changed', (_, event) => this.#step(key, event));
     view.connect('load-failed', (_, _event, address, error) => this.#failed(key, address, error));
 
+    view.connect('enter-fullscreen', () => {
+      if (!page.place.visible) return true; // not one you cannot see
+      if (this.find.key) this.find.close();
+      this.full = key;
+      page.place.insert_before(this.overlay, this.find.bar); // over the other half's
+      page.place.fill(true);
+      this.tell(`${parsed(view.uri)?.host || 'A page'} is full screen · Esc ends it`);
+      return false;
+    });
+
+    view.connect('leave-fullscreen', () => {
+      this.#small(key);
+      return false;
+    });
+
     view.connect('web-process-terminated', () => {
+      if (this.full === key) this.window.unfullscreen();
+      this.#small(key);
       log(`pane: the web process of ${parsed(view.uri)?.host} ended`);
       this.#failed(key, view.uri, new Error('The page’s process ended.'));
     });
@@ -151,10 +178,25 @@ export class Pane {
     return [page, true];
   }
 
+  #small(key) {
+    if (this.full !== key) return;
+    this.full = null;
+    this.#pages.get(key)?.place.fill(false);
+  }
+
+  /** The page that has the whole screen gives it back. */
+  endFull() {
+    const page = this.#pages.get(this.full);
+
+    if (page) void said(page.view, 'void document.exitFullscreen()');
+  }
+
   #drop(key) {
     const page = this.#pages.get(key);
 
     if (!page) return;
+    if (this.full === key) this.window.unfullscreen();
+    this.#small(key);
     if (this.find.key === key) this.find.close({ keys: false });
     this.#pages.delete(key);
     this.overlay.remove_overlay(page.place);
@@ -217,6 +259,8 @@ export class Pane {
     for (const [key, page] of this.#pages) {
       page.place.visible = this.shown.includes(key) && !(page.load && !page.load.up);
     }
+
+    if (this.full && !this.#pages.get(this.full).place.visible) this.endFull();
   }
 
   /** The keyboard to the page the board says, once it has something to show, else to the board. */
@@ -230,7 +274,7 @@ export class Pane {
   async lookFor(key) {
     const page = this.#pages.get(key);
 
-    if (!page || isEditor(key)) return; // VS Code has its own
+    if (!page || isEditor(key) || this.full) return; // VS Code has its own
     if (this.find.key === key) return void this.find.entry.grab_focus();
     const look = await said(this.board.view, 'JSON.stringify(window.peixFindBar?.() ?? {})');
 
