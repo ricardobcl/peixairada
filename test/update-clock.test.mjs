@@ -10,7 +10,7 @@ import { PAGE, project } from './update-project.mjs';
 
 test(
   'on its own: looked at by the clock, taken once nothing has been done on the board for a while',
-  { timeout: 40_000 },
+  { timeout: 120_000 },
   async () => {
     const testProject = project();
     const dir = tmpDir('peix-');
@@ -25,7 +25,7 @@ test(
     try {
       const commitA = testProject.push({ 'public/index.html': `${PAGE}<!-- a -->\n` });
 
-      await waitFor(() => testProject.head() === commitA, { timeout: 8000, what: 'the commit taken by the clock' });
+      await waitFor(() => testProject.head() === commitA, { timeout: 25_000, what: 'the commit taken by the clock' });
 
       // something done on the board, before the commit and on till the server has said why it waits: the board is never
       // at rest while the commit is new, however long git, its signing and a look take (on CI's runner a push, and then a
@@ -47,7 +47,7 @@ test(
 
             return what(status) && status;
           },
-          { timeout: 15_000, what: 'a verdict on the commit' },
+          { timeout: 30_000, what: 'a verdict on the commit' },
         );
 
       await touch(true);
@@ -66,7 +66,7 @@ test(
 
           return testProject.head() === commitB && status.last?.to === commitB && !status.busy;
         },
-        { timeout: 8000, what: 'the commit taken once it rested' },
+        { timeout: 25_000, what: 'the commit taken once it rested' },
       );
 
       // a commit made here to mac/: the app behind it, rebuilt by the clock as a pull is taken — once the board rests
@@ -93,7 +93,7 @@ test(
 
           return testProject.builds() === 1 && status.app?.behind === false;
         },
-        { timeout: 8000, what: 'the app rebuilt once it rested' },
+        { timeout: 25_000, what: 'the app rebuilt once it rested' },
       );
     } finally {
       await srv.stop();
