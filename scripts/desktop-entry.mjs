@@ -2,6 +2,7 @@
 // The board among a Linux desktop's programs: a launcher, which opens it in the browser with its key, and its icon. GNOME
 // also reads a notification's name and icon off it, and lists the board in Settings › Notifications by it.
 //   node scripts/desktop-entry.mjs install | uninstall | print      (scripts/systemd.sh runs it)
+//   node scripts/desktop-entry.mjs icon      another was picked (server/linux/launcher.mjs)
 // The entry is https://specifications.freedesktop.org/desktop-entry-spec/latest/; the icon, the one the setup picks.
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, utimesSync, writeFileSync } from 'node:fs';
@@ -75,25 +76,34 @@ function themeChanged(theme) {
   if (existsSync(theme)) utimesSync(theme, new Date(), new Date());
 }
 
+/** The icon the setup picks, put where the desktop looks for it. */
+function dress({ theme, icon }) {
+  const picked = String(execFileSync(process.execPath, [join(ROOT, 'lib', 'app-icon.mjs')])).trim();
+  const images = icoImages(readFileSync(join(ROOT, 'public', 'icon', `${picked}.ico`)));
+
+  for (const size of SIZES) put(icon(size), images.get(size));
+  themeChanged(theme);
+}
+
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const { launcher, theme, icon } = places();
+  const at = places();
+  const { launcher, theme, icon } = at;
   const text = entry(ROOT, Number(process.env.PORT) || 7331);
   const what = process.argv[2];
 
   if (what === 'install') {
-    const picked = String(execFileSync(process.execPath, [join(ROOT, 'lib', 'app-icon.mjs')])).trim();
-    const images = icoImages(readFileSync(join(ROOT, 'public', 'icon', `${picked}.ico`)));
-
-    for (const size of SIZES) put(icon(size), images.get(size));
-    themeChanged(theme);
+    dress(at);
     put(launcher, text); // last: it names the icon
     console.log(`installed ${launcher}`);
+  } else if (what === 'icon') {
+    // only a launcher of this checkout's, on this port: not another's, and none is made
+    if (existsSync(launcher) && readFileSync(launcher, 'utf8') === text) dress(at);
   } else if (what === 'uninstall') {
     for (const file of [launcher, ...SIZES.map(icon)]) rmSync(file, { force: true });
     themeChanged(theme);
   } else if (what === 'print') process.stdout.write(text);
   else {
-    console.error('node scripts/desktop-entry.mjs install | uninstall | print');
+    console.error('node scripts/desktop-entry.mjs install | icon | uninstall | print');
     process.exitCode = 1;
   }
 }

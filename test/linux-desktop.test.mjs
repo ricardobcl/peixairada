@@ -1,6 +1,7 @@
 // The Linux desktop's part (server/linux/), each program a fake: what it is handed, and what is made of its answer.
 import './env.mjs'; // first: the server's modules read where its state lives as they are imported
 import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
 import { chmodSync, existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { test } from 'node:test';
@@ -300,4 +301,26 @@ test('a drawer’s scope: only as the service, only where systemd makes one, the
 
   setEnv(ctx, 'PEIXAIRADA_UNIT', '1');
   assert.deepEqual(await inScope('t1-abc', command), command, `refused by ${bin}: as it is, and it still opens`);
+});
+
+test('an icon picked in the settings goes on the launcher', ON_LINUX, async ctx => {
+  const data = tmpDir('peix-data-');
+  const srv = await startTestServer({ env: { XDG_DATA_HOME: data } });
+
+  ctx.after(() => srv.stop());
+
+  const env = { ...process.env, XDG_DATA_HOME: data, PORT: String(srv.port), CONFIG_FILE: join(data, 'none.json') };
+  const icon = join(data, 'icons/hicolor/256x256/apps/peixairada.png');
+
+  execFileSync(process.execPath, [fileURLToPath(new URL('../scripts/desktop-entry.mjs', import.meta.url)), 'install'], { env }); // prettier-ignore
+
+  const was = readFileSync(icon);
+
+  await srv.api('api/config', {
+    method: 'PUT',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ icon: 'spinnaker' }),
+  });
+
+  await waitFor(() => !readFileSync(icon).equals(was), { what: 'the launcher’s new icon' });
 });

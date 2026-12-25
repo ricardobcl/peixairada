@@ -22,8 +22,8 @@ It takes this shell's `PATH` and its `node`: install again after switching Node 
 runs the board by hand.
 
 `install` also puts peixAIrada among your desktop's programs. Its launcher does what `scripts/service.sh open` does, and
-starts the board first if it was stopped. It wears the icon *Settings › Appearance* had when you installed: install again
-after picking another.
+starts the board first if it was stopped. It wears the icon you pick in
+*Settings › Appearance*.
 
 The board's state is in `$XDG_STATE_HOME/peixairada` (`~/.local/state/peixairada`), its setup in
 `~/.config/peixairada`. `scripts/service.sh uninstall` leaves both.
