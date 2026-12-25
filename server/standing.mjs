@@ -73,14 +73,15 @@ function prAsked(session, question) {
 export function sendsInChat(session) {
   const mark = session.lastReplyAt;
 
-  if (session.sends?.mark !== mark) {
+  // `asksRead`, never `sends`: that one is the messages on their way to other chats (peers.mjs)
+  if (session.asksRead?.mark !== mark) {
     // one whose last paragraph is not all there to be read is not read
     const whole = !!session.closing && lastWords(session.replyText) === session.closing;
 
-    session.sends = { mark, read: whole ? asksToSend(session.closing, session.replyText) : null };
+    session.asksRead = { mark, read: whole ? asksToSend(session.closing, session.replyText) : null };
   }
 
-  const { read } = session.sends;
+  const { read } = session.asksRead;
 
   if (!read) return null;
   const pr = prAsked(session, read.question);

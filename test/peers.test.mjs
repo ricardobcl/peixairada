@@ -8,7 +8,7 @@ import { spawn } from 'node:child_process';
 import { appendFileSync } from 'node:fs';
 import { startTestServer, tmpDir, waitFor } from '../lib/testserver.mjs';
 import { chatLines, makeFixture, peerLines, yesterday } from '../scripts/fixture.mjs';
-import { fold, newSession, summary } from '../server.mjs';
+import { fold, newSession, sendsInChat, summary } from '../server.mjs';
 
 const SENDER = { id: 'a1a1a1a1-0000-4000-8000-000000000001', cwd: '/tmp/acme/storefront' };
 const RECEIVER = { id: 'b2b2b2b2-0000-4000-8000-000000000002', cwd: '/tmp/acme/billing-api' };
@@ -229,6 +229,17 @@ test('the sending side: a SendMessage that reached a chat keeps its msg_id; one 
   assert.equal(tc.team, true);
   assert.equal(tc.msgId, undefined);
   assert.equal(session.lastUserAt, null, "sending is Claude's doing");
+});
+
+test('a chat whose question a standing yes read still sends, and a question read loses no message on its way', () => {
+  const session = loaded(SENDER.id);
+  const messages = lines();
+
+  assert.equal(sendsInChat(session), null, 'no question of a kind it answers');
+  assert.equal(fold(session, messages.sent[0]), true, 'the call is folded');
+  assert.equal(sendsInChat(session), null, 'read again, the message on its way');
+  fold(session, messages.sent[1]);
+  assert.equal(session.entries.find(entry => entry.kind === 'tool_use').msgId, messages.delivered[0].origin.msg_id);
 });
 
 /** A process that stands for a chat's claude: the server only asks whether the pid is there (and when it started). */
