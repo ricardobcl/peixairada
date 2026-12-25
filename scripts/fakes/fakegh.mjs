@@ -37,7 +37,7 @@
 // Anything else asked of it fails, loudly.
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { isAbsolute, join } from 'node:path';
-import { answerDesk, failing, restDesk, spread } from './fakegh-desk.mjs';
+import { answerDesk, failing, readJson, restDesk, spread } from './fakegh-desk.mjs';
 
 /** A GraphQL document's tokens: names, punctuation, the spread, strings and numbers (arguments, skipped). */
 function tokens(src) {
@@ -125,14 +125,6 @@ function shape(value, sel, path, unasked) {
 }
 
 const [cmd, sub, flag, arg] = process.argv.slice(2);
-
-const readJson = file => {
-  try {
-    return JSON.parse(readFileSync(file, 'utf8'));
-  } catch {
-    return {}; // none given
-  }
-};
 
 /** The PRs of the file as `gh … --json` lists them: their address, title, state, whether a draft, whose. */
 const listed = () =>
@@ -246,13 +238,7 @@ if (cmd === 'repo' && sub === 'clone') {
   // the chat's token (2026-10-17): FAKEGH_TOKEN, else one the fake GitHub takes for FAKEGH_VIEWER
   process.stdout.write(`${process.env.FAKEGH_TOKEN || `fake-token-${process.env.FAKEGH_VIEWER || 'me'}`}\n`);
 } else if (cmd === 'pr' && sub === 'diff') {
-  let prs = {};
-
-  try {
-    prs = JSON.parse(readFileSync(process.env.FAKEGH_PRS, 'utf8'));
-  } catch {
-    // no FAKEGH_PRS: no PRs
-  }
+  const prs = readJson(process.env.FAKEGH_PRS);
 
   const match = /github\.com\/([\w.-]+)\/([\w.-]+)\/pull\/(\d+)/.exec(flag || '');
   const pr = match && prs[`${match[1]}/${match[2]}#${match[3]}`];
@@ -287,13 +273,7 @@ if (cmd === 'repo' && sub === 'clone') {
     process.exit(1);
   }
 
-  let prs = {};
-
-  try {
-    prs = JSON.parse(readFileSync(process.env.FAKEGH_PRS, 'utf8'));
-  } catch {
-    // no FAKEGH_PRS: no PRs
-  }
+  const prs = readJson(process.env.FAKEGH_PRS);
 
   const query = selection(tokens(arg.slice('query='.length)), 0).sel;
   const lacks = (process.env.FAKEGH_NO_FIELDS || '').split(',').filter(Boolean);

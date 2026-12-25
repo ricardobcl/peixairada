@@ -16,8 +16,23 @@ import { isAbsolute } from 'node:path';
 const viewer = process.env.FAKEGH_VIEWER || 'me';
 const face = login => (login ? { login, __typename: /\[bot\]$/.test(login) ? 'Bot' : 'User', avatarUrl: null } : null);
 const nowIso = () => new Date().toISOString().replace(/\.\d+Z$/, 'Z');
-const readPrs = () => (process.env.FAKEGH_PRS ? JSON.parse(readFileSync(process.env.FAKEGH_PRS, 'utf8')) : {});
+const readPrs = () => readJson(process.env.FAKEGH_PRS);
 const log = line => process.env.FAKEGH_DESK_LOG && appendFileSync(process.env.FAKEGH_DESK_LOG, `${line}\n`);
+
+/** What a test's file says; nothing of one there is none of. One that does not parse is being written at this moment, and
+ *  is read again: taken for a GitHub with no PR in it, a PR was not asked about for an hour, and its test timed out. */
+export function readJson(file) {
+  for (let tries = 0; file && existsSync(file); tries++) {
+    try {
+      return JSON.parse(readFileSync(file, 'utf8'));
+    } catch (error) {
+      if (tries >= 100) throw new Error(`${file} does not parse: ${error.message}`, { cause: error });
+      Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 20);
+    }
+  }
+
+  return {};
+}
 
 /** What `look` says of an entry, as the fields the other looks ask for: a test writes each thing once. */
 export function spread(entry) {

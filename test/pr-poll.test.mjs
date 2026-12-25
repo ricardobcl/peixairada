@@ -1,11 +1,14 @@
 // Which PRs the registry poll asks GitHub about: by how recently their chat was touched — a word in it, or a page
 // opening it — every minute, five, thirty, then not at all; never twice once merged or closed. Pure: duePrs. And gh
-// failing as a whole, through a throwaway server: nothing changes, and the polls pause.
+// failing as a whole, through a throwaway server: nothing changes, and the polls pause. The fake gh reads a file its test
+// is writing once it is written.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { execFile } from 'node:child_process';
 import { readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { promisify } from 'node:util';
 import { sleep, startTestServer, tmpDir, waitFor } from '../lib/testserver.mjs';
 import { makeFixture } from '../scripts/fixture.mjs';
 
@@ -589,3 +592,19 @@ test(
     }
   },
 );
+
+test('the fake gh waits for a file being written, and says no PR of one that is not there (2026-12-25)', async () => {
+  const prs = join(tmpDir('peix-fakegh-'), 'prs.json');
+  const fake = fileURLToPath(new URL('../scripts/fakes/fakegh.mjs', import.meta.url));
+
+  const diff = () =>
+    promisify(execFile)(process.execPath, [fake, 'pr', 'diff', url(7)], { env: { ...process.env, FAKEGH_PRS: prs } });
+
+  await assert.rejects(diff(), /no|not/i);
+  writeFileSync(prs, '{ "acme/r#7": { "di'); // as far as the write has come
+  const answer = diff();
+
+  await sleep(400);
+  writeFileSync(prs, JSON.stringify({ 'acme/r#7': { diff: 'its patch' } }));
+  assert.equal((await answer).stdout, 'its patch');
+});
