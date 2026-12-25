@@ -9,7 +9,7 @@ import { noteFirstLine, noteLaunched } from '../links.mjs';
 import { queueNotify } from '../notify.mjs';
 import { noteText } from '../plugins.mjs';
 import { noteOpened, noteOpening, notePr, notePrs } from '../prs/mentions.mjs';
-import { settleTies } from '../prs/ties.mjs';
+import { heldPrs, settleTies } from '../prs/ties.mjs';
 import { applyLiveness } from '../registry.mjs';
 import { newSession } from '../sessions.mjs';
 import { noteSlackCall, noteSlackResult, noteSlackWords } from '../slack/threads.mjs';
@@ -179,8 +179,9 @@ export function indexFile(file, { full = false, tail = TAIL_BYTES } = {}) {
 
   try {
     if (start > 0) {
-      readLines(fd, 0, Math.min(HEAD_BYTES, start), raw => parseLine(raw, line => headPrs(session, line), file));
-    } // its last line, cut, is dropped
+      readLines(fd, 0, Math.min(HEAD_BYTES, start), raw => parseLine(raw, line => headPrs(session, line), file)); // its last line, cut, is dropped
+      for (const [url, at] of heldPrs(id)) notePr(session, url, at, 'claude'); // between the two ends: as a mention, its tie is kept
+    }
 
     let skip = start > 0; // a tail starts mid-line: the first "line" is the end of one
 

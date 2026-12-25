@@ -367,3 +367,70 @@ test('from the transcripts: a home per PR in the summaries, and one made by hand
     await srv.stop();
   }
 });
+
+test('a PR named between the two ends of a long chat is on it after a restart', { timeout: 60_000 }, async () => {
+  const dir = tmpDir('peix-ties-long-');
+  const cwd = join(dir, 'ledger');
+  const at = new Date(Date.now() - 3600_000);
+  const [worked, picked, heard] = [41, 42, 43].map(pull);
+  const filler = id => Array.from({ length: 40 }, () => replyLines({ id, cwd, text: 'Adding them up.', at })).flat();
+
+  const [long, other] = makeFixture(dir, [
+    {
+      cwd,
+      title: 'The long one',
+      prompt: 'tidy the ledger',
+      reply: 'On it.',
+      at,
+      lines: id => [
+        ...filler(id),
+        ...toolLines({
+          id,
+          cwd,
+          name: 'Bash',
+          input: { command: `gh pr review ${worked} --approve` },
+          result: 'Approved',
+          at,
+        }),
+        ...replyLines({ id, cwd, text: `Approved ${worked}.`, at }),
+        ...replyLines({ id, cwd, text: `It follows ${picked}.`, at }),
+        ...replyLines({ id, cwd, text: `And ${heard} is alike.`, at }),
+        ...filler(id),
+      ],
+    },
+    { cwd, title: 'Another', prompt: `look at ${picked}`, reply: 'Looked.', at },
+  ]).chats;
+
+  const srv = await startTestServer({ claudeDir: dir, env: { TAIL_BYTES: '4096', HEAD_BYTES: '2048' } });
+
+  try {
+    const chat = async id => (await srv.api('api/sessions')).body.sessions.find(session => session.id === id);
+    const homes = async id => (await chat(id)).prs.filter(pr => pr.home).map(pr => pr.url);
+
+    assert.deepEqual((await chat(long.id)).prs, [], 'its two ends name none');
+    await srv.api(`api/sessions/${long.id}/messages`); // opened: read whole
+    await waitFor(async () => (await chat(long.id)).prs.length === 3, { what: 'the three of them' });
+
+    const home = await srv.api(`api/sessions/${long.id}/pr-home`, {
+      method: 'PUT',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ url: picked }),
+    });
+
+    assert.equal(home.status, 200);
+    const snooze = await srv.post(`api/sessions/${long.id}/snooze`, { on: 'pr', pr: worked });
+
+    assert.equal(snooze.status, 200);
+    await srv.restart();
+    await waitFor(async () => (await chat(long.id))?.prs.length, { what: 'the PRs back on it' });
+    const after = await chat(long.id);
+
+    assert.deepEqual(after.prs.map(pr => pr.url).sort(), [worked, picked], 'not the one it only heard of');
+    assert.deepEqual((await homes(long.id)).sort(), [worked, picked], 'yours by hand still its home');
+    assert.deepEqual(await homes(other.id), []);
+    assert.equal(after.snooze?.pr, worked, 'still snoozed: its PR did not leave it');
+    assert.equal(after.wokeWhy ?? null, null);
+  } finally {
+    await srv.stop();
+  }
+});

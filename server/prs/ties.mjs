@@ -4,7 +4,7 @@ import { askOpinion, dropOpinions, opinionChats, opinionOf } from './opinion.mjs
 import { shownPr } from './refs.mjs';
 import { ghRepoOf } from '../repos.mjs';
 import { schedulePush } from '../sse.mjs';
-import { forgotten, indexing, prHomes, sessions } from '../state.mjs';
+import { forgotten, indexing, prHomes, sessions, snoozed } from '../state.mjs';
 
 // ---- a PR lives on the chat that works on it (2026-12-14) ----------------------------------------------------------
 // Any chat whose words held a PR's link had that PR in full — its move, its alert, its un-tick, a row of home —, so a
@@ -22,7 +22,8 @@ import { forgotten, indexing, prHomes, sessions } from '../state.mjs';
 // page calls no other. A PR only ever named or mentioned still has a home — the chat that said it last —, or nothing on
 // the board would say its move. `pr.tie` and `pr.home` ride each chat's own PR entry into its summary.
 // What a chat did is read from its transcript, and the boot reads only a long one's two ends: the strong ties, once
-// seen, are kept in the board's database (`pr_ties`) and hold through a restart, until the PR is taken off the chat.
+// seen, are kept in the board's database (`pr_ties`) and hold through a restart, until the PR is taken off the chat —
+// the PR put back on a chat whose two ends do not name it (heldPrs, 2026-12-25).
 export const TIES = ['mentioned', 'named', 'works', 'owns']; // the weakest first
 
 const strength = tie => TIES.indexOf(tie);
@@ -56,6 +57,22 @@ function keepTie(id, url, tie, at) {
   } catch (error) {
     console.error(`[peixairada] a PR's tie not kept — ${error.message}`);
   }
+}
+
+/** The PRs the board holds a chat to by its own record, the oldest first: its strong ties, those you made it the home of,
+ *  the one its snooze waits on. A long transcript's two ends may name none of them. */
+export function heldPrs(id) {
+  /** @type {Map<string, string | null>} */
+  const held = new Map();
+
+  for (const [url, home] of Object.entries(prHomes)) if (home === id) held.set(url, null);
+  if (snoozed[id]?.pr) held.set(snoozed[id].pr, snoozed[id].at);
+
+  for (const [key, { at }] of kept) {
+    if (key.startsWith(`${id}\n`)) held.set(key.slice(id.length + 1), new Date(at).toISOString());
+  }
+
+  return [...held].sort(([, one], [, two]) => (Date.parse(one) || 0) - (Date.parse(two) || 0));
 }
 
 /** A PR taken off a chat, or a chat gone: what was kept of it goes too. `url` null: every PR of the chat's. */
