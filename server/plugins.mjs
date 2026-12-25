@@ -1129,6 +1129,11 @@ const kept = new Map(); // a chat → its last words, [text, ts, by], for a plug
 export function noteText(session, text, ts, by) {
   if (!pluginEntries().length || session.aside) return; // `aside`: words they have had (transcript/whole.mjs)
 
+  if (session.heldWords) {
+    session.heldWords.push([text, ts, by]);
+    return;
+  } // read in slices (transcript/open.mjs): told together at its end, or another reading's between would begin it anew
+
   if (text === null) kept.delete(session.id);
   else {
     const list = kept.get(session.id) || [];

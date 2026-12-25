@@ -1,0 +1,188 @@
+// A long chat opened (transcript/open.mjs): its end answers at once, the whole of it takes the board's place once read,
+// and an `entries` event says how the end's numbers stand in it — with what was written meanwhile, and no alert twice.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { appendFileSync, writeFileSync } from 'node:fs';
+import { startTestServer, tmpDir, waitFor } from '../lib/testserver.mjs';
+import { chatLines, makeFixture, prLinkLine, replyLines } from '../scripts/fixture.mjs';
+
+const cwd = '/Users/test/repo-a';
+const HOUR = 3_600_000;
+const PR = 'https://github.com/acme/widgets/pull/7';
+const TURNS = 3000;
+
+/** A chat whose every line is wide: about 12 MB, the PR it is about named in the middle of it alone. */
+const turns = id =>
+  Array.from({ length: TURNS }, (_, turn) => [
+    ...chatLines({
+      id,
+      cwd,
+      at: new Date(Date.now() - 40 * HOUR + turn * 30_000),
+      prompt: `Question ${turn}`,
+      reply: `Reply ${turn}. ${'wide '.repeat(700)}`,
+    }),
+    ...(turn === 1000 ? [prLinkLine({ id, url: PR, at: new Date(Date.now() - 40 * HOUR + turn * 30_000) })] : []),
+  ]).flat();
+
+const asText = lines => lines.map(line => `${JSON.stringify(line)}\n`).join('');
+
+/** The stream's events as they come, handed back once its snapshot is in. */
+async function stream(srv) {
+  const res = await fetch(`${srv.url}events?key=${srv.key}`);
+  const reader = res.body.getReader();
+  const dec = new TextDecoder();
+  const got = [];
+  const { promise, resolve } = /** @type {PromiseWithResolvers<void>} */ (Promise.withResolvers());
+
+  (async () => {
+    for (let buf = ''; ;) {
+      const { value, done } = await reader.read();
+
+      if (done) break;
+      const parts = (buf + dec.decode(value, { stream: true })).split('\n\n');
+
+      buf = parts.pop();
+
+      for (const part of parts) {
+        const match = /^event: (\w+)\ndata: (.*)$/s.exec(part);
+
+        if (match) got.push({ event: match[1], data: JSON.parse(match[2]) });
+        if (match?.[1] === 'snapshot') resolve();
+      }
+    }
+  })().catch(() => {}); // cancelled at the test's end
+
+  await promise;
+  return { got, of: name => got.filter(one => one.event === name).map(one => one.data), stop: () => reader.cancel() };
+}
+
+const longChat = () => {
+  const fx = makeFixture(tmpDir('peix-fx-'), [
+    { cwd, title: 'Long', prompt: 'Start', reply: 'Started.', lines: turns },
+  ]);
+
+  return { fx, chat: fx.chats[0] };
+};
+
+test('a long chat’s end answers at once, and its numbers are told in the whole', { timeout: 60_000 }, async () => {
+  const { fx, chat } = longChat();
+  const srv = await startTestServer({ claudeDir: fx.dir, env: { OPEN_BYTES: '200000' } });
+
+  try {
+    const base = `api/sessions/${chat.id}`;
+    const feed = await stream(srv);
+    const first = (await srv.api(`${base}/messages`)).body;
+
+    assert.equal(first.more, true, 'the end alone');
+    assert.ok(first.entries.length >= 30 && first.entries.length < 200, `${first.entries.length} entries`);
+    assert.equal(first.upto, first.entries.length);
+    assert.match(first.entries.at(-1).text, new RegExp(`^Reply ${TURNS - 1}\\.`));
+
+    const told = await waitFor(() => feed.of('entries')[0], { what: 'the whole read' });
+    const whole = (await srv.api(`${base}/messages`)).body;
+
+    assert.equal(whole.more, undefined);
+    assert.equal(whole.session.loaded, true);
+    assert.equal(whole.entries.length, 800);
+    assert.deepEqual([told.was, told.gen, told.entries.length], [first.gen, whole.gen, 0]);
+    assert.deepEqual([first.upto + told.by, told.from], [whole.upto, whole.upto - 800]);
+    assert.deepEqual(whole.entries.slice(-first.entries.length), first.entries, 'the same entries');
+
+    const older = (await srv.api(`${base}/entries?from=${told.from}&to=${whole.upto - first.entries.length}`)).body;
+
+    assert.equal(older.gen, whole.gen);
+    assert.deepEqual([...older.entries, ...first.entries], whole.entries, 'the rest goes on top');
+
+    assert.ok(
+      whole.session.prs.some(pr => pr.url === PR),
+      'and a PR named in the middle of it is the chat’s',
+    );
+
+    feed.stop();
+  } finally {
+    await srv.stop();
+  }
+});
+
+test('what is written while a long chat is read is on the page once', { timeout: 60_000 }, async () => {
+  const { fx, chat } = longChat();
+  const srv = await startTestServer({ claudeDir: fx.dir, env: { OPEN_BYTES: '200000' } });
+
+  try {
+    const base = `api/sessions/${chat.id}`;
+    const feed = await stream(srv);
+    const opened = srv.api(`${base}/messages`);
+    const said = Array.from({ length: 12 }, (_, index) => `Meanwhile ${index}`);
+
+    for (const text of said) {
+      appendFileSync(chat.file, asText(replyLines({ id: chat.id, cwd, text })));
+      await new Promise(resolve => setTimeout(resolve, 15));
+    }
+
+    const first = (await opened).body;
+
+    assert.equal(first.more, true);
+
+    // as the page takes them (mergeEntries): renumbered once, then only what is past what it has
+    let { gen, upto } = first;
+    const entries = [...first.entries];
+
+    await waitFor(() => feed.of('entries').at(-1)?.entries.at(-1)?.text === said.at(-1), { what: 'the last reply' });
+
+    for (const batch of feed.of('entries')) {
+      if (batch.was === gen) [gen, upto] = [batch.gen, upto + batch.by];
+      assert.equal(batch.gen, gen, 'no reading unheard of');
+      const from = batch.upto - batch.entries.length;
+
+      assert.ok(from <= upto, 'no gap');
+      entries.push(...batch.entries.slice(upto - from));
+      upto = Math.max(upto, batch.upto);
+    }
+
+    const now = (await srv.api(`${base}/messages`)).body;
+
+    assert.deepEqual([gen, upto], [now.gen, now.upto]);
+    assert.deepEqual(entries, now.entries.slice(-entries.length));
+
+    assert.deepEqual(
+      entries.slice(-12).map(entry => entry.text),
+      said,
+    );
+
+    feed.stop();
+  } finally {
+    await srv.stop();
+  }
+});
+
+test('a long chat written anew while it is read is asked for again', { timeout: 60_000 }, async () => {
+  const { fx, chat } = longChat();
+  const srv = await startTestServer({ claudeDir: fx.dir, env: { OPEN_BYTES: '200000' } });
+
+  try {
+    const base = `api/sessions/${chat.id}`;
+    const feed = await stream(srv);
+    const first = (await srv.api(`${base}/messages`)).body;
+
+    writeFileSync(chat.file, asText(chatLines({ id: chat.id, cwd, prompt: 'anew', reply: 'done', at: new Date() })));
+
+    const last = await waitFor(
+      async () => {
+        const { body } = await srv.api(`${base}/messages`);
+
+        return body.entries.length === 2 && body;
+      },
+      { what: 'the new file' },
+    );
+
+    assert.deepEqual(
+      last.entries.map(entry => entry.text),
+      ['anew', 'done'],
+    );
+
+    assert.ok(last.gen > first.gen, 'another reading: the page’s numbers are no use');
+    feed.stop();
+  } finally {
+    await srv.stop();
+  }
+});

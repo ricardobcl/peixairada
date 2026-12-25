@@ -18,7 +18,7 @@ import { queueSessionPrs } from '../prs/status.mjs';
 import { undoOpinion } from '../prs/opinion.mjs';
 import { homeChat, settleTie } from '../prs/ties.mjs';
 import { unwaiveTurn, waiveTurn } from '../prs/turn.mjs';
-import { applyLiveness, loadRegistry } from '../registry.mjs';
+import { loadRegistry } from '../registry.mjs';
 import { repoUrls } from '../repos.mjs';
 import { projectList, sortedSummaries, summary } from '../sessions.mjs';
 import { armSnoozes, snoozeOf } from '../snooze.mjs';
@@ -64,11 +64,20 @@ import { cannotSay, sayTo } from '../terminals/say.mjs';
 import { killTerm } from '../terminals/spawn.mjs';
 import { endClaude, terms } from '../terminals/terms.mjs';
 import { dayOf } from '../today.mjs';
-import { indexFile } from '../transcript/read.mjs';
+import { openChat } from '../transcript/open.mjs';
 import { cut } from '../transcript/text.mjs';
 import { findOlder, olderEntries } from '../transcript/whole.mjs';
 
 const SAY_MAX = 20_000; // characters of an answer
+
+/** Opening a chat refreshes its PRs' statuses and its tickets', and keeps them polled; the SSE push carries them in. */
+function askNamed(session) {
+  queueSessionPrs(session);
+
+  for (const ticket of session.tickets) {
+    if (ticketWanted(ticket.key) && Date.now() >= jiraPauseUntil) queueTicket(ticket.key);
+  }
+}
 
 /** The chats as the pages read them: the list, a chat's entries and agents, the day, a handoff, the chats naming a
  *  PR. */
@@ -95,22 +104,13 @@ export async function chatReadRoutes(req, res, url, path) {
 
     if (!session) return json(res, 404, { error: 'unknown session' });
 
-    if (!session.loaded && session.file) {
-      indexFile(session.file, { full: true });
-      applyLiveness(sessions.get(match[1]));
-    }
-
-    const cur = sessions.get(match[1]);
+    const { session: cur, entries, gen, upto, rest } = openChat(session);
 
     cur.openedAt = Date.now();
-    resolvePeers(cur, cur.entries); // who sent a message, where one went (2026-10-31)
-    queueSessionPrs(cur); // opening a chat refreshes its PR statuses and keeps them polled; the SSE push carries them in
-
-    for (const ticket of cur.tickets) {
-      if (ticketWanted(ticket.key) && Date.now() >= jiraPauseUntil) queueTicket(ticket.key);
-    } // …and its tickets
-
-    return json(res, 200, { session: summary(cur), entries: cur.entries, gen: cur.gen, upto: cur.entryCount }); // the entries end at upto
+    resolvePeers(cur, entries); // who sent a message, where one went (2026-10-31)
+    askNamed(cur);
+    rest?.then(whole => whole && askNamed(whole)); // a long one's others, named further up
+    return json(res, 200, { session: summary(cur), entries, gen, upto, ...(rest && { more: true }) }); // the entries end at upto
   }
 
   // Claude's last reply, whole: what the sitting shows over its question (2026-12-24)

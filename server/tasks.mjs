@@ -2,11 +2,10 @@
 import { existsSync, realpathSync } from 'node:fs';
 import { execFile } from 'node:child_process';
 import { findBin } from './bins.mjs';
-import { applyLiveness } from './registry.mjs';
 import { schedulePush } from './sse.mjs';
 import { sessions } from './state.mjs';
 import { noteSpan } from './today.mjs';
-import { indexFile } from './transcript/read.mjs';
+import { openChat } from './transcript/open.mjs';
 import { resultText, snippet } from './transcript/text.mjs';
 
 // ---- background tasks: a monitor, or a command left running -------------------------------------------------
@@ -289,8 +288,7 @@ export function findTasks() {
       continue;
     }
 
-    indexFile(session.file, { full: true });
-    applyLiveness(sessions.get(session.id));
+    openChat(session);
     return;
   }
 }

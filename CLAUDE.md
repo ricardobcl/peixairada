@@ -1,11 +1,10 @@
 # peixAIrada — working notes
 
-One board for every Claude Code chat on this Mac. It reads what Claude Code already writes to `~/.claude`, and uses no
-private API.
+One board for every Claude Code chat on this Mac, read off what Claude Code writes to `~/.claude`: no private API.
 
-**Three documents, three jobs.** [README.md](README.md) and [docs/GUIDE.md](docs/GUIDE.md) are for the user. This file
-holds what a session needs to change the code without breaking it: each bullet the rule, the names to grep for and
-the test that holds it (after →), nothing a head comment or a test already says. [docs/DECISIONS.md](docs/DECISIONS.md) holds open items, things decided against and standing product decisions.
+[README.md](README.md) and [docs/GUIDE.md](docs/GUIDE.md) are for the user. This file holds what a session needs to
+change the code without breaking it: each bullet the rule, the names to grep for and the test that holds it (after →),
+nothing a head comment or a test says. [docs/DECISIONS.md](docs/DECISIONS.md) holds open items, things decided against and standing product decisions.
 **The why of a change goes in its commit body** (`git log -S <name>`). The app's shell has its own:
 [mac/CLAUDE.md](mac/CLAUDE.md).
 
@@ -16,7 +15,7 @@ its rule; a feature is described in its file's head.
 
 * **No real names.** Nothing names the real org, its repos or the people on its PRs: use `acme` and stand-ins.
   Commits carry GitHub's noreply address (this repo's `user.email`).
-* **A commit message is a subject line, a blank line, then the body**, which says why.
+* **A commit message is a subject line, a blank line, then the body.**
 * **No comment quotes a person.**
 * **Run `npm run format` before a commit** (Prettier, then ESLint's fixes); `npm run check` fails the rest.
 * **Plain JS, type-checked** (checkJs, strict off; types are JSDoc). The page's script is checked whole, as served
@@ -69,7 +68,7 @@ npm run scenarios  # all; `-- drawer` narrows
 
 | Signal | Source |
 |---|---|
-| Transcript | `~/.claude/projects/<cwd-slug>/<session-id>.jsonl`: `fs.watch(recursive)` from before the boot scan, live chats also stat'ed on the poll. Boot reads the last `TAIL_BYTES` (`headPrs` the first `HEAD_BYTES`); an opened chat is read whole (`readLines`) |
+| Transcript | `~/.claude/projects/<cwd-slug>/<session-id>.jsonl`: `fs.watch(recursive)` from before the boot scan, live chats also stat'ed on the poll. Boot reads the last `TAIL_BYTES` (`headPrs` the first `HEAD_BYTES`); an opened chat is read whole (`openChat`) |
 | Alive | `~/.claude/sessions/<pid>.json`, `process.kill(pid, 0)` and the pid's start time (`procAlive`). Polled every 10 s: pids die silently |
 | Where it runs | `entrypoint` (`inVsCode()`). With several processes on one chat, the drawer's is `live`, the rest `rivals`. A background session (`kind: bg`, `jobOf`) attaches by `claude attach <job>`, ends by `claude stop` |
 | Reply finished | `stop_reason` in `TURN_ENDS`, or the registry's `idle` after your last word (`statusOf`), never while a sub-agent works (`AGENT_STALE_MS`) |
@@ -119,7 +118,8 @@ real one (by device and inode), and `inClaudeDir` refuses a chat folder inside i
 * **One spawn per chat and kind at a time** (`spawnOnce`). **Only the registry's own process is signalled**:
   `endClaude(entry)` checks its start time (`sameProcess`), and again before SIGKILL.
   → `terminals.test.mjs`, `chat-remove.test.mjs`
-* **The open chat's entries are numbered on the wire** (`gen`, `upto`): another `gen` or a gap means a refetch.
+* **The open chat's entries are numbered on the wire** (`gen`, `upto`): another `gen` or a gap means a refetch; `was`,
+  a long chat's end now numbered in its whole (`olderFill`). → `open-long.mjs`
 * **The holder socket is `setEncoding('utf8')` on both ends.**
 * **Every CLI goes through `findBin()`**, `git` included: the app's server has a bare PATH (`<NAME>_BIN` overrides).
   A new network call joins the GUIDE's list of what leaves the Mac.

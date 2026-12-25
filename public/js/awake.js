@@ -117,6 +117,7 @@ function leaveChat(head = NO_CHAT.head, log = NO_CHAT.log, color = null) {
   home.left = null;
   state.entries = [];
   Object.assign(logOf, { id: null, gen: null, upto: null, waiting: false, pending: [] });
+  restIn();
   history.replaceState(null, '', location.pathname);
   hidePr();
   syncTerm(null);

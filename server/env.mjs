@@ -44,6 +44,7 @@ export const NOTIFY = process.env.NOTIFY || 'native'; // native | off
 export const TAIL_BYTES = Number(process.env.TAIL_BYTES || 512 * 1024);
 export const HEAD_BYTES = Number(process.env.HEAD_BYTES || 64 * 1024); // where a chat tailed at boot is read for its PRs too (headPrs)
 export const MAX_ENTRIES = Number(process.env.MAX_ENTRIES || 800);
+export const OPEN_BYTES = Number(process.env.OPEN_BYTES || 4 << 20); // how much of a long chat's end answers its opening (transcript/open.mjs)
 export const REGISTRY_POLL_MS = Number(process.env.REGISTRY_POLL_MS || 10_000); // pids die silently; so do background commands (sweepTasks)
 export const SHARE_MS = Number(process.env.SHARE_MS || 3600_000); // how long a page stays shared with its chat's Claude (shares.mjs)
 // Two of the page's clocks a test server turns short (2026-12-14, lib/testserver.mjs): the home's sea at rest after

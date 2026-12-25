@@ -5,11 +5,21 @@
 // array, one in both was drawn twice, one pushed while a long chat was read was lost.
 // Each ask is numbered and only the newest answer is taken (2026-10-14): two for one chat (a double click on its card,
 // A → B → A) took both, and the second, read before what the stream had brought since the first, put the log back.
-const logOf = { id: null, gen: null, upto: null, waiting: false, pending: [], ask: 0 };
+// A long chat's answer is its end alone (`more`): `rest` until what comes before it is on the page (olderFill).
+const logOf = { id: null, gen: null, upto: null, waiting: false, pending: [], ask: 0, rest: null };
+
+/** Nothing more to wait for: the older part is in, or the page is on another reading or another chat. */
+function restIn() {
+  logOf.rest?.resolve();
+  logOf.rest = null;
+}
 
 /** A fetch on its way for chat `id`: the stream's entries wait for it. Its number, for `newest()`. */
-const awaitEntries = id =>
-  Object.assign(logOf, { id, waiting: true, ask: logOf.ask + 1, pending: logOf.id === id ? logOf.pending : [] }).ask;
+function awaitEntries(id) {
+  if (logOf.id !== id) restIn();
+  return Object.assign(logOf, { id, waiting: true, ask: logOf.ask + 1, pending: logOf.id === id ? logOf.pending : [] })
+    .ask;
+}
 
 const newest = ask => logOf.ask === ask;
 
@@ -20,6 +30,8 @@ function takeEntries(id, data) {
 
   state.entries = data.entries;
   Object.assign(logOf, { id, gen: data.gen ?? null, upto: data.upto ?? null, waiting: false, pending: [] });
+  if (data.more) logOf.rest ??= Promise.withResolvers();
+  else restIn();
   for (const batch of pending) mergeEntries(batch);
 }
 
@@ -36,6 +48,11 @@ function mergeEntries(batch) {
     state.entries.push(...batch.entries);
     return;
   } // a server from before the numbers, or a fetch that failed
+
+  if (batch.was != null && batch.was === logOf.gen) {
+    Object.assign(logOf, { gen: batch.gen, upto: logOf.upto + batch.by });
+    olderFill(batch.from).finally(restIn);
+  } // the long chat this is the end of, read whole: the same entries, numbered in it
 
   if (batch.gen !== logOf.gen) {
     refetchCurrent();

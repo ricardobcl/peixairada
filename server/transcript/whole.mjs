@@ -5,19 +5,18 @@ import { closeSync, fstatSync, openSync } from 'node:fs';
 import { StringDecoder } from 'node:string_decoder';
 import { newSession } from '../sessions.mjs';
 import { fold } from './fold.mjs';
-import { parseLine, readLines } from './read.mjs';
+import { parseLine, readSliced, stopTimers } from './read.mjs';
 import { drawnText, foldText } from './text.mjs';
 
 const HOLD_MS = 10 * 60_000;
-const SLICE = 4 << 20; // read this much at a time, the server answering between: a transcript can be 90 MB
 
 /** @type {{ id: string, gen: number, reading: Promise<any[]>, texts: string[], timer?: NodeJS.Timeout } | null} */
 let held = null;
 
-async function readWhole(session) {
-  // the chat's look-alike: `aside` keeps every entry (pushEntry) and tells the plugins nothing (noteText), a first line
-  // already known ties no copies (noteFirstLine), and a re-read alerts nobody
-  const whole = Object.assign(newSession(session.id, session.file), {
+/** A chat's look-alike, read beside the one the board holds: `aside` keeps every entry (pushEntry) and tells the plugins
+ *  nothing (noteText), a first line already known ties no copies (noteFirstLine), and a re-read alerts nobody. */
+export const asideChat = session =>
+  Object.assign(newSession(session.id, session.file), {
     aside: true,
     silent: true,
     loaded: true,
@@ -26,31 +25,21 @@ async function readWhole(session) {
     live: session.live,
   });
 
+async function readWhole(session) {
+  const whole = asideChat(session);
   const fd = openSync(session.file, 'r');
 
   try {
-    const { size } = fstatSync(fd);
-    const dec = new StringDecoder('utf8');
-    let lead = ''; // a line the last slice cut
-
-    for (let from = 0; from < size; from += SLICE) {
-      const rest = readLines(
-        fd,
-        from,
-        Math.min(size, from + SLICE),
-        raw => {
-          parseLine(lead + raw, line => fold(whole, line), session.file);
-          lead = '';
-        },
-        dec,
-      );
-
-      lead += rest;
-      await new Promise(resolve => setImmediate(resolve));
-    }
+    await readSliced(
+      fd,
+      0,
+      fstatSync(fd).size,
+      raw => parseLine(raw, line => fold(whole, line), session.file),
+      new StringDecoder('utf8'),
+    );
   } finally {
     closeSync(fd);
-    for (const timer of ['pushTimer', 'notifyTimer', 'driftTimer']) clearTimeout(whole[timer]);
+    stopTimers(whole);
   }
 
   return whole.entries;
@@ -146,6 +135,9 @@ const SINCE_ROOM = 12; // entries over the one asked for by its time
 
 /** The chat's entries from one number up to another, or from what was said `since` that time (ms) up to it. */
 export async function olderEntries(session, from, to, since = 0) {
+  const kept = session.entryCount - session.entries.length; // the oldest the board itself holds
+
+  if (session.loaded && !since && from >= kept) return session.entries.slice(from - kept, Math.max(0, to - kept));
   const { entries } = await wholeOf(session, to);
   const first = since ? entries.findIndex(entry => entry.ts && Date.parse(entry.ts) >= since) : -1;
 

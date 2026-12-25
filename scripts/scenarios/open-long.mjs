@@ -1,0 +1,109 @@
+// A long chat opened (2026-12-25, transcript/open.mjs). What this checks: its end is drawn first and stands at its foot,
+// what the board keeps of the rest comes in over it with nothing in sight moved and nothing said twice, a chat left
+// meanwhile takes none of it, and ⌘F counts the whole chat once it is read.
+import { realpathSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { chatLines, makeFixture } from '../fixture.mjs';
+
+const HOUR = 3_600_000;
+const TURNS = 3000;
+const cwd = realpathSync(tmpdir());
+
+const turns = id =>
+  Array.from({ length: TURNS }, (_, turn) =>
+    chatLines({
+      id,
+      cwd,
+      at: new Date(Date.now() - 40 * HOUR + turn * 30_000),
+      prompt: `Question ${turn}${turn % 1000 === 10 ? ' about the penguin' : ''}`,
+      reply: `Reply ${turn}. ${'wide '.repeat(700)}`,
+    }),
+  ).flat();
+
+export const meta = { server: true, fixture: 'auto', env: { OPEN_BYTES: '200000' } };
+
+export default async function (ctx) {
+  const at = new Date(Date.now() - 41 * HOUR);
+
+  const { chats } = makeFixture(ctx.fixture.dir, [
+    { cwd, title: 'A long one', prompt: 'Start', reply: 'Started.', at, lines: turns },
+    { cwd, title: 'A second long one', prompt: 'Start', reply: 'Started.', at, lines: turns },
+    { cwd, title: 'A short one', prompt: 'Hello', reply: 'Hello yourself.' },
+  ]);
+
+  const [long, other, short] = chats;
+  const out = {};
+
+  const look = () =>
+    ctx
+      .evaluate(
+        `JSON.stringify((() => {
+          const log = document.querySelector('#log');
+          const said = [...log.querySelectorAll('.msg')].map(el => el.textContent.match(/(Question|Reply) \\d+/)?.[0]).filter(Boolean);
+          return { n: said.length, twice: said.length - new Set(said).size, first: said[0], last: said.at(-1),
+            foot: Math.round(log.scrollHeight - log.scrollTop - log.clientHeight) };
+        })())`,
+      )
+      .then(JSON.parse);
+
+  // every state of the log, as each frame drew it
+  const watch = `window.__seen = []; (() => {
+    const log = document.querySelector('#log');
+    const step = () => {
+      const last = [...log.querySelectorAll('.msg')].at(-1);
+      const seen = { n: log.querySelectorAll('.msg').length, top: last ? Math.round(last.getBoundingClientRect().bottom) : null, sid: log.dataset.sid };
+      if (JSON.stringify(seen) !== JSON.stringify(window.__seen.at(-1))) window.__seen.push(seen);
+      window.__raf = requestAnimationFrame(step);
+    };
+    step();
+  })()`;
+
+  await ctx.waitFor(`window.peix.session('${short.id}')`, { what: 'the chats on the board' });
+  await ctx.openChat(short.id);
+  await ctx.evaluate(watch);
+  await ctx.openChat(long.id);
+
+  await ctx.waitFor(`document.querySelectorAll('#log .msg').length === 800`, {
+    what: 'the rest of what the board keeps',
+  });
+
+  await ctx.settle();
+  out.long = await look();
+  out.seen = (await ctx.evaluate('window.__seen')).filter(one => one.sid === long.id && one.n);
+  ctx.assert.equal(out.long.twice, 0, 'nothing said twice');
+  ctx.assert.deepEqual([out.long.first, out.long.last], [`Question ${TURNS - 400}`, `Reply ${TURNS - 1}`]);
+  ctx.assert.ok(out.long.foot < 2, `at its foot (${out.long.foot})`);
+  ctx.assert.ok(out.seen[0].n < 200, `its end first (${out.seen[0].n})`);
+  const [{ n: alone }] = out.seen;
+  const stood = out.seen.findLast(one => one.n === alone).top; // where the open left it
+
+  ctx.assert.ok(
+    out.seen.every(one => one.n === alone || one.top === stood),
+    `its last words stood still as the rest came in (${JSON.stringify(out.seen)})`,
+  );
+
+  // the count is the whole chat's
+  await ctx.cmd('KeyF');
+  await ctx.fill('.fbox input', 'penguin');
+  await ctx.waitFor(`document.querySelector('.fnum').textContent === '1 of 3'`, { what: 'the whole chat counted' });
+
+  await ctx.evaluate(
+    `document.querySelector('.fbox input').dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }))`,
+  );
+
+  // a second one, left before its rest is in: the short one keeps its own words
+  await ctx.evaluate(`location.hash = '${other.id}'`);
+  await ctx.waitFor(`document.querySelector('#log').dataset.sid === '${other.id}'`, { what: 'the second long one' });
+  await ctx.openChat(short.id);
+  await ctx.sleep(600);
+  out.short = await ctx.evaluate(`document.querySelectorAll('#log .msg').length`);
+  ctx.assert.equal(out.short, 2, 'none of the long one’s');
+
+  // …and opened again it is whole
+  await ctx.openChat(other.id);
+  await ctx.waitFor(`document.querySelectorAll('#log .msg').length === 800`, { what: 'the second one whole' });
+  out.other = await look();
+  ctx.assert.deepEqual([out.other.twice, out.other.last], [0, `Reply ${TURNS - 1}`]);
+  out.shot = await ctx.shot('long');
+  return out;
+}

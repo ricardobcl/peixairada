@@ -78,6 +78,59 @@ export function readLines(fd, start, end, onLine, dec = new StringDecoder('utf8'
   return rest; // the decoder keeps the bytes of a character cut at `end`: the next read (tailFile, s.dec) completes it
 }
 
+const SLICE = 1 << 20; // a few ms of reading and folding
+
+/** The same, SLICE by SLICE with the server answering between: a transcript can be 150 MB, a quarter of a second in one
+ *  go. `lead` is the unfinished line a read before this one ended on. */
+export async function readSliced(fd, start, end, onLine, dec, lead = '') {
+  for (let from = start; from < end; from += SLICE) {
+    const rest = readLines(
+      fd,
+      from,
+      Math.min(end, from + SLICE),
+      raw => {
+        onLine(lead + raw);
+        lead = '';
+      },
+      dec,
+    );
+
+    lead += rest;
+    await new Promise(resolve => setImmediate(resolve));
+  }
+
+  return lead;
+}
+
+/** What a transcript cannot say of its chat: the machine's word, and the pages'. */
+const CARRIED = [
+  'live',
+  'rivals',
+  'alive',
+  'startedAt',
+  'openedAt',
+  'agentsRunning',
+  'agentRuns',
+  'agentRows',
+  'agentAll',
+  'agentSig',
+  'agentSaid',
+  'headNow',
+  'headOk',
+  'peers',
+  'tasksGone',
+  'forkAt',
+  'backOwed',
+];
+
+export function carryOver(session, prev) {
+  for (const key of CARRIED) session[key] = prev[key];
+}
+
+export function stopTimers(session) {
+  for (const timer of ['pushTimer', 'notifyTimer', 'driftTimer']) clearTimeout(session[timer]);
+}
+
 /**
  * Read the tail (or all) of a transcript and rebuild the session from it. A chat the board already holds keeps what
  * the transcript cannot say — its process, its sub-agents — and its timers are stopped, so
@@ -107,31 +160,8 @@ export function indexFile(file, { full = false, tail = TAIL_BYTES } = {}) {
   session.bornAt = st.birthtimeMs;
 
   if (prev) {
-    for (const key of [
-      'live',
-      'rivals',
-      'alive',
-      'startedAt',
-      'openedAt',
-      'agentsRunning',
-      'agentRuns',
-      'agentRows',
-      'agentAll',
-      'agentSig',
-      'agentSaid',
-      'headNow',
-      'headOk',
-      'peers',
-      'tasksGone',
-      'forkAt',
-      'backOwed',
-    ]) {
-      session[key] = prev[key];
-    }
-
-    clearTimeout(prev.pushTimer);
-    clearTimeout(prev.notifyTimer);
-    clearTimeout(prev.driftTimer);
+    carryOver(session, prev);
+    stopTimers(prev);
     session.silent = !!prev.file;
   }
 
@@ -168,9 +198,15 @@ export function indexFile(file, { full = false, tail = TAIL_BYTES } = {}) {
 
   session.offset = st.size;
   session.newEntries = []; // initial load: nothing is "new"
+  return settleRead(session, prev);
+}
+
+/** A chat read again takes the board's place of `prev`, the one it had: what the lines read could not say is kept, the
+ *  alerts still owed go on. The page is told of the summary; of the entries, by whoever read them. */
+export function settleRead(session, prev) {
   if (!session.cwd && prev?.cwd) session.cwd = prev.cwd;
   if (!session.tasks?.size && prev?.tasks?.size) session.tasks = prev.tasks; // a tail re-read has not seen the calls that started them
-  if (!full && prev?.touched.size) session.touched = new Map([...prev.touched, ...session.touched]); // nor the files it read and wrote
+  if (session.truncatedHead && prev?.touched.size) session.touched = new Map([...prev.touched, ...session.touched]); // nor the files it read and wrote
   if (!session.todos && prev?.todos) session.todos = prev.todos; // nor the checklist written before the tail (2026-12-12)
   if (prev?.mateTypes?.size) session.mateTypes = new Map([...prev.mateTypes, ...(session.mateTypes || [])]); // nor the spawns that named its teammates' categories
 
@@ -195,8 +231,8 @@ export function indexFile(file, { full = false, tail = TAIL_BYTES } = {}) {
   settleDrift(session);
   delete session.silent;
   noteText(session, null); // read again: what the plugins kept of the reading before goes (2026-12-02)
-  sessions.set(id, session);
-  fileToSession.set(file, id);
+  sessions.set(session.id, session);
+  fileToSession.set(session.file, session.id);
   if (!indexing) settleTies(); // its PRs' homes at once: a chat read again has none on its new entries (prs/ties.mjs)
 
   if (prev) {

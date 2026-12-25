@@ -161,6 +161,7 @@ export const BOARD_ENV = new Set([
   'AWAKE_ADMIN',
   'MAX_ENTRIES',
   'TAIL_BYTES',
+  'OPEN_BYTES',
   'HEAD_BYTES',
   'CHANGES_MAX',
   'PATHS_LIST_MS',

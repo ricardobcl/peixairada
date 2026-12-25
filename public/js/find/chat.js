@@ -50,6 +50,7 @@ function findStrip(session) {
 const OLDER_ROOM = 12; // entries over the match, so it does not come up as the first thing there is
 const OLDER_LEAST = 150; // …and at least so many, or a common word is a fetch a match
 const OLDER_DRAW = 600; // drawn at a time, a frame between
+const OLDER_FILL = 120; // …where nobody asked for them: a chat just opened
 const OLDER_WAIT = 160; // ms a word waits before the server is asked, one typed on asked once
 
 const older = { key: '', before: 0, hits: [], timer: 0 };
@@ -69,7 +70,7 @@ function olderAsk(word) {
   if (older.key === key && older.before >= before) return;
   clearTimeout(older.timer);
   Object.assign(older, { key, before, hits: [] });
-  if (!word || !before) return;
+  if (!word || !before || logOf.rest) return; // a chat still being read is asked once its numbers are in (olderFill)
 
   older.timer = setTimeout(async () => {
     try {
@@ -129,18 +130,43 @@ async function olderStep() {
 }
 
 /** Entries put over the oldest on the page, the last of them first, a frame between; false once `still` says no. */
-async function olderDraw(entries, still) {
-  for (let end = entries.length; end > 0 && still(); end -= OLDER_DRAW) {
-    logOlder(entries.slice(Math.max(0, end - OLDER_DRAW), end));
+async function olderDraw(entries, still, many = OLDER_DRAW) {
+  for (let end = entries.length, start; end > 0 && still(); end = start) {
+    start = Math.max(0, end - many);
+    while (start > 0 && entries[start].kind !== 'text') start--; // a run of tool calls is one group: never cut in two
+    logOlder(entries.slice(start, end));
     await new Promise(resolve => requestAnimationFrame(resolve));
   }
 
   return still();
 }
 
+/** The rest of a long chat just opened on its end alone (transcript/open.mjs): what the board keeps of it, from its
+ *  entry number `from`, over what is here. */
+async function olderFill(from) {
+  const { current: id, entries } = state;
+  const to = logFrom();
+  const { gen } = logOf;
+  const still = () => state.current === id && state.entries === entries && logOf.gen === gen;
+
+  try {
+    const said = from < to && (await api('GET', `/api/sessions/${id}/entries?from=${from}&to=${to}`));
+
+    if (said && still() && logFrom() === to && said.gen === gen) await olderDraw(said.entries, still, OLDER_FILL);
+  } catch (error) {
+    pageSay(`a long chat's older part did not come: ${error.message}`);
+  }
+
+  if (findsLog(state.sessions.get(state.current))) findAgain();
+}
+
 /** The older part in, down to what was said `at` that time. */
 async function olderTo(at) {
-  const { current: id, entries } = state;
+  const { current: id } = state;
+
+  await logOf.rest?.promise;
+  if (state.current !== id) return;
+  const { entries } = state;
   const oldest = entries.find(entry => entry.ts);
   const to = logFrom();
 

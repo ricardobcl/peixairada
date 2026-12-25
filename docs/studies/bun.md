@@ -55,7 +55,8 @@ and neither is the runtime's:
 - **Switching chats**: keep the drawn transcripts of the last few chats, or draw a transcript's visible end first. Both
   touch how the page keeps one `#log` and appends to it.
 - **The first open of a huge chat**: the server reads the whole file to send its last 800 entries. Reading back from
-  the end, as boot does (`truncatedHead`), would make it as fast whatever the size.
+  the end, as boot does (`truncatedHead`), would make it as fast whatever the size. Built on 2026-12-25
+  (`server/transcript/open.mjs`).
 
 ## What broke on Bun 1.5.0
 
