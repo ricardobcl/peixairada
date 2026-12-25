@@ -85,6 +85,23 @@ export default async function (ctx) {
   await press('Escape', 0, 'Escape');
   await is(`document.querySelector('#keysheet').close()`);
 
+  // What's new: a key's name is longer here than its glyphs, and each picture still holds its words
+  await is(`document.querySelector('#ksNews').click()`);
+
+  for (const at of [0, 1, 2, 3]) {
+    await is(`document.querySelector('#newsDots button[data-i="${at}"]').click()`);
+    await ctx.settle();
+
+    const spilt = await is(
+      `[...document.querySelectorAll('#newsPic .nbox')].flatMap(box => { const edge = box.getBoundingClientRect().right; const right = node => { const range = document.createRange(); range.selectNodeContents(node); return range.getBoundingClientRect().right; }; return [...[...box.querySelectorAll('.o')].filter(row => right(row) > edge).map(row => row.textContent), ...(edge > document.querySelector('#newsPic').getBoundingClientRect().right ? ['the box'] : [])]; })`,
+    );
+
+    ctx.assert.deepEqual(spilt, [], `What’s new, picture ${at + 1}`);
+    await ctx.shot(`news-${at + 1}`);
+  }
+
+  await is(`document.querySelector('#news').close()`);
+
   // a terminal
   await press('KeyC', CTRL | ALT);
   await ctx.waitPrompt();
