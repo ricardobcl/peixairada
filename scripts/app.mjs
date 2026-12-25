@@ -12,6 +12,8 @@
 //   page(js, key)  a script in the board's page, or in that of a tab beside it
 //   wait(what, fn) until fn's answer is truthy              shot(name)   a picture
 //   log()          what the window said                     asked()      what systemctl was asked
+//   home           its home, with `config` and `data` in it
+// `meta`: {env, app} the server's environment and the window's, `down` no board to wait for, `tray: false` no tray.
 import { spawn, spawnSync } from 'node:child_process';
 import { chmodSync, existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -19,6 +21,7 @@ import { join } from 'node:path';
 import { createInterface } from 'node:readline';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { sleep, startTestServer, tmpDir, waitFor } from '../lib/testserver.mjs';
+import { ID, entry } from './desktop-entry.mjs';
 import { defaultFixture } from './fixture.mjs';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
@@ -177,6 +180,8 @@ async function one(name) {
   const dir = join(home, 'state', 'peixairada');
 
   mkdirSync(dir, { recursive: true, mode: 0o700 });
+  mkdirSync(join(home, 'data', 'applications'));
+  writeFileSync(join(home, 'data', 'applications', `${ID}.desktop`), entry(ROOT, 7331));
 
   // BOARD_OS as the machine: the page in Linux's words and keys
   const srv = await startTestServer({
@@ -191,6 +196,7 @@ async function one(name) {
     const tray = talk(desk.run('gjs', ['-m', join(ROOT, 'scripts/fakes/faketray.mjs')]), desk.said);
 
     await tray.ready;
+    if (check.meta?.tray === false) await tray.ask('tray', { on: false });
 
     const app = desk.run('gjs', ['-m', join(ROOT, 'scripts/app-probe.mjs')], {
       PORT: String(srv.port),
@@ -203,6 +209,7 @@ async function one(name) {
       srv,
       chats,
       app,
+      home,
       ask,
       desk: tray.ask,
       page: (js, key = null) => ask('page', { js, key }),

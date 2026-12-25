@@ -130,6 +130,7 @@ window_there() {
 case "${1:-}" in
   app)
     if window_there; then PORT="$PORT" exec gjs -m "$DIR/linux/app/main.mjs"; fi
+    [ "${PEIX_START:-}" != tray ] || exit 0   # at login: no tab nobody asked for
     echo "› no window here (scripts/doctor.sh says what is missing): the browser" >&2
     exec "$0" open;;
   install)

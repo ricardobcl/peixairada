@@ -3,7 +3,8 @@
 //   gjs -m linux/app/main.mjs      (scripts/service.sh app; the launcher runs it)
 // server.mjs finds and proves the server; board.mjs is the board's view; pane.mjs the pages beside a chat; tray.mjs the
 // tray and the dock's count; alerts.mjs the notifications; rules.mjs what they decide. The window closed, it stays in the
-// tray, where there is one. PORT as the server's; PEIX_INSPECT=1 for WebKit's inspector.
+// tray, where there is one. PORT as the server's; PEIX_START=tray begins there, as at login (login.mjs); PEIX_INSPECT=1
+// for WebKit's inspector.
 import Adw from 'gi://Adw?version=1';
 import GLib from 'gi://GLib';
 import Gdk from 'gi://Gdk?version=4.0';
@@ -12,9 +13,10 @@ import Gtk from 'gi://Gtk?version=4.0';
 import WebKit from 'gi://WebKit?version=6.0';
 import { Alerts } from './alerts.mjs';
 import { Board } from './board.mjs';
+import { Login } from './login.mjs';
 import { Pane } from './pane.mjs';
 import { codeOf, forwarded, mayHandOn, typedAt } from './rules.mjs';
-import { PORT, log, probe, service, stateDir, waitUp } from './server.mjs';
+import { PORT, log, probe, service, sleep, stateDir, waitUp } from './server.mjs';
 import { Tray } from './tray.mjs';
 import { openOutside, parsed } from './web.mjs';
 
@@ -22,6 +24,7 @@ const ID = 'net.peixairada.Board'; // its launcher's name too, by which the desk
 const HERE = GLib.path_get_dirname(GLib.filename_from_uri(import.meta.url)[0]);
 const KEPT = GLib.build_filenamev([stateDir, 'window.json']);
 const LOOK_EVERY_S = 5;
+const TRAY_WAIT_MS = 15_000; // a desktop still coming up may show its tray late
 const GONE_AGAIN_MS = 60_000; // a page that ends twice in it is not loaded a third time by itself
 
 const TROUBLE = {
@@ -117,6 +120,7 @@ class App {
     menu.append('Reload the board', 'app.reload');
     menu.append('Open in the browser', 'app.browser');
     menu.append('Restart the server', 'app.restart');
+    about.append('Start at login', 'app.login');
     about.append('Quit', 'app.quit');
     menu.append_section(null, about);
 
@@ -280,6 +284,12 @@ class App {
   show(leave = null) {
     if (leave) this.window.set_startup_id(leave); // the desktop's leave to raise it
     this.window.present();
+  }
+
+  /** Begun in the tray, as at login; with none to be in, the window is shown after all. */
+  async wait() {
+    await sleep(TRAY_WAIT_MS);
+    if (!this.tray.there && !this.window.visible) this.show();
   }
 
   open(chat, leave = null) {
@@ -535,6 +545,23 @@ export function program() {
     action('reload', () => board.board.load());
     action('restart', () => void board.restart());
 
+    const login = new Login(ID);
+    const atLogin = Gio.SimpleAction.new_stateful('login', null, GLib.Variant.new_boolean(login.on));
+
+    atLogin.enabled = login.can;
+
+    atLogin.connect('change-state', (_, wanted) => {
+      try {
+        login.set(wanted.get_boolean());
+      } catch (error) {
+        log(`at login: ${error.message}`);
+      }
+
+      atLogin.set_state(GLib.Variant.new_boolean(login.on)); // as it is, whatever was asked
+    });
+
+    app.add_action(atLogin);
+
     action('browser', () => {
       // the server opens it, with a ticket for the key: none goes by here
       const script = GLib.build_filenamev([HERE, '..', '..', 'scripts', 'systemd.sh']);
@@ -544,8 +571,11 @@ export function program() {
   });
 
   app.connect('activate', () => {
+    const first = !board;
+
     board ||= new App(app);
-    board.show();
+    if (first && GLib.getenv('PEIX_START') === 'tray') void board.wait();
+    else board.show();
   });
 
   app.connect('shutdown', () => board?.end());

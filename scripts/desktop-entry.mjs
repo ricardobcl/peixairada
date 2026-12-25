@@ -10,6 +10,7 @@ import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, utimesSync, wr
 import { homedir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { atLogin, loginEntry } from '../linux/app/rules.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -63,12 +64,14 @@ export function icoImages(ico) {
   return images;
 }
 
-/** Where they go: XDG's data folder. It says a relative one is to be ignored. */
+/** Where they go: XDG's data folder, and its config folder. It says a relative one is to be ignored. */
 function places(env = process.env) {
+  const config = env.XDG_CONFIG_HOME?.startsWith('/') ? env.XDG_CONFIG_HOME : join(homedir(), '.config');
   const data = env.XDG_DATA_HOME?.startsWith('/') ? env.XDG_DATA_HOME : join(homedir(), '.local', 'share');
 
   return {
     launcher: join(data, 'applications', `${ID}.desktop`),
+    login: join(config, 'autostart', `${ID}.desktop`), // the window's own switch puts it there (linux/app/login.mjs)
     theme: join(data, 'icons', 'hicolor'),
     icon: size => join(data, 'icons', 'hicolor', `${size}x${size}`, 'apps', 'peixairada.png'),
   };
@@ -99,19 +102,21 @@ function dress({ theme, icon }) {
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const at = places();
-  const { launcher, theme, icon } = at;
+  const { launcher, login, theme, icon } = at;
   const text = entry(ROOT, Number(process.env.PORT) || 7331);
   const what = process.argv[2];
 
   if (what === 'install') {
     dress(at);
     put(launcher, text); // last: it names the icon
+    // started at login already: from this checkout, on this port
+    if (existsSync(login) && atLogin(readFileSync(login, 'utf8'))) put(login, loginEntry(text));
     console.log(`installed ${launcher}`);
   } else if (what === 'icon') {
     // only a launcher of this checkout's, on this port: not another's, and none is made
     if (existsSync(launcher) && readFileSync(launcher, 'utf8') === text) dress(at);
   } else if (what === 'uninstall') {
-    for (const file of [launcher, ...SIZES.map(icon)]) rmSync(file, { force: true });
+    for (const file of [launcher, login, ...SIZES.map(icon)]) rmSync(file, { force: true });
     themeChanged(theme);
   } else if (what === 'print') process.stdout.write(text);
   else {

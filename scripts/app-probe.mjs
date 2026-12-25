@@ -82,6 +82,8 @@ const asks = {
 
     return !!node && window.get_renderer().render_texture(node, null).save_to_png(file);
   },
+  /** Whether the menu's *Start at login* is ticked; null when it cannot be. */
+  login: () => (app.get_action_enabled('login') ? app.get_action_state('login').get_boolean() : null),
   quit: () => void app.quit(),
 };
 

@@ -179,6 +179,25 @@ export function forwarded(press, { editor = false, tiles = false, arrows = false
   return [key, mods];
 }
 
+// ---- at login -------------------------------------------------------------------------------------------------------
+
+/** The launcher's entry (scripts/desktop-entry.mjs) as the one for login: the window begins in the tray. '' when it is
+ *  not a launcher that opens the window. */
+export function loginEntry(launcher) {
+  const [main] = launcher.split(/^\[Desktop Action /m);
+
+  if (!/^Exec=env PORT=\d+ .* app$/m.test(main)) return '';
+
+  return main
+    .replace(/^Exec=env /m, 'Exec=env PEIX_START=tray ')
+    .replace(/^StartupNotify=true$/m, 'StartupNotify=false')
+    .replace(/^Actions=.*\n/m, '')
+    .replace(/\n+$/, '\n');
+}
+
+/** Whether an autostart entry starts anything: a desktop's own settings may have turned it off where it is. */
+export const atLogin = text => !!text && !/^(?:Hidden=true|X-GNOME-Autostart-enabled=false)\s*$/m.test(text);
+
 // ---- words ----------------------------------------------------------------------------------------------------------
 
 /** How long a chat has asked, in the tray's menu. */
