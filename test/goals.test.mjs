@@ -1110,7 +1110,11 @@ test('your own PRs, rebased: a clean one by the board alone and out by the outbo
     assert.deepEqual(asks.ask.points, [{ id: 'k0', where: 'a.txt', text: 'Kept both values.' }]);
     assert.equal(bd.rounds().length, 1, 'the clean one took none');
     assert.equal(tip('clash'), was.clash);
-    assert.equal((await bd.srv.api('api/loops')).body.outbox.length, 0, 'a conflict never goes alone');
+    const held = async () => (await bd.srv.api('api/loops')).body.outbox.map(({ title }) => title);
+
+    assert.ok(!(await held()).includes('widgets#15'), 'a conflict never goes alone');
+    // the clean one's push is on GitHub a moment before the board has done with it
+    await waitFor(async () => !(await held()).length, { what: 'nothing left in the outbox' });
 
     // no, and its tree is as GitHub has it; asked again by hand, then yes
     assert.equal((await bd.answer(loop.id, asks, { choice: 'no' })).status, 200);
