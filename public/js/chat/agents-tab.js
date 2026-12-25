@@ -6,7 +6,7 @@
 const agentsOpen = new Set(); // chats with the tab, kept across a reload as the other tabs are (keepTabs)
 const agentsAt = new Map(); // chat id → { id, view, open }: the agent picked, 'reports' or the list, the older rounds open
 const AGS_POLL_MS = 4000;
-const AGS_READ_MS = 60;
+const AGS_READ_MS = 10;
 const AGS_FEW = 700; // a report's first words; a click opens the rest
 
 const ags = {

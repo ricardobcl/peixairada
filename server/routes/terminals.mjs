@@ -346,7 +346,7 @@ export async function terminalRoutes(req, res, url, path) {
   // the agent was asked and what it reported, read from its transcript here. `asked`, the page's short words for it.
   if (req.method === 'POST' && (match = path.match(/^\/api\/sessions\/([\w-]+)\/agents\/([\w-]+)\/chat$/))) {
     const session = sessions.get(match[1]);
-    const log = session && agentLog(session, match[2]);
+    const log = session && (await agentLog(session, match[2]));
     const body = await jsonBody(req);
 
     if (!log) return json(res, 404, { error: 'no such agent' });

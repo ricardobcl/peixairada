@@ -170,14 +170,14 @@ export async function chatReadRoutes(req, res, url, path) {
     const session = sessions.get(match[1]);
 
     return session
-      ? json(res, 200, agentList(session, url.searchParams.has('reports')))
+      ? json(res, 200, await agentList(session, url.searchParams.has('reports')))
       : json(res, 404, { error: 'no such chat' });
   }
 
   // one agent of a chat's (2026-11-02): the hover card's totals; `after`, its transcript's entries past that many
   if (req.method === 'GET' && (match = path.match(/^\/api\/sessions\/([\w-]+)\/agents\/([\w-]+)$/))) {
     const session = sessions.get(match[1]);
-    const log = session && agentLog(session, match[2]);
+    const log = session && (await agentLog(session, match[2]));
 
     if (!log) return json(res, 404, { error: 'no such agent' });
     const after = url.searchParams.get('after');

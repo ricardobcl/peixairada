@@ -1,6 +1,6 @@
 // Every agent of a chat, for its Sub-agents tab: the team apart, the rest by rounds, one another started under it, each
-// with the PR it opened and the files it wrote; past the 40 the summary carries; a workflow's by run and phase; through a
-// throwaway server.
+// with the PR it opened and the files it wrote; past the 40 the summary carries; a workflow's by run and phase; a long
+// transcript read a slice at a time, whoever asks meanwhile; through a throwaway server.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
@@ -101,6 +101,51 @@ test(
     }
   },
 );
+
+test('a long transcript is read a slice at a time, and comes to the same', { timeout: 30_000 }, async () => {
+  const words = 'instalação ✓ 🐟 '.repeat(600); // no line, and no letter, ends where a slice does
+
+  const { claude, dir, chat } = setup([
+    {
+      id: 'long',
+      asked: 'Read it all',
+      ago: 20 * MIN,
+      quiet: 5 * MIN,
+      calls: Array.from({ length: 300 }, (_, index) => ({
+        name: 'Read',
+        input: { file_path: `/tmp/acme/infra/${index}.md` },
+        result: words,
+      })),
+      said: `Read. ${words}`.trim(),
+    },
+  ]);
+
+  const srv = await startTestServer({ claudeDir: dir, env: { AGENT_DIGEST_MS: '1' } });
+  const path = `api/sessions/${chat.id}/agents`;
+
+  try {
+    const first = (await srv.api(path)).body;
+
+    assert.deepEqual([first.reading, first.agents[0].tools], [1, undefined], 'answered before it is all read');
+
+    // the list and two looks at the agent itself, at once
+    const [list, ...looks] = await Promise.all([
+      listOf(srv, chat.id, '?reports'),
+      ...[0, 0].map(async after => (await srv.api(`${path}/long?after=${after}`)).body),
+    ]);
+
+    assert.equal(list.agents[0].tools, 300);
+    assert.equal(list.agents[0].report, `Read. ${words}`.trim());
+
+    for (const look of looks) {
+      assert.deepEqual([look.tools, look.upto, look.entries.length], [300, 602, 602]);
+      assert.equal(look.entries.at(-1).text, `Read. ${words}`.trim());
+    }
+  } finally {
+    await srv.stop();
+    claude.kill();
+  }
+});
 
 test('all of them, past the 40 a summary carries', { timeout: 30_000 }, async () => {
   const { claude, dir, chat } = setup(

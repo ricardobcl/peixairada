@@ -172,7 +172,7 @@ export function runsAtWork(session, dirs, since, now) {
 const OVER = { completed: 'done', failed: 'fail', error: 'fail' };
 
 /** Every run, the newest last: { id, name, said, st, at, end, phases, rows }. A phase is its title, one not reached yet
- *  among them; a row is an agent's (rowOf) with its `run`, its `phase` and its file's `size`. `since`: when the chat's claude began. */
+ *  among them; a row is an agent's (rowOf) with its `run` and its `phase`. `since`: when the chat's claude began. */
 export function runsOf(session, since, now) {
   return runDirs(session)
     .map(run => {
@@ -197,7 +197,6 @@ export function runsOf(session, since, now) {
           why: at === 'fail' ? over?.whys.get(entry.id) || null : null,
           parent: null,
           run: run.id,
-          size: entry.st.size,
           phase: told?.phase || null,
         };
       });

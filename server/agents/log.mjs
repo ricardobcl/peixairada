@@ -1,7 +1,7 @@
 // One agent's transcript, read a piece at a time from where the last read stopped: its entries, for the page's view of it,
 // and what it came to (`agentDigest`), for a list of them. A file is 2 MB at the median and 28 MB at most here (API requests
 // in it), so the entries of only what is looked at are held, six agents' at most; a digest holds its words alone.
-import { closeSync, existsSync, fstatSync, openSync } from 'node:fs';
+import { closeSync, existsSync, openSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { StringDecoder } from 'node:string_decoder';
 import { agentPrompt } from './rows.mjs';
@@ -9,6 +9,7 @@ import { runDirs } from './runs.mjs';
 import { agentsDir } from './subagents.mjs';
 import { pstr } from '../peers.mjs';
 import { PR_ONE } from '../prs/mentions.mjs';
+import { held } from '../stalls.mjs';
 import { TASK_NOTE_RE } from '../tasks.mjs';
 import { readLines } from '../transcript/read.mjs';
 import { cut, resultText, summarizeToolInput, SYNTHETIC_RE, textOf, toolResultSnippet } from '../transcript/text.mjs';
@@ -17,6 +18,7 @@ const agentLogs = new Map(); // a transcript → its log, entries and all
 const AGENT_LOGS = 6;
 const digests = new Map(); // a transcript → its log without its entries
 const DIGESTS = 400;
+const SLICE = 1 << 20; // a few ms of reading and folding
 
 const EDITS = new Set(['Edit', 'Write', 'MultiEdit', 'NotebookEdit']);
 const TO_LEAD = new Set(['team-lead', 'main']);
@@ -27,6 +29,7 @@ const REPORT_MAX = 60_000;
 const newLog = entries => ({
   file: null,
   offset: 0,
+  whole: false,
   rest: '',
   dec: new StringDecoder('utf8'),
   entries,
@@ -175,49 +178,55 @@ function agentFold(log, raw) {
   }
 }
 
-/** `file` as `held` has it, read on from where that stopped; null when it is gone. */
-function readOn(held, max, file, entries) {
-  let st;
-  let fd;
+/** The next SLICE of `file` into `log`, from where its last read stopped. */
+function readSlice(log, file, size) {
+  const fd = openSync(file, 'r');
+  const to = Math.min(size, log.offset + SLICE);
+  let lead = log.rest; // a line the last read cut: what came of it now
 
   try {
-    fd = openSync(file, 'r');
-    st = fstatSync(fd);
-  } catch {
-    if (fd != null) closeSync(fd);
-    return null;
-  }
-
-  let log = held.get(file);
-
-  if (!log || st.size < log.offset) log = newLog(entries);
-
-  try {
-    if (st.size > log.offset) {
-      let lead = log.rest; // a line the last read cut: what came of it now
-
-      log.rest = readLines(
-        fd,
-        log.offset,
-        st.size,
-        raw => {
-          agentFold(log, lead + raw);
-          lead = '';
-        },
-        log.dec,
-      );
-
-      if (lead) log.rest = lead + log.rest; // no newline since
-      log.offset = st.size;
-    }
+    log.rest = readLines(
+      fd,
+      log.offset,
+      to,
+      raw => {
+        agentFold(log, lead + raw);
+        lead = '';
+      },
+      log.dec,
+    );
   } finally {
     closeSync(fd);
   }
 
-  held.delete(file);
-  held.set(file, log);
-  if (held.size > max) held.delete(held.keys().next().value);
-  return log;
+  if (lead) log.rest = lead + log.rest; // no newline since
+  log.offset = to;
+}
+
+/** `file` as `kept` has it, read on from where that stopped, a slice at a time with the server answering between: to its
+ *  end, or till `until`, and `whole` says which; null when it is gone. Two asked at once read the one log on in turn. */
+async function readOn(kept, max, file, entries, until = Infinity) {
+  let log;
+
+  for (;;) {
+    let size;
+
+    try {
+      ({ size } = statSync(file));
+    } catch {
+      return null; // gone
+    }
+
+    log = kept.get(file) || log || newLog(entries);
+    if (size < log.offset) log = newLog(entries && []);
+    kept.delete(file);
+    kept.set(file, log); // the one looked at last stays longest
+    if (kept.size > max) kept.delete(kept.keys().next().value);
+    log.whole = size === log.offset;
+    if (log.whole || Date.now() >= until) return log;
+    held("a slice of an agent's transcript", () => readSlice(log, file, size));
+    await new Promise(resolve => setImmediate(resolve));
+  }
 }
 
 /** An agent's transcript, or null for an id that is no agent's of this chat. */
@@ -231,14 +240,12 @@ function agentFile(session, id) {
   );
 }
 
-export function agentLog(session, id) {
+export async function agentLog(session, id) {
   const file = agentFile(session, id);
+  const log = file && (await readOn(agentLogs, AGENT_LOGS, file, []));
 
-  return file && Object.assign(readOn(agentLogs, AGENT_LOGS, file, []), { file });
+  return log && Object.assign(log, { file });
 }
 
-/** What `file`'s agent came to. Read whole the first time: a caller with many of them minds the clock. */
-export const agentDigest = file => readOn(digests, DIGESTS, file, null);
-
-/** Whether agentDigest has nothing to read, its file being `size` long. */
-export const digested = (file, size) => digests.get(file)?.offset === size;
+/** What `file`'s agent came to, as far as it is read by `until`: `whole`, all of it. */
+export const agentDigest = (file, until) => readOn(digests, DIGESTS, file, null, until);

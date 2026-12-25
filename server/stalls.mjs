@@ -40,6 +40,19 @@ function note(name, ms) {
   stalls.set(name, { times: was.times + 1, ms: Math.max(was.ms, ms) });
 }
 
+const BREATH_MS = 8;
+
+/** Work of many small pieces lets the rest be answered: awaited between two, it waits once they had the thread so long. */
+export function breather() {
+  let from = performance.now();
+
+  return async () => {
+    if (performance.now() - from < BREATH_MS) return;
+    await new Promise(resolve => setImmediate(resolve));
+    from = performance.now();
+  };
+}
+
 /** A request by its path's words: no id, no name and no query of one. */
 export const routeName = (method, path) =>
   `${method} ${path

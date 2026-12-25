@@ -230,6 +230,7 @@ export const BOARD_ENV = new Set([
   'HABITS_MS',
   'AGENT_PAST_DAYS',
   'PAST_PER_POLL',
+  'AGENT_DIGEST_MS',
   'PR_CONFIRM_MS',
   'WAKE_GRACE_MS',
   'CHAT_PICS_AGAIN_MS',
