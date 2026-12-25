@@ -9,7 +9,6 @@ import { closeSync, openSync } from 'node:fs';
 import { StringDecoder } from 'node:string_decoder';
 import { MAX_ENTRIES, OPEN_BYTES } from '../env.mjs';
 import { resolvePeers } from '../peers.mjs';
-import { noteText } from '../plugins.mjs';
 import { applyLiveness } from '../registry.mjs';
 import { newSession } from '../sessions.mjs';
 import { broadcast } from '../sse.mjs';
@@ -105,14 +104,12 @@ async function readRest({ session: was, end, size }) {
     return null;
   }
 
-  const { forkAt, heldWords, newEntries } = whole;
+  const { forkAt, newEntries } = whole;
 
   carryOver(whole, was); // as they are by now
   whole.forkAt ||= forkAt;
   for (const id of whole.tasksGone || []) whole.tasks?.delete(id);
   stopTimers(was);
-  whole.heldWords = null;
-  for (const [text, ts, by] of heldWords) noteText(whole, text, ts, by);
   whole.newEntries = [];
   settleRead(whole, was);
   applyLiveness(whole);

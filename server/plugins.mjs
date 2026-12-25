@@ -1132,7 +1132,7 @@ export function noteText(session, text, ts, by) {
   if (session.heldWords) {
     session.heldWords.push([text, ts, by]);
     return;
-  } // read in slices (transcript/open.mjs): told together at its end, or another reading's between would begin it anew
+  } // a transcript being read: told together at its end (settleRead), after the word that it was read again
 
   if (text === null) kept.delete(session.id);
   else {

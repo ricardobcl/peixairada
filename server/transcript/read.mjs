@@ -175,6 +175,7 @@ export function indexFile(file, { full = false, tail = TAIL_BYTES } = {}) {
   session.truncatedHead = start > 0;
   session.dec = new StringDecoder('utf8');
   session.reading = true;
+  session.heldWords = [];
 
   try {
     if (start > 0) {
@@ -234,7 +235,11 @@ export function settleRead(session, prev) {
 
   settleDrift(session);
   delete session.silent;
-  noteText(session, null); // read again: what the plugins kept of the reading before goes (2026-12-02)
+  const { heldWords } = session;
+
+  session.heldWords = null;
+  noteText(session, null); // read again: what the plugins kept of the reading before goes (2026-12-02)…
+  for (const [text, ts, by] of heldWords) noteText(session, text, ts, by); // …then this one's words, in its place
   sessions.set(session.id, session);
   fileToSession.set(session.file, session.id);
   if (!indexing) settleTies(); // its PRs' homes at once: a chat read again has none on its new entries (prs/ties.mjs)

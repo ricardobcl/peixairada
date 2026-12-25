@@ -327,6 +327,38 @@ test('plugins: a thread held goes with a board that was killed', { timeout: 30_0
   }
 });
 
+test('plugins: started again, one has the words of the chats read before it', { timeout: 30_000 }, async () => {
+  const plugs = realpathSync(tmpDir('peix-plugs-'));
+  const claudeDir = tmpDir('peix-plugfix-');
+  const dir = tmpDir('peix-');
+
+  plugin(join(plugs, 'hello'), { name: 'hello', api: 8, server: 'server.mjs' }, { 'server.mjs': HELLO_SERVER });
+
+  const {
+    chats: [chat],
+  } = makeFixture(claudeDir, [
+    { cwd: realpathSync(tmpDir('peix-plugcwd-')), prompt: 'what broke in HELLO-42?', reply: 'HELLO-7' },
+  ]);
+
+  writeFileSync(join(dir, 'config.json'), JSON.stringify({ plugins: [plugs] }));
+  const srv = await startTestServer({ dir, claudeDir });
+  const pid = async () => (await srv.api('api/x/hello/env')).body.pid;
+
+  const ids = async () =>
+    (await srv.api('api/sessions')).body.sessions.find(entry => entry.id === chat.id).x?.hello?.ids.join();
+
+  try {
+    await waitFor(ids, { what: 'the words on the summary' });
+    const was = await pid();
+
+    assert.equal((await srv.post('api/plugins/restart', { dir: join(plugs, 'hello') })).status, 200);
+    assert.notEqual(await pid(), was);
+    await waitFor(async () => (await ids()) === 'HELLO-42,HELLO-7', { what: 'the words the boot read' });
+  } finally {
+    await srv.stop();
+  }
+});
+
 test('plugins: none named, none loaded and nothing in the page', { timeout: 30_000 }, async () => {
   const srv = await startTestServer();
 
