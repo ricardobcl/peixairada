@@ -272,6 +272,16 @@ export default async function (ctx) {
 
   // ---- 21 · the fish in the status bar: nothing at work, it still swims, at half the pace, back and forth in its lane
   // (2026-10-11, later: it stopped before, and went off one side to come back on the other) ----
+  // The machine's numbers are held first: a meter's figure shows from 80 % up, so on a runner near that it came and went,
+  // the lane narrowed by it, and the fish, which keeps its place in the loop, leapt onto its bubble with no dart.
+  await ctx.evaluate(`(() => { const real = window.fetch; window.fetch = (url, options) => String(url).includes('/api/stats')
+    ? Promise.resolve(new Response(JSON.stringify({ cpu: 23, mem: { used: 42, total: 100 } }), { headers: { 'content-type': 'application/json' } })) : real(url, options); })()`);
+
+  await ctx.waitFor(
+    `['CPU 23%', 'RAM 42%'].every(said => [...document.querySelectorAll('#sbar span.m')].some(meter => (meter.dataset.tip ?? meter.title).startsWith(said)))`,
+    { what: 'the held numbers on the bar', timeout: 10_000 },
+  );
+
   // (its rate is its pace, or three times that while it darts at a bubble — below; the swim's length, not its playback
   // rate, since 2026-10-13: peix.state().swim.rate reads it back)
   const fishAt = `(l => l && (a => ({ rest: l.classList.contains('rest'), fish: !!l.querySelector('.swimmer > .fw > svg.ft'), running: a?.playState, rate: window.peix.state().swim.rate / (window.peix.state().swim.dart ? 3 : 1),
