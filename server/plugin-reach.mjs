@@ -57,8 +57,23 @@ export function runOn(plugins, changed, refs, top = '') {
 
 /** The words with a `..`, and the parents asked for, in a commit's files under `top`. */
 async function wordsAt(clone, sha, top) {
+  // the marks a person's own git settings add (grep.lineNumber, grep.column, color.grep) read as another word
   const found = await git(
-    ['grep', '-IozE', '-e', `${WORD}\\.\\.${WORD}`, '-e', PARENT, sha, '--', top || '.', ':(exclude)*.md'],
+    [
+      'grep',
+      '--no-line-number',
+      '--no-column',
+      '--no-color',
+      '-IozE',
+      '-e',
+      `${WORD}\\.\\.${WORD}`,
+      '-e',
+      PARENT,
+      sha,
+      '--',
+      top || '.',
+      ':(exclude)*.md',
+    ],
     { cwd: clone },
   ).catch(error => {
     if (error.code === 1) return ''; // nothing matched

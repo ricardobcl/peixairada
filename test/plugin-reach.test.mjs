@@ -1,12 +1,13 @@
 // The plugins an update leaves running (2026-12-21, server/plugin-reach.mjs): those whose folder is as it was, and every
-// folder they reach by a `../`; a path that cannot be told reaches everything. And over a real update: the one changed
-// started again, the other's process the same, back as well as on.
+// folder they reach by a `../`; a path that cannot be told reaches everything; whatever your git settings add to what
+// git finds. And over a real update: the one changed started again, the other's process the same, back as well as on.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
 import { realpathSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { startTestServer, tmpDir } from '../lib/testserver.mjs';
-import { leadsTo, runOn } from '../server/plugin-reach.mjs';
+import { leadsTo, runOn, runOnOver } from '../server/plugin-reach.mjs';
 import { repoOf, SERVER } from './plugin-repo.mjs';
 
 test('plugins: where a path in a plugin leads', () => {
@@ -50,6 +51,31 @@ test('plugins: whom a change reaches', () => {
   assert.deepEqual(on('package.json'), []);
   assert.deepEqual(runOn([{ name: 'one', folder: '' }], ['page.js'], []), [], 'a repo that is one plugin');
   assert.deepEqual(runOn([{ name: 'db', folder: 'more/db/' }], ['more/lib/a.mjs'], [], 'more/'), ['db']);
+});
+
+test('plugins: whom a change reaches, read with git settings that mark what is found', async () => {
+  const github = realpathSync(tmpDir('peix-github-'));
+  const plugins = ['alone', 'shares'].map(name => ({ name, folder: `${name}/` }));
+
+  repoOf(github, 'acme/tools', {
+    'lib/word.mjs': `export const WORD = 'one';\n`,
+    'alone/server.mjs': SERVER('alone'),
+    'shares/server.mjs': `import { WORD } from '../lib/word.mjs';\n`,
+  });
+
+  const clone = join(github, 'acme/tools.git');
+  const move = { to: 'main', was: plugins, will: plugins, files: ['lib/word.mjs'], top: '' };
+
+  for (const [name, value] of [
+    ['grep.lineNumber', 'true'],
+    ['grep.column', 'true'],
+    ['color.grep', 'always'],
+  ]) {
+    execFileSync('git', ['-C', clone, 'config', name, value]);
+    assert.deepEqual(await runOnOver(clone, move), ['alone'], name);
+  }
+
+  rmSync(github, { recursive: true, force: true });
 });
 
 test('plugins: an update starts again what it changed, and leaves the rest running', async () => {
