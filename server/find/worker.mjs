@@ -72,7 +72,8 @@ function saidIn(raw) {
     : { at, who: YOU, text: drawnText(text) };
 }
 
-const queue = new Map(); // chat id → its file, to be read on
+/** @type {Map<string, { file: string }>} */
+const queue = new Map(); // chat id → its file, to be read on: an ask of its own each time, so one made while it is read is kept
 let reading = false;
 
 /** One transcript read on from where it was left, a slice at a time. */
@@ -134,7 +135,7 @@ async function readChat(id, file) {
       });
 
       await new Promise(resolve => setImmediate(resolve));
-      if (!queue.has(id)) return; // let go meanwhile
+      if (!stmt('SELECT chat FROM chats WHERE chat = ?').get(row.chat)) return; // let go meanwhile
     }
   } finally {
     closeSync(fd);
@@ -146,14 +147,14 @@ async function readOn() {
   reading = true;
   const from = queue.size;
 
-  for (const [id, file] of queue) {
+  for (const [id, ask] of queue) {
     try {
-      await readChat(id, file);
+      await readChat(id, ask.file);
     } catch (error) {
       parentPort.postMessage({ said: `${id}: ${error.message}` });
     }
 
-    if (queue.get(id) === file) queue.delete(id);
+    if (queue.get(id) === ask) queue.delete(id);
     if (from > 1) parentPort.postMessage({ left: queue.size });
     await new Promise(resolve => setImmediate(resolve));
   }
@@ -214,12 +215,12 @@ const asks = {
   /** Every chat the board has: those it no longer has let go, each read on from where it was. */
   keep(files) {
     for (const { id } of stmt('SELECT id FROM chats').all()) if (!files.has(id)) dropChat(id);
-    for (const [id, file] of files) queue.set(id, file);
+    for (const [id, file] of files) queue.set(id, { file });
     readOn();
   },
 
   read(files) {
-    for (const [id, file] of files) queue.set(id, file);
+    for (const [id, file] of files) queue.set(id, { file });
     readOn();
   },
 

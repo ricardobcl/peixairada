@@ -1,9 +1,12 @@
 // ⇧⌘F's index (server/find/): where a word was said in any chat, the chat said in last first; what is written while the
-// board runs is found, a chat taken off the board is not, and Settings' switch turned off deletes the file.
+// board runs is found, a chat taken off the board is not, and Settings' switch turned off deletes the file. And what is
+// written in a chat as it is being read is read too.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { appendFileSync, existsSync } from 'node:fs';
+import { randomUUID } from 'node:crypto';
+import { appendFileSync, existsSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
+import { Worker } from 'node:worker_threads';
 import { startTestServer, tmpDir, waitFor } from '../lib/testserver.mjs';
 import { chatLines, makeFixture, replyLines, toolLines } from '../scripts/fixture.mjs';
 
@@ -119,5 +122,56 @@ test('a word is found in every chat it was said in, and nowhere once it is let g
     assert.equal((await srv.api('/api/find-index')).body.left, 0);
   } finally {
     await srv.stop();
+  }
+});
+
+test('what a chat says while its file is being read is found too (2026-12-25)', { timeout: 30_000 }, async () => {
+  const dir = tmpDir('peix-find-');
+  const file = join(dir, 'long.jsonl');
+  const id = randomUUID();
+  const said = text => `${JSON.stringify(replyLines({ id, cwd, text, at: new Date() })[0])}\n`;
+  const padding = `${JSON.stringify({ type: 'data-flow-records', records: 'x'.repeat(1 << 20) })}\n`;
+
+  writeFileSync(file, said('An early word.') + padding.repeat(40)); // five slices of it
+
+  const thread = new Worker(new URL('../server/find/worker.mjs', import.meta.url), {
+    workerData: { file: join(dir, 'find.db') },
+  });
+
+  /** The next message `is` holds for, heard as it comes: the file is read on meanwhile. */
+  const next = is =>
+    new Promise(resolve => {
+      const hear = message => {
+        if (!is(message)) return;
+        thread.off('message', hear);
+        resolve(message);
+      };
+
+      thread.on('message', hear);
+    });
+
+  let asked = 0;
+
+  const find = async word => {
+    const ask = ++asked;
+    const answer = next(message => message.ask === ask);
+
+    thread.postMessage({ ask, search: { q: word } });
+    return (await answer).answer.total;
+  };
+
+  try {
+    await next(message => message.ready);
+    const end = next(message => message.left === 0);
+
+    thread.postMessage({ do: 'keep', with: new Map([[id, file]]) });
+    assert.equal(await find('early'), 1, 'answered between two slices');
+    appendFileSync(file, said('A late word.'));
+    thread.postMessage({ do: 'read', with: new Map([[id, file]]) });
+    await end;
+    assert.equal(await find('late'), 1);
+    assert.equal(await find('early'), 1, 'and nothing twice');
+  } finally {
+    await thread.terminate();
   }
 });
