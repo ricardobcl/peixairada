@@ -2,7 +2,7 @@
 // The order is the server's, written whole (PUT /api/priority) and drawn at once from the copy here; a move is said to a
 // reader (#prioSay, R5), as GitHub's sortable lists do. What the section shows is the order's chats in view — the project
 // in view's, none snoozed —, so a move is among those, and lands beside them in the whole order. A refusal is said where
-// it was asked (`anchor`), else on the list.
+// it was asked (`anchor`), else on the list. An order that came by the stream meanwhile is newer than the answer, and stays.
 async function setPriority(ids, say = '', anchor = null) {
   const was = state.priority;
 
@@ -11,9 +11,11 @@ async function setPriority(ids, say = '', anchor = null) {
   if (say) $('#prioSay').textContent = say;
 
   try {
-    state.priority = (await api('PUT', '/api/priority', { ids })).priority || ids;
+    const { priority } = await api('PUT', '/api/priority', { ids });
+
+    if (state.priority === ids && priority) state.priority = priority;
   } catch (error) {
-    state.priority = was;
+    if (state.priority === ids) state.priority = was;
     note(anchor?.isConnected ? anchor : $('#slist'), `Not pinned: ${error.message}`, true);
   }
 
