@@ -30,10 +30,9 @@ its rule; a feature is described in its file's head.
 
 ```sh
 make install | update  # npm ci, the login agent, the app; update pulls and rebuilds
-scripts/launchd.sh restart [--after N]  # after a server change; drawers survive
+scripts/launchd.sh restart [--after N]  # drawers survive
 scripts/worktree.sh new <name> | list | done <name>... | prune
 mac/build.sh install  # the app into /Applications, after Swift changes
-npm start  # by hand, on 7331
 npm test  # node:test over test/, drawers too (≈80 s)
 npm run check  # static: lint, types, the page, swiftc, doc budgets
 npm run verify -- "<js>"  # one expression on the live board in headless Chrome
@@ -106,9 +105,10 @@ real one (by device and inode), and `inClaudeDir` refuses a chat folder inside i
 * **Port first, then boot.** `main()` waits for `listen` before it reads state; an import never reads or saves state;
   every request waits for `booted`; a route writes its head only once its body is ready.
 * **Nothing the server starts or accepts may emit an unhandled `'error'`.**
-* **A chat re-read is silent and keeps what the transcript cannot say** (`indexFile`: `s.silent`; `live`, `rivals`,
-  `startedAt`, `prev.tasks` carry over; the replaced object's timers are cleared). → `reindex.test.mjs`
+* **A chat re-read is silent and keeps what the transcript cannot say** (`indexFile`: `s.silent`,
+  `CARRIED`, `prev.tasks`; the replaced object's timers are cleared). → `reindex.test.mjs`
 * **`summary()` only reads**; `pruneTasks` deletes.
+* **What keeps the server's thread 50 ms is in its log** (`held up`): slice it (`readSliced`). → `stalls.test.mjs`
 * **Bodies go through `jsonBody(req)`**: anything bad reads as `{}`; an oversized one is drained. → `body.test.mjs`
 * **The state file is written beside itself and renamed over** (`saveState`, 0600); one that does not parse is kept as
   `state.json.bad-<ms>`. Its folder is 0700. → `state.test.mjs`
@@ -119,7 +119,7 @@ real one (by device and inode), and `inClaudeDir` refuses a chat folder inside i
   `endClaude(entry)` checks its start time (`sameProcess`), and again before SIGKILL.
   → `terminals.test.mjs`, `chat-remove.test.mjs`
 * **The open chat's entries are numbered on the wire** (`gen`, `upto`): another `gen` or a gap means a refetch; `was`,
-  a long chat's end now numbered in its whole (`olderFill`). → `open-long.mjs`
+  a long chat's end renumbered (`olderFill`). → `open-long.mjs`
 * **The holder socket is `setEncoding('utf8')` on both ends.**
 * **Every CLI goes through `findBin()`**, `git` included: the app's server has a bare PATH (`<NAME>_BIN` overrides).
   A new network call joins the GUIDE's list of what leaves the Mac.

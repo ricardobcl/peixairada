@@ -14,6 +14,7 @@ import { applyLiveness } from '../registry.mjs';
 import { newSession } from '../sessions.mjs';
 import { noteSlackCall, noteSlackResult, noteSlackWords } from '../slack/threads.mjs';
 import { schedulePush } from '../sse.mjs';
+import { held } from '../stalls.mjs';
 import { fileToSession, indexing, sessions } from '../state.mjs';
 import { fold, noteStart } from './fold.mjs';
 import { cleanPrompt, resultText, SYNTHETIC_RE, textOf } from './text.mjs';
@@ -84,16 +85,19 @@ const SLICE = 1 << 20; // a few ms of reading and folding
  *  go. `lead` is the unfinished line a read before this one ended on. */
 export async function readSliced(fd, start, end, onLine, dec, lead = '') {
   for (let from = start; from < end; from += SLICE) {
-    const rest = readLines(
-      fd,
-      from,
-      Math.min(end, from + SLICE),
-      raw => {
-        onLine(lead + raw);
-        lead = '';
-      },
-      dec,
-    );
+    const slice = () =>
+      readLines(
+        fd,
+        from,
+        Math.min(end, from + SLICE),
+        raw => {
+          onLine(lead + raw);
+          lead = '';
+        },
+        dec,
+      );
+
+    const rest = held('a slice of a transcript', slice);
 
     lead += rest;
     await new Promise(resolve => setImmediate(resolve));

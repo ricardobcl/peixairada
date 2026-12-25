@@ -25,6 +25,7 @@ import { skillRoutes } from './routes/skills.mjs';
 import { slackRoutes } from './routes/slack.mjs';
 import { shellRoute, startRoutes, terminalRoutes } from './routes/terminals.mjs';
 import { attachTermSocket } from './terminals/socket.mjs';
+import { held, routeName } from './stalls.mjs';
 import { setLastTouchAt } from './update.mjs';
 
 export function json(res, code, body) {
@@ -103,7 +104,9 @@ export const server = createServer(async (req, res) => {
       setLastTouchAt(Date.now());
     } // something done on the board (a reply shown is the page's own doing): no update until it rests
 
-    for (const route of ROUTES) if ((await route(req, res, url, path)) !== NEXT) return;
+    const name = routeName(req.method, path);
+
+    for (const route of ROUTES) if ((await held(name, () => route(req, res, url, path))) !== NEXT) return;
     json(res, 404, { error: 'not found' });
   } catch (error) {
     console.error(

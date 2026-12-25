@@ -42,6 +42,7 @@ import {
   setSeenSince,
   tracked,
 } from './state.mjs';
+import { every, held, watchStalls } from './stalls.mjs';
 import { cpuBusy } from './stats.mjs';
 import { openDb, scrubDb } from './db.mjs';
 import { findTasks, pruneTasks, sweepTasks } from './tasks.mjs';
@@ -159,7 +160,7 @@ export async function main() {
         pendingFiles.delete(file);
 
         try {
-          tailFile(file);
+          held("a transcript's new lines", () => tailFile(file));
         } catch (error) {
           console.error('[peixairada] tail error', file, error);
         }
@@ -210,42 +211,42 @@ export async function main() {
   readPower();
   cpuBusy(); // the first sample: the status bar's first ask has a share to give
   pollRepos();
-  setInterval(pollRepos, REPOS_POLL_MS);
-  setInterval(reloadConfig, CONFIG_POLL_MS);
-  setInterval(lunchTick, LUNCH_TICK_MS);
-  setInterval(loopsTick, LOOPS_TICK_MS);
-  setInterval(countNow, COUNT_NOW_MS); // how many chats ask, work and are ready, while Settings › Usage counts (2026-12-24)
-  setInterval(standingTick, WAITS_TICK_MS); // …and those whose question a standing yes answers (2026-12-24)
-  setInterval(waitsTick, WAITS_TICK_MS); // the chats that wait on somebody: one whose PR moved looks again (2026-12-23)
-  setInterval(watchTick, WATCH_TICK_MS); // the threads your open chats came from (2026-12-24), while Settings › Slack says so
-  setInterval(deskTick, DESK_TICK_MS); // the PRs place's reader: GitHub asked only as its own clock says, while a page is there
+  every(pollRepos, REPOS_POLL_MS);
+  every(reloadConfig, CONFIG_POLL_MS);
+  every(lunchTick, LUNCH_TICK_MS);
+  every(loopsTick, LOOPS_TICK_MS);
+  every(countNow, COUNT_NOW_MS); // how many chats ask, work and are ready, while Settings › Usage counts (2026-12-24)
+  every(standingTick, WAITS_TICK_MS); // …and those whose question a standing yes answers (2026-12-24)
+  every(waitsTick, WAITS_TICK_MS); // the chats that wait on somebody: one whose PR moved looks again (2026-12-23)
+  every(watchTick, WATCH_TICK_MS); // the threads your open chats came from (2026-12-24), while Settings › Slack says so
+  every(deskTick, DESK_TICK_MS); // the PRs place's reader: GitHub asked only as its own clock says, while a page is there
   setTimeout(loopsTick, Math.min(5000, LOOPS_TICK_MS)); // the loops' clock (2026-12-14): a run due, and one the Mac slept through
   setTimeout(lunchTick, Math.min(5000, LUNCH_TICK_MS)); // lunch's clock (2026-10-18): the morning's looks, the reminder   // a stat against the board's own record of it: a save-by-rename, a file not there yet, one made and gone between two looks
 
   if (VSWEB_FRESH_MS > 0) {
     setTimeout(freshenVsWeb, Math.min(90_000, VSWEB_FRESH_MS));
-    setInterval(freshenVsWeb, VSWEB_FRESH_MS);
+    every(freshenVsWeb, VSWEB_FRESH_MS);
   } // VS Code Web on the newest build, before you open it
 
   sweepPictures(); // the pictures of pages past their day (2026-12-24), at boot and each hour
-  setInterval(sweepPictures, 3600_000);
+  every(sweepPictures, 3600_000);
   wipeShares();
   lookCheckout(); // where the checkout stands, for the settings, before the first look
-  setInterval(lookApp, APP_LOOK_MS);
+  every(lookApp, APP_LOOK_MS);
   watchBuild(); // an app's rebuild that outlived the restart it came with
 
   if (UPDATE_EVERY_MS > 0) {
     setTimeout(checkUpdate, Math.min(60_000, UPDATE_EVERY_MS));
-    setInterval(checkUpdate, UPDATE_EVERY_MS);
+    every(checkUpdate, UPDATE_EVERY_MS);
     setTimeout(lookPlugins, Math.min(60_000, UPDATE_EVERY_MS));
-    setInterval(lookPlugins, UPDATE_EVERY_MS);
+    every(lookPlugins, UPDATE_EVERY_MS);
   } // the board's own new commits (checkUpdate), and the plugins' from GitHub along with them (plugin-auto.mjs)
 
   for (const session of sessions.values()) if (session.alive) scanAgents(session); // the past agents of the chats with no claude: the poll's, a few at a time (pastSweep)
 
   // An agent gone quiet stops counting; a task past its expiry stops running. Both are only visible on a push, and
   // a chat whose last word was "monitor started" has nothing else to push.
-  setInterval(() => {
+  const poll = () => {
     if (!projectsWatch && watchProjects()) scanProjects();
 
     // a live chat's file looked at: what an event never told of is read (2026-10-14) — a stat when nothing was
@@ -260,7 +261,7 @@ export async function main() {
     }
 
     try {
-      findTasks();
+      held('findTasks', findTasks);
     } catch (error) {
       console.error('[peixairada] findTasks', error);
     }
@@ -277,19 +278,18 @@ export async function main() {
       } // its claude is gone, and its agents with it — a stale card read "2 agents" until a restart
     }
 
-    tallyTokens();
-    pastSweep();
-    sweepTasks();
-    sweepDrawers();
-    sweepHeads();
+    for (const sweep of [tallyTokens, pastSweep, sweepTasks, sweepDrawers]) held(sweep.name, sweep);
+    held('sweepHeads', () => sweepHeads());
     wakeAll(); // a snooze whose time came while the Mac slept, or whose event no push told of (2026-11-24, round XXX)
     if (Date.now() - wtSweptAt > WT_SWEEP_MS) sweepWorktrees(); // the trees made for a PR since merged or closed
-    settleTies(); // a chat ticked for good, or back from it, since: no hook says so
-    sweepPrs();
-    sweepTickets();
-  }, REGISTRY_POLL_MS);
+    held('settleTies', settleTies); // a chat ticked for good, or back from it, since: no hook says so
+    held('sweepPrs', sweepPrs);
+    held('sweepTickets', sweepTickets);
+  };
 
-  setInterval(readPower, POWER_POLL_MS); // the lid's setting and idle sleep are the system's: whoever changes them, or the charger, the marks follow
+  every(poll, REGISTRY_POLL_MS);
+
+  every(readPower, POWER_POLL_MS); // the lid's setting and idle sleep are the system's: whoever changes them, or the charger, the marks follow
 
   console.log(
     `[peixairada] indexed ${sessions.size} sessions (${[...sessions.values()].filter(session => session.alive).length} alive) from ${CLAUDE_DIR} in ${Date.now() - t0}ms`,
@@ -304,6 +304,7 @@ export async function main() {
     });
   }
 
-  setInterval(loadRegistry, REGISTRY_POLL_MS);
+  every(loadRegistry, REGISTRY_POLL_MS);
   booted.resolve();
+  watchStalls();
 }
