@@ -10,7 +10,7 @@ import { addItem, addNotes, itemByKey, patchItem, queueRound, workDir } from './
 import { whoWords } from './kinds.mjs';
 import { roundNote } from './review.mjs';
 import { checkouts } from './folder.mjs';
-import { callOnce } from './slack.mjs';
+import { makeTicket } from './slack.mjs';
 
 const READ = 'read'; // the item that is the day's read itself
 const REPOS_MAX = 400;
@@ -258,16 +258,13 @@ export const errors = {
     const textOf = id =>
       points.find(point => point.id === id)?.text?.trim() || item.ask.points.find(point => point.id === id).text;
 
-    const link = await callOnce(
-      {
-        tool: 'createJiraIssue',
-        input: { ...item.ask.send, summary: textOf('summary'), description: textOf('description') },
-        free: ['cloudId', 'contentFormat', 'responseContentFormat'],
-      },
-      'the ticket',
-    );
+    const made = await makeTicket(loop, item, {
+      input: item.ask.send,
+      texts: { summary: textOf('summary'), description: textOf('description') },
+    });
 
-    const url = /^https:\/\/\S+\/browse\/[A-Z][A-Z0-9_]+-\d+$/.test(link || '') ? link : undefined;
+    if (!made) return; // it may have been made: asked anew
+    const url = /^https:\/\/\S+\/browse\/[A-Z][A-Z0-9_]+-\d+$/.test(made.link || '') ? made.link : undefined;
 
     patchItem(loop.id, item, {
       state: 'done',

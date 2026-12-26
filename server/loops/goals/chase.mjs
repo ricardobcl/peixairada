@@ -2,6 +2,8 @@
 // as you approved them — the first at once, the second again every while — until the review lands.
 import { SCRATCH_DIR } from '../../env.mjs';
 import { holdOf } from '../engine.mjs';
+import { saveStore } from '../store.mjs';
+import { alertAsk } from './engine.mjs';
 import { addItem, patchItem, queueRound } from './items.mjs';
 import { whoWords } from './kinds.mjs';
 import { prItem, prNow } from './prs.mjs';
@@ -36,17 +38,71 @@ const reviewed = (pr, saw) => {
 
 const sawNow = pr => ({ decision: pr?.decision || null, heard: String(pr?.key || '').split('|')[1] || '' });
 
+const againWords = every => (every === 60 ? 'an hour' : everyWords(every));
+
+/** The two messages as a question: both before the first goes, the second alone once its nudges fail. */
+const sendAsk = (loop, asked, texts) => ({
+  kind: 'send',
+  q: asked,
+  points: [
+    ...('first' in texts ? [{ id: 'first', where: 'now', text: texts.first, edit: true }] : []),
+    {
+      id: 'again',
+      where: 'first' in texts ? `after that, ${loop.args.most - 1} times at most` : 'now, and each time after',
+      text: texts.again,
+      edit: true,
+    },
+  ],
+  choices: [
+    { k: 'send', t: 'Send it', main: true },
+    { k: 'leave', t: 'Leave it' },
+  ],
+});
+
+/**
+ * One ping, to each person once: who is being sent it is written down before their message goes (`told`), so that no
+ * second press, no later try and no restart sends it to them again. One whose answer never came may have gone, and counts
+ * as sent. It is a ping once anybody may have it; when nobody has, it throws and is none.
+ */
 async function ping(loop, item, which) {
-  const { most, every } = loop.args;
-  const sent = (item.data?.sent || 0) + 1;
+  const { most, every, who } = loop.args;
+  const missed = [];
 
-  for (const who of loop.args.who) await sendSlack(who.id, item.data[which]);
+  item.data = { ...item.data, told: { ...item.data.told } };
+  const { told } = item.data;
 
-  item.data = { ...item.data, sent, nextAt: Date.now() + every * 60_000 };
+  for (const one of who) {
+    if (told[one.id]) continue;
+    told[one.id] = 'maybe';
+    saveStore(true);
+
+    try {
+      await sendSlack(one.id, item.data[which]);
+      told[one.id] = 'sent';
+    } catch (error) {
+      if (error.maybe) continue;
+      delete told[one.id];
+      missed.push({ name: whoWords([one]), why: error.why || error.message, error });
+    }
+  }
+
+  const had = how => who.filter(one => told[one.id] === how);
+
+  if (!Object.keys(told).length) throw missed[0].error;
+  const sent = (item.data.sent || 0) + 1;
+
+  item.data = { ...item.data, sent, told: undefined, failed: 0, nextAt: Date.now() + every * 60_000 };
 
   patchItem(loop.id, item, {
     state: 'wait',
-    said: `Ping ${sent} of ${most} sent to ${whoWords(loop.args.who)}.${sent < most ? ` Again in ${every === 60 ? 'an hour' : everyWords(every)} unless it’s reviewed.` : ''}`,
+    said: [
+      `Ping ${sent} of ${most}${had('sent').length ? ` sent to ${whoWords(had('sent'))}` : ''}.`,
+      had('maybe').length && `To ${whoWords(had('maybe'))} it may have gone: look in Slack.`,
+      ...missed.map(({ name, why }) => `Not to ${name}: ${why}.`),
+      sent < most && `Again in ${againWords(every)} unless it’s reviewed.`,
+    ]
+      .filter(Boolean)
+      .join(' '),
   });
 }
 
@@ -96,8 +152,21 @@ export const chase = {
 
     ping(loop, item, 'again')
       .catch(error => {
-        item.data.nextAt = now + 15 * 60_000;
-        patchItem(loop.id, item, { said: `${error.message}. Tried again in a quarter of an hour.` });
+        const failed = (item.data.failed || 0) + 1;
+
+        item.data = { ...item.data, failed, nextAt: now + 15 * 60_000 };
+
+        if (failed < 2) {
+          return void patchItem(loop.id, item, { said: `${error.message}. Tried again in a quarter of an hour.` });
+        }
+
+        patchItem(loop.id, item, {
+          state: 'ask',
+          said: `${error.message}, twice in a row.`,
+          ask: sendAsk(loop, `Send this to ${whoWords(loop.args.who)} again?`, { again: item.data.again }),
+        });
+
+        alertAsk(loop, goal, item);
       })
       .finally(() => sending.delete(item.id));
   },
@@ -125,33 +194,22 @@ export const chase = {
     patchItem(loop.id, item, {
       state: 'ask',
       said: String(answer.said),
-      ask: {
-        kind: 'send',
-        q: `Send this to ${who}, then every ${everyWords(loop.args.every)} until it’s reviewed?`,
-        points: [
-          { id: 'first', where: 'now', text: String(answer.first), edit: true },
-          {
-            id: 'again',
-            where: `after that, ${loop.args.most - 1} times at most`,
-            text: String(answer.again),
-            edit: true,
-          },
-        ],
-        choices: [
-          { k: 'send', t: 'Send it', main: true },
-          { k: 'leave', t: 'Leave it' },
-        ],
-      },
+      ask: sendAsk(loop, `Send this to ${who}, then every ${everyWords(loop.args.every)} until it’s reviewed?`, {
+        first: String(answer.first),
+        again: String(answer.again),
+      }),
     });
   },
 
   async answer(loop, goal, item, { choice, points }) {
     if (choice !== 'send') throw new Error('not one of its answers');
 
-    const textOf = id =>
-      points.find(point => point.id === id)?.text?.trim() || item.ask.points.find(point => point.id === id).text;
+    const { points: had } = item.ask;
 
-    item.data = { ...item.data, first: textOf('first'), again: textOf('again') };
-    await ping(loop, item, 'first');
+    for (const { id, text } of had) {
+      item.data = { ...item.data, [id]: points.find(point => point.id === id)?.text?.trim() || text };
+    }
+
+    await ping(loop, item, had[0].id);
   },
 };

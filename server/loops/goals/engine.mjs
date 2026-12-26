@@ -25,6 +25,7 @@ import { mine } from './mine.mjs';
 import { rebased } from './rebase.mjs';
 import { onePr, repoPrsKind, slackPrs } from './reviews.mjs';
 import { adoptRound, runRound, stopRound } from './round.mjs';
+import { sentMeanwhile } from './slack.mjs';
 import { threads } from './threads.mjs';
 
 export const AT_ONCE = Number(process.env.LOOP_AT_ONCE || 2);
@@ -321,6 +322,8 @@ export function failed(loop, item, error) {
 
 /** The rounds a server before this one began: their answers taken as they end, one cut short gone on with. */
 export function adoptRounds() {
+  sentMeanwhile();
+
   for (const run of allRuns().filter(one => one.item && !one.end)) {
     const item = itemOf(run.loop, run.item);
 

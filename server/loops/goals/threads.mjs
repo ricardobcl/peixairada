@@ -3,7 +3,7 @@
 import { SCRATCH_DIR } from '../../env.mjs';
 import { addItem, itemByKey, patchItem, queueRound, workDir } from './items.mjs';
 import { roundNote } from './review.mjs';
-import { sendSlack, slackLook } from './slack.mjs';
+import { sendReply, slackLook } from './slack.mjs';
 
 const ASKED_SCHEMA = {
   type: 'object',
@@ -153,12 +153,14 @@ export const threads = {
   async answer(loop, goal, item, { choice, points }) {
     if (choice !== 'send') throw new Error('not one of its answers');
     const text = points.find(point => point.id === 'reply')?.text?.trim() || item.ask.points[0].text;
-    const link = await sendSlack(item.data.channel, text, item.data.thread);
+    const sent = await sendReply(loop, item, { to: item.data.channel, text, thread: item.data.thread });
+
+    if (!sent) return; // it may have gone: asked anew
 
     patchItem(loop.id, item, {
       state: 'done',
       said: 'Answered by you.',
-      ...(/^https:\/\/[\w.-]+\.slack\.com\//.test(link || '') && { url: link }),
+      ...(/^https:\/\/[\w.-]+\.slack\.com\//.test(sent.link || '') && { url: sent.link }),
     });
   },
 };

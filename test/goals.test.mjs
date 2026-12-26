@@ -8,7 +8,7 @@ import assert from 'node:assert/strict';
 import { execFileSync, spawn } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { startTestServer, tmpDir, waitFor } from '../lib/testserver.mjs';
+import { sleep, startTestServer, tmpDir, waitFor } from '../lib/testserver.mjs';
 import { makeFixture } from '../scripts/fixture.mjs';
 
 const tmp = tmpDir('peix-goals-');
@@ -1309,5 +1309,192 @@ test('a chat begun to review a PR says so; one at work is handed over as its tur
   } finally {
     claude.kill();
     await bd.srv.stop();
+  }
+});
+
+/** A server's clock a test moves: `on(minutes)`, from a weekday's noon, where nobody's weekend holds a ping. */
+function movedClock() {
+  const file = join(tmpDir('peix-goal-clock-'), 'clock.mjs');
+  const at = join(file, '..', 'at');
+  const noon = new Date();
+
+  noon.setHours(12, 0, 0, 0);
+  do noon.setDate(noon.getDate() + 1);
+  while (noon.getDay() !== 2);
+  let ahead = noon.getTime() - Date.now();
+  const set = () => writeFileSync(at, String(ahead));
+
+  set();
+
+  writeFileSync(
+    file,
+    `import { readFileSync } from 'node:fs';
+    const Real = Date;
+    const now = () => Real.now() + Number(readFileSync(${JSON.stringify(at)}, 'utf8') || 0);
+    globalThis.Date = class extends Real {
+      constructor(...given) { super(...(given.length ? given : [now()])); }
+      static now() { return now(); }
+    };`,
+  );
+
+  return {
+    env: { NODE_OPTIONS: `--import=${file}` },
+    on: minutes => {
+      ahead += minutes * 60_000;
+      set();
+    },
+  };
+}
+
+const SEND = 'mcp__claude_ai_Slack__slack_send_message';
+const kim = { id: 'U0KIM', name: 'Kim', kind: 'person' };
+
+/** Who each message Slack was asked to take went to, in order. */
+const sentTo = rounds =>
+  rounds
+    .map(args => mayOf(args).call)
+    .filter(Boolean)
+    .map(call => call.input.channel_id);
+
+const WORDS = {
+  match: 'Write the two messages',
+  answer: { first: 'could you look at #14?', again: 'a nudge on #14', said: 'Two lines.' },
+};
+
+const chased = who => ({
+  loop: { do: 'goal', goal: 'chase', args: { url: 'https://github.com/acme/widgets/pull/14', who } },
+});
+
+const MINE = { 'acme/widgets#14': pr({ author: { login: 'me' }, title: 'Mine' }) };
+
+/** One call of Slack's, with what came of it. */
+const sends = (channel_id, message, more) => ({
+  match: channel_id,
+  calls: [{ name: SEND, input: { channel_id, message }, ...more }],
+});
+
+test('a review chased: one person refused is no second message to the other, and a ping that may have gone is counted', async () => {
+  const clock = movedClock();
+  const bd = await board({ prs: MINE, plan: [WORDS], env: clock.env });
+
+  const said = async (id, find) => (await bd.inState(id, 'wait', item => find.test(item.said))).said;
+
+  try {
+    const { id } = (await bd.srv.post('api/loops', chased([sam, kim]))).body.loop;
+    const asks = await bd.inState(id, 'ask');
+
+    // the first: Kim refused, and said so; Sam has it, so the question is over
+    const refused = { result: 'not_in_channel', failed: true };
+
+    bd.tell('plan', [
+      { ...sends('U0SAM', 'could you look at #14?', { result: '{}' }), answer: { sent: true } },
+      { ...sends('U0KIM', 'could you look at #14?', refused), answer: { sent: false, trouble: 'not there' } },
+    ]);
+
+    assert.equal((await bd.answer(id, asks, { choice: 'send' })).status, 200);
+
+    assert.equal(
+      await said(id, /^Ping 1/),
+      'Ping 1 of 5 sent to Sam. Not to Kim: not_in_channel. Again in an hour unless it’s reviewed.',
+    );
+
+    // the second: Slack took Sam's, and its claude ended without a word; Kim's never had an answer
+    bd.tell('plan', [
+      { ...sends('U0SAM', 'a nudge on #14', { result: '{}' }), fail: true },
+      { ...sends('U0KIM', 'a nudge on #14', {}), fail: true },
+    ]);
+
+    clock.on(61);
+
+    assert.equal(
+      await said(id, /^Ping 2/),
+      'Ping 2 of 5 sent to Sam. To Kim it may have gone: look in Slack. Again in an hour unless it’s reviewed.',
+    );
+
+    clock.on(16);
+    await sleep(600);
+    assert.deepEqual(sentTo(bd.rounds()), ['U0SAM', 'U0KIM', 'U0SAM', 'U0KIM'], 'no quarter of an hour’s second try');
+
+    // nobody has it: tried again, and asked about once it fails twice in a row
+    bd.tell('plan', [{ match: 'slack_send_message', fail: true }]);
+    clock.on(45);
+    await said(id, /Tried again in a quarter/);
+    clock.on(16);
+    const again = await bd.inState(id, 'ask');
+
+    assert.equal(again.ask.q, 'Send this to Sam and Kim again?');
+
+    assert.deepEqual(
+      again.ask.points.map(point => point.text),
+      ['a nudge on #14'],
+    );
+
+    bd.tell('plan', [{ match: 'slack_send_message', answer: { sent: true } }]);
+    assert.equal((await bd.answer(id, again, { choice: 'send' })).status, 200);
+    assert.match(await said(id, /^Ping 3/), /^Ping 3 of 5 sent to Sam and Kim\./);
+  } finally {
+    await bd.srv.stop();
+  }
+});
+
+test('a restart as a message goes: nobody is sent it twice, and a reply that may have gone says so before it goes again', async () => {
+  const dir = tmpDir('peix-goal-sending-');
+
+  const asked = {
+    match: 'ask the user something',
+    answer: {
+      asked: [{ channel_id: 'U0SAM', ts: '1.5', from: 'Sam', title: 'Why the limit', text: 'why 3 retries?' }],
+    },
+  };
+
+  const drafted = { match: 'why 3 retries', answer: { state: 'send', said: 'In the config.', reply: 'the config' } };
+  const slow = { match: 'slack_send_message', ms: 4000, answer: { sent: true } };
+  const one = await board({ prs: MINE, plan: [WORDS, asked, drafted, slow], dir, keep: true });
+  const chase = (await one.srv.post('api/loops', chased([sam, kim]))).body.loop.id;
+
+  const threads = (await one.srv.post('api/loops', { loop: { do: 'goal', goal: 'threads', args: { who: [sam] } } }))
+    .body.loop.id;
+
+  await one.srv.post(`api/loops/${threads}/look`);
+  const words = await one.inState(chase, 'ask');
+  const reply = await one.inState(threads, 'ask');
+
+  // both on their way as the server goes
+  const cut = [
+    one.answer(chase, words, { choice: 'send' }),
+    one.answer(threads, reply, { choice: 'send', points: [{ id: 'reply', text: 'the config, I think' }] }),
+  ].map(sent => sent.catch(() => null));
+
+  await waitFor(() => sentTo(one.rounds()).length === 2, { what: 'both begun' });
+  await one.srv.stop();
+  await Promise.all(cut);
+
+  const two = await board({
+    prs: MINE,
+    plan: [{ match: 'slack_send_message', answer: { sent: true } }],
+    dir,
+    keep: true,
+  });
+
+  try {
+    const still = await two.inState(chase, 'ask');
+
+    assert.match(still.said, /goes on with those it had not reached/);
+    assert.equal((await two.answer(chase, still, { choice: 'send' })).status, 200);
+    assert.deepEqual(sentTo(two.rounds()), ['U0KIM'], 'not Sam again');
+    assert.match((await two.inState(chase, 'wait')).said, /sent to Kim\. To Sam it may have gone/);
+
+    const anew = await two.inState(threads, 'ask');
+
+    assert.equal(anew.ask.q, 'It may have gone already: look in Slack first. Send it again?');
+    assert.equal(anew.ask.points[0].text, 'the config, I think', 'as you left it');
+    assert.equal(anew.ask.choices[0].t, 'Send it again');
+
+    // Slack took it, and its claude ended without a word: sent, and over
+    two.tell('plan', [{ ...sends('U0SAM', 'the config, I think', { result: '{}' }), fail: true }]);
+    assert.equal((await two.answer(threads, anew, { choice: 'send' })).status, 200);
+    await two.inState(threads, 'done');
+  } finally {
+    await two.srv.stop();
   }
 });
