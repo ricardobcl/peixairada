@@ -106,10 +106,21 @@ const run = ({ file, onGpu }) =>
 
 /** The one line worth showing from a failed run — the assertion or the wait that gave up. */
 const why = out =>
-  (out.split('\n').find(line => /FAILED:/.test(line)) || out.split('\n').filter(Boolean).pop() || '')
+  (out.split('\n').find(line => /FAILED:|setup failed:/.test(line)) || out.split('\n').filter(Boolean).pop() || '')
     .replace(/^\[[^\]]+\]\s*/, '')
     .replace(/^(Error|AssertionError)[^:]*:\s*/, '')
     .slice(0, 120);
+
+/** The end of a failed run's output: the assertion with its details, the stack, the server's last lines. */
+const tail = out =>
+  out
+    .split('\n')
+    .filter(line => !/^\[peixairada\]/.test(line))
+    .join('\n')
+    .trimEnd()
+    .split('\n')
+    .slice(-25)
+    .join('\n');
 
 /** What a run left running (2026-10-14): a process whose command line names its server's state dir (the server, its
  *  holders) or its Chrome's profile — read off the run's own log, looked for once the run has exited. A scenario's
@@ -165,17 +176,15 @@ async function runOne(job) {
     `${state} ${secs(result.ms)}${result.code !== 0 ? ` — ${why(result.out)}` : flaky ? ` — first run: ${flaky}` : ''}\n`,
   );
 
-  if (state === 'FAIL') {
-    say(
-      `${result.out
-        .split('\n')
-        .filter(line => !/^\[peixairada\]/.test(line))
-        .join('\n')
-        .trimEnd()
-        .split('\n')
-        .slice(-25)
-        .join('\n')}\n`,
-    );
+  if (state === 'FAIL') say(`${tail(result.out)}\n`);
+
+  // the first run's too, folded in CI's log (2026-12-26): its headline alone told no flake from a real defect
+  if (state === 'FLAKY') {
+    const [open, shut] = process.env.GITHUB_ACTIONS
+      ? [`::group::the first run of ${name}\n`, '::endgroup::\n']
+      : ['', ''];
+
+    say(`${open}${tail(result.first)}\n${shut}`);
   }
 
   // a process on its way out is not a leak: looked at again half a second on, only when one is there (a fixed half
