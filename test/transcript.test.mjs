@@ -708,6 +708,11 @@ test('a turn the transcript never closes ends when the process says idle — /co
   fold(session, user('and now the tests', { timestamp: '2026-09-28T22:31:00.000Z' }));
   assert.equal(summary(session).status, 'working', 'an idle older than the prompt is the turn before');
   assert.equal(session.turnStart, '2026-09-28T22:31:00.000Z', "its own turn, not the /compact's");
+  // a prompt taken back before any answer, with a command of its own running on: `shell`, its idle then
+  session.live = { ...session.live, status: 'shell' };
+  assert.equal(summary(session).status, 'working', 'from before the prompt: not yet');
+  session.live = { ...session.live, statusAt: Date.parse('2026-09-28T22:31:04.000Z') };
+  assert.equal(summary(session).status, 'idle', 'since: done');
   session.live = { ...session.live, statusAt: undefined };
   assert.equal(summary(session).status, 'working', 'a claude that says nothing of when: the transcript stands');
 });
