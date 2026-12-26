@@ -681,6 +681,11 @@ function renderLog() {
   tvSoon(); // the timeline reads the same entries
 }
 
+// faded in, it is a message as any: held, each kept an animation on, and all played again when the log was shown again
+$('#log').addEventListener('animationend', event => {
+  if (event.animationName === 'msgin') /** @type {Element} */ (event.target).classList.remove('in');
+});
+
 /** The entries before the oldest one drawn, put on top (2026-12-21, find/chat.js): what is in sight stays where it is. */
 function logOlder(entries) {
   const log = $('#log');

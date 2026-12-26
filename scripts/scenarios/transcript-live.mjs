@@ -31,7 +31,7 @@ const pill = ctx =>
 const logPos = ctx =>
   ctx
     .evaluate(
-      `JSON.stringify((l => ({ top: Math.round(l.scrollTop), gap: Math.round(l.scrollHeight - l.scrollTop - l.clientHeight), msgs: l.querySelectorAll(':scope > .msg').length, faded: l.querySelectorAll(':scope > .in').length }))(document.querySelector('#log')))`,
+      `JSON.stringify((l => ({ top: Math.round(l.scrollTop), gap: Math.round(l.scrollHeight - l.scrollTop - l.clientHeight), msgs: l.querySelectorAll(':scope > .msg').length, faded: window.faded || 0, held: l.querySelectorAll(':scope > .in').length }))(document.querySelector('#log')))`,
     )
     .then(JSON.parse);
 
@@ -214,6 +214,10 @@ export default async function (ctx) {
 
     // The long chat: the first fill stands still; a reply written in while the log is scrolled up fades in and lights
     // the pill; the pill scrolls to the end and goes; a reply that comes at the end shows with no pill.
+    await ctx.evaluate(
+      `window.faded = 0; document.querySelector('#log').addEventListener('animationstart', e => { window.faded += e.animationName === 'msgin'; });`,
+    );
+
     await ctx.openChat(long.id);
     await ctx.waitFor(`document.querySelectorAll('#log > .msg').length === 32`, { what: 'the long chat drawn' });
 
@@ -223,7 +227,7 @@ export default async function (ctx) {
     });
 
     out.longFill = { ...(await logPos(ctx)), pill: await pill(ctx) };
-    ctx.assert.equal(out.longFill.faded, 0, 'nothing fades in on the first fill');
+    ctx.assert.deepEqual([out.longFill.faded, out.longFill.held], [0, 0], 'nothing fades in on the first fill');
 
     ctx.assert.ok(
       out.longFill.gap < 80 && out.longFill.top > 500,
@@ -261,6 +265,7 @@ export default async function (ctx) {
     );
 
     await ctx.waitFor(`document.querySelector('#log > .lognew.on')`, { what: 'the new-reply pill', timeout: 6000 });
+    await ctx.waitFor(`window.faded`, { what: 'the reply that came fading in', timeout: 3000 });
 
     out.scrolledUp = {
       ...(await logPos(ctx)),
@@ -274,7 +279,8 @@ export default async function (ctx) {
     ctx.assert.equal(out.scrolledUp.pill.text, '↓ new reply', 'what the pill says');
     ctx.assert.ok(out.scrolledUp.pill.last, 'the pill is the last thing in the log');
     ctx.assert.ok(out.scrolledUp.top < 40, 'and the log stayed where you were');
-    ctx.assert.equal(out.scrolledUp.faded, 1, 'the reply that came fades in');
+    ctx.assert.equal(out.scrolledUp.faded, 1, 'it alone');
+    await ctx.waitFor(`!document.querySelector('#log > .in')`, { what: 'the fade let go once over', timeout: 3000 });
     ctx.assert.deepEqual(out.scrolledUp.moves, ['msg', 'pill'], 'a message came, the pill lit');
     await ctx.shot('pill');
     await ctx.evaluate(`document.querySelector('#log > .lognew button').click()`);
