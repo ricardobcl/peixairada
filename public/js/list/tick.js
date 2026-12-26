@@ -328,14 +328,14 @@ addEventListener(
 addEventListener('pointermove', event => altHeld(event.altKey), { capture: true, passive: true });
 addEventListener('blur', () => altHeld(false));
 
-// The open chat ticked or deleted: the card below as shown, else above, over done cards — and with none left to do in
+// The open chat ticked or deleted: the card below as shown, else above, over done and snoozed cards — and with none left to do in
 // the list, home, never the chat left open (2026-12-05). Its card not drawn (a shut lane, a filter, a person —
 // ticked from a banner, ··· or ⌥⌘L): the first card to do from the top, home only with none (2026-12-07).
 function moveOn(id) {
   const cards = [...document.querySelectorAll('#slist > .card')];
   const index = cards.findIndex(card => card.dataset.id === id);
 
-  const open = card => !card.classList.contains('done');
+  const open = card => !card.classList.contains('done') && card.dataset.rank !== 'snoozed';
 
   const next =
     index < 0 ? cards.find(open) : cards.slice(index + 1).find(open) || cards.slice(0, index).reverse().find(open);

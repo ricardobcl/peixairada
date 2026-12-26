@@ -1,6 +1,7 @@
 // Ticking the open chat moves on (2026-09-30). Three chats in one folder, minutes old, over the fixture's two a day
 // old: the list reads First, Second, Third, Plain chat, Two PRs mentioned. What is checked: ✓ on the open card opens
-// the card below it; on the last card still to do it opens the one above, stepping over the done cards under it; ✓ on a
+// the card below it; on the last card still to do it opens the one above, stepping over the done cards under it, and over a
+// snoozed one with its lane open; ✓ on a
 // card that is not open leaves the open chat alone; ↩ moves nothing; the chats step's ✓ (⌥⌘N) moves on the same
 // way; the open chat's card in a shut lane, ticked from its banner, opens the top card to do (2026-12-07); ✓ on the
 // last chat still to do goes home (2026-12-05); the card is Done with the tick, its POST held, before the server
@@ -77,6 +78,15 @@ export default async function (ctx) {
   await ctx.shot('moved-down');
 
   // ---- ✓ on the last chat still to do: the one above, over the done card under it ----
+  await ctx.server.post(`api/sessions/${first.id}/snooze`, { until: new Date(Date.now() + 3_600_000).toISOString() });
+
+  await ctx.waitFor(`document.querySelector('#slist > .gsep.lane[data-lane="snoozed"]')`, { what: 'First snoozed' });
+
+  if (!(await ctx.evaluate(`!!${byTitle('First')}`))) {
+    await ctx.evaluate(`document.querySelector('#slist > .gsep.lane[data-lane="snoozed"]').click()`);
+  }
+
+  await ctx.waitFor(`${byTitle('First')}?.dataset.rank === 'snoozed'`, { what: 'its card in the open lane' });
   await ctx.openChat(twoPrs.id);
   await tick('Two PRs mentioned');
 
@@ -85,6 +95,9 @@ export default async function (ctx) {
   });
 
   await ctx.waitFor(`window.peix.session(${JSON.stringify(twoPrs.id)}).done`, { what: 'Two PRs mentioned done' });
+
+  await ctx.server.post(`api/sessions/${first.id}/snooze`, { undo: true });
+  await ctx.waitFor(`${byTitle('First')}?.dataset.rank === 'ready'`, { what: 'First awake again' });
 
   // ---- ✓ on a card that is not open: the open chat stays ----
   await tick('First');
