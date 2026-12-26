@@ -5,9 +5,9 @@
 // lead the list, and are rows under its card. A narrow pane has one side at a time; the tab outlives a reload; its × closes it.
 import { spawn } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
-import { appendFileSync, mkdirSync, realpathSync } from 'node:fs';
+import { appendFileSync, mkdirSync, realpathSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { agentFiles, makeFixture, teamFiles } from '../fixture.mjs';
+import { agentFiles, makeFixture, teamFiles, toolLines } from '../fixture.mjs';
 import { tmpDir } from '../../lib/testserver.mjs';
 
 export const meta = { server: true, fixture: 'auto', fake: true, prefs: { cards: 'compact', cardsEven: true } };
@@ -31,7 +31,8 @@ export default async function (ctx) {
   const now = Date.now();
   const root = realpathSync(tmpDir('peix-agt-'));
 
-  for (const name of ['here', 'infra']) mkdirSync(join(root, name));
+  for (const name of ['here', 'infra/lib']) mkdirSync(join(root, name), { recursive: true });
+  writeFileSync(join(root, 'infra', 'lib', 'store.ts'), 'export {};\n');
   const leadId = randomUUID();
   const sleeps = [0, 1].map(() => spawn('sleep', ['300'], { stdio: 'ignore' }));
   const out = {};
@@ -101,7 +102,13 @@ export default async function (ctx) {
           quiet: 150 * MIN,
           report: `Moved.\n\n${'It drains in order. '.repeat(60)}\n\nLast line.`,
         },
-        { id: 'r2', asked: 'Move the store', ago: 159 * MIN, quiet: 149 * MIN, report: 'Moved too.' },
+        {
+          id: 'r2',
+          asked: 'Move the store',
+          ago: 159 * MIN,
+          quiet: 149 * MIN,
+          report: 'Moved too, to [the store](lib/store.ts).',
+        },
         {
           id: 'done',
           asked: 'Write the queue’s client',
@@ -267,6 +274,31 @@ export default async function (ctx) {
     await ctx.shot('agents-tab-reports');
     await click('#agv [data-more="r1"]');
     ctx.assert.equal(await ctx.evaluate(`/Last line/.test(document.querySelector('#agv .agsr').innerText)`), true);
+
+    // a step of the chat draws the view, not its reports again; another editor does, for their links
+    await ctx.evaluate(`{
+      const { sanitize } = DOMPurify;
+      window.drawn = [];
+      DOMPurify.sanitize = (html, ...rest) => { window.drawn.push(html); return sanitize.call(DOMPurify, html, ...rest); };
+    }`);
+
+    const steps = toolLines({ id: lead.id, cwd: join(root, 'infra'), name: 'Bash', input: { command: 'make' } });
+
+    appendFileSync(lead.file, `${steps.map(line => JSON.stringify(line)).join('\n')}\n`);
+
+    await ctx.waitFor(`/make/.test(document.querySelector('#log .tool:last-of-type')?.textContent)`, {
+      what: 'its step',
+    });
+
+    ctx.assert.deepEqual(await ctx.evaluate(`window.drawn.filter(html => /Moved|retries/.test(html))`), []);
+
+    const link = `document.querySelector('#agv .agsr a[href$="/lib/store.ts"]')?.getAttribute('href')`;
+
+    await ctx.waitFor(`/^vscode:/.test(${link})`, { what: 'the link of a file it wrote of' });
+    await ctx.evaluate(`document.querySelector('#edPick [data-ed="zed"]').click()`);
+    appendFileSync(lead.file, `${steps.map(line => JSON.stringify(line)).join('\n')}\n`);
+    await ctx.waitFor(`/^zed:/.test(${link})`, { what: 'the link in the editor picked' });
+    await ctx.evaluate(`document.querySelector('#edPick [data-ed="vscode"]').click()`);
     await ctx.evaluate(`document.documentElement.dataset.theme = 'light'`);
     await click('#agv .agsa .agsto');
     await ctx.waitFor(`!!document.querySelector('#agv .agso').getClientRects().length`, { what: 'the agent again' });

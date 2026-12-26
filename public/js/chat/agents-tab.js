@@ -20,6 +20,7 @@ const ags = {
   asking: 0,
   timer: 0,
   more: new Set(),
+  md: new Map(), // a report's key → { of, rendered }: what it was drawn from, and as (agsMd)
   bar: null,
 };
 
@@ -331,10 +332,19 @@ function agsReports(data) {
     .sort((left, right) => String(right.at).localeCompare(String(left.at)));
 }
 
+/** A report's words drawn: kept while they, and what md() writes into their links, are the same. The chat's every step
+ *  draws the view again. */
+function agsMd(key, text, cwd) {
+  const of = [cwd, editor().name, ...CLAIMS.keys(), text].join('\n');
+
+  if (ags.md.get(key)?.of !== of) ags.md.set(key, { of, rendered: md(text, cwd) });
+  return ags.md.get(key).rendered;
+}
+
 function agsReportHtml({ k, row, at, text, of }, session) {
   const open = ags.more.has(k);
   const first = agsFirst(text);
-  const rendered = md(open ? text : first, session.cwd);
+  const rendered = agsMd(k, open ? text : first, session.cwd);
   const [pr] = agPrs(session, row);
   const took = row.mate ? '' : agDur(Date.parse(row.end) - Date.parse(row.at));
   const foot = [took, row.tokens ? `${agTok(row.tokens)} tokens` : '', of].filter(Boolean).join(' · ');
@@ -548,7 +558,12 @@ async function agsRead() {
 /** Read again from the start: another chat, the other view. */
 function agsAnew(session) {
   ags.gen++;
-  if (ags.sid !== session.id) Object.assign(ags, { sid: session.id, data: null, whole: false, why: '', auto: null });
+
+  if (ags.sid !== session.id) {
+    Object.assign(ags, { sid: session.id, data: null, whole: false, why: '', auto: null });
+    ags.md.clear();
+  }
+
   agsDraw(session);
   agsRead();
 }
