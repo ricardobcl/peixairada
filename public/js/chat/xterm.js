@@ -1065,6 +1065,9 @@ function showDrawer(tm, on) {
 }
 
 function attachTerm(tm, term) {
+  const again = tm.lost && tm.id === term.id && !!tm.xt; // the same drawer, its server back or still away
+  const { goneSince } = tm;
+
   detachTerm(tm);
 
   if (heldForNothing(tm)) {
@@ -1073,7 +1076,8 @@ function attachTerm(tm, term) {
   }
 
   ensureXterm(tm);
-  tm.xt.reset();
+  tm.stale = again; // its last screen stays till the new one is here (openTermSocket)
+  if (!again) tm.xt.reset();
   watchQueue(tm); // a queue that stopped keeps its head through the reset
   gpuAgain(tm); // given up on a while ago: the GPU again, refitted with the rest of the attach
   tm.held = []; // what the last socket had waiting behind a refit is that drawer's
@@ -1095,6 +1099,7 @@ function attachTerm(tm, term) {
 
   setUnder(tm, underOf.get(term.id) ?? !term.resume); // before the first fit: as it was left, a new one under the header
   drawer.err = null;
+  if (again || !keyTrusted) awayFrom(tm, again ? goneSince : Date.now());
   showDrawer(tm, true);
   // its socket once the server is proven (2026-11-27, key.js): never keyless meanwhile, which the server turns away
   const gen = (tm.attachGen = (tm.attachGen || 0) + 1);
@@ -1134,6 +1139,13 @@ function openTermSocket(tm, term) {
       const data = new Uint8Array(event.data);
 
       tm.outAt = performance.now();
+
+      if (tm.stale) {
+        tm.stale = false;
+        tm.settleUntil = performance.now() + SETTLE_MAX_MS;
+        toXt(tm, () => tm.xt.reset());
+      }
+
       if (tm.hold && (tm.hold.got += data.length) >= REPAINT_BYTES && !tm.sizeTimer) tm.hold.arm(REPAINT_QUIET_MS); // it is coming: until it stops
       if (tm.refits && heldForNothing(tm)) letGoHeld(tm);
       if (tm.refits) tm.held.push(data);
@@ -1147,6 +1159,9 @@ function openTermSocket(tm, term) {
         fitNote(tm, 'snap', { d: tm.snapSaid && `${tm.snapSaid.cols}x${tm.snapSaid.rows}`, stands: snapStands(tm) });
         if (snapStands(tm)) tm.settleUntil = Math.min(tm.settleUntil, performance.now() + SETTLE_MIN_MS);
         else nudgeTerm(tm);
+        tm.gone = false;
+        awaySay(tm);
+        void typeKept(tm);
       }
 
       return;
@@ -1171,6 +1186,7 @@ function openTermSocket(tm, term) {
     if (tm.exited !== null || !tm.id) return;
     doubtServer(); // whatever answers next on the port proves itself before the key goes to it
     tm.lost = true;
+    awayFrom(tm);
     tm.retry = (tm.retry || 0) + 1;
     clearTimeout(tm.retryTimer);
 
@@ -1210,6 +1226,7 @@ function detachTerm(tm) {
     exited: null,
     sent: null,
     lost: false,
+    gone: false,
     settleUntil: 0,
   });
 }
@@ -1221,9 +1238,11 @@ function termEnded(tm, code) {
   const wasNew = !tm.sessionId && !state.current;
 
   dropKept();
+  sayLeft(tm.id, tm.kind === 'shell', true);
   focusView.delete(tm.sessionId); // the view was that process's, not the chat's
   underOf.delete(tm.id);
   detachTerm(tm);
+  awaySay(tm);
   showDrawer(tm, false);
 
   if (wasNew) {

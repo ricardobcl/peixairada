@@ -106,7 +106,8 @@
     transition: none;
   }
   .gwait > .ic,
-  .kwait {
+  .kwait,
+  .taway {
     animation: none !important;
   }
   .gwait > *,

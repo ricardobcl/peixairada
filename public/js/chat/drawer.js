@@ -37,6 +37,9 @@ const newTerm = (el, half) => ({
   gpuSince: 0, // a context let go and not yet given back, since then
   still: /** @type {{ cols: number, rows: number, go: () => void } | null} */ (null), // the grid on the screen while its frames are held (holdFrames)
   exited: null,
+  gone: false, // its server is away: what is typed is kept (term-away.js)…
+  goneSince: 0, // …since then
+  stale: false, // the screen up is the one from before that, till the new one comes
 });
 
 const terms = GEL.map(newTerm);
@@ -202,7 +205,9 @@ function xtTheme() {
 }
 
 const termSend = (tm, data) => {
-  if (tm.ws?.readyState === 1 && tm.exited === null) tm.ws.send(JSON.stringify({ t: 'in', d: data }));
+  if (tm.exited !== null) return;
+  if (tm.gone || awayKeys.get(tm.id)?.going) keepKeys(tm, data);
+  else if (tm.ws?.readyState === 1) tm.ws.send(JSON.stringify({ t: 'in', d: data }));
 };
 
 // Claude's colours follow the board's, its /theme on Auto: it asks the terminal's ground as it starts, and again only when

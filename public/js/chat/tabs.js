@@ -663,12 +663,16 @@ function syncTerm(session) {
             ? session.terminal
             : null;
 
+    if (tm.id && tm.id !== want?.id) sayLeft(tm.id, tm.kind === 'shell');
+
     if (want) {
       if (tm.id !== want.id || tm.lost) attachTerm(tm, want);
     } else if (tm.id) {
       detachTerm(tm);
       showDrawer(tm, false);
     }
+
+    awaySay(tm);
   }
 
   syncedChat = session?.id ?? null;
