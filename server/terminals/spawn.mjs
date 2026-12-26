@@ -24,7 +24,7 @@ import { userInfo } from 'node:os';
 import { execFileSync, spawn } from 'node:child_process';
 import { execFileP, ROOT, SCRATCH_DIR, STATE_FILE } from '../env.mjs';
 import { canRun, claudeBin, findBin } from '../bins.mjs';
-import { cloneFor, cloneUnder, putBack } from '../folders.mjs';
+import { cloneFor, cloneUnder, folderBack, putBack } from '../folders.mjs';
 import { privateDir } from '../key.mjs';
 import { ptyHelper } from '../pty.mjs';
 import { pidAlive } from '../registry.mjs';
@@ -266,15 +266,100 @@ const PROMPT_MAX = 100_000;
 export async function spawnTerm(spec) {
   const started = await startTerm(spec);
 
-  if (started.code >= 500) {
-    const kind = spec.editor || (spec.shell ? 'a shell' : spec.task ? `task ${spec.task}` : 'claude');
+  sayNotStarted(spec, started);
+  return started;
+}
 
-    console.error(
-      `[peixairada] a terminal did not start (${kind}${spec.cwd ? ` in ${tildePath(spec.cwd)}` : ''}): ${started.error}`,
-    );
+function sayNotStarted(spec, { code = 0, error = '' }) {
+  if (code < 500) return;
+  const kind = spec.editor || (spec.shell ? 'a shell' : spec.task ? `task ${spec.task}` : 'claude');
+
+  console.error(
+    `[peixairada] a terminal did not start (${kind}${spec.cwd ? ` in ${tildePath(spec.cwd)}` : ''}): ${error}`,
+  );
+}
+
+/** What a drawer runs, or why this Mac starts none.
+ *  @returns {{ bin: string | null, code?: number, error?: string }} */
+function binOf({ editor = null, shell = false, task = null } = {}) {
+  if (!termsAvailable()) {
+    return { bin: null, code: 501, error: 'node-pty is not available — run npm install and restart the server' };
   }
 
-  return started;
+  // asked before every drawer, not only at boot (2026-12-04): a reinstall since took the helper's bit, and each drawer
+  // after failed with posix_spawnp
+  const unrunnable = ptyHelper();
+
+  if (unrunnable) return { bin: null, code: 500, error: unrunnable };
+
+  const bin = editor
+    ? VIM_BIN
+    : shell
+      ? LOGIN_SHELL
+      : task
+        ? findBin('task', 'Taskfile launchers are disabled')
+        : claudeBin(); // a shell holder runs the shell itself (see termhold.mjs); the chat's is claude, or its launcher
+
+  if (bin) return { bin };
+
+  return {
+    bin: null,
+    code: 503,
+    error: task
+      ? 'task binary not found — set TASK_BIN to its path'
+      : 'claude binary not found — set CLAUDE_BIN to its path',
+  };
+}
+
+/** A folder that is not there, or still being cloned: what the page is told, the clone that brings it with it. */
+function folderMissing(cwd) {
+  if (existsSync(cwd) && !cloneUnder(cwd)) return null;
+  const clone = cloneFor(cwd);
+
+  return {
+    code: 409,
+    missing: cwd,
+    clone,
+    error: clone
+      ? `${tildePath(cwd)} is not checked out — ${clone.ref} clones it`
+      : boardConfig().roots.some(root => root.org && (cwd + sep).startsWith(root.dir + sep))
+        ? `${tildePath(cwd)} is not there — its repo is checked out, but not this folder in it (a worktree since removed?)`
+        : `${tildePath(cwd)} is not there, and no folder of repos with an org holds it to clone it from (Settings › Projects)`,
+  };
+}
+
+/** A drawer's socket too deep for macOS (2026-10-14: the holder could not listen, and said only that it exited). */
+function sockTooDeep(id) {
+  const sock = join(TERMS_DIR, `${id}.sock`);
+
+  if (Buffer.byteLength(sock) <= SOCK_MAX) return null;
+
+  return {
+    code: 500,
+    error: `the drawers' folder is too deep for a socket: ${sock} is ${Buffer.byteLength(sock)} bytes, macOS takes ${SOCK_MAX} — set TERMS_DIR to a shorter folder`,
+  };
+}
+
+const termId = seq => `t${seq}-${Date.now().toString(36)}`;
+
+/** Why a chat's claude would not start here, for a take-over: asked before the one it runs in is ended, or nothing
+ *  replaces it. Null when it would, a folder that is put back (putBack) among them. */
+export function whyNotHere(cwd, session) {
+  const { bin, code, error } = binOf();
+  const gone = cwd && cwd !== SCRATCH_DIR && folderMissing(cwd);
+
+  const back =
+    gone && !cloneUnder(cwd) && !cloneFor(cwd, session.startedIn) && folderBack(cwd, session.startedIn) !== null;
+
+  const why =
+    (!bin && { code, error }) ||
+    (!cwd && { code: 400, error: 'no cwd known for this chat' }) ||
+    (!back && gone) ||
+    sockTooDeep(termId(termSeq + 1));
+
+  if (!why) return null;
+  sayNotStarted({ cwd }, why);
+  return why;
 }
 
 async function startTerm({
@@ -294,33 +379,9 @@ async function startTerm({
   claudePid = null,
   agent = null,
 }) {
-  if (!termsAvailable()) {
-    return { code: 501, error: 'node-pty is not available — run npm install and restart the server' };
-  }
+  const { bin, ...none } = binOf({ editor, shell, task });
 
-  // asked before every drawer, not only at boot (2026-12-04): a reinstall since took the helper's bit, and each drawer
-  // after failed with posix_spawnp
-  const unrunnable = ptyHelper();
-
-  if (unrunnable) return { code: 500, error: unrunnable };
-
-  const bin = editor
-    ? VIM_BIN
-    : shell
-      ? LOGIN_SHELL
-      : task
-        ? findBin('task', 'Taskfile launchers are disabled')
-        : claudeBin(); // a shell holder runs the shell itself (see termhold.mjs); the chat's is claude, or its launcher
-
-  if (!bin) {
-    return {
-      code: 503,
-      error: task
-        ? 'task binary not found — set TASK_BIN to its path'
-        : 'claude binary not found — set CLAUDE_BIN to its path',
-    };
-  }
-
+  if (!bin) return none;
   if (!cwd) return { code: 400, error: 'no cwd known for this chat' };
 
   if (cwd === SCRATCH_DIR) {
@@ -352,20 +413,9 @@ async function startTerm({
     }
   }
 
-  if (!existsSync(cwd) || cloneUnder(cwd)) {
-    const clone = cloneFor(cwd);
+  const missing = folderMissing(cwd);
 
-    return {
-      code: 409,
-      missing: cwd,
-      clone,
-      error: clone
-        ? `${tildePath(cwd)} is not checked out — ${clone.ref} clones it`
-        : boardConfig().roots.some(root => root.org && (cwd + sep).startsWith(root.dir + sep))
-          ? `${tildePath(cwd)} is not there — its repo is checked out, but not this folder in it (a worktree since removed?)`
-          : `${tildePath(cwd)} is not there, and no folder of repos with an org holds it to clone it from (Settings › Projects)`,
-    };
-  }
+  if (missing) return missing;
 
   // `newId` (2026-10-31): a new chat under an id the board picked — `--session-id` — so it is known before claude registers;
   // with `fork`, a copy of that chat under it (Claude Code's --fork-session: the chat itself is not written to)
@@ -411,16 +461,10 @@ async function startTerm({
     );
   }
 
-  const id = `t${++termSeq}-${Date.now().toString(36)}`;
-  // past it the holder could not listen, and said only that it exited (2026-10-14) — said here, before anything is spawned
-  const sock = join(TERMS_DIR, `${id}.sock`);
+  const id = termId(++termSeq);
+  const deep = sockTooDeep(id);
 
-  if (Buffer.byteLength(sock) > SOCK_MAX) {
-    return {
-      code: 500,
-      error: `the drawers' folder is too deep for a socket: ${sock} is ${Buffer.byteLength(sock)} bytes, macOS takes ${SOCK_MAX} — set TERMS_DIR to a shorter folder`,
-    };
-  }
+  if (deep) return deep;
 
   try {
     privateDir(TERMS_DIR);

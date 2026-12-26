@@ -1501,3 +1501,54 @@ test(
     }
   },
 );
+
+test(
+  'a take-over that could start nothing here leaves the claude running where it is',
+  { timeout: 40_000 },
+  async () => {
+    const { spawn } = await import('node:child_process');
+    const cwd = tmpDir('peix-gone-');
+    const fx = defaultFixture(tmpDir('peix-fx-'), { cwdA: process.cwd(), cwdB: cwd });
+    const chat = fx.chats[1];
+    const other = spawn('/bin/sleep', ['60'], { stdio: 'ignore' });
+
+    writeFileSync(
+      join(fx.dir, 'sessions', `${other.pid}.json`),
+      JSON.stringify({
+        pid: other.pid,
+        sessionId: chat.id,
+        cwd,
+        startedAt: Date.now(),
+        kind: 'interactive',
+        entrypoint: 'cli',
+        status: 'busy',
+        statusUpdatedAt: Date.now(),
+      }),
+    );
+
+    const srv = await startTestServer({ claudeDir: fx.dir, fake: true });
+
+    try {
+      await waitFor(
+        async () => (await srv.api('api/sessions')).body.sessions.find(session => session.id === chat.id)?.alive,
+        { what: 'the chat live elsewhere' },
+      );
+
+      rmSync(cwd, { recursive: true });
+      const refused = await srv.post(`api/sessions/${chat.id}/takeover`, { cols: 90, rows: 24 });
+
+      assert.equal(refused.status, 409);
+      assert.match(refused.body.error, /is not there/);
+      assert.ok(alive(other.pid) && other.signalCode === null, 'its claude goes on');
+
+      mkdirSync(cwd);
+      const taken = await srv.post(`api/sessions/${chat.id}/takeover`, { cols: 90, rows: 24 });
+
+      assert.equal(taken.status, 201, `asked again with its folder there: ${JSON.stringify(taken.body)}`);
+      await waitFor(() => other.signalCode !== null, { what: 'the other claude ended' });
+    } finally {
+      other.kill();
+      await srv.stop();
+    }
+  },
+);

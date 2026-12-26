@@ -15,7 +15,7 @@ import { putBackOnBoard, removedMarks, removeHolds, removing, sessions } from '.
 import { AGENT_NAME, agentsFor } from '../agents/library.mjs';
 import { agentLog } from '../agents/log.mjs';
 import { claudeTrusts, launchersFor, launcherWhy, taskfileOf } from '../terminals/launchers.mjs';
-import { killTerm, spawnOnce, spawnTerm } from '../terminals/spawn.mjs';
+import { killTerm, spawnOnce, spawnTerm, whyNotHere } from '../terminals/spawn.mjs';
 import {
   endClaude,
   jobOf,
@@ -404,6 +404,9 @@ export async function terminalRoutes(req, res, url, path) {
     }
 
     const cwd = session.live.cwd || session.cwd; // before the registry entry goes
+    const why = whyNotHere(cwd, session); // before it is ended: what cannot start here would take its place
+
+    if (why) return json(res, why.code, why);
 
     for (const entry of [session.live, ...session.rivals]) {
       const result = await endClaude(entry);
