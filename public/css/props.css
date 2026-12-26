@@ -224,7 +224,7 @@
   border-radius: 2px;
   background: var(--lift); /* prs-place.css */
 }
-#props .gpb {
+#props .gpitem .gpb {
   display: flex;
   flex-wrap: wrap;
   gap: 3px 4px;
@@ -234,16 +234,18 @@
   display: none;
 }
 #props .bdg {
+  max-width: 100%;
+  box-sizing: border-box;
   padding: 0 6px;
-  border-radius: 999px;
+  border-radius: var(--r-4);
   background: var(--g-fill-hi);
   color: var(--muted);
   font-size: var(--fs-2xs);
   font-weight: 510;
   line-height: 16px;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
   font-variant-numeric: tabular-nums;
-}
+} /* the people it names may be many: it takes a second line before it leaves the column */
 #props .bdg.ok {
   color: var(--idle);
 }

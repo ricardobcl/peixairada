@@ -181,6 +181,13 @@ export default async function (ctx) {
     `({ secs: [...document.querySelectorAll('#props .gpsec')].map(s => [s.dataset.sec, s.querySelector('i').textContent]), stack: [...document.querySelectorAll('#props .gpstk .gprow.lay')].map(r => [r.dataset.url.split('/').pop(), r.dataset.step, r.classList.contains('now')]), stackIn: document.querySelector('#props .gpstk')?.dataset.step, rows: Object.fromEntries([...document.querySelectorAll('#props .gprow:not(.lay)')].map(r => [r.dataset.url.split('/').slice(-3).join('/').replace('/pull/', '#'), [...r.querySelectorAll('.bdg')].map(b => b.textContent)])), done: document.querySelector('#props .gpfold i')?.textContent, merge: [...document.querySelectorAll('#props .gpmerge')].map(b => b.dataset.merge.split('/').slice(-3).join('/').replace('/pull/', '#')), wide: document.querySelector('#props').scrollWidth - document.querySelector('#props').clientWidth })`,
   );
 
+  // however many people a badge names, it stays in the column (2026-12-26): put back once measured
+  out.crowd = await json(
+    `(badge => { const props = document.querySelector('#props'), words = badge.textContent; badge.textContent = 'asked · joana-ferreira, miguelsantos, pedro-almeida, ana-costa'; const said = { over: props.scrollWidth - props.clientWidth, wraps: badge.getBoundingClientRect().height > 24, boxes: badge.getClientRects().length }; badge.textContent = words; return said; })(document.querySelector('#props .bdg'))`,
+  );
+
+  ctx.assert.deepEqual(out.crowd, { over: 0, wraps: true, boxes: 1 }, 'a badge with four people takes a second line');
+
   ctx.assert.deepEqual(
     out.props.secs,
     [
