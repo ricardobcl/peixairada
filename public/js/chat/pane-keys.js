@@ -140,7 +140,8 @@ $('#groups').addEventListener('keydown', event => {
 
   const claude = claudeTm(session);
 
-  if (event.key.length !== 1 || !claude || placeOf(session).indexOf('chat') < 0) return;
+  // ? is the sheet of keys' (launcher.js)
+  if (event.key.length !== 1 || event.key === '?' || !claude || placeOf(session).indexOf('chat') < 0) return;
   event.preventDefault();
   keysToClaude(session);
   if (!asking(session)) termSend(claude, event.key);

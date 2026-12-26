@@ -3,7 +3,7 @@
 // the diff has the keys, the arrows and space scroll it, and Claude gets none of them; Esc gives them back to Claude;
 // ⌘2 to the diff's pane, the timeline and a click in the diff put them there too; a letter typed at the diff is a word to
 // Claude, whole, with the keys; while Claude asks, the keys go and the letter does not; and a note's box keeps its own.
-// And a place left, by its own key or Esc, gives them back to what had them.
+// ? opens the sheet of keys and is no letter to Claude. And a place left, by its own key or Esc, gives them back to what had them.
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, realpathSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -34,6 +34,7 @@ const KEYS = {
   KeyH: ['h', 72, 'h'],
   KeyI: ['i', 73, 'i'],
   Digit1: ['1', 49, '1'],
+  Slash: ['?', 191, '?'],
 };
 
 export default async function (ctx) {
@@ -89,6 +90,12 @@ export default async function (ctx) {
 
   await ctx.cmd('Digit2');
   ctx.assert.equal(await holds(), 'chg', '⌘2: the diff');
+
+  await press('Slash');
+  await ctx.waitFor(`document.querySelector('#keysheet').open`, { what: '?: the sheet of keys' });
+  await press('Escape');
+  ctx.assert.equal(await holds(), 'chg', 'and the diff has the keys after it');
+  ctx.assert.equal(await prompt(), out.empty, 'no ? in the prompt');
 
   await press('KeyH');
   ctx.assert.equal(await holds(), 'terminal', 'a letter takes the keys back to Claude');
