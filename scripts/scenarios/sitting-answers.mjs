@@ -1,0 +1,135 @@
+// What becomes of an answer in the sitting (home/sitting.js): the chat stops asking, or was answered elsewhere, and the
+// next question comes up, whichever the board hears first, its screen or its registry. The drawers are stand-ins, as in
+// sitting.mjs; the registry is each chat's own file, written as Claude Code writes it.
+import { spawn } from 'node:child_process';
+import { readFileSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { makeFixture } from '../fixture.mjs';
+
+export const meta = { server: true, fixture: 'auto', prefs: { cards: 'compact' } };
+
+const NAMES = ['Rename the queue', 'Move the invoices', 'Drop the old index', 'Tidy the exports'];
+
+const prompt = command => [
+  '─'.repeat(90),
+  ' Bash command',
+  '',
+  '╌'.repeat(90),
+  ` ${command}`,
+  '╌'.repeat(90),
+  '',
+  ' Do you want to proceed?',
+  ' ❯ 1. Yes',
+  '   2. No',
+  '',
+  ' esc to cancel',
+];
+
+export default async function (ctx) {
+  const { assert } = ctx;
+  const run = js => ctx.evaluate(js);
+  const now = Date.now();
+  const sleepers = NAMES.map(() => spawn('sleep', ['300'], { stdio: 'ignore' }));
+
+  const press = async key => {
+    await ctx.send('Input.dispatchKeyEvent', { type: 'keyDown', key, text: key });
+    await ctx.send('Input.dispatchKeyEvent', { type: 'keyUp', key });
+  };
+
+  try {
+    const { chats } = makeFixture(
+      ctx.fixture.dir,
+      NAMES.map((title, index) => ({
+        cwd: ctx.fixture.chats[0].cwd,
+        title,
+        prompt: 'go on',
+        reply: 'On it.',
+        at: new Date(now - 3_000_000),
+        live: {
+          pid: sleepers[index].pid,
+          status: 'waiting',
+          waitingFor: 'permission prompt',
+          statusAt: now - 2_000_000 + index * 60_000,
+        },
+      })),
+    );
+
+    /** The chat stops asking, or asks again: its registry says so. */
+    const register = (index, status) => {
+      const file = join(ctx.fixture.dir, 'sessions', `${sleepers[index].pid}.json`);
+      const { waitingFor, ...entry } = JSON.parse(readFileSync(file, 'utf8'));
+
+      writeFileSync(
+        file,
+        JSON.stringify({
+          ...entry,
+          status,
+          statusUpdatedAt: Date.now(),
+          ...(status === 'waiting' && { waitingFor: waitingFor || 'permission prompt' }),
+        }),
+      );
+    };
+
+    /** A chat's stand-in drawer once the sitting has it up: `lines` drawn, a key recorded and answered by `after`'s. */
+    const drawn = async (index, lines, after = {}) => {
+      await ctx.waitFor(`!!peix.spMini('t${index}')`, { what: `${NAMES[index]}: its drawer read` });
+
+      await run(`((mini, first, after) => { mini.ws.onmessage = null; try { mini.ws.close(); } catch { /* closed already */ }
+        const paint = lines => { mini.xt.reset(); mini.xt.write(lines.join('\\r\\n')); };
+        mini.ws = { readyState: 1, close() {}, send: data => { const { d } = JSON.parse(data); (window.sent ||= []).push('t${index}:' + d); if (after[d]) paint(after[d]); } };
+        paint(first); })(peix.spMini('t${index}'), ${JSON.stringify(lines)}, ${JSON.stringify(after)})`);
+
+      await ctx.waitFor(`document.querySelectorAll('#sit .sito').length === 2`, {
+        what: `${NAMES[index]}: its answers`,
+      });
+    };
+
+    const inFront = (index, what) =>
+      ctx.waitFor(`document.querySelector('#sit .sith .sitw')?.innerText.includes(${JSON.stringify(NAMES[index])})`, {
+        what,
+      });
+
+    await run(
+      `window.peixSpDrawer = ${JSON.stringify(Object.fromEntries(chats.map((chat, index) => [chat.id, { id: `t${index}`, exited: null, cols: 100, rows: 30 }])))}`,
+    );
+
+    await ctx.key('Digit0');
+
+    await ctx.waitFor(`document.querySelector('#home .sitgo')?.innerText === 'Answer the 4 that ask you'`, {
+      what: 'four, on Home',
+    });
+
+    await run(`document.querySelector('#home .sitgo').click()`);
+
+    // ---- answered, and the chat goes on before its screen is looked at again: the next question
+    await inFront(0, 'the longest wait');
+    await drawn(0, prompt('mv queue jobs'), { 1: ['Done.'] });
+    await press('1');
+    register(0, 'busy');
+    await inFront(1, 'the next one, its registry first');
+    assert.match(await run(`document.querySelector('#sit .sitf').innerText`), /Rename the queue: Yes/);
+
+    // ---- answered elsewhere while it is in front
+    register(1, 'busy');
+    await inFront(2, 'the next one, that one answered elsewhere');
+
+    // ---- the last: what you answered, once each, and back where you were
+    await press('j');
+    await inFront(3, 'J moves');
+    register(3, 'busy');
+    await inFront(2, 'back to the one left');
+    await drawn(2, prompt('drop index old'), { 2: ['Done.'] });
+    await press('2');
+    register(2, 'busy');
+    await ctx.waitFor(`/That’s all of them/.test(document.querySelector('#sit').innerText)`, { what: 'the end' });
+
+    assert.deepEqual(
+      await run(`[...document.querySelectorAll('#sit .sitend li')].map(row => row.innerText.replace(/^.* · /, ''))`),
+      ['Rename the queue Yes', 'Drop the old index No'],
+    );
+
+    await ctx.waitFor(`!document.querySelector('#sit').open`, { what: 'shut by itself' });
+  } finally {
+    for (const child of sleepers) child.kill();
+  }
+}

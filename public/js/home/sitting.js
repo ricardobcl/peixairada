@@ -22,7 +22,7 @@ const sit = {
   replies: new Map(), // `chat:time` → its last reply whole
   minis: new Map(),
   read: { id: '', lines: [], ask: null }, // the drawer's screen of the chat in front
-  sent: null, // an answer pressed in it, till its screen says what came of it: { entry, key, q, many, says, at }
+  sent: null, // an answer pressed in it, till its screen says what came of it: { one, key, q, many, says, at }
   timer: 0,
   end: 0,
 };
@@ -176,18 +176,31 @@ function sitTook(one) {
 
   if (took < SIT_TOOK_MS) return;
   const { ask } = sit.read;
-  const here = one?.key === sent.entry;
 
-  if (here && ask?.q === sent.q && ask.opts.length === sent.many) {
+  if (ask?.q === sent.q && ask.opts.length === sent.many) {
     if (took < SIT_TOOK_MS * SIT_TRIES) return;
-    sit.wrong.set(sent.entry, 'It did not take the answer: open the chat.');
+    sit.wrong.set(one.key, 'It did not take the answer: open the chat.');
   }
 
+  if (ask) sit.sent = null;
+  else sitTaken(sent);
+}
+
+/** An answer taken: said once, and on from it unless another question is in front already. */
+function sitTaken({ one, says }) {
   sit.sent = null;
-  if (!here || ask) return;
-  sitDid(one, sent.says);
+  sitDid(one, says);
   sit.left.set(one.key, one.mark); // the registry says so a moment later
-  sitNext(one);
+  if (sit.at === one.key) sitNext(one);
+  else sitDraw();
+}
+
+/** The question in front is gone from the line — its answer taken, or it was answered elsewhere: once, on to the next. */
+function sitGone() {
+  if (sit.sent) return sitTaken(sit.sent);
+  if (!sit.at) return;
+  sit.at = '';
+  sitDraw();
 }
 
 // ---- drawing it ------------------------------------------------------------------------------------------------------------
@@ -379,7 +392,7 @@ function sitKey(one, key) {
 
   const says = ask.opts.find(option => option.k === key).t;
 
-  sit.sent = { entry: one.key, key, q: ask.q, many: ask.opts.length, says, at: performance.now() };
+  sit.sent = { one, key, q: ask.q, many: ask.opts.length, says, at: performance.now() };
   sitDraw();
 }
 
@@ -400,7 +413,10 @@ function sitOpen(from = '') {
   clearInterval(sit.timer);
 
   sit.timer = window.setInterval(() => {
-    if (!sitNow()?.session) return;
+    const one = sitNow();
+
+    if (!one || (sit.sent && sit.sent.one.key !== one.key)) return sitGone();
+    if (!one.session) return;
     sitRead();
     sitDraw();
   }, 400);
