@@ -28,6 +28,7 @@
 // A run of letters is worth more than scattered ones and a letter starting a word more than one inside it — that
 // is what makes `res` find *res*olvers rather than a*r*r*es*t. Every place a word's first letter appears is tried
 // as a start and the best of them wins, which is how the run in *res*olvers is found at all. Null = not there.
+// Capitals and accents aside (foldText, 2026-12-26), as in every find of the board's: `migracao` finds *Migração*.
 const WORD_EDGE = /[^a-z0-9]/;
 
 function fuzzScore(text, at) {
@@ -173,12 +174,12 @@ function wordIn(text, word) {
 function fuzzy(fields, query) {
   let total = 0;
 
-  for (const word of query.split(/\s+/)) {
+  for (const word of foldText(query).split(/\s+/)) {
     if (!word) continue;
     let best = null;
 
     for (let index = 0; index < fields.length; index++) {
-      const match = fields[index] && wordIn(fields[index].toLowerCase(), word);
+      const match = fields[index] && wordIn(foldText(fields[index]), word);
 
       if (!match) continue;
       const score = Math.max(0, match.score) / (1 + index / 3);
@@ -196,10 +197,10 @@ function fuzzy(fields, query) {
 /** Where the query's words landed in one string, for the bolding; a word that matched some other field is simply
  *  not marked here. Runs come back merged by `mark`. */
 function fuzzMarks(text, query) {
-  const hay = text.toLowerCase();
+  const hay = foldText(text);
   let at = [];
 
-  for (const word of query.split(/\s+/)) {
+  for (const word of foldText(query).split(/\s+/)) {
     if (!word) continue;
     const match = wordIn(hay, word);
 

@@ -1,5 +1,6 @@
-// Skills against what is on disk (2026-12-26). What this checks: a skill's page and an agent's are read again as Skills
-// opens, so a chat that rewrote the file meanwhile shows in its text, its header and its files.
+// Skills against what is on disk, and its box (2026-12-26). What this checks: a skill's page and an agent's are read
+// again as Skills opens, so a chat that rewrote the file meanwhile shows in its text, its header and its files; the
+// box's best match leads, its group too, and ⏎ opens it; accents don't count, there or in the chat picker.
 import { mkdirSync, realpathSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpDir } from '../../lib/testserver.mjs';
@@ -23,7 +24,19 @@ export default async function (ctx) {
   mkdirSync(join(repo, '.git'), { recursive: true });
   write(join(skill('notes'), 'SKILL.md'), 'name: notes\ndescription: Draft the release notes', '# Old steps');
   write(agent, 'name: shipper\ndescription: Ships a release', 'Old prompt.');
-  makeFixture(claudeDir, [{ cwd: repo, title: 'Cut the release', prompt: 'cut it', reply: 'cut', at: new Date() }]);
+
+  // one whose words only happen to hold the letters of "release" in order, one of yours that is about it
+  write(join(skill('lint'), 'SKILL.md'), 'name: lint\ndescription: Run every lint, even as some errors stay', '# Lint');
+
+  write(
+    join(claudeDir, 'skills', 'train', 'SKILL.md'),
+    'name: train\ndescription: O calendário do release',
+    '# The train',
+  );
+
+  makeFixture(claudeDir, [
+    { cwd: repo, title: 'Migração dos cartões', prompt: 'cut it', reply: 'cut', at: new Date() },
+  ]);
 
   const run = js => ctx.evaluate(js);
   const press = sel => run(`document.querySelector(${JSON.stringify(sel)}).click()`);
@@ -72,6 +85,47 @@ export default async function (ctx) {
   await toggle(true);
   await says('New prompt.', 'the prompt as rewritten');
   await press('#skhd [data-kind="skills"]');
+
+  // ---- the box ----
+  const rows = () => run(`[...document.querySelectorAll('#sklist .skrow .skn')].map(name => name.textContent)`);
+
+  const heads = () =>
+    run(`[...document.querySelectorAll('#sklist .skgt')].map(head => head.childNodes[1].textContent)`);
+
+  await ctx.fill('#skq', 'Release');
+
+  await ctx.waitFor(`document.querySelector('#sklist .skrow .skn')?.textContent === 'train'`, {
+    what: 'the best first',
+  });
+
+  ctx.assert.deepEqual(await heads(), ['Yours', 'storefront'], 'its group too');
+  ctx.assert.ok((await rows()).includes('lint'), 'the rest still there, below');
+
+  await run(
+    `document.querySelector('#skq').dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }))`,
+  );
+
+  await says('The train', '⏎ opens it');
+  await ctx.settle();
+  await ctx.shot('box');
+  await ctx.fill('#skq', 'calendario');
+  await ctx.waitFor(`document.querySelectorAll('#sklist .skrow').length === 1`, { what: 'found without its accent' });
+  await ctx.fill('#skq', '');
+  ctx.assert.deepEqual((await heads()).slice(0, 2), ['storefront', 'Yours'], 'the box empty, the groups as ever');
+  await toggle(false);
+
+  await ctx.key('KeyK');
+  await ctx.waitFor(`document.querySelector('#pick').open`, { what: 'Find' });
+  await ctx.fill('#pickq', 'migracao');
+  await ctx.waitFor(`document.querySelector('#picklist .pkrow.chat .n b')`, { what: 'the chat by its title' });
+
+  ctx.assert.equal(
+    await run(`document.querySelector('#picklist .pkrow.chat .n b').textContent`),
+    'Migração',
+    'the letters as written, marked',
+  );
+
+  await run(`document.querySelector('#pick').close()`);
 
   return { ok: true };
 }

@@ -283,14 +283,26 @@ const skBuiltins = () =>
     mtime: 0,
   }));
 
+/** What the box's words are worth in each of these — null: not there —, matched fuzzily as the pickers do. */
+const skWorth = (items, fields) =>
+  new Map(items.map(item => [item, sk.q.trim() ? (fuzzy(fields(item), sk.q.trim())?.score ?? null) : 0]));
+
+/** The groups with the best match first, in each and among them, as the pickers rank (2026-12-26): a fuzzy match keeps
+ *  many rows, so by name the one meant could be far down. */
+function skRanked(groups, key, worth) {
+  const best = group => worth.get(group[key][0]) ?? -1;
+
+  for (const group of groups) group[key].sort((left, right) => worth.get(right) - worth.get(left));
+  return groups.sort((left, right) => best(right) - best(left));
+}
+
 /** The library's groups as drawn: a folder's own each (the project in view's, or every folder with any), yours,
- *  claude.ai's, each plugin's, Claude Code's own — filtered by the box, a query matching fuzzily as the pickers do. */
+ *  claude.ai's, each plugin's, Claude Code's own — filtered by the box, the best match first while it holds words. */
 function skGroups() {
   const skills = [...(sk.data?.skills || []), ...skBuiltins()];
   const query = sk.q.trim();
-
-  const keep = skill =>
-    !query || fuzzy([skill.call, skill.description, skill.when || '', SK_LABEL[skill.scope]], query) !== null;
+  const worth = skWorth(skills, skill => [skill.call, skill.description, skill.when || '', SK_LABEL[skill.scope]]);
+  const keep = skill => worth.get(skill) !== null;
 
   const groups = [];
 
@@ -340,7 +352,7 @@ function skGroups() {
     );
   }
 
-  return groups;
+  return query ? skRanked(groups, 'skills', worth) : groups;
 }
 
 /** Ten bars over the days the transcripts cover: when it was used. */
@@ -618,7 +630,7 @@ $('#skq').addEventListener('input', event => {
   skDraw();
 });
 
-// ↑↓ walk the rows as drawn and open each; esc empties the box, then leaves Skills
+// ↑↓ walk the rows as drawn and open each, ⏎ in the box the best match; esc empties the box, then leaves Skills
 $('#skills').addEventListener('keydown', event => {
   const rows = [...document.querySelectorAll('#sklist .skrow')];
   const step = { ArrowDown: 1, ArrowUp: -1 }[event.key];
@@ -630,6 +642,12 @@ $('#skills').addEventListener('keydown', event => {
 
     skSelect(next.dataset.id);
     $(`#sklist .skrow[data-id="${CSS.escape(next.dataset.id)}"]`)?.scrollIntoView({ block: 'nearest' });
+    return;
+  }
+
+  if (event.key === 'Enter' && event.target.id === 'skq' && sk.q.trim() && rows.length && !event.isComposing) {
+    event.preventDefault();
+    skSelect(rows[0].dataset.id);
     return;
   }
 

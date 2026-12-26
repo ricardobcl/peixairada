@@ -165,7 +165,8 @@ function skaGroups() {
   const agents = skaAll();
   const query = sk.q.trim();
 
-  const keep = agent => !query || fuzzy([agent.call, agent.words || '', SKA_LABEL[agent.scope]], query) !== null;
+  const worth = skWorth(agents, agent => [agent.call, agent.words || '', SKA_LABEL[agent.scope]]);
+  const keep = agent => worth.get(agent) !== null;
 
   const groups = [];
 
@@ -210,7 +211,7 @@ function skaGroups() {
   }
 
   for (const group of groups) group.agents.sort((left, right) => left.call.localeCompare(right.call));
-  return groups;
+  return query ? skRanked(groups, 'agents', worth) : groups;
 }
 
 function skaRowHtml(agent) {
