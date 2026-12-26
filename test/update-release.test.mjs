@@ -244,6 +244,13 @@ test(
       assert.match(result.out, /, from origin\/main, its releases$/m);
       assert.match(result.out, /^no release yet — origin\/main has 1 commit past it/m);
       assert.equal(testProject.head(), first, 'a commit is no release');
+
+      // a commit made here too: the two moved apart, and no release to take
+      testProject.commit({ 'notes.md': 'mine\n' });
+      result = await makeUpdate(srv.port, dir);
+      assert.equal(result.code, 0, result.out);
+      assert.match(result.out, /^1 commit here and 1 on origin\/main since, none a release: git pull --rebase in /m);
+      testProject.git(testProject.co, 'reset', '-q', '--hard', first);
       const r2 = testProject.release('0.2.0', '### New\n\n- **Space** lays every chat out as a node\n');
       const run = makeUpdate(srv.port, dir);
 

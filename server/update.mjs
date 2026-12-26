@@ -998,7 +998,12 @@ export async function lookApp() {
 
   if (co) {
     Object.assign(upd, co);
-    if (!upd.behind) upd.why = whyNot(false, false);
+    upd.why = whyNot(true, false); // as when asked: waiting for quiet is checkUpdate's
+
+    if (!upd.why && UPDATE_EVERY_MS > 0) {
+      checkUpdate();
+      return;
+    }
   }
 
   upd.pending = staleParts();

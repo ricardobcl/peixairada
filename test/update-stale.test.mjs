@@ -141,3 +141,23 @@ test(
     }
   },
 );
+
+test('new commits fetched by hand, then one made here: the word follows, with no look at the remote', async () => {
+  const testProject = project();
+  const srv = await startTestServer({ env: { ...testProject.env, APP_LOOK_MS: '300' } });
+  const state = async () => (await srv.api('api/update')).body;
+
+  try {
+    testProject.push({ 'README.md': 'theirs\n' }, 'theirs');
+    assert.equal((await srv.post('api/update', {})).body.why, 'off');
+    const head = testProject.commit({ 'notes.md': 'mine\n' });
+
+    const st = await waitFor(async () => (one => one.head === head && one)(await state()), {
+      what: 'the commit made here seen',
+    });
+
+    assert.deepEqual([st.why, st.ahead, st.behind], ['diverged', 1, 1]);
+  } finally {
+    await srv.stop();
+  }
+});

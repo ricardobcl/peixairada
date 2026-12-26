@@ -152,7 +152,9 @@ if (took) {
 
   const why = {
     current: st.ahead
-      ? `${sha(st.head)} is ${many(st.ahead, 'commit')} ahead of ${up} — nothing to pull`
+      ? st.past
+        ? `${many(st.ahead, 'commit')} here and ${st.past} on ${up} since, none a release: git pull --rebase in ${st.dir} puts the ones here on top`
+        : `${sha(st.head)} is ${many(st.ahead, 'commit')} ahead of ${up} — nothing to pull`
       : st.channel === 'releases' && st.past
         ? `${st.running ? `on ${relName(st.running)}, the newest release` : 'no release yet'} — ${up} has ${many(st.past, 'commit')} past it, which Settings › Updates › Follow: Every commit takes`
         : null,

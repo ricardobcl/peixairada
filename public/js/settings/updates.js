@@ -143,6 +143,9 @@ function inCheckout(update, ...words) {
 const canBuild = update => !update.busy && ['off', 'tried', 'busy'].includes(update.appWhy);
 const canRestart = update => !update.busy && !!update.restart && !!update.pending?.includes('server'); // the agent, older than its checkout (2026-11-25)
 
+/** On releases, commits here and others there, none of those a release: nothing to take, and the two moved apart. */
+const apart = update => update.why === 'current' && update.ahead > 0 && update.past > 0;
+
 /** Settings' row for the update (2026-10-16, a status row): a few words for where it stands (`word`), one line on it
  *  (`say`), and the rest — the commands that clear the way, why a commit was held, the last update — under Details
  *  (`more`); and whether its button updates (rather than looks). */
@@ -169,6 +172,7 @@ function updateSay(update) {
   const run = updRun(update);
   const more = [];
   const them = count => (count === 1 ? 'it' : 'them');
+  const onTop = `<code>${inCheckout(update, 'git', 'pull', '--rebase')}</code> puts ${update.ahead === 1 ? 'the one' : 'those'} here on top, then <b>Check now</b>`;
 
   if (update.rewritten && update.behind > 0) {
     more.push(
@@ -185,9 +189,7 @@ function updateSay(update) {
   else if (update.why === 'diverged') {
     say = `this checkout and ${up} have each moved on, ${update.ahead} here and ${update.behind} there — not pulled`;
 
-    more.push(
-      `<code>${inCheckout(update, 'git', 'pull', '--rebase')}</code> puts ${update.ahead === 1 ? 'the one' : 'those'} here on top, then <b>Check now</b>`,
-    );
+    more.push(onTop);
   } else if (update.why === 'changes' && update.clash?.length) {
     say = `${fresh}, not pulled: ${filesSay(update.clash)} changed here, and the new commits change ${them(update.clash.length)} too`;
 
@@ -205,6 +207,9 @@ function updateSay(update) {
     more.push(
       `an update is taken only when its newest commit is signed by a key in <code>.github/allowed_signers</code>, as this checkout has it — <code>${inCheckout(update, 'git', 'log', '--show-signature', '-1', update.upstream || '@{u}')}</code> shows it`,
     );
+  } else if (apart(update)) {
+    say = `${many(update.ahead, 'commit')} here and ${update.past} on ${up} since, none a release`;
+    more.push(onTop);
   } else {
     say =
       {
@@ -293,7 +298,7 @@ const updWord = update =>
           ? 'Update failed'
           : update.why === 'held'
             ? 'Held back'
-            : update.why === 'diverged'
+            : update.why === 'diverged' || apart(update)
               ? 'Diverged'
               : update.why === 'unsigned'
                 ? 'Not signed'
