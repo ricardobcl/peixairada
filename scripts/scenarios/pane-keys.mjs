@@ -3,6 +3,7 @@
 // the diff has the keys, the arrows and space scroll it, and Claude gets none of them; Esc gives them back to Claude;
 // ⌘2 to the diff's pane, the timeline and a click in the diff put them there too; a letter typed at the diff is a word to
 // Claude, whole, with the keys; while Claude asks, the keys go and the letter does not; and a note's box keeps its own.
+// And a place left, by its own key or Esc, gives them back to what had them.
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, realpathSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -100,6 +101,24 @@ export default async function (ctx) {
   await ctx.key('KeyJ');
   ctx.assert.equal(await holds(), 'tv', 'the timeline has the keys as it opens');
   await press('Escape');
+
+  // PRs, Loops and Skills, left by their key or by Esc
+  for (const code of ['KeyY', 'KeyZ', 'KeyA']) {
+    for (const leave of [() => ctx.key(code), () => press('Escape')]) {
+      ctx.assert.equal(await holds(), 'terminal');
+      await ctx.key(code);
+      await ctx.settle();
+      ctx.assert.notEqual(await holds(), 'terminal', `${code}: the place has the keys, or nothing has`);
+      await leave();
+      ctx.assert.equal(await holds(), 'terminal', `${code}: left, Claude has them again`);
+    }
+  }
+
+  await press('KeyI');
+
+  await ctx.waitFor(`window.peix.screen(0).some(row => /❯\\s*hii\\s*$/.test(row))`, {
+    what: 'the next letter in the prompt',
+  });
 
   // while it asks, a letter could be the answer
   await ctx.evaluate(`window.peix.xt(0).input('\\x15/permission\\r')`);

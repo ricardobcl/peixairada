@@ -40,6 +40,26 @@ function keysToClaude(session) {
   focusTerm();
 }
 
+// What had the keys can go with them in it — a place left, a menu shut — and what you type next was lost, the page's body
+// having them (2026-12-26): they go back to the chat's pane.
+const TAKES_WORDS = 'input, textarea, select, [contenteditable]:not([contenteditable="false"])';
+
+/** The keys to the chat's pane in front, when what had them is gone or was only pressed. Never out of a text box in
+ *  sight or a control ⇥ reached, nor under a dialog, a place or Space, which hears keys itself. */
+function keysBack() {
+  const on = /** @type {HTMLElement} */ (document.activeElement);
+  const session = openChat();
+
+  if (!session || prefs.space || placeOpen('main') || document.querySelector('dialog[open]')) return;
+  if (on?.checkVisibility() && (on.matches(`${TAKES_WORDS}, :focus-visible`) || on.closest('.tbody'))) return;
+  if (isPaneTab(tabOf(session)) || xp.keys) return; // a page has them: the shell's to say
+  focusBoard();
+  focusTerm();
+}
+
+// a place left, however it was: once what comes instead of it — another place, a key's own tab — is there
+hear('place:changed', () => queueMicrotask(keysBack));
+
 /** What the box scrolls by for a key, null for one that does not scroll it. */
 function drawnScroll(event, box) {
   const page = box.clientHeight * 0.9;
