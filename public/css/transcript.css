@@ -473,6 +473,11 @@
   border-right-color: transparent;
   animation: ring 0.8s linear infinite;
 }
+/* the row's stands still in a fold that is shut, its summary's turning for it: out of sight, it still held WebKit's main
+   thread for every frame */
+:is(#log, #agv).working .toolgroup:not([open]) > .tool .tst.run {
+  animation: none;
+}
 .tool.err {
   color: var(--needs);
 }

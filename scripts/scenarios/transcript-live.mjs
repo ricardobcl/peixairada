@@ -137,15 +137,23 @@ export default async function (ctx) {
       'a fish verb, alone in its cell',
     );
 
-    // a tool call still out turns — on its row and on the folded run's summary — and its result makes it a dot (2026-10-11)
+    // a tool call still out turns — on the folded run's summary, on its row once the fold is open — and its result makes it a dot (2026-10-11)
     out.tst = await ctx.evaluate(
-      `(m => m && { cls: m.className, tu: m.dataset.tu, summary: !!document.querySelector('#log .toolgroup > summary .tst.run'), anim: getComputedStyle(m).animationName })(document.querySelector('#log .tool .tst'))`,
+      `(m => {
+        const fold = m.closest('details');
+        const turns = el => getComputedStyle(el).animationName;
+        const shut = [turns(fold.querySelector('summary .tst')), turns(m)];
+        fold.open = true;
+        const open = turns(m);
+        fold.open = false;
+        return { cls: m.className, tu: m.dataset.tu, shut, open };
+      })(document.querySelector('#log .tool .tst'))`,
     );
 
     ctx.assert.deepEqual(
-      [out.tst?.cls, out.tst?.summary, out.tst?.anim],
-      ['tst run', true, 'ring'],
-      'the build call turns',
+      [out.tst.cls, out.tst.shut, out.tst.open],
+      ['tst run', ['ring', 'none'], 'ring'],
+      'the build call turns, where it is seen',
     );
 
     appendFileSync(
