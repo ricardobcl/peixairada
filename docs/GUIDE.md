@@ -87,8 +87,9 @@ setup file, and how the pictures are made.
   a chat with none open keeps its newest square. Settings › Chat list can put them away at once, or keep them. ⌥-click a card's ✓ or ↩ (any card, with ⌥ held at work too) to delete it from the board: its claude ends, the transcript stays, and ⌥⌘K, typed, finds it again. Ticked or deleted, its place in the list offers *Undo* for four seconds, and its claude runs on till then. *Done for good* in ··· or its right-click menu keeps a chat in Done with its PRs silent.
   Where you name in one chat a PR another chat
   opened and the chat does nothing to it, the board cannot tell work from a reference and leaves it hollow: Settings ›
-  PRs can let Haiku read that message and the reply after it and say which (off until you switch it on; once per chat
-  and PR) — the square's card then says *by Haiku*, with an Undo.
+  PRs can let Haiku say which. It is off until you switch it on, and nothing of a chat is read before that. On,
+  Haiku reads the message that named the PR and the reply after it, both chats' titles, and the PR's title, author and
+  branch, once per chat and PR — the square's card then says *by Haiku*, with an Undo.
   Take a PR off a chat from its square's right-click menu (or ⌥-click a square in the header) —
   until you name it there yourself. **A PR lives on one chat**: the one that opened it, is on its branch, pushed to it
   or reviewed it. Its move, its alert and its row on home are that chat's alone; a chat that only names it shows a
@@ -101,7 +102,7 @@ setup file, and how the pictures are made.
   opens a short list, the ones the chat read or wrote first; a file on a branch alone says which. A path no file has
   stays plain text.
 - 🔗 **A commit or a ticket Claude names** is a link as well, in the transcript and over its terminal, in code too: a
-  commit opens on its own diff, a ticket beside the chat whatever Settings › Links keeps, ⌘-click on a tab behind, and
+  commit opens on its own diff, a ticket beside the chat whatever Settings › General › Links keeps, ⌘-click on a tab behind, and
   ⌥-click takes a ticket to your browser. Only once it is known: a hash
   that git has in the chat's folder or its repo, a ticket Jira answered for. Any other stays text.
 - 💬 **Chats that talk** — when one chat messages another (Claude Code's SendMessage), the card that got it says
@@ -132,7 +133,7 @@ setup file, and how the pictures are made.
   two over the agents. A chat Claude started does not notify you when it replies — the chat that started it hears it —
   but wears its new-reply mark, and a question from it comes up as any chat's.
 - 🎫 **Jira tickets** — a ticket a chat names (`ACME-12`, a link, its branch) wears its status on the card and in the
-  header, beside its PRs. Set your site, email and an API token in Setup.
+  header, beside its PRs. Set your site, email and an API token in Settings › Jira.
 - 💬 **Slack threads** — with Settings › Slack on, a message of yours with a Slack link has a row under it: the thread's
   first words, who wrote them and where, how many answered. A press unfolds the thread right there. It is the thread as
   the chat's Claude read it, and says when: the board asks Slack nothing for it and keeps none of it. The thread a chat came
@@ -212,7 +213,7 @@ setup file, and how the pictures are made.
   on its card and in its header, and a resume brings it back as that agent.
 - 🖱 **A press on a link** — in the transcript, a terminal or a card, a click opens a file, a GitHub page or a page of this
   Mac beside the chat; ⌘-click opens it on a tab behind, and you stay where you are; ⌥-click opens it outside, in your
-  editor or your browser. Any other site goes where Settings › Links says. Rest on a link and it says where it goes.
+  editor or your browser. Any other site goes where Settings › General › Links says. Rest on a link and it says where it goes.
   A file you download from a page beside the chat goes to your Downloads folder, and the board says so, with *Show in
   Finder*; one the page starts by itself is not saved.
 - 🗂 **A file beside the chat** — ＋ › Its files lists the chat's folder; a file opens in the same tab, and Back returns.
@@ -856,7 +857,7 @@ the *Claude Code-credentials* keychain item (your plan usage — *Always Allow*)
 | [Zed](https://zed.dev) | file links in Zed instead (Settings › General) | none: picking it installs it |
 | [Task](https://taskfile.dev) | new chats in folders whose Taskfile starts Claude (folders Claude Code trusts) | `brew install go-task` |
 
-**Updating**: the board follows **releases** (Settings › Updates › Follow): the status bar says *0.2 is out*, Settings
+**Updating**: the board follows **releases** (Settings › Updates & access › Follow): the status bar says *0.2 is out*, Settings
 shows what it brings, and What's new shows the notes once you have it (⌥⌘L › Release notes, again). *Every commit*
 follows `main` as it lands instead. Click the status bar's word and it takes what came — a fast-forward that leaves
 your own changes as they are — and restarts only what changed: the packages, the server (your chats stay open),
@@ -894,7 +895,7 @@ mac/build.sh install           # …then the app
 
 A commit the second line names is yours: `git branch my-work` before the reset, `git cherry-pick <commit>…` after it.
 `git reset --keep` refusing (*not uptodate*) is a change of yours in a file the new history changes too: commit or
-stash it first. From then on Settings › Updates says *Up to date* and the updates come as before.
+stash it first. From then on Settings › Updates & access says *Up to date* and the updates come as before.
 
 **Removing**: `scripts/launchd.sh uninstall`, then delete `/Applications/peixAIrada.app` — and `~/.config/peixairada`
 and `~/Library/Application Support/peixAIrada` to forget your setup and the board's state.

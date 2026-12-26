@@ -110,7 +110,7 @@ function termGpuSay() {
       ? 'The GPU let one go again and again — that drawer is drawn as text until the board is opened again'
       : lost.length
         ? `The GPU let one go — that drawer is drawn as text, and on the GPU again when it next comes up, ${GPU_AGAIN_MS / 1000} s on`
-        : 'On at first: lighter on the Mac while Claude writes, and its boxes join up. Off for a font with no file in the Fonts folders (the GPU draws a stand-in, its icons blank), for some 40 MB less a terminal, or if a drawer tears';
+        : 'Lighter on the Mac while Claude writes. Turn it off if a drawer tears, or if your font’s icons are blank';
 }
 
 $('#termGpu').addEventListener('change', event => {

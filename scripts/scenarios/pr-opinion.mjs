@@ -66,7 +66,13 @@ export default async function (ctx) {
   );
 
   ctx.assert.deepEqual([out.pane.shown, out.pane.on], [['prs'], false], 'its pane, the switch off at first');
-  ctx.assert.match(out.pane.says, /the message that named it and the reply after it/, 'it says what would be read');
+
+  ctx.assert.match(
+    out.pane.says,
+    /reads the message that names .* PR, the reply, both chats’ titles and the PR’s title, author and branch/,
+    'it says what would be read',
+  );
+
   await ctx.sleep(1500);
   ctx.assert.deepEqual(asked(), [], 'nothing asked while it is off');
   await ctx.shot('settings');

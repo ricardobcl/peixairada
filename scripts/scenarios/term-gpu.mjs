@@ -66,7 +66,7 @@ export default async function (ctx) {
 
   ctx.assert.match(
     await say(),
-    /^On at first: .*font with no file.*40 MB less.*tears$/,
+    /^Lighter .*Turn it off if a drawer tears, or if your font’s icons are blank$/,
     'and why one would turn it off',
   );
 

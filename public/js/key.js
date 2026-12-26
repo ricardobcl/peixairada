@@ -208,7 +208,7 @@ async function api(method, url, body) {
   if (response.status === 404 && data.error === 'not found') {
     throw Object.assign(
       new Error(
-        `the server running is older than this page — ${state.update?.restart ? 'Settings › Updates restarts it' : inApp ? 'Restart Server (⇧⌘R) in the menu restarts it' : 'start it again'}`,
+        `the server running is older than this page — ${state.update?.restart ? 'Settings › Updates & access restarts it' : inApp ? 'Restart Server (⇧⌘R) in the menu restarts it' : 'start it again'}`,
       ),
       { status: 404, body: data, old: true },
     );

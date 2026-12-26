@@ -332,7 +332,7 @@ const BANG = '<b class="bang" aria-hidden="true">!</b>';
 
 /** The status bar's word on the update (2026-10-12): what it is doing, step by step; a page that waits to be reloaded
  *  (a click reloads it); an update that failed or was held back; new commits not taken, and why; for a minute, what
- *  came. Nothing while it is up to date. A click opens Settings › Updates — but on news *update now* would take, where
+ *  came. Nothing while it is up to date. A click opens Settings › Updates & access — but on news *update now* would take, where
  *  it is *update now* (2026-10-14: `data-take`, `updNow`), and the words say so. */
 function updSeg() {
   const update = state.update;
@@ -340,7 +340,7 @@ function updSeg() {
   if (!update?.checkout && !reload.want) return ''; // a page wanted after a restart is said off a checkout too (pageFollows)
 
   const seg = (cls, icon, words, tip, progress = null, take = '') =>
-    `<button class="seg upg ${cls}"${take ? ' data-take="1"' : ''} title="${esc(tip)} — click ${cls === 'page' ? 'to reload it now' : take || 'for Settings › Updates'}">${icon}${cls === 'err' ? BANG : ''}<span class="wd">${words}</span>${progress == null ? '' : `<i style="--p:${progress.toFixed(2)}"></i>`}</button>`;
+    `<button class="seg upg ${cls}"${take ? ' data-take="1"' : ''} title="${esc(tip)} — click ${cls === 'page' ? 'to reload it now' : take || 'for Settings › Updates & access'}">${icon}${cls === 'err' ? BANG : ''}<span class="wd">${words}</span>${progress == null ? '' : `<i style="--p:${progress.toFixed(2)}"></i>`}</button>`;
 
   const run = updRun(update);
   const report = updateSay(update);

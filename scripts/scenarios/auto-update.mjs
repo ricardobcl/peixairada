@@ -463,7 +463,7 @@ export default async function (ctx) {
 
     out.changesSeg = await seg();
     ctx.assert.equal(out.changesSeg.take, null, 'nothing a click could take');
-    ctx.assert.match(out.changesSeg.tip, / — click for Settings › Updates$/);
+    ctx.assert.match(out.changesSeg.tip, / — click for Settings › Updates & access$/);
     await ctx.evaluate(`document.querySelector('#sbRight .upg').click()`);
 
     await ctx.waitFor(
