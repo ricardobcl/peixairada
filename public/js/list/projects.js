@@ -61,7 +61,7 @@ function pinProject(key, name, on, anchor = null) {
 // elsewhere. VS Code's empty panels stay hidden: it mounts one per tab it restores, and none of them was ever asked
 // anything. The card's time and place are the chat's start (`startedAt`, the server's), until a first word lands.
 // Ticked done, an empty chat is gone at once (2026-09-27): Done ends its claude, and there is nothing in it to read
-// or resume.
+// or resume. The server's copy, for what the fish is told: onList (server/fish/brief.mjs). Change both.
 function visible(session) {
   if (session.removed) return false; // deleted from the board (2026-11-04): only ⌥⌘K, typed, finds it
   if (session.runOf && !session.runOf.shown) return false; // a loop's run (2026-12-14): its loop's page has it

@@ -9,6 +9,7 @@ const CHATS = 40;
 const PRS = 30;
 const FOLDERS = 25;
 const PAGE_ROWS = 160;
+const STALE_MS = 30 * 86_400_000;
 const WORDS_MAX = 4000; // of words it writes for a chat
 const SAY_MAX = 1500;
 
@@ -94,6 +95,20 @@ const turnOf = row =>
 
 const several = (count, one) => `${count} ${one}${count === 1 ? '' : 's'}`;
 
+const asks = chat => chat.alive && chat.status === 'needs-input' && !chat.muted; // as the badge counts it
+
+/** What you would be told first: a question, a reply that ends in one, then work; the rest as they come. */
+const placeOf = chat =>
+  asks(chat) ? 0 : chat.closing && !chat.muted && !chat.snooze ? 1 : chat.status === 'working' ? 2 : 3;
+
+/** Whether the list shows a chat: the page's `visible` (list/projects.js), over its summary. Change both. */
+export const onList = (chat, now = Date.now()) =>
+  !chat.removed &&
+  (!chat.runOf || chat.runOf.shown) &&
+  (chat.lastActivity
+    ? chat.alive || !!chat.done || now - Date.parse(chat.lastActivity) <= STALE_MS
+    : chat.alive && !chat.done && chat.entrypoint !== 'claude-vscode');
+
 const named = chat => !!(chat.boardTitle || chat.customTitle || chat.aiTitle || chat.prTitle); // else its title is your prompt
 
 /** The board in words, and what each short name in them stands for.
@@ -101,7 +116,12 @@ const named = chat => !!(chat.boardTitle || chat.customTitle || chat.aiTitle || 
  *  settings ([{id, name, say}]), keys ([{keys, say}]), places ([{id, name}]) }. */
 export function boardWords(board, now = Date.now()) {
   const things = new Map();
-  const part = (title, lines) => (lines.length ? `${title}\n${lines.join('\n')}` : '');
+
+  /** A list under its title; `all`: how many there are, when it was cut. */
+  const part = (title, lines, all = lines.length) =>
+    lines.length
+      ? [title, ...lines, ...(all > lines.length ? [`…and ${all - lines.length} more, not listed`] : [])].join('\n')
+      : '';
 
   const name = (mark, value) => {
     const id = `${mark}${[...things.keys()].filter(key => key.startsWith(mark)).length + 1}`;
@@ -110,10 +130,11 @@ export function boardWords(board, now = Date.now()) {
     return id;
   };
 
-  const asking = board.chats.filter(chat => chat.alive && chat.status === 'needs-input' && !chat.muted); // the badge's
   const aside = new Set(board.rows.filter(row => row.away || (row.tab === 'yours' && !waits(row))).map(row => row.url)); // its row says how
 
-  const chats = board.chats.slice(0, CHATS).map(chat => {
+  const inOrder = board.chats.toSorted((left, right) => placeOf(left) - placeOf(right));
+
+  const chats = inOrder.slice(0, CHATS).map(chat => {
     const title = named(chat) ? line(chat.title) : 'A chat with no title yet';
 
     const id = name('c', {
@@ -133,16 +154,16 @@ export function boardWords(board, now = Date.now()) {
 
   const placeIn = row => (waits(row) ? 0 : row.tab === 'yours' ? 1 : 2);
 
-  const rows = board.rows
+  const open = board.rows
     .filter(row => row.tab === 'yours' || row.tab === 'theirs')
-    .sort((left, right) => placeIn(left) - placeIn(right))
-    .slice(0, PRS)
-    .map(row => {
-      const said = `${row.repo.split('/').at(-1)}#${row.number}`;
-      const id = name('p', { kind: 'pr', id: row.url, name: said });
+    .sort((left, right) => placeIn(left) - placeIn(right));
 
-      return `${id} ${said} “${line(row.title)}” by ${row.mine ? 'the user' : row.author}: ${turnOf(row)}, ${line(row.why)}, ${age(row.at, now)}`;
-    });
+  const rows = open.slice(0, PRS).map(row => {
+    const said = `${row.repo.split('/').at(-1)}#${row.number}`;
+    const id = name('p', { kind: 'pr', id: row.url, name: said });
+
+    return `${id} ${said} “${line(row.title)}” by ${row.mine ? 'the user' : row.author}: ${turnOf(row)}, ${line(row.why)}, ${age(row.at, now)}`;
+  });
 
   const folders = board.folders
     .slice(0, FOLDERS)
@@ -176,11 +197,15 @@ export function boardWords(board, now = Date.now()) {
 
   const words = [
     `Now: ${clock}`,
-    `On the user now: ${several(asking.length, 'chat')} asking something, ${several(board.rows.filter(waits).length, 'PR')} waiting.`,
-    part('CHATS, the newest first:', chats) || 'No chats on the board.',
-    part('PULL REQUESTS:', rows),
+    `On the user now: ${several(board.chats.filter(asks).length, 'chat')} asking something, ${several(board.rows.filter(waits).length, 'PR')} waiting.`,
+    part(
+      `CHATS, ${inOrder.length} not done, those that ask first, then those at work, then the newest:`,
+      chats,
+      inOrder.length,
+    ) || 'No chats on the board.',
+    part(`PULL REQUESTS, ${open.length} open, those that wait on the user first:`, rows, open.length),
     part('THE CLAUDE PLAN:', plan),
-    part('FOLDERS a new chat can start in:', folders),
+    part('FOLDERS a new chat can start in:', folders, board.folders.length),
     part('PLACES of the app:', places),
     part('SETTINGS:', settings),
     part('KEYS:', keys),

@@ -14,7 +14,7 @@ import { sessions } from '../state.mjs';
 import { cannotSay, sayTo } from '../terminals/say.mjs';
 import { spawnTerm } from '../terminals/spawn.mjs';
 import { planUsage } from '../usage.mjs';
-import { answerOf, askWords, boardWords, SCHEMA } from './brief.mjs';
+import { answerOf, askWords, boardWords, onList, SCHEMA } from './brief.mjs';
 import { tell } from './waits.mjs';
 
 const TALK = 'fish:talk';
@@ -95,7 +95,7 @@ const rowsOf = (list, ...keys) =>
 
 /** The board as it is now; `page`: what only the page knows, its settings, keys and places by name. */
 async function boardNow(page) {
-  const all = sortedSummaries().filter(chat => !chat.removed && !chat.runOf && (chat.lastActivity || chat.alive));
+  const all = sortedSummaries().filter(chat => onList(chat));
 
   return boardWords({
     chats: all.filter(chat => !chat.done),

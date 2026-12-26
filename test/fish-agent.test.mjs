@@ -10,7 +10,7 @@ import { join } from 'node:path';
 import { startTestServer, tmpDir, waitFor } from '../lib/testserver.mjs';
 import { makeFixture, replyLines } from '../scripts/fixture.mjs';
 import { prDesk, prUrl } from '../scripts/pr-desk.mjs';
-import { answerOf, askWords, boardWords } from '../server/fish/brief.mjs';
+import { answerOf, askWords, boardWords, onList } from '../server/fish/brief.mjs';
 import { cleanFish, waitedOn, workedMs } from '../server/fish/model.mjs';
 
 const at = (day, hour, minute = 0) => new Date(2026, 0, day, hour, minute).getTime(); // the 5th is a Monday
@@ -174,6 +174,44 @@ test('who waits on you is told as the board counts it: nothing muted, put away, 
       'widgets#1 waits on others',
     ],
   );
+});
+
+test('a board too long to tell whole: who asks is told first, and what was left out is said', () => {
+  const many = Array.from({ length: 45 }, (_, index) => chat(`idle ${index}`));
+
+  const { text } = boardWords(
+    board({
+      chats: [
+        ...many,
+        chat('at work', { status: 'working' }),
+        chat('closing', { closing: 'Shall I?' }),
+        chat('asks', { alive: true, status: 'needs-input' }),
+      ],
+      rows: Array.from({ length: 33 }, (_, index) => row(index + 1, { tab: index < 32 ? 'theirs' : 'yours' })),
+    }),
+    at(5, 10),
+  );
+
+  assert.deepEqual(
+    [1, 2, 3, 4].map(place => text.match(new RegExp(`^c${place} “Chat (.*?)”`, 'm'))[1]),
+    ['asks', 'closing', 'at work', 'idle 0'],
+  );
+
+  assert.match(text, /CHATS, 48 not done,.*\n(c.*\n){40}…and 8 more, not listed\n/);
+  assert.match(text, /PULL REQUESTS, 33 open.*\np1 widgets#33 .*\n(p.*\n){29}…and 3 more, not listed$/);
+});
+
+test('a chat the list does not show is not told of', () => {
+  const now = at(5, 10);
+  const old = new Date(now - 31 * 24 * HOUR).toISOString();
+
+  assert.equal(onList({ lastActivity: old }, now), false, 'no word in a month');
+  assert.equal(onList({ lastActivity: old, alive: true }, now), true);
+  assert.equal(onList({ lastActivity: new Date(now).toISOString() }, now), true);
+  assert.equal(onList({ lastActivity: new Date(now).toISOString(), removed: true }, now), false);
+  assert.equal(onList({ lastActivity: new Date(now).toISOString(), runOf: { shown: false } }, now), false);
+  assert.equal(onList({ alive: true }, now), true, 'an empty one of yours');
+  assert.equal(onList({ alive: true, entrypoint: 'claude-vscode' }, now), false);
 });
 
 test('an answer points only at what it was given, and its words are plain', () => {
