@@ -47,13 +47,16 @@ function viewGo(view) {
 const barChip = (kind, label, mark, tip, said = '') =>
   `<span class="gchip"><button type="button" class="gct" data-bar="${kind}" title="${esc(tip)}">${mark}<span class="gcn">${esc(label)}</span>${said ? `<span class="vh">, ${esc(said)}</span>` : ''}</button><button type="button" class="gcx" data-x="${kind}" title="Let it go" aria-label="${esc(`Let go of ${label}`)}">${ICON.close}</button></span>`;
 
-// How many chats the list holds as it is narrowed — folded lanes too, done chats not.
+// How many chats the list holds as it is narrowed — folded lanes too, done and snoozed chats not.
 function barCount() {
   const filter = listFilter();
 
   return (viewProject(prefs.project)?.sessions || []).filter(
     session =>
-      !session.done && (!filter || filter.test(session)) && (!prefs.person || hasPerson(session, prefs.person)),
+      !session.done &&
+      !asleep(session) &&
+      (!filter || filter.test(session)) &&
+      (!prefs.person || hasPerson(session, prefs.person)),
   ).length;
 }
 

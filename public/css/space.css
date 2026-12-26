@@ -257,7 +257,8 @@ main.notch #space.npad .sphd {
 #space [data-st='ready'] {
   --c: var(--idle);
 }
-#space [data-st='idle'] {
+#space [data-st='idle'],
+#space [data-st='snoozed'] {
   --c: var(--muted);
 }
 #space [data-st='done'] {

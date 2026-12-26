@@ -122,7 +122,7 @@ function drawEdges(geom) {
     tally.n++;
     if (card.classList.contains('asking')) tally.ask++;
     else if (card.classList.contains('working') && !card.classList.contains('done')) tally.work++;
-    if (card.classList.contains('newreply')) tally.fresh++;
+    if (card.classList.contains('newreply') && !card.querySelector('.cmute')) tally.fresh++; // a muted one is counted nowhere
   }
 
   out.forEach((tally, down) => {

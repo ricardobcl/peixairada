@@ -206,6 +206,25 @@ export default async function (ctx) {
       "nor on the rail's Chats",
     );
 
+    // …nor on its lane's head, nor in the filter a click there shows
+    ctx.assert.equal(
+      await ctx.evaluate(`document.querySelectorAll('#slist .lnew').length`),
+      0,
+      "nor on its lane's head",
+    );
+
+    await ctx.evaluate(`document.querySelector('#gbar .add').click()`);
+    await ctx.waitFor(row('/^New replies/'), { what: "+ Filter's menu" });
+    await ctx.evaluate(`${row('/^New replies/')}.click()`);
+    await ctx.waitFor(`window.peix.prefs().listFilter === 'replied'`, { what: 'New replies' });
+
+    await ctx.waitFor(`/No new replies/.test(document.querySelector('#slist').innerText)`, {
+      what: "a muted chat's is not one of them",
+    });
+
+    await ctx.evaluate(`document.querySelector('#gbar [data-x="filter"]').click()`);
+    await ctx.waitFor(`${card(chatA.id)}`, { what: 'every chat again' });
+
     // …and another chat's does, on the same stream
     await ctx.openChat(chatA.id);
     landed(chatB);

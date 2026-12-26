@@ -131,7 +131,46 @@ export default async function (ctx) {
   await ctx.settle();
   await ctx.shot('snoozed', { x: 0, y: 0, width: 460, height: 460 });
 
-  // ---- counted nowhere: a reply landing in it is no new reply, nor the Dock's ----
+  // ---- counted nowhere: not by the list's bar, nor in Space, where a search finds it under its own word ----
+  const awake = await ctx.evaluate(
+    `window.peix.sessions().filter(s => !s.done && !window.peix.session(s.id).snooze).length`,
+  );
+
+  const chips = `[...document.querySelectorAll('#spfs .spf')].map(chip => chip.dataset.k + ' ' + chip.querySelector('b').textContent)`;
+
+  ctx.assert.equal(await ctx.evaluate(`document.querySelector('#gbar .gbn').textContent`), String(awake), "the bar's");
+  await ctx.evaluate(`document.querySelector('#spaceOn').click()`);
+  await ctx.waitFor(`document.querySelector('#spgrid .spt')`, { what: 'Space' });
+  out.space = { chips: await ctx.evaluate(chips) };
+
+  ctx.assert.equal(
+    await ctx.evaluate(`!!document.querySelector('#spgrid .spt[data-id="${notes}"]')`),
+    false,
+    'no node',
+  );
+
+  ctx.assert.equal(
+    out.space.chips.reduce((total, chip) => total + Number(chip.split(' ')[1]), 0),
+    awake,
+    `nor in a state's count: ${out.space.chips}`,
+  );
+
+  const find = text =>
+    ctx.evaluate(
+      `(box => { box.value = ${JSON.stringify(text)}; box.dispatchEvent(new Event('input', { bubbles: true })); })(document.querySelector('#spq'))`,
+    );
+
+  await find(await ctx.evaluate(`window.peix.session('${notes}').title`));
+  await ctx.waitFor(`document.querySelector('#spgrid .spt[data-id="${notes}"]')`, { what: 'found by a search' });
+  out.space.found = await ctx.evaluate(chips);
+  ctx.assert.ok(out.space.found.includes('snoozed 1'), `as snoozed: ${out.space.found}`);
+  await ctx.settle();
+  await ctx.shot('space');
+  await find('');
+  await ctx.evaluate(`document.querySelector('#spaceOn').click()`);
+  await ctx.waitFor(card(notes), { what: 'the list again' });
+
+  // …a reply landing in it is no new reply, nor the Dock's ----
   await land(notes);
 
   await ctx.waitFor(

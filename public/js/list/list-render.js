@@ -93,12 +93,12 @@ function renderSessionList(project) {
   for (const lane of lanes) inLane[lane] = (inLane[lane] || 0) + 1;
 
   // how many of a lane's chats hold a new reply, folded or not (2026-12-17, the new-reply study's X1): said on its head,
-  // and a click there shows them alone; never under a filter, whose list is its own
+  // and a click there shows them alone, a muted one's neither; never under a filter, whose list is its own
   const freshIn = {};
 
   if (!every) {
     for (const session of ordered) {
-      if (freshReply(session)) freshIn[rankOf(session)] = (freshIn[rankOf(session)] || 0) + 1;
+      if (freshReply(session) && !session.muted) freshIn[rankOf(session)] = (freshIn[rankOf(session)] || 0) + 1;
     }
   }
 

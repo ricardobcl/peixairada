@@ -175,6 +175,9 @@ const delArmedOn = id => (delArmed.get(id) || 0) > performance.now(); // …and 
 
 const DEL_TIP = '⌥-click: delete from the board — its claude ends, the transcript stays';
 
+// a ready chat with a new reply, whether it calls you or not
+const repliedReady = session => bucket(session) === 'ready' && !asleep(session) && replied(session);
+
 // The list's filters (2026-10-12, prefs.listFilter, the list bar's + Filter): the ready chats with a new reply.
 // Done chats never. A PR at your move was one till 2026-11-25. …and Pinned only (2026-11-24, round XXX's F1): the list
 // is the section alone. A filter with `on` is offered only while that says so. A snoozed chat is in none of them (W4).
@@ -183,7 +186,7 @@ const FILTERS = {
     name: 'New replies',
     none: 'No new replies',
     tip: 'chats Claude answered since you last looked',
-    test: session => bucket(session) === 'ready' && !asleep(session) && replied(session),
+    test: session => !session.muted && repliedReady(session), // a muted chat's calls you nowhere: the lanes' heads count the same
   },
   // its chip says it short, beside the bell struck through: the others are quiet (2026-12-14, `chip`, `mark`, `said`)
   prio: {
@@ -212,7 +215,7 @@ const roomy = session =>
   asking(session) ||
   bucket(session) === 'working' ||
   (bucket(session) !== 'done' && !asleep(session) && yourMove(session)) ||
-  FILTERS.replied.test(session);
+  repliedReady(session); // a muted one too: its card keeps its size
 
 // What the filters and the pickers search, as separate fields: the picker's matcher hunts each word *within* one
 // of them, so `wapi` has to be somewhere in the project or the branch and cannot be spelled out of letters

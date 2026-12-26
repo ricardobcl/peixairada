@@ -68,7 +68,8 @@ function spTokTest(token) {
 }
 
 // Every chat on the board (2026-12-14): the list's bar — its project, its person — narrows the list alone, since Space
-// shows neither to let go of; Space's own #project chip narrows Space.
+// shows neither to let go of; Space's own #project chip narrows Space. A snoozed one only a search finds: it is counted
+// nowhere, so it is no node till it wakes.
 const spPool = () => [...state.sessions.values()].filter(visible);
 
 const spOn = () => !!(spQuery() || sp.toks.length);
@@ -191,14 +192,14 @@ function renderSpace() {
   sp.raf = 0;
   if (!prefs.space) return;
 
-  const pool = spPool();
+  const searching = spOn();
+  const pool = spPool().filter(session => searching || !asleep(session));
   const list = (sp.list = spChats(pool));
   const off = spOff();
 
   $('#main').classList.toggle('spfull', !state.current);
 
   const favs = pool.filter(session => session.fav).length;
-  const searching = spOn();
   const sel = (sp.sel = Math.max(0, Math.min(sp.sel, list.length - 1)));
 
   // while a search is typed the chips count its matches, every state in: they filter again once it is cleared
@@ -208,6 +209,7 @@ function renderSpace() {
       ? `<button type="button" class="spf fav" data-k="fav" aria-pressed="${!off.includes('fav')}" title="Your starred chats, first, whatever their state">${SP_STAR}Favorites<b>${favs}</b></button>`
       : '') +
       Object.keys(SP_ST)
+        .filter(stateKey => stateKey !== 'snoozed' || list.some(asleep))
         .map(
           stateKey =>
             `<button type="button" class="spf" data-k="${stateKey}" data-st="${stateKey}" aria-pressed="${searching ? true : !off.includes(stateKey)}"${searching ? ' disabled title="Every state, while a search is typed"' : ''}><i></i>${SP_ST[stateKey]}<b>${(searching ? list : pool.filter(session => !session.fav)).filter(session => spState(session) === stateKey).length}</b></button>`,

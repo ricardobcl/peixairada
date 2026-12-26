@@ -50,8 +50,26 @@ const SP_WORD = {
   joined: 'joined',
 };
 
-const SP_ST = { ask: 'Asking you', work: 'Clauding', watch: 'Watching', ready: 'Ready', idle: 'Idle', done: 'Done' };
-const SP_OF = { asking: 'ask', working: 'work', watching: 'watch', ready: 'ready', idle: 'idle', done: 'done' };
+const SP_ST = {
+  ask: 'Asking you',
+  work: 'Clauding',
+  watch: 'Watching',
+  ready: 'Ready',
+  idle: 'Idle',
+  done: 'Done',
+  snoozed: 'Snoozed',
+};
+
+const SP_OF = {
+  asking: 'ask',
+  working: 'work',
+  watching: 'watch',
+  ready: 'ready',
+  idle: 'idle',
+  done: 'done',
+  snoozed: 'snoozed',
+};
+
 const SP_HUE = { red: 25, orange: 55, yellow: 95, green: 150, cyan: 200, blue: 255, purple: 300, pink: 350 }; // Claude Code's names, as .asdot's
 const spWin = () => (SP_WINS.includes(prefs.spWin) ? prefs.spWin : 30);
 const spOff = () => (Array.isArray(prefs.spOff) ? prefs.spOff : ['idle', 'done']);
@@ -135,6 +153,7 @@ function spChatHtml(session) {
     ready: '--idle',
     idle: '--muted',
     done: '--ended',
+    snoozed: '--muted',
   }[st];
 
   return (
