@@ -13,6 +13,7 @@ import { join } from 'node:path';
 import { readPage } from '../lib/page.mjs';
 import { startTestServer, tmpDir, waitFor } from '../lib/testserver.mjs';
 import { updateParts } from '../server.mjs';
+import { errText } from '../server/update.mjs';
 import { PAGE, ROOT, TINY, project } from './update-project.mjs';
 
 test('what a change asks for: packages, the server, the page, the app — and nothing for the rest', () => {
@@ -26,6 +27,32 @@ test('what a change asks for: packages, the server, the page, the app — and no
     updateParts(['docs/DECISIONS.md', 'test/update.test.mjs', 'scripts/scenarios/x.mjs', 'CLAUDE.md', 'mac/CLAUDE.md']),
     [],
   );
+});
+
+test('why git failed: the line that says it, not the advice it ends on over ssh', () => {
+  const advice =
+    'fatal: Could not read from remote repository.\n\nPlease make sure you have the correct access rights\nand the repository exists.\n';
+
+  const said = stderr => errText({ stderr, message: 'Command failed: git fetch' });
+
+  assert.equal(
+    said(`ssh: Could not resolve hostname github.com: nodename nor servname provided\r\n${advice}`),
+    'ssh: Could not resolve hostname github.com: nodename nor servname provided',
+  );
+
+  assert.equal(
+    said(`git@github.com: Permission denied (publickey).\r\n${advice}`),
+    'git@github.com: Permission denied (publickey).',
+  );
+
+  assert.equal(
+    said("fatal: unable to access 'https://github.com/acme/widgets/': no\n"),
+    "unable to access 'https://github.com/acme/widgets/': no",
+  );
+
+  assert.equal(said(advice), 'Could not read from remote repository.', 'with nothing else, its first');
+  assert.equal(said(''), 'Command failed: git fetch');
+  assert.equal(errText({ killed: true }), 'it took too long');
 });
 
 test(

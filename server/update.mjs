@@ -205,16 +205,23 @@ export function updateEnv() {
   return env;
 }
 
-export const errText = error =>
-  (
-    String(error?.stderr || '')
-      .trim()
-      .split('\n')
-      .filter(Boolean)
-      .pop() || (error?.killed ? 'it took too long' : String(error?.message || error).split('\n')[0])
-  )
+// how git ends whatever failed over ssh: advice, under the line that says what did
+const GIT_ADVICE =
+  /^(?:(?:fatal: )?Could not read from remote repository\.|Please make sure you have the correct access rights|and the repository exists\.)$/;
+
+/** Why a command failed, in a line: the last it wrote, but git's advice. */
+export function errText(error) {
+  const lines = String(error?.stderr || '')
+    .split('\n')
+    .map(line => line.trim())
+    .filter(Boolean);
+
+  const said = lines.findLast(line => !GIT_ADVICE.test(line)) || lines[0];
+
+  return (said || (error?.killed ? 'it took too long' : String(error?.message || error).split('\n')[0]))
     .replace(/^(fatal|error): /, '')
     .slice(0, 300);
+}
 
 function gitIn(args, timeout = 30_000, env = {}) {
   const bin = findBin('git', 'the board does not update itself');
