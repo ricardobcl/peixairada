@@ -14,7 +14,7 @@ import {
 import { dirname, join, resolve } from 'node:path';
 import { homedir } from 'node:os';
 import { APP_ICONS, iconOf } from '../lib/app-icon.mjs';
-import { autoOf, cleanAuto } from './auto.mjs';
+import { autoOf, cleanAuto, cleanRule } from './auto.mjs';
 import { CONFIG_FILE } from './env.mjs';
 import { chatReset } from './chat.mjs';
 import { cleanFish } from './fish/model.mjs';
@@ -308,6 +308,80 @@ export function cleanSetup(config, strict = false, toMake = new Set()) {
 
 const COLOR_KEYS = ['accent', 'ground'];
 
+// ---- what the board does not take of the file -------------------------------------------------------------------------
+// The file is written by hand too, and a loop with a field amiss, a colour in three letters or a kind of a newer board's
+// is dropped as it is read. It stays in the file (2026-12-26): a save writes the keys that changed and no other, and one
+// that writes a list puts back what of it was not taken. Settings › Projects and the log say each, and why.
+const LISTS = {
+  roots: root => !cleanSetup({ roots: [root] }).setup.roots.length,
+  loops: loop => !cleanLoops([loop]).loops.length,
+  plugins: entry => !cleanPluginEntry(entry),
+};
+
+const plain = value => value && typeof value === 'object' && !Array.isArray(value);
+const listOf = value => (Array.isArray(value) ? value : []);
+const whyNot = (key, value) => cleanSetup({ [key]: value }, true).error;
+const badRule = rule => !!cleanRule(rule).error;
+
+/** The keys to write, with what the file has in them that the board did not take. */
+function withRefused(out, was) {
+  for (const [key, bad] of Object.entries(LISTS)) {
+    if (out[key]) out[key] = [...out[key], ...listOf(was[key]).filter(bad)];
+  }
+
+  for (const key of ['projects', 'auto']) {
+    if (!out[key] || !plain(was[key])) continue;
+    const taken = cleanSetup({ [key]: was[key] }).setup[key];
+    const left = Object.entries(was[key]).filter(([name]) => !(name in taken) && !(name in out[key]));
+
+    out[key] = { ...out[key], ...Object.fromEntries(left) };
+  }
+
+  const rules = listOf(was.auto?.always).filter(badRule);
+
+  if (out.auto && rules.length) out.auto = { ...out.auto, always: [...listOf(out.auto.always), ...rules] };
+  return out;
+}
+
+/** What of a file's setup is not taken, a line each: `{ key, why }`. */
+function refusedIn(config) {
+  const out = [];
+
+  for (const [key, value] of Object.entries(config)) {
+    if (key === 'plugins') {
+      if (listOf(value).some(LISTS.plugins)) out.push({ key, why: 'an entry that is no folder’s path' });
+    } else if (key in LISTS && Array.isArray(value)) {
+      for (const one of value.filter(LISTS[key])) {
+        out.push({ key, why: (whyNot(key, [one]) || 'not one the board takes').replace(/^loops: /, '') });
+      }
+    } else if (key === 'projects' && plain(value)) {
+      for (const [name, project] of Object.entries(value)) {
+        const why = whyNot(key, { [name]: project });
+
+        if (why) out.push({ key, why });
+      }
+    } else {
+      const why = value !== null && whyNot(key, value);
+
+      if (why) out.push({ key, why });
+    }
+  }
+
+  return out;
+}
+
+let refused = []; // of the file as last read or written
+
+function sayRefused(config) {
+  const was = new Set(refused.map(one => one.why));
+
+  refused = refusedIn(config);
+
+  for (const { key, why } of refused) {
+    if (!was.has(why)) console.error(`[peixairada] ${tildePath(CONFIG_FILE)}: ${key}, not taken — ${why}`);
+  }
+}
+
 /** A Jira site as its origin — https://acme.atlassian.net — or null; http only on this Mac (a test's fake). */
 export function jiraSite(input) {
   if (typeof input !== 'string' || !input.trim()) return null;
@@ -354,6 +428,7 @@ export const boardConfig = () => ({
   prs: setup.prs ?? null, // null: Haiku is never asked about a PR (prs/opinion.mjs)
   file: CONFIG_FILE,
   error: configError,
+  ...(refused.length && { refused }), // what of the file is not taken, and why
   ask: !configError && setup.roots === undefined && !envRoots().length,
 });
 export const tildePath = path =>
@@ -365,8 +440,17 @@ export const tildePath = path =>
 // file that does not parse is said in the Setup and never written over — the board keeps what it had until it reads.
 export let configError = null;
 let configStamp = 0; // its mtime as last read or written: the poll's news is a change of it
+let stood = {}; // each key as the file last had it, as text: a save writes those that changed since
 
 export const CONFIG_POLL_MS = Number(process.env.CONFIG_POLL_MS || 2000); // a test server's is 200 ms
+
+function stampNow() {
+  try {
+    return statSync(CONFIG_FILE).mtimeMs;
+  } catch {
+    return 0; // no file, or one deleted to start over
+  }
+}
 
 function readConfigFile() {
   let txt;
@@ -388,7 +472,8 @@ function readConfigFile() {
   return { error: `${tildePath(CONFIG_FILE)} is not a JSON object` };
 }
 
-export function saveConfig({ plugins = false } = {}) {
+/** The setup as the file has it: only what was set. */
+function fileKeys({ plugins = false } = {}) {
   const out = {};
 
   if (setup.roots) out.roots = setup.roots.map(root => ({ dir: tildePath(root.dir), org: root.org }));
@@ -407,11 +492,23 @@ export function saveConfig({ plugins = false } = {}) {
   if ('fish' in setup) out.fish = setup.fish;
   if ('x' in setup) out.x = setup.x;
   if (plugins) out.plugins = (setup.plugins || []).map(savedEntry); // only the plugins' own sources write their list
+  return out;
+}
+
+const asText = keys => Object.fromEntries(Object.entries(keys).map(([key, value]) => [key, JSON.stringify(value)]));
+
+export function saveConfig({ plugins = false } = {}) {
+  const keys = fileKeys({ plugins });
+  const text = asText(keys);
+  const seen = stampNow() === configStamp; // a hand edit since is kept in the file, and read at the next poll
   const read = readConfigFile();
 
   // a file that broke since it was read (a hand edit) is never written over (2026-11-27): its keys would go with it
   if (read.error) return read.error;
   const was = read.setup || {};
+  // a file that is gone is written whole again
+  const changed = Object.fromEntries(Object.entries(keys).filter(([key]) => read.missing || text[key] !== stood[key]));
+  const next = { ...was, ...withRefused(changed, was) };
 
   let real = CONFIG_FILE; // a symlink's target, a dangling one's too
 
@@ -429,7 +526,7 @@ export function saveConfig({ plugins = false } = {}) {
 
   try {
     mkdirSync(dirname(real), { recursive: true });
-    writeFileSync(tmp, `${JSON.stringify({ ...was, ...out }, null, 2)}\n`);
+    writeFileSync(tmp, `${JSON.stringify(next, null, 2)}\n`);
 
     try {
       chmodSync(tmp, statSync(real).mode & 0o7777);
@@ -438,7 +535,9 @@ export function saveConfig({ plugins = false } = {}) {
     }
 
     renameSync(tmp, real);
-    configStamp = statSync(CONFIG_FILE).mtimeMs;
+    if (seen) configStamp = stampNow();
+    stood = { ...stood, ...text };
+    sayRefused(next);
     return null;
   } catch (error) {
     try {
@@ -458,6 +557,8 @@ export function loadConfig() {
 
   if (read.setup) {
     setup = cleanSetup(read.setup).setup;
+    stood = asText(fileKeys({ plugins: true }));
+    sayRefused(read.setup);
   } else if (read.error) {
     setup = {};
     configError = read.error;
@@ -474,13 +575,7 @@ export function loadConfig() {
 /** CONFIG_FILE changed under the board — a hand edit, a dotfiles checkout, a delete to start over: every page follows
  *  within seconds (a `config` event); a file that stopped parsing leaves the board as it was and says why. */
 export function reloadConfig() {
-  let at = 0;
-
-  try {
-    at = statSync(CONFIG_FILE).mtimeMs;
-  } catch {
-    // no file (deleted to start over): 0, read below as an empty setup
-  }
+  const at = stampNow(); // 0, no file: read below as an empty setup
 
   if (at === configStamp) return;
   configStamp = at;
@@ -499,6 +594,8 @@ export function reloadConfig() {
     configError = read.error;
   } else {
     setup = read.setup ? cleanSetup(read.setup).setup : {};
+    stood = asText(fileKeys({ plugins: true }));
+    sayRefused(read.setup || {});
     configError = null;
   }
 

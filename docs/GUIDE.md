@@ -944,6 +944,9 @@ keep it with your dotfiles; the board picks up a change within seconds:
 }
 ```
 
+An entry the board cannot use (a loop with a cron it does not read, a colour that is not `#rrggbb`) stays in the file as
+you wrote it, whatever you change in Settings; Settings › Projects names each, and why.
+
 What the board records as you use it — done ticks, titles, pins — stays in `~/Library/Application Support/peixAIrada/`,
 with its key (`key`) and VS Code Web's token (`vsweb-token`). What Settings › Usage keeps goes in `db/board.db` beside it,
 a SQLite file readable by you alone (Node 22.13 or later; an older one keeps none and says why there).

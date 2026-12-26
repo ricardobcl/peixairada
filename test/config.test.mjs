@@ -379,6 +379,91 @@ test(
 );
 
 test(
+  'what the board does not take of the file stays in it through a save, and is said',
+  { timeout: 60_000 },
+  async () => {
+    const dir = tmpDir('peix-');
+    const file = join(dir, 'config.json');
+    const code = realpathSync(tmpDir('peix-code-'));
+    const read = () => JSON.parse(readFileSync(file, 'utf8'));
+    const loop = { when: { cron: '0 9 * * 1' }, do: 'shell', cmd: 'echo hi', cwd: code };
+
+    const hand = {
+      roots: [
+        { dir: code, org: 'acme' },
+        { dir: code, org: 'not an org!' },
+      ],
+      projects: { widgets: { color: '#0a7' }, api: { color: '#112233', note: 'mine' } },
+      loops: [
+        { name: 'Good', ...loop },
+        { name: 'Typo', ...loop, when: { cron: '0 9 * *' } },
+      ],
+      colors: { accent: 'red' },
+      auto: {
+        always: [
+          { what: 'push', where: 'acme/widgets', hold: 90 },
+          { what: 'dance', where: 'acme/widgets' },
+        ],
+      },
+    };
+
+    writeFileSync(file, JSON.stringify(hand));
+    const srv = await startTestServer({ dir, env: { CONFIG_FILE: file } });
+
+    try {
+      const { body } = await srv.api('api/config');
+
+      assert.deepEqual(
+        body.refused.map(one => one.key),
+        ['roots', 'projects', 'loops', 'colors', 'auto'],
+      );
+
+      assert.match(body.refused[2].why, /^Typo: /);
+      assert.match(readFileSync(join(dir, 'server.log'), 'utf8'), /config\.json: loops, not taken — Typo: /);
+
+      // a key of its own changed: the others stand as they were written
+      assert.equal((await put(srv, { quick: 'api' })).status, 200);
+      assert.deepEqual(read(), { ...hand, quick: 'api' });
+
+      // a list changed: what of it was not taken goes on being there
+      assert.equal((await put(srv, { projects: { web: { abbr: 'WEB' } } })).status, 200);
+      assert.deepEqual(read().projects, { web: { abbr: 'WEB' }, widgets: { color: '#0a7' } });
+
+      const { loops } = (await srv.api('api/config')).body;
+
+      assert.equal((await put(srv, { loops: [{ ...loops[0], name: 'Better' }] })).status, 200);
+
+      assert.deepEqual(
+        read().loops.map(one => one.name),
+        ['Better', 'Typo'],
+      );
+
+      assert.equal((await put(srv, { auto: { always: [] } })).status, 200);
+      assert.deepEqual(read().auto.always, [hand.auto.always[1]]);
+      assert.deepEqual(read().roots, hand.roots);
+
+      // put right by hand: nothing is said of it, and it is the board's to change
+      writeFileSync(file, JSON.stringify({ ...read(), colors: { accent: '#336699' }, projects: { widgets: {} } }));
+
+      const said = await waitFor(
+        async () => {
+          const { refused = [], colors } = (await srv.api('api/config')).body;
+
+          return colors && refused.map(one => one.key).join();
+        },
+        { what: 'the file read again' },
+      );
+
+      assert.equal(said, 'roots,loops,auto');
+      assert.equal((await put(srv, { colors: null })).status, 200);
+      assert.equal(read().colors, null);
+    } finally {
+      await srv.stop();
+    }
+  },
+);
+
+test(
   'the first run: asked until answered, the guesses from the chats, a folder made on request',
   { timeout: 60_000 },
   async () => {

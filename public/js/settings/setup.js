@@ -91,6 +91,9 @@ function renderSetup(force = false) {
     (config.error
       ? `<p class="sgf serr">${esc(config.error)} — the board keeps what it had and writes nothing over it until the file reads.</p>`
       : '') +
+    (config.refused
+      ? `<p class="sgf serr" id="setupRefused">Left as it is in ${esc(homePath(config.file))}, and not used: ${config.refused.map(({ key, why }) => `<b>${esc(key)}</b>, ${esc(why)}`).join('; ')}.</p>`
+      : '') +
     group(
       'Repository folders',
       'roots repos repositories folder org github clone',
