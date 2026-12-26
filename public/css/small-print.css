@@ -64,6 +64,11 @@ dialog p.help,
 :root[data-frame='dark'] :is(#sessions, #skills, #sbar, #fishBox) {
   --page-sel: initial;
 } /* a light theme's selection is not the dark frame's */
+/* what an empty box says, in the board's own small ink: the app's engine has a grey of its own for it, 2.2:1 on light.
+     A place's own rule wins, as :where() weighs nothing. */
+:where(input, textarea)::placeholder {
+  color: var(--muted);
+}
 :where(button, [role='button'], a[href], summary, input, select, textarea, .pkrow):focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;

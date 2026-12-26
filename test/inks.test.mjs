@@ -45,6 +45,19 @@ test(
 
       assert.ok(worst[0].ratio >= (worst[0].min ?? 4.5), `the lowest: ${under(worst, '')}`);
 
+      // what an empty box says is in that small ink too, whole (2026-12-26): the app's engine has a grey of its own for it
+      const faint = await cdp.evaluate(`(() => {
+        const muted = document.body.appendChild(document.createElement('i'));
+        muted.style.color = 'var(--muted)';
+        return [...document.querySelectorAll(':is(input, textarea)[placeholder]')].filter(box => {
+          box.before(muted);
+          const hint = getComputedStyle(box, '::placeholder');
+          return hint.color !== getComputedStyle(muted).color || hint.opacity !== '1';
+        }).map(box => box.id || box.className);
+      })()`);
+
+      assert.deepEqual(faint, [], 'every empty box’s hint in the board’s small ink');
+
       const accents = ['#ffff00', '#0000ff', '#000000', '#ffffff', '#808080', '#00ff00', '#ff00ff', '#ff3b30', null];
       const grounds = ['#ff0000', '#0000ff', '#00ff00', '#ffff00', '#000000', '#ffffff', '#808080', '#8a2be2', null];
       const failed = [];

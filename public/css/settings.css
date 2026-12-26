@@ -795,10 +795,6 @@
   opacity: 0.5;
   pointer-events: none;
 }
-.pop .setup input::placeholder {
-  color: var(--muted);
-  opacity: 0.85;
-}
 /* the sites a page still opens in the board (2026-10-21): a box as the setup's, with its edge at rest — it stands alone */
 #boardSites {
   font: inherit;
@@ -818,10 +814,6 @@
 }
 #boardSites:disabled {
   opacity: 0.5;
-}
-#boardSites::placeholder {
-  color: var(--muted);
-  opacity: 0.85;
 }
 /* the org: github.com/ and the name, one pill */
 .pop .sorgw {
@@ -1053,10 +1045,6 @@
   outline: none;
   background: var(--panel);
   border-color: var(--accent);
-}
-#termFontOther::placeholder {
-  color: var(--muted);
-  opacity: 0.85;
 }
 
 /* the counts of what you open and press, under their switch */

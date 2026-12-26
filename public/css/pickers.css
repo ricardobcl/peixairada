@@ -526,6 +526,17 @@ dialog p.help {
 #lookPop #lkQ {
   width: 100%;
   box-sizing: border-box;
+  padding: 5px 9px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-3);
+  background: var(--bg);
+  color: inherit;
+  font: inherit;
+  font-size: var(--fs-md);
+  outline: none;
+}
+#lookPop #lkQ:focus {
+  border-color: var(--accent);
 }
 #lookPop .lkres {
   height: 350px;
