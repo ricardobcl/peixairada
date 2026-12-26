@@ -1,7 +1,8 @@
 // A yes can be the last time it asks (2026-12-23, server/loops/outbox.mjs): what a standing yes covers; a loop's question
 // answered with one, and the next of its kind waiting in the outbox, sent by itself, or stopped — the yes off with it and
 // the thing a question again; the yes changed, switched and taken back from Loops, and what it sent; Send now; what GitHub refuses, a question again; nothing sent while every loop is paused;
-// Stop on the next one, or a pause, while one is being sent; one the board was restarted in the middle of asks;
+// Stop on the next one, or a pause, while one is being sent; one the board was restarted in the middle of asks; one whose loop
+// was switched off or told to ask, or whose author pushed, does not go;
 // five plain yeses, one offer; and the PRs place's own reviews, by the same road.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -121,9 +122,9 @@ async function board(env = {}, { files = tmpDir('peix-outbox-'), ...opts } = {})
     file,
     posted: () => (existsSync(file('posted')) ? readFileSync(file('posted'), 'utf8').trim().split('\n') : []).length,
 
-    review: async number => {
+    review: async (number, args = {}) => {
       const { status, body } = await srv.post('api/loops', {
-        loop: { do: 'goal', goal: 'pr', args: { url: prAt(number) } },
+        loop: { do: 'goal', goal: 'pr', args: { url: prAt(number), ...args } },
       });
 
       assert.equal(status, 200, JSON.stringify(body));
@@ -363,5 +364,43 @@ test('a restart as it goes: it may be on GitHub, so it asks and is not sent agai
     assert.deepEqual((await two.loops()).outbox, []);
   } finally {
     await two.srv.stop();
+  }
+});
+
+test('whether it may go is asked till it goes: its loop off, or told to ask, or its PR pushed to', async () => {
+  // GitHub is asked about a PR once: what the board knows of it is old by the time the thing goes
+  const bd = await board({ OUTBOX_MINUTE_MS: '400', LOOP_PR_MS: '600000' });
+  const change = (id, body) => bd.send(`api/loops/${id}`, 'PUT', body);
+
+  try {
+    const off = await bd.review(12, { asks: 'approve' });
+
+    await bd.inState(off, 'out');
+    assert.equal((await change(off, { on: false })).status, 200);
+    assert.equal((await bd.inState(off, 'ask')).ask.kind, 'review');
+
+    const told = await bd.review(13, { asks: 'approve' });
+
+    await bd.inState(told, 'out');
+    assert.equal((await change(told, { args: { url: prAt(13), asks: 'post' } })).status, 200);
+    await bd.inState(told, 'ask');
+
+    const pushed = await bd.review(14, { asks: 'approve' });
+
+    await bd.inState(pushed, 'out');
+    writeFileSync(bd.file('prs'), JSON.stringify({ 'acme/widgets#14': pr({ headRefOid: 'bbb2' }) }));
+
+    await waitFor(
+      async () => {
+        const { runs } = (await bd.srv.api(`api/loops/${pushed}/runs`)).body;
+
+        return runs.length === 2 && /The PR moved before your review was posted/.test(runs[1].tell);
+      },
+      { what: 'its next round, on the new commits' },
+    );
+
+    assert.equal(bd.posted(), 0);
+  } finally {
+    await bd.srv.stop();
   }
 });

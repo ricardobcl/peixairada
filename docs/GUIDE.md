@@ -565,8 +565,9 @@ post this one** gives it. After five yeses in a row with nothing edited or dropp
   something: what goes, where, and in how long, with **Stop** and **Send now**. Press the line to read it whole.
 - **Stop turns the yes off.** The thing is a question in front of you, and that kind asks again from then on. The yes is
   a sentence in [Loops](#loops): change its words, switch it on again, see what it sent, or take it back for good.
-- A push of its author's meanwhile, or a no of GitHub's, makes it a question again too. *Pause every loop* holds the
-  outbox, and one the Mac slept past waits its whole time once more.
+- A push of its author's meanwhile, a no of GitHub's, or its loop switched off or told to ask makes it a question again
+  too: a loop that is off sends nothing, whatever you said **Always** to. *Pause every loop* holds the outbox, and one the
+  Mac slept past waits its whole time once more.
 - A merge is never one of them, nor is anything on Slack.
 
 **In a chat too.** Beside **Yes** at a chat's foot, **Always…** says *Say yes for me in chats to approving in widgets,

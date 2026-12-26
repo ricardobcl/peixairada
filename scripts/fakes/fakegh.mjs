@@ -127,7 +127,7 @@ function shape(value, sel, path, unasked) {
 
 const [cmd, sub, flag, arg] = process.argv.slice(2);
 
-/** The PRs of the file as `gh … --json` lists them: their address, title, state, whether a draft, whose. */
+/** The PRs of the file as `gh … --json` lists them: their address, title, state, whether a draft, whose, their head. */
 const listed = () =>
   Object.entries(readJson(process.env.FAKEGH_PRS)).map(([key, pr]) => ({
     url: `https://github.com/${key.replace('#', '/pull/')}`,
@@ -135,6 +135,7 @@ const listed = () =>
     state: pr.state || 'OPEN',
     isDraft: !!pr.isDraft,
     author: pr.author || { login: 'ana' },
+    headRefOid: pr.headRefOid,
   }));
 
 const viewer = process.env.FAKEGH_VIEWER || 'me';

@@ -18,6 +18,7 @@ import { CLAUDE_DIR } from '../../env.mjs';
 import { drawerEnv } from '../../terminals/terms.mjs';
 import { asksOf, prParts } from './kinds.mjs';
 import { workDir } from './items.mjs';
+import { ghJson } from './prs.mjs';
 import { readIf, writeFor } from './round.mjs';
 
 const POST_MS = 3 * 60_000;
@@ -341,6 +342,10 @@ export async function postReview(item, { points = [], body = null, event = null,
     const gh = ghBin();
 
     if (!gh) throw new Error('gh is not installed here');
+    const { headRefOid: head } = await ghJson(['pr', 'view', pr.url, '--json', 'headRefOid']);
+
+    // as the skill's script checks: a review of a commit that is gone says nothing of the PR as it is
+    if (send.commit_id && head !== send.commit_id) throw new Error('the PR’s head is not the commit this read');
     const path = `repos/${pr.owner}/${pr.name}/pulls/${pr.number}/reviews`;
     const answer = await run(gh, ['api', '--method', 'POST', path, '--input', '-'], { input: JSON.stringify(send) });
 

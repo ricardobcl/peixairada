@@ -19,6 +19,7 @@ import {
 } from '../loops/engine.mjs';
 import { habitRunsSaid } from '../loops/did.mjs';
 import { habitOver, habitSaid } from '../loops/habits.mjs';
+import { outboxTick } from '../loops/outbox.mjs';
 import { weekOf } from '../loops/week.mjs';
 import { forgetLoop, LOOPS_DIR, markOf, patchRun, runById, runsOf, saveStore, store } from '../loops/store.mjs';
 import { cleanLoop, cleanRules, cronWords, inQuiet, nextDue } from '../loops/model.mjs';
@@ -326,6 +327,7 @@ export async function loopRoutes(req, res, url, path) {
         loopFresh(loop.id);
       } // turned on: nothing it missed is owed
       else markOf(loop.id).tryOne = undefined; // Try one round was of the loop as it was
+      void outboxTick(); // what it may not send any more is a question at once
       return json(res, 200, { ok: true, loop: changed });
     }
 

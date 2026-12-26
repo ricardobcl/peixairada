@@ -3,6 +3,8 @@
 // (the setup's `auto.always`), given beside an answer: this kind of thing, in this PR, repo or org, after so many minutes.
 //   · A thing in it is a question still (its item asks, `item.out` says when it goes), so what you press on it, a push of
 //     its author's or a server restarted finds it as it was. It goes by the road your press takes: write.mjs, answerItem.
+//   · Whether it may go is asked again until it does: a loop switched off or told to ask, or a push of its author's, makes
+//     it a question.
 //   · Stop takes the yes back with it: that kind asks again from then on, and the thing is a question in front of you.
 //   · What GitHub refuses is a question again. While every loop is paused nothing goes; one the Mac slept past waits its
 //     whole time again, since nobody could have seen it.
@@ -58,11 +60,12 @@ const ruleFor = (what, url) =>
   alwaysOf(setup).find(rule => rule.on !== false && !rule.chats && rule.what === what && reaches(rule.where, url)) ||
   null;
 
-/** How long a question waits in the outbox before it goes, and on whose word, or null: it asks. */
+/** How long a question waits in the outbox before it goes, and on whose word, or null: it asks. Asked again till it goes
+ *  (takeBack): a loop switched off sends nothing, on a standing yes neither, nor does what its author has pushed over. */
 function goesAlone(loop, item) {
   const what = sendsOf(item);
 
-  if (!what) return null;
+  if (!what || (!loop.on && !loop.desk) || item.news) return null;
   const rule = ruleFor(what, item.url);
 
   if (rule) return { hold: rule.hold, rule: rule.id };
@@ -187,13 +190,23 @@ function cutShort() {
   }
 }
 
+/** What would not go in by now, back as a question: its loop switched off or told to ask, its PR pushed to. */
+function takeBack() {
+  for (const [loop, item] of waiting()) {
+    if (sending.has(item.id) || goesAlone(loop, item)) continue;
+    patchItem(loop.id, item, { out: null });
+    sayLoops();
+  }
+}
+
 const found = itemId => waiting().find(([, item]) => item.id === itemId) || null;
 
-/** The clock: what is due goes, one after the other. */
+/** The clock, and a loop just changed: what may not go any more is a question, what is due goes, one after the other. */
 export async function outboxTick() {
   const now = Date.now();
 
   cutShort();
+  takeBack();
 
   for (const [, { id }] of waiting()) {
     const one = loopRules().paused ? null : found(id); // as it is by now: sending the one before it took a while
@@ -203,6 +216,7 @@ export async function outboxTick() {
     const { out } = item;
 
     if (out.goes > now) break;
+    if (!goesAlone(loop, item)) continue; // changed as the one before it went: takeBack has it next
 
     if (now - out.goes > Math.max(LATE_MS, 60_000)) {
       patchItem(loop.id, item, { out: { ...out, at: now, goes: now + out.hold * MINUTE } });
