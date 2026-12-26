@@ -432,6 +432,7 @@ page, as a chat's PR opens — esc or the first tab is the loop again, ⌘W clos
 
 A chat can become a loop: **Keep going until it's ready** in its header's menu (⌥⌘L has it too), and a chat begun with
 "review" and a PR's link offers it under its header. The loop goes on in that same chat, as soon as its turn ends.
+The chat is off your list meanwhile, and back on it once you delete the loop, or three days after the loop is over.
 
 **On a clock.** A loop in a chat — a `/loop`, a cron, a monitor — runs while that claude runs and goes with it; the
 board's run while no chat does, and hand you a result only when there is one. Three come with it, off until you switch

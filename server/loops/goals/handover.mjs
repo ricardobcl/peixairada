@@ -1,5 +1,5 @@
 // A chat given to a loop (2026-12-14): Keep going until it's ready, in its header, or the offer a chat begun with
-// "review" and a PR's link makes. The loop goes on in that same chat, off the list. A chat in the middle of a turn is
+// "review" and a PR's link makes. The loop goes on in that same chat, off the list till the loop is let go. A chat in the middle of a turn is
 // taken as the turn ends: until then the hand-over waits (store.handing), and can be called off.
 import { loadRegistry } from '../../registry.mjs';
 import { schedulePush } from '../../sse.mjs';
@@ -48,7 +48,8 @@ async function take(session, pr, effort) {
   store.once.push(loop);
   loopFresh(loop.id);
 
-  const item = takePr(loop, pr.url, { session: session.id, cwd, data: { begun: true } }, 'Taken over from your chat.');
+  const data = { begun: true, yours: true }; // yours: back on your list once the loop is let go
+  const item = takePr(loop, pr.url, { session: session.id, cwd, data }, 'Taken over from your chat.');
 
   item.next.tell = `From here on this chat is a loop's: you work in rounds, and nobody answers in between. The goal: ${pr.url}, reviewed until it is ready to approve. Go on from what was said here so far, and do this round.`;
   saveStore();

@@ -10,6 +10,8 @@ import { readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { STATE_FILE } from '../env.mjs';
 import { privateDir } from '../key.mjs';
+import { schedulePush } from '../sse.mjs';
+import { sessions } from '../state.mjs';
 
 export const LOOPS_FILE = join(dirname(STATE_FILE), 'loops.json');
 export const LOOPS_DIR = join(dirname(STATE_FILE), 'loops');
@@ -170,6 +172,13 @@ export function forgetLoop(loopId) {
   for (const item of store.goals[loopId]?.items || []) {
     rmSync(join(LOOPS_DIR, 'work', item.id), { recursive: true, force: true });
     if (!item.session || item.shown) continue;
+
+    if (item.data?.yours) {
+      itemChats.delete(item.session);
+      if (sessions.get(item.session)) schedulePush(sessions.get(item.session));
+      continue; // a chat of yours, lent to it: back on your list
+    }
+
     store.gone[item.session] = item.title || item.key; // what a loop did out of sight does not come into view as it goes
     itemChats.delete(item.session);
   }

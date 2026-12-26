@@ -1494,7 +1494,7 @@ test('a sentence read: one PR by its address costs nothing; the rest by a small 
   }
 });
 
-test('a chat handed over: the loop goes on in it, off the list; one PR is one loop’s', async () => {
+test('a chat handed over: the loop goes on in it, off the list until the loop is let go; one PR is one loop’s', async () => {
   const dir = tmpDir('peix-goal-hand-');
   const cwd = realpathSync(tmpDir('peix-goal-cwd-'));
   const id = '11111111-2222-4333-8444-555555555555';
@@ -1539,6 +1539,16 @@ test('a chat handed over: the loop goes on in it, off the list; one PR is one lo
     assert.equal(chat.runOf.shown, false);
     assert.equal((await bd.srv.post('api/loops/handover', { session: id, url: PR })).status, 409);
     assert.equal((await bd.srv.post('api/loops/handover', { session: 'nope', url: PR })).status, 404);
+
+    // the loop deleted: the chat was yours, and is on your list again, after a restart too
+    const listed = async () => (await bd.srv.api('api/sessions')).body.sessions.find(one => one.id === id);
+
+    assert.equal((await bd.send(`api/loops/${given.body.loop.id}`, 'DELETE')).status, 200);
+    assert.equal((await listed()).runOf, null);
+    await sleep(500); // the store is written a moment on
+    await bd.srv.restart();
+    await waitFor(listed, { what: 'the chat, after a restart' });
+    assert.equal((await listed()).runOf, null);
   } finally {
     await bd.srv.stop();
   }
