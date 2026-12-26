@@ -142,7 +142,7 @@ export async function findOlder(session, word, who, before) {
 
     texts[index] ??= foldText(
       sayer(entry) === 'tools' || entry.kind === 'skill'
-        ? `${entry.name || ''} ${entry.text || ''}`
+        ? `${entry.name || ''} ${entry.text || entry.args || ''}`
         : drawnText(entry.text || ''),
     );
 

@@ -149,8 +149,8 @@ export function scheduledLine({ id, cwd, at = new Date() }) {
 
 /** A skill used, as Claude Code 2.1 writes it (2026-12-12): Claude's pick is its `Skill` call, the result, and the
  *  SKILL.md coming in as a meta line tied to the call (`sourceToolUseID`); yours is the command's line, then that meta
- *  line with no tie. `twice` writes the call again, as a transcript sometimes does. */
-export function skillLines({ id, cwd, skill, dir, typed = false, at = new Date(), twice = false }) {
+ *  line with no tie, `args` what you typed after its name. `twice` writes the call again, as a transcript sometimes does. */
+export function skillLines({ id, cwd, skill, dir, typed = false, args = '', at = new Date(), twice = false }) {
   const base = lineBase(id, cwd);
   const ts = ms => new Date(at.getTime() + ms).toISOString();
 
@@ -178,7 +178,7 @@ export function skillLines({ id, cwd, skill, dir, typed = false, at = new Date()
         timestamp: ts(0),
         message: {
           role: 'user',
-          content: `<command-name>/${skill}</command-name>\n            <command-message>${skill}</command-message>\n            <command-args></command-args>`,
+          content: `<command-name>/${skill}</command-name>\n            <command-message>${skill}</command-message>\n            <command-args>${args}</command-args>`,
         },
       },
       meta(null),
@@ -421,6 +421,30 @@ export function replyLines({ id, cwd, text, at = new Date(), model = 'fixture-1'
       },
     },
   ];
+}
+
+/** Words of yours Claude took in while it worked, as Claude Code 2.1.358 writes them: an attachment, at the time you
+ *  typed them, after the result of the tool that ran. */
+export function takenInLine({ id, cwd, text, at = new Date() }) {
+  const timestamp = at.toISOString();
+
+  return {
+    ...lineBase(id, cwd),
+    parentUuid: null,
+    type: 'attachment',
+    uuid: randomUUID(),
+    timestamp,
+    attachment: {
+      type: 'queued_command',
+      prompt: text,
+      source_uuid: randomUUID(),
+      delivery_id: randomUUID(),
+      commandMode: 'prompt',
+      origin: { kind: 'human' },
+      timestamp,
+      humanTurn: true,
+    },
+  };
 }
 
 /** A message between two chats (2026-10-31), in the shapes Claude Code 2.1.3xx writes and this Mac showed — keys as

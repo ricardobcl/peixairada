@@ -27,6 +27,7 @@ import { countYes } from '../counted.mjs';
 import { turnOver } from '../pickup.mjs';
 import { lookEnded } from '../waits.mjs';
 import {
+  argsIn,
   cleanPrompt,
   CLEAR_RE,
   cut,
@@ -34,9 +35,11 @@ import {
   nothingNew,
   plainSnippet,
   resultText,
+  SKILL_BASE_RE,
   snippet,
   summarizeToolInput,
   SYNTHETIC_RE,
+  takenIn,
   textOf,
   toolResultSnippet,
   closingAsk,
@@ -44,7 +47,6 @@ import {
 } from './text.mjs';
 import { noteWakeCall, startWake, WAKE_TOOLS, wakeFired } from '../wakes.mjs';
 
-const SKILL_BASE_RE = /^Base directory for this skill:\s*(\S[^\n]*)/; // a skill's SKILL.md as it comes into the chat
 const COMMAND_RE = /<command-name>\/([^<\s]+)<\/command-name>/;
 
 const slugged = path => path.replace(/[^a-zA-Z0-9]/g, '-');
@@ -395,6 +397,7 @@ export function fold(session, line) {
             kind: 'skill',
             name: session.lastCommand || basename(base[1].trim()),
             dir: base[1].trim(),
+            args: session.lastCommand ? session.lastArgs : '',
             ts,
           });
 
@@ -455,7 +458,8 @@ export function fold(session, line) {
       const raw = textOf(content);
       const command = COMMAND_RE.exec(raw);
 
-      if (command) session.lastCommand = command[1]; // the name a typed skill was called by (below, its folder's line)
+      // the name a typed skill was called by, and the words after it (above, its folder's line)
+      if (command) Object.assign(session, { lastCommand: command[1], lastArgs: argsIn(raw) });
       if (session.firstPrompt == null) session.toReview ??= reviewIn(raw); // begun to review a PR: a loop is offered (2026-12-14)
 
       if (raw.startsWith('[Request interrupted')) {
@@ -511,6 +515,7 @@ export function fold(session, line) {
       if (look) {
         // the board's own words into a chat that waits (2026-12-23): a turn, and no word of yours
         pushEntry(session, { role: 'user', kind: 'text', text: look.words, look: look.why, ts, uuid: line.uuid });
+        if (line.midTurn) return true; // the turn it came into is as it was
         session.look = { at: ts, why: look.why };
         beginTurn(session, ts);
         session.stopped = null;
@@ -524,6 +529,7 @@ export function fold(session, line) {
       if (typed) {
         // the board again, for you (2026-12-24): your standing yes, a turn picked up. What it answers is answered
         pushEntry(session, { role: 'user', kind: 'text', text: typed.words, look: typed.why, ts, uuid: line.uuid });
+        if (line.midTurn) return true;
         session.typed = { at: ts, words: typed.words, why: typed.why };
         if (session.closing) countYes(session, typed.words);
         session.closing = '';
@@ -568,7 +574,7 @@ export function fold(session, line) {
       }
 
       session.compacting = /^\/compact(\s|$)/.test(text);
-      session.lastActivity = ts;
+      if (!line.midTurn) session.lastActivity = ts; // taken in with the tool's result, which is later than when you typed it
       session.lastUserAt = ts;
       session.woke = null;
       session.stopped = null; // your word: the turn is yours, and whatever stopped the last is behind it
@@ -725,9 +731,13 @@ export function fold(session, line) {
 
     case 'attachment': {
       if (line.isSidechain) return false;
-      const peer = peerOf(line); // a message taken in mid-turn (2026-10-31)
+      // a message taken in mid-turn: another chat's (2026-10-31), or yours
+      const peer = peerOf(line);
 
       if (peer) return notePeer(session, peer, ts);
+      const yours = takenIn(line);
+
+      if (yours) return fold(session, yours);
       const taken = line.attachment;
 
       // a task's or an agent's notice taken in mid-turn (2026-12-26): what it says, and no turn of its own

@@ -5,7 +5,16 @@
 import { closeSync, fstatSync, openSync, readSync } from 'node:fs';
 import { parentPort, workerData } from 'node:worker_threads';
 import { closeDb, dbWhyNot, migrate, openDb, stmt, tx } from '../db.mjs';
-import { cleanPrompt, drawnText, foldText, SYNTHETIC_RE, textOf } from '../transcript/text.mjs';
+import {
+  argsIn,
+  cleanPrompt,
+  drawnText,
+  foldText,
+  SKILL_BASE_RE,
+  SYNTHETIC_RE,
+  takenIn,
+  textOf,
+} from '../transcript/text.mjs';
 
 const SLICE = 8 << 20; // read at a time, a search answered between
 const FOUND_MAX = 3000; // the most matches a search looks at, the newest
@@ -21,6 +30,8 @@ const STEPS = [
    CREATE INDEX said_chat ON said (chat);
    CREATE TABLE texts (said INTEGER PRIMARY KEY, text TEXT NOT NULL);
    CREATE VIRTUAL TABLE words USING fts5(text, content='', contentless_delete=1, tokenize='trigram case_sensitive 1');`,
+  // every transcript read again (2026-12-26): what you said while Claude worked, and after a skill's name, was left out
+  `DELETE FROM chats; DELETE FROM said; DELETE FROM texts; INSERT INTO words (words) VALUES ('delete-all');`,
 ];
 
 const dropRows = chat => {
@@ -40,9 +51,10 @@ function dropChat(id) {
   });
 }
 
-/** What a line of a transcript says, `{at, who, text}`, or null: a tool's, a side chain's, Claude Code's own. */
-function saidIn(raw) {
-  if (!raw.includes('"type":"user"') && !raw.includes('"type":"assistant"')) return null;
+/** What a line of a transcript says, `{at, who, text}`, or null: a tool's, a side chain's, Claude Code's own. `asked`
+ *  holds what you typed after a `/name` till its skill comes in, the line the transcript draws it on. */
+function saidIn(raw, asked) {
+  if (!/"type":"(user|assistant|queued_command)"/.test(raw)) return null;
   let line;
 
   try {
@@ -51,11 +63,20 @@ function saidIn(raw) {
     return null;
   }
 
-  if (line.isSidechain || line.isMeta || line.isCompactSummary) return null;
+  line = takenIn(line) || line;
+  if (line.isSidechain || line.isCompactSummary) return null;
   const at = Date.parse(line.timestamp);
   const content = line.message?.content;
 
   if (!Number.isFinite(at)) return null;
+
+  if (line.isMeta) {
+    const { words } = asked;
+
+    if (!words || line.sourceToolUseID || !SKILL_BASE_RE.test(textOf(content).trimStart())) return null;
+    asked.words = '';
+    return { at, who: YOU, text: words };
+  }
 
   if (line.type === 'assistant') {
     const text = drawnText(textOf(content)).trim();
@@ -66,6 +87,8 @@ function saidIn(raw) {
   if (line.type !== 'user') return null;
   if (Array.isArray(content) && content.some(block => block?.type === 'tool_result')) return null;
   const text = cleanPrompt(textOf(content));
+
+  if (text.includes('<command-name>')) asked.words = argsIn(text);
 
   return !text || SYNTHETIC_RE.test(text) || text.startsWith('[Request interrupted')
     ? null
@@ -100,6 +123,7 @@ async function readChat(id, file) {
       row = stmt('SELECT chat, offset, ino FROM chats WHERE id = ?').get(id);
     }
 
+    const asked = { words: '' };
     let buffer = Buffer.allocUnsafe(Math.max(1, Math.min(SLICE, size - row.offset)));
 
     for (let from = row.offset; from < size;) {
@@ -116,7 +140,7 @@ async function readChat(id, file) {
 
       tx(() => {
         for (const raw of buffer.toString('utf8', 0, end).split('\n')) {
-          const said = saidIn(raw);
+          const said = saidIn(raw, asked);
 
           if (!said) continue;
 

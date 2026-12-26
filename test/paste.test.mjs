@@ -8,6 +8,7 @@ import { mkdirSync, realpathSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import './env.mjs';
 import { sleep, startTestServer, tmpDir, waitFor } from '../lib/testserver.mjs';
+import { takenInLine } from '../scripts/fixture.mjs';
 import { git } from '../scripts/pr-desk.mjs';
 
 const { linkIn } = await import('../server.mjs');
@@ -68,7 +69,15 @@ test('where a link goes, and that nothing goes before its time', async () => {
     message: { role: 'assistant', content: [{ type: 'text', text }], stop_reason: 'end_turn' },
   });
 
-  chat('11111111-aaaa-4aaa-8aaa-000000000001', gadgets, 60, you(`check ${THREAD}`), claudeSays('A draft is ready.'));
+  chat(
+    '11111111-aaaa-4aaa-8aaa-000000000001',
+    gadgets,
+    60,
+    you('what is new?'),
+    takenInLine({ id: '11111111-aaaa-4aaa-8aaa-000000000001', cwd: gadgets, text: `check ${THREAD}` }), // given while it worked
+    claudeSays('A draft is ready.'),
+  );
+
   chat('11111111-aaaa-4aaa-8aaa-000000000002', widgets, 5, you('what is new on Slack?'), claudeSays(`This: ${THREAD}`));
 
   const srv = await startTestServer({

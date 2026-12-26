@@ -15,6 +15,23 @@ export function textOf(content) {
     .join('\n');
 }
 
+/** Your words taken in while Claude worked, as the `user` line they would have been between turns, or null: Claude Code
+ *  writes them as a `queued_command` attachment, at the time you typed them (2.1.358, read in the sealed lab). */
+export function takenIn(line) {
+  const { type, commandMode, origin, prompt } = (line.type === 'attachment' && line.attachment) || {};
+
+  return type === 'queued_command' && commandMode === 'prompt' && origin?.kind === 'human'
+    ? { ...line, type: 'user', midTurn: true, message: { role: 'user', content: prompt } }
+    : null;
+}
+
+const ARGS_RE = /<command-args>([\s\S]*)<\/command-args>/;
+
+/** What you typed after a `/name`. */
+export const argsIn = text => ARGS_RE.exec(text)?.[1].trim() || '';
+
+export const SKILL_BASE_RE = /^Base directory for this skill:\s*(\S[^\n]*)/; // a skill's SKILL.md as it comes into the chat
+
 // What the board types into a chat that waits (2026-12-23, server/waits.mjs): your words, and under them who typed it,
 // what moved, and how to answer when it comes to nothing. The transcript keeps it, so a restart reads the same.
 const LOOK_RE =

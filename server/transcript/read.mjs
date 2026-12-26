@@ -17,7 +17,7 @@ import { schedulePush } from '../sse.mjs';
 import { held } from '../stalls.mjs';
 import { fileToSession, indexing, sessions } from '../state.mjs';
 import { fold, noteStart } from './fold.mjs';
-import { cleanPrompt, resultText, SYNTHETIC_RE, textOf } from './text.mjs';
+import { cleanPrompt, resultText, SYNTHETIC_RE, takenIn, textOf } from './text.mjs';
 
 /** A line that throws in the folding is that line lost, never the file (2026-10-14): one malformed tool call threw
  *  out of the boot's scan and ended the server for good, out of a tail and lost the rest of its chunk, out of a whole
@@ -260,6 +260,7 @@ export function settleRead(session, prev) {
 function headPrs(session, line) {
   noteFirstLine(session, line);
   if (line.type === 'derived-from') noteLaunched(session, line);
+  line = takenIn(line) || line;
 
   const ts = line.timestamp || null;
   const content = line.message?.content;

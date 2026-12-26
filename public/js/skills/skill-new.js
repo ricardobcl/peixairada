@@ -332,7 +332,7 @@ function skCallHtml(entry) {
   const typed = entry.kind === 'skill';
   const name = typed ? entry.name : entry.text;
 
-  return `<button type="button" class="tool skcall" data-skill="${esc(name)}"${entry.dir ? ` data-skd="${esc(entry.dir)}"` : ''} data-tu="${esc(entry.toolUseId || '')}" title="Its page in Skills">${typed ? '' : `<i class="tst ${toolMark(entry.toolUseId)}" data-tu="${esc(entry.toolUseId || '')}" aria-hidden="true"></i>`}${ICON.book}<b>${esc(name)}</b><span>${typed ? 'you used it' : 'Claude used it'}${entry.args ? ` · ${esc(entry.args)}` : ''}</span><span class="go">its page ›</span></button>`;
+  return `<button type="button" class="tool skcall" data-skill="${esc(name)}"${entry.dir ? ` data-skd="${esc(entry.dir)}"` : ''} data-tu="${esc(entry.toolUseId || '')}"${typed ? ` data-ts="${esc(entry.ts || '')}"` : ''} title="Its page in Skills">${typed ? '' : `<i class="tst ${toolMark(entry.toolUseId)}" data-tu="${esc(entry.toolUseId || '')}" aria-hidden="true"></i>`}${ICON.book}<b>${esc(name)}</b><span>${typed ? 'you used it' : 'Claude used it'}${entry.args ? ` · ${esc(entry.args)}` : ''}</span><span class="go">its page ›</span></button>`;
 }
 
 $('#log').addEventListener('click', event => {

@@ -22,6 +22,7 @@ import { setup } from './setup.mjs';
 import { forgotten, isRemoved, sessions } from './state.mjs';
 import { cannotSay, sayTo } from './terminals/say.mjs';
 import { spawnTerm } from './terminals/spawn.mjs';
+import { takenIn } from './transcript/text.mjs';
 
 const HOLD_MS = Number(process.env.PASTE_HOLD_MS || 10_000);
 const READ_MAX = 12; // chats read for your words, the newest first
@@ -71,10 +72,11 @@ async function youSaid(session, needles) {
 
   try {
     for await (const raw of createInterface({ input: stream, crlfDelay: Infinity })) {
-      if (!raw.includes('"type":"user"') || !needles.some(needle => raw.includes(needle))) continue;
+      if (!/"type":"(user|queued_command)"/.test(raw) || !needles.some(needle => raw.includes(needle))) continue;
 
       try {
-        const { type, isMeta, isSidechain, message } = JSON.parse(raw);
+        const line = JSON.parse(raw);
+        const { type, isMeta, isSidechain, message } = takenIn(line) || line;
 
         if (type !== 'user' || isMeta || isSidechain) continue;
 

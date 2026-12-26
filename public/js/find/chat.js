@@ -4,7 +4,7 @@
 // tab turns to the transcript while the box is open (findsLog, placeLog), Claude working on underneath, and esc brings
 // the drawer back as it was. A strip on top says so, and says a question Claude asks meanwhile.
 const LOG_WHO = {
-  you: '.msg.user, .tool.skcall:not([data-tu])',
+  you: '.msg.user, .tool.skcall[data-ts]',
   claude: '.msg.assistant',
   tools: '.tool, .toolgroup',
 };
@@ -184,7 +184,7 @@ async function olderTo(at) {
 
 /** The box, open on the chat, on the match in what was said `at` that time; that message in sight when it has none. */
 function findAt(at) {
-  const said = [...document.querySelectorAll('#log > .msg[data-ts]')].filter(
+  const said = [...document.querySelectorAll('#log > :is(.msg, .skcall)[data-ts]')].filter(
     el => Date.parse(/** @type {HTMLElement} */ (el).dataset.ts) === at,
   );
 

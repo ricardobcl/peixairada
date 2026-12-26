@@ -6,9 +6,10 @@ import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { appendFileSync, existsSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
+import { DatabaseSync } from 'node:sqlite';
 import { Worker } from 'node:worker_threads';
 import { startTestServer, tmpDir, waitFor } from '../lib/testserver.mjs';
-import { chatLines, makeFixture, replyLines, toolLines } from '../scripts/fixture.mjs';
+import { chatLines, makeFixture, replyLines, skillLines, takenInLine, toolLines } from '../scripts/fixture.mjs';
 
 const HOUR = 3_600_000;
 const ago = hours => new Date(Date.now() - hours * HOUR);
@@ -125,18 +126,11 @@ test('a word is found in every chat it was said in, and nowhere once it is let g
   }
 });
 
-test('what a chat says while its file is being read is found too (2026-12-25)', { timeout: 30_000 }, async () => {
-  const dir = tmpDir('peix-find-');
-  const file = join(dir, 'long.jsonl');
-  const id = randomUUID();
-  const said = text => `${JSON.stringify(replyLines({ id, cwd, text, at: new Date() })[0])}\n`;
-  const padding = `${JSON.stringify({ type: 'data-flow-records', records: 'x'.repeat(1 << 20) })}\n`;
+const written = lines => lines.map(line => `${JSON.stringify(line)}\n`).join('');
 
-  writeFileSync(file, said('An early word.') + padding.repeat(40)); // five slices of it
-
-  const thread = new Worker(new URL('../server/find/worker.mjs', import.meta.url), {
-    workerData: { file: join(dir, 'find.db') },
-  });
+/** The index's thread alone, on a file of its own: `next(is)`, a message it posts; `find(word)`, how often it was said. */
+function indexAt(file) {
+  const thread = new Worker(new URL('../server/find/worker.mjs', import.meta.url), { workerData: { file } });
 
   /** The next message `is` holds for, heard as it comes: the file is read on meanwhile. */
   const next = is =>
@@ -152,13 +146,26 @@ test('what a chat says while its file is being read is found too (2026-12-25)', 
 
   let asked = 0;
 
-  const find = async word => {
+  const find = async (word, search = {}) => {
     const ask = ++asked;
     const answer = next(message => message.ask === ask);
 
-    thread.postMessage({ ask, search: { q: word } });
+    thread.postMessage({ ask, search: { q: word, ...search } });
     return (await answer).answer.total;
   };
+
+  return { thread, next, find };
+}
+
+test('what a chat says while its file is being read is found too (2026-12-25)', { timeout: 30_000 }, async () => {
+  const dir = tmpDir('peix-find-');
+  const file = join(dir, 'long.jsonl');
+  const id = randomUUID();
+  const said = text => written(replyLines({ id, cwd, text, at: new Date() }));
+  const padding = written([{ type: 'data-flow-records', records: 'x'.repeat(1 << 20) }]);
+
+  writeFileSync(file, said('An early word.') + padding.repeat(40)); // five slices of it
+  const { thread, next, find } = indexAt(join(dir, 'find.db'));
 
   try {
     await next(message => message.ready);
@@ -174,4 +181,57 @@ test('what a chat says while its file is being read is found too (2026-12-25)', 
   } finally {
     await thread.terminate();
   }
+});
+
+test('what you type while Claude works, and after a skill’s name, is found; an index without them is read again', async () => {
+  const dir = tmpDir('peix-find-');
+  const file = join(dir, 'chat.jsonl');
+  const index = join(dir, 'find.db');
+  const id = randomUUID();
+
+  writeFileSync(
+    file,
+    written([
+      ...chatLines({ id, cwd, prompt: 'Start', reply: 'Started.', at: ago(3) }),
+      takenInLine({ id, cwd, text: 'Hold on, use the walrus table', at: ago(2) }),
+      ...skillLines({
+        id,
+        cwd,
+        skill: 'ship',
+        dir: '/x/ship',
+        typed: true,
+        args: 'only the narwhal branch',
+        at: ago(1),
+      }),
+    ]),
+  );
+
+  const found = async () => {
+    const { thread, next, find } = indexAt(index);
+
+    try {
+      await next(message => message.ready);
+      const read = next(message => message.left === 0);
+
+      thread.postMessage({ do: 'keep', with: new Map([[id, file]]) });
+      await read;
+      return [await find('walrus', { who: 1 }), await find('narwhal', { who: 1 }), await find('started')];
+    } finally {
+      const gone = new Promise(resolve => thread.once('exit', resolve));
+
+      thread.postMessage({ end: true });
+      await gone;
+    }
+  };
+
+  assert.deepEqual(await found(), [1, 1, 1]);
+
+  // as an index from before has it: the file read to its end, these words not in it
+  const db = new DatabaseSync(index);
+
+  db.exec(`DELETE FROM words WHERE rowid IN (SELECT said FROM texts WHERE text LIKE '%walrus%');
+           UPDATE migrations SET version = 1 WHERE name = 'find'`);
+
+  db.close();
+  assert.deepEqual(await found(), [1, 1, 1], 'and what was in it is there once');
 });

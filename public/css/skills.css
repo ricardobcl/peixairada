@@ -988,6 +988,10 @@ main.skills > #skpage {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+/* yours: what you typed after its name, whole */
+#log .skcall[data-ts] > span {
+  white-space: pre-wrap;
+}
 #log .skcall .go {
   flex: none;
   margin-left: auto;

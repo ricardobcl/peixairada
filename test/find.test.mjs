@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { appendFileSync } from 'node:fs';
 import { startTestServer, tmpDir, waitFor } from '../lib/testserver.mjs';
-import { chatLines, makeFixture, replyLines, toolLines } from '../scripts/fixture.mjs';
+import { chatLines, makeFixture, replyLines, skillLines, toolLines } from '../scripts/fixture.mjs';
 
 const cwd = '/Users/test/repo-a';
 const from = Date.now() - 5 * 3_600_000;
@@ -28,6 +28,9 @@ const turns = id =>
           result: 'src/queue.ts:12: retry(order)',
           at: at(turn * 2 + 1),
         })
+      : []),
+    ...(turn === 8
+      ? skillLines({ id, cwd, skill: 'ship', dir: '/x/ship', typed: true, args: 'the narwhal alone', at: at(17) })
       : []),
   ]).flat();
 
@@ -76,6 +79,7 @@ test('a chat’s older part: found whole, and handed over as the page numbers it
       [1, 2, 2],
     );
 
+    assert.equal((await ask('ship the narwhal', 'you')).total, 1, 'what you typed after a skill’s name');
     assert.equal((await ask('  ')).total, 0);
     assert.equal((await ask('Reply 29')).total, 0, 'what the page has is the page’s to find');
 

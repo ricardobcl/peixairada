@@ -134,6 +134,7 @@ appendFileSync(
       skill: 'pr-review',
       dir: join(claudeDir, 'skills', 'pr-review'),
       typed: true,
+      args: 'only the draft one,\nnot the rest',
       at: new Date(at.getTime() + 120_000),
     }),
   ]
@@ -363,7 +364,7 @@ export default async function (ctx) {
       ),
       [
         ['release-notes', 'Claude used it'],
-        ['pr-review', 'you used it'],
+        ['pr-review', 'you used it · only the draft one,\nnot the rest'],
       ],
     );
 

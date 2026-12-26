@@ -3,7 +3,7 @@
 // that message with its own ⌘F box on the word, and the matches stay; one in a long chat's older part brings that part
 // in; esc gives the list back, hidden again if it was. The list's own ⌘F ends in a row for the chats the word was said in, which
 // carries it over. Settings' switch off says so where the matches were.
-import { chatLines, makeFixture, replyLines } from '../fixture.mjs';
+import { chatLines, makeFixture, replyLines, skillLines, takenInLine } from '../fixture.mjs';
 
 export const meta = { server: true, fixture: 'auto', prefs: { lanesShut: null, cards: 'line' } };
 
@@ -21,6 +21,11 @@ export default async function (ctx) {
       prompt: 'Does São Paulo wait for the zebra worker?',
       reply: 'It does: with a **zebra** policy per gizmo.',
       at: ago(2),
+      lines: id => [
+        ...skillLines({ id, cwd, skill: 'ship', dir: '/x/ship', typed: true, args: 'the narwhal alone', at: ago(1.9) }),
+        takenInLine({ id, cwd, text: 'And no other narwhal', at: ago(1.8) }),
+        ...replyLines({ id, cwd, text: 'The narwhal, shipped.', at: ago(1.7) }),
+      ],
     },
     {
       cwd: '/Users/test/ledger',
@@ -150,6 +155,28 @@ export default async function (ctx) {
 
   await ctx.settle();
   await ctx.shot('open');
+
+  // what you typed after a skill's name, and while Claude worked: found, and the match opened is the one lit
+  await ctx.evaluate(`document.querySelector('#everybox input').focus()`);
+  await type('narwhal');
+  await seen(one => one.count === '3' && one.chats.length === 1, 'the three narwhals');
+  await chip('You');
+  await seen(one => one.count === '2', 'your two');
+
+  for (const [index, words] of ['And no other', 'the narwhal alone'].entries()) {
+    await ctx.evaluate(`document.querySelectorAll('#saidl .evhit')[${index}].click()`);
+
+    await ctx.waitFor(
+      `[...(CSS.highlights.get('findnow') || [])][0]?.startContainer.parentElement.closest('#log > *').innerText.includes(${JSON.stringify(words)})`,
+      { what: `“${words}” lit in its chat` },
+    );
+  }
+
+  await ctx.settle();
+  await ctx.shot('yours');
+  await chip('Everyone');
+  await type('zebra');
+  await seen(one => one.count === '9', 'the zebras again');
 
   // …and one far up a long chat
   await ctx.evaluate(`document.querySelector('#saidl .evhit[data-chat="${chats[3].id}"]').click()`);
