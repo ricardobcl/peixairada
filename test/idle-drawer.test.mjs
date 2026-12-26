@@ -1,6 +1,6 @@
 // A drawer whose claude sits idle with no page on it is ended after DRAWER_IDLE_MS (2026-09-27: a week of chats had
-// left 72 of them at 13 GB); one with a page attached stays, and so does one whose chat set itself to wake. Fake claudes
-// on a throwaway server with the window at 3 s and the registry poll at 1.2 s.
+// left 72 of them at 13 GB); one with a page attached stays, its window from when the page leaves, and so does one whose
+// chat set itself to wake. Fake claudes on a throwaway server with the window at 3 s and the registry poll at 1.2 s.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { appendFileSync, readdirSync } from 'node:fs';
@@ -60,7 +60,18 @@ test(
 
       assert.equal(tb.exited, null, 'the one with a page attached runs on');
       assert.ok(alive(tb.pid));
+
+      // its last word is older than the window by now: the window runs from the page leaving
+      const left = Date.now();
+
       ws.close();
+
+      await waitFor(
+        async () => (await srv.terminals()).find(term => term.id === drawerB.body.terminal.id)?.exited != null,
+        { what: 'the one the page left to be ended' },
+      );
+
+      assert.ok(Date.now() - left > 2900, `ended ${Date.now() - left} ms after its page left`);
     } finally {
       await srv.stop();
     }

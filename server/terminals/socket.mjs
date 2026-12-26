@@ -180,7 +180,11 @@ export function attachTermSocket(req, socket, head) {
       } else if (msg.t === 'clear') holderSend(term, { t: 'clear' });
     });
 
-    ws.on('close', () => term.clients.delete(ws));
+    ws.on('close', () => {
+      term.clients.delete(ws);
+      term.leftAt = Date.now(); // idle from now on, whatever its chat's last word (idle.mjs)
+    });
+
     // a bad frame (unmasked, not UTF-8, over maxPayload) is an 'error' on the socket — and an 'error' nobody listens
     // for ends the server, every drawer's page and the board's stream with it (2026-10-03)
     ws.on('error', error => console.error(`[peixairada] terminal ${term.id}: a page's socket: ${error.message}`));
