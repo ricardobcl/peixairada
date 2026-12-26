@@ -79,6 +79,7 @@ const prHeavy = new Set();
 let prPause = 0;
 let prPauseUntil = 0; // gh failing as a whole (rate-limited, away): the polls back off, 1 min doubling to 30; offline, 1 min
 let prOffline = false; // the last call found no network: said once in the log
+const prOdd = new Set(); // the PRs GitHub's last answer gave nothing for, with no word of there being none: said once too
 let prSweptAt = 0;
 
 let prMore = true; // PR_MORE asked for, until a GitHub that has not got its fields refuses a PR for it (2026-12-14)
@@ -236,10 +237,11 @@ export function setPrInfo(
 
   settleTie(url, refs ?? undefined); // its home as it stands, with the branches this look brought: the move below is the home's
   const ticked = chats.filter(isDone);
-  const { turn, moved, from, released } = moveTurn(url, found, now);
+  const { turn: came, moved, from, released } = moveTurn(url, found, now);
 
   if (chats.length || prLogs[url]) noteRounds(url, found, moved, now, state); // merged or closed, its round ends there and its history stays (2026-10-17; it went with it)
   const known = prStatus.get(url);
+  const turn = missing ? (known?.turn ?? null) : came;
 
   if (people === undefined) people = known?.people ?? null; // a PR we could not see: who we knew of stands
 
@@ -459,13 +461,14 @@ function drainPrQueue() {
       // A PR we cannot resolve fails its own alias only: gh exits non-zero but still prints the rest. NOT_FOUND is
       // GitHub having nothing there for us (no such PR — an issue's number —, no such repo, or none we may see).
       let data = null;
+      let errs = [];
       let none = new Set();
       let refused = false;
 
       try {
         const body = JSON.parse(stdout || '{}');
-        const errs = body.errors || [];
 
+        errs = body.errors || [];
         data = body.data;
         none = new Set(errs.filter(error => error.type === 'NOT_FOUND').map(error => error.path?.[0]));
         refused = !data && errs.some(error => error?.locations) && !errs.some(error => error?.type === 'RATE_LIMITED'); // a parse or validation error points into the query
@@ -535,13 +538,31 @@ function drainPrQueue() {
       prPause = 0;
       prPauseUntil = 0; // back: the sweeps poll again at once, not when a pause of up to 30 min would have run out
       const me = data.viewer?.login || null;
+      const odd = [];
 
       batch.forEach((url, index) => {
         const pr = data?.[`p${index}`]?.pullRequest;
+        const known = prStatus.get(url);
 
+        if (!pr && !none.has(`p${index}`) && known?.state) {
+          // nothing for it, and not that there is none (an SSO prompt, a hiccup): what is known stands, and it is asked
+          // again in its turn. Taken for a PR we may not see, it was let be for an hour (2026-12-26)
+          prStatus.set(url, { ...known, checkedAt: Date.now() });
+          if (!prOdd.has(url)) odd.push({ url, why: errs.find(error => error.path?.[0] === `p${index}`)?.message });
+          prOdd.add(url);
+          return;
+        }
+
+        prOdd.delete(url);
         if (!pr && none.has(`p${index}`)) forgetRef(url);
         tookLook(url, pr, me);
       });
+
+      if (odd.length) {
+        console.error(
+          `[peixairada] pr status: GitHub gave nothing for ${odd[0].url}${odd.length > 1 ? ` and ${odd.length - 1} more` : ''}: ${String(odd[0].why || 'no reason said').slice(0, 200)}`,
+        );
+      }
 
       splitAside();
       keepTurns();

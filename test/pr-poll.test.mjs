@@ -380,6 +380,112 @@ test(
   },
 );
 
+test(
+  'an answer with nothing for a PR leaves its turn and its round let go as they were (2026-12-26)',
+  { timeout: 60_000 },
+  async () => {
+    const dir = tmpDir('peix-odd-');
+    const prs = join(dir, 'prs.json');
+    const gh = join(dir, 'gh.mjs');
+    const odd = join(dir, 'odd');
+    const pull = number => `https://github.com/acme/widgets/pull/${number}`;
+    const ago = hours => new Date(Date.now() - hours * HOUR).toISOString().replace(/\.\d+/, '');
+    const [me, mara] = ['me', 'mara'].map(login => ({ login, __typename: 'User' }));
+
+    writeFileSync(
+      prs,
+      JSON.stringify({
+        'acme/widgets#1': {
+          state: 'OPEN',
+          title: 'Let go',
+          createdAt: ago(9),
+          author: me,
+          reviews: { nodes: [{ author: mara, state: 'CHANGES_REQUESTED', submittedAt: ago(1) }] },
+        },
+        'acme/widgets#2': {
+          state: 'OPEN',
+          title: 'Pushed since',
+          createdAt: ago(9),
+          author: mara,
+          headRefOid: 'B',
+          viewerLatestReview: { submittedAt: ago(5), state: 'COMMENTED', commit: { oid: 'A' } },
+          reviews: { nodes: [{ author: me, state: 'COMMENTED', submittedAt: ago(5) }] },
+          pushes: { nodes: [{ __typename: 'HeadRefForcePushedEvent', createdAt: ago(1), actor: mara }] },
+        },
+      }),
+    );
+
+    // while `odd` is there GitHub answers, with nothing for either PR and the error it names: its type
+    writeFileSync(
+      gh,
+      `#!/usr/bin/env node
+import { existsSync, readFileSync } from 'node:fs';
+const asked = [...(process.argv.find(arg => arg.startsWith('query=')) || '').matchAll(/ (p\\d+): /g)].map(match => match[1]);
+if (existsSync(${JSON.stringify(odd)})) {
+  const type = readFileSync(${JSON.stringify(odd)}, 'utf8');
+  console.log(JSON.stringify({ data: { viewer: { login: 'me' }, ...Object.fromEntries(asked.map(name => [name, { pullRequest: null }])) }, errors: asked.map(name => ({ type, path: [name, 'pullRequest'], message: 'Resource protected by organization SAML enforcement.' })) }));
+  process.exit(1);
+}
+await import(${JSON.stringify(fileURLToPath(new URL('../scripts/fakes/fakegh.mjs', import.meta.url)))});
+`,
+      { mode: 0o755 },
+    );
+
+    const fx = makeFixture(join(dir, 'claude'), [
+      { cwd: '/Users/test/widgets', prompt: `Look at ${pull(1)} and ${pull(2)}`, reply: 'ok' },
+    ]);
+
+    const srv = await startTestServer({ claudeDir: fx.dir, env: { GH_BIN: gh, FAKEGH_PRS: prs, PR_TTL_MS: '1' } });
+    const [{ id }] = fx.chats;
+
+    const seen = async () =>
+      (await srv.api('api/sessions')).body.sessions[0].prs
+        .map(pr => [pr.number, pr.title, pr.step?.k, !!pr.turn?.you, !!pr.turn?.waived])
+        .sort(([one], [two]) => one - two);
+
+    const open = () => srv.api(`api/sessions/${id}/messages`); // it asks
+
+    try {
+      await waitFor(async () => (await seen()).every(([, title]) => title), { what: 'both answered' });
+      await srv.post(`api/sessions/${id}/waive`, { url: pull(1) });
+      const before = await seen();
+
+      assert.deepEqual(before, [
+        [1, 'Let go', 'wait', false, true],
+        [2, 'Pushed since', 'review', true, false],
+      ]);
+
+      writeFileSync(odd, 'FORBIDDEN');
+      await open();
+
+      await waitFor(() => /gave nothing for .* and 1 more: Resource protected/.test(srv.logText()), {
+        what: 'it said',
+      });
+
+      assert.deepEqual(await seen(), before);
+
+      // asked again at the next look, not in an hour
+      const moved = JSON.parse(readFileSync(prs, 'utf8'));
+
+      moved['acme/widgets#2'].title = 'Renamed';
+      writeFileSync(prs, JSON.stringify(moved));
+      rmSync(odd);
+      await open();
+      await waitFor(async () => (await seen())[1][1] === 'Renamed', { what: 'the answer after it' });
+
+      // GitHub says there is none: an hour's rest, and what it was stays with it
+      const last = await seen();
+
+      writeFileSync(odd, 'NOT_FOUND');
+      await open();
+      await sleep(1500);
+      assert.deepEqual(await seen(), last);
+    } finally {
+      await srv.stop();
+    }
+  },
+);
+
 test('one PR GitHub always gives up on holds back no other (2026-12-26)', { timeout: 60_000 }, async () => {
   const dir = tmpDir('peix-heavy-');
   const prs = join(dir, 'prs.json');
