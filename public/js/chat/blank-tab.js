@@ -70,6 +70,7 @@ function fillBlank(session, key, page) {
   const said = typed?.q || '';
 
   const again = () => {
+    if (state.current !== session.id) return; // another chat by now: the tab keeps its word for when you are back
     const now = blankOf(session, key);
 
     if (now?.q === said) fillBlank(session, key, blankRows(session, now)[now.sel]);

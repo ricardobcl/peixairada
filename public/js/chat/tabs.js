@@ -636,8 +636,11 @@ let syncedChat = null; // the chat syncTerm last ran for: a drawer attached for 
 // Keep the pane right for the viewed chat: the body under the strip — its zsh on that tab, its claude drawer while
 // it runs here (attached under a page's tab too: the native pane covers it, nothing re-attaches on the way back), the
 // transcript otherwise — then the strip, then the shell's word (postPane). Runs on every open and SSE update, so it
-// never re-attaches what it shows.
+// never re-attaches what it shows. A late answer's chat that is no longer the open one draws nothing here: its terminal
+// under another's header took what you typed there.
 function syncTerm(session) {
+  if (session && session.id !== state.current) return;
+
   // the zsh exited, the page was forgotten, the last tab was dragged out: a split of the board's own goes with its half
   if (isTiled(session)) foldTiles(session);
   else if (session && autoSplit.has(session.id) && (!keysIn(session, 0).length || !keysIn(session, 1).length)) {
