@@ -146,7 +146,7 @@ function wantDiffStat(session) {
 
       diffStats.set(session.id, { ...stat, at: Date.now() });
 
-      if (was?.add !== stat.add || was?.del !== stat.del) renderHead(state.sessions.get(session.id));
+      if (['add', 'del', 'files'].some(what => was?.[what] !== stat[what])) renderHead(state.sessions.get(session.id));
 
       if (
         was?.files !== stat.files &&
@@ -161,9 +161,14 @@ function wantDiffStat(session) {
 const diffChip = session => {
   const stat = diffStats.get(session.id);
 
-  return stat && (stat.add || stat.del)
-    ? `<button class="hdiff" id="diffBtn" title="${stat.files} file${stat.files === 1 ? '' : 's'} changed in its folder, not committed — click for the diff"><span class="a">+${rn(`add:${session.id}`, stat.add)}</span><span class="d">−${rn(`del:${session.id}`, stat.del)}</span></button>`
-    : '';
+  if (!stat?.files) return '';
+
+  const says =
+    stat.add || stat.del
+      ? `<span class="a">+${rn(`add:${session.id}`, stat.add)}</span><span class="d">−${rn(`del:${session.id}`, stat.del)}</span>`
+      : `<span>${many(stat.files, 'file')}</span>`; // new pictures, or too long to count
+
+  return `<button class="hdiff" id="diffBtn" title="${many(stat.files, 'file')} changed in its folder, not committed — click for the diff">${says}</button>`;
 };
 
 $('#shead').addEventListener('click', event => {
@@ -268,7 +273,13 @@ async function loadChanges(session) {
   changes.data = data;
 
   if (!data.error && scope === 'uncommitted') {
-    diffStats.set(session.id, { add: data.add, del: data.del, files: data.files.length, at: Date.now() });
+    diffStats.set(session.id, {
+      add: data.add,
+      del: data.del,
+      files: data.files.length + (data.more || 0),
+      at: Date.now(),
+    });
+
     renderHead(session);
   }
 
@@ -279,6 +290,8 @@ async function loadChanges(session) {
 const CHG_LIST = 640; // px the pane has before the list of files takes 230 of them: a line of 80 characters fits beside it
 
 const countHtml = ({ add, del }) => `<span class="a">+${add}</span> <span class="d">−${del}</span>`;
+/** A file's: what is not counted says why. */
+const fileCount = file => (file.binary ? 'bin' : file.long ? 'long' : countHtml(file));
 
 /** The tab's bar, and the box under it the diff is drawn in: made once. */
 function changesBox() {
@@ -332,7 +345,7 @@ function changesSaid(data) {
 const fileRows = data =>
   data.files.map(file => ({
     t: file.path.split('/').pop(),
-    n: file.binary ? 'bin' : `+${file.add} −${file.del}`,
+    n: file.binary ? 'bin' : file.long ? 'long' : `+${file.add} −${file.del}`,
     sub: file.path.replace(/\/?[^/]*$/, '') || 'at the top of the repo',
     fn: () => goToFile(file.path),
   }));
@@ -376,7 +389,7 @@ function changesHead(session) {
         ? [
             {
               id: 'files',
-              t: `${files.length} files`,
+              t: `${files.length + (data.more || 0)} files`,
               menu: true,
               tip: 'Go to one of them',
               fn: at => tabBarMenu(at, fileRows(data), 'bar:files'),
@@ -389,7 +402,7 @@ function changesHead(session) {
         ? []
         : [
             ...(files.length > 1
-              ? [`${countHtml(/** @type {any} */ (data))}${list ? ` in ${files.length} files` : ''}`]
+              ? [`${countHtml(/** @type {any} */ (data))}${list ? ` in ${files.length + (data.more || 0)} files` : ''}`]
               : []),
             ...changesSaid(data),
           ],
@@ -413,8 +426,8 @@ function changesHead(session) {
 }
 
 /** What a diff is known again by. */
-const printOf = ({ files, left, truncated, commit, patch }) =>
-  `${JSON.stringify([files, left, truncated, commit])}\n${patch}`;
+const printOf = ({ files, left, more, truncated, commit, patch }) =>
+  `${JSON.stringify([files, left, more, truncated, commit])}\n${patch}`;
 
 function renderChanges(session) {
   const main = changesBox();
@@ -479,7 +492,7 @@ function renderChanges(session) {
   const list = data.files
     .map(
       file =>
-        `<button class="cf${file.path === changes.sel ? ' on' : ''}" data-path="${esc(file.path)}" title="${esc(file.path)}"><b class="${file.status === 'A' ? 'a' : file.status === 'D' ? 'd' : ''}">${esc(file.status)}</b><span class="nm"><bdi><span class="dir">${esc(file.path.replace(/[^/]*$/, ''))}</span>${esc(file.path.split('/').pop())}</bdi></span><em>${file.binary ? 'bin' : countHtml(file)}</em></button>`,
+        `<button class="cf${file.path === changes.sel ? ' on' : ''}" data-path="${esc(file.path)}" title="${esc(file.path)}"><b class="${file.status === 'A' ? 'a' : file.status === 'D' ? 'd' : ''}">${esc(file.status)}</b><span class="nm"><bdi><span class="dir">${esc(file.path.replace(/[^/]*$/, ''))}</span>${esc(file.path.split('/').pop())}</bdi></span><em>${fileCount(file)}</em></button>`,
     )
     .join('');
 

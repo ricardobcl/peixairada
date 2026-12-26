@@ -178,7 +178,7 @@ function fileHtml(file, lines, words) {
     blocks.push(`<div class="dbk bare" style="--rows:${Math.min(DIFF_BLOCK, lines.length - from)}"></div>`);
   }
 
-  return `<section class="cfile" data-path="${esc(file.path)}" style="--wide:${wide}"><div class="fh"><span class="fp"><bdi>${esc(file.path)}</bdi></span><em>${countHtml(file)}</em></div>${words ? `<div class="cempty sm">${words}</div>` : blocks.join('')}</section>`;
+  return `<section class="cfile" data-path="${esc(file.path)}" style="--wide:${wide}"><div class="fh"><span class="fp"><bdi>${esc(file.path)}</bdi></span><em>${fileCount(file)}</em></div>${words ? `<div class="cempty sm">${words}</div>` : blocks.join('')}</section>`;
 }
 
 /** The files of `data` drawn into `main`, their lines kept in changes.files. */
@@ -196,7 +196,7 @@ function drawDiff(main, data, list) {
     };
   });
 
-  main.innerHTML = `<div class="cbody"><div class="cfiles">${list}</div><div class="cdiff">${data.commit ? messageHtml(data.commit) : ''}${files.map(({ file, lines, words }) => fileHtml(file, lines, words)).join('')}${data.truncated ? '<div class="cempty sm">…the rest is too long to show here</div>' : ''}</div></div>`;
+  main.innerHTML = `<div class="cbody"><div class="cfiles">${list}</div><div class="cdiff">${data.commit ? messageHtml(data.commit) : ''}${files.map(({ file, lines, words }) => fileHtml(file, lines, words)).join('')}${data.truncated ? '<div class="cempty sm">…the rest is too long to show here</div>' : ''}${data.more ? `<div class="cempty sm">…and ${many(data.more, 'more new file')}, not read here</div>` : ''}</div></div>`;
 
   const sections = /** @type {NodeListOf<HTMLElement>} */ (main.querySelectorAll('.cfile'));
 

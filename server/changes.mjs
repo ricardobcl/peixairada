@@ -1,7 +1,7 @@
 // What a chat changed (2026-10-10): its folder's diff in a scope — uncommitted, the branch, the last turn, a
 // PR's, one commit's — for the changes tab.
 import { cpSync, existsSync, mkdtempSync, realpathSync, rmSync } from 'node:fs';
-import { lstat, readFile, readlink } from 'node:fs/promises';
+import { lstat, open, readFile, readlink } from 'node:fs/promises';
 import { basename, dirname, isAbsolute, join, relative, resolve } from 'node:path';
 import { tmpdir } from 'node:os';
 import { spawn } from 'node:child_process';
@@ -135,17 +135,30 @@ export function addedPatch(path, body, max = 400) {
 }
 
 const NO_BYTES = Buffer.alloc(0);
+const NEW_MOST = 200; // untracked files read for a diff, at most
+const NEW_BYTES = 1e6; // …and of a longer one than this its head alone, which says whether it is text
 
 /** What an untracked file adds, as git reads it: a link is where it points, never what is there — one to a pipe held the
- *  server for good (2026-12-25). Read off the server's thread; nothing of one past 1 MB, gone, or a folder. */
+ *  server for good (2026-12-25). Read off the server's thread; `long`: its first 8 KB alone. Nothing of one gone, or a
+ *  folder. */
 async function untrackedBytes(file) {
   try {
     const stat = await lstat(file);
 
-    if (stat.isSymbolicLink()) return await readlink(file, 'buffer');
-    return stat.isFile() && stat.size < 1e6 ? await readFile(file) : NO_BYTES;
+    if (stat.isSymbolicLink()) return { body: await readlink(file, 'buffer') };
+    if (!stat.isFile()) return { body: NO_BYTES };
+    if (stat.size < NEW_BYTES) return { body: await readFile(file) };
+    const handle = await open(file);
+
+    try {
+      const { buffer, bytesRead } = await handle.read(Buffer.alloc(8192), 0, 8192, 0);
+
+      return { body: buffer.subarray(0, bytesRead), long: true };
+    } finally {
+      await handle.close();
+    }
   } catch {
-    return NO_BYTES; // gone since git listed it, or not ours to read: shown with no body
+    return { body: NO_BYTES }; // gone since git listed it, or not ours to read: shown with no body
   }
 }
 
@@ -476,7 +489,7 @@ async function prFromGh(want, why, cwd) {
   };
 }
 
-/** @typedef {{ path: string, status: string, add: number, del: number, binary: boolean, untracked?: boolean }} FileChange */
+/** @typedef {{ path: string, status: string, add: number, del: number, binary: boolean, long?: boolean, untracked?: boolean }} FileChange */
 
 /**
  * What changesOf finds in a scope: the changes, or why there are none (`error`).
@@ -494,6 +507,7 @@ async function prFromGh(want, why, cwd) {
  * @property {string} [patch]
  * @property {boolean} [truncated]
  * @property {string[]} [left] the files the patch had no room for
+ * @property {number} [more] the new files past those read, in none of the above
  * @property {string} [note]
  * @property {{ n: number, url: string, head: string | null, headName: string | null, base: string | null,
  *   baseOid?: string, fetched?: boolean, source: string, why?: string }} [pr]
@@ -632,18 +646,24 @@ export async function changesOf(session, scope = 'uncommitted', statOnly = false
     const files = Object.entries(stat).map(([path, numstat]) => ({ path, status: status[path] || 'M', ...numstat }));
     const bodies = new Map();
 
-    for (const path of untracked.split('\0').filter(Boolean).slice(0, 200)) {
-      const body = await untrackedBytes(join(root, path));
+    const news = untracked.split('\0').filter(Boolean);
+    const more = Math.max(0, news.length - NEW_MOST);
+    const tooLong = [];
+
+    for (const path of news.slice(0, NEW_MOST)) {
+      const { body, long } = await untrackedBytes(join(root, path));
       const binary = body.includes(0);
 
-      if (!binary && body.length && !statOnly) bodies.set(path, addedPatch(path, body.toString('utf8')));
+      if (long && !binary) tooLong.push(path);
+      else if (!binary && body.length && !statOnly) bodies.set(path, addedPatch(path, body.toString('utf8')));
 
       files.push({
         path,
         status: 'A',
-        add: binary ? 0 : lineCount(body),
+        add: binary || long ? 0 : lineCount(body),
         del: 0,
         binary,
+        ...(long && !binary && { long }),
         untracked: true,
       });
     }
@@ -653,7 +673,7 @@ export async function changesOf(session, scope = 'uncommitted', statOnly = false
     const add = files.reduce((sum, file) => sum + file.add, 0);
     const del = files.reduce((sum, file) => sum + file.del, 0);
 
-    if (statOnly) return { root, branch, add, del, files: files.length };
+    if (statOnly) return { root, branch, add, del, files: files.length + more };
     const upName = head && !fixed && (await gitOr(root, ['rev-parse', '--abbrev-ref', '--symbolic-full-name', '@{u}']));
 
     const counts =
@@ -697,7 +717,8 @@ export async function changesOf(session, scope = 'uncommitted', statOnly = false
       del,
       patch,
       truncated,
-      left,
+      left: [...left, ...tooLong],
+      more,
       ...(one && { commit: one.said }),
       ...(pr && {
         pr: {

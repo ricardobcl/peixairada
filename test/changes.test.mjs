@@ -249,6 +249,33 @@ test('an untracked link is where it points, never what is there; one to a pipe i
   assert.equal((await changesOf(session, 'uncommitted', true)).add, 5);
 });
 
+test('new files too long to read, or past those read, are said and not passed over', async () => {
+  const repo = tmpDir('peix-chg-many-');
+  const session = newSession(randomUUID(), null);
+
+  session.cwd = repo;
+  execFileSync('git', ['-C', repo, 'init', '-q', '-b', 'main']);
+  writeFileSync(join(repo, 'a-long.json'), '{ "id": 1 }\n'.repeat(100_000));
+  writeFileSync(join(repo, 'a-shot.png'), Buffer.concat([Buffer.from([0x89, 0x50, 0]), Buffer.alloc(1_200_000, 1)]));
+
+  const long = await changesOf(session);
+
+  assert.deepEqual(
+    long.files.map(file => [file.path, file.add, file.binary, !!file.long]),
+    [
+      ['a-long.json', 0, false, true],
+      ['a-shot.png', 0, true, false],
+    ],
+  );
+
+  assert.deepEqual([long.left, long.more, long.patch], [['a-long.json'], 0, '']);
+  for (let count = 0; count < 210; count++) writeFileSync(join(repo, `n${count}.txt`), 'x\n');
+  const many = await changesOf(session);
+
+  assert.deepEqual([many.files.length, many.more, many.add], [200, 12, 198]);
+  assert.equal((await changesOf(session, 'uncommitted', true)).files, 212, 'the header counts them all');
+});
+
 test('names git quotes, and prefixes the config moves, read as the files they are (2026-10-14)', async () => {
   const repo = tmpDir('peix-chgq-');
 
