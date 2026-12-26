@@ -325,8 +325,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, WKScri
         guard let self, !self.recovering else { return }
         let ok = answer == .ours
         // A message up while the server answers — ⌘R mid-restart, a boot slower than the wait — went on saying so until
-        // a reload by hand (2026-10-03): the board comes back on its own.
-        if ok && !self.boardShown { logLine("watchdog: the server answers — the board again"); self.loadBoard() }
+        // a reload by hand (2026-10-03): the board comes back on its own. One already on its way is let come (2026-12-26):
+        // asked for again at every look, a page that took over five seconds never got here.
+        if ok && !self.boardShown && !self.web.isLoading { logLine("watchdog: the server answers — the board again"); self.loadBoard() }
         self.misses = ok ? 0 : self.misses + 1
         if ok { self.setServerDown(false); self.portToAgent() }
         guard self.misses >= 3 else { return }   // ~15 s of silence, not one slow answer

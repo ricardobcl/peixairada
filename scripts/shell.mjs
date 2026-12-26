@@ -13,7 +13,7 @@
 // to find) — out of the way of the app in use: never in front, one pixel on the screen (scripts/shell-probe.swift).
 // A check is an ES module: `export const meta = {}` and `export default async function (ctx) { … return result }`; `ctx`
 // is listed below; `meta.stranger` points the shell at a port held by something that is not the board (2026-11-06), what it
-// was asked in `ctx.stranger.asked`; `meta.fake` runs the drawers' claude as the scenarios' fake (2026-12-13). Exit 0 all passed, 1 one failed, 3 could not be run (the screen locked or asleep: WebKit runs no frames).
+// was asked in `ctx.stranger.asked`; `meta.front(server)` makes one that stands before the board's own (2026-12-26); `meta.fake` runs the drawers' claude as the scenarios' fake (2026-12-13). Exit 0 all passed, 1 one failed, 3 could not be run (the screen locked or asleep: WebKit runs no frames).
 import assert from 'node:assert/strict';
 import { spawn, spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
@@ -318,7 +318,7 @@ async function runCheck(file, bin) {
   const pages = await pagesServer();
 
   cleanups.push(() => pages.close());
-  const stranger = meta.stranger ? await strangerServer() : null;
+  const stranger = meta.stranger ? await strangerServer() : (await meta.front?.(server)) || null;
 
   if (stranger) cleanups.push(() => stranger.close());
 
