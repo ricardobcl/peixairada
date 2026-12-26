@@ -2,8 +2,9 @@
 // into a chat's claude at your press and never sent. Against the fake claude: a chat that runs nowhere is resumed, the
 // words sit on its prompt line, unsent, and the keys are there; what doesn't show in the text is written out, in the
 // sheet and in what is typed, pasted into it too, and an emoji of several parts is left whole; Esc drops it and types
-// nothing; while the chat asks you something nothing is typed, the sheet says so and stays, and giving up then is a
-// rejection in words; one text at a time; past what Claude is given at once there is no press.
+// nothing; after a draft of yours it stands apart from it; while the chat asks you something nothing is typed, the sheet
+// says so and stays, and giving up then is a rejection in words; one text at a time; past what Claude is given at once
+// there is no press.
 export const meta = { server: true, fake: true, fixture: 'auto' };
 
 export default async function (ctx) {
@@ -113,6 +114,19 @@ export default async function (ctx) {
   await ctx.waitFor(`document.activeElement?.closest('#termBody')`, { what: "the keys in its Claude's prompt" });
   await ctx.sleep(1200); // sent, it would be a prompt of the chat by now
   ctx.assert.equal(await prompts(), before, 'never sent');
+
+  // ---- after a draft of yours: apart from it, or Claude Code takes the path for the end of a word
+  const line = words => `(window.peix.screen(0) || []).some(row => row.includes(${JSON.stringify(words)}))`;
+
+  await ctx.evaluate(`window.peix.xt(0).input('\\r')`);
+  for (let left = 50; left && (await prompts()) === before; left--) await ctx.sleep(100);
+  ctx.assert.equal(await prompts(), before + 1, 'sent, by you');
+  await ctx.evaluate(`window.peix.xt(0).input('why is this so')`);
+  await ctx.waitFor(line('why is this so'), { what: 'a draft' });
+  await give({ text: '@src/totals.js' });
+  await press('Enter', 'Enter', 4);
+  ctx.assert.deepEqual(await answer(), { value: true });
+  await ctx.waitFor(line('why is this so @src/totals.js'), { what: 'the path, a space before it' });
 
   // ---- a long one, whole; a longer one, no press
   const rows = Array.from({ length: 300 }, (_, index) => `row ${index} ${'x'.repeat(40)}`).join('\n');

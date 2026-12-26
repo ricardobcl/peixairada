@@ -245,9 +245,9 @@ function hearLook(tm) {
 const ASKS_FIRST = 'it is asking you something — answer it first';
 let typeN = 0;
 
-/** Text typed into a drawer, ⏎ after it when `send`; `empty`: only while its claude's prompt holds nothing of yours. Null
- *  once typed, else why not. */
-function typeIn(ws, data, send, { empty = false } = {}) {
+/** Text typed into a drawer, ⏎ after it when `send`; `empty`: only while its claude's prompt holds nothing of yours;
+ *  `apart`: unsent, a space or a new line between it and a draft there. Null once typed, else why not. */
+function typeIn(ws, data, send, { empty = false, apart = false } = {}) {
   if (ws?.readyState !== 1) return Promise.resolve('its drawer is not attached yet — try again in a moment');
   return new Promise(res => {
     const typeId = ++typeN;
@@ -277,7 +277,10 @@ function typeIn(ws, data, send, { empty = false } = {}) {
 
     ws.addEventListener('message', hear);
     ws.addEventListener('close', gone);
-    ws.send(JSON.stringify({ t: 'type', d: data, send: !!send, ...(empty && { empty }), n: typeId }));
+
+    ws.send(
+      JSON.stringify({ t: 'type', d: data, send: !!send, ...(empty && { empty }), ...(apart && { apart }), n: typeId }),
+    );
   });
 }
 

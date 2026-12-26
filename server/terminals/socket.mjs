@@ -106,8 +106,19 @@ export const typeAlone = (term, text, send) =>
     return typeTerm(term, text, send);
   });
 
-async function typeInto(term, ws, { d: text, send, empty, n: serial }) {
-  const why = await (empty ? typeAlone(term, text, send) : inTurn(term, () => typeTerm(term, text, send)));
+/** The same after a draft of yours in it, if there is one, and apart from it: Claude Code takes an `@path` for a file only
+ *  after a space. Of several lines, on a line of its own. */
+const typeApart = (term, text) =>
+  inTurn(term, async () => {
+    if (claudeWaits(term)) return ASKS;
+    const gap = (await draftIn(term)) ? (text.includes('\x1b\r') ? '\x1b\r' : ' ') : '';
+
+    return typeTerm(term, gap + text, false);
+  });
+
+async function typeInto(term, ws, { d: text, send, empty, apart, n: serial }) {
+  const type = () => (apart ? typeApart(term, text) : inTurn(term, () => typeTerm(term, text, send)));
+  const why = await (empty ? typeAlone(term, text, send) : type());
 
   if (ws.readyState === 1) ws.send(JSON.stringify({ t: 'typed', n: serial, why }));
 }

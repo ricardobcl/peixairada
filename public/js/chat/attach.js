@@ -190,8 +190,10 @@ window.peixYes = (id, at) =>
 /** Words typed into the chat's Claude in its drawer here, as you would type them — newlines as Claude Code's own
  *  (ESC CR), then ⏎ when `send` (unsent: there for you to read and send): over the page's own socket to it when it is
  *  attached, else one opened for the words and closed after them, which sends no size, so the drawer is not resized.
- *  Never while it asks, nor, `empty`, over words of yours in its prompt (typeIn): null once typed, else why not. */
-async function drawerType(session, text, send, options = {}) {
+ *  Never while it asks, nor, `empty`, over words of yours in its prompt; unsent, apart from them (typeIn). Null once typed,
+ *  else why not.
+ * @param {{ empty?: boolean, apart?: boolean }} [options] */
+async function drawerType(session, text, send, options = { apart: !send }) {
   const drawerTerm = drawerOf(session);
   const body = forClaude(text);
 
