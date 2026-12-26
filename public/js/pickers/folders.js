@@ -433,7 +433,7 @@ function pickRender(keep = false) {
       item.isNew || !canTick(item)
         ? '<span class="pkdone"></span>'
         : (ends =>
-            `<button class="pkdone${ends && armedOn(item.id) ? ' armed' : ''}" data-id="${esc(item.id)}" title="${ends ? esc(`Tick as done — it ends its watch: ${ends}, so it asks once more`) : "Tick as done — it leaves this list and the board's (persisted; comes back on new activity)"}">✓</button>`)(
+            `<button class="pkdone${ends && armedOn(item.id) ? ' armed' : ''}" data-id="${esc(item.id)}" title="${ends ? esc(`Tick as done — it ends its watch: ${ends}, so it asks once more`) : "Tick as done — it leaves this list and the board's, and comes back on new activity"}">✓</button>`)(
             watchEnds(item),
           );
 

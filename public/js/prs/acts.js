@@ -96,7 +96,7 @@ async function ppDo(url) {
   ppPick(url);
   if (quick === 'Review') return ppReviewIt(row);
   if (quick === 'Fix') return ppFixIt(row);
-  if (quick !== 'Answer' && quick !== 'Merge') return;
+  if (!['Answer', 'Reply', 'Merge'].includes(quick)) return;
   if (!ppLook(url)) await ppRead(url);
   if (pp.sel !== url) return;
 

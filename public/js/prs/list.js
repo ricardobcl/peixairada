@@ -147,7 +147,7 @@ function ppQuick(row) {
   if (row.claude?.state === 'ask') return 'Answer';
   if (row.claude?.state === 'failed') return 'See it';
   if (row.group === 'review') return /^changed/.test(row.why) ? 'See it' : 'Review';
-  return row.group === 'reply' ? 'Answer' : STEP_SAY[row.group];
+  return STEP_SAY[row.group];
 }
 
 /** Whether E puts a row away. */

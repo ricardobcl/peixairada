@@ -181,6 +181,7 @@ const actionRows = () => {
               ? [
                   {
                     name: watchEnds(session) ? `Tick it done — ends its watch: ${watchEnds(session)}` : 'Tick it done',
+                    words: 'mark done', // as ··· and the properties have it
                     sub: of,
                     fn: () => tickDone(session.id, true, $('#shead')),
                   },
@@ -511,7 +512,10 @@ function launchRows(raw) {
   const agents =
     !want('action') || !query ? [] : best(agentActs(), action => [agentShort(action.agent.name), action.agent.name]); // by an agent's name (2026-11-06)
 
-  const actions = !want('action') ? [] : best(actionRows(), action => [action.name, action.sub || '']);
+  const actions = !want('action')
+    ? []
+    : best(actionRows(), action => [action.name, action.sub || '', action.words || '']);
+
   const toggles = !want('toggle') ? [] : best(toggleRows(), toggle => [toggle.name]);
 
   const known = [...chats, ...projects, ...skills, ...prs, ...tickets, ...agents, ...actions, ...toggles];

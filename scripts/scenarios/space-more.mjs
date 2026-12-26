@@ -175,7 +175,7 @@ export default async function (ctx) {
   await mouse(`#spgrid .spt[data-id="${old.id}"] .spbt`, 'right');
 
   await ctx.waitFor(
-    `document.querySelector('#ctxm').open && [...document.querySelectorAll('#ctxm button')].some(b => b.textContent.startsWith('Back on the board'))`,
+    `document.querySelector('#ctxm').open && [...document.querySelectorAll('#ctxm button')].some(b => b.textContent.startsWith('Bring back'))`,
     { what: 'a done node: back on the board' },
   );
 

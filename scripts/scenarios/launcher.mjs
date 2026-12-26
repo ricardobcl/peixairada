@@ -120,6 +120,11 @@ export default async function (ctx) {
     '> leaves only actions and switches',
   );
 
+  // the header menu's own words for the tick find it
+  await ctx.fill('#pickq', 'mark done');
+  ctx.assert.match((await rows())[0].text, /^Tick it done/, JSON.stringify(await rows()));
+  await ctx.fill('#pickq', '>hide chat list');
+
   await key('Enter');
   await ctx.waitFor(`document.querySelector('#main').classList.contains('lhide')`, { what: 'the list hidden' });
   await ctx.key('KeyB');

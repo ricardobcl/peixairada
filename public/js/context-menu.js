@@ -322,7 +322,7 @@ function chatRows(session, card, space = false) {
             fn: () => snoozeMenu(session, ...$('#ctxm')._at),
           },
     ...(session.done
-      ? [{ t: 'Back on the board (↩)', fn: () => tick(false) }]
+      ? [{ t: 'Bring back (↩)', fn: () => tick(false) }]
       : canTick(session)
         ? [
             {

@@ -65,6 +65,7 @@ export default async function (ctx) {
     ['No news in two weeks: 2'],
   ]);
 
+  assert.equal(await text('#pplist .pprow .ppquick'), 'Reply', 'a row’s button is its step');
   assert.equal(await text('#pptabs .n'), '5', 'its number is the rows');
   assert.equal(await open(), 'Retry a failed export before giving up', 'the first of all is open');
 
