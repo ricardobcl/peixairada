@@ -4,9 +4,10 @@
 // light the frame is Graphite's light crust round the chat, a sheet 8 px in, rounded. The dark frame turns it Graphite's
 // dark round the light chat: the list, the rail and the status bar in the dark half's tokens, the cards reading the
 // frame's appearance (their colour lifted as on dark), a card's age in the frame's ink, the chat and its header light;
-// a reload paints it at once (the head's script); in dark the switch is off and says why. The small inks hold 4.5:1 in
-// every look, measured in the page (lib/inkcheck.mjs, as test/inks.test.mjs does).
-import { mkdirSync } from 'node:fs';
+// Skills, in the list's place, wears it too; a reload paints it at once (the head's script); in dark the switch is off
+// and says why. The small inks hold 4.5:1 in every look, measured in the page (lib/inkcheck.mjs, as test/inks.test.mjs
+// does).
+import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { makeFixture } from '../fixture.mjs';
 import { INK_CHECK } from '../../lib/inkcheck.mjs';
@@ -17,7 +18,12 @@ const cwd = join(dir, 'blue-repo');
 
 const BLUE = '#3b7ddd';
 
-mkdirSync(cwd, { recursive: true });
+mkdirSync(join(cwd, '.claude', 'skills', 'paint'), { recursive: true });
+
+writeFileSync(
+  join(cwd, '.claude', 'skills', 'paint', 'SKILL.md'),
+  '---\nname: paint\ndescription: Paint a thing blue\n---\n\nPaint it.\n',
+);
 
 export const meta = { server: true, fixture: 'auto' };
 
@@ -129,6 +135,24 @@ export default async function (ctx) {
   );
 
   out.darkFrame = await ctx.shot('dark-frame');
+
+  // Skills takes the list's place on the frame, and wears its half as the list does (2026-12-26: the light chat's inks)
+  await click('#rail [data-place="skills"]');
+  await ctx.waitFor(`document.querySelector('#sklist .skrow')`, { what: 'Skills on the dark frame' });
+
+  ctx.assert.deepEqual(
+    await ctx.evaluate(
+      `(style => [style.backgroundColor, style.color, style.colorScheme])(getComputedStyle(document.querySelector('#skills')))`,
+    ),
+    ['rgb(18, 17, 16)', 'rgb(244, 242, 236)', 'dark'],
+    'Skills in the dark half’s inks',
+  );
+
+  await click('#sklist .skrow');
+  await ctx.waitFor(`document.querySelector('#sklist .skrow.sel')`, { what: 'a skill open, its row lit' });
+  out.skills = await ctx.shot('dark-frame-skills');
+  await click('#rail [data-place="skills"]');
+  await ctx.settle();
   await ctx.reload();
   ctx.assert.equal((await attrs()).frame, 'dark', 'the dark frame after a reload');
 

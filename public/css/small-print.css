@@ -61,7 +61,7 @@ dialog p.help,
 ::selection {
   background: var(--page-sel, color-mix(in srgb, var(--accent) 28%, transparent));
 }
-:root[data-frame='dark'] :is(#sessions, #sbar, #fishBox) {
+:root[data-frame='dark'] :is(#sessions, #skills, #sbar, #fishBox) {
   --page-sel: initial;
 } /* a light theme's selection is not the dark frame's */
 :where(button, [role='button'], a[href], summary, input, select, textarea, .pkrow):focus-visible {

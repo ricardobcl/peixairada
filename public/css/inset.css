@@ -34,14 +34,14 @@ main.notch.lhide > #chat {
 }
 /* The dark frame (Settings › Appearance › Dark frame; T5's Ink, 2026-11-01): the dark half round the light chat (Stage,
      T6's paper frame round a dark one, gone with round XVII). <html data-frame> is the frame's appearance; what sits on
-     it — the list, the status bar, the rail — wears the dark half's palette (tokens.css), and its rules read
+     it — the list, Skills in its place, the status bar, the rail — wears the dark half's palette (tokens.css), and its rules read
      data-frame, never data-theme (the card's lift, its project's name, the ALL card's ring). */
 :root[data-theme='light'][data-frame='dark'] {
   --frame: #121110;
   --sheet-edge: rgb(0 0 0 / 0.3);
   --sheet-shade: 0 2px 14px -4px rgb(0 0 0 / 0.5);
 }
-:root[data-theme='light'][data-frame='dark'] :is(#sessions, #sbar, #rail) {
+:root[data-theme='light'][data-frame='dark'] :is(#sessions, #skills, #sbar, #rail) {
   /* the text as well as its token (2026-11-29): `color` is computed once, on the body, from the chat's --ink, and
      comes down as that colour — what inherits it (a card's age) was the light chat's ink on the dark frame */
   color: var(--ink);

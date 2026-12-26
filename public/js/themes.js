@@ -340,7 +340,7 @@ function colorsCss(colors) {
     `${at('dark')} { ${palette(dark)} }`,
     `${at('light')} { ${palette(light)} }`,
     `${at('light', framed)} { --frame: ${dark.bg}; }`,
-    `${at('light', `${framed} :is(#sessions, #sbar, #rail, #fishBox)`)} { ${palette(dark)} --side: var(--bg); --bar: var(--bg); }`,
+    `${at('light', `${framed} :is(#sessions, #skills, #sbar, #rail, #fishBox)`)} { ${palette(dark)} --side: var(--bg); --bar: var(--bg); }`,
     ...fills,
   ].join('\n');
 }
