@@ -90,6 +90,8 @@ test(
     const testProject = project();
     const dir = tmpDir('peix-');
 
+    // a git that says each commit's signature: no line of what is read here
+    testProject.git(testProject.co, 'config', 'log.showSignature', 'true');
     const srv = await startTestServer({ dir, env: { ...testProject.env, UPDATE_CHANNEL: 'releases' } });
     const look = async (body = {}) => (await srv.post('api/update', body)).body;
 

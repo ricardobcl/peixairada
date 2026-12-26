@@ -863,6 +863,16 @@ test('your own PRs: what stands in the way fixed in the PR’s worktree, pushed 
     assert.equal((await bd.inState(id, 'wait')).said, 'Nothing in its way.');
     const before = tip('retry');
 
+    // commits signed and each signature said, a diff tool: the user's git, none of it in what the loop reads
+    const key = join(tmpDir('peix-goal-key-'), 'key');
+
+    execFileSync('ssh-keygen', ['-q', '-t', 'ed25519', '-N', '', '-C', 't', '-f', key]);
+    git(cwd, 'config', 'gpg.format', 'ssh');
+    git(cwd, 'config', 'user.signingkey', key);
+    git(cwd, 'config', 'commit.gpgsign', 'true');
+    git(cwd, 'config', 'log.showSignature', 'true');
+    git(cwd, 'config', 'diff.external', '/usr/bin/true');
+
     bd.tell('prs', mine(red));
     const asks = await bd.inState(id, 'ask');
 

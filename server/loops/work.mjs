@@ -250,7 +250,16 @@ export async function runClaude(loop, run, patch) {
 async function keepDiff(tree, base, runId) {
   try {
     await gitOut(tree, ['add', '-A', '-N']); // new files show in the diff; the run's tree is its own
-    const text = await gitOut(tree, ['diff', '--no-color', base || 'HEAD']);
+
+    const text = await gitOut(tree, [
+      'diff',
+      '--no-color',
+      '--no-ext-diff',
+      '--src-prefix=a/',
+      '--dst-prefix=b/',
+      base || 'HEAD',
+    ]);
+
     const stat = await gitOut(tree, ['diff', '--numstat', base || 'HEAD']);
     const rows = stat.split('\n').filter(Boolean);
 

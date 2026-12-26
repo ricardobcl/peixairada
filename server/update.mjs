@@ -232,7 +232,8 @@ function gitIn(args, timeout = 30_000, env = {}) {
   const bin = findBin('git', 'the board does not update itself');
 
   if (!bin) return Promise.reject(new Error('git is not installed'));
-  return execFileP(bin, ['--no-optional-locks', '-C', UPDATE_DIR, ...args], {
+  // log.showSignature, on in the user's git, says a signature before each commit of a list read by the line
+  return execFileP(bin, ['--no-optional-locks', '-c', 'log.showSignature=false', '-C', UPDATE_DIR, ...args], {
     env: { ...updateEnv(), ...env },
     timeout,
     maxBuffer: 8 << 20,

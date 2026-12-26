@@ -5,9 +5,11 @@
 // cannot write, followed when the file is edited by hand; and an entry removed with its clone.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { alive, startTestServer, tmpDir, waitFor } from '../lib/testserver.mjs';
+import { commitOf, keysAt } from '../server/plugin-git.mjs';
 import { parseSource } from '../server/plugin-sources.mjs';
 import { repoOf, SERVER } from './plugin-repo.mjs';
 
@@ -39,6 +41,19 @@ test('plugins: a source as typed', () => {
   assert.ok(parseSource('acme').error);
   assert.ok(parseSource('acme/../etc').error);
   assert.ok(parseSource('acme/tools@--upload-pack=x').error);
+});
+
+test('plugins: a signed commit read by a git that says each signature', async () => {
+  const github = realpathSync(tmpDir('peix-github-'));
+  const tools = repoOf(github, 'tools', { 'plugin.json': '{}' });
+  const sha = tools.push({ '.github/allowed_signers': tools.signers() }, 'name the keys', { signed: true });
+  const clone = join(github, 'tools.git');
+
+  execFileSync('git', ['-C', clone, 'config', 'log.showSignature', 'true']);
+  const { at, ...said } = await commitOf(clone, 'main');
+
+  assert.deepEqual(said, { sha, subject: 'name the keys' });
+  assert.equal((await keysAt(clone, said.sha)).length, 1);
 });
 
 test('plugins: installed from GitHub or a folder, live, on the Mac’s word alone', { timeout: 120_000 }, async () => {

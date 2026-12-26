@@ -110,7 +110,7 @@ async function envRuns(loop, since, now) {
 
   const log = await gitOr(
     loop.cwd,
-    ['log', '--first-parent', '--format=%ct', `--since=${since / 1000 - 86_400 * 3}`, main],
+    ['log', '--no-show-signature', '--first-parent', '--format=%ct', `--since=${since / 1000 - 86_400 * 3}`, main],
     '',
   );
 

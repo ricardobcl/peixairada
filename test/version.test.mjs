@@ -53,6 +53,25 @@ test('every commit is a version, a new minor starts the count again, and no hist
   commit('after it', { 'a.txt': 'c\n' });
   assert.equal(now(), '0.2.1');
 
+  // a git told to say each commit's signature says it before the hash asked for
+  const key = join(tmpDir('peix-ver-key-'), 'key');
+
+  execFileSync('ssh-keygen', ['-q', '-t', 'ed25519', '-N', '', '-C', 't', '-f', key]);
+
+  for (const pair of [
+    ['gpg.format', 'ssh'],
+    ['user.signingkey', key],
+    ['log.showSignature', 'true'],
+  ]) {
+    git('config', ...pair);
+  }
+
+  pkg('0.3.0');
+  git('commit', '-q', '-a', '-S', '-m', 'a signed one');
+  commit('after it', { 'a.txt': 'd\n' });
+  assert.match(git('log', '-2', '--format=%H'), / signature/, 'said, by this git');
+  assert.equal(now(), '0.3.1');
+
   const none = async () => ''; // no git, no history: the app's bundled copy
 
   assert.equal(await versionFrom('0.3.0', none), '0.3.0');

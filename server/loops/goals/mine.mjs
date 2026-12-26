@@ -204,7 +204,7 @@ export const mine = {
   async land(loop, goal, item, answer) {
     const there = `refs/remotes/origin/${item.branch}`;
 
-    const commits = (await gitOr(item.tree, ['log', '--format=%h %s', `${there}..HEAD`], ''))
+    const commits = (await gitOr(item.tree, ['log', '--no-show-signature', '--format=%h %s', `${there}..HEAD`], ''))
       .split('\n')
       .filter(Boolean);
 
@@ -284,5 +284,17 @@ export async function pushTree(tree, branch) {
 /** What a push of an item's tree would change, as a patch. */
 export const treeDiff = item =>
   item.tree && item.branch
-    ? gitOr(item.tree, ['diff', '--no-color', `refs/remotes/origin/${item.branch}`, 'HEAD'], '')
+    ? gitOr(
+        item.tree,
+        [
+          'diff',
+          '--no-color',
+          '--no-ext-diff',
+          '--src-prefix=a/',
+          '--dst-prefix=b/',
+          `refs/remotes/origin/${item.branch}`,
+          'HEAD',
+        ],
+        '',
+      )
     : Promise.resolve('');

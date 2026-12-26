@@ -561,6 +561,8 @@ test('end to end: the recipes, a command, a claude that reads and one that edits
     writeFileSync(join(repo, 'a.js'), 'a\n');
     git('add', '.');
     git('commit', '-qm', 'base');
+    git('config', 'diff.external', '/usr/bin/true'); // a diff tool and prefixes of the user's: none of the patch's
+    git('config', 'diff.noprefix', 'true');
 
     await make({
       name: 'Fixer',
@@ -582,7 +584,10 @@ test('end to end: the recipes, a command, a claude that reads and one that edits
     );
 
     assert.deepEqual(fix.diff, { files: 1, plus: 1, minus: 0 });
-    assert.match((await srv.api(`api/loops/runs/${fix.id}/diff`)).body.diff, /\+written by a loop's run/);
+    const patch = (await srv.api(`api/loops/runs/${fix.id}/diff`)).body.diff;
+
+    assert.match(patch, /^diff --git a\/fixed\.txt b\/fixed\.txt$/m);
+    assert.match(patch, /\+written by a loop's run/);
 
     await put('api/loops/fixer', { prompt: 'look, change nothing' });
     const empty = await ended((await srv.post('api/loops/fixer/run', {})).body.run.id);

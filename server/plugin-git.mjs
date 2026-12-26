@@ -19,7 +19,8 @@ export function git(args, { cwd = null, timeout = 120_000 } = {}) {
     ? ['-c', 'credential.helper=', '-c', `credential.helper=!${JSON.stringify(gh)} auth git-credential`]
     : [];
 
-  return execFileP(bin, [...auth, ...(cwd ? ['-C', cwd] : []), ...args], {
+  // no word of a signature before a commit, whatever the user's git says: its output is read by place
+  return execFileP(bin, [...auth, '-c', 'log.showSignature=false', ...(cwd ? ['-C', cwd] : []), ...args], {
     env: updateEnv(),
     timeout,
     maxBuffer: 8 << 20,
