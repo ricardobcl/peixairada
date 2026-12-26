@@ -183,6 +183,51 @@ test('what a chat says while its file is being read is found too (2026-12-25)', 
   }
 });
 
+/** One start of the board: the index told of the chats there are, all of it read, asked, and ended. */
+async function oneRun(index, files, ask) {
+  const { thread, next, find } = indexAt(index);
+
+  try {
+    await next(message => message.ready);
+    const read = next(message => message.left === 0 || message.said);
+
+    thread.postMessage({ do: 'keep', with: files });
+    assert.equal((await read).said, undefined, 'no error of its own');
+    return await ask(find);
+  } finally {
+    const gone = new Promise(resolve => thread.once('exit', resolve));
+
+    thread.postMessage({ end: true });
+    await gone;
+  }
+}
+
+test('a chat gone between two starts goes, and what was said meanwhile is read', async () => {
+  const dir = tmpDir('peix-find-');
+  const index = join(dir, 'find.db');
+
+  const [gone, kept, begun] = ['gone', 'kept', 'begun'].map(name => ({
+    id: randomUUID(),
+    file: join(dir, `${name}.jsonl`),
+  }));
+
+  const say = ({ id, file }, ...words) =>
+    appendFileSync(file, written(words.flatMap(text => replyLines({ id, cwd, text, at: ago(1) }))));
+
+  const start = (...chats) =>
+    oneRun(index, new Map(chats.map(chat => [chat.id, chat.file])), async find => [
+      await find('walrus'),
+      await find('narwhal'),
+    ]);
+
+  say(gone, 'A walrus.', 'Another walrus.'); // two in one reading, which is what Node 26 threw on
+  say(kept, 'A narwhal.');
+  assert.deepEqual(await start(gone, kept), [2, 1]);
+  say(kept, 'A second narwhal.');
+  say(begun, 'A third narwhal.');
+  assert.deepEqual(await start(kept, begun), [0, 3]);
+});
+
 test('what you type while Claude works, and after a skill’s name, is found; an index without them is read again', async () => {
   const dir = tmpDir('peix-find-');
   const file = join(dir, 'chat.jsonl');
@@ -206,23 +251,12 @@ test('what you type while Claude works, and after a skill’s name, is found; an
     ]),
   );
 
-  const found = async () => {
-    const { thread, next, find } = indexAt(index);
-
-    try {
-      await next(message => message.ready);
-      const read = next(message => message.left === 0);
-
-      thread.postMessage({ do: 'keep', with: new Map([[id, file]]) });
-      await read;
-      return [await find('walrus', { who: 1 }), await find('narwhal', { who: 1 }), await find('started')];
-    } finally {
-      const gone = new Promise(resolve => thread.once('exit', resolve));
-
-      thread.postMessage({ end: true });
-      await gone;
-    }
-  };
+  const found = () =>
+    oneRun(index, new Map([[id, file]]), async find => [
+      await find('walrus', { who: 1 }),
+      await find('narwhal', { who: 1 }),
+      await find('started'),
+    ]);
 
   assert.deepEqual(await found(), [1, 1, 1]);
 

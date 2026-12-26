@@ -34,10 +34,12 @@ const STEPS = [
   `DELETE FROM chats; DELETE FROM said; DELETE FROM texts; INSERT INTO words (words) VALUES ('delete-all');`,
 ];
 
+// `all`, never `run`: a delete from `words` leaves SQLite a last row id past 2^53, which `run` hands back from any
+// statement but an insert, and Node 26 throws on it
 const dropRows = chat => {
-  stmt('DELETE FROM words WHERE rowid IN (SELECT said FROM said WHERE chat = ?)').run(chat);
-  stmt('DELETE FROM texts WHERE said IN (SELECT said FROM said WHERE chat = ?)').run(chat);
-  stmt('DELETE FROM said WHERE chat = ?').run(chat);
+  stmt('DELETE FROM words WHERE rowid IN (SELECT said FROM said WHERE chat = ?)').all(chat);
+  stmt('DELETE FROM texts WHERE said IN (SELECT said FROM said WHERE chat = ?)').all(chat);
+  stmt('DELETE FROM said WHERE chat = ?').all(chat);
 };
 
 function dropChat(id) {
@@ -47,7 +49,7 @@ function dropChat(id) {
 
   tx(() => {
     dropRows(row.chat);
-    stmt('DELETE FROM chats WHERE chat = ?').run(row.chat);
+    stmt('DELETE FROM chats WHERE chat = ?').all(row.chat);
   });
 }
 
@@ -155,7 +157,7 @@ async function readChat(id, file) {
           stmt('INSERT INTO words (rowid, text) VALUES (?, ?)').run(lastInsertRowid, foldText(said.text));
         }
 
-        stmt('UPDATE chats SET offset = ? WHERE chat = ?').run(from, row.chat);
+        stmt('UPDATE chats SET offset = ? WHERE chat = ?').all(from, row.chat);
       });
 
       await new Promise(resolve => setImmediate(resolve));
@@ -238,7 +240,16 @@ function search({ q, who, since, ids, count }) {
 const asks = {
   /** Every chat the board has: those it no longer has let go, each read on from where it was. */
   keep(files) {
-    for (const { id } of stmt('SELECT id FROM chats').all()) if (!files.has(id)) dropChat(id);
+    for (const { id } of stmt('SELECT id FROM chats').all()) {
+      if (files.has(id)) continue;
+
+      try {
+        dropChat(id);
+      } catch (error) {
+        parentPort.postMessage({ said: `${id}: ${error.message}` }); // the rest are read all the same
+      }
+    }
+
     for (const [id, file] of files) queue.set(id, { file });
     readOn();
   },
