@@ -1,7 +1,7 @@
 // A review chased (2026-12-14): a small claude writes two short messages, you see them first, and the board sends them
 // as you approved them — the first at once, the second again every while — until the review lands.
 import { SCRATCH_DIR } from '../../env.mjs';
-import { holdOf } from '../engine.mjs';
+import { holdOf, loopById } from '../engine.mjs';
 import { saveStore } from '../store.mjs';
 import { alertAsk } from './engine.mjs';
 import { addItem, patchItem, queueRound } from './items.mjs';
@@ -73,6 +73,7 @@ async function ping(loop, item, which) {
 
   for (const one of who) {
     if (told[one.id]) continue;
+    if (which === 'again' && !loopById(loop.id)?.on) return; // switched off or deleted since the one before: gone on with if it is on again
     told[one.id] = 'maybe';
     saveStore(true);
 
@@ -138,7 +139,7 @@ export const chase = {
       });
     }
 
-    if (item.state !== 'wait' || !item.data?.sent || now < item.data.nextAt || sending.has(item.id)) return;
+    if (!loop.on || item.state !== 'wait' || !item.data?.sent || now < item.data.nextAt || sending.has(item.id)) return;
 
     if (item.data.sent >= loop.args.most) {
       return void patchItem(loop.id, item, {

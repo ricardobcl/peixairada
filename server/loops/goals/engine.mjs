@@ -107,8 +107,17 @@ export function lookNow(loop) {
       looking.delete(loop.id);
       saveStore();
       sayLoops();
-      goalTick(loop);
+      if (!tickNow(loop.id)) forgetLoop(loop.id); // deleted while it looked: what it found with it
     });
+}
+
+/** The clock's turn of a loop as it is by now: it may have been switched off, edited or deleted while something of it was
+ *  at work. False when it is no more. */
+function tickNow(loopId) {
+  const loop = everyLoop().find(one => one.id === loopId);
+
+  if (loop) goalTick(loop);
+  return !!loop;
 }
 
 /** Whether a loop's look is due: its cron's time, or every LIST_MS where GitHub is asked for a list. */
@@ -326,7 +335,7 @@ async function landRound(loopId, itemId, run, ended) {
   if (item.state === 'ask' && !intoOutbox(loop, item)) alertAsk(loop, goal, item, run);
   saveStore();
   sayLoops();
-  goalTick(loop);
+  tickNow(loopId);
 }
 
 /** Something went wrong with it: said, and yours to try again or leave. */
@@ -377,7 +386,7 @@ export function adoptRounds() {
       );
 
       sayLoops();
-      goalTick(loop);
+      tickNow(loop.id);
     });
   }
 }
@@ -497,7 +506,7 @@ export async function answerItem(loop, item, body, { alone = false } = {}) {
     acting.delete(item.id);
     saveStore();
     sayLoops();
-    goalTick(loop);
+    tickNow(loop.id);
   }
 }
 

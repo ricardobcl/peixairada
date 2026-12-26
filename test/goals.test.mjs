@@ -835,6 +835,56 @@ test('Slack: PRs people send, questions they ask answered with your words, and a
   }
 });
 
+test('a loop switched off or deleted while it looks begins nothing on what it finds', async () => {
+  const bd = await board({
+    prs: { 'acme/widgets#12': pr() },
+    plan: [
+      {
+        match: 'every link to a GitHub pull request',
+        ms: 1500,
+        answer: { prs: [{ url: PR, from: 'Sam' }] },
+      },
+      { match: '^Review https', answer: { state: 'post', said: 'Two things.' }, review: REVIEW },
+    ],
+  });
+
+  const reviews = () => bd.rounds().filter(args => !args.includes('--no-session-persistence')).length;
+
+  const looking = async () => {
+    const loop = { do: 'goal', goal: 'slack', args: { who: [sam], asks: 'need' } };
+    const { id } = (await bd.srv.post('api/loops', { loop })).body.loop;
+
+    await bd.srv.post(`api/loops/${id}/look`);
+    await waitFor(async () => (await bd.loop(id)).work.looking, { what: 'its look' });
+    return id;
+  };
+
+  try {
+    const off = await looking();
+
+    assert.equal((await bd.send(`api/loops/${off}`, 'PUT', { on: false })).status, 200);
+    await waitFor(async () => (await bd.items(off)).length, { what: 'what it found' });
+    await sleep(600);
+    assert.equal(reviews(), 0);
+    const [found] = await bd.items(off);
+
+    assert.equal(found.line, true, 'it stands there, for when the loop is on');
+    assert.equal((await bd.send(`api/loops/${off}`, 'DELETE')).status, 200);
+
+    const gone = await looking();
+
+    assert.equal((await bd.send(`api/loops/${gone}`, 'DELETE')).status, 200);
+    await sleep(2500);
+    assert.equal(reviews(), 0);
+    assert.equal(bd.posted().length, 0);
+    const kept = JSON.parse(readFileSync(join(bd.srv.dir, 'loops.json'), 'utf8'));
+
+    assert.ok(!(gone in kept.goals) && !(gone in kept.marks), 'nothing of it left');
+  } finally {
+    await bd.srv.stop();
+  }
+});
+
 test('your own PRs: what stands in the way fixed in the PR’s worktree, pushed on your word alone', async () => {
   const { cwd, tip } = repo();
 
