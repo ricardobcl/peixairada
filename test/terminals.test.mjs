@@ -1445,3 +1445,59 @@ test('a terminal that cannot be started says why, and the server goes on', { tim
     await srv.stop();
   }
 });
+
+test(
+  'a restart adopts a drawer whose file was cut short, and one whose holder answers late',
+  { timeout: 60_000 },
+  async () => {
+    const srv = await startTestServer({ fake: true });
+    let held = [];
+
+    try {
+      const start = async () =>
+        (await srv.post('api/terminals', { cwd: process.cwd(), cols: 90, rows: 24 })).body.terminal;
+
+      const cut = await start();
+      const slow = await start();
+
+      held = [cut, slow];
+
+      const tied = await waitFor(
+        async () => {
+          const drawers = await srv.terminals();
+
+          return drawers.filter(term => term.sessionId).length === 2 && drawers;
+        },
+        { what: 'both tied to their chats' },
+      );
+
+      const { dir } = (await srv.api('api/terminals')).body;
+      const chatOf = (drawers, id) => drawers.find(term => term.id === id)?.sessionId;
+
+      writeFileSync(join(dir, `${cut.id}.json`), '');
+      process.kill(slow.holderPid, 'SIGSTOP');
+      await srv.restart();
+
+      const first = await srv.terminals();
+
+      assert.equal(chatOf(first, cut.id), chatOf(tied, cut.id), 'off its holder, its chat with it');
+      assert.equal(chatOf(first, slow.id), undefined, 'the other has said nothing yet');
+      process.kill(slow.holderPid, 'SIGCONT');
+
+      const then = await waitFor(
+        async () => {
+          const drawers = await srv.terminals();
+
+          return drawers.length === 2 && drawers;
+        },
+        { what: 'the late one adopted', timeout: 20_000 },
+      );
+
+      assert.equal(chatOf(then, slow.id), chatOf(tied, slow.id));
+      await waitFor(() => readFileSync(join(dir, `${cut.id}.json`), 'utf8'), { what: 'its file written again' });
+    } finally {
+      for (const { holderPid } of held) if (alive(holderPid)) process.kill(holderPid, 'SIGCONT');
+      await srv.stop();
+    }
+  },
+);

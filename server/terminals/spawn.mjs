@@ -560,45 +560,56 @@ export async function adoptHolders() {
   await Promise.allSettled(
     readdirSync(TERMS_DIR)
       .filter(file => file.endsWith('.json'))
-      .map(adoptHolder),
+      .map(file => adoptHolder(file)),
   );
 }
 
-async function adoptHolder(file) {
-  let meta;
+/** What a drawer is, off its spec or its holder's hello, which carries the same. */
+const drawerFrom = meta => ({
+  sessionId: meta.sessionId ?? null,
+  cwd: meta.cwd,
+  bin: meta.bin,
+  args: meta.args,
+  shell: !!meta.shell,
+  editor: meta.editor ?? null,
+  run: meta.run ?? null,
+  ran: meta.ran ?? null,
+  task: meta.task ?? null,
+  fork: meta.fork ?? null,
+  attach: meta.attach ?? null,
+  claudePid: meta.claudePid ?? null,
+  cols: meta.cols,
+  rows: meta.rows,
+  resume: !!meta.resume,
+  startedAt: meta.startedAt,
+  pid: meta.pid,
+  holderPid: meta.holderPid,
+  exited: meta.exited ?? null,
+});
+
+const ADOPT_AGAIN_MS = [2000, 10_000, 60_000, 300_000]; // for a holder slow to answer: swapped out, a Mac under load
+
+/** One holder adopted: by its file, or, that one cut short, by the socket of the same name. One alive that does not
+ *  answer is asked again later (`tries`), or its claude would read as running outside the board. */
+async function adoptHolder(file, tries = 0) {
+  const name = file.slice(0, -5);
+  let meta = null;
 
   try {
     meta = JSON.parse(readFileSync(join(TERMS_DIR, file), 'utf8'));
-  } catch {
-    return;
+  } catch (error) {
+    if (error.code === 'ENOENT') return; // it ended meanwhile
+    console.log(`[peixairada] terminal ${name}: its file does not read (${error.message}) — asking its holder`);
   }
 
-  const id = meta.id || file.slice(0, -5);
+  const id = meta?.id || name;
   const seq = Number((id.match(/^t(\d+)-/) || [])[1]);
 
   if (seq > termSeq) termSeq = seq;
 
   const term = {
     id,
-    sessionId: meta.sessionId ?? null,
-    cwd: meta.cwd,
-    bin: meta.bin,
-    args: meta.args,
-    shell: !!meta.shell,
-    editor: meta.editor ?? null,
-    run: meta.run ?? null,
-    ran: meta.ran ?? null,
-    task: meta.task ?? null,
-    fork: meta.fork ?? null,
-    attach: meta.attach ?? null,
-    claudePid: meta.claudePid ?? null,
-    cols: meta.cols,
-    rows: meta.rows,
-    resume: !!meta.resume,
-    startedAt: meta.startedAt,
-    pid: meta.pid,
-    holderPid: meta.holderPid,
-    exited: meta.exited ?? null,
+    ...drawerFrom(meta || {}),
     sock: null,
     clients: new Set(),
     snapQ: [],
@@ -607,7 +618,13 @@ async function adoptHolder(file) {
   };
 
   try {
-    await connectHolder(term);
+    const hello = await connectHolder(term);
+
+    if (!meta) {
+      Object.assign(term, drawerFrom(hello));
+      if (term.sessionId) holderSend(term, { t: 'meta', sessionId: term.sessionId }); // it writes its file again
+    }
+
     terms.set(id, term);
     noteEnv(term.sessionId, term.task); // a launcher's drawer from before the record existed, or from before a restart
 
@@ -620,16 +637,26 @@ async function adoptHolder(file) {
     console.log(
       `[peixairada] terminal ${id}: adopted — pid ${term.pid}, holder ${term.holderPid}${term.exited !== null ? `, exited ${term.exited}` : ''}${term.sessionId ? `, chat ${term.sessionId}` : ''} (${term.engine})`,
     );
+
+    if (tries) {
+      broadcast('terminal', termSummary(term));
+      if (sessions.has(term.sessionId)) schedulePush(sessions.get(term.sessionId));
+    }
   } catch (error) {
-    if (meta.holderPid && pidAlive(meta.holderPid)) {
+    const gone = meta?.holderPid ? !pidAlive(meta.holderPid) : ['ENOENT', 'ECONNREFUSED'].includes(error.code);
+
+    if (!gone) {
+      const again = ADOPT_AGAIN_MS[tries];
+
       console.log(
-        `[peixairada] terminal ${id}: holder ${meta.holderPid} is alive but not answering (${error.message}) — left alone`,
+        `[peixairada] terminal ${id}: holder ${meta?.holderPid ?? '(pid not known)'} is alive but not answering (${error.message}) — ${again ? `asked again in ${again / 1000} s` : 'left alone'}`,
       );
 
+      if (again) setTimeout(() => void adoptHolder(file, tries + 1), again).unref();
       return;
     }
 
-    for (const ext of ['.json', '.sock', '.log']) {
+    for (const ext of ['.json', '.json.tmp', '.sock', '.log']) {
       try {
         unlinkSync(join(TERMS_DIR, id + ext));
       } catch {
