@@ -91,6 +91,7 @@ export default async function (ctx) {
       }),
   });
 
+  let here = null; // the chat answered from its node
   const node = id => `document.querySelector('#spgrid .spt[data-id="${id}"]')`;
 
   const press = async sel => {
@@ -148,15 +149,34 @@ export default async function (ctx) {
       paint(first); return true; })(peix.spMini('tfake'), ${JSON.stringify(lines.join('\r\n'))}, ${JSON.stringify(after)})`);
   };
 
+  /** What the panel says the question is about: its title, its lines, and a word where some of it is not on the screen. */
+  const about = () =>
+    ctx.evaluate(
+      `(box => box && [box.querySelector('p')?.textContent, box.querySelector('pre').textContent, box.querySelector('pre + p')?.textContent || ''])(document.querySelector('#spaskp .askon'))`,
+    );
+
+  /** A screen drawn, its panel opened, and what it reads. */
+  const read = async (lines, what) => {
+    await draw(lines);
+    await press(`#spgrid .spt[data-id="${here.id}"] .spask`);
+    await ctx.waitFor(`document.querySelectorAll('#spaskp .spao').length === 3`, { what });
+    const said = { q: (await panel()).q, about: await about() };
+
+    await ctx.settle();
+    return said;
+  };
+
   const sent = () => ctx.evaluate(`(window.__sent || []).map(m => m.t + ':' + m.d)`);
 
   try {
     const {
-      chats: [here, far],
+      chats: [shown, far],
     } = makeFixture(ctx.fixture.dir, [
       asked(0, 'Queue for invoice webhooks'),
       asked(1, 'Asked in a terminal elsewhere'),
     ]);
+
+    here = shown;
 
     await ctx.waitFor(
       `peix.session('${here.id}')?.status === 'needs-input' && peix.session('${far.id}')?.status === 'needs-input'`,
@@ -290,6 +310,84 @@ export default async function (ctx) {
       ['in:2', 'in:1', 'in:3'],
       'an answer that wants words: the chat opened on its box',
     );
+
+    // what each is about, as Claude Code 2.1.358 draws them: the command under its title, its own rules and numbers in it
+    out.command = await read(
+      command(
+        ["│ cat > notes.md <<'END'", `│ ${'─'.repeat(40)}`, '│', '│ 1. one', '│ END', '│ rm -rf old'],
+        'Write the notes',
+      ),
+      'a command',
+    );
+
+    ctx.assert.deepEqual(out.command, {
+      q: 'Do you want to proceed?',
+      about: [
+        'Bash command · Write the notes',
+        `cat > notes.md <<'END'\n${'─'.repeat(40)}\n\n1. one\nEND\nrm -rf old`,
+        '',
+      ],
+    });
+
+    await ctx.shot('space-answer-command');
+    await key('Escape', 'Escape', 27);
+
+    // …one its drawer has no room for is said to be longer
+    out.cut = await read(command(['│ line 59', '│ END', '│ rm -rf old']).slice(6), 'a command cut');
+
+    ctx.assert.deepEqual(out.cut.about, [
+      'It starts above what its drawer shows: open the chat to read it whole.',
+      'line 59\nEND\nrm -rf old',
+      'It starts above what its drawer shows: open the chat to read it whole.',
+    ]);
+
+    await key('Escape', 'Escape', 27);
+
+    // …a plan has a rule between it and its question; Claude's own question has a header, and nothing to be about
+    out.plan = await read(
+      [
+        '▔'.repeat(100),
+        '   Ready to code?',
+        '',
+        `  ${'╌'.repeat(96)}`,
+        '   Plan',
+        '',
+        '   1. Do it',
+        `  ${'╌'.repeat(96)}`,
+        '',
+        '',
+        `  ${'─'.repeat(96)}`,
+        '   Would you like to proceed?',
+        '',
+        '   ❯ 1. Yes, and use auto mode',
+        '     2. Yes, manually approve edits',
+        '     3. Tell Claude what to change',
+      ],
+      'a plan',
+    );
+
+    ctx.assert.deepEqual(out.plan, {
+      q: 'Would you like to proceed?',
+      about: ['Ready to code?', 'Plan\n\n1. Do it', ''],
+    });
+
+    await key('Escape', 'Escape', 27);
+
+    out.own = await read(
+      [
+        '─'.repeat(100),
+        '  Ask  Queue   Regions   Submit',
+        '',
+        '  Which queue?',
+        ...ASK.slice(4, 10),
+        '',
+        '  ↑/↓ to navigate',
+      ],
+      'a question of its own',
+    );
+
+    ctx.assert.deepEqual(out.own, { q: 'Which queue?', about: null });
+    await key('Escape', 'Escape', 27);
 
     // the number took the first of two commands, and the second is up in the same words: nobody's answer to it
     await draw(command(['touch first']), command(['touch second']));

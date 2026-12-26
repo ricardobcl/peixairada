@@ -116,6 +116,16 @@ export default async function (ctx) {
     // ---- answered, and the chat goes on before its screen is looked at again: the next question
     await inFront(NAMES[0], 'the longest wait');
     await drawn(0, prompt('mv queue jobs'), { 1: ['Done.'] });
+
+    assert.equal(
+      await run(`document.querySelector('#sit .askon pre').textContent`),
+      'mv queue jobs',
+      'what a yes is to',
+    );
+
+    assert.equal(await run(`document.querySelector('#sit .sitq').innerText`), 'Do you want to proceed?');
+    await ctx.settle();
+    await ctx.shot('command');
     await press('1');
     register(0, 'busy');
     await inFront('Rebase the export branch', 'the next one, its registry first');

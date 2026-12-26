@@ -111,7 +111,7 @@ function sitDialogHtml(one) {
   const said = askWords(session);
   const question = (read && ask?.q) || said;
 
-  return `<p class="sitq">${esc(question)}</p>${question !== said && session.ask?.text && !question.includes(session.ask.text) ? `<p class="sitn">${esc(said)}</p>` : ''}${read && ask ? `<div class="sitos">${answers}</div>` : read && lines.length ? `<pre class="sitpre">${esc(lines.join('\n').trim().split('\n').slice(-18).join('\n'))}</pre>` : '<p class="sitn">Reading its screen…</p>'}<div class="lgbs quiet">${sitBtn('open', 'Open the chat')}${sitBtn('left', 'Not now')}</div>`;
+  return `${read && ask ? askAboutHtml(ask) : ''}<p class="sitq">${esc(question)}</p>${question !== said && session.ask?.text && !question.includes(session.ask.text) ? `<p class="sitn">${esc(said)}</p>` : ''}${read && ask ? `<div class="sitos">${answers}</div>` : read && lines.length ? `<pre class="sitpre">${esc(lines.join('\n').trim().split('\n').slice(-18).join('\n'))}</pre>` : '<p class="sitn">Reading its screen…</p>'}<div class="lgbs quiet">${sitBtn('open', 'Open the chat')}${sitBtn('left', 'Not now')}</div>`;
 }
 
 /** The one a reply ends on: the reply over it, a yes where that answers it, and your own words. */
@@ -551,7 +551,7 @@ $('#sit').addEventListener('keydown', event => {
 
   if (!one || event.repeat) return;
 
-  if (way && !(target.closest('.sitsaid, .sitpre, .lgdiff') && event.key.startsWith('Arrow'))) {
+  if (way && !(target.closest('.sitsaid, .sitpre, .askon, .lgdiff') && event.key.startsWith('Arrow'))) {
     event.preventDefault();
     return sitNext(one, way);
   }

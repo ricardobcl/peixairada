@@ -46,12 +46,28 @@ function spAboutOf(lines, over) {
     if (lines[row].trim()) title.unshift(lines[row].trim());
   }
 
-  return { title: title.join(' · '), text: lines.slice(start + 1, end).join('\n'), cut: start < 0 };
+  const block = lines.slice(start + 1, end).map(line => line.trimEnd());
+  const indent = Math.min(...block.filter(Boolean).map(line => line.search(/\S/)));
+
+  return {
+    title: title.join(' · '),
+    text: block
+      .map(line => line.slice(indent))
+      .join('\n')
+      .replace(/^\n+|\n+$/g, ''),
+    cut: start < 0,
+  };
 }
+
+/** What it is about, drawn over the question wherever it is answered from: to the letter, or that some of it is not here. */
+const askAboutHtml = ({ about }) =>
+  about
+    ? `<div class="askon">${about.title ? `<p>${esc(about.title)}</p>` : ''}<pre tabindex="0" aria-label="What it asks about">${esc(about.text)}</pre>${about.cut ? '<p>It starts above what its drawer shows: open the chat to read it whole.</p>' : ''}</div>`
+    : '';
 
 /** Claude Code's question as its screen has it: { q, about, opts: [{ k, t, d }] }, or null. The last run of answers 1, 2,
  *  3… down the screen; a description the indented lines under one; the question the lines over the first, down from the
- *  block it is about (spAboutOf), else two paragraphs at most, a tab's ☐ header and rules left out. */
+ *  block it is about (spAboutOf), else two paragraphs at most, the header of its tabs and rules left out. */
 function spAskOf(lines) {
   let start = -1;
 
@@ -101,7 +117,7 @@ function spAskOf(lines) {
     }
 
     if (SP_HINT.test(line)) break;
-    if (/^[☐☒✔◻■□]/.test(line)) continue;
+    if (/^(?:[☐☒✔◻■□]|Ask(?: · | {2}))/.test(line)) continue;
     paras[0].unshift(line);
     taken++;
   }
@@ -199,7 +215,8 @@ function spAskDraw() {
   panel.keys = rows.length || (late ? 9 : 0); // nothing is pressed on a screen not read yet
 
   const html = ask
-    ? (ask.q ? `<p class="spaq">${esc(ask.q)}</p>` : '') +
+    ? askAboutHtml(ask) +
+      (ask.q ? `<p class="spaq">${esc(ask.q)}</p>` : '') +
       rows
         .map(
           (option, index) =>
