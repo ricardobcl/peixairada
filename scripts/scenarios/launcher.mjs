@@ -62,7 +62,7 @@ export default async function (ctx) {
   await ctx.key('KeyL');
 
   await ctx.waitFor(
-    `document.querySelector('#pick').open && document.querySelectorAll('#picklist .pkrow.menu').length === 15`,
+    `document.querySelector('#pick').open && document.querySelectorAll('#picklist .pkrow.menu').length === 16`,
     { what: 'the launcher’s menu' },
   );
 
@@ -74,14 +74,15 @@ export default async function (ctx) {
       'Find',
       'Projects',
       'New chat',
-      'Pull requests',
-      'Toggle',
+      'The chats’ PRs',
+      'Switches',
       'Settings',
       'Keys',
       'Tour',
       'What’s new',
       'Release notes',
       'Home',
+      'PRs — what waits on you',
       'Space',
       'Skills',
       'Loops',
@@ -130,7 +131,7 @@ export default async function (ctx) {
   await ctx.key('KeyB');
   await ctx.waitFor(`!document.querySelector('#main').classList.contains('lhide')`, { what: 'shown again' });
 
-  // Toggle ›: a switch flipped, the menu stays; ← back out
+  // Switches ›: a switch flipped, the menu stays; ← back out
   await ctx.key('KeyL');
   await ctx.waitFor(`document.querySelector('#pick').open`, { what: 'the launcher once more' });
   for (let press = 0; press < 4; press++) await key('ArrowDown');
@@ -163,7 +164,81 @@ export default async function (ctx) {
   await key('Enter');
   await ctx.waitFor(`window.peix.prefs().sounds === false`, { what: 'and off again' });
   await key('ArrowLeft');
-  await ctx.waitFor(`document.querySelectorAll('#picklist .pkrow.menu').length === 15`, { what: 'back on the menu' });
+  await ctx.waitFor(`document.querySelectorAll('#picklist .pkrow.menu').length === 16`, { what: 'back on the menu' });
+
+  // every switch the settings have is here, under its own name, with its pane; one greyed there says why and stays
+  const inSettings = await ctx.evaluate(
+    `JSON.stringify([...document.querySelectorAll('#sbody input[role="switch"][id]')]
+      .filter(input => !input.closest('#spPlugins, .srow[hidden], .sgrp[hidden]'))
+      .map(input => input.closest('.csub, .srow').querySelector('b').textContent))`,
+  );
+
+  await ctx.fill('#pickq', '>');
+  await ctx.waitFor(`document.querySelector('#picklist .pkrow.toggle')`, { what: 'the actions and the switches' });
+  const names = (await rows()).filter(row => row.kind === 'toggle').map(row => row.text);
+
+  for (const name of JSON.parse(inSettings)) {
+    ctx.assert.ok(
+      names.some(text => text === name || text.startsWith(`${name} — `)),
+      `${name} among the switches: ${names}`,
+    );
+  }
+
+  const first = async query => {
+    await ctx.fill('#pickq', query);
+    return (await rows())[0];
+  };
+
+  await first('chat names');
+  await ctx.settle();
+  await ctx.shot('named');
+  ctx.assert.match((await first('>quiet hours')).text, /^Quiet hours/);
+  ctx.assert.equal((await first('>jira')).text, 'Settings › Jira');
+
+  ctx.assert.match(
+    (await first('>it says who waits for your review')).text,
+    / — Ask the fish is off$/,
+    'why, not what it does',
+  );
+
+  ctx.assert.equal((await first('>text size')).text, 'Settings › Appearance', 'a row that is no switch, by its pane');
+  const watch = await first('>watch the threads');
+
+  ctx.assert.match(watch.text, /^Watch the threads of open chats — Slack in the board is off$/);
+  await key('Enter');
+
+  ctx.assert.equal(
+    await ctx.evaluate(`document.querySelector('#slackWatch').checked`),
+    false,
+    'a greyed one stays off',
+  );
+
+  // one that deletes what it kept as it goes off is pressed in Settings, where that is said
+  ctx.assert.match((await first('>search every chat')).text, /^Search every chat/);
+  await key('Enter');
+
+  await ctx.waitFor(
+    `!document.querySelector('#pick').open && document.querySelector('#settings').open && document.querySelector('.srow:has(#findIndex)').offsetParent`,
+    { what: 'its row in Settings' },
+  );
+
+  ctx.assert.equal(await ctx.evaluate(`document.querySelector('#findIndex').checked`), true, 'the index still on');
+  await ctx.evaluate(`document.querySelector('#settings').close()`);
+
+  // a pane by its name
+  await ctx.key('KeyL');
+  await ctx.waitFor(`document.querySelector('#pick').open`, { what: 'the launcher for a pane' });
+  ctx.assert.equal((await first('settings jira')).text, 'Settings › Jira');
+  await key('Enter');
+
+  await ctx.waitFor(
+    `document.querySelector('#settings').open && document.querySelector('#settings .stabs [aria-selected="true"]')?.dataset.tab === 'jira'`,
+    { what: 'Settings on Jira' },
+  );
+
+  await ctx.evaluate(`document.querySelector('#settings').close()`);
+  await ctx.key('KeyL');
+  await ctx.waitFor(`document.querySelector('#pick').open`, { what: 'the launcher back' });
 
   // # the PR by its number
   await ctx.fill('#pickq', '#57');

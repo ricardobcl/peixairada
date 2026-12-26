@@ -3,22 +3,63 @@
 // sections — `>` narrows it to the actions and switches, `#` to the PRs, `@` to the projects, `!` to the tickets, `/`
 // to the skills (2026-12-13). Empty, it is a menu: → or ⏎ goes into a row with ›, ← (or ⌫ on an empty box) comes back
 // out of one opened from here (ctx.back).
-// Toggle holds every switch of the settings, ⏎ flips one and the menu stays. The rows are the pickers' own (#pick).
-const SWITCHES = [
-  ['notifyOn', 'Notifications'],
-  ['prOpinionOn', 'Haiku’s second opinion on a PR a chat names'],
-  ['autoUpdate', 'Update itself'],
-  ['soundsOn', 'Sounds'],
-  ['optMeta', '⌥ is Meta in the terminal'],
-  ['termGpu', 'Terminals drawn on the GPU — on at first'],
-  ['blockButtons', 'A button on a query or a command — on trial'],
-  ['autoTile', 'Auto-tiling — every new terminal a pane of its own, as i3'], // 2026-11-26
-  ['edgeDrops', 'A tab dropped on a pane’s edge splits it'], // 2026-12-14
-  ['darkFrame', 'Dark frame round a light chat'],
-  ['cardsSnipOne', 'A card’s words on one line'],
-  ['laneBed', 'The seabed in the status bar'],
-  ['skyOn', 'Space’s night sky'],
-  ['agCardOn', 'Space’s agent card'],
+// Switches holds every one of the settings, ⏎ flips one and the menu stays. The rows are the pickers' own (#pick).
+
+/** Turned off, what it kept is deleted: that is read, and pressed, in Settings. */
+const switchLoses = id => id === 'findIndex' || Object.values(TRACK).includes(`#${id}`);
+
+/** Every switch of the settings, read off its row there (2026-12-26: a list kept here by hand had fallen behind, under
+ *  names of its own), with its pane and, where it is greyed, why. A plugin's are its pane's alone, most of them named On. */
+const settingSwitches = () =>
+  [.../** @type {NodeListOf<HTMLInputElement>} */ (document.querySelectorAll('#sbody input[role="switch"][id]'))]
+    .filter(input => !input.closest('#spPlugins, .srow[hidden], .sgrp[hidden]'))
+    .map(input => {
+      const row = /** @type {HTMLElement} */ (input.closest('.csub, .srow'));
+      const pane = /** @type {HTMLElement} */ (input.closest('.spane'));
+      const say = row.querySelector('small')?.textContent || '';
+
+      return {
+        kind: 'toggle',
+        id: `tg:${input.id}`,
+        name: row.querySelector('b').textContent,
+        words: row.dataset.kw || '',
+        hint: pane.querySelector('.sph').textContent,
+        say,
+        why: input.disabled ? row.title || say : '',
+        on: () => input.checked,
+        flip: () => {
+          if (!input.checked || !switchLoses(input.id)) return input.click();
+          $('#pick').close();
+          settingsAt(pane.dataset.tab, `.srow:has(#${input.id})`);
+        },
+      };
+    });
+
+/** The settings' panes, each found by its name and by its rows' that are no switch, which are rows of their own here. */
+const settingPanes = () => {
+  const switches = new Set(settingSwitches().map(toggle => toggle.name));
+
+  return [.../** @type {NodeListOf<HTMLElement>} */ (document.querySelectorAll('#settings .stabs [data-tab]'))].map(
+    tab => ({
+      name: `Settings › ${tab.querySelector('span').textContent}`,
+      words: [...document.querySelectorAll(`#sbody [data-tab="${tab.dataset.tab}"] .srow b`)]
+        .map(name => name.textContent)
+        .filter(name => !switches.has(name))
+        .join(' '),
+      fn: () => settingsAt(tab.dataset.tab),
+    }),
+  );
+};
+
+/** What a row is found by: its names, then its other words that begin as one typed does — whole, there are too many to
+ *  hunt letter by letter. */
+const launchFields = (item, query) => [
+  item.name,
+  item.sub || '',
+  ...(item.words || '')
+    .toLowerCase()
+    .split(/[^\p{L}\p{N}]+/u)
+    .filter(word => query.split(/\s+/).some(typed => typed && word.startsWith(typed))),
 ];
 
 const toggleRows = () => [
@@ -38,13 +79,7 @@ const toggleRows = () => [
     on: () => state.awake.lid,
     flip: () => state.lidAsking || setAwake({ lid: !state.awake.lid }),
   },
-  ...SWITCHES.map(([el, name]) => ({
-    kind: 'toggle',
-    id: `tg:${el}`,
-    name,
-    on: () => $(`#${el}`).checked,
-    flip: () => $(`#${el}`).click(),
-  })),
+  ...settingSwitches(),
   // what else the status bar says, as its right-click has it (2026-12-14: every right-click action in the launcher)
   ...BAR_STATS.map(([key, label]) => ({
     kind: 'toggle',
@@ -113,7 +148,7 @@ const actionRows = () => {
           },
         ]),
     { name: 'Settings', hint: '⌘,', fn: () => settingsOpen(true) },
-    { name: 'Every key', hint: '?', fn: keysOpen },
+    { name: 'Every key', words: 'keyboard shortcuts', hint: '?', fn: keysOpen },
     { name: 'Take the tour', sub: ' — the board’s main parts, one at a time', fn: tourStart },
     { name: 'What’s new', sub: ` — ${NEWS.name}, four examples`, fn: () => newsOpen(0) },
     { name: 'Release notes', sub: ' — what the newest releases brought', fn: relNotesOpen },
@@ -125,7 +160,12 @@ const actionRows = () => {
     },
     { name: skillsOn() ? 'Leave Skills' : 'Skills — every skill your chats can reach', hint: '⌥⌘A', fn: skillsToggle },
     { name: loopsOn() ? 'Leave Loops' : 'Loops — what goes on without you', hint: '⌥⌘Z', fn: loopsToggle },
-    { name: prsOn() ? 'Leave PRs' : 'PRs — what waits on you on GitHub', hint: '⌥⌘Y', fn: prsToggle },
+    {
+      name: prsOn() ? 'Leave PRs' : 'PRs — what waits on you on GitHub',
+      words: 'pull requests',
+      hint: '⌥⌘Y',
+      fn: prsToggle,
+    },
     ...PLACES.filter(spec => spec.launcher).map(spec => ({
       name: spec.on() ? `Leave ${spec.title}` : spec.title,
       sub: ' — a plugin’s place',
@@ -288,6 +328,7 @@ const actionRows = () => {
             .filter(row => !row.hr && !row.off)
             .map(row => ({ name: row.t, sub: row.sub ? ` — ${row.sub}` : '', fn: row.fn })),
         ]),
+    ...settingPanes(),
   ].map(action => ({ kind: 'action', id: `ac:${action.name}`, ...action }));
 };
 
@@ -311,18 +352,24 @@ const LAUNCH_MENU = () => {
     { name: 'Projects', hint: '⌥⌘P', icon: ICON.folder, go: () => pickOpen('project', { back: 'launch' }) },
     { name: 'New chat', hint: '⌥⌘N', icon: '＋', go: () => pickOpen('new', { back: 'launch' }) },
     {
-      name: 'Pull requests',
+      name: 'The chats’ PRs',
       hint: yours ? `${yours} need${yours === 1 ? 's' : ''} you` : 'every chat’s',
       icon: ICON.pr,
       go: () => pickOpen('prs', { back: 'launch' }),
     },
-    { name: 'Toggle', hint: 'every switch', icon: '⏻', go: () => pickOpen('toggle', { back: 'launch' }) },
+    {
+      name: 'Switches',
+      hint: 'every one of the settings',
+      icon: '⏻',
+      go: () => pickOpen('toggle', { back: 'launch' }),
+    },
     { name: 'Settings', hint: '⌘,', icon: ICON.cog, go: () => settingsOpen(true), leaf: true },
     { name: 'Keys', hint: '?', icon: ICON.key, go: keysOpen, leaf: true },
     { name: 'Tour', hint: 'the main parts', icon: '⇢', go: tourStart, leaf: true },
     { name: 'What’s new', hint: NEWS.name, icon: '✦', go: () => newsOpen(0), leaf: true },
     { name: 'Release notes', hint: 'the newest', icon: '✦', go: relNotesOpen, leaf: true },
     { name: 'Home', hint: '⌥⌘0', icon: '⌂', go: hotHome, leaf: true },
+    { name: 'PRs — what waits on you', hint: '⌥⌘Y', icon: ICON.pr, go: prsToggle, leaf: true },
     { name: 'Space', hint: '⌥⌘X', icon: '◎', go: spToggle, leaf: true },
     { name: 'Skills', hint: '⌥⌘A', icon: ICON.book, go: skillsToggle, leaf: true },
     { name: 'Loops', hint: '⌥⌘Z', icon: '↻', go: loopsToggle, leaf: true },
@@ -512,13 +559,13 @@ function launchRows(raw) {
   const agents =
     !want('action') || !query ? [] : best(agentActs(), action => [agentShort(action.agent.name), action.agent.name]); // by an agent's name (2026-11-06)
 
-  const actions = !want('action')
-    ? []
-    : best(actionRows(), action => [action.name, action.sub || '', action.words || '']);
+  const actions = !want('action') ? [] : best(actionRows(), action => launchFields(action, query));
 
-  const toggles = !want('toggle') ? [] : best(toggleRows(), toggle => [toggle.name]);
+  const toggles = !want('toggle') ? [] : best(toggleRows(), toggle => launchFields(toggle, query));
 
-  const known = [...chats, ...projects, ...skills, ...prs, ...tickets, ...agents, ...actions, ...toggles];
+  // a switch typed by its whole name leads an action that only has its letters
+  const does = toggles[0]?.name.toLowerCase() === query ? [...toggles, ...actions] : [...actions, ...toggles];
+  const known = [...chats, ...projects, ...skills, ...prs, ...tickets, ...agents, ...does];
 
   if (pre && !'#!'.includes(pre)) return known;
 
@@ -635,11 +682,12 @@ function launchRow(item, index, sel, mark, heads = pick.mode === 'launch') {
 
   if (item.kind === 'toggle') {
     return row(
-      'toggle',
+      `toggle${item.why ? ' off' : ''}`,
       '<span class="ac">⏻</span>',
-      mark(item.name),
+      `${mark(item.name)}${item.why ? `<span class="cur"> — ${esc(item.why)}</span>` : ''}`,
       item.hint ? esc(item.hint) : '',
       swHtml(item.on()),
+      item.say ? ` title="${esc(item.say)}"` : '',
     );
   }
 

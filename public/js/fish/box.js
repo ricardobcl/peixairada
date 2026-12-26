@@ -203,6 +203,7 @@ function fishSetDraw() {
     $(`#${id}`).checked = !!on;
     $(`#${id}`).disabled = !set;
     $(`#${id}`).closest('.srow').classList.toggle('off', !set);
+    $(`#${id}`).closest('.srow').title = set ? '' : 'Ask the fish is off';
   }
 }
 

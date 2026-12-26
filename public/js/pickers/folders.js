@@ -290,7 +290,7 @@ function pickRender(keep = false) {
       pick.mode === 'launch'
         ? launchRows(raw)
         : pick.mode === 'toggle'
-          ? hunt(toggleRows(), toggle => [toggle.name])
+          ? hunt(toggleRows(), toggle => launchFields(toggle, query))
           : pick.mode === 'asking'
             ? hunt(askingNow(), chatFields).map(session => ({ kind: 'chat', id: session.id, s: session, asks: true }))
             : hunt(allPrs(), pr => [pr.label, pr.title || '', pr.chat || '']).map(pr => ({

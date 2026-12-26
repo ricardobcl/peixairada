@@ -196,7 +196,7 @@ export default async function (ctx) {
   );
 
   await ctx.waitFor(
-    `[...document.querySelectorAll('#picklist .pkrow')].some(r => /Haiku’s second opinion/.test(r.textContent))`,
+    `[...document.querySelectorAll('#picklist .pkrow')].some(r => /Ask Haiku where the rules cannot tell/.test(r.textContent))`,
     { what: 'its switch among the launcher’s' },
   );
 
