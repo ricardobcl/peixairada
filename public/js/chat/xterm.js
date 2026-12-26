@@ -1078,6 +1078,10 @@ function attachTerm(tm, term) {
   gpuAgain(tm); // given up on a while ago: the GPU again, refitted with the rest of the attach
   tm.held = []; // what the last socket had waiting behind a refit is that drawer's
 
+  // The box you opened this chat from gives its keys up; a drawer that comes by itself (the server back, a chat resumed
+  // by the fish) takes them from no box you write in.
+  tm.openedFrom = state.current && syncedChat === state.current ? null : document.activeElement;
+
   Object.assign(tm, {
     id: term.id,
     sessionId: term.sessionId,
@@ -1117,7 +1121,9 @@ function openTermSocket(tm, term) {
     tm.snapSaid = null;
     tm.followsLook = false; // until its save says so
     fitTerm(tm, true);
-    if (tm.g === focusG) tm.xt.focus();
+    const at = document.activeElement;
+
+    if (tm.g === focusG && (!boxKeeps(at) || at === tm.openedFrom)) tm.xt.focus();
     readFocusFromScreen(tm);
   };
 

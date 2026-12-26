@@ -631,6 +631,8 @@ const paneLabel = url => {
   }
 };
 
+let syncedChat = null; // the chat syncTerm last ran for: a drawer attached for another is one you opened (attachTerm)
+
 // Keep the pane right for the viewed chat: the body under the strip — its zsh on that tab, its claude drawer while
 // it runs here (attached under a page's tab too: the native pane covers it, nothing re-attaches on the way back), the
 // transcript otherwise — then the strip, then the shell's word (postPane). Runs on every open and SSE update, so it
@@ -669,6 +671,7 @@ function syncTerm(session) {
     }
   }
 
+  syncedChat = session?.id ?? null;
   placeLog(session, place);
   placeChanges(session, place);
   placeTimeline(session, place);
