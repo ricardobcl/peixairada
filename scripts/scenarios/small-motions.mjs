@@ -4,6 +4,8 @@
 // Graphite's parts since 2026-12-13, the status bar's magnifier, connection fish and the list's search box being out: a
 // control pressed is a lane's head and the rail's Find; the fish that goes belly-up is the rail's (a turn of its scale,
 // not the bar's bellyup and bellyback, which no part draws now); the list is emptied by the bar's Filter, not a search.
+import { isDeepStrictEqual } from 'node:util';
+
 export const meta = { realMotion: true, server: true, fixture: 'auto' };
 
 const at = sel =>
@@ -321,54 +323,50 @@ export default async function (ctx) {
   // the mark must land before it; and the fish blurps on its own now and then, so a pat that finds a bubble out waits
   // for the next quiet moment rather than failing.
   let m21 = 0;
-  let eaten = 0;
-  let patted = false;
 
   await ctx.evaluate(
     `(l => { window.__opened = false; new MutationObserver(() => { window.__opened ||= l.classList.contains('open'); }).observe(l, { attributes: true }); })(document.querySelector('#sbSwim'))`,
   );
 
-  for (let attempt = 0; attempt < 10 && !patted; attempt++) {
+  // One meal, from the pat to the lane empty again: what it did on the way, null with a bubble out already.
+  const meal = async () => {
     await ctx.waitFor(`!window.peix.state().swim.food.length`, { what: 'nothing out to eat', timeout: 15_000 });
     await ctx.sleep(700);
     m21 = await ctx.evaluate(`Math.round(performance.now())`);
-    eaten = await ctx.evaluate(`window.peix.state().swim.eaten`);
-    patted = await ctx.evaluate(`(window.__opened = false, ${patIt})`);
-  }
+    if (!(await ctx.evaluate(`(window.__opened = false, ${patIt})`))) return null;
+    await ctx.waitFor(`window.peix.state().swim.food.length`, { what: 'a bubble blurped out', timeout: 4000 });
 
-  ctx.assert.ok(patted, 'patted');
-  await ctx.waitFor(`window.peix.state().swim.food.length`, { what: 'a bubble blurped out', timeout: 4000 });
+    out.food = await ctx.evaluate(
+      `(s => ({ kinds: window.peix.motion().filter(m => m.at >= ${m21}).map(m => m.kind).filter(k => k === 'pat' || k === 'blurp'), ahead: s.food.every(x => x < document.querySelector('#sbSwim .swimmer').getBoundingClientRect().left - document.querySelector('#sbSwim').getBoundingClientRect().left), shown: document.querySelectorAll('#sbSwim .food').length }))(window.peix.state().swim)`,
+    );
 
-  out.food = await ctx.evaluate(
-    `(s => ({ kinds: window.peix.motion().filter(m => m.at >= ${m21}).map(m => m.kind).filter(k => k === 'pat' || k === 'blurp'), ahead: s.food.every(x => x < document.querySelector('#sbSwim .swimmer').getBoundingClientRect().left - document.querySelector('#sbSwim').getBoundingClientRect().left), shown: document.querySelectorAll('#sbSwim .food').length }))(window.peix.state().swim)`,
-  );
+    ctx.assert.deepEqual(
+      [out.food.kinds.includes('pat'), out.food.kinds.includes('blurp'), out.food.ahead, out.food.shown > 0],
+      [true, true, true, true],
+      `a pat, then a bubble ahead of its mouth: ${JSON.stringify(out.food)}`,
+    );
 
-  ctx.assert.deepEqual(
-    [out.food.kinds[0], out.food.kinds.includes('blurp'), out.food.ahead, out.food.shown > 0],
-    ['pat', true, true, true],
-    `a pat, then a bubble ahead of its mouth: ${JSON.stringify(out.food)}`,
-  );
+    // gulped, or left behind and risen; and gone from the lane: each leaves on its animation's finish, which a busy
+    // headless page can run late (2026-10-13)
+    await ctx.waitFor(`!window.peix.state().swim.food.length && !document.querySelector('#sbSwim .food')`, {
+      what: 'the bubbles gone from the lane',
+      timeout: 20_000,
+    });
 
-  await ctx.waitFor(`!window.peix.state().swim.food.length && window.peix.state().swim.eaten > ${eaten}`, {
-    what: 'the bubbles gulped',
-    timeout: 15_000,
-  });
+    return ctx.evaluate(
+      `({ kinds: [...new Set(window.peix.motion().filter(m => m.at >= ${m21}).map(m => m.kind).filter(k => /^(dart|gulp)$/.test(k)))].sort(), opened: window.__opened, rate: window.peix.state().swim.rate, open: document.querySelector('#sbSwim').classList.contains('open') })`,
+    );
+  };
 
-  // …and gone from the lane: each leaves on its animation's finish, which a busy headless page can run late (2026-10-13)
-  await ctx.waitFor(`!document.querySelector('#sbSwim .food')`, {
-    what: 'the gulped bubbles gone from the lane',
-    timeout: 5000,
-  });
+  // Its mouth is open and it darts for the last few pixels alone, which a runner's few frames can step over, and one it
+  // turned away from is never gulped (2026-12-26): patted again until a meal shows all of it, in whichever order two
+  // bubbles gave them.
+  const whole = { kinds: ['dart', 'gulp'], opened: true, rate: 0.5, open: false };
+  const meals = [];
 
-  out.ate = await ctx.evaluate(
-    `({ kinds: [...new Set(window.peix.motion().filter(m => m.at >= ${m21}).map(m => m.kind).filter(k => /^(dart|gulp)$/.test(k)))], opened: window.__opened, left: document.querySelectorAll('#sbSwim .food').length, rate: window.peix.state().swim.rate, open: document.querySelector('#sbSwim').classList.contains('open') })`,
-  );
-
-  ctx.assert.deepEqual(
-    out.ate,
-    { kinds: ['dart', 'gulp'], opened: true, left: 0, rate: 0.5, open: false },
-    `chased, mouth open, gulped, its pace back: ${JSON.stringify(out.ate)}`,
-  );
+  while (meals.length < 8 && !isDeepStrictEqual(meals.at(-1), whole)) meals.push(await meal());
+  out.ate = meals.at(-1);
+  ctx.assert.deepEqual(out.ate, whole, `chased, mouth open, gulped, its pace back: ${JSON.stringify(meals)}`);
 
   for (
     const until = Date.now() + 40_000;

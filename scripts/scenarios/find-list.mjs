@@ -92,11 +92,9 @@ export default async function (ctx) {
 
   ctx.assert.deepEqual([out.found.count, out.found.now], ['1 of 5', 'cards']);
 
+  // the list's own slides alone: a lane's count rolls, and the bar's fish may blurp a bubble meanwhile
   ctx.assert.deepEqual(
-    (await ctx.peix('motion()'))
-      .slice(moves)
-      .map(move => move.kind)
-      .filter(kind => kind !== 'roll'), // a lane's count
+    (await ctx.peix('motion()')).slice(moves).filter(move => ['flip', 'enter', 'leave'].includes(move.kind)),
     [],
     'nothing slides at a letter',
   );
