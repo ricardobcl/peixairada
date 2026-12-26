@@ -1,6 +1,7 @@
 // Idle drawers: ended after DRAWER_IDLE_MS with no page on them.
 import { statusOf } from '../sessions.mjs';
 import { sessions } from '../state.mjs';
+import { nextWake } from '../wakes.mjs';
 import { killTerm } from './spawn.mjs';
 import { terms } from './terms.mjs';
 
@@ -9,7 +10,8 @@ import { terms } from './terms.mjs';
 // page on it (2026-09-27). A drawer whose claude has been idle — the registry's word: not busy, not
 // waiting — with no sub-agent or background task at work, no page attached, and no word in the chat nor the drawer's
 // own start within DRAWER_IDLE_MS, is ended as Done ends it. The chat loses nothing: the transcript is on disk, the
-// card goes stale, and its >_ resumes it. A chat waiting on a question is left standing, and so is every zsh. 0 disables.
+// card goes stale, and its >_ resumes it. A chat waiting on a question is left standing, one that set itself to wake
+// too (the wake-up is its claude's, and would go with it), and so is every zsh. 0 disables.
 const DRAWER_IDLE_MS = Number(process.env.DRAWER_IDLE_MS ?? 24 * 60 * 60_000);
 
 export function sweepDrawers() {
@@ -26,6 +28,7 @@ export function sweepDrawers() {
       if (
         session.agentsRunning ||
         session.tasks?.size ||
+        nextWake(session, now) ||
         (session.live?.status ? session.live.status !== 'idle' : st === 'working' || st === 'needs-input')
       ) {
         continue;

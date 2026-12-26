@@ -1,11 +1,25 @@
 // A drawer whose claude sits idle with no page on it is ended after DRAWER_IDLE_MS (2026-09-27: a week of chats had
-// left 72 of them at 13 GB); one with a page attached stays. Two fake claudes on a throwaway server with the window
-// at 3 s and the registry poll at 1.2 s.
+// left 72 of them at 13 GB); one with a page attached stays, and so does one whose chat set itself to wake. Fake claudes
+// on a throwaway server with the window at 3 s and the registry poll at 1.2 s.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { appendFileSync, readdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { alive, startTestServer, tmpDir, waitFor } from '../lib/testserver.mjs';
-import { defaultFixture } from '../scripts/fixture.mjs';
+import { defaultFixture, replyLines, toolLines } from '../scripts/fixture.mjs';
+
+/** A page on a drawer. */
+async function pageOn(srv, id) {
+  const ws = new WebSocket(srv.ws(`api/terminals/${id}/ws`));
+
+  await new Promise((res, rej) => {
+    ws.onopen = res;
+    ws.onerror = rej;
+  });
+
+  return ws;
+}
 
 test(
   'an idle drawer with no page on it is ended after DRAWER_IDLE_MS; one with a page attached is not',
@@ -19,22 +33,11 @@ test(
       // shell had drawerA's ended before its fake registered (2026-10-03) — then drawerA's page leaves. Each page goes on as soon as
       // its drawer is there (2026-10-13: waiting for both, drawerA's sat alone while drawerB's holder was still starting — slow with
       // every test file spawning at once — and was ended before it was looked at).
-      const page = async started => {
-        const ws = new WebSocket(srv.ws(`api/terminals/${started.body.terminal.id}/ws`));
-
-        await new Promise((res, rej) => {
-          ws.onopen = res;
-          ws.onerror = rej;
-        });
-
-        return ws;
-      };
-
       const start = async () => {
         const started = await srv.post('api/terminals', { cwd: process.cwd(), cols: 90, rows: 24 });
 
         assert.equal(started.status, 201, JSON.stringify(started.body));
-        return /** @type {const} */ ([started, await page(started)]);
+        return /** @type {const} */ ([started, await pageOn(srv, started.body.terminal.id)]);
       };
 
       const [[drawerA, wa], [drawerB, ws]] = await Promise.all([start(), start()]);
@@ -63,3 +66,63 @@ test(
     }
   },
 );
+
+test('a chat that set itself to wake keeps its drawer', { timeout: 40_000 }, async () => {
+  const fx = defaultFixture(tmpDir('peix-fx-'), { cwdA: process.cwd(), cwdB: tmpdir() });
+  const srv = await startTestServer({ claudeDir: fx.dir, fake: true, env: { DRAWER_IDLE_MS: '3000' } });
+
+  try {
+    const start = async () => {
+      const { id } = (await srv.post('api/terminals', { cwd: process.cwd(), cols: 90, rows: 24 })).body.terminal;
+      const ws = await pageOn(srv, id);
+      const now = async () => (await srv.terminals()).find(term => term.id === id);
+
+      return { ws, now, chat: await waitFor(async () => (await now()).sessionId, { what: 'its chat' }) };
+    };
+
+    const [waking, plain] = await Promise.all([start(), start()]);
+    const projects = join(fx.dir, 'projects');
+
+    waking.ws.send(JSON.stringify({ t: 'in', d: 'check the release in two days' }));
+    await new Promise(done => setTimeout(done, 200));
+    waking.ws.send(JSON.stringify({ t: 'in', d: '\r' }));
+
+    const file = await waitFor(
+      () => readdirSync(projects, { recursive: true }).find(name => String(name).endsWith(`${waking.chat}.jsonl`)),
+      { what: 'its transcript' },
+    );
+
+    const when = new Date(Date.now() + 49 * 3600_000);
+    const cron = `${when.getMinutes()} ${when.getHours()} ${when.getDate()} ${when.getMonth() + 1} *`;
+    const of = { id: waking.chat, cwd: process.cwd() };
+
+    const lines = [
+      ...toolLines({
+        ...of,
+        name: 'CronCreate',
+        input: { cron, prompt: 'check the release', recurring: false },
+        result: `Scheduled one-shot task ab12cd34 (${cron})`,
+        toolUseResult: { id: 'ab12cd34', recurring: false },
+      }),
+      ...replyLines({ ...of, text: 'I will look again then.' }),
+    ];
+
+    appendFileSync(join(projects, String(file)), `${lines.map(line => JSON.stringify(line)).join('\n')}\n`);
+
+    await waitFor(
+      async () =>
+        (await srv.api('api/sessions')).body.sessions.find(session => session.id === waking.chat)?.wake?.kind ===
+        'cron',
+      { what: 'its wake-up' },
+    );
+
+    waking.ws.close();
+    await new Promise(done => setTimeout(done, 1500));
+    plain.ws.close();
+    await waitFor(async () => (await plain.now())?.exited != null, { what: 'the other, left later, to be ended' });
+    await new Promise(done => setTimeout(done, 1500)); // a look more
+    assert.equal((await waking.now()).exited, null, 'the one that will wake runs on');
+  } finally {
+    await srv.stop();
+  }
+});

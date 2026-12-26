@@ -967,7 +967,7 @@ read: keep the server on `127.0.0.1` — past it, the key crosses your network u
 | `USAGE` | on | `off` hides the plan usage |
 | `JIRA_API_TOKEN` | the keychain's | the Jira token, if you'd rather not keep it in the keychain |
 | `UNDO_CLOSE_MS` | 10 s | how long a zsh closed from its tab can come back; `0` ends it at once |
-| `DRAWER_IDLE_MS` | 24 h | an unwatched idle Claude in its drawer ends itself; `0` never |
+| `DRAWER_IDLE_MS` | 24 h | an unwatched idle Claude in its drawer ends itself, unless it is set to wake; `0` never |
 | `VSWEB_FRESH_MS` | 1 h | how often VS Code Web's newest build is fetched ahead of time; `0` never |
 | `CLAUDE_BIN` `GH_BIN` `CODE_BIN` `TASK_BIN` | from `PATH` | where the CLIs are |
 | `CHROME` | Google Chrome | the headless Chrome lunch's Instagram looks and the browser checks run — chrome-headless-shell where Google Chrome is blocked |
