@@ -49,14 +49,16 @@ function knownTo(session) {
   return Math.max(at(from.said), at(threads.get(from.key)?.at), Number(slackKept.seen[from.key]) || 0);
 }
 
-/** How many answers its thread has that neither you nor its Claude has seen: 0 while the watch is off. */
+/** How many answers its thread has that neither you nor its Claude has seen: 0 while the watch is off. An answer of
+ *  yours, sent from Slack itself, is news to nobody, and what stands before it you saw. */
 export function newsOf(session) {
   const seen = on() && session.slack?.from && found.get(session.slack.from.key);
 
   if (!seen) return 0;
-  const known = knownTo(session);
+  const yours = seen.filter(({ id }) => look.me && id === look.me).map(({ ts }) => Number(ts));
+  const known = Math.max(knownTo(session), ...yours);
 
-  return seen.filter(({ ts, id }) => Number(ts) > known && !(look.me && id === look.me)).length;
+  return seen.filter(({ ts }) => Number(ts) > known).length;
 }
 
 /** The chats watched now, a thread once: the latest first. */

@@ -131,6 +131,19 @@ test('new replies in the thread a chat came from are counted, till its Claude or
 
   assert.ok(!readFileSync(`${srv.dir}/state.json`, 'utf8').includes('nobody stores'), 'no word of theirs is kept');
 
+  // you answer in Slack itself, not from the board: what they said before it is seen, what they say after it is new
+  const asks = { who: 'Noor Haddad', at: at(0.8), text: 'and the other one?' };
+  const answered = { ...mine, at: at(0.6), text: 'done too' };
+  const after = { who: 'Noor Haddad', at: at(0.4), text: 'thank you' };
+  const told = [early, mine, late, later, newest, asks];
+
+  play([answerOf(root, told)]);
+  await fresh(1, 'one more again');
+  play([answerOf(root, [...told, answered])]);
+  await fresh(0, 'answered in Slack');
+  play([answerOf(root, [...told, answered, after])]);
+  await fresh(1, 'said after your answer');
+
   // Slack said no: the word of it, and the count stands
   play([{ name: READ, input: input(root), result: 'ratelimited', failed: true }]);
 
