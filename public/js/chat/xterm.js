@@ -380,7 +380,9 @@ function awaitRepaint(tm, size, told) {
   if (told) hold.got = 0;
   if (told) hold.arm(REPAINT_WAIT_MS);
   else if (fresh) hold.arm(0);
-  else hold.resume(); // the PTY already that size: nothing more is coming fitNote(tm, 'wait', { to: `${d.cols}x${d.rows}`, told });
+  else hold.resume(); // the PTY already that size: nothing more is coming
+
+  fitNote(tm, 'wait', { to: `${size.cols}x${size.rows}`, told });
 }
 
 /** The wait over — answered, or given up on: the grid the PTY was told of, then everything that came. */
