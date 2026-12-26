@@ -26,7 +26,8 @@ import { linkTermToRegistry, parentPids, untied } from './terminals/spawn.mjs';
 import { terms } from './terminals/terms.mjs';
 import { indexFile } from './transcript/read.mjs';
 
-export function scanProjects() {
+/** Every transcript there is, read a file a turn: the plugins' processes start meanwhile (boot.mjs). */
+export async function scanProjects() {
   if (!existsSync(PROJECTS_DIR)) return;
 
   for (const slug of readdirSync(PROJECTS_DIR)) {
@@ -47,6 +48,8 @@ export function scanProjects() {
       } catch (error) {
         console.error(`[peixairada] ${join(dir, name)} could not be read — ${error?.message || error}`);
       } // one chat, never the boot (2026-10-14)
+
+      await new Promise(resolve => setImmediate(resolve));
     }
   }
 }

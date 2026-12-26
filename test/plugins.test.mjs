@@ -359,6 +359,63 @@ test('plugins: started again, one has the words of the chats read before it', { 
   }
 });
 
+// The boot reads the chats while its plugins start (2026-12-26): one that takes longer than the reading is told every word
+// of it, the first of a long chat too, not the last of each alone, as one started later is.
+test('plugins: one that comes up after the chats were read has every word of them', { timeout: 30_000 }, async () => {
+  const plugs = realpathSync(tmpDir('peix-plugs-'));
+  const claudeDir = tmpDir('peix-plugfix-');
+  const dir = tmpDir('peix-');
+  const cwd = realpathSync(tmpDir('peix-plugcwd-'));
+  const at = new Date(Date.now() - 3600_000);
+
+  plugin(
+    join(plugs, 'hello'),
+    { name: 'hello', api: 8, server: 'server.mjs' },
+    {
+      'server.mjs': `await new Promise(resolve => setTimeout(resolve, 700));
+${HELLO_SERVER.replace(
+  "path === '/ping'",
+  "path === '/seen') return { body: { seen } };\n    if (path === '/ping'",
+).replace(
+  'export function start(ctx) {',
+  'let seen;\nexport async function start(ctx) {\n  seen = (await ctx.chats()).length;',
+)}`,
+    },
+  );
+
+  const {
+    chats: [chat],
+  } = makeFixture(claudeDir, [
+    {
+      cwd,
+      prompt: 'what broke in HELLO-42?',
+      reply: 'HELLO-7',
+      lines: id =>
+        Array.from({ length: 200 }, (_, index) =>
+          replyLines({ id, cwd, text: index === 199 ? 'HELLO-9' : `step ${index}`, at }),
+        ).flat(),
+    },
+    { cwd, prompt: 'hi', reply: 'Hi.' },
+  ]);
+
+  writeFileSync(join(dir, 'config.json'), JSON.stringify({ plugins: [plugs] }));
+  const srv = await startTestServer({ dir, claudeDir });
+
+  const ids = async () =>
+    (await srv.api('api/sessions')).body.sessions.find(entry => entry.id === chat.id).x?.hello?.ids.join();
+
+  try {
+    assert.equal((await srv.api('api/x/hello/seen')).body.seen, 2, 'both chats were read before it was up');
+    await waitFor(async () => (await ids()) === 'HELLO-42,HELLO-7,HELLO-9', { what: 'its first words and its last' });
+
+    // started again, once the boot is over: the last words alone are kept
+    await srv.post('api/plugins/restart', { dir: join(plugs, 'hello') });
+    await waitFor(async () => (await ids()) === 'HELLO-9', { what: 'the last ones, kept' });
+  } finally {
+    await srv.stop();
+  }
+});
+
 // With no plugin named the words are let go as they are read (noteText): the first one added found nothing on the cards
 // there, till each chat spoke again or the board restarted (2026-12-26).
 test('plugins: the first one a running board is given has the words said before it', { timeout: 60_000 }, async () => {

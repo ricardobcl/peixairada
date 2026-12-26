@@ -128,14 +128,26 @@ export async function main() {
 
   loadConfig();
   loadStore(); // the loops' runs (2026-12-14): before the transcripts, so a run's chat is known for one as it is read
-  await loadPlugins(); // the setup names them (2026-11-27): before the transcripts are read, so their text hooks see every line
+  // The setup's plugins (2026-11-27) start in processes of their own, about half a second for all of them, and the
+  // transcripts are read meanwhile (2026-12-26): one up after some were read is told all that was said in them (noteText).
+  const plugs = loadPlugins();
+
+  plugs.catch(() => {}); // heard where it is awaited, below: not an unhandled one before that
   rmSync(join(LUNCH_DIR, 'chrome'), { recursive: true, force: true }); // lunch's Instagram login, a Chrome profile, gone with the login (2026-11-23)
   // The transcripts are watched before they are read (2026-10-14): FSEvents tells only of what comes after the watch
   // starts, and a reply written while the scan or the adoption ran stayed unread until the file's next line.
   const pendingFiles = new Map();
+  const early = new Set(); // what changed while they were read, looked at once they are
+  let reading = true;
 
   function onFsEvent(_ev, rel) {
     if (!rel) return;
+
+    if (reading) {
+      early.add(rel);
+      return;
+    }
+
     findTouched(String(rel)); // its words, for ⇧⌘F (2026-12-21)
     tokensTouched(rel); // a chat's or its agent's replies, for their token counts (2026-11-29)
     const parts = String(rel).split('/');
@@ -181,7 +193,10 @@ export async function main() {
   }
 
   watchProjects();
-  scanProjects();
+  await scanProjects();
+  await plugs;
+  reading = false;
+  for (const rel of early) onFsEvent('change', rel);
   setTimeout(scanTokens, 1000); // after the boot's own reading: what was written since, a slice a turn (2026-12-03)
   setTimeout(startFind, 2000); // the words of every chat (2026-12-21), on a thread of its own
   pollUsage(); // the plan's windows, polled whether or not a page is open, for the panel's graph (2026-11-29)
@@ -252,7 +267,9 @@ export async function main() {
   // An agent gone quiet stops counting; a task past its expiry stops running. Both are only visible on a push, and
   // a chat whose last word was "monitor started" has nothing else to push.
   const poll = () => {
-    if (!projectsWatch && watchProjects()) scanProjects();
+    if (!projectsWatch && watchProjects()) {
+      scanProjects().catch(error => console.error('[peixairada] the transcripts’ folder', error));
+    }
 
     // a live chat's file looked at: what an event never told of is read (2026-10-14) — a stat when nothing was
     for (const file of [...sessions.values()]

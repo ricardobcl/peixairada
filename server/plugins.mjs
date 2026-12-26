@@ -314,7 +314,7 @@ async function startPlugin(plugin) {
       `[peixairada] plugin ${plugin.name}${plugin.version ? ` ${plugin.version}` : ''} from ${tildePath(plugin.dir)}`,
     );
 
-    if (plugin.texts && booted) {
+    if (plugin.texts) {
       hearKept(plugin).catch(error => console.error(`[peixairada] plugin ${plugin.name}: the chats' words:`, error));
     }
   } catch (thrown) {
@@ -563,8 +563,13 @@ export function runsOn(entry, to, names) {
   }
 }
 
-/** At boot, once: before the transcripts are read, so their text hooks see every line. */
+/** At boot, once: while the transcripts are read, whose every word is kept meanwhile, so their text hooks see each. */
 export async function loadPlugins() {
+  boardBooted.promise.then(() => {
+    trimmed = true;
+    for (const list of kept.values()) keepLast(list);
+  });
+
   await syncPlugins();
   booted = true;
 }
@@ -827,7 +832,7 @@ const CALLS = {
       : null,
   launchers: (plugin, cwd) => launchersFor(cwd),
   chat: (plugin, id) => (sessions.has(id) ? summary(sessions.get(id)) : null),
-  // At once, with what is read so far: a plugin starts before the chats are read, and the boot waits for its start
+  // At once, with what is read so far: a plugin starts while the chats are read, and the boot waits for its start
   // (loadPlugins), so a start that waited for the boot would hold it for START_MS and be ended. Followed, the rest are
   // told once the boot has read them (chatsAll).
   chats: plugin => allBriefs(plugin),
@@ -1183,6 +1188,7 @@ function beat() {
 
 // ---- the chats' words -----------------------------------------------------------------------------------------------
 const kept = new Map(); // a chat → its last words, [text, ts, by], for a plugin started after them
+let trimmed = false; // …only the last: not before the boot is over, as its plugins come up while the chats are read
 let missed = false; // …let go with no plugin named: read again for the first there is (readBack)
 let back = Promise.resolve(); // …that reading, once there was one
 
@@ -1208,7 +1214,7 @@ export function noteText(session, text, ts, by) {
     const list = kept.get(session.id) || [];
 
     list.push([text, ts, by]);
-    keepLast(list);
+    if (trimmed) keepLast(list);
     kept.set(session.id, list);
   }
 
@@ -1247,7 +1253,7 @@ async function readBack() {
   }
 }
 
-/** A plugin started once the transcripts were read is told what was said before it. */
+/** A plugin that comes up is told what was said before it. */
 async function hearKept(plugin) {
   if (missed) {
     missed = false;
