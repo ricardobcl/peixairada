@@ -3,7 +3,8 @@
 // and the bar's count goes; with the panel open meanwhile, hers comes in and one deleted goes; a message of yours whose
 // answer was lost — GitHub's, or the board's as its server started again — says it may have gone, and is there once.
 // And of what you type: a message half written is back in the box once an edit is saved, and an edit GitHub is slow to
-// take, or does not, ends without touching the one begun since.
+// take, or does not, ends without touching the one begun since. A page loaded again has the half, the edit's words, what
+// did not go and, as one that may have, what was on its way.
 import { waitFor } from '../../lib/testserver.mjs';
 import { startFakeGitHub } from '../fakes/fakegithub.mjs';
 
@@ -187,6 +188,52 @@ export default async function (ctx) {
     ctx.assert.deepEqual(await box(), ['see you there, once the', true], 'its words are there for the next edit');
     await click('#rmediting [data-rm="unedit"]');
     ctx.assert.deepEqual(await box(), ['half of a long', false], 'and the half is back at the end');
+
+    // the page loaded again: one refused, one on its way and never answered, one behind it, an edit and the half
+    gh.fault = (method, path) => (posts(method, path) ? { status: 422 } : null);
+    await ctx.fill('#rmbox', 'refused');
+    await enter();
+    await ctx.waitFor(`!!${query('#rmlog .rmmsg.out.fail')}`, { what: 'one refused' });
+    const lateAsk = [];
+
+    gh.fault = (method, path) => {
+      if (!posts(method, path)) return null;
+      lateAsk.push(path);
+      return { status: 502, wait: 5000 };
+    };
+
+    await ctx.fill('#rmbox', 'on its way');
+    await enter();
+    await ctx.fill('#rmbox', 'behind it');
+    await enter();
+    await waitFor(() => lateAsk.length === 1, { what: 'GitHub asked' });
+    await ctx.fill('#rmbox', 'half of\na longer one\n\nin a few lines');
+    await edit('see you there');
+    await ctx.fill('#rmbox', 'see you there at noon');
+    await ctx.reload();
+    await ctx.waitFor(`!!${query('#sbChat')}`, { what: 'the chat in the bar again' });
+    await click('#sbChat');
+    await ctx.waitFor(`document.querySelectorAll('#rmlog .rmmsg.out').length === 3`, { what: 'what did not go' });
+
+    out.back = await ctx.evaluate(
+      `[...document.querySelectorAll('#rmlog .rmmsg.out')].map(message => message.querySelector('.rmbody').textContent.trim() + ' / ' + message.querySelector('.rmfail span').textContent)`,
+    );
+
+    ctx.assert.match(out.back[0], /^refused \/ Not sent: /);
+    ctx.assert.match(out.back[1], /^on its way \/ It may have gone: /);
+    ctx.assert.match(out.back[2], /^behind it \/ (Not sent|It may have gone): /);
+    ctx.assert.deepEqual(await box(), ['half of\na longer one\n\nin a few lines', false], 'the half, kept');
+
+    ctx.assert.ok(
+      await ctx.evaluate(`${query('#rmbox')}.clientHeight >= ${query('#rmbox')}.scrollHeight - 2`),
+      'all of it in sight',
+    );
+
+    await ctx.settle();
+    await ctx.shot('after-a-reload');
+    await edit('see you there');
+    ctx.assert.deepEqual(await box(), ['see you there at noon', true], "the edit's words, kept");
+    await click('#rmediting [data-rm="unedit"]');
 
     return out;
   } finally {

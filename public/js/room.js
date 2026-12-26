@@ -55,6 +55,84 @@ const chatUi = {
   reactQ: Promise.resolve(),
 };
 
+// What you wrote here and GitHub does not have — the box's words, an edit's, a poll's, the messages that did not go —
+// kept for this tab, by the chat's repo (2026-12-26): an update loads the page again by itself.
+const CHAT_WORDS = 'peixairada-chat-words';
+let chatWords = {};
+let chatWordsWas = ''; // as last written
+
+try {
+  chatWords = JSON.parse(sessionStorage.getItem(CHAT_WORDS) || '{}');
+} catch (error) {
+  console.error('chat words', error); // not ours, or no storage here: nothing is remembered
+}
+
+function chatKeep() {
+  if (!chatUi.repo) return;
+  const ed = chatUi.editing;
+  const up = pics => pics.filter(pic => pic.url).map(({ name, url }) => ({ name, url })); // the others' bytes are the page's
+
+  chatWords[chatUi.repo] = {
+    box: ed ? ed.draft : $('#rmbox').value,
+    pics: up(ed ? ed.tray : chatUi.pics),
+    poll: chatUi.poll,
+    edits: [...chatUi.unsaved, ...chatEditWords()],
+    out: chatUi.out.map(({ n, body, pics, at, err, maybe, asked, final }) => {
+      const kept = up(pics);
+
+      return { n, body, pics: kept, lost: pics.length - kept.length, at, err, maybe, asked, final };
+    }),
+  };
+
+  const json = JSON.stringify(chatWords);
+
+  if (json === chatWordsWas) return;
+
+  try {
+    sessionStorage.setItem(CHAT_WORDS, json);
+    chatWordsWas = json;
+  } catch (error) {
+    console.error('chat words', error); // full, or none here: they are this page's alone
+  }
+}
+
+/** A repo's words as they were kept. A message still on its way as the page went may have gone, if GitHub was asked. */
+function chatWordsBack(repo) {
+  const { box = '', pics = [], poll = null, edits = [], out = [] } = chatWords[repo] || {};
+
+  const picBack = ({ name, url }) => {
+    const pic = { key: ++chatUi.picSeq, name, file: null, path: null, got: null, url, err: null, up: null };
+
+    chatPicGet(url).then(got => {
+      pic.got = got;
+      chatTrayDraw();
+      chatDraw();
+    });
+
+    return pic;
+  };
+
+  $('#rmbox').value = box;
+
+  return {
+    poll,
+    pics: pics.map(picBack),
+    unsaved: new Map(edits),
+    out: out.map(({ lost, ...outgoing }) => ({
+      ...outgoing,
+      key: ++chatUi.outSeq,
+      pics: outgoing.pics.map(picBack),
+      err:
+        (outgoing.err || (outgoing.asked ? 'the page loaded again before the answer' : 'the page loaded again first')) +
+        (lost ? `. ${lost === 1 ? 'A picture' : `${lost} pictures`} of it went with the page` : ''),
+      maybe: outgoing.err ? outgoing.maybe : outgoing.asked,
+    })),
+  };
+}
+
+addEventListener('pagehide', chatKeep);
+$('#room').addEventListener('input', () => chatKeep());
+
 $('#rmPollBtn').innerHTML = ICON.poll;
 $('#rmPicBtn').innerHTML = ICON.pic;
 $('#rmEmoBtn').innerHTML = ICON.emoji;
@@ -952,7 +1030,7 @@ function chatEditStart(id) {
   const { text, pics } = chatSplitPics(message.body);
 
   // what the box and the tray held goes aside for the edit, and is back as it ends
-  chatUi.editing = { id, pics, body: message.body, draft: box.value, tray: chatUi.pics, saving: false };
+  chatUi.editing = { id, text, pics, body: message.body, draft: box.value, tray: chatUi.pics, saving: false };
   chatUi.pics = [];
   chatTrayDraw();
   chatSugClose();
@@ -981,12 +1059,19 @@ function chatEditEnd() {
   return true;
 }
 
-/** An edit left for something else that wants the box: its words wait for the next edit of it. */
-function chatEditLeave() {
-  const ed = chatUi.editing;
+/** The edit under way, if it says something else than its message: its id and its words. */
+const chatEditWords = () => {
   const words = $('#rmbox').value;
 
-  if (chatEditEnd() && !ed.saving) chatUi.unsaved.set(ed.id, words);
+  return chatUi.editing && words !== chatUi.editing.text ? [[chatUi.editing.id, words]] : [];
+};
+
+/** An edit left for something else that wants the box: its words wait for the next edit of it. */
+function chatEditLeave() {
+  const left = chatUi.editing?.saving ? [] : chatEditWords();
+
+  chatEditEnd();
+  for (const [id, words] of left) chatUi.unsaved.set(id, words);
 }
 
 async function chatEditSave() {
@@ -1025,7 +1110,7 @@ async function chatEditSave() {
     if ($('#rmbox').value === words && !chatUi.pics.length) return void chatEditEnd();
 
     // written on while it was saved: still an edit, of what GitHub has now
-    Object.assign(ed, { saving: false, body, pics: chatSplitPics(body).pics });
+    Object.assign(ed, { saving: false, body, ...chatSplitPics(body) });
     chatTrayDraw();
     chatDraw();
   } catch (error) {
@@ -1334,8 +1419,12 @@ function chatPollForm(fill = null) {
   }
 
   chatPollDraw();
+
   if (chatUi.poll) $(`#rmform [data-pf="${fill?.q ? 'post' : 'q'}"]`).focus();
-  else $('#rmbox').focus();
+  else {
+    chatGrow();
+    $('#rmbox').focus();
+  }
 }
 
 function chatPollDraw() {
@@ -1462,6 +1551,7 @@ $('#rmform').addEventListener('keydown', event => {
 function chatDraw(toEnd = false) {
   const dlg = $('#room');
 
+  chatKeep();
   if (!dlg.open) return;
 
   const chat = state.chat;
@@ -1477,6 +1567,7 @@ function chatDraw(toEnd = false) {
   $('#rmpeople').hidden = !people;
   $('#rmfoot').hidden = people || room == null;
   if (people) return chatPeopleDraw();
+  if (toEnd) chatGrow(); // the words a reload brought back
 
   const log = $('#rmlog');
   const atEnd = toEnd || log.scrollHeight - log.scrollTop - log.clientHeight < 48;
@@ -1510,12 +1601,13 @@ function chatDraw(toEnd = false) {
 function chatGrow() {
   const box = $('#rmbox');
 
+  if (!box.offsetHeight) return; // not shown: as it is
   box.style.height = 'auto';
   box.style.height = `${Math.min(140, box.scrollHeight + 2)}px`;
 }
 
 /** Your message, in the log as ⏎ is pressed (2026-10-27; the box waited on GitHub before): drawn on its way, then as
- *  GitHub's comment once the server has it. One that did not go stays where it was said, saying so — on this page
+ *  GitHub's comment once the server has it. One that did not go stays where it was said, saying so — in this tab
  *  alone, since nobody else has it. Sent one after another, in the order typed (the server writes them so anyway). */
 function chatSend() {
   if (chatUi.editing) return chatEditSave();
@@ -1548,8 +1640,6 @@ const chatMaybe = error => !error.status || !!error.body?.maybe;
 /** Sent once its pictures are up: the words, then each picture as markdown — as GitHub's own uploader writes one. */
 function chatPost(outgoing) {
   chatUi.sendQ = chatUi.sendQ.then(async () => {
-    let asked = false;
-
     try {
       await Promise.all(outgoing.pics.map(pic => pic.up));
       const bad = outgoing.pics.find(pic => pic.err);
@@ -1562,13 +1652,13 @@ function chatPost(outgoing) {
             .join('\n\n')
         : outgoing.body;
 
-      asked = true;
+      outgoing.asked = true;
       const result = await api('POST', '/api/chat/send', { body: outgoing.final });
 
       chatUi.out = chatUi.out.filter(queued => queued !== outgoing);
       if (result.msg.n === chatUi.n) chatTake([result.msg], []);
     } catch (error) {
-      Object.assign(outgoing, { err: error.message, maybe: asked && chatMaybe(error) });
+      Object.assign(outgoing, { err: error.message, maybe: outgoing.asked && chatMaybe(error) });
     }
 
     chatDraw();
@@ -1597,7 +1687,7 @@ function chatRetry(key, edit) {
     return;
   }
 
-  Object.assign(outgoing, { at: new Date().toISOString(), err: null, maybe: false, final: null });
+  Object.assign(outgoing, { at: new Date().toISOString(), err: null, maybe: false, asked: false, final: null });
   chatUi.out.push(outgoing);
   chatDraw(true);
   chatPost(outgoing);
@@ -2055,6 +2145,8 @@ function chatChanged(back = false) {
   if (back) chatUi.stale = true;
 
   if (state.chat.repo !== chatUi.repo) {
+    chatKeep();
+
     Object.assign(chatUi, {
       repo: state.chat.repo,
       n: null,
@@ -2063,15 +2155,12 @@ function chatChanged(back = false) {
       people: null,
       view: 'log',
       sure: null,
-      poll: null,
-      out: [],
-      pics: [],
       editing: null,
-      unsaved: new Map(),
+      ...chatWordsBack(state.chat.repo),
     });
 
     chatPollDraw();
-  } // another repo: nothing of the last one's
+  } // another repo: nothing of the last one's, and what you were writing here
 
   renderBar();
   renderChatSet();
