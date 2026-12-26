@@ -236,6 +236,12 @@
   color: var(--muted);
   text-align: center;
 }
+#settings .sways:not([hidden]) {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 4px 4px 14px;
+}
 ::highlight(sfind) {
   background-color: color-mix(in srgb, var(--accent) 32%, transparent);
   color: inherit;

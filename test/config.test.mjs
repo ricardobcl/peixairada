@@ -19,6 +19,7 @@ import {
   writeFileSync,
 } from 'node:fs';
 import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { makeFixture } from '../scripts/fixture.mjs';
 import { startTestServer, tmpDir, waitFor } from '../lib/testserver.mjs';
 
@@ -82,6 +83,11 @@ test(
       ]) {
         assert.equal((await put(srv, body)).status, 400, `refused: ${why}`);
       }
+
+      // a path that is taken is said to be a file: the welcome offers to make only what is not there
+      const taken = await put(srv, { roots: [{ dir: fileURLToPath(import.meta.url), org: '' }] });
+
+      assert.match(taken.body.error, /is a file, not a folder$/);
 
       const set = await put(srv, {
         roots: [

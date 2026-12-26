@@ -201,7 +201,22 @@ function settingsFind() {
     total += matched;
   }
 
-  $('#snone').hidden = !words.length || !!total;
+  // the sidebar's foot is found too, a button each over the rows: it is no setting, and not there in a narrow window
+  const ways = [...dlg.querySelectorAll('.sfootnav button')].filter(
+    button =>
+      words.length && words.every(word => `${button.textContent} ${button.dataset.kw}`.toLowerCase().includes(word)),
+  );
+
+  $('#sways').hidden = !ways.length;
+
+  setHtml(
+    $('#sways'),
+    ways
+      .map(way => `<button type="button" class="btn" data-way="${way.id}">${esc(way.firstChild.textContent)}</button>`)
+      .join(''),
+  );
+
+  $('#snone').hidden = !words.length || !!total || !!ways.length;
   $('#snone').textContent = `No setting matches “${raw}”.`;
   cardLabShow(dlg.open && !$('#spList').hidden);
 
@@ -240,6 +255,12 @@ function settingsFind() {
 $('#sq').addEventListener('input', () => {
   settingsFind();
   $('#sbody').scrollTop = 0;
+});
+
+$('#sways').addEventListener('click', event => {
+  const way = event.target.closest('[data-way]');
+
+  if (way) $(`#${way.dataset.way}`).click();
 });
 
 // the sidebar's foot: the key sheet and the tour, the settings closed first

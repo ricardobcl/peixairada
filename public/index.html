@@ -222,12 +222,13 @@
       <button role="tab" data-tab="system" aria-selected="false" aria-controls="spSystem" id="stSystem" tabindex="-1" style="--sic: var(--idle)"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><path fill-rule="evenodd" d="M8 .8 14 3v4.6c0 3.5-2.5 6.1-6 7.6-3.5-1.5-6-4.1-6-7.6V3Zm2.7 4.6L7.2 9 5.4 7.2 4.3 8.3l2.9 2.9 4.6-4.7Z"/></svg><span>Updates &amp; access</span><b class="sn"></b></button>
       <button role="tab" data-tab="about" aria-selected="false" aria-controls="spAbout" id="stAbout" tabindex="-1" style="--sic: var(--accent)"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" d="M1.5 8c2-3 4.4-4.5 6.9-4.5 2 0 3.6.9 4.6 2.4L14.5 4v8L13 10.1c-1 1.5-2.6 2.4-4.6 2.4-2.5 0-4.9-1.5-6.9-4.5Z"/><circle cx="5.6" cy="7.3" r=".8"/></svg><span>About</span><b class="sn"></b></button>
     </nav>
-    <div class="sfootnav"><button type="button" id="keysBtn">Keyboard shortcuts <kbd>?</kbd></button><button type="button" id="tourBtn">Take the tour</button></div>
+    <div class="sfootnav"><button type="button" id="keysBtn" data-kw="hotkeys keys help">Keyboard shortcuts <kbd>?</kbd></button><button type="button" id="tourBtn" data-kw="tutorial help welcome">Take the tour</button></div>
   </aside>
   <div class="smain">
     <div class="shd2"><h4 id="spTitle">General</h4><button class="sclose" id="settingsClose" title="Close · esc" aria-label="Close">×</button></div>
     <div class="sbody" id="sbody">
       <p class="snone" id="snone" hidden></p>
+      <div class="sways" id="sways" hidden></div>
       <div class="spane" data-tab="general" role="tabpanel" id="spGeneral" aria-labelledby="stGeneral">
         <h5 class="sph">General</h5>
         <section class="sgrp"><h6 class="sgh" id="sgAlerts">Alerts</h6><div class="slist" role="group" aria-labelledby="sgAlerts">

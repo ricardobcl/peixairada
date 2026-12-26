@@ -2,6 +2,7 @@
 // their settings (x) — read, shaped (cleanSetup), written, read again on a hand edit.
 import {
   chmodSync,
+  existsSync,
   mkdirSync,
   readFileSync,
   readlinkSync,
@@ -77,7 +78,7 @@ export function cleanSetup(config, strict = false, toMake = new Set()) {
           : org && !ORG_NAME.test(org)
             ? `"${org}" is not a GitHub org`
             : strict && !isDir(dir) && !toMake.has(resolve(dir))
-              ? `${dir} is not a folder here`
+              ? `${dir} ${existsSync(dir) ? 'is a file, not a folder' : 'is not a folder here'}`
               : '';
 
         if (bad) {

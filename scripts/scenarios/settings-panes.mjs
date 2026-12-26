@@ -206,6 +206,45 @@ export default async function (ctx) {
   out.nothing = await look();
   ctx.assert.deepEqual([out.nothing.panes, out.nothing.none], [[], 'No setting matches “zzzz”.']);
 
+  // the sidebar's foot is found too (2026-12-26): a button each, over what else matches
+  const ways = () =>
+    ctx.evaluate(
+      `[...document.querySelectorAll('#sways button')].filter(way => way.getClientRects().length).map(way => way.textContent.trim())`,
+    );
+
+  out.ways = {};
+
+  for (const words of ['shortcut', 'hotkeys', 'tour', 'help', 'zzzz']) {
+    await find(words);
+    out.ways[words] = [await ways(), (await look()).none];
+  }
+
+  ctx.assert.deepEqual(
+    out.ways,
+    {
+      shortcut: [['Keyboard shortcuts'], null],
+      hotkeys: [['Keyboard shortcuts'], null],
+      tour: [['Take the tour'], null],
+      help: [['Keyboard shortcuts', 'Take the tour'], null],
+      zzzz: [[], 'No setting matches “zzzz”.'],
+    },
+    'the key sheet and the tour by their words',
+  );
+
+  await find('shortcut');
+  await ctx.shot('3-way', await box());
+  await ctx.evaluate(`document.querySelector('#sways button').click()`);
+
+  await ctx.waitFor(`document.querySelector('#keysheet').open && !document.querySelector('#settings').open`, {
+    what: 'the key sheet, the settings closed',
+  });
+
+  await ctx.evaluate(`document.querySelector('#keysheet').close()`);
+  await ctx.cmd('Comma');
+  await ctx.waitFor(`document.querySelector('#settings').open`, { what: 'the settings again' });
+  await ctx.evaluate(`document.querySelector('#sq').focus()`);
+  await find('zzzz');
+
   // Esc: the search first, then the dialog — and the keys back where they were
   out.esc1 = { taken: await esc(), ...(await look()) };
 
