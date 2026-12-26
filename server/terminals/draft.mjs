@@ -1,6 +1,7 @@
 // Whether a drawer's claude holds words you have typed and not sent (2026-12-23): what the board types goes after them
-// and would send both. Known from the keys the pages sent it (noteKeys, off the socket); a drawer this server adopted,
-// whose keys went through the one before it, is read off its screen once.
+// and would send both. Its screen says, read each time (draftIn): ↑ brings a sent prompt back, Esc the one just sent, and
+// after a \ a ⏎ is a new line. The keys the pages sent it (noteKeys, off the socket) are for a look at no cost, and for a
+// screen with no prompt to read.
 import { requestSnap } from './holder.mjs';
 
 // what a terminal says by itself: focus in and out, a mouse's report, an answer to a query
@@ -57,12 +58,14 @@ export function promptOn(screen) {
   return null;
 }
 
-/** Whether words of yours wait in it. Keys that may have left some, or none known: its screen says, and one that cannot
- *  be read is taken to hold some. */
+/** Whether words of yours wait in it, by its screen. One with no prompt to read goes by the keys, and with none known is
+ *  taken to hold some. */
 export async function draftIn(term) {
-  if (term.draft === false) return false;
+  const had = term.draft;
   const words = promptOn((await requestSnap(term))?.d);
 
-  if (words !== null) term.draft = words !== '';
-  return words !== '';
+  if (words === null) return term.draft !== false;
+  if (words === '' && term.draft && !had) return true; // begun as it was read
+  term.draft = words !== '';
+  return term.draft;
 }

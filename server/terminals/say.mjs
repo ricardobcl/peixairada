@@ -1,8 +1,7 @@
 // The board's own words into a chat (2026-12-23): typed into the drawer it runs in, or given to a claude resumed for
-// them. Never into a claude that is not this board's, nor over a draft of yours (draftIn), nor into a dialog (typeTerm).
+// them. Never into a claude that is not this board's, nor over a draft of yours, nor into a dialog (typeAlone).
 import { existsSync } from 'node:fs';
-import { draftIn } from './draft.mjs';
-import { DRAFT, typeTerm } from './socket.mjs';
+import { typeAlone } from './socket.mjs';
 import { spawnOnce, spawnTerm } from './spawn.mjs';
 import { termOf } from './terms.mjs';
 import { forClaude } from './typable.mjs';
@@ -30,7 +29,7 @@ export function cannotSay(session) {
 export async function sayTo(session, text) {
   const term = drawerOf(session);
 
-  if (term) return { error: (await draftIn(term)) ? DRAFT : await typeTerm(term, forClaude(text), true) };
+  if (term) return { error: await typeAlone(term, forClaude(text), true) };
 
   const spawned = await spawnOnce(`${session.id}:claude`, () =>
     spawnTerm({ cwd: session.live?.cwd || session.cwd, sessionId: session.id, prompt: text }),

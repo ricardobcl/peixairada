@@ -24,7 +24,8 @@ setup file, and how the pictures are made.
 - 💡 **A row tells you why it's busy** — its state's glyph turns while Claude works, slower for a monitor, whose row
   keeps a light round it; a question is a red edge round the row.
 - 🔔 **Alerts** — a notification when a chat finishes or needs you, answered where it shows in the app: *Reply…*
-  (straight into the chat's Claude, when it runs here), *Yes* when the reply ends on a question a yes answers, *Done*, or
+  (straight into the chat's Claude, when it runs here; not over a draft of yours in its prompt, and what you wrote is
+  said back to you if it could not go), *Yes* when the reply ends on a question a yes answers, *Done*, or
   *In an hour*, which snoozes the chat (a question's keeps
   *In 15 minutes*: a question wakes a snooze). The Dock badge counts the chats asking
   you and those with a new reply. The fish in the menu bar is dim when nothing wants you and full when something does, and
@@ -239,7 +240,8 @@ setup file, and how the pictures are made.
   is told of a command (typed, not sent) that shows it the page as it is then, as often as it needs. The tab wears an eye
   while it is shared, filled while Claude looks. A click on the eye ends it; so do its tab closed and an hour.
 - 🤝 **One chat to another** — right-click a card: *Send to this chat…* writes your words into its Claude (a chat
-  with no Claude running resumes in a drawer with them); ⌥⌘L's *Send to a chat…* picks one. A chat running in iTerm or
+  with no Claude running resumes in a drawer with them, one with a draft of yours in its prompt takes none till you send
+  or clear it); ⌥⌘L's *Send to a chat…* picks one. A chat running in iTerm or
   VS Code is out of reach, and says so. *Merge with…* takes two or more chats into a new one: the board writes where
   each stands — Claude Code's own recap where it has one —, you read and change it, pick the folder, and Start opens
   the new chat with it as its first prompt; the old ones are then done for good, each tied to it (one at work stays

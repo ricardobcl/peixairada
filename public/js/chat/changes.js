@@ -481,8 +481,8 @@ async function copyText(text) {
   }
 }
 
-/** A prompt into the chat's claude, as typed: newlines as Claude Code's own (ESC CR), then ⏎ — never while it asks
- *  (typeIn, 2026-11-27). Not sent, the text is copied. */
+/** A prompt into the chat's claude, as typed: newlines as Claude Code's own (ESC CR), then ⏎ — never while it asks,
+ *  nor after a draft of yours (typeIn). Not sent, the text is copied. */
 async function sendToClaude(session, text, at) {
   const tm = claudeTm(session);
 
@@ -490,7 +490,7 @@ async function sendToClaude(session, text, at) {
     ? `no claude of this chat in a drawer here · ⌥⌘C starts one`
     : asking(session)
       ? ASKS_FIRST
-      : await typeIn(tm.ws, forClaude(text), true);
+      : await typeIn(tm.ws, forClaude(text), true, { empty: true });
 
   if (no) {
     const ok = await copyText(text);

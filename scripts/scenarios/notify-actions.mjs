@@ -2,7 +2,8 @@
 // into the chat's Claude in its drawer here — over a socket of its own when the chat is not the one open, which sends
 // no size, so the drawer keeps its own — and Done is the card's ✓. The app's half (the categories, the actions, the
 // snooze) is the system's to draw; this is the page's: window.peixReply, window.peixYes and window.peixDone. A reply that
-// ends on a question a yes answers says so in its alert (2026-12-24), and its Yes is typed for that turn alone.
+// ends on a question a yes answers says so in its alert (2026-12-24), and its Yes is typed for that turn alone. With a
+// draft of yours in the prompt a reply is refused, and what you wrote is said back.
 import { appendFileSync } from 'node:fs';
 import { replyLines } from '../fixture.mjs';
 
@@ -107,6 +108,20 @@ export default async function (ctx) {
     timeout: 10_000,
     what: 'the fake done replying',
   });
+
+  // a draft of yours in its prompt: the reply would go with it, so it is refused, and its words are not lost
+  await keys('also rename the ');
+
+  ctx.assert.equal(
+    await ctx.evaluate(`window.peixReply(${JSON.stringify(two.id)}, 'go on', new Date().toISOString())`),
+    false,
+    'a reply over a draft sends nothing',
+  );
+
+  out.draft = await said();
+  ctx.assert.match(out.draft, /a draft of yours in it\. You wrote: “go on”/);
+  await ctx.shot('1-draft');
+  await keys('\x15');
 
   // Yes: the alert of a reply that asks carries it, one that only reports does not
   await ctx.evaluate(`new Promise(res => {

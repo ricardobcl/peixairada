@@ -23,12 +23,12 @@ const wss = new WebSocketServer({ noServer: true, maxPayload: 8 << 20 }); // a p
 // its registry file read at that moment, not the last poll's. A permission dialog takes keys as its answer — ⏎ the
 // highlighted Yes, a digit its option — so a stale banner's *thanks* ran the tool call it was asking about. A dialog
 // up (`waiting`, `dialog open` too) refuses the words; one come up between them and the ⏎ leaves them typed, unsent.
-// `typed` says which, by the page's `n`; `empty` asks for a prompt with no words of yours in it (draftIn). Your own keys
+// `typed` says which, by the page's `n`; `empty` asks for a prompt with no words of yours in it (typeAlone). Your own keys
 // stay `in`. Into a zsh, only onto a line of its own (requestLine).
 const TYPE_GAP_MS = Number(process.env.TYPE_GAP_MS || 60);
 const ASKS = 'it is asking you something — answer it first';
 
-export const DRAFT = 'there’s a draft of yours in it';
+const DRAFT = 'there’s a draft of yours in it';
 
 // No file is a claude still starting, which asks nothing; one that does not read is one being rewritten, read again,
 // and taken as asking if it still does not.
@@ -71,8 +71,23 @@ export async function typeTerm(term, text, send) {
   return null;
 }
 
+/** One at a time: two asked at once would both find the line free, or the prompt empty. */
+function inTurn(term, type) {
+  const turn = (term.typing || Promise.resolve()).then(type);
+
+  term.typing = turn.catch(() => {}); // its own asker hears of it
+  return turn;
+}
+
+/** The same into a claude, only while its prompt holds nothing of yours: what the board says by itself, or for you. */
+export const typeAlone = (term, text, send) =>
+  inTurn(term, async () => {
+    if (claudeWaits(term)) return ASKS;
+    return (await draftIn(term)) ? DRAFT : typeTerm(term, text, send);
+  });
+
 async function typeInto(term, ws, { d: text, send, empty, n: serial }) {
-  const why = empty && (await draftIn(term)) ? DRAFT : await typeTerm(term, text, send);
+  const why = await (empty ? typeAlone(term, text, send) : inTurn(term, () => typeTerm(term, text, send)));
 
   if (ws.readyState === 1) ws.send(JSON.stringify({ t: 'typed', n: serial, why }));
 }
@@ -144,10 +159,9 @@ export function attachTermSocket(req, socket, head) {
         setLastTouchAt(Date.now());
       } // typing: no update until it rests
       else if (msg.t === 'type' && typeof msg.d === 'string') {
-        // one at a time: two asked at once would both find the line free
-        term.typing = (term.typing || Promise.resolve())
-          .then(() => typeInto(term, ws, msg))
-          .catch(error => console.error(`[peixairada] terminal ${term.id}: typing: ${error.message}`));
+        typeInto(term, ws, msg).catch(error =>
+          console.error(`[peixairada] terminal ${term.id}: typing: ${error.message}`),
+        );
       } else if (msg.t === 'resize' && msg.cols > 0 && msg.rows > 0) {
         const cols = Math.min(500, msg.cols | 0);
         const rows = Math.min(200, msg.rows | 0);

@@ -139,10 +139,11 @@ window.peixDone = id => {
 }; // a watching chat's: shown, and asked once more
 
 // A banner's reply is for the turn it was about (2026-11-27, the external audit's lead 5): `at` is its alert's time, and a
-// chat that has moved on since — a word of yours, another reply — or that is asking takes none. Refused, it says so:
-// a banner of its own with the app behind (`unsent`), a note on the board. Its Yes (2026-12-24) is held to the same, and
-// goes by the road the foot's does, so a chat that runs nowhere is resumed for it.
-async function bannerSays(id, at, send) {
+// chat that has moved on since — a word of yours, another reply — or that is asking takes none, nor does one with a
+// draft of yours in its prompt, which would go with it. Refused, it says so, with the words you wrote, which are nowhere
+// else: a banner of its own with the app behind (`unsent`), a note on the board. Its Yes (2026-12-24) is held to the same,
+// and goes by the road the foot's does, so a chat that runs nowhere is resumed for it.
+async function bannerSays(id, at, send, text = '') {
   const session = state.sessions.get(id);
   const since = time => time && at && String(time) > String(at);
 
@@ -155,7 +156,9 @@ async function bannerSays(id, at, send) {
         : await send(session);
 
   if (!no) return true;
-  note($('#shead'), `Reply not sent${session ? ` to “${session.title}”` : ''}: ${no}`, true);
+  const said = `${no}${text && `. You wrote: “${text}”`}`;
+
+  note($('#shead'), `Reply not sent${session ? ` to “${session.title}”` : ''}: ${said}`, true);
 
   if (inApp && session) {
     post({
@@ -164,7 +167,7 @@ async function bannerSays(id, at, send) {
       heading: ['Reply not sent', projSaid(session)].filter(Boolean).join(' · '),
       project: projSaid(session),
       title: session.title || '',
-      snippet: no,
+      snippet: said,
       sessionId: id,
     });
   }
@@ -172,7 +175,8 @@ async function bannerSays(id, at, send) {
   return false;
 }
 
-window.peixReply = (id, text, at) => bannerSays(id, at, session => drawerType(session, text, true));
+window.peixReply = (id, text, at) =>
+  bannerSays(id, at, session => drawerType(session, text, true, { empty: true }), text);
 
 window.peixYes = (id, at) =>
   bannerSays(id, at, async session => {

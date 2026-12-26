@@ -125,6 +125,107 @@ test('a draft of yours in a claude’s prompt', () => {
   assert.equal(promptOn('no prompt here'), null);
 });
 
+test(
+  'what the board says goes after no words of yours, whatever key left them there',
+  { timeout: 60_000 },
+  async () => {
+    const claudeDir = tmpDir('peix-draft-');
+    const cwd = tmpDir('peix-draft-cwd-');
+
+    const {
+      chats: [chat],
+    } = makeFixture(claudeDir, [{ cwd, title: 'One', prompt: 'a', reply: 'Want me to push it?' }]);
+
+    const srv = await startTestServer({ claudeDir, fake: true, keep: true, env: { REGISTRY_POLL_MS: '300' } });
+
+    /** A page on its drawer: keys of yours, what the board types for you, and all it was shown. */
+    const page = async id => {
+      const ws = new WebSocket(srv.ws(`api/terminals/${id}/ws`));
+      const dec = new TextDecoder();
+      const answers = new Map();
+      const got = { text: '', close: () => ws.close() };
+
+      ws.binaryType = 'arraybuffer';
+
+      ws.addEventListener('message', event => {
+        if (typeof event.data !== 'string') got.text += dec.decode(event.data, { stream: true });
+        else if (JSON.parse(event.data).t === 'typed') {
+          answers.set(JSON.parse(event.data).n, JSON.parse(event.data).why);
+        }
+      });
+
+      await new Promise(done => ws.addEventListener('open', done, { once: true }));
+
+      return Object.assign(got, {
+        keys: async (keys, shows) => {
+          got.text = '';
+          ws.send(JSON.stringify({ t: 'in', d: keys }));
+          await waitFor(() => got.text.includes(shows), { what: `“${shows}” on its screen` });
+        },
+        type: async (ask, text) => {
+          ws.send(JSON.stringify({ t: 'type', d: text, send: true, empty: true, n: ask }));
+          await waitFor(() => answers.has(ask), { what: `the answer to “${text}”` });
+          return answers.get(ask);
+        },
+      });
+    };
+
+    const summary = async () => (await srv.api('api/sessions')).body.sessions.find(session => session.id === chat.id);
+
+    const idle = said =>
+      waitFor(async () => (one => one.lastPrompt === said && one.status === 'idle' && one)(await summary()), {
+        what: said,
+      });
+
+    const say = async () => srv.post(`api/sessions/${chat.id}/say`, { text: 'yes', at: (await summary()).lastReplyAt });
+
+    try {
+      const { id } = (await srv.post(`api/sessions/${chat.id}/terminal`, { cols: 90, rows: 24 })).body.terminal;
+      let mine = await page(id);
+
+      await waitFor(() => mine.text.includes('❯'), { what: 'its prompt' });
+      await mine.keys('run the suite\r', 'Done in');
+      await idle('run the suite');
+
+      await mine.keys('\x1b[A', 'run the suite'); // your last prompt, back
+      assert.match(await mine.type(1, 'go on'), /draft of yours/);
+      const said = await say();
+
+      assert.equal(said.status, 409);
+      assert.match(said.body.error, /draft of yours/);
+
+      await mine.keys('\x15', '❯');
+      await mine.keys('first half\\', 'first half');
+      await mine.keys('\r', 'first half⏎');
+      assert.match(await mine.type(2, 'go on'), /draft of yours/, 'a \\ and ⏎ is a new line');
+
+      await mine.keys('\x15\x7f\x15', '❯');
+      assert.equal(await mine.type(3, 'go on'), null, 'an empty prompt takes them');
+      await idle('go on');
+
+      // a server that never saw the keys
+      await mine.keys('wait, do not', 'wait, do not');
+      mine.close();
+      await srv.restart();
+      await waitFor(async () => (await srv.terminals()).find(drawer => drawer.id === id), { what: 'adopted' });
+      const after = await say();
+
+      assert.equal(after.status, 409, 'read off its screen after a restart too');
+      assert.match(after.body.error, /draft of yours/);
+      mine = await page(id);
+      await mine.keys('\r', 'Done in');
+      await idle('wait, do not');
+      mine.close();
+    } finally {
+      for (const term of await srv.terminals().catch(() => [])) {
+        await srv.api(`api/terminals/${term.id}`, { method: 'DELETE' });
+      }
+
+      await srv.stop();
+    }
+  },
+);
+
 test('the setup’s auto', () => {
   assert.deepEqual(autoOf({}).looks, { on: true, only: '', words: 'check again', perDay: 40 });
   assert.equal(cleanAuto({ looks: { only: 'some' } }).auto.looks.only, '', 'every chat, or the pinned ones');

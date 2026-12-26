@@ -95,6 +95,35 @@ export default async function (ctx) {
     what: 'the second message its prompt',
   });
 
+  // ---- a draft of yours in its prompt: nothing sent, and the words still in the box ----
+  const drawer = (await ctx.peix(`session(${sid(plain.id)})`)).terminal.id;
+
+  const keys = input =>
+    ctx.evaluate(`new Promise(res => {
+      const ws = new WebSocket(location.origin.replace(/^http/, 'ws') + '/api/terminals/${drawer}/ws?key=' + encodeURIComponent(window.PEIX_KEY));
+      ws.onopen = () => { ws.send(JSON.stringify({ t: 'in', d: ${sid(input)} })); setTimeout(() => { ws.close(); res(true); }, 300); };
+    })`); // your own keys, in its drawer
+
+  await ctx.waitFor(`window.peix.session(${sid(plain.id)})?.status === 'idle'`, { what: 'its Claude done' });
+  await keys('also rename the ');
+  await right(`${card(plain.id)}.querySelector('.title')`);
+  await ctx.evaluate(`${row('Send to this chat…')}.click()`);
+  await ctx.waitFor(`document.querySelector('#handoff').open`, { what: 'the box once more' });
+  await ctx.fill('#hoText', 'go on');
+  await enter('#hoText');
+
+  await ctx.waitFor(`/a draft of yours/.test(document.querySelector('#hoSay').textContent)`, {
+    what: 'the box saying why not',
+  });
+
+  out.draft = await ctx.evaluate(
+    `({ open: document.querySelector('#handoff').open, words: document.querySelector('#hoText').value, last: window.peix.session(${sid(plain.id)}).lastPrompt })`,
+  );
+
+  ctx.assert.deepEqual(out.draft, { open: true, words: 'go on', last: 'and a second word' });
+  await ctx.evaluate(`document.querySelector('#handoff').close()`);
+  await keys('\x15');
+
   // ---- a chat live in another terminal: there, but off ----
   const pid = process.pid;
   const reg = join(ctx.fixture.dir, 'sessions', `${pid}.json`);

@@ -439,6 +439,7 @@ const commit = () => {
 const t0 = Date.now();
 
 let input = '';
+let lastSent = ''; // what ↑ brings back into an empty prompt
 let cur = 0;
 let tokens = 12300;
 let dollars = 0; // the prompt's text and the cursor in it, in code points
@@ -952,6 +953,7 @@ let dialog = false;
 async function submit() {
   const text = input.trim();
 
+  if (text) lastSent = text;
   input = '';
   cur = 0;
   if (text === '/exit' || text === '/quit') bye(0);
@@ -1028,7 +1030,8 @@ process.stdin.on('data', async chunk => {
 
         if (FOLLOW && fin === 'n' && /^\?997;[12]$/.test(arg)) out('\x1b]11;?\x1b\\');
 
-        if (fin === 'D') cur = Math.max(0, cur - 1);
+        if (fin === 'A' && !input) edit(0, 0, lastSent);
+        else if (fin === 'D') cur = Math.max(0, cur - 1);
         else if (fin === 'C') cur = Math.min(cps().length, cur + 1);
         else if (fin === 'H') cur = lineStart();
         else if (fin === 'F') cur = lineEnd();
@@ -1037,7 +1040,7 @@ process.stdin.on('data', async chunk => {
         else if (fin === '~' && (arg === '4' || arg === '8')) cur = lineEnd();
         else if (fin === '~' && arg === '200') pasting = true;
         offset += all.length;
-        continue; // the rest — a focus report (I, O), a mouse report (M, m), up and down, a paste's end out of place — is nothing to the prompt
+        continue; // the rest — a focus report (I, O), a mouse report (M, m), down, a paste's end out of place — is nothing to the prompt
       }
 
       const ground = FOLLOW && /^\x1b\]11;(rgb:[\da-f/]+)(?:\x07|\x1b\\)/.exec(rest);
@@ -1096,6 +1099,11 @@ process.stdin.on('data', async chunk => {
     }
 
     if (ch === '\x04') bye(0);
+
+    if (ch === '\r' && cps()[cur - 1] === '\\') {
+      edit(cur - 1, cur, '\n');
+      continue;
+    } // a \ before it: a new line, as Claude Code takes it
 
     if (ch === '\r' || ch === '\n') {
       await submit();

@@ -292,7 +292,7 @@ async function extTyped(name, started, prompt, send) {
   }
 
   await extSleep(400); // its box drawn before the words come
-  const why = await drawerType(chat, prompt, send);
+  const why = await drawerType(chat, prompt, send, { empty: send });
 
   if (why) note($('#shead'), `${name}: the words were not typed — ${why}`, true);
   return { ...started, sessionId: chat.id };

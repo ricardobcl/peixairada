@@ -136,7 +136,7 @@ export default async function (ctx) {
   ctx.assert.deepEqual(await answer(), { value: false });
 
   // ---- it asks you: nothing is typed, the sheet says why and stays, and giving up is a rejection in words
-  await ctx.evaluate(`window.peixReply(${id}, 'ask me')`);
+  await ctx.evaluate(`window.peix.xt(0).input('\\r')`); // what was given is sent, by you
   await ctx.sleep(1500);
   await ctx.openChat(one.id);
   await ctx.type('/permission');

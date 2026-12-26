@@ -83,7 +83,7 @@ async function sendTo(s0, text) {
   if (why) throw new Error(`Not sent: ${why}`);
 
   if (drawerOf(session)) {
-    const no = await drawerType(session, text, true);
+    const no = await drawerType(session, text, true, { empty: true });
 
     if (no) throw new Error(`Not sent: ${no}`);
     return;
@@ -99,7 +99,7 @@ async function sendTo(s0, text) {
   const up = await drawerReady(session.id); // a drawer another ask had started: the words go in once its Claude is up
 
   if (!up) throw new Error('Its drawer did not come up — not sent');
-  const no = await drawerType(up, text, true);
+  const no = await drawerType(up, text, true, { empty: true });
 
   if (no) throw new Error(`Not sent: ${no}`);
 }
