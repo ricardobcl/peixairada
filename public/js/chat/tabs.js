@@ -647,6 +647,7 @@ function syncTerm(session) {
   }
 
   applySplit(); // the split belongs to the chat, so the column follows whichever is open
+  if (kept.sid !== state.current) dropKept(); // a chat left while its Claude starts: its wait, and its Cancel, are not this one's
   const place = placeOf(session);
 
   for (const key of place) if (editorAsleep(key) && !loads.has(key)) wakeEditor(session, key); // looked at

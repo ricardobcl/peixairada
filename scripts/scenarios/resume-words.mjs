@@ -1,7 +1,8 @@
 // Resume keeps the words on screen until Claude has drawn (2026-12-24): the transcript stays over the terminal, the
 // terminal under it at its size and with the keys, and gives way in one step once there is a screen — never a blank
 // frame between. Slow, it says so, and after three seconds Cancel ends that claude and leaves you with the words. A
-// drawer that is there already, a chat switched back to, comes up as ever.
+// drawer that is there already, a chat switched back to, comes up as ever; and a chat left while its Claude starts takes
+// its wait with it, Cancel and all.
 export const meta = { server: true, fake: true, fixture: 'auto', env: { FAKE_BOOT_MS: '4500' } };
 
 export default async function (ctx) {
@@ -72,6 +73,25 @@ export default async function (ctx) {
   // back to the one that runs: its drawer at once, as ever
   await ctx.openChat(plain.id);
   await ctx.waitFor(`window.peix.term(0).ws === 1 && document.querySelector('#log').hidden`, { what: 'its drawer' });
+  ctx.assert.equal(await ctx.evaluate(`!!document.querySelector('.kwait')`), false);
+
+  // ---- left as it starts, for a chat with a Claude of its own: nothing of the wait over that one
+  await ctx.openChat(chat.id);
+  await ctx.waitFor(`!!document.querySelector('#resumeGo:not([disabled])')`, { what: 'Resume' });
+  await ctx.evaluate(`document.querySelector('#resumeGo').click()`);
+  await ctx.waitFor(`!!document.querySelector('.kwait')`, { what: 'the wait, once more', timeout: 10_000 });
+  await ctx.openChat(plain.id);
+  await ctx.sleep(3500); // past where Cancel comes
+  ctx.assert.equal(await ctx.evaluate(`!!document.querySelector('.kwait')`), false, 'no wait of another chat’s');
+
+  ctx.assert.equal(
+    await ctx.evaluate(`document.querySelector('#log').hidden && window.peix.term(0).ws === 1`),
+    true,
+    'its own Claude in the column',
+  );
+
+  await ctx.openChat(chat.id);
+  await ctx.waitPrompt();
   ctx.assert.equal(await ctx.evaluate(`!!document.querySelector('.kwait')`), false);
   return { frames };
 }
