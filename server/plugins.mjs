@@ -28,6 +28,7 @@ import { booted as boardBooted, json, jsonBody } from './http.mjs';
 import { summary } from './sessions.mjs';
 import { privateDir } from './key.mjs';
 import { nativeNotify } from './notify.mjs';
+import { linesOnce } from './plugin-lines.mjs';
 import { askReader, endReader } from './plugin-reader.mjs';
 import { boardConfig, expandHome, setup, tildePath } from './setup.mjs';
 import { loginEnv } from './shell-env.mjs';
@@ -685,6 +686,7 @@ function startHost(plugin, env) {
       stdio: ['ignore', 'pipe', 'pipe', 'ipc'],
     });
 
+    const built = pluginEntries().some(entry => entry.watch && entryId(entry) === plugin.entry); // each line wanted as it comes
     let started = false;
     let why = null;
     let threw = false; // its import or its start(ctx), in its own words: another start would say the same
@@ -702,8 +704,10 @@ function startHost(plugin, env) {
       { stream: child.stdout, say: console.log },
       { stream: child.stderr, say: console.error },
     ]) {
+      const write = line => say(`[peixairada] ${plugin.name}: ${line}`);
+
       stream.on('error', () => {});
-      createInterface({ input: stream }).on('line', line => say(`[peixairada] ${plugin.name}: ${line}`));
+      createInterface({ input: stream }).on('line', built ? write : linesOnce(write));
     }
 
     const gone = (code, signal) => {

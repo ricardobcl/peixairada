@@ -67,7 +67,7 @@ Code's own and `NODE_OPTIONS`; a shell that fails or takes over 5 s leaves it th
 | `reader({prompt, schema, timeout, model})` | Claude asked once (below) |
 | `readState()`, `writeState(value)` | its own file in the board's state folder |
 | `dataDir` | a folder of its own there, for a cache, a database, a clone: made the first time it is read, 0700, yours alone |
-| `log(...)` | the board's log, under its name |
+| `log(...)` | the board's log, under its name: the same line once an hour at most, with how often it came; each as it comes from a folder you `watch` |
 
 A chat, briefly, is `{id, cwd, project, branch, title, status, asking, alive, done, muted, snoozed, lastActivity, prs,
 tickets, x}` — `prs` their URLs, `tickets` their keys, `x` what its own `summarize` said of it — and nothing of the
