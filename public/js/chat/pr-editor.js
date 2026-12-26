@@ -421,8 +421,8 @@ function fitHeadPrs() {
   const matrixWidth = !matrix ? 0 : scrolls ? Math.max(needed, Math.floor(room)) : before + across(cols);
 
   // The move's reason where the properties beside the chat say it: folded whole, never cut, the first to give way. Cut is
-  // what flex makes of it: the row's free room shared among what grows — the title from its basis, the move's line and
-  // the rest from their least —, the line wanting its PR's label and its reason past its least.
+  // what flex makes of it: the row's free room shared evenly among what grows — the title past its basis, the move's line
+  // and the rest from nothing —, the line wanting its least, its PR's label and its reason.
   let noWhy = false;
 
   if (beside && why && mv && row.includes(mv) && !off.includes(mv)) {
@@ -441,10 +441,9 @@ function fitHeadPrs() {
       gap * (shown.length + (matrix ? 1 : 0)) -
       (hole || head.classList.contains('tunder') ? title : TITLE_MIN) -
       fixed -
-      matrixWidth -
-      growers.reduce((total, el) => total + least(el), 0);
+      matrixWidth;
 
-    noWhy = label + whyWidth > free / (growers.length + (hole ? 0 : 1));
+    noWhy = least(mv) + label + whyWidth > free / (growers.length + (hole ? 0 : 1));
   }
 
   // …then every write

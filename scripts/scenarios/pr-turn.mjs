@@ -321,7 +321,12 @@ export default async function (ctx) {
       .then(JSON.parse);
 
     ctx.assert.deepEqual([out.head.chip, out.head.num], ['#12', '#12'], 'its square, and the number follows the move');
-    ctx.assert.equal(out.head.move, 'repo-a#12 · pushed since your review', 'the header says whose move and why…');
+
+    ctx.assert.equal(
+      out.head.move,
+      '#12 · pushed since your review',
+      'the header says whose move and why, its one repo not named…',
+    );
 
     ctx.assert.match(
       await ctx.evaluate(`document.querySelector('#shead .hmove .q a.plnk')?.getAttribute('href') || ''`),
