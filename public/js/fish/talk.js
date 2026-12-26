@@ -8,7 +8,7 @@ const ftalk = {
   undo: false,
   sending: '', // the proposal on its way
   no: new Map(), // …why one did not go: { why, now }, `now` where its chat stands, gone on since the words were written
-  held: '', // a question the server refused, back in the box
+  back: '', // the answer that never came, its question back in the box
 };
 
 const fishAsking = () => !!state.fish?.talk.asking;
@@ -39,7 +39,20 @@ function fishTalkTake(data) {
   if (data.v < ftalk.v) return; // an older answer than the one drawn
   Object.assign(ftalk, { said: data.said, v: data.v, undo: data.undo });
   if (state.fish) state.fish.talk = { v: data.v, asking: data.asking };
-  if (fishy.open) fishBoxDraw();
+  if (!fishy.open) return;
+  fishWordsBack();
+  fishBoxDraw();
+}
+
+/** A question with no answer, stopped or failed: its words back in the box, once, unless you are writing another. */
+function fishWordsBack() {
+  const [asked, last] = ftalk.said.slice(-2);
+
+  if (!last?.bad || ftalk.back === last.id) return;
+  ftalk.back = last.id;
+  if (asked.role !== 'user' || fishAsk.value) return;
+  fishAsk.value = asked.text;
+  fishGrow();
 }
 
 /** The stream: it moved. The box open, it is read again; shut, an answer is said by the bar. */
@@ -128,7 +141,7 @@ function fishTalkDraw() {
   const down = log.scrollHeight - log.scrollTop - log.clientHeight < 40;
   const more = log.lastElementChild?.dataset.msg !== (asking ? undefined : ftalk.said.at(-1)?.id); // *Thinking…* has none
 
-  if (asking) rows.push('<div class="fbm fish wait"><p>Thinking…</p></div>');
+  if (asking) rows.push(`<div class="fbm fish wait"><p>Thinking…</p>${fishBtn('stop', 'Stop', ' quiet')}</div>`);
   setKids(log, rows);
   log.hidden = !rows.length;
   if (down || more) log.scrollTop = log.scrollHeight;
@@ -185,6 +198,17 @@ async function fishSend(words) {
     if (!fishAsk.value) fishAsk.value = text;
     if (fishy.open) fishBoxDraw();
     fishGrow();
+  }
+}
+
+async function fishStop(button) {
+  button.disabled = true;
+
+  try {
+    fishTalkTake(await api('POST', '/api/fish/stop', {}));
+  } catch (error) {
+    note(button, error.message, true);
+    button.disabled = false;
   }
 }
 

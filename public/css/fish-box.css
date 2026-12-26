@@ -245,6 +245,11 @@
 #fishBox .fbm:is(.wait, .bad) > p {
   color: var(--muted);
 }
+#fishBox .fbm.wait {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
 #fishBox .fbm > .fbgo {
   color: var(--accent);
   font-weight: 600;

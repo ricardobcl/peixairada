@@ -7,7 +7,7 @@
 // The first key of `reads` found in the prompt's text (a caption, a place's name) is the answer; none, not a menu. A
 // run with --allowedTools (the Slack read) answers `slack`. A prompt holding `fail`'s words ends with no answer. Every
 // run is a line in FAKEREADER_LOG: slack, or the key it answered with (none when none). One holding `hold`'s words is never
-// answered: it waits till it is ended. One holding `prose`'s is answered in words, not in the shape asked for.
+// answered: it waits till it is ended. One holding `lost`'s has no network: a line for each try, as claude's stream has them. One holding `prose`'s is answered in words, not in the shape asked for.
 import { appendFileSync, readFileSync } from 'node:fs';
 
 let data = {};
@@ -76,6 +76,20 @@ process.stdin.on('end', () => {
 
   if (data.hold && text.includes(data.hold)) {
     setInterval(() => {}, 1000);
+    return;
+  }
+
+  if (data.lost && text.includes(data.lost)) {
+    let attempt = 0;
+
+    setInterval(() => {
+      attempt++;
+
+      process.stdout.write(
+        `${JSON.stringify({ type: 'system', subtype: 'api_retry', attempt, max_retries: 10, retry_delay_ms: 100, error_status: null, error: 'unknown' })}\n`,
+      );
+    }, 100);
+
     return;
   }
 

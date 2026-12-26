@@ -354,7 +354,7 @@ test('the server: off, nothing; its waits said once; a question at a time; words
   const talk = async () => (await srv.api('api/fish/talk')).body;
 
   const answers = reads =>
-    writeFileSync(srv.env.FAKEREADER_FILE, JSON.stringify({ reads, fail: 'Break', hold: 'Hold on' }));
+    writeFileSync(srv.env.FAKEREADER_FILE, JSON.stringify({ reads, fail: 'Break', hold: 'Hold on', lost: 'Far away' }));
 
   const settled = () =>
     waitFor(
@@ -471,6 +471,21 @@ test('the server: off, nothing; its waits said once; a question at a time; words
     assert.equal(await spawned(), 1);
     assert.equal(sent.said.at(-1).propose.end, 'sent');
     assert.equal((await send('api/fish/send', { id })).status, 409, 'once');
+
+    // with no network it is said so at once, and a question that is out can be stopped
+    await send('api/fish/ask', { text: 'Far away' });
+    assert.match((await settled()).said.at(-1).text, /cannot reach the network/);
+    await send('api/fish/ask', { text: 'Hold on' });
+    const stopped = await send('api/fish/stop', {});
+
+    assert.equal(stopped.asking, false);
+
+    assert.deepEqual(
+      stopped.said.slice(-2).map(one => one.text),
+      ['Hold on', 'Stopped.'],
+    );
+
+    assert.equal((await send('api/fish/stop', {})).status, 200, 'with none out, nothing');
 
     // one that fails says so, and is no part of what is sent next
     await send('api/fish/ask', { text: 'Break' });

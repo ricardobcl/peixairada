@@ -163,6 +163,7 @@ const FISH_ACTS = {
   go: (_row, button) => fishGo(button.dataset.kind, button.dataset.id),
   try: (_row, button) => fishSend(button.textContent),
   over: () => fishOver(),
+  stop: (_row, button) => void fishStop(button),
   send: (row, button) => void fishPropose(row.dataset.msg, false, button),
   drop: (row, button) => void fishPropose(row.dataset.msg, true, button),
   copy(row, button) {

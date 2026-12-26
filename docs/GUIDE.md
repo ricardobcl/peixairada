@@ -528,7 +528,8 @@ you were writing stays.
   with *Open it* and *Send anyway*. A character that doesn't show is written out, and words that begin with `!` or `/`,
   which Claude Code would run as a command, are only yours to copy.
 - **One talk, which stays**, over days and restarts. *Start over* empties it, with ten seconds to undo. When an answer
-  comes with the box away, the bar says so.
+  comes with the box away, the bar says so. *Stop* ends a question that takes too long; stopped, failed or with no
+  network, its words are back in the box.
 - **It says who waits for your review**, once each, after two working hours (Monday to Friday, 09:30 to 18:30): one line
   in the bar, never while you type. The bar keeps the count until your review is posted. *Never for PRs* in the box, or
   its switch in Settings, ends it.

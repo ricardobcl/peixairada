@@ -23,10 +23,13 @@ const KEPT = 300;
 const ASK_MAX = 4000;
 const MODEL = 'sonnet';
 const UNDO_MS = 10_000;
+const TRIES = 3; // at reaching the API, some two seconds
 
 /** @type {any[] | null} */
 let said = null;
 let asking = false;
+let stopper = new AbortController(); // …of the question out
+let answering = Promise.resolve();
 let mark = 1;
 let wiped = null; // { said, timer }: a talk started over, while it can be taken back
 const going = new Set(); // the proposals on their way
@@ -130,9 +133,13 @@ export function askFish(text, page) {
   changed();
   console.log('[peixairada] the fish asks Claude');
 
-  answerTo(before, words, page)
+  stopper = new AbortController();
+  const { signal } = stopper;
+
+  answering = answerTo(before, words, page, signal)
     .then(answer => add('fish', answer))
     .catch(error => {
+      if (signal.aborted) return add('fish', { text: 'Stopped.', bad: true });
       console.error(`[peixairada] the fish has no answer: ${error.message}`);
       add('fish', { text: `I could not answer that: ${error.message}. Ask me again.`, bad: true });
     })
@@ -144,8 +151,16 @@ export function askFish(text, page) {
   return null;
 }
 
-async function answerTo(before, words, page) {
+/** The question out ended early, at your press; an answer that came first stands. */
+export async function stopAsking() {
+  if (asking) stopper.abort();
+  await answering;
+}
+
+async function answerTo(before, words, page, signal) {
   const board = await boardNow(page);
+
+  signal.throwIfAborted();
   const prompt = askWords(board.text, before, words);
 
   const answer = await runReader({
@@ -153,6 +168,8 @@ async function answerTo(before, words, page) {
     schema: SCHEMA,
     model: MODEL,
     timeout: 90_000,
+    tries: TRIES,
+    signal,
   });
 
   return answerOf(answer, board.things);

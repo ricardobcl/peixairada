@@ -1,5 +1,5 @@
 // Routes: the status bar's fish (2026-12-24) — what a page said of who waits on you, and your talk with it.
-import { askFish, sendProposed, startOver, talkSaid } from '../fish/talk.mjs';
+import { askFish, sendProposed, startOver, stopAsking, talkSaid } from '../fish/talk.mjs';
 import { fishOn, fishSaid } from '../fish/waits.mjs';
 import { json, jsonBody, NEXT } from '../http.mjs';
 
@@ -26,6 +26,7 @@ export async function fishRoutes(req, res, url, path) {
     return answer(askFish(text, page));
   }
 
+  if (path === '/api/fish/stop') return answer(await stopAsking());
   if (path === '/api/fish/over') return answer(startOver((await jsonBody(req)).undo === true));
 
   if (path === '/api/fish/send') {

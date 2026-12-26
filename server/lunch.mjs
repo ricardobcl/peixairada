@@ -448,6 +448,7 @@ export function readerDenies({
  *  message, its structured answer back. `tools`: the connector's tools it may use (the Slack read), with the user's
  *  settings — the connectors come up with them —; without, no tool and no MCP at all. `model`: another reader's own
  *  (a PR's second opinion, prs/opinion.mjs; a plugin's ask, plugin-reader.mjs), else lunch's. `signal` ends it early.
+ *  `tries`: how many times claude may fail to reach its API before it is ended — left alone it goes on trying for minutes.
  *  `raw` (2026-12-24, the Slack looks): `{answer, calls}` — its tools' own answers too (transcript/stream.mjs). */
 export function runReader({
   content,
@@ -456,6 +457,7 @@ export function runReader({
   timeout = 120_000,
   model = null,
   signal = null,
+  tries = Infinity,
   raw = false,
 }) {
   return new Promise((resolve, reject) => {
@@ -523,8 +525,22 @@ export function runReader({
 
     child.stdout.setEncoding('utf8'); // a letter cut by a chunk's end is whole in the next
 
+    const messages = () =>
+      out.split('\n').map(line => {
+        try {
+          return JSON.parse(line);
+        } catch {
+          return null; // not whole yet, or no line of the stream's
+        }
+      });
+
+    // a try that got no answer at all has no status: an API that answers badly is claude's to wait for
+    const lost = message =>
+      message?.type === 'system' && message.subtype === 'api_retry' && message.error_status === null;
+
     child.stdout.on('data', chunk => {
       out += chunk;
+      if (tries < Infinity && messages().filter(lost).length >= tries) stop('claude cannot reach the network');
     });
 
     child.stderr.on('data', chunk => {
@@ -535,16 +551,7 @@ export function runReader({
     child.stdin.end(`${JSON.stringify({ type: 'user', message: { role: 'user', content } })}\n`);
 
     child.on('close', code => {
-      const res = out
-        .split('\n')
-        .map(line => {
-          try {
-            return JSON.parse(line);
-          } catch {
-            return null;
-          }
-        })
-        .find(message => message?.type === 'result');
+      const res = messages().find(message => message?.type === 'result');
 
       if (res && !res.is_error && res.structured_output) {
         return end(null, raw ? { answer: res.structured_output, calls: callsIn(out) } : res.structured_output);

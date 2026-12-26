@@ -30,7 +30,8 @@ export default async function (ctx) {
       `(get => { HTMLCanvasElement.prototype.getContext = function (kind, ...more) { return kind === 'webgl2' ? null : get.call(this, kind, ...more); }; })(HTMLCanvasElement.prototype.getContext)`,
     );
 
-  const answers = reads => writeFileSync(ctx.server.env.FAKEREADER_FILE, JSON.stringify({ reads }));
+  const answers = (reads, more = {}) =>
+    writeFileSync(ctx.server.env.FAKEREADER_FILE, JSON.stringify({ reads, ...more }));
 
   const press = (key, more = {}) =>
     ctx
@@ -321,6 +322,18 @@ export default async function (ctx) {
   await press('Escape');
   await click('#sbSwim .fhit');
 
+  // ---- a question stopped: its words are back in the box
+  answers({}, { hold: 'Hold on' });
+  await ask('Hold on');
+  await ctx.waitFor(`document.querySelector('#fishBox [data-fb="stop"]')`, { what: 'it thinks' });
+  await ctx.settle();
+  await ctx.shot('thinks');
+  await act('stop');
+  await answered('Stopped.');
+  assert.equal(await run(`document.querySelector('#fishAsk').value`), 'Hold on');
+  assert.equal(await run(`document.querySelector('#fishGo').disabled`), false);
+  await run(`document.querySelector('#fishAsk').value = ''`);
+
   // ---- an answer with the box shut
   answers({ 'And now?': { say: 'Nothing new.' } });
   await ask('And now?');
@@ -340,7 +353,7 @@ export default async function (ctx) {
   await ctx.waitFor(`!document.querySelector('#fishBox .fbm')`, { what: 'the talk gone' });
   assert.equal(await text('#fishOver'), 'Undo');
   await act('over');
-  await ctx.waitFor(`document.querySelectorAll('#fishBox .fbm').length === 12`, { what: 'the talk back' });
+  await ctx.waitFor(`document.querySelectorAll('#fishBox .fbm').length === 14`, { what: 'the talk back' });
   await act('over');
   await ctx.waitFor(`!document.querySelector('#fishBox .fbm')`, { what: 'gone again' });
 
