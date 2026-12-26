@@ -36,6 +36,10 @@ const agUnseen = (session, row) =>
 const agAbout = session =>
   (session.agentRows || []).filter(row => row.team || !row.old || agOut(row) || agUnseen(session, row));
 
+/** The round's agents past the most that have a row, counted (the server's agentMore). */
+const AG_NONE = { n: 0, by: /** @type {Record<string, number>} */ ({}), from: null, failAt: null };
+const agMore = session => session.agentMore || AG_NONE;
+
 const agCrowd = session => agAbout(session).length > AG_SHOW;
 const agWhoOn = session => agOn(session) && session.agents > 0 && agFolded(session) && !agCrowd(session);
 
@@ -98,14 +102,18 @@ function agPlan(session, pointer) {
   const rest = rows.filter(row => row.st === 'joined' || row.st === 'idle');
 
   const ticks = oks.filter(row => agTick.get(`${session.id}:${row.id}`) > now);
-  const over = !run.length && round.length > 0;
+  const more = agMore(session);
+  const outMore = (more.by.run || 0) + (more.by.wait || 0);
+  const failsMore = more.failAt && (open || more.failAt > seen) ? more.by.fail : 0;
+  const over = !run.length && !outMore && round.length > 0;
 
   const lastEnd = round.reduce((latest, row) => (String(row.end || '') > latest ? String(row.end) : latest), '');
-  const failed = round.filter(row => row.st === 'fail').length;
+  const failed = round.filter(row => row.st === 'fail').length + (more.by.fail || 0);
+  const starts = [...round, ...(more.n ? [{ at: more.from }] : [])].map(row => Date.parse(row.at));
 
   const sum =
     over && !ticks.length && (open || lastEnd > seen)
-      ? { n: round.length, ms: Date.parse(lastEnd) - Math.min(...round.map(row => Date.parse(row.at))), failed }
+      ? { n: round.length + more.n, ms: Date.parse(lastEnd) - Math.min(...starts), failed }
       : null;
 
   const list = [...run, ...ticks, ...fails, ...rest];
@@ -135,17 +143,18 @@ function agPlan(session, pointer) {
     crowd: line && !tight ? about : null,
     // a workflow's agents have no row: the count alone, the way to the tab
     chip: tight
-      ? agStand(about).said
+      ? agStand(about, more).said
       : !rows.length && session.agents
         ? `${session.agents} agent${session.agents === 1 ? '' : 's'}`
         : '',
     done: crowd ? 0 : done,
     sum: crowd && (!line || tight) ? null : sum,
     folded,
-    run: run.length,
-    total: round.length,
-    oks: oks.length,
-    fails: fails.length,
+    more,
+    run: run.length + outMore,
+    total: round.length + more.n,
+    oks: oks.length + (more.by.done || 0) + (more.by.stop || 0),
+    fails: fails.length + failsMore,
     key: [folded, crowd ? line && !tight : list.map(row => row.id), done > 0, !!sum].join('|'),
   };
 }
@@ -154,10 +163,12 @@ function agPlan(session, pointer) {
 
 const AG_SQUARES = ['fail', 'done', 'stop', 'quiet', 'run', 'wait', 'idle', 'joined'];
 
-/** How they stand, in words: { said, quiet, bad }. A round by how many are done, a team by what each is at. */
-function agStand(rows) {
-  const count = st => rows.filter(row => agSt(row) === st).length;
-  const out = rows.filter(agOut).length;
+/** How they stand, in words: { said, quiet, bad }, those with no row counted in. A round by how many are done, a team by
+ *  what each is at. */
+function agStand(rows, more = AG_NONE) {
+  const count = st => rows.filter(row => agSt(row) === st).length + (more.by[st] || 0);
+  const out = rows.filter(agOut).length + (more.by.run || 0) + (more.by.wait || 0);
+  const all = rows.length + more.n;
   const done = count('done') + count('stop');
   const hush = rows.filter(agQuiet).map(row => Date.now() - Date.parse(row.lastAt));
 
@@ -171,10 +182,10 @@ function agStand(rows) {
         .filter(([number]) => number)
         .map(([number, word]) => `${number} ${word}`)
         .join(', ')
-    : done === rows.length
+    : done === all
       ? `${done} done`
       : done
-        ? `${done} of ${rows.length} done`
+        ? `${done} of ${all} done`
         : `${out} at work`;
 
   return {
@@ -186,7 +197,7 @@ function agStand(rows) {
 
 /** Theirs as one row, a square each: it opens the tab. */
 function agLineItem(plan) {
-  const { said, quiet, bad } = agStand(plan.crowd);
+  const { said, quiet, bad } = agStand(plan.crowd, plan.more);
   const by = (left, right) => AG_SQUARES.indexOf(agSt(left)) - AG_SQUARES.indexOf(agSt(right));
   const squares = [...plan.crowd].sort(by).map(row => `<i data-st="${agSt(row)}"></i>`);
 

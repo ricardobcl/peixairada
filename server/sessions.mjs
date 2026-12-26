@@ -340,6 +340,7 @@ export function summary(session, ti = null) {
     peerIn: peerInOf(session),
     peerQueue: peerQueueOf(session), // another chat's newest message to it, and those waiting for its turn's end (2026-10-31)
     agentRows: session.alive ? session.agentRows || null : null, // a row per sub-agent of its last round, while its claude runs (noteAgents, 2026-11-02)
+    agentMore: session.alive ? session.agentMore || null : null, // …and the round's past the rows' most, counted by state
     // every agent of its claude's when the rows are its last round only, a resume's past too (Space's pods, 2026-11-18);
     // a chat with no claude, its past alone (pastAgents, 2026-11-24)
     agentAll: session.agentAll || null,

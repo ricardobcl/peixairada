@@ -215,8 +215,13 @@ export function roundsOf(rows, now) {
 const lastRound = (rows, now) => new Set(roundsOf(rows, now).at(-1));
 
 /** One agent's row, from its files: `out` as agentOut has it; `team`, a teammate still on the roster; `past`, a claude's before
- *  this one. */
-export function rowOf(session, dir, { n: fileName, on, st }, { past = false, roster = [], now = Date.now() } = {}) {
+ *  this one; `bare`, without its last words, whose reading is the dear part. */
+export function rowOf(
+  session,
+  dir,
+  { n: fileName, on, st },
+  { past = false, bare = false, roster = [], now = Date.now() } = {},
+) {
   const meta = metaOf(dir, fileName);
   const file = join(dir, fileName);
   const id = agentIdOf(fileName);
@@ -243,7 +248,7 @@ export function rowOf(session, dir, { n: fileName, on, st }, { past = false, ros
     kind: meta.kind && meta.kind !== 'general-purpose' ? meta.kind : null,
     mate: !!meta.mate,
     st: state,
-    last: mateLast(file, st),
+    last: bare ? null : mateLast(file, st),
     // its type as Claude Code named it — a teammate's, the category it was spawned as (mateType, 2026-11-18, v6) — and the
     // colour that type's definition gives (Space's pods): none for a built-in
     ...typeOf(
@@ -270,6 +275,17 @@ export function rowOf(session, dir, { n: fileName, on, st }, { past = false, ros
     ...(team ? { team } : {}),
     ...(past ? { past: true } : {}),
   };
+}
+
+/** The agents past AGENT_FILES, which have no row, as their round counts them: how many, by state, since when, and when
+ *  the last of them to fail did. */
+function tally(rows) {
+  const by = {};
+
+  for (const row of rows) by[row.st] = (by[row.st] || 0) + 1;
+  const failed = rows.filter(row => row.st === 'fail').map(row => row.end);
+
+  return { n: rows.length, by, from: rows.map(row => row.at).sort()[0], failAt: failed.sort().at(-1) || null };
 }
 
 /** The chat's rows as they stand; true when they changed. */
@@ -323,7 +339,18 @@ export function noteAgents(session, dir, work, since, now) {
   past.sort((left, right) => Date.parse(left.at) - Date.parse(right.at));
   rows.sort((left, right) => Date.parse(left.at) - Date.parse(right.at));
 
-  const last = lastRound(rows, now);
+  const beyond = files
+    .slice(AGENT_FILES)
+    .filter(entry => !nameTaken(dir, entry.n, names))
+    .map(entry => rowOf(session, dir, entry, { roster, now, bare: true }));
+
+  const last = lastRound(
+    [...rows, ...beyond].sort((left, right) => Date.parse(left.at) - Date.parse(right.at)),
+    now,
+  );
+
+  const uncounted = beyond.filter(agentRow => last.has(agentRow));
+  const more = uncounted.length ? tally(uncounted) : null;
   const before = rows.filter(agentRow => !agentRow.team && !last.has(agentRow));
   const failed = before.filter(agentRow => agentRow.st === 'fail').slice(-3);
 
@@ -346,6 +373,7 @@ export function noteAgents(session, dir, work, since, now) {
   const sig = JSON.stringify([
     kept.map(({ lastAt, ...rest }) => [rest, Math.floor(Date.parse(lastAt) / 60_000)]),
     all && [...past, ...before].map(agentRow => [agentRow.id, agentRow.st, agentRow.type]),
+    more,
   ]);
 
   if (sig === (session.agentSig ?? null) || (!kept.length && !session.agentRows && !all && !session.agentAll)) {
@@ -354,6 +382,7 @@ export function noteAgents(session, dir, work, since, now) {
 
   session.agentRows = kept.length ? kept : null;
   session.agentAll = all;
+  session.agentMore = more;
   session.agentSig = sig;
   return true;
 }

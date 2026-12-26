@@ -868,3 +868,50 @@ test(
     }
   },
 );
+
+test('past the most that have a row, the round’s agents are counted by state', { timeout: 30_000 }, async () => {
+  const {
+    p: claude,
+    fx,
+    chat,
+  } = setup([
+    { id: 'long-ago', asked: 'A round before', ago: 50 * MIN, quiet: 45 * MIN, report: 'Done.' },
+    { id: 'first', asked: 'The first of them', ago: 12 * MIN, quiet: 6 * MIN, report: 'Done.' },
+    ...Array.from({ length: 20 }, (_, index) => ({
+      id: `over-${index}`,
+      asked: `Look at part ${index}`,
+      ago: 10 * MIN,
+      quiet: 5 * MIN,
+      report: 'Done.',
+    })),
+    ...Array.from({ length: 30 }, (_, index) => ({
+      id: `out-${index}`,
+      asked: `Read part ${index}`,
+      ago: 9 * MIN,
+      quiet: index * 1000,
+      steps: ['Read it'],
+    })),
+  ]);
+
+  const srv = await startTestServer({ claudeDir: fx.dir });
+
+  try {
+    const found = await waitFor(
+      async () =>
+        (await srv.api('api/sessions')).body.sessions.find(one => one.id === chat.id && one.agentRows?.length),
+      { what: 'its rows' },
+    );
+
+    assert.equal(found.agentRows.filter(row => !row.old).length, 40, 'the rows, no more');
+    assert.equal(found.agentRows.filter(row => row.st === 'run').length, 30);
+    assert.deepEqual([found.agentMore.n, found.agentMore.by, found.agentMore.failAt], [11, { done: 11 }, null]);
+
+    assert.ok(
+      Math.abs(Date.now() - 12 * MIN - Date.parse(found.agentMore.from)) < MIN,
+      'since the first of them, the round before in neither',
+    );
+  } finally {
+    await srv.stop();
+    claude.kill();
+  }
+});

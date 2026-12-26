@@ -2,7 +2,7 @@
 // a step keeps the card's node and the row's; one ended ticks and goes into the done row, its click the Sub-agents tab, as is
 // the count's under the transcript and the properties' line; nothing leaves under the pointer; a failure comes first, the chip
 // red, and stays until the chat is opened, with the summary; the chip folds, remembered, and a folded card's live line says who
-// stepped last; past three, one line, a square each; quiet after three minutes; a card told not to shows none (same height:
+// stepped last; past three, one line, a square each, and past forty all of them counted; quiet after three minutes; a card told not to shows none (same height:
 // agent-even.mjs). Shots dark and light.
 import { spawn } from 'node:child_process';
 import { appendFileSync, realpathSync, writeFileSync } from 'node:fs';
@@ -434,6 +434,32 @@ export default async function (ctx) {
     await ctx.evaluate(`document.querySelector('${card(other.id)} [data-k="_all"]').click()`);
     await ctx.waitFor(`document.querySelectorAll('#agv .agsw').length === 5`, { what: 'the tab, from the line' });
     await shut();
+
+    // past the most that have a row (40), the line and the properties count them all
+    agentFiles({
+      dir: ctx.fixture.dir,
+      lead: other,
+      agents: Array.from({ length: 50 }, (_, index) => ({
+        id: `more-${index}`,
+        asked: `Part ${index}`,
+        ago: 60_000,
+        quiet: 20_000,
+        report: 'Done.',
+      })),
+    });
+
+    await ctx.openChat(other.id);
+
+    await ctx.waitFor(
+      `document.querySelector('${card(other.id)} [data-k="_all"] .aga')?.textContent === '51 of 55 done'`,
+      { what: 'every one counted on the card', timeout: 20000 },
+    );
+
+    await ctx.waitFor(`document.querySelector('#props [data-act="agents"]').textContent.startsWith('51 of 55 done')`, {
+      what: 'and in the properties',
+    });
+
+    await ctx.shot('agent-rows-many');
     out.motion = await ctx.evaluate(`window.peix.motion().filter(m => m.kind === 'flip').length`);
 
     // light, then what hides them
