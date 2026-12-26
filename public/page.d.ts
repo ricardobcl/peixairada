@@ -91,6 +91,7 @@ interface Window {
   peixLinkOut: (url: string) => boolean;
   peixPaneUrl: (key: string, url: string) => void;
   peixPaneLoad: (key: string, what: string, value?: any) => void;
+  peixSaved: (name: string, what: string, more: string | null) => void;
   peixPaneFocus: (key: string) => void;
   peixPaneClose: (key: string) => void;
   peixPaneOpen: (key: string, url: string) => boolean;

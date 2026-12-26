@@ -66,6 +66,16 @@
   max-width: 340px;
   pointer-events: none;
 }
+.note button {
+  margin-left: 8px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: var(--accent);
+  cursor: pointer;
+  pointer-events: auto;
+}
 .note.err {
   border-color: var(--needs);
   color: var(--needs);

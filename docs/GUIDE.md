@@ -213,6 +213,8 @@ setup file, and how the pictures are made.
 - 🖱 **A press on a link** — in the transcript, a terminal or a card, a click opens a file, a GitHub page or a page of this
   Mac beside the chat; ⌘-click opens it on a tab behind, and you stay where you are; ⌥-click opens it outside, in your
   editor or your browser. Any other site goes where Settings › Links says. Rest on a link and it says where it goes.
+  A file you download from a page beside the chat goes to your Downloads folder, and the board says so, with *Show in
+  Finder*; one the page starts by itself is not saved.
 - 🗂 **A file beside the chat** — ＋ › Its files lists the chat's folder; a file opens in the same tab, and Back returns.
   Code is in colour, a document is drawn (Source shows its text), CSV is a table, JSON a tree, a picture a picture, and
   a log is followed at its end. The next file takes the same tab, its name slanted, until you scroll in it or

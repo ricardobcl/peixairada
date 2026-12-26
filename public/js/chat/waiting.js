@@ -267,3 +267,21 @@ $('#groups').addEventListener('click', event => {
   // a page's: `retry`, `under` for the one it was on before, or `out`, in the browser
   post({ type: 'nav', what: what === 'out' ? 'external' : what, key });
 });
+
+// ---- a file saved off a page (2026-12-26) ----
+/** The shell's word on a file a page gave you: `saving` it to Downloads, `saved` at `more`, `failed` for the reason
+ *  `more`, or `refused`, `name` its site, for want of a press of yours. Said by the chat's name: under the strip a page's
+ *  own view would cover it. */
+window.peixSaved = (name, what, more) => {
+  const at = $('#shead');
+  const said = name.length > 30 ? `${name.slice(0, 17)}…${name.slice(-12)}` : name; // one line of a note, its button with it
+
+  if (what === 'refused') return void note(at, `A file from ${said}, not asked for, was not saved`, true);
+  if (what === 'failed') return void note(at, `${said} was not saved: ${more}`, true);
+  if (what === 'saving') return void note(at, `Saving ${said} to Downloads…`);
+
+  const show = () =>
+    api('POST', '/api/finder', { path: more }).catch(error => note(at, `Not shown: ${error.message}`, true));
+
+  note(at, `Saved ${said}`, false, ['Show in Finder', show]);
+};

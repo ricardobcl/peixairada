@@ -15,7 +15,8 @@ let previewRaf = 0;
 const written = new Map(); // name → the last colour written, so a rest and the panel closing do not write twice
 const colorWas = new Map(); // name → its colour before the picker moved it: what a refused write goes back to (2026-10-03: the refused colour stayed on the board)
 
-function note(anchor, text, err) {
+/** Words popped up under `anchor`, gone in a moment; `act`, a button with them: [its words, what it does]. */
+function note(anchor, text, err, act = null) {
   document.querySelectorAll('.note').forEach(stale => stale.remove());
   const rect = anchor?.getBoundingClientRect?.();
 
@@ -25,6 +26,14 @@ function note(anchor, text, err) {
 
   popup.className = `note${err ? ' err' : ''}`;
   popup.textContent = text;
+
+  if (act) {
+    const button = popup.appendChild(html2el('<button type="button"></button>'));
+
+    button.textContent = act[0];
+    button.addEventListener('click', act[1]);
+  }
+
   (anchor.closest?.('dialog[open]') || document.body).appendChild(popup);
   popup.style.left = `${Math.max(8, Math.min(innerWidth - popup.offsetWidth - 8, rect.left))}px`;
   popup.style.top = `${rect.bottom + 6 + popup.offsetHeight > innerHeight ? rect.top - popup.offsetHeight - 6 : rect.bottom + 6}px`;
@@ -34,7 +43,7 @@ function note(anchor, text, err) {
       popup.classList.add('out');
       setTimeout(() => popup.remove(), 140);
     },
-    err ? 8000 : 4000,
+    err || act ? 8000 : 4000,
   ); // fades before it goes
 }
 

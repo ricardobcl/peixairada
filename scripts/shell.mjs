@@ -354,6 +354,7 @@ async function runCheck(file, bin) {
       stranger,
       appLog,
       ask: shell.ask,
+      home,
       shots,
       aside: !meta.space,
       /** A body of script on the board, what it returns (JSON). */

@@ -75,6 +75,7 @@ extension AppDelegate {
   func paneRetry(_ key: String) {
     guard let view = paneViews[key], let url = paneLoads[key]?.url ?? view.url ?? AppDelegate.pageURL(of: key) else { return }
     paneLoads[key] = nil
+    paneDelegate.pressed.insert(ObjectIdentifier(view))   // Retry on a file is a press for it
     view.load(URLRequest(url: url))
   }
   /// Back to the page under one that did not open.

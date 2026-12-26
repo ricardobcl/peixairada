@@ -26,6 +26,10 @@ extension AppDelegate {
     paneDelegate.strays = { [weak self] w, url, framed in self?.isStray(w, url, framed: framed) ?? false }
     paneDelegate.loads = { [weak self] w, step in self?.paneLoad(w, step) }
     paneDelegate.isLocal = { [weak self] w in w.configuration.websiteDataStore === self?.localStore }
+    paneDelegate.lately = { [weak self] w in self?.gestureAt[ObjectIdentifier(w)].map { Date().timeIntervalSince($0) < 5 } ?? false }
+    paneDelegate.told = { [weak self] name, what, more in
+      self?.toBoard("window.peixSaved?.(\(jsLit(name)), \(jsLit(what)), \(more.map(jsLit) ?? "null"))")
+    }
     paneDelegate.gestured = { [weak self] w in self?.gestureAt[ObjectIdentifier(w)].map { Date().timeIntervalSince($0) < 1 } ?? false }
   }
   /// A page's new window, for the board to put on a tab beside it (2026-10-21) — or, the board saying no (a view not
@@ -96,7 +100,7 @@ extension AppDelegate {
   /// A page's view gone — its place, its watch, its press —, made again the next time the page is shown. Its store, if
   /// it had one of its own, is kept (`pageStores`).
   func letGoOfPane(_ key: String) {
-    if let view = paneViews[key] { gestureAt[ObjectIdentifier(view)] = nil; view.removeFromSuperview() }
+    if let view = paneViews[key] { gestureAt[ObjectIdentifier(view)] = nil; paneDelegate.pressed.remove(ObjectIdentifier(view)); view.removeFromSuperview() }
     paneViews[key] = nil; paneOrder.removeAll { $0 == key }; paneShownKeys.removeAll { $0 == key }
     paneObs[key]?.invalidate(); paneObs[key] = nil
     paneFrameC[key] = nil; paneRects[key] = nil
@@ -316,6 +320,7 @@ extension AppDelegate {
       guard let u = url.flatMap({ URL(string: $0) }), ["http", "https"].contains(u.scheme?.lowercased() ?? "") else { return }
       // a web address typed over a page of this Mac's: its tab's store has no login of yours, so a tab of its own
       if w.configuration.websiteDataStore === localStore, !AppDelegate.isLocalPage(u) { return paneOpen(w, u, behind: false) }
+      paneDelegate.pressed.insert(ObjectIdentifier(w))   // typed, or a link of the board's
       w.load(URLRequest(url: u)); if !w.isHidden { window.makeFirstResponder(w) }
     case "keys": if !w.isHidden { window.makeFirstResponder(w) }
     case "end":   // a plugin's page closed (2026-12-24): its view and its login, which nobody can come back to
@@ -336,6 +341,11 @@ final class PaneDelegate: NSObject, WKNavigationDelegate, WKUIDelegate {
   var isLocal: ((WKWebView) -> Bool)?   // whether that view is in the store this Mac's pages share
   var loads: ((WKWebView, AppDelegate.LoadStep) -> Void)?   // a load's steps, for its tab to say (AppDelegate.paneLoad)
   var gestured: ((WKWebView) -> Bool)?   // a press or a key of the user's in that view within the second (AppDelegate.gestureAt)
+  // A file saved off a page (Downloads.swift)
+  var lately: ((WKWebView) -> Bool)?   // …a press or a key there within five: a file the page makes first comes a little after
+  var told: ((String, String, String?) -> Void)?   // what became of a file, for the board to say: its name, saving, saved, failed or refused, its path or why
+  var pressed: Set<ObjectIdentifier> = []   // the views whose load on its way followed a press of yours, its redirects with it
+  var saving: [(download: WKDownload, file: URL)] = []
   /// A page's new window — a link with target=_blank, a window.open — is a tab of the chat's own, as a browser's new tab
   /// (2026-10-21). It was loaded in the view it came from: VS Code Web opens every link out that way, and the editor's
   /// tab has no strip, so GitHub filled its half with no address and no way back. Not a web page: loaded here, where
@@ -391,6 +401,15 @@ final class PaneDelegate: NSObject, WKNavigationDelegate, WKUIDelegate {
       else { open?(webView, url, PaneDelegate.behind(action)) }
       return decisionHandler(.cancel)
     }
+    // A file: a link with a `download`, one the page's script made (2026-12-26). At a press of yours, no other.
+    if action.shouldPerformDownload {
+      guard lately?(webView) ?? false else { unasked(webView); return decisionHandler(.cancel) }
+      return decisionHandler(.download)
+    }
+    if !framed {
+      if gestured?(webView) ?? false { pressed.insert(ObjectIdentifier(webView)) }
+      else if !webView.isLoading { pressed.remove(ObjectIdentifier(webView)) }   // loading: a redirect, which goes with what it redirects
+    }
     // A link ⌘-clicked or ⇧⌘-clicked in a page (2026-12-10): a tab of its own, as a browser's — beside, the page staying
     // in front, or brought forward. The board decides, its own sites or the browser, as for a new window. Only a press of
     // yours there (a script's click() with metaKey is the page's), and only the web's: the rest is the policy above's.
@@ -415,11 +434,14 @@ final class PaneDelegate: NSObject, WKNavigationDelegate, WKUIDelegate {
     decisionHandler(.allow)
   }
   func webView(_ webView: WKWebView, didStartProvisionalNavigation navigation: WKNavigation!) { loads?(webView, .start) }
-  func webView(_ webView: WKWebView, didCommit navigation: WKNavigation!) { loads?(webView, .commit) }
+  func webView(_ webView: WKWebView, didCommit navigation: WKNavigation!) { pressed.remove(ObjectIdentifier(webView)); loads?(webView, .commit) }
   func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) { loads?(webView, .done) }
   /// Part of it is there: what came is shown, as a browser does.
   func webView(_ webView: WKWebView, didFail navigation: WKNavigation!, withError error: Error) { loads?(webView, .done) }
-  func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) { loads?(webView, .failed(error)) }
+  func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) {
+    if !isCancelled(error) { pressed.remove(ObjectIdentifier(webView)) }   // cancelled: another load took its place
+    loads?(webView, .failed(error))
+  }
   /// A page's web process gone: WebKit leaves the view blank and reloads nothing — the editor most of all, the
   /// heaviest page there is.
   func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {

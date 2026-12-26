@@ -2,6 +2,10 @@
 // nothing (300 ms); a slow one names what is on its way, and after three seconds how long, with Cancel. A failure stays
 // on its tab with the reason and Retry; a shell cancelled as it starts is ended when it comes. A page's load is the
 // shell's word (peixPaneLoad): its line on the tab, the same words, and its keys only while nothing else has them.
+import { readFileSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { waitFor } from '../../lib/testserver.mjs';
+
 export const meta = {
   server: true,
   fake: true,
@@ -171,6 +175,43 @@ export default async function (ctx) {
   await load('start', false);
   await load('up');
   ctx.assert.equal(await posted('keys'), 1, 'the page has the keys that waited on it');
+
+  // a file a page gave (2026-12-26, peixSaved), said by the chat's name, over the page's own view; and shown in the Finder
+  const file = join(ctx.server.env.DOWNLOADS_DIR, 'every-order-of-december-2026-by-shop.csv');
+
+  writeFileSync(file, '');
+
+  await ctx.evaluate(
+    `void window.peixSaved('every-order-of-december-2026-by-shop.csv', 'saved', ${JSON.stringify(file)})`,
+  );
+
+  ctx.assert.equal(
+    await ctx.evaluate(`document.querySelector('.note').firstChild.textContent`),
+    'Saved every-order-of-de…-by-shop.csv',
+  );
+
+  await ctx.settle();
+  await ctx.shot('saved');
+
+  ctx.assert.ok(
+    await ctx.evaluate(
+      `document.querySelector('.note').getBoundingClientRect().bottom <= document.querySelector('#ptabsB').getBoundingClientRect().bottom`,
+    ),
+    'above where a page is drawn',
+  );
+
+  await ctx.evaluate(`document.querySelector('.note button').click()`);
+
+  await waitFor(
+    () => {
+      try {
+        return readFileSync(ctx.server.env.FAKE_MACOPEN_LOG, 'utf8').includes(`"-R",${JSON.stringify(file)}`);
+      } catch {
+        return false; // nothing opened yet
+      }
+    },
+    { what: 'it shown in the Finder' },
+  );
 
   // closed before there was anything to see: the shell is told to stop
   await load('start', false);
