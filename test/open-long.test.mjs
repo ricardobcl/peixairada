@@ -1,11 +1,13 @@
 // A long chat opened (transcript/open.mjs): its end answers at once, the whole of it takes the board's place once read,
 // and an `entries` event says how the end's numbers stand in it — with what was written meanwhile, and no alert twice.
+// What a path in its words is waits for the whole: the files its tools were given further up are part of the answer.
 import './env.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { appendFileSync, writeFileSync } from 'node:fs';
+import { appendFileSync, realpathSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { startTestServer, tmpDir, waitFor } from '../lib/testserver.mjs';
-import { chatLines, makeFixture, prLinkLine, replyLines } from '../scripts/fixture.mjs';
+import { chatLines, makeFixture, prLinkLine, replyLines, toolLines } from '../scripts/fixture.mjs';
 
 const cwd = '/Users/test/repo-a';
 const HOUR = 3_600_000;
@@ -172,6 +174,56 @@ test('what is written while a long chat is read is on the page once', { timeout:
     await srv.stop();
   }
 });
+
+test(
+  'a file its tools wrote early on is found, and shown, while the chat is still being read',
+  { timeout: 60_000 },
+  async () => {
+    const [folder, away] = [realpathSync(tmpDir('peix-long-')), realpathSync(tmpDir('peix-away-'))];
+    const notes = join(away, 'notes.txt');
+
+    writeFileSync(notes, 'the notes\n');
+
+    const { chats, dir } = makeFixture(tmpDir('peix-fx-'), [
+      {
+        cwd: folder,
+        title: 'Long',
+        prompt: 'Start',
+        reply: 'Started.',
+        at: new Date(Date.now() - 41 * HOUR),
+        lines: id => [
+          ...toolLines({
+            id,
+            cwd: folder,
+            name: 'Write',
+            input: { file_path: notes, content: 'the notes' },
+            result: 'written',
+            at: new Date(Date.now() - 40.5 * HOUR),
+          }),
+          ...turns(id),
+        ],
+      },
+    ]);
+
+    const srv = await startTestServer({ claudeDir: dir, env: { OPEN_BYTES: '200000' } });
+
+    try {
+      const base = `api/sessions/${chats[0].id}`;
+
+      assert.equal((await srv.api(`${base}/messages`)).body.more, true, 'the end alone');
+
+      const [said, file] = await Promise.all([
+        srv.post(`${base}/paths`, { words: ['notes.txt'] }),
+        srv.api(`${base}/file?path=${encodeURIComponent(notes)}`),
+      ]);
+
+      assert.deepEqual(said.body.answers, [{ kind: 'file', path: notes }]);
+      assert.equal(file.status, 200, JSON.stringify(file.body));
+    } finally {
+      await srv.stop();
+    }
+  },
+);
 
 test('a long chat written anew while it is read is asked for again', { timeout: 60_000 }, async () => {
   const { fx, chat } = longChat();

@@ -1,16 +1,17 @@
-// Routes over the files a chat names: what each path is, and one of them for its tab, read and never written.
+// Routes over the files a chat names: what each path is, and one of them for its tab, read and never written. Which one a
+// path is rests on the files its tools were given, so a chat held by its end alone is read whole before any is answered.
 import { asideOf } from '../aside.mjs';
 import { fileOf, pictureOf } from '../files.mjs';
 import { json, jsonBody, NEXT } from '../http.mjs';
 import { pathsOf } from '../paths.mjs';
-import { sessions } from '../state.mjs';
+import { wholeChat } from '../transcript/open.mjs';
 
 export async function fileRoutes(req, res, url, path) {
   let match;
 
   if (req.method === 'POST' && (match = path.match(/^\/api\/sessions\/([\w-]+)\/paths$/))) {
-    const session = sessions.get(match[1]);
     const { words } = await jsonBody(req);
+    const session = await wholeChat(match[1]);
 
     if (!session) return json(res, 404, { error: 'unknown session' });
     if (!Array.isArray(words)) return json(res, 400, { error: 'which paths?' });
@@ -18,7 +19,7 @@ export async function fileRoutes(req, res, url, path) {
   }
 
   if (req.method === 'GET' && (match = path.match(/^\/api\/sessions\/([\w-]+)\/(file|picture)$/))) {
-    const session = sessions.get(match[1]);
+    const session = await wholeChat(match[1]);
     const query = url.searchParams;
 
     if (!session) return json(res, 404, { error: 'unknown session' });
@@ -61,8 +62,8 @@ export async function fileRoutes(req, res, url, path) {
   }
 
   if (req.method === 'POST' && (match = path.match(/^\/api\/sessions\/([\w-]+)\/aside$/))) {
-    const session = sessions.get(match[1]);
     const { path: file, said, net, was } = await jsonBody(req);
+    const session = await wholeChat(match[1]);
 
     if (!session) return json(res, 404, { error: 'unknown session' });
 

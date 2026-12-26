@@ -181,3 +181,11 @@ export function openChat(session) {
 
   return { session: now, entries: now.entries, gen: now.gen, upto: now.entryCount, rest: null };
 }
+
+/** The chat as the board has it once all of its transcript is read, or undefined for none. */
+export async function wholeChat(id) {
+  const session = sessions.get(id);
+
+  if (session && !session.loaded) await openChat(session).rest;
+  return sessions.get(id);
+}
