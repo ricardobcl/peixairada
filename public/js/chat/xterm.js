@@ -688,7 +688,8 @@ window.peix = {
   loopPage: url => (lpOpenPage(url), lp.page), // a page opened from Loops as a thing's Open it on GitHub opens it (2026-12-16)
   goat: () => loadGoat().then(() => goat.data), // the goat asked now, as its five minutes would (2026-12-16)
   // `rendering`: a draw still to come — the list's (renderBoardSoon) and the frames queued after one (2026-10-14: the
-  // counts' roll, the fades, the list's ends and timeline, the rings' phase), which ctx.settle() missed
+  // counts' roll, the fades, the list's ends and timeline, the rings' phase), which ctx.settle() missed —, or a drawer's
+  // screen between two grids (`refits`)
   state: () => ({
     current: state.current,
     snapshots: state.snapshots,
@@ -698,7 +699,7 @@ window.peix = {
       fadeSoon.f ||
       listChanged.queued ||
       phaseAnims.queued ||
-      terms.some(term => term.hold || term.sizeTimer)
+      terms.some(term => term.hold || term.sizeTimer || term.refits)
     ),
     project: prefs.project,
     person: prefs.person,

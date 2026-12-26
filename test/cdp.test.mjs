@@ -47,3 +47,18 @@ test('a wait outlives a reload under it, whatever the call was at', needsChrome,
     await assert.rejects(cdp.waitFor('nothing.like.it'), /nothing is not defined/, "the page's own error is one still");
   }),
 );
+
+test("settled is after what an animation's end does, and the move that begins", needsChrome, () =>
+  onPage(async cdp => {
+    // over as it is looked at, and its end heard on the next frame: the moment a look can land in
+    await cdp.evaluate(`(() => {
+      const box = document.querySelector('#box'), all = document.getAnimations.bind(document);
+      const first = box.animate([{ opacity: 1 }, { opacity: 0 }], 60_000);
+      first.onfinish = () => { box.animate([{ opacity: 0 }, { opacity: 1 }], 100).onfinish = () => box.remove(); };
+      document.getAnimations = () => { first.finish(); return all(); };
+    })()`);
+
+    await cdp.settle();
+    assert.equal(await cdp.evaluate(`!!document.querySelector('#box')`), false, 'the box taken out by the second');
+  }),
+);

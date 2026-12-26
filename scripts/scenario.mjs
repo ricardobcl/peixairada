@@ -252,24 +252,7 @@ const ctx = {
   sleep,
   tz,
   profile: cdp.profile,
-  // The board moves (2026-09-27, night): a card that arrived or changed rank slides for up to 220 ms, a dialog rises
-  // as it opens, and a rectangle read meanwhile is mid-move — the pointer then lands on the neighbour, a box measures
-  // off-centre. Measure after this: it waits for every finite animation to end — the named slides (flip · enter ·
-  // leave · pop), the CSS transitions — and leaves alone the endless ones (the ring, the blink, the spinner) and the
-  // scroll-driven ones (the splitter's black, which runs as long as the list can scroll). And the list drawn: what the
-  // stream says is drawn once a frame (renderBoardSoon), so a chat's state can be ahead of its card for that long — and
-  // what a draw queues for the next frame (2026-10-14: the counts' roll, the fades, the list's ends, the rings' phase).
-  // Two frames first (2026-11-05): what an action changes, a body's observer and the drawer's fit see on the next frame —
-  // the grid waits for its repaint from there (`rendering` says so), and a settle read before it began saw nothing to wait for.
-  settle: (timeout = 4000) =>
-    cdp
-      .evaluate('new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))')
-      .then(() =>
-        cdp.waitFor(
-          `!window.peix?.state().rendering && !document.getAnimations().some(a => a.playState === 'running' && a.timeline === document.timeline && a.effect?.getTiming?.().iterations !== Infinity)`,
-          { timeout, every: 40, what: 'the board to settle' },
-        ),
-      ),
+  settle: cdp.settle,
   evaluate: cdp.evaluate,
   waitFor: cdp.waitFor,
   send: cdp.send,

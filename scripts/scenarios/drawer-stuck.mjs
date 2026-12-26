@@ -52,7 +52,14 @@ export default async function (ctx) {
     const xt = (window.__held = window.peix.xt(0));
     const write = xt.write;
     window.__ate = 0;
-    xt.write = function (data, done) { if (data === '' && done && !window.__ate++) return; return write.call(this, data, done); };
+    xt.write = function (data, done) { if (data === '' && done && !window.__ate++) return look(); return write.call(this, data, done); };
+    // …and whether the page ever says it is at rest while it is held (ctx.settle)
+    window.__atRest = false;
+    function look() {
+      if (!window.peix.grid(0).refits) return;
+      window.__atRest ||= !window.peix.state().rendering;
+      setTimeout(look, 5);
+    }
   })()`);
 
   await ctx.send('Emulation.setDeviceMetricsOverride', {
@@ -64,6 +71,12 @@ export default async function (ctx) {
 
   await ctx.waitFor(`window.__ate > 0`, { what: "the refit's callback swallowed" });
   await said(/the page \(drawer\): half 0: its screen was held for nothing \(refits 1, /);
+
+  ctx.assert.equal(
+    await ctx.evaluate(`window.__atRest`),
+    false,
+    'a screen held between two grids is one still to draw',
+  );
 
   await ctx.waitFor(
     `(grid => !grid.refits && grid.cols === window.peix.term(0).propose.cols && grid.rows === window.peix.term(0).propose.rows)(window.peix.grid(0))`,

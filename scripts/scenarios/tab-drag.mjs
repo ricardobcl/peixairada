@@ -25,8 +25,10 @@ export default async function (ctx) {
   const mouse = (type, point, buttons) =>
     ctx.send('Input.dispatchMouseEvent', { type, x: point.x, y: point.y, button: 'left', buttons, clickCount: 1 });
 
-  // pressed on `from`, moved in steps to `to`; the caller looks, then lets go
+  // pressed on `from`, moved in steps to `to`; the caller looks, then lets go. The strip still first: a tab that has just
+  // come grows into its place, and a press on where its middle was selects the words beside it
   const carry = async (from, to) => {
+    await ctx.settle();
     const start = await at(from);
 
     await mouse('mouseMoved', start, 0);
