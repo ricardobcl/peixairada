@@ -185,6 +185,19 @@ function skDraftNow(doc) {
 }
 
 // ---- the header, read as the server reads it (skillFront), and written one key at a time ---------------------------
+const YAML_ESCAPES = { n: '\n', r: '\r', t: '\t' };
+
+const unquote = value =>
+  /^'[\s\S]*'$/.test(value) && value.length > 1
+    ? value.slice(1, -1).replace(/''/g, "'")
+    : /^"[\s\S]*"$/.test(value) && value.length > 1
+      ? value
+          .slice(1, -1)
+          .replace(/\\(?:x([\da-fA-F]{2})|u([\da-fA-F]{4})|([\s\S]))/g, (all, two, four, one) =>
+            one ? (YAML_ESCAPES[one] ?? one) : String.fromCharCode(parseInt(two || four, 16)),
+          )
+      : value;
+
 function skFront(text) {
   const match = /^---[ \t]*\r?\n([\s\S]*?)\r?\n---[ \t]*(?:\r?\n|$)/.exec(text);
 
@@ -193,7 +206,6 @@ function skFront(text) {
   const fields = {};
   const lines = match[1].split(/\r?\n/);
   const indented = index => index < lines.length && (/^\s/.test(lines[index]) || !lines[index].trim());
-  const unquote = value => value.replace(/^(["'])([\s\S]*)\1$/, '$2');
 
   for (let index = 0; index < lines.length; index++) {
     const kv = /^([A-Za-z][\w-]*):[ \t]*(.*)$/.exec(lines[index]);
@@ -201,6 +213,21 @@ function skFront(text) {
     if (!kv) continue;
     /** @type {any} a line's text, a block's, a list, or a map kept as its text */
     let value = kv[2].trim();
+    const under = lines.slice(index + 1).find(line => line.trim()) || '';
+
+    const text = /^\s/.test(under) && !/^\s*(?:-|[\w.-]+:|(["']).*?\1:)(?:\s|$)/.test(under); // no list, no map
+
+    // a value going on over the indented lines under it, folded as YAML folds it: a space, or the breaks blank lines make
+    if (value ? !/^[|>][+-]?$/.test(value) : text) {
+      let gap = '';
+
+      while (indented(index + 1)) {
+        const line = lines[++index].trim();
+
+        if (line) value += (gap || (value && ' ')) + line;
+        gap = line ? '' : `${gap}\n`;
+      }
+    }
 
     if (/^[|>][+-]?$/.test(value)) {
       const body = [];

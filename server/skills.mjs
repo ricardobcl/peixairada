@@ -51,10 +51,23 @@ const jsonAt = path => {
   }
 };
 
-const unquote = value => value.replace(/^(["'])([\s\S]*)\1$/, '$2');
+const YAML_ESCAPES = { n: '\n', r: '\r', t: '\t' };
 
-/** A SKILL.md's frontmatter and body: `key: value`, a `|` or `>` block, a list (`- item` lines or `[a, b]`), and a map
- *  (indented `key: value` lines, kept as its text). What it cannot read is left out, never guessed. */
+/** A value out of its quotes, as YAML reads it (2026-12-26): `''` a quote in single ones, `\"` and the like in double. */
+const unquote = value =>
+  /^'[\s\S]*'$/.test(value) && value.length > 1
+    ? value.slice(1, -1).replace(/''/g, "'")
+    : /^"[\s\S]*"$/.test(value) && value.length > 1
+      ? value
+          .slice(1, -1)
+          .replace(/\\(?:x([\da-fA-F]{2})|u([\da-fA-F]{4})|([\s\S]))/g, (all, two, four, one) =>
+            one ? (YAML_ESCAPES[one] ?? one) : String.fromCharCode(parseInt(two || four, 16)),
+          )
+      : value;
+
+/** A SKILL.md's frontmatter and body: `key: value`, going on over the indented lines under it, a `|` or `>` block, a list
+ *  (`- item` lines or `[a, b]`), and a map (indented `key: value` lines, kept as its text). What it cannot read is left
+ *  out, never guessed. */
 export function skillFront(text) {
   const match = /^---[ \t]*\r?\n([\s\S]*?)\r?\n---[ \t]*(?:\r?\n|$)/.exec(text);
 
@@ -70,6 +83,21 @@ export function skillFront(text) {
     if (!kv) continue;
     /** @type {any} a line's text, a block's, a list, or a map kept as its text */
     let value = kv[2].trim();
+    const under = lines.slice(index + 1).find(line => line.trim()) || '';
+
+    const text = /^\s/.test(under) && !/^\s*(?:-|[\w.-]+:|(["']).*?\1:)(?:\s|$)/.test(under); // no list, no map
+
+    // a value going on over the indented lines under it, folded as YAML folds it: a space, or the breaks blank lines make
+    if (value ? !/^[|>][+-]?$/.test(value) : text) {
+      let gap = '';
+
+      while (indented(index + 1)) {
+        const line = lines[++index].trim();
+
+        if (line) value += (gap || (value && ' ')) + line;
+        gap = line ? '' : `${gap}\n`;
+      }
+    }
 
     if (/^[|>][+-]?$/.test(value)) {
       const body = [];
