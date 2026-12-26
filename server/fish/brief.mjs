@@ -1,7 +1,10 @@
 // What the fish's Claude is told with each question, and what of its answer is kept (2026-12-24). No state, no I/O.
 // It is told the board as its cards and lists say it: each chat's name, project and state, the PRs, the plan's use, and,
 // from the page, the settings and the keys by name. Never a word of a transcript, a question as it was asked, or Slack's.
+// Who waits on you is counted as the board counts it: a muted, a snoozed or a put-away one waits on nobody.
 // Each thing goes by a short name of ours (`c3`, `p2`, `s14`), and an answer may point only at one it was given.
+import { atWork, waits } from '../prs/rows.mjs';
+
 const CHATS = 40;
 const PRS = 30;
 const FOLDERS = 25;
@@ -37,6 +40,7 @@ const RULES = `You are the fish that lives in the status bar of peixAIrada, a Ma
 How you answer:
 - In the language of the question, plain text, no Markdown. One to three short sentences, the answer first. Warm and dry; no exclamation marks, no fish puns.
 - Name chats and PRs by their titles, never by the ids below. Say what is asked of the user before what is only news.
+- What is muted, snoozed, put away or folded does not wait on the user: leave it out, unless that is what they ask about.
 - “show” puts a button under your answer that opens the one thing it is about: a chat, a PR, a setting or a place.
 - You cannot do anything yourself. When the user wants work done, write it in “propose”: the user reads the words and sends them with a press. Write to the chat that already has the subject, else to a new chat in the folder that fits. Do not say it is done or sent.
 - When the board does not say, say so, and say which chat or place would know.
@@ -71,9 +75,24 @@ function stateOf(chat, now) {
   else said.push('no word yet');
 
   if (chat.lastReplyAt && chat.seenAt && chat.lastReplyAt > chat.seenAt) said.push('not read yet');
+  if (chat.muted) said.push('muted by the user');
   if (chat.snooze) said.push('snoozed');
   return said.join(', ');
 }
+
+/** On whom a PR waits, as the PRs place counts it. */
+const turnOf = row =>
+  waits(row)
+    ? 'waits on the user'
+    : atWork(row)
+      ? 'Claude is at it'
+      : row.away
+        ? 'put away by the user'
+        : row.tab === 'theirs'
+          ? 'waits on others'
+          : 'folded, no news in two weeks';
+
+const several = (count, one) => `${count} ${one}${count === 1 ? '' : 's'}`;
 
 const named = chat => !!(chat.boardTitle || chat.customTitle || chat.aiTitle || chat.prTitle); // else its title is your prompt
 
@@ -91,6 +110,9 @@ export function boardWords(board, now = Date.now()) {
     return id;
   };
 
+  const asking = board.chats.filter(chat => chat.alive && chat.status === 'needs-input' && !chat.muted); // the badge's
+  const aside = new Set(board.rows.filter(row => row.away || (row.tab === 'yours' && !waits(row))).map(row => row.url)); // its row says how
+
   const chats = board.chats.slice(0, CHATS).map(chat => {
     const title = named(chat) ? line(chat.title) : 'A chat with no title yet';
 
@@ -102,20 +124,24 @@ export function boardWords(board, now = Date.now()) {
       asked: chat.lastUserAt || null,
     });
 
-    const prs = chat.prs.map(pr => `${line(pr.label)}${pr.step?.why ? ` (${line(pr.step.why)})` : ''}`);
+    const prs = chat.prs.map(
+      pr => `${line(pr.label)}${pr.step?.why && !aside.has(pr.url) ? ` (${line(pr.step.why)})` : ''}`,
+    );
 
     return `${id} “${title}” in ${chat.project}: ${stateOf(chat, now)}${prs.length ? `. PRs: ${prs.join(', ')}` : ''}`;
   });
 
+  const placeIn = row => (waits(row) ? 0 : row.tab === 'yours' ? 1 : 2);
+
   const rows = board.rows
     .filter(row => row.tab === 'yours' || row.tab === 'theirs')
-    .sort((left, right) => right.tab.localeCompare(left.tab))
+    .sort((left, right) => placeIn(left) - placeIn(right))
     .slice(0, PRS)
     .map(row => {
       const said = `${row.repo.split('/').at(-1)}#${row.number}`;
       const id = name('p', { kind: 'pr', id: row.url, name: said });
 
-      return `${id} ${said} “${line(row.title)}” by ${row.mine ? 'the user' : row.author}: ${row.tab === 'yours' ? 'waits on the user' : 'waits on others'}, ${line(row.why)}, ${age(row.at, now)}`;
+      return `${id} ${said} “${line(row.title)}” by ${row.mine ? 'the user' : row.author}: ${turnOf(row)}, ${line(row.why)}, ${age(row.at, now)}`;
     });
 
   const folders = board.folders
@@ -150,6 +176,7 @@ export function boardWords(board, now = Date.now()) {
 
   const words = [
     `Now: ${clock}`,
+    `On the user now: ${several(asking.length, 'chat')} asking something, ${several(board.rows.filter(waits).length, 'PR')} waiting.`,
     part('CHATS, the newest first:', chats) || 'No chats on the board.',
     part('PULL REQUESTS:', rows),
     part('THE CLAUDE PLAN:', plan),

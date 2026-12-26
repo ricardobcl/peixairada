@@ -141,6 +141,41 @@ test('the board in words: states and names, never your prompt or what was asked'
   );
 });
 
+test('who waits on you is told as the board counts it: nothing muted, put away, folded or in Claude’s hands', () => {
+  const asks = { alive: true, status: 'needs-input', statusSince: new Date(at(5, 9)).toISOString() };
+  const put = { label: 'widgets#2', url: row(2).url, step: { why: 'joel asked you' } };
+
+  const { text } = boardWords(
+    board({
+      chats: [chat('one', { ...asks, muted: true }), chat('two', asks), chat('three', { prs: [put] })],
+      rows: [
+        row(1, { tab: 'theirs' }),
+        row(2, { away: true }),
+        row(3, { old: true }),
+        row(4, { claude: { state: 'work' } }),
+        row(5),
+      ],
+    }),
+    at(5, 10),
+  );
+
+  assert.match(text, /On the user now: 1 chat asking something, 1 PR waiting\./);
+  assert.match(text, /“Chat one”.*muted by the user/);
+  assert.doesNotMatch(text, /“Chat two”.*muted/);
+  assert.match(text, /“Chat three”.*PRs: widgets#2$/m, 'no word there that it waits');
+
+  assert.deepEqual(
+    text.match(/^p\d+ .*$/gm).map(said => said.replace(/^p\d+ (\S+) .*joel: (.*), joel asked you.*$/, '$1 $2')),
+    [
+      'widgets#5 waits on the user',
+      'widgets#2 put away by the user',
+      'widgets#3 folded, no news in two weeks',
+      'widgets#4 Claude is at it',
+      'widgets#1 waits on others',
+    ],
+  );
+});
+
 test('an answer points only at what it was given, and its words are plain', () => {
   const { things } = boardWords(board({ chats: [chat('one')], folders: [{ name: 'widgets', cwd: '/code/widgets' }] }));
 
