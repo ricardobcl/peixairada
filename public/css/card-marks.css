@@ -948,7 +948,7 @@ a.pchip.plnk:hover {
 }
 .badge {
   background: var(--unread);
-  color: #fff;
+  color: var(--bg);
   border-radius: var(--r-4);
   padding: 0 6px;
   font-size: var(--fs-xs);

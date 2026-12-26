@@ -297,8 +297,11 @@
   color: var(--needs);
 }
 .slkdf .btn.go {
-  background: var(--accent);
-  color: var(--on-accent, #fff);
+  background: var(--g-primary);
+  color: #fff;
+}
+.slkdf .btn.go:hover {
+  background: var(--g-primary-hi);
 }
 .slkd.old :is(.slkdt, .slkdf) {
   display: none;
