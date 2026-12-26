@@ -228,6 +228,11 @@ export function textIn(bytes) {
   try {
     return new TextDecoder('utf-8', { fatal: true }).decode(bytes);
   } catch {
+    // a letter a tool cut by its bytes, in a text whose other letters are whole: that one is lost, not all of them
+    const text = new TextDecoder().decode(bytes);
+    const lost = text.split('\ufffd').length - 1;
+
+    if ((text.match(/[^\x00-\x7f]/gu)?.length || 0) - lost > lost) return text;
     return new TextDecoder('windows-1252').decode(bytes); // an older text's bytes, each a letter
   }
 }

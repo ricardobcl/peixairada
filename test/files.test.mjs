@@ -267,6 +267,13 @@ test('no text, too large, a pipe; the end of a log, then what was added to it', 
 
   assert.equal((await ask(session, older, { end: true })).text, 'instalação\n', 'an older encoding still reads');
 
+  // a line shortened by its bytes, in the middle of a letter: that letter alone is lost
+  const good = '✓ açúcar — ok\n';
+  const short = Buffer.concat([Buffer.from(good), Buffer.from('✓ aç').subarray(0, -1), Buffer.from(`\n${good}`)]);
+  const cutLog = put(join(repo, 'src/cut.log'), short);
+
+  assert.equal((await ask(session, cutLog, { end: true })).text, `${good}✓ a\ufffd\n${good}`);
+
   execFileSync('mkfifo', [join(repo, 'src/pipe')]);
   await refused(ask(session, join(repo, 'src/pipe')), 403, /no file/);
 });
