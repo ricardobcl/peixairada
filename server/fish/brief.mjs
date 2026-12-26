@@ -109,6 +109,27 @@ export const onList = (chat, now = Date.now()) =>
     ? chat.alive || !!chat.done || now - Date.parse(chat.lastActivity) <= STALE_MS
     : chat.alive && !chat.done && chat.entrypoint !== 'claude-vscode');
 
+/** Folders by their last part, those that share one by as many of the parts before it as tell them apart. */
+export function folderNames(cwds) {
+  const paths = [...new Set(cwds)].map(cwd => ({ cwd, parts: cwd.split('/').filter(Boolean) }));
+  const end = ({ parts }, count) => parts.slice(-count).join('/');
+
+  return new Map(
+    paths.map(path => {
+      let count = 1;
+
+      while (
+        count < path.parts.length &&
+        paths.some(other => other !== path && end(other, count) === end(path, count))
+      ) {
+        count++;
+      }
+
+      return [path.cwd, end(path, count)];
+    }),
+  );
+}
+
 const named = chat => !!(chat.boardTitle || chat.customTitle || chat.aiTitle || chat.prTitle); // else its title is your prompt
 
 /** The board in words, and what each short name in them stands for.
@@ -141,6 +162,7 @@ export function boardWords(board, now = Date.now()) {
       kind: 'chat',
       id: chat.id,
       name: title,
+      where: chat.project,
       at: chat.lastReplyAt || null,
       asked: chat.lastUserAt || null,
     });
@@ -256,7 +278,7 @@ export function answerOf(answer, things) {
     !words || !answer.propose
       ? null
       : to?.kind === 'chat'
-        ? { chat: to.id, name: to.name, at: to.at, asked: to.asked, words }
+        ? { chat: to.id, name: to.name, where: to.where, at: to.at, asked: to.asked, words }
         : { cwd: to?.kind === 'folder' ? to.id : null, name: to?.kind === 'folder' ? to.name : '', words };
 
   return {

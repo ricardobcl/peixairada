@@ -10,7 +10,7 @@ import { join } from 'node:path';
 import { startTestServer, tmpDir, waitFor } from '../lib/testserver.mjs';
 import { makeFixture, replyLines } from '../scripts/fixture.mjs';
 import { prDesk, prUrl } from '../scripts/pr-desk.mjs';
-import { answerOf, askWords, boardWords, onList } from '../server/fish/brief.mjs';
+import { answerOf, askWords, boardWords, folderNames, onList } from '../server/fish/brief.mjs';
 import { cleanFish, waitedOn, workedMs } from '../server/fish/model.mjs';
 
 const at = (day, hour, minute = 0) => new Date(2026, 0, day, hour, minute).getTime(); // the 5th is a Monday
@@ -214,6 +214,20 @@ test('a chat the list does not show is not told of', () => {
   assert.equal(onList({ alive: true, entrypoint: 'claude-vscode' }, now), false);
 });
 
+test('two folders of one name are told apart, by no more than it takes', () => {
+  assert.deepEqual(
+    [...folderNames(['/code/wallet', '/code/mono/apps/wallet', '/code/widgets', '/code/widgets', '/x/apps/wallet'])],
+    [
+      ['/code/wallet', 'code/wallet'],
+      ['/code/mono/apps/wallet', 'mono/apps/wallet'],
+      ['/code/widgets', 'widgets'],
+      ['/x/apps/wallet', 'x/apps/wallet'],
+    ],
+  );
+
+  assert.deepEqual([...folderNames(['/a/b', '/x/a/b']).values()], ['a/b', 'x/a/b'], 'one the end of the other');
+});
+
 test('an answer points only at what it was given, and its words are plain', () => {
   const { things } = boardWords(board({ chats: [chat('one')], folders: [{ name: 'widgets', cwd: '/code/widgets' }] }));
 
@@ -228,6 +242,7 @@ test('an answer points only at what it was given, and its words are plain', () =
   assert.deepEqual(answerOf({ say: 'Send it?', propose: { to: 'c1', words: 'go\u001b[A on\nnow' } }, things).propose, {
     chat: 'one',
     name: 'Chat one',
+    where: 'widgets',
     at: chat('one').lastReplyAt,
     asked: chat('one').lastUserAt,
     words: 'go[A on\nnow',

@@ -222,8 +222,8 @@ export default async function (ctx) {
 
   assert.ok(seen.taller, 'longer than the talk');
   assert.ok(seen.head >= 0, `where it goes is in sight: ${seen.head}`);
-  assert.match(seen.to, /^To “.+”/);
-  assert.ok(seen.go === `Send ${seen.to.replace(/^To/, 'to')}`, seen.go);
+  assert.match(seen.to, /^To “.+” in \S/, 'its chat and its folder');
+  assert.ok(seen.to.startsWith(seen.go.replace('Send to', 'To')), `${seen.go}: ${seen.to}`);
   await ctx.shot('long');
 
   // …its chat gone on since: told so, with the way there, and a second press sends it

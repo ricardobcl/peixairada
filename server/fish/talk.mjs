@@ -14,7 +14,7 @@ import { sessions } from '../state.mjs';
 import { cannotSay, sayTo } from '../terminals/say.mjs';
 import { spawnTerm } from '../terminals/spawn.mjs';
 import { planUsage } from '../usage.mjs';
-import { answerOf, askWords, boardWords, onList, SCHEMA } from './brief.mjs';
+import { answerOf, askWords, boardWords, folderNames, onList, SCHEMA } from './brief.mjs';
 import { tell } from './waits.mjs';
 
 const TALK = 'fish:talk';
@@ -70,14 +70,14 @@ export const talkMark = () => ({ v: mark, asking });
 
 export const talkSaid = () => ({ said: talk(), v: mark, asking, undo: !!wiped });
 
-/** The folders a new chat could start in: those the chats on the board work in. */
-const foldersOf = chats => {
+/** The folders a new chat could start in: those the chats on the board work in, each by the name that tells it apart. */
+const foldersOf = (chats, names) => {
   const out = new Map();
 
   for (const chat of chats) {
     const cwd = chat.cwd && projectDir(chat.cwd);
 
-    if (cwd && cwd !== SCRATCH_DIR && !out.has(cwd) && isDir(cwd)) out.set(cwd, { name: cwd.split('/').at(-1), cwd });
+    if (cwd && cwd !== SCRATCH_DIR && !out.has(cwd) && isDir(cwd)) out.set(cwd, { name: names.get(cwd), cwd });
   }
 
   return [...out.values()];
@@ -97,10 +97,15 @@ const rowsOf = (list, ...keys) =>
 async function boardNow(page) {
   const all = sortedSummaries().filter(chat => onList(chat));
 
+  const folderOf = chat => (chat.cwd ? projectDir(chat.cwd) : '');
+  const names = folderNames(all.map(folderOf).filter(Boolean));
+
   return boardWords({
-    chats: all.filter(chat => !chat.done),
+    chats: all
+      .filter(chat => !chat.done)
+      .map(chat => ({ ...chat, project: names.get(folderOf(chat)) || chat.project })),
     rows: deskRows(),
-    folders: foldersOf(all),
+    folders: foldersOf(all, names),
     plan: await planNow(),
     settings: rowsOf(page?.settings, 'id', 'name'),
     keys: rowsOf(page?.keys, 'keys', 'say'),

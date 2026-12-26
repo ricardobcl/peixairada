@@ -79,9 +79,10 @@ function fishMsgHtml(one) {
 function fishProposeHtml({ id, propose }) {
   const to =
     propose.end !== 'started' && propose.chat
-      ? `To “${esc(propose.name)}”`
+      ? `To “${esc(propose.name)}”${propose.where ? ` in ${esc(propose.where)}` : ''}`
       : `A new chat${propose.name ? ` in ${esc(propose.name)}` : ', in no folder'}`;
 
+  const path = propose.cwd || state.sessions.get(propose.chat)?.cwd || '';
   const end = { sent: 'Sent', started: 'Started', dropped: 'Dropped' }[propose.end];
   const no = ftalk.no.get(id);
 
@@ -99,7 +100,7 @@ function fishProposeHtml({ id, propose }) {
       ? '<span>On its way…</span>'
       : `${open}${fishBtn('send', go, ' main')}${fishBtn('drop', 'Drop it')}`;
 
-  return `<div class="fbp"><b>${to}</b><p>${esc(propose.words)}</p>${no ? `<p class="no" role="alert">Not sent: ${esc(no.why)}</p>` : ''}<div class="fbacts">${acts}</div></div>`;
+  return `<div class="fbp"><b title="${esc(path)}">${to}</b><p>${esc(propose.words)}</p>${no ? `<p class="no" role="alert">Not sent: ${esc(no.why)}</p>` : ''}<div class="fbacts">${acts}</div></div>`;
 }
 
 /** A message taller than the talk is read from its top: whom its words go to is said there. */
