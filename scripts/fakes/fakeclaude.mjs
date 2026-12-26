@@ -1008,6 +1008,8 @@ process.stdin.on('data', async chunk => {
   const data = String(chunk); // a string already: stdin's encoding is utf8
   const was = input;
   const wasAt = cur;
+  // read in one go with a ⏎ behind it, a text this long is a paste to Claude Code, and the ⏎ a new line (2026-12-26)
+  const pasted = data.length > (data.includes('\x1b\r') ? 50 : 150);
 
   for (let offset = 0; offset < data.length;) {
     const rest = data.slice(offset);
@@ -1101,6 +1103,11 @@ process.stdin.on('data', async chunk => {
     }
 
     if (ch === '\x04') bye(0);
+
+    if (ch === '\r' && pasted) {
+      edit(cur, cur, '\n');
+      continue;
+    }
 
     if (ch === '\r' && cps()[cur - 1] === '\\') {
       edit(cur - 1, cur, '\n');

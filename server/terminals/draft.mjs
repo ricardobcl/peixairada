@@ -58,11 +58,14 @@ export function promptOn(screen) {
   return null;
 }
 
+/** The words in its prompt now, as promptOn has them. */
+export const promptIn = async term => promptOn((await requestSnap(term))?.d);
+
 /** Whether words of yours wait in it, by its screen. One with no prompt to read goes by the keys, and with none known is
  *  taken to hold some. */
 export async function draftIn(term) {
   const had = term.draft;
-  const words = promptOn((await requestSnap(term))?.d);
+  const words = await promptIn(term);
 
   if (words === null) return term.draft !== false;
   if (words === '' && term.draft && !had) return true; // begun as it was read

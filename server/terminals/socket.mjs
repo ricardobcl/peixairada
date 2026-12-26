@@ -5,7 +5,7 @@ import { WebSocketServer } from 'ws';
 import { SESSIONS_DIR } from '../env.mjs';
 import { keyWant } from '../key.mjs';
 import { foreign } from '../origin.mjs';
-import { draftIn, noteKeys } from './draft.mjs';
+import { draftIn, noteKeys, promptIn } from './draft.mjs';
 import { holderSend, requestLine, requestSnap } from './holder.mjs';
 import { terms } from './terms.mjs';
 import { setLastTouchAt } from '../update.mjs';
@@ -24,8 +24,10 @@ const wss = new WebSocketServer({ noServer: true, maxPayload: 8 << 20 }); // a p
 // highlighted Yes, a digit its option — so a stale banner's *thanks* ran the tool call it was asking about. A dialog
 // up (`waiting`, `dialog open` too) refuses the words; one come up between them and the ⏎ leaves them typed, unsent.
 // `typed` says which, by the page's `n`; `empty` asks for a prompt with no words of yours in it (typeAlone). Your own keys
-// stay `in`. Into a zsh, only onto a line of its own (requestLine).
+// stay `in`. Into a zsh, only onto a line of its own (requestLine). The ⏎ goes once the words stand in the prompt
+// (2026-12-26): a claude held up for longer than a set wait read both at once, a paste to it, and the ⏎ was a new line.
 const TYPE_GAP_MS = Number(process.env.TYPE_GAP_MS || 60);
+const SHOWN_MS = 2000; // with the gap, under the 3 s the page waits for an answer (typeIn)
 const ASKS = 'it is asking you something — answer it first';
 
 const DRAFT = 'there’s a draft of yours in it';
@@ -47,6 +49,18 @@ function claudeWaits(term) {
   return true;
 }
 
+/** Whether the words typed stand in its prompt, waited for. A `!` or a `#` first makes it another prompt, not read. */
+async function shown(term, text) {
+  if (/^[!#]/.test(text)) return true;
+
+  for (const until = Date.now() + SHOWN_MS; term.exited === null && Date.now() < until;) {
+    if (await promptIn(term)) return true;
+    await new Promise(resolve => setTimeout(resolve, 40));
+  }
+
+  return false;
+}
+
 /** Text, already made typable, typed into a drawer, then ⏎ when `send`: never while its claude asks, into a zsh only
  *  onto a line of its own. Null once typed, else why not. The page's `type` and a plugin's startChat (plugins.mjs). */
 export async function typeTerm(term, text, send) {
@@ -59,13 +73,17 @@ export async function typeTerm(term, text, send) {
     if (busy) return busy;
   }
 
+  if (send && !term.shell) text = text.replace(/^(?:\x1b\r|\s)+/, ''); // no empty first line: none is read off the prompt
   holderSend(term, { t: 'in', d: text });
   if (!term.shell) term.draft = true; // till its ⏎
   setLastTouchAt(Date.now());
   if (!send) return null;
   await new Promise(resolve => setTimeout(resolve, TYPE_GAP_MS));
+  const taken = term.shell || (await shown(term, text));
+
   if (term.exited !== null) return 'its claude has ended — typed, not sent';
   if (claudeWaits(term)) return `${ASKS} — typed, not sent`;
+  if (!taken) return 'its prompt did not show the words — typed, not sent';
   holderSend(term, { t: 'in', d: '\r' });
   if (!term.shell) term.draft = false;
   return null;

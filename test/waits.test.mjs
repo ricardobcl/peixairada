@@ -496,3 +496,57 @@ test('many PRs are one wait; paused, it gives the move back to you', async () =>
     await srv.stop();
   }
 });
+
+test(
+  'the ⏎ waits for the words to stand in the prompt, and one that never could is said',
+  { timeout: 60_000 },
+  async () => {
+    const claudeDir = tmpDir('peix-held-');
+
+    const {
+      chats: [chat],
+    } = makeFixture(claudeDir, [{ cwd: tmpDir('peix-held-cwd-'), title: 'One', prompt: 'a', reply: 'Shall I?' }]);
+
+    const srv = await startTestServer({ claudeDir, fake: true, env: { REGISTRY_POLL_MS: '300' } });
+    const summary = async () => (await srv.api('api/sessions')).body.sessions.find(session => session.id === chat.id);
+    const words = 'yes, push it as it stands\n\nand say in the PR why the retry goes'; // read in one go with its ⏎, a paste
+
+    const say = async (text, heldMs) => {
+      const { live, lastReplyAt } = await summary();
+
+      process.kill(live.pid, 'SIGSTOP');
+      const answer = srv.post(`api/sessions/${chat.id}/say`, { text, at: lastReplyAt });
+
+      await sleep(heldMs);
+      process.kill(live.pid, 'SIGCONT');
+      return answer;
+    };
+
+    try {
+      assert.equal((await srv.post(`api/sessions/${chat.id}/terminal`, { cols: 90, rows: 24 })).status, 201);
+
+      await waitFor(async () => (one => one.alive && one.live.status === 'idle')(await summary()), {
+        what: 'its claude',
+      });
+
+      await sleep(500);
+
+      const went = await say(words, 700);
+
+      assert.equal(went.status, 200, JSON.stringify(went.body));
+      await waitFor(async () => (await summary()).lastPrompt?.startsWith('yes, push it'), { what: 'the words, sent' });
+      await waitFor(async () => (await summary()).status === 'idle', { what: 'its answer' });
+
+      const lost = await say(`${words}, again`, 3500);
+
+      assert.equal(lost.status, 409);
+      assert.match(lost.body.error, /typed, not sent/);
+    } finally {
+      for (const term of await srv.terminals().catch(() => [])) {
+        await srv.api(`api/terminals/${term.id}`, { method: 'DELETE' });
+      }
+
+      await srv.stop();
+    }
+  },
+);
