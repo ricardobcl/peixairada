@@ -31,6 +31,7 @@ export async function fileRoutes(req, res, url, path) {
       show: query.get('show') === '1',
       end: query.get('end') === '1',
       seen: query.get('seen'),
+      base: query.get('base') === '1',
       after: query.has('from') ? { ino: query.get('ino'), end: Number(query.get('from')) || 0 } : null,
     };
 

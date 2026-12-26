@@ -13,6 +13,7 @@ import { basename, dirname, join, relative, resolve } from 'node:path';
 import { execFile } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { agentsDir } from './agents/subagents.mjs';
+import { beforeWord } from './before.mjs';
 import { findBin } from './bins.mjs';
 import { gitTopOf } from './drift.mjs';
 import { CLAUDE_DIR, SCRATCH_DIR, STATE_FILE } from './env.mjs';
@@ -360,13 +361,14 @@ function placeOf(session, path) {
  * What a file is, for its tab: `tag` names it as it is now, `end` and `ino` where a log's next read goes on.
  * @typedef {{ kind?: 'text' | 'more' | 'folder' | 'binary' | 'large' | 'covered', same?: boolean, path?: string,
  *   ref?: string, tag?: string, size?: number, at?: number, text?: string, why?: string, ino?: string, skipped?: number,
- *   end?: number, more?: number, entries?: { name: string, folder: boolean, size?: number, link?: boolean }[] }} FileSaid
+ *   end?: number, more?: number, before?: string, entries?: { name: string, folder: boolean, size?: number, link?: boolean }[] }} FileSaid
  */
 
 /**
- * `end` asks for the file's end alone, `after` for what was written past a place in it; `seen` is the tag the page has.
+ * `end` asks for the file's end alone, `after` for what was written past a place in it; `seen` is the tag the page has;
+ * `base` asks for its text `before` what was done to it since your last word too.
  * @param {{ session: any, path: string, ref?: string | null, said?: string | null, show?: boolean, end?: boolean,
- *   seen?: string | null, after?: { ino: string, end: number } | null }} asked
+ *   seen?: string | null, base?: boolean, after?: { ino: string, end: number } | null }} asked
  * @returns {Promise<FileSaid>}
  */
 export async function fileOf({
@@ -377,6 +379,7 @@ export async function fileOf({
   show = false,
   end = false,
   seen = null,
+  base = false,
   after = null,
 }) {
   if (ref) {
@@ -425,7 +428,10 @@ export async function fileOf({
     return { ...about, ...(covered ? { kind: 'covered', why: covered } : { kind: text ? 'large' : 'binary' }) };
   }
 
-  return { ...about, ...shown(real, await bytesOf(real, 0, stats.size), show) };
+  const now = shown(real, await bytesOf(real, 0, stats.size), show);
+  const before = base && now.kind === 'text' ? await beforeWord(session, [path, real], now.text) : null;
+
+  return { ...about, ...now, ...(before !== null && { before }) };
 }
 
 // ---- a picture -------------------------------------------------------------------------------------------------------

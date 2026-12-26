@@ -7,6 +7,7 @@ import { execFileSync } from 'node:child_process';
 import { appendFileSync, mkdirSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { coveredWhy, fileOf, newSession } from '../server.mjs';
+import { takenBack } from '../server/before.mjs';
 import { CLAUDE_DIR, SCRATCH_DIR, STATE_FILE } from '../server/env.mjs';
 import { carryOffered, offer } from '../server/files.mjs';
 import { filesFor } from '../server/open-box.mjs';
@@ -259,6 +260,43 @@ test('no text, too large, a pipe; the end of a log, then what was added to it', 
 
   execFileSync('mkfifo', [join(repo, 'src/pipe')]);
   await refused(ask(session, join(repo, 'src/pipe')), 403, /no file/);
+});
+
+test('a file opened after Claude edited it comes with its text before your last word’s edits', async () => {
+  const path = put(join(repo, 'src/orders.js'), 'one\nTWO\nthree\n\tfour\nfive\nSIX\n');
+  const at = second => `2026-12-26T10:00:${String(second).padStart(2, '0')}.000Z`;
+
+  /** @param {number} second @param {object} result */
+  const edit = (second, result) =>
+    `${JSON.stringify({ type: 'user', timestamp: at(second), toolUseResult: { filePath: path, originalFile: null, ...result } })}\n`;
+
+  const hunk = (newStart, ...lines) => ({ structuredPatch: [{ oldStart: newStart, newStart, lines }] });
+
+  const session = Object.assign(chat(), { lastUserAt: at(10) });
+
+  session.touched.set(path, at(12));
+
+  writeFileSync(
+    session.file,
+    edit(5, hunk(1, '-zero', '+one')) + // before your word
+      edit(12, hunk(1, ' one', '-two', '+TWO', ' three')) +
+      // a tab at a line's head is two spaces in what Claude Code writes of an edit
+      edit(14, hunk(3, ' three', '   four', '+five', '-six', '+SIX')),
+  );
+
+  assert.equal((await ask(session, path, { base: true })).before, 'one\ntwo\nthree\n\tfour\nsix\n');
+  assert.equal((await ask(session, path)).before, undefined, 'only when it is asked for');
+  assert.equal((await ask(session, join(repo, 'src/a.js'), { base: true })).before, undefined, 'not one of its edits');
+
+  // changed some other way since: no telling what it was
+  put(path, 'elsewhere\n');
+  assert.equal((await ask(session, path, { base: true })).before, undefined);
+  appendFileSync(session.file, edit(16, { originalFile: 'the whole of it\n', structuredPatch: [] }));
+  session.lastUserAt = at(15);
+  assert.equal((await ask(session, path, { base: true })).before, 'the whole of it\n');
+  session.lastUserAt = at(20);
+  assert.equal((await ask(session, path, { base: true })).before, undefined, 'nothing since your word');
+  assert.equal(takenBack('a\nb\n', [{ newStart: 1, lines: [' a', '+c'] }]), null);
 });
 
 test('over the wire: the file, its refusal in words, and a picture that runs nothing', async () => {

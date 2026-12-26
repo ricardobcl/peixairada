@@ -319,6 +319,8 @@ const fileQuery = (tab, more = {}) =>
       .map(([name, value]) => [name, value === true ? '1' : String(value)]),
   );
 
+const noBase = tab => tab.base === null || tab.base === undefined;
+
 let fileTurn = 0;
 
 /** A tab's file asked for, when it is due; at once, whatever is on its way, with `now`. */
@@ -340,7 +342,7 @@ async function fileLook(tab, now = false) {
   try {
     given = await api(
       'GET',
-      `/api/sessions/${tab.sid}/file?${fileQuery(tab, { show: tab.show, end: tab.end, seen: now ? null : file?.tag, ...more })}`,
+      `/api/sessions/${tab.sid}/file?${fileQuery(tab, { show: tab.show, end: tab.end, seen: now ? null : file?.tag, base: noBase(tab), ...more })}`,
     );
   } catch (error) {
     // nothing answered (a server starting again): what is on show stands, and is looked at again
@@ -353,8 +355,8 @@ async function fileLook(tab, now = false) {
   if (tab.key !== key || tab.asking !== turn) return; // another file since: its own answer comes
   tab.asking = 0;
   tab.lookAt = Date.now() + (session.status === 'working' ? FILE_LOOK_MS.working : FILE_LOOK_MS.still);
-  if (!given.same && (now || given.tag !== file?.tag)) fileTake(tab, given);
   fileWord(tab);
+  if (!given.same && (now || given.tag !== file?.tag)) fileTake(tab, given);
 }
 
 /** An answer taken: the first drawn, the next laid over it. */
@@ -369,13 +371,15 @@ function fileTake(tab, given) {
     tab.text = given.text ?? null;
   }
 
-  if (tab.base === null || tab.base === undefined) tab.base = tab.text;
+  if (noBase(tab)) tab.base = given.before ?? tab.text;
+  delete tab.file.before;
   if (had && had.kind === tab.file.kind && tab.view?.update) tab.view.update();
   else fileDraw(tab);
   fileBarDraw(tab);
 }
 
-/** Your last word said since: what changed is counted from here on. */
+/** Your last word said since: what changed is counted from the text held till now, so before a look's answer is taken —
+ *  what Claude did after it, with the file out of sight, may be in that answer. */
 function fileWord(tab) {
   const at = state.sessions.get(tab.sid)?.lastUserAt || null;
 
