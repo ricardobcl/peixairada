@@ -17,6 +17,7 @@ import {
   woke,
 } from './state.mjs';
 import { runningTasks } from './tasks.mjs';
+import { openChat } from './transcript/open.mjs';
 
 // ---- a snooze's end (2026-11-24, round XXX) ----------------------------------------------------------------------------
 // A snoozed chat wakes by itself at its time, or on the event it waits for — said once, by a `back` alert (the reply's own
@@ -25,6 +26,14 @@ import { runningTasks } from './tasks.mjs';
 // poll (a Mac asleep through the time) and by one timer to the nearest time (armSnoozes).
 const QUIET_WAKE = Object.freeze({ quiet: true });
 const isoMs = time => Date.parse(time || '') || 0;
+
+/** Whether what it waits on may be further back than the boot read, a long chat's end: its PR, a command left running. */
+const unseen = (session, snooze) =>
+  !session.loaded &&
+  !!session.file &&
+  (snooze.pr
+    ? !session.prs.some(entry => entry.url === snooze.pr)
+    : snooze.on === 'mon' && session.alive && !runningTasks(session).length);
 
 /** Why the snooze (`snooze`) of the chat (`session`) ends now: null (it holds), `{ quiet }` (it ends with no mark and no alert) or
  *  `{ kind, why }`. Reads only.
@@ -37,7 +46,11 @@ export function wakeWhy(session, snooze, now = Date.now()) {
   if (statusOf(session) === 'needs-input') return QUIET_WAKE; // the question's own alert speaks
   if (isoMs(session.lastUserAt) > at) return QUIET_WAKE; // you were back in it yourself
   if (snooze.until && isoMs(snooze.until) <= now) return { kind: 'time', why: 'its time came' };
-  const pr = snooze.pr ? session.prs.find(entry => entry.url === snooze.pr && shownPr(entry)) : null;
+  if (unseen(session, snooze)) return null; // read whole first (wakeAll)
+  const known = snooze.pr ? session.prs.find(entry => entry.url === snooze.pr) : null;
+
+  if (known && !known.state) return null; // a boot has its name alone, till GitHub answers
+  const pr = known && shownPr(known) ? known : null;
 
   if (snooze.on === 'pr' && pr?.turn?.you && isoMs(pr.turn.movedAt) > at) {
     return { kind: 'pr', why: `${pr.label} came round to you` };
@@ -101,6 +114,7 @@ export function wakeAll() {
     }
 
     if (wakeCheck(session)) schedulePush(session);
+    else if (!indexing && unseen(session, snoozed[id])) openChat(session);
   }
 
   armSnoozes();

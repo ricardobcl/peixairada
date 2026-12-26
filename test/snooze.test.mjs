@@ -1,9 +1,11 @@
 // Snooze (2026-11-24, round XXX): a chat put away until a time or an event of its own — a PR come round to you, its
 // checks done, Claude's reply, its monitor ended. It calls you on nothing meanwhile (its alerts go out quiet). Woken by
 // itself it comes back marked (`wokeAt`, `wokeWhy`), first in its lane, with one `back` alert — the reply's own when it
-// was the reply; your word, a tick, a question or an undo end it with no mark and no alert.
+// was the reply; your word, a tick, a question or an undo end it with no mark and no alert. A restart ends none: what it
+// waits on is looked for first.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { spawn } from 'node:child_process';
 import { appendFileSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { randomUUID } from 'node:crypto';
@@ -98,6 +100,7 @@ test('wakeWhy: what ends a snooze, and how', () => {
     made.live = { pid: 1, status: 'idle', startedAt: 0 };
     made.status = 'idle';
     made.lastActivity = before;
+    made.loaded = true;
     return made;
   };
 
@@ -160,6 +163,15 @@ test('wakeWhy: what ends a snooze, and how', () => {
   assert.deepEqual(wakeWhy(session, onPr, now), { kind: 'pr', why: 'widgets#12 was merged' });
   pr.state = 'open';
   const onCi = { at, on: 'ci', pr: url };
+
+  // as a boot has it: GitHub has not answered yet, and of a long chat the end alone is read
+  session.prs = [{ url, label: 'widgets#12', state: null, checks: null, ref: 'root' }];
+  assert.deepEqual([wakeWhy(session, onCi, now), wakeWhy(session, onPr, now)], [null, null], 'not looked at yet');
+  session.prs = [];
+  session.loaded = false;
+  assert.deepEqual([wakeWhy(session, onCi, now), wakeWhy(session, { at, on: 'mon' }, now)], [null, null], 'nor read');
+  session.loaded = true;
+  session.prs = [pr];
 
   assert.equal(wakeWhy(session, onCi, now), null, 'its checks running');
 
@@ -434,3 +446,91 @@ test(
     }
   },
 );
+
+test('a restart ends no snooze that waits on checks or a monitor still running', { timeout: 60_000 }, async () => {
+  const dir = tmpDir('peix-snooze-');
+  const cwd = '/Users/test/repo-w';
+  const url = 'https://github.com/acme/widgets/pull/12';
+  const prs = join(dir, 'prs.json');
+  const claude = spawn('/bin/sleep', ['60']);
+  const at = new Date(Date.now() - 300_000);
+
+  const checks = state =>
+    writeFileSync(
+      prs,
+      JSON.stringify({
+        'acme/widgets#12': {
+          state: 'OPEN',
+          title: 'Retry refunds',
+          commits: { nodes: [{ commit: { statusCheckRollup: { state } } }] },
+        },
+      }),
+    );
+
+  checks('PENDING');
+
+  // the monitor begun long before what a boot reads of the chat
+  const [watching, checked] = makeFixture(join(dir, 'claude'), [
+    {
+      cwd,
+      prompt: 'watch the deploy',
+      reply: 'On it.',
+      at: new Date(Date.now() - 400_000),
+      live: { pid: claude.pid, status: 'idle' },
+      lines: id => [
+        ...toolLines({
+          id,
+          cwd,
+          name: 'Monitor',
+          input: { description: 'the deploy', command: 'watch', timeout_ms: 3_600_000 },
+          result: 'Monitor started (task mon1, expires in 60m)',
+          at,
+        }),
+        ...Array.from({ length: 60 }, () =>
+          replyLines({ id, cwd, text: 'Still going, nothing new of it.', at }),
+        ).flat(),
+      ],
+    },
+    { cwd, prompt: `look at ${url}`, reply: 'Looked.', at },
+  ]).chats;
+
+  const srv = await startTestServer({
+    claudeDir: join(dir, 'claude'),
+    env: {
+      TAIL_BYTES: '4096',
+      HEAD_BYTES: '1024',
+      FAKEGH_PRS: prs,
+      PR_WATCH_MS: '300',
+      PR_TTL_MS: '1',
+      REGISTRY_POLL_MS: '300',
+    },
+  });
+
+  const until = (chat, what, holds) =>
+    waitFor(async () => (one => one && holds(one) && one)(await summaryOf(srv, chat.id)), { what });
+
+  try {
+    await srv.api(`api/sessions/${watching.id}/messages`); // opened: read whole
+    await until(watching, 'its monitor', session => session.tasks?.length);
+    await until(checked, 'its checks running', session => session.prs[0]?.checks === 'pending');
+    assert.equal((await snooze(srv, watching.id, { on: 'mon' })).status, 200);
+    assert.equal((await snooze(srv, checked.id, { on: 'ci', pr: url })).status, 200);
+
+    await srv.restart();
+    await until(checked, 'GitHub again', session => session.prs[0]?.checks === 'pending');
+    await until(watching, 'its monitor again', session => session.tasks?.length);
+    await sleep(900);
+    assert.ok((await summaryOf(srv, watching.id)).snooze, 'the monitor runs on, and so does the snooze');
+    assert.ok((await summaryOf(srv, checked.id)).snooze, 'so with the checks');
+
+    checks('SUCCESS');
+    await srv.api(`api/sessions/${checked.id}/messages`); // opened: its PR asked about at once
+    assert.equal((await until(checked, 'back', session => !session.snooze)).wokeWhy, 'its checks passed');
+
+    typed(watching, '<task-notification>\n<task-id>mon1</task-id>\n<status>completed</status>\n</task-notification>');
+    assert.equal((await until(watching, 'back', session => !session.snooze)).wokeWhy, 'its monitor ended');
+  } finally {
+    claude.kill();
+    await srv.stop();
+  }
+});
