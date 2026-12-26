@@ -7,10 +7,11 @@
 // them (refs/pull/<n>/head), a checkout of it that reads as acme/widgets.
 import { mock, test } from 'node:test';
 import assert from 'node:assert/strict';
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawn } from 'node:child_process';
 import { existsSync, lstatSync, mkdirSync, realpathSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { randomUUID } from 'node:crypto';
+import { once } from 'node:events';
 import { tmpDir } from '../lib/testserver.mjs';
 
 const tmp = tmpDir('peix-wt-');
@@ -19,6 +20,15 @@ process.env.STATE_FILE = join(tmp, 'state.json');
 process.env.CLAUDE_DIR = join(tmp, 'claude');
 process.env.USAGE = 'off';
 process.env.NOTIFY = 'off';
+// The Mac's own lsof takes a second or more: it is asked in the one test of it (lsof.real), and names nobody else here.
+process.env.LSOF_BIN = join(tmp, 'lsof');
+
+writeFileSync(
+  process.env.LSOF_BIN,
+  `#!/bin/sh\n[ -f "$0.real" ] && exec /usr/sbin/lsof "$@"\nprintf 'p1\\nclaunchd\\nfcwd\\nn/\\n'\n`,
+  { mode: 0o755 },
+);
+
 process.env.GIT_CONFIG_GLOBAL = '/dev/null';
 process.env.GIT_CONFIG_NOSYSTEM = '1'; // no global ignore file: the board's own exclude is what keeps the trees out of status
 
@@ -94,6 +104,7 @@ const fork = branch('fork-main', 23, 'f.js', { pushBranch: false });
 branch('feat/old', 24, 'o.js');
 branch('feat/d', 25, 'd.js');
 branch('feat/e', 26, 'e.js');
+branch('feat/f', 27, 'f.js');
 
 execFileSync(
   'git',
@@ -337,6 +348,48 @@ test('a tree with a file git ignores and nowhere else is kept, and why is logged
   assert.deepEqual(await sweepWorktrees(), [path], 'the main tree has the same one: removed');
   log.mock.restore();
   assert.ok(existsSync(join(co, '.env')));
+});
+
+test('a tree is kept while a live chat has moved into it, or a process of any kind is in it (2026-12-26)', async () => {
+  const pr = state => setPrInfo(url(27), state, 'F', null, Date.now(), undefined, false, null, null, refs('feat/f'));
+
+  pr('open');
+  const { path } = await ensureWorktree({ cwd: co, pr: url(27) });
+
+  pr('merged');
+  const session = newSession(randomUUID(), null);
+
+  session.alive = true;
+  session.live = { cwd: co }; // where its claude started…
+  session.cwd = path; // …and where its last line says it works
+  sessions.set(session.id, session);
+  assert.deepEqual(await sweepWorktrees(), [], 'the chat works there now');
+  session.cwd = co;
+  mkdirSync(join(path, 'node_modules'));
+  const child = spawn('/bin/sleep', ['60'], { cwd: join(path, 'node_modules'), stdio: 'ignore' });
+  const log = mock.method(console, 'log', () => {});
+
+  writeFileSync(`${process.env.LSOF_BIN}.real`, '');
+
+  try {
+    assert.deepEqual(await sweepWorktrees(), [], 'a process in a folder of it');
+
+    assert.match(
+      String(log.mock.calls[0]?.arguments[0]),
+      new RegExp(`: a process works in it: sleep \\(${child.pid}\\)$`),
+    );
+
+    const ended = once(child, 'exit');
+
+    child.kill();
+    await ended;
+    assert.deepEqual(await sweepWorktrees(), [path], 'the chat gone elsewhere, the process ended: removed');
+  } finally {
+    log.mock.restore();
+    child.kill();
+    rmSync(`${process.env.LSOF_BIN}.real`);
+    sessions.delete(session.id);
+  }
 });
 
 test("the folder's own branch switched only when nothing else works there — said, not done", async () => {

@@ -4,10 +4,10 @@ import { basename } from 'node:path';
 import { gitOr, gitOut, worktreesFor } from '../changes.mjs';
 import { prStatus } from '../prs/status.mjs';
 import { boardCwds, tildePath } from '../setup.mjs';
-import { saveState, sessions, worktreesMade } from '../state.mjs';
+import { saveState, worktreesMade } from '../state.mjs';
 import { killTerm } from '../terminals/spawn.mjs';
 import { terms } from '../terminals/terms.mjs';
-import { treeHolds } from '../tree-holds.mjs';
+import { busyIn, processFolders, processIn, treeHolds } from '../tree-holds.mjs';
 import { removeTree } from '../worktrees.mjs';
 
 const DAY_MS = 86_400_000;
@@ -16,11 +16,6 @@ const SHELL_DAYS = 2; // a zsh up this long with no page on it
 const REPOS_MAX = 40;
 
 const plain = text => text.replace(/[\\`*_~<>[\]]/g, '\\$&'); // names as they are, in a report's Markdown
-
-const inside = (cwd, path) => !!cwd && (cwd === path || cwd.startsWith(`${path}/`));
-
-const liveIn = path =>
-  [...sessions.values()].some(session => session.alive && inside(session.live?.cwd || session.cwd, path));
 
 /** Whether `ref` is in origin's default branch as this checkout last heard it. */
 const landedIn = async (main, ref, dflt) => {
@@ -61,18 +56,23 @@ export async function staleSweep(now = Date.now()) {
   const items = [];
   const kept = []; // trees whose work is done, that hold a file nowhere else: named with it, no button
   let unmerged = 0;
+  let asked = null;
+  const processes = () => (asked ??= processFolders()); // listed once, and only for a tree that could go
 
   for (const [main, trees] of mains) {
     const repo = trees.repo?.split('/')[1] || basename(main);
     const out = new Set(trees.worktrees.map(tree => tree.branch).filter(Boolean));
 
     for (const tree of trees.worktrees) {
-      if (tree.path === main || tree.detached || !tree.branch || liveIn(tree.path)) continue;
+      if (tree.path === main || tree.detached || !tree.branch || busyIn(tree.path)) continue;
       const pr = prDone(trees.repo?.split('/')[1], tree.branch);
       const landed = !pr && (await landedIn(main, tree.branch, trees.dflt));
 
       if (!pr && !landed) continue;
-      const holds = await treeHolds(tree.path, main).catch(error => `git did not say: ${error.message.split('\n')[0]}`);
+
+      const holds = await treeHolds(tree.path, main)
+        .then(why => why || processIn(tree.path, processes))
+        .catch(error => `could not be told: ${error.message.split('\n')[0]}`);
 
       if (holds) {
         kept.push(`- ${plain(`${tildePath(tree.path)} · ${tree.branch}`)}: ${plain(holds)}`);
@@ -152,8 +152,8 @@ export async function staleSweep(now = Date.now()) {
 /** One of a sweep's items done, by your hand: git's own checks stand — never --force, never -D. */
 export async function sweepAct(item) {
   if (item.kind === 'tree') {
-    if (liveIn(item.path)) throw new Error('a chat is at work in it now');
-    const holds = await treeHolds(item.path, item.main);
+    if (busyIn(item.path)) throw new Error('a chat is at work in it now');
+    const holds = (await treeHolds(item.path, item.main)) || (await processIn(item.path));
 
     if (holds) throw new Error(`kept: ${holds}`);
     await removeTree(item.main, item.path);

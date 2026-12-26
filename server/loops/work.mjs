@@ -9,7 +9,7 @@ import { gitOr, gitOut } from '../changes.mjs';
 import { privateDir } from '../key.mjs';
 import { saveState, worktreesMade } from '../state.mjs';
 import { drawerEnv } from '../terminals/terms.mjs';
-import { treeHolds } from '../tree-holds.mjs';
+import { processIn, treeHolds } from '../tree-holds.mjs';
 import { ensureWorktree, removeTree } from '../worktrees.mjs';
 import { LOOPS_DIR, runPids } from './store.mjs';
 
@@ -285,14 +285,14 @@ async function keepDiff(tree, base, runId) {
 }
 
 /** A run's tree with nothing in its diff: removed as the sweep would, and its branch with it — git's own checks stand,
- *  and a file git ignores that is only there keeps it (treeHolds). Whether it went. */
+ *  and a file git ignores that is only there, or a process, keeps it. Whether it went. */
 async function letTreeGo(tree) {
   const rec = worktreesMade[tree];
 
   if (!rec) return false;
 
   try {
-    const holds = await treeHolds(tree, rec.repo || tree);
+    const holds = (await treeHolds(tree, rec.repo || tree)) || (await processIn(tree)); // its claude has ended; what it started may not
 
     if (holds) throw new Error(holds);
     await removeTree(rec.repo || tree, tree);

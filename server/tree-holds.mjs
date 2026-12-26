@@ -1,9 +1,15 @@
-// What a worktree holds that its removal would lose (2026-12-26), for whatever removes one: the sweep, Stale sweep's
-// button, a loop's empty tree. `git worktree remove` refuses a changed or a new file and says nothing of one git ignores:
-// an .env, a local database, a folder of logs went with the folder, and nothing said so.
+// What a worktree holds that its removal would lose, and who works in it (2026-12-26), for whatever removes one: the
+// sweep, Stale sweep's button, a loop's empty tree. `git worktree remove` refuses a changed or a new file and says nothing
+// of one git ignores: an .env, a local database, a folder of logs went with the folder, and nothing said so. Nor does it
+// ask who is in it: the folder went from under a chat that had only moved there.
+import { realpathSync } from 'node:fs';
 import { lstat, readdir, readFile } from 'node:fs/promises';
 import { join } from 'node:path';
+import { findBin } from './bins.mjs';
 import { gitOut } from './changes.mjs';
+import { execFileP } from './env.mjs';
+import { sessions } from './state.mjs';
+import { terms } from './terminals/terms.mjs';
 
 // What git ignores and a command makes again: all in a folder of such a name, or a file of its own.
 const MADE_IN = new Set([
@@ -80,4 +86,58 @@ export async function treeHolds(tree, main, linked = false) {
   }
 
   return own.length ? `files git ignores, only there: ${own.join(', ')}` : null;
+}
+
+/** Whether a folder is the tree or one in it, as the disk has it. */
+function inTree(cwd, tree) {
+  let real = cwd;
+
+  try {
+    real = cwd && realpathSync(cwd);
+  } catch {
+    // gone, or not ours to follow: as it is written
+  }
+
+  return !!real && (real === tree || real.startsWith(`${tree}/`));
+}
+
+/** Whether a chat or a drawer works in a tree: a live chat's folder, the one its claude started in or the one it has
+ *  gone to since (its transcript's last), a drawer not ended. */
+export const busyIn = tree =>
+  [...sessions.values()].some(
+    session => session.alive && [session.live?.cwd, session.cwd].some(cwd => inTree(cwd, tree)),
+  ) || [...terms.values()].some(term => term.exited === null && inTree(term.cwd, tree));
+
+/** Every process of yours and the folder it is in, by lsof (a second on a busy Mac): `[{pid, name, cwd}]`; a throw when
+ *  that cannot be told. The locale is for a name with an accent, which it writes in escapes without. */
+export async function processFolders() {
+  const bin = findBin('lsof', 'a worktree is never removed');
+
+  if (!bin) throw new Error('no lsof to tell which processes are in it');
+  const args = ['-w', '-a', '-d', 'cwd', '-u', String(process.getuid()), '-F', 'pcn'];
+
+  const { stdout } = await execFileP(bin, args, {
+    ...{ timeout: 20_000, maxBuffer: 16e6 },
+    env: { ...process.env, LC_ALL: 'en_US.UTF-8' },
+  }).catch(error => {
+    if (error.code === 1 && error.stdout) return error; // 1: one of them it could not read
+    throw new Error(`lsof did not tell which processes are in it: ${String(error.message).split('\n')[0]}`);
+  });
+
+  const all = [];
+
+  for (const line of stdout.split('\n')) {
+    if (line[0] === 'p') all.push({ pid: Number(line.slice(1)), name: '', cwd: '' });
+    else if (line[0] === 'c') all.at(-1).name = line.slice(1);
+    else if (line[0] === 'n') all.at(-1).cwd = line.slice(1);
+  }
+
+  return all;
+}
+
+/** The process at work in a tree, whoever started it, in words; null for none. `ask` lists them (processFolders). */
+export async function processIn(tree, ask = processFolders) {
+  const one = (await ask()).find(({ cwd }) => inTree(cwd, tree));
+
+  return one ? `a process works in it: ${one.name} (${one.pid})` : null;
 }

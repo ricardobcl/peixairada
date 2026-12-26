@@ -25,7 +25,7 @@ import { statusOf } from './sessions.mjs';
 import { tildePath } from './setup.mjs';
 import { saveState, sessions, titles, worktreesMade } from './state.mjs';
 import { terms } from './terminals/terms.mjs';
-import { treeHolds } from './tree-holds.mjs';
+import { busyIn, processIn, treeHolds } from './tree-holds.mjs';
 
 // ---- the editor at a branch: a working tree per branch (2026-10-13) -------------------------------------------------
 // A PR's branch on disk without moving the branch under the chats of the folder: the tree that has it already — the
@@ -477,15 +477,10 @@ export const treeOf = path => {
   }
 };
 
-/** Whether a chat or a drawer works in that tree: a live chat's folder, a drawer not ended. */
-const busyIn = tree =>
-  [...sessions.values()].some(session => session.alive && treeOf(session.live?.cwd || session.cwd) === tree) ||
-  [...terms.values()].some(term => term.exited === null && treeOf(term.cwd) === tree);
-
 /** Why a tree the board made stays — null when nothing holds it: a chat or a drawer in it, another branch out in it
  *  than the one it was made for (or, detached, another commit — 2026-10-14: a `git switch -c` there after the merge is
  *  new work), a change not committed or a file only there (treeHolds), a commit no remote has (beyond the one it was
- *  made at). */
+ *  made at), a process in it, asked last: that takes a second. */
 async function keepWorktree(path, rec) {
   if (busyIn(path)) return 'a chat or a drawer is in it';
 
@@ -504,7 +499,7 @@ async function keepWorktree(path, rec) {
     return 'commits not pushed';
   }
 
-  return null;
+  return processIn(path);
 }
 
 /** The PR opened from a new branch's tree (2026-10-13): its repo's, headed by that branch, not a fork's — open, or opened
@@ -587,7 +582,7 @@ export async function sweepWorktrees() {
 
   const drop = async (path, rec, why) => {
     try {
-      const kept = await keepWorktree(path, rec);
+      const kept = await keepWorktree(path, rec).catch(gitSaid); // what cannot be told is a reason too
 
       if (kept) {
         if (keptSaid.get(path) !== kept) {

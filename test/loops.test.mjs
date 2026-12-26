@@ -16,6 +16,8 @@ process.env.STATE_FILE = join(tmp, 'state.json');
 process.env.CLAUDE_DIR = join(tmp, 'claude');
 process.env.USAGE = 'off';
 process.env.NOTIFY = 'off';
+process.env.LSOF_BIN = join(tmp, 'lsof'); // the Mac's takes a second or more: this one names nobody
+writeFileSync(process.env.LSOF_BIN, "#!/bin/sh\nprintf 'p1\\nclaunchd\\nfcwd\\nn/\\n'\n", { mode: 0o755 });
 
 const {
   away,
