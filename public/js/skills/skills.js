@@ -540,6 +540,7 @@ hear('chat:opened', () => sk.on && skClose());
 place({
   id: 'skills',
   area: 'main',
+  byProject: true,
   on: skillsOn,
   shut: skClose,
   back: skEdEscape, // its box empties first, the editor stops first (skill-edit.js)

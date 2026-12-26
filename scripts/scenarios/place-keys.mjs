@@ -3,7 +3,8 @@
 // each of the four: a key that ends, types into, pins or lays out the chat only brings it back as it was; ⌘W and ⌥⌘W
 // close the place, never the window; one that opens something leaves the place and opens it, a first press of it whatever
 // was in front there; and Loops, the list beside it, still pins and moves the open chat's card. A take-over is asked for
-// in sight: ⌥⌘C over PRs brings the chat back with the button armed, and ends nothing.
+// in sight: ⌥⌘C over PRs brings the chat back with the button armed, and ends nothing. And the list's own keys, where it
+// is covered: ⌥⌘B brings it back, never hides it; the pinned and a project leave the place for the list they narrow.
 import { spawn } from 'node:child_process';
 import { mkdirSync, realpathSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -169,6 +170,64 @@ export default async function (ctx) {
   ctx.assert.equal(await up(), 'loops');
   await press('KeyI');
   await ctx.waitFor(`window.peix.priority().length === 2`, { what: 'the chat pinned again' });
+
+  // the list's keys, where the place covers it: nothing of it changes out of sight
+  const list = () =>
+    ctx.evaluate(`(() => {
+      const { listHidden, listFilter, project } = window.peix.prefs();
+      return { seen: document.querySelector('#slist').checkVisibility(), hidden: !!listHidden, filter: listFilter, project };
+    })()`);
+
+  for (const place of ['prs', 'skills', 'xmain']) {
+    const all = await list();
+
+    await over(place);
+    await press('KeyB');
+    ctx.assert.deepEqual([await up(), await list()], [null, all], `${place}: ⌥⌘B brings the list back`);
+
+    await press('KeyB');
+    await over(place);
+    await press('KeyB');
+    ctx.assert.deepEqual([await up(), await list()], [null, all], `${place}: and one hidden before it`);
+
+    await over(place);
+    await press('KeyU');
+
+    ctx.assert.deepEqual(
+      [await up(), await list()],
+      [null, { ...all, filter: 'prio' }],
+      `${place}: the pinned, in sight`,
+    );
+
+    await over(place);
+    await press('KeyU');
+    ctx.assert.deepEqual([await up(), await list()], [null, { ...all, filter: 'prio' }], `${place}: and there still`);
+    await press('KeyU');
+
+    await over(place);
+    await press('KeyP');
+    await ctx.fill('#pickq', 'orders');
+
+    await ctx.evaluate(
+      `document.querySelector('#pickq').dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }))`,
+    );
+
+    // Skills shows the project in view's: picked there, it stays
+    ctx.assert.equal(await up(), place === 'skills' ? 'skills' : null, `${place}: a project picked`);
+    ctx.assert.notEqual((await list()).project, all.project);
+
+    await over(place);
+    await press('KeyP');
+    await press('KeyP');
+    ctx.assert.equal(await up(), place === 'skills' ? 'skills' : null, `${place}: and every project again`);
+    if (place === 'skills') await press('KeyA');
+    ctx.assert.deepEqual(await list(), all);
+  }
+
+  await over('loops');
+  await press('KeyB');
+  ctx.assert.deepEqual([await up(), (await list()).hidden], ['loops', true], 'Loops keeps the list beside it: hidden');
+  await press('KeyB');
 
   // a new tab: the place left, the zsh in sight
   await over('prs');

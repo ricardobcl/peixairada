@@ -29,14 +29,17 @@ function setList(show) {
 }
 
 function toggleList() {
-  if (prefs.space) return showList(true);
+  if (prefs.space || listCovered()) return showList(true); // out of sight, it is asked for, never hidden
   setList(!!prefs.listHidden);
 }
 
 /** The list back. In Space (2026-11-18) only when asked for it — the rail's switch, ⌥⌘B, a filter, a project —, which
  *  leaves Space: Space shows every chat, whatever narrows the list. */
 function showList(leave = false) {
-  if (leave) placeBar()?.shut(); // a filter, a project, a view: the chats, not the PRs or a plugin's place
+  if (leave) {
+    placeBar()?.shut(); // a filter, a project, a view: the chats, not the PRs or a plugin's place
+    if (listCovered()) placeShut(null, 'main');
+  }
 
   if (prefs.space) {
     if (!leave) return;

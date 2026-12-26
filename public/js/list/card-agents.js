@@ -697,7 +697,12 @@ function selectProject(key) {
   const session = state.sessions.get(state.current);
 
   if (session) renderHead(session);
-  if (key !== ALL) showList(true); // a project is the list's: picked in Space, it leaves Space for the list
+
+  // a project is the list's: picked in Space or a place over the list, it leaves that for the list — but Skills, whose
+  // library is the project in view's
+  if (placeOpen('main')?.byProject) {
+    if (key !== ALL) setList(true);
+  } else if (key !== ALL || listCovered()) showList(true);
 }
 
 // ⌥⌘P with the picker up (2026-11-04, round XXV): on a project, ALL; on ALL, the project last in view, as cd - goes back.

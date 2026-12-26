@@ -127,7 +127,8 @@ const claimOf = href => {
 //   {id, area, on(), shut(), open?() (a rail button with no key), rail?: {tip, icon, code?, mods?}, shown?(),
 //    mark?() → {n, asks, tip} | null, back?() → true when it stepped back within itself (Esc),
 //    bar?() → {title, count, key?} (the list's bar names it), find?: how ⌘F searches it (find/find.js),
-//    beside?: one of area `main` that leaves the chat list in sight beside it (Loops)}
+//    beside?: one of area `main` that leaves the chat list in sight beside it (Loops),
+//    byProject?: what it shows is the project in view's, so picking one there stays (Skills)}
 /** @type {any[]} */
 const PLACES = [];
 
@@ -143,6 +144,9 @@ const sharing = new Map();
 
 /** The open place, of `area` when given; null for none. */
 const placeOpen = (area = null) => PLACES.find(spec => (!area || spec.area === area) && spec.on()) || null;
+
+/** Whether a place covers the chat list too, so nothing done to the list would be seen. */
+const listCovered = () => !!placeOpen('main') && !placeOpen('main').beside;
 
 /** Every open place shut but `keep`, those of `area` alone when given. */
 function placeShut(keep = null, area = null) {

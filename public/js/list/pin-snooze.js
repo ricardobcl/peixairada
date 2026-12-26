@@ -315,7 +315,10 @@ function hotSnooze() {
 }
 
 function hotFocus() {
-  setFilter(prioFocus() ? null : 'prio');
+  if (prioFocus() && listCovered()) {
+    showList(true);
+  } // the pinned are what the list has already, behind a place
+  else setFilter(prioFocus() ? null : 'prio');
   return true;
 }
 
