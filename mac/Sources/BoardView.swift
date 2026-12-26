@@ -5,6 +5,7 @@ import WebKit
 extension AppDelegate {
   func showMessage(_ text: String) {
     boardShown = false
+    paneOverlay.isHidden = true   // a page beside the chat stayed drawn over the words; the board's next `pane` brings it back
     let esc = text.replacingOccurrences(of: "&", with: "&amp;").replacingOccurrences(of: "<", with: "&lt;")
     web.loadHTMLString("""
     <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -15,10 +16,10 @@ extension AppDelegate {
     <div><b>peixAIrada</b>\(esc)</div>
     """, baseURL: nil)
   }
-  /// The board loaded, or reloaded where it is, with its key given first (2026-10-16).
+  /// The board loaded at the address it was last on, or reloaded where it is, with its key given first (2026-10-16).
   func loadBoard(reload: Bool = false) {
     giveKey()
-    if reload { web.reload() } else { web.load(URLRequest(url: kURL)) }
+    if reload { web.reload() } else { web.load(URLRequest(url: boardAt ?? kURL)) }
   }
   /// The file's key on the board's view, as `window.PEIX_KEY` before the page's script — on the board's own origin only —,
   /// put there again when the file's has changed (a first boot, a new key). The board's view has no other user script but what the app can do.
@@ -48,17 +49,19 @@ extension AppDelegate {
     guard let url = action.request.url else { return decisionHandler(.allow) }
     // Every page the board's view loads from the board's origin is proved first (2026-11-06): the key's script and the
     // bridge are that origin's, and the port may have changed hands since the last probe — a reload, an update's, the
-    // page's own. A move inside the page (its #hash) is no new page; a frame is none of the board's.
+    // page's own. A move inside the page (its #hash) is no new page, once there is a page: the app's own load names a chat
+    // too, and the view says it is there before a byte came. A frame is none of the board's. A server too slow to prove
+    // itself is asked again, the page there was still up meanwhile.
     if AppDelegate.isBoard(url) {
       let sans = { (u: URL) in u.absoluteString.split(separator: "#", maxSplits: 1).first.map(String.init) ?? "" }
-      if action.targetFrame?.isMainFrame == false || (action.navigationType != .reload && url.fragment != nil
+      if action.targetFrame?.isMainFrame == false || (boardShown && action.navigationType != .reload && url.fragment != nil
           && webView.url.map { AppDelegate.isBoard($0) && sans($0) == sans(url) } == true) { return decisionHandler(.allow) }
-      ServerController.probe { [weak self] answer in DispatchQueue.main.async {
+      proved { [weak self] answer in
         guard answer != .ours else { return decisionHandler(.allow) }
         decisionHandler(.cancel)
         logLine(answer == .stranger ? "board: :\(kPort) answers without the board's proof — its page not loaded" : "board: nothing answering on :\(kPort) — the board not loaded")
         self?.showMessage(answer == .stranger ? ServerController.strangerText : "The server is not answering on port \(kPort) — the board comes back once it does.")
-      } }
+      }
       return
     }
     if url.absoluteString == "about:blank" && action.targetFrame?.isMainFrame != false { return decisionHandler(.allow) }
@@ -67,9 +70,18 @@ extension AppDelegate {
     decisionHandler(.cancel)
   }
 
+  /// What answers on the port, one too slow to say asked again until it does or is gone.
+  private func proved(_ done: @escaping (ServerController.Answer) -> Void) {
+    ServerController.probe { [weak self] answer in DispatchQueue.main.async {
+      if answer == .slow, let self { self.proved(done) } else { done(answer) }
+    } }
+  }
+
+  func webView(_ webView: WKWebView, didCommit navigation: WKNavigation!) {
+    if AppDelegate.isBoard(webView.url) { boardShown = true }
+  }
   func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
     if webView.url?.port == kPort {
-      boardShown = true
       // which web process draws the board, for `npm run perf -- --app` (2026-10-13): the app's others are the pane's
       if let pid = (webView.value(forKey: "_webProcessIdentifier") as? NSNumber)?.int32Value, pid > 0, pid != boardPid {
         boardPid = pid; logLine("board: web process \(pid)")
@@ -85,9 +97,12 @@ extension AppDelegate {
     toBoard("window.peixVoiceOver && window.peixVoiceOver(\(NSWorkspace.shared.isVoiceOverEnabled))", completionHandler: nil)
   }
   /// The board's web process gone (killed under memory pressure, crashed): WebKit leaves the view blank and reloads
-  /// nothing, and the watchdog only asks the server.
+  /// nothing, and the watchdog only asks the server. Twice in a minute, it may be the open chat that ends it: Home then.
   func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
-    logLine("board: its web process ended — loading it again")
+    let again = boardDied.map { Date().timeIntervalSince($0) < 60 } ?? false
+    logLine("board: its web process ended\(again ? " again" : "") — loading it again")
+    boardDied = Date()
+    if again { boardAt = nil }
     boardShown = false
     loadBoard()
   }

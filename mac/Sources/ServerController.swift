@@ -54,8 +54,9 @@ final class ServerController {
     return nil
   }
 
-  /// What answers on the port: the board, nothing, or something that could not prove it is the board.
-  enum Answer { case ours, silent, stranger }
+  /// What answers on the port: the board; nothing; something that takes the call and is too slow to answer it in time (a
+  /// server gone leaves nobody to take it); or something that could not prove it is the board.
+  enum Answer { case ours, silent, slow, stranger }
   /// The server proves itself before anything is trusted to it (2026-11-06): the probe sends a fresh nonce and no key, and
   /// only an answer carrying the HMAC of it under the key file's key is the board (`aliveProof` in server.mjs). Whatever
   /// answered on the port was adopted before, sent the key on every probe, and its page got the key and the bridge —
@@ -66,8 +67,8 @@ final class ServerController {
     let nonce = (0..<16).map { _ in String(format: "%02x", UInt8.random(in: 0...255)) }.joined()
     var req = URLRequest(url: kURL.appendingPathComponent("api/alive"), cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 1.2)
     req.setValue(nonce, forHTTPHeaderField: "X-Peix-Nonce")
-    URLSession.shared.dataTask(with: req) { _, resp, _ in
-      guard let r = resp as? HTTPURLResponse else { return completion(.silent) }
+    URLSession.shared.dataTask(with: req) { _, resp, error in
+      guard let r = resp as? HTTPURLResponse else { return completion((error as? URLError)?.code == .timedOut ? .slow : .silent) }
       let want = HMAC<SHA256>.authenticationCode(for: Data("peix-alive:\(nonce)".utf8), using: SymmetricKey(data: Data(key.utf8))).map { String(format: "%02x", $0) }.joined()
       completion(r.statusCode == 204 && r.value(forHTTPHeaderField: "X-Peix-Proof") == want ? .ours : .stranger)
     }.resume()

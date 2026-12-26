@@ -283,10 +283,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, WKScri
   // ---- watchdog --------------------------------------------------------------------------------
   // The server can vanish under the app: an adopted one was never ours to watch, and a
   // `pkill -f server.mjs` aimed at a throwaway test server matches this one too. The page keeps
-  // showing the last board and every button on it just fails, so poll and bring it back.
+  // showing the last board and every button on it just fails, so poll and bring it back. The page itself is left alone
+  // (2026-12-26): it finds the server again and fetches the open chat in place, where one loaded afresh has lost what was
+  // half written in it. Only a page that is gone, or not the board's to talk to, is loaded again, at the address it was on.
   private var misses = 0
   private var recovering = false          // a start is in flight — don't race it with a second one
-  var boardShown = false          // the board, not a message, is what the window shows
+  var boardShown = false          // the board, not a message, is what the window shows: from its page's first byte on
+  var boardAt: URL?               // the address the board was last at, the open chat in its hash (boardObs)
+  var boardObs: NSKeyValueObservation?
+  var boardDied: Date?            // when its web process last ended
   var serverDown = false          // the fish floats belly-up, its counts stale (setServerDown)
   var boardPid: Int32 = 0        // its web process, logged once each time it is a new one (`npm run perf -- --app`)
 
@@ -295,6 +300,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, WKScri
     let done: (String?) -> Void = { [weak self] problem in
       guard let self else { return }
       self.recovering = false; self.misses = 0
+      if self.boardShown && problem != ServerController.strangerText {   // the page still up says it is reconnecting, the fish has Restart Server
+        if let problem { logLine("server: \(problem)") }
+        return
+      }
       if let problem { self.showMessage(problem) } else { self.loadBoard() }
     }
     if restart { server.restart(done) } else { server.start(done) }
@@ -321,9 +330,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, WKScri
         self.misses = ok ? 0 : self.misses + 1
         if ok { self.setServerDown(false); self.portToAgent() }
         guard self.misses >= 3 else { return }   // ~15 s of silence, not one slow answer
+        if answer == .slow {   // a busy Mac's: waited for, nothing started in its place
+          if !self.serverDown { logLine("watchdog: :\(kPort) takes the call and does not answer in time — waiting for it") }
+          return self.setServerDown(true)
+        }
         self.setServerDown(true)
         logLine(answer == .stranger ? "watchdog: :\(kPort) answers without the board's proof" : "watchdog: nothing answering on :\(kPort) — starting the server")
-        if answer == .silent { self.showMessage("The server stopped — starting it again…") }   // a stranger's: start() says so
+        if answer == .silent && !self.boardShown { self.showMessage("The server stopped — starting it again…") }   // a stranger's: start() says so
         self.bringUpServer()
       }
     }

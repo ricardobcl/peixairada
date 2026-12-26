@@ -318,6 +318,9 @@ extension AppDelegate {
             let pid = (pool.value(forKey: "_gpuProcessIdentifier") as? NSNumber)?.int32Value else { return reply(nil, "no _gpuProcessIdentifier in this WebKit") }
       if pid > 0, o["kill"] as? Bool == true, kill(pid, SIGKILL) != 0 { return reply(nil, "kill \(pid): errno \(errno)") }
       reply(Int(pid), nil)
+    case "die":   // the board's web process ended as a crash would (2026-12-26): what it runs is lost, and WebKit tells the shell
+      guard let pid = (web.value(forKey: "_webProcessIdentifier") as? NSNumber)?.int32Value, pid > 0 else { return reply(nil, "no web process") }
+      reply(kill(pid, SIGKILL) == 0, nil)
     case "find":   // ⌘F's bar over a page (2026-12-21): the menu's own actions, a word typed, the keys given to a page — then what it says
       switch o["act"] as? String ?? "" {
       case "open": findInPage(nil)
