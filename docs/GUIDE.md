@@ -968,7 +968,10 @@ any of your chats' words go), for a question to the fish (once it is on, as you 
 your chats' titles, projects and states, the PRs in the PRs place, your plan's use, the names of the settings and keys)
 and for a plugin's question (when you press what asks it), the
 chat's GitHub calls (once you join one — with none, a look for an invitation every ten minutes) and, for a GIF a
-message links, its host's (Giphy, Tenor, Imgur), a `git
+message links, its host's (Giphy, Tenor, Imgur), people's faces in PRs and the chat (GitHub's avatars), Wikipedia for
+the goal counter while the status bar shows it (every half hour at most), for lunch, once set up, the restaurants'
+Instagram pages and the pictures of menus given to Claude to read, for a loop, once you make one, its rounds' Claude
+(and what they look up on GitHub), a `git
 fetch` of the board's own checkout every half hour (its updates) and of each plugin cloned from GitHub, and, with VS Code installed, an hourly look at VS
 Code's update service (so VS Code Web has its newest build before you open it). A plugin you install reaches what it
 likes, as you. Transcripts hold everything Claude

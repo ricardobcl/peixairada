@@ -148,7 +148,7 @@ click to answer, everyone's votes shown by name. See [the guide](docs/GUIDE.md#c
   only you can read; the app has it, a browser gets it once from `scripts/launchd.sh open`. Keep it on `127.0.0.1`.
 - It reads `~/.claude` and writes there only the skills and agents you edit; the chats' peer keys, your shell snapshots and your prompt history
   it never opens. A chat running elsewhere is never written to: take it over, or continue it where it is.
-- Only `gh`, your plan-usage numbers, Jira and the chat (if you set them up) and the board's own update check leave your machine.
+- What it asks the network for, and what of yours goes along, is one list: [What leaves your machine](docs/GUIDE.md#settings-and-setup).
 
 **More**: [the guide](docs/GUIDE.md) — every feature, settings and the setup file, keys, updating; [CLAUDE.md](CLAUDE.md)
 holds the working notes, [docs/DECISIONS.md](docs/DECISIONS.md) what is open, decided against and decided.
