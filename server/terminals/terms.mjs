@@ -190,6 +190,7 @@ export const BOARD_ENV = new Set([
   'HEAVY_TOKENS',
   'GATHER_MS',
   'COUNT_NOW_MS',
+  'SAVE_AGAIN_MS',
   'PICKUP_HOST',
   'PICKUP_HOLD_MS',
   'PICKUP_ASK_MS',

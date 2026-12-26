@@ -460,6 +460,33 @@ export function keepSlack(what, key, value) {
   saveState();
 }
 
+const SAVE_AGAIN_MS = Number(process.env.SAVE_AGAIN_MS || 60_000);
+
+const SAVE_WHY = {
+  ENOSPC: 'the disk is full',
+  EACCES: 'its folder can’t be written',
+  EPERM: 'its folder can’t be written',
+  EROFS: 'its folder can’t be written',
+};
+
+let saveTimer = null;
+
+export let unsaved = null; // why what you decide is in this process alone, while the state file takes no save
+
+/** How a save went. A route answers for what it changed, not for the disk: while saves fail every page's bar says so, and
+ *  one is tried again each minute, so what was ticked meanwhile is kept as soon as it can be. */
+function saveEnded(error = null) {
+  const why = error && (SAVE_WHY[error.code] || error.message);
+
+  clearTimeout(saveTimer);
+  saveTimer = error ? setTimeout(saveState, SAVE_AGAIN_MS).unref() : null;
+  if (why === unsaved) return;
+  unsaved = why;
+  if (error) console.error('[peixairada] could not save state', error.message);
+  else console.log('[peixairada] the state is saved again');
+  broadcast('unsaved', { why });
+}
+
 /** Written beside itself and renamed over (2026-10-03; in place before): a full disk or a kill mid-write left a
  *  truncated file, which the next boot read as no state at all. */
 export function saveState() {
@@ -531,8 +558,9 @@ export function saveState() {
     );
 
     renameSync(tmp, STATE_FILE);
+    saveEnded();
   } catch (error) {
-    console.error('[peixairada] could not save state', error.message);
+    saveEnded(error);
   }
 }
 

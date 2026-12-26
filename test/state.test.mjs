@@ -196,6 +196,34 @@ test('a second server on another port leaves the first one’s state alone, and 
   }
 });
 
+test('a save that failed is tried again by itself, and one fault is said once', async () => {
+  const { startTestServer, waitFor } = await import('../lib/testserver.mjs');
+  const srv = await startTestServer({ env: { SAVE_AGAIN_MS: '100' } });
+  const kept = () => JSON.parse(readFileSync(srv.env.STATE_FILE, 'utf8')).pinned;
+
+  const pin = pins =>
+    srv.api('api/pins', {
+      method: 'PUT',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ pins }),
+    });
+
+  try {
+    await pin(['/acme/first']);
+    chmodSync(srv.dir, 0o500);
+    await pin(['/acme/second']);
+    await pin(['/acme/second', '/acme/third']);
+    assert.deepEqual(kept(), ['/acme/first']);
+    chmodSync(srv.dir, 0o700);
+    await waitFor(() => kept().length === 2, { what: 'the save made again' });
+    assert.equal(srv.logText().match(/could not save state/g).length, 1);
+    assert.match(srv.logText(), /the state is saved again/);
+  } finally {
+    chmodSync(srv.dir, 0o700);
+    await srv.stop();
+  }
+});
+
 // Imported (the tests), the module reads no state file and writes none, nor a config file (2026-10-14): six test files import it with no
 // STATE_FILE of their own, and read this Mac's real files. A child with a home of its own, so the files it would have
 // touched are the test's.

@@ -6,8 +6,10 @@
 // click shows its panel, the keys in it, Esc putting it away, the launcher's Plan usage opening it too; the rail's fish says the connection and is
 // Home; CPU and memory are in it from the start and the settings add Claude's memory, asked of the server; CPU and
 // memory are quiet — tag and pie, the figure from 80 % up and under the pointer.
-// Keeping the Mac awake is keep-awake.mjs's.
-export const meta = { server: true, fixture: 'auto' };
+// Keeping the Mac awake is keep-awake.mjs's. Last, a state file that takes no save is said, in amber, until it does.
+import { chmodSync } from 'node:fs';
+
+export const meta = { server: true, fixture: 'auto', env: { SAVE_AGAIN_MS: '500' } };
 
 const USAGE = `(() => { const real = window.fetch, soon = h => new Date(Date.now() + h * 3600e3).toISOString();
   window.fetch = (u, o) => !String(u).includes('/api/usage') ? real(u, o) : Promise.resolve(new Response(JSON.stringify({ windows: [
@@ -373,5 +375,31 @@ export default async function (ctx) {
   });
 
   ctx.assert.equal((await ctx.server.api('api/awake')).body.awake, false);
+
+  // what you decide can't be written: a reload, and its save once it can be
+  chmodSync(ctx.server.dir, 0o500);
+
+  try {
+    await ctx.server.api('api/pins', {
+      method: 'PUT',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ pins: ['/acme/widgets'] }),
+    });
+
+    await ctx.waitFor(`!!document.querySelector('#sbar .unsaved')`, { what: 'the bar saying nothing is saved' });
+    await ctx.reload();
+    await ctx.waitFor(`!!document.querySelector('#sbar .unsaved')`, { what: 'the bar saying so on a page just come' });
+
+    out.unsaved = await ctx.evaluate(
+      `(seg => ({ says: seg.textContent, tip: seg.dataset.tip ?? seg.title }))(document.querySelector('#sbar .unsaved'))`,
+    );
+
+    ctx.assert.equal(out.unsaved.says, '!not saving: its folder can’t be written');
+    await ctx.shot('5-unsaved', { x: 700, y: 960, width: 1000, height: 40 });
+  } finally {
+    chmodSync(ctx.server.dir, 0o700);
+  }
+
+  await ctx.waitFor(`!document.querySelector('#sbar .unsaved')`, { what: 'the bar quiet once it was saved' });
   return out;
 }

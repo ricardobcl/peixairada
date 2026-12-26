@@ -764,6 +764,12 @@ function renderBar() {
   ];
 
   const right = [
+    // what you tick, pin or name is taken all the same, and goes with the server if it stops before a save
+    ...(state.unsaved
+      ? [
+          `<span class="seg unsaved" title="${esc(`The board can’t write its state file: ${state.unsaved}. What you tick, pin or name is kept until the server stops, and saved once it can be; it tries again every minute`)}">${BANG}<span class="wd">not saving: ${esc(state.unsaved)}</span></span>`,
+        ]
+      : []),
     ...[...state.clones.values()].map(
       clone =>
         `<span class="seg cl" title="gh repo clone ${esc(clone.ref)} into ${esc(homePath(clone.dir))} — ${esc(cloneSays(clone))}">${ICON.download}<span class="wd">cloning <b>${esc(clone.ref)}</b></span><i style="--p:${(clone.percent || 0) / 100}"></i>${clone.percent || 0}%</span>`,

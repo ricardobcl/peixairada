@@ -29,6 +29,7 @@ import {
   pinned,
   priority,
   tracking,
+  unsaved,
   usagePollMin,
 } from '../state.mjs';
 import { LOGIN_SHELL } from '../terminals/spawn.mjs';
@@ -82,6 +83,7 @@ export async function eventRoutes(req, res, url, path) {
       autoIcons,
       findIndex: findState(),
       tracking,
+      unsaved,
       usagePoll: usagePollMin,
       config: boardConfig(),
       chat: chatSummary(),
