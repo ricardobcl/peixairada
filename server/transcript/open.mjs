@@ -9,6 +9,7 @@ import { closeSync, openSync } from 'node:fs';
 import { StringDecoder } from 'node:string_decoder';
 import { MAX_ENTRIES, OPEN_BYTES } from '../env.mjs';
 import { resolvePeers } from '../peers.mjs';
+import { asKnown } from '../prs/mentions.mjs';
 import { applyLiveness } from '../registry.mjs';
 import { newSession } from '../sessions.mjs';
 import { broadcast } from '../sse.mjs';
@@ -111,6 +112,7 @@ async function readRest({ session: was, end, size }) {
   for (const id of whole.tasksGone || []) whole.tasks?.delete(id);
   stopTimers(was);
   whole.newEntries = [];
+  for (const pr of whole.prs) asKnown(pr); // GitHub may have answered while it was read, to the chat the board had
   settleRead(whole, was);
   applyLiveness(whole);
   resolvePeers(whole, newEntries);

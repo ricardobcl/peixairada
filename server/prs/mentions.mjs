@@ -131,6 +131,27 @@ export async function chatsNamingSlack(channel, thread) {
 export const prKey = (owner, repo, number) =>
   `https://github.com/${owner.toLowerCase()}/${repo.toLowerCase()}/pull/${number}`;
 
+/** A chat's PR with what GitHub last said of it. */
+export function asKnown(pr) {
+  const status = prStatus.get(pr.url);
+
+  Object.assign(pr, {
+    state: status?.state ?? null,
+    title: status?.title ?? null,
+    turn: status?.turn ?? null,
+    people: status?.people ?? null,
+    checks: status?.checks ?? null,
+    refs: status?.refs ?? null,
+    updated: status?.updated ?? null,
+    review: status?.review ?? null,
+    step: status?.step ?? null,
+    merge: status?.merge ?? null,
+    stack: status?.stack ?? null,
+    rounds: roundsOf(pr.url),
+    logged: loggedOf(pr.url),
+  });
+}
+
 export function notePr(session, url, ts, by, ref = null) {
   const match = prMatch(url);
 
@@ -165,27 +186,7 @@ export function notePr(session, url, ts, by, ref = null) {
         };
 
   session.prsHeard.delete(clean);
-
-  if (at < 0) {
-    // what GitHub has said of it since, a PR put aside included
-    const status = prStatus.get(clean);
-
-    Object.assign(pr, {
-      state: status?.state ?? null,
-      title: status?.title ?? null,
-      turn: status?.turn ?? null,
-      people: status?.people ?? null,
-      checks: status?.checks ?? null,
-      refs: status?.refs ?? null,
-      updated: status?.updated ?? null,
-      review: status?.review ?? null,
-      step: status?.step ?? null,
-      merge: status?.merge ?? null,
-      stack: status?.stack ?? null,
-      rounds: roundsOf(clean),
-      logged: loggedOf(clean),
-    });
-  }
+  if (at < 0) asKnown(pr); // what GitHub has said of it since, a PR put aside included
 
   if (!ref) pr.ref = null;
   else if (ref === 'repo' && pr.ref) pr.ref = 'repo';

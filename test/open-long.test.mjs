@@ -1,5 +1,6 @@
 // A long chat opened (transcript/open.mjs): its end answers at once, the whole of it takes the board's place once read,
 // and an `entries` event says how the end's numbers stand in it — with what was written meanwhile, and no alert twice.
+import './env.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { appendFileSync, writeFileSync } from 'node:fs';
@@ -63,6 +64,23 @@ const longChat = () => {
 
   return { fx, chat: fx.chats[0] };
 };
+
+test('what GitHub says of a PR while its long chat is read is on the chat read whole (2026-12-26)', async () => {
+  const { indexFile, sessions, setPrInfo } = await import('../server.mjs');
+  const { openChat } = await import('../server/transcript/open.mjs');
+  const { chat } = longChat();
+  const was = indexFile(chat.file);
+  const { rest } = openChat(was);
+
+  // a slice of 1 MB a turn of the loop: past the PR, which is a third of the way in, and well before the end
+  for (let slice = 0; slice < 7; slice++) await new Promise(resolve => setImmediate(resolve));
+  assert.equal(sessions.get(chat.id), was, 'being read');
+  setPrInfo(PR, 'merged', 'Merged meanwhile');
+  const whole = await rest;
+
+  assert.equal(sessions.get(chat.id), whole);
+  assert.deepEqual([whole.prs[0].state, whole.prs[0].title], ['merged', 'Merged meanwhile']);
+});
 
 test('a long chat’s end answers at once, and its numbers are told in the whole', { timeout: 60_000 }, async () => {
   const { fx, chat } = longChat();
