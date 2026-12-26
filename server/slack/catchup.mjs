@@ -1,11 +1,11 @@
-// Home's Slack catch-up (2026-12-24): the last hour, since you last looked, or today, at your press. A small claude
+// Home's Slack catch-up (2026-12-24): the last hour, since your last full look, or today, at your press. A small claude
 // searches Slack through your Claude's connector and sorts what it found: waits on you, asks you, good to know, and a
 // haiku. The board then checks each row by itself. A row stands only on a message Slack's own answers hold (read off
 // the claude's output, never off its words), its link is built here, and one that is done is dropped: its PR merged,
 // closed, approved or reviewed by you, you wrote after it, its chat ticked. So a message can put no address and no
 // instruction in a row, only the few words said of it.
 // Slack's terms let nothing its search returns be stored: a catch-up is in memory alone, till the next. The board keeps
-// when you last looked.
+// when you last looked in full: from the look before it, or from its own beginning.
 import { runReader, SLACK_LOOK } from '../lunch.mjs';
 import { PR_RE, prKey, prMatch } from '../prs/mentions.mjs';
 import { prAsked, prStatus, queuePr } from '../prs/status.mjs';
@@ -89,6 +89,14 @@ function afterOf(range, now) {
 
   return last ? Math.max(last, now - SINCE_MAX) : today;
 }
+
+/** Whether a look from `after` leaves nothing out since the last: one that does not (the last hour, on a Monday) leaves
+ *  "since" where it was, or Friday's afternoon would be in no look's reach (2026-12-26). */
+const reachesLast = (after, now) => {
+  const last = Date.parse(slackKept.lookedAt || '');
+
+  return !last || after <= Math.max(last, now - SINCE_MAX);
+};
 
 /** Every message the look's searches and threads held, by where it is; and you, whoever wrote what `from:me` found. */
 export function heldBy(calls) {
@@ -304,9 +312,7 @@ export const haikuOf = text =>
     .slice(0, 3)
     .join('\n');
 
-async function read(range, now, signal) {
-  const after = afterOf(range, now);
-
+async function read(after, signal) {
   const { answer, calls } = await runReader({
     content: [{ type: 'text', text: ask(Math.floor(after / 1000)) }],
     schema: SCHEMA,
@@ -335,23 +341,26 @@ export function catchUp(range) {
   if (running) return;
   const abort = new AbortController();
   const now = Date.now();
+  const after = afterOf(range, now);
 
-  Object.assign(look, {
-    state: 'looking',
-    range,
-    after: new Date(afterOf(range, now)).toISOString(),
-    startedAt: now,
-    error: '',
-  });
-
+  // the rows are the last look's till this one has read: so are its range and where it began
+  Object.assign(look, { state: 'looking', startedAt: now, error: '' });
   running = abort;
   sayLook();
 
-  read(range, now, abort.signal)
+  read(after, abort.signal)
     .then(
       found => {
         if (running !== abort) return;
-        Object.assign(look, found, { state: 'read', at: new Date().toISOString() });
+
+        Object.assign(look, found, {
+          state: 'read',
+          range,
+          after: new Date(after).toISOString(),
+          at: new Date().toISOString(),
+        });
+
+        if (!reachesLast(after, now)) return;
         slackKept.lookedAt = new Date(now).toISOString(); // what came while it read is the next look's
         saveState();
       },

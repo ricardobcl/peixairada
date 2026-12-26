@@ -86,7 +86,7 @@ export let waits = {};
 export let waitsFrom = null;
 
 // Slack (2026-12-24), the board's own words alone, nothing Slack said: `sent` a draft's call -> { at, link }, once sent
-// from the board; `lookedAt` when Home's catch-up last looked; `seen` a thread's key -> the ts you have seen it up to;
+// from the board; `lookedAt` when Home's catch-up last looked in full; `seen` a thread's key -> the ts you have seen it up to;
 // `told` a chat and its thread -> when its last word there was sent or put away; `away` a draft's call -> when its line
 // under the drawer was.
 /** @type {{ sent: Record<string, object>, seen: Record<string, string>, told: Record<string, string>,

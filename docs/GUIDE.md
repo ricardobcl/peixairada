@@ -152,8 +152,9 @@ setup file, and how the pictures are made.
   chat and its ··· offer a line for the thread, for three days after the merge. *Write a line* has a small claude write it, by your own instructions for
   Slack messages, in a few seconds. It is a draft like any other: edit it, and two presses send it. It says merged and
   no more, for the board cannot know what is deployed. *Not this time* puts it away for good.
-- 🌊 **Slack catch-up** — a block on Home, with Settings › Slack on: *Last hour*, *Since you looked* or *Today*, read when
-  you press it. Three groups: what waits on you, what asks you, what is good to know, each row with who, where and why it
+- 🌊 **Slack catch-up** — a block on Home, with Settings › Slack on: *Last hour*, *Since your last full look* or *Today*,
+  read when you press it. A look that leaves something out since the one before (the last hour, on a Monday) does not
+  move that. Three groups: what waits on you, what asks you, what is good to know, each row with who, where and why it
   is there, and a haiku under the count. A small claude sorts what your Claude's Slack connector finds. The board then
   checks each row itself, against Slack's own answers, GitHub and your chats, and leaves out what is merged, approved,
   reviewed or answered by you, and bots; *left out as done* shows those, each with its reason. A row opens its message.

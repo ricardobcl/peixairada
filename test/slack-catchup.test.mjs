@@ -213,7 +213,7 @@ test('a look: its rows checked, what is done left out with why, and when you loo
   assert.equal(none.state, 'failed');
   assert.match(none.error, /connector/);
   assert.equal(none.rows.length, 4);
-  assert.equal(none.after, first.lookedAt, 'since you last looked');
+  assert.equal(none.after, first.after, 'and are said since when they were read from');
 
   play({ answer: { items: [], haiku: '' }, calls: [call(SEARCH, { query: 'to:me' }, 'ratelimited', true)] });
   assert.match((await looked('today')).error, /Slack answered: ratelimited/);
@@ -221,4 +221,66 @@ test('a look: its rows checked, what is done left out with why, and when you loo
   assert.equal((await ask('api/config', 'PUT', { slack: null })).status, 200);
   assert.equal((await srv.api('api/slack/catchup')).status, 409);
   assert.equal(readFileSync(log, 'utf8').trim().split('\n').length, 3, 'one claude a press');
+});
+
+test('a look that leaves out what came since the last one does not move it', async ctx => {
+  const dir = tmpDir();
+  const looks = `${dir}/looks.json`;
+  const hoursAgo = hours => new Date(now - hours * 3_600_000).toISOString();
+  const friday = hoursAgo(65);
+
+  writeFileSync(`${dir}/state.json`, JSON.stringify({ slack: { lookedAt: friday } }));
+
+  writeFileSync(
+    looks,
+    JSON.stringify({
+      looks: [
+        {
+          match: 'catch-up',
+          answer: { items: [], haiku: '' },
+          calls: [call(SEARCH, { query: 'to:me' }, searchSaid([news]))],
+        },
+      ],
+    }),
+  );
+
+  const srv = await startTestServer({
+    dir,
+    env: {
+      READER_BIN: fileURLToPath(new URL('../scripts/fakes/fakereader.mjs', import.meta.url)),
+      FAKEREADER_FILE: looks,
+    },
+  });
+
+  ctx.after(() => srv.stop());
+
+  const send = (path, method, body) =>
+    srv.api(path, { method, headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
+
+  const looked = async range => {
+    await send('api/slack/catchup', 'POST', { range });
+
+    return waitFor(
+      async () => {
+        const { body } = await srv.api('api/slack/catchup');
+
+        return body.state !== 'looking' && body;
+      },
+      { what: `the look: ${range}`, timeout: 20_000 },
+    );
+  };
+
+  await send('api/config', 'PUT', { slack: {} });
+  const hour = await looked('hour');
+
+  assert.deepEqual([hour.state, hour.lookedAt], ['read', friday], 'Friday is still where "since" begins');
+
+  const since = await looked('since');
+
+  assert.equal(since.after, friday);
+  assert.ok(Date.parse(since.lookedAt) >= now, 'and this one left nothing out');
+
+  const again = await looked('hour');
+
+  assert.ok(again.lookedAt > since.lookedAt, 'an hour that reaches the last look moves it');
 });

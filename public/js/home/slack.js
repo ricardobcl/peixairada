@@ -1,5 +1,5 @@
 // ---- Home's Slack catch-up (2026-12-24) --------------------------------------------------------------------------------
-// The last hour, since you last looked, or today, read at your press (server/slack/catchup.mjs) and drawn as it stands
+// The last hour, since your last full look, or today, read at your press (server/slack/catchup.mjs) and drawn as it stands
 // on every page (`state.slackLook`, the stream's). First the board's own count, one line; under it the haiku; then what
 // waits on you, asks you, is good to know, each row saying who, where and why it is there. A row opens its message in
 // Slack; beside it, the chat that has its thread, or a chat begun on it. What was left out is behind its count, each
@@ -72,7 +72,7 @@ function slackHomeLines() {
 
   const lines = [
     `<div class="hsec" role="heading" aria-level="3">Slack${look.at ? ` <span>as of ${esc(slackClock(look.at))}</span>` : ''}</div>`,
-    `<div class="hslp">${pick('hour', 'Last hour', 'What came in the last hour')}${look.lookedAt ? pick('since', `Since you looked, ${slackClock(look.lookedAt)}`, 'What came since the last catch-up, four days at most') : ''}${pick('today', 'Today', 'What came since midnight')}<small aria-live="polite">${busy ? 'Claude is reading your Slack: it takes a minute or two…' : look.state === 'none' ? 'Your Claude reads it: a minute or two, about 2 cents a time' : ''}</small></div>`,
+    `<div class="hslp">${pick('hour', 'Last hour', 'What came in the last hour')}${look.lookedAt ? pick('since', `Since your last full look, ${slackClock(look.lookedAt)}`, 'What came since the last look that left nothing out, four days at most') : ''}${pick('today', 'Today', 'What came since midnight')}<small aria-live="polite">${busy ? 'Claude is reading your Slack: it takes a minute or two…' : look.state === 'none' ? 'Your Claude reads it: a minute or two, about 2 cents a time' : ''}</small></div>`,
   ];
 
   if (look.state === 'failed') lines.push(`<p class="hsln no">Slack was not read: ${esc(look.error)}</p>`);
