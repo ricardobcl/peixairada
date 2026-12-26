@@ -236,6 +236,7 @@ function lpShowPage(key) {
 
 function lpClosePage(key) {
   lp.pages = lp.pages.filter(page => page.key !== key);
+  letPageGo(key);
   lpShowPage(lp.page === key ? null : lp.page);
 }
 

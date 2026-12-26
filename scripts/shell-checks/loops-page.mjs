@@ -1,6 +1,6 @@
 // A page opened from Loops (2026-12-16): a thing's PR on a tab of the loop's column, under its strip and over the place
 // the page keeps for it, by the window's pixels. Esc gives the loop's page back and the page goes down; its tab brings
-// it up again; ⌘W closes it; Loops left, nothing of it stays over the chat.
+// it up again; ⌘W closes it, and the shell lets go of it; Loops left, nothing of it stays over the chat.
 import { inkOf, pagePlaced, paintStrips } from '../../lib/paneplace.mjs';
 
 export const meta = {};
@@ -9,6 +9,7 @@ const BLUE = '0000ff';
 
 export default async function (ctx) {
   await ctx.board();
+  await ctx.ask('going', { after: 2 });
   await paintStrips(ctx);
   await ctx.key('KeyZ');
   await ctx.until(`document.querySelector('#main').classList.contains('loops')`, 'Loops up');
@@ -76,6 +77,15 @@ export default async function (ctx) {
     await ctx.js(`return document.querySelector('#lptabs').hidden`),
     true,
     'and its strip, the last page',
+  );
+
+  for (const t0 = Date.now(); key in (await ctx.win()).panes && Date.now() - t0 < 10_000;) {
+    await new Promise(resolve => setTimeout(resolve, 100));
+  }
+
+  ctx.assert.ok(
+    !(key in (await ctx.win()).panes),
+    'and the page itself, let go of after its minute (two seconds here)',
   );
 
   await ctx.js(`return peix.loopPage(${JSON.stringify(url)})`);
