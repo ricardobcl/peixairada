@@ -23,7 +23,8 @@ extension AppDelegate {
           let body = message.body as? [String: Any], let type = body["type"] as? String else { return }
     switch type {
     case "state":   // the chats waiting on you, posted by the page when that changes (48k `state:` log lines before, one per burst)
-      let asked = Set(needsInput.map { $0["id"] ?? "" })
+      let ids = { (chats: [[String: String]]) in Set(chats.map { $0["id"] ?? "" }).subtracting([""]) }
+      let asked = ids(needsInput), had = ids(newReplies)
       let brief: ([String: Any]) -> [String: String] = {
         ["id": $0["id"] as? String ?? "", "project": $0["project"] as? String ?? "", "title": $0["title"] as? String ?? "", "since": $0["since"] as? String ?? ""]
       }
@@ -37,17 +38,11 @@ extension AppDelegate {
         UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: ids)
         UNUserNotificationCenter.current().removeDeliveredNotifications(withIdentifiers: ids)
       }
-      // A chat that starts asking takes back its reply banners (2026-11-27, the external audit's lead 5): Reply… on one
-      // types into a claude that has a dialog up — with the board in front no banner of the question replaces it.
-      let nowAsking = Set(needsInput.map { $0["id"] ?? "" }).subtracting(asked).subtracting([""])
-      if useUN, !nowAsking.isEmpty {
-        let center = UNUserNotificationCenter.current()
-        center.getDeliveredNotifications { list in
-          let stale = list.filter { nowAsking.contains($0.request.identifier) && $0.request.content.categoryIdentifier.hasPrefix("reply") }
-            .map { $0.request.identifier }
-          if !stale.isEmpty { center.removeDeliveredNotifications(withIdentifiers: stale) }
-        }
-      }
+      // A chat's banner goes once what it said is over: its reply read, its question answered (2026-12-26). One that starts
+      // asking takes back its reply's too (2026-11-27, the external audit's lead 5): Reply… there types into a claude that
+      // has a dialog up. By what changed, not by who is on the lists: an alert may come before its chat is counted.
+      let asks = ids(needsInput)
+      takeBack(read: had.subtracting(ids(newReplies)).union(asks.subtracting(asked)), answered: asked.subtracting(asks))
       refreshBadges()
       // A chat that starts asking while the app is in the back bounces the Dock icon once (2026-09-27, night): a
       // question is the stopped state, and the badge only counts. AppKit ignores the request while the app is active,

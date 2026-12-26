@@ -56,6 +56,27 @@ extension AppDelegate {
     }
   }
 
+  /// The banners of replies `read` and of questions `answered` taken out of Notification Center, a question's put off for
+  /// later with them, there or still to come.
+  func takeBack(read: Set<String>, answered: Set<String>) {
+    guard !read.isEmpty || !answered.isEmpty else { return }
+    #if PEIX_PROBE
+    return probeOver(read, answered)
+    #else
+    guard useUN else { return }
+    let center = UNUserNotificationCenter.current()
+    center.removePendingNotificationRequests(withIdentifiers: answered.map { $0 + "-later" })
+    center.getDeliveredNotifications { list in
+      let over = list.map { ($0.request.identifier, $0.request.content.categoryIdentifier) }.filter { AppDelegate.isOver($0.0, kind: $0.1, read, answered) }
+      if !over.isEmpty { center.removeDeliveredNotifications(withIdentifiers: over.map(\.0)) }
+    }
+    #endif
+  }
+  /// By its category: a PR's turn, a branch that moved and the rest come under their chat's id as well, and stay.
+  static func isOver(_ id: String, kind: String, _ read: Set<String>, _ answered: Set<String>) -> Bool {
+    kind.hasPrefix("reply") ? read.contains(id) : kind == "later" && answered.contains(id.hasSuffix("-later") ? String(id.dropLast(6)) : id)
+  }
+
   /// `heading` is the server's own when it has one (a PR come round to you: "Your move · repo#n"), else the kind's.
   /// `hash` is where a click lands when it is not the chat alone — a PR's alert, its timeline on that PR (2026-10-17).
   /// `at` is the alert's time: a reply from its banner is for that turn alone (2026-11-27, `peixReply`), and so is `yes`,

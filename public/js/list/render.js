@@ -46,7 +46,7 @@ function renderBoard() {
   const total = wants.needs.length + wants.replied.length + wants.loops.length; // what wants you, as the Dock counts it (2026-10-12; the alerts this page saw before)
 
   document.title = `${total ? `(${total}) ` : ''}peixAIrada`;
-  if (inApp) postState();
+  if (inApp && state.snapshots) postState(); // nothing heard yet is not nothing waiting: the app takes back the banners of what is over
   renderBar();
   emit('board:drawn');
   rollSoon();

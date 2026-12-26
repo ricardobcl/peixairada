@@ -75,8 +75,11 @@ private final class ProbeDrag: NSObject, NSDraggingInfo {
 
 private var probeBanners: [[String]] = []   // [heading, body]
 
+private var probeHeld: [[String]] = []   // the banners Notification Center would hold: [id, category]
+
 extension AppDelegate {
   func probeTold(_ heading: String, _ body: String) -> Bool { probeBanners.append([heading, body]); return true }
+  func probeOver(_ read: Set<String>, _ answered: Set<String>) { probeHeld.removeAll { AppDelegate.isOver($0[0], kind: $0[1], read, answered) } }
   /// Right after the window is built, before the server is looked for.
   func probeBegin() {
     statusItem.isVisible = false
@@ -318,6 +321,9 @@ extension AppDelegate {
             let pid = (pool.value(forKey: "_gpuProcessIdentifier") as? NSNumber)?.int32Value else { return reply(nil, "no _gpuProcessIdentifier in this WebKit") }
       if pid > 0, o["kill"] as? Bool == true, kill(pid, SIGKILL) != 0 { return reply(nil, "kill \(pid): errno \(errno)") }
       reply(Int(pid), nil)
+    case "held":   // what Notification Center would hold (2026-12-26): put there with `banners`, then what is left of it
+      if let banners = o["banners"] as? [[String]] { probeHeld = banners }
+      reply(probeHeld, nil)
     case "die":   // the board's web process ended as a crash would (2026-12-26): what it runs is lost, and WebKit tells the shell
       guard let pid = (web.value(forKey: "_webProcessIdentifier") as? NSNumber)?.int32Value, pid > 0 else { return reply(nil, "no web process") }
       reply(kill(pid, SIGKILL) == 0, nil)

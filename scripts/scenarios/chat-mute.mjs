@@ -11,7 +11,8 @@ import { makeFixture, replyLines } from '../fixture.mjs';
 export const meta = { server: true, fixture: 'auto' };
 
 const SETUP = `window.__posts = []; window.__banners = []; window.webkit = { messageHandlers: { hub: { postMessage: m => window.__posts.push(m) } } };
-  window.Notification = class { static permission = 'granted'; static requestPermission() { return Promise.resolve('granted'); } constructor(title) { window.__banners.push(title); } close() {} };`;
+  window.Notification = class { static permission = 'granted'; static requestPermission() { return Promise.resolve('granted'); } constructor(title) { window.__banners.push(title); } close() {} };
+  addEventListener('DOMContentLoaded', () => { document.dispatchEvent(new Event('visibilitychange')); window.__early = window.__posts.filter(m => m.type === 'state').length; });`;
 
 export default async function (ctx) {
   const out = {};
@@ -46,6 +47,9 @@ export default async function (ctx) {
 
   try {
     await ctx.waitFor(`${card(chatA.id)} && ${card(chatB.id)}`, { what: 'the two cards' });
+
+    // a draw before the board has heard its chats (the window shown): the app would take it as nothing waiting (2026-12-26)
+    ctx.assert.equal(await ctx.evaluate(`window.__early`), 0, 'no word on what waits before the first snapshot');
     ctx.assert.equal(await word(chatA.id), null, 'no word on a card at rest');
 
     // ---- a right-click mutes it, and the card says so ----
