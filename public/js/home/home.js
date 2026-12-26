@@ -266,9 +266,10 @@ function drawHome() {
     .filter(([, prs]) => prs.length)
     .sort(([left], [right]) => byWord(left, right));
 
-  const work = all
-    .filter(session => !session.done && !wanted.has(session.id) && (session.status === 'working' || inWatch(session)))
-    .sort(byWord);
+  // at work, whatever else they want of you: said and out at sea; a row of its own only for one with none above
+  const busy = all.filter(session => !session.done && (session.status === 'working' || inWatch(session))).sort(byWord);
+  const atWork = busy.filter(session => !asking(session));
+  const work = busy.filter(session => !wanted.has(session.id));
 
   const live = session =>
     session.status === 'working'
@@ -342,7 +343,7 @@ function drawHome() {
       '<canvas class="hsea" role="img" aria-label="An ASCII sunset at sea: a boat for each chat at work, a buoy for each question"></canvas><div class="hin"><div class="hbrief"></div><div class="hloops"></div><div class="hlist"></div><div class="hslack"></div><div class="hhabit"></div><div class="hlunch"></div><div class="hfoot"></div></div>';
   }
 
-  seaTell(work.length, by.ask.length);
+  seaTell(atWork.length, by.ask.length);
   seaMount(el.querySelector('.hsea'));
 
   // each line drawn only when it changed (2026-10-14): a redraw under a press made the press click nothing
@@ -352,7 +353,7 @@ function drawHome() {
       homeOut(all),
       `<div class="hhead" role="heading" aria-level="2">${count ? `${several(count, 'thing')} ${count === 1 ? 'wants' : 'want'} you` : 'All caught up'}</div>`,
       sitOffer(),
-      `<p class="hsays">${homeSays(by, work, ready)}</p>`,
+      `<p class="hsays">${homeSays(by, atWork, ready)}</p>`,
     ].filter(Boolean),
   );
 

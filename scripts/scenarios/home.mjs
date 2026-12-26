@@ -246,6 +246,17 @@ export default async function (ctx) {
       what: 'the sea again after a move',
     });
 
+    // the chat at work back from a snooze: its row is under what wants you, and it is at work all the same
+    await ctx.server.post(`api/sessions/${busy.id}/snooze`, { until: new Date(Date.now() + 500).toISOString() });
+
+    await ctx.waitFor(`document.querySelector('#home .hitem[data-k="back"][data-id="${busy.id}"]')`, {
+      what: 'its row, back',
+      timeout: 15_000,
+    });
+
+    ctx.assert.equal(await ctx.evaluate(`!!document.querySelector('${work}')`), false, 'one row a chat');
+    ctx.assert.match(await ctx.evaluate(`document.querySelector('#home .hsays').textContent`), /1 chat is at work\./);
+    ctx.assert.equal((await ctx.evaluate(`window.peix.sea().board`)).boats, 1, 'its boat still out');
     return out;
   } finally {
     try {
