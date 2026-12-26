@@ -86,7 +86,7 @@ const actionRows = () => {
     ...filterList()
       .filter(([key]) => prefs.listFilter !== key)
       .map(([key, filter]) => ({
-        name: `Show only: ${(filter.chip || filter.name).toLowerCase()}`,
+        name: `Show only: ${filter.name.toLowerCase()}`,
         sub: ` — ${filter.tip}`,
         fn: () => setFilter(key),
       })),
@@ -94,7 +94,7 @@ const actionRows = () => {
       ? [
           {
             name: 'Show every chat again',
-            sub: ` — no ${(listFilter().chip || listFilter().name).toLowerCase()} filter`,
+            sub: ` — no ${listFilter().name.toLowerCase()} filter`,
             fn: () => setFilter(null),
           },
         ]

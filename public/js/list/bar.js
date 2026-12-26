@@ -1,7 +1,8 @@
 // ---- the list's bar (2026-12-12): where you are, what narrows the list, how it is drawn ----------------------------
 // #gbar atop the list: its name — a saved view's, else Chats — and how many it holds; what narrows it as chips, each
-// with its × (the project, the filter, a person on the chats' PRs); + Filter's menu; Save view, which keeps them under a
-// name as a button on the rail (prefs.gViews, this browser's); Display, how a chat is drawn, by the setters Settings
+// with its × (the project, the filter, a person on the chats' PRs); + Filter's menu, its + alone beside a chip, which has
+// the room first; Save view, which keeps them under a name as a button on the rail (prefs.gViews, this browser's), in
+// that menu too since a narrow bar leaves it out; Display, how a chat is drawn, by the setters Settings
 // › Chat list calls; and a new chat's +. Drawn by drawListBar, from drawSides (rail.js).
 
 const GLYPH = {
@@ -31,6 +32,13 @@ const viewName = view =>
     .join(' · ');
 
 const viewAt = () => (prefs.gViews || []).findIndex(view => viewSame(view, viewNow()));
+
+/** Whether what narrows the list is a view to save: none yet, and more than the pinned, which have their own button. */
+const toSave = () => {
+  const { project, filter, person } = viewNow();
+
+  return !!(viewProject(project) || (filter && filter !== 'prio') || person) && viewAt() < 0;
+};
 
 function viewGo(view) {
   showList(!!(view.project || view.filter || view.person)); // a view is the list's, out of Space; every chat keeps Space if it is on
@@ -111,10 +119,16 @@ function barHtml() {
       ? `<button type="button" class="gbb gpin${pinsOn ? ' on' : ''}" data-bar="pins" aria-pressed="${pinsOn}" title="${pinsOn ? 'Every chat again' : 'Only the chats you pinned, in your order'} · ⌥⌘U">${ICON.prio}<span>${pinned}</span></button>`
       : '';
 
-  return `<b class="gbt">${saved >= 0 ? esc(prefs.gViews[saved].name) : 'Chats'}</b><span class="gbn">${count}</span><span class="gchips">${pins}${chips}<button type="button" class="gbb add" data-bar="add" title="Narrow the list" aria-haspopup="menu">${railIcon(GLYPH.plus)}Filter</button>${chips && saved < 0 ? '<button type="button" class="gbb" data-bar="save" title="Keep these filters as a view on the rail">Save view</button>' : ''}</span><span class="grow"></span>${barFind(LIST_FIND)}${display}${add}`;
+  return `<b class="gbt">${saved >= 0 ? esc(prefs.gViews[saved].name) : 'Chats'}</b><span class="gbn">${count}</span><span class="gchips">${pins}${chips}<button type="button" class="gbb add" data-bar="add" title="Narrow the list" aria-label="Filter" aria-haspopup="menu">${railIcon(GLYPH.plus)}${chips ? '' : 'Filter'}</button>${toSave() ? '<span class="gsave"><button type="button" class="gbb" data-bar="save" title="Keep these filters as a view on the rail">Save view</button></span>' : ''}</span><span class="grow"></span>${barFind(LIST_FIND)}${display}${add}`;
 }
 
 const drawListBar = () => setHtml(document.getElementById('gbar'), barHtml());
+
+function saveView() {
+  prefs.gViews = [...(prefs.gViews || []), { ...viewNow(), name: viewName(viewNow()) }];
+  savePrefs();
+  drawSides();
+}
 
 function filterMenu(anchor) {
   const here = viewProject(prefs.project)?.sessions || [];
@@ -152,6 +166,9 @@ function filterMenu(anchor) {
         check: true,
         fn: person(one.login),
       })),
+      ...(toSave()
+        ? [{ hr: true }, { t: 'Save view', sub: 'these filters, as a button on the rail', fn: saveView }]
+        : []),
     ],
     box.left,
     box.bottom + 4,
@@ -249,11 +266,8 @@ document.getElementById('gbar').addEventListener('click', event => {
   } else if (act === 'project') runHotkey('KeyP', 'altcmd');
   else if (act === 'new') runHotkey('KeyN', 'altcmd');
   else if (act === 'filter' || act === 'person' || act === 'add') filterMenu(el);
-  else if (act === 'save') {
-    prefs.gViews = [...(prefs.gViews || []), { ...viewNow(), name: viewName(viewNow()) }];
-    savePrefs();
-    drawSides();
-  } else if (act === 'display') {
+  else if (act === 'save') saveView();
+  else if (act === 'display') {
     const box = el.getBoundingClientRect();
 
     displayMenu(box.left, box.bottom + 4);

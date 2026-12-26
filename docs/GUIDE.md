@@ -610,7 +610,7 @@ holds several PRs is one wait: one look, told which moved.
 - 🔖 **The list's bar** — atop the list: its name (*Chats*, or a saved view's) and how many chats it holds; what
   narrows it, a chip each with its × — the project (a click picks another, as ⌥⌘P), a filter, a person on the chats'
   PRs; **+ Filter**, a menu of the project picker, the filters (*New replies*, *Pinned only*) and the people on the PRs
-  in view (the status bar's faces too); **Save view**, which keeps the chips under a name as a button on the rail; **Display**, how a chat is drawn
+  in view (the status bar's faces too); **Save view**, which keeps the chips under a name as a button on the rail (in Filter's menu alone where the bar has no room); **Display**, how a chat is drawn
   — the card size, *Same height*, *Its words on one line*, *Larger when a chat needs you*, and which parts a card
   shows; and **＋**, a new chat in the project in view (⌥⌘N).
 - 🗂️ **PRs, the ones that wait on you** — ⌥⌘Y, or the PR mark on the rail (a dot on it while something waits): every

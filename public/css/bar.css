@@ -75,12 +75,19 @@
   stroke-linejoin: round;
   color: var(--muted);
 } /* a filter's mark */
-#gbar .gbb[data-bar='save'] {
+#gbar .gsave {
+  display: flex;
   flex: 0 100000 auto;
+  flex-wrap: wrap;
   min-width: 0;
+  height: 24px;
   overflow: hidden;
-  text-overflow: ellipsis;
 } /* Save view gives way before a chip's name does: shrink is weighed by width, so a hundred times cut a short name too */
+#gbar .gsave::before {
+  width: 1px;
+  height: 24px;
+  content: '';
+} /* …and whole: with no room beside this, it wraps to a line out of sight, never a word cut short */
 #gbar .gcx {
   display: grid;
   flex: none;

@@ -213,7 +213,7 @@ export default async function (ctx) {
 
   ctx.assert.deepEqual(
     out.filtered,
-    { lanes: ['lane:ready 1', 'card'], still: true, says: 'New replies' },
+    { lanes: ['lane:ready 1', 'card'], still: true, says: 'Replies' },
     'the new reply alone, its head one that does not fold, the bar’s chip saying so',
   );
 

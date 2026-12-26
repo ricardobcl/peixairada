@@ -1,6 +1,7 @@
 // A project in view is unmistakable, and easy to leave (2026-11-04, round XXV). Since 2026-12-13 (Graphite's look) the
 // project in view is a chip in the list's bar (#gbar), where the list's own tab (#stitle, the cue) was. What this checks:
-// no chip on ALL; on a project the chip says its name, its square, the bar how many, and its × lets go; the bar holds its
+// no chip on ALL; on a project the chip says its name, its square, the bar how many, and its × lets go; with a chat pinned
+// each chip's name is still whole at the list's own width, and Save view there whole or not at all, in the menu always; the bar holds its
 // row on ALL too, so nothing slides; a chat from elsewhere lets it go; narrow, a long name is cut and the × stays whole;
 // no ground takes its colour; the toolbar's project in ink with the funnel while on, a named project's too; the list ends
 // on what is hidden; ⌥⌘P ⌥⌘P lets go and comes back, a card's menu too, and a card double-clicked; under the housing the
@@ -48,6 +49,13 @@ export default async function (ctx) {
   };
 
   const project = () => ctx.evaluate(`window.peix.prefs().project.split('/').pop()`);
+
+  const prio = ids =>
+    ctx.server.api('api/priority', {
+      method: 'PUT',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ ids }),
+    });
 
   const showAll = async () => {
     await ctx.evaluate(`document.querySelector('#gbar .gcx[data-x="project"]').click()`);
@@ -144,6 +152,56 @@ export default async function (ctx) {
 
     await ctx.shot('project-filter-light');
     await showAll();
+
+    // a pinned chat's button beside it takes no name's room: the project's, then a filter's
+    await prio([first.id]);
+    await ctx.waitFor(`document.querySelector('#gbar .gpin')`, { what: 'the pin on the bar' });
+
+    const bar = () =>
+      ctx.evaluate(`(() => {
+        const name = document.querySelector('#gbar .gchip .gcn');
+        const save = document.querySelector('#gbar [data-bar="save"]');
+        const button = save.getBoundingClientRect();
+        const box = save.parentElement.getBoundingClientRect();
+        return { name: name.textContent, whole: name.scrollWidth <= name.clientWidth, pin: !!document.querySelector('#gbar .gpin'),
+          save: button.top >= box.bottom ? 'out' : save.scrollWidth <= save.clientWidth && button.right <= box.right + 0.5 ? 'whole' : 'cut' };
+      })()`);
+
+    await pick('shop');
+    out.pinned = await bar();
+    ctx.assert.ok(out.pinned.pin && out.pinned.whole && out.pinned.save !== 'cut', JSON.stringify(out.pinned));
+    await ctx.shot('project-filter-pinned');
+    await showAll();
+    await ctx.evaluate(`document.querySelector('#gbar [data-bar="add"]').click()`);
+    await ctx.settle();
+
+    await ctx.evaluate(
+      `[...document.querySelectorAll('#ctxm button')].find(row => row.textContent.startsWith('New replies')).click()`,
+    );
+
+    await ctx.settle();
+    out.pinnedReplies = await bar();
+
+    ctx.assert.ok(
+      out.pinnedReplies.pin && out.pinnedReplies.whole && out.pinnedReplies.save !== 'cut',
+      JSON.stringify(out.pinnedReplies),
+    );
+
+    await ctx.shot('project-filter-pinned-replies');
+    await ctx.evaluate(`document.querySelector('#gbar .gchip .gct').click()`);
+    await ctx.settle();
+
+    ctx.assert.ok(
+      await ctx.evaluate(
+        `[...document.querySelectorAll('#ctxm button')].some(row => row.textContent.startsWith('Save view'))`,
+      ),
+      'the menu saves it too',
+    );
+
+    await ctx.evaluate(`document.querySelector('#ctxm').close()`);
+    await ctx.evaluate(`document.querySelector('#gbar .gcx').click()`);
+    await prio([]);
+    await ctx.waitFor(`!document.querySelector('#gbar .gpin')`, { what: 'the pin gone' });
     ctx.assert.equal(await cue(), null, 'its ×: no chip again');
     const n0 = (await ctx.peix('motion()')).length;
 

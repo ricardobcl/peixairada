@@ -425,7 +425,7 @@ export default async function (ctx) {
 
   ctx.assert.deepEqual(
     [out.replied.count, out.replied.titles, out.replied.chips],
-    [1, ['On two'], ['project:people-repo', 'filter:New replies']],
+    [1, ['On two'], ['project:people-repo', 'filter:Replies']],
     `New replies: On two's, counted: ${JSON.stringify(out.replied)}`,
   );
 
@@ -434,7 +434,7 @@ export default async function (ctx) {
 
   ctx.assert.deepEqual(
     [out.repliedRui.count, out.repliedRui.titles, out.repliedRui.chips],
-    [1, ['On two'], ['project:people-repo', 'filter:New replies', 'person:@rui']],
+    [1, ['On two'], ['project:people-repo', 'filter:Replies', 'person:@rui']],
     `…and rui on top of it: his chat with the reply alone: ${JSON.stringify(out.repliedRui)}`,
   );
 

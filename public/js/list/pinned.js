@@ -184,6 +184,7 @@ const repliedReady = session => bucket(session) === 'ready' && !asleep(session) 
 const FILTERS = {
   replied: {
     name: 'New replies',
+    chip: 'Replies',
     none: 'No new replies',
     tip: 'chats Claude answered since you last looked',
     test: session => !session.muted && repliedReady(session), // a muted chat's calls you nowhere: the lanes' heads count the same
