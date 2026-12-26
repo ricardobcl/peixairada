@@ -91,6 +91,7 @@ export const chat = {
   timer: null,
   writes: Promise.resolve(),
   lastWrite: 0,
+  wrote: 0, // your votes and reactions written: a read one of them overtook is dropped, and asked again by the next look
   said: '',
 };
 export const chatErr = (status, message) => Object.assign(new Error(message), { status });
@@ -567,9 +568,10 @@ const lookUrl = () => `/repos/${chat.repo}/issues/comments?sort=created&directio
 
 async function chatLook(gen, silent = false) {
   const url = lookUrl();
+  const wrote = chat.wrote;
   const response = await ghRest('GET', url, undefined, chat.tags.get(url));
 
-  if (gen !== chat.gen || response.status === 304) return;
+  if (gen !== chat.gen || response.status === 304 || wrote !== chat.wrote) return;
   chat.tags.set(url, response.etag);
 
   const got = (response.data || []).map(chatMsg);
@@ -602,6 +604,7 @@ async function chatLook(gen, silent = false) {
  *  who reacted to the newest REACT_SPAN other messages, asked when their counts moved (2026-11-25): none, nothing asked. */
 async function chatVotes(gen, changed) {
   const now = Date.now();
+  const wrote = chat.wrote;
 
   for (const message of chat.msgs.slice(-REACT_SPAN)) {
     if (message.poll || message.reactsRx === message.rx) continue;
@@ -620,7 +623,7 @@ async function chatVotes(gen, changed) {
       throw error;
     }); // 404: deleted since
 
-    if (gen !== chat.gen) return;
+    if (gen !== chat.gen || wrote !== chat.wrote) return;
     message.reactsRx = rx;
     if (!response || response.status === 304) continue;
     chat.tags.set(url, response.etag);
@@ -645,7 +648,7 @@ async function chatVotes(gen, changed) {
       throw error;
     }); // 404: deleted since
 
-    if (gen !== chat.gen) return;
+    if (gen !== chat.gen || wrote !== chat.wrote) return;
     message.votesRx = rx;
     message.votesAt = Date.now();
     if (!response || response.status === 304) continue;
@@ -1381,8 +1384,10 @@ export async function chatRoute(req, res, what, url) {
 
       held.votes = votesOf(held.poll, list);
       // the list's ETag let go (2026-11-25): a look while this was written kept a list whose counts someone else's vote
-      // can bring back exactly, which GitHub then answers with a 304 — and that vote went unseen for a minute
+      // can bring back exactly, which GitHub then answers with a 304 — and that vote went unseen for a minute. And one
+      // still under way would put it back (2026-12-26): it is dropped
       chat.tags.delete(lookUrl());
+      chat.wrote++;
 
       held.rx = held.votesRx = held.poll.opts
         .map(option => list.filter(reaction => reaction.content === option.r).length)
@@ -1450,6 +1455,7 @@ export async function chatRoute(req, res, what, url) {
 
       Object.assign(held, reactCounts(list), { reacts: reactsOf(list) });
       chat.tags.delete(lookUrl()); // as a vote's: the next look sees another's that brings the counts back
+      chat.wrote++;
       held.reactsRx = held.rx;
       broadcast('chatmsgs', { n: held.n, add: [held], gone: [] });
       return json(res, 200, { msg: held });

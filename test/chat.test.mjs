@@ -1384,3 +1384,61 @@ test(
     }
   },
 );
+
+test('a vote that brings back the counts a look read in the middle of yours is seen', { timeout: 60_000 }, async () => {
+  const { gh, srv, comments, stop } = await chatBoard();
+  const onComments = (method, path) => method === 'GET' && path.endsWith('/issues/comments');
+
+  const voters = async id =>
+    (await srv.api('api/chat/messages')).body.msgs
+      .find(message => message.id === id)
+      .votes.map(vote => vote.who)
+      .sort();
+
+  try {
+    // the read that is slow, begun with both your answers up: the comments', then the poll's own
+    for (const slow of [onComments, onReactions]) {
+      const { msg } = (await srv.post('api/chat/poll', { q: 'Lunch?', answers: ['Ramen', 'Not today'] })).body;
+      const [ramen, not] = msg.poll.opts.map(option => option.r);
+
+      const mine = () =>
+        comments()
+          .at(-1)
+          .reactions.map(reaction => reaction.content);
+
+      const seen = [];
+
+      await srv.post('api/chat/vote', { id: msg.id, r: ramen });
+      await waitFor(async () => (await voters(msg.id)).length === 1, { what: 'yours' });
+
+      gh.fault = (method, path) => {
+        if (method === 'POST' && path.endsWith('/reactions')) return { wait: 600 };
+        if (seen.length || mine().length < 2 || !slow(method, path)) return null;
+        seen.push(path);
+        return { wait: 1500 };
+      };
+
+      const moved = srv.post('api/chat/vote', { id: msg.id, r: not });
+
+      await waitFor(() => seen.length === 1, { what: 'a read in the middle of it' });
+      await moved;
+      assert.deepEqual(mine(), [not]);
+
+      // ana's comes once that read is over, or before it when it is the poll's own
+      if (slow === onComments) {
+        const looks = () =>
+          gh.calls.filter(call => call.startsWith('GET') && call.includes('/issues/comments?')).length;
+
+        const before = looks();
+
+        await waitFor(() => looks() > before, { what: 'the look after it' });
+      }
+
+      gh.react(msg.id, 'ana', ramen);
+      await waitFor(async () => (await voters(msg.id)).includes('ana'), { what: "ana's vote", timeout: 8000 });
+      gh.fault = null;
+    }
+  } finally {
+    await stop();
+  }
+});
